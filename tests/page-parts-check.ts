@@ -384,6 +384,8 @@ console.log("page-parts-check: running.ts by itself: one run at a time, its sect
   const remembered = new URL("../src/page/remembered.ts", import.meta.url).href;
   const run = (script) => (cases += 1, JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
     globalThis.location = { search: "" };
+    // no storage of Node's own: Node 26 has a sessionStorage in memory (and a localStorage that warns), Node 24 neither
+    for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(globalThis, name, { value: undefined, configurable: true, writable: true });
     // a storage of a Map's, which says what it was asked; and one that throws at every call
     const made = (thrown) => { const items = new Map(); const asked = [];
       return { items, asked, getItem: (name) => { asked.push(["get", name]); if (thrown) throw new Error("no"); return items.has(name) ? items.get(name) : null; },
