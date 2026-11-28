@@ -29,6 +29,18 @@ export let keptEntries: ReadonlySet<string> = new Set();
  * not, the memory warning counts a table of every layer's inputs that the worker would read from it (Gemma 4's) */
 export let keepsHere = true;
 void opfsOpens().then((opens) => { keepsHere = opens; });
+// T508: two GGUFs of the same unlisted repository share manifest.name; show the GGUF file name beside it
+export function keptLabel(one: { name: string; manifest: { id: string; name: string; repo?: string; revision?: string } }) {
+  if (one.manifest.id === "local" && one.manifest.repo && one.manifest.revision) {
+    const decoded = decodeURIComponent(one.name);
+    const prefix = `${one.manifest.repo}@${one.manifest.revision}/`;
+    if (decoded.startsWith(prefix)) {
+      const file = decoded.slice(prefix.length).split(":")[0];
+      if (file.toLowerCase().endsWith(".gguf")) return `${one.manifest.name} · ${file}`;
+    }
+  }
+  return one.manifest.name;
+}
 export async function showKept() {
   let models = await listed();
   // T116: what an older converter kept is never used again, so it goes (the worker deletes it too when it looks)
@@ -55,7 +67,7 @@ export async function showKept() {
       }
       showKept();
     };
-    item.append(`${one.manifest.name} (${(one.manifest.bytes / 1e6).toFixed(0)} MB) `, remove);
+    item.append(`${keptLabel(one)} (${(one.manifest.bytes / 1e6).toFixed(0)} MB) `, remove);
     $("kept-list").append(item);
   }
 }

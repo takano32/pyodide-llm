@@ -118,6 +118,7 @@ fileField.pattern = FILE.source;
   // (T470: as the intro's buttons, nothing while an answer is written: the sheet stays as it is, to be sent after it)
   if (select.disabled) return;
   repositorySheet.hidePopover();
+  statusText.textContent = `Looking at the files of ${says.repository}…`;
   let entry: Unlisted;
   try {
     entry = await looked(hfEntry(says.repository, says.revision, { file: says.file }));
