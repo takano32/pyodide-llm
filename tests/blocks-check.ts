@@ -50,7 +50,9 @@ function blocksOf(name, count, fill) {
     const p = b * size;
     if (name === "IQ1_M") raw[p + 55] &= ~0x40;  // its d is the top four bits of its last four words: the exponent's top bit cleared
     else if (name === "Q2_K") { fix(p + 80); fix(p + 82); }
-    else if (name === "Q4_K") { fix(p); fix(p + 2); }
+    else if (name === "Q3_K") fix(p + 108);
+    else if (name === "Q4_K" || name === "Q5_K") { fix(p); fix(p + 2); }
+    else if (name === "Q6_K") fix(p + 208);
     else fix(p);
   }
   return raw;

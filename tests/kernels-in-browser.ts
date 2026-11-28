@@ -98,7 +98,9 @@ async function inPageBlocks({ plain, relaxed, plain64, relaxed64, model, address
       const p = b * size;
       if (name === "IQ1_M") raw[p + 55] &= ~0x40;
       else if (name === "Q2_K") { fix(p + 80); fix(p + 82); }
-      else if (name === "Q4_K") { fix(p); fix(p + 2); }
+      else if (name === "Q3_K") fix(p + 108);
+    else if (name === "Q4_K" || name === "Q5_K") { fix(p); fix(p + 2); }
+    else if (name === "Q6_K") fix(p + 208);
       else fix(p);
     }
     return raw;

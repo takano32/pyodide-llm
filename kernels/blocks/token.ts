@@ -1,7 +1,7 @@
 // blocks/token.ts (T363.4): one token's rows of llama.cpp's blocks, matmul_sb and matmul_sbr (the same numbers, with
 // relaxed SIMD and without), and sums_x, what its activations need. blocks/types.ts has what a type is and the
 // arithmetic; T363.1's form "rb3" (docs/notes/t363.1-saluki-kernel-forms-2026-10-13.md).
-import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_POWERS3, V_POWERS4, K2, K4, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Plain, Q2_K, Q4_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, pairSums, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
+import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_POWERS3, V_POWERS4, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Plain, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, pairSums, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
 import { hsum, groupSums } from "../kernel/math";
 
 // ---- one token. S of the four units from 16 weights h on, a lane each (h a multiple of 4 where a unit is 16 weights,
@@ -47,6 +47,8 @@ import { hsum, groupSums } from "../kernel/math";
   if (idof<K>() == idof<K2>()) {  // the low halves of four bytes
     return v128.and(i32x4.extend_low_i16x8_u(i16x8.extend_low_i8x16_u(v128.load32_zero(p + at))), i32x4.shr_u(fifteen, 24));
   }
+  if (idof<K>() == idof<K3>()) return four(scaleOf<K>(p, h), scaleOf<K>(p, h + 1), scaleOf<K>(p, h + 2), scaleOf<K>(p, h + 3));
+  if (idof<K>() == idof<K6>()) return i32x4.extend_low_i16x8_s(i16x8.extend_low_i8x16_s(v128.load32_zero(p + 192 + at)));
   return four(scaleOf<K>(p, h), scaleOf<K>(p, h + 2), scaleOf<K>(p, h + 4), scaleOf<K>(p, h + 6));
 }
 // the 16 weights h against their activations (x: the block's 256): four lanes whose sum is the sum of |W| a (of the
@@ -69,6 +71,12 @@ import { hsum, groupSums } from "../kernel/math";
     if (idof<K>() == idof<M1>()) {
       low = i32x4.add(i32x4.shl(low, 3), sevensM(p, h, sums8, fifteen));
       high = i32x4.add(i32x4.shl(high, 3), sevensM(p, h + 4, sums8, fifteen));
+    }
+    if (idof<K>() == idof<K3>() || idof<K>() == idof<K6>()) {
+      const shift = idof<K>() == idof<K3>() ? 2 : 5;
+      const s = v128.load(sums16 + (<usize>h << 1));
+      low = i32x4.sub(low, i32x4.shl(i32x4.extend_low_i16x8_s(s), shift));
+      high = i32x4.sub(high, i32x4.shl(i32x4.extend_high_i16x8_s(s), shift));
     }
     return pairSums(i32x4.mul(low, scales4<K>(p, h, tab, fifteen)), i32x4.mul(high, scales4<K>(p, h + 4, tab, fifteen)));
   }
@@ -142,7 +150,10 @@ import { hsum, groupSums } from "../kernel/math";
   else if (kind == IQ1_S) rowsOfKind<S1, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
   else if (kind == Q2_K) rowsOfKind<K2, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
   else if (kind == IQ4_XS) rowsOfKind<XS4, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
+  else if (kind == Q3_K) rowsOfKind<K3, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
   else if (kind == Q4_K) rowsOfKind<K4, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
+  else if (kind == Q5_K) rowsOfKind<K5, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
+  else if (kind == Q6_K) rowsOfKind<K6, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
 }
 /** One token: xout[i] = the dot product of row i of w (n weights in blocks of `type`) and the activations at xq, xs,
  * for rows r0 to r1. Without relaxed SIMD; matmul_sbr's numbers to the bit. */

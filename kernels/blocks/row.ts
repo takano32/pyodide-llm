@@ -1,5 +1,5 @@
 // blocks/row.ts (T363.4): a row of llama.cpp's blocks as float32, sb_row. blocks/types.ts has what a type is.
-import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_ONES, K2, K4, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Plain, Q2_K, Q4_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, sizeOf, hasMinimums, vectorAt, magnitudes, weights, shiftsDown, scaleOf, minimumOf, wholeScale, blockMinimum } from "./types";
+import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_ONES, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Plain, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, sizeOf, hasMinimums, vectorAt, magnitudes, weights, shiftsDown, scaleOf, minimumOf, wholeScale, blockMinimum } from "./types";
 import { half } from "../kernel/halves";
 
 // ---- a row as float32: the n weights of the row at w, each as src/python/convert/superblocks.py reads it, to the
@@ -12,6 +12,8 @@ import { half } from "../kernel/halves";
   if (idof<K>() == idof<XXS3>()) return half(p) * (<f32>0.5 + s) * 0.5;
   if (idof<K>() == idof<M1>()) return wholeScale(p) * <f32>scaleOf<K>(p, h);
   if (idof<K>() == idof<K2>()) return half(p + 80) * <f32>scaleOf<K>(p, h);
+  if (idof<K>() == idof<K3>()) return half(p + 108) * <f32>scaleOf<K>(p, h);
+  if (idof<K>() == idof<K6>()) return half(p + 208) * <f32>scaleOf<K>(p, h);
   return half(p) * <f32>scaleOf<K>(p, h);
 }
 // @ts-ignore: decorator
@@ -68,5 +70,8 @@ export function sb_row(out: usize, w: usize, tab: usize, n: i32, type: i32): voi
   else if (type == IQ1_S) rowOf<S1>(out, w, tab, n, bits, first, three, fifteen);
   else if (type == Q2_K) rowOf<K2>(out, w, tab, n, bits, first, three, fifteen);
   else if (type == IQ4_XS) rowOf<XS4>(out, w, tab, n, bits, first, three, fifteen);
+  else if (type == Q3_K) rowOf<K3>(out, w, tab, n, bits, first, three, fifteen);
   else if (type == Q4_K) rowOf<K4>(out, w, tab, n, bits, first, three, fifteen);
+  else if (type == Q5_K) rowOf<K5>(out, w, tab, n, bits, first, three, fifteen);
+  else if (type == Q6_K) rowOf<K6>(out, w, tab, n, bits, first, three, fifteen);
 }

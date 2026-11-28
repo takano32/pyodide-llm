@@ -2,7 +2,7 @@
 // matmul_sbr_tile (T363.1's "rb tile": on every CPU) and matmul_sbw_tile ("sw tile": where the engine's relaxed dot
 // product multiplies signed bytes by signed bytes, which signed_dots asks). Each number is matmul_sbr's to the bit.
 // blocks/types.ts has what a type is and the arithmetic.
-import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, K2, K4, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Q2_K, Q4_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
+import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
 import { groupSums } from "../kernel/math";
 import { matmul_sbr } from "./token";
 
@@ -67,6 +67,12 @@ import { matmul_sbr } from "./token";
       const next = i32x4.splat(((-7 - ((after >> 2) & 2)) & 0xffff) | ((-7 - ((after >> 6) & 2)) << 16));
       low = i32x4.add(i32x4.shl(low, 3), i32x4.dot_i16x8_s(times, gathered(s8 + (<usize>h << 2), frame)));
       high = i32x4.add(i32x4.shl(high, 3), i32x4.dot_i16x8_s(next, gathered(s8 + (<usize>h << 2) + 4, frame)));
+    }
+    if (idof<K>() == idof<K3>() || idof<K>() == idof<K6>()) {
+      const shift = idof<K>() == idof<K3>() ? 2 : 5;
+      const s = gathered(s16 + (<usize>k << 2), frame);
+      low = i32x4.sub(low, i32x4.shl(i32x4.shr_s(i32x4.shl(s, 16), 16), shift));
+      high = i32x4.sub(high, i32x4.shl(i32x4.shr_s(s, 16), shift));
     }
     return i32x4.add(i32x4.mul(low, i32x4.splat(scaleOf<K>(p, h))), i32x4.mul(high, i32x4.splat(scaleOf<K>(p, h + 1))));
   }
@@ -136,7 +142,10 @@ import { matmul_sbr } from "./token";
   else if (kind == IQ1_S) tileOfKind<S1, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
   else if (kind == Q2_K) tileOfKind<K2, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
   else if (kind == IQ4_XS) tileOfKind<XS4, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
+  else if (kind == Q3_K) tileOfKind<K3, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
   else if (kind == Q4_K) tileOfKind<K4, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
+  else if (kind == Q5_K) tileOfKind<K5, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
+  else if (kind == Q6_K) tileOfKind<K6, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
 }
 /** count tokens of a prompt: matmul_sbr for each, four at a time against one reading of a row. Token t's activations
  * and their xs frame bytes apart, its outputs os bytes apart. (No tile without relaxed SIMD: a browser that lacks it
@@ -226,7 +235,7 @@ export function matmul_sbr_tile(xout: usize, xq: usize, xs: usize, w: usize, tab
 }
 export function matmul_sbw_tile(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, type: i32, scratch: usize): void {
   const count4 = count & ~3;
-  if (type == Q2_K || type == Q4_K || count4 == 0) {
+  if (type == Q2_K || type == Q4_K || type == Q5_K || count4 == 0) {
     matmul_sbr_tile(xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type);
     return;
   }
@@ -242,7 +251,9 @@ export function matmul_sbw_tile(xout: usize, xq: usize, xs: usize, w: usize, tab
     else if (type == IQ1_M) spread<M1>(row, tab, n, scratch, bits, first, three, fifteen);
     else if (type == IQ1_S) spread<S1>(row, tab, n, scratch, bits, first, three, fifteen);
     else if (type == IQ4_XS) spread<XS4>(row, tab, n, scratch, bits, first, three, fifteen);
-    if (type == IQ2_XS || type == IQ2_S || type == IQ1_M) spreadTokens(true, out, xq, xs, n, count4, <usize>os, <usize>frame, scratch);
+    else if (type == Q3_K) spread<K3>(row, tab, n, scratch, bits, first, three, fifteen);
+    else if (type == Q6_K) spread<K6>(row, tab, n, scratch, bits, first, three, fifteen);
+    if (type == IQ2_XS || type == IQ2_S || type == IQ1_M || type == Q3_K || type == Q6_K) spreadTokens(true, out, xq, xs, n, count4, <usize>os, <usize>frame, scratch);
     else spreadTokens(false, out, xq, xs, n, count4, <usize>os, <usize>frame, scratch);
   }
   for (let t = count4; t < count; t++) matmul_sbr(xout + <usize>t * <usize>os, xq + <usize>t * <usize>frame, xs + <usize>t * <usize>frame, w, tab, n, r0, r1, type);

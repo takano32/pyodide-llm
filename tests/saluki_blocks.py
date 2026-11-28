@@ -19,13 +19,13 @@ from tree import python_folder  # noqa: E402
 
 sys.path.insert(0, python_folder(HERE.parent))
 from convert.grids import codebooks, grid  # noqa: E402
-from convert.superblocks import SUPERBLOCKS  # noqa: E402
+from convert.superblocks import SUPERBLOCKS, WIDENED  # noqa: E402
 
 folder = Path(sys.argv[1])
 (folder / "grids.bin").write_bytes(b"".join(grid(name).astype(np.int8).tobytes() for name in ("IQ2XXS", "IQ3S", "IQ1S")))
 (folder / "codebooks.bin").write_bytes(codebooks()[0])
 for blocks in sorted(folder.glob("*.blocks")):
-    _, size, read = SUPERBLOCKS[blocks.stem]
+    _, size, read = {**SUPERBLOCKS, **WIDENED}[blocks.stem]
     raw = blocks.read_bytes()
     assert len(raw) % size == 0, f"{blocks.name} is not whole blocks of {size} bytes"
     blocks.with_suffix(".f32").write_bytes(read(raw).astype("<f4").tobytes())

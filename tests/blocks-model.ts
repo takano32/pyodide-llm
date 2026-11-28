@@ -13,7 +13,7 @@
 export function blocksModel() {
   const f = Math.fround;
   // the type's name: its number in a GGUF (the kernels' argument) and the bytes of a block
-  const TYPES = { Q2_K: [10, 84], Q4_K: [12, 144], IQ2_XXS: [16, 66], IQ2_XS: [17, 74], IQ3_XXS: [18, 98], IQ1_S: [19, 50],
+  const TYPES = { Q2_K: [10, 84], Q3_K: [11, 110], Q4_K: [12, 144], Q5_K: [13, 176], Q6_K: [14, 210], IQ2_XXS: [16, 66], IQ2_XS: [17, 74], IQ3_XXS: [18, 98], IQ1_S: [19, 50],
     IQ3_S: [21, 110], IQ2_S: [22, 82], IQ4_XS: [23, 136], IQ1_M: [29, 56] };
   const BOOKS = { IQ2XXS: 0, IQ2XS: 2048, IQ2S: 6144, IQ3XXS: 14336, IQ3S: 15360, IQ1S: 17408, IQ4NL: 33792, bytes: 33808 };
   const TABLES = 34992;  // the bytes sb_tables writes
@@ -112,8 +112,38 @@ export function blocksModel() {
           values[t] = f(f(d * scale) * w[t]);
         }
       }
-    } else if (name === "Q2_K" || name === "Q4_K") {
-      const wide = name === "Q4_K";
+    } else if (name === "Q3_K") {
+      F = half(u16(U, p + 108));
+      for (let u = 0; u < 16; u++) {
+        const low = u < 8 ? U[p + 96 + u] & 15 : U[p + 88 + u] >> 4;
+        const high = ((U[p + 104 + (u & 3)] >> (2 * (u >> 2))) & 3) << 4;
+        s[u] = (low | high) - 32;
+        const scale = f(F * s[u]);
+        for (let j = 0; j < 16; j++) {
+          const t = 16 * u + j;
+          const q2 = (U[p + 32 + 32 * (t >> 7) + (t & 31)] >> (2 * ((t & 127) >> 5))) & 3;
+          const hbit = (U[p + (t & 31)] >> (t >> 5)) & 1;
+          w[t] = (q2 | (hbit << 2)) - 4;
+          values[t] = f(scale * w[t]);
+        }
+      }
+    } else if (name === "Q6_K") {
+      F = half(u16(U, p + 208));
+      for (let u = 0; u < 16; u++) {
+        s[u] = (U[p + 192 + u] << 24) >> 24;
+        const scale = f(F * s[u]);
+        const halfIdx = u >> 3, run = (u >> 1) & 3, sub = u & 1;
+        for (let j = 0; j < 16; j++) {
+          const t = 16 * u + j;
+          const lbyte = U[p + 64 * halfIdx + 32 * (run & 1) + 16 * sub + j];
+          const low = run < 2 ? lbyte & 15 : lbyte >> 4;
+          const high = (U[p + 128 + 32 * halfIdx + 16 * sub + j] >> (2 * run)) & 3;
+          w[t] = (low | (high << 4)) - 32;
+          values[t] = f(scale * w[t]);
+        }
+      }
+    } else if (name === "Q2_K" || name === "Q4_K" || name === "Q5_K") {
+      const wide = name === "Q4_K" || name === "Q5_K";
       F = wide ? d : half(u16(U, p + 80));
       Fm = half(u16(U, p + (wide ? 2 : 82)));
       m = new Int32Array(16);
@@ -130,7 +160,7 @@ export function blocksModel() {
           const t = 16 * u + j;
           // Q4_K: of every 32 bytes the low halves are 32 weights, the high halves the next 32. Q2_K: bits 2 s and
           // 2 s + 1 of byte b of a half's 32 are weight 32 s + b of the half
-          w[t] = wide ? (U[p + 16 + 32 * (t >> 6) + (t & 31)] >> (4 * ((t >> 5) & 1))) & 15 : (U[p + 16 + 32 * (t >> 7) + (t & 31)] >> (2 * ((t & 127) >> 5))) & 3;
+          w[t] = name === "Q5_K" ? (((U[p + 48 + 32 * (t >> 6) + (t & 31)] >> (4 * ((t >> 5) & 1))) & 15) | (((U[p + 16 + (t & 31)] >> (t >> 5)) & 1) << 4)) : wide ? (U[p + 16 + 32 * (t >> 6) + (t & 31)] >> (4 * ((t >> 5) & 1))) & 15 : (U[p + 16 + 32 * (t >> 7) + (t & 31)] >> (2 * ((t & 127) >> 5))) & 3;
           values[t] = f(f(f(F * s[u]) * w[t]) - f(Fm * m[u]));
         }
       }

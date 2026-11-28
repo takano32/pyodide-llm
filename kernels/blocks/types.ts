@@ -93,7 +93,10 @@ const V_BITS: usize = 0, V_FIRST: usize = 16, V_THREE: usize = 32, V_FIFTEEN: us
 // a type as a type: what a kernel is of is known as it is compiled (an argument that is a constant is not: every branch
 // would be compiled for every use), and R says the same of relaxed SIMD
 class K2 {}
+class K3 {}
 class K4 {}
+class K5 {}
+class K6 {}
 class XXS2 {}
 class XS2 {}
 class S2 {}
@@ -104,25 +107,25 @@ class M1 {}
 class XS4 {}
 class Relaxed {}
 class Plain {}
-const Q2_K: i32 = 10, Q4_K: i32 = 12, IQ2_XXS: i32 = 16, IQ2_XS: i32 = 17, IQ3_XXS: i32 = 18, IQ1_S: i32 = 19, IQ3_S: i32 = 21,
+const Q2_K: i32 = 10, Q3_K: i32 = 11, Q4_K: i32 = 12, Q5_K: i32 = 13, Q6_K: i32 = 14, IQ2_XXS: i32 = 16, IQ2_XS: i32 = 17, IQ3_XXS: i32 = 18, IQ1_S: i32 = 19, IQ3_S: i32 = 21,
   IQ2_S: i32 = 22, IQ4_XS: i32 = 23, IQ1_M: i32 = 29;
 
 // ---- what a type is
 // the bytes of a block of the type numbered kind (0: no type of these)
 function bytesOf(kind: i32): usize {
   return kind == IQ2_XXS ? 66 : kind == IQ3_S ? 110 : kind == IQ2_XS ? 74 : kind == IQ2_S ? 82 : kind == IQ3_XXS ? 98 :
-    kind == IQ1_M ? 56 : kind == IQ1_S ? 50 : kind == Q2_K ? 84 : kind == IQ4_XS ? 136 : kind == Q4_K ? 144 : 0;
+    kind == IQ1_M ? 56 : kind == IQ1_S ? 50 : kind == Q2_K ? 84 : kind == Q3_K ? 110 : kind == IQ4_XS ? 136 : kind == Q4_K ? 144 : kind == Q5_K ? 176 : kind == Q6_K ? 210 : 0;
 }
 // the same of the type K, a constant
 // @ts-ignore: decorator
 @inline function sizeOf<K>(): usize {
   return idof<K>() == idof<XXS2>() ? 66 : idof<K>() == idof<S3>() ? 110 : idof<K>() == idof<XS2>() ? 74 : idof<K>() == idof<S2>() ? 82 : idof<K>() == idof<XXS3>() ? 98 :
-    idof<K>() == idof<M1>() ? 56 : idof<K>() == idof<S1>() ? 50 : idof<K>() == idof<K2>() ? 84 : idof<K>() == idof<XS4>() ? 136 : 144;
+    idof<K>() == idof<M1>() ? 56 : idof<K>() == idof<S1>() ? 50 : idof<K>() == idof<K2>() ? 84 : idof<K>() == idof<K3>() ? 110 : idof<K>() == idof<XS4>() ? 136 : idof<K>() == idof<K5>() ? 176 : idof<K>() == idof<K6>() ? 210 : 144;
 }
 // whether S is of 16 weights (of 32 otherwise)
 // @ts-ignore: decorator
 @inline function bySixteen<K>(): bool {
-  return idof<K>() == idof<XS2>() || idof<K>() == idof<S2>() || idof<K>() == idof<M1>() || idof<K>() == idof<K2>();
+  return idof<K>() == idof<XS2>() || idof<K>() == idof<S2>() || idof<K>() == idof<M1>() || idof<K>() == idof<K2>() || idof<K>() == idof<K3>() || idof<K>() == idof<K6>();
 }
 // whether W has a sign held apart from its magnitude
 // @ts-ignore: decorator
@@ -131,7 +134,7 @@ function bytesOf(kind: i32): usize {
 }
 // @ts-ignore: decorator
 @inline function hasMinimums<K>(): bool {
-  return idof<K>() == idof<K2>() || idof<K>() == idof<K4>();
+  return idof<K>() == idof<K2>() || idof<K>() == idof<K4>() || idof<K>() == idof<K5>();
 }
 
 // ---- small things
@@ -226,8 +229,25 @@ function bytesOf(kind: i32): usize {
     const v = v128.load(p + 16 + ((at >> 3) << 5) + ((at & 1) << 4)), s = (h & 7) >> 1;
     return v128.and(s == 0 ? v : i16x8.shr_u(v, 2 * s), three);
   }
+  if (idof<K>() == idof<K3>()) {  // T693.1: qs as Q2_K's at p + 32, plus bit h >> 1 of hmask at p (0 to 7; 4 subtracted in sums4/weights)
+    const v = v128.load(p + 32 + ((at >> 3) << 5) + ((at & 1) << 4)), s = (h & 7) >> 1;
+    const low = v128.and(s == 0 ? v : i16x8.shr_u(v, 2 * s), three);
+    const hm = v128.load(p + ((at & 1) << 4)), g = h >> 1;
+    return v128.or(low, i16x8.shl(v128.and(g == 0 ? hm : i16x8.shr_u(hm, g), vectorAt(tab, V_ONES)), 2));
+  }
   if (idof<K>() == idof<K4>()) {  // of every 32 bytes the low halves are 32 weights and the high halves the next 32
     return nibblesOf(v128.load(p + 16 + ((at >> 2) << 5) + ((at & 1) << 4)), ((h >> 1) & 1) != 0, fifteen);
+  }
+  if (idof<K>() == idof<K5>()) {  // T693.1: Q4_K's low four bits at p + 48, plus bit h >> 1 of qh at p + 16 (0 to 31)
+    const low = nibblesOf(v128.load(p + 48 + ((at >> 2) << 5) + ((at & 1) << 4)), ((h >> 1) & 1) != 0, fifteen);
+    const qh = v128.load(p + 16 + ((at & 1) << 4)), g = h >> 1;
+    return v128.or(low, i16x8.shl(v128.and(g == 0 ? qh : i16x8.shr_u(qh, g), vectorAt(tab, V_ONES)), 4));
+  }
+  if (idof<K>() == idof<K6>()) {  // T693.1: ql at p, qh at p + 128 (0 to 63; 32 subtracted in sums4/weights)
+    const run = (h >> 1) & 3;
+    const low = nibblesOf(v128.load(p + ((at >> 3) << 6) + (<usize>(run & 1) << 5) + ((at & 1) << 4)), (run >> 1) != 0, fifteen);
+    const qh = v128.load(p + 128 + ((at >> 3) << 5) + ((at & 1) << 4));
+    return v128.or(low, i16x8.shl(v128.and(run == 0 ? qh : i16x8.shr_u(qh, run << 1), three), 4));
   }
   // IQ4_XS: of a group's 16 bytes the low halves are its first 16 weights
   return lookup<R>(v128.load(tab + T_IQ4, 16), nibblesOf(v128.load(p + 8 + ((at >> 1) << 4)), (h & 1) != 0, fifteen));
@@ -259,6 +279,8 @@ function bytesOf(kind: i32): usize {
     const eights = i8x16.sub(i16x8.shl(held, 3), vectorAt(tab, V_SEVENS)), down = shiftsDown<K>(p, h);
     return i8x16.add(eights, i8x16.add(down, down));
   }
+  if (idof<K>() == idof<K3>()) return i8x16.sub(held, i8x16.splat(4));
+  if (idof<K>() == idof<K6>()) return i8x16.sub(held, i8x16.splat(32));
   return held;
 }
 // IQ1: 0xff for those of the 16 weights whose shift is down (-1/8)
@@ -281,7 +303,13 @@ function bytesOf(kind: i32): usize {
   if (idof<K>() == idof<S1>()) return <i32>((((<u32>load<u16>(p + 34 + (g << 1)) >> 12) & 7) << 1) | 1);
   if (idof<K>() == idof<M1>()) return <i32>((((<u32>load<u16>(p + 48 + ((at >> 2) << 1)) >> <u32>((h & 3) * 3)) & 7) << 1) | 1);
   if (idof<K>() == idof<K2>()) return <i32>(load<u8>(p + at) & 15);
-  if (idof<K>() == idof<K4>()) {  // six bits: the first four groups' in bytes 0 to 3, the last four's in the low halves of bytes 8 to 11 and the tops of bytes 0 to 3
+  if (idof<K>() == idof<K3>()) {  // six bits: low four in bytes 0..7 of scales (at p + 96), high two in bytes 8..11, less 32
+    const low = h < 8 ? <u32>(load<u8>(p + 96 + at) & 15) : <u32>(load<u8>(p + 88 + at) >> 4);
+    const high = ((<u32>load<u8>(p + 104 + (at & 3)) >> <u32>((h >> 2) << 1)) & 3) << 4;
+    return <i32>(low | high) - 32;
+  }
+  if (idof<K>() == idof<K6>()) return <i32>load<i8>(p + 192 + at);
+  if (idof<K>() == idof<K4>() || idof<K>() == idof<K5>()) {  // six bits: the first four groups' in bytes 0 to 3, the last four's in the low halves of bytes 8 to 11 and the tops of bytes 0 to 3
     return h < 8 ? <i32>(load<u8>(p + 4 + g) & 63) : <i32>((<u32>load<u8>(p + 8 + g) & 15) | ((<u32>load<u8>(p + g) >> 6) << 4));
   }
   // IQ4_XS: four bits in scales_l, two above them in the word, less 32
@@ -300,6 +328,8 @@ function bytesOf(kind: i32): usize {
   if (idof<K>() == idof<XXS3>()) return half(p) * 0.25;
   if (idof<K>() == idof<M1>()) return wholeScale(p) * 0.125;
   if (idof<K>() == idof<K2>()) return half(p + 80);
+  if (idof<K>() == idof<K3>()) return half(p + 108);
+  if (idof<K>() == idof<K6>()) return half(p + 208);
   return half(p);
 }
 // IQ1_M's d: the top four bits of its four words, the first word's the lowest
@@ -345,4 +375,4 @@ export function sb_tables(area: usize, codebooks: usize): i32 {
   return TABLES;
 }
 
-export { T_IQ2XS, T_IQ2S, T_IQ3XXS, T_IQ3S, T_IQ1S, T_SIGNS, T_IQ4, T_VECTORS, GRIDS, TABLES, V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_POWERS3, V_SEVENS, V_ONES, V_POWERS4, K2, K4, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Plain, Q2_K, Q4_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, pairSums, four, pair, quad, signedBy, dotAdd, lookup, bytesOfBits, nibblesOf, magnitudes, minuses, weights, shiftsDown, scaleOf, minimumOf, blockScale, wholeScale, blockMinimum };
+export { T_IQ2XS, T_IQ2S, T_IQ3XXS, T_IQ3S, T_IQ1S, T_SIGNS, T_IQ4, T_VECTORS, GRIDS, TABLES, V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_POWERS3, V_SEVENS, V_ONES, V_POWERS4, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Plain, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, pairSums, four, pair, quad, signedBy, dotAdd, lookup, bytesOfBits, nibblesOf, magnitudes, minuses, weights, shiftsDown, scaleOf, minimumOf, blockScale, wholeScale, blockMinimum };
