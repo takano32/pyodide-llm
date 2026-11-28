@@ -161,7 +161,7 @@ def backend_text(backend, disable, kernels):
 # is added is a line of one of them and where it is read; a name that is in none of them is refused
 MADE = ("int8", "kv_start", "tables", "local_tables")
 PLANNED = {name: Settings._field_defaults[name] for name in Settings._fields if name not in MADE and name not in FORM}
-OWN = {"dtype": "float32", "rope_theta": 10000.0, "rope_scaling": None, "bos": BOS, "stop_tokens": (BOS,),
+OWN = {"dtype": "float32", "rope_theta": 10000.0, "rope_scaling": None, "bos": BOS, "add_bos": True, "stop_tokens": (BOS,),
        "specials": (), "kernels": None, "external": None}
 OPTIONS = (*FORM, *SETTINGS, *PLANNED, *OWN)
 
@@ -286,7 +286,7 @@ class Llama:
         rotary, parallel_residual, unturned, local, softcap, score_softcap = (planned[name] for name in (
             "rotary", "parallel_residual", "unturned", "local", "softcap", "score_softcap"))
         own = {name: options.get(name, default) for name, default in OWN.items()}
-        dtype, rope_theta, rope_scaling, bos, stop_tokens, specials, kernels, external = own.values()
+        dtype, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, external = own.values()
         if external is not None:
             head = external.read(0, 28)
             checkpoint = bytes(plain(head))
@@ -418,7 +418,7 @@ class Llama:
             self.sampler = KernelSampler(kernels, self.vocab_size)
         self.backend = backend_text(backend, disable, bool(kernels) or external is not None)
         self.tokenizer = Tokenizer(tokenizer, self.vocab_size, **reading)
-        self.bos, self.stop_tokens = bos, {int(token) for token in stop_tokens}
+        self.bos, self.stop_tokens, self.add_bos = bos, {int(token) for token in stop_tokens}, bool(add_bos)
         self.specials = tuple(str(special) for special in specials)  # see Tokenizer.encode()
         self.stats = {}
         self._run = 0

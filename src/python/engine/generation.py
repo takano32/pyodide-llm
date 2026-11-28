@@ -101,7 +101,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
     sampling = Sampling(**settings)
     if isinstance(prompt, str):
         # (T258: after the BOS, which may take in the whitespace the prompt begins with)
-        prompt_tokens = model.tokenizer.encode(prompt, model.specials, model.bos) if prompt else []
+        prompt_tokens = model.tokenizer.encode(prompt, model.specials, model.bos if getattr(model, "add_bos", True) else None) if prompt else []
     else:  # T666: the ids of a request put together already (engine/pfml.py's pfml_tokens()), after the BOS
         prompt_tokens = [int(token) for token in prompt]
         if not all(0 <= token < model.vocab_size for token in prompt_tokens):  # (an id out of range reads another row)
@@ -132,17 +132,29 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
 
     model._run += 1
     run = model._run
-    token, count, sampled, forced = model.bos, 0, 0, 0
-    history = [model.bos]
+    # T305: a model with add_bos=False begins at the prompt's own first token rather than prepending model.bos
+    prepend = getattr(model, "add_bos", True) or not prompt_tokens
+    first, rest = (model.bos, prompt_tokens) if prepend else (prompt_tokens[0], prompt_tokens[1:])
+    token, count, sampled, forced = first, 0, 0, 0
+    history = [first]
     written = []  # what was sampled: the presence penalty counts these, not the prompt's (T274)
     start = sampling_start = time.perf_counter()
     first_token = None
     try:
+        if not prepend:
+            forced += 1
+            count += 1
+            if echo:
+                first_text = utf8.decode(model.tokenizer.decode(model.bos, first, model.bos))
+                if unreplaced is not None:
+                    first_text = unreplaced(first_text)
+                if first_text:
+                    yield first_text
         # T108: the tokens of the prompt that make no logits (all but the last) go through the layers prompt_block()
         # at a time (T147: as many as the engine takes now), where the engine takes several; the text comes out as it
         # would one by one, only a block at once
         # (T680: a prompt of one token too: a model on the GPU alone has no CPU to run its forced token on)
-        fed = [model.bos] + prompt_tokens[:-1] if model.forward_many is not None and prompt_tokens else []
+        fed = [first] + rest[:-1] if model.forward_many is not None and rest else []
         blocks = len(fed)  # (the position after the blocks, where the steps begin)
         pos = 0
         while pos < steps:
@@ -162,11 +174,11 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 # asked again every block: where the GPU gives up, the CPU's blocks are short again (T108)
                 block = fed[pos:pos + model.prompt_block()]
                 model.forward_many(block, pos)
-                chosen = prompt_tokens[pos:pos + len(block)]
-            elif pos < len(prompt_tokens):
+                chosen = rest[pos:pos + len(block)]
+            elif pos < len(rest):
                 # Still processing the prompt: force the next token, and the logits are not needed
                 model.forward(token, pos, need_logits=False)
-                chosen = [prompt_tokens[pos]]
+                chosen = [rest[pos]]
                 sampling_start = time.perf_counter()
             elif thinking and inside and thought >= thinking:
                 # T520: the thought is as long as the budget: its closing mark in place of a draw. T680: the token
@@ -192,7 +204,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
             # drawn ones: the text of each, the history, and the counts of the stats
             ended = False
             for next_token in chosen:
-                drawn = pos >= len(prompt_tokens)
+                drawn = pos >= len(rest)
                 if drawn:
                     sampled += 1
                     if first_token is None:
