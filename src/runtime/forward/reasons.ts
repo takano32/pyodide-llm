@@ -44,13 +44,13 @@ export const REASONS = {
   stops: (most: number) => `more than ${most} stop tokens`,
   // ---- what the device is (the engine's side without a GPU; gpu/device.ts as it opens one; alone.ts)
   noWebGpu: "no WebGPU in a worker here",
+  notUsedInRound: "the GPU is not used in this round",
   noAdapter: "no GPU adapter here",
   // T148: the CPU doing the GPU's work (SwiftShader, lavapipe)
   fallback: "a fallback adapter: the CPU in the GPU's place",
   // T232: ternary weights are multiplied as packed int8 alone
   packed: (weights: string) => `${weights} weights need the packed int8 dot product of WGSL, which this browser lacks`,
   // ---- a model on the GPU alone (alone.ts's gpuOnlyUnfit(): read as yes or no, and by the tests)
-  aloneFallback: "a fallback adapter",
   // (T382: a fact of the model each, in aloneFactsUnfit()'s order; layers that keep a state are "stateful" above. A
   // model with one of these that is too large to hold twice (Pythia 6.9B, Qwen3.5 4B and 9B of the list) goes on the CPU
   // alone: the GPU alone has no steps made for them. The reasons are read as yes or no, and by the tests)
@@ -61,7 +61,6 @@ export const REASONS = {
   // GELU too, a Spark-X2.5's: a BitNet's squared ReLU is what reads this)
   aloneActivation: "a gate of the FFN that is neither SiLU's nor GELU's is not on the GPU alone",
   aloneDtype: (dtype: string) => `${dtype} weights stay on the CPU`,
-  aloneHeads: "heads of a size that is no multiple of 4",
   aloneStarts: "q, k and v or gate and up would not start where this GPU binds a buffer",
   alonePast: "a layer's matrices are past a buffer of this GPU",
   aloneState: "a layer's state is past a buffer of this GPU",  // T573: a linear-attention layer's state matrices

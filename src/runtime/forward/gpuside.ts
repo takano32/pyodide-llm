@@ -649,8 +649,8 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     get ready() { return gpuOn ? gpuChosen : undefined; },
     /** T184: why the prompts stay on the CPU (no WebGPU, a fallback adapter, a model the GPU does not take yet, a
      * failure), or null while none is known; T152: and why a generation's steps do */
-    get whyNot() { return gpu ? gpuReason : REASONS.noWebGpu; },
-    get stepsWhyNot() { return gpu ? gpuReason ?? tokensReason : REASONS.noWebGpu; },
+    get whyNot() { return gpu ? gpuReason : (typeof self !== "undefined" && self.navigator?.gpu ? REASONS.notUsedInRound : REASONS.noWebGpu); },
+    get stepsWhyNot() { return gpu ? gpuReason ?? tokensReason : (typeof self !== "undefined" && self.navigator?.gpu ? REASONS.notUsedInRound : REASONS.noWebGpu); },
     /** T135, T152: the tokens of a prompt and the steps that went through the GPU since the generation began */
     get promptTokens() { return gpuTokens; },
     get sampled() { return gpuSampled; },

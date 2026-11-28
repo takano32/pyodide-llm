@@ -122,7 +122,8 @@ export function gpuOnlyWeightsFor(size: number, header: Header, options: Options
   // (T232: with the form's rotated basis, which the GPU does not turn the inputs for (T237): the worker did not hand it
   // on, and a Llama in a rotated basis would have gone on the GPU alone to be loaded again on the CPU once built.
   // T375.5: the whole form as the options carry it: the layers that keep a state are read off it too)
-  const fit = gpuOnlyAllowed() && !forward.gpuOnlyUnfit(header, dtype, options, gpuAdapter, gpuForce);
+  const unfit = gpuOnlyAllowed() ? forward.gpuOnlyUnfit(header, dtype, options, gpuAdapter, gpuForce) : null;
+  const fit = gpuOnlyAllowed() && !unfit;
   const eligible = fit && !aloneKept(dtype, forward.blocksForm(options));
   // (the second review of T156: the status line then says only the memory's reason where the layers do not fit beside
   // the CPU's copy; the console says the kept verdict, and what asks again)
@@ -136,6 +137,7 @@ export function gpuOnlyWeightsFor(size: number, header: Header, options: Options
     // a line then alone: the status line says the GPU's bytes where they do not fit, not the room. Normal visits of
     // a model held twice, or of a page with no GPU, say nothing)
     if (place.mode === "cpu" && gpuAdapter && !benchPage) said(cpu, gpu, place.gpuRoom!, deviceMemory, `the GPU's room beside the CPU's is ${mb(place.gpuRoom!)} MB`);
+    if (place.mode === "cpu" && unfit && gpuAdapter && !benchPage) console.info(`gpu: ${unfit}: the model stays on the CPU alone`);
     return place;
   }
   // (T571: of the whole form as the options carry it, as gpuOnlyUnfit() is asked above: four keys of it went before, and a

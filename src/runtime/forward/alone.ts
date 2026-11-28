@@ -308,7 +308,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   adapter: Adapter | null | undefined, force: Force = {}) {
   const [dim, hidden] = header;
   if (!adapter) return REASONS.noAdapter;
-  if (adapter.fallback && !force.fallback) return REASONS.aloneFallback;
+  if (adapter.fallback && !force.fallback) return REASONS.fallback;
   // T375.5: by the model's facts, not by its architecture's name: RMSNorms, a gated FFN, no table of positions, and
   // every layer attending (which of the five architectures a Llama's alone are). T271.4: or a Qwen3.5's linear-attention
   // layers, whose state the GPU keeps itself, and the gate of its attending layers' output, which a token's layer has
@@ -339,7 +339,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   const packing = packingOf(dtype), held = packing?.gpu;
   if (!packing || !held?.alone) return REASONS.aloneDtype(dtype);
   if (held.dot && !adapter.packed) return REASONS.packed(dtype);
-  if ((qDim / sizes.heads) % 4) return REASONS.aloneHeads;
+  if ((qDim / sizes.heads) % 4) return REASONS.heads;
   const { maxStorageBufferBindingSize, maxBufferSize } = adapter.limits;
   const binds = Math.min(maxStorageBufferBindingSize, maxBufferSize);
   // (a joined matrix's parts start where the device binds: the values a row's bytes on, the scales four bytes a group.
