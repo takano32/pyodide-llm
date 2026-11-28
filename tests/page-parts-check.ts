@@ -529,7 +529,7 @@ console.log(`page-parts-check: thought.ts by itself: a thought, its end and its 
 
 // ---- T411: folder.ts by itself: the models the page makes of the files of the visitor's disk (Node has File)
 {
-  const { openHuggingFace, openLegacy } = await fresh("page/folder.ts");
+  const { isLocalConverted, openHuggingFace, openLegacy } = await fresh("page/folder.ts");
   const file = (name, size, text) => new File([text ?? new Uint8Array(size)], name);
   // the legacy form: the larger of the two is the checkpoint, its size the note's MB; a .json beside them is the settings
   const legacy = await openLegacy([file("tok512.bin", 6000), file("stories260K.bin", 1_100_000)], () => assert.fail("asked of a small file"));
@@ -550,7 +550,15 @@ console.log(`page-parts-check: thought.ts by itself: a thought, its end and its 
   const hf = await openHuggingFace([file("model.safetensors", 12_600_000), file("config.json", 0, "{}"), file("tokenizer.json", 0, "{}")]);
   assert.deepEqual([hf.name, hf.note, hf.hf.weights], ["model.safetensors", "local · Hugging Face · 13 MB", "model.safetensors"], "a folder of Hugging Face's files");
   await assert.rejects(openHuggingFace([file("model.safetensors", 10), file("config.json", 0, "{}")]), /A Hugging Face model needs three files together/, "no tokenizer");
-  cases += 6;
+  // T410: one .gguf file alone (or with optional settings .json) opens without config.json or a tokenizer
+  const gguf = await openHuggingFace([file("Tiny.GGUF", 2_400_000)]);
+  assert.deepEqual([gguf.name, gguf.note, gguf.hf.weights], ["Tiny.GGUF", "local · GGUF · 2 MB", "Tiny.GGUF"], "one .gguf file");
+  const ggufSet = await openHuggingFace([file("tiny.gguf", 2_400_000), file("settings.json", 0, JSON.stringify({ name: "My GGUF" }))]);
+  assert.equal(ggufSet.name, "My GGUF", "one .gguf file with settings.json");
+  assert.equal(isLocalConverted([file("tiny.gguf", 10)]), true, "one .gguf routes to openHuggingFace");
+  assert.equal(isLocalConverted([file("a.gguf", 10), file("b.gguf", 10)]), false, "two .gguf files do not");
+  await assert.rejects(openHuggingFace([file("a.gguf", 10), file("b.gguf", 10)]), /A Hugging Face model needs three files together/, "two .gguf files rejected with the gate sentence");
+  cases += 9;
 }
 {
   // T468.1: heard.ts, what the page reads of a report first: a late report of a cancelled load is passed over, and

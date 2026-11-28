@@ -150,7 +150,7 @@ def place_of(hf):
 
 
 def is_gguf(hf):
-    return str(hf["weights"]).endswith(".gguf")
+    return str(hf["weights"]).lower().endswith(".gguf")
 
 
 def needed(request):

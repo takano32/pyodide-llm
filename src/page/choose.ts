@@ -12,7 +12,7 @@ import { keepsHere, keptAsBlocks, keptEntries, stillKept } from "./list.ts";
 import { show } from "./settings.ts";
 import { message } from "./draw.ts";
 import { root, worker } from "./receiver.ts";
-import { openHuggingFace, openLegacy } from "./folder.ts";
+import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 
@@ -20,7 +20,7 @@ import type { ToWorker } from "../runtime/contracts/messages.ts";
 // Face publishes, or a checkpoint of llama2.c's format and its tokenizer.bin).
 let local: Model | undefined = fromUrl;
 async function open(chosen: File[]) {
-  if (chosen.some(({ name }) => name.toLowerCase().endsWith(".safetensors"))) {
+  if (isLocalConverted(chosen)) {
     try {
       local = await openHuggingFace(chosen);
     } catch (error) {

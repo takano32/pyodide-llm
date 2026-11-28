@@ -13,23 +13,36 @@ import { PYTHON_TOKENIZERS } from "../runtime/built/facts/tokenizers.ts";
 // there to say: python_facts.py writes the list into src/runtime/built/facts/tokenizers.ts, read here (T628.2)
 export const TOKENIZERS: readonly string[] = PYTHON_TOKENIZERS;
 const HF_IGNORED = ["tokenizer_config.json", "generation_config.json", "special_tokens_map.json", "model.safetensors.index.json"];
+// T410: one .gguf file alone (with optional settings .json) opens through the converter as well
+export function isLocalConverted(chosen: File[]) {
+  if (chosen.some(({ name }) => name.toLowerCase().endsWith(".safetensors"))) return true;
+  const ggufs = chosen.filter(({ name }) => name.toLowerCase().endsWith(".gguf"));
+  return ggufs.length === 1 && chosen.every(({ name }) => {
+    const low = name.toLowerCase();
+    return low.endsWith(".gguf") || low.endsWith(".json");
+  });
+}
+
 export async function openHuggingFace(chosen: File[]) {
   const named = (...names: string[]) => chosen.find(({ name }) => names.includes(name.toLowerCase()));
   const weights = chosen.filter(({ name }) => name.toLowerCase().endsWith(".safetensors"));
+  const ggufs = chosen.filter(({ name }) => name.toLowerCase().endsWith(".gguf"));
   // the tokenizers the folder has, of those the conversion tries (T138: a folder with both, as RakutenAI 2.0 mini
   // publishes, stopped at the tokenizer.json the converter refuses). The page asks for one of them, and reads none
   const config = named("config.json"), tokenizers = TOKENIZERS.map((name) => named(name)).filter(Boolean);
   const settings = chosen.find(({ name }) => name.toLowerCase().endsWith(".json") && name !== config?.name && !tokenizers.some((file) => file!.name === name) && !HF_IGNORED.includes(name.toLowerCase()));
-  if (weights.length !== 1 || !config || !tokenizers.length) {
+  const singleGguf = weights.length === 0 && ggufs.length === 1 && chosen.every((file) => file === ggufs[0] || file === settings);
+  if (!singleGguf && (weights.length !== 1 || !config || !tokenizers.length)) {
     throw new Error(`A Hugging Face model needs three files together: one .safetensors file (a model in several shards is not supported), config.json, and ${TOKENIZERS.slice(0, -1).join(", ")} or ${TOKENIZERS[TOKENIZERS.length - 1]}.`);
   }
+  const primary = singleGguf ? ggufs[0] : weights[0];
   const given = settings ? JSON.parse(await settings.text()) : {};
   return {
-    id: "local", name: given.name ?? weights[0].name, note: `local · Hugging Face · ${(weights[0].size / 1e6).toFixed(0)} MB`,
+    id: "local", name: given.name ?? primary.name, note: `local · ${singleGguf ? "GGUF" : "Hugging Face"} · ${(primary.size / 1e6).toFixed(0)} MB`,
     // T374.2.2: the folder as it was chosen, and which of it is the weights. What else of it is read (config.json, the
     // chat template where it has one, T127, the first tokenizer the converter can read, T138) is asked for by name
     // by the conduct of the conversion (src/python/convert/conduct.py), and answered from these Files by the worker
-    hf: { files: chosen, weights: weights[0].name },
+    hf: { files: chosen, weights: primary.name },
     conversion: given.conversion ?? {}, options: given.options ?? {},
     // a model nobody has tuned this page for: sample, as such models loop when they decode greedily
     generation: given.generation ?? { steps: 0, temperature: 0.7, topp: 0.9, repetition_penalty: 1.1 },
