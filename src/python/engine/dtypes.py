@@ -125,10 +125,10 @@ DTYPES = {dtype.name: dtype for dtype in (
           unsuited="Six bits a weight needs rows of whole groups of 32, and this model has other rows."),
     Dtype("ternary", "ternary", bits=2, scale=2, group=lambda length: TERNARY_GROUP, pack=ternary, unpack=unpack_ternary,
           packer="ternary_x", rounds=False, refusal=NOT_TERNARY,
-          unsuited="Ternary weights need rows of whole groups of 128, an even number of them in each tensor, and this model has other rows."),
+          unsuited="Ternary weights come in groups of 128 values, an even number of groups in each tensor, and this model's rows do not divide that way."),
     Dtype("binary", "binary", bits=1, scale=2, group=lambda length: BINARY_GROUP, pack=binary, unpack=unpack_binary,
           packer="binary_x", rounds=False, refusal=NOT_BINARY,
-          unsuited="Binary weights need rows of whole groups of 128, an even number of them in each tensor, and this model has other rows."),
+          unsuited="Binary weights come in groups of 128 values, an even number of groups in each tensor, and this model's rows do not divide that way."),
 )}
 # ---- llama.cpp's blocks (T363)
 # A GGUF's K- and i-quantized types, kept as the file has them: 256 weights to a block of the row, its scales inside

@@ -231,7 +231,9 @@ export function gpuFit({ shape, weights, device, direct }:
     const embedded = packingOf(embedding.kind)?.gpu && embedding.group === packingOf(embedding.kind)!.group ? packingOf(embedding.kind)!.gpu!.as : null;
     const blocks = Boolean(held && embedded) && (!PACKED[held!].scale || !PACKED[embedded!].scale);
     if (!wcls || !held || !embedded || (blocks ? channels.length > 0 : !PACKED[held].scale || embedded !== held)) {
-      return REASONS.floatClassifier;
+      const isFloat = (kind: string) => kind === "f32" || kind === "f16" || kind === "float32" || kind === "float16";
+      const floats = !wcls || isFloat(wcls.kind) || isFloat(embedding.kind);
+      return floats ? REASONS.floatClassifier : REASONS.packedClassifier;
     }
     // (T548, the owner's choice: a browser that does not say the device's memory (Safari, Firefox) takes them too; T205
     // kept them off it after an iPhone's tab went down in /benchmark/'s model section with the classifier and the

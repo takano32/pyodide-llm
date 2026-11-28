@@ -50,7 +50,7 @@ const BENCH_MODEL = "llm-jp-3-150m";
         <h2>CPU</h2>
         <p class="about">The model page's own forward pass on a made-up int8 model as wide as Llama 3.2 1B (211 MB of
           weights a token), with 1, 2, 4 and on software threads, doubling up to the logical cores. Beside it, the CPU's
-          ceilings: how fast it reads alone, and loops of int8 dots and of float multiply-adds.</p>
+          ceilings: how fast it reads alone, and loops of int8 dots and of float multiply-adds. Last, the kernels of ternary weights beside int8's, on one thread.</p>
       </section>
       <section data-section="model">
         <h2>Model</h2>

@@ -26,6 +26,9 @@ def bitnet_check(config):
         refuse("its layers have biases")
     said = config.get("quantization_config")
     said = said if isinstance(said, dict) else {}
+    if said.get("quant_method") == "bitnet" and said.get("linear_class", "bitlinear") == "autobitlinear" \
+            and said.get("quantization_mode") == "online" and not said.get("use_rms_norm"):
+        raise ValueError("This is the 16-bit copy of BitNet; this page reads the ternary one (microsoft/bitnet-b1.58-2B-4T).")
     if said.get("quant_method") != "bitnet" or said.get("linear_class", "bitlinear") != "autobitlinear" \
             or said.get("quantization_mode", "offline") != "offline" or said.get("use_rms_norm"):
         refuse("its matrices are not the ternary ones of a file of BitNet's packed weights")

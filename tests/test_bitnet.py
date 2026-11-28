@@ -233,7 +233,7 @@ def refused(config):
 @pytest.mark.parametrize("change, said", [
     (dict(hidden_act="silu"), "its activation is silu, not relu2"),
     (dict(attention_bias=True), "its layers have biases"),
-    (dict(quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear", "quantization_mode": "online"}), "not the ternary ones"),
+    (dict(quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear", "quantization_mode": "online"}), "This is the 16-bit copy of BitNet; this page reads the ternary one (microsoft/bitnet-b1.58-2B-4T)."),
     (dict(quantization_config={"quant_method": "bitnet", "linear_class": "bitlinear", "quantization_mode": "offline"}), "not the ternary ones"),
     (dict(quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear", "use_rms_norm": True}), "not the ternary ones"),
     (dict(quantization_config=None), "not the ternary ones"),
