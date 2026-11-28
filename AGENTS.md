@@ -632,6 +632,7 @@ WGSL を足すとき。目録 `shaders/engine.ts` に行（どこに足しても
 - **Playwright の Firefox で速度を測らない**（wasm がベースラインコンパイラだけで 13 分の 1）。速度は `tests/stock-firefox.ts` で CI で。
 - **ワークツリーの `node_modules` を本線へのシンボリックリンクにしない**（`make kernels` の `npm ci` がリンクの先を消して作り直した）。ワークツリーでは自分の `node_modules` を `npm ci` で。`make models` の作るファイルはリンクでよい。**ワークツリーで smoke を回すなら、そこで `npm ci`・`make kernels`・`make models` を回す**（本線のモデルのファイルは古いことがある）。
 - **開発機の `/tmp` は tmpfs（メモリ）**（a1-free は 5.9GB）。大きい作業ファイルはリポジトリの `.tmp/` に。前の開発機で `dist` を 2 つ `/tmp` にコピーして持ち主のマシンが落ちた。
+- **開発機の既定の `node` は 26（nvm に 24 が無い）**（2026-11-27）: Node 26 では `page-parts-check` が `localStorage`・`sessionStorage` の断言で落ち（本線でも同じ: 変更と関係ない）、ほかの検査は通る。軽い組と page の検査は Node 24 で回す: ワークツリーの `.tmp/node24` に入れる（`$HOME` に入れない）。本線の木で型検査が `built/facts/…` を見つけないと言ったら、`.venv/bin/python python_facts.py` を回し直す（ほかの担当が書き出しの節を足した後）。
 - **手元のブラウザ。** a1-free では Playwright の Chromium で `tests/e2e.ts` が走る（WebKit は動かない。入れ方は docs/notes/dev-setup.md）。**7B 級は手元で動かさない**（`models.yml` で）。細部は pitfalls.md。
 - **開発機のメモリ。** 峰の読めない計測は `systemd-run --user --scope -p MemoryMax=… -p MemorySwapMax=0` で包む。**軽い組は `MemoryMax=3G` では OOM で止まる**（`5G` で通った）。細部は pitfalls.md。
 - **手元は shallow でないこと**（`git rev-parse --is-shallow-repository` が false）: 古い `.git/shallow` の印が残ると網が履歴を切る（直し方は pitfalls.md）。
