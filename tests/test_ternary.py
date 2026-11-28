@@ -269,7 +269,7 @@ def test_a_ternary_tensor_of_an_odd_number_of_groups_is_refused():
     assert suited(tensor_rows(odd), "int8") and suited(tensor_rows(odd), "int6")
     config, weights = synthetic_weights(dim=128, hidden_dim=256, n_kv_heads=2, vocab_size=101)
     tensors, published = hugging_face(config, weights, True)
-    with pytest.raises(ValueError, match="an even number of them in each tensor"):
+    with pytest.raises(ValueError, match="an even number of groups in each tensor"):
         converted(Arrays(tensors), published, "ternary")
 
 
