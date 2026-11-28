@@ -30,7 +30,7 @@
 - T402 [文書][変換] docs/quantization.md の `?hf=Qwen/Qwen3.5-0.8B` の 1 文が古い — 反映済み
 - T408 [計測][変換] arm64 のランナーで、段取りを通す道具の変換が 1〜2% 遅く出る run がある訳 — 未着手
 - T410 [仕様][変換] フォルダから index つきのシャードと `.gguf` を開くか — 反映済み
-- T416 [整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候補の名前の 3 つ目の写しがある — 未着手
+- T416 [整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候補の名前の 3 つ目の写しがある — 反映済み
 - T279 [調査][Bonsai] Ternary Bonsai 1.7B をスマホで（484 MB） — 端末の数字待ち
 - T280 [運用][Bonsai] 27B の 7.7 GB の保存が断られる端末での見せ方 — 端末の数字待ち
 - T281 [追加][Bonsai] 27B の文脈の長さ — 反映済み
@@ -394,9 +394,10 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **持ち主の決め（2026-11-26、選択肢で）**: (a)（`docs/notes/owner-texts-2026-11-26.md` の 16）: 門の文は変えず、`.gguf` を 1 つだけ選んだら開く（ボタンの説明に「…, or one .gguf file」を足すのは T416）。順の 2 の文面の回。
 - **したこと（2026-11-29）**: `src/page/folder.ts`（`isLocalConverted`・`openHuggingFace`）と `src/page/choose.ts` で `.gguf` 単体（と任意の `.json` 設定）を開けるようにし、門のエラー文は変えず維持。`src/python/convert/conduct.py` の `is_gguf()` も大文字小文字を無視するよう小直し。`tests/page-parts-check.ts` に単体・設定つき・2 ファイル拒否の検査を追加。CI を省いた。訳: 純 TS と Python 変換器の小さな門の追加で、手元の types・`page-parts-check`・`worker-fetches-check`・pytest が全経路を踏む。
 
-### T416 [整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候補の名前の 3 つ目の写しがある — 状態: 未着手（2026-11-26、持ち主の決め: 文面は (a)）。前の状態: 未着手（訪問者に見える文。2026-10-10、T374.2.3 から。規模 小）
+### T416 [整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候補の名前の 3 つ目の写しがある — 状態: 反映済み（2026-11-29、持ち主の決め (a) を実装）。前の状態: 未着手（2026-11-26、持ち主の決め: 文面は (a)）
 - 候補を足すときに直す場所は `conduct.py` の `TOKENIZERS` とフォルダの門（`src/page/folder.ts`、試験が見る）と、ここ（試験は見ない）。門の一覧から作る形にできるが、文が変わるなら持ち主に見せる。
 - **持ち主の決め（2026-11-26、選択肢で）**: (a)（`docs/notes/owner-texts-2026-11-26.md` の 17）: 文は同じで、トークナイザの 3 つの名前を門の一覧から作る。T410 の (a) なので `, or one .gguf file` を足す。順の 2 の文面の回。
+- **したこと（2026-11-29）**: `src/pages/index.astro` の frontmatter で `folder.ts` の `TOKENIZERS` を import して `openTitle` を組み立て、`, or one .gguf file` を追加。`npm run build` の出力 `dist/index.html` の `title` 属性と `dist-check.ts`・types・`ledger.py --check` を手元で確認。CI を省いた。訳: ビルド時に静的に展開される HTML の `title` 属性 1 か所のみで、手元のビルドと `dist-check` で検証完了。
 
 ### Saluki の組（T361〜T364、2026-10-09 に採番。持ち主「[Saluki] で対応を採番できないかな？」、https://pc.watch.impress.co.jp/docs/news/2147095.html）
 - **モデル**: Underdog Saluki 27B 1.0（`ConwayResearch/Underdog-Saluki-27B-1.0`、リビジョン `1336c0b5d74dfe6ad7f793577092f5effd9f97c6`、apache-2.0、ゲートなし）。Qwen3.8-27B を平均 約 2.3 ビットに量子化した ISTA DASLab の `Qwen3.8-27B-GSQ-RCO-GGUF` に Underdog が手を入れたもの。ファイルは `Underdog-Saluki-27B-1.0-IQ2-mix.gguf` 7,898,369,152 バイトの 1 つ（ほかの 2 つは画像の入力用の `mmproj` で、このページでは使わない）。Bonsai 2 27B と違い、素の llama.cpp で動く。
