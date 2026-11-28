@@ -302,8 +302,7 @@ multiply them: checked on CI's software adapters only. Not measured on any devic
   model's own answers the next-token distributions move by 0.12 nats a token (0.18 when it thinks), and the most
   likely token changes at 13% (9%) of the positions. The page's engine agrees with transformers on the most likely
   token at 98.9% (99.6%) of the positions with the entry's way of beginning, and at 86.7% (91.4%) with the old one.
-  What `?hf=Qwen/Qwen3.5-0.8B` still loses is plain text, where there is no chat format and the converter's BOS
-  comes first. A measurement of a Qwen3.5 made with that first token is of that way too, not of the entries: it reads
+  Opened with `?hf=`, a Qwen3.5 gets the same beginning since the converter reads its template (2026-10). A measurement of a Qwen3.5 made with that first token is of that way too, not of the entries: it reads
   the text 18% to 45% worse and moves by about 3% under a rounding of the weights.
 - RMSNorm's epsilon: 1e-5 for all models until Qwen3 0.6B showed +0.12% with it; the converter now passes the
   model's own value.

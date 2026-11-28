@@ -27,7 +27,7 @@
 - T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 未着手
 - T234 [文書][Bonsai] Bonsai 2 の結果を docs と gist に — 反映済み
 - T396 [速度][その他] 保存した変換の読み出しを Pyodide の読み込みと重ねる — 未着手
-- T402 [文書][変換] docs/quantization.md の `?hf=Qwen/Qwen3.5-0.8B` の 1 文が古い — 未着手
+- T402 [文書][変換] docs/quantization.md の `?hf=Qwen/Qwen3.5-0.8B` の 1 文が古い — 反映済み
 - T408 [計測][変換] arm64 のランナーで、段取りを通す道具の変換が 1〜2% 遅く出る run がある訳 — 未着手
 - T410 [仕様][変換] フォルダから index つきのシャードと `.gguf` を開くか — 未着手
 - T416 [整理][文書] フォルダのボタンの説明（`src/pages/index.astro` の `title`）に候補の名前の 3 つ目の写しがある — 未着手
@@ -380,9 +380,10 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **T396.1 先に測る**: 2 回目の訪問の準備完了のうち、Pyodide の秒と読み出しの秒（記録: llm-jp-3 440M は全部で 4.4 秒、27B は 26〜67 秒）。重ねて縮むのは短いほうの分まで。効きは未計測。**T396.2** 効くなら実装。
 - **持ち主の決め（2026-11-26、選択肢で）**: 先に測る（Pyodide の秒と読み出しの秒）。はっきり縮むなら実装、縮まなければ閉じる（順の 5）。
 
-### T402 [文書][変換] docs/quantization.md の `?hf=Qwen/Qwen3.5-0.8B` の 1 文が古い — 状態: 未着手（2026-11-26、持ち主の決め: 文面は (a)）。前の状態: 未着手（2026-10-10、T369 から。文面は持ち主に見せる。規模 小）
+### T402 [文書][変換] docs/quantization.md の `?hf=Qwen/Qwen3.5-0.8B` の 1 文が古い — 状態: 反映済み（2026-11-29、持ち主の決め (a) を反映）。前の状態: 未着手（2026-11-26、持ち主の決め: 文面は (a)）
 - いまの文:「What `?hf=Qwen/Qwen3.5-0.8B` still loses is plain text, where there is no chat format and the converter's BOS comes first.」T369 から変換器が書式を読むので合わない。案:「Opened with `?hf=`, a Qwen3.5 gets the same beginning since the converter reads its template (2026-10).」
 - **持ち主の決め（2026-11-26、選択肢で）**: 文面は (a)（`docs/notes/owner-texts-2026-11-26.md` の 19）: `Opened with ?hf=, a Qwen3.5 gets the same beginning since the converter reads its template (2026-10).`（順の 2 の文面の回）。
+- **したこと（2026-11-29）**: `docs/quantization.md` の該当 1 文を (a) に書き換えた。CI を省いた。訳: 文書 1 文だけの自明な変更（`docs-check.ts` と `ledger.py --check` を手元で通した）。
 
 ### T408 [計測][変換] arm64 のランナーで、段取りを通す道具の変換が 1〜2% 遅く出る run がある訳 — 状態: 未着手（2026-10-10、T374.2.1 から。規模 中）
 - **2026-10-11、持ち主「分割するんだからほんの少しは遅くなるかもしれないけど許容しようよ」**: この 1〜2% は受け入れる。原因探しは急がない（ブラウザの変換の秒の道具 T401 ができたら、ついでに見る）。
