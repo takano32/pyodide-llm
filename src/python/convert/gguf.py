@@ -313,6 +313,38 @@ def attn_factor_taken(own, original):
     return own
 
 
+
+def _agreed_number(value):
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+
+
+def _agreed_runs(layers):
+    runs, start, prev = [], None, None
+    for n in layers:
+        if start is None:
+            start = prev = n
+        elif n == prev + 1:
+            prev = n
+        else:
+            runs.append(f"{start} to {prev}" if prev > start else str(start))
+            start = prev = n
+    if start is not None:
+        runs.append(f"{start} to {prev}" if prev > start else str(start))
+    return ", ".join(runs)
+
+
+def _agreed_words(value):
+    """T510: a value of gguf_agrees() in words rather than a Python repr (None, a local-layers dict, a RoPE scaling tuple)."""
+    if value is None:
+        return "none"
+    if isinstance(value, dict) and {"layers", "window", "rope_theta"} <= set(value):
+        return (f"layers {_agreed_runs(value['layers'])} with a window of {value['window']} "
+                f"and a RoPE base of {_agreed_number(value['rope_theta'])}")
+    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
+        return f"{value[0]} by {_agreed_number(value[1])}"
+    return str(value)
+
+
 def gguf_agrees(own, config):
     """ValueError unless a GGUF (own: what gguf_model() read of it) holds the model config.json describes. The
     sizes of the tensors the conversion checks anyway (Stream); these are what the sizes do not show: heads and
@@ -341,8 +373,8 @@ def gguf_agrees(own, config):
         pairs += family_of(own).agrees(own, config)
     for what, here, there in pairs:
         if here != there:
-            raise ValueError(f"This GGUF does not belong with the original's config.json: its {what} is {here} here "
-                             f"and {there} there.")
+            raise ValueError(f"This GGUF does not belong with the original's config.json: its {what} is "
+                             f"{_agreed_words(here)} here and {_agreed_words(there)} there.")
     if own["tie_word_embeddings"] and not config.get("tie_word_embeddings", False):
         raise ValueError("This GGUF does not belong with the original's config.json: the original has a classifier of "
                          "its own, this GGUF has none.")

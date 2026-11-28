@@ -1119,3 +1119,15 @@ def test_a_step_done_that_the_plan_has_not_is_refused():
     for transform in (None, ("decay",), (("heads", 1, 0, 1, 8),)):
         with pytest.raises(ValueError, match="comes with the step 'one' done"):
             llama2_convert.left_to_do(transform, "one")
+
+
+def test_t510_agreed_words_formats_values():
+    from convert.gguf import _agreed_words
+    assert _agreed_words(None) == "none"
+    assert _agreed_words(("linear", 8.0)) == "linear by 8"
+    assert _agreed_words({"layers": [0, 1, 2, 3, 4, 6, 7, 8, 9, 10], "window": 512, "rope_theta": 10000.0}) == (
+        "layers 0 to 4, 6 to 10 with a window of 512 and a RoPE base of 10000"
+    )
+    assert _agreed_words({"layers": [2], "window": 128, "rope_theta": 10000.5}) == (
+        "layers 2 with a window of 128 and a RoPE base of 10000.5"
+    )

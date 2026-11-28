@@ -682,5 +682,5 @@ def test_a_gguf_whose_rope_scaling_is_not_the_originals_is_refused(gguf, origina
 def test_a_gguf_that_caps_its_logits_is_refused():
     """A cap is no tensor either: a GGUF that has one where the original has none is another model."""
     config, file, _ = gemma3_gguf(more=[("gemma3.final_logit_softcapping", 6, 30.0)], **AS_PUBLISHED)
-    with pytest.raises(ValueError, match="its cap of the logits is 30.0 here and None there"):
+    with pytest.raises(ValueError, match="its cap of the logits is 30.0 here and none there"):
         with_original(file, config, unigram(config["vocab_size"]), "tokenizer.json", "int8")
