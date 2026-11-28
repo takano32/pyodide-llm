@@ -171,7 +171,8 @@ export function footprint(header: Header, size: number, options: Footprint = {},
     // (T363.5: no outlier channels of a classifier in a kind of the form's that no weight is read of alone: plan.py)
     const classifier = options.kinds?.[signedVocab < 0 ? "wcls" : "token_embedding_table"];
     const columns = classifier === undefined || (typeof classifier === "string" && Boolean(packingOf(classifier)?.value)) ? Math.min(outliers, dim) * (vocab + 1) * 4 : 0;
-    bytes += onInt8 ? (relaxed && packing.sums ? (weights / packing.group) * 4 : 0) + columns : weights * 4;
+    const float16InKinds = Object.values(options.kinds ?? {}).some((k) => (Array.isArray(k) ? k.includes("float16") : k === "float16"));
+    bytes += onInt8 ? (relaxed && packing.sums ? (weights / packing.group) * 4 : 0) + columns + (float16InKinds ? size * 2 : 0) : weights * 4;
   } else if (dtype === "float16") bytes += (size - 2 * vocab * layers * perLayer) * 2;  // (no packing: the whole file widened to float32, T329.2: but a table read a row at a time)
   // what a packed file leaves out: the positions widened, and the RoPE tables Python computes (two of seqLen ×
   // headSize / 2 float32; a model without RoPE has them too, of zeros, at any dtype; T130's review)

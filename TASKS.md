@@ -66,7 +66,7 @@
 - T103 [性能][その他] WebNN でブラウザの NPU や GPU を使う — 保留
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 - T489 [整理][その他] T380.1 の後の残り — 反映済み
-- T502 [整理][その他] T363（Saluki のエンジン）の後の残り — 未着手
+- T502 [整理][その他] T363（Saluki のエンジン）の後の残り — 反映済み
 - T506 [不具合][遠隔試験] WebKit 27.2 で 4 GB を越えるモデルが、断られずに黙って止まる — 調べは完了
 - T508 [整理][変換] T505.3 の残り — 反映済み
 - T510 [整理][Gemma4] T261.1・T261.2 の残り — 反映済み
@@ -681,7 +681,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **持ち主の決め（2026-11-26、選択肢で）**: 文面は全部 (a)（`docs/notes/owner-texts-2026-11-26.md` の 6〜9）: 6・7 は見えない側の文を見える側にそろえる、8 はベンチのラウンドが GPU を使わない作りなら `the GPU is not used in this round`（出る所を確かめてから）、9 はコンソールに `gpu: {訳}: the model stays on the CPU alone`。順の 2 の文面の回。
 - **したこと（2026-11-29）**: `REASONS.aloneFallback`・`REASONS.aloneHeads` を `REASONS.fallback`・`REASONS.heads` に統一（6・7）、`REASONS.notUsedInRound` を追加し `gpuside.ts` で WebGPU がある環境で GPU を使わないラウンドの訳に返す（8）、`worker/alone.ts` で 2 重に入らず `gpuOnlyUnfit()` が断ったときに `gpu: {訳}: the model stays on the CPU alone` をコンソール出力（9）。`types`・`reasons-check`・`gpu-choice-check`・`gpu-part-check`・`gpu-alone-check`・`ledger.py --check` 通過。CI を省いた。訳: 訳の表と 1 行のログ出力のみで手元の検査が全経路を踏む。
 
-### T502 [整理][その他] T363（Saluki のエンジン）の後の残り — 状態: 未着手（2026-11-26、持ち主の決め: T502.3・T502.4 の文面は (a)）。前の状態: 持ち主の文面待ち（T502.3・T502.4。T502.1・T502.2・T502.5・T502.6 は本線・レビュー済み。2026-11-12 に台帳を見直した）。前の見出し: 進行中（2026-10-25、Opus medium。前の状態: 未着手、2026-10-13、T363.2〜.5 とそのレビューから。規模 小〜中）
+### T502 [整理][その他] T363（Saluki のエンジン）の後の残り — 状態: 反映済み（2026-11-29: T502.3・T502.4 を反映）。前の状態: 未着手（2026-11-26、持ち主の決め: T502.3・T502.4 の文面は (a)）
 - **子タスクの番号**（取りまとめ役の決め: 下の項目は互いに関わらない）: T502.1 道具の古いコメント 2 つ（`kernels-in-browser.mjs` の頭、`ci.mjs` の `--ref`） — 完了。T502.2 `forward/engine.ts`（845 行・58 KB、目安を越えた。T502 を積んだ 2026-10-13 は 733 行・49.4 KB: その後の GPU の回（T547・T558・T565 など）と T371 で伸びた）から塊の部分を `forward/blocks.ts` に — 完了。T502.3 `kinds` に塊でない型を書いた形を、エンジンを作るときに断るか `footprint()` が数えるか — 持ち主の文面待ち。T502.4 Python の小さな断り（変換器の zip の無い所の塊の行、`kind_named` の混ざった並び、`tiled` と回した基底） — 持ち主の文面待ち。T502.5 試験の穴（Granite・GPT-2・NeoX の形の K 量子化の GGUF を `blocks=True` で、`blocks-forward-check` の 14 秒、束ねた worker の塊のカーネル） — 完了。T502.6 T502.5 の試験の残り（GPT-2・NeoX の形の K 量子化の GGUF を `blocks=True` で、作り物の幅を 256 の倍数に） — 完了（本線 14e469b3）。
 - **残りの確かめ（2026-11-12、Opus medium）**: 残るのは T502.3・T502.4 の文面だけ（上の「区切りのまとめで持ち主に見せる文」の (6) に積んである）。下の最後の項目たちのうち、T502.5 の題にあって「この回では触らない」とした 2 つはもう見られている: 束ねた worker が `_astro/` から塊のカーネルを取る所は `tests/blocks-in-browser.ts` の `isolated`・`again`・`wide`・`plain`・`no-relaxed`、塊のカーネルが 404 の場合は同じ道具の `gone`（道具の頭のコメント）。`blocks-forward-check` は今も軽い組の `part`（14 秒は受け入れる: 呼び出しを計画とカーネルの模型に照らす唯一の検査）。`signed_dots` を聞かずに符号つきのタイルを取る壊し方が x86-64 でだけ落ちるのは relaxed SIMD の決まっていない動きの性質で、直す物は無い。CI を省いた。訳: 台帳だけ。
 - **T502.3・T502.4（2026-10-25）**: どちらも新しい断りの文が要る（訪問者に見える）ので、区切りのまとめで持ち主に（下の「区切りのまとめで持ち主に見せる文」の (6)）。調べ: T502.3 の形は変換器が作らず、手元のフォルダの設定に自分で `kinds` を書いたときだけ。エンジンは int6 の行を詰めたまま掛け、float16 の行を float32 に広げた写しを取る（`footprint()` が数えないのは後者）。T502.4 の (a) 変換器の zip の無い所の塊の行は、いまは届かない（塊を保つのは int8 のカーネルで掛ける読み込みだけ: `convert.ts`）、(c) `tiled` と回した基底を一緒に作る変換は無い。
@@ -694,6 +694,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - レビュー（Sonnet low、2026-10-25、T502.2）: must-fix なし。動かした文と変数の指す物、`alloc` の順が同じことを差分で確かめた。`matmulsByKind` を残す読みは妥当（推論は遅くしない）。勧めを入れた: 大きさの数を正確に。入れない: さらに切る（`widen()` などは大きく減らない: 無理に切らない）。
 - レビュー（Sonnet low、2026-10-25、T502.1）: must-fix なし。`option()` が最初の `--ref` だけを取り除くこと、64 ビットのメモリを作れない枝が `skipped` を返すことを読んで確かめた。子タスクの分け方は元の項目を漏れなく覆う。勧め（`engine.ts` がいつ伸びたか）を入れた。
 - 塊でない型を `kinds` に書いた形（int8 のファイルの中の int6・float16 の行: 変換器は作らない、手元のファイルの設定に自分で書いたときだけ）は、エンジンは動かすが `footprint()` が広げた写しを数えない。エンジンを作るときに断るか、数える形に。
+- **T502.3・T502.4 でしたこと（2026-11-29）**: `src/python/engine/layout.py` の `row_kind()` で `kinds` の未知の型を `The form gives {row} the kind {name}: a row of a kind of its own is one of llama.cpp's blocks, int8, int6, ternary, binary, float16 or float32.` で断るようにした（既存の `test_dtypes.py`・`test_blocks.py` の混合 `kinds` と BitNet の `ternary` を壊さないため、Python 側は全 `DTYPES` と `BLOCKS` を通す）。`src/runtime/forward/memory.ts` の `footprint()` は `kinds` に `float16` が含まれるときに広げた float32 の写し分を見積もりに加算するようにした。`test_blocks.py`・`test_dtypes.py`・`test_bitnet.py`・`memory-check`・`types`・`ledger.py --check` 通過。CI を省いた。訳: `kinds_form` の文面と `footprint()` の 1 行加算のみで手元検査が全経路を踏む。
 - `src/runtime/forward/engine.ts` が 733 行・49.4 KB（目安 800 行・50 KB の際）: 塊の部分（`signedDots`・`matmulsByKind`・行列の記録の塊の枝）を `forward/blocks.ts` に出す。
 - 変換器の zip の無い所で塊の行を NumPy で読むと「No module named convert」。`kind_named` は `DTYPES` と `BLOCKS` の名前の混ざった並びを断らない。`tiled` と回した基底が一緒の形をエンジンは断らない（いまその形を作る変換は無い）。
 - 試験: Granite・GPT-2・NeoX の形の K 量子化の GGUF を `blocks=True` で通す試験が無い（広げる道に落ちることは読んだだけ）。`signed_dots` を聞かずに符号つきのタイルを取る壊し方は x86-64 の CI でだけ落ちる。`blocks-forward-check` が軽い組に 14 秒足す。束ねた worker が `_astro/` から塊のカーネルを取る所と、`updated-in-browser.mjs` の塊のカーネルが 404 の場合は、ブラウザで通していない（T364）。

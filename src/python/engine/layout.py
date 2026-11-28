@@ -33,7 +33,7 @@
 import math
 from typing import Callable, NamedTuple, Optional
 
-from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, KINDS, QUANTIZED, kind_named
+from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, DTYPES, KINDS, QUANTIZED
 from engine.proxy import plain
 
 # ---- the form
@@ -118,14 +118,22 @@ def convolution_form(convolution, n_layers=None):
     return {"layers": layers, "taps": taps}
 
 
+def row_kind(row, kind):
+    """T502.4: a row's own kind in FORM's "kinds" (a block's or a dtype's), naming the row and blocks on refusal."""
+    name = str(kind)
+    if name in BLOCKS or name in DTYPES:
+        return name
+    raise ValueError(f"The form gives {row} the kind {name}: a row of a kind of its own is one of llama.cpp's blocks, int8, int6, ternary, binary, float16 or float32.")
+
+
 def kinds_form(kinds):
     """The rows of a file that are stored in a kind of their own, FORM's "kinds", as {the row's name: the kind's (a
     dtype's or a block's), or a tuple of them, one for each layer of its stack}, from a dict of Python or of
     JavaScript (a list for the tuple): a file whose tensors are of several kinds (T363) says here which, since its
     size cannot. None where there are none."""
     kinds = plain(kinds)
-    named = lambda kind: kind_named(kind) if isinstance(kind, str) else tuple(kind_named(one) for one in kind)
-    return {str(name): named(kind) for name, kind in kinds.items()} if kinds else None
+    named = lambda row, kind: row_kind(row, kind) if isinstance(kind, str) else tuple(row_kind(row, one) for one in kind)
+    return {str(name): named(str(name), kind) for name, kind in kinds.items()} if kinds else None
 
 
 def layer_list(layers, n_layers):

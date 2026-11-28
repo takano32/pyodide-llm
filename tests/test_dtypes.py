@@ -210,7 +210,7 @@ def test_a_kind_is_given_to_a_row_of_the_model_and_is_a_dtype_and_suits_the_row(
     header = header_of(config)
     with pytest.raises(ValueError, match="no tensor called 'wx'"):
         tensor_rows(header, {"kinds": {"wx": "int6"}})
-    with pytest.raises(ValueError, match="dtype must be"):
+    with pytest.raises(ValueError, match="The form gives wq the kind int4"):
         tensor_rows(header, {"kinds": {"wq": "int4"}})
     # rows of 48 are no whole groups of 32: the Writer and the engine say so, in the kind's own words
     for build in (lambda: written(config, weights, "int8", {"wq": "int6"}),

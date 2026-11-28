@@ -140,8 +140,8 @@ def test_a_stack_is_given_a_kind_for_each_layer_and_json_carries_it():
     ({"w1": ["IQ2_XXS"] * 7}, "is given 7 kinds, one for a layer, and it is a stack of 8"),
     ({"wq": ["IQ2_XXS"] * 8}, "is given 8 kinds, one for a layer, and it is a stack of 2"),
     ({"wcls": ["IQ3_S"]}, "is given 1 kinds, one for a layer, and it is no stack of layers"),
-    ({"w1": ["IQ2_XXS"] * 7 + ["IQ5_XS"]}, "dtype must be"),
-    ({"w1": "Q3_K"}, "dtype must be"),
+    ({"w1": ["IQ2_XXS"] * 7 + ["IQ5_XS"]}, "The form gives w1 the kind IQ5_XS"),
+    ({"w1": "Q3_K"}, "The form gives w1 the kind Q3_K"),
     ({"w9": ["IQ2_XXS"]}, "no tensor called 'w9'"),
 ])
 def test_kinds_that_are_not_the_models_are_refused(kinds, words):
