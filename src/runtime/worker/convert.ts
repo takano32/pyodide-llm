@@ -35,24 +35,61 @@ let llama2_convert: ConverterWindow | undefined, keptModule: typeof Kept | undef
 // (T99), else in the Cache API. The original is twice as large, and fetching and converting it again on every visit
 // would be no way to use a model. The page lists what is kept and deletes it.
 // Returns what the page needs of it, or { miss } with why nothing kept could be used (for tests/e2e.ts).
-async function loadConverted(model: Remote, signal: AbortSignal, id: number) {
-  let kept;
+export type PrefetchedKept = {
+  started: number;
+  kept: Awaited<ReturnType<typeof Kept.openKept>>;
+  skipping: { range?: [number, number] };
+  parts?: AsyncIterator<Uint8Array<ArrayBuffer>>;
+  firstPart?: Promise<IteratorResult<Uint8Array<ArrayBuffer>>>;
+  vocabulary?: Promise<Uint8Array<ArrayBuffer>>;
+  error?: unknown;
+};
+
+/** T396: open a kept conversion and start reading its first 8 MiB part + tokenizer in parallel with Pyodide startup. */
+export async function prefetchKept(model: OfHuggingFace): Promise<PrefetchedKept | undefined> {
+  if (typeof model.hf.repo !== "string") return undefined;
+  const started = performance.now();
   try {
-    // under the bits asked for, or either the worker may choose (T115), by this converter (T116)
-    kept = await keptModule!.openKept(model);
+    keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
+    const kept = await keptModule.openKept(model as Remote);
+    if (!kept) return { started, kept: undefined, skipping: {} };
+    const skipping: { range?: [number, number] } = {};
+    const parts = kept.parts(skipping)[Symbol.asyncIterator]();
+    const firstPart = parts.next();
+    const vocabulary = kept.tokenizer();
+    firstPart.catch(() => {});
+    vocabulary.catch(() => {});
+    return { started, kept, skipping, parts, firstPart, vocabulary };
   } catch (error) {
-    return { miss: `could not open what is kept: ${(error as Thrown).message ?? error}` };
+    return { started, kept: undefined, skipping: {}, error };
+  }
+}
+
+async function loadConverted(model: Remote, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
+  let kept;
+  if (prefetched) {
+    if (prefetched.error) {
+      return { miss: `could not open what is kept: ${(prefetched.error as Thrown).message ?? prefetched.error}` };
+    }
+    kept = prefetched.kept;
+  } else {
+    try {
+      // under the bits asked for, or either the worker may choose (T115), by this converter (T116)
+      kept = await keptModule!.openKept(model);
+    } catch (error) {
+      return { miss: `could not open what is kept: ${(error as Thrown).message ?? error}` };
+    }
   }
   if (!kept) {
     return { miss: "nothing kept for this model" };
   }
   const { manifest } = kept;
-  const started = performance.now();
+  const started = prefetched?.started ?? performance.now();
   // the first part holds the header, which the memory is chosen by (T115)
   // (T329.2.2: the stretch of a table of every layer's inputs that stays in the file is not read: skipping, once the
   // header says it)
-  const skipping: { range?: [number, number] } = {};
-  const parts = kept.parts(skipping)[Symbol.asyncIterator]();
+  const skipping: { range?: [number, number] } = prefetched?.skipping ?? {};
+  const parts = prefetched?.parts ?? kept.parts(skipping)[Symbol.asyncIterator]();
   // (T491: nor is a GPU's worker that went under a model on the GPU alone: the kept model is read again on the CPU, where
   // it was read as a kept file that could not be read, and converted again)
   const unreadable = (error: unknown) => {
@@ -63,7 +100,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number) {
   };
   let part;
   try {
-    part = await parts.next();
+    part = await (prefetched?.firstPart ?? parts.next());
   } catch (error) {
     return unreadable(error);
   }
@@ -91,7 +128,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number) {
     } catch (error) {
       return unreadable(error);
     }
-    const vocabulary = await kept.tokenizer();
+    const vocabulary = await (prefetched?.vocabulary ?? kept.tokenizer());
     // T329.2.2: the table of every layer's inputs is read from the kept file from now on, at once: a handle of it (the
     // only one it can have: another tab of this site may hold it). Where there is none, the table is read into the
     // memory with the rest
@@ -156,7 +193,7 @@ export async function converter(signal?: AbortSignal, templates = false) {
   return llama2_convert;
 }
 
-export async function convert(model: OfHuggingFace, signal: AbortSignal, id: number) {
+export async function convert(model: OfHuggingFace, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
   const remote = typeof model.hf.repo === "string";
   // T363.5: a model whose conversion keeps its GGUF's blocks as they are (conversion.blocks) runs on the kernels of
   // those, fetched here for it before anything of it is placed (the memory is chosen in the middle of the conversion).
@@ -171,7 +208,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // there because the site was updated since this page was opened, that is what is said)
   keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
   void keptModule.pruneExpiredPartials().catch(() => {});
-  const kept = remote ? await loadConverted(model as Remote, signal, id) : undefined;
+  const kept = remote ? await loadConverted(model as Remote, signal, id, prefetched) : undefined;
   if (kept && !kept.miss) {
     return { fromCache: true, keptIn: kept.keptIn, template: kept.template };
   }

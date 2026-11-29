@@ -11,7 +11,7 @@ import { weightsDrained, gpuOnlyReady, gpuOnlyGaveUp } from "./alone.ts";
 import { weightsBytes } from "./pool.ts";
 import { sourceOf, headerInts } from "./sources.ts";
 import type { SourceKind } from "./sources.ts";
-import { convert, converter } from "./convert.ts";
+import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
 import { lastLine, told } from "../failure.ts";
 import type { Thrown } from "../failure.ts";
@@ -71,9 +71,15 @@ export async function load(model: Listed, signal: AbortSignal, id: number): Prom
 // A model of Hugging Face, converted in the worker (convert.ts), which adopts the model it builds
 async function converted(model: OfHuggingFace, signal: AbortSignal, id: number) {
   postMessage({ type: "status", load: id, text: `${model.name}: ${model.hf.repo ? "fetching from Hugging Face and converting" : "converting"}...` } satisfies Status);
+  // T396: open kept conversion + start reading first 8 MiB part and tokenizer in parallel with Pyodide startup
+  const started = performance.now();
+  const prefetchedPromise = prefetchKept(model);
   await runtimeReady();
   signal.throwIfAborted();
-  return convert(model, signal, id);
+  const prefetched = await prefetchedPromise;
+  signal.throwIfAborted();
+  const result = await convert(model, signal, id, prefetched);
+  return { ...result, ...(result.fromCache ? { overlapped: pyodideAt > started } : {}) };
 }
 
 // A llama2.c checkpoint and its tokenizer.bin, of whichever kind (sources.ts's SOURCES), read into the place of its
