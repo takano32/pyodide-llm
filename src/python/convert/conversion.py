@@ -26,7 +26,7 @@ class Conversion:
 
     def __init__(self, header, base, config, tokenizer, tokenizer_name, dtype="int8", max_seq_len=4096, start=0,
                  tokenizer_config=None, sink=None, quantize_rows=None, chat_template=None, readers=None, blocks=False,
-                 last=True, piece=PIECE):
+                 last=True, piece=PIECE, resume=None):
         try:
             self.config = json.loads(config)
         except ValueError:
@@ -45,11 +45,11 @@ class Conversion:
         tokenizer = bytes(plain(tokenizer))
         vocabulary = vocabulary_of(tokenizer, tokenizer_name, self.config["vocab_size"], tokenizer_config, last)
         self.start(header, base, vocabulary, dtype, max_seq_len, start, sink, quantize_rows, chat_template, readers,
-                   blocks, piece=piece)
+                   blocks, piece=piece, resume=resume)
 
     @classmethod
     def from_gguf(cls, head, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None, readers=None, blocks=False,
-                  piece=PIECE):
+                  piece=PIECE, resume=None):
         """The same from a GGUF file (T74): head is its beginning, as far as the tensors' data (Incomplete when it
         is not). Then feed() the file from self.base on. No config.json and no tokenizer: the GGUF has both."""
         metadata, tensors, base = gguf_read(head)
@@ -82,11 +82,11 @@ class Conversion:
         vocabulary = gguf_vocabulary(metadata, config["vocab_size"])
         self.base = base
         self.start(header, base, vocabulary, dtype, max_seq_len, base, sink, quantize_rows, readers=readers,
-                   blocks=blocks, headless=None if named else nameless.format("BOS"), piece=piece)
+                   blocks=blocks, headless=None if named else nameless.format("BOS"), piece=piece, resume=resume)
         return self
 
     def start(self, header, base, vocabulary, dtype, max_seq_len, start, sink=None, quantize_rows=None,
-              chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE):
+              chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE, resume=None):
         """vocabulary: convert/vocabulary.py's Vocabulary. sink and quantize_rows: see Writer, readers: see Stream.
         checkpoint is None with a sink: the bytes went there. chat_template: the text of chat_template.jinja, where
         there is one (T127). headless (T505.2): what to refuse a model with whose template begins with no token of
@@ -99,6 +99,14 @@ class Conversion:
         self.stream = (Kept if blocks else Stream)(header, int(base), self.config, dtype, int(max_seq_len),
                                                    start=int(start), sink=sink, quantize_rows=quantize_rows,
                                                    readers=readers, piece=piece, stops=beginning.stop_tokens)
+        if resume is not None:
+            self.stream.resume(
+                resume["step"],
+                resume["begin"],
+                resume["done"],
+                total=resume.get("total"),
+                bytes=resume.get("bytes"),
+            )
         self.options = options_of(self.stream.form, self.stream.dtype, self.config, vocabulary, beginning)
         self.checkpoint = self.stream.out
 
@@ -117,6 +125,11 @@ class Conversion:
     def widened(self):
         """T385: the stored types that have a kernel's reader, each as it was read so far ("kernel" or "NumPy")"""
         return dict(self.stream.widened)
+
+    @property
+    def state(self):
+        """T137: last completed tensor boundary for conversion resume."""
+        return self.stream.state
 
     def feed(self, data):
         done, total = self.stream.feed(data)

@@ -42,3 +42,10 @@ export type Place = {
 };
 
 export const PART_BYTES = 8 * 1024 * 1024;
+
+// T137: resumable partial conversion journal written alongside model.bin in OPFS (removed on completion or after 30 days)
+export type PartialProgress = {
+  id: string; name: string; repo: string; revision: string; dtype: string;
+  converter: number; max_seq_len: number;
+  step: number; begin: number; done: number; total: number; bytes: number; saved: number;
+};

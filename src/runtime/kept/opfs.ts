@@ -3,7 +3,7 @@
 // written last. The worker writes and reads with a sync access handle, and writes every file one way (written()).
 // Here alone: keeper(), a conversion kept as it comes, and openRows(), a kept checkpoint read at once (T156, T329.2.2).
 
-import type { Conversion, Found, Keep, Kept, Manifest, Place, Reader, Slice } from "./place.ts";
+import type { Conversion, Found, Keep, Kept, Manifest, PartialProgress, Place, Reader, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
 
 // a file of the origin private file system as a worker has it, and its synchronous access (the page's types know neither)
@@ -133,7 +133,7 @@ async function keep(directory: FileSystemDirectoryHandle, name: string, manifest
   } catch (error) {
     await directory.removeEntry(name, { recursive: true }).catch(() => {});
     if (signal?.aborted) throw error;
-    return String((error as Error).message ?? error);
+    return storageRefusedMessage(error, manifest.bytes);
   }
 }
 
@@ -241,4 +241,110 @@ export async function openRows(name: string): Promise<Reader | undefined> {
   } catch {
     return undefined;
   }
+}
+
+// T280: clear user-facing explanation when the browser refuses storage (e.g. 7.7 GB Bonsai 2 27B on a 10 GB quota)
+export function storageRefusedMessage(error: unknown, bytes: number): string {
+  const raw = String((error as Error)?.message ?? error);
+  const name = String((error as Error)?.name ?? "");
+  const isQuota = name === "QuotaExceededError" || /quota|space|only part of a write|disk full/i.test(raw);
+  if (!isQuota) return raw;
+  const gb = (bytes / 1e9).toFixed(1);
+  return `not enough browser storage to keep this ${gb} GB model (${raw}); it runs now, and will be fetched again next visit`;
+}
+
+// T137: partial conversion resume journal in OPFS (progress.json beside model.bin; auto-expired after 30 days)
+export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const PINNED_COMMIT = /^[0-9a-f]{40}$/i;
+
+export const isPinnedRevision = (revision: string) => PINNED_COMMIT.test(revision);
+
+export async function findPartial(
+  name: string,
+  expected: { converter: number; repo: string; revision: string; max_seq_len: number; now?: number },
+): Promise<{ progress: PartialProgress; readModel(write: (offset: number, chunk: Uint8Array<ArrayBuffer>) => void): Promise<void> } | undefined> {
+  if (!isPinnedRevision(expected.revision)) return undefined;
+  const directory = await folders();
+  const folder = await directory?.getDirectoryHandle(name).catch(() => undefined);
+  if (!folder) return undefined;
+  // If manifest.json exists, it is already complete (not partial)
+  if (await folder.getFileHandle("manifest.json").then(() => true, () => false)) return undefined;
+  const cleanupIfUnused = async () => {
+    try {
+      const h = await access(folder, "model.bin");
+      h.close();
+      await directory!.removeEntry(name, { recursive: true }).catch(() => {});
+    } catch {
+      // Another tab holds the sync handle: leave it alone (T137 review item 4)
+    }
+  };
+  let progress: PartialProgress;
+  try {
+    const raw = await (await (await folder.getFileHandle("progress.json")).getFile()).text();
+    progress = JSON.parse(raw);
+  } catch {
+    await cleanupIfUnused();
+    return undefined;
+  }
+  const now = expected.now ?? Date.now();
+  const valid =
+    progress &&
+    progress.converter === expected.converter &&
+    progress.repo === expected.repo &&
+    progress.revision === expected.revision &&
+    progress.max_seq_len === expected.max_seq_len &&
+    now - (progress.saved ?? 0) <= RESUME_MAX_AGE_MS;
+  if (!valid) {
+    await cleanupIfUnused();
+    return undefined;
+  }
+  const modelFile = await folder.getFileHandle("model.bin").then((h) => h.getFile(), () => undefined);
+  if (!modelFile || modelFile.size === 0) {
+    await cleanupIfUnused();
+    return undefined;
+  }
+  return {
+    progress,
+    async readModel(write) {
+      for (let offset = 0; offset < modelFile.size; offset += PART_BYTES) {
+        const end = Math.min(offset + PART_BYTES, modelFile.size);
+        write(offset, new Uint8Array(await modelFile.slice(offset, end).arrayBuffer()));
+      }
+    },
+  };
+}
+
+export async function writePartialProgress(name: string, progress: PartialProgress): Promise<void> {
+  if (!opfsWritable()) return;
+  const directory = await folders(true);
+  if (!directory) return;
+  const folder = await directory.getDirectoryHandle(name, { create: true });
+  const encoded = new TextEncoder().encode(JSON.stringify(progress));
+  await written(folder, "progress.json", (handle) => put(handle, encoded, 0));
+}
+
+export async function pruneExpiredPartials(now = Date.now()): Promise<number> {
+  const directory = await folders();
+  if (!directory) return 0;
+  let removed = 0;
+  for await (const [name, handle] of directory.entries()) {
+    const dir = handle as FileSystemDirectoryHandle;
+    if (await dir.getFileHandle("manifest.json").then(() => true, () => false)) continue;
+    try {
+      const text = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
+      const parsed: PartialProgress = JSON.parse(text);
+      if (now - (parsed.saved ?? 0) <= RESUME_MAX_AGE_MS) continue;
+    } catch {
+      // Unreadable partial: fall through to lock-safe cleanup
+    }
+    try {
+      const h = await access(dir, "model.bin");
+      h.close();
+      await directory.removeEntry(name, { recursive: true }).catch(() => {});
+      removed += 1;
+    } catch {
+      // Locked by another tab: leave untouched
+    }
+  }
+  return removed;
 }

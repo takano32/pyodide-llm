@@ -266,6 +266,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T276](T276.md) [性能][Bonsai] Ternary Bonsai の 1.7B・4B・8B を素の RoPE に — 2026-10-11
 - [T277](T277.md) [描画][Bonsai] 「Created using Bonsai by Prism ML.」の表示 — 2026-11-26
 - [T278](T278.md) [描画][モデル] 「Built with Llama」の表示 — 2026-11-26
+- [T280](T280.md) [運用][Bonsai] 27B の 7.7 GB の保存が断られる端末での見せ方 — 2026-11-30
 - [T281](T281.md) [追加][Bonsai] 27B の文脈の長さ — 2026-11-27
 - [T282](T282.md) [描画][Bonsai] Bonsai をページの入口（イントロ）に置くか — 2026-11-26
 - [T283](T283.md) [追加][モデル] BitNet b1.58（Microsoft の 3 値のモデル） — 2026-11-12

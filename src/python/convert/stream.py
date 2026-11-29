@@ -170,6 +170,9 @@ class Stream:
             target = wanted.get(name) or ("check" if info.get("rope_freqs") else "factor" if name in self.factors else None)
             self.steps.append((base + begin, base + end, name, target))
         self.position, self.step, self.pending, self.first = start, 0, bytearray(), 0
+        # T137: last completed tensor boundary (step, next_begin, done) for bit-exact conversion resume
+        first_begin = self.steps[0][0] if self.steps else start
+        self.boundary = (0, first_begin, self.done)
         self.config = config
 
     def shaped(self, config):
@@ -181,6 +184,47 @@ class Stream:
     def size(self, dtype):
         """The bytes of the checkpoint in that dtype."""
         return checkpoint_size(self.header, dtype, self.form)
+
+    @property
+    def state(self):
+        """T137: resumable checkpoint state at the last completed tensor boundary."""
+        step, begin, done = self.boundary
+        return {
+            "step": step,
+            "begin": begin,
+            "done": done,
+            "total": self.total,
+            "bytes": self.size(self.dtype),
+        }
+
+    def resume(self, step, begin, done, total=None, bytes=None):
+        """T137: resume streaming conversion at a verified tensor boundary (step, begin, done).
+
+        Validates total, bytes, step range, and exact byte offset alignment so a mismatched or stale
+        progress record is never silently stitched into a checkpoint. Returns the byte offset to fetch from.
+        """
+        if total is not None and int(total) != self.total:
+            raise ValueError(f"Resume total mismatch: recorded {total}, expected {self.total}.")
+        expected_bytes = self.size(self.dtype)
+        if bytes is not None and int(bytes) != expected_bytes:
+            raise ValueError(f"Resume checkpoint size mismatch: recorded {bytes}, expected {expected_bytes}.")
+        step = int(step)
+        begin = int(begin)
+        done = int(done)
+        if step < 0 or step > len(self.steps):
+            raise ValueError(f"Resume step out of range: {step} not in [0, {len(self.steps)}].")
+        expected_begin = self.steps[step][0] if step < len(self.steps) else (self.steps[-1][1] if self.steps else self.position)
+        if begin != expected_begin:
+            raise ValueError(f"Resume offset mismatch at step {step}: recorded {begin}, expected {expected_begin}.")
+        if done < 0 or done > self.total:
+            raise ValueError(f"Resume done count out of range: {done} not in [0, {self.total}].")
+        self.step = step
+        self.position = begin
+        self.done = done
+        self.pending = bytearray()
+        self.first = 0
+        self.boundary = (step, begin, done)
+        return begin
 
     def feed(self, data):
         """data: the next bytes of the file. Returns (values done, values in all)."""
@@ -209,6 +253,8 @@ class Stream:
             offset += take
             if here + take == end:
                 self.step, self.pending, self.first = self.step + 1, bytearray(), 0
+                next_begin = self.steps[self.step][0] if self.step < len(self.steps) else end
+                self.boundary = (self.step, next_begin, self.done)
         self.position += len(data)
         return self.done, self.total
 

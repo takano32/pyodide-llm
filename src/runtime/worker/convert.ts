@@ -170,6 +170,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // (asked for when a conversion first needs it: a module of its own, _astro/kept.<hash>.js. T367.4: where it is not
   // there because the site was updated since this page was opened, that is what is said)
   keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
+  void keptModule.pruneExpiredPartials().catch(() => {});
   const kept = remote ? await loadConverted(model as Remote, signal, id) : undefined;
   if (kept && !kept.miss) {
     return { fromCache: true, keptIn: kept.keptIn, template: kept.template };
