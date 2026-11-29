@@ -1,0 +1,146 @@
+"""T317: MLX 4-bit affine (group_size=64) weight reader and HF tensor adapter.
+
+Supports Apple MLX quantized safetensors checkpoints (e.g. mlx-community/clef-flash-4bit):
+- Packed uint32 weights with LSB-first nibbles: q[i] = (word >> (bits * i)) & ((1 << bits) - 1)
+- Per-group affine dequantization: w = q * scale + bias (scales/biases in bf16, f16, or f32)
+- Tensor name normalization (stripping leading `language_model.` prefix) and conv1d axis transpose
+  from MLX `[C, K, 1]` to Hugging Face `[C, 1, K]`.
+"""
+from __future__ import annotations
+
+import json
+import struct
+import numpy as np
+
+
+def _read_safetensors_array(raw: memoryview, info: dict) -> np.ndarray:
+    start, end = info["data_offsets"]
+    chunk = raw[start:end]
+    dtype = info["dtype"]
+    shape = tuple(info["shape"])
+    if dtype == "F32":
+        return np.frombuffer(chunk, dtype=np.float32).reshape(shape).copy()
+    if dtype == "F16":
+        return np.frombuffer(chunk, dtype=np.float16).astype(np.float32).reshape(shape)
+    if dtype == "BF16":
+        u16 = np.frombuffer(chunk, dtype=np.uint16)
+        return (u16.astype(np.uint32) << 16).view(np.float32).reshape(shape)
+    if dtype == "U32":
+        return np.frombuffer(chunk, dtype=np.uint32).reshape(shape).copy()
+    if dtype == "I32":
+        return np.frombuffer(chunk, dtype=np.int32).view(np.uint32).reshape(shape).copy()
+    raise ValueError(f"Unsupported MLX safetensors dtype: {dtype}")
+
+
+def dequantize_mlx_affine(
+    weight_u32: np.ndarray,
+    scales: np.ndarray,
+    biases: np.ndarray,
+    *,
+    group_size: int = 64,
+    bits: int = 4,
+) -> np.ndarray:
+    """Dequantize MLX packed uint32 affine weights to float32: w = q * scale + bias."""
+    if bits not in (2, 4, 8):
+        raise ValueError(f"Unsupported MLX bit width: {bits}")
+    per_word = 32 // bits
+    mask = np.uint32((1 << bits) - 1)
+    w = np.asarray(weight_u32, dtype=np.uint32)
+    s = np.asarray(scales, dtype=np.float32)
+    b = np.asarray(biases, dtype=np.float32)
+
+    shifts = (np.arange(per_word, dtype=np.uint32) * np.uint32(bits))
+    # Unpack LSB-first along last dimension: (..., packed_cols, per_word) -> (..., cols)
+    unpacked = ((w[..., None] >> shifts) & mask).astype(np.float32)
+    out_shape = (*w.shape[:-1], w.shape[-1] * per_word)
+    flat = unpacked.reshape(out_shape)
+    cols = out_shape[-1]
+    if cols % group_size != 0:
+        raise ValueError(f"Columns ({cols}) must be a multiple of group_size ({group_size})")
+    grouped = flat.reshape(*w.shape[:-1], cols // group_size, group_size)
+    return (grouped * s[..., None] + b[..., None]).reshape(out_shape).astype(np.float32, copy=False)
+
+
+def quantize_mlx_affine(
+    mat: np.ndarray,
+    *,
+    group_size: int = 64,
+    bits: int = 4,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Quantize a float32 tensor into MLX affine (weight_u32, scales_f32, biases_f32) format."""
+    if bits not in (2, 4, 8):
+        raise ValueError(f"Unsupported MLX bit width: {bits}")
+    arr = np.asarray(mat, dtype=np.float32)
+    cols = arr.shape[-1]
+    if cols % group_size != 0:
+        raise ValueError(f"Columns ({cols}) must be a multiple of group_size ({group_size})")
+    per_word = 32 // bits
+    qmax = float((1 << bits) - 1)
+    grouped = arr.reshape(*arr.shape[:-1], cols // group_size, group_size)
+    mins = grouped.min(axis=-1)
+    maxs = grouped.max(axis=-1)
+    spans = maxs - mins
+    scales = np.where(spans > 0, spans / qmax, np.float32(1.0)).astype(np.float32)
+    biases = mins.astype(np.float32)
+    q = np.clip(np.round((grouped - biases[..., None]) / scales[..., None]), 0, qmax).astype(np.uint32)
+    q = q.reshape(*arr.shape[:-1], cols // per_word, per_word)
+    shifts = np.arange(per_word, dtype=np.uint32) * np.uint32(bits)
+    packed = np.bitwise_or.reduce(q << shifts, axis=-1).astype(np.uint32)
+    return packed, scales, biases
+
+
+def mlx_to_hf_name(name: str) -> str:
+    """Normalize MLX language-model tensor names to standard Hugging Face names."""
+    if name.startswith("language_model."):
+        return name[len("language_model."):]
+    return name
+
+
+def normalize_mlx_tensor(hf_name: str, arr: np.ndarray) -> np.ndarray:
+    """Adjust MLX-specific tensor layouts (such as conv1d [C, K, 1] -> HF [C, 1, K])."""
+    if hf_name.endswith("conv1d.weight") and arr.ndim == 3 and arr.shape[2] == 1 and arr.shape[1] > 1:
+        return np.ascontiguousarray(arr.transpose(0, 2, 1))
+    return arr
+
+
+class MlxSafetensorsReader:
+    """Reads an MLX quantized safetensors payload and exposes dequantized HF-named float32 tensors."""
+
+    def __init__(self, raw: bytes | bytearray | memoryview, *, group_size: int = 64, bits: int = 4):
+        self.group_size = group_size
+        self.bits = bits
+        view = memoryview(raw)
+        header_len = struct.unpack("<Q", view[:8])[0]
+        self.header: dict = json.loads(bytes(view[8:8 + header_len]).decode("utf-8"))
+        self.data = view[8 + header_len:]
+        self._by_hf: dict[str, str] = {}
+        self._quantized: set[str] = set()
+        for key in self.header:
+            if key == "__metadata__":
+                continue
+            if key.endswith(".scales") or key.endswith(".biases"):
+                continue
+            hf_key = mlx_to_hf_name(key)
+            self._by_hf[hf_key] = key
+            if key.endswith(".weight"):
+                prefix = key[:-len(".weight")]
+                if f"{prefix}.scales" in self.header and f"{prefix}.biases" in self.header:
+                    self._quantized.add(hf_key)
+
+    def keys(self) -> list[str]:
+        return list(self._by_hf.keys())
+
+    def __contains__(self, hf_name: str) -> bool:
+        return hf_name in self._by_hf
+
+    def read(self, hf_name: str) -> np.ndarray:
+        mlx_key = self._by_hf[hf_name]
+        if hf_name in self._quantized:
+            prefix = mlx_key[:-len(".weight")]
+            w = _read_safetensors_array(self.data, self.header[mlx_key])
+            s = _read_safetensors_array(self.data, self.header[f"{prefix}.scales"])
+            b = _read_safetensors_array(self.data, self.header[f"{prefix}.biases"])
+            arr = dequantize_mlx_affine(w, s, b, group_size=self.group_size, bits=self.bits)
+        else:
+            arr = _read_safetensors_array(self.data, self.header[mlx_key])
+        return normalize_mlx_tensor(hf_name, arr)
