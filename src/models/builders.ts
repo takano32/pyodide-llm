@@ -331,13 +331,36 @@ type PlamoQuantization = keyof typeof PLAMO_BITS;
  * Q4_K_M's are as they were). Q2_K's
  * keeps the embedding, wq, wk, wv (Q4_K), w1 and w3 (Q2_K) as they are and widens wo and w2 (Q3_K) and the classifier
  * (Q6_K) to int8 */
+// T672: PFN's published quantization quality from the "Accuracy changes from quantization" tables of the
+// pfnet/plamo-3-translate-{0.8b,2b,8b,31b}-GGUF model cards: [PFTB en<->ja, delta vs BF16, FLORES+ chrF++ ja/en].
+const PLAMO_QUALITY: Record<string, { pftb: number; bf16: number; floresJa: number; floresEn: number }> = {
+  "0.8B:Q4_K_M": { pftb: 0.5832, bf16: 0.5862, floresJa: 35.90, floresEn: 54.47 },
+  "0.8B:Q3_K_M": { pftb: 0.5798, bf16: 0.5862, floresJa: 35.32, floresEn: 54.15 },
+  "0.8B:Q2_K":   { pftb: 0.5620, bf16: 0.5862, floresJa: 33.56, floresEn: 51.15 },
+  "2B:Q4_K_M":   { pftb: 0.6062, bf16: 0.6061, floresJa: 37.00, floresEn: 55.76 },
+  "2B:Q3_K_M":   { pftb: 0.6053, bf16: 0.6061, floresJa: 36.81, floresEn: 55.59 },
+  "2B:Q2_K":     { pftb: 0.5977, bf16: 0.6061, floresJa: 36.45, floresEn: 55.02 },
+  "8B:Q4_K_M":   { pftb: 0.6100, bf16: 0.6119, floresJa: 37.39, floresEn: 56.18 },
+  "8B:Q3_K_M":   { pftb: 0.6019, bf16: 0.6119, floresJa: 37.20, floresEn: 55.93 },
+  "8B:Q2_K":     { pftb: 0.5989, bf16: 0.6119, floresJa: 36.54, floresEn: 55.31 },
+  "31B:Q4_K_M":  { pftb: 0.6237, bf16: 0.6244, floresJa: 37.84, floresEn: 56.55 },
+  "31B:Q3_K_M":  { pftb: 0.6223, bf16: 0.6244, floresJa: 37.78, floresEn: 56.54 },
+  "31B:Q2_K":    { pftb: 0.6126, bf16: 0.6244, floresJa: 37.36, floresEn: 56.16 },
+};
+function plamoQualityNote(size: string, quantization: string) {
+  const q = PLAMO_QUALITY[`${size}:${quantization}`];
+  if (!q) return "";
+  const diff = q.pftb - q.bf16;
+  const sign = diff >= 0 ? "+" : "";
+  return `, PFTB ${q.pftb.toFixed(3)} (${sign}${diff.toFixed(3)} vs BF16), FLORES+ ${q.floresJa.toFixed(1)}/${q.floresEn.toFixed(1)}`;
+}
 export function plamo3Translate(size: string, original: string, gguf: string, download: number, loaded: number,
   quantization: PlamoQuantization = "Q4_K_M"): Entry {
   const lower = size.toLowerCase(), repo = `pfnet/plamo-3-translate-${lower}`;
   const bits = PLAMO_BITS[quantization], own = quantization === "Q4_K_M" ? "" : bits;
   const said = (bytes: number) => bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;
   const id = `hf-plamo-3-translate-${lower}${own && `-q${parseInt(own)}`}`;
-  const note = `日本語, English, translation only, ${bits} weights, fetches ${said(download)} (GGUF), kept mostly as it is: ${said(loaded)}, Built with PLaMo`;
+  const note = `日本語, English, translation only, ${bits} weights, fetches ${said(download)} (GGUF), kept mostly as it is: ${said(loaded)}${plamoQualityNote(size, quantization)}, Built with PLaMo`;
   return { group: "hf", id, name: `PFN PLaMo 3 Translate ${size}${own && ` (${own})`}`, note,
     ...ggufOf(`${repo}-GGUF`, gguf, `plamo-3-translate-${lower}-${quantization}.gguf`, repo, original, "tokenizer.jsonl"), download,
     conversion: { dtype: "int8", blocks: true }, loaded, rebuilt: true, japanese: true, options: plamo, pfml: true, generation: greedy,
