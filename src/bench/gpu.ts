@@ -5,7 +5,7 @@ import type { Ratios, Step } from "./cells.ts";
 import type { Baseline } from "./cpu.ts";
 import { MODELS } from "../runtime/benchmark/gpu/models.ts";
 import type { ModelMatrix } from "../runtime/benchmark/gpu/models.ts";
-import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, TokenFound, Verdict, Verdicts } from "../runtime/contracts/benchmark.ts";
+import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, LayerVariantRow, TokenFound, Verdict, Verdicts } from "../runtime/contracts/benchmark.ts";
 
 /** T186: the numbers under a layer's verdict in the check (T175), in one short line for the page and the report: its
  * quantized vectors held to quantize_x (quantized: [{point, wrong, scale, apart, of}]; the worst scale's relative
@@ -179,7 +179,18 @@ export function layerTable(step: Step<LayerFound> | undefined, check: Verdicts |
     ...r.rows.map((row) => (row.none ? `| ${tableCell(row.form)} | ${tableCell(`not here: ${row.none}`)} | | | | |`
       : row.error ? `| ${tableCell(row.form)} | ${tableCell(`failed: ${row.error}`)} | | | | |`
       : `| ${tableCell(row.form)}${wrong(row) ? " (WRONG in the check)" : ""} | ${row.dispatches} | ${row.unsteady ? "unsteady: " : ""}${number(row.msPerLayer, 2)} | ` +
-        `${GBps(row)} | ${number(row.msPerLayer! * r.layers)} | ${faster(row)} |`))];
+        `${GBps(row)} | ${number(row.msPerLayer! * r.layers)} | ${faster(row)} |`)),
+    ...(r.variants?.rows.length ? [
+      "",
+      `**Architecture dispatch overhead** (T295, on ${tableCell(r.variants.form)}): Qwen2 adds +2 dispatches (QKV bias + separate RoPE), ` +
+      "Qwen3 adds +3 (Q/K head norms + separate RoPE), and GPT-2 / NeoX adds +8 (LayerNorm, biases, GELU, separate RoPE).",
+      "",
+      `| architecture | dispatches | GPU ms | vs Llama | its ${r.layers} layers, ms |`, "|---|---:|---:|---:|---:|",
+      ...r.variants.rows.map((row: LayerVariantRow) => (row.error
+        ? `| ${tableCell(row.variant)} | ${tableCell(`failed: ${row.error}`)} | | | |`
+        : `| ${tableCell(row.variant)} | ${row.dispatches}${row.added ? ` (+${row.added})` : ""} | ${row.unsteady ? "unsteady: " : ""}${number(row.msPerLayer, 2)} | ` +
+          `${Number.isFinite(row.deltaMs) ? `${row.deltaMs! >= 0 ? "+" : ""}${number(row.deltaMs, 2)} ms` : ""} | ${number(row.msPerLayer! * r.layers)} |`)),
+    ] : [])];
 }
 
 export { tokenWrong, fastestMatVec };

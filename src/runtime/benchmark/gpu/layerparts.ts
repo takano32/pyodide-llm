@@ -378,8 +378,81 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   // T202: the residual stream written back as it started, before a submission (the adds write over it), so that every
   // submission starts alike. What these steps do does not depend on the values (unlike SAMPLE's work, T191's review),
   // and the stream grows only by a bounded add a layer, so this keeps the submissions alike rather than their times
+  // T295: architecture-variant dispatches on the same fused form (Llama baseline vs Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8)
+  const qkvRows = dim + 2 * kvDim;
+  const qkvBuf = make(qkvRows * 4), biasBuf = make(Math.max(qkvRows, hidden) * 4), headWeightBuf = make(headSize * 4);
+  shared.device.queue.writeBuffer(biasBuf, 0, floats(Math.max(qkvRows, hidden), 0.001));
+  shared.device.queue.writeBuffer(headWeightBuf, 0, new Float32Array(headSize).fill(1));
+  const addBiasParams = (n: number) => uniform(new Uint32Array([n, 0, 0, 0]));
+  const qkvBiasU = addBiasParams(qkvRows), dimBiasU = addBiasParams(dim), hiddenBiasU = addBiasParams(hidden);
+  const headNormQ = uniform(shared.WGSL.normParams(headSize, 0, eps, 0));
+  const headNormK = uniform(shared.WGSL.normParams(headSize, 0, eps, heads));
+  const geluSize = uniform(new Uint32Array([hidden, 0, 0, 0]));
+  const w1FusedParams = fusedParams(hidden, dim, 0, dim);
+  const variantDispatches = async (form: Form, pipes: Pipes, variant: "Llama" | "Qwen2" | "Qwen3" | "GPT-2 / NeoX", copy: number): Promise<Dispatch[]> => {
+    if (variant === "Llama") return dispatches(form, pipes, copy);
+    const m = copiesOf[copy];
+    const [addPipe, headNormPipe, layerNormPipe, geluPipe, tokenRopePipe, qkvPlainPipe, w1PlainPipe] = await Promise.all([
+      compiled(shared.WGSL.ADD), compiled(shared.WGSL.HEAD_NORM), compiled(shared.WGSL.LAYER_NORM),
+      compiled(shared.WGSL.GELU), compiled(shared.WGSL.TOKEN_ROPE),
+      compiled(form.dp4a
+        ? shared.WGSL.fusedDp4aMatVec({ output: "write", weights: "int8" })
+        : shared.WGSL.fusedMatVec({ input: variant === "GPT-2 / NeoX" || form.normApart ? "plain" : "norm", output: "write", subgroups: form.subgroups })),
+      compiled(form.dp4a
+        ? shared.WGSL.fusedDp4aMatVec({ output: "write", weights: "int8" })
+        : shared.WGSL.fusedMatVec({ input: "plain", output: "write", subgroups: form.subgroups })),
+    ]);
+    const attention = attentionSteps(form, pipes, heads, v, v, u, group);
+    const ropeOut: Entry[] = [[5, v.q], [6, v.keys], [7, v.values], [8, v.angles], [9, u.step]];
+    const addVec = (y: GPUBuffer, biasU: GPUBuffer, n: number): Dispatch => [addPipe, group(addPipe, [[0, y], [1, biasBuf], [2, biasU], [3, u.step]]), Math.ceil(n / 64), 1];
+    const tokenRope: Dispatch = [tokenRopePipe, group(tokenRopePipe, [[2, qkvBuf], [3, u.qkv], ...ropeOut]), 1, 1];
+    const qkvPost: Dispatch[] = variant === "Qwen3"
+      ? [[headNormPipe, group(headNormPipe, [[0, qkvBuf], [1, headWeightBuf], [2, headNormQ], [3, u.step]]), heads, 1],
+         [headNormPipe, group(headNormPipe, [[0, qkvBuf], [1, headWeightBuf], [2, headNormK], [3, u.step]]), kvHeads, 1], tokenRope]
+      : [addVec(qkvBuf, qkvBiasU, qkvRows), tokenRope];
+    const layerNorm = (params: GPUBuffer): Dispatch => [layerNormPipe, group(layerNormPipe, [[0, v.h], [1, v.norms], [2, biasBuf], [3, v.xb], [4, params], [5, u.step]]), 1, 1];
+    const w1Matrix = { w: { buffer: m.gateUp.w, offset: 0, size: hidden * dim }, s: { buffer: m.gateUp.s, offset: 0, size: (hidden * dim) / 8 } };
+    if (!form.dp4a) {
+      const groups = (rows: number) => Math.ceil(rows / shared.WGSL.MUL_MAT_VEC_ROWS);
+      const norm = (params: GPUBuffer): Dispatch => [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+      const input: Entry[] = variant === "GPT-2 / NeoX" || form.normApart ? [[2, v.xb]] : [[2, v.h], [4, v.norms]];
+      const qkv: Dispatch = [qkvPlainPipe, group(qkvPlainPipe, [[0, m.qkv.w], [1, m.qkv.s], ...input, [3, u.qkv], [5, qkvBuf]]), groups(qkvRows), 1];
+      const o: Dispatch = [pipes.add, group(pipes.add, [[0, m.o.w], [1, m.o.s], [2, v.att], [3, u.o], [5, v.h]]), groups(dim), 1];
+      const down: Dispatch = [pipes.add, group(pipes.add, [[0, m.down.w], [1, m.down.s], [2, v.g], [3, u.down], [5, v.h]]), groups(dim), 1];
+      if (variant === "GPT-2 / NeoX") {
+        const w1: Dispatch = [w1PlainPipe, group(w1PlainPipe, [[0, w1Matrix.w], [1, w1Matrix.s], [2, v.xb], [3, w1FusedParams], [5, v.g]]), groups(hidden), 1];
+        const gelu: Dispatch = [geluPipe, group(geluPipe, [[0, v.g], [1, geluSize], [2, u.step]]), Math.ceil(hidden / 64), 1];
+        return [layerNorm(u.attentionNorm), qkv, ...qkvPost, ...attention, o, addVec(v.h, dimBiasU, dim),
+          layerNorm(u.ffnNorm), w1, addVec(v.g, hiddenBiasU, hidden), gelu, down, addVec(v.h, dimBiasU, dim)];
+      }
+      const glu: Dispatch = [pipes.glu, group(pipes.glu, [[0, m.gateUp.w], [1, m.gateUp.s], ...input, [3, u.gateUp], [5, v.g]]), groups(hidden), 1];
+      return [...(form.normApart ? [norm(u.attentionNorm)] : []), qkv, ...qkvPost, ...attention, o,
+        ...(form.normApart ? [norm(u.ffnNorm)] : []), glu, down];
+    }
+    const [qkvIn, oIn, gluIn, downIn] = v.quantized;
+    const quantize = (x: GPUBuffer, into: Quantized, params: GPUBuffer, n: number): Dispatch => quantizing(pipes, group, x, into, params, n, u.step);
+    const norm = (params: GPUBuffer): Dispatch => [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb], [3, params], [4, u.step]]), 1, 1];
+    const normed = (params: GPUBuffer, into: Quantized): Dispatch[] => (variant === "GPT-2 / NeoX"
+      ? [layerNorm(params), quantize(v.xb, into, u.quantize[0], dim)]
+      : form.normApart ? [norm(params), quantize(v.xb, into, u.quantize[0], dim)]
+        : [[pipes.normQuantize, group(pipes.normQuantize, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1]]);
+    const prod = (pipeline: GPUComputePipeline, w: Bindable, s: Bindable, into: Quantized, params: GPUBuffer, rows: number, output: Entry[]): Dispatch =>
+      [pipeline, group(pipeline, [[0, w], [1, s], [2, into.xq], [3, params], [4, into.xs], ...output]), Math.ceil(rows / shared.WGSL.ORT_DP4A_MATVEC_ROWS), 1];
+    const qkv = prod(qkvPlainPipe, m.qkv.w, m.qkv.s, qkvIn, u.qkv, qkvRows, [[5, qkvBuf]]);
+    const o = prod(pipes.add, m.o.w, m.o.s, oIn, u.o, dim, [[5, v.h]]);
+    const down = prod(pipes.add, m.down.w, m.down.s, downIn, u.down, dim, [[5, v.h]]);
+    if (variant === "GPT-2 / NeoX") {
+      const w1 = prod(w1PlainPipe, w1Matrix.w, w1Matrix.s, gluIn, w1FusedParams, hidden, [[5, v.g]]);
+      const gelu: Dispatch = [geluPipe, group(geluPipe, [[0, v.g], [1, geluSize], [2, u.step]]), Math.ceil(hidden / 64), 1];
+      return [...normed(u.attentionNorm, qkvIn), qkv, ...qkvPost, ...attention, quantize(v.att, oIn, u.quantize[0], dim), o, addVec(v.h, dimBiasU, dim),
+        ...normed(u.ffnNorm, gluIn), w1, addVec(v.g, hiddenBiasU, hidden), gelu, quantize(v.g, downIn, u.quantize[1], hidden), down, addVec(v.h, dimBiasU, dim)];
+    }
+    const glu = prod(pipes.glu, m.gateUp.w, m.gateUp.s, gluIn, u.gateUp, hidden, [[5, v.g]]);
+    return [...normed(u.attentionNorm, qkvIn), qkv, ...qkvPost, ...attention, quantize(v.att, oIn, u.quantize[0], dim), o,
+      ...normed(u.ffnNorm, gluIn), glu, quantize(v.g, downIn, u.quantize[1], hidden), down];
+  };
   const restart = () => shared.device.queue.writeBuffer(v.h, 0, start.h);
-  return { vectors: v, reset, dispatches, ranges, caches, attention, alone, floor, restart, spares: spares.length };
+  return { vectors: v, reset, dispatches, variantDispatches, ranges, caches, attention, alone, floor, restart, spares: spares.length };
 }
 // T202: the matrices of a layer (layerShape's keys, in the order of the DP4A forms' quantized inputs, v.quantized), and
 // as the steps' table names them

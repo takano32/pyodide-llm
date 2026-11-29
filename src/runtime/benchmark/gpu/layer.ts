@@ -9,7 +9,7 @@ import { LAYER_POS, LAYER_MOST, layerShape, LAYER_KINDS, layerForms, hasSubgroup
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
 import type { Dispatch, Submission, Thrown, Timed } from "./device.ts";
 import type { AttentionPipes, Form, Grouping, LayerShape, MatrixKey, Step, Tried } from "./layerparts.ts";
-import type { Alive, AttentionLengths, AttentionRow, LayerFound, LayerRow, LayerStepsFound, StepsForm, StepTimed, Timestamps, Timing } from "../../contracts/benchmark.ts";
+import type { Alive, AttentionLengths, AttentionRow, LayerFound, LayerRow, LayerStepsFound, LayerVariantRow, StepsForm, StepTimed, Timestamps, Timing } from "../../contracts/benchmark.ts";
 // T368.7: what the steps' table times in turn: a form's whole layer, or a step alone
 type Item = { form?: string; step?: string; kind?: string; matrix?: MatrixKey; submission: Submission };
 // a form's layers on the copies, a layer's dispatches each
@@ -22,15 +22,16 @@ async function layer(): Promise<LayerFound> {
   const shape = layerShape(MODELS["Llama 3.2 1B"]);
   const bytes = Object.values(shape.matrices).reduce((sum, matrix) => sum + matrixBytes(matrix), 0);
   const copies = shared.fallback ? 1 : Math.ceil(MATVEC_BYTES / bytes), rows: LayerRow[] = [];
+  let variants: LayerFound["variants"];
   await scoped(async (owned) => {
     const parts = layerParts(shape, LAYER_POS, copies, owned);
     await shared.device.queue.onSubmittedWorkDone();
     // the forms that can run here, each with what submits n layers of it (each on the next copy) and waits
-    const timed: { row: LayerRow; submission?: Submission }[] = [];
+    const timed: { form: Form; pipes?: Awaited<ReturnType<typeof layerPipes>>; row: LayerRow; submission?: Submission }[] = [];
     for (const form of layerForms()) {
       const row: LayerRow = { form: form.name, check: layerCheck(form), base: form.base, fused: form.fused, subgroups: form.subgroups, ...(form.normApart ? { normApart: true } : {}) };
       if (form.none) {
-        timed.push({ row: { ...row, none: form.none } });
+        timed.push({ form, row: { ...row, none: form.none } });
         continue;
       }
       try {
@@ -47,9 +48,9 @@ async function layer(): Promise<LayerFound> {
           return performance.now() - began;
         };
         row.dispatches = each[0].length;
-        timed.push({ row, submission });
+        timed.push({ form, pipes, row, submission });
       } catch (error) {
-        timed.push({ row: { ...row, error: String((error as Thrown)?.message ?? error) } });
+        timed.push({ form, row: { ...row, error: String((error as Thrown)?.message ?? error) } });
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -66,9 +67,56 @@ async function layer(): Promise<LayerFound> {
       running.forEach((t) => (t.row.error = String((error as Thrown)?.message ?? error)));
     }
     rows.push(...timed.map((t) => t.row));
+    // T295: time Llama vs Qwen2 (+2 dispatches), Qwen3 (+3), GPT-2 / NeoX (+8) on the fastest fused form
+    const base = running.filter((t) => t.form.fused && !t.form.normApart && !t.form.attention && t.row.msPerLayer! > 0)
+      .sort((a, b) => a.row.msPerLayer! - b.row.msPerLayer!)[0];
+    if (base?.pipes) {
+      const specs: { variant: "Llama" | "Qwen2" | "Qwen3" | "GPT-2 / NeoX"; added: number }[] = [
+        { variant: "Llama", added: 0 }, { variant: "Qwen2", added: 2 }, { variant: "Qwen3", added: 3 }, { variant: "GPT-2 / NeoX", added: 8 },
+      ];
+      const vTimed: { row: LayerVariantRow; submission?: Submission }[] = [];
+      for (const { variant, added } of specs) {
+        const vRow: LayerVariantRow = { variant, added };
+        try {
+          const each = await validated(async () => Promise.all([...Array(copies)].map((_, copy) => parts.variantDispatches(base.form, base.pipes!, variant, copy))));
+          let next = 0;
+          const submission = async (n: number) => {
+            const encoder = shared.device.createCommandEncoder(), pass = encoder.beginComputePass();
+            for (let i = 0; i < n; i++) each[next++ % copies].forEach((d) => run(pass, d));
+            pass.end();
+            const began = performance.now();
+            shared.device.queue.submit([encoder.finish()]);
+            await shared.device.queue.onSubmittedWorkDone();
+            return performance.now() - began;
+          };
+          vRow.dispatches = each[0].length;
+          vTimed.push({ row: vRow, submission });
+        } catch (error) {
+          vTimed.push({ row: { ...vRow, error: String((error as Thrown)?.message ?? error) } });
+        } finally {
+          postMessage({ alive: true } satisfies Alive);
+        }
+      }
+      const vRunning = vTimed.filter((t) => t.submission);
+      try {
+        const vResults = await validated(() => interleaved(vRunning.map((t) => t.submission!), LAYER_MOST));
+        vRunning.forEach((t, i) => {
+          const r = vResults[i];
+          Object.assign(t.row, (r.error ? { error: r.error } : { msPerLayer: r.ms! / r.dispatches!, layers: r.dispatches, GBps: bytes / (r.ms! / r.dispatches!) / 1e6,
+            ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) }) satisfies Partial<LayerVariantRow>);
+        });
+      } catch (error) {
+        vRunning.forEach((t) => (t.row.error = String((error as Thrown)?.message ?? error)));
+      }
+      const llamaMs = vTimed[0]?.row.msPerLayer;
+      if (Number.isFinite(llamaMs)) {
+        vTimed.forEach((t) => { if (Number.isFinite(t.row.msPerLayer)) t.row.deltaMs = t.row.msPerLayer! - llamaMs!; });
+      }
+      variants = { form: base.form.name, rows: vTimed.map((t) => t.row) };
+    }
   });
   shared.layerTimes = rows;
-  return { model: "Llama 3.2 1B", pos: LAYER_POS, layers: MODELS["Llama 3.2 1B"].layers, copies, GB: bytes / 1e9, rows };
+  return { model: "Llama 3.2 1B", pos: LAYER_POS, layers: MODELS["Llama 3.2 1B"].layers, copies, GB: bytes / 1e9, rows, ...(variants ? { variants } : {}) };
 }
 
 // ---- T202: where the time of a layer goes (T152's review: on the owner's Android the fastest layer took 3.36 ms, its

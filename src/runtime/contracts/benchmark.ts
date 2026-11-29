@@ -119,7 +119,11 @@ export type Bandwidth = { rows: BandwidthRow[]; copies?: number; quantize?: { ms
 // a whole token's work of a model's shapes (error: the device did not hold or take the weights)
 export type TokenFound = { model: GpuModel; error?: string; kind?: "widen" | "packed"; sample?: boolean; GB?: number; msPerToken?: number;
   tokPerSecond?: number; GBps?: number; dispatches?: number };
-export type LayerFound = { model: string; pos: number; layers: number; copies: number; GB: number; rows: LayerRow[] };
+// T295: a row of the layer's architecture-variants table (Llama baseline vs Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8 dispatches)
+export type LayerVariantRow = { variant: string; added: number; dispatches?: number; msPerLayer?: number; deltaMs?: number; layers?: number;
+  GBps?: number; ratio?: number; unsteady?: boolean; error?: string };
+export type LayerFound = { model: string; pos: number; layers: number; copies: number; GB: number; rows: LayerRow[];
+  variants?: { form: string; rows: LayerVariantRow[] } };
 // T202: a time of the steps' table: ms each of n, or why there is none
 export type Timing = { ms?: number; n?: number; ratio?: number; unsteady?: boolean; error?: string; none?: string };
 // a form whose layer the steps' table breaks down: how many of each step it dispatches, and the whole layer's time

@@ -78,6 +78,16 @@ const layerCeilings = { global: { GBps: 40 } };
 const fasterOf = (lines, form) => cellsOf(lines.find((line) => line.startsWith(`| ${form} |`) || line.startsWith(`| ${form} (WRONG`))).at(-1).trim();
 const layerLines = layerTable(layerStep, layerRight, layerCeilings);
 assert.ok(layerLines.includes("| llama.cpp, fused (T150) | 5 | 2.10 | 32.6 (81.5%) | 33.6 | 2.0× |"), layerLines.join("\n"));
+// T295: architecture dispatch variants sub-table (Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8)
+const withVariants = layerTable({ ...layerStep, result: { ...layerStep.result, variants: { form: "DP4A, fused (T175)", rows: [
+  { variant: "Llama", added: 0, dispatches: 9, msPerLayer: 1.50, deltaMs: 0 },
+  { variant: "Qwen2", added: 2, dispatches: 11, msPerLayer: 1.62, deltaMs: 0.12 },
+  { variant: "Qwen3", added: 3, dispatches: 12, msPerLayer: 1.70, deltaMs: 0.20 },
+  { variant: "GPT-2 / NeoX", added: 8, dispatches: 17, msPerLayer: 1.95, deltaMs: 0.45 },
+] } } }, layerRight, layerCeilings);
+assert.ok(withVariants.some((line) => line.includes("| Qwen2 | 11 (+2) | 1.62 | +0.12 ms | 25.9 |")), withVariants.join("\n"));
+assert.ok(withVariants.some((line) => line.includes("| Qwen3 | 12 (+3) | 1.70 | +0.20 ms | 27.2 |")), withVariants.join("\n"));
+assert.ok(withVariants.some((line) => line.includes("| GPT-2 / NeoX | 17 (+8) | 1.95 | +0.45 ms | 31.2 |")), withVariants.join("\n"));
 // T175: the DP4A forms against DP4A's separate steps (not llama.cpp's: 4.2 / 1.5 would say 2.8×)
 assert.ok(layerLines.includes("| DP4A, fused (T175) | 9 | 1.50 | 45.6 (114.0%) | 24.0 | 2.0× |"), layerLines.join("\n"));
 assert.ok(layerLines.includes("| DP4A, fused (T175), the norms apart | 11 | 2.00 | 34.2 (85.5%) | 32.0 | 1.5× |"), layerLines.join("\n"));
