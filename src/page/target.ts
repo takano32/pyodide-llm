@@ -8,7 +8,7 @@
 import { $ } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { keep, recall } from "./remembered.ts";
-import { FORMS, TARGETS, extrasAsked, formable, glossaryOf, moreSaid, translateAsked, unreadSaid } from "./translating.ts";
+import { FORMS, TARGETS, extrasAsked, formable, glossaryOf, glossaryWarning, moreSaid, translateAsked, unreadSaid } from "./translating.ts";
 import type { Model } from "./model.ts";
 import type { Translate } from "../runtime/contracts/messages.ts";
 
@@ -33,8 +33,9 @@ function shown() {
 }
 function read() {
   const { pairs, unread: lines } = glossaryOf(glossary.value);
-  unread.textContent = unreadSaid(lines);
-  unread.hidden = !lines.length;
+  const note = [unreadSaid(lines), glossaryWarning(pairs)].filter(Boolean).join(" ");
+  unread.textContent = note;
+  unread.hidden = !note;
   more.textContent = moreSaid(context.value, pairs.length);
 }
 target.onchange = form.onchange = () => {

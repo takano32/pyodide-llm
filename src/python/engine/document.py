@@ -363,10 +363,18 @@ class Document:
                               history=recent(self.pairs, self.costs, self.history_most))
         source_tokens = self.count(source)
         written = []
-        for piece in self.model.generate(request, steps=len(request) + 1 + LONGER * source_tokens + MORE, echo=False,
-                                         loops=True, **{**self.settings, **(penalized or {})}):
-            written.append(piece)
-            yield from self.out(piece)
+        try:
+            for piece in self.model.generate(request, steps=len(request) + 1 + LONGER * source_tokens + MORE, echo=False,
+                                             loops=True, **{**self.settings, **(penalized or {})}):
+                written.append(piece)
+                yield from self.out(piece)
+        except ValueError as error:
+            glossary = self.request.get("glossary") or ()
+            if glossary and "tokens long, but only" in str(error):
+                noun = "term" if len(glossary) == 1 else "terms"
+                msg = str(error)
+                raise ValueError(f"{msg[:-1]} (the glossary has {len(glossary)} {noun})." if msg.endswith(".") else f"{msg} (the glossary has {len(glossary)} {noun})") from None
+            raise
         stats = self.model.stats
         for key in self.sums:
             self.sums[key] += stats.get(key, 0.0) if key == "prompt_seconds" else stats[key]

@@ -384,3 +384,14 @@ def test_every_chunk_is_asked_with_the_pages_context_and_glossary(made):
     model = Translator(tokenizer, [(["A"], True)])
     list(page_translation(model, "aaaa", "ja", glossary=None))
     assert model.asked[0][0] == pfml_tokens(tokenizer, "aaaa", "ja")
+
+
+def test_t696_long_glossary_prompt_overflow_names_glossary_length(made):
+    """T696: when generate() fails because the prompt exceeds seq_len and a glossary is set, the error notes its length."""
+    tokenizer, _ = made
+    class Tiny(Translator):
+        def generate(self, prompt, **kwargs):
+            raise ValueError(f"The prompt is {len(prompt)} tokens long, but only 7 fit.")
+    model = Tiny(tokenizer, [])
+    with pytest.raises(ValueError, match=r"the glossary has 2 terms"):
+        list(page_translation(model, "hello", "ja", glossary=[["a", "b"], ["c", "d"]]))

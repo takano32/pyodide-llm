@@ -83,3 +83,12 @@ export function extrasAsked(context: string, glossary: string): Pick<Translate, 
   const { pairs } = glossaryOf(glossary);
   return { ...(context.trim() ? { context } : {}), ...(pairs.length ? { glossary: pairs } : {}) };
 }
+
+/** T696: subtle non-blocking hint when a glossary is large enough to crowd each chunk's budget or slow chunks down */
+export const GLOSSARY_WARN_TERMS = 100;
+export const GLOSSARY_WARN_CHARS = 4000;
+export function glossaryWarning(pairs: readonly [string, string][]) {
+  const chars = pairs.reduce((sum, [term, trans]) => sum + term.length + trans.length, 0);
+  if (pairs.length < GLOSSARY_WARN_TERMS && chars < GLOSSARY_WARN_CHARS) return "";
+  return `A long glossary (${pairs.length} ${pairs.length === 1 ? "term" : "terms"}) leaves less room for each chunk and slows every chunk down.`;
+}
