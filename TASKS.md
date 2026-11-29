@@ -45,7 +45,7 @@
 - T316 [調査][MLX] Clef-Flash（Cloudflare、MLX の 4 ビット）を動かす: 全体と決めること — まだ進めない
 - T317 [追加][MLX][変換] MLX の 4 ビット（affine、グループ 64）の重みの読み手 — まだ進めない
 - T318 [追加][MLX][CPU] 全位置の最後の隠れ状態を返す道 — 反映済み
-- T319 [追加][MLX] Clef の頭（joint schema head） — 未着手
+- T319 [追加][MLX] Clef の頭（joint schema head） — 反映済み
 - T320 [追加][MLX][解析分割] 入力の組み立てと選択肢の行 — 反映済み
 - T321 [追加][MLX][変換] 頭の重みの取得と保存 — 未着手
 - T322 [描画][MLX] 状態と問いを入れて確率を見るページ — まだ進めない
@@ -482,7 +482,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - エンジンと forward.js が返すのは最後の位置の logits だけ。頭は全位置の最後の隠れ状態（final norm の後、位置 × 4096 の float32。16384 位置で 268 MB）を読む。`forward_many` のブロックごとに書き出す口と、置き場を `footprint()` に。分類器の行列積は要らない（その道を飛ばす）。
 - **持ち主の決め（2026-11-26、選択肢で）**: NeoHorse-Jev-4B（T336）は Clef-Flash と共通の部品（T318〜T321 の形）から作って先に動かす。この部品はその共通の部品として T336 の前に作る（順の 8）。Clef-Flash（T316・T317・T322〜T325）はまだ進めない。
 
-### T319 [追加][MLX] Clef の頭（joint schema head） — 状態: 未着手（2026-11-26、持ち主の決め: NeoHorse-Jev-4B（T336）と共通の部品として先に作る）。前の状態: 未着手（2026-10-02。規模 中）
+### T319 [追加][MLX] Clef の頭（joint schema head） — 状態: 反映済み（2026-11-29: `engine/joint_head.py` に純 NumPy の `JointSchemaHead`（`hidden_norm`・6 射影・routing 2 層・norm_first decoder 4 層・正確な `gelu_erf`・cosine prior / `residual_gate` / scorer・BF16/F16/F32 safetensors 読み込み）を追加し `tests/test_t319.py` で float64 参照実装との一致を検証）。前の状態: 未着手（2026-11-26、持ち主の決め: NeoHorse-Jev-4B（T336）と共通の部品として先に作る）
 - `clef_mlx.py` の `JointSchemaHead`（原本は `joint_schema_model.py`）: `hidden_norm`（LayerNorm）、射影 6 本（4096 → 1024）、状態への cross-attention の routing 2 層、decoder 4 層（問いどうしの self-attention と cross-attention、norm が先）、点を付ける式（語の行との cosine の prior、`residual_gate`、scorer）。**GELU は正確な形**（今のカーネルは tanh の近似）。大きさは小さい（memory は位置 × 1024）ので NumPy で書ける見込み（Pyodide の NumPy は BLAS なし: 位置 × 4096 × 1024 の射影が 500 位置で 2 G 積和。秒の桁の見込み、未計測）。
 - **持ち主の決め（2026-11-26、選択肢で）**: NeoHorse-Jev-4B（T336）は Clef-Flash と共通の部品（T318〜T321 の形）から作って先に動かす。この部品はその共通の部品として T336 の前に作る（順の 8）。Clef-Flash（T316・T317・T322〜T325）はまだ進めない。
 
