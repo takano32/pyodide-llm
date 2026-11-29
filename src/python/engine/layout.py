@@ -484,6 +484,14 @@ def spark(d):
     return after(llama(d), "wo", d.stack("head_gate", MATRIX, ATTENDING, d.n_heads, d.dim))
 
 
+def stablelm(d):
+    """A StableLM (T616: Japanese StableLM 3B 4E1T, StableLM 2): a Llama's tensors (SwiGLU, optional q/k/v biases)
+    with LayerNorm biases after each norm weight."""
+    rows = after(llama(d), "rms_att_weight", d.stack("ln_att_bias", VECTOR, EVERY, d.dim))
+    rows = after(rows, "rms_ffn_weight", d.stack("ln_ffn_bias", VECTOR, EVERY, d.dim))
+    return after(rows, "rms_final_weight", Row("ln_final_bias", VECTOR, (d.dim,)))
+
+
 def bitnet(d):
     """A BitNet b1.58 (T283): a Llama's tensors and two more norms, of what the attention gives before wo (of the
     attention's width) and of what the gate makes before w2 (of hidden_dim), behind the matrices they are in front of."""
@@ -587,6 +595,8 @@ LAYOUTS["bitnet"] = LAYOUTS["llama"]._replace(rows=bitnet, activation=RELU2)
 # each head only (Phi-4 mini's partial_rotary_factor 0.75; a Phi-3 mini's turns all of them). Its tables carry the
 # magnitude of the RoPE scaling (longrope's attention factor) as a Llama's do yarn's
 LAYOUTS["phi3"] = LAYOUTS["llama"]._replace(rope=PARTLY)
+# T616: StableLM (LayerNorm, partial RoPE, SwiGLU, optional q/k/v biases and parallel residual)
+LAYOUTS["stablelm"] = Layout(stablelm, rope=PARTLY, layer_norm=True, gated_ffn=True, activation=SILU)
 
 
 def layout_of(arch):

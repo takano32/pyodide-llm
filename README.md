@@ -99,7 +99,7 @@ The model list has three groups:
 
 - `?hf=<owner>/<repository>` (optionally `&revision=` and `&template=` with `{prompt}` in it) converts a Hugging
   Face repository, and says in words what it cannot run. What it reads: the families Llama, Mistral, Granite,
-  SmolLM3, Qwen2, Qwen3, Qwen3.5, LFM2, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, GPT-2 and
+  SmolLM3, Qwen2, Qwen3, Qwen3.5, LFM2, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, StableLM, GPT-2 and
   GPT-NeoX (by config.json's `model_type`; RoPE scaling as Llama 3, linear or yarn), in safetensors (one file or
   several shards) with a Unigram or byte-level BPE `tokenizer.json` or a sentencepiece model, or in a GGUF, which
   holds its vocabulary and configuration (`&file=` names one; without it the page takes the best quantization there;

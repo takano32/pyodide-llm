@@ -79,7 +79,7 @@
 - T566 [性能][WebGPU] 状態を持つ層の読み戻しを、CPU が続けうるときだけに — 端末の数字待ち
 - T585 [その他][運用] bun の未対応を上流（oven-sh/bun）に PR で出す — 未着手
 - T615 [追加][モデル] Mamba2 の層（PLaMo 2・Nemotron-Nano-9B-v2-Japanese） — 未着手
-- T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 未着手
+- T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 反映済み
 - T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 未着手
 - T619 [追加][モデル] LFM3（lfm3） — 未着手
 - T655 [改善][モデル] モデルが自分で開く複数トークンの考えの印を追う（PLaMo 3 の考える形の上限） — 反映済み
@@ -823,7 +823,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - 新しい状態を持つ層の種類（AGENTS.md の「層の種類を足す」）。開くもの: pfnet/plamo-2-translate（likes 128、Q8_0 10.13 GB、T614 のトークナイザも要る）・plamo-2-1b・plamo-2.1-2b-cpt、nvidia/NVIDIA-Nemotron-Nano-9B-v2-Japanese @ 3979dd16634988c34cc3bd911583c51e6a731d10（nemotron_h、Swallow の順位表で ≤14B の 4 位）。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
-### T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 状態: 未着手（2026-11-26、持ち主の決め: 起こす）。前の状態: 候補（2026-10-30、T591 から。規模 中）
+### T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 状態: 反映済み（2026-11-29: `engine/layout.py` に `stablelm`、`convert/families/stablelm.py` に `STABLELM` 家族（safetensors・GGUF・q/k/v bias・parallel residual 対応）を追加し、`test_stablelm.py` で float64 参照と一致確認）。前の状態: 未着手（2026-11-26、持ち主の決め: 起こす）
 - LayerNorm・head の 25% を回す・SwiGLU。開くもの: japanese-stablelm-3b-4e1t の base と instruct（Q8_0 2.97 GB）、JSLM2 1.6B（ゲート付き）。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
