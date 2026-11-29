@@ -4,9 +4,14 @@
 
 ## 現行の詳細（AGENTS.md から分割）
 
+- [workflow.md](workflow.md) — 作業の決まり・持ち主の指示
+- [policy.md](policy.md) — プロジェクトの目的と方針（方針 1〜10）
+- [structure.md](structure.md) — 現在の構成（製品・試験・道具）
 - [design.md](design.md) — 設計の決まり（いまの形）
+- [adding.md](adding.md) — 物を足す手順
 - [findings.md](findings.md) — これまでに分かったこと（決定・実測・理由）
 - [pitfalls.md](pitfalls.md) — 落とし穴（実際に踏んだもの）
+- [verification.md](verification.md) — 検証手順
 
 ## 蒸留で削った記述の復元（`history/`）
 
