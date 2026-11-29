@@ -99,7 +99,7 @@ def gguf_read(data):
     if version not in (2, 3):
         raise ValueError(f"This GGUF file is of version {version}; only 2 and 3 are supported.")
     count, entries = take("<Q"), take("<Q")
-    metadata = {}
+    metadata = {"_gguf_version": version}
     for _ in range(entries):
         key = string()
         metadata[key] = value(take("<I"))
@@ -177,6 +177,10 @@ def gguf_model(metadata, tensors, base, rope_freqs=False, table=None):
     names, layer, layers = family.gguf_names
     # what llama.cpp stores of this family otherwise than Hugging Face has it, marked in the tensor's entry
     marks = family.gguf_marks(config)
+    # T306: 2023 GGUF v2 files of GPT-NeoX keep attn_qkv in Hugging Face's interleaved head order (before llama.cpp
+    # split it into all of q, then k, then v in GGUF v3), so do not unsplit them.
+    if arch == "gptneox" and metadata.get("_gguf_version") == 2:
+        marks = {}
     for name, info in tensors.items():
         if info["type"] not in GGUF_TENSORS:
             raise ValueError(f"{name} is stored as ggml type {info['type']}, which is not read.")

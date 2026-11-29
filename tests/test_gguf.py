@@ -1131,3 +1131,16 @@ def test_t510_agreed_words_formats_values():
     assert _agreed_words({"layers": [2], "window": 128, "rope_theta": 10000.5}) == (
         "layers 2 with a window of 128 and a RoPE base of 10000.5"
     )
+
+
+def test_t306_gguf_v2_neox_reads_hf_interleaved_qkv():
+    """T306: 2023 GGUF v2 GPT-NeoX files keep attn_qkv in Hugging Face's interleaved head order (split=False) and
+    convert to the exact same checkpoint as safetensors."""
+    from test_neox import neox_model
+    tensors, config = neox_model()
+    v3_unsplit, same = other_gguf(tensors, config, split=False)
+    v2_unsplit = b"GGUF" + struct.pack("<I", 2) + v3_unsplit[8:]
+    vocab = unigram(config["vocab_size"])
+    got = with_original(v2_unsplit, config, vocab, "tokenizer.json", "float32")
+    want = safetensors_conversion(same, config, vocab, "float32")
+    assert bytes(got.checkpoint) == bytes(want.checkpoint) and got.options == want.options
