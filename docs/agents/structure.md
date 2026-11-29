@@ -29,7 +29,7 @@
 | `src/bench.ts` と `src/bench/` | ベンチの報告の組み立て（節の表と判定。ページの部品は聞いて描くだけ） |
 | `public/coi.js` | サイト全体の Service Worker。**触る前に落とし穴の「Service Worker」の項を読む** |
 | `astro.config.mjs`・`tsconfig.*.json`・`package.json` | 束の設定 / 型検査の 3 つのプログラム / `npm run build`・`dev`・`types` |
-| `README.md` と `docs/` | 訪問者向け（英語）。日本語の内部の文書は `docs/notes/`、済んだタスクは `tasks/` |
+| `README.md` と `docs/` | 訪問者向け（英語）。日本語の内部の文書は `docs/notes/`、済んだタスクは `docs/tasks/` |
 
 ### 試験と道具
 

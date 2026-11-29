@@ -108,7 +108,7 @@ KNOWN = {
 }
 # T312: the page's IDs must be the real ones exactly. One more BOS in front of the real IDs (the page always starts
 # with a token, T131) passes only for the entries below, each where what that BOS does was measured and found small
-# (tests/start_check.py or .ts on plain text, tests/chat_nll.py on answers; the records in tasks/). Before T312
+# (tests/start_check.py or .ts on plain text, tests/chat_nll.py on answers; the records in docs/tasks/). Before T312
 # it passed everywhere but in a list of families found to lose by it after they were in the list (T236's Qwen3.5,
 # Granite 4.2, MiniCPM5, Ternary Bonsai 2, Hermes 3, the 8B Qwen3s: up to +144% on plain text). A new entry that sends
 # one more token in front now fails until it is measured and put here. A key is an entry's id, or, ending with "-", a

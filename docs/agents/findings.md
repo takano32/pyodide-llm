@@ -2,7 +2,7 @@
 
 [AGENTS.md](../../AGENTS.md) から切り出した詳細。
 
-計測環境: 2026-09-26 までの「この開発機」は ARM big.LITTLE（Cortex-A78×4 + A55×4）、メモリ約 6.6GB・スワップなし。2026-09-26 からは a1-free（OCI の Ampere A1、Neoverse-N1 × 2、メモリ 11.9GB・スワップ 4GB、Ubuntu 26.04.1）。どちらも Node 24。**変更の前後を 2 つの機械の数字で比べない**。モデルごとの数字の表・run の ID は `tasks/T番号.md` と `docs/notes/` にある。
+計測環境: 2026-09-26 までの「この開発機」は ARM big.LITTLE（Cortex-A78×4 + A55×4）、メモリ約 6.6GB・スワップなし。2026-09-26 からは a1-free（OCI の Ampere A1、Neoverse-N1 × 2、メモリ 11.9GB・スワップ 4GB、Ubuntu 26.04.1）。どちらも Node 24。**変更の前後を 2 つの機械の数字で比べない**。モデルごとの数字の表・run の ID は `docs/tasks/T番号.md` と `docs/notes/` にある。
 
 ここには、次に手を入れる人が知らないと誤る決まりと数字だけを書く。各項の全文（経緯・実測の表・モデルごとの話）は `docs/notes/learned/` の分野ごとのファイルにある。
 
@@ -147,7 +147,7 @@
 
 ### 足したモデルと、そのとき分かったこと
 
-モデルごとの数字・書かせた文・transformers との一致は `tasks/T番号.md` と `docs/notes/`、各モデルの項の全文は [docs/notes/learned/models.md](../notes/learned/models.md)。
+モデルごとの数字・書かせた文・transformers との一致は `docs/tasks/T番号.md` と `docs/notes/`、各モデルの項の全文は [docs/notes/learned/models.md](../notes/learned/models.md)。
 
 - **一般の教訓**: (1) **調べを通っても、書かせると壊れるものがある**: 突き合わせと書かせて読むのと、両方が要る。(2) **GGUF のリポジトリの名前でなく、カードの `base_model` を読む**。(3) **頭のトークンの効きは、同じ元のモデルの後訓練でも大きさ違いでも 1 つずつ違う**。**自分の greedy の答えで測ると、その答えを書いた文脈のほうが必ず良く出る**: 「本物」が 2 つあるモデルは、書かれたのでない答えで測って決める。(4) **int8 の損は小さいモデルほど大きい**。(5) **eps に敏感なモデルがある**（LFM2・Gemma 3・Spark）。(6) **カードの標本抽出の組をそのまま信じない**: 設定を替えたら同じ種・同じ長さで書かせて読む。(7) **考える形が考えを終える数は、書かせる長さで決まる**: 長さと種をそろえた対照を同じ回に。(8) 名前に「(thinking)」を入れると `format_check.py` が `enable_thinking` を渡す。(9) **「層ごとに選ぶ」を真偽で書くと、もとから 0 のモデルを巻き込む**: 条件は「このモデルの印」で書く。(10) transformers の `generate()` は attention_mask を渡さないと、pad が BOS と同じ id のモデルで BOS を mask する。(11) **倍率の小さな誤りは logits の線でしか見えない**。
 - **BOS と書式の家族ごとの形**: Qwen3 の 8B 系・Hermes 3・SmolLM2 Instruct・Qwen3.5・Granite・SmolLM3・Spark は BOS を書式の最初のトークン（`<|im_start|>` など）にして書式をその次から。**T399 から Qwen2.5 Instruct の 1.5B・3B・7B、Qwen3 の 1.7B・4B（2 つの形とも）・4B Instruct 2507・CAT-Thinking 8B も**（項目は書式を書かず変換器の読みに任せる。Qwen3 の 1.7B・4B は 8B と同じ `QWEN3_FROM_IM_START` と頭を外した書式。CAT-Thinking は止まりだけ `[151643, 151645]` を書く: ファイルが `<|endoftext|>` を名指さず、変換器の止まりは `<|im_end|>` だけ）。前に `<|endoftext|>`（151643）を置く `QWEN3_OWN_BOS` のままなのは、測って持ち主が残すと決めた Qwen2.5 0.5B・Coder・TinySwallow・Qwen3 0.6B・4B Thinking 2507・Swallow 8B と Bonsai（`format_check.py` の `LENIENT` に数）。BOS を言わない Qwen3 の派生（Shisa・Bonsai）は変換器が 1 にするので項目の options で書く。LINE japanese-large-lm は大きさで向きが逆。sarashina2.2 の instruct と CAT-Translate は `bos: 9` と書式を組で、llm-jp-4 8B は `bos: 10`（`<|start|>`）。**Agents-A1 の既定の system の文が 1 字違っても落とす自動の試験は無い**: 文に触ったら `format_check.py` を手で。書式の長いモデル（Agents-A1・SmolLM3）は e2e が 512 トークン、Lumi v2 は 768。

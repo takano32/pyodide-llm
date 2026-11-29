@@ -1,13 +1,13 @@
 # AGENTS
 
-Pyodide（WASM 版 Python）だけでブラウザ上で LLM を動かす実験リポジトリ。タスク台帳は [TASKS.md](TASKS.md)、完了済みは [tasks/README.md](tasks/README.md)。
+Pyodide（WASM 版 Python）だけでブラウザ上で LLM を動かす実験リポジトリ。タスク台帳は [TASKS.md](TASKS.md)、完了済みは [docs/tasks/README.md](docs/tasks/README.md)。
 
 ## 必守ルール
 
 - **会話と報告**: 持ち主とは日本語・短く・読点少なめ。重要な判断（外向き・取り消し不可・方針変更・ライセンス）以外は自動で進め、タスクが尽きるまで続ける。
 - **言語と構成**: なるべく Python、次に TypeScript（`.mjs` 新規不可）。バイナリはコミットせずビルド時生成（`make models`）。ライセンスは **MPL-2.0**。
 - **作業場所**: `$HOME`・`/tmp` に黙って書かない。作業ファイルは `.tmp/`、venv は `.venv/`。ワークツリーは `~/GitHub/pyodide-llm.<name>` に作り、統合後に削除。
-- **コミットと台帳**: タスク単位（`T番号: ...`、英語命令形）でコミット。完了タスクは `python3 tests/ledger.py split` で `tasks/T番号.md` へ移す（目次は手編集禁止）。
+- **コミットと台帳**: タスク単位（`T番号: ...`、英語命令形）でコミット。完了タスクは `python3 tests/ledger.py split` で `docs/tasks/T番号.md` へ移す（目次は手編集禁止）。
 - **手元と CI**: 手元は pytest・smoke・型・ビルド・小モデル実ブラウザ確認まで。**WebGPU・GB 級モデル・Firefox/WebKit・速度判定は CI のみ**。
 - **品質優先**: 速さよりきれいなコード。推測で数値を書かず、未計測は「未計測」と明記。
 
