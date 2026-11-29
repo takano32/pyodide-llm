@@ -309,6 +309,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T333](T333.md) [追加][Gemma4][モデル] Gemma 4 の E2B と E4B を一覧に — 2026-10-15
 - [T334](T334.md) [性能][Gemma4][WebGPU] Gemma 4 を GPU に — 2026-11-20
 - [T335](T335.md) [追加][Neohorse][モデル] NeoHorse-1 の 4B と 9B を一覧に — 2026-10-08
+- [T336](T336.md) [追加][Neohorse][MLX] NeoHorse-Jev-4B（判断のモデル） — 2026-11-29
 - [T337](T337.md) [追加][Agents A1][モデル] Agents-A1-4B を一覧に — 2026-10-08
 - [T339](T339.md) [調査][Spark X] Spark-X2.5 を動かす: 全体と順 — 2026-10-15
 - [T340](T340.md) [追加][Spark X][解析分割] Spark-X2.5 の前分割 — 2026-10-15

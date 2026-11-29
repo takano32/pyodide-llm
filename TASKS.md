@@ -23,7 +23,6 @@
 - T324 [追加][MLX] 画像と動画の入力 — まだ進めない
 - T325 [性能][MLX][WebGPU] Clef-Flash を WebGPU で — まだ進めない
 - T328 [調査][Gemma4] Gemma 4 を動かす: 全体と順 — 未着手
-- T336 [追加][Neohorse][MLX] NeoHorse-Jev-4B（判断のモデル） — 未着手
 - T338 [追加][Agents A1] Agents-A1（35B-A3B、MoE） — 保留
 - T137 [性能][変換] 変換のレジューム: 取得と変換が途中で止まっても、次は続きから — 端末の計測で線を満たせば聞き直さずに実装
 - T83 [文書][文書] gist に計測の表（`30-measurements.md`）を足し、`10-overview.md` を今の姿に直す — 端末の数字待ち
@@ -170,11 +169,6 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **Gemma 4 だけの部品**: T329（層ごとの埋め込み）、T330（KV の共有）、T331（層の残り）、T332（12B の unified）。項目は T333、GPU は T334。
 - **順**: T257 → T261 → T331 → T330 → T329 → T333（E2B・E4B）→ T332 → T334。
 - **見込み**（int8、未計測）: E2B は層ごとの埋め込みの表（262,144 × 256 × 35 = 23.5 億）が全体の半分近くで約 5.5 GB、E4B は約 8.6 GB で、どちらも 64 ビットのメモリ（Chrome と Firefox）。表を引くのは 1 トークンに 1 行なので、表は速さに効かず大きさだけに効く。
-
-### T336 [追加][Neohorse][MLX] NeoHorse-Jev-4B（判断のモデル） — 状態: 未着手（2026-11-26、持ち主の決め: 起こす。T318〜T321 の共通の部品から。順はいちばん後ろ）。前の状態: 候補（2026-10-05。規模 大。Clef-Flash（T316〜T323）と同じ種類）
-- `TokenRhythm/NeoHorse-Jev-4B`（-GGUF @`b1bc36970f69cef2bfea75aec8f820fd3d20b040`、Q8_0 5,168,327,744 バイト、apache-2.0）。文を書かず、状態と問いから選択肢の確率を出す（タグ: decision-model・non-generative。Clef のカードが言う「Jev / SystemOne」の API の名前）。背骨は 4B（Qwen3.5 の形の見込み、未確認）で、頭は `PointerHead`（決めの位置の隠れ状態と選択肢の位置の隠れ状態から点、幅 256）。付属の `runtime/support/neohorse_decision/_vendor/model.py` を読んだ範囲: 選択肢ごとに**枝の attention の mask**（`branch_mask`・`option_isolation`）と位置の番号を自分で付ける。**linear attention の層（状態を持つ層）に枝の mask をどう掛けるかは未確認**（読む前に決めない）。
-- 要るもの: T318（全位置の隠れ状態）・T320 と同じ入力の組み立て・枝の mask（エンジンに無い。大）・頭（小）。Clef の部品と分け合う。
-- **持ち主の決め（2026-11-26、選択肢で）**: NeoHorse-Jev-4B は、Clef-Flash と共通の部品（T318〜T321 の形）から作って先に動かす。Clef-Flash はその後で改めて聞く。順はいちばん後ろ（順の 8 の最後）。
 
 ### T338 [追加][Agents A1] Agents-A1（35B-A3B、MoE） — 状態: 保留（2026-10-05。規模 大。入らない）
 - `InternScience/Agents-A1` @`e4a30b76e439b5093ac4c14efa6017718781d48f`（`Qwen3_5MoeForConditionalGeneration`、40 層、幅 2048、専門家 256 のうち 8、全体 35.1B）。MoE の forward（ルータと専門家ごとの FFN）がエンジンに無く、int8 で約 35 GB は 64 ビットのメモリの 16 GiB を越える（3 値も無い）。動くのは、専門家を 4 ビット以下で持ち、要る専門家だけを読む形ができたときだけ（大きな設計）。
