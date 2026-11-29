@@ -11,4 +11,4 @@
 
 - [agents/README.md](agents/README.md) — Rules, design decisions, findings, pitfalls, verification, and historical distillation archives (split from [AGENTS.md](../AGENTS.md))
 - [tasks/README.md](tasks/README.md) — Completed task archives (`T1.md`–`T696.md`) and [wont-do.md](tasks/wont-do.md) (active tasks live in [TASKS.md](../TASKS.md))
-- [notes/](notes/) — Deep-dive design notes, model surveys, and per-task investigation logs
+- [notes/README.md](notes/README.md) — Deep-dive design notes, model surveys, and per-task investigation logs

@@ -5,7 +5,7 @@
 <!-- 目次: tests/ledger.py index が見出しから作る。手で書かない -->
 ## 目次（動いているタスク）
 
-済んだタスクは [docs/tasks/](docs/docs/tasks/README.md) に 1 つずつのファイルで。
+済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
 - T170 [整理][CPU] `external=` を `backend=` に、`llama2_numpy.py` を中身に合う名前に — 未着手
 - T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 未着手

@@ -108,7 +108,7 @@ def todo_toc(lines):
         if m:
             rows.append(f"- {m.group(1)} {title(line)} — {short(state_of(line))}")
     return [TOC_BEGIN, "## 目次（動いているタスク）", "",
-            "済んだタスクは [docs/tasks/](docs/docs/tasks/README.md) に 1 つずつのファイルで。", "",
+            "済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。", "",
             *rows, TOC_END, ""]
 
 
@@ -192,7 +192,7 @@ def check():
     if lines != with_toc(lines):
         wrong.append("TASKS.md's table of contents")
     if INDEX.exists() and INDEX.read_text() != index_text():
-        wrong.append("docs/docs/tasks/README.md")
+        wrong.append("docs/tasks/README.md")
     still = [HEADING.match(l).group(1) for l in lines if done(l)]
     if still:
         wrong.append(f"done tasks still in TASKS.md ({', '.join(still[:5])})")
