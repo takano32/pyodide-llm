@@ -392,7 +392,10 @@ async function checkGeneration(): Promise<Verdicts> {
             stopped = true;
           } else if (got.ids[k] !== first) edge++;
         }
-        const wrong = stopped || quantizing.length > 0, same = held.filter((step) => step.most).length;
+        // T297: any key or value farther than a float16 neighbour is WRONG
+        const farHalves = rounded.reduce((sum, h) => sum + h.far, 0);
+        if (farHalves > 0) problems.push(`T ${settings.temperature}: ${farHalves} K and V farther than a neighbour`);
+        const wrong = stopped || quantizing.length > 0 || farHalves > 0, same = held.filter((step) => step.most).length;
         steps.push(`T ${settings.temperature}: ${wrong ? `logits ${held.map((step) => `${step.off.toExponential(1)}${step.most ? "" : " (another most likely)"}`).join(" ")} of the largest by step`
           : `logits within ${Math.max(...held.map((step) => step.off)).toExponential(1)} of the largest`}, the most likely token the same at ${same} of ${held.length} steps, ${halvesSaid(rounded)}`);
         if (got.state[5] !== count || got.state[1] !== pos + count || got.state[7] !== 0) problems.push(`T ${settings.temperature}: the state ${[...got.state.subarray(0, 8)].join(" ")}`);

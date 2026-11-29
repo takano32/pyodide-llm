@@ -224,7 +224,10 @@ function judgeLayer(shape: LayerShape, pos: number, data: CheckData, form: Pick<
     if (form.normApart) normsApart[key] = got;
     else if (normsApart[key]) agreed = sameAs(got, normsApart[key], added);
   }
-  const ok = off < LAYER_LINE && cache < CACHE_LINE && !touched && !wrongly.length && agreed?.ok !== false;
+  const halves = [rounded.keys, rounded.values];
+  // T297: any key or value farther than a float16 neighbour is WRONG
+  const farHalves = halves.some((h) => h.far > 0);
+  const ok = off < LAYER_LINE && cache < CACHE_LINE && !farHalves && !touched && !wrongly.length && agreed?.ok !== false;
   // T225: the stages in the order the layer runs them, [name, what to say, whether it departed] (a float vector
   // against the reference's, over its largest, departs past LAYER_LINE: no verdict, only where to look), in one
   // line for the report: short where the form is ok, every stage and the first that departed where it is not
@@ -234,7 +237,6 @@ function judgeLayer(shape: LayerShape, pos: number, data: CheckData, form: Pick<
     const apart = farthest(mine, theirs);
     return [[name, `${name} ${apart.toExponential(1)}`, !(apart < LAYER_LINE)]];
   };
-  const halves = [rounded.keys, rounded.values];
   const order: Stage[] = [...quantizedAt("qkv"), ...float("q", got.q, want.stages.q),
     ["K and V", halvesSaid(halves), halves.some((h) => h.far > 0) || !(cache < CACHE_LINE)], ...float("attention", got.att, want.stages.att),
     ...quantizedAt("o"), ...quantizedAt("ffn"), ...float("silu(gate) × up", got.g, want.stages.g), ...quantizedAt("down"),

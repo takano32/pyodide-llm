@@ -12,7 +12,6 @@
 - T279 [調査][Bonsai] Ternary Bonsai 1.7B をスマホで（484 MB） — 端末の数字待ち
 - T280 [運用][Bonsai] 27B の 7.7 GB の保存が断られる端末での見せ方 — 端末の数字待ち
 - T293 [性能][WebGPU] 2 重の線と置き場の見直し — 端末の数字待ち
-- T297 [バグ][WebGPU] ベンチの検査で、隣より遠い K と V（farther）を WRONG に — 端末の数字待ち
 - T316 [調査][MLX] Clef-Flash（Cloudflare、MLX の 4 ビット）を動かす: 全体と決めること — まだ進めない
 - T317 [追加][MLX][変換] MLX の 4 ビット（affine、グループ 64）の重みの読み手 — まだ進めない
 - T322 [描画][MLX] 状態と問いを入れて確率を見るページ — まだ進めない
@@ -101,11 +100,6 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - T226 のレビューの勧め: 6.5 GiB の線は変えない（強い GPU の PC は GPU だけが得）。足す案: Android 以外で 8 と言う端末は 2 重の線を 4 GiB に（8 GB の PC で 2 重が落ちるかは未計測）。4 と言う端末は Qwen 系の 5 項目が CPU だけから GPU だけに変わった（Chromebook は GPU ÷ CPU が 0.53 倍だった: 止めるなら 1 条件）。T130 のレビューが広げた規則（共有でないメモリで float32 が 16 GiB に入らなければ float16、1031cdd）を残すかもここで。
 - **持ち主の決め（2026-11-26、選択肢で）**: 線は変えず、持ち主の端末（PC・Chromebook）の数字を待つ。
 - **Chromebook 実測（2026-11-30、Chrome 158.0.8127.65 64-bit / ARM Valhall / 8 logical cores / site `25a98a4`）**: `deviceMemory` = `8 GB or more`（4 の端末には非該当）。`llm-jp-3 150M` のページ経路は GPU ÷ CPU が 64 tok プロンプト 0.54×（366 vs 674 tok/s）・256 tok プロンプト 0.56×（387 vs 696 tok/s）・64 tok 生成 0.46×（58.5 vs 126 tok/s）で、自動選択は正しくすべて CPU を選択。残りは PC の数字待ち。
-
-### T297 [バグ][WebGPU] ベンチの検査で、隣より遠い K と V（farther）を WRONG に — 状態: 端末の数字待ち（2026-11-26、持ち主の決めの順で）。前の状態: 未着手（2026-10-02 の洗い出しで採番。持ち主の PC の報告の後。規模 小）
-- 今は数えて出すだけ（T225 のレビュー）。PC の報告で 0 なら WRONG にする。
-- **持ち主の決め（2026-11-26、選択肢で）**: 取りかかる順の決めで、持ち主の端末の数字を待つものに入れた（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。
-- **Chromebook 実測（2026-11-30、Chrome 158.0.8127.65 / ARM Valhall）**: `tokens on the GPU` で K/V `3070 to the nearest float16, 0 toward zero, 2 away from it, 0 farther`（`farther = 0`、NaN/Inf 42 ケース・全シェーダ検査ともエラー 0）。残りは PC の報告待ち。
 
 ### T316 [調査][MLX] Clef-Flash（Cloudflare、MLX の 4 ビット）を動かす: 全体と決めること — 状態: まだ進めない（2026-11-26、持ち主）。前の状態: 未着手（2026-10-02、持ち主「これ動かすのにはどんな実装が足りない？実装はまだしなくていい」「[MLX] として採番しておこう」。調べだけ済み）
 - **何か**: `mlx-community/clef-flash-4bit`（リビジョン `d9ec324f7992383bdfb7a0b4eed8b4b9d10f81be`、Apache-2.0、取得 5.95 GB）。原本は `Cloudflare/clef-flash`（`17f0b0ad64efb65d273590632833508766b2aae6`、bf16、18.8 GB）。**チャットのモデルではない**: 状態（文や JSON、画像、動画）と、型のついた問い（`noul`・`choice`・`score`）の一覧を渡すと、各問いの選択肢ごとの確率を 1 回の forward で返す。文は書かない。
