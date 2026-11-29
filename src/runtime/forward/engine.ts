@@ -18,6 +18,8 @@ import { softwareThreads, shortWords } from "./threads.ts";
 import { gpuFit, lastKept } from "./gpufit.ts";
 import { stackPlacesOf } from "./alone.ts";
 import { gpuSide } from "./gpuside.ts";
+import { cpuBackend, firstTimer, gpuBackend, toIds } from "./backend.ts";
+import type { Bound, Ids } from "./backend.ts";
 import { blockTables } from "./blocks.ts";
 import { pairsChosen } from "./pairs.ts";
 import { stagingReader } from "./staging.ts";
@@ -54,11 +56,6 @@ export type Made = {
   halfKeys?: boolean; direct?: Direct; rows?: Rows; oneThread?: boolean;
   wrap?: (exports: Kernels) => Kernels; stalledMs?: number; clock?: () => number; kinds?: Kinds; trying?: Trying;
 };
-// The array forward() fills with the logits: a Float32Array, or Python's (a PyProxy of a NumPy array: copy() keeps
-// it past the call, getBuffer() gives its floats, destroy() lets it go)
-type Bound = Float32Array & { copy?(): Bound; getBuffer?(type: string): { data: Float32Array; release(): void }; destroy?(): void };
-// ids as Python hands them (a PyProxy of a list, which toJs() copies) or as JavaScript does
-type Ids = Iterable<number> & { toJs?(): number[] };
 
 // T120: no phase comes near this without progress (the longest token measured, Qwen2.5 7B's on CI, took 286 ms in
 // all): a count that has not moved for so long means a software thread the browser stopped in the middle of its chunk
@@ -434,9 +431,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // computed as it would be alone: the same kernels on the same numbers, only the matmuls of a layer go out once for
   // all of them. The logits, if asked for, are the last token's.
   // T314: the first position alone where it is unrounded, a block from there from position 1 (the same numbers)
-  function run(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
-    // T156: the layers are on the GPU alone: a block or a step it did not take cannot run here
-    if (direct) throw onGpu.notHere();
+  let onCpuWrite: ((pos0: number) => void) | null = null;
+  function runCpu(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
     if (pos0 > 0 || !unroundedFirst || tokens.length === 1) return through(tokens, pos0, needLogits, hiddenOut);
     through(tokens.slice(0, 1), 0, false, hiddenOut ? hiddenOut.subarray(0, dim) : undefined);
     through(tokens.slice(1), 1, needLogits, hiddenOut ? hiddenOut.subarray(dim) : undefined);
@@ -446,7 +442,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     unrounding = pos0 === 0 && unroundedFirst;
     if (pos0 + count - 1 >= cache.capacity) cache.grow(pos0 + count - 1);
     views();
-    cpuWrote(pos0);  // T135: from here on the cache holds what the GPU does not
+    onCpuWrite?.(pos0);  // T135, T171: notifies any external backend that the CPU cache moved on
     cache.written(pos0);
     if (keeping.length) follow(pos0);
     embed(tokens, pos0);
@@ -503,7 +499,11 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // (T195's NOT_FINITE)
     if (cache.unfiniteBy(pos0 + count - 1)) F.fill(NaN, logits / 4, logits / 4 + vocab);
   }
-  const forward = (token: number, pos: number, needLogits: boolean) => run([token], pos, needLogits);
+  // T156, T171: guard CPU execution when the weights live on the GPU alone; the pure CPU path stays in runCpu()
+  function run(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
+    if (direct) throw onGpu.notHere();
+    return runCpu(tokens, pos0, needLogits, hiddenOut);
+  }
 
   // T229: the state of the layers that keep one is what the tokens before this position left: position 0 clears it
   // (every kind its own), and any other has to be the one that comes next (llm's follow()). Keys and values
@@ -570,8 +570,28 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const onGpu = gpuSide({ shape, weights, taken, cpuSide, control, threads,
     options: { gpu, remembered: gpuRemembered, force: gpuForce, direct, stalledMs, now: clock } });
   const { cpuWrote, cpuStepBegan, cpuStepEnded, generateMany, promptBlock, tokenBlock } = onGpu;
+  onCpuWrite = cpuWrote;
 
-  let bound: Bound | null = null;
+  const logitsView = () => new Float32Array(memory.buffer, logits, vocab);
+  const cpuKeysAndValues = (from: number, count: number) => {
+    views();
+    return cache.read(from, count);
+  };
+  // T171: CPU WASM backend and GPU backend share the same ForwardBackend boundary (forward, forwardMany, bind,
+  // release, keysAndValues, places); runtime CPU-vs-GPU selection sits above the pure CPU backend.
+  const cpu = cpuBackend({
+    run,
+    logits: logitsView,
+    keysAndValues: cpuKeysAndValues,
+    places: cpuSide.places,
+    stopThreads: stop,
+    clock,
+    timer: firstTimer(
+      { began: tokenBegan, ended: tokenEnded },
+      { began: cpuStepBegan, ended: cpuStepEnded },
+    ),
+  });
+  const active = gpu ? gpuBackend({ cpu, gpu: onGpu, direct: Boolean(direct) }) : cpu;
   // (T364.3: a model with rows of llama.cpp's blocks is said by those, the owner's words, whatever its other rows are)
   const said = blocked ? "llama.cpp's blocks" : wo && !wo.layers && wo.kind !== "f32" ? wo.kind : "int8";
   const backend = (plan.int8 ? `SIMD kernels, ${said}${relaxed ? ", relaxed SIMD" : ""}` : "SIMD kernels, float32") +
@@ -613,16 +633,16 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     },
     /** the float32 array of Python's that forward() fills with the logits */
     bind(array: Bound) {
-      bound = array.copy ? array.copy() : array;
+      active.bind(array);
     },
     /** T108: tokens of a prompt at positions pos, pos + 1, ...: the same as forward() for each of them in turn without
      * logits, BATCH at a time through the layers. T135: on the GPU where it is on (see gpuside.ts), GPU_BLOCK at a time */
     forwardMany(tokens: Ids, pos: number) {
-      onGpu.prompt(tokens.toJs ? tokens.toJs() : [...tokens], pos);
+      active.forwardMany(tokens, pos);
     },
     /** T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... (skips the classifier). */
     forwardHidden(tokens: Ids, pos = 0, out?: Float32Array) {
-      const ids = tokens.toJs ? tokens.toJs() : [...tokens];
+      const ids = toIds(tokens);
       const dest = out ?? new Float32Array(ids.length * dim);
       for (let at = 0; at < ids.length; at += BATCH) {
         const chunk = ids.slice(at, at + BATCH);
@@ -696,47 +716,23 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     /** T152: count steps of generate() on the GPU, or undefined where it did not take them (gpuside.ts's generateMany) */
     generateMany,
     forward(token: number, pos: number, needLogits = true): number | undefined {
-      if (tokenBegan(needLogits)) {
-        // a token of the search for the number of threads (threads.ts), timed for it
-        const began = clock();
-        forward(token, pos, needLogits);
-        tokenEnded(clock() - began);
-      } else if (cpuStepBegan(needLogits)) {
-        // T152: a step on the CPU, timed against the GPU's
-        const began = clock();
-        forward(token, pos, needLogits);
-        cpuStepEnded(clock() - began);
-      } else {
-        forward(token, pos, needLogits);
-      }
-      if (!needLogits || !bound) return;
-      const view = bound.getBuffer ? bound.getBuffer("f32") : { data: bound, release() {} };
-      view.data.set(new Float32Array(memory.buffer, logits, vocab));
-      view.release();
-      // T398: and how many of the steps after it the GPU takes now (tokenBlock), so that Python's next step does not
-      // cross into JavaScript once more to ask
-      return tokenBlock();
+      return active.forward(token, pos, needLogits);
     },
     /** Python's array goes back (Llama.release()), the helper threads end, and the GPU's worker (T135). T205: resolves
      * once the GPU's worker has let go of its buffers and its device, or after GPU_END_MS (the worker is terminated
      * then), true where it said so: the next model is read after it (an iPhone's tab went down where the GPU of the
      * one before still held up to 189 MB as the next came from the cache) */
     release() {
-      bound?.destroy?.();
-      bound = null;
-      this.stopThreads();
-      return onGpu.release();
+      return active.release();
     },
     /** the logits in this memory, for callers without Python (tests) */
-    logits: () => new Float32Array(memory.buffer, logits, vocab),
+    logits: logitsView,
     /** the keys and values in the cache at positions from .. from + count - 1, in float32, [layers][count][kvDim] each
      * (T229: the layers that attend)
      * (tests: T135 holds what the GPU wrote back to what the CPU computes). T210: on the GPU alone, the GPU's own, read
      * back from it (GPU_BLOCK positions a request) */
     keysAndValues(from: number, count: number) {
-      if (direct) return onGpu.keysAndValues(from, count);
-      views();
-      return cache.read(from, count);
+      return active.keysAndValues(from, count);
     },
     memoryBytes: () => memory.buffer.byteLength,
     /** T686: whether the ternary matrices multiply with the sums in int16 (matmul_t2x: pairs.ts chose it) */

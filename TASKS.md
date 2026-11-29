@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 未着手
 - T396 [速度][その他] 保存した変換の読み出しを Pyodide の読み込みと重ねる — 未着手
 - T408 [計測][変換] arm64 のランナーで、段取りを通す道具の変換が 1〜2% 遅く出る run がある訳 — 未着手
 - T279 [調査][Bonsai] Ternary Bonsai 1.7B をスマホで（484 MB） — 端末の数字待ち
@@ -39,11 +38,6 @@ T146 → T168 → T147 → T148 → T149 → T150 → T151 → T175 → T170 →
 
 ### ベンチの改善の順（2026-09-27）
 T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか（持ち主の iPhone と PC の数字を見て決める。例: llama.cpp の f16 のタイルは持ち主の Android で 1 トークン約 1 秒）→ 知人の独立した GPU の PC で測ってもらう。
-
-### T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 状態: 未着手（T152 の後）
-- 根拠: 今の GPU は `forward.js` の `forwardMany` の中から呼ばれる形で、生成も GPU に置く（T152）と、CPU と GPU が 1 つのファイルの中で混ざる。**境目は演算の単位（`matmul()`・`attention()`）ではなく、「1 トークン」と「プロンプトのブロック」の forward に置く**: 演算ごとに Python や Worker の境をまたぐ形は T93 で外した形（層のループを JS に移して 1.15〜1.26 倍）。
-- 作るもの: CPU の backend（今の `forward.js`）と GPU の backend（`gpu.js`）が同じ入口（forward・forwardMany・bind・release・KV の位置）を持つ形。T148 と T152 の「端末で測って選ぶ」はその入口の上で選ぶ。
-- 完了条件: T152 が GPU の backend を足す形で入り、CPU の backend の中に GPU の分岐が残らない。
 
 ### Bonsai 2 の列（T228〜T234）: Bonsai 2（prism-ml の 3 値の 27B）に対応する — 週明けに着手（2026-09-28、持ち主「緊急対応、新しいモデルに対応して本番更新してほしい」→「分割してタスクに積んでくれ、週明けに対応だ」）
 - 出どころ: https://huggingface.co/collections/prism-ml/bonsai-2 。中身は `prism-ml/Ternary-Bonsai-2-27B-gguf`（apache-2.0、base は Qwen/Qwen3.8-27B、sha b072e1d3…）: `Ternary-Bonsai-2-27B-PTQ1_0.gguf`（5.95 GB、1.75 ビット / 重み）・`-PQ2_0.gguf`（7.21 GB、2.13 ビット）・`-F16.gguf`・mmproj（視覚、BF16 と Q8_0）。ほかに `-gguf-dev`（Q2_0、prism の fork が要る）と `-mlx-2bit`。カードの要点: 27.36B（言語 24.35B・64 ブロック、埋め込みと LM head 2.54B、視覚 0.46B）、Qwen3.8 の hybrid attention（約 75% が linear attention）、262K の文脈、埋め込み・attention・MLP・LM head まで全部 3 値、カーネルは Prism ML の llama.cpp の fork（CUDA・Metal）。
