@@ -388,11 +388,33 @@ def opened(hf, make):
     else:
         raise reason
     conversion = weights.conversion or (yield from tokenized(hf, weights, config, make))
+    ahead, streams, before = weights.ahead, weights.streams, weights.before
+    resume = make.get("resume")
+    if resume is not None:
+        # T137: skip ahead bytes and stream ranges already converted before resume["begin"], advancing progress `before`
+        to_skip = max(0, int(resume["begin"]) - weights.base)
+        if to_skip > 0:
+            cut_ahead = min(to_skip, len(ahead))
+            ahead = ahead[cut_ahead:]
+            to_skip -= cut_ahead
+        trimmed = []
+        for name, begin, end in streams:
+            length = end - begin
+            if to_skip >= length:
+                to_skip -= length
+                before += length
+                continue
+            if to_skip > 0:
+                begin += to_skip
+                before += to_skip
+                to_skip = 0
+            trimmed.append((name, begin, end))
+        streams = trimmed
     # T374.3: what came with the head, a few pieces at most (not a stream's parts: nothing here runs for those), and
     # then let go of
-    for at in range(0, len(weights.ahead), AHEAD):
-        conversion.feed(weights.ahead[at:at + AHEAD])
-    return conversion, weights.streams, weights.before, weights.total
+    for at in range(0, len(ahead), AHEAD):
+        conversion.feed(ahead[at:at + AHEAD])
+    return conversion, streams, before, weights.total
 
 
 def conduct(hf, **make):

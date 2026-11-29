@@ -4,7 +4,7 @@ import { $, select } from "./dom.ts";
 import { fromUrl, weighed } from "./address.ts";
 import { remember } from "./remembered.ts";
 import { type Model, type Unlisted, model } from "./model.ts";
-import { forget, keptModels, opfsOpens, outdated, serves } from "../runtime/kept.ts";
+import { forget, keptModels, listPartials, opfsOpens, outdated, serves } from "../runtime/kept.ts";
 import { OTHER, keptOf } from "./choosing.ts";
 import { OTHER_REPOSITORY, keptWithBlocks } from "./repository.ts";
 
@@ -52,7 +52,8 @@ export async function showKept() {
     const entry = MODELS.find(({ id }) => id === option.value);
     if (entry?.hf) option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
   }
-  $("kept").hidden = models.length === 0;
+  const partials = await listPartials().catch(() => []);
+  $("kept").hidden = models.length === 0 && partials.length === 0;
   $("kept-list").textContent = "";
   for (const one of models) {
     const item = document.createElement("li");
@@ -68,6 +69,19 @@ export async function showKept() {
       showKept();
     };
     item.append(`${keptLabel(one)} (${(one.manifest.bytes / 1e6).toFixed(0)} MB) `, remove);
+    $("kept-list").append(item);
+  }
+  for (const one of partials) {
+    const pct = Math.min(99, Math.round((one.progress.done / one.progress.total) * 100));
+    const item = document.createElement("li");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "delete";
+    remove.onclick = async () => {
+      await forgotten({ name: one.name, where: one.where });
+      showKept();
+    };
+    item.append(`${one.progress.name} (partial, ${pct}% · ${(one.progress.bytes / 1e6).toFixed(0)} MB) `, remove);
     $("kept-list").append(item);
   }
 }

@@ -79,3 +79,82 @@ def test_stream_resume_rejects_mismatched_state():
         s.resume(st["step"], st["begin"] + 16, st["done"])
     with pytest.raises(ValueError, match="out of range"):
         s.resume(len(s.steps) + 1, st["begin"], st["done"])
+
+
+def test_conduct_resume_skips_completed_ranges_and_shards():
+    from convert.conduct import conduct
+    from made_up import unigram
+
+    config, weights = synthetic_weights(dim=32, hidden_dim=64, n_layers=2, n_heads=4, n_kv_heads=2, vocab_size=64, seq_len=32)
+    tensors, published = hugging_face(config, weights, True)
+    names = list(tensors.keys())
+    mid = len(names) // 2
+    shard1 = safetensors_file({k: tensors[k] for k in names[:mid]}, "F32")
+    shard2 = safetensors_file({k: tensors[k] for k in names[mid:]}, "F32")
+    index = json.dumps({"weight_map": {
+        **{k: "model-00001-of-00002.safetensors" for k in names[:mid]},
+        **{k: "model-00002-of-00002.safetensors" for k in names[mid:]},
+    }})
+    files = {
+        "config.json": json.dumps(published),
+        "tokenizer.json": unigram(64),
+        "model.safetensors.index.json": index,
+        "model-00001-of-00002.safetensors": shard1,
+        "model-00002-of-00002.safetensors": shard2,
+    }
+
+    def drive(make, stop_after_shard1=False):
+        gen = conduct({"weights": "model.safetensors"}, **make)
+        ans = None
+        seen_streams = []
+        partial = None
+        while True:
+            req = gen.send(ans)
+            kind = req[0]
+            if kind == "text":
+                ans = files.get(req[2])
+            elif kind == "bytes":
+                val = files.get(req[2])
+                ans = val.encode("utf-8") if isinstance(val, str) else val
+            elif kind == "range":
+                raw = files.get(req[2])
+                if raw is None:
+                    ans = None
+                else:
+                    ans = (raw[req[3]:req[4]], len(raw))
+            elif kind == "stream":
+                _, _, name, begin, end, before, total, feed = req
+                seen_streams.append((name, begin, end, before, total))
+                feed(files[name][begin:end])
+                if stop_after_shard1 and name == "model-00001-of-00002.safetensors":
+                    partial = feed.__self__.state, bytearray(feed.__self__.checkpoint)
+                    gen.close()
+                    return partial, seen_streams
+                ans = None
+            elif kind == "done":
+                return (bytes(req[1].checkpoint) if req[1].checkpoint is not None else None), seen_streams
+            else:
+                raise AssertionError(f"Unexpected request: {req}")
+
+    full_bytes, full_streams = drive({"dtype": "int8", "max_seq_len": 32})
+    assert len(full_streams) == 2
+
+    (saved_state, partial_buf), first_streams = drive({"dtype": "int8", "max_seq_len": 32}, stop_after_shard1=True)
+    assert len(first_streams) == 1
+
+    # Resume from saved_state: shard 1 must be skipped completely, and `before` must equal shard 1's data length!
+    class _MemSink:
+        def __init__(self, initial):
+            self.buf = bytearray(initial)
+        def open(self, size, header, dtype, form):
+            assert size == len(self.buf)
+        def write(self, offset, data):
+            mv = memoryview(data).cast("B")
+            self.buf[offset:offset + len(mv)] = mv
+
+    sink = _MemSink(partial_buf)
+    _, resumed_streams = drive({"dtype": "int8", "max_seq_len": 32, "resume": saved_state, "sink": sink})
+    assert len(resumed_streams) == 1
+    assert resumed_streams[0][0] == "model-00002-of-00002.safetensors"
+    assert resumed_streams[0][3] == full_streams[1][3]  # `before` matches shard 1 length
+    assert bytes(sink.buf) == full_bytes

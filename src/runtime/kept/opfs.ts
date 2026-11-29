@@ -348,3 +348,23 @@ export async function pruneExpiredPartials(now = Date.now()): Promise<number> {
   }
   return removed;
 }
+
+export async function listPartials(now = Date.now()): Promise<{ name: string; where: "opfs"; progress: PartialProgress }[]> {
+  const found: { name: string; where: "opfs"; progress: PartialProgress }[] = [];
+  const directory = await folders();
+  if (!directory) return found;
+  for await (const [name, handle] of directory.entries()) {
+    const dir = handle as FileSystemDirectoryHandle;
+    if (await dir.getFileHandle("manifest.json").then(() => true, () => false)) continue;
+    try {
+      const raw = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
+      const progress: PartialProgress = JSON.parse(raw);
+      if (progress && now - (progress.saved ?? 0) <= RESUME_MAX_AGE_MS && progress.total > 0) {
+        found.push({ name, where: "opfs", progress });
+      }
+    } catch {
+      // Incomplete or unreadable without progress.json
+    }
+  }
+  return found;
+}
