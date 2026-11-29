@@ -33,14 +33,15 @@ import type { Layer } from "../contracts/plan.ts";
 // layer's and keeps none), and how many of the last positions it attends (T510.1, 0: all of them; a ring holds them
 // where the context is long enough, memory.ts's ringPositions()). make() holds its places by it, of the plan's facts,
 // and footprint() counts it (cached() below), of the facts the form says
-const placeOf = ({ window, head, kept }: Pick<Layer, "window" | "head" | "kept">, kvHeads: number) => ({ width: kept < 0 ? 0 : kvHeads * head, window });
+const placeOf = ({ window, head, kv_heads, kept }: Pick<Layer, "window" | "head" | "kv_heads" | "kept">) => ({ width: kept < 0 ? 0 : kv_heads * head, window });
 // what the form says of a layer that attends, as the plan would (Python's engine/plan.py's layer_facts()): its window,
 // one of the local layers' (T510.1); the size of its heads, the wide ones' (T331) or the form's (T124: dim / heads where
 // it says none); whether it reads another's keys and values (T330: kept is -1 then, and any other number here)
 export type CacheForm = Pick<Footprint, "head_dim" | "local" | "wide" | "kv_shared">;
-const factOf = ({ head_dim, local, wide, kv_shared }: CacheForm, { dim, heads }: Sizes, l: number) => ({
+const factOf = ({ head_dim, local, wide, kv_shared }: CacheForm, { dim, heads, kvHeads }: Sizes, l: number) => ({
   window: local?.layers.includes(l) ? local.window : 0,
   head: wide?.layers.includes(l) ? wide.head_dim : head_dim || dim / heads,
+  kv_heads: wide?.layers.includes(l) ? (wide.kv_heads ?? kvHeads) : kvHeads,
   kept: kv_shared?.layers.includes(l) ? -1 : 0,
 });
 
@@ -52,7 +53,7 @@ export const attention: Kind = {
   // T344: a Spark-X2.5's gate of each head of the output is a matrix of them too, a row a head
   gpu: { names: ["wq", "wk", "wv", "wo", "wg", "head_gate", "bq", "bk", "bv", "qNorm", "kNorm"], matrices: ["wg", "head_gate"],
     alone: { matrices: (sizes, form, l) => {
-      const { head, kept } = factOf(form, sizes, l), { dim, gate, headGate, heads, kvHeads } = sizes, q = heads * head, kv = kept < 0 ? 0 : kvHeads * head;
+      const { head, kv_heads, kept } = factOf(form, sizes, l), { dim, gate, headGate, heads } = sizes, q = heads * head, kv = kept < 0 ? 0 : kv_heads * head;
       return { wq: q * dim, wk: kv * dim, wv: kv * dim, wo: q * dim, ...(!gate ? {} : headGate ? { head_gate: heads * dim } : { wg: q * dim }) };
     } } },
   // a Qwen3.5's gate of the output beside q; and the scores of one token's attention, apart from its frame (tokens run
@@ -60,11 +61,11 @@ export const attention: Kind = {
   frame: ({ gate, widths, seqLen, heads }) => ({ arrays: gate ? [["gate", widths.q * 4]] : [], apart: [["att", seqLen * heads * 4]] }),
   // the places of its layers (l: every one's number among the model's layers) in the cache, as the form says them
   cached: (sizes, form, layers) => {
-    const places = layers.map((l) => placeOf(factOf(form, sizes, l), sizes.kvHeads));
+    const places = layers.map((l) => placeOf(factOf(form, sizes, l)));
     return { widths: places.map(({ width }) => width), windows: places.map(({ window }) => window) };
   },
   make({ plan, eps, k, room, floats, matrix, at, S, matmuls, phase, cache }: Core, count: number, facts: Layer[] = []): Layers {
-    const { n_heads: heads, n_kv_heads: kvHeads, seq_len: seqLen } = plan, { q: qDim, kv: kvDim } = plan.widths;
+    const { n_heads: heads, seq_len: seqLen } = plan, { q: qDim, kv: kvDim } = plan.widths;
     // kNow, vNow: this token's key and value in float32, before they go into the cache
     const { xb, xb2, q, kNow, vNow, gate, att } = at;
     const A = seqLen * heads * 4, KF = kvDim * 4, QF = qDim * 4;
@@ -94,7 +95,7 @@ export const attention: Kind = {
     // (T331: and with each one's width of keys and values)
     const windows: number[] = [], widths: number[] = [];
     for (const fact of facts) {
-      const { window, width } = placeOf(fact, kvHeads);
+      const { window, width } = placeOf(fact);
       windows[fact.place] = window;
       widths[fact.place] = width;
     }
@@ -104,7 +105,7 @@ export const attention: Kind = {
     const cap = plan.score_softcap;
     const scores = cap ? (cache.half ? KIND.attention_f16_capped : KIND.attention_capped) : cache.half ? KIND.attention_f16 : KIND.attention;
     return {
-      layer(a, { rope, window, local, head: headSize, rotary, wide, stack, kept, reads }) {
+      layer(a, { rope, window, local, head: headSize, kv_heads: kvHeads, rotary, wide, stack, kept, reads }) {
         if (local && !localCos) throw new Error("The plan has a local layer and no RoPE tables of the local layers.");
         const cosOf = local ? localCos : cosTable, sinOf = local ? localSin : sinTable;
         // (T331: this layer's tensors, its place in their stacks, and its widths)

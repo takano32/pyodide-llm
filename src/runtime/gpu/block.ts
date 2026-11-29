@@ -181,10 +181,10 @@ async function prepare(m: Model) {
   // (T255: a layer RoPE leaves alone turns none of a head, as every layer of a GPT-2; T334.1: each layer of its own heads
   // and turned values, one uniform for each such pair, made in the order of the layers)
   const ropes = new Map<string, GPUBuffer>();
-  for (const { head, turned } of plan.shapes) {
-    if (!ropes.has(`${head} ${turned}`)) ropes.set(`${head} ${turned}`, uniform(m, new Uint32Array([plan.heads, plan.kvHeads, head, turned])));
+  for (const { head, kvHeads, turned } of plan.shapes) {
+    if (!ropes.has(`${head} ${kvHeads} ${turned}`)) ropes.set(`${head} ${kvHeads} ${turned}`, uniform(m, new Uint32Array([plan.heads, kvHeads, head, turned])));
   }
-  const ropeOf = (l: number) => ropes.get(`${plan.shapes[l].head} ${plan.shapes[l].turned}`)!;
+  const ropeOf = (l: number) => ropes.get(`${plan.shapes[l].head} ${plan.shapes[l].kvHeads} ${plan.shapes[l].turned}`)!;
   const hidden = uniform(m, new Uint32Array([plan.hidden, 0, 0, 0]));
   const activationGroup = bind(m, activation, gated ? [gate, up!, hidden, step] : [gate, hidden, step]);
   // QUANTIZE of the inputs the matrices read: xb (the norm's, dim wide; the attention's, heads × headSize wide, which
@@ -305,7 +305,7 @@ function grow(m: Model, needed: number) {
   const { device, plan } = m, b = m.block, old = b.cache, attending = attendingOf(plan);
   const capacity = Math.min(Math.max(2 * (old?.capacity ?? 0), needed), plan.seqLen);
   // (T334.1: a layer's position of its own heads' size: a Gemma 4's wide ones' are the widest)
-  const rowOf = (l: number) => plan.kvHeads * plan.shapes[l].head * 2;
+  const rowOf = (l: number) => plan.shapes[l].kvHeads * plan.shapes[l].head * 2;
   if (capacity * Math.max(...attending.map(rowOf)) > m.limit) throw new Error(`the keys of ${capacity} positions are more than a buffer of this GPU`);
   const cache: Kept = { capacity, owned: [], keys: [], values: [], rope: [], attention: [] };
   const usage = STORAGE | COPY_SRC | COPY_DST;
@@ -332,19 +332,19 @@ function grow(m: Model, needed: number) {
   // (T261.4: a uniform for each window the layers attend, 0 for every position: a Gemma 3's local layers and the others;
   // T334.1: and for each size of heads, a Gemma 4's two)
   const windows = new Map<string, GPUBuffer>();
-  const attentionParams = (window: number, head: number) => {
-    if (!windows.has(`${window} ${head}`)) {
-      windows.set(`${window} ${head}`, uniform(m, flashParams(plan.heads, plan.kvHeads, head, window), cache.owned));
+  const attentionParams = (window: number, head: number, kvHeads: number) => {
+    if (!windows.has(`${window} ${head} ${kvHeads}`)) {
+      windows.set(`${window} ${head} ${kvHeads}`, uniform(m, flashParams(plan.heads, kvHeads, head, window), cache.owned));
     }
-    return windows.get(`${window} ${head}`)!;
+    return windows.get(`${window} ${head} ${kvHeads}`)!;
   };
   // (T545: an attending layer's by its place p, its layer l's window, tables and RoPE; T334.1: and its heads', whose
   // attention is the one of their size)
   for (const [p, l] of attending.entries()) {
     // (T261.4: a local layer turned by the angles of its own tables)
-    const angles = plan.local.includes(l) ? b.anglesLocal! : b.angles, { head } = plan.shapes[l];
+    const angles = plan.local.includes(l) ? b.anglesLocal! : b.angles, { head, kvHeads } = plan.shapes[l];
     cache.rope.push(bind(m, b.rope, [b.q, b.k, b.v, cache.keys[p], cache.values[p], angles, b.ropeOf(l), b.step]));
-    cache.attention.push(bind(m, m.forms.attention.pipelines[head], [b.q, cache.keys[p], cache.values[p], b.xb, attentionParams(plan.windows[l] ?? 0, head), b.step]));
+    cache.attention.push(bind(m, m.forms.attention.pipelines[head], [b.q, cache.keys[p], cache.values[p], b.xb, attentionParams(plan.windows[l] ?? 0, head, kvHeads), b.step]));
   }
   m.block.cache = cache;
   // (device.ts's end() lets go of these, the ones held last)
@@ -365,7 +365,7 @@ function roomFor(m: Model, positions: number) {
 function keysIn(m: Model, cache: Sent, from: number, pos: number) {
   const { plan } = m, { keys, values } = m.block.cache!, attending = attendingOf(plan);
   cache.places.forEach((place, p) => {
-    const { head, kept } = plan.shapes[attending[p]], kvDim = plan.kvHeads * head, kvRow = kvDim * 2;
+    const { head, kvHeads, kept } = plan.shapes[attending[p]], kvDim = kvHeads * head, kvRow = kvDim * 2;
     const first = place.ring ? Math.max(from, pos - place.ring) : from, slot = place.ring ? first % place.ring : first;
     if (kept < 0 || first >= pos) return;
     for (const [base, target] of [[place.keys, keys[p]], [place.values, values[p]]] satisfies [number, GPUBuffer][]) {
@@ -504,7 +504,7 @@ function keysOut(m: Model, encoder: GPUCommandEncoder, pos: number, count: numbe
   // (T334.1: a layer's positions of its own heads' size, dense, in a place of the widest's; none of a layer that reads
   // another's keys and values, a Gemma 4's: the CPU's cache has none of its own either)
   for (const [p, l] of attending.entries()) {
-    const own = plan.kvHeads * plan.shapes[l].head * 2;
+    const own = plan.shapes[l].kvHeads * plan.shapes[l].head * 2;
     if (plan.shapes[l].kept < 0) continue;
     encoder.copyBufferToBuffer(cache!.keys[p], pos * own, readback, p * B * row, count * own);
     encoder.copyBufferToBuffer(cache!.values[p], pos * own, readback, (layers + p) * B * row, count * own);

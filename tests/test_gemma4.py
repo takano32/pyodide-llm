@@ -189,8 +189,11 @@ def test_what_the_engine_has_not_yet_is_refused_in_words(monkeypatch):
     monkeypatch.setattr(convert.families.gemma4, "PAGE_READS_EMBEDDINGS", True)
     whole = {"model_type": "gemma4", "text_config": {**E2B, "vocab_size_per_layer_input": 1000}}
     assert refusal(whole) == refusal({**E2B, "vocab_size_per_layer_input": 1000})
-    for more in ({"attention_k_eq_v": True}, {"enable_moe_block": True}, {"num_global_key_value_heads": 4}):
-        assert refusal({**E2B, **more}) == "This model cannot be converted: its layers are not the ones of a Gemma 4 E2B or E4B."
+    assert refusal({**E2B, "enable_moe_block": True}) == "This model cannot be converted: its layers are not the ones of a Gemma 4 E2B or E4B."
+    assert refusal({**E2B, "use_bidirectional_attention": True}) == "This model cannot be converted: it attends in both directions."
+    assert refusal({**E2B, "use_bidirectional_attention": "all"}) == "This model cannot be converted: it attends in both directions."
+    check_config(normalize({**E2B, "use_bidirectional_attention": "vision", "attention_k_eq_v": True, "num_global_key_value_heads": 1}))
+    assert "divide the hidden size" in refusal({**E2B, "num_global_key_value_heads": 3})
     assert "the yarn kind" in refusal({**E2B, "rope_parameters": {**E2B["rope_parameters"],
                                                                   "full_attention": {"rope_type": "yarn", "factor": 2.0}}})
     # what it reads of the real one: the form, and the options, past what is refused
@@ -608,15 +611,9 @@ def test_a_gemma4_gguf_of_one_number_of_key_value_heads_a_layer_is_the_one_of_on
     assert bytes(got.checkpoint) == bytes(expected.checkpoint) and got.options == expected.options
 
 
-def test_a_gemma4_gguf_whose_full_attention_layers_have_other_key_value_heads_is_refused_in_words():
-    """T694: a Gemma 4 31B's GGUF says 16 key-value heads in the sliding layers and 4 in the full-attention ones (its
-    config.json's num_global_key_value_heads), which the engine has not: refused by the words of its config.json, a
-    ValueError (the worker says a ValueError's words, and a TypeError's name). A list that is not one number a kind is
-    refused by the words of the heads."""
-    kinds = "sslsslsslssl"
-    _, file, _ = heads_a_layer([2 if kind == "s" else 1 for kind in kinds])
-    with pytest.raises(ValueError, match=r"^This model cannot be converted: its layers are not the ones of a Gemma 4 E2B or E4B\.$"):
-        llama2_convert.Conversion.from_gguf(file, dtype="int8")
+def test_a_gemma4_gguf_whose_full_attention_layers_have_other_key_value_heads():
+    """T694 / T332: a Gemma 4 12B/31B GGUF says different key-value heads for sliding vs full-attention layers
+    (num_global_key_value_heads); T332 supports it, while an inconsistent list is still refused."""
     _, file, _ = heads_a_layer([2] * 11 + [1])
     with pytest.raises(ValueError, match="its attention heads do not divide the hidden size"):
         llama2_convert.Conversion.from_gguf(file, dtype="int8")

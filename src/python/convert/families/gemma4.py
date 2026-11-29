@@ -77,9 +77,22 @@ def full_layers(config):
 
 
 def wide(config):
-    """FORM's "wide": the full-attention layers, where their heads are of another size than the others'."""
+    """FORM's "wide": the full-attention layers, where their heads are of another size, have another number of
+    key-value heads (T332: num_global_key_value_heads), or share k as v (T332: attention_k_eq_v)."""
     layers, config = full_layers(config), gemma4_config(config)
-    return {"layers": layers, "head_dim": config["global_head_dim"]} if layers and config["global_head_dim"] != config["head_dim"] else None
+    if not layers:
+        return None
+    global_kv = config.get("num_global_key_value_heads")
+    diff_kv = global_kv is not None and global_kv != config["num_key_value_heads"]
+    k_eq_v = bool(config.get("attention_k_eq_v"))
+    if config["global_head_dim"] == config["head_dim"] and not diff_kv and not k_eq_v:
+        return None
+    said = {"layers": layers, "head_dim": config["global_head_dim"]}
+    if diff_kv:
+        said["kv_heads"] = int(global_kv)
+    if k_eq_v:
+        said["k_eq_v"] = True
+    return said
 
 
 def shared_layers(config):
@@ -135,10 +148,14 @@ def gemma4_check(config):
         refuse(f"its activation is {config['hidden_activation']}, not gelu_pytorch_tanh")
     if config.get("attention_bias"):
         refuse("its layers have biases")
-    if config.get("use_bidirectional_attention"):
+    if config.get("use_bidirectional_attention") not in (None, False, "vision"):
         refuse("it attends in both directions")
-    if config.get("attention_k_eq_v") or config.get("enable_moe_block") or config.get("num_global_key_value_heads"):
+    if config.get("enable_moe_block"):
         refuse("its layers are not the ones of a Gemma 4 E2B or E4B")
+    global_kv = config.get("num_global_key_value_heads")
+    if global_kv is not None and (not isinstance(global_kv, int) or isinstance(global_kv, bool) or global_kv <= 0
+                                  or config["num_attention_heads"] % global_kv):
+        refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     local_check(config, lambda c: positive(c.get("rope_proportion")) and c["rope_proportion"] <= 1 and rotary(c) >= 2)
     size, wide_size = config["head_dim"], config["global_head_dim"]
     if not isinstance(wide_size, int) or isinstance(wide_size, bool) or wide_size <= 0 or wide_size % 2:
@@ -183,11 +200,14 @@ def gemma4_sources(d, prefix, rotary):
                "per_layer_norm": (prefix + "per_layer_projection_norm.weight", ("scale", math.sqrt(0.5))),
                "ple_gate": of("per_layer_input_gate"), "ple_proj": of("per_layer_projection"),
                "ple_post": of("post_per_layer_input_norm")}
-    for suffix, size in (("", d.head_size), ("_wide", d.wide_head or d.head_size)):
+    for suffix, size, kv_heads in (("", d.head_size, d.n_kv_heads),
+                                   ("_wide", d.wide_head or d.head_size, d.wide_kv_heads)):
         head = ("permute", 1, size)
+        k_eq_v = bool(suffix and d.wide and d.wide.get("k_eq_v"))
         sources.update({"wq" + suffix: of("self_attn.q_proj", ("permute", d.n_heads, size)),
-                        "wk" + suffix: of("self_attn.k_proj", ("permute", d.n_kv_heads, size)),
-                        "wv" + suffix: of("self_attn.v_proj"), "wo" + suffix: of("self_attn.o_proj"),
+                        "wk" + suffix: of("self_attn.k_proj", ("permute", kv_heads, size)),
+                        "wv" + suffix: of("self_attn.k_proj" if k_eq_v else "self_attn.v_proj"),
+                        "wo" + suffix: of("self_attn.o_proj"),
                         "q_norm" + suffix: of("self_attn.q_norm", (head, ("scale", math.sqrt(size)))),
                         "k_norm" + suffix: of("self_attn.k_norm", head)})
     for suffix in ("", "_double"):

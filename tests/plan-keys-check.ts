@@ -103,7 +103,7 @@ const returned = (fn) => {
 // ---- 1. Python -> forward.js
 {
   const LINEAR = { every: 4, key_heads: 2, value_heads: 4, key_dim: 64, value_dim: 128, conv: 4 };
-  const BLOCKS = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
+  const BLOCKS = ["Q2_K", "Q3_K", "Q4_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
   const families = [
     { name: "llama", header: [256, 768, 4, 8, 8, -2048, 320], form: {}, more: { outliers: true, unturned: [1, 3] } },
     { name: "qwen2 and qwen3", header: [256, 768, 4, 4, 2, 2048, 320], form: { bias: true, qk_norm: true, head_dim: 128 }, more: {} },
@@ -118,6 +118,9 @@ const returned = (fn) => {
     // (T330.2: which read others' keys and values; T329.2: and an embedding of every layer of 128 values: ternary rows are whole groups of 128)
     { name: "gemma4", header: [256, 768, 6, 4, 1, 2048, 320], form: { arch: "gemma4", head_dim: 64, wide: { layers: [2, 5], head_dim: 128 }, double: [3, 4, 5],
       kv_shared: { layers: [4, 5], from: [3, 2] }, per_layer: 128 },
+      more: { local: { layers: [0, 1, 3, 4], window: 96, rope_theta: 10000 }, rotary: 32, softcap: 30 } },
+    // T332: Gemma 4 12B (gemma4_unified): 4 sliding KV heads, 1 wide KV head, k_eq_v on full-attention layers
+    { name: "gemma4 unified", header: [256, 768, 6, 4, 4, 2048, 320], form: { arch: "gemma4", head_dim: 64, wide: { layers: [2, 5], head_dim: 128, kv_heads: 1, k_eq_v: true } },
       more: { local: { layers: [0, 1, 3, 4], window: 96, rope_theta: 10000 }, rotary: 32, softcap: 30 } },
     // T342: a Spark-X2.5: three local layers that turn their whole heads, one that turns a quarter of its own, a gate of
     // every head's output and the exact GELU
@@ -134,6 +137,8 @@ const returned = (fn) => {
     { name: "bitnet", header: [256, 768, 4, 4, 2, 2048, 320], form: { arch: "bitnet", head_dim: 128 }, more: {} },
     // T258: a Phi-3: a Llama's layers whose RoPE turns the first values of each head (Phi-4 mini's three quarters)
     { name: "phi3", header: [256, 768, 4, 4, 2, 2048, 320], form: { arch: "phi3" }, more: { rotary: 48 } },
+    { name: "stablelm", header: [256, 768, 4, 4, 4, 2048, 320], form: { arch: "stablelm", bias: true }, more: { rotary: 16 } },
+    { name: "lfm3", header: [256, 768, 8, 8, 4, -2048, 320], form: { arch: "lfm3", convolution: { layers: "ccaccaca", taps: 3 } }, more: { local: { layers: [2, 5], window: 96, rope_theta: 10000 }, rotary: 16 } },
     // T363.5: a Qwen3.5 whose matrices are llama.cpp's blocks, a type for each layer of a stack (every type some
     // layer's), the embedding and the classifier each of one, and its output matrix in llama.cpp's order
     { name: "qwen35, of llama.cpp's blocks", header: [256, 768, 8, 4, 2, -2048, 320], more: { rotary: 32 },
@@ -145,7 +150,7 @@ const returned = (fn) => {
   // is added without a line here is held to Python's plan alone)
   const SECOND = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], gpt2: [false, true, false],
     neox: [true, true, false], qwen35: [true, false, true], lfm2: [true, false, true], gemma3: [true, false, true], gemma4: [true, false, true],
-    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true] };
+    spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true] };
   const cases = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));
   const plans = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/engine_plans.py"), root],
     { input: JSON.stringify(cases), maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
@@ -289,7 +294,7 @@ const returned = (fn) => {
       if (!cached) continue;
       const facts = plan.layers.filter((layer) => layer.kind === kind);
       assert.deepEqual(cached(formed, { ...form, local: cases[index].more.local ?? null }, facts.map((_, at) => plan.layers.indexOf(facts[at]))),
-        { widths: facts.map(({ head, kept }) => (kept < 0 ? 0 : plan.n_kv_heads * head)), windows: facts.map(({ window }) => window) },
+        { widths: facts.map(({ head, kv_heads, kept }) => (kept < 0 ? 0 : kv_heads * head)), windows: facts.map(({ window }) => window) },
         `${which}: the places in the cache of the layers of the kind ${kind}, as its cached() says of the form and as the plan's facts say (${fix})`);
     }
     // a layer's place is its place among the layers of its kind

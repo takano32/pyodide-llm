@@ -13,7 +13,7 @@ import type { KindNumbers, Vector, Vectors } from "../contracts/gpu/protocol.ts"
 import type { Activation, LayerKind, Tensor, TensorName } from "../contracts/plan.ts";
 
 // T334.1: a layer's heads and places (Shape's layerShapes)
-export type LayerShape = { head: number; wide: boolean; stack: number; kept: number; reads: number; double: boolean; turned: number };
+export type LayerShape = { head: number; kvHeads: number; wide: boolean; stack: number; kept: number; reads: number; double: boolean; turned: number };
 // T334.1: the last layer a prompt's block runs: the last that keeps keys and values of its own or a state (a Gemma 4's
 // layers after it read another layer's keys and values, and leave nothing a later position reads: a block, which leaves
 // the keys and values alone, need not run them)
@@ -190,7 +190,7 @@ export function gpuFit({ shape, weights, device, direct }:
   // (T334.2's review: the keys and values of each attending layer that keeps its own, of its own heads, as the GPU's
   // worker makes them (block.ts's grow()) and alone.ts's gpuBytes() counts them: a Gemma 4's layers that read another's
   // keep none, and its narrow layers' are narrower than kvDim, the widest heads'. E2B's were counted 3.9 times over)
-  const keptWidth = layerShapes.reduce((sum, { head, kept }, l) => sum + (kinds[l] === "attention" && kept >= 0 ? shape.kvHeads * head : 0), 0);
+  const keptWidth = layerShapes.reduce((sum, { head, kvHeads: lKvHeads, kept }, l) => sum + (kinds[l] === "attention" && kept >= 0 ? lKvHeads * head : 0), 0);
   function layersOnGpu(steps = false) {
     // (T545: each of the layers it is of, and the keys and values of the attending ones; and the state the convolution
     // layers go on from, with its copy where a block's comes back; T271.2: the linear-attention layers' too)

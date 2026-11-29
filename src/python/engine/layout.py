@@ -148,15 +148,26 @@ def layer_list(layers, n_layers):
 
 def wide_form(wide, n_layers=None):
     """T331: the layers whose heads are of a size of their own, FORM's "wide", as {"layers": which they are, in order,
-    "head_dim": the size of their heads}, from a dict of Python or of JavaScript. None for a model without any (a
-    Gemma 4's full-attention layers: transformers' global_head_dim)."""
+    "head_dim": the size of their heads} (and T332 optionally "kv_heads", the key-value heads of those layers where they
+    differ, and "k_eq_v", True where they have no v_proj of their own), from a dict of Python or of JavaScript. None for
+    a model without any (a Gemma 4's full-attention layers: transformers' global_head_dim)."""
     wide = plain(wide)
     if not wide:
         return None
     layers, head = layer_list(wide["layers"], n_layers), int(wide["head_dim"])
     if head < 2 or head % 2:
         raise ValueError(f"A head of {head} values is no head that RoPE can turn.")
-    return {"layers": layers, "head_dim": head} if layers else None
+    if not layers:
+        return None
+    said = {"layers": layers, "head_dim": head}
+    if wide.get("kv_heads") is not None:
+        kv_heads = int(wide["kv_heads"])
+        if kv_heads < 1:
+            raise ValueError(f"Wide layers must have at least one key-value head, not {kv_heads}.")
+        said["kv_heads"] = kv_heads
+    if wide.get("k_eq_v"):
+        said["k_eq_v"] = True
+    return said
 
 
 def double_form(double, n_layers=None):
@@ -289,6 +300,9 @@ class Dims:
         if (self.wide or self.double) and not self.layout.wide:
             raise ValueError(f"The architecture {self.arch!r} has no layers of heads or of an FFN of another width.")
         self.wide_head = self.wide["head_dim"] if self.wide else 0
+        self.wide_kv_heads = self.wide.get("kv_heads", self.n_kv_heads) if self.wide else self.n_kv_heads
+        if self.n_heads % self.wide_kv_heads:
+            raise ValueError(f"{self.wide_kv_heads} wide key-value heads do not divide {self.n_heads} heads.")
         # T329: the width of every layer's input of its own table (0: none)
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
@@ -302,7 +316,8 @@ class Dims:
                 raise ValueError(f"The architecture {self.arch!r} has no layers that read another's keys and values.")
             attending = self.layers(ATTENDING)
             for layer, source in zip(self.sharing["layers"], self.sharing["from"]):
-                if layer not in attending or source not in attending or self.head_of(layer) != self.head_of(source):
+                if (layer not in attending or source not in attending or self.head_of(layer) != self.head_of(source)
+                        or self.kv_heads_of(layer) != self.kv_heads_of(source)):
                     raise ValueError(f"Layer {layer} cannot read the keys and values of layer {source}.")
 
     def rows(self):
@@ -339,6 +354,10 @@ class Dims:
     def head_of(self, layer):
         """T331: the size of a layer's heads: the form's "wide" one where the layer is of those."""
         return self.wide_head if self.wide and layer in self.wide["layers"] else self.head_size
+
+    def kv_heads_of(self, layer):
+        """T332: the number of key-value heads of a layer: the form's "wide" one where it differs."""
+        return self.wide_kv_heads if self.wide and layer in self.wide["layers"] else self.n_kv_heads
 
     def stack(self, name, role, per, *shape):
         """A row with one tensor of this shape for each of the layers of per."""
@@ -468,9 +487,10 @@ def gemma4(d):
                  Row("per_layer_norm", VECTOR, (d.per_layer,))]
     rows.append(d.stack("rms_att_weight", VECTOR, EVERY, d.dim))
     # (T330: k, v and the norm of k's heads of the layers that compute their own keys and values)
-    for per, kept, suffix, size in ((NARROW, NARROW_KEPT, "", d.head_size), (WIDE, WIDE_KEPT, "_wide", d.wide_head)):
+    for per, kept, suffix, size, kv_heads in ((NARROW, NARROW_KEPT, "", d.head_size, d.n_kv_heads),
+                                              (WIDE, WIDE_KEPT, "_wide", d.wide_head, d.wide_kv_heads)):
         if d.layers(per):
-            q, kv = d.n_heads * size, d.n_kv_heads * size
+            q, kv = d.n_heads * size, kv_heads * size
             rows += [d.stack("wq" + suffix, MATRIX, per, q, d.dim), d.stack("wk" + suffix, MATRIX, kept, kv, d.dim),
                      d.stack("wv" + suffix, MATRIX, kept, kv, d.dim), d.stack("wo" + suffix, MATRIX, per, d.dim, q),
                      d.stack("q_norm" + suffix, VECTOR, per, size), d.stack("k_norm" + suffix, VECTOR, kept, size)]

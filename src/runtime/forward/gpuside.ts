@@ -385,7 +385,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // ones, and none of a layer that reads another's keys and values: as the CPU's cache reads its own, cache.ts's read();
   // in staging a layer's positions are of its own width, dense, in a place of the widest's, kvDim, as block.ts's keysOut()
   // puts them)
-  const keptWidths = layerShapes.flatMap(({ head, kept }, l) => (kinds[l] === "attention" ? [kept < 0 ? 0 : kvHeads * head] : []));
+  const keptWidths = layerShapes.flatMap(({ head, kvHeads: lKvHeads, kept }, l) => (kinds[l] === "attention" ? [kept < 0 ? 0 : lKvHeads * head] : []));
   function gpuKeysAndValues(pos: number, count: number) {
     const starts = keptWidths.map((_, p) => keptWidths.slice(0, p).reduce((sum, width) => sum + width, 0) * count);
     const out = [0, 1].map(() => new Float32Array(keptWidths.reduce((sum, width) => sum + width, 0) * count));

@@ -108,7 +108,8 @@ def layer_facts(dims, settings):
         facts.append({"kind": dims.stateful_kind if state else ATTENTION, "place": place,
                       "rope": turning and not state and layer not in unturned,
                       "window": local["window"] if here else 0, "local": here,
-                      "head": head, "rotary": head if here else (int(settings.rotary) or head),
+                      "head": head, "kv_heads": dims.kv_heads_of(layer),
+                      "rotary": head if here else (int(settings.rotary) or head),
                       "wide": layer in wide, "stack": wide.index(layer) if layer in wide else (narrow.index(layer) if layer in narrow else place),
                       "double": layer in double, "ffn": double.index(layer) if layer in double else single.index(layer),
                       **sharing(layer, place, state, kept[WIDE_KEPT if layer in wide else NARROW_KEPT], attending, sources)})
@@ -131,7 +132,8 @@ def plan_widths(dims):
     # (T331: of the widest heads, where a model's layers differ in theirs)
     # (T331: of the widest heads and the widest FFN, where a model's layers differ in theirs)
     head, hidden = max(dims.head_size, dims.wide_head), 2 * dims.hidden_dim if dims.double else dims.hidden_dim
-    return {"q": dims.n_heads * head, "kv": dims.n_kv_heads * head, "linear": linear,
+    kv = max(dims.n_kv_heads * dims.head_size, dims.wide_kv_heads * dims.wide_head) if dims.wide else dims.n_kv_heads * dims.head_size
+    return {"q": dims.n_heads * head, "kv": kv, "linear": linear,
             "rotated": rotated_widths(dims.dim, dims.n_heads * head, hidden, dims.linear)}
 
 

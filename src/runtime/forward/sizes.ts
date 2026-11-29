@@ -22,7 +22,7 @@ export type Sizes = { dim: number; hidden: number; heads: number; kvHeads: numbe
   numbers: Stateful };
 // what a form says of a model's sizes besides its header (contracts/form.ts's Form has each)
 // (T331: and the layers of wide heads, of an FFN twice as wide)
-export type Formed = { arch?: string; head_dim?: number; wide?: { layers: number[]; head_dim: number } | null; double?: number[] | null } & Stateful;
+export type Formed = { arch?: string; head_dim?: number; wide?: { layers: number[]; head_dim: number; kv_heads?: number; k_eq_v?: boolean } | null; double?: number[] | null } & Stateful;
 
 // the kind of a layer that no other kind says is its own: it attends over every position before it
 const ATTENTION = "attention";
@@ -40,7 +40,8 @@ export const kindsHad = (sizes: Sizes, kinds: Kinds) =>
 export function sizesOfForm(header: Header, form: Formed, kinds: Kinds): Sizes {
   const [dim, inside, layers, heads, kvHeads, , seqLen] = header;
   // (T331: of the widest heads and the widest FFN, where the form says some layers' are wider)
-  const headSize = Math.max(form.head_dim || dim / heads, form.wide?.head_dim ?? 0), q = heads * headSize, kv = kvHeads * headSize;
+  const narrowHead = form.head_dim || dim / heads, headSize = Math.max(narrowHead, form.wide?.head_dim ?? 0), q = heads * headSize;
+  const kv = form.wide ? Math.max(kvHeads * narrowHead, (form.wide.kv_heads ?? kvHeads) * form.wide.head_dim) : kvHeads * narrowHead;
   const hidden = form.double?.length ? 2 * inside : inside;
   // every layer is of the first kind that says so of this form, and attends where none does
   const said = Object.entries(kinds).flatMap(([name, kind]): [string, boolean[]][] => {

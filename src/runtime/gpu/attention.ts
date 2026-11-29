@@ -46,15 +46,15 @@ export const attention: GpuKind = {
         const b = m.block, V = m.weights.vectors!;
         // T334.1: the layer's heads (a Gemma 4's: of their own size, the wide ones' of the stacks named _wide, each layer at
         // its places in them; k and v of the layer whose keys and values it reads, where it is not its own)
-        const { head, wide, stack, kept } = plan.shapes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` : name);
+        const { head, kvHeads, wide, stack, kept } = plan.shapes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` : name);
         // (T545: a layer's at its place among the attending layers, an LFM2's, which is its place in the stacks of q and k)
         const headNorm = (of: GPUBuffer, name: keyof Vectors, heads: number, at: number) =>
           (V[name] ? { group: bind(m, b.headNorm, [of, V[name], normShape(m, head, at * head, plan.eps), b.step]), heads } : null);
         const q = product(named("wq"), b.xb, b.q, false, stack), k = product(named("wk"), b.xb, b.k, false, kept), v = product(named("wv"), b.xb, b.v, false, kept);
         const biases = [added(b.q, "bq"), added(b.k, "bk"), added(b.v, "bv")].filter(Boolean) as Added[];
         // (T334.1: and a Gemma 4's norm of v's heads, by weights of ones)
-        const headNorms = [headNorm(b.q, wide ? "qNormWide" : "qNorm", plan.heads, stack), headNorm(b.k, wide ? "kNormWide" : "kNorm", plan.kvHeads, kept),
-          b.ones && { group: bind(m, b.headNorm, [b.v, b.ones, normShape(m, head, 0, plan.eps), b.step]), heads: plan.kvHeads }].filter(Boolean) as HeadNorm[];
+        const headNorms = [headNorm(b.q, wide ? "qNormWide" : "qNorm", plan.heads, stack), headNorm(b.k, wide ? "kNormWide" : "kNorm", kvHeads, kept),
+          b.ones && { group: bind(m, b.headNorm, [b.v, b.ones, normShape(m, head, 0, plan.eps), b.step]), heads: kvHeads }].filter(Boolean) as HeadNorm[];
         const gate = outputGate ? { into: product(outputGate.name, b.xb, outputGate.gated),
           group: bind(m, outputGate.pipeline, [b.xb, outputGate.gated, uniform(m, new Uint32Array(outputGate.size)), b.step]) } : null;
         const o = out(named("wo"), b.xb, stack), oBias = added(b.x, "bo"), flash = m.forms.attention.pipelines[head], quantizeAttention = b.quantizeHeads[head];
@@ -91,24 +91,24 @@ export const attention: GpuKind = {
         const { bq, bk, bv, qNorm } = plan.vectors, widest = widestHead(plan), kvDim = plan.kvHeads * plan.headSize;
         // (a layer's rows of q and of k and v, and of the three: q's alone where it reads another's keys and values)
         const sizes = layers.map((_, l) => {
-          const { head, kept } = plan.shapes[l], qRows = plan.heads * head, kvRows = kept < 0 ? 0 : plan.kvHeads * head;
-          return { head, qRows, kvRows, rows: qRows + 2 * kvRows };
+          const { head, kvHeads, kept } = plan.shapes[l], qRows = plan.heads * head, kvRows = kept < 0 ? 0 : kvHeads * head;
+          return { head, kvHeads, qRows, kvRows, rows: qRows + 2 * kvRows };
         });
         const byHead = (make: (head: number) => GPUBuffer) => Object.fromEntries([...new Set(sizes.map(({ head }) => head))].map((head) => [head, make(head)] as const));
         // (T261.4.2: the tiles' Params of each window the layers attend: 0 for every position, a Gemma 3's local layers'; T334.2:
         // and of each size of heads)
         const flashes = new Map<string, GPUBuffer>();
-        const flashOf = (window: number, head: number) => {
-          if (!flashes.has(`${window} ${head}`)) {
-            flashes.set(`${window} ${head}`, uniform(m, flashParams(plan.heads, plan.kvHeads, head, window)));
+        const flashOf = (window: number, head: number, kvHeads: number) => {
+          if (!flashes.has(`${window} ${head} ${kvHeads}`)) {
+            flashes.set(`${window} ${head} ${kvHeads}`, uniform(m, flashParams(plan.heads, kvHeads, head, window)));
           }
-          return flashes.get(`${window} ${head}`)!;
+          return flashes.get(`${window} ${head} ${kvHeads}`)!;
         };
         // (T547.2.4: split, v apart from q and k, of two packings: written after them into qkv, weights.ts's tokensLayout;
         // T547.3.2: and k apart from q, written after it, where the two are of two packings too)
         const vAt = m.weights.together?.vAt ?? 0, kAt = m.weights.together?.kAt ?? 0, split = vAt > 0;
-        const u = { flash: layers.map((_, l) => flashOf(plan.windows[l] ?? 0, sizes[l].head)), o: byHead((head) => params(plan.dim, plan.heads * head)),
-          qkv: layers.map((at, l) => params(sizes[l].rows, plan.dim, 0, at, plan.shapes[l].turned, sizes[l].head)),
+        const u = { flash: layers.map((_, l) => flashOf(plan.windows[l] ?? 0, sizes[l].head, sizes[l].kvHeads)), o: byHead((head) => params(plan.dim, plan.heads * head)),
+          qkv: layers.map((at, l) => params(sizes[l].rows, plan.dim, 0, at, plan.shapes[l].turned, sizes[l].head, sizes[l].kvHeads)),
           qk: split && !kAt ? layers.map((at) => params(qDim + kvDim, plan.dim, 0, at)) : [], kv: split ? layers.map((at) => params(kvDim, plan.dim, 0, at)) : [],
           q: kAt ? layers.map((at) => params(qDim, plan.dim, 0, at)) : [],
           // QUANTIZE's (n, xStride) of the attention's output
@@ -133,9 +133,9 @@ export const attention: GpuKind = {
         // (T545.2: a layer's at its place among the attending layers, an LFM2's: its place in its stacks, stack and kept;
         // T334.2: of the layer's heads, and none of k's where it reads another's keys and values; v's by weights of ones)
         const headNorms = qNorm || plan.valueNorm ? layers.map((_, l) => {
-          const { head, stack, kept } = plan.shapes[l];
+          const { head, kvHeads, stack, kept } = plan.shapes[l];
           return { q: qNorm ? norm(stack * head, head, 0) : null, k: qNorm && kept >= 0 ? norm(kept * head, head, plan.heads) : null,
-            v: plan.valueNorm && kept >= 0 ? norm(0, head, plan.heads + plan.kvHeads) : null };
+            v: plan.valueNorm && kept >= 0 ? norm(0, head, plan.heads + kvHeads) : null };
         }) : null;
         // (T271.3: a Qwen3.5's gate of its attending layers' output, from the normed stream: wg's Params a layer with its
         // norm, OUTPUT_GATE's size; T344: a Spark-X2.5's of its heads, head_gate's and HEAD_GATE's)
@@ -145,7 +145,7 @@ export const attention: GpuKind = {
           // an attending layer l, at its place among the attending layers: q, k and v, RoPE into the cache, the attention, o
           step({ l, place, matrix, plain, joining, normed, ffnNorm, biased, bindAt, positions }) {
             const g = m.tokens!, t = m.tokenAttention!, b = m.block, W = m.weights, V = W.vectors!, cache = b.cache!;
-            const { head, wide, stack } = plan.shapes[l], { qRows, rows } = sizes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` as const : name);
+            const { head, kvHeads, wide, stack } = plan.shapes[l], { qRows, rows } = sizes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` as const : name);
             const o = W.matrices[named("wo")]!.pieces[0].layers[stack], attended = plain(g.att, u.quantizeAttention[head], qRows);
             const added = (to: GPUBuffer, bias: GPUBuffer, shape: GPUBuffer, n: number): Pass => [b.add, bind(m, b.add, [to, bias, shape, g.step]), Math.ceil(n / 64), 1];
             // where q, k and v go turned: q, and the cache at the Step's position (T261.4.2: a local layer by its own table)
@@ -163,7 +163,7 @@ export const attention: GpuKind = {
               ...(gated ? [matrix("mix", W.matrices[gated.name]!.pieces[0].layers[place], normed.input, gated.params[l], gated.rows, [[5, gated.buffer]])] : []),
               ...(qkvBias ? [added(qkv!, qkvBias, biasShapes![l], qDim + 2 * kvDim)] : []),
               // (T334.2: a Gemma 4's norms of q's and k's heads of its wide ones' where they are, and of v's heads by ones)
-              ...(norms ? ([[V[wide ? "qNormWide" : "qNorm"], norms.q, plan.heads], [V[wide ? "kNormWide" : "kNorm"], norms.k, plan.kvHeads], [b.ones, norms.v, plan.kvHeads]] satisfies
+              ...(norms ? ([[V[wide ? "qNormWide" : "qNorm"], norms.q, plan.heads], [V[wide ? "kNormWide" : "kNorm"], norms.k, kvHeads], [b.ones, norms.v, kvHeads]] satisfies
                 [GPUBuffer | null | undefined, GPUBuffer | null, number][]).flatMap(([weights, shape, heads]): Pass[] =>
                 (weights && shape ? [[b.headNorm, bind(m, b.headNorm, [qkv!, weights, shape, g.step]), heads, 1]] : [])) : []),
               ...(qkv ? [[rope!, bindAt(rope!, [[2, qkv], [3, u.qkv[l]], ...turned]), 1, 1]] satisfies Pass[] : []),
@@ -171,7 +171,7 @@ export const attention: GpuKind = {
               // q, k and v have read by now; a norm on the matrix's read would come too late: chooseTokens refuses the pair)
               ...(plan.parallel ? ffnNorm : []),
               ...attentionPasses(m, t.attention, { q: g.q, keys: cache.keys[place], values: cache.values[place], out: g.att, parts: t.parts, params: t.params,
-                flash: u.flash[l], window: plan.windows[l] ?? 0, step: g.step, head }, plan.heads, positions),
+                flash: u.flash[l], window: plan.windows[l] ?? 0, step: g.step, head, kvHeads }, plan.heads, positions),
               ...(gated ? [[outputGate!.pipeline, bind(m, outputGate!.pipeline, [g.att, gated.buffer, gated.size, g.step]), Math.ceil(qDim / 64), 1]] satisfies Pass[] : []),
               ...attended.quantize, ...joining(V.attentionPost, o, attended.input, u.o[head]), ...biased(g.h, "bo", l)];
           },

@@ -272,8 +272,8 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
     // (below: the uniforms, and what only some models have)
     u: null, take: null, columns: null, picked: null, kinds: {}, softcap: null, perLayer: null };
   // fusedMatVec's Params (shaders/fused.ts's fusedParams; T334.2: of the layer's heads)
-  const params = (rows: number, n: number, second = 0, normAt = 0, turned = plan.turned, head = plan.headSize) =>
-    uniform(m, fusedParams({ rows, n, second, eps: plan.eps, normAt, qRows: plan.heads * head, kvRows: plan.kvHeads * head, headSize: head, turned }));
+  const params = (rows: number, n: number, second = 0, normAt = 0, turned = plan.turned, head = plan.headSize, kvHeads = plan.kvHeads) =>
+    uniform(m, fusedParams({ rows, n, second, eps: plan.eps, normAt, qRows: plan.heads * head, kvRows: kvHeads * head, headSize: head, turned }));
   // RMSNORM's, HEAD_NORM's and NORM_QUANTIZE's Norm with the model's epsilon (device.ts's normShape)
   const norm = (at: number, size = plan.dim, first = 0) => normShape(m, size, at, plan.eps, first);
   const layers = [...Array(plan.layers)].map((_, l) => l * plan.dim);
@@ -475,7 +475,7 @@ function tokenStep(m: Model, form: TokenForm, positions: number) {
 // of its own width, and nothing of a layer that reads another's keys and values)
 async function runTokens(m: Model, dispatches: Pass[], { count, pos, state, settings, randoms, keep = false, extra }: Run) {
   const { device, plan } = m, g = m.tokens!, { cache, states } = m.block, kvRow = plan.kvHeads * widestHead(plan) * 2, idsBytes = idsBytesOf(g.most);
-  const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : plan.kvHeads * plan.shapes[attending[p]].head * 2);
+  const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : plan.shapes[attending[p]].kvHeads * plan.shapes[attending[p]].head * 2);
   const layers = cache!.keys.length, stateBytes = keep && !m.plan.direct ? m.block.stateBytes : 0, stateAt = idsBytes + STATE_BYTES + 2 * layers * g.most * kvRow;
   if (pos + count > cache!.capacity) throw new Error(`positions to ${pos + count} are past the GPU's cache`);
   device.pushErrorScope("out-of-memory");

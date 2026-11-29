@@ -22,12 +22,12 @@ type Tiles = { name: string; tiles: true; shape?: undefined; pipeline: GPUComput
 type TokenAttention = Vec | Tiles;
 // the model's record of a token's attention, m.tokenAttention, which chooseTokenAttention() sets (T466): the
 // attention taken, what each came to, and the vec form's parts and Params (undefined with the tiles)
-type Chosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number) => GPUBuffer) | undefined };
+type Chosen = { attention: TokenAttention; attentions: Tried[]; parts: GPUBuffer | undefined; params: ((nwg: number, window: number, head: number, kvHeads?: number) => GPUBuffer) | undefined };
 // the buffers an attention's dispatches bind (parts and params: the vec form's; T261.4.2: window, the layer's, which the
 // tiles' flash has in it and the vec form's params are made for; T334.2: head, the size of the layer's heads, whose
 // pipelines it takes, the tiles' and the vec form's)
-type Io = { q: GPUBuffer; keys: GPUBuffer; values: GPUBuffer; out: GPUBuffer; flash: GPUBuffer; step: GPUBuffer; parts?: GPUBuffer; params?: (nwg: number, window: number, head: number) => GPUBuffer;
-  window?: number; head: number };
+type Io = { q: GPUBuffer; keys: GPUBuffer; values: GPUBuffer; out: GPUBuffer; flash: GPUBuffer; step: GPUBuffer; parts?: GPUBuffer; params?: (nwg: number, window: number, head: number, kvHeads?: number) => GPUBuffer;
+  window?: number; head: number; kvHeads?: number };
 
 // ---- T224: the attention of a generated token. The candidates: llama.cpp's decode form (shaders/attention.ts's flashVec and
 // flashVecReduce: the positions split over nwg workgroups a head, then reduced), with subgroups where there are (and
@@ -121,9 +121,9 @@ function taken(m: Model, attention: TokenAttention, attentions: Tried[]) {
 // (owned: where they go)
 function paramsOf(m: Model, a: Vec, heads: number, kvHeads: number, owned: GPUBuffer[]) {
   const made = new Map<string, GPUBuffer>();
-  return (nwg: number, window: number, head: number) => {
-    const key = `${nwg} ${window} ${head}`;
-    if (!made.has(key)) made.set(key, uniform(m, flashVecParams(a.sizes[head].shape, heads, kvHeads, nwg, window), owned));
+  return (nwg: number, window: number, head: number, layerKvHeads = kvHeads) => {
+    const key = `${nwg} ${window} ${head} ${layerKvHeads}`;
+    if (!made.has(key)) made.set(key, uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window), owned));
     return made.get(key)!;
   };
 }
@@ -139,7 +139,7 @@ function attentionPasses(m: Model, a: TokenAttention, io: Io, heads: number, pos
     const pipeline = m.forms.attention.pipelines[io.head] ?? a.pipeline;
     return [[pipeline, bind(m, pipeline, [io.q, io.keys, io.values, io.out, io.flash, io.step]), heads, 1]];
   }
-  const sized = a.sizes[io.head], nwg = flashVecSplits(sized.shape, positions), params = io.params!(nwg, io.window ?? 0, io.head);
+  const sized = a.sizes[io.head], nwg = flashVecSplits(sized.shape, positions), params = io.params!(nwg, io.window ?? 0, io.head, io.kvHeads);
   return [[sized.pipeline!, bind(m, sized.pipeline!, [io.q, io.keys, io.values, io.parts!, io.out, params, io.step]), heads * nwg, 1],
     ...(nwg > 1 ? [[sized.reduce!, bind(m, sized.reduce!, [io.parts!, io.out, params]), heads, 1]] satisfies Pass[] : [])];
 }

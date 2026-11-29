@@ -78,7 +78,7 @@ export type Stepping = {
 // Norm with the model's epsilon (at, size, first), and every layer's offset of its norm (device.ts's normShape makes a
 // Norm of another epsilon)
 export type Making = {
-  params(rows: number, n: number, second?: number, normAt?: number, turned?: number, head?: number): GPUBuffer;
+  params(rows: number, n: number, second?: number, normAt?: number, turned?: number, head?: number, kvHeads?: number): GPUBuffer;
   norm(at: number, size?: number, first?: number): GPUBuffer;
   layers: number[];
 };

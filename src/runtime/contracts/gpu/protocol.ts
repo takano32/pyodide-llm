@@ -206,7 +206,7 @@ export type Opened = { layers: number; matrices: Matrices; tables: Tables; force
 // position of each (row: a Gemma 4's layers are of their own widths)
 export type CachePlace = { keys: number; values: number; ring: number; row: number };
 // T334.1: a layer's heads and places in a Started plan (its shapes)
-export type LayerShape = { head: number; wide: boolean; stack: number; kept: number; reads: number; double: boolean; turned: number };
+export type LayerShape = { head: number; kvHeads: number; wide: boolean; stack: number; kept: number; reads: number; double: boolean; turned: number };
 export type Cache = { places: CachePlace[]; half: boolean };
 // the sampling of the steps (the engine's settings; T546: topK, minP and presence too, 0 where none; stops: the stop
 // tokens)

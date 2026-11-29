@@ -129,7 +129,7 @@ def numpy_caches(dims, layers):
     if dims.wide is None and dims.sharing is None:
         keys = np.zeros((len(attending), dims.n_kv_heads, positions, dims.head_size), dtype=np.float32)
         return keys, np.zeros_like(keys)
-    keys = [np.zeros((dims.n_kv_heads, positions, facts["head"]), dtype=np.float32) if facts["kept"] >= 0 else None
+    keys = [np.zeros((facts["kv_heads"], positions, facts["head"]), dtype=np.float32) if facts["kept"] >= 0 else None
             for facts in attending]
     return keys, [None if each is None else np.zeros_like(each) for each in keys]
 
@@ -520,10 +520,12 @@ class Llama:
                 # a local layer attends the last window positions, this one among them, and turns by its own base
                 cos, sin = local if facts["local"] else tables
                 first = max(0, pos + 1 - facts["window"]) if facts["window"] else 0
-                q = turned_heads(qv, cos, sin, facts, partly).reshape(n_kv_heads, kv_mul, size)
+                l_kv_heads = facts["kv_heads"]
+                l_kv_mul = self.n_heads // l_kv_heads
+                q = turned_heads(qv, cos, sin, facts, partly).reshape(l_kv_heads, l_kv_mul, size)
                 if kept >= 0:
                     self.key_cache[held][:, pos] = turned_heads(kv, cos, sin, facts, partly)
-                    self.value_cache[held][:, pos] = vv.reshape(n_kv_heads, size)
+                    self.value_cache[held][:, pos] = vv.reshape(l_kv_heads, size)
 
                 # Multihead attention over all timesteps so far (or the last of them), all heads at once
                 keys = self.key_cache[held][:, first:pos + 1]      # (n_kv_heads, pos + 1 - first, size)
