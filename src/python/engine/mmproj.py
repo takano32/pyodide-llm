@@ -1,0 +1,209 @@
+"""T284: Vision encoder (mmproj GGUF) for multimodal models such as Ternary Bonsai 2 27B (qwen3vl_merger).
+
+Reads a standalone mmproj GGUF file (F32, F16, BF16, Q8_0) produced for Qwen3-VL / Qwen3.8 vision towers,
+preprocesses an RGB image, runs the 2D-RoPE ViT + 2x2 spatial merger MLP in NumPy, and returns float32 image
+embeddings ready to feed into Llama.forward_embeddings().
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+import numpy as np
+
+from convert.gguf import gguf_read
+
+# GGUF tensor type IDs used in mmproj files
+GGUF_F32 = 0
+GGUF_F16 = 1
+GGUF_Q8_0 = 8
+GGUF_BF16 = 30
+
+
+def _dequantize_q8_0(raw: memoryview, n_elements: int) -> np.ndarray:
+    if n_elements % 32 != 0:
+        raise ValueError(f"Q8_0 element count must be a multiple of 32, got {n_elements}")
+    n_blocks = n_elements // 32
+    blocks = np.frombuffer(raw, dtype=np.uint8, count=n_blocks * 34).reshape(n_blocks, 34)
+    scales = blocks[:, :2].view(np.float16).astype(np.float32)  # (n_blocks, 1)
+    quants = blocks[:, 2:].view(np.int8).astype(np.float32)     # (n_blocks, 32)
+    return (scales * quants).reshape(n_elements)
+
+
+def _read_tensor(buf: memoryview, data_offset: int, info: dict) -> np.ndarray:
+    ttype = int(info["type"])
+    shape = tuple(int(d) for d in info["shape"])
+    n_elements = int(math.prod(shape))
+    start = data_offset + int(info["offset"])
+    if ttype == GGUF_F32:
+        arr = np.frombuffer(buf[start:start + n_elements * 4], dtype=np.float32).copy()
+    elif ttype == GGUF_F16:
+        arr = np.frombuffer(buf[start:start + n_elements * 2], dtype=np.float16).astype(np.float32)
+    elif ttype == GGUF_BF16:
+        u16 = np.frombuffer(buf[start:start + n_elements * 2], dtype=np.uint16)
+        arr = (u16.astype(np.uint32) << 16).view(np.float32)
+    elif ttype == GGUF_Q8_0:
+        arr = _dequantize_q8_0(buf[start:start + (n_elements // 32) * 34], n_elements)
+    else:
+        raise ValueError(f"Unsupported mmproj GGUF tensor type {ttype}")
+    return arr.reshape(shape)
+
+
+def _layer_norm(x: np.ndarray, weight: np.ndarray, bias: np.ndarray, eps: float) -> np.ndarray:
+    mean = x.mean(axis=-1, keepdims=True)
+    var = ((x - mean) ** 2).mean(axis=-1, keepdims=True)
+    return ((x - mean) / np.sqrt(var + np.float32(eps))) * weight + bias
+
+
+def _gelu(x: np.ndarray) -> np.ndarray:
+    c = np.float32(math.sqrt(2.0 / math.pi))
+    return np.float32(0.5) * x * (np.float32(1.0) + np.tanh(c * (x + np.float32(0.044715) * (x * x * x))))
+
+
+def _bilinear_resize(img: np.ndarray, new_h: int, new_w: int) -> np.ndarray:
+    """Bilinear resize for (H, W, C) float32 image in pure NumPy."""
+    h, w, c = img.shape
+    if h == new_h and w == new_w:
+        return img.astype(np.float32, copy=False)
+    y = np.linspace(0.0, h - 1.0, new_h, dtype=np.float32) if new_h > 1 else np.zeros(1, dtype=np.float32)
+    x = np.linspace(0.0, w - 1.0, new_w, dtype=np.float32) if new_w > 1 else np.zeros(1, dtype=np.float32)
+    y0 = np.floor(y).astype(np.int64)
+    x0 = np.floor(x).astype(np.int64)
+    y1 = np.minimum(y0 + 1, h - 1)
+    x1 = np.minimum(x0 + 1, w - 1)
+    dy = (y - y0)[:, None, None]
+    dx = (x - x0)[None, :, None]
+    top = img[y0][:, x0] * (1.0 - dx) + img[y0][:, x1] * dx
+    bot = img[y1][:, x0] * (1.0 - dx) + img[y1][:, x1] * dx
+    return (top * (1.0 - dy) + bot * dy).astype(np.float32)
+
+
+def _rotate_half(x: np.ndarray) -> np.ndarray:
+    half = x.shape[-1] // 2
+    return np.concatenate((-x[..., half:], x[..., :half]), axis=-1)
+
+
+class Qwen3VLVision:
+    """NumPy implementation of the Qwen3-VL / Bonsai 2 27B vision tower (clip.projector_type = qwen3vl_merger)."""
+
+    def __init__(self, meta: dict, tensors: dict[str, np.ndarray]):
+        self.meta = meta
+        self.tensors = tensors
+        self.projector_type = str(meta.get("clip.projector_type", "qwen3vl_merger"))
+        if self.projector_type != "qwen3vl_merger":
+            raise ValueError(f"Unsupported clip.projector_type: {self.projector_type}")
+        self.n_layers = int(meta["clip.vision.block_count"])
+        self.embed_dim = int(meta["clip.vision.embedding_length"])
+        self.n_heads = int(meta["clip.vision.attention.head_count"])
+        self.head_dim = self.embed_dim // self.n_heads
+        self.eps = float(meta.get("clip.vision.attention.layer_norm_epsilon", 1e-6))
+        self.patch_size = int(meta.get("clip.vision.patch_size", 16))
+        self.merge_size = int(meta.get("clip.vision.spatial_merge_size", 2))
+        self.projection_dim = int(meta["clip.vision.projection_dim"])
+        self.image_size = int(meta.get("clip.vision.image_size", 768))
+        self.image_mean = np.asarray(meta.get("clip.vision.image_mean", [0.5, 0.5, 0.5]), dtype=np.float32)
+        self.image_std = np.asarray(meta.get("clip.vision.image_std", [0.5, 0.5, 0.5]), dtype=np.float32)
+
+    def preprocess(self, rgb: np.ndarray, max_size: int | None = None) -> tuple[np.ndarray, int, int]:
+        """Resize RGB (H, W, 3) to multiples of patch_size * merge_size, normalize, and extract merged-order patches.
+
+        Returns (patches[N, 3 * patch_size * patch_size], grid_h, grid_w).
+        """
+        arr = np.asarray(rgb, dtype=np.float32)
+        if arr.ndim != 3 or arr.shape[2] != 3:
+            raise ValueError(f"Expected RGB image of shape (H, W, 3), got {arr.shape}")
+        if arr.max() > 1.0:
+            arr = arr / np.float32(255.0)
+        factor = self.patch_size * self.merge_size
+        limit = self.image_size if max_size is None else int(max_size)
+        h, w = arr.shape[:2]
+        if max(h, w) > limit:
+            scale = limit / float(max(h, w))
+            h, w = max(factor, int(round(h * scale))), max(factor, int(round(w * scale)))
+        new_h = max(factor, int(round(h / factor)) * factor)
+        new_w = max(factor, int(round(w / factor)) * factor)
+        resized = _bilinear_resize(arr, new_h, new_w)
+        normed = (resized - self.image_mean) / self.image_std
+        chw = normed.transpose(2, 0, 1)  # (3, H, W)
+        p, m = self.patch_size, self.merge_size
+        gh, gw = new_h // p, new_w // p
+        # Spatial 2x2 merged ordering: (gh//m, gw//m, m, m, 3, p, p) -> (gh*gw, 3*p*p)
+        patches = (
+            chw.reshape(3, gh // m, m, p, gw // m, m, p)
+            .transpose(1, 4, 2, 5, 0, 3, 6)
+            .reshape(gh * gw, 3 * p * p)
+        )
+        return patches.astype(np.float32, copy=False), gh, gw
+
+    def _interpolate_pos_embed(self, gh: int, gw: int) -> np.ndarray:
+        pos_w = self.tensors["v.position_embd.weight"]  # (base*base, embed_dim)
+        base = int(round(math.sqrt(pos_w.shape[0])))
+        grid = pos_w.reshape(base, base, self.embed_dim)
+        interp = _bilinear_resize(grid, gh, gw)  # (gh, gw, embed_dim)
+        m = self.merge_size
+        return (
+            interp.reshape(gh // m, m, gw // m, m, self.embed_dim)
+            .transpose(0, 2, 1, 3, 4)
+            .reshape(gh * gw, self.embed_dim)
+        )
+
+    def _rope_2d(self, gh: int, gw: int, theta: float = 10000.0) -> tuple[np.ndarray, np.ndarray]:
+        m = self.merge_size
+        rows = np.arange(gh, dtype=np.float32)[:, None]
+        cols = np.arange(gw, dtype=np.float32)[None, :]
+        row_grid = np.broadcast_to(rows, (gh, gw))
+        col_grid = np.broadcast_to(cols, (gh, gw))
+        row_ids = row_grid.reshape(gh // m, m, gw // m, m).transpose(0, 2, 1, 3).reshape(-1)
+        col_ids = col_grid.reshape(gh // m, m, gw // m, m).transpose(0, 2, 1, 3).reshape(-1)
+        rot_dim = self.head_dim // 2
+        inv_freq = np.float32(1.0) / (np.float32(theta) ** (np.arange(0, rot_dim, 2, dtype=np.float32) / np.float32(rot_dim)))
+        freqs = np.concatenate([np.outer(row_ids, inv_freq), np.outer(col_ids, inv_freq)], axis=-1)
+        emb = np.concatenate([freqs, freqs], axis=-1).astype(np.float32)
+        return np.cos(emb), np.sin(emb)
+
+    def encode(self, rgb: np.ndarray, max_size: int | None = None) -> np.ndarray:
+        """Encode an RGB image (H, W, 3) into projected vision embeddings of shape (num_tokens, projection_dim)."""
+        patches, gh, gw = self.preprocess(rgb, max_size=max_size)
+        t = self.tensors
+        pw = t["v.patch_embd.weight"]
+        if "v.patch_embd.weight.1" in t:
+            pw = pw + t["v.patch_embd.weight.1"]
+        x = patches @ pw.reshape(self.embed_dim, -1).T + t["v.patch_embd.bias"]
+        x = x + self._interpolate_pos_embed(gh, gw)
+
+        cos, sin = self._rope_2d(gh, gw)
+        cos = cos[None, :, :]  # (1, N, head_dim)
+        sin = sin[None, :, :]
+        n = x.shape[0]
+        scale = np.float32(1.0 / math.sqrt(self.head_dim))
+
+        for i in range(self.n_layers):
+            p = f"v.blk.{i}"
+            h = _layer_norm(x, t[f"{p}.ln1.weight"], t[f"{p}.ln1.bias"], self.eps)
+            qkv = h @ t[f"{p}.attn_qkv.weight"].T + t[f"{p}.attn_qkv.bias"]
+            qkv = qkv.reshape(n, 3, self.n_heads, self.head_dim).transpose(1, 2, 0, 3)
+            q, k, v = qkv[0], qkv[1], qkv[2]  # (heads, N, head_dim)
+            q = q * cos + _rotate_half(q) * sin
+            k = k * cos + _rotate_half(k) * sin
+            att = (q @ k.transpose(0, 2, 1)) * scale
+            att = np.exp(att - att.max(axis=-1, keepdims=True))
+            att = att / att.sum(axis=-1, keepdims=True)
+            out = (att @ v).transpose(1, 0, 2).reshape(n, self.embed_dim)
+            x = x + (out @ t[f"{p}.attn_out.weight"].T + t[f"{p}.attn_out.bias"])
+
+            h2 = _layer_norm(x, t[f"{p}.ln2.weight"], t[f"{p}.ln2.bias"], self.eps)
+            ffn = _gelu(h2 @ t[f"{p}.ffn_up.weight"].T + t[f"{p}.ffn_up.bias"])
+            x = x + (ffn @ t[f"{p}.ffn_down.weight"].T + t[f"{p}.ffn_down.bias"])
+
+        x = _layer_norm(x, t["v.post_ln.weight"], t["v.post_ln.bias"], self.eps)
+        merged = x.reshape(n // (self.merge_size * self.merge_size), -1)
+        hidden = _gelu(merged @ t["mm.0.weight"].T + t["mm.0.bias"])
+        return (hidden @ t["mm.2.weight"].T + t["mm.2.bias"]).astype(np.float32, copy=False)
+
+
+def load_mmproj(source: str | Path | bytes | bytearray | memoryview) -> Qwen3VLVision:
+    """Load a Qwen3-VL / Bonsai 2 27B mmproj GGUF file from a path or raw bytes."""
+    raw = Path(source).read_bytes() if isinstance(source, (str, Path)) else source
+    view = memoryview(raw)
+    meta, tensor_infos, data_offset = gguf_read(raw)
+    tensors = {name: _read_tensor(view, data_offset, info) for name, info in tensor_infos.items()}
+    return Qwen3VLVision(meta, tensors)

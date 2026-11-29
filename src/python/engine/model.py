@@ -445,7 +445,7 @@ class Llama:
         self._external = None
         return None if self.external_forward is None else self.external_forward.release()
 
-    def forward(self, token, pos, need_logits=True, return_hidden=False):
+    def forward(self, token, pos, need_logits=True, return_hidden=False, embedding=None):
         """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
         are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
         n_kv_heads, head_size = self.n_kv_heads, self.head_size
@@ -475,8 +475,8 @@ class Llama:
         norm = (lambda v, w, b: layernorm(v, w, b)) if layer_norm else (lambda v, w, b: rmsnorm(v, w, eps))
         partly = self.partly
 
-        # Copy the token embedding into x, and (GPT-2) the row of this position
-        x = self.embedding(token)
+        # Copy the token embedding into x (or use a precomputed multimodal embedding: T284), and (GPT-2) the row of this position
+        x = np.asarray(embedding, dtype=np.float32).reshape(-1) if embedding is not None else self.embedding(token)
         inputs = None
         if self.per_layer_table is not None:
             # T329: every layer's input of its own: the projection of the row, normalized P values a layer, and the
@@ -593,6 +593,17 @@ class Llama:
             return np.zeros((0, self.dim), dtype=np.float32)
         return np.stack([self.forward(int(token), pos + i, need_logits=False, return_hidden=True)
                          for i, token in enumerate(tokens)])
+
+    def forward_embeddings(self, embeddings, pos=0, need_logits=False):
+        """T284: feed precomputed (N, dim) embeddings (e.g. from engine/mmproj.py) at positions pos .. pos + N - 1."""
+        rows = np.asarray(embeddings, dtype=np.float32)
+        if rows.ndim != 2 or rows.shape[1] != self.dim:
+            raise ValueError(f"Expected embeddings of shape (N, {self.dim}), got {rows.shape}")
+        logits = None
+        last = len(rows) - 1
+        for i, row in enumerate(rows):
+            logits = self.forward(0, pos + i, need_logits=need_logits and i == last, embedding=row)
+        return logits
 
     def follow(self, pos):
         """T229: the linear-attention layers' state is what the tokens before this position left, so position 0 clears
