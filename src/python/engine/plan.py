@@ -41,6 +41,8 @@ from engine.layout import (ATTENDING, DOUBLE, NARROW, NARROW_KEPT, SINGLE, TABLE
 # the kind of a layer that attends over all the positions (and keeps keys and values); a layer that keeps a state in
 # their place is of the kind its architecture has (engine/layout.py's Stateful, by its name: "linear", "convolution")
 ATTENTION = "attention"
+# T292: activation rounding modes for int8/int6 matrices under relaxed SIMD
+ACTIVATIONS = ("7", "7-out", "7-down", "8")
 
 
 class Settings(NamedTuple):
@@ -70,6 +72,7 @@ class Settings(NamedTuple):
     local_tables: Any = None
     softcap: float = 0.0
     score_softcap: float = 0.0
+    activations: str = "7"
 
 
 def layer_facts(dims, settings):
@@ -180,13 +183,16 @@ def forward_plan(dims, dtype, read, settings=None, **said):
         raw = read(held["rms_final_weight"].offset, dims.dim * 4)
         weight = np.frombuffer(bytes(plain(raw)), dtype=np.float32)
         channels = [int(c) for c in outlier_channels(weight, min(OUTLIER_CHANNELS, dims.dim))]
+    activations = str(settings.activations or "7")
+    if activations not in ACTIVATIONS:
+        raise ValueError(f"Unsupported activations: {activations!r} (expected one of {', '.join(ACTIVATIONS)})")
     return {"arch": dims.arch, "dim": dims.dim, "hidden_dim": dims.hidden_dim, "n_layers": dims.n_layers,
             "n_heads": dims.n_heads, "n_kv_heads": dims.n_kv_heads, "head_size": dims.head_size,
             "vocab_size": dims.vocab_size, "seq_len": dims.seq_len, "rotary": int(settings.rotary) or dims.head_size,
             "parallel_residual": bool(settings.parallel_residual), "kv_start": settings.kv_start,
             "rms_norm_eps": settings.rms_norm_eps,
             "shared_classifier": dims.shared, "int8": bool(int8),
-            "relaxed": "relaxed" not in disable, "tensors": tensors, "derived": derived, "outliers": channels,
+            "relaxed": "relaxed" not in disable, "activations": activations, "tensors": tensors, "derived": derived, "outliers": channels,
             # T229, T260: the layers that keep a state, under their kind's name (a Qwen3.5's "linear", an LFM2's
             # "convolution"): every kind of the table, None where the model has none of it (T639.6: from the table)
             **{name: getattr(dims, name) for name in stateful_kinds()},

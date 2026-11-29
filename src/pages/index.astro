@@ -145,6 +145,13 @@ const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translat
           <label class="switch"><input type="radio" name="bits" value="" /> automatic</label>
           <label class="switch"><input type="radio" name="bits" value="8" /> int8</label>
           <label class="switch"><input type="radio" name="bits" value="6" /> 6 bits</label>
+          <!-- T292: activation rounding mode (?activations=), per-matrix 7-bit / 8-bit choice -->
+          <p class="hint">Activations for int8/int6 matrices under relaxed SIMD: 7 bits is fastest, 8 bits is most exact.</p>
+          <label class="switch"><input type="radio" name="activations" value="" /> automatic (model default)</label>
+          <label class="switch"><input type="radio" name="activations" value="7" /> 7-bit activations</label>
+          <label class="switch"><input type="radio" name="activations" value="7-out" /> 7-bit, 8-bit classifier</label>
+          <label class="switch"><input type="radio" name="activations" value="7-down" /> 7-bit, 8-bit classifier &amp; output</label>
+          <label class="switch"><input type="radio" name="activations" value="8" /> 8-bit activations</label>
         </details>
         <button id="settings-reset" type="button">Reset to defaults</button>
       </div>

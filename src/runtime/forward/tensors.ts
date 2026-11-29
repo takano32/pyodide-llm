@@ -85,10 +85,14 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   }
   // (the activations as a packing's kernels take them: one function for a name, so that matrices packed alike in that
   // are told by it)
+  // T292: which int8/int6 matrices stay on 8-bit activations even when relaxed SIMD is on
+  const EIGHT_BIT_ROWS: Record<string, readonly TensorName[]> = { "7": [], "7-out": ["wcls"], "7-down": ["wcls", "w2", "wo"] };
+  const plainActivations = (role: TensorName) => plan.activations === "8" || (EIGHT_BIT_ROWS[plan.activations ?? "7"]?.includes(role) ?? false);
   const readies = new Map<string, Ready>();
-  const readyOf = (packing: Packing) => {
-    if (!readies.has(packing.takes)) readies.set(packing.takes, packing.ready(k, Boolean(relaxed)));
-    return readies.get(packing.takes)!;
+  const readyOf = (packing: NonNullable<ReturnType<typeof packingOf>>, useRelaxed = Boolean(relaxed)) => {
+    const key = `${packing.takes}:${useRelaxed ? 1 : 0}`;
+    if (!readies.has(key)) readies.set(key, packing.ready(k, useRelaxed));
+    return readies.get(key)!;
   };
   function made(name: TensorName): Held | null {
     const source: TensorName = plan.shared_classifier && name === "wcls" ? "token_embedding_table" : name;
@@ -97,12 +101,12 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
     const [rows, n] = t.shape.slice(-2);
     // T363.5: a stack with a kind for each layer is its layers, each a matrix of its own (matmuls() takes the layer's)
     if (t.layers) {
-      const layers = t.layers.map((part) => held({ ...part, shape: [rows, n] }, source, rows, n));
+      const layers = t.layers.map((part) => held({ ...part, shape: [rows, n] }, source, rows, n, name));
       return { rows, n, kind: "layers", layers, layer: () => { throw new Error(`The matrix ${source} is its layers, each of a kind of its own.`); } };
     }
-    return held(t, source, rows, n);
+    return held(t, source, rows, n, name);
   }
-  function held(t: Tensor, source: TensorName, rows: number, n: number): Held {
+  function held(t: Tensor, source: TensorName, rows: number, n: number, role: TensorName): Held {
     // (scaled: the bytes of a layer's scales, T533: float16s for ternary; corrected: of its corrections, int32s)
     const packing = packingOf(t.kind), scaled = rows * (n / t.group) * (packing?.scale ?? 4), corrected = rows * (n / t.group) * 4;
     // T156: on the GPU alone: where each layer's values and scales start in the checkpoint (what gpu.ts was opened
@@ -123,8 +127,9 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
         const job = !relaxed?.matmul_sbr ? jobs.plain : spread && jobs.signed !== undefined ? jobs.signed : jobs.relaxed;
         return { rows, n, kind: t.kind as Packed, group: t.group, layer: (l) => [values + l * rows * rowBytes, tables, type, spread], job, ready: readyOf(packing) };
       }
+      const useRelaxed = Boolean(relaxed) && !(packing.sums && plainActivations(role));
       let corrections = 0;
-      if (relaxed && packing.sums) {
+      if (useRelaxed && packing.sums) {
         // relaxed SIMD multiplies by 7-bit unsigned activations with a bias of 64, which this takes out again:
         // dot(w, q - 64) = dot(w, q) - 64 * sum(w). -64 * sum of the group, an int32 (T197: the kernels add it to the
         // group's integer sum; before it the float32 scale * sum)
@@ -135,8 +140,8 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       }
       // (a layer's values, scales and corrections: 0 where the packing has none)
       const layer = (l: number) => [values + l * rows * rowBytes, scales + l * scaled, corrections && corrections + l * corrected];
-      const job = !relaxed ? packing.jobs.plain : pairs && packing.jobs.pairs !== undefined ? packing.jobs.pairs : packing.jobs.relaxed;
-      return { rows, n, kind: t.kind as Packed, group: t.group, layer, job, ready: readyOf(packing),
+      const job = !useRelaxed ? packing.jobs.plain : pairs && packing.jobs.pairs !== undefined ? packing.jobs.pairs : packing.jobs.relaxed;
+      return { rows, n, kind: t.kind as Packed, group: t.group, layer, job, ready: readyOf(packing, useRelaxed),
         unrounded: packing.jobs.unrounded };
     }
     // (a layer of a stack that is float32 by itself: widened or taken as it is, where it is)

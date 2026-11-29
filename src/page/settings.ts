@@ -82,6 +82,14 @@ for (const choice of document.querySelectorAll<HTMLInputElement>('#engine input[
     location.assign(addressWith(location.href, { bits: choice.value || null, bench: null, ...namedModel() }));
   };
 }
+// T292: activation rounding mode (?activations=), overriding a model entry's own default
+const askedAct = ["7", "7-out", "7-down", "8"].includes(parameters.get("activations") ?? "") ? parameters.get("activations")! : "";
+for (const choice of document.querySelectorAll<HTMLInputElement>('#engine input[name="activations"]')) {
+  choice.checked = choice.value === askedAct;
+  choice.onchange = () => {
+    location.assign(addressWith(location.href, { activations: choice.value || null, bench: null, ...namedModel() }));
+  };
+}
 const panel = $("settings");
 panel.addEventListener("beforetoggle", (event) => {
   if ((event as ToggleEvent).newState !== "open") {

@@ -8,6 +8,9 @@ import type { Asked, GpuAsked, ThreadsAsked } from "../contracts/messages.ts";
 // what the page's own URL said to leave out (T52), as the first message says it: a load has these unless it is a round
 // of the benchmark, which comes back to them (T77)
 let pageSwitches: string[] | undefined;
+const ACTIVATION_MODES = ["7", "7-out", "7-down", "8"] as const;
+type ActivationMode = typeof ACTIVATION_MODES[number];
+let pageActivations: ActivationMode | undefined;
 // Only what the engine has a fallback for. A name it does not know is refused there, and the page says so.
 function switchesOf(search: string) {
   const parameters = new URLSearchParams(search);
@@ -33,7 +36,11 @@ let round: string[] | undefined;
 
 /** An init or a load came: what it asks for besides the model. (The root stays where a load says none.) */
 export function loadAsked(data: Asked) {
-  pageSwitches ??= switchesOf(data.search);  // (the page's URL is the same for every load of a visit: read once)
+  if (pageSwitches === undefined) {
+    pageSwitches = switchesOf(data.search);
+    const act = new URLSearchParams(data.search).get("activations");
+    if (act && (ACTIVATION_MODES as readonly string[]).includes(act)) pageActivations = act as ActivationMode;
+  }
   threadsRequest = data.threads;
   gpuRequest = data.gpu;
   root = data.root ?? root;  // (T367.3: the site's root, where models/ is; the page knows it)
@@ -62,3 +69,6 @@ export function roundsEnded() {
 /** The optimizations the load going on leaves out (T52): a round's own, else the page's (?without=relaxed,sampler,
  * and ?kernel=off as it always was) */
 export const switchesNow = () => round ?? pageSwitches!;
+
+/** T292: the activation rounding mode asked by ?activations=, if any (overrides an entry's default). */
+export const activationsNow = () => pageActivations;

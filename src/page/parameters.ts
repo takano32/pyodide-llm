@@ -21,7 +21,7 @@ import { unlisted, unnamed } from "./repository.ts";
 // generation settings are names too: the keys of Sampled, which fields.ts's LIMITS reads (one row each there).
 export const NAMES = {
   model: "model", hf: "model", revision: "model", file: "model", checkpoint: "model", tokenizer: "model", template: "model", prompt: "model",
-  without: "engine", kernel: "engine", bits: "engine", threads: "engine", context: "engine",
+  without: "engine", kernel: "engine", bits: "engine", activations: "engine", threads: "engine", context: "engine",
   bench: "visit", coi: "visit", offline: "visit", gpuTest: "visit",
   target: "translation", form: "translation",
 } as const;

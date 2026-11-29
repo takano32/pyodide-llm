@@ -106,6 +106,7 @@ export type Plan = {
   // the int8 kernels compute on the matrices as they are
   int8: boolean;
   relaxed: boolean;
+  activations?: "7" | "7-out" | "7-down" | "8";
   tensors: Tensors;
   derived: Derived;
   // T92: the channels of the classifier's input that go as float32

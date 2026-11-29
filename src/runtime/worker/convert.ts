@@ -5,7 +5,7 @@
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
 import { pyodide, llama2_numpy, pythonKernels, blockKernels } from "./runtime.ts";
-import { switchesNow } from "./request.ts";
+import { switchesNow, activationsNow } from "./request.ts";
 import { adopted } from "./loaded.ts";
 import { since, took } from "./clock.ts";
 import { pythonBuffer, automaticBits, weightsBuffer, checkpointSink, contextFitted, ownStops, runsPacked, tableInMemoryFromNow, blocksWidenedNow } from "./weights.ts";
@@ -113,7 +113,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number) {
     const engineOptions = { ...manifest.options };
     delete engineOptions.template;
     await weightsDrained();  // (T156: a model on the GPU alone: every byte of its layers there)
-    adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options }));
+    adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
     took("construct", since(constructStarted));
     return { template: manifest.options.template, keptIn: kept.where };
   } finally {

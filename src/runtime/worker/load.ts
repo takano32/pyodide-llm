@@ -3,7 +3,7 @@
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
 import { pyodide, llama2_numpy, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
-import { threadsRequest, switchesNow } from "./request.ts";
+import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
 import { pythonBuffer, weightsBuffer, loadBegan, runsPacked, rowsReady } from "./weights.ts";
@@ -115,7 +115,7 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
     tokenizer = pythonBuffer(vocabulary.length);
     tokenizer.write(0, vocabulary);
     try {
-      adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options }));
+      adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
     } catch (err) {
       if (!kind.misread) {
         throw err;

@@ -342,7 +342,7 @@ class Llama:
         settings = Settings(int8=keep_int8, disable=disable, kv_start=KV_START, rotary=self.rotary,
                             parallel_residual=parallel_residual, rms_norm_eps=self.rms_norm_eps, unturned=self.unturned,
                             rotated=self.rotated, tiled=self.tiled, local=self.local, softcap=self.softcap,
-                            score_softcap=self.score_softcap)
+                            score_softcap=self.score_softcap, activations=planned["activations"])
         # T639.2: what every layer is (engine/plan.py's layer_facts(), the table the plan hands forward.ts): its kind
         # and place, its attention's width ("wide"), place in its stacks ("stack"), heads ("head") and keys and values
         # ("kept", -1 where it reads another's: T330; "reads"), whether and how RoPE turns it ("rope", "local",
