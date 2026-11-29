@@ -57,20 +57,50 @@ def mark_of(model, mark):
     return tokens[0] if len(tokens) == 1 else None
 
 
+def multi_mark(model, mark):
+    """T655: the tuple of tokens of a multi-token thought mark (PLaMo 3's <|plamo:begin_think:plamo|> /
+    <|plamo:end_think:plamo|>, three tokens each) when the model's specials contain a part of it and encoding
+    round-trips to mark; None otherwise (plain vocabularies that spell <think> out as letters are not matched)."""
+    specials = getattr(model, "specials", ())
+    if not any(special and special in mark for special in specials):
+        return None
+    try:
+        tokens = model.tokenizer.encode(mark, specials)
+    except KeyError:
+        return None
+    if len(tokens) < 2:
+        return None
+    text = b"".join(model.tokenizer.decode(model.bos, token, model.bos) for token in tokens).decode("utf-8", "replace")
+    return tuple(tokens) if text == mark else None
+
+
 def thought_marks(model, prompt):
-    """T592.1: the tokens of the marks of the thought a run follows (opens: None where the model cannot write it as one
-    token; closes: None where there is no thought to follow) and whether the prompt opened it: the first kind of
-    THOUGHT_MARKS that the prompt ends in the opening mark of (and the model has the closing one of), else the first
-    the model may open and close itself."""
+    """T592.1, T655: the token (int) or token tuple of the marks of the thought a run follows (opens: None where the
+    model cannot write it itself; closes: None where there is no thought to follow) and whether the prompt opened it:
+    the first kind of THOUGHT_MARKS that the prompt ends in the opening mark of (and the model has the closing one of),
+    else the first the model may open and close itself (including multi-token marks whose closing mark is multi-token,
+    such as PLaMo 3's)."""
     for opening, closing in THOUGHT_MARKS:
+        single_open = mark_of(model, opening)
+        single_close = mark_of(model, closing)
+        closes = single_close if single_close is not None else multi_mark(model, closing)
+        if closes is None:
+            continue
+        opens = single_open if single_open is not None else (multi_mark(model, opening) if single_close is None else None)
         if isinstance(prompt, str):
             opened = prompt.rstrip().endswith(opening)
-        else:  # (T666: the ids of a request, which open a thought where they end in its mark's token)
-            opened = bool(prompt) and prompt[-1] == mark_of(model, opening)
-        if opened and (closes := mark_of(model, closing)) is not None:
-            return mark_of(model, opening), closes, True
+        else:  # (T666: the ids of a request, which open a thought where they end in its mark's token(s))
+            seq = (opens,) if isinstance(opens, int) else opens
+            opened = bool(seq) and len(prompt) >= len(seq) and tuple(prompt[-len(seq):]) == seq
+        if opened:
+            return opens, closes, True
     for opening, closing in THOUGHT_MARKS:
-        if (closes := mark_of(model, closing)) is not None and (opens := mark_of(model, opening)) is not None:
+        single_close = mark_of(model, closing)
+        closes = single_close if single_close is not None else multi_mark(model, closing)
+        if closes is None:
+            continue
+        opens = mark_of(model, opening) if single_close is not None else (mark_of(model, opening) or multi_mark(model, opening))
+        if opens is not None:
             return opens, closes, False
     return None, None, False
 
@@ -116,8 +146,11 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
     # T520: the thought, followed where the model has its closing mark: the token of each mark, whether a thought is
     # open (the format may have opened it), its tokens so far (None: no thought yet), and whether the budget closed it
     opens, closes, inside = thought_marks(model, prompt)
+    opens_seq = (opens,) if isinstance(opens, int) else opens
+    closes_seq = (closes,) if isinstance(closes, int) else closes
     thought = 0 if inside else None
     cut = False
+    closing_queue = []
     rng = np.random.default_rng(seed)
     # a character can be split over several tokens
     utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
@@ -180,15 +213,17 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 model.forward(token, pos, need_logits=False)
                 chosen = [rest[pos]]
                 sampling_start = time.perf_counter()
-            elif thinking and inside and thought >= thinking:
-                # T520: the thought is as long as the budget: its closing mark in place of a draw. T680: the token
-                # before it fed as a prompt's is, a block of one where the engine takes blocks: a model on the GPU
-                # alone runs nothing on the CPU (its forward() throws, and the worker loads it again on the CPU)
+            elif closing_queue or (thinking and inside and thought >= thinking):
+                # T520, T655: the thought is as long as the budget: force all tokens of its closing mark in place of
+                # draws. T680: feed token via forward_many([token], pos) when available so GPU-alone models stay on GPU
+                if not closing_queue:
+                    closing_queue = list(closes_seq)
+                    cut = True
                 if model.forward_many is not None:
                     model.forward_many([token], pos)
                 else:
                     model.forward(token, pos, need_logits=False)
-                chosen, cut = [closes], True
+                chosen = [closing_queue.pop(0)]
             else:
                 chosen = None
                 if on_gpu is not None:
@@ -218,11 +253,13 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 history.append(token)
                 if drawn:
                     written.append(token)
-                    if inside and token == closes:
+                    if inside and closes_seq is not None and len(written) >= len(closes_seq) and tuple(written[-len(closes_seq):]) == closes_seq:
                         inside = False
+                        if len(closes_seq) > 1:
+                            thought = max(0, thought - (len(closes_seq) - 1))
                     elif inside:
                         thought += 1
-                    elif opens is not None and token == opens:
+                    elif opens_seq is not None and len(written) >= len(opens_seq) and tuple(written[-len(opens_seq):]) == opens_seq:
                         inside, thought = True, thought or 0
                 else:
                     forced += 1

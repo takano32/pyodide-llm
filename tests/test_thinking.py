@@ -169,3 +169,43 @@ def test_harmonys_final_channel_is_no_thought():
     assert "".join(generation.generate(model, "a" + ANSWERS, steps=80, echo=False, thinking=1)) == "x<|end|>x"
     assert (model.stats["thought"], model.stats["thought_cut"]) == (None, False)
     assert generation.thought_marks(model, "a" + ANSWERS) == (None, None, False)
+
+
+class PlamoThink(Marked):
+    """T655: PLaMo 3's three-token thought marks (<|plamo:begin_, think, :plamo|> and <|plamo:end_, think, :plamo|>)."""
+    MARKS = {"<|plamo:begin_": 400, "<|plamo:end_": 401, ":plamo|>": 402, "think": 403}
+
+    def encode(self, text, specials=(), after=None):
+        tokens = []
+        while text:
+            mark = next((m for m in self.MARKS if (m in specials or m == "think") and text.startswith(m)), None)
+            tokens.append(self.MARKS[mark] if mark else ord(text[0]))
+            text = text[len(mark):] if mark else text[1:]
+        return tokens
+
+    def decode(self, previous, token, bos=1):
+        return next((m.encode() for m, n in self.MARKS.items() if n == token), None) or chr(token).encode()
+
+
+def plamo_model(log, answers, **more):
+    return stand_in_model(log, answers, tokenizer=PlamoThink(), specials=("<|plamo:begin_", "<|plamo:end_", ":plamo|>"), **more)
+
+
+def test_t655_multi_token_self_opened_thought_is_closed_by_budget():
+    log = []
+    # Model opens <|plamo:begin_think:plamo|> (400, 403, 402), writes 3 thought tokens (x, x, x), then budget forces
+    # <|plamo:end_think:plamo|> (401, 403, 402), then model writes answer y and stops.
+    answers = [400, 403, 402, X, X, X, Y, 0]
+    model = plamo_model(log, answers)
+    text = "".join(generation.generate(model, "a", steps=40, echo=False, thinking=3))
+    assert text == "<|plamo:begin_think:plamo|>xxx<|plamo:end_think:plamo|>y"
+    assert (model.stats["thought"], model.stats["thought_cut"]) == (3, True)
+    assert generation.thought_marks(model, "a") == ((400, 403, 402), (401, 403, 402), False)
+
+
+def test_t655_multi_token_thought_closed_naturally_is_counted_without_mark():
+    answers = [400, 403, 402, X, X, 401, 403, 402, Y, 0]
+    model = plamo_model([], answers)
+    text = "".join(generation.generate(model, "a", steps=40, echo=False, thinking=5))
+    assert text == "<|plamo:begin_think:plamo|>xx<|plamo:end_think:plamo|>y"
+    assert (model.stats["thought"], model.stats["thought_cut"]) == (2, False)
