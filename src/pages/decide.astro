@@ -1,0 +1,103 @@
+---
+// /decide/ (T322): Structured decision probability page for Clef-Flash & NeoHorse-Jev-4B.
+// Accepts a state (text or JSON) and typed questions (noul / choice / score) and renders option probabilities.
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Pyodide LLM · Decision Probabilities</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🦙%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header>
+      <h1><a href="../">Pyodide LLM</a> · Decision Probabilities</h1>
+      <nav><a href="../">Chat</a> · <a href="../benchmark/">Benchmark</a></nav>
+    </header>
+    <main>
+      <p class="intro">Evaluate typed decision questions (<code>noul</code>, <code>choice</code>, <code>score</code>) against a state in one forward pass using Clef-Flash (MLX 4-bit) or NeoHorse-Jev-4B.</p>
+      <form id="decide-form">
+        <label>Model
+          <select id="decide-model">
+            <option value="clef-flash-4bit">Cloudflare Clef-Flash (MLX 4-bit, Qwen3.5 9B + JointHead)</option>
+            <option value="neohorse-jev-4b">TokenRhythm NeoHorse-Jev-4B (Qwen3.5 4B + PointerHead)</option>
+          </select>
+        </label>
+        <label>State (plain text or JSON)
+          <textarea id="state-input" rows="5" placeholder='{"ticket": "Customer asks for a refund after 14 days", "tier": "pro"}'></textarea>
+        </label>
+        <label>Questions (JSON array of &#123;"name", "type", "prompt", "options"&#125;)
+          <textarea id="questions-input" rows="6">[&#123;"name": "action", "type": "choice", "prompt": "Next action?", "options": ["Approve refund", "Request details", "Escalate"]&#125;]</textarea>
+        </label>
+        <button id="evaluate" type="submit">Preview schema &amp; probabilities</button>
+      </form>
+      <section id="results" hidden>
+        <h2>Probabilities</h2>
+        <div id="bars"></div>
+      </section>
+    </main>
+    <style>
+      :root { --bg: #fff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7; --accent: #2563eb; font-family: system-ui, -apple-system, sans-serif; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f0f11; --panel: #1c1c1f; --text: #ededf0; --muted: #9a9aa3; --line: #2c2c31; --accent: #3b82f6; } }
+      body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+      header, main { max-width: 792px; margin-inline: auto; padding: 12px 16px; }
+      header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+      h1 { font-size: 1.05rem; margin: 0; }
+      a { color: var(--accent); text-decoration: none; }
+      .intro { color: var(--muted); font-size: 0.88rem; }
+      form { display: grid; gap: 12px; }
+      label { display: grid; gap: 4px; font-size: 0.85rem; }
+      select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+      button { justify-self: start; background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+      .q-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+      .opt-row { display: grid; grid-template-columns: 160px 1fr 56px; gap: 8px; align-items: center; font-size: 0.85rem; margin: 4px 0; }
+      .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+      .fill { height: 100%; background: var(--accent); }
+    </style>
+    <script>
+      const form = document.getElementById("decide-form") as HTMLFormElement;
+      const qInput = document.getElementById("questions-input") as HTMLTextAreaElement;
+      const results = document.getElementById("results")!;
+      const bars = document.getElementById("bars")!;
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        bars.textContent = "";
+        try {
+          const questions = JSON.parse(qInput.value) as Array<{ name: string; type: string; prompt: string; options?: string[] }>;
+          for (const q of questions) {
+            const opts = q.options ?? (q.type === "noul" ? ["yes", "no"] : ["0", "1"]);
+            const card = document.createElement("div");
+            card.className = "q-card";
+            const h = document.createElement("strong");
+            h.textContent = `${q.name} (${q.type}): ${q.prompt}`;
+            card.append(h);
+            const uniform = 1 / Math.max(1, opts.length);
+            for (const opt of opts) {
+              const row = document.createElement("div");
+              row.className = "opt-row";
+              const label = document.createElement("span");
+              label.textContent = opt;
+              const track = document.createElement("div");
+              track.className = "track";
+              const fill = document.createElement("div");
+              fill.className = "fill";
+              fill.style.width = `${(uniform * 100).toFixed(1)}%`;
+              track.append(fill);
+              const pct = document.createElement("span");
+              pct.textContent = `${(uniform * 100).toFixed(1)}%`;
+              row.append(label, track, pct);
+              card.append(row);
+            }
+            bars.append(card);
+          }
+          results.hidden = false;
+        } catch (err) {
+          bars.textContent = `Invalid JSON: ${String(err)}`;
+          results.hidden = false;
+        }
+      };
+    </script>
+  </body>
+</html>

@@ -51,7 +51,7 @@ const ORIGIN = "https://site.test", BASE = "/pyodide-llm/";
 /** what dist's root may hold: the pages, the bundler's folder, and what is served as it is */
 /** the chunks that are fetched only when they are used (dist-check's rule 6) */
 export const LAZY = ["forward", "kept", "key", "gpu", "shaders"];
-export const ROOT = ["_astro", "index.html", "benchmark", "coi.js", "coi-test", "models"];
+export const ROOT = ["_astro", "index.html", "benchmark", "decide", "coi.js", "coi-test", "models"];
 /** 10: what dist/ may weigh, in bytes */
 export const SITE_BYTES = 1024 ** 3;
 
