@@ -279,7 +279,7 @@ const KINDS = { attention: plain, echo };
   assert.equal(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds: { w1: ["IQ2_XXS", "int8"] } }, { ...adapter, packed: true }), null, "rows as blocks the GPU takes, on the GPU alone");
   assert.equal(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds: { wcls: "Q4_K" } }, { ...adapter, packed: true }), null, "and one row of a kind of its own");
   assert.match(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds: { w1: ["IQ2_XXS", "int8"] } }, { ...adapter, packed: false }) ?? "", /packed int8 dot/, "not without the packed int8 dot");
-  assert.notEqual(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds: { w1: ["Q6_K", "int8"] } }, { ...adapter, packed: true }), null, "nor of a kind no packing has");
+  assert.notEqual(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds: { w1: ["Q4_0", "int8"] } }, { ...adapter, packed: true }), null, "nor of a kind no packing has");
   for (const kinds of [{}, null, undefined]) assert.equal(gpuOnlyUnfit(header, "int8", { arch: "llama", kinds }, adapter), null, "a form that names no kinds is a Llama's");
   // by the packing's line: whether a model of it may be there alone, and what its shaders need of the browser
   const lacking = { ...adapter, packed: false };
@@ -292,8 +292,8 @@ const KINDS = { attention: plain, echo };
   assert.ok(Object.values(PACKED).some(({ gpu }) => !gpu?.alone) && Object.values(PACKED).some(({ gpu }) => gpu?.dot), "(the table has a packing that stays on the CPU and one that needs the dot)");
   for (const dtype of ["float32", "float16", "made-up"]) assert.equal(gpuOnlyUnfit(header, dtype, {}, adapter), `${dtype} weights stay on the CPU`);
   assert.deepEqual([gpuOnlyUnfit(header, "int8", {}, null), gpuOnlyUnfit(header, "int8", {}, { ...adapter, fallback: true }), gpuOnlyUnfit(header, "int8", {}, { ...adapter, fallback: true }, { fallback: true })],
-    ["no GPU adapter here", "a fallback adapter", null]);
-  assert.equal(gpuOnlyUnfit(header, "int8", { head_dim: 30 }, adapter), "heads of a size that is no multiple of 4");
+    ["no GPU adapter here", "a fallback adapter: the CPU in the GPU's place", null]);
+  assert.equal(gpuOnlyUnfit(header, "int8", { head_dim: 30 }, adapter), "heads of a size that is no multiple of 4 are not on the GPU");
   // where a joined matrix's parts start and how long they are, in the packing's bytes of a row and its scales a group
   const small = { ...adapter, limits: { maxStorageBufferBindingSize: 2 ** 24, maxBufferSize: 2 ** 28 } };
   assert.equal(gpuOnlyUnfit(header, "int8", {}, small), "a layer's matrices are past a buffer of this GPU");
