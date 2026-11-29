@@ -18,12 +18,12 @@ import { cache } from "./kept/cache.ts";
 import { keeper as keeperIn, opfs, opfsOpens, openRows } from "./kept/opfs.ts";
 import type { Conversion, Kept, Manifest, Slice } from "./kept/place.ts";
 
-export type { Conversion, Kept, Manifest, Reader } from "./kept/place.ts";
+export type { Conversion, Kept, KeptHead, Manifest, Reader } from "./kept/place.ts";
 export { openRows, opfsOpens };  // (T525: opfsOpens() for the page, src/models/memory.ts's modelBytes())
 // (T368.1, the types. What is read here of a model of the list: where its weights come from and how they are converted.)
 // (T281: conversion.longest, the model's own context where the entry says it: its config.json's max_position_embeddings)
 export type Converted = { id?: string; shares?: string[]; conversion?: { dtype?: string; max_seq_len?: number; blocks?: boolean; longest?: number };
-  hf: { repo: string; revision: string; weights?: string; vocabulary?: { repo: string; revision: string; overrides?: ConfigOverrides } } };
+  hf: { repo: string; revision: string; weights?: string; head?: { file: string; config?: string }; vocabulary?: { repo: string; revision: string; overrides?: ConfigOverrides } } };
 
 // the places in the order they are looked in and kept in: OPFS first, and a name kept in both is OPFS's
 const PLACES = [opfs, cache];
@@ -113,7 +113,9 @@ export function keptNames(model: Converted) {
   return (asked ? [asked] : ["int8", "int6"]).flatMap((dtype) => named({ ...model, conversion: { ...model.conversion, dtype } }));
 }
 /** Whether a kept conversion (one of keptModels()) serves a model: kept under one of its names, by this converter */
-export const serves = (kept: Kept, model: Converted) => keptNames(model).includes(kept.name) && converterOf(kept.manifest) === CONVERTER;
+const headServes = (manifest: Manifest, model: Converted) =>
+  (model.hf.head ? manifest.head?.file === model.hf.head.file : !manifest.head);
+export const serves = (kept: Kept, model: Converted) => keptNames(model).includes(kept.name) && converterOf(kept.manifest) === CONVERTER && headServes(kept.manifest, model);
 /** Whether a kept conversion is of an older converter: not used, and deleted. (One of a newer converter is left
  * alone: a tab of the older page must not delete what the newer one kept.) */
 export const outdated = (kept: Pick<Kept, "manifest">) => converterOf(kept.manifest) < CONVERTER;
@@ -149,7 +151,7 @@ export async function keptModels() {
 export async function openKept(model: Converted) {
   for (const name of keptNames(model)) {
     const found = await openNamed(name);
-    if (found && converterOf(found.manifest) === CONVERTER) return found;
+    if (found && converterOf(found.manifest) === CONVERTER && headServes(found.manifest, model)) return found;
     if (found && outdated(found)) await forget({ name, where: found.where });
   }
   return undefined;
@@ -166,11 +168,11 @@ async function openNamed(name: string) {
 /** Keep a conversion: slice(begin, end) gives the checkpoint's bytes (a copy), tokenizer is a Uint8Array.
  * Returns why nothing was kept, or undefined. Whatever was half written is removed again. Nothing asks the browser
  * beforehand how much room there is: its estimate said yes where the write then failed (T60). */
-export async function keep(model: Converted, kept: Conversion, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal) {
+export async function keep(model: Converted, kept: Conversion, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal, head?: Uint8Array<ArrayBuffer>) {
   const manifest: Manifest = { ...kept, converter: CONVERTER };
   for (const place of PLACES) {
     const keeping = await place.keeping();
-    if (keeping) return keeping(keptName(model), manifest, slice, tokenizer, signal);
+    if (keeping) return keeping(keptName(model), manifest, slice, tokenizer, signal, head);
   }
   return "this browser has neither the origin private file system nor the Cache API here";
 }

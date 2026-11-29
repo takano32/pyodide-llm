@@ -11,7 +11,9 @@ export type Kept = { name: string; where: Where; manifest: Manifest };
 // converter's version and, in the Cache API, the number of parts.
 // T326: longest, the longest context the file may be read at with its header's seq_len set to it (the converter's
 // Conversion.longest, kept.ts's contextRead()): none in what was kept before T326
-export type Conversion = { id: string; name: string; repo: string; revision: string; bytes: number; options: Options; saved: number; longest?: number };
+// T321: auxiliary head weights stored beside model.bin in the same folder (not part of the legacy checkpoint)
+export type KeptHead = { file: string; bytes: number; config?: Record<string, unknown> };
+export type Conversion = { id: string; name: string; repo: string; revision: string; bytes: number; options: Options; saved: number; longest?: number; head?: KeptHead };
 export type Manifest = Conversion & { converter?: number; parts?: number };
 // T329.2.2: what reads bytes of a kept checkpoint at once (a sync access handle's read()), and lets go of it
 export type Reader = { read(bytes: Uint8Array, at: number): number; close(): void };
@@ -21,11 +23,12 @@ export type Found = {
   manifest: Manifest; where: Where; name: string;
   parts(skip?: { range?: [number, number] }): AsyncGenerator<Uint8Array<ArrayBuffer>>;
   tokenizer(): Promise<Uint8Array<ArrayBuffer>>;
+  head?(): Promise<Uint8Array<ArrayBuffer> | undefined>;
 };
 // slice(begin, end): the checkpoint's bytes (a copy)
 export type Slice = (begin: number, end: number) => Uint8Array<ArrayBuffer>;
 // keeps a model under the name: why nothing was kept, or undefined. Whatever was half written is removed again
-export type Keep = (name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal) => Promise<string | undefined>;
+export type Keep = (name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal, head?: Uint8Array<ArrayBuffer>) => Promise<string | undefined>;
 export type Place = {
   where: Where;
   /** Every model kept here, with its manifest (a folder without one is rubbish from a write that did not finish) */

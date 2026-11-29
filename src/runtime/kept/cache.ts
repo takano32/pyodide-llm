@@ -26,6 +26,8 @@ async function open(name: string): Promise<Found | undefined> {
   const cache = await openCache();
   const manifest: Manifest | undefined = await (await cache?.match(cacheKey(name, "manifest.json")))?.json();
   if (!manifest) return undefined;
+  const headStored = manifest.head ? await cache!.match(cacheKey(name, "head.bin")) : undefined;
+  if (manifest.head && !headStored) return undefined;
   return {
     manifest,
     where: "cache",
@@ -39,14 +41,15 @@ async function open(name: string): Promise<Found | undefined> {
       }
     },
     tokenizer: async () => new Uint8Array(await (await cache!.match(cacheKey(name, "tokenizer.bin")))!.arrayBuffer()),
+    head: async () => (headStored ? new Uint8Array(await headStored.arrayBuffer()) : undefined),
   };
 }
 
 async function keeping(): Promise<Keep | undefined> {
   const cache = await openCache();
-  return cache ? (name, manifest, slice, tokenizer, signal) => keep(cache, name, manifest, slice, tokenizer, signal) : undefined;
+  return cache ? (name, manifest, slice, tokenizer, signal, head) => keep(cache, name, manifest, slice, tokenizer, signal, head) : undefined;
 }
-async function keep(cache: Cache, name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal) {
+async function keep(cache: Cache, name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal, head?: Uint8Array<ArrayBuffer>) {
   try {
     const parts = Math.ceil(manifest.bytes / PART_BYTES);
     for (let part = 0; part < parts; part++) {
@@ -55,6 +58,7 @@ async function keep(cache: Cache, name: string, manifest: Manifest, slice: Slice
       signal?.throwIfAborted();
     }
     await cache.put(cacheKey(name, "tokenizer.bin"), new Response(tokenizer));
+    if (head) await cache.put(cacheKey(name, "head.bin"), new Response(head));
     await cache.put(cacheKey(name, "manifest.json"), new Response(JSON.stringify({ ...manifest, parts }), { headers: { "Content-Type": "application/json" } }));
     return undefined;
   } catch (error) {

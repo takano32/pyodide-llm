@@ -499,3 +499,38 @@ const readBack = async (found) => {
   assert.equal(kept.keptName({ ...model, conversion: { max_seq_len: 8192, longest: 262144 } }), kept.keptName(model), "nor is it in the name");
 }
 console.log("ok");
+
+// T321: auxiliary head weights stored beside model.bin in OPFS, manifest.head, serves(), and worker/head.ts fetchHead
+{
+  const { root } = browser();
+  const headModel = { id: "clef", name: "Clef", hf: { repo: "a/clef", revision: "1111", head: { file: "joint_head.safetensors", config: "joint_head_config.json" } }, conversion: {} };
+  const small = Uint8Array.of(9, 8, 7, 6);
+  const headBytes = Uint8Array.of(10, 20, 30, 40, 50);
+  const headMeta = { file: "joint_head.safetensors", bytes: headBytes.length, config: { width: 1024 } };
+  const headManifest = { id: "clef", name: "Clef", repo: "a/clef", revision: "1111", bytes: small.length, options: { dtype: "int8" }, saved: 1, head: headMeta };
+  assert.equal(await kept.keep(headModel, headManifest, (a, b) => small.slice(a, b), vocabulary, undefined, headBytes), undefined);
+  const listed = await kept.keptModels();
+  assert.equal(listed.length, 1);
+  assert.equal(kept.serves(listed[0], headModel), true);
+  // A model expecting a different head file or no head is not served by this entry
+  assert.equal(kept.serves(listed[0], { ...headModel, hf: { ...headModel.hf, head: { file: "other.safetensors" } } }), false);
+  assert.equal(kept.serves(listed[0], { ...headModel, hf: { repo: "a/clef", revision: "1111" } }), false);
+  // A kept entry without head does not serve a model that requires one
+  assert.equal(kept.serves({ ...listed[0], manifest: { ...listed[0].manifest, head: undefined } }, headModel), false);
+  const found = await kept.openKept(headModel);
+  assert.ok(found, "OPFS opens model with auxiliary head.bin");
+  assert.deepEqual(await found.head(), headBytes);
+  // Truncated/missing head.bin invalidates openKept
+  const folder = await (await root.getDirectoryHandle("converted-v1")).getDirectoryHandle(listed[0].name);
+  await folder.removeEntry("head.bin");
+  assert.equal(await kept.openKept(headModel), undefined);
+
+  const { fetchHead } = await import(runtimeUrl("worker/head.ts"));
+  const fetched = await fetchHead(headModel.hf, async (url) => {
+    if (String(url).endsWith("joint_head.safetensors")) return new Response(headBytes, { status: 200 });
+    if (String(url).endsWith("joint_head_config.json")) return new Response(JSON.stringify({ width: 1024 }), { status: 200 });
+    return new Response("not found", { status: 404 });
+  });
+  assert.deepEqual(fetched.bytes, headBytes);
+  assert.deepEqual(fetched.meta, headMeta);
+}

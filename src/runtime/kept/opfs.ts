@@ -75,6 +75,11 @@ async function open(name: string): Promise<Found | undefined> {
     const manifest: Manifest = JSON.parse(await (await (await folder.getFileHandle("manifest.json")).getFile()).text());
     const file = await (await folder.getFileHandle("model.bin")).getFile();
     if (file.size !== manifest.bytes) return undefined;
+    let headFile: File | undefined;
+    if (manifest.head) {
+      headFile = await (await folder.getFileHandle("head.bin")).getFile();
+      if (headFile.size !== manifest.head.bytes) return undefined;
+    }
     return {
       manifest,
       where: "opfs",
@@ -86,6 +91,7 @@ async function open(name: string): Promise<Found | undefined> {
         }
       },
       tokenizer: async () => new Uint8Array(await (await (await folder.getFileHandle("tokenizer.bin")).getFile()).arrayBuffer()),
+      head: async () => (headFile ? new Uint8Array(await headFile.arrayBuffer()) : undefined),
     };
   } catch {
     return undefined;  // half there: look in the Cache API, then convert again
@@ -95,17 +101,19 @@ async function open(name: string): Promise<Found | undefined> {
 async function keeping(): Promise<Keep | undefined> {
   if (!opfsWritable()) return undefined;
   const directory = await folders(true);
-  return directory ? (name, manifest, slice, tokenizer, signal) => keep(directory, name, manifest, slice, tokenizer, signal) : undefined;
+  return directory ? (name, manifest, slice, tokenizer, signal, head) => keep(directory, name, manifest, slice, tokenizer, signal, head) : undefined;
 }
-async function keep(directory: FileSystemDirectoryHandle, name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal) {
+async function keep(directory: FileSystemDirectoryHandle, name: string, manifest: Manifest, slice: Slice, tokenizer: Uint8Array<ArrayBuffer>, signal?: AbortSignal, head?: Uint8Array<ArrayBuffer>) {
   try {
     const folder = await directory.getDirectoryHandle(name, { create: true });
-    for (const [file, write] of [["model.bin", (handle) => {
+    const entries: [string, (handle: Access) => void][] = [["model.bin", (handle) => {
       for (let offset = 0; offset < manifest.bytes; offset += PART_BYTES) {
         put(handle, slice(offset, Math.min(offset + PART_BYTES, manifest.bytes)), offset);
       }
-    }], ["tokenizer.bin", (handle) => put(handle, tokenizer, 0)],
-    ["manifest.json", (handle) => put(handle, manifestBytes(manifest), 0)]] as [string, (handle: Access) => void][]) {
+    }], ["tokenizer.bin", (handle) => put(handle, tokenizer, 0)]];
+    if (head) entries.push(["head.bin", (handle) => put(handle, head, 0)]);
+    entries.push(["manifest.json", (handle) => put(handle, manifestBytes(manifest), 0)]);
+    for (const [file, write] of entries) {
       await written(folder, file, write);
       signal?.throwIfAborted();
     }
@@ -114,6 +122,12 @@ async function keep(directory: FileSystemDirectoryHandle, name: string, manifest
     const manifestWritten = await (await folder.getFileHandle("manifest.json")).getFile();
     if (held.size !== manifest.bytes || !manifestWritten.size) {
       throw new Error(`the origin private file system holds ${held.size} of ${manifest.bytes} bytes after writing`);
+    }
+    if (manifest.head) {
+      const headHeld = await (await folder.getFileHandle("head.bin")).getFile();
+      if (headHeld.size !== manifest.head.bytes) {
+        throw new Error(`the origin private file system holds ${headHeld.size} of ${manifest.head.bytes} head bytes after writing`);
+      }
     }
     return undefined;
   } catch (error) {
@@ -175,7 +189,7 @@ export async function keeper(name: string, dtype: string, converter: number) {
         failed = String((error as Error).message ?? error);  // (the model goes on; it is not kept)
       }
     },
-    async finish(kept: Conversion, tokenizer: Uint8Array) {
+    async finish(kept: Conversion, tokenizer: Uint8Array, head?: Uint8Array) {
       const manifest = { ...kept, converter };
       try {
         if (failed) throw new Error(failed);
@@ -183,6 +197,7 @@ export async function keeper(name: string, dtype: string, converter: number) {
         // (T329.2.2: open still where the engine reads the stretch held from it)
         if (!hold) close();
         await written(folder, "tokenizer.bin", (target) => put(target, tokenizer, 0));
+        if (head) await written(folder, "head.bin", (target) => put(target, head, 0));
         await written(folder, "manifest.json", (target) => put(target, manifestBytes(manifest), 0));
         const size = handle ? handle.getSize() : (await (await folder.getFileHandle("model.bin")).getFile()).size;
         if (size !== manifest.bytes) throw new Error(`the origin private file system holds ${size} of ${manifest.bytes} bytes after writing`);
