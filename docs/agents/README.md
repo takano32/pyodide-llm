@@ -4,6 +4,7 @@
 
 ## 現行の詳細（AGENTS.md から分割）
 
+- [documentation.md](documentation.md) — ドキュメントの配置・更新タイミング・書き方・検証ルール
 - [workflow.md](workflow.md) — 作業の決まり・持ち主の指示
 - [policy.md](policy.md) — プロジェクトの目的と方針（方針 1〜10）
 - [structure.md](structure.md) — 現在の構成（製品・試験・道具）

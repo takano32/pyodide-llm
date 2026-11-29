@@ -24,6 +24,7 @@ npm run types && npm run build && npx tsx tests/dist-check.ts
 
 | ファイル | 内容 |
 |---|---|
+| [docs/agents/documentation.md](docs/agents/documentation.md) | ドキュメントの配置・更新・書き方・検証ルール |
 | [docs/agents/workflow.md](docs/agents/workflow.md) | 作業の決まり・持ち主の指示・並列/直列・bun |
 | [docs/agents/policy.md](docs/agents/policy.md) | プロジェクトの目的と方針（方針 1〜10） |
 | [docs/agents/structure.md](docs/agents/structure.md) | 現在の構成（製品・試験・道具の配置） |
