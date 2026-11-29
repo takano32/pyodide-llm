@@ -39,12 +39,22 @@ const PROMPT_COUNTS = [1, 16, 64];
  * place) checks the shaders against JavaScript and times nothing: its times are no GPU's, and they took about 4
  * minutes a browser (the owner, 2026-09-27: what CI needs to know is that the GPU's path works). The timings are for a
  * real GPU, on the owner's devices. */
-export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback">, models: GpuModel[]): GpuPlanned[] {
+const QUICK_PROMPT_COUNTS = [16, 64];
+
+export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback">, models: GpuModel[], full = false): GpuPlanned[] {
   const check: GpuPlanned = { name: "the shaders against JavaScript", message: { step: "check" } };
   // T263: a NaN and infinities through this device's arithmetic, stores and conversions to float16 (a dispatch or two:
   // on a fallback adapter too, which says what CI's software adapters do)
   const nan: GpuPlanned = { name: "NaN and infinities", message: { step: "nan" } };
   if (fallback) return [check, nan];
+  // Quick default: correctness + NaN/Inf + layer decode + device ceilings + prompt prefill (16 & 64 tokens).
+  // Check "GPU: full breakdown (slower)" (or ?gpuFull=1) for all micro-benchmarks (bandwidth, token, layer steps, generate, overhead, ternary).
+  if (!full) {
+    return [check, nan,
+      { name: "a layer of a token", message: { step: "layer" } },
+      { name: "the device's ceilings", message: { step: "ceilings" } },
+      { name: "a prompt all at once", message: { step: "prompt", counts: QUICK_PROMPT_COUNTS } }];
+  }
   return [check, nan,
     // the GPU section of T94's stage 0, step by step as /gpu-test/ ran it
     ...BANDWIDTHS.map(([model, matrix]): GpuPlanned => ({ name: bandwidthName(model, matrix), message: { step: "bandwidth", shape: matrixOf(model, matrix) } })),

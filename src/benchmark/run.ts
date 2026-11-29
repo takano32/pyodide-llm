@@ -6,7 +6,7 @@ import { cpuSpeed, CPU_SPEED_KEY, gpuMarkdown, memoryResult, STATE } from "../be
 import { $, parameters, ALL, told } from "./dom.ts";
 import { SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
-import { gpuRewritten, results, runAt, runBegan, runEnded, sectionAt, sectionBegan, sectionEnded } from "./running.ts";
+import { current, gpuRewritten, results, runAt, runBegan, runEnded, sectionAt, sectionBegan, sectionEnded } from "./running.ts";
 import { parts, rendered, clock, staged, ticked, endWorkers, stalled } from "./section.ts";
 import { device, cpu } from "./cpu.ts";
 import { modelSection } from "./model.ts";
@@ -23,11 +23,15 @@ async function runSections(names: readonly Name[]) {
   const buttons = [$("run-all"), ...Object.values(parts).map((p) => p.run)] as HTMLButtonElement[];
   buttons.forEach((b) => (b.disabled = true));
   told({ done: false });
-  $("overall").hidden = names.length < 2;
+  const multi = names.length > 1;
+  $("overall").hidden = !multi;
+  $("overall-bar").hidden = !multi;
+  $("overall-jump").hidden = !multi;
+  $("overall-fill").style.width = "0%";
   const tick = setInterval(ticked, 1000);
   awake.start();
   for (const name of names) {
-    const { state, progress, out } = parts[name];
+    const { section, state, progress, out } = parts[name];
     state.className = "state";
     state.textContent = "running...";
     out.innerHTML = "";
@@ -35,6 +39,7 @@ async function runSections(names: readonly Name[]) {
     staged(name, { stage: "starting" });
     progress.box.hidden = false;
     ticked();
+    if (multi) section.scrollIntoView({ behavior: "smooth", block: "start" });
     let result: Result;
     const stall = stalled();
     try {
@@ -74,12 +79,20 @@ async function runSections(names: readonly Name[]) {
   }
   clearInterval(tick);
   awake.stop();
-  if (names.length > 1) $("overall").textContent = `${names.length} sections in ${clock(performance.now() - runAt)}`;
+  if (multi) {
+    $("overall").textContent = `${names.length} sections in ${clock(performance.now() - runAt)}`;
+    $("overall-fill").style.width = "100%";
+    $("overall-jump").hidden = true;
+    document.querySelector(".report")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   buttons.forEach((b) => (b.disabled = false));
   runEnded();
   told({ done: true });
 }
 $("run-all").onclick = () => runSections(ALL);
+$("overall-jump").onclick = () => {
+  if (current) parts[current].section.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 // T192: where the clipboard refuses (or there is none), say so and select the whole for copying by hand: on a
 // device with a GPU the report is mostly too long for the link, and the issue then asks for it to be pasted
 function toClipboard() {

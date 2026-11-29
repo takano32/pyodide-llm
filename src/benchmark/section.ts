@@ -16,7 +16,7 @@ import type { ModelWorker } from "../runtime/contracts/messages.ts";
 // the section found. T643.14: made here, once, as the page's sections are; the other parts read them (run.ts gives each
 // Run button what it does)
 type Progress = { box: HTMLElement; bar: HTMLElement; fill: HTMLElement; stage: HTMLElement; elapsed: HTMLElement };
-type Part = { run: HTMLButtonElement; state: HTMLElement; progress: Progress; out: HTMLElement };
+type Part = { section: HTMLElement; run: HTMLButtonElement; state: HTMLElement; progress: Progress; out: HTMLElement };
 function partOf(section: HTMLElement): Part {
   const head = document.createElement("div");
   head.className = "head";
@@ -37,7 +37,7 @@ function partOf(section: HTMLElement): Part {
   const out = document.createElement("div");
   out.className = "out";
   section.append(box, out);
-  return { run, state, progress, out };
+  return { section, run, state, progress, out };
 }
 // (every name of SECTIONS has its section: tests/bench.ts holds benchmark.astro's sections to SECTIONS, T643.16)
 export const parts: Readonly<Record<Name, Part>> = Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[data-section]")]
@@ -72,22 +72,35 @@ export const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 };
+let activeStage = "";
+let activeFraction = 0;
+
 export function staged(name: Name, { stage, at, of, part = 0 }: Staged) {
   const p = parts[name].progress;
   const counted = Boolean(at && of);
+  const fraction = counted ? Math.min(1, (at! - 1 + Math.min(1, part)) / of!) : 0;
   p.bar.classList.toggle("unknown", !counted);
-  p.fill.style.width = counted ? `${(100 * Math.min(1, (at! - 1 + Math.min(1, part)) / of!)).toFixed(1)}%` : "";
+  p.fill.style.width = counted ? `${(100 * fraction).toFixed(1)}%` : "";
   if (counted) p.bar.setAttribute("aria-valuenow", String(Math.round((100 * (at! - 1)) / of!)));
   else p.bar.removeAttribute("aria-valuenow");
-  p.stage.textContent = counted ? `${at} / ${of} · ${stage}` : stage;
+  const label = counted ? `${at} / ${of} · ${stage}` : stage;
+  p.stage.textContent = label;
+  if (name === current) {
+    activeStage = label;
+    activeFraction = fraction;
+    ticked();
+  }
 }
 export function ticked() {
   if (!current) return;
   const now = performance.now();
   parts[current].progress.elapsed.textContent = clock(now - sectionAt);
   if (runNames.length > 1) {
+    const idx = runNames.indexOf(current);
     const title = document.querySelector(`section[data-section="${current}"] h2`)?.textContent;
-    $("overall").textContent = `Section ${runNames.indexOf(current) + 1} / ${runNames.length} · ${title} · ${clock(now - runAt)} in all`;
+    const detail = activeStage ? ` (${activeStage})` : "";
+    $("overall").textContent = `Section ${idx + 1} / ${runNames.length} · ${title}${detail} · ${clock(now - runAt)} in all`;
+    $("overall-fill").style.width = `${(100 * ((idx + activeFraction) / runNames.length)).toFixed(1)}%`;
   }
 }
 
