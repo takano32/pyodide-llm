@@ -1,14 +1,14 @@
-"""The ledger: TASKS.md holds the tasks still moving, docs/tasks/ the ones done.
+"""The ledger: TASKS.md holds the tasks still moving, tasks/ the ones done.
 
 TASKS.md is read by people and agents alike, and at 4.5 MB nobody could read it
 any more (2026-10-15, the owner: split it, keep a table of contents). So a task
-that is done leaves TASKS.md for a file of its own, docs/tasks/T<number>.md (a
+that is done leaves TASKS.md for a file of its own, tasks/T<number>.md (a
 subtask stays in its parent's file: T329.2 goes to T329.md), and two tables of
 contents are made from the headings, never written by hand:
 
   - the head of TASKS.md: every task still in it, in the order of the file,
     with its state;
-  - docs/tasks/README.md: every task in docs/tasks/, by number.
+  - tasks/README.md: every task in tasks/, by number.
 
     python tests/ledger.py split      move the tasks that are done (once more
                                       whenever tasks are done) and remake both
@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "TASKS.md"
-TASKS = ROOT / "docs" / "tasks"
+TASKS = ROOT / "tasks"
 INDEX = TASKS / "README.md"
 
 HEADING = re.compile(r"^### (T\d+(?:\.\d+)*)\b")
@@ -69,7 +69,7 @@ def done(heading):
     if not m:
         return False
     s = state_of(heading).lstrip("*")
-    return s.startswith("完了") or m.group(1) in OLDER_DONE
+    return s.startswith(("完了", "反映済み")) or m.group(1) in OLDER_DONE
 
 
 def parent(number):
@@ -108,7 +108,7 @@ def todo_toc(lines):
         if m:
             rows.append(f"- {m.group(1)} {title(line)} — {short(state_of(line))}")
     return [TOC_BEGIN, "## 目次（動いているタスク）", "",
-            "済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。", "",
+            "済んだタスクは [tasks/](tasks/README.md) に 1 つずつのファイルで。", "",
             *rows, TOC_END, ""]
 
 
@@ -192,7 +192,7 @@ def check():
     if lines != with_toc(lines):
         wrong.append("TASKS.md's table of contents")
     if INDEX.exists() and INDEX.read_text() != index_text():
-        wrong.append("docs/tasks/README.md")
+        wrong.append("tasks/README.md")
     still = [HEADING.match(l).group(1) for l in lines if done(l)]
     if still:
         wrong.append(f"done tasks still in TASKS.md ({', '.join(still[:5])})")
