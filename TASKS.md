@@ -81,7 +81,7 @@
 - T615 [追加][モデル] Mamba2 の層（PLaMo 2・Nemotron-Nano-9B-v2-Japanese） — 未着手
 - T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 反映済み
 - T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 未着手
-- T619 [追加][モデル] LFM3（lfm3） — 未着手
+- T619 [追加][モデル] LFM3（lfm3） — 反映済み
 - T655 [改善][モデル] モデルが自分で開く複数トークンの考えの印を追う（PLaMo 3 の考える形の上限） — 反映済み
 - T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 反映済み
 - T664 [調査][モデル] plamo-translate-desktop から取り込むものの洗い出しと順 — 調べは完了
@@ -831,7 +831,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - 層の小さな違いと `qwen.tiktoken` のトークナイザ。開くもの: rinna/nekomata-7b(-instruction)（Q8_0 8.21 GB）。14B は上限を越える。古いので勧めは低い。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
-### T619 [追加][モデル] LFM3（lfm3） — 状態: 未着手（2026-11-26、持ち主の決め: 起こす）。前の状態: 候補（2026-10-30、T591 から。規模 中）
+### T619 [追加][モデル] LFM3（lfm3） — 状態: 反映済み（2026-11-29: `engine/layout.py` に `lfm3`（`SHORT_CONVOLUTION` + `PROPORTIONAL` RoPE + `local` + `head_gate` + サンドイッチ RMSNorm）、`convert/families/lfm3.py`、`contracts/form.ts`、`README.md`、`tests/test_lfm3.py` を追加し float32/int8 で float64 参照実装と一致を確認）。前の状態: 未着手（2026-11-26、持ち主の決め: 起こす）
 - LiquidAI の LFM3-1.7B は新しい model_type `lfm3`（畳み込みに、窓と head の一部を回す attention）。ja の順位に入る世界のモデル。LFM2 の層と Spark の部分の回転の組み合わせで書ける見込み。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 

@@ -421,6 +421,19 @@ def lfm2(d):
             *gated_ffn(d), Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
 
 
+def lfm3(d):
+    """An LFM3 (T619: Liquid AI's LFM3-1.7B): an LFM2's convolution and attention layers with a per-head sigmoid
+    output gate (head_gate, as a Spark-X2.5's) and sandwich RMSNorms after each operator and FFN
+    (rms_att_post_weight, rms_ffn_post_weight, as a Gemma 3's)."""
+    return [*embedding(d), d.stack("rms_att_weight", VECTOR, EVERY, d.dim), *attention(d),
+            d.stack("head_gate", MATRIX, ATTENDING, d.n_heads, d.dim), *head_norms(d),
+            d.stack("win", MATRIX, STATEFUL, 3 * d.dim, d.dim), d.stack("conv", VECTOR, STATEFUL, d.convolution["taps"], d.dim),
+            d.stack("wout", MATRIX, STATEFUL, d.dim, d.dim),
+            d.stack("rms_att_post_weight", VECTOR, EVERY, d.dim),
+            *gated_ffn(d), d.stack("rms_ffn_post_weight", VECTOR, EVERY, d.dim),
+            Row("rms_final_weight", VECTOR, (d.dim,)), *rope_tables(d), *classifier(d)]
+
+
 def gemma3(d):
     """A Gemma 3 (T261): a Llama's tensors with the norms of the heads of q and k (a Qwen3's), and a second norm in each
     half of a layer, of what the attention and the FFN give before it joins the stream. One pair of RoPE tables, of the
@@ -597,6 +610,8 @@ LAYOUTS["bitnet"] = LAYOUTS["llama"]._replace(rows=bitnet, activation=RELU2)
 LAYOUTS["phi3"] = LAYOUTS["llama"]._replace(rope=PARTLY)
 # T616: StableLM (LayerNorm, partial RoPE, SwiGLU, optional q/k/v biases and parallel residual)
 LAYOUTS["stablelm"] = Layout(stablelm, rope=PARTLY, layer_norm=True, gated_ffn=True, activation=SILU)
+# T619: LFM3 (short convolutions + sliding/full attention + per-head sigmoid output gate + sandwich norms + proportional RoPE)
+LAYOUTS["lfm3"] = Layout(lfm3, stateful=SHORT_CONVOLUTION, rope=PROPORTIONAL, local=True)
 
 
 def layout_of(arch):
