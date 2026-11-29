@@ -7,7 +7,7 @@ import { gpuFor, recalled, remember, threadsFor } from "./remembered.ts";
 import { loads, model, opensWith } from "./model.ts";
 import { stillKept } from "./list.ts";
 import { show } from "./settings.ts";
-import { root, worker } from "./receiver.ts";
+import { loadingAwake, root, worker } from "./receiver.ts";
 import { urlLooked } from "./choose.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 
@@ -18,6 +18,7 @@ import type { ToWorker } from "../runtime/contracts/messages.ts";
   }
   // (T505.3: a repository of ?hf= is looked at for the file that is its model, where the URL names none)
   if (await urlLooked() && loads === 1) {
+    loadingAwake.start();
     worker.postMessage({ type: "init", root, search: location.search, model: weighed(model), load: loads, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
   }
 })();

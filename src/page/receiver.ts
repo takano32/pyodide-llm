@@ -1,4 +1,5 @@
 // src/page/receiver.ts (T355): the worker, once the page is isolated or will not be, and what the page does with each
+import { wakeKeeper } from "../benchmark/wake.ts";
 // of its reports. This module waits at its top level: whatever imports it runs after that wait, and the parts that
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
 import { memoryFailure } from "../models.ts";
@@ -75,7 +76,10 @@ function heardBench(data: Bench) {
   statusText.textContent = `${model.name} · benchmark done`;
   run.disabled = false;
 }
+export const loadingAwake = wakeKeeper({ document, navigator });
+
 function heardReady(data: Ready) {
+  loadingAwake.stop();
   becameReady(data);
   if (aloneOnReady?.load === data.load) rememberAlone(model, aloneOnReady.alone);
   aloneOnReady = undefined;
@@ -156,6 +160,8 @@ function heardError(data: Failed) {
   if (data.reloading) console.warn(data.message);
   else console.error(`worker error (weights memory ${data.weights} bytes):`, data.stack);
   // (a round that failed ends the benchmark; T156: a model the worker loads again on the CPU is not ready)
+  if (data.reloading) loadingAwake.start();
+  else loadingAwake.stop();
   failed(Boolean(data.reloading));
   // Pyodide that never finishes loading under the service worker (iOS Safari, 2026-09-25: its NumPy step): once,
   // the page goes on without the worker, which is the one-core version the site runs on anyway (policy 6)

@@ -11,7 +11,7 @@ import { type Model, type Unlisted, chose, loads, model, opensWith } from "./mod
 import { keepsHere, keptAsBlocks, keptEntries, stillKept } from "./list.ts";
 import { show } from "./settings.ts";
 import { message } from "./draw.ts";
-import { root, worker } from "./receiver.ts";
+import { loadingAwake, root, worker } from "./receiver.ts";
 import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
@@ -189,6 +189,7 @@ function chooseModel(chosen: Model, kept: boolean) {
   $("load").classList.remove("measured");
   ($("load") as HTMLDetailsElement).open = false;
   // search: this may reach the worker before init does, while the page looks at what is kept (T116)
+  loadingAwake.start();
   worker.postMessage({ type: "load", root, search: location.search, model: weighed(model), load, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
 }
 select.onchange = chooseSelected;
