@@ -141,7 +141,7 @@ const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translat
           <label class="switch"><input type="checkbox" data-switch="relaxed" /> relaxed SIMD, 7-bit activations</label>
           <label class="switch"><input type="checkbox" data-switch="sampler" /> sampling in the kernel</label>
           <!-- T98: the weights of a model converted in this browser (?bits=), the URL again the state -->
-          <p class="hint">Weights of a model converted from Hugging Face: six bits take 7/9 of int8's memory and write about half as fast. Automatic keeps int8 unless it does not fit.</p>
+          <p class="hint">Weights of a model converted from Hugging Face: six bits take 7/9 of int8's memory and write about half as fast. Automatic keeps int8 unless it does not fit (ternary and 1-bit models keep their own weights).</p>
           <label class="switch"><input type="radio" name="bits" value="" /> automatic</label>
           <label class="switch"><input type="radio" name="bits" value="8" /> int8</label>
           <label class="switch"><input type="radio" name="bits" value="6" /> 6 bits</label>
