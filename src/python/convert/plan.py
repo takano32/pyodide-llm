@@ -204,7 +204,7 @@ def checkpoint_form(config, source):
     return form
 
 
-def conversion_plan(header, form, prefix, rotary=0, scale=1.0):
+def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
     """For every row of the checkpoint (engine/layout.py's tensor_rows()), in file order: the tensors of the Hugging
     Face checkpoint it is made of, in order, as (name, transform); None instead of a list stands for a RoPE table,
     and CODES for the codebooks of llama.cpp's blocks (T363: made(), below, has the values of both).
@@ -214,7 +214,7 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0):
     form = form_of(form)
     arch, d = form["arch"], Dims(header, form)
     rows = d.rows()
-    sources = of_layout(arch).sources(d, prefix, rotary)
+    sources = (family or of_layout(arch)).sources(d, prefix, rotary)
     if scale != 1.0:
         if {"bq", "q_norm"} & {row.name for row in rows}:
             # a norm of q's heads undoes whatever q was multiplied by, and a bias of q would have to be multiplied too:
@@ -245,7 +245,7 @@ def model_plan(config, source, header, form):
     of each layer's, where the family's layers differ in it) and what q is multiplied by are its family's to say."""
     family = family_of(config)
     rotary = family.turns(config) if family.turns else rotary_dim(config) if family.partly else 0
-    return conversion_plan(header, form, name_prefix(source, form["arch"]), rotary, family.scale(config))
+    return conversion_plan(header, form, family.prefix(source), rotary, family.scale(config), family=family)
 
 
 def made(config, header, plan, index):

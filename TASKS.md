@@ -80,7 +80,7 @@
 - T585 [その他][運用] bun の未対応を上流（oven-sh/bun）に PR で出す — 未着手
 - T615 [追加][モデル] Mamba2 の層（PLaMo 2・Nemotron-Nano-9B-v2-Japanese） — 未着手
 - T616 [追加][モデル] stablelm の家族（Japanese StableLM 3B） — 反映済み
-- T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 未着手
+- T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 反映済み
 - T619 [追加][モデル] LFM3（lfm3） — 反映済み
 - T655 [改善][モデル] モデルが自分で開く複数トークンの考えの印を追う（PLaMo 3 の考える形の上限） — 反映済み
 - T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 反映済み
@@ -827,7 +827,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - LayerNorm・head の 25% を回す・SwiGLU。開くもの: japanese-stablelm-3b-4e1t の base と instruct（Q8_0 2.97 GB）、JSLM2 1.6B（ゲート付き）。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
-### T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 状態: 未着手（2026-11-26、持ち主の決め: 起こす）。前の状態: 候補（2026-10-30、T591 から。規模 中）
+### T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 状態: 反映済み（2026-11-29: `convert/families/qwen1.py`（`model_type: "qwen"`・fused `c_attn` + bias・`mlp.w2` ゲート/`mlp.w1` アップ・GGUF 対応）と `convert/vocabulary.py` の `qwen.tiktoken` 読み手（`bytebpe` + `qwen` pretokenizer）を追加し、`tests/test_qwen1.py` で float64 参照実装との一致と tiktoken BPE 往復を検証）。前の状態: 未着手（2026-11-26、持ち主の決め: 起こす）
 - 層の小さな違いと `qwen.tiktoken` のトークナイザ。開くもの: rinna/nekomata-7b(-instruction)（Q8_0 8.21 GB）。14B は上限を越える。古いので勧めは低い。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 

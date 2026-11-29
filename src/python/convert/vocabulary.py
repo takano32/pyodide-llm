@@ -1,6 +1,7 @@
 # A model's vocabulary, read (T640.1): what each kind of tokenizer file gives the conversion, as one value. The
 # conversion (convert/conversion.py) reads the vocabulary first, and the rules of how a text begins and where an
 # answer stops (convert/beginning.py) read only this value.
+import base64
 import json
 import math
 import struct
@@ -8,7 +9,7 @@ from typing import NamedTuple
 
 from convert.template import config_token
 from convert.gguf import gguf_tokenizer
-from engine.tokenizer import PLAMO_SPECIAL
+from engine.tokenizer import PLAMO_SPECIAL, byte_chars
 from convert.tokenizer import (Later, Only, described_options, marks_past, prefixed_texts, sentencepiece_charsmap, sentencepiece_options,
                                sentencepiece_pieces, sentencepiece_specials, tokenizer_bin, tokenizer_json_charsmap,
                                tokenizer_json_options, tokenizer_json_pieces, with_a_row, written_out)
@@ -149,14 +150,48 @@ def plamo(data, vocab_size, said, last):
 
 # the kind of a tokenizer file -> what reads it: (its bytes, config.json's vocab_size, the tokenizer_config.json read,
 # last) -> a Vocabulary. A GGUF's vocabulary is gguf_vocabulary()'s (its kinds are convert/gguf.py's GGUF_VOCABULARIES)
-VOCABULARIES = {"tokenizer.json": tokenizer_json, "sentencepiece": sentencepiece, "tokenizer.jsonl": plamo}
+
+QWEN_TIKTOKEN_SPECIALS = ("<|endoftext|>", "<|im_start|>", "<|im_end|>") + tuple(f"<|extra_{i}|>" for i in range(205))
+
+
+def qwen_tiktoken(data, vocab_size, said, last):
+    """T618: the vocabulary of Qwen v1's qwen.tiktoken (base64_bytes rank per line), read by the engine's bytebpe
+    with the qwen pretokenizer. Ranks map to -float(rank) so lower-rank merges win first."""
+    byte_to_char = byte_chars()
+    ranked = {}
+    for line in bytes(data).decode("utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise ValueError(f"qwen.tiktoken has a malformed line: {line[:80]}")
+        raw = base64.b64decode(parts[0])
+        rank = int(parts[1])
+        ranked[rank] = "".join(byte_to_char[b] for b in raw)
+    if not ranked:
+        raise ValueError("qwen.tiktoken is empty.")
+    n_base = max(ranked) + 1
+    pieces = [(ranked[i], -float(i), True) if i in ranked else ("", -1e9, False) for i in range(n_base)]
+    specials = []
+    for sp in QWEN_TIKTOKEN_SPECIALS:
+        if len(pieces) >= vocab_size:
+            break
+        pieces.append((sp, -1e9, False))
+        specials.append(sp)
+    options = {"tokenizer_kind": "bytebpe", "pretokenizer": "qwen"}
+    return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, specials, [],
+                      named_bos(pieces, said), {})
+
+
+VOCABULARIES = {"tokenizer.json": tokenizer_json, "sentencepiece": sentencepiece, "tokenizer.jsonl": plamo, "tiktoken": qwen_tiktoken}
 
 
 def vocabulary_kind(name):
     """The kind of a tokenizer file by its name: a .json is a tokenizer.json, a .jsonl PLaMo's tokenizer.jsonl (T649.1),
     anything else a sentencepiece model."""
     name = name.lower()
-    return "tokenizer.json" if name.endswith(".json") else "tokenizer.jsonl" if name.endswith(".jsonl") else "sentencepiece"
+    return "tokenizer.json" if name.endswith(".json") else "tokenizer.jsonl" if name.endswith(".jsonl") else "tiktoken" if name.endswith(".tiktoken") else "sentencepiece"
 
 
 def vocabulary_of(data, name, vocab_size, tokenizer_config=None, last=True):
