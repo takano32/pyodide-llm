@@ -54,9 +54,6 @@ export const REASONS = {
   // (T382: a fact of the model each, in aloneFactsUnfit()'s order; layers that keep a state are "stateful" above. A
   // model with one of these that is too large to hold twice (Pythia 6.9B, Qwen3.5 4B and 9B of the list) goes on the CPU
   // alone: the GPU alone has no steps made for them. The reasons are read as yes or no, and by the tests)
-  alonePositions: "a table of positions is not on the GPU alone yet",
-  aloneFfn: "an FFN without a gate is not on the GPU alone yet",
-  aloneNorms: "LayerNorms are not on the GPU alone yet",
   // (T261; T334.3: a SiLU's or a GELU's are, a Gemma 3's and 4's, and their layers that attend a window; T344: the exact
   // GELU too, a Spark-X2.5's: a BitNet's squared ReLU is what reads this)
   aloneActivation: "a gate of the FFN that is neither SiLU's nor GELU's is not on the GPU alone",

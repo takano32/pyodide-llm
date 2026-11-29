@@ -131,7 +131,7 @@ export function gpuBytes(header: Header, { dtype = "int8", ...form }: GpuForm & 
   };
   const matrices = Object.entries(roles).reduce((sum, [name, weights]) => sum + ofKind(name, weights), 0);
   const layerBytes = matrices + layers * 2 * dim * 4 + 2 * keptWidths.reduce((sum, width) => sum + width, 0) * seqLen * 2 + held;
-  const tables = ofKind("token_embedding_table", [vocab * dim]) + (signedVocab > 0 ? 0 : ofKind("wcls", [vocab * dim]));
+  const tables = ofKind("token_embedding_table", [vocab * dim]) + (signedVocab > 0 ? 0 : ofKind("wcls", [vocab * dim])) + (architectureOf(form.arch ?? "llama").positions ? seqLen * dim * 4 : 0);
   // (RoPE's table of the widest heads: T331, a Gemma 4's are its wide ones'; one table alone, T334.4's review: a local
   // layer's second one (a Gemma 3's or 4's, about 4 MiB of an E2B's) is not counted)
   return layerBytes + tables + seqLen * Math.max(form.head_dim || dim / heads, form.wide?.head_dim ?? 0) * 4 + 3 * vocab * 4;
@@ -278,12 +278,9 @@ export const isGated = (activation: Activation): activation is Gated => (GATED a
  * layers; the rest are its architecture's line). Apart from gpuOnlyUnfit() so that a set of facts no architecture of
  * the table has can be asked too (the tests). (T271.4: a gate of the attending layers' output is a token's layer's now,
  * a Qwen3.5's; T344: and a Spark-X2.5's gate of its heads) */
-export function aloneFactsUnfit({ stateful, positions, gatedFfn, layerNorm, activation }:
+export function aloneFactsUnfit({ stateful, activation }:
   Pick<Architecture, "positions" | "gatedFfn" | "layerNorm" | "activation"> & { stateful: boolean }) {
   if (stateful) return REASONS.stateful;
-  if (positions) return REASONS.alonePositions;
-  if (!gatedFfn) return REASONS.aloneFfn;
-  if (layerNorm) return REASONS.aloneNorms;
   // T261: an activation none of the GPU's gates has (GATED above), whatever it is (a BitNet's squared ReLU).
   // T334.3: a Gemma 3's and a Gemma 4's GELU gate and their layers that attend a window are the GPU alone's too (its
   // layers are the same shaders as the prompts' and the steps' beside the CPU, T261.4: what differs is where the weights
@@ -345,7 +342,8 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   // (a joined matrix's parts start where the device binds: the values a row's bytes on, the scales four bytes a group.
   // T634.3: the bytes on the GPU, the packing it is held as there's: binary's are ternary's codes, twice its own)
   const heldOnGpu = PACKED[held.as];
-  const starts = [qDim * dim, (qDim + kvDim) * dim, hidden * dim];
+  const gated = architectureOf(form.arch ?? "llama").gatedFfn;
+  const starts = gated ? [qDim * dim, (qDim + kvDim) * dim, hidden * dim] : [qDim * dim, (qDim + kvDim) * dim];
   if (!own.length && starts.some((weights) => heldOnGpu.rowBytes(weights) % BINDS_AT || ((weights / packing.group) * 4) % BINDS_AT)) return REASONS.aloneStarts;
   // (T271.4: and a Qwen3.5's linear-attention layers' matrices, each one piece: a token's layer reads them whole.
   // T641.3: every matrix of the kinds' own, kinds.ts's gpu.alone: an attending layer's are within the joined ones above)
@@ -356,7 +354,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   const kinds = aloneKinds(sizes);
   // (T334.4: each layer's of its own sizes)
   const layerMatrices = sizes.kinds.flatMap((kind, l) => Object.values(LAYER_KINDS[kind as LayerKind].gpu?.alone?.matrices(sizes, form, l) ?? {}) as number[]);
-  if ([(qDim + 2 * kvDim) * dim, 2 * hidden * dim, dim * Math.max(qDim, hidden), ...layerMatrices]
+  if ([(qDim + 2 * kvDim) * dim, (gated ? 2 : 1) * hidden * dim, dim * Math.max(qDim, hidden), ...layerMatrices]
     .some((weights) => rowBytes(weights) > binds)) return REASONS.alonePast;
   // (T573: nor a linear-attention layer whose state alone is past a buffer: the GPU binds a place's state whole)
   if (kinds.some(({ alone }) => (alone.state?.(sizes) ?? 0) > binds)) return REASONS.aloneState;

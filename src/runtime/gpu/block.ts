@@ -103,6 +103,7 @@ type Block = {
   embedRows: GPUComputePipeline | null;
   ids: GPUBuffer | null;
   embedGroups: GPUBindGroup[] | null;
+  positionsBias: Added | undefined;
   layers: Layer[] | null;
   cache: Kept | null;
   // T568.2: what each kind the model's layers are of made of a block (gpu/kinds.ts: its shaders, its buffers, its
@@ -213,6 +214,10 @@ async function prepare(m: Model) {
     embedGroups = m.weights.tables!.embedding.map((piece) => bind(m, embedRows!,
       [piece.values, piece.scales, ids!, x, uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))]));
   }
+  // T294: GPT-2's learned positions added to the embedded rows on the GPU alone (as tokens.ts adds a single token's)
+  const positionsBias: Added | undefined = plan.direct && m.weights.positions
+    ? { group: bind(m, add, [x, m.weights.positions, uniform(m, new Uint32Array([plan.dim, 0, plan.dim, 0])), step]), x: Math.ceil(plan.dim / 64) }
+    : undefined;
   // (T271.1: the embedding of a rotated basis holds R^-1 of its rows: turned back here, where the GPU embeds them)
   const unrotateRows = plan.direct && rotate ? { pipeline: rotate.unrotate, group: bind(m, rotate.unrotate, [x, m.weights.signs![plan.dim],
     uniform(m, new Uint32Array([plan.dim, plan.dim, plan.rotated!.block, 0]))]), x: plan.dim / plan.rotated!.block } : null;
@@ -236,7 +241,7 @@ async function prepare(m: Model) {
   m.block = { norm, headNorm, add, rope, activation, quantize, normAdd: normAdd ?? null, x, xb, q, k, v, gate, up, ffnInput, xq, xs, angles, anglesLocal, step,
     readback, rows, turns, turnsLocal, angleHeads, ropeOf, activationGroup, quantizeXb, quantizeHeads, quantizeFfn, quantizeGate, quantizing, rotate, unrotateRows,
     ones, perLayer, scale,
-    embedRows, ids, embedGroups,
+    embedRows, ids, embedGroups, positionsBias,
     // (bindLayers() and grow())
     layers: null, cache: null, kinds, states, stateBytes,
     products: ([["wq", xb, q, false, quantizeXb], ["wk", xb, k], ["wv", xb, v], ["wo", xb, x, true, quantizeAttention],
@@ -401,7 +406,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   const { device, plan } = m;
   // (T378.4: this module's record taken apart once: the layers' loop below reads locals. The cache after grow())
   const { norm, add, activation, normAdd, x, angles, anglesLocal, step, rows, turns, turnsLocal, ids, activationGroup, quantizeXb,
-    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, layers, angleHeads, perLayer, scale } = m.block;
+    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, angleHeads, perLayer, scale } = m.block;
   // (T334.1: a token's angles of a table are as many as its layers' heads have)
   const [head, headLocal] = angleHeads, half = head / 2, halfLocal = headLocal / 2;
   // the rows forward.ts embedded (dense), and the angles of their positions (the tables forward.ts has); views of just
@@ -445,6 +450,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   // a bias added to a matrix's output (T153: Qwen2's q, k and v; T154: GPT-2's and GPT-NeoX's every matrix's)
   const biased = (bias: Added | undefined) => bias && dispatch(pass, add, bias.group, bias.x, count);
   embedGroups?.forEach((group) => dispatch(pass, embedRows!, group, 1, count));
+  biased(positionsBias);
   if (unrotateRows) dispatch(pass, unrotateRows.pipeline, unrotateRows.group, unrotateRows.x, count);
   // (T334.1: a Gemma 4's inputs of every layer, of the embedded rows and the table's)
   if (perLayer) {

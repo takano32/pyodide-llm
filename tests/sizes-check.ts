@@ -170,11 +170,11 @@ const KINDS = { attention: plain, echo };
   const header = [2048, 8192, 16, 32, 8, 128256, 4096], [dim, hidden, layers] = header;
   // (T271.4: and the gate of the attention's output, a matrix as wide as q, where the architecture has one; T344: or a
   // row a head, a Spark-X2.5's)
-  for (const [arch, { gatedFfn, gate, headGate }] of Object.entries(ARCHITECTURES)) {
+  for (const [arch, { gatedFfn, gate, headGate, positions }] of Object.entries(ARCHITECTURES)) {
     const matrices = 2 * dim * dim + 2 * (dim / 4) * dim + (gatedFfn ? 3 : 2) * hidden * dim + (!gate ? 0 : headGate ? header[3] * dim : dim * dim);
     assert.equal(layerWeightsOf(header, { arch }), layers * matrices, `${arch}: the weights of a layer's matrices, ${gatedFfn ? "three" : "two"} of the FFN`);
     for (const dtype of ["int8", "int6", "ternary"]) {
-      assert.equal(gpuBytes(header, { arch, dtype }) - gpuBytes(header, { arch: "llama", dtype }), layers * (matrices - layerWeightsOf(header, {}) / layers) * gpuWeightBytes(dtype), `${arch}, ${dtype}: on the GPU`);
+      assert.equal(gpuBytes(header, { arch, dtype }) - gpuBytes(header, { arch: "llama", dtype }), layers * (matrices - layerWeightsOf(header, {}) / layers) * gpuWeightBytes(dtype) + (positions ? header[6] * dim * 4 : 0), `${arch}, ${dtype}: on the GPU`);
     }
   }
   assert.equal(layerWeightsOf(header, { head_dim: 128 }), layers * (2 * 4096 * dim + 2 * 1024 * dim + 3 * hidden * dim), "(by the head's size where the form says one)");
@@ -201,17 +201,15 @@ const KINDS = { attention: plain, echo };
   // by the architecture's facts: RMSNorms, a gated FFN, no table of positions (T271.4: a gate of the attention's output
   // is the GPU's alone too now, a Qwen3.5's; T344: a Spark-X2.5's of its heads, and its exact GELU). T382: each fact by a reason of its
   // own, the first of them in aloneFactsUnfit()'s order (said to nobody but the tests: the worker reads yes or no)
-  const POSITIONS = "a table of positions is not on the GPU alone yet",
-    FFN = "an FFN without a gate is not on the GPU alone yet", NORMS = "LayerNorms are not on the GPU alone yet", STATE = "layers that keep a state are not on the GPU yet",
+  const STATE = "layers that keep a state are not on the GPU yet",
     ACTIVATION = "a gate of the FFN that is neither SiLU's nor GELU's is not on the GPU alone";
-  for (const [arch, { gatedFfn, layerNorm, positions, activation }] of Object.entries(ARCHITECTURES)) {
+  for (const [arch, { activation }] of Object.entries(ARCHITECTURES)) {
     const said = gpuOnlyUnfit(header, "int8", { arch }, adapter);
-    assert.equal(said, positions ? POSITIONS : !gatedFfn ? FFN : layerNorm ? NORMS : !["silu", "gelu", "gelu_erf"].includes(activation) ? ACTIVATION : null, `${arch}: ${said}`);
+    assert.equal(said, !["silu", "gelu", "gelu_erf"].includes(activation) ? ACTIVATION : null, `${arch}: ${said}`);
   }
-  // (T334.3: a Gemma 3's and a Gemma 4's GELU gate and windows, and a PLaMo 3's windows, are the GPU alone's too; T344:
-  // and a Spark-X2.5's exact GELU and gate of its heads; a BitNet's squared ReLU is not)
+  // (T294: GPT-2 and GPT-NeoX are on the GPU alone too; T334.3: Gemma 3/4 and PLaMo 3; T344: Spark-X2.5; BitNet's squared ReLU is not)
   assert.deepEqual(["llama", "gpt2", "neox", "qwen35", "lfm2", "gemma3", "gemma4", "plamo3", "spark", "bitnet"].map((arch) => gpuOnlyUnfit(header, "int8", { arch }, adapter)),
-    [null, POSITIONS, FFN, null, null, null, null, null, null, ACTIVATION]);
+    [null, null, null, null, null, null, null, null, null, ACTIVATION]);
   // (T334.3's review: a Gemma 2 passes by its architecture's facts, as the line above says, but not by its form: the cap
   // of its scores, which the converter writes, keeps it off the GPU alone before it is loaded; the name alone decides
   // nothing of it)
@@ -227,14 +225,14 @@ const KINDS = { attention: plain, echo };
   assert.equal(aloneFactsUnfit(LLAMAS), null);
   // (T261: an activation nobody named, or none, is neither a SiLU's nor a GELU's; T334.3: a GELU and local layers are the
   // GPU alone's; T344: the exact GELU too, and a BitNet's squared ReLU not)
-  for (const [fact, value, reason] of [["stateful", true, STATE], ["positions", true, POSITIONS], ["gatedFfn", false, FFN], ["layerNorm", true, NORMS],
+  for (const [fact, value, reason] of [["stateful", true, STATE], ["positions", true, null], ["gatedFfn", false, null], ["layerNorm", true, null],
     ["activation", "gelu", null], ["activation", "gelu_erf", null], ["activation", "relu2", ACTIVATION], ["activation", "relu", ACTIVATION], ["activation", undefined, ACTIVATION], ["local", true, null]]) {
     assert.equal(aloneFactsUnfit({ ...LLAMAS, [fact]: value }), reason, `a model that is a Llama but for ${fact} = ${value}`);
   }
   // (the order: the first of them that holds)
-  assert.deepEqual([aloneFactsUnfit({ stateful: true, positions: true, gatedFfn: false, layerNorm: true }),
-    aloneFactsUnfit({ ...LLAMAS, positions: true, gatedFfn: false, layerNorm: true }), aloneFactsUnfit({ ...LLAMAS, gatedFfn: false, layerNorm: true })],
-  [STATE, POSITIONS, FFN]);
+  assert.deepEqual([aloneFactsUnfit({ stateful: true, positions: true, gatedFfn: false, layerNorm: true, activation: "relu2" }),
+    aloneFactsUnfit({ ...LLAMAS, positions: true, gatedFfn: false, layerNorm: true, activation: "relu2" })],
+  [STATE, ACTIVATION]);
   // and every layer attending: the form's layers that keep a state keep the model off it, whatever its name, but for a
   // Qwen3.5's linear-attention layers (T271.4: the GPU alone keeps their state itself)
   const linear = { every: 4, key_heads: 16, value_heads: 16, key_dim: 128, value_dim: 128, conv: 4 };

@@ -37,7 +37,7 @@
 - T284 [追加][Bonsai] 27B の画像の入力（mmproj） — 未着手
 - T292 [性能][CPU] Qwen3.5 の 7 ビットの活性値（日本語で +3%） — 反映済み
 - T293 [性能][WebGPU] 2 重の線と置き場の見直し — 端末の数字待ち
-- T294 [追加][WebGPU] GPT-2・NeoX を GPU だけにも置く — 未着手
+- T294 [追加][WebGPU] GPT-2・NeoX を GPU だけにも置く — 反映済み
 - T295 [計測][WebGPU] /benchmark/ の層の表を Qwen・GPT-2 の形でも — 未着手
 - T297 [バグ][WebGPU] ベンチの検査で、隣より遠い K と V（farther）を WRONG に — 端末の数字待ち
 - T305 [追加][解析分割] BOS もダミーの空白も置かないモデル（h2o-danube3 など） — 反映済み
@@ -443,7 +443,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - T226 のレビューの勧め: 6.5 GiB の線は変えない（強い GPU の PC は GPU だけが得）。足す案: Android 以外で 8 と言う端末は 2 重の線を 4 GiB に（8 GB の PC で 2 重が落ちるかは未計測）。4 と言う端末は Qwen 系の 5 項目が CPU だけから GPU だけに変わった（Chromebook は GPU ÷ CPU が 0.53 倍だった: 止めるなら 1 条件）。T130 のレビューが広げた規則（共有でないメモリで float32 が 16 GiB に入らなければ float16、1031cdd）を残すかもここで。
 - **持ち主の決め（2026-11-26、選択肢で）**: 線は変えず、持ち主の端末（PC・Chromebook）の数字を待つ。
 
-### T294 [追加][WebGPU] GPT-2・NeoX を GPU だけにも置く — 状態: 未着手（2026-11-26、持ち主の決め: 起こす）。前の状態: 候補（2026-10-02 の洗い出しで採番。今は要るモデルが無い）
+### T294 [追加][WebGPU] GPT-2・NeoX を GPU だけにも置く — 状態: 反映済み（2026-11-29: `aloneFactsUnfit()`・`gpuOnlyUnfit()`・`gpuBytes()`・`gpu/block.ts` の `positionsBias` を対応。実 GPU 実行は push 後の CI 待ち）。前の状態: 未着手（2026-11-26、持ち主の決め: 起こす）
 - `external_tensors()` が Llama の並びしか置かない（T226）。一覧の最大（rinna 1B、Pythia 1.4B）は 2 重に入る見込み。Pythia 2.8B・6.9B が入ったので見直す。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
