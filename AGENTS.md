@@ -32,4 +32,5 @@ npm run types && npm run build && npx tsx tests/dist-check.ts
 | [docs/agents/findings.md](docs/agents/findings.md) | これまでに分かったこと（決定・実測・理由） |
 | [docs/agents/pitfalls.md](docs/agents/pitfalls.md) | 落とし穴（実際に踏んだもの） |
 | [docs/agents/verification.md](docs/agents/verification.md) | 検証手順（手元・CI・デプロイ確認） |
+| [docs/agents/sessions.md](docs/agents/sessions.md) | 過去の再開メモ・進行ログ（TASKS.md から移設） |
 | [docs/agents/README.md](docs/agents/README.md) | 全一覧と過去の蒸留復元（`history/`・`docs/notes/`） |

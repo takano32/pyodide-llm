@@ -12,6 +12,7 @@
 - [findings.md](findings.md) — これまでに分かったこと（決定・実測・理由）
 - [pitfalls.md](pitfalls.md) — 落とし穴（実際に踏んだもの）
 - [verification.md](verification.md) — 検証手順
+- [sessions.md](sessions.md) — 過去の再開メモ・Opus/Fable の回・進行ログ（TASKS.md から移設）
 
 ## 蒸留で削った記述の復元（`history/`）
 
