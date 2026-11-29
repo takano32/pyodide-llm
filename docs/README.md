@@ -1,0 +1,14 @@
+# Documentation
+
+## Technical Guides (English)
+
+- [architecture.md](architecture.md) — Engine, converter, worker, tokenizer, and model family architecture
+- [performance.md](performance.md) — CPU/WASM SIMD and browser benchmarks
+- [quantization.md](quantization.md) — Weight formats (int8, int6, ternary, 1-bit, GGUF super-blocks/IQ) and activation rounding
+- [webgpu.md](webgpu.md) — WebGPU prompt/decode pipelines, GPU-only execution, and shader inventory
+
+## Project & Agent Reference (Japanese)
+
+- [agents/README.md](agents/README.md) — Rules, design decisions, findings, pitfalls, verification, and historical distillation archives (split from [AGENTS.md](../AGENTS.md))
+- [tasks/README.md](tasks/README.md) — Completed task archives (`T1.md`–`T696.md`) and [wont-do.md](tasks/wont-do.md) (active tasks live in [TASKS.md](../TASKS.md))
+- [notes/](notes/) — Deep-dive design notes, model surveys, and per-task investigation logs

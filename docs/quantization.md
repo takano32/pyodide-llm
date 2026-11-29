@@ -312,3 +312,8 @@ multiply them: checked on CI's software adapters only. Not measured on any devic
   in no fixed direction, as much as between a float16 and a float32 KV cache.
 - The KV cache: float16 (with threads) cannot be told from float32 (llm-jp-3-150m: 29.957 against 30.094). On the
   GPU the keys and values are float16 too.
+
+## Selectable activation rounding (`?activations=`) and native K-quant super-blocks
+
+- **Activation rounding modes**: By default, relaxed SIMD int8 matmul rounds activations to 7 bits (`7`). The settings panel and URL parameter `?activations=` also allow `7-out` (8-bit on `wo`, 7-bit elsewhere), `7-down` (8-bit on `w2`, 7-bit elsewhere), and `8` (8-bit everywhere, trading speed for slightly lower perplexity on sensitive models).
+- **Native GGUF K-quant super-blocks (`Q2_K`, `Q3_K`, `Q4_K`, `Q5_K`, `Q6_K`)**: In addition to `Q2_K`, `Q4_K`, and `IQ*` blocks, `Q3_K` (110 B / 256 values), `Q5_K` (176 B), and `Q6_K` (210 B) are kept directly as super-blocks and executed by native WASM SIMD and WebGPU WGSL kernels without widening to int8.

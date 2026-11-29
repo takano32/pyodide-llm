@@ -30,7 +30,7 @@ flowchart TD
 | `src/pages/index.astro` and `src/page/` | The chat page and the modules of its script. It draws what the worker reports; the URL holds the state (`?model=`, `?hf=`, `?bits=`, `?without=` and others). |
 | `src/models.ts` | The model list: files, sizes, engine options, generation settings, chat templates. Its `DEFAULT_MODEL` is the model a first visit opens. |
 | `src/runtime/worker.ts` and `src/runtime/worker/` | The worker's window (`init()`, `generate()`, the messages) and its parts: Pyodide's loading, where the weights go, the fetching of a model's parts (this site's and Hugging Face's), the conversion, and what `/benchmark/` times. It loads Pyodide and NumPy, downloads the model in parts while Pyodide loads, and runs `generate()`. |
-| `src/python/llama2_numpy.py` | The engine. Reads llama2.c's legacy format (float32, float16, int8, 6 bits, ternary, binary: 1 bit as Q1_0 holds it; and rows in llama.cpp's blocks), the tokenizers (llama2.c's BPE, sentencepiece Unigram, byte-level BPE, PLaMo's), the architectures (Llama, Qwen2 and Qwen3 as Llamas, Qwen3.5, LFM2, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, GPT-2, GPT-NeoX), and samples. Without the kernels, NumPy does the arithmetic. |
+| `src/python/llama2_numpy.py` | The engine. Reads llama2.c's legacy format (float32, float16, int8, 6 bits, ternary, binary: 1 bit as Q1_0 holds it; and rows in llama.cpp's blocks), the tokenizers (llama2.c's BPE, sentencepiece Unigram, byte-level BPE, PLaMo's), the architectures (Llama, Qwen, Qwen2 and Qwen3 as Llamas, Qwen3.5, LFM2, LFM3, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, StableLM, GPT-2, GPT-NeoX), and samples. Without the kernels, NumPy does the arithmetic. |
 | `src/python/llama2_convert.py` | Converts a Hugging Face model (or a GGUF: Q8_0, F16, BF16, the ternary PQ2_0 and PTQ1_0, the 1-bit Q1_0, and llama.cpp's K and i quantizations) as its file arrives, and writes it into the model's memory. The same code builds the site's models (`convert_hf.py`, `quantize.py`) and converts in the browser. It also reads a model's chat template (with Pyodide's jinja2, as transformers does). |
 | `python_archive.py` | Packs the two at build time into `engine.zip` and `converter.zip`, which the worker fetches whole and unpacks in Pyodide: one request each (the converter's only when a model is first converted). The same sources give the same bytes. |
 | `src/runtime/forward.js` and `src/runtime/forward/` | One token's forward pass, and a block of prompt tokens, in JavaScript. It calls the same kernels in the same order as the Python engine would, and chooses for each block and each few tokens whether the CPU or the GPU runs them. `forward.js` is the window; the engine (`engine.js`), its software threads (`threads.js`), its GPU side (`gpuside.js`), the choice between the two (`choice.js`) and the memory a model takes (`memory.js`, `alone.js`) are the modules of `forward/`. |
@@ -97,6 +97,14 @@ used, but not kept, and is run again once the GPU is ready.
   The matrices are held twice (a step reads one copy and writes the other, so that it can be repeated if a thread
   stops in the middle of it): 38 MB for Qwen3.5 0.8B. Such a model takes its tokens in order from position 0, and
   its layers run on the CPU only.
+- An LFM3 (Liquid AI) combines LFM2's short-convolution layers with sliding-window and full attention layers,
+  per-head sigmoid output gates (`head_gate`), sandwich RMSNorms after each operator and FFN, and proportional
+  partial RoPE on full-attention layers.
+- A StableLM uses LayerNorm, partial RoPE, and SwiGLU, with optional q/k/v biases and parallel residual.
+- For non-generative typed-decision models, the engine also exposes an all-position final hidden-states path
+  (`forwardHidden()` / `hidden_states()`) skipping the classifier matmul, alongside `engine/schema_record.py`
+  (`encode_record` and option lexical rows), `engine/joint_head.py` (pure NumPy `JointSchemaHead`), and
+  auxiliary `head.bin` storage in OPFS / Cache API (`worker/head.ts`).
 - An LFM2 or LFM2.5 (Liquid AI) has convolution layers among its attention layers, in an order its `config.json`
   lists (10 of the 16 layers of LFM2.5 350M). A convolution layer multiplies two parts of a matrix's output with each
   other, runs a three-tap convolution along the tokens over each channel of the result, multiplies that by a third
@@ -141,11 +149,11 @@ copied to the other, so either can go on from any position. See [webgpu.md](webg
 
 ## The tokenizers
 
-The engine reads three kinds of tokenizer: llama2.c's BPE, sentencepiece's Unigram, and byte-level BPE (GPT-2's
+The engine reads four kinds of tokenizer: llama2.c's BPE, sentencepiece's Unigram, byte-level BPE (including `qwen.tiktoken` and GPT-2's
 kind, with the pre-tokenizers of GPT-2, SmolLM2, Qwen, Llama 3, Qwen3.5 and MiniCPM5). They are compared with the real ones (Hugging
 Face's `tokenizers` and `sentencepiece`) on every character (for sentencepiece, those of the Basic Multilingual
 Plane) and on random texts. A sentencepiece model's normalizer is its own map, carried in the converted tokenizer,
 and the added tokens of a `tokenizer.json` are read as one token wherever they are written, as the real ones do.
 The few differences known today (the space before the first word that a few tokenizers leave out and the page
 always writes, and special tokens typed in a prompt, which the page reads as text unless its chat format writes
-them) are recorded in [AGENTS.md](../AGENTS.md). Their speed is in [performance.md](performance.md#the-tokenizer).
+them) are recorded in [docs/agents/findings.md](agents/findings.md). Their speed is in [performance.md](performance.md#the-tokenizer).

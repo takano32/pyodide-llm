@@ -77,7 +77,7 @@ reports, the page keeps both and measures, as above. Chromium reports at most 8,
 there both copies may take up to 6.5 GiB, so the models of the list up to 2B keep both, and those of 3B and more do
 not.
 
-Otherwise an int8 model of the Llama family (Llama, Qwen2, Qwen3) goes on the GPU alone: the layers' matrices and the
+Otherwise an int8 model of the Llama, GPT-2, or GPT-NeoX families (Llama, Qwen2, Qwen3, GPT-2, GPT-NeoX) goes on the GPU alone: the layers' matrices and the
 embedding and classifier go to the GPU as they are converted or read, and only the norms and biases stay in the CPU's memory. The
 GPU embeds the prompt's tokens itself and keeps the keys and values; nothing but the chosen tokens comes back. Nothing
 then runs on the CPU. On a device that reports 8 there is no limit to its size, as there is none for the CPU alone (a
@@ -117,7 +117,7 @@ and 0.02 GB on the CPU's side) against 4.7 GB on the CPU alone, and Llama 3.1 Sw
   that reports less than 8 GB, or Safari for a model past 4 GB), and there the rule below keeps the model on the
   CPU: today a 6-bit model reaches the GPU in practice only when it is asked for (`?bits=6`).
 - The weights would not fit twice (in WebAssembly memory for the CPU and again on the GPU; on phones and Apple
-  devices both are the same memory), and the model cannot go on the GPU alone (above): GPT-2, GPT-NeoX and 6-bit
+  devices both are the same memory), and the model cannot go on the GPU alone (above): 6-bit
   models (Llama, Qwen2 and Qwen3 models can). Twice must fit in half of `navigator.deviceMemory`, or in 6.5 GiB
   where Chromium reports 8. A browser that does not report it (Safari, Firefox) is taken as 4 GB, so the 1B models
   stay on the CPU there. The prompts of such a model still go to the GPU where its layers alone fit in the room the
