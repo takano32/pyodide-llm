@@ -294,6 +294,32 @@ export function growMemory(memory: WebAssembly.Memory, pages: number, wide: bool
   memory.grow((wide ? BigInt(pages) : pages) as number);
 }
 
+// T327: V8 14.2 and earlier (Chrome <= 142) on arm64 Liftoff miscompiled v128.load32_splat above 4 GiB by truncating
+// the address to 32 bits. Run a 76-byte wasm canary once on a freshly allocated >4 GiB memory before loading weights;
+// shared memories require the shared+maximum import flags (7, min=1, max=PAGES_64=262144).
+const SPLAT_CANARY_PLAIN = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
+  3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
+const SPLAT_CANARY_SHARED = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 18, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 7, 1, 128, 128, 16,
+  3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
+const HIGH_SPLAT_AT = 2 ** 32 + 4096;
+export function checkHighSplats(memory: WebAssembly.Memory, shared: boolean, probe?: (at: bigint) => number) {
+  if (memory.buffer.byteLength < HIGH_SPLAT_AT + 4) return;
+  const F = new Float32Array(memory.buffer);
+  const hi = HIGH_SPLAT_AT / 4, lo = (HIGH_SPLAT_AT - 2 ** 32) / 4;
+  const savedHi = F[hi], savedLo = F[lo];
+  try {
+    F[hi] = 1.5;
+    F[lo] = 2.5;
+    const splat = probe ?? (new WebAssembly.Instance(new WebAssembly.Module(shared ? SPLAT_CANARY_SHARED : SPLAT_CANARY_PLAIN), { env: { memory } }).exports.splat as (at: bigint) => number);
+    if (splat(BigInt(HIGH_SPLAT_AT)) !== 1.5) {
+      throw new Error("This browser reads memory above 4 GB wrongly: update it.");
+    }
+  } finally {
+    F[hi] = savedHi;
+    F[lo] = savedLo;
+  }
+}
+
 /** A memory with room for a checkpoint of size bytes at base; the forward pass allocates after it. shared (stage 2):
  * a SharedArrayBuffer for the helper threads, only where the page is cross-origin isolated; its first 8 KiB are the
  * control area of the helpers. A shared memory needs a maximum: as much as the browser grants, less if it refuses.
@@ -309,7 +335,11 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
   // a 64-bit memory (T101) says its sizes in BigInt
   const describe = (pages?: number): WebAssembly.MemoryDescriptor => (wide ? { initial: BigInt(initial), ...(pages ? { maximum: BigInt(pages) } : {}), address: "i64" } satisfies Wide as unknown as WebAssembly.MemoryDescriptor
     : { initial, ...(pages ? { maximum: pages } : {}) });
-  if (!shared) return { memory: new WebAssembly.Memory(describe()), base };
+  if (!shared) {
+    const memory = new WebAssembly.Memory(describe());
+    if (wide) checkHighSplats(memory, false);
+    return { memory, base };
+  }
   // what the model needs, and a gigabyte for the next one to fit as well (T96); less if the browser refuses, never more
   // (T242's review: where no gigabyte is asked for, the model alone may be under both of the others, and a browser that
   // refused it would be asked for a gigabyte: the reservation a Windows WebKit's page went down in)
@@ -319,6 +349,7 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
       const memory: Memory = new WebAssembly.Memory({ ...describe(Math.max(pages, initial)), shared: true });
       memory.maximum = Math.max(pages, initial);  // the worker keeps the memory as long as the next model fits (T96)
       memory.limited = pages < most;  // the browser gave less than was asked for: a new memory would not get more
+      if (wide) checkHighSplats(memory, true);
       return { memory, base };
     } catch {
       // too much address space for this browser: ask for less

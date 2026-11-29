@@ -52,7 +52,7 @@
 - T323 [試験][MLX][遠隔試験] 原本の実装と確率を比べる — まだ進めない
 - T324 [追加][MLX] 画像と動画の入力 — まだ進めない
 - T325 [性能][MLX][WebGPU] Clef-Flash を WebGPU で — まだ進めない
-- T327 [バグ][CPU] 古い arm64 の Chrome（V8 14.2 以前）の Liftoff が 4 GiB を越える番地の `load32_splat` を誤る — ページに備えがあるか — 未着手
+- T327 [バグ][CPU] 古い arm64 の Chrome（V8 14.2 以前）の Liftoff が 4 GiB を越える番地の `load32_splat` を誤る — ページに備えがあるか — 反映済み
 - T328 [調査][Gemma4] Gemma 4 を動かす: 全体と順 — 未着手
 - T332 [追加][Gemma4] 12B（`gemma4_unified`） — 未着手
 - T336 [追加][Neohorse][MLX] NeoHorse-Jev-4B（判断のモデル） — 未着手
@@ -518,7 +518,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **順**: T316 の決め → CPU で通す（T317〜T323）→ 1・2（T271 と一緒に）→ 4 → 3 → 5。
 - **持ち主の決め（2026-11-26、選択肢で）**: Clef-Flash（MLX）はまだ進めない（調べの記録のまま）。共通の部品 T318〜T321 は NeoHorse-Jev-4B（T336）のために先に作り、Clef-Flash はその後で改めて聞く（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。
 
-### T327 [バグ][CPU] 古い arm64 の Chrome（V8 14.2 以前）の Liftoff が 4 GiB を越える番地の `load32_splat` を誤る — ページに備えがあるか — 状態: 未着手（2026-11-26、持ち主の決め: 起こす）。前の状態: 候補（2026-10-02、T233 のレビューから。急がない。規模 小〜中）
+### T327 [バグ][CPU] 古い arm64 の Chrome（V8 14.2 以前）の Liftoff が 4 GiB を越える番地の `load32_splat` を誤る — ページに備えがあるか — 状態: 反映済み（2026-11-29: `forward/memory.ts` の `weightsMemory()` に 4 GiB 超メモリの `load32_splat` カナリア検査 `checkHighSplats()` を追加し、誤るブラウザを明示的に断る）。前の状態: 未着手（2026-11-26、持ち主の決め: 起こす）
 - 事実（T233 のレビュー、Node 24 の V8 13.6 の arm64 で実測。run 36967650777・36967730997）: **Liftoff（V8 の最初の速いコンパイラ）の arm64 だけ**が、`v128.load8/16/32/64_splat` と `load32_lane` を、4 GiB を越える番地を下の 32 ビットで読む（V8 のコミット `ff9dbb26c2`、V8 14.3 = Chrome 143 で直った）。TurboFan の arm64 と x86-64 の Liftoff・Firefox・WebKit は正しい。当たるのは Chrome 142 以前の arm64（Apple Silicon の Chrome、Windows on ARM、更新が止まった Chromebook）が 4 GiB を越える番地でスケールを読む 3 値のカーネルと int8 のタイル（`matmul_q8r_tile`）を使うとき: 27B と、64 ビットのメモリに置く 3B 以上の int8 のモデルのプロンプト（複数トークンの塊）。
 - 当たりにくい訳: 関数は呼ばれて数 ms で TurboFan の版に替わり、27B の最初の呼びは 2.3 GiB より下の行列で、4 GiB を越える行列は後で来る。最初の高い番地の呼びが正しかった割合は、前に低い番地の呼びが 3072 行で 20 / 20、1024 行で 6 / 20、256 行で 0 / 20（新しい process）。**時間の勝ちで保証ではない**。Node 24 の arm64 でページの経路を回した数は x86-64 と 4 桁まで同じだった（run 36958791867・36968778769）。
 - 案: (a) 何もしない（Chrome 143 以降は直っていて、自動更新で追いつく。持ち主の端末で当たる可能性があるのは Chromebook だけ。「持ち主の端末でまとめて見るもの」に Chrome のバージョンを足した）。(b) 4 GiB を越えるモデルを読む前に、76 バイトの wasm（`tests/ternary-check.mjs` の `CANARY`）を 4 GiB を越える番地で 1 回呼び、誤れば断る（「this browser reads memory above 4 GB wrongly: update it」）。その呼びは Liftoff の最初の呼びなので、当たるエンジンでは必ず誤る（実際のカーネルが運よく正しい場合も断る）。勧めは (a)。
