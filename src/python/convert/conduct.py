@@ -361,7 +361,9 @@ def tokenized(hf, weights, config, make):
             # T659: a tokenizer.json whose added tokens (the format's marks) the model's other tokenizers lack: its
             # refusal is the one said, and no other is read in its place. A plain ValueError past here: the worker
             # tells a visitor the sentence of a ValueError by Pyodide's type of the exception, "Only" is none
-            raise ValueError(*error.args) from None
+            text = str(error)
+            clause = "(its tokenizer.model, which lacks the marks of the format, is not read in its place)"
+            raise ValueError(f"{text[:-1]} {clause}." if text.endswith(".") else f"{text} {clause}") from None
         except Exception as error:  # (whatever it was refused with: the next candidate may do)
             refusal = refusal or error
     if later:

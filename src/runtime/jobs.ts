@@ -466,7 +466,7 @@ export const PACKED = packings({
     },
     group: 128, gpu: { as: "ternary", alone: true, dot: true },
   },
-  Q2_K: { ...blocks(BLOCK_TYPES.Q2_K), gpu: { as: "Q2_K", alone: false, dot: true } }, Q4_K: { ...blocks(BLOCK_TYPES.Q4_K), gpu: { as: "Q4_K", alone: false, dot: true } }, IQ2_XXS: { ...blocks(BLOCK_TYPES.IQ2_XXS), gpu: { as: "IQ2_XXS", alone: false, dot: true } }, IQ2_XS: { ...blocks(BLOCK_TYPES.IQ2_XS), gpu: { as: "IQ2_XS", alone: false, dot: true } },
+  Q2_K: { ...blocks(BLOCK_TYPES.Q2_K), gpu: { as: "Q2_K", alone: false, dot: true } }, Q3_K: { ...blocks(BLOCK_TYPES.Q3_K), gpu: { as: "Q3_K", alone: false, dot: true } }, Q4_K: { ...blocks(BLOCK_TYPES.Q4_K), gpu: { as: "Q4_K", alone: false, dot: true } }, Q5_K: { ...blocks(BLOCK_TYPES.Q5_K), gpu: { as: "Q5_K", alone: false, dot: true } }, Q6_K: { ...blocks(BLOCK_TYPES.Q6_K), gpu: { as: "Q6_K", alone: false, dot: true } }, IQ2_XXS: { ...blocks(BLOCK_TYPES.IQ2_XXS), gpu: { as: "IQ2_XXS", alone: false, dot: true } }, IQ2_XS: { ...blocks(BLOCK_TYPES.IQ2_XS), gpu: { as: "IQ2_XS", alone: false, dot: true } },
   IQ3_XXS: { ...blocks(BLOCK_TYPES.IQ3_XXS), gpu: { as: "IQ3_XXS", alone: false, dot: true } }, IQ1_S: { ...blocks(BLOCK_TYPES.IQ1_S), gpu: { as: "IQ1_S", alone: false, dot: true } }, IQ3_S: { ...blocks(BLOCK_TYPES.IQ3_S), gpu: { as: "IQ3_S", alone: false, dot: true } }, IQ2_S: { ...blocks(BLOCK_TYPES.IQ2_S), gpu: { as: "IQ2_S", alone: false, dot: true } },
   IQ4_XS: { ...blocks(BLOCK_TYPES.IQ4_XS), gpu: { as: "IQ4_XS", alone: false, dot: true } }, IQ1_M: { ...blocks(BLOCK_TYPES.IQ1_M), gpu: { as: "IQ1_M", alone: false, dot: true } },
 });

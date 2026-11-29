@@ -150,8 +150,9 @@ def block_reader(name):
 # the type's name in a GGUF, and the bytes of a block
 BLOCKS = {name: Dtype(name, name, group=lambda length: BLOCK, block=size, scale=0, read=block_reader(name), rounds=False,
                       unsuited=NOT_BLOCKS)
-          for name, size in (("Q2_K", 84), ("Q4_K", 144), ("IQ2_XXS", 66), ("IQ2_XS", 74), ("IQ3_XXS", 98), ("IQ1_S", 50),
-                             ("IQ3_S", 110), ("IQ2_S", 82), ("IQ4_XS", 136), ("IQ1_M", 56))}
+          for name, size in (("Q2_K", 84), ("Q3_K", 110), ("Q4_K", 144), ("Q5_K", 176), ("Q6_K", 210), ("IQ2_XXS", 66),
+                             ("IQ2_XS", 74), ("IQ3_XXS", 98), ("IQ1_S", 50), ("IQ3_S", 110), ("IQ2_S", 82),
+                             ("IQ4_XS", 136), ("IQ1_M", 56))}
 # the codebooks a file with such rows carries for the kernels (layout.py's row "codebooks"): these many bytes, which
 # are convert/grids.py's codebooks()
 BYTES = Dtype("uint8", "u8", itemsize=1)

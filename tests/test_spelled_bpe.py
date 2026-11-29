@@ -431,6 +431,7 @@ def test_the_conduct_reads_no_other_tokenizer_after_one_with_marks_of_its_own(mo
     # (the worker says a visitor the sentence of a ValueError by Pyodide's `type` of it, the name of its own class: an
     # Only that crossed would be told with its traceback)
     assert type(refused.value) is ValueError
+    assert str(refused.value).endswith("(its tokenizer.model, which lacks the marks of the format, is not read in its place).")
     assert [request[2] for request in told if request[0] == "bytes"] == ["tokenizer.json"]
     assert [line for line in stand_in.handed if line.startswith("Conversion(")][-1].endswith(": refused alone")
 

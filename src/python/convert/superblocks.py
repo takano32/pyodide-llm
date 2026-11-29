@@ -256,11 +256,9 @@ def reader(size, read):
 # engine's to say (engine/dtypes.py's BLOCKS, which lays a checkpoint's rows of these types out, T363), and the
 # engine reads such a row with the reader here, by the name.
 SUPERBLOCKS = {name: (ggml, BLOCKS[name].block, reader(BLOCKS[name].block, read)) for name, ggml, read in (
-    ("Q2_K", 10, q2_k), ("Q4_K", 12, q4_k), ("IQ2_XXS", 16, iq2_xxs), ("IQ2_XS", 17, iq2_xs),
-    ("IQ3_XXS", 18, iq3_xxs), ("IQ1_S", 19, iq1_s), ("IQ3_S", 21, iq3_s), ("IQ2_S", 22, iq2_s),
-    ("IQ4_XS", 23, iq4_xs), ("IQ1_M", 29, iq1_m))}
-# T505.1: the same of the three K types that are read and never kept: the engine's BLOCKS does not have them (no
-# kernel multiplies their blocks), so a conversion widens them to float32 and stores them as its dtype says, whether
-# or not it keeps the others' blocks (convert/stream.py's kept()).
-WIDENED = {name: (ggml, size, reader(size, read)) for name, ggml, size, read in (
-    ("Q3_K", 11, 110, q3_k), ("Q5_K", 13, 176, q5_k), ("Q6_K", 14, 210, q6_k))}
+    ("Q2_K", 10, q2_k), ("Q3_K", 11, q3_k), ("Q4_K", 12, q4_k), ("Q5_K", 13, q5_k), ("Q6_K", 14, q6_k),
+    ("IQ2_XXS", 16, iq2_xxs), ("IQ2_XS", 17, iq2_xs), ("IQ3_XXS", 18, iq3_xxs), ("IQ1_S", 19, iq1_s),
+    ("IQ3_S", 21, iq3_s), ("IQ2_S", 22, iq2_s), ("IQ4_XS", 23, iq4_xs), ("IQ1_M", 29, iq1_m))}
+# T693.2: Q3_K, Q5_K and Q6_K moved into SUPERBLOCKS (and engine/dtypes.py's BLOCKS) now that the kernels and GPU
+# shaders multiply their blocks directly. WIDENED stays empty for callers that union the two tables.
+WIDENED = {}

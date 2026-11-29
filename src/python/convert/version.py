@@ -26,4 +26,7 @@
 # text, which the tokenizers library does not; no entry of the list reads one, only ?hf=). T541 rides with it: a yarn
 # RoPE scaling with no original context takes the model's, and a factor of null the ratio of the two (transformers 5's).
 # (the page reads it before any Python runs, src/runtime/kept.ts's CONVERTER: python_facts.py writes it there)
-CONVERTER = 13
+# 14: T693.2 keeps Q3_K, Q5_K and Q6_K rows as blocks instead of widening them to int8 (models with blocks: true such as
+# Qwen3 14B and llm-jp-3.1 13B change their checkpoints). T659 (T685 item 21) rides with it: a tokenizer.json refused
+# with Only notes that its tokenizer.model lacks the format's marks and is not read in its place.
+CONVERTER = 14

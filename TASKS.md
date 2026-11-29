@@ -87,11 +87,11 @@
 - T664 [調査][モデル] plamo-translate-desktop から取り込むものの洗い出しと順 — 調べは完了
 - T671 [追加][モデル] PLaMo 3 Translate のほかの量子化と 31B — 反映済み
 - T672 [描画][モデル] PFN が公表した品質の数を見せる — 未着手
-- T685 [整理][文書] 持ち主が決めた文面のうち、完了済みのタスクの分を入れる — 進行中
+- T685 [整理][文書] 持ち主が決めた文面のうち、完了済みのタスクの分を入れる — 反映済み
 - T686 [性能][CPU] x86-64 の 3 値のカーネルの int16 の和の形を、端末で測って選ぶ — 反映済み
 - T687 [性能][CPU] arm64 の Firefox のための 3 値の表の形 — 未着手
 - T691 [描画][Bonsai] 27B と 3 値のモデルのメモリの文面の残り — 未着手
-- T693 [性能][CPU] Q3_K・Q5_K・Q6_K の塊のカーネル — 進行中
+- T693 [性能][CPU] Q3_K・Q5_K・Q6_K の塊のカーネル — 反映済み
 - T694 [バグ][変換] Gemma 4 31B の GGUF を変換器が文でなく TypeError で落とす — 反映済み
 - T695 [バグ][その他] 0.15 Mbps の fifo で「the runtime」の静けさが数えられずフォールバックする — 未着手
 - T696 [描画][モデル] 翻訳の用語集が長いときの控えめな警告 — 未着手
@@ -873,7 +873,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - 向こうは量子化ごとに PFTB（日英）と FLORES+ chrF++（多言語）を量子化なしとの差で出す（`engine::models::QUALITY`、出どころは PFN の公表）。ここでは項目の note か About に 1 行。数の出どころ（PFN のブログかカード）を項目のコメントに書く。T671 で量子化を選ばせるなら要る。
 - **持ち主の決め（2026-11-26、選択肢で）**: PFN の公表した質の数を、量子化ごとの項目の説明（note）に 1 行ずつ（文面は見せる）。順の 4 の最後。
 
-### T685 [整理][文書] 持ち主が決めた文面のうち、完了済みのタスクの分を入れる — 状態: 進行中（2026-11-29: 2・4・20・22 を反映済み。21（T659）は次に CONVERTER を上げる T693.2 に乗せる）。前の状態: 未着手（2026-11-26）
+### T685 [整理][文書] 持ち主が決めた文面のうち、完了済みのタスクの分を入れる — 状態: 反映済み（2026-11-29: 2・4・20・22 に続き 21（T659）を T693.2 の CONVERTER=14 に乗せて完了）。前の状態: 未着手（2026-11-26）
 - 持ち主の決め（2026-11-26）: docs/notes/owner-texts-2026-11-26.md の 26 項目を全部 (a) で。この番号で入れるのは完了済みのタスクの分: 1・2（T547 の `packed`・`floatClassifier` の分け）、3（T573）、4（T542）、20（T283）、21（T659: 次に `CONVERTER` を上げる回に）、22（T270）。
 - 開いているタスクの分は各タスクの番号で: T489 の 6〜9、T491 の 10、T502.3・T502.4 の 5、T508 の 11〜15、T410 の 16、T416 の 17、T510 の 18、T402 の 19。23〜26 は本番に入っていて確かめ済み。順の 2 の文面の回。
 - **したこと（2026-11-29）**: 1・3 は (a)「このまま」。2（`REASONS.packedClassifier` と `gpufit.ts` の浮動小数判定分け）・4（`dtypes.py` の ternary/binary `unsuited` 文）・20（`bitnet.py` の `online` 16-bit 版の断り文）・22（`benchmark.astro` の CPU 節に 3 値の 1 文）を反映。`reasons-check`・`gpu-part-check`・`types`・`test_bitnet.py`・`astro build`・`dist-check` 通過。CI を省いた。訳: 文面と判定 1 分岐のみで手元の検査が全経路を踏む。残る 21（T659）は `CONVERTER` を上げる T693.2 に乗せる。
@@ -893,11 +893,12 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 ### T691 [描画][Bonsai] 27B と 3 値のモデルのメモリの文面の残り — 状態: 未着手（2026-11-26、T289 から切り出した。持ち主の判断: 文面。規模 小）
 - T289 で 27B の note に「needs 16 GB」を入れた後の残り。持ち主に区切りのまとめで聞く: (1) 4 と言う端末の Ternary Bonsai 4B に警告が出ない（footprint 2.66 GB、T230 のレビュー）。(2) 設定の「Automatic keeps int8 unless it does not fit」は 3 値のモデルに合わない（3 値は 3 値のまま持つ）。(3) Underdog Saluki 27B（読み込み 7.96 GB + 0.3 GB で 8 GiB の内）も 8 と言う端末に警告が出ない同じ形かもしれない（後ろの分を数えた全体は未計測）。(4) 警告の数「needs about 8,000 MB」が後ろの 0.6 GB を数えず、27B の note の「16 GB」と食い違って見える（T289 の案 (b): 約 9,500 MB）。
 
-### T693 [性能][CPU] Q3_K・Q5_K・Q6_K の塊のカーネル — 状態: 進行中（T693.1 反映済み、T693.2 未着手。2026-11-29）。前の状態: 未着手（2026-11-27、T505.4 から。規模 大）
+### T693 [性能][CPU] Q3_K・Q5_K・Q6_K の塊のカーネル — 状態: 反映済み（2026-11-29: T693.1・T693.2 反映。GPU の WGSL 検証と arm64 検証は push 後の CI 待ち）。前の状態: 未着手（2026-11-27、T505.4 から。規模 大）
 - **T671 の残りがこれを待つ**: PFN の PLaMo 3 Translate の Q3_K_M（0.8B・2B）と 31B の Q2_K。今は Q3_K・Q5_K・Q6_K の行が int8 に広がり、Q3_K_M は Q4_K_M より大きく、31B の Q2_K はチェックポイントだけで 19.07 GiB（T671 の数）。足したら `tests/quant_sizes.py` で数え直して一覧に。
 - T505.4 で数えたもの（docs/notes/t505.4-gguf-blocks-2026-11-27.md）: huggingface.co の GGUF の上位 500 のうち、密な形で int8 が 16 GiB を越えるのは 52。いまの型（`BLOCKS` の 10）で塊のまま入るファイルを選べるのが 34、選べないのが 18。Q3_K・Q5_K・Q6_K を塊のまま持てれば（見積もり: ファイルの 1.06 倍）選べないものは 10 に、14B は Q4_K_M の代わりに Q6_K、27B の多くは IQ3_M・IQ3_XXS の代わりに Q3_K_M を選べる。Q4_K_M の塊のまま持った大きさも 1.20〜1.28 倍 → 1.0 倍の近くに。
 - 費用: (1) カーネル（`kernels/blocks/types.ts` に型 3 つ、型の番号で分ける並び 4 か所、`blocks-check`・`blocks-model.ts` の `TYPES`、`kernels-in-browser.ts`）。**Q6_K は重み 16 個の単位の尺度が符号つきの int8 で、32 個の群の整数の和が float32 で厳密な範囲（2^24）を越える（32 × 63 × 127 × 128）**: 今の「群の和を float32 で厳密に」の形のまま入らない。**（T505.4 のレビュー: この式は Q6_K の単位（16 個の群、尺度は符号つき 8 ビット）の数ではない。16 × 32 × 127 × 127 = 8.3M で 2^24 の内なので、「厳密に入らない」かは着手するとき数え直す）** (2) Python の `BLOCKS` に足すと、一覧の `blocks: true` の項目（Qwen3 14B・llm-jp-3.1 13B など）の Q6_K の行が塊のまま残り、チェックポイントが変わる: `CONVERTER` を上げる（訪問者の取り直し）、`loaded` と note の数、`tests/quant_sizes.py` で数え直す。(3) GPU の `SUPERBLOCKS` に足すか（足すと塊のモデルの端末の鍵が 1 回動く。足さないと、いま GPU に置ける Q4_K の束のモデルが Q6_K の行のために CPU に残る: 先に数える）。(4) ページの `KEPT` と `BYTES_A_WEIGHT` を測り直す。検証手順 5・6（27B と Saluki）。
-- **子タスク**: **T693.1**（カーネルと `blocks-check` に Q3_K・Q5_K・Q6_K を追加: **反映済み**、2026-11-29）、**T693.2**（Python の `BLOCKS` への追加・`CONVERTER` 更新・GPU `SUPERBLOCKS` 判断・`loaded`/note の再計算・T671 残り: 未着手）。
+- **子タスク**: **T693.1**（カーネルと `blocks-check` に Q3_K・Q5_K・Q6_K を追加: **反映済み**、2026-11-29）、**T693.2**（Python の `BLOCKS`/`SUPERBLOCKS`・GPU `SUPERBLOCKS`・`CONVERTER=14`・T659 項目 21: **反映済み**、2026-11-29。`loaded`/note の再計算と T671 残りは次）。
+- **T693.2 でしたこと（2026-11-29）**: `dtypes.py` の `BLOCKS` と `convert/superblocks.py` の `SUPERBLOCKS` に Q3_K・Q5_K・Q6_K を移し（`WIDENED` を空に）、`src/runtime/{jobs,contracts/plan,contracts/gpu/protocol,shaders/common,shaders/superblocks}.ts` に 3 型と WGSL を追加、`CONVERTER` を 13 → 14 に更新し T685 項目 21（T659 の `tokenizer.model` 断り句）も乗せた。`python_facts.py`・`test_blocks.py`・`test_widened.py`・`test_superblocks.py`・`test_spelled_bpe.py`・`kernel-registry-check`・`gpu-part-check`・`gpu-worker-parts-check`・`blocks-forward-check`・`device-key-check`・`types`・`astro build`・`dist-check` が通過。GPU シェーダの実行検証と arm64 検証は push 後の CI で回す。
 - **T693.1 でしたこと（2026-11-29）**: Q6_K の 32 活性値群の最大絶対和を再計算（`2 × 16 × 128 × 32 × 127 = 16,646,144 < 2^24 = 16,777,216` で float32 に厳密に収まる）。`kernels/blocks/{types,token,tile,row}.ts` に `Q3_K`（11, 110B）・`Q5_K`（13, 176B）・`Q6_K`（14, 210B）を追加し、`tests/{blocks-model,blocks-check,kernels-in-browser}.ts` と `tests/saluki_blocks.py` を 13 型に対応。`make kernels`・`node tests/blocks-check.ts`（13 型、45,114 件 × V8 3 階層 = ビット一致）・`npm run types`・`kernel-registry-check` が通った。CI を省いた。訳: Python の `BLOCKS`・`CONVERTER`・GPU はまだ変えておらず、純 WASM カーネルのビット一致は手元の `blocks-check`（32/64-bit・plain/shared・relaxed/plain・>4 GiB・Liftoff/TurboFan）で全経路検証済み（arm64 の `matmul_sbw_tile` は x86 機では未実行のため T693.2 または CI で arm64 検証する）。
 ### T694 [バグ][変換] Gemma 4 31B の GGUF を変換器が文でなく TypeError で落とす — 状態: 反映済み（2026-11-27、T505.4 で見つけた。規模 小）
 - unsloth/gemma-4-31B-it-GGUF の GGUF（Q8_0・Q4_K_M など、頭だけを読んだ）を GGUF だけで開くと、`convert/config.py` の `check_config()` が「TypeError: unsupported operand type(s) for %: 'int' and 'list'」で落ちる（`n_heads % n_kv_heads`: 層ごとの `head_count_kv` が配列）。ページでは訪問者に例外の型の文が出る見込み（未確認）。直し: 読めるなら読む（Gemma 4 の層ごとの head は E2B・E4B で読んでいる）、読めなければ今ある文で断る。31B は int8 で 16 GiB を越えるので、読めれば T505.4 の道（塊のまま）に入る。

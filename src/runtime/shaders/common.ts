@@ -10,7 +10,7 @@ export const GROUP = 32;
 // of 128, T232). The name of the choice for every maker that has both: the prompt's DP4A tile and a token's DP4A matrix
 // (T547.2.4: and Q4_K's blocks of 256, as they are; T547.3.3: and every type of llama.cpp's
 // blocks the GPU reads, BLOCK_PACKINGS, in the order of the catalogue: superblocks.ts's SUPERBLOCKS)
-export const BLOCK_PACKINGS = ["Q4_K", "Q2_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"] as const;
+export const BLOCK_PACKINGS = ["Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"] as const;
 export type BlockPacking = (typeof BLOCK_PACKINGS)[number];
 export type Packing = "int8" | "ternary" | BlockPacking;
 

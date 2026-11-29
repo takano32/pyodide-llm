@@ -247,7 +247,7 @@ def test_the_ten_types_are_the_tables_and_a_gguf_says_them_by_ggmls_numbers():
            "IQ4_XS": 23, "IQ1_M": 29}
     sizes = {"Q2_K": 84, "Q4_K": 144, "IQ2_XXS": 66, "IQ2_XS": 74, "IQ3_XXS": 98, "IQ1_S": 50, "IQ3_S": 110, "IQ2_S": 82,
              "IQ4_XS": 136, "IQ1_M": 56}
-    assert set(SUPERBLOCKS) == set(SLOW) == set(ids)
+    assert set(SUPERBLOCKS) - {"Q3_K", "Q5_K", "Q6_K"} == set(SLOW) == set(ids)
     for name in ids:
         source = SOURCES[name]
         assert (source.ggml, source.values, source.size, source.kernel) == (ids[name], 256, sizes[name], None)

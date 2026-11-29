@@ -151,15 +151,18 @@ def test_a_reader_reads_what_the_form_of_its_block_says_one_weight_at_a_time(nam
 
 
 def test_the_types_are_the_tables_and_a_gguf_says_them_by_ggmls_numbers():
-    """And none of them is a kind a row of a checkpoint is stored in, or a kernel reads."""
-    assert set(WIDENED) == {"Q3_K", "Q5_K", "Q6_K"} and not set(WIDENED) & set(SUPERBLOCKS)
+    """T693.2: Q3_K, Q5_K and Q6_K are now kept as blocks (in BLOCKS and SUPERBLOCKS); the 32-weight types stay widened."""
+    assert not WIDENED
     for name, (_, ggml, values, size, _, _) in SLOW.items():
         source = SOURCES[name]
         assert (source.ggml, source.values, source.size, source.kernel) == (ggml, values, size, None)
         assert GGUF_TENSORS[ggml] == name and source.bytes(512) == 512 // values * size
-        assert name not in BLOCKS and name not in KINDS
-        assert not stays({"dtype": name}, None)
-    assert set(BLOCKS) == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256} - set(WIDENED)
+        if values == 256:
+            assert name in BLOCKS and name in KINDS and name in SUPERBLOCKS
+        else:
+            assert name not in BLOCKS and name not in KINDS
+            assert not stays({"dtype": name}, None)
+    assert set(BLOCKS) == set(SUPERBLOCKS) == {name for name, source in SOURCES.items() if source.values == 256}
 
 
 def test_what_is_read_of_blocks_made_the_same_everywhere_is_the_fixtures():
@@ -228,7 +231,7 @@ def test_a_conversion_that_keeps_blocks_widens_these_and_keeps_the_others():
     kinds = kept.options.get("kinds") or {}
     assert kinds, "nothing stayed in its blocks: the file has rows all of whose layers are Q4_K or IQ4_XS"
     named = {kind for row in kinds.values() for kind in ([row] if isinstance(row, str) else row)}
-    assert named <= {"Q4_K", "IQ4_XS"} and not named & set(SLOW)
+    assert named <= {"Q4_K", "IQ4_XS", "Q3_K", "Q5_K", "Q6_K"} and not named & {"Q4_0", "Q4_1", "Q5_0", "Q5_1", "IQ4_NL"}
     assert "kinds" not in wide.options and bytes(kept.checkpoint) != bytes(wide.checkpoint)
     # (a row is kept exactly where every layer of it is of a type the engine holds)
     assert set(kinds) == {row for row in MATRICES if set(model.types(row)) <= set(BLOCKS)}
@@ -237,7 +240,8 @@ def test_a_conversion_that_keeps_blocks_widens_these_and_keeps_the_others():
     logits = np.stack([held.forward(token, position) for position, token in enumerate((3, 9, 27, 5))])
     assert np.isfinite(logits).all()
     # all of them widened: no row is kept, and the checkpoint is the one a conversion that was not asked makes
-    alone = Model(matrices=as_a_mixed_file({}))
+    widened_only = ("Q4_0", "Q4_1", "Q5_0", "Q5_1", "IQ4_NL")
+    alone = Model(matrices=lambda gguf: blocks_of_these(widened_only[sum(map(ord, gguf)) % len(widened_only)]))
     asked, plain = alone.converted(), alone.converted(blocks=False)
     assert bytes(asked.checkpoint) == bytes(plain.checkpoint) and asked.options == plain.options
 

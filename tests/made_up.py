@@ -644,7 +644,7 @@ def checkpoint(header, form=None, dtype="float32", *, tensor, blocks=None):
 
 # where the float16 scales of a block of llama.cpp's are (two bytes each; IQ1_M's is the top four bits of the last four
 # words of 16 bits of its 56 bytes)
-BLOCK_SCALES = {"Q2_K": (80, 82), "Q4_K": (0, 2), "IQ1_M": ()}
+BLOCK_SCALES = {"Q2_K": (80, 82), "Q3_K": (108,), "Q4_K": (0, 2), "Q5_K": (0, 2), "Q6_K": (208,), "IQ1_M": ()}
 
 
 def drawn_blocks(seed=0):

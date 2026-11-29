@@ -22,8 +22,8 @@ from llama2_numpy import (BLOCKS, CODEBOOKS, CODES, DTYPES, EITHER, FORM, KINDS,
                           checkpoint_dtype, dtype_of, external_tensors, file_size, form_of, kind_of, placed, tensor_rows)
 
 # the bytes of a block of 256 weights, written out a second time (docs/notes/t361-saluki-2026-10-13.md's table)
-SIZES = {"Q2_K": 84, "Q4_K": 144, "IQ2_XXS": 66, "IQ2_XS": 74, "IQ2_S": 82, "IQ3_XXS": 98, "IQ3_S": 110, "IQ1_S": 50,
-         "IQ1_M": 56, "IQ4_XS": 136}
+SIZES = {"Q2_K": 84, "Q3_K": 110, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ2_XXS": 66, "IQ2_XS": 74, "IQ2_S": 82,
+         "IQ3_XXS": 98, "IQ3_S": 110, "IQ1_S": 50, "IQ1_M": 56, "IQ4_XS": 136}
 TEN = list(SIZES)
 
 # The real model's shape in small: a Qwen3.5 with a classifier of its own, a full-attention layer every fourth, three
@@ -141,7 +141,7 @@ def test_a_stack_is_given_a_kind_for_each_layer_and_json_carries_it():
     ({"wq": ["IQ2_XXS"] * 8}, "is given 8 kinds, one for a layer, and it is a stack of 2"),
     ({"wcls": ["IQ3_S"]}, "is given 1 kinds, one for a layer, and it is no stack of layers"),
     ({"w1": ["IQ2_XXS"] * 7 + ["IQ5_XS"]}, "The form gives w1 the kind IQ5_XS"),
-    ({"w1": "Q3_K"}, "The form gives w1 the kind Q3_K"),
+    ({"w1": "Q4_0"}, "The form gives w1 the kind Q4_0"),
     ({"w9": ["IQ2_XXS"]}, "no tensor called 'w9'"),
 ])
 def test_kinds_that_are_not_the_models_are_refused(kinds, words):

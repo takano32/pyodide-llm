@@ -228,6 +228,121 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
       return out;
     },
   },
+  // T693.2: Q3_K, 110 bytes: hmask[32], qs[64], scales[12], d. Sixteen groups of 16, each a signed 6-bit scale (s - 32)
+  // times d; a weight is its 3-bit value less 4 (in -4 to 3, packed as signed int8 so min is 0).
+  Q3_K: { bytes: 110, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let low = blk_bits(block + 32u + 32u * (g / 4u) + 16u * col, 2u * (g % 4u), 0x03030303u);
+  let high = blk_bits(block + 16u * col, g, 0x01010101u) << vec4<u32>(2u);
+  let q = low | high;
+  return vec4<u32>(pack4xI8(unpack4xI8(q[0]) - vec4<i32>(4)), pack4xI8(unpack4xI8(q[1]) - vec4<i32>(4)),
+    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(4)), pack4xI8(unpack4xI8(q[3]) - vec4<i32>(4)));
+}
+fn q3_scale(block: u32, k: u32) -> f32 {
+  let low = select(blk_byte(block + 96u + k - 8u) >> 4u, blk_byte(block + 96u + k) & 15u, k < 8u);
+  let high = (blk_byte(block + 104u + (k & 3u)) >> (2u * (k >> 2u))) & 3u;
+  return f32(i32(low | (high << 4u)) - 32);
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = blk_f16(block + 108u);
+  return vec4<f32>(d * q3_scale(block, 2u * g), 0.0, d * q3_scale(block, 2u * g + 1u), 0.0);
+}`,
+    scale: at16(108),
+    weights(blocks: Uint8Array) {
+      const out = new Float32Array((blocks.length / 110) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 110, t0 += 256) {
+        const d = halfAt(blocks, p + 108);
+        for (let k = 0; k < 16; k++) {
+          const low = k < 8 ? blocks[p + 96 + k] & 15 : blocks[p + 96 + k - 8] >> 4;
+          const high = (blocks[p + 104 + (k & 3)] >> (2 * (k >> 2))) & 3;
+          const scale = f(d * ((low | (high << 4)) - 32));
+          const g = k >> 1, col = k & 1;
+          for (let j = 0; j < 16; j++) {
+            const l = 16 * col + j;
+            const q = ((blocks[p + 32 + 32 * (g >> 2) + l] >> (2 * (g & 3))) & 3) | (((blocks[p + l] >> g) & 1) << 2);
+            out[t0 + 16 * k + j] = f(scale * (q - 4));
+          }
+        }
+      }
+      return out;
+    },
+  },
+  // T693.2: Q5_K, 176 bytes: d, dmin, scales[12], qh[32], qs[128]. Q4_K with a fifth bit in qh[32].
+  Q5_K: { bytes: 176, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let low = blk_bits(block + 48u + 32u * (g / 2u) + 16u * col, 4u * (g % 2u), 0x0F0F0F0Fu);
+  let high = blk_bits(block + 16u + 16u * col, g, 0x01010101u) << vec4<u32>(4u);
+  return low | high;
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  var s: u32;
+  var m: u32;
+  if (g < 4u) {
+    s = blk_byte(block + 4u + g) & 63u;
+    m = blk_byte(block + 8u + g) & 63u;
+  } else {
+    s = (blk_byte(block + 8u + g) & 15u) | ((blk_byte(block + g) >> 6u) << 4u);
+    m = (blk_byte(block + 8u + g) >> 4u) | ((blk_byte(block + 4u + g) >> 6u) << 4u);
+  }
+  let scale = blk_f16(block) * f32(s);
+  let least = blk_f16(block + 2u) * f32(m);
+  return vec4<f32>(scale, least, scale, least);
+}`,
+    scale: at16(0, 2),
+    weights(blocks: Uint8Array) {
+      const out = new Float32Array((blocks.length / 176) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 176, t0 += 256) {
+        const d = halfAt(blocks, p), dmin = halfAt(blocks, p + 2), h = p + 4;
+        for (let g = 0; g < 8; g++) {
+          const s = g < 4 ? blocks[h + g] & 63 : (blocks[h + 4 + g] & 15) | ((blocks[h + g - 4] >> 6) << 4);
+          const m = g < 4 ? blocks[h + 4 + g] & 63 : (blocks[h + 4 + g] >> 4) | ((blocks[h + g] >> 6) << 4);
+          for (let j = 0; j < 32; j++) {
+            const q = ((blocks[p + 48 + 32 * (g >> 1) + j] >> (4 * (g & 1))) & 15) | (((blocks[p + 16 + j] >> g) & 1) << 4);
+            out[t0 + 32 * g + j] = f(f(f(d * s) * q) - f(dmin * m));
+          }
+        }
+      }
+      return out;
+    },
+  },
+  // T693.2: Q6_K, 210 bytes: ql[128], qh[64], scales[16], d. Sixteen groups of 16, each a signed int8 scale times d;
+  // a weight is its 6-bit value less 32 (in -32 to 31, packed as signed int8 so min is 0).
+  Q6_K: { bytes: 210, helpers: BLK_F16 + K_BITS, codebooks: false, code: /* wgsl */ `
+fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
+  let h = g / 4u;
+  let r = g % 4u;
+  let low = blk_bits(block + 64u * h + 32u * (r & 1u) + 16u * col, 4u * (r >> 1u), 0x0F0F0F0Fu);
+  let high = blk_bits(block + 128u + 32u * h + 16u * col, 2u * r, 0x03030303u) << vec4<u32>(4u);
+  let q = low | high;
+  return vec4<u32>(pack4xI8(unpack4xI8(q[0]) - vec4<i32>(32)), pack4xI8(unpack4xI8(q[1]) - vec4<i32>(32)),
+    pack4xI8(unpack4xI8(q[2]) - vec4<i32>(32)), pack4xI8(unpack4xI8(q[3]) - vec4<i32>(32)));
+}
+fn blk_scales(block: u32, g: u32) -> vec4<f32> {
+  let d = blk_f16(block + 208u);
+  let s0 = (i32(blk_byte(block + 192u + 2u * g)) << 24u) >> 24u;
+  let s1 = (i32(blk_byte(block + 193u + 2u * g)) << 24u) >> 24u;
+  return vec4<f32>(d * f32(s0), 0.0, d * f32(s1), 0.0);
+}`,
+    scale: at16(208),
+    weights(blocks: Uint8Array) {
+      const out = new Float32Array((blocks.length / 210) * 256);
+      for (let p = 0, t0 = 0; p < blocks.length; p += 210, t0 += 256) {
+        const d = halfAt(blocks, p + 208);
+        for (let k = 0; k < 16; k++) {
+          const s = (blocks[p + 192 + k] << 24) >> 24;
+          const scale = f(d * s);
+          const g = k >> 1, col = k & 1, h = g >> 2, r = g & 3;
+          for (let j = 0; j < 16; j++) {
+            const l = 16 * col + j;
+            const low = (blocks[p + 64 * h + 32 * (r & 1) + l] >> (4 * (r >> 1))) & 15;
+            const high = (blocks[p + 128 + 32 * h + l] >> (2 * r)) & 3;
+            out[t0 + 16 * k + j] = f(scale * ((low | (high << 4)) - 32));
+          }
+        }
+      }
+      return out;
+    },
+  },
   // T547.3.4: IQ2_XXS, 66 bytes: d, then 8 bytes for each group of 32: four indices of 8 bits into the grid IQ2XXS, each
   // 8 weights, and a word whose low 28 bits are their signs (7 bits each: IQ_GRID's iq_seven) and whose top four the
   // group's scale s; a weight is d (s + 1/2) / 4 times the grid's value, with its sign
