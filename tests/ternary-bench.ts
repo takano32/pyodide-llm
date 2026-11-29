@@ -41,9 +41,9 @@ const g128 = (c) => (c[ROWS] * c[N]) / 128;
 const FORMS = {
   // (T533: kernels/'s scales are float16s, 2 bytes a group; t2c below is the float32 form they were)
   t2r: { module: "tree", bytes: [32, 2, 0], activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_t2r(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
   t2: { module: "plain", bytes: [32, 2, 0], activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
   bc: { module: "forms", bytes: [32, 4, 0], activations: "interleaved",
     run: (k, c, w, r0, r1) => k.matmul_bc(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1) },
   bs: { module: "forms", bytes: [32, 4, 0], activations: "interleaved",
@@ -55,9 +55,9 @@ const FORMS = {
   a: { module: "forms", bytes: [28, 4, 0], activations: "base3",
     run: (k, c, w, r0, r1) => k.matmul_a(c[OUT], c[XQ], c[XS], w, w + g128(c) * 28, c[N], r0, r1) },
   q8r: { module: "tree", bytes: [128, 16, 16], activations: "seven",
-    run: (k, c, w, r0, r1) => k.matmul_q8r(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1) },
   q8: { module: "plain", bytes: [128, 16, 0], activations: "eight",
-    run: (k, c, w, r0, r1) => k.matmul_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, c[N], r0, r1) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, c[N], r0, r1) },
   // T533: the scales as float16 (tests/ternary-forms.ts), and t2c, a copy of t2r in that module: the noise of two copies
   t2c: { module: "forms", bytes: [32, 4, 0], activations: "interleaved",
     run: (k, c, w, r0, r1) => k.matmul_t2c(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
@@ -73,9 +73,9 @@ const FORMS = {
     run: (k, c, w, r0, r1) => k.matmul_h2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
   // T634: the binary kernels (--signs alone)
   b1r: { module: "tree", bytes: [16, 2, 0], activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_b1r(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, 2) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_b1(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, 2) },
   b1: { module: "plain", bytes: [16, 2, 0], activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_b1(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, 2) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_b1(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, 2) },
 };
 const signs = process.argv.includes("--signs"), BINARY = ["b1r", "b1"];
 // A prompt's tokens (T108) through the same matrix: the token's kernel for every token, the rows in blocks that stay in
@@ -86,22 +86,22 @@ const PROMPTS = {
   "t2r, token by token": { module: "tree", of: "t2r", activations: "interleaved", run: (k, c, w, r0, r1) => {
     for (let r = r0, step = blockOf(c[N]); r < r1; r += step) {
       for (let t = 0; t < c[COUNT]; t++) {
-        k.matmul_t2r(c[OUT] + t * c[OUT_FRAME], c[XQ] + t * c[FRAME], c[XS] + t * c[FRAME], w, w + g128(c) * 32, c[N], r, Math.min(r + step, r1), 3);
+        k.mul_mat_vec_t2(c[OUT] + t * c[OUT_FRAME], c[XQ] + t * c[FRAME], c[XS] + t * c[FRAME], w, w + g128(c) * 32, c[N], r, Math.min(r + step, r1), 3);
       }
     }
   } },
   "t2r tile": { module: "tree", of: "t2r", activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_t2r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
+    run: (k, c, w, r0, r1) => k.mul_mat_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
   "h2r tile": { module: "forms", of: "h2r", activations: "interleaved",
     run: (k, c, w, r0, r1) => k.matmul_h2r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
   "p2r tile": { module: "forms", of: "p2r", activations: "interleaved",
     run: (k, c, w, r0, r1) => k.matmul_p2r_tile(c[OUT], c[XQ], c[XS], w, 0, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
   "q8r tile": { module: "tree", of: "q8r", activations: "seven",
-    run: (k, c, w, r0, r1) => k.matmul_q8r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]) },
+    run: (k, c, w, r0, r1) => k.mul_mat_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]) },
   // (T634: the binary tile, --signs alone: written here either way, so that the workers, which have no --signs in their
   // argv, number the prompts as the main thread does)
   "b1r tile": { module: "tree", of: "b1r", activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_b1r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 2) },
+    run: (k, c, w, r0, r1) => k.mul_mat_b1(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 2) },
 };
 const PROMPTED = Object.keys(PROMPTS).filter((name) => signs || name !== "b1r tile");
 const NAMES = Object.keys(FORMS), ALL = { ...FORMS, ...PROMPTS }, EVERY = Object.keys(ALL);

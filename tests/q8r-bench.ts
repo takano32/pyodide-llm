@@ -94,8 +94,8 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [2048, 2048, 12], [256, 1024, 2
     return sum;
   });
   const runs = {
-    q8r: { run: (k, name) => k.relaxed.matmul_q8r(out, x, xs, w8, ws, wc8[name], n, 0, rows), bytes: rows * ng * 40, reference: exact((i, j) => I[w8 + i * n + j]) },
-    q6r: { run: (k, name) => k.relaxed.matmul_q6r(out, x, xs, w6, ws, wc6[name], n, 0, rows), bytes: rows * ng * 32, reference: exact(six) },
+    q8r: { run: (k, name) => k.relaxed.mul_mat_vec_q8(out, x, xs, w8, ws, wc8[name], n, 0, rows), bytes: rows * ng * 40, reference: exact((i, j) => I[w8 + i * n + j]) },
+    q6r: { run: (k, name) => k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6[name], n, 0, rows), bytes: rows * ng * 32, reference: exact(six) },
   };
   // each form against the float64 sums, and the two against each other: the largest error over the rows, relative
   // to the largest |output| of the matrix (a row's own output can be near 0 while its terms are not)

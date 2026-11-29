@@ -14,7 +14,7 @@ from test_gguf import fed, gguf_file, unigram, with_original
 
 import llama2_convert
 from llama2_convert import Conversion, check_config, family_of, normalize
-from llama2_numpy import Llama
+from llm import Llama
 
 # the published 3B's kind (grouped queries, the classifier shared), a list that is no interval, and a classifier of
 # its own with the first layer left alone
@@ -128,7 +128,7 @@ def test_the_plan_forward_js_gets_names_the_layers_and_a_llamas_names_none():
         tensors, published = smollm3(settings, weights, **said)
         made = conversion(tensors, published)
         outside = Outside(bytes(made.checkpoint))
-        Llama(None, made.tokenizer, external=outside, **{key: value for key, value in made.options.items() if key != "template"})
+        Llama(None, made.tokenizer, backend=outside, **{key: value for key, value in made.options.items() if key != "template"})
         assert outside.plan["unturned"] == want
 
 

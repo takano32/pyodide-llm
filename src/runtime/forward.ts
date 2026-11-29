@@ -1,5 +1,5 @@
 // forward.ts (T93): one token's forward pass in JavaScript, on the SIMD kernels of kernels/*.ts, on a WebAssembly
-// memory of its own that holds the weights. Python (llama2_numpy.Llama with external=) still reads the header, says
+// memory of its own that holds the weights. Python (llm.Llama with external=) still reads the header, says
 // where every tensor is, tokenizes, samples and runs the generation loop; this file does what the engine's kernel_forward()
 // did until T93 retired it, in the same order with the same kernels. What it saves is the Python between the
 // kernel calls (about 100 per token): 1.15 to 1.26 times the speed on int8 (T93, stage 1a).

@@ -48,7 +48,7 @@ for (const id of ids.length ? ids : ["llm-jp-3-150m", "tiny-lm", "stories15M"]) 
     start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
   py.globals.set("OUTSIDE", outside);
   py.globals.set("OPTIONS", py.toPy(entry.options));
-  py.runPython(`from llama2_numpy import Llama\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", external=OUTSIDE, **OPTIONS)`);
+  py.runPython(`from llm import Llama\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
   // one engine per run, fresh; the KV cache of positions 0..from-1 warms up, from.. is timed
   const run = (wrap, needLogits = true, timedFromHere = () => {}) => {
     const engine = createForward({ memory, base, size: checkpoint.length, kernels, plan, wrap });

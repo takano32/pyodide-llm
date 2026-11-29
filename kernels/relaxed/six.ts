@@ -1,11 +1,11 @@
-// relaxed/six.ts (T644.6): the int6 product with relaxed SIMD (matmul_q6r), on the groups ../six.ts widens.
+// relaxed/six.ts (T644.6): the int6 product with relaxed SIMD (mul_mat_vec_q6), on the groups ../six.ts widens.
 
 import { sixFirst, sixSecond, sixTops } from "../six";
 import { GS, hsum, groupSums, laneSum } from "../kernel/math";
 
 // T98: the same on int6 weights (six.ts: 24 bytes a group, widened straight into int8), in the same order as
-// matmul_q8r: four groups at a time, one sum a group (T167) with the corrections in it (T197), their scales as
-// vectors. wc as for matmul_q8r (-64 times the sum of the group's int8 values, six_sums).
+// mul_mat_vec_q8: four groups at a time, one sum a group (T167) with the corrections in it (T197), their scales as
+// vectors. wc as for mul_mat_vec_q8 (-64 times the sum of the group's int8 values, six_sums).
 // @ts-ignore: decorator
 @inline function dot6(p: usize, x: usize): v128 {
   const low = v128.load(p), t = sixTops(p);
@@ -13,7 +13,7 @@ import { GS, hsum, groupSums, laneSum } from "../kernel/math";
   return i32x4.relaxed_dot_i8x16_i7x16_add_s(sixSecond(low, t), v128.load(x, 16), d);
 }
 
-export function matmul_q6r(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32): void {
+export function mul_mat_vec_q6(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   const ng4 = ng & ~3;
   for (let i = r0; i < r1; i++) {

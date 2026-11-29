@@ -13,7 +13,7 @@ import pytest
 from engine import document, generation
 from engine.external import ON_GPU
 from engine.sampler import DRY_REFUSAL, dry_cap, dry_penalties
-from llama2_numpy import KernelSampler, NumpySampler, Sampling
+from llm import KernelSampler, NumpySampler, Sampling
 from conftest import tiny_tokenizer
 from made_up import tiny_vocab
 from test_parts import VOCAB, at, kernels_in_numpy, some_logits, stand_in_model

@@ -1,6 +1,6 @@
 # blocks_forward.py (T363.5)
 # Small made-up models whose matrices are kept as llama.cpp's blocks (the form's "kinds", a type for each layer of a
-# stack), each as what an engine outside Python is handed (the checkpoint and the plan, as Llama(external=) makes it)
+# stack), each as what an engine outside Python is handed (the checkpoint and the plan, as Llama(backend=) makes it)
 # and what the engine in NumPy answers for a few tokens, twice: as it is (float32 activations), and with the
 # activations every block matrix reads rounded as the kernels round them (quantize_x: 8 bits, a scale for each 32),
 # which is what forward.ts computes but for the order of its float32 sums. tests/blocks-forward-check.ts runs
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from tree import python_folder
     sys.path.insert(0, python_folder(sys.argv[1]))
-    import llama2_numpy as L
+    import llm as L
     import made_up
 
     folder, said = sys.argv[2], []
@@ -85,7 +85,7 @@ if __name__ == "__main__":
         checkpoint = made_up.checkpoint(header, form, "int8", tensor=made_up.uniform(11 + index), blocks=made_up.drawn_blocks(3 + index))
         external = External(len(checkpoint), lambda offset, length: checkpoint[offset:offset + length])
         try:
-            L.Llama(None, b"", dtype="int8", external=external, **form, **options)
+            L.Llama(None, b"", dtype="int8", backend=external, **form, **options)
         except Handed:
             pass
         plan = dict(external.plan)

@@ -25,7 +25,7 @@ class Incomplete(Exception):
 
 GGUF_VALUES = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10: "<Q", 11: "<q", 12: "<d"}
 # (ggml's types of tensors, and which of them are read: convert/readers.py's SOURCES)
-# llama.cpp's names of the pre-tokenizers, as the engine knows them (llama2_numpy.pretokenize)
+# llama.cpp's names of the pre-tokenizers, as the engine knows them (llm.pretokenize)
 # (granite-docling, T253: what llama.cpp calls a Granite 4.2's ByteLevel with its regex, and splits by GPT-2's pattern.
 # minicpm5, T254: llama.cpp's two patterns of that name are tokenizer.json's but for the contractions, written out by
 # case, which leaves a 's after U+017F unmatched; openbmb's own GGUFs of 2026-09 still say llama-bpe)

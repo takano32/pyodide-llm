@@ -18,7 +18,7 @@ from test_external import Outside
 from convert import grids
 from convert.superblocks import SUPERBLOCKS, WIDENED
 from llama2_convert import SOURCES, Writer, checkpoint_size
-from llama2_numpy import (BLOCKS, CODEBOOKS, CODES, DTYPES, EITHER, FORM, KINDS, PACKED, QUANTIZED, Llama,
+from llm import (BLOCKS, CODEBOOKS, CODES, DTYPES, EITHER, FORM, KINDS, PACKED, QUANTIZED, Llama,
                           checkpoint_dtype, dtype_of, external_tensors, file_size, form_of, kind_of, placed, tensor_rows)
 
 # the bytes of a block of 256 weights, written out a second time (docs/notes/t361-saluki-2026-10-13.md's table)
@@ -378,7 +378,7 @@ def test_forward_js_is_given_a_file_of_blocks_layer_by_layer(made):
     layers, each where the file has it, and the file says where its codebooks are."""
     data, _, _ = made
     outside = Outside(data)
-    Llama(None, numbered(40), dtype="int8", kinds=KINDS_OF_IT, external=outside, **OPTIONS)
+    Llama(None, numbered(40), dtype="int8", kinds=KINDS_OF_IT, backend=outside, **OPTIONS)
     tensors = external_tensors(HEADER, "int8", MADE)
     assert outside.plan["tensors"] == tensors
     places = {place.row.name: place for place in placed(tensor_rows(HEADER, MADE), "int8")}

@@ -20,7 +20,7 @@ from test_gguf import unigram
 
 import llama2_convert
 from llama2_convert import Safetensors, check_config, checkpoint_size
-from llama2_numpy import Llama, checkpoint_dtype
+from llm import Llama, checkpoint_dtype
 from convert.plan import planes_of, resolved, transformed
 
 TOKENS = [0, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4]

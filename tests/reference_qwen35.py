@@ -54,7 +54,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import llama2_convert  # noqa: E402
-from llama2_numpy import Llama  # noqa: E402
+from llm import Llama  # noqa: E402
 from conducting import Directory  # noqa: E402
 from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
                        kept_logits, line_of, logits_failed, logits_said, long_failed, long_ids, made_up_engine,
@@ -451,7 +451,7 @@ def theirs(directory, ids_file):
 def tensors_apart(ours, other, options):
     """Two float32 checkpoints of one header, tensor by tensor of tensor_rows(): [(index, shape, relative
     difference, the same to the bit)], read a piece at a time."""
-    from llama2_numpy import form_of, tensor_rows
+    from llm import form_of, tensor_rows
 
     a, b = (np.memmap(path, dtype=np.uint8, mode="r") for path in (ours, other))
     header = struct.unpack("<7i", bytes(a[:28]))

@@ -11,7 +11,7 @@ import pytest
 
 import llama2_convert
 from engine.model import OPTIONS
-from llama2_numpy import Llama, Tokenizer
+from llm import Llama, Tokenizer
 from made_up_tokenizers import byte_level, converted, sentencepiece
 
 

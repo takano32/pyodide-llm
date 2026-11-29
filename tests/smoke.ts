@@ -25,20 +25,20 @@ for (const file of ["tests/superblock_cases.py", "tests/fixtures/superblocks.jso
 const started = Date.now();
 let report = pyodide.runPython(`
 import sys
-import llama2_numpy, engine.model
+import llm, engine.model
 
 def read(name):
     with open(name, "rb") as f:
         return f.read()
 
 # a float32 model with grouped-query attention and llama2.c's tokenizer: greedy text is deterministic
-stories = llama2_numpy.Llama(read("stories260K.bin"), read("tok512.bin"))
+stories = llm.Llama(read("stories260K.bin"), read("tok512.bin"))
 text = "".join(stories.generate("Once upon a time", steps=40))
 expected = "Once upon a time, there was a little girl named Lily. She loved to play outside in the park."
 assert text.startswith(expected), f"stories260K wrote: {text!r}"
 
 # the default model: converted from Hugging Face, quantized to int8, unigram tokenizer, sampled
-tiny = llama2_numpy.Llama(read("tiny-lm.bin"), read("tiny-lm.tokenizer.bin"), dtype="int8",
+tiny = llm.Llama(read("tiny-lm.bin"), read("tiny-lm.tokenizer.bin"), dtype="int8",
                           tokenizer_kind="unigram", stop_tokens=(1, 2))
 assert tiny.tokenizer.encode("ＡＢＣ") == tiny.tokenizer.encode("ABC"), "NFKC normalization is off (the map of its sentencepiece model, in tokenizer.bin: T216)"
 japanese = "".join(tiny.generate("これからの流行りは", steps=12, temperature=0.7, repetition_penalty=1.3, seed=1))
@@ -47,7 +47,7 @@ assert japanese == "".join(tiny.generate("これからの流行りは", steps=12
 
 # the SIMD kernels: float32 must write exactly what NumPy writes, int8 computes on the int8 weights
 story = "Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine."
-numpy15 = llama2_numpy.Llama(read("stories15M.f32"), read("tokenizer.bin"))
+numpy15 = llm.Llama(read("stories15M.f32"), read("tokenizer.bin"))
 simd15 = kernel_llama(read("stories15M.f32"), read("tokenizer.bin"))
 assert simd15.backend.startswith("SIMD"), f"the kernels did not load: {simd15.backend}"
 reference = "".join(numpy15.generate("Once upon a time", steps=60))
@@ -84,7 +84,7 @@ class Sized:
         self.writes.append((offset, array.size))
 # (where it begins, its shape, whether it is a matrix: True for what int8 quantizes, False for the norm weights, None for the
 # RoPE tables) of every tensor a Writer places
-tensors_placed = lambda writer: [(place.offset, place.row.shape, {llama2_numpy.VECTOR: False, llama2_numpy.TABLE: None}.get(place.row.role, True)) for place in writer.places]
+tensors_placed = lambda writer: [(place.offset, place.row.shape, {llm.VECTOR: False, llm.TABLE: None}.get(place.row.role, True)) for place in writer.places]
 big, big_form = [5120, 27648, 64, 40, 8, -152064, 4096], {"arch": "llama", "bias": True}
 for big_dtype, big_bytes in (("int8", 36862578716), ("int6", 28671889436)):
     sized = Sized()
@@ -100,7 +100,7 @@ for big_dtype, big_bytes in (("int8", 36862578716), ("int6", 28671889436)):
     assert count > 2 ** 31, "the 32B has no matrix of more than 2^31 values: this checks nothing"
     sized.writes.clear()
     writer.write(largest, count - width, np.random.default_rng(1).standard_normal(width).astype(np.float32))
-    group = 32 if big_dtype == "int6" else llama2_numpy.group32(width)
+    group = 32 if big_dtype == "int6" else llm.group32(width)
     wanted = ([(at + (count - width) * 3 // 4, width * 3 // 4), (at + count * 3 // 4 + 4 * ((count - width) // 32), 4 * (width // 32))] if big_dtype == "int6"
               else [(at + count - width, width), (at + count + 4 * ((count - width) // group), 4 * (width // group))])
     assert sized.writes == wanted, f"the last row of the 32B's largest matrix in {big_dtype} is written at {sized.writes}, not {wanted}"
@@ -147,12 +147,12 @@ for which, index in (("last", last_matrix), ("largest", largest)):
 # The size the note counted, every place a Python integer, the layers of the stacks one after the other past 2^32, and
 # the last layer of a stack of more than 2^31 values where plain arithmetic puts it.
 import saluki_form
-saluki_rows = llama2_numpy.tensor_rows(saluki_form.HEADER, saluki_form.FORM)
-saluki_places = llama2_numpy.placed(saluki_rows, "int8")
-saluki_bytes = llama2_numpy.file_size(saluki_rows, "int8")
-assert saluki_bytes == saluki_form.BYTES + llama2_numpy.CODEBOOKS == 7956712492 == llama2_convert.checkpoint_size(saluki_form.HEADER, "int8", saluki_form.FORM), \\
+saluki_rows = llm.tensor_rows(saluki_form.HEADER, saluki_form.FORM)
+saluki_places = llm.placed(saluki_rows, "int8")
+saluki_bytes = llm.file_size(saluki_rows, "int8")
+assert saluki_bytes == saluki_form.BYTES + llm.CODEBOOKS == 7956712492 == llama2_convert.checkpoint_size(saluki_form.HEADER, "int8", saluki_form.FORM), \\
     f"Saluki 27B in its blocks is {saluki_bytes} bytes (NumPy's 32-bit integers?)"
-assert llama2_numpy.checkpoint_dtype(saluki_form.HEADER, saluki_bytes, saluki_form.FORM) == "int8"
+assert llm.checkpoint_dtype(saluki_form.HEADER, saluki_bytes, saluki_form.FORM) == "int8"
 saluki_at = 28
 for place in saluki_places:
     for part in place.parts:
@@ -167,7 +167,7 @@ assert [layer.size for layer in saluki_w3.layers] == [saluki_blocks * saluki_siz
 assert saluki_w3.layers[-1].offset == saluki_w3.offset + sum(saluki_blocks * saluki_sizes[kind] for kind in saluki_form.KINDS["w3"][:-1])
 assert saluki_w3.size == sum(saluki_blocks * saluki_sizes[kind] for kind in saluki_form.KINDS["w3"])
 # (a stack that is one type throughout is sized from all its values at once, 5.7e9 of them)
-saluki_one = llama2_numpy.placed([row._replace(kind="IQ3_S") for row in saluki_rows if row.name == "w3"], "int8")[0]
+saluki_one = llm.placed([row._replace(kind="IQ3_S") for row in saluki_rows if row.name == "w3"], "int8")[0]
 assert saluki_one.size == 64 * saluki_blocks * 110 > 2 ** 31 and saluki_one.scales == 28 + saluki_one.size and not saluki_one.layers
 # T363.3: and the conversion that keeps the blocks, over the header the converter makes of the real file's head
 # (saluki_form.header(), its classifier first in the file) and no weights: the form it writes is the one sized above,
@@ -177,8 +177,8 @@ saluki_sink = Placed()
 saluki_stream = llama2_convert.Kept(saluki_form.header(), 0, saluki_form.CONFIG, "int8", 4096, sink=saluki_sink)
 assert saluki_stream.form["kinds"] == saluki_form.KINDS and saluki_stream.form["tiled"] is True, "the conversion keeps other rows than Saluki's matrices"
 assert saluki_sink.size == saluki_bytes == saluki_stream.size("int8"), f"Saluki 27B with its blocks kept is {saluki_sink.size} bytes"
-assert saluki_sink.writes == [(0, 28), (saluki_bytes - llama2_numpy.CODEBOOKS, llama2_numpy.CODEBOOKS)], f"its header and its codebooks are written at {saluki_sink.writes}"
-saluki_classifier = saluki_bytes - llama2_numpy.CODEBOOKS - 248320 * (5120 // 256) * 110
+assert saluki_sink.writes == [(0, 28), (saluki_bytes - llm.CODEBOOKS, llm.CODEBOOKS)], f"its header and its codebooks are written at {saluki_sink.writes}"
+saluki_classifier = saluki_bytes - llm.CODEBOOKS - 248320 * (5120 // 256) * 110
 assert saluki_classifier > 2 ** 32, "this checks nothing"
 saluki_sink.writes.clear()
 saluki_done = saluki_stream.done
@@ -190,7 +190,7 @@ assert all(type(value) is int for value in (saluki_stream.done, saluki_stream.to
 assert sum(orders is not None for orders in saluki_stream.stay.values()) == 2 * 16 + 2 * 48 and len(saluki_stream.stay) == 402
 # (and the engine reads a block with the converter's reader, which it asks for when it meets one)
 import superblock_cases
-for name, kind in llama2_numpy.BLOCKS.items():
+for name, kind in llm.BLOCKS.items():
     raw = superblock_cases.blocks(name, kind.block, 8)
     with np.errstate(invalid="ignore"):
         assert superblock_cases.digest(kind.floats(np.frombuffer(raw, dtype=np.uint8), None, 256)) == superblock_cases.digest(llama2_convert.SOURCES[name].read(raw))
@@ -216,7 +216,7 @@ header = llama2_convert.checkpoint_header(normalized, source, positions)
 gpt2_file = bytearray(llama2_convert.checkpoint_size(header, "float32", {"arch": "gpt2"}))
 llama2_convert.convert_weights(source, gpt2_config, "float32", positions, gpt2_file)
 gpt2_vocabulary = llama2_convert.tokenizer_bin([("<unk>", 0.0, False)] + [(f"w{i}", -float(i), True) for i in range(vocab - 1)], vocab)
-plain = llama2_numpy.Llama(bytes(gpt2_file), gpt2_vocabulary, arch="gpt2")
+plain = llm.Llama(bytes(gpt2_file), gpt2_vocabulary, arch="gpt2")
 quick = kernel_llama(bytes(gpt2_file), gpt2_vocabulary, arch="gpt2")
 assert quick.backend.startswith("SIMD"), f"the kernels did not load for GPT-2: {quick.backend}"
 for pos, token in enumerate([1, 5, 9, 13]):
@@ -248,7 +248,7 @@ for rotary_pct, parallel in ((0.25, True), (1.0, False)):
     llama2_convert.convert_weights(source, neox_config, "float32", positions, neox_file)
     rotary = llama2_convert.rotary_dim(llama2_convert.normalize(neox_config))
     options = dict(arch="neox", rotary=rotary, parallel_residual=parallel)
-    plain = llama2_numpy.Llama(bytes(neox_file), gpt2_vocabulary, **options)
+    plain = llm.Llama(bytes(neox_file), gpt2_vocabulary, **options)
     quick = kernel_llama(bytes(neox_file), gpt2_vocabulary, **options)
     assert quick.backend.startswith("SIMD"), f"the kernels did not load for GPT-NeoX: {quick.backend}"
     for pos, token in enumerate([1, 5, 9, 13]):
@@ -289,7 +289,7 @@ for dim, heads, kv_heads, head_dim in ((64, 4, 2, 16), (64, 4, 2, 32), (96, 2, 1
         llama2_convert.convert_weights(source, qwen3_config, dtype, 24, qwen3_file)
         # an epsilon far from 1e-5, so that a kernel that did not take it would differ (T124)
         shape = dict(dtype=dtype, qk_norm=True, head_dim=head_dim, rms_norm_eps=0.25)
-        plain = llama2_numpy.Llama(bytes(qwen3_file), qwen3_vocabulary, **shape)
+        plain = llm.Llama(bytes(qwen3_file), qwen3_vocabulary, **shape)
         quick = kernel_llama(bytes(qwen3_file), qwen3_vocabulary, **shape)
         assert quick.backend.startswith("SIMD"), f"the kernels did not load for Qwen3: {quick.backend}"
         # T144: int8 on the int8 kernels, not widened to float32 on the way (which the tokens alone would not show)
@@ -310,7 +310,7 @@ for disable in ((), ("relaxed",), ("sampler",), ("int8", "relaxed", "sampler"), 
     assert ("without " + ", ".join(disable)) in switched.backend if disable else "without" not in switched.backend
     del switched
 try:
-    llama2_numpy.Llama(read("stories260K.bin"), read("tok512.bin"), disable=("nonsense",))
+    llm.Llama(read("stories260K.bin"), read("tok512.bin"), disable=("nonsense",))
     raise AssertionError("a switch that does not exist must be refused")
 except ValueError:
     pass
@@ -325,14 +325,14 @@ class Fixed:
 # settings, and their penalties alone (greedy after them, which draws no number)
 def sample_with(sampler):
     def sample(logits, temperature, topp, rng, top_k=0, min_p=0.0):
-        return sampler.drawing(llama2_numpy.Sampling(temperature=temperature, topp=topp, top_k=top_k, min_p=min_p), rng)(logits, [], [])
+        return sampler.drawing(llm.Sampling(temperature=temperature, topp=topp, top_k=top_k, min_p=min_p), rng)(logits, [], [])
     return sample
 def penalize_with(sampler):
     def penalize(logits, history, penalty, presence=0.0, written=None):
-        sampler.drawing(llama2_numpy.Sampling(repetition_penalty=penalty, presence_penalty=presence), None)(logits, history, history if written is None else written)
+        sampler.drawing(llm.Sampling(repetition_penalty=penalty, presence_penalty=presence), None)(logits, history, history if written is None else written)
     return penalize
-kernel_sample, numpy_sample = sample_with(fast.sampler), sample_with(llama2_numpy.NumpySampler())
-kernel_penalize, numpy_penalize = penalize_with(fast.sampler), penalize_with(llama2_numpy.NumpySampler())
+kernel_sample, numpy_sample = sample_with(fast.sampler), sample_with(llm.NumpySampler())
+kernel_penalize, numpy_penalize = penalize_with(fast.sampler), penalize_with(llm.NumpySampler())
 for spread in (0.5, 2.0, 6.0, 12.0):
     for topp in (0.9, 0.5, 1.0):
         logits = (generator.standard_normal(fast.vocab_size) * spread).astype(np.float32)
@@ -397,7 +397,7 @@ def refuses(draw, broken, temperature, topp):
     try:
         draw(broken, temperature, topp, Fixed(0.5))
     except ValueError as error:
-        return str(error) == llama2_numpy.NOT_FINITE
+        return str(error) == llm.NOT_FINITE
     return False
 for size in (fast.vocab_size, fast.vocab_size - 1, fast.vocab_size - 3):
     cases = []
@@ -425,14 +425,14 @@ assert np.allclose(ours, theirs, rtol=1e-6) and not np.array_equal(ours, logits)
 # T359: the two samplers as the parts they are. The model with the kernels has theirs in the reference's places, and
 # the kernels' sampler follows a history that grows by a token a step past its window (its ring of the latest tokens,
 # written one number a step) as NumPy's does, which reads the history's end every time
-assert isinstance(vars(fast)["sampler"], llama2_numpy.KernelSampler) and isinstance(llama2_numpy.Llama.sampler, llama2_numpy.NumpySampler)
-in_numpy, on_kernels = llama2_numpy.NumpySampler(), llama2_numpy.KernelSampler(llama2_numpy.load_kernels("simdkernel.so"), fast.vocab_size)
+assert isinstance(vars(fast)["sampler"], llm.KernelSampler) and isinstance(llm.Llama.sampler, llm.NumpySampler)
+in_numpy, on_kernels = llm.NumpySampler(), llm.KernelSampler(llm.load_kernels("simdkernel.so"), fast.vocab_size)
 # (the repetition penalty alone: the ring follows the one list; then with a presence penalty over the sampled tokens,
 # a second list, as generate() hands the two)
-for settings in (llama2_numpy.Sampling(repetition_penalty=1.3), llama2_numpy.Sampling(repetition_penalty=1.3, presence_penalty=0.5)):
+for settings in (llm.Sampling(repetition_penalty=1.3), llm.Sampling(repetition_penalty=1.3, presence_penalty=0.5)):
     kernels_draw, numpy_draw = on_kernels.drawing(settings, None), in_numpy.drawing(settings, None)
     grown, written = [1], []
-    for step in range(3 * llama2_numpy.REPETITION_WINDOW):
+    for step in range(3 * llm.REPETITION_WINDOW):
         ours, theirs = logits.copy(), logits.copy()
         assert kernels_draw(ours, grown, written) == numpy_draw(theirs, grown, written) == int(np.argmax(theirs))
         assert np.allclose(ours, theirs, rtol=1e-6) and not np.array_equal(ours, logits), f"the kernels' sampler lost the history at step {step}"
@@ -471,7 +471,7 @@ kernel_penalize(ours, history, 1.3, 1.5)
 numpy_penalize(theirs, history, 1.3, 1.5)
 plain = logits.copy()
 kernel_penalize(plain, history, 1.3)
-window = history[-llama2_numpy.REPETITION_WINDOW:]
+window = history[-llm.REPETITION_WINDOW:]
 assert np.allclose(ours, theirs, rtol=1e-6) and np.allclose(ours[window], plain[window] - 1.5, rtol=1e-6), "the presence penalty of the kernels is off"
 # T668: DRY's penalty on the kernels (kernel/sample.ts's dry()) is NumPy's (engine/sampler.py's dry_penalties()), bit
 # for bit: written tokens of few kinds (runs, and boxes inside boxes for the Z-algorithm), breakers among them or none,
@@ -482,10 +482,10 @@ dried = 0
 for case in range(24):
     sorts = 2 + case % 6
     breakers = frozenset(generator.choice(8, size=case % 3, replace=False).tolist())
-    for settings in (llama2_numpy.Sampling(dry_multiplier=0.8, dry_penalty_last_n=-1),
-                     llama2_numpy.Sampling(dry_multiplier=1.5, dry_base=2.0, dry_allowed_length=0, dry_penalty_last_n=40),
-                     llama2_numpy.Sampling(dry_multiplier=0.7, dry_base=1e30, dry_allowed_length=1),
-                     llama2_numpy.Sampling(dry_multiplier=0.3, dry_base=1.0, dry_allowed_length=3, dry_penalty_last_n=-1)):
+    for settings in (llm.Sampling(dry_multiplier=0.8, dry_penalty_last_n=-1),
+                     llm.Sampling(dry_multiplier=1.5, dry_base=2.0, dry_allowed_length=0, dry_penalty_last_n=40),
+                     llm.Sampling(dry_multiplier=0.7, dry_base=1e30, dry_allowed_length=1),
+                     llm.Sampling(dry_multiplier=0.3, dry_base=1.0, dry_allowed_length=3, dry_penalty_last_n=-1)):
         kernels_draw, numpy_draw = on_kernels.drawing(settings, None, breakers), in_numpy.drawing(settings, None, breakers)
         written = []
         for step in range(600 if case == 0 else 30):
@@ -517,12 +517,12 @@ assert "".join(fast.generate("これからの流行りは", **settings)) == "".j
 # ... and a KV cache that has to grow three times on the way (it starts small and doubles), in both engines
 engine.model.KV_START = 8
 for checkpoint, vocabulary in [("stories260K.bin", "tok512.bin"), ("stories3_5M-v4k.bin", "tok4096.bin")]:
-    plain = llama2_numpy.Llama(read(checkpoint), read(vocabulary))
+    plain = llm.Llama(read(checkpoint), read(vocabulary))
     grouped = kernel_llama(read(checkpoint), read(vocabulary))
     assert grouped.backend.startswith("SIMD") and grouped.n_kv_heads < grouped.n_heads
     assert "".join(grouped.generate("Once upon a time", steps=60)) == "".join(plain.generate("Once upon a time", steps=60)), checkpoint
 # T89: the converter's quantize() on the kernels gives the very bytes of NumPy's, for a whole conversion too
-quantize_rows = llama2_numpy.kernel_quantizer("simdkernel.so")
+quantize_rows = llm.kernel_quantizer("simdkernel.so")
 values = (np.random.default_rng(7).standard_normal((96, 256)) * 0.1).astype(np.float32)
 values[0, :32] = 0.0
 values[3, 9] = 5.0
@@ -584,7 +584,7 @@ for name, natively in {**read_natively, **widened_natively}.items():
 from convert.gguf import llama3_scaling
 for width, factor in ((128, 8.0), (64, 32.0)):
     said = {"rope_type": "llama3", "factor": factor, "low_freq_factor": 1.0, "high_freq_factor": 4.0, "original_max_position_embeddings": 8192}
-    table = (llama2_numpy.rope_frequencies(width, 500000.0) / llama2_numpy.rope_frequencies(width, 500000.0, said)).astype(np.float32)
+    table = (llm.rope_frequencies(width, 500000.0) / llm.rope_frequencies(width, 500000.0, said)).astype(np.float32)
     found = llama3_scaling(table, {"hidden_size": 4 * width, "num_attention_heads": 4, "rope_theta": 500000.0})
     assert found == said and type(found["original_max_position_embeddings"]) is int, f"a rope_freqs table read back as {found}"
 widen = kernel_readers["BF16"]
@@ -592,7 +592,7 @@ patterns = np.arange(65536 + 5, dtype=np.uint32).astype(np.uint16).tobytes()
 assert np.array_equal(widen(patterns).view(np.uint32), llama2_convert.bfloat16(patterns).view(np.uint32)), "widen_bf16 is not bfloat16()"
 # T162: swiglu and gelu four at a time (vexp) are their scalar tails (fexp) to the bit, over both sides of exp's clamps
 # (-87 and 88), large and small numbers, zeros and infinities: each value alone (n = 1) takes the tail
-simd = llama2_numpy.load_kernels("simdkernel.so")
+simd = llm.load_kernels("simdkernel.so")
 edges = np.array([0.0, -0.0, 1e-30, -1e-30, 43.4, 43.6, 44.0, -43.6, -44.0, 86.9, 87.0, 87.1, 88.0, 88.1, 89.0, 200.0,
                   -86.9, -87.0, -87.1, -88.0, -88.1, -89.0, -200.0, 3e38, -3e38, np.inf, -np.inf], dtype=np.float32)
 inputs = np.concatenate([edges, np.linspace(-120, 120, 4001, dtype=np.float32),
@@ -613,7 +613,7 @@ simd["gelu"](plain.ctypes.data, inputs.ctypes.data, zeros.ctypes.data, inputs.si
 with np.errstate(over="ignore", invalid="ignore"):
     assert np.array_equal(gated.view(np.uint32), (plain * others).view(np.uint32)), "geglu is not gelu times the other input"
     finite = np.isfinite(inputs) & (np.abs(inputs) < 1e6)
-    assert np.allclose(gated[finite], (llama2_numpy.gelu(inputs[finite].astype(np.float64)) * others[finite]), rtol=1e-5, atol=1e-6), "geglu is not NumPy's gelu() times the other input"
+    assert np.allclose(gated[finite], (llm.gelu(inputs[finite].astype(np.float64)) * others[finite]), rtol=1e-5, atol=1e-6), "geglu is not NumPy's gelu() times the other input"
 # T342: and geglu_erf, a Spark-X2.5's gate, the exact GELU: four at a time is one at a time to the bit (the loop above's
 # check, over the same values), NumPy's gelu_erf() of the same steps times the other input within float32's last digits
 # (their exps are not the same: the kernels' and NumPy's), and erf itself within 5e-7 times the other input
@@ -624,7 +624,7 @@ for j in range(inputs.size):
 assert np.array_equal(exact_gated.view(np.uint32), exact_single.view(np.uint32)), "geglu_erf four at a time is not geglu_erf one at a time"
 with np.errstate(over="ignore", invalid="ignore"):
     exact_finite = np.isfinite(inputs) & (np.abs(inputs) < 1e6)
-    assert np.allclose(exact_gated[exact_finite], llama2_numpy.gelu_erf(inputs[exact_finite]) * others[exact_finite], rtol=2e-6, atol=1e-7), \
+    assert np.allclose(exact_gated[exact_finite], llm.gelu_erf(inputs[exact_finite]) * others[exact_finite], rtol=2e-6, atol=1e-7), \
         "geglu_erf is not NumPy's gelu_erf() times the other input"
     erf_said = np.array([0.5 * float(v) * (1.0 + math.erf(float(v) / math.sqrt(2.0))) for v in inputs[exact_finite]])
     assert np.all(np.abs(exact_gated[exact_finite] - erf_said * others[exact_finite]) <= 5e-7 * np.maximum(np.abs(others[exact_finite]), 1) * np.maximum(1, np.abs(inputs[exact_finite]) / 4)), \
@@ -659,7 +659,7 @@ def rotated_kernels():
             values[3:: 11] = -0.0
             signs = rng.choice([-1.0, 1.0], n).astype(np.float32)
             scaled = (signs * np.float32(1.0 / np.sqrt(block))).astype(np.float32)
-            for name, want in (("rotate", llama2_numpy.rotate(values, signs, block)), ("unrotate", llama2_numpy.unrotate(values, signs, block))):
+            for name, want in (("rotate", llm.rotate(values, signs, block)), ("unrotate", llm.unrotate(values, signs, block))):
                 out = np.full(n + 3, np.nan, dtype=np.float32)
                 simd[name](out.ctypes.data, values.ctypes.data, scaled.ctypes.data, n, block)
                 assert np.array_equal(out[:n].view(np.uint32), want.view(np.uint32)), f"{name} is not NumPy's (block {block}, {n} values)"
@@ -804,11 +804,11 @@ ties[5, :32] = np.arange(32, dtype=np.float32) - 15.5  # halves: with the larges
 ties[5, 31] = 31.0
 assert np.array_equal(np.rint(ties[5, :31]), np.rint(ties[5, :31] / 1.0)) and np.any(np.rint(ties[5, :31]) % 2 == 0)
 packed, scales = quantize_rows(values, "int6")
-sixes, quarter = llama2_numpy.quantize6(values)
-assert np.array_equal(packed.reshape(-1), llama2_numpy.pack6(sixes).reshape(-1)) and np.array_equal(scales, quarter), "quantize6_x is not quantize6()"
+sixes, quarter = llm.quantize6(values)
+assert np.array_equal(packed.reshape(-1), llm.pack6(sixes).reshape(-1)) and np.array_equal(scales, quarter), "quantize6_x is not quantize6()"
 packed, scales = quantize_rows(ties, "int6")
-sixes, quarter = llama2_numpy.quantize6(ties)
-assert np.array_equal(packed.reshape(-1), llama2_numpy.pack6(sixes).reshape(-1)) and np.array_equal(scales, quarter), "quantize6_x rounds otherwise"
+sixes, quarter = llm.quantize6(ties)
+assert np.array_equal(packed.reshape(-1), llm.pack6(sixes).reshape(-1)) and np.array_equal(scales, quarter), "quantize6_x rounds otherwise"
 for tensors_of, config_of, arch in ((tensors, gpt2_config, "gpt2"), (neox_tensors, neox_config, "neox")):
     header = llama2_convert.checkpoint_header(llama2_convert.normalize(config_of), llama2_convert.Arrays(tensors_of), positions)
     numpy_six, kernel_six = (bytearray(llama2_convert.checkpoint_size(header, "int6", {"arch": arch})) for _ in range(2))
@@ -821,17 +821,17 @@ signs = np.random.default_rng(13).integers(-1, 2, (96, 256)).astype(np.float32)
 trits = (signs.reshape(-1, 128) * (np.abs(np.random.default_rng(14).standard_normal((192, 1))) * 0.02).astype(np.float16).astype(np.float32)).reshape(96, 256)
 trits[2, 128:] = 0.0
 packed, scales = quantize_rows(trits, "ternary")
-theirs = llama2_numpy.ternary(trits)
+theirs = llm.ternary(trits)
 assert packed.shape == theirs[0].shape and np.array_equal(packed, theirs[0]) and np.array_equal(scales, theirs[1]), "ternary_x is not ternary()"
 for spoiled in (0.5, 2.0, float("nan")):
     wrong = trits.copy()
     wrong[40, 3] = spoiled * np.abs(trits[40, :128]).max()
-    for pack in (llama2_numpy.ternary, lambda rows: quantize_rows(rows, "ternary")):
+    for pack in (llm.ternary, lambda rows: quantize_rows(rows, "ternary")):
         try:
             pack(wrong)
             raise AssertionError(f"a value of {spoiled} times its group's scale passed as ternary")
         except ValueError as error:
-            assert str(error) == llama2_numpy.NOT_TERNARY
+            assert str(error) == llm.NOT_TERNARY
 pq_tensors, pq_config = qwen3_model(128, 4, 2, 32, hidden=256)
 pq_header, pq_file = {}, bytearray()
 for name, tensor in pq_tensors.items():
@@ -839,7 +839,7 @@ for name, tensor in pq_tensors.items():
         count = tensor.size // 128
         data = np.empty((count, 34), dtype=np.uint8)
         data[:, :2] = (np.abs(rng.standard_normal(count)) * 0.01).astype(np.float16).view(np.uint8).reshape(-1, 2)
-        data[:, 2:] = llama2_numpy.pack_ternary(rng.integers(-1, 2, (count, 128))).reshape(count, 32)
+        data[:, 2:] = llm.pack_ternary(rng.integers(-1, 2, (count, 128))).reshape(count, 32)
         data, kind = data.tobytes(), "PQ2_0"
     else:
         data, kind = tensor.tobytes(), "F32"
@@ -859,17 +859,17 @@ bits = np.where(np.random.default_rng(15).standard_normal((96, 256)) < 0, -1.0, 
 ones = (bits.reshape(-1, 128) * (np.abs(np.random.default_rng(16).standard_normal((192, 1))) * 0.02).astype(np.float16).astype(np.float32)).reshape(96, 256)
 ones[2, 128:] = 0.0
 packed, scales = quantize_rows(ones, "binary")
-theirs = llama2_numpy.binary(ones)
+theirs = llm.binary(ones)
 assert packed.shape == theirs[0].shape and np.array_equal(packed, theirs[0]) and np.array_equal(scales, theirs[1]), "binary_x is not binary()"
 for spoiled in (0.5, 2.0, 0.0, float("nan")):
     wrong = ones.copy()
     wrong[40, 3] = spoiled * np.abs(ones[40, :128]).max()
-    for pack in (llama2_numpy.binary, lambda rows: quantize_rows(rows, "binary")):
+    for pack in (llm.binary, lambda rows: quantize_rows(rows, "binary")):
         try:
             pack(wrong)
             raise AssertionError(f"a value of {spoiled} times its group's scale passed as binary")
         except ValueError as error:
-            assert str(error) == llama2_numpy.NOT_BINARY
+            assert str(error) == llm.NOT_BINARY
 q1_header, q1_file = {}, bytearray()
 for name, tensor in pq_tensors.items():
     if tensor.ndim == 2:
@@ -892,7 +892,7 @@ for quantizer in (None, quantize_rows):
 assert outs[0] == outs[1], "binary_x changed the binary checkpoint"
 # T110: float32 to float16 as NumPy rounds it, and attention over a float16 cache the same to the bit as over the
 # float32 values it stands for (every head alone, and heads in two ranges)
-kernel = llama2_numpy.load_kernels("simdkernel.so")
+kernel = llm.load_kernels("simdkernel.so")
 rng = np.random.default_rng(11)
 wide = np.concatenate([rng.standard_normal(4000).astype(np.float32) * 10 ** rng.uniform(-9, 5, 4000).astype(np.float32),
                        np.array([0.0, -0.0, 65504.0, 65520.0, 1e6, 2.0 ** -24, 2.0 ** -25, 3 * 2.0 ** -26, 5.96e-8, -1.5e-5,
@@ -955,7 +955,7 @@ for bad in (0x7c00, 0xfc00, 0x7e00, 0xffff):
         row[at] = bad
         assert kernel["finite_f16"](row.ctypes.data + 2, 19) == (1 if at in (0, 20) else 0), f"finite_f16 of 19 with {bad:#x} at {at - 1}"
 # NumPy takes over when the kernels cannot be loaded
-assert llama2_numpy.Llama(read("stories15M.f32"), read("tokenizer.bin"), kernels="missing.so").backend == "NumPy"
+assert llm.Llama(read("stories15M.f32"), read("tokenizer.bin"), kernels="missing.so").backend == "NumPy"
 
 f"Python {sys.version.split()[0]}: kernels {simd15.stats['tokens_per_second']:.0f} against NumPy {numpy15.stats['tokens_per_second']:.0f} tok/s, {fast.backend} {fast.stats['tokens_per_second']:.0f} tok/s, stories260K {stories.stats['tokens_per_second']:.0f} tok/s, tiny-lm {tiny.stats['tokens_per_second']:.0f} tok/s, {japanese!r}"
 `);
@@ -966,7 +966,7 @@ f"Python {sys.version.split()[0]}: kernels {simd15.stats['tokens_per_second']:.0
   const form = { qk_norm: true, head_dim: 32, tokenizer_kind: "bpe" };
   const size = pyodide.runPython(`import llama2_convert
 llama2_convert.checkpoint_size([64, 96, 2, 4, 2, 320, 24], "int8", {"qk_norm": True, "head_dim": 32})`);
-  const engine = pyodide.pyimport("llama2_numpy");
+  const engine = pyodide.pyimport("llm");
   if (engine.checkpoint_dtype(header, size, form) !== "int8") throw new Error("checkpoint_dtype() misread the options");
   let refused = false;
   try {
@@ -987,7 +987,7 @@ llama2_convert.checkpoint_size([64, 96, 2, 4, 2, 320, 24], "int8", {"qk_norm": T
 def kernel_dried(buffer, written, breakers, multiplier, base, allowed, last):
     """T668: the logits after DRY on the kernels"""
     logits = np.frombuffer(buffer.to_bytes(), dtype=np.float32).copy()
-    settings = llama2_numpy.Sampling(dry_multiplier=multiplier, dry_base=base, dry_allowed_length=allowed, dry_penalty_last_n=last)
+    settings = llm.Sampling(dry_multiplier=multiplier, dry_base=base, dry_allowed_length=allowed, dry_penalty_last_n=last)
     on_kernels.drawing(settings, None, frozenset(int(token) for token in breakers))(logits, [1], [int(token) for token in written])
     return logits.tobytes()
 def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min_p=0.0, presence=0.0, written=None):
@@ -1168,14 +1168,14 @@ f"T178: llm-jp-3 150M wrote {len(written)} texts at a low temperature and top-p,
 // tokenizer's, with it), through the converter and the engine inside Pyodide: the ids are the definition's, and the
 // ones pytest holds a 64-bit Python and the tokenizers library to (tests/spelled_bpe_cases.py's number)
 console.log(pyodide.runPython(`
-import json, llama2_convert, llama2_numpy, spelled_bpe_cases as spelled
+import json, llama2_convert, llm, spelled_bpe_cases as spelled
 import convert.tokenizer
 read_ids = []
 for dummy in (False, True):
     file = json.loads(json.dumps(spelled.spec(dummy)))
     options, pieces = llama2_convert.tokenizer_json_options(file), list(llama2_convert.tokenizer_json_pieces(file))
     assert options == {"tokenizer_kind": "bpe", "prefixed": "every" if dummy else "never"}, options
-    written = llama2_numpy.Tokenizer(llama2_convert.tokenizer_bin(pieces, len(pieces)), len(pieces), kind="bpe", prefixed=options["prefixed"])
+    written = llm.Tokenizer(llama2_convert.tokenizer_bin(pieces, len(pieces)), len(pieces), kind="bpe", prefixed=options["prefixed"])
     ids = [written.encode(text, spelled.SPECIALS) for text in spelled.TEXTS]
     assert ids == [spelled.by_the_definition(file, text, spelled.SPECIALS) for text in spelled.TEXTS], "T257: the engine's ids are not the definition's"
     assert spelled.digest(ids) == spelled.IDS[dummy], "T257: Pyodide's ids are not a 64-bit Python's"
@@ -1192,7 +1192,7 @@ f"T257: a sentencepiece BPE written out as a tokenizer.json: {len(read_ids)} tex
 // object among the keyword arguments of Llama.callKwargs(), a proxy in Python, which the tokenizer took for a dict and
 // failed on (a TypeError, the first time a page loaded PLaMo 3 Translate)
 {
-  const llama = pyodide.pyimport("llama2_numpy").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
+  const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
     { dtype: "int8", tokenizer_kind: "unigram", breaks: { spaces: 2, repeats: 4 } });
   pyodide.globals.set("MADE", llama);
   const pattern = pyodide.runPython("MADE.tokenizer.breaks.pattern");
@@ -1231,7 +1231,7 @@ f"T257: a sentencepiece BPE written out as a tokenizer.json: {len(read_ids)} tex
 // T617: an entry's replaced (rinna's "<NL>" for a newline, an array of arrays) as the worker hands it to the engine:
 // read in, and what is written turned back, through Pyodide's proxies
 {
-  const llama = pyodide.pyimport("llama2_numpy").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
+  const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
     { dtype: "int8", tokenizer_kind: "unigram", replaced: [["\n", "<NL>"]] });
   pyodide.globals.set("MADE", llama);
   const read = pyodide.runPython(`
@@ -1246,7 +1246,7 @@ out = Unreplaced(MADE.tokenizer.replaced)
 // T258: the tokenizer's stripped (a dict of arrays: the specials that take in the whitespace beside them, a Phi-3's
 // <|user|> and <|end|>) as the worker hands it to the engine, through Pyodide's proxies
 {
-  const llama = pyodide.pyimport("llama2_numpy").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
+  const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
     { dtype: "int8", tokenizer_kind: "unigram", stripped: { right: ["</s>"] } });
   pyodide.globals.set("MADE", llama);
   const read = pyodide.runPython(`
@@ -1264,7 +1264,7 @@ specials = ("</s>",)
 {
   const yarn = { rope_type: "yarn", factor: 4.0, original_max_position_embeddings: 8192 };
   const made = (options) => {
-    const llama = pyodide.pyimport("llama2_numpy").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
+    const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
       { dtype: "int8", tokenizer_kind: "unigram", ...options });
     pyodide.globals.set("MADE", llama);
     const said = JSON.parse(pyodide.runPython("import json, hashlib\njson.dumps([MADE.rope_magnitude, hashlib.sha256(MADE.freq_cis_real.tobytes() + MADE.freq_cis_imag.tobytes()).hexdigest()])"));
@@ -1287,7 +1287,7 @@ specials = ("</s>",)
   // T454: and a float32 file (stories260K's), which has tables of its own: the options' yarn makes them, over the file's,
   // the tables engine/tensors.py's rope_tables() makes of an int8 file to the bit; options that say none read the file's
   const tables = (options) => {
-    const llama = pyodide.pyimport("llama2_numpy").Llama.callKwargs(pyodide.runPython('read("stories260K.bin")'), pyodide.runPython('read("tok512.bin")'),
+    const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("stories260K.bin")'), pyodide.runPython('read("tok512.bin")'),
       { dtype: "float32", ...options });
     pyodide.globals.set("MADE", llama);
     const said = JSON.parse(pyodide.runPython(`import json, hashlib
@@ -1358,7 +1358,7 @@ blocks_vocabulary = made_up.pack_tokenizer(made_up.tiny_vocab(320))
   pyodide.globals.set("blocks_quick", quick);
   const far = pyodide.runPython(`
 import numpy as np
-slow = llama2_numpy.Llama(blocks_file, blocks_vocabulary, dtype="int8", **blocks_options)
+slow = llm.Llama(blocks_file, blocks_vocabulary, dtype="int8", **blocks_options)
 assert blocks_quick.backend == "SIMD kernels, llama.cpp's blocks, relaxed SIMD", blocks_quick.backend
 worst, largest = 0.0, 0.0
 for pos, token in enumerate([5, 17, 3, 250, 9, 9]):

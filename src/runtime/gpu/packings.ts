@@ -43,7 +43,7 @@ const blocks = (packing: BlockPacking): HeldAs => {
   const { bytes, codebooks, weights } = SUPERBLOCKS[packing], row = (n: number) => (n / 256) * bytes;
   return { row, scales: () => 0, stored: row, scale: 0, dot: true, grid: codebooks, values: weights, on: packing, up: "copy", scaleUp: "copy" };
 };
-// T634.3: binary (jobs.ts's PACKED's binary, llama2_numpy.pack_binary): a group of 128 weights in 16 bytes, weight
+// T634.3: binary (jobs.ts's PACKED's binary, llm.pack_binary): a group of 128 weights in 16 bytes, weight
 // 64 h + 4 c + p at bit 4 h + p of byte c, set for +1. On the GPU it is ternary's codes (PQ2_0's order: weight j's code,
 // the weight + 1, in byte j >> 2 at bits 2 (j & 3)), which ternary's shaders multiply as they are: byte c's low four bits
 // are weights 4 c to 4 c + 3, ternary's byte c, and its high four weights 64 + 4 c on, ternary's byte 16 + c. A bit b is the

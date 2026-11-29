@@ -1,6 +1,6 @@
 # plan_facts.py (T375.2)
 # Small made-up models whose architecture is a record of facts (engine/layout.py's LAYOUTS), each as what an engine
-# outside Python is handed (the checkpoint and the plan: engine/plan.py's forward_plan(), as Llama(external=) makes it)
+# outside Python is handed (the checkpoint and the plan: engine/plan.py's forward_plan(), as Llama(backend=) makes it)
 # and what the reference in NumPy answers for a few tokens. tests/plan-facts-check.ts runs forward.ts on them.
 #   python tests/plan_facts.py <the root of a tree> <a folder to write into>     -> the cases, as JSON; the files in the folder
 # Beside the five architectures there are, three whose facts are no architecture's pair: every one of the table has
@@ -153,7 +153,7 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from tree import python_folder
     sys.path.insert(0, python_folder(sys.argv[1]))
-    import llama2_numpy as L
+    import llm as L
     import made_up
 
     folder, said = sys.argv[2], []
@@ -162,7 +162,7 @@ if __name__ == "__main__":
         checkpoint = made_up.checkpoint(header, form, "float32", tensor=made_up.uniform(6 + index))
         external = External(len(checkpoint), lambda offset, length: checkpoint[offset:offset + length])
         try:
-            L.Llama(None, b"", dtype="float32", external=external, **form, **options)
+            L.Llama(None, b"", dtype="float32", backend=external, **form, **options)
         except Handed:
             pass
         plan = dict(external.plan)

@@ -1,6 +1,6 @@
 // int8-check.ts (T644.1): the int8 and int6 kernels the default model takes at every token (relaxed/int8.ts's and relaxed/six.ts's
-// matmul_q8r, matmul_q8r_tile and matmul_q6r; kernel/matmul.ts's matmul_q8, matmul_q6, int8_sums and six_sums, and
-// T314's matmul_q8f, which the first position's matrices take; and
+// mul_mat_vec_q8, mul_mat_q8 and mul_mat_vec_q6; kernel/matmul.ts's mul_mat_vec_q8, mul_mat_vec_q6, int8_sums and six_sums, and
+// T314's mul_mat_vec_q8_f32, which the first position's matrices take; and
 // kernel/quantize.ts's quantize_x, whose bytes they read) against the same arithmetic written out here, in the same
 // order, value by value: int8's numbers change with the order of the adds, so the model adds as the kernels do. Node and
 // the compiled kernels alone, a second or so: the light suite runs it. On a 32-bit memory and on a 64-bit one, below and
@@ -12,15 +12,15 @@
 // exact unless both factors are -128 twice over, which quantize_x(bias = 0) never writes (-127..127); the weights here
 // take -128 and the activations do not.
 //   int8_sums and six_sums: -64 times the sum of each group, an int32, for every n.
-//   matmul_q8r: lane k of the accumulator adds the groups 4j + k in order (each group's exact integer sum with the
+//   mul_mat_vec_q8: lane k of the accumulator adds the groups 4j + k in order (each group's exact integer sum with the
 //     correction in it, dot(w, q - 64), times the float32 product of the two scales), the four lanes are added in order,
 //     then the groups past the fours one at a time (relaxed/int8.ts 40-47).
-//   matmul_q8: dot32's lane k holds products 2k, 2k + 1, 2k + 8, 2k + 9 of each half of a group; each lane times the
+//   mul_mat_vec_q8: dot32's lane k holds products 2k, 2k + 1, 2k + 8, 2k + 9 of each half of a group; each lane times the
 //     product of the scales into its own float32 lane, group by group, and the four lanes added in order at the end.
-//   matmul_q6, matmul_q6r: those two on the int6 weights widened (llama2_numpy.pack6's bytes, written here).
-//   matmul_q8f (T314): the int8 weights by float32 activations as they are, each product a float32 one, added a lane of
+//   mul_mat_vec_q6, mul_mat_vec_q6: those two on the int6 weights widened (llm.pack6's bytes, written here).
+//   mul_mat_vec_q8_f32 (T314): the int8 weights by float32 activations as they are, each product a float32 one, added a lane of
 //     four at a time as kernel/matmul.ts's products16() adds them, the group's sum times its scale into its lane.
-//   matmul_q8r_tile: every (row, token) is matmul_q8r's number to the bit (relaxed/int8.ts 60-65), for 1 to 9 tokens,
+//   mul_mat_q8: every (row, token) is mul_mat_vec_q8's number to the bit (relaxed/int8.ts 60-65), for 1 to 9 tokens,
 //     ranges of rows that begin and end off the fours and fewer than four rows, rows of 1 to 9 groups (ng % 4 of 0 to 3)
 //     and rows of 2560 and of 2592 bytes (the read ahead of a quad of rows up to 10 KB, and none past it).
 //   quantize_x: the scales and bytes of the scalar steps (the largest |x| over 127 or 63, round half to even, plus the bias)
@@ -36,7 +36,7 @@ const f = Math.fround;
 let checked = 0;
 
 // the canary of ternary-check.ts (which says why): V8's Liftoff on arm64 (Node 24) reads v128.load32_splat and
-// v128.load32_lane above 4 GiB at the low 32 bits of the address, and matmul_q8r_tile takes the tokens' scales so
+// v128.load32_lane above 4 GiB at the low 32 bits of the address, and mul_mat_q8 takes the tokens' scales so
 const HIGH = 4 * 2 ** 30 + 2 * 65536;
 const CANARY = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
   3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
@@ -55,7 +55,7 @@ const nearest = (v) => {
   const r = Math.round(v);
   return r - v === 0.5 && r % 2 !== 0 ? r - 1 : r;
 };
-// int6: the 32 int8 values (multiples of 4) of a group in llama2_numpy.pack6's 24 bytes
+// int6: the 32 int8 values (multiples of 4) of a group in llm.pack6's 24 bytes
 function pack6(values, out, at) {
   for (let j = 0; j < 16; j++) out[at + j] = ((values[j] >> 2) & 15) | (((values[j + 16] >> 2) & 15) << 4);
   for (let k = 0; k < 8; k++) {
@@ -64,7 +64,7 @@ function pack6(values, out, at) {
     out[at + 16 + k] = top;
   }
 }
-// matmul_q8r for one row: w the row's int8 values, q the activations (0..127, q - 64 the value), ws and xs the scales
+// mul_mat_vec_q8 for one row: w the row's int8 values, q the activations (0..127, q - 64 the value), ws and xs the scales
 function q8r(w, q, ws, xs, ng) {
   const ng4 = ng & ~3, lanes = [0, 0, 0, 0];
   let g = 0;
@@ -78,7 +78,7 @@ function q8r(w, q, ws, xs, ng) {
   for (; g < ng; g++) sum = f(sum + f(exact(g) * f(ws[g] * xs[g])));
   return sum;
 }
-// matmul_q8f for one row (T314): x the activations as they are (float32). Lane k of a half of 16 of a group adds the
+// mul_mat_vec_q8_f32 for one row (T314): x the activations as they are (float32). Lane k of a half of 16 of a group adds the
 // products of its weights k, 4 + k, 8 + k and 12 + k as (p0 + p1) + (p2 + p3), the group's two halves are added, times
 // the group's scale into the lane, and the four lanes added in order at the end
 function q8f(w, x, ws, ng) {
@@ -92,7 +92,7 @@ function q8f(w, x, ws, ng) {
   }
   return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
 }
-// matmul_q8 for one row: q the activations (-127..127)
+// mul_mat_vec_q8 for one row: q the activations (-127..127)
 function q8(w, q, ws, xs, ng) {
   const lanes = [0, 0, 0, 0];
   for (let g = 0; g < ng; g++) {
@@ -186,7 +186,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
       scales.push(F.slice((at + xsAt) / 4, (at + xsAt) / 4 + ng));
     }
     const expected = (model, weights, t) => Array.from({ length: rows }, (_, i) => model(weights.subarray(i * n, i * n + n), acts[t], wsv.subarray(i * ng, i * ng + ng), scales[t], ng));
-    for (const [name, kernel, weights, wq, corrections] of [["matmul_q8r", r.matmul_q8r, w8, w, wc], ["matmul_q6r", r.matmul_q6r, v6, w6, c6]]) {
+    for (const [name, kernel, weights, wq, corrections] of [["mul_mat_vec_q8", r.mul_mat_vec_q8, w8, w, wc], ["mul_mat_vec_q6", r.mul_mat_vec_q6, v6, w6, c6]]) {
       for (let t = 0; t < tokens; t++) {
         const want = expected(q8r, weights, t), at = frames + t * frame;
         for (const [r0, r1] of ranges) {
@@ -200,17 +200,17 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
         }
       }
     }
-    // ---- matmul_q8r_tile: each (row, token) matmul_q8r's number to the bit, and nothing written outside the rows and tokens
+    // ---- mul_mat_q8: each (row, token) mul_mat_vec_q8's number to the bit, and nothing written outside the rows and tokens
     for (let count = 1; count <= tokens; count++) {
       for (const [r0, r1] of [[0, rows], [0, 3], [1, 6], [2, rows], [4, 12], [5, 5]]) {
         F.fill(-7, outs / 4, (outs + tokens * outFrame) / 4);
-        r.matmul_q8r_tile(outs, frames, frames + xsAt, w, ws, wc, n, r0, r1, count, outFrame, frame);
+        r.mul_mat_q8(outs, frames, frames + xsAt, w, ws, wc, n, r0, r1, count, outFrame, frame);
         for (let t = 0; t < tokens; t++) {
           F.fill(-7, alone / 4, alone / 4 + outFrame / 4);
-          if (t < count) r.matmul_q8r(alone, frames + t * frame, frames + t * frame + xsAt, w, ws, wc, n, r0, r1);
+          if (t < count) r.mul_mat_vec_q8(alone, frames + t * frame, frames + t * frame + xsAt, w, ws, wc, n, r0, r1);
           for (let i = 0; i < outFrame / 4; i++) {
             if (!Object.is(F[(outs + t * outFrame) / 4 + i], F[alone / 4 + i])) {
-              throw new Error(`matmul_q8r_tile${where} differs from matmul_q8r at row ${i}, token ${t} of ${count}, rows ${r0}..${r1}, ${ng} groups: ${F[(outs + t * outFrame) / 4 + i]} against ${F[alone / 4 + i]}`);
+              throw new Error(`mul_mat_q8${where} differs from mul_mat_vec_q8 at row ${i}, token ${t} of ${count}, rows ${r0}..${r1}, ${ng} groups: ${F[(outs + t * outFrame) / 4 + i]} against ${F[alone / 4 + i]}`);
             }
           }
         }
@@ -230,7 +230,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
       acts[t] = I.slice(at, at + n);
       scales[t] = F.slice((at + xsAt) / 4, (at + xsAt) / 4 + ng);
     }
-    for (const [name, kernel, weights, wq] of [["matmul_q8", k.matmul_q8, w8, w], ["matmul_q6", k.matmul_q6, v6, w6]]) {
+    for (const [name, kernel, weights, wq] of [["mul_mat_vec_q8", k.mul_mat_vec_q8, w8, w], ["mul_mat_vec_q6", k.mul_mat_vec_q6, v6, w6]]) {
       for (let t = 0; t < tokens; t++) {
         const want = expected(q8, weights, t), at = frames + t * frame;
         for (const [r0, r1] of ranges) {
@@ -245,7 +245,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
       }
     }
 
-    // ---- T314: matmul_q8f, the int8 weights by float32 activations as they are: moderate random ones, the same large one
+    // ---- T314: mul_mat_vec_q8_f32, the int8 weights by float32 activations as they are: moderate random ones, the same large one
     // everywhere, signs alternating over sixty powers of two, zeros (and -0) among subnormals and ones, and the sizes of
     // the scales (a zero and subnormals among them)
     for (let t = 0; t < 5; t++) {
@@ -257,10 +257,10 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
       const want = Array.from({ length: rows }, (_, i) => q8f(w8.subarray(i * n, i * n + n), x, wsv.subarray(i * ng, i * ng + ng), ng));
       for (const [r0, r1] of ranges) {
         F.fill(-7, alone / 4, alone / 4 + rows + 1);
-        k.matmul_q8f(alone, xf, w, ws, n, r0, r1);
+        k.mul_mat_vec_q8_f32(alone, xf, w, ws, n, r0, r1);
         for (let i = 0; i <= rows; i++) {
           const value = i >= r0 && i < r1 ? want[i] : -7;
-          if (!Object.is(F[alone / 4 + i], value)) throw new Error(`matmul_q8f${where} differs at row ${i} of rows ${r0}..${r1}, activations ${t}, ${ng} groups: ${F[alone / 4 + i]} against ${value}`);
+          if (!Object.is(F[alone / 4 + i], value)) throw new Error(`mul_mat_vec_q8_f32${where} differs at row ${i} of rows ${r0}..${r1}, activations ${t}, ${ng} groups: ${F[alone / 4 + i]} against ${value}`);
         }
         checked += 1;
       }
@@ -303,4 +303,4 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
     }
   }
 }
-console.log(`int8-check: matmul_q8r, matmul_q6r, matmul_q8, matmul_q6 and matmul_q8f are their arithmetic to the bit, matmul_q8r_tile matmul_q8r's numbers, int8_sums, six_sums and quantize_x their values (${checked} cases, on a 32-bit and a 64-bit memory)`);
+console.log(`int8-check: mul_mat_vec_q8, mul_mat_vec_q6, mul_mat_vec_q8, mul_mat_vec_q6 and mul_mat_vec_q8_f32 are their arithmetic to the bit, mul_mat_q8 mul_mat_vec_q8's numbers, int8_sums, six_sums and quantize_x their values (${checked} cases, on a 32-bit and a 64-bit memory)`);

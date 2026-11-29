@@ -40,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llama2_numpy import Llama, gelu, rope_frequencies, silu  # noqa: E402
+from llm import Llama, gelu, rope_frequencies, silu  # noqa: E402
 from conducting import Directory  # noqa: E402
 from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
                        kept_logits, line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown,

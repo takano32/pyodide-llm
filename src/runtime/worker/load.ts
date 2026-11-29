@@ -2,7 +2,7 @@
 // threads and the GPU's report that follow it.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, llama2_numpy, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
+import { pyodide, llm, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
 import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
@@ -26,8 +26,8 @@ async function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabula
   try {
     // what the file cannot say and the settings may: a Qwen2 has biases, a GPT-2 or GPT-NeoX another set of tensors,
     // a Qwen3 the norms of q and k and maybe heads of another size than dim / heads (T124): the form of the options
-    const dtype = llama2_numpy.checkpoint_dtype(header, model.bytes!, model.options ?? {});
-    llama2_numpy.check_tokenizer(pieces, header);
+    const dtype = llm.checkpoint_dtype(header, model.bytes!, model.options ?? {});
+    llm.check_tokenizer(pieces, header);
     return { ...model.options, dtype };
   } finally {
     header.destroy();

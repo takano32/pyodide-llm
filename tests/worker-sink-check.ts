@@ -1,5 +1,5 @@
 // T145, (7) and (8) of the review of T144 (2026-09-26): what lays out a checkpoint besides its header (its form,
-// llama2_numpy.FORM: bias, arch, qk_norm, head_dim) goes from the converter's sink.open() through worker/weights.ts's
+// llm.FORM: bias, arch, qk_norm, head_dim) goes from the converter's sink.open() through worker/weights.ts's
 // weightsBuffer() to forward/memory.ts's footprint(), under the same names and with the same defaults. A name changed on
 // one side only (head_dim, headDim) raises nothing: footprint() counts dim / heads, and a Qwen3 0.6B's keys and values
 // come out 45% short (T124). Node only, with the native Python for FORM (numpy):
@@ -24,7 +24,7 @@ import { contract, differing } from "./contracts.ts";
 
 const root = new URL("..", import.meta.url);
 const FORM = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c",
-  "import json, sys; sys.path.insert(0, sys.argv[1]); import llama2_numpy; print(json.dumps(llama2_numpy.FORM))", python()],
+  "import json, sys; sys.path.insert(0, sys.argv[1]); import llm; print(json.dumps(llm.FORM))", python()],
 { cwd: fileURLToPath(root) }).toString());
 // T229: "linear", the linear-attention layers of a Qwen3.5 (null where there are none); T237: "rotated", the basis the
 // matrices are stored in (null: the model's own), whose signs and rotated inputs footprint() counts; T260: "convolution",
@@ -102,7 +102,7 @@ context.stand = {
   pyodide: { globals: { get: () => () => ({ destroy: () => destroyed++, getBuffer: () => ({ data: new Uint8Array(8), release() {} }) }) } },
 };
 vm.runInContext(strictly("forwardModule = stand.forward; pyodide = stand.pyodide; jsKernels = { relaxed: true }; " +
-  "llama2_numpy = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);"), context);
+  "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);"), context);
 const proxy = (value) => ({ toJs: () => value, destroy() {} });
 const opened = (header, form, dtype = "int8") => {
   counted.length = 0;
@@ -123,7 +123,7 @@ opened(QWEN3, qwen3);
 {
   const asked = [];
   context.stand.weights = (header, dtype, options) => { asked.push([[...header], dtype, options.kinds]); return 4242; };
-  vm.runInContext(strictly("llama2_numpy.dtype_weights = stand.weights"), context);
+  vm.runInContext(strictly("llm.dtype_weights = stand.weights"), context);
   const kinds = { w1: Array(QWEN3[2]).fill("IQ2_XXS"), wcls: "IQ3_S" };
   opened(QWEN3, { ...qwen3, kinds });
   // (once for footprint() and once for the type of the keys and values, which is asked the same way)
@@ -175,7 +175,7 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
     return {};
   };
   vm.runInContext(strictly("roundBegan([]); sharedKernels = {}; wideKernels = { plain: {}, shared: {} }; threadsRequest = undefined; " +
-    "llama2_numpy.Llama = { callKwargs: () => ({}) };"), context);
+    "llm.Llama = { callKwargs: () => ({}) };"), context);
   const cases = [["llm-jp-3 150M", [512, 2048, 12, 8, 8, 99584, 4096], 160e6, {}, true],
     ["Qwen2.5 0.5B", [896, 4864, 24, 14, 2, 151936, 4096], 555992604, { bias: true }, false],
     ["Qwen2.5 3B", [2048, 11008, 36, 16, 2, 151936, 4096], 3472375836, { bias: true }, false],
@@ -243,7 +243,7 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
   context.sharedMaximum = undefined;
   context.self.crossOriginIsolated = false;
   context.refuseShared = false;
-  vm.runInContext(strictly("sharedKernels = undefined; wideKernels = undefined; delete llama2_numpy.Llama;"), context);
+  vm.runInContext(strictly("sharedKernels = undefined; wideKernels = undefined; delete llm.Llama;"), context);
   console.log("ok: the worker hands the engine the type of keys and values it sized the memory for");
 }
 
@@ -312,7 +312,7 @@ console.log("ok: a context past what the memory holds is cut to the longest that
   let handed;
   context.stand.forward = { ...context.stand.forward, external: (args) => { handed = args; return {}; } };
   context.stand.python = { external_tensors: () => ({ toJs: () => tensors, destroy() {} }), Llama: { callKwargs: () => ({}) } };
-  ask("forwardModule = stand.forward; llama2_numpy.external_tensors = stand.python.external_tensors; llama2_numpy.Llama = stand.python.Llama");
+  ask("forwardModule = stand.forward; llm.external_tensors = stand.python.external_tensors; llm.Llama = stand.python.Llama");
   const keeperOf = (dtype = "int8", whole = true) => {
     const file = new Uint8Array(size), keep = { dtype, held: null, closed: 0, file,
       holding(stretch) { keep.held = stretch; }, write(offset, chunk) { file.set(chunk, offset); },
@@ -417,7 +417,7 @@ console.log("ok: a context past what the memory holds is cut to the longest that
 {
   const LLAMA3B = [3072, 8192, 28, 24, 8, 128256, 4096];
   const [dim, hidden, layers, heads, kvHeads, vocab] = LLAMA3B, kvDim = (kvHeads * dim) / heads;
-  // its tensors in file order, int8, as llama2_numpy.external_tensors() places them
+  // its tensors in file order, int8, as llm.external_tensors() places them
   const tensors = {};
   let end = 28;
   for (const [name, shape, int8] of [["token_embedding_table", [vocab, dim], true], ["rms_att_weight", [layers, dim], false],
@@ -454,10 +454,10 @@ console.log("ok: a context past what the memory holds is cut to the longest that
       external: () => ({ engine: { gpu: engineGpu } }),
     },
     // (T571: the form it is asked with is written down: where the tensors are depends on all of it)
-    llama2_numpy: { KV_START: 256, OUTLIER_CHANNELS: 8, external_tensors: (header, dtype, form) => { placedForms.push(form); return { toJs: () => placing, destroy() {} }; },
+    llm: { KV_START: 256, OUTLIER_CHANNELS: 8, external_tensors: (header, dtype, form) => { placedForms.push(form); return { toJs: () => placing, destroy() {} }; },
       Llama: { callKwargs: () => ({}) } },
   };
-  vm.runInContext(strictly("forwardModule = stand.forward; llama2_numpy = stand.llama2_numpy; jsKernels = { relaxed: true }; " +
+  vm.runInContext(strictly("forwardModule = stand.forward; llm = stand.llm; jsKernels = { relaxed: true }; " +
     "sharedKernels = {}; wideKernels = { plain: {}, shared: {} }; roundBegan([]);"), gpuContext);
   // (T641.8: asked for by init(), which this check does not run: asked here as init() asks)
   await vm.runInContext(strictly("adapterAsked = askAdapter()"), gpuContext);
@@ -529,8 +529,8 @@ console.log("ok: a context past what the memory holds is cut to the longest that
     };
     for (const model of Object.values(models)) {
       model.placed = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c",
-        "import json, sys; sys.path.insert(0, sys.argv[1]); import llama2_numpy; " +
-        "print(json.dumps(llama2_numpy.external_tensors(json.loads(sys.argv[2]), 'int8', json.loads(sys.argv[3]))))", python(), JSON.stringify(model.header), JSON.stringify(model.form)],
+        "import json, sys; sys.path.insert(0, sys.argv[1]); import llm; " +
+        "print(json.dumps(llm.external_tensors(json.loads(sys.argv[2]), 'int8', json.loads(sys.argv[3]))))", python(), JSON.stringify(model.header), JSON.stringify(model.form)],
       { cwd: fileURLToPath(root) }).toString());
       // (past the last tensor's start, a vector of floats: its length is not asked of here)
       model.size = Math.max(...Object.values(model.placed).flatMap((t) => [t.offset, t.scales || 0])) + 2 ** 20;

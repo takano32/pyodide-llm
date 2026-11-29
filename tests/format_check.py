@@ -1,6 +1,6 @@
 # format_check.py
 # The format of every Hugging Face model of the list against the real one (T124, T127, T138): the IDs the page
-# sends ([bos] + llama2_numpy.Tokenizer on the converter's tokenizer.bin, with the options the worker merges and
+# sends ([bos] + llm.Tokenizer on the converter's tokenizer.bin, with the options the worker merges and
 # filled()'s rules) against transformers' apply_chat_template on the files of the pinned revision. Only config.json,
 # the tokenizer files and the heads of the weights (by Range) are fetched; no weights. The conversion is the page's:
 # the conduct of a conversion (src/python/convert/conduct.py) answered until it asks for the weights (T374.4,
@@ -36,7 +36,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import conducting  # noqa: E402
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 from convert.conduct import candidates_of  # noqa: E402
 from engine.document import AUTOMATIC, CHUNK_TOKENS, automatic_target, split  # noqa: E402
 from engine.pfml import pfml_tokens  # noqa: E402
@@ -377,7 +377,7 @@ def main():
         prompts.append(arguments[at + 1])
         del arguments[at:at + 2]
     directory, only = Path(arguments[0]), arguments[1:]
-    accepted = set(inspect.signature(llama2_numpy.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
+    accepted = set(inspect.signature(llm.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
     failed, stale = [], []
     for entry in entries():
         if only and entry["id"] not in only:
@@ -401,7 +401,7 @@ def main():
                 continue
             print(f"none {entry['id']}: no format (what was typed is continued as it is)", flush=True)
             continue
-        tokenizer = llama2_numpy.Tokenizer(made.tokenizer, abs(made.stream.header[5]), kind=options["tokenizer_kind"],
+        tokenizer = llm.Tokenizer(made.tokenizer, abs(made.stream.header[5]), kind=options["tokenizer_kind"],
                                            **{key: value for key, value in options.items() if key in accepted})
         reference = reference_of(folder)
         # T236: said either way. A Qwen3's template thinks unless told not to, a Qwen3.5 0.8B's only when told to

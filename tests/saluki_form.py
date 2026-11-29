@@ -59,13 +59,13 @@ def header(first="lm_head.weight"):
     (the value heads tiled, the norms and A_log changed already), one after the other with the tensor called first
     first. For what a conversion that keeps the blocks lays out: no bytes of weights are behind it."""
     import llama2_convert
-    import llama2_numpy
+    import llm
     from convert.families.qwen35 import QWEN35
     from convert.gguf import MARKS
     from convert.plan import source_shape
     plain = {key: value for key, value in FORM.items() if key != "kinds"}
     plan, shapes = llama2_convert.conversion_plan(HEADER, plain, "model.", 64)
-    rows, marks, entries = llama2_numpy.tensor_rows(HEADER, plain), QWEN35.gguf_marks(CONFIG), {}
+    rows, marks, entries = llm.tensor_rows(HEADER, plain), QWEN35.gguf_marks(CONFIG), {}
     names, _, layers = QWEN35.gguf_names
     whole, after = {target: name for name, target in names.items()}, {target: name for name, target in layers.items()}
 

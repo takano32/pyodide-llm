@@ -11,7 +11,7 @@
 //                Llama and forward.js's engine come together and go together, in the order a load needs (release,
 //                destroy, the cycle collector, the wait for the GPU's worker to end, and only then a cancelled load ends)
 //
-//   load.js      a whole load of a model of the site to the ready it reports, on stand-ins of Pyodide, llama2_numpy and
+//   load.js      a whole load of a model of the site to the ready it reports, on stand-ins of Pyodide, llm and
 //                the memory and engine forward.js makes: the model built is adopted, the one before it let go of first,
 //                a model whose GPU failed on it alone is loaded again; two files of the visitor's and two URLs, each to its
 //                ready (T641.4); and timing.js's page path tells the count it found
@@ -239,7 +239,7 @@ console.log("ok: runtime.js's compileKernelsHere(): a shared build that does not
 console.log("ok: loaded.js by itself: the Llama and its engine are adopted together and let go together, in a load's order; a cancelled load lets go all the same");
 
 // ---- load.js with its neighbours' stand-ins: a whole load of a model of the site, to the ready it reports. Pyodide and
-// llama2_numpy are stand-ins, forward.js is the real one but for the memory it makes and the engine it builds (as
+// llm are stand-ins, forward.js is the real one but for the memory it makes and the engine it builds (as
 // tests/worker-sink-check.ts has it), the line is the harness's. No model's weights are computed with.
 {
   const forward = await import(runtimeUrl("forward.js"));
@@ -265,7 +265,7 @@ console.log("ok: loaded.js by itself: the Llama and its engine are adopted toget
       return made;
     } } },
   };
-  run("pyodide = stand.pyodide; llama2_numpy = stand.numpy; forwardModule = stand.forward; jsKernels = { relaxed: false }; initialized = Promise.resolve();");
+  run("pyodide = stand.pyodide; llm = stand.numpy; forwardModule = stand.forward; jsKernels = { relaxed: false }; initialized = Promise.resolve();");
   const of = (type) => JSON.parse(JSON.stringify(messages.filter((message) => message.type === type)));
   const load = async (data) => {
     fresh((url) => new Response(url.endsWith(".bin") ? new Uint8Array(8) : file.slice(), { status: 200 }));

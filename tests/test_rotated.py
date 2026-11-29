@@ -18,7 +18,7 @@ from test_qwen3 import qwen3
 
 import llama2_convert
 from llama2_convert import ROTATED, Conversion, Safetensors, checkpoint_form, gguf_rotated, normalize
-from llama2_numpy import (FORM, OUTLIER_CHANNELS, Llama, form_of, hadamard, rotate, rotated_form, rotated_widths, sign_bits,
+from llm import (FORM, OUTLIER_CHANNELS, Llama, form_of, hadamard, rotate, rotated_form, rotated_widths, sign_bits,
                           unrotate)
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]
@@ -274,7 +274,7 @@ def test_the_plan_hands_forward_js_the_basis_and_no_outlier_channels():
         made = conversion(there, config, basis_said, "int8", vocab_size)
         options = {key: value for key, value in made.options.items() if key != "template"}
         outside = Outside(bytes(made.checkpoint))
-        Llama(None, made.tokenizer, external=outside, **options)  # (the options say the dtype)
+        Llama(None, made.tokenizer, backend=outside, **options)  # (the options say the dtype)
         plans[name] = outside.plan
     kept = plans["own basis"]["outliers"]  # the OUTLIER_CHANNELS largest, in order, once the largest is 4 times the median
     assert plans["own basis"]["int8"] and len(kept) == OUTLIER_CHANNELS and {3, 11} <= set(kept) and kept == sorted(kept)

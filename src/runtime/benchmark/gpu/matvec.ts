@@ -101,7 +101,7 @@ async function cpuBandwidth([rows, n]: Shape): Promise<CpuBandwidth> {
   const bytes = 4096 + n * 8 + rows * 4 + copies * (weights + scales);
   const memory = new WebAssembly.Memory({ initial: Math.ceil(bytes / 65536) + 1 });
   cpuKernel ??= await WebAssembly.compile(await (await built("simdkernel_plain.wasm")).arrayBuffer());
-  const k = (await WebAssembly.instantiate(cpuKernel, { env: { memory } })).exports as { quantize_x: Kernel; matmul_q8: Kernel };
+  const k = (await WebAssembly.instantiate(cpuKernel, { env: { memory } })).exports as { quantize_x: Kernel; mul_mat_vec_q8: Kernel };
   const U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer);
   const x = 4096, xq = x + n * 4, xs = xq + n, out = xs + (n / shared.GROUP) * 4 + 64, first = Math.ceil((out + rows * 4) / 64) * 64;
   F.set(floats(n, 2), x / 4);
@@ -111,7 +111,7 @@ async function cpuBandwidth([rows, n]: Shape): Promise<CpuBandwidth> {
     F.set(floats(rows * n / shared.GROUP, 0.002), (at + weights) / 4);
   }
   k.quantize_x(xq, xs, x, n, 0);
-  const pass = (c: number) => k.matmul_q8(out, xq, xs, first + c * (weights + scales), first + c * (weights + scales) + weights, n, 0, rows);
+  const pass = (c: number) => k.mul_mat_vec_q8(out, xq, xs, first + c * (weights + scales), first + c * (weights + scales) + weights, n, 0, rows);
   for (let c = 0; c < copies; c++) pass(c);
   const rounds = Math.max(1, Math.round(200e6 / weights));
   const began = performance.now();

@@ -11,7 +11,7 @@ ROTATED = "rotated"  # the key of a header's __metadata__ that says a rotated ba
 
 def header_rotated(header):
     """T237: the rotated basis a safetensors-like header says its matrices are in (FORM's "rotated": the block and
-    the signs of every width, llama2_numpy.rotated_form), None where it says none. gguf_model() writes it there from
+    the signs of every width, llm.rotated_form), None where it says none. gguf_model() writes it there from
     a GGUF's prism.hadamard.* (gguf_rotated); a file's own __metadata__ holds texts, so it is JSON's text."""
     said = (header.get("__metadata__") or {}).get(ROTATED)
     if said is None:

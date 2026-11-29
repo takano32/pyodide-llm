@@ -8,7 +8,7 @@
 // it is asked (the archive it unpacks, the files written into it, the module imported, NumPy), and forward.ts as Node
 // imports it, or a forward.ts that does not come.
 //   - init() reads the URL's switches, resolves the version, starts Pyodide by its loader's URL, unpacks engine.zip,
-//     imports llama2_numpy, writes the two kernels for Python beside it, and compiles the plain kernels of forward.ts
+//     imports llm, writes the two kernels for Python beside it, and compiles the plain kernels of forward.ts
 //     (no shared ones: the vm is not cross-origin isolated);
 //   - where forward.ts does not come, the engine runs on NumPy: no kernels of forward.ts, and the console says why;
 //   - runtimeAsked() starts it once: a second load is the same promise;
@@ -34,7 +34,7 @@ const forward = await import(runtimeUrl("forward.ts"));
 // a made-up Pyodide: what the worker asks of it, written down
 function madeUpPyodide() {
   const asked = { loader: [], packages: [], unpacked: [], written: [], imported: [] };
-  const module = { marker: "llama2_numpy" };
+  const module = { marker: "llm" };
   const loaded = {
     version: VERSION,
     loadPackage: async (names, options) => { asked.packages.push([names, options]); },
@@ -73,9 +73,9 @@ function started(gpu = false) {
   // (the options are the vm's object: compared as text)
   assert.equal(JSON.stringify(asked.packages), JSON.stringify([["numpy", { checkIntegrity: false }]]), "NumPy, fetched without integrity (the owner's choice, 2026-09-28)");
   assert.deepEqual(asked.unpacked, [[ARCHIVE.length, "zip"]], "engine.zip, unpacked whole");
-  assert.deepEqual(asked.imported, ["llama2_numpy"], "the engine's window imported");
+  assert.deepEqual(asked.imported, ["llm"], "the engine's window imported");
   assert.deepEqual(asked.written.map(([path]) => path), ["/home/pyodide/simdkernel.so"], "the kernels for Python, beside it (T644.2: no relaxed module)");
-  assert.equal(run("llama2_numpy"), module);
+  assert.equal(run("llm"), module);
   assert.equal(run("pythonKernels"), "/home/pyodide/simdkernel.so");
   assert.equal(run("forwardModule"), forward, "forward.ts as it was handed in");
   assert.ok(run("jsKernels")?.plain, "the plain kernels of forward.ts compiled");
@@ -98,7 +98,7 @@ console.log("worker-init-check: init() resolves Pyodide's version, starts it by 
     console.warn = warn;
   }
   assert.equal(run("jsKernels"), null, "no kernels of forward.ts");
-  assert.ok(run("llama2_numpy"), "and the engine's Python there, which runs on NumPy");
+  assert.ok(run("llm"), "and the engine's Python there, which runs on NumPy");
   assert.ok(warned.some((line) => line.startsWith("kernels: forward.js and its kernels did not start") && line.endsWith("the engine runs NumPy")),
     `the console says why: ${JSON.stringify(warned)}`);
 }

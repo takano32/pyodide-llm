@@ -5,7 +5,7 @@ import json
 import struct
 
 import llama2_convert
-from llama2_numpy import Tokenizer
+from llm import Tokenizer
 from conftest import synthetic_weights
 from make_hf_fixture import field
 from test_convert import hugging_face, safetensors_file
@@ -24,7 +24,7 @@ def model():
 def byte_level(specials, added=(), size=320):
     """A byte-level BPE tokenizer.json of size pieces: the 256 bytes, a few words, then the special and the added
     tokens (as Qwen's has them at the end), each by its text."""
-    from llama2_numpy import BYTE_CHARS
+    from llm import BYTE_CHARS
     vocab = {BYTE_CHARS[byte]: byte for byte in range(256)}
     merges = []
     for word in ("us", "er", "user", "as", "ass", "is", "ist", "ant", "assist", "assistant"):

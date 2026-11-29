@@ -34,7 +34,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import llama2_convert  # noqa: E402
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 from reference_27b import grouped, widen_ptq1_0  # noqa: E402
 from fetching import fetched, ranged  # noqa: E402
 
@@ -240,21 +240,21 @@ def main():
                 mine = stored.rows(gguf_name, int(value_rows[head * heads]), count)
             width = mine.shape[1]
             s = signs[width]
-            unfolded = llama2_numpy.unrotate(mine, s, block)  # a matrix's row is W's row R^-1 of it; so is the embedding's
+            unfolded = llm.unrotate(mine, s, block)  # a matrix's row is W's row R^-1 of it; so is the embedding's
             right.append((unfolded, theirs))
             pooled.setdefault(width, []).append((unfolded, theirs))
             # other readings of the same stored rows
             others = {
-                "signs before the transform": llama2_numpy.rotate(mine, s, block),
-                "no signs": llama2_numpy.hadamard(mine, block),
+                "signs before the transform": llm.rotate(mine, s, block),
+                "no signs": llm.hadamard(mine, block),
                 "no transform": mine * s,
                 "as stored": mine,
-                "blocks of 512": llama2_numpy.unrotate(mine, s, 512),
-                "blocks of 2048": llama2_numpy.unrotate(mine, s, 2048) if width % 2048 == 0 else None,
+                "blocks of 512": llm.unrotate(mine, s, 512),
+                "blocks of 2048": llm.unrotate(mine, s, 2048) if width % 2048 == 0 else None,
             }
             if width == 6144:
                 others["5120's signs on the first 5120"] = np.concatenate(
-                    [llama2_numpy.unrotate(mine, np.concatenate([signs[5120], signs[6144][5120:]]), block)], axis=0)
+                    [llm.unrotate(mine, np.concatenate([signs[5120], signs[6144][5120:]]), block)], axis=0)
             if gguf_name.endswith("ssm_out.weight"):
                 # the columns in llama.cpp's own order of the value heads: the other order
                 order = grouped(KEY_HEADS, VALUE_HEADS, VALUE_DIM)
@@ -288,7 +288,7 @@ def main():
         for first, count in places:
             theirs, _ = original.rows(PREFIX + name, first, count)
             mine = stored.rows(gguf_name, first, count)
-            pooled.setdefault(mine.shape[1], []).append((llama2_numpy.unrotate(mine, signs[mine.shape[1]], block), theirs))
+            pooled.setdefault(mine.shape[1], []).append((llm.unrotate(mine, signs[mine.shape[1]], block), theirs))
     for width, parts in sorted(pooled.items()):
         t = evidence(np.concatenate([a for a, _ in parts]), np.concatenate([b for _, b in parts]))
         rows = sum(len(a) for a, _ in parts)

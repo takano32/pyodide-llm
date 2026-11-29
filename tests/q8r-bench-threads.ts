@@ -27,7 +27,7 @@ if (!isMainThread) {
     const rows = c[10], threads = c[11], share = Math.ceil(rows / threads);
     if (index >= threads) continue;  // not asked this time
     const r0 = Math.min(rows, index * share), r1 = Math.min(rows, r0 + share);
-    kernels[c[2]].matmul_q8r(c[4], c[5], c[6], c[7], c[8], c[2] === 0 ? c[9] : c[12], c[3], r0, r1);
+    kernels[c[2]].mul_mat_vec_q8(c[4], c[5], c[6], c[7], c[8], c[2] === 0 ? c[9] : c[12], c[3], r0, r1);
     Atomics.add(c, 1, 1);
     Atomics.notify(c, 1);
   }

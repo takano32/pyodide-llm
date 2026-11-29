@@ -90,7 +90,7 @@ def check_config(config):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     scaling = config.get("rope_scaling")
     if scaling and (not family.scaled or scaling.get("rope_type", scaling.get("type")) not in family.scalings):
-        # Llama 3's, the linear one and yarn are the kinds the RoPE tables know (llama2_numpy.rope_frequencies), and a
+        # Llama 3's, the linear one and yarn are the kinds the RoPE tables know (llm.rope_frequencies), and a
         # Phi-3's longrope (T258: its family's scalings)
         refuse(f"it uses RoPE scaling of the {scaling.get('rope_type', scaling.get('type'))} kind")
     said = yarn(config)
@@ -112,7 +112,7 @@ def check_config(config):
     family.check(config)
 
 
-# T532: the keys of a yarn RoPE scaling the tables read (llama2_numpy.rope_frequencies(), rope_magnitude()), and the
+# T532: the keys of a yarn RoPE scaling the tables read (llm.rope_frequencies(), rope_magnitude()), and the
 # type of each (transformers 5.16.1's _compute_yarn_parameters reads the same ones)
 YARN_KEYS = {"factor": (int, float), "original_max_position_embeddings": (int, float), "attention_factor": (int, float),
              "mscale": (int, float), "mscale_all_dim": (int, float), "beta_fast": (int, float), "beta_slow": (int, float),

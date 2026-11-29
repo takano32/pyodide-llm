@@ -124,7 +124,7 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       // the scratch of the signed tile, taken where there is one)
       if (packing.tabled !== undefined) {
         const type = packing.tabled, { jobs } = packing;
-        const job = !relaxed?.matmul_sbr ? jobs.plain : spread && jobs.signed !== undefined ? jobs.signed : jobs.relaxed;
+        const job = !relaxed?.mul_mat_vec_sb ? jobs.plain : spread && jobs.signed !== undefined ? jobs.signed : jobs.relaxed;
         return { rows, n, kind: t.kind as Packed, group: t.group, layer: (l) => [values + l * rows * rowBytes, tables, type, spread], job, ready: readyOf(packing) };
       }
       const useRelaxed = Boolean(relaxed) && !(packing.sums && plainActivations(role));

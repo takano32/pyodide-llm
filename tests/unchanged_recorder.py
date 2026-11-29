@@ -9,7 +9,7 @@
 # and the tokenizer.bin of each Conversion, the logits of every Llama.forward, the ids of every Tokenizer.encode, the
 # tokens the reference sampler draws and the logits it penalized.
 # tests/unchanged.ts runs it on the working tree and on another commit's tree and compares the two files. The names
-# it wraps are the ones a refactoring keeps where they are (the windows llama2_convert and llama2_numpy).
+# it wraps are the ones a refactoring keeps where they are (the windows llama2_convert and llm).
 import hashlib
 import json
 import os
@@ -49,7 +49,7 @@ def as_bytes(value):
 def pytest_collection_finish(session):
     import numpy as np
     import llama2_convert
-    import llama2_numpy
+    import llm
 
     def finished(stream, result, args):
         out = getattr(stream, "out", None)
@@ -72,7 +72,7 @@ def pytest_collection_finish(session):
 
     # (review) generate() draws its tokens by closures of its own (a model with the kernels: not the reference), so what it writes is recorded
     # at the generator: the pieces of text it yields, and the exception it ends in
-    generate = llama2_numpy.Llama.generate
+    generate = llm.Llama.generate
 
     def generating(self, *args, **kwargs):
         try:
@@ -85,11 +85,11 @@ def pytest_collection_finish(session):
             note("generated", f"raises {type(error).__name__}: {error}".encode())
             raise
 
-    llama2_numpy.Llama.generate = generating
+    llm.Llama.generate = generating
     # T359.7: the reference sampler draws by its settings as one value, the penalties and the token in one call
     # (NumpySampler.drawing()'s draw). What is written down: the token of every draw, and the logits after the
     # penalties of a draw that has any (once for each penalty the draw has)
-    drawing = llama2_numpy.NumpySampler.drawing
+    drawing = llm.NumpySampler.drawing
 
     # (T668: and DRY's breakers where there are, handed on: a tree of before has no DRY, and nobody hands them there)
     def drawing_told(self, sampling, rng, *breaking):
@@ -107,12 +107,12 @@ def pytest_collection_finish(session):
 
         return told
 
-    after(llama2_numpy.Tokenizer, "decode", decoded)
-    llama2_numpy.NumpySampler.drawing = drawing_told
+    after(llm.Tokenizer, "decode", decoded)
+    llm.NumpySampler.drawing = drawing_told
     after(llama2_convert.Stream, "finish", finished)
     after(llama2_convert.Conversion, "start", started)
-    after(llama2_numpy.Llama, "forward", went)
-    after(llama2_numpy.Tokenizer, "encode", encoded)
+    after(llm.Llama, "forward", went)
+    after(llm.Tokenizer, "encode", encoded)
 
 
 @pytest.hookimpl(hookwrapper=True)

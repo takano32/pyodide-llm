@@ -2,7 +2,7 @@
 
 [AGENTS.md](../../AGENTS.md) から切り出した詳細。
 
-場所の決まり: Python のソースは `src/python/`、実行時の TypeScript（worker・forward・GPU・シェーダ・ベンチの Worker）は `src/runtime/`（束ねられる）、ページのスクリプトは `src/page/`・`src/benchmark/`、作る物（カーネルと Python の zip）は `src/runtime/built/`（`.gitignore`）、`public/` はそのまま配る物（`coi.js`・`coi-test/`・`models/`）だけ。窓口（`llama2_numpy.py`・`llama2_convert.py`・`worker.ts`・`forward.ts`・`shaders.ts`・`gpu.ts`・`benchmark/gpu.ts`・`src/models.ts`・`src/bench.ts`）は部品を読み込んで名前を出すだけで、中身は隣のフォルダにある。**道具は場所を書かず `tests/tree.ts`・`tests/tree.py` に聞く**。
+場所の決まり: Python のソースは `src/python/`、実行時の TypeScript（worker・forward・GPU・シェーダ・ベンチの Worker）は `src/runtime/`（束ねられる）、ページのスクリプトは `src/page/`・`src/benchmark/`、作る物（カーネルと Python の zip）は `src/runtime/built/`（`.gitignore`）、`public/` はそのまま配る物（`coi.js`・`coi-test/`・`models/`）だけ。窓口（`llm.py`・`llama2_convert.py`・`worker.ts`・`forward.ts`・`shaders.ts`・`gpu.ts`・`benchmark/gpu.ts`・`src/models.ts`・`src/bench.ts`）は部品を読み込んで名前を出すだけで、中身は隣のフォルダにある。**道具は場所を書かず `tests/tree.ts`・`tests/tree.py` に聞く**。
 
 ### 製品
 
@@ -10,7 +10,7 @@
 
 | ファイル | 役割 |
 |---|---|
-| `src/python/llama2_numpy.py` と `src/python/engine/` | 推論エンジン（NumPy の参照と、ページの forward への橋）。窓口は外が読む名前だけを出す。llama2.c の legacy 形式（7 個の int の見出し + テンソル）を読む。dtype は float32・float16・int8・int6・ternary・binary。部品は下から `proxy`・`packing`・`dtypes`・`layout`・`tokenizer`・`layers`・`kernels`・`checkpoint`・`tensors`・`sampler`・`plan`・`external`・`generation`・`model`、PLaMo 3 Translate の依頼を組む `pfml`（まだ誰も読まない） |
+| `src/python/llm.py` と `src/python/engine/` | 推論エンジン（NumPy の参照と、ページの forward への橋）。窓口は外が読む名前だけを出す。llama2.c の legacy 形式（7 個の int の見出し + テンソル）を読む。dtype は float32・float16・int8・int6・ternary・binary。部品は下から `proxy`・`packing`・`dtypes`・`layout`・`tokenizer`・`layers`・`kernels`・`checkpoint`・`tensors`・`sampler`・`plan`・`external`・`generation`・`model`、PLaMo 3 Translate の依頼を組む `pfml`（まだ誰も読まない） |
 | `src/python/engine/marian.py`・`translation.py`・`translating.py` | Firefox Translations（Marian）の読み手 / 翻訳を NumPy とカーネルで（fxtranslate と同じ数をビット単位で） / ページの worker が持つ形（`Translation`） |
 | `src/python/llama2_convert.py` と `src/python/convert/` | HF のチェックポイント → legacy 形式と tokenizer.bin（ビルドとブラウザの両方）。部品は `checkpoint`（`Writer`）・`template`・`readers`（`SOURCES`）・`superblocks`・`grids`・`sources`・`config`・`plan`・`families/`（`FAMILIES`）・`stream`・`gguf`・`tokenizer`・`vocabulary`・`beginning`・`conversion`・`conduct`（変換の段取りのジェネレータ）。**窓口に書いた値は部品に届かない**（試験が差し替える `KV_START`・`Tokenizer` は `engine.model` に書く） |
 | `python_archive.py` | Pyodide に置く Python を zip 2 つに（`engine.zip`・`converter.zip`。同じソースからは同じバイト） |

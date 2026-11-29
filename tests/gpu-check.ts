@@ -1,4 +1,4 @@
-// T135: the prompt on the GPU (src/runtime/gpu.js) against the CPU's (src/runtime/forward.js) and NumPy's (llama2_numpy.py), in
+// T135: the prompt on the GPU (src/runtime/gpu.js) against the CPU's (src/runtime/forward.js) and NumPy's (llm.py), in
 // a real browser, as WebGPU is nowhere else: Playwright's Chromium, whose WebGPU without a GPU is SwiftShader (the CPU
 // in the GPU's place: its speed means nothing, its numbers are right or not).
 //

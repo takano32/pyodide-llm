@@ -10,7 +10,7 @@ import { half, halves4 } from "./halves";
 import { GS, hsum, laneSum } from "./math";
 
 // W (d,n) @ x (n,) -> xout, rows [r0, r1)
-export function matmul_f32(xout: usize, x: usize, w: usize, n: i32, r0: i32, r1: i32): void {
+export function mul_mat_vec_f32(xout: usize, x: usize, w: usize, n: i32, r0: i32, r1: i32): void {
   const n16 = n & ~15;
   for (let i = r0; i < r1; i++) {
     const row = w + ((<usize>i * <usize>n) << 2);
@@ -32,7 +32,7 @@ export function matmul_f32(xout: usize, x: usize, w: usize, n: i32, r0: i32, r1:
   }
 }
 
-// T98: the corrections of matmul_q6r for int6 weights (w, groups of 24 bytes): out[g] = -64 times the sum of the
+// T98: the corrections of mul_mat_vec_q6 for int6 weights (w, groups of 24 bytes): out[g] = -64 times the sum of the
 // group's int8 values, an int32 (T197: before it the float32 scale times the sum; the kernels of kernel_relaxed.ts
 // add it to the group's integer sum now)
 export function six_sums(out: usize, w: usize, groups: i32): void {
@@ -46,7 +46,7 @@ export function six_sums(out: usize, w: usize, groups: i32): void {
 }
 
 // T123: the same for int8 weights: the sums of groups of 32 int8 values (w), times -64 (T197), the corrections of
-// matmul_q8r. forward.ts made them one value at a time in JavaScript (7B: 266 s of its construct)
+// mul_mat_vec_q8. forward.ts made them one value at a time in JavaScript (7B: 266 s of its construct)
 export function int8_sums(out: usize, w: usize, groups: i32): void {
   for (let g = 0; g < groups; g++) {
     const p = w + (<usize>g << 5);
@@ -74,7 +74,7 @@ export function int8_sums(out: usize, w: usize, groups: i32): void {
 // int8 weights (wq) with one float32 scale per group (ws), int8 activations from quantize_x(bias = 0)
 // T165: four groups a turn share one load of their scales (ws times xs, four at a time: the same products as one by
 // one) and one step of the loop, and add into facc in the same order, so the result is the same to the bit
-export function matmul_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
+export function mul_mat_vec_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   for (let i = r0; i < r1; i++) {
     const row = wq + <usize>i * <usize>n;
@@ -103,7 +103,7 @@ export function matmul_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usiz
   return dot32(v128.load(row + o), v128.load(xq + o), v128.load(row + o + 16), v128.load(xq + o + 16));
 }
 
-// T314: int8 weights (wq) with one float32 scale per group (ws), as matmul_q8's, by float32 activations as they are (x:
+// T314: int8 weights (wq) with one float32 scale per group (ws), as mul_mat_vec_q8's, by float32 activations as they are (x:
 // n floats, none rounded). The first position's matrices take theirs so (forward/engine.ts): every position after it
 // reads its keys, values and state, and a rounding of its activations to 8 bits moves them all alike (T272: LFM2.5
 // 350M's perplexity +8.6% of its 8-bit activations, nearly all of it the first position's).
@@ -120,7 +120,7 @@ export function matmul_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usiz
 }
 // A group's two halves of 16 added, times the group's scale into the row's accumulator, group by group, and its four
 // lanes added in order at the end (tests/int8-check.ts's q8f() adds alike)
-export function matmul_q8f(xout: usize, x: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
+export function mul_mat_vec_q8_f32(xout: usize, x: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   for (let i = r0; i < r1; i++) {
     const row = wq + <usize>i * <usize>n;
@@ -177,16 +177,16 @@ export function interleave(xq: usize, xs: usize, n: i32): void {
   }
 }
 
-// matmul_t2r and matmul_b1r (relaxed/signs.ts) without relaxed SIMD: the same weights, activations and sums, the same
+// mul_mat_vec_t2 and mul_mat_vec_b1 (relaxed/signs.ts) without relaxed SIMD: the same weights, activations and sums, the same
 // exact integers a group and the same float32 operations in the same order, so the same numbers to the bit (and
 // binary's ternary's for the same weights: signs.ts). A plane's products are widened to int16 (its low eight bytes are
 // of the first group of 32 activations, its high eight of the second) and added over the four planes there as a chain
 // (4 x 3 x 128 a lane at most, PQ2_0's fourth code too); then the eight lanes of each of a group's four groups of 32
 // are added in int16 too (at most 8 x 1536), and widened once. T644.7: one kernel for both packings, P (signs.ts).
 // T275 (2026-11-12): the chain and the sums in int16 in place of a tree of adds and four widenings to int32, timed by
-// tests/ternary-browser-bench.ts against the kernels as built before (kernels/README.md has the table): matmul_t2 1.08
+// tests/ternary-browser-bench.ts against the kernels as built before (kernels/README.md has the table): mul_mat_vec_t2 1.08
 // times as fast in WebKit's JavaScriptCore on CI's arm64 (Neoverse-N2), 1.16 to 1.17 in V8 there, 1.02 to 1.03 on an
-// EPYC 9V74; matmul_b1 alike.
+// EPYC 9V74; mul_mat_vec_b1 alike.
 
 // the int16 sums of the four planes' products: their low halves (low16) and their high (high16)
 // @ts-ignore: decorator
@@ -223,7 +223,7 @@ export function interleave(xq: usize, xs: usize, n: i32): void {
   const whole = i32x4.add(integers, v128.load(sums + at));
   return f32x4.add(facc, f32x4.mul(f32x4.mul(f32x4.convert_i32x4_s(whole), v128.load(xs + at)), d));
 }
-// (T533: the float16 scales as matmul_t2r reads them)
+// (T533: the float16 scales as mul_mat_vec_t2 reads them)
 // @ts-ignore: decorator
 @inline function signsRows<P>(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, code: i32): void {
   const groups = n >> 7, groups4 = groups & ~3, mask = i8x16.splat(<i8>code), bytes = groupBytes<P>();
@@ -247,16 +247,16 @@ export function interleave(xq: usize, xs: usize, n: i32): void {
   }
 }
 // three: 3 (ternary.ts says why it is an argument)
-export function matmul_t2(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
+export function mul_mat_vec_t2(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
   signsRows<Ternary>(xout, xq, xs, wq, ws, n, r0, r1, three);
 }
 // T634: two: 2 (binary.ts)
-export function matmul_b1(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, two: i32): void {
+export function mul_mat_vec_b1(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, two: i32): void {
   signsRows<Binary>(xout, xq, xs, wq, ws, n, r0, r1, two);
 }
 
-// T98: int6 weights (24 bytes a group, six.ts) with one float32 scale per group: matmul_q8 on the widened groups
-export function matmul_q6(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
+// T98: int6 weights (24 bytes a group, six.ts) with one float32 scale per group: mul_mat_vec_q8 on the widened groups
+export function mul_mat_vec_q6(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   for (let i = r0; i < r1; i++) {
     const row = wq + <usize>i * <usize>ng * 24;

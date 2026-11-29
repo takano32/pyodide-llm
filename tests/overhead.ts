@@ -104,7 +104,7 @@ for (const id of ids.length ? ids : ["llm-jp-3-150m", "tiny-lm"]) {
   const rows = py.runPython(`
 import time, math, gc, statistics
 import numpy as np
-import llama2_numpy
+import llm
 N, ROUNDS = ${tokens}, ${rounds}
 clock = time.perf_counter
 llama = kernel_llama_file(CHECKPOINT, open("tokenizer.bin", "rb").read(), **OPTIONS)
@@ -117,7 +117,7 @@ past_floor = lambda x: int(np.count_nonzero(x >= x.max() + temperature * math.lo
 alone = np.full(V, -1000.0, dtype=np.float32)
 alone[V // 2] = 0.0
 artificial = np.random.default_rng(158).uniform(-10, 10, V).astype(np.float32)
-add, address = llama2_numpy.load_kernels("simdkernel.so")["add_inplace"], logits.ctypes.data
+add, address = llm.load_kernels("simdkernel.so")["add_inplace"], logits.ctypes.data
 
 def per_call(step, n=N):
     """µs a call of step(i), the mean of n"""
@@ -146,8 +146,8 @@ def generated(prompt, steps):
         llama.stop_tokens = stops
     return llama.stats, collecting[0] * 1000, collections() - before
 
-SAMPLED = llama2_numpy.Sampling(temperature=temperature, topp=topp)  # (the penalty is timed apart)
-greedy = llama.sampler.drawing(llama2_numpy.Sampling(), None)
+SAMPLED = llm.Sampling(temperature=temperature, topp=topp)  # (the penalty is timed apart)
+greedy = llama.sampler.drawing(llm.Sampling(), None)
 
 def sampling():
     """generate()'s steps after each forward pass, timed apart from it: the penalty and the draw on the real logits
@@ -155,7 +155,7 @@ def sampling():
     (another generator), µs a call, and C"""
     rng, again, token, history = np.random.default_rng(1), np.random.default_rng(2), llama.bos, [llama.bos]
     spent = {"penalize": 0.0, "sample": 0.0, "again": 0.0}
-    penalize = llama.sampler.drawing(llama2_numpy.Sampling(repetition_penalty=penalty), None)
+    penalize = llama.sampler.drawing(llm.Sampling(repetition_penalty=penalty), None)
     sample, once_more = (llama.sampler.drawing(SAMPLED, numbers) for numbers in (rng, again))
     past = []
     for pos in range(N):

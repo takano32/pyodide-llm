@@ -2,7 +2,7 @@
 // The page's forward pass on models whose matrices are kept as llama.cpp's blocks (a type for each layer of a stack:
 // Underdog Saluki 27B's shape in small, and blocks beside rows of other kinds), on the real kernels: simdkernel_* and,
 // on the same memory, blockkernel_*. No Pyodide and no browser: the native Python makes the models, their plans (as
-// Llama(external=) hands them to forward.ts) and the reference's logits (tests/blocks_forward.py), and Node runs
+// Llama(backend=) hands them to forward.ts) and the reference's logits (tests/blocks_forward.py), and Node runs
 // forward.ts's createForward() on them.
 //
 // For every model:
@@ -136,11 +136,11 @@ try {
       };
       const wrap = (k) => ({ ...k,
         sb_tables: (area, codebooks) => { seen.tables = area; return k.sb_tables(area, codebooks); },
-        matmul_sb: (...args) => product("matmul_sb", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.matmul_sb(...args)),
+        matmul_sb: (...args) => product("matmul_sb", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
         ...(k.matmul_sbr ? {
-          matmul_sbr: (...args) => product("matmul_sbr", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.matmul_sbr(...args)),
-          matmul_sbr_tile: (...args) => product("matmul_sbr_tile", args, () => k.matmul_sbr_tile(...args)),
-          matmul_sbw_tile: (...args) => product("matmul_sbw_tile", args, () => k.matmul_sbw_tile(...args)),
+          matmul_sbr: (...args) => product("matmul_sbr", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
+          matmul_sbr_tile: (...args) => product("matmul_sbr_tile", args, () => k.mul_mat_sb(...args)),
+          matmul_sbw_tile: (...args) => product("matmul_sbw_tile", args, () => k.mul_mat_sb_wide(...args)),
         } : {}),
         sb_row: (out, w, tab, n, type) => {
           const { memory, base } = memoryOf(), table = plan.tensors.token_embedding_table, bytes = PACKED[table.kind].rowBytes(n);

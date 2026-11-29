@@ -166,7 +166,7 @@ context.stand = {
   pyodide,
   numpy: { Llama: { callKwargs: () => ({}) }, OUTLIER_CHANNELS: 8, KV_START: 256 },
 };
-run("llama2_convert = stand.converter; keptModule = stand.kept; pyodide = stand.pyodide; llama2_numpy = stand.numpy; " +
+run("llama2_convert = stand.converter; keptModule = stand.kept; pyodide = stand.pyodide; llm = stand.numpy; " +
   "jsKernels = undefined; pythonKernels = undefined; roundBegan([]);");
 
 // ---- the cases: [name, the model's hf, the hub's files, the line]

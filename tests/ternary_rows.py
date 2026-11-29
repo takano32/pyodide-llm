@@ -6,7 +6,7 @@
 #   - the reference readers of tests/gguf_check.py (written apart from the converter's) and the converter's readers give
 #     the same float32 values, to the bit;
 #   - PTQ1_0, PQ2_0 and F16 hold the same values, to the bit (the F16 file is the same weights in float16);
-#   - the ternary dtype's bytes and scales (llama2_numpy.ternary) are the same from either packed file, and widen back
+#   - the ternary dtype's bytes and scales (llm.ternary) are the same from either packed file, and widen back
 #     to the F16 file's values.
 # The survey that read the layouts did this by hand on three tensors (docs/notes/t228-bonsai-2-2026-10-01.md, 3).
 #
@@ -26,7 +26,7 @@ sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import gguf_check  # noqa: E402
 import llama2_convert  # noqa: E402
-from llama2_numpy import ternary, unpack_ternary  # noqa: E402
+from llm import ternary, unpack_ternary  # noqa: E402
 from fetching import ranged  # noqa: E402
 
 REPO = "prism-ml/Ternary-Bonsai-2-27B-gguf@b072e1d3b35a0a630cece372c2127528e0994386"

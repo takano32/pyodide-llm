@@ -69,7 +69,7 @@ export function perLayer({ plan, eps, k, room, floats, matrix, at, S, matmuls }:
       matmuls(x, count, [[projection, inputs, I, 0]]);
       for (let t = 0; t < count; t++) {
         const own = inputs + t * I;
-        for (let l = 0; l < layers; l++) k.rmsnorm(own + l * W, own + l * W, norm, width, eps);
+        for (let l = 0; l < layers; l++) k.rms_norm(own + l * W, own + l * W, norm, width, eps);
         addRow(ids[t], own);
       }
     },
@@ -79,15 +79,15 @@ export function perLayer({ plan, eps, k, room, floats, matrix, at, S, matmuls }:
       for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, inputs + t * I + l * W, width);
       matmuls(hb, count, [[projections, xb2, S, l]]);
       for (let t = 0; t < count; t++) {
-        k.rmsnorm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
-        k.add_inplace(x + t * S, xb2 + t * S, dim);
+        k.rms_norm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
+        k.add(x + t * S, xb2 + t * S, dim);
       }
     },
   };
 }
 
 /** T329.2.2: the stretch of the checkpoint the table of every layer's inputs takes ([start, end): its values, then its
- * scales where it has them, as llama2_numpy's Tensor places them), of the tensors llama2_numpy.external_tensors()
+ * scales where it has them, as llm's Tensor places them), of the tensors llm.external_tensors()
  * places; null where the model has no such table */
 export function tableHole(tensors: Tensors): [number, number] | null {
   const t = tensors.per_layer_table;

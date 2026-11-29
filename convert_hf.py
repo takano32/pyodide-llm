@@ -1,5 +1,5 @@
 # convert_hf.py
-# Convert a Hugging Face Llama checkpoint into what llama2_numpy.py loads, with nothing but NumPy:
+# Convert a Hugging Face Llama checkpoint into what llm.py loads, with nothing but NumPy:
 #   <out>.bin            llama2.c "legacy" checkpoint (7 int header, then the tensors): float32, float16 or int8
 #   <out>.tokenizer.bin  llama2.c tokenizer format, from the sentencepiece model or the tokenizer.json
 # It runs when the site is deployed, so no converted binary has to live in the repository. The conversion itself

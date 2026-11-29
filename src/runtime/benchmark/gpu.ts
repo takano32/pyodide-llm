@@ -42,7 +42,7 @@
 //                                         answers with Atomics.waitAsync (stage 1's design), in microseconds
 //
 // The weights are random: only their size and layout matter. int8 in groups of 32 with a float32 scale each, as the
-// checkpoints of this project (llama2_numpy's layout), 4 values to a u32.
+// checkpoints of this project (llm's layout), 4 values to a u32.
 // T353: this file is the window of the worker: the page starts it and its steps are asked of it, and the tests import the
 // pure helpers from it. The steps are the modules of gpu/: device.ts (the shaders' module, the device, buffers, a matrix
 // bound and run, how a time is taken), halves.ts (the float16 of the cache), layerparts.ts, layercheck.ts and layer.ts

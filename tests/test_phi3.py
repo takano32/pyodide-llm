@@ -18,7 +18,7 @@ from test_gguf import unigram
 
 import llama2_convert
 from llama2_convert import check_config, checkpoint_form, normalize
-from llama2_numpy import Llama, checkpoint_dtype
+from llm import Llama, checkpoint_dtype
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4, 40, 41, 42, 7, 7]
 MODELS = {

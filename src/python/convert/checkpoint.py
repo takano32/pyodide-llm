@@ -23,12 +23,12 @@ class Writer:
         form) and write(offset, array of bytes), for a checkpoint that lives outside Python (T93: the WebAssembly
         memory of src/runtime/forward.ts, which the header and the rest size, T115). Pyodide's own memory never shrinks,
         so a converted model that went through a Python buffer on its way there would keep taking its size twice.
-        form (llama2_numpy.FORM, see checkpoint_form()): what the file does not say, which lays out its tensors and
+        form (llm.FORM, see checkpoint_form()): what the file does not say, which lays out its tensors and
         sizes the forward pass besides the header; the sink gets it whole, and with it said: the options of the
         model's family that the converter gives the engine besides (convert/beginning.py's options_of(): T334.3's
         review, a Gemma 2's cap of its scores keeps it off the GPU alone before its weights come) and the stop
         tokens (T681: more than the GPU samples keep it off the GPU alone too), none of which lays out a row."""
-        # quantize_rows: the dtypes' packing on the SIMD kernels (llama2_numpy.kernel_quantizer), the same bytes
+        # quantize_rows: the dtypes' packing on the SIMD kernels (llm.kernel_quantizer), the same bytes
         # several times faster, for rows of whole groups of 32; NumPy's (the dtype's pack) for anything else, and
         # where there are no kernels
         self.dtype, self.sink, self.quantize_rows = dtype_of(dtype), sink, quantize_rows

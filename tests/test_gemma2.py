@@ -19,7 +19,7 @@ from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 import llama2_convert
 from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
-from llama2_numpy import LAYOUTS, Llama, tensor_rows
+from llm import LAYOUTS, Llama, tensor_rows
 from convert.families import FAMILIES
 from convert.families.gemma2 import GEMMA2_NORMS
 from convert.families.gemma3 import GEMMA3

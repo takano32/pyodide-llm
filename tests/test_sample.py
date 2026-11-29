@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-from llama2_numpy import NOT_FINITE, REPETITION_WINDOW, ExternalForward, Llama, Sampling
+from llm import NOT_FINITE, REPETITION_WINDOW, ExternalForward, Llama, Sampling
 
 
 @pytest.fixture(scope="module")

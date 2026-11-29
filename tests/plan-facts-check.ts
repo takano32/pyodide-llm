@@ -45,7 +45,7 @@ try {
     { maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
   const bytes = (name) => new Uint8Array(fs.readFileSync(path.join(folder, name)));
   const PAGE = 65536, BASE = 64;
-  // T375.3: a kind of layer of this file's own: an LFM2's short convolution (llama2_numpy's short_convolution() has the
+  // T375.3: a kind of layer of this file's own: an LFM2's short convolution (llm's short_convolution() has the
   // rule), with nothing of forward/convolution.ts: its rows, its array of a token's frame, its step
   const OUTSIDE = "a kind written outside";
   let cleared = 0;

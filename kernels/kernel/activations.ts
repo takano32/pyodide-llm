@@ -1,11 +1,11 @@
 // kernel/activations.ts (T356): what is done to one vector of activations between the matrix products: the norms
-// (rmsnorm, layernorm), the feed-forward's activations (gelu, swiglu, geglu), the residual's add, and the rotated basis of
+// (rms_norm, norm), the feed-forward's activations (gelu, swiglu, geglu), the residual's add, and the rotated basis of
 // the matrices that are stored rotated (rotate, unrotate).
 
 import { hsum, fexp, vexp } from "./math";
 
 // eps: the model's (config.json's rms_norm_eps): Qwen3's 1e-6 against 1e-5 moved its perplexity by 0.12% (T124)
-export function rmsnorm(out: usize, x: usize, w: usize, n: i32, eps: f32): void {
+export function rms_norm(out: usize, x: usize, w: usize, n: i32, eps: f32): void {
   let acc = f32x4.splat(0);
   let j = 0;
   const n4 = n & ~3;
@@ -19,7 +19,7 @@ export function rmsnorm(out: usize, x: usize, w: usize, n: i32, eps: f32): void 
   }
 }
 
-export function layernorm(out: usize, x: usize, w: usize, b: usize, n: i32): void {
+export function norm(out: usize, x: usize, w: usize, b: usize, n: i32): void {
   // GPT-2 normalizes by the mean and the variance, and adds a bias after the scale
   let sum = f32x4.splat(0);
   let j = 0;
@@ -153,7 +153,7 @@ export function reglu2(out: usize, h1: usize, h3: usize, n: i32): void {
   }
 }
 
-export function add_inplace(x: usize, y: usize, n: i32): void {
+export function add(x: usize, y: usize, n: i32): void {
   for (let j = 0; j < n; j++) { const o = <usize>j << 2; store<f32>(x + o, load<f32>(x + o) + load<f32>(y + o)); }
 }
 

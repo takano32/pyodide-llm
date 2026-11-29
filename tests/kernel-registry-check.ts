@@ -24,7 +24,7 @@ import { contract } from "./contracts.ts";
 import { leave } from "./leave.ts";
 
 const J = await import(runtimeUrl("jobs.ts"));
-const { WORK, KIND, PACKED, ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed } = J;
+const { WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed } = J;
 const { gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf } = await import(runtimeUrl("forward/alone.js"));
 
 // kernels that write down their calls: [module, name, arguments]
@@ -49,33 +49,33 @@ const both = () => {
 // (T634: binary n / 8).
 const T = 3, B = 16, W = 2;
 const KINDS = [
-  ["matmul_q8r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { tile: ["matmul_q8r_tile", [1, 2, 3, 4, 5, 6, 7, 20, 30, 4, 100, 200]], rowBytes: (n) => n, tileRows: 4 }],
-  ["matmul_q8", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { rowBytes: (n) => n }],
-  ["matmul_f32", "plain", [1, 2, 4, 7, 20, 30], { rowBytes: (n) => 4 * n }],
-  ["attention", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], {}],
-  ["attention_f16", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], {}],
-  ["matmul_q6r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { rowBytes: (n) => (n * 3) / 4 }],
-  ["matmul_q6", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { rowBytes: (n) => (n * 3) / 4 }],
+  ["matmul_q8r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q8", tile: ["mul_mat_q8", [1, 2, 3, 4, 5, 6, 7, 20, 30, 4, 100, 200]], rowBytes: (n) => n, tileRows: 4 }],
+  ["matmul_q8", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8", rowBytes: (n) => n }],
+  ["matmul_f32", "plain", [1, 2, 4, 7, 20, 30], { kernel: "mul_mat_vec_f32", rowBytes: (n) => 4 * n }],
+  ["attention", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], { kernel: "flash_attn" }],
+  ["attention_f16", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], { kernel: "flash_attn_f16" }],
+  ["matmul_q6r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n) => (n * 3) / 4 }],
+  ["matmul_q6", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n) => (n * 3) / 4 }],
   ["delta_rule", "plain", [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 30], {}],
-  ["matmul_t2r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { tile: ["matmul_t2r_tile", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
-  ["matmul_t2", "plain", [1, 2, 3, 4, 5, 7, 20, 30, T], { rowBytes: (n) => n / 4 }],
+  ["matmul_t2r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", tile: ["mul_mat_t2", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
+  ["matmul_t2", "plain", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", rowBytes: (n) => n / 4 }],
   // T363.5: llama.cpp's blocks. The job's sixth argument is the type's number (B: IQ2_XXS's, 66 bytes a block of 256),
   // which the kernels take last; kernel: the kernel of a token's rows where it has another name than the kind; cold:
   // not warmed (the tables its kernels read are an engine's). The signed tile takes, last, the calling thread's own
   // bytes of the scratch at the job's last argument (the coordinator's: the scratch itself)
-  ["matmul_sbr", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { tile: ["matmul_sbr_tile", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
-  ["matmul_sb", "plain", [1, 2, 3, 4, 5, 7, 20, 30, B], { rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
-  ["matmul_sbw", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { tile: ["matmul_sbw_tile", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B, 8]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true, kernel: "matmul_sbr" }],
-  ["matmul_b1r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, W], { tile: ["matmul_b1r_tile", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, W]], rowBytes: (n) => n / 8 }],
-  ["matmul_b1", "plain", [1, 2, 3, 4, 5, 7, 20, 30, W], { rowBytes: (n) => n / 8 }],
+  ["matmul_sbr", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_sb", "plain", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_sbw", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb_wide", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B, 8]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_b1r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", tile: ["mul_mat_b1", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, W]], rowBytes: (n) => n / 8 }],
+  ["matmul_b1", "plain", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", rowBytes: (n) => n / 8 }],
   // T612: attention with its scores capped, the job's out stride (100: a job of one token has no use for it) the cap
-  ["attention_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], {}],
-  ["attention_f16_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], {}],
+  ["attention_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], { kernel: "flash_attn_capped" }],
+  ["attention_f16_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], { kernel: "flash_attn_f16_capped" }],
   // T314: int8 weights by float32 activations as they are (the first position's), the job's input and scales as a
   // float32 matrix's input and its weights are
-  ["matmul_q8f", "plain", [1, 2, 4, 5, 7, 20, 30], { rowBytes: (n) => n }],
+  ["matmul_q8f", "plain", [1, 2, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8_f32", rowBytes: (n) => n }],
   // T686: the ternary products with the sums in int16, as matmul_t2r's
-  ["matmul_t2x", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { tile: ["matmul_t2x_tile", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
+  ["matmul_t2x", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2_i16", tile: ["mul_mat_t2_i16", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
 ];
 const more = (name) => KINDS.find(([kind]) => kind === name)[3];
 const jobOf = (kind, said = {}) => [KIND[kind], 1, 2, 3, 4, 5, more(kind).a6 ?? 6, said.n ?? 7, 8, 9, said.count ?? 1, 100, 200, 300];
@@ -136,11 +136,11 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
   for (const [thread, n] of [[0, 256], [1, 256], [3, 5120], [SPREAD_THREADS - 1, 17408]]) {
     const { said, k, r } = both();
     runner(k, r, thread)(jobOf("matmul_sbw", { n, count: 4 }), 20, 30);
-    assert.deepEqual(said, [["relaxed", "matmul_sbw_tile", [1, 2, 3, 4, 5, n, 20, 30, 4, 100, 200, B, 8 + thread * spreadBytes(n)]]], `thread ${thread}, a row ${n} wide`);
+    assert.deepEqual(said, [["relaxed", "mul_mat_sb_wide", [1, 2, 3, 4, 5, n, 20, 30, 4, 100, 200, B, 8 + thread * spreadBytes(n)]]], `thread ${thread}, a row ${n} wide`);
   }
   const { said, k, r } = both();
   runner(k, r, SPREAD_THREADS)(jobOf("matmul_sbw", { n: 512, count: 4 }), 20, 30);
-  assert.deepEqual(said, [["relaxed", "matmul_sbr_tile", [1, 2, 3, 4, 5, 512, 20, 30, 4, 100, 200, B]]], "a thread past the scratch");
+  assert.deepEqual(said, [["relaxed", "mul_mat_sb", [1, 2, 3, 4, 5, 512, 20, 30, 4, 100, 200, B]]], "a thread past the scratch");
   assert.deepEqual([256, 5120, 17408].map(spreadBytes), [384, 6528, 22080], "the bytes a row is spread into: n + n / 4 + n / 64, to a line of the cache");
   assert.ok(spreadBytes(17408) >= 17408 + 17408 / 4 + 17408 / 64);
   // and the bytes of a block by the type's number, for the rows that go in blocks
@@ -153,11 +153,11 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
 {
   // a thread without the relaxed module: the plain kinds run, a relaxed one says which kind it is
   const said = [], k = standIn("plain", said), runRows = runner(k, null);
-  for (const [name, from, args] of KINDS) {
+  for (const [name, from, args, { kernel = name }] of KINDS) {
     if (from === "plain") {
       said.length = 0;
       runRows(jobOf(name), 20, 30);
-      assert.deepEqual(said, [["plain", name, args]]);
+      assert.deepEqual(said, [["plain", kernel, args]]);
     } else {
       for (const count of [1, 4]) {
         assert.throws(() => runRows(jobOf(name, { count }), 20, 30), new RegExp(`^Error: A job of the kind ${name} takes the relaxed kernels, and this thread has none\\.$`), `${name}, ${count}`);
@@ -170,27 +170,29 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
 {
   // a 64-bit memory: the addresses of every kernel a kind calls are BigInt, the rest Numbers
   const said = [], record = (module) => Object.fromEntries(Object.keys(ADDRESSES).map((name) => [name, (...args) => { said.push([module, name, args]); }]));
-  const runRows = runner(addressed(record("plain"), true), addressed(record("relaxed"), true));
+  const runRows = runner(addressed(record("plain"), true, false), addressed(record("relaxed"), true, true));
   for (const [name, , , { tile }] of KINDS) {
     for (const count of tile ? [1, 4] : [1]) {
       said.length = 0;
       runRows(jobOf(name, { count }), 20, 30);
-      const [[, kernel, args]] = said;
-      args.forEach((a, i) => assert.equal(typeof a, ADDRESSES[kernel].includes(i) ? "bigint" : "number", `${kernel}: argument ${i}`));
+      const [[module, kernel, args]] = said;
+      const at = (module === "relaxed" && RELAXED_ADDRESSES[kernel]) || ADDRESSES[kernel];
+      args.forEach((a, i) => assert.equal(typeof a, at.includes(i) ? "bigint" : "number", `${kernel}: argument ${i}`));
     }
   }
   console.log("ok: on a 64-bit memory every kind's kernel takes its addresses, and nothing else, as BigInt");
 }
 {
   // the warm-up: every kernel of every line, 4000 times each, on the scratch's addresses and nowhere else
-  const kernelsOf = (from) => KINDS.filter(([, module, , { cold }]) => module === from && !cold).flatMap(([name, , , { tile }]) => [name, ...(tile ? [tile[0]] : [])]).sort();
+  const kernelsOf = (from) => KINDS.filter(([, module, , { cold }]) => module === from && !cold).flatMap(([name, , , { kernel = name, tile }]) => [kernel, ...(tile ? [tile[0]] : [])]).sort();
   for (const relaxed of [true, false]) {
     const { said, k, r } = both();
     warmUp(k, relaxed ? r : null);
     const counted = {};
     for (const [module, name, args] of said) {
       counted[`${module} ${name}`] = (counted[`${module} ${name}`] ?? 0) + 1;
-      for (const i of ADDRESSES[name]) assert.ok(args[i] >= SCRATCH && args[i] + 64 <= CONTROL_BYTES, `${name}: argument ${i} is in the scratch`);
+      const at = (module === "relaxed" && RELAXED_ADDRESSES[name]) || ADDRESSES[name];
+      for (const i of at) assert.ok(args[i] >= SCRATCH && args[i] + 64 <= CONTROL_BYTES, `${name}: argument ${i} is in the scratch`);
     }
     const expected = Object.fromEntries([...kernelsOf("plain").map((name) => `plain ${name}`), ...(relaxed ? kernelsOf("relaxed").map((name) => `relaxed ${name}`) : [])].map((name) => [name, 4000]));
     assert.deepEqual(Object.fromEntries(Object.entries(counted).sort()), Object.fromEntries(Object.entries(expected).sort()), `the warm-up${relaxed ? "" : " without the relaxed module"}`);
@@ -380,11 +382,11 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   // (a second copy again: [relaxed, plain] each. T314: first, the kernel of the first position's rows where it is
   // another (the packing's job of the activations as they are: int8's), which makes none of them ready)
   const ASKED = {
-    int8: { sums: ["int8_sums", null], one: ["matmul_q8r", "matmul_q8"], block: ["matmul_q8r_tile", "matmul_q8"], first: ["matmul_q8f", "matmul_q8f"], bias: [64, 0], interleaved: false },
-    int6: { sums: ["six_sums", null], one: ["matmul_q6r", "matmul_q6"], block: ["matmul_q6r", "matmul_q6"], bias: [64, 0], interleaved: false },
-    ternary: { sums: [null, null], one: ["matmul_t2r", "matmul_t2"], block: ["matmul_t2r_tile", "matmul_t2"], bias: [0, 0], interleaved: true },
-    binary: { sums: [null, null], one: ["matmul_b1r", "matmul_b1"], block: ["matmul_b1r_tile", "matmul_b1"], bias: [0, 0], interleaved: true },
-    float32: { sums: [null, null], one: ["matmul_f32", "matmul_f32"], block: ["matmul_f32", "matmul_f32"], bias: [null, null], interleaved: false },
+    int8: { sums: ["int8_sums", null], one: ["mul_mat_vec_q8", "mul_mat_vec_q8"], block: ["mul_mat_q8", "mul_mat_vec_q8"], first: ["mul_mat_vec_q8_f32", "mul_mat_vec_q8_f32"], bias: [64, 0], interleaved: false },
+    int6: { sums: ["six_sums", null], one: ["mul_mat_vec_q6", "mul_mat_vec_q6"], block: ["mul_mat_vec_q6", "mul_mat_vec_q6"], bias: [64, 0], interleaved: false },
+    ternary: { sums: [null, null], one: ["mul_mat_vec_t2", "mul_mat_vec_t2"], block: ["mul_mat_t2", "mul_mat_vec_t2"], bias: [0, 0], interleaved: true },
+    binary: { sums: [null, null], one: ["mul_mat_vec_b1", "mul_mat_vec_b1"], block: ["mul_mat_b1", "mul_mat_vec_b1"], bias: [0, 0], interleaved: true },
+    float32: { sums: [null, null], one: ["mul_mat_vec_f32", "mul_mat_vec_f32"], block: ["mul_mat_vec_f32", "mul_mat_vec_f32"], bias: [null, null], interleaved: false },
   };
   const named = (said, start) => [...new Set(said.map(([name]) => name).filter((name) => name.startsWith(start) || name.endsWith(start)))];
   let engines = 0;
@@ -410,10 +412,10 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
       engine.forwardMany(Array.from({ length: BLOCK }, (_, t) => 3 + t), 0);
       const fromFirst = said.splice(0);
       engine.release();
-      assert.deepEqual(named(opening, "matmul_"), [(asked.first ?? asked.one)[i]], `${what}: the kernel of the first position's rows`);
-      assert.deepEqual(named(one, "matmul_"), [asked.one[i]], `${what}: the kernel of a token's rows`);
-      assert.deepEqual(named(block, "matmul_"), [asked.block[i]], `${what}: the kernel of a block's rows`);
-      assert.deepEqual(named(fromFirst, "matmul_"), asked.first ? [asked.first[i], asked.block[i]] : [asked.block[i]], `${what}: the kernels of a block from the first position`);
+      assert.deepEqual(named(opening, "mul_mat_"), [(asked.first ?? asked.one)[i]], `${what}: the kernel of the first position's rows`);
+      assert.deepEqual(named(one, "mul_mat_"), [asked.one[i]], `${what}: the kernel of a token's rows`);
+      assert.deepEqual(named(block, "mul_mat_"), [asked.block[i]], `${what}: the kernel of a block's rows`);
+      assert.deepEqual(named(fromFirst, "mul_mat_"), asked.first ? [asked.first[i], asked.block[i]] : [asked.block[i]], `${what}: the kernels of a block from the first position`);
       assert.match(engine.backend, new RegExp(p.dtype === "float32" ? "^SIMD kernels, float32" : `^SIMD kernels, ${p.dtype}${relaxed ? ", relaxed SIMD" : ""}( |$)`), `${what}: what the status says`);
       // the corrections a relaxed kernel is handed are the ones the packing's kernel made for that matrix, a layer's
       // after the layer's before
@@ -449,14 +451,14 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
         assert.ok(frame > 0);
         tokens.forEach((args, t) => assert.deepEqual([args[0], args[1], args[2], args[3]], [tokens[0][0] + t * frame, tokens[0][1] + t * frame, tokens[0][2] + t * frame, tokens[0][3]], `${what}: token ${t} of a block made ready in its own frame`));
         // (and what the packing keeps of a group of activations in xs fits before the next token's frame begins)
-        const [, [, x0]] = block.find(([name]) => name === "rmsnorm");
+        const [, [, x0]] = block.find(([name]) => name === "rms_norm");
         for (const [, [xq, xs, , n]] of ready(block)) {
           const t = (xq - tokens[0][0]) / frame;
           assert.ok(Number.isInteger(t) && t >= 0 && t < BLOCK, `${what}: a token's activations are in a frame`);
           assert.ok(xs + Math.ceil(n / 32) * PACKED[p.dtype].xs <= x0 + (t + 1) * frame, `${what}: the activations' scales of ${n} values fit token ${t}'s frame`);
         }
         // (and all of them before the first of the input's matrices is multiplied)
-        const multiplied = block.findIndex(([name]) => name.startsWith("matmul_"));
+        const multiplied = block.findIndex(([name]) => name.startsWith("mul_mat_"));
         assert.ok(block.slice(0, multiplied).filter(([name]) => name === "quantize_x").length === BLOCK, `${what}: a block's tokens are ready before its rows are multiplied`);
       }
       engines += 1;
@@ -496,7 +498,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
       const F = new Float32Array(memory.buffer), bytes = new Uint8Array(memory.buffer);
       const weight = (t, i) => Math.fround(packing.value(bytes, base + t.offset, i) * scaleOf((i / t.group) | 0));
       // the embedding's row: what the first norm reads
-      const table = plan.tensors.token_embedding_table, [, [, x]] = said.find(([name]) => name === "rmsnorm");
+      const table = plan.tensors.token_embedding_table, [, [, x]] = said.find(([name]) => name === "rms_norm");
       assert.equal(table.kind, p.dtype);
       const row = Array.from({ length: dim }, (_, i) => F[x / 4 + i]);
       assert.deepEqual(row, Array.from({ length: dim }, (_, i) => weight(table, token * dim + i)), `${what}: the embedding's row of a token`);
@@ -509,11 +511,12 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
           assert.deepEqual(Array.from({ length: vocab }, (_, v) => F[columns / 4 + i * vocab + v]), Array.from({ length: vocab }, (_, v) => weight(table, v * dim + c)), `${what}: the column of outlier channel ${c}`);
         });
         // (T314: the first position's kernel, which takes the input as it is where the packing has one)
-        assert.deepEqual(named(said, "matmul_"), [Object.keys(KIND)[packing.jobs.unrounded ?? packing.jobs.relaxed]]);
+        const kIdx = packing.jobs.unrounded ?? packing.jobs.relaxed;
+        assert.deepEqual(named(said, "mul_mat_"), [KINDS[kIdx][3].kernel ?? KINDS[kIdx][0]]);
       } else {
         // every matrix is float32 now: the first product's is the first layer's wq, widened where the engine put it
-        assert.deepEqual(named(said, "matmul_"), ["matmul_f32"], `${what}: float32 products`);
-        const wq = plan.tensors.wq, [rows, n] = wq.shape.slice(-2), [, [, , w, width]] = said.find(([name]) => name === "matmul_f32");
+        assert.deepEqual(named(said, "mul_mat_"), ["mul_mat_vec_f32"], `${what}: float32 products`);
+        const wq = plan.tensors.wq, [rows, n] = wq.shape.slice(-2), [, [, , w, width]] = said.find(([name]) => name === "mul_mat_vec_f32");
         assert.equal(width, n);
         assert.deepEqual(Array.from({ length: rows * n }, (_, i) => F[w / 4 + i]), Array.from({ length: rows * n }, (_, i) => weight(wq, i)), `${what}: a matrix widened to float32`);
       }
@@ -535,7 +538,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   const { plansOf, planOf, FORM, empty } = plans(new URL("..", import.meta.url));
   const header = [256, 512, 2, 8, 4, 2000, 300], form = { ...FORM, qk_norm: true, head_dim: 64 };
   const [p] = plansOf([{ header, form, dtype: "ternary" }]);
-  const run = ({ dots, ms = { matmul_t2r: 2, matmul_t2x: 1 }, relaxed = true, trying }) => {
+  const run = ({ dots, ms = { mul_mat_vec_t2: 2, mul_mat_vec_t2_i16: 1 }, relaxed = true, trying }) => {
     const said = [];
     let now = 0, memory;
     const kernels = () => new Proxy({}, { get: (_, name) => (...args) => {
@@ -555,35 +558,35 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     const block = said.splice(0);
     engine.release();
     // (the timed calls: the warm-up's of one row of 128 are not)
-    const timed = made.filter(([name, args]) => name.startsWith("matmul_") && args[5] !== 128);
-    return { pairs: engine.pairs, timed, one, block, products: (said) => [...new Set(said.map(([name]) => name).filter((name) => name.startsWith("matmul_")))] };
+    const timed = made.filter(([name, args]) => name.startsWith("mul_mat_") && args[5] !== 128);
+    return { pairs: engine.pairs, timed, one, block, products: (said) => [...new Set(said.map(([name]) => name).filter((name) => name.startsWith("mul_mat_")))] };
   };
   const X86 = 4 * 255, ARM = -4;
   const faster = run({ dots: X86 });
   assert.equal(faster.pairs, true, "x86, the int16 sums twice as fast: taken");
-  assert.deepEqual([faster.products(faster.one), faster.products(faster.block)], [["matmul_t2x"], ["matmul_t2x_tile"]], "x86, taken: a token's and a block's products");
+  assert.deepEqual([faster.products(faster.one), faster.products(faster.block)], [["mul_mat_vec_t2_i16"], ["mul_mat_t2_i16"]], "x86, taken: a token's and a block's products");
   // the timing: the same matrix and rows by either kernel, in turn, the order turned every round
   assert.ok(faster.timed.length >= 8, "timed several rounds");
   assert.deepEqual(faster.timed.map(([, args]) => args.slice(1).join()).filter((args, i, all) => all.indexOf(args) === i).length, 1, "the two kernels timed on the same matrix and activations");
   const order = faster.timed.map(([name]) => name).slice(-4);
-  assert.ok(order.join() === "matmul_t2r,matmul_t2x,matmul_t2x,matmul_t2r" || order.join() === "matmul_t2x,matmul_t2r,matmul_t2r,matmul_t2x", `the order turned every round: ${order}`);
+  assert.ok(order.join() === "mul_mat_vec_t2,mul_mat_vec_t2_i16,mul_mat_vec_t2_i16,mul_mat_vec_t2" || order.join() === "mul_mat_vec_t2_i16,mul_mat_vec_t2,mul_mat_vec_t2,mul_mat_vec_t2_i16", `the order turned every round: ${order}`);
   const told = run({ dots: X86, trying: { pairs: true } });
   assert.deepEqual([told.pairs, told.timed.length], [true, 0], "the tests' answer: taken, nothing timed");
-  assert.deepEqual(faster.one.filter(([name]) => name.startsWith("matmul_")), told.one.filter(([name]) => name.startsWith("matmul_")), "the timing gave back what it took of the memory: a token's products at the addresses of an engine that timed nothing");
-  // the kernels cold at first: matmul_t2x slow for its first calls (its code not yet optimized), then twice as fast
+  assert.deepEqual(faster.one.filter(([name]) => name.startsWith("mul_mat_")), told.one.filter(([name]) => name.startsWith("mul_mat_")), "the timing gave back what it took of the memory: a token's products at the addresses of an engine that timed nothing");
+  // the kernels cold at first: mul_mat_vec_t2_i16 slow for its first calls (its code not yet optimized), then twice as fast
   let cold = 0;
-  const warming = run({ dots: X86, ms: { matmul_t2r: 2, matmul_t2x: ([, , , , , n]) => (n === 128 ? 0 : cold++ < 7 ? 5 : 1) } });
+  const warming = run({ dots: X86, ms: { mul_mat_vec_t2: 2, mul_mat_vec_t2_i16: ([, , , , , n]) => (n === 128 ? 0 : cold++ < 7 ? 5 : 1) } });
   assert.equal(warming.pairs, true, "x86, the int16 sums slow in their first rounds and twice as fast after: taken");
-  const slower = run({ dots: X86, ms: { matmul_t2r: 1, matmul_t2x: 2 } });
-  assert.deepEqual([slower.pairs, slower.products(slower.one), slower.products(slower.block)], [false, ["matmul_t2r"], ["matmul_t2r_tile"]], "x86, the int16 sums slower: not taken");
-  const near = run({ dots: X86, ms: { matmul_t2r: 1, matmul_t2x: 0.96 } });
+  const slower = run({ dots: X86, ms: { mul_mat_vec_t2: 1, mul_mat_vec_t2_i16: 2 } });
+  assert.deepEqual([slower.pairs, slower.products(slower.one), slower.products(slower.block)], [false, ["mul_mat_vec_t2"], ["mul_mat_t2"]], "x86, the int16 sums slower: not taken");
+  const near = run({ dots: X86, ms: { mul_mat_vec_t2: 1, mul_mat_vec_t2_i16: 0.96 } });
   assert.equal(near.pairs, false, "x86, the int16 sums faster by less than the margin: not taken");
   const arm = run({ dots: ARM });
-  assert.deepEqual([arm.pairs, arm.timed.length, arm.products(arm.one)], [false, 0, ["matmul_t2r"]], "arm64 (signed by signed), the int16 sums faster all the same: not taken, nothing timed");
+  assert.deepEqual([arm.pairs, arm.timed.length, arm.products(arm.one)], [false, 0, ["mul_mat_vec_t2"]], "arm64 (signed by signed), the int16 sums faster all the same: not taken, nothing timed");
   const neither = run({});
   assert.deepEqual([neither.pairs, neither.timed.length], [false, 0], "a dot product that answers neither x86's nor arm64's: not taken, nothing timed");
   const plain = run({ dots: X86, relaxed: false });
-  assert.deepEqual([plain.pairs, plain.products(plain.one)], [false, ["matmul_t2"]], "no relaxed SIMD: not taken");
+  assert.deepEqual([plain.pairs, plain.products(plain.one)], [false, ["mul_mat_vec_t2"]], "no relaxed SIMD: not taken");
   const toldNot = run({ dots: X86, trying: { pairs: false } });
   assert.deepEqual([toldNot.pairs, toldNot.timed.length], [false, 0], "the tests' answer not to: not taken, nothing timed");
   console.log("ok: T686's choice: the ternary products with the sums in int16 on x86 where they time faster by more than the margin, not on arm64, not without relaxed SIMD; the tests' answer over the timing; the memory as without it");

@@ -134,15 +134,15 @@ export const attention: Kind = {
         const ready = (t: number, pos: number) => {
           const qt = q + t * S, kt = kNow + t * S, vt = vNow + t * S;
           if (bq) {
-            k.add_inplace(qt, bq + a * QF, qDim);
-            k.add_inplace(kt, bk + a * KF, kvDim);
-            k.add_inplace(vt, bv + a * KF, kvDim);
+            k.add(qt, bq + a * QF, qDim);
+            k.add(kt, bk + a * KF, kvDim);
+            k.add(vt, bv + a * KF, kvDim);
           }
           if (qNorm) {
-            for (let h = 0; h < heads; h++) k.rmsnorm(qt + h * HS, qt + h * HS, qNorm + stack * HS, headSize, eps);
-            if (own) for (let h = 0; h < kvHeads; h++) k.rmsnorm(kt + h * HS, kt + h * HS, kNorm + kept * HS, headSize, eps);
+            for (let h = 0; h < heads; h++) k.rms_norm(qt + h * HS, qt + h * HS, qNorm + stack * HS, headSize, eps);
+            if (own) for (let h = 0; h < kvHeads; h++) k.rms_norm(kt + h * HS, kt + h * HS, kNorm + kept * HS, headSize, eps);
           }
-          if (ones && own) for (let h = 0; h < kvHeads; h++) k.rmsnorm(vt + h * HS, vt + h * HS, ones, headSize, eps);
+          if (ones && own) for (let h = 0; h < kvHeads; h++) k.rms_norm(vt + h * HS, vt + h * HS, ones, headSize, eps);
           if (rope) {
             const cos = cosOf + pos * (headSize / 2) * 4, sin = sinOf + pos * (headSize / 2) * 4;
             k.rope(qt, cos, sin, heads, headSize, rotary);
@@ -193,7 +193,7 @@ export const attention: Kind = {
           phase(jobs);
           if (wg) for (let t = 0; t < count; t++) k.gate(xb + t * S, xb + t * S, gate + t * S, qDim);
           if (headGate) gateHeads(count);
-          if (sub) for (let t = 0; t < count; t++) k.rmsnorm(xb + t * S, xb + t * S, sub + a * QF, qDim, eps);
+          if (sub) for (let t = 0; t < count; t++) k.rms_norm(xb + t * S, xb + t * S, sub + a * QF, qDim, eps);
           matmuls(xb, count, out);
         };
       },

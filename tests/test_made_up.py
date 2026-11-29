@@ -14,7 +14,7 @@ from made_up import (BIASES, basis, checkpoint, drawn, files, header_of, hugging
 
 from test_layout import ORDER
 
-from llama2_numpy import (DTYPES, FORM, LAYOUTS, MATRIX, STATEFUL, VECTOR, Layout, Llama, Stateful, Tokenizer, after,
+from llm import (DTYPES, FORM, LAYOUTS, MATRIX, STATEFUL, VECTOR, Layout, Llama, Stateful, Tokenizer, after,
                           checkpoint_dtype, file_size, kind_of, tensor_rows)
 
 LINEAR = {"every": 2, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 32, "conv": 4}

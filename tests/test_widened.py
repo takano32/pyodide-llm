@@ -21,7 +21,7 @@ from convert import grids
 from convert.stream import stays
 from convert.superblocks import SUPERBLOCKS, WIDENED
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, gguf_weights
-from llama2_numpy import BLOCKS, KINDS, Llama
+from llm import BLOCKS, KINDS, Llama
 
 FIXTURE = Path(__file__).parent / "fixtures" / "superblocks.json"
 F = np.float32

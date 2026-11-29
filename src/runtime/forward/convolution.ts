@@ -1,5 +1,5 @@
 // forward/convolution.ts (T375.3; the layer is T260's): an LFM2's convolution layers, which keep no keys and values
-// but the last taps tokens' rows. llama2_numpy's short_convolution() has the rule. A kind of layer of
+// but the last taps tokens' rows. llm's short_convolution() has the rule. A kind of layer of
 // forward/kinds.ts's table; a module of src/runtime/forward.ts.
 //
 // Their tensors: a matrix in (win: 3 dim rows), the taps (conv) and a matrix out (wout). Their state is the

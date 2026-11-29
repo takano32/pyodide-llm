@@ -479,14 +479,14 @@ async function kernelRows(memory: WebAssembly.Memory, base: number, size: number
   };
   const k = relaxed;
   const all: CpuKernelRow[] = [
-    await row("matmul_q8r", "int8", true, 1, int8.length, int8Bytes, rows * n, k && ((c) => k.matmul_q8r(out, q8r, q8r + n, int8[c].w, int8[c].s, int8[c].c, n, 0, rows))),
-    await row("matmul_t2r", "ternary", true, 1, ternary.length, ternaryBytes, rows * n, k && ((c) => k.matmul_t2r(out, t2, t2 + n, ternary[c].w, ternary[c].s, n, 0, rows, 3))),
-    await row("matmul_q8", "int8", false, 1, int8.length, int8PlainBytes, rows * n, (c) => plain.matmul_q8(out, q8, q8 + n, int8[c].w, int8[c].s, n, 0, rows)),
+    await row("matmul_q8r", "int8", true, 1, int8.length, int8Bytes, rows * n, k && ((c) => k.mul_mat_vec_q8(out, q8r, q8r + n, int8[c].w, int8[c].s, int8[c].c, n, 0, rows))),
+    await row("matmul_t2r", "ternary", true, 1, ternary.length, ternaryBytes, rows * n, k && ((c) => k.mul_mat_vec_t2(out, t2, t2 + n, ternary[c].w, ternary[c].s, n, 0, rows, 3))),
+    await row("matmul_q8", "int8", false, 1, int8.length, int8PlainBytes, rows * n, (c) => plain.mul_mat_vec_q8(out, q8, q8 + n, int8[c].w, int8[c].s, n, 0, rows)),
     await row("matmul_t2", "ternary", false, 1, ternary.length, ternaryBytes, rows * n, (c) => plain.matmul_t2(out, t2, t2 + n, ternary[c].w, ternary[c].s, n, 0, rows, 3)),
     await row("matmul_q8r_tile", "int8", true, KERNEL_TOKENS, int8.length, int8Bytes, rows * n,
-      k && ((c) => k.matmul_q8r_tile(out, q8r, q8r + n, int8[c].w, int8[c].s, int8[c].c, n, 0, rows, KERNEL_TOKENS, rows * 4, frame))),
+      k && ((c) => k.mul_mat_q8(out, q8r, q8r + n, int8[c].w, int8[c].s, int8[c].c, n, 0, rows, KERNEL_TOKENS, rows * 4, frame))),
     await row("matmul_t2r_tile", "ternary", true, KERNEL_TOKENS, ternary.length, ternaryBytes, rows * n,
-      k && ((c) => k.matmul_t2r_tile(out, t2, t2 + n, ternary[c].w, ternary[c].s, n, 0, rows, KERNEL_TOKENS, rows * 4, frame, 3)))];
+      k && ((c) => k.mul_mat_t2(out, t2, t2 + n, ternary[c].w, ternary[c].s, n, 0, rows, KERNEL_TOKENS, rows * 4, frame, 3)))];
   // the turn of a rotated basis, in place on the first floats of the output (its signs ±1 / sqrt(block) in front)
   for (const [width, block] of ROTATED) {
     const signs = take(width * 4);

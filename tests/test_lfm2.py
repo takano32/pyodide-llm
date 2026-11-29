@@ -17,7 +17,7 @@ from test_gguf import fed, metadata_value, q8_0_blocks, unigram, with_original
 import llama2_convert
 from llama2_convert import (Safetensors, check_config, checkpoint_form, checkpoint_size, family_of, head_size,
                             normalize)
-from llama2_numpy import FORM, Llama, checkpoint_dtype, convolution_form, form_of, slots_of
+from llm import FORM, Llama, checkpoint_dtype, convolution_form, form_of, slots_of
 from engine.layout import SHORT_CONVOLUTION
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]  # more than the taps of the convolution, and a token that comes again
@@ -186,9 +186,9 @@ def test_the_file_in_its_own_order_gives_the_same_checkpoint(dtype, shared):
 
 
 def test_the_engine_reads_the_tensors_where_the_layout_puts_them():
-    """Places (what forward.js gets, external=) against the rows' places (tensor_rows(), placed()): the same shapes in
+    """Places (what forward.js gets, backend=) against the rows' places (tensor_rows(), placed()): the same shapes in
     the same order at the same offsets, for every dtype."""
-    from llama2_numpy import TABLE, placed as places_of, tensor_rows
+    from llm import TABLE, placed as places_of, tensor_rows
     tensors, config = lfm2_model(shared=False)
     form = checkpoint_form(normalize(config), {})
     for dtype in ("float32", "float16", "int8", "int6"):
@@ -212,7 +212,7 @@ def test_the_engine_reads_the_tensors_where_the_layout_puts_them():
                 return type("Engine", (), {"backend": "test", "bind": staticmethod(lambda logits: None),
                                            "forward": staticmethod(lambda *args: None)})
 
-        Llama(None, pack_tokenizer(tiny_vocab(320)), dtype=dtype, external=External, **options_of(config))
+        Llama(None, pack_tokenizer(tiny_vocab(320)), dtype=dtype, backend=External, **options_of(config))
         placed = sorted({(t["offset"], tuple(t["shape"])) for t in External.plan["tensors"].values()})
         assert placed == expected, dtype
         assert External.plan["convolution"] == form["convolution"] and External.plan["arch"] == "lfm2"

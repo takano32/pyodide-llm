@@ -118,8 +118,8 @@ export function frameOf(header: Header, options: Footprint = {}, kinds: Kinds = 
  * kernels compute on the weights (not with ?without=int8, which widens them to float32); relaxed: with relaxed SIMD
  * (an int32 correction a group, T197); halfKV: the keys and values may be float16 (an int8 model, not ?without=kv16;
  * whether they are is keysInHalf's, T160); shared: on a shared memory (T110, where there are software threads).
- * outliers is llama2_numpy's OUTLIER_CHANNELS. arch and head_dim are of the form
- * (llama2_numpy.FORM, which a model's options carry: the caller passes them in as they are, T144): head_dim is the
+ * outliers is llm's OUTLIER_CHANNELS. arch and head_dim are of the form
+ * (llm.FORM, which a model's options carry: the caller passes them in as they are, T144): head_dim is the
  * size of a head where it is not dim / heads (T124), 0 where it is. gpu (T135): the page asked for the prompt on the
  * GPU, whose keys and values of a block come back through a place of their own. direct (T156, T210): a model on the
  * GPU alone, whose matrices, tables and keys and values are all there. rotated (T237): the form's, a rotated basis
@@ -129,7 +129,7 @@ export function frameOf(header: Header, options: Footprint = {}, kinds: Kinds = 
  * T363.5: kinds, the form's: the rows the file stores otherwise than its dtype does (a kind's name, or one for each
  * layer of a stack). What their kernels need beside them is counted by their lines of PACKED (the tables and the
  * scratch of llama.cpp's blocks, the room their activations take). weights: of a file with kinds, how many weights of
- * its matrices are still the dtype's own (Python counts them of the rows: llama2_numpy's dtype_weights(); there are no
+ * its matrices are still the dtype's own (Python counts them of the rows: llm's dtype_weights(); there are no
  * rows here): what relaxed SIMD's corrections are for. Left out, every weight of the file is taken for one: an upper
  * bound, a ninth of the file too high where all the matrices are blocks.
  * T375.5: nothing here names an architecture, a dtype or a kind of layer. What the layers put in a token's frame and
@@ -150,7 +150,7 @@ export function footprint(header: Header, size: number, options: Footprint = {},
   const own = Object.values(options.kinds ?? {}).flat().map((kind) => packingOf(kind)).filter((one) => one !== null);
   // the kinds of layers this model has, and what each puts in a token's frame
   const had = kindsHad(sizes, kinds), frames = had.map(({ kind }) => kinds[kind].frame(sizes));
-  // the int8 kernels take rows of whole groups of 32 (llama2_numpy widens the others; a ternary file's rows are whole
+  // the int8 kernels take rows of whole groups of 32 (llm widens the others; a ternary file's rows are whole
   // groups of 128): the model's own widths and the widest a kind's matrices read
   // (T329.2: and the width of every layer's input, which a layer's projection of it reads)
   const perLayer = options.per_layer || 0;

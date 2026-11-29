@@ -6,7 +6,7 @@ import sys
 import numpy as np
 import pytest
 from conftest import ROOT, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-from llama2_numpy import Llama, check_tokenizer, checkpoint_dtype, tensor_rows
+from llm import Llama, check_tokenizer, checkpoint_dtype, tensor_rows
 
 TOKENIZER = pack_tokenizer(tiny_vocab(320))
 CONFIGS = [dict(n_kv_heads=4), dict(n_kv_heads=2), dict(n_kv_heads=4, shared=False), dict(n_kv_heads=4, hidden_dim=48)]

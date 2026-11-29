@@ -1,6 +1,6 @@
 // signs.ts (T644.7): the two packings of weights that are only signs and a scale, ternary (ternary.ts: 32 bytes a
-// group of 128) and binary (binary.ts: 16 bytes), to the kernels that are one for both: kernel/matmul.ts's matmul_t2
-// and matmul_b1, relaxed/signs.ts's matmul_t2r, matmul_t2r_tile, matmul_b1r and matmul_b1r_tile. A packing is a type
+// group of 128) and binary (binary.ts: 16 bytes), to the kernels that are one for both: kernel/matmul.ts's mul_mat_vec_t2
+// and mul_mat_vec_b1, relaxed/signs.ts's mul_mat_vec_t2, mul_mat_t2, mul_mat_vec_b1 and mul_mat_b1. A packing is a type
 // parameter (Ternary or Binary), as a block type is in blocks/ (kernels/README.md: "A type is a type parameter"), so
 // each kernel is compiled for its packing alone, with no branch of the other's.
 //

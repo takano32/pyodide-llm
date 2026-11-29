@@ -3,7 +3,7 @@ import pytest
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 
 import numpy as np
-from llama2_numpy import SWITCHES, Llama
+from llm import SWITCHES, Llama
 
 
 def model(disable=()):

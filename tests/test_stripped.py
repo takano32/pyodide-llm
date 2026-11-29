@@ -8,7 +8,7 @@ import pytest
 import llama2_convert
 from convert.vocabulary import stripping
 from engine.tokenizer import WHITE_SPACE
-from llama2_numpy import Tokenizer
+from llm import Tokenizer
 from made_up_tokenizers import byte_level, sentencepiece
 
 # a byte-level vocabulary whose <|end|> strips on its right, <|pad|> on its left, <|both|> on both sides, <|none|> on

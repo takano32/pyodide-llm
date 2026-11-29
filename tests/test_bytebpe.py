@@ -9,7 +9,7 @@ import unicodedata
 import pytest
 
 from llama2_convert import tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces
-from llama2_numpy import Tokenizer, pretokenize
+from llm import Tokenizer, pretokenize
 from conftest import CORPUS, TEXTS
 
 tokenizers = pytest.importorskip("tokenizers", reason="pip install tokenizers to check against the real one")
@@ -383,7 +383,7 @@ LACKING = "\x04\x1d\xc0\xf1z"
 
 def lacking(pattern, digits, ignore_merges=False):
     """The trained vocabulary without the pieces of LACKING's bytes, as a real tokenizer and a tokenizer.json."""
-    from llama2_numpy import BYTE_CHARS
+    from llm import BYTE_CHARS
     gone = set(LACKING.encode("utf-8").decode("latin-1").translate(BYTE_CHARS))
     _, spec = trained(pattern, digits)
     model = spec["model"]

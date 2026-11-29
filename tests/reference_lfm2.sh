@@ -6,7 +6,7 @@
 #   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference_lfm2.sh --only=real --model=350M,1.2B-JP" --ref <branch> --grep "lfm2:"
 #
 # With only_extra=true it runs alone (no models of the site, no kernels, no suite): it installs what it needs.
-# transformers at the commit the engine's formulas were read from (llama2_numpy.py, above convolution_form()), and
+# transformers at the commit the engine's formulas were read from (llm.py, above convolution_form()), and
 # numpy, tokenizers and pytest (the unit tests' helpers). The downloads and the float32 checkpoint go to /mnt where the
 # runner has it (the 1.2B: 2.3 GB of safetensors and 4.7 GB of float32), else to the runner's temporary directory.
 set -euo pipefail

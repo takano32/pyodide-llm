@@ -1,8 +1,8 @@
 // relaxed/signs.ts (T644.6, T644.7): the products of ternary and binary weights with relaxed SIMD, a token's
-// (matmul_t2r, matmul_b1r) and a prompt's (matmul_t2r_tile, matmul_b1r_tile). One kernel for both packings, the
+// (mul_mat_vec_t2, mul_mat_vec_b1) and a prompt's (mul_mat_t2, mul_mat_b1). One kernel for both packings, the
 // packing a type parameter P (../signs.ts): binary's numbers are ternary's to the bit for the same weights.
 // T686: and the form of a group's sums a second one S: Wide (the dot products added in int32, as ever) or Pairs (the
-// planes' products added in int16 and widened once a group of 128: matmul_t2x and matmul_t2x_tile, ternary's alone).
+// planes' products added in int16 and widened once a group of 128: mul_mat_vec_t2_i16 and mul_mat_t2_i16, ternary's alone).
 // Both make the same exact integers, so the same numbers to the bit. Pairs is x86's form: there the int16 dot is
 // pmaddubsw alone, where the int32 one is pmaddubsw and pmaddwd (T288: 1.33 to 1.36 times on AMD's Zen 3 and 4 in V8,
 // 0.63 to 0.65 on arm64's Neoverse-N2), and the engine takes it where it times faster (src/runtime/forward/pairs.ts).
@@ -50,7 +50,7 @@ export class Pairs {}
 // them an int16 (x86's pmaddubsw adds pairs with saturation).
 // @ts-ignore: decorator
 @inline function dot64<P, S>(v: v128, x: usize, h: i32, mask: v128): v128 {
-  // (each plane's codes made where its product takes them, not the four first: Binaryen scheduled matmul_b1r's 64-bit
+  // (each plane's codes made where its product takes them, not the four first: Binaryen scheduled mul_mat_vec_b1's 64-bit
   // build otherwise, where the int32 form's code was to stay as it was)
   if (idof<S>() == idof<Pairs>()) {
     let sum = i16x8.relaxed_dot_i8x16_i7x16_s(v128.load(x), codesOf<P>(v, h, 0, mask));
@@ -143,30 +143,30 @@ export class Pairs {}
     }
     for (; t < count; t++) {
       const to = xout + <usize>t * outStride, x = xq + <usize>t * f, s = xs + <usize>t * f;
-      if (idof<P>() != idof<Ternary>()) matmul_b1r(to, x, s, wq, ws, n, i, i + 1, code);
-      else if (idof<S>() == idof<Pairs>()) matmul_t2x(to, x, s, wq, ws, n, i, i + 1, code);
-      else matmul_t2r(to, x, s, wq, ws, n, i, i + 1, code);
+      if (idof<P>() != idof<Ternary>()) mul_mat_vec_b1(to, x, s, wq, ws, n, i, i + 1, code);
+      else if (idof<S>() == idof<Pairs>()) mul_mat_vec_t2_i16(to, x, s, wq, ws, n, i, i + 1, code);
+      else mul_mat_vec_t2(to, x, s, wq, ws, n, i, i + 1, code);
     }
   }
 }
 
 // three: 3, two: 2 (ternary.ts and binary.ts say why they are arguments)
-export function matmul_t2r(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
+export function mul_mat_vec_t2(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
   signsRows<Ternary, Wide>(xout, xq, xs, wq, ws, n, r0, r1, three);
 }
-export function matmul_t2r_tile(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, three: i32): void {
+export function mul_mat_t2(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, three: i32): void {
   signsTile<Ternary, Wide>(xout, xq, xs, wq, ws, n, r0, r1, count, os, frame, three);
 }
-export function matmul_b1r(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, two: i32): void {
+export function mul_mat_vec_b1(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, two: i32): void {
   signsRows<Binary, Wide>(xout, xq, xs, wq, ws, n, r0, r1, two);
 }
-export function matmul_b1r_tile(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, two: i32): void {
+export function mul_mat_b1(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, two: i32): void {
   signsTile<Binary, Wide>(xout, xq, xs, wq, ws, n, r0, r1, count, os, frame, two);
 }
-// T686: matmul_t2r and matmul_t2r_tile with the sums of Pairs, each number theirs to the bit
-export function matmul_t2x(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
+// T686: mul_mat_vec_t2 and mul_mat_t2 with the sums of Pairs, each number theirs to the bit
+export function mul_mat_vec_t2_i16(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, three: i32): void {
   signsRows<Ternary, Pairs>(xout, xq, xs, wq, ws, n, r0, r1, three);
 }
-export function matmul_t2x_tile(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, three: i32): void {
+export function mul_mat_t2_i16(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, three: i32): void {
   signsTile<Ternary, Pairs>(xout, xq, xs, wq, ws, n, r0, r1, count, os, frame, three);
 }

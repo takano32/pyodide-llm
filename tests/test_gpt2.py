@@ -12,7 +12,7 @@ from made_up import unigram
 from test_convert import converted, reader, safetensors_file, streamed
 
 from llama2_convert import Safetensors, checkpoint_header, normalize
-from llama2_numpy import Llama
+from llm import Llama
 
 DIM, HEADS, LAYERS, HIDDEN, VOCAB, POSITIONS = 32, 4, 2, 64, 320, 24
 

@@ -170,7 +170,7 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
     }
   };
   const py = contract("python.ts");
-  holds(py, "EngineWindow", "src/python/llama2_numpy.py", read(python("llama2_numpy.py")));
+  holds(py, "EngineWindow", "src/python/llm.py", read(python("llm.py")));
   holds(py, "ConverterWindow", "src/python/llama2_convert.py", read(python("llama2_convert.py")));
   holds(py, "ConductModule", "src/python/convert/conduct.py (def conduct)", read(python("convert/conduct.py")).match(/^def (\w+)\(/gm).join("\n"));
   holds(py, "Llama", "src/python/engine/model.py", read(python("engine/model.py")));

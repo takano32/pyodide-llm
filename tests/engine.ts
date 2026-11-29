@@ -1,5 +1,5 @@
 // The engine as the page runs it, for the tests and measurements that run in Node (T93): Pyodide with
-// llama2_numpy.py and the sampling kernels, and the forward pass in src/runtime/forward.js on a WebAssembly memory of its
+// llm.py and the sampling kernels, and the forward pass in src/runtime/forward.js on a WebAssembly memory of its
 // own. Python gets one function for it:
 //
 //   kernel_llama(checkpoint, tokenizer, **options)
@@ -39,7 +39,7 @@ export async function pyodideWithEngine({ shared = true, wide = false } = {}) {
   const kernels = compileKernels(fs.readFileSync(built(`simdkernel_${variant}.wasm`)), fs.readFileSync(built(`simdkernel_relaxed_${variant}.wasm`)), wide);
   // (T363.5: and the kernels of llama.cpp's blocks beside them, which the page fetches for a model with such rows)
   kernels.blocks = compileBlocks(fs.readFileSync(built(`blockkernel_${variant}.wasm`)), fs.readFileSync(built(`blockkernel_relaxed_${variant}.wasm`)));
-  // a checkpoint (Python bytes) copied into a memory of forward.js, as what Llama(external=) takes. halfKeys: the type of
+  // a checkpoint (Python bytes) copied into a memory of forward.js, as what Llama(backend=) takes. halfKeys: the type of
   // the keys and values the worker would hand the engine (external's, T160, T130); left out (None), the engine's own
   pyodide.globals.set("outside", (data, halfKeys) => {
     const view = data.getBuffer("u8");
@@ -60,17 +60,17 @@ export async function pyodideWithEngine({ shared = true, wide = false } = {}) {
     return external({ memory, base, size, kernels });
   });
   pyodide.runPython(`
-import llama2_numpy
+import llm
 
 def kernel_llama(checkpoint, tokenizer, half_keys=None, **options):
     """The engine as the page runs it: the forward pass in forward.js, the sampling on simdkernel.so (T93)."""
     if "kernels" in tuple(options.get("disable", ())):
-        return llama2_numpy.Llama(checkpoint, tokenizer, kernels="simdkernel.so", **options)
-    return llama2_numpy.Llama(None, tokenizer, kernels="simdkernel.so", external=outside(checkpoint, half_keys), **options)
+        return llm.Llama(checkpoint, tokenizer, kernels="simdkernel.so", **options)
+    return llm.Llama(None, tokenizer, kernels="simdkernel.so", backend=outside(checkpoint, half_keys), **options)
 
 def kernel_llama_file(path, tokenizer, **options):
     """The same with the checkpoint read from a file of this machine into the memory of forward.js directly."""
-    return llama2_numpy.Llama(None, tokenizer, kernels="simdkernel.so", external=outside_file(path), **options)
+    return llm.Llama(None, tokenizer, kernels="simdkernel.so", backend=outside_file(path), **options)
 `);
   return { pyodide, kernels };
 }

@@ -15,7 +15,7 @@ from test_gguf import gguf_file
 
 import llama2_convert
 from llama2_convert import Arrays, Conversion, check_config, gguf_model, gguf_read, normalize, rope_table, tokenizer_json_options
-from llama2_numpy import Llama, Tokenizer, pretokenize, rope_frequencies, rope_magnitude
+from llm import Llama, Tokenizer, pretokenize, rope_frequencies, rope_magnitude
 
 LLAMA3_PATTERN = (r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*"
                   r"|\s*[\r\n]+|\s+(?!\S)|\s+")
@@ -365,7 +365,7 @@ def real_bpe(ignore_merges):
 
 
 def llama2_convert_chars(text):
-    from llama2_numpy import BYTE_CHARS
+    from llm import BYTE_CHARS
     return [BYTE_CHARS[byte] for byte in text.encode("utf-8")]
 
 

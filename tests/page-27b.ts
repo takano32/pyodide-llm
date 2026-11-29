@@ -196,7 +196,7 @@ if (isMainThread) {
   const { pyodide: py } = await pyodideWithEngine({ shared: true, wide: args.includes("--wide") || size > 3 * GiB });
   py.globals.set("HEADER", py.toPy(header));
   py.globals.set("OPTIONS", py.toPy(options));
-  const counted = options.kinds ? { weights: py.runPython("import llama2_numpy\nllama2_numpy.dtype_weights(HEADER, OPTIONS['dtype'], OPTIONS)") } : {};
+  const counted = options.kinds ? { weights: py.runPython("import llm\nllm.dtype_weights(HEADER, OPTIONS['dtype'], OPTIONS)") } : {};
   const forwardOptions = { ...options, ...counted, int8: true, relaxed: true, halfKV: ["int8", "int6", "ternary", "binary"].includes(options.dtype), shared: true, outliers: 8, gpu: false };
   const after = footprint(header, size, forwardOptions), wide = needsWide(size, after) || args.includes("--wide"), halfKeys = keysInHalf(header, size, forwardOptions);
   console.log(`page: ${path.basename(file)} is ${size} bytes (${(size / GiB).toFixed(3)} GiB), header ${JSON.stringify(header)}; footprint() counts ` +
@@ -234,7 +234,7 @@ if (isMainThread) {
     start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
   py.globals.set("OUTSIDE", outside);
   began = performance.now();
-  py.runPython(`from llama2_numpy import Llama\nllama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", external=OUTSIDE, **OPTIONS)`);
+  py.runPython(`from llm import Llama\nllama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
   console.log(`page: the engine's plan and its tokenizer in ${((performance.now() - began) / 1000).toFixed(1)} s; BOS ${options.bos}, ` +
     `the answer stops at ${JSON.stringify(options.stop_tokens)}`);
   const job = { mode, bos: Number(options.bos ?? 1), threads: option("--threads", mode === "speed" ? "1,2,4" : "4").split(",").map(Number) };
@@ -842,7 +842,7 @@ if (isMainThread) {
     const live = external({ memory, base, size, kernels, spawn, halfKeys });
     py.globals.set("OUTSIDE", live);
     py.globals.set("OPTIONS", py.toPy(job.options));
-    py.runPython(`from llama2_numpy import Llama\nllama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", external=OUTSIDE, **OPTIONS)`);
+    py.runPython(`from llm import Llama\nllama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
     await live.engine.setThreads(job.threads[0]);
     const { sampling } = job;
     py.globals.set("PROMPT", job.text);
@@ -867,7 +867,7 @@ if (isMainThread) {
 /** The page's conversion in Pyodide, into a memory of forward.js through a sink (worker/weights.js's checkpointSink) */
 async function convert(out, folder, context, pyodideWithEngine, blocks = false, dtype = "ternary") {
   const { pyodide: py } = await pyodideWithEngine({ shared: true, wide: true });
-  const convert = py.pyimport("llama2_convert"), numpy = py.pyimport("llama2_numpy");
+  const convert = py.pyimport("llama2_convert"), numpy = py.pyimport("llm");
   const quantizeRows = numpy.kernel_quantizer("simdkernel.so");
   const readers = convert.kernel_readers("simdkernel.so");  // the stored types on the kernels, as the page (T273: the two ternary ones)
   // (T426: said, as forgetting them changes no byte, only the speed)

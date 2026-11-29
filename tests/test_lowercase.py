@@ -28,7 +28,7 @@ def test_the_model_reads_as_its_options_say():
     (T265) and the dummy prefix after a special token (T308)."""
     import json
     import llama2_convert
-    from llama2_numpy import Llama
+    from llm import Llama
     from made_up_tokenizers import model
     data, ids = sentencepiece()
     settings, published, header, base = model()

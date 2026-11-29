@@ -1,5 +1,5 @@
 # ternary (T230): the weights of a ternary model as they are, two bits each, groups of 128 with a float32 scale each
-# (llama2_numpy.pack_ternary), and the GGUF types that hold such weights (PQ2_0, PTQ1_0, and T286.1's Q1_0 of signs). Nothing is rounded on the
+# (llm.pack_ternary), and the GGUF types that hold such weights (PQ2_0, PTQ1_0, and T286.1's Q1_0 of signs). Nothing is rounded on the
 # way: the NumPy engine widens a ternary checkpoint to exactly what a float32 checkpoint of the same values holds, so
 # the logits of the two are the same to the bit. The kernels (forward.js) are held to NumPy by tests/forward-check.ts
 # and tests/smoke.ts.
@@ -21,7 +21,7 @@ import llama2_convert
 from llama2_convert import Arrays, Conversion, Safetensors, checkpoint_size, gguf_read
 from convert.readers import q1_0
 from engine.layout import suited, tensor_rows
-from llama2_numpy import (NOT_TERNARY, TERNARY_GROUP, Llama, checkpoint_dtype, external_tensors, pack_ternary, ternary,
+from llm import (NOT_TERNARY, TERNARY_GROUP, Llama, checkpoint_dtype, external_tensors, pack_ternary, ternary,
                           unpack_ternary)
 
 # (T634: and binary, one bit a weight, which every shape whose rows suit ternary suits too)
@@ -239,7 +239,7 @@ def test_the_tensors_of_a_ternary_file_are_placed_before_the_model_is_built():
     config, published, file, same = bonsai("PQ2_0")
     packed = with_original(file, published, unigram(config["vocab_size"]), "tokenizer.json", "ternary")
     outside = Outside(bytes(packed.checkpoint))
-    Llama(None, packed.tokenizer, external=outside, **packed.options)
+    Llama(None, packed.tokenizer, backend=outside, **packed.options)
     header = np.frombuffer(packed.checkpoint, dtype=np.int32, count=7).tolist()
     tensors = outside.plan["tensors"]
     assert external_tensors(header, "ternary", packed.options) == tensors

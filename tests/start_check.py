@@ -7,7 +7,7 @@
 #   python3 tests/start_check.py <model id of src/models.ts> [--also <token id> ...] [--tokens N = 1500] [--window W = 512]
 #                                [--text <file> | --english] [--directory <where the downloads go> = .tmp/start-check] [--stored | --by-layer]
 #
-# The ids are the page's (the converter's tokenizer.bin through llama2_numpy.Tokenizer, which tests/format_check.py and
+# The ids are the page's (the converter's tokenizer.bin through llm.Tokenizer, which tests/format_check.py and
 # its sentencepiece comparisons hold to the real one), the weights are the original's at the revision the list pins
 # (tests/hf_fetch.py). The text, if none is given, is the beginning of three Japanese Wikipedia articles (T85's, fetched
 # when this runs). Every window of W tokens is scored from its second token, so that each start is held to the same
@@ -35,7 +35,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import format_check  # noqa: E402
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 
 ARTICLES = ["富士山", "夏目漱石", "新幹線"]  # tests/wikipedia.ts's ARTICLES.ja
 # T283: the same three of the English Wikipedia (--english: a model that writes English alone, BitNet b1.58 2B4T)
@@ -128,8 +128,8 @@ def main():
     entry = next(entry for entry in format_check.entries() if entry["id"] == args.model)
     folder, made = format_check.converted(entry, directory)
     options = {**made.options, **entry.get("options", {})}
-    accepted = set(inspect.signature(llama2_numpy.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
-    tokenizer = llama2_numpy.Tokenizer(made.tokenizer, abs(made.stream.header[5]), kind=options["tokenizer_kind"],
+    accepted = set(inspect.signature(llm.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
+    tokenizer = llm.Tokenizer(made.tokenizer, abs(made.stream.header[5]), kind=options["tokenizer_kind"],
                                        **{key: value for key, value in options.items() if key in accepted})
     text = Path(args.text).read_text() if args.text else wikipedia(ENGLISH, "en") if args.english else wikipedia(ARTICLES)
     every = tokenizer.encode(text, tuple(options.get("specials", ())))

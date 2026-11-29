@@ -19,7 +19,7 @@ from convert import conduct
 from convert.gguf import (GGUF_IGNORE_MERGES, GGUF_NFC, GGUF_PRETOKENIZERS, NO_TABLE, gguf_read, gguf_tokenizer,
                           llama3_scaling, rope_freqs_values, sentencepiece_bpe)
 from llama2_convert import Conversion, Incomplete
-from llama2_numpy import Tokenizer, rope_frequencies
+from llm import Tokenizer, rope_frequencies
 
 CHATML = ("{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\n' + message['content'] + '<|im_end|>\n' }}"
           "{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\n' }}{% endif %}")

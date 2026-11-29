@@ -24,7 +24,7 @@ from convert.conduct import conduct
 
 import llama2_convert
 from llama2_convert import Safetensors, check_config, checkpoint_form, checkpoint_size, normalize
-from llama2_numpy import FORM, GELU, LAYOUTS, SILU, WHOLE, Llama, checkpoint_dtype, form_of, tensor_rows
+from llm import FORM, GELU, LAYOUTS, SILU, WHOLE, Llama, checkpoint_dtype, form_of, tensor_rows
 from convert.families.local import local
 
 # more than the window (4), and a token that comes again

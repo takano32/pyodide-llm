@@ -208,12 +208,12 @@ async function inPageBlocks({ plain, relaxed, plain64, relaxed64, model, address
       const [type] = m.TYPES[name], raw = rowsOf(name, 1), tokens = Array.from({ length: 4 }, () => [activations(n), scales(n)]);
       const want = m.expected(name, raw, 0, n, 1, books, ...tokens[0])[0], value = m.values(name, raw, 0, n, 1, books)[0];
       const cases = [
-        { name: "matmul_sb", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => k64.matmul_sb(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, type) },
+        { name: "matmul_sb", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => k64.mul_mat_vec_sb(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, type) },
         { name: "sb_row", args: ["out", "w", "tab"], want: value, call: (p) => k64.sb_row(p.out, p.w, p.tab, n, type) },
-        r64 && { name: "matmul_sbr", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => r64.matmul_sbr(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, type) },
-        r64 && { name: "matmul_sbr_tile", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => r64.matmul_sbr_tile(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, 4, 64, frame, type) },
+        r64 && { name: "matmul_sbr", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => r64.mul_mat_vec_sb(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, type) },
+        r64 && { name: "matmul_sbr_tile", args: ["out", "xq", "xs", "w", "tab"], want, call: (p) => r64.mul_mat_sb(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, 4, 64, frame, type) },
         r64 && signed && { name: "matmul_sbw_tile", args: ["out", "xq", "xs", "w", "tab", "scratch"], want,
-          call: (p) => r64.matmul_sbw_tile(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, 4, 64, frame, type, p.scratch) },
+          call: (p) => r64.mul_mat_sb_wide(p.out, p.xq, p.xs, p.w, p.tab, n, 0, 1, 4, 64, frame, type, p.scratch) },
       ].filter(Boolean);
       for (const c of cases) {
         const bad = [];
@@ -357,11 +357,11 @@ async function inPage({ plain, relaxed }) {
     return against((i) => F[out / 4 + i], expected);
   });
   prepare(xq, a, sx);
-  await product("matmul_t2", () => k.matmul_t2(out, xq, xs, w, ws, n, 0, rows, 3));
+  await product("matmul_t2", () => k.mul_mat_vec_t2(out, xq, xs, w, ws, n, 0, rows, 3));
   if (r) {
-    await product("matmul_t2r", () => r.matmul_t2r(out, xq, xs, w, ws, n, 0, rows, 3));
+    await product("matmul_t2r", () => r.mul_mat_vec_t2(out, xq, xs, w, ws, n, 0, rows, 3));
     // (T686: the sums in int16, x86's form, the same numbers)
-    await product("matmul_t2x", () => r.matmul_t2x(out, xq, xs, w, ws, n, 0, rows, 3));
+    await product("matmul_t2x", () => r.mul_mat_vec_t2_i16(out, xq, xs, w, ws, n, 0, rows, 3));
     // the tile: five tokens a frame apart (a four and one), each its own activations
     const perToken = Array.from({ length: tokens }, (_, t) => { const at = activations(t + 1); const sc = Float32Array.from({ length: ng }, () => f(1e-2 * (1 + (next() % 1000)))); return { at, sc, expected: want(at, sc) }; });
     const setUp = () => perToken.forEach(({ at, sc }, t) => prepare(frames + t * frame, at, sc));
@@ -412,10 +412,10 @@ async function inPage({ plain, relaxed }) {
       return against((i) => F[out7 / 4 + i], expected7);
     });
     prepare7(xq7, a7, sx7);
-    await product7("matmul_t2", () => k.matmul_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
+    await product7("matmul_t2", () => k.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
     if (r) {
-      await product7("matmul_t2r", () => r.matmul_t2r(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
-      await product7("matmul_t2x", () => r.matmul_t2x(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
+      await product7("matmul_t2r", () => r.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
+      await product7("matmul_t2x", () => r.mul_mat_vec_t2_i16(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
       const perToken7 = Array.from({ length: tokens }, (_, t) => { const at = activations7(t + 1), sc = scales7(); return { at, sc, expected: want7(at, sc) }; });
       for (const name of ["matmul_t2r_tile", "matmul_t2x_tile"]) {
         await check(`${name} (7 groups a row)`, () => r[name](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3), () => {
@@ -468,14 +468,14 @@ async function inPage({ plain, relaxed }) {
       return against((i) => F[outB / 4 + i], expectedB);
     });
     prepareB(xqB, aB, sxB);
-    await productB("matmul_b1", () => k.matmul_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
+    await productB("matmul_b1", () => k.mul_mat_vec_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
     if (r) {
-      await productB("matmul_b1r", () => r.matmul_b1r(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
+      await productB("matmul_b1r", () => r.mul_mat_vec_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
       const perTokenB = Array.from({ length: tokens }, (_, t) => { const at = activationsB(t + 1), sc = scalesB(); return { at, sc, expected: wantB(at, sc) }; });
-      await check("matmul_b1r_tile (7 groups a row)", () => r.matmul_b1r_tile(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2), () => {
+      await check("matmul_b1r_tile (7 groups a row)", () => r.mul_mat_b1(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2), () => {
         perTokenB.forEach(({ at, sc }, t) => prepareB(framesB + t * frame, at, sc));
         F.fill(-7, outsB / 4, outsB / 4 + tokens * 256);
-        r.matmul_b1r_tile(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2);
+        r.mul_mat_b1(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2);
         for (let t = 0; t < tokens; t++) {
           const wrong = against((i) => F[(outsB + t * 1024) / 4 + i], perTokenB[t].expected);
           if (wrong) return `token ${t} ${wrong}`;
@@ -635,7 +635,7 @@ async function inPage({ plain, relaxed }) {
 
   // ---- geglu_erf (T342: the gate of a Spark-X2.5's FFN, the exact GELU of h1 times h3). Four at a time is held to the
   // kernel one value at a time (its scalar tail) to the bit, and to the same formula (erf by Abramowitz and Stegun's
-  // 7.1.26, llama2_numpy's gelu_erf()) in float64 within a millionth. The same 259 values as geglu's
+  // 7.1.26, llm's gelu_erf()) in float64 within a millionth. The same 259 values as geglu's
   {
     const at = extra + 3145728 + 16384, count = 259, h1 = at, h3 = at + 2048, out = at + 4096, one = at + 6144;
     const edges = [0, -0, 1e-30, -1e-30, 0.5, -0.5, 3, -3, 6, -6, 9.5, -9.5, 12, -12, 13, -13, 44, -44, 88, -88, 200, -200, 3e38, -3e38];
@@ -851,9 +851,9 @@ async function inPage({ plain, relaxed }) {
       return null;
     };
     k.quantize_x(q, s, x, n, 0);
-    await check("matmul_q8", () => k.matmul_q8(o, q, s, m, ms, n, 0, rows), () => {
+    await check("matmul_q8", () => k.mul_mat_vec_q8(o, q, s, m, ms, n, 0, rows), () => {
       F.fill(-7, o / 4, o / 4 + rows);
-      k.matmul_q8(o, q, s, m, ms, n, 0, rows);
+      k.mul_mat_vec_q8(o, q, s, m, ms, n, 0, rows);
       return close((i) => F[o / 4 + i], exact(0));
     });
     // T314: matmul_q8f, the same matrix by the activations as they are (the first position's), to the bit: each product a
@@ -870,9 +870,9 @@ async function inPage({ plain, relaxed }) {
       }
       return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
     });
-    await check("matmul_q8f", () => k.matmul_q8f(o, x, m, ms, n, 0, rows), () => {
+    await check("matmul_q8f", () => k.mul_mat_vec_q8_f32(o, x, m, ms, n, 0, rows), () => {
       F.fill(-7, o / 4, o / 4 + rows);
-      k.matmul_q8f(o, x, m, ms, n, 0, rows);
+      k.mul_mat_vec_q8_f32(o, x, m, ms, n, 0, rows);
       return against((i) => F[o / 4 + i], unrounded);
     });
     if (r) {
@@ -882,9 +882,9 @@ async function inPage({ plain, relaxed }) {
         for (let j = 0; j < 32; j++) sum += I[m + g * 32 + j];
         N[mc / 4 + g] = -64 * sum;
       }
-      await check("matmul_q8r", () => r.matmul_q8r(o, q, s, m, ms, mc, n, 0, rows), () => {
+      await check("matmul_q8r", () => r.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows), () => {
         F.fill(-7, o / 4, o / 4 + rows);
-        r.matmul_q8r(o, q, s, m, ms, mc, n, 0, rows);
+        r.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows);
         return close((i) => F[o / 4 + i], exact(64));
       });
     }
@@ -931,17 +931,17 @@ async function inPage({ plain, relaxed }) {
       return sum;
     });
     k.quantize_x(q, s, x, n, 0);
-    await check("matmul_q6", () => k.matmul_q6(o6, q, s, m6, m6s, n, 0, rows), () => {
+    await check("matmul_q6", () => k.mul_mat_vec_q6(o6, q, s, m6, m6s, n, 0, rows), () => {
       F.fill(-7, o6 / 4, o6 / 4 + rows);
-      k.matmul_q6(o6, q, s, m6, m6s, n, 0, rows);
+      k.mul_mat_vec_q6(o6, q, s, m6, m6s, n, 0, rows);
       return close((i) => F[o6 / 4 + i], exactSix(0));
     });
     if (r) {
       k.quantize_x(q, s, x, n, 64);
       k.six_sums(m6c, m6, rows * ng);
-      await check("matmul_q6r", () => r.matmul_q6r(o6, q, s, m6, m6s, m6c, n, 0, rows), () => {
+      await check("matmul_q6r", () => r.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows), () => {
         F.fill(-7, o6 / 4, o6 / 4 + rows);
-        r.matmul_q6r(o6, q, s, m6, m6s, m6c, n, 0, rows);
+        r.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows);
         return close((i) => F[o6 / 4 + i], exactSix(64));
       });
     }
@@ -1014,14 +1014,14 @@ async function inPageHigh({ plain, relaxed, addresses }) {
   const cases = [
     { name: "rotate", args: ["out", "x", "signs"], want: null, setup: turn, call: (p) => k.rotate(p.out, p.x, p.signs, 128, 128) },
     { name: "unrotate", args: ["out", "x", "signs"], want: null, setup: turn, call: (p) => k.unrotate(p.out, p.x, p.signs, 128, 128) },
-    { name: "matmul_q8", args: ["out", "xq", "xs", "w", "ws"], want: 768, setup: (p) => int8(p, 1, 0), call: (p) => k.matmul_q8(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1) },
+    { name: "matmul_q8", args: ["out", "xq", "xs", "w", "ws"], want: 768, setup: (p) => int8(p, 1, 0), call: (p) => k.mul_mat_vec_q8(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1) },
     // (T314: 128 weights of 2 by activations of 3 as they are, float32)
     { name: "matmul_q8f", args: ["out", "x", "w", "ws"], want: 768,
       setup: (p) => {
         for (let i = 0; i < 128; i++) { I[p.w + i] = 2; F[p.x / 4 + i] = 3; }
         for (let g = 0; g < 4; g++) F[p.ws / 4 + g] = 1;
       },
-      call: (p) => k.matmul_q8f(p.out, p.x, p.w, p.ws, 128, 0, 1) },
+      call: (p) => k.mul_mat_vec_q8_f32(p.out, p.x, p.w, p.ws, 128, 0, 1) },
     { name: "matmul_q6", args: ["out", "xq", "xs", "w", "ws"], want: null,
       setup: (p) => {  // 4 groups of 32 values of 2, packed as pack6 does (the low nibbles in bytes 0..15, the top bits 0 in 16..23)
         U.fill(0, p.w, p.w + 96);
@@ -1029,22 +1029,22 @@ async function inPageHigh({ plain, relaxed, addresses }) {
         for (let g = 0; g < 4; g++) { F[p.ws / 4 + g] = 1; F[p.xs / 4 + g] = 1; }
         for (let j = 0; j < 128; j++) I[p.xq + j] = 3;
       },
-      call: (p) => k.matmul_q6(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1) },
-    { name: "matmul_t2", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => k.matmul_t2(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
-    { name: "matmul_b1", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => binary(p, 1), call: (p) => k.matmul_b1(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 2) },
+      call: (p) => k.mul_mat_vec_q6(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1) },
+    { name: "matmul_t2", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => k.mul_mat_vec_t2(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
+    { name: "matmul_b1", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => binary(p, 1), call: (p) => k.mul_mat_vec_b1(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 2) },
     r && { name: "matmul_q8r", args: ["out", "xq", "xs", "w", "ws", "wc"], want: 768, setup: (p) => int8(p, 1, 64),
-      call: (p) => r.matmul_q8r(p.out, p.xq, p.xs, p.w, p.ws, p.wc, 128, 0, 1) },
+      call: (p) => r.mul_mat_vec_q8(p.out, p.xq, p.xs, p.w, p.ws, p.wc, 128, 0, 1) },
     r && { name: "matmul_q8r_tile", args: ["out", "xq", "xs", "w", "ws", "wc"], want: 768, setup: (p) => int8(p, 4, 64),
-      call: (p) => r.matmul_q8r_tile(p.out, p.xq, p.xs, p.w, p.ws, p.wc, 128, 0, 4, 4, 64, 1024) },
-    r && { name: "matmul_t2r", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => r.matmul_t2r(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
+      call: (p) => r.mul_mat_q8(p.out, p.xq, p.xs, p.w, p.ws, p.wc, 128, 0, 4, 4, 64, 1024) },
+    r && { name: "matmul_t2r", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => r.mul_mat_vec_t2(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
     r && { name: "matmul_t2r_tile", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 4),
-      call: (p) => r.matmul_t2r_tile(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 3) },
-    r && { name: "matmul_t2x", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => r.matmul_t2x(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
+      call: (p) => r.mul_mat_t2(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 3) },
+    r && { name: "matmul_t2x", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 1), call: (p) => r.mul_mat_vec_t2_i16(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 3) },
     r && { name: "matmul_t2x_tile", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => ternary(p, 4),
-      call: (p) => r.matmul_t2x_tile(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 3) },
-    r && { name: "matmul_b1r", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => binary(p, 1), call: (p) => r.matmul_b1r(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 2) },
+      call: (p) => r.mul_mat_t2_i16(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 3) },
+    r && { name: "matmul_b1r", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => binary(p, 1), call: (p) => r.mul_mat_vec_b1(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 2) },
     r && { name: "matmul_b1r_tile", args: ["out", "xq", "xs", "w", "ws"], want: 384, setup: (p) => binary(p, 4),
-      call: (p) => r.matmul_b1r_tile(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 2) },
+      call: (p) => r.mul_mat_b1(p.out, p.xq, p.xs, p.w, p.ws, 128, 0, 1, 4, 64, 1024, 2) },
   ].filter(Boolean);
   const results = [];
   for (const c of cases) {

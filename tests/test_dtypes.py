@@ -13,7 +13,7 @@ from test_external import Outside
 
 import llama2_convert
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, Writer, checkpoint_size, source_of
-from llama2_numpy import (DTYPES, EITHER, FORM, PACKED, QUANTIZED, Llama, checkpoint_dtype, dtype_of,
+from llm import (DTYPES, EITHER, FORM, PACKED, QUANTIZED, Llama, checkpoint_dtype, dtype_of,
                           external_tensors, file_size, kind_of, placed, tensor_rows)
 
 MATRICES = ["token_embedding_table", "wq", "wk", "wv", "wo", "w1", "w2", "w3"]
@@ -229,12 +229,12 @@ def test_forward_js_is_given_a_file_of_several_kinds_row_by_row():
     data = written(config, weights, "int8", kinds)
     tokenizer = pack_tokenizer(tiny_vocab(config["vocab_size"]))
     outside = Outside(data)
-    Llama(None, tokenizer, dtype="int8", kinds=kinds, external=outside)
+    Llama(None, tokenizer, dtype="int8", kinds=kinds, backend=outside)
     placed_outside = external_tensors(header_of(config), "int8", {"kinds": kinds})
     assert outside.plan["tensors"] == placed_outside and placed_outside["wq"]["kind"] == "int6"
     # (and without the kinds the same model goes there as ever)
     plain = Outside(written(config, weights, "int8"))
-    Llama(None, tokenizer, dtype="int8", external=plain)
+    Llama(None, tokenizer, dtype="int8", backend=plain)
     assert plain.plan["tensors"]["wq"]["kind"] == "int8" and plain.plan["tensors"]["token_embedding_table"] == placed_outside["token_embedding_table"]
     assert plain.plan["tensors"]["wk"]["offset"] > placed_outside["wk"]["offset"], "what follows six bits is sooner in the file"
     assert plain.plan["tensors"]["wq"]["kind"] == "int8" and external_tensors(header_of(config), "int8", {"kinds": None})["wq"]["kind"] == "int8"

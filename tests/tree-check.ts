@@ -32,18 +32,18 @@ const LINKED = 'import { BATCH } from "./jobs.js";\n';
 
 // ---- the layouts: nothing of them is written in tree.ts, tree.py or tree.json
 const LAYOUTS = {
-  "all in public": { files: { "public/forward.js": LINKED, "public/llama2_numpy.py": "", "public/simdkernel.so": "", "public/coi.js": "", "public/gpu.js": "", "public/gpu/device.js": "",
+  "all in public": { files: { "public/forward.js": LINKED, "public/llm.py": "", "public/simdkernel.so": "", "public/coi.js": "", "public/gpu.js": "", "public/gpu/device.js": "",
     "public/benchmark/gpu.js": "", "public/benchmark/gpu/device.js": "", "public/coi-test/worker.js": "", "public/worker.js": "" },
     folders: { runtime: "public", python: "public", built: "public", served: "public" } },
-  "the Python moved": { files: { "public/forward.js": LINKED, "src/python/llama2_numpy.py": "", "public/simdkernel.so": "", "public/coi.js": "", "public/gpu.js": "" },
+  "the Python moved": { files: { "public/forward.js": LINKED, "src/python/llm.py": "", "public/simdkernel.so": "", "public/coi.js": "", "public/gpu.js": "" },
     folders: { runtime: "public", python: "src/python", built: "public", served: "public" } },
-  "both moved": { files: { "src/runtime/forward.js": LINKED, "src/python/llama2_numpy.py": "", "src/runtime/built/simdkernel.so": "", "public/coi.js": "", "src/runtime/gpu.js": "",
+  "both moved": { files: { "src/runtime/forward.js": LINKED, "src/python/llm.py": "", "src/runtime/built/simdkernel.so": "", "public/coi.js": "", "src/runtime/gpu.js": "",
     "src/runtime/benchmark/gpu.js": "" },
     folders: { runtime: "src/runtime", python: "src/python", built: "src/runtime/built", served: "public" } },
-  "one nobody planned": { files: { "app/js/forward.js": LINKED, "py/llama2_numpy.py": "", "out/wasm/simdkernel.so": "", "coi.js": "", "app/js/gpu.js": "" },
+  "one nobody planned": { files: { "app/js/forward.js": LINKED, "py/llm.py": "", "out/wasm/simdkernel.so": "", "coi.js": "", "app/js/gpu.js": "" },
     folders: { runtime: "app/js", python: "py", built: "out/wasm", served: "" } },
   // (nothing built: the place is the one the tree's Makefile builds the kernels in)
-  "nothing built yet": { files: { "public/forward.js": LINKED, "public/llama2_numpy.py": "", "public/coi.js": "", "public/gpu.js": "", "Makefile": "kernels:\tlib/out/simdkernel.so\nlib/out/simdkernel.so:\tkernels/kernel.ts\n\tpython kernels/build.py\n" },
+  "nothing built yet": { files: { "public/forward.js": LINKED, "public/llm.py": "", "public/coi.js": "", "public/gpu.js": "", "Makefile": "kernels:\tlib/out/simdkernel.so\nlib/out/simdkernel.so:\tkernels/kernel.ts\n\tpython kernels/build.py\n" },
     folders: { runtime: "public", python: "public", built: "lib/out", served: "public" } },
 };
 for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
@@ -60,7 +60,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
     assert.equal(py.stdout.trim(), tree[kind](), `${name}: tree.py's ${kind}`);
     assert.equal(js.stdout.trim(), tree[kind](), `${name}: tree.ts's command line, ${kind}`);
   }
-  for (const [kind, file] of [["runtime", "gpu.js"], ["python", "llama2_numpy.py"], ["served", "coi.js"]]) {
+  for (const [kind, file] of [["runtime", "gpu.js"], ["python", "llm.py"], ["served", "coi.js"]]) {
     assert.equal(pythonOf("--root", folder, kind, file).stdout.trim(), tree[kind](file), `${name}: tree.py's ${file}`);
     assert.equal(nodeOf("--root", folder, kind, file).stdout.trim(), tree[kind](file), `${name}: tree.ts's command line, ${file}`);
   }
@@ -85,25 +85,25 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   assert.equal(treeOf(whole).python("gpu/device.js"), path.join(whole, "public/gpu/device.js"), "under the kind first: gpu/device.js is public/gpu/device.js, not benchmark's");
   said(whole, "runtime", "device.js", /device\.js is not in public\/ \(the runtime files\), and is in 2 places: public\/benchmark\/gpu\/device\.js and public\/gpu\/device\.js/);
   said(whole, "served", "nothing.bin", /no nothing\.bin in public\/ \(the served files\) nor anywhere in the tree \(looked in every folder but the root's node_modules, dist, \.tmp/);
-  const elsewhere = madeUp("a file elsewhere", { "public/forward.js": "", "public/llama2_numpy.py": "", "public/coi.js": "", "public/simdkernel.so": "", "extra/deep/only.js": "", "x/twice.js": "", "y/twice.js": "" });
+  const elsewhere = madeUp("a file elsewhere", { "public/forward.js": "", "public/llm.py": "", "public/coi.js": "", "public/simdkernel.so": "", "extra/deep/only.js": "", "x/twice.js": "", "y/twice.js": "" });
   assert.equal(treeOf(elsewhere).runtime("only.js"), path.join(elsewhere, "extra/deep/only.js"), "by its name alone");
   assert.equal(treeOf(elsewhere).runtime("deep/only.js"), path.join(elsewhere, "extra/deep/only.js"), "by the end of its path");
   said(elsewhere, "runtime", "eep/only.js", /no eep\/only\.js/);  // (whole names: not the end of a name)
   said(elsewhere, "runtime", "twice.js", /is in 2 places: x\/twice\.js and y\/twice\.js/);
   assert.equal(treeOf(elsewhere).runtime("x/twice.js"), path.join(elsewhere, "x/twice.js"), "a path long enough to be one file");
   // a kind's anchor in two places (a tree half moved), or nowhere
-  said(madeUp("half moved, the runtime", { "public/forward.js": "", "src/runtime/forward.js": "", "public/llama2_numpy.py": "" }), "runtime", "",
+  said(madeUp("half moved, the runtime", { "public/forward.js": "", "src/runtime/forward.js": "", "public/llm.py": "" }), "runtime", "",
     /forward\.js \(what says where the runtime files are\) is in 2 places: public\/forward\.js and src\/runtime\/forward\.js/);
-  said(madeUp("half moved, the Python", { "public/forward.js": "", "src/python/llama2_numpy.py": "", "public/llama2_numpy.py": "" }), "python", "engine/layout.py", /llama2_numpy\.py .* is in 2 places/);
-  said(madeUp("no runtime", { "public/llama2_numpy.py": "" }), "runtime", "forward.js", /no forward\.js \(what says where the runtime files are\) anywhere in the tree/);
+  said(madeUp("half moved, the Python", { "public/forward.js": "", "src/python/llm.py": "", "public/llm.py": "" }), "python", "engine/layout.py", /llm\.py .* is in 2 places/);
+  said(madeUp("no runtime", { "public/llm.py": "" }), "runtime", "forward.js", /no forward\.js \(what says where the runtime files are\) anywhere in the tree/);
   said(madeUp("nothing built, no Makefile", { "public/forward.js": "" }), "built", "", /no simdkernel\.so anywhere in the tree, and no rule of its Makefile makes one/);
   // (a kind that is there is found whatever another kind lacks)
   assert.equal(treeOf(path.join(scratch, "half moved, the runtime")).python(), path.join(scratch, "half moved, the runtime", "public"));
   // the folders that are never entered, and links: a second anchor in any of them is not seen
-  const hidden = madeUp("hidden copies", { "public/forward.js": "", "public/llama2_numpy.py": "", "public/coi.js": "", "public/simdkernel.so": "",
-    ...Object.fromEntries(RULE.skip.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`${skipped}/deep/llama2_numpy.py`, ""], [`${skipped}/deep/hidden.js`, ""]])),
-    ...Object.fromEntries(RULE.anywhere.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`public/${skipped}/llama2_numpy.py`, ""], [`public/deep/${skipped}/hidden.js`, ""]])),
-    ".tmp/unchanged/0123abc/public/forward.js": "", ".tmp/unchanged/0123abc/public/llama2_numpy.py": "", ".tmp/unchanged/0123abc/public/coi.js": "", ".tmp/unchanged/0123abc/src/only-there.js": "" });
+  const hidden = madeUp("hidden copies", { "public/forward.js": "", "public/llm.py": "", "public/coi.js": "", "public/simdkernel.so": "",
+    ...Object.fromEntries(RULE.skip.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`${skipped}/deep/llm.py`, ""], [`${skipped}/deep/hidden.js`, ""]])),
+    ...Object.fromEntries(RULE.anywhere.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`public/${skipped}/llm.py`, ""], [`public/deep/${skipped}/hidden.js`, ""]])),
+    ".tmp/unchanged/0123abc/public/forward.js": "", ".tmp/unchanged/0123abc/public/llm.py": "", ".tmp/unchanged/0123abc/public/coi.js": "", ".tmp/unchanged/0123abc/src/only-there.js": "" });
   fs.symlinkSync(path.join(scratch, "all in public"), path.join(hidden, "linked"));
   fs.symlinkSync(path.join(scratch, "all in public", "public", "forward.js"), path.join(hidden, "forward.js"));
   assert.deepEqual(treeOf(hidden).folders, { runtime: "public", python: "public", built: "public", served: "public" });
@@ -113,14 +113,14 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   // T429, the three weak places of the first search. (1) a fixture or a note with an anchor's name stops no tool, and
   // (2) a name that is not under its kind's folder is not taken from the tests or the documents:
   assert.ok(RULE.skip.includes("tests") && RULE.skip.includes("docs"), "the tests' and the documents' folders are no part of what is searched");
-  const fixtures = madeUp("fixtures with the anchors' names", { "public/forward.js": "", "public/llama2_numpy.py": "", "public/coi.js": "", "public/simdkernel.so": "",
-    "tests/fixtures/forward.js": "", "tests/fixtures/llama2_numpy.py": "", "tests/coi.js": "", "docs/simdkernel.so": "", "tests/lone.js": "", "docs/notes/lone.py": "", "src/lone.js": "" });
+  const fixtures = madeUp("fixtures with the anchors' names", { "public/forward.js": "", "public/llm.py": "", "public/coi.js": "", "public/simdkernel.so": "",
+    "tests/fixtures/forward.js": "", "tests/fixtures/llm.py": "", "tests/coi.js": "", "docs/simdkernel.so": "", "tests/lone.js": "", "docs/notes/lone.py": "", "src/lone.js": "" });
   assert.deepEqual(treeOf(fixtures).folders, { runtime: "public", python: "public", built: "public", served: "public" });
   assert.equal(treeOf(fixtures).runtime("lone.js"), path.join(fixtures, "src/lone.js"), "the one in tests/ is not a second place");
   said(fixtures, "python", "lone.py", /no lone\.py in public\/ \(the python files\) nor anywhere in the tree \(looked in every folder but the root's .*tests, docs and any __pycache__\)/);
   for (const kind of ["runtime", "python", "built", "served"]) assert.equal(pythonOf("--root", fixtures, kind).stdout.trim(), treeOf(fixtures)[kind](), `tree.py, ${kind}`);
   // (3) a "skip" name is a folder of the root: deeper, a folder of that name is looked into like any other
-  const deep = madeUp("skipped names deeper", { "src/runtime/forward.js": "", "src/python/llama2_numpy.py": "", "public/coi.js": "", "src/runtime/built/simdkernel.so": "",
+  const deep = madeUp("skipped names deeper", { "src/runtime/forward.js": "", "src/python/llm.py": "", "public/coi.js": "", "src/runtime/built/simdkernel.so": "",
     ...Object.fromEntries(RULE.skip.map((name) => [`src/runtime/${name}/inside-${name.replace(/\W/g, "")}.js`, ""])) });
   for (const name of RULE.skip) {
     const file = `${name}/inside-${name.replace(/\W/g, "")}.js`;
@@ -143,7 +143,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
 // ---- T368.1, one name in two spellings: a file of the runtime is found as x.js or x.ts, whichever is asked for
 {
   const half = madeUp("half TypeScript", { "src/runtime/forward.ts": LINKED, "src/runtime/jobs.ts": "", "src/runtime/worker.js": "", "src/runtime/worker/part.ts": "", "src/runtime/types.d.ts": "",
-    "src/python/llama2_numpy.py": "", "src/runtime/built/simdkernel.so": "", "public/coi.js": "", "public/page.ts": "", "elsewhere/deep/lone.ts": "", "kernels/kernel.ts": "" });
+    "src/python/llm.py": "", "src/runtime/built/simdkernel.so": "", "public/coi.js": "", "public/page.ts": "", "elsewhere/deep/lone.ts": "", "kernels/kernel.ts": "" });
   const tree = treeOf(half);
   assert.deepEqual(tree.folders, { runtime: "src/runtime", python: "src/python", built: "src/runtime/built", served: "public" }, "the anchor is found in its other spelling");
   const both = (kind, name, file) => {
@@ -195,27 +195,27 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
 // ---- a module's Python files: the window, then every .py of its package's folder, in one order
 {
   const folder = madeUp("python files", { "public/forward.js": "", "public/coi.js": "",
-    "src/python/llama2_numpy.py": "window", "src/python/engine/__init__.py": "", "src/python/engine/model.py": "m", "src/python/engine/layout.py": "l",
+    "src/python/llm.py": "window", "src/python/engine/__init__.py": "", "src/python/engine/model.py": "m", "src/python/engine/layout.py": "l",
     "src/python/engine/__pycache__/model.cpython-314.pyc": "x", "src/python/engine/__pycache__/stale.py": "x", "src/python/engine/notes.txt": "x",
     "src/python/llama2_convert.py": "c", "src/python/convert/__init__.py": "", "src/python/convert/families/__init__.py": "", "src/python/convert/families/llama.py": "f",
     "src/python/stray.py": "nobody's", "src/python/other/x.py": "nobody's" });
   const tree = treeOf(folder);
-  assert.deepEqual(tree.pythonFiles("llama2_numpy"), ["llama2_numpy.py", "engine/__init__.py", "engine/layout.py", "engine/model.py"]);
+  assert.deepEqual(tree.pythonFiles("llm"), ["llm.py", "engine/__init__.py", "engine/layout.py", "engine/model.py"]);
   assert.deepEqual(tree.pythonFiles("llama2_convert"), ["llama2_convert.py", "convert/__init__.py", "convert/families/__init__.py", "convert/families/llama.py"]);
   assert.throws(() => tree.pythonFiles("numpy"), /names no package of numpy/);
   // a stand-in Pyodide: what is made and written
   const made = [], written = new Map();
   const pyodide = { FS: { mkdirTree: (name) => made.push(name), writeFile: (name, bytes) => written.set(name, Buffer.from(bytes).toString()) } };
   const names = placePython(pyodide, tree);
-  assert.deepEqual(names, [...tree.pythonFiles("llama2_numpy"), ...tree.pythonFiles("llama2_convert")], "both modules by default, the engine first");
+  assert.deepEqual(names, [...tree.pythonFiles("llm"), ...tree.pythonFiles("llama2_convert")], "both modules by default, the engine first");
   assert.deepEqual([...written.keys()], names);
-  assert.equal(written.get("llama2_numpy.py"), "window");
+  assert.equal(written.get("llm.py"), "window");
   assert.equal(written.get("convert/families/llama.py"), "f");
   assert.ok(made.indexOf("convert/families") >= 0 && !made.includes(""), "a folder is made before its file, and none for the windows");
   for (const name of names) if (name.includes("/")) assert.ok(made.includes(name.slice(0, name.lastIndexOf("/"))), `${name}'s folder was made`);
   written.clear();
-  assert.deepEqual(placePython(pyodide, tree, ["llama2_numpy"], "before"), tree.pythonFiles("llama2_numpy"));
-  assert.deepEqual([...written.keys()], tree.pythonFiles("llama2_numpy").map((name) => `before/${name}`), "under a folder of its own, where two trees are placed");
+  assert.deepEqual(placePython(pyodide, tree, ["llm"], "before"), tree.pythonFiles("llm"));
+  assert.deepEqual([...written.keys()], tree.pythonFiles("llm").map((name) => `before/${name}`), "under a folder of its own, where two trees are placed");
   assert.ok(made.includes("before") && made.includes("before/engine"));
   // the kernels Pyodide loads, from wherever the tree's built files are
   const builtTree = treeOf(madeUp("kernels", { "public/forward.js": "", "any/where/simdkernel.so": "built .so", "any/where/simdkernel_plain.wasm": "built .wasm" }));
@@ -224,8 +224,8 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   assert.deepEqual([...written], [["simdkernel.so", "built .so"]], "the one Python loads, and no other built file");
   assert.throws(() => placeKernels(pyodide, builtTree, ["simdkernel_other.so"]), /no simdkernel_other\.so in any\/where\/ \(the built files\)/);
   // a commit of before the packages: the window alone; a module whose window is missing is said
-  const old = treeOf(madeUp("one file", { "public/forward.js": "", "public/llama2_numpy.py": "all of it" }));
-  assert.deepEqual(old.pythonFiles("llama2_numpy"), ["llama2_numpy.py"]);
+  const old = treeOf(madeUp("one file", { "public/forward.js": "", "public/llm.py": "all of it" }));
+  assert.deepEqual(old.pythonFiles("llm"), ["llm.py"]);
   assert.throws(() => old.pythonFiles("llama2_convert"), /no llama2_convert\.py/);
 }
 

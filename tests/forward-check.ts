@@ -1,4 +1,4 @@
-// The forward pass of src/runtime/forward.js (the page's) against the NumPy forward of llama2_numpy.py, on the models of
+// The forward pass of src/runtime/forward.js (the page's) against the NumPy forward of llm.py, on the models of
 // this directory (make models kernels) or converted ones. Since T93 there is no other forward to hold it to.
 //   float32: the kernels add in another order than NumPy, so the last bits differ; the most likely token must be the
 //            same at every position, and no logit may differ by more than 1e-3 (measured 2026-09-25: 1.7e-5 to 3.7e-5;
@@ -73,8 +73,8 @@ function madeUpLine(name) {
 }
 const file = (f) => (path.isAbsolute(f) ? f : root + f);
 
-// T98: six_sums (the corrections of int6 weights for matmul_q6r) against the sums of the int8 values the layout of
-// llama2_numpy.pack6 holds, taken apart byte by byte here. T197: a correction is the int32 −64 × the sum (before it
+// T98: six_sums (the corrections of int6 weights for mul_mat_vec_q6) against the sums of the int8 values the layout of
+// llm.pack6 holds, taken apart byte by byte here. T197: a correction is the int32 −64 × the sum (before it
 // the float32 scale × the sum)
 {
   const memory = new WebAssembly.Memory({ initial: 4 });
@@ -105,12 +105,12 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
   }
 }
 
-// T165: matmul_q8 and matmul_q6 (the path without relaxed SIMD) to the bit against their sums taken here: each group's
+// T165: mul_mat_vec_q8 and mul_mat_vec_q6 (the path without relaxed SIMD) to the bit against their sums taken here: each group's
 // 32 products are exact integers in four int32 lanes (lane k holds products 2k, 2k + 1, 2k + 8, 2k + 9 of each half of
 // 16), scaled and added lane by lane in float32, the four lanes added last. The weights take every int8 (-128 too) and
 // the activations every value quantize_x gives (-127..127), with groups at the ends: 127 × 127 and -128 × -127 on
 // every lane (sums of two products that int16 still holds). T196: at 1 to 8, 11 and 41 groups, as T167's check of
-// matmul_q8r below: matmul_q8 takes four groups a turn and the rest one by one, and at 41 alone one group comes after
+// mul_mat_vec_q8 below: mul_mat_vec_q8 takes four groups a turn and the rest one by one, and at 41 alone one group comes after
 // the fours (a kernel that scaled the groups after the fours with the scale of the four before them passed there)
 {
   const memory = new WebAssembly.Memory({ initial: 8 });
@@ -151,7 +151,7 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
     for (let i = 0; i < rows; i++) for (let j = 0; j < m; j++) I[w + i * m + j] = pool[i * n + j];
     // the ends: 127 × 127 in row 0's first group, -128 × -127 in row 1's second (-128 × 127 in its first, of one group)
     for (let j = 0; j < 32; j++) { I[w + j] = 127; I[w + m + (groups > 1 ? 32 : 0) + j] = -128; }
-    for (const [name, weights, weight] of [["matmul_q8", w, (i, j) => I[w + i * m + j]], ["matmul_q6", w6, (i, j) => six(i, j, groups)]]) {
+    for (const [name, weights, weight] of [["mul_mat_vec_q8", w, (i, j) => I[w + i * m + j]], ["mul_mat_vec_q6", w6, (i, j) => six(i, j, groups)]]) {
       F.fill(-7, out / 4, out / 4 + rows);
       k[name](out, x, xs, weights, ws, m, 0, rows);
       const expected = reference(weight, groups);
@@ -160,9 +160,9 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
       }
     }
   }
-  // T166: matmul_q6r (relaxed SIMD) to the bit against matmul_q8r on the int8 values six() takes apart here (the two
+  // T166: mul_mat_vec_q6 (relaxed SIMD) to the bit against mul_mat_vec_q8 on the int8 values six() takes apart here (the two
   // add their products in the same order), the activations 0..127 as quantize_x(bias = 64) gives them, and the
-  // corrections from six_sums and int8_sums. T167: and matmul_q8r to the bit against its sums taken here: each
+  // corrections from six_sums and int8_sums. T167: and mul_mat_vec_q8 to the bit against its sums taken here: each
   // group's 32 products as one exact integer, times the group's scale (weight scale times activation scale) rounded
   // once, added into lane g % 4 for the groups in fours and the lanes added in order, the groups past the last four
   // added one at a time (T197: the bias of 64 taken out of each group's integer before it is scaled). At 1 to 7 groups (no four at all, and one four with 0 to 3
@@ -181,10 +181,10 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
     for (let i = 0; i < rows; i++) for (let j = 0; j < m; j++) I[w8 + i * m + j] = six(i, j, groups);
     k.six_sums(wc6, w6, rows * groups);
     k.int8_sums(wc8, w8, rows * groups);
-    relaxed.matmul_q6r(out, x, xs, w6, ws, wc6, m, 0, rows);
-    relaxed.matmul_q8r(out8, x, xs, w8, ws, wc8, m, 0, rows);
+    relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6, m, 0, rows);
+    relaxed.mul_mat_vec_q8(out8, x, xs, w8, ws, wc8, m, 0, rows);
     for (let i = 0; i < rows; i++) {
-      if (F[out / 4 + i] !== F[out8 / 4 + i]) throw new Error(`matmul_q6r differs at row ${i} of ${groups} groups: ${F[out / 4 + i]} against matmul_q8r's ${F[out8 / 4 + i]}`);
+      if (F[out / 4 + i] !== F[out8 / 4 + i]) throw new Error(`mul_mat_vec_q6 differs at row ${i} of ${groups} groups: ${F[out / 4 + i]} against mul_mat_vec_q8's ${F[out8 / 4 + i]}`);
       const part = (g) => {  // T197: the group's exact dot(w, q - 64), scaled once
         let dot = 0;
         for (let j = 0; j < 32; j++) dot += I[w8 + i * m + g * 32 + j] * (I[x + g * 32 + j] - 64);
@@ -195,9 +195,9 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
       let sum = round(round(round(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
       for (let g = fours; g < groups; g++) sum = round(sum + part(g));
       const expected = sum;
-      if (F[out8 / 4 + i] !== expected) throw new Error(`matmul_q8r differs at row ${i} of ${groups} groups: ${F[out8 / 4 + i]} against ${expected}`);
+      if (F[out8 / 4 + i] !== expected) throw new Error(`mul_mat_vec_q8 differs at row ${i} of ${groups} groups: ${F[out8 / 4 + i]} against ${expected}`);
     }
-    // T159: matmul_q8r_tile (a prompt's count tokens, four rows by four tokens) to the bit against matmul_q8r token by
+    // T159: mul_mat_q8 (a prompt's count tokens, four rows by four tokens) to the bit against mul_mat_vec_q8 token by
     // token, at every count of tokens 1 to 9 (no four, one four and 1 to 3 after it, two fours) and row ranges that
     // start and end off the fours (none, one tile, tiles with 1 to 3 rows after them), with every group count above;
     // the rows and tokens outside are left as they were
@@ -208,16 +208,16 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
     for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
       for (const [r0, r1] of [[0, rows], [1, rows - 1], [2, 5], [3, 10], [4, 8], [5, 6], [7, 7]]) {
         F.fill(-7, tiles / 4, (tiles + 9 * outFrame) / 4);
-        relaxed.matmul_q8r_tile(tiles, frames, frames + frameScales, w8, ws, wc8, m, r0, r1, count, outFrame, frame);
+        relaxed.mul_mat_q8(tiles, frames, frames + frameScales, w8, ws, wc8, m, r0, r1, count, outFrame, frame);
         F.fill(-7, singles / 4, (singles + 9 * outFrame) / 4);
         for (let t = 0; t < count; t++) {
-          relaxed.matmul_q8r(singles + t * outFrame, frames + t * frame, frames + t * frame + frameScales, w8, ws, wc8, m, r0, r1);
+          relaxed.mul_mat_vec_q8(singles + t * outFrame, frames + t * frame, frames + t * frame + frameScales, w8, ws, wc8, m, r0, r1);
         }
         for (let t = 0; t < 9; t++) {
           for (let i = 0; i < rows; i++) {
             const got = F[(tiles + t * outFrame) / 4 + i], want = F[(singles + t * outFrame) / 4 + i];
             if (!Object.is(got, want)) {
-              throw new Error(`matmul_q8r_tile differs from matmul_q8r at row ${i}, token ${t} of ${count}, rows ${r0}..${r1}, ${groups} groups: ${got} against ${want}`);
+              throw new Error(`mul_mat_q8 differs from mul_mat_vec_q8 at row ${i}, token ${t} of ${count}, rows ${r0}..${r1}, ${groups} groups: ${got} against ${want}`);
             }
           }
         }
@@ -228,7 +228,7 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
 
 // T197's review: the ends of the relaxed path's integers, which the check above (weights of int6, from -128 to 124)
 // does not reach: rows of -128 and 127 against activations of 127 and 1 (quantize_x's ends with its bias of 64), in
-// matmul_q8r and in the tile, with int8_sums' corrections. The scales are powers of 2, so every group's dot(w, q - 64)
+// mul_mat_vec_q8 and in the tile, with int8_sums' corrections. The scales are powers of 2, so every group's dot(w, q - 64)
 // times them and their sum over the 5 groups are exact in float32 (at most 5 × 32 × 128 × 63 < 2^24): the kernels
 // must give the float64 sums exactly, whatever the order of their adds.
 {
@@ -250,13 +250,13 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
   }
   F.fill(2 ** -7, ws / 4, ws / 4 + rows * groups);
   k.int8_sums(wc, w, rows * groups);
-  relaxed.matmul_q8r_tile(tiles, frames, frames + frameScales, w, ws, wc, n, 0, rows, 4, outFrame, frame);
-  for (let t = 0; t < 4; t++) relaxed.matmul_q8r(singles + t * outFrame, frames + t * frame, frames + t * frame + frameScales, w, ws, wc, n, 0, rows);
+  relaxed.mul_mat_q8(tiles, frames, frames + frameScales, w, ws, wc, n, 0, rows, 4, outFrame, frame);
+  for (let t = 0; t < 4; t++) relaxed.mul_mat_vec_q8(singles + t * outFrame, frames + t * frame, frames + t * frame + frameScales, w, ws, wc, n, 0, rows);
   for (let t = 0; t < 4; t++) {
     for (let i = 0; i < rows; i++) {
       let want = 0;
       for (let j = 0; j < n; j++) want += I[w + i * n + j] * (I[frames + t * frame + j] - 64) * 2 ** -7 * 2 ** -(2 + t);
-      for (const [name, at] of [["matmul_q8r", singles], ["matmul_q8r_tile", tiles]]) {
+      for (const [name, at] of [["mul_mat_vec_q8", singles], ["mul_mat_q8", tiles]]) {
         const got = F[(at + t * outFrame) / 4 + i];
         if (got !== want) throw new Error(`${name} at the ends of int8: row ${i}, token ${t}: ${got} against ${want}`);
       }
@@ -314,7 +314,7 @@ const file = (f) => (path.isAbsolute(f) ? f : root + f);
 const shared = !args.includes("--plain"), varied = args.includes("--varied");
 const { pyodide: py, kernels } = await pyodideWithEngine({ shared, wide: args.includes("--wide") });
 // (T130: the cache starts at 16 positions, so that it grows in place within every comparison below)
-py.runPython("import time, gc, math, numpy as np, llama2_numpy, engine.model\nfrom llama2_numpy import Llama\nengine.model.KV_START = 16");
+py.runPython("import time, gc, math, numpy as np, llm, engine.model\nfrom llm import Llama\nengine.model.KV_START = 16");
 let failed = false;
 // T133: the bits of a model converted with none asked for. Llama-3.2-3B's int8 (3614847004 bytes, its header from
 // config.json) does not fit a 32-bit memory with its forward pass (T115: 4.41 GiB shared): int8 on a 64-bit memory
@@ -477,7 +477,7 @@ int8 = any(name in page.backend for name in ("int8", "int6", "ternary", "binary"
 # T660: NumPy's own jitter, of a made-up model in float: a second NumPy whose every RMS norm's output is nudged by one
 # float32 ulp (2^-24 of it, a random sign), as the kernels' other order of adding moves the last bit
 jittered = Llama(data, vocabulary, **{k: v for k, v in OPTIONS.items() if k not in ("disable", "half_keys")}) if ${entry.madeUp ? "True" : "False"} and not int8 else None
-plain_norm, nudges = engine.model.rmsnorm, np.random.default_rng(0)
+plain_norm, nudges = engine.model.rms_norm, np.random.default_rng(0)
 def nudged_norm(v, w, eps):
     y = plain_norm(v, w, eps)
     return (y * (1 + np.float32(2.0 ** -24) * (2 * nudges.integers(0, 2, y.shape) - 1).astype(np.float32))).astype(np.float32)
@@ -486,11 +486,11 @@ for pos in range(${positions}):
     a, b = page.forward(sequence[pos], pos).astype(np.float64), numpy.forward(sequence[pos], pos).astype(np.float64)
     largest = max(largest, float(np.abs(a - b).max()))
     if jittered is not None:
-        engine.model.rmsnorm = nudged_norm
+        engine.model.rms_norm = nudged_norm
         try:
             jitter = max(jitter, float(np.abs(jittered.forward(sequence[pos], pos).astype(np.float64) - b).max()))
         finally:
-            engine.model.rmsnorm = plain_norm
+            engine.model.rms_norm = plain_norm
     apart, size = apart + float(((a - b) ** 2).sum()), size + float((b ** 2).sum())
     agree += int(a.argmax() == b.argmax())
     # NumPy's greedy text, which both read; T510, --varied: every token in turn (a made-up model's greedy text soon

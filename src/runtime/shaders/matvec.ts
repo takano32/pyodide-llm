@@ -25,7 +25,7 @@ import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, mulMatVecMain, FUSED_PARAMS, FU
 //     for a token where DP4A is not taken): 128 threads for tile_size 8 rows, 32 of them along the width, each reading
 //     a vec4<u32> (16 weights) at a time; the vector's 512 values of a step in the workgroup's memory.
 // Changed from the sources for this project's weights, and why: the int8 values and their float32 scales are two
-// buffers (llama2_numpy's layout), so a group's scale is read from its own buffer (llama.cpp's Q8_0 blocks carry an f16
+// buffers (llm's layout), so a group's scale is read from its own buffer (llama.cpp's Q8_0 blocks carry an f16
 // scale in 34 bytes; ORT's scales are their own buffer already); the weights are signed (ORT's 8 bits are unsigned
 // about 128: no zero point is taken off, and the widened form reads the bytes signed with extractBits rather than
 // unpack4xU8, which also needs no language feature); the vector's quantized scales are one a group of 32 (llama.cpp's

@@ -54,27 +54,25 @@ const TWO = 2;
 /** T101: which arguments of each kernel are addresses (usize in kernels/*.ts; tests/forward-check.ts holds this
  * table to the source). On a 64-bit memory the kernels take them as BigInt. */
 export const ADDRESSES = {
-  matmul_f32: [0, 1, 2], quantize_x: [0, 1, 2], quantize6_x: [0, 1, 2], ternary_x: [0, 1, 2], interleave: [0, 1],
-  matmul_t2: [0, 1, 2, 3, 4], matmul_t2r: [0, 1, 2, 3, 4], six_sums: [0, 1], int8_sums: [0, 1], widen_bf16: [0, 1], widen_q8_0: [0, 1], widen_pq2_0: [0, 1], widen_ptq1_0: [0, 1], matmul_q8: [0, 1, 2, 3, 4],
-  matmul_q6: [0, 1, 2, 3, 4], rmsnorm: [0, 1, 2], rope: [0, 1, 2], attention: [0, 1, 2, 3, 4], attention_f16: [0, 1, 2, 3, 4],
-  attention_capped: [0, 1, 2, 3, 4], attention_f16_capped: [0, 1, 2, 3, 4],
-  to_f16: [0, 1], from_f16: [0, 1], finite_f16: [0], layernorm: [0, 1, 2, 3], gelu: [0, 1, 2], swiglu: [0, 1, 2], geglu: [0, 1, 2], geglu_erf: [0, 1, 2], reglu2: [0, 1, 2], add_columns: [0, 1, 2], add_inplace: [0, 1],
+  mul_mat_vec_f32: [0, 1, 2], quantize_x: [0, 1, 2], quantize6_x: [0, 1, 2], ternary_x: [0, 1, 2], interleave: [0, 1],
+  mul_mat_vec_t2: [0, 1, 2, 3, 4], six_sums: [0, 1], int8_sums: [0, 1], widen_bf16: [0, 1], widen_q8_0: [0, 1], widen_pq2_0: [0, 1], widen_ptq1_0: [0, 1], mul_mat_vec_q8: [0, 1, 2, 3, 4],
+  mul_mat_vec_q6: [0, 1, 2, 3, 4], rms_norm: [0, 1, 2], rope: [0, 1, 2], flash_attn: [0, 1, 2, 3, 4], flash_attn_f16: [0, 1, 2, 3, 4],
+  flash_attn_capped: [0, 1, 2, 3, 4], flash_attn_f16_capped: [0, 1, 2, 3, 4],
+  to_f16: [0, 1], from_f16: [0, 1], finite_f16: [0], norm: [0, 1, 2, 3], gelu: [0, 1, 2], swiglu: [0, 1, 2], geglu: [0, 1, 2], geglu_erf: [0, 1, 2], reglu2: [0, 1, 2], add_columns: [0, 1, 2], add: [0, 1],
   gate: [0, 1, 2], convolve: [0, 1, 2], short_conv: [0, 1, 2, 3], delta_rule: [0, 1, 2, 3, 4], rotate: [0, 1, 2], unrotate: [0, 1, 2],
-  argmax: [0], penalize: [0, 1], dry: [0, 1, 3, 8, 9], sample: [0, 5, 6], matmul_q8r: [0, 1, 2, 3, 4, 5], matmul_q6r: [0, 1, 2, 3, 4, 5],
-  matmul_q8r_tile: [0, 1, 2, 3, 4, 5], matmul_t2r_tile: [0, 1, 2, 3, 4],
-  // T363.4: the kernels of llama.cpp's blocks (kernels/blocks.ts and blocks_relaxed.ts: modules of their own,
-  // blockkernel_*.wasm, which addressed() takes as it takes the others, and an engine has beside the two modules
-  // above only for a model with such rows: T363.5)
-  sb_tables: [0, 1], sums_x: [0, 1], sb_row: [0, 1, 2], matmul_sb: [0, 1, 2, 3, 4], matmul_sbr: [0, 1, 2, 3, 4],
-  matmul_sbr_tile: [0, 1, 2, 3, 4], matmul_sbw_tile: [0, 1, 2, 3, 4, 12], signed_dots: [0, 1, 2],
-  // T634: the binary weights' kernels
-  binary_x: [0, 1, 2], matmul_b1: [0, 1, 2, 3, 4], matmul_b1r: [0, 1, 2, 3, 4], matmul_b1r_tile: [0, 1, 2, 3, 4],
-  // T648.3: Firefox Translations' int8 affine (called by Python's translation engine through ctypes, not by forward)
+  argmax: [0], penalize: [0, 1], dry: [0, 1, 3, 8, 9], sample: [0, 5, 6],
+  mul_mat_q8: [0, 1, 2, 3, 4, 5], mul_mat_t2: [0, 1, 2, 3, 4],
+  sb_tables: [0, 1], sums_x: [0, 1], sb_row: [0, 1, 2], mul_mat_vec_sb: [0, 1, 2, 3, 4],
+  mul_mat_sb: [0, 1, 2, 3, 4], mul_mat_sb_wide: [0, 1, 2, 3, 4, 12], signed_dots: [0, 1, 2],
+  binary_x: [0, 1, 2], mul_mat_vec_b1: [0, 1, 2, 3, 4], mul_mat_b1: [0, 1, 2, 3, 4],
   affine_q8: [0, 1, 2, 5, 8, 10],
-  // T314: int8 weights by float32 activations as they are (the first position's matrices)
-  matmul_q8f: [0, 1, 2, 3],
-  // T686: the ternary products with their sums in int16 (x86's form)
-  matmul_t2x: [0, 1, 2, 3, 4], matmul_t2x_tile: [0, 1, 2, 3, 4],
+  mul_mat_vec_q8_f32: [0, 1, 2, 3],
+  mul_mat_vec_t2_i16: [0, 1, 2, 3, 4], mul_mat_t2_i16: [0, 1, 2, 3, 4],
+};
+// T170: relaxed-module exports that share a ggml name with plain but take a 6th address (wc corrections)
+export const RELAXED_ADDRESSES: Partial<Record<keyof typeof ADDRESSES, number[]>> = {
+  mul_mat_vec_q8: [0, 1, 2, 3, 4, 5],
+  mul_mat_vec_q6: [0, 1, 2, 3, 4, 5],
 };
 // (T368.1, the types. A kernel takes numbers, its addresses as BigInt on a 64-bit memory, and what it returns is for
 // its caller to know: most return nothing. The kernels are the names of ADDRESSES and no other: a kernel that is
@@ -84,31 +82,31 @@ export type Kernel = (...args: (number | bigint)[]) => unknown;
 // on a 64-bit memory). A second copy of the source's, which tests/forward-check.ts holds to it name by name; a call
 // of a kernel with an argument too many or too few is a type error
 type Arguments = {
-  rmsnorm: [out: number, x: number, w: number, n: number, eps: number];
-  layernorm: [out: number, x: number, w: number, b: number, n: number];
+  rms_norm: [out: number, x: number, w: number, n: number, eps: number];
+  norm: [out: number, x: number, w: number, b: number, n: number];
   gelu: [out: number, x: number, b: number, n: number];
   swiglu: [out: number, h1: number, h3: number, n: number];
   geglu: [out: number, h1: number, h3: number, n: number];
   geglu_erf: [out: number, h1: number, h3: number, n: number];
   reglu2: [out: number, h1: number, h3: number, n: number];
-  add_inplace: [x: number, y: number, n: number];
+  add: [x: number, y: number, n: number];
   rotate: [out: number, x: number, signs: number, n: number, block: number];
   unrotate: [out: number, z: number, signs: number, n: number, block: number];
   rope: [v: number, fcr: number, fci: number, nh: number, hs: number, rot: number];
-  attention: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
-  attention_f16: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
-  attention_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
-  attention_f16_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
+  flash_attn: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
+  flash_attn_f16: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
+  flash_attn_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
+  flash_attn_f16_capped: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number];
   to_f16: [out: number, x: number, n: number];
   from_f16: [out: number, x: number, n: number];
   finite_f16: [x: number, n: number];
-  matmul_f32: [xout: number, x: number, w: number, n: number, r0: number, r1: number];
+  mul_mat_vec_f32: [xout: number, x: number, w: number, n: number, r0: number, r1: number];
   six_sums: [out: number, w: number, groups: number];
   int8_sums: [out: number, w: number, groups: number];
-  matmul_q8: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number];
+  mul_mat_vec_q8: [xout: number, xq: number, xs: number, wq: number, ws: number, a6: number, a7: number, a8: number, a9?: number];
   interleave: [xq: number, xs: number, n: number];
-  matmul_t2: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
-  matmul_q6: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number];
+  mul_mat_vec_t2: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
+  mul_mat_vec_q6: [xout: number, xq: number, xs: number, wq: number, ws: number, a6: number, a7: number, a8: number, a9?: number];
   add_columns: [y: number, rows: number, a: number, count: number, n: number];
   widen_bf16: [out: number, raw: number, n: number];
   widen_q8_0: [out: number, raw: number, n: number];
@@ -125,39 +123,36 @@ type Arguments = {
   convolve: [out: number, taps: number, rows: number, n: number, count: number];
   short_conv: [out: number, taps: number, rows: number, b: number, n: number, count: number];
   delta_rule: [out: number, state: number, next: number, c: number, work: number, kh: number, kd: number, vd: number, vh: number, h0: number, h1: number];
-  matmul_q8r: [xout: number, xq: number, xs: number, wq: number, ws: number, wc: number, n: number, r0: number, r1: number];
-  matmul_q8r_tile: [xout: number, xq: number, xs: number, wq: number, ws: number, wc: number, n: number, r0: number, r1: number, count: number, os: number, frame: number];
-  matmul_q6r: [xout: number, xq: number, xs: number, wq: number, ws: number, wc: number, n: number, r0: number, r1: number];
-  matmul_t2r: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
-  matmul_t2r_tile: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
+  mul_mat_q8: [xout: number, xq: number, xs: number, wq: number, ws: number, wc: number, n: number, r0: number, r1: number, count: number, os: number, frame: number];
+  mul_mat_t2: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
   sb_row: [out: number, w: number, tab: number, n: number, type: number];
-  matmul_sbr_tile: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, type: number];
+  mul_mat_sb: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, type: number];
   signed_dots: [out: number, a: number, b: number];
-  matmul_sbw_tile: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, type: number, scratch: number];
-  matmul_sb: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, type: number];
-  matmul_sbr: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, type: number];
+  mul_mat_sb_wide: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, type: number, scratch: number];
+  mul_mat_vec_sb: [xout: number, xq: number, xs: number, w: number, tab: number, n: number, r0: number, r1: number, type: number];
   sums_x: [xs: number, xq: number, n: number];
   sb_tables: [area: number, codebooks: number];
   binary_x: [out: number, xs: number, x: number, n: number];
-  matmul_b1: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, two: number];
-  matmul_b1r: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, two: number];
-  matmul_b1r_tile: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, two: number];
+  mul_mat_vec_b1: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, two: number];
+  mul_mat_b1: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, two: number];
   affine_q8: [out: number, x: number, xq: number, m: number, k: number, w: number, n: number, alpha: number, shifts: number, unquant: number, bias: number];
-  matmul_q8f: [xout: number, x: number, wq: number, ws: number, n: number, r0: number, r1: number];
-  matmul_t2x: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
-  matmul_t2x_tile: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
+  mul_mat_vec_q8_f32: [xout: number, x: number, wq: number, ws: number, n: number, r0: number, r1: number];
+  mul_mat_vec_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
+  mul_mat_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
 };
 export type Kernels = { [name in keyof typeof ADDRESSES]: (...args: Arguments[name]) => unknown };
 // a job as it is run: an array, or its view of the control area's table
 export type Job = Iterable<number>;
 /** A kernel module's exports as they are, or on a 64-bit memory (wide) with the addresses made BigInt on the way
  * in: the rest of the code keeps its addresses in Numbers (exact up to 2^53). */
-export function addressed(exports: WebAssembly.Exports, wide: boolean): Kernels {
+export function addressed(exports: WebAssembly.Exports, wide: boolean, relaxed = false): Kernels {
   if (!wide) return exports as Kernels;
   const out = { ...exports } as Record<string, Kernel>;
-  for (const [name, at] of Object.entries(ADDRESSES)) {
+  for (const [name, plainAt] of Object.entries(ADDRESSES)) {
     const kernel = exports[name] as Kernel | undefined;
     if (kernel) {
+      const relaxedAt = RELAXED_ADDRESSES[name as keyof typeof ADDRESSES];
+      const at = relaxedAt && (relaxed || kernel.length === 9) ? relaxedAt : plainAt;
       out[name] = (...args) => {
         for (const i of at) args[i] = BigInt(args[i]);
         return kernel(...args);
@@ -210,54 +205,54 @@ export const spreadBytes = (n: number) => Math.ceil((n + n / 4 + n / 64) / 64) *
 export const SPREAD_THREADS = 64;
 // (the blocks' kernels are not warmed: the tables they read are an engine's, made of its model's codebooks)
 const unwarmed = () => {};
-const blocksTile = (k: Kernels): Tile => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.matmul_sbr_tile(out, a, b, a4, a5, a7, r0, r1, count, os, as, a6);
+const blocksTile = (k: Kernels): Tile => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.mul_mat_sb(out, a, b, a4, a5, a7, r0, r1, count, os, as, a6);
 export const WORK = kinds({
   // out, xq, xs, w, scales, corrections, n: int8 weights by 7-bit activations. T159, its tile: four rows by four
   // tokens, each number matmul_q8r's to the bit
   matmul_q8r: {
     from: "relaxed", rowBytes: (n) => n, tileRows: 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_q8r(out, a, b, a4, a5, a6, a7, r0, r1),
-    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.matmul_q8r_tile(out, a, b, a4, a5, a6, a7, r0, r1, count, os, as),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_q8(out, a, b, a4, a5, a6, a7, r0, r1),
+    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.mul_mat_q8(out, a, b, a4, a5, a6, a7, r0, r1, count, os, as),
     warm: (k, { xq, xs, w, s, c, out }) => {
-      k.matmul_q8r(out, xq, xs, w, s, c, 32, 0, 1);
-      k.matmul_q8r_tile(out, xq, xs, w, s, c, 32, 0, 4, 4, 0, 0);  // one tile: four rows and four tokens, all the same
+      k.mul_mat_vec_q8(out, xq, xs, w, s, c, 32, 0, 1);
+      k.mul_mat_q8(out, xq, xs, w, s, c, 32, 0, 4, 4, 0, 0);  // one tile: four rows and four tokens, all the same
     },
   },
   // out, xq, xs, w, scales, -, n: the same without relaxed SIMD
   matmul_q8: {
     from: "plain", rowBytes: (n) => n,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_q8(out, a, b, a4, a5, a7, r0, r1),
-    warm: (k, { xq, xs, w, s, out }) => { k.matmul_q8(out, xq, xs, w, s, 32, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_q8(out, a, b, a4, a5, a7, r0, r1),
+    warm: (k, { xq, xs, w, s, out }) => { k.mul_mat_vec_q8(out, xq, xs, w, s, 32, 0, 1); },
   },
   // out, x, -, w, -, -, n
   matmul_f32: {
     from: "plain", rowBytes: (n) => 4 * n,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_f32(out, a, a4, a7, r0, r1),
-    warm: (k, { w, out }) => { k.matmul_f32(out, out + 64, w, 8, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_f32(out, a, a4, a7, r0, r1),
+    warm: (k, { w, out }) => { k.mul_mat_vec_f32(out, out + 64, w, 8, 0, 1); },
   },
   // out, q, keys, values, scores, pos, kv heads, head size; its rows are the heads (T109)
   attention: {
     from: "plain",
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.attention(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1),
-    warm: (k, { xq, w, c, out }) => { k.attention(out, xq, w, w, c, 0, 1, 1, 4, 0, 1); },  // one head of 4 at position 0
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.flash_attn(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn(out, xq, w, w, c, 0, 1, 1, 4, 0, 1); },  // one head of 4 at position 0
   },
   // the same over a cache of float16 (T110)
   attention_f16: {
     from: "plain",
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.attention_f16(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1),
-    warm: (k, { xq, w, c, out }) => { k.attention_f16(out, xq, w, w, c, 0, 1, 1, 4, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.flash_attn_f16(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn_f16(out, xq, w, w, c, 0, 1, 1, 4, 0, 1); },
   },
   // as matmul_q8r, on int6 weights (T98): 24 bytes for 32 weights (T620: they were counted as int8's, a byte a weight)
   matmul_q6r: {
     from: "relaxed", rowBytes: (n) => (n * 3) / 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_q6r(out, a, b, a4, a5, a6, a7, r0, r1),
-    warm: (k, { xq, xs, w, s, c, out }) => { k.matmul_q6r(out, xq, xs, w, s, c, 32, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_q6(out, a, b, a4, a5, a6, a7, r0, r1),
+    warm: (k, { xq, xs, w, s, c, out }) => { k.mul_mat_vec_q6(out, xq, xs, w, s, c, 32, 0, 1); },
   },
   // as matmul_q8, on int6 weights
   matmul_q6: {
     from: "plain", rowBytes: (n) => (n * 3) / 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_q6(out, a, b, a4, a5, a7, r0, r1),
-    warm: (k, { xq, xs, w, s, out }) => { k.matmul_q6(out, xq, xs, w, s, 32, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_q6(out, a, b, a4, a5, a7, r0, r1),
+    warm: (k, { xq, xs, w, s, out }) => { k.mul_mat_vec_q6(out, xq, xs, w, s, 32, 0, 1); },
   },
   // out, state, next, q k and v, work, key heads, key size, value size; its rows are the value heads (T229)
   delta_rule: {
@@ -270,31 +265,31 @@ export const WORK = kinds({
   // against four tokens, each number matmul_t2r's to the bit
   matmul_t2r: {
     from: "relaxed", rowBytes: (n) => n / 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_t2r(out, a, b, a4, a5, a7, r0, r1, THREE),
-    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.matmul_t2r_tile(out, a, b, a4, a5, a7, r0, r1, count, os, as, THREE),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_t2(out, a, b, a4, a5, a7, r0, r1, THREE),
+    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.mul_mat_t2(out, a, b, a4, a5, a7, r0, r1, count, os, as, THREE),
     warm: (k, { xq, xs, w, s, out }) => {
-      k.matmul_t2r(out, xq, xs, w, s, 128, 0, 1, THREE);
-      k.matmul_t2r_tile(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, THREE);  // one row and four tokens, all the same
+      k.mul_mat_vec_t2(out, xq, xs, w, s, 128, 0, 1, THREE);
+      k.mul_mat_t2(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, THREE);  // one row and four tokens, all the same
     },
   },
   // as matmul_t2r, without relaxed SIMD
   matmul_t2: {
     from: "plain", rowBytes: (n) => n / 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_t2(out, a, b, a4, a5, a7, r0, r1, THREE),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_t2(out, a, b, a4, a5, a7, r0, r1, THREE),
     // one group of 128 (the scratch's first 160 bytes are its activations and weights)
-    warm: (k, { xq, xs, w, s, out }) => { k.matmul_t2(out, xq, xs, w, s, 128, 0, 1, THREE); },
+    warm: (k, { xq, xs, w, s, out }) => { k.mul_mat_vec_t2(out, xq, xs, w, s, 128, 0, 1, THREE); },
   },
   // out, xq, xs, w, tables, type, n: llama.cpp's blocks (T363.5) by signed 8-bit activations and their sums (sums_x).
   // Its tile: a row read once against four tokens, each number matmul_sbr's to the bit
   matmul_sbr: {
     from: "relaxed", rowBytes: blockRow,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_sbr(out, a, b, a4, a5, a7, r0, r1, a6),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_sb(out, a, b, a4, a5, a7, r0, r1, a6),
     tile: blocksTile, warm: unwarmed,
   },
   // the same numbers without relaxed SIMD (no tile: a token at a time)
   matmul_sb: {
     from: "plain", rowBytes: blockRow,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_sb(out, a, b, a4, a5, a7, r0, r1, a6),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_sb(out, a, b, a4, a5, a7, r0, r1, a6),
     warm: unwarmed,
   },
   // as matmul_sbr, for an engine whose relaxed dot product multiplies signed bytes by signed bytes exactly (arm64's:
@@ -302,9 +297,9 @@ export const WORK = kinds({
   // at the job's last argument, the same numbers again
   matmul_sbw: {
     from: "relaxed", rowBytes: blockRow,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_sbr(out, a, b, a4, a5, a7, r0, r1, a6),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_sb(out, a, b, a4, a5, a7, r0, r1, a6),
     tile: (k, thread) => (thread < SPREAD_THREADS
-      ? (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as, a8) => k.matmul_sbw_tile(out, a, b, a4, a5, a7, r0, r1, count, os, as, a6, a8 + thread * spreadBytes(a7))
+      ? (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as, a8) => k.mul_mat_sb_wide(out, a, b, a4, a5, a7, r0, r1, count, os, as, a6, a8 + thread * spreadBytes(a7))
       : blocksTile(k)),
     warm: unwarmed,
   },
@@ -312,47 +307,47 @@ export const WORK = kinds({
   // each number matmul_t2r's to the bit for the same weights. Its tile: a row against four tokens
   matmul_b1r: {
     from: "relaxed", rowBytes: (n) => n / 8,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_b1r(out, a, b, a4, a5, a7, r0, r1, TWO),
-    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.matmul_b1r_tile(out, a, b, a4, a5, a7, r0, r1, count, os, as, TWO),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_b1(out, a, b, a4, a5, a7, r0, r1, TWO),
+    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.mul_mat_b1(out, a, b, a4, a5, a7, r0, r1, count, os, as, TWO),
     warm: (k, { xq, xs, w, s, out }) => {
-      k.matmul_b1r(out, xq, xs, w, s, 128, 0, 1, TWO);
-      k.matmul_b1r_tile(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, TWO);  // one row and four tokens, all the same
+      k.mul_mat_vec_b1(out, xq, xs, w, s, 128, 0, 1, TWO);
+      k.mul_mat_b1(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, TWO);  // one row and four tokens, all the same
     },
   },
   // as matmul_b1r, without relaxed SIMD
   matmul_b1: {
     from: "plain", rowBytes: (n) => n / 8,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_b1(out, a, b, a4, a5, a7, r0, r1, TWO),
-    warm: (k, { xq, xs, w, s, out }) => { k.matmul_b1(out, xq, xs, w, s, 128, 0, 1, TWO); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_b1(out, a, b, a4, a5, a7, r0, r1, TWO),
+    warm: (k, { xq, xs, w, s, out }) => { k.mul_mat_vec_b1(out, xq, xs, w, s, 128, 0, 1, TWO); },
   },
   // T612: attention with its scores capped (a Gemma 2's), over a cache of float32 and of float16: the job's ninth
   // argument (its out stride, of one token) is the cap
   attention_capped: {
     from: "plain",
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9) => k.attention_capped(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9),
-    warm: (k, { xq, w, c, out }) => { k.attention_capped(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 50); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9) => k.flash_attn_capped(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn_capped(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 50); },
   },
   attention_f16_capped: {
     from: "plain",
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9) => k.attention_f16_capped(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9),
-    warm: (k, { xq, w, c, out }) => { k.attention_f16_capped(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 50); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, a9) => k.flash_attn_f16_capped(out, a, b, a4, a5, a6, rows, a7, a8, r0, r1, a9),
+    warm: (k, { xq, w, c, out }) => { k.flash_attn_f16_capped(out, xq, w, w, c, 0, 1, 1, 4, 0, 1, 50); },
   },
   // T314: out, x, -, w, scales, -, n: int8 weights by float32 activations as they are, none rounded (the first
   // position's matrices: forward/engine.ts)
   matmul_q8f: {
     from: "plain", rowBytes: (n) => n,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_q8f(out, a, a4, a5, a7, r0, r1),
-    warm: (k, { xq, w, s, out }) => { k.matmul_q8f(out, xq, w, s, 32, 0, 1); },
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_q8_f32(out, a, a4, a5, a7, r0, r1),
+    warm: (k, { xq, w, s, out }) => { k.mul_mat_vec_q8_f32(out, xq, w, s, 32, 0, 1); },
   },
   // T686: as matmul_t2r, the planes' products added in int16 (x86's form: forward/pairs.ts takes it where it times
   // faster), each number matmul_t2r's to the bit. Its tile: as matmul_t2r_tile
   matmul_t2x: {
     from: "relaxed", rowBytes: (n) => n / 4,
-    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.matmul_t2x(out, a, b, a4, a5, a7, r0, r1, THREE),
-    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.matmul_t2x_tile(out, a, b, a4, a5, a7, r0, r1, count, os, as, THREE),
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_t2_i16(out, a, b, a4, a5, a7, r0, r1, THREE),
+    tile: (k) => (out, a, b, a4, a5, a6, a7, r0, r1, count, os, as) => k.mul_mat_t2_i16(out, a, b, a4, a5, a7, r0, r1, count, os, as, THREE),
     warm: (k, { xq, xs, w, s, out }) => {
-      k.matmul_t2x(out, xq, xs, w, s, 128, 0, 1, THREE);
-      k.matmul_t2x_tile(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, THREE);
+      k.mul_mat_vec_t2_i16(out, xq, xs, w, s, 128, 0, 1, THREE);
+      k.mul_mat_t2_i16(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, THREE);
     },
   },
 });
@@ -427,7 +422,7 @@ export const PACKED = packings({
     jobs: { relaxed: KIND.matmul_q8r, plain: KIND.matmul_q8, unrounded: KIND.matmul_q8f }, sums: "int8_sums", ready: biased, xs: 4,
     group: 32, gpu: { as: "int8", alone: true, dot: false },
   },
-  // T98: six bits a weight, 32 of them in 24 bytes, the layout of llama2_numpy.pack6 (six bits, then two zero bits)
+  // T98: six bits a weight, 32 of them in 24 bytes, the layout of llm.pack6 (six bits, then two zero bits)
   int6: {
     rowBytes: (n) => n / 32 * 24, scale: 4, takes: "biased",
     value: (U, at, i) => {
@@ -439,7 +434,7 @@ export const PACKED = packings({
     jobs: { relaxed: KIND.matmul_q6r, plain: KIND.matmul_q6 }, sums: "six_sums", ready: biased, xs: 4,
     group: 32, gpu: { as: "int8", alone: false, dot: false },
   },
-  // T230: two bits a weight less one, the layout of llama2_numpy.pack_ternary. T231: its kernels take the activations
+  // T230: two bits a weight less one, the layout of llm.pack_ternary. T231: its kernels take the activations
   // signed, in all 8 bits, and laid out as the weights' planes are; after the scales of the activations' groups come
   // as many int32, minus each group's sum (interleave), so they take no corrections. T533: its scales are float16s
   // (scale: 2), PQ2_0's own
@@ -452,7 +447,7 @@ export const PACKED = packings({
     },
     group: 128, gpu: { as: "ternary", alone: true, dot: true },
   },
-  // T634: one bit a weight, set for +1, the layout of llama2_numpy.pack_binary (weight 64 h + 4 c + p of a group of
+  // T634: one bit a weight, set for +1, the layout of llm.pack_binary (weight 64 h + 4 c + p of a group of
   // 128 at bit 4 h + p of its byte c), a float16 scale a group: its kernels take the activations as ternary's do (the
   // same ready, so a matrix of each in one model reads one). T634.3: on the GPU as ternary's codes, spread as they go
   // up (gpu/packings.ts), which ternary's shaders multiply; on the GPU alone too, as ternary

@@ -10,7 +10,7 @@ from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
 
 from llama2_convert import Arrays, Safetensors, checkpoint_size, checkpoint_header
-from llama2_numpy import Llama, checkpoint_dtype, pack6, quantize6, unpack6
+from llm import Llama, checkpoint_dtype, pack6, quantize6, unpack6
 
 
 def test_packing_is_lossless_and_24_bytes_a_group():

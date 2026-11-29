@@ -9,7 +9,7 @@ import unicodedata
 import pytest
 
 from conftest import checkpoint_vocab_size, detokenize, model_file, pack_tokenizer, tiny_tokenizer
-from llama2_numpy import BYTE_CHARS, Tokenizer, pretokenize
+from llm import BYTE_CHARS, Tokenizer, pretokenize
 
 TEXTS = [
     "hello world",
@@ -444,7 +444,7 @@ def test_the_conversion_hands_the_normalizer_to_the_engine():
     from make_hf_fixture import field
     from test_convert import hugging_face, safetensors_file
     import llama2_convert
-    from llama2_numpy import Llama
+    from llm import Llama
 
     settings, weights = synthetic_weights()
     tensors, published = hugging_face(settings, weights, True)
@@ -462,7 +462,7 @@ def test_the_conversion_hands_the_normalizer_to_the_engine():
     llama = Llama(bytes(conversion.checkpoint), bytes(conversion.tokenizer), **options)
     assert llama.tokenizer.encode("a\n\tb") == llama.tokenizer.encode("a b")
     # a tokenizer.bin with the map is still one of this checkpoint's vocabulary (the page's folder of llama2.c files)
-    from llama2_numpy import check_tokenizer
+    from llm import check_tokenizer
     header = struct.unpack_from("<7i", bytes(conversion.checkpoint))
     check_tokenizer(bytes(conversion.tokenizer), header)
     with pytest.raises(ValueError, match="not a llama2.c tokenizer.bin"):
@@ -501,7 +501,7 @@ def test_a_map_whose_offsets_take_darts_clones_long_form():
     (DoubleArrayBuilderUnit::set_offset). The list's maps are far smaller (under 60,000 units), so no test took that
     path: this map's root has its children past 2^21 (Z -> x and Q -> y). Where sentencepiece is installed, it reads
     the same map inside a model the same way."""
-    from llama2_numpy import Charsmap
+    from llm import Charsmap
     B = 1 << 21
     units = [0] * (B + 768)  # sentencepiece takes whole blocks of 256 units
     units[0] = (B << 2) | 0x200  # the root's offset 0 ^ B, in the long form
@@ -558,7 +558,7 @@ def test_the_skip_to_where_a_key_may_begin_changes_no_text():
     form; on every character of the BMP (and some beyond) between letters, the characters the map changes in random
     runs with letters and marks around them, and text that has no key at all."""
     from conftest import CORPUS, ROOT, charsmap
-    from llama2_numpy import Charsmap
+    from llm import Charsmap
     maps = {"NMT_LIKE": Charsmap(charsmap(NMT_LIKE)), "one key": Charsmap(charsmap({"Ａ": "A"}))}
     B = 1 << 21  # test_a_map_whose_offsets_take_darts_clones_long_form's map
     units = [0] * (B + 768)

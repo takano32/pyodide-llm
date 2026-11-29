@@ -41,7 +41,7 @@ def test_external_forward_exposes_hidden_states():
                 "forwardHidden": lambda self, toks, pos: (calls.append((toks, pos)), np.arange(len(toks) * 32, dtype=np.float32))[1],
             })()
 
-    m = Llama(None, vocab, dtype="int8", external=Ext())
+    m = Llama(None, vocab, dtype="int8", backend=Ext())
     out = m.hidden_states([3, 4, 5], pos=2)
     assert out.shape == (3, 32) and out.dtype == np.float32
     assert calls == [([3, 4, 5], 2)]

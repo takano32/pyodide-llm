@@ -28,7 +28,7 @@ def dump(tree, directory, out, only):
     spec = importlib.util.spec_from_file_location("format_check", Path(tree) / "tests" / "format_check.py")
     check = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(check)
-    numpy_engine = sys.modules["llama2_numpy"]
+    numpy_engine = sys.modules["llm"]
     accepted = set(inspect.signature(numpy_engine.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
     results = {}
     for entry in check.entries():

@@ -1,10 +1,10 @@
 // T163: the relaxed SIMD ceiling of the CPU section of /benchmark/ (ceilings.ts has the others and says why these
 // loops are here). Its own module: a browser without relaxed SIMD cannot compile it, and says "not in this browser".
 
-// relaxed_dot_i8x16_i7x16_add_s with the two loads every dot has in matmul_q8r (weights, activations), from 8 KB at p
+// relaxed_dot_i8x16_i7x16_add_s with the two loads every dot has in mul_mat_vec_q8 (weights, activations), from 8 KB at p
 // that stay in L1, 8 accumulators: what the int8 matrix products can reach at most (a prompt's, T108, and a token's
 // when its weights are in the cache). 4096 multiply-adds a pass. The second 4 KB (x) must hold bytes of 0 to 127, as
-// the activations of matmul_q8r are: then every browser's relaxed_dot gives the exact sums, and the checksum (the
+// the activations of mul_mat_vec_q8 are: then every browser's relaxed_dot gives the exact sums, and the checksum (the
 // xor of the lanes of the accumulators' sum) is one the page computes too.
 export function dot(p: usize, passes: i32): i32 {
   let a0 = i32x4.splat(0), a1 = a0, a2 = a0, a3 = a0, a4 = a0, a5 = a0, a6 = a0, a7 = a0;

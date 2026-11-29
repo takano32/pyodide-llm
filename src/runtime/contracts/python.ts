@@ -6,7 +6,7 @@
 // them, and not Pyodide's own declarations (npm's pyodide is what the tools run, and is in no bundle). A member the
 // worker comes to call is added here.
 // What Python hands JavaScript is a proxy: it keeps its Python object alive until destroy() (AGENTS.md: a proxy left
-// behind held a model's weights). The engine's and the converter's windows (src/python/llama2_numpy.py,
+// behind held a model's weights). The engine's and the converter's windows (src/python/llm.py,
 // llama2_convert.py) and the conduct (convert/conduct.py) are read through such proxies, by the names below.
 //
 // The other end is Python, which no compiler reads with this: tests/contracts-check.ts holds every name of
@@ -73,7 +73,7 @@ export type DocumentModule = Proxy & {
   page_translation: { callKwargs(model: Answering, text: string, asked: object): Generator<string | List<Translated>> };
 };
 
-// src/python/llama2_numpy.py, the engine's window
+// src/python/llm.py, the engine's window
 export type EngineWindow = Proxy & {
   // T92: how many channels of the classifier's input go as float32 at most
   OUTLIER_CHANNELS: number;
@@ -118,7 +118,7 @@ export type Sink = {
 // Pyodide, as far as the worker calls it
 export type Pyodide = {
   version: string;
-  pyimport(name: "llama2_numpy"): EngineWindow;
+  pyimport(name: "llm"): EngineWindow;
   pyimport(name: "llama2_convert"): ConverterWindow;
   pyimport(name: "convert.conduct"): ConductModule;
   pyimport(name: "engine.translating"): TranslatingModule;

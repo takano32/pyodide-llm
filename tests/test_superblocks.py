@@ -18,7 +18,7 @@ from test_gguf import q8_0_blocks, qwen35_gguf, safetensors_conversion, unigram,
 from convert import grids, superblocks
 from convert.superblocks import SUPERBLOCKS
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, gguf_weights
-from llama2_numpy import Llama
+from llm import Llama
 
 FIXTURE = Path(__file__).parent / "fixtures" / "superblocks.json"
 GRID = {name: grids.grid(name).tolist() for name in grids.DIGITS}

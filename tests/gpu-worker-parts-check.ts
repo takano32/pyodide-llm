@@ -424,7 +424,7 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
 }
 console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as float32s, from the shared memory and as the checkpoint of a model on the GPU alone comes in stretches of any size");
 
-// ---- weights.js, binary (T634.3): a binary checkpoint (one bit a weight, llama2_numpy.pack_binary: weight 64 h + 4 c + p of
+// ---- weights.js, binary (T634.3): a binary checkpoint (one bit a weight, llm.pack_binary: weight 64 h + 4 c + p of
 // a group of 128 at bit 4 h + p of its byte c, set for +1) goes up as ternary's codes (PQ2_0's order, the weight + 1: 0 or
 // 2), which ternary's shaders multiply: twice its bytes on the GPU, from the shared memory and as a model on the GPU
 // alone's checkpoint comes in stretches of any size (a group a stretch cuts goes a byte at a time, each byte of the codes

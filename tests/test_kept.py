@@ -21,7 +21,7 @@ import llama2_convert
 from convert import grids
 from convert.stream import kept_form, order, stays
 from llama2_convert import SOURCES, Conversion, Kept, Stream, Writer, transformed, unsplit, untiled, unturned
-from llama2_numpy import (BLOCKS, CODEBOOKS, FORM, Llama, checkpoint_dtype, external_tensors, file_size, placed,
+from llm import (BLOCKS, CODEBOOKS, FORM, Llama, checkpoint_dtype, external_tensors, file_size, placed,
                           tensor_rows)
 
 TOKENS = (3, 9, 27, 5, 1, 30)
@@ -215,7 +215,7 @@ def test_forward_js_is_given_such_a_checkpoint_with_its_kinds_and_its_order(salu
     for conversion, more in ((saluki.kept, {}), (saluki.wide, {"tiled": True})):
         options = {**conversion.options, **more}
         outside = Outside(bytes(conversion.checkpoint))
-        Llama(None, bytes(conversion.tokenizer), external=outside, **options)
+        Llama(None, bytes(conversion.tokenizer), backend=outside, **options)
         assert outside.plan["tiled"] is True
         assert outside.plan["tensors"] == external_tensors(conversion.stream.header, options["dtype"], options)
     kinds = saluki.kept.options["kinds"]
@@ -223,7 +223,7 @@ def test_forward_js_is_given_such_a_checkpoint_with_its_kinds_and_its_order(salu
         said = outside.plan["tensors"] if False else external_tensors(saluki.kept.stream.header, "int8", saluki.kept.options)
         assert [layer["kind"] for layer in said[name]["layers"]] == list(kind) if isinstance(kind, list) else said[name]["kind"] == kind
     plain = Outside(bytes(saluki.wide.checkpoint))
-    Llama(None, bytes(saluki.wide.tokenizer), external=plain, **saluki.wide.options)
+    Llama(None, bytes(saluki.wide.tokenizer), backend=plain, **saluki.wide.options)
     assert plain.plan["tiled"] is False and all("layers" not in tensor for tensor in plain.plan["tensors"].values())
 
 

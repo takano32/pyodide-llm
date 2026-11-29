@@ -11,7 +11,7 @@ from test_granite import granite
 
 import reference_llama as R
 from llama2_convert import Safetensors
-from llama2_numpy import Llama
+from llm import Llama
 
 TOKENS = [1, 5, 7, 9, 5, 11, 3, 3, 8, 2, 14, 15, 1, 6, 22, 30]
 

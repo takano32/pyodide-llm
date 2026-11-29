@@ -3,8 +3,8 @@ import numpy as np
 import pytest
 
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-import llama2_numpy
-from llama2_numpy import Llama
+import llm
+from llm import Llama
 
 TOKENS = [1, 5, 7, 5, 2, 9, 9, 3]
 

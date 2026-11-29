@@ -1,5 +1,5 @@
 # reference_yarn.py
-# T532: the RoPE tables of a yarn scaling (llama2_numpy.rope_frequencies(), rope_magnitude()) against transformers'
+# T532: the RoPE tables of a yarn scaling (llm.rope_frequencies(), rope_magnitude()) against transformers'
 # own _compute_yarn_parameters, with every key a config.json may say of a yarn (attention_factor, mscale and
 # mscale_all_dim, beta_fast, beta_slow, truncate), on a grid of heads, thetas, factors and original contexts.
 # tests/test_llama3.py holds the same to a transcription of the file in float64 (without PyTorch); this holds the
@@ -23,7 +23,7 @@ from cpu import cpu_name
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 from llama2_convert import normalize  # noqa: E402
-from llama2_numpy import rope_frequencies, rope_magnitude  # noqa: E402
+from llm import rope_frequencies, rope_magnitude  # noqa: E402
 
 say = lambda *parts: print("yarn:", *parts, flush=True)
 # what a config.json says besides the factor and the original context (tests/test_llama3.py's YARN_SETTINGS, and the

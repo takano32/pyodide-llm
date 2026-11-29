@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T170 [整理][CPU] `external=` を `backend=` に、`llama2_numpy.py` を中身に合う名前に — 未着手
 - T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 未着手
 - T396 [速度][その他] 保存した変換の読み出しを Pyodide の読み込みと重ねる — 未着手
 - T408 [計測][変換] arm64 のランナーで、段取りを通す道具の変換が 1〜2% 遅く出る run がある訳 — 未着手
@@ -40,12 +39,6 @@ T146 → T168 → T147 → T148 → T149 → T150 → T151 → T175 → T170 →
 
 ### ベンチの改善の順（2026-09-27）
 T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか（持ち主の iPhone と PC の数字を見て決める。例: llama.cpp の f16 のタイルは持ち主の Android で 1 トークン約 1 秒）→ 知人の独立した GPU の PC で測ってもらう。
-
-### T170 [整理][CPU] `external=` を `backend=` に、`llama2_numpy.py` を中身に合う名前に — 状態: 未着手（2026-11-26、持ち主の決め: 3 つの名前を 1 つのタスクでまとめて替える）。前の状態: 未着手（T152 の後。GPU のファイルと衝突するので）
-- 根拠: `Llama(external=)` の中身は「forward を外（`forward.js`）に任せる」ことで、`backend=` のほうが合う。`llama2_numpy.py` は GPT-2・NeoX・Qwen2・Qwen3 も読むので、名前が中身より狭い。
-- 作るもの: 引数とファイルの改名（候補 `llm.py`。名前は持ち主が決める）。Worker の読み込み、`?v=`、tests、AGENTS.md の表と記録の名前をそろえる。保存した変換（`kept.js`）と `CONVERTER` に触れないことを確かめる。**カーネルの名前を ggml（llama.cpp）の書き方に寄せる**（2026-09-27、持ち主「どっちかに寄せたほうがよくないか？改名にそんなコストかからんだろ」。調べた慣習: 短い名前の BLAS・ggml と、全部を名前に書く XNNPACK・KleidiAI。うちは ggml に近く、GPU の形も llama.cpp から取るので ggml に）: 演算は ggml の名前（行列 × ベクトルは `mul_mat_vec_<型>`、行列 × 行列は `mul_mat_<型>`、`rms_norm`・`norm`・`rope`・`gelu`・`swiglu`・`add`・`argmax`・`flash_attn` など）、型は `f32`・`f16`・`q8`・`q6`（ggml の `q8_0` はスケールが f16 の別の形なので、うちの int8（32 個ずつ、f32 のスケール）は `q8` とし、README で定める。GGUF の `q8_0` を広げる `widen_q8_0` はそのまま）。relaxed SIMD の区別は名前の `r` でなく、ggml の命令セットごとの置き場と同じくファイル（`simdkernel_relaxed_*`）でする（同じ名前を 2 つのファイルに置き、`forward.js` が読むファイルで選ぶ）。gemv と gemm を名前で分ける（T159 のタイルは `mul_mat_q8`）。対応表を README に。
-- 完了条件: pytest・smoke・forward-check・threads-check・gpu-check・e2e が通り、保存した変換がそのまま使われる。
-- **持ち主の決め（2026-11-26、選択肢で）**: `llama2_numpy.py` を `llm.py` に、`external=` を `backend=` に、カーネルの名前を ggml の書き方に。1 つのタスクでまとめて、前後の「同じ」（`dist-same.ts`・`same-syntax.ts`・`kernels-same.ts` など）を確かめてから（順の 6）。
 
 ### T171 [設計][WebGPU] forward の単位で backend を分ける（CPU の WASM と GPU を並べる） — 状態: 未着手（T152 の後）
 - 根拠: 今の GPU は `forward.js` の `forwardMany` の中から呼ばれる形で、生成も GPU に置く（T152）と、CPU と GPU が 1 つのファイルの中で混ざる。**境目は演算の単位（`matmul()`・`attention()`）ではなく、「1 トークン」と「プロンプトのブロック」の forward に置く**: 演算ごとに Python や Worker の境をまたぐ形は T93 で外した形（層のループを JS に移して 1.15〜1.26 倍）。

@@ -1,4 +1,4 @@
-# The engine with its weights outside Python (T93): Llama(external=...) must describe every tensor exactly where
+# The engine with its weights outside Python (T93): Llama(backend=...) must describe every tensor exactly where
 # the NumPy engine reads it, for every architecture and dtype, so that src/runtime/forward.js computes on the same numbers.
 # The forward pass itself runs in JavaScript: tests/smoke.ts checks it against the NumPy one.
 import numpy as np
@@ -12,7 +12,7 @@ from test_neox import VOCAB as NEOX_VOCAB
 from test_neox import neox_model
 
 from llama2_convert import Safetensors, normalize, rotary_dim
-from llama2_numpy import OUTLIER_CHANNELS, Llama, external_tensors, linear_widths, outlier_channels
+from llm import OUTLIER_CHANNELS, Llama, external_tensors, linear_widths, outlier_channels
 
 
 class Outside:
@@ -74,7 +74,7 @@ def test_the_plan_points_at_what_the_numpy_engine_reads(name, tensors, published
     tokenizer = pack_tokenizer(tiny_vocab(vocab))
     reference = Llama(checkpoint, tokenizer, dtype=dtype, **options)  # NumPy: every matrix widened to float32
     outside = Outside(checkpoint)
-    engine = Llama(None, tokenizer, dtype=dtype, external=outside, **options)
+    engine = Llama(None, tokenizer, dtype=dtype, backend=outside, **options)
     plan = outside.plan
     # int8 stays int8 only where every row is whole groups of 32 (the kernels' groups); else forward.js widens it
     # (T229: and a Qwen3.5's value heads together, the rows of a linear-attention layer's output matrix)
@@ -105,10 +105,10 @@ def test_the_plan_points_at_what_the_numpy_engine_reads(name, tensors, published
 @pytest.mark.parametrize("name, tensors, published, vocab, options", list(models())[:2], ids=[m[0] for m in models()][:2])
 def test_the_tensors_are_placed_before_the_model_is_built(name, tensors, published, vocab, options, dtype):
     """T156: the worker places a Llama's tensors from the header alone (to send the layers to the GPU as they come),
-    where Llama(external=) places them once every byte is there"""
+    where Llama(backend=) places them once every byte is there"""
     checkpoint = converted(Safetensors(reader(safetensors_file(tensors))), published, dtype)
     outside = Outside(checkpoint)
-    Llama(None, pack_tokenizer(tiny_vocab(vocab)), dtype=dtype, external=outside, **options)
+    Llama(None, pack_tokenizer(tiny_vocab(vocab)), dtype=dtype, backend=outside, **options)
     header = np.frombuffer(checkpoint, dtype=np.int32, count=7).tolist()
     assert external_tensors(header, dtype, options) == outside.plan["tensors"]
 
@@ -118,9 +118,9 @@ def test_a_file_of_the_wrong_size_is_refused():
     checkpoint = converted(Safetensors(reader(safetensors_file(hugging_face(config, weights, True)[0]))),
                            hugging_face(config, weights, True)[1], "int8")
     with pytest.raises(ValueError, match="asks for"):
-        Llama(None, pack_tokenizer(tiny_vocab(config["vocab_size"])), dtype="float32", external=Outside(checkpoint))
+        Llama(None, pack_tokenizer(tiny_vocab(config["vocab_size"])), dtype="float32", backend=Outside(checkpoint))
     with pytest.raises(ValueError, match="in Python"):
-        Llama(None, pack_tokenizer(tiny_vocab(config["vocab_size"])), dtype="int8", external=Outside(checkpoint),
+        Llama(None, pack_tokenizer(tiny_vocab(config["vocab_size"])), dtype="int8", backend=Outside(checkpoint),
               disable=("kernels",))
 
 

@@ -46,9 +46,9 @@ from cpu import cpu_name  # noqa: E402
 import reference_27b  # noqa: E402 (puts the engine's Python on the path)
 import engine.model  # noqa: E402
 import gguf_check  # noqa: E402
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 from llama2_convert import SOURCES, gguf_tokenizer, transformed  # noqa: E402
-from llama2_numpy import Llama  # noqa: E402
+from llm import Llama  # noqa: E402
 from reference_27b import Conductor, Distance, Matrix, Rows, Small, Stored, as_page, as_q8_0, compare, grouped, rows_of_file, save_run  # noqa: E402
 
 # the float32 values of a matrix widened at a time (the readers of the blocks hold a few arrays of that many besides)
@@ -251,7 +251,7 @@ def main(gguf, work):
     if any(text["text"] is not None for text in texts):
         # the engine's tokenizer, from the GGUF's vocabulary as the converter reads it, against llama.cpp's ids
         tokenizer_bin, options, _, controls, added = gguf_tokenizer(source.metadata, vocab)
-        tokenizer = llama2_numpy.Tokenizer(tokenizer_bin, vocab, kind=options["tokenizer_kind"], nfc=options["nfc"],
+        tokenizer = llm.Tokenizer(tokenizer_bin, vocab, kind=options["tokenizer_kind"], nfc=options["nfc"],
                                            pretokenizer=options["pretokenizer"], ignore_merges=options["ignore_merges"])
         specials = sorted({*controls, *added} - {""}, key=lambda token: (-len(token), token))
         for index, text in enumerate(texts):

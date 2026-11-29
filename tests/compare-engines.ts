@@ -2,7 +2,7 @@
 // The engine of another commit (main by default) and of the working tree, in one Pyodide and one process, turn by turn:
 // what a model of the site writes on the page's path, in tokens a second. The page's path: Python's generate() calls
 // forward.js once a token (the weights in a WebAssembly memory of forward.js's own, shared as on an isolated page; no
-// software threads) and samples on simdkernel.so. Each side is its tree's Python (llama2_numpy and engine/) and its
+// software threads) and samples on simdkernel.so. Each side is its tree's Python (llm and engine/) and its
 // tree's forward.js; the built kernels are the working tree's for both (a change of the kernels is not what this
 // measures: tests/q8r-bench.ts and the like do).
 //
@@ -60,7 +60,7 @@ const outside = {};
 for (const [which, tree] of Object.entries(trees)) {
   // each tree's engine in a folder of its own: the two have a package of the same name (engine)
   // (the engine's files by walking each tree: its window, and its package where the commit has one)
-  placePython(py, treeOf(tree), ["llama2_numpy"], `/trees/${which}`);
+  placePython(py, treeOf(tree), ["llm"], `/trees/${which}`);
   const forward = await import(forwards[which]);
   const kernels = forward.compileKernels(fs.readFileSync(built("simdkernel_shared.wasm")), fs.readFileSync(built("simdkernel_relaxed_shared.wasm")));
   outside[which] = (file) => {
@@ -76,15 +76,15 @@ py.runPython(`
 import gc, statistics, sys, time
 
 def loaded(folder):
-    """llama2_numpy of the tree in folder. Each tree is imported with none of the other's modules loaded and taken out
+    """llm of the tree in folder. Each tree is imported with none of the other's modules loaded and taken out
     again: a second would else get the first one's parts and be compared with itself (AGENTS.md, T347). The modules go
     on working: nothing in them imports a part later."""
-    ours = lambda: [key for key in sys.modules if key.split(".")[0] in ("llama2_numpy", "engine")]
+    ours = lambda: [key for key in sys.modules if key.split(".")[0] in ("llm", "engine")]
     aside = {key: sys.modules.pop(key) for key in ours()}
     sys.path.insert(0, folder)
     try:
-        import llama2_numpy
-        return llama2_numpy
+        import llm
+        return llm
     finally:
         sys.path.remove(folder)
         for key in ours():
@@ -98,7 +98,7 @@ OUTSIDE = {"old": outside_old, "new": outside_new}
 
 def compare(checkpoint, tokenizer, options, prompt, settings, tokens, rounds, changed=False):
     tokenizer = open(tokenizer, "rb").read()
-    llamas = {which: ENGINES[which].Llama(None, tokenizer, kernels="simdkernel.so", external=OUTSIDE[which](checkpoint), **options)
+    llamas = {which: ENGINES[which].Llama(None, tokenizer, kernels="simdkernel.so", backend=OUTSIDE[which](checkpoint), **options)
               for which in ("old", "new")}
     prompt_tokens = len(llamas["new"].tokenizer.encode(prompt, llamas["new"].specials))
     steps = prompt_tokens + 1 + tokens

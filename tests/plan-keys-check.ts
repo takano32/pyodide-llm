@@ -6,7 +6,7 @@
 // here), and /benchmark/'s made-up model's, which python_facts.py writes at build time (T628.5; src/runtime/benchmark/madeup.ts,
 // which runs without Pyodide), is held here to the plan Python makes for the same header, value by value.
 //
-//   1. Python -> forward.js: the plan Llama(external=) hands start() (src/python/engine/external.py's ExternalForward), as
+//   1. Python -> forward.js: the plan Llama(backend=) hands start() (src/python/engine/external.py's ExternalForward), as
 //      Python builds it for one made-up model of every layout and dtype (tests/engine_plans.py, the native Python):
 //      its keys, the names of its tensors, each tensor's keys, the names of its derived tables. Against what
 //      src/runtime/forward.js and src/runtime/forward/*.js read, by their syntax trees: `plan.<key>` and what is taken out of

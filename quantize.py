@@ -1,12 +1,12 @@
 # quantize.py
 # Turn a llama2.c "legacy" float32 checkpoint into this project's int8 variant, about 3.5x smaller:
 # the matrices become int8 with one float32 scale per group of 32 values (as llama2.c's export.py does for
-# runq.c), the norm weights stay float32, and the RoPE tables are dropped because llama2_numpy.py computes them.
+# runq.c), the norm weights stay float32, and the RoPE tables are dropped because llm.py computes them.
 # Measured on stories15M: perplexity +0.04%. It runs when the site is deployed.
 #
 #   python3 quantize.py <in: float32 checkpoint> <out: int8 checkpoint> [int8 | int6]
 #
-# int6 (T98): six bits a value, 32 values packed into 24 bytes (llama2_numpy.pack6), the same float32 scales.
+# int6 (T98): six bits a value, 32 values packed into 24 bytes (llm.pack6), the same float32 scales.
 # (T640.8) The converter's Writer writes the file: it asks every row how it is stored in the dtype (engine/layout.py's
 # kind_of(): a matrix packed, a vector float32, a RoPE table left out) and packs it as the converter does, so the
 # file is the converter's to the byte.
@@ -20,7 +20,7 @@ import numpy as np
 # the format and the arithmetic are shared with the converter, which also writes int8 directly
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src" / "python"))
 from llama2_convert import Writer  # noqa: E402
-from llama2_numpy import dtype_of, file_size, placed, tensor_rows  # noqa: E402
+from llm import dtype_of, file_size, placed, tensor_rows  # noqa: E402
 
 
 class File:

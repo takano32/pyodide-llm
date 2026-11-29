@@ -8,7 +8,7 @@
 // files are asked for by what they are, a kind and a name under it:
 //
 //   runtime   the JavaScript a browser runs ("forward.js", "worker/conduct.js", "benchmark/gpu.js")
-//   python    the Python sources ("llama2_numpy.py", "convert/conduct.py")
+//   python    the Python sources ("llm.py", "convert/conduct.py")
 //   built     what `make kernels` builds ("simdkernel.so", "simdkernel_plain.wasm")
 //   served    what is served as it is ("coi.js", "models/tokenizer.bin")
 //
@@ -38,7 +38,7 @@
 //                                      asks whether, or says "make kernels")
 //   tree.folders                       { runtime, python, built, served }: the folders as the tree names them, for a
 //                                      tool's words ("public", "src/runtime")
-//   tree.pythonFiles("llama2_numpy")   the module's files under tree.python(): its window, then every .py of its
+//   tree.pythonFiles("llm")   the module's files under tree.python(): its window, then every .py of its
 //                                      package's folder (a commit of before the packages has the window alone)
 //   placePython(pyodide, tree, modules)   those files into Pyodide's file system, where `import` finds them
 //   placeKernels(pyodide, tree)        simdkernel.so of its built files, beside them

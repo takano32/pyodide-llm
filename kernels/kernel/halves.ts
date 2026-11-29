@@ -1,5 +1,5 @@
 // kernel/halves.ts (T356): float16. The cache's keys and values are written as halves (to_f16), read back by
-// attention_f16 four at a time (halves4, which kernel/attention.ts imports) and by from_f16, and looked at before
+// flash_attn_f16 four at a time (halves4, which kernel/attention.ts imports) and by from_f16, and looked at before
 // they are trusted (finite_f16). The converter's float16 (the scale of a GGUF block, halfToFloat) is not this one:
 // it keeps infinities and NaNs, and is in kernel/quantize.ts.
 
@@ -67,7 +67,7 @@ export function to_f16(out: usize, x: usize, n: i32): i32 {
 }
 
 // T160 (the review of (4)): float16 to float32, n values: the keys and values the GPU writes back (float16) into a
-// float32 cache (a grouped-query model's), widened as attention_f16 widens them. In JavaScript one at a time this took
+// float32 cache (a grouped-query model's), widened as flash_attn_f16 widens them. In JavaScript one at a time this took
 // 27 to 33 ns a value on CI's runners, 1.7 ms a token of Qwen3 0.6B's prompt.
 export function from_f16(out: usize, x: usize, n: i32): void {
   let i = 0;

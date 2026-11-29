@@ -13,7 +13,7 @@ import llama2_convert
 from conftest import pack_tokenizer, tiny_vocab
 from made_up import checkpoint, uniform
 from engine.layout import GATED_DELTA, PROPORTIONAL, RELU2, SHORT_CONVOLUTION
-from llama2_numpy import (ATTENDING, EVERY, FORM, GELU, GELU_ERF, LAYOUTS, MATRIX, PARTLY, SILU, STATEFUL, TABLE, WHOLE, Dims, Layout, Llama,
+from llm import (ATTENDING, EVERY, FORM, GELU, GELU_ERF, LAYOUTS, MATRIX, PARTLY, SILU, STATEFUL, TABLE, WHOLE, Dims, Layout, Llama,
                           Settings, Stateful, after, checkpoint_dtype, external_tensors, file_size, form_of,
                           forward_plan, layer_facts, layout_of, rope_frequencies, slots_of,
                           local_layers, stateful_form, stateful_kinds, tensor_rows, unturned_layers)
@@ -176,7 +176,7 @@ ENTRANCES = {
     "the converter's Writer": lambda arch: llama2_convert.Writer(None, HEADER, "float32", {"arch": arch}, sink=type(
         "Sink", (), {"open": lambda *_: None, "write": lambda *_: None})()),
     "Llama": lambda arch: Llama(struct.pack("<7i", *HEADER), None, arch=arch),
-    "Llama, its weights outside": lambda arch: Llama(None, None, arch=arch, external=type("Outside", (), {
+    "Llama, its weights outside": lambda arch: Llama(None, None, arch=arch, backend=type("Outside", (), {
         "size": 1 << 20, "read": staticmethod(lambda offset, length: struct.pack("<7i", *HEADER))})()),
     "stateful_form()": lambda arch: stateful_form(arch, form_of({"arch": arch}), 4),
     "unturned_layers()": lambda arch: unturned_layers(arch, 4, [1]),

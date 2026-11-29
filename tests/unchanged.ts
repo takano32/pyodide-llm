@@ -17,7 +17,7 @@
 //   calls    tests/unchanged-calls.ts: the plan Python hands forward.js and every call of a kernel, 180 hashes
 //   layouts  (T357) tests/unchanged_layouts.py: what a tree says of a checkpoint's file over a grid of made-up headers, forms
 //            and dtypes (18 families of the four layouts, five dtypes): tensor_rows(), Writer's places and checkpoint_size(),
-//            checkpoint_dtype(), the plan Llama(external=) hands forward.js (the engine's own order of the tensors),
+//            checkpoint_dtype(), the plan Llama(backend=) hands forward.js (the engine's own order of the tensors),
 //            external_tensors() and conversion_plan(); what the converter reads of 23 made-up config.json files (the
 //            header, the form, an LFM2's FFN); and the repetition penalty's window. The order of a file's tensors is
 //            written in four places and the unit tests walk the branches of the few models they make: here all four
@@ -27,7 +27,7 @@
 //   choices  (review) tests/unchanged-choices.ts: what forward.js decides without a browser over a grid of made-up numbers (GPU or CPU for
 //            a block and a step, where the weights go, the memory a model needs): the constants that choose a device are in no other check
 //   exports  (review) the names a window keeps: every export of forward.js, jobs.js, kept.js, gpu.js and src/bench.ts (a function by its
-//            arity, a constant as JSON), and every public name of llama2_convert and llama2_numpy with its signature, a class's methods too
+//            arity, a constant as JSON), and every public name of llama2_convert and llm with its signature, a class's methods too
 //            (tests/unchanged_exports.py): the tests reach only the names they use, a facade that forgets one breaks the page
 //   page     (T355 review) the model page's script (src/pages/index.astro's <script> and src/page/*.ts): what it is made of, counted: every
 //            string, number and regular expression, every operator, every `.name` and object key, every kind of statement and

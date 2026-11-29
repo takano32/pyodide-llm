@@ -88,7 +88,7 @@ def model(kind):
     settings, weights = synthetic_weights(dim=128, hidden_dim=384, n_layers=4, n_heads=4, n_kv_heads=2, vocab_size=VOCAB,
                                           seq_len=1024, shared=kind != "own", head_size=64)
     if kind == "own":
-        # a final norm with outlier channels (llama2_numpy.OUTLIER_RATIO: the largest 4 times the median and more)
+        # a final norm with outlier channels (llm.OUTLIER_RATIO: the largest 4 times the median and more)
         weights["rms_final_weight"][[3, 40, 77]] *= 9
     tensors, config = qwen3(settings, weights, kind != "own")
     return tensors, {**config, "rms_norm_eps": 1e-6}, 1024, None

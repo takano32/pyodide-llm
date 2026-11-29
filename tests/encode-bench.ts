@@ -80,24 +80,24 @@ py.globals.set("ROUNDS", rounds);
 py.runPython(`
 import cProfile, inspect, pstats, io, json, random, statistics, struct, sys, time
 def loaded(folder):
-    """(llama2_numpy, llama2_convert) of the tree in folder. Each tree is imported with none of the other's modules
+    """(llm, llama2_convert) of the tree in folder. Each tree is imported with none of the other's modules
     loaded and taken out again: a second would else get the first one's parts and be compared with itself (AGENTS.md,
     T347). The modules go on working: nothing in them imports later."""
-    ours = lambda: [key for key in sys.modules if key.split(".")[0] in ("llama2_numpy", "llama2_convert", "engine", "convert")]
+    ours = lambda: [key for key in sys.modules if key.split(".")[0] in ("llm", "llama2_convert", "engine", "convert")]
     aside = {key: sys.modules.pop(key) for key in ours()}
     sys.path.insert(0, folder)
     try:
-        import llama2_numpy, llama2_convert
-        return llama2_numpy, llama2_convert
+        import llm, llama2_convert
+        return llm, llama2_convert
     finally:
         sys.path.remove(folder)
         for key in ours():
             del sys.modules[key]
         sys.modules.update(aside)
 old_numpy, old_convert = loaded("/trees/old")
-llama2_numpy, convert = loaded("/trees/new")
-assert old_numpy.__file__.startswith("/trees/old/") and llama2_numpy.__file__.startswith("/trees/new/")
-assert old_numpy.Tokenizer is not llama2_numpy.Tokenizer and old_convert.tokenizer_bin is not convert.tokenizer_bin, "the two trees share a module"
+llm, convert = loaded("/trees/new")
+assert old_numpy.__file__.startswith("/trees/old/") and llm.__file__.startswith("/trees/new/")
+assert old_numpy.Tokenizer is not llm.Tokenizer and old_convert.tokenizer_bin is not convert.tokenizer_bin, "the two trees share a module"
 clock = time.perf_counter
 ENGLISH = ("Lily and Tom went to the park. They saw a big red ball near the old tree, and Tom said, \\"Let's play!\\" "
            "It's 3:45 in the afternoon; the sun was warm, and 12 birds sang in the trees. They'll remember it.\\n\\n")
@@ -152,11 +152,11 @@ def bench(label, name, data, options, old_options):
     plain = lambda o: o.to_py() if hasattr(o, 'to_py') else dict(o)
     new_data, new_options, specials, named = made(convert, name, data, plain(options))
     old_data, old_options, _, _ = made(old_convert, name, data, plain(old_options))
-    old, new = build(old_numpy, old_data, old_options), build(llama2_numpy, new_data, new_options)
+    old, new = build(old_numpy, old_data, old_options), build(llm, new_data, new_options)
     specials = [s for s in specials if s and s.encode("utf-8") in old.index and s.encode("utf-8") in new.index][:4]
     built = {"old": [], "new": []}
     for r in range(3):
-        for which, module, data, options in (("old", old_numpy, old_data, old_options), ("new", llama2_numpy, new_data, new_options)):
+        for which, module, data, options in (("old", old_numpy, old_data, old_options), ("new", llm, new_data, new_options)):
             began = clock()
             tokenizer = build(module, data, options)
             built[which].append((clock() - began) * 1000)

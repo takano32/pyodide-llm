@@ -12,7 +12,7 @@ from engine_plans import External, Handed, nowhere
 from engine.layout import LAYOUTS, stateful_kinds
 from engine.plan import ATTENTION, Settings
 from engine.tensors import local_tables, rope_tables
-from llama2_numpy import (ATTENDING, EVERY, OUTLIER_CHANNELS, QUANTIZED, STATEFUL, TABLE, Dims, Llama,
+from llm import (ATTENDING, EVERY, OUTLIER_CHANNELS, QUANTIZED, STATEFUL, TABLE, Dims, Llama,
                           external_tensors, file_size, forward_plan, layer_facts, linear_widths, outlier_channels,
                           plan_widths, rope_frequencies, rotated_form, rotated_widths, sign_bits, tensor_rows)
 
@@ -187,11 +187,11 @@ def test_the_local_layers_of_a_plan_and_their_tables():
     # by none
     with pytest.raises(ValueError, match="needs their RoPE tables"):
         forward_plan(dims, "int8", flat, int8=False, kv_start=8, local=local)
-    # and a model made with them hands its engine both: Llama(external=) says what forward.js is to run
+    # and a model made with them hands its engine both: Llama(backend=) says what forward.js is to run
     from engine_plans import engine_plan
-    import llama2_numpy
+    import llm
     from llama2_convert import checkpoint_size
-    whole = engine_plan(llama2_numpy, header, "int8", form, {"local": local}, checkpoint_size(header, "int8", {**llama2_numpy.FORM, **form}))
+    whole = engine_plan(llm, header, "int8", form, {"local": local}, checkpoint_size(header, "int8", {**llm.FORM, **form}))
     assert whole["activation"] == "gelu" and [layer["window"] for layer in whole["layers"]] == [7, 7, 0, 0, 7, 0]
     assert set(whole["derived"]) == {"freq_cis_real", "freq_cis_imag", "local_cis_real", "local_cis_imag"}
     assert whole["derived"]["local_cis_real"] != whole["derived"]["freq_cis_real"]
@@ -322,7 +322,7 @@ def test_a_llama_hands_on_the_plan_of_its_file(name, header, form, more, dtype, 
     dims = Dims(header, form)
     outside = Outside(header, file_size(dims.rows(), dtype))
     with pytest.raises(Handed):
-        Llama(None, b"", dtype=dtype, external=outside, disable=disable, **form, **more)
+        Llama(None, b"", dtype=dtype, backend=outside, disable=disable, **form, **more)
     rotary = more.get("rotary") or dims.head_size
     tables = rope_tables(dims.arch, dims.seq_len, dims.head_size, rotary, dtype)
     # (every width of these models is whole groups of 32: the int8 kernels take the matrices of a quantized file)
@@ -347,7 +347,7 @@ def test_the_plan_of_a_model_whose_options_say_no_scaling_has_the_plain_tables(d
     for said, scaling in (("empty", {"rope_scaling": {}}), ("none", {}), ("yarn", {"rope_scaling": yarn})):
         outside = Outside(header, file_size(dims.rows(), dtype))
         with pytest.raises(Handed):
-            Llama(None, b"", dtype=dtype, external=outside, rope_theta=1000000.0, **form, **more, **scaling)
+            Llama(None, b"", dtype=dtype, backend=outside, rope_theta=1000000.0, **form, **more, **scaling)
         handed[said] = {key: np.frombuffer(table, dtype=np.float32).reshape(dims.seq_len, -1) for key, table in outside.plan["derived"].items()}
     angles = np.arange(dims.seq_len)[:, None] * (1.0 / 1000000.0 ** (np.arange(0, dims.head_size, 2, dtype=np.float64) / dims.head_size))
     for key, turn in (("freq_cis_real", np.cos), ("freq_cis_imag", np.sin)):

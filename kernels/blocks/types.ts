@@ -5,10 +5,10 @@
 //
 //   sb_tables(area, codebooks)                              the tables the others read, made once a model (here)
 //   sums_x(xs, xq, n)                                       what a token's activations need after quantize_x(.., 0)
-//   matmul_sb, matmul_sbr (xout, xq, xs, w, tab, n, r0, r1, type)                        one token, rows r0 to r1
-//   matmul_sbr_tile (xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type)            a prompt's tokens
-//   matmul_sbw_tile (.., type, scratch)                     the same, where the engine multiplies signed by signed
-//   signed_dots(out, a, b)                                  the question matmul_sbw_tile is chosen by
+//   mul_mat_vec_sb, mul_mat_vec_sb (xout, xq, xs, w, tab, n, r0, r1, type)                        one token, rows r0 to r1
+//   mul_mat_sb (xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type)            a prompt's tokens
+//   mul_mat_sb_wide (.., type, scratch)                     the same, where the engine multiplies signed by signed
+//   signed_dots(out, a, b)                                  the question mul_mat_sb_wide is chosen by
 //   sb_row(out, w, tab, n, type)                            a row as float32 (a token's row of the embedding)
 //
 // type: the type's number in a GGUF (ggml's: Q2_K 10, Q4_K 12, IQ2_XXS 16, IQ2_XS 17, IQ3_XXS 18, IQ1_S 19, IQ3_S 21,

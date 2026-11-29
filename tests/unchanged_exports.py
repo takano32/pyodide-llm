@@ -1,5 +1,5 @@
 # unchanged_exports.py (T346 review)
-# The public names of the two Python windows (llama2_convert, llama2_numpy), as one JSON object: for each name its kind and
+# The public names of the two Python windows (llama2_convert, llm), as one JSON object: for each name its kind and
 # its signature (functions, classes' __init__ and public methods, with whether it is a static or class method), or a hash
 # of a constant's repr. The tests reach only the names they use; a name a split leaves behind (or a method that falls off
 # a class) breaks the page, not the tests. tests/unchanged.ts runs this on both trees.
@@ -31,14 +31,14 @@ def signature(function):
 
 # a window's own names are the ones defined in it or in the parts of its package (T347: llama2_convert is a window over
 # convert/): a class moved to a part is the window's class as before, one imported from elsewhere is not
-PARTS = {"llama2_convert": "convert", "llama2_numpy": "engine"}
+PARTS = {"llama2_convert": "convert", "llm": "engine"}
 
 
 def own(value, module_name):
     return value.__module__ == module_name or value.__module__.startswith(PARTS.get(module_name, "\0") + ".")
 
 
-for module_name in ("llama2_convert", "llama2_numpy"):
+for module_name in ("llama2_convert", "llm"):
     module = importlib.import_module(module_name)
     for name in sorted(vars(module)):
         value = vars(module)[name]

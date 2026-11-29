@@ -1,5 +1,5 @@
 # reference_27b.py
-# T238: the engine's own NumPy forward pass (src/python/llama2_numpy.py's Llama.forward, as it is) over Ternary Bonsai 2
+# T238: the engine's own NumPy forward pass (src/python/llm.py's Llama.forward, as it is) over Ternary Bonsai 2
 # 27B, whose matrices widened to float32 are 107 GB: the GGUF is read by memory map and a matrix is widened a few
 # hundred megabytes at a time, multiplied and let go. What is checked is the engine's computation on the real model:
 # the hybrid attention, the rotated basis (T237), the order of the value heads in a GGUF (llama.cpp stores them
@@ -61,10 +61,10 @@ sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import gguf_check  # noqa: E402
 import llama2_convert  # noqa: E402
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 import engine.model  # noqa: E402
 from llama2_convert import gguf_rotated, gguf_tokenizer, transformed  # noqa: E402
-from llama2_numpy import Llama, rotate  # noqa: E402
+from llm import Llama, rotate  # noqa: E402
 
 PQ2_0, PTQ1_0 = 142, 143
 CHUNK = 64 << 20  # the float32 values of a matrix widened at a time (256 MB)
@@ -339,13 +339,13 @@ BREAKS = {**OTHER_BREAKS, **{name: f"the signs of {places.stop - places.start} o
 
 
 def signs_of(basis, width):
-    """The +1 and -1 of a width's signs in a basis as the options say it (llama2_numpy.sign_bits)."""
+    """The +1 and -1 of a width's signs in a basis as the options say it (llm.sign_bits)."""
     raw = np.frombuffer(bytes.fromhex(basis["signs"][str(width)]), dtype=np.uint8)
     return 1 - 2 * np.unpackbits(raw)[:width].astype(np.int64)
 
 
 def with_signs(basis, width, signs):
-    return {**basis, "signs": {**basis["signs"], str(width): llama2_numpy.sign_bits(signs)}}
+    return {**basis, "signs": {**basis["signs"], str(width): llm.sign_bits(signs)}}
 
 
 def broken_basis(basis, broken):
@@ -401,7 +401,7 @@ class Streamed(Llama):
         full = [l for l, (lines, _) in enumerate(self.slots) if not lines]
         lines = [l for l, (kind, _) in enumerate(self.slots) if kind]
         rounding, rounding_small = ROUNDINGS[self.rounding]
-        turned_back = lambda x: llama2_numpy.unrotate(x, self.rotated["signs"][x.size], self.rotated["block"])
+        turned_back = lambda x: llm.unrotate(x, self.rotated["signs"][x.size], self.rotated["block"])
 
         def prepare_for(name, layer):
             """What the matrix of this kind and layer is given of the vector it multiplies: the broken run's change of it
@@ -420,7 +420,7 @@ class Streamed(Llama):
         small = rounding_small or (lambda x: x)
         if broken == "gates rotated":
             after = small
-            small = lambda x: after(llama2_numpy.rotate(x, self.rotated["signs"][x.size], self.rotated["block"]))
+            small = lambda x: after(llm.rotate(x, self.rotated["signs"][x.size], self.rotated["block"]))
         # the rows of the engine's matrices among the stored ones: q and its gate are one matrix (a head's q, then its
         # gate), and of the part of a head that RoPE turns the halves are stored one after the other (the converter's
         # "heads" transform says which stored row becomes which, here applied to the rows' numbers)
@@ -590,7 +590,7 @@ def main():
     # the tokenizer: the engine's, from the GGUF's vocabulary as the converter reads it, against the fork's ids
     began = time.perf_counter()
     tokenizer_bin, options, _, controls, added = gguf_tokenizer(source.metadata, vocab)
-    tokenizer = llama2_numpy.Tokenizer(tokenizer_bin, vocab, kind=options["tokenizer_kind"], nfc=options["nfc"],
+    tokenizer = llm.Tokenizer(tokenizer_bin, vocab, kind=options["tokenizer_kind"], nfc=options["nfc"],
                                        pretokenizer=options["pretokenizer"], ignore_merges=options["ignore_merges"])
     specials = sorted({*controls, *added} - {""}, key=lambda token: (-len(token), token))
     for index, text in enumerate(texts):

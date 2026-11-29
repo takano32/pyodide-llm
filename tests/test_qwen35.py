@@ -20,7 +20,7 @@ from test_convert import converted, reader, safetensors_file, streamed
 import llama2_convert
 from llama2_convert import (Safetensors, check_config, checkpoint_form, checkpoint_size, family_of, head_size, normalize,
                             rotary_dim, transformed)
-from llama2_numpy import FORM, Llama, checkpoint_dtype, form_of, linear_form, slots_of
+from llm import FORM, Llama, checkpoint_dtype, form_of, linear_form, slots_of
 from engine.layout import GATED_DELTA
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]  # more than the taps of the convolution, and a token that comes again

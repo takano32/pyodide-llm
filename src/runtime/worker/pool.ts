@@ -3,7 +3,7 @@
 // loaded now is in; the others say where a model went (pooled, weightsInPython) and ask (weightsBytes, memoryShared).
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { llama2_numpy, forwardModule, jsKernels, sharedKernels, hasWebGpu } from "./runtime.ts";
+import { llm, forwardModule, jsKernels, sharedKernels, hasWebGpu } from "./runtime.ts";
 import { threadsRequest, switchesNow } from "./request.ts";
 import { told } from "../failure.ts";
 import type { Dtype, Form } from "../contracts/form.ts";
@@ -97,18 +97,18 @@ export function forwardOptions(header: Header, options: Options, shared: boolean
   const int8 = !without.includes("int8");
   return {
     ...options, dtype, int8, relaxed: Boolean(jsKernels?.relaxed) && !without.includes("relaxed"),
-    ...(options.kinds ? { weights: llama2_numpy.dtype_weights(header, dtype, options) } : {}),
+    ...(options.kinds ? { weights: llm.dtype_weights(header, dtype, options) } : {}),
     // (T375.5: of packed weights only, which footprint() knows by the dtype)
     halfKV: int8 && !without.includes("kv16"), shared,
-    outliers: llama2_numpy.OUTLIER_CHANNELS, gpu: hasWebGpu,
+    outliers: llm.OUTLIER_CHANNELS, gpu: hasWebGpu,
   };
 }
 export const afterCheckpoint = (header: Header, size: number, options: Options, shared: boolean, without?: string[]) => forwardModule!.footprint(header, size, forwardOptions(header, options, shared, without));
 // the page cross-origin isolated (stage 3), shared memories to be had, and not ?threads=1: the memory is shared
 export const sharedWanted = () => Boolean(sharedKernels && self.crossOriginIsolated && threadsRequest?.fixed !== 1);
-// llama2_numpy.external_tensors(): where every tensor of the checkpoint is, from its header alone
+// llm.external_tensors(): where every tensor of the checkpoint is, from its header alone
 export function placesOf(header: Header, dtype: Dtype, form: Partial<Form>) {
-  const proxy = llama2_numpy.external_tensors(header, dtype, form);
+  const proxy = llm.external_tensors(header, dtype, form);
   try {
     return proxy.toJs({ dict_converter: Object.fromEntries });
   } finally {

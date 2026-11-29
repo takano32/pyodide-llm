@@ -35,7 +35,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 import llama2_convert  # noqa: E402
 from convert import grids, superblocks  # noqa: E402
-from llama2_numpy import ternary  # noqa: E402
+from llm import ternary  # noqa: E402
 
 COMMIT = "88c4bc60b9c9578f134385be9535e853f2db9b9f"
 SOURCE = f"https://raw.githubusercontent.com/PrismML-Eng/llama.cpp/{COMMIT}/ggml/src/ggml-quants.c"

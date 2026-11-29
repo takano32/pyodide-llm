@@ -109,7 +109,7 @@ from pathlib import Path
 import numpy as np
 sys.path.insert(0, "src/python")
 from engine.layout import placed, tensor_rows
-from llama2_numpy import form_of
+from llm import form_of
 out = Path(sys.argv[1])
 options = json.loads((out / "int8.json").read_text())
 header = list(struct.unpack("<7i", (out / "int8.bin").open("rb").read(28)))

@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llama2_numpy import Llama  # noqa: E402
+from llm import Llama  # noqa: E402
 from conducting import Directory, Mapped, converted  # noqa: E402
 from made_up import phi3_model, safetensors_file  # noqa: E402
 from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,  # noqa: E402

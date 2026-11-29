@@ -57,9 +57,9 @@ const product = (kernel, module, of) => ({ module, of, activations: "eight",
 const g128 = (c) => (c[ROWS] * c[N]) / 128;
 const FORMS = {
   t2r: { module: "tree", of: "ternary", activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_t2r(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
   q8r: { module: "tree", of: "int8", activations: "seven",
-    run: (k, c, w, r0, r1) => k.matmul_q8r(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1) },
+    run: (k, c, w, r0, r1) => k.mul_mat_vec_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1) },
   ...Object.fromEntries(BLOCKS.map((of) => [`p.${of}`, product("matmul_sbr", "blocksr", of)])),
   "pp.IQ2_XXS": product("matmul_sb", "blocks", "IQ2_XXS"),
   "pp.IQ3_S": product("matmul_sb", "blocks", "IQ3_S"),
@@ -89,14 +89,14 @@ const PROMPTS = {
   ...Object.fromEntries(["IQ2_XXS", "IQ3_S", "IQ2_S", "IQ1_M", "Q2_K"].flatMap((of) => [
     [`p.${of}, token by token`, { module: "blocksr", of, activations: "eight", run: byToken(`p.${of}`), base: true }],
     [`p.${of} tile`, { module: "blocksr", of, activations: "eight", by: `p.${of}, token by token`,
-      run: (k, c, w, r0, r1) => k.matmul_sbr_tile(c[OUT], c[XQ], c[XS], w, c[AREA], c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], TYPE[of]) }],
+      run: (k, c, w, r0, r1) => k.mul_mat_sb(c[OUT], c[XQ], c[XS], w, c[AREA], c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], TYPE[of]) }],
     ...(of === "Q2_K" ? [] : [[`pw.${of} tile`, { module: "blocksr", of, activations: "eight", signed: true, by: `p.${of}, token by token`,
-      run: (k, c, w, r0, r1, scratch) => k.matmul_sbw_tile(c[OUT], c[XQ], c[XS], w, c[AREA], c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], TYPE[of], scratch) }]]),
+      run: (k, c, w, r0, r1, scratch) => k.mul_mat_sb_wide(c[OUT], c[XQ], c[XS], w, c[AREA], c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], TYPE[of], scratch) }]]),
   ])),
   "t2r tile": { module: "tree", of: "ternary", activations: "interleaved",
-    run: (k, c, w, r0, r1) => k.matmul_t2r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
+    run: (k, c, w, r0, r1) => k.mul_mat_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 3) },
   "q8r tile": { module: "tree", of: "int8", activations: "seven",
-    run: (k, c, w, r0, r1) => k.matmul_q8r_tile(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]) },
+    run: (k, c, w, r0, r1) => k.mul_mat_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]) },
 };
 const NAMES = Object.keys(FORMS), ALL = { ...FORMS, ...PROMPTS }, EVERY = Object.keys(ALL);
 const modules = { tree: "relaxed.wasm", plain: "plain.wasm", ceilings: "ceilings.wasm", blocks: "blocks.wasm", blocksr: "blocksr.wasm" };

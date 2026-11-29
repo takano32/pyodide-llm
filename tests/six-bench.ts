@@ -65,8 +65,8 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
   }
   for (const k of Object.values(kernels)) { sums(k.plain, "six_sums", wc6.get(k), w6, ws, rows * ng); sums(k.plain, "int8_sums", wc8.get(k), w8, ws, rows * ng); }
   const runs = {
-    q6r: (k) => k.relaxed.matmul_q6r(out, x, xs, w6, ws, wc6.get(k), n, 0, rows),
-    q6: (k) => k.plain.matmul_q6(out, x, xs, w6, ws, n, 0, rows),
+    q6r: (k) => k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6.get(k), n, 0, rows),
+    q6: (k) => k.plain.mul_mat_vec_q6(out, x, xs, w6, ws, n, 0, rows),
   };
   const bytes = { q6r: rows * ng * 32, q6: rows * ng * 28, q8r: rows * ng * 40 };
   // each form's output against main's, to the bit (matmul_q6r only where the two forms make the same corrections:
@@ -83,12 +83,12 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
     }
   }
   for (const [name, k] of Object.entries(kernels)) {
-    k.relaxed.matmul_q8r(expected, x, xs, w8, ws, wc8.get(k), n, 0, rows);
-    k.relaxed.matmul_q6r(out, x, xs, w6, ws, wc6.get(k), n, 0, rows);
+    k.relaxed.mul_mat_vec_q8(expected, x, xs, w8, ws, wc8.get(k), n, 0, rows);
+    k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6.get(k), n, 0, rows);
     for (let i = 0; i < rows; i++) if (F[out / 4 + i] !== F[expected / 4 + i]) throw new Error(`${name}'s matmul_q6r differs from its matmul_q8r at row ${i}`);
   }
   console.log(`${rows} x ${n}: every form's output is main's to the bit${sameSums ? "" : " (matmul_q6 only: the corrections of matmul_q6r differ, T197)"}, and each matmul_q6r is its matmul_q8r's on the widened values`);
-  runs.q8r = (k) => k.relaxed.matmul_q8r(out, x, xs, w8, ws, wc8.get(k), n, 0, rows);
+  runs.q8r = (k) => k.relaxed.mul_mat_vec_q8(out, x, xs, w8, ws, wc8.get(k), n, 0, rows);
   const time = (run, k) => { const t0 = performance.now(); for (let c = 0; c < calls; c++) run(k); return (performance.now() - t0) / calls; };
   for (let r = 0; r < rounds; r++) {
     const ms = {};

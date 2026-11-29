@@ -162,7 +162,7 @@ def backend_text(backend, disable, kernels):
 MADE = ("int8", "kv_start", "tables", "local_tables")
 PLANNED = {name: Settings._field_defaults[name] for name in Settings._fields if name not in MADE and name not in FORM}
 OWN = {"dtype": "float32", "rope_theta": 10000.0, "rope_scaling": None, "bos": BOS, "add_bos": True, "stop_tokens": (BOS,),
-       "specials": (), "kernels": None, "external": None}
+       "specials": (), "kernels": None, "backend": None}
 OPTIONS = (*FORM, *SETTINGS, *PLANNED, *OWN)
 
 
@@ -286,9 +286,9 @@ class Llama:
         rotary, parallel_residual, unturned, local, softcap, score_softcap = (planned[name] for name in (
             "rotary", "parallel_residual", "unturned", "local", "softcap", "score_softcap"))
         own = {name: options.get(name, default) for name, default in OWN.items()}
-        dtype, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, external = own.values()
-        if external is not None:
-            head = external.read(0, 28)
+        dtype, rope_theta, rope_scaling, bos, add_bos, stop_tokens, specials, kernels, backend_arg = own.values()
+        if backend_arg is not None:
+            head = backend_arg.read(0, 28)
             checkpoint = bytes(plain(head))
             if "kernels" in tuple(str(name) for name in planned["disable"]):
                 raise ValueError("Without the kernels the weights have to be in Python: load them there instead.")
@@ -319,10 +319,10 @@ class Llama:
             setattr(self, kind, getattr(dims, kind))
         suitable = suited(dims, quantized)
         kernels = load_kernels(kernels) if kernels and "kernels" not in disable and \
-            (suitable or external is not None) else None
+            (suitable or backend_arg is not None) else None
         # int8 kernels compute on the int8 weights directly: they are never widened, a quarter of the memory
         # (only forward.ts computes on them: the NumPy forward widens every matrix)
-        keep_int8 = external is not None and suitable and quantized and "int8" not in disable
+        keep_int8 = backend_arg is not None and suitable and quantized and "int8" not in disable
 
         self.arch, self.parallel_residual = arch, parallel_residual
         # T237: a rotated basis turns what every matrix reads (turned), and the embedding's row back
@@ -379,7 +379,7 @@ class Llama:
         self.rope_magnitude = rope_magnitude(rope_scaling)
         # each row as an attribute of its name: where it is, with the weights outside Python (src/runtime/forward.ts
         # reads them, and widens what has to be widened, itself), or an array
-        self.file_tensors(checkpoint, self.rows, stored, shared_weights, external is not None)
+        self.file_tensors(checkpoint, self.rows, stored, shared_weights, backend_arg is not None)
         # (T331: the tables of the layers that attend over all the positions, whose heads are the wide ones where the
         # model has such)
         tables = rope_tables(arch, self.seq_len, dims.wide_head or self.head_size, self.rotary, stored, rope_theta,
@@ -390,14 +390,14 @@ class Llama:
         self.local_cis = local_tables(self.seq_len, self.head_size, self.local["rope_theta"], rope_frequencies) \
             if self.local else None
         backend = "NumPy"
-        if external is not None:
-            if file_size(self.rows, stored) != int(external.size):
-                raise ValueError(f"The checkpoint has {int(external.size)} bytes, and its header asks for "
+        if backend_arg is not None:
+            if file_size(self.rows, stored) != int(backend_arg.size):
+                raise ValueError(f"The checkpoint has {int(backend_arg.size)} bytes, and its header asks for "
                                  f"{file_size(self.rows, stored)} as {stored}.")
             # forward.ts's forward pass, and what else its engine offers, in the reference's places
             # (the plan is made here and handed over: nothing in Python keeps it)
-            outside = self.external_forward = ExternalForward(forward_plan(dims, stored, external.read, settings._replace(
-                tables=tables, local_tables=self.local_cis)), external)
+            outside = self.external_forward = ExternalForward(forward_plan(dims, stored, backend_arg.read, settings._replace(
+                tables=tables, local_tables=self.local_cis)), backend_arg)
             backend, self._external = outside.backend, (outside.engine, outside.logits)
             for name in STEPS:
                 if hasattr(outside, name):
@@ -416,7 +416,7 @@ class Llama:
         # the sampler: the kernels' where there are kernels, in the reference's place
         if kernels and "sampler" not in disable:
             self.sampler = KernelSampler(kernels, self.vocab_size)
-        self.backend = backend_text(backend, disable, bool(kernels) or external is not None)
+        self.backend = backend_text(backend, disable, bool(kernels) or backend_arg is not None)
         self.tokenizer = Tokenizer(tokenizer, self.vocab_size, **reading)
         self.bos, self.stop_tokens, self.add_bos = bos, {int(token) for token in stop_tokens}, bool(add_bos)
         self.specials = tuple(str(special) for special in specials)  # see Tokenizer.encode()

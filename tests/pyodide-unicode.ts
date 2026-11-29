@@ -11,7 +11,7 @@ import { leave } from "./leave.ts";
 import { placePython, treeOf } from "./tree.ts";
 
 const pyodide = await loadPyodide();
-placePython(pyodide, treeOf(), ["llama2_numpy"]);
+placePython(pyodide, treeOf(), ["llm"]);
 const [python, table] = pyodide.runPython(`
 import unicodedata
 from engine.tokenizer import UNNORMALIZED_UNICODE

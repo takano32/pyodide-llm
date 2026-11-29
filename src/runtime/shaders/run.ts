@@ -94,7 +94,7 @@ import type { BlockPacking } from "./common.ts";
  * specific language governing permissions and limitations under the License.
  */
 
-// the engine's REPETITION_WINDOW (llama2_numpy.py): the penalty looks at this many of the latest tokens
+// the engine's REPETITION_WINDOW (llm.py): the penalty looks at this many of the latest tokens
 export const REPETITION_WINDOW = 64;
 // the most stop tokens settings hold (the list's models have up to 5, src/models.ts)
 export const STOPS_MOST = 8;

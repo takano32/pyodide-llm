@@ -48,7 +48,7 @@ type Tiled = { w: ArrayLike<number>; s: ArrayLike<number>; x: Float32Array; got:
 //     The activations are quantized first (QUANTIZE). subgroups: the same with ORT's subgroupShuffle path where the
 //     device's subgroups are 16 wide (Arm Valhall's), which reads the rows from the registers of the subgroup's lanes.
 // Changed from the sources for this project's weights, and why: the int8 values and their float32 scales are two
-// buffers (llama2_numpy's layout), not Q8_0's 34-byte blocks of f16 scale and 32 values, so the loaders read a group's
+// buffers (llm's layout), not Q8_0's 34-byte blocks of f16 scale and 32 values, so the loaders read a group's
 // scale from its own buffer; the weights are signed already (ORT's 8-bit ones are unsigned about 128); a group is 32
 // for the activations too (ORT's scales_a are per 128); the outputs are written one float at a time, with each row and
 // token checked and added to y where shape.add (a matrix cut in chunks of rows of any count, the residual stream),
@@ -360,7 +360,7 @@ fn main(@builtin(local_invocation_id) localId: vec3<u32>, @builtin(workgroup_id)
 // ---- T232: ternary weights (T230: Prism ML's Ternary Bonsai) on the GPU, as the checkpoint holds them: PQ2_0's
 // codes, two bits a weight (weight j of a row at bits 2 (j % 4) of byte j / 4: 0, 1, 2 for -1, 0, +1 times the scale
 // of its group of 128 along the row; 3, which no ternary file has, is +2, as src/runtime/forward/engine.ts's weightAt and
-// llama2_numpy.unpack_ternary read it), 16 weights a u32, and a float32 scale a group of 128 in a buffer of its own.
+// llm.unpack_ternary read it), 16 weights a u32, and a float32 scale a group of 128 in a buffer of its own.
 // Nothing is widened as it goes up (the 8B is 2.3 GB so and 9.2 GB as int8): a row of n weights is n / 4 bytes and
 // n / 128 scales, which is the layout of an int8 row of n / 4 weights (32 bytes of values to a scale), so gpu.ts's
 // buffers, pieces and joined matrices count bytes as they did.
@@ -429,7 +429,7 @@ fn ternary_packed(codes: u32) -> vec4<u32> {
   return (bits + vec4<u32>(0x7f7f7f7fu)) ^ vec4<u32>(0x80808080u);
 }`;
 /** JavaScript's unpacking (the checks' answer): the int8 values of ternary codes (a Uint8Array, four weights a byte),
- * as llama2_numpy.unpack_ternary and src/runtime/forward/engine.ts's weightAt read them */
+ * as llm.unpack_ternary and src/runtime/forward/engine.ts's weightAt read them */
 export function ternaryValues(packed: ArrayLike<number>) {
   const out = new Int8Array(packed.length * 4);
   for (let i = 0; i < out.length; i++) out[i] = ((packed[i >> 2] >> (2 * (i & 3))) & 3) - 1;

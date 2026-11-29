@@ -34,7 +34,7 @@ const work = path.join(root, ".tmp", "python-archive-check");
 fs.rmSync(work, { recursive: true, force: true });
 const ok = (line) => console.log(`ok: ${line}`);
 // an archive's name -> its module (the builder's own table is ARCHIVES of python_archive.py; the walk is tests/tree.ts's)
-const ARCHIVES = { "engine.zip": "llama2_numpy", "converter.zip": "llama2_convert" };
+const ARCHIVES = { "engine.zip": "llm", "converter.zip": "llama2_convert" };
 
 /** python_archive.py of this tree: the archives of a folder of sources, written into another */
 function build(sources, out) {
@@ -73,7 +73,7 @@ function entriesOf(zip) {
   const word = () => ["alpha", "beta", "gamma", "delta", "tensor", "layer", "norm", "head", "plan", "rows"][(seed = (seed * 1103515245 + 12345) >>> 0) % 10];
   const long = Array.from({ length: 30000 }, (_, i) => `${word()}_${word()} = ${word()}(${word()}, ${i % 97})\n`).join("");
   const files = {
-    "llama2_numpy.py": "import engine\n",
+    "llm.py": "import engine\n",
     "engine/__init__.py": "# the parts\n",
     "engine/b.py": "B = 2\n",
     "engine/a.py": long,
@@ -97,7 +97,7 @@ function entriesOf(zip) {
   }
   const first = build(sources, path.join(work, "made-up", "one"));
   const expected = {
-    "engine.zip": ["engine/__init__.py", "engine/a.py", "engine/b.py", "engine/deep/c.py", "llama2_numpy.py"],
+    "engine.zip": ["engine/__init__.py", "engine/a.py", "engine/b.py", "engine/deep/c.py", "llm.py"],
     "converter.zip": ["convert/__init__.py", "convert/x.py", "llama2_convert.py"],
   };
   for (const [name, names] of Object.entries(expected)) {
@@ -279,7 +279,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   // (the names as the code says them, in quotes: the comments name them too)
   assert.deepEqual(naming(/"engine\.zip"/), ["runtime"]);
   assert.deepEqual(naming(/"converter\.zip"/), ["convert"]);
-  assert.match(body(sources.runtime, /^async function init\(search *, starts *\) \{$/m), /built\("engine\.zip"\)[^]*await pyodideSteps\([^]*await placePython\(pyodide, engine, "engine\.zip"\);\s*llama2_numpy = pyodide\.pyimport\("llama2_numpy"\);/,
+  assert.match(body(sources.runtime, /^async function init\(search *, starts *\) \{$/m), /built\("engine\.zip"\)[^]*await pyodideSteps\([^]*await placePython\(pyodide, engine, "engine\.zip"\);\s*llm = pyodide\.pyimport\("llm"\);/,
     "init() asks for the engine's archive before it waits for Pyodide, and places it before it imports the engine");
   assert.equal(Object.values(sources).join("\n").match(/"converter\.zip"/g).length, 1);
   assert.match(body(sources.convert, /^async function converter\(signal *, templates *= false\) \{$/m), /"converter\.zip"/);

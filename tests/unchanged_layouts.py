@@ -4,12 +4,12 @@
 # down in four places that must agree (the rows tensor_rows() makes, the engine's *_tensors(), conversion_plan() and
 # external_tensors(), which reads the engine's order), and its sizes in a fifth (checkpoint_dtype()); the unit tests
 # walk the branches of the models they make and no others. Here every one of them answers for the same grid, through
-# the two windows (llama2_convert, llama2_numpy) and Llama itself, so that a part moved behind them is asked the same:
+# the two windows (llama2_convert, llm) and Llama itself, so that a part moved behind them is asked the same:
 #
 #   layout    tensor_rows(): the shape and the kind of every tensor, in file order (T640.8: what the converter's layout() said)
 #   places    Writer's: where each of them begins, and the checkpoint's size (checkpoint_size())
 #   dtype     checkpoint_dtype() of a file of that size
-#   engine    the plan Llama(external=) hands forward.js (tests/engine_plans.py): where every tensor is by the engine's own order (the
+#   engine    the plan Llama(backend=) hands forward.js (tests/engine_plans.py): where every tensor is by the engine's own order (the
 #             *_tensors() of the architecture), and every other key of the plan (the derived tables as a hash)
 #   external  external_tensors(): the places before the model is built (a Llama's; the others' refusal)
 #   source    conversion_plan(): the names of the Hugging Face tensors each one is made of and what is done to them
@@ -31,7 +31,7 @@ root = sys.argv[1] if len(sys.argv) > 1 else "."
 from tree import python_folder
 sys.path.insert(0, python_folder(root))
 import llama2_convert as C  # noqa: E402
-import llama2_numpy as L  # noqa: E402
+import llm as L  # noqa: E402
 from engine_plans import engine_plan  # noqa: E402  (tests/engine_plans.py: this script's neighbour, whichever tree is asked)
 
 found = {}

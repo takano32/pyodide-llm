@@ -6,7 +6,7 @@ from conftest import pack_tokenizer, tiny_vocab
 from test_convert import converted, reader, safetensors_file
 
 from llama2_convert import Safetensors, normalize, rotary_dim
-from llama2_numpy import Llama
+from llm import Llama
 
 DIM, HEADS, KV_HEADS, LAYERS, HIDDEN, VOCAB, POSITIONS = 32, 4, 2, 2, 64, 320, 24
 HEAD = DIM // HEADS

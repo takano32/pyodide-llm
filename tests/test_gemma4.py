@@ -17,7 +17,7 @@ from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 import llama2_convert
 from llama2_convert import check_config, checkpoint_form, checkpoint_size, normalize
-from llama2_numpy import FORM, GELU, LAYOUTS, Llama, form_of, tensor_rows
+from llm import FORM, GELU, LAYOUTS, Llama, form_of, tensor_rows
 from engine.layout import DOUBLE, NARROW, PROPORTIONAL, SINGLE, WIDE, Dims, double_form, wide_form
 
 MODELS = {

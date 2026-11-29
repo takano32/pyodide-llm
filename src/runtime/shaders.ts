@@ -3,7 +3,7 @@
 // with the tiled matrices of T146 (the one each device runs fastest, T147), the flash attention and the steps of a
 // layer below them. A plain ES module, which a bundler links into each of them (T367.3).
 //
-// The weights are this project's int8: values in groups of GROUP with one float32 scale each (llama2_numpy's layout),
+// The weights are this project's int8: values in groups of GROUP with one float32 scale each (llm's layout),
 // four values to a u32 as the shaders read them. Every matrix times vector: one workgroup of 64 per row, each thread a
 // word (4 weights) at a time with the stride of the workgroup, so that neighbours read neighbouring words; the partial
 // sums add up in the workgroup's memory. Rows past the most workgroups of a dimension go to its second one.

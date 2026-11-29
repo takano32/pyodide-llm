@@ -23,7 +23,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 from llama2_convert import Conversion  # noqa: E402
-from llama2_numpy import Llama  # noqa: E402
+from llm import Llama  # noqa: E402
 from conducting import Mapped, converted  # noqa: E402
 from fetching import download  # noqa: E402
 from made_up import safetensors_file, unigram  # noqa: E402

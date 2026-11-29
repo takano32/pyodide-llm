@@ -4,7 +4,7 @@
 
     python3 python_archive.py [<the folder of the sources> [<the folder to write into>]]     (src/python, src/runtime/built)
 
-    engine.zip      llama2_numpy.py and every .py of engine/       what every visit imports
+    engine.zip      llm.py and every .py of engine/       what every visit imports
     converter.zip   llama2_convert.py and every .py of convert/    fetched when a model is first converted
 
 What goes in is found by walking: a module's window and every .py under its package's folder. No list is kept (the
@@ -23,7 +23,7 @@ import zipfile
 from pathlib import Path
 
 # an archive's name -> its module's window and its package's folder
-ARCHIVES = {"engine.zip": ("llama2_numpy.py", "engine"), "converter.zip": ("llama2_convert.py", "convert")}
+ARCHIVES = {"engine.zip": ("llm.py", "engine"), "converter.zip": ("llama2_convert.py", "convert")}
 DATE = (1980, 1, 1, 0, 0, 0)  # the first date a zip can say
 
 

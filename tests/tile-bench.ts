@@ -41,7 +41,7 @@ const GO = 0, DONE = 1, NEXT = 2, FORM = 3, FIRST = 4, N = 5, ROWS = 6, COUNT = 
 const LINE = 1e-5;  // the largest error against float64 a side may have, relative to the largest |output| (float32's own is about 1e-7)
 const tiles = (k, c, w, r0, r1) => {
   const n = c[N], rows = c[ROWS], ng = n / 32;
-  k.matmul_q8r_tile(c[OUT], c[FRAMES], c[FRAMES] + n, w, w + rows * n, w + rows * n + rows * ng * 4, n, r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]);
+  k.mul_mat_q8(c[OUT], c[FRAMES], c[FRAMES] + n, w, w + rows * n, w + rows * n + rows * ng * 4, n, r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]);
 };
 // forward/threads.js's phase(): chunks of a quarter of a thread's share (T93), in fours of rows for a prompt (T159), taken in
 // turn; one thread runs the whole matrix in one call

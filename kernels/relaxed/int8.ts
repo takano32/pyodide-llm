@@ -1,5 +1,5 @@
-// relaxed/int8.ts (T644.6): the int8 products with relaxed SIMD, a token's (matmul_q8r) and a prompt's four by four
-// (matmul_q8r_tile), on the activations of quantize_x(bias = 64) and the corrections of int8_sums.
+// relaxed/int8.ts (T644.6): the int8 products with relaxed SIMD, a token's (mul_mat_vec_q8) and a prompt's four by four
+// (mul_mat_q8), on the activations of quantize_x(bias = 64) and the corrections of int8_sums.
 
 import { GS, hsum, groupSums, laneSum } from "../kernel/math";
 
@@ -14,7 +14,7 @@ import { GS, hsum, groupSums, laneSum } from "../kernel/math";
 // lane k holds the groups 4j + k: each group's sum times its scale is rounded once (before T167 each of the four
 // lanes of a group was scaled and rounded on its own, and four groups cost 4 × (convert, splat, mul, add)). A last
 // group or three take the same steps one at a time.
-export function matmul_q8r(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32): void {
+export function mul_mat_vec_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   const ng4 = ng & ~3;
   for (let i = r0; i < r1; i++) {
@@ -49,20 +49,20 @@ export function matmul_q8r(xout: usize, xq: usize, xs: usize, wq: usize, ws: usi
   }
 }
 
-// T159: matmul_q8r for count tokens of a prompt (T108) at once: token t's activations and their scales at xq + t * frame
+// T159: mul_mat_vec_q8 for count tokens of a prompt (T108) at once: token t's activations and their scales at xq + t * frame
 // and xs + t * frame (one frame a token), its outputs at xout + t * os. Four rows by four tokens a tile, where a group's
 // 32 bytes of a weight row are loaded once for the four tokens and a token's 32 bytes once for the four rows
-// (matmul_q8r loads both for every row and token). The form is that of the 4 x 4 GEMM of llama.cpp's CPU backend for
+// (mul_mat_vec_q8 loads both for every row and token). The form is that of the 4 x 4 GEMM of llama.cpp's CPU backend for
 // Q8_0 (ggml-cpu, MIT: int8 dot products of 4 rows by 4 tokens, each group's sums scaled once), not its lines: the
 // weights stay in the checkpoint's order (no repacking), and a row's four integer sums of a group, one a token, come
 // out of groupSums with the tokens in the lanes.
 //
-// Every (row, token) is matmul_q8r's number to the bit. A lane k of matmul_q8r adds the groups 4j + k in order and
+// Every (row, token) is mul_mat_vec_q8's number to the bit. A lane k of mul_mat_vec_q8 adds the groups 4j + k in order and
 // the four lanes are added in order, then the groups past the last four one at a time; so the tile takes the groups
 // 4j + k in one pass for each k (its lanes are the tokens), adds the passes in that order, then the groups past the
 // fours, each with the same float32 operations (the weight scale times the activation scale, times the group's exact
 // integer sum with the correction in it, T197). The rows past the last four and the tokens past the last four go
-// through matmul_q8r itself.
+// through mul_mat_vec_q8 itself.
 // @ts-ignore: decorator
 @inline function scalesOf(xs: usize, frame: usize, g: i32): v128 {  // the four tokens' scales of group g
   const at = xs + (<usize>g << 2);
@@ -144,7 +144,7 @@ function q8rTile(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: us
 // ahead of 12 KB and more fell out of the first cache before the tile got to it (slower than none on the 9V45). The
 // sum is there only so that the reads stay (a load whose value is not used goes away): it is stored where the tile
 // writes next.
-export function matmul_q8r_tile(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32): void {
+export function mul_mat_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws: usize, wc: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32): void {
   const rows4 = r0 + ((r1 - r0) & ~3), count4 = count & ~3;
   const outStride = <usize>os, frameStride = <usize>frame, quad = <usize>n << 2;
   for (let i = r0; i < rows4; i += 4) {
@@ -158,9 +158,9 @@ export function matmul_q8r_tile(xout: usize, xq: usize, xs: usize, wq: usize, ws
     for (; t < count4; t += 4) {
       q8rTile(xout + <usize>t * outStride, xq + <usize>t * frameStride, xs + <usize>t * frameStride, wq, ws, wc, n, i, outStride, frameStride);
     }
-    for (; t < count; t++) matmul_q8r(xout + <usize>t * outStride, xq + <usize>t * frameStride, xs + <usize>t * frameStride, wq, ws, wc, n, i, i + 4);
+    for (; t < count; t++) mul_mat_vec_q8(xout + <usize>t * outStride, xq + <usize>t * frameStride, xs + <usize>t * frameStride, wq, ws, wc, n, i, i + 4);
   }
   if (rows4 < r1) {
-    for (let t = 0; t < count; t++) matmul_q8r(xout + <usize>t * outStride, xq + <usize>t * frameStride, xs + <usize>t * frameStride, wq, ws, wc, n, rows4, r1);
+    for (let t = 0; t < count; t++) mul_mat_vec_q8(xout + <usize>t * outStride, xq + <usize>t * frameStride, xs + <usize>t * frameStride, wq, ws, wc, n, rows4, r1);
   }
 }

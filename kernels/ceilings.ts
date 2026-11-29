@@ -24,7 +24,7 @@ export function read(p: usize, bytes: usize, passes: i32): i32 {
   return i32x4.extract_lane(s, 0) ^ i32x4.extract_lane(s, 1) ^ i32x4.extract_lane(s, 2) ^ i32x4.extract_lane(s, 3);
 }
 
-// f32x4 mul + add on registers only, 8 accumulators (the form of matmul_f32 and of attention's scores): 32 multiplies
+// f32x4 mul + add on registers only, 8 accumulators (the form of mul_mat_vec_f32 and of attention's scores): 32 multiplies
 // and 32 adds a pass, and two subtracts that move x and y (so that nothing is hoisted out of the loop). Each
 // accumulator has a product of its own (w0 to w3 times x or y): with one w and one x for all 8, Binaryen merged the
 // equal f32x4.mul into one and the loop measured 1 multiply and 8 adds (T163's review; T158's 12.1 G MAC/s was that

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from engine.external import STEPS
-from llama2_numpy import REPETITION_WINDOW, ExternalForward, Sampling
+from llm import REPETITION_WINDOW, ExternalForward, Sampling
 
 
 class Engine:

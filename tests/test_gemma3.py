@@ -18,7 +18,7 @@ from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 import llama2_convert
 from llama2_convert import Safetensors, check_config, checkpoint_form, checkpoint_size, normalize
-from llama2_numpy import FORM, GELU, LAYOUTS, SILU, Llama, checkpoint_dtype, form_of, local_layers, tensor_rows
+from llm import FORM, GELU, LAYOUTS, SILU, Llama, checkpoint_dtype, form_of, local_layers, tensor_rows
 from convert.families.local import local
 from convert.plan import model_plan
 
@@ -357,7 +357,7 @@ def test_the_pages_engine_is_handed_what_a_gemma_is():
             handed.update(plan)
             return Engine
 
-    llama = Llama(None, pack_tokenizer(tiny_vocab(320)), dtype="int8", external=External, **options_of(config))
+    llama = Llama(None, pack_tokenizer(tiny_vocab(320)), dtype="int8", backend=External, **options_of(config))
     assert llama.backend == "test" and handed["arch"] == "gemma3" and handed["activation"] == "gelu"
     assert [(layer["window"], layer["local"]) for layer in handed["layers"]] == \
         [(4, True), (4, True), (0, False), (4, True), (4, True), (0, False)]

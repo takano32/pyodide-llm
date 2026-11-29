@@ -15,10 +15,10 @@ import { COUNT, KV_START, GEN, NUDGES } from "./lines.ts";
 const root = new URL("../../", import.meta.url).pathname;
 
 const PYTHON = `
-import base64, gc, struct, numpy as np, llama2_numpy, llama2_convert
+import base64, gc, struct, numpy as np, llm, llama2_convert
 import engine.tensors
 from engine.dtypes import KINDS
-from llama2_numpy import Llama, external_tensors
+from llm import Llama, external_tensors
 
 def read_in_place(read):
     """T334.5: a table every layer reads a row of (a Gemma 4's, engine/layout.py's ROWS), held as the file has it: views
@@ -280,7 +280,7 @@ function cpuName() {
   const cpus = os.cpus();
   return `${cpus[0]?.model ?? "unknown"} × ${cpus.length}`;
 }
-// the plan forward.js gets from Python (the vocabulary in Pyodide's globals), recorded: Llama(external=) with a start()
+// the plan forward.js gets from Python (the vocabulary in Pyodide's globals), recorded: Llama(backend=) with a start()
 // that keeps it, and the case the browser runs. checkpoint: its bytes, or (T334.5) the file that holds them, read a
 // stretch at a time and served from where it is
 function caseOf(py, directory, id, options, reference, checkpoint) {
@@ -305,7 +305,7 @@ function caseOf(py, directory, id, options, reference, checkpoint) {
       return { backend: "recorded", bind() {}, forward() {}, release() {} };
     },
   });
-  py.runPython(`Llama(None, vocabulary, kernels="simdkernel.so", external=recorder, **OPTIONS).release()`);
+  py.runPython(`Llama(None, vocabulary, kernels="simdkernel.so", backend=recorder, **OPTIONS).release()`);
   plan.kv_start = KV_START;
   // T156: a Llama of int8 whose steps the GPU takes goes on the GPU alone too: where its tensors are from its header
   // (T226: Qwen2 and Qwen3 with it; T232: and of ternary weights, T634.3 of binary ones; T271.4: and a Qwen3.5, whose form the GPU alone's plan

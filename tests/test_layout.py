@@ -9,9 +9,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from engine_plans import engine_plan  # noqa: E402
 
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 from llama2_convert import Writer, checkpoint_size, conversion_plan  # noqa: E402
-from llama2_numpy import (ATTENDING, EVERY, FORM, MATRIX, QUANTIZED, STATEFUL, TABLE, VECTOR, Dims, Row, after,  # noqa: E402
+from llm import (ATTENDING, EVERY, FORM, MATRIX, QUANTIZED, STATEFUL, TABLE, VECTOR, Dims, Row, after,  # noqa: E402
                           checkpoint_dtype, external_tensors, file_size, kind_of, placed, suited, tensor_rows)
 
 LINEAR = {"every": 4, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 128, "conv": 4}
@@ -77,12 +77,12 @@ def test_a_quantized_file_keeps_its_vectors_in_float32_and_no_table(name, header
 
 @cases
 def test_the_engine_holds_every_row_where_the_writer_puts_it(name, header, form, more):
-    """Llama(external=), external_tensors() and the converter's Writer read the same rows: the same places."""
+    """Llama(backend=), external_tensors() and the converter's Writer read the same rows: the same places."""
     rows = tensor_rows(header, form)
     for dtype in DTYPES:
         sink = type("Sink", (), {"open": lambda *_: None, "write": lambda *_: None})()
         written = {row.name: (offset, tuple(shape)) for row, (offset, shape) in zip(rows, ((place.offset, place.row.shape) for place in Writer(None, header, dtype, form, sink=sink).places))}
-        plan = engine_plan(llama2_numpy, header, dtype, form, more, checkpoint_size(header, dtype, form))
+        plan = engine_plan(llm, header, dtype, form, more, checkpoint_size(header, dtype, form))
         held = {name: (tensor["offset"], tuple(tensor["shape"])) for name, tensor in plan["tensors"].items()}
         # the engine's tables are the file's in float32 alone; a model with no classifier of its own has its embedding twice
         expected = {row.name: written[row.name] for row in rows if kind_of(row, dtype) and (row.role != TABLE or dtype == "float32")}
@@ -110,9 +110,9 @@ def test_a_layout_is_made_of_another_and_a_row_without_a_source_is_refused(monke
     header, form = [256, 768, 4, 8, 4, 2048, 320], {"arch": "twice normed"}
 
     def twice_normed(d):
-        return after(llama2_numpy.LAYOUTS["llama"].rows(d), "wo", d.stack("post_norm", VECTOR, EVERY, d.dim))
+        return after(llm.LAYOUTS["llama"].rows(d), "wo", d.stack("post_norm", VECTOR, EVERY, d.dim))
 
-    monkeypatch.setitem(llama2_numpy.LAYOUTS, "twice normed", llama2_numpy.LAYOUTS["llama"]._replace(rows=twice_normed))
+    monkeypatch.setitem(llm.LAYOUTS, "twice normed", llm.LAYOUTS["llama"]._replace(rows=twice_normed))
     # (T393: and the family that stands for it in the converter, a Llama's: one of no family is refused there now)
     from convert import families
     monkeypatch.setitem(families.LAYOUTS, "twice normed", families.LLAMA)
@@ -138,7 +138,7 @@ def test_a_packed_dtype_needs_rows_of_whole_groups_wherever_it_is_asked():
         with pytest.raises(ValueError, match=words):
             external_tensors(header, dtype)
         with pytest.raises(ValueError, match=words):
-            engine_plan(llama2_numpy, header, dtype, {}, {}, checkpoint_size(header, dtype))
+            engine_plan(llm, header, dtype, {}, {}, checkpoint_size(header, dtype))
         with pytest.raises(ValueError, match="not a llama2.c checkpoint"):
             checkpoint_dtype(header, checkpoint_size(header, dtype))
     assert any(row.role == MATRIX for row in rows) and placed([Row("", MATRIX, (4, 64))], "int6")[0].size == 8 * 28

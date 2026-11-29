@@ -5,7 +5,7 @@ import struct
 
 from engine.tokenizer import CHARSMAP
 
-UNMATCHABLE = -1e9  # control, unknown and byte pieces must never match user text: llama2_numpy.py skips such scores
+UNMATCHABLE = -1e9  # control, unknown and byte pieces must never match user text: llm.py skips such scores
 
 
 class Later(ValueError):
@@ -43,7 +43,7 @@ def tokenizer_bin(pieces, vocab_size, spaces=True, charsmap=b""):
     """llama2.c's tokenizer.bin from (text, score, matchable) pieces. spaces: a sentencepiece vocabulary writes a space
     as U+2581, which the engine's pieces spell " ". A byte-level one writes it as its byte's character (Ġ), and a
     U+2581 there is an added token's own (DeepSeek's <｜begin▁of▁sentence｜>), kept as it is (T143). charsmap: a
-    sentencepiece model's precompiled_charsmap, its normalizer, which goes after the pieces (T216; llama2_numpy's
+    sentencepiece model's precompiled_charsmap, its normalizer, which goes after the pieces (T216; llm's
     Charsmap reads it, and llama2.c's reader stops at the last piece)."""
     rows = [(score if matchable else UNMATCHABLE, (text.replace("▁", " ") if spaces else text).encode("utf-8"))
             for text, score, matchable in pieces]
@@ -339,7 +339,7 @@ def tokenizer_json_charsmap(tokenizer):
     return b""
 
 
-# The engine writes these out by hand (llama2_numpy.pretokenize), so only the patterns it knows are accepted.
+# The engine writes these out by hand (llm.pretokenize), so only the patterns it knows are accepted.
 PRETOKENIZERS = {
     r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+": "llama3",
     r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+": "qwen",
@@ -349,10 +349,10 @@ PRETOKENIZERS = {
 
 
 # T254: MiniCPM5's two Splits (openbmb/MiniCPM5-1B's tokenizer.json): the numbers cut off three at a time, then Llama
-# 3's pattern with \p{N}+ on each piece, and a ByteLevel that splits no more. llama2_numpy.pretokenize's "minicpm5"
+# 3's pattern with \p{N}+ on each piece, and a ByteLevel that splits no more. llm.pretokenize's "minicpm5"
 # T340: Spark-X2.5's three (XHToken/Spark-X2.5-1.7B's tokenizer.json): the numbers three at a time, the ideographs and
 # the kana, and a pattern of letters, punctuation and symbols; then Digits(individual_digits) and the ByteLevel.
-# llama2_numpy.pretokenize's "spark2_5". Each with the steps that follow its Splits, by their types
+# llm.pretokenize's "spark2_5". Each with the steps that follow its Splits, by their types
 STAGED_PRETOKENIZERS = {
     (r"\p{N}{1,3}",
      r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}+| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"):

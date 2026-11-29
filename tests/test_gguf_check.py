@@ -13,7 +13,7 @@ from test_convert import hugging_face, safetensors_file
 from test_gguf import gguf_file, other_gguf, the_other
 
 import gguf_check
-from llama2_numpy import rope_frequencies
+from llm import rope_frequencies
 
 EPS = ("llama.attention.layer_norm_rms_epsilon", 6, 1e-5)
 LLAMA3 = {"rope_type": "llama3", "factor": 8.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0,

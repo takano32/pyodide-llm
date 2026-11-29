@@ -11,7 +11,7 @@ py.globals.set("rounds", rounds);
 const lines = py.runPython(`
 import time
 import numpy as np
-import llama2_convert, llama2_numpy
+import llama2_convert, llm
 
 readers = llama2_convert.kernel_readers("simdkernel.so")
 rng = np.random.default_rng(3)

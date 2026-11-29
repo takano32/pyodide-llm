@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))  # quantize.py
 (ROOT / ".tmp").mkdir(exist_ok=True)
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(ROOT / ".tmp"))
 
-import llama2_numpy  # noqa: E402
+import llm  # noqa: E402
 # the made-up models are tests/made_up.py's (T357.2): the tests take them from here as they always did
 from made_up import (FOLDED, basis, folded, gemma3_model, lfm2_model, pack_checkpoint, pack_tokenizer, qwen35_model, rope_tables,  # noqa: E402, F401
                      synthetic_weights, tiny_vocab)
@@ -67,7 +67,7 @@ def charsmap(mapping):
     """A sentencepiece precompiled_charsmap for {text: its normalized text} (T216): the length of a Darts-clone double
     array, the array, and the normalized texts, each ended by a NUL. Built here the simple way (each node takes the
     first base no other node has and whose children's places are free; a unit: bit 31 a value, bits 0-7 its label,
-    bit 8 a leaf below, bits 10 up the offset to its base), which llama2_numpy.Charsmap walks as Darts-clone does."""
+    bit 8 a leaf below, bits 10 up the offset to its base), which llm.Charsmap walks as Darts-clone does."""
     trie, texts = {}, bytearray()
     for key, normal in mapping.items():
         node = trie
@@ -128,10 +128,10 @@ def vocabulary_conversion(tokenizer, name, vocab_size, tokenizer_config=None, **
 
 def tiny_tokenizer(kind="bpe", nfkc=False):
     pieces = tiny_vocab(320)
-    return llama2_numpy.Tokenizer(pack_tokenizer(pieces), len(pieces), kind=kind, nfkc=nfkc)
+    return llm.Tokenizer(pack_tokenizer(pieces), len(pieces), kind=kind, nfkc=nfkc)
 
 
-def detokenize(tokenizer, tokens, bos=llama2_numpy.BOS):
+def detokenize(tokenizer, tokens, bos=llm.BOS):
     """Join the pieces the way generate() does: the first one loses the dummy prefix."""
     out, previous = [], bos
     for token in tokens:

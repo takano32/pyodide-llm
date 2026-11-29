@@ -17,8 +17,8 @@ import type { Adapter, Compiled } from "../forward.ts";
 
 // (T368.3: these two are there once the runtime is ready, which every load waits for: their types say that state.
 // forward.ts may not come, no WebAssembly SIMD or its file gone: forwardModule is undefined then, and jsKernels null)
-export let pyodide: Pyodide, llama2_numpy: EngineWindow;
-// the WASM SIMD kernels that llama2_numpy.py loads with ctypes (the sampling, a conversion's quantizer and readers):
+export let pyodide: Pyodide, llm: EngineWindow;
+// the WASM SIMD kernels that llm.py loads with ctypes (the sampling, a conversion's quantizer and readers):
 // their path in Pyodide's file system, or undefined
 export let pythonKernels: string | undefined;
 // T93: the forward pass in JavaScript (forward.ts) and its kernels, compiled once
@@ -81,7 +81,7 @@ function askAdapter(): Promise<void> {
   });
 }
 
-// The WASM SIMD kernels (kernels/*.ts), which llama2_numpy.py loads with ctypes. They are optional: without
+// The WASM SIMD kernels (kernels/*.ts), which llm.py loads with ctypes. They are optional: without
 // them, or with ?kernel=off, NumPy does the math, several times slower. They are read even with ?kernel=off: the
 // switches say what is used (request.ts's switchesNow()), and the benchmark's rounds with the kernels need them there (T119: its
 // "everything" round sampled on NumPy after the page's switch had turned them off, and said nothing).
@@ -185,7 +185,7 @@ async function init(search: string, starts: Starts) {
   pyodide = await pyodideSteps(version, starts.pyodide);
 
   await placePython(pyodide, engine, "engine.zip");
-  llama2_numpy = pyodide.pyimport("llama2_numpy");
+  llm = pyodide.pyimport("llm");
 
   await placeKernels();
   // T93: the forward pass runs in forward.ts, on the plain build of the same kernels (simdkernel.so stays for the

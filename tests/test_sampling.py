@@ -9,7 +9,7 @@ import pytest
 
 from engine.external import ON_GPU
 from engine.sampler import NARROWING
-from llama2_numpy import REPETITION_WINDOW, ExternalForward, KernelSampler, NumpySampler, Sampling
+from llm import REPETITION_WINDOW, ExternalForward, KernelSampler, NumpySampler, Sampling
 from test_parts import VOCAB, Numbers, kernels_in_numpy, some_logits
 
 # the page's names (src/page/settings.ts sends them, the URL has them) and what each is when nobody says: a second

@@ -14,7 +14,7 @@ from test_convert import converted, hugging_face, reader, safetensors_file
 
 import llama2_convert
 from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
-from llama2_numpy import Llama, rope_frequencies
+from llm import Llama, rope_frequencies
 
 NAMES = {"model.embed_tokens.weight": "token_embd.weight", "model.norm.weight": "output_norm.weight",
          "lm_head.weight": "output.weight"}
@@ -836,7 +836,7 @@ def test_the_padding_of_a_gguf_vocabulary_is_empty_as_the_safetensors_path_pads(
     """T143 (T136's review): llama.cpp pads a vocabulary up to its size with unused pieces ([PAD151665] ..., type 5),
     which the safetensors path writes as empty text: the same tokenizer.bin now, which was spelling them out when
     chosen. Its control tokens (type 3) are the special ones, its user-defined ones (type 4) the added ones."""
-    from llama2_numpy import Tokenizer
+    from llm import Tokenizer
     # nine tenths of the vocabulary or more, or the converter takes it for another model's
     tokens = ["a", "b", "ab", *(f"w{i}" for i in range(15)), "<|endoftext|>", "<think>", "[PAD20]", "[PAD21]"]
     kinds = [1] * 18 + [3, 4, 5, 5]

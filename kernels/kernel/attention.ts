@@ -1,4 +1,4 @@
-// kernel/attention.ts (T356): the rotation of q and k (rope) and the attention of one token over the layer's cache,
+// kernel/flash_attn.ts (T356): the rotation of q and k (rope) and the flash_attn of one token over the layer's cache,
 // of float32 keys and values or of float16 ones (kernel/halves.ts widens them); T612: and with its scores capped.
 
 import { hsum, fexp, vexp, largest } from "./math";
@@ -20,27 +20,27 @@ export function rope(v: usize, fcr: usize, fci: usize, nh: i32, hs: i32, rot: i3
 }
 
 // kc / vc: this layer's cache laid out [seq][nkv * hs] (NOT the NumPy forward's [kv heads][seq][hs]);
-// att: scratch of at least nh * (pos + 1) floats. Grouped-query attention: nh / nkv query heads share one kv head.
+// att: scratch of at least nh * (pos + 1) floats. Grouped-query flash_attn: nh / nkv query heads share one kv head.
 // The cache is walked position by position, all heads of a row at once: a head at a time meant nh strided passes
 // over a cache that does not fit the caches of the CPU (12 layers of it), which cost more than the arithmetic.
 // heads h0..h1 of nh (T109: the software threads take heads as they take rows of a matmul). Every head is computed
 // alone, the same whatever the range, so the numbers do not depend on how the heads are shared out.
-export function attention(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
+export function flash_attn(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
   attentionOf<f32, Plain>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0);
 }
 // T110: the same over a cache of float16 keys and values (half the bytes to read, the longer the context the more
 // that is). Each is widened to the float32 it stands for, exactly, and then everything is as above: the numbers are
-// those of attention() on the widened cache.
-export function attention_f16(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
+// those of flash_attn() on the widened cache.
+export function flash_attn_f16(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32): void {
   attentionOf<u16, Plain>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, 0);
 }
 // T612: the two of them with the scores capped before the softmax, cap * tanh(score / cap) (a Gemma 2's
 // attn_logit_softcapping), cap > 0. Kernels of their own, so that the two above are the same instructions as before
 // (the cap is a type here: AssemblyScript folds no branch of an argument, AGENTS.md)
-export function attention_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
+export function flash_attn_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
   attentionOf<f32, Capped>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap);
 }
-export function attention_f16_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
+export function flash_attn_f16_capped(out: usize, q: usize, kc: usize, vc: usize, att: usize, pos: i32, nh: i32, nkv: i32, hs: i32, h0: i32, h1: i32, cap: f32): void {
   attentionOf<u16, Capped>(out, q, kc, vc, att, pos, nh, nkv, hs, h0, h1, cap);
 }
 // (whether the scores are capped, as attentionOf's second type)

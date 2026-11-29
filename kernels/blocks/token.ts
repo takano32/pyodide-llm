@@ -1,4 +1,4 @@
-// blocks/token.ts (T363.4): one token's rows of llama.cpp's blocks, matmul_sb and matmul_sbr (the same numbers, with
+// blocks/token.ts (T363.4): one token's rows of llama.cpp's blocks, mul_mat_vec_sb and mul_mat_vec_sb (the same numbers, with
 // relaxed SIMD and without), and sums_x, what its activations need. blocks/types.ts has what a type is and the
 // arithmetic; T363.1's form "rb3" (docs/notes/t363.1-saluki-kernel-forms-2026-10-13.md).
 import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, V_POWERS3, V_POWERS4, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Plain, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, pairSums, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
@@ -156,16 +156,10 @@ import { hsum, groupSums } from "../kernel/math";
   else if (kind == Q6_K) rowsOfKind<K6, R>(xout, xq, xs, w, tab, n, r0, r1, bits, first, three, fifteen);
 }
 /** One token: xout[i] = the dot product of row i of w (n weights in blocks of `type`) and the activations at xq, xs,
- * for rows r0 to r1. Without relaxed SIMD; matmul_sbr's numbers to the bit. */
-export function matmul_sb(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, type: i32): void {
+ * for rows r0 to r1. Without relaxed SIMD; mul_mat_vec_sb's numbers to the bit. */
+export function mul_mat_vec_sb(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, type: i32): void {
   rowsOf<Plain>(xout, xq, xs, w, tab, n, r0, r1, type);
 }
-export function matmul_sbr(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, type: i32): void {
-  rowsOf<Relaxed>(xout, xq, xs, w, tab, n, r0, r1, type);
-}
-
-// ---- what a token's activations need besides quantize_x(xq, xs, x, n, 0): after their n / 32 scales at xs, the int16
-// sums of each 16 of the n int8 at xq (n / 16 of them), then of each 8 (n / 8). n: a multiple of 32.
 export function sums_x(xs: usize, xq: usize, n: i32): void {
   const sums16 = xs + (<usize>(n >> 5) << 2), sums8 = sums16 + (<usize>(n >> 4) << 1);
   for (let g = 0; g < n >> 5; g++) {
@@ -180,4 +174,4 @@ export function sums_x(xs: usize, xq: usize, n: i32): void {
   }
 }
 
-export { scales4, dot16, sums4, sevensM, minimums4, scaled, blockOf, rowsOf };
+export { scales4, dot16, sums4, sevensM, minimums4, scaled, blockOf, rowsOf, Relaxed };

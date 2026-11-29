@@ -2,7 +2,7 @@
 # their columns of the int8 classifier widened to float32, which the kernel forward multiplies separately.
 import numpy as np
 
-from llama2_numpy import OUTLIER_CHANNELS, OUTLIER_RATIO, outlier_channels, outlier_columns
+from llm import OUTLIER_CHANNELS, OUTLIER_RATIO, outlier_channels, outlier_columns
 
 
 def test_the_columns_are_those_of_the_widened_classifier():

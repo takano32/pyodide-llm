@@ -119,7 +119,7 @@ def made_up(directory):
     """A made-up model as <directory>/page.{bin,tokenizer.bin,json} and its references in <directory>."""
     import subprocess
 
-    from llama2_numpy import Llama
+    from llm import Llama
     from reference_27b import save_run
     directory = Path(directory)
     (directory / "f32").mkdir(parents=True, exist_ok=True)

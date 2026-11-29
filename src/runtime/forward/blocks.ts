@@ -15,7 +15,7 @@ export function blockTables({ k, relaxed, alloc, memory, base, tensors, partsOf,
   const tables = alloc(BLOCK_TABLES);
   if (!tensors.codebooks || k.sb_tables(tables, base + tensors.codebooks.offset) !== BLOCK_TABLES) throw new Error("The kernels of llama.cpp's blocks did not make their tables of this checkpoint.");
   let spread = 0;
-  if (relaxed?.matmul_sbw_tile && (signed ?? signedDots(memory, relaxed, alloc(64)))) {
+  if (relaxed?.mul_mat_sb_wide && (signed ?? signedDots(memory, relaxed, alloc(64)))) {
     const widest = Math.max(...Object.values(tensors).filter((t) => partsOf(t).some(({ kind }) => packingOf(kind)?.tabled !== undefined)).map((t) => t.shape[t.shape.length - 1]));
     spread = alloc(SPREAD_THREADS * spreadBytes(widest));
   }
@@ -23,7 +23,7 @@ export function blockTables({ k, relaxed, alloc, memory, base, tensors, partsOf,
 }
 
 // Whether the relaxed dot product of this engine multiplies signed bytes by signed bytes exactly, for every pair of
-// bytes: what matmul_sbw_tile needs (kernels/README.md; arm64's does, x86's takes the second for unsigned). at: 48 bytes
+// bytes: what mul_mat_sb_wide needs (kernels/README.md; arm64's does, x86's takes the second for unsigned). at: 48 bytes
 function signedDots(memory: WebAssembly.Memory, r: Kernels, at: number) {
   const I8 = new Int8Array(memory.buffer), I32 = new Int32Array(memory.buffer);
   for (let x = -128; x < 128; x++) {

@@ -910,7 +910,7 @@ def rope_factors(config, width):
     """What llama.cpp writes as rope_freqs.weight: how many times slower each pair of a head turns under
     config.json's rope_scaling, from the engine's own rope_frequencies() (so the check is that the table the page
     makes is the GGUF's)."""
-    from llama2_numpy import rope_frequencies
+    from llm import rope_frequencies
 
     theta = float(config.get("rope_theta", 10000.0))
     return rope_frequencies(width, theta) / rope_frequencies(width, theta, config.get("rope_scaling"))
@@ -1177,7 +1177,7 @@ def check_tensors(gguf_path, directory, original_vocabulary=False):
 
 
 def check_logits(a, b, text_file, count):
-    from llama2_numpy import Llama
+    from llm import Llama
 
     def load(out):
         return Llama(np.memmap(f"{out}.bin", dtype=np.uint8, mode="r"), Path(f"{out}.tokenizer.bin").read_bytes(),

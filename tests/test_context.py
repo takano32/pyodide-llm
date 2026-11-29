@@ -13,7 +13,7 @@ from test_gpt2 import POSITIONS, gpt2_model
 from test_phi3 import LONGROPE
 
 from llama2_convert import Conversion
-from llama2_numpy import Llama
+from llm import Llama
 
 SEQ_LEN = 64  # the made-up Llama's max_position_embeddings
 UNIGRAM = json.dumps({"added_tokens": [], "model": {"type": "Unigram", "unk_id": 0, "vocab":

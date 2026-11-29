@@ -31,7 +31,7 @@ const ROUNDS = 11, WARM = 2, TINY = 1000, MOST_BYTES = 2 << 20;
 export function pairsChosen({ relaxed, memory, alloc, base, tensors, direct, clock, pairs }:
   { relaxed: Kernels | null; memory: WebAssembly.Memory; alloc(bytes: number): number; base: number; tensors: Plan["tensors"];
     direct: boolean; clock: () => number; pairs: boolean | undefined }) {
-  if (!relaxed?.matmul_t2x || direct) return false;
+  if (!relaxed?.mul_mat_vec_t2_i16 || direct) return false;
   // the ternary matrices as the file holds them (a stack of matrices of one packing: its first layer)
   const ternary = Object.values(tensors).filter((t) => t && packingOf(t.kind)?.jobs.pairs !== undefined && t.shape.length >= 2);
   if (!ternary.length) return false;
@@ -43,7 +43,7 @@ export function pairsChosen({ relaxed, memory, alloc, base, tensors, direct, clo
   // the activations (their codes, and after them their scales and sums: what interleave() leaves) and the outputs: zero,
   // which the kernels take as fast as any
   const xq = alloc(n), xs = alloc((n / 32) * 8), out = alloc(taken * 4), w = base + widest.offset, s = base + widest.scales;
-  const kernels = [relaxed.matmul_t2r, relaxed.matmul_t2x];
+  const kernels = [relaxed.mul_mat_vec_t2, relaxed.mul_mat_vec_t2_i16];
   const call = (which: number) => kernels[which](out, xq, xs, w, s, n, 0, taken, 3);
   for (let i = 0; i < TINY; i++) for (const kernel of kernels) kernel(out, xq, xs, w, s, 128, 0, 1, 3);
   for (let i = 0; i < WARM; i++) { call(0); call(1); }

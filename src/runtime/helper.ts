@@ -24,7 +24,7 @@ const { memory, plain, relaxed, share, wide = false, blocks } = await started;
 const imports = { env: { memory } };
 const instance = (module: WebAssembly.Module) => new WebAssembly.Instance(module, imports).exports;
 const k = addressed(blocks ? { ...instance(plain), ...instance(blocks.plain) } : instance(plain), wide);
-const r = relaxed ? addressed(blocks?.relaxed ? { ...instance(relaxed), ...instance(blocks.relaxed) } : instance(relaxed), wide) : null;
+const r = relaxed ? addressed(blocks?.relaxed ? { ...instance(relaxed), ...instance(blocks.relaxed) } : instance(relaxed), wide, true) : null;
 const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
 const table = new Float64Array(memory.buffer, JOB_TABLE, BATCH * JOB);  // the jobs, in float64 (jobs.ts)
 const runRows = runner(k, r, share);

@@ -44,7 +44,7 @@ const ok = (line) => {
     },
   };
   run("forwardModule = stand.forward; jsKernels = { relaxed: true }; wideKernels = { plain: {}, shared: null }; " +
-    "llama2_numpy = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);");
+    "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);");
   const QWEN32B = [5120, 27648, 64, 40, 8, 152064, 32768];
   const refused = await failure(Promise.resolve().then(() => context.weightsBuffer(34.8e9, QWEN32B, { dtype: "int8", bias: true })));
   assert.match(refused?.error.message ?? "", /too large for a web page: it needs about \d+ GB of memory, and a browser gives a page 16 GB at most\./);
@@ -103,7 +103,7 @@ const ok = (line) => {
   const HEADER = [288, 768, 6, 6, 6, 32000, 256], OPTIONS = { dtype: "int8" };
   const rounds = [[], ["kernels"], ["int8", "relaxed", "sampler", "kv16"], ["relaxed", "sampler", "kv16"]];
   run("sharedKernels = {}; jsKernels = { relaxed: true }; wideKernels = undefined; roundBegan([]); threadsRequest = undefined; " +
-    "llama2_numpy = { KV_START: 256, OUTLIER_CHANNELS: 8 }");
+    "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }");
   context.crossOriginIsolated = true;
   try {
     const footprintOf = (without) => forward.footprint(HEADER, size, { ...OPTIONS, int8: !without.includes("int8"), relaxed: !without.includes("relaxed"),
@@ -218,7 +218,7 @@ const ok = (line) => {
     let loads = 0;
     try {
       run("sharedKernels = {}; jsKernels = { relaxed: true }; wideKernels = undefined; threadsRequest = undefined; " +
-        "llama2_numpy = { KV_START: 256, OUTLIER_CHANNELS: 8 }");
+        "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }");
       for (const [at, entry] of sited.entries()) {
         const header = headers[at], options = { dtype: "float32", ...entry.options };
         if (!header) continue;

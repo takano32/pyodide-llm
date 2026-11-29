@@ -26,11 +26,11 @@ export function gatedFfn({ plan, eps, k, floats, matrix, at, S, matmuls }: Core)
     const { m: [w1, w2, w3], at: a, hidden } = layers[l];
     matmuls(xb, count, [[w1, hb, S, a], [w3, hb2, S, a]]);
     for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, hidden);
-    if (sub) for (let t = 0; t < count; t++) k.rmsnorm(hb + t * S, hb + t * S, sub + l * HD, hidden, eps);
+    if (sub) for (let t = 0; t < count; t++) k.rms_norm(hb + t * S, hb + t * S, sub + l * HD, hidden, eps);
     matmuls(hb, count, [[w2, xb2, S, a]]);
     for (let t = 0; t < count; t++) {
-      if (post) k.rmsnorm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
-      k.add_inplace(x + t * S, xb2 + t * S, dim);
+      if (post) k.rms_norm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
+      k.add(x + t * S, xb2 + t * S, dim);
     }
   };
 }
@@ -46,8 +46,8 @@ export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn
     for (let t = 0; t < count; t++) k.gelu(hb + t * S, hb + t * S, b1 + l * HD, hidden);
     matmuls(hb, count, [[w2, xb2, S, l]]);
     for (let t = 0; t < count; t++) {
-      k.add_inplace(x + t * S, xb2 + t * S, dim);
-      k.add_inplace(x + t * S, b2 + l * D, dim);
+      k.add(x + t * S, xb2 + t * S, dim);
+      k.add(x + t * S, b2 + l * D, dim);
     }
   };
 }

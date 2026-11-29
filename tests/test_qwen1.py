@@ -10,7 +10,7 @@ from test_convert import converted, reader, safetensors_file
 from convert.vocabulary import vocabulary_of
 from engine.tokenizer import Tokenizer
 from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
-from llama2_numpy import Llama
+from llm import Llama
 
 
 def _rmsnorm(x, w, eps):

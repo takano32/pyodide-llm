@@ -1,5 +1,5 @@
 // rotate-check.ts (T237): the two kernels of the rotated basis (kernels/kernel.ts: rotate, unrotate) against the
-// same arithmetic written out here in the order llama2_numpy.hadamard() computes in (times 1 / sqrt(block), then the
+// same arithmetic written out here in the order llm.hadamard() computes in (times 1 / sqrt(block), then the
 // sums and differences of values 1, 2, 4, ... apart), to the bit: every number is one float32 product, sum or
 // difference, which Math.fround follows. Node and the compiled kernels alone, under a second: the light suite runs it
 // (tests/smoke.ts holds the kernels to NumPy itself, on Pyodide).
@@ -16,7 +16,7 @@ let seed = 237;
 const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
 const random = () => f((next() % 20001) / 10000 - 1);
 
-// the transform of block values of v from at, in place: llama2_numpy.hadamard()'s passes
+// the transform of block values of v from at, in place: llm.hadamard()'s passes
 function butterflies(v, at, block) {
   for (let half = 1; half < block; half *= 2) {
     for (let i = 0; i < block; i += 2 * half) {
@@ -104,4 +104,4 @@ for (const [file, wide] of [["simdkernel_plain.wasm", false], ["simdkernel_plain
       `(${(best * 1e6 / n).toFixed(2)} ns a value, ${(best * 1e6 / 5).toFixed(0)} ns a block)`);
   }
 }
-console.log(`ok: rotate and unrotate are the same float32 arithmetic as llama2_numpy.hadamard(), to the bit (${checked} calls)`);
+console.log(`ok: rotate and unrotate are the same float32 arithmetic as llm.hadamard(), to the bit (${checked} calls)`);

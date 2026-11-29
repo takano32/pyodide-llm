@@ -14,7 +14,7 @@ import pytest
 import engine.model
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from engine import generation
-from llama2_numpy import (NOT_FINITE, REPETITION_WINDOW, ExternalForward, KernelSampler, Llama,
+from llm import (NOT_FINITE, REPETITION_WINDOW, ExternalForward, KernelSampler, Llama,
                           NumpySampler, Sampling, greedy)
 
 VOCAB = 300
@@ -224,7 +224,7 @@ def test_a_model_outside_runs_by_what_its_engine_offers():
     assert reference.prompt_block() == engine.model.PROMPT_BLOCK and reference.token_block() == 0
     # an engine that offers the forward pass alone
     outside = Outside(checkpoint)
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     part = llama.external_forward
     assert isinstance(part, ExternalForward) and part.engine is outside.engine and llama.backend == "outside"
     assert vars(llama)["forward"] is part.forward and llama.forward_many is None and llama.gpu_steps is None
@@ -235,14 +235,14 @@ def test_a_model_outside_runs_by_what_its_engine_offers():
     assert outside.engine.asked == [("forward", 5, 3, True), ("forward", 5, 4, False)]
     # one that takes a prompt's blocks, with and without a size of its own
     outside = Outside(checkpoint, ("blocks",))
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     llama.forward_many((1, 2, 3), 9)
     assert outside.engine.asked == [("many", [1, 2, 3], 9)] and llama.prompt_block() == 7
-    llama = Llama(None, tokenizer, external=Outside(checkpoint, ("blocks without a size",)))
+    llama = Llama(None, tokenizer, backend=Outside(checkpoint, ("blocks without a size",)))
     assert llama.forward_many is not None and llama.prompt_block() == engine.model.PROMPT_BLOCK
     # one that takes steps on the GPU: the window of the history and its length, and its ids as Python's integers
     outside = Outside(checkpoint, ("steps",))
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     assert llama.token_block() == 4 and llama.forward_many is None
     history = list(range(100))
     outside.engine.answer = np.array([4, 5, 6], dtype=np.int32)
@@ -258,7 +258,7 @@ def test_a_step_the_gpu_gives_back_is_none_and_the_cpu_takes_it():
     forward() and the sampler."""
     checkpoint, tokenizer = files()
     outside = Outside(checkpoint, ("steps",))
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     llama.stop_tokens = {-1}
     assert llama.gpu_steps(Sampling(), None)(1, 0, [1], 4, [1]) is None
     outside.engine.asked.clear()
@@ -275,7 +275,7 @@ def test_the_gpus_steps_are_told_how_many_of_the_history_were_sampled(prompt):
     after gpu_steps() is made), and again from 0 in the next generation"""
     checkpoint, tokenizer = files()
     outside = Outside(checkpoint, ("late steps",))
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     llama.stop_tokens = {-1}
     # (the next generation's prompt is longer: a first step kept from the one before would be the wrong one)
     for prompt in (prompt, prompt + " b a"):
@@ -291,23 +291,23 @@ def test_the_gpus_steps_are_told_how_many_of_the_history_were_sampled(prompt):
 def test_what_cannot_run_outside_is_refused():
     checkpoint, tokenizer = files()
     with pytest.raises(ValueError, match="in Python"):
-        Llama(None, tokenizer, external=Outside(checkpoint), disable=("kernels",))
+        Llama(None, tokenizer, backend=Outside(checkpoint), disable=("kernels",))
     with pytest.raises(ValueError, match="asks for"):
-        Llama(None, tokenizer, external=Outside(checkpoint + b"\0\0\0\0"))
+        Llama(None, tokenizer, backend=Outside(checkpoint + b"\0\0\0\0"))
     # (T363.5: a row in a kind of its own is another file, of another size)
     with pytest.raises(ValueError, match="asks for"):
-        Llama(None, tokenizer, external=Outside(checkpoint), kinds={"wq": "float16"})
+        Llama(None, tokenizer, backend=Outside(checkpoint), kinds={"wq": "float16"})
     # (and the plan was asked of none of them)
     outside = Outside(checkpoint + b"\0")
     with pytest.raises(ValueError):
-        Llama(None, tokenizer, external=outside)
+        Llama(None, tokenizer, backend=outside)
     assert outside.plan is None
 
 
 def test_release_lets_go_of_the_engine_once():
     checkpoint, tokenizer = files()
     outside = Outside(checkpoint)
-    llama = Llama(None, tokenizer, external=outside)
+    llama = Llama(None, tokenizer, backend=outside)
     assert llama._external[0] is outside.engine and llama._external[1] is llama.external_forward.logits
     assert llama.release() == "released 1"  # (forward.js's answer: a promise to wait on, T205)
     assert llama._external is None and llama.external_forward.engine is None and llama.external_forward.logits is None
@@ -334,10 +334,10 @@ def test_the_class_has_the_reference_and_a_model_is_given_its_parts_once(monkeyp
     # with the kernels: their sampler, on the model itself
     monkeypatch.setattr(engine.model, "load_kernels", lambda path: kernels_in_numpy(vocab=MODEL_VOCAB))
     for external in (None, Outside(checkpoint)):
-        llama = Llama(None if external else checkpoint, tokenizer, kernels="simdkernel.so", external=external)
+        llama = Llama(None if external else checkpoint, tokenizer, kernels="simdkernel.so", backend=external)
         assert isinstance(vars(llama)["sampler"], KernelSampler)
         without = Llama(None if external else checkpoint, tokenizer, kernels="simdkernel.so", disable=("sampler",),
-                        external=Outside(checkpoint) if external else None)
+                        backend=Outside(checkpoint) if external else None)
         assert without.sampler is Llama.sampler and "sampler" not in vars(without)
         assert "NumPy sampling" in without.backend
 
@@ -355,7 +355,7 @@ def test_a_step_of_generate_calls_the_parts_themselves(monkeypatch, outside, ker
                         lambda path: kernels_made.append(kernels_in_numpy(vocab=MODEL_VOCAB)) or kernels_made[-1])
     started = Outside(checkpoint) if outside else None
     outside_engine = started and started.engine
-    llama = Llama(None if outside else checkpoint, tokenizer, external=started, kernels="simdkernel.so" if kernels else None)
+    llama = Llama(None if outside else checkpoint, tokenizer, backend=started, kernels="simdkernel.so" if kernels else None)
     llama.stop_tokens = {-1}
     calls = []
 
@@ -424,7 +424,7 @@ def test_a_dropped_model_is_freed_without_a_collection(monkeypatch, kind):
             watched = [llama, llama.wq, llama.delta_state]
         elif kind.startswith("outside"):
             outside = Outside(checkpoint, ("blocks", "steps"))
-            llama = Llama(None, tokenizer, external=outside, kernels=kernels)
+            llama = Llama(None, tokenizer, backend=outside, kernels=kernels)
             llama.stop_tokens = {-1}
             list(llama.generate("ab", steps=8, temperature=0.8, repetition_penalty=1.2, seed=2))
             watched = [llama, llama.external_forward, outside.engine, llama.external_forward.logits]
@@ -483,7 +483,7 @@ def stand_in_model(log, answers, stop_tokens=(0,), **more):
 def test_a_drawn_unknown_piece_is_counted_and_not_written():
     """T267: the unknown piece a model draws is no text (Tokenizer.decode()'s), and still a token of the run: in the
     history the sampler reads, and in the counts of the stats"""
-    from llama2_numpy import Tokenizer
+    from llm import Tokenizer
     rows = [(-1e9, b"<unk>"), (-1e9, b"<s>"), (-1e9, b"</s>"), (0.0, b" a"), (0.0, b"b")]
     tokenizer = Tokenizer(pack_tokenizer(rows), len(rows), kind="unigram", unknown=0)
     UNK, A, B = 0, 3, 4

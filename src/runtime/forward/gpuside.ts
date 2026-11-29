@@ -178,8 +178,8 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   function startGpu() {
     // the values of a head RoPE turns: all of them, GPT-NeoX's first rotary (T154), none of GPT-2's
     const turned = !turning ? 0 : rotary > 0 && rotary < headSize ? rotary : headSize;
-    // (T547.1: packing, the checkpoint's: int6, T155, as llama2_numpy.pack6 packs them; ternary, T232, two bits a
-    // weight, as llama2_numpy.pack_ternary packs them, which the GPU takes as they are)
+    // (T547.1: packing, the checkpoint's: int6, T155, as llm.pack6 packs them; ternary, T232, two bits a
+    // weight, as llm.pack_ternary packs them, which the GPU takes as they are)
     // (T545: a matrix of some of the layers, an LFM2's attending or convolution layers', is theirs alone: of says whose)
     // (T547.3.1: a stack whose layers are each of a kind of their own, packing "layers" and each layer's packing, its
     // values where its own matrix has them)

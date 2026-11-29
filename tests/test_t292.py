@@ -19,7 +19,7 @@ def test_activations_option_propagates_to_plan():
             def start(self, plan):
                 seen["activations"] = plan["activations"]
                 return type("E", (), {"forward": lambda *a: None, "bind": lambda *a: None, "backend": "test"})()
-        Llama(None, vocab, dtype="int8", activations=mode, external=Ext())
+        Llama(None, vocab, dtype="int8", activations=mode, backend=Ext())
         assert seen["activations"] == mode
 
 
@@ -33,4 +33,4 @@ def test_unknown_activations_mode_refused():
         def read(self, offset, length): return data[offset:offset + length]
         def start(self, plan): return None
     with pytest.raises(ValueError, match="Unsupported activations"):
-        Llama(None, vocab, dtype="int8", activations="5", external=Ext())
+        Llama(None, vocab, dtype="int8", activations="5", backend=Ext())

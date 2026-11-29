@@ -31,7 +31,7 @@ view = lambda array: np.ascontiguousarray(array).view(T)
 
 def engine_of(tensors, published, context):
     from llama2_convert import Conversion
-    from llama2_numpy import Llama
+    from llm import Llama
     from made_up import safetensors_file, unigram
     text = published.get("text_config", published)
     file = safetensors_file({name: np.asarray(tensor) for name, tensor in tensors.items()})

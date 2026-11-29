@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-import llama2_numpy
+import llm
 from engine.dtypes import BLOCK, BLOCKS, KINDS
 from engine.layout import CODES, VECTOR, check_suited, kind_of, tensor_rows
 
@@ -197,13 +197,13 @@ def basis(block, widths, seed=5):
     """A rotated basis with random signs for these widths, as the options say one, and the signs."""
     rng = np.random.default_rng(seed)
     signs = {width: rng.choice([-1.0, 1.0], width).astype(np.float32) for width in sorted(set(widths))}
-    return {"block": block, "signs": {str(width): llama2_numpy.sign_bits(values) for width, values in signs.items()}}, signs
+    return {"block": block, "signs": {str(width): llm.sign_bits(values) for width, values in signs.items()}}, signs
 
 
 def folded(tensors, block, signs):
     """The tensors of a model as a file in the rotated basis holds them: every row of a matrix (and of the embedding)
     is R of the row, with the signs of the row's length."""
-    return {name: llama2_numpy.rotate(tensor, signs[tensor.shape[-1]], block).astype(np.float32) if name.endswith(FOLDED) else tensor
+    return {name: llm.rotate(tensor, signs[tensor.shape[-1]], block).astype(np.float32) if name.endswith(FOLDED) else tensor
             for name, tensor in tensors.items()}
 
 
@@ -598,7 +598,7 @@ def gemma4_model(dim=32, hidden_dim=64, kinds="sslssl", n_heads=4, n_kv_heads=1,
 
 # ------------------------------------------------------------------------------------------- the engine's file
 def checkpoint(header, form=None, dtype="float32", *, tensor, blocks=None):
-    """The file of a model with this header (the 7 ints) and form (llama2_numpy.FORM's keys) in this dtype, as the
+    """The file of a model with this header (the 7 ints) and form (llm.FORM's keys) in this dtype, as the
     engine reads it: the header, then every row of engine/layout.py's tensor_rows() in its order, each stored as its
     kind (kind_of(): the vectors of a quantized file are float32, and it has no RoPE tables; the form's "kinds", of a
     row or of each layer of a stack) by the registry of dtypes.
@@ -911,7 +911,7 @@ def drawn(seed=0, outliers=0, spread=7, calm=False, ternary=False, binary=False)
     matrix is 0.3 N; the weight of a norm is 1 + 0.03 N, a bias 0.3 N (T154, T187: around 0 as the matrices are, or
     the biases of every layer are nearly the same and 8 bits hide a GPU that reads layer 0's in every layer).
     outliers (T226): that many weights of the final norm are 12 (GPT-2's are 12 to 17 times the others, T92), so that
-    the engine takes their channels apart in the classifier (llama2_numpy.outlier_channels), at channels 0, spread,
+    the engine takes their channels apart in the classifier (llm.outlier_channels), at channels 0, spread,
     2 spread, ... (mod dim: the T232 review's spread of 37 puts some in every group of 128 of a dim of 256).
     calm (T226's review): the layers' matrices at 0.1 and the norms' weights 1 +- 0.3, see the head of gpu-check/models.ts.
     ternary (T232): every group of 128 along a row of a matrix keeps the signs of its larger values (about two thirds)
@@ -955,7 +955,7 @@ def quantized(dim=64, hidden=128, layers=2, heads=4, kv_heads=2, vocab=320, seq_
               calm=False, spread=7, valued=False, **form):
     """A made-up checkpoint of drawn()'s values in a quantized dtype (int8 as quantize.py writes one, int6 of T98,
     ternary of T230, binary of T634: the signs of drawn()'s values) and its tokenizer.bin: grouped-query attention unless kv_heads says otherwise. form:
-    llama2_numpy.FORM's keys (arch, bias, qk_norm, head_dim ...). A negative vocab (the header's own way of saying so):
+    llm.FORM's keys (arch, bias, qk_norm, head_dim ...). A negative vocab (the header's own way of saying so):
     a classifier apart from the embedding."""
     tensor = drawn(seed, outliers, spread, calm, ternary=dtype == "ternary", binary=dtype == "binary")
     # (T547.2.3: valued, the form's rows of Q4_K blocks quantized from values: valued_blocks())

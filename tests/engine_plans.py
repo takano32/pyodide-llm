@@ -1,8 +1,8 @@
 # engine_plans.py (T357)
-# The plan Llama(external=) hands src/runtime/forward.js, as Python builds it today (the dict of engine/external.py's
+# The plan Llama(backend=) hands src/runtime/forward.js, as Python builds it today (the dict of engine/external.py's
 # ExternalForward), for made-up headers: nothing of a model is there but its header and a final norm's weight, and
 # start(plan) keeps the plan and ends before the engine is built (and before the tokenizer is read).
-#   engine_plan(L, header, dtype, form, more, size)   L: llama2_numpy of the tree asked; more: what Llama takes besides
+#   engine_plan(L, header, dtype, form, more, size)   L: llm of the tree asked; more: what Llama takes besides
 #                                                     the form (rotary, unturned, ...), and "outliers": True for a final
 #                                                     norm with three channels far above the rest
 #   python tests/engine_plans.py <the root of a tree> < [{header, dtype, form, more}]     -> the plans, as JSON
@@ -20,7 +20,7 @@ class Handed(Exception):
 
 
 class External:
-    """forward.js as far as the plan, for Llama(external=): size and read(offset, length) of the checkpoint, and
+    """forward.js as far as the plan, for Llama(backend=): size and read(offset, length) of the checkpoint, and
     start(plan), which keeps the plan and ends (Handed) before any engine is built. The one stand-in of it (T357.5):
     tests/plan_facts.py hands it a real checkpoint's bytes to read, the others nowhere()'s."""
 
@@ -49,7 +49,7 @@ def engine_plan(L, header, dtype, form, more, size):
     external = External(size, nowhere(header, more.get("outliers", False)))
     options = {key: value for key, value in more.items() if key != "outliers"}
     try:
-        L.Llama(None, b"", dtype=dtype, external=external, **form, **options)
+        L.Llama(None, b"", dtype=dtype, backend=external, **form, **options)
     except Handed:
         pass
     plan = dict(external.plan)
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     from tree import python_folder
     sys.path.insert(0, python_folder(sys.argv[1]))
     import llama2_convert as C
-    import llama2_numpy as L
+    import llm as L
 
     plans = []
     for case in json.loads(sys.stdin.read()):

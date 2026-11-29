@@ -150,8 +150,8 @@ const LAYER_MATRICES: TensorName[] = ["wq", "wk", "wv", "wo", "w1", "w2", "w3",
 // the GPU embeds a prompt's rows too (shaders.ts's EMBED_ROWS), and nothing of them is here
 const GPU_ALONE: TensorName[] = [...LAYER_MATRICES, "token_embedding_table", "wcls"];
 /** T156: the stretches of the checkpoint the GPU alone holds, the layers' matrices and (T210) the tables ([start, end)
- * of each, in file order: every one is its values and then its scales, llama2_numpy's Tensor), from the tensors
- * llama2_numpy.external_tensors() places */
+ * of each, in file order: every one is its values and then its scales, llm's Tensor), from the tensors
+ * llm.external_tensors() places */
 // (T547.3.7: a stack whose layers are each of a kind of their own from its first layer's values to its last's end)
 export function gpuHoles(tensors: Tensors) {
   const holes = new Map(GPU_ALONE.filter((name) => tensors[name]).map((name): [number, Hole] => {
@@ -263,7 +263,7 @@ const BINDS_AT = 256;
  * heads of a multiple of 4, and q, k and v and gate and up each one range of a buffer the device binds (gpu/weights.ts's
  * tokensLayout says the last word: a GPU that refuses then means the model is loaded again on the CPU). */
 // T219: what a model on the GPU alone says where the GPU sampled an id outside the vocabulary (its logits were not
-// finite numbers, most likely: the words of T195's NOT_FINITE, llama2_numpy.py), since no CPU can take the step again
+// finite numbers, most likely: the words of T195's NOT_FINITE, llm.py), since no CPU can take the step again
 export const OUTSIDE_VOCABULARY = "The model computed logits on the GPU that are not finite numbers (NaN or infinity), so no token can be drawn: its weights are broken or its numbers overflowed.";
 // the activations of a gated FFN the GPU's shaders have: SwiGLU's, GEGLU (T261.4) and (T344) GEGLU of the exact GELU;
 // gpufit.ts reads it too. (T344 review: the one list of them: the GPU's tables of a gate by its activation
@@ -384,7 +384,7 @@ export function gpuPacking(kind: string): GpuPacking {
 // gpuOnlyGaveUp()). Before, a worker gone let the first load run to its end, and one that said nothing failed the load
 const FLOW_BYTES = 64 * 2 ** 20, FLOW_STALL_MS = 60000, FLOW_FROZEN_MS = 10000;
 /** T156: the weights of a model on the GPU alone. worker: the GPU's worker (gpu.ts, told to open with gpuOnlyPlan()),
- * tensors: llama2_numpy.external_tensors(), size: the checkpoint's bytes. Returns { holes, place, stored, flow,
+ * tensors: llm.external_tensors(), size: the checkpoint's bytes. Returns { holes, place, stored, flow,
  * write(offset, bytes), room(), drained() }: write() puts the bytes outside the holes into memory at base +
  * place(offset), and posts those in them to the worker (a copy each); room() resolves once the worker is no more than
  * FLOW_BYTES behind, drained() once it has all of them; stored is what memory holds (the checkpoint less the holes).

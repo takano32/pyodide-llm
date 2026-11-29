@@ -11,16 +11,16 @@
 //   sb_tables: the tables it writes of the checkpoint's row of codebooks, and that it writes no byte more.
 //   sums_x: the sums of each 16 and each 8 activations, at int8's ends too, and nothing else written.
 //   sb_row: a row as float32 is the reader's values, to the bit.
-//   matmul_sb and matmul_sbr: the model's number for every row, to the bit (so the two are each other's); for ranges of
+//   mul_mat_vec_sb and mul_mat_vec_sb: the model's number for every row, to the bit (so the two are each other's); for ranges of
 //     rows that begin and end anywhere, with nothing written outside the range; rows of 1 to 3 blocks (a kernel that
 //     took a block's scale or its activations' sums from the neighbour fails at two). And beside the float64 sum of the
 //     reader's values times the activations, within 1e-5 of the largest output (float32's own rounding of 8 to 24
 //     terms was 2.1e-6 at most here; T363.1's line for rows of 5120 was 2e-6. One weight of 256 read wrongly is
 //     percents).
-//   matmul_sbr_tile: a prompt of 1 to 9, 12 and 16 tokens (every remainder of four, and more than one four), each
+//   mul_mat_sb: a prompt of 1 to 9, 12 and 16 tokens (every remainder of four, and more than one four), each
 //     token its own activations, a frame and an output stride that are not the vectors' lengths: every (row, token)
 //     is the token's kernel's number to the bit.
-//   matmul_sbw_tile: the same, where this engine's relaxed dot product multiplies signed bytes by signed bytes
+//   mul_mat_sb_wide: the same, where this engine's relaxed dot product multiplies signed bytes by signed bytes
 //     (signedDots() asks it of every pair of bytes: arm64 does, x86-64 does not), and that it writes no byte past its
 //     scratch. Where the engine does not, that is said and the kernel is not called.
 //
@@ -152,9 +152,9 @@ for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, 
   for (let i = model.TABLES; i < model.TABLES + 64; i++) if (U[tab + i] !== 0xa5) throw new Error(`sb_tables (${where}) wrote past its ${model.TABLES} bytes`);
   checked += 1;
 
-  // ---- whether matmul_sbw_tile may be called here
+  // ---- whether mul_mat_sb_wide may be called here
   const signed = model.signedDots(r.signed_dots, I, N, scratch);
-  if (!signedSaid && !tier) console.log(`blocks-check: this engine's relaxed dot product ${signed ? "multiplies signed bytes by signed bytes: matmul_sbw_tile is checked" : "does not multiply signed bytes by signed bytes: matmul_sbw_tile is not called"}`);
+  if (!signedSaid && !tier) console.log(`blocks-check: this engine's relaxed dot product ${signed ? "multiplies signed bytes by signed bytes: mul_mat_sb_wide is checked" : "does not multiply signed bytes by signed bytes: mul_mat_sb_wide is not called"}`);
   signedSaid = true;
 
   // a token's frame: its activations at xq + t * frame, and at xs + t * frame their scales, then what sums_x leaves
@@ -199,7 +199,7 @@ for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, 
       // ---- one token: every row, ranges of rows, activations at their ends
       const prompt = tokens(n, ["mixed", "high", "low"]);
       const wanted = prompt.map(({ a, sx }) => model.expected(name, raw, 0, n, ROWS, books, a, sx));
-      for (const [kernel, call] of [["matmul_sb", k.matmul_sb], ["matmul_sbr", r.matmul_sbr]]) {
+      for (const [kernel, call] of [["mul_mat_vec_sb", k.mul_mat_vec_sb], ["mul_mat_vec_sb", r.mul_mat_vec_sb]]) {
         for (let t = 0; t < 4; t++) {
           for (const [r0, r1] of t ? [[0, ROWS]] : [[0, ROWS], [0, 1], [ROWS - 1, ROWS], [1, 4], [2, 2]]) {
             F.fill(-7, outs / 4, outs / 4 + ROWS + 2);
@@ -220,15 +220,15 @@ for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, 
           return sum;
         });
         sums.forEach((sum, i) => {
-          if (!(Math.abs(sum - wanted[0][i]) <= 1e-5 * most)) throw new Error(`matmul_sb of ${what}: row ${i} is ${wanted[0][i]}, and the reader's values sum to ${sum}`);
+          if (!(Math.abs(sum - wanted[0][i]) <= 1e-5 * most)) throw new Error(`mul_mat_vec_sb of ${what}: row ${i} is ${wanted[0][i]}, and the reader's values sum to ${sum}`);
         });
         checked += 1;
       }
 
       // ---- a prompt's tokens
-      const tiles = [["matmul_sbr_tile", (...args) => r.matmul_sbr_tile(...args, type)]];
-      if (signed) tiles.push(["matmul_sbw_tile", (...args) => r.matmul_sbw_tile(...args, type, scratch)]);
-      const room = n + n / 4 + n / 64;  // the scratch matmul_sbw_tile is given
+      const tiles = [["mul_mat_sb", (...args) => r.mul_mat_sb(...args, type)]];
+      if (signed) tiles.push(["mul_mat_sb_wide", (...args) => r.mul_mat_sb_wide(...args, type, scratch)]);
+      const room = n + n / 4 + n / 64;  // the scratch mul_mat_sb_wide is given
       for (const [kernel, call] of tiles) {
         for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16]) {
           for (const [r0, r1] of count === 5 ? [[0, ROWS], [1, 4], [ROWS - 1, ROWS]] : [[0, ROWS]]) {

@@ -1,4 +1,4 @@
-# llama2_numpy.py
+# llm.py
 # Llama 2 inference with NumPy. A port of tairov/llama2.py (itself a port of karpathy/llama2.c) in which
 # every loop over vector elements became a NumPy call, so the interpreter only sequences the layers.
 #
@@ -26,7 +26,7 @@
 # SOFTWARE.
 #
 # This file is the window (T348): the engine is the package engine/ beside it, and the names that something outside
-# src/python/ reads (the worker, the converter, the tests, the tools) are imported here, so that `import llama2_numpy`
+# src/python/ reads (the worker, the converter, the tests, the tools) are imported here, so that `import llm`
 # gives them what it gave. (T391.5: the names nothing outside read are the parts' own now; to give one out, import
 # it here.) A name set here is not the one the parts read: to change what the engine does (a test's KV_START, a
 # tool's Tokenizer), set it in the part that reads it (engine.model).

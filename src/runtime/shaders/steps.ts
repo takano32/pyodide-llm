@@ -111,12 +111,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 
 // ---- T155: int6 weights (T98) on the GPU. The model's GPU worker widens every int6 matrix once, as it puts it on the
 // GPU, into the int8 the tiled shaders read (and keeps no int6 there): an int6 value is an int8 with its two low bits
-// zero and its scale is a quarter (llama2_numpy.pack6), so the widened values and the checkpoint's own scales are an
+// zero and its scale is a quarter (llm.pack6), so the widened values and the checkpoint's own scales are an
 // int8 matrix, the same products to the bit, and every tiled shader, check and timing stays as it is.
 //
 // WIDEN_SIX: the WGSL of that widening, one dispatch a piece of a matrix (gpu.ts's upload). No public implementation
 // has this packing (llama.cpp's Q6_K packs otherwise), so it is written apart (T155: Fable high). What gpu.ts gives it:
-//   @group(0) @binding(0) var<storage, read> packed: array<u32>;         the groups as llama2_numpy.pack6 writes them,
+//   @group(0) @binding(0) var<storage, read> packed: array<u32>;         the groups as llm.pack6 writes them,
 //                                                                        24 bytes (6 words) a group, one after another,
 //                                                                        from word 0 (the piece alone, uploaded apart)
 //   @group(0) @binding(1) var<storage, read_write> values: array<u32>;   the same groups widened, 32 int8 (8 words) a
@@ -178,7 +178,7 @@ export const sixDispatch = (groups: number, most: number): [number, number] => {
   return [Math.max(1, x), Math.ceil(workgroups / Math.max(1, x))];
 };
 /** JavaScript's widening (the check's answer): the int8 values of groups of 24 packed bytes (a Uint8Array), as
- * llama2_numpy.unpack6 and src/runtime/forward/engine.ts's weightAt read them */
+ * llm.unpack6 and src/runtime/forward/engine.ts's weightAt read them */
 export function sixValues(packed: ArrayLike<number>) {
   const groups = packed.length / 24, out = new Int8Array(groups * 32);
   for (let g = 0; g < groups; g++) {

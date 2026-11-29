@@ -40,7 +40,7 @@ TOKENS = ("bos_token", "eos_token", "unk_token", "pad_token", "sep_token", "cls_
 def converter(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(Path(path).resolve().parent))  # (its own llama2_numpy, where it imports one)
+    sys.path.insert(0, str(Path(path).resolve().parent))  # (its own llm, where it imports one)
     # T347: the converter is a window over the package convert/ beside it. Two converters have two packages of that
     # name, so each is imported with none loaded and taken out again: a second would else get the first one's parts
     # and be compared with itself. (The file given is the window: src/python/llama2_convert.py of a tree.)

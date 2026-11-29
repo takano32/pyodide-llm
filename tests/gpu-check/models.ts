@@ -92,7 +92,7 @@ const TERNARY_OPTIONS = { dtype: "ternary", qk_norm: true, head_dim: 32, rms_nor
 const BINARY = { ...TERNARY, dtype: "binary" };
 const BINARY_OPTIONS = { ...TERNARY_OPTIONS, dtype: "binary" };
 // T271.1: a rotated basis (T237) as the options carry one: its block, and the signs of each width a matrix reads as
-// llama2_numpy.sign_bits() writes them (a bit a value, 1 for -1, the first value the highest bit of the first byte, in
+// llm.sign_bits() writes them (a bit a value, 1 for -1, the first value the highest bit of the first byte, in
 // hexadecimal), here drawn from a seed (a simple generator: what matters is that they are not all one sign)
 const signBits = (width, seed) => {
   let state = seed;

@@ -4,7 +4,7 @@
 #
 #   node tests/ci.ts run tests.yml extra="bash tests/reference_qwen35.sh" --ref <branch> --grep "qwen35"
 #
-# transformers at the commit the engine's formulas were read from (llama2_numpy.py, above linear_form()); numpy,
+# transformers at the commit the engine's formulas were read from (llm.py, above linear_form()); numpy,
 # tokenizers and pytest (the unit tests' helpers) are the workflow's own.
 #
 # T245: with --model=4B [--from=gguf], a model of 17 GB as float32 on a runner of 16 GB of memory: the files go to

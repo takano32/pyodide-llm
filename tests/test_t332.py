@@ -12,7 +12,7 @@ import pytest
 import llama2_convert
 from conftest import pack_tokenizer, tiny_vocab
 from llama2_convert import check_config, checkpoint_size, normalize
-from llama2_numpy import Llama
+from llm import Llama
 from test_convert import safetensors_file
 from test_gguf import unigram
 

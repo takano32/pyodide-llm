@@ -13,13 +13,13 @@ from test_convert import converted, hugging_face, reader, safetensors_file, stre
 from test_gguf import fed, gguf_file, unigram, with_original
 
 import llama2_convert
-import llama2_numpy
+import llm
 from convert import families
 from convert.families.llama import GRANITE, LLAMA, MISTRAL, QWEN2, QWEN3, SMOLLM3, gguf_config
 from convert.gguf import MARKS
 from llama2_convert import (FAMILIES, Family, Safetensors, check_config, conversion_plan, family_of,
                             gguf_model, normalize)
-from llama2_numpy import FORM, TABLE, Dims, tensor_rows
+from llm import FORM, TABLE, Dims, tensor_rows
 
 # T640.3: what llama.cpp stores of a family otherwise than Hugging Face has it, marked in the tensor's entry of the
 # header, written a second time on purpose: a tensor's name after its layer (or its whole name outside the layers) and
@@ -242,7 +242,7 @@ def test_a_source_of_a_stack_may_be_made_otherwise_in_each_layer(monkeypatch):
 
 def test_every_layout_of_the_engine_has_a_family_and_the_first_of_the_table_stands_for_it():
     assert set(families.LAYOUTS) == set(LAYOUTS) == {family.arch for family in FAMILIES.values()}
-    assert set(families.LAYOUTS) == set(llama2_numpy.LAYOUTS)
+    assert set(families.LAYOUTS) == set(llm.LAYOUTS)
     assert families.LAYOUTS["llama"] is LLAMA and families.LAYOUTS["qwen35"] is FAMILIES["qwen3_5_text"]
     # (T393: a name that is no layout's is refused in the engine's words, not read as a Llama: name_prefix() reached it)
     with pytest.raises(ValueError, match="^There is no architecture called 'a layout nobody wrote': llama, "):

@@ -4,7 +4,7 @@
 // huggingface.co from there, and (T374.2.2) a folder of the visitor's disk from its Files.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, llama2_numpy, pythonKernels, blockKernels } from "./runtime.ts";
+import { pyodide, llm, pythonKernels, blockKernels } from "./runtime.ts";
 import { switchesNow, activationsNow } from "./request.ts";
 import { adopted } from "./loaded.ts";
 import { since, took } from "./clock.ts";
@@ -215,7 +215,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // a kernel, by the type's name (the converter's table of them says which. T123: bfloat16; T136: GGUF's Q8_0;
     // T273: the two ternary types, PQ2_0 and PTQ1_0)
     const onKernels = pythonKernels && !switchesNow().includes("kernels");
-    quantizeRows = onKernels ? llama2_numpy.kernel_quantizer(pythonKernels!) : undefined;
+    quantizeRows = onKernels ? llm.kernel_quantizer(pythonKernels!) : undefined;
     readers = onKernels ? llama2_convert!.kernel_readers(pythonKernels!) : undefined;
     const make = { ...converting, sink, quantize_rows: quantizeRows, readers };
     // T119: the page hears both how much has arrived (and how fast) and how much is converted. With the converted

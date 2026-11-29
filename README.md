@@ -134,7 +134,7 @@ A checkpoint of more than 1 GB asks first.
 
 1. The page resolves the latest Pyodide release when it loads (`?pyodide=<version>` forces one) and starts it in a
    Web Worker. The model is downloaded at the same time, in parts over several connections.
-2. Python (`src/python/llama2_numpy.py`, `src/python/llama2_convert.py`) reads the model, converts a Hugging Face model to
+2. Python (`src/python/llm.py`, `src/python/llama2_convert.py`) reads the model, converts a Hugging Face model to
    int8 as its file arrives, and handles the tokenizer and the sampling.
 3. The forward pass of each token runs in JavaScript (`src/runtime/forward.js`), which calls WebAssembly SIMD kernels
    (`kernels/`, written in AssemblyScript) on the model's own WebAssembly memory. With threads, software threads
@@ -201,4 +201,18 @@ and pitfalls, and [TASKS.md](TASKS.md) the tasks.
 
 ## License
 
-[Mozilla Public License 2.0](LICENSE), the same as Pyodide's. Some files carry code from other projects under their own licenses, and keep those notices where the code is: `src/python/llama2_numpy.py` (tairov/llama2.py and karpathy/llama2.c, MIT) and the files of `src/runtime/shaders/` (`src/runtime/shaders.js` is their window; llama.cpp and ONNX Runtime, MIT; TensorFlow.js, MLC LLM and Apache TVM, Apache-2.0). The models are not in this repository and each keeps its own license (see the model list).
+[Mozilla Public License 2.0](LICENSE), the same as Pyodide's. Some files carry code from other projects under their own licenses, and keep those notices where the code is: `src/python/llm.py` (tairov/llama2.py and karpathy/llama2.c, MIT) and the files of `src/runtime/shaders/` (`src/runtime/shaders.js` is their window; llama.cpp and ONNX Runtime, MIT; TensorFlow.js, MLC LLM and Apache TVM, Apache-2.0). The models are not in this repository and each keeps its own license (see the model list).
+
+## Kernel naming (ggml-style, T170)
+
+CPU WASM SIMD kernels in `kernels/` follow ggml naming (`mul_mat_vec_<type>` for GEMV, `mul_mat_<type>` for tiled GEMM, `rms_norm`, `norm`, `add`, `flash_attn*`). Here `q8` denotes this repository's symmetric int8 format (group 32, float32 scales; distinct from ggml's float16-scaled `q8_0`, whose reader stays `widen_q8_0`). Relaxed-SIMD variants share the same export names in `simdkernel_relaxed_*` / `blockkernel_relaxed_*`.
+
+| Operation | Plain (`simdkernel` / `blockkernel`) | Relaxed SIMD (`*_relaxed_*`) |
+|---|---|---|
+| Float32 GEMV | `mul_mat_vec_f32` | — |
+| Int8 GEMV / GEMM | `mul_mat_vec_q8`, `mul_mat_vec_q8_f32` | `mul_mat_vec_q8`, `mul_mat_q8` |
+| Int6 GEMV | `mul_mat_vec_q6` | `mul_mat_vec_q6` |
+| Ternary GEMV / GEMM | `mul_mat_vec_t2` | `mul_mat_vec_t2`, `mul_mat_t2`, `mul_mat_vec_t2_i16`, `mul_mat_t2_i16` |
+| 1-bit GEMV / GEMM | `mul_mat_vec_b1` | `mul_mat_vec_b1`, `mul_mat_b1` |
+| GGUF super-blocks | `mul_mat_vec_sb` | `mul_mat_vec_sb`, `mul_mat_sb`, `mul_mat_sb_wide` |
+| Norms / Residual / Attention | `rms_norm`, `norm`, `add`, `flash_attn`, `flash_attn_f16`, `flash_attn_capped`, `flash_attn_f16_capped` | — |

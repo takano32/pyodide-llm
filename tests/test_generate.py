@@ -4,7 +4,7 @@ import pytest
 
 from conftest import (checkpoint_vocab_size, detokenize, model_file, pack_checkpoint,
                       pack_tokenizer, synthetic_weights, tiny_vocab)
-from llama2_numpy import BOS, Llama
+from llm import BOS, Llama
 
 
 def build(**options):

@@ -27,7 +27,7 @@ await py.loadPackage("jinja2", { messageCallback: () => {} });
 const [layoutBefore = 0, layoutBeside = 0] = (process.env.LAYOUT ?? "").split(",").map(Number);
 py.runPython(`layout_before = bytes(${layoutBefore})`);
 const convert = py.pyimport("llama2_convert");
-const quantizeRows = py.pyimport("llama2_numpy").kernel_quantizer("simdkernel.so");
+const quantizeRows = py.pyimport("llm").kernel_quantizer("simdkernel.so");
 // the stored types' readers on the kernels, as the page does (T123: bfloat16; T136: GGUF's Q8_0; T273: the two ternary
 // types); --numpy: NumPy's, to compare
 const readers = process.argv.includes("--numpy") ? undefined : convert.kernel_readers("simdkernel.so");

@@ -44,11 +44,11 @@ translations/.done:	fetch_translations.py LICENSE
 
 # The Python that makes a model: the two windows and every part under them (T434: the families' files and the
 # engine's parts were not named, and a change to one of them left the old models in place)
-MODEL_PYTHON = src/python/llama2_convert.py src/python/llama2_numpy.py \
+MODEL_PYTHON = src/python/llama2_convert.py src/python/llm.py \
 	$(wildcard src/python/convert/*.py src/python/convert/families/*.py src/python/engine/*.py)
 # (defined before the rules that name it: make expands a rule's prerequisites as it reads the rule; T628.1's review)
 
-# The WASM SIMD kernels that llama2_numpy.py loads with ctypes, compiled by AssemblyScript (no binary is committed).
+# The WASM SIMD kernels that llm.py loads with ctypes, compiled by AssemblyScript (no binary is committed).
 # T628.1: and the facts of the Python that the TypeScript reads before any Python runs (python_facts.py), made here
 # because everything that runs the TypeScript makes the kernels first (the deploy: `make models kernels`, then the checks)
 kernels:	src/runtime/built/simdkernel.so src/runtime/built/facts/.made

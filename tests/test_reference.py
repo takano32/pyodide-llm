@@ -18,7 +18,7 @@ import reference_llama
 import reference_qwen35
 from conducting import Directory
 from llama2_convert import Conversion
-from llama2_numpy import Llama
+from llm import Llama
 
 HERE = Path(__file__).resolve().parent
 TOOLS = (reference_llama, reference_qwen35, reference_lfm2)

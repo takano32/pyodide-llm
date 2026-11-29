@@ -93,7 +93,7 @@ const CHUNK = 8 << 20;
 
 // T232: the bytes of a row of a matrix or a table ({ n, packing }) on the GPU (T547.2.1: its packing's, packings.ts)
 const rowBytes = ({ n, packing }: { n: number; packing: GpuPacking }) => PACKINGS[packing].row(n);
-// (whether the model's weights are ternary: a ternary checkpoint's matrices are all ternary, llama2_numpy's dtype, and no
+// (whether the model's weights are ternary: a ternary checkpoint's matrices are all ternary, llm's dtype, and no
 // other model has a ternary one)
 // (T547.3.1's review: a layer's of a stack whose layers are each of a packing of their own too)
 // (T634.3: or binary, which goes up as ternary codes)

@@ -43,12 +43,12 @@ let began = performance.now();
 const seconds = () => { const was = began; began = performance.now(); return `${((began - was) / 1000).toFixed(1)} s`; };
 
 const { plansOf, planOf, FORM, empty, nothing } = plans(root);
-// T260: the convolution layers of the LFM2 shapes below (llama2_numpy.convolution_form()): the 350M's 16 layers (the 700M's and
+// T260: the convolution layers of the LFM2 shapes below (llm.convolution_form()): the 350M's 16 layers (the 700M's and
 // the 1.2Bs' too), the 230M's 14, and eight layers of four taps
 const CONVOLUTION_350M = { layers: "ccaccaccacacacac", taps: 3 };
 const CONVOLUTION_230M = { layers: "ccacacacacacac", taps: 3 };
 const CONVOLUTION_SMALL = { layers: "ccaccaca", taps: 4 };
-// T229: the linear-attention layers of the Qwen3.5 shapes below (llama2_numpy.linear_form())
+// T229: the linear-attention layers of the Qwen3.5 shapes below (llm.linear_form())
 const LINEAR_SMALL = { every: 4, key_heads: 8, value_heads: 16, key_dim: 128, value_dim: 128, conv: 4 };
 const LINEAR_08B = { every: 4, key_heads: 16, value_heads: 16, key_dim: 128, value_dim: 128, conv: 4 };
 const LINEAR_27B = { every: 4, key_heads: 16, value_heads: 48, key_dim: 128, value_dim: 128, conv: 4 };
@@ -152,7 +152,7 @@ function halfToFloat(h) {
     ...big("gpt2", [256, 1024, 4, 8, 8, 20000, 1024], { arch: "gpt2" }, ["int8", "int6", "float32"]),
     ...big("gpt-neox, a classifier of its own", [256, 1024, 4, 8, 8, -20000, 2048], { arch: "neox" }),
     // rows that are no whole groups of 32: the int8 kernels do not run, the weights are widened to float32, and the keys and
-    // values are float32 whatever the worker says may be float16 (llama2_numpy's keep_int8, which half_kv follows). Its
+    // values are float32 whatever the worker says may be float16 (llm's keep_int8, which half_kv follows). Its
     // groups are of 8, which footprint() takes for 32 (the scales then cost a quarter, not an eighth): more counted, never
     // less, so only the bound is held
     ...big("int8 kernels cannot run (dim 200)", [200, 400, 8, 4, 4, 1000, 4096], {}, ["int8"], true),

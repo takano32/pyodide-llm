@@ -1,6 +1,6 @@
 // plans.ts
 // What createForward() is handed for a made-up header, without Pyodide and without built kernels: the plan Python
-// makes (by the native Python: where every tensor is, llama2_numpy's external_tensors(), and the plan itself,
+// makes (by the native Python: where every tensor is, llm's external_tensors(), and the plan itself,
 // engine/plan.py's forward_plan()) and kernels that do nothing. For the checks that run forward.js on its own:
 // tests/memory-check.ts (T130), tests/unchanged-calls.ts (T346) and tests/gpu-alone-check.ts (T450).
 //   const { plansOf, planOf, FORM, empty, nothing } = plans(<the repository's root, a URL or a path>)
@@ -11,13 +11,13 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { treeOf } from "./tree.ts";
 
-// the plan Python hands createForward (llama2_numpy's external_tensors()), for a header, a form and a dtype:
+// the plan Python hands createForward (llm's external_tensors()), for a header, a form and a dtype:
 // where every tensor is, and the bytes of the RoPE tables Python computes (the checkpoint's size is where the places end)
 const python = `
 import json, sys
 import numpy as np
 sys.path.insert(0, sys.argv[1])
-import llama2_convert, llama2_numpy as L
+import llama2_convert, llm as L
 
 def keeps_int8(header, form, dtype):
     # the engine's own condition for keeping int8: the int8 kernels work on groups of 32 only (T229: and the rows of a

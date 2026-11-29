@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-from llama2_numpy import Llama
+from llm import Llama
 
 
 

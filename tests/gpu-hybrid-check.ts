@@ -79,8 +79,8 @@ const { factory: gpu, made: gpus } = workers({ answer: ended });  // (T261.4: on
 const outside = external({ memory, base, size: checkpoint.length, kernels, gpu });
 py.globals.set("OUTSIDE", outside);
 py.globals.set("OPTIONS", py.toPy(options));
-py.runPython(`from llama2_numpy import Llama
-llama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", external=OUTSIDE, **OPTIONS)`);
+py.runPython(`from llm import Llama
+llama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
 // (a GPU that was started would never say it is ready: do not wait for it for ever)
 const status = await Promise.race([outside.engine.gpu, new Promise((resolve) => setTimeout(() => resolve("no answer in 3 s"), 3000))]);
 const failures = [];

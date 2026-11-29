@@ -1,5 +1,5 @@
 # llama2_convert.py
-# Hugging Face Llama checkpoint -> what llama2_numpy.py loads, with nothing but NumPy, one piece of a tensor at a
+# Hugging Face Llama checkpoint -> what llm.py loads, with nothing but NumPy, one piece of a tensor at a
 # time: the weights are read through read(offset, length) and written into a buffer that has its final size from
 # the start, float32, float16 or int8. So it never holds more than the output and a few megabytes, which is what
 # lets the same code run when the site is built (convert_hf.py, quantize.py) and inside the browser, where the
@@ -19,7 +19,7 @@ import time  # noqa: F401
 import numpy as np  # noqa: F401
 
 # the RoPE angles are the engine's, which computes them itself when a file leaves the tables out (int8)
-from llama2_numpy import (DTYPES, EITHER, FORM, QUANTIZED, TERNARY_GROUP, convolution_form,  # noqa: F401
+from llm import (DTYPES, EITHER, FORM, QUANTIZED, TERNARY_GROUP, convolution_form,  # noqa: F401
                           dtype_of, form_of, linear_form, linear_widths, pack6, quantize, quantize6,
                           rope_frequencies, rope_magnitude, rotated_form, rotated_widths, sign_bits,
                           ternary)

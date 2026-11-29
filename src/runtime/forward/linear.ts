@@ -1,5 +1,5 @@
 // forward/linear.ts (T375.3; the layer is T229's): a Qwen3.5's linear-attention layers (Gated DeltaNet), which keep
-// no keys and values but a state of a fixed size. llama2_numpy's linear_attention() has the rule. A kind of layer of
+// no keys and values but a state of a fixed size. llm's linear_attention() has the rule. A kind of layer of
 // forward/kinds.ts's table; a module of src/runtime/forward.ts.
 //
 // Their tensors: q, k and v in one matrix (wqkv), z, the output (wout); in float32 the two small matrices of the gates
@@ -100,7 +100,7 @@ export const linear: Kind = {
     const { key_heads: keyHeads, value_heads: valueHeads, key_dim: keyDim, value_dim: valueDim, conv: tapsCount, mixed: mixedWidth, read: readWidth } = linearNumbers(sizes);
     const { dim } = plan, { xb, xb2, mixed, conv, z, work } = at, D = dim * 4;
     // T363.5: the output matrix of a model whose blocks were kept as a GGUF has them has its columns in llama.cpp's
-    // order of the value heads: every key head's first one, then every key head's second, ... (llama2_numpy's
+    // order of the value heads: every key head's first one, then every key head's second, ... (llm's
     // linear_attention()). What it reads is put in that order, in an array of its own (0: Hugging Face's order, as it is)
     const tiled = plan.tiled ? at.tiled : 0, per = valueHeads / keyHeads;
     const wqkv = matrix("wqkv"), wz = matrix("wz"), wout = matrix("wout");
@@ -148,8 +148,8 @@ export const linear: Kind = {
           const xt = xb + t * S, ct = conv + t * S, wt = work + t * S;
           // beta = sigmoid(wb x) and decay = exp(decay * softplus(wa x + dt_bias)), one of each a value head, before
           // what the layer reads goes where its input is. A few numbers a layer: JavaScript's own exp and log
-          k.matmul_f32(wt, xt, wb + a * valueHeads * D, dim, 0, valueHeads);
-          k.matmul_f32(wt + valueHeads * 4, xt, wa + a * valueHeads * D, dim, 0, valueHeads);
+          k.mul_mat_vec_f32(wt, xt, wb + a * valueHeads * D, dim, 0, valueHeads);
+          k.mul_mat_vec_f32(wt + valueHeads * 4, xt, wa + a * valueHeads * D, dim, 0, valueHeads);
           for (let h = 0; h < valueHeads; h++) {
             const b = wt / 4 + h, g = b + valueHeads, head = a * valueHeads + h;
             const step = F[g] + F[dtBias / 4 + head];
@@ -161,15 +161,15 @@ export const linear: Kind = {
           F.copyWithin(newest / 4, (mixed + t * S) / 4, (mixed + t * S + C) / 4);
           k.convolve(ct, taps + a * convBytes, rows, mixedWidth, tapsCount);
           for (let h = 0; h < keyHeads; h++) {
-            k.rmsnorm(ct + h * KD, ct + h * KD, qUnit, keyDim, l2);
-            k.rmsnorm(ct + (keyHeads + h) * KD, ct + (keyHeads + h) * KD, kUnit, keyDim, l2);
+            k.rms_norm(ct + h * KD, ct + h * KD, qUnit, keyDim, l2);
+            k.rms_norm(ct + (keyHeads + h) * KD, ct + (keyHeads + h) * KD, kUnit, keyDim, l2);
           }
           const read = slots[a];
           phase([[KIND.delta_rule, xt, statesAt + read * stateBytes, statesAt + spare * stateBytes, ct, wt, keyHeads, keyDim, valueDim, valueHeads, 1, 0, 0, 0]]);
           slots[a] = spare;
           spare = read;
           // the norm of every value head, and z's gate
-          for (let h = 0; h < valueHeads; h++) k.rmsnorm(xt + h * VD, xt + h * VD, deltaNorm + a * VD, valueDim, eps);
+          for (let h = 0; h < valueHeads; h++) k.rms_norm(xt + h * VD, xt + h * VD, deltaNorm + a * VD, valueDim, eps);
           k.swiglu(xt, z + t * S, xt, readWidth);
           if (tiled) {
             for (let h = 0; h < valueHeads; h++) {

@@ -2,7 +2,7 @@
 // What forward.js asks of its kernels, as one hash a case: every call (the kernel's name and its arguments, the
 // addresses with them) of an engine made with kernels that do nothing, for made-up models of every kind, dtype, memory
 // and type of the keys and values, through single tokens and a prompt's blocks. A refactoring of forward.js, jobs.js or
-// of Python's plan (llama2_numpy's Places and tensor order) that moves nothing leaves every hash as it was; and so does
+// of Python's plan (llm's Places and tensor order) that moves nothing leaves every hash as it was; and so does
 // the plan itself, which is hashed too. tests/unchanged.ts runs this on the working tree and on another commit's.
 //   node tests/unchanged-calls.ts <the root of a tree>        (PYTHON=.venv/bin/python)        -> one JSON object
 // One thread: a second would take its chunks in an order of its own.

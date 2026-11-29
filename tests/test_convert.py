@@ -12,7 +12,7 @@ import llama2_convert
 from llama2_convert import (Arrays, Safetensors, check_config, checkpoint_form, checkpoint_header, checkpoint_size,
                             convert_weights, normalize,
                             tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces)
-from llama2_numpy import Llama, Tokenizer, check_tokenizer, checkpoint_dtype
+from llm import Llama, Tokenizer, check_tokenizer, checkpoint_dtype
 
 
 def reader(file, log=None):

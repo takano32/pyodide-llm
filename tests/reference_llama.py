@@ -46,7 +46,7 @@ from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import llama2_convert  # noqa: E402
-from llama2_numpy import Llama  # noqa: E402
+from llm import Llama  # noqa: E402
 from conducting import Fetched  # noqa: E402
 from convert.conduct import candidates_of  # noqa: E402
 from reference import (differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,  # noqa: E402

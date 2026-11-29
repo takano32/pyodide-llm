@@ -42,7 +42,7 @@ began = time.perf_counter()
 written = "".join(llama.generate(TEXT, steps=len(ids) + COUNT, temperature=0.0, echo=False))
 stats = dict(llama.stats)
 sampled = [[seed, "".join(llama.generate(TEXT, steps=len(ids) + COUNT, seed=seed, echo=False, **SAMPLING))] for seed in SEEDS]
-json.dumps({"dtype": llama2_numpy.checkpoint_dtype(HEADER, SIZE, OPTIONS), "written": written, "prompt_tokens": len(ids), "sampled": stats["sampled"], "bos": llama.bos,
+json.dumps({"dtype": llm.checkpoint_dtype(HEADER, SIZE, OPTIONS), "written": written, "prompt_tokens": len(ids), "sampled": stats["sampled"], "bos": llama.bos,
             "stops": sorted(llama.stop_tokens), "seconds": stats["seconds"], "others": sampled,
             "tokens_per_second": stats["tokens_per_second"]})
 `));

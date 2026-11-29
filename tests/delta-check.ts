@@ -1,5 +1,5 @@
 // delta-check.ts (T229): the three kernels of Qwen3.5's hybrid attention (kernels/kernel.ts: gate, convolve,
-// delta_rule) against the same arithmetic written out here, as llama2_numpy.py does it (linear_attention(),
+// delta_rule) against the same arithmetic written out here, as llm.py does it (linear_attention(),
 // delta_rule()). Node and the compiled kernels alone, under a second: the light suite runs it.
 //   delta_rule: to the bit. Every number is a float32 product or sum in an order the kernel fixes (the rows of the
 //     state in turn), which Math.fround follows here. Heads of 5, 6, 8 and 13 values (the fours and what is left after
@@ -8,7 +8,7 @@
 //   convolve: the sum to the bit (the taps in turn, the oldest token first), then SiLU by the kernels' own exp
 //     (Cephes's expf, a few ulp from Math.exp): within 4e-7 of JavaScript's, relative.
 //   gate: x * sigmoid(g), the same way.
-// And (the review of T229) against llama2_numpy.py's own functions on random numbers, from a native Python (PYTHON, else
+// And (the review of T229) against llm.py's own functions on random numbers, from a native Python (PYTHON, else
 // python3; NumPy is there where pytest is): delta_rule(), silu() and the sigmoid, which the NumPy engine runs and which
 // the engine, transformers and the made-up models' float32 logits agree on, within 2e-5. The arithmetic above is written
 // from the kernels, and a kernel and its copy could be wrong the same way; NumPy's is the definition.
@@ -114,7 +114,7 @@ const python = `
 import json, sys
 import numpy as np
 sys.path.insert(0, ${JSON.stringify(sources())})
-import llama2_numpy as L
+import llm as L
 
 rng = np.random.default_rng(229)
 f32 = lambda *shape: rng.uniform(-1, 1, shape).astype(np.float32)
@@ -130,7 +130,7 @@ for kh, vh, kd, vd in [(2, 6, 8, 12), (1, 3, 7, 12), (4, 4, 16, 8), (2, 4, 128, 
                                after=after.ravel().tolist()))
 for n, count in [(7, 4), (64, 4), (1024, 4), (6144, 4), (13, 3), (40, 2)]:
     taps, before, mixed = f32(count, n), f32(count - 1, n), f32(n)
-    # llama2_numpy.linear_attention(): the taps over the history and this token, then SiLU
+    # llm.linear_attention(): the taps over the history and this token, then SiLU
     got = L.silu((taps[:-1] * before).sum(axis=0) + taps[-1] * mixed)
     cases["convolve"].append(dict(n=n, count=count, taps=taps.ravel().tolist(), rows=np.concatenate([before, mixed[None]]).ravel().tolist(),
                                   want=got.tolist()))

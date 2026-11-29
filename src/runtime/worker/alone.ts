@@ -5,7 +5,7 @@
 // (aloneBegan, onCpuFromNow) and ask (gpuOnlyLost, weightsRoom, weightsDrained, gpuOnlyReady).
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { llama2_numpy, forwardModule, sharedKernels, wideKernels, gpuForce, benchPage, gpuAdapter, hasWebGpu } from "./runtime.ts";
+import { llm, forwardModule, sharedKernels, wideKernels, gpuForce, benchPage, gpuAdapter, hasWebGpu } from "./runtime.ts";
 import { gpuRequest, benching, switchesNow } from "./request.ts";
 import { workerWentWithout } from "./outdated.ts";
 import { pooledWeights, afterCheckpoint, sharedWanted, placesOf, pooled } from "./pool.ts";
@@ -233,7 +233,7 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
       // (no oneThread, T371: a model on the GPU alone is one on a shared memory, which ?threads=1 does not ask for)
       const outside = forward.external({ memory, base, size, kernels, spawn: spawnThread, gpu: () => worker, gpuForce, halfKeys: true, direct,
         gpuRemembered: gpuRequest?.remembered });
-      const made = builtOrLetGo(outside, () => llama2_numpy.Llama.callKwargs(null, tokenizer, { ...engineOptions, external: outside }));
+      const made = builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...engineOptions, external: outside }));
       built = true;
       // (T377: the engine's side of the GPU says why, as of a worker that failed under it, and the model is loaded
       // again on the CPU: gpuOnlyReady(). An engine that started no worker has said its own reason already)

@@ -20,7 +20,7 @@ from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 import llama2_convert
 from llama2_convert import Safetensors, check_config, checkpoint_form, checkpoint_size, normalize
-from llama2_numpy import FORM, GELU_ERF, LAYOUTS, PARTLY, Llama, checkpoint_dtype, form_of, gelu_erf, tensor_rows
+from llm import FORM, GELU_ERF, LAYOUTS, PARTLY, Llama, checkpoint_dtype, form_of, gelu_erf, tensor_rows
 from convert.families.local import local
 from convert.families.spark import turns
 
@@ -201,7 +201,7 @@ def test_the_gelu_is_the_exact_one():
     x = np.linspace(-14, 14, 20001, dtype=np.float32)
     exact = np.array([0.5 * float(v) * (1.0 + math.erf(float(v) / math.sqrt(2.0))) for v in x])
     assert np.abs(gelu_erf(x) - exact).max() < 5e-7
-    from llama2_numpy import gelu
+    from llm import gelu
     assert np.abs(gelu(x) - exact).max() > 4e-4
     # the two kinds of numbers it is never handed, as the kernel reads them; and its sign at zero
     assert np.isnan(gelu_erf(np.float32(np.nan))) and gelu_erf(np.float32(np.inf)) == np.inf
@@ -264,7 +264,7 @@ def test_the_pages_engine_is_told_how_much_of_each_layers_heads_turns():
     """The plan's facts of each layer (engine/plan.py's layer_facts()): a local layer turns its whole head by the local
     tables and attends its window, the others turn the options' part of theirs. (A local layer turned by the others'
     part moves a made-up model's logits by a few 1e-4 alone, within plan-facts-check's line: held here by the facts.)"""
-    from llama2_numpy import Dims, Settings, layer_facts
+    from llm import Dims, Settings, layer_facts
     local = {"layers": [0, 1, 2, 4], "window": 4, "rope_theta": 100.0}
     facts = layer_facts(Dims((32, 64, 6, 4, 2, 320, 24), {"arch": "spark", "head_dim": 16}),
                         Settings(int8=False, kv_start=16, rotary=4, local=local))

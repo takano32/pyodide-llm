@@ -4,7 +4,7 @@
 // inputs read from where a model is kept (T329.2.2) and what a load widens (T503).
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, llama2_numpy, forwardModule, jsKernels, sharedKernels, wideKernels, wideUpdated, forceWide, gpuForce, benchPage, hasWebGpu,
+import { pyodide, llm, forwardModule, jsKernels, sharedKernels, wideKernels, wideUpdated, forceWide, gpuForce, benchPage, hasWebGpu,
   adapterAsked } from "./runtime.ts";
 import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from "./request.ts";
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
@@ -129,7 +129,7 @@ export const runsPacked = () => Boolean(jsKernels) && !switchesNow().some((left)
 // device says it has too little memory): int8 unless its forward pass does not fit a 32-bit memory and this browser
 // has no 64-bit one (T133), then six bits (T98: 7/9 of int8's memory, and about half as fast). The converter calls
 // this once it knows the header: the size of either (sizes) and what the forward pass puts after them depend on it.
-// form: what else sizes the forward pass (llama2_numpy.FORM, llama2_convert.Stream.form).
+// form: what else sizes the forward pass (llm.FORM, llama2_convert.Stream.form).
 // T329.2.2, apart: the table of every layer's inputs will not be in the memory (a file to keep the conversion in as it
 // comes is open): int8 then where the rest fits
 export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, sizes: Dict<{ int8: number }>, apart = false) {
@@ -228,7 +228,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
         // before the rounds, has the GPU, and T205: the rounds' loads wait for that GPU to let go of its device)
         const outside = forward.external({ memory, base, size, kernels, spawn, gpu: hasWebGpu && !benchPage && !benching ? openGpu : undefined, gpuRoom,
           gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1 });
-        return { llama: builtOrLetGo(outside, () => llama2_numpy.Llama.callKwargs(null, tokenizer, { ...options, external: outside })), outside };
+        return { llama: builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...options, backend: outside })), outside };
       },
       destroy() {},
     };
@@ -248,7 +248,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       view.release();
       return copy;
     },
-    llama: (tokenizer, options) => ({ llama: llama2_numpy.Llama.callKwargs(buffer, tokenizer, options) }),
+    llama: (tokenizer, options) => ({ llama: llm.Llama.callKwargs(buffer, tokenizer, options) }),
     destroy: () => buffer.destroy(),
   };
 }
@@ -280,7 +280,7 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
     },
   } as { weights: Weights | undefined; bytes: number; release(): void; sink: Sink; context?: number };
   into.sink = {
-    // form: what lays out the checkpoint and sizes the forward pass besides the header (llama2_numpy.FORM, T115, T144)
+    // form: what lays out the checkpoint and sizes the forward pass besides the header (llm.FORM, T115, T144)
     open(bytes, header, dtype, form) {
       into.release();  // an earlier try (another tokenizer) that got this far
       const ints: Header = [...header.toJs()], options = ownStops({ dtype, ...form.toJs({ dict_converter: Object.fromEntries }) }, model);

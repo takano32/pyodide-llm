@@ -85,7 +85,7 @@ function world({ gpu = false } = {}) {
       },
     },
   };
-  run("llama2_convert = stand.converter; keptModule = stand.kept; pyodide = stand.pyodide; llama2_numpy = stand.numpy; " +
+  run("llama2_convert = stand.converter; keptModule = stand.kept; pyodide = stand.pyodide; llm = stand.numpy; " +
     "forwardModule = stand.forward; jsKernels = undefined; pythonKernels = undefined; roundBegan([]);");
   // the feed a stream's request brings (the conversion's own, a proxy): feed(part) returns the share converted
   const feeding = (feed) => {

@@ -1,5 +1,5 @@
 // conv-check.ts (T260): the kernel of an LFM2's convolution layer (kernels/kernel.ts: short_conv) against the same
-// arithmetic written out here and against llama2_numpy.py's own, to the bit. Node and the compiled kernels alone, under
+// arithmetic written out here and against llm.py's own, to the bit. Node and the compiled kernels alone, under
 // a second: the light suite runs it.
 //   short_conv(out, taps, rows, b, n, count): the newest row is written B * z, and out is C times the sum of taps *
 //   rows, the oldest token first. Every number is a float32 product or sum in an order the kernel fixes, which
@@ -59,12 +59,12 @@ let checked = 0;
   }
 }
 
-// ---- against llama2_numpy.py's own: a made-up layer's state moved on by a few tokens, the bits of every output
+// ---- against llm.py's own: a made-up layer's state moved on by a few tokens, the bits of every output
 const python = `
 import json, sys
 import numpy as np
 sys.path.insert(0, ${JSON.stringify(sources())})
-import llama2_numpy as L
+import llm as L
 
 rng = np.random.default_rng(260)
 cases = []

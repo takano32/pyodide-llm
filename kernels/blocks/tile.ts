@@ -1,10 +1,10 @@
 // blocks/tile.ts (T363.4): a prompt's tokens on rows of llama.cpp's blocks, four against one reading of a row:
-// matmul_sbr_tile (T363.1's "rb tile": on every CPU) and matmul_sbw_tile ("sw tile": where the engine's relaxed dot
-// product multiplies signed bytes by signed bytes, which signed_dots asks). Each number is matmul_sbr's to the bit.
+// mul_mat_sb (T363.1's "rb tile": on every CPU) and mul_mat_sb_wide ("sw tile": where the engine's relaxed dot
+// product multiplies signed bytes by signed bytes, which signed_dots asks). Each number is mul_mat_vec_sb's to the bit.
 // blocks/types.ts has what a type is and the arithmetic.
 import { V_BITS, V_FIRST, V_THREE, V_FIFTEEN, K2, K3, K4, K5, K6, XXS2, XS2, S2, XXS3, S3, S1, M1, XS4, Relaxed, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, IQ2_XXS, IQ2_XS, IQ3_XXS, IQ1_S, IQ3_S, IQ2_S, IQ4_XS, IQ1_M, bytesOf, sizeOf, bySixteen, hasSigns, hasMinimums, vectorAt, four, signedBy, dotAdd, magnitudes, minuses, weights, scaleOf, minimumOf, blockScale, blockMinimum } from "./types";
 import { groupSums } from "../kernel/math";
-import { matmul_sbr } from "./token";
+import { mul_mat_vec_sb } from "./token";
 
 // ---- a prompt's tokens (T108), four at a time against one reading of a row: token t's activations and their scales
 // and sums at xq + t * frame and xs + t * frame, its outputs at xout + t * os. A unit's 16 weights stay in registers
@@ -147,12 +147,12 @@ import { matmul_sbr } from "./token";
   else if (kind == Q5_K) tileOfKind<K5, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
   else if (kind == Q6_K) tileOfKind<K6, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
 }
-/** count tokens of a prompt: matmul_sbr for each, four at a time against one reading of a row. Token t's activations
+/** count tokens of a prompt: mul_mat_vec_sb for each, four at a time against one reading of a row. Token t's activations
  * and their xs frame bytes apart, its outputs os bytes apart. (No tile without relaxed SIMD: a browser that lacks it
  * takes a prompt's tokens one by one, as jobs.ts does for every kind without a tile.) */
-export function matmul_sbr_tile(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, type: i32): void {
+export function mul_mat_sb(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, type: i32): void {
   tileOf<Relaxed>(xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type);
-  for (let t = count & ~3; t < count; t++) matmul_sbr(xout + <usize>t * <usize>os, xq + <usize>t * <usize>frame, xs + <usize>t * <usize>frame, w, tab, n, r0, r1, type);
+  for (let t = count & ~3; t < count; t++) mul_mat_vec_sb(xout + <usize>t * <usize>os, xq + <usize>t * <usize>frame, xs + <usize>t * <usize>frame, w, tab, n, r0, r1, type);
 }
 
 // ---- the tile with the signs on the weights (T363.1's "sw"): a row is spread once into a scratch area for all the
@@ -160,8 +160,8 @@ export function matmul_sbr_tile(xout: usize, xq: usize, xs: usize, w: usize, tab
 // the activations by W: signed bytes by signed bytes in all their 8 bits, which relaxed SIMD does not promise (its
 // second operand is 7 bits; arm64's SDOT multiplies signed by signed all the same, x86's PMADDUBSW takes the second as
 // unsigned). signed_dots() (../relaxed/dots.ts) is how the caller asks which this engine does, and only where every answer is the exact
-// product may it call this kernel: there G is the same integers, and every number is matmul_sbr's to the bit. The K
-// types go through matmul_sbr_tile (their W is not negative, and their M needs the sums anyway).
+// product may it call this kernel: there G is the same integers, and every number is mul_mat_vec_sb's to the bit. The K
+// types go through mul_mat_sb (their W is not negative, and their M needs the sums anyway).
 // scratch: n + n / 4 + n / 64 bytes of the caller's own (of one thread at a time): W, an int32 S for each 16 weights,
 // a float32 F for each block.
 // (signed_dots() is ../relaxed/dots.ts's, T686: the relaxed module of the ternary products asks it too)
@@ -233,10 +233,10 @@ export function matmul_sbr_tile(xout: usize, xq: usize, xs: usize, w: usize, tab
     put4(out + <usize>t * os, os, a0, a1, a2, a3);
   }
 }
-export function matmul_sbw_tile(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, type: i32, scratch: usize): void {
+export function mul_mat_sb_wide(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, type: i32, scratch: usize): void {
   const count4 = count & ~3;
   if (type == Q2_K || type == Q4_K || type == Q5_K || count4 == 0) {
-    matmul_sbr_tile(xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type);
+    mul_mat_sb(xout, xq, xs, w, tab, n, r0, r1, count, os, frame, type);
     return;
   }
   const rowBytes = <usize>(n >> 8) * bytesOf(type);
@@ -256,5 +256,5 @@ export function matmul_sbw_tile(xout: usize, xq: usize, xs: usize, w: usize, tab
     if (type == IQ2_XS || type == IQ2_S || type == IQ1_M || type == Q3_K || type == Q6_K) spreadTokens(true, out, xq, xs, n, count4, <usize>os, <usize>frame, scratch);
     else spreadTokens(false, out, xq, xs, n, count4, <usize>os, <usize>frame, scratch);
   }
-  for (let t = count4; t < count; t++) matmul_sbr(xout + <usize>t * <usize>os, xq + <usize>t * <usize>frame, xs + <usize>t * <usize>frame, w, tab, n, r0, r1, type);
+  for (let t = count4; t < count; t++) mul_mat_vec_sb(xout + <usize>t * <usize>os, xq + <usize>t * <usize>frame, xs + <usize>t * <usize>frame, w, tab, n, r0, r1, type);
 }

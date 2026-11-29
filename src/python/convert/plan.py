@@ -183,7 +183,7 @@ def name_prefix(source, arch):
 
 
 def checkpoint_form(config, source):
-    """The form of the checkpoint converted from this config.json and source (llama2_numpy.FORM): what its file will
+    """The form of the checkpoint converted from this config.json and source (llm.FORM): what its file will
     not say. head_dim is 0 where the heads fill dim exactly, the way the engine reads a form without one (T144: not
     where dim // heads is the head's size, which a dim that heads do not divide would pass with narrower heads)."""
     config = normalize(config)

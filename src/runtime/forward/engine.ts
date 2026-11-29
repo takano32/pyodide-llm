@@ -127,7 +127,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // T375.5: what sizes the model, as the plan says it (sizes.ts): the kinds are asked with it for what they put in a
   // token's frame and keep besides, as footprint() asks them before a model is loaded
   const sizes = sizesOfPlan(plan), had = kindsHad(sizes, kinds);
-  // T237: the block of a rotated basis (0: the model's own basis). llama2_numpy.py has the definition above hadamard()
+  // T237: the block of a rotated basis (0: the model's own basis). llm.py has the definition above hadamard()
   const rotated = plan.rotated || 0;
   const imports = { env: { memory } };
   const wide = Boolean(kernels.wide);  // T101: a 64-bit memory, whose kernels take their addresses as BigInt
@@ -144,7 +144,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const instance = (module: WebAssembly.Module) => new WebAssembly.Instance(module, imports).exports;
   const k = wrap(addressed(blocks ? { ...instance(kernels.plain), ...instance(blocks.plain) } : instance(kernels.plain), wide));
   const runsRelaxed = plan.int8 && plan.relaxed && kernels.relaxed;
-  const relaxed = runsRelaxed ? wrap(addressed(blocks?.relaxed ? { ...instance(kernels.relaxed!), ...instance(blocks.relaxed) } : instance(kernels.relaxed!), wide)) : null;
+  const relaxed = runsRelaxed ? wrap(addressed(blocks?.relaxed ? { ...instance(kernels.relaxed!), ...instance(blocks.relaxed) } : instance(kernels.relaxed!), wide, true)) : null;
 
   // ---- memory: the checkpoint at base, everything else after it; views are made again after the memory grows
   let top = align(base + size);
@@ -234,8 +234,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // T375.3: the norm of a layer's input, of the FFN's and the last one, chosen once: LayerNorms (GPT-2, GPT-NeoX; b:
   // their biases) or RMSNorms
   const norm: (out: number, input: number, w: number, b: number) => void = layerNorm
-    ? (out, input, w, b) => { k.layernorm(out, input, w, b, dim); }
-    : (out, input, w) => { k.rmsnorm(out, input, w, dim, eps); };
+    ? (out, input, w, b) => { k.norm(out, input, w, b, dim); }
+    : (out, input, w) => { k.rms_norm(out, input, w, dim, eps); };
 
   const runRows = runner(k, relaxed);
 
@@ -425,7 +425,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   function embed(tokens: number[], pos0: number, rows = x, stride = S) {
     for (let t = 0; t < tokens.length; t++) {
       embedRow(tokens[t], rows + t * stride);
-      if (positions) k.add_inplace(rows + t * stride, positions + (pos0 + t) * D, dim);
+      if (positions) k.add(rows + t * stride, positions + (pos0 + t) * D, dim);
       // T237: the table of a rotated basis holds rotated rows
       if (rotated) k.unrotate(rows + t * stride, rows + t * stride, signs![dim], dim, rotated);
     }
@@ -460,13 +460,13 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
       // the layer itself, whatever its kind: from xb into xb2
       steps[l](count, pos0);
       for (let t = 0; t < count; t++) {
-        if (attPost) k.rmsnorm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);  // T261: a Gemma normalizes what joins the stream
-        k.add_inplace(x + t * S, xb2 + t * S, dim);
+        if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);  // T261: a Gemma normalizes what joins the stream
+        k.add(x + t * S, xb2 + t * S, dim);
       }
       // the FFN reads the norm of x (GPT-NeoX's parallel residual: of this layer's input), after the bias of the
       // output projection where the model has one (GPT-2 and GPT-NeoX)
       for (let t = 0; t < count; t++) {
-        if (bo) k.add_inplace(x + t * S, bo + l * D, dim);
+        if (bo) k.add(x + t * S, bo + l * D, dim);
         norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
       }
       ffn(l, count);
@@ -506,7 +506,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const forward = (token: number, pos: number, needLogits: boolean) => run([token], pos, needLogits);
 
   // T229: the state of the layers that keep one is what the tokens before this position left: position 0 clears it
-  // (every kind its own), and any other has to be the one that comes next (llama2_numpy's follow()). Keys and values
+  // (every kind its own), and any other has to be the one that comes next (llm's follow()). Keys and values
   // could be written again at any position; a state cannot, and tokens out of turn would compute on the wrong one
   // without a word. A run that stopped half way leaves it no token's: only position 0 goes on from there.
   function follow(pos: number) {

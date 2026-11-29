@@ -146,14 +146,14 @@ def test_a_distance_is_the_largest_difference_the_agreement_and_the_kl():
 
 
 def test_the_signs_a_broken_run_is_given_differ_from_the_files_where_it_says():
-    import llama2_numpy
+    import llm
     from reference_27b import BREAKS, SIGN_BREAKS, broken_basis, signs_of
     rng = np.random.default_rng(2)
     widths = (5120, 6144, 17408)
-    basis = {"block": 1024, "signs": {str(w): llama2_numpy.sign_bits(rng.choice([-1, 1], w)) for w in widths}}
+    basis = {"block": 1024, "signs": {str(w): llm.sign_bits(rng.choice([-1, 1], w)) for w in widths}}
     assert all(name in BREAKS for name in SIGN_BREAKS)
     for width in widths:  # the text of a width reads back as the signs it was made of
-        assert llama2_numpy.sign_bits(signs_of(basis, width)) == basis["signs"][str(width)]
+        assert llm.sign_bits(signs_of(basis, width)) == basis["signs"][str(width)]
     for name, (width, places) in SIGN_BREAKS.items():
         broken = broken_basis(basis, name)
         flipped = np.flatnonzero(signs_of(basis, width) != signs_of(broken, width))
@@ -220,7 +220,7 @@ def streamed_run(path, tokens, rounding="float32", broken=""):
     """(the model, its logits at every position) of a run of the reference over a GGUF's tokens."""
     from unittest import mock
 
-    import llama2_numpy
+    import llm
     from reference_27b import Source, Streamed
     conductor = Conductor()
     with mock.patch("engine.model.Tokenizer", lambda *arguments, **named: None):  # (forward() needs none; and no other test is left without one)

@@ -15,7 +15,7 @@ from test_gguf import fed, gguf_file, unigram, with_original
 
 import llama2_convert
 from llama2_convert import Conversion, Safetensors, check_config, family_of
-from llama2_numpy import Llama
+from llm import Llama
 
 ONES = dict(embedding_multiplier=1.0, residual_multiplier=1.0, logits_scaling=1.0)
 # dim 32 in 4 heads of 8: 0.0625 * sqrt(8) is no power of two (Granite 4.2 8B's kind); dim 64 in 4 heads of 16:
