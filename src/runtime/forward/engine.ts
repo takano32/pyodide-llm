@@ -434,14 +434,14 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // computed as it would be alone: the same kernels on the same numbers, only the matmuls of a layer go out once for
   // all of them. The logits, if asked for, are the last token's.
   // T314: the first position alone where it is unrounded, a block from there from position 1 (the same numbers)
-  function run(tokens: number[], pos0: number, needLogits: boolean) {
+  function run(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
     // T156: the layers are on the GPU alone: a block or a step it did not take cannot run here
     if (direct) throw onGpu.notHere();
-    if (pos0 > 0 || !unroundedFirst || tokens.length === 1) return through(tokens, pos0, needLogits);
-    through(tokens.slice(0, 1), 0, false);
-    through(tokens.slice(1), 1, needLogits);
+    if (pos0 > 0 || !unroundedFirst || tokens.length === 1) return through(tokens, pos0, needLogits, hiddenOut);
+    through(tokens.slice(0, 1), 0, false, hiddenOut ? hiddenOut.subarray(0, dim) : undefined);
+    through(tokens.slice(1), 1, needLogits, hiddenOut ? hiddenOut.subarray(dim) : undefined);
   }
-  function through(tokens: number[], pos0: number, needLogits: boolean) {
+  function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
     const count = tokens.length;
     unrounding = pos0 === 0 && unroundedFirst;
     if (pos0 + count - 1 >= cache.capacity) cache.grow(pos0 + count - 1);
@@ -452,7 +452,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     embed(tokens, pos0);
     if (perLayered) perLayered.inputs(tokens, count);
     // (T673: a token without logits stops at the last layer that leaves something a later position reads)
-    for (let l = 0, stop = needLogits ? layers : promptLayers; l < stop; l++) {
+    for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
       for (let t = 0; t < count; t++) {
         norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);
         if (parallel) F.copyWithin((before + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);  // GPT-NeoX reads this layer's input twice
@@ -477,6 +477,14 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
       }
     }
     if (keeping.length) stateAt = pos0 + count;
+    // T318: all-position final-normed hidden states (skips the classifier matmul)
+    if (hiddenOut) {
+      for (let t = 0; t < count; t++) {
+        norm(xb, x + t * S, finalW, finalB);
+        hiddenOut.set(F.subarray(xb / 4, xb / 4 + dim), t * dim);
+      }
+      return;
+    }
     if (!needLogits) return;
     const last = x + (count - 1) * S;
     norm(xb, last, finalW, finalB);
@@ -611,6 +619,16 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
      * logits, BATCH at a time through the layers. T135: on the GPU where it is on (see gpuside.ts), GPU_BLOCK at a time */
     forwardMany(tokens: Ids, pos: number) {
       onGpu.prompt(tokens.toJs ? tokens.toJs() : [...tokens], pos);
+    },
+    /** T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... (skips the classifier). */
+    forwardHidden(tokens: Ids, pos = 0, out?: Float32Array) {
+      const ids = tokens.toJs ? tokens.toJs() : [...tokens];
+      const dest = out ?? new Float32Array(ids.length * dim);
+      for (let at = 0; at < ids.length; at += BATCH) {
+        const chunk = ids.slice(at, at + BATCH);
+        run(chunk, pos + at, false, dest.subarray(at * dim, (at + chunk.length) * dim));
+      }
+      return dest;
     },
     /** T147: how many tokens of a prompt Python hands forwardMany() at once: GPU_BLOCK where the GPU takes a whole
      * block (T148: where it is faster), else BATCH (a longer call keeps the worker from answering for longer, and the

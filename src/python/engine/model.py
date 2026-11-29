@@ -445,7 +445,7 @@ class Llama:
         self._external = None
         return None if self.external_forward is None else self.external_forward.release()
 
-    def forward(self, token, pos, need_logits=True):
+    def forward(self, token, pos, need_logits=True, return_hidden=False):
         """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
         are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
         n_kv_heads, head_size = self.n_kv_heads, self.head_size
@@ -574,6 +574,8 @@ class Llama:
             if self.layer_scale is not None:  # T331: a Gemma 4's layer ends by scaling the stream
                 x = x * self.layer_scale[l]
 
+        if return_hidden:
+            return norm(x, self.rms_final_weight, self.ln_final_bias).astype(np.float32, copy=False)
         if not need_logits:
             return None
         # Final norm, then the classifier into logits (60% of all the multiply-adds of stories15M)
@@ -581,6 +583,14 @@ class Llama:
         if self.softcap:  # T331: a Gemma 4 caps its logits
             logits = (np.float32(self.softcap) * np.tanh(logits / np.float32(self.softcap))).astype(np.float32)
         return logits
+
+    def hidden_states(self, tokens, pos=0):
+        """T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... as (len(tokens), dim) float32,
+        skipping the classifier matmul."""
+        if not tokens:
+            return np.zeros((0, self.dim), dtype=np.float32)
+        return np.stack([self.forward(int(token), pos + i, need_logits=False, return_hidden=True)
+                         for i, token in enumerate(tokens)])
 
     def follow(self, pos):
         """T229: the linear-attention layers' state is what the tokens before this position left, so position 0 clears

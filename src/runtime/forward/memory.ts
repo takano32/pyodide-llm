@@ -30,7 +30,7 @@ export type Footprint = {
   outliers?: number;
   head_dim?: number;
   gpu?: boolean;
-  direct?: boolean;
+  direct?: boolean; hidden?: boolean;
   rotated?: Rotated | null;
   kinds?: Form["kinds"];
   weights?: number;
@@ -228,6 +228,8 @@ export function footprint(header: Header, size: number, options: Footprint = {},
   // room it adds; before, the smaller blocks were still there next to the larger ones at each step, 1.5 times the
   // context at the last), and a megabyte for the alignment of every array (T210, direct: the keys and values are the
   // GPU's alone)
+  // T318: all-position final hidden states buffer (seqLen x dim float32)
+  if (options.hidden) bytes += seqLen * dim * 4;
   const others = Math.ceil(bytes) + 2 ** 20, keys = direct ? 0 : [...widths].reduce((sum, [width, count]) => sum + count * 2 * width, 0);
   // The type of the keys and values: float16 on a shared memory where every head has keys of its own (T110: several
   // threads wait on the memory, and read half of it). T160: a grouped-query model's are widened for every head of

@@ -29,7 +29,7 @@ from engine.sampler import REPETITION_WINDOW
 
 # what an ExternalForward may have for a Llama to run by, in place of the NumPy forward pass and of what a Llama
 # has where there is no engine outside (no blocks of a prompt, no steps on the GPU)
-STEPS = ("forward", "forward_many", "prompt_block", "gpu_steps", "token_block")
+STEPS = ("forward", "forward_many", "hidden_states", "prompt_block", "gpu_steps", "token_block")
 # the settings forward.ts's generateMany() takes, which are all the GPU's sampler has (shaders/sample.ts): a
 # generation with any other (Sampling.beyond()) is the CPU's, step by step. T546: a top-k, min-p and the presence
 # penalty too
@@ -61,6 +61,13 @@ class ExternalForward:
             self.forward_many = lambda tokens, pos: many(list(tokens), pos)
             if getattr(engine, "promptBlock", None) is not None:
                 self.prompt_block = lambda: int(engine.promptBlock)
+        hidden = getattr(engine, "forwardHidden", None)
+        if hidden is not None:
+            dim = int(plan["dim"])
+            self.hidden_states = lambda tokens, pos=0: (
+                np.zeros((0, dim), dtype=np.float32) if not tokens
+                else np.asarray(hidden(list(tokens), pos), dtype=np.float32).reshape(len(tokens), dim)
+            )
         # T152: the steps of generate() on the GPU, where forward.ts offers that
         on_gpu = getattr(engine, "generateMany", None)
         if on_gpu is not None:
