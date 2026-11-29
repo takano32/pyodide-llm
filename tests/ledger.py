@@ -136,7 +136,7 @@ def index_text():
         "この目次は `python tests/ledger.py index` が見出しから作る（手で書かない）。"
         "記録やコメントが「TASKS.md の T○○」（2026-10-24〜11-05 の形は T.○○）と指していたら、済んだものはここの `T○○.md` を読む。",
         "",
-        "もっと古い済んだタスク（T1〜、1 行ずつの一覧）は [done-list.md](done-list.md)、やらないと決めたことは [wont-do.md](wont-do.md)。",
+        "やらないと決めたことは [wont-do.md](wont-do.md)。",
         "",
         *rows,
         "",
