@@ -522,6 +522,17 @@ const ok = (line) => {
   }
   assert.equal(context.fetch, fetchStandIn, "the steps left the counting fetch behind");
   ok("NumPy is fetched without integrity: its bytes count on a slow line, and a stop is given up after 30 s");
+  // T695: pyodide.asm.mjs is prefetched through the watched fetch so chunks arriving 20 s apart (40 s total > 30 s)
+  // keep the step alive instead of tripping the quiet timer.
+  {
+    let asmFetched = false;
+    fresh((url, init) => (url === `${base}pyodide.asm.mjs` ? (asmFetched = true, new Response(body(0, 2 * MiB, { signal: init.signal, delay: 20000 }), { status: 200 }))
+      : new Response("", { status: 404 })));
+    const slowAsm = await failure(run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: async () => ({ loadPackage: async () => {}, version: "314.0.7" }) })));
+    assert.equal(slowAsm, undefined, `T695: slow pyodide.asm.mjs was given up: ${slowAsm?.error.message}`);
+    assert.equal(asmFetched, true, "T695: pyodide.asm.mjs was prefetched through the watched fetch");
+  }
+  ok("T695: pyodide.asm.mjs is prefetched through the watched fetch so slow lines count its bytes");
 
   // T298 (the review of T129, the owner's choice of 2026-11-26): a model of this site streams while Pyodide loads, its
   // parts fetched before the counting began: what they bring is a sign that the line is alive. The version asked for,

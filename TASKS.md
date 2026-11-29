@@ -93,7 +93,7 @@
 - T691 [描画][Bonsai] 27B と 3 値のモデルのメモリの文面の残り — 未着手
 - T693 [性能][CPU] Q3_K・Q5_K・Q6_K の塊のカーネル — 反映済み
 - T694 [バグ][変換] Gemma 4 31B の GGUF を変換器が文でなく TypeError で落とす — 反映済み
-- T695 [バグ][その他] 0.15 Mbps の fifo で「the runtime」の静けさが数えられずフォールバックする — 未着手
+- T695 [バグ][その他] 0.15 Mbps の fifo で「the runtime」の静けさが数えられずフォールバックする — 反映済み
 - T696 [描画][モデル] 翻訳の用語集が長いときの控えめな警告 — 未着手
 <!-- 目次ここまで -->
 
@@ -906,7 +906,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
   - 試験: `test_gemma4.py` の 3 つ（同じ数の配列 = 1 つの数の変換、31B の形の作り物の GGUF が文で断られる、揃わない配列は head の文、`gemma4_gguf_heads()` の名前）。壊し方: `gemma4_gguf_heads()` の呼びを外すと 2 つが落ちた。実物の頭で `Conversion.from_gguf()` が TypeError から上の ValueError に変わった。`conversions_compare.py`: 214 項目すべて同じ（`CONVERTER` 不変）。参照 `reference_qwen35.sh --only=real`: run 45954711453 で通った。CI を回したのはこの 1 本だけ。デプロイ run 45968540830、本番の e2e（stories260K、Chromium）は通った。訳: 変換器の直しは pytest と conversions_compare で見られる。31B を読まないので `gguf.yml` とページの道は回していない。
   - 気づき（採番しない）: 原本の config.json では `use_bidirectional_attention: "vision"`（画像だけ双方向）が先に「it attends in both directions」で断られる。文はやや外れているが、どちらにしても読めない。31B を読む回が来たら直す。
 
-### T695 [バグ][その他] 0.15 Mbps の fifo で「the runtime」の静けさが数えられずフォールバックする — 状態: 未着手（2026-11-27、T692 のレビューから。規模 小、急がない）
+### T695 [バグ][その他] 0.15 Mbps の fifo で「the runtime」の静けさが数えられずフォールバックする — 状態: 反映済み（2026-11-29: `worker/pyodide.ts` に `prefetchRuntime()` を追加し `pyodide.asm.mjs` を監視付き `fetch` で先取り・`loadPyodide()` 前に待機するようにした）。前の状態: 未着手（2026-11-27、T692 のレビューから）
 - `pyodide.asm.mjs` の import は Worker の `fetch` を通らず、`PerformanceObserver` が終わりに 1 つ数えるだけなので、本文が届く間の静けさが数えられない（T692 の前後とも FAILED、準備完了はするが静けさでのフォールバック）。
 - 案: `prefetchNumpy` と同じ形で、「the loader」の段のうちに数える `fetch` で `pyodide.asm.mjs` を先に取る（HTTP キャッシュが import に当たる）。ファイル名は `pyodide.mjs` の中に決め打ちで版で変わりうる。確かめは `slow_in_browser.sh` の fifo 1 本。覆す条件: 先取りしても静けさが消えない・先取りが本体の取得と二重になって遅い回線で損になる。
 

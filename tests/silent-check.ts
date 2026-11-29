@@ -172,6 +172,7 @@ const SILENT = {
     ["checkpointLoaded", "tokenizerBytes.catch(() => {})", "awaited below: a load that ends before that (cancelled, the runtime never came) leaves no unhandled rejection"],
   ],
   "src/runtime/worker/pyodide.ts": [
+    ["prefetchRuntime", "catch {}", "T695: a head start only: loadPyodide() imports pyodide.asm.mjs next, and its failure is told"],
     ["prefetchNumpy", "catch {}", "a head start only: Pyodide's own loadPackage fetches the wheel next, and its failure is told"],
     ["watchArrivals", "catch { return false; }", "the question itself (T129): a browser that makes no Response of a piped stream gets its responses as they came"],
     ["watchArrivals", "catch { observer = undefined; }", "no PerformanceObserver here: the fetches alone are counted"],

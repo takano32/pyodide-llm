@@ -78,6 +78,19 @@ export async function resolvePyodideVersion(search: string) {
 // as well and puts the wheel into the HTTP cache while Pyodide is still coming up. Nothing is written down here:
 // the version is the one resolved at run time, the file name comes from the lock. Anything unexpected (another
 // shape of the lock, a CDN that says no) only means no head start, so every error is dropped.
+// T695: loadPyodide() imports pyodide.asm.mjs via dynamic import(), which bypasses self.fetch so watchArrivals()
+// could not count its bytes as they streamed on a 0.15 Mbps line (PerformanceObserver only saw it finish). Prefetching
+// it through the watched fetch warms the HTTP cache while counting every chunk; any error is dropped so loadPyodide()
+// still runs as before.
+async function prefetchRuntime(base: string) {
+  try {
+    const res = await fetch(`${base}pyodide.asm.mjs`);
+    await (res.body ? res.body.pipeTo(new WritableStream()) : res.arrayBuffer());
+  } catch {
+    // no head start
+  }
+}
+
 async function prefetchNumpy(base: string) {
   try {
     const lock = await (await fetch(`${base}pyodide-lock.json`)).json();
@@ -197,9 +210,14 @@ export async function pyodideSteps(version: string, importer: (url: string) => P
   const watch = watchArrivals();
   const step = stepOf(version, watch);
   try {
+    // T695: warm pyodide.asm.mjs through the watched fetch so slow lines count its bytes and do not double-fetch
+    const runtime = prefetchRuntime(base);
     // while Pyodide starts, not after: loadPackage("numpy") below finds the wheel in the HTTP cache
     const numpy = prefetchNumpy(base);
     const { loadPyodide } = await step("the loader", importer(`${base}pyodide.mjs`), true);
+    const runtimeQuiet = watch.quiet(QUIET_SECONDS);
+    await Promise.race([runtime, runtimeQuiet.promise]);
+    runtimeQuiet.cancel();
     const loaded = await step("the runtime", loadPyodide(), true);
     // a prefetch that is still running would otherwise be raced by loadPackage, and the wheel fetched twice. One
     // that stopped is not waited for past a quiet spell (T118): loadPackage then fetches the wheel itself
