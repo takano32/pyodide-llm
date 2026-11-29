@@ -42,6 +42,8 @@ export type OfTwoUrls = Named & { url: { checkpoint: string; tokenizer: string }
 // shares: the other ids of the list that are the same conversion (kept.ts). T684, vocabulary.overrides: what an entry
 // of the list sets over that repository's config.json (an entry alone: ?hf= and folders name no vocabulary), its keys
 // those of Python's table (convert/conduct.py's OVERRIDES, which refuses any other by its name), each of its kind
+export type Mmproj = { repo: string; revision: string; file: string; bytes: number };
+export type ImageInput = { rgba: Uint8ClampedArray | Uint8Array; width: number; height: number; mmproj: Mmproj };
 export type Hf = {
   repo?: string;
   revision?: string;
@@ -49,6 +51,7 @@ export type Hf = {
   config?: string;
   tokenizer?: string;
   vocabulary?: { repo: string; revision: string; config?: string; tokenizer?: string; overrides?: ConfigOverrides };
+  mmproj?: Mmproj;
   files?: File[];
 };
 // (the values of the kinds of OVERRIDES: a whole number above 0, a number above 0, a token's id or ids)
@@ -115,7 +118,7 @@ export type ToWorker =
   | ({ type: "load" } & Asked)
   // (load: neither is of a load; the worker's receiver reads data.load of whatever failed)
   // (T669: translate, the prompt is a text to translate with PFML3, a chunk at a time)
-  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate } & Sampled)
+  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput } & Sampled)
   | { type: "stop"; load?: undefined }
   | { type: "bench"; model: Listed; load: number; rounds: Round[]; prompt: string; steps: number }
   // T184: the model page's own path, timed: prompts of counts tokens, and sampled tokens written

@@ -73,6 +73,11 @@ export type DocumentModule = Proxy & {
   page_translation: { callKwargs(model: Answering, text: string, asked: object): Generator<string | List<Translated>> };
 };
 
+// T284: src/python/engine/mmproj.py: generate_with_image(model, prompt, rgba, width, height, mmproj, **settings)
+export type VisionModule = Proxy & {
+  generate_with_image: { callKwargs(model: Answering, prompt: string, rgba: Bytes, width: number, height: number, mmproj: Bytes, settings: object): Generator<string> };
+};
+
 // src/python/llm.py, the engine's window
 export type EngineWindow = Proxy & {
   // T92: how many channels of the classifier's input go as float32 at most
@@ -123,6 +128,7 @@ export type Pyodide = {
   pyimport(name: "convert.conduct"): ConductModule;
   pyimport(name: "engine.translating"): TranslatingModule;
   pyimport(name: "engine.document"): DocumentModule;
+  pyimport(name: "engine.mmproj"): VisionModule;
   globals: { get(name: "bytearray"): (size: number) => Bytes };
   toPy(value: unknown): Proxy;
   runPython(code: string): unknown;

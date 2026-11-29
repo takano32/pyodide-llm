@@ -48,6 +48,7 @@ import { since, breathe } from "./worker/clock.ts";
 import { load, threadsNow, heapBytes } from "./worker/load.ts";
 import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
+import { visionGenerate } from "./worker/vision.ts";
 import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
 
@@ -68,11 +69,13 @@ function translationSaid(said: List<Translated>) {
   else postMessage({ type: "cut" } satisfies CutHere);
 }
 
-async function generate({ type, prompt, translate, ...options }: Extract<ToWorker, { type: "generate" }>) {
+async function generate({ type, prompt, translate, image, ...options }: Extract<ToWorker, { type: "generate" }>) {
   engineNow()?.newGeneration?.();  // now and then the remembered number of threads is checked again
   // a Python generator: every step of the iteration runs one forward pass and hands over one piece of text (T669: or,
-  // of a translation, what it tells besides)
-  const pieces = translate ? translating(llama!, prompt, translate, options) : llama!.generate.callKwargs(prompt, options);
+  // of a translation, what it tells besides; T284: or multimodal generation with an attached image)
+  const pieces = image ? await visionGenerate(llama!, prompt, image, options)
+    : translate ? translating(llama!, prompt, translate, options)
+    : llama!.generate.callKwargs(prompt, options);
   try {
     let breathed = performance.now();
     while (!stopped) {

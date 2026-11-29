@@ -29,7 +29,7 @@ from engine.sampler import REPETITION_WINDOW
 
 # what an ExternalForward may have for a Llama to run by, in place of the NumPy forward pass and of what a Llama
 # has where there is no engine outside (no blocks of a prompt, no steps on the GPU)
-STEPS = ("forward", "forward_many", "hidden_states", "prompt_block", "gpu_steps", "token_block")
+STEPS = ("forward", "forward_many", "hidden_states", "forward_embeddings", "prompt_block", "gpu_steps", "token_block")
 # the settings forward.ts's generateMany() takes, which are all the GPU's sampler has (shaders/sample.ts): a
 # generation with any other (Sampling.beyond()) is the CPU's, step by step. T546: a top-k, min-p and the presence
 # penalty too
@@ -68,6 +68,16 @@ class ExternalForward:
                 np.zeros((0, dim), dtype=np.float32) if not tokens
                 else np.asarray(hidden(list(tokens), pos), dtype=np.float32).reshape(len(tokens), dim)
             )
+        embeds_fn = getattr(engine, "forwardEmbeddings", None)
+        if embeds_fn is not None:
+            dim = int(plan["dim"])
+            def _forward_embeddings(embeddings, pos=0, need_logits=False):
+                rows = np.ascontiguousarray(embeddings, dtype=np.float32)
+                if rows.ndim != 2 or rows.shape[1] != dim:
+                    raise ValueError(f"Expected embeddings of shape (N, {dim}), got {rows.shape}")
+                embeds_fn(rows.reshape(-1), pos, need_logits)
+                return np.asarray(engine.logits(), dtype=np.float32) if need_logits else None
+            self.forward_embeddings = _forward_embeddings
         # T152: the steps of generate() on the GPU, where forward.ts offers that
         on_gpu = getattr(engine, "generateMany", None)
         if on_gpu is not None:

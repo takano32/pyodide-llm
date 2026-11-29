@@ -7,6 +7,7 @@ import { settings } from "./settings.ts";
 import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
+import { imageAsked } from "./image.ts";
 import { worker } from "./receiver.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
@@ -32,7 +33,7 @@ run.onclick = (event) => {
   }
 };
 
-$("composer").onsubmit = (event) => {
+$("composer").onsubmit = async (event) => {
   event.preventDefault();
   // Ctrl + Enter asks for this even while the button is disabled or a run is going on
   if (run.disabled || generating) {
@@ -53,5 +54,6 @@ $("composer").onsubmit = (event) => {
   const how = answerBegan(message("model"), settings, longest, () => crypto.getRandomValues(new Uint32Array(1))[0], drawn);
   if (!how) return;  // (T468.3: one is being written: the guard above keeps from here)
   showRun();
-  worker.postMessage({ type: "generate", prompt: sent, echo: !template && !translate, ...how, ...(translate && { translate }) });
+  const image = await imageAsked(model);
+  worker.postMessage({ type: "generate", prompt: sent, echo: !template && !translate, ...how, ...(translate && { translate }), ...(image && { image }) });
 };

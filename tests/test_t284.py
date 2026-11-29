@@ -3,7 +3,7 @@ import struct
 import numpy as np
 import pytest
 
-from engine.mmproj import GGUF_BF16, GGUF_F16, GGUF_F32, GGUF_Q8_0, load_mmproj
+from engine.mmproj import GGUF_BF16, GGUF_F16, GGUF_F32, GGUF_Q8_0, generate_with_image, load_mmproj
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from llm import Llama
 
@@ -196,3 +196,16 @@ def test_llama_forward_embeddings_interleaved_with_tokens():
     emb_row = model.embedding(3)
     got = model.forward(0, 0, need_logits=True, embedding=emb_row)
     np.testing.assert_allclose(got, ref, rtol=0, atol=0)
+
+
+def test_generate_with_image_streams_and_sets_stats():
+    dim = 16
+    config, weights = synthetic_weights(dim=dim, n_layers=2, n_heads=4, n_kv_heads=2, hidden_dim=32, vocab_size=320, seq_len=32)
+    model = Llama(pack_checkpoint(config, weights), pack_tokenizer(tiny_vocab(config['vocab_size'])))
+    gguf_bytes = _make_mmproj_gguf(proj_dim=dim)
+    rgba = np.full((16, 16, 4), 128, dtype=np.uint8).tobytes()
+    pieces = list(generate_with_image(model, "hello", rgba, 16, 16, gguf_bytes, steps=4, temperature=0.0))
+    assert isinstance(pieces, list)
+    assert model.stats["prompt_tokens"] >= 5  # bos + prompt + 4 vision tokens
+    assert model.stats["sampled"] <= 4
+    assert model.stats["tokens"] == model.stats["prompt_tokens"] + model.stats["sampled"]

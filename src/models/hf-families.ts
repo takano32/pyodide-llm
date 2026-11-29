@@ -227,7 +227,8 @@ export const HF_FAMILIES: Entry[] = [
   // 8.6 GB, 8,879 MB of WebAssembly memory in CI)
   ...thinkingAndNot("hf-ternary-bonsai-2-27b", "Prism ML Ternary Bonsai 2 27B",
     ggufOf("prism-ml/Ternary-Bonsai-2-27B-gguf", "b072e1d3b35a0a630cece372c2127528e0994386", "Ternary-Bonsai-2-27B-PTQ1_0.gguf",
-      "Qwen/Qwen3.8-27B", "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0"), 5946648928,
+      "Qwen/Qwen3.8-27B", "1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0", "tokenizer.json",
+      { repo: "prism-ml/Ternary-Bonsai-2-27B-gguf", revision: "b072e1d3b35a0a630cece372c2127528e0994386", file: "Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf", bytes: 629246976 }), 5946648928,
     "ternary weights · fetches 5.9 GB (GGUF) → ternary 7.2 GB",
     { converted: 7.2e9, options: qwen35, weights: "ternary", rebuilt: true, needs: 16, conversion: { longest: QWEN38_27B_CONTEXT } }, { thinking: QWEN35_THINKING, atOnce: QWEN35_AT_ONCE }, BONSAI_2_SAMPLING),
   // T286.5: Prism ML's 1-bit Bonsai 27B, a Qwen3.6 27B (a Qwen3.5 in its form, as Bonsai 2's) with every weight a

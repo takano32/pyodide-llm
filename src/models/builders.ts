@@ -2,7 +2,7 @@
 import type { ListOptions } from "./formats.ts";
 import { ASK_JAPANESE, CHATML, PLAIN_ROPE, QWEN3_AT_ONCE, QWEN3_OWN_BOS, lfm25, lfm2Old, plamo } from "./formats.ts";
 import { atOnce, greedy, sampled, thinking } from "./sampling.ts";
-import type { Hf, OfHuggingFace, Sampled, Translation } from "../runtime/contracts/messages.ts";
+import type { Hf, Mmproj, OfHuggingFace, Sampled, Translation } from "../runtime/contracts/messages.ts";
 import type { Dtype } from "../runtime/contracts/form.ts";
 import { int8Bytes } from "./memory.ts";
 
@@ -173,8 +173,8 @@ export function miniCpm5(id: string, name: string, source: Source, download: num
 }
 /** T203 (T136's fourth stage): a Q8_0 GGUF's weights with the vocabulary and config.json of its original, which
  * tests/gguf_check.py tensors held them to (gguf.yml's candidates) */
-export const ggufOf = (repo: string, revision: string, weights: string, original: string, originalRevision: string, tokenizer = "tokenizer.json"): Source =>
-  ({ original, hf: { repo, revision, weights, vocabulary: { repo: original, revision: originalRevision, tokenizer } } });
+export const ggufOf = (repo: string, revision: string, weights: string, original: string, originalRevision: string, tokenizer = "tokenizer.json", mmproj?: Mmproj): Source =>
+  ({ original, hf: { repo, revision, weights, vocabulary: { repo: original, revision: originalRevision, tokenizer }, ...(mmproj && { mmproj }) } });
 // what lfm2() writes of an LFM2's format, by name: the converter's (nothing), or ChatML with the options of LFM2.5 or LFM2
 const LFM2_FORMATS = {
   "lfm2.5": { options: lfm25, template: CHATML },

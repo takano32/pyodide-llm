@@ -437,15 +437,21 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     through(tokens.slice(0, 1), 0, false, hiddenOut ? hiddenOut.subarray(0, dim) : undefined);
     through(tokens.slice(1), 1, needLogits, hiddenOut ? hiddenOut.subarray(dim) : undefined);
   }
-  function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
-    const count = tokens.length;
+  function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array, embeds?: Float32Array) {
+    const count = embeds ? embeds.length / dim : tokens.length;
     unrounding = pos0 === 0 && unroundedFirst;
     if (pos0 + count - 1 >= cache.capacity) cache.grow(pos0 + count - 1);
     views();
     onCpuWrite?.(pos0);  // T135, T171: notifies any external backend that the CPU cache moved on
     cache.written(pos0);
     if (keeping.length) follow(pos0);
-    embed(tokens, pos0);
+    if (embeds) {
+      for (let t = 0; t < count; t++) {
+        F.set(embeds.subarray(t * dim, (t + 1) * dim), (x + t * S) / 4);
+      }
+    } else {
+      embed(tokens, pos0);
+    }
     if (perLayered) perLayered.inputs(tokens, count);
     // (T673: a token without logits stops at the last layer that leaves something a later position reads)
     for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
@@ -649,6 +655,16 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
         run(chunk, pos + at, false, dest.subarray(at * dim, (at + chunk.length) * dim));
       }
       return dest;
+    },
+    /** T284: feed precomputed float32 embeddings (N * dim) at positions pos .. pos + N - 1 through the WASM layers. */
+    forwardEmbeddings(embeddings: Float32Array | { toJs?(): Float32Array }, pos = 0, needLogits = false) {
+      const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs!();
+      const total = flat.length / dim;
+      for (let at = 0; at < total; at += BATCH) {
+        const take = Math.min(BATCH, total - at);
+        const lastChunk = needLogits && at + take === total;
+        through([], pos + at, lastChunk, undefined, flat.subarray(at * dim, (at + take) * dim));
+      }
     },
     /** T147: how many tokens of a prompt Python hands forwardMany() at once: GPU_BLOCK where the GPU takes a whole
      * block (T148: where it is faster), else BATCH (a longer call keeps the worker from answering for longer, and the

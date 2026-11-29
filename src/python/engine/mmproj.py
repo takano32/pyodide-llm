@@ -207,3 +207,137 @@ def load_mmproj(source: str | Path | bytes | bytearray | memoryview) -> Qwen3VLV
     meta, tensor_infos, data_offset = gguf_read(raw)
     tensors = {name: _read_tensor(view, data_offset, info) for name, info in tensor_infos.items()}
     return Qwen3VLVision(meta, tensors)
+
+
+_VISION_CACHE: tuple[tuple[int, bytes], Qwen3VLVision] | None = None
+
+
+def _cached_mmproj(mmproj_bytes: bytes | bytearray | memoryview) -> Qwen3VLVision:
+    global _VISION_CACHE
+    view = memoryview(mmproj_bytes)
+    key = (len(view), bytes(view[:64]))
+    if _VISION_CACHE is not None and _VISION_CACHE[0] == key:
+        return _VISION_CACHE[1]
+    vision = load_mmproj(view)
+    _VISION_CACHE = (key, vision)
+    return vision
+
+
+def generate_with_image(
+    model,
+    prompt: str,
+    rgba_bytes,
+    width: int,
+    height: int,
+    mmproj_bytes,
+    steps: int = 0,
+    echo: bool = False,
+    seed=None,
+    thinking: int = 0,
+    **sampling_kwargs,
+):
+    """T284: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
+    import codecs
+    import time
+    from engine.sampler import Sampling
+
+    t0 = time.perf_counter()
+    vision = _cached_mmproj(mmproj_bytes)
+    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
+    vis_embs = vision.encode(rgba[:, :, :3])
+
+    marker = "<|im_start|>user\n"
+    if marker in prompt:
+        idx = prompt.index(marker) + len(marker)
+        prefix_text, suffix_text = prompt[:idx], prompt[idx:]
+    else:
+        prefix_text, suffix_text = "", prompt
+
+    specials = tuple(getattr(model, "specials", ()) or ())
+    extra_specials = tuple(dict.fromkeys((*specials, "<|vision_start|>", "<|vision_end|>")))
+
+    def _enc(text: str) -> list[int]:
+        if not text:
+            return []
+        try:
+            return list(model.tokenizer.encode(text, extra_specials))
+        except TypeError:
+            return list(model.tokenizer.encode(text))
+
+    prefix_ids = _enc(prefix_text)
+    suffix_ids = _enc(suffix_text)
+    if getattr(model, "bos", None) is not None and (not prefix_ids or prefix_ids[0] != model.bos):
+        prefix_ids = [model.bos] + prefix_ids
+    try:
+        vs = model.tokenizer.encode("<|vision_start|>", ("<|vision_start|>",))
+        ve = model.tokenizer.encode("<|vision_end|>", ("<|vision_end|>",))
+        if len(vs) == 1 and len(ve) == 1:
+            prefix_ids = prefix_ids + [int(vs[0])]
+            suffix_ids = [int(ve[0])] + suffix_ids
+    except Exception:
+        pass
+
+    pos = 0
+    for tok in prefix_ids:
+        model.forward(int(tok), pos, need_logits=False)
+        pos += 1
+    logits = model.forward_embeddings(vis_embs, pos=pos, need_logits=(len(suffix_ids) == 0))
+    pos += len(vis_embs)
+    for i, tok in enumerate(suffix_ids):
+        logits = model.forward(int(tok), pos, need_logits=(i == len(suffix_ids) - 1))
+        pos += 1
+
+    t_prompt = time.perf_counter()
+    prompt_tokens = pos
+    prompt_seconds = max(t_prompt - t0, 1e-9)
+
+    valid_fields = {f for f in Sampling.__dataclass_fields__}
+    sampling = Sampling(**{k: v for k, v in sampling_kwargs.items() if k in valid_fields and v is not None})
+    rng = np.random.default_rng(seed)
+    draw = model.sampler.drawing(sampling, rng)
+    stops = set(getattr(model, "stop_tokens", ()) or ())
+    if getattr(model, "eos", None) is not None:
+        stops.add(model.eos)
+    limit = model.seq_len - pos if not steps else min(int(steps), model.seq_len - pos)
+    history = list(prefix_ids) + list(suffix_ids)
+    written: list[int] = []
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
+    first_token_seconds = prompt_seconds
+    prev_tok = history[-1] if history else getattr(model, "bos", 1)
+
+    try:
+        for step_idx in range(max(0, limit)):
+            tok = int(draw(logits, history, written))
+            if step_idx == 0:
+                first_token_seconds = max(time.perf_counter() - t0, 1e-9)
+            if tok in stops:
+                break
+            written.append(tok)
+            history.append(tok)
+            piece = decoder.decode(model.tokenizer.decode(prev_tok, tok, getattr(model, "bos", 1)), final=False)
+            prev_tok = tok
+            if piece:
+                yield piece
+            if pos >= model.seq_len:
+                break
+            logits = model.forward(tok, pos, need_logits=True)
+            pos += 1
+        tail = decoder.decode(b"", final=True)
+        if tail:
+            yield tail
+    finally:
+        total_seconds = max(time.perf_counter() - t0, 1e-9)
+        gen_seconds = max(total_seconds - prompt_seconds, 1e-9)
+        sampled_count = len(written)
+        model.stats = {
+            "tokens": prompt_tokens + sampled_count,
+            "seconds": total_seconds,
+            "tokens_per_second": sampled_count / gen_seconds if sampled_count else 0.0,
+            "sampled": sampled_count,
+            "prompt_tokens": prompt_tokens,
+            "prompt_seconds": prompt_seconds,
+            "prompt_tokens_per_second": prompt_tokens / prompt_seconds,
+            "first_token_seconds": first_token_seconds,
+            "thought": None,
+            "thought_cut": False,
+        }
