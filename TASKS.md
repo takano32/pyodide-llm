@@ -83,7 +83,7 @@
 - T618 [追加][モデル] Qwen v1（rinna nekomata 7B） — 未着手
 - T619 [追加][モデル] LFM3（lfm3） — 未着手
 - T655 [改善][モデル] モデルが自分で開く複数トークンの考えの印を追う（PLaMo 3 の考える形の上限） — 反映済み
-- T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 未着手
+- T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 反映済み
 - T664 [調査][モデル] plamo-translate-desktop から取り込むものの洗い出しと順 — 調べは完了
 - T671 [追加][モデル] PLaMo 3 Translate のほかの量子化と 31B — 反映済み
 - T672 [描画][モデル] PFN が公表した品質の数を見せる — 未着手
@@ -840,7 +840,7 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - PLaMo の `<|plamo:begin_think:plamo|>`…`<|plamo:end_think:plamo|>` は 3 トークンずつ（`<|plamo:begin_`・think・`:plamo|>`）で、`engine/generation.py` の `mark_of()` は 1 語片の印しか拾わないので、考えの上限（`thinking`、項目の 3,584）が効かない（ページは文で畳むので折りたたみは効く）。harmony の開く印は「書式が開くときだけ」追うが、PLaMo はモデルが自分で開く。トークンの列で開く印と閉じる印を見つけ、上限で閉じる印の 3 トークンを書く形が要る。要るのは PLaMo の考える形が増えるときか、考えの中の繰り返しの対策として（greedy で 12 の問いの 4 つが 1,500 トークンまで閉じなかった。今は標本抽出の組で閉じている）。
 - **持ち主の決め（2026-11-26、選択肢で）**: 起こす（候補から未着手に）（全部の決めは docs/notes/owner-decisions-2026-11-26.md）。順の 8。
 
-### T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 状態: 未着手（2026-11-26、持ち主の決め: (a)。T684 の後に 2B・8B の base を足す）。前の状態: 未着手（2026-11-07、持ち主の決め（選択肢で）「照らさず足す」: T614 の続き。規模 小〜中。2026-11-12 調べて止めた: 下の「調べ」、持ち主の決め待ち）
+### T657 [追加][モデル] PLaMo 3 NICT 2B・8B base を原本と照らさずに一覧に — 状態: 反映済み（2026-11-29: `hf-plamo-3-nict-2b-base`・`hf-plamo-3-nict-8b-base` を mmnga-o の Q8_0 GGUF + Translate 語彙 + T684 上書き `max_position_embeddings: 4096, rope_scaling_factor: 1, eos_token_id: 2` で一覧に追加。実ブラウザでの 8B 変換・保存確認は push 後の CI / 実機待ち）。前の状態: 未着手（2026-11-26、持ち主の決め: (a)）
 - 原本 pfnet/plamo-3-nict-2b-base・8b-base はゲート付きで、重みの写しは mmnga-o の GGUF（2B `0b028e35…`・8B `e4b163b3…`、Q8_0 2.77・8.60 GB）だけ。`gguf_check.py tensors` で原本と照らせないので、Translate 2B・8B の語彙と config で開き、`rebuilt: true` の項目に（文の続きを書く base の形: `bos` だけ、placeholder `JAPANESE`）。書かせて読むは CI。ライセンスは PLaMo Community License の第 4 条（T614 の形）。
 - **調べ（2026-11-12、Opus medium。製品のコードは変えていない）: Translate の config では開けない。** (1) mmnga-o の GGUF（どちらも 2025-12-29 に作られた）は `plamo3.context_length` 4096 で yarn の鍵が無い（`rope.scaling.*` なし。寸法は 2B が 24 層・幅 2560・head 24・鍵と値 4、8B が 32 層・4096・32・4、語彙 107,520、`tokenizer.ggml.model` plamo2、BOS 1・EOS 2）。Translate 2B・8B の config は `max_position_embeddings` 262144・`rope_scaling_factor` 256・`initial_context_length` 4096（全体の層に yarn）・`eos_token_id` 1。(2) 変換器の `gguf_agrees()` は yarn を比べるので、この組は「its yarn RoPE scaling is None here and {…} there」で断る（mradermacher の 610M の GGUF を断ったのと同じ線: T614）。線を外して通すと、base に yarn の倍率 1.55 と縮めた角が掛かって文が壊れる。(3) base の本当の config は yarn なし: ゲートの無い写し（midorin-Linux/plamo-3-nict-8b-base-bnb-4bit @ 47abe245d181af0b9557ee36d109db95c003d7c7（2026-02、config・`tokenizer.jsonl`・書式あり）、WayBob/Way-sft-plamo-3-8b-chat、midorin-Linux/plamo-3-12b-self-merged-base）の config は 3 つとも `max_position_embeddings` 4096・`rope_scaling_factor` なし・`initial_context_length` なし・`eos_token_id` 2。GGUF の 4096 と合う（llama.cpp が yarn を書くようになったのは 2026-09-27 の 9adc7f42 で、GGUF はその前だが、文脈 4096 は config の値）。2B の base の config のゲートの無い写しは見つからない（Gurunath/plamo-3-nict-2b-tool-calling-lora は LoRA と `tokenizer.jsonl` だけ）。原本は 2B が 2026-08-21、8B が 2026-10-08 に更新されているが、ゲートで中は見えない。
 - **持ち主に出す選択肢**（取りまとめ役へ）: (a)（勧め）一覧の項目が語彙のリポジトリの config.json の鍵を上書きできる形を変換器と段取りに足す（新しい T 番号、規模 中: 項目に `max_position_embeddings: 4096`・`rope_scaling_factor: 1`・`eos_token_id: 2` を書き、`gguf_agrees()` は上書きの後の config と比べる。今ある変換の出すものは変わらないので `CONVERTER` は上げない）。2B・8B とも Translate の語彙で開ける。(b) 8B だけ、語彙と config を midorin-Linux の写し（第三者がゲートの原本から写したもの、PLaMo Community License）から取って今の形のまま足す。2B は足さない。(c) 足さない。

@@ -187,7 +187,7 @@ for (const [repo, link] of Object.entries(LICENSE_TEXTS)) {
   // (T649.4: a repository the weights come from, or the one of their vocabulary)
   const pinned = MODELS.flatMap((entry) => [entry.hf, entry.hf?.vocabulary]).filter((from) => from?.repo === repo);
   // (T614: or, for a repository that holds no copy, the page of the license its card links: a second copy of them)
-  const page = ["pfnet/plamo-3-610m-fin-instruct"].includes(repo)
+  const page = ["pfnet/plamo-3-610m-fin-instruct", "mmnga-o/plamo-3-nict-2b-base-gguf", "mmnga-o/plamo-3-nict-8b-base-gguf"].includes(repo)
     && link === "https://plamo.preferredai.jp/info/plamo-community-license-en";
   assert.ok(pinned.length && (page || pinned.every((from) => link!.includes(`/blob/${from!.revision}/`))), `LICENSE_TEXTS: ${repo}'s text is not at its entries' revision`);
 }
@@ -280,7 +280,7 @@ assert.equal(memoryWarning(largest, 8), "");
 assert.ok(largest.rebuilt && largest.original === largest.hf.vocabulary.repo && largest.download === 5946648928);
 // (rebuilt beside the entries whose blocks are kept: below, by their rule)
 assert.deepEqual(MODELS.filter((entry) => entry.rebuilt && !entry.conversion?.blocks).map(({ id }) => id),
-  ["hf-ternary-bonsai-2-27b-thinking", "hf-ternary-bonsai-2-27b"], "rebuilt is for a GGUF no check can hold to its original");
+  ["hf-plamo-3-nict-2b-base", "hf-ternary-bonsai-2-27b-thinking", "hf-ternary-bonsai-2-27b", "hf-plamo-3-nict-8b-base"], "rebuilt is for a GGUF no check can hold to its original");
 // its two forms share one conversion (kept.ts's replaced() takes both ids), and both are kept ternary
 assert.deepEqual(byId("hf-ternary-bonsai-2-27b-thinking").shares, ["hf-ternary-bonsai-2-27b-thinking", "hf-ternary-bonsai-2-27b"]);
 assert.equal(weightsFor(byId("hf-ternary-bonsai-2-27b-thinking"), undefined, 8), "ternary");

@@ -1,7 +1,7 @@
 // From Hugging Face, converted in the browser: the models that write Japanese, of 7B and more (T643.24: split from
 // hf-japanese.ts as they stood, from Qwen2.5 7B Instruct on; a few smaller ones added later are among them).
 import {
-  ARROWPRO, ASKED_JAPANESE, ASK_JAPANESE, CALM2, CHATML, CONTINUES_JAPANESE, ELYZA, ELYZA_LLAMA2, EVOLLM, GLEIPNIR,
+  ARROWPRO, ASKED_JAPANESE, JAPANESE, ASK_JAPANESE, CALM2, CHATML, CONTINUES_JAPANESE, ELYZA, ELYZA_LLAMA2, EVOLLM, GLEIPNIR,
   HARMONY_AFTER_START, HARMONY_THINKING, HARMONY_THINKING_AFTER_START, LIGHTBLUE_R1, LINE_SFT, LLM_JP_INSTRUCT,
   OUMUAMUA, QWEN25, QWEN3_AT_ONCE_AFTER_START, QWEN3_FROM_IM_START, QWEN3_OWN_BOS, QWEN3_THINKING_AFTER_START, RAKUTEN,
   RAKUTEN_UNTRIMMED, STABLELM_GAMMA, SWALLOW_MS, UNPHI4, UNPHI4_AFTER_START, harmonyFromStart, harmonyThinking,
@@ -346,4 +346,22 @@ export const HF_JAPANESE_LARGE: Entry[] = [
   // T671: the Q2_K of the two smaller sizes, for a phone (the same revisions; download and loaded as above)
   plamo3Translate("0.8B", "cc8e88169807d5a272e8ff06db12eb0129b67f81", "dbeb0856cb0b004b484f190bb71dd65876297013", 410135168, 597867564, "Q2_K"),
   plamo3Translate("2B", "355637cc04db67195ba87a97da85eaf1d52a22e8", "232fbd7916519edecddfdae0beae7e76fe70453f", 1225608352, 1875586092, "Q2_K"),
+  // T657: PFN's PLaMo 3 NICT 2B & 8B base (gated originals; mmnga-o's Q8_0 GGUFs with Translate's vocabulary and T684
+  // config overrides: context 4096, no yarn, EOS 2; rebuilt: not held to the gated original by gguf_check.py)
+  { group: "hf", id: "hf-plamo-3-nict-2b-base", name: "PFN PLaMo 3 NICT 2B base",
+    note: "continues text · 日本語 / English · fetches 2.8 GB (GGUF) → int8 2.9 GB, Built with PLaMo", japanese: true, converted: 2.9e9,
+    original: "pfnet/plamo-3-translate-2b",
+    hf: { repo: "mmnga-o/plamo-3-nict-2b-base-gguf", revision: "0b028e355d6847732cef68a7d49757b9cde3a784", weights: "plamo-3-nict-2b-base-Q8_0.gguf",
+      vocabulary: { repo: "pfnet/plamo-3-translate-2b", revision: "355637cc04db67195ba87a97da85eaf1d52a22e8", tokenizer: "tokenizer.jsonl",
+        overrides: { max_position_embeddings: 4096, rope_scaling_factor: 1, eos_token_id: 2 } } },
+    download: 2769399808, conversion: {}, rebuilt: true, options: { bos: 1, stop_tokens: [2] },
+    generation: JAPANESE_SAMPLING, prompt: "今日の天気は", placeholder: JAPANESE },
+  { group: "hf", id: "hf-plamo-3-nict-8b-base", name: "PFN PLaMo 3 NICT 8B base",
+    note: "continues text · 日本語 / English · fetches 8.6 GB (GGUF) → int8 9.1 GB, Built with PLaMo", japanese: true, converted: 9.1e9,
+    original: "pfnet/plamo-3-translate-8b",
+    hf: { repo: "mmnga-o/plamo-3-nict-8b-base-gguf", revision: "e4b163b3a62041244c1e27f842a665fcafece191", weights: "plamo-3-nict-8b-base-Q8_0.gguf",
+      vocabulary: { repo: "pfnet/plamo-3-translate-8b", revision: "681bd55cf01f5412aab8881e6a4a276c948fabc1", tokenizer: "tokenizer.jsonl",
+        overrides: { max_position_embeddings: 4096, rope_scaling_factor: 1, eos_token_id: 2 } } },
+    download: 8601238080, conversion: {}, rebuilt: true, options: { bos: 1, stop_tokens: [2] },
+    generation: JAPANESE_SAMPLING, prompt: "今日の天気は", placeholder: JAPANESE },
 ];
