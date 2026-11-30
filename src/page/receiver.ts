@@ -163,6 +163,7 @@ function heardError(data: Failed) {
   if (data.reloading) loadingAwake.start();
   else loadingAwake.stop();
   failed(Boolean(data.reloading));
+  if (!data.reloading) showKept();
   // Pyodide that never finishes loading under the service worker (iOS Safari, 2026-09-25: its NumPy step): once,
   // the page goes on without the worker, which is the one-core version the site runs on anyway (policy 6)
   // (no session storage here, or a mark that could not be written: no second try either)

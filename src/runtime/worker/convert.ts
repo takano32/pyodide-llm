@@ -198,6 +198,19 @@ async function loadKept() {
   return keptModule;
 }
 
+// T697: resolve an unpinned HF revision (e.g. "main") to its current 40-hex commit SHA so partial resume stays safe
+async function resolveHubRevision(repo: string, revision: string, signal: AbortSignal): Promise<string | undefined> {
+  try {
+    const res = await fetch(`https://huggingface.co/api/models/${repo}/revision/${encodeURIComponent(revision)}`, { signal });
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as { sha?: unknown };
+    return typeof data?.sha === "string" ? data.sha : undefined;
+  } catch (error) {
+    console.warn(`kept: could not resolve ${repo}@${revision} commit (${told(error)}): resume disabled for this run`);
+    return undefined;
+  }
+}
+
 export async function convert(model: OfHuggingFace, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
   const remote = typeof model.hf.repo === "string";
   // T363.5: a model whose conversion keeps its GGUF's blocks as they are (conversion.blocks) runs on the kernels of
@@ -228,7 +241,14 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // engine reads its rows from: whether the model has one is known once its header is)
   const mayKeep = remote && (gpuOnlyPossible(keptDtype) || runsPacked());
   const keptModel = remote ? { ...(model as Remote), conversion: { ...model.conversion, dtype: keptDtype } } : undefined;
-  const partial = keptModel && mayKeep ? await keptMod.openPartial(keptModel).catch((error) => {
+  // T697: for unpinned revisions (e.g. "main"), resolve the immutable commit SHA once so resume stays corruption-free
+  const pinnedRevision = keptModel && mayKeep
+    ? (keptMod.isPinnedRevision(keptModel.hf.revision)
+      ? keptModel.hf.revision
+      : await resolveHubRevision(keptModel.hf.repo, keptModel.hf.revision, signal))
+    : undefined;
+  const resumeRevision = pinnedRevision && keptMod.isPinnedRevision(pinnedRevision) ? pinnedRevision : undefined;
+  const partial = keptModel && mayKeep && resumeRevision ? await keptMod.openPartial(keptModel, resumeRevision).catch((error) => {
     console.warn(`kept: could not check partial conversion (${told(error)}): starting fresh`);
     return undefined;
   }) : undefined;
@@ -241,18 +261,18 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // (T326: at the context the load asks for, kept.ts's contextOf(): the one place it is chosen. T281: the sink sets the
   // header to fewer positions where the memory holds no more, weights.ts's contextFitted())
   const asked = keptMod.contextOf(model);
-  const resumable = Boolean(keep && keptModel && keptMod.isPinnedRevision(keptModel.hf.revision));
+  const resumable = Boolean(keep && keptModel && resumeRevision);
   const into = checkpointSink(keep, model, asked, { resuming: Boolean(partial && keep), mirror: resumable }), { sink } = into;
   let keptAsItCame = false, pausedPartial = false;  // keep went to keepConverted or paused on partial failure
   let latestState: { step: number; begin: number; done: number; total: number } | undefined;
   let lastJournalAt = 0;
   const persistPartial = async () => {
-    if (!keep || !keptModel || !latestState || !into.bytes || !keptMod.isPinnedRevision(keptModel.hf.revision)) return;
+    if (!keep || !keptModel || !latestState || !into.bytes || !resumeRevision) return;
     keep.flush();
     await keptMod.savePartial(keptModel, {
       id: model.id, name: model.name, dtype: keptDtype, bytes: into.bytes,
       step: latestState.step, begin: latestState.begin, done: latestState.done, total: latestState.total,
-    }).catch((error) => { console.warn(`kept: could not save partial progress (${told(error)})`); });
+    }, resumeRevision).catch((error) => { console.warn(`kept: could not save partial progress (${told(error)})`); });
   };
   let steps: Conduct | undefined, conversion: Conversion | undefined, quantizeRows: Proxy | undefined, readers: Proxy | undefined, resumeProxy: Proxy | undefined, failed;
   // T403: whatever ends the conversion (its end, a file that is not there, the line, a refusal of the converter's, a

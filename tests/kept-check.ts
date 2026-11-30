@@ -534,3 +534,19 @@ console.log("ok");
   assert.deepEqual(fetched.bytes, headBytes);
   assert.deepEqual(fetched.meta, headMeta);
 }
+
+// T697: unpinned revision ("main") with resolved commit SHA resumes on same SHA and invalidates when SHA moves
+{
+  const { keeper, openPartial, savePartial } = await import("../src/runtime/kept.ts");
+  const mainModel = { id: "local", name: "Unlisted", hf: { repo: "owner/unlisted", revision: "main", weights: "model.safetensors" }, conversion: { dtype: "int8" } };
+  const sha1 = "a".repeat(40), sha2 = "b".repeat(40);
+  const k = await keeper(mainModel);
+  assert.ok(k, "keeper opens for mainModel");
+  k.write(0, new Uint8Array([1, 2, 3, 4]));
+  await savePartial(mainModel, { id: "local", name: "Unlisted", dtype: "int8", step: 1, begin: 4, done: 4, total: 16, bytes: 16 }, sha1);
+  k.pause();
+  const same = await openPartial(mainModel, sha1);
+  assert.ok(same && same.progress.revision === sha1 && same.progress.done === 4, "resumes when resolved SHA matches");
+  const moved = await openPartial(mainModel, sha2);
+  assert.equal(moved, undefined, "invalidates partial when main moves to a new SHA");
+}

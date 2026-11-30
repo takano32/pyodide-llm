@@ -181,15 +181,16 @@ export async function keep(model: Converted, kept: Conversion, slice: Slice, tok
  * the rest): undefined where there is none */
 export const keeper = (model: Converted, resume = false) => keeperIn(keptName(model), model.conversion?.dtype ?? "int8", CONVERTER, resume);
 
-/** T137: look up a valid resumable partial conversion in OPFS for this model. */
-export const openPartial = (model: Converted) =>
-  findPartial(keptName(model), { converter: CONVERTER, repo: model.hf.repo, revision: model.hf.revision, max_seq_len: contextOf(model) });
+/** T137/T697: look up a valid resumable partial conversion in OPFS for this model (accepting a resolved commit SHA for unpinned revisions like "main"). */
+export const openPartial = (model: Converted, revision = model.hf.revision) =>
+  findPartial(keptName(model), { converter: CONVERTER, repo: model.hf.repo, revision, max_seq_len: contextOf(model) });
 
-/** T137: persist partial conversion progress.json beside model.bin in OPFS. */
+/** T137/T697: persist partial conversion progress.json beside model.bin in OPFS (recording the resolved commit SHA). */
 export const savePartial = (
   model: Converted,
   progress: Omit<PartialProgress, "converter" | "repo" | "revision" | "max_seq_len" | "saved">,
-) => writePartialProgress(keptName(model), { ...progress, converter: CONVERTER, repo: model.hf.repo, revision: model.hf.revision, max_seq_len: contextOf(model), saved: Date.now() });
+  revision = model.hf.revision,
+) => writePartialProgress(keptName(model), { ...progress, converter: CONVERTER, repo: model.hf.repo, revision, max_seq_len: contextOf(model), saved: Date.now() });
 
 /** Delete a kept model (one of keptModels()). */
 export async function forget({ name, where }: Pick<Kept, "name" | "where">) {
