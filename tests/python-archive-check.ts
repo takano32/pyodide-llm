@@ -285,7 +285,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.match(body(sources.convert, /^async function converter\(signal *, templates *= false\) \{$/m), /"converter\.zip"/);
   assert.deepEqual(Object.entries(sources).flatMap(([name, source]) => [...source.matchAll(/\bconverter\(/g)].map(() => name)).sort(), ["convert", "convert", "load", "translate"],
     "converter() is called in three places: a conversion, (T363.5) a checkpoint of llama.cpp's blocks where NumPy computes, whose readers are the converter's, and (T648.4) a translation model, whose vocabularies the converter reads");
-  assert.match(body(sources.convert, /^async function convert\(model *, signal *, id *\) \{$/m), /if \(kept && !kept\.miss\) \{\s*return [^]*?\}\s*const keptMiss = [^\n]*\n\s*await converter\(signal, true\);/,
+  assert.match(body(sources.convert, /^async function convert\(model *, signal *, id *(?:, *prefetched *)?\) \{$/m), /if \(kept && !kept\.miss\) \{\s*return [^]*?\}\s*const keptMiss = [^]*?await converter\(signal, true\);/,
     "convert() asks for the converter only once the model is not among the kept ones");
   assert.ok(!/\.py\b[^"'`\n]*\$\{self\.location\.search\}|python\.js/.test(Object.values(sources).join("\n")), "the worker still fetches a .py or python.js");
   ok("the worker asks for an archive as a built file, says the fetch's words where it is not there, unpacks it where Pyodide is; the converter's on the first conversion alone");

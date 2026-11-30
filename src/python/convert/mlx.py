@@ -144,3 +144,40 @@ class MlxSafetensorsReader:
         else:
             arr = _read_safetensors_array(self.data, self.header[mlx_key])
         return normalize_mlx_tensor(hf_name, arr)
+
+
+def is_mlx_quantized(config: dict | None, header: dict | None) -> bool:
+    """T698: detect MLX affine quantized safetensors checkpoints from config.json and header keys."""
+    if not isinstance(header, dict):
+        return False
+    has_pairs = any(
+        k.endswith(".weight") and f"{k[:-7]}.scales" in header and f"{k[:-7]}.biases" in header
+        for k in header
+        if k != "__metadata__"
+    )
+    if not has_pairs:
+        return False
+    if isinstance(config, dict) and isinstance(config.get("quantization"), dict):
+        q = config["quantization"]
+        return int(q.get("bits", 4)) in (4, 8) and int(q.get("group_size", 64)) > 0
+    return True
+
+
+def mlx_to_safetensors_bytes(raw: bytes | bytearray | memoryview, *, group_size: int = 64, bits: int = 4) -> bytes:
+    """T698: dequantize an MLX affine safetensors payload into a standard float32 safetensors payload."""
+    reader = MlxSafetensorsReader(raw, group_size=group_size, bits=bits)
+    header: dict[str, dict] = {}
+    chunks: list[bytes] = []
+    offset = 0
+    for hf_name in reader.keys():
+        arr = np.ascontiguousarray(reader.read(hf_name), dtype=np.float32)
+        blob = arr.tobytes()
+        header[hf_name] = {
+            "dtype": "F32",
+            "shape": list(arr.shape),
+            "data_offsets": [offset, offset + len(blob)],
+        }
+        chunks.append(blob)
+        offset += len(blob)
+    header_bytes = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    return struct.pack("<Q", len(header_bytes)) + header_bytes + b"".join(chunks)

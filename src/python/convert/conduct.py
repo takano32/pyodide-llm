@@ -47,6 +47,7 @@ from typing import Any, Callable, NamedTuple
 
 from convert.conversion import Conversion
 from convert.gguf import Incomplete, gguf_weights
+from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes
 from convert.sources import joined_shards
 from convert.tokenizer import Later, Only
 
@@ -252,6 +253,20 @@ def one_file(hf, config, make):
         header, base, size = yield from safetensors_head(hf["weights"])
     except (Lost, ValueError) as error:
         raise Another(error) from None
+    # T698: MLX 4-bit affine safetensors (e.g. mlx-community/clef-flash-4bit) -> dequantize via convert.mlx
+    try:
+        cfg = json.loads(config) if config else None
+        hdr = json.loads(header) if header else None
+    except Exception:
+        cfg, hdr = None, None
+    if is_mlx_quantized(cfg, hdr):
+        q = (cfg or {}).get("quantization") or {}
+        raw = yield from needed(("bytes", "weights", hf["weights"]))
+        plain = mlx_to_safetensors_bytes(raw, group_size=int(q.get("group_size", 64)), bits=int(q.get("bits", 4)))
+        n = int.from_bytes(plain[:8], "little")
+        plain_base = 8 + n
+        plain_header = plain[8:plain_base].decode("utf-8")
+        return Weights(plain_header, plain_base, [], 0, len(plain) - plain_base, ahead=plain[plain_base:])
     return Weights(header, base, [(hf["weights"], base, size)], base, size)
 
 

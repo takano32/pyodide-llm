@@ -223,28 +223,20 @@ def _cached_mmproj(mmproj_bytes: bytes | bytearray | memoryview) -> Qwen3VLVisio
     return vision
 
 
-def generate_with_image(
+def _generate_with_vision_embeddings(
     model,
     prompt: str,
-    rgba_bytes,
-    width: int,
-    height: int,
-    mmproj_bytes,
+    vis_embs: np.ndarray,
+    t0: float,
     steps: int = 0,
     echo: bool = False,
     seed=None,
     thinking: int = 0,
     **sampling_kwargs,
 ):
-    """T284: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
     import codecs
     import time
     from engine.sampler import Sampling
-
-    t0 = time.perf_counter()
-    vision = _cached_mmproj(mmproj_bytes)
-    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
-    vis_embs = vision.encode(rgba[:, :, :3])
 
     marker = "<|im_start|>user\n"
     if marker in prompt:
@@ -341,3 +333,60 @@ def generate_with_image(
             "thought": None,
             "thought_cut": False,
         }
+
+
+def generate_with_image(
+    model,
+    prompt: str,
+    rgba_bytes,
+    width: int,
+    height: int,
+    mmproj_bytes,
+    steps: int = 0,
+    echo: bool = False,
+    seed=None,
+    thinking: int = 0,
+    **sampling_kwargs,
+):
+    """T284: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
+    import time
+
+    t0 = time.perf_counter()
+    vision = _cached_mmproj(mmproj_bytes)
+    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
+    vis_embs = vision.encode(rgba[:, :, :3])
+    yield from _generate_with_vision_embeddings(
+        model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
+    )
+
+
+def generate_with_video(
+    model,
+    prompt: str,
+    frames_rgba: list,
+    width: int,
+    height: int,
+    mmproj_bytes,
+    *,
+    max_frames: int = 8,
+    max_size: int | None = None,
+    steps: int = 0,
+    echo: bool = False,
+    seed=None,
+    thinking: int = 0,
+    **sampling_kwargs,
+):
+    """T698/T324: sample & encode RGBA video frames via engine.video.encode_video and yield generated text."""
+    import time
+    from engine.video import encode_video
+
+    t0 = time.perf_counter()
+    vision = _cached_mmproj(mmproj_bytes)
+    rgb_frames = [
+        np.frombuffer(raw, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)[:, :, :3]
+        for raw in frames_rgba
+    ]
+    vis_embs, _pos_ids = encode_video(vision, rgb_frames, max_frames=max_frames, max_size=max_size)
+    yield from _generate_with_vision_embeddings(
+        model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
+    )

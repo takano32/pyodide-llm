@@ -656,4 +656,9 @@ class Llama:
         mixed = self.win[a] @ xb  # B, C and what B multiplies, dim values each
         return self.wout[a] @ (mixed[dim:2 * dim] * self.convolved(a, mixed[:dim] * mixed[2 * dim:]))
 
-
+    def decide(self, record: dict, *, head_kind: str = "joint", head=None, head_bytes=None, head_config=None, temperature: float = 1.0) -> dict:
+        """T698: evaluate a typed decision record via engine.decide (JointSchemaHead or PointerHead)."""
+        from engine.decide import evaluate_decision
+        return evaluate_decision(
+            self, record, head_kind=head_kind, head=head, head_bytes=head_bytes, head_config=head_config, temperature=temperature
+        )

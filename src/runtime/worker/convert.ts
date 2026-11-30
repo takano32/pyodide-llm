@@ -225,7 +225,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // (asked for when a conversion first needs it: a module of its own, _astro/kept.<hash>.js. T367.4: where it is not
   // there because the site was updated since this page was opened, that is what is said)
   const keptMod = await loadKept();
-  void keptMod.pruneExpiredPartials().catch((error) => { console.warn(`kept: prune expired partials failed (${String(error)})`); });
+  void keptMod.pruneExpiredPartials?.().catch((error) => { console.warn(`kept: prune expired partials failed (${String(error)})`); });
   const kept = remote ? await loadConverted(model as Remote, signal, id, prefetched) : undefined;
   if (kept && !kept.miss) {
     return { fromCache: true, keptIn: kept.keptIn, template: kept.template };
@@ -243,12 +243,12 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   const keptModel = remote ? { ...(model as Remote), conversion: { ...model.conversion, dtype: keptDtype } } : undefined;
   // T697: for unpinned revisions (e.g. "main"), resolve the immutable commit SHA once so resume stays corruption-free
   const pinnedRevision = keptModel && mayKeep
-    ? (keptMod.isPinnedRevision(keptModel.hf.revision)
+    ? (keptMod.isPinnedRevision?.(keptModel.hf.revision)
       ? keptModel.hf.revision
       : await resolveHubRevision(keptModel.hf.repo, keptModel.hf.revision, signal))
     : undefined;
-  const resumeRevision = pinnedRevision && keptMod.isPinnedRevision(pinnedRevision) ? pinnedRevision : undefined;
-  const partial = keptModel && mayKeep && resumeRevision ? await keptMod.openPartial(keptModel, resumeRevision).catch((error) => {
+  const resumeRevision = pinnedRevision && keptMod.isPinnedRevision?.(pinnedRevision) ? pinnedRevision : undefined;
+  const partial = keptModel && mayKeep && resumeRevision ? await keptMod.openPartial?.(keptModel, resumeRevision)?.catch((error) => {
     console.warn(`kept: could not check partial conversion (${told(error)}): starting fresh`);
     return undefined;
   }) : undefined;
@@ -269,7 +269,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   const persistPartial = async () => {
     if (!keep || !keptModel || !latestState || !into.bytes || !resumeRevision) return;
     keep.flush();
-    await keptMod.savePartial(keptModel, {
+    await keptMod.savePartial?.(keptModel, {
       id: model.id, name: model.name, dtype: keptDtype, bytes: into.bytes,
       step: latestState.step, begin: latestState.begin, done: latestState.done, total: latestState.total,
     }, resumeRevision).catch((error) => { console.warn(`kept: could not save partial progress (${told(error)})`); });
