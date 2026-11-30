@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T707 [運用][遠隔試験] Dockerfile・README・Node 24 前提のコメントと回避策を Node 26 基準に揃える — 未着手
 - T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 未着手
 - T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 未着手
 - T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 未着手
@@ -20,9 +19,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T707 [運用][遠隔試験] Dockerfile・README・Node 24 前提のコメントと回避策を Node 26 基準に揃える — 状態: 未着手
-- 中身: `Dockerfile` のベースイメージ（`FROM node:24`）とコメント（`convert_hf.py` / `quantize.py`）、`README.md` の要件記述（`Node.js 24 LTS`）を Node 26 と現行の `scripts/` 構成へ更新する。あわせて `tests/int8-check.ts`・`tests/ternary-check.ts` 等に残る Node 24（V8 13.6）向け `--no-liftoff` 回避策や注記が Node 26（V8 14.3+）で不要か検証し、整理する。
 
 ### T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 状態: 未着手
 - 中身: T703〜T705 のディレクトリ整理でコメント・docstring 内に残った旧パス参照（`src/bench/` 約 30 箇所、ルート直下の `convert_hf.py`・`python_facts.py` 等約 30 箇所、`tests/test_*.py` 約 28 箇所）を現行パス（`src/benchmark/tables/`・`scripts/*.py`・`tests/unit/test_*.py`）へ揃える。

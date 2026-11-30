@@ -28,7 +28,6 @@
 // Rows of 13, groups of 1 to 9, 12, 13, 80 and 81; the scales of every size (a zero and a subnormal among them); rows of one
 // end of int8 against activations of one end (the largest sums) beside random ones.
 import fs from "node:fs";
-import v8 from "node:v8";
 import { built, runtimeUrl } from "./tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
@@ -40,9 +39,8 @@ let checked = 0;
 const HIGH = 4 * 2 ** 30 + 2 * 65536;
 const CANARY = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
   3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
-function splatsRight(memory, again = false) {
-  const bytes = again ? Uint8Array.from([...CANARY, 0, 2, 1, 97]) : CANARY;
-  const splat = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory } }).exports.splat;
+function splatsRight(memory) {
+  const splat = new WebAssembly.Instance(new WebAssembly.Module(CANARY), { env: { memory } }).exports.splat;
   const F = new Float32Array(memory.buffer), at = HIGH + 4096;
   F[at / 4] = 1.5;
   F[(at - 2 ** 32) / 4] = 2.5;
@@ -107,7 +105,7 @@ function q8(w, q, ws, xs, ng) {
 }
 
 for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
-  let memory, liftoffOff = false;
+  let memory;
   try {
     memory = wide ? new WebAssembly.Memory({ initial: BigInt(Math.ceil((base + 4 * 2 ** 20) / 65536)), address: "i64" }) : new WebAssembly.Memory({ initial: 64 });
   } catch (error) {
@@ -115,19 +113,10 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
     continue;
   }
   if (base && !splatsRight(memory)) {
-    v8.setFlagsFromString("--no-liftoff");
-    liftoffOff = true;
-    if (!splatsRight(memory, true)) {
-      console.log("int8-check: this engine reads v128.load32_splat above 4 GiB at the low 32 bits of the address even with --no-liftoff: the kernels above 4 GiB cannot be checked here, skipped");
-      continue;
-    }
-    console.log("int8-check: Liftoff reads v128.load32_splat above 4 GiB at the low 32 bits of the address (V8 13.6 on arm64, Node 24; fixed in V8 14.3): --no-liftoff is set, the kernels above 4 GiB are TurboFan's here");
+    console.log("int8-check: this engine reads v128.load32_splat above 4 GiB at the low 32 bits of the address: the kernels above 4 GiB cannot be checked here, skipped");
+    continue;
   }
-  const bytesOf = (name) => {
-    const bytes = fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`));
-    return liftoffOff ? Uint8Array.from([...bytes, 0, 2, 1, 99]) : bytes;
-  };
-  const load = (name) => addressed(new WebAssembly.Instance(new WebAssembly.Module(bytesOf(name)), { env: { memory } }).exports, wide);
+  const load = (name) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`))), { env: { memory } }).exports, wide);
   const k = load("simdkernel_plain"), r = load("simdkernel_relaxed_plain");
   const I = new Int8Array(memory.buffer), U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer);
   let seed = 644;
