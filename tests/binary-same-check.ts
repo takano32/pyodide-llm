@@ -5,12 +5,12 @@
 // weight's code is a ternary one's, so every group's integer sum is the same integer and every float32 operation after
 // it the same in the same order.
 //
-//   node tests/binary-same-check.ts <out of tests/make_ternary.py: ternary ... signs> <the same model's: binary> [--positions 64] [--apart]
+//   node tests/binary-same-check.ts <out of tests/make/make_ternary.py: ternary ... signs> <the same model's: binary> [--positions 64] [--apart]
 //
 // --apart (T634.2: the 27B, 7.2 and 3.9 GB, which a runner of 16 GB does not hold twice) reads each model in a process of
 // its own (this script again, with --side) and compares the logits they leave in files beside the binary checkpoint.
 //
-// The light suite runs it on tests/make_ternary.py's made-up models (a Qwen3 and a hybrid in a rotated basis).
+// The light suite runs it on tests/make/make_ternary.py's made-up models (a Qwen3 and a hybrid in a rotated basis).
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";

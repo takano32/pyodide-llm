@@ -7,15 +7,11 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
 - T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 状態: 未着手
-- 中身: T705 で `tests/unit/` を分離した後に残る `tests/` 直下の 318 ファイル（`*-check.ts` 98本、補助 `.ts`/`.py`・参照実装・生成スクリプト等）を `tests/checks/`・`tests/reference/`・`tests/lib/` 等へ整理し、`tests/suite.sh`・`tests/tree-check.ts`・各ワークフローのパスを更新する。
 
 ### T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 状態: 未着手
 - 中身: 800行または 50KB を超えている 14 本のテスト・検証ファイル（`tests/smoke.ts` 1,443行 / 104KB、`tests/gguf_check.py` 1,231行 / 84KB、`tests/unit/test_gguf.py` 1,146行 / 75KB、`tests/kernels-in-browser.ts` 1,111行、`tests/made_up.py` 1,040行、`tests/page-parts-check.ts` 930行 / 84KB 等）を機能・責務単位に分割し、保守性を高める。

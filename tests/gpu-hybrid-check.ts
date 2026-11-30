@@ -23,11 +23,11 @@
 // two small matrices, dt_bias, the decay, the norm of a value head) as theirs alone, and the attending layers' matrices
 // with the gate of their output (wg) as theirs; T271.3: and its steps (the plan's tokens).
 //
-//   node tests/gpu-hybrid-check.ts <a made-up Qwen3.5 of tests/make_qwen35.py, its int8 file without the extension>
-//   node tests/gpu-hybrid-check.ts <a made-up LFM2 of tests/make_lfm2.py, the same>
-//   node tests/gpu-hybrid-check.ts <a made-up Gemma 3 of tests/make_gemma3.py, the same>
-//   node tests/gpu-hybrid-check.ts <a made-up Spark-X2.5 of tests/make_spark.py, the same>
-//   node tests/gpu-hybrid-check.ts <a made-up Gemma 2 of tests/make_gemma2.py, the same>
+//   node tests/gpu-hybrid-check.ts <a made-up Qwen3.5 of tests/make/make_qwen35.py, its int8 file without the extension>
+//   node tests/gpu-hybrid-check.ts <a made-up LFM2 of tests/make/make_lfm2.py, the same>
+//   node tests/gpu-hybrid-check.ts <a made-up Gemma 3 of tests/make/make_gemma3.py, the same>
+//   node tests/gpu-hybrid-check.ts <a made-up Spark-X2.5 of tests/make/make_spark.py, the same>
+//   node tests/gpu-hybrid-check.ts <a made-up Gemma 2 of tests/make/make_gemma2.py, the same>
 //     [--forward <another forward.js, to see a broken one fail>]
 // What it sees: the factory of the GPU's worker is never called, and the engine says why. A made-up GPU that never answers
 // stands in for the real one: with the line gone, the factory is called and the check fails there.

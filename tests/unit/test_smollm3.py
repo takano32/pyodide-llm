@@ -1,7 +1,7 @@
 """A SmolLM3 (T255: Hugging Face's, transformers' model_type "smollm3") is a Llama some of whose layers RoPE leaves
 alone: every fourth of the published 3B, the layers where config.json's no_rope_layers has a 0. The file is a Llama's
 to the byte; the conversion's options name the layers (unturned), and the engine, forward.js and the GPU turn nothing
-of q and k there. The real model against transformers: tests/reference_llama.py, in CI."""
+of q and k there. The real model against transformers: tests/reference/reference_llama.py, in CI."""
 import json
 import struct
 

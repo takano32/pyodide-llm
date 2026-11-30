@@ -22,7 +22,7 @@
 #   dry        a made-up model of the kind (ten types by the layer, three value heads to a key head) through the
 #              reference's NumPy pass over its GGUF, both conversions and every mode of tests/page-27b.ts
 #              (a minute, no download): the tool itself, before an hour is spent on the real model
-#   reference  tests/reference_saluki.sh: llama.cpp as it is, llama.cpp with float32 activations and the engine's NumPy
+#   reference  tests/reference/reference_saluki.sh: llama.cpp as it is, llama.cpp with float32 activations and the engine's NumPy
 #              forward pass over the GGUF, kept with the run (REFERENCE_STAGES: its STAGES; TEXTS, F32_PICK,
 #              SECONDS_FOR_F32, TIGHT_LINES, NUDGED are its own)
 #   convert    the native conversion of the GGUF with the original's vocabulary and config.json, its blocks kept
@@ -72,7 +72,7 @@ if has dry; then
   rm -rf "$dry"
   mkdir -p "$dry"
   python -c "import pytest" 2>/dev/null || python -m pip install -q pytest  # (the made-up GGUF is the unit tests': tests/unit/test_kept.py)
-  python tests/reference_saluki_numpy.py made-up "$dry"
+  python tests/reference/reference_saluki_numpy.py made-up "$dry"
   python tests/page_saluki.py entries "$dry/entries.json" --made-up
   python tests/page_saluki.py convert "$dry/gguf" "$dry/page" --context 128
   node tests/page-27b.ts "$dry/pyodide" convert "$dry/gguf" --blocks --context 128 | tee "$dry/pyodide.log"
@@ -94,9 +94,9 @@ if has dry; then
   printf 'w3 w9 w27 w5 w1 w30 w2 w4 w8 w10 w11 w12' > "$dry/text.txt"
   # shellcheck disable=SC2086
   node tests/page-27b.ts "$dry/page" starts "$dry/text.txt" $as --heads 7,3,none --positions 9
-  # (the writing, with each form's sampling: on a small Qwen3.5 of the unit tests with a whole tokenizer, tests/make_qwen35.py's;
+  # (the writing, with each form's sampling: on a small Qwen3.5 of the unit tests with a whole tokenizer, tests/make/make_qwen35.py's;
   # the made-up GGUF's vocabulary is 40 tokens of a tokenizer that has not all of them)
-  python tests/make_qwen35.py "$dry/q35" int8 > /dev/null
+  python tests/make/make_qwen35.py "$dry/q35" int8 > /dev/null
   for form in at-once sampled thinking; do
     node tests/page-27b.ts "$dry/q35" write "w3 w9" --as "$dry/entries.json:$form" --tokens 90 < /dev/null | tail -1 | cut -c1-300
   done
@@ -105,9 +105,9 @@ if has dry; then
   [ "$stages" = dry ] && exit 0
 fi
 
-# the GGUF, where tests/reference_saluki.sh works (it says where), to its length and sha256
+# the GGUF, where tests/reference/reference_saluki.sh works (it says where), to its length and sha256
 mkdir -p .tmp
-REFERENCES= STAGES=fetch bash tests/reference_saluki.sh | tee .tmp/page-saluki.log
+REFERENCES= STAGES=fetch bash tests/reference/reference_saluki.sh | tee .tmp/page-saluki.log
 work=$(sed -n 's/^runner: working in \([^ ]*\) .*/\1/p' .tmp/page-saluki.log)
 rm -f .tmp/page-saluki.log
 [ -d "$work" ] || { echo "page: no work directory"; exit 1; }
@@ -124,7 +124,7 @@ fi
 
 if has reference; then
   # (after the references of an earlier run, where one is named: REFERENCE_STAGES="f32 numpy keep" then adds to them)
-  REFERENCES= STAGES="${REFERENCE_STAGES:-llama f32 numpy agree keep}" bash tests/reference_saluki.sh || status=1
+  REFERENCES= STAGES="${REFERENCE_STAGES:-llama f32 numpy agree keep}" bash tests/reference/reference_saluki.sh || status=1
 fi
 
 if has convert || has pyodide || has breaks; then

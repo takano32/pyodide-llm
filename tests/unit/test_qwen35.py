@@ -4,7 +4,7 @@ their output.
 
 The reference (conftest.naive_qwen35_logits) is written from the Hugging Face tensors the way transformers computes
 them, so it checks the converter (q and its gate in one matrix, RoPE over the first part of a head, norms stored
-around zero, the taps of the convolution, A_log) and the engine together. tests/reference_qwen35.py holds that
+around zero, the taps of the convolution, A_log) and the engine together. tests/reference/reference_qwen35.py holds that
 reference, and the engine, to transformers itself (CI: PyTorch is not on the development machine)."""
 import hashlib
 import json
@@ -82,9 +82,9 @@ def test_a_qwen35_converts_and_runs_like_transformers(model):
 
 
 # T534 (the form of ssig33/pyodide-llm's 3a038d25): transformers' own logits of two of these made-up models, written
-# once in CI (tests/reference_qwen35.py --only=fixture). naive_qwen35_logits is transformers' formulas written again
+# once in CI (tests/reference/reference_qwen35.py --only=fixture). naive_qwen35_logits is transformers' formulas written again
 # by the hand that wrote the engine's, and the two could share a misreading; the fixture cannot. It holds the settings
-# and the tokens, and a hash of the tensors it was made of: a change of tests/made_up.py's values says so here, and
+# and the tokens, and a hash of the tensors it was made of: a change of tests/make/made_up.py's values says so here, and
 # the fixture is to be written again (and tests/fixtures/qwen35-logits.json read) rather than the line moved.
 FIXTURE = json.loads((Path(__file__).parent.parent / "fixtures" / "qwen35-logits.json").read_text())
 # float32 against float32, over FIXTURE's tokens, of the largest logit: the engine was within 7.9e-6 and 1.2e-6 of it on
@@ -108,7 +108,7 @@ def test_a_qwen35_computes_what_transformers_computed(model):
     tensors, config = qwen35_model(**said["settings"], prefix="model.")
     read = {key: value for key, value in tensors.items() if key.startswith(("model.layers.", "model.embed_tokens.",
                                                                             "model.norm.", "lm_head."))}
-    assert fixture_hash(read) == said["tensors"], "tests/made_up.py makes other tensors than the fixture's: write it again"
+    assert fixture_hash(read) == said["tensors"], "tests/make/made_up.py makes other tensors than the fixture's: write it again"
     made = conversion(tensors, config)
     llama = Llama(bytes(made.checkpoint), made.tokenizer, **{key: value for key, value in made.options.items() if key != "template"})
     ours = np.stack([llama.forward(token, pos).copy() for pos, token in enumerate(FIXTURE["tokens"])])

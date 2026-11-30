@@ -8,7 +8,7 @@
 //   what the kernel must leave alone (the older rows, what the matrix in gave, the floats past its n channels).
 // The arithmetic here is written from the kernel, and a kernel and its copy could be wrong the same way; NumPy's is the
 // definition (a native Python: PYTHON, else python3; NumPy is there where pytest is), which transformers agrees with on
-// the real model (tests/reference_lfm2.py).
+// the real model (tests/reference/reference_lfm2.py).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { built, python as sources } from "./tree.ts";

@@ -8,7 +8,7 @@
 //
 // The model id "local" opens stories260K.bin and tok512.bin of this directory through the folder button instead,
 // as a visitor would open a model of their own disk. "hf" does the same with the files Hugging Face would publish
-// for that model (tests/make_hf_fixture.py writes them), which the page converts in the browser. "url" reads the same
+// for that model (tests/make/make_hf_fixture.py writes them), which the page converts in the browser. "url" reads the same
 // model from huggingface.co by ?checkpoint=&tokenizer=, and an id that begins with hf- is fetched from there and
 // converted (hundreds of megabytes, or gigabytes). hf:<owner>/<repository>[@<revision>] opens a repository that is in
 // no list, by ?hf= (T105: to try a model before it is added). "default" opens the page with no model named, as a first
@@ -90,7 +90,7 @@ for (const asked of [model, ...(process.env.E2E_THEN ?? "").split(/\s+/).filter(
 // its build) opens the page's default model, which answered, and the run passed (run 42157507542): the names tell them
 // apart. "default" is the list's DEFAULT_MODEL; "local" and "url" open stories260K.bin, named by the file (a folder of
 // a checkpoint and a tokenizer, as folder.ts names one without a settings file; ?checkpoint=, as address.ts names it by
-// the last part of its path); "hf" is named by its settings file (tests/make_hf_fixture.py); hf:<owner>/<repository>
+// the last part of its path); "hf" is named by its settings file (tests/make/make_hf_fixture.py); hf:<owner>/<repository>
 // by the repository, as address.ts's hfEntry() names one nobody listed.
 const nameOf = (asked) => asked === "default" ? DEFAULT_MODEL.name
   : asked === "local" || asked === "url" ? "stories260K.bin"
@@ -347,7 +347,7 @@ if (opens) {
   if (model === "hf") {
     const directory = scratch("hf-fixture-");
     // (T385: stored as bfloat16, a type with a kernel's reader: the conversion is to read it on the kernel)
-    execFileSync("python3", [`${repository}tests/make_hf_fixture.py`, directory, "BF16"]);
+    execFileSync("python3", [`${repository}tests/make/make_hf_fixture.py`, directory, "BF16"]);
     chosen = fs.readdirSync(directory).map((name) => path.join(directory, name));
   }
   await page.setInputFiles("#files", chosen);

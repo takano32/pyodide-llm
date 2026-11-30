@@ -44,7 +44,7 @@ engine.tensors.read_tensor = read_in_place(engine.tensors.read_tensor)
 # T674: the generator of a run that rounds numbers a millionth off (answer(nudge=)), None for one that rounds them as
 # they are. What such runs differ by from NumPy's is how far a rounding lands from it when another order of float32
 # sums moves its numbers a little: the spread of the one sample E16, Q8 and H16 were (lines.ts). The same way as the
-# reference of Saluki 27B's (tests/reference_saluki_numpy.py's nudged())
+# reference of Saluki 27B's (tests/reference/reference_saluki_numpy.py's nudged())
 NUDGE = [None]
 
 def nudged(x, groups=False):
@@ -208,7 +208,7 @@ def blas():
 async function referencePython() {
   const { pyodide: py } = await pyodideWithEngine();
   py.runPython(PYTHON);
-  // the made-up models are tests/made_up.py's quantized() (T357.2: the maker the unit tests have, laid out by the engine's
+  // the made-up models are tests/make/made_up.py's quantized() (T357.2: the maker the unit tests have, laid out by the engine's
   // rows): the forms of models.ts's SYNTHETIC are its arguments
   py.FS.writeFile("made_up.py", fs.readFileSync(path.join(root, "tests", "made_up.py")));
   py.runPython("import made_up");

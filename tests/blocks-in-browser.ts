@@ -6,7 +6,7 @@
 //   npm run build && node tests/blocks-in-browser.ts [chromium|chrome|msedge|firefox|webkit] [a visit's name ...]
 //
 // The model is the unit tests' (tests/unit/test_kept.py's Model: ten types of blocks by the layer, three value heads to a
-// key head, a vocabulary of w0..w39), written by tests/reference_saluki_numpy.py made-up; PYTHON names the Python that
+// key head, a vocabulary of w0..w39), written by tests/reference/reference_saluki_numpy.py made-up; PYTHON names the Python that
 // has NumPy and pytest (default "python").
 //
 // Nothing of the product is for this: the page has no way to open a GGUF by ?hf= or from a folder, and no flag was

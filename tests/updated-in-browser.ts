@@ -22,7 +22,7 @@
 //
 // UPDATED_SHOTS=<folder>: a picture of the page for each case whose status line ends with the sentence (390 px wide).
 //
-// The model is stories260K (1 MB), and a conversion is the folder of tests/make_hf_fixture.py, as tests/e2e.ts's hf.
+// The model is stories260K (1 MB), and a conversion is the folder of tests/make/make_hf_fixture.py, as tests/e2e.ts's hf.
 // Every case has a browser context of its own (its own service worker and copies). Pyodide comes from its CDN each time.
 import fs from "node:fs";
 import path from "node:path";
@@ -52,7 +52,7 @@ const built = (name) => name.startsWith("_astro/");
 const family = (...names) => (name) => built(name) && names.some((one) => name.startsWith(`_astro/${one}.`));
 
 const fixture = scratch("hf-fixture-");
-execFileSync("python3", [`${repository}tests/make_hf_fixture.py`, fixture]);
+execFileSync("python3", [`${repository}tests/make/make_hf_fixture.py`, fixture]);
 const folder = fs.readdirSync(fixture).map((name) => path.join(fixture, name));
 
 const channel = ["msedge", "chrome"].includes(engine) ? engine : undefined;

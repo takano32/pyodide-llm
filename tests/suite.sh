@@ -323,17 +323,17 @@ part "keys and values that were not finite, in a float16 cache" node tests/unfin
 # T271.2: its prompts are the GPU's now, its worker started with a plan of its linear-attention layers (a few seconds)
 qwen35_goes_to_the_gpu() {
   mkdir -p .tmp
-  python tests/make_qwen35.py .tmp/made-up-qwen35-int8 int8
+  python tests/make/make_qwen35.py .tmp/made-up-qwen35-int8 int8
   node tests/gpu-hybrid-check.ts .tmp/made-up-qwen35-int8
   # (T568.4: and one whose key heads are wider than the GPU's delta rule takes stays on the CPU, as its kind says)
-  python tests/make_qwen35.py .tmp/made-up-qwen35-past int8 past
+  python tests/make/make_qwen35.py .tmp/made-up-qwen35-past int8 past
   node tests/gpu-hybrid-check.ts .tmp/made-up-qwen35-past
 }
 part "a Qwen3.5 where a GPU adapter is" qwen35_goes_to_the_gpu
 # T260: nor was an LFM2, whose convolution layers had no shader; T545: its prompts are the GPU's now, its worker started with
 # a plan of its layers' kinds and places, its taps and rows (a few seconds)
 lfm2_goes_to_the_gpu() {
-  python tests/make_lfm2.py .tmp/made-up-lfm2-int8 int8
+  python tests/make/make_lfm2.py .tmp/made-up-lfm2-int8 int8
   node tests/gpu-hybrid-check.ts .tmp/made-up-lfm2-int8
 }
 part "an LFM2 where a GPU adapter is" lfm2_goes_to_the_gpu
@@ -345,11 +345,11 @@ part "an LFM2 where a GPU adapter is" lfm2_goes_to_the_gpu
 # model's lines would fail these)
 made_up_forward() {
   mkdir -p .tmp
-  python tests/make_lfm2.py .tmp/made-up-lfm2-float32 float32
-  python tests/make_lfm2.py .tmp/made-up-lfm2-int8 int8
-  python tests/make_lfm2.py .tmp/made-up-lfm2-four-int8 int8 four
-  python tests/make_qwen35.py .tmp/made-up-qwen35-int8 int8
-  python tests/make_ternary.py .tmp/made-up-ternary-hybrid ternary hybrid
+  python tests/make/make_lfm2.py .tmp/made-up-lfm2-float32 float32
+  python tests/make/make_lfm2.py .tmp/made-up-lfm2-int8 int8
+  python tests/make/make_lfm2.py .tmp/made-up-lfm2-four-int8 int8 four
+  python tests/make/make_qwen35.py .tmp/made-up-qwen35-int8 int8
+  python tests/make/make_ternary.py .tmp/made-up-ternary-hybrid ternary hybrid
   node tests/forward-check.ts .tmp/made-up-lfm2-float32 .tmp/made-up-lfm2-int8 .tmp/made-up-lfm2-four-int8 .tmp/made-up-qwen35-int8 .tmp/made-up-ternary-hybrid --rounds 1 --positions 128
 }
 part "forward.js against NumPy, made-up LFM2, Qwen3.5 and ternary models" made_up_forward
@@ -358,10 +358,10 @@ part "forward.js against NumPy, made-up LFM2, Qwen3.5 and ternary models" made_u
 # NumPy
 binary_same() {
   mkdir -p .tmp
-  python tests/make_ternary.py .tmp/made-up-binary-qwen3 binary qwen3
-  python tests/make_ternary.py .tmp/made-up-binary-qwen3-ternary ternary qwen3 signs
-  python tests/make_ternary.py .tmp/made-up-binary-rotated binary rotated
-  python tests/make_ternary.py .tmp/made-up-binary-rotated-ternary ternary rotated signs
+  python tests/make/make_ternary.py .tmp/made-up-binary-qwen3 binary qwen3
+  python tests/make/make_ternary.py .tmp/made-up-binary-qwen3-ternary ternary qwen3 signs
+  python tests/make/make_ternary.py .tmp/made-up-binary-rotated binary rotated
+  python tests/make/make_ternary.py .tmp/made-up-binary-rotated-ternary ternary rotated signs
   node tests/binary-same-check.ts .tmp/made-up-binary-qwen3-ternary .tmp/made-up-binary-qwen3
   node tests/binary-same-check.ts .tmp/made-up-binary-rotated-ternary .tmp/made-up-binary-rotated
   node tests/forward-check.ts .tmp/made-up-binary-qwen3 --rounds 1 --positions 64
@@ -370,7 +370,7 @@ part "a binary model on forward.js: the ternary one's logits to the bit" binary_
 # T261: a Gemma 3 was kept off the GPU here; T261.4: its prompts are the GPU's now, its worker started with a plan of what
 # it has besides (a few seconds)
 gemma3_goes_to_the_gpu() {
-  python tests/make_gemma3.py .tmp/made-up-gemma3-int8 int8
+  python tests/make/make_gemma3.py .tmp/made-up-gemma3-int8 int8
   node tests/gpu-hybrid-check.ts .tmp/made-up-gemma3-int8
 }
 part "a Gemma 3 where a GPU adapter is" gemma3_goes_to_the_gpu
@@ -381,23 +381,23 @@ part "a Gemma 3 where a GPU adapter is" gemma3_goes_to_the_gpu
 # position off: 4.3 apart, against 1.4e-3 of a right one under the line of NumPy's own jitter; about 20 seconds more)
 windows_of_a_made_up_gemma() {
   mkdir -p .tmp
-  python tests/make_gemma3.py .tmp/made-up-gemma3-float32 float32
-  python tests/make_gemma3.py .tmp/made-up-gemma3-long-float32 float32 long
-  python tests/make_gemma4.py .tmp/made-up-gemma4-long-float32 float32 long
-  python tests/make_gemma4.py .tmp/made-up-gemma4-shared-float32 float32 shared
+  python tests/make/make_gemma3.py .tmp/made-up-gemma3-float32 float32
+  python tests/make/make_gemma3.py .tmp/made-up-gemma3-long-float32 float32 long
+  python tests/make/make_gemma4.py .tmp/made-up-gemma4-long-float32 float32 long
+  python tests/make/make_gemma4.py .tmp/made-up-gemma4-shared-float32 float32 shared
   node tests/forward-check.ts .tmp/made-up-gemma3-float32 .tmp/made-up-gemma3-long-float32 .tmp/made-up-gemma4-long-float32 .tmp/made-up-gemma4-shared-float32 --varied --rounds 1 --positions 400
 }
 part "forward.js against NumPy, the windows of a made-up Gemma 3 and Gemma 4 on a text of every token" windows_of_a_made_up_gemma
 # T342: a Spark-X2.5 (T344: whose prompts and steps are the GPU's now: the plan its worker is started with says its
 # exact GELU, its gate of each head and its windows; a few seconds)
 spark_on_the_gpu() {
-  python tests/make_spark.py .tmp/made-up-spark-int8 int8
+  python tests/make/make_spark.py .tmp/made-up-spark-int8 int8
   node tests/gpu-hybrid-check.ts .tmp/made-up-spark-int8
 }
 part "a Spark-X2.5 where a GPU adapter is" spark_on_the_gpu
 # T612: nor a Gemma 2, whose capped scores no shader has: a reason of its own (a few seconds)
 gemma2_stays_on_the_cpu() {
-  python tests/make_gemma2.py .tmp/made-up-gemma2-int8 int8
+  python tests/make/make_gemma2.py .tmp/made-up-gemma2-int8 int8
   node tests/gpu-hybrid-check.ts .tmp/made-up-gemma2-int8
 }
 part "a Gemma 2 where a GPU adapter is" gemma2_stays_on_the_cpu
@@ -405,11 +405,11 @@ part "a Gemma 2 where a GPU adapter is" gemma2_stays_on_the_cpu
 # for Dawn that gives no device: NumPy's answers, the plans, the server, the worker threads, the harness's runs on the
 # CPU, the verdicts and the tables, on three made-up models. No shader runs (about ten seconds, Pyodide's start)
 part "the GPU's check without a GPU" node tests/gpu-check-dry-check.ts
-# T357.4: the three tools that hold the engine to transformers in CI (tests/reference_llama.py, reference_qwen35.py,
+# T357.4: the three tools that hold the engine to transformers in CI (tests/reference/reference_llama.py, reference_qwen35.py,
 # reference_lfm2.py), run from their arguments to their exit with stand-ins for torch and transformers that answer with
 # the engine itself: the made-up models, the conversions, the lines, the states, the long text, every fault, and that a
 # transformers the engine is not within the line of is said to be so. Nothing is held to transformers (about 20 seconds)
-part "the reference tools without torch" python tests/reference_dry.py
+part "the reference tools without torch" python tests/reference/reference_dry.py
 # T217 (the review of T201): attention's softmax where its largest score decides something (two positions far above
 # the rest): a largest that leaves positions out, which forward-check's line cannot see (under a second)
 part "attention's largest score" node tests/attention-check.ts
@@ -448,15 +448,15 @@ if [ "$suite" = full ]; then
   # (the review: and the float16 and six-bit files, which the page opens too: a Safari keeps a 4B in six bits)
   made_up_qwen35() {
     mkdir -p .tmp
-    python tests/make_qwen35.py .tmp/made-up-qwen35-float32 float32
-    python tests/make_qwen35.py .tmp/made-up-qwen35-float16 float16
-    python tests/make_qwen35.py .tmp/made-up-qwen35-int8 int8
-    python tests/make_qwen35.py .tmp/made-up-qwen35-int6 int6
-    python tests/make_qwen35.py .tmp/made-up-qwen35-state int8 state
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-float32 float32
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-float16 float16
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-int8 int8
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-int6 int6
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-state int8 state
     # heads of 256, as every real Qwen3.5 has (the others' are 32 and 64); a plain memory with float16 keys and values too, which
     # a 4B or a 9B keeps past 4 GiB: the attention kernels on heads that wide
-    python tests/make_qwen35.py .tmp/made-up-qwen35-wide-float32 float32 wide
-    python tests/make_qwen35.py .tmp/made-up-qwen35-wide-int8 int8 wide
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-wide-float32 float32 wide
+    python tests/make/make_qwen35.py .tmp/made-up-qwen35-wide-int8 int8 wide
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-qwen35-float32 .tmp/made-up-qwen35-float16 .tmp/made-up-qwen35-int8 .tmp/made-up-qwen35-int6 .tmp/made-up-qwen35-state .tmp/made-up-qwen35-wide-float32 .tmp/made-up-qwen35-wide-int8 --rounds 1 --positions 128 $memory
     done
@@ -472,7 +472,7 @@ if [ "$suite" = full ]; then
   # shared memory, a plain one and a 64-bit one, and without relaxed SIMD (matmul_t2, the same numbers to the bit)
   made_up_ternary() {
     mkdir -p .tmp
-    for kind in qwen3 own hybrid rotated rotated-tied; do python tests/make_ternary.py .tmp/made-up-ternary-$kind ternary $kind; done
+    for kind in qwen3 own hybrid rotated rotated-tied; do python tests/make/make_ternary.py .tmp/made-up-ternary-$kind ternary $kind; done
     for memory in "" --plain --wide "--without relaxed"; do
       node tests/forward-check.ts .tmp/made-up-ternary-qwen3 .tmp/made-up-ternary-own .tmp/made-up-ternary-hybrid .tmp/made-up-ternary-rotated .tmp/made-up-ternary-rotated-tied --rounds 1 --positions 128 $memory
     done
@@ -481,9 +481,9 @@ if [ "$suite" = full ]; then
   # T237: the same made-up Qwen3.5 folded into a rotated basis (Ternary Bonsai 2 27B's): forward.js turns every
   # matrix's input and the embedding's rows back, to NumPy's numbers
   made_up_rotated() {
-    python tests/make_qwen35.py .tmp/made-up-rotated-float32 float32 small rotated
-    python tests/make_qwen35.py .tmp/made-up-rotated-int8 int8 small rotated
-    python tests/make_qwen35.py .tmp/made-up-rotated-state int8 state rotated
+    python tests/make/make_qwen35.py .tmp/made-up-rotated-float32 float32 small rotated
+    python tests/make/make_qwen35.py .tmp/made-up-rotated-int8 int8 small rotated
+    python tests/make/make_qwen35.py .tmp/made-up-rotated-state int8 state rotated
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-rotated-float32 .tmp/made-up-rotated-int8 .tmp/made-up-rotated-state --rounds 1 --positions 128 $memory
     done
@@ -496,10 +496,10 @@ if [ "$suite" = full ]; then
   # and without relaxed SIMD (Safari's path)
   made_up_lfm2() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_lfm2.py .tmp/made-up-lfm2-$dtype $dtype; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_lfm2.py .tmp/made-up-lfm2-$dtype $dtype; done
     for shape in own four; do
-      python tests/make_lfm2.py .tmp/made-up-lfm2-$shape-float32 float32 $shape
-      python tests/make_lfm2.py .tmp/made-up-lfm2-$shape-int8 int8 $shape
+      python tests/make/make_lfm2.py .tmp/made-up-lfm2-$shape-float32 float32 $shape
+      python tests/make/make_lfm2.py .tmp/made-up-lfm2-$shape-int8 int8 $shape
     done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-lfm2-float32 .tmp/made-up-lfm2-float16 .tmp/made-up-lfm2-int8 .tmp/made-up-lfm2-int6 .tmp/made-up-lfm2-own-float32 .tmp/made-up-lfm2-own-int8 .tmp/made-up-lfm2-four-float32 .tmp/made-up-lfm2-four-int8 --rounds 1 --positions 128 $memory
@@ -517,10 +517,10 @@ if [ "$suite" = full ]; then
   # (T510: the windows of 48 and 300 on a text of every token in turn are read in the light suite, above)
   made_up_gemma3() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_gemma3.py .tmp/made-up-gemma3-$dtype $dtype; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_gemma3.py .tmp/made-up-gemma3-$dtype $dtype; done
     for shape in own long; do
-      python tests/make_gemma3.py .tmp/made-up-gemma3-$shape-float32 float32 $shape
-      python tests/make_gemma3.py .tmp/made-up-gemma3-$shape-int8 int8 $shape
+      python tests/make/make_gemma3.py .tmp/made-up-gemma3-$shape-float32 float32 $shape
+      python tests/make/make_gemma3.py .tmp/made-up-gemma3-$shape-int8 int8 $shape
     done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-gemma3-float32 .tmp/made-up-gemma3-float16 .tmp/made-up-gemma3-int8 .tmp/made-up-gemma3-int6 .tmp/made-up-gemma3-own-float32 .tmp/made-up-gemma3-own-int8 --rounds 1 --positions 128 $memory
@@ -535,8 +535,8 @@ if [ "$suite" = full ]; then
   # relaxed SIMD
   made_up_gemma2() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_gemma2.py .tmp/made-up-gemma2-$dtype $dtype; done
-    for dtype in float32 int8; do python tests/make_gemma2.py .tmp/made-up-gemma2-own-$dtype $dtype own; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_gemma2.py .tmp/made-up-gemma2-$dtype $dtype; done
+    for dtype in float32 int8; do python tests/make/make_gemma2.py .tmp/made-up-gemma2-own-$dtype $dtype own; done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-gemma2-float32 .tmp/made-up-gemma2-float16 .tmp/made-up-gemma2-int8 .tmp/made-up-gemma2-int6 .tmp/made-up-gemma2-own-float32 .tmp/made-up-gemma2-own-int8 --rounds 1 --positions 128 $memory
     done
@@ -545,16 +545,16 @@ if [ "$suite" = full ]; then
   part "forward.js against NumPy, a made-up Gemma 2" made_up_gemma2
   # T331.2: a made-up Gemma 4 (a Gemma 3's layers, the full-attention ones with heads twice as wide, turned in part by the
   # whole head's angles; the heads of v normalized, a number every layer ends with, the logits capped): as the Gemma 3
-  # above, each shape of tests/make_gemma4.py (T330.2: shared, its last layers reading others' keys and values; T329.2:
+  # above, each shape of tests/make/make_gemma4.py (T330.2: shared, its last layers reading others' keys and values; T329.2:
   # embedded, and an embedding of every layer, in every dtype)
   made_up_gemma4() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_gemma4.py .tmp/made-up-gemma4-$dtype $dtype; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_gemma4.py .tmp/made-up-gemma4-$dtype $dtype; done
     for shape in own long shared; do
-      python tests/make_gemma4.py .tmp/made-up-gemma4-$shape-float32 float32 $shape
-      python tests/make_gemma4.py .tmp/made-up-gemma4-$shape-int8 int8 $shape
+      python tests/make/make_gemma4.py .tmp/made-up-gemma4-$shape-float32 float32 $shape
+      python tests/make/make_gemma4.py .tmp/made-up-gemma4-$shape-int8 int8 $shape
     done
-    for dtype in float32 float16 int8 int6; do python tests/make_gemma4.py .tmp/made-up-gemma4-embedded-$dtype $dtype embedded; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_gemma4.py .tmp/made-up-gemma4-embedded-$dtype $dtype embedded; done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-gemma4-float32 .tmp/made-up-gemma4-float16 .tmp/made-up-gemma4-int8 .tmp/made-up-gemma4-int6 .tmp/made-up-gemma4-own-float32 .tmp/made-up-gemma4-own-int8 .tmp/made-up-gemma4-shared-float32 .tmp/made-up-gemma4-shared-int8 --rounds 1 --positions 128 $memory
       node tests/forward-check.ts .tmp/made-up-gemma4-embedded-float32 .tmp/made-up-gemma4-embedded-float16 .tmp/made-up-gemma4-embedded-int8 .tmp/made-up-gemma4-embedded-int6 --rounds 1 --positions 128 $memory
@@ -564,13 +564,13 @@ if [ "$suite" = full ]; then
   }
   part "forward.js against NumPy, a made-up Gemma 4" made_up_gemma4
   # T342: a made-up Spark-X2.5 (local layers that turn their whole heads, the others a quarter of each; a gate of each
-  # head's output; the exact GELU): as the Gemma 3 above, each shape of tests/make_spark.py
+  # head's output; the exact GELU): as the Gemma 3 above, each shape of tests/make/make_spark.py
   made_up_spark() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_spark.py .tmp/made-up-spark-$dtype $dtype; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_spark.py .tmp/made-up-spark-$dtype $dtype; done
     for shape in own long; do
-      python tests/make_spark.py .tmp/made-up-spark-$shape-float32 float32 $shape
-      python tests/make_spark.py .tmp/made-up-spark-$shape-int8 int8 $shape
+      python tests/make/make_spark.py .tmp/made-up-spark-$shape-float32 float32 $shape
+      python tests/make/make_spark.py .tmp/made-up-spark-$shape-int8 int8 $shape
     done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-spark-float32 .tmp/made-up-spark-float16 .tmp/made-up-spark-int8 .tmp/made-up-spark-int6 .tmp/made-up-spark-own-float32 .tmp/made-up-spark-own-int8 --rounds 1 --positions 128 $memory
@@ -584,7 +584,7 @@ if [ "$suite" = full ]; then
   # to the bit; on a shared memory, a plain one and a 64-bit one, and without relaxed SIMD (Safari's path)
   made_up_smollm3() {
     mkdir -p .tmp
-    for dtype in float32 float16 int8 int6; do python tests/make_smollm3.py .tmp/made-up-smollm3-$dtype $dtype; done
+    for dtype in float32 float16 int8 int6; do python tests/make/make_smollm3.py .tmp/made-up-smollm3-$dtype $dtype; done
     for memory in "" --plain --wide; do
       node tests/forward-check.ts .tmp/made-up-smollm3-float32 .tmp/made-up-smollm3-float16 .tmp/made-up-smollm3-int8 .tmp/made-up-smollm3-int6 --rounds 1 --positions 128 $memory
     done

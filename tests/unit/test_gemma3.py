@@ -4,7 +4,7 @@ a window of the last positions and turn their q and k by a base of RoPE of their
 
 The reference (conftest.naive_gemma3_logits) is written from the Hugging Face tensors the way transformers computes
 them, so it checks the converter (the 1 of every norm, q and k turned, the root folded into the table and out of the
-last norm, which layers are local ones) and the engine together. tests/reference_gemma3.py holds that reference, and
+last norm, which layers are local ones) and the engine together. tests/reference/reference_gemma3.py holds that reference, and
 the engine, to transformers itself (CI: PyTorch is not on the development machine)."""
 import json
 import math

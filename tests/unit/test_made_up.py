@@ -1,4 +1,4 @@
-"""T357.2: the one maker of the tests' made-up models (tests/made_up.py), on its own: that the file it writes is laid
+"""T357.2: the one maker of the tests' made-up models (tests/make/made_up.py), on its own: that the file it writes is laid
 out by the engine's rows and is the file the engine reads back, in every layout and dtype; that a Llama's is still
 llama2.c's file (by the one order the tests write out themselves, tests/unit/test_layout.py's ORDER); what the values of each kind of
 made-up model are; and that a tool can import it without the test suite."""
@@ -232,7 +232,7 @@ def test_the_maker_needs_nothing_of_the_test_suite():
     from tree import python_folder
     said = subprocess.run([sys.executable, "-c", f"""
 import sys
-sys.path[:0] = [{str(ROOT / "tests")!r}, {python_folder(ROOT)!r}]
+sys.path[:0] = [{str(ROOT / "tests" / "make")!r}, {str(ROOT / "tests")!r}, {python_folder(ROOT)!r}]
 import made_up
 print(sorted(name for name in ("pytest", "conftest", "llama2_convert") if name in sys.modules))
 data, tokenizer = made_up.quantized()

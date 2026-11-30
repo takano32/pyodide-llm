@@ -18,7 +18,7 @@
 // (--entry <id>, hf-ternary-bonsai-2-27b where the list has it; --entry none: the conversion's alone).
 //
 // compare: what the review of T238 listed (TASKS.md, "T233 が比べること"). <references> is the work directory of
-//   tests/reference_27b.sh run with SAVE_LOGITS=<references>/saved: fork-<i>.ids (the fork's own ids of each text, and
+//   tests/reference/reference_27b.sh run with SAVE_LOGITS=<references>/saved: fork-<i>.ids (the fork's own ids of each text, and
 //   the 16 tokens it wrote), f32/fork-<i>.single (the logits of the fork with float32 activations, a token at a time),
 //   saved/engine-<i>-as-8-bits-round.{logits,keys,values} (the engine's NumPy forward pass with the activations rounded
 //   as the ternary kernels round them: the run the page's path corresponds to). The ids go through forward.js one at a
@@ -42,7 +42,7 @@
 //   thinks, its format and its sampling).
 // long (the review of T233): a prompt past the 4096 positions the list's context is, through the page's way of a prompt
 //   (forwardMany in blocks, a token with its logits where the reference has a row), against what the fork of llama.cpp
-//   computes for the same ids (tests/reference_27b.sh's `long` stage: <references>/fork-long.{ids,rows,logits} and
+//   computes for the same ids (tests/reference/reference_27b.sh's `long` stage: <references>/fork-long.{ids,rows,logits} and
 //   long.txt). --context 8192: the checkpoint's header says that many positions (the 4 bytes of it are all that differs
 //   between the contexts of a ternary checkpoint, so the file made for 4096 serves: the memory is sized by that header
 //   and the engine reads it from there, as it would from a file converted with max_seq_len 8192). What it says: the
@@ -246,7 +246,7 @@ if (isMainThread) {
     // T364.2: a fourth line, the KL on average over a text's positions; and --quiet <texts>: the lines of the logits and of
     // the keys and values hold these texts alone (Underdog Saluki 27B: after a turn's marks, <|im_end|> and "assistant",
     // the rounding of the activations moves a logit by 13 and the last layer's values by as much as they are, whichever
-    // way the last bit before it falls: tests/reference_saluki_numpy.py's nudged runs; the two KL lines hold every text)
+    // way the last bit before it falls: tests/reference/reference_saluki_numpy.py's nudged runs; the two KL lines hold every text)
     job.quiet = args.includes("--quiet") ? option("--quiet", "").split(",").filter(Boolean).map(Number) : null;
     job.broken = option("--broken", "").split(",").filter(Boolean);
     job.weak = option("--weak", "").split(",").filter(Boolean);

@@ -6,7 +6,7 @@ the FFN's gate and up in another, and norms that multiply by c + weight with c =
 The reference (naive_plamo3_logits below) is written from the Hugging Face tensors the way the model's own
 modeling_plamo.py computes them (pfnet/plamo-3-translate-0.8b@cc8e8816: Plamo3DecoderLayer, Attention, MLP,
 Plamo3RMSNorm, RotaryEmbedding, swa_mask), so it checks the converter (the two matrices cut, q and k interleaved, the
-offsets added to the norms, which layers are local ones, yarn) and the engine together. tests/reference_plamo3.py holds
+offsets added to the norms, which layers are local ones, yarn) and the engine together. tests/reference/reference_plamo3.py holds
 that reference, and the engine, to transformers running the model's own code (CI: PyTorch is not on the development
 machine)."""
 import json

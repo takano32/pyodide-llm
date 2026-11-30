@@ -6,7 +6,7 @@
 //
 //   npm run build && node tests/gemma4-in-browser.ts [chromium|chrome|msedge|firefox|webkit]
 //
-// The model is tests/make_gemma4.py's "embedded" (14 layers, the last five reading others' keys and values with an FFN
+// The model is tests/make/make_gemma4.py's "embedded" (14 layers, the last five reading others' keys and values with an FFN
 // twice as wide, inputs of 32 values a layer) as a Hugging Face repository; PYTHON names the Python with NumPy. The tool
 // answers https://huggingface.co/made-up/gemma4/resolve/main/<file> itself (Playwright's route, as
 // tests/blocks-in-browser.ts does); everything else is the product's. Nothing of the product is for this.

@@ -364,7 +364,7 @@ def test_a_model_has_its_architectures_facts_from_the_time_it_is_made(arch):
 
 
 def test_a_step_a_tool_puts_on_a_model_is_the_one_the_forward_pass_takes():
-    """The reference tools (tests/reference_lfm2.py's faults) put their own short_convolution, convolved and follow
+    """The reference tools (tests/reference/reference_lfm2.py's faults) put their own short_convolution, convolved and follow
     on a model after it is made: the forward pass reads the step of its layers that keep a state off the model at
     every token, by its name, as it reads a method."""
     llama = model("lfm2")

@@ -3,7 +3,7 @@ and the logits capped by a tanh, one local layer of every two (the first, then e
 RoPE, and the scores divided by the root of query_pre_attn_scalar (which the conversion folds into q).
 
 The reference (conftest.naive_gemma3_logits, which reads a Gemma 2 too) is written from the Hugging Face tensors the way
-transformers computes them, so it checks the converter and the engine together. tests/reference_gemma2.py holds that
+transformers computes them, so it checks the converter and the engine together. tests/reference/reference_gemma2.py holds that
 reference, and the engine, to transformers itself (CI)."""
 import json
 import math
@@ -136,7 +136,7 @@ def test_every_tensor_is_read_where_transformers_reads_it(kind, which):
     assert moved, name
 
 
-# the faults the reference is held to here as well (tests/reference_gemma2.py runs them against transformers): each
+# the faults the reference is held to here as well (tests/reference/reference_gemma2.py runs them against transformers): each
 # changes the engine's numbers past the line close() holds them to
 def capless(llama):
     llama.score_softcap = 0.0

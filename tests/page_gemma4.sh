@@ -21,7 +21,7 @@
 #               (temperature 1, top-p 0.95, top-k 64), up to TOKENS tokens (300) in the format of the model's template
 #               (tests/answers.ts): what it writes, whether it stops, the language of the answer
 #   float32     the float32 conversion in native NumPy (tests/perplexity_native.py, 18.6 GB mapped): the original's
-#               perplexity, which transformers computes (tests/reference_gemma4.py holds the two together)
+#               perplexity, which transformers computes (tests/reference/reference_gemma4.py holds the two together)
 #   against     (T529, not of the default parts) the model against the original's safetensors (AGAINST, hf:<repository>@
 #               <revision>; E2B's where none is said), both converted to int8: the page's engine's logits at the same
 #               ids (tests/logits.ts, AGAINST_TOKENS of each language, 96), the largest difference, the most likely token,

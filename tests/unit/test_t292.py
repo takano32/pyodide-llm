@@ -3,7 +3,7 @@ import pytest
 
 from engine.model import Llama
 from engine.plan import ACTIVATIONS
-from tests.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
+from tests.make.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 
 def test_activations_option_propagates_to_plan():

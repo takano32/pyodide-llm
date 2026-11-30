@@ -87,7 +87,7 @@ jobs:
           esac
 
       # the ids local and hf open files of this checkout through the folder button (tests/e2e.ts): stories260K and
-      # its tokenizer, and for hf the files tests/make_hf_fixture.py writes from them with NumPy (a Python of its
+      # its tokenizer, and for hf the files tests/make/make_hf_fixture.py writes from them with NumPy (a Python of its
       # own: macOS's refuses pip)
       - name: Set up Python
         if: contains(format(' {0} ', inputs.models), ' local ') || contains(format(' {0} ', inputs.models), ' hf ')

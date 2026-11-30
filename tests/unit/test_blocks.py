@@ -311,7 +311,7 @@ def test_the_real_file_is_the_size_the_note_counted_and_its_codebooks():
 
 # ---- the engine in NumPy reads it
 def test_the_engine_reads_every_tensor_of_blocks_as_the_readers_read_its_bytes(made):
-    """The file is one tensor after the other with nobody's table of places (tests/made_up.py), and the engine finds
+    """The file is one tensor after the other with nobody's table of places (tests/make/made_up.py), and the engine finds
     each layer's blocks: what it holds of a matrix is what the converter's reader makes of the bytes that were put
     there, layer by layer."""
     data, model, given = made

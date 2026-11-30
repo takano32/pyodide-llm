@@ -91,7 +91,7 @@ if by_layer:
     fidelity = 0
 else:
     # (T612.2's review: a model that caps its attention's scores, Gemma 2's, is loaded with the eager attention, the one that
-    # caps them: as tests/start_check.py and tests/reference_gemma2.py load it)
+    # caps them: as tests/start_check.py and tests/reference/reference_gemma2.py load it)
     eager = {"attn_implementation": "eager"} if configured.get("attn_logit_softcapping") else {}
     model = (Qwen3_5ForConditionalGeneration if hybrid else AutoModelForCausalLM).from_pretrained(str(directory), dtype=kept, **eager).eval()
 say(f"{target}: {type(model).__name__}, the BOS {bos}, the end of a turn {end}, weights held as {kept}"

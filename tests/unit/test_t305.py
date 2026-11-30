@@ -1,6 +1,6 @@
 # tests/unit/test_t305.py: T305 (add_bos=False and prefixed="never": neither BOS nor dummy prefix).
 from engine.model import Llama
-from tests.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
+from tests.make.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 
 def make_model(**options):

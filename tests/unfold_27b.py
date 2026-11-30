@@ -7,7 +7,7 @@
 # values, then the normalized Walsh-Hadamard transform of every block of 1024). So the engine's R^-1 of a stored row,
 # S (H row), is a row of W again, up to what the ternary quantization and the training since cost: the row of the original
 # model, to which it is highly correlated (and R^-1 of any other reading of the row is not: a correlation near 0). What the
-# engine's NumPy forward pass and the fork agree on (tests/reference_27b.py) is that both compute what the file says; this
+# engine's NumPy forward pass and the fork agree on (tests/reference/reference_27b.py) is that both compute what the file says; this
 # says the file is what the engine reads it as, against a third thing that is neither: the signs are those of the width
 # (5120, 6144, 17408) the file's own metadata names, to every one of the 28,672 (the sign of a column the sampled rows say is
 # the other way round is counted, by a t-statistic), the order is signs after the transform, the blocks are 1024 along the

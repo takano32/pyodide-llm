@@ -6,7 +6,7 @@
 # which is what forward.ts computes but for the order of its float32 sums. tests/blocks-forward-check.ts runs
 # forward.ts on them.
 #   python tests/blocks_forward.py <the root of a tree> <a folder to write into>     -> the cases, as JSON; the files in the folder
-# The blocks are random bytes (any bytes are blocks: tests/made_up.py's drawn_blocks()); what they read as, by the
+# The blocks are random bytes (any bytes are blocks: tests/make/made_up.py's drawn_blocks()); what they read as, by the
 # converter's readers, are the model's weights.
 import json
 import os

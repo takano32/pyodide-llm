@@ -38,7 +38,7 @@ if [ -n "${1:-}" ]; then
   model=$(python tests/hf_fetch.py "$1" "$dir" | tail -1)
   what="the float32 of the list's $1"
 else
-  python tests/reference_qwen35.py "$dir" --only=fetch
+  python tests/reference/reference_qwen35.py "$dir" --only=fetch
   model="$dir"
   what="the float32 original"
 fi

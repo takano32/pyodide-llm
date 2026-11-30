@@ -5,7 +5,7 @@ up of the FFN are another, whose RoPE may turn the first values of each head onl
 The reference (naive_phi3_logits below) is written from the Hugging Face tensors the way transformers 5.16.1's
 models/phi3 computes them (Phi3Attention: qkv_proj cut as q, k, v; apply_rotary_pos_emb: rotate_half over the first
 rotary values; Phi3MLP: gate_up_proj chunked, gate first), so it checks the converter (the two matrices cut, the first
-rotary rows of q and k interleaved) and the engine together. tests/reference_phi3.py holds that reference, and the
+rotary rows of q and k interleaved) and the engine together. tests/reference/reference_phi3.py holds that reference, and the
 engine, to transformers itself (CI: PyTorch is not on the development machine)."""
 import json
 import math

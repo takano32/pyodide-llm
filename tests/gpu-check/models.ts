@@ -1,5 +1,5 @@
 // T357.3: the models of tests/gpu-check.ts that are made up, a part of that tool: what each is and why (below, and
-// beside each: a form is the arguments of tests/made_up.py's quantized(), the options are the engine's), which of them
+// beside each: a form is the arguments of tests/make/made_up.py's quantized(), the options are the engine's), which of them
 // an engine runs for "made-up", and where the rounds with a NaN or an infinity run. Data and one function of the
 // engine's name: nothing here reads the arguments, a file, Pyodide or a browser.
 //

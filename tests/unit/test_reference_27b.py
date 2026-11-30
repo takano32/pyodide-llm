@@ -1,4 +1,4 @@
-"""T238: the parts of tests/reference_27b.py that can be checked without the 27B: how a PTQ1_0 block is read, and the
+"""T238: the parts of tests/reference/reference_27b.py that can be checked without the 27B: how a PTQ1_0 block is read, and the
 one pass that serves every position (Conductor) against the engine's forward pass a position at a time."""
 import json
 import numpy as np

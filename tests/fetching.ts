@@ -25,7 +25,7 @@
 //   - the time limit is of the whole request, the body too (AbortSignal.timeout), not of each read.
 //   - the ".part" of a download that failed for good is removed.
 // Not for what measures fetching itself (tests/fetch-node.ts), nor for a file that is resumed and held to a sha256
-// (the 27B's GGUF: tests/reference_27b.sh's curl).
+// (the 27B's GGUF: tests/reference/reference_27b.sh's curl).
 import fs from "node:fs";
 import path from "node:path";
 

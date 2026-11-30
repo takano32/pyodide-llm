@@ -2,7 +2,7 @@
 import numpy as np
 
 from engine.model import Llama
-from tests.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
+from tests.make.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 
 def test_hidden_states_match_classifier_input_and_skip_classifier():

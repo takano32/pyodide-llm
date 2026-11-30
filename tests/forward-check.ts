@@ -14,7 +14,7 @@
 // T130: forward.js's KV cache starts at 16 positions against NumPy, so that it grows in place (16 -> 32 -> 64 -> 128)
 // within the positions compared: a block moved to the wrong place, or written over before it moved, is read back.
 // Then the speeds, both in turn. Runs in the deployment.
-// T229: a model whose name begins with "made-up" (tests/make_qwen35.py's Qwen3.5, the only models of its architecture
+// T229: a model whose name begins with "made-up" (tests/make/make_qwen35.py's Qwen3.5, the only models of its architecture
 // small enough to run here) has random weights, which have no most likely token to agree on once the activations are
 // quantized (a made-up Qwen3 of the same widths agreed at 84 to 87 of 96 positions, the made-up Qwen3.5 at 69 to 75,
 // measured 2026-10-01). Its int8 line is the logits' own distance from NumPy's, relative (the root of the sum of the
@@ -53,7 +53,7 @@ const modelOf = (id) => MODELS.find((m) => m.id === id) ?? { name: path.basename
   tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")),
   madeUp: path.basename(id).startsWith("made-up"), line: madeUpLine(path.basename(id)) };
 // T229: the relative distance of a made-up int8 model's logits from NumPy's. T233's review: a made-up ternary model in a
-// rotated basis (tests/make_ternary.py) is 0.06 from NumPy's (0.058 to 0.066 on CI's x86-64 and arm64, whichever memory),
+// rotated basis (tests/make/make_ternary.py) is 0.06 from NumPy's (0.058 to 0.066 on CI's x86-64 and arm64, whichever memory),
 // and forward.js alone reading one sign of a width wrong moves it to 0.18 to
 // 0.46 at a width of 256 or 384 (0.65 to 0.81 at 128, which the line of 0.5 sees): its line is 0.12, 1.9 times the right
 // value and 0.67 of the weakest fault.
@@ -415,7 +415,7 @@ def to_the_end(llama):
     llama.forward(llama.bos, llama.seq_len - 1, need_logits=False)
 
 def made_up(dim, heads, kv_heads, hidden=512, layers=4, vocab=320, seq_len=4096):
-    """an int8 checkpoint as quantize.py writes one (tests/made_up.py's quantized(), T357.2), and its bytes after the
+    """an int8 checkpoint as quantize.py writes one (tests/make/made_up.py's quantized(), T357.2), and its bytes after the
     checkpoint at the end of the context"""
     header = (dim, hidden, layers, heads, kv_heads, vocab, seq_len)
     data, tokenizer = made_up_models.quantized(*header)

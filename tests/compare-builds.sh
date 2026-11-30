@@ -16,7 +16,7 @@
 #   PROMPT=1 THREADS=2,4 bash tests/compare-builds.sh …    T620: those two pairs alone, timing prompts (threads-compare's
 #                                                 --prompt: the blocks of forwardMany, which no one-token run treads),
 #                                                 and models given by their files as well (<out>.bin, .tokenizer.bin,
-#                                                 .json: tests/make_ternary.py), which compare-engines does not take.
+#                                                 .json: tests/make/make_ternary.py), which compare-engines does not take.
 #   CHANGED=1 …                                   T314: the two builds compute other numbers by design (both tools'
 #                                                 --changed: not held to each other's, and said).
 #

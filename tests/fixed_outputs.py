@@ -46,11 +46,11 @@ NEW_TOKENS = 16
 # T229 and T236: a Qwen3.5 (hybrid attention: Gated DeltaNet layers between full-attention ones), the 0.8B, the same
 # two ways: from the list's GGUF (llama.cpp's names for the linear-attention layers, the norms that come with their 1,
 # -exp(A_log), the two small matrices of the gates as Q8_0 rounds them) and from the safetensors of the original (the
-# revision tests/reference_qwen35.py holds the engine to transformers on, whose weights are one file under a shard's
+# revision tests/reference/reference_qwen35.py holds the engine to transformers on, whose weights are one file under a shard's
 # name). The format is the list's: the model's own calls a macro, which the converter does not read.
 # T247: Qwen3.5 2B, the smallest of the sizes added then (heads that fill dim, where the 0.8B's do not), the same two
 # ways. The text of the safetensors is what transformers' generate() writes for the same ids on the float32 original
-# (tests/reference_qwen35.py --model=2B); the GGUF's, Q8_0's rounding of those weights, leaves it at the fourth token.
+# (tests/reference/reference_qwen35.py --model=2B); the GGUF's, Q8_0's rounding of those weights, leaves it at the fourth token.
 # Each float32 checkpoint is 7.5 GB.
 # T253: Granite 4.2 3B, the smallest of the models whose q the converter scales (a Granite's attention multiplies its
 # scores by config.json's attention_multiplier), from the list's GGUF, where the multiplier is metadata and q is turned
@@ -58,7 +58,7 @@ NEW_TOKENS = 16
 # first Llama from a GGUF whose heads are not dim / heads (128 in 1536).
 # T260: an LFM2 (convolution layers among attention layers), LFM2.5 350M, the same two ways: from the list's GGUF
 # (llama.cpp's names, the convolution without its axis of one, the layers said by their key-value heads) and from the
-# safetensors of the original (the revision tests/reference_lfm2.py holds the engine to transformers on, which writes
+# safetensors of the original (the revision tests/reference/reference_lfm2.py holds the engine to transformers on, which writes
 # the same text for the same ids there). Each float32 checkpoint is 1.4 GB.
 # T261.3: a Gemma 3 (norms behind the layers, a GELU in the gate, layers that attend a window of 512 with a RoPE of
 # their own, an embedding scaled by sqrt(dim) folded into the table and the last norm), the 270M, from the list's GGUF

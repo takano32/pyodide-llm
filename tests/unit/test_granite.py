@@ -2,7 +2,7 @@
 config.json's attention_multiplier where a Llama divides them by the root of a head's size. The converter multiplies q
 by attention_multiplier * sqrt(head) (the family's scale(), convert/families/llama.py), and the file, the options and the engine are a
 Llama's. Its other three multipliers (the embedding's, the branches', the logits') the engine has not: a model whose
-are not 1 is refused. The real model against transformers: tests/reference_llama.py, in CI."""
+are not 1 is refused. The real model against transformers: tests/reference/reference_llama.py, in CI."""
 import json
 import math
 import struct

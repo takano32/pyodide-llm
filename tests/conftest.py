@@ -12,6 +12,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 from tree import python_folder
 sys.path.insert(0, python_folder(ROOT))
+for _sub in (Path(__file__).resolve().parent / "reference", Path(__file__).resolve().parent / "make"):
+    if str(_sub) not in sys.path:
+        sys.path.insert(0, str(_sub))
 sys.path.insert(0, str(ROOT / "scripts"))  # scripts/convert_hf.py, scripts/python_facts.py, scripts/quantize.py
 sys.path.insert(0, str(ROOT))
 
@@ -22,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(ROOT / ".tmp"))
 
 import llm  # noqa: E402
-# the made-up models are tests/made_up.py's (T357.2): the tests take them from here as they always did
+# the made-up models are tests/make/made_up.py's (T357.2): the tests take them from here as they always did
 from made_up import (FOLDED, basis, folded, gemma3_model, lfm2_model, pack_checkpoint, pack_tokenizer, qwen35_model, rope_tables,  # noqa: E402, F401
                      synthetic_weights, tiny_vocab)
 
@@ -210,7 +213,7 @@ def naive_qwen35_logits(tensors, config, tokens):
     """transformers' Qwen3_5 (modeling_qwen3_5.py at 7fb5bcd1: Qwen3_5DecoderLayer, Qwen3_5Attention,
     Qwen3_5GatedDeltaNet with torch_recurrent_gated_delta_rule, Qwen3_5RMSNorm and Qwen3_5RMSNormGated), written out
     from the Hugging Face tensors in float64, token by token: the reference the converter and the engine are held to
-    together (tests/reference_qwen35.py holds it to transformers itself, in CI)."""
+    together (tests/reference/reference_qwen35.py holds it to transformers itself, in CI)."""
     text = config["text_config"]
     prefix = "model.language_model." if "model.language_model.embed_tokens.weight" in tensors else "model."
     wide = {name: np.asarray(tensor, dtype=np.float64) for name, tensor in tensors.items()}
@@ -303,7 +306,7 @@ def naive_lfm2_logits(tensors, config, tokens, states=None):
     """transformers' Lfm2 (modeling_lfm2.py at 7cd73d9d: Lfm2DecoderLayer, Lfm2ShortConv with causal_conv1d_fn,
     Lfm2Attention, Lfm2MLP, Lfm2RMSNorm), written out from the Hugging Face tensors in float64, the whole sequence at
     once as its forward of a prompt computes: the reference the converter and the engine are held to together
-    (tests/reference_lfm2.py holds it to transformers itself, in CI). states: a list that gets, for every layer, what
+    (tests/reference/reference_lfm2.py holds it to transformers itself, in CI). states: a list that gets, for every layer, what
     the layer added to x at every position (the output of its attention or of its convolution)."""
     wide = {name: np.asarray(tensor, dtype=np.float64) for name, tensor in tensors.items()}
     eps = config["norm_eps"]
@@ -374,7 +377,7 @@ def naive_gemma3_logits(tensors, config, tokens, states=None):
     """transformers' Gemma3 text model (modeling_gemma3.py at 28034545: Gemma3TextScaledWordEmbedding, Gemma3DecoderLayer,
     Gemma3Attention with the masks of Gemma3TextModel.forward, Gemma3MLP, Gemma3RMSNorm, Gemma3RotaryEmbedding), written
     out from the Hugging Face tensors in float64, the whole sequence at once as its forward of a prompt computes: the
-    reference the converter and the engine are held to together (tests/reference_gemma3.py holds it to transformers
+    reference the converter and the engine are held to together (tests/reference/reference_gemma3.py holds it to transformers
     itself, in CI). config: config.json as transformers' Gemma3TextConfig would have read it (the kinds of the layers
     listed, the two bases of RoPE by their old names). states: a list that gets, for every layer, what its attention
     gave at every position (before the norm behind it).

@@ -3,7 +3,7 @@ and the two before it and keep those in place of keys and values.
 
 The reference (conftest.naive_lfm2_logits) is written from the Hugging Face tensors the way transformers computes
 them, so it checks the converter (which layers are which, q and k turned, the taps of the convolution, the three parts
-of the matrix in, the FFN's inside from the config's rule) and the engine together. tests/reference_lfm2.py holds that
+of the matrix in, the FFN's inside from the config's rule) and the engine together. tests/reference/reference_lfm2.py holds that
 reference, and the engine, to transformers itself (CI: PyTorch is not on the development machine)."""
 import json
 import struct

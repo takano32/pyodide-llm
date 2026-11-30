@@ -149,7 +149,7 @@ def main():
         said = json.loads((Path(original) / "config.json").read_text())
         held = getattr(torch, said.get("dtype") or said.get("torch_dtype") or "float32")
     # T612.2: a model that caps its attention's scores (Gemma 2's attn_logit_softcapping) is loaded with transformers'
-    # eager attention, the one that caps them (as tests/reference_gemma2.py loads it)
+    # eager attention, the one that caps them (as tests/reference/reference_gemma2.py loads it)
     capped = json.loads((Path(original) / "config.json").read_text()).get("attn_logit_softcapping")
     eager = {"attn_implementation": "eager"} if capped else {}
     if args.by_layer and capped:  # (reference_llama.ByLayer builds its layer from the config: not the eager one)

@@ -1,4 +1,4 @@
-# A stand-in for transformers, for tests/reference_dry.py (T357.4): the classes the reference tools ask for, answering
+# A stand-in for transformers, for tests/reference/reference_dry.py (T357.4): the classes the reference tools ask for, answering
 # with the engine itself (the tensors converted by the converter), so that the tools run from their arguments to their
 # exit where there is no torch. Nothing is checked against transformers here: the engine is held to itself, and what
 # the dry run shows is that a tool's own steps, lines, verdicts and faults still work. CI holds the engine to the real
@@ -12,7 +12,7 @@
 #     of, which every tool must say FAILED to. (One whose two ways disagree by as much would only raise the line: the
 #     line is ten times that.) {"kept": x} adds x to the logits of a pass that keeps only some positions' (the long
 #     text's), which the other two leave right: each wrong is one verdict's to see.
-#   a made-up model's tensors have transformers' names and shapes by tests/made_up.py's makers; their values are the
+#   a made-up model's tensors have transformers' names and shapes by tests/make/made_up.py's makers; their values are the
 #     tool's (it writes every parameter).
 import json
 import struct

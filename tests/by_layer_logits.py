@@ -8,7 +8,7 @@
 #
 #   (in CI: tests.yml's extra=, after tests/write.sh with WRITER=logits.ts has saved the engine's logits)
 #   OUT=.tmp/engine TEXT=.tmp/ja.txt TOKENS=96 WRITER=logits.ts bash tests/write.sh hf-granite-4.2-8b
-#   bash tests/reference_llama.sh --run tests/by_layer_logits.py hf-granite-4.2-8b .tmp/engine
+#   bash tests/reference/reference_llama.sh --run tests/by_layer_logits.py hf-granite-4.2-8b .tmp/engine
 import argparse
 import json
 import math

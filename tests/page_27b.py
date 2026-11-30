@@ -17,9 +17,9 @@
 #            Face's order, and gguf_model() takes the mark off them (T237);
 #     order  a PTQ1_0 block's values read in the order of its bytes (five digits of the first byte, then of the second),
 #            where the file holds the first digit of every byte, then the second (T230's reader).
-# made-up: a small model of the 27B's kind (tests/make_ternary.py's `rotated`: ternary, hybrid, three value heads to a
+# made-up: a small model of the 27B's kind (tests/make/make_ternary.py's `rotated`: ternary, hybrid, three value heads to a
 #   key head, a rotated basis) with references made by the engine's NumPy forward pass, in the files and layouts
-#   tests/reference_27b.sh leaves, for a dry run of tests/page-27b.ts's comparison in a minute (its numbers are not
+#   tests/reference/reference_27b.sh leaves, for a dry run of tests/page-27b.ts's comparison in a minute (its numbers are not
 #   held to lines: the reference here does not round the activations). And (T374.4) two folders as tests/hf_fetch.py
 #   makes one for the 27B, each with a small ternary GGUF (PTQ1_0, PQ2_0): what `convert` and page-27b.ts's convert
 #   take, for a dry run of both.

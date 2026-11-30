@@ -6,7 +6,7 @@ them (models/bitnet/modular_bitnet.py, integrations/bitnet.py's AutoBitLinear of
 the packed values unpacked, the output times weight_scale), so it checks the converter (the matrices unpacked and
 multiplied by their scales, q and k interleaved, the two norms) and the engine together. The model rounds the input of
 every matrix to 8 bits by the largest of the token's values (ActQuant), which the engine does not: the reference does it
-where asked (quantized=True), and the engine is held to it without. tests/reference_bitnet.py holds both to
+where asked (quantized=True), and the engine is held to it without. tests/reference/reference_bitnet.py holds both to
 transformers itself (CI: PyTorch is not on the development machine)."""
 import json
 import math

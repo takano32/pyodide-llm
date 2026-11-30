@@ -20,7 +20,7 @@
 #   dry        a made-up model of the 27B's kind through compare, speed and memory, and (T374.4) a small ternary GGUF of
 #              each type through both conversions (a minute, no download): the tool itself, before an hour is spent on
 #              the real model
-#   reference  tests/reference_27b.sh: the fork, the fork with float32 activations and the engine's NumPy forward pass
+#   reference  tests/reference/reference_27b.sh: the fork, the fork with float32 activations and the engine's NumPy forward pass
 #              over the GGUF, which leaves the ids, the float32 fork's logits and (SAVE_LOGITS) the logits, keys and
 #              values of the run that rounds its activations as the ternary kernels do. REFERENCE_STAGES and TEXTS are
 #              its STAGES and TEXTS
@@ -110,9 +110,9 @@ if has dry; then
   [ "$stages" = dry ] && exit 0
 fi
 
-# the GGUF and the texts, where tests/reference_27b.sh works (it says where)
+# the GGUF and the texts, where tests/reference/reference_27b.sh works (it says where)
 mkdir -p .tmp
-STAGES=none bash tests/reference_27b.sh | tee .tmp/page-27b.log
+STAGES=none bash tests/reference/reference_27b.sh | tee .tmp/page-27b.log
 work=$(sed -n 's/^runner: working in \([^ ]*\) .*/\1/p' .tmp/page-27b.log)
 rm -f .tmp/page-27b.log
 [ -d "$work" ] || { echo "page: no work directory"; exit 1; }
@@ -122,16 +122,16 @@ node --input-type=module -e '
   const { MODELS } = await import("./src/models.ts");
   const entry = MODELS.find((model) => model.id === process.argv[1]);
   if (!entry) throw new Error(`${process.argv[1]} is not in the list`);
-  const script = (await import("node:fs")).readFileSync("tests/reference_27b.sh", "utf8");
+  const script = (await import("node:fs")).readFileSync("tests/reference/reference_27b.sh", "utf8");
   for (const [what, value] of [["model_revision", entry.hf.revision], ["file", entry.hf.weights], ["bytes", String(entry.download)]]) {
-    if (!script.includes(`${what}=${value}\n`)) throw new Error(`the entry has ${what} ${value}, tests/reference_27b.sh another`);
+    if (!script.includes(`${what}=${value}\n`)) throw new Error(`the entry has ${what} ${value}, tests/reference/reference_27b.sh another`);
   }
   console.log(`page: ${entry.id} is ${entry.hf.repo}@${entry.hf.revision}/${entry.hf.weights} with the vocabulary of ${entry.hf.vocabulary.repo}@${entry.hf.vocabulary.revision}, context ${entry.conversion?.max_seq_len ?? 4096}`);
 ' "$id"
 context=$(node --input-type=module -e 'const { MODELS } = await import("./src/models.ts"); console.log(MODELS.find((model) => model.id === process.argv[1]).conversion?.max_seq_len ?? 4096)' "$id")
 
 if has reference; then
-  STAGES="${REFERENCE_STAGES:-fork f32 numpy}" SAVE_LOGITS="$work/saved" bash tests/reference_27b.sh
+  STAGES="${REFERENCE_STAGES:-fork f32 numpy}" SAVE_LOGITS="$work/saved" bash tests/reference/reference_27b.sh
   # what the comparison reads, kept with the run (tests.yml keeps .tmp/keep): 0.3 GB, 50 minutes of a runner
   keep=.tmp/keep/reference-27b
   mkdir -p "$keep/f32" "$keep/saved"
@@ -156,11 +156,11 @@ if [ -n "${REFERENCES:-}" ] || [ -n "${LONG_REFERENCES:-}" ]; then
   echo "page: the references of run $regular_run, the long text's of run $long_run: $(ls "$work"/fork-*.ids 2>/dev/null | wc -l) ids files"
 fi
 if has fork; then
-  STAGES=fork bash tests/reference_27b.sh
+  STAGES=fork bash tests/reference/reference_27b.sh
 fi
 if has long || has long-fork; then
   # the fork on the long text, which the page's half reads; kept with the run like the other references (60 MB)
-  STAGES=long bash tests/reference_27b.sh
+  STAGES=long bash tests/reference/reference_27b.sh
   keep=.tmp/keep/reference-27b-long
   mkdir -p "$keep"
   cp "$work"/fork-long.ids "$work"/fork-long.rows "$work"/fork-long.logits "$work"/long.txt "$keep/"
@@ -198,7 +198,7 @@ if has convert; then
 fi
 if has pq2; then
   began=$SECONDS
-  revision=$(sed -n 's/^model_revision=//p' tests/reference_27b.sh)
+  revision=$(sed -n 's/^model_revision=//p' tests/reference/reference_27b.sh)
   curl -sS -L -f --retry 5 --retry-delay 10 -C - -o "$work/$pq2_file" \
     "https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/$revision/$pq2_file"
   [ "$(stat -c %s "$work/$pq2_file")" = "$pq2_bytes" ] || { echo "page: $pq2_file has $(stat -c %s "$work/$pq2_file") bytes, not $pq2_bytes"; exit 1; }
@@ -239,7 +239,7 @@ if has page; then
   # (the widths the 27B's matrices read: 5120, 6144 and 17408. One sign of the 17408 or of the 6144 moves a logit by 0.11
   # to 0.17, T238's review: less than the rounding of the activations moves the page's forward pass from the reference
   # it is compared with, 0.13 to 0.24, so this comparison does not see them (run 36952311034); the engine's NumPy forward
-  # pass against the float32 fork does, tests/reference_27b.py, and the signs it reads are the ones the plan hands on)
+  # pass against the float32 fork does, tests/reference/reference_27b.py, and the signs it reads are the ones the plan hands on)
   node tests/page-27b.ts "$work/page" compare "$work" ${ANYWAY:+--anyway} \
     --broken "${BROKEN:-embedding,sign-17408-17407,sign-5120-2560,sign-6144-all}" --weak "${WEAK:-sign-17408-0,sign-6144-0}" || status=1
 fi

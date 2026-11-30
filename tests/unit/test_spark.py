@@ -4,7 +4,7 @@ of each head of the attention's output; and the exact GELU in the FFN's gate.
 
 The reference (naive_spark_logits below) is written from the Hugging Face tensors the way the model's own
 modeling_spark.py computes them, so it checks the converter (q, k and v cut out of one matrix, q and k interleaved over
-the width each layer turns, which layers are local ones) and the engine together. tests/reference_spark.py holds that
+the width each layer turns, which layers are local ones) and the engine together. tests/reference/reference_spark.py holds that
 reference, and the engine, to transformers running the model's own code (CI: PyTorch is not on the development
 machine)."""
 import json

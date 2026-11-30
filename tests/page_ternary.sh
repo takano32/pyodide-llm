@@ -43,14 +43,14 @@ for dtype in $dtypes; do
   echo "ternary: $dtype is $(stat -c %s "$dir/$dtype.bin") bytes"
 done
 if has ptq1_0; then
-  # the same weights as a PTQ1_0 file (tests/make_ptq1_0.py: no model this small is published as one): the page's
+  # the same weights as a PTQ1_0 file (tests/make/make_ptq1_0.py: no model this small is published as one): the page's
   # conversion of it under cProfile, and the checkpoint it makes against the one of the PQ2_0 file
   gguf=$(ls "$model"/*.gguf | head -1)
   mkdir -p "$dir/ptq"
   for file in "$model"/*; do
     case "$file" in *.gguf) ;; *) ln -sf "$(realpath "$file")" "$dir/ptq/" ;; esac
   done
-  python tests/make_ptq1_0.py "$gguf" "$dir/ptq/model-PTQ1_0.gguf"
+  python tests/make/make_ptq1_0.py "$gguf" "$dir/ptq/model-PTQ1_0.gguf"
   echo "ternary: the conversion of the PTQ1_0 file to ternary"
   node tests/profile-convert.ts "$dir/ptq" ternary | head -12 | cut -c1-200
   python tests/perplexity_prepare.py "$dir/ptq" "$dir/from-ptq" ternary --entry "$id" 2>&1 | tail -1 | cut -c1-200
