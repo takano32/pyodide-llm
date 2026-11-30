@@ -122,7 +122,7 @@ def with_toc(lines):
 def index_text():
     rows = []
     def key(p):
-        return int(p.stem[1:])
+        return tuple(int(part) for part in p.stem[1:].split("."))
     for p in sorted(TASKS.glob("T[0-9]*.md"), key=key):
         heads = [l for l in p.read_text().split("\n") if HEADING.match(l)]
         first = heads[0] if heads else ""
@@ -201,6 +201,33 @@ def check():
     print("ledger: ok")
 
 
+def split_subtasks(task_id):
+    """T706: split a large docs/tasks/T<n>.md into flat docs/tasks/T<n>.<sub>.md files."""
+    src = TASKS / f"{task_id}.md"
+    if not src.exists():
+        sys.exit(f"ledger: {src} not found")
+    kept, subs = [], {}
+    for block in blocks(src.read_text().split("\n")):
+        m = HEADING.match(block[0])
+        if m and "." in m.group(1) and parent(m.group(1)) == task_id:
+            subs.setdefault(m.group(1), []).extend(block)
+        else:
+            kept.extend(block)
+    if not subs:
+        print(f"ledger: {task_id}.md has no separate subtask headings to split")
+        return
+    src.write_text("\n".join(kept).rstrip("\n") + "\n")
+    for sub_id, body in subs.items():
+        (TASKS / f"{sub_id}.md").write_text("\n".join(body).rstrip("\n") + "\n")
+    INDEX.write_text(index_text())
+    print(f"ledger: split {len(subs)} subtask file(s) from {task_id}.md")
+
+
 if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else "--check"
-    {"split": split, "index": index, "--check": check}[arg]()
+    if arg == "split-subtasks":
+        if len(sys.argv) < 3:
+            sys.exit("usage: python tests/ledger.py split-subtasks T<number>")
+        split_subtasks(sys.argv[2])
+    else:
+        {"split": split, "index": index, "--check": check}[arg]()
