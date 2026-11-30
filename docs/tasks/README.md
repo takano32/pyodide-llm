@@ -699,4 +699,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T718](T718.md) [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 2026-12-01
 - [T720](T720.md) [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 2026-12-01
 - [T721](T721.md) [運用] `src/benchmark/` の `innerHTML` と `src/runtime/worker/runtime.ts` の空 `catch {}` を安全な処理へ改める — 2026-12-01
+- [T725](T725.md) [文書][運用] `TASKS.md` に残る完了済みシリーズの古い進行メモを `docs/agents/sessions.md` へ移設する — 2026-12-01
 - [T726](T726.md) [運用] `package.json` に標準検証スクリプト（`lint`・`test`・`check`）を追加して検証手順を統一する — 2026-12-01
