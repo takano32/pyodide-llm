@@ -95,7 +95,7 @@ function halfToFloat(h) {
         const kernels = () => new Proxy({
           // a layer's calls of add_inplace, as a token goes through it with biases: q, k, v, then the two residual adds. The
           // key and the value are written here, where the engine will take them into the cache
-          add_inplace(dst, src, n) {
+          add(dst, src, n) {
             const call = calls++, l = Math.floor(call / 5), j = call % 5;
             if (j === 1 || j === 2) {
               const F = new Float32Array(memory.buffer);
