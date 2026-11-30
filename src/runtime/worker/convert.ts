@@ -300,7 +300,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       const { step, begin, done, total } = partial.progress;
       resumeProxy = pyodide.toPy({ step, begin, done, total });
     }
-    const onState = keep && keptModel && keptMod.isPinnedRevision(keptModel.hf.revision) ? (rawState: Dict<Record<string, number>>) => {
+    const onState = keep && keptModel && resumeRevision ? (rawState: Dict<Record<string, number>>) => {
       const state = rawState.toJs({ dict_converter: Object.fromEntries }) as { step: number; begin: number; done: number; total: number };
       rawState.destroy();
       latestState = state;

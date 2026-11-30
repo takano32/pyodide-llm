@@ -2,7 +2,7 @@
 //
 // What the model page's script keeps has two owners, and /benchmark/'s one. The other parts say what happened, to a
 // function of the owner, and read what it holds by the names they import. The owners read nothing of a page (no
-// element, no address, no storage, no clock), so Node imports them as the modules they are (Node 24 takes the types
+// element, no address, no storage, no clock), so Node imports them as the modules they are (Node 26 takes the types
 // off a .ts file), with no browser, no worker and no model:
 //
 //   src/page/model.ts         the model the page has and how far its load has come (T553: and the time its fetch has
@@ -384,7 +384,7 @@ console.log("page-parts-check: running.ts by itself: one run at a time, its sect
   const remembered = new URL("../src/page/remembered.ts", import.meta.url).href;
   const run = (script) => (cases += 1, JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
     globalThis.location = { search: "" };
-    // no storage of Node's own: Node 26 has a sessionStorage in memory (and a localStorage that warns), Node 24 neither
+    // no storage of Node's own: Node 26 has a sessionStorage in memory (and a localStorage that warns)
     for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(globalThis, name, { value: undefined, configurable: true, writable: true });
     // a storage of a Map's, which says what it was asked; and one that throws at every call
     const made = (thrown) => { const items = new Map(); const asked = [];

@@ -73,7 +73,7 @@
 
 - **活性値を丸めるカーネルの「同じ丸めの参照」は、深いモデルでは端から端まで合わない**（T363.5）。上流の float32 の和の順の違いで境の値が隣の整数に丸まり、層ごとに広がる（8 層の作り物で最大の logit の 6e-3〜1.3e-2）。**1 層の型の取り違えも同じ大きさで、logits の線では落とせない**: 呼び出しを `wrap` で受けて、引数を計画に、積をカーネルの模型にビット単位で照らす。
 - **エンジンの最適化の段は、呼んだ回数で変わる。Node の V8 だけの試験は、ほかのエンジンの誤りを見ない**（T231: JavaScriptCore は `interleave()` を約 2000 回呼ぶと 3 つの連なったシャッフルを誤って畳み、3 値のモデルが無意味な文を書いた）。`tests/kernels-in-browser.ts`（呼びを 1・400・4000・30000 回と重ねて各エンジンで）と、e2e が無意味な文を落とす。
-- **64 ビットのメモリの番地の上の 32 ビットを、エンジンが落とすことがある**（V8 の Liftoff の arm64 だけ、Node 24 が当たる。細部は pitfalls.md）。
+- **64 ビットのメモリの番地の上の 32 ビットを、エンジンが落とすことがある**（V8 の Liftoff の arm64 で当たっていた既知の不具合。細部は pitfalls.md）。
 - **AssemblyScript は、インライン関数に定数で渡した引数の分岐を畳まない**（全部の枝がコンパイルされ、3 分かかり、relaxed を切ったビルドが使わない枝で断られた）。**型引数で渡す**（`f<XXS2>(…)` と `idof<K>()`）。**定数のベクトルを表から使う所ごとに読むと、V8 は毎回ロードする**: よく使う小さな定数はレジスタのベクトルのシフトで作る。
 - **検査の「壊す位置」が、見たい道を本当に踏むかを見る**（壊す値がどれもグループの最大を変えるか前の 12 個にあり、最後の 4 個を見ない誤りが通った）。
 - **CPU の float16 の読みは NaN を有限の数にする**（`halves4`・`half`）。だから forward は GPU の書いた K と V を写す前に指数のビットで見る（`stagingFinite()`、カーネル `finite_f16`）。試験で NaN を見るときは書き戻しの置き場の float16 のビットを読む。
@@ -123,7 +123,7 @@
 - **Playwright の Firefox で速度を測らない**（wasm がベースラインコンパイラだけで 13 分の 1）。速度は `tests/stock-firefox.ts` で CI で。
 - **ワークツリーの `node_modules` を本線へのシンボリックリンクにしない**（`make kernels` の `npm ci` がリンクの先を消して作り直した）。ワークツリーでは自分の `node_modules` を `npm ci` で。`make models` の作るファイルはリンクでよい。**ワークツリーで smoke を回すなら、そこで `npm ci`・`make kernels`・`make models` を回す**（本線のモデルのファイルは古いことがある）。
 - **開発機の `/tmp` は tmpfs（メモリ）**（a1-free は 5.9GB）。大きい作業ファイルはリポジトリの `.tmp/` に。前の開発機で `dist` を 2 つ `/tmp` にコピーして持ち主のマシンが落ちた。
-- **開発機の既定の `node` は 26（nvm に 24 が無い）。手元の試験は Node 26 で回る**（2026-11-28）: 軽い組・build・`dist-check` が 26 で通る。Node 26 は `sessionStorage` を持ち（`localStorage` は `--localstorage-file` が無いと警告を出して使えない）、Node 24 はどちらも持たないので、「保存が無い」を見る試験は自分で両方を消してから見る（`page-parts-check` の `recall()`・`keep()` の節）。CI とデプロイは Node 24 のまま（方針 3、`.nvmrc`）。本線の木で型検査が `built/facts/…` を見つけない、`kernel_signatures` が「make kernels?」と言うなら、ほかの担当が足した書き出しかカーネル: `make kernels python`（と `make models`）を回し直す。
+- **CI・デプロイ・開発機とも Node 26（`.nvmrc`）で回る**（2026-11-28）: 軽い組・build・`dist-check` が 26 で通る。Node 26 は `sessionStorage` を持ち（`localStorage` は `--localstorage-file` が無いと警告を出して使えない）、Node 24 はどちらも持たないので、「保存が無い」を見る試験は自分で両方を消してから見る（`page-parts-check` の `recall()`・`keep()` の節）。CI とデプロイは Node 24 のまま（方針 3、`.nvmrc`）。本線の木で型検査が `built/facts/…` を見つけない、`kernel_signatures` が「make kernels?」と言うなら、ほかの担当が足した書き出しかカーネル: `make kernels python`（と `make models`）を回し直す。
 - **手元のブラウザ。** a1-free では Playwright の Chromium で `tests/e2e.ts` が走る（WebKit は動かない。入れ方は docs/notes/dev-setup.md）。**7B 級は手元で動かさない**（`models.yml` で）。細部は pitfalls.md。
 - **開発機のメモリ。** 峰の読めない計測は `systemd-run --user --scope -p MemoryMax=… -p MemorySwapMax=0` で包む。**軽い組は `MemoryMax=3G` では OOM で止まる**（`5G` で通った）。細部は pitfalls.md。
 - **手元は shallow でないこと**（`git rev-parse --is-shallow-repository` が false）: 古い `.git/shallow` の印が残ると網が履歴を切る（直し方は pitfalls.md）。

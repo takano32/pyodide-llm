@@ -88,7 +88,7 @@ export function pageSources([PAGE, FOLDER] = PAGES[0]) {
 /** A module's text with its types blanked and nothing else changed (Node's own way with a .ts file). */
 function written(text) {
   const { emitWarning } = process;
-  process.emitWarning = () => {};  // (the function is experimental in Node 24, and says so every time)
+  process.emitWarning = () => {};  // (the function is experimental in Node, and says so every time)
   try {
     return stripTypeScriptTypes(text);
   } finally {
