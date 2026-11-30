@@ -26,7 +26,7 @@
 | `src/pages/index.astro` と `src/page/` | チャット風のページ。持ち主の `model.ts`・`answer.ts`、純な部品（Node が import できる）`remaining.ts`・`repository.ts`・`thought.ts`・`folder.ts`・`heard.ts`・`fields.ts`（生成の設定の表 `LIMITS`・`FIELDS`）・`parameters.ts`（URL の名前の表 `NAMES`）・`choosing.ts`・`lines.ts`（ステータス行などの言葉の全部: `draw.ts`・`receiver.ts` は描くだけ）、ほかに `dom`・`markdown`・`address`・`remembered`・`opening`・`list`・`settings`・`draw`・`isolation`・`receiver`・`choose`・`composer`、最後に最初の読み込みの `first` |
 | `src/pages/benchmark.astro`・`src/benchmark/`・`src/runtime/benchmark/` | `/benchmark/`（`?run=all`・`?model=`・`?size=`・`?large`・`?full`） |
 | `src/models.ts` と `src/models/` | モデル一覧。窓口は名前を出すだけで、組み立て・並べ替え・`DEFAULT_MODEL`・`sources()` は `listed.ts`。`formats.ts`・`sampling.ts`・`builders.ts`（項目の型 `Entry = Site | Remote | Translating | Linked`）・`filled.ts`・`licenses.ts`・`memory.ts` と一覧の `built.ts`・`translations.ts`・`hf-japanese.ts`・`hf-japanese-large.ts`・`hf-classics.ts`・`hf-families.ts` |
-| `src/bench.ts` と `src/bench/` | ベンチの報告の組み立て（節の表と判定。ページの部品は聞いて描くだけ） |
+| `src/bench.ts` と `src/benchmark/tables/` | ベンチの報告の組み立て（節の表と判定。ページの部品は聞いて描くだけ） |
 | `public/coi.js` | サイト全体の Service Worker。**触る前に落とし穴の「Service Worker」の項を読む** |
 | `astro.config.mjs`・`tsconfig.*.json`・`package.json` | 束の設定 / 型検査の 3 つのプログラム / `npm run build`・`dev`・`types` |
 | `README.md` と `docs/` | 訪問者向け（英語）。日本語の内部の文書は `docs/notes/`、済んだタスクは `docs/tasks/` |
@@ -44,7 +44,7 @@
 | 台と代役 | `worker-harness.ts`（worker を Node の vm に。`run()` は strict）・`engine.ts`（ページと同じエンジン `kernel_llama()`）・`plans.ts`（素の Python の `forward_plan()`: `planOf()`）・`bundle.ts`（`ENGINE_FROM=dist`）・`tests/fakes/`（2 つ以上の検査が使う偽物）・`fresh.ts`・`bun-preload.ts` |
 | 作り物 | `made_up.py`（作り物のモデルの 1 か所）・`made_up_tokenizers.py`・`make_*.py`・`engine_plans.py`・`plan_facts.py`（事実の食い違う作り物）・`conduct_hub.py` |
 | 取得・段取り・ブラウザ | `fetching.py`・`fetching.ts`（道具の取得の 1 か所）・`gguf_fetch.py`・`hf_fetch.py` / `conducting.py`・`conducting.ts` / `serving.ts`（`dist/` を `/pyodide-llm/` の下で）・`leave.ts`（`scratch()`・`closed()`・`leave()`） |
-| `tests/test_*.py`（`conftest.py`） | エンジンと変換器。順の写し `test_layout.py` の `ORDER`、事実の写し `test_architectures.py`・`test_families.py` の `FACTS` |
+| `tests/unit/test_*.py`（`conftest.py`） | エンジンと変換器。順の写し `test_layout.py` の `ORDER`、事実の写し `test_architectures.py`・`test_families.py` の `FACTS` |
 | worker の検査 | `worker-check`・`worker-memory-check`・`worker-sink-check`（`FORM` が変換器から `footprint()` まで届くこと）・`worker-parts-check`・`worker-init-check`・`worker-conduct-check`・`worker-fetches-check`（変換が頼むものの列: わざと変えたら `--write` して差分を読む）・`worker-outdated-check` |
 | forward の部品の検査 | `threads-part-check`・`gpu-part-check`・`gpu-alone-check`・`layer-parts-check`・`kernel-registry-check`（`WORK`・`PACKED` を Python の `DTYPES` と）・`sizes-check`・`plan-facts-check`・`plan-keys-check`（計画と GPU の計画の鍵を両端で）・`memory-check`・`frame-check`・`thread-search-check`・`paths-check`・`finite-check`・`unfinite-check` |
 | GPU の Worker とシェーダの検査 | `gpu-worker-parts-check`（偽の装置）・`gpu-forms-check`・`gpu-tokens-check`・`gpu-start-check`（答えの計算は `tests/gpu_answers.py`）・`gpu-reference-check`・`gpu-choice-check`・`gpu-default-check`（`--quick` は軽い組）・`gpu-hybrid-check`・`layer-check`・`shaders-catalogue-check`・`device-key-check`・`shaders-modules-check`・`bench-nan-check`（`/benchmark/` の NaN の段を偽の装置の 6 つの型で） |
