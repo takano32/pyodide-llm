@@ -21,7 +21,7 @@ export async function modelSection(): Promise<Result<"model">> {
   const entry = model();
   const w: ModelWorker = worker("worker.js");
   // T214: where the browser does not say its memory, the round without the kernels is a row that says why
-  const asked: Round[] = roundsHere(($("full") as HTMLInputElement).checked ? FULL_ROUNDS : ROUNDS, (navigator as any).deviceMemory);
+  const asked: Round[] = roundsHere(($("full") as HTMLInputElement).checked ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory);
   // T177: the load, the page's path (the worker's words as the stage), then each round that runs (loaded again and
   // run: the worker says ready at the end of each round's load; a skipped round loads nothing)
   const rounds = asked.filter((round) => round.skip === undefined);

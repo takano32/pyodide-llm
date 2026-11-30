@@ -69,7 +69,7 @@ function heardBench(data: Bench) {
   // T45 measured, T76 shows it: one bubble with the table, and under it the Markdown to copy or to report
   const environment = environmentOf(navigator, { model: model.name, pyodide: data.pyodide, build: __BUILD__, site: location.origin + location.pathname });
   const markdown = benchMarkdown(data.rows, environment);
-  (window as any).__bench = { rows: data.rows, environment, markdown };
+  window.__bench = { rows: data.rows, environment, markdown };
   benchEnded();
   console.log(markdown);
   showBench(data.rows, environment, markdown);
@@ -84,7 +84,7 @@ function heardReady(data: Ready) {
   if (aloneOnReady?.load === data.load) rememberAlone(model, aloneOnReady.alone);
   aloneOnReady = undefined;
   // for tests/e2e.ts: how long each part of the load took, and the WebAssembly memory then (T84). Not shown
-  (window as any).__ready = data;
+  window.__ready = data;
   // once: every round of the benchmark loads the model again and reports ready too (T96: the second request
   // ended the first round's threads under its coordinator, which then waited for ever)
   if (benchmark && !benchAsked) {

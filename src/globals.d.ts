@@ -6,3 +6,10 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+interface Navigator {
+  readonly deviceMemory?: number;
+}
+interface Window {
+  __bench?: { rows: unknown; environment: unknown; markdown: string };
+  __ready?: unknown;
+}
