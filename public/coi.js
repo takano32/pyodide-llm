@@ -22,6 +22,7 @@ const OFFLINE = new URL(self.location.href).searchParams.get("offline") !== "0";
 const KEPT = "offline-v1";
 
 /** Whether offline mode keeps a copy of this file. */
+/** @param {Request} request */
 function kept(request) {
   const url = new URL(request.url);
   if (request.method !== "GET" || request.headers.has("range")) return false;
@@ -30,6 +31,7 @@ function kept(request) {
   return url.hostname === "cdn.jsdelivr.net" || url.hostname === "data.jsdelivr.com";
 }
 /** Whether the address names one version of the file, which then never changes. */
+/** @param {Request} request */
 function lasting(request) {
   const url = new URL(request.url);
   // (T449: no ?v= any more: no file of this site has one since T367.3, and a page asked for with one was answered
@@ -40,11 +42,13 @@ function lasting(request) {
 /** Files that are versions of one another: the same path of this site whatever ?v=, the same file of any Pyodide.
  * T117: and the names that carry a version or a hash of their own, so that the old one goes when the new one is
  * kept: a wheel (numpy-2.2.5-cp313-….whl) of any version, a file of /_astro/ (index.3Fq9xZ1a.js) of any hash. */
+/** @param {string} address */
 function family(address) {
   const url = new URL(address);
   if (url.origin === self.location.origin) return url.origin + url.pathname.replace(/\/_astro\/(.+?)\.[\w-]{6,}\.(\w+)$/, "/_astro/$1.*.$2");
   return url.href.replace(/\/pyodide\/v[^/]+\//, "/pyodide/*/").replace(/\/([A-Za-z0-9_.]+?)-\d[^/]*\.whl$/, "/$1-*.whl");
 }
+/** @param {Request} request @param {Response} response */
 async function keep(request, response) {
   const cache = await caches.open(KEPT);
   await cache.put(request.url, response);
@@ -52,6 +56,7 @@ async function keep(request, response) {
     if (old.url !== request.url && family(old.url) === family(request.url)) await cache.delete(old);
   }
 }
+/** @param {Request} request */
 async function copyOf(request) {
   const cache = await caches.open(KEPT);
   // T117: the page itself is asked for with whatever query the visitor wrote (?model=…): any of it will do. Nothing
@@ -60,6 +65,7 @@ async function copyOf(request) {
 }
 // T117: the Cache API may fail to open (storage turned off, a private window, a full disk): then there is no copy,
 // and the network answers as it did before T111. (A failure here made worker.js a network error with the network up.)
+/** @template T @param {Promise<T>} promise @returns {Promise<T | undefined>} */
 const quietly = (promise) => promise.catch(() => undefined);
 // T367.6: the build this Service Worker was registered for (coi.js?v=<build>: src/page/isolation.ts)
 const BUILD = new URL(self.location.href).searchParams.get("v");
@@ -68,6 +74,7 @@ const BUILD = new URL(self.location.href).searchParams.get("v");
  * keep() drops the old copy of a file only when it keeps a new one, so the copies of files that are asked for no
  * more stayed for ever. (A file served as it is with this build's ?v= is not one of them: a page of this build may
  * have fetched it under the Service Worker before this one.) */
+/** @param {string} address */
 function forgotten(address) {
   const url = new URL(address), v = url.searchParams.get("v");
   return url.origin === self.location.origin && v !== null && v !== BUILD;
@@ -79,6 +86,7 @@ async function forget() {
     if (forgotten(old.url)) await quietly((async () => cache.delete(old))());
   }
 }
+/** @param {Response} response */
 function isolated(response) {
   if (response.status === 0) return response;  // opaque: nothing to add, and nothing may be read
   const headers = new Headers(response.headers);

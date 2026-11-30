@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2024", "WebWorker"], "checkJs": true, "noImplicitAny": false },
+  "compilerOptions": { "lib": ["ES2024", "WebWorker"], "checkJs": true },
   "include": ["public/coi.js", "src/service-worker.d.ts"]
 }
