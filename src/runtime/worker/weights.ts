@@ -271,7 +271,7 @@ export function ownStops(options: Options, model: OwnStops): Options {
 // (T281: asked, the context the load asked for, kept.ts's contextOf(): where the memory holds fewer positions than the
 // converter's header says, contextFitted(), the header's seq_len is written as that as it passes, here and in the file
 // kept as it comes. The converter's own header stays: a quantized file is the same at any context but for it)
-export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: number) {
+export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: number, { resuming = false, mirror = false } = {}) {
   const into = {
     weights: undefined, bytes: 0,
     release() {
@@ -291,6 +291,16 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
       header.destroy();
       form.destroy();
       into.bytes = bytes;
+      if (resuming && keep) {
+        const held = Math.min(keep.size(), bytes);
+        const step = 8 * 1024 * 1024;
+        const scratch = new Uint8Array(Math.min(step, held || 1));
+        for (let at = 0; at < held; at += step) {
+          const take = Math.min(step, held - at);
+          const got = keep.read(scratch.subarray(0, take), at);
+          if (got > 0) into.weights.write(at, scratch.subarray(0, got));
+        }
+      }
     },
     write(offset, array) {
       const view = array.getBuffer("u8");
@@ -304,6 +314,7 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
         });
       }
       into.weights!.write(offset, data);
+      if (mirror && keep && !into.weights!.direct && !into.weights!.hole) keep.write(offset, data);
       view.release();
     },
   };

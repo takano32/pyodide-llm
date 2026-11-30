@@ -153,11 +153,11 @@ export const opfs: Place = { where: "opfs", list, open, keeping, forget };
  * read(); close() lets go of it. A conversion that could not be kept may still be read where the stretch was all
  * written before a write failed (whole()): the file is removed once it is let go of. dtype: what it is kept as (its
  * name says it); converter: the version its manifest says (kept.ts's CONVERTER) */
-export async function keeper(name: string, dtype: string, converter: number) {
+export async function keeper(name: string, dtype: string, converter: number, resume = false) {
   if (!opfsWritable()) return undefined;
   const directory = await folders(true);
   if (!directory) return undefined;
-  await directory.removeEntry(name, { recursive: true }).catch(() => {});
+  if (!resume) await directory.removeEntry(name, { recursive: true }).catch(() => {});
   const folder = await directory.getDirectoryHandle(name, { create: true });
   let handle: Access | null = await access(folder, "model.bin");
   let failed: string | null = null, held = 0, rubbish = false, hold: [number, number] | undefined;
@@ -201,6 +201,7 @@ export async function keeper(name: string, dtype: string, converter: number) {
         await written(folder, "manifest.json", (target) => put(target, manifestBytes(manifest), 0));
         const size = handle ? handle.getSize() : (await (await folder.getFileHandle("model.bin")).getFile()).size;
         if (size !== manifest.bytes) throw new Error(`the origin private file system holds ${size} of ${manifest.bytes} bytes after writing`);
+        await folder.removeEntry("progress.json").catch((error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: progress.json cleanup (${String(error)})`); });
         return undefined;
       } catch (error) {
         // (T329.2.2: a stretch held that was all written is read on: its file goes once it is let go of)
@@ -214,6 +215,9 @@ export async function keeper(name: string, dtype: string, converter: number) {
       }
     },
     drop,
+    flush() { if (!failed && handle) handle.flush(); },
+    pause() { close(); },
+    size() { return handle ? handle.getSize() : 0; },
     /** T329.2.2: bytes of the file at at, at once (the handle it is written by, open past finish() where a stretch is
      * held); how many were read */
     read(bytes: Uint8Array, at: number) {

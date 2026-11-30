@@ -424,13 +424,20 @@ def conduct(hf, **make):
     where the vocabulary is another repository's (T136)}.
     Names only: where the files are (a repository, a folder) is the answerer's to know.
     make: what Conversion() takes besides the files (dtype, max_seq_len, sink, quantize_rows, readers)."""
+    on_state = make.pop("on_state", None)
     try:
         conversion, streams, before, total = yield from opened(hf, make)
     except Lost as lost:
         yield ("missing", *lost.args)
         return
+    def feed_with_state(part):
+        share = conversion.feed(part)
+        if on_state is not None:
+            on_state(conversion.stream.state)
+        return share
+    feed_fn = feed_with_state if on_state is not None else conversion.feed
     for name, begin, end in streams:
-        yield ("stream", "weights", name, begin, end, before, total, conversion.feed)
+        yield ("stream", "weights", name, begin, end, before, total, feed_fn)
         before += end - begin
     conversion.finish()
     yield ("done", conversion)

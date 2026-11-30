@@ -158,3 +158,79 @@ def test_conduct_resume_skips_completed_ranges_and_shards():
     assert resumed_streams[0][0] == "model-00002-of-00002.safetensors"
     assert resumed_streams[0][3] == full_streams[1][3]  # `before` matches shard 1 length
     assert bytes(sink.buf) == full_bytes
+
+
+def test_conduct_on_state_and_midstream_resume_bit_exact():
+    import json
+    from convert.conduct import conduct
+    from made_up import hugging_face, synthetic_weights
+    from test_convert import safetensors_file
+
+    settings, weights = synthetic_weights(n_kv_heads=2, shared=False)
+    tensors, config = hugging_face(settings, weights, False)
+    st = safetensors_file(tensors)
+    cfg_text = json.dumps(config)
+    from conftest import pack_tokenizer, tiny_vocab
+    tok_bytes = pack_tokenizer(tiny_vocab(config["vocab_size"]))
+    # Build minimal tokenizer.json
+    vocab_map = {f"t{i}": i for i in range(config["vocab_size"])}
+    tok_json = json.dumps({
+        "version": "1.0",
+        "added_tokens": [],
+        "model": {"type": "Unigram", "vocab": [[k, -1.0] for k in vocab_map], "unk_id": 0},
+    })
+
+    def run_conduct(resume=None, fail_after=None, shared_buf=None):
+        saved_states = []
+        buf = bytearray() if shared_buf is None else shared_buf
+
+        class _Sink:
+            def open(self, size, header, dtype, form):
+                if len(buf) < size:
+                    buf.extend(bytes(size - len(buf)))
+            def write(self, offset, data):
+                raw = bytes(data)
+                buf[offset:offset + len(raw)] = raw
+
+        make = {"dtype": "int8", "max_seq_len": 128, "sink": _Sink()}
+        if resume is not None:
+            make["resume"] = resume
+        if fail_after is not None:
+            make["on_state"] = lambda st_dict: saved_states.append(dict(st_dict))
+        steps = conduct({"weights": "model.safetensors"}, **make)
+        req = next(steps)
+        chunks_fed = 0
+        while req[0] not in ("done", "missing"):
+            kind = req[0]
+            if kind == "text":
+                name = req[2]
+                ans = cfg_text if name == "config.json" else tok_json if name == "tokenizer.json" else None
+            elif kind == "bytes":
+                name = req[2]
+                ans = tok_json.encode() if name == "tokenizer.json" else None
+            elif kind == "range":
+                _, _, _, begin, end = req
+                ans = (st[begin:end], len(st))
+            elif kind == "stream":
+                _, _, _, begin, end, _, _, feed = req
+                pos = begin
+                step = max(1, (end - begin) // 4)
+                while pos < end:
+                    nxt = min(end, pos + step)
+                    feed(st[pos:nxt])
+                    pos = nxt
+                    chunks_fed += 1
+                    if fail_after is not None and chunks_fed >= fail_after:
+                        return buf, saved_states[-1]
+                ans = None
+            else:
+                ans = None
+            req = steps.send(ans)
+        assert req[0] == "done"
+        return buf, None
+
+    full_buf, _ = run_conduct()
+    partial_buf, state = run_conduct(fail_after=2)
+    assert state is not None and 0 < state["done"] < state["total"]
+    resumed_buf, _ = run_conduct(resume=state, shared_buf=partial_buf)
+    assert bytes(resumed_buf) == bytes(full_buf)

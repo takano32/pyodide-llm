@@ -227,18 +227,34 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // (T329.2.2: and on the kernels of forward.ts, where a table of every layer's inputs stays in that file, which the
   // engine reads its rows from: whether the model has one is known once its header is)
   const mayKeep = remote && (gpuOnlyPossible(keptDtype) || runsPacked());
+  const keptModel = remote ? { ...(model as Remote), conversion: { ...model.conversion, dtype: keptDtype } } : undefined;
+  const partial = keptModel && mayKeep ? await keptMod.openPartial(keptModel).catch((error) => {
+    console.warn(`kept: could not check partial conversion (${told(error)}): starting fresh`);
+    return undefined;
+  }) : undefined;
   // (T380.2: a file that could not be opened is said: the conversion goes on, and a model on the GPU alone is then not
   // kept; T521: and a table of every layer's inputs is held in the memory)
-  let keep = mayKeep ? await keptModule!.keeper({ ...(model as Remote), conversion: { ...model.conversion, dtype: keptDtype } }).catch((error) => {
+  let keep = mayKeep && keptModel ? await keptMod.keeper(keptModel, Boolean(partial)).catch((error) => {
     console.warn(`kept: no file to keep this model in as it comes (${told(error)}): it is not kept, and a model's table of every layer's inputs is held in the memory`);
     return undefined;
   }) : undefined;
   // (T326: at the context the load asks for, kept.ts's contextOf(): the one place it is chosen. T281: the sink sets the
   // header to fewer positions where the memory holds no more, weights.ts's contextFitted())
-  const asked = keptModule!.contextOf(model);
-  const into = checkpointSink(keep, model, asked), { sink } = into;
-  let keptAsItCame = false;  // keep went to keepConverted, which keeps it or lets it go
-  let steps: Conduct | undefined, conversion: Conversion | undefined, quantizeRows: Proxy | undefined, readers: Proxy | undefined, failed;
+  const asked = keptMod.contextOf(model);
+  const resumable = Boolean(keep && keptModel && keptMod.isPinnedRevision(keptModel.hf.revision));
+  const into = checkpointSink(keep, model, asked, { resuming: Boolean(partial && keep), mirror: resumable }), { sink } = into;
+  let keptAsItCame = false, pausedPartial = false;  // keep went to keepConverted or paused on partial failure
+  let latestState: { step: number; begin: number; done: number; total: number } | undefined;
+  let lastJournalAt = 0;
+  const persistPartial = async () => {
+    if (!keep || !keptModel || !latestState || !into.bytes || !keptMod.isPinnedRevision(keptModel.hf.revision)) return;
+    keep.flush();
+    await keptMod.savePartial(keptModel, {
+      id: model.id, name: model.name, dtype: keptDtype, bytes: into.bytes,
+      step: latestState.step, begin: latestState.begin, done: latestState.done, total: latestState.total,
+    }).catch((error) => { console.warn(`kept: could not save partial progress (${told(error)})`); });
+  };
+  let steps: Conduct | undefined, conversion: Conversion | undefined, quantizeRows: Proxy | undefined, readers: Proxy | undefined, resumeProxy: Proxy | undefined, failed;
   // T403: whatever ends the conversion (its end, a file that is not there, the line, a refusal of the converter's, a
   // load cancelled at any moment), the one finally below lets go of the file opened to keep it in and of what the
   // converter holds. The file's handle is the only one its file can have: left open, the next conversion of the
@@ -260,7 +276,21 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     const onKernels = pythonKernels && !switchesNow().includes("kernels");
     quantizeRows = onKernels ? llm.kernel_quantizer(pythonKernels!) : undefined;
     readers = onKernels ? llama2_convert!.kernel_readers(pythonKernels!) : undefined;
-    const make = { ...converting, sink, quantize_rows: quantizeRows, readers };
+    if (partial && keep) {
+      const { step, begin, done, total } = partial.progress;
+      resumeProxy = pyodide.toPy({ step, begin, done, total });
+    }
+    const onState = keep && keptModel && keptMod.isPinnedRevision(keptModel.hf.revision) ? (rawState: Dict<Record<string, number>>) => {
+      const state = rawState.toJs({ dict_converter: Object.fromEntries }) as { step: number; begin: number; done: number; total: number };
+      rawState.destroy();
+      latestState = state;
+      const now = performance.now();
+      if (now - lastJournalAt >= 5000) {
+        lastJournalAt = now;
+        void persistPartial();
+      }
+    } : undefined;
+    const make = { ...converting, sink, quantize_rows: quantizeRows, readers, ...(resumeProxy ? { resume: resumeProxy } : {}), ...(onState ? { on_state: onState } : {}) };
     // T119: the page hears both how much has arrived (and how fast) and how much is converted. With the converted
     // share alone, a slow line looked like a slow conversion: the share moves as fast as the bytes arrive (8 MB/s
     // from Japan, T123), the conversion itself is about 500 MB/s
@@ -335,6 +365,11 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     return { fromCache: false, notKept: kept, keptMiss, template, widened };
   } catch (error) {
     failed = { error };
+    if (keep && latestState && latestState.done > 0 && latestState.done < latestState.total) {
+      await persistPartial();
+      keep.pause();
+      pausedPartial = true;
+    }
     throw error;
   } finally {
     // T407: every one of these, whatever the others throw (the file kept as it came, T156, where it was not the one
@@ -344,8 +379,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // conversion itself failed with is what is thrown, and never what letting go failed with after it (a cancelled
     // load stays one); after a conversion that ended well, the first of those failures is
     let wrong;
-    for (const release of [() => (keptAsItCame ? undefined : keep?.drop()), () => into.release(), () => steps?.return(), () => steps?.destroy(),
-      () => conversion?.destroy(), () => quantizeRows?.destroy(), () => readers?.destroy()]) {
+    for (const release of [() => (keptAsItCame || pausedPartial ? undefined : keep?.drop()), () => into.release(), () => steps?.return(), () => steps?.destroy(),
+      () => conversion?.destroy(), () => quantizeRows?.destroy(), () => readers?.destroy(), () => resumeProxy?.destroy()]) {
       try {
         await release();
       } catch (error) {

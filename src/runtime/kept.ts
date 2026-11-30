@@ -16,7 +16,7 @@ import { PYTHON_QUANTIZED } from "./built/facts/quantized.ts";
 import type { ConfigOverrides } from "./contracts/messages.ts";
 import { cache } from "./kept/cache.ts";
 import { findPartial, isPinnedRevision, keeper as keeperIn, listPartials, opfs, opfsOpens, openRows, pruneExpiredPartials, RESUME_MAX_AGE_MS, storageRefusedMessage, writePartialProgress } from "./kept/opfs.ts";
-import type { Conversion, Kept, Manifest, Slice } from "./kept/place.ts";
+import type { Conversion, Kept, Manifest, PartialProgress, Slice } from "./kept/place.ts";
 
 export type { Conversion, Kept, KeptHead, Manifest, PartialProgress, Reader } from "./kept/place.ts";
 export { findPartial, isPinnedRevision, listPartials, openRows, opfsOpens, pruneExpiredPartials, RESUME_MAX_AGE_MS, storageRefusedMessage, writePartialProgress };  // (T525: opfsOpens() for the page, src/models/memory.ts's modelBytes())
@@ -179,7 +179,17 @@ export async function keep(model: Converted, kept: Conversion, slice: Slice, tok
 
 /** T156: a conversion kept as it comes, in the origin private file system alone (kept/opfs.ts's keeper(), which says
  * the rest): undefined where there is none */
-export const keeper = (model: Converted) => keeperIn(keptName(model), model.conversion?.dtype ?? "int8", CONVERTER);
+export const keeper = (model: Converted, resume = false) => keeperIn(keptName(model), model.conversion?.dtype ?? "int8", CONVERTER, resume);
+
+/** T137: look up a valid resumable partial conversion in OPFS for this model. */
+export const openPartial = (model: Converted) =>
+  findPartial(keptName(model), { converter: CONVERTER, repo: model.hf.repo, revision: model.hf.revision, max_seq_len: contextOf(model) });
+
+/** T137: persist partial conversion progress.json beside model.bin in OPFS. */
+export const savePartial = (
+  model: Converted,
+  progress: Omit<PartialProgress, "converter" | "repo" | "revision" | "max_seq_len" | "saved">,
+) => writePartialProgress(keptName(model), { ...progress, converter: CONVERTER, repo: model.hf.repo, revision: model.hf.revision, max_seq_len: contextOf(model), saved: Date.now() });
 
 /** Delete a kept model (one of keptModels()). */
 export async function forget({ name, where }: Pick<Kept, "name" | "where">) {
