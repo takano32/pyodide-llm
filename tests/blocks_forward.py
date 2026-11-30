@@ -17,7 +17,7 @@ import numpy as np
 from engine_plans import External, Handed
 
 TEN = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"]
-# Underdog Saluki 27B's shape in small (tests/test_blocks.py's): a Qwen3.5 with a classifier of its own, a
+# Underdog Saluki 27B's shape in small (tests/unit/test_blocks.py's): a Qwen3.5 with a classifier of its own, a
 # full-attention layer every fourth, three value heads to a key head, every row of a matrix whole blocks of 256
 SALUKI = [256, 512, 8, 4, 2, -320, 24]
 LINEAR = {"every": 4, "key_heads": 2, "value_heads": 6, "key_dim": 64, "value_dim": 128, "conv": 4}

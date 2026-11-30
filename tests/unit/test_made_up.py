@@ -1,6 +1,6 @@
 """T357.2: the one maker of the tests' made-up models (tests/made_up.py), on its own: that the file it writes is laid
 out by the engine's rows and is the file the engine reads back, in every layout and dtype; that a Llama's is still
-llama2.c's file (by the one order the tests write out themselves, tests/test_layout.py's ORDER); what the values of each kind of
+llama2.c's file (by the one order the tests write out themselves, tests/unit/test_layout.py's ORDER); what the values of each kind of
 made-up model are; and that a tool can import it without the test suite."""
 import struct
 import subprocess
@@ -47,7 +47,7 @@ def by_hand(config, weights):
 @pytest.mark.parametrize("settings", [{}, {"n_kv_heads": 2}, {"n_kv_heads": 1, "shared": False}, {"hidden_dim": 48}])
 def test_a_llamas_file_is_llama2cs(settings):
     """The maker's file of a Llama is llama2.c's tensors in llama2.c's order, by the one order the tests write down
-    themselves (tests/test_layout.py's ORDER): a row moved in engine/layout.py moves it for whoever writes and whoever
+    themselves (tests/unit/test_layout.py's ORDER): a row moved in engine/layout.py moves it for whoever writes and whoever
     reads at once, which no comparison of the two sees, and is another file."""
     config, weights = synthetic_weights(**settings)
     assert pack_checkpoint(config, weights) == by_hand(config, weights)
@@ -86,7 +86,7 @@ def test_the_file_is_the_one_the_engine_reads(name, dtype):
 @pytest.mark.parametrize("dtype", ["float32", "int8", "int6"])
 def test_a_layout_nobody_has_written_a_maker_for_is_made(dtype, monkeypatch):
     """An architecture that is another's but for a fact, and one with a new kind of layer that keeps a state (the "rnn"
-    of tests/test_architectures.py), are made with no line here: the maker has the rows of whatever the table has."""
+    of tests/unit/test_architectures.py), are made with no line here: the maker has the rows of whatever the table has."""
     recurrent = Stateful("recurrent", lambda numbers, n_layers: numbers, lambda numbers, n_layers: [kind == "r" for kind in numbers["layers"]])
     rnn = lambda d: after(LAYOUTS["llama"].rows(d), "wo", d.stack("wr", MATRIX, STATEFUL, d.recurrent["width"], d.dim),
                           d.stack("br", VECTOR, STATEFUL, d.dim))
@@ -137,7 +137,7 @@ def test_values_of_another_shape_and_rows_the_dtype_cannot_hold_are_refused():
 
 @pytest.mark.parametrize("dtype", ["float32", "float16"])
 def test_uniform_is_one_stream_over_the_file(dtype):
-    """(as the made-up files of tests/test_architectures.py and tests/plan_facts.py always were: one draw for the file)"""
+    """(as the made-up files of tests/unit/test_architectures.py and tests/plan_facts.py always were: one draw for the file)"""
     header, form, _ = MODELS["lfm2"]
     data = checkpoint(header, form, dtype, tensor=uniform(6))
     count = (len(data) - 28) // np.dtype(dtype).itemsize

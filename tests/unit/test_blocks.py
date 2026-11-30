@@ -4,7 +4,7 @@
 # file is, what checkpoint_dtype() answers, the codebooks such a file carries, and the engine in NumPy reading it: on a
 # small model of the real one's shape, whose logits are those of the same values in a float32 file, to the bit. The
 # blocks are random bytes (any bytes are blocks): what they read as, by the converter's readers
-# (tests/test_superblocks.py holds those to the forms), are the model's weights.
+# (tests/unit/test_superblocks.py holds those to the forms), are the model's weights.
 import json
 import math
 import struct

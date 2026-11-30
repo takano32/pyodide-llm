@@ -11,7 +11,7 @@
 //   node tests/worker-conduct-check.ts
 //
 // What this does not see: the real conduct (tests/worker-fetches-check.ts runs it in Pyodide with this loop, on a
-// made-up hub; tests/test_conduct.py alone), a real line, and a browser's own file system (tests/e2e.ts).
+// made-up hub; tests/unit/test_conduct.py alone), a real line, and a browser's own file system (tests/e2e.ts).
 import assert from "node:assert/strict";
 import { pyProxies } from "./fakes/pyodide.ts";
 import { workerHarness } from "./worker-harness.ts";

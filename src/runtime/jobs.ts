@@ -189,7 +189,7 @@ const kinds = <Name extends string>(table: Record<Name, Work>) => table;
 // ---- T363.5: llama.cpp's blocks (kernels/blocks.ts; kernels/README.md, "llama.cpp's blocks"): 256 weights of a row in
 // a block of its type's bytes, the scales inside. A type is its number in a GGUF, which the kernels take as an argument:
 // BLOCK_TYPES has each by its name, with a block's bytes.
-// (T628.3: Python's, convert/superblocks.py's SUPERBLOCKS, written by python_facts.py)
+// (T628.3: Python's, convert/superblocks.py's SUPERBLOCKS, written by scripts/python_facts.py)
 export const BLOCK_TYPES = PYTHON_BLOCKS;
 /** the weights of a block */
 export const BLOCK = 256;

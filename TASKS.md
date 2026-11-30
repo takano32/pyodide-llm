@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 未着手
 - T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 未着手
 - T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 未着手
 - T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
@@ -19,9 +18,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 状態: 未着手
-- 中身: T703〜T705 のディレクトリ整理でコメント・docstring 内に残った旧パス参照（`src/bench/` 約 30 箇所、ルート直下の `convert_hf.py`・`python_facts.py` 等約 30 箇所、`tests/test_*.py` 約 28 箇所）を現行パス（`src/benchmark/tables/`・`scripts/*.py`・`tests/unit/test_*.py`）へ揃える。
 
 ### T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 状態: 未着手
 - 中身: `src/runtime/forward/engine.ts`（53,413 bytes / 759行）、`src/python/engine/layout.py`（49,415 bytes / 783行）、`src/runtime/shaders/prompt.ts`（46,970 bytes / 760行）を責務ごとに分割し、全製品ソースを 50KB・800行以下の目安へ収める（WGSL 文字列と `deviceKey()` はバイト単位で不変に保つ）。

@@ -3,7 +3,7 @@
 # each layer; "tiled"), where the bytes go (the rows llama.cpp and the plan move, moved as bytes; a linear-attention
 # layer's output matrix left as the file has it, its input put in the file's order by the engine), the codebooks, and
 # the engine in NumPy on the checkpoint. The reference is the conversion that widens the same file to float32, which
-# tests/test_superblocks.py holds to a safetensors file of the same values: the same rows to the bit, and the same
+# tests/unit/test_superblocks.py holds to a safetensors file of the same values: the same rows to the bit, and the same
 # logits but for the order one matrix's sums are taken in. On a small Qwen3.5 of Underdog Saluki 27B's shape (the ten
 # types over layers and roles, three value heads to a key head, a classifier of its own, Q8_0 gates), and on the real
 # model's sizes without its weights (tests/saluki_form.py).

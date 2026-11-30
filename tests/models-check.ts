@@ -85,7 +85,7 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
     assert.ok(/^TOKENIZERS = .*\b/m.exec(fs.readFileSync(new URL("../Makefile", import.meta.url), "utf8"))?.[0].split(/\s+/).includes(entry.url.tokenizer), `${entry.id}: ${entry.url.tokenizer} is a tokenizer of this site`);
   }
 }
-// T650.1: a translation's model and shortlist are the files fetch_translations.py fetches, at the lengths its table MODELS
+// T650.1: a translation's model and shortlist are the files scripts/fetch_translations.py fetches, at the lengths its table MODELS
 // says they unpack to (the worker downloads by bytes: a wrong one stops the load); every translation has its shortlist
 {
   const table = fs.readFileSync(new URL("../scripts/fetch_translations.py", import.meta.url), "utf8");

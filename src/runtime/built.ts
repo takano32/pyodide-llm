@@ -1,5 +1,5 @@
 // built.ts (T367.3; built.js until T368.7): the files of this site that are built and not written (`make kernels`: kernels/build.py; `make
-// python`: python_archive.py), in src/runtime/built/, each by its own literal name. That is how a bundler is told of a
+// python`: scripts/python_archive.py), in src/runtime/built/, each by its own literal name. That is how a bundler is told of a
 // file it is to serve: Vite gives each a name with a hash of its bytes (_astro/simdkernel_plain.<hash>.wasm), so a file
 // that did not change keeps its name from one deployment to the next, and a page never reads one of another build.
 // One by one and never by a name put together (`./built/${name}`): a URL with a variable in it makes the bundler copy

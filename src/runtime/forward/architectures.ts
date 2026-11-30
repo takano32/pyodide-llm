@@ -5,7 +5,7 @@
 // model will take is asked before there is a plan, of its header and its form alone (forward/memory.ts's footprint(),
 // forward/alone.ts: the worker as a conversion begins, /benchmark/, the tools), where no Python runs yet. T628.1: so the
 // facts that size a model are Python's (src/python/engine/layout.py's LAYOUTS), written into src/runtime/built/facts/architectures.ts
-// before anything runs (python_facts.py: `make kernels`, a build's and the development server's start), and read here;
+// before anything runs (scripts/python_facts.py: `make kernels`, a build's and the development server's start), and read here;
 // tests/plan-keys-check.ts still holds every line to what Python's plans of that architecture say.
 //
 // A line says only what the form does not: which layers keep a state is the form's (its "linear", its "convolution":

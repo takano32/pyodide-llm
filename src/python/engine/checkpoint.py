@@ -155,7 +155,7 @@ def checkpoint_dtype(header, size, form=None):
     except ValueError as refusal:
         raise ValueError(f"This is not a llama2.c checkpoint: {refusal}") from None
     rows = tensor_rows(header, form)
-    # quantize.py: int8 values and a float32 scale per group; the vectors stay float32, the RoPE tables are left out
+    # scripts/quantize.py: int8 values and a float32 scale per group; the vectors stay float32, the RoPE tables are left out
     sizes = {file_size(rows, name): name for name in DTYPES if name not in PACKED}
     for name in PACKED:
         # T98: 24 bytes and a float32 scale per group of 32 (only rows of whole groups can be int6).
@@ -164,7 +164,7 @@ def checkpoint_dtype(header, size, form=None):
         # the same header has this size: with M values in the matrices and V in the vectors it is 0.265625 M + 4 V
         # (binary 0.140625 M + 4 V), int6 0.875 M + 4 V, int8 1.125 M + 4 V, float32 more than 4 M + 4 V, and
         # float16 (2 M + 2 V and the RoPE tables) would need 2 V > 1.7 M, vectors as large as the matrices
-        # (tests/test_ternary.py tries shapes)
+        # (tests/unit/test_ternary.py tries shapes)
         if suited(rows, name):
             sizes.setdefault(file_size(rows, name), name)
     if size not in sizes:

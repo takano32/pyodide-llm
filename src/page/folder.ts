@@ -10,7 +10,7 @@ import { PYTHON_TOKENIZERS } from "../runtime/built/facts/tokenizers.ts";
 
 // The tokenizers a folder may come with: the conversion's own list, Python's (TOKENIZERS of
 // src/python/convert/conduct.py: which are tried, and in which order). This page asks for one of them before Pyodide is
-// there to say: python_facts.py writes the list into src/runtime/built/facts/tokenizers.ts, read here (T628.2)
+// there to say: scripts/python_facts.py writes the list into src/runtime/built/facts/tokenizers.ts, read here (T628.2)
 export const TOKENIZERS: readonly string[] = PYTHON_TOKENIZERS;
 const HF_IGNORED = ["tokenizer_config.json", "generation_config.json", "special_tokens_map.json", "model.safetensors.index.json"];
 // T410: one .gguf file alone (with optional settings .json) opens through the converter as well

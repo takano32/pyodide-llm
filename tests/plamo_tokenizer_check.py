@@ -1,7 +1,7 @@
 """T649.1: PLaMo's tokenizer.jsonl, read by the converter and the engine, against PLaMo's own tokenizer reading the same
 folder (tokenization_plamo.py's Plamo3Tokenizer, which transformers loads from the folder as AutoTokenizer would):
 the ids of many texts, one by one, and what the engine decodes. Run by hand (the files are PFN's and megabytes;
-pytest has a made-up vocabulary of the same shape, tests/test_plamo_tokenizer.py):
+pytest has a made-up vocabulary of the same shape, tests/unit/test_plamo_tokenizer.py):
 
     python tests/plamo_tokenizer_check.py <a folder with tokenizer.jsonl, tokenizer_config.json and
         tokenization_plamo.py> ... [--texts <a file> ...] [--planes 17]

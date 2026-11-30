@@ -4,7 +4,7 @@
 # 27B (5.9 GB), so this makes one of a model that is small enough to convert whole in CI (Ternary Bonsai 1.7B): the
 # page's conversion of it must write the very checkpoint it writes of the PQ2_0 file, and its time is PTQ1_0's.
 # The metadata is copied as it is; the tensors' types and offsets are written anew. The blocks are packed as
-# tests/test_ternary.py's ptq1_0_blocks packs them (the fork's order of the values: docs/notes/t228-bonsai-2-2026-10-01.md),
+# tests/unit/test_ternary.py's ptq1_0_blocks packs them (the fork's order of the values: docs/notes/t228-bonsai-2-2026-10-01.md),
 # here on whole arrays.
 #
 #   python3 tests/make_ptq1_0.py <in: a PQ2_0 .gguf> <out: the same model, PTQ1_0>

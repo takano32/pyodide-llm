@@ -20,7 +20,7 @@ class Tokenizer:
     in the byte <-> character table above, so the pieces are plain text.
     """
 
-    UNMATCHABLE = -1e8  # convert_hf.py gives control and byte pieces a score below this
+    UNMATCHABLE = -1e8  # scripts/convert_hf.py gives control and byte pieces a score below this
     # llama2.c's line: "bpe" merges a pair that scores above it (an unmatchable piece's -1e9 too). Not UNMATCHABLE
     # (T509): a sentencepiece model's own normal pieces may score -1e9 (a Mistral vocabulary's runs of spaces), and
     # sentencepiece merges them

@@ -1,4 +1,4 @@
-// The report: written into the page from src/bench/whole.ts's reportOf() (the sections' titles and states, a line a
+// The report: written into the page from src/benchmark/tables/whole.ts's reportOf() (the sections' titles and states, a line a
 // section (T185), the warnings at its head (T227), the link to the issue), and the screen kept on while sections run (T194).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 declare const __BUILD__: string;

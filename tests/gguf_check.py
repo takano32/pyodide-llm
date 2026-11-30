@@ -928,7 +928,7 @@ def check_tensors(gguf_path, directory, original_vocabulary=False):
     raw_config = json.loads((directory / "config.json").read_text())
     index = directory / "model.safetensors.index.json"
     if not (directory / "model.safetensors").exists() and index.exists():
-        # a model split over several files (T136: Qwen2.5 3B and 7B): every shard as one source, as convert_hf.py reads it
+        # a model split over several files (T136: Qwen2.5 3B and 7B): every shard as one source, as scripts/convert_hf.py reads it
         files = sorted(set(json.loads(index.read_text())["weight_map"].values()))
         maps = [np.memmap(directory / name, dtype=np.uint8, mode="r") for name in files]
         hf = Shards([Safetensors(lambda offset, length, data=data: data[offset:offset + length]) for data in maps])

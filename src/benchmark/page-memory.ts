@@ -1,6 +1,6 @@
 // T173: the page-memory section of /benchmark/: how much memory the page can hold before the browser refuses it or
 // ends the tab. A plain module, so that Node tests it alone (tests/page-memory.ts); the page's worker is
-// src/runtime/benchmark/memory.ts, and the section's Markdown is src/bench/memory.ts's (T301).
+// src/runtime/benchmark/memory.ts, and the section's Markdown is src/benchmark/tables/memory.ts's (T301).
 //
 // iOS ends a tab past about 2 to 3 GB (jetsam) without an error, so the limit is found by a mark: before each step
 // the page writes in sessionStorage what it held and what it is about to try; a tab the browser ended and loaded again

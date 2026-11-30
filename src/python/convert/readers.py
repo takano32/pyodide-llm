@@ -42,7 +42,7 @@ def pq2_0(raw):
 
     The engine's int8 holds a ternary block without loss of its values: quantize() makes every group of 32 of them
     -127, 0 and 127 and a scale of float32(d / 127), so what the forward pass multiplies is 127 * float32(d / 127)
-    where the file says d, at most 6e-8 of d away (tests/test_gguf.py tries every float16 scale)."""
+    where the file says d, at most 6e-8 of d away (tests/unit/test_gguf.py tries every float16 scale)."""
     blocks = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 34)
     scales = np.ascontiguousarray(blocks[:, :2]).view(np.float16).astype(np.float32)
     values = PQ2_0_CODES[blocks[:, 2:]].view(np.int8)

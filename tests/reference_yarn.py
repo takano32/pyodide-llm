@@ -2,7 +2,7 @@
 # T532: the RoPE tables of a yarn scaling (llm.rope_frequencies(), rope_magnitude()) against transformers'
 # own _compute_yarn_parameters, with every key a config.json may say of a yarn (attention_factor, mscale and
 # mscale_all_dim, beta_fast, beta_slow, truncate), on a grid of heads, thetas, factors and original contexts.
-# tests/test_llama3.py holds the same to a transcription of the file in float64 (without PyTorch); this holds the
+# tests/unit/test_llama3.py holds the same to a transcription of the file in float64 (without PyTorch); this holds the
 # transcription's reading to the code itself. PyTorch is not on the development machine, so this runs in CI:
 #
 #   node tests/ci.ts run tests.yml only_extra=true extra="pip install --quiet numpy && pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu && pip install --quiet transformers==5.16.1 && python tests/reference_yarn.py" --ref <branch> --grep "yarn:"
@@ -26,7 +26,7 @@ from llama2_convert import normalize  # noqa: E402
 from llm import rope_frequencies, rope_magnitude  # noqa: E402
 
 say = lambda *parts: print("yarn:", *parts, flush=True)
-# what a config.json says besides the factor and the original context (tests/test_llama3.py's YARN_SETTINGS, and the
+# what a config.json says besides the factor and the original context (tests/unit/test_llama3.py's YARN_SETTINGS, and the
 # keys gpt-oss's, Olmo 3's and Ministral 3's config.json write)
 SETTINGS = {"none": {}, "attention_factor": dict(attention_factor=1.2), "mscale": dict(mscale=0.707, mscale_all_dim=1.0),
             "mscale_all_dim": dict(mscale=1.0, mscale_all_dim=0.707), "both mscales of 1": dict(mscale=1.0, mscale_all_dim=1.0),

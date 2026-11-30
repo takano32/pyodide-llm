@@ -1,6 +1,6 @@
 // The sections "This browser" and "CPU" (src/runtime/benchmark/sections.ts's steps).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
-// (T643.11: each asks its worker and hands the answer to src/bench/'s table, deviceResult() and cpuResult())
+// (T643.11: each asks its worker and hands the answer to src/benchmark/tables/'s table, deviceResult() and cpuResult())
 import { threadCounts, deviceResult, cpuResult } from "../bench.ts";
 import type { Result } from "../bench.ts";
 import { ask, worker } from "./section.ts";

@@ -27,7 +27,7 @@
 import numpy as np
 
 
-# int8 (quantize.py's): a value is round(x / s) in -127..127 with s the largest |x| of its group over 127, one float32
+# int8 (scripts/quantize.py's): a value is round(x / s) in -127..127 with s the largest |x| of its group over 127, one float32
 # scale for every group of a row: 32 values, or the largest power of two below it that divides the row.
 def group32(length):
     """The values of a group of an int8 row of this length."""

@@ -63,7 +63,7 @@ GGUF_PIECES = 16
 AHEAD = 16 * HEAD
 # The tokenizers of a model that names none, in the order they are tried: the first that is there and that the
 # converter can read. The one list of them (T374.2.3): a repository nobody has looked at (?hf=), a folder of the
-# visitor's disk and the build's directories (convert_hf.py) all name none and get these. Only the page's look into a
+# visitor's disk and the build's directories (scripts/convert_hf.py) all name none and get these. Only the page's look into a
 # folder, which comes before there is a Pyodide to ask, keeps the names as well (TOKENIZERS of src/page/folder.ts):
 # tests/worker-fetches-check.ts holds that list to this one. A name that ends in .json is read as a tokenizer.json,
 # any other as a sentencepiece model (Conversion)
@@ -109,7 +109,7 @@ def vocabulary_of(hf):
 # changes what the converter makes without a word, and one misspelt would be read by no one. None of these is one that
 # transformers 5's rope_parameters holds, which normalize() reads over the old names each time it runs (a rope_theta
 # set here would be undone there). The kinds: see OVERRIDDEN. A key added is a row here; the type the list writes it
-# by is made of this table (python_facts.py's overrides)
+# by is made of this table (scripts/python_facts.py's overrides)
 OVERRIDES = {"max_position_embeddings": "count", "rope_scaling_factor": "number", "eos_token_id": "tokens"}
 
 

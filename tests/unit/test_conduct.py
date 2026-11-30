@@ -768,7 +768,7 @@ def test_the_rows_of_the_table_take_a_model_by_how_it_is_listed():
 def test_what_the_list_sets_over_the_vocabularys_config_is_a_key_of_the_table_of_its_kind():
     """T684: overridden() leaves config.json's text as it is where nothing is set, sets what is, and refuses a key
     OVERRIDES has not (by its name: one misspelt would be read by no one) or a value not of its kind. What it makes of
-    a real GGUF and its vocabulary's config.json: tests/test_plamo3.py."""
+    a real GGUF and its vocabulary's config.json: tests/unit/test_plamo3.py."""
     text = "{\"model_type\": \"llama\",  \"eos_token_id\": 1}"
     for nothing in (None, {}):
         assert conducting.overridden(text, nothing) is text

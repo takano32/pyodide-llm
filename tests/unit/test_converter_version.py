@@ -5,7 +5,7 @@ tests/fixtures/converter-output.json holds the version and a digest of what the 
 (a byte-level BPE with a ChatML template, a legacy Llama sentencepiece model with a template, a lower-casing one).
 When the digest changes and the version is the one in the file, this fails: raise CONVERTER, or, where the change is
 not one a kept conversion would show (it is for the three models only), say so by writing the digest again
-(`python3 tests/test_converter_version.py --write`, with the version it is for). This is a prompt, not a proof: it sees
+(`python3 tests/unit/test_converter_version.py --write`, with the version it is for). This is a prompt, not a proof: it sees
 only what the three models exercise (the net's `python` and tests/conversions_compare.py see the rest)."""
 import hashlib
 import json
@@ -53,7 +53,7 @@ def test_a_change_of_what_the_converter_makes_comes_with_a_new_converter_version
     assert not (changed and now == recorded["converter"]), (
         f"what the converter makes of the made-up models changed while CONVERTER is still {now}: raise CONVERTER in "
         "src/python/convert/version.py, or, if no kept conversion would differ, write the digest again with "
-        "python3 tests/test_converter_version.py --write")
+        "python3 tests/unit/test_converter_version.py --write")
     assert now == recorded["converter"], (
         f"CONVERTER is {now} and tests/fixtures/converter-output.json is for {recorded['converter']}: write it again "
         "with --write (and say in the commit what the new version is for)")

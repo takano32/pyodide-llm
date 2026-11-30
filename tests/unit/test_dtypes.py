@@ -62,7 +62,7 @@ AS_THEY_ARE = {"ternary": ternary_rows, "binary": binary_rows}
 def close(got, expected, six):
     """tests/unit/test_quantize.py's lines for the logits of an int8 model against its float32 original (random weights are
     a harsher test than trained ones). six: some rows are six bits, a step four times as coarse: the correlation
-    alone (tests/test_int6.py holds six bits to the float32 of the same rounded values, as the test below does)."""
+    alone (tests/unit/test_int6.py holds six bits to the float32 of the same rounded values, as the test below does)."""
     got, expected = got.astype(np.float64), expected.astype(np.float64)
     assert six or np.abs(got - expected).max() / np.abs(expected).max() < 0.1
     assert np.corrcoef(got, expected)[0, 1] > 0.99
@@ -147,8 +147,8 @@ def weights_for(kinds, dtype, shared):
 def test_a_file_of_several_kinds_is_written_and_read(name, dtype, kinds, shared):
     """Each row is written and read as its own kind: what the engine holds of it is what it holds of that row in a
     file that is of that kind throughout. The logits are those of the float32 file of the values each row was rounded
-    to, to the bit (the line tests/test_int6.py and test_ternary.py hold a packed dtype to), and near the float32
-    original's (the line tests/test_quantize.py holds int8 to)."""
+    to, to the bit (the line tests/unit/test_int6.py and test_ternary.py hold a packed dtype to), and near the float32
+    original's (the line tests/unit/test_quantize.py holds int8 to)."""
     if not shared and dtype in AS_THEY_ARE:
         kinds = {**kinds, "token_embedding_table": "int8"}
     elif shared:

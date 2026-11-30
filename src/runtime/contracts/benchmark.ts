@@ -7,7 +7,7 @@
 // (Answer: its result, or the words of what failed); while it runs a worker may say other things, which answer nothing
 // (Aside: the stage it is at, that it is alive, that the GPU's device was lost) and which the page's ask() leaves out.
 // Both ends are TypeScript and read these types: a key one end writes and the other does not read is the compiler's
-// to say. What the tables of src/bench/ (JavaScript) read of a result is not held to them.
+// to say. What the tables of src/benchmark/tables/ (JavaScript) read of a result is not held to them.
 
 // ---- what answers nothing
 // T177: the stage a step is at, for the page to show: at / of where the step knows how many it has, part (0 to 1) of

@@ -1,6 +1,6 @@
 // The models built with the site (`make models`) and their unquantized originals.
 // Every file of these two groups but two originals' (T653, below) is fetched when the site is built (see the Makefile): llm-jp-3 and tiny-lm are
-// converted from their Hugging Face checkpoints by convert_hf.py, and the larger models are quantized to int8. bytes
+// converted from their Hugging Face checkpoints by scripts/convert_hf.py, and the larger models are quantized to int8. bytes
 // is the checkpoint size: it sizes the download buffer and the progress bar.
 import { CONTINUES_JAPANESE, STORY_ENGLISH, llmJp, unigram } from "./formats.ts";
 import { hf } from "./builders.ts";
@@ -34,7 +34,7 @@ export const BUILT: Entry[] = [
     options: { dtype: "float16", ...unigram, stop_tokens: [1, 2] },
     generation: sampled(1.3), ...CONTINUES_JAPANESE },
   // T653: llm-jp-3 150M's original and stories42M's are not files of this site any more (it is smaller by 450 MiB): the
-  // first is converted to float16 in the page from its repository, as the site's was by convert_hf.py (the same
+  // first is converted to float16 in the page from its repository, as the site's was by scripts/convert_hf.py (the same
   // tokenizer.bin; its options the site's, which the converter's are but stop_tokens: 7 is the converter's no stop),
   // and the second is fetched at its address as it is, a llama2.c checkpoint, read with this site's tokenizer.bin.
   // loaded: float16 is widened when loaded, three times the file as the site's was (src/models/memory.ts)

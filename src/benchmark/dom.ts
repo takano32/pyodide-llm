@@ -1,5 +1,5 @@
 // What the parts of /benchmark/'s script stand on: the site's base, the elements by id, the URL's parameters, the
-// sections the run-all runs, what the page tells the tools (window.__benchmark), and the choices the URL makes (the sections' names and what a section's result is are src/bench/sections.ts's, T643.11).
+// sections the run-all runs, what the page tells the tools (window.__benchmark), and the choices the URL makes (the sections' names and what a section's result is are src/benchmark/tables/sections.ts's, T643.11).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 
 export const BASE = import.meta.env.BASE_URL;

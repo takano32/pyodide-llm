@@ -420,7 +420,7 @@ def dp4a_rope(weights, scales, xq, xs, params, keys, values, angles, step, packi
 # ---- T465.6.4: the kinds of layers that keep a state: an LFM2's convolution layers (SHORT_CONV, CONV_STATE) and a
 # Qwen3.5's linear-attention layers (DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET), and the gate of SWIGLU,
 # each as shaders/steps.ts has it (the sums in float64; np.exp: an infinity past float64's where WGSL's is too, not an
-# OverflowError). tests/test_gpu_answers.py holds what the checks do not reach
+# OverflowError). tests/unit/test_gpu_answers.py holds what the checks do not reach
 
 def u32s(raw):
     return np.frombuffer(bytes(raw), dtype=np.uint32)

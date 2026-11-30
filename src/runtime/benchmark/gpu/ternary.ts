@@ -13,7 +13,7 @@
 // fallback adapter says whether they are right: T182). A form found wrong is not timed. The layer's ternary form reads
 // its matrices by the lines the matrix × vector's check holds (fusedDp4aMatVec's reads are one for every output), and the
 // engine's gpu-check holds the whole ternary layer (T232); it is not checked here as a layer.
-// The page's table (src/bench/ternary.ts) says the rates: the weights a second, the bytes, and against int8's.
+// The page's table (src/benchmark/tables/ternary.ts) says the rates: the weights a second, the bytes, and against int8's.
 // (A module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, MODELS, gpu, matrixBytes, ternaryBytes, TERNARY_GROUP, buffer, fill, floats, kindOf, placed, bound,
   vectors, destroyVectors, run, readBack, validated, interleaved, scoped, quantizer, STORAGE, COPY_DST, COPY_SRC } from "./device.ts";

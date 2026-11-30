@@ -14,8 +14,8 @@ import type { Bench, ModelWorker, Paths, Progress, Ready, Round, ToWorker } from
 type Answered = { init: Ready; paths: Paths; bench: Bench };
 type Unanswered = { error: string };
 type Heard = Answered[keyof Answered] | Unanswered;
-// what the model section measured, under the name of the model it ran (the choice may change after: src/bench/model.ts's modelResult())
-// (a round of ?bench=1 as src/bench/rounds.ts lists it: the contract's Round)
+// what the model section measured, under the name of the model it ran (the choice may change after: src/benchmark/tables/model.ts's modelResult())
+// (a round of ?bench=1 as src/benchmark/tables/rounds.ts lists it: the contract's Round)
 export let measured: Measured | undefined;
 export async function modelSection(): Promise<Result<"model">> {
   const entry = model();

@@ -1,4 +1,4 @@
-# The build's converter (convert_hf.py) on every architecture: it sized the output as a Llama, so a GPT-2 or a
+# The build's converter (scripts/convert_hf.py) on every architecture: it sized the output as a Llama, so a GPT-2 or a
 # GPT-NeoX stopped on "the buffer has not the size of the checkpoint" (found in T85). The page's path was fine.
 import json
 

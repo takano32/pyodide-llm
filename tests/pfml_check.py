@@ -3,7 +3,7 @@ template rendered by transformers' apply_chat_template (format_check.py's way, w
 tokenization_plamo.py's Plamo3Tokenizer) and its ids, for many requests of languages, forms, contexts, glossaries and
 pairs translated before. And the request the list's entries had until T669 (formats.ts's plamoTranslate, as the page
 filled it and the engine read it with the converter's specials; T669's entries send pfml_tokens()'s own) against
-pfml_tokens() of the same direction, and a mark typed in a text read as its characters. Run by hand (the files are PFN's; pytest has a made-up vocabulary, tests/test_pfml.py):
+pfml_tokens() of the same direction, and a mark typed in a text read as its characters. Run by hand (the files are PFN's; pytest has a made-up vocabulary, tests/unit/test_pfml.py):
 
     python tests/pfml_check.py <a folder with chat_template.jinja, tokenizer.jsonl, tokenizer_config.json,
         special_tokens_map.json and tokenization_plamo.py of a pfnet/plamo-3-translate-* revision of 2026-11-07 or

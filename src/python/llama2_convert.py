@@ -2,7 +2,7 @@
 # Hugging Face Llama checkpoint -> what llm.py loads, with nothing but NumPy, one piece of a tensor at a
 # time: the weights are read through read(offset, length) and written into a buffer that has its final size from
 # the start, float32, float16 or int8. So it never holds more than the output and a few megabytes, which is what
-# lets the same code run when the site is built (convert_hf.py, quantize.py) and inside the browser, where the
+# lets the same code run when the site is built (scripts/convert_hf.py, scripts/quantize.py) and inside the browser, where the
 # WebAssembly memory has 32 bits and never shrinks.
 #
 # This file is the window (T347): the converter is the package convert/ beside it, and the names that something

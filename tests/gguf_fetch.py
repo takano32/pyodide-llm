@@ -9,7 +9,7 @@
 # try that failed is a line. --either-tokenizer: tokenizer.json and tokenizer.model, whichever the original has (a
 # candidate of stage 2: each is compared); without it tokenizer.json, which must be there.
 # T517: an original with no safetensors at all (LINE's japanese-large-lm 1.7B instruction-sft has only PyTorch's
-# pytorch_model.bin) has its pickle read without PyTorch (only the globals that rebuild tensors, as convert_hf.py) and
+# pytorch_model.bin) has its pickle read without PyTorch (only the globals that rebuild tensors, as scripts/convert_hf.py) and
 # written beside it as model.safetensors, the tensors as they are stored, so that gguf_check.py reads one kind.
 # T598: one sharded by pytorch_model.bin.index.json (sarashina2 7B) has each shard written so and an index of
 # safetensors for them; its bfloat16 tensors are written as BF16, the bits as they are.

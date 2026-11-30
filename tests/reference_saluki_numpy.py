@@ -28,7 +28,7 @@
 # SAVE_LOGITS=<a directory>: the logits, keys and values of "float32" and "as 8 bits round" (reference_27b.py's
 # save_run()), which tests/page-27b.ts compare reads.
 #
-# made-up: a small GGUF of the same kind (tests/test_kept.py's: ten types by the layer, three value heads to a key
+# made-up: a small GGUF of the same kind (tests/unit/test_kept.py's: ten types by the layer, three value heads to a key
 # head, a classifier of its own) in <directory>/gguf with its original's files, ids in the driver's form, and this
 # file's own pass over it saved: what the dry stage of tests/page_saluki.sh converts and compares.
 import json

@@ -8,7 +8,7 @@
 # its layers hold and how that is read from the engine and from transformers' cache, its faults, its list of models.
 #
 # Only both_ways() and kept_logits() need torch (they run transformers' model); everything else runs wherever NumPy is
-# (tests/test_reference.py), and tests/reference_dry.py runs the three tools from end to end with stand-ins.
+# (tests/unit/test_reference.py), and tests/reference_dry.py runs the three tools from end to end with stand-ins.
 import json
 import struct
 import sys

@@ -1,7 +1,7 @@
 """T666: engine/document.py, a long text cut into chunks of paragraphs and translated a chunk at a time with the
 chunks before as its history. The cutting is counted in characters here (a token a character), where its order of
 the ways to cut shows; the translation runs on a stand-in of the model's generate() and PLaMo's made-up vocabulary
-(tests/test_pfml.py's), where the requests and their histories show. generate() taking the ids of a request is
+(tests/unit/test_pfml.py's), where the requests and their histories show. generate() taking the ids of a request is
 held with test_parts.py's stand-ins. T667: a translation that runs away is taken back and translated again in
 smaller pieces, and cut where no piece is smaller, on the same stand-in (which says how each run ended)."""
 import random

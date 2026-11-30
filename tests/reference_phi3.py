@@ -97,7 +97,7 @@ def at_once_and_stepped(model, ids):
 # ------------------------------------------------------------------------------------------------------ made-up
 MADE_UP = {"a Phi-3 mini's": dict(), "three quarters of a head turned, tied": dict(rotary=0.75, shared=True),
            "one key head, three layers": dict(n_kv_heads=1, layers=3), "a quarter turned, another base": dict(rotary=0.25, theta=500.0),
-           # (T258.2: longrope, as tests/test_phi3.py's; transformers reads its short factors within the original context)
+           # (T258.2: longrope, as tests/unit/test_phi3.py's; transformers reads its short factors within the original context)
            "longrope, three quarters turned": LONGROPE,
            "longrope, its factor said": {**LONGROPE, "scaling": {**LONGROPE["scaling"], "factor": 2.0}}}
 

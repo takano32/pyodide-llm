@@ -1,10 +1,10 @@
-# fetch_translations.py (T648.5)
+# scripts/fetch_translations.py (T648.5)
 # Mozilla's Firefox Translations models of English and Japanese, for the site: each model's file, its vocabularies and
 # its shortlist, as Firefox fetches them, into <folder>/<model>/<the record's name>. The Makefile cuts the models and the
 # shortlists into the site's parts of 8 MiB and copies the vocabularies (public/models/translations/; T648.4's page
 # reads them there).
 #
-#   python3 fetch_translations.py <folder>          (make models: translations/)
+#   python3 scripts/fetch_translations.py <folder>          (make models: translations/)
 #
 # Firefox lists them in Remote Settings' collection translations-models-v2 (FIREFOX's records) and fetches each
 # attachment from its CDN, which says no CORS, so a page cannot: the site serves them (T648). What is fetched is

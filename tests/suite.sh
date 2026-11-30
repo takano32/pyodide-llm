@@ -74,7 +74,7 @@ page_modules() {
   node tests/summary-check.ts
   node tests/models-check.ts
   # T309: the families the page and README say a repository may be of, and README's numbers of the list's entries,
-  # held to the converter's table (python_facts.py's families) and to the list
+  # held to the converter's table (scripts/python_facts.py's families) and to the list
   node tests/docs-check.ts
   # T367.1: where in a tree what is (tests/tree.ts, tests/tree.py and their one rule), on made-up trees of every layout
   # the tools are to read; and the one reader of how a file takes its neighbours' names (tests/imports.ts), on made-up texts
@@ -116,7 +116,7 @@ page_modules() {
   # T367.3.1: what is asked of a build (tests/dist-check.ts, run on the build itself after `npm run build`) and how a
   # tool reads a module of a build (tests/bundle.ts), on made-up builds
   node tests/dist-rules-check.ts
-  # T367.2: the site's Python as two archives (python_archive.py): what goes in and that the same sources give the same
+  # T367.2: the site's Python as two archives (scripts/python_archive.py): what goes in and that the same sources give the same
   # bytes, that they hold what the tools walk and place, and the worker's way with them (a stand-in of Pyodide, and Pyodide)
   node tests/python-archive-check.ts
   # T367.4: what says "the site was updated while this page was open", with stand-ins of a fetch (404, the 500s, a line
@@ -210,7 +210,7 @@ page_modules() {
   node tests/repository-check.ts
   # T353: what tsc does not hold of /benchmark/'s GPU worker (src/runtime/benchmark/gpu.ts) and its modules: no ring of
   # imports, every field of the object the steps share used, every message posted says its type, a message as the
-  # window's onmessage is set answered once; and the names the tables' modules (src/bench/, JavaScript) use
+  # window's onmessage is set answered once; and the names the tables' modules (src/benchmark/tables/, JavaScript) use
   node tests/bench-modules-check.ts
   # T642.17's review: which shaders /benchmark/'s GPU worker offers by what a device has (shader-f16, subgroups, WGSL's
   # subgroup_id and packed dot), its steps run on a WebGPU that computes nothing, each of 8 cases in a process of its own

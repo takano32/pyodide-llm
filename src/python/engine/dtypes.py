@@ -112,7 +112,7 @@ def as_int8(raw):
     return raw.view(np.int8)
 
 
-# int8: quantize.py's, groups of 32 or of the largest power of two below it that divides the row.
+# int8: scripts/quantize.py's, groups of 32 or of the largest power of two below it that divides the row.
 # int6 (T98): six bits a value, 24 bytes a group of 32 (engine/packing.py's pack6).
 # ternary (T230): two bits a value, 32 bytes a group of 128 (pack_ternary); the weights of a ternary model as they are.
 # T533: its scale a float16, as PQ2_0 and PTQ1_0 have it (34 bytes a group of 128, not 36).

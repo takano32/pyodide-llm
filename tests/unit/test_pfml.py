@@ -1,5 +1,5 @@
 """T665: engine/pfml.py, PLaMo 3 Translate's request put together from its parts, on a made-up vocabulary of PLaMo's
-shape (tests/test_plamo_tokenizer.py's, with PFML3's marks): the texts of the model card's examples, the ids of the
+shape (tests/unit/test_plamo_tokenizer.py's, with PFML3's marks): the texts of the model card's examples, the ids of the
 whole text as the tokenizer reads it, a mark typed in a text read as its characters, and what is refused. The real
 files are held to the official chat_template.jinja and PLaMo's own tokenizer by tests/pfml_check.py, by hand."""
 import itertools

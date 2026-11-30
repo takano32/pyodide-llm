@@ -8,7 +8,7 @@ of languages is the model card's, as is theirs).
 The marks (<|plamo:tag|> ...) are their tokens, and every text between them is read literally (Tokenizer.encode's
 literal): a <|plamo:tag|> that a person typed is its characters, where the template refuses such a text and a text
 handed to the tokenizer whole would make it the mark. A text without one is the ids the template's text is read as:
-PLaMo's tokenizer cuts a text around every <|plamo:…|> and searches each stretch alone (tests/test_pfml.py, and by
+PLaMo's tokenizer cuts a text around every <|plamo:…|> and searches each stretch alone (tests/unit/test_pfml.py, and by
 hand against the template and PLaMo's own tokenizer: tests/pfml_check.py).
 
 What comes back follows the BOS (<|plamo:bos|>, 1), which the engine puts in front of every prompt itself, as it

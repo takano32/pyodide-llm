@@ -1,5 +1,5 @@
 // T648.4: Mozilla's Firefox Translations models of English and Japanese, which this site serves (`make models`:
-// fetch_translations.py names each file, the Makefile cuts the models into parts of 8 MiB under
+// scripts/fetch_translations.py names each file, the Makefile cuts the models into parts of 8 MiB under
 // models/translations/<folder>/). They translate what was typed, sentence by sentence, greedily as Firefox does: no
 // template and no sampling (the worker's translate.ts, and src/python/engine/translating.py). bytes: the model's file.
 // ja-en comes twice (the owner's T648 (2)): 3.0, the model of Firefox on the desktop ("base", 6 + 2 layers of 512),

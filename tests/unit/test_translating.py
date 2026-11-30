@@ -1,6 +1,6 @@
 # T648.4: engine/translating.py, a translator as the page's worker has a model: generate() writes the translation of
 # each sentence a piece a step, sets the sentences apart (the source's lines, or the target's space), cuts a sentence
-# past 127 pieces into stretches, and leaves a Llama's stats. The made-up model is tests/test_translation.py's; the real
+# past 127 pieces into stretches, and leaves a Llama's stats. The made-up model is tests/unit/test_translation.py's; the real
 # ones (make models' translations/, or MARIAN_FILES) are read where they are found.
 import re
 

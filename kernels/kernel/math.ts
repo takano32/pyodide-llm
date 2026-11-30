@@ -1,7 +1,7 @@
 // kernel/math.ts (T356): what the kernels of several kinds use. No kernel is here: kernel.ts exports none of this.
 // No static data and no std math, as everywhere in kernels/: exp is table-free.
 
-const GS: i32 = 32; // int8 quantization group size, as in quantize.py
+const GS: i32 = 32; // int8 quantization group size, as in scripts/quantize.py
 
 // @ts-ignore: decorator
 @inline function hsum(a: v128): f32 {

@@ -1,6 +1,6 @@
 // The models the GPU section of /benchmark/ stands for, by their names: their shapes as the legacy header has them (dim,
 // hidden, layers, heads, kv heads, vocab). T643.15: one table for both ends. The worker's steps read it through
-// gpu/device.ts; the page's (src/bench/gpu.ts) asks the matrices of the bandwidth step by it and says what a token of
+// gpu/device.ts; the page's (src/benchmark/tables/gpu.ts) asks the matrices of the bandwidth step by it and says what a token of
 // one quantizes. It imports nothing, so that the page takes it without the worker.
 import type { GpuModel } from "../../contracts/benchmark.ts";
 

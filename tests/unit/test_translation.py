@@ -1,5 +1,5 @@
 # T648.2: engine/translation.py, Firefox Translations' Marian models translating in NumPy as fxtranslate's int8 engine
-# does. A small made-up Marian model (written as tests/test_marian.py writes one) is translated here, and each part is
+# does. A small made-up Marian model (written as tests/unit/test_marian.py writes one) is translated here, and each part is
 # held to the plain formula: the int8 affine to the exact integers, the sums to a loop, LayerNorm and the attention to
 # float64, and every step's logits to a whole forward written out again in float64. Whether the real models write
 # fxtranslate's translations is tests/translation_check.py's (it needs the models and fxtranslate: not in CI).

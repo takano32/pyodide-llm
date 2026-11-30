@@ -6,7 +6,7 @@
 // numbers in them.
 //
 // The plan is what Python makes for a model (src/python/engine/plan.py's forward_plan()). The section runs without
-// Pyodide, so T628.5: python_facts.py makes it at build time, of the header there (python_facts.py's MADEUP), and
+// Pyodide, so T628.5: scripts/python_facts.py makes it at build time, of the header there (scripts/python_facts.py's MADEUP), and
 // writes it into src/runtime/built/facts/madeup.ts (the classifier under the embedding's name alone, the RoPE tables'
 // bytes in base64). What the section chooses for itself is laid over it here: kv_start, its context (Python's plan
 // grows the keys and values from 256). tests/plan-keys-check.ts still holds it to the plan Python makes.

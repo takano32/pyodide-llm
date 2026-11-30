@@ -71,7 +71,7 @@ if has dry; then
   dry=.tmp/page-saluki-dry
   rm -rf "$dry"
   mkdir -p "$dry"
-  python -c "import pytest" 2>/dev/null || python -m pip install -q pytest  # (the made-up GGUF is the unit tests': tests/test_kept.py)
+  python -c "import pytest" 2>/dev/null || python -m pip install -q pytest  # (the made-up GGUF is the unit tests': tests/unit/test_kept.py)
   python tests/reference_saluki_numpy.py made-up "$dry"
   python tests/page_saluki.py entries "$dry/entries.json" --made-up
   python tests/page_saluki.py convert "$dry/gguf" "$dry/page" --context 128

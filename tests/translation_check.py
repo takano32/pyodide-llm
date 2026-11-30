@@ -56,7 +56,7 @@ FOLDERS = [Path(folder) for folder in os.environ.get("MARIAN_FILES", "").split(o
 SENTENCES = Path(os.environ.get("SENTENCES", HOME / "data" / "sentences.jsonl"))
 FXTRANSLATE = os.environ.get("FXTRANSLATE_PYTHON", str(HOME / ".venv" / "bin" / "python"))
 # a model -> (its file, the source's vocabulary, the target's, its shortlist): each a name's end and a size
-# (tests/test_marian.py's)
+# (tests/unit/test_marian.py's)
 JAEN = ("vocab.jaen.spm", 1_443_222)
 MODELS = {
     "en-ja 3.0": (("model.enja.intgemm.alphas.bin", 43_849_787), ("srcvocab.enja.spm", 796_275), ("trgvocab.enja.spm", 827_144),

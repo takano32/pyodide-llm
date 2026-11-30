@@ -32,7 +32,7 @@ import { settled } from "../src/page/repository.ts";
 
 const FIXTURE = new URL("fixtures/conversion-fetches.json", import.meta.url);
 // T374.1: the cases themselves (the model as it is listed, what the made-up hub has, the line), written down beside
-// what they ask for: tests/test_conduct.py reads them, so that the Python that conducts a conversion is held to the
+// what they ask for: tests/unit/test_conduct.py reads them, so that the Python that conducts a conversion is held to the
 // requests of the very repositories this check makes. This file is where a case is written; that one is its record
 const CASES_FIXTURE = new URL("fixtures/conversion-cases.json", import.meta.url);
 const { MiB, sleep, requests, messages, navigatorStandIn, context, run, failure, fresh } = workerHarness({ told: true });
@@ -237,7 +237,7 @@ const CASES = [
 
 // ---- T374.2.3: the candidates for a tokenizer are in one place, Python's (TOKENIZERS of src/python/convert/conduct.py). The
 // page names none for a repository nobody has looked at, and keeps one list of its own, for the folder it must look
-// into before there is a Pyodide to ask (T628.2: written from Python's by python_facts.py), held to Python's here
+// into before there is a Pyodide to ask (T628.2: written from Python's by scripts/python_facts.py), held to Python's here
 {
   const proxy = pyodide.runPython("list(convert.conduct.TOKENIZERS)"), candidates = proxy.toJs();
   proxy.destroy();
@@ -333,7 +333,7 @@ for (const name of new Set([...Object.keys(expected), ...Object.keys(found)])) {
 }
 if (cases !== fs.readFileSync(CASES_FIXTURE, "utf8")) {
   differ++;
-  console.log(`DIFFERENT: the cases are not the ones ${CASES_FIXTURE.pathname} records (--write, and read what tests/test_conduct.py then says)`);
+  console.log(`DIFFERENT: the cases are not the ones ${CASES_FIXTURE.pathname} records (--write, and read what tests/unit/test_conduct.py then says)`);
 }
 console.log(differ ? `worker-fetches-check: FAILED: ${differ} cases ask for something else than tests/fixtures/conversion-fetches.json says (--write after reading why)`
   : `worker-fetches-check: ${Object.keys(found).length} cases ask for what the fixture says`);

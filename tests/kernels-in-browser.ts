@@ -769,7 +769,7 @@ async function inPage({ plain, relaxed }) {
   }
 
   // ---- dry (T668: DRY's penalty, engine/sampler.py's dry_penalties()): three windows with the penalties counted by
-  // hand (tests/test_dry.py's), each after the logits are set again: "5 6 7" three times, carried on by 8 and 9 (base
+  // hand (tests/unit/test_dry.py's), each after the logits are set again: "5 6 7" three times, carried on by 8 and 9 (base
   // 2, allowed 2: 2 each; 8 a breaker in the second, which is not penalized); "1 2 3" twice with allowed 0 and a base of
   // 1e30, whose exponent is capped at 1 (the caller's dry_cap(); the others by the multiplier alone); 300 of period 3
   // (a box of the Z-algorithm for every shift), the run of 297 before 1 capped at 158 (base 1.75): 0.8 times 1.75 to

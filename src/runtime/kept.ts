@@ -102,7 +102,7 @@ export function contextSet(first: Uint8Array, context: number) {
 }
 /** T116: the version of what llama2_convert.py writes, the checkpoint's bytes and the options the engine gets: a
  * conversion kept by an older converter is converted again, and deleted. T628.4: Python's, the converter's own
- * (src/python/convert/version.py, where it is raised and its history is), written by python_facts.py */
+ * (src/python/convert/version.py, where it is raised and its history is), written by scripts/python_facts.py */
 export const CONVERTER = PYTHON_CONVERTER;
 const converterOf = (manifest: Manifest) => manifest.converter ?? 1;
 /** The names a model's conversion may be kept under: its bits, or with none asked for, either of the two the worker

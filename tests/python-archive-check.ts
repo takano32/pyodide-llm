@@ -1,5 +1,5 @@
 // tests/python-archive-check.ts (T367.2, in tests/python-files-check.mjs's place)
-// The site's Python goes to a visitor as two archives (python_archive.py: engine.zip, converter.zip), which the worker
+// The site's Python goes to a visitor as two archives (scripts/python_archive.py: engine.zip, converter.zip), which the worker
 // fetches whole and unpacks in Pyodide. Three things are held here, each alone:
 //
 //   (1) the builder, on a made-up folder of sources: what goes in (a module's window and every .py under its package's
@@ -33,10 +33,10 @@ const python = process.env.PYTHON ?? "python3";
 const work = path.join(root, ".tmp", "python-archive-check");
 fs.rmSync(work, { recursive: true, force: true });
 const ok = (line) => console.log(`ok: ${line}`);
-// an archive's name -> its module (the builder's own table is ARCHIVES of python_archive.py; the walk is tests/tree.ts's)
+// an archive's name -> its module (the builder's own table is ARCHIVES of scripts/python_archive.py; the walk is tests/tree.ts's)
 const ARCHIVES = { "engine.zip": "llm", "converter.zip": "llama2_convert" };
 
-/** python_archive.py of this tree: the archives of a folder of sources, written into another */
+/** scripts/python_archive.py of this tree: the archives of a folder of sources, written into another */
 function build(sources, out) {
   execFileSync(python, [path.join(root, "scripts", "python_archive.py"), sources, out], { stdio: ["ignore", "pipe", "inherit"] });
   return Object.fromEntries(Object.keys(ARCHIVES).map((name) => [name, fs.readFileSync(path.join(out, name))]));
@@ -160,7 +160,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   // an archive that lies built in the tree (npm run build, npm run dev and make python build them) is today's
   const beside = [];
   for (const name of Object.keys(ARCHIVES)) {
-    // (beside what is served as it is, or among the built files: wherever this tree's python_archive.py writes them)
+    // (beside what is served as it is, or among the built files: wherever this tree's scripts/python_archive.py writes them)
     const built = [tree.served(name, { maybe: true }), tree.built(name, { maybe: true })].find((file) => fs.existsSync(file));
     if (!built) continue;
     assert.ok(fs.readFileSync(built).equals(made[name]), `${path.relative(root, built)} is not what python_archive.py makes of ${where} now: an old archive beside newer sources (make python)`);
@@ -174,7 +174,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.ok(plugin && typeof plugin.buildStart === "function" && typeof plugin.configureServer === "function",
     "astro.config.mjs has no plugin that makes the archives when a build or the development server starts");
   // the build's own scripts find the sources where they are: run with no arguments from another folder, each gets past
-  // its imports to its missing argument (tests/test_convert_hf.py imports the converter itself, by pytest's path)
+  // its imports to its missing argument (tests/unit/test_convert_hf.py imports the converter itself, by pytest's path)
   for (const script of ["scripts/convert_hf.py", "scripts/quantize.py"]) {
     const said = spawnSync(python, [path.join(root, script)], { cwd: work, encoding: "utf8", env: { ...process.env, PYTHONPATH: "", PYTHONDONTWRITEBYTECODE: "1" } }).stderr;
     assert.ok(/IndexError/.test(said) && !/ModuleNotFoundError|ImportError/.test(said), `${script} does not find the Python it imports: ${said.trim().split("\n").pop()}`);

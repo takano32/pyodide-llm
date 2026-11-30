@@ -1,6 +1,6 @@
 // The step "nan" (T263): whether this device carries a NaN and an infinity where the engine stands on it. Each case of
 // shaders/bench.ts's NAN_CASES runs once, a thread a case (the float32 ones in one dispatch, the f16 ones in another
-// where the device has shader-f16), and what it made is read back as it is: src/bench/nan.ts says what each should be
+// where the device has shader-f16), and what it made is read back as it is: src/benchmark/tables/nan.ts says what each should be
 // and which of the engine's marks stands on it. Runs on a fallback adapter too (a dispatch each: CI's software
 // adapters say what they do, which is not a real GPU's).
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)

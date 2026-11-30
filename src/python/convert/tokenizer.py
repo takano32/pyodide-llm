@@ -205,7 +205,7 @@ def read_otherwise(merges):
     piece's first merge can stand next to a merge n of that piece in a text (n's right part is m's left one, or n's
     left part m's right one) that the merges join first and the engine after m: held to the three pieces' text, read
     both ways. A Gemma's runs of line breaks, spaces and tabs (87 pieces of one score) are read alike, and a
-    made-up vocabulary of four neighbouring scores made one is not (tests/test_spelled_bpe.py). Only those three
+    made-up vocabulary of four neighbouring scores made one is not (tests/unit/test_spelled_bpe.py). Only those three
     pieces, so a vocabulary that reads a text of four pieces or more otherwise, and every text of three alike, can get
     through (the review of T509: 8 of 150 random vocabularies of a, b and c, none of the real ones)."""
     first, starts = {}, [False] * len(merges)
@@ -256,7 +256,7 @@ def prefixed_texts(tokenizer):
     tokens on its own). "every": a normalizer that prepends it (Prepend) or replaces the start of the text with it (a
     Replace of a pattern that ends in ^: llm-jp's "(?<!\n)^"). "wanting": a Metaspace pre-tokenizer that always
     prepends, which leaves a stretch that begins with a space as it is. False: neither. Said to the engine as
-    Llama(prefixed=), only where it is one of the two (each as the tokenizers library does it: tests/test_prefixed.py);
+    Llama(prefixed=), only where it is one of the two (each as the tokenizers library does it: tests/unit/test_prefixed.py);
     where it is neither, no Metaspace puts "▁" before the first text (metaspaced()) and the spaces are written as "▁"
     (spaces_written()), the converter says "never" (T635: tokenizer_json_options())."""
     steps, found = [tokenizer.get("normalizer") or {}, tokenizer.get("pre_tokenizer") or {}], set()

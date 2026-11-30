@@ -231,7 +231,7 @@ export async function pyodideSteps(version: string, importer: (url: string) => P
   }
 }
 
-// T367.2: the site's Python comes as one archive a module (python_archive.py builds them of src/python/): engine.zip, which
+// T367.2: the site's Python comes as one archive a module (scripts/python_archive.py builds them of src/python/): engine.zip, which
 // every load imports, and converter.zip, which the first conversion asks for. One request each, where every .py was one
 // (fifteen and nineteen). An archive is a built file (built.ts): the bundler gives it a name with a hash of its bytes,
 // and the worker's own text names that file, so it is the Python of the worker's own build (T367.3). It is fetched as

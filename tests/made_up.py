@@ -185,7 +185,7 @@ def qwen35_model(dim=32, hidden_dim=64, n_layers=4, every=2, n_heads=4, n_kv_hea
     return tensors, dict(model_type="qwen3_5", text_config=text, tie_word_embeddings=shared)
 
 
-# T237: a model folded into a rotated basis (tests/test_rotated.py, tests/make_qwen35.py)
+# T237: a model folded into a rotated basis (tests/unit/test_rotated.py, tests/make_qwen35.py)
 # the matrices of a Hugging Face checkpoint that the forward pass multiplies an activation by, and the embedding
 FOLDED = ("embed_tokens.weight", "lm_head.weight", "self_attn.q_proj.weight", "self_attn.k_proj.weight",
           "self_attn.v_proj.weight", "self_attn.o_proj.weight", "mlp.gate_proj.weight", "mlp.up_proj.weight",

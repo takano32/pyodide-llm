@@ -61,7 +61,7 @@ if (isMainThread) {
   const { pyodide: py } = await pyodideWithEngine();
   let failed = false;
   for (const id of ids.length ? ids : ["tiny-lm", "llm-jp-3-150m"]) {
-    // a model of the list, or <out> of tests/perplexity_prepare.py (or quantize.py: <out>.bin, .tokenizer.bin, .json)
+    // a model of the list, or <out> of tests/perplexity_prepare.py (or scripts/quantize.py: <out>.bin, .tokenizer.bin, .json)
     const entry = MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
       tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) };
     const file = (f) => (path.isAbsolute(f) ? f : root + f);

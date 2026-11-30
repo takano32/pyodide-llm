@@ -1,4 +1,4 @@
-# conduct_hub.py (T374.1): what tests/test_conduct.py drives the conduct of a conversion (src/python/convert/conduct.py)
+# conduct_hub.py (T374.1): what tests/unit/test_conduct.py drives the conduct of a conversion (src/python/convert/conduct.py)
 # with, and what it holds it to.
 #
 #   Hub        a dictionary for huggingface.co: {"<repository>/<file>": a text, bytes, or a File}, which answers what is
@@ -295,7 +295,7 @@ def direct(whole, hf, candidates, **making):
 
 
 # The candidates for a tokenizer once more, as the tests know them: the second copy of convert.conduct's TOKENIZERS
-# (tests/test_conduct.py holds that to this). direct() and sound() use these, so that they have nothing of the conduct's
+# (tests/unit/test_conduct.py holds that to this). direct() and sound() use these, so that they have nothing of the conduct's
 THREE = ("tokenizer.json", "tokenizer.model", "spiece.model")
 
 

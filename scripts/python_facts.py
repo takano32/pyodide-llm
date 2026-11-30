@@ -1,15 +1,15 @@
-# python_facts.py (T628.1)
+# scripts/python_facts.py (T628.1)
 # The facts of the site's Python that its TypeScript reads before any Python runs (forward/memory.ts's footprint(), the
 # worker as a conversion begins, /benchmark/), written once from Python's own tables into src/runtime/built/facts/, a
 # module a section (<section>.ts, of one constant PYTHON_<SECTION>, which the runtime imports as it imports a neighbour:
 # T628.3, a module of its own each, since one that the worker's entry and the forward chunk both read is bundled
 # twice, AGENTS.md's 「木と束」): the copy that was written by hand twice, and held to Python by a check, is Python's now
 # (the owner, 2026-10-31: Python first, then TypeScript). Made by `make kernels` (before any check runs: the deploy's
-# light suite runs before the build), and by python_archive.py (a build's and the development server's start).
+# light suite runs before the build), and by scripts/python_archive.py (a build's and the development server's start).
 # The same Python gives the same bytes. It reads the engine's and the converter's modules, which import NumPy: the
 # python3 that runs it has NumPy (as `make models` needs it anyway).
 #
-#   python3 python_facts.py [the folder: src/runtime/built]
+#   python3 scripts/python_facts.py [the folder: src/runtime/built]
 #
 #   architectures  (forward/architectures.ts) of each of engine/layout.py's LAYOUTS: what sizes a model before it is
 #                  loaded: a learned table of positions, a gate of the attention's output (the rows wg or head_gate;
@@ -123,9 +123,9 @@ def bytes_of(name):
     return sum(dtype.stored_bytes(WEIGHTS, dtype.group(WEIGHTS)))
 
 
-HEAD = """// src/runtime/built/facts/{name}.ts: written by python_facts.py from the site's Python (T628). Not to be edited, and
+HEAD = """// src/runtime/built/facts/{name}.ts: written by scripts/python_facts.py from the site's Python (T628). Not to be edited, and
 // not committed (src/runtime/built/ is made): facts the TypeScript reads before any Python runs. One file of the runtime
-// imports it: a second one, of another bundle's graph, has the bundler write the chunk twice (python_facts.py's head).
+// imports it: a second one, of another bundle's graph, has the bundler write the chunk twice (scripts/python_facts.py's head).
 """
 
 

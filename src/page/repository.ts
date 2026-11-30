@@ -21,7 +21,7 @@ export function anyOf(titles: readonly string[]) {
   return rest.length ? `${rest.join(", ")} or ${titles.at(-1)}` : titles.join("");
 }
 /** The model list's last entry, which opens a repository nobody listed (T88): the families it may be of are the
- * converter's (convert/families' FAMILIES, which python_facts.py writes for the page: T309, the owner, 2026-11-26) */
+ * converter's (convert/families' FAMILIES, which scripts/python_facts.py writes for the page: T309, the owner, 2026-11-26) */
 export const OTHER_REPOSITORY = `Other repository… — any ${anyOf(PYTHON_FAMILIES)}`;
 
 /** The file the conversion of a repository asks for where nobody named one, and the index that stands for its shards. */

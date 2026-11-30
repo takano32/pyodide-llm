@@ -171,7 +171,7 @@ def read_of_the_signs():
 
 def test_what_q1_0_reads_of_blocks_made_the_same_everywhere_is_the_fixtures():
     """tests/fixtures/superblocks.json's "signs", which tests/smoke.ts asks of the reader inside Pyodide (integers of
-    32 bits). Written by `python tests/test_ternary.py`."""
+    32 bits). Written by `python tests/unit/test_ternary.py`."""
     assert json.loads(FIXTURE.read_text())["signs"] == read_of_the_signs()
 
 

@@ -1,4 +1,4 @@
-# convert_hf.py
+# scripts/convert_hf.py
 # Convert a Hugging Face Llama checkpoint into what llm.py loads, with nothing but NumPy:
 #   <out>.bin            llama2.c "legacy" checkpoint (7 int header, then the tensors): float32, float16 or int8
 #   <out>.tokenizer.bin  llama2.c tokenizer format, from the sentencepiece model or the tokenizer.json
@@ -6,7 +6,7 @@
 # is src/python/llama2_convert.py, which the page uses too: this file adds what only the build needs, the files of a
 # directory and PyTorch's pickle format.
 #
-#   python3 convert_hf.py <directory with config.json, pytorch_model.bin | model.safetensors | shards with an index,
+#   python3 scripts/convert_hf.py <directory with config.json, pytorch_model.bin | model.safetensors | shards with an index,
 #                          tokenizer.json | tokenizer.model | spiece.model> <out> [float32|float16|int8] [max seq_len]
 import json
 import pickle

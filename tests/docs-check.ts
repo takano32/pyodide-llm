@@ -1,7 +1,7 @@
 // T309: what the page and the visitors' documents say of what opens, held to the tables it is made of.
 //
 //   (a) the model list's last entry (src/page/repository.ts's OTHER_REPOSITORY) names the families of the converter's
-//       table (convert/families' FAMILIES, whose titles python_facts.py writes into src/runtime/built/facts/families.ts),
+//       table (convert/families' FAMILIES, whose titles scripts/python_facts.py writes into src/runtime/built/facts/families.ts),
 //       each once and in its order, and nothing else; one more family in the table is one more in the entry;
 //   (b) README's ?hf= says the same families, as the converter's refusals say them ("A, B and C": convert/families'
 //       named()). README is a document nobody builds, so it is not made from the table: it is held to it here, and a

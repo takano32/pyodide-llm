@@ -458,7 +458,7 @@ def test_int8_holds_a_ternary_block_under_every_scale():
 
 def bonsai_gguf(yarn=YARN, head_size=0, bos=1, eos=2, also=(), matrices=(pq2_0_blocks, 142), shared=True, theta=1000000.0):
     """A small Qwen3 as Ternary-Bonsai's GGUF has one: PQ2_0 matrices (rows of 128 and 256), F32 norms, and yarn.
-    also: further metadata. matrices: the blocks and ggml type of the matrices (T230: tests/test_ternary.py's PTQ1_0).
+    also: further metadata. matrices: the blocks and ggml type of the matrices (T230: tests/unit/test_ternary.py's PTQ1_0).
     shared: the classifier is the embedding (the 1.7B and the 4B), or a matrix of its own (the 8B)."""
     from test_qwen3 import qwen3
     config, weights = synthetic_weights(dim=128, hidden_dim=256, n_kv_heads=2, vocab_size=40, head_size=head_size, shared=shared)

@@ -108,7 +108,7 @@ export type Sampled = {
 // the page's field has one
 export type Translate = { target: string; form?: string; context?: string; glossary?: [string, string][] };
 
-// T45: a round of ?bench=1 (src/bench/rounds.ts): the switches it leaves out; skip: the words of its row where the
+// T45: a round of ?bench=1 (src/benchmark/tables/rounds.ts): the switches it leaves out; skip: the words of its row where the
 // device does not run it (T214)
 export type Round = { name: string; without: string[]; skip?: string };
 

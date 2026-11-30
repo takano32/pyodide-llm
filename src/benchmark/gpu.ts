@@ -1,6 +1,6 @@
 // The section "GPU": the steps asked of src/runtime/benchmark/gpu.ts one at a time, and the Markdown of what came back.
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
-// (T643.11: the section's Markdown and its state are src/bench/gpusection.ts's gpuResult(), from the steps kept here)
+// (T643.11: the section's Markdown and its state are src/benchmark/tables/gpusection.ts's gpuResult(), from the steps kept here)
 import { BRIDGE_ROUNDS, gpuKept, gpuNone, gpuPlan, gpuResult } from "../bench.ts";
 import type { Bridge, GpuFound, GpuStepKey, Step } from "../bench.ts";
 import { $, parameters } from "./dom.ts";
@@ -10,7 +10,7 @@ import { staged, ask, worker } from "./section.ts";
 import type { Asking } from "./section.ts";
 import type { GpuModel, ToBenchGpu, ToWaiter, Waited } from "../runtime/contracts/benchmark.ts";
 
-// T643.12: the steps are src/bench/'s gpuPlan(), counted before the first is asked, and what each answers is kept by
+// T643.12: the steps are src/benchmark/tables/'s gpuPlan(), counted before the first is asked, and what each answers is kept by
 // the step's key (gpuKept()) under the name the page shows as it runs
 export async function gpu(): Promise<Result<"gpu">> {
   const w = worker("benchmark/gpu.js");

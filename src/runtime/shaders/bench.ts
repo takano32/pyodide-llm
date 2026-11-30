@@ -236,9 +236,9 @@ ${[...Array(16)].map((_, k) => `  s${k % 4} += data[id.x + ${k}u * apart];\n`).j
 // lavapipe folds 'x != x'): those marks hold only where a NaN or an infinity of a layer comes through the arithmetic, the
 // stores and the conversions to float16 as one. Software adapters (lavapipe, SwiftShader) say nothing of a real GPU's
 // (Mali, D3D12, Metal): the step "nan" of /benchmark/ runs each case below once, a thread a case, and reads back what
-// it made (src/bench/nan.ts reads it: what each should be and which mark stands on it). No public implementation has
+// it made (src/benchmark/tables/nan.ts reads it: what each should be and which mark stands on it). No public implementation has
 // such a probe; the form is this project's own. Not in the engine's catalogue (shaders/engine.ts): no device's key moves.
-//   name   what the case does, as the page shows it (src/bench/nan.ts's NAN_READINGS has a row of each name)
+//   name   what the case does, as the page shows it (src/benchmark/tables/nan.ts's NAN_READINGS has a row of each name)
 //   kind   what the thread writes: float (an f32, stored as one and as its bits), half (a float16's bits in the low 16
 //          of a u32), flag (a u32, 1 for yes)
 //   half   the f16 shader's (enable f16: shader-f16), else the float32 one's

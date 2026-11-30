@@ -40,7 +40,7 @@ BOS = 1  # beginning-of-sequence token, also what the model emits when a story i
 # compatibility decompositions (U+32FF ㋿: Python's NFKC makes it 令和) and the first halves of their canonical
 # compositions (U+11935 U+11930: Python's NFC makes U+11938). To the library each is a starter with no decomposition,
 # which nothing composes with, so a text is normalized in the stretches between them and they are kept. Found by
-# holding every code point against the real normalizers (tests/test_tokenizer.py's T663 test, EVERY_CODE_POINT=1): a
+# holding every code point against the real normalizers (tests/unit/test_tokenizer.py's T663 test, EVERY_CODE_POINT=1): a
 # Python of a newer Unicode than 16.0 has more, which that test names.
 # T678: the Unicode of the Python the table was made against. Pyodide follows the latest Python (the second rule of
 # AGENTS.md), so a Pyodide on a newer Unicode reads the characters it adds otherwise than the library, and CI's full test
@@ -314,7 +314,7 @@ def pretokenize(text, pattern):
     "gpt4o" is GPT-4o's (o200k's, T256: Phi-4 mini's and kanana-2's), Tekken's with a contraction after each word,
     whatever its case, and numbers up to three at a time (GptFourClasses):
         [^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+
-    All nine are checked against the real patterns in tests/test_bytebpe.py and tests/test_llama3.py.
+    All nine are checked against the real patterns in tests/unit/test_bytebpe.py and tests/unit/test_llama3.py.
     """
     if pattern in STAGES:
         table, stages = STAGES[pattern]
@@ -448,7 +448,7 @@ SETTINGS = {"tokenizer_kind": "kind", "nfkc": "nfkc", "nfc": "nfc", "pretokenize
             "ignore_merges": "ignore_merges", "collapse": "collapse", "unknown": "unknown", "lowercase": "lowercase",
             "prefixed": "prefixed", "spaced": "spaced", "breaks": "breaks", "replaced": "replaced", "stripped": "stripped"}
 # T258: the whitespace an added token with lstrip or rstrip takes in with it (the real tokenizers' char::is_whitespace,
-# Unicode's White_Space: str.isspace less \x1c to \x1f, which tests/test_stripped.py holds this to)
+# Unicode's White_Space: str.isspace less \x1c to \x1f, which tests/unit/test_stripped.py holds this to)
 WHITE_SPACE = "\x09\x0a\x0b\x0c\x0d \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
 
 

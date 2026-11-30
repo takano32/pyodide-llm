@@ -221,7 +221,7 @@ def made_up(name, settings, positions=80):
 
 # ----------------------------------------------------------------------------------------------------- the fixture
 # T534 (the form of ssig33/pyodide-llm's 3a038d25): transformers' logits of tests/made_up.py's own Qwen3.5s, written to
-# tests/fixtures/qwen35-logits.json, which tests/test_qwen35.py holds the engine to without PyTorch. The models are
+# tests/fixtures/qwen35-logits.json, which tests/unit/test_qwen35.py holds the engine to without PyTorch. The models are
 # test_qwen35.py's (made_up.qwen35_model() with these settings, under the names transformers' Qwen3_5ForCausalLM
 # reads), and the tokens are its TOKENS: the test makes the same tensors of the same seed and reads the settings and
 # the tokens from the fixture.

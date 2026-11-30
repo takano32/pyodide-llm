@@ -226,7 +226,7 @@ def test_a_step_with_the_three_may_go_to_the_gpu(llama, monkeypatch, settings, o
     GPU (a presence penalty alone passed both pytest and smoke with on_cpu left out of it). T359.7: who says so is the
     part that hands the steps over (ExternalForward's gpu_steps(), by Sampling.beyond()): here it is that part's,
     around a stand-in for forward.js's engine. T546: SAMPLE has a top-k, min-p and the presence penalty too (a rule it
-    has not: tests/test_sampling.py's WithARuleMore)."""
+    has not: tests/unit/test_sampling.py's WithARuleMore)."""
     asked = []
 
     class Engine:

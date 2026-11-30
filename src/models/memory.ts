@@ -45,7 +45,7 @@ export function modelBytes(entry: Weighed, keeps = true): number | undefined {
 // T98: a model converted in the page can keep its weights in six bits instead of eight: 24 bytes and a scale per
 // group of 32 against 32 and a scale, 7/9 of the size, at +1 to +3.4% of perplexity (measured on eight models), and
 // slower on one thread (the groups are widened as they are read). So it is taken where int8 does not fit.
-// (T628.3: of Python's bytes of each, written by python_facts.py)
+// (T628.3: of Python's bytes of each, written by scripts/python_facts.py)
 export const SIX_OF_EIGHT = PYTHON_BYTES.int6 / PYTHON_BYTES.int8;
 // T230: a ternary model keeps its weights as they are, two bits each: 32 bytes and a scale per group of 128 (T533: a
 // float16, 2 bytes), against int8's 128 bytes and four scales, with no loss at all (int8 is the same weights widened)

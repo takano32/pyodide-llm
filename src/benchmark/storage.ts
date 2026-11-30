@@ -1,6 +1,6 @@
 // The sections "Storage" (T137) and "Line" (T118).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
-// (T643.11: each asks its worker and hands the answers to src/bench/storage.ts's tables)
+// (T643.11: each asks its worker and hands the answers to src/benchmark/tables/storage.ts's tables)
 import { MODELS } from "../models.ts";
 import type { Remote } from "../models.ts";
 import { storageNone, storageResult, lineResult } from "../bench.ts";

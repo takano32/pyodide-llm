@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 from tree import python_folder
 sys.path.insert(0, python_folder(ROOT))
-sys.path.insert(0, str(ROOT / "scripts"))  # convert_hf.py, python_facts.py, quantize.py
+sys.path.insert(0, str(ROOT / "scripts"))  # scripts/convert_hf.py, scripts/python_facts.py, scripts/quantize.py
 sys.path.insert(0, str(ROOT))
 
 # tmp_path lives under the system's temporary directory, which on the development machine is a tmpfs, that is memory

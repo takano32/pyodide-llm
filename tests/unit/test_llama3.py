@@ -284,7 +284,7 @@ def test_a_yarns_factor_and_original_context_are_those_transformers_makes(said, 
 
 def test_a_yarn_a_family_makes_of_its_own_names_is_left_as_it_makes_it():
     """T541: a PLaMo 3's model reads its own flat keys, not transformers' rope_parameters: no original context is
-    put in where its initial_context_length is null (tests/test_plamo3.py's REFUSED refuses it)."""
+    put in where its initial_context_length is null (tests/unit/test_plamo3.py's REFUSED refuses it)."""
     from test_plamo3 import plamo3_model
     _, config = plamo3_model()
     scaling = normalize({**config, "rope_scaling_factor": 4.0, "initial_context_length": None})["rope_scaling"]

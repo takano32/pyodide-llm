@@ -157,7 +157,7 @@ def made_up(directory):
     print(f"page: made-up long text: {len(long_prompt)} tokens, rows of {len(wanted)} positions of it and of {len(wrote) - 1} written after it")
     # T374.4: and a small ternary model as the 27B is published, for a dry run of the two conversions (`convert` here and
     # of tests/page-27b.ts), which no other stage of the dry run reaches: a folder with the original's config.json and
-    # tokenizer and a GGUF of each ternary type beside them (tests/test_ternary.py's made-up Qwen3: the same values
+    # tokenizer and a GGUF of each ternary type beside them (tests/unit/test_ternary.py's made-up Qwen3: the same values
     # in both files, as the 27B's two files hold the same model)
     from test_gguf import unigram
     from test_ternary import bonsai

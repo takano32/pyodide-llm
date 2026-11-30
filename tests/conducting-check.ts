@@ -9,7 +9,7 @@
 //
 //   node tests/conducting-check.ts
 //
-// What this does not see: the real conduct (the tools themselves run it; tests/test_conducting.py runs the Python
+// What this does not see: the real conduct (the tools themselves run it; tests/unit/test_conducting.py runs the Python
 // answerers with it).
 import assert from "node:assert/strict";
 import fs from "node:fs";
