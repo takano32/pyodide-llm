@@ -43,7 +43,7 @@ import struct
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "src" / "python"))
 from convert import conduct  # noqa: E402
 from convert.families import FAMILIES, titles  # noqa: E402

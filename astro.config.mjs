@@ -9,7 +9,7 @@ import { defineConfig } from "astro/config";
 // development server (it served the archives of its start, and said nothing). Under 0.1 s: made whole every time.
 // (by where this file is, whatever folder astro is called from)
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PYTHON = path.join(ROOT, "src", "python");
-const archives = () => execFileSync("python3", [path.join(ROOT, "python_archive.py")], { stdio: ["ignore", "ignore", "inherit"] });
+const archives = () => execFileSync("python3", [path.join(ROOT, "scripts/python_archive.py")], { stdio: ["ignore", "ignore", "inherit"] });
 const pythonArchives = () => ({
   name: "python-archives",
   buildStart: archives,

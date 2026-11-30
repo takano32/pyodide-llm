@@ -88,7 +88,7 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
 // T650.1: a translation's model and shortlist are the files fetch_translations.py fetches, at the lengths its table MODELS
 // says they unpack to (the worker downloads by bytes: a wrong one stops the load); every translation has its shortlist
 {
-  const table = fs.readFileSync(new URL("../fetch_translations.py", import.meta.url), "utf8");
+  const table = fs.readFileSync(new URL("../scripts/fetch_translations.py", import.meta.url), "utf8");
   const sizes = new Map();
   let folder;
   for (const line of table.split("\n")) {

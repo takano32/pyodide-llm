@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 # the format and the arithmetic are shared with the converter, which also writes int8 directly
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src" / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
 from llama2_convert import Writer  # noqa: E402
 from llm import dtype_of, file_size, placed, tensor_rows  # noqa: E402
 

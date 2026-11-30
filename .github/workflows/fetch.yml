@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --quiet numpy
-          python python_facts.py
+          python scripts/python_facts.py
 
       # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and Chromium

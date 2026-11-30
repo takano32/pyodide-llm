@@ -38,7 +38,7 @@ const ARCHIVES = { "engine.zip": "llm", "converter.zip": "llama2_convert" };
 
 /** python_archive.py of this tree: the archives of a folder of sources, written into another */
 function build(sources, out) {
-  execFileSync(python, [path.join(root, "python_archive.py"), sources, out], { stdio: ["ignore", "pipe", "inherit"] });
+  execFileSync(python, [path.join(root, "scripts", "python_archive.py"), sources, out], { stdio: ["ignore", "pipe", "inherit"] });
   return Object.fromEntries(Object.keys(ARCHIVES).map((name) => [name, fs.readFileSync(path.join(out, name))]));
 }
 
@@ -175,7 +175,7 @@ const made = build(tree.python(), path.join(work, "tree"));
     "astro.config.mjs has no plugin that makes the archives when a build or the development server starts");
   // the build's own scripts find the sources where they are: run with no arguments from another folder, each gets past
   // its imports to its missing argument (tests/test_convert_hf.py imports the converter itself, by pytest's path)
-  for (const script of ["convert_hf.py", "quantize.py"]) {
+  for (const script of ["scripts/convert_hf.py", "scripts/quantize.py"]) {
     const said = spawnSync(python, [path.join(root, script)], { cwd: work, encoding: "utf8", env: { ...process.env, PYTHONPATH: "", PYTHONDONTWRITEBYTECODE: "1" } }).stderr;
     assert.ok(/IndexError/.test(said) && !/ModuleNotFoundError|ImportError/.test(said), `${script} does not find the Python it imports: ${said.trim().split("\n").pop()}`);
   }

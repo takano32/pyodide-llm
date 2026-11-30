@@ -97,7 +97,7 @@ jobs:
       # T628.8: src/models.ts reads Python's facts (python_facts.py writes src/runtime/built/facts/, which no checkout has)
       - run: |
           python3 -m pip install --quiet numpy
-          python3 python_facts.py
+          python3 scripts/python_facts.py
       - id: plan
         env:
           CANDIDATES: ${{ inputs.candidates }}

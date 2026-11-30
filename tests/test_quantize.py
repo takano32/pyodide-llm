@@ -18,7 +18,7 @@ def quantized(tmp_path, **overrides):
     config, weights = synthetic_weights(**overrides)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(pack_checkpoint(config, weights))
-    subprocess.run([sys.executable, str(ROOT / "quantize.py"), str(source), str(target)], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
     tokenizer = pack_tokenizer(tiny_vocab(config["vocab_size"]))
     return config, weights, Llama(target.read_bytes(), tokenizer, dtype="int8"), target
 

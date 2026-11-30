@@ -48,7 +48,7 @@ def archive(sources, window, package):
 
 
 def main(sources="src/python", out="src/runtime/built"):
-    here = Path(__file__).resolve().parent
+    here = Path(__file__).resolve().parent.parent
     sources, out = (here / sources).resolve(), (here / out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     for name, (window, package) in ARCHIVES.items():

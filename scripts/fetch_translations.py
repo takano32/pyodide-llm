@@ -26,7 +26,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "tests"))
 from fetching import download  # noqa: E402 (the tools' one way to fetch a file: asked again, its length held)
 

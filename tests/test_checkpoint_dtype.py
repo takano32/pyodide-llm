@@ -17,7 +17,7 @@ def build(tmp_path, **config):
     checkpoint = pack_checkpoint(config, weights)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(checkpoint)
-    subprocess.run([sys.executable, str(ROOT / "quantize.py"), str(source), str(target)], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
     return checkpoint, target.read_bytes()
 
 

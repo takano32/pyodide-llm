@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src" / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
 from llama2_convert import (Arrays, Safetensors, Shards, bfloat16, checkpoint_form, checkpoint_header, checkpoint_size,  # noqa: E402
                             convert_weights, family_of, normalize)
 # (parts, read as the parts read one another: the window does not hand them out)

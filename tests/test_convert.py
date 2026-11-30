@@ -51,7 +51,7 @@ def test_int8_is_what_quantize_makes_of_float32(tmp_path, config):
     tensors, published = hugging_face(config, weights, shared)
     source, target = tmp_path / "model.f32", tmp_path / "model.bin"
     source.write_bytes(pack_checkpoint(config, weights))
-    subprocess.run([sys.executable, str(ROOT / "quantize.py"), str(source), str(target)], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "quantize.py"), str(source), str(target)], check=True)
     int8 = converted(Safetensors(reader(safetensors_file(tensors))), published, "int8", piece=700)
     assert int8 == target.read_bytes()
     assert checkpoint_dtype(struct.unpack_from("<7i", int8, 0), len(int8)) == "int8"
