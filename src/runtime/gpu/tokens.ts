@@ -6,7 +6,7 @@ import { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, within, buffer, uniform
   pipelineOf, bind, dispatch, widestHead } from "./device.ts";
 import { tablesOf } from "./weights.ts";
 import { GROUP, BLOCK_PACKINGS } from "../shaders/common.ts";
-import { flashVecSplits } from "../shaders/attention.ts";
+import { flashVecSplits } from "../shaders/attentionvec.ts";
 import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, fusedParams } from "../shaders/fused.ts";
 import { STATE_NOT_FINITE, STATE_BYTES, SAMPLING_BYTES, OUTLIERS_MOST, outliersOf } from "../shaders/run.ts";
 import { perLayerParams, softcapParams } from "../shaders/steps.ts";

@@ -31,11 +31,12 @@ import { SUPERBLOCKS, IQ_WORDS, CODEBOOK_BYTES } from "./shaders/superblocks.ts"
 import { REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE, tfjsTile, ternaryValues, dp4a,
   promptForms, quantizedLikeCpu, TILED_LINE, tiledOff } from "./shaders/prompt.ts";
 import { QUANTIZE, WIDEN_SIX_WORKGROUP, WIDEN_SIX, sixDispatch, sixValues, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE,
-  SWIGLU, GELU, RMSNORM_ADD, GEGLU, SHORT_CONV, CONV_STATE,
-  DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, DELTA_THREADS, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP, GEGLU_ERF, HEAD_GATE, perLayerParams, softcapParams, normParams } from "./shaders/steps.ts";
-import { FLASH_Q_TILE, flashShape, flashParams, flashTile, FLASH_VEC_KV_TILE, FLASH_VEC_LANES, flashVecShape, flashVecSplits,
-  flashVecPartsBytes, flashVecParams, flashVec, flashVecReduce, TOKEN_ATTENTION_PAST, TOKEN_ATTENTION_STEEP,
+  SWIGLU, GELU, RMSNORM_ADD, GEGLU, SCALE, PER_LAYER_INPUTS, SOFTCAP, GEGLU_ERF, perLayerParams, softcapParams, normParams } from "./shaders/steps.ts";
+import { SHORT_CONV, CONV_STATE, DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, DELTA_THREADS, OUTPUT_GATE, HEAD_GATE } from "./shaders/stateful.ts";
+import { FLASH_Q_TILE, flashShape, flashParams, flashTile, TOKEN_ATTENTION_PAST, TOKEN_ATTENTION_STEEP,
   TOKEN_ATTENTION_PEAK, tokenAttentionData, tokenAttentionOff, promptAttentionData, promptAttentionOff } from "./shaders/attention.ts";
+import { FLASH_VEC_KV_TILE, FLASH_VEC_LANES, flashVecShape, flashVecSplits,
+  flashVecPartsBytes, flashVecParams, flashVec, flashVecReduce } from "./shaders/attentionvec.ts";
 import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE,
   fusedDp4aMatVec, fusedParams } from "./shaders/fused.ts";
 import { ORT_MATVEC_ROWS, mulMatVec, ortMatVec, TERNARY_SUMS_MATVEC, TERNARY_TABLE_MATVEC } from "./shaders/matvec.ts";

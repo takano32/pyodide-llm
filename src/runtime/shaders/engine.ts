@@ -18,9 +18,10 @@
 // forms again and weighs a model on the GPU alone again (T148, T156), as a changed character of a text does. The order
 // is: the texts, then each maker's rows together (T379.2, the deployment that changed the texts: until then the makers
 // of each value of subgroups stood together, as the key had walked them since T366).
-import { QUANTIZE, WIDEN_SIX, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, SWIGLU, GELU, RMSNORM_ADD, GEGLU, SHORT_CONV, CONV_STATE, DELTA_GATES, DELTA_CONV,
-  DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP, GEGLU_ERF, HEAD_GATE } from "./steps.ts";
-import { flashTile, flashVec, flashVecReduce } from "./attention.ts";
+import { QUANTIZE, WIDEN_SIX, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, SWIGLU, GELU, RMSNORM_ADD, GEGLU, SCALE, PER_LAYER_INPUTS, SOFTCAP, GEGLU_ERF } from "./steps.ts";
+import { SHORT_CONV, CONV_STATE, DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, HEAD_GATE } from "./stateful.ts";
+import { flashTile } from "./attention.ts";
+import { flashVec, flashVecReduce } from "./attentionvec.ts";
 import { TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE, fusedDp4aMatVec, FUSED_INPUTS, FUSED_OUTPUTS } from "./fused.ts";
 import { EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, TAKE_OUTLIERS, TERNARY_COLUMNS, embedBlocks } from "./run.ts";
 import { SAMPLE } from "./sample.ts";

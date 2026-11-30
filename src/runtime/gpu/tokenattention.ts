@@ -5,8 +5,8 @@
 import { STORAGE, COPY_DST, COPY_SRC, stopping, within, isLate, buffer, uniform, readBack, validated, pipelineOf, bind, dispatch, whyOf } from "./device.ts";
 import { LINE, threadsOf } from "./forms.ts";
 import { MOST_PASSES, pairedMs } from "./timing.ts";
-import { flashVecShape, flashVecSplits, flashVecPartsBytes, flashVecParams, flashParams, tokenAttentionData,
-  tokenAttentionOff } from "../shaders/attention.ts";
+import { flashParams, tokenAttentionData, tokenAttentionOff } from "../shaders/attention.ts";
+import { flashVecShape, flashVecSplits, flashVecPartsBytes, flashVecParams } from "../shaders/attentionvec.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import type { Model, Pass } from "./device.ts";
 import type { FlashVecShape } from "../shaders/attention.ts";

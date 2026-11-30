@@ -11,7 +11,6 @@
 - T703 [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 未着手
 - T704 [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 未着手
 - T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 未着手
-- T706 [整理][文書] 肥大化した `docs/tasks/Txx.md` の `Txx.yy.md` 分割と 800 行超ソース 4 本の分割 — 進行中
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -74,9 +73,6 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 
 ### T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
 - 中身: フラットに並んでいる単体テスト・静的検査・ブラウザ E2E・ベンチ・モデル生成・CI 道具を `tests/{unit,checks,browser,bench,tools,fixtures}/` 等へ整理し、`tests/suite.sh` と各ワークフローの呼び出しパスを揃える。
-
-### T706 [整理][文書] 肥大化した `docs/tasks/Txx.md` の `Txx.yy.md` 分割と 800 行超ソース 4 本の分割 — 状態: 進行中（2026-11-30: `ledger.py` の `Txx.yy.md` 対応と `engine/tokenizer.py` → `pretokenize.py` 分割を完了。残りは TS 3 ファイル: `shaders/steps.ts`・`shaders/attention.ts`・`forward/engine.ts`）
-- 中身: (1) `docs/tasks/` のサブフォルダ分類は行わずフラットを維持し、子タスクが多い大きい `Txx.md` のみ必要に応じて `Txx.yy.md` へ分割できるよう `tests/ledger.py` を対応させる。(2) 目安（800 行 / 50 KB）を超過している `src/python/engine/tokenizer.py`（897 行）・`src/runtime/shaders/steps.ts`（855 行）・`src/runtime/shaders/attention.ts`（846 行）・`src/runtime/forward/engine.ts`（52 KB）を責務ごとに分割する。
 
 ## 候補（採否未定）
 
