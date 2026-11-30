@@ -93,7 +93,7 @@ function heardReady(data: Ready) {
     benchBegan();
     worker.postMessage({ type: "bench", model: weighed(model), load: loads,
       // T214: where the browser does not say its memory, the round without the kernels is a row that says why
-      rounds: roundsHere(benchmark === "full" ? FULL_ROUNDS : ROUNDS, (navigator as Navigator & { deviceMemory?: number }).deviceMemory), prompt: model.prompt || "Once upon a time", steps: 64 });
+      rounds: roundsHere(benchmark === "full" ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory), prompt: model.prompt || "Once upon a time", steps: 64 });
   }
   showSettings();
   // T556: a model that answers in a format has its answers drawn as Markdown: its libraries are taken now (once a visit),

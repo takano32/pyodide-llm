@@ -20,7 +20,7 @@ export const benchmark = parameters.get("bench");
 // whole number of positions), over its entry's: the worker reads it no longer than the model's own and its memory hold
 const contextSaid = contextAsked(parameters.get("context"));
 export const weighed = <Of extends Model>(entry: Of) => {
-  const dtype = weightsFor(entry, parameters.get("bits"), (navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+  const dtype = weightsFor(entry, parameters.get("bits"), navigator.deviceMemory);
   const said = { ...(dtype ? { dtype } : {}), ...(entry.hf && contextSaid !== undefined ? { max_seq_len: contextSaid } : {}) };
   return Object.keys(said).length ? { ...entry, conversion: { ...entry.conversion, ...said } } : entry;
 };

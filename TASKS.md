@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T716 [運用][遠隔試験] CI（`Deploy to GitHub Pages`・`Browsers`）の失敗 2 件を修正する — 未着手
 - T717 [運用][遠隔試験] `tests/types.ts` の `ANY_MOST` を 0 へ引き下げ、CI へ `ruff` / `pyright` を常時組み込む — 未着手
 - T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 未着手
 - T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 未着手
@@ -22,9 +21,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T716 [運用][遠隔試験] CI（`Deploy to GitHub Pages`・`Browsers`）の失敗 2 件を修正する — 状態: 未着手
-- 中身: (1) T714 で `navigator.deviceMemory` の `as any` を外したことで `tests/bench/rounds.ts:88` の正規表現チェックが落ち `Deploy to GitHub Pages` が失敗しているため、チェックと `src/page/` 側の参照を整合させる。(2) `Browsers` ワークフロー全 5 OS で失敗している `tests/kernels-in-browser.ts` の `TypeError: k.mul_mat_vec_t2 is not a function` の原因を特定し修正する。
 
 ### T717 [運用][遠隔試験] `tests/types.ts` の `ANY_MOST` を 0 へ引き下げ、CI へ `ruff` / `pyright` を常時組み込む — 状態: 未着手
 - 中身: T714 で `src/` 内の `any` が 0 箇所になったのに合わせて `tests/types.ts` の `ANY_MOST` を `3` から `0` へ引き下げる。あわせて `.github/workflows/deploy.yml` と `.github/workflows/tests.yml` に `ruff`・`pyright` の導入を追加し、`tests/suite.sh` 経由で CI でも Python の Lint・型検査を常時実行する。

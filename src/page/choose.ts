@@ -175,7 +175,7 @@ function chooseSelected() {
 /** A model chosen (`kept`: the browser kept it, and nothing is fetched): asked for first where choosing.ts says so,
  * then the page's model, its address, its settings, and the worker's load. */
 function chooseModel(chosen: Model, kept: boolean) {
-  const asked = askedFirst(weighed(chosen), kept, (navigator as Navigator & { deviceMemory?: number }).deviceMemory, keepsHere);
+  const asked = askedFirst(weighed(chosen), kept, navigator.deviceMemory, keepsHere);
   if (asked && !confirm(asked)) {
     select.value = model.id;
     return;

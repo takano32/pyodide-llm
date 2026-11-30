@@ -154,7 +154,7 @@ async function inPageBlocks({ plain, relaxed, plain64, relaxed64, model, address
       kernel(outs, xq, xs, w, tab, n, 0, ROWS, TOKENS, os, frame, type, ...more);
       return same(F.subarray(outs / 4, (outs + TOKENS * os) / 4), all);
     }];
-    await check(`matmul_sb, ${name}`, ...token(k.matmul_sb));
+    await check(`matmul_sb, ${name}`, ...token(k.mul_mat_vec_sb));
     const values = m.values(name, raw, 0, n, 1, books);
     await check(`sb_row, ${name}`, () => k.sb_row(floatsAt, w, tab, n, type), () => {
       F.fill(-7, floatsAt / 4, floatsAt / 4 + n);
@@ -162,9 +162,9 @@ async function inPageBlocks({ plain, relaxed, plain64, relaxed64, model, address
       return same(F.subarray(floatsAt / 4, floatsAt / 4 + n), values);
     });
     if (r) {
-      await check(`matmul_sbr, ${name}`, ...token(r.matmul_sbr));
-      await check(`matmul_sbr_tile, ${name}`, ...tile(r.matmul_sbr_tile));
-      if (signed) await check(`matmul_sbw_tile, ${name}`, ...tile(r.matmul_sbw_tile, scratch));
+      await check(`matmul_sbr, ${name}`, ...token(r.mul_mat_vec_sb));
+      await check(`matmul_sbr_tile, ${name}`, ...tile(r.mul_mat_sb));
+      if (signed) await check(`matmul_sbw_tile, ${name}`, ...tile(r.mul_mat_sb_wide, scratch));
     }
   }
   {
@@ -365,11 +365,11 @@ async function inPage({ plain, relaxed }) {
     // the tile: five tokens a frame apart (a four and one), each its own activations
     const perToken = Array.from({ length: tokens }, (_, t) => { const at = activations(t + 1); const sc = Float32Array.from({ length: ng }, () => f(1e-2 * (1 + (next() % 1000)))); return { at, sc, expected: want(at, sc) }; });
     const setUp = () => perToken.forEach(({ at, sc }, t) => prepare(frames + t * frame, at, sc));
-    for (const name of ["matmul_t2r_tile", "matmul_t2x_tile"]) {
-      await check(name, () => r[name](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3), () => {
+    for (const [name, fn] of [["matmul_t2r_tile", "mul_mat_t2"], ["matmul_t2x_tile", "mul_mat_t2_i16"]]) {
+      await check(name, () => r[fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3), () => {
         setUp();
         F.fill(-7, outs / 4, outs / 4 + tokens * 256);
-        r[name](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3);
+        r[fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3);
         for (let t = 0; t < tokens; t++) {
           const wrong = against((i) => F[(outs + t * 1024) / 4 + i], perToken[t].expected);
           if (wrong) return `token ${t} ${wrong}`;
@@ -417,11 +417,11 @@ async function inPage({ plain, relaxed }) {
       await product7("matmul_t2r", () => r.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
       await product7("matmul_t2x", () => r.mul_mat_vec_t2_i16(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
       const perToken7 = Array.from({ length: tokens }, (_, t) => { const at = activations7(t + 1), sc = scales7(); return { at, sc, expected: want7(at, sc) }; });
-      for (const name of ["matmul_t2r_tile", "matmul_t2x_tile"]) {
-        await check(`${name} (7 groups a row)`, () => r[name](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3), () => {
+      for (const [name, fn] of [["matmul_t2r_tile", "mul_mat_t2"], ["matmul_t2x_tile", "mul_mat_t2_i16"]]) {
+        await check(`${name} (7 groups a row)`, () => r[fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3), () => {
           perToken7.forEach(({ at, sc }, t) => prepare7(frames7 + t * frame, at, sc));
           F.fill(-7, outs7 / 4, outs7 / 4 + tokens * 256);
-          r[name](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3);
+          r[fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3);
           for (let t = 0; t < tokens; t++) {
             const wrong = against((i) => F[(outs7 + t * 1024) / 4 + i], perToken7[t].expected);
             if (wrong) return `token ${t} ${wrong}`;

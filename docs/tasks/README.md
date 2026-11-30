@@ -694,3 +694,4 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T713](T713.md) [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 2026-11-30
 - [T714](T714.md) [運用][その他] `src/page/`・`src/benchmark/` の残存 `as any` を型定義へ置き換える — 2026-11-30
 - [T715](T715.md) [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 2026-11-30
+- [T716](T716.md) [運用][遠隔試験] CI（`Deploy to GitHub Pages`・`Browsers`）の失敗 2 件を修正する — 2026-12-01
