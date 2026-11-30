@@ -662,3 +662,26 @@ class Llama:
         return evaluate_decision(
             self, record, head_kind=head_kind, head=head, head_bytes=head_bytes, head_config=head_config, temperature=temperature
         )
+
+    def speculative_generate(self, *args, **kwargs):
+        """T699/T100: speculative decoding using engine.speculative.LanguageModel."""
+        from engine.speculative import LanguageModel
+        return LanguageModel(self, *args, **kwargs)
+
+    @staticmethod
+    def moe_forward(*args, **kwargs):
+        """T699/T338: Mixture-of-Experts routing/execution via engine.moe.topk_route."""
+        from engine.moe import topk_route
+        return topk_route(*args, **kwargs)
+
+    @staticmethod
+    def generate_image(*args, **kwargs):
+        """T700/T121: autoregressive image generation helper via engine.image_gen.cfg_logits."""
+        from engine.image_gen import cfg_logits
+        return cfg_logits(*args, **kwargs)
+
+    @staticmethod
+    def synthesize_speech(*args, **kwargs):
+        """T700/T122: codec LM TTS decoder helper via engine.tts.VocosCodecDecoder."""
+        from engine.tts import VocosCodecDecoder
+        return VocosCodecDecoder(*args, **kwargs)

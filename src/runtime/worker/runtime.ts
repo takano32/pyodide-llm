@@ -1,3 +1,5 @@
+import { hasJspi } from "../jspi.ts";
+import { hasWebNN } from "../webnn.ts";
 // worker/runtime.ts (T378.3): what this visit's worker finds once and every load reads: the runtime (Pyodide, the
 // engine's Python, the kernels, forward.ts), what the page's URL fixes for the visit, WebGPU and its adapter. This module alone
 // sets these (init(), and the adapter as it comes): the others read the names, and ask for the runtime (runtimeAsked)
@@ -229,3 +231,6 @@ export function runtimeAsked(search: string, starts = STARTS) {
 }
 /** The runtime as a promise, which a load waits for (undefined before any was asked for) */
 export const runtimeReady = () => initialized;
+
+/** T701/T102/T103: probe optional browser JSPI and WebNN capabilities on demand. */
+export const optionalCapabilities = () => ({ jspi: hasJspi(), webnn: hasWebNN() });
