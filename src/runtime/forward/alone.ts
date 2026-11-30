@@ -187,7 +187,7 @@ export function weightsPlace({ cpu, gpuOnly, gpu, deviceMemory = 4, eligible = f
   const room = deviceMemory >= 8 ? BOTH_ON_8 : (deviceMemory * 2 ** 30) / 2;
   if (forced && eligible) return { mode: "gpu" };
   if (cpu + gpu <= room) return { mode: "both", gpuRoom: room - cpu };
-  if (eligible && (deviceMemory >= 8 || gpuOnly! + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
+  if (eligible && (deviceMemory >= 8 || (gpuOnly ?? Infinity) + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
   return { mode: "cpu", gpuRoom: room - cpu };
 }
 
@@ -221,15 +221,15 @@ export const cpuReadBytes = (size: number, stored: string) => {
  * (with cpuReadBytes, T232's estimate: as fast as the same weights of int8). */
 export const cpuOf = (cpu: CpuSpeed | undefined, stored: string): CpuSpeed | undefined => {
   const times = packingOf(stored)?.gpu?.as === "ternary" ? cpu?.ternary : undefined;
-  if (!times) return cpu;
-  return { ...cpu, ...(times.token! > 0 && cpu!.GBps ? { GBps: cpu!.GBps * times.token! } : {}),
-    ...(times.prompt! > 0 && cpu!.promptGMACs ? { promptGMACs: cpu!.promptGMACs * times.prompt! } : {}) };
+  if (!times || !cpu) return cpu;
+  return { ...cpu, ...(typeof times.token === "number" && times.token > 0 && cpu.GBps ? { GBps: cpu.GBps * times.token } : {}),
+    ...(typeof times.prompt === "number" && times.prompt > 0 && cpu.promptGMACs ? { promptGMACs: cpu.promptGMACs * times.prompt } : {}) };
 };
 export function aloneVerdict({ size, layerWeights, cpu = {}, gpu = {}, usage = USAGE_UNKNOWN }:
   { size: number; layerWeights: number; cpu?: CpuSpeed; gpu?: { stepMs?: number; promptMs?: number }; usage?: Usage }) {
   const parts: [number, number, number][] = [];
-  if (cpu.GBps! > 0 && gpu.stepMs! > 0) parts.push([usage.written, size / (cpu.GBps! * 1e6), gpu.stepMs!]);
-  if (cpu.promptGMACs! > 0 && gpu.promptMs! > 0) parts.push([usage.prompt, layerWeights / (cpu.promptGMACs! * 1e6), gpu.promptMs!]);
+  if (typeof cpu.GBps === "number" && cpu.GBps > 0 && typeof gpu.stepMs === "number" && gpu.stepMs > 0) parts.push([usage.written, size / (cpu.GBps * 1e6), gpu.stepMs]);
+  if (typeof cpu.promptGMACs === "number" && cpu.promptGMACs > 0 && typeof gpu.promptMs === "number" && gpu.promptMs > 0) parts.push([usage.prompt, layerWeights / (cpu.promptGMACs * 1e6), gpu.promptMs]);
   const onCpu = parts.reduce((sum, [n, ms]) => sum + n * ms, 0), onGpu = parts.reduce((sum, [n, , ms]) => sum + n * ms, 0);
   return { cpuFaster: parts.length > 0 && onCpu < BETTER * onGpu, cpu: onCpu, gpu: onGpu };
 }

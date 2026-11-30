@@ -9,15 +9,18 @@ import type { AttentionLengths, AttentionRow, GpuCeilings, LayerStepsFound, Step
 // the ! below)
 
 // T202: a time of layerSteps() in ms (undefined where it failed or is not a positive number)
-const stepMs = (one: Timing | undefined): number | undefined => (one && !one.error && Number.isFinite(one.ms) && one.ms! > 0 ? one.ms : undefined);
+const stepMs = (one: Timing | undefined): number | undefined => (one && !one.error && typeof one.ms === "number" && Number.isFinite(one.ms) && one.ms > 0 ? one.ms : undefined);
 const less = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? undefined : a - b);
 // T202: a form's layer (r: layerSteps()'s result) and its parts in ms: the steps one by one (steps) as the matrices
 // with what they write (matrices), the attention and the norms and quantizing (small); the four matrices alone
 // (alone); the chain (the layer less its steps). undefined where a part was not timed.
 function layerSplit(r: LayerStepsFound, form: StepsForm) {
   const byName = new Map(r.steps.map((one) => [one.step, one]));
-  const sum = (kinds: (string | undefined)[]) => form.steps!.filter(({ step }) => kinds.includes(byName.get(step)?.kind))
-    .reduce((total: number | undefined, { step, count }) => (total === undefined || stepMs(byName.get(step)) === undefined ? undefined : total + count * byName.get(step)!.ms!), 0);
+  const sum = (kinds: (string | undefined)[]) => (form.steps ?? []).filter(({ step }) => kinds.includes(byName.get(step)?.kind))
+    .reduce((total: number | undefined, { step, count }) => {
+      const ms = stepMs(byName.get(step));
+      return total === undefined || ms === undefined ? undefined : total + count * ms;
+    }, 0);
   const aloneRows = r.steps.filter((one) => one.kind === "alone");
   const alone = aloneRows.length && aloneRows.every((one) => stepMs(one) !== undefined) ? aloneRows.reduce((total, one) => total + one.ms!, 0) : undefined;
   const layer = stepMs(form), steps = sum(["matrix", "attention", "small"]);
@@ -47,7 +50,11 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
   const r = step.result, none = noRatios(gpu);
   const reads = !gpu.lost && ceilings && !ceilings.fallback && !ceilings.global?.unsteady ? ceilings.global?.GBps : undefined;
   const wrong = (form: StepsForm) => Boolean(check && check[form.check] && !check[form.check].ok);
-  const microseconds = (one: Timing | undefined) => (one?.error ? `failed: ${tableCell(one.error)}` : `${one?.unsteady ? "unsteady: " : ""}${stepMs(one) === undefined ? "?" : number(1000 * one!.ms!, 1)}`);
+  const microseconds = (one: Timing | undefined) => {
+    if (one?.error) return `failed: ${tableCell(one.error)}`;
+    const ms = stepMs(one);
+    return `${one?.unsteady ? "unsteady: " : ""}${ms === undefined ? "?" : number(1000 * ms, 1)}`;
+  };
   const floor = r.steps.find((one) => one.kind === "floor"), forms = r.forms.filter((form) => !form.error);
   const GBps = (took: number | undefined) => (took === undefined ? "?" : `${number(r.GB / (took / 1000))} GB/s${reads ? `, ${number((100 * r.GB) / (took / 1000) / reads)}% of the buffer's reads (${number(reads)} GB/s)` : ""}`);
   const named = forms.map((form) => `"${tableCell(form.form)}"`).join(" and ");
@@ -75,8 +82,9 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
   `| step | µs each | ${forms.map((form) => `in "${tableCell(form.form)}"${wrong(form) ? " (WRONG in the check)" : ""}, µs a layer`).join(" | ")} |`,
   `|---|---:|${forms.map(() => "---:|").join("")}`,
   ...r.steps.map((one) => `| ${tableCell(one.step)} | ${microseconds(one)} | ${forms.map((form) => {
-    const count = form.steps!.find((s) => s.step === one.step)?.count;
-    return count ? `${count} × = ${stepMs(one) === undefined ? "?" : number(1000 * count * one.ms!, 1)}` : "";
+    const count = (form.steps ?? []).find((s) => s.step === one.step)?.count;
+    const ms = stepMs(one);
+    return count ? `${count} × = ${ms === undefined ? "?" : number(1000 * count * ms, 1)}` : "";
   }).join(" | ")} |`), ""];
   for (const form of r.forms) {
     if (form.error) {
@@ -90,7 +98,7 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
       `the layer less them, what the chain costs beyond each step alone: ${signed(chain)} ms. ` +
       `The matrices alone ${signed(aloneMs)} ms (${GBps(aloneMs)}); the layer less them, ${signed(less(layer, aloneMs))} ms, is ` +
       `what fusing adds to the matrices ${signed(less(matrices, aloneMs))} + the attention ${signed(attention)} + the norms and quantizing ${signed(small)} + the chain ${signed(chain)}. ` +
-      `A dispatch of one workgroup takes ${microseconds(floor)} µs: ${form.dispatches} of them ${stepMs(floor) === undefined ? "?" : number(form.dispatches! * floor!.ms!, 2)} ms.`);
+      `A dispatch of one workgroup takes ${microseconds(floor)} µs: ${form.dispatches} of them ${stepMs(floor) === undefined || form.dispatches === undefined ? "?" : number(form.dispatches * (stepMs(floor) ?? 0), 2)} ms.`);
   }
   // T202's review: how far this run's times move. Two forms of the same matrices and attention (DP4A's) differ only in
   // their norms and quantizing, so their layers less those should come out the same; on lavapipe in CI (steady by the
