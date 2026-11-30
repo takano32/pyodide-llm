@@ -174,8 +174,8 @@ async function keepConverted(model: Remote, checkpoint: Weights, bytes: number, 
   for (const old of await keptModule!.replaced(model).catch(() => [])) await keptModule!.forget(old).catch(() => {});
   // slice() copies: the memory it comes from may grow (and so move) while an await waits
   if (checkpoint.direct) return kept ? kept.finish(manifest, vocabulary) : "the weights went to the GPU alone, and there is no file system here to keep them in as they came";
-  // (T329.2.2: and a model whose table of every layer's inputs is read from the file it is kept in as it came)
-  if (checkpoint.hole && kept) return kept.finish(manifest, vocabulary);
+  // (T329.2.2: table of every layer's inputs; T137: mirrored OPFS conversion finished directly without rewriting)
+  if (kept) return kept.finish(manifest, vocabulary);
   return keptModule!.keep(converted, manifest, (begin, end) => checkpoint.slice(begin, end), vocabulary, signal);
 }
 
@@ -350,14 +350,15 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       // (the review of T156: a model not on the GPU alone is kept from its memory, as before (keep()): the file opened
       // for it as it came goes first. Its open handle refused keep()'s, and its drop() in the finally below removed what
       // keep() wrote: every conversion of a browser with a GPU adapter was kept no more, run 36344754761)
-      if (keep && !placed.direct && !placed.hole) {
+      const keepAsIs = Boolean(keep && (placed.direct || placed.hole || (resumable && options.dtype === keptDtype)));
+      if (keep && !keepAsIs) {
         await keep.drop();
         keep = undefined;
       }
       if (remote) {
         postMessage({ type: "status", load: id, text: `${model.name}: keeping the converted model...` } satisfies Status);
-        keptAsItCame = Boolean((placed.direct || placed.hole) && keep);
-        kept = await keepConverted(model as Remote, placed, into.bytes, proxies[1], options, conversion.longest, signal, placed.direct || placed.hole ? keep : undefined);
+        keptAsItCame = keepAsIs;
+        kept = await keepConverted(model as Remote, placed, into.bytes, proxies[1], options, conversion.longest, signal, keepAsIs ? keep : undefined);
       }
     } finally {
       proxies.forEach((proxy) => proxy.destroy());

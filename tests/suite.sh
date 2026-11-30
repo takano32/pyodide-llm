@@ -280,6 +280,10 @@ page_modules() {
   # model's sizes of its header and form, footprint() with a table of kinds written in the test, and the GPU's side of
   # it (stand-ins alone; under a second)
   node tests/sizes-check.ts
+  # T102, T103, T317: JSPI / WebNN / MLX 4-bit shader unit checks
+  node tests/jspi-check.ts
+  node tests/webnn-check.ts
+  node tests/mlx4-shader-check.ts
 }
 part "unit tests of the page's modules" page_modules
 
