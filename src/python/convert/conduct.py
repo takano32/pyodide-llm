@@ -43,7 +43,8 @@
 # hand end, and joined here; and the tensors that came with a GGUF's head (its first request is 2 MiB, its head often
 # less) are fed to the conversion from here, in a few pieces, before the stream is asked for from where they end.
 import json
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
+from collections.abc import Callable
 
 from convert.conversion import Conversion
 from convert.gguf import Incomplete, gguf_weights

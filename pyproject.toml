@@ -3,12 +3,13 @@ target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E9", "F401", "F811", "F821", "F841"]
+select = ["E9", "F401", "F811", "F821", "F841", "B007", "B023", "PIE810", "SIM115", "SIM118", "UP031", "UP035", "UP045"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/python/engine/layout.py" = ["F401"]
 "tests/unit/test_document.py" = ["F811"]
 "tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
+"tests/unit/*.py" = ["B007", "B023", "SIM115", "SIM118", "UP031", "UP035", "UP045"]
 
 [tool.pyright]
 include = ["src/python", "scripts"]

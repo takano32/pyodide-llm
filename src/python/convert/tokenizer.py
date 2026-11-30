@@ -172,7 +172,7 @@ def written_out_options(tokenizer):
     sentencepiece's."""
     model = tokenizer["model"]
     vocab = model["vocab"]
-    if not model.get("byte_fallback") or not all("<0x%02X>" % byte in vocab or (byte < 0x80 and chr(byte) in vocab)
+    if not model.get("byte_fallback") or not all(f"<0x{byte:02X}>" in vocab or (byte < 0x80 and chr(byte) in vocab)
                                                   for byte in range(256)):
         raise ValueError("This tokenizer.json spells a character it lacks in a way the engine does not know.")
     if model.get("ignore_merges") or model.get("dropout") or model.get("continuing_subword_prefix") or model.get("end_of_word_suffix"):

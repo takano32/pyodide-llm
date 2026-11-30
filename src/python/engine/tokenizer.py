@@ -2,7 +2,8 @@
 import heapq
 import math
 import re
-from typing import Callable, NamedTuple, Optional
+from typing import NamedTuple
+from collections.abc import Callable
 from engine.pretokenize import *  # noqa: F401,F403
 
 class Tokenizer:
@@ -70,7 +71,7 @@ class Tokenizer:
         self.unknown = unknown
         self.ignore_merges = ignore_merges
         self.vocab, self.scores, offset = [], [], 4
-        for _, (score, piece, offset) in zip(range(vocab_size), pieces_of(data)):
+        for _, (score, piece, offset) in zip(range(vocab_size), pieces_of(data)):  # noqa: B007
             self.vocab.append(piece)
             self.scores.append(score)
         if len(self.vocab) != vocab_size:
@@ -393,10 +394,10 @@ class Kind(NamedTuple):
     decode: Callable  # (tokenizer, the token before, the token, bos) -> the token's bytes
     prefixes: bool  # sentencepiece's dummy prefix may stand before a stretch of text (prefixed and spaced say where)
     spaces: bool  # U+2581 is a space, in the text and in a special's spelling: the pieces spell it " " (T216)
-    made: Optional[Callable]  # (tokenizer) makes the kind's own index of the pieces, once
+    made: Callable | None  # (tokenizer) makes the kind's own index of the pieces, once
     # T665: (tokenizer, a stretch) -> its tokens with no control piece matched (encode()'s literal), or None: the kind
     # has no such reading (a PLaMo format's literal text is the only one asked for)
-    literally: Optional[Callable] = None
+    literally: Callable | None = None
 
 
 # the kinds a tokenizer.bin is read as (the converter's tokenizer_kind): a kind that is added is a row here and the

@@ -267,7 +267,7 @@ def _generate_with_vision_embeddings(
             prefix_ids = prefix_ids + [int(vs[0])]
             suffix_ids = [int(ve[0])] + suffix_ids
     except Exception:
-        pass
+        pass  # optional vision boundary tokens absent in this tokenizer
 
     pos = 0
     for tok in prefix_ids:

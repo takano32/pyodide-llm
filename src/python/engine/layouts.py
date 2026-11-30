@@ -1,7 +1,8 @@
 """Architecture layout tables and tensor row specifications (split from layout.py for T709)."""
 
 import math
-from typing import Callable, NamedTuple, Optional
+from typing import NamedTuple
+from collections.abc import Callable
 
 from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
 from engine.proxy import plain
@@ -347,10 +348,10 @@ class Layout(NamedTuple):
     # (the Dims) -> the tensors of the file as rows, in file order
     rows: Callable
     # the kind of its layers that keep a state in place of keys and values, where it has such layers
-    stateful: Optional[Stateful] = None
+    stateful: Stateful | None = None
     # how much of each head of q and k RoPE turns: WHOLE, PARTLY or PROPORTIONAL (the options say how many values:
     # "rotary"; T331: a local layer turns its whole head all the same), or None
-    rope: Optional[str] = WHOLE
+    rope: str | None = WHOLE
     # yarn's magnitude is in the RoPE tables the engine makes for a file that has none (rope_magnitude(); T258: and
     # longrope's attention factor, of the same place)
     yarn_magnitude: bool = False

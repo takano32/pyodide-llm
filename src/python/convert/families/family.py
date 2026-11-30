@@ -3,7 +3,8 @@
 # comparing names themselves. And what of a config.json every family reads the same way.
 import math
 from types import MappingProxyType
-from typing import Any, Callable, NamedTuple, Optional
+from typing import Any, NamedTuple
+from collections.abc import Callable
 
 import numpy as np
 
@@ -105,14 +106,14 @@ class Family(NamedTuple):
     # (config) -> how many values of each layer's heads RoPE turns, a number for every layer (a tuple), where the layers
     # differ in it: what sources() is handed as its rotary in place of the one number (T341: a Spark-X2.5's local
     # layers turn the whole head, the others a quarter of it). None: every layer the same
-    turns: Optional[Callable] = None
+    turns: Callable | None = None
     # ---- a GGUF of it (None: llama.cpp has no architecture of this name; a Mistral's says "llama")
-    gguf: Optional[str] = None
+    gguf: str | None = None
     # llama.cpp's names by Hugging Face's: (the tensors outside the layers, where a layer's go, the layer's names)
     gguf_names: Any = None
     # (key, tensors) -> config.json as the GGUF's metadata says it, by the names normalize() reads. key(name,
     # default): the value of "<architecture>.<name>"
-    gguf_config: Optional[Callable] = None
+    gguf_config: Callable | None = None
     # (config, as gguf_config made it) -> what llama.cpp stores of this family otherwise than Hugging Face (T640.3),
     # as {llama.cpp's name of a tensor: {mark: value}}: a name of gguf_names' outside the layers, or a layer's all
     # after "blk.<layer>." (attn_q.weight, a Qwen3.5's ssm_a). convert/gguf.py's MARKS says what each mark puts in the
@@ -121,10 +122,10 @@ class Family(NamedTuple):
     # (config) -> the rope_freqs table llama.cpp writes of this family's RoPE, where it writes one that is not a Llama
     # 3's scaling (T529: a Gemma 4's proportional RoPE, the pairs that do not turn divided by 1e30). The table is then
     # held to this as it streams past, whether or not the GGUF has the original's config.json beside it
-    gguf_rope_freqs: Optional[Callable] = None
+    gguf_rope_freqs: Callable | None = None
     # (config, header, which) -> the cos (which 0) or sin (1) RoPE table of a float32 or float16 file, where the
     # family's is not the one convert/plan.py's rope_table() makes (T331: a Gemma 4's, of its wide heads)
-    table: Optional[Callable] = None
+    table: Callable | None = None
     # (own, config) -> what a GGUF and the original's config.json must agree on besides what every family's must
     # (gguf_agrees()), as (what, the GGUF's, the original's): the numbers of this family that no tensor shows
     agrees: Callable = lambda own, config: []

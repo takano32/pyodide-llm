@@ -118,7 +118,7 @@ class MlxSafetensorsReader:
         for key in self.header:
             if key == "__metadata__":
                 continue
-            if key.endswith(".scales") or key.endswith(".biases"):
+            if key.endswith((".scales", ".biases")):
                 continue
             hf_key = mlx_to_hf_name(key)
             self._by_hf[hf_key] = key
@@ -169,7 +169,7 @@ def mlx_to_safetensors_bytes(raw: bytes | bytearray | memoryview, *, group_size:
     header: dict[str, dict] = {}
     chunks: list[bytes] = []
     offset = 0
-    for hf_name in reader.keys():
+    for hf_name in reader:
         arr = np.ascontiguousarray(reader.read(hf_name), dtype=np.float32)
         blob = arr.tobytes()
         header[hf_name] = {

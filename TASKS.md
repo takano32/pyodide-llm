@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 未着手
 - T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 未着手
 - T720 [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 未着手
 - T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 未着手
@@ -18,9 +17,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 状態: 未着手
-- 中身: `ruff check --select B,BLE,SIM,PERF,PIE,S,UP,I src/python scripts` で検出される 116 件（ループ変数のクロージャ束縛 `B023` 2件・デフォルト引数の関数呼び出し `B008` 7件・`open()` の with 漏れ `SIM115` 1件・`try-except-pass` `S110` 1件・import 整列 `I001`・`UP` 等）を修正し、`pyproject.toml` の有効ルールを広げる。
 
 ### T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 状態: 未着手
 - 中身: `pyproject.toml` で暫定的に無効化している `pyright` 検査（`reportAssignmentType`・`reportOptionalOperand`・`reportOptionalContextManager`・`reportOptionalMemberAccess` 等）を `src/python/engine/dtypes.py`・`layouts.py`・`generation.py`・`convert/gguf.py`・`scripts/quantize.py` 等から順に型注釈とガードを補って有効化する。

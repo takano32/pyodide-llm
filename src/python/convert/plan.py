@@ -1,5 +1,6 @@
 # The plan of a conversion: which tensor of the source goes where in the checkpoint, and what is done to it on the way.
-from typing import Callable, NamedTuple
+from typing import NamedTuple
+from collections.abc import Callable
 
 import numpy as np
 
@@ -235,7 +236,7 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
         if row.name not in sources:
             raise ValueError(f"The converter has no source for the row {row.name} of a {arch}'s checkpoint.")
         name, transform = sources[row.name]
-        of = transform if callable(transform) else lambda layer: transform
+        of = transform if callable(transform) else lambda layer, _t=transform: _t
         plan.append([(name.format(layer), of(layer)) for layer in d.layers(row.per)] if row.per else [(name, transform)])
     return plan, [row.shape for row in rows]
 

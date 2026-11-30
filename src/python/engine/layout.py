@@ -31,7 +31,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
-from typing import Callable, NamedTuple, Optional
+from typing import NamedTuple, Optional
+from collections.abc import Callable
 
 from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, DTYPES, KINDS, QUANTIZED
 from engine.proxy import plain

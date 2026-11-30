@@ -31,7 +31,7 @@ class File:
         self.path, self.f = path, None
 
     def open(self, size, header, dtype, form):
-        self.f = open(self.path, "wb")
+        self.f = open(self.path, "wb")  # noqa: SIM115 (closed in close())
         self.f.truncate(size)
 
     def write(self, offset, raw):

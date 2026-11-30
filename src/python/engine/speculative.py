@@ -8,7 +8,8 @@ Chen et al. 2023), using target.forward_many_logits(tokens, pos) when available.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Iterable, Protocol, Sequence
+from typing import Protocol
+from collections.abc import Callable, Iterable, Sequence
 
 import numpy as np
 

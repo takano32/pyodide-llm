@@ -245,7 +245,7 @@ class Stream:
                 self.pending += data[offset:offset + take]
                 if here + take == end:
                     info = self.tensors[name]
-                    read = lambda: SOURCES[info["dtype"]].read(bytes(self.pending))
+                    read = lambda _info=info: SOURCES[_info["dtype"]].read(bytes(self.pending))
                     self.factors[name] = number_of(name, tuple(info["shape"]), read)
             elif target is not None:
                 self.pending += data[offset:offset + take]
