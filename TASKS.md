@@ -7,10 +7,55 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
+- T716 [運用][遠隔試験] CI（`Deploy to GitHub Pages`・`Browsers`）の失敗 2 件を修正する — 未着手
+- T717 [運用][遠隔試験] `tests/types.ts` の `ANY_MOST` を 0 へ引き下げ、CI へ `ruff` / `pyright` を常時組み込む — 未着手
+- T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 未着手
+- T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 未着手
+- T720 [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 未着手
+- T721 [運用] `src/benchmark/` の `innerHTML` と `src/runtime/worker/runtime.ts` の空 `catch {}` を安全な処理へ改める — 未着手
+- T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 未着手
+- T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 未着手
+- T724 [運用] `src/` の non-null assertion（`!` 842箇所）と型キャスト（`as` 310箇所）の上位ファイルを削減する — 未着手
+- T725 [文書][運用] `TASKS.md` に残る完了済みシリーズの古い進行メモを `docs/agents/sessions.md` へ移設する — 未着手
+- T726 [運用] `package.json` に標準検証スクリプト（`lint`・`test`・`check`）を追加して検証手順を統一する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
+
+### T716 [運用][遠隔試験] CI（`Deploy to GitHub Pages`・`Browsers`）の失敗 2 件を修正する — 状態: 未着手
+- 中身: (1) T714 で `navigator.deviceMemory` の `as any` を外したことで `tests/bench/rounds.ts:88` の正規表現チェックが落ち `Deploy to GitHub Pages` が失敗しているため、チェックと `src/page/` 側の参照を整合させる。(2) `Browsers` ワークフロー全 5 OS で失敗している `tests/kernels-in-browser.ts` の `TypeError: k.mul_mat_vec_t2 is not a function` の原因を特定し修正する。
+
+### T717 [運用][遠隔試験] `tests/types.ts` の `ANY_MOST` を 0 へ引き下げ、CI へ `ruff` / `pyright` を常時組み込む — 状態: 未着手
+- 中身: T714 で `src/` 内の `any` が 0 箇所になったのに合わせて `tests/types.ts` の `ANY_MOST` を `3` から `0` へ引き下げる。あわせて `.github/workflows/deploy.yml` と `.github/workflows/tests.yml` に `ruff`・`pyright` の導入を追加し、`tests/suite.sh` 経由で CI でも Python の Lint・型検査を常時実行する。
+
+### T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 状態: 未着手
+- 中身: `ruff check --select B,BLE,SIM,PERF,PIE,S,UP,I src/python scripts` で検出される 116 件（ループ変数のクロージャ束縛 `B023` 2件・デフォルト引数の関数呼び出し `B008` 7件・`open()` の with 漏れ `SIM115` 1件・`try-except-pass` `S110` 1件・import 整列 `I001`・`UP` 等）を修正し、`pyproject.toml` の有効ルールを広げる。
+
+### T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 状態: 未着手
+- 中身: `pyproject.toml` で暫定的に無効化している `pyright` 検査（`reportAssignmentType`・`reportOptionalOperand`・`reportOptionalContextManager`・`reportOptionalMemberAccess` 等）を `src/python/engine/dtypes.py`・`layouts.py`・`generation.py`・`convert/gguf.py`・`scripts/quantize.py` 等から順に型注釈とガードを補って有効化する。
+
+### T720 [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 状態: 未着手
+- 中身: 方針「JavaScript はなるべく使わない」に沿って、`tests/gpu-check/harness.js`（755行 / 59KB）と `tests/gpu-check/no-device/index.js` を `.ts` 化する。あわせて `tsconfig.sw.json` の `"noImplicitAny": false` を外し、`public/coi.js` に JSDoc 型注釈を補って型検査を厳格化する。
+
+### T721 [運用] `src/benchmark/` の `innerHTML` と `src/runtime/worker/runtime.ts` の空 `catch {}` を安全な処理へ改める — 状態: 未着手
+- 中身: `src/benchmark/section.ts:34` のテンプレート文字列による `innerHTML` 生成を DOM API へ置き換え、`src/benchmark/run.ts` の `rendered()` 出力の安全性をテストで担保する。また `src/runtime/worker/runtime.ts:164` の空 `catch {}` に意図を明示したエラー処理またはログを加える。
+
+### T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 状態: 未着手
+- 中身: T712 後に残る 800行または 50KB 超えの大型テストファイル（`tests/smoke.ts` 1,443行、`tests/kernels-in-browser.ts` 1,111行、`tests/gpu-default-check.ts` 970行、`tests/gpu-worker-parts-check.ts` 944行、`tests/gpu-part-check.ts` 933行、`tests/page-parts-check.ts` 930行、`tests/page-27b.ts` 924行、`tests/worker-sink-check.ts` 917行、`tests/worker-conduct-check.ts` 887行、`tests/unit/test_gguf.py` 889行、`tests/gguf_check.py` 804行）を責務単位に分割する。
+
+### T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 状態: 未着手
+- 中身: T705（`tests/unit/`）・T711（`tests/reference/`・`tests/make/`）の続編として、`tests/` 直下に残る `*-check.ts`・`page_*`・補助モジュール群を `tests/checks/`・`tests/page/`・`tests/lib/` 等へ段階的に整理し、`tests/suite.sh`・`tests/tree-check.ts`・各ワークフローのパスを更新する。
+
+### T724 [運用] `src/` の non-null assertion（`!` 842箇所）と型キャスト（`as` 310箇所）の上位ファイルを削減する — 状態: 未着手
+- 中身: `tests/types.ts` が報告している `src/` 内の `!`（842箇所）と `as` キャスト（310箇所）をファイル別に集計し、上位のホットスポットから型ガード・narrowing へ置き換えて実行時エラーのリスクを減らす。
+
+### T725 [文書][運用] `TASKS.md` に残る完了済みシリーズの古い進行メモを `docs/agents/sessions.md` へ移設する — 状態: 未着手
+- 中身: `TASKS.md` の「これからのタスク」直下（約 45 行）に残っている 2026-09〜10 の完了済みシリーズ（GPU の順番・Bonsai 2・リファクタリング・TypeScript・Saluki）の進行メモを `docs/agents/sessions.md` へ移設し、`TASKS.md` を現行タスクの台帳として簡潔に保つ。
+
+### T726 [運用] `package.json` に標準検証スクリプト（`lint`・`test`・`check`）を追加して検証手順を統一する — 状態: 未着手
+- 中身: `package.json` の `scripts` に `lint`（`ruff` + `pyright`）・`test`（`pytest` + `ledger --check`）・`check`（`types` + `lint` + `test`）等の共通入口を追加し、`AGENTS.md` の最小検証コマンドと揃える。
+
 
 ### GPU の順番（2026-09-26、持ち主「細かく T を分けて深く進めようや」）
 T146 → T168 → T147 → T148 → T149 → T150 → T151 → T175 → T170 → T152（T171 の設計で）→ T153 → T154 → T155 → T156 → T157。**担当（2026-09-26 の夜、持ち主「146 から 158 まで、元ネタある実装は Opus medium で、レビューは Opus xhigh」）: T146〜T157 と、T158 の点検から採番する直しの実装は、どれも Opus medium が各項の「元ネタ」（公開の最良の実装）から形を取って書く。レビューはどれも Opus xhigh（別の会話、`.claude/agents/shader-reviewer.md` の決まり。元ネタと行ごとに比べ、元ネタがあるのに自前の形なら must-fix）。**シェーダ以外（つなぎ・選び方・バッファ・ベンチの表）は、いつもどおり Opus medium が実装し Opus xhigh がレビューする**（同じ夜、持ち主「シェーダ以外はいつも通り Opus medium で実装して Opus xhigh でレビューだよ」）: T148（端末で測って GPU か CPU を選ぶ仕組み）、T156（変換の結果を GPU へ直接）、T157（ベンチの列の出し方）、ほかのタスクのシェーダでない部分。**元ネタの無いシェーダだけは Fable high が実装する**（同じ夜、持ち主「元ネタなしはやっぱ Fable high 実装…」）: 今の割り当てで当たるのは T155 の 6 ビットの広げ（llama.cpp の Q6_K とは詰め方が違う）。**WebGPU の範囲のレビューは、例外なく全部 Opus xhigh**（同じ夜、持ち主「Fable の実装でもレビューは Opus xhigh でいい」「例外なしで」「WebGPU の範囲すべてね」。違うモデルで見るほうが思い込みを共有しない: docs/notes/review-by-opus.md の懸念 1。T148 も同じで、頼みに「測り方の揺れ・熱・最初のプロンプトの短さで選び違えないか」を書く）。T153・T154 のシェーダは llama.cpp の WebGPU の `add`・`norm`・`gelu`・`rope`（MIT）が元ネタなので Opus medium。1 つのタスクに元ネタの無いシェーダが混ざるときは、そのシェーダだけ Fable high の担当に分ける。** **CPU の側の点検 T158 は T146 と並行に**（点検は Fable の max で始めて表の計測まで進んでいたので、そのまま終える。点検は実装ではない）（別の場所を触る）。**レビューは全部 Opus xhigh**（2026-09-26 の夜、持ち主「すべてのレビュー Opus xhigh でよさそう」。それまではシェーダの設計を変えるもの（T146・T147・T149〜T152）と T148 が Fable の max）。シェーダのレビューは `.claude/agents/shader-reviewer.md` の決まり（上限と比べる: GFLOPS・GB/s と式と覆す条件）で。**シェーダを書くタスク（T147・T149〜T151）の実装は Opus medium で、公開の最良の実装から形を取る**（2026-09-26 の夜、持ち主「既存実装の最高なやつパクらん？」「元ネタあるなら Opus medium でよくねーか？」。それまでは「書き起こしから Fable xhigh」だった）。読む先: llama.cpp の WebGPU バックエンド（`ggml/src/ggml-webgpu/wgsl-shaders/`、MIT。Q8_0 はうちの int8 + グループ 32 とほぼ同じ並び）、ONNX Runtime Web の `MatMulNBits`（MIT。プロンプト用の DP4A の形と生成用の形）、TensorFlow.js の WebGPU の `matmul_packed_webgpu.ts`（Apache-2.0。共有メモリのタイルの古典の形）。融合と GPU の上のサンプリング（T150〜T152）は WebLLM の runtime と llama.cpp の norm・rope・softmax。どれを取ってなぜかを各項に書き、写した行には出どころと著作権表示をコメントで残す（このリポジトリに LICENSE は無い。公開の形は持ち主に）。設計を外す危険（端末での計測の往復が増える）は、形を公開の実装から取ることで小さくする。レビューは別の会話で（決まり 1 のとおり、実装とレビューを同じ会話でしない）。ほかのタスク（T148・T152〜T157 のつなぎの部分）の実装は Opus medium。どれも AGENTS.md の方針 9（既定で GPU、端末で測って遅ければ CPU）の上で、速さは持ち主の端末で測る（CI の SwiftShader は正しさだけ）。
