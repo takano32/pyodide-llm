@@ -175,7 +175,7 @@ def test_the_dummy_prefix_is_before_every_text_or_before_none(dummy):
     """A Llama tokenizer's file prepends U+2581 to every stretch of text between two added tokens; a Gemma's to none,
     not to the first either, and what it decodes keeps a space it begins with."""
     spec, _ = written_out(dummy, not dummy)
-    (engine, options), real, vocab = engine_of(spec), real_of(spec), spec["model"]["vocab"]
+    (engine, _options), real, vocab = engine_of(spec), real_of(spec), spec["model"]["vocab"]
     specials = ("<s>", "</s>")
     for text in ("the", " the", "the</s>the", "the</s> the", "<s>the dog</s>  and", "</s>", "</s></s>the"):
         assert engine.encode(text, specials) == real.encode(text, add_special_tokens=False).ids, text

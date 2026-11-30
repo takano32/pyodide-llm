@@ -1,7 +1,7 @@
 # A StableLM (T616: Japanese StableLM 3B 4E1T, StableLM 2, transformers' model_type "stablelm"): LayerNorm (weight +
 # bias), partial RoPE (default 25% of each head), SwiGLU FFN, optional q/k/v biases (use_qkv_bias) and optional
 # parallel residual (use_parallel_residual).
-from convert.families.family import Family, f32, nothing, refuse, rotary_dim
+from convert.families.family import Family, nothing, refuse, rotary_dim
 from convert.families.gpt2 import layer_norm_agrees
 from convert.families.llama import has_bias
 

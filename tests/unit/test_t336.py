@@ -2,9 +2,8 @@
 import math
 
 import numpy as np
-import pytest
 
-from engine.pointer_head import SPECIAL, PointerHead, encode_decision, predict_decision, render_text, rows_of, to_record, user_tokens
+from engine.pointer_head import SPECIAL, PointerHead, encode_decision, predict_decision, rows_of, to_record, user_tokens
 from test_convert import safetensors_file
 
 

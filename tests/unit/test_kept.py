@@ -14,7 +14,7 @@ import pytest
 import saluki_form
 from conducting import converted, listed
 from made_up import hugging_face, synthetic_weights
-from test_gguf import QWEN35_LAYER, QWEN35_NAMES, QWEN35_WHOLE, gguf_file, q8_0_blocks, qwen35_gguf, unigram
+from test_gguf import QWEN35_LAYER, gguf_file, q8_0_blocks, qwen35_gguf, unigram
 from test_superblocks import SALUKI, SLOW, as_saluki, blocks_of
 
 import llama2_convert

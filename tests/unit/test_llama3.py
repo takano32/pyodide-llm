@@ -10,10 +10,9 @@ import numpy as np
 import pytest
 from conftest import CORPUS, TEXTS, synthetic_weights
 from made_up import unigram
-from test_convert import converted, hugging_face, reader, safetensors_file
+from test_convert import converted, hugging_face, safetensors_file
 from test_gguf import gguf_file
 
-import llama2_convert
 from llama2_convert import Arrays, Conversion, check_config, gguf_model, gguf_read, normalize, rope_table, tokenizer_json_options
 from llm import Llama, Tokenizer, pretokenize, rope_frequencies, rope_magnitude
 

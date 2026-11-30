@@ -175,9 +175,8 @@ def test_the_conversion_hands_the_template_to_the_page():
     import json
     import struct
 
-    import numpy as np
-    from conftest import pack_tokenizer, synthetic_weights, tiny_vocab
-    from test_convert import hugging_face, reader, safetensors_file
+    from conftest import synthetic_weights
+    from test_convert import hugging_face, safetensors_file
     import llama2_convert
 
     settings, weights = synthetic_weights()

@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 未着手
 - T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
 - T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 未着手
 - T713 [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 未着手
@@ -17,9 +16,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 状態: 未着手
-- 中身: TypeScript 側の `strict: true` と `tests/types.ts` に相当する静的検査を `src/python/`（52本）・`scripts/`（5本）・`tests/unit/`（102本）へ導入するため、`pyproject.toml` に `ruff` / 型検査設定を追加し、既存コードを整合させて CI（`tests/suite.sh` またはワークフロー）へ組み込む。
 
 ### T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 状態: 未着手
 - 中身: T705 で `tests/unit/` を分離した後に残る `tests/` 直下の 318 ファイル（`*-check.ts` 98本、補助 `.ts`/`.py`・参照実装・生成スクリプト等）を `tests/checks/`・`tests/reference/`・`tests/lib/` 等へ整理し、`tests/suite.sh`・`tests/tree-check.ts`・各ワークフローのパスを更新する。

@@ -30,7 +30,7 @@ import numpy as np
 from engine.tokenizer import BOS, SETTINGS, Tokenizer
 from engine.layout import (GELU, GELU_ERF, PARTLY, RELU2, PROPORTIONAL, Dims, FORM, file_size, form_of, linear_widths, local_layers,
                            stateful_kinds, unturned_layers)
-from engine.layers import (RMS_EPS, delta_rule, gelu, gelu_erf, head_norm, l2_heads, layernorm, partial_rope, relu2, rmsnorm, rope,
+from engine.layers import (delta_rule, gelu, gelu_erf, head_norm, l2_heads, layernorm, partial_rope, relu2, rmsnorm, rope,
                            rope_frequencies, rope_magnitude, rotate, rotated_form, rotated_widths, silu, softplus,
                            unrotate)
 from engine.kernels import load_kernels
@@ -310,7 +310,7 @@ class Llama:
         (self.dim, self.hidden_dim, self.n_layers, self.n_heads, self.n_kv_heads, self.vocab_size, self.seq_len,
          self.head_size, self.q_dim) = (dims.dim, dims.hidden_dim, dims.n_layers, dims.n_heads, dims.n_kv_heads,
                                         dims.vocab_size, dims.seq_len, dims.head_size, dims.q_dim)
-        dim, hidden_dim, n_layers = self.dim, self.hidden_dim, self.n_layers
+        dim, hidden_dim = self.dim, self.hidden_dim
         # (a negative vocabulary in the header: the classifier is a tensor of its own)
         shared_weights = dims.shared
         # the numbers of its layers that keep a state, under their kind's name: linear (T229, a Qwen3.5's
@@ -448,8 +448,6 @@ class Llama:
     def forward(self, token, pos, need_logits=True, return_hidden=False, embedding=None):
         """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
         are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
-        n_kv_heads, head_size = self.n_kv_heads, self.head_size
-        kv_mul = self.n_heads // n_kv_heads  # >1 with grouped-query attention
         if pos >= self.key_cache[0].shape[-2]:
             # room for twice as many positions (see KV_START); T331: of each layer's array, where each has one
             positions = min(max(2 * self.key_cache[0].shape[-2], pos + 1), self.seq_len)

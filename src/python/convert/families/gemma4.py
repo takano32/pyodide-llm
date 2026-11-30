@@ -157,7 +157,7 @@ def gemma4_check(config):
                                   or config["num_attention_heads"] % global_kv):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     local_check(config, lambda c: positive(c.get("rope_proportion")) and c["rope_proportion"] <= 1 and rotary(c) >= 2)
-    size, wide_size = config["head_dim"], config["global_head_dim"]
+    _size, wide_size = config["head_dim"], config["global_head_dim"]
     if not isinstance(wide_size, int) or isinstance(wide_size, bool) or wide_size <= 0 or wide_size % 2:
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
     layers, full, said = config["num_hidden_layers"], full_layers(config), shared(config)

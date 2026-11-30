@@ -1,11 +1,8 @@
 # engine/tokenizer.py: BPE / Unigram / SentencePiece tokenizer (T706: pre-tokenization & normalization split to engine/pretokenize.py).
 import heapq
+import math
 import re
-import struct
-import unicodedata
-from collections import Counter
-from typing import NamedTuple
-import numpy as np
+from typing import Callable, NamedTuple, Optional
 from engine.pretokenize import *  # noqa: F401,F403
 
 class Tokenizer:

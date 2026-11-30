@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from conftest import pack_tokenizer, synthetic_weights, tiny_vocab
+from conftest import synthetic_weights
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
 from test_external import Outside
 from test_gguf import bonsai_gguf, pq2_0_blocks, unigram, with_original

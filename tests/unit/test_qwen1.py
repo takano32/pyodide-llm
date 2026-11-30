@@ -3,7 +3,6 @@ import base64
 import math
 
 import numpy as np
-import pytest
 from conftest import pack_tokenizer, tiny_vocab
 from test_convert import converted, reader, safetensors_file
 

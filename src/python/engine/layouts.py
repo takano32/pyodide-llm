@@ -3,24 +3,16 @@
 import math
 from typing import Callable, NamedTuple, Optional
 
-from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, DTYPES, KINDS, QUANTIZED
+from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
 from engine.proxy import plain
 from engine.layout import (
     kinds_of,
-    FORM,
     form_of,
-    LINEAR,
-    linear_form,
     linear_widths,
-    CONVOLUTION,
-    convolution_form,
-    row_kind,
     kinds_form,
-    layer_list,
     wide_form,
     double_form,
     shared_form,
-    check_shared_windows,
     Stateful,
     GATED_DELTA,
     SHORT_CONVOLUTION,

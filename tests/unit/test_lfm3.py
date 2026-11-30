@@ -31,7 +31,6 @@ def _lfm3_rope(pos, head_dim, theta, partial=1.0):
 
 def _lfm3_reference(weights, cfg, tokens):
     """Independent float64 forward pass following LiquidAI/LFM3-1.7B modeling_lfm3.py."""
-    dim = cfg["hidden_size"]
     n_heads = cfg["num_attention_heads"]
     n_kv = cfg["num_key_value_heads"]
     head_dim = cfg["head_dim"]

@@ -220,7 +220,6 @@ def streamed_run(path, tokens, rounding="float32", broken=""):
     """(the model, its logits at every position) of a run of the reference over a GGUF's tokens."""
     from unittest import mock
 
-    import llm
     from reference_27b import Source, Streamed
     conductor = Conductor()
     with mock.patch("engine.model.Tokenizer", lambda *arguments, **named: None):  # (forward() needs none; and no other test is left without one)

@@ -9,7 +9,7 @@ import pytest
 from conftest import detokenize
 from engine.pfml import EASY_ALIAS, EASY_JAPANESE, LANGUAGES, mark, pfml_pieces, pfml_tokens
 from engine.tokenizer import Tokenizer
-from test_plamo_tokenizer import CONTROLS, NORMAL, jsonl, tokenizer_of
+from test_plamo_tokenizer import CONTROLS, NORMAL, tokenizer_of
 
 # (bos and msg are CONTROLS' already, and <|plamo:begin_, a control piece of the real vocabulary as :plamo|> is)
 MARKS = [mark(name) for name in ("tag", "key", "val", "index", "item")] + [":plamo|>"]

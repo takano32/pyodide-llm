@@ -170,8 +170,6 @@ def test_conduct_on_state_and_midstream_resume_bit_exact():
     tensors, config = hugging_face(settings, weights, False)
     st = safetensors_file(tensors)
     cfg_text = json.dumps(config)
-    from conftest import pack_tokenizer, tiny_vocab
-    tok_bytes = pack_tokenizer(tiny_vocab(config["vocab_size"]))
     # Build minimal tokenizer.json
     vocab_map = {f"t{i}": i for i in range(config["vocab_size"])}
     tok_json = json.dumps({

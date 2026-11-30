@@ -2,7 +2,7 @@
 import pytest
 
 from engine.model import Llama
-from engine.plan import ACTIVATIONS, Settings, forward_plan
+from engine.plan import ACTIVATIONS
 from tests.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 

@@ -8,7 +8,7 @@ from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_we
 from made_up import qwen2, unigram  # noqa: F401 (the other tests take it from here)
 from test_convert import converted, reader, safetensors_file, streamed
 
-from llama2_convert import Safetensors, checkpoint_header, checkpoint_size, has_bias
+from llama2_convert import Safetensors, checkpoint_size, has_bias
 from llm import Llama, checkpoint_dtype, tensor_rows
 
 CONFIGS = [dict(n_kv_heads=4), dict(n_kv_heads=2), dict(n_kv_heads=1, shared=False)]

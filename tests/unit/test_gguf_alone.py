@@ -4,17 +4,15 @@
 # "llama"); and two more of llama.cpp's names of a pre-tokenizer. Each on a small made-up GGUF against what the
 # original's files give, and each with what is still refused, in the words it was refused in. The real files these were
 # held to are in docs/notes/t505-gguf-alone-2026-10-13.md.
-import json
 import struct
 
 import numpy as np
 import pytest
 from conducting import Directory, converted
-from made_up import hugging_face, safetensors_file, synthetic_weights, unigram
+from made_up import hugging_face, synthetic_weights, unigram
 from make_hf_fixture import field
 from test_gguf import EPS, fed, gguf_file, with_original
 
-import llama2_convert
 from convert import conduct
 from convert.gguf import (GGUF_IGNORE_MERGES, GGUF_NFC, GGUF_PRETOKENIZERS, NO_TABLE, gguf_read, gguf_tokenizer,
                           llama3_scaling, rope_freqs_values, sentencepiece_bpe)

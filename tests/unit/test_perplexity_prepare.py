@@ -8,7 +8,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 from conftest import synthetic_weights
 from test_convert import hugging_face, safetensors_file
 from test_gguf import unigram
