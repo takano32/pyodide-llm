@@ -7,10 +7,47 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
+- T707 [運用][遠隔試験] Dockerfile・README・Node 24 前提のコメントと回避策を Node 26 基準に揃える — 未着手
+- T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 未着手
+- T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 未着手
+- T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 未着手
+- T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
+- T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 未着手
+- T713 [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 未着手
+- T714 [運用][その他] `src/page/`・`src/benchmark/` の残存 `as any` を型定義へ置き換える — 未着手
+- T715 [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
+
+### T707 [運用][遠隔試験] Dockerfile・README・Node 24 前提のコメントと回避策を Node 26 基準に揃える — 状態: 未着手
+- 中身: `Dockerfile` のベースイメージ（`FROM node:24`）とコメント（`convert_hf.py` / `quantize.py`）、`README.md` の要件記述（`Node.js 24 LTS`）を Node 26 と現行の `scripts/` 構成へ更新する。あわせて `tests/int8-check.ts`・`tests/ternary-check.ts` 等に残る Node 24（V8 13.6）向け `--no-liftoff` 回避策や注記が Node 26（V8 14.3+）で不要か検証し、整理する。
+
+### T708 [文書][運用] ソースとテストに残る旧パスコメント（`src/bench/`・ルート `.py`・`tests/test_*.py`）を一括更新する — 状態: 未着手
+- 中身: T703〜T705 のディレクトリ整理でコメント・docstring 内に残った旧パス参照（`src/bench/` 約 30 箇所、ルート直下の `convert_hf.py`・`python_facts.py` 等約 30 箇所、`tests/test_*.py` 約 28 箇所）を現行パス（`src/benchmark/tables/`・`scripts/*.py`・`tests/unit/test_*.py`）へ揃える。
+
+### T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 状態: 未着手
+- 中身: `src/runtime/forward/engine.ts`（53,413 bytes / 759行）、`src/python/engine/layout.py`（49,415 bytes / 783行）、`src/runtime/shaders/prompt.ts`（46,970 bytes / 760行）を責務ごとに分割し、全製品ソースを 50KB・800行以下の目安へ収める（WGSL 文字列と `deviceKey()` はバイト単位で不変に保つ）。
+
+### T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 状態: 未着手
+- 中身: TypeScript 側の `strict: true` と `tests/types.ts` に相当する静的検査を `src/python/`（52本）・`scripts/`（5本）・`tests/unit/`（102本）へ導入するため、`pyproject.toml` に `ruff` / 型検査設定を追加し、既存コードを整合させて CI（`tests/suite.sh` またはワークフロー）へ組み込む。
+
+### T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 状態: 未着手
+- 中身: T705 で `tests/unit/` を分離した後に残る `tests/` 直下の 318 ファイル（`*-check.ts` 98本、補助 `.ts`/`.py`・参照実装・生成スクリプト等）を `tests/checks/`・`tests/reference/`・`tests/lib/` 等へ整理し、`tests/suite.sh`・`tests/tree-check.ts`・各ワークフローのパスを更新する。
+
+### T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 状態: 未着手
+- 中身: 800行または 50KB を超えている 14 本のテスト・検証ファイル（`tests/smoke.ts` 1,443行 / 104KB、`tests/gguf_check.py` 1,231行 / 84KB、`tests/unit/test_gguf.py` 1,146行 / 75KB、`tests/kernels-in-browser.ts` 1,111行、`tests/made_up.py` 1,040行、`tests/page-parts-check.ts` 930行 / 84KB 等）を機能・責務単位に分割し、保守性を高める。
+
+### T713 [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 状態: 未着手
+- 中身: `src/runtime/built/blockkernel_relaxed_*.wasm` 4本（各 107〜108KB）が `blockkernel_plain.wasm`（31KB）や `simdkernel_relaxed_*.wasm`（16KB）に比べ約 3〜6 倍に膨らんでいる原因（展開・重複・最適化オプション）を調べ、機能と正しさを保ったままサイズを削減する。
+
+### T714 [運用][その他] `src/page/`・`src/benchmark/` の残存 `as any` を型定義へ置き換える — 状態: 未着手
+- 中身: `src/globals.d.ts` に `Navigator.deviceMemory` や `Window.__bench` / `__ready` の型定義を補い、`src/benchmark/model.ts` と `src/page/receiver.ts` に残る `as any`（計 3 箇所）を解消して `src/` 内の型抑制をゼロにする。
+
+### T715 [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 状態: 未着手
+- 中身: T697〜T706 で配線・整理されたモジュール群（`scripts/`、`src/benchmark/tables/`、`tests/unit/`、有効化された `jspi.ts` / `webnn.ts` / `mlx.py` / `video.py` / `image_gen.py` / `tts.py` など）と現状の記述を照合し、古い構成図・ファイルパス・説明を更新する。
+
 
 ### GPU の順番（2026-09-26、持ち主「細かく T を分けて深く進めようや」）
 T146 → T168 → T147 → T148 → T149 → T150 → T151 → T175 → T170 → T152（T171 の設計で）→ T153 → T154 → T155 → T156 → T157。**担当（2026-09-26 の夜、持ち主「146 から 158 まで、元ネタある実装は Opus medium で、レビューは Opus xhigh」）: T146〜T157 と、T158 の点検から採番する直しの実装は、どれも Opus medium が各項の「元ネタ」（公開の最良の実装）から形を取って書く。レビューはどれも Opus xhigh（別の会話、`.claude/agents/shader-reviewer.md` の決まり。元ネタと行ごとに比べ、元ネタがあるのに自前の形なら must-fix）。**シェーダ以外（つなぎ・選び方・バッファ・ベンチの表）は、いつもどおり Opus medium が実装し Opus xhigh がレビューする**（同じ夜、持ち主「シェーダ以外はいつも通り Opus medium で実装して Opus xhigh でレビューだよ」）: T148（端末で測って GPU か CPU を選ぶ仕組み）、T156（変換の結果を GPU へ直接）、T157（ベンチの列の出し方）、ほかのタスクのシェーダでない部分。**元ネタの無いシェーダだけは Fable high が実装する**（同じ夜、持ち主「元ネタなしはやっぱ Fable high 実装…」）: 今の割り当てで当たるのは T155 の 6 ビットの広げ（llama.cpp の Q6_K とは詰め方が違う）。**WebGPU の範囲のレビューは、例外なく全部 Opus xhigh**（同じ夜、持ち主「Fable の実装でもレビューは Opus xhigh でいい」「例外なしで」「WebGPU の範囲すべてね」。違うモデルで見るほうが思い込みを共有しない: docs/notes/review-by-opus.md の懸念 1。T148 も同じで、頼みに「測り方の揺れ・熱・最初のプロンプトの短さで選び違えないか」を書く）。T153・T154 のシェーダは llama.cpp の WebGPU の `add`・`norm`・`gelu`・`rope`（MIT）が元ネタなので Opus medium。1 つのタスクに元ネタの無いシェーダが混ざるときは、そのシェーダだけ Fable high の担当に分ける。** **CPU の側の点検 T158 は T146 と並行に**（点検は Fable の max で始めて表の計測まで進んでいたので、そのまま終える。点検は実装ではない）（別の場所を触る）。**レビューは全部 Opus xhigh**（2026-09-26 の夜、持ち主「すべてのレビュー Opus xhigh でよさそう」。それまではシェーダの設計を変えるもの（T146・T147・T149〜T152）と T148 が Fable の max）。シェーダのレビューは `.claude/agents/shader-reviewer.md` の決まり（上限と比べる: GFLOPS・GB/s と式と覆す条件）で。**シェーダを書くタスク（T147・T149〜T151）の実装は Opus medium で、公開の最良の実装から形を取る**（2026-09-26 の夜、持ち主「既存実装の最高なやつパクらん？」「元ネタあるなら Opus medium でよくねーか？」。それまでは「書き起こしから Fable xhigh」だった）。読む先: llama.cpp の WebGPU バックエンド（`ggml/src/ggml-webgpu/wgsl-shaders/`、MIT。Q8_0 はうちの int8 + グループ 32 とほぼ同じ並び）、ONNX Runtime Web の `MatMulNBits`（MIT。プロンプト用の DP4A の形と生成用の形）、TensorFlow.js の WebGPU の `matmul_packed_webgpu.ts`（Apache-2.0。共有メモリのタイルの古典の形）。融合と GPU の上のサンプリング（T150〜T152）は WebLLM の runtime と llama.cpp の norm・rope・softmax。どれを取ってなぜかを各項に書き、写した行には出どころと著作権表示をコメントで残す（このリポジトリに LICENSE は無い。公開の形は持ち主に）。設計を外す危険（端末での計測の往復が増える）は、形を公開の実装から取ることで小さくする。レビューは別の会話で（決まり 1 のとおり、実装とレビューを同じ会話でしない）。ほかのタスク（T148・T152〜T157 のつなぎの部分）の実装は Opus medium。どれも AGENTS.md の方針 9（既定で GPU、端末で測って遅ければ CPU）の上で、速さは持ち主の端末で測る（CI の SwiftShader は正しさだけ）。
