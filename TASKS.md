@@ -10,7 +10,6 @@
 - T718 [運用][遠隔試験] `src/python/`・`scripts/` の `ruff` 潜在バグ（`B023`・`B008`・`SIM115`・`S110`・`I001`・`UP`）を解消しルールを厳格化する — 未着手
 - T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 未着手
 - T720 [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 未着手
-- T721 [運用] `src/benchmark/` の `innerHTML` と `src/runtime/worker/runtime.ts` の空 `catch {}` を安全な処理へ改める — 未着手
 - T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 未着手
 - T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 未着手
 - T724 [運用] `src/` の non-null assertion（`!` 842箇所）と型キャスト（`as` 310箇所）の上位ファイルを削減する — 未着手
@@ -29,9 +28,6 @@
 
 ### T720 [運用] 残存 JS ファイル（`tests/gpu-check/harness.js` 等）を TypeScript 化し、`tsconfig.sw.json` の `noImplicitAny` を有効化する — 状態: 未着手
 - 中身: 方針「JavaScript はなるべく使わない」に沿って、`tests/gpu-check/harness.js`（755行 / 59KB）と `tests/gpu-check/no-device/index.js` を `.ts` 化する。あわせて `tsconfig.sw.json` の `"noImplicitAny": false` を外し、`public/coi.js` に JSDoc 型注釈を補って型検査を厳格化する。
-
-### T721 [運用] `src/benchmark/` の `innerHTML` と `src/runtime/worker/runtime.ts` の空 `catch {}` を安全な処理へ改める — 状態: 未着手
-- 中身: `src/benchmark/section.ts:34` のテンプレート文字列による `innerHTML` 生成を DOM API へ置き換え、`src/benchmark/run.ts` の `rendered()` 出力の安全性をテストで担保する。また `src/runtime/worker/runtime.ts:164` の空 `catch {}` に意図を明示したエラー処理またはログを加える。
 
 ### T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 状態: 未着手
 - 中身: T712 後に残る 800行または 50KB 超えの大型テストファイル（`tests/smoke.ts` 1,443行、`tests/kernels-in-browser.ts` 1,111行、`tests/gpu-default-check.ts` 970行、`tests/gpu-worker-parts-check.ts` 944行、`tests/gpu-part-check.ts` 933行、`tests/page-parts-check.ts` 930行、`tests/page-27b.ts` 924行、`tests/worker-sink-check.ts` 917行、`tests/worker-conduct-check.ts` 887行、`tests/unit/test_gguf.py` 889行、`tests/gguf_check.py` 804行）を責務単位に分割する。

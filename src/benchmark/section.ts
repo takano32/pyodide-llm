@@ -31,9 +31,18 @@ function partOf(section: HTMLElement): Part {
   const box = document.createElement("div");
   box.className = "progress";
   box.hidden = true;
-  box.innerHTML = `<div class="bar" role="progressbar" aria-label="${title.textContent}"><div></div></div><span class="stage"></span><span class="elapsed"></span>`;
-  const progress = { box, bar: box.querySelector<HTMLElement>(".bar")!, fill: box.querySelector<HTMLElement>(".bar > div")!,
-    stage: box.querySelector<HTMLElement>(".stage")!, elapsed: box.querySelector<HTMLElement>(".elapsed")! };
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  bar.setAttribute("role", "progressbar");
+  bar.setAttribute("aria-label", title.textContent ?? "");
+  const fill = document.createElement("div");
+  bar.append(fill);
+  const stage = document.createElement("span");
+  stage.className = "stage";
+  const elapsed = document.createElement("span");
+  elapsed.className = "elapsed";
+  box.append(bar, stage, elapsed);
+  const progress = { box, bar, fill, stage, elapsed };
   const out = document.createElement("div");
   out.className = "out";
   section.append(box, out);

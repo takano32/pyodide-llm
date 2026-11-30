@@ -161,7 +161,10 @@ async function dropRemovedParts() {
       const path = new URL(request.url).pathname;
       if (REMOVED_CHECKPOINTS.some((name) => path.includes(`/models/${name}.`))) await cache.delete(request);
     }
-  } catch {}
+  } catch (error) {
+    // Best-effort cleanup of retired cached model parts; ignore storage errors.
+    console.debug("dropRemovedParts:", error);
+  }
 }
 
 async function init(search: string, starts: Starts) {
