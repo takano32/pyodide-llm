@@ -43,7 +43,7 @@ export function planned({ kinds, matrices, vectors, more: { positions, ...more }
   // (T334.1: every layer's heads and places, as forward/gpufit.ts's layerShapes says them of a model whose layers are all
   // of the model's heads: an attending layer's place among the attending layers is its place in every stack; and the
   // layers a block runs, every one)
-  Object.assign(plan, { shapes: kinds.map((_, l) => ({ head: plan.headSize, wide: false, stack: places[l], kept: places[l], reads: places[l], double: false,
+  Object.assign(plan, { shapes: kinds.map((_, l) => ({ head: plan.headSize, kvHeads: plan.kvHeads, wide: false, stack: places[l], kept: places[l], reads: places[l], double: false,
     turned: ((more.unturned as number[] | undefined) ?? []).includes(l) ? 0 : plan.turned })), blockLayers: kinds.length, valueNorm: false, perLayer: null });
   if (plan.localCos === true) Object.assign(plan, { localCos: take(CONTEXT * (head / 2) * 4), localSin: take(CONTEXT * (head / 2) * 4) });
   if (positions) plan.tokens.positions = take(CONTEXT * dim * 4);

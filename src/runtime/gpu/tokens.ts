@@ -475,7 +475,7 @@ function tokenStep(m: Model, form: TokenForm, positions: number) {
 // of its own width, and nothing of a layer that reads another's keys and values)
 async function runTokens(m: Model, dispatches: Pass[], { count, pos, state, settings, randoms, keep = false, extra }: Run) {
   const { device, plan } = m, g = m.tokens!, { cache, states } = m.block, kvRow = plan.kvHeads * widestHead(plan) * 2, idsBytes = idsBytesOf(g.most);
-  const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : plan.shapes[attending[p]].kvHeads * plan.shapes[attending[p]].head * 2);
+  const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : (plan.shapes[attending[p]].kvHeads ?? plan.kvHeads) * plan.shapes[attending[p]].head * 2);
   const layers = cache!.keys.length, stateBytes = keep && !m.plan.direct ? m.block.stateBytes : 0, stateAt = idsBytes + STATE_BYTES + 2 * layers * g.most * kvRow;
   if (pos + count > cache!.capacity) throw new Error(`positions to ${pos + count} are past the GPU's cache`);
   device.pushErrorScope("out-of-memory");
