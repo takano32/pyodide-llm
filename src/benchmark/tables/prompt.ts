@@ -5,7 +5,7 @@ import { number as fixed, threadsOf, timesFaster, noRatios, tableCell, unmeasure
 import type { Ratios, Step } from "./cells.ts";
 import type { Baseline } from "./cpu.ts";
 import type { Result } from "./sections.ts";
-import type { CpuRow, GpuCeiling, GpuCeilings, Overhead, PromptFound, PromptRow, Verdict, Verdicts } from "../runtime/contracts/benchmark.ts";
+import type { CpuRow, GpuCeiling, GpuCeilings, Overhead, PromptFound, PromptRow, Verdict, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 /** What a token costs on the GPU besides reading its weights (T135: the phones' 18 to 20 ms, T94). */
 export function overheadMarkdown(s?: Step<Overhead>): string[] {

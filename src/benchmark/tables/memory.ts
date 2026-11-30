@@ -2,8 +2,8 @@
 // page's part, src/benchmark/page-memory.ts, which holds the run itself).
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { tableCell } from "./cells.ts";
-import { MEMORY_MOST, MEMORY_PAUSE_MS, MEMORY_STEP, mib } from "../benchmark/page-memory.ts";
-import type { MemoryData } from "../benchmark/page-memory.ts";
+import { MEMORY_MOST, MEMORY_PAUSE_MS, MEMORY_STEP, mib } from "../../benchmark/page-memory.ts";
+import type { MemoryData } from "../../benchmark/page-memory.ts";
 import type { Result } from "./sections.ts";
 
 // how a run ended (the owner chose the words that do not say more than the page knows, 2026-09-27: TASKS.md T173)

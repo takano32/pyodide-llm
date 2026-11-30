@@ -99,7 +99,7 @@ console.log(`failure-check: failureOf() reads ${CASES.length} things that are th
 
 // ---- the sources: one way, and no other
 {
-  const folders = ["src/runtime", "src/page", "src/benchmark", "src/bench", "src/models", "src"];
+  const folders = ["src/runtime", "src/page", "src/benchmark", "src/models", "src"];
   const sources = [...new Set(folders.flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: folder !== "src" })
     .filter((name) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name) => `${folder}/${String(name).split(path.sep).join("/")}`)))].sort();
   assert.ok(sources.length > 100 && sources.includes("src/runtime/failure.ts") && sources.includes("src/runtime/worker/sources.ts"));

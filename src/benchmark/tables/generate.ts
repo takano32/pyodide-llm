@@ -2,7 +2,7 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, times, noRatios, tableCell, unmeasured } from "./cells.ts";
 import type { Ratios, Step } from "./cells.ts";
-import type { GenerateFound, SamplingAlone, SamplingTimed, Verdicts } from "../runtime/contracts/benchmark.ts";
+import type { GenerateFound, SamplingAlone, SamplingTimed, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 /**
  * T151: the GPU section's table of tokens generated on the GPU (src/runtime/shaders.ts's EMBED, fusedMatVec and SAMPLE: the

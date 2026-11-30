@@ -3,7 +3,7 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number as fixed, tableCell, unmeasured } from "./cells.ts";
 import type { Result } from "./sections.ts";
-import type { Answer, LineFetched, LineFound, LinePaced, StorageInfo, StorageRun } from "../runtime/contracts/benchmark.ts";
+import type { Answer, LineFetched, LineFound, LinePaced, StorageInfo, StorageRun } from "../../runtime/contracts/benchmark.ts";
 
 // the storage section of T137's stage 0 (the download it is compared with: huggingface.co from Japan, T123, T136)
 export const DOWNLOAD_MBPS = 8.3;

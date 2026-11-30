@@ -1,8 +1,8 @@
 // The model section's table of the page's own path (T184, T190): its threads, its prompts and writing, and what it warns of.
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, times, tableCell } from "./cells.ts";
-import { REASONS } from "../runtime/forward/reasons.ts";
-import type { PathCell, PathThreads, Paths } from "../runtime/contracts/messages.ts";
+import { REASONS } from "../../runtime/forward/reasons.ts";
+import type { PathCell, PathThreads, Paths } from "../../runtime/contracts/messages.ts";
 
 // what the worker answered of the page path (worker/timing.ts's timedPaths()), without the message's own keys
 export type PathsFound = Omit<Paths, "type" | "load">;

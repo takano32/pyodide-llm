@@ -2,7 +2,7 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { yes } from "./cells.ts";
 import type { Result } from "./sections.ts";
-import type { Answer, DeviceFound } from "../runtime/contracts/benchmark.ts";
+import type { Answer, DeviceFound } from "../../runtime/contracts/benchmark.ts";
 
 /** The section "This browser" from its worker's answer: the features, or what failed. */
 export function deviceResult(answer: Answer<DeviceFound>): Result<"device"> {

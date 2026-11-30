@@ -1,4 +1,4 @@
-// tests/bench.ts's part (T643.13): the summary in the link of a report too long for it (src/bench/summary.ts).
+// tests/bench.ts's part (T643.13): the summary in the link of a report too long for it (src/benchmark/tables/summary.ts).
 // tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
@@ -54,7 +54,7 @@ function nanOf(broken) {
     return { name, kind, got, ...(kind === "float" ? { stored: got } : {}) };
   }) } };
 }
-// T643.12: the GPU section's steps as the page keeps them, by the step's key (src/bench/gpusection.ts's GpuFound)
+// T643.12: the GPU section's steps as the page keeps them, by the step's key (src/benchmark/tables/gpusection.ts's GpuFound)
 const aFound = { info: { name: "the adapter", result: { adapter: "arm · valhall", fallback: false, packed: true, features: ["shader-f16", "subgroups"], subgroupSizes: [16, 16] } },
   check: { name: "the shaders against JavaScript", result: aCheck }, bandwidth: aBandwidths, token: aTokens, layer: aLayer, generate: aGenerate,
   ceilings: { name: "the device's ceilings", result: aCeilings }, prompt: aPrompt, nan: nanOf(0) };

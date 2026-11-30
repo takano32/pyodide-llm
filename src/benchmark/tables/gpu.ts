@@ -3,9 +3,9 @@
 import { number, threadsOf, times, noRatios, tableCell, unmeasured } from "./cells.ts";
 import type { Ratios, Step } from "./cells.ts";
 import type { Baseline } from "./cpu.ts";
-import { MODELS } from "../runtime/benchmark/gpu/models.ts";
-import type { ModelMatrix } from "../runtime/benchmark/gpu/models.ts";
-import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, LayerVariantRow, TokenFound, Verdict, Verdicts } from "../runtime/contracts/benchmark.ts";
+import { MODELS } from "../../runtime/benchmark/gpu/models.ts";
+import type { ModelMatrix } from "../../runtime/benchmark/gpu/models.ts";
+import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, LayerVariantRow, TokenFound, Verdict, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 /** T186: the numbers under a layer's verdict in the check (T175), in one short line for the page and the report: its
  * quantized vectors held to quantize_x (quantized: [{point, wrong, scale, apart, of}]; the worst scale's relative

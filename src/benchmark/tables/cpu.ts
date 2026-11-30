@@ -1,8 +1,8 @@
 // The CPU section's table (T134, T158), and what it leaves for the model page to estimate a CPU's speed from (T157).
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, times, tableCell, unmeasured } from "./cells.ts";
-import type { Answer, CpuCeilings, CpuFound, CpuKernelRow, CpuKernels, CpuRow } from "../runtime/contracts/benchmark.ts";
-import type { TernaryTimes } from "../runtime/contracts/messages.ts";
+import type { Answer, CpuCeilings, CpuFound, CpuKernelRow, CpuKernels, CpuRow } from "../../runtime/contracts/benchmark.ts";
+import type { TernaryTimes } from "../../runtime/contracts/messages.ts";
 import { STATE } from "./sections.ts";
 import type { Result } from "./sections.ts";
 

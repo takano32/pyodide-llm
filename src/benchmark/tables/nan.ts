@@ -3,7 +3,7 @@
 // (A part of src/bench.ts, which is the window that exports every name of these)
 import { tableCell, unmeasured } from "./cells.ts";
 import type { Step } from "./cells.ts";
-import type { NanFound, NanGot } from "../runtime/contracts/benchmark.ts";
+import type { NanFound, NanGot } from "../../runtime/contracts/benchmark.ts";
 
 // The marks of the engine that stand on a NaN or an infinity coming through, as the table names them. The engine sees
 // what is no finite number by its bits, never by a float's comparison (WGSL lets an implementation assume there is

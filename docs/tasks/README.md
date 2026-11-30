@@ -680,4 +680,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T699](T699.md) [性能][推論] `speculative.py`（T100）と `moe.py`（T338）の `engine/llama.py` 統合 — 2026-11-30
 - [T700](T700.md) [機能][UI] 画像生成（T121）と音声合成（T122）の worker・UI 配線 — 2026-11-30
 - [T701](T701.md) [性能][その他] JSPI（T102）と WebNN（T103）のランタイム統合方針と配線 — 2026-11-30
+- [T704](T704.md) [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 2026-11-30
 - [T706](T706.md) [整理][文書] 肥大化した `docs/tasks/Txx.md` の `Txx.yy.md` 分割と 800 行超ソース 4 本の分割 — 2026-11-30

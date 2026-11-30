@@ -2,7 +2,7 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, times, noRatios, tableCell, unmeasured } from "./cells.ts";
 import type { Ratios, Step } from "./cells.ts";
-import type { AttentionLengths, AttentionRow, GpuCeilings, LayerStepsFound, StepsForm, Timing, Verdicts } from "../runtime/contracts/benchmark.ts";
+import type { AttentionLengths, AttentionRow, GpuCeilings, LayerStepsFound, StepsForm, Timing, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 // (T643.15: layerSteps()'s result is the contract's LayerStepsFound. What a time, a form, the GPU's clock and an
 // attention's lengths hold where they were measured is there where it has no error and no none, and is read only then:

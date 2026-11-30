@@ -1,4 +1,4 @@
-// tests/bench.ts's part (T643.13): where a layer's time goes, and a token's attention alone (src/bench/layersteps.ts).
+// tests/bench.ts's part (T643.13): where a layer's time goes, and a token's attention alone (src/benchmark/tables/layersteps.ts).
 // tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";

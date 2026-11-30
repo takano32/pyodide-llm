@@ -8,7 +8,7 @@ import { ternaryForms, TERNARY_OTHERS } from "./ternary.ts";
 import { nanSummary } from "./nan.ts";
 import type { GpuFound } from "./gpusection.ts";
 import type { Baseline, CpuMeasured } from "./cpu.ts";
-import type { DeviceFound, GpuAbout, LayerFound, LayerRow, LineFound, PromptFound, PromptRow, StorageRun, TokenFound } from "../runtime/contracts/benchmark.ts";
+import type { DeviceFound, GpuAbout, LayerFound, LayerRow, LineFound, PromptFound, PromptRow, StorageRun, TokenFound } from "../../runtime/contracts/benchmark.ts";
 
 // a layer's and a prompt's rows as the GPU's lines read them: the times of a row that ran (one that did not has none,
 // and is left out by them)

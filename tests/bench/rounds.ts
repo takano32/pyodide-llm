@@ -1,4 +1,4 @@
-// tests/bench.ts's part (T643.13): the rounds' table, the report a visitor pastes and its link (src/bench/rounds.ts, report.ts).
+// tests/bench.ts's part (T643.13): the rounds' table, the report a visitor pastes and its link (src/benchmark/tables/rounds.ts, report.ts).
 // tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
@@ -80,7 +80,7 @@ assert.equal(parseReport(benchMarkdown([{ name: "x", skip: "a | b" }], environme
 // and /benchmark/'s is benchmark.astro's and the modules of src/benchmark/)
 const PAGE_MODULES = { "index.astro": "page", "benchmark.astro": "benchmark" };
 const pageText = (page) => [new URL(`../../src/pages/${page}`, import.meta.url),
-  ...fs.readdirSync(new URL(`../../src/${PAGE_MODULES[page]}/`, import.meta.url)).sort().map((file) => new URL(`../../src/${PAGE_MODULES[page]}/${file}`, import.meta.url))]
+  ...fs.readdirSync(new URL(`../../src/${PAGE_MODULES[page]}/`, import.meta.url)).filter((file) => file.endsWith(".ts")).sort().map((file) => new URL(`../../src/${PAGE_MODULES[page]}/${file}`, import.meta.url))]
   .map((url) => fs.readFileSync(url, "utf8")).join("\n");
 assert.ok(pageText("index.astro").length > fs.readFileSync(new URL("../../src/pages/index.astro", import.meta.url), "utf8").length + 40000, "src/page/ has the model page's script");
 assert.ok(pageText("benchmark.astro").length > fs.readFileSync(new URL("../../src/pages/benchmark.astro", import.meta.url), "utf8").length + 40000, "src/benchmark/ has /benchmark/'s script");

@@ -1,7 +1,7 @@
 // The rounds of the benchmark (T45: ?bench= and /benchmark/'s model section), the environment, and their table.
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, tableCell } from "./cells.ts";
-import type { BenchRow, Round } from "../runtime/contracts/messages.ts";
+import type { BenchRow, Round } from "../../runtime/contracts/messages.ts";
 
 // what environmentOf() makes: the navigator's words, and what the page adds (the model, Pyodide, the site's build and address)
 export type Environment = { userAgent: string; threads?: number; memory?: number } & Told;

@@ -2,7 +2,7 @@
 // (A part of src/bench.ts, which is the window that exports every name of these)
 import { number, times, tableCell, unmeasured } from "./cells.ts";
 import type { Ratios, Step } from "./cells.ts";
-import type { GpuCeilings, TernaryFound, TernaryRow } from "../runtime/contracts/benchmark.ts";
+import type { GpuCeilings, TernaryFound, TernaryRow } from "../../runtime/contracts/benchmark.ts";
 
 // the tables of the step, in its order, and what a row of each is
 const WHAT: Record<TernaryRow["what"], string> = { matrix: "a token's matrix × vector", tile: "a prompt's tile", layer: "a layer of a token" };

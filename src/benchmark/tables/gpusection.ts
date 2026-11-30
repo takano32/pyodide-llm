@@ -4,16 +4,16 @@
 import { number as fixed, yes } from "./cells.ts";
 import { cpuBaseline } from "./cpu.ts";
 import { BANDWIDTHS, bandwidthName, checkVerdict, matVecTable, tokenTable, layerTable } from "./gpu.ts";
-import { matrixOf } from "../runtime/benchmark/gpu/models.ts";
+import { matrixOf } from "../../runtime/benchmark/gpu/models.ts";
 import { layerStepsTable } from "./layersteps.ts";
 import { generateTable } from "./generate.ts";
 import { overheadMarkdown, ceilingsMarkdown, promptMarkdown } from "./prompt.ts";
 import { ternaryTable } from "./ternary.ts";
 import { nanTable } from "./nan.ts";
-import { REASONS } from "../runtime/forward/reasons.ts";
+import { REASONS } from "../../runtime/forward/reasons.ts";
 import type { Step } from "./cells.ts";
 import type { Result } from "./sections.ts";
-import type { Bandwidth, BenchGpuResults, GpuInfo, GpuModel, ToBenchGpu, TokenFound, Verdicts } from "../runtime/contracts/benchmark.ts";
+import type { Bandwidth, BenchGpuResults, GpuInfo, GpuModel, ToBenchGpu, TokenFound, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 // the round trips the bridge is timed over (the page's gpuBridge() asks them)
 export const BRIDGE_ROUNDS = 2000;

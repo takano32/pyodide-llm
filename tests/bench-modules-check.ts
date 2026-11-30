@@ -1,6 +1,6 @@
 // tests/bench-modules-check.ts (T353): what the type check does not hold of /benchmark/'s GPU worker
 // (src/runtime/benchmark/gpu.ts) and its modules (src/runtime/benchmark/gpu/*.ts), and the names the modules of
-// src/bench/ use. Nothing else reads the worker's lines outside a browser with a GPU: its steps run only there (CI's
+// src/benchmark/tables/ use. Nothing else reads the worker's lines outside a browser with a GPU: its steps run only there (CI's
 // bench-check.ts and bench-dawn.ts). Node only, under a second:
 //
 //   node tests/bench-modules-check.ts
@@ -19,7 +19,7 @@
 //     is set is answered once (T643.12: a step that is none of its table's, as failed);
 //   - (T643.12) that the window's table of steps, STEPS, has a row for every step of contracts/benchmark.ts's
 //     ToBenchGpu and BenchGpuResults and no other (tsc holds it closed too; this reads that nothing is spread into it);
-//   - a name that a module of src/bench/ uses and neither declares nor imports: those are JavaScript (T480), which tsc
+//   - a name that a module of src/benchmark/tables/ uses and neither declares nor imports: those are JavaScript (T480), which tsc
 //     reads for its shapes and does not check, and the tables are functions (a name that is nowhere is a
 //     ReferenceError only when that table is written).
 //   - (T379.2, of T379.1's review) the packing a step of this worker asks fusedDp4aMatVec for: "int8", written out.
@@ -150,15 +150,15 @@ for (let i = 0; i < 100 && !posted.length; i++) await new Promise((resolve) => s
 assert.deepEqual(posted, [{ step: "no such step", error: "no such step is no step of this worker" }], "the message given as the steps' onmessage was set was answered by it, once, as failed");
 console.log(`bench-modules-check: ${WINDOW} links (${Object.keys(window_).length} exports), and a message given as its onmessage is set is answered once`);
 
-// ---- src/bench/: the tables' modules use what they declare or import
-const TABLES = new URL("../src/bench/", import.meta.url);
+// ---- src/benchmark/tables/: the tables' modules use what they declare or import
+const TABLES = new URL("../src/benchmark/tables/", import.meta.url);
 const TABLE_GLOBALS = new Set("Boolean Float32Array Map Math NaN Number Object Set String Uint32Array URLSearchParams encodeURIComponent globalThis undefined".split(" "));
 // (T368.7: either ending, a .ts file with its types blanked: a module made TypeScript is still read here)
 const tables = fs.readdirSync(TABLES).filter((name) => name.endsWith(".js") || typed(name));
 for (const name of tables) {
   const unknown = [...namesOf(untyped(fs.readFileSync(new URL(name, TABLES), "utf8"), name)).free].filter((used_) => !TABLE_GLOBALS.has(used_));
-  assert.deepEqual(unknown, [], `src/bench/${name} uses ${unknown}, which it neither declares nor imports: a ReferenceError when that table is written`);
+  assert.deepEqual(unknown, [], `src/benchmark/tables/${name} uses ${unknown}, which it neither declares nor imports: a ReferenceError when that table is written`);
 }
-console.log(`bench-modules-check: the ${tables.length} modules of src/bench/ use nothing they do not declare or import`);
+console.log(`bench-modules-check: the ${tables.length} modules of src/benchmark/tables/ use nothing they do not declare or import`);
 console.log("bench-modules-check: ok");
 process.exit(0);

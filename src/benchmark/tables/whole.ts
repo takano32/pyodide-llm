@@ -12,7 +12,7 @@ import { SECTIONS, STATE, TITLES } from "./sections.ts";
 import { memorySummary } from "./memory.ts";
 import type { Name, Result, Results, SectionData } from "./sections.ts";
 import type { Environment } from "./rounds.ts";
-import type { BenchRow } from "../runtime/contracts/messages.ts";
+import type { BenchRow } from "../../runtime/contracts/messages.ts";
 
 // what the model section measured, under the name of the model it ran (src/benchmark/model.ts's measured)
 export type Measured = { name: string; rows: BenchRow[]; pyodide: string; paths?: string; said?: string[] };

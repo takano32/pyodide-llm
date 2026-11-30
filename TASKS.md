@@ -9,7 +9,6 @@
 
 - T702 [整理][CI] `.github/workflows/`（13 本）の共通セットアップを composite action 化 — 未着手
 - T703 [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 未着手
-- T704 [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 未着手
 - T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
@@ -67,9 +66,6 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 
 ### T703 [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
 - 中身: ルート直下の `convert_hf.py`・`fetch_translations.py`・`python_archive.py`・`python_facts.py`・`quantize.py` を `scripts/` 配下へ移し、`Makefile`・`package.json`・ワークフロー・テストの参照パスを更新する。
-
-### T704 [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
-- 中身: 3 か所に分散しているベンチマーク関連ソースを `src/benchmark/{ui,tables,worker}/` のように 1 系統へ整理し、`bench-modules-check.ts`・`page-modules-check.ts`・Astro ページからの参照を更新する。
 
 ### T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
 - 中身: フラットに並んでいる単体テスト・静的検査・ブラウザ E2E・ベンチ・モデル生成・CI 道具を `tests/{unit,checks,browser,bench,tools,fixtures}/` 等へ整理し、`tests/suite.sh` と各ワークフローの呼び出しパスを揃える。

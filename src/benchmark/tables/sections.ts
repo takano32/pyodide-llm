@@ -4,10 +4,10 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import type { CpuMeasured } from "./cpu.ts";
 import type { Bridge, GpuFound } from "./gpusection.ts";
-import type { MemoryData } from "../benchmark/page-memory.ts";
-import type { DeviceFound, LineFound, StorageRun } from "../runtime/contracts/benchmark.ts";
+import type { MemoryData } from "../../benchmark/page-memory.ts";
+import type { DeviceFound, LineFound, StorageRun } from "../../runtime/contracts/benchmark.ts";
 import type { PathsFound } from "./path.ts";
-import type { BenchRow } from "../runtime/contracts/messages.ts";
+import type { BenchRow } from "../../runtime/contracts/messages.ts";
 
 export const SECTIONS = ["device", "cpu", "model", "gpu", "storage", "line", "memory"] as const;
 export type Name = typeof SECTIONS[number];

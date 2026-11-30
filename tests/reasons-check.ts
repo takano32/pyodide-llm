@@ -11,7 +11,7 @@
 //   - who may read the table: forward.ts's parts, the GPU's worker and the pages; not the model's worker, whose entry
 //     would take the module with it and leave forward.ts's chunk importing the worker's own file (and forward.ts's
 //     parts read neither failure.ts nor updated.ts, for the same reason);
-//   - /benchmark/'s few words for a cell the GPU did not run (src/bench/path.ts's gpuSkipped()) are chosen by which
+//   - /benchmark/'s few words for a cell the GPU did not run (src/benchmark/tables/path.ts's gpuSkipped()) are chosen by which
 //     reason it is, not by words found in it.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -90,7 +90,7 @@ console.log(`reasons-check: the table's ${Object.keys(REASONS).length} reasons, 
 
 // ---- the sources: who reads the table, and that nobody writes its words
 {
-  const folders = ["src/runtime", "src/page", "src/benchmark", "src/bench"];
+  const folders = ["src/runtime", "src/page", "src/benchmark"];
   const sources = folders.flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: true })
     .filter((name) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name) => `${folder}/${String(name).split(path.sep).join("/")}`)).sort();
   const TABLE = "src/runtime/forward/reasons.ts";
@@ -103,7 +103,7 @@ console.log(`reasons-check: the table's ${Object.keys(REASONS).length} reasons, 
   // chunk, fetched later, would import the worker's file for it; /benchmark/'s sections' worker the same)
   const entries = (name) => /^src\/runtime\/(?:worker\.ts|worker\/|benchmark\/sections\.ts|updated\.ts|built\.ts|failure\.ts|kept\.ts)/.test(name);
   for (const name of readers) assert.ok(!entries(name), `${name} reads the table of the reasons: it is of forward.ts's chunk, and the worker asks the engine (engine.gpuWhyNot)`);
-  assert.deepEqual(readers, ["src/bench/gpusection.ts", "src/bench/path.ts", "src/runtime/forward/alone.ts", "src/runtime/forward/gpufit.ts", "src/runtime/forward/gpuside.ts", "src/runtime/forward/linear.ts", "src/runtime/forward/paths.ts", "src/runtime/forward/threads.ts", "src/runtime/gpu/device.ts"].sort((a, b) => sources.indexOf(a) - sources.indexOf(b)),
+  assert.deepEqual(readers, ["src/benchmark/tables/gpusection.ts", "src/benchmark/tables/path.ts", "src/runtime/forward/alone.ts", "src/runtime/forward/gpufit.ts", "src/runtime/forward/gpuside.ts", "src/runtime/forward/linear.ts", "src/runtime/forward/paths.ts", "src/runtime/forward/threads.ts", "src/runtime/gpu/device.ts"].sort((a, b) => sources.indexOf(a) - sources.indexOf(b)),
     "who reads the table (a new reader: named here, and never one of the model's worker)");
   for (const name of sources.filter((one) => one.startsWith("src/runtime/forward"))) {
     assert.ok(!reads(name, "/failure.ts") && !reads(name, "/updated.ts"), `${name} reads failure.ts or updated.ts: a module of forward.ts's chunk reads nothing the worker's entry reads too`);

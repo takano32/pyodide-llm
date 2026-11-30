@@ -60,7 +60,7 @@ export function scriptOf(text, PAGE = PAGES[0][0]) {
 export function pageSources([PAGE, FOLDER] = PAGES[0]) {
   const files = new Map();
   const folder = path.join(root, FOLDER);
-  const names = [PAGE, ...(fs.existsSync(folder) ? fs.readdirSync(folder).sort().map((file) => `${FOLDER}/${file}`) : [])];
+  const names = [PAGE, ...(fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort().map((file) => `${FOLDER}/${file}`) : [])];
   for (const name of names) {
     if (name !== PAGE) assert.ok(name.endsWith(".ts"), `${name}: the modules of the page are .ts files`);
     const whole = fs.readFileSync(path.join(root, name), "utf8");

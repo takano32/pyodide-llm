@@ -1,5 +1,5 @@
-// tests/bench.ts's part (T270): the tables of ternary weights, the GPU's (src/bench/ternary.ts) and the CPU's kernels
-// (src/bench/cpu.ts's kernelsTable()), on made-up answers of their steps.
+// tests/bench.ts's part (T270): the tables of ternary weights, the GPU's (src/benchmark/tables/ternary.ts) and the CPU's kernels
+// (src/benchmark/tables/cpu.ts's kernelsTable()), on made-up answers of their steps.
 // tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";

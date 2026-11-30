@@ -1,5 +1,5 @@
 // tests/bench-nan-check.ts (T263): /benchmark/'s GPU step "nan" (src/runtime/benchmark/gpu/nan.ts) and its reading
-// (src/bench/nan.ts) on made-up devices, in Node:
+// (src/benchmark/tables/nan.ts) on made-up devices, in Node:
 //
 //   node tests/bench-nan-check.ts
 //
@@ -124,7 +124,7 @@ const MODELS = {
 // the three lists of the cases' names are one: the shaders', the reading's and this check's
 const names = NAN_CASES.map((one) => one.name);
 assert.equal(new Set(names).size, names.length, "a case's name twice in NAN_CASES");
-assert.deepEqual(Object.keys(NAN_READINGS).sort(), [...names].sort(), "src/bench/nan.ts's NAN_READINGS has a row of each case of NAN_CASES, and no other");
+assert.deepEqual(Object.keys(NAN_READINGS).sort(), [...names].sort(), "src/benchmark/tables/nan.ts's NAN_READINGS has a row of each case of NAN_CASES, and no other");
 assert.deepEqual(Object.keys(MODELS).sort(), [...names].sort(), "this check models each case of NAN_CASES, and no other");
 for (const one of NAN_CASES) assert.ok(one.kind === "float" || one.kind === "half" || one.kind === "flag", `${one.name}: a kind of ${one.kind}`);
 

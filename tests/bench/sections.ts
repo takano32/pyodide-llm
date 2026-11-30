@@ -1,4 +1,4 @@
-// tests/bench.ts's part (T643.13): the sections' results and the whole report (src/bench/device.ts, storage.ts, sections.ts, whole.ts).
+// tests/bench.ts's part (T643.13): the sections' results and the whole report (src/benchmark/tables/device.ts, storage.ts, sections.ts, whole.ts).
 // tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
@@ -63,7 +63,7 @@ assert.ok(deviceResult({ result: { ...aDevice, cores: null } }).markdown.include
 assert.ok(deviceResult({ result: aDevice }).markdown.endsWith("| storage the browser grants | ? used of ? |"));
 assert.ok(deviceResult({ result: { ...aDevice, sharedMemory: false } }).markdown.includes("| cross-origin isolated (software threads) | none |"), "isolated, but no shared memory: no threads");
 assert.deepEqual(deviceResult({ error: "x" }), { status: "error", markdown: "x" });
-// the sections' own words of what went wrong reach warnings() as said (T643.11: src/bench/'s cpuOf(), gpuResult() and
+// the sections' own words of what went wrong reach warnings() as said (T643.11: src/benchmark/tables/'s cpuOf(), gpuResult() and
 // reportOf(), which were the page's before and were read here as its text): the CPU section's, the GPU section's (written
 // again with the CPU section's result when that runs after it), the model section's path, and the summary cut to the link
 const cpuNotFinite = cpuOf({ result: { ...aCpu, rows: [{ ...aCpu.rows[0], finite: false }, ...aCpu.rows.slice(1)] } });
@@ -210,7 +210,7 @@ assert.deepEqual(STATE, { ok: { shown: "done" }, none: { shown: "not in this bro
 // after the CPU section, and the report is reportOf()'s
 const benchmarkPage = pageText("benchmark.astro");
 for (const [what, pattern] of [
-  ["the sections hand their answers to src/bench/'s tables", /return deviceResult\(await ask\(/],
+  ["the sections hand their answers to src/benchmark/tables/'s tables", /return deviceResult\(await ask\(/],
   ["", /return cpuResult\(await ask\(/],
   ["", /return storageResult\(await ask\(/],
   ["", /return lineResult\(await ask\(/],

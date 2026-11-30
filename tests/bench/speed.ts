@@ -1,6 +1,6 @@
-// tests/bench.ts's part (T643.15): what /benchmark/ keeps of its CPU section for the model page (src/bench/cpu.ts's
+// tests/bench.ts's part (T643.15): what /benchmark/ keeps of its CPU section for the model page (src/benchmark/tables/cpu.ts's
 // cpuSpeed(), which src/benchmark/run.ts writes under CPU_SPEED_KEY), and the line of quantizing of the matrix × vector
-// table (src/bench/gpu.ts). Last, so that the calls before it are as they were.
+// table (src/benchmark/tables/gpu.ts). Last, so that the calls before it are as they were.
 
 import assert from "node:assert/strict";
 import { cpuSpeed, matVecTable } from "../../src/bench.ts";

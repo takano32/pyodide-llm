@@ -23,7 +23,7 @@
 //     forward/threads.ts imports from jobs.ts: left out of that import, tsc reads the reader's). A new ambient name is
 //     added to the list where it is first used; one that no file uses any more is taken off (said here).
 //     The pages' scripts have the same rule with a page's names in tests/page-modules-check.ts (the .astro scripts
-//     are in no program of tsc's), and src/bench/'s JavaScript in tests/bench-modules-check.ts.
+//     are in no program of tsc's), and src/benchmark/tables/'s JavaScript in tests/bench-modules-check.ts.
 //
 // The count: every `any` that is written (and every @ts-expect-error, @ts-ignore), by file. An `any` is counted where
 // it stands in a type (what blanking the types removes), so one in a comment or a string is not.

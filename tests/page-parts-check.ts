@@ -611,7 +611,7 @@ console.log(`page-parts-check: thought.ts by itself: a thought, its end and its 
   // in the type and written by the worker for nobody, and a key a page reads that the worker stops saying fails here
   // as well as in tsc. What a page reads of a report: what its row of receiver.ts's HEARD reads, followed into the
   // functions of src/page/ it is handed to (lines.ts, model.ts, draw.ts, remembered.ts), and heard.ts's two that every
-  // report goes through first; /benchmark/'s paths, src/bench/path.ts's two that take it whole (src/benchmark/model.ts
+  // report goes through first; /benchmark/'s paths, src/benchmark/tables/path.ts's two that take it whole (src/benchmark/model.ts
   // hands them what the worker said). Where a report goes that is not followed is listed, and must be (HANDED)
   const { contract, heardOff, treeOf, walk } = await import("./contracts.ts");
   const fs = await import("node:fs");
