@@ -619,7 +619,7 @@ console.log(`page-parts-check: thought.ts by itself: a thought, its end and its 
     const place = fileURLToPath(new URL(`../src/${name}/`, import.meta.url));
     return fs.readdirSync(place).filter((file) => file.endsWith(".ts")).sort().map((file) => treeOf(file, (one) => place + one));
   };
-  const page = folder("page"), bench = folder("bench");
+  const page = folder("page"), bench = folder("benchmark/tables");
   const pageReads = heardOff(page), benchReads = heardOff(bench);
   const declared = contract("messages.ts").membersOf("FromWorker");
   // where a report goes and is not followed: what heardOff() says of it -> why
