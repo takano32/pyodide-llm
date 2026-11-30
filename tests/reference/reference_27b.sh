@@ -19,7 +19,7 @@
 # STAGES (default "fork f32 numpy"): which of the three run; SECONDS_FOR_FORK, SECONDS_FOR_F32: after how long the fork
 # stops writing (the float32 one is slower: it widens every row it multiplies by); BATCH_F32=1: and the replayed tokens as
 # one batch too (the fork's other path, for how far it is from itself in float32). TEXTS: how many of the four texts.
-# STAGES=none fetches the file and writes the texts, no more (T233: tests/page_27b.sh works in the same directory).
+# STAGES=none fetches the file and writes the texts, no more (T233: tests/page/page_27b.sh works in the same directory).
 # STAGES=long (T233's review): a text of 5,987 tokens through the fork, past the 4096 positions of the list's context:
 # the first of its own, see the comment at its stage (LONG_ROWS, LONG_CTX, LONG_TOKENS, SECONDS_FOR_LONG).
 set -euo pipefail
@@ -119,7 +119,7 @@ case " $stages " in *" fork "*)
 # context of LONG_CTX (8192): the logits of some positions only (LONG_ROWS: the first ones are the floor, a few are around
 # 4096, the last ones are the longest context) and the 16 tokens it writes after it. At the fork's speed on a CPU of the
 # runner (0.64 to 1.13 tokens a second) it takes 1.5 to 2.7 hours; SECONDS_FOR_LONG is when it stops (a prompt that is not
-# whole keeps its rows and writes no tokens). tests/page_27b.sh's `long` stage holds the page's forward pass to it
+# whole keeps its rows and writes no tokens). tests/page/page_27b.sh's `long` stage holds the page's forward pass to it
 case " $stages " in *" long "*)
   began=$SECONDS
   cp "$here/fixtures/long-27b.txt" "$work/long.txt"

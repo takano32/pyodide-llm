@@ -10,7 +10,7 @@
 #      3000; tests/start_check.ts from the page's BOS, windows of 512; the perplexity beside them);
 #   3. the dozen questions of tests/answers.ts, greedy and the entry's sampling with SEEDS ("1 2"; "" for greedy alone),
 #      TOKENS tokens (400);
-# and then 4. the speed of the forms in turn, ROUNDS rounds (3), the order turned round each round: tests/page-27b.ts
+# and then 4. the speed of the forms in turn, ROUNDS rounds (3), the order turned round each round: tests/page/page-27b.ts
 #   speed (forward.js and its software threads on a shared memory): a token at a time on THREADS (1,4), POSITIONS (64)
 #   positions from the BOS, and a prompt of PROMPT tokens (256) in blocks of 16 on the most threads. One process a
 #   form a round (a process holds one model): the forms are read against each other within the job, on its one CPU.
@@ -110,7 +110,7 @@ if [[ $steps == *" speed "* ]]; then
     fi
     for form in "${order[@]}"; do
       echo "quant_combos $id $form: speed, round $round"
-      node tests/page-27b.ts "$room/$form" speed --entry "$id" --threads "${THREADS:-1,4}" --positions "${POSITIONS:-64}" --rounds 1 --prompts "${PROMPT:-256}" \
+      node tests/page/page-27b.ts "$room/$form" speed --entry "$id" --threads "${THREADS:-1,4}" --positions "${POSITIONS:-64}" --rounds 1 --prompts "${PROMPT:-256}" \
         || echo "quant_combos $id $form: page-27b.ts speed said FAILED (read its lines)"
     done
   done

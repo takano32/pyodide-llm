@@ -1,10 +1,10 @@
 # page_27b.py
 # T233: Ternary Bonsai 2 27B converted as the page converts it (the conduct of a conversion answered from the folder,
-# tests/conducting.py: T374.4), by the native Python of a CI runner, into a file: the ternary checkpoint (7.66 GB) that tests/page-27b.ts runs on the
-# page's forward pass. tests/page_27b.sh runs it; the development machine does not (the GGUF is 5.95 GB).
+# tests/conducting.py: T374.4), by the native Python of a CI runner, into a file: the ternary checkpoint (7.66 GB) that tests/page/page-27b.ts runs on the
+# page's forward pass. tests/page/page_27b.sh runs it; the development machine does not (the GGUF is 5.95 GB).
 #
-#   python tests/page_27b.py convert <folder> <out> [--context 4096] [--broken tiled | order]
-#   python tests/page_27b.py made-up <directory>
+#   python tests/page/page_27b.py convert <folder> <out> [--context 4096] [--broken tiled | order]
+#   python tests/page/page_27b.py made-up <directory>
 #
 # convert. <folder>: what tests/hf_fetch.py makes for the list's entry (the original's config.json and tokenizer, the
 #   GGUF linked beside them). Writes <out>.bin (a memory map: the checkpoint is never whole in memory), <out>.tokenizer.bin
@@ -19,7 +19,7 @@
 #            where the file holds the first digit of every byte, then the second (T230's reader).
 # made-up: a small model of the 27B's kind (tests/make/make_ternary.py's `rotated`: ternary, hybrid, three value heads to a
 #   key head, a rotated basis) with references made by the engine's NumPy forward pass, in the files and layouts
-#   tests/reference/reference_27b.sh leaves, for a dry run of tests/page-27b.ts's comparison in a minute (its numbers are not
+#   tests/reference/reference_27b.sh leaves, for a dry run of tests/page/page-27b.ts's comparison in a minute (its numbers are not
 #   held to lines: the reference here does not round the activations). And (T374.4) two folders as tests/hf_fetch.py
 #   makes one for the 27B, each with a small ternary GGUF (PTQ1_0, PQ2_0): what `convert` and page-27b.ts's convert
 #   take, for a dry run of both.
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
@@ -156,7 +156,7 @@ def made_up(directory):
     np.asarray(kept, dtype=np.float32).tofile(directory / "fork-long.logits")
     print(f"page: made-up long text: {len(long_prompt)} tokens, rows of {len(wanted)} positions of it and of {len(wrote) - 1} written after it")
     # T374.4: and a small ternary model as the 27B is published, for a dry run of the two conversions (`convert` here and
-    # of tests/page-27b.ts), which no other stage of the dry run reaches: a folder with the original's config.json and
+    # of tests/page/page-27b.ts), which no other stage of the dry run reaches: a folder with the original's config.json and
     # tokenizer and a GGUF of each ternary type beside them (tests/unit/test_ternary.py's made-up Qwen3: the same values
     # in both files, as the 27B's two files hold the same model)
     from test_gguf import unigram
@@ -179,4 +179,4 @@ if __name__ == "__main__":
     elif arguments[:1] == ["made-up"]:
         made_up(arguments[1])
     else:
-        sys.exit("usage: python tests/page_27b.py convert <folder> <out> [--context N] [--broken tiled|order] [--dtype binary] | made-up <directory>")
+        sys.exit("usage: python tests/page/page_27b.py convert <folder> <out> [--context N] [--broken tiled|order] [--dtype binary] | made-up <directory>")

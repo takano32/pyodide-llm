@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# tests/page_ternary.sh (T230, T231): a real ternary model of the list on the page's forward pass (src/runtime/forward.js),
+# tests/page/page_ternary.sh (T230, T231): a real ternary model of the list on the page's forward pass (src/runtime/forward.js),
 # as the ternary dtype (its weights as they are, on the ternary kernels) and as int8 (the same weights widened, on the
 # int8 kernels: how T235 ran it), for CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide: the
 # development machine runs no model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page_ternary.sh" --ref <branch> --grep "ternary|perplexity|thread|converted"
-#   bash tests/page_ternary.sh [<id of the list> = hf-ternary-bonsai-1.7b] [en | ja] [the parts, e.g. "convert perplexity"]
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_ternary.sh" --ref <branch> --grep "ternary|perplexity|thread|converted"
+#   bash tests/page/page_ternary.sh [<id of the list> = hf-ternary-bonsai-1.7b] [en | ja] [the parts, e.g. "convert perplexity"]
 #
 # The parts (all of them by default):
 #   convert     the page's conversion of the GGUF to either dtype in Pyodide, under cProfile (tests/profile-convert.ts)

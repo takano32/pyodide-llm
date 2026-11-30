@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# tests/page_gemma4.sh (T329.3): a Gemma 4 on the page's forward pass (src/runtime/forward.js on the int8 kernels, a
+# tests/page/page_gemma4.sh (T329.3): a Gemma 4 on the page's forward pass (src/runtime/forward.js on the int8 kernels, a
 # 64-bit memory: the E2B's int8 is 5.2 GB), for CI (tests.yml's extra=, after `make kernels` and with the suite's
 # pyodide). The development machine runs none of it (10.2 GB of safetensors):
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page_gemma4.sh" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
-#   node tests/ci.ts run tests.yml only_extra=true runner=ubuntu-24.04-arm minutes=170 extra="bash tests/page_gemma4.sh '' 'speed answers'" --ref <branch> ...
+#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
+#   node tests/ci.ts run tests.yml only_extra=true runner=ubuntu-24.04-arm minutes=170 extra="bash tests/page/page_gemma4.sh '' 'speed answers'" --ref <branch> ...
 #
 # With only_extra=true it installs what it needs (numpy, jinja2: the converter reads the template with it; the npm
 # packages, the kernels).
@@ -16,7 +16,7 @@
 #               Wikipedia (T85's articles: past the window of 512 of its local layers), read from the file into
 #               forward.js's memory (tests/perplexity.ts --file: the table of every layer's input in that memory too)
 #   speed       tokens a second with 1, 2 and 4 threads, the logits the same to the bit with each, a prompt in blocks,
-#               what forward.js placed against footprint(), and that no GPU is started (tests/page-27b.ts speed)
+#               what forward.js placed against footprint(), and that no GPU is started (tests/page/page-27b.ts speed)
 #   answers     twelve questions (six Japanese, six English), greedy and with two seeds as generation_config.json samples
 #               (temperature 1, top-p 0.95, top-k 64), up to TOKENS tokens (300) in the format of the model's template
 #               (tests/answers.ts): what it writes, whether it stops, the language of the answer
@@ -30,7 +30,7 @@
 # The first word is the model (hf:<repository>@<revision>, or an entry of the list: hf-gemma-4-e2b takes a GGUF's
 # weights from T529), the third the languages ("en ja").
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page_gemma4.sh hf-gemma-4-e2b 'against perplexity answers'" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
+#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh hf-gemma-4-e2b 'against perplexity answers'" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
 set -euo pipefail
 id="${1:-hf:google/gemma-4-E2B-it@3e22461f65e89153144f8adb70e3b8c2cc9845a7}"
 [ -n "$id" ] || id="hf:google/gemma-4-E2B-it@3e22461f65e89153144f8adb70e3b8c2cc9845a7"
@@ -68,7 +68,7 @@ if has perplexity; then
 fi
 if has speed; then
   echo "gemma4: the speed of $id"
-  said node tests/page-27b.ts "$dir/int8" speed --threads 1,2,4 --positions 24 --rounds 2 --entry none
+  said node tests/page/page-27b.ts "$dir/int8" speed --threads 1,2,4 --positions 24 --rounds 2 --entry none
 fi
 if has answers; then
   # the page's options and the model's format (the converter's template, else the one the template writes without thinking)

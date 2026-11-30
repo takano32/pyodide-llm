@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# tests/page_lfm2.sh (T260): an LFM2 of the list on the page's forward pass (src/runtime/forward.js on the int8 kernels),
+# tests/page/page_lfm2.sh (T260): an LFM2 of the list on the page's forward pass (src/runtime/forward.js on the int8 kernels),
 # for CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide: the development machine runs no model
 # of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page_lfm2.sh hf-lfm2.5-350m" --ref <branch> --grep "lfm2:|perplexity|thread"
-#   node tests/ci.ts run tests.yml extra="bash tests/page_lfm2.sh hf-lfm2.5-1.2b-jp" runner=ubuntu-24.04-arm --ref <branch> ...
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_lfm2.sh hf-lfm2.5-350m" --ref <branch> --grep "lfm2:|perplexity|thread"
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_lfm2.sh hf-lfm2.5-1.2b-jp" runner=ubuntu-24.04-arm --ref <branch> ...
 #
 # The entry as the page takes it (tests/hf_fetch.py: the GGUF's weights with the original's vocabulary and
 # config.json), converted the way the page converts it (tests/perplexity_prepare.py), then

@@ -193,7 +193,7 @@ def rotated_qwen35_gguf(tmp_path, shape):
 
 
 def test_the_converters_tiled_break_reads_another_checkpoint_of_a_hybrid_gguf(tmp_path, capsys):
-    """T423: tests/page_27b.py convert --broken tiled (the output matrices' columns read in llama.cpp's order of the value
+    """T423: tests/page/page_27b.py convert --broken tiled (the output matrices' columns read in llama.cpp's order of the value
     heads), which only the real 27B's stage ran, on a made-up rotated hybrid GGUF of more value heads than key heads, with
     its original's config.json and tokenizer.json beside it: the break marks the output matrices of the linear layers, and
     their checkpoint is another. (int8 of float values: the 27B's ternary needs values of three, which this one has not.)"""

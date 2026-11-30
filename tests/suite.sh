@@ -615,14 +615,14 @@ if [ "$suite" = full ]; then
   # T331.2: and a made-up Gemma 4, whose layers' heads and FFN are of two widths
   part "the software threads, a made-up Gemma 4" node tests/threads-check.ts .tmp/made-up-gemma4-float32 .tmp/made-up-gemma4-int8 .tmp/made-up-gemma4-own-int8 .tmp/made-up-gemma4-shared-int8 .tmp/made-up-gemma4-embedded-int8 --rounds 1
   part "the software threads, a made-up Spark-X2.5" node tests/threads-check.ts .tmp/made-up-spark-float32 .tmp/made-up-spark-int8 .tmp/made-up-spark-own-int8 --rounds 1
-  # T233's review: the tool that holds Ternary Bonsai 2 27B to its references (tests/page_27b.sh) is run when the model's
+  # T233's review: the tool that holds Ternary Bonsai 2 27B to its references (tests/page/page_27b.sh) is run when the model's
   # computation may have changed, which is seldom, and a tool that is seldom run goes out of step with forward.js unseen. Its
   # dry stage runs a made-up model of the 27B's kind through the comparison, the long prompt, the speed and the memory, the
   # engine broken on purpose where it must be caught (a minute, no download)
-  part "the 27B's tool, on a made-up model" env STAGES=dry bash tests/page_27b.sh
-  # T364: the same for Underdog Saluki 27B's tool (tests/page_saluki.sh), which shares tests/page-27b.ts with it: a made-up
+  part "the 27B's tool, on a made-up model" env STAGES=dry bash tests/page/page_27b.sh
+  # T364: the same for Underdog Saluki 27B's tool (tests/page/page_saluki.sh), which shares tests/page/page-27b.ts with it: a made-up
   # model of llama.cpp's blocks through the reference's NumPy pass, both conversions and every mode (a minute)
-  part "Saluki's tool, on a made-up model" env STAGES=dry bash tests/page_saluki.sh
+  part "Saluki's tool, on a made-up model" env STAGES=dry bash tests/page/page_saluki.sh
   # T206: the pre-tokenizers against the real ones at every code point (about 90 s, too long for the deploy)
   part "the pre-tokenizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/unit/test_bytebpe.py -q -k every_character
   # T663: the NFC and NFKC at every code point, against the tokenizers library's (about 10 s)

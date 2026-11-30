@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# tests/page_gemma3.sh (T261): a Gemma 3 on the page's forward pass (src/runtime/forward.js on the int8 kernels), for
+# tests/page/page_gemma3.sh (T261): a Gemma 3 on the page's forward pass (src/runtime/forward.js on the int8 kernels), for
 # CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide) and, for the 270M, the development machine:
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page_gemma3.sh" --ref <branch> --grep "gemma3:|perplexity|thread"
-#   node tests/ci.ts run tests.yml extra="bash tests/page_gemma3.sh hf:unsloth/gemma-3-1b-it@5b11413a10db4e486ef16a20101fd028f8f2499c" runner=ubuntu-24.04-arm --ref <branch> ...
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh" --ref <branch> --grep "gemma3:|perplexity|thread"
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh hf:unsloth/gemma-3-1b-it@5b11413a10db4e486ef16a20101fd028f8f2499c" runner=ubuntu-24.04-arm --ref <branch> ...
 #
 # The model as ?hf= opens it (tests/hf_fetch.py: the repository's safetensors, config.json and tokenizer; an id of the
 # list once the list has one), converted the way the page converts it (tests/perplexity_prepare.py), then

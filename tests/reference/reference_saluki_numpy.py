@@ -8,7 +8,7 @@
 #   python tests/reference/reference_saluki_numpy.py <the GGUF> <the directory with fork-<i>.ids (and what else is there)>
 #   python tests/reference/reference_saluki_numpy.py made-up <directory>
 #
-# What it is for. It is the narrow reference of the page's forward pass (tests/page_saluki.sh): it reads the GGUF and
+# What it is for. It is the narrow reference of the page's forward pass (tests/page/page_saluki.sh): it reads the GGUF and
 # not the checkpoint the page converts it to, and it reads it the way the widening conversion does (every tensor back in
 # Hugging Face's order, the output matrix's input put in the file's order of heads here, by a rule written a second
 # time: grouped()), so a mistake of the conversion that keeps the blocks (rows moved as bytes, the form's "tiled") or of
@@ -26,11 +26,11 @@
 # given (the environment: "0.03,1e-4", reference_27b.py's for Bonsai; without, the numbers alone), and every broken
 # run then has to be past them.
 # SAVE_LOGITS=<a directory>: the logits, keys and values of "float32" and "as 8 bits round" (reference_27b.py's
-# save_run()), which tests/page-27b.ts compare reads.
+# save_run()), which tests/page/page-27b.ts compare reads.
 #
 # made-up: a small GGUF of the same kind (tests/unit/test_kept.py's: ten types by the layer, three value heads to a key
 # head, a classifier of its own) in <directory>/gguf with its original's files, ids in the driver's form, and this
-# file's own pass over it saved: what the dry stage of tests/page_saluki.sh converts and compares.
+# file's own pass over it saved: what the dry stage of tests/page/page_saluki.sh converts and compares.
 import json
 import os
 import struct
@@ -337,8 +337,8 @@ def main(gguf, work):
 
 
 def made_up(directory):
-    """<directory>/gguf: a small GGUF of the kind with its original's config.json and tokenizer (what tests/page_saluki.py
-    convert and tests/page-27b.ts convert take); <directory>: ids of two texts in the driver's form and this file's own
+    """<directory>/gguf: a small GGUF of the kind with its original's config.json and tokenizer (what tests/page/page_saluki.py
+    convert and tests/page/page-27b.ts convert take); <directory>: ids of two texts in the driver's form and this file's own
     pass over the GGUF, as SAVE_LOGITS leaves it, with f32/fork-<i>.single the float32 run's logits (the place of
     llama.cpp with float32 activations: the comparison's other reference, here the same engine)."""
     from test_kept import Model

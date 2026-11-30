@@ -7,14 +7,10 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 状態: 未着手
-- 中身: T705（`tests/unit/`）・T711（`tests/reference/`・`tests/make/`）の続編として、`tests/` 直下に残る `*-check.ts`・`page_*`・補助モジュール群を `tests/checks/`・`tests/page/`・`tests/lib/` 等へ段階的に整理し、`tests/suite.sh`・`tests/tree-check.ts`・各ワークフローのパスを更新する。
 
 ## 候補（採否未定）
 

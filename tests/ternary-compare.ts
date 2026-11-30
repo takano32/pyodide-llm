@@ -13,7 +13,7 @@
 //
 //   node tests/ternary-compare.ts <out of perplexity_prepare.py: ternary> <the same model's: int8> <text file> [tokens = 256]
 //
-// For CI (the 1.7B is 0.5 GB and 1.9 GB): tests/page_ternary.sh runs it.
+// For CI (the 1.7B is 0.5 GB and 1.9 GB): tests/page/page_ternary.sh runs it.
 import fs from "node:fs";
 import path from "node:path";
 import { pyodideWithEngine } from "./engine.ts";

@@ -137,7 +137,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash -c "$EXTRA"
 
-      # T233: what the extra commands put in .tmp/keep stays with the run for a week (tests/page_27b.sh: the references
+      # T233: what the extra commands put in .tmp/keep stays with the run for a week (tests/page/page_27b.sh: the references
       # of the 27B, 50 minutes of a runner, which a later run takes with REFERENCES=<this run's id>)
       - name: Keep what the extra commands left in .tmp/keep
         if: ${{ always() && inputs.extra != '' }}

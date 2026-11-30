@@ -1,13 +1,13 @@
 # page_saluki.py (T364.2): Underdog Saluki 27B converted as the page will convert it, its blocks kept as they are
 # (Conversion(..., blocks=True) by the conduct of a conversion, T363.3), by the native Python of a CI runner, into a
-# file: the checkpoint (7.96 GB) that tests/page-27b.ts runs on the page's forward pass. tests/page_saluki.sh runs it;
+# file: the checkpoint (7.96 GB) that tests/page/page-27b.ts runs on the page's forward pass. tests/page/page_saluki.sh runs it;
 # the development machine does not (the GGUF is 7.9 GB). What is converted and how it is asked are the list's two
-# entries' (T364.3: listed_entries()), which tests/page-27b.ts takes with --as (a form more beside them, and the dry
+# entries' (T364.3: listed_entries()), which tests/page/page-27b.ts takes with --as (a form more beside them, and the dry
 # stage's without their options).
 #
-#   python tests/page_saluki.py folder <the directory with the GGUF> <a directory for the original's files>
-#   python tests/page_saluki.py convert <folder> <out> [--context 4096] [--broken tiled]
-#   python tests/page_saluki.py entries <out.json> [--made-up]
+#   python tests/page/page_saluki.py folder <the directory with the GGUF> <a directory for the original's files>
+#   python tests/page/page_saluki.py convert <folder> <out> [--context 4096] [--broken tiled]
+#   python tests/page/page_saluki.py entries <out.json> [--made-up]
 #
 # folder: fetches the original's config.json, tokenizer and template (Qwen/Qwen3.8-27B's, as the entry names them:
 #   what the conduct of the conversion asks for, tests/conducting.py's Fetched) and links the GGUF
@@ -27,7 +27,7 @@ import sys
 import time
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 from page_27b import own_memory  # noqa: E402 (puts the engine's Python on the path)
 import convert.stream  # noqa: E402
@@ -118,4 +118,4 @@ if __name__ == "__main__":
         made_up = "--made-up" in arguments
         Path(arguments[1]).write_text(json.dumps({name: {**entry, **({"options": {}} if made_up else {})} for name, entry in listed_entries().items()}, ensure_ascii=False))
     else:
-        sys.exit("usage: python tests/page_saluki.py folder <work> <directory> | convert <folder> <out> [--context N] [--broken tiled] | entries <out.json>")
+        sys.exit("usage: python tests/page/page_saluki.py folder <work> <directory> | convert <folder> <out> [--context N] [--broken tiled] | entries <out.json>")

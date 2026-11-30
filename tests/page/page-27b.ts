@@ -1,19 +1,19 @@
 // page-27b.ts (T233): Ternary Bonsai 2 27B on the page's forward pass (src/runtime/forward.js, the ternary kernels, the
 // rotated basis, a 64-bit shared memory, software threads), in Node, for CI: the model is 7.66 GB as the ternary
-// checkpoint, so the development machine runs none of this (tests/page_27b.sh has the stages and fetches the files).
+// checkpoint, so the development machine runs none of this (tests/page/page_27b.sh has the stages and fetches the files).
 //
-//   node tests/page-27b.ts <out> compare <references> [--texts 0,1,2,3] [--broken <name>,...] [--weak <name>,...]
+//   node tests/page/page-27b.ts <out> compare <references> [--texts 0,1,2,3] [--broken <name>,...] [--weak <name>,...]
 //                                                        [--expect-failure]
 //                                                        [--threads 4] [--lines none | <logits>,<kl>,<kv>]
-//   node tests/page-27b.ts <out> speed [--threads 1,2,4] [--positions 12] [--rounds 2]
-//   node tests/page-27b.ts <out> memory [--threads 4]
-//   node tests/page-27b.ts <out> write <prompt> [--tokens 1500] [--seed 1] [--threads 4]
-//   node tests/page-27b.ts <out> long <references> [--context 8192] [--threads 4] [--lines none | <logits>,<kl>,<growth>] [--broken <name>,...]
-//   node tests/page-27b.ts <out> convert <folder with config.json, the tokenizer and the GGUF> [--context 4096]
-//   node tests/page-27b.ts <out> starts <text file> [--heads <ids or none>] [--positions 128] [--window <tokens>] [--threads 4]
-//   node tests/page-27b.ts <out> chat [--heads <A's first token>,<the token put in front of it>] [--fidelity 24] [--format <id>] [--threads 4]
+//   node tests/page/page-27b.ts <out> speed [--threads 1,2,4] [--positions 12] [--rounds 2]
+//   node tests/page/page-27b.ts <out> memory [--threads 4]
+//   node tests/page/page-27b.ts <out> write <prompt> [--tokens 1500] [--seed 1] [--threads 4]
+//   node tests/page/page-27b.ts <out> long <references> [--context 8192] [--threads 4] [--lines none | <logits>,<kl>,<growth>] [--broken <name>,...]
+//   node tests/page/page-27b.ts <out> convert <folder with config.json, the tokenizer and the GGUF> [--context 4096]
+//   node tests/page/page-27b.ts <out> starts <text file> [--heads <ids or none>] [--positions 128] [--window <tokens>] [--threads 4]
+//   node tests/page/page-27b.ts <out> chat [--heads <A's first token>,<the token put in front of it>] [--fidelity 24] [--format <id>] [--threads 4]
 //
-// <out>: what tests/page_27b.py convert (or tests/perplexity_prepare.py) wrote, <out>.bin, <out>.tokenizer.bin and
+// <out>: what tests/page/page_27b.py convert (or tests/perplexity_prepare.py) wrote, <out>.bin, <out>.tokenizer.bin and
 // <out>.json (--wide: on a 64-bit memory whatever its size, as the 27B is). The engine gets the options the page's worker merges: the conversion's, then those of the list's entry
 // (--entry <id>, hf-ternary-bonsai-2-27b where the list has it; --entry none: the conversion's alone).
 //
@@ -31,7 +31,7 @@
 //   the rotated basis the other way round, the embedding's rows not turned back), each on the first text: it must
 //   fail. --weak: the same for errors smaller than what the rounding of the activations moves this comparison by (one
 //   sign of the 17408 or of the 6144 values): what is seen of them is said, and it fails nothing.
-//   --expect-failure: the checkpoint itself is a broken conversion (tests/page_27b.py --broken): it must fail.
+//   --expect-failure: the checkpoint itself is a broken conversion (tests/page/page_27b.py --broken): it must fail.
 // speed: tokens a second with each count of threads (the counts in turn, --rounds times, the median), the logits the
 //   same to the bit with every count, a prompt in blocks (forwardMany) of 4 and 16 tokens and its last logits the same
 //   to the bit, what is placed after the checkpoint against footprint(), and that no GPU is started (with why).
@@ -76,13 +76,13 @@ import fs from "node:fs";
 import path from "node:path";
 import v8 from "node:v8";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { softwareThread } from "./helper-node.ts";
-import { built, runtimeUrl } from "./tree.ts";
+import { softwareThread } from "../helper-node.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { compileBlocks, compileKernels, createForward, footprint, keysInHalf, needsWide, weightsMemory } = await import(runtimeUrl("forward.js"));
 const { BLOCK_TYPES } = await import(runtimeUrl("jobs.ts"));
-import { converted, fromFolder, listed } from "./conducting.ts";
+import { converted, fromFolder, listed } from "../conducting.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const GiB = 2 ** 30, MiB = 2 ** 20;
 // The lines of compare. Logits against the float32 fork: twice the step the rounding of the activations moves the
 // engine's own NumPy forward pass by (the review of T238 saw 0.075 to 0.171 and a KL of 1.0e-3 at most, on three kinds
@@ -96,7 +96,7 @@ const LINES = { logits: 0.35, kl: 2e-3, kv: 0.05 };
 // 9 seconds a token: 15 hours for 6,000) but the fork as it is, whose own batch and one-token paths are 0.1 apart: so the
 // floor is measured in the same run, on the first rows, and what is looked for is growth with the position. A row
 // past 127 positions may be as far as LOGITS, or GROWTH times the largest of the floor, whichever is more (KL likewise).
-// The lines of the first comparison (0.35 and 2e-3: tests/page-27b.ts compare), which the long pass measured itself against in the
+// The lines of the first comparison (0.35 and 2e-3: tests/page/page-27b.ts compare), which the long pass measured itself against in the
 // review of T233: 42 rows to position 6001 of a text of 5,987 tokens, 0.055 to 0.186 over the likely tokens and a KL of 1.0e-3 at most
 // (runs 36967190043, 36977437791 and 36980828635 print the same rows: the page's forward pass is deterministic, and equal on x86-64 and arm64 to four digits in the first comparison)
 const LONG_LINES = { logits: 0.35, kl: 2e-3, growth: 2 };
@@ -161,12 +161,12 @@ if (isMainThread) {
   const positional = args.filter((a, i) => !a.startsWith("--") && !VALUED.includes(args[i - 1]));
   const [out, mode, third] = positional;
   if (!out || !["compare", "speed", "memory", "write", "long", "convert", "starts", "chat"].includes(mode)) {
-    console.error("usage: node tests/page-27b.ts <out> compare <references> | speed | memory | write <prompt> | long <references> | convert <folder> | starts <text file> | chat");
+    console.error("usage: node tests/page/page-27b.ts <out> compare <references> | speed | memory | write <prompt> | long <references> | convert <folder> | starts <text file> | chat");
     process.exit(2);
   }
-  const { pyodideWithEngine } = await import("./engine.ts");
-  const { MODELS, filled } = await import("../src/models.ts");
-  // --as <a JSON file>:<a name>: what an entry would be, for a model the list does not have yet (T364: tests/page_saluki.py entries)
+  const { pyodideWithEngine } = await import("../engine.ts");
+  const { MODELS, filled } = await import("../../src/models.ts");
+  // --as <a JSON file>:<a name>: what an entry would be, for a model the list does not have yet (T364: tests/page/page_saluki.py entries)
   const drafted = option("--as", "");
   const asked = drafted || option("--entry", "hf-ternary-bonsai-2-27b");
   const entry = drafted ? JSON.parse(fs.readFileSync(drafted.slice(0, drafted.lastIndexOf(":")), "utf8"))[drafted.slice(drafted.lastIndexOf(":") + 1)]
@@ -444,7 +444,7 @@ if (isMainThread) {
         rms: Math.max(...each.map((layer) => layer.rms)) };
     };
     // --exact: what a product of the blocks' kernels was handed and what it wrote, for some of its rows, against the model
-    const { blocksModel } = job.exact ? await import("./blocks-model.ts") : {}, model = job.exact ? blocksModel() : null;
+    const { blocksModel } = job.exact ? await import("../blocks-model.ts") : {}, model = job.exact ? blocksModel() : null;
     const { PACKED } = await import(runtimeUrl("jobs.ts"));
     const held = { calls: 0, rows: 0, wrong: [], kernels: new Set() };
     const exactly = (k) => {
@@ -835,7 +835,7 @@ if (isMainThread) {
     await engine.release();
   }
   if (job.mode === "write") {
-    const { pyodideWithEngine } = await import("./engine.ts");
+    const { pyodideWithEngine } = await import("../engine.ts");
     const { external } = await import(runtimeUrl("forward.js"));
     const { pyodide: py } = await pyodideWithEngine({ shared: true, wide });
     py.FS.writeFile("tokenizer.bin", job.tokenizer);

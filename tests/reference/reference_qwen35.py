@@ -5,7 +5,7 @@
 #   pip install numpy tokenizers torch --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
 #   pip install safetensors "transformers @ git+https://github.com/huggingface/transformers@7fb5bcd1d4b8a5c225a2c33429b2e9e023dd61ae"
 #   python tests/reference/reference_qwen35.py <directory for the download> [--only=made-up|real|fetch] [--positions=96]
-#   (--only=fetch: the real model's files into the directory and no more, for tests/page_qwen35.sh)
+#   (--only=fetch: the real model's files into the directory and no more, for tests/page/page_qwen35.sh)
 #   python tests/reference/reference_qwen35.py <directory> --only=fixture [--out=tests/fixtures/qwen35-logits.json]
 #   (T534: transformers' logits of test_qwen35.py's made-up models, for the unit tests: fixture() below)
 #   python tests/reference/reference_qwen35.py <directory> --model=4B [--from=gguf] [--text=<file>] [--minutes=40]

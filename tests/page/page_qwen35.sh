@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# tests/page_qwen35.sh (T229): Qwen/Qwen3.5-0.8B on the page's forward pass (src/runtime/forward.js on the int8 kernels),
+# tests/page/page_qwen35.sh (T229): Qwen/Qwen3.5-0.8B on the page's forward pass (src/runtime/forward.js on the int8 kernels),
 # for CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide: the development machine runs no
 # model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page_qwen35.sh" --ref <branch> --grep "qwen35|perplexity|thread"
+#   node tests/ci.ts run tests.yml extra="bash tests/page/page_qwen35.sh" --ref <branch> --grep "qwen35|perplexity|thread"
 #
 # The model converted the way the page converts it (tests/perplexity_prepare.py), then
 #   - its perplexity on 1500 tokens of English Wikipedia (T85's text): the float32 original and the int8 weights in
@@ -12,7 +12,7 @@
 #   - the software threads: the logits of a greedy run and of a prompt in blocks the same to the bit with 1, 2, 4 and
 #     8 threads, and after a thread that stops in the middle of its work (tests/threads-check.ts).
 #
-# T236: with an id of the list (bash tests/page_qwen35.sh hf-qwen3.5-0.8b), that entry as the page takes it instead of
+# T236: with an id of the list (bash tests/page/page_qwen35.sh hf-qwen3.5-0.8b), that entry as the page takes it instead of
 # the original's safetensors: the GGUF's weights with the original's vocabulary and config.json (tests/hf_fetch.py).
 # The float32 row is then the GGUF's values, as Q8_0 rounded them. T247's review: and with the entry's own options
 # (perplexity_prepare.py --entry), its BOS above all: <|im_start|>, where the converter's is <|endoftext|>. The rows of T229,
@@ -22,7 +22,7 @@
 #
 # T247: a second word says which of the four parts to run, "float32 int8 kernels threads" when left out. NumPy's two
 # rows widen the weights to float32, which a runner's 16 GB holds for the 2B (7.5 GB) and not for the 4B (16.8 GB) or
-# the 9B (35.8 GB): those run "kernels threads" (bash tests/page_qwen35.sh hf-qwen3.5-4b "kernels threads"), and the
+# the 9B (35.8 GB): those run "kernels threads" (bash tests/page/page_qwen35.sh hf-qwen3.5-4b "kernels threads"), and the
 # 2B's rows take two runs of the job's 90 minutes. On a runner the files go to /mnt, which has the room. A third word
 # is the number of tokens (1500 when left out).
 set -euo pipefail

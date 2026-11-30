@@ -27,7 +27,7 @@
 #   numpy  (T364.1, not in the default) the engine's NumPy forward pass over the GGUF (tests/reference/reference_saluki_numpy.py):
 #          float32, with the activations rounded as the page's kernels round them and as llama.cpp rounds them, and
 #          broken on purpose; against llama.cpp as it is and with float32 activations (TIGHT_LINES holds it to that).
-#          SAVE_LOGITS is $work/saved unless said: what tests/page_saluki.sh compares the page's forward pass with.
+#          SAVE_LOGITS is $work/saved unless said: what tests/page/page_saluki.sh compares the page's forward pass with.
 #          NUDGED="0,2": for these texts two more runs that round as the page does numbers a millionth off
 #   agree  the driver's files: whole, finite, greedy, and how far llama.cpp's two paths are from each other
 #   keep   what a later run compares with, into .tmp/keep/reference-saluki (tests.yml keeps it a week with the run)
