@@ -100,15 +100,15 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: ./.github/actions/setup
         with:
-          python-version: '3.x'
+          node: 'false'
+          python: '3.x'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Set up Node
+        uses: ./.github/actions/setup
         with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
+          python: ''
 
       # T241's review: this step is about 2 to 5 minutes. Run 36902097346 of main (the full suite) had its Chromium job stay in
       # `npx playwright-core install --with-deps chromium`, in the apt it runs (the last line of the log was a "Get:" of
@@ -167,15 +167,15 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: ./.github/actions/setup
         with:
-          python-version: '3.x'
+          node: 'false'
+          python: '3.x'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Set up Node
+        uses: ./.github/actions/setup
         with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
+          python: ''
 
       # (the same time-outs as the browsers' jobs' step above, T241's review)
       - name: Download and convert the models, compile the kernels, install Dawn and lavapipe

@@ -1,0 +1,41 @@
+name: Set up Node and Python
+description: Common Node.js (.nvmrc), Python, npm ci, and optional pip packages setup for pyodide-llm workflows (T702).
+inputs:
+  python:
+    description: 'Python version to install (empty to skip setup-python)'
+    required: false
+    default: '3.x'
+  node:
+    description: 'Whether to set up Node.js from .nvmrc'
+    required: false
+    default: 'true'
+  npm:
+    description: 'Whether to run npm ci'
+    required: false
+    default: 'false'
+  pip:
+    description: 'Space-separated pip packages to install (empty to skip)'
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      if: inputs.python != ''
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python }}
+    - name: Set up Node
+      if: inputs.node == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: '.nvmrc'
+        cache: npm
+    - name: Install Python packages
+      if: inputs.pip != ''
+      shell: bash
+      run: python3 -m pip install --quiet ${{ inputs.pip }}
+    - name: Install Node dependencies
+      if: inputs.npm == 'true'
+      shell: bash
+      run: npm ci

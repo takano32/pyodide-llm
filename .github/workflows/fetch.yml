@@ -27,17 +27,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Set up Node and Python
+        uses: ./.github/actions/setup
         with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
-
-      # T628.8: src/models.ts reads Python's facts (python_facts.py writes src/runtime/built/facts/, which no checkout has)
-      - name: Set up Python (for the facts)
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
+          python: '3.14'
 
       - name: The facts of the Python the list reads
         shell: bash
