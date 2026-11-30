@@ -1,0 +1,124 @@
+"""Mixture-of-Experts (MoE) engine foundation (T338: Qwen3.5-MoE / Agents-A1 35B-A3B).
+
+Provides Top-K softmax routing, SwiGLU expert FFN, and an LRU-bounded OnDemandExpertStore
+so large sparse MoE models can page expert weights in from storage (e.g. OPFS) while
+keeping only a small working set of active experts in memory.
+"""
+
+from __future__ import annotations
+
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Callable
+
+import numpy as np
+
+
+def silu(x: np.ndarray) -> np.ndarray:
+    x = np.asarray(x, dtype=np.float32)
+    return x / (np.float32(1.0) + np.exp(-x))
+
+
+def topk_route(
+    x: np.ndarray,
+    router_weight: np.ndarray,
+    top_k: int = 8,
+    norm_topk_prob: bool = True,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute Top-K expert indices and routing weights for hidden vector x (D,)."""
+    x = np.asarray(x, dtype=np.float32)
+    router_weight = np.asarray(router_weight, dtype=np.float32)  # (n_experts, D)
+    logits = router_weight @ x
+    shifted = logits - np.max(logits)
+    ex = np.exp(shifted)
+    probs = ex / np.sum(ex)
+
+    k = min(int(top_k), probs.shape[0])
+    # Deterministic descending sort by probability (tie-break by lower expert index)
+    order = np.argsort(-probs, kind="stable")[:k]
+    weights = probs[order].astype(np.float32, copy=True)
+    if norm_topk_prob:
+        denom = float(np.sum(weights))
+        if denom > 0.0:
+            weights /= np.float32(denom)
+    return order.astype(np.int64), weights
+
+
+@dataclass
+class SwiGLUExpert:
+    """Single SwiGLU expert: w2 @ (silu(w1 @ x) * (w3 @ x))."""
+
+    w1: np.ndarray  # (H, D) gate
+    w2: np.ndarray  # (D, H) down
+    w3: np.ndarray  # (H, D) up
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        return (self.w2 @ (silu(self.w1 @ x) * (self.w3 @ x))).astype(np.float32, copy=False)
+
+
+class OnDemandExpertStore:
+    """LRU cache of SwiGLU experts loaded on demand (e.g. from OPFS or sharded files)."""
+
+    def __init__(self, loader: Callable[[int], SwiGLUExpert], max_resident: int = 16) -> None:
+        if max_resident < 1:
+            raise ValueError("max_resident must be >= 1")
+        self._loader = loader
+        self.max_resident = int(max_resident)
+        self._cache: OrderedDict[int, SwiGLUExpert] = OrderedDict()
+        self.hits = 0
+        self.misses = 0
+        self.evictions = 0
+
+    def get(self, expert_id: int) -> SwiGLUExpert:
+        eid = int(expert_id)
+        if eid in self._cache:
+            self.hits += 1
+            self._cache.move_to_end(eid)
+            return self._cache[eid]
+        self.misses += 1
+        expert = self._loader(eid)
+        self._cache[eid] = expert
+        if len(self._cache) > self.max_resident:
+            self._cache.popitem(last=False)
+            self.evictions += 1
+        return expert
+
+    @property
+    def resident(self) -> int:
+        return len(self._cache)
+
+
+class MoELayer:
+    """Sparse Top-K Mixture-of-Experts FFN with optional shared expert."""
+
+    def __init__(
+        self,
+        router_weight: np.ndarray,
+        store: OnDemandExpertStore,
+        top_k: int = 8,
+        norm_topk_prob: bool = True,
+        shared_expert: SwiGLUExpert | None = None,
+        shared_gate_weight: np.ndarray | None = None,
+    ) -> None:
+        self.router_weight = np.asarray(router_weight, dtype=np.float32)
+        self.store = store
+        self.top_k = int(top_k)
+        self.norm_topk_prob = bool(norm_topk_prob)
+        self.shared_expert = shared_expert
+        self.shared_gate_weight = (
+            None if shared_gate_weight is None else np.asarray(shared_gate_weight, dtype=np.float32)
+        )
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        x = np.asarray(x, dtype=np.float32)
+        indices, weights = topk_route(x, self.router_weight, self.top_k, self.norm_topk_prob)
+        out = np.zeros_like(x, dtype=np.float32)
+        for eid, w in zip(indices, weights):
+            out += np.float32(w) * self.store.get(int(eid))(x)
+        if self.shared_expert is not None:
+            shared_out = self.shared_expert(x)
+            if self.shared_gate_weight is not None:
+                gate = np.float32(1.0) / (np.float32(1.0) + np.exp(-np.dot(self.shared_gate_weight, x)))
+                shared_out = gate * shared_out
+            out += shared_out
+        return out
