@@ -51,7 +51,7 @@ jobs:
 
       - name: Download and convert the models, compile the kernels
         run: |
-          pip install numpy pytest tokenizers regex sentencepiece jinja2
+          pip install numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
           npm ci
           make models kernels
 

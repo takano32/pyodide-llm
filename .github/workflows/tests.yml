@@ -81,7 +81,7 @@ jobs:
       - name: Download and convert the models, compile the kernels
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
-          pip install numpy pytest tokenizers regex sentencepiece jinja2
+          pip install numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
           npm ci
           make models kernels
 
