@@ -13,8 +13,8 @@ async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
   const url = `https://huggingface.co/${spec.repo}/resolve/${spec.revision}/${spec.file}`;
   if (cachedMmprojUrl === url && cachedMmprojBytes) return cachedMmprojBytes;
 
-  const storage = typeof self.caches !== "undefined" ? await self.caches.open(MMPROJ_CACHE).catch(() => null) : null;
-  const hit = storage ? await storage.match(url).catch(() => undefined) : undefined;
+  const storage = typeof self.caches !== "undefined" ? await self.caches.open(MMPROJ_CACHE).catch((error) => { console.warn(`vision: cache open failed (${String(error)})`); return null; }) : null;
+  const hit = storage ? await storage.match(url).catch((error) => { console.warn(`vision: cache match failed (${String(error)})`); return undefined; }) : undefined;
   if (hit) {
     postMessage({ type: "status", text: "Loading vision encoder from browser cache..." } satisfies Status);
     const bytes = new Uint8Array(await hit.arrayBuffer());
@@ -58,7 +58,7 @@ async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
     bytes = new Uint8Array(await response.arrayBuffer());
   }
   if (storage) {
-    await storage.put(url, new Response(bytes.slice().buffer)).catch(() => {});
+    await storage.put(url, new Response(bytes.slice().buffer)).catch((error) => { console.warn(`vision: cache put failed (${String(error)})`); });
   }
   cachedMmprojUrl = url;
   cachedMmprojBytes = bytes;

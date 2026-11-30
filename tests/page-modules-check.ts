@@ -47,7 +47,7 @@ const GLOBALS = new Set(("AbortSignal Array Boolean Error Event JSON Map Math Na
   // (/benchmark/'s)
   "SharedArrayBuffer addEventListener clearInterval clearTimeout getSelection performance removeEventListener setInterval " +
   // (T480.1: the page-memory section's, src/benchmark/page-memory.ts)
-  "Date Symbol").split(" "));
+  "Date Symbol decodeURIComponent").split(" "));
 
 /** The page's own script: what is between <script> and </script>, which Astro reads as a TypeScript module. */
 export function scriptOf(text, PAGE = PAGES[0][0]) {

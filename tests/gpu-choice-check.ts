@@ -315,7 +315,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   const want = 16 * (2 * 2048 * 2048 + 2 * 512 * 2048 + 3 * 8192 * 2048) * 1.125 + 16 * 2 * 2048 * 4 + 2 * 16 * 4096 * 512 * 2 +
     128256 * 2048 * 1.125 + 4096 * 64 * 4 + 3 * 128256 * 4;
   assert.ok(Math.abs(oneB - want) < 1, `gpuBytes ${oneB} against ${want}`);
-  assert.ok(gpuBytes([64, 128, 2, 4, 2, 320, 256], { arch: "gpt2" }) < gpuBytes([64, 128, 2, 4, 2, 320, 256]), "no gate on GPT-2");
+  assert.ok(gpuBytes([64, 128, 2, 4, 2, 320, 256], { arch: "gpt2" }) - 256 * 64 * 4 < gpuBytes([64, 128, 2, 4, 2, 320, 256]), "no gate on GPT-2");
   // T232: ternary weights go up as they are, two bits a weight and a float32 scale a group of 128 (0.28125 bytes a
   // weight). Ternary Bonsai 1.7B (a Qwen3: dim 2048, hidden 6144, 28 layers, 16 heads of 128 on 8 of keys and values)
   const bonsai = [2048, 6144, 28, 16, 8, 151936, 4096], form = { qk_norm: true, head_dim: 128 };
@@ -367,10 +367,10 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   assert.equal(gpuOnlyUnfit([2048, 11008, 36, 16, 2, 151936, 4096], "int8", { bias: true }, adapter), null, "Qwen2.5 3B");
   assert.equal(gpuOnlyUnfit([2560, 9728, 36, 32, 8, 151936, 4096], "int8", { qk_norm: true, head_dim: 128 }, adapter), null, "Qwen3 4B");
   assert.equal(gpuOnlyUnfit([4096, 12288, 36, 32, 8, 151936, 4096], "int8", { qk_norm: true, head_dim: 128 }, adapter), null, "Qwen3 8B");
-  assert.equal(gpuOnlyUnfit(oneB, "int8", { arch: "gpt2" }, adapter), "a table of positions is not on the GPU alone yet");
+  assert.equal(gpuOnlyUnfit(oneB, "int8", { arch: "gpt2" }, adapter), null, "GPT-2 on the GPU alone");
   // T237: a model in a rotated basis, whose inputs the GPU did not turn; T271.1: it does (ROTATE_QUANTIZE, its packed forms)
   assert.equal(gpuOnlyUnfit(oneB, "int8", { rotated: { block: 1024, signs: {} } }, adapter), null, "a rotated basis on the GPU alone");
-  assert.equal(gpuOnlyUnfit(oneB, "int8", { arch: "neox" }, adapter), "an FFN without a gate is not on the GPU alone yet");
+  assert.equal(gpuOnlyUnfit(oneB, "int8", { arch: "neox" }, adapter), null, "GPT-NeoX on the GPU alone");
   // (T229: a hybrid model was not placed on the GPU alone either; T271.4: a Qwen3.5 is, its gate of the output and its
   // linear-attention layers a token's layer's now)
   assert.equal(gpuOnlyUnfit(oneB, "int8", { arch: "qwen35" }, adapter), null, "T271.4: a Qwen3.5 on the GPU alone");

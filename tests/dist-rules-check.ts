@@ -104,12 +104,12 @@ const family = familyOf(coi);
   // (T653) a checkpoint's parts left in public/models/ after the Makefile let it go, and one of the Makefile's not served
   wrong("a checkpoint left over", { "models/gone.f16.000": "", "models/gone.f16.001": "" }, /^dist\/models\/gone\.f16\.000…: no checkpoint of the Makefile's CHECKPOINTS \(a part left in public\/models\/: make models again\)$/);
   wrong("a checkpoint not served", { "models/t.f32.000": null, "models/t.f32.001": null }, /^dist\/models\/t\.f32\.000 is not there, a checkpoint of the Makefile's CHECKPOINTS$/);
-  wrong("a runtime file at the root", { "worker.js": "as it was" }, /^dist\/worker\.js: nothing asks for it there \(the root holds _astro, index\.html, benchmark, coi\.js, coi-test, models\)/);
+  wrong("a runtime file at the root", { "worker.js": "as it was" }, /^dist\/worker\.js: nothing asks for it there \(the root holds _astro, index\.html, benchmark, decide, coi\.js, coi-test, models\)/);
   wrong("an archive at the root", { "engine.zip": "zip" }, /^dist\/engine\.zip: nothing asks for it there/);
   wrong("an emptied folder at the root", { "worker/.keep": "" }, /^dist\/worker: nothing asks for it there/);
   wrong("no Service Worker", { "coi.js": null }, /^dist\/coi\.js is not there$/);
   wrong("no benchmark", { "benchmark/index.html": null }, /^dist\/benchmark\/index\.html is not there$/);
-  assert.deepEqual(ROOT, ["_astro", "index.html", "benchmark", "coi.js", "coi-test", "models"]);
+  assert.deepEqual(ROOT, ["_astro", "index.html", "benchmark", "decide", "coi.js", "coi-test", "models"]);
   assert.throws(() => distSaid(path.join(scratch, "right", "nothing"), treeOf(path.join(scratch, "right"), { ...RULE })), /no _astro\/ in it: npm run build/);
   // (T648.5) a site heavier than GitHub Pages takes: the right build held to a line of 100 bytes, and to its own weight
   const weight = fs.readdirSync(path.join(scratch, "right", "dist"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

@@ -11,7 +11,7 @@ const EITHER = [false, true];
 // (T642.9's review: the types of llama.cpp's blocks that the GPU reads, a second copy of shaders/common.ts's
 // BLOCK_PACKINGS, held to it by tests/shaders-catalogue-check.ts: the tiles of a model with blocks are in no key the
 // net hashes, so the net walked none of them until then)
-export const BLOCK_PACKINGS = ["Q4_K", "Q2_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
+export const BLOCK_PACKINGS = ["Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
 export const MAKERS_APART = {
   regTile: EITHER.map((half) => [half]),
   dp4a: EITHER.flatMap((subgroups) => ["int8", "ternary", ...BLOCK_PACKINGS].map((weights) => [{ subgroups, weights }])),
@@ -19,6 +19,7 @@ export const MAKERS_APART = {
   mulMatVec: EITHER.map((subgroups) => [{ subgroups }]),
   // T263: the cases of NaN and infinities, the float32 ones and the f16 ones
   nanShader: EITHER.map((half) => [half]),
+  matvecMlx4: [[64]],
 };
 /** the exports of a shaders module that make WGSL: the functions whose own text holds a shader's entry point */
 export const makersOfWgsl = (module) => Object.keys(module).filter((name) => typeof module[name] === "function" && String(module[name]).includes("@compute")).sort();

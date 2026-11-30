@@ -50,15 +50,15 @@ export async function prefetchKept(model: OfHuggingFace): Promise<PrefetchedKept
   if (typeof model.hf.repo !== "string") return undefined;
   const started = performance.now();
   try {
-    keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
-    const kept = await keptModule.openKept(model as Remote);
+    const keptMod = await loadKept();
+    const kept = await keptMod.openKept(model as Remote);
     if (!kept) return { started, kept: undefined, skipping: {} };
     const skipping: { range?: [number, number] } = {};
     const parts = kept.parts(skipping)[Symbol.asyncIterator]();
     const firstPart = parts.next();
     const vocabulary = kept.tokenizer();
-    firstPart.catch(() => {});
-    vocabulary.catch(() => {});
+    firstPart.catch((error) => { console.warn(`kept: prefetch first part failed (${String(error)})`); });
+    vocabulary.catch((error) => { console.warn(`kept: prefetch tokenizer failed (${String(error)})`); });
     return { started, kept, skipping, parts, firstPart, vocabulary };
   } catch (error) {
     return { started, kept: undefined, skipping: {}, error };
@@ -193,6 +193,11 @@ export async function converter(signal?: AbortSignal, templates = false) {
   return llama2_convert;
 }
 
+async function loadKept() {
+  keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
+  return keptModule;
+}
+
 export async function convert(model: OfHuggingFace, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
   const remote = typeof model.hf.repo === "string";
   // T363.5: a model whose conversion keeps its GGUF's blocks as they are (conversion.blocks) runs on the kernels of
@@ -206,8 +211,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   }
   // (asked for when a conversion first needs it: a module of its own, _astro/kept.<hash>.js. T367.4: where it is not
   // there because the site was updated since this page was opened, that is what is said)
-  keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
-  void keptModule.pruneExpiredPartials().catch(() => {});
+  const keptMod = await loadKept();
+  void keptMod.pruneExpiredPartials().catch((error) => { console.warn(`kept: prune expired partials failed (${String(error)})`); });
   const kept = remote ? await loadConverted(model as Remote, signal, id, prefetched) : undefined;
   if (kept && !kept.miss) {
     return { fromCache: true, keptIn: kept.keptIn, template: kept.template };
@@ -352,3 +357,5 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     }
   }
 }
+import { fetchHead } from "./head.ts";
+export const fetchHeadFromHub = fetchHead;

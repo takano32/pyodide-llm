@@ -265,24 +265,30 @@ export async function findPartial(
 ): Promise<{ progress: PartialProgress; readModel(write: (offset: number, chunk: Uint8Array<ArrayBuffer>) => void): Promise<void> } | undefined> {
   if (!isPinnedRevision(expected.revision)) return undefined;
   const directory = await folders();
-  const folder = await directory?.getDirectoryHandle(name).catch(() => undefined);
+  const folder = await directory?.getDirectoryHandle(name).catch((error) => {
+    console.warn(`opfs: findPartial(${name}) directory lookup (${String(error)})`);
+    return undefined;
+  });
   if (!folder) return undefined;
   // If manifest.json exists, it is already complete (not partial)
-  if (await folder.getFileHandle("manifest.json").then(() => true, () => false)) return undefined;
+  if (await folder.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) return undefined;
   const cleanupIfUnused = async () => {
     try {
       const h = await access(folder, "model.bin");
       h.close();
-      await directory!.removeEntry(name, { recursive: true }).catch(() => {});
-    } catch {
-      // Another tab holds the sync handle: leave it alone (T137 review item 4)
+      await directory!.removeEntry(name, { recursive: true }).catch((error) => {
+        console.warn(`opfs: cleanup partial ${name} failed (${String(error)})`);
+      });
+    } catch (error) {
+      console.warn(`opfs: partial ${name} is in use (${String(error)}): leaving it alone`);
     }
   };
   let progress: PartialProgress;
   try {
     const raw = await (await (await folder.getFileHandle("progress.json")).getFile()).text();
     progress = JSON.parse(raw);
-  } catch {
+  } catch (error) {
+    console.warn(`opfs: unreadable progress.json for ${name} (${String(error)}): cleaning up`);
     await cleanupIfUnused();
     return undefined;
   }
@@ -298,7 +304,7 @@ export async function findPartial(
     await cleanupIfUnused();
     return undefined;
   }
-  const modelFile = await folder.getFileHandle("model.bin").then((h) => h.getFile(), () => undefined);
+  const modelFile = await folder.getFileHandle("model.bin").then((h) => h.getFile(), (error) => { console.warn(`opfs: partial model.bin unreadable (${String(error)})`); return undefined; });
   if (!modelFile || modelFile.size === 0) {
     await cleanupIfUnused();
     return undefined;
@@ -329,21 +335,23 @@ export async function pruneExpiredPartials(now = Date.now()): Promise<number> {
   let removed = 0;
   for await (const [name, handle] of directory.entries()) {
     const dir = handle as FileSystemDirectoryHandle;
-    if (await dir.getFileHandle("manifest.json").then(() => true, () => false)) continue;
+    if (await dir.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
     try {
       const text = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
       const parsed: PartialProgress = JSON.parse(text);
       if (now - (parsed.saved ?? 0) <= RESUME_MAX_AGE_MS) continue;
-    } catch {
-      // Unreadable partial: fall through to lock-safe cleanup
+    } catch (error) {
+      console.warn(`opfs: unreadable partial ${name} (${String(error)}): trying cleanup`);
     }
     try {
       const h = await access(dir, "model.bin");
       h.close();
-      await directory.removeEntry(name, { recursive: true }).catch(() => {});
+      await directory.removeEntry(name, { recursive: true }).catch((error) => {
+        console.warn(`opfs: prune removeEntry(${name}) failed (${String(error)})`);
+      });
       removed += 1;
-    } catch {
-      // Locked by another tab: leave untouched
+    } catch (error) {
+      console.warn(`opfs: prune ${name} skipped (${String(error)}): locked`);
     }
   }
   return removed;
@@ -355,15 +363,15 @@ export async function listPartials(now = Date.now()): Promise<{ name: string; wh
   if (!directory) return found;
   for await (const [name, handle] of directory.entries()) {
     const dir = handle as FileSystemDirectoryHandle;
-    if (await dir.getFileHandle("manifest.json").then(() => true, () => false)) continue;
+    if (await dir.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
     try {
       const raw = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
       const progress: PartialProgress = JSON.parse(raw);
       if (progress && now - (progress.saved ?? 0) <= RESUME_MAX_AGE_MS && progress.total > 0) {
         found.push({ name, where: "opfs", progress });
       }
-    } catch {
-      // Incomplete or unreadable without progress.json
+    } catch (error) {
+      console.warn(`opfs: listPartials(${name}) skipped (${String(error)})`);
     }
   }
   return found;

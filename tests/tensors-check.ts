@@ -224,7 +224,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
 // ---- matrix() of llama.cpp's blocks: the tables and the type; the signed tile where there is a scratch for it
 {
   const T = { wq: { kind: "Q4_K", offset: 0, shape: [1, 4, 256], group: 256, scales: 0 } };
-  for (const [relaxed, spread, job] of [[null, 0, "matmul_sb"], [{ matmul_sbr: 1 }, 0, "matmul_sbr"], [{ matmul_sbr: 1 }, 512, "matmul_sbw"]]) {
+  for (const [relaxed, spread, job] of [[null, 0, "matmul_sb"], [{ mul_mat_vec_sb: 1 }, 0, "matmul_sbr"], [{ mul_mat_vec_sb: 1 }, 512, "matmul_sbw"]]) {
     const room = roomOf(), { k } = kernelsOf();
     const { matrix } = tensorsOf({ plan: planOf(T), base: 64, room, k, relaxed, tables: 4096, spread });
     const wq = matrix("wq");

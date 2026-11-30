@@ -52,7 +52,10 @@ export async function showKept() {
     const entry = MODELS.find(({ id }) => id === option.value);
     if (entry?.hf) option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;
   }
-  const partials = await listPartials().catch(() => []);
+  const partials = await listPartials().catch((error): Awaited<ReturnType<typeof listPartials>> => {
+    console.warn(`kept: partial conversions could not be listed (${String(error)}): shown as none`);
+    return [];
+  });
   $("kept").hidden = models.length === 0 && partials.length === 0;
   $("kept-list").textContent = "";
   for (const one of models) {

@@ -50,7 +50,7 @@ function planned(more = {}, sizes = SIZES) {
     eps: 1e-5, layerNorm: false, parallel: false, activation: "silu", windows: Array(LAYERS).fill(0),
     kinds: Array(LAYERS).fill("attention"), places: Array.from({ length: LAYERS }, (_, l) => l), local: [], localCos: 0, localSin: 0, unturned: [], matrices, vectors,
     // (T334.1: every layer's heads and places, every layer in a block)
-    shapes: Array.from({ length: LAYERS }, (_, l) => ({ head: HEAD, wide: false, stack: l, kept: l, reads: l, double: false, turned: HEAD })), blockLayers: LAYERS,
+    shapes: Array.from({ length: LAYERS }, (_, l) => ({ head: HEAD, kvHeads: KV_HEADS, wide: false, stack: l, kept: l, reads: l, double: false, turned: HEAD })), blockLayers: LAYERS,
     valueNorm: false, perLayer: null,
     tokens: null, force: {},
     rows: take(BATCH * DIM * 4), staging: take(2 * LAYERS * BATCH * KV_ROW), cos: take(CONTEXT * (HEAD / 2) * 4), sin: take(CONTEXT * (HEAD / 2) * 4), ...more };

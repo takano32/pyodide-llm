@@ -169,7 +169,7 @@ const S = 100000;
 {
   const plan = { dim: 64, n_heads: 4, n_kv_heads: 2, head_size: 16, seq_len: 48, rotary: 16, widths: { q: 64, kv: 32 }, tensors: {}, score_softcap: 0 };
   // (T331.2: a layer's facts of its heads and stacks: the model's heads, its place)
-  const att = (fact) => ({ window: 0, local: false, head: 16, rotary: 16, wide: false, stack: fact.place, double: false, ffn: fact.place, kept: fact.place, reads: fact.place, ...fact });
+  const att = (fact) => ({ window: 0, local: false, head: 16, kv_heads: 2, rotary: 16, wide: false, stack: fact.place, double: false, ffn: fact.place, kept: fact.place, reads: fact.place, ...fact });
   const sizes = { dim: 64, heads: 4, seqLen: 48, widths: { q: 64, kv: 32 }, gate: false, numbers: {} };
   assert.deepEqual(attention.frame(sizes), { arrays: [], apart: [["att", 48 * 4 * 4]] }, "the scores of a token, apart from its frame");
   assert.deepEqual(attention.frame({ ...sizes, gate: true }).arrays, [["gate", 64 * 4]], "and a gate where the layers gate their output");
@@ -224,11 +224,11 @@ const S = 100000;
   // Qwen2's biases, Qwen3's norms of the heads and a Qwen3.5's gate, each where the model has the tensor
   const all = stand(["wq", "wk", "wv", "wo", "wg", "bq", "bk", "bv", "q_norm", "k_norm", "freq_cis_real", "freq_cis_imag"]);
   all.layers.layer(2, att({ kind: "attention", place: 2, rope: true }))(1, 9);
-  assert.deepEqual(names(all.said), ["matmuls", "add_inplace", "add_inplace", "add_inplace", ...Array(6).fill("rmsnorm"), "rope", "rope", "phase", "gate", "matmuls"]);
+  assert.deepEqual(names(all.said), ["matmuls", "add", "add", "add", ...Array(6).fill("rms_norm"), "rope", "rope", "phase", "gate", "matmuls"]);
   assert.equal(all.said[0].length, 3 + 4, "the gate is one more matrix of the same input");
-  assert.deepEqual(all.said[1], ["add_inplace", all.at.q, all.vector("bq") + 2 * 64 * 4, 64]);
-  assert.deepEqual(all.said[2], ["add_inplace", all.at.kNow, all.vector("bk") + 2 * 32 * 4, 32]);
-  assert.deepEqual(all.said[5], ["rmsnorm", all.at.q + 16 * 4, all.at.q + 16 * 4, all.vector("q_norm") + 2 * 16 * 4, 16, 1e-5], "the second head of q");
+  assert.deepEqual(all.said[1], ["add", all.at.q, all.vector("bq") + 2 * 64 * 4, 64]);
+  assert.deepEqual(all.said[2], ["add", all.at.kNow, all.vector("bk") + 2 * 32 * 4, 32]);
+  assert.deepEqual(all.said[5], ["rms_norm", all.at.q + 16 * 4, all.at.q + 16 * 4, all.vector("q_norm") + 2 * 16 * 4, 16, 1e-5], "the second head of q");
   // T261: a local layer (a Gemma 3's): RoPE by the local layers' tables, and the cache handed over from the first
   // position of each token's window on, with the token's position counted from there. Four tokens at positions 5 to 8
   // and a window of 7: the first two attend from position 0, the third from 1, the fourth from 2
@@ -288,9 +288,9 @@ const S = 100000;
   {
     const normed = stand(["wq", "wk", "wv", "wo", "rms_att_sub_weight", "freq_cis_real", "freq_cis_imag"]);
     normed.layers.layer(1, att({ kind: "attention", place: 1, rope: true }))(2, 3);
-    assert.deepEqual(names(normed.said), ["matmuls", "rope", "rope", "rope", "rope", "phase", "rmsnorm", "rmsnorm", "matmuls"]);
-    assert.deepEqual(normed.said.slice(6, 8), [0, 1].map((t) => ["rmsnorm", normed.at.xb + t * S, normed.at.xb + t * S, normed.vector("rms_att_sub_weight") + 64 * 4, 64, 1e-5]));
-    assert.ok(!said.some(([name]) => name === "rmsnorm"), "no such norm where the model has none: a Llama's layer above");
+    assert.deepEqual(names(normed.said), ["matmuls", "rope", "rope", "rope", "rope", "phase", "rms_norm", "rms_norm", "matmuls"]);
+    assert.deepEqual(normed.said.slice(6, 8), [0, 1].map((t) => ["rms_norm", normed.at.xb + t * S, normed.at.xb + t * S, normed.vector("rms_att_sub_weight") + 64 * 4, 64, 1e-5]));
+    assert.ok(!said.some(([name]) => name === "rms_norm"), "no such norm where the model has none: a Llama's layer above");
   }
   // T510.1: the layers of a kind whose facts give windows: those whose ring is shorter than the context (5 of 48: 42
   // positions) write each token's key and value twice into it, at p mod 21 and 21 after, and hand the kernels the run
@@ -454,7 +454,7 @@ const S = 100000;
   const sizes = { dim: 64, heads: 4, seqLen: 48, widths: { q: 128, kv: 32 }, gate: false, numbers: {} };
   const room = memoryOf(), cache = keyValueCache({ room, k: { to_f16() {} }, kvDim: 32, half: false, start: 16, seqLen: 48 });
   const made = coreOf(plan, { has: ["wq", "wk", "wv", "wo", "wq_wide", "wk_wide", "wv_wide", "wo_wide", "q_norm", "k_norm", "q_norm_wide", "k_norm_wide", "freq_cis_real", "freq_cis_imag"], cache, sizes });
-  const fact = (place, wide, stack) => ({ kind: "attention", place, rope: true, window: 0, local: false, head: wide ? 32 : 16, rotary: wide ? 8 : 16, wide, stack, double: false, ffn: place, kept: stack, reads: place });
+  const fact = (place, wide, stack) => ({ kind: "attention", place, rope: true, window: 0, local: false, head: wide ? 32 : 16, kv_heads: 1, rotary: wide ? 8 : 16, wide, stack, double: false, ffn: place, kept: stack, reads: place });
   const facts = [fact(0, false, 0), fact(1, true, 0), fact(2, false, 1), fact(3, true, 1)];
   const layers = attention.make(made.core, 4, facts);
   assert.deepEqual([0, 1, 2, 3].map((place) => cache.width(place)), [16, 32, 16, 32], "each place as wide as its heads' keys and values");
@@ -466,7 +466,7 @@ const S = 100000;
   steps[3](1, 5);
   const { at } = made, said = made.said;
   assert.deepEqual(said[0], ["matmuls", at.xb, 1, ["wq_wide", at.q, S, 1], ["wk_wide", at.kNow, S, 1], ["wv_wide", at.vNow, S, 1]], "the wide stacks, at its place among them");
-  assert.deepEqual(said.filter(([name]) => name === "rmsnorm").map(([, , , w, n]) => [w, n]),
+  assert.deepEqual(said.filter(([name]) => name === "rms_norm").map(([, , , w, n]) => [w, n]),
     [...Array(4).fill([made.vector("q_norm_wide") + 32 * 4, 32]), [made.vector("k_norm_wide") + 32 * 4, 32], [ones, 32]], "q's and k's heads by the wide norms, v's by ones");
   assert.deepEqual(said.filter(([name]) => name === "rope").map((call) => call.slice(4)), [[4, 32, 8], [1, 32, 8]], "RoPE: heads of 32, 8 of their values");
   assert.equal(said.find(([name]) => name === "rope")[2], made.vector("freq_cis_real") + 5 * 16 * 4, "the table's row of the wide heads, 16 angles a position");
@@ -486,7 +486,7 @@ const S = 100000;
   const at = gated.at;
   assert.deepEqual(gated.said, [["matmuls", at.xb, 2, ["w1", at.hb, S, 3], ["w3", at.hb2, S, 3]],
     ["swiglu", at.hb, at.hb, at.hb2, 48], ["swiglu", at.hb + S, at.hb + S, at.hb2 + S, 48],
-    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 3]], ["add_inplace", at.x, at.xb2, 16], ["add_inplace", at.x + S, at.xb2 + S, 16]]);
+    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 3]], ["add", at.x, at.xb2, 16], ["add", at.x + S, at.xb2 + S, 16]]);
   // T261: a Gemma's: the gate's activation is a GELU's, by its own kernel, and what the FFN gives is normalized (the
   // layer's weights of the norm behind it) before it joins the stream
   const gemma = coreOf({ ...plan, activation: "gelu" }, { has: ["w1", "w2", "w3", "rms_ffn_post_weight"] });
@@ -494,31 +494,31 @@ const S = 100000;
   assert.deepEqual(gemma.said, [["matmuls", at.xb, 2, ["w1", at.hb, S, 3], ["w3", at.hb2, S, 3]],
     ["geglu", at.hb, at.hb, at.hb2, 48], ["geglu", at.hb + S, at.hb + S, at.hb2 + S, 48],
     ["matmuls", at.hb, 2, ["w2", at.xb2, S, 3]],
-    ["rmsnorm", at.xb2, at.xb2, gemma.vector("rms_ffn_post_weight") + 3 * 16 * 4, 16, 1e-5], ["add_inplace", at.x, at.xb2, 16],
-    ["rmsnorm", at.xb2 + S, at.xb2 + S, gemma.vector("rms_ffn_post_weight") + 3 * 16 * 4, 16, 1e-5], ["add_inplace", at.x + S, at.xb2 + S, 16]]);
+    ["rms_norm", at.xb2, at.xb2, gemma.vector("rms_ffn_post_weight") + 3 * 16 * 4, 16, 1e-5], ["add", at.x, at.xb2, 16],
+    ["rms_norm", at.xb2 + S, at.xb2 + S, gemma.vector("rms_ffn_post_weight") + 3 * 16 * 4, 16, 1e-5], ["add", at.x + S, at.xb2 + S, 16]]);
   // (the two apart: a GELU with no norm behind, a SiLU with one; and an activation the engine has no kernel for, or
   // none at all, is refused as the FFN is made)
   const gelu = coreOf({ ...plan, activation: "gelu" }, { has: ["w1", "w2", "w3"] });
   gatedFfn(gelu.core)(0, 1);
-  assert.deepEqual(names(gelu.said), ["matmuls", "geglu", "matmuls", "add_inplace"]);
+  assert.deepEqual(names(gelu.said), ["matmuls", "geglu", "matmuls", "add"]);
   // T342: a Spark-X2.5's: the exact GELU, by its own kernel
   const exact = coreOf({ ...plan, activation: "gelu_erf" }, { has: ["w1", "w2", "w3"] });
   gatedFfn(exact.core)(1, 2);
   assert.deepEqual(exact.said, [["matmuls", at.xb, 2, ["w1", at.hb, S, 1], ["w3", at.hb2, S, 1]],
     ["geglu_erf", at.hb, at.hb, at.hb2, 48], ["geglu_erf", at.hb + S, at.hb + S, at.hb2 + S, 48],
-    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 1]], ["add_inplace", at.x, at.xb2, 16], ["add_inplace", at.x + S, at.xb2 + S, 16]]);
+    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 1]], ["add", at.x, at.xb2, 16], ["add", at.x + S, at.xb2 + S, 16]]);
   // T283: a BitNet's: the square of a ReLU, by its own kernel, and what w2 reads normalized first (the layer's weights,
   // hidden_dim of them)
   const bitnet = coreOf({ ...plan, activation: "relu2" }, { has: ["w1", "w2", "w3", "rms_ffn_sub_weight"] });
   gatedFfn(bitnet.core)(2, 2);
   assert.deepEqual(bitnet.said, [["matmuls", at.xb, 2, ["w1", at.hb, S, 2], ["w3", at.hb2, S, 2]],
     ["reglu2", at.hb, at.hb, at.hb2, 48], ["reglu2", at.hb + S, at.hb + S, at.hb2 + S, 48],
-    ["rmsnorm", at.hb, at.hb, bitnet.vector("rms_ffn_sub_weight") + 2 * 48 * 4, 48, 1e-5],
-    ["rmsnorm", at.hb + S, at.hb + S, bitnet.vector("rms_ffn_sub_weight") + 2 * 48 * 4, 48, 1e-5],
-    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 2]], ["add_inplace", at.x, at.xb2, 16], ["add_inplace", at.x + S, at.xb2 + S, 16]]);
+    ["rms_norm", at.hb, at.hb, bitnet.vector("rms_ffn_sub_weight") + 2 * 48 * 4, 48, 1e-5],
+    ["rms_norm", at.hb + S, at.hb + S, bitnet.vector("rms_ffn_sub_weight") + 2 * 48 * 4, 48, 1e-5],
+    ["matmuls", at.hb, 2, ["w2", at.xb2, S, 2]], ["add", at.x, at.xb2, 16], ["add", at.x + S, at.xb2 + S, 16]]);
   const normed = coreOf(plan, { has: ["w1", "w2", "w3", "rms_ffn_post_weight"] });
   gatedFfn(normed.core)(0, 1);
-  assert.deepEqual(names(normed.said), ["matmuls", "swiglu", "matmuls", "rmsnorm", "add_inplace"]);
+  assert.deepEqual(names(normed.said), ["matmuls", "swiglu", "matmuls", "rms_norm", "add"]);
   for (const activation of ["relu", undefined, "toString"]) {
     assert.throws(() => gatedFfn(coreOf({ ...plan, activation }, { has: ["w1", "w2", "w3"] }).core), /^Error: This engine has no gated FFN whose activation is /);
   }
@@ -526,7 +526,7 @@ const S = 100000;
   const plain = coreOf({ ...plan, activation: "gelu" }, { has: ["w1", "w2", "b1", "b2"] });
   plainFfn(plain.core)(3, 1);
   assert.deepEqual(plain.said, [["matmuls", at.xb, 1, ["w1", at.hb, S, 3]], ["gelu", at.hb, at.hb, plain.vector("b1") + 3 * 48 * 4, 48],
-    ["matmuls", at.hb, 1, ["w2", at.xb2, S, 3]], ["add_inplace", at.x, at.xb2, 16], ["add_inplace", at.x, plain.vector("b2") + 3 * 16 * 4, 16]]);
+    ["matmuls", at.hb, 1, ["w2", at.xb2, S, 3]], ["add", at.x, at.xb2, 16], ["add", at.x, plain.vector("b2") + 3 * 16 * 4, 16]]);
   // T331.2: an FFN twice as wide (a Gemma 4's): its own stacks, at its place among them, its width
   const doubled = coreOf({ ...plan, activation: "gelu", layers: [{ double: false, ffn: 0 }, { double: true, ffn: 0 }, { double: false, ffn: 1 }, { double: true, ffn: 1 }] },
     { has: ["w1", "w2", "w3", "w1_double", "w2_double", "w3_double"] });
@@ -534,9 +534,9 @@ const S = 100000;
   ffn(3, 1);
   ffn(2, 1);
   assert.deepEqual(doubled.said, [["matmuls", at.xb, 1, ["w1_double", at.hb, S, 1], ["w3_double", at.hb2, S, 1]], ["geglu", at.hb, at.hb, at.hb2, 96],
-    ["matmuls", at.hb, 1, ["w2_double", at.xb2, S, 1]], ["add_inplace", at.x, at.xb2, 16],
+    ["matmuls", at.hb, 1, ["w2_double", at.xb2, S, 1]], ["add", at.x, at.xb2, 16],
     ["matmuls", at.xb, 1, ["w1", at.hb, S, 1], ["w3", at.hb2, S, 1]], ["geglu", at.hb, at.hb, at.hb2, 48],
-    ["matmuls", at.hb, 1, ["w2", at.xb2, S, 1]], ["add_inplace", at.x, at.xb2, 16]]);
+    ["matmuls", at.hb, 1, ["w2", at.xb2, S, 1]], ["add", at.x, at.xb2, 16]]);
   console.log("ok: the FFNs: a gated one (two matrices, swiglu or a Gemma's geglu, one more, the norm behind where the model has one, into the stream) and GPT-2's (a matrix, gelu with its bias, one more, into the stream with its bias)");
 }
 
@@ -560,7 +560,7 @@ const S = 100000;
   part.inputs([7, 2], 2);
   const norm = made.vector("per_layer_norm");
   assert.deepEqual(made.said, [["matmuls", at.x, 2, ["per_layer_projection", inputs, 96, 0]],
-    ...[0, 1].flatMap((t) => [0, 1, 2].map((l) => ["rmsnorm", inputs + t * 96 + l * 32, inputs + t * 96 + l * 32, norm, 8, 1e-5]))]);
+    ...[0, 1].flatMap((t) => [0, 1, 2].map((l) => ["rms_norm", inputs + t * 96 + l * 32, inputs + t * 96 + l * 32, norm, 8, 1e-5]))]);
   assert.deepEqual(read, [[5000 + 7 * 24, 24, into], [90000 + 7 * 12, 12, into + 64], [5000 + 2 * 24, 24, into], [90000 + 2 * 12, 12, into + 64]]);
   const want = Array.from({ length: 24 }, (_, i) => Math.fround((i - 5) * [0.5, 2, -1][i >> 3]));
   for (const t of [0, 1]) assert.deepEqual([...room.F.subarray((inputs + t * 96) / 4, (inputs + t * 96) / 4 + 24)], want, "a row of the table, added to the projection");
@@ -569,8 +569,8 @@ const S = 100000;
   assert.deepEqual(made.said, [["matmuls", at.x, 2, ["ple_gate", at.hb, S, 1]],
     ["geglu", at.hb, at.hb, inputs + 32, 8], ["geglu", at.hb + S, at.hb + S, inputs + 96 + 32, 8],
     ["matmuls", at.hb, 2, ["ple_proj", at.xb2, S, 1]],
-    ["rmsnorm", at.xb2, at.xb2, made.vector("ple_post") + 16 * 4, 16, 1e-5], ["add_inplace", at.x, at.xb2, 16],
-    ["rmsnorm", at.xb2 + S, at.xb2 + S, made.vector("ple_post") + 16 * 4, 16, 1e-5], ["add_inplace", at.x + S, at.xb2 + S, 16]]);
+    ["rms_norm", at.xb2, at.xb2, made.vector("ple_post") + 16 * 4, 16, 1e-5], ["add", at.x, at.xb2, 16],
+    ["rms_norm", at.xb2 + S, at.xb2 + S, made.vector("ple_post") + 16 * 4, 16, 1e-5], ["add", at.x + S, at.xb2 + S, 16]]);
   // a float32 table is one read a row (and a SiLU's gate where the model's activation is that); a model without the table has none
   const plain = coreOf({ ...plan, activation: "silu", tensors: { ...plan.tensors, per_layer_table: { kind: "f32", offset: 5000, scales: 0, group: 0, shape: [10, 24] } } }, { has });
   const plainRead = [];
