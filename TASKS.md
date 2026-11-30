@@ -7,6 +7,11 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
+- T702 [整理][CI] `.github/workflows/`（13 本）の共通セットアップを composite action 化 — 未着手
+- T703 [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 未着手
+- T704 [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 未着手
+- T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 未着手
+- T706 [整理][文書] `docs/tasks/`（678 件）の帯域別整理と 800 行超ソース 4 本の分割 — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -57,6 +62,21 @@ T175（レビュー中）→ T184 → T185 → T186 → 負けた形を外すか
 - **見出しを読んで分かったこと（2026-10-09、頭の 20 MB を Range で）**: アーキテクチャは `qwen35`（64 層・幅 5120・FFN 17408・head 24 / kv 4・4 層に 1 つが attention・値の head 48: **Bonsai 2 27B と同じ形で、回した基底は無い**）。語彙と config は一覧がすでに使っている `Qwen/Qwen3.8-27B` から取れる。**テンソル 851 個の型が 12 種類**: F32 353 個（norm など）、Q8_0 96 個（gate の小さな行列）、そして行列が **Q2_K 46・Q4_K 4・IQ2_XXS 119・IQ2_XS 39・IQ3_XXS 30・IQ1_S 36・IQ3_S 44・IQ2_S 46・IQ4_XS 7・IQ1_M 31**（値の数では IQ2_XXS が 92 億でいちばん多い。埋め込みは IQ1_M、分類器は IQ3_S）。**変換器が読めるのは F32・F16・BF16・Q8_0・PQ2_0・PTQ1_0 だけ**で、この 10 種類はどれも読めない。
 - **難しい所（見立て）**: (1) **読み手が 10 種類要る。** K 量子化（Q2_K・Q4_K）は 16 個か 32 個の塊ごとの尺度つきの整数、i 量子化（IQ…）は符号表（256〜2048 語の表）を引く形で、llama.cpp の `ggml-quants.c`（MIT）の表を写すことになる（許諾文を残す。方針 10）。(2) **int8 に広げると載らない。** 27B の int8 は約 27 GB で、ブラウザの 1 ページの上限 16 GiB を越える。Bonsai 2 27B と同じく、**ファイルの詰め方のまま持って（約 7.9 GB）、掛けるときに読む新しい dtype とカーネル**が要る。型が 10 種類あるので、行ごとに int8 と尺度へ広げてから今のカーネルに渡す形にするか、型ごとのカーネルにするかを測って決める。(3) **原本との突き合わせができない。** 重みは原本の単純な量子化ではない（GSQ-RCO と Underdog の手入れ）ので、`gguf_check.py tensors` の線には入らない見込み（Bonsai と同じく `rebuilt: true`）。参照は素の llama.cpp の logits にする。(4) 速さは Bonsai 2 27B（本番で 1.1〜2.2 tok/s）より遅い見込み（符号表を引く分。未計測）。
 - **勧める順**: T361 → T362 → T363 → T364。**リファクタリングの組（T346〜T357・T359）が済んでから**（変換器とエンジンの形を替えている最中に dtype を足すと両方が難しくなる）。T361 の調べだけは先にやってもぶつからない。規模は全部で 大が 2 つぶんほど。**副産物**: K 量子化と i 量子化が読めれば、Q4_K_M などの広く配られている GGUF が `?hf=` で開ける道ができる（載る大きさのものに限る）。
+
+### T702 [整理][CI] `.github/workflows/`（13 本）の共通セットアップを composite action 化 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
+- 中身: 13 本のワークフローで重複している `setup-python`・`setup-node`・`pip install`・`npm ci` を `.github/actions/setup/action.yml` に集約し、保守箇所を 1 箇所にする。
+
+### T703 [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
+- 中身: ルート直下の `convert_hf.py`・`fetch_translations.py`・`python_archive.py`・`python_facts.py`・`quantize.py` を `scripts/` 配下へ移し、`Makefile`・`package.json`・ワークフロー・テストの参照パスを更新する。
+
+### T704 [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
+- 中身: 3 か所に分散しているベンチマーク関連ソースを `src/benchmark/{ui,tables,worker}/` のように 1 系統へ整理し、`bench-modules-check.ts`・`page-modules-check.ts`・Astro ページからの参照を更新する。
+
+### T705 [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
+- 中身: フラットに並んでいる単体テスト・静的検査・ブラウザ E2E・ベンチ・モデル生成・CI 道具を `tests/{unit,checks,browser,bench,tools,fixtures}/` 等へ整理し、`tests/suite.sh` と各ワークフローの呼び出しパスを揃える。
+
+### T706 [整理][文書] `docs/tasks/`（678 件）の帯域別整理と 800 行超ソース 4 本の分割 — 状態: 未着手（2026-11-30、リポジトリ構成見直しで起票）
+- 中身: (1) `docs/tasks/` を番号帯域別サブフォルダ等へ整理できるよう `tests/ledger.py` を対応させる。(2) 目安（800 行 / 50 KB）を超過している `src/python/engine/tokenizer.py`（897 行）・`src/runtime/shaders/steps.ts`（855 行）・`src/runtime/shaders/attention.ts`（846 行）・`src/runtime/forward/engine.ts`（52 KB）を責務ごとに分割する。
 
 ## 候補（採否未定）
 
