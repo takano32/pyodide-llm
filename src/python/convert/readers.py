@@ -174,7 +174,7 @@ class Source(NamedTuple):
     values: int
     size: int
     read: Callable
-    kernel: str = None
+    kernel: str | None = None
 
     def bytes(self, count):
         """The bytes count values take (whole blocks of them)."""

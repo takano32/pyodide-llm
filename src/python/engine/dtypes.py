@@ -55,16 +55,16 @@ class Dtype(NamedTuple):
     short: str
     itemsize: int = 0
     bits: int = 0
-    group: Callable = None
-    pack: Callable = None
-    unpack: Callable = None
-    packer: str = None
+    group: Callable | None = None
+    pack: Callable | None = None
+    unpack: Callable | None = None
+    packer: str | None = None
     rounds: bool = True
-    refusal: str = None
-    unsuited: str = None
+    refusal: str | None = None
+    unsuited: str | None = None
     block: int = 0
     scale: int = 4
-    read: Callable = None
+    read: Callable | None = None
 
     @property
     def scale_type(self):

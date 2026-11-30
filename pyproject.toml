@@ -27,7 +27,4 @@ reportOptionalSubscript = false
 reportOptionalIterable = false
 reportOptionalCall = false
 reportGeneralTypeIssues = false
-reportAssignmentType = false
-reportOptionalOperand = false
-reportOptionalContextManager = false
 reportAbstractUsage = false

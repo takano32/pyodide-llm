@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 未着手
 - T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 未着手
 - T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 未着手
 - T724 [運用] `src/` の non-null assertion（`!` 842箇所）と型キャスト（`as` 310箇所）の上位ファイルを削減する — 未着手
@@ -15,9 +14,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T719 [運用] `src/python/` の `pyright` 抑止ルールを段階的に有効化し、型注釈の穴を埋める — 状態: 未着手
-- 中身: `pyproject.toml` で暫定的に無効化している `pyright` 検査（`reportAssignmentType`・`reportOptionalOperand`・`reportOptionalContextManager`・`reportOptionalMemberAccess` 等）を `src/python/engine/dtypes.py`・`layouts.py`・`generation.py`・`convert/gguf.py`・`scripts/quantize.py` 等から順に型注釈とガードを補って有効化する。
 
 ### T722 [運用] `tests/smoke.ts`（1,443行 / 104KB）と残りの 800行 / 50KB 超えテスト群を分割する — 状態: 未着手
 - 中身: T712 後に残る 800行または 50KB 超えの大型テストファイル（`tests/smoke.ts` 1,443行、`tests/kernels-in-browser.ts` 1,111行、`tests/gpu-default-check.ts` 970行、`tests/gpu-worker-parts-check.ts` 944行、`tests/gpu-part-check.ts` 933行、`tests/page-parts-check.ts` 930行、`tests/page-27b.ts` 924行、`tests/worker-sink-check.ts` 917行、`tests/worker-conduct-check.ts` 887行、`tests/unit/test_gguf.py` 889行、`tests/gguf_check.py` 804行）を責務単位に分割する。

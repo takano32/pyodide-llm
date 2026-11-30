@@ -213,7 +213,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 model.forward(token, pos, need_logits=False)
                 chosen = [rest[pos]]
                 sampling_start = time.perf_counter()
-            elif closing_queue or (thinking and inside and thought >= thinking):
+            elif closing_queue or (thinking and inside and thought is not None and thought >= thinking):
                 # T520, T655: the thought is as long as the budget: force all tokens of its closing mark in place of
                 # draws. T680: feed token via forward_many([token], pos) when available so GPU-alone models stay on GPU
                 if not closing_queue:
@@ -228,7 +228,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 chosen = None
                 if on_gpu is not None:
                     many = min(model.token_block(), steps - pos)
-                    if thinking and inside:
+                    if thinking and inside and thought is not None:
                         many = min(many, thinking - thought)  # (no step past the budget: the GPU draws several at once)
                     if many > 0:
                         chosen = on_gpu(token, pos, history, many, stops)
@@ -255,10 +255,10 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                     written.append(token)
                     if inside and closes_seq is not None and len(written) >= len(closes_seq) and tuple(written[-len(closes_seq):]) == closes_seq:
                         inside = False
-                        if len(closes_seq) > 1:
+                        if len(closes_seq) > 1 and thought is not None:
                             thought = max(0, thought - (len(closes_seq) - 1))
                     elif inside:
-                        thought += 1
+                        thought = (thought or 0) + 1
                     elif opens_seq is not None and len(written) >= len(opens_seq) and tuple(written[-len(opens_seq):]) == opens_seq:
                         inside, thought = True, thought or 0
                 else:

@@ -44,8 +44,8 @@ class Row(NamedTuple):
     name: str
     role: str
     shape: tuple
-    per: str = None
-    kind: str = None
+    per: str | None = None
+    kind: str | None = None
 
 
 class Dims:

@@ -325,14 +325,14 @@ def _agreed_number(value):
 def _agreed_runs(layers):
     runs, start, prev = [], None, None
     for n in layers:
-        if start is None:
+        if start is None or prev is None:
             start = prev = n
         elif n == prev + 1:
             prev = n
         else:
             runs.append(f"{start} to {prev}" if prev > start else str(start))
             start = prev = n
-    if start is not None:
+    if start is not None and prev is not None:
         runs.append(f"{start} to {prev}" if prev > start else str(start))
     return ", ".join(runs)
 

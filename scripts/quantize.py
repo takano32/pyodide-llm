@@ -48,6 +48,7 @@ if __name__ == "__main__":
     out = File(sys.argv[2])
     writer = Writer(None, header, dtype, sink=out)
     try:
+        assert out.f is not None
         with out.f:
             for index, place in enumerate(placed(rows, dtype_of("float32"))):
                 tensor = np.frombuffer(data, dtype=np.float32, count=math.prod(place.row.shape), offset=place.offset)
