@@ -16,7 +16,8 @@
  * specific language governing permissions and limitations under the License.
  */
 import { BLOCK_PACKINGS, GROUP, STEP } from "./common.ts";
-import { TERNARY_PACKED, sdp8ai, GET_BYTE_I32 } from "./prompt.ts";
+import { sdp8ai } from "./prompt.ts";
+import { GET_BYTE_I32, TERNARY_PACKED } from "./prompttiles.ts";
 import { BLOCK_COMMON, SUPERBLOCKS } from "./superblocks.ts";
 import { SCALE_WORD, PACKED_WORD, ROW_RMS, NORM_STRUCT, GELU_ERF_FN } from "./steps.ts";
 import type { BlockPacking, Packing } from "./common.ts";

@@ -4,7 +4,7 @@
 // A part of src/runtime/shaders.ts, which is the window: everything outside src/runtime/shaders/ imports that file and no part.
 // The statements are those of the one file shaders.js was, as they were. A part takes its neighbours' names by static imports (T367.3:
 // a bundler links them).
-import { GET_BYTE_I32 } from "./prompt.ts";
+import { GET_BYTE_I32 } from "./prompttiles.ts";
 import { BLK_READ, SUPERBLOCKS } from "./superblocks.ts";
 import type { BlockPacking } from "./common.ts";
 

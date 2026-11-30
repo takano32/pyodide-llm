@@ -4,7 +4,7 @@
 // (a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 import { GROUP } from "../shaders/common.ts";
 import { sixValues } from "../shaders/steps.ts";
-import { ternaryValues } from "../shaders/prompt.ts";
+import { ternaryValues } from "../shaders/prompttiles.ts";
 import { SUPERBLOCKS } from "../shaders/superblocks.ts";
 import { BLOCK_PACKINGS } from "../shaders/common.ts";
 import type { BlockPacking } from "../shaders/common.ts";

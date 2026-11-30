@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 未着手
 - T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 未着手
 - T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
 - T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 未着手
@@ -18,9 +17,6 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
-
-### T709 [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 状態: 未着手
-- 中身: `src/runtime/forward/engine.ts`（53,413 bytes / 759行）、`src/python/engine/layout.py`（49,415 bytes / 783行）、`src/runtime/shaders/prompt.ts`（46,970 bytes / 760行）を責務ごとに分割し、全製品ソースを 50KB・800行以下の目安へ収める（WGSL 文字列と `deviceKey()` はバイト単位で不変に保つ）。
 
 ### T710 [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 状態: 未着手
 - 中身: TypeScript 側の `strict: true` と `tests/types.ts` に相当する静的検査を `src/python/`（52本）・`scripts/`（5本）・`tests/unit/`（102本）へ導入するため、`pyproject.toml` に `ruff` / 型検査設定を追加し、既存コードを整合させて CI（`tests/suite.sh` またはワークフロー）へ組み込む。

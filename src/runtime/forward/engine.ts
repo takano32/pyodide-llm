@@ -16,6 +16,7 @@ import { perLayer } from "./perlayer.ts";
 import { controlArea } from "./control.ts";
 import { softwareThreads, shortWords } from "./threads.ts";
 import { gpuFit, lastKept } from "./gpufit.ts";
+import { createEngineLoop } from "./engineloop.ts";
 import { stackPlacesOf } from "./alone.ts";
 import { gpuSide } from "./gpuside.ts";
 import { cpuBackend, firstTimer, gpuBackend, toIds } from "./backend.ts";
@@ -258,7 +259,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // token to token are in keeping (follow())
   // (T363.5: how the matmuls of one input go out is chosen here once: a model whose rows are all of the file's dtype,
   // every model before T363, takes the one it always did)
-  const matmuls = plan.own_kinds ? matmulsByKind : matmulsAlike;
+  let loop!: ReturnType<typeof createEngineLoop>;
+  const matmuls = (input: number, count: number, list: Product[]) => loop.matmuls(input, count, list);
   const core: Core = { plan, sizes, eps, k, room, floats, matrix, at, S, matmuls, phase, cache };
   const parts = Object.fromEntries(had.map(({ kind, count }) => [kind, kinds[kind].make(core, count, facts.filter((fact) => fact.kind === kind))] as const));
   const steps = facts.map((fact) => parts[fact.kind].layer(fact.place, fact));
@@ -279,7 +281,6 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // T314: the first position's run multiplies the layers' matrices by the input as it is (float32) where they have a
   // job for that (int8's): unroundedFirst, one has (asked once they are made); unrounding, the run is so
   const unroundedFirst = unrounds();
-  let unrounding = false;
 
   // T237: the signs of a rotated basis for every width a matrix reads (Python's, each times 1 / sqrt(block))
   const signs: Record<number, number> | null = rotated ? Object.fromEntries(plan.widths.rotated.map((width) => {
@@ -377,153 +378,15 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
 
   // the cache of the keys and values takes its room: last in the memory, where it grows (forward/cache.ts)
   cache.place();
-  // the job (jobs.ts) of a matrix by count tokens of an input: what phase() shares out. Its kind is the matrix's (made());
-  // a packed matrix reads the activations made ready in xq and xs, a float32 one the input as it is
-  // (T621: last, a layer of llama.cpp's blocks' fourth word: its spread, matmulsByKind()'s; 0 of any other)
-  const jobOf = (m: Held, out: number, outStride: number, input: number, l: number, count: number) => {
-    const [w, s, c, last = 0] = m.layer(l);
-    if (unrounding && m.unrounded !== undefined) return [m.unrounded, out, input, 0, w, s, 0, m.n, 0, m.rows, count, outStride, S, 0];
-    return m.ready ? [m.job!, out, xq, xs, w, s, c, m.n, last, m.rows, count, outStride, S, S] : [m.job!, out, input, 0, w, 0, 0, m.n, 0, m.rows, count, outStride, S, 0];
-  };
-  // what makes a matrix's input ready (null: it reads it as it is, a float32 matrix's, T314 the first position's)
-  const readyOf = (m: Held) => (unrounding && m.unrounded !== undefined ? null : m.ready ?? null);
-  // T363.5: the same of a model whose rows have kinds of their own (the plan's own_kinds): a stack may be its layers,
-  // each a matrix of a kind of its own, and the matrices of one input may take their activations in different forms.
-  // Those that take them alike go out as one phase, after the activations are made ready for them; then the next
-  function matmulsByKind(input: number, count: number, list: Product[]) {
-    const helds = list.map(([m, out, outStride, l]): [Held, number, number, number] => (m!.layers ? [m!.layers[l], out, outStride, 0] : [m!, out, outStride, l]));
-    const { n } = helds[0][0];
-    if (rotated) {
-      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
-      input = xr;
-    }
-    const readied = helds.map(([m]) => readyOf(m));
-    readied.forEach((ready, first) => {
-      if (readied.indexOf(ready) !== first) return;
-      if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
-      phase(helds.filter((_, i) => readied[i] === ready).map(([m, out, outStride, l]) => jobOf(m, out, outStride, input, l, count)));
-    });
-  }
-  // matmuls of one input (count tokens of it, a frame apart): [matrix, output, output stride, layer] each
-  // T237: in a rotated basis the matrices read R of the input, turned here once for all of them (a kernel on this
-  // thread: 5 blocks of 1024 take a few microseconds, a thousandth of the rows they are multiplied by)
-  function matmulsAlike(input: number, count: number, list: Product[]) {
-    const { n } = list[0][0]!, ready = readyOf(list[0][0]!);
-    if (rotated) {
-      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
-      input = xr;
-    }
-    // the activations as the first matrix's kernels take them (the matrices of one input are packed alike)
-    if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
-    phase(list.map(([m, out, outStride, l]) => jobOf(m!, out, outStride, input, l, count)));
-  }
+  loop = createEngineLoop({
+    room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
+    rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct: Boolean(direct),
+    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
+    layerScale, softcap, channels, columns, picked, ownKinds: Boolean(plan.own_kinds),
+    notHere: () => onGpu.notHere(),
+  });
+  const { embed, run, through } = loop;
 
-  // the embedding rows of tokens at positions pos0, pos0 + 1, ... into x, a frame apart (or into rows, stride apart)
-  function embed(tokens: number[], pos0: number, rows = x, stride = S) {
-    for (let t = 0; t < tokens.length; t++) {
-      embedRow(tokens[t], rows + t * stride);
-      if (positions) k.add(rows + t * stride, positions + (pos0 + t) * D, dim);
-      // T237: the table of a rotated basis holds rotated rows
-      if (rotated) k.unrotate(rows + t * stride, rows + t * stride, signs![dim], dim, rotated);
-    }
-  }
-  // one token (count 1) or up to BATCH tokens of a prompt at positions pos0, pos0 + 1, ... (T108). Every token is
-  // computed as it would be alone: the same kernels on the same numbers, only the matmuls of a layer go out once for
-  // all of them. The logits, if asked for, are the last token's.
-  // T314: the first position alone where it is unrounded, a block from there from position 1 (the same numbers)
-  let onCpuWrite: ((pos0: number) => void) | null = null;
-  function runCpu(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
-    if (pos0 > 0 || !unroundedFirst || tokens.length === 1) return through(tokens, pos0, needLogits, hiddenOut);
-    through(tokens.slice(0, 1), 0, false, hiddenOut ? hiddenOut.subarray(0, dim) : undefined);
-    through(tokens.slice(1), 1, needLogits, hiddenOut ? hiddenOut.subarray(dim) : undefined);
-  }
-  function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array, embeds?: Float32Array) {
-    const count = embeds ? embeds.length / dim : tokens.length;
-    unrounding = pos0 === 0 && unroundedFirst;
-    if (pos0 + count - 1 >= cache.capacity) cache.grow(pos0 + count - 1);
-    views();
-    onCpuWrite?.(pos0);  // T135, T171: notifies any external backend that the CPU cache moved on
-    cache.written(pos0);
-    if (keeping.length) follow(pos0);
-    if (embeds) {
-      for (let t = 0; t < count; t++) {
-        F.set(embeds.subarray(t * dim, (t + 1) * dim), (x + t * S) / 4);
-      }
-    } else {
-      embed(tokens, pos0);
-    }
-    if (perLayered) perLayered.inputs(tokens, count);
-    // (T673: a token without logits stops at the last layer that leaves something a later position reads)
-    for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
-      for (let t = 0; t < count; t++) {
-        norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);
-        if (parallel) F.copyWithin((before + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);  // GPT-NeoX reads this layer's input twice
-      }
-      // the layer itself, whatever its kind: from xb into xb2
-      steps[l](count, pos0);
-      for (let t = 0; t < count; t++) {
-        if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);  // T261: a Gemma normalizes what joins the stream
-        k.add(x + t * S, xb2 + t * S, dim);
-      }
-      // the FFN reads the norm of x (GPT-NeoX's parallel residual: of this layer's input), after the bias of the
-      // output projection where the model has one (GPT-2 and GPT-NeoX)
-      for (let t = 0; t < count; t++) {
-        if (bo) k.add(x + t * S, bo + l * D, dim);
-        norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
-      }
-      ffn(l, count);
-      if (perLayered) perLayered.layer(l, count);
-      if (layerScale) {
-        const scale = F[layerScale / 4 + l];
-        for (let t = 0; t < count; t++) for (let i = (x + t * S) / 4, end = i + dim; i < end; i++) F[i] *= scale;
-      }
-    }
-    if (keeping.length) stateAt = pos0 + count;
-    // T318: all-position final-normed hidden states (skips the classifier matmul)
-    if (hiddenOut) {
-      for (let t = 0; t < count; t++) {
-        norm(xb, x + t * S, finalW, finalB);
-        hiddenOut.set(F.subarray(xb / 4, xb / 4 + dim), t * dim);
-      }
-      return;
-    }
-    if (!needLogits) return;
-    const last = x + (count - 1) * S;
-    norm(xb, last, finalW, finalB);
-    channels.forEach((c, i) => {  // T92: the outlier channels are multiplied apart
-      F[picked / 4 + i] = F[xb / 4 + c];
-      F[xb / 4 + c] = 0;
-    });
-    matmuls(xb, 1, [[wcls, logits, 0, 0]]);
-    if (channels.length) k.add_columns(logits, columns, picked, channels.length, vocab);
-    if (softcap) {
-      // (in float32, as NumPy: the quotient, its tanh and the product each rounded)
-      for (let i = logits / 4, end = i + vocab; i < end; i++) F[i] = Math.fround(softcap * Math.fround(Math.tanh(Math.fround(F[i] / softcap))));
-    }
-    // T244: a float16 cache read keys or values here that were no finite numbers as 65536: a float32 one would have
-    // kept them, and these logits would not be finite either. So they are made not finite, and Python stops on them
-    // (T195's NOT_FINITE)
-    if (cache.unfiniteBy(pos0 + count - 1)) F.fill(NaN, logits / 4, logits / 4 + vocab);
-  }
-  // T156, T171: guard CPU execution when the weights live on the GPU alone; the pure CPU path stays in runCpu()
-  function run(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
-    if (direct) throw onGpu.notHere();
-    return runCpu(tokens, pos0, needLogits, hiddenOut);
-  }
-
-  // T229: the state of the layers that keep one is what the tokens before this position left: position 0 clears it
-  // (every kind its own), and any other has to be the one that comes next (llm's follow()). Keys and values
-  // could be written again at any position; a state cannot, and tokens out of turn would compute on the wrong one
-  // without a word. A run that stopped half way leaves it no token's: only position 0 goes on from there.
-  function follow(pos: number) {
-    if (pos === 0) {
-      for (const part of keeping) part.clear!();
-    } else if (pos !== stateAt) {
-      throw new Error(`This model keeps a state from token to token: position ${stateAt < 0 ? 0 : stateAt} comes next ` +
-        `(or 0, to begin again), not ${pos}.`);
-    }
-    stateAt = -1;
-  }
   // T378.2: what the GPU's side is handed of the CPU's side: the memory and its views, the cache of the keys and values as
   // it is now (T349: getters, read each time: the cache moves as it grows) and grown, and what the CPU does for a block
   const cpuSide: CpuSide = {
@@ -539,7 +402,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // from it), and gone (next null: the GPU's left none to take, a generation's steps that stopped before their last,
     // whose state is no position's; only position 0 goes on from there, as after a run that stopped half way). taken
     // false: the position alone (T156, a model on the GPU alone, whose state is the GPU's alone)
-    follows: (pos: number) => !keeping.length || pos === 0 || pos === stateAt,
+    follows: loop.follows,
     stateToStaging() {
       let at = staging + stagingKeys;
       for (const each of gpuStates) {
@@ -549,7 +412,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     },
     stateFromStaging(next: number | null, taken = true) {
       if (next === null) {
-        if (keeping.length) stateAt = -1;
+        loop.setStateAt(-1);
         return;
       }
       let at = staging + stagingKeys;
@@ -557,7 +420,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
         each.take(at);
         at += each.bytes;
       }
-      if (keeping.length) stateAt = next;
+      loop.setStateAt(next);
     },
     get H() { return H; },
     get capacity() { return cache.capacity; },
@@ -576,7 +439,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const onGpu = gpuSide({ shape, weights, taken, cpuSide, control, threads,
     options: { gpu, remembered: gpuRemembered, force: gpuForce, direct, stalledMs, now: clock } });
   const { cpuWrote, cpuStepBegan, cpuStepEnded, generateMany, promptBlock, tokenBlock } = onGpu;
-  onCpuWrite = cpuWrote;
+  loop.setOnCpuWrite(cpuWrote);
 
   const logitsView = () => new Float32Array(memory.buffer, logits, vocab);
   const cpuKeysAndValues = (from: number, count: number) => {

@@ -15,7 +15,8 @@ shaders.catch(() => {});
 // T368.7: the types of what the steps hand one another. They are written here, where the things are made, and the
 // steps take them with `import type` (what crosses to the page is contracts/benchmark.ts's).
 import type * as Shaders from "../../shaders.ts";
-import type { PromptForm, Tile } from "../../shaders/prompt.ts";
+import type { PromptForm } from "../../shaders/prompt.ts";
+import type { Tile } from "../../shaders/prompttiles.ts";
 import type { Features } from "../../shaders/key.ts";
 import type { Alive, GpuAbout, Lost, GpuInfo, LayerRow, Verdict } from "../../contracts/benchmark.ts";
 import { MODELS } from "./models.ts";

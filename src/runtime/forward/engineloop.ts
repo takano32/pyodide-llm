@@ -1,0 +1,204 @@
+// forward/engineloop.ts (T709): token-by-token and batched forward loop & matmul dispatch for engine.ts.
+
+import type { Kernels } from "../jobs.ts";
+import type { Product, Room } from "./kinds.ts";
+import type { keyValueCache } from "./cache.ts";
+
+type Held = NonNullable<Product[0]>;
+type KeyValueCache = ReturnType<typeof keyValueCache>;
+
+export type EngineLoopInput = {
+  room: Room;
+  views: () => void;
+  k: Kernels;
+  phase: (jobs: number[][]) => void;
+  cache: KeyValueCache;
+  dim: number;
+  D: number;
+  S: number;
+  layers: number;
+  promptLayers: number;
+  vocab: number;
+  eps: number;
+  parallel: boolean;
+  rotated: number;
+  signs: Record<number, number> | null;
+  positions: number;
+  embedRow: (token: number, out: number) => void;
+  norm: (out: number, input: number, w: number, b: number) => void;
+  steps: ((count: number, pos0: number) => void)[];
+  ffn: (l: number, count: number) => void;
+  perLayered: { inputs: (tokens: number[], count: number) => void; layer: (l: number, count: number) => void } | null;
+  keeping: { clear?: () => void }[];
+  unroundedFirst: boolean;
+  direct: boolean;
+  x: number;
+  xb: number;
+  xb2: number;
+  before: number;
+  xq: number;
+  xs: number;
+  xr: number;
+  logits: number;
+  wcls: Held | null;
+  attW: number;
+  attB: number;
+  attPost: number;
+  bo: number;
+  ffnW: number;
+  ffnB: number;
+  finalW: number;
+  finalB: number;
+  layerScale: number;
+  softcap: number;
+  channels: number[];
+  columns: number;
+  picked: number;
+  ownKinds: boolean;
+  notHere: () => Error;
+};
+
+export function createEngineLoop(p: EngineLoopInput) {
+  const {
+    room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
+    rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct,
+    x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
+    layerScale, softcap, channels, columns, picked, ownKinds, notHere,
+  } = p;
+
+  let unrounding = false;
+  let stateAt = -1;
+  let onCpuWrite: ((pos0: number) => void) | null = null;
+
+  const jobOf = (m: Held, out: number, outStride: number, input: number, l: number, count: number) => {
+    const [w, s, c, last = 0] = m.layer(l);
+    if (unrounding && m.unrounded !== undefined) return [m.unrounded, out, input, 0, w, s, 0, m.n, 0, m.rows, count, outStride, S, 0];
+    return m.ready ? [m.job!, out, xq, xs, w, s, c, m.n, last, m.rows, count, outStride, S, S] : [m.job!, out, input, 0, w, 0, 0, m.n, 0, m.rows, count, outStride, S, 0];
+  };
+  const readyOf = (m: Held) => (unrounding && m.unrounded !== undefined ? null : m.ready ?? null);
+
+  function matmulsByKind(input: number, count: number, list: Product[]) {
+    const helds = list.map(([m, out, outStride, l]): [Held, number, number, number] => (m!.layers ? [m!.layers[l], out, outStride, 0] : [m!, out, outStride, l]));
+    const { n } = helds[0][0];
+    if (rotated) {
+      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
+      input = xr;
+    }
+    const readied = helds.map(([m]) => readyOf(m));
+    readied.forEach((ready, first) => {
+      if (readied.indexOf(ready) !== first) return;
+      if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
+      phase(helds.filter((_, i) => readied[i] === ready).map(([m, out, outStride, l]) => jobOf(m, out, outStride, input, l, count)));
+    });
+  }
+
+  function matmulsAlike(input: number, count: number, list: Product[]) {
+    const { n } = list[0][0]!, ready = readyOf(list[0][0]!);
+    if (rotated) {
+      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
+      input = xr;
+    }
+    if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
+    phase(list.map(([m, out, outStride, l]) => jobOf(m!, out, outStride, input, l, count)));
+  }
+
+  function embed(tokens: number[], pos0: number, rows = x, stride = S) {
+    for (let t = 0; t < tokens.length; t++) {
+      embedRow(tokens[t], rows + t * stride);
+      if (positions) k.add(rows + t * stride, positions + (pos0 + t) * D, dim);
+      if (rotated) k.unrotate(rows + t * stride, rows + t * stride, signs![dim], dim, rotated);
+    }
+  }
+
+  function follow(pos: number) {
+    if (pos === 0) {
+      for (const part of keeping) part.clear!();
+    } else if (pos !== stateAt) {
+      throw new Error(`This model keeps a state from token to token: position ${stateAt < 0 ? 0 : stateAt} comes next ` +
+        `(or 0, to begin again), not ${pos}.`);
+    }
+    stateAt = -1;
+  }
+
+  function through(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array, embeds?: Float32Array) {
+    const count = embeds ? embeds.length / dim : tokens.length;
+    unrounding = pos0 === 0 && unroundedFirst;
+    if (pos0 + count - 1 >= cache.capacity) cache.grow(pos0 + count - 1);
+    views();
+    const F = room.F;
+    onCpuWrite?.(pos0);
+    cache.written(pos0);
+    if (keeping.length) follow(pos0);
+    if (embeds) {
+      for (let t = 0; t < count; t++) {
+        F.set(embeds.subarray(t * dim, (t + 1) * dim), (x + t * S) / 4);
+      }
+    } else {
+      embed(tokens, pos0);
+    }
+    if (perLayered) perLayered.inputs(tokens, count);
+    for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
+      for (let t = 0; t < count; t++) {
+        norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);
+        if (parallel) F.copyWithin((before + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);
+      }
+      steps[l](count, pos0);
+      for (let t = 0; t < count; t++) {
+        if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
+        k.add(x + t * S, xb2 + t * S, dim);
+      }
+      for (let t = 0; t < count; t++) {
+        if (bo) k.add(x + t * S, bo + l * D, dim);
+        norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
+      }
+      ffn(l, count);
+      if (perLayered) perLayered.layer(l, count);
+      if (layerScale) {
+        const scale = F[layerScale / 4 + l];
+        for (let t = 0; t < count; t++) for (let i = (x + t * S) / 4, end = i + dim; i < end; i++) F[i] *= scale;
+      }
+    }
+    if (keeping.length) stateAt = pos0 + count;
+    if (hiddenOut) {
+      for (let t = 0; t < count; t++) {
+        norm(xb, x + t * S, finalW, finalB);
+        hiddenOut.set(F.subarray(xb / 4, xb / 4 + dim), t * dim);
+      }
+      return;
+    }
+    if (!needLogits) return;
+    const last = x + (count - 1) * S;
+    norm(xb, last, finalW, finalB);
+    channels.forEach((c, i) => {
+      F[picked / 4 + i] = F[xb / 4 + c];
+      F[xb / 4 + c] = 0;
+    });
+    (ownKinds ? matmulsByKind : matmulsAlike)(xb, 1, [[wcls, logits, 0, 0]]);
+    if (channels.length) k.add_columns(logits, columns, picked, channels.length, vocab);
+    if (softcap) {
+      for (let i = logits / 4, end = i + vocab; i < end; i++) F[i] = Math.fround(softcap * Math.fround(Math.tanh(Math.fround(F[i] / softcap))));
+    }
+    if (cache.unfiniteBy(pos0 + count - 1)) F.fill(NaN, logits / 4, logits / 4 + vocab);
+  }
+
+  function runCpu(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
+    if (pos0 > 0 || !unroundedFirst || tokens.length === 1) return through(tokens, pos0, needLogits, hiddenOut);
+    through(tokens.slice(0, 1), 0, false, hiddenOut ? hiddenOut.subarray(0, dim) : undefined);
+    through(tokens.slice(1), 1, needLogits, hiddenOut ? hiddenOut.subarray(dim) : undefined);
+  }
+
+  function run(tokens: number[], pos0: number, needLogits: boolean, hiddenOut?: Float32Array) {
+    if (direct) throw notHere();
+    return runCpu(tokens, pos0, needLogits, hiddenOut);
+  }
+
+  return {
+    matmuls: ownKinds ? matmulsByKind : matmulsAlike,
+    embed,
+    through,
+    run,
+    follows: (pos: number) => !keeping.length || pos === 0 || pos === stateAt,
+    setStateAt: (next: number) => { if (keeping.length) stateAt = next; },
+    setOnCpuWrite: (fn: (pos0: number) => void) => { onCpuWrite = fn; },
+  };
+}

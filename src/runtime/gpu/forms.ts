@@ -5,7 +5,8 @@
 import { STORAGE, COPY_DST, COPY_SRC, stopping, within, isLate, buffer, uniform, readBack, validated, pipelineOf, bind, dispatch, whyOf } from "./device.ts";
 import { pairedMs } from "./timing.ts";
 import { GROUP } from "../shaders/common.ts";
-import { ternaryValues, tiledOff } from "../shaders/prompt.ts";
+import { tiledOff } from "../shaders/prompt.ts";
+import { ternaryValues } from "../shaders/prompttiles.ts";
 import { SUPERBLOCKS, CODEBOOK_BYTES } from "../shaders/superblocks.ts";
 import { FLASH_Q_TILE, flashShape, flashParams, promptAttentionData, promptAttentionOff } from "../shaders/attention.ts";
 import { ENGINE } from "../shaders/engine.ts";
