@@ -26,7 +26,7 @@ from convert import conduct as conducting
 from convert.conduct import SOURCES, TOKENIZERS, conduct, says_a_template, shards_of
 from convert.gguf import Incomplete
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).parent.parent / "fixtures"
 EVERY_CASE = json.loads((FIXTURES / "conversion-cases.json").read_text())
 FETCHES = json.loads((FIXTURES / "conversion-fetches.json").read_text())
 # the models of huggingface.co; the others are folders of the visitor's disk (T374.2.2), which name no repository

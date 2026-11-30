@@ -160,7 +160,7 @@ def test_q1_0_reads_every_bit_of_every_byte_at_every_place_as_a_sign_of_its_scal
     assert np.array_equal(q1_0(blob).reshape(values.shape), held)
 
 
-FIXTURE = Path(__file__).parent / "fixtures" / "superblocks.json"
+FIXTURE = Path(__file__).parent.parent / "fixtures" / "superblocks.json"
 
 
 def read_of_the_signs():

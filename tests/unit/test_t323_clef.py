@@ -5,7 +5,7 @@ from convert.mlx import dequantize_mlx_affine, quantize_mlx_affine
 from engine.mmproj import load_mmproj
 from engine.pointer_head import PointerHead
 from engine.video import encode_video, mrope_positions, sample_video_frames
-from tests.test_t284 import _make_mmproj_gguf
+from tests.unit.test_t284 import _make_mmproj_gguf
 
 
 def test_video_sampling_and_mrope_3d():

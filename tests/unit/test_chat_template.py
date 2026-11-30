@@ -108,7 +108,7 @@ def test_jinja2_is_imported_once_and_not_before_a_template_is_read():
     import sys
     from pathlib import Path
     from tree import python_folder
-    sources = python_folder(Path(__file__).resolve().parent.parent)
+    sources = python_folder(Path(__file__).resolve().parent.parent.parent)
     script = ("import sys; sys.path.insert(0, sys.argv[1]); import llama2_convert as c; print('jinja2' in sys.modules); "
               "print(c.one_turn('{{ messages[0].content }}', {})); print('jinja2' in sys.modules)")
     said = subprocess.check_output([sys.executable, "-c", script, sources], text=True).split()
@@ -139,7 +139,7 @@ def test_the_date_of_a_template_is_the_day_the_prompt_is_sent():
     assert one_turn("{% set d = strftime_now('%d') %}{% if d == '01' %}first {% endif %}{{ d }} {{ messages[0].content }}", {}) is None
 
 
-FIXTURES = json.load(open(__import__("pathlib").Path(__file__).parent / "fixtures" / "chat-templates.json"))
+FIXTURES = json.load(open(__import__("pathlib").Path(__file__).parent.parent / "fixtures" / "chat-templates.json"))
 
 
 @pytest.mark.parametrize("fixture", FIXTURES, ids=[fixture["repo"] for fixture in FIXTURES])

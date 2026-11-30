@@ -86,7 +86,7 @@ def test_a_qwen35_converts_and_runs_like_transformers(model):
 # by the hand that wrote the engine's, and the two could share a misreading; the fixture cannot. It holds the settings
 # and the tokens, and a hash of the tensors it was made of: a change of tests/made_up.py's values says so here, and
 # the fixture is to be written again (and tests/fixtures/qwen35-logits.json read) rather than the line moved.
-FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "qwen35-logits.json").read_text())
+FIXTURE = json.loads((Path(__file__).parent.parent / "fixtures" / "qwen35-logits.json").read_text())
 # float32 against float32, over FIXTURE's tokens, of the largest logit: the engine was within 7.9e-6 and 1.2e-6 of it on
 # CI's x86-64 (run 38816554062) and 3.1e-6 and 2.0e-6 on the development machine's arm64, where transformers' own two
 # computations (at once and token by token) are 2.0e-6 and 2.4e-6 apart; the l2norm of the delta rule with an epsilon

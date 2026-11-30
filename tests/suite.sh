@@ -622,9 +622,9 @@ if [ "$suite" = full ]; then
   # model of llama.cpp's blocks through the reference's NumPy pass, both conversions and every mode (a minute)
   part "Saluki's tool, on a made-up model" env STAGES=dry bash tests/page_saluki.sh
   # T206: the pre-tokenizers against the real ones at every code point (about 90 s, too long for the deploy)
-  part "the pre-tokenizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/test_bytebpe.py -q -k every_character
+  part "the pre-tokenizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/unit/test_bytebpe.py -q -k every_character
   # T663: the NFC and NFKC at every code point, against the tokenizers library's (about 10 s)
-  part "the normalizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/test_tokenizer.py -q -k every_code_point
+  part "the normalizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/unit/test_tokenizer.py -q -k every_code_point
   # T266: the ids the page sends for every Hugging Face entry of the list against the real apply_chat_template
   # (tests/format_check.py: config.json, the tokenizers and the heads of the weights by Range, no weights; DIFF and STALE
   # fail, KNOWN, LENIENT and UNMEASURED say theirs). Needs the reference tools (tests.yml installs them for the full

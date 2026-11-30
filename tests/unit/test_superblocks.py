@@ -20,7 +20,7 @@ from convert.superblocks import SUPERBLOCKS
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, gguf_weights
 from llm import Llama
 
-FIXTURE = Path(__file__).parent / "fixtures" / "superblocks.json"
+FIXTURE = Path(__file__).parent.parent / "fixtures" / "superblocks.json"
 GRID = {name: grids.grid(name).tolist() for name in grids.DIGITS}
 F = np.float32
 

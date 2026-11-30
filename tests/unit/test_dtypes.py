@@ -60,7 +60,7 @@ AS_THEY_ARE = {"ternary": ternary_rows, "binary": binary_rows}
 
 
 def close(got, expected, six):
-    """tests/test_quantize.py's lines for the logits of an int8 model against its float32 original (random weights are
+    """tests/unit/test_quantize.py's lines for the logits of an int8 model against its float32 original (random weights are
     a harsher test than trained ones). six: some rows are six bits, a step four times as coarse: the correlation
     alone (tests/test_int6.py holds six bits to the float32 of the same rounded values, as the test below does)."""
     got, expected = got.astype(np.float64), expected.astype(np.float64)

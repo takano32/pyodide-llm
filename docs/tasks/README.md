@@ -683,4 +683,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T702](T702.md) [整理][CI] `.github/workflows/`（13 本）の共通セットアップを composite action 化 — 2026-11-30
 - [T703](T703.md) [整理][その他] ルート直下の Python 道具 5 本を `scripts/` へ移動 — 2026-11-30
 - [T704](T704.md) [整理][その他] `src/bench/`・`src/benchmark/`・`src/runtime/benchmark/` を 1 系統へ統合 — 2026-11-30
+- [T705](T705.md) [整理][試験] `tests/` 直下の 414 ファイルを責務別サブディレクトリへ整理 — 2026-11-30
 - [T706](T706.md) [整理][文書] 肥大化した `docs/tasks/Txx.md` の `Txx.yy.md` 分割と 800 行超ソース 4 本の分割 — 2026-11-30

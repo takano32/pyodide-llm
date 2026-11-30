@@ -13,7 +13,7 @@ from conftest import synthetic_weights
 from test_convert import hugging_face, safetensors_file
 from test_gguf import unigram
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def tiny_directory(tmp_path):

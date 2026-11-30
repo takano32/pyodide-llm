@@ -520,7 +520,7 @@ def listed_options():
     from pathlib import Path
     script = ("import('./src/models.ts').then(({ MODELS }) => console.log(JSON.stringify(Object.fromEntries("
               "MODELS.filter((m) => m.hf).map((m) => [m.id, m.options ?? {}])))))")
-    return json.loads(subprocess.check_output(["node", "-e", script], cwd=Path(__file__).resolve().parent.parent))
+    return json.loads(subprocess.check_output(["node", "-e", script], cwd=Path(__file__).resolve().parent.parent.parent))
 
 
 def test_only_the_three_ternary_bonsai_of_the_list_name_a_rope():

@@ -20,7 +20,7 @@ from conducting import Directory
 from llama2_convert import Conversion
 from llm import Llama
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 TOOLS = (reference_llama, reference_qwen35, reference_lfm2)
 TOKENS = [1, 5, 7, 9, 5, 11, 3, 3, 8, 2, 14, 15]
 
