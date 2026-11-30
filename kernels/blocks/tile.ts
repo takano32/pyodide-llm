@@ -21,7 +21,7 @@ import { mul_mat_vec_sb } from "./token";
 // the 16 weights h against the four tokens' activations (x: the first token's 256 of the block), added to d0 .. d3,
 // each made one lane: the four tokens' sums of |W| a
 // @ts-ignore: decorator
-@inline function dots4<K, R>(p: usize, h: i32, more: bool, x: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
+function dots4<K, R>(p: usize, h: i32, more: bool, x: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
   const x0 = x + (<usize>h << 4), x1 = x0 + frame, x2 = x1 + frame, x3 = x2 + frame, zero = i32x4.splat(0);
   const held = magnitudes<K, R>(p, h, tab, three, fifteen);
   let d0: v128, d1: v128, d2: v128, d3: v128;
@@ -57,7 +57,7 @@ import { mul_mat_vec_sb } from "./token";
 // G of group k of 32 of the block for the four tokens, a lane each. xs: the first token's scales of the block, after
 // which (at `sums`: n / 8 bytes on) its sums of 16s and (n / 8 more) of 8s
 // @ts-ignore: decorator
-@inline function group4<K, R>(p: usize, k: i32, x: usize, s16: usize, s8: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
+function group4<K, R>(p: usize, k: i32, x: usize, s16: usize, s8: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
   const h = k << 1;
   if (bySixteen<K>()) {
     let low = dots4<K, R>(p, h, false, x, frame, tab, bits, first, three, fifteen), high = dots4<K, R>(p, h + 1, false, x, frame, tab, bits, first, three, fifteen);
@@ -91,7 +91,7 @@ import { mul_mat_vec_sb } from "./token";
 }
 // what groups k and k + 4 of the block add to lane k of the four tokens' accumulators (k: 0 to 3)
 // @ts-ignore: decorator
-@inline function lane4<K, R>(p: usize, k: i32, x: usize, xs: usize, s16: usize, s8: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
+function lane4<K, R>(p: usize, k: i32, x: usize, xs: usize, s16: usize, s8: usize, frame: usize, tab: usize, bits: v128, first: v128, three: v128, fifteen: v128): v128 {
   const a = gathered(xs + (<usize>k << 2), frame), b = gathered(xs + (<usize>k << 2) + 16, frame);
   const part = f32x4.mul(f32x4.add(f32x4.mul(f32x4.convert_i32x4_s(group4<K, R>(p, k, x, s16, s8, frame, tab, bits, first, three, fifteen)), a),
     f32x4.mul(f32x4.convert_i32x4_s(group4<K, R>(p, k + 4, x, s16, s8, frame, tab, bits, first, three, fifteen)), b)), f32x4.splat(blockScale<K>(p)));
@@ -109,7 +109,7 @@ import { mul_mat_vec_sb } from "./token";
   store<f32>(out + 3 * os, f32x4.extract_lane(sums, 3));
 }
 // @ts-ignore: decorator
-@inline function tileOfKind<K, R>(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count4: i32, os: i32, frame: i32, bits: v128, first: v128, three: v128, fifteen: v128): void {
+function tileOfKind<K, R>(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count4: i32, os: i32, frame: i32, bits: v128, first: v128, three: v128, fifteen: v128): void {
   const blocks = n >> 8, size = sizeOf<K>(), f = <usize>frame;
   const sums16 = <usize>(n >> 5) << 2, sums8 = sums16 + (<usize>(n >> 4) << 1);
   for (let i = r0; i < r1; i++) {
@@ -130,7 +130,7 @@ import { mul_mat_vec_sb } from "./token";
 }
 // the type is chosen once, outside the loops: each type has its own loops (an unknown type writes nothing)
 // @ts-ignore: decorator
-@inline function tileOf<R>(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, kind: i32): void {
+function tileOf<R>(xout: usize, xq: usize, xs: usize, w: usize, tab: usize, n: i32, r0: i32, r1: i32, count: i32, os: i32, frame: i32, kind: i32): void {
   const count4 = count & ~3;
   const bits = vectorAt(tab, V_BITS), first = vectorAt(tab, V_FIRST), three = vectorAt(tab, V_THREE), fifteen = vectorAt(tab, V_FIFTEEN);
   if (kind == IQ2_XXS) tileOfKind<XXS2, R>(xout, xq, xs, w, tab, n, r0, r1, count4, os, frame, bits, first, three, fifteen);
@@ -173,7 +173,7 @@ export function mul_mat_sb(xout: usize, xq: usize, xs: usize, w: usize, tab: usi
   store<i32>(s + (<usize>h << 2), scaleOf<K>(p, h));
 }
 // @ts-ignore: decorator
-@inline function spread<K>(row: usize, tab: usize, n: i32, scratch: usize, bits: v128, first: v128, three: v128, fifteen: v128): void {
+function spread<K>(row: usize, tab: usize, n: i32, scratch: usize, bits: v128, first: v128, three: v128, fifteen: v128): void {
   const size = sizeOf<K>(), scales = scratch + <usize>n, floats = scales + (<usize>n >> 2);
   for (let b = 0; b < n >> 8; b++) {
     const p = row + <usize>b * size, to = scratch + (<usize>b << 8), s = scales + (<usize>b << 6);
@@ -217,7 +217,7 @@ export function mul_mat_sb(xout: usize, xq: usize, xs: usize, w: usize, tab: usi
   return f32x4.mul(f32x4.convert_i32x4_s(sums), gathered(xs + (<usize>k << 2), frame));
 }
 // @ts-ignore: decorator
-@inline function spreadTokens(sixteens: bool, out: usize, xq: usize, xs: usize, n: i32, count4: i32, os: usize, f: usize, scratch: usize): void {
+function spreadTokens(sixteens: bool, out: usize, xq: usize, xs: usize, n: i32, count4: i32, os: usize, f: usize, scratch: usize): void {
   const scales = scratch + <usize>n, floats = scales + (<usize>n >> 2);
   for (let t = 0; t < count4; t += 4) {
     const xt = xq + <usize>t * f, st = xs + <usize>t * f;

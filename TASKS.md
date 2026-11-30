@@ -9,7 +9,6 @@
 
 - T711 [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 未着手
 - T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 未着手
-- T713 [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 未着手
 - T715 [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
@@ -21,9 +20,6 @@
 
 ### T712 [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 状態: 未着手
 - 中身: 800行または 50KB を超えている 14 本のテスト・検証ファイル（`tests/smoke.ts` 1,443行 / 104KB、`tests/gguf_check.py` 1,231行 / 84KB、`tests/unit/test_gguf.py` 1,146行 / 75KB、`tests/kernels-in-browser.ts` 1,111行、`tests/made_up.py` 1,040行、`tests/page-parts-check.ts` 930行 / 84KB 等）を機能・責務単位に分割し、保守性を高める。
-
-### T713 [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 状態: 未着手
-- 中身: `src/runtime/built/blockkernel_relaxed_*.wasm` 4本（各 107〜108KB）が `blockkernel_plain.wasm`（31KB）や `simdkernel_relaxed_*.wasm`（16KB）に比べ約 3〜6 倍に膨らんでいる原因（展開・重複・最適化オプション）を調べ、機能と正しさを保ったままサイズを削減する。
 
 ### T715 [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 状態: 未着手
 - 中身: T697〜T706 で配線・整理されたモジュール群（`scripts/`、`src/benchmark/tables/`、`tests/unit/`、有効化された `jspi.ts` / `webnn.ts` / `mlx.py` / `video.py` / `image_gen.py` / `tts.py` など）と現状の記述を照合し、古い構成図・ファイルパス・説明を更新する。
