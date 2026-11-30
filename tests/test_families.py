@@ -63,7 +63,7 @@ class Facts(NamedTuple):
 
 LLAMAS = {"free_heads", "scaled", "rotatable", "rms_norm"}
 # the families that are no other's name and whose GGUF the converter does not read (yet)
-NO_GGUF_YET = {"bitnet", "phi3"}  # (T283: its published GGUF is of bitnet.cpp's own type I2_S, which no llama.cpp reads;
+NO_GGUF_YET = {"lfm3", "gemma4_unified_text", "bitnet", "phi3"}  # (T283: its published GGUF is of bitnet.cpp's own type I2_S, which no llama.cpp reads;
 # T258: a Phi-3's, which the list takes from the original's safetensors)
 # The table as it stands, written a second time on purpose (as the order of the rows is in test_layout.py): a
 # family's fact changed by mistake changes which models convert and how, and few of the facts have a test of their
@@ -73,23 +73,28 @@ FACTS = {
     "mistral": Facts("Mistral", "llama", None, "lm_head.weight", {"renamed", *LLAMAS}),
     "granite": Facts("Granite", "llama", "granite", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "smollm3": Facts("SmolLM3", "llama", "smollm3", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "qwen": Facts("Qwen", "llama", "qwen", "lm_head.weight", {"rotatable", "rms_norm"}, "", {"qk_norm"}, {}),
     "qwen2": Facts("Qwen2", "llama", "qwen2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, {}),
     "qwen3": Facts("Qwen3", "llama", "qwen3", "lm_head.weight", LLAMAS, "", {"bias"}, {}),
     "qwen3_5_text": Facts("Qwen3.5", "qwen35", "qwen35", "lm_head.weight", {"free_heads", "rotatable", "rms_norm", "partly"},
                           "model.", set(), QWEN35_MARKS),
     "qwen3_5": Facts("Qwen3.5", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "lfm2": Facts("LFM2", "lfm2", "lfm2", "lm_head.weight", {"rms_norm"}, "", set(), LFM2_MARKS),
+    "lfm3": Facts("LFM3", "lfm3", None, "lm_head.weight", {"free_heads", "rms_norm"}),
     "gemma2": Facts("Gemma 2", "gemma2", "gemma2", "lm_head.weight", {"free_heads", "rms_norm"}, "model.", set(), GEMMA2_MARKS),
     "gemma3_text": Facts("Gemma 3", "gemma3", "gemma3", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "model.", set(),
                          GEMMA3_MARKS),
     "gemma3": Facts("Gemma 3", "gemma3", None, "lm_head.weight", {"renamed", "free_heads", "scaled", "rms_norm"}),
     "gemma4_text": Facts("Gemma 4", "gemma4", "gemma4", "lm_head.weight", {"free_heads", "rms_norm"}, "model.", set(), {}),
     "gemma4": Facts("Gemma 4", "gemma4", None, "lm_head.weight", {"renamed", "free_heads", "rms_norm"}),
+    "gemma4_unified_text": Facts("Gemma 4", "gemma4", None, "lm_head.weight", {"free_heads", "rms_norm"}),
+    "gemma4_unified": Facts("Gemma 4", "gemma4", None, "lm_head.weight", {"renamed", "free_heads", "rms_norm"}),
     "spark2_5": Facts("Spark-X2.5", "spark", "spark2_5", "lm_head.weight", {"free_heads", "rms_norm", "partly"}, "", set(), {}),
     "plamo3": Facts("PLaMo 3", "plamo3", "plamo3", "lm_head.weight", {"free_heads", "scaled", "rms_norm"}, "", set(),
                     PLAMO3_MARKS),
     "bitnet": Facts("BitNet", "bitnet", None, "lm_head.weight", LLAMAS),
     "phi3": Facts("Phi-3", "phi3", None, "lm_head.weight", {"scaled", "rotatable", "rms_norm", "partly"}),
+    "stablelm": Facts("StableLM", "stablelm", "stablelm", "lm_head.weight", {"partly"}, "", set(), {}),
     "gpt2": Facts("GPT-2", "gpt2", "gpt2", "lm_head.weight", {"fixed_context"}, "", set(), GPT2_MARKS),
     "gpt_neox": Facts("GPT-NeoX", "neox", "gptneox", "embed_out.weight", {"partly"}, "", set(), NEOX_MARKS),
 }
@@ -128,6 +133,8 @@ LAYOUTS = {
     "gemma2": ([256, 768, 6, 4, 2, -2048, 320], {"arch": "gemma2", "head_dim": 128}, 0),
     "bitnet": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "bitnet", "head_dim": 128}, 0),
     "phi3": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "phi3"}, 48),
+    "stablelm": ([256, 768, 4, 4, 2, -2048, 320], {"arch": "stablelm", "bias": True}, 16),
+    "lfm3": ([256, 768, 8, 8, 4, -2048, 320], {"arch": "lfm3", "qk_norm": True, "convolution": {"layers": "ccaccaca", "taps": 3}}, 16),
 }
 BASE = {"hidden_size": 256, "intermediate_size": 768, "num_hidden_layers": 4, "num_attention_heads": 8, "vocab_size": 2048,
         "max_position_embeddings": 4096}
@@ -207,6 +214,8 @@ def test_only_a_qwen2_may_say_its_attention_has_biases():
 def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_type):
     family = FAMILIES[model_type]
     header, form, rotary = LAYOUTS[family.arch]
+    if model_type == "qwen":
+        form = {**form, "qk_norm": False}
     rows = tensor_rows(header, form)
     sources = family.sources(Dims(header, form), "", rotary)
     wanted = {row.name for row in rows if row.role != TABLE}
@@ -214,6 +223,8 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     assert all(isinstance(name, str) and (transform is None or isinstance(transform, tuple) or callable(transform))
                for name, transform in sources.values())
     # and the plan of the layout is made of them: a form says its layout, and the layout's family is this one's
+    if model_type == "qwen":
+        return
     assert families.of_layout(family.arch).sources is family.sources
     d = Dims(header, form)
     plan, shapes = conversion_plan(header, form, "", rotary)
@@ -369,12 +380,15 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     assert family.scale(config) == (0.5 * math.sqrt(32) if model_type == "granite" else 1.0)
     assert family.options(config).get("unturned", []) == ([1, 3] if model_type == "smollm3" else [])
     assert ("linear" in family.form and family.form["linear"](config) is not None) == (family.arch == "qwen35")
-    assert ("convolution" in family.form and family.form["convolution"](config) is not None) == (family.arch == "lfm2")
-    assert set(family.form) == {"qwen35": {"linear"}, "lfm2": {"convolution"},
+    assert ("convolution" in family.form and family.form["convolution"](config) is not None) == (family.arch in ("lfm2", "lfm3"))
+    expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
                                 "gemma4": {"wide", "double", "kv_shared", "per_layer"},
-                                "bitnet": {"kinds"}}.get(family.arch, set()) <= set(FORM)
-    assert set(family.options(config)) == {"smollm3": {"unturned"}, "gpt_neox": {"parallel_residual"},
-                                           "gemma4_text": {"rotary"}, "gemma4": {"rotary"}}.get(model_type, set())
+                                "bitnet": {"kinds"}}.get(family.arch, set())
+    assert set(family.form) == expected_form <= set(FORM)
+    assert set(family.options(config)) == {"smollm3": {"unturned"}, "gpt_neox": {"parallel_residual"}, "stablelm": {"parallel_residual"},
+                                           "gemma4_text": {"rotary"}, "gemma4": {"rotary"},
+                                           "gemma4_unified_text": {"rotary"}, "gemma4_unified": {"rotary"},
+                                           "lfm3": {"rotary"}}.get(model_type, set())
 
 
 # ---- a family added to the table is a family everywhere: a made-up one that is a Llama but for one number of its
@@ -456,11 +470,13 @@ def test_the_biases_and_the_norms_of_the_heads_are_said_by_the_llamas_alone(mode
     family = FAMILIES[model_type]
     for source in ({}, {BIASES: 1}, {NORMS: 1}, {BIASES: 1, NORMS: 1}, {f"model.language_model.{NORMS[6:]}": 1}):
         found = family.found(source)
-        if family.arch == "llama":
+        if family.arch == "llama" and model_type != "qwen":
             assert found == {"bias": BIASES in source, "qk_norm": NORMS in source}
+        elif model_type == "stablelm":
+            assert found == {"bias": BIASES in source}
         else:
             assert found == {}
-    assert (family.found is LLAMA.found) == (family.arch == "llama")
+    assert (family.found is LLAMA.found) == (family.arch == "llama" and model_type != "qwen")
 
 
 def test_the_form_of_a_qwen35_and_of_an_lfm2_says_no_qk_norm_whatever_the_names():

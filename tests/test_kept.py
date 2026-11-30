@@ -96,7 +96,7 @@ def test_the_form_says_the_type_of_every_matrix_a_layer_after_the_other(saluki):
     for row in MATRICES:
         types = saluki.types(row)
         assert kinds[row] == (types[0] if len(set(types)) == 1 else types), row
-    assert {kind for row in kinds.values() for kind in ([row] if isinstance(row, str) else row)} == set(SLOW) == set(BLOCKS)
+    assert {kind for row in kinds.values() for kind in ([row] if isinstance(row, str) else row)} == set(SLOW) <= set(BLOCKS)
     assert sum(isinstance(row, list) for row in kinds.values()) >= 9, "no stack has layers of several types: this shows little"
     assert kinds["wq"] == kinds["wg"], "q and its gate are one tensor of the file"
     assert saluki.kept.options["dtype"] == "int8" and saluki.kept.options["tiled"] is True

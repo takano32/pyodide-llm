@@ -205,8 +205,15 @@ def test_the_block_after_a_step_on_the_cpu_is_what_its_forward_pass_said():
     assert old.token_block() == 4
 
 
+class HiddenAndEmbeds:
+    def forwardHidden(self, tokens, pos):
+        return np.zeros((len(tokens), 4), dtype=np.float32)
+    def forwardEmbeddings(self, embeddings, pos, need_logits):
+        return None
+
+
 def test_an_engine_that_offers_everything():
-    part = ExternalForward({"vocab_size": 4}, Outside(SizedBlocks, Steps))
+    part = ExternalForward({"vocab_size": 4, "dim": 4}, Outside(SizedBlocks, Steps, HiddenAndEmbeds))
     assert [name for name in STEPS if hasattr(part, name)] == list(STEPS)
 
 

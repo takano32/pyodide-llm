@@ -278,10 +278,11 @@ def test_the_options_of_a_conversion_carry_the_kinds_only_where_there_are_any(mo
 # ---- the types a file stores a tensor in
 def test_the_stored_types_and_what_comes_from_their_table():
     # (T362: and llama.cpp's ten of blocks of 256, which have no kernel)
-    blocks_of_256 = {"Q2_K": (10, 84), "Q4_K": (12, 144), "IQ2_XXS": (16, 66), "IQ2_XS": (17, 74), "IQ3_XXS": (18, 98),
+    blocks_of_256 = {"Q2_K": (10, 84), "Q3_K": (11, 110), "Q4_K": (12, 144), "Q5_K": (13, 176), "Q6_K": (14, 210),
+                     "IQ2_XXS": (16, 66), "IQ2_XS": (17, 74), "IQ3_XXS": (18, 98),
                      "IQ1_S": (19, 50), "IQ3_S": (21, 110), "IQ2_S": (22, 82), "IQ4_XS": (23, 136), "IQ1_M": (29, 56)}
-    # (T505.1: and eight more that are read and never kept, blocks of 256 and of 32: name -> (ggml's id, values, bytes))
-    widened = {"Q3_K": (11, 256, 110), "Q5_K": (13, 256, 176), "Q6_K": (14, 256, 210), "Q4_0": (2, 32, 18),
+    # (T505.1: and five more that are read and never kept, blocks of 32: name -> (ggml's id, values, bytes))
+    widened = {"Q4_0": (2, 32, 18),
                "Q4_1": (3, 32, 20), "Q5_0": (6, 32, 22), "Q5_1": (7, 32, 24), "IQ4_NL": (20, 32, 18)}
     # (T283: and a safetensors' U8, bytes as they are, which no GGUF stores: no ggml id)
     assert list(SOURCES) == ["F32", "F16", "BF16", "Q8_0", "PQ2_0", "PTQ1_0", "Q1_0", *blocks_of_256, *widened, "U8"]

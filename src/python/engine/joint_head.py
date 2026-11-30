@@ -206,9 +206,9 @@ class JointSchemaHead:
             fields = self._decoder_layer(i, fields, memory)
         fields = self._ln(fields, "field_norm")
 
-        prior_scale = np.float32(math.exp(min(float(w["prior_logit_scale"]), math.log(100.0))))
-        joint_scale = np.float32(math.exp(min(float(w["joint_logit_scale"]), math.log(100.0))))
-        gate = _sigmoid(np.float32(w["residual_gate"]))
+        prior_scale = np.float32(math.exp(min(float(np.asarray(w["prior_logit_scale"]).flat[0]), math.log(100.0))))
+        joint_scale = np.float32(math.exp(min(float(np.asarray(w["joint_logit_scale"]).flat[0]), math.log(100.0))))
+        gate = _sigmoid(np.float32(np.asarray(w["residual_gate"]).flat[0]))
 
         record_logits = []
         for qi, (field, lex, routed) in enumerate(zip(fields, lexical_options, split_options)):
