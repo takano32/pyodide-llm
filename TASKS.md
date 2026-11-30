@@ -14,7 +14,6 @@
 - T723 [運用] `tests/` 直下に残る 269 ファイル（`*-check.ts` 98本・`page_*` 15本 等）を役割別サブディレクトリへ整理する — 未着手
 - T724 [運用] `src/` の non-null assertion（`!` 842箇所）と型キャスト（`as` 310箇所）の上位ファイルを削減する — 未着手
 - T725 [文書][運用] `TASKS.md` に残る完了済みシリーズの古い進行メモを `docs/agents/sessions.md` へ移設する — 未着手
-- T726 [運用] `package.json` に標準検証スクリプト（`lint`・`test`・`check`）を追加して検証手順を統一する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -40,10 +39,6 @@
 
 ### T725 [文書][運用] `TASKS.md` に残る完了済みシリーズの古い進行メモを `docs/agents/sessions.md` へ移設する — 状態: 未着手
 - 中身: `TASKS.md` の「これからのタスク」直下（約 45 行）に残っている 2026-09〜10 の完了済みシリーズ（GPU の順番・Bonsai 2・リファクタリング・TypeScript・Saluki）の進行メモを `docs/agents/sessions.md` へ移設し、`TASKS.md` を現行タスクの台帳として簡潔に保つ。
-
-### T726 [運用] `package.json` に標準検証スクリプト（`lint`・`test`・`check`）を追加して検証手順を統一する — 状態: 未着手
-- 中身: `package.json` の `scripts` に `lint`（`ruff` + `pyright`）・`test`（`pytest` + `ledger --check`）・`check`（`types` + `lint` + `test`）等の共通入口を追加し、`AGENTS.md` の最小検証コマンドと揃える。
-
 
 ### GPU の順番（2026-09-26、持ち主「細かく T を分けて深く進めようや」）
 T146 → T168 → T147 → T148 → T149 → T150 → T151 → T175 → T170 → T152（T171 の設計で）→ T153 → T154 → T155 → T156 → T157。**担当（2026-09-26 の夜、持ち主「146 から 158 まで、元ネタある実装は Opus medium で、レビューは Opus xhigh」）: T146〜T157 と、T158 の点検から採番する直しの実装は、どれも Opus medium が各項の「元ネタ」（公開の最良の実装）から形を取って書く。レビューはどれも Opus xhigh（別の会話、`.claude/agents/shader-reviewer.md` の決まり。元ネタと行ごとに比べ、元ネタがあるのに自前の形なら must-fix）。**シェーダ以外（つなぎ・選び方・バッファ・ベンチの表）は、いつもどおり Opus medium が実装し Opus xhigh がレビューする**（同じ夜、持ち主「シェーダ以外はいつも通り Opus medium で実装して Opus xhigh でレビューだよ」）: T148（端末で測って GPU か CPU を選ぶ仕組み）、T156（変換の結果を GPU へ直接）、T157（ベンチの列の出し方）、ほかのタスクのシェーダでない部分。**元ネタの無いシェーダだけは Fable high が実装する**（同じ夜、持ち主「元ネタなしはやっぱ Fable high 実装…」）: 今の割り当てで当たるのは T155 の 6 ビットの広げ（llama.cpp の Q6_K とは詰め方が違う）。**WebGPU の範囲のレビューは、例外なく全部 Opus xhigh**（同じ夜、持ち主「Fable の実装でもレビューは Opus xhigh でいい」「例外なしで」「WebGPU の範囲すべてね」。違うモデルで見るほうが思い込みを共有しない: docs/notes/review-by-opus.md の懸念 1。T148 も同じで、頼みに「測り方の揺れ・熱・最初のプロンプトの短さで選び違えないか」を書く）。T153・T154 のシェーダは llama.cpp の WebGPU の `add`・`norm`・`gelu`・`rope`（MIT）が元ネタなので Opus medium。1 つのタスクに元ネタの無いシェーダが混ざるときは、そのシェーダだけ Fable high の担当に分ける。** **CPU の側の点検 T158 は T146 と並行に**（点検は Fable の max で始めて表の計測まで進んでいたので、そのまま終える。点検は実装ではない）（別の場所を触る）。**レビューは全部 Opus xhigh**（2026-09-26 の夜、持ち主「すべてのレビュー Opus xhigh でよさそう」。それまではシェーダの設計を変えるもの（T146・T147・T149〜T152）と T148 が Fable の max）。シェーダのレビューは `.claude/agents/shader-reviewer.md` の決まり（上限と比べる: GFLOPS・GB/s と式と覆す条件）で。**シェーダを書くタスク（T147・T149〜T151）の実装は Opus medium で、公開の最良の実装から形を取る**（2026-09-26 の夜、持ち主「既存実装の最高なやつパクらん？」「元ネタあるなら Opus medium でよくねーか？」。それまでは「書き起こしから Fable xhigh」だった）。読む先: llama.cpp の WebGPU バックエンド（`ggml/src/ggml-webgpu/wgsl-shaders/`、MIT。Q8_0 はうちの int8 + グループ 32 とほぼ同じ並び）、ONNX Runtime Web の `MatMulNBits`（MIT。プロンプト用の DP4A の形と生成用の形）、TensorFlow.js の WebGPU の `matmul_packed_webgpu.ts`（Apache-2.0。共有メモリのタイルの古典の形）。融合と GPU の上のサンプリング（T150〜T152）は WebLLM の runtime と llama.cpp の norm・rope・softmax。どれを取ってなぜかを各項に書き、写した行には出どころと著作権表示をコメントで残す（このリポジトリに LICENSE は無い。公開の形は持ち主に）。設計を外す危険（端末での計測の往復が増える）は、形を公開の実装から取ることで小さくする。レビューは別の会話で（決まり 1 のとおり、実装とレビューを同じ会話でしない）。ほかのタスク（T148・T152〜T157 のつなぎの部分）の実装は Opus medium。どれも AGENTS.md の方針 9（既定で GPU、端末で測って遅ければ CPU）の上で、速さは持ち主の端末で測る（CI の SwiftShader は正しさだけ）。

@@ -17,7 +17,7 @@ Pyodide（WASM 版 Python）だけでブラウザ上で LLM を動かす実験�
 .venv/bin/python -m pytest tests -q
 python3 scripts/python_facts.py
 python3 tests/ledger.py --check
-npm run types && npm run build && node tests/dist-check.ts
+npm run check && npm run build && node tests/dist-check.ts
 ```
 
 ## 詳細ドキュメント（`docs/agents/`）

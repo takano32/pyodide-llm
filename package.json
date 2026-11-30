@@ -6,7 +6,10 @@
     "dev": "astro dev --host 0.0.0.0 --port 8080",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 8080",
-    "types": "node tests/types.ts"
+    "types": "node tests/types.ts",
+    "lint": "ruff check src/python scripts tests/unit && pyright",
+    "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
+    "check": "npm run types && npm run lint && npm test"
   },
   "dependencies": {
     "astro": "^7.3.3"
