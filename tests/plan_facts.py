@@ -152,6 +152,7 @@ def cases(L):
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from tree import python_folder
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "make"))
     sys.path.insert(0, python_folder(sys.argv[1]))
     import llm as L
     import made_up

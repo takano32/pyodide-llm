@@ -690,6 +690,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T709](T709.md) [運用][解析分割] 製品コードの 50KB / 800行超え残存ファイル（`engine.ts`・`layout.py`・`prompt.ts`）を分割する — 2026-11-30
 - [T710](T710.md) [運用][遠隔試験] Python コードへ `ruff`（Lint・書式）と静的型検査（`pyright` / `mypy`）を導入する — 2026-11-30
 - [T711](T711.md) [運用] `tests/` 直下の 318 ファイルを役割別サブディレクトリへ整理する — 2026-11-30
+- [T712](T712.md) [運用] 800行 / 50KB 超えの肥大テスト（`smoke.ts`・`gguf_check.py`・`test_gguf.py` 等）を分割する — 2026-11-30
 - [T713](T713.md) [性能][CPU] `blockkernel_relaxed_*.wasm`（108KB）の肥大原因を調べ、他の wasm 並みに縮小する — 2026-11-30
 - [T714](T714.md) [運用][その他] `src/page/`・`src/benchmark/` の残存 `as any` を型定義へ置き換える — 2026-11-30
 - [T715](T715.md) [文書] `docs/architecture.md`・`README.md`・`AGENTS.md` を最新構成と照合して更新する — 2026-11-30

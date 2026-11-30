@@ -8,6 +8,7 @@ select = ["E9", "F401", "F811", "F821", "F841"]
 [tool.ruff.lint.per-file-ignores]
 "src/python/engine/layout.py" = ["F401"]
 "tests/unit/test_document.py" = ["F811"]
+"tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
 
 [tool.pyright]
 include = ["src/python", "scripts"]

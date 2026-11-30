@@ -210,7 +210,7 @@ async function referencePython() {
   py.runPython(PYTHON);
   // the made-up models are tests/make/made_up.py's quantized() (T357.2: the maker the unit tests have, laid out by the engine's
   // rows): the forms of models.ts's SYNTHETIC are its arguments
-  py.FS.writeFile("made_up.py", fs.readFileSync(path.join(root, "tests", "made_up.py")));
+  py.FS.writeFile("made_up.py", fs.readFileSync(path.join(root, "tests", "make", "made_up.py")));
   py.runPython("import made_up");
   return py;
 }

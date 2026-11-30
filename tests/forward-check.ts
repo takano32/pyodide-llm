@@ -395,7 +395,7 @@ const memoryOptions = (options) => {
   return { ...options, int8, relaxed: Boolean(kernels.relaxed) && !without.includes("relaxed"),
     halfKV: quantized && int8 && !without.includes("kv16"), shared: shared || halfKeys };
 };
-py.FS.writeFile("made_up.py", fs.readFileSync(new URL("./made_up.py", import.meta.url)));
+py.FS.writeFile("made_up.py", fs.readFileSync(new URL("./make/made_up.py", import.meta.url)));
 py.runPython(`
 import struct, numpy as np, llama2_convert
 import made_up as made_up_models

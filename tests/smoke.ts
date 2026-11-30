@@ -1342,7 +1342,7 @@ seconds
 // blocks' kernels beside the others. Its logits are the engine in NumPy's (which reads the blocks by the converter's
 // readers) but for the 8 bits the kernels round the activations to (tests/blocks-forward-check.ts has the lines)
 {
-  pyodide.FS.writeFile("made_up.py", fs.readFileSync(new URL("./made_up.py", import.meta.url)));
+  pyodide.FS.writeFile("made_up.py", fs.readFileSync(new URL("./make/made_up.py", import.meta.url)));
   const types = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
   const stacks = { wq: 2, wg: 2, wk: 2, wv: 2, wo: 2, wqkv: 6, wz: 6, wout: 6, w1: 8, w2: 8, w3: 8 };
   const options = { arch: "qwen35", head_dim: 64, rotary: 16, tiled: true, linear: { every: 4, key_heads: 2, value_heads: 6, key_dim: 64, value_dim: 128, conv: 4 },
