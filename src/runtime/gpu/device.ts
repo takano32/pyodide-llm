@@ -12,7 +12,7 @@
 import { halvesOf, floatOfHalf } from "../shaders/halves.ts";
 import { normParams } from "../shaders/steps.ts";
 import { deviceKey, deviceFeatures } from "../shaders/key.ts";
-import { Failure, kindOf } from "../failure.ts";
+import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
 import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
@@ -80,9 +80,8 @@ type Bound = Whole | GPUBufferBinding;
 // a dispatch: [pipeline, bind group, x, y]
 type Pass = [GPUComputePipeline, GPUBindGroup, number, number];
 // what is caught, as it is read: an Error's message, and within()'s late
-type Thrown = { message?: string } | null | undefined;
 // (T479: what a caught value says, as the worker tells it: its message, else the value itself)
-const whyOf = (error: unknown) => String((error as Thrown)?.message ?? error);
+const whyOf = (error: unknown) => errorMessage(error);
 
 // GPUBufferUsage's values (the name itself is missing where there is no WebGPU)
 const STORAGE = 0x80, COPY_DST = 0x8, COPY_SRC = 0x4, MAP_READ = 0x1, UNIFORM = 0x40;

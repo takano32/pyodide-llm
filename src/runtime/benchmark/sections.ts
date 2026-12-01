@@ -19,7 +19,7 @@
 // ({stage, at, of}, T177): the page shows it, and it answers none of the page's questions.
 import { built } from "../built.ts";
 import { isUpdated, saidOf, named, unstarted } from "../updated.ts";
-import { Failure, kindOf } from "../failure.ts";
+import { Failure, kindOf, errorMessage, errorName } from "../failure.ts";
 // T375.2: the CPU section's made-up model and its plan (a module of its own, so that a test holds the plan to Python's)
 import { GROUP, SHAPE, madeUpModel } from "./madeup.ts";
 import type { MadeName, Model } from "./madeup.ts";
@@ -29,7 +29,6 @@ import type { Compiled, Spawn } from "../forward.ts";
 import type { Built } from "../built.ts";
 import type { Alive, Answer, CpuCeiling, CpuCeilings, CpuFound, CpuKernelRow, CpuKernels, CpuRow, DeviceFound, Failed, LineFetched, LineFound, SectionsResults, Staged, ToSections } from "../contracts/benchmark.ts";
 // a caught value, where its words are read
-type Thrown = { name?: string; message?: string } | null | undefined;
 // a loop of the ceilings' modules, as it is called here: by numbers, for a checksum
 type Loop = (...numbers: number[]) => number;
 // what paired() measured, as a rate
@@ -54,7 +53,7 @@ self.onmessage = async ({ data }: MessageEvent<ToSections>) => {
 // What a caught value is said as. T367.4: a file of this build that is gone (the page was left open across a
 // deployment) is said as that, alone, and ends the step wherever it is caught: a section measures this build, and what
 // half of its files measure is nothing to report.
-const failed = (error: unknown) => saidOf(error, `${(error as Thrown)?.name ?? "Error"}: ${(error as Thrown)?.message ?? error}`);
+const failed = (error: unknown) => saidOf(error, `${errorName(error)}: ${errorMessage(error)}`);
 const unlessUpdated = (error: unknown): undefined => {
   if (isUpdated(error)) throw error;
 };
@@ -565,13 +564,13 @@ async function line({ site, hf, rates = [], seconds = 4 }: Extract<ToSections, {
   try {
     out.site = await measure(site.url, site);
   } catch (error) {
-    out.site = { error: String((error as Error).message ?? error) };
+    out.site = { error: errorMessage(error) };
   }
   stage("huggingface.co: a range of a model", 2, stages);
   try {
     out.hf = await measure(hf.url, { bytes: hf.bytes });
   } catch (error) {
-    out.hf = { error: String((error as Error).message ?? error) };
+    out.hf = { error: errorMessage(error) };
     return out;
   }
   for (const [i, rate] of rates.entries()) {
@@ -584,7 +583,7 @@ async function line({ site, hf, rates = [], seconds = 4 }: Extract<ToSections, {
     try {
       out.paced.push({ rate, ...(await measure(hf.url, { bytes: Math.round(rate * 1e6 * seconds), rate })) });
     } catch (error) {
-      out.paced.push({ rate, error: String((error as Error).message ?? error) });
+      out.paced.push({ rate, error: errorMessage(error) });
     }
   }
   return out;

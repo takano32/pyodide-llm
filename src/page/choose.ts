@@ -15,6 +15,7 @@ import { loadingAwake, root, worker } from "./receiver.ts";
 import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
+import { errorMessage } from "../runtime/failure.ts";
 
 // A model of the visitor's own disk, from the folder button or dropped on the page (folder.ts makes it: what Hugging
 // Face publishes, or a checkpoint of llama2.c's format and its tokenizer.bin).
@@ -24,7 +25,7 @@ async function open(chosen: File[]) {
     try {
       local = await openHuggingFace(chosen);
     } catch (error) {
-      message("model error", String((error as Error).message ?? error));
+      message("model error", errorMessage(error));
       return;
     }
     return showLocal();
@@ -36,7 +37,7 @@ async function open(chosen: File[]) {
     }
     local = opened;
   } catch (error) {
-    message("model error", String((error as Error).message ?? error));
+    message("model error", errorMessage(error));
     return;
   }
   showLocal();
@@ -123,7 +124,7 @@ fileField.pattern = FILE.source;
   try {
     entry = await looked(hfEntry(says.repository, says.revision, { file: says.file }));
   } catch (error) {
-    message("model error", String((error as Error).message ?? error));  // (a repository with nothing this page opens)
+    message("model error", errorMessage(error));  // (a repository with nothing this page opens)
     return;
   }
   // a large GGUF is asked for before it is fetched, as a large model of the list is: not one this browser kept
@@ -149,7 +150,7 @@ export async function urlLooked() {
     entry = await looked(named, fetch, keptAsBlocks);
   } catch (error) {
     if (loads === 1) {
-      message("model error", String((error as Error).message ?? error));
+      message("model error", errorMessage(error));
       statusText.textContent = `Could not load ${named.name}`;
     }
     return false;

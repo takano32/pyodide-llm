@@ -15,6 +15,7 @@
 // tab that ended with no such event: the browser ended it (for its memory, most likely: a crash of another cause
 // looks the same).
 import type { Answer, MemoryGrown, Staged, ToMemory } from "../runtime/contracts/benchmark.ts";
+import { errorMessage, errorName } from "../runtime/failure.ts";
 
 // (T480.1: the section's data, what the worker answers a step with, and the tab's sessionStorage where there is one)
 export type MemoryData = { stop: "limit" | "refused" | "hidden" | "error" | "none" | "reloaded"; held: number; trying?: number; limit: number;
@@ -76,7 +77,7 @@ export async function holdMemory({ ask, storage, limit = MEMORY_MOST, stage = ()
     }
     return data({ stop: "limit" });
   } catch (error) {
-    return data({ stop: "error", why: `${(error as Error | null)?.name ?? "Error"}: ${(error as Error | null)?.message ?? error}` });
+    return data({ stop: "error", why: `${errorName(error)}: ${errorMessage(error)}` });
   } finally {
     forgetMark(storage);
   }

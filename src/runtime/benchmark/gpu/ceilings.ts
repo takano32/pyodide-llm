@@ -4,8 +4,8 @@
 import { shared, MODELS, gpu, STORAGE, COPY_SRC, COPY_DST, MAP_READ, UNIFORM, buffer, fill, floats, pipelinesFor, run,
   readBack, median, DISPATCH_MS, SUBMISSION_MS, CEILING_GROUPS, FIRST_LOOPS, MOST_LOOPS, MOST_DISPATCHES,
   GLOBAL_BYTES, paired, scoped } from "./device.ts";
-import type { Thrown } from "./device.ts";
 import type { Alive, GpuCeiling, GpuCeilings, Overhead } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 
 // ---- what a token costs besides its weights: the dispatches of Llama 3.2 1B's token (seven matrices and seven small
 // steps a layer, 16 layers, and the classifier: about 240) doing nothing, a submission with and without waiting for
@@ -81,7 +81,7 @@ async function ceilings(): Promise<GpuCeilings> {
     try {
       found[name] = await how();
     } catch (error) {
-      found[name] = { error: String((error as Thrown)?.message ?? error) };
+      found[name] = { error: errorMessage(error) };
     } finally {
       postMessage({ alive: true } satisfies Alive);
     }

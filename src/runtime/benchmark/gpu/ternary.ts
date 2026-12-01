@@ -19,9 +19,10 @@ import { shared, MODELS, gpu, matrixBytes, ternaryBytes, TERNARY_GROUP, buffer, 
   vectors, destroyVectors, run, readBack, validated, interleaved, scoped, quantizer, STORAGE, COPY_DST, COPY_SRC } from "./device.ts";
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
 import { LAYER_POS, LAYER_MOST, LAYER_KINDS, layerShape, layerPipes, layerParts, compiled } from "./layerparts.ts";
-import type { Dispatch, Kind, MatVecShader, Owned, Placed, PromptShader, Shape, Submission, Thrown, Vectors } from "./device.ts";
+import type { Dispatch, Kind, MatVecShader, Owned, Placed, PromptShader, Shape, Submission, Vectors } from "./device.ts";
 import type { Form, MatrixKey, Matrices } from "./layerparts.ts";
 import type { Alive, TernaryFound, TernaryRow, Verdicts } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 // a form of a table: what it is called, whether its weights are ternary, the shader (kindOf's) or why it cannot run;
 // checkedAs: the name of the form whose verdict of the check it has, where it is another row of that form
 type Candidate = { name: string; ternary: boolean; shader: MatVecShader | PromptShader; none?: string; checkedAs?: string };
@@ -118,7 +119,7 @@ async function checkTernary(): Promise<Verdicts> {
       }
       verdicts[verdictOf(form.name)] = { worstRelative: worst, ok: !over && !touched, ...(touched ? { wrotePastTheRows: true } : {}) };
     } catch (error) {
-      verdicts[verdictOf(form.name)] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+      verdicts[verdictOf(form.name)] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
     } finally {
       postMessage({ alive: true } satisfies Alive);
     }
@@ -158,7 +159,7 @@ async function checkTernary(): Promise<Verdicts> {
       }
       verdicts[verdictOf(form.name)] = { worstRelative: worst, ok: !over && !far && apart <= 0.01 * count, apart: apart / count, far };
     } catch (error) {
-      verdicts[verdictOf(form.name)] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+      verdicts[verdictOf(form.name)] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
     } finally {
       postMessage({ alive: true } satisfies Alive);
     }
@@ -191,7 +192,7 @@ async function timeRows(timed: { row: TernaryRow; submission?: Submission }[], m
       Object.assign(t.row, r.error ? { error: r.error } : { ms: r.ms! / r.dispatches!, dispatches: r.dispatches, ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) });
     });
   } catch (error) {
-    running.forEach((t) => (t.row.error = String((error as Thrown)?.message ?? error)));
+    running.forEach((t) => (t.row.error = errorMessage(error)));
   }
   return timed.map((t) => t.row);
 }
@@ -236,7 +237,7 @@ async function matrices(what: "matrix" | "tile", forms: Candidate[], [label, [ro
         await shared.device.queue.onSubmittedWorkDone();
         timed.push({ row: { ...row, copies: copies.length }, submission: submitting(await validated(() => copies.map((one) => bound(one, io, kind).dispatches))) });
       } catch (error) {
-        timed.push({ row: { ...row, error: String((error as Thrown)?.message ?? error) } });
+        timed.push({ row: { ...row, error: errorMessage(error) } });
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -292,7 +293,7 @@ async function layers(): Promise<TernaryRow[]> {
         await shared.device.queue.onSubmittedWorkDone();
         timed.push({ row: { ...row, copies, layerDispatches: each[0].length }, submission: submitting(each) });
       } catch (error) {
-        timed.push({ row: { ...row, error: String((error as Thrown)?.message ?? error) } });
+        timed.push({ row: { ...row, error: errorMessage(error) } });
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -310,7 +311,7 @@ async function ternary(): Promise<TernaryFound> {
     try {
       rows.push(...await made());
     } catch (error) {
-      rows.push({ what, form: "every form", ternary: false, shape, tokens: 0, error: String((error as Thrown)?.message ?? error) });
+      rows.push({ what, form: "every form", ternary: false, shape, tokens: 0, error: errorMessage(error) });
     }
   };
   for (const shape of SHAPES) await step(() => matrices("matrix", withControl(matVecForms()), shape, 1), "matrix", shape[0]);

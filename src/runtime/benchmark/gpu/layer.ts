@@ -7,9 +7,10 @@ import { toHalf } from "./halves.ts";
 import { LAYER_POS, LAYER_MOST, layerShape, LAYER_KINDS, layerForms, hasSubgroupId, engineTiles, vecAttention,
   attentionSteps, layerCheck, compiled, layerPipes, layerParts, MATRIX_KEYS, plainProduct } from "./layerparts.ts";
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
-import type { Dispatch, Submission, Thrown, Timed } from "./device.ts";
+import type { Dispatch, Submission, Timed } from "./device.ts";
 import type { AttentionPipes, Form, Grouping, LayerShape, MatrixKey, Step, Tried } from "./layerparts.ts";
 import type { Alive, AttentionLengths, AttentionRow, LayerFound, LayerRow, LayerStepsFound, LayerVariantRow, StepsForm, StepTimed, Timestamps, Timing } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 // T368.7: what the steps' table times in turn: a form's whole layer, or a step alone
 type Item = { form?: string; step?: string; kind?: string; matrix?: MatrixKey; submission: Submission };
 // a form's layers on the copies, a layer's dispatches each
@@ -50,7 +51,7 @@ async function layer(): Promise<LayerFound> {
         row.dispatches = each[0].length;
         timed.push({ form, pipes, row, submission });
       } catch (error) {
-        timed.push({ form, row: { ...row, error: String((error as Thrown)?.message ?? error) } });
+        timed.push({ form, row: { ...row, error: errorMessage(error) } });
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -65,7 +66,7 @@ async function layer(): Promise<LayerFound> {
           ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) }) satisfies Partial<LayerRow>);
       });
     } catch (error) {
-      running.forEach((t) => (t.row.error = String((error as Thrown)?.message ?? error)));
+      running.forEach((t) => (t.row.error = errorMessage(error)));
     }
     rows.push(...timed.map((t) => t.row));
     // T295: time Llama vs Qwen2 (+2 dispatches), Qwen3 (+3), GPT-2 / NeoX (+8) on the fastest fused form
@@ -94,7 +95,7 @@ async function layer(): Promise<LayerFound> {
           vRow.dispatches = each[0].length;
           vTimed.push({ row: vRow, submission });
         } catch (error) {
-          vTimed.push({ row: { ...vRow, error: String((error as Thrown)?.message ?? error) } });
+          vTimed.push({ row: { ...vRow, error: errorMessage(error) } });
         } finally {
           postMessage({ alive: true } satisfies Alive);
         }
@@ -109,7 +110,7 @@ async function layer(): Promise<LayerFound> {
             ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) }) satisfies Partial<LayerVariantRow>);
         });
       } catch (error) {
-        vRunning.forEach((t) => (t.row.error = String((error as Thrown)?.message ?? error)));
+        vRunning.forEach((t) => (t.row.error = errorMessage(error)));
       }
       const llamaMs = vTimed[0]?.row.msPerLayer;
       if (Number.isFinite(llamaMs)) {
@@ -209,7 +210,7 @@ async function layerSteps(): Promise<LayerStepsFound> {
           add({ step, kind, ...(matrix ? { matrix } : {}) }, stepUnits[i]);
         });
       } catch (error) {
-        row.error = String((error as Thrown)?.message ?? error);
+        row.error = errorMessage(error);
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -338,7 +339,7 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
     // (bytes: the keys and values of a length, read once: float16, two of them; src/bench.ts turns the time into GB/s)
     return { positions: ATTENTION_LENGTHS, rows, base, MB, bytes: ATTENTION_LENGTHS.map((positions) => positions * kvDim * 2 * 2) };
   } catch (error) {
-    return { error: String((error as Thrown)?.message ?? error) };
+    return { error: errorMessage(error) };
   }
 }
 // T208: the fused forms the steps' table breaks down. The engine runs the fastest fused layer the check found right
@@ -410,7 +411,7 @@ async function timestamps(parts: Pick<ReturnType<typeof layerParts>, "restart">,
       return { layers: count, rounds, forms: layers.map(({ form }, i) => ({ form, ms: middle(means[i]), span: middle(spans[i]) })) };
     });
   } catch (error) {
-    return { error: String((error as Thrown)?.message ?? error) };
+    return { error: errorMessage(error) };
   }
 }
 

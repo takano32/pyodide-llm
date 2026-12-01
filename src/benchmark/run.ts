@@ -14,6 +14,7 @@ import { gpu } from "./gpu.ts";
 import { storage, line } from "./storage.ts";
 import { tabStorage, pageMemory } from "./memory.ts";
 import { report, awake } from "./report.ts";
+import { errorMessage } from "../runtime/failure.ts";
 
 for (const name of SECTIONS) parts[name].run.onclick = () => runSections([name]);
 
@@ -45,7 +46,7 @@ async function runSections(names: readonly Name[]) {
     try {
       result = await Promise.race([RUN[name](), stall.promise]);
     } catch (error) {
-      result = { status: "error", markdown: String((error as Error)?.message ?? error) };
+      result = { status: "error", markdown: errorMessage(error) };
     } finally {
       stall.stop();
       endWorkers();

@@ -11,6 +11,7 @@
 
 // T368.7: what the page asks and is answered (contracts/benchmark.ts)
 import type { Answer, Staged, StorageInfo, StorageResults, StorageRun, ToStorage } from "../contracts/benchmark.ts";
+import { errorMessage, errorName } from "../failure.ts";
 const PIECE = 8 << 20;
 // T177: the stage a run is at, for the page to show ({stage, at, of}; it answers none of the page's questions)
 const STAGES = 4;
@@ -72,7 +73,7 @@ async function run(mib: number): Promise<StorageRun> {
       second.close();
       out.secondHandle = "opened (NOT refused)";
     } catch (error) {
-      out.secondHandle = `refused (${(error as Error).name})`;
+      out.secondHandle = `refused (${errorName(error)})`;
     }
     doing = "sizing the file (truncate)";
     began = performance.now();
@@ -155,7 +156,7 @@ async function run(mib: number): Promise<StorageRun> {
     again.close();
     out.reopen = "opened";
   } catch (error) {
-    out.reopen = `refused (${(error as Error).name})`;
+    out.reopen = `refused (${errorName(error)})`;
   }
   doing = "removing the folder (removeEntry)";
   await root.removeEntry(FOLDER, { recursive: true });
@@ -173,6 +174,6 @@ onmessage = async ({ data }: MessageEvent<ToStorage>) => {
     } catch {
       // nothing was made
     }
-    postMessage({ error: `${(error as Error).name}: ${(error as Error).message}${doing ? ` (while ${doing})` : ""}` } satisfies Answer<StorageResults[keyof StorageResults]>);
+    postMessage({ error: `${errorName(error)}: ${errorMessage(error)}${doing ? ` (while ${doing})` : ""}` } satisfies Answer<StorageResults[keyof StorageResults]>);
   }
 };

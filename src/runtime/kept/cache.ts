@@ -5,6 +5,7 @@
 
 import type { Found, Keep, Kept, Manifest, Place, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
+import { errorMessage } from "../failure.ts";
 
 const CACHE_NAME = "converted-v1";
 
@@ -64,7 +65,7 @@ async function keep(cache: Cache, name: string, manifest: Manifest, slice: Slice
   } catch (error) {
     await forget(name);
     if (signal?.aborted) throw error;
-    return String((error as Error).message ?? error);
+    return errorMessage(error);
   }
 }
 

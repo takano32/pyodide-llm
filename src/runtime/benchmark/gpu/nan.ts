@@ -5,8 +5,8 @@
 // adapters say what they do, which is not a real GPU's).
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, gpu, STORAGE, COPY_DST, COPY_SRC, buffer, run, readBack, scoped } from "./device.ts";
-import type { Thrown } from "./device.ts";
 import type { NanFound, NanGot } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 
 // an f32's bits (a NaN as the quiet one, 0x7fc00000: the bits a typed array would write are each engine's own)
 const bitsOf = (value: number) => (Number.isNaN(value) ? 0x7fc00000 : new Uint32Array(new Float32Array([value]).buffer)[0]);
@@ -42,7 +42,7 @@ async function nan(): Promise<NanFound> {
       });
       cases.push(...these.map(({ name, kind }, i): NanGot => ({ name, kind, got: got[i], ...(kind === "float" ? { stored: stored[i] } : {}) })));
     } catch (error) {
-      const said = String((error as Thrown)?.message ?? error);
+      const said = errorMessage(error);
       cases.push(...these.map(({ name, kind }): NanGot => ({ name, kind, error: said })));
     }
   }

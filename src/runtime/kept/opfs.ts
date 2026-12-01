@@ -5,6 +5,7 @@
 
 import type { Conversion, Found, Keep, Kept, Manifest, PartialProgress, Place, Reader, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
+import { errorMessage, errorName } from "../failure.ts";
 
 // a file of the origin private file system as a worker has it, and its synchronous access (the page's types know neither)
 type Access = { write(bytes: Uint8Array, options: { at: number }): number; truncate(size: number): void; flush(): void; close(): void;
@@ -186,7 +187,7 @@ export async function keeper(name: string, dtype: string, converter: number, res
         put(handle, bytes, offset);
         held += within(offset, bytes.length);
       } catch (error) {
-        failed = String((error as Error).message ?? error);  // (the model goes on; it is not kept)
+        failed = errorMessage(error);  // (the model goes on; it is not kept)
       }
     },
     async finish(kept: Conversion, tokenizer: Uint8Array, head?: Uint8Array) {
@@ -211,7 +212,7 @@ export async function keeper(name: string, dtype: string, converter: number, res
         } else {
           await drop();
         }
-        return String((error as Error).message ?? error);
+        return errorMessage(error);
       }
     },
     drop,
@@ -249,8 +250,8 @@ export async function openRows(name: string): Promise<Reader | undefined> {
 
 // T280: clear user-facing explanation when the browser refuses storage (e.g. 7.7 GB Bonsai 2 27B on a 10 GB quota)
 export function storageRefusedMessage(error: unknown, bytes: number): string {
-  const raw = String((error as Error)?.message ?? error);
-  const name = String((error as Error)?.name ?? "");
+  const raw = errorMessage(error);
+  const name = errorName(error, "");
   const isQuota = name === "QuotaExceededError" || /quota|space|only part of a write|disk full/i.test(raw);
   if (!isQuota) return raw;
   const gb = (bytes / 1e9).toFixed(1);

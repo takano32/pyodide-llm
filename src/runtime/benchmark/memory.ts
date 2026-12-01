@@ -17,7 +17,7 @@
 // (T96: Chromium refused a page its third).
 // T368.7: what the page asks and is answered (contracts/benchmark.ts); a caught value, where its words are read
 import type { Answer, MemoryGrown, ToMemory } from "../contracts/benchmark.ts";
-type Thrown = { name?: string; message?: string } | null | undefined;
+import { errorMessage, errorName } from "../failure.ts";
 const PAGE = 65536;
 let memory: WebAssembly.Memory | undefined, maximum!: number | null, filled = 0, seed = 0x9e3779b9 | 0;
 
@@ -26,7 +26,7 @@ onmessage = ({ data }: MessageEvent<ToMemory>) => {
     if (data.step === "grow") postMessage({ result: grow(data.to, data.limit) } satisfies Answer<MemoryGrown>);
     else postMessage({ error: `no step ${(data as { step: string }).step} here` } satisfies Answer<MemoryGrown>);
   } catch (error) {
-    postMessage({ error: `${(error as Thrown)?.name ?? "Error"}: ${(error as Thrown)?.message ?? error}` } satisfies Answer<MemoryGrown>);
+    postMessage({ error: `${errorName(error)}: ${errorMessage(error)}` } satisfies Answer<MemoryGrown>);
   }
 };
 
@@ -44,7 +44,7 @@ function grow(to: number, limit: number): MemoryGrown {
   try {
     memory.grow((to - memory.buffer.byteLength) / PAGE);
   } catch (error) {
-    return { held: filled, maximum, refused: `${(error as Thrown)?.name ?? "Error"}: ${(error as Thrown)?.message ?? error}` };
+    return { held: filled, maximum, refused: `${errorName(error)}: ${errorMessage(error)}` };
   }
   // xorshift32 over the new part, a word at a time
   const words = new Uint32Array(memory.buffer, filled, (to - filled) / 4);

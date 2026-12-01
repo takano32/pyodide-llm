@@ -18,8 +18,7 @@ import { named } from "../updated.ts";
 // (the kept models' module as a type; it is imported when a conversion first needs it, in convert())
 import type * as Kept from "../kept.ts";
 import type { Keeper, Weights } from "./weights.ts";
-import { told } from "../failure.ts";
-import type { Thrown } from "../failure.ts";
+import { told, errorMessage } from "../failure.ts";
 import type { Hf, OfHuggingFace, Progress, Status } from "../contracts/messages.ts";
 import type { Progress as Arriving } from "../contracts/conduct.ts";
 import type { Bytes, Conduct, Conversion, ConverterWindow, Dict, Options, Proxy, Widened } from "../contracts/python.ts";
@@ -71,7 +70,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
   if (!km) return { miss: "kept module not loaded" };
   if (prefetched) {
     if (prefetched.error) {
-      return { miss: `could not open what is kept: ${(prefetched.error as Thrown).message ?? prefetched.error}` };
+      return { miss: `could not open what is kept: ${errorMessage(prefetched.error)}` };
     }
     kept = prefetched.kept;
   } else {
@@ -79,7 +78,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
       // under the bits asked for, or either the worker may choose (T115), by this converter (T116)
       kept = await km.openKept(model);
     } catch (error) {
-      return { miss: `could not open what is kept: ${(error as Thrown).message ?? error}` };
+      return { miss: `could not open what is kept: ${errorMessage(error)}` };
     }
   }
   if (!kept) {
@@ -98,7 +97,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
     if (signal.aborted || gpuOnlyGone()) {
       throw error;
     }
-    return { miss: `could not read what is kept: ${(error as Thrown).message ?? error}` };  // evicted: convert again
+    return { miss: `could not read what is kept: ${errorMessage(error)}` };  // evicted: convert again
   };
   let part;
   try {

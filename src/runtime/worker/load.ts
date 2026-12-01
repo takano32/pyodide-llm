@@ -13,8 +13,7 @@ import { sourceOf, headerInts } from "./sources.ts";
 import type { SourceKind } from "./sources.ts";
 import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
-import { lastLine, told } from "../failure.ts";
-import type { Thrown } from "../failure.ts";
+import { lastLine, told, errorMessage } from "../failure.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
 
@@ -126,7 +125,7 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
       if (!kind.misread) {
         throw err;
       }
-      throw new Error(kind.misread(lastLine((err as Thrown).message ?? err)));
+      throw new Error(kind.misread(lastLine(errorMessage(err))));
     }
     took("construct", since(constructStarted));
   } finally {

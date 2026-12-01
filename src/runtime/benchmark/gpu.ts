@@ -63,8 +63,8 @@ import { ternary } from "./gpu/ternary.ts";
 import { nan } from "./gpu/nan.ts";
 // T368.7: what the page asks and what it is answered (contracts/benchmark.ts): a step's result by the step's name, or
 // what failed (T643.12: a step that is none of them is answered so)
-import type { Thrown } from "./gpu/device.ts";
 import type { Answer, BenchGpuResults, Bridged, ToBenchGpu } from "../contracts/benchmark.ts";
+import { errorMessage } from "../failure.ts";
 type Result = BenchGpuResults[keyof BenchGpuResults];
 
 // (these are pure: tests/gpu-choice-check.ts holds the rounding of the cache to what a device may choose, and
@@ -128,6 +128,6 @@ onmessage = async ({ data }: MessageEvent<ToBenchGpu>) => {
     const result: Result = await asked;
     postMessage({ step: data.step, result } satisfies Answer<Result>);
   } catch (error) {
-    postMessage({ step: data.step, error: String((error as Thrown)?.message ?? error) } satisfies Answer<Result>);
+    postMessage({ step: data.step, error: errorMessage(error) } satisfies Answer<Result>);
   }
 };

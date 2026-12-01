@@ -7,10 +7,11 @@ import { EPS, layerShape, tokenForm, layerAngles } from "./layerparts.ts";
 import { INPUTS, dequantized, NORMED_SCALE_LINE, scaleLine, quantizedOff, layerReference } from "./layercheck.ts";
 import { GENERATE_SETTINGS, GENERATE_CHECK, generationPipes, samplerPipes, samplerDispatches, generationParts,
   generationRun, randomsOf, TIED_RUN, tiedLogits, sparseLogits, UNREFUSED, unfiniteLogits, madeUpLogits } from "./generate.ts";
-import type { Dispatch, Owned, Shape, Thrown, Weights } from "./device.ts";
+import type { Dispatch, Owned, Shape, Weights } from "./device.ts";
 import type { MatrixKey } from "./layerparts.ts";
 import type { GenerationData, Sampler } from "./generate.ts";
 import type { Alive, Verdict, Verdicts } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 // T368.7: a case of the sampling's check: a vocabulary, the logits it is of (a spread and its peaks, sparse, tied, and
 // what is not finite in them: unfinite, at where that kind has a place), the settings, and the random number ("fifth":
 // the middle of the fifth tied token's share); a run's settings are a case without its one random number
@@ -271,7 +272,7 @@ async function checkSampling(kind: Sampler = "one"): Promise<Verdict> {
       }
     });
   } catch (error) {
-    return { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+    return { worstRelative: NaN, ok: false, error: errorMessage(error) };
   } finally {
     owned.forEach((b) => b.destroy());
   }
@@ -416,7 +417,7 @@ async function checkGeneration(): Promise<Verdicts> {
     });
     verdicts["tokens on the GPU"] = { worstRelative: 0, ok: problems.length === 0, tokens, edge, layer: form.name, steps: `steps: ${steps.join("; ")}`, ...(problems.length ? { problems } : {}) };
   } catch (error) {
-    verdicts["tokens on the GPU"] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+    verdicts["tokens on the GPU"] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
   }
   return verdicts;
 }

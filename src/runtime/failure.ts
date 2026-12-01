@@ -52,7 +52,7 @@ export class Failure extends Error {
 
 /** The kind of a caught value, or undefined where it is no Failure (what failureOf() would read of it is not asked). */
 export function kindOf(caught: unknown): Kind | undefined {
-  const kind = isError(caught) ? (caught as Thrown).kind : undefined;
+  const kind = isError(caught) && "kind" in caught ? caught.kind : undefined;
   return KINDS.find((one) => one === kind);
 }
 
@@ -60,14 +60,26 @@ export function kindOf(caught: unknown): Kind | undefined {
 // one: Emscripten's ExitStatus (Pyodide's runtime ending) is an object with a name and a message, and String() of it, or
 // of any plain object, is "[object Object]", which is what /benchmark/ showed a visitor. Such a value is told by its name
 // and message, else by what kind of thing it is and its own fields
+
+/** Zero-cast extraction of message/name from an unknown caught value (T756). */
+export function errorMessage(error: unknown): string {
+  if (error !== null && typeof error === "object" && "message" in error && error.message !== undefined) return String(error.message);
+  return String(error);
+}
+export function errorName(error: unknown, fallback = "Error"): string {
+  if (error !== null && typeof error === "object" && "name" in error && error.name !== undefined) return String(error.name);
+  return fallback;
+}
+
 export const isError = (err: unknown): err is Error => err instanceof Error || Object.prototype.toString.call(err) === "[object Error]";
 export function told(err: unknown) {
   if (isError(err) || typeof err !== "object" || err === null) {
     return String(err);
   }
   const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const name = text((err as Thrown).name) ?? text((err as Thrown).constructor?.name === "Object" ? undefined : (err as Thrown).constructor?.name);
-  const message = text((err as Thrown).message);
+  const ctorName = typeof err.constructor === "function" ? err.constructor.name : undefined;
+  const name = text("name" in err ? err.name : undefined) ?? text(ctorName === "Object" ? undefined : ctorName);
+  const message = text("message" in err ? err.message : undefined);
   if (message) return name ? `${name}: ${message}` : message;
   let fields;
   try {

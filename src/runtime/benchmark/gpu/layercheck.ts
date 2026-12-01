@@ -5,9 +5,10 @@ import { shared, STORAGE, COPY_DST, COPY_SRC, UNIFORM, buffer, floats, run, read
 import { toHalf, fromHalf, heldHalves, halvesSaid, farthest } from "./halves.ts";
 import { layerShape, layerForms, hasSubgroupId, engineTiles, vecAttention, attentionSteps, layerCheck, compiled,
   layerPipes, layerParts, layerAngles, layerState } from "./layerparts.ts";
-import type { Shape, Thrown, Weights } from "./device.ts";
+import type { Shape, Weights } from "./device.ts";
 import type { AttentionPipes, Form, Grouping, LayerShape, LayerState, MatrixKey, Tried } from "./layerparts.ts";
 import type { Alive, Verdict, Verdicts } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 // T368.7: where a matrix takes its input (INPUTS); a vector of numbers as the reference has them; the check's data (a
 // layer's state, its weights, the angles and eps); what the GPU left of a form (checkLayer() reads it back, judgeLayer()
 // judges it); a stage of the verdict's line: its name, what to say, whether it departed
@@ -280,7 +281,7 @@ async function checkLayer() {
       });
       verdicts[layerCheck(form)] = judgeLayer(shape, pos, data, form, got, normsApart);
     } catch (error) {
-      verdicts[layerCheck(form)] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+      verdicts[layerCheck(form)] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
     } finally {
       // the page stops a section that says nothing for 5 minutes: SwiftShader compiles each form's shaders for tens of s
       postMessage({ alive: true } satisfies Alive);
@@ -357,7 +358,7 @@ async function checkTokenAttentions() {
       }
       verdict.ok = verdict.worstRelative <= TOKEN_ATTENTION_LINE;
     } catch (error) {
-      Object.assign(verdict, { ok: false, worstRelative: NaN, error: String((error as Thrown)?.message ?? error) } satisfies Partial<Verdict>);
+      Object.assign(verdict, { ok: false, worstRelative: NaN, error: errorMessage(error) } satisfies Partial<Verdict>);
     }
     verdicts[`a token's attention, ${form.name}`] = verdict;
   }

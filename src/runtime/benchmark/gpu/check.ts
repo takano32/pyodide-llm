@@ -6,8 +6,9 @@ import { shared, gpu, MAP_READ, COPY_DST, buffer, floats, promptShaders, matVecS
 import { checkLayer, checkTokenAttentions } from "./layercheck.ts";
 import { checkSampling, checkGeneration } from "./generatecheck.ts";
 import { checkTernary } from "./ternary.ts";
-import type { Owned, Thrown } from "./device.ts";
+import type { Owned } from "./device.ts";
 import type { Alive, Verdict, Verdicts } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 
 // ---- check: every shader against JavaScript: the two of a matrix × vector on 300 rows of 512 (rows that are not a
 // power of two), the batched one on the same with 11 tokens (a tile and a part of one), the tiled ones (checkTiled),
@@ -116,7 +117,7 @@ async function checkMatVec() {
       }
       verdicts[shader.name] = { worstRelative: worst, ok: !over && !touched, ...(touched ? { wrotePastTheRows: true } : {}) };
     } catch (error) {
-      verdicts[shader.name] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+      verdicts[shader.name] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
     } finally {
       // the page stops a section that says nothing for 5 minutes: SwiftShader compiles a shader for up to 90 s, and
       // the checks before the layer's took 380 s together under load (T151)
@@ -182,7 +183,7 @@ async function checkTiled() {
       const quantizing = values ? { apart: apart / values, far } : {};
       verdicts[shader.name] = { worstRelative: worst, ok: !over && !far && apart <= 0.01 * values, ...quantizing };
     } catch (error) {
-      verdicts[shader.name] = { worstRelative: NaN, ok: false, error: String((error as Thrown)?.message ?? error) };
+      verdicts[shader.name] = { worstRelative: NaN, ok: false, error: errorMessage(error) };
     } finally {
       // the page stops a section that says nothing for 5 minutes: SwiftShader compiles a shader for up to 90 s, and
       // the checks before the layer's took 380 s together under load (T151)

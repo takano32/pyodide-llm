@@ -2,8 +2,9 @@
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, layerMatrices, SMALL_PER_LAYER, PROMPT_MODEL, matrixBytes, gpu, buffer, pipelinesFor, promptShaders,
   kindOf, quantizer, matrix, vectors, destroyVectors, run, median, validated } from "./device.ts";
-import type { Kind, Own, Owned, Thrown } from "./device.ts";
+import type { Kind, Own, Owned } from "./device.ts";
 import type { Alive, PromptFound, PromptRow } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 
 // ---- a prompt: its tokens through the matrices of the CPU section's made-up model (two layers of Llama 3.2 1B's
 // width, no classifier: a prompt's tokens make no logits) all at once, count tokens at a time, with the small steps
@@ -63,7 +64,7 @@ async function prompt(counts = [1, 16, 64]): Promise<PromptFound> {
       // what the row's GFLOPS are held against (T168): the dot4I8Packed ceiling, the f16 or the f32 one
       for (const tokens of counts) rows.push({ shader: shader.name, packed: shader.packed, half: shader.half, ...await measure(kind, tokens) });
     } catch (error) {
-      rows.push({ shader: shader.name, error: String((error as Thrown)?.message ?? error) });
+      rows.push({ shader: shader.name, error: errorMessage(error) });
     }
   }
   // the batched shader once more at the most tokens, last: a device that has warmed up and slowed down since shows it

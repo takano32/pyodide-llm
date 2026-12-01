@@ -5,8 +5,9 @@ import { built } from "../../built.ts";
 import { shared, MODELS, layerMatrices, SMALL_PER_LAYER, matrixBytes, gpu, MAP_READ, COPY_DST, buffer, noise, floats,
   pipelinesFor, matVecShaders, kindOf, quantizer, matrix, placed, bound, vectors, destroyVectors, run, argmaxOf,
   readBack, median, validated, paired, scoped } from "./device.ts";
-import type { Bound, Dispatch, MatVecShader, Paired, Placed, Shape, Thrown } from "./device.ts";
+import type { Bound, Dispatch, MatVecShader, Paired, Placed, Shape } from "./device.ts";
 import type { Alive, Bandwidth, BandwidthRow, CpuBandwidth, GpuModel, TokenFound } from "../../contracts/benchmark.ts";
+import { errorMessage } from "../../failure.ts";
 // a kernel of simdkernel_plain.wasm, as it is called here: by addresses and counts
 type Kernel = (...numbers: number[]) => unknown;
 
@@ -63,7 +64,7 @@ async function bandwidth(shape: Shape): Promise<Bandwidth> {
         return { ...row, GBps: (r.dispatches * bytes) / (r.ms / 1000) / 1e9, msEach: r.ms / r.dispatches, dispatches: r.dispatches,
           ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) };
       } catch (error) {
-        return { ...row, error: String((error as Thrown)?.message ?? error) };
+        return { ...row, error: errorMessage(error) };
       } finally {
         postMessage({ alive: true } satisfies Alive);
       }
@@ -81,7 +82,7 @@ async function bandwidth(shape: Shape): Promise<Bandwidth> {
       const r = await validated(() => time([[q.dispatch]]));
       quantize = { msEach: r.ms / r.dispatches, ...(r.unsteady ? { unsteady: true } : {}) };
     } catch (error) {
-      quantize = { error: String((error as Thrown)?.message ?? error) };
+      quantize = { error: errorMessage(error) };
     } finally {
       q.owned.forEach((b) => b.destroy());
     }
