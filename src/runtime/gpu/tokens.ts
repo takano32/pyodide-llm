@@ -171,7 +171,7 @@ function tokenCandidates(m: Model) {
 // the exact GELU (a Spark-X2.5's); posts, the norms behind the attention and the FFN, so that o and down write their
 // rows as they are, which RMSNORM_ADD norms into the stream)
 const GLUS: Record<Gated, FusedOutput> = { silu: "swiglu", gelu: "geglu", gelu_erf: "geglu_erf" };
-const floatHead = (m: Model) => Boolean(m.plan.tokens!.outliers) && PACKINGS[m.plan.tokens!.classifier.packing].on === "int8";
+const floatHead = (m: Model) => Boolean(m.plan.tokens?.outliers) && PACKINGS[m.plan.tokens?.classifier.packing ?? "int8"].on === "int8";
 // T334.2: each layer's width of the FFN: the model's, or a Gemma 4's wider one's (the rows of its gate's stack _double)
 const hiddensOf = (plan: Model["plan"]) => [...Array(plan.layers).keys()].map((l) => (plan.shapes[l]?.double ? plan.matrices.w1_double!.rows : plan.hidden));
 // (T568.2: what the kinds of the model's layers write besides (gpu/kinds.ts's writes()): mix, a matrix of the normed
@@ -201,7 +201,7 @@ const tokenShape = (m: Model) => {
   // (T334.2: a Gemma 4's matrices of its inputs of every layer, each of a vector as it is, written as it is)
   take("write", ["per_layer_projection", "ple_gate", "ple_proj"]);
   // (T547.3.6: and the classifier's type, a token's matrix too)
-  roles.set("classifier", new Set([PACKINGS[plan.tokens!.classifier.packing].on]));
+  if (plan.tokens) roles.set("classifier", new Set([PACKINGS[plan.tokens.classifier.packing].on]));
   return { apart: Boolean(plan.vectors.bq || plan.vectors.qNorm) || split, gated: Boolean(m.weights.matrices.w3), up: Boolean(m.weights.together?.up),
     glu: gatedBy(GLUS, plan.activation), layerNorm: plan.layerNorm, floatHead: floatHead(m), roles };
 };
@@ -298,7 +298,7 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   if (m.weights.positions) g.u.positions = uniform(m, new Uint32Array([plan.dim, 0, plan.dim, 0]));
   // T232: a ternary classifier's outlier channels (plan.tokens.channels, T92): the two dispatches around its matrix
   // (shaders/run.ts's TAKE_OUTLIERS and TERNARY_COLUMNS), the values taken, and the Outliers of every piece of the table
-  const channels = PACKINGS[m.plan.tokens!.classifier.packing].on === "ternary" ? planned.channels ?? [] : [];
+  const channels = PACKINGS[planned.classifier.packing].on === "ternary" ? planned.channels ?? [] : [];
   if (channels.length) {
     g.take = await within(validated(m, () => pipelineOf(m, ENGINE.TAKE_OUTLIERS)), "compiling the outlier channels' taking");
     g.columns = await within(validated(m, () => pipelineOf(m, ENGINE.TERNARY_COLUMNS)), "compiling the outlier channels' columns");
@@ -339,7 +339,8 @@ function spread(m: Model, rows: number, perGroup: number): [number, number] {
 // (T224: flash_attn_vec's parts a head go by it)
 function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.layers, head = true, embed = true, positions = m.block.cache!.capacity }: { from?: number; to?: number; head?: boolean;
   embed?: boolean; positions?: number } = {}) {
-  const { plan } = m, g = m.tokens!, W = m.weights, b = m.block, V = W.vectors!, P = form.pipes;
+  const { plan } = m, g = m.tokens, W = m.weights, b = m.block, V = W.vectors, P = form.pipes;
+  if (!g || !V) throw new Error("GPU token state is not initialized");
   const rows = form.dp4a ? ORT_DP4A_MATVEC_ROWS : MUL_MAT_VEC_ROWS;
   // (T547.2.3: no scales where a matrix's blocks hold them, Q4_K's)
   // (T547.2.4: a matrix of no scales apart, Q4_K's blocks, by the pipeline's counterpart for them)

@@ -253,7 +253,8 @@ async function prepare(m: Model) {
 // v, or (Qwen3's) the norm of every head of q and of k, where the model has them. T154: LayerNorm with its bias, and a
 // bias after o, w1 and w2 (GPT-2's, GPT-NeoX's)
 function bindLayers(m: Model) {
-  const { plan } = m, form = m.forms.form!, V = m.weights.vectors!, b = m.block;
+  const { plan } = m, form = m.forms.form, V = m.weights.vectors, b = m.block;
+  if (!form || !V) throw new Error("GPU block form or vectors are not initialized");
   const layers: Layer[] = [];
   // (T334.1: a Gemma 4's projection of a block's embedded rows into the inputs of every layer, the model's matrix)
   if (b.perLayer) b.perLayer.project = productGroups(m, form, "per_layer_projection", 0, b.x, b.perLayer.projected);

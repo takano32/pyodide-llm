@@ -214,7 +214,7 @@ async function uploadLayers(m: Open) {
         const { stored } = PACKINGS[held.packing];
         const at = [valuesAt + stored(piece.first * matrix.n), stored(piece.rows * matrix.n), own, scalesAt + piece.first * perRow * heldScale(held), scaleBytes] as const;
         // (T156: a model on the GPU alone routes the bytes as they come)
-        if (!started) routesOf(routes!, held.packing, values, ...at);
+        if (!started) { if (routes) routesOf(routes, held.packing, values, ...at); }
         else putUp(started, widen, held.packing, values, ...at);
         piece.layers.push([values, scales, held.packing]);
         bytes += valueBytes + scaleBytes;
@@ -303,7 +303,8 @@ function tablesOn(m: Open, tables: Tables) {
     bytes += valueBytes + scaleBytes;
   }, STORAGE | COPY_DST | COPY_SRC));
   // (the last of the routes are made: in the checkpoint's order, for routed() to find a stretch's)
-  routes!.sort((a, b) => a[0] - b[0]);
+  if (!routes) throw new Error("missing weight routes");
+  routes.sort((a, b) => a[0] - b[0]);
   return bytes;
 }
 // T156: the bytes at offset of the checkpoint (bytes: a Uint8Array of their own) onto the buffers whose routes they

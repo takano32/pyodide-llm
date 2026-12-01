@@ -142,8 +142,9 @@ function stopAsked() {
 // start() was asked: the shared memory the model's weights and requests are read from, and the plan that says where
 // (a model on the GPU alone was opened with another, before its checkpoint came: T156)
 function handed(memory: WebAssembly.Memory, plan: Started) {
-  model!.memory = memory;
-  model!.plan = plan;
+  if (!model) throw new Error("GPU model is not open");
+  model.memory = memory;
+  model.plan = plan;
 }
 // the buffers of what is made again as it grows (block.ts's keys and values): end() lets go of the ones held last,
 // after the model's own (the ones before them went as they were replaced)
