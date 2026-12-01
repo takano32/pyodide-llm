@@ -83,13 +83,13 @@ def turned_by(rotated):
     return lambda v: rotate(v, signs[v.size], block)
 
 
-def numpy_caches(dims, layers):
+def numpy_caches(dims, layers, kv_start=KV_START):
     """The keys and the values the NumPy forward pass keeps of a model (its Dims, its layers' facts: layer_facts()),
     room for KV_START positions to begin with: an array for the layers that attend (the linear-attention layers and the
     convolution layers have none), or T331 one for each, of the size of its heads, where they differ or T330 some read
     another's (None for those)."""
     attending = [facts for facts in layers if facts["kind"] == ATTENTION]
-    positions = min(KV_START, dims.seq_len)
+    positions = min(kv_start, dims.seq_len)
     if dims.wide is None and dims.sharing is None:
         keys = np.zeros((len(attending), dims.n_kv_heads, positions, dims.head_size), dtype=np.float32)
         return keys, np.zeros_like(keys)

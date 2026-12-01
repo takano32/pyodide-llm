@@ -22,7 +22,6 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-import math
 import struct
 from typing import Any
 
@@ -33,21 +32,14 @@ from engine.dtypes import QUANTIZED, dtype_of
 from engine.external import STEPS, ExternalForward
 from engine.kernels import load_kernels
 from engine.layers import (
-    delta_rule,
     gelu,
     gelu_erf,
-    head_norm,
-    l2_heads,
-    layernorm,
     relu2,
-    rmsnorm,
     rope_frequencies,
     rope_magnitude,
     rotated_form,
     rotated_widths,
     silu,
-    softplus,
-    unrotate,
 )
 from engine.layout import (
     GELU,
@@ -58,11 +50,11 @@ from engine.layout import (
     Dims,
     file_size,
     form_of,
-    linear_widths,
     local_layers,
     stateful_kinds,
     unturned_layers,
 )
+from engine.modelforward import _LlamaForwardMixin
 from engine.modelsetup import (  # noqa: F401
     KV_START,
     MADE,
@@ -82,14 +74,14 @@ from engine.modelsetup import (  # noqa: F401
     turned_by,
     turned_heads,
 )
-from engine.plan import ATTENTION, Settings, forward_plan, layer_facts
+from engine.plan import Settings, forward_plan, layer_facts
 from engine.proxy import plain
 from engine.sampler import KernelSampler, NumpySampler
 from engine.tensors import local_tables, read_rows, rope_tables
 from engine.tokenizer import SETTINGS, Tokenizer
 
 
-class Llama:
+class Llama(_LlamaForwardMixin):
     """A model: what its checkpoint holds, each row an attribute of its name, the tokenizer, and the parts it writes
     with. The forward pass is one of two: the reference in NumPy, which is this class's own (forward() and the
     methods after it, over the rows as arrays and the keys, values and states kept here), or src/runtime/forward.ts's
@@ -355,7 +347,7 @@ class Llama:
                     setattr(self, name, getattr(outside, name))
         else:
             # NumPy's forward pass; the forward pass on the kernels is forward.ts's (external), since T93
-            self.key_cache, self.value_cache = numpy_caches(dims, self.layers)
+            self.key_cache, self.value_cache = numpy_caches(dims, self.layers, kv_start=KV_START)
             # the states of its layers that keep one (STATEFUL_LAYERS), each an attribute of its name. state_at: the
             # next position
             self.stateful, states = numpy_states(dims, self.layers)
@@ -395,222 +387,6 @@ class Llama:
         GPU's worker let go of the device), for the worker to wait on before it reads the next model; else None."""
         self._external = None
         return None if self.external_forward is None else self.external_forward.release()
-
-    def forward(self, token, pos, need_logits=True, return_hidden=False, embedding=None):
-        """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
-        are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
-        first_kv = self.key_cache[0]
-        assert first_kv is not None
-        if pos >= first_kv.shape[-2]:
-            # room for twice as many positions (see KV_START); T331: of each layer's array, where each has one
-            positions = min(max(2 * first_kv.shape[-2], pos + 1), self.seq_len)
-            grown = lambda cache: np.concatenate([cache, np.zeros((*cache.shape[:-2], positions - cache.shape[-2],
-                                                                   cache.shape[-1]), dtype=np.float32)], axis=-2)
-            for name in ("key_cache", "value_cache"):
-                cache = getattr(self, name)
-                setattr(self, name, [layer if layer is None else grown(layer) for layer in cache] if isinstance(cache, list)
-                        else grown(cache))
-        # the angles of this position: of the model's tables, and (T261) of its local layers' own, where it has such
-        tables = (self.freq_cis_real[pos], self.freq_cis_imag[pos])
-        local = self.local_cis and (self.local_cis[0][pos], self.local_cis[1][pos])
-        # (what the architecture is, as its Layout said when the model was made)
-        layer_norm, gated_ffn, activation = self.layer_norm, self.gated_ffn, self.activation
-        # the step of the layers that keep a state, where there are such (read off the model at every token, as a
-        # method is: a tool puts its own there)
-        stateful = None
-        if self.stateful is not None:
-            self.follow(pos)
-            stateful = getattr(self, self.stateful)
-        # GPT-2 and GPT-NeoX normalize by the mean as well, and have a bias on every projection
-        eps = self.rms_norm_eps
-        norm = (lambda v, w, b: layernorm(v, w, b)) if layer_norm else (lambda v, w, b: rmsnorm(v, w, eps))
-        partly = self.partly
-
-        # Copy the token embedding into x (or use a precomputed multimodal embedding: T284), and (GPT-2) the row of this position
-        x = np.asarray(embedding, dtype=np.float32).reshape(-1) if embedding is not None else self.embedding(token)
-        inputs = None
-        if self.per_layer_table is not None:
-            # T329: every layer's input of its own: the projection of the row, normalized P values a layer, and the
-            # token's row of the table of every layer (the converter folded the model's scales into the three)
-            projected = head_norm(self.per_layer_projection @ x, self.per_layer_norm, eps)
-            inputs = (projected + self.embedding(token, self.per_layer_table)).reshape(self.n_layers, -1)
-        if self.positions is not None:
-            x = x + self.positions[pos]
-        turned = self.turned
-        if self.rotated is not None:  # T237: the table holds rotated rows
-            x = unrotate(x, self.rotated["signs"][self.dim], self.rotated["block"])
-
-        # Forward all the layers
-        for l, facts in enumerate(self.layers):
-            a = facts["place"]  # (its place among the layers of its kind)
-            xb = norm(x, self.rms_att_weight[l], self.ln_att_bias[l] if layer_norm and self.ln_att_bias is not None else None)
-            if facts["kind"] != ATTENTION:  # T229: a linear-attention layer, the a-th of them; T260: or an LFM2's convolution layer
-                assert stateful is not None
-                attended = stateful(a, xb)
-            else:
-                # QKV matmuls for this position, RoPE on q and k, k and v go to the kv cache (a: the layer's place
-                # among the attending layers, which is l where all of them attend)
-                # (xr: what the matrices read of xb, itself but in a rotated basis, T237; turned once for all of them)
-                xr = turned(xb)
-                # (T331: the tensors of the layer's width, its place in their stacks and the size of its heads)
-                # (T330: and its place in the stacks of k and v, -1 where it reads the keys and values at held)
-                named = "_wide" if facts["wide"] else ""
-                at, size, kept, held = facts["stack"], facts["head"], facts["kept"], facts["reads"]
-                wq, wo = getattr(self, "wq" + named), getattr(self, "wo" + named)
-                qv = wq[at] @ xr
-                kv = vv = None
-                if kept >= 0:
-                    kv, vv = getattr(self, "wk" + named)[kept] @ xr, getattr(self, "wv" + named)[kept] @ xr
-                if self.bq is not None:  # Qwen2 and GPT-2 add a bias to q, k and v
-                    assert self.bk is not None and self.bv is not None and kv is not None and vv is not None
-                    qv, kv, vv = qv + self.bq[a], kv + self.bk[a], vv + self.bv[a]
-                q_norm = getattr(self, "q_norm" + named)
-                if q_norm is not None:  # Qwen3 normalizes every head of q and k
-                    qv = head_norm(qv, q_norm[at], eps)
-                    if kept >= 0 and kv is not None:
-                        kv = head_norm(kv, getattr(self, "k_norm" + named)[kept], eps)
-                if self.value_norm and kept >= 0 and vv is not None:  # T331: a Gemma 4 normalizes every head of v, without a weight
-                    vv = head_norm(vv, np.ones(size, dtype=np.float32), eps)
-                # a local layer attends the last window positions, this one among them, and turns by its own base
-                cos, sin = local if (facts["local"] and local is not None) else tables
-                first = max(0, pos + 1 - facts["window"]) if facts["window"] else 0
-                l_kv_heads = facts["kv_heads"]
-                l_kv_mul = self.n_heads // l_kv_heads
-                q = turned_heads(qv, cos, sin, facts, partly).reshape(l_kv_heads, l_kv_mul, size)
-                if kept >= 0 and kv is not None and vv is not None:
-                    self.key_cache[held][:, pos] = turned_heads(kv, cos, sin, facts, partly)
-                    self.value_cache[held][:, pos] = vv.reshape(l_kv_heads, size)
-
-                # Multihead attention over all timesteps so far (or the last of them), all heads at once
-                keys = self.key_cache[held][:, first:pos + 1]      # (n_kv_heads, pos + 1 - first, size)
-                values = self.value_cache[held][:, first:pos + 1]
-                att = (q @ keys.transpose(0, 2, 1)) * np.float32(1.0 / math.sqrt(size))  # (n_kv_heads, kv_mul, pos + 1)
-                if self.score_softcap:  # T612: a Gemma 2 caps its scores
-                    cap = np.float32(self.score_softcap)
-                    att = (cap * np.tanh(att / cap)).astype(np.float32)
-                att = np.exp(att - att.max(axis=-1, keepdims=True))
-                att /= att.sum(axis=-1, keepdims=True)
-                attended = (att @ values).reshape(-1)
-                if self.wg is not None:  # Qwen3.5 gates what the attention read
-                    attended = attended / (1.0 + np.exp(-(self.wg[a] @ xr)))
-                if self.head_gate is not None:  # T342: a Spark-X2.5 gates each head of it by a value of its own
-                    attended = (attended.reshape(-1, size) / (1.0 + np.exp(-(self.head_gate[a] @ xr)))[:, None]).reshape(-1)
-                if self.rms_att_sub_weight is not None:  # T283: a BitNet normalizes what wo reads
-                    attended = rmsnorm(attended, self.rms_att_sub_weight[a], eps)
-                # Output projection and residual connection
-                attended = wo[at] @ turned(attended)
-                if self.bo is not None:  # GPT-2 and GPT-NeoX, after every projection
-                    attended = attended + self.bo[a]
-            if self.rms_att_post_weight is not None:  # T261: a Gemma normalizes what joins the stream too
-                attended = rmsnorm(attended, self.rms_att_post_weight[l], eps)
-            # GPT-NeoX with use_parallel_residual: both branches read the x this layer began with
-            before = x
-            x = x + attended
-
-            # FFN: w2(act(w1(x)) * w3(x)), or GPT-2's w2(act(w1(x) + b1) + b2, and residual connection
-            xb = norm(before if self.parallel_residual else x, self.rms_ffn_weight[l],
-                      self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
-            xr = turned(xb)
-            # (T331: the FFN of the layer's width, and its place in their stacks)
-            named, at = "_double" if facts["double"] else "", facts["ffn"]
-            w1, w2, w3 = (getattr(self, name + named) for name in ("w1", "w2", "w3")) if named else (self.w1, self.w2, self.w3)
-            hb = w1[at] @ xr
-            if gated_ffn:
-                assert w3 is not None
-                hb = activation(hb) * (w3[at] @ xr)
-                if self.rms_ffn_sub_weight is not None:  # T283: a BitNet normalizes what w2 reads
-                    hb = rmsnorm(hb, self.rms_ffn_sub_weight[l], eps)
-                hb = w2[at] @ turned(hb)
-                if self.rms_ffn_post_weight is not None:
-                    hb = rmsnorm(hb, self.rms_ffn_post_weight[l], eps)
-                x = x + hb
-            else:
-                assert self.b1 is not None and self.b2 is not None
-                x = x + w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
-            if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
-                x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
-            if self.layer_scale is not None:  # T331: a Gemma 4's layer ends by scaling the stream
-                x = x * self.layer_scale[l]
-
-        if return_hidden:
-            return norm(x, self.rms_final_weight, self.ln_final_bias).astype(np.float32, copy=False)
-        if not need_logits:
-            return None
-        # Final norm, then the classifier into logits (60% of all the multiply-adds of stories15M)
-        logits = self.wcls @ turned(norm(x, self.rms_final_weight, self.ln_final_bias))
-        if self.softcap:  # T331: a Gemma 4 caps its logits
-            logits = (np.float32(self.softcap) * np.tanh(logits / np.float32(self.softcap))).astype(np.float32)
-        return logits
-
-    def hidden_states(self, tokens, pos=0):
-        """T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... as (len(tokens), dim) float32,
-        skipping the classifier matmul."""
-        if not tokens:
-            return np.zeros((0, self.dim), dtype=np.float32)
-        return np.stack([self.forward(int(token), pos + i, need_logits=False, return_hidden=True)
-                         for i, token in enumerate(tokens)])
-
-    def forward_embeddings(self, embeddings, pos=0, need_logits=False):
-        """T284: feed precomputed (N, dim) embeddings (e.g. from engine/mmproj.py) at positions pos .. pos + N - 1."""
-        rows = np.asarray(embeddings, dtype=np.float32)
-        if rows.ndim != 2 or rows.shape[1] != self.dim:
-            raise ValueError(f"Expected embeddings of shape (N, {self.dim}), got {rows.shape}")
-        logits = None
-        last = len(rows) - 1
-        for i, row in enumerate(rows):
-            logits = self.forward(0, pos + i, need_logits=need_logits and i == last, embedding=row)
-        return logits
-
-    def follow(self, pos):
-        """T229: the linear-attention layers' state is what the tokens before this position left, so position 0 clears
-        it and every other position has to be the one after the last. Keys and values could be written again at any
-        position; a state cannot, and a token out of turn would compute on the wrong one without a word. T260: an
-        LFM2's convolution layers' state the same."""
-        if pos == 0:
-            for name in self.states:
-                getattr(self, name).fill(0.0)
-        elif pos != self.state_at:
-            raise ValueError(f"This model keeps a state from token to token: position {self.state_at} comes next "
-                             f"(or 0, to begin again), not {pos}.")
-        self.state_at = pos + 1
-
-    def linear_attention(self, a, xb):
-        """One token through the a-th Gated DeltaNet layer (the comment on Qwen3.5 in engine/layers.py has the rule): what the
-        layer adds to x, with the layer's state moved on by this token."""
-        linear, eps = self.linear, np.float32(self.rms_norm_eps)
-        key_heads, value_heads, key_dim = linear["key_heads"], linear["value_heads"], linear["key_dim"]
-        _, keys, _ = linear_widths(linear)
-        xr = self.turned(xb)  # T237: what the two large matrices read (the gates' small ones read xb itself)
-        convolved = silu(self.convolved(a, self.wqkv[a] @ xr))
-        # every value head reads the key head it belongs to
-        q = np.repeat(l2_heads(convolved[:keys], key_heads) * np.float32(1.0 / math.sqrt(key_dim)), value_heads // key_heads, axis=0)
-        k = np.repeat(l2_heads(convolved[keys:2 * keys], key_heads), value_heads // key_heads, axis=0)
-        v = convolved[2 * keys:].reshape(value_heads, -1)
-        beta = 1.0 / (1.0 + np.exp(-(self.wb[a] @ xb)))
-        decay = np.exp(self.decay[a] * softplus(self.wa[a] @ xb + self.dt_bias[a]))
-        read = delta_rule(self.delta_state[a], q, k, v, beta.astype(np.float32), decay.astype(np.float32))
-        read = self.delta_norm[a] * read / np.sqrt((read * read).mean(axis=1, keepdims=True) + eps)
-        read = read * silu((self.wz[a] @ xr).reshape(value_heads, -1))
-        if self.tiled:  # T363: the matrix's columns are every key head's first value head, then every second, ...
-            read = read.reshape(key_heads, value_heads // key_heads, -1).swapaxes(0, 1)
-        return self.wout[a] @ self.turned(read.reshape(-1))
-
-    def convolved(self, a, values):
-        """The causal convolution of the a-th layer that has one (a linear-attention layer's, an LFM2's convolution
-        layer's): each channel of values with its own taps over this token and the taps - 1 before it, the oldest tap
-        first, and the layer's state moved on by this token."""
-        taps, before = self.conv[a], self.conv_state[a]
-        out = (taps[:-1] * before).sum(axis=0) + taps[-1] * values
-        before[:-1] = before[1:]
-        before[-1] = values
-        return out
-
-    def short_convolution(self, a, xb):
-        """One token through the a-th convolution layer of an LFM2 (the comment on LFM2 in engine/layers.py has the rule):
-        what the layer adds to x, with the layer's state moved on by this token."""
-        dim = self.dim
-        mixed = self.win[a] @ xb  # B, C and what B multiplies, dim values each
-        return self.wout[a] @ (mixed[dim:2 * dim] * self.convolved(a, mixed[:dim] * mixed[2 * dim:]))
 
     def decide(self, record: dict, *, head_kind: str = "joint", head=None, head_bytes=None, head_config=None, temperature: float = 1.0) -> dict:
         """T698: evaluate a typed decision record via engine.decide (JointSchemaHead or PointerHead)."""
