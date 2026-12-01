@@ -3,10 +3,9 @@ parallel residual."""
 import numpy as np
 import pytest
 from conftest import pack_tokenizer, tiny_vocab
-from test_convert import converted, reader, safetensors_file
-
 from llama2_convert import Safetensors, normalize, rotary_dim
 from llm import Llama
+from test_convert import converted, reader, safetensors_file
 
 DIM, HEADS, KV_HEADS, LAYERS, HIDDEN, VOCAB, POSITIONS = 32, 4, 2, 2, 64, 320, 24
 HEAD = DIM // HEADS

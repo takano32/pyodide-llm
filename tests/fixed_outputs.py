@@ -22,11 +22,13 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama
+from conducting import Fetched, Mapped
+from conducting import converted as conducted
 from engine.document import page_translation
-from conducting import Fetched, Mapped, converted as conducted
+from llm import Llama
 
 FIXTURES = HERE / "fixtures" / "fixed-outputs.json"
 NEW_TOKENS = 16

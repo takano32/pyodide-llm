@@ -1,8 +1,8 @@
 """T137: Bit-exact conversion resume tests for Stream.resume() across dtypes, source types, and boundary cuts."""
 import json
 import struct
-import pytest
 
+import pytest
 from conftest import synthetic_weights
 from convert.stream import Stream
 from made_up import hugging_face, safetensors_file
@@ -162,6 +162,7 @@ def test_conduct_resume_skips_completed_ranges_and_shards():
 
 def test_conduct_on_state_and_midstream_resume_bit_exact():
     import json
+
     from convert.conduct import conduct
     from made_up import hugging_face, synthetic_weights
     from test_convert import safetensors_file

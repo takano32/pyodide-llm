@@ -27,13 +27,25 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-from typing import NamedTuple
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
 
-from engine.packing import (BINARY_GROUP, NOT_BINARY, NOT_TERNARY, TERNARY_GROUP, binary, group32, quantize, six, ternary,
-                            unpack_binary, unpack_ternary, unpacked6)
+from engine.packing import (
+    BINARY_GROUP,
+    NOT_BINARY,
+    NOT_TERNARY,
+    TERNARY_GROUP,
+    binary,
+    group32,
+    quantize,
+    six,
+    ternary,
+    unpack_binary,
+    unpack_ternary,
+    unpacked6,
+)
 
 
 class Dtype(NamedTuple):

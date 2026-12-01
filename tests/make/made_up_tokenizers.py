@@ -5,8 +5,8 @@ import json
 import struct
 
 import llama2_convert
-from llm import Tokenizer
 from conftest import synthetic_weights
+from llm import Tokenizer
 from make_hf_fixture import field
 from test_convert import hugging_face, safetensors_file
 

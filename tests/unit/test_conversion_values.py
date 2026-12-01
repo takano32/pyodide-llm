@@ -6,9 +6,8 @@ The values are those of the converter before T640.1 (commit ee334f33)."""
 import hashlib
 import json
 
-import pytest
-
 import llama2_convert
+import pytest
 from made_up_tokenizers import byte_level, model, sentencepiece
 from test_answer_end import GEMMA4
 from test_beginning import CHATML

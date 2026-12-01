@@ -1,10 +1,10 @@
 """T323 & T324: End-to-end verification of Clef-Flash MLX 4-bit parity, 3D mRoPE video encoding, and PointerHead."""
 import numpy as np
-
 from convert.mlx import dequantize_mlx_affine, quantize_mlx_affine
 from engine.mmproj import load_mmproj
 from engine.pointer_head import PointerHead
 from engine.video import encode_video, mrope_positions, sample_video_frames
+
 from tests.unit.test_t284 import _make_mmproj_gguf
 
 

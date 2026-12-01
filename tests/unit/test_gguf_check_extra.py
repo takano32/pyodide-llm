@@ -1,35 +1,36 @@
 """Continuation of test_gguf_check.py (split for T712)."""
 import json
 import math
+
+import gguf_check
 import numpy as np
 import pytest
 from conftest import synthetic_weights
+from llm import rope_frequencies
 from make_hf_fixture import field
 from test_convert import hugging_face, safetensors_file
 from test_gguf import gguf_file, other_gguf, the_other
-import gguf_check
-from llm import rope_frequencies
-
 from test_gguf_check import (
     EPS,
-    LLAMA3,
-    model,
-    summary,
-    sentencepiece,
-    llama_cpp_q8_0,
-    other_model,
-    QWEN35,
-    QWEN35_WRONG,
-    TILED_TENSORS,
-    TILED_MODELS,
-    qwen35_directory,
-    TILED_WRONG,
     LFM2,
     LFM2_WRONG,
-    wider_model,
-    ordinary_model,
+    LLAMA3,
+    QWEN35,
+    QWEN35_WRONG,
     SPARK_WRONG,
+    TILED_MODELS,
+    TILED_TENSORS,
+    TILED_WRONG,
+    llama_cpp_q8_0,
+    model,
+    ordinary_model,
+    other_model,
+    qwen35_directory,
+    sentencepiece,
+    summary,
+    wider_model,
 )
+
 
 @pytest.mark.parametrize("norm", [None, "model.layers.1.self_attn.q_norm.weight", "model.layers.0.self_attn.k_norm.weight"])
 def test_a_qwen3_gguf_is_held_to_its_norms_of_q_and_k(tmp_path, capsys, norm):

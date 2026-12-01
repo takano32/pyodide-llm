@@ -7,18 +7,17 @@ their weight, the cap of the logits. Layers that read another's keys and values 
 import json
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import naive_gemma4_logits, pack_tokenizer, tiny_vocab
-from made_up import checkpoint, gemma4_model, uniform
-from test_gemma3 import TOKENS, close, safetensors_conversion
-from test_convert import safetensors_file
-from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
-
-import llama2_convert
+from engine.layout import DOUBLE, NARROW, PROPORTIONAL, SINGLE, WIDE, Dims, double_form, wide_form
 from llama2_convert import check_config, checkpoint_form, checkpoint_size, normalize
 from llm import FORM, GELU, LAYOUTS, Llama, form_of, tensor_rows
-from engine.layout import DOUBLE, NARROW, PROPORTIONAL, SINGLE, WIDE, Dims, double_form, wide_form
+from made_up import checkpoint, gemma4_model, uniform
+from test_convert import safetensors_file
+from test_gemma3 import TOKENS, close, safetensors_conversion
+from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 MODELS = {
     "small": {},

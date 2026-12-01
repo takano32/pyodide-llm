@@ -1,8 +1,8 @@
 """T317: Tests for MLX 4-bit affine (group_size=64) dequantization, name mapping, and safetensors reader."""
 import json
 import struct
-import numpy as np
 
+import numpy as np
 from convert.mlx import (
     MlxSafetensorsReader,
     dequantize_mlx_affine,

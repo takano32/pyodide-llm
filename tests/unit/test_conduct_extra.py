@@ -3,44 +3,62 @@ import json
 import random
 import struct
 from pathlib import Path
-import pytest
-from conduct_hub import THREE, Absent, File, Folder, Hub, MiB, StandIn, answer, answered, answering, cut, direct, gguf, made, safetensors, sound
-from conftest import synthetic_weights
-from test_convert import hugging_face, safetensors_file
-from test_gguf import EPS, gguf_file, sentencepiece, unigram
+
 import llama2_convert
+import pytest
+from conduct_hub import (
+    THREE,
+    Absent,
+    File,
+    Folder,
+    Hub,
+    MiB,
+    StandIn,
+    answer,
+    answered,
+    answering,
+    cut,
+    direct,
+    gguf,
+    made,
+    safetensors,
+    sound,
+)
+from conftest import synthetic_weights
 from convert import conduct as conducting
 from convert.conduct import SOURCES, TOKENIZERS, conduct, says_a_template, shards_of
 from convert.gguf import Incomplete
-
 from test_conduct import (
-    FIXTURES,
+    ALPACA,
+    CASES,
+    CHATML,
+    CONFIG,
     EVERY_CASE,
     FETCHES,
-    CASES,
+    FIXTURES,
+    FOLDER_NAMES,
     FOLDERS,
+    HF,
     NAMES,
     REVISION,
     choice,
-    listed,
-    ending,
     conducted,
     directly,
+    ending,
     expected_of,
-    CHATML,
-    ALPACA,
-    real_model,
-    real_files,
-    in_turn,
     gguf_base,
-    readable,
-    FOLDER_NAMES,
+    in_turn,
+    listed,
     made_up,
-    HF,
-    CONFIG,
+    readable,
+    real_files,
+    real_model,
     repository,
     requests_of,
 )
+from test_convert import hugging_face, safetensors_file
+from test_gguf import EPS, gguf_file, sentencepiece, unigram
+
 
 def test_a_refused_tokenizer_is_followed_by_the_next_candidate(monkeypatch):
     hf = {**HF, "tokenizer": ["tokenizer.json", "tokenizer.model", "spiece.model"]}

@@ -3,11 +3,12 @@
 # the options the engine gets, from those and the stream's form.
 from typing import NamedTuple
 
-from engine.layout import FORM
 from engine.layers import RMS_EPS
-from convert.template import config_token, model_answer_end, model_turn
-from convert.families import family_of
+from engine.layout import FORM
+
 from convert.config import rotary_dim
+from convert.families import family_of
+from convert.template import config_token, model_answer_end, model_turn
 from convert.tokenizer import piece_ids
 
 

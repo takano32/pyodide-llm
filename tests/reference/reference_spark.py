@@ -37,13 +37,30 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, gelu, rope_frequencies, silu
 from conducting import Directory
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       kept_logits, line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown,
-                       within)
+from llm import Llama, gelu, rope_frequencies, silu
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    kept_logits,
+    line_of,
+    logits_failed,
+    logits_said,
+    long_ids,
+    made_up_engine,
+    option,
+    options_shown,
+    within,
+)
 
 # the published models: (repository, revision, the shards of its safetensors)
 MODELS = {"1.7B": ("XHToken/Spark-X2.5-1.7B", "14d6e83c13c7add2b62a7c39b2131f4ed1cddcf8", 2),

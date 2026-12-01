@@ -14,9 +14,7 @@ import math
 import time
 
 import numpy as np
-
 from llm import Llama
-
 
 
 def perplexity(llama, tokens, window):

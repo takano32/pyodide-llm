@@ -15,16 +15,31 @@ import random
 import struct
 from pathlib import Path
 
-import pytest
-from conduct_hub import THREE, Absent, File, Folder, Hub, MiB, StandIn, answered, answering, cut, direct, gguf, made, safetensors, sound
-from conftest import synthetic_weights
-from test_convert import hugging_face, safetensors_file
-from test_gguf import EPS, gguf_file, sentencepiece, unigram
-
 import llama2_convert
+import pytest
+from conduct_hub import (
+    THREE,
+    Absent,
+    File,
+    Folder,
+    Hub,
+    MiB,
+    StandIn,
+    answered,
+    answering,
+    cut,
+    direct,
+    gguf,
+    made,
+    safetensors,
+    sound,
+)
+from conftest import synthetic_weights
 from convert import conduct as conducting
 from convert.conduct import TOKENIZERS, conduct, says_a_template
 from convert.gguf import Incomplete
+from test_convert import hugging_face, safetensors_file
+from test_gguf import EPS, gguf_file, sentencepiece, unigram
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 EVERY_CASE = json.loads((FIXTURES / "conversion-cases.json").read_text())

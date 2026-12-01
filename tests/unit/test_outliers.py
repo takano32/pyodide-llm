@@ -1,7 +1,6 @@
 # The classifier's outlier channels (T92, OUTLIER_CHANNELS): the channels with the largest final-norm weight, and
 # their columns of the int8 classifier widened to float32, which the kernel forward multiplies separately.
 import numpy as np
-
 from llm import OUTLIER_CHANNELS, OUTLIER_RATIO, outlier_channels, outlier_columns
 
 

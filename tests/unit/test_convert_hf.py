@@ -2,17 +2,16 @@
 # GPT-NeoX stopped on "the buffer has not the size of the checkpoint" (found in T85). The page's path was fine.
 import json
 
+import convert_hf
 import numpy as np
 import pytest
 from conftest import synthetic_weights
+from llama2_convert import Safetensors
 from test_bias import qwen2
-from test_qwen3 import qwen3
 from test_convert import converted, hugging_face, reader, safetensors_file
 from test_gpt2 import gpt2_model
 from test_neox import neox_model
-
-import convert_hf
-from llama2_convert import Safetensors
+from test_qwen3 import qwen3
 
 
 def llama_model():

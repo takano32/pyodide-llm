@@ -5,19 +5,48 @@ in one place, whose one sentence every entrance says; that a record made of anot
 by every part without a line in them; and the settings of a plan as one value."""
 import struct
 
-import numpy as np
-import pytest
-
 import engine.model
 import llama2_convert
+import numpy as np
+import pytest
 from conftest import pack_tokenizer, tiny_vocab
-from made_up import checkpoint, uniform
 from engine.layout import GATED_DELTA, PROPORTIONAL, RELU2, SHORT_CONVOLUTION
-from llm import (ATTENDING, EVERY, FORM, GELU, GELU_ERF, LAYOUTS, MATRIX, PARTLY, SILU, STATEFUL, TABLE, WHOLE, Dims, Layout, Llama,
-                          Settings, Stateful, after, checkpoint_dtype, external_tensors, file_size, form_of,
-                          forward_plan, layer_facts, layout_of, rope_frequencies, slots_of,
-                          local_layers, stateful_form, stateful_kinds, tensor_rows, unturned_layers)
 from engine.tensors import rope_tables
+from llm import (
+    ATTENDING,
+    EVERY,
+    FORM,
+    GELU,
+    GELU_ERF,
+    LAYOUTS,
+    MATRIX,
+    PARTLY,
+    SILU,
+    STATEFUL,
+    TABLE,
+    WHOLE,
+    Dims,
+    Layout,
+    Llama,
+    Settings,
+    Stateful,
+    after,
+    checkpoint_dtype,
+    external_tensors,
+    file_size,
+    form_of,
+    forward_plan,
+    layer_facts,
+    layout_of,
+    local_layers,
+    rope_frequencies,
+    slots_of,
+    stateful_form,
+    stateful_kinds,
+    tensor_rows,
+    unturned_layers,
+)
+from made_up import checkpoint, uniform
 
 LINEAR = {"every": 2, "key_heads": 2, "value_heads": 4, "key_dim": 16, "value_dim": 32, "conv": 4}
 CONVOLUTION = {"layers": "ccac", "taps": 3}

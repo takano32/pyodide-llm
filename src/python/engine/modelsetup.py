@@ -1,8 +1,8 @@
 # engine/modelsetup.py (T739): Llama initialization helpers, cache/state factories, and option tables split from engine/model.py.
 import numpy as np
 
-from engine.layout import FORM, linear_widths
 from engine.layers import partial_rope, rope, rotate
+from engine.layout import FORM, linear_widths
 from engine.plan import ATTENTION, Settings
 from engine.tokenizer import BOS, SETTINGS
 

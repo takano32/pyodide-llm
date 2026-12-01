@@ -23,26 +23,46 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
-from typing import Any
 import struct
+from typing import Any
 
 import numpy as np
 
-from engine.tokenizer import SETTINGS, Tokenizer
-from engine.layout import (GELU, GELU_ERF, PARTLY, RELU2, PROPORTIONAL, Dims, file_size, form_of, linear_widths, local_layers,
-                           stateful_kinds, unturned_layers)
-from engine.layers import (delta_rule, gelu, gelu_erf, head_norm, l2_heads, layernorm, relu2, rmsnorm,
-                           rope_frequencies, rope_magnitude, rotated_form, rotated_widths, silu, softplus,
-                           unrotate)
-from engine.kernels import load_kernels
-from engine.dtypes import QUANTIZED, dtype_of
-from engine.tensors import local_tables, read_rows, rope_tables
-from engine.sampler import KernelSampler, NumpySampler
-from engine.external import STEPS, ExternalForward
-from engine.plan import ATTENTION, Settings, forward_plan, layer_facts
 from engine import generation
-from engine.proxy import plain
-
+from engine.dtypes import QUANTIZED, dtype_of
+from engine.external import STEPS, ExternalForward
+from engine.kernels import load_kernels
+from engine.layers import (
+    delta_rule,
+    gelu,
+    gelu_erf,
+    head_norm,
+    l2_heads,
+    layernorm,
+    relu2,
+    rmsnorm,
+    rope_frequencies,
+    rope_magnitude,
+    rotated_form,
+    rotated_widths,
+    silu,
+    softplus,
+    unrotate,
+)
+from engine.layout import (
+    GELU,
+    GELU_ERF,
+    PARTLY,
+    PROPORTIONAL,
+    RELU2,
+    Dims,
+    file_size,
+    form_of,
+    linear_widths,
+    local_layers,
+    stateful_kinds,
+    unturned_layers,
+)
 from engine.modelsetup import (  # noqa: F401
     KV_START,
     MADE,
@@ -62,6 +82,11 @@ from engine.modelsetup import (  # noqa: F401
     turned_by,
     turned_heads,
 )
+from engine.plan import ATTENTION, Settings, forward_plan, layer_facts
+from engine.proxy import plain
+from engine.sampler import KernelSampler, NumpySampler
+from engine.tensors import local_tables, read_rows, rope_tables
+from engine.tokenizer import SETTINGS, Tokenizer
 
 
 class Llama:

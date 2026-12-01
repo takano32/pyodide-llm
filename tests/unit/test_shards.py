@@ -4,14 +4,13 @@
 import json
 import struct
 
+import llama2_convert
 import pytest
 from conftest import synthetic_weights
+from llama2_convert import Safetensors, Shards, joined_shards
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
 from test_gpt2 import gpt2_model
-
-import llama2_convert
-from llama2_convert import Safetensors, Shards, joined_shards
 
 
 def split(tensors, pieces, order=None):

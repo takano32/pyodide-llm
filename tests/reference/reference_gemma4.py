@@ -42,12 +42,29 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies
 from conducting import Directory
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown, within)
+from llm import Llama, rope_frequencies
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    line_of,
+    logits_failed,
+    logits_said,
+    long_ids,
+    made_up_engine,
+    option,
+    options_shown,
+    within,
+)
 
 # the published models: (repository, revision). Google's own, which are not gated
 MODELS = {"E2B": ("google/gemma-4-E2B-it", "3e22461f65e89153144f8adb70e3b8c2cc9845a7"),

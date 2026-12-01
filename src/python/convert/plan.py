@@ -1,13 +1,13 @@
 # The plan of a conversion: which tensor of the source goes where in the checkpoint, and what is done to it on the way.
-from typing import NamedTuple
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
-
-from engine.layout import CODES, TABLE, Dims, form_of, linear_form
 from engine.layers import rope_frequencies, rope_magnitude, rotated_form, rotated_widths
-from convert.families import family_of, of_layout
+from engine.layout import CODES, TABLE, Dims, form_of, linear_form
+
 from convert.config import head_size, normalize, rotary_dim
+from convert.families import family_of, of_layout
 
 
 class Transform(NamedTuple):

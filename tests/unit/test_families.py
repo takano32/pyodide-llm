@@ -6,20 +6,27 @@ import json
 import math
 from typing import NamedTuple
 
+import llama2_convert
+import llm
 import numpy as np
 import pytest
 from conftest import synthetic_weights
-from test_convert import converted, hugging_face, reader, safetensors_file, streamed
-from test_gguf import fed, gguf_file, unigram, with_original
-
-import llama2_convert
-import llm
 from convert import families
 from convert.families.llama import GRANITE, LLAMA, MISTRAL, QWEN2, QWEN3, SMOLLM3, gguf_config
 from convert.gguf import MARKS
-from llama2_convert import (FAMILIES, Family, Safetensors, check_config, conversion_plan, family_of,
-                            gguf_model, normalize)
+from llama2_convert import (
+    FAMILIES,
+    Family,
+    Safetensors,
+    check_config,
+    conversion_plan,
+    family_of,
+    gguf_model,
+    normalize,
+)
 from llm import FORM, TABLE, Dims, tensor_rows
+from test_convert import converted, hugging_face, reader, safetensors_file, streamed
+from test_gguf import fed, gguf_file, unigram, with_original
 
 # T640.3: what llama.cpp stores of a family otherwise than Hugging Face has it, marked in the tensor's entry of the
 # header, written a second time on purpose: a tensor's name after its layer (or its whole name outside the layers) and

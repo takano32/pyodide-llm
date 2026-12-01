@@ -5,16 +5,15 @@ Llamas (MiniCPM5 1B) have heads of another size than dim / n_heads: head_dim, wh
 import json
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
+from engine.model import OPTIONS
+from llama2_convert import Safetensors, has_qk_norm, permute_heads
+from llm import FORM, Llama, checkpoint_dtype, form_of, tensor_rows
 from made_up import qwen3, unigram
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
-
-import llama2_convert
-from llama2_convert import Safetensors, has_qk_norm, permute_heads
-from engine.model import OPTIONS
-from llm import FORM, Llama, checkpoint_dtype, form_of, tensor_rows
 
 # head_size 16: q twice as wide as dim (Qwen3 0.6B's 16 heads of 128 in 1024); 4: half as wide
 CONFIGS = [{"n_kv_heads": 4}, {"n_kv_heads": 2}, {"n_kv_heads": 1, "shared": False}, {"n_kv_heads": 2, "head_size": 16},

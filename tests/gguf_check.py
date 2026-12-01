@@ -50,6 +50,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 
 # ------------------------------------------------------------------------------------------- the reference reader
@@ -75,6 +76,7 @@ BYTES = {F32: 4, F16: 2, BF16: 2, Q8_0: 34 / 32, Q4_0: 18 / 32, Q4_1: 20 / 32, Q
 
 
 from gguf_check_read import *
+
 
 def original_vocabularies(directory):
     """{file name: the pieces by id} of the original's tokenizer.json and tokenizer.model, where they are."""
@@ -492,9 +494,9 @@ def check_tensors(gguf_path, directory, original_vocabulary=False):
     """True when the GGUF holds the original's weights. original_vocabulary (T136 stage 2): the page takes the
     vocabulary from the original, so a difference in the GGUF's is shown and not counted. The summary (worst
     error, mismatches, the rope_freqs difference, the vocabulary differences) is printed last as one JSON line."""
-    from llama2_convert import Safetensors, Shards, quantize, yarn
     from convert.config import yarn_attention
     from convert.gguf import attn_factor_taken
+    from llama2_convert import Safetensors, Shards, quantize, yarn
 
     version, metadata, infos, data, base = read_gguf(gguf_path)
     raw_config = json.loads((directory / "config.json").read_text())

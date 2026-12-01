@@ -6,7 +6,6 @@ import types
 
 import numpy as np
 import pytest
-
 from engine.external import ON_GPU
 from engine.sampler import NARROWING
 from llm import REPETITION_WINDOW, ExternalForward, KernelSampler, NumpySampler, Sampling

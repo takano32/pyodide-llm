@@ -15,11 +15,10 @@
 # Llamas that have one of those each.
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
-
 from engine_plans import External, Handed
 
 TOKENS = [5, 17, 3, 250, 9, 9, 41, 2, 300, 77]

@@ -3,12 +3,11 @@ import math
 
 import numpy as np
 import pytest
-from test_convert import converted, reader, safetensors_file
-
 from conftest import pack_tokenizer, tiny_vocab
 from convert.families.lfm3 import lfm3_options
 from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
 from llm import Llama
+from test_convert import converted, reader, safetensors_file
 
 
 def _rmsnorm(x, w, eps):

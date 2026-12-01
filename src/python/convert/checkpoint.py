@@ -5,7 +5,6 @@ import math
 import struct
 
 import numpy as np
-
 from engine.dtypes import KINDS, dtype_of
 from engine.layout import check_suited, file_size, form_of, placed, tensor_rows
 

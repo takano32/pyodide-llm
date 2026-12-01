@@ -6,7 +6,6 @@ import random
 import sys
 
 import pytest
-
 from engine import generation
 from engine.repetition import MAX_PERIOD, MIN_LOOP_SPAN, MIN_REPEATS, kept, least_span, longest_periodic_span
 from test_parts import stand_in_model

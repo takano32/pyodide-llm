@@ -41,13 +41,30 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies, silu
 from conducting import Directory
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       kept_logits, line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown,
-                       within)
+from llm import Llama, rope_frequencies, silu
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    kept_logits,
+    line_of,
+    logits_failed,
+    logits_said,
+    long_ids,
+    made_up_engine,
+    option,
+    options_shown,
+    within,
+)
 
 # the published models: (repository, revision). Google's own are gated; unsloth's copies are not
 MODELS = {"270M": ("unsloth/gemma-3-270m-it", "23cf460f6bb16954176b3ddcc8d4f250501458a9"),

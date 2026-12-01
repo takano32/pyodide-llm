@@ -1,8 +1,7 @@
 """The switches of T52: every optimization that has a fallback can be left out, to measure what it is worth."""
+import numpy as np
 import pytest
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-
-import numpy as np
 from llm import SWITCHES, Llama
 
 

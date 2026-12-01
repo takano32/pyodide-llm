@@ -12,14 +12,31 @@ import struct
 import numpy as np
 import pytest
 import saluki_form
-from made_up import BLOCK_SCALES, checkpoint, drawn_blocks, numbered, uniform
-from test_external import Outside
-
 from convert import grids
 from convert.superblocks import SUPERBLOCKS, WIDENED
 from llama2_convert import SOURCES, Writer, checkpoint_size
-from llm import (BLOCKS, CODEBOOKS, CODES, DTYPES, EITHER, FORM, KINDS, PACKED, QUANTIZED, Llama,
-                          checkpoint_dtype, dtype_of, external_tensors, file_size, form_of, kind_of, placed, tensor_rows)
+from llm import (
+    BLOCKS,
+    CODEBOOKS,
+    CODES,
+    DTYPES,
+    EITHER,
+    FORM,
+    KINDS,
+    PACKED,
+    QUANTIZED,
+    Llama,
+    checkpoint_dtype,
+    dtype_of,
+    external_tensors,
+    file_size,
+    form_of,
+    kind_of,
+    placed,
+    tensor_rows,
+)
+from made_up import BLOCK_SCALES, checkpoint, drawn_blocks, numbered, uniform
+from test_external import Outside
 
 # the bytes of a block of 256 weights, written out a second time (docs/notes/t361-saluki-2026-10-13.md's table)
 SIZES = {"Q2_K": 84, "Q3_K": 110, "Q4_K": 144, "Q5_K": 176, "Q6_K": 210, "IQ2_XXS": 66, "IQ2_XS": 74, "IQ2_S": 82,

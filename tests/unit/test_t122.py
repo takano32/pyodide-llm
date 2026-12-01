@@ -6,7 +6,6 @@ import io
 import wave
 
 import numpy as np
-
 from engine.tts import (
     ConvNeXtBlock1D,
     VocosCodecDecoder,

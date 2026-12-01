@@ -11,14 +11,13 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
-from made_up import phi3_model, safetensors_file
-from test_gguf import unigram
-
-import llama2_convert
 from llama2_convert import check_config, checkpoint_form, normalize
 from llm import Llama, checkpoint_dtype
+from made_up import phi3_model, safetensors_file
+from test_gguf import unigram
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4, 40, 41, 42, 7, 7]
 MODELS = {

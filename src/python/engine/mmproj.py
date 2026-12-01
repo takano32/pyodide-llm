@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-import numpy as np
 
+import numpy as np
 from convert.gguf import gguf_read
 
 # GGUF tensor type IDs used in mmproj files
@@ -236,6 +236,7 @@ def _generate_with_vision_embeddings(
 ):
     import codecs
     import time
+
     from engine.sampler import Sampling
 
     marker = "<|im_start|>user\n"
@@ -378,6 +379,7 @@ def generate_with_video(
 ):
     """T698/T324: sample & encode RGBA video frames via engine.video.encode_video and yield generated text."""
     import time
+
     from engine.video import encode_video
 
     t0 = time.perf_counter()

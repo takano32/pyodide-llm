@@ -7,12 +7,29 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from engine_plans import engine_plan
-
 import llm
+from engine_plans import engine_plan
 from llama2_convert import Writer, checkpoint_size, conversion_plan
-from llm import (ATTENDING, EVERY, FORM, MATRIX, QUANTIZED, STATEFUL, TABLE, VECTOR, Dims, Row, after,
-                          checkpoint_dtype, external_tensors, file_size, kind_of, placed, suited, tensor_rows)
+from llm import (
+    ATTENDING,
+    EVERY,
+    FORM,
+    MATRIX,
+    QUANTIZED,
+    STATEFUL,
+    TABLE,
+    VECTOR,
+    Dims,
+    Row,
+    after,
+    checkpoint_dtype,
+    external_tensors,
+    file_size,
+    kind_of,
+    placed,
+    suited,
+    tensor_rows,
+)
 
 LINEAR = {"every": 4, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 128, "conv": 4}
 # (name, header, form, what Llama takes besides the form): every dimension of a header differs from the others

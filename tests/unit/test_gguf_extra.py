@@ -2,55 +2,56 @@
 import json
 import math
 import struct
+
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import synthetic_weights
+from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
+from llm import Llama, rope_frequencies
 from made_up import unigram
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
-import llama2_convert
-from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
-from llm import Llama, rope_frequencies
-
 from test_gguf import (
-    NAMES,
-    LAYER,
-    TURNED,
-    q8_0_blocks,
-    pq2_0_blocks,
-    metadata_value,
-    turn,
-    gguf_name,
-    gguf_file,
-    fed,
-    with_original,
-    sentencepiece,
+    BONSAI_ENTRIES,
+    BONSAI_SIZES,
+    CONV1D,
     EPS,
+    GPT2_NAMES,
+    LAYER,
     LLAMA3,
-    llama3_table,
-    qwen3_gguf,
+    NAMES,
+    NEOX_NAMES,
+    QWEN35,
+    QWEN35_LAYER,
+    QWEN35_NAMES,
+    QWEN35_SHAPES,
+    QWEN35_VALUE_HEADS,
+    QWEN35_WHOLE,
+    TILED_SHAPES,
+    TURNED,
     YARN,
     bonsai_gguf,
-    BONSAI_SIZES,
-    BONSAI_ENTRIES,
-    listed_options,
+    fed,
     file_without_it,
-    GPT2_NAMES,
-    NEOX_NAMES,
-    CONV1D,
+    gguf_file,
+    gguf_name,
+    listed_options,
+    llama3_table,
+    metadata_value,
     other_gguf,
-    the_other,
-    QWEN35_NAMES,
-    QWEN35_LAYER,
-    QWEN35_WHOLE,
-    QWEN35_VALUE_HEADS,
-    QWEN35,
-    tiled_places,
+    pq2_0_blocks,
+    q8_0_blocks,
+    qwen3_gguf,
     qwen35_gguf,
     safetensors_conversion,
-    QWEN35_SHAPES,
-    TILED_SHAPES,
+    sentencepiece,
+    the_other,
+    tiled_places,
+    turn,
+    with_original,
 )
+
 
 @pytest.mark.parametrize("theirs", [None, {**YARN, "factor": 2.0}, {**YARN, "original_max_position_embeddings": 4096},
                                     {"rope_type": "linear", "factor": 4.0}])

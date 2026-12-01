@@ -5,13 +5,12 @@ import math
 
 import numpy as np
 import pytest
-from conftest import pack_tokenizer, synthetic_weights, tiny_vocab
-from test_convert import converted, reader, safetensors_file
-from test_granite import granite
-
 import reference_llama as R
+from conftest import pack_tokenizer, synthetic_weights, tiny_vocab
 from llama2_convert import Safetensors
 from llm import Llama
+from test_convert import converted, reader, safetensors_file
+from test_granite import granite
 
 TOKENS = [1, 5, 7, 9, 5, 11, 3, 3, 8, 2, 14, 15, 1, 6, 22, 30]
 

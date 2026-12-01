@@ -8,14 +8,12 @@ import types
 import weakref
 from unittest import mock
 
+import engine.model
 import numpy as np
 import pytest
-
-import engine.model
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from engine import generation
-from llm import (NOT_FINITE, REPETITION_WINDOW, ExternalForward, KernelSampler, Llama,
-                          NumpySampler, Sampling, greedy)
+from llm import NOT_FINITE, REPETITION_WINDOW, ExternalForward, KernelSampler, Llama, NumpySampler, Sampling, greedy
 
 VOCAB = 300
 
@@ -609,8 +607,8 @@ def test_an_option_that_is_no_llamas_is_refused_by_its_name():
 
 def test_every_option_is_of_one_table():
     """T639.1: a Llama's options are the form's, the tokenizer's, the plan's and its own, and no name is of two."""
-    from engine.model import OPTIONS, OWN, PLANNED
     from engine.layout import FORM
+    from engine.model import OPTIONS, OWN, PLANNED
     from engine.tokenizer import SETTINGS
     assert len(OPTIONS) == len(set(OPTIONS)) == len(FORM) + len(SETTINGS) + len(PLANNED) + len(OWN) == 44
     assert set(READING) == set(SETTINGS)

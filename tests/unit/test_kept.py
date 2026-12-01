@@ -9,20 +9,18 @@
 # model's sizes without its weights (tests/saluki_form.py).
 import json
 
+import llama2_convert
 import numpy as np
 import pytest
 import saluki_form
 from conducting import converted, listed
-from made_up import hugging_face, synthetic_weights
-from test_gguf import QWEN35_LAYER, gguf_file, q8_0_blocks, qwen35_gguf, unigram
-from test_superblocks import SALUKI, SLOW, as_saluki, blocks_of
-
-import llama2_convert
 from convert import grids
 from convert.stream import kept_form, order, stays
 from llama2_convert import SOURCES, Conversion, Kept, Stream, Writer, transformed, unsplit, untiled, unturned
-from llm import (BLOCKS, CODEBOOKS, FORM, Llama, checkpoint_dtype, external_tensors, file_size, placed,
-                          tensor_rows)
+from llm import BLOCKS, CODEBOOKS, FORM, Llama, checkpoint_dtype, external_tensors, file_size, placed, tensor_rows
+from made_up import hugging_face, synthetic_weights
+from test_gguf import QWEN35_LAYER, gguf_file, q8_0_blocks, qwen35_gguf, unigram
+from test_superblocks import SALUKI, SLOW, as_saluki, blocks_of
 
 TOKENS = (3, 9, 27, 5, 1, 30)
 # the engine's rows of a Qwen3.5 that a quantized file quantizes, and the GGUF's tensor each is made of (written out a

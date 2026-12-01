@@ -5,16 +5,15 @@ of q and k there. The real model against transformers: tests/reference/reference
 import json
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import naive_logits, pack_tokenizer, synthetic_weights, tiny_vocab
+from llama2_convert import Conversion, check_config, family_of, normalize
+from llm import Llama
 from test_convert import hugging_face, safetensors_file
 from test_external import Outside
 from test_gguf import fed, gguf_file, unigram, with_original
-
-import llama2_convert
-from llama2_convert import Conversion, check_config, family_of, normalize
-from llm import Llama
 
 # the published 3B's kind (grouped queries, the classifier shared), a list that is no interval, and a classifier of
 # its own with the first layer left alone

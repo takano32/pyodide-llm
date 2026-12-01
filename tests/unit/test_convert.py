@@ -4,15 +4,25 @@ import struct
 import subprocess
 import sys
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import ROOT, pack_checkpoint, synthetic_weights
-from made_up import hugging_face, safetensors_file
-import llama2_convert
-from llama2_convert import (Arrays, Safetensors, check_config, checkpoint_form, checkpoint_header, checkpoint_size,
-                            convert_weights, normalize,
-                            tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces)
+from llama2_convert import (
+    Arrays,
+    Safetensors,
+    check_config,
+    checkpoint_form,
+    checkpoint_header,
+    checkpoint_size,
+    convert_weights,
+    normalize,
+    tokenizer_bin,
+    tokenizer_json_options,
+    tokenizer_json_pieces,
+)
 from llm import Llama, Tokenizer, check_tokenizer, checkpoint_dtype
+from made_up import hugging_face, safetensors_file
 
 
 def reader(file, log=None):
@@ -153,6 +163,7 @@ def test_a_tokenizer_json_precompiled_map_goes_into_tokenizer_bin():
     """T216: a tokenizer.json made from a sentencepiece model says its normalizer as "Precompiled", the model's map in
     base64, alone or in a Sequence. It goes after the pieces as a tokenizer.model's does (the nfkc option was a guess)."""
     import base64
+
     from conftest import charsmap, vocabulary_conversion
     from llama2_convert import tokenizer_json_charsmap
     map = charsmap({"Ａ": "A", "\n": " "})
@@ -213,7 +224,8 @@ def test_every_transform_says_its_shape_and_whether_it_goes_in_pieces_and_stays(
                                                                                 turns_back):
     import numpy as np
     from convert.plan import source_shape, transformed
-    from convert.stream import piecewise as in_pieces, stays
+    from convert.stream import piecewise as in_pieces
+    from convert.stream import stays
     values = np.arange(np.prod(given), dtype=np.float32).reshape(given)
     assert transformed(values, step, 2).shape == made
     assert source_shape(made, step) == given

@@ -6,11 +6,10 @@ import struct
 import numpy as np
 import pytest
 from conftest import pack_tokenizer, synthetic_weights, tiny_vocab
+from llama2_convert import Arrays, Safetensors, checkpoint_header, checkpoint_size
+from llm import Llama, checkpoint_dtype, pack6, quantize6, unpack6
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
-
-from llama2_convert import Arrays, Safetensors, checkpoint_size, checkpoint_header
-from llm import Llama, checkpoint_dtype, pack6, quantize6, unpack6
 
 
 def test_packing_is_lossless_and_24_bytes_a_group():

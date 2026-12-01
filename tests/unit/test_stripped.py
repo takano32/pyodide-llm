@@ -3,9 +3,8 @@ Phi-4 mini's turn marks eat the newline their templates write after them), what 
 engine does with it, against the tokenizers library itself. A tokenizer without such tokens says nothing new."""
 import json
 
-import pytest
-
 import llama2_convert
+import pytest
 from convert.vocabulary import stripping
 from engine.tokenizer import WHITE_SPACE
 from llm import Tokenizer

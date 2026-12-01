@@ -2,6 +2,8 @@
 # (convert/config.py, plan.py, gguf.py, conversion.py) looks a model up in. A new family is a record here (Family, in
 # family.py) and nothing in those files: one that is a Llama but for a number or two is LLAMA._replace(...) in
 # llama.py, as a Granite and a SmolLM3 are.
+from engine.layout import layout_of
+
 from convert.families.bitnet import BITNET
 from convert.families.gemma2 import GEMMA2
 from convert.families.gemma3 import GEMMA3, GEMMA3_WHOLE
@@ -16,7 +18,6 @@ from convert.families.qwen1 import QWEN1
 from convert.families.qwen35 import QWEN35, QWEN35_WHOLE
 from convert.families.spark import SPARK
 from convert.families.stablelm import STABLELM
-from engine.layout import layout_of
 
 # (in the order the refusals name them)
 FAMILIES = {"llama": LLAMA, "mistral": MISTRAL, "granite": GRANITE, "smollm3": SMOLLM3, "qwen": QWEN1, "qwen2": QWEN2, "qwen3": QWEN3,

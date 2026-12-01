@@ -29,9 +29,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from page_27b import own_memory
 import convert.stream
 from conducting import Fetched, Mapped, Nothing, converted, listed
+from page_27b import own_memory
 from reference_saluki import FILE, REPOSITORY, REVISION
 
 # T364.3: the list's two entries of the model (src/models/hf-families.ts): what they fetch and convert (hf, conversion)

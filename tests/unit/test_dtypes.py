@@ -5,16 +5,28 @@
 import json
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
+from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, Writer, checkpoint_size, source_of
+from llm import (
+    DTYPES,
+    EITHER,
+    FORM,
+    PACKED,
+    QUANTIZED,
+    Llama,
+    checkpoint_dtype,
+    dtype_of,
+    external_tensors,
+    file_size,
+    kind_of,
+    placed,
+    tensor_rows,
+)
 from test_convert import hugging_face, safetensors_file
 from test_external import Outside
-
-import llama2_convert
-from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, Writer, checkpoint_size, source_of
-from llm import (DTYPES, EITHER, FORM, PACKED, QUANTIZED, Llama, checkpoint_dtype, dtype_of,
-                          external_tensors, file_size, kind_of, placed, tensor_rows)
 
 MATRICES = ["token_embedding_table", "wq", "wk", "wv", "wo", "w1", "w2", "w3"]
 

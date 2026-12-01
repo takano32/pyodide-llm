@@ -13,12 +13,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 import superblock_cases
-from test_gguf import q8_0_blocks, qwen35_gguf, safetensors_conversion, unigram, with_original
-
 from convert import grids, superblocks
 from convert.superblocks import SUPERBLOCKS
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, gguf_weights
 from llm import Llama
+from test_gguf import q8_0_blocks, qwen35_gguf, safetensors_conversion, unigram, with_original
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "superblocks.json"
 GRID = {name: grids.grid(name).tolist() for name in grids.DIGITS}

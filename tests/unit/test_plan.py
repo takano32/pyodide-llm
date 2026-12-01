@@ -4,17 +4,35 @@ ExternalForward what forward_plan() makes of the same facts. (That the plan's ke
 tests/plan-keys-check.ts's, and that their values are what they were is the net's kind "layouts".)"""
 import math
 
+import engine.model
 import numpy as np
 import pytest
-
-import engine.model
-from engine_plans import External, Handed, nowhere
 from engine.layout import LAYOUTS, stateful_kinds
 from engine.plan import ATTENTION, Settings
 from engine.tensors import local_tables, rope_tables
-from llm import (ATTENDING, EVERY, OUTLIER_CHANNELS, QUANTIZED, STATEFUL, TABLE, Dims, Llama,
-                          external_tensors, file_size, forward_plan, layer_facts, linear_widths, outlier_channels,
-                          plan_widths, rope_frequencies, rotated_form, rotated_widths, sign_bits, tensor_rows)
+from engine_plans import External, Handed, nowhere
+from llm import (
+    ATTENDING,
+    EVERY,
+    OUTLIER_CHANNELS,
+    QUANTIZED,
+    STATEFUL,
+    TABLE,
+    Dims,
+    Llama,
+    external_tensors,
+    file_size,
+    forward_plan,
+    layer_facts,
+    linear_widths,
+    outlier_channels,
+    plan_widths,
+    rope_frequencies,
+    rotated_form,
+    rotated_widths,
+    sign_bits,
+    tensor_rows,
+)
 
 LINEAR = {"every": 4, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 128, "conv": 4}
 # (name, header, form, the model's options): every dimension of a header differs from the others, and every row is
@@ -188,8 +206,8 @@ def test_the_local_layers_of_a_plan_and_their_tables():
     with pytest.raises(ValueError, match="needs their RoPE tables"):
         forward_plan(dims, "int8", flat, int8=False, kv_start=8, local=local)
     # and a model made with them hands its engine both: Llama(backend=) says what forward.js is to run
-    from engine_plans import engine_plan
     import llm
+    from engine_plans import engine_plan
     from llama2_convert import checkpoint_size
     whole = engine_plan(llm, header, "int8", form, {"local": local}, checkpoint_size(header, "int8", {**llm.FORM, **form}))
     assert whole["activation"] == "gelu" and [layer["window"] for layer in whole["layers"]] == [7, 7, 0, 0, 7, 0]

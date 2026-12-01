@@ -2,18 +2,27 @@
 import math
 
 import numpy as np
-
 from engine.dtypes import BLOCKS, EITHER, dtype_of
 from engine.layout import CLASSIFIER, EMBEDDING, MATRIX, tensor_rows
 from engine.proxy import plain
+
 from convert.checkpoint import Writer, checkpoint_size
-from convert.readers import SOURCES, source_of
-from convert.sources import header_rotated
 from convert.config import check_config, checkpoint_header, head_size, normalize
-from convert.plan import (checkpoint_form, factors, made, model_plan, resolved, source_shape, steps_of, transform_of,
-                          transformed)
 from convert.families import family_of
 from convert.gguf import rope_freqs_agree
+from convert.plan import (
+    checkpoint_form,
+    factors,
+    made,
+    model_plan,
+    resolved,
+    source_shape,
+    steps_of,
+    transform_of,
+    transformed,
+)
+from convert.readers import SOURCES, source_of
+from convert.sources import header_rotated
 
 # Pieces of at most this many values are converted at a time: 4 MB as float32. Measured on llm-jp-3-150m, the
 # peak is the output plus 14 MB with this, plus 52 MB with pieces four times as large, at the same speed. The default

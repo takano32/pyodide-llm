@@ -1,8 +1,9 @@
 # config.json as the converter reads it: the flow every family shares. What a family reads and refuses of its own is
 # in convert/families/ (T359), looked up here by the config's model_type.
+from engine.layers import rope_magnitude
+
 from convert.families import FAMILIES, family_of, named
 from convert.families.family import head_size, positive, refuse, rotary_dim, yarn  # noqa: F401
-from engine.layers import rope_magnitude
 
 
 def normalize(config):

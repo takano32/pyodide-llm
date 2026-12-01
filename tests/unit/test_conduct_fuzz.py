@@ -6,6 +6,7 @@ import pytest
 from conduct_hub import THREE, Hub, MiB, cut, direct
 from test_conduct import CASES, conducted, conducting, listed, real_files
 
+
 class Fuzzy(Hub):
     def __init__(s, *a, rng, mode, **k):
         super().__init__(*a, **k); s.rng, s.mode = rng, mode

@@ -3,7 +3,6 @@
 # what comes out has "<NL>" a newline again, also where it is written over several tokens ("<", "N", "L", ">": four
 # pieces of their spiece.model), as generate() writes a token at a time.
 import pytest
-
 from conftest import pack_tokenizer, tiny_vocab
 from engine import generation
 from engine.tokenizer import Tokenizer, Unreplaced

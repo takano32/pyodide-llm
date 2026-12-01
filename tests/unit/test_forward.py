@@ -1,7 +1,6 @@
 # forward() on synthetic checkpoints, against a naive loop implementation of llama2.c.
 import numpy as np
 import pytest
-
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
 from llm import Llama
 

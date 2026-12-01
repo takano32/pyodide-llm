@@ -2,7 +2,6 @@
 import math
 
 import numpy as np
-
 from engine.pointer_head import SPECIAL, PointerHead, encode_decision, predict_decision, rows_of, to_record, user_tokens
 from test_convert import safetensors_file
 

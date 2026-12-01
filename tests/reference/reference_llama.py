@@ -43,14 +43,27 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import llama2_convert
-from llm import Llama
 from conducting import Fetched
 from convert.conduct import candidates_of
-from reference import (differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
-                       logits_said, made_up_engine, option, options_shown, within)
+from llm import Llama
+from reference import (
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    line_of,
+    logits_failed,
+    logits_said,
+    made_up_engine,
+    option,
+    options_shown,
+    within,
+)
 
 # more than 64 tokens, English and Japanese, with numbers after one space and after several (T254: where MiniCPM5's
 # two-stage split is not Llama 3's), a number of more than three digits and a contraction

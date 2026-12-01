@@ -9,11 +9,10 @@ import struct
 import numpy as np
 import pytest
 from conftest import pack_tokenizer, tiny_vocab
-from made_up import unigram
-from test_convert import converted, reader, safetensors_file, streamed
-
 from llama2_convert import Safetensors, normalize, rotary_dim
 from llm import Llama
+from made_up import unigram
+from test_convert import converted, reader, safetensors_file, streamed
 
 DIM, HEADS, LAYERS, HIDDEN, VOCAB, POSITIONS = 32, 4, 2, 64, 320, 24
 HEAD = DIM // HEADS

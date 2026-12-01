@@ -10,11 +10,10 @@
 # converter's readers, are the model's weights.
 import json
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
-
 from engine_plans import External, Handed
 
 TEN = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"]

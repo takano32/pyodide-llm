@@ -12,7 +12,6 @@ import json
 import random
 
 import pytest
-
 import spelled_bpe_cases
 from conftest import CORPUS, TEXTS, detokenize, vocabulary_conversion
 from convert.tokenizer import Later, Only, tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces
@@ -310,6 +309,7 @@ def test_the_models_own_file_comes_first_where_others_are_left_to_try():
     model with its dummy prefix is put off, before anything is made of the weights; one without the prefix (a Gemma's:
     nothing of it is tokenizer_config.json's to say) and any other tokenizer are read either way."""
     import struct
+
     import llama2_convert
     from conftest import synthetic_weights
     from made_up_tokenizers import byte_level
@@ -407,8 +407,8 @@ def test_a_unigram_tokenizer_json_that_reads_like_a_written_out_one_is_put_off_a
     """T659's review: written_out() looks at the normalizer alone, so a Unigram's tokenizer.json (its vocabulary a list
     of [piece, score], no ids) with the same two steps got to marks_past() and an AttributeError, which the conduct reads
     as a refusal: the file, where it was the model's only one, was lost."""
-    from convert.vocabulary import vocabulary_of
     from convert.tokenizer import PREPENDED, SPACE_WRITTEN
+    from convert.vocabulary import vocabulary_of
     unigram = {"normalizer": {"type": "Sequence", "normalizers": [PREPENDED, SPACE_WRITTEN]}, "pre_tokenizer": None,
                "added_tokens": [{"id": 0, "content": "<unk>", "special": True}],
                "model": {"type": "Unigram", "unk_id": 0, "vocab": [["<unk>", 0.0], ["\u2581a", -1.0], ["a", -2.0], ["\u2581", -3.0]]}}

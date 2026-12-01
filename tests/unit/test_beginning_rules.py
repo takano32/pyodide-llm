@@ -4,7 +4,6 @@ config.json, a Vocabulary and a template, with no weights and no header. The rul
 hold to are in test_beginning.py, test_answer_end.py and test_tokenizer_says.py, which take them through the whole
 conversion."""
 import pytest
-
 from convert.beginning import Beginning, beginning_and_stops, options_of, turn_head
 from convert.tokenizer import tokenizer_bin
 from convert.vocabulary import VOCABULARIES, Vocabulary, vocabulary_kind

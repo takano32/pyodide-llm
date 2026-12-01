@@ -20,12 +20,21 @@
 import math
 
 import numpy as np
+from engine.layers import rope_frequencies
 
 from convert.families.family import Family, positive, refuse
 from convert.families.gemma3 import LOCAL_THETA, THETA
-from convert.families.local import (FULL, SLIDING, by_kind, local_agrees, local_check, local_options, rope_type,
-                                    scaling_of, without_rope)
-from engine.layers import rope_frequencies
+from convert.families.local import (
+    FULL,
+    SLIDING,
+    by_kind,
+    local_agrees,
+    local_check,
+    local_options,
+    rope_type,
+    scaling_of,
+    without_rope,
+)
 
 # transformers' Gemma4TextConfig, where config.json says nothing (configuration_gemma4.py)
 HEAD, WIDE_HEAD, PROPORTION = 256, 512, 0.25

@@ -31,12 +31,13 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import llama2_convert
 import llm
-from reference_27b import grouped, widen_ptq1_0
 from fetching import fetched, ranged
+from reference_27b import grouped, widen_ptq1_0
 
 ORIGINAL = "https://huggingface.co/Qwen/Qwen3.8-27B/resolve/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/"
 BONSAI = ("https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/b072e1d3b35a0a630cece372c2127528e0994386/"

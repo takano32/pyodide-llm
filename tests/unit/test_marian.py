@@ -11,7 +11,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from engine.marian import read_marian, read_shortlist
 
 SETTINGS = """bert-train-type-embeddings: true

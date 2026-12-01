@@ -21,9 +21,9 @@ KNOWN holds the differences there are today, each with why it is left: a known o
 out of KNOWN), so the list does not outlive what it says."""
 import ctypes
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 from tree import built_folder, python_folder
 
@@ -60,8 +60,8 @@ class Library:
 def pythons():
     """{kernel: (its argtypes, its restype)} as engine/kernels.py sets them."""
     sys.path.insert(0, python_folder())
-    from engine.kernels import load_kernels
     from convert.readers import kernel_readers
+    from engine.kernels import load_kernels
 
     libraries, real = [], ctypes.CDLL
 

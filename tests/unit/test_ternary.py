@@ -8,21 +8,28 @@ import json
 import struct
 from pathlib import Path
 
+import gguf_check
+import llama2_convert
 import numpy as np
 import pytest
+import superblock_cases
 from conftest import synthetic_weights
+from convert.readers import q1_0
+from engine.layout import suited, tensor_rows
+from llama2_convert import Arrays, Conversion, Safetensors, checkpoint_size, gguf_read
+from llm import (
+    NOT_TERNARY,
+    TERNARY_GROUP,
+    Llama,
+    checkpoint_dtype,
+    external_tensors,
+    pack_ternary,
+    ternary,
+    unpack_ternary,
+)
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
 from test_external import Outside
 from test_gguf import bonsai_gguf, pq2_0_blocks, unigram, with_original
-
-import gguf_check
-import superblock_cases
-import llama2_convert
-from llama2_convert import Arrays, Conversion, Safetensors, checkpoint_size, gguf_read
-from convert.readers import q1_0
-from engine.layout import suited, tensor_rows
-from llm import (NOT_TERNARY, TERNARY_GROUP, Llama, checkpoint_dtype, external_tensors, pack_ternary, ternary,
-                          unpack_ternary)
 
 # (T634: and binary, one bit a weight, which every shape whose rows suit ternary suits too)
 DTYPES = ("float32", "float16", "int8", "int6", "ternary", "binary")

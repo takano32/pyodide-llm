@@ -5,8 +5,16 @@
 # docs/notes/t339-spark-x-2026-10-15.md the model).
 from convert.families.family import Family, head_size, positive, refuse
 from convert.families.llama import gguf_config
-from convert.families.local import (FULL, SLIDING, by_kind, local_agrees, local_check, local_options, scaling_of,
-                                    without_rope)
+from convert.families.local import (
+    FULL,
+    SLIDING,
+    by_kind,
+    local_agrees,
+    local_check,
+    local_options,
+    scaling_of,
+    without_rope,
+)
 
 # (what Spark2_5Config.get_rope_theta() and get_partial_rotary_factor() say where a kind says none)
 THETA, PART = 10000.0, 1.0

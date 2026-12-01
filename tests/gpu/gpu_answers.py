@@ -10,10 +10,10 @@
 import math
 
 import numpy as np
-
-from engine.packing import quantize as quantized, unpack_ternary
 from convert.grids import codebooks as grids
 from convert.superblocks import SUPERBLOCKS
+from engine.packing import quantize as quantized
+from engine.packing import unpack_ternary
 
 GROUP = 32
 

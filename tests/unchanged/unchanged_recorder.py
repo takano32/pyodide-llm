@@ -47,9 +47,9 @@ def as_bytes(value):
 
 
 def pytest_collection_finish(session):
-    import numpy as np
     import llama2_convert
     import llm
+    import numpy as np
 
     def finished(stream, result, args):
         out = getattr(stream, "out", None)

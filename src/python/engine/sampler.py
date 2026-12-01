@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 # Drawing a token from the logits: the settings of it as one value (Sampling), and the two that draw by them, in NumPy
 # and on the kernels: the repetition and presence penalties, DRY's (T668), greedy, and temperature with top-k, top-p
 # and min-p.
@@ -51,6 +50,7 @@ from typing import TYPE_CHECKING
 # SOFTWARE.
 import math
 from dataclasses import dataclass, fields
+from typing import TYPE_CHECKING
 
 import numpy as np
 

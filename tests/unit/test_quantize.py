@@ -5,10 +5,9 @@ import sys
 
 import numpy as np
 import pytest
-
 from conftest import ROOT, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-from test_layout import ORDER
 from llm import Llama, group32, kind_of, tensor_rows
+from test_layout import ORDER
 
 MATRICES = ["token_embedding_table", "wq", "wk", "wv", "wo", "w1", "w2", "w3"]
 NORMS = ["rms_att_weight", "rms_ffn_weight", "rms_final_weight"]

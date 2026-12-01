@@ -27,10 +27,23 @@ import math
 
 import numpy as np
 
-from engine.tokenizer import charsmap_after, pieces_of
 from engine.dtypes import DTYPES, KINDS, PACKED, dtype_of
-from engine.layout import (CLASSIFIER, EMBEDDING, MATRIX, TABLE, Dims, check_suited, file_size, form_of, layout_of, placed,
-                           stateful_form, suited, tensor_rows)
+from engine.layout import (
+    CLASSIFIER,
+    EMBEDDING,
+    MATRIX,
+    TABLE,
+    Dims,
+    check_suited,
+    file_size,
+    form_of,
+    layout_of,
+    placed,
+    stateful_form,
+    suited,
+    tensor_rows,
+)
+from engine.tokenizer import charsmap_after, pieces_of
 
 # The classifier's input has a few channels that the final norm's weight blows up (openai-community/gpt2: 12 to 17
 # times, 316 against a median of 0.3). With the int8 kernels the activations are quantized in groups of 32, so one

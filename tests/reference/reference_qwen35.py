@@ -51,13 +51,30 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama
 from conducting import Directory
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       kept_logits, line_of, logits_failed, logits_said, long_failed, long_ids, made_up_engine,
-                       option, options_shown)
+from llm import Llama
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    kept_logits,
+    line_of,
+    logits_failed,
+    logits_said,
+    long_failed,
+    long_ids,
+    made_up_engine,
+    option,
+    options_shown,
+)
 
 REPO, REVISION = "Qwen/Qwen3.5-0.8B", "2fc06364715b967f1860aea9cf38778875588b17"
 WEIGHTS = "model.safetensors-00001-of-00001.safetensors"
@@ -557,7 +574,7 @@ def large(directory, positions, name, source, text_file, minutes, first=0):
     say(f"large: the engine (NumPy, float32), {len(ours)} positions in {time.perf_counter() - began:.0f} s")
     if len(ours) < min(64, len(ids)):
         failed = True
-        say(f"large: fewer than 64 positions — FAILED")
+        say("large: fewer than 64 positions — FAILED")
     whole = whole[:len(ours)]
     logits_said(say, "large", whole, ours)
     largest, mean, agree, margin = differences(ours, whole)

@@ -5,74 +5,55 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import synthetic_weights
+from gguf_helpers import (
+    BONSAI_ENTRIES,
+    BONSAI_SIZES,
+    CONV1D,
+    EPS,
+    GPT2_NAMES,
+    LAYER,
+    LLAMA3,
+    NAMES,
+    NEOX_NAMES,
+    QWEN35,
+    QWEN35_LAYER,
+    QWEN35_NAMES,
+    QWEN35_SHAPES,
+    QWEN35_VALUE_HEADS,
+    QWEN35_WHOLE,
+    TILED_SHAPES,
+    TURNED,
+    YARN,
+    bonsai_gguf,
+    fed,
+    file_without_it,
+    gguf_file,
+    gguf_name,
+    listed_options,
+    llama3_table,
+    metadata_value,
+    other_gguf,
+    pq2_0_blocks,
+    q8_0_blocks,
+    qwen3_gguf,
+    qwen35_gguf,
+    safetensors_conversion,
+    sentencepiece,
+    the_other,
+    tiled_places,
+    turn,
+    with_original,
+)
+from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
+from llm import Llama, rope_frequencies
 from made_up import unigram
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
 
-import llama2_convert
-from llama2_convert import Conversion, Incomplete, Safetensors, gguf_read
-from llm import Llama, rope_frequencies
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-from gguf_helpers import (
-    NAMES,
-    LAYER,
-    TURNED,
-    q8_0_blocks,
-    pq2_0_blocks,
-    metadata_value,
-    turn,
-    gguf_name,
-    gguf_file,
-    fed,
-    with_original,
-    sentencepiece,
-    EPS,
-    LLAMA3,
-    llama3_table,
-    qwen3_gguf,
-    YARN,
-    bonsai_gguf,
-    BONSAI_SIZES,
-    BONSAI_ENTRIES,
-    listed_options,
-    file_without_it,
-    GPT2_NAMES,
-    NEOX_NAMES,
-    CONV1D,
-    other_gguf,
-    the_other,
-    QWEN35_NAMES,
-    QWEN35_LAYER,
-    QWEN35_WHOLE,
-    QWEN35_VALUE_HEADS,
-    QWEN35,
-    tiled_places,
-    qwen35_gguf,
-    safetensors_conversion,
-    QWEN35_SHAPES,
-    TILED_SHAPES,
-)
 
 @pytest.mark.parametrize("dtype", ["int8", "float32"])
 @pytest.mark.parametrize("model", ["llama", "llama-own-classifier", "qwen2"])
@@ -397,9 +378,9 @@ def test_the_lists_ternary_bonsai_turn_by_a_plain_rope(dtype, shape):
     head = page.head_size
     angles = np.arange(page.seq_len)[:, None] * (1.0 / published["rope_theta"] ** (np.arange(0, head, 2, dtype=np.float64) / head))
     assert page.rope_magnitude == 1.0 and yarn.rope_magnitude == pytest.approx(0.1 * math.log(4.0) + 1.0)
-    for table, turn, theirs, other in ((page.freq_cis_real, np.cos, unscaled.freq_cis_real, yarn.freq_cis_real),
+    for table, trig, theirs, other in ((page.freq_cis_real, np.cos, unscaled.freq_cis_real, yarn.freq_cis_real),
                                        (page.freq_cis_imag, np.sin, unscaled.freq_cis_imag, yarn.freq_cis_imag)):
-        assert table.dtype == np.float32 and np.array_equal(table, turn(angles).astype(np.float32))
+        assert table.dtype == np.float32 and np.array_equal(table, trig(angles).astype(np.float32))
         assert np.array_equal(table, theirs)
         assert not np.allclose(table[:64], other[:64], atol=1e-3)
     assert np.all(np.hypot(page.freq_cis_real, page.freq_cis_imag) < 1.0001), "yarn's magnitude (1.1386) is in no value"

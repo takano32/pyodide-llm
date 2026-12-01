@@ -35,13 +35,26 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, silu
 from conducting import Directory, Mapped, converted
+from llm import Llama, silu
 from made_up import bitnet_model, safetensors_file
-from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
-                       logits_said, made_up_engine, option, options_shown)
+from reference import (
+    TEXT,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    line_of,
+    logits_failed,
+    logits_said,
+    made_up_engine,
+    option,
+    options_shown,
+)
 from test_bitnet import naive_bitnet_logits
 
 REPO, REVISION = "microsoft/bitnet-b1.58-2B-4T", "04c3b9ad9361b824064a1f25ea60a8be9599b127"

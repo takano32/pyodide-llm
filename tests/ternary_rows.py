@@ -22,12 +22,13 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
 import gguf_check
 import llama2_convert
-from llm import ternary, unpack_ternary
 from fetching import ranged
+from llm import ternary, unpack_ternary
 
 REPO = "prism-ml/Ternary-Bonsai-2-27B-gguf@b072e1d3b35a0a630cece372c2127528e0994386"
 FILES = {"PTQ1_0": "Ternary-Bonsai-2-27B-PTQ1_0.gguf", "PQ2_0": "Ternary-Bonsai-2-27B-PQ2_0.gguf", "F16": "Ternary-Bonsai-2-27B-F16.gguf"}

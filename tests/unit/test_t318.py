@@ -1,7 +1,7 @@
 # tests/unit/test_t318.py: T318 all-position final-normed hidden states (NumPy and ExternalForward).
 import numpy as np
-
 from engine.model import Llama
+
 from tests.make.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 

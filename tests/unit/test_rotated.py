@@ -8,18 +8,27 @@ naive loops by the others), and for the transform its matrix, entry by entry."""
 import json
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import FOLDED, basis, folded, naive_logits, naive_qwen35_logits, qwen35_model, synthetic_weights
+from llama2_convert import ROTATED, Conversion, Safetensors, checkpoint_form, gguf_rotated, normalize
+from llm import (
+    FORM,
+    OUTLIER_CHANNELS,
+    Llama,
+    form_of,
+    hadamard,
+    rotate,
+    rotated_form,
+    rotated_widths,
+    sign_bits,
+    unrotate,
+)
 from test_convert import converted, hugging_face, reader, safetensors_file
 from test_external import Outside
 from test_gguf import fed, qwen35_gguf, safetensors_conversion, unigram, with_original
 from test_qwen3 import qwen3
-
-import llama2_convert
-from llama2_convert import ROTATED, Conversion, Safetensors, checkpoint_form, gguf_rotated, normalize
-from llm import (FORM, OUTLIER_CHANNELS, Llama, form_of, hadamard, rotate, rotated_form, rotated_widths, sign_bits,
-                          unrotate)
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]
 

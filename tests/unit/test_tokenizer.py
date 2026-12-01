@@ -1,13 +1,12 @@
 # Encode -> decode round trips, on a synthetic vocabulary and on the real ones `make models` fetches.
 import math
 import os
-import re
 import random
+import re
 import struct
 import unicodedata
 
 import pytest
-
 from conftest import checkpoint_vocab_size, detokenize, model_file, pack_tokenizer, tiny_tokenizer
 from llm import BYTE_CHARS, Tokenizer, pretokenize
 
@@ -340,9 +339,9 @@ def test_an_nmt_normalizer_makes_newlines_and_tabs_spaces_and_one_space_of_many(
     """The review of T126: rinna's three models are nmt_nfkc with remove_extra_whitespaces, and a newline was
     written as token 13 (った in japanese-gpt-1b) where sentencepiece writes ▁. T216: the model's own map, in
     tokenizer.bin, says which characters go and which become a space (rinna's gpt2 small keeps control characters)."""
-    from make_hf_fixture import field
     from conftest import charsmap
     from llama2_convert import sentencepiece_options, sentencepiece_pieces, tokenizer_bin
+    from make_hf_fixture import field
     # remove_extra_whitespaces unset: true, sentencepiece's default
     model, size = sentencepiece(field(1, b"nmt_nfkc") + field(2, charsmap(NMT_LIKE)))
     options = sentencepiece_options(model)
@@ -395,9 +394,9 @@ def test_the_unknown_piece_is_written_as_nothing():
 def test_an_identity_normalizer_without_collapsing_changes_nothing():
     """Llama's and Mistral's tokenizer.model: identity, no map, remove_extra_whitespaces off; tiny-lm's: nfkc, off.
     T216: a model's name says nothing: its map (none with identity) is its normalizer."""
-    from make_hf_fixture import field
     from conftest import charsmap
     from llama2_convert import sentencepiece_charsmap, sentencepiece_options
+    from make_hf_fixture import field
     nfkc = charsmap({"Ａ": "A"})
     for normalizer, map in ((field(1, b"identity") + field(4, 0), b""), (field(1, b"nfkc") + field(2, nfkc) + field(4, 0), nfkc)):
         model, size = sentencepiece(normalizer, spelled=True)
@@ -412,8 +411,8 @@ def test_u2581_in_the_text_is_a_space():
     """T216: sentencepiece writes a space as U+2581 before it looks the pieces up, so a U+2581 the text has is a space
     to it (Llama 2, tiny-lm, llm-jp); the engine spelled it as a character the vocabulary lacks. remove_extra_whitespaces
     sees spaces only, so it does not collapse U+2581 unless the normalizer made it a space first (nmt: rinna's)."""
-    from make_hf_fixture import field
     from conftest import charsmap
+    from make_hf_fixture import field
     for normalizer, settings, first in ((field(1, b"identity") + field(4, 0), {}, False),
                                         (field(1, b"nfkc") + field(2, charsmap({"Ａ": "A"})) + field(4, 0), {}, False),
                                         (field(1, b"nmt_nfkc") + field(2, charsmap(NMT_LIKE)), {"collapse": True, "unknown": 0}, True),
@@ -440,11 +439,12 @@ def test_the_conversion_hands_the_normalizer_to_the_engine():
     model's map in tokenizer.bin: T216)"""
     import json
     import struct
+
+    import llama2_convert
     from conftest import charsmap, synthetic_weights
+    from llm import Llama
     from make_hf_fixture import field
     from test_convert import hugging_face, safetensors_file
-    import llama2_convert
-    from llm import Llama
 
     settings, weights = synthetic_weights()
     tensors, published = hugging_face(settings, weights, True)
@@ -474,6 +474,7 @@ def test_the_maps_of_real_models_normalize_as_sentencepiece_does():
     these), at every character of the BMP between two letters: the engine's text is sentencepiece's own normalize()."""
     spm = pytest.importorskip("sentencepiece", reason="pip install sentencepiece to check against the real one")
     import io
+
     from conftest import CORPUS
     from llama2_convert import sentencepiece_charsmap, sentencepiece_options, sentencepiece_pieces, tokenizer_bin
     texts = [f"a{chr(code)}b" for code in range(1, 0x10000) if not 0xD800 <= code < 0xE000]
@@ -574,6 +575,7 @@ def test_the_skip_to_where_a_key_may_begin_changes_no_text():
         maps["tiny-lm"] = tiny.charsmap
     try:
         import io
+
         import sentencepiece as spm
         from llama2_convert import sentencepiece_charsmap
         for rule in ("nfkc", "nmt_nfkc"):

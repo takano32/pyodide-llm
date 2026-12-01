@@ -20,12 +20,13 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 from cpu import cpu_name
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llama2_convert import Conversion
-from llm import Llama
 from conducting import Mapped, converted
 from fetching import download
+from llama2_convert import Conversion
+from llm import Llama
 from made_up import safetensors_file, unigram
 
 # a text of more than 64 tokens (transformers' chunk of a Qwen3.5's delta rule), English and Japanese

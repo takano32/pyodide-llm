@@ -7,9 +7,8 @@ list had a space written after each special token of three formats (zephyr's, Eu
 """
 import json
 
-import pytest
-
 import llama2_convert
+import pytest
 from engine.model import OPTIONS
 from llm import Tokenizer
 from made_up_tokenizers import byte_level, converted, sentencepiece

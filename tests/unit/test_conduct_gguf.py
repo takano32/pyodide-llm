@@ -6,11 +6,10 @@ import struct
 
 import pytest
 from conduct_hub import ASKED, File, Hub, MiB, StandIn, answer, answered, answering, gguf, sound
-from test_conduct import HF, REVISION, repository, requests_of
-
 from convert import conduct as conducting
 from convert.conduct import conduct
 from convert.gguf import Incomplete
+from test_conduct import HF, REVISION, repository, requests_of
 
 GGUF_HF = {"repo": "maker/model-GGUF", "revision": REVISION, "weights": "model.Q8_0.gguf"}
 

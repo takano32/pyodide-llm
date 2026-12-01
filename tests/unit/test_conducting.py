@@ -6,14 +6,13 @@ import json
 import urllib.error
 from pathlib import Path
 
+import conducting
 import pytest
 from conduct_hub import THREE, direct
+from conducting import Directory, Fetched, Heads, Mapped, Missing, Nothing, converted, listed
 from conftest import synthetic_weights
 from test_convert import hugging_face, safetensors_file
 from test_gguf import EPS, gguf_file, sentencepiece, unigram
-
-import conducting
-from conducting import Directory, Fetched, Heads, Mapped, Missing, Nothing, converted, listed
 
 REVISION, OTHER = "0123456789abcdef0123456789abcdef01234567", "76543210fedcba9876543210fedcba9876543210"
 

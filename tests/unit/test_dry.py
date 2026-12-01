@@ -9,12 +9,11 @@ import types
 
 import numpy as np
 import pytest
-
+from conftest import tiny_tokenizer
 from engine import document, generation
 from engine.external import ON_GPU
 from engine.sampler import DRY_REFUSAL, dry_cap, dry_penalties
 from llm import KernelSampler, NumpySampler, Sampling
-from conftest import tiny_tokenizer
 from made_up import tiny_vocab
 from test_parts import VOCAB, at, kernels_in_numpy, some_logits, stand_in_model
 from test_sampling import part_with_steps

@@ -1,9 +1,9 @@
 """T284: Tests for Bonsai 2 27B mmproj GGUF vision encoder (qwen3vl_merger) and Llama.forward_embeddings."""
 import struct
-import numpy as np
 
-from engine.mmproj import GGUF_BF16, GGUF_F16, GGUF_F32, GGUF_Q8_0, generate_with_image, load_mmproj
+import numpy as np
 from conftest import pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
+from engine.mmproj import GGUF_BF16, GGUF_F16, GGUF_F32, GGUF_Q8_0, generate_with_image, load_mmproj
 from llm import Llama
 
 

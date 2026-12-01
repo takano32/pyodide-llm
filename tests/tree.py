@@ -14,9 +14,9 @@ A tool says `from tree import …`: tests/ is on sys.path where a tool is run as
 pytest (tests/conftest.py is there)."""
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree.json"), encoding="utf-8") as file:

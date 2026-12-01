@@ -4,11 +4,11 @@
 # Gemma 3's), sliding-attention local layers (window 256, theta 1e4), and proportional partial RoPE on full-attention
 # layers (partial_rotary_factor 0.5, theta 1e6).
 import numpy as np
+from engine.layers import rope_frequencies
 
 from convert.families.family import Family, head_size, positive, refuse
 from convert.families.llama import check
 from convert.families.local import FULL, SLIDING, by_kind, local_options, scaling_of, without_rope
-from engine.layers import rope_frequencies
 
 THETA, LOCAL_THETA, PART = 1000000.0, 10000.0, 1.0
 

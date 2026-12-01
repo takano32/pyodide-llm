@@ -1,24 +1,14 @@
 """Shared GGUF fixture builders split from test_gguf.py (T722)."""
 import json
-
-
 import struct
 
-import numpy as np
-
-
-from conftest import synthetic_weights
-
-from made_up import unigram  # noqa: F401 (the other tests take it from here)
-
-
-from test_convert import safetensors_file
-
 import llama2_convert
-
+import numpy as np
+from conftest import synthetic_weights
 from llama2_convert import Conversion, Incomplete
-
 from llm import rope_frequencies
+from made_up import unigram  # noqa: F401 (the other tests take it from here)
+from test_convert import safetensors_file
 
 NAMES = {"model.embed_tokens.weight": "token_embd.weight", "model.norm.weight": "output_norm.weight",
          "lm_head.weight": "output.weight"}

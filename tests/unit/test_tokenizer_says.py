@@ -5,7 +5,6 @@ Each against the real library where there is one here (tokenizers, sentencepiece
 import json
 
 import pytest
-
 from made_up_tokenizers import byte_level, converted, sent, sentencepiece
 
 UNIGRAM = {"added_tokens": [{"id": 1, "content": "<sp>", "special": True}],

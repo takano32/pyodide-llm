@@ -6,10 +6,9 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
-
-import llama2_convert
 from conftest import pack_tokenizer, tiny_vocab
 from llama2_convert import check_config, checkpoint_size, normalize
 from llm import Llama

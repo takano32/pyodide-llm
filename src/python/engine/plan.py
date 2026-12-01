@@ -26,17 +26,29 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
-
 from typing import Any, NamedTuple
 
 import numpy as np
 
 from engine.checkpoint import OUTLIER_CHANNELS, outlier_channels, outside
-from engine.proxy import plain
 from engine.dtypes import DTYPES, QUANTIZED
 from engine.layers import RMS_EPS, rotated_widths
-from engine.layout import (ATTENDING, DOUBLE, NARROW, NARROW_KEPT, SINGLE, TABLE, WIDE, WIDE_KEPT, check_shared_windows, linear_widths, local_layers,
-                           stateful_kinds, unturned_layers)
+from engine.layout import (
+    ATTENDING,
+    DOUBLE,
+    NARROW,
+    NARROW_KEPT,
+    SINGLE,
+    TABLE,
+    WIDE,
+    WIDE_KEPT,
+    check_shared_windows,
+    linear_widths,
+    local_layers,
+    stateful_kinds,
+    unturned_layers,
+)
+from engine.proxy import plain
 
 # the kind of a layer that attends over all the positions (and keeps keys and values); a layer that keeps a state in
 # their place is of the kind its architecture has (engine/layout.py's Stateful, by its name: "linear", "convolution")

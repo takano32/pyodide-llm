@@ -7,16 +7,39 @@ smaller pieces, and cut where no piece is smaller, on the same stand-in (which s
 import random
 
 import pytest
-
 from engine import document, generation
-from engine.document import (AUTOMATIC, CHUNK, CHUNK_TOKENS, CUT, HISTORY_PAIR, HISTORY_TOKENS, LEAST, LONG, LONGER, LOOP,
-                             MORE, PENALIZED, ROOM, SHORT, WITHDRAWN, Cut, Withdrawn, applied, automatic_target, budgets,
-                             page_translation, recent, sentences_of, split, translate_document)
+from engine.document import (
+    AUTOMATIC,
+    CHUNK,
+    CHUNK_TOKENS,
+    CUT,
+    HISTORY_PAIR,
+    HISTORY_TOKENS,
+    LEAST,
+    LONG,
+    LONGER,
+    LOOP,
+    MORE,
+    PENALIZED,
+    ROOM,
+    SHORT,
+    WITHDRAWN,
+    Cut,
+    Withdrawn,
+    applied,
+    automatic_target,
+    budgets,
+    page_translation,
+    recent,
+    sentences_of,
+    split,
+    translate_document,
+)
 from engine.pfml import pfml_tokens
 from engine.tokenizer import WHITE_SPACE
 from test_parts import stand_in_model
-from test_thinking import thinker
 from test_pfml import made  # noqa: F401 (the fixture)
+from test_thinking import thinker
 
 
 def joined(cut):

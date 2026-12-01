@@ -9,13 +9,43 @@ import sys
 import numpy as np
 import pytest
 from conftest import ROOT
-from made_up import (BIASES, basis, checkpoint, drawn, files, header_of, hugging_face, lfm2_model, named, numbered,
-                     pack_checkpoint, quantized, settings_of, synthetic_weights, tensors_of, uniform, unigram)
-
+from llm import (
+    DTYPES,
+    FORM,
+    LAYOUTS,
+    MATRIX,
+    STATEFUL,
+    VECTOR,
+    Layout,
+    Llama,
+    Stateful,
+    Tokenizer,
+    after,
+    checkpoint_dtype,
+    file_size,
+    kind_of,
+    tensor_rows,
+)
+from made_up import (
+    BIASES,
+    basis,
+    checkpoint,
+    drawn,
+    files,
+    header_of,
+    hugging_face,
+    lfm2_model,
+    named,
+    numbered,
+    pack_checkpoint,
+    quantized,
+    settings_of,
+    synthetic_weights,
+    tensors_of,
+    uniform,
+    unigram,
+)
 from test_layout import ORDER
-
-from llm import (DTYPES, FORM, LAYOUTS, MATRIX, STATEFUL, VECTOR, Layout, Llama, Stateful, Tokenizer, after,
-                          checkpoint_dtype, file_size, kind_of, tensor_rows)
 
 LINEAR = {"every": 2, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 32, "conv": 4}
 # a header whose rows are whole groups of 128 (the ternary dtype's), and what each layout needs besides
@@ -220,6 +250,7 @@ def test_a_model_as_files_is_one_the_engine_opens(dtype, tmp_path, capsys):
 
 def test_a_model_as_files_has_the_context_and_the_metadata_it_was_given(tmp_path, capsys):
     import json
+
     import llama2_convert
     settings, weights = synthetic_weights(dim=64, hidden_dim=128, n_kv_heads=2, vocab_size=64, seq_len=32)
     tensors, config = hugging_face(settings, weights, True)

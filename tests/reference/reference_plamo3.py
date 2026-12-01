@@ -43,13 +43,30 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, gelu, rope_frequencies
 from conducting import Directory, Missing
+from llm import Llama, gelu, rope_frequencies
 from made_up import unigram
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       kept_logits, line_of, logits_failed, logits_said, made_up_engine, option, options_shown, within)
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    kept_logits,
+    line_of,
+    logits_failed,
+    logits_said,
+    made_up_engine,
+    option,
+    options_shown,
+    within,
+)
 
 # the published models: (repository, revision, the shards of its safetensors)
 MODELS = {"0.8B": ("pfnet/plamo-3-translate-0.8b", "cc8e88169807d5a272e8ff06db12eb0129b67f81", None),

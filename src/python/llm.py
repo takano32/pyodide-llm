@@ -31,28 +31,110 @@
 # it here.) A name set here is not the one the parts read: to change what the engine does (a test's KV_START, a
 # tool's Tokenizer), set it in the part that reads it (engine.model).
 
-from engine.tokenizer import (BOS, BYTE_CHARS, CharClasses, Charsmap, SPACES, Tokenizer, letter, mark,
-                              number, pretokenize)
-from engine.packing import (NOT_BINARY, NOT_TERNARY, TERNARY_GROUP, binary, group32, pack6, pack_binary,
-                            pack_ternary, quantize, quantize6, six, ternary, unpack6, unpack_ternary)
-from engine.dtypes import (BLOCKS, CODEBOOKS, DTYPES, EITHER, KINDS, PACKED, QUANTIZED, Dtype,
-                           dtype_of)
-from engine.layout import (ATTENDING, CODES, CONVOLUTION, EVERY, FORM, GELU, GELU_ERF, LAYOUTS, LINEAR, MATRIX, PARTLY,
-                           POSITIONS, SILU, STATEFUL, TABLE, VECTOR, WHOLE, Dims, Layout, Row, Stateful,
-                           after, convolution_form, file_size, form_of, kind_of, layout_of, linear_form,
-                           linear_widths, local_layers, placed, slots_of, stateful_form, stateful_kinds, suited,
-                           tensor_rows, unturned_layers)
-from engine.layers import (delta_rule, gelu, gelu_erf, hadamard, head_norm, layernorm, rmsnorm, rope,
-                           rope_frequencies, rope_magnitude, rotate, rotated_form, rotated_widths,
-                           sign_bits, silu, softplus, unrotate)
-from engine.kernels import kernel_quantizer, load_kernels
-from engine.checkpoint import (LAYERS, OUTLIER_CHANNELS, OUTLIER_RATIO, Tensor,
-                               check_tokenizer, checkpoint_dtype, dtype_weights, external_tensors, outlier_channels,
-                               outlier_columns)
-from engine.sampler import NOT_FINITE, REPETITION_WINDOW, KernelSampler, NumpySampler, Sampling, greedy
+from engine.checkpoint import (
+                              LAYERS,
+                              OUTLIER_CHANNELS,
+                              OUTLIER_RATIO,
+                              Tensor,
+                              check_tokenizer,
+                              checkpoint_dtype,
+                              dtype_weights,
+                              external_tensors,
+                              outlier_channels,
+                              outlier_columns,
+)
+from engine.dtypes import BLOCKS, CODEBOOKS, DTYPES, EITHER, KINDS, PACKED, QUANTIZED, Dtype, dtype_of
 from engine.external import ExternalForward
+from engine.kernels import kernel_quantizer, load_kernels
+from engine.layers import (
+                              delta_rule,
+                              gelu,
+                              gelu_erf,
+                              hadamard,
+                              head_norm,
+                              layernorm,
+                              rmsnorm,
+                              rope,
+                              rope_frequencies,
+                              rope_magnitude,
+                              rotate,
+                              rotated_form,
+                              rotated_widths,
+                              sign_bits,
+                              silu,
+                              softplus,
+                              unrotate,
+)
+from engine.layout import (
+                              ATTENDING,
+                              CODES,
+                              CONVOLUTION,
+                              EVERY,
+                              FORM,
+                              GELU,
+                              GELU_ERF,
+                              LAYOUTS,
+                              LINEAR,
+                              MATRIX,
+                              PARTLY,
+                              POSITIONS,
+                              SILU,
+                              STATEFUL,
+                              TABLE,
+                              VECTOR,
+                              WHOLE,
+                              Dims,
+                              Layout,
+                              Row,
+                              Stateful,
+                              after,
+                              convolution_form,
+                              file_size,
+                              form_of,
+                              kind_of,
+                              layout_of,
+                              linear_form,
+                              linear_widths,
+                              local_layers,
+                              placed,
+                              slots_of,
+                              stateful_form,
+                              stateful_kinds,
+                              suited,
+                              tensor_rows,
+                              unturned_layers,
+)
+from engine.model import KV_START, PROMPT_BLOCK, SWITCHES, Llama
+from engine.packing import (
+                              NOT_BINARY,
+                              NOT_TERNARY,
+                              TERNARY_GROUP,
+                              binary,
+                              group32,
+                              pack6,
+                              pack_binary,
+                              pack_ternary,
+                              quantize,
+                              quantize6,
+                              six,
+                              ternary,
+                              unpack6,
+                              unpack_ternary,
+)
 from engine.plan import Settings, forward_plan, layer_facts, plan_widths
-from engine.model import KV_START, Llama, PROMPT_BLOCK, SWITCHES
+from engine.sampler import NOT_FINITE, REPETITION_WINDOW, KernelSampler, NumpySampler, Sampling, greedy
+from engine.tokenizer import (
+                              BOS,
+                              BYTE_CHARS,
+                              SPACES,
+                              CharClasses,
+                              Charsmap,
+                              Tokenizer,
+                              letter,
+                              mark,
+                              number,
+                              pretokenize,
+)
 
 __all__ = [
     "BOS",

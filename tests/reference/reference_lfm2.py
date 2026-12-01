@@ -37,13 +37,30 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies, silu
 from conducting import Directory
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       kept_logits, line_of, logits_failed, logits_said, long_failed, long_ids, made_up_engine,
-                       option, options_shown)
+from llm import Llama, rope_frequencies, silu
+from reference import (
+    TEXT,
+    States,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    kept_logits,
+    line_of,
+    logits_failed,
+    logits_said,
+    long_failed,
+    long_ids,
+    made_up_engine,
+    option,
+    options_shown,
+)
 
 # the published models: (repository, revision). The 350M is the one the list's smallest item is the GGUF of
 MODELS = {"350M": ("LiquidAI/LFM2.5-350M", "9e6c6ccf47cd318696e137d381a7ded8fe4df09f"),

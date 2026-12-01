@@ -7,10 +7,9 @@ import random
 import unicodedata
 
 import pytest
-
+from conftest import CORPUS, TEXTS
 from llama2_convert import tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces
 from llm import Tokenizer, pretokenize
-from conftest import CORPUS, TEXTS
 
 tokenizers = pytest.importorskip("tokenizers", reason="pip install tokenizers to check against the real one")
 
@@ -62,7 +61,8 @@ MARKED = ["e\u0301te\u0301", "\u304b\u3099\u304d", "\u0915\u093e\u092e", "\u0e01
 def trained(pattern, digits):
     """A small byte-level BPE, and the tokenizer.json it saves. pattern: a Split's, or those of several (T254).
     digits: a Digits(individual_digits) in front, or "after" the Splits (T340)."""
-    from tokenizers import Tokenizer as Real, decoders, models, pre_tokenizers, trainers
+    from tokenizers import Tokenizer as Real
+    from tokenizers import decoders, models, pre_tokenizers, trainers
     real = Real(models.BPE())
     steps = ([pre_tokenizers.Digits(individual_digits=True)] if digits is True else [])
     steps += [pre_tokenizers.Split(tokenizers.Regex(one), behavior="isolated")
@@ -150,8 +150,8 @@ def test_a_pattern_of_whole_matches_every_character():
     """T256 review: what the converter's WHOLE says of a name (nothing lies between two matches of its pattern, so a
     Removed Split with invert cuts the pieces an Isolated one does) for every character of the Basic Multilingual Plane,
     alone, between two letters, before a number and before a mark, by the real tokenizers (the other test has hand-picked texts only)."""
-    from tokenizers import Regex, pre_tokenizers
     from convert.tokenizer import WHOLE
+    from tokenizers import Regex, pre_tokenizers
     patterns = {"gpt4o": GPT4O_PATTERN}
     assert sorted(patterns) == sorted(WHOLE)
     for name in WHOLE:
@@ -484,8 +484,8 @@ def test_added_tokens_that_are_not_special_are_one_token_wherever_they_are():
     """T143: the real tokenizers read an added token that is not special as one token wherever it is written, before
     it splits the text: Pythia's runs of 2 to 24 spaces (T215's finding: "    x " is [50274, 89, 209] there) and
     Qwen3's <think>. The converter names them all as specials; a special token only where the template writes it."""
-    from tokenizers import AddedToken
     from conftest import vocabulary_conversion
+    from tokenizers import AddedToken
     real, _ = trained(None, False)
     real.add_tokens([AddedToken(" " * count, normalized=True) for count in range(24, 1, -1)]
                     + [AddedToken("<think>", normalized=False), AddedToken("</think>", normalized=False),

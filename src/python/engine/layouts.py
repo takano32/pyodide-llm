@@ -1,41 +1,42 @@
 """Architecture layout tables and tensor row specifications (split from layout.py for T709)."""
 
 import math
-from typing import NamedTuple
 from collections.abc import Callable
+from typing import NamedTuple
 
 from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
-from engine.proxy import plain
 from engine.layout import (
-    kinds_of,
-    form_of,
-    linear_widths,
-    kinds_form,
-    wide_form,
-    double_form,
-    shared_form,
-    Stateful,
-    GATED_DELTA,
-    SHORT_CONVOLUTION,
-    slots_of,
-    MATRIX,
-    EMBEDDING,
-    CLASSIFIER,
-    POSITIONS,
-    VECTOR,
-    TABLE,
-    CODES,
-    ROWS,
-    EVERY,
     ATTENDING,
-    STATEFUL,
-    NARROW,
-    WIDE,
-    SINGLE,
+    CLASSIFIER,
+    CODES,
     DOUBLE,
+    EMBEDDING,
+    EVERY,
+    GATED_DELTA,
+    MATRIX,
+    NARROW,
     NARROW_KEPT,
+    POSITIONS,
+    ROWS,
+    SHORT_CONVOLUTION,
+    SINGLE,
+    STATEFUL,
+    TABLE,
+    VECTOR,
+    WIDE,
     WIDE_KEPT,
+    Stateful,
+    double_form,
+    form_of,
+    kinds_form,
+    kinds_of,
+    linear_widths,
+    shared_form,
+    slots_of,
+    wide_form,
 )
+from engine.proxy import plain
+
 
 class Row(NamedTuple):
     """A tensor of the file. name: the attribute the engine holds it as (and its key in the plan forward.ts gets).

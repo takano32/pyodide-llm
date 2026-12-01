@@ -33,13 +33,26 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama
 from conducting import Directory, Mapped, converted
+from llm import Llama
 from made_up import phi3_model, safetensors_file
-from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
-                       logits_said, made_up_engine, option, options_shown)
+from reference import (
+    TEXT,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    line_of,
+    logits_failed,
+    logits_said,
+    made_up_engine,
+    option,
+    options_shown,
+)
 from test_phi3 import LONGROPE, naive_phi3_logits
 
 # by --model: the repository, its revision, its two shards, and its BOS (the converter's: the format's first token,

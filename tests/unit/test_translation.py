@@ -7,7 +7,6 @@ import math
 
 import numpy as np
 import pytest
-
 from convert.tokenizer import tokenizer_bin
 from engine.marian import read_marian, read_shortlist
 from engine.tokenizer import Tokenizer

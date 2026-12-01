@@ -4,12 +4,11 @@ import math
 
 import numpy as np
 from conftest import pack_tokenizer, tiny_vocab
-from test_convert import converted, reader, safetensors_file
-
 from convert.vocabulary import vocabulary_of
 from engine.tokenizer import Tokenizer
 from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
 from llm import Llama
+from test_convert import converted, reader, safetensors_file
 
 
 def _rmsnorm(x, w, eps):

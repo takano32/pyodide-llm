@@ -2,21 +2,19 @@
 import heapq
 import math
 import re
-from typing import NamedTuple
 from collections.abc import Callable
+from typing import NamedTuple
+
 from engine.pretokenize import (  # noqa: F401
     BOS,
     BYTE_CHARS,
-    CHARSMAP,
     CHAR_BYTES,
     CHAR_CLASSES,
+    CHARSMAP,
     CONTRACTED,
-    CharClasses,
-    Charsmap,
     DIGITS,
     GPT4O_CLASSES,
     GPT4O_LETTERS,
-    GptFourClasses,
     KANJI_KANA,
     PATTERNS,
     PLAMO_CONTROL,
@@ -28,14 +26,17 @@ from engine.pretokenize import (  # noqa: F401
     SPARK_CLASSES,
     STAGED,
     STAGES,
-    SparkClasses,
     TEKKEN_CLASSES,
     THREES,
-    TekkenClasses,
     UNNORMALIZED,
     UNNORMALIZED_UNICODE,
-    Unreplaced,
     WHITE_SPACE,
+    CharClasses,
+    Charsmap,
+    GptFourClasses,
+    SparkClasses,
+    TekkenClasses,
+    Unreplaced,
     byte_chars,
     charsmap_after,
     isolated,
@@ -51,6 +52,7 @@ from engine.pretokenize import (  # noqa: F401
     strippings,
 )
 from engine.proxy import plain
+
 
 class Tokenizer:
     """llama2.c's tokenizer.bin: sentencepiece pieces with their scores.

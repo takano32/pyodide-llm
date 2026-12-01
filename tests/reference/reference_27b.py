@@ -56,11 +56,12 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 from cpu import cpu_name
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
+import engine.model
 import gguf_check
 import llm
-import engine.model
 from llama2_convert import gguf_rotated, gguf_tokenizer, transformed
 from llm import Llama, rotate
 

@@ -1,4 +1,5 @@
 from typing import Any
+
 # This file is under the Mozilla Public License 2.0 (the LICENSE file at the top of the repository), and its cutting
 # of a text into chunks (split() and the ways it cuts: the chunks are the same as those of the Rust function it was
 # read from, on 14,000 random texts) and (T667) its translating again of a chunk that ran away in smaller pieces

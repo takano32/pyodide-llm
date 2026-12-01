@@ -16,9 +16,9 @@
 # products does not matter to the value; it is llama.cpp's all the same, which settles the sign of a zero. The one
 # rounding is the subtraction of the two K types.
 import numpy as np
+from engine.dtypes import BLOCK, BLOCKS
 
 from convert.grids import IQ4NL, grid
-from engine.dtypes import BLOCK, BLOCKS
 
 VALUES = BLOCK  # the weights of a block, whatever the type
 # how many blocks are read at once: what is in between (the indices, the looked-up values) stays a few megabytes

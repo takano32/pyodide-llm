@@ -5,11 +5,10 @@ import struct
 import numpy as np
 import pytest
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-from made_up import qwen2, unigram
-from test_convert import converted, reader, safetensors_file, streamed
-
 from llama2_convert import Safetensors, checkpoint_size, has_bias
 from llm import Llama, checkpoint_dtype, tensor_rows
+from made_up import qwen2, unigram
+from test_convert import converted, reader, safetensors_file, streamed
 
 CONFIGS = [{"n_kv_heads": 4}, {"n_kv_heads": 2}, {"n_kv_heads": 1, "shared": False}]
 

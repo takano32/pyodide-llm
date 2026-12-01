@@ -22,10 +22,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import basis, files, folded, qwen35_model
 import llama2_convert
+from made_up import basis, files, folded, qwen35_model
 
 VOCAB = 320
 SHAPES = {"small": {"dim": 64, "hidden_dim": 128, "n_heads": 4, "n_kv_heads": 2, "head_dim": 32, "key_heads": 2, "value_heads": 4,

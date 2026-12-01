@@ -5,7 +5,6 @@ files are held to the official chat_template.jinja and PLaMo's own tokenizer by 
 import itertools
 
 import pytest
-
 from conftest import detokenize
 from engine.pfml import EASY_ALIAS, EASY_JAPANESE, LANGUAGES, mark, pfml_pieces, pfml_tokens
 from engine.tokenizer import Tokenizer

@@ -2,15 +2,15 @@
 # two ternary types and ggml's Q1_0 of signs (T286.1), llama.cpp's K- and i-quantized types that convert/superblocks.py reads, T362, and its older types of
 # blocks of 32, T505.1), one entry for each (SOURCES), to float32. A new one is a reader here and its entry (T359): the GGUF's type id, the size of its
 # blocks and its reader on the kernels come from the entry (a refusal names no type: T501).
-from typing import NamedTuple
 from collections.abc import Callable
+from typing import NamedTuple
 
 import numpy as np
+from engine.kernels import kernel_wideners
+from engine.packing import TERNARY_VALUES
 
 from convert.grids import IQ4NL
 from convert.superblocks import SUPERBLOCKS, VALUES, WIDENED
-from engine.kernels import kernel_wideners
-from engine.packing import TERNARY_VALUES
 
 
 def bfloat16(raw):

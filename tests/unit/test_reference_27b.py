@@ -1,6 +1,7 @@
 """T238: the parts of tests/reference/reference_27b.py that can be checked without the 27B: how a PTQ1_0 block is read, and the
 one pass that serves every position (Conductor) against the engine's forward pass a position at a time."""
 import json
+
 import numpy as np
 from conftest import qwen35_model
 from reference_27b import Conductor, Matrix, Stored, as_bf16, as_q8_0, grouped, pack_ptq1_0, widen_ptq1_0
@@ -198,6 +199,7 @@ def test_the_converters_tiled_break_reads_another_checkpoint_of_a_hybrid_gguf(tm
     its original's config.json and tokenizer.json beside it: the break marks the output matrices of the linear layers, and
     their checkpoint is another. (int8 of float values: the 27B's ternary needs values of three, which this one has not.)"""
     import filecmp
+
     import page_27b
     from test_gguf import unigram
     shape = {"dim": 256, "hidden_dim": 256, "n_heads": 4, "n_kv_heads": 2, "head_dim": 64, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 64}

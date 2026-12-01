@@ -13,19 +13,18 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
+from conduct_hub import Hub, answered
 from conftest import pack_tokenizer, tiny_vocab
+from convert.conduct import conduct
+from convert.families.local import local
+from llama2_convert import Safetensors, check_config, checkpoint_form, checkpoint_size, normalize
+from llm import FORM, GELU, LAYOUTS, SILU, WHOLE, Llama, checkpoint_dtype, form_of, tensor_rows
 from made_up import plamo3_model
 from test_convert import converted, reader, safetensors_file
 from test_gguf import unigram
-from conduct_hub import Hub, answered
-from convert.conduct import conduct
-
-import llama2_convert
-from llama2_convert import Safetensors, check_config, checkpoint_form, checkpoint_size, normalize
-from llm import FORM, GELU, LAYOUTS, SILU, WHOLE, Llama, checkpoint_dtype, form_of, tensor_rows
-from convert.families.local import local
 
 # more than the window (4), and a token that comes again
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4, 40, 41, 42]

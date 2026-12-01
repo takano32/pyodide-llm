@@ -1,6 +1,7 @@
 # A Qwen3.5 and a Qwen3.8 (T359, from T229): a Qwen3 most of whose layers are linear-attention ones, with a gate beside
 # q, RoPE over part of each head and norms stored around zero.
 from engine.layout import linear_form
+
 from convert.families.family import Family, refuse, rotary_dim, same
 from convert.families.llama import GGUF_LAYER, GGUF_NAMES, check, gguf_config
 

@@ -4,7 +4,16 @@ import math
 
 from convert.families.family import Family, f32, head_size, refuse
 from convert.families.llama import gguf_config
-from convert.families.local import FULL, SLIDING, by_kind, local_agrees, local_check, local_options, rope_type, without_rope
+from convert.families.local import (
+    FULL,
+    SLIDING,
+    by_kind,
+    local_agrees,
+    local_check,
+    local_options,
+    rope_type,
+    without_rope,
+)
 
 # (what transformers' Gemma3TextConfig says where a config.json says nothing)
 THETA, LOCAL_THETA, PATTERN = 1000000.0, 10000.0, 6

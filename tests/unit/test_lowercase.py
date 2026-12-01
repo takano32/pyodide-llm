@@ -27,6 +27,7 @@ def test_the_model_reads_as_its_options_say():
     """The options go to Llama() as the worker spreads them, and the model's own tokenizer reads by them: lower case
     (T265) and the dummy prefix after a special token (T308)."""
     import json
+
     import llama2_convert
     from llm import Llama
     from made_up_tokenizers import model

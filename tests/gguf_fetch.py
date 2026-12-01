@@ -75,6 +75,7 @@ def torch_tensors(path):
     _metadata of torch.save), which a plain dict cannot take (run 38735291103)."""
     import pickle
     import zipfile
+
     import numpy as np
     archive = zipfile.ZipFile(path)
     prefix = next(name for name in archive.namelist() if name.endswith("/data.pkl"))[:-len("data.pkl")]

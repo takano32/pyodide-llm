@@ -31,8 +31,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
-from typing import NamedTuple, Optional
 from collections.abc import Callable
+from typing import NamedTuple, Optional
 
 from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, DTYPES, KINDS, QUANTIZED
 from engine.proxy import plain
@@ -269,43 +269,44 @@ def kinds_of(row):
 
 
 from engine.layouts import (
-    Row,
-    Dims,
-    embedding,
-    attention,
-    head_norms,
-    gated_ffn,
-    rope_tables,
-    classifier,
-    after,
-    llama,
-    qwen35,
-    lfm2,
-    lfm3,
-    gemma3,
-    gemma2,
-    gemma4,
-    spark,
-    stablelm,
-    bitnet,
-    gpt2,
-    WHOLE,
-    PARTLY,
-    PROPORTIONAL,
-    SILU,
     GELU,
     GELU_ERF,
-    RELU2,
-    Layout,
     LAYOUTS,
-    layout_of,
-    unturned_layers,
     LOCAL,
+    PARTLY,
+    PROPORTIONAL,
+    RELU2,
+    SILU,
+    WHOLE,
+    Dims,
+    Layout,
+    Row,
+    after,
+    attention,
+    bitnet,
+    classifier,
+    embedding,
+    gated_ffn,
+    gemma2,
+    gemma3,
+    gemma4,
+    gpt2,
+    head_norms,
+    layout_of,
+    lfm2,
+    lfm3,
+    llama,
     local_layers,
-    stateful_kinds,
+    qwen35,
+    rope_tables,
+    spark,
+    stablelm,
     stateful_form,
+    stateful_kinds,
     tensor_rows,
+    unturned_layers,
 )
+
 
 def kind_of(row, dtype):
     """How a row is stored in a file of this dtype, by a name of KINDS; None: it is left out. The row's own kind

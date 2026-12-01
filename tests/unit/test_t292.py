@@ -1,8 +1,8 @@
 # tests/unit/test_t292.py: T292 activation rounding mode option ("7", "7-out", "7-down", "8").
 import pytest
-
 from engine.model import Llama
 from engine.plan import ACTIVATIONS
+
 from tests.make.made_up import checkpoint, header_of, pack_tokenizer, synthetic_weights, tiny_vocab
 
 

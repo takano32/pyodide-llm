@@ -8,10 +8,9 @@ import struct
 import sys
 from pathlib import Path
 
+import made_up
 import numpy as np
 import pytest
-
-import made_up
 import reference as R
 import reference_lfm2
 import reference_llama

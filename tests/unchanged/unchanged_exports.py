@@ -13,6 +13,7 @@ import sys
 
 root = sys.argv[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(root))
 found = {}
 

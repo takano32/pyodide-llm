@@ -1,6 +1,5 @@
 """T121: Tests for CFG sampling, im2col Conv2D, and VQ-16 decoder (Janus-Pro-1B & LlamaGen-B)."""
 import numpy as np
-
 from engine.image_gen import VQ16Decoder, cfg_logits, conv2d_im2col, generate_image_tokens
 
 

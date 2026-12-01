@@ -5,7 +5,6 @@
 import re
 
 import pytest
-
 from engine.translating import PIECES, Translation, translation
 from test_marian import found
 from test_translation import tokenizer, translator

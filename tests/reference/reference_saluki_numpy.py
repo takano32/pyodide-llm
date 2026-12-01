@@ -42,14 +42,27 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from cpu import cpu_name
-import reference_27b
 import engine.model
 import gguf_check
 import llm
+import reference_27b
+from cpu import cpu_name
 from llama2_convert import SOURCES, gguf_tokenizer, transformed
 from llm import Llama
-from reference_27b import Conductor, Distance, Matrix, Rows, Small, Stored, as_page, as_q8_0, compare, grouped, rows_of_file, save_run
+from reference_27b import (
+    Conductor,
+    Distance,
+    Matrix,
+    Rows,
+    Small,
+    Stored,
+    as_page,
+    as_q8_0,
+    compare,
+    grouped,
+    rows_of_file,
+    save_run,
+)
 
 # the float32 values of a matrix widened at a time (the readers of the blocks hold a few arrays of that many besides)
 reference_27b.CHUNK = int(os.environ.get("CHUNK", 16 << 20))

@@ -21,6 +21,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 from cpu import cpu_name
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 from llama2_convert import normalize
 from llm import rope_frequencies, rope_magnitude
@@ -92,8 +93,8 @@ def contexts():
 
 
 def main():
-    import transformers
     import torch
+    import transformers
     say(f"transformers {transformers.__version__}, torch {torch.__version__}")
     failed = False
     for name, said in SETTINGS.items():

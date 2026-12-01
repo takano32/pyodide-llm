@@ -2,7 +2,6 @@
 ?hf= wrote two to five <turn|> after each answer: neither its config.json nor its tokenizer names that token (its
 generation_config.json does, which the converter does not fetch)."""
 import pytest
-
 from convert.template import answer_end, model_answer_end
 from made_up_tokenizers import byte_level, converted, sentencepiece
 

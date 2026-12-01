@@ -2,7 +2,6 @@
 import numpy as np
 import pytest
 from conftest import pack_tokenizer
-
 from engine.schema_record import (
     QUESTION_TYPES,
     encode_record,

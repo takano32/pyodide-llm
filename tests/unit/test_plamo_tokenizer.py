@@ -12,7 +12,6 @@ import json
 import random
 
 import pytest
-
 from conftest import detokenize
 from convert.vocabulary import plamo, vocabulary_kind
 from engine.tokenizer import PLAMO_CUT, PLAMO_SPECIAL, SETTINGS, Tokenizer, plamo_breaks

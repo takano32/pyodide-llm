@@ -50,6 +50,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 
 # ------------------------------------------------------------------------------------------- the reference reader
@@ -170,6 +171,7 @@ WIDEN = {Q4_0: (32, 18, widen_q4_0), Q4_1: (32, 20, widen_q4_1), Q5_0: (32, 22, 
 # T671: and the K types the converter reads and widens (Q3_K, Q5_K: a Q2_K or Q3_K_M GGUF of PFN's PLaMo 3 Translate
 # holds some of its matrices in them), by its readers too (Q4_K and Q6_K stay this file's own)
 from convert.superblocks import SUPERBLOCKS, WIDENED
+
 for _name, (_ggml, _block, _read) in (*SUPERBLOCKS.items(), *WIDENED.items()):
     if _ggml not in WIDEN:
         WIDEN[_ggml], BYTES[_ggml], TYPE_NAMES[_ggml] = (256, _block, _read), _block / 256, _name

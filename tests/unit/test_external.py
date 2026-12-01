@@ -4,15 +4,14 @@
 import numpy as np
 import pytest
 from conftest import pack_tokenizer, qwen35_model, synthetic_weights, tiny_vocab
+from llama2_convert import Safetensors, normalize, rotary_dim
+from llm import OUTLIER_CHANNELS, Llama, external_tensors, linear_widths, outlier_channels
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
 from test_gpt2 import VOCAB as GPT2_VOCAB
 from test_gpt2 import gpt2_model
 from test_neox import VOCAB as NEOX_VOCAB
 from test_neox import neox_model
-
-from llama2_convert import Safetensors, normalize, rotary_dim
-from llm import OUTLIER_CHANNELS, Llama, external_tensors, linear_widths, outlier_channels
 
 
 class Outside:

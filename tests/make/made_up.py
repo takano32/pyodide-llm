@@ -13,9 +13,8 @@ import json
 import struct
 from pathlib import Path
 
-import numpy as np
-
 import llm
+import numpy as np
 from engine.layout import VECTOR, tensor_rows
 
 
@@ -599,27 +598,63 @@ def gemma4_model(dim=32, hidden_dim=64, kinds="sslssl", n_heads=4, n_kv_heads=1,
 try:
     from made_up_blocks import (
         BLOCK_SCALES as BLOCK_SCALES,
+    )
+    from made_up_blocks import (
         VALUED as VALUED,
+    )
+    from made_up_blocks import (
         checkpoint as checkpoint,
+    )
+    from made_up_blocks import (
         drawn_blocks as drawn_blocks,
+    )
+    from made_up_blocks import (
         iq2_blocks as iq2_blocks,
+    )
+    from made_up_blocks import (
         iq_rest_blocks as iq_rest_blocks,
+    )
+    from made_up_blocks import (
         nearest as nearest,
+    )
+    from made_up_blocks import (
         q2k_blocks as q2k_blocks,
+    )
+    from made_up_blocks import (
         q4k_blocks as q4k_blocks,
+    )
+    from made_up_blocks import (
         valued_blocks as valued_blocks,
     )
 except ImportError:
     from tests.make.made_up_blocks import (
         BLOCK_SCALES as BLOCK_SCALES,
+    )
+    from tests.make.made_up_blocks import (
         VALUED as VALUED,
+    )
+    from tests.make.made_up_blocks import (
         checkpoint as checkpoint,
+    )
+    from tests.make.made_up_blocks import (
         drawn_blocks as drawn_blocks,
+    )
+    from tests.make.made_up_blocks import (
         iq2_blocks as iq2_blocks,
+    )
+    from tests.make.made_up_blocks import (
         iq_rest_blocks as iq_rest_blocks,
+    )
+    from tests.make.made_up_blocks import (
         nearest as nearest,
+    )
+    from tests.make.made_up_blocks import (
         q2k_blocks as q2k_blocks,
+    )
+    from tests.make.made_up_blocks import (
         q4k_blocks as q4k_blocks,
+    )
+    from tests.make.made_up_blocks import (
         valued_blocks as valued_blocks,
     )
 

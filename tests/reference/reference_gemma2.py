@@ -38,12 +38,27 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, silu
 from conducting import Directory
-from reference import (TEXT, both_ways, differences, ended, engine_logits, fetch, float32_file,
-                       line_of, logits_failed, logits_said, made_up_engine, option, options_shown)
+from llm import Llama, silu
+from reference import (
+    TEXT,
+    both_ways,
+    differences,
+    ended,
+    engine_logits,
+    fetch,
+    float32_file,
+    line_of,
+    logits_failed,
+    logits_said,
+    made_up_engine,
+    option,
+    options_shown,
+)
+
 # (a Gemma 2's cache is a Gemma 3's: the keys and values of every layer, of a sliding one its last window - 1)
 from reference_gemma3 import HELD, engine_states, model_states  # noqa: F401
 

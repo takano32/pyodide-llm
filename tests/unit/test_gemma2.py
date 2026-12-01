@@ -9,20 +9,19 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
 from conftest import naive_gemma3_logits, pack_tokenizer, tiny_vocab
+from convert.families import FAMILIES
+from convert.families.gemma2 import GEMMA2_NORMS
+from convert.families.gemma3 import GEMMA3
+from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
+from llm import LAYOUTS, Llama, tensor_rows
 from made_up import gemma2_model
 from test_convert import converted, reader, safetensors_file
 from test_gemma3 import TOKENS, close, safetensors_conversion
 from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
-
-import llama2_convert
-from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
-from llm import LAYOUTS, Llama, tensor_rows
-from convert.families import FAMILIES
-from convert.families.gemma2 import GEMMA2_NORMS
-from convert.families.gemma3 import GEMMA3
 
 MODELS = {
     "small": {},

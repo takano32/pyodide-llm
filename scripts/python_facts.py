@@ -45,10 +45,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "src" / "python"))
+import llama2_convert
 from convert import conduct
 from convert.families import FAMILIES, titles
-from convert.version import CONVERTER
 from convert.superblocks import SUPERBLOCKS
+from convert.version import CONVERTER
 from engine import dtypes as D
 from engine import layout as L
 from engine import pfml
@@ -56,7 +57,6 @@ from engine.document import AUTOMATIC
 from engine.model import KV_START, OWN
 from engine.plan import forward_plan
 from engine.tensors import rope_tables
-import llama2_convert
 
 # (a small model of each kind of the layers that keep a state, whose rows the facts are read from: an architecture of
 # such layers has no rows without them; a new kind of them is a line here too, or this fails by its name)

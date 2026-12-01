@@ -2,7 +2,6 @@
 import struct
 
 import numpy as np
-
 from engine.dtypes import BLOCK, BLOCKS, KINDS
 from engine.layout import CODES, check_suited, kind_of, tensor_rows
 

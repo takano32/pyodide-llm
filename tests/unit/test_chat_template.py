@@ -6,14 +6,11 @@ expectations are written out). T640.14: jinja2 alone renders (the converter's ow
 and a converter without it raises where it reads a template.
 """
 import json
-
-import pytest
-from made_up import unigram
-
 import sys
 
+import pytest
 from llama2_convert import one_turn, one_turn_template
-
+from made_up import unigram
 
 SMOLLM2 = ("{% for message in messages %}{% if loop.first and messages[0]['role'] != 'system' %}"
            "{{ '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face"
@@ -107,6 +104,7 @@ def test_jinja2_is_imported_once_and_not_before_a_template_is_read():
     import subprocess
     import sys
     from pathlib import Path
+
     from tree import python_folder
     sources = python_folder(Path(__file__).resolve().parent.parent.parent)
     script = ("import sys; sys.path.insert(0, sys.argv[1]); import llama2_convert as c; print('jinja2' in sys.modules); "
@@ -175,9 +173,9 @@ def test_the_conversion_hands_the_template_to_the_page():
     import json
     import struct
 
+    import llama2_convert
     from conftest import synthetic_weights
     from test_convert import hugging_face, safetensors_file
-    import llama2_convert
 
     settings, weights = synthetic_weights()
     tensors, published = hugging_face(settings, weights, True)
@@ -200,10 +198,11 @@ def test_a_sentencepiece_model_names_its_control_pieces_for_the_template():
     """T127: with a tokenizer.model, the template read from the model writes <|user|> and </s>, which are control
     pieces: the conversion names them as specials (without, each was spelled out as text through ?hf=)."""
     import struct
+
+    import llama2_convert
     from conftest import synthetic_weights
     from make_hf_fixture import field
     from test_convert import hugging_face, safetensors_file
-    import llama2_convert
 
     settings, weights = synthetic_weights()
     tensors, published = hugging_face(settings, weights, True)

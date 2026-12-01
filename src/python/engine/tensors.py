@@ -1,4 +1,3 @@
-from typing import Any
 # The tensors of a model as the engine holds them: each row of the file (engine/layout.py) read into an array, or
 # placed where it is outside Python, and the RoPE tables a file leaves out.
 #
@@ -25,6 +24,7 @@ from typing import Any
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
+from typing import Any
 
 import numpy as np
 

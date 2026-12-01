@@ -11,6 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 from tree import python_folder
+
 sys.path.insert(0, python_folder(ROOT))
 for _sub in (Path(__file__).resolve().parent / "reference", Path(__file__).resolve().parent / "make"):
     if str(_sub) not in sys.path:
@@ -25,9 +26,21 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(ROOT / ".tmp"))
 
 import llm
+
 # the made-up models are tests/make/made_up.py's (T357.2): the tests take them from here as they always did
-from made_up import (FOLDED, basis, folded, gemma3_model, lfm2_model, pack_checkpoint, pack_tokenizer, qwen35_model, rope_tables,  # noqa: F401
-                     synthetic_weights, tiny_vocab)
+from made_up import (  # noqa: F401
+    FOLDED,
+    basis,
+    folded,
+    gemma3_model,
+    lfm2_model,
+    pack_checkpoint,
+    pack_tokenizer,
+    qwen35_model,
+    rope_tables,
+    synthetic_weights,
+    tiny_vocab,
+)
 
 
 def model_file(name):
@@ -117,6 +130,7 @@ def vocabulary_conversion(tokenizer, name, vocab_size, tokenizer_config=None, **
     """llama2_convert.Conversion of a small model with this tokenizer (bytes, as the file name says) and vocabulary,
     and these keys of config.json besides (bos_token_id ...): its options and tokenizer, with no weights fed (T143)."""
     import json
+
     import llama2_convert
     from test_convert import hugging_face, safetensors_file
     settings, weights = synthetic_weights(vocab_size=vocab_size)

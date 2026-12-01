@@ -13,15 +13,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 import superblock_cases
-from test_gguf import q8_0_blocks, qwen35_gguf, safetensors_conversion, unigram, with_original
-from test_kept import MATRICES, Model
-from test_superblocks import SALUKI, SPECIAL, blocks_of, half
-
 from convert import grids
 from convert.stream import stays
 from convert.superblocks import SUPERBLOCKS, WIDENED
 from llama2_convert import GGUF_TENSORS, SOURCES, Conversion, gguf_weights
 from llm import BLOCKS, KINDS, Llama
+from test_gguf import q8_0_blocks, qwen35_gguf, safetensors_conversion, unigram, with_original
+from test_kept import MATRICES, Model
+from test_superblocks import SALUKI, SPECIAL, blocks_of, half
 
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "superblocks.json"
 F = np.float32

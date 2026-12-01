@@ -5,7 +5,6 @@ import struct
 
 import numpy as np
 from conftest import pack_tokenizer
-
 from engine.joint_head import JointSchemaHead
 from engine.schema_record import encode_record, option_rows
 from engine.tokenizer import Tokenizer

@@ -3,11 +3,12 @@ import json
 
 from engine.dtypes import QUANTIZED, dtype_of
 from engine.proxy import plain
+
+from convert.beginning import beginning_and_stops, options_of
 from convert.config import check_config, normalize, yarn_attention
 from convert.families import family_of
-from convert.stream import PIECE, Kept, Stream
 from convert.gguf import gguf_model, gguf_read, rope_freqs_values
-from convert.beginning import beginning_and_stops, options_of
+from convert.stream import PIECE, Kept, Stream
 from convert.vocabulary import gguf_vocabulary, vocabulary_of
 
 

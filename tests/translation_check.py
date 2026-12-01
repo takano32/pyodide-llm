@@ -43,7 +43,6 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder(ROOT))
 import numpy as np
-
 from engine.kernels import load_kernels
 from engine.marian import read_marian, read_shortlist
 from engine.translating import vocabulary

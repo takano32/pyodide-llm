@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import json
 import struct
-import numpy as np
 
+import numpy as np
 from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes, quantize_mlx_affine
 from engine.decide import evaluate_decision
 from engine.mmproj import generate_with_video

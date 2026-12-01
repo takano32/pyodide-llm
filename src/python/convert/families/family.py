@@ -2,12 +2,11 @@
 # config.json and another, which convert/config.py, plan.py, gguf.py and conversion.py look up and ask, instead of
 # comparing names themselves. And what of a config.json every family reads the same way.
 import math
+from collections.abc import Callable
 from types import MappingProxyType
 from typing import Any, NamedTuple
-from collections.abc import Callable
 
 import numpy as np
-
 from engine.layout import PARTLY, layout_of
 
 

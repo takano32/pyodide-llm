@@ -1,9 +1,15 @@
 # generate(): the prompt, the stop tokens, the seed, and the reference output of a real checkpoint.
 import numpy as np
 import pytest
-
-from conftest import (checkpoint_vocab_size, detokenize, model_file, pack_checkpoint,
-                      pack_tokenizer, synthetic_weights, tiny_vocab)
+from conftest import (
+    checkpoint_vocab_size,
+    detokenize,
+    model_file,
+    pack_checkpoint,
+    pack_tokenizer,
+    synthetic_weights,
+    tiny_vocab,
+)
 from llm import BOS, Llama
 
 

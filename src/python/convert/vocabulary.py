@@ -7,12 +7,27 @@ import math
 import struct
 from typing import NamedTuple
 
-from convert.template import config_token
-from convert.gguf import gguf_tokenizer
 from engine.tokenizer import PLAMO_SPECIAL, byte_chars
-from convert.tokenizer import (Later, Only, described_options, marks_past, prefixed_texts, sentencepiece_charsmap, sentencepiece_options,
-                               sentencepiece_pieces, sentencepiece_specials, tokenizer_bin, tokenizer_json_charsmap,
-                               tokenizer_json_options, tokenizer_json_pieces, with_a_row, written_out)
+
+from convert.gguf import gguf_tokenizer
+from convert.template import config_token
+from convert.tokenizer import (
+    Later,
+    Only,
+    described_options,
+    marks_past,
+    prefixed_texts,
+    sentencepiece_charsmap,
+    sentencepiece_options,
+    sentencepiece_pieces,
+    sentencepiece_specials,
+    tokenizer_bin,
+    tokenizer_json_charsmap,
+    tokenizer_json_options,
+    tokenizer_json_pieces,
+    with_a_row,
+    written_out,
+)
 
 
 def described(tokenizer_config):

@@ -9,12 +9,20 @@ import struct
 import numpy as np
 import pytest
 from conftest import CORPUS, TEXTS, synthetic_weights
+from llama2_convert import (
+    Arrays,
+    Conversion,
+    check_config,
+    gguf_model,
+    gguf_read,
+    normalize,
+    rope_table,
+    tokenizer_json_options,
+)
+from llm import Llama, Tokenizer, pretokenize, rope_frequencies, rope_magnitude
 from made_up import unigram
 from test_convert import converted, hugging_face, safetensors_file
 from test_gguf import gguf_file
-
-from llama2_convert import Arrays, Conversion, check_config, gguf_model, gguf_read, normalize, rope_table, tokenizer_json_options
-from llm import Llama, Tokenizer, pretokenize, rope_frequencies, rope_magnitude
 
 LLAMA3_PATTERN = (r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*"
                   r"|\s*[\r\n]+|\s+(?!\S)|\s+")
@@ -346,7 +354,8 @@ def test_llama3_pretokenizer_follows_the_pattern():
 def real_bpe(ignore_merges):
     """A byte-level BPE with Llama 3's pattern, trained here, with ignore_merges on or off."""
     tokenizers = pytest.importorskip("tokenizers", reason="pip install tokenizers to check against the real one")
-    from tokenizers import Tokenizer as Real, decoders, models, pre_tokenizers, trainers
+    from tokenizers import Tokenizer as Real
+    from tokenizers import decoders, models, pre_tokenizers, trainers
     real = Real(models.BPE(ignore_merges=ignore_merges))
     real.pre_tokenizer = pre_tokenizers.Sequence([
         pre_tokenizers.Split(tokenizers.Regex(LLAMA3_PATTERN), behavior="isolated"),

@@ -33,6 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE / "reference_standin"), str(HERE)]
 from tree import python_folder
+
 sys.path.insert(0, python_folder(HERE.parent))
 import fetching
 
@@ -53,9 +54,9 @@ import reference_bitnet
 import reference_gemma2
 import reference_gemma3
 import reference_gemma4
-import reference_phi3
 import reference_lfm2
 import reference_llama
+import reference_phi3
 import reference_plamo3
 import reference_qwen35
 import reference_spark

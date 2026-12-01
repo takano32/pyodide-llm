@@ -12,16 +12,15 @@ import json
 import math
 import struct
 
+import llama2_convert
 import numpy as np
 import pytest
+from convert.plan import planes_of, resolved, transformed
+from llama2_convert import Safetensors, check_config, checkpoint_size
+from llm import Llama, checkpoint_dtype
 from made_up import BITNET_MATRICES, bitnet_model, bitnet_pack, safetensors_file
 from test_convert import converted, reader
 from test_gguf import unigram
-
-import llama2_convert
-from llama2_convert import Safetensors, check_config, checkpoint_size
-from llm import Llama, checkpoint_dtype
-from convert.plan import planes_of, resolved, transformed
 
 TOKENS = [0, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4]
 MODELS = {

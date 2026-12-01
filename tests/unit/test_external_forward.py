@@ -7,7 +7,6 @@ import weakref
 
 import numpy as np
 import pytest
-
 from engine.external import STEPS
 from llm import REPETITION_WINDOW, ExternalForward, Sampling
 

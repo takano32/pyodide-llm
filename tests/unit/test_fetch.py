@@ -5,11 +5,10 @@
 # closes early and says nothing, so a 4.5 GB GGUF that stopped short was a file that "ended before all of its tensors
 # were read" a minute into its conversion (the review of T247, a runner's CI run), and the failure named the converter.
 import io
-
 import urllib.error
 
-import pytest
 import fetching
+import pytest
 from conducting import Fetched
 
 

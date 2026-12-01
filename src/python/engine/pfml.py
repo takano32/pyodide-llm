@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+
 """engine/pfml.py (T665): the request of PLaMo 3 Translate, PFML3, put together from its parts: the language to
 translate into, the language of the text (or none: the model tells), the form of a Japanese translation, a context,
 a glossary, the pairs translated before and the text. The order is the official chat_template.jinja's (the GGUF
