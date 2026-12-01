@@ -7,10 +7,7 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T750 [修正][試験] 既知のテスト側バグ 4 件（`gpu-model.ts`・`plan_facts.py`・`quant_sizes.py`・`reference_*.py`）を修正する — 未着手
-- T751 [改革][Python] `pyright` を `typeCheckingMode = "standard"` へ引き上げる — 未着手
 - T752 [改革][Python] `tests/` 全体の Python スクリプトを `ruff` 検査対象へ組み込み `per-file-ignores` を整理する — 未着手
-- T753 [改革][TS] `tests/types.ts` に `!`（770 件）と `as` キャスト（284 件）の上限ラチェットを導入する — 未着手
 - T754 [改革][TS] `src/runtime/gpu/` の非 null 断定 `!` 上位群（計 238 件）を削減する — 未着手
 - T755 [改革][TS] `src/runtime/forward/`・`src/runtime/worker/`・`src/benchmark/` の `!` 上位群（計 149 件）を削減する — 未着手
 - T756 [改革][TS] `src/` の `as T` 型アサーション上位群（計 283 件）を型推論・判別ユニオンへ置き換える — 未着手
@@ -20,29 +17,15 @@
 - T760 [改革][試験] 50〜75 KB 級の残存大型テスト 7 本を機能別モジュールへ分割する — 未着手
 - T761 [改革][構成] `tests/` ルートのカーネル検証群を `tests/kernels/` へ整理する — 未着手
 - T762 [改革][構成] `tests/` ルートの CI/静的検査群と評価ツール群をサブディレクトリへ整理する — 未着手
-- T763 [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 未着手
 - T764 [改革][CI] `package.json` の `lint` / `check` に `tests/` ruff 検査と高速契約チェックを組み込む — 未着手
-- T765 [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
-### T750 [修正][試験] 既知のテスト側バグ 4 件（`gpu-model.ts`・`plan_facts.py`・`quant_sizes.py`・`reference_*.py`）を修正する — 状態: **未着手**
-- 中身: `tests/fakes/gpu-model.ts:36` の `flashVecShape` import 先を `shaders/attentionvec.ts` へ修正し、`tests/plan_facts.py:155` の未定義 `Path`、`tests/quant_sizes.py:77` の Python 3.11 f-string 構文エラー、`tests/reference/reference_{gemma3,gemma4,lfm2,plamo3,spark}.py` の未定義 `checkpoint` を修正する。
-- 検証: `node tests/gpu/gpu-tokens-check.ts`・`.venv/bin/ruff check tests/ --select E9,F821`。
-
-### T751 [改革][Python] `pyright` を `typeCheckingMode = "standard"` へ引き上げる — 状態: **未着手**
-- 中身: `src/python/` と `scripts/` に残る `reportPossiblyUnboundVariable` 24 件を解消し、`pyproject.toml` の `[tool.pyright]` を `basic` から `standard` へ引き上げる。
-- 検証: `.venv/bin/pyright`（0 errors）・`.venv/bin/python -m pytest tests -q`。
-
 ### T752 [改革][Python] `tests/` 全体の Python スクリプトを `ruff` 検査対象へ組み込み `per-file-ignores` を整理する — 状態: **未着手**
 - 中身: `tests/unit/` 以外の `tests/` 配下 Python ファイルに残る ruff 指摘（427 件: `RUF100` 161・`C408` 119・`B023` 59・`B905` 33・`SIM115` 13 等）を解消し、`pyproject.toml` の `per-file-ignores` 4 件も精査・削減する。
 - 検証: `.venv/bin/ruff check src/python scripts tests`（0 errors）・`.venv/bin/python -m pytest tests -q`。
-
-### T753 [改革][TS] `tests/types.ts` に `!`（770 件）と `as` キャスト（284 件）の上限ラチェットを導入する — 状態: **未着手**
-- 中身: `ANY_MOST = 0` と同様に `SURE_MOST`・`CAST_MOST` を `tests/types.ts` に導入し、上限超過で fail・下回ったら引き下げを促す仕組みで退行を防止する。
-- 検証: `npm run types`。
 
 ### T754 [改革][TS] `src/runtime/gpu/` の非 null 断定 `!` 上位群（計 238 件）を削減する — 状態: **未着手**
 - 中身: `block.ts`（52）・`tokenrun.ts`（50）・`weights.ts`（47）・`linear.ts`（28）・`attention.ts`（28）・`tokenforms.ts`（20）・`requests.ts`（13）の `!` を必須コンテキスト型・ガード関数で段階的に削減し、`SURE_MOST` を引き下げる。
@@ -80,19 +63,10 @@
 - 中身: CI/静的検査（`ci*.ts`・`workflows-check.ts`・`docs-check.ts`・`dist-*.ts`・`imports*.ts`・`names*.ts`・`same-syntax*.ts`・`silent*.ts`・`tree*.ts`）と評価・計測ツール（`perplexity*`・`gguf_*`・`wllama_*`・`document_measure.*`・`format_check.py` 等）を `tests/checks/`・`tests/eval/` 等へ整理し、`tests/` ルートを主要エントリポイント中心にする。
 - 検証: `npm run types`・`node tests/workflows-check.ts`・`node tests/docs-check.ts`・`node tests/serving-check.ts`。
 
-### T763 [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 状態: **未着手**
-- 中身: T749 で `index.astro`・`benchmark.astro` を外部 CSS 化した方針に揃え、`src/pages/decide.astro` のインライン `<style>` を `src/styles/decide.css` へ分離する。
-- 検証: `npm run build`・`npm run types`。
-
 ### T764 [改革][CI] `package.json` の `lint` / `check` に `tests/` ruff 検査と高速契約チェックを組み込む — 状態: **未着手**
 - 依存: T752 完了後。
 - 中身: `npm run lint` の ruff 対象を `tests/` 全体へ広げ、`npm run check` に `workflows-check.ts`・`docs-check.ts`・`serving-check.ts` 等の高速 Node 契約チェックを組み込む。
 - 検証: `npm run check`。
-
-### T765 [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 状態: **未着手**
-- 中身: `tsconfig.tests.json`、`tests/{bench,browser,gpu,worker,unchanged,suite,smoke}/`、`src/styles/` の反映漏れを更新し、`docs-check.ts` を通す。
-- 検証: `node tests/docs-check.ts`。
-
 
 ## 候補（採否未定）
 

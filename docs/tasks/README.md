@@ -728,3 +728,8 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T747](T747.md) [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 2026-12-01
 - [T748](T748.md) [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 2026-12-01
 - [T749](T749.md) [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 2026-12-01
+- [T750](T750.md) [修正][試験] 既知のテスト側バグ 4 件（`gpu-model.ts`・`plan_facts.py`・`quant_sizes.py`・`reference_*.py`）を修正する — 2026-12-01
+- [T751](T751.md) [改革][Python] `pyright` を `typeCheckingMode = "standard"` へ引き上げる — 2026-12-01
+- [T753](T753.md) [改革][TS] `tests/types.ts` に `!`（770 件）と `as` キャスト（284 件）の上限ラチェットを導入する — 2026-12-01
+- [T763](T763.md) [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 2026-12-01
+- [T765](T765.md) [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 2026-12-01
