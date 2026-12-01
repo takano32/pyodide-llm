@@ -43,7 +43,8 @@ export const attention: GpuKind = {
       // a layer's bind groups: q, k and v (T153: a bias of each, Qwen2's, or the norm of every head of q and of k,
       // Qwen3's, where the model has them; T154: GPT-2's biases), the gate of the output, o and its bias
       layer({ l, place, product, out, added }) {
-        const b = m.block, V = m.weights.vectors!;
+        const b = m.block, V = m.weights.vectors;
+        if (!V) throw new Error("missing vectors");
         // T334.1: the layer's heads (a Gemma 4's: of their own size, the wide ones' of the stacks named _wide, each layer at
         // its places in them; k and v of the layer whose keys and values it reads, where it is not its own)
         const { head, kvHeads, wide, stack, kept } = plan.shapes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` : name);
@@ -61,7 +62,8 @@ export const attention: GpuKind = {
         // T153: as the CPU has it (forward.ts), the biases, then the norms of the heads, then RoPE; the attention over the
         // cache (block.ts's, as it is at the block: it grows), the gate, o
         return ({ pass, count, last, multiplied, quantized, biased, ffnNorm }) => {
-          const cache = b.cache!;
+          const cache = b.cache;
+          if (!cache) throw new Error("missing cache");
           multiplied(q);
           multiplied(k);
           multiplied(v);
@@ -73,7 +75,7 @@ export const attention: GpuKind = {
           // T154: GPT-NeoX's parallel residual: the FFN's norm of the layer's input, before o adds to it
           if (plan.parallel) ffnNorm();
           dispatch(pass, flash, cache.attention[place], plan.heads * Math.ceil(count / FLASH_Q_TILE));
-          if (gate) dispatch(pass, outputGate!.pipeline, gate.group, Math.ceil(qDim / 64), count);
+          if (gate && outputGate) dispatch(pass, outputGate.pipeline, gate.group, Math.ceil(qDim / 64), count);
           quantized(quantizeAttention);
           multiplied(o);
           biased(oBias);
@@ -99,10 +101,13 @@ export const attention: GpuKind = {
         // and of each size of heads)
         const flashes = new Map<string, GPUBuffer>();
         const flashOf = (window: number, head: number, kvHeads: number) => {
-          if (!flashes.has(`${window} ${head} ${kvHeads}`)) {
-            flashes.set(`${window} ${head} ${kvHeads}`, uniform(m, flashParams(plan.heads, kvHeads, head, window)));
+          const key = `${window} ${head} ${kvHeads}`;
+          let got = flashes.get(key);
+          if (!got) {
+            got = uniform(m, flashParams(plan.heads, kvHeads, head, window));
+            flashes.set(key, got);
           }
-          return flashes.get(`${window} ${head} ${kvHeads}`)!;
+          return got;
         };
         // (T547.2.4: split, v apart from q and k, of two packings: written after them into qkv, weights.ts's tokensLayout;
         // T547.3.2: and k apart from q, written after it, where the two are of two packings too)
@@ -118,12 +123,12 @@ export const attention: GpuKind = {
           rope = await within(validated(m, () => pipelineOf(m, ENGINE.TOKEN_ROPE)), "compiling a token's RoPE");
           qkv = buffer(m, (plan.heads + 2 * plan.kvHeads) * widest * 4);
         }
-        if (bq) {
+        if (bq && bk && bv) {
           const qkvRows = qDim + 2 * kvDim;
           qkvBias = buffer(m, plan.layers * qkvRows * 4, STORAGE | COPY_DST);
           for (let l = 0; l < plan.layers; l++) {
             let at = l * qkvRows * 4;
-            for (const bias of [bq, bk!, bv!]) {
+            for (const bias of [bq, bk, bv]) {
               copyIn(m, qkvBias, bias.at + l * bias.size * 4, bias.size * 4, at);
               at += bias.size * 4;
             }
@@ -144,35 +149,48 @@ export const attention: GpuKind = {
         return {
           // an attending layer l, at its place among the attending layers: q, k and v, RoPE into the cache, the attention, o
           step({ l, place, matrix, plain, joining, normed, ffnNorm, biased, bindAt, positions }) {
-            const g = m.tokens!, t = m.tokenAttention!, b = m.block, W = m.weights, V = W.vectors!, cache = b.cache!;
+            const g = m.tokens, t = m.tokenAttention, b = m.block, W = m.weights, V = W.vectors, cache = b.cache;
+            if (!g || !t || !V || !cache) throw new Error("missing token attention state");
             const { head, kvHeads, wide, stack } = plan.shapes[l], { qRows, rows } = sizes[l], named = <Name extends string>(name: Name) => (wide ? `${name}_wide` as const : name);
-            const o = W.matrices[named("wo")]!.pieces[0].layers[stack], attended = plain(g.att, u.quantizeAttention[head], qRows);
+            const wo = W.matrices[named("wo")], angleTable = plan.local.includes(l) ? W.localAngleTable : W.angleTable;
+            if (!wo || !angleTable) throw new Error("missing attention weights");
+            const o = wo.pieces[0].layers[stack], attended = plain(g.att, u.quantizeAttention[head], qRows);
             const added = (to: GPUBuffer, bias: GPUBuffer, shape: GPUBuffer, n: number): Pass => [b.add, bind(m, b.add, [to, bias, shape, g.step]), Math.ceil(n / 64), 1];
             // where q, k and v go turned: q, and the cache at the Step's position (T261.4.2: a local layer by its own table)
-            const turned: Entry[] = [[5, g.q], [6, cache.keys[place]], [7, cache.values[place]], [8, plan.local.includes(l) ? W.localAngleTable! : W.angleTable!], [9, g.step]];
+            const turned: Entry[] = [[5, g.q], [6, cache.keys[place]], [7, cache.values[place]], [8, angleTable], [9, g.step]];
             const norms = headNorms?.[l];
+            const splitPasses = (): Pass[] => {
+              const { wq, wk, wv } = W.matrices;
+              if (!qkv || !wv) throw new Error("missing split qkv buffers");
+              const qkPasses = kAt
+                ? (() => {
+                    if (!wq || !wk) throw new Error("missing split wq/wk");
+                    return [matrix("qkv", wq.pieces[0].layers[place], normed.input, u.q[l], qDim, [[5, { buffer: qkv, offset: 0, size: qDim * 4 }]]),
+                      matrix("qkv", wk.pieces[0].layers[place], normed.input, u.kv[l], kvDim, [[5, { buffer: qkv, offset: kAt, size: kvDim * 4 }]])];
+                  })()
+                : [matrix("qkv", W.joined[l].qk, normed.input, u.qk[l], qDim + kvDim, [[5, qkv]])];
+              return [...qkPasses, matrix("qkv", wv.pieces[0].layers[place], normed.input, u.kv[l], kvDim, [[5, { buffer: qkv, offset: vAt, size: kvDim * 4 }]])];
+            };
+            const gateMatrix = gated ? W.matrices[gated.name] : undefined;
             return [...normed.norm, ...normed.quantize,
               // T226: turned on the matrix's write (Llama: one dispatch), or written as they are where something comes before
               // RoPE: as the CPU has it and a prompt's block (T153), the biases, the norms of the heads of q and of k, RoPE
-              ...(split ? [...(kAt ? [matrix("qkv", W.matrices.wq!.pieces[0].layers[place], normed.input, u.q[l], qDim, [[5, { buffer: qkv!, offset: 0, size: qDim * 4 }]]),
-                matrix("qkv", W.matrices.wk!.pieces[0].layers[place], normed.input, u.kv[l], kvDim, [[5, { buffer: qkv!, offset: kAt, size: kvDim * 4 }]])]
-                : [matrix("qkv", W.joined[l].qk, normed.input, u.qk[l], qDim + kvDim, [[5, qkv!]])]),
-                matrix("qkv", W.matrices.wv!.pieces[0].layers[place], normed.input, u.kv[l], kvDim, [[5, { buffer: qkv!, offset: vAt, size: kvDim * 4 }]])]
+              ...(split ? splitPasses()
                 : [matrix("qkv", W.joined[l][wide ? "qkvWide" : "qkv"], normed.input, u.qkv[l], rows, qkv ? [[5, qkv]] : turned)]),
               // (T271.3: a Qwen3.5's gate of the output, of the same normed stream; T344: a Spark-X2.5's of its heads)
-              ...(gated ? [matrix("mix", W.matrices[gated.name]!.pieces[0].layers[place], normed.input, gated.params[l], gated.rows, [[5, gated.buffer]])] : []),
-              ...(qkvBias ? [added(qkv!, qkvBias, biasShapes![l], qDim + 2 * kvDim)] : []),
+              ...(gated && gateMatrix ? [matrix("mix", gateMatrix.pieces[0].layers[place], normed.input, gated.params[l], gated.rows, [[5, gated.buffer]])] : []),
+              ...(qkv && qkvBias && biasShapes ? [added(qkv, qkvBias, biasShapes[l], qDim + 2 * kvDim)] : []),
               // (T334.2: a Gemma 4's norms of q's and k's heads of its wide ones' where they are, and of v's heads by ones)
-              ...(norms ? ([[V[wide ? "qNormWide" : "qNorm"], norms.q, plan.heads], [V[wide ? "kNormWide" : "kNorm"], norms.k, kvHeads], [b.ones, norms.v, kvHeads]] satisfies
+              ...(qkv && norms ? ([[V[wide ? "qNormWide" : "qNorm"], norms.q, plan.heads], [V[wide ? "kNormWide" : "kNorm"], norms.k, kvHeads], [b.ones, norms.v, kvHeads]] satisfies
                 [GPUBuffer | null | undefined, GPUBuffer | null, number][]).flatMap(([weights, shape, heads]): Pass[] =>
-                (weights && shape ? [[b.headNorm, bind(m, b.headNorm, [qkv!, weights, shape, g.step]), heads, 1]] : [])) : []),
-              ...(qkv ? [[rope!, bindAt(rope!, [[2, qkv], [3, u.qkv[l]], ...turned]), 1, 1]] satisfies Pass[] : []),
+                (weights && shape ? [[b.headNorm, bind(m, b.headNorm, [qkv, weights, shape, g.step]), heads, 1]] : [])) : []),
+              ...(qkv && rope ? [[rope, bindAt(rope, [[2, qkv], [3, u.qkv[l]], ...turned]), 1, 1]] satisfies Pass[] : []),
               // T154: GPT-NeoX's parallel residual: the FFN's norm of the layer's input, before o adds to it (into xb, which
               // q, k and v have read by now; a norm on the matrix's read would come too late: chooseTokens refuses the pair)
               ...(plan.parallel ? ffnNorm : []),
               ...attentionPasses(m, t.attention, { q: g.q, keys: cache.keys[place], values: cache.values[place], out: g.att, parts: t.parts, params: t.params,
                 flash: u.flash[l], window: plan.windows[l] ?? 0, step: g.step, head, kvHeads }, plan.heads, positions),
-              ...(gated ? [[outputGate!.pipeline, bind(m, outputGate!.pipeline, [g.att, gated.buffer, gated.size, g.step]), Math.ceil(qDim / 64), 1]] satisfies Pass[] : []),
+              ...(gated && outputGate ? [[outputGate.pipeline, bind(m, outputGate.pipeline, [g.att, gated.buffer, gated.size, g.step]), Math.ceil(qDim / 64), 1]] satisfies Pass[] : []),
               ...attended.quantize, ...joining(V.attentionPost, o, attended.input, u.o[head]), ...biased(g.h, "bo", l)];
           },
         };

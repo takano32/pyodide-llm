@@ -20,10 +20,12 @@ export function stateBundles(places: number, stateSize: number, most: number) {
 
 export const linear: GpuKind = {
   // (the read, which z's gate leaves for the matrix out to quantize)
-  widest: (plan) => plan.linear!.valueHeads * plan.linear!.valueDim,
+  widest: (plan) => (plan.linear ? plan.linear.valueHeads * plan.linear.valueDim : 0),
   matrices: () => ({ write: ["wqkv", "wz"], join: ["wout"] }),
   async block(m) {
-    const { plan } = m, B = plan.batch, { keyHeads, valueHeads, keyDim, valueDim, taps } = plan.linear!, places = plan.kinds.filter((kind) => kind === "linear").length;
+    const { plan } = m;
+    if (!plan.linear) throw new Error("no linear attention plan");
+    const B = plan.batch, { keyHeads, valueHeads, keyDim, valueDim, taps } = plan.linear, places = plan.kinds.filter((kind) => kind === "linear").length;
     const keys = keyHeads * keyDim, read = valueHeads * valueDim, mixed = 2 * keys + read, groups = Math.ceil(mixed / 64);
     // (T573: a place's state is bound whole: one past a buffer the device binds is refused before anything is made, as
     // gpuOnlyUnfit() refuses it of a model on the GPU alone)
@@ -48,17 +50,18 @@ export const linear: GpuKind = {
       states: [...bundles, { buffer: rows, bytes: rowsBytes }],
       // the bind groups of the layer at place among them (a block's: B tokens' room in its buffers)
       layer({ place, product, out: joins }) {
-        const b = m.block, V = m.weights.vectors!;
+        const b = m.block, V = m.weights.vectors;
+        if (!V || !V.wb || !V.wa || !V.dtBias || !V.decay || !V.conv || !V.deltaNorm) throw new Error("missing linear vectors");
         // (z quantized for the matrix out: one for every layer, as the block's own inputs' are)
-        quantizeZ ??= b.quantizing(z, read);
+        const qz = quantizeZ ?? (quantizeZ = b.quantizing(z, read));
         const conv = uniform(m, new Uint32Array([mixed, taps, place * taps * mixed, keys, B, 0, 0, 0]));
         const into = product("wqkv", b.xb, mixedOut), zOf = product("wz", b.xb, z);
-        const gated = bind(m, gates, [b.xb, V.wb!, V.wa!, V.dtBias!, V.decay!, work, uniform(m, new Uint32Array([plan.dim, valueHeads, place * valueHeads, 0])), b.step]);
-        const convolution = bind(m, convolving, [mixedOut, V.conv!, rows, convolved, conv, b.step]), moved = bind(m, moving, [mixedOut, rows, conv, b.step]);
+        const gated = bind(m, gates, [b.xb, V.wb, V.wa, V.dtBias, V.decay, work, uniform(m, new Uint32Array([plan.dim, valueHeads, place * valueHeads, 0])), b.step]);
+        const convolution = bind(m, convolving, [mixedOut, V.conv, rows, convolved, conv, b.step]), moved = bind(m, moving, [mixedOut, rows, conv, b.step]);
         const qNorm = bind(m, b.headNorm, [convolved, units, headNorm(m, keyDim, 0, 1e-6 / keyDim, 0), b.step]);
         const kNorm = bind(m, b.headNorm, [convolved, units, headNorm(m, keyDim, keyDim, 1e-6 / keyDim, B * keyHeads), b.step]);
         const ruled = bind(m, rule, [convolved, work, stateOf(place), out, uniform(m, new Uint32Array([keyHeads, valueHeads, keyDim, valueDim, B, stateAt(place), 0, 0])), b.step]);
-        const valueNorm = bind(m, b.headNorm, [out, V.deltaNorm!, headNorm(m, valueDim, place * valueDim, plan.eps, 0), b.step]);
+        const valueNorm = bind(m, b.headNorm, [out, V.deltaNorm, headNorm(m, valueDim, place * valueDim, plan.eps, 0), b.step]);
         const gate = bind(m, swiglu, [z, out, uniform(m, new Uint32Array([read, 0, 0, 0])), b.step]), wout = joins("wout", z);
         // its two matrices of the normed stream, its gates, the convolution and its rows moved on, the l2 norms of q and
         // k, the delta rule over its state, the norm of every value head, z's gate, its matrix out (the last layer's too:
@@ -75,7 +78,7 @@ export const linear: GpuKind = {
           dispatch(pass, b.headNorm, valueNorm, valueHeads, count);
           dispatch(pass, swiglu, gate, Math.ceil(read / 64), count);
           if (last) return true;
-          quantized(quantizeZ!);
+          quantized(qz);
           multiplied(wout);
           return false;
         };
@@ -96,20 +99,23 @@ export const linear: GpuKind = {
           // as floats), wqkv's and wz's of it, the gates, the convolution and its rows moved on by the token, the l2 norms
           // of q and k, the delta rule over the place's state, the norm of every value head, z's gate, the matrix out
           step({ l, place, matrix, plain, joining }) {
-            const g = m.tokens!, b = m.block, W = m.weights, V = W.vectors!;
+            const g = m.tokens, b = m.block, W = m.weights, V = W.vectors, { wqkv, wz, wout } = W.matrices;
+            if (!g || !V || !V.wb || !V.wa || !V.dtBias || !V.decay || !V.conv || !V.deltaNorm || !wqkv || !wz || !wout) {
+              throw new Error("missing linear token weights");
+            }
             const normed = plain(g.xb, g.u.quantizeNormed, plan.dim), gatedZ = plain(t.z, u.quantizeZ, read);
             return [[b.norm, bind(m, b.norm, [g.h, V.attention, g.xb, g.u.norm[l], g.step]), 1, 1], ...normed.quantize,
-              matrix("write", W.matrices.wqkv!.pieces[0].layers[place], normed.input, u.wqkv, mixed, [[5, t.mixed]]),
-              matrix("write", W.matrices.wz!.pieces[0].layers[place], normed.input, u.wz, read, [[5, t.z]]),
-              [gates, bind(m, gates, [g.xb, V.wb!, V.wa!, V.dtBias!, V.decay!, t.work, u.gates[place], g.step]), valueHeads, 1],
-              [convolving, bind(m, convolving, [t.mixed, V.conv!, rows, t.convolved, u.conv[place], g.step]), groups, 1],
+              matrix("write", wqkv.pieces[0].layers[place], normed.input, u.wqkv, mixed, [[5, t.mixed]]),
+              matrix("write", wz.pieces[0].layers[place], normed.input, u.wz, read, [[5, t.z]]),
+              [gates, bind(m, gates, [g.xb, V.wb, V.wa, V.dtBias, V.decay, t.work, u.gates[place], g.step]), valueHeads, 1],
+              [convolving, bind(m, convolving, [t.mixed, V.conv, rows, t.convolved, u.conv[place], g.step]), groups, 1],
               [moving, bind(m, moving, [t.mixed, rows, u.conv[place], g.step]), groups, 1],
               [b.headNorm, bind(m, b.headNorm, [t.convolved, units, u.qNorm, g.step]), keyHeads, 1],
               [b.headNorm, bind(m, b.headNorm, [t.convolved, units, u.kNorm, g.step]), keyHeads, 1],
               [rule, bind(m, rule, [t.convolved, t.work, stateOf(place), t.out, u.rule[place], g.step]), valueHeads, 1],
-              [b.headNorm, bind(m, b.headNorm, [t.out, V.deltaNorm!, u.norm[place], g.step]), valueHeads, 1],
+              [b.headNorm, bind(m, b.headNorm, [t.out, V.deltaNorm, u.norm[place], g.step]), valueHeads, 1],
               [swiglu, bind(m, swiglu, [t.z, t.out, u.read, g.step]), Math.ceil(read / 64), 1],
-              ...gatedZ.quantize, ...joining(V.attentionPost, W.matrices.wout!.pieces[0].layers[place], gatedZ.input, u.wout)] satisfies Pass[];
+              ...gatedZ.quantize, ...joining(V.attentionPost, wout.pieces[0].layers[place], gatedZ.input, u.wout)] satisfies Pass[];
           },
         };
       },
@@ -139,8 +145,13 @@ export const linear: GpuKind = {
           },
           async then({ xn, matmul, vectorOf, rms, behind, off, largest, line }) {
             const rowsAfter = await back(readRows), stateAfter = await back(readState);
-            const mixedOut = matmul("wqkv", xn), z = matmul("wz", xn), wb = vectorOf("wb")!, wa = vectorOf("wa")!, dt = vectorOf("dtBias")!, decays = vectorOf("decay")!;
-            const weights = vectorOf("conv")!, norms = vectorOf("deltaNorm")!;
+            const reqVec = (name: "wb" | "wa" | "dtBias" | "decay" | "conv" | "deltaNorm") => {
+              const vec = vectorOf(name);
+              if (!vec) throw new Error(`missing linear vector ${name}`);
+              return vec;
+            };
+            const mixedOut = matmul("wqkv", xn), z = matmul("wz", xn), wb = reqVec("wb"), wa = reqVec("wa"), dt = reqVec("dtBias"), decays = reqVec("decay");
+            const weights = reqVec("conv"), norms = reqVec("deltaNorm");
             const dot = (w: Float64Array, h: number) => xn.reduce((sum, value, i) => sum + w[h * dim + i] * value, 0);
             const beta = Array.from({ length: valueHeads }, (_, h) => 1 / (1 + Math.exp(-dot(wb, h))));
             const decay = Array.from({ length: valueHeads }, (_, h) => {

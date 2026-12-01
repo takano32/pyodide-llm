@@ -20,7 +20,7 @@ function spread(m: Model, rows: number, perGroup: number): [number, number] {
 // The dispatches of one step in a form: EMBED, the layers (from, to: those of a check), the head (the final norm and
 // the classifier) and SAMPLE, [pipeline, bind group, x, y] each. positions: how many the attention reads at the most
 // (T224: flash_attn_vec's parts a head go by it)
-export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.layers, head = true, embed = true, positions = m.block.cache!.capacity }: { from?: number; to?: number; head?: boolean;
+export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.layers, head = true, embed = true, positions = m.block.cache?.capacity ?? 0 }: { from?: number; to?: number; head?: boolean;
   embed?: boolean; positions?: number } = {}) {
   const { plan } = m, g = m.tokens, W = m.weights, b = m.block, V = W.vectors, P = form.pipes;
   if (!g || !V) throw new Error("GPU token state is not initialized");
@@ -37,8 +37,8 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
     return [pipeline, bindAt(m, pipeline, [[0, w], ...(s ? [[1, s] satisfies Entry] : []), ...input, [3, params], ...output]), ...spread(m, count, rows)];
   };
   // (T271.1: in a rotated basis R of the vector, quantized: ROTATE_QUANTIZE with the signs of its width)
-  const quantize = (x: GPUBuffer, params: GPUBuffer, n: number): Pass => (b.rotate
-    ? [b.rotate.quantize, bindAt(m, b.rotate.quantize, [[0, x], [1, g.xq], [2, g.xs], [3, W.signs![n]], [4, g.u.rotate![n]]]), n / plan.rotated!.block, 1]
+  const quantize = (x: GPUBuffer, params: GPUBuffer, n: number): Pass => (b.rotate && W.signs && g.u.rotate && plan.rotated
+    ? [b.rotate.quantize, bindAt(m, b.rotate.quantize, [[0, x], [1, g.xq], [2, g.xs], [3, W.signs[n]], [4, g.u.rotate[n]]]), n / plan.rotated.block, 1]
     : [b.quantize, bindAt(m, b.quantize, [[0, x], [1, g.xq], [2, g.xs], [3, params], [4, g.step]]), Math.ceil(n / GROUP / 64), 1]);
   // What a matrix reads: { norm, quantize, input }, the dispatches before it (the stream's norm where it is one of its
   // own, the quantizing of DP4A's vector: T175) and its bindings of the vector.
@@ -49,7 +49,7 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
   // (T232, taken: what changes the normed stream before it is quantized, a ternary classifier's outlier channels
   // taken out of it: the norm is then a dispatch of its own whatever the form)
   const normed = (weights: GPUBuffer, bias: GPUBuffer | null | undefined, params: GPUBuffer, floats = !form.dp4a, taken: Pass[] | null = null): Feed => {
-    const apart = (): Pass[] => [[b.norm, bind(m, b.norm, plan.layerNorm ? [g.h, weights, bias!, g.xb, params, g.step] : [g.h, weights, g.xb, params, g.step]), 1, 1], ...(taken ?? [])];
+    const apart = (): Pass[] => [[b.norm, bind(m, b.norm, plan.layerNorm && bias ? [g.h, weights, bias, g.xb, params, g.step] : [g.h, weights, g.xb, params, g.step]), 1, 1], ...(taken ?? [])];
     if (floats) return plan.layerNorm ? { norm: apart(), quantize: [], input: [[2, g.xb]] } : { norm: [], quantize: [], input: [[2, g.h], [4, weights]] };
     if (!form.normApart && !plan.layerNorm && !taken) {
       return { norm: [[P.normQuantize, bindAt(m, P.normQuantize, [[0, g.h], [1, weights], [2, g.xq], [3, g.xs], [4, params], [5, g.step]]), 1, 1]],
@@ -61,78 +61,94 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
   const plain = (x: GPUBuffer, params: GPUBuffer, n: number): Omit<Feed, "norm"> => (form.dp4a ? { quantize: [quantize(x, params, n)], input: [[2, g.xq], [4, g.xs]] } : { quantize: [], input: [[2, x]] });
   // T226: a bias added after a matrix (ADD: Qwen2's of q, k and v as one vector; T154's after o, w1 and w2)
   const added = (to: GPUBuffer, bias: GPUBuffer, shape: GPUBuffer, n: number): Pass => [b.add, bind(m, b.add, [to, bias, shape, g.step]), Math.ceil(n / 64), 1];
-  const biased = (to: GPUBuffer, name: "bo" | "b1" | "b2", l: number) => (V[name] ? [added(to, V[name], g.u.biases![l][name], plan.vectors[name]!.size)] : []);
+  const biased = (to: GPUBuffer, name: "bo" | "b1" | "b2", l: number) => {
+    const vec = V[name], spec = plan.vectors[name];
+    return vec && spec && g.u.biases ? [added(to, vec, g.u.biases[l][name], spec.size)] : [];
+  };
+  const tables = W.tables;
+  if (!tables) throw new Error("missing token tables");
   // (T209: a dispatch a piece of the table, each writing the row where the token is in its rows)
-  const list: Pass[] = !embed ? [] : W.tables!.embedding.map((piece, i): Pass =>
+  const list: Pass[] = !embed ? [] : tables.embedding.map((piece, i): Pass =>
     // (T547.3.6: a table of blocks binds no scales, or (an IQ type) the codebooks there)
     [g.embed, bindAt(m, g.embed, [[0, piece.values], ...(piece.scales ? [[1, piece.scales] satisfies Entry] : []), [2, g.state], [3, g.h], [4, g.u.embed[i]]]), 1, 1]);
   // T226: GPT-2's learned positions: the row of the Step's position added to the embedding's (the CPU's embed())
-  if (embed && W.positions) list.push(added(g.h, W.positions, g.u.positions!, plan.dim));
+  if (embed && W.positions && g.u.positions) list.push(added(g.h, W.positions, g.u.positions, plan.dim));
   // T271.1: the embedding of a rotated basis holds R^-1 of its rows: turned back (UNROTATE)
-  if (embed && b.rotate) list.push([b.rotate.unrotate, bindAt(m, b.rotate.unrotate, [[0, g.h], [1, W.signs![plan.dim]], [2, g.u.rotate![plan.dim]]]), plan.dim / plan.rotated!.block, 1]);
+  if (embed && b.rotate && W.signs && g.u.rotate && plan.rotated) {
+    list.push([b.rotate.unrotate, bindAt(m, b.rotate.unrotate, [[0, g.h], [1, W.signs[plan.dim]], [2, g.u.rotate[plan.dim]]]), plan.dim / plan.rotated.block, 1]);
+  }
   // T334.2: a Gemma 4's inputs of every layer, of the embedded row and the table's rows the CPU read (as a block's: the
   // projection of the stream as it is, then PER_LAYER_INPUTS' norm and the rows added, a layer at a time)
   const pl = g.perLayer;
-  if (embed && pl) {
+  if (embed && pl && b.perLayer && V.perLayerNorm && W.matrices.per_layer_projection) {
     const stream = plain(g.h, g.u.quantizeNormed, plan.dim);
-    list.push(...stream.quantize, matrix("write", W.matrices.per_layer_projection!.pieces[0].layers[0], stream.input, pl.u.project, plan.layers * pl.width, [[5, pl.projected]]),
-      [b.perLayer!.pipeline, bind(m, b.perLayer!.pipeline, [pl.projected, V.perLayerNorm!, pl.rows, pl.inputs, pl.u.norm, g.step]), plan.layers, 1]);
+    list.push(...stream.quantize, matrix("write", W.matrices.per_layer_projection.pieces[0].layers[0], stream.input, pl.u.project, plan.layers * pl.width, [[5, pl.projected]]),
+      [b.perLayer.pipeline, bind(m, b.perLayer.pipeline, [pl.projected, V.perLayerNorm, pl.rows, pl.inputs, pl.u.norm, g.step]), plan.layers, 1]);
   }
   const gated = Boolean(W.matrices.w3);
   // (T334.1: a matrix of a stack of some layers at the layer's place in it, a Gemma 4's; else at the layer)
-  const held = (name: TensorName, l: number) => W.matrices[name]!.pieces[0].layers[plan.matrices[name]!.at?.[l] ?? l];
+  const held = (name: TensorName, l: number) => {
+    const mat = W.matrices[name], spec = plan.matrices[name];
+    if (!mat || !spec) throw new Error(`missing matrix ${name}`);
+    return mat.pieces[0].layers[spec.at?.[l] ?? l];
+  };
   for (let l = from; l < to; l++) {
     // (T545.2: a matrix of the layers of a kind, an LFM2's, at the layer's place among them: an attending layer's keys
     // and values too; every layer's place where there is one kind)
     // (T334.2: and the FFN of the layer's width, a Gemma 4's wider one's of the stacks named _double)
-    const place = plan.places[l], double = plan.shapes[l]?.double ?? false, hidden = double ? plan.matrices.w1_double!.rows : plan.hidden;
+    const place = plan.places[l], double = plan.shapes[l]?.double ?? false, hidden = double && plan.matrices.w1_double ? plan.matrices.w1_double.rows : plan.hidden;
     const attention = normed(V.attention, V.attentionBias, g.u.norm[l]), ffn = normed(V.ffn, V.ffnBias, g.u.norm[l]);
     const activated = plain(g.gate, g.u.quantizeGate[hidden], hidden);
     // T261.4.2: what joins the stream after a matrix: added on its write, or (a Gemma 3's norm behind it) written as it
     // is into xb, which nothing reads by then, and normed into the stream there (RMSNORM_ADD, as a prompt's block)
-    const joining = (post: GPUBuffer | undefined, held: Held, input: Entry[], params: GPUBuffer): Pass[] => (post
-      ? [matrix("write", held, input, params, plan.dim, [[5, g.xb]]), [b.normAdd!, bind(m, b.normAdd!, [g.xb, post, g.h, g.u.norm[l], g.step]), 1, 1]]
+    const joining = (post: GPUBuffer | undefined, held: Held, input: Entry[], params: GPUBuffer): Pass[] => (post && b.normAdd
+      ? [matrix("write", held, input, params, plan.dim, [[5, g.xb]]), [b.normAdd, bind(m, b.normAdd, [g.xb, post, g.h, g.u.norm[l], g.step]), 1, 1]]
       : [matrix("add", held, input, params, plan.dim, [[5, g.h]])]);
     // T568.2: the layer's kind's dispatches (gpu/kinds.ts), from the stream as it is (the kind norms it: attention.norm and
     // quantize, or a dispatch of its own) to what joins it
-    list.push(...g.kinds[plan.kinds[l]]!.step({ l, place, matrix, plain, joining, normed: attention, ffnNorm: ffn.norm, biased, positions,
+    const kind = g.kinds[plan.kinds[l]];
+    if (!kind) throw new Error(`missing token kind ${plan.kinds[l]}`);
+    list.push(...kind.step({ l, place, matrix, plain, joining, normed: attention, ffnNorm: ffn.norm, biased, positions,
       bindAt: (pipeline, entries) => bindAt(m, pipeline, entries) }));
     list.push(
       ...(plan.parallel ? [] : ffn.norm), ...ffn.quantize,
       // gate and up as one matrix with SwiGLU on its write; or (T154: no gate) w1, its bias and GELU; or (T547.3.2) gate
       // and up apart, of two packings, each written as it is and joined by the prompt's SWIGLU (GEGLU)
-      ...(g.up ? [matrix("glu", W.matrices.w1!.pieces[0].layers[l], ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]),
-        matrix("glu", W.matrices.w3!.pieces[0].layers[l], ffn.input, g.u.gateUp[l], hidden, [[5, g.up]]),
+      ...(g.up ? [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]),
+        matrix("glu", held("w3", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.up]]),
         [b.activation, bind(m, b.activation, [g.gate, g.up, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]
       : gated ? [matrix("glu", W.joined[l][double ? "gateUpDouble" : "gateUp"], ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]])]
-        : [matrix("glu", W.matrices.w1!.pieces[0].layers[l], ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]), ...biased(g.gate, "b1", l),
+        : [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]), ...biased(g.gate, "b1", l),
           [b.activation, bind(m, b.activation, [g.gate, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]),
       ...activated.quantize, ...joining(V.ffnPost, held(double ? "w2_double" : "w2", l), activated.input, g.u.down[hidden]), ...biased(g.h, "b2", l));
     // T334.2: a Gemma 4's input of the layer, after the FFN as a block's (block.ts) and the CPU's (forward/perlayer.ts):
     // gelu(gate · the stream) times the layer's slice of the inputs (the prompt's GEGLU), projected back into xb and its
     // norm added to the stream (RMSNORM_ADD); then its number of the layer (the prompt's SCALE)
-    if (pl) {
+    if (pl && b.normAdd && V.plePost) {
       const stream = plain(g.h, g.u.quantizeNormed, plan.dim), gate = plain(pl.gate, pl.u.quantize, pl.width);
       list.push(...stream.quantize, matrix("write", held("ple_gate", l), stream.input, pl.u.gate, pl.width, [[5, pl.gate]]),
         [b.activation, bind(m, b.activation, [pl.gate, { buffer: pl.inputs, offset: l * pl.stride * pl.width * 4, size: pl.width * 4 }, pl.u.size, g.step]), Math.ceil(pl.width / 64), 1],
         ...gate.quantize, matrix("write", held("ple_proj", l), gate.input, pl.u.back, plan.dim, [[5, g.xb]]),
-        [b.normAdd!, bind(m, b.normAdd!, [g.xb, V.plePost!, g.h, g.u.norm[l], g.step]), 1, 1]);
+        [b.normAdd, bind(m, b.normAdd, [g.xb, V.plePost, g.h, g.u.norm[l], g.step]), 1, 1]);
     }
-    if (g.u.scales) list.push([b.scale!, bind(m, b.scale!, [g.h, V.layerScale!, g.u.scales[l], g.step]), Math.ceil(plan.dim / 64), 1]);
+    if (g.u.scales && b.scale && V.layerScale) list.push([b.scale, bind(m, b.scale, [g.h, V.layerScale, g.u.scales[l], g.step]), Math.ceil(plan.dim / 64), 1]);
   }
   if (head) {
+    if (!W.finalNorm || !plan.tokens) throw new Error("missing token head state");
+    const classifierPacking = plan.tokens.classifier.packing;
     // T232: a ternary classifier's outlier channels go out of the normed stream before it is quantized (TAKE_OUTLIERS),
     // and their columns are added to the piece's logits after its matrix (TERNARY_COLUMNS), as the CPU has them
-    const take: Pass[] | null = g.take ? [[g.take, bind(m, g.take, [g.xb, g.picked!, g.u.take!]), 1, 1]] : null;
-    const final = normed(W.finalNorm!, W.finalBias, g.u.final, !form.dp4a || floatHead(m), take);
+    const take: Pass[] | null = g.take && g.picked && g.u.take ? [[g.take, bind(m, g.take, [g.xb, g.picked, g.u.take]), 1, 1]] : null;
+    const final = normed(W.finalNorm, W.finalBias, g.u.final, !form.dp4a || floatHead(m), take);
     const logitsOf = (piece: TablePiece) => ({ buffer: g.logits, offset: piece.first * 4, size: piece.rows * 4 });
     list.push(...final.norm, ...final.quantize,
       // (T209: a piece at a time into its range of the logits: its first row is where the device binds, piecesOf)
       // (T547.3.6: a classifier of blocks by its type's pipeline)
-      ...W.tables!.classifier.flatMap((piece, i): Pass[] => [matrix("classifier", [piece.values, piece.scales, plan.tokens!.classifier.packing], final.input, g.u.classifier[i], piece.rows, [[5, logitsOf(piece)]]),
-        ...(take ? [[g.columns!, bind(m, g.columns!, [piece.values, piece.scales!, g.picked!, logitsOf(piece), g.u.columns![i]]), ...spread(m, piece.rows, 256)]] satisfies Pass[] : [])]),
+      ...tables.classifier.flatMap((piece, i): Pass[] => [matrix("classifier", [piece.values, piece.scales, classifierPacking], final.input, g.u.classifier[i], piece.rows, [[5, logitsOf(piece)]]),
+        ...(take && g.columns && piece.scales && g.picked && g.u.columns
+          ? [[g.columns, bind(m, g.columns, [piece.values, piece.scales, g.picked, logitsOf(piece), g.u.columns[i]]), ...spread(m, piece.rows, 256)]] satisfies Pass[] : [])]),
       // (T334.2: a Gemma 4's logits capped, as the CPU caps them before it samples)
-      ...(g.softcap ? [[g.softcap, bind(m, g.softcap, [g.logits, g.u.softcap!]), Math.min(Math.ceil(g.vocab / 64), m.device.limits.maxComputeWorkgroupsPerDimension), 1]] satisfies Pass[] : []),
+      ...(g.softcap && g.u.softcap ? [[g.softcap, bind(m, g.softcap, [g.logits, g.u.softcap]), Math.min(Math.ceil(g.vocab / 64), m.device.limits.maxComputeWorkgroupsPerDimension), 1]] satisfies Pass[] : []),
       [g.sample, bindAt(m, g.sample, [[0, g.logits], [1, g.probs], [2, g.order], [3, g.state], [4, g.chosen], [5, g.randoms], [6, g.settings]]), 1, 1]);
   }
   return list;
@@ -141,11 +157,17 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
 // then); T224: one a count of the attention's parts a head (flash_attn_vec's nwg goes by the positions)
 // (T334.2's review: the counts of every size of heads the layers have, a Gemma 4's narrow and wide: each its own nwg)
 export function tokenStep(m: Model, form: TokenForm, positions: number) {
-  const a = m.tokenAttention!.attention, { cache } = m.block;
+  const ta = m.tokenAttention, { cache } = m.block;
+  if (!ta) throw new Error("missing token attention");
+  const a = ta.attention;
   const parts = a.tiles ? "" : Object.values(a.sizes).map(({ shape }) => flashVecSplits(shape, positions)).join(" ");
   if (form.steps?.cache !== cache) form.steps = { cache, lists: new Map() };
-  if (!form.steps.lists.has(parts)) form.steps.lists.set(parts, tokenPass(m, form, { positions }));
-  return form.steps.lists.get(parts)!;
+  let passes = form.steps.lists.get(parts);
+  if (!passes) {
+    passes = tokenPass(m, form, { positions });
+    form.steps.lists.set(parts, passes);
+  }
+  return passes;
 }
 // count steps of the dispatches from the state given (with the settings and a random number a step), in one
 // submission, and read back: the ids and the state's words, and (keep) the keys and values of the positions pos to
@@ -158,10 +180,12 @@ export function tokenStep(m: Model, form: TokenForm, positions: number) {
 // (T334.2: each layer's of its own heads, in a place of the widest's, a Gemma 4's: kv[side][l] holds its count positions
 // of its own width, and nothing of a layer that reads another's keys and values)
 export async function runTokens(m: Model, dispatches: Pass[], { count, pos, state, settings, randoms, keep = false, extra }: Run) {
-  const { device, plan } = m, g = m.tokens!, { cache, states } = m.block, kvRow = plan.kvHeads * widestHead(plan) * 2, idsBytes = idsBytesOf(g.most);
+  const { device, plan } = m, g = m.tokens, { cache, states } = m.block;
+  if (!g || !cache) throw new Error("missing token buffers or cache");
+  const kvRow = plan.kvHeads * widestHead(plan) * 2, idsBytes = idsBytesOf(g.most);
   const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : (plan.shapes[attending[p]].kvHeads ?? plan.kvHeads) * plan.shapes[attending[p]].head * 2);
-  const layers = cache!.keys.length, stateBytes = keep && !m.plan.direct ? m.block.stateBytes : 0, stateAt = idsBytes + STATE_BYTES + 2 * layers * g.most * kvRow;
-  if (pos + count > cache!.capacity) throw new Error(`positions to ${pos + count} are past the GPU's cache`);
+  const layers = cache.keys.length, stateBytes = keep && !m.plan.direct ? m.block.stateBytes : 0, stateAt = idsBytes + STATE_BYTES + 2 * layers * g.most * kvRow;
+  if (pos + count > cache.capacity) throw new Error(`positions to ${pos + count} are past the GPU's cache`);
   device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
   device.queue.writeBuffer(g.state, 0, state);
@@ -190,14 +214,15 @@ export async function runTokens(m: Model, dispatches: Pass[], { count, pos, stat
     for (let l = 0; l < layers; l++) {
       const own = rowOf(l);
       if (!own) continue;
-      encoder.copyBufferToBuffer(cache!.keys[l], pos * own, g.readback, kvAt + l * g.most * kvRow, count * own);
-      encoder.copyBufferToBuffer(cache!.values[l], pos * own, g.readback, kvAt + (layers + l) * g.most * kvRow, count * own);
+      encoder.copyBufferToBuffer(cache.keys[l], pos * own, g.readback, kvAt + l * g.most * kvRow, count * own);
+      encoder.copyBufferToBuffer(cache.values[l], pos * own, g.readback, kvAt + (layers + l) * g.most * kvRow, count * own);
     }
   }
   extra?.(encoder);
   device.queue.submit([encoder.finish()]);
   const invalid = await device.popErrorScope(), full = await device.popErrorScope();
-  if (invalid || full) throw new Error(`the GPU refused a token (${(invalid ?? full)!.message})`);
+  const error = invalid ?? full;
+  if (error) throw new Error(`the GPU refused a token (${error.message})`);
   await g.readback.mapAsync(MAP_READ);
   try {
     const words = new Uint32Array(g.readback.getMappedRange(0, idsBytes + STATE_BYTES).slice(0));

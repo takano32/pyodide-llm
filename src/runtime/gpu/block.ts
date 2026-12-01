@@ -168,8 +168,12 @@ async function prepare(m: Model) {
   // T568.2: what each kind of the model's layers makes of a block (T545: an LFM2's convolution layers'; T271.2: a
   // Qwen3.5's linear-attention layers', and the gate of its attending layers' output)
   const kinds: Block["kinds"] = {};
-  for (const kind of present) kinds[kind] = await GPU_KINDS[kind].block(m);
-  const states = present.flatMap((kind) => kinds[kind]!.states);
+  const states: Block["states"] = [];
+  for (const kind of present) {
+    const made = await GPU_KINDS[kind].block(m);
+    kinds[kind] = made;
+    states.push(...made.states);
+  }
   const stateBytes = states.reduce((sum, { bytes }) => sum + bytes, 0);
   // (the attending layers' keys and values, then the state of the layers that keep one: T545; T271.4: none of it on the
   // GPU alone, whose state stays here, and whose keys and values come back for the tests alone)
@@ -184,15 +188,19 @@ async function prepare(m: Model) {
   for (const { head, kvHeads = plan.kvHeads, turned } of plan.shapes) {
     if (!ropes.has(`${head} ${kvHeads} ${turned}`)) ropes.set(`${head} ${kvHeads} ${turned}`, uniform(m, new Uint32Array([plan.heads, kvHeads, head, turned])));
   }
-  const ropeOf = (l: number) => ropes.get(`${plan.shapes[l].head} ${(plan.shapes[l].kvHeads ?? plan.kvHeads)} ${plan.shapes[l].turned}`)!;
+  const ropeOf = (l: number) => {
+    const got = ropes.get(`${plan.shapes[l].head} ${(plan.shapes[l].kvHeads ?? plan.kvHeads)} ${plan.shapes[l].turned}`);
+    if (!got) throw new Error(`missing rope uniform for layer ${l}`);
+    return got;
+  };
   const hidden = uniform(m, new Uint32Array([plan.hidden, 0, 0, 0]));
-  const activationGroup = bind(m, activation, gated ? [gate, up!, hidden, step] : [gate, hidden, step]);
+  const activationGroup = bind(m, activation, gated && up ? [gate, up, hidden, step] : [gate, hidden, step]);
   // QUANTIZE of the inputs the matrices read: xb (the norm's, dim wide; the attention's, heads × headSize wide, which
   // is not dim where the heads are of another size, T153) and gate (SwiGLU's)
   // (T271.1: in a rotated basis R of them, a workgroup a block of a token: the signs of their width)
-  const quantizing = (from: GPUBuffer, n: number): Quantizing => (rotate
-    ? { pipeline: rotate.quantize, group: bind(m, rotate.quantize, [from, xq, xs, m.weights.signs![n], uniform(m, new Uint32Array([n, n, plan.rotated!.block, 0]))]),
-      x: n / plan.rotated!.block }
+  const quantizing = (from: GPUBuffer, n: number): Quantizing => (rotate && m.weights.signs && plan.rotated
+    ? { pipeline: rotate.quantize, group: bind(m, rotate.quantize, [from, xq, xs, m.weights.signs[n], uniform(m, new Uint32Array([n, n, plan.rotated.block, 0]))]),
+      x: n / plan.rotated.block }
     : { pipeline: quantize, group: bind(m, quantize, [from, xq, xs, uniform(m, new Uint32Array([n, n, 0, 0])), step]), x: Math.ceil(n / GROUP / 64) });
   const quantizeXb = quantizing(xb, plan.dim);
   // (T334.1: of each size of heads the layers have)
@@ -209,18 +217,22 @@ async function prepare(m: Model) {
     // type's codebooks there)
     const embedded = tablesOf(plan).embedding.packing;
     const rowsCode = isBlock(embedded) ? ENGINE.embedBlocks({ weights: embedded, rows: true }) : asTernary(embedded) ? ENGINE.EMBED_ROWS_TERNARY : ENGINE.EMBED_ROWS;
-    embedRows = await within(validated(m, () => pipelineOf(m, rowsCode)), "compiling the embedding's rows");
-    ids = buffer(m, B * 4, STORAGE | COPY_DST);
-    embedGroups = m.weights.tables!.embedding.map((piece) => bind(m, embedRows!,
-      [piece.values, piece.scales, ids!, x, uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))]));
+    const embedPipeline = await within(validated(m, () => pipelineOf(m, rowsCode)), "compiling the embedding's rows");
+    const idsBuf = buffer(m, B * 4, STORAGE | COPY_DST);
+    embedRows = embedPipeline;
+    ids = idsBuf;
+    const tables = m.weights.tables;
+    if (!tables) throw new Error("missing embedding tables");
+    embedGroups = tables.embedding.map((piece) => bind(m, embedPipeline,
+      [piece.values, piece.scales, idsBuf, x, uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))]));
   }
   // T294: GPT-2's learned positions added to the embedded rows on the GPU alone (as tokens.ts adds a single token's)
   const positionsBias: Added | undefined = plan.direct && m.weights.positions
     ? { group: bind(m, add, [x, m.weights.positions, uniform(m, new Uint32Array([plan.dim, 0, plan.dim, 0])), step]), x: Math.ceil(plan.dim / 64) }
     : undefined;
   // (T271.1: the embedding of a rotated basis holds R^-1 of its rows: turned back here, where the GPU embeds them)
-  const unrotateRows = plan.direct && rotate ? { pipeline: rotate.unrotate, group: bind(m, rotate.unrotate, [x, m.weights.signs![plan.dim],
-    uniform(m, new Uint32Array([plan.dim, plan.dim, plan.rotated!.block, 0]))]), x: plan.dim / plan.rotated!.block } : null;
+  const unrotateRows = plan.direct && rotate && m.weights.signs && plan.rotated ? { pipeline: rotate.unrotate, group: bind(m, rotate.unrotate, [x, m.weights.signs[plan.dim],
+    uniform(m, new Uint32Array([plan.dim, plan.dim, plan.rotated.block, 0]))]), x: plan.dim / plan.rotated.block } : null;
   // T334.1: a Gemma 4's heads of v normed by weights of ones, its inputs of every layer and its number of a layer
   let ones: GPUBuffer | null = null;
   if (plan.valueNorm) {
@@ -230,12 +242,14 @@ async function prepare(m: Model) {
   const width = plan.perLayer?.width ?? 0;
   let perLayer: Block["perLayer"] = null;
   if (width) {
+    const perLayerNorm = m.weights.vectors?.perLayerNorm;
+    if (!perLayerNorm) throw new Error("missing perLayerNorm vector");
     const rows = buffer(m, B * plan.layers * width * 4, STORAGE | COPY_DST), projected = buffer(m, B * plan.layers * width * 4);
     const inputs = buffer(m, plan.layers * B * width * 4), gate = buffer(m, B * width * 4);
     const pipeline = await within(pipelineOf(m, ENGINE.PER_LAYER_INPUTS), "the inputs of every layer");
     const shape = perLayerParams(width, B, plan.eps);
     perLayer = { rows, projected, inputs, gate, quantizeStream: quantizing(x, plan.dim), quantizeGate: quantizing(gate, width), pipeline,
-      group: bind(m, pipeline, [projected, m.weights.vectors!.perLayerNorm!, rows, inputs, uniform(m, shape), step]), project: null };
+      group: bind(m, pipeline, [projected, perLayerNorm, rows, inputs, uniform(m, shape), step]), project: null };
   }
   const scale = plan.vectors.layerScale ? await within(pipelineOf(m, ENGINE.SCALE), "the layers' number") : null;
   m.block = { norm, headNorm, add, rope, activation, quantize, normAdd: normAdd ?? null, x, xb, q, k, v, gate, up, ffnInput, xq, xs, angles, anglesLocal, step,
@@ -269,32 +283,39 @@ function bindLayers(m: Model) {
     // (T334.1: or at its place in the matrix's stack, where the caller says it)
     const product = (name: TensorName, from: GPUBuffer, to: GPUBuffer, add = false, at = plan.matrices[name]?.at?.[l] ?? index(plan.matrices[name]?.of)) => productGroups(m, form, name, at, from, to, add);
     const normBound = normShape(m, plan.dim, l * plan.dim, plan.eps);
-    const added = (to: GPUBuffer, name: keyof Vectors) => V[name] && { group: bind(m, b.add, [to, V[name], uniform(m, new Uint32Array([plan.vectors[name]!.size, index(plan.vectors[name]!.of) * plan.vectors[name]!.size, 0, 0])), b.step]),
-      x: Math.ceil(plan.vectors[name]!.size / 64) };
+    const added = (to: GPUBuffer, name: keyof Vectors) => {
+      const vec = V[name], spec = plan.vectors[name];
+      return vec && spec ? { group: bind(m, b.add, [to, vec, uniform(m, new Uint32Array([spec.size, index(spec.of) * spec.size, 0, 0])), b.step]), x: Math.ceil(spec.size / 64) } : undefined;
+    };
     // T154: LayerNorm reads its bias from the same place in its own buffer
-    const normed = (weight: "attention" | "ffn", bias: "attentionBias" | "ffnBias", out: GPUBuffer) => bind(m, b.norm, plan.layerNorm ? [b.x, V[weight], V[bias]!, out, normBound, b.step]
-      : [b.x, V[weight], out, normBound, b.step]);
+    const normed = (weight: "attention" | "ffn", bias: "attentionBias" | "ffnBias", out: GPUBuffer) => {
+      const bVec = V[bias];
+      return bind(m, b.norm, plan.layerNorm && bVec ? [b.x, V[weight], bVec, out, normBound, b.step] : [b.x, V[weight], out, normBound, b.step]);
+    };
     // T261.4: the norm of what joins the stream (from), added to it (a Gemma 3's: the output of the step's matrix out,
     // and of w2, written apart into gate and xb, which nothing reads by then)
-    const post = (name: keyof Vectors, from: GPUBuffer) => (V[name] ? bind(m, b.normAdd!, [from, V[name], b.x, normBound, b.step]) : null);
+    const post = (name: keyof Vectors, from: GPUBuffer) => (V[name] && b.normAdd ? bind(m, b.normAdd, [from, V[name], b.x, normBound, b.step]) : null);
     // (the step's matrix out: added to the stream, or written into gate for the norm behind it)
     const out = (name: TensorName, from: GPUBuffer, at?: number) => (V.attentionPost ? product(name, from, b.gate, false, at) : product(name, from, b.x, true, at));
+    const kind = b.kinds[plan.kinds[l]];
+    if (!kind) throw new Error(`missing block kind ${plan.kinds[l]}`);
+    const perLayerPlan = plan.perLayer, plePost = b.perLayer ? post("plePost", b.xb) : null;
     layers.push({
       // T568.2: the layer's kind's step (gpu/kinds.ts)
-      step: b.kinds[plan.kinds[l]]!.layer({ l, place, product, out, added }),
+      step: kind.layer({ l, place, product, out, added }),
       attentionNorm: normed("attention", "attentionBias", b.xb), attentionPost: post("attentionPost", b.gate),
       ffnNorm: normed("ffn", "ffnBias", b.ffnInput),
       gate: product("w1", b.ffnInput, b.gate), gateBias: added(b.gate, "b1"),
-      up: m.weights.matrices.w3 ? product("w3", b.ffnInput, b.up!) : null,
+      up: m.weights.matrices.w3 && b.up ? product("w3", b.ffnInput, b.up) : null,
       down: V.ffnPost ? product("w2", b.gate, b.xb) : product("w2", b.gate, b.x, true), downBias: added(b.x, "b2"), ffnPost: post("ffnPost", b.xb),
       // T334.1: a Gemma 4's input of the layer: gelu(gate · the stream) times its slice of the inputs, projected back into
       // xb and its norm added to the stream; and its number of the layer
-      perLayer: b.perLayer && {
+      perLayer: b.perLayer && perLayerPlan && plePost ? {
         gate: product("ple_gate", b.x, b.perLayer.gate),
-        activation: bind(m, b.activation, [b.perLayer.gate, { buffer: b.perLayer.inputs, offset: l * plan.batch * plan.perLayer!.width * 4, size: plan.batch * plan.perLayer!.width * 4 },
-          uniform(m, new Uint32Array([plan.perLayer!.width, 0, 0, 0])), b.step]),
-        projection: product("ple_proj", b.perLayer.gate, b.xb), post: post("plePost", b.xb)! },
-      scale: b.scale && bind(m, b.scale, [b.x, V.layerScale!, uniform(m, new Uint32Array([plan.dim, l, 0, 0])), b.step]),
+        activation: bind(m, b.activation, [b.perLayer.gate, { buffer: b.perLayer.inputs, offset: l * plan.batch * perLayerPlan.width * 4, size: plan.batch * perLayerPlan.width * 4 },
+          uniform(m, new Uint32Array([perLayerPlan.width, 0, 0, 0])), b.step]),
+        projection: product("ple_proj", b.perLayer.gate, b.xb), post: plePost } : null,
+      scale: b.scale && V.layerScale ? bind(m, b.scale, [b.x, V.layerScale, uniform(m, new Uint32Array([plan.dim, l, 0, 0])), b.step]) : null,
     });
   }
   m.block.layers = layers;
@@ -334,16 +355,19 @@ function grow(m: Model, needed: number) {
   // T334.1: and for each size of heads, a Gemma 4's two)
   const windows = new Map<string, GPUBuffer>();
   const attentionParams = (window: number, head: number, kvHeads: number) => {
-    if (!windows.has(`${window} ${head} ${kvHeads}`)) {
-      windows.set(`${window} ${head} ${kvHeads}`, uniform(m, flashParams(plan.heads, kvHeads, head, window), cache.owned));
+    const key = `${window} ${head} ${kvHeads}`;
+    let got = windows.get(key);
+    if (!got) {
+      got = uniform(m, flashParams(plan.heads, kvHeads, head, window), cache.owned);
+      windows.set(key, got);
     }
-    return windows.get(`${window} ${head} ${kvHeads}`)!;
+    return got;
   };
   // (T545: an attending layer's by its place p, its layer l's window, tables and RoPE; T334.1: and its heads', whose
   // attention is the one of their size)
   for (const [p, l] of attending.entries()) {
     // (T261.4: a local layer turned by the angles of its own tables)
-    const angles = plan.local.includes(l) ? b.anglesLocal! : b.angles, { head, kvHeads = plan.kvHeads } = plan.shapes[l];
+    const angles = (plan.local.includes(l) && b.anglesLocal) ? b.anglesLocal : b.angles, { head, kvHeads = plan.kvHeads } = plan.shapes[l];
     cache.rope.push(bind(m, b.rope, [b.q, b.k, b.v, cache.keys[p], cache.values[p], angles, b.ropeOf(l), b.step]));
     cache.attention.push(bind(m, m.forms.attention.pipelines[head], [b.q, cache.keys[p], cache.values[p], b.xb, attentionParams(plan.windows[l] ?? 0, head, kvHeads), b.step]));
   }
@@ -354,7 +378,7 @@ function grow(m: Model, needed: number) {
 
 // the cache grown where it does not hold positions yet (a block's, a step's, a check's)
 function roomFor(m: Model, positions: number) {
-  if (positions > m.block.cache!.capacity) grow(m, positions);
+  if (!m.block.cache || positions > m.block.cache.capacity) grow(m, positions);
 }
 // T152: the keys and values of positions from to pos - 1 up from forward.ts's cache (cache: where each attending layer's
 // are in the shared memory and the bytes of a position there; half: float16 as here, else float32, narrowed on the way
@@ -364,7 +388,9 @@ function roomFor(m: Model, positions: number) {
 // its own heads (a place's own bytes of a position there), and none of a layer that reads another's keys and values (a
 // Gemma 4's: the CPU keeps none of its own, and the GPU's are those of the layer it reads, which went up with it)
 function keysIn(m: Model, cache: Sent, from: number, pos: number) {
-  const { plan } = m, { keys, values } = m.block.cache!, attending = attendingOf(plan);
+  const { plan } = m, blockCache = m.block.cache, attending = attendingOf(plan);
+  if (!blockCache) throw new Error("missing block cache");
+  const { keys, values } = blockCache;
   cache.places.forEach((place, p) => {
     const { head, kvHeads = plan.kvHeads, kept } = plan.shapes[attending[p]], kvDim = kvHeads * head, kvRow = kvDim * 2;
     const first = place.ring ? Math.max(from, pos - place.ring) : from, slot = place.ring ? first % place.ring : first;
@@ -414,7 +440,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   // those floats (T155: not a view of the whole of a 64-bit memory of some GB for every block)
   const floats = (address: number, n: number) => new Float32Array(m.memory.buffer, address, n);
   // (T210: on the GPU alone, the tokens themselves, embedded here; token 0 where it is timed)
-  if (plan.direct) device.queue.writeBuffer(ids!, 0, Uint32Array.from({ length: count }, (_, t) => (timing ? 0 : tokens![t])));
+  if (plan.direct && ids) device.queue.writeBuffer(ids, 0, Uint32Array.from({ length: count }, (_, t) => (timing ? 0 : (tokens?.[t] ?? 0))));
   else if (timing) rows.fill(0);
   else rows.set(floats(plan.rows, count * plan.dim));
   // (T154: GPT-2 turns nothing and has no tables)
@@ -432,16 +458,18 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   }
   // (T334.1: a Gemma 4's rows of the table of every layer's inputs, as the CPU read them for the block's tokens; zeros
   // where it is timed)
-  const tableRows = perLayer && (timing ? new Float32Array(count * plan.layers * plan.perLayer!.width) : floats(plan.perLayer!.inputs, count * plan.layers * plan.perLayer!.width));
+  const perLayerPlan = plan.perLayer;
+  const tableRows = perLayer && perLayerPlan ? (timing ? new Float32Array(count * plan.layers * perLayerPlan.width) : floats(perLayerPlan.inputs, count * plan.layers * perLayerPlan.width)) : null;
   device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
   if (!plan.direct) device.queue.writeBuffer(x, 0, rows, 0, count * plan.dim);
   device.queue.writeBuffer(angles, 0, turns, 0, count * head);
-  if (anglesLocal) device.queue.writeBuffer(anglesLocal, 0, turnsLocal!, 0, count * headLocal);
-  if (perLayer) device.queue.writeBuffer(perLayer.rows, 0, tableRows!);
+  if (anglesLocal && turnsLocal) device.queue.writeBuffer(anglesLocal, 0, turnsLocal, 0, count * headLocal);
+  if (perLayer && tableRows) device.queue.writeBuffer(perLayer.rows, 0, tableRows);
   device.queue.writeBuffer(step, 0, new Uint32Array([count, pos, 0, 0]));
   roomFor(m, pos + count);
-  const encoder = device.createCommandEncoder(), form = m.forms.form!;
+  const encoder = device.createCommandEncoder(), form = m.forms.form;
+  if (!form || !layers) throw new Error("block form or layers not initialized");
   // T545: the rows the convolution layers go on from (T271.2: and the linear-attention layers' states and rows)
   stateIn(m, encoder, pos, fresh);
   const pass = encoder.beginComputePass();
@@ -450,23 +478,23 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   const quantized = (input: Quantizing) => form.packed && dispatch(pass, input.pipeline, input.group, input.x, count);
   // a bias added to a matrix's output (T153: Qwen2's q, k and v; T154: GPT-2's and GPT-NeoX's every matrix's)
   const biased = (bias: Added | undefined) => bias && dispatch(pass, add, bias.group, bias.x, count);
-  embedGroups?.forEach((group) => dispatch(pass, embedRows!, group, 1, count));
+  if (embedRows) embedGroups?.forEach((group) => dispatch(pass, embedRows, group, 1, count));
   biased(positionsBias);
   if (unrotateRows) dispatch(pass, unrotateRows.pipeline, unrotateRows.group, unrotateRows.x, count);
   // (T334.1: a Gemma 4's inputs of every layer, of the embedded rows and the table's)
-  if (perLayer) {
+  if (perLayer && perLayer.project) {
     quantized(perLayer.quantizeStream);
-    multiplied(perLayer.project!);
+    multiplied(perLayer.project);
     dispatch(pass, perLayer.pipeline, perLayer.group, plan.layers, count);
   }
   for (let l = 0; l < plan.blockLayers; l++) {
-    const layer = layers![l];
+    const layer = layers[l];
     dispatch(pass, norm, layer.attentionNorm, 1, count);
     quantized(quantizeXb);
     // T568.2: the layer's kind's step (gpu/kinds.ts), which the last layer ends the block in
     const running = { pass, count, last: l === plan.blockLayers - 1, multiplied, quantized, biased, ffnNorm: () => dispatch(pass, norm, layer.ffnNorm, 1, count) };
     if (layer.step(running)) break;
-    if (layer.attentionPost) dispatch(pass, normAdd!, layer.attentionPost, 1, count);
+    if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
     if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
     quantized(quantizeFfn);
     multiplied(layer.gate);
@@ -476,24 +504,25 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
     quantized(quantizeGate);
     multiplied(layer.down);
     biased(layer.downBias);
-    if (layer.ffnPost) dispatch(pass, normAdd!, layer.ffnPost, 1, count);
+    if (layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
     // T334.1: a Gemma 4's input of the layer (after the FFN, as the CPU's perLayer.ts), then its number
-    if (layer.perLayer) {
-      quantized(perLayer!.quantizeStream);
+    if (layer.perLayer && perLayer && perLayerPlan && normAdd) {
+      quantized(perLayer.quantizeStream);
       multiplied(layer.perLayer.gate);
-      dispatch(pass, activation, layer.perLayer.activation, Math.ceil(plan.perLayer!.width / 64), count);
-      quantized(perLayer!.quantizeGate);
+      dispatch(pass, activation, layer.perLayer.activation, Math.ceil(perLayerPlan.width / 64), count);
+      quantized(perLayer.quantizeGate);
       multiplied(layer.perLayer.projection);
-      dispatch(pass, normAdd!, layer.perLayer.post, 1, count);
+      dispatch(pass, normAdd, layer.perLayer.post, 1, count);
     }
-    if (layer.scale) dispatch(pass, scale!, layer.scale, Math.ceil(plan.dim / 64), count);
+    if (layer.scale && scale) dispatch(pass, scale, layer.scale, Math.ceil(plan.dim / 64), count);
   }
   pass.end();
   // (T210: a model on the GPU alone keeps them there: nothing comes back)
   if (!plan.direct) keysOut(m, encoder, pos, count);
   device.queue.submit([encoder.finish()]);
   const invalid = await device.popErrorScope(), full = await device.popErrorScope();
-  if (invalid || full) throw new Error(`the GPU refused a block (${(invalid ?? full)!.message})`);
+  const error = invalid ?? full;
+  if (error) throw new Error(`the GPU refused a block (${error.message})`);
   if (plan.direct) await device.queue.onSubmittedWorkDone();
   else await keysBack(m, () => !timing && wanted());
 }
@@ -502,13 +531,14 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
 // them the state of the layers that keep one, as the block left it (T271.2: as it goes up: stateIn)
 function keysOut(m: Model, encoder: GPUCommandEncoder, pos: number, count: number) {
   const { plan } = m, { cache, readback, states } = m.block, B = plan.batch, row = plan.kvHeads * widestHead(plan) * 2, attending = attendingOf(plan), layers = attending.length;
+  if (!cache) throw new Error("missing block cache");
   // (T334.1: a layer's positions of its own heads' size, dense, in a place of the widest's; none of a layer that reads
   // another's keys and values, a Gemma 4's: the CPU's cache has none of its own either)
   for (const [p, l] of attending.entries()) {
     const own = (plan.shapes[l].kvHeads ?? plan.kvHeads) * plan.shapes[l].head * 2;
     if (plan.shapes[l].kept < 0) continue;
-    encoder.copyBufferToBuffer(cache!.keys[p], pos * own, readback, p * B * row, count * own);
-    encoder.copyBufferToBuffer(cache!.values[p], pos * own, readback, (layers + p) * B * row, count * own);
+    encoder.copyBufferToBuffer(cache.keys[p], pos * own, readback, p * B * row, count * own);
+    encoder.copyBufferToBuffer(cache.values[p], pos * own, readback, (layers + p) * B * row, count * own);
   }
   let at = 2 * layers * B * row;
   for (const { buffer: from, bytes } of plan.direct ? [] : states) {

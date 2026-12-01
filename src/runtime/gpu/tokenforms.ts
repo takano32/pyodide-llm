@@ -67,8 +67,12 @@ async function chooseTokens(m: Model) {
     const form: TokenForm = { ...candidate, pipes: {} }, compiled = new Map<string, GPUComputePipeline>();
     try {
       for (const [key, code] of tokenCodes(form, tokenShape(m))) {
-        if (!compiled.has(code)) compiled.set(code, await within(validated(m, () => pipelineOf(m, code)), `compiling ${form.name}`));
-        form.pipes[key] = compiled.get(code)!;
+        let pipe = compiled.get(code);
+        if (!pipe) {
+          pipe = await within(validated(m, () => pipelineOf(m, code)), `compiling ${form.name}`);
+          compiled.set(code, pipe);
+        }
+        form.pipes[key] = pipe;
       }
       const wrong = await within(checkTokens(m, form, back), `checking ${form.name}`);
       if (wrong) tried.push({ name: form.name, none: `wrong: ${wrong}` });
@@ -92,9 +96,10 @@ async function chooseTokens(m: Model) {
 // what "ready" says of a token here: the form of its layer chosen and its ms a step, what each form came to, the pieces
 // of the classifier, the attention and what each of those came to; null where the tokens stay on the CPU
 function tokensSaid(m: Model): TokensChosen | null {
-  const chosen = m.tokenForm;
-  return chosen?.form ? { form: chosen.form.name, ms: chosen.ms, forms: chosen.forms!, remembered: chosen.forms!.some((f) => f.remembered), pieces: m.weights.tables!.classifier.length,
-    attention: m.tokenAttention!.attention.name, attentions: m.tokenAttention!.attentions } : null;
+  const chosen = m.tokenForm, tables = m.weights.tables, ta = m.tokenAttention;
+  return chosen?.form && chosen.forms && tables && ta
+    ? { form: chosen.form.name, ms: chosen.ms, forms: chosen.forms, remembered: chosen.forms.some((f) => f.remembered), pieces: tables.classifier.length,
+      attention: ta.attention.name, attentions: ta.attentions } : null;
 }
 
 // ms a step of each form: runs of plan.tokens.most steps a submission from position 0 (a made-up state, the settings
@@ -102,7 +107,9 @@ function tokensSaid(m: Model): TokensChosen | null {
 // steps. The runs write the GPU's own keys
 // and values of those positions, which hold nothing of forward.ts's yet (as timeBlocks)
 async function timeTokens(m: Model, forms: TokenForm[]) {
-  const g = m.tokens!, most = g.most;
+  const g = m.tokens;
+  if (!g) throw new Error("missing token buffers");
+  const most = g.most;
   const state = samplingState({ token: 1, pos: 0, history: [1] });
   const settings = samplingSettings({ vocab: g.vocab, temperature: 0.7, topp: 0.9, penalty: 1.1 });
   const randoms = new Float32Array(most).map(() => Math.fround(Math.random()) % 1);
@@ -154,7 +161,9 @@ async function firstLayer(m: Model) {
 // a row to [the bytes of its values (rowBytes: int8, or T232 ternary codes), its scales], read back in one copy each
 // (a row of a piece at a time)
 async function tableRows(m: Model) {
-  const vocab = m.plan.tokens!.classifier.rows, specs = tablesOf(m.plan);
+  const tokensPlan = m.plan.tokens, tables = m.weights.tables;
+  if (!tokensPlan || !tables) throw new Error("missing token tables");
+  const vocab = tokensPlan.classifier.rows, specs = tablesOf(m.plan);
   const read = async (pieces: TablePiece[], spec: Table, rows: number[]) => {
     // (T547.3.7: a row of llama.cpp's blocks need not be whole words, which a copy moves: the words around it, a slot
     // each, and the row where it starts in them)
@@ -163,10 +172,12 @@ async function tableRows(m: Model) {
     try {
       const encoder = m.device.createCommandEncoder(), within: number[] = [];
       rows.forEach((r, j) => {
-        const piece = pieces.find((p) => r >= p.first && r < p.first + p.rows)!, from = (r - piece.first) * n, start = from - (from % 4);
+        const piece = pieces.find((p) => r >= p.first && r < p.first + p.rows);
+        if (!piece) throw new Error(`row ${r} not in table pieces`);
+        const from = (r - piece.first) * n, start = from - (from % 4);
         within.push(from - start);
         encoder.copyBufferToBuffer(piece.values, start, target, j * slot, Math.ceil((from + n - start) / 4) * 4);
-        if (perRow) encoder.copyBufferToBuffer(piece.scales!, (r - piece.first) * perRow, target, rows.length * slot + j * perRow, perRow);
+        if (perRow && piece.scales) encoder.copyBufferToBuffer(piece.scales, (r - piece.first) * perRow, target, rows.length * slot + j * perRow, perRow);
       });
       m.device.queue.submit([encoder.finish()]);
       await target.mapAsync(MAP_READ);
@@ -177,8 +188,8 @@ async function tableRows(m: Model) {
       target.destroy();
     }
   };
-  return { embedding: await read(m.weights.tables!.embedding, specs.embedding, checkCandidates(vocab)),
-    classifier: await read(m.weights.tables!.classifier, specs.classifier, checkRows(vocab)) };
+  return { embedding: await read(tables.embedding, specs.embedding, checkCandidates(vocab)),
+    classifier: await read(tables.classifier, specs.classifier, checkRows(vocab)) };
 }
 // T547.3.6 (T547.3.3's review): a token's matrix of each type of llama.cpp's blocks the model has (its matrices' and its
 // classifier's), the type's "write" text (fusedDp4aMatVec: every output's reads the weights alike) against JavaScript's
@@ -205,7 +216,7 @@ async function checkTokenBlocks(m: Model) {
       const w = weights(blocks, codebooks ?? undefined), x = Float32Array.from({ length: n }, () => Math.random() * 2 - 1), { xq, xs } = quantizedLikeCpu(x);
       const pipeline = await validated(m, () => pipelineOf(m, ENGINE.fusedDp4aMatVec({ output: "write", weights: type })));
       const y = buffer(m, rows * 4, STORAGE | COPY_SRC, owned);
-      const group = await validated(m, () => bind(m, pipeline, [make(blocks), PACKINGS[type].grid ? make(codebooks!) : null, make(xq), uniform(m, fusedParams({ rows, n }), owned), make(xs), y]));
+      const group = await validated(m, () => bind(m, pipeline, [make(blocks), PACKINGS[type].grid && codebooks ? make(codebooks) : null, make(xq), uniform(m, fusedParams({ rows, n }), owned), make(xs), y]));
       const encoder = m.device.createCommandEncoder(), pass = encoder.beginComputePass();
       dispatch(pass, pipeline, group, Math.ceil(rows / ORT_DP4A_MATVEC_ROWS), 1);
       pass.end();
@@ -234,7 +245,9 @@ async function checkTokenBlocks(m: Model) {
 }
 async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
   // (T334.2: the first layer's heads, a Gemma 4's narrow ones)
-  const { plan, device } = m, g = m.tokens!, vocab = g.vocab, dim = plan.dim, headSize = plan.shapes[0]?.head ?? plan.headSize;
+  const { plan, device } = m, g = m.tokens;
+  if (!g) throw new Error("missing token buffers");
+  const vocab = g.vocab, dim = plan.dim, headSize = plan.shapes[0]?.head ?? plan.headSize;
   const kvDim = plan.kvHeads * headSize, line = form.dp4a ? DP4A_LINE : LAYER_LINE;
   // JavaScript's layer and head, of the shared memory and what was read back (T642.11: reference.ts's)
   const reference = referenceOf({ plan, memory: () => m.memory.buffer, packed: form.dp4a, back }), { matmul, vectorOf, plus, rms, behind } = reference;
@@ -247,13 +260,15 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
     const halfBits = () => (Math.random() < 0.5 ? 0x8000 : 0) | ((13 + ((Math.random() * 3) | 0)) << 10) | ((Math.random() * 1024) | 0);
     const row0 = [0, 1].map(() => new Uint16Array(kvDim).map(halfBits));
     roomFor(m, 2);
-    const { keys: cacheKeys, values: cacheValues } = m.block.cache!;
+    const cache = m.block.cache, firstKind = m.block.kinds[plan.kinds[0]];
+    if (!cache || !firstKind) throw new Error("missing cache or first layer kind");
+    const { keys: cacheKeys, values: cacheValues } = cache;
     device.queue.writeBuffer(cacheKeys[0], 0, row0[0]);
     device.queue.writeBuffer(cacheValues[0], 0, row0[1]);
     // (T568.2: the first layer's kind writes what it goes on from, and copies out what it left: gpu/kinds.ts's first().
     // T545.2: an LFM2's first layer is a convolution layer, T271.3 a Qwen3.5's a linear-attention layer, which keep no
     // keys and values)
-    const first = m.block.kinds[plan.kinds[0]]!.first(owned);
+    const first = firstKind.first(owned);
     const readH = buffer(m, dim * 4, MAP_READ | COPY_DST, owned);
     // (T334.2: a Gemma 4's rows of its table of every layer's inputs, made up: the CPU reads the token's from the saved file)
     const layerRows = g.perLayer ? new Float32Array(plan.layers * g.perLayer.width).map(() => Math.random() - 0.5) : new Float32Array(0);
@@ -266,16 +281,19 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
     await readH.mapAsync(MAP_READ);
     const h = new Float32Array(readH.getMappedRange().slice(0));
     readH.unmap();
-    const [gotK, gotV] = kv!.map((layers) => Float64Array.from(new Uint16Array(layers[0].buffer, layers[0].byteOffset, kvDim), floatOfHalf));
+    if (!kv) throw new Error("missing kv readback");
+    const [gotK, gotV] = kv.map((layers) => Float64Array.from(new Uint16Array(layers[0].buffer, layers[0].byteOffset, kvDim), floatOfHalf));
     // JavaScript's layer
-    const x0 = reference.embedded(token, pos), xn = reference.norm(x0, vectorOf("attention")!, vectorOf("attentionBias"));
+    const attentionNorm = vectorOf("attention");
+    if (!attentionNorm) throw new Error("missing attention norm");
+    const x0 = reference.embedded(token, pos), xn = reference.norm(x0, attentionNorm, vectorOf("attentionBias"));
     const { o, k, v, wrong } = await first.then({ x0, xn, pos, line, row0: [Float64Array.from(row0[0], floatOfHalf), Float64Array.from(row0[1], floatOfHalf)], got: [gotK, gotV],
       held: heldFloats, matmul, vectorOf, plus, rms, behind, largest, off });
     if (wrong) return wrong;
     const h2 = reference.ended(x0, reference.ffn(x0, o), layerRows);
     const stream = off(h, h2) / largest(h2.map((value, i) => value - x0[i]));
     if (!(stream <= line)) return `the first layer's stream is ${stream.toExponential(2)} of its change from JavaScript's (line ${line})`;
-    const keyOff = k ? off(gotK, k) / largest(k) : 0, valueOff = v ? off(gotV, v!) / largest(v!) : 0;
+    const keyOff = k ? off(gotK, k) / largest(k) : 0, valueOff = v ? off(gotV, v) / largest(v) : 0;
     if (!(keyOff <= line && valueOff <= line)) {
       return `the first layer's keys are ${keyOff.toExponential(2)} and its values ${valueOff.toExponential(2)} from JavaScript's (line ${line})`;
     }

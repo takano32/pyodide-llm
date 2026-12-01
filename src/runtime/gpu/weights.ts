@@ -278,7 +278,9 @@ function piecesOf(m: Open, rows: number, n: number, most = m.plan.force.pieceByt
 function tablesOf(plan: Tabled): { classifier: Table; embedding: Table };
 function tablesOf<Made>(plan: Tabled, make: (spec: Table) => Made): { classifier: Made; embedding: Made };
 function tablesOf(plan: Tabled, make: (spec: Table) => unknown = (spec) => spec) {
-  const { classifier, embedding } = plan.tables ?? plan.tokens!, made = make(classifier);
+  const source = plan.tables ?? plan.tokens;
+  if (!source) throw new Error("missing table specs");
+  const { classifier, embedding } = source, made = make(classifier);
   return { classifier: made, embedding: embedding ? make(embedding) : made };
 }
 // T209: a table ({ rows, n }) in pieces of rows where it is past what the device binds (piecesOf), a buffer of values
@@ -296,14 +298,14 @@ function tablePieces(m: Open, spec: Table, fill: (piece: TablePiece, valueBytes:
 // The bytes on the GPU
 function tablesOn(m: Open, tables: Tables) {
   const { routes } = m.weights;
+  if (!routes) throw new Error("missing weight routes");
   let bytes = 0;
   m.weights.tables = tablesOf({ tables, tokens: null }, (spec) => tablePieces(m, spec, ({ first, rows, values, scales }, valueBytes, scaleBytes) => {
     const [valuesAt, scalesAt] = spec.at, { stored } = PACKINGS[spec.packing];
-    routesOf(routes!, spec.packing, values, valuesAt + stored(first * spec.n), stored(rows * spec.n), scales, scalesAt + first * scalesOf(spec) * heldScale(spec), scaleBytes);
+    routesOf(routes, spec.packing, values, valuesAt + stored(first * spec.n), stored(rows * spec.n), scales, scalesAt + first * scalesOf(spec) * heldScale(spec), scaleBytes);
     bytes += valueBytes + scaleBytes;
   }, STORAGE | COPY_DST | COPY_SRC));
   // (the last of the routes are made: in the checkpoint's order, for routed() to find a stretch's)
-  if (!routes) throw new Error("missing weight routes");
   routes.sort((a, b) => a[0] - b[0]);
   return bytes;
 }
@@ -312,15 +314,16 @@ function tablesOn(m: Open, tables: Tables) {
 // rest of it (partial), which another stretch brings
 function routed(m: Open, offset: number, bytes: Uint8Array) {
   const { routes } = m.weights, end = offset + bytes.length;
-  let lo = 0, hi = routes!.length;
+  if (!routes) return;
+  let lo = 0, hi = routes.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (routes![mid][1] <= offset) lo = mid + 1;
+    if (routes[mid][1] <= offset) lo = mid + 1;
     else hi = mid;
   }
-  for (let i = lo; i < routes!.length && routes![i][0] < end; i++) {
-    const [start, stop, , , way] = routes![i];
-    UPLOADS[way].routed(m, routes![i], Math.max(start, offset), Math.min(stop, end), offset, bytes);
+  for (let i = lo; i < routes.length && routes[i][0] < end; i++) {
+    const [start, stop, , , way] = routes[i];
+    UPLOADS[way].routed(m, routes[i], Math.max(start, offset), Math.min(stop, end), offset, bytes);
   }
 }
 // the bytes [from, to) of the checkpoint (bytes holds those from offset on) of a route of bytes that go up as they are
@@ -368,33 +371,35 @@ function routedBits(m: Open, [start, , target, at]: Route, from: number, to: num
 // once both of its bytes are there
 function partialHalf(m: Open, target: GPUBuffer, at: number, k: number, value: number) {
   const { partial } = m.weights;
-  if (!partial!.has(target)) partial!.set(target, new Map());
-  const halves = partial!.get(target)!;
-  if (!halves.has(at)) halves.set(at, { bytes: new Uint8Array(2), there: 0 });
-  const held = halves.get(at)!;
+  if (!partial) return;
+  let halves = partial.get(target);
+  if (!halves) { halves = new Map(); partial.set(target, halves); }
+  let held = halves.get(at);
+  if (!held) { held = { bytes: new Uint8Array(2), there: 0 }; halves.set(at, held); }
   held.bytes[k] = value;
   held.there |= 1 << k;
   if (held.there !== 0b11) return;
   m.device.queue.writeBuffer(target, at, widenedHalves(Uint16Array.of(held.bytes[0] | (held.bytes[1] << 8)), new Float32Array(1)));
   halves.delete(at);
-  if (!halves.size) partial!.delete(target);
+  if (!halves.size) partial.delete(target);
 }
 // a byte of target at the byte offset at, the word it is in written once all four of its bytes are there
 function partialByte(m: Open, target: GPUBuffer, at: number, value: number) {
   const { partial } = m.weights, word = at - (at % 4);
-  if (!partial!.has(target)) partial!.set(target, new Map());
-  const words = partial!.get(target)!;
-  if (!words.has(word)) words.set(word, { bytes: new Uint8Array(4), there: 0 });
-  const held = words.get(word)!;
+  if (!partial) return;
+  let words = partial.get(target);
+  if (!words) { words = new Map(); partial.set(target, words); }
+  let held = words.get(word);
+  if (!held) { held = { bytes: new Uint8Array(4), there: 0 }; words.set(word, held); }
   held.bytes[at % 4] = value;
   held.there |= 1 << at % 4;
   if (held.there !== 0b1111) return;
   m.device.queue.writeBuffer(target, word, held.bytes);
   words.delete(word);
-  if (!words.size) partial!.delete(target);
+  if (!words.size) partial.delete(target);
 }
 // whether bytes of a word still wait for the rest of it: the checkpoint's stretches did not all come
-const unwritten = (m: Model) => m.weights.partial!.size > 0;
+const unwritten = (m: Model) => (m.weights.partial?.size ?? 0) > 0;
 // T152: how a token's layer holds its matrices (shaders/fused.ts's fusedMatVec and fusedDp4aMatVec read q, k and v as one
 // matrix, gate and up as one, up's rows after gate's): a buffer of values and one of scales a layer for each (sizes),
 // and each matrix's range of them (homes: its offsets in bytes), which the prompt's tiled shaders bind as a matrix of
@@ -418,22 +423,23 @@ function tokensLayout(m: Open): Together | null {
   // (T334.2: and a Gemma 4's of its wide heads and its wider FFN, joined as the others: WIDER)
   const joinable = new Set<TensorName>(["wq", "wk", "wv", ...(gated ? ["w1", "w3"] as const : []), ...Object.values(WIDER).flat()]);
   const whole = named(m.weights.matrices).map(([name]) => name).filter((name) => !joinable.has(name));
-  for (const name of whole) if (m.weights.matrices[name]!.pieces.length > 1) return why(`${name} is past a buffer of this GPU`);
-  const homes: Together["homes"] = {}, sizes: Together["sizes"] = {}, matrices = m.weights.matrices;
+  const matrices = m.weights.matrices;
+  for (const name of whole) if ((matrices[name]?.pieces.length ?? 0) > 1) return why(`${name} is past a buffer of this GPU`);
+  const homes: Together["homes"] = {}, sizes: Together["sizes"] = {};
   // T547.2.4: matrices are one of a packing alone (a matrix's shader reads one): q, k and v one where they are; q and
   // k where v is of another (a 4-bit Q4_K_M's q and k of Q4_K blocks, its v int8: a token's layer writes v apart into
   // the buffer q and k are written to, attention.ts); gate and up one where they are, as a token's SwiGLU reads them.
   // T547.3.2: and none where two of them are of two packings, or of layers of their own packings (Saluki's, whose q and
   // k, gate and up are mostly of two types): each written apart, q, k and v into the buffer of the three, gate and up
   // into theirs (tokens.ts)
-  const one = (a: TensorName, b: TensorName) => matrices[a]!.packing !== "layers" && matrices[a]!.packing === matrices[b]!.packing;
+  const one = (a: TensorName, b: TensorName) => Boolean(matrices[a] && matrices[b] && matrices[a].packing !== "layers" && matrices[a].packing === matrices[b].packing);
   const qk = Boolean(matrices.wq) && one("wq", "wk"), kv: { qkv?: TensorName[]; qk?: TensorName[] } = qk && one("wq", "wv") ? { qkv: ["wq", "wk", "wv"] } : qk ? { qk: ["wq", "wk"] } : {};
   const up = gated && !one("w1", "w3");
   // (a matrix apart: one piece, as a matrix a token reads; and written where the device binds, k after q's rows and v
   // after q's and k's)
   const aparts = [...(matrices.wq && !qk ? ["wq", "wk"] as const : []), ...(matrices.wq && !("qkv" in kv) ? ["wv"] as const : []), ...(up ? ["w1", "w3"] as const : [])];
-  for (const name of aparts) if (matrices[name]!.pieces.length > 1) return why(`${name} is past a buffer of this GPU`);
-  const vAt = !matrices.wq || "qkv" in kv ? 0 : (matrices.wq.rows + matrices.wk!.rows) * 4, kAt = !matrices.wq || qk ? 0 : matrices.wq.rows * 4;
+  for (const name of aparts) if ((matrices[name]?.pieces.length ?? 0) > 1) return why(`${name} is past a buffer of this GPU`);
+  const vAt = !matrices.wq || "qkv" in kv ? 0 : (matrices.wq.rows + (matrices.wk?.rows ?? 0)) * 4, kAt = !matrices.wq || qk ? 0 : matrices.wq.rows * 4;
   if (kAt % align) return why("k would not start where this GPU binds a buffer, after q");
   if (vAt % align) return why("v would not start where this GPU binds a buffer, after q and k");
   // (T334.2: a Gemma 4's stacks of its wide heads and of its wider FFN, each joined as the narrow ones are, in buffers of
@@ -445,7 +451,8 @@ function tokensLayout(m: Open): Together | null {
   for (const [joined, names] of Object.entries({ ...kv, ...(gated && !up ? { gateUp: ["w1", "w3"] satisfies TensorName[] } : {}), ...wider })) {
     let values = 0, scales = 0;
     for (const name of names) {
-      const matrix = m.weights.matrices[name]!;
+      const matrix = matrices[name];
+      if (!matrix) continue;
       if (matrix.pieces.length > 1) return why(`${name} is past a buffer of this GPU`);
       if (values % align || scales % align) {
         return why(`${name} would not start where this GPU binds a buffer`);

@@ -31,11 +31,14 @@ type Asked<Kind extends ToGpu["type"]> = Extract<ToGpu, { type: Kind }>;
 // where a block's go (plan.perLayer.inputs: a request of one step, gpuside.ts's tokensMost)
 function generate({ serial, count, pos, fresh = false, from, token, history, length, written, cache, settings, randoms }: Asked<"tokens">) {
   serve(serial, async (wanted) => {
-    const m = model!, { plan, tokenForm: chosen } = m, g = m.tokens!, kvRow = plan.kvHeads * widestHead(plan) * 2, layers = attendingOf(plan).length;
+    const m = model;
+    if (!m) throw new Error("no tokens on this GPU");
+    const { plan, tokenForm: chosen } = m, g = m.tokens, kvRow = plan.kvHeads * widestHead(plan) * 2, layers = attendingOf(plan).length;
+    if (!g || !plan.tokens) throw new Error("no tokens on this GPU");
     if (!chosen?.form) throw new Error("no tokens on this GPU");
     roomFor(m, pos + count);
     if (g.perLayer && count > 1) throw new Error("a request of steps of a model with inputs of every layer is of one step: the CPU reads the rows of the token it feeds");
-    if (g.perLayer) m.device.queue.writeBuffer(g.perLayer.rows, 0, new Float32Array(m.memory.buffer, plan.perLayer!.inputs, plan.layers * g.perLayer.width));
+    if (g.perLayer && plan.perLayer) m.device.queue.writeBuffer(g.perLayer.rows, 0, new Float32Array(m.memory.buffer, plan.perLayer.inputs, plan.layers * g.perLayer.width));
     if (cache) keysIn(m, cache, from, pos);
     const encoder = m.device.createCommandEncoder();
     stateIn(m, encoder, pos, fresh || !cache);
@@ -44,15 +47,16 @@ function generate({ serial, count, pos, fresh = false, from, token, history, len
       state: samplingState({ token, pos, history, length, written }), settings: samplingSettings({ vocab: g.vocab, ...settings }),
       randoms: Float32Array.from({ length: count }, (_, i) => randoms[i] ?? 0) });
     if (!wanted()) return;
-    for (let side = 0; cache && side < 2; side++) {
+    const kv = out.kv;
+    for (let side = 0; cache && kv && side < 2; side++) {
       for (let l = 0; l < layers; l++) {
-        const own = out.kv![side][l].length / count;
+        const own = kv[side][l].length / count;
         new Uint8Array(m.memory.buffer, plan.staging + (side * layers + l) * plan.batch * kvRow, out.sampled * own)
-          .set(out.kv![side][l].subarray(0, out.sampled * own));
+          .set(kv[side][l].subarray(0, out.sampled * own));
       }
     }
     if (out.state && out.sampled === count) new Uint8Array(m.memory.buffer, plan.staging + 2 * layers * plan.batch * kvRow, out.state.length).set(out.state);
-    const ids = new Int32Array(m.memory.buffer, plan.tokens!.ids, 2 + g.most);
+    const ids = new Int32Array(m.memory.buffer, plan.tokens.ids, 2 + g.most);
     ids[0] = out.sampled;
     ids.set(out.ids.subarray(0, out.sampled), 1);
     ids[1 + g.most] = out.notFinite;
@@ -61,13 +65,18 @@ function generate({ serial, count, pos, fresh = false, from, token, history, len
 
 // ---- a block of a prompt (T210: tokens, the ids of a model on the GPU alone, which embeds them here)
 function prompt({ serial, count, pos, fresh = false, tokens }: Asked<"prompt">) {
-  serve(serial, (wanted) => block(model!, count, pos, wanted, false, tokens, fresh || Boolean(model!.plan.direct)));
+  serve(serial, (wanted) => {
+    const m = model;
+    if (!m) throw new Error("no GPU model");
+    return block(m, count, pos, wanted, false, tokens, fresh || Boolean(m.plan.direct));
+  });
 }
 // The answer to a request (a block of a prompt, T152: the steps of a generation), in the control area: work(wanted)
 // runs while words.beat counts up, then words.failed and words.done = serial, where forward.ts still waits for this
 // request (wanted: T147, it gave up, and the memory may soon be another model's)
 async function serve(serial: number, work: (wanted: () => boolean) => Promise<void>) {
-  const { memory, plan } = model!;
+  if (!model) throw new Error("no GPU model");
+  const { memory, plan } = model;
   const words = new Int32Array(memory.buffer, 0, Math.max(...Object.values(plan.words)) + 1);
   // the model's worker waits: this says that the work goes on, however long the GPU takes (a software adapter)
   const beat = setInterval(() => Atomics.add(words, plan.words.beat, 1), 250);
@@ -95,10 +104,12 @@ async function serve(serial: number, work: (wanted: () => boolean) => Promise<vo
 // (src/runtime/forward/engine.ts's keysAndValues)
 function keysOf({ serial, count, pos }: Asked<"keys">) {
   serve(serial, async (wanted) => {
-    const encoder = model!.device.createCommandEncoder();
-    keysOut(model!, encoder, pos, count);
-    model!.device.queue.submit([encoder.finish()]);
-    await keysBack(model!, wanted);
+    const m = model;
+    if (!m) throw new Error("no GPU model");
+    const encoder = m.device.createCommandEncoder();
+    keysOut(m, encoder, pos, count);
+    m.device.queue.submit([encoder.finish()]);
+    await keysBack(m, wanted);
   });
 }
 
