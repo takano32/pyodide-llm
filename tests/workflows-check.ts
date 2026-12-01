@@ -148,7 +148,7 @@ const found = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).
 assert.deepEqual(found, [], `the workflows break T262's rule:\n${found.join("\n")}`);
 // T384 (its review): the suite's `node` goes through tests/limited.ts, and the deploy's limit for one test is under the job's
 // own (a test that stood still was cut by the job before limited.ts could say where, the second time: run 38055812702)
-const suite = fs.readFileSync(new URL("../tests/suite.sh", import.meta.url), "utf8");
+const suite = fs.readFileSync(new URL("../tests/suite.sh", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../tests/suite/runner.sh", import.meta.url), "utf8");
 export const limitedBy = (text) => /^node\(\) \{[^]*?\n\}/m.exec(text)?.[0].includes('tests/limited.ts "${TEST_LIMIT:-') ?? false;
 assert.ok(limitedBy(suite), "tests/suite.sh's node() does not run the tests through tests/limited.ts with TEST_LIMIT");
 assert.ok(!limitedBy(suite.replaceAll("tests/limited.ts", "")), "the check of the suite's limit sees nothing");
