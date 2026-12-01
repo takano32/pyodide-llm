@@ -739,10 +739,14 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T758](T758.md) [改革][TS] `tsconfig.tests.json` に `tests/bench/*.ts` のベンチマーク単体テスト群を組み込む — 2026-12-01
 - [T759](T759.md) [改革][設計] 40 KB 超の製品モジュール 5 本を責務分割する — 2026-12-01
 - [T760](T760.md) [改革][試験] 50〜75 KB 級の残存大型テスト 7 本を機能別モジュールへ分割する — 2026-12-01
+- [T761](T761.md) [改革][構成] `tests/` ルートのカーネル検証群を `tests/kernels/` へ整理する — 2026-12-01
+- [T762](T762.md) [改革][構成] `tests/` ルートの CI/静的検査群と評価ツール群をサブディレクトリへ整理する — 2026-12-01
 - [T763](T763.md) [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 2026-12-01
 - [T764](T764.md) [改革][CI] `package.json` の `lint` / `check` に `tests/` ruff 検査と高速契約チェックを組み込む — 2026-12-01
 - [T765](T765.md) [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 2026-12-01
 - [T766](T766.md) [改革][TS] 残存する非 null 断定 `!`（422 件）の残余群を削減し `SURE_MOST` を 200 以下へ引き下げる — 2026-12-01
+- [T767](T767.md) [改革][TS] `tsconfig.tests.json` の残存未検査テスト 155 本を段階的に型検査へ組み込む — 2026-12-01
+- [T768](T768.md) [改革][TS] `tsconfig.tests.json` の `strict: true` と `noUnusedLocals: true` を有効化する — 2026-12-01
 - [T769](T769.md) [改革][TS] `tests/gpu-check/harness.js`（58.4 KB）の TypeScript 化と機能別分割 — 2026-12-01
 - [T770](T770.md) [改革][Python] `kernels/build.py` を `ruff`/`pyright` 対象へ追加し ruff ルール（`I`・`F` 全件）を拡張する — 2026-12-01
 - [T771](T771.md) [改革][Python] `pyright` の検査対象を `tests/unit/`（106 本・485 errors）へ拡大する — 2026-12-01
@@ -757,6 +761,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T780](T780.md) [運用][進行] Wave 1（T756・T757・T764・T770・T776〜T779）並列実行・ローカル main 統合・アーカイブ — 2026-12-01
 - [T781](T781.md) [運用][進行] Wave 2（T759・T766・T769・T771・T773）並列実行・ローカル main 統合・アーカイブ — 2026-12-01
 - [T782](T782.md) [運用][進行] Wave 3（T760・T772・T774・T775）並列実行・ローカル main 統合・アーカイブ — 2026-12-01
+- [T783](T783.md) [運用][進行] Wave 4（T761・T762・T767・T768・T786〜T788）並列実行・ローカル main 統合・アーカイブ — 2026-12-01
+- [T784](T784.md) [運用][検証] 全改革タスク完了後の横断最終検証（`npm run check`・全契約テスト・`.tmp/` 清掃） — 2026-12-01
 - [T785](T785.md) [運用][文書] `docs/agents/workflow.md` に進捗管理の全件タスク採番・一括コミット・push 禁止ルールを明文化する — 2026-12-01
 - [T786](T786.md) [改革][Web] `public/coi-test/{sw,worker}.js` を `tsconfig.sw.json` の `checkJs` 対象へ組み込む — 2026-12-01
+- [T787](T787.md) [改革][文書] 大規模分割・整理（T759〜T779）後の `docs/agents/structure.md`・`docs/agents/verification.md` 再同期 — 2026-12-01
 - [T788](T788.md) [改革][環境] `package.json` に `engines.node`（`>=26`）を明示する — 2026-12-01
