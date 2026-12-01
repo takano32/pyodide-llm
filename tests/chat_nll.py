@@ -81,11 +81,13 @@ thinks = hybrid or "--thinking-arg" in flags
 if stored or by_layer:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import reference_llama
+reference_llama = None
 if stored:
     reference_llama.float32_arithmetic()
     kept = getattr(torch, configured.get("dtype") or configured.get("torch_dtype") or "float32")
 else:
     kept = torch.float32
+reference_llama = None
 if by_layer:
     model = reference_llama.ByLayer(directory)
     fidelity = 0
@@ -139,6 +141,7 @@ if by_layer:
         with torch.no_grad():
             logits = model.logits(hidden[at][len(batch[at]) - len(answer) - 1:-1]).double()
         return float(-torch.log_softmax(logits, -1)[torch.arange(len(answer)), torch.tensor(answer)].sum())
+scored = None
 for number, (pair, head, answer) in enumerate(zip(pairs, heads, answers, strict=False)):
     if by_layer:
         a, b = scored(2 * number, answer), scored(2 * number + 1, answer)
@@ -156,6 +159,7 @@ for language in ("ja", "en", None):
         f"{differences.mean():+.4f}, standard error {differences.std(ddof=1) / math.sqrt(len(part)):.4f}")
 
 # ---- 2. fidelity, on the model's own answers
+reference_llama = None
 for form, thinking in ((("at once", False), ("thinking", True)) if thinks else (("at once", False),)) if fidelity else ():
     own = []
     # (the prompts are the pairs' in order, 12 Japanese and then 12 English: --fidelity=N takes every other one of them

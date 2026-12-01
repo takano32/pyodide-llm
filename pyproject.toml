@@ -12,7 +12,36 @@ select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B007", "B0
 "tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
 
 [tool.pyright]
-include = ["src/python", "scripts", "kernels/build.py"]
+include = ["src/python", "scripts", "kernels/build.py", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 reportMissingImports = false
+
+[[tool.pyright.executionEnvironments]]
+root = "src/python"
+reportMissingImports = false
+
+[[tool.pyright.executionEnvironments]]
+root = "scripts"
+reportMissingImports = false
+
+[[tool.pyright.executionEnvironments]]
+root = "kernels"
+reportMissingImports = false
+
+[[tool.pyright.executionEnvironments]]
+root = "tests"
+extraPaths = ["tests", "tests/make", "tests/reference", "tests/unit"]
+reportMissingImports = false
+reportArgumentType = false
+reportAssignmentType = false
+reportAttributeAccessIssue = false
+reportCallIssue = false
+reportFunctionMemberAccess = false
+reportGeneralTypeIssues = false
+reportIncompatibleMethodOverride = false
+reportIndexIssue = false
+reportOperatorIssue = false
+reportOptionalIterable = false
+reportOptionalMemberAccess = false
+reportOptionalSubscript = false

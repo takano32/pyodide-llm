@@ -67,6 +67,7 @@ def theirs(head, base, factor, original, said):
 def contexts():
     """T541: the converter's reading of a yarn's factor and original context against transformers' own path, from a
     config.json to its RoPE tables: True where every one is within the line"""
+    ours = None
     from transformers import LlamaConfig
     from transformers.modeling_rope_utils import ROPE_INIT_FUNCTIONS
 

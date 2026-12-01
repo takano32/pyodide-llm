@@ -163,6 +163,7 @@ class Model:
         return types.SimpleNamespace(logits=view(logits.astype(np.float32)[None]), past_key_values=past)
 
     def generate(self, ids, max_new_tokens=16, **more):
+        logits = None
         ids, llama = [int(token) for token in np.asarray(ids)[0]], self.engine()
         for at, token in enumerate(ids):
             logits = llama.forward(token, at)

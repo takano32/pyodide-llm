@@ -497,6 +497,7 @@ def large(directory, positions, name, source, text_file, minutes, first=0):
     so the line is the 0.8B's 2e-2 with no floor measured, and the greedy text is left to tests/fixed_outputs.py's
     smaller models. The engine's checkpoint is a memory map with most of it pinned (pinned()), and stops after
     `minutes` if it has 64 positions by then."""
+    nll = tokens = None
     import tokenizers
 
     model = LARGE[name]

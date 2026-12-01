@@ -112,6 +112,7 @@ def greedy(model, ids, count=NEW_TOKENS):
 
 
 def engine_greedy(llama, ids, count=NEW_TOKENS):
+    logits = None
     for pos, token in enumerate(ids):
         logits = llama.forward(token, pos)
     made = []

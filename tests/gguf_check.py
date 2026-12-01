@@ -281,6 +281,7 @@ def large(info, data, base, hf, target, shape, quantize, by_row, head_rows=0, sp
     tile: value_heads() of a Qwen3.5's tensor (T245), which the GGUF may hold tiled: along the rows the blocks after q
     and k are one value head's, fetched from where Hugging Face keeps that head; along the columns each block's are
     moved."""
+    begin = head = keys = per = None
     rows = max(1, BLOCK // math.prod(shape[1:]))
     if head_rows:
         rows = max(head_rows, rows // head_rows * head_rows)

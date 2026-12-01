@@ -83,6 +83,7 @@ def hugging_face(config, weights, shared):
 
 def safetensors_file(tensors, stored="F32", metadata=None):
     """metadata: more of the header's __metadata__ (T237: a rotated basis, as gguf_model() says one)."""
+    here = None
     header, data = {"__metadata__": {"format": "pt", **(metadata or {})}}, b""
     for name, tensor in tensors.items():
         if tensor.dtype == np.uint8:  # T283: bytes, whatever the floats are stored as (a BitNet's packed matrices)

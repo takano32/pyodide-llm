@@ -134,6 +134,7 @@ MADE_UP = {
 
 
 def made_up(name, settings, positions=80):
+    everything = None
     import torch
     from conftest import naive_gemma3_logits
     from transformers import Gemma3ForCausalLM, Gemma3TextConfig
