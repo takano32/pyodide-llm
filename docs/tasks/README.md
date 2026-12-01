@@ -730,6 +730,10 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T749](T749.md) [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 2026-12-01
 - [T750](T750.md) [修正][試験] 既知のテスト側バグ 4 件（`gpu-model.ts`・`plan_facts.py`・`quant_sizes.py`・`reference_*.py`）を修正する — 2026-12-01
 - [T751](T751.md) [改革][Python] `pyright` を `typeCheckingMode = "standard"` へ引き上げる — 2026-12-01
+- [T752](T752.md) [改革][Python] `tests/` 全体の Python スクリプトを `ruff` 検査対象へ組み込み `per-file-ignores` を整理する — 2026-12-01
 - [T753](T753.md) [改革][TS] `tests/types.ts` に `!`（770 件）と `as` キャスト（284 件）の上限ラチェットを導入する — 2026-12-01
+- [T754](T754.md) [改革][TS] `src/runtime/gpu/` の非 null 断定 `!` 上位群（計 238 件）を削減する — 2026-12-01
+- [T755](T755.md) [改革][TS] `src/runtime/forward/`・`src/runtime/worker/`・`src/benchmark/` の `!` 上位群（計 149 件）を削減する — 2026-12-01
+- [T758](T758.md) [改革][TS] `tsconfig.tests.json` に `tests/bench/*.ts` のベンチマーク単体テスト群を組み込む — 2026-12-01
 - [T763](T763.md) [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 2026-12-01
 - [T765](T765.md) [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 2026-12-01
