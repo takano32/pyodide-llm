@@ -7,7 +7,7 @@
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 8080",
     "types": "node tests/types.ts",
-    "lint": "ruff check src/python scripts tests kernels/build.py && pyright",
+    "lint": "biome lint && ruff check src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
     "check": "npm run types && npm run lint && npm run contracts && npm test",
     "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'"
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@babel/parser": "latest",
+    "@biomejs/biome": "latest",
     "@webgpu/types": "latest",
     "amaro": "latest",
     "assemblyscript": "latest",

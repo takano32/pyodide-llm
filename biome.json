@@ -1,0 +1,39 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "files": {
+    "includes": [
+      "src/**/*.ts",
+      "src/**/*.js",
+      "public/**/*.js",
+      "tests/**/*.ts",
+      "!src/runtime/built/**",
+      "!tests/kernels/ternary-*forms.ts",
+      "!tests/gpu-check/harness.ts",
+      "!tests/tests.d.ts"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "correctness": {
+        "noUnusedImports": "error",
+        "noConstAssign": "error",
+        "noUnreachable": "error",
+        "useValidTypeof": "error"
+      },
+      "suspicious": {
+        "noDebugger": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateParameters": "error",
+        "noUnsafeNegation": "error"
+      },
+      "style": {
+        "useImportType": "error"
+      }
+    }
+  }
+}

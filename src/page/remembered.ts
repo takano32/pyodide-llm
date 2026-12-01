@@ -4,7 +4,8 @@
 // mark in sessionStorage) go through recall() and keep(), the only two that catch: the rest say what is kept, under
 // which name, and the receiver calls them where the worker's reports come. (isolation.ts's marks in sessionStorage are
 // under the try of the Service Worker's registration, whose catch stands for both: the page goes on unisolated.)
-import { MODELS, asksBefore, entryOf } from "../models.ts";
+import { asksBefore, entryOf } from "../models.ts";
+import type { MODELS } from "../models.ts";
 import { CPU_SPEED_KEY, USAGE_KEY, threadsKey as sharedThreadsKey, usedAfter } from "../bench.ts";
 import { fromUrl, parameters, requested } from "./address.ts";
 import { SAFETENSORS } from "./repository.ts";
