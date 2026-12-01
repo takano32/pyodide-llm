@@ -11,7 +11,7 @@
 // the architecture's line are what it reads (a line changed changes the count as the line says); that a model goes on
 // the GPU alone by its facts.
 // What it does not see: whether the lines are right (tests/plan-keys-check.ts holds the architectures and the kinds'
-// layers() and widths() to Python's plans, tests/kernel-registry-check.ts the packings to Python's dtypes), and
+// layers() and widths() to Python's plans, tests/kernels/kernel-registry-check.ts the packings to Python's dtypes), and
 // whether footprint() holds what an engine places (tests/memory-check.ts, tests/plan-facts-check.ts).
 import assert from "node:assert/strict";
 import { runtimeUrl } from "./tree.ts";

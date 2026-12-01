@@ -1,6 +1,6 @@
 // blocks-check.ts (T363.4): the kernels of llama.cpp's blocks (kernels/blocks.ts, blocks_relaxed.ts: the weights of
 // Underdog Saluki 27B as its GGUF holds them) against the same arithmetic written out value by value
-// (tests/blocks-model.ts), to the bit. Node, the compiled kernels and one call of Python (the converter's own reader
+// (tests/kernels/blocks-model.ts), to the bit. Node, the compiled kernels and one call of Python (the converter's own reader
 // of the blocks, T362: tests/saluki_blocks.py), a few seconds: the light suite runs it. All eight builds: with and
 // without relaxed SIMD, on a 32-bit and a 64-bit memory, plain and shared, and the 64-bit ones above 4 GiB too; and
 // each of them as V8's Liftoff alone compiles it and as TurboFan alone does (the check runs itself again with the flags).
@@ -24,15 +24,15 @@
 //     (signedDots() asks it of every pair of bytes: arm64 does, x86-64 does not), and that it writes no byte past its
 //     scratch. Where the engine does not, that is said and the kernel is not called.
 //
-//   node tests/blocks-check.ts        (PYTHON=<a python with NumPy>; after `make kernels`)
+//   node tests/kernels/blocks-check.ts        (PYTHON=<a python with NumPy>; after `make kernels`)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { blocksModel } from "./blocks-model.ts";
-import { built, runtimeUrl } from "./tree.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const work = path.join(root, ".tmp/blocks-check/");
 const model = blocksModel(), NAMES = Object.keys(model.TYPES);
 let checked = 0;

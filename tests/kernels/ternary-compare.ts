@@ -11,12 +11,12 @@
 // does to an int8 model (AGENTS.md), so no bound of the logits follows, and this measures them. Against int8 with
 // relaxed SIMD (matmul_q8r, what the page ran) the activations differ as well: 7 bits there, 8 here.
 //
-//   node tests/ternary-compare.ts <out of perplexity_prepare.py: ternary> <the same model's: int8> <text file> [tokens = 256]
+//   node tests/kernels/ternary-compare.ts <out of perplexity_prepare.py: ternary> <the same model's: int8> <text file> [tokens = 256]
 //
 // For CI (the 1.7B is 0.5 GB and 1.9 GB): tests/page/page_ternary.sh runs it.
 import fs from "node:fs";
 import path from "node:path";
-import { pyodideWithEngine } from "./engine.ts";
+import { pyodideWithEngine } from "../engine.ts";
 
 const [ternary, int8, textFile, count = "256"] = process.argv.slice(2);
 const { pyodide: py } = await pyodideWithEngine();

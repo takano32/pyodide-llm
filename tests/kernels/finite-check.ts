@@ -16,14 +16,14 @@
 //     places, at each end of the last parts of eight, and at random;
 //   - on a 64-bit memory the same, with the address as forward.js hands it (a Number that the wrapper makes a BigInt:
 //     jobs.js's ADDRESSES), and, where this Node can make one, an address above 4 GiB.
-//   node tests/finite-check.ts [--kernels <the folder of the .wasm files, public/ if not said>]
+//   node tests/kernels/finite-check.ts [--kernels <the folder of the .wasm files, public/ if not said>]
 //   (--kernels is for the broken builds a review makes: kernels/build.py's plain_module() into a folder of its own)
 import fs from "node:fs";
 import path from "node:path";
-import { built as kernelsFolder, runtimeUrl } from "./tree.ts";
+import { built as kernelsFolder, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const folder = path.resolve(args.includes("--kernels") ? args[args.indexOf("--kernels") + 1] : kernelsFolder());
 const BAD = [0x7c00, 0xfc00, 0x7e00, 0x7c01, 0xffff, 0xfe01];

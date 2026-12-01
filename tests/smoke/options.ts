@@ -385,7 +385,7 @@ seconds
 // T363.5: a model kept as llama.cpp's blocks, built as the worker builds one: its options a JavaScript object (the
 // form's kinds with a list for a stack, tiled), the plan Python's dict made an object of on the way to forward.ts, the
 // blocks' kernels beside the others. Its logits are the engine in NumPy's (which reads the blocks by the converter's
-// readers) but for the 8 bits the kernels round the activations to (tests/blocks-forward-check.ts has the lines)
+// readers) but for the 8 bits the kernels round the activations to (tests/kernels/blocks-forward-check.ts has the lines)
 {
   pyodide.FS.writeFile("made_up.py", fs.readFileSync(new URL("../make/made_up.py", import.meta.url)));
   pyodide.FS.writeFile("made_up_blocks.py", fs.readFileSync(new URL("../make/made_up_blocks.py", import.meta.url)));

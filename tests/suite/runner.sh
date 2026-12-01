@@ -11,7 +11,7 @@ node() {
 # T584: what Bun (1.4.4) cannot run, and why
 declare -A BUN_LEAVES=(
   [tests/memory-check.ts]="its WebAssembly memory grows by a copy, about a second a time for a 1.8 GB model: past the limit"
-  [tests/blocks-forward-check.ts]="its 64-bit WebAssembly memory is off (BUN_JSC_useWasmMemory64), and on a shared one posted to a worker arrives 32-bit: oven-sh/bun#45739"
+  [tests/kernels/blocks-forward-check.ts]="its 64-bit WebAssembly memory is off (BUN_JSC_useWasmMemory64), and on a shared one posted to a worker arrives 32-bit: oven-sh/bun#45739"
 )
 # T266: a Python script with a limit, as node() has (tests/limited.ts runs Node alone): at the limit faulthandler prints
 # where every thread stood and exits 1. FORMATS_LIMIT seconds, 30 minutes (the job's limit is 90)

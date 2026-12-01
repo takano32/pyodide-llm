@@ -8,9 +8,9 @@
 //   the n values, and the input of a call that writes elsewhere is left as it was.
 // It also says how long a block of 1024 takes (T237: one token of the 27B turns 2,122 of them).
 import fs from "node:fs";
-import { built } from "./tree.ts";
+import { built } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const f = Math.fround;
 let seed = 237;
 const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;

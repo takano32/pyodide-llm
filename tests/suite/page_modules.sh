@@ -207,7 +207,7 @@ page_modules() {
   # T375.4: the two tables of jobs.ts (the kinds of jobs; how a matrix's weights are packed) by themselves, with kernels
   # that write down their calls: every kind's call, tile and blocks, the warm-up, and each packing against Python's
   # registry of the dtypes (under a second)
-  node tests/kernel-registry-check.ts
+  node tests/kernels/kernel-registry-check.ts
   # T375.5: what sizes a model before it is loaded, by the same tables as the engine: the architectures' lines, a
   # model's sizes of its header and form, footprint() with a table of kinds written in the test, and the GPU's side of
   # it (stand-ins alone; under a second)

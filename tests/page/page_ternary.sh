@@ -16,7 +16,7 @@
 #               the int8 weights in native NumPy (widened to float32 they are past Pyodide), then both dtypes on the
 #               kernels (tests/perplexity.ts --file). The ternary dtype in NumPy is the float32 row: its first logits
 #               are held to the float32 file's to the bit here
-#   compare     the logits of the two dtypes on the same 256 tokens (tests/ternary-compare.ts)
+#   compare     the logits of the two dtypes on the same 256 tokens (tests/kernels/ternary-compare.ts)
 #   threads     the logits the same to the bit with 1, 2, 4 and 8 threads, and the tokens a second of each count, the
 #               two dtypes one after the other in one process (tests/threads-check.ts)
 set -euo pipefail
@@ -94,7 +94,7 @@ if has perplexity; then
   node tests/perplexity.ts "$dir/ternary" 1500 "$text" --file "--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$float32")"
 fi
 if has compare; then
-  node tests/ternary-compare.ts "$dir/ternary" "$dir/int8" "$text" 256
+  node tests/kernels/ternary-compare.ts "$dir/ternary" "$dir/int8" "$text" 256
 fi
 if has threads; then
   echo "ternary: the software threads, the ternary dtype and then int8"

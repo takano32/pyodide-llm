@@ -1,5 +1,5 @@
-// T760: second half of checks split from tests/kernel-registry-check.ts
-// node tests/kernel-registry-check.ts
+// T760: second half of checks split from tests/kernels/kernel-registry-check.ts
+// node tests/kernels/kernel-registry-check.ts
 // T375.4: the two tables of src/runtime/jobs.ts by themselves, with stand-ins for the kernels (they write down what
 // they are called with and compute nothing): no wasm, no model, no thread. About a second.
 //
@@ -20,16 +20,16 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { runtimeUrl, python } from "./tree.ts";
-import { contract } from "./contracts.ts";
-import { leave } from "./leave.ts";
+import { runtimeUrl, python } from "../tree.ts";
+import { contract } from "../contracts.ts";
+import { leave } from "../leave.ts";
 import { J, WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, T, B, W, KINDS, more } from "./kernel-registry-shared.ts";
 
 export async function runMore() {
 {
-  const { plans } = await import("./plans.ts");
+  const { plans } = await import("../plans.ts");
   const { createForward, keysInHalf } = await import(runtimeUrl("forward.js"));
-  const { plansOf, planOf, FORM, empty } = plans(new URL("..", import.meta.url));
+  const { plansOf, planOf, FORM, empty } = plans(new URL("../..", import.meta.url));
   const header = [256, 512, 3, 8, 4, 2000, 300], form = { ...FORM, qk_norm: true, head_dim: 64 }, LAYERS = header[2], BLOCK = 5;
   // (a second copy again: [relaxed, plain] each. T314: first, the kernel of the first position's rows where it is
   // another (the packing's job of the activations as they are: int8's), which makes none of them ready)
@@ -121,7 +121,7 @@ export async function runMore() {
   // columns of the classifier in an engine that multiplies packed weights, and a matrix widened to float32 in one
   // that does not (?without=int8). Each is the weight as its packing reads it, times the scale of its group.
   let read = 0;
-  // (the packings a file's dtype may be: llama.cpp's blocks are a row's alone, tests/blocks-forward-check.ts)
+  // (the packings a file's dtype may be: llama.cpp's blocks are a row's alone, tests/kernels/blocks-forward-check.ts)
   for (const p of plansOf(Object.keys(PACKED).filter((name) => PACKED[name].tabled === undefined).map((dtype) => ({ header, form, dtype })))) {
     const packing = PACKED[p.dtype];
     for (const packed of [true, false]) {
@@ -185,9 +185,9 @@ export async function runMore() {
 // more than BETTER, on x86 alone; the tests' answer (trying) over the timing; no relaxed SIMD, none. What the timing
 // took of the memory is given back: a token's calls are at the addresses of an engine that timed nothing.
 {
-  const { plans } = await import("./plans.ts");
+  const { plans } = await import("../plans.ts");
   const { createForward, keysInHalf } = await import(runtimeUrl("forward.js"));
-  const { plansOf, planOf, FORM, empty } = plans(new URL("..", import.meta.url));
+  const { plansOf, planOf, FORM, empty } = plans(new URL("../..", import.meta.url));
   const header = [256, 512, 2, 8, 4, 2000, 300], form = { ...FORM, qk_norm: true, head_dim: 64 };
   const [p] = plansOf([{ header, form, dtype: "ternary" }]);
   const run = ({ dots, ms = { mul_mat_vec_t2: 2, mul_mat_vec_t2_i16: 1 }, relaxed = true, trying }) => {

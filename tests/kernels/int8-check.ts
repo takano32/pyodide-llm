@@ -28,7 +28,7 @@
 // Rows of 13, groups of 1 to 9, 12, 13, 80 and 81; the scales of every size (a zero and a subnormal among them); rows of one
 // end of int8 against activations of one end (the largest sums) beside random ones.
 import fs from "node:fs";
-import { built, runtimeUrl } from "./tree.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
 const f = Math.fround;

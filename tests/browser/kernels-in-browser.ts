@@ -1,5 +1,5 @@
 // kernels-in-browser.ts (T230's review): the kernels' arithmetic in the engine of each browser, called often enough that
-// the engine compiles them again. tests/ternary-check.ts and tests/smoke.ts run the kernels in V8 (Node) alone, and a
+// the engine compiles them again. tests/kernels/ternary-check.ts and tests/smoke.ts run the kernels in V8 (Node) alone, and a
 // browser's wasm engine is another compiler: JavaScriptCore on x86-64 (Playwright's WebKit on Linux, on AMD EPYCs and an Intel Xeon
 // alike; Safari on an Intel Mac has the same compiler and was not tried) wrote nonsense with a ternary model because its
 // optimizing tier, which a function reaches after about 2000 calls and a test of a few calls never does, folded the
@@ -11,7 +11,7 @@
 // the background compile to land) with its result held to the same arithmetic written out in JavaScript after every batch.
 // The relaxed kernels are checked where the engine has relaxed SIMD (the others are not run there, as in the page).
 // T233's review: and rotate and unrotate (the rotated basis of Ternary Bonsai 2 27B, T237: a token turns 2,122 blocks of
-// 1024 with them, thousands of calls an answer), which only V8 had seen, a few calls at a time (tests/rotate-check.ts):
+// 1024 with them, thousands of calls an answer), which only V8 had seen, a few calls at a time (tests/kernels/rotate-check.ts):
 // Chrome and Firefox, the engines this model runs in, tier them up too.
 // Then the 64-bit builds on a memory of more than 4 GiB (what a 27B model runs on, in Chrome and Firefox): every address
 // argument low or high in every combination, the result held to the all-low one. The V8 of Node 24 on arm64 fails this
@@ -21,7 +21,7 @@
 // T686: and matmul_t2x and matmul_t2x_tile (the ternary products with the sums in int16, x86's form), held to the same
 // arithmetic as matmul_t2r and its tile, and through the 64-bit builds.
 // T363.4: and the kernels of llama.cpp's blocks (kernels/blocks.ts, blocks_relaxed.ts: Underdog Saluki's weights), every
-// type of the ten through every kernel, each held after every batch to tests/blocks-model.ts, to the bit (the model's
+// type of the ten through every kernel, each held after every batch to tests/kernels/blocks-model.ts, to the bit (the model's
 // text goes to the page; the codebooks are made up there, which the kernels do not mind: blocks-check.ts is where the
 // reading is held to the converter's). matmul_sbw_tile where the engine's relaxed dot product multiplies signed bytes by
 // signed bytes, which is said. Then the 64-bit builds with every address low or above 4 GiB.
@@ -32,7 +32,7 @@ import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
-import { blocksModel } from "../blocks-model.ts";
+import { blocksModel } from "../kernels/blocks-model.ts";
 import { fetched } from "../fetching.ts";
 import { closed, leave } from "../leave.ts";
 import { built, runtimeUrl } from "../tree.ts";

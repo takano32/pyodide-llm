@@ -1,4 +1,4 @@
-// tests/attention-check.ts (T217, the review of T201): attention's softmax against its meaning where the largest score
+// tests/kernels/attention-check.ts (T217, the review of T201): attention's softmax against its meaning where the largest score
 // decides something. The kernel takes exp(score - largest) with its exponent held to at most 88 (fexp and vexp), and
 // divides by the sum, so a largest that leaves out one position (the largest one) moves nothing past rounding: that
 // position's weight is exp(its lead) over the sum either way, and past a lead of 88 every other weight is below
@@ -11,11 +11,11 @@
 // begun at 0 instead of -f32.MAX_VALUE is wrong only there). Their weights are then 1 / (1 + e^-3) and the rest,
 // whatever the kernel's exp() does below -87: the output is those two values' mix to 1e-3, float32 and float16 caches.
 // The expected output is float64 from the very numbers the kernel reads (the float16 cache's halves widened here).
-//   node tests/attention-check.ts            (after make kernels; exit 1 if a head is off)
+//   node tests/kernels/attention-check.ts            (after make kernels; exit 1 if a head is off)
 import fs from "node:fs";
-import { built } from "./tree.ts";
+import { built } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const memory = new WebAssembly.Memory({ initial: 32 });
 const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;
 const F = new Float32Array(memory.buffer), H = new Uint16Array(memory.buffer);

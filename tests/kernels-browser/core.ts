@@ -619,7 +619,7 @@ export async function inPage({ plain, relaxed }) {
     });
     // T314: matmul_q8f, the same matrix by the activations as they are (the first position's), to the bit: each product a
     // float32, (p0 + p1) + (p2 + p3) a lane of each half of a group, the halves added, times the group's scale into the
-    // lane, the lanes added in order (tests/int8-check.ts's q8f())
+    // lane, the lanes added in order (tests/kernels/int8-check.ts's q8f())
     const unrounded = Array.from({ length: rows }, (_, i) => {
       const lanes = [0, 0, 0, 0];
       for (let g = 0; g < ng; g++) {

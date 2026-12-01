@@ -11,9 +11,9 @@
 // the real model (tests/reference/reference_lfm2.py).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { built, python as sources } from "./tree.ts";
+import { built, python as sources } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const kernels = (pages) => {
   const memory = new WebAssembly.Memory({ initial: pages });
   const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;

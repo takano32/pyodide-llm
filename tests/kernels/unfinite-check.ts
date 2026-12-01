@@ -10,14 +10,14 @@
 //     at a time and in a prompt's block; the position written anew from it (or from before it) finite again, from
 //     after it not; a float32 cache (the NaN is not made here: nothing is asked of to_f16) none of this.
 // The GPU's steps that would take the CPU's keys and values up from there are refused: tests/gpu/gpu-part-check.ts.
-//   node tests/unfinite-check.ts     (PYTHON=.venv/bin/python)
+//   node tests/kernels/unfinite-check.ts     (PYTHON=.venv/bin/python)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { plans } from "./plans.ts";
-import { built, runtime } from "./tree.ts";
+import { plans } from "../plans.ts";
+import { built, runtime } from "../tree.ts";
 
 const { compileKernels, createForward } = await import(runtime("forward.js"));
-const { plansOf, planOf, FORM } = plans(new URL("..", import.meta.url));
+const { plansOf, planOf, FORM } = plans(new URL("../..", import.meta.url));
 const PAGE = 65536;
 const kernels = compileKernels(fs.readFileSync(built("simdkernel_plain.wasm")), fs.readFileSync(built("simdkernel_relaxed_plain.wasm")));
 

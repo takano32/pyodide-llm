@@ -1,5 +1,5 @@
 // tests/ternary-browser-bench.ts (T275): the ternary product without relaxed SIMD (matmul_t2, what Safari runs) against
-// the forms of tests/ternary-plain-forms.ts, in a browser's own wasm engine (WebKit's JavaScriptCore above all: Safari
+// the forms of tests/kernels/ternary-plain-forms.ts, in a browser's own wasm engine (WebKit's JavaScriptCore above all: Safari
 // has no relaxed SIMD) and in the engine of the runtime that runs this file (Node's V8, or bun's JavaScriptCore).
 // tests/ternary-bench.ts times in Node alone, on threads; this is one thread, in the page as the browser runs it.
 //
@@ -16,7 +16,7 @@
 // change to kernels/ is worth, each held to its before to the bit and timed against it.
 //
 // T288: --relaxed times the product with relaxed SIMD instead: matmul_t2r (kernel_relaxed.ts) against the forms of
-// tests/ternary-relaxed-forms.ts (default rc,x16,x16b,tl), and with --before t2r@before and b1r@before. A form whose
+// tests/kernels/ternary-relaxed-forms.ts (default rc,x16,x16b,tl), and with --before t2r@before and b1r@before. A form whose
 // module exports layout_<form> reads its own copies of the weights, written by that function from the base's; every
 // form's call is given a scratch place (tl's tables) after its usual arguments.
 //
@@ -51,7 +51,7 @@ fs.mkdirSync(work, { recursive: true });
 const asc = ["asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1", "--enable",
   relaxed ? "simd,relaxed-simd" : "simd"];
 // (the kernels' own module: kernel.ts, or kernel_relaxed.ts with --relaxed; interleave() is kernel.ts's in either)
-const sources = [[root + "kernels/kernel.ts", "plain"], [root + (relaxed ? "tests/ternary-relaxed-forms.ts" : "tests/ternary-plain-forms.ts"), "forms"]];
+const sources = [[root + "kernels/kernel.ts", "plain"], [root + (relaxed ? "tests/kernels/ternary-relaxed-forms.ts" : "tests/kernels/ternary-plain-forms.ts"), "forms"]];
 if (relaxed) sources.push([root + "kernels/kernel_relaxed.ts", "relaxed"]);
 if (before) {
   // kernels/ as it was at that commit, in a folder of its own

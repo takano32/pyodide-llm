@@ -8,7 +8,7 @@ part "shell scripts syntax (bash -n)" bash -c 'find tests -name "*.sh" -print0 |
 if command -v pyright >/dev/null 2>&1; then part "Python types (pyright)" pyright; fi
 # T639.11: the ctypes signatures Python gives the SIMD kernels (engine/kernels.py) against the kernels' AssemblyScript
 # declarations (and the built simdkernel.so's export types): an argument's type, their number, a kernel that is not there
-part "the kernels' ctypes signatures" python tests/kernel_signatures.py
+part "the kernels' ctypes signatures" python tests/kernels/kernel_signatures.py
 # T401 (1): an entry's bos and its format go together (no fetch: the entries' text and a second copy of the token in
 # front of each format; the real apply_chat_template is tests/format_check.py's, the full suite's: T266)
 part "the entries' bos and formats" node tests/bos-check.ts
@@ -20,32 +20,32 @@ part "unit tests of the page's modules" page_modules
 part "the latest Pyodide" npm install --no-save pyodide@latest
 part "smoke test" node tests/smoke.ts
 # T229: the kernels of Qwen3.5's linear attention against the same arithmetic in JavaScript (under a second)
-part "the delta rule's kernels" node tests/delta-check.ts
+part "the delta rule's kernels" node tests/kernels/delta-check.ts
 # T260: the kernel of an LFM2's convolution layer against the same arithmetic in JavaScript and in NumPy, to the bit
 # (under a second)
-part "the convolution layer's kernel" node tests/conv-check.ts
+part "the convolution layer's kernel" node tests/kernels/conv-check.ts
 # T230, T231: the kernels of the ternary weights against the same arithmetic in JavaScript, to the bit (under a second)
-part "the ternary weights' kernels" node tests/ternary-check.ts
+part "the ternary weights' kernels" node tests/kernels/ternary-check.ts
 # T644.1: the int8 and int6 kernels every token of the default model takes (matmul_q8r, its tile, matmul_q6r, matmul_q8,
 # matmul_q6, their corrections and quantize_x) against the same arithmetic in JavaScript in the same order, to the bit
 # (under a second)
-part "the int8 kernels" node tests/int8-check.ts
+part "the int8 kernels" node tests/kernels/int8-check.ts
 # T363.4: the kernels of llama.cpp's blocks (Underdog Saluki's weights as its GGUF has them) against the same arithmetic
 # in JavaScript, to the bit, and the reading against the converter's own (one call of Python); every build, and each as
 # Liftoff alone and TurboFan alone compile it (about 4 seconds)
-part "the kernels of llama.cpp's blocks" node tests/blocks-check.ts
+part "the kernels of llama.cpp's blocks" node tests/kernels/blocks-check.ts
 # T363.5: the page's forward pass on small models whose matrices are kept as llama.cpp's blocks (a type for each layer:
 # Underdog Saluki's shape, and blocks beside rows of other kinds), on the real kernels: every call of the blocks' kernels
 # held to the plan and to the model of the kernels, the logits to the engine in NumPy's, and the same logits to the bit
 # without relaxed SIMD, with either tile, after a block, on a 64-bit memory and on software threads (about 14 seconds)
-part "the forward pass on llama.cpp's blocks" node tests/blocks-forward-check.ts
+part "the forward pass on llama.cpp's blocks" node tests/kernels/blocks-forward-check.ts
 # T237: the kernels of the rotated basis against the same arithmetic in JavaScript, to the bit (under a second)
-part "the rotated basis's kernels" node tests/rotate-check.ts
+part "the rotated basis's kernels" node tests/kernels/rotate-check.ts
 # T243 (the review): the look at the GPU's float16 keys and values, finite_f16, on the four builds of the kernels forward.js
 # instantiates: every half at every place of a 16-byte line, the rest after the eights (no engine's kvDim leaves one), a bad
 # half just outside the run, an address above 4 GiB (a few seconds)
-part "the finite look at float16" node tests/finite-check.ts
-part "keys and values that were not finite, in a float16 cache" node tests/unfinite-check.ts
+part "the finite look at float16" node tests/kernels/finite-check.ts
+part "keys and values that were not finite, in a float16 cache" node tests/kernels/unfinite-check.ts
 # T229 (the review): a Qwen3.5 was not put on a GPU where an adapter is there (no adapter of CI's reaches gpuUnfit's lines);
 # T271.2: its prompts are the GPU's now, its worker started with a plan of its linear-attention layers (a few seconds)
 qwen35_goes_to_the_gpu() {
@@ -89,8 +89,8 @@ binary_same() {
   python tests/make/make_ternary.py .tmp/made-up-binary-qwen3-ternary ternary qwen3 signs
   python tests/make/make_ternary.py .tmp/made-up-binary-rotated binary rotated
   python tests/make/make_ternary.py .tmp/made-up-binary-rotated-ternary ternary rotated signs
-  node tests/binary-same-check.ts .tmp/made-up-binary-qwen3-ternary .tmp/made-up-binary-qwen3
-  node tests/binary-same-check.ts .tmp/made-up-binary-rotated-ternary .tmp/made-up-binary-rotated
+  node tests/kernels/binary-same-check.ts .tmp/made-up-binary-qwen3-ternary .tmp/made-up-binary-qwen3
+  node tests/kernels/binary-same-check.ts .tmp/made-up-binary-rotated-ternary .tmp/made-up-binary-rotated
   node tests/forward-check.ts .tmp/made-up-binary-qwen3 --rounds 1 --positions 64
 }
 part "a binary model on forward.js: the ternary one's logits to the bit" binary_same
@@ -139,7 +139,7 @@ part "the GPU's check without a GPU" node tests/gpu/gpu-check-dry-check.ts
 part "the reference tools without torch" python tests/reference/reference_dry.py
 # T217 (the review of T201): attention's softmax where its largest score decides something (two positions far above
 # the rest): a largest that leaves positions out, which forward-check's line cannot see (under a second)
-part "attention's largest score" node tests/attention-check.ts
+part "attention's largest score" node tests/kernels/attention-check.ts
 # T458: the engine tells the GPU's side what happened (run() where the CPU wrote, forward() each step timed, a generation
 # begun) on forward.js's real CPU pass of llm-jp-3 150M with a made-up GPU's worker: a GPU far faster, its prompts and its
 # steps (gpu-default-check --quick; the whole check is the full suite's), about 20 seconds. Each of the four ways to

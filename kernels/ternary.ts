@@ -11,7 +11,7 @@
 // sums: dot(a, w + 1) = dot(a, w) + sum(a), and interleave leaves minus the sum of each group of 32 activations after
 // their scales, once a token. So a row needs nothing besides its weights and its scales.
 //
-// The form was chosen among those of tests/ternary-forms.ts, by tests/ternary-bench.ts on CI's arm64 and x86-64
+// The form was chosen among those of tests/kernels/ternary-forms.ts, by tests/ternary-bench.ts on CI's arm64 and x86-64
 // (TASKS.md's T231 has the table). The fork of llama.cpp that reads these files widens a group to int8 first (its NEON
 // kernel for PQ2_0, ggml/src/ggml-cpu/arch/arm/quants.c, MIT); none of its lines is here.
 //

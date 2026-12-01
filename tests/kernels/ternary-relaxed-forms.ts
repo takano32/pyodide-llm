@@ -1,4 +1,4 @@
-// tests/ternary-relaxed-forms.ts (T288): forms of the ternary product with relaxed SIMD, set against kernels/'s
+// tests/kernels/ternary-relaxed-forms.ts (T288): forms of the ternary product with relaxed SIMD, set against kernels/'s
 // matmul_t2r (what Chromium, Firefox and WebKit 27 run). tests/bench/ternary-browser-bench.ts --relaxed compiles this file and
 // times each form beside matmul_t2r in a browser's engine and in Node's V8, and holds every form's numbers to
 // matmul_t2r's to the bit. Not a kernel of the page: nothing here is shipped.
@@ -23,10 +23,10 @@
 //        tables counted against every matrix, as if no two matrices shared their input). At most 12288 a group of 32 in
 //        int16 (16 tables x 768)
 //   t2x  (T686) kernels/'s matmul_t2x itself, x16's form as the kernel is built: what the engine takes where it times faster
-import { codes, fourSums } from "../kernels/ternary";
-export { matmul_t2x } from "../kernels/relaxed/signs";
-import { half, halves4 } from "../kernels/kernel/halves";
-import { hsum } from "../kernels/kernel/math";
+import { codes, fourSums } from "../../kernels/ternary";
+export { matmul_t2x } from "../../kernels/relaxed/signs";
+import { half, halves4 } from "../../kernels/kernel/halves";
+import { hsum } from "../../kernels/kernel/math";
 
 // ---- rc: relaxed/signs.ts's dot64 and group128 for Ternary, as they are
 // @ts-ignore: decorator

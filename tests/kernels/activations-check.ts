@@ -6,16 +6,16 @@
 // of gpu-check on the made-up Spark (T344's break, run 44729139997); a gate read from another head moves a model's
 // numbers by more, but the shader is checked here by itself too. The fused matrices' "geglu_erf" write takes the same
 // function (steps.ts's GELU_ERF_FN): this checks that its text holds it.
-//   node tests/activations-check.ts <the webgpu package's directory>
+//   node tests/kernels/activations-check.ts <the webgpu package's directory>
 // (a second or two; gpu-prompt.yml's Dawn job runs it)
 import assert from "node:assert/strict";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { runtimeUrl } from "./tree.ts";
+import { runtimeUrl } from "../tree.ts";
 
 const [webgpu] = process.argv.slice(2);
 if (!webgpu) {
-  console.error("node tests/activations-check.ts <the webgpu package's directory>");
+  console.error("node tests/kernels/activations-check.ts <the webgpu package's directory>");
   process.exit(2);
 }
 const { create, globals } = await import(pathToFileURL(path.resolve(webgpu, "index.js")).href);

@@ -133,7 +133,7 @@ if (isMainThread) {
   // milliseconds of a kernel's first call: so a kernel whose first call is above 4 GiB is computed wrongly, and one that
   // begins below, as every kernel of this model does, is not: the 27B's numbers on arm64 agreed with x86-64's); TurboFan's
   // code reads it right; V8 fixed Liftoff in 14.3 (Chrome 143: commit ff9dbb26c2, "[wasm][arm64] Fix splat on memory64").
-  // So where the canary (tests/ternary-check.ts's) fails, Liftoff is turned off for everything compiled from here on
+  // So where the canary (tests/kernels/ternary-check.ts's) fails, Liftoff is turned off for everything compiled from here on
   // (the kernels in the worker too: V8's flags are the process's) and the canary asked again: the numbers are then the
   // model's, as on an engine that reads it right. --anyway: run all the same where it still reads wrongly
   if (base4GiB(size + after) && !splatsRight()) {
@@ -180,7 +180,7 @@ if (isMainThread) {
     job.expectFailure = args.includes("--expect-failure");
     // T364.2: --likely holds the logits' line to the tokens the reference gives a probability of LIKELY or more (as long does: the
     // largest over a vocabulary has a tail no sampling reaches); --exact <n>: n rows of every product of the blocks' kernels
-    // held to the model of the kernels (tests/blocks-model.ts) to the bit, on the first of --threads (1: every call is seen)
+    // held to the model of the kernels (tests/kernels/blocks-model.ts) to the bit, on the first of --threads (1: every call is seen)
     job.likely = args.includes("--likely");
     job.exact = Number(option("--exact", 0));
     job.broken.forEach(breakOf);  // (a name that is none is said before anything runs)
@@ -370,7 +370,7 @@ if (isMainThread) {
         rms: Math.max(...each.map((layer) => layer.rms)) };
     };
     // --exact: what a product of the blocks' kernels was handed and what it wrote, for some of its rows, against the model
-    const { blocksModel } = job.exact ? await import("../blocks-model.ts") : {}, model = job.exact ? blocksModel() : null;
+    const { blocksModel } = job.exact ? await import("../kernels/blocks-model.ts") : {}, model = job.exact ? blocksModel() : null;
     const { PACKED } = await import(runtimeUrl("jobs.ts"));
     const held = { calls: 0, rows: 0, wrong: [], kernels: new Set() };
     const exactly = (k) => {

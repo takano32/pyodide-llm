@@ -10,7 +10,7 @@
 #     to the F16 file's values.
 # The survey that read the layouts did this by hand on three tensors (docs/notes/t228-bonsai-2-2026-10-01.md, 3).
 #
-#   python3 tests/ternary_rows.py [<repo>@<revision>] [--rows 32] [--tensors token_embd.weight,blk.0.attn_gate.weight]
+#   python3 tests/kernels/ternary_rows.py [<repo>@<revision>] [--rows 32] [--tensors token_embd.weight,blk.0.attn_gate.weight]
 #
 # For CI (tests.yml's extra): about 60 MB of requests. Exit 1 where anything differs.
 import math

@@ -9,7 +9,7 @@
 # What it says: the seconds of the conversion in Pyodide of each (tests/page/page-27b.ts convert: by the conduct of a
 # conversion answered from the folder, into a memory of forward.js, as the worker converts it), the two checkpoints'
 # bytes, and the logits of the two on the page's forward pass the same to the bit, a token at a time and after a block,
-# with relaxed SIMD and without (tests/binary-same-check.ts): the list's answers are the ones they were, greedy or
+# with relaxed SIMD and without (tests/kernels/binary-same-check.ts): the list's answers are the ones they were, greedy or
 # sampled with the same seed.
 set -euo pipefail
 id="${1:-hf-bonsai-1.7b}"
@@ -28,4 +28,4 @@ done
 echo "binary: $(df -h "$dir" | tail -1)"
 # (each model in a process of its own: a runner of 16 GB does not hold the 27B twice, and a process it ends writes no core)
 ulimit -c 0
-node tests/binary-same-check.ts "$dir/ternary" "$dir/binary" --positions "$positions" --apart
+node tests/kernels/binary-same-check.ts "$dir/ternary" "$dir/binary" --positions "$positions" --apart

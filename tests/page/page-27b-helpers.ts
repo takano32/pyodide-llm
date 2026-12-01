@@ -137,7 +137,7 @@ const spawn = (data) => new Promise((resolve) => {
   worker.postMessage(data);
 });
 const base4GiB = (bytes) => bytes > 4 * GiB;
-/** whether this engine reads v128.load32_splat of an address above 4 GiB where it is (tests/ternary-check.ts's canary:
+/** whether this engine reads v128.load32_splat of an address above 4 GiB where it is (tests/kernels/ternary-check.ts's canary:
  * a module of a 64-bit memory it imports, splat(address) = lane 0 of v128.load32_splat) */
 function splatsRight(again = false) {
   // asked again (after --no-liftoff), the module has a custom section the engine ignores: V8 keeps the compiled code of a

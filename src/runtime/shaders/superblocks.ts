@@ -8,7 +8,7 @@
 import { floatOfHalf } from "./halves.ts";
 import type { BlockPacking } from "./common.ts";
 // ---- T547.2.3, T547.3.3: llama.cpp's blocks of 256 weights (as src/python/convert/superblocks.py and
-// tests/blocks-model.ts read them) on the GPU, as the checkpoint holds them: a type a row of SUPERBLOCKS. A block is
+// tests/kernels/blocks-model.ts read them) on the GPU, as the checkpoint holds them: a type a row of SUPERBLOCKS. A block is
 // eight groups of 32 weights (the activations' groups), each two halves of 16; a weight is a half's scale times its
 // small integer q, less the half's min (Q4_K: d s q - dmin m; Q2_K: d (sc & 15) q - dmin (sc >> 4)). So a row's group
 // adds, for each half, the scale times the integers' dot (DP4A) less the min times the activations' sum of the half,
@@ -114,7 +114,7 @@ fn iq_nl(q: u32) -> u32 {
   }
   return out;
 }`;
-// T547.3.3: JavaScript's reading of each type's blocks (the checks' answer, tests/blocks-model.ts's read(): the weights,
+// T547.3.3: JavaScript's reading of each type's blocks (the checks' answer, tests/kernels/blocks-model.ts's read(): the weights,
 // float32 at each step), and where its float16 scales are (d and dmin: where a check draws them small)
 const halfAt = (bytes: Uint8Array, at: number) => floatOfHalf(bytes[at] | (bytes[at + 1] << 8));
 // (T547.3.4: of the IQ types of 8 values an entry: entryOf(p, entry) -> [the entry's first byte in the codebooks, its

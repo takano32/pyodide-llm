@@ -2,12 +2,12 @@
 // The page's forward pass on models whose matrices are kept as llama.cpp's blocks (a type for each layer of a stack:
 // Underdog Saluki 27B's shape in small, and blocks beside rows of other kinds), on the real kernels: simdkernel_* and,
 // on the same memory, blockkernel_*. No Pyodide and no browser: the native Python makes the models, their plans (as
-// Llama(backend=) hands them to forward.ts) and the reference's logits (tests/blocks_forward.py), and Node runs
+// Llama(backend=) hands them to forward.ts) and the reference's logits (tests/kernels/blocks_forward.py), and Node runs
 // forward.ts's createForward() on them.
 //
 // For every model:
-//   - every call of a kernel of the blocks is held to the plan and to the model of the kernels (tests/blocks-model.ts,
-//     which tests/blocks-check.ts holds to the converter's readers): the matrix is a layer of a stack the plan has
+//   - every call of a kernel of the blocks is held to the plan and to the model of the kernels (tests/kernels/blocks-model.ts,
+//     which tests/kernels/blocks-check.ts holds to the converter's readers): the matrix is a layer of a stack the plan has
 //     where the plan has it, of the type the plan says, with the engine's tables; and the product is the model's of the
 //     activations the kernel was handed, to the bit. Every layer of every stack of blocks is multiplied for every
 //     token, and a token's row of the embedding is the model's reading of it. (This is the tight check: the engine
@@ -24,18 +24,18 @@
 //   - footprint() counts what the engine placed after the checkpoint, of the header, the form and the weights Python
 //     counted.
 //
-//   node tests/blocks-forward-check.ts [--forward <another forward.ts, to see a broken one fail>]      (PYTHON=.venv/bin/python)
+//   node tests/kernels/blocks-forward-check.ts [--forward <another forward.ts, to see a broken one fail>]      (PYTHON=.venv/bin/python)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { softwareThread } from "./helper-node.ts";
-import { leave } from "./leave.ts";
-import { built, runtime, runtimeUrl } from "./tree.ts";
+import { softwareThread } from "../helper-node.ts";
+import { leave } from "../leave.ts";
+import { built, runtime, runtimeUrl } from "../tree.ts";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
 const forwardFile = args.includes("--forward") ? path.resolve(args[args.indexOf("--forward") + 1]) : runtime("forward.js");
 const { createForward, compileKernels, compileBlocks, weightsMemory, footprint, takesBlocks } = await import(pathToFileURL(forwardFile).href);
@@ -83,7 +83,7 @@ const say = (right, line) => {
   console.log(`${right ? "ok" : "WRONG"}: ${line}`);
 };
 try {
-  const cases = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/blocks_forward.py"), root, folder],
+  const cases = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/kernels/blocks_forward.py"), root, folder],
     { maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
   const bytes = (name) => new Uint8Array(fs.readFileSync(path.join(folder, name)));
   // whether this engine's relaxed dot product multiplies signed bytes by signed bytes (arm64's does): the engine asks

@@ -161,7 +161,7 @@ if has page; then
     --broken "${BROKEN:-untiled,codebooks,embedding-kind,layer-w1-20,layer-wqkv-10}" || status=1
   if [ "${EXACT:-4 2}" != none ]; then
     # EXACT="<rows> <texts>" (or none): so many rows of every product of the blocks' kernels held to the model of the
-    # kernels (tests/blocks-model.ts), to the bit, on one thread (every call is the first thread's then), for these
+    # kernels (tests/kernels/blocks-model.ts), to the bit, on one thread (every call is the first thread's then), for these
     # texts: a chat's turn by default, whose marks are where the logits are touchy
     exact=${EXACT:-4 2}
     # shellcheck disable=SC2086

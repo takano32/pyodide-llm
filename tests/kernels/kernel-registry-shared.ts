@@ -1,5 +1,5 @@
-// T760: shared helpers split from tests/kernel-registry-check.ts
-// node tests/kernel-registry-check.ts
+// T760: shared helpers split from tests/kernels/kernel-registry-check.ts
+// node tests/kernels/kernel-registry-check.ts
 // T375.4: the two tables of src/runtime/jobs.ts by themselves, with stand-ins for the kernels (they write down what
 // they are called with and compute nothing): no wasm, no model, no thread. About a second.
 //
@@ -20,9 +20,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { runtimeUrl, python } from "./tree.ts";
-import { contract } from "./contracts.ts";
-import { leave } from "./leave.ts";
+import { runtimeUrl, python } from "../tree.ts";
+import { contract } from "../contracts.ts";
+import { leave } from "../leave.ts";
 
 
 const J = await import(runtimeUrl("jobs.ts"));

@@ -133,7 +133,7 @@ def test_ptq1_0_reads_every_byte_as_the_fork_does():
         expected.append([(value - 1) * np.float32(d) for value in values])
     got = llama2_convert.ptq1_0(b"".join(blocks))
     assert np.array_equal(got.view(np.uint32), np.array(expected, dtype=np.float32).reshape(-1).view(np.uint32))
-    # and the reference reader of tests/gguf_check.py (the digits by division), which tests/ternary_rows.py holds the
+    # and the reference reader of tests/gguf_check.py (the digits by division), which tests/kernels/ternary_rows.py holds the
     # converter's to on the real file
     reference = gguf_check.widen_ptq1_0(np.frombuffer(b"".join(blocks), dtype=np.uint8))
     assert np.array_equal(reference.reshape(-1).view(np.uint32), got.view(np.uint32))

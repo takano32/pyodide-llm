@@ -228,7 +228,7 @@ jobs:
         shell: bash
         run: |
           export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
-          node tests/activations-check.ts .tmp/dawn/node_modules/webgpu 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/kernels/activations-check.ts .tmp/dawn/node_modules/webgpu 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
 
       # T225's review: /benchmark/'s layer and token checks on devices that round a float32 to a float16 the other ways WGSL

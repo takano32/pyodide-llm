@@ -416,7 +416,7 @@ function dotRegistersSum(n: number) {
 // on the widths the 27B's matrices read). On the made-up model's memory after its rows (nothing new is reserved: T96),
 // its weights' bytes overwritten: copies of each matrix up to KERNEL_BYTES, read in turn so that no cache holds them,
 // as a token reads its weights once. Timed as the ceilings are (paired(): 2n passes less n); a pass's output must be
-// finite numbers (its check: the kernels' numbers are their tests', tests/ternary-check.ts and others).
+// finite numbers (its check: the kernels' numbers are their tests', tests/kernels/ternary-check.ts and others).
 const KERNEL_SHAPE: [rows: number, n: number] = [8192, 2048], KERNEL_TOKENS = 16, KERNEL_BYTES = 64e6;
 const ROTATED: [width: number, block: number][] = [[5120, 1024], [17408, 1024]];
 type Exports = Record<string, (...numbers: number[]) => number | void>;

@@ -1,7 +1,7 @@
-"""tests/kernel_signatures.py (T639.11): the ctypes signatures Python gives the SIMD kernels against the kernels'
+"""tests/kernels/kernel_signatures.py (T639.11): the ctypes signatures Python gives the SIMD kernels against the kernels'
 own declarations, so that a kernel's arguments, their number and their order are no longer something nothing says.
 
-    python tests/kernel_signatures.py
+    python tests/kernels/kernel_signatures.py
 
 Python's side is read off the product, not copied: engine/kernels.py's load_kernels() and kernel_wideners() (through
 convert/readers.py's kernel_readers(), which hands it every reader that has a kernel) run with ctypes.CDLL replaced

@@ -119,7 +119,7 @@ export function mul_mat_vec_q8(xout: usize, xq: usize, xs: usize, wq: usize, ws:
   return f32x4.add(f32x4.add(p0, p1), f32x4.add(p2, p3));
 }
 // A group's two halves of 16 added, times the group's scale into the row's accumulator, group by group, and its four
-// lanes added in order at the end (tests/int8-check.ts's q8f() adds alike)
+// lanes added in order at the end (tests/kernels/int8-check.ts's q8f() adds alike)
 export function mul_mat_vec_q8_f32(xout: usize, x: usize, wq: usize, ws: usize, n: i32, r0: i32, r1: i32): void {
   const ng = n / GS;
   for (let i = r0; i < r1; i++) {

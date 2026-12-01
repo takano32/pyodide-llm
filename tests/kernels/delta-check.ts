@@ -14,9 +14,9 @@
 // from the kernels, and a kernel and its copy could be wrong the same way; NumPy's is the definition.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { built, python as sources } from "./tree.ts";
+import { built, python as sources } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const memory = new WebAssembly.Memory({ initial: 16 });
 const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;
 const F = new Float32Array(memory.buffer), f = Math.fround;

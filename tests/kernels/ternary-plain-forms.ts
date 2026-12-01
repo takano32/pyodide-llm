@@ -1,4 +1,4 @@
-// tests/ternary-plain-forms.ts (T275): forms of the ternary product without relaxed SIMD (what Safari runs: it has no
+// tests/kernels/ternary-plain-forms.ts (T275): forms of the ternary product without relaxed SIMD (what Safari runs: it has no
 // relaxed SIMD), set against kernels/'s matmul_t2. tests/bench/ternary-browser-bench.ts compiles this file and times each
 // form beside matmul_t2 in a browser's engine (WebKit's JavaScriptCore above all) and in Node's V8, and holds every
 // form's numbers to matmul_t2's to the bit. Not a kernel of the page: nothing here is shipped.
@@ -16,10 +16,10 @@
 //   r16s r16 whose last plane of codes is a shift of bytes (i8x16.shr_u) with no mask
 //   dt   the planes' products as i32x4.dot_i16x8_s of the bytes widened to int16 (no int16 sums to widen)
 //   w2   r16 on two rows at once, the activations loaded once for both
-import { codes } from "../kernels/ternary";
-import { fourSums } from "../kernels/ternary";
-import { half, halves4 } from "../kernels/kernel/halves";
-import { hsum } from "../kernels/kernel/math";
+import { codes } from "../../kernels/ternary";
+import { fourSums } from "../../kernels/ternary";
+import { half, halves4 } from "../../kernels/kernel/halves";
+import { hsum } from "../../kernels/kernel/math";
 
 // ---- t2c: kernel/matmul.ts's plain64 and plain128 for Ternary, as they are
 // @ts-ignore: decorator

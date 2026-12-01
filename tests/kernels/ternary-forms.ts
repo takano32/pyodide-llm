@@ -1,4 +1,4 @@
-// tests/ternary-forms.ts (T231): the inner loops that were set against the one kernels/ took for the matrix product
+// tests/kernels/ternary-forms.ts (T231): the inner loops that were set against the one kernels/ took for the matrix product
 // on ternary weights (-1, 0, +1 times one scale a group of 128, as Prism ML's PQ2_0 and PTQ1_0 hold them).
 // tests/bench/ternary-bench.ts compiles this file and times each form beside the kernels of kernels/ (matmul_t2r and
 // matmul_t2, and the int8 kernels on the same weights widened to int8); TASKS.md's T231 has the table and the choice.
@@ -33,7 +33,7 @@
 //   p2r  PQ2_0's own blocks, 34 bytes a group: the float16 scale, then the 32 bytes of codes (unaligned loads)
 //   h2   matmul_t2 (no relaxed SIMD) with h2r's scales
 //   and h2r_tile and p2r_tile: matmul_t2r_tile with h2r's and p2r's weights
-import { codes, fourSums } from "../kernels/ternary";
+import { codes, fourSums } from "../../kernels/ternary";
 
 // @ts-ignore: decorator
 @inline function hsum(a: v128): f32 {

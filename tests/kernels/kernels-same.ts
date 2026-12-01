@@ -2,7 +2,7 @@
 // Are the kernels this tree builds the ones another commit builds? For a change that only moves the kernels' sources
 // (kernels/kernel.ts divided into kernel/*.ts): both trees' kernels/build.py is run (with this tree's node_modules)
 // and every built file is compared, first byte for byte, then function by function.
-//   node tests/kernels-same.ts [--before <commit>]        (origin/main; needs `npm ci`, and about two minutes)
+//   node tests/kernels/kernels-same.ts [--before <commit>]        (origin/main; needs `npm ci`, and about two minutes)
 // A file's answer is one of
 //   the same bytes
 //   the same functions, in another order      every export is there, in the same order of the exports, and its code
@@ -21,10 +21,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { otherTree } from "./other-tree.ts";
-import { treeOf } from "./tree.ts";
+import { otherTree } from "../other-tree.ts";
+import { treeOf } from "../tree.ts";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
 const before = args.includes("--before") ? args[args.indexOf("--before") + 1] : "origin/main";
 const work = path.join(root, ".tmp", "kernels-same");

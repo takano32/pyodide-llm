@@ -1,4 +1,4 @@
-// node tests/kernel-registry-check.ts
+// node tests/kernels/kernel-registry-check.ts
 // T375.4: the two tables of src/runtime/jobs.ts by themselves, with stand-ins for the kernels (they write down what
 // they are called with and compute nothing): no wasm, no model, no thread. About a second.
 //
@@ -19,9 +19,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { runtimeUrl, python } from "./tree.ts";
-import { contract } from "./contracts.ts";
-import { leave } from "./leave.ts";
+import { runtimeUrl, python } from "../tree.ts";
+import { contract } from "../contracts.ts";
+import { leave } from "../leave.ts";
 import { J, WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, T, B, W, KINDS, more } from "./kernel-registry-shared.ts";
 import { runMore } from "./kernel-registry-more.ts";
 
@@ -175,7 +175,7 @@ for name in QUANTIZED:
     out[dtype.short] = {"group": dtype.group(n), "row": [dtype.stored_bytes(width, dtype.group(width))[0] for width in (128, 256, 1024)], "packed": packed.tolist(), "values": values.tolist(), "scale": dtype.scale}
 blocks = {name: {"short": kind.short, "group": kind.group(256), "row": [kind.stored_bytes(width, BLOCK)[0] for width in (256, 1024)], "scale": kind.scale, "type": SOURCES[name].ggml} for name, kind in BLOCKS.items()}
 from convert.grids import codebooks
-print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "places": codebooks()[1]}))`, python()], { cwd: fileURLToPath(new URL("..", import.meta.url)) }).toString());
+print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "places": codebooks()[1]}))`, python()], { cwd: fileURLToPath(new URL("../..", import.meta.url)) }).toString());
   // (T547.3.4: the GPU's IQ texts read the codebooks by the word each grid begins at, superblocks.ts's IQ_WORDS, a second
   // copy of convert/grids.py's places; and their bytes are engine/dtypes.py's CODEBOOKS)
   const { IQ_WORDS, CODEBOOK_BYTES } = await import(runtimeUrl("shaders.js"));
@@ -307,7 +307,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   assert.deepEqual(["int8", "int6", "ternary", "binary", "float32"].map((dtype) => cpuReadBytes(36e6, dtype)), [36e6, 36e6 * (1.125 / 0.875), 36e6 * (1.125 / 0.265625), 36e6 * (1.125 / 0.140625), 36e6],
     "what a CPU reads of a token, as int8 of the same weights (what /benchmark/'s CPU section measured the reading of)");
   // (the page's own copies, read on the main thread before the runtime is there: src/models/memory.ts)
-  const { SIX_OF_EIGHT, TERNARY_OF_EIGHT } = await import("../src/models/memory.ts");
+  const { SIX_OF_EIGHT, TERNARY_OF_EIGHT } = await import("../../src/models/memory.ts");
   assert.deepEqual([SIX_OF_EIGHT, TERNARY_OF_EIGHT], [weightBytes(PACKED.int6) / weightBytes(PACKED.int8), weightBytes(PACKED.ternary) / weightBytes(PACKED.int8)],
     "src/models/memory.ts's sizes of six bits and of ternary against int8 are the packings' (jobs.ts's PACKED is the owner: put memory.js right)");
   assert.deepEqual(["int8", "int6", "ternary", "binary", "f32", "f16", "", undefined, "toString", "constructor"].map((name) => packingOf(name)),

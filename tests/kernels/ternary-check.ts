@@ -21,10 +21,10 @@
 //   ternary_x: the bytes and scales of llm.ternary() (the sign + 1 of value j at bits 2 (j & 3) of byte
 //     j >> 2, the largest |value| of a group), and its refusal of a value that is neither 0 nor of that size.
 import fs from "node:fs";
-import { built, runtimeUrl } from "./tree.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const f = Math.fround;
 let checked = 0;
 

@@ -1,7 +1,7 @@
 // T161: the attention kernels of another commit (the old) against this tree's (the new), in one process, taking
 // turns: what each writes (the same to a few float32 roundings; the heads shared in two ranges the same to the bit
 // as all at once) and how long each takes, float32 and float16 caches, at short and long contexts.
-//   git fetch --depth=1 origin main && node tests/attention-compare.ts FETCH_HEAD [rounds]
+//   git fetch --depth=1 origin main && node tests/kernels/attention-compare.ts FETCH_HEAD [rounds]
 // The old kernels are compiled here from that commit's kernels/*.ts (as kernels/build.py's plain module), the new
 // ones are src/runtime/built/simdkernel_plain.wasm (make kernels). Exit 1 if the outputs differ.
 // T160: at the end, the float16 cache against the float32 one, old and new (above 1: the float16 cache is slower).
@@ -9,13 +9,13 @@
 // before the timing each position of short heads (1 to 72 positions, around the 4 and 32 of the maximum's steps)
 // takes a turn as the one far largest score (its key ten times the query), so that a maximum that skips a position
 // (a lane, an accumulator, the tail) moves every weight of that head (exp(0) is 1 only against the true maximum).
-//   node tests/attention-compare.ts FETCH_HEAD [rounds] --exact
+//   node tests/kernels/attention-compare.ts FETCH_HEAD [rounds] --exact
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { kernelSources } from "./other-tree.ts";
-import { built } from "./tree.ts";
+import { kernelSources } from "../other-tree.ts";
+import { built } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const exact = process.argv.includes("--exact");
 const [ref = "origin/main", rounds = "3"] = process.argv.slice(2).filter((a) => a !== "--exact");
 const dir = `${root}.tmp/attention-compare/`;

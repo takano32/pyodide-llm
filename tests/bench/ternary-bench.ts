@@ -1,6 +1,6 @@
 // T231: the matrix product of a token on ternary weights: the kernels of kernels/ (t2r: matmul_t2r, t2: matmul_t2 without
 // relaxed SIMD; q8r and q8: the int8 kernels on the same weights widened to int8, which is how T235 ran a ternary
-// model) and the forms of tests/ternary-forms.ts that were set against them (bc, bs, bx, c, a), in one process, taking turns, on 1 and 4 threads of one shared memory, the rows in chunks taken in turn as forward.js's
+// model) and the forms of tests/kernels/ternary-forms.ts that were set against them (bc, bs, bx, c, a), in one process, taking turns, on 1 and 4 threads of one shared memory, the rows in chunks taken in turn as forward.js's
 // phase() cuts them (TASKS.md's T231 has what each form is and the table).
 //
 // The matrices are read from memory, as a model's are (each read once a token): copies of each past every cache
@@ -58,7 +58,7 @@ const FORMS = {
     run: (k, c, w, r0, r1) => k.mul_mat_vec_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, w + g128(c) * 144, c[N], r0, r1) },
   q8: { module: "plain", bytes: [128, 16, 0], activations: "eight",
     run: (k, c, w, r0, r1) => k.mul_mat_vec_q8(c[OUT], c[XQ], c[XS], w, w + g128(c) * 128, c[N], r0, r1) },
-  // T533: the scales as float16 (tests/ternary-forms.ts), and t2c, a copy of t2r in that module: the noise of two copies
+  // T533: the scales as float16 (tests/kernels/ternary-forms.ts), and t2c, a copy of t2r in that module: the noise of two copies
   t2c: { module: "forms", bytes: [32, 4, 0], activations: "interleaved",
     run: (k, c, w, r0, r1) => k.matmul_t2c(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
   h2r: { module: "forms", bytes: [32, 2, 0], activations: "interleaved",
@@ -154,7 +154,7 @@ const needed = NAMES.filter((form) => timed.includes(form) || (prompts && PROMPT
 fs.mkdirSync(work, { recursive: true });
 const asc = ["asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1",
   "--sharedMemory", "--maximumMemory", "65536"];
-for (const [source, out, features] of [["tests/ternary-forms.ts", "forms.wasm", "simd,relaxed-simd,threads"],
+for (const [source, out, features] of [["tests/kernels/ternary-forms.ts", "forms.wasm", "simd,relaxed-simd,threads"],
   ["kernels/kernel_relaxed.ts", "relaxed.wasm", "simd,relaxed-simd,threads"], ["kernels/kernel.ts", "plain.wasm", "simd,threads"]]) {
   execFileSync("npx", [...asc, root + source, "-o", work + out, "--enable", features], { cwd: root, stdio: "inherit" });
 }
@@ -303,7 +303,7 @@ for (const [rows, n] of shapes) {
   put("eight", eight.q, eight.scales);
   // interleaved in blocks of 64: byte 16 p + c is activation 4 c + p; after the scales, minus each group's sum
   put("interleaved", Int8Array.from({ length: n }, (_, at) => eight.q[(at & ~63) + 4 * (at & 15) + ((at >> 4) & 3)]), eight.scales, sums(eight.q));
-  // PTQ1_0's order: 160 bytes a block of 128 (tests/ternary-forms.ts)
+  // PTQ1_0's order: 160 bytes a block of 128 (tests/kernels/ternary-forms.ts)
   const base3 = new Int8Array((n / 128) * 160);
   for (let b = 0; b < n / 128; b++) {
     const q = (j) => eight.q[b * 128 + j];
