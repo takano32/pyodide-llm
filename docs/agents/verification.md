@@ -4,19 +4,24 @@
 
 ## 1. 変更別の必須チェック
 
-1. **Python エンジン・変換器（`src/python/`）**:
+1. **一括確認（リポジトリ全体の基本チェック）**:
+   - `npm run check`（`npm run types` + `npm run lint` + `npm run contracts` + `npm test` を順に実行）
+   - `npm run types`（`node tests/types.ts`）：`tsconfig.{page,worker,sw,tests}.json` の型検査とラチェット（`ANY_MOST = 0`・`SURE_MOST = 338`・`CAST_MOST = 224`・コメントによる検査無効化 `0`）。
+   - `npm run lint`：`ruff check src/python scripts tests kernels/build.py && pyright`（全 262 Python ファイルで 0 errors）。
+   - `npm run contracts`：`node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts` と全 `tests/**/*.sh` の `bash -n`。
+2. **Python エンジン・変換器（`src/python/`）**:
    - `.venv/bin/python -m pytest tests -q`
-   - `.venv/bin/ruff check src/python scripts tests` と `.venv/bin/pyright`
+   - `.venv/bin/ruff check src/python scripts tests kernels/build.py` と `.venv/bin/pyright`
    - `node tests/smoke.ts`
    - 回帰確認: `stories15M`（float32）で `Once upon a time` の greedy 出力が `Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine.` で始まること（`stories260K` は `...in the park.`）。
-2. **TypeScript・ページ・Worker（`src/`・`public/coi.js`）**:
-   - `npm run check && bash tests/suite.sh modules && npm run build && node tests/dist-check.ts`
+3. **TypeScript・ページ・Worker（`src/`・`public/coi.js`・`public/coi-test/`）**:
+   - `npm run check && bash tests/suite.sh modules && npm run build && node tests/checks/dist-check.ts`
    - 実ブラウザ確認: `node tests/browser/e2e.ts stories260K chromium`（Run 有効化 → Enter → tok/s 表示・スマホ幅で横/縦スクロール無し・決定的出力の冒頭一致）。
-3. **ドキュメント・タスク台帳（`*.md`・`docs/`）**:
+4. **ドキュメント・タスク台帳（`*.md`・`docs/`）**:
    - `python3 tests/ledger.py split && python3 tests/ledger.py --check`
-   - `node tests/docs-check.ts`
-4. **push・デプロイ後の本番確認**:
-   - `node tests/ci.ts deploy` で完了待ち（終了コード 5 も公開成功）。
+   - `node tests/checks/docs-check.ts`
+5. **push・デプロイ後の本番確認**:
+   - `node tests/checks/ci.ts deploy` で完了待ち（終了コード 5 も公開成功）。
    - `node tests/browser/e2e.ts stories260K chromium https://takano32.github.io/pyodide-llm/`
 
 ## 2. 影響範囲が大きい変更の CI 検証
@@ -24,15 +29,15 @@
 - **WebGPU（`src/runtime/gpu/`・`src/runtime/shaders/`・GPU forward）**:
   - ブランチを push し CI で実行（判断前は `full=true`、実物は `engines=dawn`）:
     ```sh
-    node tests/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>
+    node tests/checks/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>
     ```
 - **カーネル（`kernels/`・`forward.ts`・`jobs.ts`）**:
   - `make kernels` のあと、ブラウザ実エンジン（WebKit/Firefox/Chromium）を CI で検証:
     ```sh
-    node tests/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && make kernels && npx playwright-core install --with-deps webkit && node tests/browser/kernels-in-browser.ts webkit" --ref <branch>
+    node tests/checks/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && make kernels && npx playwright-core install --with-deps webkit && node tests/browser/kernels-in-browser.ts webkit" --ref <branch>
     ```
 - **27B / Saluki の計算に影響する変更**（行列積・回転基底・3 値/塊カーネル・linear 層・GGUF・`footprint()`・GPU 配置門）:
   - ブランチを push し `tests/page/page_27b.sh`・`tests/page/page_saluki.sh` を CI で実行（まず `STAGES=dry` を通す）。
 - **変換器出力（`options`・`tokenizer.bin`）・モデル一覧の `bos`/書式/`specials`**:
-  - 手元: `.venv/bin/python tests/conversions_compare.py <dir>` と `tests/format_check.py <dir>`（書式変更時は `tests/template_corpus.py`）。
-  - CI: `node tests/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --only=real" --ref <branch>`
+  - 手元: `.venv/bin/python tests/conversions_compare.py <dir>` と `tests/eval/format_check.py <dir>`（書式変更時は `tests/template_corpus.py`）。
+  - CI: `node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --only=real" --ref <branch>`
