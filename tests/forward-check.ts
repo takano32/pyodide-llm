@@ -396,6 +396,7 @@ const memoryOptions = (options) => {
     halfKV: quantized && int8 && !without.includes("kv16"), shared: shared || halfKeys };
 };
 py.FS.writeFile("made_up.py", fs.readFileSync(new URL("./make/made_up.py", import.meta.url)));
+py.FS.writeFile("made_up_blocks.py", fs.readFileSync(new URL("./make/made_up_blocks.py", import.meta.url)));
 py.runPython(`
 import struct, numpy as np, llama2_convert
 import made_up as made_up_models
