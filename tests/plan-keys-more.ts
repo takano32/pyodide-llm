@@ -398,7 +398,7 @@ export async function runMore() {
   }
   // (a message's keys that are not in its literal: where they come from)
   const messages = (what: string, type: string, writers: { file: string; program: any }[], to: string, receivers: { file: string; program: any }[], more: Record<string, Record<string, string>> = {}) => {
-    const declared = typed.membersOf(type) as Map<string, Set<string>>, sent = posted(writers, to) as Map<string, { keys: Set<string> }>;
+    const declared = typed.membersOf(type) as Map<string, Set<string>>, sent = posted(writers, to as any) as Map<string, { keys: Set<string> }>;
     typedAs(`contracts/gpu/protocol.ts's ${type}, to the kinds ${what} posts`, new Set(declared.keys()), new Set(sent.keys()));
     typedAs(`contracts/gpu/protocol.ts's ${type}, to the kinds the other side tells apart`, new Set(declared.keys()), told(receivers) as Set<string>);
     for (const [kind, keys] of declared) if (sent.has(kind)) typedAs(`contracts/gpu/protocol.ts's ${type}, the keys of "${kind}"`, keys, sent.get(kind)!.keys, more[kind]);

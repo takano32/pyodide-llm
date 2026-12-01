@@ -98,7 +98,7 @@ const probe = (fetch: typeof globalThis.fetch, more: Record<string, unknown> = {
   const began = performance.now();
   const waited = await Promise.race([gone(WORKER, probe(answering(hang), { seconds: 0.05 })), new Promise((resolve) => setTimeout(() => resolve("still asking"), 2000))]);
   assert.equal(waited, false, "a HEAD that is not answered is given up, and is no update");
-  assert.ok(asked.length === 1 && asked[0].signal.aborted && performance.now() - began < 2000, "and its fetch is ended");
+  assert.ok(asked.length === 1 && asked[0].signal!.aborted && performance.now() - began < 2000, "and its fetch is ended");
   // the limit it is given when no one says: ten seconds (a page waits that long, at most, before it shows the words it had)
   const delays: (number | undefined)[] = [];
   const setTimeoutWas = globalThis.setTimeout;
@@ -186,9 +186,9 @@ console.log("updated-check: a worker that did not start is the site's update onl
     const signal = new AbortController().signal;
     answer(() => new Response("the bytes", { status: 200 }));
     assert.equal(await (await served.built("converter.zip", signal)).text(), "the bytes");
-    assert.equal(fetched.at(-1).url, String(served.BUILT["converter.zip"]));
-    assert.equal(fetched.at(-1).signal, signal, "a load that is cancelled cancels the fetch");
-    assert.equal(fetched.at(-1).init.method, undefined, "a GET, which the service worker keeps");
+    assert.equal(fetched.at(-1)!.url, String(served.BUILT["converter.zip"]));
+    assert.equal(fetched.at(-1)!.signal, signal, "a load that is cancelled cancels the fetch");
+    assert.equal(fetched.at(-1)!.init.method, undefined, "a GET, which the service worker keeps");
     answer(() => new Response("", { status: 404 }));
     for (const name of Object.keys(served.BUILT)) {
       const told = await served.built(name).catch((error: any) => error);

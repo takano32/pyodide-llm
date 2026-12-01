@@ -54,7 +54,7 @@ const answerer = fromFolder(folder, {
   reading(ms: number) { js += ms; },
 } as any);
 began = performance.now();
-converted(py, hf, { dtype, quantize_rows: quantizeRows, readers }, answerer).destroy();
+(converted(py, hf, { dtype, quantize_rows: quantizeRows, readers }, answerer) as any).destroy();
 // (the conduct finished the conversion before it said so)
 console.log(py.runPython(`
 profiler.disable()

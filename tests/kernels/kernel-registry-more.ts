@@ -127,7 +127,7 @@ export async function runMore() {
       const what = `${p.dtype}, ${packed ? "multiplied packed" : "widened"}`, said: Array<[string, any[]]> = [], base = 64;
       const kernels = () => new Proxy({}, { get: (_, name) => (...args: any[]) => { said.push([String(name), args]); return 0; } });
       const memory = new WebAssembly.Memory({ initial: Math.ceil((base + p.size) / 65536) + 1 });
-      const plan = { ...planOf(p, { relaxed: true, kvStart: 16, outliers: 8 }), int8: packed };
+      const plan: any = { ...planOf(p, { relaxed: true, kvStart: 16, outliers: 8 }), int8: packed };
       // the checkpoint: every byte made up, then a scale for every group that says which group it is
       const U = new Uint8Array(memory.buffer), view = new DataView(memory.buffer);
       for (let i = 0; i < p.size; i++) U[base + i] = (i * 2654435761) >>> 24;

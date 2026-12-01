@@ -43,7 +43,7 @@ const bytes = (...values: number[]) => Uint8Array.from(values);
   assert.equal(await (await cache.match("https://site.test/b?v=2", { ignoreSearch: true }))!.text(), "text");
   assert.equal(await (await cache.match("https://site.test/b", { ignoreSearch: true }))!.text(), "text");
   // what a check seeds as an ArrayBuffer answers too
-  map.set("https://site.test/seeded", new TextEncoder().encode("seeded").buffer);
+  map.set("https://site.test/seeded", new TextEncoder().encode("seeded") as any);
   assert.equal(await (await cache.match("https://site.test/seeded"))!.text(), "seeded");
   assert.deepEqual((await cache.keys()).map(({ url }) => url), ["https://site.test/a", "https://site.test/b?v=1", "https://site.test/seeded"]);
   assert.equal(await cache.delete({ url: "https://site.test/a" }), true);
@@ -178,7 +178,7 @@ ok("fetch: every request is written down and answered by the route (the n-th of 
 {
   const took = [3, 5, 0.5];
   let asked = 0;
-  const clock = tokenClock(() => { asked++; return took.shift(); });
+  const clock = tokenClock(() => { asked++; return took.shift()!; });
   assert.equal(clock(), 0, "the first token starts at 0");
   assert.equal(asked, 0, "a start asks nothing");
   assert.equal(clock(), 3, "and ends after what it took");
@@ -361,7 +361,7 @@ ok("Pyodide's proxies: each counts how it was let go and refuses to be read afte
   assert.equal(b.data[4], 2, "a mapped range is a copy");
   b.destroy();
   assert.deepEqual(calls.map(([what]) => what), ["buffer", "buffer", "write", "copy", "clear", "pipeline", "dispatch", "submit", "destroy"], "every call written down, in order");
-  const dispatched = calls.find(([what]) => what === "dispatch");
+  const dispatched = calls.find(([what]) => what === "dispatch")!;
   assert.deepEqual([dispatched[1].code, dispatched[2], dispatched.slice(3)], ["WGSL", group, [3, 2, 1]], "a dispatch with its pipeline's WGSL and its bind group");
 }
 ok("WebGPU: navigator.gpu's adapter and device; a write of whole words within its buffer, counted in a typed array's elements; a copy, a clear, a pipeline, a dispatch and a submission written down, and a command buffer's work done as it is submitted");

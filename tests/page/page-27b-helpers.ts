@@ -203,10 +203,10 @@ async function convert(out: string, folder: string, context: number, pyodideWith
   for (let offset = 0; offset < into.bytes; offset += 64 * MiB) {
     hash.update(new Uint8Array(into.memory.buffer, into.base + offset, Math.min(64 * MiB, into.bytes - offset)).slice());
   }
-  const view = conversion.tokenizer.getBuffer("u8");
+  const view = (conversion as any).tokenizer.getBuffer("u8");
   const vocabulary = crypto.createHash("sha256").update(view.data.slice()).digest("hex");
   view.release();
-  const options = conversion.options.toJs({ dict_converter: Object.fromEntries });
+  const options = (conversion as any).options.toJs({ dict_converter: Object.fromEntries });
   console.log(`pyodide: sha256 of the checkpoint ${hash.digest("hex")}`);
   console.log(`pyodide: sha256 of tokenizer.bin ${vocabulary}`);
   if (out !== "-") fs.writeFileSync(`${out}.pyodide.json`, JSON.stringify({ ...options, template: undefined }));

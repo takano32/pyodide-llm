@@ -52,7 +52,7 @@ plansOf(shapes.map(({ name, ...one }) => one)).forEach((p: { dtype: string; size
   for (const relaxed of [true, false]) {
     const where = `${shapes[n].name}, ${p.dtype}${relaxed ? ", relaxed SIMD" : ""}`;
     const memory = new WebAssembly.Memory({ initial: Math.ceil((64 + p.size) / PAGE) + 1 });
-    const engine = createForward({ memory, base: 64, size: p.size, kernels: { plain: empty, relaxed: relaxed ? empty : null, wide: false }, plan: planOf(p, { relaxed, outliers: 8 }), wrap: nothing });
+    const engine = createForward({ memory, base: 64, size: p.size, kernels: { plain: empty, relaxed: relaxed ? empty : null, wide: false }, plan: planOf(p as any, { relaxed, outliers: 8 }), wrap: nothing });
     const counted = frameOf(p.header, { ...p.form, dtype: p.dtype });
     assert.deepEqual(engine.frame, counted, `${where}: the frame the engine laid out (left) is not the frame footprint() counts (right)`);
     compared += 1;

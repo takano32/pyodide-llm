@@ -286,7 +286,7 @@ console.log("ok: a file is named in an address by names with / between them, non
       const with_ = (list: any[]) => async (entry: any) => keptWithBlocks(entry, list);
       assert.deepEqual((await looked(unseen, down, with_([kept(withBlocks)]))).conversion, { dtype: "int8", blocks: true }, "a GGUF kept with its blocks, its list not to be had, is not opened with them");
       assert.equal(await looked(unseen, down, with_([])), unseen, "a GGUF kept nowhere, its list not to be had, is not opened as named");
-      assert.equal(await looked(unseen, down, with_([kept(withBlocks, CONVERTER - 1)])), unseen, "a conversion of an older converter serves");
+      assert.equal(await looked(unseen, down, with_([kept(withBlocks, (CONVERTER - 1) as any)])), unseen, "a conversion of an older converter serves");
       assert.equal(await looked(unseen, down, with_([kept(widened), kept(withBlocks)])), unseen, "a GGUF kept widened is not opened as it was kept, though its blocks are kept too");
       const safetensors = hfEntry("owner/model", "main");
       assert.equal(keptWithBlocks(safetensors, [kept({ ...safetensors, conversion: { dtype: "int8", blocks: true } }) as any]), safetensors, "a file that is no GGUF is opened with blocks");

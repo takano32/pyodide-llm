@@ -216,7 +216,7 @@ console.log("ok: the same model in the memory starts the threads it is asked for
     assert.deepEqual([odd.beside.posted.length, odd.engine.gpuWhyNot], [0, "this pair of norms and FFN is not on the GPU yet"]);
     assert.equal(await odd.engine.release(), true);
   }
-  const still = made(false, { ...planOf(llama), layers: planOf(llama).layers.map((layer: any) => ({ ...layer, rope: false })) }, llama.size);
+  const still = made(false, { ...(planOf(llama) as any), layers: (planOf(llama) as any).layers.map((layer: any) => ({ ...layer, rope: false })) }, llama.size);
   await still.engine.gpu;
   assert.equal(still.beside.posted[0].plan.turned, 0, "a model RoPE turns no layer of: no value of a head is turned on the GPU");
   assert.equal(await still.engine.release(), true);
@@ -259,7 +259,7 @@ for (const dtype of ["int8", "ternary"]) {
   const said = beside.posted[0].plan.matrices;
   assert.deepEqual(Object.keys(said), ["wq", "wk", "wv", "wo", "w1", "w2", "w3"], dtype);
   for (const [name, m] of Object.entries(said)) {
-    const t = plan.tensors[name], [rows, n] = t.shape.slice(-2);
+    const t = (plan as any).tensors[name], [rows, n] = t.shape.slice(-2);
     assert.equal(t.kind, dtype);
     assert.deepEqual(m, { rows, n, packing: dtype, layers: [0, 1].map((l) => [t.offset + l * rows * (ternary ? n / 4 : n), t.scales + l * rows * (n / t.group) * (ternary ? 2 : 4)]),
       ...(name.startsWith("w") && "qkvo".includes(name[1]) ? { of: "attention" } : {}) }, `${dtype}: ${name}`);  // (T545: the attending layers' matrices say so)
@@ -292,7 +292,7 @@ console.log("ok: T486, an engine of float32 weights on the GPU alone says which 
         Atomics.store(ctl, GPU_DONE, data.serial);
       }
     }) });
-    const plan = planOf(g), was = plan.tensors;
+    const plan: any = planOf(g), was = plan.tensors;
     assert.ok(was.per_layer_table, "the made-up Gemma 4 has a table of every layer's inputs");
     const direct = { stored: g.size + SHIFT, size: g.size, place: (offset: number) => offset + SHIFT, rows, layerWeights: 0, cpu: undefined, usage: { prompt: 1, written: 1 } };
     const outside = external({ memory, base: CONTROL_BYTES, size: g.size, kernels: { plain: empty, relaxed: empty, wide: false },

@@ -128,7 +128,7 @@ if (END === ".ts") {
 // ---- T643.12: the window's table of steps, a row for each step the contract says
 {
   const benchmark = contract("benchmark.ts");
-  const rows = tabled([{ program: programs.get(WINDOW) }], "STEPS");
+  const rows = tabled([{ file: WINDOW, program: programs.get(WINDOW)! as any }], "STEPS");
   assert.equal(rows.unknown, 0, `${WINDOW}'s STEPS spreads in rows this check does not read`);
   const keys = [...rows.keys].sort();
   assert.deepEqual(keys, [...benchmark.membersOf("ToBenchGpu", "step").keys()].sort(), `${WINDOW}'s STEPS against contracts/benchmark.ts's ToBenchGpu`);

@@ -21,8 +21,8 @@ export async function checkFromWorkerContracts() {
   };
   const page = folder("page"), bench = folder("benchmark/tables");
   type HeardResult = { keys: Set<string>; handed: Set<string> };
-  const pageReads = heardOff(page) as unknown as (target: unknown, depth?: number, file?: string) => HeardResult;
-  const benchReads = heardOff(bench) as unknown as (target: unknown, depth?: number, file?: string) => HeardResult;
+  const pageReads = heardOff(page as any) as unknown as (target: unknown, depth?: number, file?: string) => HeardResult;
+  const benchReads = heardOff(bench as any) as unknown as (target: unknown, depth?: number, file?: string) => HeardResult;
   const declared = contract("messages.ts").membersOf("FromWorker") as Map<string, Set<string>>;
   // where a report goes and is not followed: what heardOff() says of it -> why
   const HANDED = { "receiver.ts: assigned to …__ready": "ready, to tests/browser/e2e.ts and tests/browser/blocks-in-browser.ts (window.__ready): the keys it reads are ELSEWHERE's" };

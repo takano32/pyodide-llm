@@ -264,7 +264,7 @@ try {
 
   assert.equal(await closed(() => Promise.reject(new Error("the browser is gone"))), false);
   assert.equal(await closed(() => { throw new Error("no browser"); }), false);
-  assert.equal(await closed(undefined), false, "nothing to close (a browser that never started)");
+  assert.equal(await closed(undefined as any), false, "nothing to close (a browser that never started)");
   ok("a close that throws is false, and nothing is thrown");
 
   // a tool whose browser never closes and keeps the process alive: it ends by itself, with all it wrote

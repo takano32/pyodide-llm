@@ -128,7 +128,7 @@ const STAYING = [
 ];
 const seeded = (options?: { broken?: boolean; stuck?: string[]; unlisted?: boolean }) => {
   const storage = cacheStorage(options as Parameters<typeof cacheStorage>[0]);
-  for (const url of [...FORGOTTEN, ...STAYING]) storage.map.set(url, new TextEncoder().encode(`copy: ${url}`).buffer);
+  for (const url of [...FORGOTTEN, ...STAYING]) storage.map.set(url, new TextEncoder().encode(`copy: ${url}`) as any);
   return storage;
 };
 const deleted = (said: string[]) => said.filter((line) => line.startsWith("delete ")).map((line) => line.slice("delete ".length));
@@ -165,7 +165,7 @@ const sorted = <T>(list: Iterable<T>) => [...list].sort();
 // a browser of today: nothing to delete on the first activation either
 {
   const storage = cacheStorage();
-  for (const url of STAYING) storage.map.set(url, new ArrayBuffer(1));
+  for (const url of STAYING) storage.map.set(url, new Uint8Array(1));
   assert.equal(await worker({ caches: storage.caches, online: true, said: storage.said }).activate(), undefined);
   assert.deepEqual(deleted(storage.said), [], "nothing of today's copies is deleted");
 }

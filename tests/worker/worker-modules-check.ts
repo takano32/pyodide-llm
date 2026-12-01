@@ -116,9 +116,10 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
   };
   for (const [kind, keys] of declared) {
     // (a key that a literal has and another source has too is the literal's)
-    const more = Object.fromEntries(Object.entries(elsewhere[kind] ?? {}).filter(([key]) => !sent.get(kind).keys.has(key)));
-    assert.equal(Boolean(sent.get(kind).spreads), Boolean(elsewhere[kind]), `the worker's "${kind}" ${sent.get(kind).spreads ? "spreads something in that this check does not follow" : "spreads nothing in any more"}`);
-    same(`contracts/messages.ts's FromWorker, the keys of "${kind}"`, keys, sent.get(kind).keys, more);
+    const entry = sent.get(kind)!;
+    const more = Object.fromEntries(Object.entries(elsewhere[kind] ?? {}).filter(([key]) => !entry.keys.has(key)));
+    assert.equal(Boolean(entry.spreads), Boolean(elsewhere[kind]), `the worker's "${kind}" ${entry.spreads ? "spreads something in that this check does not follow" : "spreads nothing in any more"}`);
+    same(`contracts/messages.ts's FromWorker, the keys of "${kind}"`, keys, entry.keys, more);
   }
 
   // T368.3: the worker is TypeScript, and tsc holds a message it posts to the type where the message says which:
