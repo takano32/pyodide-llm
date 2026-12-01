@@ -23,7 +23,7 @@ import { madeUpOn, partOf } from "../gpu-check/models.ts";
 
 const here = (name) => fileURLToPath(new URL(name, import.meta.url));
 const MODELS = { synthetic: 2, "synthetic-gpt2": 3, "synthetic-ternary": 3 };   // their layers
-const ran = spawnSync(process.execPath, [here("./gpu-check.ts"), ...Object.keys(MODELS), "--nan", "small", "--engine", "dawn", "--webgpu", here("./gpu-check/no-device")],
+const ran = spawnSync(process.execPath, [here("./gpu-check.ts"), ...Object.keys(MODELS), "--nan", "small", "--engine", "dawn", "--webgpu", here("../gpu-check/no-device")],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: 240000 });
 const out = ran.stdout, lines = out.split("\n");
 const shown = `\n${out.slice(0, 4000)}\n${ran.stderr.slice(0, 4000)}`;
