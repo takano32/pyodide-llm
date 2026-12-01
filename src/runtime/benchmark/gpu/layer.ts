@@ -55,12 +55,13 @@ async function layer(): Promise<LayerFound> {
         postMessage({ alive: true } satisfies Alive);
       }
     }
-    const running = timed.filter((t) => t.submission);
+    const running = timed.filter((t): t is typeof t & { submission: Submission } => Boolean(t.submission));
     try {
-      const results = await validated(() => interleaved(running.map((t) => t.submission!), LAYER_MOST));
+      const results = await validated(() => interleaved(running.map((t) => t.submission), LAYER_MOST));
       running.forEach((t, i) => {
         const r = results[i];
-        Object.assign(t.row, (r.error ? { error: r.error } : { msPerLayer: r.ms! / r.dispatches!, layers: r.dispatches, GBps: bytes / (r.ms! / r.dispatches!) / 1e6,
+        const ms = r.ms ?? 0, dispatches = r.dispatches ?? 1;
+        Object.assign(t.row, (r.error ? { error: r.error } : { msPerLayer: ms / dispatches, layers: r.dispatches, GBps: bytes / (ms / dispatches) / 1e6,
           ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) }) satisfies Partial<LayerRow>);
       });
     } catch (error) {
@@ -71,6 +72,7 @@ async function layer(): Promise<LayerFound> {
     const base = running.filter((t) => t.form.fused && !t.form.normApart && !t.form.attention && (t.row.msPerLayer ?? 0) > 0)
       .sort((a, b) => (a.row.msPerLayer ?? Infinity) - (b.row.msPerLayer ?? Infinity))[0];
     if (base?.pipes) {
+      const basePipes = base.pipes;
       const specs: { variant: "Llama" | "Qwen2" | "Qwen3" | "GPT-2 / NeoX"; added: number }[] = [
         { variant: "Llama", added: 0 }, { variant: "Qwen2", added: 2 }, { variant: "Qwen3", added: 3 }, { variant: "GPT-2 / NeoX", added: 8 },
       ];
@@ -78,7 +80,7 @@ async function layer(): Promise<LayerFound> {
       for (const { variant, added } of specs) {
         const vRow: LayerVariantRow = { variant, added };
         try {
-          const each = await validated(async () => Promise.all([...Array(copies)].map((_, copy) => parts.variantDispatches(base.form, base.pipes!, variant, copy))));
+          const each = await validated(async () => Promise.all([...Array(copies)].map((_, copy) => parts.variantDispatches(base.form, basePipes, variant, copy))));
           let next = 0;
           const submission = async (n: number) => {
             const encoder = shared.device.createCommandEncoder(), pass = encoder.beginComputePass();
@@ -97,12 +99,13 @@ async function layer(): Promise<LayerFound> {
           postMessage({ alive: true } satisfies Alive);
         }
       }
-      const vRunning = vTimed.filter((t) => t.submission);
+      const vRunning = vTimed.filter((t): t is typeof t & { submission: Submission } => Boolean(t.submission));
       try {
-        const vResults = await validated(() => interleaved(vRunning.map((t) => t.submission!), LAYER_MOST));
+        const vResults = await validated(() => interleaved(vRunning.map((t) => t.submission), LAYER_MOST));
         vRunning.forEach((t, i) => {
           const r = vResults[i];
-          Object.assign(t.row, (r.error ? { error: r.error } : { msPerLayer: r.ms! / r.dispatches!, layers: r.dispatches, GBps: bytes / (r.ms! / r.dispatches!) / 1e6,
+          const ms = r.ms ?? 0, dispatches = r.dispatches ?? 1;
+          Object.assign(t.row, (r.error ? { error: r.error } : { msPerLayer: ms / dispatches, layers: r.dispatches, GBps: bytes / (ms / dispatches) / 1e6,
             ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) }) satisfies Partial<LayerVariantRow>);
         });
       } catch (error) {
@@ -185,11 +188,12 @@ async function layerSteps(): Promise<LayerStepsFound> {
         const each = await validated(async () => [...Array(copies)].map((_, copy) => parts.dispatches(form, pipes, copy) as Step[]));
         row.dispatches = each[0].length;
         // how many of each step a layer dispatches, in the layer's order
-        row.steps = [];
+        const rowSteps: { step: string; count: number }[] = [];
+        row.steps = rowSteps;
         each[0].forEach(({ step }) => {
-          const known = row.steps!.find((one) => one.step === step);
+          const known = rowSteps.find((one) => one.step === step);
           if (known) known.count++;
-          else row.steps!.push({ step, count: 1 });
+          else rowSteps.push({ step, count: 1 });
         });
         // each step not timed yet (the first of its name): a matrix's on every range of its size in turn (its other
         // bindings as the layer's), the attention's on every cache in turn, the others' on the copies as the layer
@@ -221,11 +225,15 @@ async function layerSteps(): Promise<LayerStepsFound> {
     postMessage({ alive: true } satisfies Alive);
     const results = await validated(() => interleaved(items.map((item) => item.submission), MATVEC_MOST));
     const timed = (r: Timed): Timing => (r.error ? { error: r.error }
-      : { ms: r.ms! / r.dispatches!, n: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) });
+      : { ms: (r.ms ?? 0) / (r.dispatches ?? 1), n: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) });
     const steps: StepTimed[] = [];
     items.forEach((item, i) => {
-      if (item.form) Object.assign(rows.find((row) => row.form === item.form)!, timed(results[i]));
-      else steps.push({ step: item.step!, kind: item.kind!, ...(item.matrix ? { matrix: item.matrix } : {}), ...timed(results[i]) });
+      if (item.form) {
+        const foundRow = rows.find((row) => row.form === item.form);
+        if (foundRow) Object.assign(foundRow, timed(results[i]));
+      } else if (item.step && item.kind) {
+        steps.push({ step: item.step, kind: item.kind, ...(item.matrix ? { matrix: item.matrix } : {}), ...timed(results[i]) });
+      }
     });
     postMessage({ alive: true } satisfies Alive);
     return { ...result, forms: rows, steps, timestamps: await timestamps(parts, layers) };

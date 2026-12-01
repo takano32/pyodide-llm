@@ -54,7 +54,7 @@ function tokenWrong(t: Pick<TokenFound, "kind" | "sample">, check: Verdicts | un
 /** Of a shape's matrix × vector rows, the fastest the check did not find WRONG (not one measured again, nor unsteady) */
 function fastestMatVec(s: Step<Bandwidth>, check: Verdicts | undefined) {
   const wrong = (row: { check: string }) => Boolean(check && check[row.check] && !check[row.check].ok);
-  return (s.result?.rows ?? []).filter((row) => row.GBps && !row.again && !row.unsteady && !wrong(row)).sort((a, b) => b.GBps! - a.GBps!)[0];
+  return (s.result?.rows ?? []).filter((row): row is typeof row & { GBps: number } => Boolean(row.GBps) && !row.again && !row.unsteady && !wrong(row)).sort((a, b) => b.GBps - a.GBps)[0];
 }
 // the bandwidth step's matrices (T149), in the order the section asks them: a model's w1 or its classifier (gpu/models.ts)
 export const BANDWIDTHS: [GpuModel, ModelMatrix][] = [["llm-jp-3 150M", "w1"], ["Llama 3.2 1B", "w1"], ["Llama 3.2 1B", "classifier"]];
@@ -86,12 +86,13 @@ export function matVecTable(bandwidths: Step<Bandwidth>[], check: Verdicts | und
     const best = fastestMatVec(s, check);
     return best ? `${shape(s)} ${best.shader}, ${number(best.GBps)} GB/s` : "";
   };
-  const quantized = bandwidths.filter((s) => s.result?.quantize?.msEach);
+  const quantized = bandwidths.filter((s) => typeof s.result?.quantize?.msEach === "number" && s.result.quantize.msEach > 0);
   const wide = quantized.find((s) => BANDWIDTHS.some(([model, matrix]) => model === QUANTIZED_MODEL && s.name === bandwidthName(model, matrix)));
+  const wideMs = wide?.result?.quantize?.msEach;
   const { layers, hidden } = MODELS[QUANTIZED_MODEL], vectors = layers * 4 + 1;
   const quantizing = quantized.length ? "**Quantizing the vector** of a packed row (QUANTIZE, one dispatch; not in the packed rows): " +
-    quantized.map((s) => `${shape(s)} ${number(s.result!.quantize!.msEach, 3)} ms`).join(", ") +
-    (wide ? `; a token of ${QUANTIZED_MODEL} quantizes ${vectors} vectors (${layers} of them ${hidden} wide), ${number(vectors * wide.result!.quantize!.msEach!, 2)} ms or more` : "") : "";
+    quantized.map((s) => `${shape(s)} ${number(s.result?.quantize?.msEach, 3)} ms`).join(", ") +
+    (wideMs ? `; a token of ${QUANTIZED_MODEL} quantizes ${vectors} vectors (${layers} of them ${hidden} wide), ${number(vectors * wideMs, 2)} ms or more` : "") : "";
   return ["**An int8 matrix × vector** (a generated token's). A shader's name says whose form it takes and the rows a workgroup takes. " +
     "Each is timed as a submission of 2n of it less one of n: what waiting for a submission costs is not in it (a token pays it once, in the table of what it costs besides the weights below), " +
     "and each matrix is read from copies of it that make 128 MiB in turn, as a token reads it once, not from the GPU's caches: not to be compared with reports from before T149. " +
@@ -157,14 +158,15 @@ export function layerTable(step: Step<LayerFound> | undefined, check: Verdicts |
   const r = step.result, none = noRatios(gpu);
   const reads = !gpu.lost && ceilings && !ceilings.fallback && !ceilings.global?.unsteady ? ceilings.global?.GBps : undefined;
   const wrong = (row: LayerRow) => Boolean(check && check[row.check] && !check[row.check].ok);
-  const usable = (row: LayerRow | undefined) => Number.isFinite(row?.msPerLayer) && row!.msPerLayer! > 0 && !row!.unsteady && !wrong(row!);
+  const usable = (row: LayerRow | undefined): row is LayerRow & { msPerLayer: number } =>
+    Boolean(row && typeof row.msPerLayer === "number" && Number.isFinite(row.msPerLayer) && row.msPerLayer > 0 && !row.unsteady && !wrong(row));
   const faster = (row: LayerRow) => {
     if (none || !row.fused || !usable(row)) return "";
     const separate = r.rows.find((one) => !one.fused && one.subgroups === row.subgroups && one.base === row.base);
-    return usable(separate) ? times(separate!.msPerLayer! / row.msPerLayer!) : "";
+    return usable(separate) ? times(separate.msPerLayer / row.msPerLayer) : "";
   };
   // two significant digits under 1 GB/s (a fallback adapter reads a layer at a few hundredths)
-  const GBps = (row: LayerRow) => (Number.isFinite(row.GBps) ? `${row.GBps! < 1 ? row.GBps!.toPrecision(2) : number(row.GBps)}${reads ? ` (${number((100 * row.GBps!) / reads)}%)` : ""}` : "");
+  const GBps = (row: LayerRow) => (typeof row.GBps === "number" && Number.isFinite(row.GBps) ? `${row.GBps < 1 ? row.GBps.toPrecision(2) : number(row.GBps)}${reads ? ` (${number((100 * row.GBps) / reads)}%)` : ""}` : "");
   return [`**A layer of a token** (${r.model}'s width, at position ${r.pos}, ${number(r.GB * 1000, 1)} MB of weights): on llama.cpp's matrix × vector, its fourteen steps each a dispatch of its own ` +
     "(the norm, q, k, v, RoPE and the cache, the attention, o, the residual's add, the norm, gate, up, SwiGLU, down, the add) and the same fused into five " +
     "(q, k and v with the norm, RoPE and the cache; the attention; o with the add; gate and up with the norm and SwiGLU; down with the add); " +

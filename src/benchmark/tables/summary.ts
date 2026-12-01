@@ -30,9 +30,9 @@ export function deviceSummary(r: DeviceFound): string[] {
 /** The CPU section's line: its fastest token and prompt (cpuTable()'s rows), and the ceilings */
 export function cpuSummary(r: CpuMeasured): string[] {
   const c = r.ceilings ?? {};
-  const rows = (r.rows ?? []).filter((row) => row.msPerToken! > 0);
-  const token = [...rows].sort((a, b) => a.msPerToken! - b.msPerToken!)[0];
-  const prompt = rows.filter((row) => row.promptMsPerToken! > 0).sort((a, b) => a.promptMsPerToken! - b.promptMsPerToken!)[0];
+  const rows = (r.rows ?? []).filter((row): row is typeof row & { msPerToken: number } => typeof row.msPerToken === "number" && row.msPerToken > 0);
+  const token = [...rows].sort((a, b) => a.msPerToken - b.msPerToken)[0];
+  const prompt = rows.filter((row): row is typeof row & { promptMsPerToken: number } => typeof row.promptMsPerToken === "number" && row.promptMsPerToken > 0).sort((a, b) => a.promptMsPerToken - b.promptMsPerToken)[0];
   if (!token) return ["CPU: no token measured"];
   const isolated = r.shared !== false;
   const readAlone = steadyCeiling((c.read ?? []).find((one) => one.threads === token.threads), "GBps");
@@ -40,9 +40,10 @@ export function cpuSummary(r: CpuMeasured): string[] {
     (readAlone ? ` (${number((100 * tokenReads(r, token)) / readAlone, 0)}% of reading alone)` : "")];
   if (prompt) parts.push(`a prompt ${number(promptGMACsOf(r, prompt))} G MAC/s with ${prompt.threads}`);
   const reads = (c.read ?? []).map((one) => steadyCeiling(one, "GBps")).filter(Boolean) as number[];
+  const dotG = steadyCeiling(c.dot, "GMACs"), fmaG = steadyCeiling(c.fma, "GMACs");
   const ceilings = [reads.length && `reading alone ${number(Math.max(...reads))} GB/s`,
-    steadyCeiling(c.dot, "GMACs") && `relaxed_dot ${number(c.dot!.GMACs)} G MAC/s`,
-    steadyCeiling(c.fma, "GMACs") && `f32 ${number(c.fma!.GMACs)} G MAC/s`].filter(Boolean);
+    dotG && `relaxed_dot ${number(dotG)} G MAC/s`,
+    fmaG && `f32 ${number(fmaG)} G MAC/s`].filter(Boolean);
   if (ceilings.length) parts.push(`ceilings: ${ceilings.join(", ")}`);
   return [`CPU: ${parts.join("; ")}`];
 }
@@ -78,10 +79,10 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
   });
   const widest = found.bandwidth.at(-1);
   const best = widest && fastestMatVec(widest, check);
-  const reads = found.ceilings?.result?.global;
-  const share = best && !gpu.lost && !a.fallback && (reads?.GBps ?? 0) > 0 && !reads!.unsteady ? ` (${number((100 * best.GBps!) / reads!.GBps!, 0)}% of reading a buffer)` : "";
+  const reads = found.ceilings?.result?.global, readGBps = reads && !reads.unsteady && reads.GBps && reads.GBps > 0 ? reads.GBps : undefined;
+  const share = best && !gpu.lost && !a.fallback && readGBps ? ` (${number((100 * best.GBps) / readGBps, 0)}% of reading a buffer)` : "";
   if (tokens.length || best) {
-    lines.push(`GPU, a token: ${[...tokens, best && `the fastest matrix × vector of ${widest!.name.replace(/^bandwidth: /, "")} ${best.shader}, ${number(best.GBps)} GB/s${share}`].filter(Boolean).join("; ")}`);
+    lines.push(`GPU, a token: ${[...tokens, widest && best && `the fastest matrix × vector of ${widest.name.replace(/^bandwidth: /, "")} ${best.shader}, ${number(best.GBps)} GB/s${share}`].filter(Boolean).join("; ")}`);
   }
   const layer = found.layer?.result as LayerTimed | undefined;
   const fastestLayer = (layer?.rows ?? []).filter((row) => row.msPerLayer > 0 && !row.unsteady && !(check?.[row.check] && !check[row.check].ok))
@@ -96,10 +97,10 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
   if (layerParts.length) lines.push(`GPU, ${layerParts.join("; ")}`);
   // T202: where the time of the fastest layer the steps' table broke down goes
   const split = found["layer steps"]?.result;
-  const splitForm = (split?.forms ?? []).filter((form) => stepMs(form) !== undefined && !form.unsteady && !(check?.[form.check] && !check[form.check].ok))
-    .sort((x, y) => x.ms! - y.ms!)[0];
-  if (splitForm && !none) {
-    const parts = layerSplit(split!, splitForm), two = (value: number | undefined) => (value === undefined ? "?" : number(value, 2));
+  const splitForm = (split?.forms ?? []).filter((form): form is typeof form & { ms: number } => stepMs(form) !== undefined && !form.unsteady && !(check?.[form.check] && !check[form.check].ok))
+    .sort((x, y) => x.ms - y.ms)[0];
+  if (split && splitForm && !none) {
+    const parts = layerSplit(split, splitForm), two = (value: number | undefined) => (value === undefined ? "?" : number(value, 2));
     lines.push(`GPU, where the time of a layer ${splitForm.form} goes: ${two(parts.layer)} ms, the matrices alone ${two(parts.alone)}, fusing adds ${two(less(parts.matrices, parts.alone))}, ` +
       `the attention ${two(parts.attention)}, the norms and quantizing ${two(parts.small)}, the chain ${two(parts.chain)}`);
   }

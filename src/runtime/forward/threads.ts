@@ -178,15 +178,16 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
     nextCandidate();
   }
   function nextCandidate() {
-    if (lost) return finish();
-    const { best, direction, far } = search!;
+    const cur = search;
+    if (lost || !cur) return finish();
+    const { best, direction, far } = cur;
     const candidate = direction === "down" ? Math.floor(best / (far ? 4 : 2)) : best * 2;
     if (candidate < 1) return passed();
-    search!.candidate = candidate;
-    search!.times = { [best]: [], [candidate]: [] };
-    search!.step = 0;
+    cur.candidate = candidate;
+    cur.times = { [best]: [], [candidate]: [] };
+    cur.step = 0;
     if (helpers.length < candidate - 1) {
-      search!.waiting = true;
+      cur.waiting = true;
       ensureHelpers(candidate).then((why) => {
         if (!search) return;
         if (!why) search.waiting = false;
@@ -201,8 +202,10 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
   // the candidate was not faster than the best, or there is no count there: the next one, or the end (T239: a quarter
   // after half; then twice as many, where the best is still the count the search began from)
   function passed() {
-    if (search!.direction === "down" && !search!.far) search!.far = true;
-    else if (search!.direction === "down" && !search!.moved) search!.direction = "up";
+    const cur = search;
+    if (!cur) return finish();
+    if (cur.direction === "down" && !cur.far) cur.far = true;
+    else if (cur.direction === "down" && !cur.moved) cur.direction = "up";
     else return finish();
     nextCandidate();
   }
@@ -223,20 +226,21 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
     return [order[block], inBlock > 0];
   }
   function recordToken(count: number, milliseconds: number, timed: boolean) {
-    if (!search || search.waiting) return;
+    if (!search || search.waiting || !search.times) return;
+    const times = search.times;
     if (timed) {
-      search.times![count].push(milliseconds);
+      times[count].push(milliseconds);
       if (gpuGettingReady()) search.whileGpu = true;
     }
     search.step += 1;
     if (search.step < 4 * (BLOCK + 1)) return;
     const { best, candidate } = search;
-    const bestMs = lowerMedian(search.times![best]), candidateMs = lowerMedian(search.times![candidate]);
+    const bestMs = lowerMedian(times[best]), candidateMs = lowerMedian(times[candidate]);
     const faster = candidateMs < bestMs * BETTER;
     const { whileGpu } = search;
-    searchLog.push({ best, candidate, times: search.times!, faster, whileGpu });
+    searchLog.push({ best, candidate, times, faster, whileGpu });
     // T114: every verdict, so that a device's choice can be followed afterwards (the page writes it to the console)
-    onCompared?.({ best, candidate, bestMs, candidateMs, faster, whileGpu, tokens: search.times![best].length + search.times![candidate].length });
+    onCompared?.({ best, candidate, bestMs, candidateMs, faster, whileGpu, tokens: times[best].length + times[candidate].length });
     if (!faster) return passed();
     Object.assign(search, { best: candidate, moved: true, far: false });
     nextCandidate();

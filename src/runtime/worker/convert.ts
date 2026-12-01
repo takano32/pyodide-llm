@@ -67,6 +67,8 @@ export async function prefetchKept(model: OfHuggingFace): Promise<PrefetchedKept
 
 async function loadConverted(model: Remote, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
   let kept;
+  const km = keptModule;
+  if (!km) return { miss: "kept module not loaded" };
   if (prefetched) {
     if (prefetched.error) {
       return { miss: `could not open what is kept: ${(prefetched.error as Thrown).message ?? prefetched.error}` };
@@ -75,7 +77,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
   } else {
     try {
       // under the bits asked for, or either the worker may choose (T115), by this converter (T116)
-      kept = await keptModule!.openKept(model);
+      kept = await km.openKept(model);
     } catch (error) {
       return { miss: `could not open what is kept: ${(error as Thrown).message ?? error}` };
     }
@@ -109,9 +111,9 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
   }
   // (T326: at the context the load asks for: the header's seq_len set to it, before the memory is chosen by the header)
   // (T281: and to fewer where the memory holds no more, contextFitted(), which says why where a ?context= asked more)
-  const read = keptModule!.contextRead(part.value, manifest, model), options = ownStops(manifest.options, model);
-  keptModule!.contextSet(part.value, contextFitted(headerInts(part.value), manifest.bytes, options, keptModule!.contextOf(model),
-    manifest.longest === undefined && read === keptModule!.BEFORE ? "what was kept before says not how long the model's own context is" : undefined));
+  const read = km.contextRead(part.value, manifest, model), options = ownStops(manifest.options, model);
+  km.contextSet(part.value, contextFitted(headerInts(part.value), manifest.bytes, options, km.contextOf(model),
+    manifest.longest === undefined && read === km.BEFORE ? "what was kept before says not how long the model's own context is" : undefined));
   const weights = weightsBuffer(manifest.bytes, headerInts(part.value), options, undefined, kept.where === "opfs");
   if (weights.hole) skipping.range = weights.hole;
   let tokenizer;
@@ -133,7 +135,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
     // only one it can have: another tab of this site may hold it). Where there is none, the table is read into the
     // memory with the rest
     if (weights.hole) {
-      const reader = await keptModule!.openRows(kept.name);
+      const reader = await km.openRows(kept.name);
       if (!reader) {
         console.warn("kept: the kept model's file cannot be read from at once here (another tab of this site may have it open): its table of every layer's inputs is read into the memory");
         weights.destroy();
@@ -171,12 +173,14 @@ async function keepConverted(model: Remote, checkpoint: Weights, bytes: number, 
   // under the bits it was converted to, which the worker may have chosen (T115)
   const converted = { ...model, conversion: { ...model.conversion, dtype: options.dtype } };
   // T136: what this model was kept as before its source changed is never used again, and takes the room it needs
-  for (const old of await keptModule!.replaced(model).catch(() => [])) await keptModule!.forget(old).catch(() => {});
+  const km = keptModule;
+  if (!km) return "kept module not loaded";
+  for (const old of await km.replaced(model).catch(() => [])) await km.forget(old).catch(() => {});
   // slice() copies: the memory it comes from may grow (and so move) while an await waits
   if (checkpoint.direct) return kept ? kept.finish(manifest, vocabulary) : "the weights went to the GPU alone, and there is no file system here to keep them in as they came";
   // (T329.2.2: table of every layer's inputs; T137: mirrored OPFS conversion finished directly without rewriting)
   if (kept) return kept.finish(manifest, vocabulary);
-  return keptModule!.keep(converted, manifest, (begin, end) => checkpoint.slice(begin, end), vocabulary, signal);
+  return km.keep(converted, manifest, (begin, end) => checkpoint.slice(begin, end), vocabulary, signal);
 }
 
 /** The converter's window (llama2_convert), fetched, placed and imported when a model is first converted: most

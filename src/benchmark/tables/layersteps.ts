@@ -74,8 +74,8 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
     "what a chain of different dispatches, each waiting for the one before, costs beyond each on its own. " +
     "The fused matrices less the matrices alone is what fusing adds to them: the writes folded in (RoPE and the cache, the residual's add, SwiGLU), in llama.cpp's fused form the norm folded into the read, " +
     "and gate with up in one workgroup, which can take less than the two alone (so this can come out less than nothing). " +
-    (r.caches?.count! > 1
-      ? `The attention alone reads ${r.caches!.count} copies of the cache (the keys and values of the positions up to this one) in turn, ${number(r.caches!.MB, 0)} MB, so not from the GPU's caches, as a token's layers each read their own; ` +
+    (r.caches && r.caches.count > 1
+      ? `The attention alone reads ${r.caches.count} copies of the cache (the keys and values of the positions up to this one) in turn, ${number(r.caches.MB, 0)} MB, so not from the GPU's caches, as a token's layers each read their own; ` +
         "in the whole layer it reads one cache, with a copy of the layer's weights read between two reads of it, as in the layer table."
       : "The attention reads one cache (the positions up to this one) every time, in the GPU's caches as in the layer table."),
   ...(none ? [`Read nothing from these times: ${none.replace(/^none:? /, "")}.`] : []), "",
@@ -103,8 +103,10 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
   // T202's review: how far this run's times move. Two forms of the same matrices and attention (DP4A's) differ only in
   // their norms and quantizing, so their layers less those should come out the same; on lavapipe in CI (steady by the
   // pairs) they came out 0.4 and 4.2 ms apart in 48, where the chain was −2.4 to 2.7
-  const bigSteps = (form: StepsForm) => form.steps!.filter(({ step }) => ["matrix", "attention"].includes(r.steps.find((one) => one.step === step)?.kind!))
-    .map(({ step, count }) => `${step} ${count}`).sort().join("\n");
+  const bigSteps = (form: StepsForm) => (form.steps ?? []).filter(({ step }) => {
+    const kind = r.steps.find((one) => one.step === step)?.kind;
+    return kind === "matrix" || kind === "attention";
+  }).map(({ step, count }) => `${step} ${count}`).sort().join("\n");
   if (forms.length === 2 && bigSteps(forms[0]) === bigSteps(forms[1])) {
     const [a, b] = forms.map((form) => { const s = layerSplit(r, form); return less(s.layer, s.small); });
     if (a !== undefined && b !== undefined) {
@@ -118,9 +120,9 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
   if (t) {
     const head = "The whole layer by the GPU's own clock (timestamp-query), a check of the times above";
     if (t.none || t.error) lines.push("", `${head}: ${t.none ? "not here" : "failed"}: ${tableCell(t.none ?? t.error)}.`);
-    else {
+    else if (t.forms && t.layers) {
       const ms = (value: number) => (Number.isFinite(value) && value > 0 ? number(value, 2) : "?");
-      const got = t.forms!.map(({ form, ms: mean, span }) => {
+      const got = t.forms.map(({ form, ms: mean, span }) => {
         const above = stepMs(r.forms.find((one) => one.form === form));
         return `"${tableCell(form)}" ${ms(mean)} ms (first to last ${ms(span)}; above: ${above === undefined ? "?" : number(above, 2)})`;
       });
@@ -128,7 +130,7 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
         `the mean of the passes, and in parentheses from the first pass's beginning to the last one's end over the ${t.layers} layers. ` +
         "The times above are a submission of 2n layers less one of n, by the page's clock; these hold only what runs on the GPU. " +
         "Chrome cuts every timestamp down to a multiple of 65.5 µs (its own words say 100 µs; unless its developer features are on), so a layer's time is off by up to that, " +
-        `the mean of ${t.layers} by 6 µs or less where the passes start anywhere on that clock's steps, and first to last by ${number(65.5 / t.layers!, 0)} µs or less whatever they do. ` +
+        `the mean of ${t.layers} by 6 µs or less where the passes start anywhere on that clock's steps, and first to last by ${number(65.5 / t.layers, 0)} µs or less whatever they do. ` +
         "First to last also holds what comes between two passes; a mean above it says the passes overlapped (one stamped as begun before the one before it ended) and is not the layers' work. " +
         "Where these agree with the times above to about 0.1 ms, the times above are the layers' work; where these are well below, the times above hold something besides it (what comes between one layer and the next, or of the submissions).");
     }
@@ -152,18 +154,21 @@ export function layerStepsTable(step: Step<LayerStepsFound> | undefined, check: 
 function attentionLengthsLines(lengths: AttentionLengths | undefined, none: string | undefined, reads: number | undefined): string[] {
   if (!lengths) return [];
   const head = "**A token's attention alone, by the positions it reads** (T224)";
-  if (lengths.error) return ["", `${head}: failed: ${tableCell(lengths.error)}`];
-  const rows = lengths.rows!, positions = lengths.positions!;
+  if (lengths.error || !lengths.rows || !lengths.positions) return ["", `${head}: failed: ${tableCell(lengths.error ?? "no rows")}`];
+  const rows = lengths.rows, positions = lengths.positions;
   const tiles = rows[lengths.base ?? 0], two = rows.filter((row) => row.tiles).length > 1;
   const cell = (one: Timing, i: number, row: AttentionRow) => {
     if (one?.none) return tableCell(`not here: ${one.none}`);
-    if (one?.error || !(Number.isFinite(one?.ms) && one.ms! > 0)) return `failed: ${tableCell(one?.error ?? "no time")}`;
-    const base = tiles.times[i], steady = !one.unsteady && !base?.unsteady && Number.isFinite(base?.ms) && base.ms! > 0;
-    const faster = row !== tiles && !row.tiles && !none && steady ? `${times(base.ms! / one.ms!)} the ${two ? "engine's " : ""}tiles` : "";
-    const rate = lengths.bytes?.[i]! > 0 && !one.unsteady ? lengths.bytes![i] / (one.ms! / 1000) / 1e9 : undefined;
+    const oneMs = one?.ms;
+    if (one?.error || oneMs === undefined || !(Number.isFinite(oneMs) && oneMs > 0)) return `failed: ${tableCell(one?.error ?? "no time")}`;
+    const base = tiles.times[i], baseMs = base?.ms;
+    const steady = !one.unsteady && !base?.unsteady && baseMs !== undefined && Number.isFinite(baseMs) && baseMs > 0;
+    const faster = row !== tiles && !row.tiles && !none && steady ? `${times(baseMs / oneMs)} the ${two ? "engine's " : ""}tiles` : "";
+    const byteCount = lengths.bytes?.[i];
+    const rate = byteCount !== undefined && byteCount > 0 && !one.unsteady ? byteCount / (oneMs / 1000) / 1e9 : undefined;
     const reading = rate === undefined ? "" : `${number(rate)} GB/s${reads ? `, ${number((100 * rate) / reads, 0)}% of the buffer's reads` : ""}`;
     const notes = [faster, reading].filter(Boolean).join("; ");
-    return `${one.unsteady ? "unsteady: " : ""}${number(1000 * one.ms!, 1)}${notes ? ` (${notes})` : ""}`;
+    return `${one.unsteady ? "unsteady: " : ""}${number(1000 * oneMs, 1)}${notes ? ` (${notes})` : ""}`;
   };
   return ["", `${head}: Llama 3.2 1B's heads (32 of q on 8 of keys and values, 64 each), a token that reads 128, 1024 and 4096 positions of the cache, ` +
     "each attention as a submission of 2n of it less one of n, all in turn at a length, each on the next of copies of the cache " +

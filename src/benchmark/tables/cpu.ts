@@ -30,12 +30,15 @@ export function threadCounts(cores: number): number[] {
 }
 
 /** A CPU ceiling's value, where it was measured and steady (T163) */
-const steadyCeiling = (ceiling: Ceiling | undefined, key: "GBps" | "GMACs"): number | undefined => (ceiling && !ceiling.error && !ceiling.none && !ceiling.unsteady && ceiling[key]! > 0 ? ceiling[key] : undefined);
+const steadyCeiling = (ceiling: Ceiling | undefined, key: "GBps" | "GMACs"): number | undefined => {
+  const value = ceiling?.[key];
+  return ceiling && !ceiling.error && !ceiling.none && !ceiling.unsteady && value !== undefined && value > 0 ? value : undefined;
+};
 
 // what a CPU row reads a token, GB/s (before T163's review a result had no tokenMegabytes: the checkpoint's bytes),
 // and a prompt's G MAC/s (a multiply-add for each weight of the layers and token)
-const tokenReads = (r: CpuMeasured, row: CpuRow) => row.GBps! * (r.tokenMegabytes ?? r.megabytes) / r.megabytes;
-const promptGMACsOf = (r: Pick<CpuMeasured, "layerWeights">, row: Pick<CpuRow, "promptMsPerToken">) => (r.layerWeights && row.promptMsPerToken! > 0 ? r.layerWeights / (row.promptMsPerToken! / 1000) / 1e9 : undefined);
+const tokenReads = (r: CpuMeasured, row: CpuRow) => (row.GBps ?? 0) * (r.tokenMegabytes ?? r.megabytes) / r.megabytes;
+const promptGMACsOf = (r: Pick<CpuMeasured, "layerWeights">, row: Pick<CpuRow, "promptMsPerToken">) => (r.layerWeights && row.promptMsPerToken && row.promptMsPerToken > 0 ? r.layerWeights / (row.promptMsPerToken / 1000) / 1e9 : undefined);
 
 /**
  * The CPU section's Markdown (the lines), from its result r ({backend, shared, megabytes, tokenMegabytes, layerWeights,
@@ -50,7 +53,7 @@ const promptGMACsOf = (r: Pick<CpuMeasured, "layerWeights">, row: Pick<CpuRow, "
  */
 export function cpuTable(r: CpuMeasured): string[] {
   const c = r.ceilings ?? {};
-  const share = (value: number | undefined, whole: number | undefined) => (whole && Number.isFinite(value) ? ` (${number((100 * value!) / whole, 0)}%)` : "");
+  const share = (value: number | undefined, whole: number | undefined) => (whole && value !== undefined && Number.isFinite(value) ? ` (${number((100 * value) / whole, 0)}%)` : "");
   const readAt = (threads: number) => steadyCeiling((c.read ?? []).find((one) => one.threads === threads), "GBps");
   const dot = steadyCeiling(c.dot, "GMACs");
   const read = (row: CpuRow) => tokenReads(r, row);
@@ -72,7 +75,7 @@ export function cpuTable(r: CpuMeasured): string[] {
     "| software threads | ms a token | GB/s | tok/s | ms a token of a prompt, 16 at once | G MAC/s of the prompt |", "|---:|---:|---:|---:|---:|---:|",
     // (T301: a count the browser did not start is a row that was skipped, which the report's warnings list)
     ...r.rows.map((row) => (row.none ? `| ${row.asked} | ${tableCell(`skipped: ${row.none}`)} | | | | |`
-      : `| ${row.threads} | ${number(row.msPerToken)} | ${number(row.GBps)}${share(read(row), readAt(row.threads))} | ${number(1000 / row.msPerToken!)} | ` +
+      : `| ${row.threads} | ${number(row.msPerToken)} | ${number(row.GBps)}${share(read(row), readAt(row.threads))} | ${number(row.msPerToken ? 1000 / row.msPerToken : undefined)} | ` +
         `${number(row.promptMsPerToken, 2)} | ${number(promptGMACs(row))}${row.threads === 1 ? share(promptGMACs(row), dot) : ""} |`))];
   lines.push("", "**Ceilings** (T163): loops of one kind of instruction, each timed as 2n passes less n. " +
     "Reading alone reads the model's weights above, a megabyte at a time taken in turn by the threads. " +
@@ -106,8 +109,8 @@ export function kernelsTable(kernels: CpuKernels, read?: number): string[] {
     `${read ? `, with its share of reading alone on one thread (${number(read)} GB/s)` : ""}; × int8, how many times as fast as the int8 kernel beside it. ` +
     "The last rows turn a vector of Ternary Bonsai 2 27B's rotated basis (T237: the signs, then a Walsh-Hadamard transform of each block), once for each matrix that reads it.", ""];
   if (kernels.error) return [...lines, tableCell(unmeasured(kernels.error))];
-  const measured = (row: CpuKernelRow | undefined) => (row && row.ms! > 0 && row.passes ? row : undefined);
-  const each = (row: CpuKernelRow) => row.ms! / row.passes!;
+  const measured = (row: CpuKernelRow | undefined) => (row && row.ms !== undefined && row.ms > 0 && row.passes ? row : undefined);
+  const each = (row: CpuKernelRow) => (row.ms ?? 0) / (row.passes ?? 1);
   lines.push("| kernel | weights | relaxed SIMD | tokens a pass | ms a pass | G weights/s | GB/s | × int8 |", "|---|---|---|---:|---:|---:|---:|---:|");
   for (const row of kernels.rows) {
     const head = `| ${row.kernel} | ${row.weights === "rotate" ? "" : row.weights} | ${row.relaxed ? "yes" : "no"} | ${row.weights === "rotate" ? "" : row.tokens}`;
@@ -130,12 +133,12 @@ export function kernelsTable(kernels: CpuKernels, read?: number): string[] {
 /** The CPU section from its worker's answer (T643.11: from the page's part, src/benchmark/cpu.ts): its table, and
  * what it says went wrong itself (T227: the logits not finite, a ceiling's loop cut short), which makes it WRONG. */
 export function cpuResult(answer: Answer<CpuFound>): Result<"cpu"> {
-  if (answer.error) return { status: "error", markdown: answer.error };
-  const r = answer.result!;
+  if (answer.error || !answer.result) return { status: "error", markdown: answer.error ?? "no result" };
+  const r = answer.result;
   if (r.none) return { status: "none", markdown: r.none };
   const c: CpuCeilings = r.ceilings ?? {};
   const cutShort = [...(c.read ?? []), c.dot, c.dotRegisters, c.fma].some((one) => one?.cutShort);
-  const notFinite = r.rows!.some((row) => row.finite === false);
+  const notFinite = (r.rows ?? []).some((row) => row.finite === false);
   const said = [...(notFinite ? ["**The logits were not finite numbers: the forward pass computed something wrong.**"] : []),
     ...(cutShort ? ["**A ceiling's loop did not do its work (its checksum or its time): the compiler cut it short, and its number is no ceiling.**"] : [])];
   // (r.none was ruled out above, which TypeScript does not narrow on: a string's truth)
@@ -163,7 +166,7 @@ export const usedAfter = (kept: { prompt?: number; written?: number } | null | u
 export function cpuBaseline(section: Result<"cpu"> | undefined): Baseline {
   if (!section) return { why: "run the CPU section for it" };
   if (section.status !== "ok") return { why: `the CPU section ${STATE[section.status].said}` };
-  const rows = (section.data?.rows ?? []).filter((row): row is MeasuredRow => Number.isFinite(row.msPerToken) && row.msPerToken! > 0);
+  const rows = (section.data?.rows ?? []).filter((row): row is MeasuredRow => typeof row.msPerToken === "number" && Number.isFinite(row.msPerToken) && row.msPerToken > 0);
   const fastest = (key: "msPerToken" | "promptMsPerToken") => rows.filter((row) => Number.isFinite(row[key]) && row[key] > 0).sort((a, b) => a[key] - b[key])[0];
   const token = fastest("msPerToken"), prompt = fastest("promptMsPerToken");
   if (!token) return { why: "the CPU section measured no token" };
@@ -177,11 +180,11 @@ export function cpuBaseline(section: Result<"cpu"> | undefined): Baseline {
  * where neither was. One thread, the matrix alone: what the model page reads it as is forward/alone.ts's cpuOf(). */
 export function ternaryTimes(kernels: CpuKernels | undefined): TernaryTimes | undefined {
   const rows = kernels?.error ? [] : kernels?.rows ?? [];
-  const steady = (weights: CpuKernelRow["weights"], relaxed: boolean, tokens: number) => rows.find((row) => row.weights === weights &&
-    row.relaxed === relaxed && row.tokens === tokens && !row.none && !row.error && !row.unsteady && row.ms! > 0 && row.passes! > 0);
+  const steady = (weights: CpuKernelRow["weights"], relaxed: boolean, tokens: number) => rows.find((row): row is CpuKernelRow & { ms: number; passes: number } => row.weights === weights &&
+    row.relaxed === relaxed && row.tokens === tokens && !row.none && !row.error && !row.unsteady && typeof row.ms === "number" && row.ms > 0 && typeof row.passes === "number" && row.passes > 0);
   const ratio = (relaxed: boolean, tokens: number) => {
     const int8 = steady("int8", relaxed, tokens), ternary = steady("ternary", relaxed, tokens);
-    return int8 && ternary ? (int8.ms! / int8.passes!) / (ternary.ms! / ternary.passes!) : undefined;
+    return int8 && ternary ? (int8.ms / int8.passes) / (ternary.ms / ternary.passes) : undefined;
   };
   const relaxed = rows.some((row) => row.relaxed && !row.none);
   const token = ratio(relaxed, 1), prompt = relaxed ? ratio(true, Math.max(...rows.map((row) => row.tokens))) : undefined;

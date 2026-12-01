@@ -116,7 +116,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     settleGpu = (note) => {
       settleGpu = null;
       gpuStatus = note;
-      resolve(statusNow()!);
+      resolve(statusNow() ?? note);
     };
     // (T156: a model on the GPU alone that the GPU cannot take, or whose steps it cannot, is lost at once)
     const why = gpuWhyNot ?? (direct ? tokensWhyNot : null);
@@ -128,7 +128,8 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // T226: the final LayerNorm's bias and GPT-2's positions (float32, a row a position), 0 where the model has none; and
   // whether its classifier has outlier channels (T92), and (T232) which they are
   function gpuTokensPlan(): Tokens {
-    return { classifier: { rows: wcls!.rows, n: wcls!.n, packing: gpuPacking(wcls!.kind), at: wcls!.layer(0).slice(0, 2) as [number, number] },
+    if (!wcls) throw new Error("missing classifier matrix");
+    return { classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: wcls.layer(0).slice(0, 2) as [number, number] },
       embedding: sharedClassifier ? null
         : { rows: vocab, n: dim, packing: gpuPacking(embedding.kind), at: [base + embedding.offset, base + embedding.scales] },
       final: finalW, finalBias: finalB, positions, outliers: channels.length > 0, channels, ids: gpuIds, most: tokensMost, softcap };
@@ -157,7 +158,8 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       clearTimeout(quietTimer);
       quietTimer = setTimeout(() => stopGpu(REASONS.quiet(GPU_QUIET_MS)), GPU_QUIET_MS);
     };
-    const worker = gpuLast = gpuWorker = gpu!();
+    if (!gpu) throw new Error("no GPU worker factory");
+    const worker = gpuLast = gpuWorker = gpu();
     let ended: () => void;
     gpuEnded = new Promise<void>((resolve) => { ended = resolve; });
     gpuStatus = "prompts on the CPU while the GPU gets ready";
@@ -202,15 +204,15 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
         // than BETTER's margin (the owner's B: the CPU's side estimated, not measured, for a model that does not fit twice)
         if (direct && !data.tokens) return stopGpu(data.tokensWhy ?? tokensReason ?? REASONS.noSteps);
         // (the owner, 2026-09-27: the prompts as well, which the GPU runs about five times as fast, weighed by use)
-        if (direct) {
+        if (direct && wo && data.tokens) {
           const block = data.blocks.find((b) => b.count === GPU_BLOCK);
           // (T313's review: the reason's GB/s is the one weighed, the ternary kernels' ratio on it)
-          const cpu = cpuOf(direct.cpu, wo!.kind);
-          const verdict = aloneVerdict({ size: cpuReadBytes(direct.size, wo!.kind), layerWeights: direct.layerWeights, cpu, usage: direct.usage,
-            gpu: { stepMs: data.tokens!.ms, promptMs: block ? block.ms / block.count : undefined } });
-          if (verdict.cpuFaster) {
-            direct.verdict = { key: data.key, cpu: direct.cpu! };  // the page keeps it: the next load goes on the CPU at once
-            return stopGpu(REASONS.cpuFaster(cpu!.GBps, verdict.cpu, verdict.gpu, direct.usage.prompt, direct.usage.written));
+          const cpu = cpuOf(direct.cpu, wo.kind);
+          const verdict = aloneVerdict({ size: cpuReadBytes(direct.size, wo.kind), layerWeights: direct.layerWeights, cpu, usage: direct.usage,
+            gpu: { stepMs: data.tokens.ms, promptMs: block ? block.ms / block.count : undefined } });
+          if (verdict.cpuFaster && direct.cpu && cpu) {
+            direct.verdict = { key: data.key, cpu: direct.cpu };  // the page keeps it: the next load goes on the CPU at once
+            return stopGpu(REASONS.cpuFaster(cpu.GBps, verdict.cpu, verdict.gpu, direct.usage.prompt, direct.usage.written));
           }
         }
         settleGpu?.(always ? PROMPTS_GPU : PROMPTS_UNTIMED);
@@ -236,7 +238,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       // (T334.1: every layer's heads and places, a Gemma 4's heads of v normed and its inputs of every layer)
       shapes: layerShapes, blockLayers: lastKept(shape) + 1, valueNorm, perLayer: perLayer && { width: perLayer.width, inputs: gpuInputs },
       // (T271.1: a rotated basis, which the GPU's worker turns every matrix's input into and an embedded row back from)
-      rotated: rotated ? { block: rotated, signs: Object.entries(signs!).map(([width, at]) => ({ width: Number(width), at })) } : null,
+      rotated: rotated && signs ? { block: rotated, signs: Object.entries(signs).map(([width, at]) => ({ width: Number(width), at })) } : null,
       batch: GPU_BLOCK,
       matrices, codebooks,
       vectors: gpuVectors(), rows: gpuRows, tokens: gpuIds ? gpuTokensPlan() : null,
@@ -281,12 +283,12 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // console says it where it changes. Until the CPU is timed, the line stays as the GPU left it
   function verdict() {
     const most = times.of(GPU_BLOCK, threads.count), from = times.threshold(GPU_BLOCK, threads.count);
-    if (!most || always) return;
-    const status = from! > GPU_BLOCK ? PROMPTS_CPU
-      : from! > BATCH ? `prompts of ${Math.ceil(from! / BATCH) * BATCH} tokens and more on WebGPU` : PROMPTS_GPU;
+    if (!most || from === null || always) return;
+    const status = from > GPU_BLOCK ? PROMPTS_CPU
+      : from > BATCH ? `prompts of ${Math.ceil(from / BATCH) * BATCH} tokens and more on WebGPU` : PROMPTS_GPU;
     if (status !== gpuStatus) {
       console.info(`gpu: a block of ${GPU_BLOCK} tokens: ${most.gpu.toFixed(1)} ms on the GPU, ${most.cpu.toFixed(1)} ms on the ` +
-        `CPU (${threads.count} thread${threads.count > 1 ? "s" : ""}), the GPU from ${from! > GPU_BLOCK ? "no count" : `${from} tokens`}: ${status}`);
+        `CPU (${threads.count} thread${threads.count > 1 ? "s" : ""}), the GPU from ${from > GPU_BLOCK ? "no count" : `${from} tokens`}: ${status}`);
     }
     gpuStatus = status;
   }
