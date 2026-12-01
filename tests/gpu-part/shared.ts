@@ -38,16 +38,16 @@ export const { halfToFloat } = await import(runtimeUrl("forward/memory.js"));
 // why the GPU would not take its layers and its numbers in the GPU's plan, of the sizes given (sizes.ts's: the numbers
 // and widths of a stateful kind, and dim); and the matrices and vectors the kinds have of their own (the matrices of
 // those given, the vectors at the addresses given by the plan's names)
-export const kindsOf = (kinds, sizes = {}) => kinds.map((kind) => {
+export const kindsOf = (kinds: string[], sizes: Record<string, any> = {}) => kinds.map((kind) => {
   const gpu = LAYER_KINDS[kind].gpu;
   return { kind, names: gpu.names, unfit: gpu.unfit?.(sizes) ?? null, plan: gpu.plan?.(sizes) ?? {} };
 });
-export const ownOf = (kinds, sizes, matrices, at) => ({
-  matrices: Object.fromEntries(kinds.flatMap((kind) => LAYER_KINDS[kind].gpu.matrices ?? []).filter((name) => matrices[name]).map((name) => [name, matrices[name]])),
-  vectors: Object.fromEntries(kinds.flatMap((kind) => Object.entries(LAYER_KINDS[kind].gpu.vectors?.(sizes) ?? {})).filter(([, [tensor]]) => at[tensor])
+export const ownOf = (kinds: string[], sizes: Record<string, any>, matrices: Record<string, any>, at: Record<string, number>) => ({
+  matrices: Object.fromEntries(kinds.flatMap((kind) => (LAYER_KINDS[kind].gpu.matrices ?? [])).filter((name: string) => matrices[name]).map((name: string) => [name, matrices[name]])),
+  vectors: Object.fromEntries(kinds.flatMap((kind) => Object.entries(LAYER_KINDS[kind].gpu.vectors?.(sizes) ?? {}) as [string, [string, number]][]).filter(([, [tensor]]) => at[tensor])
     .map(([name, [tensor, size]]) => [name, { at: at[tensor], size }])) });
 // (a Qwen3.5's numbers as sizes.ts has them: its form's and its widths)
-export const linearSizes = (linear, dim = 8) => ({ dim, numbers: { linear }, widths: { linear: LAYER_KINDS.linear.widths({ linear }).linear } });
+export const linearSizes = (linear: any, dim = 8) => ({ dim, numbers: { linear }, widths: { linear: LAYER_KINDS.linear.widths({ linear }).linear } });
 
 export const PAGE = 65536;
 // a made-up model: small, and no two of its sizes the same where one could stand for another
@@ -56,7 +56,7 @@ export const SHAPE = { dim: 8, hidden: 24, layers: 2, heads: 2, kvHeads: 1, head
   sharedClassifier: true, kinds: ["attention", "attention"], places: [0, 1], attending: 2, stateBytes: 0,
   // (T334.1: every layer's heads and places, none of a Gemma 4's facts)
   layerShapes: [0, 1].map((l) => ({ head: 4, kvHeads: 1, wide: false, stack: l, kept: l, reads: l, double: false, turned: 4 })), valueNorm: false, softcap: 0, perLayer: null, counts: {}, stackPlaces: {} };
-export const matrixOf = (rows, n, at, more = {}) => ({ rows, n, kind: "int8", group: 32, layer: (l) => [at + l * 1000, at + l * 1000 + 500, at + l * 1000 + 700], ...more });
+export const matrixOf = (rows: number, n: number, at: number, more: Record<string, any> = {}) => ({ rows, n, kind: "int8", group: 32, layer: (l: number) => [at + l * 1000, at + l * 1000 + 500, at + l * 1000 + 700], ...more });
 export const WEIGHTS = { base: 8192, embedding: { kind: "int8", group: 32, offset: 100, scales: 200 },
   wq: matrixOf(8, 8, 30000), wk: matrixOf(4, 8, 32000), wv: matrixOf(4, 8, 34000), wo: matrixOf(8, 8, 36000),
   w1: matrixOf(24, 8, 38000), w2: matrixOf(8, 24, 40000), w3: matrixOf(24, 8, 42000), wcls: matrixOf(100, 8, 44000),
@@ -66,11 +66,11 @@ export const WEIGHTS = { base: 8192, embedding: { kind: "int8", group: 32, offse
 export const STAGING = CONTROL_BYTES, ROWS = STAGING + 2 * SHAPE.layers * GPU_BLOCK * SHAPE.kvDim * 2, IDS = ROWS + GPU_BLOCK * SHAPE.D;
 assert.ok(IDS + (2 + GPU_TOKENS) * 4 <= 2 * PAGE, "the places the GPU answers into fit this test's memory");
 
-export const quiet = { info: [], warn: [] };
-console.info = (...words) => quiet.info.push(words.join(" "));
-console.warn = (...words) => quiet.warn.push(words.join(" "));
+export const quiet: { info: string[]; warn: string[] } = { info: [], warn: [] };
+console.info = (...words: unknown[]) => quiet.info.push(words.join(" "));
+console.warn = (...words: unknown[]) => quiet.warn.push(words.join(" "));
 export const said = () => [...quiet.info.splice(0), ...quiet.warn.splice(0)];
-export const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+export const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** The part and its stand-ins. gpu: false for a worker without WebGPU. What the stand-in GPU does with a request is
  * beside.answer (see below); beside.cpuMs and beside.gpuMs are what a token of a block takes on either side. */
@@ -82,7 +82,7 @@ export function made({ gpu = true, direct, whyNot = null, tokensWhyNot = null, s
   // that came next as a block's state came back)
   // (T271.2: put, how many times the CPU's state was put where the GPU's worker takes it up)
   const beside: any = { memory, ctl: control.ctl, now: 1000, ran: [], grown: [], embedded: [], staged: [], inputs: [], views: 0, follows: true, stated: [], put: 0, unfinite: Infinity,
-    finite: true, capacity: 256, cpuMs: 1, gpuMs: (count) => 4 + count / 16, stepMs: 1, threads: { count: 1, searching: false },
+    finite: true, capacity: 256, cpuMs: 1, gpuMs: (count: number) => 4 + count / 16, stepMs: 1, threads: { count: 1, searching: false },
     // what the stand-in GPU answers a request with: silent (no answer), failed, ended (says "ended" after a stop), and
     // for the steps: sampled (how many, by default all asked), ids (by default 500 + position), notFinite
     answer: { silent: false, failed: false, ended: true } };
@@ -123,18 +123,18 @@ export function made({ gpu = true, direct, whyNot = null, tokensWhyNot = null, s
     posted: { get: () => gpus.posted, set: (list) => { gpus.posted.splice(0, Infinity, ...list); } } });
   const cpuSide = { memory,
     views() { beside.views += 1; },
-    grow(pos) { beside.grown.push(pos); beside.capacity = Math.max(2 * beside.capacity, pos + 1); },
-    embed(tokens, pos0, rows, stride) { beside.embedded.push([tokens.length, pos0, rows, stride]); },
-    fromStaging(pos, count) { beside.staged.push([pos, count]); },
+    grow(pos: number) { beside.grown.push(pos); beside.capacity = Math.max(2 * beside.capacity, pos + 1); },
+    embed(tokens: number[], pos0: number, rows: number, stride: number) { beside.embedded.push([tokens.length, pos0, rows, stride]); },
+    fromStaging(pos: number, count: number) { beside.staged.push([pos, count]); },
     // (T334.2's review: a Gemma 4's rows of the table of every layer's inputs, of the tokens of a block or a step)
-    layersInputs(tokens) { beside.inputs.push(tokens.length); },
-    stagingFinite(count) { return beside.finite; },
-    follows(pos) { return beside.follows; },
-    unfiniteBy(pos) { return beside.unfinite <= pos; },
+    layersInputs(tokens: number[]) { beside.inputs.push(tokens.length); },
+    stagingFinite(_count: number) { return beside.finite; },
+    follows(_pos: number) { return beside.follows; },
+    unfiniteBy(pos: number) { return beside.unfinite <= pos; },
     stateToStaging() { beside.put += 1; },
-    stateFromStaging(next) { beside.stated.push(next); },
+    stateFromStaging(next: number) { beside.stated.push(next); },
     // (as the engine's run(): it says the CPU wrote from there, or that a model on the GPU alone cannot run here)
-    run(tokens, pos0, needLogits) {
+    run(tokens: number[], pos0: number, needLogits: boolean) {
       if (direct) throw part.notHere();
       part.cpuWrote(pos0);
       beside.ran.push([tokens.length, pos0, needLogits]);
@@ -157,10 +157,10 @@ export function made({ gpu = true, direct, whyNot = null, tokensWhyNot = null, s
     ...(steps ? { tokens: { form: "fused", attention: "vec", pieces: 1, ms: beside.stepMs, forms: [{ name: "fused", ms: 1 }], attentions: [] } } : {}), ...more });
   return { part, beside };
 }
-export const requests = (beside, type) => beside.posted.filter((data) => data.type === type);
-export const tokensOf = (count, from = 0) => Array.from({ length: count }, (_, i) => (from + i) % SHAPE.vocab);
+export const requests = (beside: any, type: string) => beside.posted.filter((data: any) => data.type === type);
+export const tokensOf = (count: number, from = 0) => Array.from({ length: count }, (_, i) => (from + i) % SHAPE.vocab);
 // a generation's prompt as Python hands it over: a block of promptBlock() at a time
-export const feed = (part, count) => {
+export const feed = (part: any, count: number) => {
   part.generationBegan();
   const list = tokensOf(count);
   for (let at = 0; at < count;) {
@@ -170,9 +170,9 @@ export const feed = (part, count) => {
   }
 };
 // what a generation's prompt went to: [tokens on the CPU, tokens on the GPU]
-export const sides = (beside) => {
-  const cpu = beside.ran.splice(0).reduce((sum, [count]) => sum + count, 0), gpu = requests(beside, "prompt").reduce((sum, data) => sum + data.count, 0);
-  beside.posted = beside.posted.filter((data) => data.type !== "prompt");
+export const sides = (beside: any) => {
+  const cpu = beside.ran.splice(0).reduce((sum: number, [count]: [number]) => sum + count, 0), gpu = requests(beside, "prompt").reduce((sum: number, data: any) => sum + data.count, 0);
+  beside.posted = beside.posted.filter((data: any) => data.type !== "prompt");
   return [cpu, gpu];
 };
 // a step on the CPU as the engine's forward() runs one
@@ -182,7 +182,7 @@ export const cpuStep = (part: any, beside: any, ms?: any) => {
   return true;
 };
 // (T546: a top-k, min-p, the presence penalty and the history's latest 2 sampled)
-export const step = (part, pos, { count = GPU_TOKENS, stops = [] } = {}) => part.generateMany(7, pos, [1, 2, 3], 3, count, 0.7, 0.9, 1.1, [0.1, 0.2, 0.3, 0.4].slice(0, count), stops, 20, 0.05, 1.5, 2);
+export const step = (part: any, pos: number, { count = GPU_TOKENS, stops = [] }: { count?: number; stops?: number[] } = {}) => part.generateMany(7, pos, [1, 2, 3], 3, count, 0.7, 0.9, 1.1, [0.1, 0.2, 0.3, 0.4].slice(0, count), stops, 20, 0.05, 1.5, 2);
 
 
 export { assert, runtimeUrl };

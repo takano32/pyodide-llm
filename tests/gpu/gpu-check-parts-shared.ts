@@ -21,28 +21,22 @@
 //
 //   node tests/gpu/gpu-check-parts-check.ts      (PYTHON=.venv/bin/python; about a second)
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { execFileSync } from "node:child_process";
-import { parse } from "@babel/parser";
-import { runtime } from "../tree.ts";
 import { floats, worstRow, worstAt, argmax, logSoftmax, divergence, scaleOff } from "../gpu-check/measures.ts";
 import { NAN_MODELS, NAN_CHOICES, SYNTHETIC, DAWN_ONLY, madeUpOn } from "../gpu-check/models.ts";
 import { GEN, GPU_LINE, HALF_LINE, K, K_PACKED, K_PACKED_STEPS, K_HALF, NUDGES, REAL_CEILING, SCALE_LINE, TIE } from "../gpu-check/lines.ts";
 import { promptsOnGpu, quantizersWrong, modelWrong } from "../gpu-check/verdicts.ts";
 import { unbound, stepsRight } from "../gpu-check/steps.ts";
-import { layerTables } from "../gpu-check/tables.ts";
-import { PYTHON } from "../gpu-check/reference.ts";
 
 
 let checks = 0;
-const check = (name, body) => {
+const check = (_name: string, body: () => void) => {
   body();
   checks += 1;
 };
 // what a part printed, and what it returned
-const said = (body) => {
-  const log = console.log, lines = [];
-  console.log = (...parts) => lines.push(parts.join(" "));
+const said = (body: () => any) => {
+  const log = console.log, lines: string[] = [];
+  console.log = (...parts: unknown[]) => lines.push(parts.join(" "));
   try {
     const value = body();
     return { value, text: lines.join("\n"), lines };
@@ -50,9 +44,9 @@ const said = (body) => {
     console.log = log;
   }
 };
-const b64 = (values) => Buffer.from(Float32Array.from(values).buffer).toString("base64");
+const b64 = (values: ArrayLike<number>) => Buffer.from(Float32Array.from(values).buffer).toString("base64");
 // made-up numbers that are the same every time (a small linear congruential generator), in [-1, 1)
-const numbers = (count, seed) => {
+const numbers = (count: number, seed: number) => {
   let state = seed >>> 0;
   return Float32Array.from({ length: count }, () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 31) - 1);
 };
@@ -103,8 +97,8 @@ check("the made-up models an engine runs", () => {
   for (const [name, model] of Object.entries(SYNTHETIC)) {
     assert.ok(model.length === 2 || model.length === 3, name);
     assert.ok(model.every((part) => part && typeof part === "object"), name);
-    assert.equal(model[0].dtype ?? "int8", model[1].dtype ?? "int8", `${name}: the file's dtype and the engine's`);
-    assert.equal(model[0].arch ?? "llama", model[1].arch ?? "llama", `${name}: the file's architecture and the engine's`);
+    assert.equal((model[0] as any).dtype ?? "int8", (model[1] as any).dtype ?? "int8", `${name}: the file's dtype and the engine's`);
+    assert.equal((model[0] as any).arch ?? "llama", (model[1] as any).arch ?? "llama", `${name}: the file's architecture and the engine's`);
   }
 });
 
@@ -119,11 +113,11 @@ check("the numbers a run is held to are the ones decided", () => {
 const LAYERS = 2, N = 3, KV = 8, VOCAB = 6, HEADER = [8, 16, LAYERS, 2, 2, VOCAB, 16];
 const SIZE = LAYERS * N * KV;
 // (every row begins with 1 and -1: its largest value is 1)
-const rows = (count, seed) => numbers(count, seed).map((x, i) => (i % KV === 0 ? 1 : i % KV === 1 ? -1 : x));
+const rows = (count: number, seed: number) => numbers(count, seed).map((x, i) => (i % KV === 0 ? 1 : i % KV === 1 ? -1 : x));
 const KEYS = rows(SIZE, 1), VALUES = rows(SIZE, 2);
 // `off` added to the first two values of every row of the layers given (every layer's rows are `positions` × KV values):
 // the worst row is `off` away, and the scale is the same (what the 1 gains, the -1 loses)
-const moved = (from, off, layers = [0, 1], positions = N) => from.map((x, i) => (layers.includes(Math.floor(i / (positions * KV))) && i % KV < 2 ? x + off : x));
+const moved = (from: Float32Array, off: number, layers: number[] = [0, 1], positions = N) => from.map((x, i) => (layers.includes(Math.floor(i / (positions * KV))) && i % KV < 2 ? x + off : x));
 const E16 = 1e-3, Q8 = 2e-2;
 const LOGITS = [0, 1, 4, 2, 3.9, -1];   // most likely 2; 4 is a near tie (0.1 below), 3 is not (2 below)
 // the greedy steps: every step's most likely token is its own (step i gives i % VOCAB + ... below)
@@ -145,14 +139,14 @@ const REFERENCE = { tokens: [1, 2, 3, 4], header: HEADER, keys: b64(KEYS), value
 const CASE = { id: "made-up", reference: REFERENCE, plan: { layers: [{ kind: "attention" }, { kind: "attention" }] }, headDim: 0, arch: "llama", dtype: "int8", numpySeconds: 1.25, planSeconds: 0.5 };
 const CPU = { keys: b64(moved(KEYS, 0.1)), values: b64(moved(VALUES, 0.1)), logits: b64(LOGITS.map((x, i) => x + 0.05 * i)), promptMs: 6, seconds: 2 };
 // a run of the GPU: its keys and values `off` from `from` (NumPy's by default), block by block and all at once
-const runOf = ({ form = "TF.js's tiles", off = 1e-3, keys = KEYS, values = VALUES, layers, logits = LOGITS, ...more } = {}) => {
+const runOf = ({ form = "TF.js's tiles", off = 1e-3, keys = KEYS, values = VALUES, layers, logits = LOGITS, ...more }: Record<string, any> = {}): any => {
   const answer = () => ({ gpuTokens: N, keys: b64(moved(keys, off, layers)), values: b64(moved(values, off, layers)), logits: b64(logits) });
   return { ...answer(), again: answer(), past: { gpuTokens: 0 }, note: "prompts on WebGPU", form, attention: "llama.cpp flash attention tiles",
     promptMs: 3, seconds: 4, readySeconds: 1.5, ...more };
 };
-const model = (runs, more = {}, c = CASE) => said(() => modelWrong([c], { id: "made-up", cpu: CPU, gpu: runs, nanSeconds: { rows: 0, values: 0 }, ...more }));
+const model = (runs: any[], more: Record<string, any> = {}, c: any = CASE) => said(() => modelWrong([c], { id: "made-up", cpu: CPU, gpu: runs, nanSeconds: { rows: 0, values: 0 }, ...more }));
 // the line of the one run, without the tables after it
-const runLine = (text) => text.split("\n\n")[0].split("\n").slice(1).join("\n");
+const runLine = (text: string) => text.split("\n\n")[0].split("\n").slice(1).join("\n");
 
 // ---- verdicts.ts: the prompt's keys and values, scale and logits
 check("a model's first line says the CPU's, E16 and Q8", () => {
@@ -197,7 +191,7 @@ check("a packed run of a model whose first layer is no attending layer's is held
     assert.equal(held.value, false, held.text);
   }
   // the lines of every layer hold still (K_PACKED × Q8 from NumPy's, in the second layer), and so does every form that is not packed
-  const failed = (run, pattern) => {
+  const failed = (run: any, pattern: RegExp) => {
     const { value, text } = model([run], {}, convolved);
     assert.equal(value, true, text);
     assert.match(runLine(text), pattern);
@@ -206,7 +200,7 @@ check("a packed run of a model whose first layer is no attending layer's is held
   failed(runOf({ off: GPU_LINE * 1.5, layers: [0] }), /- the first layer's keys and values are 1\.20e-2 from NumPy's \(line 8\.00e-3\)/);
 });
 check("a run wrong in one thing fails, and says which", () => {
-  const failed = (run, pattern) => {
+  const failed = (run: any, pattern: RegExp) => {
     const { value, text } = model([run]);
     assert.equal(value, true, text);
     assert.match(runLine(text), / — FAILED\n {4}- /);
@@ -232,7 +226,7 @@ check("a run wrong in one thing fails, and says which", () => {
   failed({ ...runOf(), again: { ...runOf().again, gpuTokens: N - 1 } }, /- the GPU took 3 and 2 of 3 tokens/);
   failed({ ...runOf(), again: { ...runOf().again, logits: b64(LOGITS.map((x, i) => (i === 3 ? 5 : x))) } }, /- another most likely token \(2, 3\) than NumPy's 2, and not a near tie$/);
   // every value 3e-4 too large: under the rows' lines, past the scale's
-  const scaled = (factor) => runOf({ off: 0, keys: KEYS.map((x) => x * factor), values: VALUES.map((x) => x * factor) });
+  const scaled = (factor: number) => runOf({ off: 0, keys: KEYS.map((x) => x * factor), values: VALUES.map((x) => x * factor) });
   assert.ok(3e-4 > SCALE_LINE && 3e-4 < GPU_LINE);
   failed(scaled(1 + 3e-4), /- the first layer's keys and values are scaled by 1 \+ 3\.00e-4 and 1 \+ 3\.00e-4 of NumPy's \(line 0\.0001\)$/);
   failed(scaled(1 - 3e-4), /- the first layer's keys and values are scaled by 1 \+ -3\.00e-4 and 1 \+ -3\.00e-4 of NumPy's/);
@@ -246,7 +240,7 @@ check("a run wrong in one thing fails, and says which", () => {
   assert.equal(within.value, false, within.text);
   assert.match(runLine(within.text), /layer 1 0\.40 of its line; /);
   // another most likely token: a near tie passes (half of NumPy's probability at least), another does not
-  const logits = (token) => LOGITS.map((x, i) => (i === token ? 5 : x));
+  const logits = (token: number) => LOGITS.map((x, i) => (i === token ? 5 : x));
   assert.ok(logSoftmax(LOGITS)[4] >= logSoftmax(LOGITS)[2] - TIE && logSoftmax(LOGITS)[3] < logSoftmax(LOGITS)[2] - TIE);
   assert.equal(model([runOf({ logits: logits(4) })]).value, false);
   failed(runOf({ logits: logits(3) }), /- another most likely token \(3, 3\) than NumPy's 2, and not a near tie$/);
@@ -262,7 +256,7 @@ check("a run wrong in one thing fails, and says which", () => {
 check("of a layer whose keys and values the CPU keeps in a ring, the positions the ring holds alone (T558.1)", () => {
   // the first two positions of layer 0 wrong in the CPU's and in the GPU's run (a ring of the last position alone has
   // written over them): past the lines where every position is compared, within them where layer 0 holds position 2 on
-  const wrong = (from) => ({ keys: b64(moved(floats(from.keys), 0.5, [0], 2)), values: b64(moved(floats(from.values), 0.5, [0], 2)) });
+  const wrong = (from: any) => ({ keys: b64(moved(floats(from.keys), 0.5, [0], 2)), values: b64(moved(floats(from.values), 0.5, [0], 2)) });
   const run = runOf();
   const ringed = { ...run, ...wrong(run), again: { ...run.again, ...wrong(run.again) } };
   const cpu = { ...CPU, ...wrong(CPU) };
@@ -270,8 +264,8 @@ check("of a layer whose keys and values the CPU keeps in a ring, the positions t
   const within = model([ringed], { cpu, heldFrom: [2, 0] });
   assert.equal(within.value, false, within.text);
   // (the rows a ring holds are compared still: the last position of layer 0, and every row of layer 1)
-  for (const [layers, positions] of [[[0], N], [[1], N]]) {
-    const late = (from) => ({ keys: b64(moved(floats(from.keys), GPU_LINE * 2, layers, positions)), values: b64(moved(floats(from.values), GPU_LINE * 2, layers, positions)) });
+  for (const [layers, positions] of [[[0], N], [[1], N]] as [number[], number][]) {
+    const late = (from: any) => ({ keys: b64(moved(floats(from.keys), GPU_LINE * 2, layers, positions)), values: b64(moved(floats(from.values), GPU_LINE * 2, layers, positions)) });
     const past = { ...ringed, ...late(ringed), again: { ...ringed.again, ...late(ringed.again) } };
     assert.equal(model([past], { cpu, heldFrom: [2, 0] }).value, true, `a row a ring holds, of layer ${layers[0]}, past its line`);
   }
@@ -281,7 +275,7 @@ check("an f16 form's layer by K_HALF × H16's distance, the f16 tiles' arithmeti
   // off fails; a float32 form 2.5e-2 off fails (its line is E16's), and so does an f16 run of a reference with no H16
   const H = 1e-2, withHalves = { ...CASE, reference: { ...REFERENCE, keysH: b64(moved(KEYS, H, [1])), valuesH: b64(moved(VALUES, H, [1])) } };
   assert.ok(HALF_LINE < 2.5e-2 && 2.5e-2 < K_HALF * H && K_HALF * H < 4e-2);
-  const f16 = (off) => runOf({ form: "llama.cpp tiles 32×32, f16", off, layers: [1] });
+  const f16 = (off: number) => runOf({ form: "llama.cpp tiles 32×32, f16", off, layers: [1] });
   const within = model([f16(2.5e-2)], {}, withHalves);
   assert.equal(within.value, false, within.text);
   assert.match(runLine(within.text), /layer 1 0\.83 of its line\)/);
@@ -294,7 +288,7 @@ check("a layer's line is K times the largest of NumPy's E16 or H16 and its nudge
   // one layer and not the next): a float32 or f16 run past the one sample's line there passes, as far within the
   // nudged one's; a packed run past its one sample's line fails, for a made-up model, and is reported for a real one
   const H = 1e-2, keysH = moved(KEYS, H), valuesH = moved(VALUES, H);
-  const larger = (from, by) => b64(moved(from, by, [1]));
+  const larger = (from: Float32Array, by: number) => b64(moved(from, by, [1]));
   const nudge = { keys16: larger(moved(KEYS, E16), 3 * E16), values16: larger(moved(VALUES, E16), 3 * E16), keys8: larger(moved(KEYS, Q8), 2 * Q8),
     values8: larger(moved(VALUES, Q8), 2 * Q8), keysH: larger(keysH, 2 * H), valuesH: larger(valuesH, 2 * H) };
   // (and one smaller than NumPy's sample everywhere: the largest is taken, not the last)
@@ -329,7 +323,7 @@ check("a layer's line is K times the largest of NumPy's E16 or H16 and its nudge
     const run = model([dp4a], {}, { ...nudged, ...said });
     assert.equal(run.value, true, `${JSON.stringify(said)}: ${run.text}`);
   }
-  const at = (off) => runOf({ form: "ORT's DP4A", keys: floats(REFERENCE.keys8), values: floats(REFERENCE.values8), off, layers: [1] });
+  const at = (off: number) => runOf({ form: "ORT's DP4A", keys: floats(REFERENCE.keys8), values: floats(REFERENCE.values8), off, layers: [1] });
   assert.ok(2.9e-1 < REAL_CEILING * K_PACKED * Q8 && REAL_CEILING * K_PACKED * Q8 < 3.4e-1);
   const under = model([at(2.7e-1)], {}, { ...nudged, real: true });
   assert.equal(under.value, false, under.text);
@@ -341,7 +335,7 @@ check("a layer's line is K times the largest of NumPy's E16 or H16 and its nudge
   const broken = { ...nudge, keys16: b64(floats(nudge.keys16).map((x, i) => (i === N * KV + 3 ? NaN : x))) };
   assert.equal(model([runs[0]], {}, { ...CASE, reference: { ...reference, nudged: [broken] } }).value, true);
   // the samples' table: a column a sample, a row a layer
-  const table = fine.text.split("\n").find((line) => line.startsWith("| layer | E16 | E16 1 | E16 2 | Q8 | Q8 1 | Q8 2 | H16 | H16 1 | H16 2 |"));
+  const table = fine.text.split("\n").find((line: string) => line.startsWith("| layer | E16 | E16 1 | E16 2 | Q8 | Q8 1 | Q8 2 | H16 | H16 1 | H16 2 |"));
   assert.ok(table, fine.text);
   assert.match(fine.text, /\n\| 1 \| 1\.0e-3 \| 4\.0e-3 \| 0\.0e\+0 \| 2\.0e-2 \| 6\.0e-2 \| 0\.0e\+0 \| 1\.0e-2 \| 3\.0e-2 \| 0\.0e\+0 \|\n/);
 });
@@ -350,7 +344,7 @@ check("the status of a GPU that takes the prompts", () => {
   for (const note of ["prompts on the CPU (a fallback adapter)", "prompts on WebGPU's", undefined, ""]) assert.ok(!promptsOnGpu(note), String(note));
 });
 check("the rounds with a NaN in a block's row", () => {
-  const rows = (cases) => ({ brokenRows: { cases } });
+  const rows = (cases: any[]) => ({ brokenRows: { cases } });
   const right = { value: "NaN", token: 5, at: 3, answered: true, failed: false, finite: 0, of: 32 };
   const good = model([runOf(rows([right, { ...right, value: "Infinity" }]))]);
   assert.equal(good.value, false, good.text);
@@ -387,7 +381,7 @@ check("the quantizers' line", () => {
   assert.deepEqual(said(() => quantizersWrong({})).text, "the quantizers alone: not tried (no answer)");
 });
 check("a late GPU, a refused adapter, the shaders remembered, a weight that is no finite number", () => {
-  const line = (more, start) => {
+  const line = (more: Record<string, any>, start: string) => {
     const { value, lines } = model([runOf()], more);
     return { value, line: lines.find((text) => text.startsWith(start)) ?? assert.fail(`no line starts with "${start}"`) };
   };
@@ -441,21 +435,21 @@ check("the model on the GPU alone", () => {
   const alone = { keys: REFERENCE.keys, values: REFERENCE.values, first, key: "device|key",
     right: { stored: 2.5e6, gpuTokens: N, keys: REFERENCE.keys, values: REFERENCE.values, first, status: "prompts and answers on WebGPU", threw: on },
     pieces: { lost: "the GPU could not hold the weights", threw: on } };
-  const line = (given) => {
+  const line = (given: any) => {
     const { value, lines } = model([runOf()], { alone: given });
     return { value, line: lines.find((text) => text.startsWith("  on the GPU alone")) };
   };
   const right = line(alone);
   assert.equal(right.value, false, right.line);
   assert.match(right.line, /^ {2}on the GPU alone \(2\.50 MB here\): 3 tokens of the prompt, keys and values the same to the bit as with the weights here, steps \[2,4,1,3\] \(\[2,4,1,3\]\)/);
-  const wrong = (change, pattern) => {
+  const wrong = (change: (a: any) => any, pattern?: RegExp) => {
     const got = line(change(structuredClone(alone)));
     assert.equal(got.value, true, got.line);
     assert.match(got.line, / — FAILED$/);
     if (pattern) assert.match(got.line, pattern);
   };
   // T680: a token forced after the steps (a block of one) and 3 steps after it, held to NumPy's greedy[5 ..] (5, 2, 4 here)
-  const forced = (ids, blocks = 1) => (a) => { a.right.forced = { blocks, ids }; return a; };
+  const forced = (ids: number[], blocks = 1) => (a: any) => { a.right.forced = { blocks, ids }; return a; };
   const withForced = line(forced([5, 2, 4])(structuredClone(alone)));
   assert.equal(withForced.value, false, withForced.line);
   assert.match(withForced.line, /a token forced after them 1 on the GPU, steps after it \[5,2,4\] \(NumPy's \[5,2,4\]\), a step on the CPU threw;/);
@@ -479,7 +473,7 @@ check("the model on the GPU alone", () => {
 
 // ---- steps.ts
 check("the first matrix a token's layer could not bind", () => {
-  const c = (header, more = {}) => ({ reference: { header }, headDim: 0, arch: "llama", dtype: "int8", ...more });
+  const c = (header: number[], more: Record<string, any> = {}) => ({ reference: { header }, headDim: 0, arch: "llama", dtype: "int8", ...more });
   // stories15M: k's scales (288 × 288 weights, 4 bytes a group of 32) are no multiple of 256
   assert.equal(unbound(c([288, 768, 6, 6, 6, 32000, 256])), "wk");
   assert.equal(unbound(c([64, 256, 2, 4, 2, 512, 256])), null);
@@ -490,6 +484,6 @@ check("the first matrix a token's layer could not bind", () => {
   assert.equal(unbound(c([64, 200, 3, 4, 4, 512, 256], { arch: "gpt2" })), null);
 });
 const E16S = [E16, E16], Q8S = [Q8, Q8], PROMPT = [1e-3, 1e-3];
-const steps = (given, c = CASE) => said(() => stepsRight(c, given, { e16s: E16S, q8s: Q8S, kvDim: KV, prompt: PROMPT }));
+const steps = (given: any, c: any = CASE) => said(() => stepsRight(c, given, { e16s: E16S, q8s: Q8S, kvDim: KV, prompt: PROMPT }));
 
 export { checks, check, said, b64, numbers, LAYERS, N, KV, VOCAB, HEADER, SIZE, rows, KEYS, VALUES, moved, E16, Q8, LOGITS, GREEDY, greedyRows, GREEDY_KEYS, GREEDY_VALUES, REFERENCE, CASE, CPU, runOf, model, runLine, E16S, Q8S, PROMPT, steps };

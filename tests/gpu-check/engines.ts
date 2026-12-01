@@ -23,26 +23,26 @@ const got = (window as any).__gpuCheck = { results: [] };
 worker.onmessage = ({ data }) => (data.line !== undefined ? console.log(data.line) : data.result ? got.results.push(data.result) : Object.assign(got, data));
 worker.onerror = (event) => Object.assign(got, { error: event.message ?? "the harness did not start", ended: true });
 </script>`;
-const types = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".html": "text/html; charset=utf-8" };
-const serving = (cases, only, nanRounds, steps) => http.createServer((req, res) => {
-  const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+const types: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".html": "text/html; charset=utf-8" };
+const serving = (cases: any[], only: string | null, nanRounds: number, steps: string | null) => http.createServer((req: any, res: any) => {
+  const pathname = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
   const headers = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" };
-  const send = (type, body) => {
+  const send = (type: string, body: string | Uint8Array) => {
     res.writeHead(200, { ...headers, "Content-Type": type });
     res.end(body);
   };
-  const found = cases.find((c) => c.checkpoint === pathname);
+  const found = cases.find((c: any) => c.checkpoint === pathname);
   if (pathname === "/") return send(types[".html"], PAGE);
   if (pathname === "/harness.js") return send(types[".js"], `const ONLY = ${JSON.stringify(only ? only.split(",") : [])};\nconst STEPS = ${JSON.stringify(steps ? steps.split(",") : [])};\nconst NAN_ROUNDS = ${JSON.stringify(nanRounds)};\n${HARNESS}`);
   // (T152: and NumPy's greedy ids after the prompt, which the harness feeds the GPU's steps)
-  if (pathname === "/cases.json") return send(types[".json"], JSON.stringify(cases.map(({ file, reference: { tokens, header, greedy }, ...c }) => ({ ...c, reference: { tokens, header, greedy } }))));
+  if (pathname === "/cases.json") return send(types[".json"], JSON.stringify(cases.map(({ file: _file, reference: { tokens, header, greedy }, ...c }: any) => ({ ...c, reference: { tokens, header, greedy } }))));
   // (T334.5: streamed: the real E2B's checkpoint of 5.2 GB passes readFileSync()'s 2 GiB)
   if (found) {
     res.writeHead(200, { ...headers, "Content-Type": "application/octet-stream", "Content-Length": fs.statSync(found.file).size });
     return fs.createReadStream(found.file).pipe(res);
   }
   // (the runtime's files and the built kernels, each from where this tree keeps them: tests/tree.ts)
-  const kinds = { "/runtime/": runtime, "/built/": built };
+  const kinds: Record<string, (p: string) => string> = { "/runtime/": runtime, "/built/": built };
   const kind = Object.keys(kinds).find((prefix) => pathname.startsWith(prefix));
   // (T368.1: a file of the runtime that is TypeScript goes to the browser as the JavaScript it is with its types
   // blanked, tests/untyped.ts: a browser takes no .ts, and the sources' imports name it so)
@@ -59,7 +59,7 @@ const serving = (cases, only, nanRounds, steps) => http.createServer((req, res) 
 // seconds at a time, and a connection the server closed meanwhile (5 s, Node's default) was taken again as open by the
 // next fetch, which failed: "TypeError: fetch failed" as the GPU alone streamed the E2B's checkpoint a second time, run
 // 44663016258)
-const served = (cases, only, nanRounds, steps) => Object.assign(serving(cases, only, nanRounds, steps), { keepAliveTimeout: 0 });
+const served = (cases: any[], only: string | null, nanRounds: number, steps: string | null) => Object.assign(serving(cases, only, nanRounds, steps), { keepAliveTimeout: 0 });
 
 // T645: what the harness posts, as it goes: its forms and the quantizers' answers first, a model's result as each is
 // through ({ result }), and { ended } at its end or with its error. Its progress lines (harness.js's PROGRESS) go to
@@ -68,32 +68,32 @@ const served = (cases, only, nanRounds, steps) => Object.assign(serving(cases, o
 // (T645: gpu-prompt.yml's Chromium job ran into its limit and said nothing of where)
 const PROGRESS = "gpu-check progress: ";
 const began = performance.now();
-const watcher = (lines) => {
+const watcher = (lines: string[]) => {
   let last = "", model = "";
   return {
-    line(text, shown) {
+    line(text: string, shown: string) {
       const at = text.indexOf(PROGRESS);
       if (at < 0) return lines.push(shown);
       last = text.slice(at + PROGRESS.length);
       if (last.endsWith(" begun")) model = last.slice(0, -" begun".length);
       process.stderr.write(`[${((performance.now() - began) / 60000).toFixed(1)} min] ${last}\n`);
     },
-    stopped: (outcome, minutes) => ({ results: [], ...outcome, ended: true,
+    stopped: (outcome: Record<string, any>, minutes: number) => ({ results: [], ...outcome, ended: true,
       error: `gave up at the limit of ${minutes} minutes (--minutes): the harness was ${model ? `in ${model}, the last it said "${last}"` : "not yet at a model"}` }),
   };
 };
 // the milliseconds left of the tool's limit (from its start: NumPy's answers take some of it)
-const left = (minutes) => Math.max(1000, minutes * 60000 - (performance.now() - began));
+const left = (minutes: number) => Math.max(1000, minutes * 60000 - (performance.now() - began));
 
-async function inBrowser({ engine, server, lines, minutes }) {
+async function inBrowser({ engine, server, lines, minutes }: { engine: string; server: any; lines: string[]; minutes: number }) {
   const playwright = await import("playwright-core");
   // Chromium's WebGPU without a GPU: SwiftShader (as tests/bench-check.ts has it)
   const WEBGPU = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
   const browser = await playwright.chromium.launch({ ...(engine === "chromium" ? {} : { channel: engine }), args: WEBGPU });
   const page = await browser.newPage();
   const watch = watcher(lines);
-  page.on("console", (message) => watch.line(message.text(), `[${message.type()}] ${message.text()}`));
-  page.on("pageerror", (error) => lines.push(`[pageerror] ${error.message}`));
+  page.on("console", (message: any) => watch.line(message.text(), `[${message.type()}] ${message.text()}`));
+  page.on("pageerror", (error: Error) => lines.push(`[pageerror] ${error.message}`));
   await page.goto(`http://localhost:${server.address().port}/`);
   // SwiftShader compiles a tiled shader in 10 to 90 s (T147): every shader of the made-up model takes some minutes
   let result;
@@ -101,7 +101,7 @@ async function inBrowser({ engine, server, lines, minutes }) {
     await page.waitForFunction(() => (window as any).__gpuCheck?.ended, null, { timeout: left(minutes) });
     result = await page.evaluate(() => (window as any).__gpuCheck);
   } catch (error) {
-    if (error?.name !== "TimeoutError") throw error;
+    if ((error as Error)?.name !== "TimeoutError") throw error;
     result = watch.stopped(await page.evaluate(() => (window as any).__gpuCheck).catch(() => ({})), minutes);
   }
   await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 15000))]);
@@ -110,7 +110,7 @@ async function inBrowser({ engine, server, lines, minutes }) {
 
 // T147: the harness in a worker thread of Node, WebGPU from Dawn (the npm package webgpu at --webgpu), the GPU's
 // worker (src/runtime/gpu.js) in a worker thread of its own, the modules from their files and the rest from the server
-async function inDawn({ webgpu, directory, server, only, steps, nanRounds, lines, minutes }) {
+async function inDawn({ webgpu, directory, server, only, steps, nanRounds, lines, minutes }: { webgpu: string; directory: string; server: any; only: string | null; steps: string | null; nanRounds: number; lines: string[]; minutes: number }) {
   const { Worker } = await import("node:worker_threads");
   if (!webgpu) throw new Error("--engine dawn wants --webgpu <the directory of the npm package webgpu>");
   const dir = path.join(directory, "dawn");
@@ -149,7 +149,7 @@ globalThis.Worker = class {
   constructor() {
     this.worker = new NodeWorker(${JSON.stringify(gpuFile)});
     this.worker.on("message", (data) => (data.line !== undefined ? parentPort.postMessage(data) : this.onmessage?.({ data })));
-    this.worker.on("error", (error) => this.onerror?.({ message: String(error?.stack ?? error) }));
+    this.worker.on("error", (error: Error) => this.onerror?.({ message: String(error?.stack ?? error) }));
   }
   postMessage(data) { this.worker.postMessage(data); }
   terminate() { this.worker.terminate(); }
@@ -159,22 +159,22 @@ const STEPS = ${JSON.stringify(steps ? steps.split(",") : [])};
 const NAN_ROUNDS = ${JSON.stringify(nanRounds)};
 ${HARNESS.replaceAll('import("/runtime/', `import(${JSON.stringify(runtimeUrl("").href.replace(/\/?$/, "/"))} + "`)}
 `);
-  const watch = watcher(lines), got = { results: [] };
+  const watch = watcher(lines), got: { results: any[]; ended?: boolean } = { results: [] };
   return new Promise((resolve) => {
     const worker = new Worker(harnessFile);
-    const end = (outcome) => {
+    const end = (outcome: any) => {
       clearTimeout(limit);
       resolve(outcome);
       worker.terminate();
     };
     const limit = setTimeout(() => end(watch.stopped(got, minutes)), left(minutes));
-    worker.on("message", (data) => {
+    worker.on("message", (data: any) => {
       if (data.line !== undefined) return watch.line(data.line, `[log] ${data.line}`);
       if (data.result) return got.results.push(data.result);
       Object.assign(got, data);
       if ((got as any).ended) end(got);
     });
-    worker.on("error", (error) => end({ ...got, error: String(error?.stack ?? error), ended: true }));
+    worker.on("error", (error: Error) => end({ ...got, error: String(error?.stack ?? error), ended: true }));
   });
 }
 

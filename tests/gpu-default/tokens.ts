@@ -1,5 +1,8 @@
 // gpu-default/tokens.ts (T742): token-step & failure checks split from tests/gpu/gpu-default-check.ts.
-export async function runTokens({ memory, base, size, plan, forwardFile, tokenizer, options, quick, compileKernels, createForward, endSearch, timePrompts, external, OUTSIDE_VOCABULARY, pathTable, kernels, spawn, say, failures, PROMPT, prompt, feed, alone, perToken, run, expect, all, madeUpGpu, madeUpHalf, tokenClock, root, fs, path, built, placeKernels, placePython, runtime, runtimeUrl, treeOf }) {
+import { Worker } from "node:worker_threads";
+import { FAKE, faced, madeUpHalf } from "./fake-gpu.ts";
+
+export async function runTokens({ memory, base, size, plan, tokenizer, options, quick, createForward, external, OUTSIDE_VOCABULARY, kernels, spawn, say, failures, prompt, feed, alone, perToken, expect, all, fs, placeKernels, placePython, treeOf }: any) {
   // T152: the steps of a generation. The CPU's ms of a token here (the median of five of a GPU-less engine); a prompt of
   // 16 (on the CPU: the made-up GPU's prompt is slow here), then STEPS steps as Python takes them: [on the GPU, on the CPU]
   const STEPS = 20;
@@ -15,7 +18,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
     return ms;
   })();
   say(`the CPU: ${cpuStep.toFixed(2)} ms a token with its logits`);
-  const write = (engine) => {
+  const write = (engine: any) => {
     engine.newGeneration();
     const fed = prompt(16);
     engine.forwardMany(fed, 0);
@@ -35,7 +38,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
     }
     return [onGpu, onCpu];
   };
-  const steps = async (name, stepCost, generations, more = {}) => {
+  const steps = async (name: string, stepCost: number, generations: number, more: Record<string, any> = {}) => {
     const line = { fixed: 60 * perToken, perToken: 2 * perToken, step: stepCost * cpuStep, ...more };
     const gpu = () => {
       const fake = new Worker(FAKE, { eval: true, workerData: line });
@@ -65,10 +68,10 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
   for (const halfKeys of [true, false]) {
     const LAYERS = plan.n_layers, ROW = plan.n_kv_heads * (plan.dim / plan.n_heads), FED = 150;  // blocks of 64, 64 and 22
     const wide = new Float16Array(1), narrow = new Uint16Array(wide.buffer);
-    const float = (bits) => { narrow[0] = bits; return wide[0]; };
-    const side = (s) => Float32Array.from({ length: LAYERS * FED * ROW }, (_, j) =>
+    const float = (bits: number) => { narrow[0] = bits; return wide[0]; };
+    const side = (s: number) => Float32Array.from({ length: LAYERS * FED * ROW }, (_, j) =>
       float(madeUpHalf(s * LAYERS + Math.floor(j / (FED * ROW)), Math.floor(j / ROW) % FED % 64, j % ROW)));
-    const bits = (floats) => [...new Uint32Array(floats.buffer, floats.byteOffset, floats.length)].join();
+    const bits = (floats: Float32Array) => [...new Uint32Array(floats.buffer, floats.byteOffset, floats.length)].join();
     const gpu = () => {
       const fake = new Worker(FAKE, { eval: true, workerData: { fixed: 10 * perToken, perToken: 0.05 * perToken, kv: { stale: 0x7e00 } } });
       return faced(fake);
@@ -123,8 +126,8 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       const line = { fixed: 10 * perToken, perToken: 0.05 * perToken, step: 0.2 * cpuStep, ...more };
       const fake = new Worker(FAKE, { eval: true, workerData: line });
       const gpu = () => faced(fake);
-      let lost = null;
-      const engine = createForward({ memory, base, size, kernels, plan, gpu, direct: { onLost: (why) => { lost = why; } } });
+      let lost: string | null = null;
+      const engine = createForward({ memory, base, size, kernels, plan, gpu, direct: { onLost: (why: string) => { lost = why; } } });
       await engine.gpu;
       engine.newGeneration();
       const fed = prompt(16);
@@ -133,7 +136,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       try {
         first = engine.generateMany(100, fed.length, [...fed, 100].slice(-64), fed.length + 1, 4, 0, 0.9, 1, [], []);
       } catch (error) {
-        thrown = error.message;
+        thrown = (error as Error).message;
       }
       const second = thrown ? engine.generateMany(100, fed.length, [...fed, 100].slice(-64), fed.length + 1, 4, 0, 0.9, 1, [], []) : undefined;
       say(`T219: on the GPU alone, ${outsideId} sampled: ${thrown ?? `no error (${JSON.stringify(first)})`}; lost ${lost}; then ${JSON.stringify(second)}`);
@@ -146,10 +149,10 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
     // at them. (forward/engine.js hands forward/gpuside.js `held`, whose getters read the engine's variables each time: a
     // copy made once would name the cache as it was, and nothing else here grows the cache and then asks for steps)
     {
-      const probes = [], FED = 300;
+      const probes: any[] = [], FED = 300;
       const gpu = () => {
         const fake = new Worker(FAKE, { eval: true, workerData: { fixed: 10 * perToken, perToken: 0.05 * perToken, step: 0.2 * cpuStep, kv: { stale: 0x7e00, probe: true } } });
-        fake.on("message", (data) => { if (data.type === "probe") probes.push(data); });
+        fake.on("message", (data: any) => { if (data.type === "probe") probes.push(data); });
         return faced(fake);
       };
       const engine = createForward({ memory, base, size, kernels, plan, spawn, gpu });
@@ -160,7 +163,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       const ids = engine.generateMany(100, FED, [...prompt(FED), 100].slice(-64), FED + 1, 4, 0, 0.9, 1, [], []) ?? null;
       await engine.release();
       expect("T349: a prompt of 300 on the GPU, then steps asked after the cache grew: taken, with the cache's keys, values and capacity as they are",
-        [onGpu, ids, probes.map((p) => p.right), probes.map((p) => p.capacity >= FED + 4)], [FED, [101, 102, 103, 104], [true], [true]]);
+        [onGpu, ids, probes.map((p: any) => p.right), probes.map((p: any) => p.capacity >= FED + 4)], [FED, [101, 102, 103, 104], [true], [true]]);
     }
     // T243: a made-up GPU that writes keys and values back (madeUpHalf), one of them no finite number. In a cache kept in
     // float16 (this model's on a shared memory) and in a float32 one (halfKeys false: a grouped-query model's, T160, into
@@ -169,36 +172,36 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       const fast = { fixed: 10 * perToken, perToken: 0.05 * perToken, step: 0.2 * cpuStep };
       const LAYERS = plan.n_layers, ROW = plan.n_kv_heads * (plan.dim / plan.n_heads), FED = 150;  // blocks of 64, 64 and 22
       const wide = new Float16Array(1), narrow = new Uint16Array(wide.buffer);
-      const float = (bits) => { narrow[0] = bits; return wide[0]; };
-      const bitsOf = (floats) => new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
-      const same = (a, b) => { const x = bitsOf(a), y = bitsOf(b); return x.length === y.length && x.every((word, i) => word === y[i]); };
-      const sameKv = (a, b) => same(a.keys, b.keys) && same(a.values, b.values);
+      const float = (bits: number) => { narrow[0] = bits; return wide[0]; };
+      const bitsOf = (floats: Float32Array) => new Uint32Array(floats.buffer, floats.byteOffset, floats.length);
+      const same = (a: Float32Array, b: Float32Array) => { const x = bitsOf(a), y = bitsOf(b); return x.length === y.length && x.every((word, i) => word === y[i]); };
+      const sameKv = (a: { keys: Float32Array; values: Float32Array }, b: { keys: Float32Array; values: Float32Array }) => same(a.keys, b.keys) && same(a.values, b.values);
       // what the cache holds of count positions the made-up GPU wrote back, whose place in their request at(p) gives
-      const madeUp = (count, at) => {
-        const side = (s) => Float32Array.from({ length: LAYERS * count * ROW }, (_, j) =>
+      const madeUp = (count: number, at: (p: number) => number) => {
+        const side = (s: number) => Float32Array.from({ length: LAYERS * count * ROW }, (_, j) =>
           float(madeUpHalf(s * LAYERS + Math.floor(j / (count * ROW)), at(Math.floor(j / ROW) % count), j % ROW)));
         return { keys: side(0), values: side(1) };
       };
-      const notFinite = (where) => new RegExp(`^prompts on the CPU \\(the GPU computed keys or values that are not finite numbers \\(NaN or infinity\\) ${where}\\)`);
+      const notFinite = (where: string) => new RegExp(`^prompts on the CPU \\(the GPU computed keys or values that are not finite numbers \\(NaN or infinity\\) ${where}\\)`);
       const NAN = 0x7e00, INF = 0x7c00, MINUS_INF = 0xfc00;
-      const names = { [NAN]: "a NaN", [INF]: "+inf", [MINUS_INF]: "-inf", 0x7c01: "a NaN of the smallest mantissa", 0xffff: "a NaN of every bit" };
+      const names: Record<number, string> = { [NAN]: "a NaN", [INF]: "+inf", [MINUS_INF]: "-inf", 0x7c01: "a NaN of the smallest mantissa", 0xffff: "a NaN of every bit" };
       // one key or one value: of the first layer and of the last, of the request's first position and of its last, in the
       // first column and in the last, each of the three kinds on either side
       const BAD = [{ side: 0, layer: 0, token: 0, column: 0, bits: NAN }, { side: 0, layer: 1, token: 1, column: 1, bits: INF },
         { side: 0, layer: 0, token: 1, column: 0, bits: MINUS_INF }, { side: 1, layer: 0, token: 0, column: 1, bits: INF },
         { side: 1, layer: 1, token: 1, column: 1, bits: NAN }, { side: 1, layer: 1, token: 0, column: 0, bits: MINUS_INF },
         { side: 1, layer: 0, token: 1, column: 0, bits: 0x7c01 }, { side: 0, layer: 1, token: 0, column: 1, bits: 0xffff }];
-      const said = (bad) => `${names[bad.bits]} in a ${bad.side ? "value" : "key"} of the ${bad.layer ? "last" : "first"} layer, the ${bad.token ? "last" : "first"} position, the ${bad.column ? "last" : "first"} column`;
+      const said = (bad: typeof BAD[number]) => `${names[bad.bits]} in a ${bad.side ? "value" : "key"} of the ${bad.layer ? "last" : "first"} layer, the ${bad.token ? "last" : "first"} position, the ${bad.column ? "last" : "first"} column`;
       for (const halfKeys of [true, false]) {
         const cache = halfKeys ? "a float16 cache" : "a float32 cache";
-        const open = (kv) => {
+        const open = (kv: any) => {
           const gpu = () => {
             const fake = new Worker(FAKE, { eval: true, workerData: { ...fast, kv } });
             return faced(fake);
           };
           return createForward({ memory, base, size, kernels, plan, spawn, halfKeys, ...(kv ? { gpu } : {}) });
         };
-        const ready = async (kv) => {
+        const ready = async (kv: any) => {
           const engine = open(kv);
           await engine.setThreads(1);
           await engine.gpu;
@@ -212,7 +215,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
         feed(cpu, FED);
         const cpuKv = cpu.keysAndValues(0, FED);
         cpu.release();
-        expect(`T243, ${cache}: the CPU's own keys are ${halfKeys ? "" : "not all "}float16 numbers`, cpuKv.keys.every((x) => Math.f16round(x) === x), halfKeys);
+        expect(`T243, ${cache}: the CPU's own keys are ${halfKeys ? "" : "not all "}float16 numbers`, cpuKv.keys.every((x: number) => Math.f16round(x) === x), halfKeys);
         // every block finite: all taken, and the cache holds what the GPU wrote, to the bit
         {
           const engine = await ready({ stale: NAN });
@@ -254,8 +257,8 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
         // nothing of it written (the cache at its positions as it was, and not the GPU's), the GPU stopped, and the CPU's
         // step from there what it is after a GPU that only stopped taking steps
         const fed = prompt(16), history = [...fed, 100, 101, 102, 103, 104];
-        const ask = (engine, token, pos) => engine.generateMany(token, pos, history.slice(0, pos + 1).slice(-64), pos + 1, 4, 0, 0.9, 1, [], []) ?? null;
-        const begin = async (kv) => {
+        const ask = (engine: any, token: number, pos: number) => engine.generateMany(token, pos, history.slice(0, pos + 1).slice(-64), pos + 1, 4, 0, 0.9, 1, [], []) ?? null;
+        const begin = async (kv: any) => {
           const engine = await ready(kv);
           engine.newGeneration();
           engine.forwardMany(fed, 0);
@@ -283,7 +286,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
           const was = engine.keysAndValues(20, 4), second = ask(engine, 104, 20), now = engine.keysAndValues(20, 4), status = engine.gpuStatus;
           const third = ask(engine, 104, 20), sampled = engine.gpuSampled;
           engine.forward(104, 20);
-          const got = engine.keysAndValues(0, 21), finite = engine.logits().every((x) => Number.isFinite(x));
+          const got = engine.keysAndValues(0, 21), finite = engine.logits().every((x: number) => Number.isFinite(x));
           await engine.release();
           steps.push(`${names[bad.bits]}: ${JSON.stringify(second)}`);
           expect(`T243, ${cache}, steps with ${said(bad)}: the request refused whole, nothing of it written, the GPU stopped, the CPU's step from its own cache (${status})`,
@@ -299,7 +302,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
     // is getting ready waits the same (the late "ready" after the stop changes nothing)
     {
       const fast = { fixed: 10 * perToken, perToken: 0.05 * perToken, step: 0.2 * cpuStep };
-      const released = async (more, ready = true) => {
+      const released = async (more: Record<string, any>, ready = true) => {
         let exited = false;
         const gpu = () => {
           const fake = new Worker(FAKE, { eval: true, workerData: { ...fast, ...more } });
@@ -347,7 +350,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
         return got;
       };
       const said = await outcome();
-      expect("the steps asked of the GPU, and taken there (no word of the device's memory reaches the engine)", [said.planned, said.written.at(-1)[0] > 0], [true, true]);
+      expect("the steps asked of the GPU, and taken there (no word of the device's memory reaches the engine)", [said.planned, (said.written.at(-1)?.[0] ?? 0) > 0], [true, true]);
     }
     // T152: Python's generate() through forward.js's external() (as the page's worker has it) on the made-up GPU far
     // faster: the steps go to it (Python draws the random numbers and hands the history over as the made-up GPU expects),
@@ -360,7 +363,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       placeKernels(py, treeOf());
       py.FS.writeFile("tokenizer.bin", fs.readFileSync(tokenizer));
       const line = { fixed: 60 * perToken, perToken: 2 * perToken, step: 0.2 * cpuStep };
-      const gpuOf = (workerData) => () => {
+      const gpuOf = (workerData: Record<string, any>) => () => {
         const fake = new Worker(FAKE, { eval: true, workerData });
         return faced(fake);
       };
@@ -407,7 +410,7 @@ export async function runTokens({ memory, base, size, plan, forwardFile, tokeniz
       try {
         py.runPython(`text = "".join(llama.generate("こんにちは、今日は", steps=48, temperature=0.8, topp=0.9, repetition_penalty=1.1, seed=3))`);
       } catch (error) {
-        broke = String(error?.message ?? error).split("\n").filter(Boolean).at(-1);
+        broke = String((error as Error)?.message ?? error).split("\n").filter(Boolean).at(-1);
       }
       const after = py.runPython("llama.stats").toJs({ dict_converter: Object.fromEntries });
       py.runPython("llama.release()");

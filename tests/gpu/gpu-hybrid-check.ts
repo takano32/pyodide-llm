@@ -36,11 +36,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadPyodide } from "pyodide";
 import { workers, ended } from "../fakes/worker.ts";
-import { built, placeKernels, placePython, runtime, runtimeUrl, treeOf } from "../tree.ts";
+import { built, placeKernels, placePython, runtime, treeOf } from "../tree.ts";
 
-const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
-const prefix = args.find((arg, i) => !arg.startsWith("--") && args[i - 1] !== "--forward");
+const prefix = args.find((arg: string, i: number) => !arg.startsWith("--") && args[i - 1] !== "--forward");
 if (!prefix) {
   console.error("usage: node tests/gpu/gpu-hybrid-check.ts <a made-up Qwen3.5, without .bin> [--forward <forward.js>]");
   process.exit(2);
@@ -58,7 +57,7 @@ const REASONS = { qwen35: ["a Qwen3.5", "linear", null],
   spark: ["a Spark-X2.5", "local", null],
   gemma2: ["a Gemma 2", "local", /attention whose scores are capped is not on the GPU yet/] };
 assert.ok(options.arch in REASONS, `${prefix} is no Qwen3.5, no LFM2, no Gemma 3, no Spark-X2.5 and no Gemma 2`);
-const [model, layers, reasonOfArch] = REASONS[options.arch];
+const [model, layers, reasonOfArch] = (REASONS as unknown as Record<string, [string, string, RegExp | null]>)[options.arch];
 // (T568.4: a Qwen3.5 whose key heads are wider than the GPU's delta rule takes, which its kind says, forward/linear.ts's
 // gpu.unfit(), and createForward() hands on: on the CPU)
 const reason = options.arch === "qwen35" && options.linear.key_dim > 128 ? /^linear-attention layers are not on the GPU yet$|\(linear-attention layers are not on the GPU yet\)/ : reasonOfArch;
@@ -86,9 +85,9 @@ const status = await Promise.race([outside.engine.gpu, new Promise((resolve) => 
 const failures = [];
 if (!reason && options.arch === "lfm2") {
   // (T545: started once, with the plan of an LFM2)
-  const { plan } = gpus[0]?.posted.find((data) => data.type === "start") ?? {};
+  const { plan } = gpus[0]?.posted.find((data: any) => data.type === "start") ?? {};
   const letters = [...options.convolution.layers], places = letters.map((letter, l) => letters.slice(0, l).filter((x) => x === letter).length);
-  const count = (letter) => letters.filter((x) => x === letter).length;
+  const count = (letter: string) => letters.filter((x) => x === letter).length;
   if (gpus.length !== 1 || !plan) failures.push(`the GPU's worker was started ${gpus.length} time(s) for ${model}, with ${plan ? "a plan" : "no plan"}`);
   else {
     const wanted = { kinds: letters.map((letter) => (letter === "c" ? "convolution" : "attention")), places, taps: options.convolution.taps,
@@ -96,18 +95,18 @@ if (!reason && options.arch === "lfm2") {
         w1: [null, letters.length], w2: [null, letters.length], w3: [null, letters.length], win: ["convolution", count("c")], wout: ["convolution", count("c")] },
       conv: ["convolution", options.convolution.taps * plan.dim], tokens: true };
     const got = { kinds: plan.kinds, places: plan.places, taps: plan.convolution?.taps,
-      matrices: Object.fromEntries(Object.entries(plan.matrices).map(([name, m]) => [name, [m.of ?? null, m.layers.length]])),
+      matrices: Object.fromEntries(Object.entries(plan.matrices).map(([name, m]: [string, any]) => [name, [m.of ?? null, m.layers.length]])),
       conv: [plan.vectors.conv?.of, plan.vectors.conv?.size], tokens: Boolean(plan.tokens) };
     if (JSON.stringify(got) !== JSON.stringify(wanted)) failures.push(`the plan says ${JSON.stringify(got)}, where ${JSON.stringify(wanted)} is to be`);
   }
 } else if (!reason && options.arch === "qwen35") {
   // (T271.2: started once, with the plan of a Qwen3.5)
-  const { plan } = gpus[0]?.posted.find((data) => data.type === "start") ?? {};
+  const { plan } = gpus[0]?.posted.find((data: any) => data.type === "start") ?? {};
   const linear = options.linear, count = plan?.layers;
   if (gpus.length !== 1 || !plan) failures.push(`the GPU's worker was started ${gpus.length} time(s) for ${model}, with ${plan ? "a plan" : "no plan"}`);
   else {
     const kinds = Array.from({ length: count }, (_, l) => ((l + 1) % linear.every ? "linear" : "attention"));
-    const places = kinds.map((kind, l) => kinds.slice(0, l).filter((x) => x === kind).length), of = (kind) => kinds.filter((x) => x === kind).length;
+    const places = kinds.map((kind, l) => kinds.slice(0, l).filter((x) => x === kind).length), of = (kind: string) => kinds.filter((x) => x === kind).length;
     const mixed = 2 * linear.key_heads * linear.key_dim + linear.value_heads * linear.value_dim;
     const wanted = { kinds, places, linear: { keyHeads: linear.key_heads, valueHeads: linear.value_heads, keyDim: linear.key_dim, valueDim: linear.value_dim, taps: linear.conv },
       matrices: { wq: ["attention", of("attention")], wk: ["attention", of("attention")], wv: ["attention", of("attention")], wo: ["attention", of("attention")],
@@ -117,14 +116,14 @@ if (!reason && options.arch === "lfm2") {
       vectors: { conv: ["linear", linear.conv * mixed], wb: ["linear", linear.value_heads * plan.dim], wa: ["linear", linear.value_heads * plan.dim],
         dtBias: ["linear", linear.value_heads], decay: ["linear", linear.value_heads], deltaNorm: ["linear", linear.value_dim] }, tokens: true };
     const got = { kinds: plan.kinds, places: plan.places, linear: plan.linear,
-      matrices: Object.fromEntries(Object.entries(plan.matrices).map(([name, m]) => [name, [m.of ?? null, m.layers.length]])),
+      matrices: Object.fromEntries(Object.entries(plan.matrices).map(([name, m]: [string, any]) => [name, [m.of ?? null, m.layers.length]])),
       vectors: Object.fromEntries(Object.keys(wanted.vectors).map((name) => [name, [plan.vectors[name]?.of, plan.vectors[name]?.size]])), tokens: Boolean(plan.tokens) };
     if (JSON.stringify(got) !== JSON.stringify(wanted)) failures.push(`the plan says ${JSON.stringify(got)}, where ${JSON.stringify(wanted)} is to be`);
   }
 } else if (!reason) {
   // (T261.4: started once, with the plan of a Gemma 3; T344: or of a Spark-X2.5, the exact GELU, no norms behind and
   // the gate of each head, a row a head of every layer)
-  const { plan } = gpus[0]?.posted.find((data) => data.type === "start") ?? {};
+  const { plan } = gpus[0]?.posted.find((data: any) => data.type === "start") ?? {};
   const { layers: local, window } = options.local, count = plan?.layers, spark = options.arch === "spark";
   if (gpus.length !== 1 || !plan) failures.push(`the GPU's worker was started ${gpus.length} time(s) for ${model}, with ${plan ? "a plan" : "no plan"}`);
   else {

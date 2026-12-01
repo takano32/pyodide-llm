@@ -1,5 +1,5 @@
 // gpu-part/fit.ts (T742): split from tests/gpu/gpu-part-check.ts.
-import { BATCH, CONTROL_BYTES, DELTA_THREADS, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_FAILED, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, IDS, LAYER_KINDS, OUTSIDE_VOCABULARY, PAGE, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, ROWS, SHAPE, STAGING, STOPS_MOST, TOKEN_RECHECK, WEIGHTS, assert, runtimeUrl, controlArea, cpuStep, feed, gpuFit, gpuSide, halfToFloat, kindsOf, linearSizes, made, matrixOf, ownOf, quiet, requests, said, sides, step, tick, tokensOf } from "./shared.ts";
+import { DELTA_THREADS, SHAPE, WEIGHTS, assert, runtimeUrl, gpuFit, kindsOf, linearSizes, matrixOf, ownOf } from "./shared.ts";
 
 export async function run_fit() {
 // ---- gpuFit(): why the GPU would not take a model, and the vectors it reads
@@ -59,7 +59,7 @@ export async function run_fit() {
     assert.equal(fitOf({}, {}, { oneThread: true }).unfit(), null, "a shared memory with one thread asked for (it is not)");
   } finally {
     if (isolated) Object.defineProperty(globalThis, "crossOriginIsolated", isolated);
-    else delete globalThis.crossOriginIsolated;
+    else delete (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
   }
   assert.match(fitOf({}, {}, { sharedMemory: false, oneThread: true }).unfit(), /^the page is not cross-origin isolated$/, "not isolated, whatever was asked");
   // T547.2.3: a matrix of Q4_K blocks beside int8 ones goes to the GPU (as it is there, by the packed forms' Q4_K text)
@@ -95,7 +95,7 @@ export async function run_fit() {
     assert.deepEqual([qwen35.unfit(), qwen35.tokensUnfit()], [null, null], "T271.3: its prompts and its steps");
     // (T568.4: the kinds' own after every model's, in the table's order: the attending layers' gate, then the linear layers')
     assert.deepEqual(Object.keys(qwen35.matrices()), ["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wg", "wqkv", "wz", "wout"]);
-    assert.deepEqual(kindsOf(kinds, sizes).map(({ plan }) => plan), [{}, { linear: { keyHeads: 1, valueHeads: 3, keyDim: 4, valueDim: 8, taps: 4 } }], "its numbers in the GPU's plan");
+    assert.deepEqual(kindsOf(kinds, sizes).map(({ plan }: any) => plan), [{}, { linear: { keyHeads: 1, valueHeads: 3, keyDim: 4, valueDim: 8, taps: 4 } }], "its numbers in the GPU's plan");
     const vectors = qwen35.vectors();
     assert.deepEqual([vectors.conv, vectors.wb, vectors.wa, vectors.dtBias, vectors.decay, vectors.deltaNorm], [{ at: 49000, size: 4 * mixed, of: "linear" },
       { at: 49500, size: 24, of: "linear" }, { at: 49600, size: 24, of: "linear" }, { at: 49700, size: 3, of: "linear" }, { at: 49800, size: 3, of: "linear" },
@@ -135,7 +135,7 @@ export async function run_fit() {
   ];
   for (const [shape, weights, device, reason] of steps) assert.match(fitOf(shape, weights, device).tokensUnfit(), reason);
   // the bytes it counts: the layers' weights and vectors and its own keys and values, then the tables of the steps
-  const weightsOf = (m) => SHAPE.layers * m.rows * m.n * 1.125, { wq, wk, wv, wo, w1, w2, w3 } = WEIGHTS;
+  const weightsOf = (m: { rows: number; n: number }) => SHAPE.layers * m.rows * m.n * 1.125, { wq, wk, wv, wo, w1, w2, w3 } = WEIGHTS;
   const layers = [wq, wk, wv, wo, w1, w2, w3].reduce((sum, m) => sum + weightsOf(m), 0) + 2 * SHAPE.layers * 8 * 4 + 2 * SHAPE.layers * SHAPE.seqLen * SHAPE.kvDim * 2;
   assert.deepEqual([fitOf({}, {}, { gpuRoom: layers }).unfit(), fitOf({}, {}, { gpuRoom: layers - 1 }).unfit() === null], [null, false], "the layers on the GPU, to the byte");
   // T334.2: a matrix no layer of a block has (a Gemma 4's wider FFN: its stack's places are -1 up to the last layer that

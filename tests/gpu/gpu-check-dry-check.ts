@@ -21,7 +21,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { madeUpOn, partOf } from "../gpu-check/models.ts";
 
-const here = (name) => fileURLToPath(new URL(name, import.meta.url));
+const here = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 const MODELS = { synthetic: 2, "synthetic-gpt2": 3, "synthetic-ternary": 3 };   // their layers
 const ran = spawnSync(process.execPath, [here("./gpu-check.ts"), ...Object.keys(MODELS), "--nan", "small", "--engine", "dawn", "--webgpu", here("../gpu-check/no-device")],
   { encoding: "utf8", maxBuffer: 1 << 28, timeout: 240000 });
@@ -35,7 +35,7 @@ assert.match(lines[1], /^ {4}- Error: the stand-in gives no device$/);
 
 let runs = 0;
 for (const [id, layers] of Object.entries(MODELS)) {
-  const first = lines.findIndex((line) => line.startsWith(`${id} (${layers} layers, `));
+  const first = lines.findIndex((line: string) => line.startsWith(`${id} (${layers} layers, `));
   assert.ok(first > 0, `no first line of ${id}${shown}`);
   const head = lines[first].match(/149 tokens\): the CPU's keys and values (\S+) from NumPy's .*, most likely (\d+) .*; E16 \(NumPy's cache in float16\) (\S+) /);
   assert.ok(head, lines[first]);
@@ -43,9 +43,9 @@ for (const [id, layers] of Object.entries(MODELS)) {
   assert.ok(Number(cpu) > 1e-3 && Number(cpu) < 0.6, `${id}: the CPU's keys and values are ${cpu} from NumPy's`);
   assert.ok(Number(e16) > 1e-5 && Number(e16) < 2e-2, `${id}: E16 is ${e16}`);
   // the model's lines, up to the next model's first
-  const next = lines.findIndex((line, i) => i > first && /^\S+ \(\d+ layers, /.test(line));
+  const next = lines.findIndex((line: string, i: number) => i > first && /^\S+ \(\d+ layers, /.test(line));
   const own = lines.slice(first, next < 0 ? lines.length : next);
-  const of = own.filter((line) => line.startsWith("  no form, no attention: "));
+  const of = own.filter((line: string) => line.startsWith("  no form, no attention: "));
   assert.ok(of.length >= 3, `${id}: ${of.length} runs`);
   for (const line of of) {
     assert.ok(line.startsWith(`  no form, no attention: keys and values ${cpu} (all at once ${cpu}, `), `${id}: a run whose GPU gave no device is not the CPU's own run: ${line}`);
@@ -54,34 +54,34 @@ for (const [id, layers] of Object.entries(MODELS)) {
   runs += of.length;
   assert.ok(own.includes("    - the GPU did not take it: prompts on the CPU (the stand-in gives no device)"));
   assert.ok(own.includes(`    - the GPU took 0 and 0 of 149 tokens`));
-  assert.ok(own.some((line) => line === "  a token: on the CPU (the stand-in gives no device) — FAILED"), `${id}: the steps' line`);
+  assert.ok(own.some((line: string) => line === "  a token: on the CPU (the stand-in gives no device) — FAILED"), `${id}: the steps' line`);
   // the tables: E16, Q8, the CPU and a letter a run; a row a layer and one of all
-  const letters = of.map((_, i) => String.fromCharCode(65 + i)).join(" | ");
+  const letters = of.map((_: string, i: number) => String.fromCharCode(65 + i)).join(" | ");
   const table = own.indexOf(`| layer | E16 | Q8 | CPU | ${letters} |`);
   assert.ok(table > 0, `${id}: the first table's columns`);
-  assert.deepEqual(own.slice(table + 2, table + 3 + layers).map((row) => row.split(" | ")[0]), [...Array.from({ length: layers }, (_, l) => `| ${l}`), "| all"]);
-  assert.equal(own.filter((line) => line === `| layer | CPU | ${letters} |`).length, 2, `${id}: the other two tables`);
+  assert.deepEqual(own.slice(table + 2, table + 3 + layers).map((row: string) => row.split(" | ")[0]), [...Array.from({ length: layers }, (_, l) => `| ${l}`), "| all"]);
+  assert.equal(own.filter((line: string) => line === `| layer | CPU | ${letters} |`).length, 2, `${id}: the other two tables`);
   // (T674: and the samples of the lines' yardsticks, NumPy's and its 2 nudged runs' of each, a row a layer)
   const samples = own.indexOf("| layer | E16 | E16 1 | E16 2 | Q8 | Q8 1 | Q8 2 | H16 | H16 1 | H16 2 |");
   assert.ok(samples > 0, `${id}: the samples' table`);
-  assert.deepEqual(own.slice(samples + 2, samples + 2 + layers).map((row) => row.split(" | ")[0]), Array.from({ length: layers }, (_, l) => `| ${l}`));
-  assert.ok(own.some((line) => line.startsWith("- CPU: forward.js on the CPU: ")) && own.some((line) => line.startsWith(`- ${String.fromCharCode(64 + of.length)}: no form, no attention: `)));
-  assert.ok(own.some((line) => line.startsWith(`seconds of ${id}: NumPy (with its cache in float16, Q8 and H16) `)));
+  assert.deepEqual(own.slice(samples + 2, samples + 2 + layers).map((row: string) => row.split(" | ")[0]), Array.from({ length: layers }, (_, l) => `| ${l}`));
+  assert.ok(own.some((line: string) => line.startsWith("- CPU: forward.js on the CPU: ")) && own.some((line: string) => line.startsWith(`- ${String.fromCharCode(64 + of.length)}: no form, no attention: `)));
+  assert.ok(own.some((line: string) => line.startsWith(`seconds of ${id}: NumPy (with its cache in float16, Q8 and H16) `)));
   // (T674's review: and the reference's NumPy, its BLAS and the CPU, as Pyodide says them)
-  assert.ok(own.some((line) => new RegExp(`^the reference of ${id}: NumPy \\d+\\.\\d+\\.\\S+ \\(BLAS [^)]+\\) on .+ × \\d+$`).test(line)), `${id}: the reference's line`);
+  assert.ok(own.some((line: string) => new RegExp(`^the reference of ${id}: NumPy \\d+\\.\\d+\\.\\S+ \\(BLAS [^)]+\\) on .+ × \\d+$`).test(line)), `${id}: the reference's line`);
 }
 // T645: the progress on stderr, as the harness went: each model begun and done in its order, and its runs between
-const progress = ran.stderr.split("\n").filter((line) => /^\[\d+\.\d min\] /.test(line));
+const progress = ran.stderr.split("\n").filter((line: string) => /^\[\d+\.\d min\] /.test(line));
 Object.keys(MODELS).forEach((id, i) => {
-  const begun = progress.findIndex((line) => line.endsWith(`] ${id} (${i + 1} of ${Object.keys(MODELS).length}) begun`));
-  const done = progress.findIndex((line) => new RegExp(`\\] ${id} done in \\d+\\.\\d s$`).test(line));
+  const begun = progress.findIndex((line: string) => line.endsWith(`] ${id} (${i + 1} of ${Object.keys(MODELS).length}) begun`));
+  const done = progress.findIndex((line: string) => new RegExp(`\\] ${id} done in \\d+\\.\\d s$`).test(line));
   assert.ok(begun >= 0 && done > begun, `${id}: no progress begun and done on stderr\n${progress.join("\n")}`);
-  assert.ok(progress.slice(begun, done).some((line) => line.includes(`] ${id}: a run, the CPU, in `)), `${id}: no run of the CPU in its progress`);
+  assert.ok(progress.slice(begun, done).some((line: string) => line.includes(`] ${id}: a run, the CPU, in `)), `${id}: no run of the CPU in its progress`);
 });
 // what the made-up model alone is asked
 for (const start of ["  a GPU that answers late: not tried (", "  a fallback adapter without the tests' leave: prompts on the CPU (a fallback adapter", "  a GPU let go while it got ready: its worker ended in ",
   "  the shaders remembered: for this adapter not taken"]) {
-  assert.equal(lines.filter((line) => line.startsWith(start)).length, 1, start);
+  assert.equal(lines.filter((line: string) => line.startsWith(start)).length, 1, start);
 }
 // T645 (b): the parts of every engine's made-up models, as gpu-prompt.yml splits Chromium's
 for (const engine of ["chromium", "chrome", "msedge", "dawn"]) {

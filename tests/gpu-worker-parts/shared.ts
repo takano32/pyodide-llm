@@ -4,11 +4,11 @@ import { runtimeUrl } from "../tree.ts";
 import { standIn } from "../fakes/webgpu.ts";
 
 // ---- the stand-in (tests/fakes/webgpu.ts): a device that writes down what it is asked (calls) and keeps the bytes of every buffer
-export const posted = [];
+export const posted: any[] = [];
 export let closed = 0;
 export const getClosed = () => closed;
 (globalThis as any).self = globalThis;
-globalThis.postMessage = (message) => posted.push(message);
+globalThis.postMessage = (message: unknown) => { posted.push(message); };
 globalThis.close = () => { closed += 1; };
 
 // ---- a made-up model in a memory of its own: no two of its matrices the same size where one could stand for another
@@ -17,9 +17,9 @@ export const Q_DIM = HEADS * HEAD, KV_DIM = KV_HEADS * HEAD, KV_ROW = KV_DIM * 2
 export const SIZES = { wq: [Q_DIM, DIM], wk: [KV_DIM, DIM], wv: [KV_DIM, DIM], wo: [DIM, Q_DIM], w1: [HIDDEN, DIM], w3: [HIDDEN, DIM], w2: [DIM, HIDDEN] };
 /** A plan as forward.js hands one, with the addresses of what it names in bytes (a memory, or a checkpoint): the
  * matrices' values and scales a layer, the vectors, the block's rows and staging, RoPE's tables. */
-export function planned(more = {}, sizes = SIZES) {
+export function planned(more: Record<string, any> = {}, sizes: Record<string, number[]> = SIZES) {
   let at = 4096;
-  const take = (bytes) => { const here = at; at += Math.ceil(bytes / 256) * 256; return here; };
+  const take = (bytes: number) => { const here = at; at += Math.ceil(bytes / 256) * 256; return here; };
   const matrices = Object.fromEntries(Object.entries(sizes).map(([name, [rows, n]]) =>
     [name, { rows, n, packing: "int8", layers: Array.from({ length: LAYERS }, () => [take(rows * n), take((rows * n / GROUP) * 4)]) }]));
   const vectors = { attention: { at: take(LAYERS * DIM * 4), size: DIM }, ffn: { at: take(LAYERS * DIM * 4), size: DIM } };
@@ -33,8 +33,8 @@ export function planned(more = {}, sizes = SIZES) {
     rows: take(BATCH * DIM * 4), staging: take(2 * LAYERS * BATCH * KV_ROW), cos: take(CONTEXT * (HEAD / 2) * 4), sin: take(CONTEXT * (HEAD / 2) * 4), ...more };
   return { plan, bytes: at };
 }
-export const random = (bytes) => Uint8Array.from({ length: bytes }, (_, i) => (i * 131 + 7 * (i >> 8) + 89) & 255);
-export const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
+export const random = (bytes: number) => Uint8Array.from({ length: bytes }, (_, i) => (i * 131 + 7 * (i >> 8) + 89) & 255);
+export const same = (a: Uint8Array | Float32Array | number[], b: Uint8Array | Float32Array | number[]) => a.length === b.length && a.every((value: number, i: number) => value === b[i]);
 
 export const device_ = await import(runtimeUrl("gpu/device.js"));
 export const { openDevice, handed, held, end, STORAGE, COPY_DST, COPY_SRC } = device_;

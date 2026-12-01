@@ -19,19 +19,8 @@
 // number here says that a shader is right.
 //
 //   node tests/gpu/gpu-check-parts-check.ts      (PYTHON=.venv/bin/python; about a second)
-import assert from "node:assert/strict";
-import fs from "node:fs";
-import { execFileSync } from "node:child_process";
-import { parse } from "@babel/parser";
-import { runtime } from "../tree.ts";
-import { floats, worstRow, worstAt, argmax, logSoftmax, divergence, scaleOff } from "../gpu-check/measures.ts";
-import { NAN_MODELS, NAN_CHOICES, SYNTHETIC, DAWN_ONLY, madeUpOn } from "../gpu-check/models.ts";
-import { GEN, GPU_LINE, HALF_LINE, K, K_PACKED, K_PACKED_STEPS, K_HALF, NUDGES, REAL_CEILING, SCALE_LINE, TIE } from "../gpu-check/lines.ts";
-import { promptsOnGpu, quantizersWrong, modelWrong } from "../gpu-check/verdicts.ts";
-import { unbound, stepsRight } from "../gpu-check/steps.ts";
-import { layerTables } from "../gpu-check/tables.ts";
-import { PYTHON } from "../gpu-check/reference.ts";
-import { checks, check, said, b64, numbers, LAYERS, N, KV, VOCAB, HEADER, SIZE, rows, KEYS, VALUES, moved, E16, Q8, LOGITS, GREEDY, greedyRows, GREEDY_KEYS, GREEDY_VALUES, REFERENCE, CASE, CPU, runOf, model, runLine, E16S, Q8S, PROMPT, steps } from "./gpu-check-parts-shared.ts";
+import { SYNTHETIC } from "../gpu-check/models.ts";
+import { checks, LAYERS, N } from "./gpu-check-parts-shared.ts";
 import { runMore } from "./gpu-check-parts-more.ts";
 
 

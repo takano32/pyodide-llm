@@ -1,7 +1,7 @@
 // gpu-worker-parts/block.ts (T742): split from tests/gpu/gpu-worker-parts-check.ts.
-import { HIDDEN, HEADS, KV_HEADS, HEAD, LAYERS, BATCH, CONTEXT, GROUP, KV_DIM, KV_ROW, ADD, COPY_DST, COPY_SRC, DIM, FLASH_Q_TILE, HEAD_NORM, QUANTIZE, Q_DIM, RMSNORM, ROPE, SIZES, STORAGE, SWIGLU, assert, bindLayers, block, closed, device_, end, getClosed, grow, handed, held, keysIn, openDevice, planned, posted, prepare, prompt, random, roomFor, routed, runtimeUrl, same, standIn, tablesOn, unwritten, upload, uploadLayers } from "./shared.ts";
+import { HIDDEN, HEADS, HEAD, LAYERS, BATCH, CONTEXT, GROUP, KV_DIM, KV_ROW, ADD, DIM, FLASH_Q_TILE, HEAD_NORM, QUANTIZE, Q_DIM, RMSNORM, ROPE, SIZES, STORAGE, SWIGLU, assert, bindLayers, block, device_, end, getClosed, grow, handed, held, keysIn, openDevice, planned, posted, prepare, prompt, random, roomFor, runtimeUrl, same, standIn, upload, uploadLayers } from "./shared.ts";
 
-export async function run_block({ gpu, plan, memoryBytes, memory, m, opened, up }) {
+export async function run_block({ gpu, plan, memory, m }: { gpu: any; plan: any; memoryBytes: any; memory: { buffer: SharedArrayBuffer }; m: any; opened: any; up: any }) {
 // ---- T344's review: the gate of a gated FFN by the plan's activation, in the prompt's block (block.js's activation,
 // which a token's step of gate and up apart dispatches too) and in a token's fused write of gate and up (tokens.js's
 // glu): the exact GELU's (a Spark-X2.5's) is GEGLU_ERF and "geglu_erf", not the tanh GELU's GEGLU and "geglu" (the
@@ -11,20 +11,20 @@ export async function run_block({ gpu, plan, memoryBytes, memory, m, opened, up 
   const { tokenShape, tokenCandidates, tokenCodes } = await import(runtimeUrl("gpu/tokens.js"));
   const { ENGINE_SHADERS } = await import(runtimeUrl("shaders.js"));
   const { GEGLU, GEGLU_ERF } = await import(runtimeUrl("shaders/steps.js"));
-  const rowOf = new Map(ENGINE_SHADERS.map((row) => [row.text(), row]));
+  const rowOf = new Map<string, any>(ENGINE_SHADERS.map((row: any) => [row.text(), row]));
   const { GATED } = await import(runtimeUrl("forward/alone.js"));
   assert.deepEqual([...GATED], ["silu", "gelu", "gelu_erf"], "the activations of a gated FFN the GPU has (forward/alone.ts's GATED)");
-  const blockOf = async (activation) => {
+  const blockOf = async (activation: string) => {
     standIn();
     const { plan: made, bytes } = planned({ activation });
     const opened = await openDevice(made);
     handed({ buffer: new SharedArrayBuffer(bytes) }, made);
     await upload(opened);
-    const stand = (code) => ({ code, getBindGroupLayout: () => ({}) });
+    const stand = (code: string) => ({ code, getBindGroupLayout: () => ({}) });
     opened.forms = { attention: { pipeline: stand("attention"), pipelines: { [HEAD]: stand("attention") } }, form: { pipeline: stand("tiles"), packed: true, tile: { rows: 4, tokens: 4 } }, tried: [] };
-    return prepare(opened).then(() => opened.block.activation.code, (error) => error);
+    return prepare(opened).then(() => opened.block.activation.code, (error: unknown) => error);
   };
-  const shapeOf = (activation) => {
+  const shapeOf = (activation: string) => {
     const matrices = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3"].map((name) => [name, { rows: 64, n: 64, packing: "int8", layers: [] }]));
     const shaped = { plan: { kinds: ["attention"], matrices, vectors: {}, tokens: { classifier: matrices.wq }, activation, layerNorm: false }, own: null, weights: { matrices } };
     try { return tokenShape(shaped); } catch (error) { return error; }
@@ -34,7 +34,7 @@ export async function run_block({ gpu, plan, memoryBytes, memory, m, opened, up 
     const shape = shapeOf(activation);
     assert.equal(shape.glu, glu, `${activation}: a token's fused write of gate and up is its own`);
     for (const candidate of tokenCandidates({ own: null, features: { subgroups: true, packed: true }, plan: { layerNorm: false } })) {
-      const [, code] = tokenCodes(candidate, shape).find(([key]) => key === "glu");
+      const [, code] = tokenCodes(candidate, shape).find(([key]: [string, string]) => key === "glu");
       assert.equal((rowOf.get(code) as any)?.given.output, glu, `${activation}, ${candidate.name}: the glu's text is the catalogue's row of ${glu}`);
     }
   }
@@ -54,7 +54,7 @@ m.forms = { attention, form, tried: [] };
 await prepare(m);
 {
   const b = m.block;
-  assert.deepEqual(gpu.calls.filter(([what]) => what === "pipeline").map(([, pipeline]) => pipeline.code), [RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE],
+  assert.deepEqual(gpu.calls.filter(([what]: any[]) => what === "pipeline").map(([, pipeline]: any[]) => pipeline.code), [RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE],
     "the small steps' shaders of a model with RMSNorm and a gate, each compiled once");
   assert.deepEqual([b.norm.code, b.headNorm.code, b.add.code, b.rope.code, b.activation.code, b.quantize.code], [RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE]);
   assert.deepEqual([b.x.size, b.xb.size, b.q.size, b.k.size, b.v.size, b.gate.size, b.up.size, b.angles.size, b.step.size, b.readback.size],
@@ -69,7 +69,7 @@ await prepare(m);
 bindLayers(m);
 assert.equal(m.block.layers.length, LAYERS);
 for (const layer of m.block.layers) {
-  for (const name of ["gate", "up", "down"]) assert.deepEqual(layer[name].map((piece) => piece.rows), [SIZES[{ gate: "w1", up: "w3", down: "w2" }[name]][0]], `a layer's ${name}: one piece of the matrix's rows`);
+  for (const name of ["gate", "up", "down"] as const) assert.deepEqual(layer[name].map((piece: any) => piece.rows), [(SIZES as Record<string, number[]>)[({ gate: "w1", up: "w3", down: "w2" } as const)[name]][0]], `a layer's ${name}: one piece of the matrix's rows`);
   assert.equal(layer.gate[0].group.entries[2].resource.buffer, m.block.xq, "a packed form reads the quantized input");
   assert.equal(layer.gate[0].group.entries.length, 7, "and its scales");
   assert.deepEqual([layer.gateBias, layer.downBias], [undefined, undefined], "no bias where the model has no such vector");
@@ -85,12 +85,12 @@ assert.equal(m.held, firstCache.owned, "grow() tells device.js which buffers the
 // (T568.2: an attending layer's step, what it asks block.js to dispatch for it: its products in order, q's reading the
 // quantized input; no bias and no norm of a head where the model has no such vector)
 {
-  const products = [], biases = [], dispatched = [], quantized = [];
-  const pass: any = { setPipeline(pipeline: any) { pass.pipeline = pipeline; }, setBindGroup(index, group) { pass.group = group; }, dispatchWorkgroups(x) { dispatched.push([pass.pipeline, pass.group, x]); } };
-  const ended = m.block.layers[0].step({ pass, count: 5, last: false, multiplied: (pieces) => products.push(pieces), quantized: (input) => quantized.push(input),
-    biased: (bias) => biases.push(bias), ffnNorm: () => assert.fail("no parallel residual") });
+  const products: any[] = [], biases: any[] = [], dispatched: any[] = [], quantized: any[] = [];
+  const pass: any = { setPipeline(pipeline: any) { pass.pipeline = pipeline; }, setBindGroup(_index: number, group: any) { pass.group = group; }, dispatchWorkgroups(x: number) { dispatched.push([pass.pipeline, pass.group, x]); } };
+  const ended = m.block.layers[0].step({ pass, count: 5, last: false, multiplied: (pieces: any) => products.push(pieces), quantized: (input: any) => quantized.push(input),
+    biased: (bias: any) => biases.push(bias), ffnNorm: () => assert.fail("no parallel residual") });
   assert.equal(ended, false, "a layer that is not the last does not end the block");
-  assert.deepEqual(products.map((pieces) => pieces.map((piece) => piece.rows)), [[Q_DIM], [KV_DIM], [KV_DIM], [DIM]], "q, k, v, then o: one piece of each matrix's rows");
+  assert.deepEqual(products.map((pieces: any[]) => pieces.map((piece: any) => piece.rows)), [[Q_DIM], [KV_DIM], [KV_DIM], [DIM]], "q, k, v, then o: one piece of each matrix's rows");
   assert.equal(products[0][0].group.entries[2].resource.buffer, m.block.xq, "q reads the quantized input");
   assert.deepEqual(quantized, [m.block.quantizeHeads[HEAD]], "o's input is the attention's output, quantized");
   assert.deepEqual(biases, [undefined], "no bias after o (and none of q, k and v asked for)");
@@ -107,9 +107,9 @@ const cache = m.block.cache;
 assert.notEqual(cache, firstCache);
 assert.equal(cache.capacity, 20, "twice the old capacity, or what is needed where that is more");
 assert.ok(same(cache.keys[1].data.subarray(0, 8 * KV_ROW), firstCache.keys[1].data) && same(cache.values[0].data.subarray(0, 8 * KV_ROW), firstCache.values[0].data), "the old keys and values are copied to the new");
-assert.ok(firstCache.owned.every((buffer) => buffer.destroyed), "the old cache's buffers are let go");
+assert.ok(firstCache.owned.every((buffer: any) => buffer.destroyed), "the old cache's buffers are let go");
 assert.equal(m.held, cache.owned, "and the new one's are the ones held");
-assert.ok(cache.owned.every((buffer) => !buffer.destroyed));
+assert.ok(cache.owned.every((buffer: any) => !buffer.destroyed));
 console.log("gpu-worker-parts-check: block.js makes m.block from the weights' record and the forms', and the cache grows: copied, the old one let go, the new one's buffers held for end()");
 
 // ---- block.js: a block of a prompt
@@ -119,7 +119,7 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   await block(m, 3, 19, () => false);
   assert.equal(m.block.cache.capacity, 40, "a block at positions past the cache grows it");
   assert.notEqual(m.block.cache, cache);
-  assert.equal(gpu.calls.filter(([what]) => what === "dispatch").at(-1)[2], m.block.cache.rope[LAYERS - 1], "and writes its keys and values into the cache as it is now");
+  assert.equal(gpu.calls.filter(([what]: any[]) => what === "dispatch").at(-1)[2], m.block.cache.rope[LAYERS - 1], "and writes its keys and values into the cache as it is now");
   assert.equal(m.held, m.block.cache.owned);
   roomFor(m, 1000);
   assert.equal(m.block.cache.capacity, CONTEXT, "never more than the context");
@@ -140,7 +140,7 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   gpu.calls.length = 0;
   await block(m, count, pos, () => false);
   assert.ok(staging.every((byte) => byte === 0xee), "a request given up writes nothing into the shared memory");
-  const given = gpu.calls.filter(([what]) => what === "dispatch").length;
+  const given = gpu.calls.filter(([what]: any[]) => what === "dispatch").length;
   gpu.calls.length = 0;
   await block(m, count, pos, () => true);
   assert.ok(same(new Float32Array(x.data.buffer, 0, count * DIM), rows), "the rows forward.js embedded go into x");
@@ -148,17 +148,17 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   const turned = new Float32Array(angles.data.buffer, 0, count * HEAD);
   assert.ok([...Array(count).keys()].every((t) => turned[t * HEAD] === cos[(pos + t) * HEAD / 2] && turned[t * HEAD + HEAD / 2] === sin[(pos + t) * HEAD / 2]),
     "the angles of the block's positions: a token's cos, then its sin");
-  const dispatches = gpu.calls.filter(([what]) => what === "dispatch");
+  const dispatches = gpu.calls.filter(([what]: any[]) => what === "dispatch");
   // a layer: the norm, the quantizing, q, k, v, RoPE; and but for the last: the attention, its quantizing, o, the FFN's
   // norm, its quantizing, gate, up, SwiGLU, its quantizing, down
   assert.equal(dispatches.length, (LAYERS - 1) * 16 + 6, "the dispatches of a block of a packed form, a pass for all the layers");
   assert.equal(given, dispatches.length, "a request given up was dispatched all the same: only its answer is not written");
-  assert.equal(dispatches.filter(([, pipeline]) => pipeline === attention.pipeline).length, LAYERS - 1, "the attention of every layer but the last");
-  assert.deepEqual(dispatches.find(([, pipeline]) => pipeline === attention.pipeline).slice(3), [HEADS * Math.ceil(count / FLASH_Q_TILE), 1, 1]);
-  assert.equal(dispatches.filter(([, pipeline]) => pipeline === form.pipeline).length, (LAYERS - 1) * 7 + 3, "the tiled shader: seven matrices a layer, three of the last");
+  assert.equal(dispatches.filter(([, pipeline]: any[]) => pipeline === attention.pipeline).length, LAYERS - 1, "the attention of every layer but the last");
+  assert.deepEqual(dispatches.find(([, pipeline]: any[]) => pipeline === attention.pipeline).slice(3), [HEADS * Math.ceil(count / FLASH_Q_TILE), 1, 1]);
+  assert.equal(dispatches.filter(([, pipeline]: any[]) => pipeline === form.pipeline).length, (LAYERS - 1) * 7 + 3, "the tiled shader: seven matrices a layer, three of the last");
   assert.deepEqual(dispatches[0].slice(1, 3), [m.block.norm, m.block.layers[0].attentionNorm], "the first dispatch: the first layer's norm");
   assert.equal(dispatches.at(-1)[2], now.rope[LAYERS - 1], "the last: the last layer's RoPE, into the cache");
-  assert.equal(gpu.calls.filter(([what]) => what === "submit").length, 1, "one submission");
+  assert.equal(gpu.calls.filter(([what]: any[]) => what === "submit").length, 1, "one submission");
   for (let l = 0; l < LAYERS; l++) {
     assert.ok(same(staging.subarray(l * BATCH * KV_ROW, l * BATCH * KV_ROW + count * KV_ROW), now.keys[l].data.subarray(pos * KV_ROW, (pos + count) * KV_ROW)), `layer ${l}'s keys of the block's positions into the staging`);
     assert.ok(same(staging.subarray((LAYERS + l) * BATCH * KV_ROW, (LAYERS + l) * BATCH * KV_ROW + count * KV_ROW), now.values[l].data.subarray(pos * KV_ROW, (pos + count) * KV_ROW)), `layer ${l}'s values after all the keys`);
@@ -170,7 +170,7 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   const address = plan.rows;  // (any place of the memory: [keys, values] of LAYERS × capacity rows)
   // (T261.4.2: where each layer's are: here the blocks of a cache of LAYERS × capacity rows each)
   // (T334.2: and each one's bytes of a position)
-  const placesOf = (bytes) => Array.from({ length: LAYERS }, (_, l) => ({ keys: address + l * capacity * bytes, values: address + (LAYERS + l) * capacity * bytes, ring: 0, row: bytes }));
+  const placesOf = (bytes: number) => Array.from({ length: LAYERS }, (_, l) => ({ keys: address + l * capacity * bytes, values: address + (LAYERS + l) * capacity * bytes, ring: 0, row: bytes }));
   const halves = { places: placesOf(row), half: true };
   new Uint8Array(memory.buffer, address, 2 * LAYERS * capacity * row).set(random(2 * LAYERS * capacity * row));
   for (let l = 0; l < LAYERS; l++) { now.keys[l].data.fill(0); now.values[l].data.fill(0); }
@@ -178,14 +178,14 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   for (let l = 0; l < LAYERS; l++) {
     assert.ok(same(now.keys[l].data.subarray(from * KV_ROW, pos * KV_ROW), new Uint8Array(memory.buffer, address + (l * capacity + from) * row, (pos - from) * KV_ROW)), `layer ${l}'s keys of positions ${from} to ${pos - 1} go up as they are (float16)`);
     assert.ok(same(now.values[l].data.subarray(from * KV_ROW, pos * KV_ROW), new Uint8Array(memory.buffer, address + ((LAYERS + l) * capacity + from) * row, (pos - from) * KV_ROW)), `and its values`);
-    assert.ok(now.keys[l].data.subarray(0, from * KV_ROW).every((byte) => byte === 0) && now.keys[l].data.subarray(pos * KV_ROW).every((byte) => byte === 0), "no other position is written");
+    assert.ok(now.keys[l].data.subarray(0, from * KV_ROW).every((byte: number) => byte === 0) && now.keys[l].data.subarray(pos * KV_ROW).every((byte: number) => byte === 0), "no other position is written");
   }
   // a float32 cache (a grouped-query model's, T160): narrowed to float16 on the way up
   const floats = { places: placesOf(KV_DIM * 4), half: false };
   new Float32Array(memory.buffer, address, 2 * LAYERS * capacity * KV_DIM).forEach((_, i, all) => { all[i] = (i % 17) - 8; });
   keysIn(m, floats, from, pos);
-  const half = (value) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
-  if (DataView.prototype.setFloat16) {
+  const half = (value: number) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
+  if (typeof DataView.prototype.setFloat16 === "function") {
     const got = new Uint16Array(now.values[1].data.buffer, from * KV_ROW, (pos - from) * KV_DIM);
     const want = new Float32Array(memory.buffer, floats.places[1].values + from * KV_DIM * 4, (pos - from) * KV_DIM);
     assert.ok(got.every((bits, i) => bits === half(want[i])), "a float32 cache's values go up as float16");
@@ -201,7 +201,7 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
     const slot = (late - ring) % ring;
     assert.ok(same(now.keys[0].data.subarray((late - ring) * KV_ROW, late * KV_ROW), rows.subarray(slot * row, (slot + ring) * row)), `positions ${late - ring} to ${late - 1} of a ring, from its slot ${slot}`);
     assert.ok(same(now.values[0].data.subarray((late - ring) * KV_ROW, late * KV_ROW), rows.subarray((2 * ring + slot) * row, (3 * ring + slot) * row)), "and their values");
-    assert.ok(now.keys[0].data.subarray(0, (late - ring) * KV_ROW).every((byte) => byte === 0), "none older: the ring no longer holds them");
+    assert.ok(now.keys[0].data.subarray(0, (late - ring) * KV_ROW).every((byte: number) => byte === 0), "none older: the ring no longer holds them");
   }
   // T558.2 (T545.2's review): from past pos - ring (the GPU holds the ring's older positions already): from it alone,
   // at its own slot; and from at pos or past it: nothing goes up
@@ -215,24 +215,24 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
     const slot = 7 % ring;
     assert.ok(same(now.keys[0].data.subarray(7 * KV_ROW, 9 * KV_ROW), rows.subarray(slot * row, (slot + 2) * row)), `positions 7 and 8 of a ring, from 7's slot ${slot}`);
     assert.ok(same(now.values[0].data.subarray(7 * KV_ROW, 9 * KV_ROW), rows.subarray((2 * ring + slot) * row, (2 * ring + slot + 2) * row)), "and their values");
-    assert.ok(now.keys[0].data.subarray(0, 7 * KV_ROW).every((byte) => byte === 0) && now.keys[0].data.subarray(9 * KV_ROW).every((byte) => byte === 0), "nothing before from, nothing from pos on");
+    assert.ok(now.keys[0].data.subarray(0, 7 * KV_ROW).every((byte: number) => byte === 0) && now.keys[0].data.subarray(9 * KV_ROW).every((byte: number) => byte === 0), "nothing before from, nothing from pos on");
     // (and a float32 ring, a grouped-query model's (T160): narrowed to float16 on the way up, narrowIn() counting values
     // where copyIn() counts bytes)
     const wide = KV_DIM * 4, floatRing = { places: [{ keys: address, values: address + 2 * ring * wide, ring, row: wide }, ...placesOf(wide).slice(1)], half: false };
     new Float32Array(memory.buffer, address, 4 * ring * KV_DIM).forEach((_, i, all) => { all[i] = (i % 23) - 11; });
     clear();
     keysIn(m, floatRing, 7, 9);
-    if (DataView.prototype.setFloat16) {
-      const halfOf = (value) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
+    if (typeof DataView.prototype.setFloat16 === "function") {
+      const halfOf = (value: number) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
       const got = new Uint16Array(now.values[0].data.buffer, 7 * KV_ROW, 2 * KV_DIM);
       const want = new Float32Array(memory.buffer, address + (2 * ring + slot) * wide, 2 * KV_DIM);
       assert.ok(got.every((bits, i) => bits === halfOf(want[i])), "a float32 ring's values of positions 7 and 8 go up as float16, from 7's slot");
-      assert.ok(now.values[0].data.subarray(9 * KV_ROW).every((byte) => byte === 0), "and nothing past them");
+      assert.ok(now.values[0].data.subarray(9 * KV_ROW).every((byte: number) => byte === 0), "and nothing past them");
     }
     for (const [first, late] of [[9, 9], [10, 9]]) {
       clear();
       keysIn(m, ringed, first, late);
-      assert.ok(now.keys.every((buffer) => buffer.data.every((byte) => byte === 0)) && now.values.every((buffer) => buffer.data.every((byte) => byte === 0)), `from ${first} at pos ${late}: nothing goes up`);
+      assert.ok(now.keys.every((buffer: any) => buffer.data.every((byte: number) => byte === 0)) && now.values.every((buffer: any) => buffer.data.every((byte: number) => byte === 0)), `from ${first} at pos ${late}: nothing goes up`);
     }
   }
 }
@@ -243,15 +243,15 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   const places = Array.from({ length: LAYERS }, (_, l) => ({ keys: address + l * capacity * KV_ROW, values: address + (LAYERS + l) * capacity * KV_ROW, ring: 0, row: l === 1 ? narrow : KV_ROW }));
   new Uint8Array(memory.buffer, address, 2 * LAYERS * capacity * KV_ROW).set(random(2 * LAYERS * capacity * KV_ROW));
   for (const [what, other] of ([["a layer of narrower heads", { head: HEAD / 2 }], ["a layer that reads another's keys and values", { kept: -1 }]] as any[])) {
-    m.plan = { ...was, shapes: was.shapes.map((shape, l) => (l === 1 ? { ...shape, ...other } : shape)) };
+    m.plan = { ...was, shapes: was.shapes.map((shape: any, l: number) => (l === 1 ? { ...shape, ...other } : shape)) };
     for (let l = 0; l < LAYERS; l++) { now.keys[l].data.fill(0); now.values[l].data.fill(0); }
     keysIn(m, { places, half: true }, 0, 4);
     m.plan = was;
     assert.ok(same(now.keys[0].data.subarray(0, 4 * KV_ROW), new Uint8Array(memory.buffer, places[0].keys, 4 * KV_ROW)), `with ${what}, the others' go up as they were`);
-    if (other.kept) assert.ok(now.keys[1].data.every((byte) => byte === 0) && now.values[1].data.every((byte) => byte === 0), "nothing of a layer that reads another's");
+    if (other.kept) assert.ok(now.keys[1].data.every((byte: number) => byte === 0) && now.values[1].data.every((byte: number) => byte === 0), "nothing of a layer that reads another's");
     else {
       assert.ok(same(now.keys[1].data.subarray(0, 4 * narrow), new Uint8Array(memory.buffer, places[1].keys, 4 * narrow)), "a narrower layer's of its own row, dense");
-      assert.ok(now.keys[1].data.subarray(4 * narrow).every((byte) => byte === 0), "and no more of it");
+      assert.ok(now.keys[1].data.subarray(4 * narrow).every((byte: number) => byte === 0), "and no more of it");
     }
   }
 }
@@ -268,7 +268,7 @@ console.log("gpu-worker-parts-check: a block writes its rows, Step and angles, d
   bindLayers(record);
   grow(record, 16);
   const words = new Int32Array(memory.buffer, 0, 4), staging = new Uint8Array(memory.buffer, plan.staging, 2 * LAYERS * BATCH * KV_ROW);
-  const asked = async (serial, { wanted = serial } = {}) => {
+  const asked = async (serial: number, { wanted = serial } = {}) => {
     Atomics.store(words, WORDS.wanted, wanted);
     Atomics.store(words, WORDS.failed, 7);
     prompt({ serial, count: 4, pos: 0 });
@@ -285,7 +285,7 @@ console.log("gpu-worker-parts-check: a block writes its rows, Step and angles, d
   assert.deepEqual(await asked(2, { wanted: 3 }), { done: 1, failed: 7 }, "a request forward.js gave up is answered nowhere: the words are another request's by then");
   assert.ok(staging.every((byte) => byte === 0xee), "nor in the staging");
   // the device lost while the block is at work: read after the work as it is then
-  now.device.onSubmit = () => { now.device.onSubmit = null; now.lose({ reason: "unknown", message: "" }); };
+  (now.device as any).onSubmit = () => { (now.device as any).onSubmit = null; now.lose({ reason: "unknown", message: "" }); };
   assert.equal(device_.lost, null);
   assert.deepEqual(await asked(4), { done: 4, failed: 1 }, "a device lost during the work fails the request");
   assert.deepEqual(posted, [{ type: "failed", reason: "the GPU was lost (unknown)" }], "and says why");

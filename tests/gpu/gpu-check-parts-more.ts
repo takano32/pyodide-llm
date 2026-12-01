@@ -25,14 +25,13 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { parse } from "@babel/parser";
 import { runtime } from "../tree.ts";
-import { floats, worstRow, worstAt, argmax, logSoftmax, divergence, scaleOff } from "../gpu-check/measures.ts";
-import { NAN_MODELS, NAN_CHOICES, SYNTHETIC, DAWN_ONLY, madeUpOn } from "../gpu-check/models.ts";
-import { GEN, GPU_LINE, HALF_LINE, K, K_PACKED, K_PACKED_STEPS, K_HALF, NUDGES, REAL_CEILING, SCALE_LINE, TIE } from "../gpu-check/lines.ts";
-import { promptsOnGpu, quantizersWrong, modelWrong } from "../gpu-check/verdicts.ts";
-import { unbound, stepsRight } from "../gpu-check/steps.ts";
+import { floats } from "../gpu-check/measures.ts";
+import { GEN, GPU_LINE, K_PACKED, K_PACKED_STEPS } from "../gpu-check/lines.ts";
+import { modelWrong } from "../gpu-check/verdicts.ts";
+import { stepsRight } from "../gpu-check/steps.ts";
 import { layerTables } from "../gpu-check/tables.ts";
 import { PYTHON } from "../gpu-check/reference.ts";
-import { checks, check, said, b64, numbers, LAYERS, N, KV, VOCAB, HEADER, SIZE, rows, KEYS, VALUES, moved, E16, Q8, LOGITS, GREEDY, greedyRows, GREEDY_KEYS, GREEDY_VALUES, REFERENCE, CASE, CPU, runOf, model, runLine, E16S, Q8S, PROMPT, steps } from "./gpu-check-parts-shared.ts";
+import { check, said, b64, numbers, LAYERS, N, KV, VOCAB, HEADER, moved, E16, Q8, LOGITS, GREEDY, GREEDY_KEYS, GREEDY_VALUES, REFERENCE, CASE, CPU, runOf, model, E16S, Q8S, PROMPT, steps } from "./gpu-check-parts-shared.ts";
 
 export async function runMore() {
 check("the steps left on the CPU, for a reason that is right or not", () => {
@@ -74,7 +73,7 @@ check("a generation's steps as NumPy's", () => {
     "presence on the latest 1 and 2 2 and 3, 4 of them [1,2,3,4] one at a time too");
 });
 check("a generation's steps wrong in one thing", () => {
-  const wrong = (more, pattern) => {
+  const wrong = (more: any, pattern: RegExp) => {
     const { value, text } = steps(stepsOf(more));
     assert.equal(value, false, text);
     assert.match(text, / — FAILED\n {4}- /);
@@ -91,7 +90,7 @@ check("a generation's steps wrong in one thing", () => {
   assert.equal(steps(stepsOf({ form: "ORT's DP4A", keys: b64(off) })).value, true);
   // (T344: and a float form's steps after a prompt of DP4A, whose keys and values carry its 8-bit roundings: the packed
   // line too, and no more than it)
-  const afterPacked = (keys) => said(() => stepsRight(CASE, stepsOf({ keys: b64(keys) }), { e16s: E16S, q8s: Q8S, kvDim: KV, prompt: PROMPT, promptPacked: true }));
+  const afterPacked = (keys: Float32Array) => said(() => stepsRight(CASE, stepsOf({ keys: b64(keys) }), { e16s: E16S, q8s: Q8S, kvDim: KV, prompt: PROMPT, promptPacked: true }));
   assert.equal(afterPacked(off).value, true, afterPacked(off).text);
   assert.equal(afterPacked(moved(GREEDY_KEYS, K_PACKED_STEPS * Q8 * 1.2, [1], GEN)).value, false);
   // (T562's review) the packed steps keep 3 × Q8 where the prompt's packed layers have 5: past the one, within the other
@@ -110,7 +109,7 @@ check("a generation's steps wrong in one thing", () => {
   first[0] = NaN;
   wrong({ keys: b64(first) }, /- the keys and values of the steps' layer 0 are NaN from NumPy's/);
   // (the positions after the first id that is not NumPy's are not compared: their inputs differ)
-  const late = moved(GREEDY_KEYS, 1, [0, 1], GEN).map((x, i) => (i % (GEN * KV) < 2 * KV ? GREEDY_KEYS[i] : x));
+  const late = moved(GREEDY_KEYS, 1, [0, 1], GEN).map((x: number, i: number) => (i % (GEN * KV) < 2 * KV ? GREEDY_KEYS[i] : x));
   assert.match(steps(stepsOf({ first: [2, 0, 1, 3], keys: b64(late) })).text, /keys and values of 2 positions 0\.00e\+0,/);
   wrong({ together: [1, 2, 3, 5] }, /- 4 sampled steps together \[1,2,3,5\], one at a time \[1,2,3,4\]/);
   wrong({ uploadedSame: false }, /- after a prompt on the CPU over two other caches of the GPU, the step wrote other keys and values/);
@@ -148,7 +147,7 @@ check("a model's verdict holds its steps'", () => {
 // ---- tables.ts
 check("the tables of a model, a line a run, the seconds", () => {
   const { lines } = model([runOf({ off: 2e-3 }), runOf({ form: "ORT's DP4A", off: 4e-3 })]);
-  const at = (start) => lines.findIndex((text) => text.startsWith(start));
+  const at = (start: string) => lines.findIndex((text: string) => text.startsWith(start));
   const first = at("\nkeys and values of made-up by layer, against NumPy's (E16: NumPy's with its cache in float16; Q8: and the matrices' inputs in 8 bits): the worst row");
   assert.ok(first > 0, lines.join("\n"));
   assert.deepEqual(lines.slice(first + 1, first + 6), ["| layer | E16 | Q8 | CPU | A | B |", "|---:|---:|---:|---:|---:|---:|",
@@ -175,15 +174,15 @@ check("T334.5: a Gemma 4's layers of their own widths, in the verdicts and the t
   // layer 0 rows of 8 values, layer 1 rows of 16 ([layer][position][its width], as NumPy's and the engine's come), the
   // runs `off` in layer 1 alone: by the widest row both say layer 0 is where NumPy's is and layer 1 is off (the tables
   // read rows of the model's heads, 8 here, before T334.5: the rows of 16 then stood in two layers)
-  const widths = [8, 16], own = (seed) => widths.flatMap((width, l) => [...numbers(N * width, seed + l)].map((x, i) => (i % width === 0 ? 1 : i % width === 1 ? -1 : x)));
-  const shift = (from, off, layers = [0, 1]) => {
+  const widths = [8, 16], own = (seed: number) => widths.flatMap((width, l) => [...numbers(N * width, seed + l)].map((x, i) => (i % width === 0 ? 1 : i % width === 1 ? -1 : x)));
+  const shift = (from: number[], off: number, layers = [0, 1]) => {
     let at = 0;
-    return widths.flatMap((width, l) => from.slice(at, (at += N * width)).map((x, i) => (layers.includes(l) && i % width < 2 ? x + off : x)));
+    return widths.flatMap((width, l) => from.slice(at, (at += N * width)).map((x: number, i: number) => (layers.includes(l) && i % width < 2 ? x + off : x)));
   };
   const keys = own(11), values = own(12);
   const reference = { ...REFERENCE, widths, attending: 2, keys: b64(keys), values: b64(values), keys16: b64(shift(keys, E16)), values16: b64(shift(values, E16)),
     keys8: b64(shift(keys, Q8)), values8: b64(shift(values, Q8)) };
-  const answer = (off) => ({ gpuTokens: N, keys: b64(shift(keys, off, [1])), values: b64(shift(values, off, [1])), logits: b64(LOGITS) });
+  const answer = (off: number) => ({ gpuTokens: N, keys: b64(shift(keys, off, [1])), values: b64(shift(values, off, [1])), logits: b64(LOGITS) });
   const run = { ...answer(5e-3), again: answer(5e-3), past: { gpuTokens: 0 }, note: "prompts on WebGPU", form: "TF.js's tiles", attention: "llama.cpp flash attention tiles",
     promptMs: 3, seconds: 4, readySeconds: 1.5 };
   const cpu = { ...CPU, keys: b64(shift(keys, 0.1)), values: b64(shift(values, 0.1)) };
@@ -252,8 +251,8 @@ print(json.dumps({"written": float(cache[0, 1]), "half": float(np.float32(third)
   assert.deepEqual(out.row, [out.half, 3, 0, -out.half]);
   assert.deepEqual([out.kept, out.plain, out.doubled], ["Half", "ndarray", 2 * out.half]);
   // a group of 32 by its largest / 127, each value rounded half to even; a group of zeros stays zeros (no NaN)
-  assert.deepEqual(out.q8.slice(0, 8).map((value) => value + 0), [127, 0, 2, 2, 0, -2, 126, 127]);
-  assert.ok(out.q8.slice(8, 64).every((value) => value === 0));
+  assert.deepEqual(out.q8.slice(0, 8).map((value: number) => value + 0), [127, 0, 2, 2, 0, -2, 126, 127]);
+  assert.ok(out.q8.slice(8, 64).every((value: number) => value === 0));
   const scale = Math.fround(Math.fround(2.54) / 127);
   assert.ok(Math.abs(out.q8[64] - 127 * scale) < 1e-6 && Math.abs(out.q8[65] - 50 * scale) < 1e-6 && Math.abs(out.q8[66] - scale) < 1e-6 && Math.abs(out.q8[67] + 127 * scale) < 1e-6, String(out.q8.slice(64, 68)));
   assert.equal(out.q8type, "ndarray");
@@ -262,14 +261,14 @@ print(json.dumps({"written": float(cache[0, 1]), "half": float(np.float32(third)
   // nudge): the two seeds move some of the five ties between them
   const ties = [1, 2, 3, 4, 5];
   for (const nudged of out.nudged) {
-    nudged.forEach((value, i) => assert.ok(Math.abs(value - out.q8[i]) <= (ties.includes(i) ? 1 : 0) + 1e-3, `nudged ${i}: ${value} where ${out.q8[i]}`));
+    nudged.forEach((value: number, i: number) => assert.ok(Math.abs(value - out.q8[i]) <= (ties.includes(i) ? 1 : 0) + 1e-3, `nudged ${i}: ${value} where ${out.q8[i]}`));
   }
-  assert.ok(out.nudged.some((nudged) => ties.some((i) => Math.abs(nudged[i] - out.q8[i]) > 0.5)), "no nudge moved a tie");
+  assert.ok(out.nudged.some((nudged: number[]) => ties.some((i) => Math.abs(nudged[i] - out.q8[i]) > 0.5)), "no nudge moved a tie");
   // 64 values of the cache, and of an input of H16, at a tie of float16 (0.5 + 2^-12, between 0.5 and 0.5 + 2^-11):
   // nudged, some round to either side; where no run nudges, all to the even one
   for (const [name, [nudged, not]] of Object.entries({ cache: out.cacheNudged, H16: out.h16Nudged })) {
-    assert.ok(not.every((value) => value === 0.5), name);
-    assert.ok(nudged.every((value) => value === 0.5 || value === 0.5 + 2 ** -11), name);
+    assert.ok(not.every((value: number) => value === 0.5), name);
+    assert.ok(nudged.every((value: number) => value === 0.5 || value === 0.5 + 2 ** -11), name);
     assert.ok(nudged.includes(0.5) && nudged.includes(0.5 + 2 ** -11), `${name}: ${nudged}`);
   }
 });

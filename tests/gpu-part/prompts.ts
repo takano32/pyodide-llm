@@ -1,5 +1,5 @@
 // gpu-part/prompts.ts (T742): split from tests/gpu/gpu-part-check.ts.
-import { BATCH, CONTROL_BYTES, DELTA_THREADS, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_FAILED, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, IDS, LAYER_KINDS, OUTSIDE_VOCABULARY, PAGE, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, ROWS, SHAPE, STAGING, STOPS_MOST, TOKEN_RECHECK, WEIGHTS, assert, runtimeUrl, controlArea, cpuStep, feed, gpuFit, gpuSide, halfToFloat, kindsOf, linearSizes, made, matrixOf, ownOf, quiet, requests, said, sides, step, tick, tokensOf } from "./shared.ts";
+import { BATCH, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_FAILED, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, IDS, PROMPTS_CPU, PROMPTS_GPU, ROWS, SHAPE, STAGING, WEIGHTS, assert, feed, made, requests, said, sides, step, tokensOf } from "./shared.ts";
 
 export async function run_prompts() {
 // ---- no WebGPU in the worker: everything on the CPU, and the page is told so
@@ -13,7 +13,7 @@ export async function run_prompts() {
   assert.equal(await part.release(), true, "nothing to wait for");
   assert.deepEqual(Object.keys(part).sort(), ["chosen", "cpuStepBegan", "cpuStepEnded", "cpuWrote", "generateMany", "generationBegan", "gettingReady", "keysAndValues", "notHere",
     "note", "prompt", "promptBlock", "promptTokens", "put", "ready", "release", "sampled", "status", "stepsWhyNot", "tokenBlock", "whyNot"], "what the part hands out");
-  for (const name of Object.keys(part)) assert.equal(Object.getOwnPropertyDescriptor(part, name).set, undefined, `${name} cannot be assigned from outside`);
+  for (const name of Object.keys(part)) assert.equal(Object.getOwnPropertyDescriptor(part, name)?.set, undefined, `${name} cannot be assigned from outside`);
   assert.deepEqual(said(), []);
 }
 console.log("ok: with no WebGPU the part keeps everything on the CPU and says why; nothing of its state can be assigned from outside");
@@ -58,7 +58,7 @@ console.log("ok: a model the GPU does not take never starts the GPU's worker");
   // T375.4: how a matrix is packed is one name with the engine (jobs.ts's PACKED); T547.1: the GPU's worker is told
   // the same name
   for (const [kind, group] of [["int6", 32], ["ternary", 128]]) {
-    const packed = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wcls"].map((name) => [name, { ...WEIGHTS[name], kind, group }]));
+    const packed = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wcls"].map((name) => [name, { ...(WEIGHTS as Record<string, any>)[name], kind, group }]));
     const other = made({ weights: { ...packed, embedding: { ...WEIGHTS.embedding, kind, group } } });
     const [{ plan: told }] = other.beside.posted;
     assert.deepEqual((Object.values(told.matrices) as any[]).map((m) => m.packing), Array(7).fill(kind), `${kind}: every matrix`);
@@ -67,7 +67,7 @@ console.log("ok: a model the GPU does not take never starts the GPU's worker");
   }
   // T375.2: how many values of a head RoPE turns is a fact of the layers (does it turn any) and the model's rotary: all
   // of a head, a part of it, none where no layer is turned (a GPT-2), whatever the rotary says
-  const turnedOf = (shape) => made({ shape }).beside.posted[0].plan.turned;
+  const turnedOf = (shape: Record<string, any>) => made({ shape }).beside.posted[0].plan.turned;
   assert.deepEqual([turnedOf({ rotary: 2 }), turnedOf({ rotary: 4 }), turnedOf({ turning: false }), turnedOf({ turning: false, rotary: 2 })], [2, 4, 0, 0]);
   feed(part, 40);
   assert.deepEqual([sides(beside), part.promptBlock(), part.tokenBlock(), part.cpuStepBegan(true), part.ready], [[40, 0], BATCH, 0, false, undefined], "getting ready: the CPU's, and no step timed");
@@ -86,8 +86,8 @@ console.log("ok: a model the GPU does not take never starts the GPU's worker");
   // the next prompt: the verdict as it begins (the status line and the console), every block on the GPU
   feed(part, 200);
   const posted = requests(beside, "prompt");
-  assert.deepEqual(posted.map(({ count, pos, tokens }) => [count, pos, tokens]), [[64, 0, undefined], [64, 64, undefined], [64, 128, undefined], [8, 192, undefined]], "the GPU's blocks, GPU_BLOCK at a time");
-  assert.deepEqual(posted.map(({ serial }) => serial - posted[0].serial), [0, 1, 2, 3], "each request a serial of its own");
+  assert.deepEqual(posted.map(({ count, pos, tokens }: any) => [count, pos, tokens]), [[64, 0, undefined], [64, 64, undefined], [64, 128, undefined], [8, 192, undefined]], "the GPU's blocks, GPU_BLOCK at a time");
+  assert.deepEqual(posted.map(({ serial }: any) => serial - posted[0].serial), [0, 1, 2, 3], "each request a serial of its own");
   assert.deepEqual([beside.embedded, beside.staged], [[[64, 0, ROWS, 32], [64, 64, ROWS, 32], [64, 128, ROWS, 32], [8, 192, ROWS, 32]], [[0, 64], [64, 64], [128, 64], [192, 8]]],
     "its rows are embedded for it, and its keys and values go into the cache");
   assert.deepEqual([sides(beside), part.promptTokens, part.status], [[0, 200], 200, `${PROMPTS_GPU}, answers on WebGPU where it is faster than the CPU`]);
@@ -132,7 +132,7 @@ console.log("ok: the GPU's worker is started with the model's plan; the CPU is t
 // is timed again every GPU_RECHECK generations, not while the threads are searched; put() overrides
 {
   const { part, beside } = made();
-  beside.gpuMs = (count) => 2 * count;  // twice the CPU's time for any count
+  beside.gpuMs = (count: number) => 2 * count;  // twice the CPU's time for any count
   beside.ready();
   said();
   feed(part, 128);

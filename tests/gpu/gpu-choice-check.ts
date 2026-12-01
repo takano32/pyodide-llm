@@ -2,16 +2,12 @@
 //   node tests/gpu/gpu-choice-check.ts
 // Made-up times: the CPU's ms a token of its blocks, gpu.js's two blocks timed as it starts, the blocks the GPU then ran.
 import assert from "node:assert/strict";
-import fs from "node:fs";
-const { aloneHolds, aloneVerdict, footprint, gpuBytes, gpuOnlyPlan, gpuOnlyUnfit, gpuOnlyWeights, gpuHoles, layerWeightsOf, placer,
-  USAGE_UNKNOWN, weightsPlace } = await import(runtimeUrl("forward.js"));
+const { footprint, gpuBytes, gpuOnlyUnfit, weightsPlace } = await import(runtimeUrl("forward.js"));
 // (T641.10: what only the tests read, from the parts)
 const { gpuLine, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, promptTimes, tokenTimes } = await import(runtimeUrl("forward/choice.js"));
-const { BOTH_ON_8, cpuReadBytes, cpuOf } = await import(runtimeUrl("forward/alone.js"));
-const { deviceKey, floatOfHalf, fusedDp4aMatVec, halvesOf, OUTLIERS_MOST, outliersOf, quantizedLikeCpu, ternaryValues, tiledOff, tokenAttentionData,
-  tokenAttentionOff, STOPS_MOST } = await import(runtimeUrl("shaders.js"));
-import { usedAfter } from "../../src/bench.ts";
-import { python as sources, runtimeUrl } from "../tree.ts";
+const { BOTH_ON_8 } = await import(runtimeUrl("forward/alone.js"));
+const { floatOfHalf, halvesOf, STOPS_MOST } = await import(runtimeUrl("shaders.js"));
+import { runtimeUrl } from "../tree.ts";
 
 // a GPU with a fixed cost of 40 ms a block and 0.5 ms a token (16 tokens 48 ms, 64 tokens 72 ms)
 const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
@@ -100,19 +96,19 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
 // back to itself (NaN to a NaN), the float32 half way between two neighbours to the even one, and a step of float32
 // either side of it to the nearer one; past the largest to the infinity, and below half the least subnormal to 0
 {
-  const toFloat = (h) => {
+  const toFloat = (h: number) => {
     const sign = h & 0x8000 ? -1 : 1, exponent = (h >> 10) & 0x1f, fraction = h & 0x3ff;
     if (exponent === 0x1f) return fraction ? NaN : sign * Infinity;
     return exponent ? sign * 2 ** (exponent - 15) * (1 + fraction / 1024) : sign * 2 ** -24 * fraction;
   };
-  const one = (x) => halvesOf(Float32Array.of(x), new Uint16Array(1))[0];
-  const nan = (h) => (h & 0x7c00) === 0x7c00 && (h & 0x3ff) !== 0;
+  const one = (x: number) => halvesOf(Float32Array.of(x), new Uint16Array(1))[0];
+  const nan = (h: number) => (h & 0x7c00) === 0x7c00 && (h & 0x3ff) !== 0;
   for (let h = 0; h < 0x10000; h++) {
     if (nan(h)) assert.ok(nan(one(toFloat(h))), `NaN ${h.toString(16)}`);
     else assert.equal(one(toFloat(h)), h, `float16 ${h.toString(16)} back to itself`);
   }
   const f32 = new Float32Array(1), bits = new Uint32Array(f32.buffer);
-  const beside = (x, step) => { f32[0] = x; bits[0] += step; return f32[0]; };
+  const beside = (x: number, step: number) => { f32[0] = x; bits[0] += step; return f32[0]; };
   for (const sign of [0, 0x8000]) {
     // (h and h + 1 finite; a float32 one step nearer 0 than the middle goes to h, one step farther to h + 1)
     for (let h = sign; h < sign + 0x7bff; h++) {
@@ -135,21 +131,21 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
 {
   globalThis.onmessage = null;  // (the worker's file sets it as a module's plain assignment)
   const { fromHalf, halvesSaid, farthest, heldHalves, toHalf } = await import(runtimeUrl("benchmark/gpu.js"));
-  const toFloat = (h) => {
+  const toFloat = (h: number) => {
     const sign = h & 0x8000 ? -1 : 1, exponent = (h >> 10) & 0x1f, fraction = h & 0x3ff;
     return exponent ? sign * 2 ** (exponent - 15) * (1 + fraction / 1024) : sign * 2 ** -24 * fraction;
   };
-  const nearest = (x) => halvesOf(Float32Array.of(x), new Uint16Array(1))[0];
+  const nearest = (x: number) => halvesOf(Float32Array.of(x), new Uint16Array(1))[0];
   // the neighbours by hand: toward zero (the nearest, or the one below it where the nearest is the larger) and away
-  const inwards = (x) => (Math.abs(toFloat(nearest(x))) > Math.abs(x) ? nearest(x) - 1 : nearest(x));
-  const outwards = (x) => (Math.abs(toFloat(nearest(x))) < Math.abs(x) ? nearest(x) + 1 : nearest(x));
+  const inwards = (x: number) => (Math.abs(toFloat(nearest(x))) > Math.abs(x) ? nearest(x) - 1 : nearest(x));
+  const outwards = (x: number) => (Math.abs(toFloat(nearest(x))) < Math.abs(x) ? nearest(x) + 1 : nearest(x));
   let seed = 12345;
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
   // 600 values of the size of keys and values (either sign, 2^-13 to 2^6 times 1 to 2: past the subnormals' edge at
   // 2^-14 too), float32 as the GPU's are, and a few the float16 holds exactly
   const values = Float64Array.from({ length: 600 }, () => Math.fround((random() < 0.5 ? -1 : 1) * 2 ** (-13 + 19 * random()) * (1 + random())));
   values.set([0, 2 ** -24, -(2 ** -24), 1, -2, 0.5, 8], 0);
-  const counts = (got) => {
+  const counts = (got: (x: number) => number) => {
     const held = heldHalves(values, Uint16Array.from(values, got));
     return { held, line: [held.same, held.inward, held.outward, held.far] };
   };
@@ -161,7 +157,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   // them apart), the subnormals, ±Infinity and NaN. The answer is made of the bits (the float32 whose sign, exponent
   // and fraction the float16's are), not of a formula like theirs
   const word = new Float32Array(1), wordBits = new Uint32Array(word.buffer);
-  const float32Of = (h) => {
+  const float32Of = (h: number) => {
     const sign = (h & 0x8000) << 16, exponent = (h >> 10) & 0x1f, fraction = h & 0x3ff;
     if (exponent === 31) wordBits[0] = sign | 0x7f800000 | (fraction << 13);
     else if (exponent) wordBits[0] = sign | ((exponent + 112) << 23) | (fraction << 13);
@@ -231,7 +227,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   // conversion cut toward zero), and the form was refused
   {
     const { heldFloats } = await import(runtimeUrl("gpu/reference.ts"));  // (T642.13: from its module, not the worker's window; T642.11: reference.ts's)
-    const asked = (how) => Float64Array.from(values, (x) => toFloat(how(x)));
+    const asked = (how: (x: number) => number) => Float64Array.from(values, (x) => toFloat(how(x)));
     for (const how of [nearest, inwards, outwards]) assert.deepEqual([...heldFloats(values, asked(how))], [...asked(how)], `${how.name}: the device's own`);
     const largest = values.reduce((most, x) => Math.max(most, Math.abs(x)), 0), top = [...values.keys()].filter((i) => Math.abs(values[i]) >= largest / 4);
     const far = Float64Array.from(values, (x) => toFloat(Math.abs(x) >= largest / 4 ? inwards(x) - 1 : inwards(x)));
@@ -239,7 +235,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
     assert.ok(top.filter((i) => held[i] !== far[i]).length >= 0.85 * top.length, "one more float16 off: not taken, for all but the few within the slack");
     for (const i of top) if (held[i] !== far[i]) assert.equal(held[i], toFloat(nearest(values[i])), `element ${i} (${values[i]}) is the nearest's`);
     // the engine's rule and the benchmark's are one: the same values taken, on the same cases (a change to one alone fails here)
-    const bitsOf = (how) => Uint16Array.from(values, (x) => how(x));
+    const bitsOf = (how: (x: number) => number) => Uint16Array.from(values, (x) => how(x));
     const oneMoreBits = Uint16Array.from(values, (x) => (Math.abs(x) >= largest / 4 ? inwards(x) - 1 : inwards(x)));
     for (const got of [bitsOf(nearest), bitsOf(inwards), bitsOf(outwards), oneMoreBits]) {
       assert.deepEqual([...heldFloats(values, Float64Array.from(got, toFloat))], [...Float64Array.from(heldHalves(values, got).bits, toFloat)]);
@@ -260,7 +256,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   assert.ok(zero.includes("fn pack2x16float_rounded(") && zero.includes("fn rounded16(") && !zero.includes("fn toward16("), "its helpers after it");
   assert.ok(rounded(keys, "away").includes("fn toward16("), "away from zero is toward zero and one more");
   assert.equal(rounded("var a = 1;", "toward-zero"), "var a = 1;", "a shader that converts nothing is left as it is");
-  const tiles = (type) => `alias shmem_t = ${type};\nshmem[at] = shmem_t(x);\nvar<workgroup> p: array<vec4<shmem_t>, 4>;`;
+  const tiles = (type: string) => `alias shmem_t = ${type};\nshmem[at] = shmem_t(x);\nvar<workgroup> p: array<vec4<shmem_t>, 4>;`;
   assert.equal(rounded(tiles("f16"), "toward-zero"), tiles("f16"), "the tiles' conversions are left to the device unless asked");
   assert.ok(rounded(tiles("f16"), "everything").includes("shmem[at] = to_shmem(x);") && rounded(tiles("f16"), "everything").includes("return shmem_t(unpack2x16float(rounded16(x)).x);"));
   assert.ok(rounded(tiles("f32"), "everything").includes("fn to_shmem(x: f32) -> shmem_t { return x; }"), "in the float32 tiles it converts nothing");
@@ -328,7 +324,7 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
   // (0.91 and 1.64 GiB of 2) and the 8B on the CPU (2.74); a browser that does not say (4, and never on the GPU alone,
   // T205): the CPU, and not even the prompts on the GPU (the layers with their keys and values past the room left)
   const adapter = { fallback: false, packed: true, limits: { maxStorageBufferBindingSize: 128 * 2 ** 20, maxBufferSize: 256 * 2 ** 20 } };
-  const listed = [["1.7B", bonsai, 457490460, form, "both", "gpu"], ["4B", [2560, 9728, 36, 32, 8, 151936, 4096], 1069200412, form, "both", "gpu"],
+  const listed: Array<[string, number[], number, { qk_norm: boolean; head_dim?: number }, string, string]> = [["1.7B", bonsai, 457490460, form, "both", "gpu"], ["4B", [2560, 9728, 36, 32, 8, 151936, 4096], 1069200412, form, "both", "gpu"],
     ["8B", [4096, 12288, 36, 32, 8, -151936, 4096], 2176815132, { qk_norm: true }, "both", "cpu"]];
   for (const [name, header, size, shape, on8, on4] of listed) {
     const options = { ...shape, dtype: "ternary", int8: true, relaxed: true, halfKV: true, shared: true, outliers: 8, gpu: true };

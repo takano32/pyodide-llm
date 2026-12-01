@@ -23,7 +23,6 @@
 // The type check holds their names (tests/types.ts), tests/gpu/gpu-modules-check.ts their owners. Node only, under a second:
 //
 //   node tests/gpu/gpu-worker-parts-check.ts
-import assert from "node:assert/strict";
 import { run_weights } from "../gpu-worker-parts/weights.ts";
 import { run_block } from "../gpu-worker-parts/block.ts";
 import { run_tokens } from "../gpu-worker-parts/tokens.ts";

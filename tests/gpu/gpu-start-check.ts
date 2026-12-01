@@ -25,30 +25,30 @@ import { fresh } from "../fresh.ts";
 
 const start_ = await import(runtimeUrl("gpu/start.ts"));
 // (what the worker posts to the page: the worker's global's postMessage, as gpu-model.ts set it)
-const posted = [];
-globalThis.postMessage = (message) => posted.push(message);
+const posted: any[] = [];
+globalThis.postMessage = (message: unknown) => { posted.push(message); };
 // (and its close(), which the worker calls as it ends: unusable(), stop())
 let closed = 0;
 globalThis.close = () => { closed += 1; };
 
 // a model's start on the stand-in, and what it posted
 // (on: what to do to the device before start(): its error scopes held as a stack, which each case reads after)
-let scopes = [];
+let scopes: string[] = [];
 // (T642.4: the clock start() was handed, gpu-model.ts's, where the options ask for costs)
-let clock;
-async function started(options = {}, on = (device, lose) => {}) {
+let clock: any;
+async function started(options: Record<string, any> = {}, on: (device: any, lose: any) => void = () => {}) {
   posted.length = 0;
   const { plan, memory, device, lose, clock: given } = await made({ sane: true, ...options });
   clock = given;
   scopes = [];
-  device.pushErrorScope = (filter) => { scopes.push(filter); };
+  (device as any).pushErrorScope = (filter: string) => { scopes.push(filter); };
   device.popErrorScope = async () => (scopes.pop(), null);
   on(device, lose);
   await start_.start(memory, plan, clock.now);
   // (a "progress" after each step, which the page's watch reads as the worker being alive: T135's GPU_QUIET_MS)
-  const steps = posted.filter(({ type }) => type === "progress").length;
+  const steps = posted.filter(({ type }: any) => type === "progress").length;
   assert.ok(steps > 0, "a start says it is going on");
-  return posted.filter(({ type }) => type !== "progress");
+  return posted.filter(({ type }: any) => type !== "progress");
 }
 
 {
@@ -58,10 +58,10 @@ async function started(options = {}, on = (device, lose) => {}) {
   assert.equal(ready.type, "ready", `ready, not ${JSON.stringify(ready).slice(0, 300)}`);
   // (T465.5's review: a form the device does not make is said so, and every other is timed: none wrong, none failed)
   assert.ok(ready.form && ready.attention && Array.isArray(ready.forms), "the prompt's forms");
-  assert.ok(ready.forms.some(({ ms }) => Number.isFinite(ms)), "a form timed");
-  assert.deepEqual(ready.forms.filter(({ none }) => none && !/shader-f16|subgroups|packed int8 dot|threads|bytes of workgroup memory/.test(none)), [], "no form wrong or failed");
+  assert.ok(ready.forms.some(({ ms }: any) => Number.isFinite(ms)), "a form timed");
+  assert.deepEqual(ready.forms.filter(({ none }: any) => none && !/shader-f16|subgroups|packed int8 dot|threads|bytes of workgroup memory/.test(none)), [], "no form wrong or failed");
   assert.match(ready.adapter, /fallback adapter/, "the adapter, said as one in the CPU's place");
-  assert.ok(ready.key && ready.remembered === false && ready.blocks.every(({ ms }) => Number.isFinite(ms ?? 0)), "the device's key, nothing remembered, the blocks' times");
+  assert.ok(ready.key && ready.remembered === false && ready.blocks.every(({ ms }: any) => Number.isFinite(ms ?? 0)), "the device's key, nothing remembered, the blocks' times");
   assert.deepEqual(scopes, [], "the error scopes pushed all popped");
   assert.ok(Array.isArray(ready.blocks) && ready.blocks.length > 0, "a block timed");
   assert.ok(ready.tokens?.form && ready.tokens.attention, `a token's form and attention: ${JSON.stringify(ready.tokens)?.slice(0, 300)}`);
@@ -69,16 +69,16 @@ async function started(options = {}, on = (device, lose) => {}) {
   assert.ok(ready.bytes > 0 && ready.seconds >= 0);
   // (T642.4: start()'s seconds and a block's ms by the clock handed, not performance.now: whole dispatches)
   assert.equal(ready.seconds * 1000, clock.now(), "start()'s seconds by the clock handed");
-  assert.ok(ready.blocks.every(({ ms }) => Number.isInteger(ms) && ms > 0), `the blocks' ms by it: ${JSON.stringify(ready.blocks)}`);
+  assert.ok(ready.blocks.every(({ ms }: any) => Number.isInteger(ms) && ms > 0), `the blocks' ms by it: ${JSON.stringify(ready.blocks)}`);
   console.log(`ok: start(): ready, the prompt's ${ready.form} and ${ready.attention}, ${ready.blocks.length} block sizes timed, a token by ${ready.tokens.form}`);
 }
 {
   // a token's forms all wrong: the sampler's greedy token one off
   const { gpuAnswers } = await import("../fakes/gpu-answers.ts");
   const { sample } = await gpuAnswers();
-  const [ready] = await started({ spoil: { sample: (entries, x, y) => {
+  const [ready] = await started({ spoil: { sample: (entries: any[], x: any, y: any) => {
     sample(entries, x, y);
-    const chosen = entries.find((entry) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
+    const chosen = entries.find((entry: any) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
     words[0] = (words[0] + 1) % 96;
   } } });
   assert.equal(ready.type, "ready", "ready still: the prompts on the GPU");
@@ -109,7 +109,7 @@ async function started(options = {}, on = (device, lose) => {}) {
     own.open(plan, new SharedArrayBuffer(8));
     own.take({ type: "weights", offset: 0, bytes: new Uint8Array(memory.buffer).slice() });
     await own.start(memory, plan);
-    return { said: posted.filter(({ type }) => type !== "progress"), answers };
+    return { said: posted.filter(({ type }: any) => type !== "progress"), answers };
   };
   for (const model of ["llama", "gemma3"]) {
     const { said: [ready], answers } = await alone(model);

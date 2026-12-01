@@ -1,7 +1,38 @@
 // T769: GPU harness main model loop (split from harness.js).
+declare const STEPS: string[];
+declare const NAN_ROUNDS: { models: string | string[]; weights: boolean };
+declare const compileKernels: any;
+declare const compileBlocks: any;
+declare const createForward: any;
+declare const weightsMemory: any;
+declare const footprint: any;
+declare const external: any;
+declare const gpuOnlyWeights: any;
+declare const gpuOnlyPlan: any;
+declare const layerWeightsOf: any;
+declare const tableHole: any;
+declare const placer: any;
+declare const ringPositions: any;
+declare const GPU_DONE: number;
+declare const GPU_FAILED: number;
+declare const GPU_BEAT: number;
+declare const GPU_WANTED: number;
+declare function fetched(url: string): Promise<Uint8Array>;
+declare function streamed(url: string, put: (at: number, chunk: Uint8Array) => unknown): Promise<number>;
+declare function b64(floats: ArrayBufferView): string;
+declare function openGpu(): Worker;
+declare let ownSerial: number;
+declare let refusals: number;
+declare const wgsl: any;
+declare const adapter: GPUAdapter | null;
+declare function formsOf(own: string | null | boolean): string[];
+declare function tokenFormsOf(ternary: boolean, rotated: boolean): string[];
+declare const tokenAttentions: string[];
+declare function quantizerProbe(): Promise<any>;
+declare function progress(text: string): void;
 try {
   const narrow = compileKernels(await fetched("/built/simdkernel_shared.wasm"), await fetched("/built/simdkernel_relaxed_shared.wasm"));
-  const quantizers = await quantizerProbe().catch((error) => ({ error: String(error?.stack ?? error) }));
+  const quantizers = await quantizerProbe().catch((error: unknown) => ({ error: String((error as Error)?.stack ?? error) }));
   // (T645: posted before the models and each model's result as it is through, so that a run stopped at its limit still
   // has the verdicts of the models before; the last message says the harness got to its end)
   postMessage({ forms: formsOf(false), quantizers });
@@ -14,12 +45,12 @@ try {
     // (T547.2.3: a model with Q4_K blocks among its matrices: its own tiles; T547.2.4: and the steps of DP4A alone)
     // (T547.3.1: a stack's layers among them)
     // (T547.3.3: of any type of llama.cpp's blocks the GPU reads)
-    const shaders = ternary ? "ternary" : Object.values(c.options.kinds ?? {}).flat().some((kind) => wgsl.BLOCK_PACKINGS.includes(kind)) ? "blocks" : null;
-    const forms = formsOf(shaders), tokenForms = tokenFormsOf(ternary, Boolean(plan.rotated)).filter((name) => shaders !== "blocks" || name.startsWith("DP4A"));
+    const shaders = ternary ? "ternary" : Object.values(c.options.kinds ?? {}).flat().some((kind: unknown) => wgsl.BLOCK_PACKINGS.includes(kind)) ? "blocks" : null;
+    const forms = formsOf(shaders), tokenForms = tokenFormsOf(ternary, Boolean(plan.rotated)).filter((name: string) => shaders !== "blocks" || name.startsWith("DP4A"));
     // T209: what a third of a table is in bytes on the GPU (T232: a ternary weight is a quarter of a byte)
     // (T547.3.6: a table's rows in its packing's bytes, llama.cpp's blocks' too: the classifier in three pieces, and no
     // piece of the embedding smaller than the 64 rows a piece starts at a multiple of)
-    const rowBytesOf = (kind) => (wgsl.BLOCK_PACKINGS.includes(kind) ? (plan.dim / 256) * wgsl.SUPERBLOCKS[kind].bytes : ternary ? plan.dim / 4 : plan.dim);
+    const rowBytesOf = (kind: string) => (wgsl.BLOCK_PACKINGS.includes(kind) ? (plan.dim / 256) * wgsl.SUPERBLOCKS[kind].bytes : ternary ? plan.dim / 4 : plan.dim);
     const kinds = c.options.kinds ?? {}, embeddingKind = kinds.token_embedding_table, classifierKind = kinds.wcls ?? embeddingKind;
     const tablePieceBytes = Math.max(Math.ceil((plan.vocab_size * rowBytesOf(classifierKind)) / 3), 64 * rowBytesOf(embeddingKind));
     for (const name of Object.keys(plan.derived)) plan.derived[name] = Uint8Array.from(atob(plan.derived[name]), (ch) => ch.charCodeAt(0));
@@ -34,8 +65,8 @@ try {
     // (T334.3: the tensors where the checkpoint has them, which the GPU alone's plan places itself: external())
     const unmoved = plan.tensors;
     if (hole) {
-      const place = placer([hole]), moved = (t) => ({ ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}) });
-      plan.tensors = Object.fromEntries(Object.entries(plan.tensors).map(([name, t]) => [name, { ...moved(t), ...(t.layers ? { layers: t.layers.map(moved) } : {}) }]));
+      const place = placer([hole]), moved = (t: any) => ({ ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}) });
+      plan.tensors = Object.fromEntries(Object.entries(plan.tensors).map(([name, t]: [string, any]) => [name, { ...moved(t), ...(t.layers ? { layers: t.layers.map(moved) } : {}) }]));
     }
     // T155: a 64-bit memory (c.wide) with its kernels, the checkpoint 4 GiB up as threads-check's --high puts it
     const high = c.wide ? 2 ** 32 : 0;
@@ -46,7 +77,7 @@ try {
     const { memory, base: low } = weightsMemory(stored + high, { shared: true, wide: Boolean(c.wide), after });
     const base = low + high;
     if (hole) {
-      await streamed(c.checkpoint, (at, chunk) => {
+      await streamed(c.checkpoint, (at: number, chunk: Uint8Array) => {
         for (let i = 0; i < chunk.length;) {
           const p = at + i, inTable = p >= hole[0] && p < hole[1], k = Math.min(chunk.length - i, (p < hole[0] ? hole[0] : inTable ? hole[1] : size) - p);
           if (inTable) table.set(chunk.subarray(i, i + k), p - hole[0]);
@@ -55,11 +86,11 @@ try {
         }
       });
     } else {
-      new Uint8Array(memory.buffer, base, size).set(checkpoint);
+      new Uint8Array(memory.buffer, base, size).set(checkpoint!);
     }
     // (the table's rows by their offsets in the checkpoint, which the plan leaves them: forward.ts's external())
-    const rows = hole ? (offset, bytes, to) => new Uint8Array(memory.buffer, to, bytes).set(table.subarray(offset - hole[0], offset - hole[0] + bytes)) : undefined;
-    const forwardOf = (more) => createForward({ memory, base, size: stored, kernels, plan, rows, ...more });
+    const rows = hole ? (offset: number, bytes: number, to: number) => new Uint8Array(memory.buffer, to, bytes).set(table.subarray(offset - hole[0], offset - hole[0] + bytes)) : undefined;
+    const forwardOf = (more: Record<string, any>) => createForward({ memory, base, size: stored, kernels, plan, rows, ...more });
     // T148: SwiftShader and lavapipe are fallback adapters, which the page refuses: the tests take them (fallback),
     // and give the GPU every block it can take (always: a fallback adapter is far slower than the CPU). T155: the
     // case's own (the pieces of its matrices)
@@ -69,7 +100,7 @@ try {
     // the seconds the NaN rounds take in this model's runs (the log's "seconds of the NaN rounds of <model>"): rows and
     // values (T241), the NaN-logits round (T219), the block through forward.js (T243), the weights (T241)
     const nanSeconds = { rows: 0, values: 0, logits: 0, block: 0, weights: 0 };
-    const timed = (round, fn) => {
+    const timed = <T>(round: keyof typeof nanSeconds, fn: () => T): T => {
       const began = performance.now();
       try {
         return fn();
@@ -78,18 +109,18 @@ try {
       }
     };
     // T152: the steps of a generation (see the head of steps.ts), where the GPU took them
-    const generation = (engine) => {
+    const generation = (engine: any) => {
       // (T152's review: and the most this adapter binds, which a classifier may pass, Llama 3.2 1B's 262.7 MB on lavapipe's 128 MiB)
       if (!engine.tokenBlock) return { why: engine.gpuTokensWhyNot ?? "the GPU took no steps", planned: engine.gpuTokensPlanned,
-        binds: Math.min(adapter.limits.maxStorageBufferBindingSize, adapter.limits.maxBufferSize) };
-      const greedy = c.reference.greedy, history = (ids) => [...tokens, ...ids];
+        binds: Math.min(adapter!.limits.maxStorageBufferBindingSize, adapter!.limits.maxBufferSize) };
+      const greedy = c.reference.greedy, history = (ids: number[]) => [...tokens, ...ids];
       // T545.2: a model whose layers keep a state from token to token (an LFM2's) goes on only from the position after
       // the last it computed (forward.js's follow()), where keys and values can be written again at any position: a
       // step asked at position n again has the prompt through first (by the side that took it in the run, or the CPU's
       // where rewound says so: the CPU's keys and values going up, below), its state then the prompt's
-      const keepsState = plan.layers.some((layer) => layer.kind !== "attention");
-      let rewound = null;
-      const again = (pos) => {
+      const keepsState = plan.layers.some((layer: any) => layer.kind !== "attention");
+      let rewound: string | null = null;
+      const again = (pos: number) => {
         if (!keepsState || pos !== n) return;
         const side = engine.gpuSide;
         engine.gpuSide = rewound;
@@ -101,8 +132,8 @@ try {
       // one step a request, each fed the id the one before sampled, as Python's generate() feeds them; a stop token ends
       // them. One request where count is no more than that: every other model's)
       const most = engine.tokenBlock;
-      const ask = (token, pos, before, count, settings = [0, 0.9, 1], randoms = [], stops = [], narrowing = [0, 0, 0]) => {
-        const out = [];
+      const ask = (token: number, pos: number, before: number[], count: number, settings = [0, 0.9, 1], randoms: number[] = [], stops: number[] = [], narrowing = [0, 0, 0]): number[] | null => {
+        const out: number[] = [];
         while (out.length < count) {
           const part = Math.min(most, count - out.length), done = [...before, ...out], h = history(done);
           again(pos + out.length);
@@ -114,11 +145,11 @@ try {
         }
         return out;
       };
-      const out = { form: engine.gpuReady?.tokens, attention: engine.gpuReady?.tokenAttention, pieces: engine.gpuReady?.tablePieces, first: ask(tokens[n], n, [], 4) };
-      if (out.first && out.first.every((id, i) => id === greedy[i])) {
+      const out: any = { form: engine.gpuReady?.tokens, attention: engine.gpuReady?.tokenAttention, pieces: engine.gpuReady?.tablePieces, first: ask(tokens[n], n, [], 4) };
+      if (out.first && out.first.every((id: number, i: number) => id === greedy[i])) {
         // the CPU's step, on the keys and values the GPU wrote back; then the GPU's, from the CPU's position up
         engine.forward(greedy[3], n + 4);
-        out.cpuStep = Array.from(engine.logits()).reduce((best, x, i, xs) => (x > xs[best] ? i : best), 0);
+        out.cpuStep = Array.from(engine.logits() as Float32Array).reduce((best, x, i, xs) => (x > xs[best] ? i : best), 0);
         out.second = ask(greedy[4], n + 5, greedy.slice(0, 5), 3);
       }
       const rows = engine.keysAndValues(n, 8);
@@ -155,7 +186,7 @@ try {
       // the prompt through the CPU, and the GPU's step from its last token, which must see the CPU's of every position.
       // Twice, over two others (the review: the ids alone let a position left out pass, the GPU's own keys and values of
       // the same token being near the CPU's): the keys and values the step wrote back are then to the bit the same
-      const upload = (other) => {
+      const upload = (other: number[]) => {
         engine.forwardMany(other, 0);
         engine.gpuSide = "cpu";
         engine.forwardMany(tokens.slice(0, -1), 0);
@@ -186,14 +217,14 @@ try {
     // (cache.ts's unfiniteBy()) and the step after it is the CPU's, which never asks the GPU. Where the cache is comes
     // from the last request for steps (seen.tokens, as brokenValues() reads it): the places of then, which hold while
     // the cache has not grown since, as the steps before this one leave it (they went past n + 4)
-    const refusal = (engine, seen) => {
+    const refusal = (engine: any, seen: any) => {
       const cache = seen.tokens?.cache;
       if (!cache) return { skipped: "no request for steps on the GPU before, to say where the CPU's cache is" };
       engine.newGeneration();
       engine.gpuSide = "cpu";
       engine.forwardMany(tokens.slice(0, -1), 0);
       engine.gpuSide = null;
-      const place = cache.places[0], row = (at) => place.values + at * place.row;
+      const place = cache.places[0], row = (at: number) => place.values + at * place.row;
       // (the last position of the prompt, which every layer reads, a window's too; a ring holds it twice)
       const at = n - 1, cells = (place.ring ? [at % place.ring, at % place.ring + place.ring] : [at]).map((one) => (cache.half ? new Uint16Array(memory.buffer, row(one), 1) : new Float32Array(memory.buffer, row(one), 1)));
       const kept = cells.map((cell) => cell[0]);
@@ -208,19 +239,19 @@ try {
     // steps, where the CPU's cache is; seen.worker: the worker itself) and a block of a prompt changed before it goes
     // (seen.block), for the rounds below. gpu.js has no message that puts a number into what it holds: these rounds
     // change what forward.js hands it, in the shared memory
-    const watched = (open, seen) => () => {
+    const watched = (open: () => Worker, seen: any) => () => {
       const inner = open();
       seen.worker = inner;
-      return { postMessage: (data, ...rest) => {
+      return { postMessage: (data: any, ...rest: any[]) => {
         if (data.type === "start") seen.plan = data.plan;
         if (data.type === "tokens") seen.tokens = data;
         if (data.type === "prompt") seen.block?.(data);
         inner.postMessage(data, ...rest);
-      }, terminate: () => inner.terminate(), set onmessage(f) { inner.onmessage = f; }, set onerror(f) { inner.onerror = f; } };
+      }, terminate: () => inner.terminate(), set onmessage(f: any) { inner.onmessage = f; }, set onerror(f: any) { inner.onerror = f; } };
     };
     // T241: a request of this harness's own to the GPU's worker, past forward.js (which stops the GPU at the first
     // refusal), waited for where gpu.js answers: [answered, failed]
-    const own = (worker, message) => {
+    const own = (worker: Worker, message: Record<string, any>) => {
       const words = new Int32Array(memory.buffer, 0, GPU_WANTED + 1), serial = ownSerial++;
       Atomics.store(words, GPU_WANTED, serial);
       worker.postMessage({ ...message, serial });
@@ -238,7 +269,7 @@ try {
     // place, by their bits. T243: forward.js refuses such a block and stops the GPU (refusedBlock below), so the
     // requests are this harness's own: a block through forward.js first (its rows are then where the GPU reads them),
     // the value put into a row, the same block asked again past forward.js, the value put back
-    const brokenRows = (engine, seen) => {
+    const brokenRows = (engine: any, seen: any) => {
       const P = seen.plan;
       if (!P?.rows) return { skipped: "no rows of a prompt's block in the shared memory" };
       engine.newGeneration();
@@ -246,9 +277,9 @@ try {
       if (engine.gpuTokens !== 16) return { skipped: "the GPU took " + engine.gpuTokens + " tokens of a block of 16" };
       // (T545: the staging place holds the attending layers' keys and values alone; T334.1: each layer's positions of its
       // own width in a place of the widest's, none of a layer that reads another's: a Gemma 4's)
-      const attending = P.kinds.flatMap((kind, l) => (kind === "attention" ? [l] : [])), widest = P.kvHeads * Math.max(P.headSize, ...(P.shapes ?? []).map(({ head }) => head));
-      const widths = attending.map((l) => (P.shapes && P.shapes[l].kept < 0 ? 0 : P.kvHeads * (P.shapes?.[l].head ?? P.headSize)));
-      const cases = [], total = widths.reduce((sum, width) => sum + width, 0);
+      const attending = P.kinds.flatMap((kind: string, l: number) => (kind === "attention" ? [l] : [])), widest = P.kvHeads * Math.max(P.headSize, ...(P.shapes ?? []).map(({ head }: any) => head));
+      const widths = attending.map((l: number) => (P.shapes && P.shapes[l].kept < 0 ? 0 : P.kvHeads * (P.shapes?.[l].head ?? P.headSize)));
+      const cases = [], total = widths.reduce((sum: number, width: number) => sum + width, 0);
       for (const [value, t, j] of [[NaN, 3, 5], [Infinity, 15, plan.dim - 1]]) {
         const cell = new Float32Array(memory.buffer, P.rows + (t * plan.dim + j) * 4, 1), kept = cell[0];
         cell[0] = value;
@@ -257,7 +288,7 @@ try {
         let finite = 0;
         for (let part = 0; part < 2 * attending.length; part++) {
           const width = widths[part % attending.length];
-          for (const half of new Uint16Array(memory.buffer, P.staging + part * P.batch * widest * 2 + t * width * 2, width)) finite += (half & 0x7c00) !== 0x7c00;
+          for (const half of new Uint16Array(memory.buffer, P.staging + part * P.batch * widest * 2 + t * width * 2, width)) finite += (half & 0x7c00) !== 0x7c00 ? 1 : 0;
         }
         cases.push({ value: String(value), token: t, at: j, answered, failed, finite, of: 2 * total });
       }
@@ -268,7 +299,7 @@ try {
     // keys and values the GPU wrote back by their bits before any goes into the cache. Nothing of the block is taken
     // (no token counted on the GPU), the GPU stops and the status line says why, the CPU takes the block and the next:
     // the cache of both is the CPU's own, to the bit (held to the CPU's run below). The last a run asks of its GPU
-    const refusedBlock = (engine, seen, [value, t, j]) => {
+    const refusedBlock = (engine: any, seen: any, [value, t, j]: [number, number, number]) => {
       const P = seen.plan;
       if (!P?.rows || !engine.gpuReady) return { skipped: "no GPU that takes a prompt's block" };
       engine.newGeneration();
@@ -287,7 +318,7 @@ try {
     // are this harness's own, past forward.js (which stops the GPU at the first refusal): the value changed in the
     // CPU's cache, the positions sent up again from 0, one step, the answer read where gpu.js writes it (the ids and
     // after them T219's word), the value put back. Every form is to refuse every one (sampled 0, the word 1)
-    const brokenValues = (engine, seen) => {
+    const brokenValues = (engine: any, seen: any) => {
       engine.newGeneration();
       engine.gpuSide = "cpu";
       engine.forwardMany(tokens.slice(0, -1), 0);
@@ -298,7 +329,7 @@ try {
       const ids = new Int32Array(memory.buffer, seen.plan.tokens.ids, 2 + most);
       const width = cache.half ? 2 : 4, cases = [];
       // (T334.2: the last of them that keeps keys and values of its own: a Gemma 4's that read another's have none there)
-      const last = cache.places.findLastIndex((place) => place.row > 0);
+      const last = cache.places.findLastIndex((place: any) => place.row > 0);
       for (const [value, half] of [[NaN, 0x7e00], [Infinity, 0x7c00]]) {
         // (T261.4.2: an attending layer's place in the CPU's cache, a block or a ring: the first and the last of them)
         for (const layer of [0, last]) {
@@ -306,11 +337,11 @@ try {
           const columns = cache.places[layer].row / width;
           // (and of a layer that attends a window, a Gemma 3's local ones, the first position the step's window reads,
           // not 0: the step reads nothing before it)
-          const reach = plan.layers.filter((one) => one.kind === "attention")[layer]?.window ?? 0;
+          const reach = plan.layers.filter((one: any) => one.kind === "attention")[layer]?.window ?? 0;
           for (const [position, column] of [[reach ? Math.max(0, n + 1 - reach) : 0, 0], [n - 1, columns - 1]]) {
             // (T558.1: a ring holds every position twice, at p mod its period and a period after: both, as the CPU
             // writes them, whichever the step's keys and values are taken up from)
-            const place = cache.places[layer], row = (at) => place.values + at * place.row + column * width;
+            const place = cache.places[layer], row = (at: number) => place.values + at * place.row + column * width;
             const cells = (place.ring ? [position % place.ring, position % place.ring + place.ring] : [position])
               .map((at) => (cache.half ? new Uint16Array(memory.buffer, row(at), 1) : new Float32Array(memory.buffer, row(at), 1)));
             const kept = cells.map((cell) => cell[0]);
@@ -334,7 +365,7 @@ try {
     // not finite). An engine a case: the GPU stops at a refusal
     const brokenPlaces = () => {
       const T = plan.tensors, last = plan.n_layers - 1, w1 = T.w1, [rows, wide] = w1?.shape.slice(-2) ?? [], groups = wide / w1?.group;
-      const float = (t, i) => (t?.kind === "f32" ? base + t.offset + (last * plan.dim + i) * 4 : 0);
+      const float = (t: any, i: number) => (t?.kind === "f32" ? base + t.offset + (last * plan.dim + i) * 4 : 0);
       return [["a weight of the attention's norm (before q, k and v)", float(T.rms_att_weight, 7)],
         ["a weight of the FFN's norm (before gate and up)", float(T.rms_ffn_weight, plan.dim - 1)],
         // (T533: a ternary matrix's scales are float16s, 2 bytes each)
@@ -342,8 +373,8 @@ try {
         .filter(([, address]) => last > 0 && address);
     };
     // (a float16's bits of the two numbers written: NaN and Infinity)
-    const halfBits = (value) => (Number.isNaN(value) ? 0x7e00 : value > 0 ? 0x7c00 : 0xfc00);
-    const brokenWeight = async (form, [name, address, half], value, force) => {
+    const halfBits = (value: number) => (Number.isNaN(value) ? 0x7e00 : value > 0 ? 0x7c00 : 0xfc00);
+    const brokenWeight = async (form: string, [name, address, half]: [string, number, boolean?], value: number, force: Record<string, any>) => {
       const cell = half ? new Uint16Array(memory.buffer, address, 1) : new Float32Array(memory.buffer, address, 1), kept = cell[0];
       cell[0] = half ? halfBits(value) : value;
       const engine = forwardOf({ gpu: openGpu, gpuForce: { ...TESTS, ...force, tokens: form } });
@@ -359,7 +390,7 @@ try {
       progress(`${c.id}: a run, steps ${form} with ${value} in ${name}`);
       return out;
     };
-    const run = async (gpu, gpuForce, gpuRemembered, steps = false) => {
+    const run = async (gpu: any, gpuForce: Record<string, any> = {}, gpuRemembered?: any, steps = false) => {
       const started = performance.now(), seen = {};
       const engine = forwardOf({ gpu: gpu && watched(gpu, seen), gpuForce: { ...TESTS, ...gpuForce }, gpuRemembered });
       const note = gpu ? await engine.gpu : undefined;
@@ -372,7 +403,7 @@ try {
       const promptMs = performance.now() - began, gpuTokens = engine.gpuTokens;
       engine.forward(tokens[n], n);
       const logits = engine.logits().slice(), { keys, values } = engine.keysAndValues(0, n);
-      const out = { note, ready, form: engine.gpuForm, attention: engine.gpuAttention, promptMs, gpuTokens, logits: b64(logits), keys: b64(keys), values: b64(values) };
+      const out: any = { note, ready, form: engine.gpuForm, attention: engine.gpuAttention, promptMs, gpuTokens, logits: b64(logits), keys: b64(keys), values: b64(values) };
       // T152: a generation's steps on the GPU, where this run takes them (steps)
       if (gpu && steps) out.steps = { ...generation(engine), forced: gpuForce.tokens, cut: Boolean(gpuForce.tablePieceBytes) && plan.vocab_size >= 192 };
       if (gpu) {
@@ -395,7 +426,7 @@ try {
       } else if (gpu && nan) {
         // T243 (the runs whose last request is not refusal()'s: either stops the GPU; T241's review: where this browser
         // puts a NaN in this model's rows, NAN_ROUNDS)
-        out.refusedBlock = timed("block", () => refusedBlock(engine, seen, [[NaN, 0, 5], [Infinity, 15, plan.dim - 1], [NaN, 15, 0], [Infinity, 0, 3]][refusals++ % 4]));
+        out.refusedBlock = timed("block", () => refusedBlock(engine, seen, ([[NaN, 0, 5], [Infinity, 15, plan.dim - 1], [NaN, 15, 0], [Infinity, 0, 3]] as [number, number, number][])[refusals++ % 4]));
       }
       // T205: the GPU's worker says it let go of its device before the next model is read (false: not within 5 s)
       out.ended = await engine.release();
@@ -411,11 +442,11 @@ try {
     // the stop). When the worker is done (its count stands for a second) it must have answered nothing: forward.js
     // wanted the request no more, and the memory could be the next model's by then
     const late = async () => {
-      let inner;
+      let inner!: Worker;
       const stopLost = () => {
         inner = openGpu();
-        return { postMessage: (data) => data.type !== "stop" && inner.postMessage(data), set onmessage(f) { inner.onmessage = f; },
-          set onerror(f) { inner.onerror = f; } };
+        return { postMessage: (data: any) => data.type !== "stop" && inner.postMessage(data), set onmessage(f: any) { inner.onmessage = f; },
+          set onerror(f: any) { inner.onerror = f; } };
       };
       const engine = forwardOf({ gpu: stopLost, gpuForce: TESTS, stalledMs: 1 });
       const note = await engine.gpu;
@@ -445,36 +476,36 @@ try {
     // (T334.3: a Gemma 4's too, whose table of every layer's inputs stays apart, hole, neither in the memory nor on the GPU
     // (the page's: where the model is kept), its rows read from the harness's copy (rows): the checkpoint streamed again,
     // as the real E2B's does not fit here whole)
-    const direct = async (force, cpu) => {
+    const direct = async (force: Record<string, any>, cpu?: any) => {
       const worker = openGpu();
       const weights = gpuOnlyWeights({ memory, base, size, tensors: c.places, worker, apart: hole });
       // (T271.4: by the model's form, a Qwen3.5's layers of two kinds; T334.3: a Gemma 4's stacks of some of its layers)
       worker.postMessage({ type: "open", plan: gpuOnlyPlan(c.reference.header, c.places, force, undefined, c.options), flow: weights.flow });
       const began = performance.now(), stretches = [1234567, 777, 3, 65536, 1 << 20];
       let k = 0;
-      const inStretches = async (from, bytes) => {
+      const inStretches = async (from: number, bytes: Uint8Array) => {
         for (let at = 0; at < bytes.length; at += stretches[k++ % stretches.length]) {
           weights.write(from + at, bytes.subarray(at, Math.min(bytes.length, at + stretches[k % stretches.length])));
           await weights.room();
         }
       };
       if (hole) await streamed(c.checkpoint, inStretches);
-      else await inStretches(0, checkpoint);
+      else await inStretches(0, checkpoint!);
       await weights.drained();
-      let lostWhy = null;
-      const told = { place: weights.place, stored: weights.stored, onLost: (why) => { lostWhy = why; }, size, cpu, rows,
+      let lostWhy: string | null = null;
+      const told: any = { place: weights.place, stored: weights.stored, onLost: (why: string) => { lostWhy = why; }, size, cpu, rows,
         layerWeights: layerWeightsOf(c.reference.header, { head_dim: c.headDim }), usage: { prompt: 1, written: 1 } };
       const outside = external({ memory, base, size, kernels, gpu: () => worker, gpuForce: force, halfKeys: true, direct: told });
       const engine = outside.start(structuredClone({ ...plan, tensors: unmoved }));
       const note = await engine.gpu;
-      const out = { note, stored: weights.stored };
+      const out: any = { note, stored: weights.stored };
       if (!lostWhy) {
         for (let at = 0; at < n; at += 16) engine.forwardMany(tokens.slice(at, Math.min(at + 16, n)), at);
         const { keys, values } = engine.keysAndValues(0, n);
         // (T334.3: 4 greedy steps in requests of the most the engine hands the GPU at once: a Gemma 4's one a request, each
         // fed the id the one before sampled, as the run with the weights here takes them: ask())
-        const first = [];
-        for (let ids = []; ids && first.length < 4; first.push(...(ids ?? []))) {
+        const first: number[] = [];
+        for (let ids: number[] | null = []; ids && first.length < 4; first.push(...(ids ?? []))) {
           ids = engine.generateMany(first.length ? first[first.length - 1] : tokens[n], n + first.length, tokens.slice(-64), tokens.length + first.length,
             Math.min(engine.tokenBlock || 4, 4 - first.length), 0, 0.9, 1, [], []);
         }
@@ -486,14 +517,14 @@ try {
             engine.forwardMany([first[3]], n + 4);
             // (T680's review: the 3 steps after it are fed what NumPy's continuation has there, greedy[4] at n + 5, so that
             // verdicts.ts holds their ids to NumPy's greedy[5 ..], as the steps' second request is)
-            const ids = [];
-            for (let got = []; got && ids.length < 3; ids.push(...(got ?? []))) {
+            const ids: number[] = [];
+            for (let got: number[] | null = []; got && ids.length < 3; ids.push(...(got ?? []))) {
               got = engine.generateMany(ids.length ? ids[ids.length - 1] : c.reference.greedy[4], n + 5 + ids.length, tokens.slice(-64),
                 tokens.length + 5 + ids.length, Math.min(engine.tokenBlock || 4, 3 - ids.length), 0, 0.9, 1, [], []);
             }
             out.forced = { blocks: engine.gpuTokens - n, ids };
           } catch (error) {
-            out.forced = { threw: String(error?.message ?? error) };
+            out.forced = { threw: String((error as Error)?.message ?? error) };
           }
         }
       }
@@ -502,7 +533,7 @@ try {
       try {
         engine.forward(tokens[n], n);
       } catch (error) {
-        out.threw = String(error?.message ?? error);
+        out.threw = String((error as Error)?.message ?? error);
       }
       out.seconds = (performance.now() - began) / 1000;
       engine.release();
@@ -521,7 +552,7 @@ try {
     // (T344's review: forms[0] is the first of promptForms(), a float form on every device but where --forms leaves none
     // or the model's shaders are its own (DP4A's alone): the float steps after it are held to their float line, steps.ts.
     // And --steps leaves out the runs of the forms and attentions whose names hold none of its parts)
-    const stepsAsked = (name) => !STEPS.length || STEPS.some((part) => name.includes(part));
+    const stepsAsked = (name: string) => !STEPS.length || STEPS.some((part) => name.includes(part));
     if (gpu[0].steps?.planned !== false) {
       for (const form of tokenForms.filter((name) => (ternary || c.arch === "llama" || name !== "DP4A, fused (T175)") && stepsAsked(name))) gpu.push(await run(openGpu, { matrices: forms[0], quick: true, tokens: form, pieceBytes: Infinity, tablePieceBytes }, undefined, true));
       for (const attention of tokenAttentions.filter(stepsAsked)) {
@@ -535,7 +566,7 @@ try {
     if (NAN_ROUNDS.weights && gpu[0].steps?.planned !== false && ["synthetic", "synthetic-qwen3", "synthetic-gpt2", "synthetic-ternary"].includes(c.id)) {
       const force = { matrices: forms[0], quick: true, pieceBytes: Infinity }, weightsBegan = performance.now();
       for (const form of tokenForms.filter((name) => /DP4A/.test(name) && (ternary || c.arch === "llama" || name !== "DP4A, fused (T175)"))) {
-        for (const place of brokenPlaces()) for (const value of [NaN, Infinity]) broken.push(await brokenWeight(form, place, value, force));
+        for (const place of brokenPlaces() as Array<[string, number, boolean?]>) for (const value of [NaN, Infinity]) broken.push(await brokenWeight(form, place, value, force));
       }
       nanSeconds.weights = (performance.now() - weightsBegan) / 1000;
     }
@@ -546,7 +577,7 @@ try {
     // the shaders of the first run remembered for this adapter (its key), which are then the only ones compiled, and
     // not for another key (T296: and of the real models too, with the seconds the GPU took to get ready: nothing
     // remembered, what the page kept before T296, and a token's attention too)
-    let refused, remembered;
+    let refused: any, remembered: any;
     if (c.id === "synthetic") {
       const began = performance.now(), engine = forwardOf({ gpu: openGpu });
       refused = { note: await engine.gpu, seconds: (performance.now() - began) / 1000, ended: await engine.release() };
@@ -558,7 +589,7 @@ try {
     if (c.id === "synthetic" || !c.id.startsWith("synthetic")) {
       // (the GPU got ready and let go, no run on it: what the GPU chose is all these are read for, and a real model's
       // whole run takes some 135 s on lavapipe, which three of them a model took past the tool's 90 minutes)
-      const readied = async (gpuRemembered) => {
+      const readied = async (gpuRemembered: any) => {
         const engine = forwardOf({ gpu: openGpu, gpuForce: TESTS, gpuRemembered });
         await engine.gpu;
         const ready = engine.gpuReady;
@@ -588,7 +619,7 @@ try {
     // T558.1: of every attending layer, the first position of the prompt the CPU's cache still holds after it (a ring's,
     // a window's layer: the last period of positions, memory.ts's ringPositions(); every position otherwise)
     // (T334.1: of those that keep their own, as the keys and values are read: a Gemma 4's that read another's keep none)
-    const heldFrom = c.plan.layers.filter((layer) => layer.kind === "attention" && layer.kept >= 0).map((layer) => {
+    const heldFrom = c.plan.layers.filter((layer: any) => layer.kind === "attention" && layer.kept >= 0).map((layer: any) => {
       const period = ringPositions(layer.window ?? 0, c.plan.seq_len) / 2;
       return period ? Math.max(0, n - period + 1) : 0;
     });
@@ -597,5 +628,5 @@ try {
   }
   postMessage({ ended: true });
 } catch (error) {
-  postMessage({ error: String(error?.stack ?? error), ended: true });
+  postMessage({ error: String((error as Error)?.stack ?? error), ended: true });
 }

@@ -17,7 +17,7 @@ import { floats, worstRow } from "./measures.ts";
 // line and the ratio to it, how many E16 and Q8, the first layer's scale, its logits' KL and the largest difference of
 // NumPy's ten most likely, its most likely token; the seconds of every step. The runs are the GPU's worker's first (the
 // forms it chose), then one a form of the matrices (T147), then the attention without subgroups.
-function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
+function layerTables(c: any, cpu: any, runs: any[], { e16, q8, cpuLogits, logits, scale }: { e16: number; q8: number; cpuLogits: any; logits: (b64: string) => any; scale: (run: any, want?: any) => number }) {
   const ref = c.reference, n = ref.tokens.length - 1;
   // (T334.5: a Gemma 4's rows are the widest layer's, as verdicts.ts's padded() hands them here: by its own heads the
   // tables of the real E2B read layers that were not theirs)
@@ -27,14 +27,14 @@ function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
   const eight = { keys: ref.keys8, values: ref.values8 };
   // (T562: H16's distance, the f16 tiles' yardstick)
   const h16 = ref.keysH ? Math.max(...Array.from({ length: layers }, (_, l) => {
-    const layer = (b64) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
+    const layer = (b64: string) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
     return Math.max(worstRow(layer(ref.keysH), layer(ref.keys), kvDim), worstRow(layer(ref.valuesH), layer(ref.values), kvDim));
   })) : NaN;
-  const byLayer = (got, want) => Array.from({ length: layers }, (_, l) => {
-    const layer = (b64) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
+  const byLayer = (got: { keys: string; values: string }, want: { keys: string; values: string }) => Array.from({ length: layers }, (_, l) => {
+    const layer = (b64: string) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
     return Math.max(worstRow(layer(got.keys), layer(want.keys), kvDim), worstRow(layer(got.values), layer(want.values), kvDim));
   });
-  const e = (x) => x.toExponential(1), letter = (i) => String.fromCharCode(65 + i);
+  const e = (x: number) => x.toExponential(1), letter = (i: number) => String.fromCharCode(65 + i);
   const columns = [["CPU", cpu], ...runs.map((run, i) => [letter(i), run])];
   const tables = [[`against NumPy's (E16: NumPy's with its cache in float16; Q8: and the matrices' inputs in 8 bits)`, exact,
     [["E16", half], ["Q8", eight]]], ["against NumPy's with its cache in float16", half, []],
@@ -51,7 +51,7 @@ function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
   // Q8 and H16 of NumPy's, and of its runs that round numbers a millionth off ("E16 1"...), where the reference has them.
   // Whether a layer's jump is the roundings' own shows here: in every sample at that layer, or in one alone
   if (ref.nudged?.length) {
-    const sampled = [["E16", "16"], ["Q8", "8"], ...(ref.keysH ? [["H16", "H"]] : [])].flatMap(([name, key]) => [ref, ...ref.nudged].map((each, i) =>
+    const sampled: Array<[string, { keys: string; values: string }]> = [["E16", "16"], ["Q8", "8"], ...(ref.keysH ? [["H16", "H"]] : [])].flatMap(([name, key]) => [ref, ...ref.nudged].map((each, i) =>
       [i ? `${name} ${i}` : name, { keys: each[`keys${key}`], values: each[`values${key}`] }]));
     const table = sampled.map(([, got]) => byLayer(got, exact));
     console.log(`\nkeys and values of ${c.id} by layer, the samples of the lines' yardsticks against NumPy's (T674: ${ref.nudged.length} more runs of each rounding numbers a millionth off; a layer's yardstick is the largest of its row's E16s, Q8s or H16s)\n`);
@@ -60,8 +60,8 @@ function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
     for (let l = 0; l < layers; l++) console.log(`| ${l} | ${table.map((column) => e(column[l])).join(" | ")} |`);
   }
   console.log("");
-  const all = (run) => Math.max(...byLayer(run, exact));
-  const said = (x) => `logits KL ${e(x.kl)}, the ten most likely ${e(x.ten)}, most likely ${x.token}`;
+  const all = (run: any) => Math.max(...byLayer(run, exact));
+  const said = (x: any) => `logits KL ${e(x.kl)}, the ten most likely ${e(x.ten)}, most likely ${x.token}`;
   console.log(`- CPU: forward.js on the CPU: ${e(all(cpu))}, ${(all(cpu) / e16).toFixed(1)} E16, ${(all(cpu) / q8).toFixed(2)} Q8, ` +
     `the first layer's scale ${e(scale(cpu))}, ${said(cpuLogits)}`);
   runs.forEach((run, i) => {
@@ -73,7 +73,7 @@ function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
   // (T674's review: NumPy's version and BLAS and the CPU of the reference's arithmetic, Pyodide's for a made-up model or
   // one of src/models.ts, the runner's native Python for a real model's <prefix>.json)
   console.log(`\nthe reference of ${c.id}: NumPy ${c.reference.numpy ?? "unknown"} (BLAS ${c.reference.blas ?? "unknown"}) on ${c.cpu ?? "an unknown CPU"}`);
-  const seconds = { "NumPy (with its cache in float16, Q8 and H16)": c.numpySeconds, "the plan": c.planSeconds, CPU: cpu.seconds };
+  const seconds: Record<string, number> = { "NumPy (with its cache in float16, Q8 and H16)": c.numpySeconds, "the plan": c.planSeconds, CPU: cpu.seconds };
   runs.forEach((run, i) => { seconds[`${letter(i)} (its GPU ready in ${run.readySeconds.toFixed(1)})`] = run.seconds; });
   console.log(`\nseconds of ${c.id}: ${Object.entries(seconds).map(([step, s]) => `${step} ${s.toFixed(1)}`).join(", ")}\n`);
 }

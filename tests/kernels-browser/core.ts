@@ -1,21 +1,22 @@
 // kernels-browser/core.ts (T742): inPage split from tests/browser/kernels-in-browser.ts.
-export async function inPage({ plain, relaxed }) {
-  const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export async function inPage({ plain, relaxed }: { plain: string; relaxed: string }) {
+  type KernelExports = Record<string, (...args: number[]) => number>;
+  const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const memory = new WebAssembly.Memory({ initial: 128 });
-  const make = (data) => new WebAssembly.Instance(new WebAssembly.Module(data), { env: { memory } }).exports;
+  const make = (data: BufferSource) => new WebAssembly.Instance(new WebAssembly.Module(data), { env: { memory } }).exports as unknown as KernelExports;
   const k = make(bytes(plain));
-  let r = null;
+  let r: KernelExports | null = null;
   try { r = make(bytes(relaxed)); } catch (error) { r = null; }  // no relaxed SIMD in this engine
   const I = new Int8Array(memory.buffer), U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer);
   const f = Math.fround;
   let seed = 7;
   const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
-  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const batches = [1, 400, 4000, 30000];
-  const results = [];
+  const results: Array<{ name: string; wrong: string | null; calls: number }> = [];
   // one check: call() until the batch is reached, then verify() says null or what is wrong
-  async function check(name, call, verify) {
-    let calls = 0, wrong = null;
+  async function check(name: string, call: () => unknown, verify: () => string | null) {
+    let calls = 0, wrong: string | null = null;
     for (const size of batches) {
       for (; calls < size; calls++) call();
       await pause(250);
@@ -33,11 +34,11 @@ export async function inPage({ plain, relaxed }) {
   codes.forEach((code, j) => { U[w + (j >> 2)] |= code << (2 * (j & 3)); });
   // (T533: the weights' scales are float16s: k / 1024, which a float16 holds, written as its bits)
   const sw = Float32Array.from({ length: rows * groups }, () => (1 + (next() % 1000)) / 1024);
-  const halfOf = (x) => { const e = Math.floor(Math.log2(x)); return ((e + 15) << 10) | Math.round((x / 2 ** e - 1) * 1024); };
+  const halfOf = (x: number) => { const e = Math.floor(Math.log2(x)); return ((e + 15) << 10) | Math.round((x / 2 ** e - 1) * 1024); };
   new Uint16Array(memory.buffer).set(Array.from(sw, halfOf), ws / 2);
-  const activations = (t) => Int8Array.from({ length: n }, (_, j) => ((next() ^ (j * 31 + t * 17)) & 255) - 128);
+  const activations = (t: number) => Int8Array.from({ length: n }, (_, j) => ((next() ^ (j * 31 + t * 17)) & 255) - 128);
   const a = activations(0), sx = Float32Array.from({ length: ng }, () => f(1e-2 * (1 + (next() % 1000))));
-  const want = (a, sx) => Array.from({ length: rows }, (_, i) => {
+  const want = (a: Int8Array, sx: Float32Array) => Array.from({ length: rows }, (_, i) => {
     const lanes = [0, 0, 0, 0];
     for (let g = 0; g < groups; g++) {
       for (let lane = 0; lane < 4; lane++) {
@@ -48,8 +49,8 @@ export async function inPage({ plain, relaxed }) {
     }
     return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
   });
-  const prepare = (at, a, sx) => { I.set(a, at); F.set(sx, (at + n) / 4); k.interleave(at, at + n, n); };
-  const against = (got, expected, rowsOf = rows) => {
+  const prepare = (at: number, a: Int8Array, sx: Float32Array) => { I.set(a, at); F.set(sx, (at + n) / 4); k.interleave(at, at + n, n); };
+  const against = (got: (i: number) => number, expected: ArrayLike<number>, rowsOf = rows) => {
     for (let i = 0; i < rowsOf; i++) if (!Object.is(got(i), expected[i])) return `row ${i}: ${got(i)} not ${expected[i]}`;
     return null;
   };
@@ -80,18 +81,18 @@ export async function inPage({ plain, relaxed }) {
   // ---- T273: the converter's readers of the two ternary types of a GGUF (24 blocks each, high in the memory)
   const blocksOf = 24, raw = 7 << 20, wide = raw + 4096;
   const scaleBits = Array.from({ length: blocksOf }, () => ((1 + next() % 29) << 10) | (next() % 1024));  // normal, positive
-  const scaleOf = (bits) => f(2 ** ((bits >> 10) - 15) * (1 + (bits & 1023) / 1024));
-  for (const [name, size, scaleAt, valueOf] of [
+  const scaleOf = (bits: number) => f(2 ** ((bits >> 10) - 15) * (1 + (bits & 1023) / 1024));
+  for (const [name, size, scaleAt, valueOf] of ([
     // PQ2_0: value j of a block is the j-th two bits of its 32 bytes (after the scale), less one
-    ["widen_pq2_0", 34, 0, (block, j) => ((block[2 + (j >> 2)] >> (2 * (j & 3))) & 3) - 1],
+    ["widen_pq2_0", 34, 0, (block: Uint8Array, j: number) => ((block[2 + (j >> 2)] >> (2 * (j & 3))) & 3) - 1],
     // PTQ1_0: digit n of byte m in base 3, the first the most significant (the byte is ceil(256 v / 243))
-    ["widen_ptq1_0", 28, 26, (block, j) => {
-      const [byte, digit, digits] = j < 80 ? [j % 16, j >> 4, 5] : j < 120 ? [16 + (j - 80) % 8, (j - 80) >> 3, 5] : [24 + (j - 120) % 2, (j - 120) >> 1, 4];
+    ["widen_ptq1_0", 28, 26, (block: Uint8Array, j: number) => {
+      const [byte, digit] = j < 80 ? [j % 16, j >> 4, 5] : j < 120 ? [16 + (j - 80) % 8, (j - 80) >> 3, 5] : [24 + (j - 120) % 2, (j - 120) >> 1, 4];
       let left = block[byte], found = 0;
       for (let d = 0; d <= digit; d++) { left *= 3; found = left >> 8; left &= 255; }
       return found - 1;
     }],
-  ]) {
+  ] as Array<[string, number, number, (block: Uint8Array, j: number) => number]>)) {
     const data = Uint8Array.from({ length: blocksOf * size }, (_, at) => at < 256 ? at : next() & 255);
     scaleBits.forEach((bits, b) => { data[b * size + scaleAt] = bits & 255; data[b * size + scaleAt + 1] = bits >> 8; });
     const call = () => { U.set(data, raw); k[name](wide, raw, blocksOf); };
@@ -111,28 +112,28 @@ export async function inPage({ plain, relaxed }) {
 
   // ---- the ternary matrix products, to the bit
   const expected = want(a, sx);
-  const product = (name, call) => check(name, call, () => {
+  const product = (name: string, call: () => unknown) => check(name, call, () => {
     prepare(xq, a, sx);
     F.fill(-7, out / 4, out / 4 + rows);
     call();
-    return against((i) => F[out / 4 + i], expected);
+    return against((i: number) => F[out / 4 + i], expected);
   });
   prepare(xq, a, sx);
   await product("matmul_t2", () => k.mul_mat_vec_t2(out, xq, xs, w, ws, n, 0, rows, 3));
   if (r) {
-    await product("matmul_t2r", () => r.mul_mat_vec_t2(out, xq, xs, w, ws, n, 0, rows, 3));
+    await product("matmul_t2r", () => r!.mul_mat_vec_t2(out, xq, xs, w, ws, n, 0, rows, 3));
     // (T686: the sums in int16, x86's form, the same numbers)
-    await product("matmul_t2x", () => r.mul_mat_vec_t2_i16(out, xq, xs, w, ws, n, 0, rows, 3));
+    await product("matmul_t2x", () => r!.mul_mat_vec_t2_i16(out, xq, xs, w, ws, n, 0, rows, 3));
     // the tile: five tokens a frame apart (a four and one), each its own activations
     const perToken = Array.from({ length: tokens }, (_, t) => { const at = activations(t + 1); const sc = Float32Array.from({ length: ng }, () => f(1e-2 * (1 + (next() % 1000)))); return { at, sc, expected: want(at, sc) }; });
     const setUp = () => perToken.forEach(({ at, sc }, t) => prepare(frames + t * frame, at, sc));
-    for (const [name, fn] of [["matmul_t2r_tile", "mul_mat_t2"], ["matmul_t2x_tile", "mul_mat_t2_i16"]]) {
-      await check(name, () => r[fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3), () => {
+    for (const [name, fn] of [["matmul_t2r_tile", "mul_mat_t2"], ["matmul_t2x_tile", "mul_mat_t2_i16"]] as const) {
+      await check(name, () => r![fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3), () => {
         setUp();
         F.fill(-7, outs / 4, outs / 4 + tokens * 256);
-        r[fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3);
+        r![fn](outs, frames, frames + n, w, ws, n, 0, rows, tokens, 1024, frame, 3);
         for (let t = 0; t < tokens; t++) {
-          const wrong = against((i) => F[(outs + t * 1024) / 4 + i], perToken[t].expected);
+          const wrong = against((i: number) => F[(outs + t * 1024) / 4 + i], perToken[t].expected);
           if (wrong) return `token ${t} ${wrong}`;
         }
         return null;
@@ -151,9 +152,9 @@ export async function inPage({ plain, relaxed }) {
     codes7.forEach((code, j) => { U[w7 + (j >> 2)] |= code << (2 * (j & 3)); });
     const sw7 = Float32Array.from({ length: rows * groups7 }, () => (1 + (next() % 1000)) / 1024);
     new Uint16Array(memory.buffer).set(Array.from(sw7, halfOf), ws7 / 2);
-    const activations7 = (t) => Int8Array.from({ length: n7 }, (_, j) => ((next() ^ (j * 29 + t * 13)) & 255) - 128);
+    const activations7 = (t: number) => Int8Array.from({ length: n7 }, (_, j) => ((next() ^ (j * 29 + t * 13)) & 255) - 128);
     const scales7 = () => Float32Array.from({ length: ng7 }, () => f(1e-2 * (1 + (next() % 1000))));
-    const want7 = (a, sx) => Array.from({ length: rows }, (_, i) => {
+    const want7 = (a: Int8Array, sx: Float32Array) => Array.from({ length: rows }, (_, i) => {
       const lanes = [0, 0, 0, 0];
       for (let g = 0; g < groups7; g++) {
         for (let lane = 0; lane < 4; lane++) {
@@ -164,27 +165,27 @@ export async function inPage({ plain, relaxed }) {
       }
       return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
     });
-    const prepare7 = (at, a, sx) => { I.set(a, at); F.set(sx, (at + n7) / 4); k.interleave(at, at + n7, n7); };
+    const prepare7 = (at: number, a: Int8Array, sx: Float32Array) => { I.set(a, at); F.set(sx, (at + n7) / 4); k.interleave(at, at + n7, n7); };
     const a7 = activations7(0), sx7 = scales7(), expected7 = want7(a7, sx7);
-    const product7 = (name, call) => check(`${name} (7 groups a row)`, call, () => {
+    const product7 = (name: string, call: () => unknown) => check(`${name} (7 groups a row)`, call, () => {
       prepare7(xq7, a7, sx7);
       F.fill(-7, out7 / 4, out7 / 4 + rows);
       call();
-      return against((i) => F[out7 / 4 + i], expected7);
+      return against((i: number) => F[out7 / 4 + i], expected7);
     });
     prepare7(xq7, a7, sx7);
     await product7("matmul_t2", () => k.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
     if (r) {
-      await product7("matmul_t2r", () => r.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
-      await product7("matmul_t2x", () => r.mul_mat_vec_t2_i16(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
+      await product7("matmul_t2r", () => r!.mul_mat_vec_t2(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
+      await product7("matmul_t2x", () => r!.mul_mat_vec_t2_i16(out7, xq7, xs7, w7, ws7, n7, 0, rows, 3));
       const perToken7 = Array.from({ length: tokens }, (_, t) => { const at = activations7(t + 1), sc = scales7(); return { at, sc, expected: want7(at, sc) }; });
       for (const [name, fn] of [["matmul_t2r_tile", "mul_mat_t2"], ["matmul_t2x_tile", "mul_mat_t2_i16"]]) {
-        await check(`${name} (7 groups a row)`, () => r[fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3), () => {
+        await check(`${name} (7 groups a row)`, () => r![fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3), () => {
           perToken7.forEach(({ at, sc }, t) => prepare7(frames7 + t * frame, at, sc));
           F.fill(-7, outs7 / 4, outs7 / 4 + tokens * 256);
-          r[fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3);
+          r![fn](outs7, frames7, frames7 + n7, w7, ws7, n7, 0, rows, tokens, 1024, frame, 3);
           for (let t = 0; t < tokens; t++) {
-            const wrong = against((i) => F[(outs7 + t * 1024) / 4 + i], perToken7[t].expected);
+            const wrong = against((i: number) => F[(outs7 + t * 1024) / 4 + i], perToken7[t].expected);
             if (wrong) return `token ${t} ${wrong}`;
           }
           return null;
@@ -207,9 +208,9 @@ export async function inPage({ plain, relaxed }) {
     });
     const swB = Float32Array.from({ length: rows * groupsB }, () => (1 + (next() % 1000)) / 1024);
     new Uint16Array(memory.buffer).set(Array.from(swB, halfOf), wsB / 2);
-    const activationsB = (t) => Int8Array.from({ length: nB }, (_, j) => ((next() ^ (j * 23 + t * 11)) & 255) - 128);
+    const activationsB = (t: number) => Int8Array.from({ length: nB }, (_, j) => ((next() ^ (j * 23 + t * 11)) & 255) - 128);
     const scalesB = () => Float32Array.from({ length: ngB }, () => f(1e-2 * (1 + (next() % 1000))));
-    const wantB = (a, sx) => Array.from({ length: rows }, (_, i) => {
+    const wantB = (a: Int8Array, sx: Float32Array) => Array.from({ length: rows }, (_, i) => {
       const lanes = [0, 0, 0, 0];
       for (let g = 0; g < groupsB; g++) {
         for (let lane = 0; lane < 4; lane++) {
@@ -220,25 +221,25 @@ export async function inPage({ plain, relaxed }) {
       }
       return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
     });
-    const prepareB = (at, a, sx) => { I.set(a, at); F.set(sx, (at + nB) / 4); k.interleave(at, at + nB, nB); };
+    const prepareB = (at: number, a: Int8Array, sx: Float32Array) => { I.set(a, at); F.set(sx, (at + nB) / 4); k.interleave(at, at + nB, nB); };
     const aB = activationsB(0), sxB = scalesB(), expectedB = wantB(aB, sxB);
-    const productB = (name, call) => check(`${name} (7 groups a row)`, call, () => {
+    const productB = (name: string, call: () => unknown) => check(`${name} (7 groups a row)`, call, () => {
       prepareB(xqB, aB, sxB);
       F.fill(-7, outB / 4, outB / 4 + rows);
       call();
-      return against((i) => F[outB / 4 + i], expectedB);
+      return against((i: number) => F[outB / 4 + i], expectedB);
     });
     prepareB(xqB, aB, sxB);
     await productB("matmul_b1", () => k.mul_mat_vec_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
     if (r) {
-      await productB("matmul_b1r", () => r.mul_mat_vec_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
+      await productB("matmul_b1r", () => r!.mul_mat_vec_b1(outB, xqB, xsB, wB, wsB, nB, 0, rows, 2));
       const perTokenB = Array.from({ length: tokens }, (_, t) => { const at = activationsB(t + 1), sc = scalesB(); return { at, sc, expected: wantB(at, sc) }; });
       await check("matmul_b1r_tile (7 groups a row)", () => r.mul_mat_b1(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2), () => {
         perTokenB.forEach(({ at, sc }, t) => prepareB(framesB + t * frame, at, sc));
         F.fill(-7, outsB / 4, outsB / 4 + tokens * 256);
         r.mul_mat_b1(outsB, framesB, framesB + nB, wB, wsB, nB, 0, rows, tokens, 1024, frame, 2);
         for (let t = 0; t < tokens; t++) {
-          const wrong = against((i) => F[(outsB + t * 1024) / 4 + i], perTokenB[t].expected);
+          const wrong = against((i: number) => F[(outsB + t * 1024) / 4 + i], perTokenB[t].expected);
           if (wrong) return `token ${t} ${wrong}`;
         }
         return null;
@@ -287,7 +288,7 @@ export async function inPage({ plain, relaxed }) {
   // flips the result's sign bit by theirs)
   {
     const at = extra + 2097152, x = at, signs = at + 16384, out = at + 32768;
-    const butterflies = (v, from, block) => {
+    const butterflies = (v: Float32Array, from: number, block: number) => {
       for (let half = 1; half < block; half *= 2) {
         for (let i = 0; i < block; i += 2 * half) {
           for (let j = 0; j < half; j++) {
@@ -312,7 +313,7 @@ export async function inPage({ plain, relaxed }) {
         for (let b = 0; b < len; b += block) butterflies(o, b, block);
         return o.map((v, i) => (given[i] < 0 ? -v : v));
       };
-      for (const [name, kernel, wanted] of [["rotate", k.rotate, rotatedOf], ["unrotate", k.unrotate, unrotatedOf]]) {
+      for (const [name, kernel, wanted] of [["rotate", k.rotate, rotatedOf], ["unrotate", k.unrotate, unrotatedOf]] as Array<[string, (...args: number[]) => number, () => Float32Array]>) {
         const call = () => { F.set(input, x / 4); F.set(given, signs / 4); kernel(out, x, signs, len, block); };
         await check(`${name} (${count} blocks of ${block})`, call, () => {
           F.fill(-7, out / 4, out / 4 + len + 4);
@@ -333,7 +334,7 @@ export async function inPage({ plain, relaxed }) {
   // the 16s), one row of x and three, activations past ±127 / alpha and at the halves, weights of ±127 and −128
   {
     const n = 16, alpha = 2.5, unquant = f(1 / (2.5 * 81.25)), at = extra + 6291456;
-    const roundEven = (v) => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r; };
+    const roundEven = (v: number) => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 && r % 2 ? r - 1 : r; };
     for (const [k8, m] of [[385, 1], [2051, 3]]) {
       const w = at, shifts = w + ((n * k8 + 64) & ~15), bias = shifts + n * 4, x = bias + n * 4, xq = x + m * k8 * 4, out = xq + ((m * k8 + 64) & ~15);
       const weights = Int8Array.from({ length: n * k8 }, (_, j) => (j < k8 ? 127 : j < 2 * k8 ? -128 : (next() % 255) - 127));
@@ -341,7 +342,7 @@ export async function inPage({ plain, relaxed }) {
         j % 97 === 0 ? 1e6 * (j & 1 ? -1 : 1) : j % 13 === 0 ? f((((next() % 400) - 200) + 0.5) / alpha) : f(((next() % 20001) / 10000 - 1) * 80));
       const sums = Array.from({ length: n }, (_, j) => weights.subarray(j * k8, j * k8 + k8).reduce((s, v) => s + v, 0));
       const biases = Float32Array.from({ length: n }, () => f((next() % 2001) / 1000 - 1));
-      const want = [];
+      const want: number[] = [];
       for (let i = 0; i < m; i++) {
         const q = Array.from({ length: k8 }, (_, c) => Math.min(127, Math.max(-127, roundEven(f(xs[i * k8 + c] * f(alpha))))) + 127);
         for (let j = 0; j < n; j++) {
@@ -403,7 +404,7 @@ export async function inPage({ plain, relaxed }) {
     const first = Float32Array.from({ length: count }, (_, j) => (j < edges.length ? edges[j] : f(((next() % 24001) - 12000) / 1000)));
     const other = Float32Array.from({ length: count }, () => f(((next() % 8001) - 4000) / 1000));
     const call = () => { F.set(first, h1 / 4); F.set(other, h3 / 4); k.geglu_erf(out, h1, h3, count); };
-    const formula = (x) => {
+    const formula = (x: number) => {
       const z = Math.min(Math.abs(x) * 0.7071067811865476, 9), t = 1 / (1 + 0.3275911 * z);
       const half = 0.5 * t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z);
       return x * (x >= 0 ? 1 - half : half);
@@ -460,7 +461,7 @@ export async function inPage({ plain, relaxed }) {
     const query = Float32Array.from({ length: nh * hs }, () => f(((next() % 2001) / 1000 - 1) * 2));
     const keys = Float32Array.from({ length: count * hs }, () => f(((next() % 2001) / 1000 - 1) * 2));
     const values = Float32Array.from({ length: count * hs }, () => f((next() % 2001) / 1000 - 1));
-    const half = (h) => {
+    const half = (h: number) => {
       const sign = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
       return e === 0 ? sign * m * 2 ** -24 : sign * (1 + m / 1024) * 2 ** (e - 15);
     };
@@ -468,8 +469,8 @@ export async function inPage({ plain, relaxed }) {
     F.set(values, vc / 4);
     k.to_f16(kh, kc, count * hs);
     k.to_f16(vh, vc, count * hs);
-    for (const [name, kernel, K, V, read] of [["attention_capped", k.attention_capped, kc, vc, (at, i) => F[at / 4 + i]],
-      ["attention_f16_capped", k.attention_f16_capped, kh, vh, (at, i) => half(H[at / 2 + i])]]) {
+    for (const [name, kernel, K, V, read] of [["attention_capped", k.attention_capped, kc, vc, (at: number, i: number) => F[at / 4 + i]],
+      ["attention_f16_capped", k.attention_f16_capped, kh, vh, (at: number, i: number) => half(H[at / 2 + i])]] as Array<[string, (...args: number[]) => number, number, number, (at: number, i: number) => number]>) {
       const call = () => { F.set(query, q / 4); kernel(out, q, K, V, att, count - 1, nh, 1, hs, 0, nh, cap); };
       call();
       const first = Uint32Array.from(new Uint32Array(memory.buffer, out, nh * hs));
@@ -509,7 +510,7 @@ export async function inPage({ plain, relaxed }) {
     for (const j of high) values[j] = 6;
     for (const j of equal) values[j] = 4;
     const order = [...high.sort((a, b) => a - b), ...equal.sort((a, b) => a - b)];
-    const cases = [];
+    const cases: Array<{ topk: number; random: number; token: number }> = [];
     for (const topk of [...Array(order.length + 1).keys()].slice(1).concat(0)) {
       const kept = topk ? order.slice(0, topk) : order, weights = kept.map((j) => Math.exp(values[j] - 6)), total = weights.reduce((a, b) => a + b, 0);
       let before = 0;
@@ -539,14 +540,14 @@ export async function inPage({ plain, relaxed }) {
     const at = extra + 3145728 + 65536, vocab = 64, logits = at, tokens = at + 1024, breaking = at + 4096, repeats = at + 5120, longest = at + 8192;
     let power = 1;
     for (let e = 0; e < 158; e++) power *= f(1.75);
-    const cases = [
+    const cases: Array<{ written: number[]; breakers: number[]; multiplier: number; base: number; allowed: number; most: number; penalties: Record<number, number> }> = [
       { written: [5, 6, 7, 8, 5, 6, 7, 9, 5, 6, 7], breakers: [], multiplier: 1, base: 2, allowed: 2, most: 128, penalties: { 8: 2, 9: 2 } },
       { written: [5, 6, 7, 8, 5, 6, 7, 9, 5, 6, 7], breakers: [8], multiplier: 1, base: 2, allowed: 2, most: 128, penalties: { 9: 2 } },
       { written: [1, 2, 3, 1, 2, 3], breakers: [], multiplier: 1, base: 1e30, allowed: 0, most: 1, penalties: { 1: f(1e30), 2: 1, 3: 1 } },
       { written: Array.from({ length: 300 }, (_, i) => 1 + (i % 3)), breakers: [], multiplier: 0.8, base: 1.75, allowed: 2, most: 158, penalties: { 1: f(f(0.8) * power) } },
     ];
     const plainLogits = Float32Array.from({ length: vocab }, (_, j) => f((j % 7) - 3.25));
-    const run = (one) => {
+    const run = (one: typeof cases[number]) => {
       F.set(plainLogits, logits / 4);
       N.set(one.written, tokens / 4);
       U.fill(0, breaking, breaking + vocab);
@@ -570,7 +571,7 @@ export async function inPage({ plain, relaxed }) {
     const x = extra + 262144, q = x + n * 4 + 64, s = q + n + 64;
     const v = Float32Array.from({ length: n }, () => ((next() % 2001) - 1000) / 250);
     F.set(v, x / 4);
-    for (const [name, bias] of [["quantize_x", 0], ["quantize_x (bias 64)", 64]]) {
+    for (const [name, bias] of [["quantize_x", 0], ["quantize_x (bias 64)", 64]] as const) {
       await check(name, () => k.quantize_x(q, s, x, n, bias), () => {
         k.quantize_x(q, s, x, n, bias);
         let bad = 0;
@@ -593,7 +594,7 @@ export async function inPage({ plain, relaxed }) {
     const m = extra + 524288, ms = m + rows * n + 64, mc = ms + rows * ng * 4 + 64, o = mc + rows * ng * 4 + 64;
     for (let i = 0; i < rows * n; i++) I[m + i] = (next() % 255) - 127;
     for (let g = 0; g < rows * ng; g++) F[ms / 4 + g] = f(1e-3 * (1 + (next() % 100)));
-    const exact = (bias) => {  // float64 sums of what the kernels' integers and scales say
+    const exact = (bias: number) => {  // float64 sums of what the kernels' integers and scales say
       const outRows = [];
       for (let i = 0; i < rows; i++) {
         let sum = 0;
@@ -606,7 +607,7 @@ export async function inPage({ plain, relaxed }) {
       }
       return outRows;
     };
-    const close = (got, wanted) => {
+    const close = (got: (i: number) => number, wanted: number[]) => {
       const most = wanted.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
       for (let i = 0; i < rows; i++) if (!(Math.abs(got(i) - wanted[i]) <= 3e-6 * most)) return `row ${i}: ${got(i)} not ${wanted[i]}`;
       return null;
@@ -615,7 +616,7 @@ export async function inPage({ plain, relaxed }) {
     await check("matmul_q8", () => k.mul_mat_vec_q8(o, q, s, m, ms, n, 0, rows), () => {
       F.fill(-7, o / 4, o / 4 + rows);
       k.mul_mat_vec_q8(o, q, s, m, ms, n, 0, rows);
-      return close((i) => F[o / 4 + i], exact(0));
+      return close((i: number) => F[o / 4 + i], exact(0));
     });
     // T314: matmul_q8f, the same matrix by the activations as they are (the first position's), to the bit: each product a
     // float32, (p0 + p1) + (p2 + p3) a lane of each half of a group, the halves added, times the group's scale into the
@@ -623,9 +624,9 @@ export async function inPage({ plain, relaxed }) {
     const unrounded = Array.from({ length: rows }, (_, i) => {
       const lanes = [0, 0, 0, 0];
       for (let g = 0; g < ng; g++) {
-        const p = (j) => f(I[m + i * n + g * 32 + j] * v[g * 32 + j]);
+        const p = (j: number) => f(I[m + i * n + g * 32 + j] * v[g * 32 + j]);
         for (let lane = 0; lane < 4; lane++) {
-          const half = (h) => f(f(p(h + lane) + p(h + 4 + lane)) + f(p(h + 8 + lane) + p(h + 12 + lane)));
+          const half = (h: number) => f(f(p(h + lane) + p(h + 4 + lane)) + f(p(h + 8 + lane) + p(h + 12 + lane)));
           lanes[lane] = f(lanes[lane] + f(f(half(0) + half(16)) * F[ms / 4 + i * ng + g]));
         }
       }
@@ -634,7 +635,7 @@ export async function inPage({ plain, relaxed }) {
     await check("matmul_q8f", () => k.mul_mat_vec_q8_f32(o, x, m, ms, n, 0, rows), () => {
       F.fill(-7, o / 4, o / 4 + rows);
       k.mul_mat_vec_q8_f32(o, x, m, ms, n, 0, rows);
-      return against((i) => F[o / 4 + i], unrounded);
+      return against((i: number) => F[o / 4 + i], unrounded);
     });
     if (r) {
       k.quantize_x(q, s, x, n, 64);
@@ -643,22 +644,22 @@ export async function inPage({ plain, relaxed }) {
         for (let j = 0; j < 32; j++) sum += I[m + g * 32 + j];
         N[mc / 4 + g] = -64 * sum;
       }
-      await check("matmul_q8r", () => r.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows), () => {
+      await check("matmul_q8r", () => r!.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows), () => {
         F.fill(-7, o / 4, o / 4 + rows);
-        r.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows);
-        return close((i) => F[o / 4 + i], exact(64));
+        r!.mul_mat_vec_q8(o, q, s, m, ms, mc, n, 0, rows);
+        return close((i: number) => F[o / 4 + i], exact(64));
       });
     }
 
     // ---- int6 (what a Safari holds a large model in): quantize6_x's bytes and scales, and matmul_q6 on weights packed as pack6
     // does (24 bytes a group: the low nibbles of values j and j + 16 in byte j, the top bits of k, k + 8, k + 16, k + 24 in byte 16 + k)
-    const sixOf = (value, inverse) => {
+    const sixOf = (value: number, inverse: number) => {
       const t = f(value * inverse);
       let rounded = Math.round(t);
       if (Math.abs(t % 1) === 0.5) rounded = 2 * Math.round(t / 2);
       return Math.max(-32, Math.min(31, rounded));
     };
-    const packSix = (six) => {  // 32 values of -32..31 -> 24 bytes
+    const packSix = (six: number[]) => {  // 32 values of -32..31 -> 24 bytes
       const b = six.map((value) => value & 63), out6 = new Uint8Array(24);
       for (let j = 0; j < 16; j++) out6[j] = (b[j] & 15) | ((b[j + 16] & 15) << 4);
       for (let kk = 0; kk < 8; kk++) out6[16 + kk] = (b[kk] >> 4) | ((b[kk + 8] >> 4) << 2) | ((b[kk + 16] >> 4) << 4) | ((b[kk + 24] >> 4) << 6);
@@ -682,7 +683,7 @@ export async function inPage({ plain, relaxed }) {
     const six = Array.from({ length: rows * ng }, () => Array.from({ length: 32 }, () => (next() % 64) - 32));
     six.forEach((group, g) => U.set(packSix(group), m6 + g * 24));
     for (let g = 0; g < rows * ng; g++) F[m6s / 4 + g] = f(1e-3 * (1 + (next() % 100)));
-    const exactSix = (bias) => Array.from({ length: rows }, (_, i) => {
+    const exactSix = (bias: number) => Array.from({ length: rows }, (_, i) => {
       let sum = 0;
       for (let g = 0; g < ng; g++) {
         let dot = 0;
@@ -695,15 +696,15 @@ export async function inPage({ plain, relaxed }) {
     await check("matmul_q6", () => k.mul_mat_vec_q6(o6, q, s, m6, m6s, n, 0, rows), () => {
       F.fill(-7, o6 / 4, o6 / 4 + rows);
       k.mul_mat_vec_q6(o6, q, s, m6, m6s, n, 0, rows);
-      return close((i) => F[o6 / 4 + i], exactSix(0));
+      return close((i: number) => F[o6 / 4 + i], exactSix(0));
     });
     if (r) {
       k.quantize_x(q, s, x, n, 64);
       k.six_sums(m6c, m6, rows * ng);
-      await check("matmul_q6r", () => r.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows), () => {
+      await check("matmul_q6r", () => r!.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows), () => {
         F.fill(-7, o6 / 4, o6 / 4 + rows);
-        r.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows);
-        return close((i) => F[o6 / 4 + i], exactSix(64));
+        r!.mul_mat_vec_q6(o6, q, s, m6, m6s, m6c, n, 0, rows);
+        return close((i: number) => F[o6 / 4 + i], exactSix(64));
       });
     }
   }

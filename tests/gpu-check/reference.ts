@@ -225,13 +225,14 @@ const TEXTS = {
 };
 // NumPy's answers for one model and its case (caseOf, below): a made-up model's name, <prefix>.json, or a model of
 // src/models.ts. language (T334.5): the text of a <prefix>.json's prompt, one of TEXTS (gpu-check --text)
-function referenceCase(py, directory, id, language = "english") {
-  if (!TEXTS[language]) throw new Error(`no text ${JSON.stringify(language)}: ${Object.keys(TEXTS).join(" or ")}`);
+function referenceCase(py: any, directory: string, id: string, language = "english") {
+  if (!(TEXTS as Record<string, string>)[language]) throw new Error(`no text ${JSON.stringify(language)}: ${Object.keys(TEXTS).join(" or ")}`);
   let options, text, run = {};
   const began = performance.now();
-  if (SYNTHETIC[id]) {
-    const [form, engineOptions] = SYNTHETIC[id];
-    run = SYNTHETIC[id][2] ?? {};
+  const synth = (SYNTHETIC as Record<string, any>)[id];
+  if (synth) {
+    const [form, engineOptions] = synth;
+    run = synth[2] ?? {};
     py.globals.set("FORM", py.toPy(form));
     py.runPython(`data, vocabulary = made_up.quantized(**FORM)`);
     options = { dtype: "int8", ...engineOptions };
@@ -240,7 +241,7 @@ function referenceCase(py, directory, id, language = "english") {
     // GB, which with the file's copies went past Pyodide's 4 GB and a 7.5 GB scope of the development machine
     const prefix = id.slice(0, -".json".length);
     options = JSON.parse(fs.readFileSync(id, "utf8"));
-    text = TEXTS[language].repeat(3);
+    text = (TEXTS as Record<string, string>)[language].repeat(3);
     const native = spawnSync(process.env.PYTHON ?? "python3", ["-c", `import sys, json\nsys.path.insert(0, ${JSON.stringify(sources())})\n${PYTHON}
 import mmap
 # (T334.5: the checkpoint mapped, not read: the real E2B's is 5.2 GB, whose pages the runner can let go and read again)
@@ -284,13 +285,13 @@ function cpuName() {
 // the plan forward.js gets from Python (the vocabulary in Pyodide's globals), recorded: Llama(backend=) with a start()
 // that keeps it, and the case the browser runs. checkpoint: its bytes, or (T334.5) the file that holds them, read a
 // stretch at a time and served from where it is
-function caseOf(py, directory, id, options, reference, checkpoint) {
+function caseOf(py: any, directory: string, id: string, options: Record<string, any>, reference: any, checkpoint: Uint8Array | string) {
   const began = performance.now();
-  let plan;
+  let plan: any;
   const fd = typeof checkpoint === "string" ? fs.openSync(checkpoint, "r") : null;
   const size = fd === null ? checkpoint.length : fs.fstatSync(fd).size;
-  const read = (offset, length) => {
-    if (fd === null) return checkpoint.slice(offset, offset + length);
+  const read = (offset: number, length: number) => {
+    if (fd === null) return (checkpoint as Uint8Array).slice(offset, offset + length);
     const out = new Uint8Array(length);
     // (T334.5's review: readSync reads less than asked near 2 GiB and says so only by its count)
     const got = fs.readSync(fd, out, 0, length, offset);
@@ -301,7 +302,7 @@ function caseOf(py, directory, id, options, reference, checkpoint) {
   py.globals.set("recorder", {
     size,
     read,
-    start: (given) => {
+    start: (given: any) => {
       plan = given.toJs({ dict_converter: Object.fromEntries });
       return { backend: "recorded", bind() {}, forward() {}, release() {} };
     },
@@ -319,7 +320,7 @@ function caseOf(py, directory, id, options, reference, checkpoint) {
     py.globals.set("HEADER", py.toPy([...new Int32Array(read(0, 28).buffer)]));
     places = py.runPython(`external_tensors(HEADER, OPTIONS["dtype"], OPTIONS)`).toJs({ dict_converter: Object.fromEntries });
   }
-  for (const [name, value] of Object.entries(plan.derived)) plan.derived[name] = Buffer.from(value).toString("base64");
+  for (const [name, value] of Object.entries(plan.derived)) plan.derived[name] = Buffer.from(value as Uint8Array).toString("base64");
   const name = path.basename(id), file = fd === null ? path.join(directory, `${name}.bin`) : checkpoint;
   if (fd === null) fs.writeFileSync(file, checkpoint);
   else fs.closeSync(fd);

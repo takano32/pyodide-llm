@@ -26,22 +26,21 @@ const { plansOf, planOf, FORM, empty } = plans(new URL("../..", import.meta.url)
 
 const PAGE = 65536;
 const [p] = plansOf([{ header: [64, 128, 2, 4, 4, 100, 128], form: FORM, dtype: "int8" }]);
-const plan = planOf(p);
 console.info = () => {};
 console.warn = () => {};
 
 /** An engine of the made-up model and what stands beside it. direct: on the GPU alone */
-function made(direct, plan = planOf(p), size = p.size, gpuForce = {}) {
+function made(direct: boolean, plan = planOf(p), size = p.size, gpuForce: Record<string, any> = {}) {
   const memory = new WebAssembly.Memory({ initial: Math.ceil((CONTROL_BYTES + size) / PAGE) + 64, maximum: Math.ceil((CONTROL_BYTES + size) / PAGE) + 64, shared: true });
   const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
-  const beside = { ctl, spawned: 0, ended: 0, kernels: 0, lost: [] };
-  const spawn = (data) => {
+  const beside: { ctl: Int32Array; spawned: number; ended: number; kernels: number; lost: string[]; started?: any; posted?: any } = { ctl, spawned: 0, ended: 0, kernels: 0, lost: [] };
+  const spawn = (data: unknown) => {
     beside.spawned += 1;
     beside.started = data;
     return Promise.resolve({ terminate() { beside.ended += 1; } });
   };
   // the GPU's worker: ready as soon as it is started (with a generation's steps), and every request answered at once
-  const { factory: gpu, posted } = workers({ answer: endedThen((data, worker) => {
+  const { factory: gpu, posted } = workers({ answer: endedThen((data: any, worker: any) => {
     if (data.type === "start") {
       queueMicrotask(() => worker.say(READY({ blocks: [{ count: 16, ms: 1 }, { count: 64, ms: 2 }], tokens: { form: "fused", attention: "vec", ms: 1, forms: [] } })));
     } else {
@@ -55,10 +54,10 @@ function made(direct, plan = planOf(p), size = p.size, gpuForce = {}) {
   // (finite_f16 says yes: what the GPU wrote back is looked at by that kernel, and a stand-in that writes nothing wrote zeros)
   const wrap = () => new Proxy({}, { get: (_, name) => () => { beside.kernels += 1; return name === "finite_f16" ? 1 : 0; } });
   const engine = createForward({ memory, base: CONTROL_BYTES, size, kernels: { plain: empty, relaxed: empty, wide: false }, plan, spawn, gpu, wrap, gpuForce,
-    direct: direct ? { onLost: (why) => beside.lost.push(why) } : undefined });
+    direct: direct ? { onLost: (why: string) => beside.lost.push(why) } : undefined });
   return { engine, beside };
 }
-const tokens = (count) => Array.from({ length: count }, (_, i) => i % 100);
+const tokens = (count: number) => Array.from({ length: count }, (_, i) => i % 100);
 
 // ---- the model on the GPU alone
 {
@@ -66,21 +65,21 @@ const tokens = (count) => Array.from({ length: count }, (_, i) => i % 100);
   assert.equal(await engine.gpu, "prompts and answers on WebGPU");
   assert.equal(beside.posted[0].plan.direct, true, "the GPU's worker is started for a model it alone holds");
   beside.kernels = 0;
-  const chosen = [];
+  const chosen: number[] = [];
   assert.equal(await engine.setThreads(4), 1, "a count asked for: one");
-  assert.equal(await engine.findThreads({ from: 8, remembered: 4, chose: (count) => chosen.push(count) }), 1, "a count searched for: one");
+  assert.equal(await engine.findThreads({ from: 8, remembered: 4, chose: (count: number) => chosen.push(count) }), 1, "a count searched for: one");
   engine.newGeneration();
   assert.deepEqual([engine.threads, engine.searching, engine.lostThreads, beside.spawned, chosen], [1, false, false, 0, []], "no software thread is started for a model on the GPU alone");
   assert.deepEqual([engine.promptBlock, engine.tokenBlock], [GPU_BLOCK, GPU_TOKENS]);
   engine.forwardMany(tokens(100), 0);
-  const blocks = beside.posted.filter((data) => data.type === "prompt");
-  assert.deepEqual(blocks.map(({ count, pos, tokens: handed }) => [count, pos, handed.length]), [[64, 0, 64], [36, 64, 36]], "a prompt's blocks go to the GPU, the tokens themselves");
+  const blocks = beside.posted.filter((data: any) => data.type === "prompt");
+  assert.deepEqual(blocks.map(({ count, pos, tokens: handed }: any) => [count, pos, handed.length]), [[64, 0, 64], [36, 64, 36]], "a prompt's blocks go to the GPU, the tokens themselves");
   assert.deepEqual(engine.generateMany(5, 100, [1, 2], 2, 4, 0, 0.9, 1, [], []), [10, 11, 12, 13], "and a generation's steps");
   assert.deepEqual([engine.gpuTokens, engine.gpuSampled, beside.kernels], [100, 4, 0], "nothing of them runs on the CPU's kernels");
   // T680: a token forced after the steps (generate()'s closing mark of a thought at its budget) is a block of one, which
   // goes to the GPU from where its steps left off; and the steps go on after it
   engine.forwardMany([13], 104);
-  const one = beside.posted.filter((data) => data.type === "prompt").at(-1);
+  const one = beside.posted.filter((data: any) => data.type === "prompt").at(-1);
   assert.deepEqual([one.count, one.pos, one.tokens], [1, 104, [13]], "a forced token after the steps goes to the GPU as a block of one");
   assert.deepEqual(engine.generateMany(13, 105, [1, 2], 2, 4, 0, 0.9, 1, [], []), [10, 11, 12, 13], "and the steps go on after it");
   assert.deepEqual([engine.gpuTokens, engine.gpuSampled, beside.kernels, beside.lost], [101, 8, 0, []], "nothing of it runs on the CPU's kernels");
@@ -109,9 +108,9 @@ console.log("ok: T450, an engine on the GPU alone starts no software thread what
   const memory = new WebAssembly.Memory({ initial: Math.ceil((CONTROL_BYTES + g.size) / PAGE) + 64, maximum: Math.ceil((CONTROL_BYTES + g.size) / PAGE) + 64, shared: true });
   const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
   // (a value of position, layer and column: integers under 2048, which a float16 holds; a value's the negative)
-  const key = (pos, l, i) => pos + 64 * l + 192 * (i % 10);
-  const half = (value) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
-  const { factory: gpu, posted } = workers({ answer: endedThen((data, worker) => {
+  const key = (pos: number, l: number, i: number) => pos + 64 * l + 192 * (i % 10);
+  const half = (value: number) => { const view = new DataView(new ArrayBuffer(2)); view.setFloat16(0, value, true); return view.getUint16(0, true); };
+  const { factory: gpu, posted } = workers({ answer: endedThen((data: any, worker: any) => {
     if (data.type === "start") {
       queueMicrotask(() => worker.say(READY({ blocks: [{ count: 16, ms: 1 }, { count: 64, ms: 2 }], tokens: { form: "fused", attention: "vec", ms: 1, forms: [] } })));
       return;
@@ -139,7 +138,7 @@ console.log("ok: T450, an engine on the GPU alone starts no software thread what
   engine.newGeneration();
   engine.forwardMany(tokens(48), 0);
   engine.forwardMany(tokens(10), 48);
-  assert.deepEqual(posted.filter((data) => data.type === "prompt").map(({ pos, count }) => [pos, count]), [[0, 48], [48, 10]], "the two blocks went to the GPU");
+  assert.deepEqual(posted.filter((data: any) => data.type === "prompt").map(({ pos, count }: any) => [pos, count]), [[0, 48], [48, 10]], "the two blocks went to the GPU");
   // through the cache's reader: the last 24 positions of the local layers, every position of the last
   const { keys, values } = engine.keysAndValues(0, 58);
   for (let l = 0; l < layers; l++) {
@@ -152,9 +151,9 @@ console.log("ok: T450, an engine on the GPU alone starts no software thread what
   }
   // and where a step's request says the rings are: both copies of every position the ring holds
   engine.generateMany(5, 58, [1, 2], 2, 4, 0, 0.9, 1, [], []);
-  const asked = posted.filter((data) => data.type === "tokens").at(-1).cache;
-  assert.deepEqual([asked.places.map((place) => place.ring), asked.half], [[ring, ring, 0], true], "the local layers' rings, of 24, of float16s");
-  const read = (at) => (asked.half ? new Uint16Array(memory.buffer, at, kvDim) : new Float32Array(memory.buffer, at, kvDim));
+  const asked = posted.filter((data: any) => data.type === "tokens").at(-1).cache;
+  assert.deepEqual([asked.places.map((place: any) => place.ring), asked.half], [[ring, ring, 0], true], "the local layers' rings, of 24, of float16s");
+  const read = (at: number) => (asked.half ? new Uint16Array(memory.buffer, at, kvDim) : new Float32Array(memory.buffer, at, kvDim));
   // (after the four steps, positions 58 to 61: the ring's last 24 positions are 38 to 61)
   for (const l of [0, 1]) {
     const place = asked.places[l];
@@ -197,7 +196,7 @@ console.log("ok: the same model in the memory starts the threads it is asked for
 {
   const header = [64, 128, 2, 4, 4, 100, 128];
   const models = plansOf([{}, { arch: "gpt2" }, { arch: "neox" }].map((form) => ({ header, form: { ...FORM, ...form }, dtype: "int8" })));
-  const told = [];
+  const told: any[] = [];
   for (const placed of models) {
     const { engine, beside } = made(false, planOf(placed), placed.size);
     await engine.gpu;
@@ -217,7 +216,7 @@ console.log("ok: the same model in the memory starts the threads it is asked for
     assert.deepEqual([odd.beside.posted.length, odd.engine.gpuWhyNot], [0, "this pair of norms and FFN is not on the GPU yet"]);
     assert.equal(await odd.engine.release(), true);
   }
-  const still = made(false, { ...planOf(llama), layers: planOf(llama).layers.map((layer) => ({ ...layer, rope: false })) }, llama.size);
+  const still = made(false, { ...planOf(llama), layers: planOf(llama).layers.map((layer: any) => ({ ...layer, rope: false })) }, llama.size);
   await still.engine.gpu;
   assert.equal(still.beside.posted[0].plan.turned, 0, "a model RoPE turns no layer of: no value of a head is turned on the GPU");
   assert.equal(await still.engine.release(), true);
@@ -237,13 +236,13 @@ console.log("ok: T375.2, the GPU's worker is told how much of a head RoPE turns 
   engine.generateMany(5, 20, [1, 2], 2, 4, 0, 0.9, 1, [], []);
   engine.forwardMany(tokens(80), 24);
   engine.generateMany(5, 104, [1, 2], 2, 4, 0, 0.9, 1, [], []);
-  const [first, last] = beside.posted.filter((data) => data.type === "tokens").map(({ cache }) => cache);
+  const [first, last] = beside.posted.filter((data: any) => data.type === "tokens").map(({ cache }: any) => cache);
   assert.ok(first && last, "the steps were asked of the GPU twice, with the cache's places");
   // (T261.4.2: each layer's place, its block a capacity of positions after the one before it)
-  const layers = 2, capacityOf = ({ places: [one, two] }) => (two.keys - one.keys) / one.row;
+  const layers = 2, capacityOf = ({ places: [one, two] }: { places: [any, any] }) => (two.keys - one.keys) / one.row;
   assert.equal(capacityOf(first), 32, "the cache had grown to twice its start");
   assert.equal(capacityOf(last), 128, "and to the context after the larger prompt");
-  assert.deepEqual(last.places.map((place) => place.ring), [0, 0], "no layer's is a ring");
+  assert.deepEqual(last.places.map((place: any) => place.ring), [0, 0], "no layer's is a ring");
   assert.equal(last.places[0].values, last.places[0].keys + layers * capacityOf(last) * last.places[0].row, "the values begin where the keys end, at the capacity the GPU is told");
   assert.notEqual(last.places[0].values, first.places[0].values, "the values moved as the cache grew, and the GPU is told where they are now");
   assert.ok(last.places[0].keys > Math.max(started.staging, started.rows, started.tokens.ids), "the cache is placed after what the GPU answers into, where it can grow");
@@ -286,7 +285,7 @@ console.log("ok: T486, an engine of float32 weights on the GPU alone says which 
   for (const rows of [undefined, () => {}]) {
     const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
     const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
-    const { factory: gpu } = workers({ answer: endedThen((data, worker) => {
+    const { factory: gpu } = workers({ answer: endedThen((data: any, worker: any) => {
       if (data.type === "start") queueMicrotask(() => worker.say(READY({ blocks: [{ count: 16, ms: 1 }, { count: 64, ms: 2 }], tokens: { form: "fused", attention: "vec", ms: 1, forms: [] } })));
       else {
         Atomics.store(ctl, GPU_FAILED, 0);
@@ -295,14 +294,14 @@ console.log("ok: T486, an engine of float32 weights on the GPU alone says which 
     }) });
     const plan = planOf(g), was = plan.tensors;
     assert.ok(was.per_layer_table, "the made-up Gemma 4 has a table of every layer's inputs");
-    const direct = { stored: g.size + SHIFT, size: g.size, place: (offset) => offset + SHIFT, rows, layerWeights: 0, cpu: undefined, usage: { prompt: 1, written: 1 } };
+    const direct = { stored: g.size + SHIFT, size: g.size, place: (offset: number) => offset + SHIFT, rows, layerWeights: 0, cpu: undefined, usage: { prompt: 1, written: 1 } };
     const outside = external({ memory, base: CONTROL_BYTES, size: g.size, kernels: { plain: empty, relaxed: empty, wide: false },
       spawn: () => Promise.resolve({ terminate() {} }), gpu, direct });
     const engine = outside.start(plan);
     const now = plan.tensors, said = rows ? "kept in the file (direct.rows)" : "in the memory";
     assert.equal(now.per_layer_table.offset, rows ? was.per_layer_table.offset : was.per_layer_table.offset + SHIFT, `the table ${said}: its offset`);
     assert.equal(now.per_layer_table.scales, rows ? was.per_layer_table.scales : was.per_layer_table.scales + SHIFT, `the table ${said}: its scales`);
-    for (const [name, t] of Object.entries(was)) {
+    for (const [name, t] of Object.entries(was) as [string, any][]) {
       if (name === "per_layer_table") continue;
       assert.equal(now[name].offset, GPU_ALONE.includes(name) ? t.offset : t.offset + SHIFT, `${name}, the table ${said}`);
     }

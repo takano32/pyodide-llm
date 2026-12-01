@@ -1,11 +1,11 @@
 // gpu-worker-parts/weights.ts (T742): split from tests/gpu/gpu-worker-parts-check.ts.
-import { HIDDEN, HEADS, KV_HEADS, HEAD, LAYERS, BATCH, CONTEXT, GROUP, KV_DIM, KV_ROW, ADD, COPY_DST, COPY_SRC, DIM, FLASH_Q_TILE, HEAD_NORM, QUANTIZE, Q_DIM, RMSNORM, ROPE, SIZES, STORAGE, SWIGLU, assert, bindLayers, block, closed, device_, end, getClosed, grow, handed, held, keysIn, openDevice, planned, posted, prepare, prompt, random, roomFor, routed, runtimeUrl, same, standIn, tablesOn, unwritten, upload, uploadLayers } from "./shared.ts";
+import { HIDDEN, LAYERS, GROUP, KV_DIM, COPY_DST, COPY_SRC, DIM, Q_DIM, SIZES, STORAGE, assert, device_, handed, openDevice, planned, random, routed, runtimeUrl, same, standIn, tablesOn, unwritten, upload, uploadLayers } from "./shared.ts";
 
 export async function run_weights() {
 // ---- device.js: the record it makes, and what it is told
 {
-  const refused = standIn({ fallback: true }), said = [];
-  assert.equal(await openDevice({ force: {}, matrices: {} }, (why) => { said.push(why); }), undefined);
+  const refused = standIn({ fallback: true }), said: string[] = [];
+  assert.equal(await openDevice({ force: {}, matrices: {} }, (why: string) => { said.push(why); }), undefined);
   assert.deepEqual(said, ["a fallback adapter: the CPU in the GPU's place"]);
   assert.equal(refused.calls.length, 0, "nothing is made on an adapter that is refused");
   assert.equal(device_.model, null, "and there is no record of a model");
@@ -15,13 +15,13 @@ export async function run_weights() {
 // stand-in that is fired by hand
 {
   const { within, isLate } = device_;
-  const real = globalThis.setTimeout, timers = [];
-  globalThis.setTimeout = (callback, ms) => { timers.push([callback, ms]); return timers.length; };
+  const real = globalThis.setTimeout, timers: Array<[() => void, number]> = [];
+  (globalThis as any).setTimeout = (callback: () => void, ms: number) => { timers.push([callback, ms]); return timers.length; };
   try {
     const late = within(new Promise(() => {}), "compiling a form");
     assert.deepEqual([timers.length, timers[0][1]], [1, 180000], "a step is given 180 s");
     timers[0][0]();
-    const error = await late.then(() => undefined, (one) => one);
+    const error = await late.then(() => undefined, (one: unknown) => one as Error);
     assert.deepEqual([isLate(error), error.name, error.message], [true, "Error", "compiling a form took more than 180 s"], "what is thrown is late, and says it by its sentence alone");
     for (const other of [new Error("compiling a form took more than 180 s"), new TypeError("a shader is wrong"), Object.assign(new Error("x"), { late: true }), undefined, null, "late"]) {
       assert.equal(isLate(other), false, `${String(other)} is none that took too long`);
@@ -57,8 +57,8 @@ handed(memory, plan);
 {
   // (T642.3's review: features.subgroups is the device's feature and WGSL's subgroup_id together, features.packed WGSL's packed dot
   // alone; one of the two without the other is no subgroups, which the attention's forms and a token's would otherwise choose)
-  for (const [device, id, subgroups] of [[true, true, true], [true, false, false], [false, true, false]]) {
-    const there = standIn({ language: [...(id ? ["subgroup_id"] : []), "packed_4x8_integer_dot_product"] });
+  for (const [device, id, subgroups] of [[true, true, true], [true, false, false], [false, true, false]] as const) {
+    const there = standIn({ language: [...(id ? ["subgroup_id"] : []), "packed_4x8_integer_dot_product"] } as any);
     if (device) there.device.features.add("subgroups");
     const opened = await openDevice(plan);
     assert.deepEqual(opened.features, { half: false, shuffles: device, subgroups, packed: true }, `the device ${device ? "has" : "lacks"} subgroups and WGSL ${id ? "has" : "lacks"} subgroup_id: subgroups ${subgroups}`);
@@ -84,7 +84,7 @@ const up = await upload(m);
   assert.deepEqual(Object.keys(W).sort(), ["angleTable", "finalBias", "finalNorm", "joined", "localAngleTable", "matrices", "partial", "positions", "routes", "signs", "tables", "together", "unjoined", "vectors", "widen"]);
   let expected = 0;
   for (const [name, [rows, n]] of Object.entries(SIZES)) {
-    assert.deepEqual(W.matrices[name].pieces.map((piece) => [piece.first, piece.rows]), [[0, rows]], `${name} is one piece where it fits a buffer`);
+    assert.deepEqual(W.matrices[name].pieces.map((piece: any) => [piece.first, piece.rows]), [[0, rows]], `${name} is one piece where it fits a buffer`);
     for (let l = 0; l < LAYERS; l++) {
       const [values, scales] = W.matrices[name].pieces[0].layers[l], [valuesAt, scalesAt] = plan.matrices[name].layers[l];
       assert.ok(same(values.data.subarray(0, rows * n), new Uint8Array(memory.buffer, valuesAt, rows * n)), `${name} of layer ${l}: its values as the memory holds them`);
@@ -102,7 +102,7 @@ const up = await upload(m);
   assert.equal(W.together, null, "no layer joined where no token goes on the GPU");
   assert.equal(W.unjoined, null);
   assert.equal(W.tables, null);
-  assert.ok(m.owned.length >= 2 * LAYERS * 7 + 2 && m.owned.every((buffer) => !buffer.destroyed), "the buffers are the model's own, for end()");
+  assert.ok(m.owned.length >= 2 * LAYERS * 7 + 2 && m.owned.every((buffer: any) => !buffer.destroyed), "the buffers are the model's own, for end()");
 }
 // a matrix past a buffer: in pieces of whole rows, each from its rows of the memory
 {
@@ -114,8 +114,8 @@ const up = await upload(m);
   handed(wideMemory, wide);
   await uploadLayers(pieces);
   // (a piece's first row is where the device binds its part of the output: a multiple of 256 / 4 rows)
-  assert.deepEqual(pieces.weights.matrices.w1.pieces.map((piece) => [piece.first, piece.rows]), [[0, 64], [64, 64], [128, 32]], "w1's 160 rows of 32 bytes in pieces of 2048 bytes");
-  assert.deepEqual(pieces.weights.matrices.wq.pieces.map((piece) => [piece.first, piece.rows]), [[0, Q_DIM]], "and a matrix that fits is one");
+  assert.deepEqual(pieces.weights.matrices.w1.pieces.map((piece: any) => [piece.first, piece.rows]), [[0, 64], [64, 64], [128, 32]], "w1's 160 rows of 32 bytes in pieces of 2048 bytes");
+  assert.deepEqual(pieces.weights.matrices.wq.pieces.map((piece: any) => [piece.first, piece.rows]), [[0, Q_DIM]], "and a matrix that fits is one");
   for (const { first, rows, layers } of pieces.weights.matrices.w1.pieces) {
     const [values, scales] = layers[1], [valuesAt, scalesAt] = wide.matrices.w1.layers[1];
     assert.ok(same(values.data.subarray(0, rows * DIM), new Uint8Array(wideMemory.buffer, valuesAt + first * DIM, rows * DIM)), `the piece from row ${first}: its rows' values`);
@@ -139,14 +139,14 @@ const up = await upload(m);
 // (one a kind's gpu.matrices on the CPU's side would put on the GPU and its roles left out)
 {
   const { GPU_KINDS } = await import(runtimeUrl("gpu/kinds.js"));
-  const ownOf = (kind) => Object.entries(GPU_KINDS[kind].matrices({ matrices: { wg: {} } })).flatMap(([role, names]) => (role === "qkv" ? [] : names));
+  const ownOf = (kind: string) => Object.entries(GPU_KINDS[kind].matrices({ matrices: { wg: {} } })).flatMap(([role, names]) => (role === "qkv" ? [] : names as string[]));
   const unrolled = Object.fromEntries(Object.entries(SIZES).filter(([name]) => name !== "w3"));
   const cases = [...Object.keys(GPU_KINDS).flatMap((kind) => ownOf(kind).map((name) => [kind, name, SIZES, []])),
     ["attention", "w2", SIZES, []], ["attention", "w1", unrolled, []], ["attention", "wnew", SIZES, ["wnew"]], ["linear", "wnew", SIZES, ["wnew"]]];
   assert.ok(cases.length >= 11, "every kind's matrices are among the cases");
   for (const [kind, name, sizes, more] of cases) {
     standIn();
-    const own = Object.fromEntries([...(ownOf(kind) as any[]), ...(more as any[])].map((one) => [one, [DIM, DIM]]));
+    const own = Object.fromEntries([...ownOf(kind as string), ...(more as any[])].map((one) => [one, [DIM, DIM]]));
     const { plan: wide, bytes } = planned({ kinds: Array(LAYERS).fill(kind), force: { pieceBytes: 2048 },
       tokens: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } }, { ...(sizes as any), ...own, [name as string]: [160, DIM] });
     const wideMemory = { buffer: new SharedArrayBuffer(bytes) };
@@ -161,7 +161,7 @@ const up = await upload(m);
 // T547.3.1: a stack whose layers are each of a packing of its own (Saluki's): each layer's rows as its packing holds them,
 // Q4_K's blocks without scales and int8's with, the model's own shaders Q4_K's, and no layer joined for a token's step
 {
-  standIn({ language: ["packed_4x8_integer_dot_product"] });
+  standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
   const n = 256, { plan: base, bytes } = planned({ tokens: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } });
   const at = Math.ceil(bytes / 256) * 256, q4k = Q_DIM * (n / 256) * 144, int8 = Q_DIM * n, scales = Q_DIM * (n / GROUP) * 4;
   const layeredMemory = { buffer: new SharedArrayBuffer(at + q4k + int8 + scales + 1024) };
@@ -182,12 +182,12 @@ const up = await upload(m);
 // (T547.3.2's review: and where they start where the device binds: q, k and v apart, k after q's rows and v after
 // both, and gate and up apart, each its own buffer and none of them joined)
 {
-  standIn({ language: ["packed_4x8_integer_dot_product"] });
+  standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
   const n = 256, sizes = { ...SIZES, wq: [64, DIM], wk: [64, DIM], wv: [64, DIM] };
   const { plan: base, bytes } = planned({ heads: 4, kvHeads: 4, tokens: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } }, sizes);
   const room = { buffer: new SharedArrayBuffer(bytes + 4 * 64 * 1024) };
   let at = Math.ceil(bytes / 256) * 256;
-  const stack = (rows, packings) => ({ rows, n, packing: "layers", packings, layers: packings.map((packing) => {
+  const stack = (rows: number, packings: string[]) => ({ rows, n, packing: "layers", packings, layers: packings.map((packing) => {
     const here = [at, packing === "Q4_K" ? 0 : at + rows * n];
     at += rows * n + rows * (n / GROUP) * 4;
     return here;
@@ -200,12 +200,12 @@ const up = await upload(m);
   assert.equal(unjoined, null, "nothing keeps the steps off");
   assert.deepEqual([together.kAt, together.vAt, together.up], [256, 512, true], "k after q's 64 rows, v after both, gate and up apart");
   assert.deepEqual(together.homes, {}, "and none of them joined");
-  assert.ok(joined.every((layer) => Object.keys(layer).length === 0), "no joined buffers");
+  assert.ok(joined.every((layer: Record<string, unknown>) => Object.keys(layer).length === 0), "no joined buffers");
 }
 // (the review: such a stack past a buffer, in pieces of the rows its widest layer's fit: each layer's piece from its own
 // rows, as its packing holds them)
 {
-  standIn({ language: ["packed_4x8_integer_dot_product"] });
+  standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
   const n = 256, rows = 160, { plan: base, bytes } = planned({ force: { pieceBytes: 64 * n } });
   const at = Math.ceil(bytes / 256) * 256, int8 = rows * n, scales = rows * (n / GROUP) * 4, q4k = rows * (n / 256) * 144;
   const piecedMemory = { buffer: new SharedArrayBuffer(at + int8 + scales + q4k + 1024) };
@@ -215,7 +215,7 @@ const up = await upload(m);
   handed(piecedMemory, pieced.plan);
   await uploadLayers(pieced);
   const { pieces } = pieced.weights.matrices.w1;
-  assert.deepEqual(pieces.map((piece) => [piece.first, piece.rows]), [[0, 64], [64, 64], [128, 32]], "pieces of the int8 layer's rows");
+  assert.deepEqual(pieces.map((piece: any) => [piece.first, piece.rows]), [[0, 64], [64, 64], [128, 32]], "pieces of the int8 layer's rows");
   for (const { first, rows: count, layers: [[values, own], [blocks, none]] } of pieces) {
     assert.ok(same(values.data.subarray(0, count * n), new Uint8Array(piecedMemory.buffer, at + first * n, count * n)), `the int8 layer's piece from row ${first}`);
     assert.ok(same(own.data.subarray(0, count * 32), new Uint8Array(piecedMemory.buffer, at + int8 + first * 32, count * 32)), "and its scales");
@@ -234,17 +234,17 @@ console.log("gpu-worker-parts-check: weights.js makes m.weights: every matrix an
   const a = await openDevice({ ...direct, tokens: true });
   const layersUp = await uploadLayers(a), tablesUp = tablesOn(a, (direct as any).tables);
   assert.equal(tablesUp, 96 * DIM + (96 * DIM / GROUP) * 4);
-  assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum, [start, stop]) => sum + stop - start, 0), "every byte put up has a route");
-  assert.ok(a.weights.routes.every(([start], i, routes) => !i || routes[i - 1][0] <= start), "the routes in the checkpoint's order");
-  assert.ok(a.weights.routes.every(([, , target]) => target.usage & COPY_SRC), "COPY_SRC: the first layer and the tables' rows are read back for the check");
-  assert.equal(alone.calls.filter(([what]) => what === "write").length, 0, "nothing is written before a byte comes");
+  assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum: number, [start, stop]: [number, number]) => sum + stop - start, 0), "every byte put up has a route");
+  assert.ok(a.weights.routes.every(([start]: [number], i: number, routes: [number][]) => !i || routes[i - 1][0] <= start), "the routes in the checkpoint's order");
+  assert.ok(a.weights.routes.every(([, , target]: [number, number, any]) => target.usage & COPY_SRC), "COPY_SRC: the first layer and the tables' rows are read back for the check");
+  assert.equal(alone.calls.filter(([what]: any[]) => what === "write").length, 0, "nothing is written before a byte comes");
   assert.equal(unwritten(a), false);
   // stretches of any size: one that ends in the middle of a word leaves its bytes waiting
   const [first] = a.weights.routes;
   routed(a, first[0], checkpoint.subarray(first[0], first[0] + 6));
   assert.equal(unwritten(a), true, "two bytes of a word wait for the other two");
   assert.ok(same(first[2].data.subarray(0, 4), checkpoint.subarray(first[0], first[0] + 4)), "the whole word of the stretch is written");
-  assert.ok(first[2].data.subarray(4, 8).every((byte) => byte === 0), "the half word is not");
+  assert.ok(first[2].data.subarray(4, 8).every((byte: number) => byte === 0), "the half word is not");
   routed(a, first[0] + 6, checkpoint.subarray(first[0] + 6, first[0] + 9));
   assert.ok(same(first[2].data.subarray(4, 8), checkpoint.subarray(first[0] + 4, first[0] + 8)), "and is once its other bytes came");
   const steps = [1, 2, 3, 5, 7, 250, 1001, 4, 6, 4099];
@@ -271,16 +271,16 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
 // for its other byte, as a word does
 {
   // (a half's value written here, not got from the code under test; NaN and infinity are in the random bytes, too)
-  const widenedHalf = (h) => {
+  const widenedHalf = (h: number) => {
     const sign = h & 0x8000 ? -1 : 1, exponent = (h >> 10) & 31, fraction = h & 1023;
     return exponent === 0 ? sign * fraction * 2 ** -24 : exponent === 31 ? (fraction ? NaN : sign * Infinity) : sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
   };
   const TERNARY = { wq: [Q_DIM, 256], wk: [KV_DIM, 256], wv: [KV_DIM, 256], wo: [DIM, 256], w1: [HIDDEN, 256], w3: [HIDDEN, 256], w2: [DIM, 256] };
-  const ternary = (made) => ({ ...made, matrices: Object.fromEntries((Object.entries(made.matrices) as [string, any][]).map(([name, matrix]) => [name, { ...matrix, packing: "ternary" }])) });
-  const floatsOf = (buffer, at, count) => new Float32Array(buffer.data.buffer, buffer.data.byteOffset + at, count);
+  const ternary = (made: any) => ({ ...made, matrices: Object.fromEntries((Object.entries(made.matrices) as [string, any][]).map(([name, matrix]) => [name, { ...matrix, packing: "ternary" }])) });
+  const floatsOf = (buffer: any, at: number, count: number) => new Float32Array(buffer.data.buffer, buffer.data.byteOffset + at, count);
   // from the shared memory (the CPU's side beside the GPU's, and a prompt on the GPU): the scales of a piece, widened
   {
-    standIn({ language: ["packed_4x8_integer_dot_product"] });
+    standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
     const { plan: made, bytes: size } = planned({}, TERNARY);
     const shared = { buffer: new SharedArrayBuffer(size) };
     new Uint8Array(shared.buffer).set(random(size));
@@ -300,21 +300,21 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
   // a model on the GPU alone: the checkpoint's stretches of any size (the steps are odd and even, so that a stretch
   // cuts a half in the middle and begins in one)
   {
-    const alone = standIn({ language: ["packed_4x8_integer_dot_product"] });
+    const alone = standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
     const { plan: made, bytes: size } = planned({ tables: { classifier: { rows: 96, n: 256, packing: "ternary", at: [0, 0] } } }, TERNARY);
     const direct = ternary(made);
     direct.tables.classifier.at = [size, size + 96 * 64];
     const checkpoint = random(size + 96 * 64 + 96 * 2 * 2 + 64);
     const a = await openDevice({ ...direct, tokens: true });
     const layersUp = await uploadLayers(a), tablesUp = tablesOn(a, direct.tables);
-    const halved = a.weights.routes.filter(([, , , , way]) => way === "halves");
+    const halved = a.weights.routes.filter(([, , , , way]: [number, number, any, number, string]) => way === "halves");
     assert.equal(halved.length, Object.keys(TERNARY).length * LAYERS + 1, "a route of halves for each ternary matrix of each layer, and the table's");
     assert.equal(tablesUp, 96 * 64 + 96 * 2 * 4, "the table: its codes, and its scales as the GPU holds them (float32)");
-    assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum, [start, stop, , , way]) => sum + (stop - start) * (way === "halves" ? 2 : 1), 0), "every byte put up has a route, a half's twice");
+    assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum: number, [start, stop, , , way]: [number, number, any, number, string]) => sum + (stop - start) * (way === "halves" ? 2 : 1), 0), "every byte put up has a route, a half's twice");
     const steps = [1, 2, 3, 5, 7, 250, 1001, 4, 6, 4099, 1, 1];
     // (T299: and a byte at a time where the first byte of the first route of codes and of the first of halves comes
     // twice, before the rest of its word or half: counted, its word or half was written a byte short)
-    const plainAt = a.weights.routes.find(([, , , , way]) => way !== "halves")[0], halfAt = a.weights.routes.find(([, , , , way]) => way === "halves")[0];
+    const plainAt = a.weights.routes.find(([, , , , way]: [number, number, any, number, string]) => way !== "halves")[0], halfAt = a.weights.routes.find(([, , , , way]: [number, number, any, number, string]) => way === "halves")[0];
     for (const [step, twice] of [[steps, []], [[1], []], [[2], []], [[3], []], [[1], [plainAt, halfAt]]]) {
       for (const [, , target] of a.weights.routes) target.data.fill(0);
       a.weights.partial.clear();
@@ -340,7 +340,7 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
     // (T299: a byte that comes again after its word was written is written nowhere: it waits as a word of one byte, which
     // the start reads as the checkpoint not all come, rather than a word written a byte short)
     {
-      const [again, , target, at] = a.weights.routes.find(([, , , , way]) => way !== "halves"), word = at - (at % 4);
+      const [again, , target, at] = a.weights.routes.find(([, , , , way]: [number, number, any, number, string]) => way !== "halves"), word = at - (at % 4);
       const before = target.data.slice(word, word + 4);
       routed(a, again, checkpoint.subarray(again, again + 1));
       assert.ok(same(target.data.subarray(word, word + 4), before) && unwritten(a), "a byte again after its word was written: nothing written, and the checkpoint is not all there");
@@ -354,7 +354,7 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
     routed(a, start, checkpoint.subarray(start, start + 1));
     assert.equal(unwritten(a), false, "and is widened and written once it came");
     assert.ok(Object.is(floatsOf(halved[0][2], halved[0][3], 1)[0], Math.fround(widenedHalf(checkpoint[start] | (checkpoint[start + 1] << 8)))), "the half's float32");
-    assert.ok(alone.calls.some(([what]) => what === "write"));
+    assert.ok(alone.calls.some(([what]: any[]) => what === "write"));
   }
 }
 console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as float32s, from the shared memory and as the checkpoint of a model on the GPU alone comes in stretches of any size");
@@ -365,7 +365,7 @@ console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as f
 // alone's checkpoint comes in stretches of any size (a group a stretch cuts goes a byte at a time, each byte of the codes
 // one byte's of the checkpoint). The codes written out here weight by weight, apart from packings.ts's spread()
 {
-  const codesOf = (bits) => {
+  const codesOf = (bits: Uint8Array) => {
     const out = new Uint8Array(bits.length * 2);
     for (let i = 0; i < bits.length * 8; i++) {
       const g = i >> 7, r = i & 127, bit = (bits[g * 16 + ((r >> 2) & 15)] >> ((((r >> 6) & 1) << 2) | (r & 3))) & 1;
@@ -378,14 +378,14 @@ console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as f
   const BINARY = { wq: [Q_DIM, 256], wk: [KV_DIM, 256], wv: [KV_DIM, 256], wo: [DIM, 256], w1: [HIDDEN, 256], w3: [HIDDEN, 256], w2: [DIM, 256],
     wqkv: [3 * Q_DIM, 256], wz: [2 * Q_DIM, 256], wout: [DIM, 384] };
   const LINEAR = ["wqkv", "wz", "wout"], ATTENDING = ["wq", "wk", "wv", "wo"];
-  const binary = (made) => ({ ...made, kinds: ["attention", "linear"], places: [0, 0],
+  const binary = (made: any) => ({ ...made, kinds: ["attention", "linear"], places: [0, 0],
     matrices: Object.fromEntries(Object.entries(made.matrices).map(([name, matrix]) => {
       const of = LINEAR.includes(name) ? "linear" : ATTENDING.includes(name) ? "attention" : null;
       return [name, { ...(matrix as any), packing: "binary", ...(of ? { of, layers: (matrix as any).layers.slice(0, 1) } : {}) }];
     })) });
-  const placesOf = (name) => (LINEAR.includes(name) || ATTENDING.includes(name) ? 1 : LAYERS);
+  const placesOf = (name: string) => (LINEAR.includes(name) || ATTENDING.includes(name) ? 1 : LAYERS);
   {
-    standIn({ language: ["packed_4x8_integer_dot_product"] });
+    standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
     const { plan: made, bytes: size } = planned({}, BINARY);
     const shared = { buffer: new SharedArrayBuffer(size) };
     new Uint8Array(shared.buffer).set(random(size));
@@ -404,17 +404,17 @@ console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as f
     }
   }
   {
-    standIn({ language: ["packed_4x8_integer_dot_product"] });
+    standIn({ language: ["packed_4x8_integer_dot_product"] } as any);
     const { plan: made, bytes: size } = planned({ tables: { classifier: { rows: 96, n: 256, packing: "binary", at: [0, 0] } } }, BINARY);
     const direct = binary(made);
     direct.tables.classifier.at = [size, size + 96 * 32];
     const checkpoint = random(size + 96 * 32 + 96 * 2 * 2 + 64);
     const a = await openDevice({ ...direct, tokens: true });
     const layersUp = await uploadLayers(a), tablesUp = tablesOn(a, direct.tables);
-    const bits = a.weights.routes.filter(([, , , , kind]) => kind === "spread");
+    const bits = a.weights.routes.filter(([, , , , kind]: [number, number, any, number, string]) => kind === "spread");
     assert.equal(bits.length, Object.keys(BINARY).reduce((sum, name) => sum + placesOf(name), 0) + 1, "a route of bits for each binary matrix of each layer of its kind, and the table's");
     assert.equal(tablesUp, 96 * 64 + 96 * 2 * 4, "the table: its codes, twice its bits, and its scales as the GPU holds them (float32)");
-    assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum, [start, stop, , , kind]) => sum + (stop - start) * (kind === "copy" ? 1 : 2), 0), "every byte put up has a route, a bit's byte and a half's twice");
+    assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum: number, [start, stop, , , kind]: [number, number, any, number, string]) => sum + (stop - start) * (kind === "copy" ? 1 : 2), 0), "every byte put up has a route, a bit's byte and a half's twice");
     for (const step of [[1, 2, 3, 5, 7, 250, 1001, 4, 6, 4099, 1, 1], [1], [15], [17], [16]]) {
       for (const [, , target] of a.weights.routes) target.data.fill(0);
       a.weights.partial.clear();

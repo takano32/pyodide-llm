@@ -21,23 +21,23 @@ const { promptAttentionData, promptAttentionOff } = await import(runtimeUrl("sha
 
 const { called } = await gpuAnswers();
 let passed = 0;
-const ok = (name) => { passed++; console.log(`ok: ${name}`); };
+const ok = (name: string) => { passed++; console.log(`ok: ${name}`); };
 
 // made-up numbers, the same every run
 let seed = 642011;
 const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-const floats = (n, scale = 1) => Float32Array.from({ length: n }, () => (random() * 2 - 1) * scale);
-const bytesOf = (typed) => new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
-const u32 = (...words) => bytesOf(Uint32Array.from(words));
-const asFloats = (bytes) => new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+const floats = (n: number, scale = 1) => Float32Array.from({ length: n }, () => (random() * 2 - 1) * scale);
+const bytesOf = (typed: ArrayBufferView) => new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
+const u32 = (...words: number[]) => bytesOf(Uint32Array.from(words));
+const asFloats = (bytes: Uint8Array) => new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 // the fused matrices' Params (gpu_answers.py's row_params): rows, words of a row, groups of a row, up's rows, eps, the norm's start
-const params = (rows, n) => {
+const params = (rows: number, n: number) => {
   const words = new Uint32Array(12);
   words.set([rows, n / 4, n / 32, 0]);
   return bytesOf(words);
 };
 // within 1e-6 of the largest of want (NaN past it)
-const near = (got, want, name) => {
+const near = (got: ArrayLike<number>, want: ArrayLike<number>, name: string) => {
   const far = off(got, want) / largest(want);
   assert.ok(far <= 1e-6, `${name}: ${far} of the largest from NumPy's`);
 };
@@ -84,7 +84,7 @@ const x = floats(n);
   const [want] = called("dp4a", "write", codes, bytesOf(widened), xq, xs, params(rows, n), new Uint8Array(rows * 4), "ternary");
   near(product(n, inMemory, x, all, true), asFloats(want), "ternary rows in the memory times x quantized");
   near(product(n, back, x, all, true), asFloats(want), "ternary rows read back times x quantized");
-  if (Math.f16round) assert.deepEqual([...widened], [...narrowed], "the float16 scales widened as they are");
+  if (typeof Math.f16round === "function") assert.deepEqual([...widened], [...narrowed], "the float16 scales widened as they are");
   ok("ternary rows: in the memory (float16 scales) and read back (float32), quantized");
 }
 
@@ -121,13 +121,13 @@ const x = floats(n);
   assert.deepEqual(checkRows(512), [0, 256, 511]);
   const candidates = checkCandidates(1000);
   assert.equal(candidates.length, 64);
-  assert.ok(candidates.every((t) => t >= 500 && t < 1000), "the tokens of the second half of the vocabulary");
+  assert.ok(candidates.every((t: number) => t >= 500 && t < 1000), "the tokens of the second half of the vocabulary");
   assert.equal(candidates[0], 999);
   assert.equal(largest([1, -3, 2]), 3);
   assert.equal(off([1, 2, 3], Float64Array.of(1, 2.5, 2)), 1);
   assert.ok(!(off([NaN], Float64Array.of(1)) <= 1), "a NaN is past every line");
   // heldFloats: the device's own float16 where it is a neighbour of the value, the nearest where it is not
-  if (Math.f16round) {
+  if (typeof Math.f16round === "function") {
     const values = Float64Array.of(1.00031, -2.00049, 0.5);
     const below = Float64Array.of(1, -2, 0.5), far = Float64Array.of(1.5, -3, 0.25);
     assert.deepEqual([...heldFloats(values, below)], [...below]);

@@ -26,14 +26,14 @@ export const BINARY_OPTIONS = { ...TERNARY_OPTIONS, dtype: "binary" };
 // T271.1: a rotated basis (T237) as the options carry one: its block, and the signs of each width a matrix reads as
 // llm.sign_bits() writes them (a bit a value, 1 for -1, the first value the highest bit of the first byte, in
 // hexadecimal), here drawn from a seed (a simple generator: what matters is that they are not all one sign)
-export const signBits = (width, seed) => {
+export const signBits = (width: number, seed: number) => {
   let state = seed;
   return Array.from({ length: width / 8 }, () => {
     state = (state * 1103515245 + 12345) % 2147483648;
     return ((state >> 8) & 255).toString(16).padStart(2, "0");
   }).join("");
 };
-export const rotatedBasis = (block, widths) => ({ block, signs: Object.fromEntries(widths.map((width, i) => [String(width), signBits(width, 7 + i)])) });
+export const rotatedBasis = (block: number, widths: number[]) => ({ block, signs: Object.fromEntries(widths.map((width, i) => [String(width), signBits(width, 7 + i)])) });
 // (TERNARY's widths: dim 128, the attention's output 8 heads of 32, the FFN's 384; blocks of 64, two to six a row)
 export const ROTATED = rotatedBasis(64, [128, 256, 384]);
 // (the untied one's: dim 256, the attention's output 256, the FFN's 1152; blocks of 128, nine of the FFN's)

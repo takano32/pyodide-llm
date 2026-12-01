@@ -48,7 +48,7 @@ import { quantizersWrong, modelWrong } from "../gpu-check/verdicts.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : value);
+const option = (name: string, value: string) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : value);
 const engine = option("--engine", "chromium");
 // T147: --forms <part,part>: only the matrices' shaders whose names hold one of these (all of them by default)
 const only = option("--forms", "");
@@ -68,23 +68,23 @@ const part = option("--part", "");
 // T334.5: the text a real model (<prefix>.json) reads (gpu-check/reference.ts's TEXTS): the real E2B's GPU and CPU parted
 // soonest on a Japanese question (TASKS.md's T334.4)
 const language = option("--text", "english");
-const nanRounds = NAN_CHOICES[option("--nan", { dawn: "made-up", chromium: "small" }[engine] ?? "none")] ?? NAN_CHOICES.none;
+const nanRounds = (NAN_CHOICES as Record<string, any>)[option("--nan", ({ dawn: "made-up", chromium: "small" } as Record<string, string>)[engine] ?? "none")] ?? NAN_CHOICES.none;
 // the models to check: by default every made-up one and the site's three; "made-up" stands for every made-up one (T193:
 // gpu-prompt.yml's suites name them so, and a made-up model added to models.ts's SYNTHETIC joins them)
 const madeUp = partOf(madeUpOn(engine), part);
 const ids = (args.length ? args : ["made-up", "stories15M", "tiny-lm", "llm-jp-3-150m"])
-  .flatMap((id) => (id === "made-up" ? madeUp : [id]));
+  .flatMap((id: string) => (id === "made-up" ? madeUp : [id]));
 if ((args.length ? args : ["made-up"]).includes("made-up")) console.log(`suite: "made-up" on ${engine}${part ? `, part ${part},` : ""} is ${madeUp.join(" ")}`);
 
 // ---- Node: the plans and NumPy's answers
 const py = await referencePython();
 const directory = path.join(root, ".tmp", "gpu-check");
 fs.mkdirSync(directory, { recursive: true });
-const cases = ids.map((id) => referenceCase(py, directory, id, language));
+const cases = ids.map((id: string) => referenceCase(py, directory, id, language));
 
 // ---- the browser or Dawn: what the harness posted
 const server = served(cases, only, nanRounds, steps);
-const lines = [];
+const lines: string[] = [];
 const outcome = engine === "dawn" ? await inDawn({ webgpu, directory, server, only, steps, nanRounds, lines, minutes }) : await inBrowser({ engine, server, lines, minutes });
 server.close();
 if (lines.length) console.log(lines.join("\n"));

@@ -1,5 +1,5 @@
 // gpu-part/alone.ts (T742): split from tests/gpu/gpu-part-check.ts.
-import { BATCH, CONTROL_BYTES, DELTA_THREADS, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_FAILED, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, IDS, LAYER_KINDS, OUTSIDE_VOCABULARY, PAGE, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, ROWS, SHAPE, STAGING, STOPS_MOST, TOKEN_RECHECK, WEIGHTS, assert, runtimeUrl, controlArea, cpuStep, feed, gpuFit, gpuSide, halfToFloat, kindsOf, linearSizes, made, matrixOf, ownOf, quiet, requests, said, sides, step, tick, tokensOf } from "./shared.ts";
+import { BATCH, CONTROL_BYTES, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, OUTSIDE_VOCABULARY, PROMPTS_UNTIMED, SHAPE, STAGING, STOPS_MOST, TOKEN_RECHECK, WEIGHTS, assert, controlArea, cpuStep, feed, halfToFloat, made, requests, said, sides, step, tick, tokensOf } from "./shared.ts";
 
 export async function run_alone() {
 // ---- the steps of a generation
@@ -85,7 +85,7 @@ export async function run_alone() {
   part.put("gpu");
   feed(part, 16);
   assert.deepEqual([part.tokenBlock(), beside.inputs], [1, [16]], "a request of one step; the block's rows were read for its 16 tokens");
-  assert.deepEqual([step(part, 16, { count: 1 }), requests(beside, "tokens").map(({ count }) => count), beside.inputs], [[(500 + 16) % SHAPE.vocab], [1], [16, 1]],
+  assert.deepEqual([step(part, 16, { count: 1 }), requests(beside, "tokens").map(({ count }: any) => count), beside.inputs], [[(500 + 16) % SHAPE.vocab], [1], [16, 1]],
     "the step's rows are read for its one token");
   const before = beside.posted.length;
   assert.deepEqual([step(part, 17, { count: 2 }), beside.posted.length, beside.inputs.length], [undefined, before, 2], "a request of two steps is not asked of the GPU");
@@ -101,7 +101,7 @@ export async function run_alone() {
   assert.equal(await part.note, "prompts and answers on WebGPU");
   feed(part, 16);
   assert.deepEqual([part.tokenBlock(), beside.inputs, beside.embedded], [1, [16], []], "a request of one step; the block's rows of the table read for its 16 tokens, none of the embedding");
-  assert.deepEqual([step(part, 16, { count: 1 }), requests(beside, "tokens").map(({ count }) => count), beside.inputs], [[(500 + 16) % SHAPE.vocab], [1], [16, 1]],
+  assert.deepEqual([step(part, 16, { count: 1 }), requests(beside, "tokens").map(({ count }: any) => count), beside.inputs], [[(500 + 16) % SHAPE.vocab], [1], [16, 1]],
     "the step's rows are read for its one token");
   await part.release();
   said();
@@ -132,7 +132,7 @@ console.log("ok: the steps go to the GPU where they are faster, the CPU's are ti
   feed(part, 128);
   part.cpuWrote(128);
   part.prompt(tokensOf(64, 128), 128);
-  assert.deepEqual([requests(beside, "prompt").map(({ pos, fresh }) => [pos, fresh]), beside.put], [[[0, true], [64, true], [128, false]], 1],
+  assert.deepEqual([requests(beside, "prompt").map(({ pos, fresh }: any) => [pos, fresh]), beside.put], [[[0, true], [64, true], [128, false]], 1],
     "the blocks after the GPU's own go on from it; after the CPU wrote, the CPU's goes up");
   assert.deepEqual([step(part, 192), requests(beside, "tokens").at(-1).fresh, beside.put], [[192, 193, 194, 195].map((p) => (500 + p) % SHAPE.vocab), true, 1],
     "the steps after the GPU's block go on from its own");
@@ -146,7 +146,7 @@ console.log("ok: the steps go to the GPU where they are faster, the CPU's are ti
 
 // ---- every way a request is refused: the GPU stops, the status line says why, the CPU takes the block or the step
 {
-  const refusals = [
+  const refusals: Array<[string, (b: any) => void, string, RegExp]> = [
     ["a block the GPU fails on", (b) => { b.answer.failed = true; }, "prompt", /^prompts on the CPU \(the GPU failed on a block of the prompt\)$/],
     ["a block the GPU never answers", (b) => { b.answer.silent = true; }, "prompt", /^prompts on the CPU \(the GPU's worker stopped answering for 0\.06 s\)$/],
     ["a block whose keys or values are not finite", (b) => { b.finite = false; }, "prompt", /^prompts on the CPU \(the GPU computed keys or values that are not finite numbers \(NaN or infinity\) in a block of the prompt at position 0\)$/],
@@ -203,7 +203,7 @@ console.log("ok: the steps go to the GPU where they are faster, the CPU's are ti
   assert.equal(await unstarted.part.release(), true, "a worker that did not start holds nothing to wait for");
   // (T377: under a model on the GPU alone the worker is told so, once: it loads the model again on the CPU. worker/alone.ts
   // hands the engine an error its GPU's worker said before the engine was built, by this same handler)
-  const gone = [], alone = made({ direct: { onLost: (why) => gone.push(why) } });
+  const gone: string[] = [], alone = made({ direct: { onLost: (why: string) => gone.push(why) } });
   alone.beside.worker.fail({ message: "no such file" });
   alone.beside.worker.fail({ message: "no such file" });
   assert.deepEqual([await alone.part.note, gone], ["prompts on the CPU (the GPU's worker did not start (no such file))", ["the GPU's worker did not start (no such file)"]]);
@@ -216,21 +216,21 @@ console.log("ok: a request with no answer, a failure, an id outside the vocabula
 
 // ---- T156, T210: a model on the GPU alone
 {
-  const lost = [];
-  const { part, beside } = made({ direct: { onLost: (why) => lost.push(why) } });
+  const lost: string[] = [];
+  const { part, beside } = made({ direct: { onLost: (why: string) => lost.push(why) } });
   assert.deepEqual([beside.posted[0].plan.direct, beside.posted[0].plan.rows], [true, 0]);
   beside.ready();
   said();
   assert.equal(await part.note, "prompts and answers on WebGPU");
   assert.deepEqual([part.promptBlock(), part.tokenBlock(), part.cpuStepBegan(true)], [GPU_BLOCK, GPU_TOKENS, true]);
   feed(part, 100);
-  assert.deepEqual(requests(beside, "prompt").map(({ count, pos, tokens }) => [count, pos, tokens.length]), [[64, 0, 64], [36, 64, 36]], "the GPU is handed the tokens: it embeds them itself");
+  assert.deepEqual(requests(beside, "prompt").map(({ count, pos, tokens }: any) => [count, pos, tokens.length]), [[64, 0, 64], [36, 64, 36]], "the GPU is handed the tokens: it embeds them itself");
   assert.deepEqual([beside.embedded, beside.staged, beside.grown, beside.ran], [[], [], [], []], "no rows, no cache and nothing run on the CPU");
   assert.deepEqual(step(part, 100), [0, 1, 2, 3]);
   assert.deepEqual([beside.posted.at(-1).cache, beside.posted.at(-1).from, beside.staged], [null, 100, []]);
   // T210: its keys and values are read back from the GPU, GPU_BLOCK positions a request
   const { keys, values } = part.keysAndValues(3, 70);
-  assert.deepEqual(requests(beside, "keys").map(({ count, pos }) => [count, pos]), [[64, 3], [6, 67]]);
+  assert.deepEqual(requests(beside, "keys").map(({ count, pos }: any) => [count, pos]), [[64, 3], [6, 67]]);
   assert.deepEqual([keys.length, values.length, new Set(keys), new Set(values)], [2 * 70 * 4, 2 * 70 * 4, new Set([2]), new Set([4])], "[layers][count][kvDim] in float32, the keys and the values each from their side");
   // T219: an id outside the vocabulary cannot be taken again on the CPU: it stops with words, and the model is not loaded again
   beside.answer.ids = [-1];
@@ -256,8 +256,8 @@ for (const [what, other, widths] of ([["a layer of wider heads", { head: 8, wide
   const kvDim = Math.max(...widths);
   const { part, beside } = made({ direct: { onLost() {} }, shape: { kvDim, layerShapes: SHAPE.layerShapes.map((shape, l) => (l === 1 ? { ...shape, ...other } : shape)) } });
   // (each half of layer l, position t and value i says so: 0x3c00 + side, layer, position and value, all finite)
-  const bitsOf = (side, l, t, i) => 0x3c00 + side * 0x200 + l * 0x100 + t * 0x10 + i;
-  beside.answer.keys = (halves, count) => {
+  const bitsOf = (side: number, l: number, t: number, i: number) => 0x3c00 + side * 0x200 + l * 0x100 + t * 0x10 + i;
+  beside.answer.keys = (halves: Uint16Array, count: number) => {
     for (let side = 0; side < 2; side++) for (let l = 0; l < 2; l++) for (let t = 0; t < count; t++) for (let i = 0; i < widths[l]; i++) {
       halves[(STAGING + (side * 2 + l) * GPU_BLOCK * kvDim * 2 + t * widths[l] * 2) / 2 + i] = bitsOf(side, l, t, i);
     }
@@ -266,17 +266,17 @@ for (const [what, other, widths] of ([["a layer of wider heads", { head: 8, wide
   await part.note;
   const got = part.keysAndValues(2, 3);
   for (const [side, floats] of [got.keys, got.values].entries()) {
-    const want = widths.flatMap((width, l) => [0, 1, 2].flatMap((t) => Array.from({ length: width }, (_, i) => halfToFloat(bitsOf(side, l, t, i)))));
+    const want = (widths as number[]).flatMap((width, l) => [0, 1, 2].flatMap((t) => Array.from({ length: width }, (_, i) => halfToFloat(bitsOf(side, l, t, i)))));
     assert.deepEqual([...floats], want, `keysAndValues() reads ${what} by its own width (${side ? "values" : "keys"})`);
   }
-  assert.deepEqual(requests(beside, "keys").map(({ count, pos }) => [count, pos]), [[3, 2]]);
+  assert.deepEqual(requests(beside, "keys").map(({ count, pos }: any) => [count, pos]), [[3, 2]]);
   await part.release();
   said();
 }
 {
   // a GPU that does not take the steps cannot hold a model alone; nor one the CPU beats as /benchmark/ measured it
-  const lost = [];
-  const none = made({ direct: { onLost: (why) => lost.push(why) }, steps: false });
+  const lost: string[] = [];
+  const none = made({ direct: { onLost: (why: string) => lost.push(why) }, steps: false });
   none.beside.ready({ tokensWhy: "no form of a token was right" });
   assert.deepEqual([await none.part.note, lost], ["prompts on the CPU (no form of a token was right)", ["no form of a token was right"]]);
   const direct: any = { onLost: (why: any) => lost.push(why), size: 1e9, layerWeights: 1e9, cpu: { GBps: 1e6, promptGMACs: 1e6 }, usage: { prompt: 100, written: 100 } };
@@ -287,8 +287,8 @@ for (const [what, other, widths] of ([["a layer of wider heads", { head: 8, wide
   // (T375.4, the review: a ternary model's CPU reads a quarter of an int8 model's bytes but is no faster for it, so the
   // verdict counts its weights as int8's: the same size and speed of the CPU are the CPU's win for an int8 model and
   // the GPU's for a ternary one, whatever packing the matrices say they are)
-  for (const [kind, group, cpuFaster] of [["int8", 32, true], ["ternary", 128, false]]) {
-    const packed = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wcls"].map((name) => [name, { ...WEIGHTS[name], kind, group }]));
+  for (const [kind, group, cpuFaster] of [["int8", 32, true], ["ternary", 128, false]] as const) {
+    const packed = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wcls"].map((name) => [name, { ...(WEIGHTS as Record<string, any>)[name], kind, group }]));
     const verdict = { onLost: () => {}, size: 1e9, layerWeights: 1e9, cpu: { GBps: 2000 }, usage: { prompt: 0, written: 100 } };
     const alone = made({ direct: verdict, weights: { ...packed, embedding: { ...WEIGHTS.embedding, kind, group } } });
     alone.beside.ready();
@@ -296,7 +296,7 @@ for (const [what, other, widths] of ([["a layer of wider heads", { head: 8, wide
     assert.equal(Boolean((verdict as any).verdict), cpuFaster, `${kind}: the same CPU reading is ${cpuFaster ? "faster" : "slower"} than a GPU step of 1 ms`);
     await alone.part.release();
   }
-  const letGo = made({ direct: { onLost: (why) => lost.push(why) } });
+  const letGo = made({ direct: { onLost: (why: string) => lost.push(why) } });
   await letGo.part.release();
   assert.equal(lost.length, 2, "a model let go before its GPU was ready is not lost");
   said();
@@ -310,8 +310,8 @@ console.log("ok: a model on the GPU alone runs nothing on the CPU, reads its key
   beside.ready();
   said();
   beside.answer.ended = false;
-  let settled = null;
-  const released = part.release().then((ended) => { settled = ended; });
+  let settled: boolean | null = null;
+  const released = part.release().then((ended: boolean) => { settled = ended; });
   await tick();
   assert.equal(settled, null, "the release waits for the worker's end");
   beside.worker.say({ type: "ended" });
@@ -342,9 +342,9 @@ console.log("ok: letting go waits for the GPU's worker to say it ended");
     }, 10);`, { eval: true, workerData: [memory.buffer, GPU_BEAT, GPU_DONE] });
   await new Promise((resolve) => beats.once("online", resolve));
   const began = performance.now();
-  assert.equal(waitUntil(GPU_DONE, (seen) => seen === 5, GPU_BEAT), true, "a worker that counts while it works is waited for past the time a silent one is given");
+  assert.equal(waitUntil(GPU_DONE, (seen: number) => seen === 5, GPU_BEAT), true, "a worker that counts while it works is waited for past the time a silent one is given");
   assert.ok(performance.now() - began > 120, "(and it was waited for)");
-  assert.equal(waitUntil(GPU_DONE, (seen) => seen === 6, GPU_BEAT), false, "one that neither answers nor counts is given up");
+  assert.equal(waitUntil(GPU_DONE, (seen: number) => seen === 6, GPU_BEAT), false, "one that neither answers nor counts is given up");
   await beats.terminate();
 }
 console.log("ok: the control area is cleared for a new engine, and a wait is kept up by the beat of a worker at work");

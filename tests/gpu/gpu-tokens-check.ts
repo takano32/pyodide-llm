@@ -42,16 +42,16 @@ const forms_ = await import(runtimeUrl("gpu/forms.ts"));
 const tokenAttention_ = await import(runtimeUrl("gpu/tokenattention.ts"));
 const tokenForms_ = await import(runtimeUrl("gpu/tokenforms.ts"));
 const tokens_ = await import(runtimeUrl("gpu/tokens.ts"));
-const { flashVec, sample, embed, normQuantize, rmsnorm, bias, layerNorm, gelu, shortConv, convState, deltaNet, deltaGates, deltaConv, deltaConvState, swiglu } = await gpuAnswers();
+const { flashVec, sample, embed, normQuantize, rmsnorm, bias, layerNorm, gelu, shortConv, deltaNet, deltaGates, deltaConv, swiglu } = await gpuAnswers();
 
 // the decode form's output (binding 4) off where spoiled() says, after the right answer wrote it
-const off = (model, spoiled) => (entries, x, y) => {
+const off = (model: any, spoiled: (out: Float32Array) => void) => (entries: any[], x: any, y: any) => {
   model(entries, x, y);
-  const { resource } = entries.find((entry) => entry.binding === 4), buffer = resource.buffer ?? resource;
+  const { resource } = entries.find((entry: any) => entry.binding === 4), buffer = resource.buffer ?? resource;
   spoiled(new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4));
 };
 // a model opened with its prompt's attention chosen (the tiles a token's attention may take), then a token's
-async function chosen(options = {}) {
+async function chosen(options: any = {}) {
   const { m } = await opened(options);
   await forms_.chooseAttention(m);
   await tokenAttention_.chooseTokenAttention(m);
@@ -64,8 +64,8 @@ for (const [model, features] of [["llama", []], ["llama", ["subgroups"]], ["gemm
   const m = await chosen({ model, features });
   const { attention, attentions, parts, params } = m.tokenAttention;
   const names = [...(features.includes("subgroups") ? [`${VEC}, subgroups`] : []), VEC, TILES];
-  assert.deepEqual(attentions.filter(({ none }) => none), [], `${where}: no attention of a token wrong`);
-  assert.deepEqual(attentions.map(({ name }) => name), names, `${where}: every candidate right and timed`);
+  assert.deepEqual(attentions.filter(({ none }: any) => none), [], `${where}: no attention of a token wrong`);
+  assert.deepEqual(attentions.map(({ name }: any) => name), names, `${where}: every candidate right and timed`);
   assert.ok(names.includes(attention.name), `${where}: one taken`);
   assert.equal(Boolean(parts && params), !attention.tiles, `${where}: the decode form's parts and Params made with it, none with the tiles`);
   console.log(`ok: ${where}: ${names.join(", ")} checked right${model === "gemma3" ? " (through a window too)" : ""}, ${attention.name} taken`);
@@ -74,22 +74,22 @@ for (const [model, features] of [["llama", []], ["llama", ["subgroups"]], ["gemm
 // each check bites, and takes what is off inside its line
 {
   // the decode form off by 1% of a value in its second head (its line 0.4% of the largest)
-  const m = await chosen({ spoil: { vec: off(flashVec(16), (out) => { out[16] += 0.05; }) } });
-  const vec = m.tokenAttention.attentions.find(({ name }) => name === VEC);
+  const m = await chosen({ spoil: { vec: off(flashVec(16), (out: Float32Array) => { out[16] += 0.05; }) } });
+  const vec = m.tokenAttention.attentions.find(({ name }: any) => name === VEC);
   assert.match(vec.none ?? "", /^wrong: its output is .* of the largest value from JavaScript's at 40 positions/, "the decode form a little off in one head");
   assert.equal(m.tokenAttention.attention.name, TILES, "the tiles taken");
   // its reduce writing nothing: a token of one part is right, of two it is not
   const idle = await chosen({ spoil: { reduce: () => {} } });
-  assert.match(idle.tokenAttention.attentions.find(({ name }) => name === VEC).none ?? "", /^wrong: .* at 70 positions/, "the reduce writing nothing");
+  assert.match(idle.tokenAttention.attentions.find(({ name }: any) => name === VEC).none ?? "", /^wrong: .* at 70 positions/, "the reduce writing nothing");
   // off by 0.1%: inside the line
-  const near = await chosen({ spoil: { vec: off(flashVec(16), (out) => { out[16] += 0.001; }) } });
-  assert.deepEqual(near.tokenAttention.attentions.filter(({ none }) => none), [], "off inside the line: right");
+  const near = await chosen({ spoil: { vec: off(flashVec(16), (out: Float32Array) => { out[16] += 0.001; }) } });
+  assert.deepEqual(near.tokenAttention.attentions.filter(({ none }: any) => none), [], "off inside the line: right");
   // (T465.3's review) a decode form that reads every position, its window left out: wrong through the window of a
   // Gemma 3's check, right for a Llama's, which has none
   const blind = { spoil: { vec: flashVec(16, { ignoring: true }) } };
   const gemma = await chosen({ model: "gemma3", ...blind }), llama = await chosen(blind);
-  assert.match(gemma.tokenAttention.attentions.find(({ name }) => name === VEC).none ?? "", /^wrong: .* at 300 positions through a window of 37/, "a window left out");
-  assert.deepEqual(llama.tokenAttention.attentions.filter(({ none }) => none), [], "no window: right");
+  assert.match(gemma.tokenAttention.attentions.find(({ name }: any) => name === VEC).none ?? "", /^wrong: .* at 300 positions through a window of 37/, "a window left out");
+  assert.deepEqual(llama.tokenAttention.attentions.filter(({ none }: any) => none), [], "no window: right");
 }
 console.log("ok: each check bites: the decode form a little off in a head, its reduce writing nothing, or its window left out, is wrong and the tiles taken; off inside the line is right");
 // ---- T296: the attention of a token the page remembered (plan.remembered.tokenAttention, under the device's key: device.ts
@@ -100,7 +100,7 @@ console.log("ok: each check bites: the decode form a little off in a head, its r
   const key = first.key;
   // a model opened with the page's remembered attention, its prompt's attention chosen, and then a token's: the
   // pipelines compiled for a token's attention
-  const remembering = async (remembered, spoil = {}) => {
+  const remembering = async (remembered: any, spoil: any = {}) => {
     const { m, calls } = await opened({ features, remembered, spoil });
     await forms_.chooseAttention(m);
     const before = calls.length;
@@ -116,11 +116,11 @@ console.log("ok: each check bites: the decode form a little off in a head, its r
   }
   // another device's key: the page's remembered attention not taken, every candidate checked and timed
   const other = await remembering({ key: `${key}|another`, tokenAttention: VEC });
-  assert.deepEqual(other.m.tokenAttention.attentions.map(({ name, remembered }) => [name, Boolean(remembered)]), all.map((name) => [name, false]), "another key: chosen again");
+  assert.deepEqual(other.m.tokenAttention.attentions.map(({ name, remembered }: any) => [name, Boolean(remembered)]), all.map((name) => [name, false]), "another key: chosen again");
   assert.equal(other.compiled, 4, "another key: both decode forms compiled");
   // nothing of the attention remembered (a page's from before T296: the matrices, the prompt's attention, the layer): chosen again
   const older = await remembering({ key, matrices: "TF.js's tiles" });
-  assert.deepEqual(older.m.tokenAttention.attentions.map(({ name }) => name), all, "none remembered: chosen again");
+  assert.deepEqual(older.m.tokenAttention.attentions.map(({ name }: any) => name), all, "none remembered: chosen again");
   // what the page kept that this device does not offer or that is no name (a feature gone under the same key: the subgroups' form on a device
   // with none; a text kept over by something else: null, a number, an object, another model's name): chosen again, as with none remembered
   const { m: plain } = await opened({ features: [] });  // (its own key: the features are in a device's key, and the page's is read only under it)
@@ -129,42 +129,42 @@ console.log("ok: each check bites: the decode form a little off in a head, its r
     assert.ok(m.remembered, "the page's remembered is this device's");
     await forms_.chooseAttention(m);
     await tokenAttention_.chooseTokenAttention(m);
-    assert.deepEqual(m.tokenAttention.attentions.map(({ name, remembered }) => [name, Boolean(remembered)]), [[VEC, false], [TILES, false]], `${JSON.stringify(kept)} remembered, not offered here: chosen again`);
+    assert.deepEqual(m.tokenAttention.attentions.map(({ name, remembered }: any) => [name, Boolean(remembered)]), [[VEC, false], [TILES, false]], `${JSON.stringify(kept)} remembered, not offered here: chosen again`);
   }
   // a Gemma 3's remembered decode form that reads every position (its window left out): the window's check of the remembered one bites too
-  const { m: blind } = await opened({ model: "gemma3", features, remembered: { key, tokenAttention: VEC }, spoil: { vec: flashVec(16, { ignoring: true }) } });
+  const { m: blind } = await opened({ model: "gemma3", features, remembered: { key, tokenAttention: VEC }, spoil: { vec: flashVec(16, { ignoring: true }) as any } });
   await forms_.chooseAttention(blind);
   await tokenAttention_.chooseTokenAttention(blind);
   assert.match(blind.tokenAttention.attentions[0].none ?? "", /^remembered, but wrong now: .* at 300 positions through a window of 37/, "remembered, a window left out: said so");
   assert.equal(blind.tokenAttention.attention.name === VEC, false, "remembered, a window left out: not taken");
   // remembered but wrong now (the decode form off in a head, with subgroups and without): the others checked and
   // timed, the tiles taken, the remembered one not checked again
-  const wrong = await remembering({ key, tokenAttention: VEC }, { vec: off(flashVec(16), (out) => { out[16] += 0.05; }) });
+  const wrong = await remembering({ key, tokenAttention: VEC }, { vec: off(flashVec(16), (out: Float32Array) => { out[16] += 0.05; }) });
   const [head, ...rest] = wrong.m.tokenAttention.attentions;
   assert.equal(head.name, VEC);
   assert.match(head.none ?? "", /^remembered, but wrong now: its output is .* at 40 positions/, "remembered, wrong now: said so");
-  assert.deepEqual(rest.map(({ name }) => name), [`${VEC}, subgroups`, TILES], "remembered, wrong now: the others tried, it not again");
+  assert.deepEqual(rest.map(({ name }: any) => name), [`${VEC}, subgroups`, TILES], "remembered, wrong now: the others tried, it not again");
   assert.equal(wrong.m.tokenAttention.attention.name, TILES, "remembered, wrong now: the right one taken");
-  assert.ok(!wrong.m.tokenAttention.attentions.some(({ remembered }) => remembered), "remembered, wrong now: none said remembered");
+  assert.ok(!wrong.m.tokenAttention.attentions.some(({ remembered }: any) => remembered), "remembered, wrong now: none said remembered");
 }
 console.log("ok: T296: the attention of a token remembered for this key alone compiled, checked and taken untimed; another key or none remembered: chosen again; remembered but wrong now: the others chosen");
 // ---- T465.4: a token's layer (tokenforms.ts's chooseTokens()): each form checked on the model's own first layer and
 // head (the memory's numbers a model could have: opened's sane), greedy and sampled
 // a Llama's prompt forms chosen and its block made, then a token's forms
-async function tokens(options = {}) {
+async function tokens(options: any = {}) {
   const { m } = await opened({ sane: true, ...options });
   await forms_.chooseAttention(m);
   await forms_.chooseMatrices(m);
   blockMade(m);
-  await tokenForms_.chooseTokens(m).catch((error) => { m.thrown = error.message; });
+  await tokenForms_.chooseTokens(m).catch((error: any) => { m.thrown = error.message; });
   return m;
 }
 // (the largest |value| of an output)
-const peak = (out) => out.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+const peak = (out: Float32Array) => out.reduce((most: number, value: number) => Math.max(most, Math.abs(value)), 0);
 // a model's output (binding at, a float32 array) off where spoiled() says, after the right one wrote
-const outputOff = (model, at, spoiled) => (entries, x, y) => {
+const outputOff = (model: any, at: number, spoiled: (out: Float32Array) => void) => (entries: any[], x: any, y: any) => {
   model(entries, x, y);
-  const { resource } = entries.find((entry) => entry.binding === at), buffer = resource.buffer ?? resource;
+  const { resource } = entries.find((entry: any) => entry.binding === at), buffer = resource.buffer ?? resource;
   spoiled(new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4));
 };
 const FLOAT = "llama.cpp, fused (T150)", DP4A = "DP4A, fused (T175)", FORMS = [FLOAT, `${FLOAT}, subgroups`, DP4A, `${DP4A}, the norms apart`];
@@ -172,8 +172,8 @@ const FLOAT = "llama.cpp, fused (T150)", DP4A = "DP4A, fused (T175)", FORMS = [F
   const m = await tokens({ features: ["subgroups"] });
   assert.equal(m.thrown, undefined);
   const { form, forms } = m.tokenForm;
-  assert.deepEqual(forms.filter(({ none }) => none), [], "a Llama's token: no form wrong");
-  assert.deepEqual(forms.map(({ name }) => name).sort(), [...FORMS].sort(), "every form right and timed");
+  assert.deepEqual(forms.filter(({ none }: any) => none), [], "a Llama's token: no form wrong");
+  assert.deepEqual(forms.map(({ name }: any) => name).sort(), [...FORMS].sort(), "every form right and timed");
   assert.ok(FORMS.includes(form.name));
   console.log(`ok: a Llama's token: ${FORMS.join(", ")} checked right on its first layer and head (greedy and sampled), ${form.name} taken`);
 }
@@ -189,11 +189,11 @@ for (const model of ["llama", "qwen3", "gemma3", "gpt2", "neox", "lfm2", "qwen35
     await tokenForms_.chooseTokens(opening.m);
     return opening;
   })();
-  assert.deepEqual(m.tokenForm.forms.filter(({ none }) => none), [], `${model}: no form wrong`);
+  assert.deepEqual(m.tokenForm.forms.filter(({ none }: any) => none), [], `${model}: no form wrong`);
   assert.deepEqual(answers.missed, [], `${model}: every dispatch answered`);
   if (model === "llama") continue;
   const said = { qwen3: "Qwen3", gemma3: "Gemma 3", gpt2: "GPT-2", neox: "GPT-NeoX", lfm2: "LFM2", qwen35: "Qwen3.5", "qwen35 (states in bundles)": "Qwen3.5 (its states in bundles)" }[model];
-  console.log(`ok: a ${said}'s token: ${m.tokenForm.forms.map(({ name }) => name).join(", ")} checked right, every dispatch answered`);
+  console.log(`ok: a ${said}'s token: ${m.tokenForm.forms.map(({ name }: any) => name).join(", ")} checked right, every dispatch answered`);
 }
 {
   // a Qwen3's head norm off in one value, a bias off, a Gemma 3's norm behind off: the forms wrong
@@ -202,24 +202,24 @@ for (const model of ["llama", "qwen3", "gemma3", "gpt2", "neox", "lfm2", "qwen35
   // (T465.6.1's review: an error of q is spread by the attention, o and the FFN, and fell under a form's line one run in
   // five: the head norm's and the bias's go on a k row. The norm behind by 20% of the stream's largest: 5% left little
   // over the DP4A forms' line)
-  const bump = (model, at, i = 1, share = 0.05) => (entries, x, y) => {
+  const bump = (model: any, at: number, i = 1, share = 0.05) => (entries: any[], x: any, y: any) => {
     model(entries, x, y);
-    const r = entries.find((entry) => entry.binding === at).resource, buffer = r.buffer ?? r;
+    const r = entries.find((entry: any) => entry.binding === at).resource, buffer = r.buffer ?? r;
     const out = new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4);
     out[i] += share * peak(out);
   };
   for (const [model, spoil, what] of [["qwen3", { headNorm: bump(rmsnorm({ inPlace: true }), 0, 33) }, "a head's norm"], ["qwen3", { bias: bump(bias, 0, 33) }, "a bias"],
     ["gemma3", { normAdd: bump(rmsnorm({ add: true }), 2, 1, 0.2) }, "a norm behind"],
     // (T465.6.2: a GPT-2's LayerNorm off in one value, a GPT-NeoX's GELU)
-    ["gpt2", { layerNorm: (entries, x, y) => {
+    ["gpt2", { layerNorm: (entries: any[], x: any, y: any) => {
       // (the whole of it 10% off: one value off by 20% of the largest fell under a form's line one run in a few)
       layerNorm(entries, x, y);
-      const r = entries.find((entry) => entry.binding === 3).resource, buffer = r.buffer ?? r;
+      const r = entries.find((entry: any) => entry.binding === 3).resource, buffer = r.buffer ?? r;
       new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4).forEach((v, i, all) => { all[i] = v * 1.1; });
-    } }, "a LayerNorm"], ["neox", { gelu: (entries, x, y) => {
+    } }, "a LayerNorm"], ["neox", { gelu: (entries: any[], x: any, y: any) => {
       // (the whole of it 10% off: one value of the 256 the down projection reads stayed under the DP4A forms' line)
       gelu(entries, x, y);
-      const r = entries.find((entry) => entry.binding === 0).resource, buffer = r.buffer ?? r;
+      const r = entries.find((entry: any) => entry.binding === 0).resource, buffer = r.buffer ?? r;
       new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4).forEach((v, i, all) => { all[i] = v * 1.1; });
     } }, "a GELU"]]) {
     const m = await tokens({ model, spoil });
@@ -232,28 +232,28 @@ for (const model of ["llama", "qwen3", "gemma3", "gpt2", "neox", "lfm2", "qwen35
   // the down projection's add off in one value by 1% of the stream's largest (the float forms' line 2e-3 of its change;
   // one value scaled by 1% fell under it where the value was small)
   // (the float forms' text: the DP4A forms read their own, and stay right)
-  const off1 = await tokens({ spoil: { fused: (right, output) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.01 * peak(out); }) : right) } });
-  const verdict = (name) => off1.tokenForm.forms.find((tried) => tried.name === name);
+  const off1 = await tokens({ spoil: { fused: (right: any, output: string) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.01 * peak(out); }) : right) } });
+  const verdict = (name: string) => off1.tokenForm.forms.find((tried: any) => tried.name === name);
   assert.match(verdict(FLOAT).none ?? "", /^wrong: the first layer's stream is .* of its change from JavaScript's/, "a stream off in one value");
   assert.equal(verdict(DP4A).none, undefined, "the DP4A forms right");
   // the sampler drawing the second most likely token where the most likely is asked: wrong
-  const greedy = await tokens({ spoil: { sample: (entries, x, y) => {
+  const greedy = await tokens({ spoil: { sample: (entries: any[], x: any, y: any) => {
     sample(entries, x, y);
-    const chosen = entries.find((entry) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
+    const chosen = entries.find((entry: any) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
     words[0] = (words[0] + 1) % 96;
   } } });
   assert.match(greedy.thrown ?? "", /the greedy token is \d+, the largest logit's \d+/, "a greedy token not the largest logit");
   // sampled (temperature over 0): a token the CPU's walk does not reach, or the penalty left off the logits
-  const temperature = (entries) => { const r = entries.find((entry) => entry.binding === 6).resource; return new Float32Array((r.buffer ?? r).data.buffer)[4]; };
-  const walked = await tokens({ spoil: { sample: (entries, x, y) => {
+  const temperature = (entries: any[]) => { const r = entries.find((entry: any) => entry.binding === 6).resource; return new Float32Array((r.buffer ?? r).data.buffer)[4]; };
+  const walked = await tokens({ spoil: { sample: (entries: any[], x: any, y: any) => {
     sample(entries, x, y);
     if (!temperature(entries)) return;
-    const chosen = entries.find((entry) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
+    const chosen = entries.find((entry: any) => entry.binding === 4).resource, words = new Uint32Array((chosen.buffer ?? chosen).data.buffer);
     words[0] = (words[0] + 48) % 96;
   } } });
   assert.match(walked.thrown ?? "", /the sampled token is \d+, the CPU's walk reaches/, "a sampled token the walk does not reach");
-  const unpenalized = await tokens({ spoil: { sample: (entries, x, y) => {
-    const logits = entries.find((entry) => entry.binding === 0).resource, buffer = logits.buffer ?? logits, before = buffer.data.slice();
+  const unpenalized = await tokens({ spoil: { sample: (entries: any[], x: any, y: any) => {
+    const logits = entries.find((entry: any) => entry.binding === 0).resource, buffer = logits.buffer ?? logits, before = buffer.data.slice();
     sample(entries, x, y);
     if (temperature(entries)) buffer.data.set(before);
   } } });
@@ -261,82 +261,82 @@ for (const model of ["llama", "qwen3", "gemma3", "gpt2", "neox", "lfm2", "qwen35
   // (T465.4's review) the head's logits off in row 0 (the check reads rows 0 and 95 of a vocabulary of 96): by 1% of the
   // largest logit in a float form's classifier (its line 1e-3 of it), by 10% in a DP4A form's (2e-2); the DP4A forms' stream off by 30% in an add;
   // a code of the norm and quantizer's turned; a key's exponent bit at position 1 turned; the embedding's row twice
-  const verdicts = (m) => Object.fromEntries(m.tokenForm?.forms?.map(({ name, none }) => [name, none]) ?? []);
-  const said = (m) => `${m.thrown ?? ""} ${JSON.stringify(verdicts(m))}`;
+  const verdicts = (m: any) => Object.fromEntries(m.tokenForm?.forms?.map(({ name, none }: any) => [name, none]) ?? []);
+  const said = (m: any) => `${m.thrown ?? ""} ${JSON.stringify(verdicts(m))}`;
   // (by a share of the largest logit, which the check's line is of: a row of a small logit scaled by 1% fell under it)
-  const headOff = await tokens({ spoil: { fused: (right, output) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.01 * peak(out); }) : right),
-    dp4a: (right, output) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.1 * peak(out); }) : right) } });
+  const headOff = await tokens({ spoil: { fused: (right: any, output: string) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.01 * peak(out); }) : right),
+    dp4a: (right: any, output: string) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.1 * peak(out); }) : right) } });
   assert.match(said(headOff), /the logits are .* \(line 0\.001\)/, "a float classifier off in row 0");
   assert.match(said(headOff), /the logits are .* \(line 0\.02\)/, "a DP4A classifier off in row 0");
-  const dp4aOff = await tokens({ spoil: { dp4a: (right, output) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
+  const dp4aOff = await tokens({ spoil: { dp4a: (right: any, output: string) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
   assert.match(verdicts(dp4aOff)[DP4A] ?? "", /^wrong: the first layer's stream is .* \(line 0\.02\)/, "a DP4A form's stream off");
   assert.equal(verdicts(dp4aOff)[FLOAT], undefined, "the float forms right");
-  const codes = await tokens({ spoil: { normQuantize: (entries, x, y) => {
+  const codes = await tokens({ spoil: { normQuantize: (entries: any[], x: any, y: any) => {
     normQuantize(entries, x, y);
-    const r = entries.find((entry) => entry.binding === 2).resource, data = (r.buffer ?? r).data;
+    const r = entries.find((entry: any) => entry.binding === 2).resource, data = (r.buffer ?? r).data;
     data[0] = (256 - data[0]) & 255;
   } } });
   assert.match(verdicts(codes)[DP4A] ?? "", /^wrong:/, "a code of the norm and quantizer's turned");
   assert.equal(verdicts(codes)[`${DP4A}, the norms apart`], undefined, "the norms apart: right (no NORM_QUANTIZE)");
-  const keyBit = await tokens({ spoil: { fused: (right, output) => (output === "rope" ? (entries, x, y) => {
+  const keyBit = await tokens({ spoil: { fused: (right: any, output: string) => (output === "rope" ? (entries: any[], x: any, y: any) => {
     right(entries, x, y);
-    const r = entries.find((entry) => entry.binding === 6).resource, halves = new Uint16Array((r.buffer ?? r).data.buffer);
+    const r = entries.find((entry: any) => entry.binding === 6).resource, halves = new Uint16Array((r.buffer ?? r).data.buffer);
     halves[16 + 3] ^= 0x0400;
   } : right) } });
   assert.match(verdicts(keyBit)[FLOAT] ?? "", /^wrong: the first layer's keys are/, "a key's exponent bit turned");
-  const twice = await tokens({ spoil: { embed: (entries, x, y) => {
+  const twice = await tokens({ spoil: { embed: (entries: any[], x: any, y: any) => {
     embed(entries, x, y);
-    const r = entries.find((entry) => entry.binding === 3).resource, buffer = r.buffer ?? r;
+    const r = entries.find((entry: any) => entry.binding === 3).resource, buffer = r.buffer ?? r;
     const row = new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4);
     for (let i = 0; i < row.length; i++) row[i] *= 2;
   } } });
   // (the norm takes the row's scale out: what is left is the residual's, which the float forms' line sees)
   assert.match(verdicts(twice)[FLOAT] ?? "", /^wrong: the first layer's stream is/, "the embedding's row twice");
   // off by 1e-5 of a value: inside the line
-  const near = await tokens({ spoil: { fused: (right, output) => (output === "add" ? outputOff(right, 5, (out) => { out[3] *= 1 + 1e-5; }) : right) } });
-  assert.deepEqual(near.tokenForm.forms.filter(({ none }) => none), [], "off inside the line: right");
+  const near = await tokens({ spoil: { fused: (right: any, output: string) => (output === "add" ? outputOff(right, 5, (out) => { out[3] *= 1 + 1e-5; }) : right) } });
+  assert.deepEqual(near.tokenForm.forms.filter(({ none }: any) => none), [], "off inside the line: right");
 }
 console.log("ok: each check bites: a token's stream off in one value (float and DP4A each), a greedy token not the largest logit, a sampled token the walk does not reach, the penalty left off, the logits off in a row (float and DP4A), a code of the quantizer, a key's bit, the embedding twice (a float form); off inside the line is right");
 // T465.6.3: a ternary model's token (its matrices and table ternary: EMBED_TERNARY, the DP4A forms' ternary product), and
 // each of the ten types of llama.cpp's blocks on w2's two layers (the DP4A product of each type: checkTokenBlocks' random
 // blocks, then the first layer): every form right, every dispatch answered, and the product off is wrong
-async function tokensOf(options) {
+async function tokensOf(options: any) {
   const opening = await opened({ sane: true, ...options });
   await forms_.chooseAttention(opening.m);
   await forms_.chooseMatrices(opening.m);
   blockMade(opening.m);
-  await tokenForms_.chooseTokens(opening.m).catch((error) => { opening.m.thrown = error.message; });
+  await tokenForms_.chooseTokens(opening.m).catch((error: any) => { opening.m.thrown = error.message; });
   return opening;
 }
 {
   const { m, answers } = await tokensOf({ model: "llama (8 heads)", weights: "ternary" });
   assert.equal(m.thrown, undefined, "a ternary model's token");
-  assert.deepEqual(m.tokenForm.forms.filter(({ none }) => none), [], "ternary: no form wrong");
+  assert.deepEqual(m.tokenForm.forms.filter(({ none }: any) => none), [], "ternary: no form wrong");
   // (T642.14: the int8 model's forms of DP4A, its matrices by the roles' keys of ternary)
-  assert.deepEqual(m.tokenForm.forms.map(({ name }) => name), ["DP4A, fused (T175)", "DP4A, fused (T175), the norms apart"], "the forms of DP4A");
+  assert.deepEqual(m.tokenForm.forms.map(({ name }: any) => name), ["DP4A, fused (T175)", "DP4A, fused (T175), the norms apart"], "the forms of DP4A");
   const keys = Object.keys(m.tokenForm.form.pipes);
   assert.ok(keys.some((key) => key.endsWith(":ternary")) && !keys.some((key) => ["qkv", "add", "glu", "classifier"].includes(key)), `the matrices' keys of ternary, and none of int8: ${keys}`);
   assert.deepEqual(answers.missed, [], "ternary: every dispatch answered");
-  const off = await tokensOf({ model: "llama (8 heads)", weights: "ternary", spoil: { dp4a: (right, output) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
+  const off = await tokensOf({ model: "llama (8 heads)", weights: "ternary", spoil: { dp4a: (right: any, output: string) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
   assert.match(off.m.thrown ?? "", /no layer of a token is right on this GPU/, "a ternary product off");
-  console.log(`ok: a ternary model's token: ${m.tokenForm.forms.map(({ name }) => name).join(", ")} checked right, every dispatch answered; its product off is wrong`);
+  console.log(`ok: a ternary model's token: ${m.tokenForm.forms.map(({ name }: any) => name).join(", ")} checked right, every dispatch answered; its product off is wrong`);
 }
 for (const types of [["Q2_K", "Q4_K"], ["IQ2_XXS", "IQ2_XS"], ["IQ2_S", "IQ3_XXS"], ["IQ3_S", "IQ1_S"], ["IQ1_M", "IQ4_XS"]]) {
   const { m, answers } = await tokensOf({ weights: types });
   assert.equal(m.thrown, undefined, `${types.join(" and ")}: a token`);
-  assert.deepEqual(m.tokenForm.forms.filter(({ none }) => none), [], `${types.join(" and ")}: no form wrong`);
+  assert.deepEqual(m.tokenForm.forms.filter(({ none }: any) => none), [], `${types.join(" and ")}: no form wrong`);
   assert.deepEqual(answers.missed, [], `${types.join(" and ")}: every dispatch answered`);
 }
 {
   // (w2's product, the down projection, is the one matrix of blocks: its add off)
-  const off = await tokensOf({ weights: ["Q4_K", "IQ2_XXS"], spoil: { dp4a: (right, output) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
+  const off = await tokensOf({ weights: ["Q4_K", "IQ2_XXS"], spoil: { dp4a: (right: any, output: string) => (output === "add" ? outputOff(right, 5, (out) => { out[3] += 0.3 * peak(out); }) : right) } });
   assert.match(off.m.thrown ?? "", /no layer of a token is right on this GPU/, "a product of blocks off");
 }
 console.log("ok: llama.cpp's blocks: a token of each of the ten types checked right, every dispatch answered; a product off is wrong");
 // (a model's output at binding at, all of it 10% off)
-const tenth = (model, at) => (entries, x, y) => {
+const tenth = (model: any, at: number) => (entries: any[], x: any, y: any) => {
   model(entries, x, y);
-  const r = entries.find((entry) => entry.binding === at).resource, buffer = r.buffer ?? r;
+  const r = entries.find((entry: any) => entry.binding === at).resource, buffer = r.buffer ?? r;
   new Float32Array(buffer.data.buffer, buffer.data.byteOffset, buffer.size / 4).forEach((v, i, all) => { all[i] = v * 1.1; });
 };
 // T465.6.4: an LFM2's convolution off (its output 10%), its rows not moved on (CONV_STATE writing nothing), a Qwen3.5's
@@ -361,7 +361,7 @@ const tenth = (model, at) => (entries, x, y) => {
 // chooseTokens() sets tokenForm with no forms before it checks, so the forms say which; a run here took no form 1 in 5)
 {
   const m = await tokens({ model: "qwen35", spoil: { SWIGLU: tenth(swiglu, 0) } });
-  if (m.tokenForm?.forms) assert.match(Object.fromEntries(m.tokenForm.forms.map(({ name, none }) => [name, none]))[FLOAT] ?? "", /^wrong: the first layer's stream is/, "qwen35: SwiGLU off");
+  if (m.tokenForm?.forms) assert.match(Object.fromEntries(m.tokenForm.forms.map(({ name, none }: any) => [name, none]))[FLOAT] ?? "", /^wrong: the first layer's stream is/, "qwen35: SwiGLU off");
   else assert.match(m.thrown ?? "", /no layer of a token is right on this GPU.*stream/s, "qwen35: SwiGLU off, every form wrong");
 }
 console.log("ok: an LFM2's convolution off or its rows not moved on, a Qwen3.5's delta rule's state, gates, convolution or rows off: no form right; SwiGLU off: a float form wrong");
@@ -372,13 +372,13 @@ console.log("ok: an LFM2's convolution off or its rows not moved on, a Qwen3.5's
 for (const [said, options] of [["int8", { outliers: true }], ["ternary", { model: "llama (8 heads)", weights: "ternary", outliers: true }]]) {
   const { m, answers } = await tokensOf(options);
   assert.equal(m.thrown, undefined, `${said} with outlier channels`);
-  assert.deepEqual(m.tokenForm.forms.filter(({ none }) => none), [], `${said} with outlier channels: no form wrong`);
+  assert.deepEqual(m.tokenForm.forms.filter(({ none }: any) => none), [], `${said} with outlier channels: no form wrong`);
   assert.deepEqual(answers.missed, [], `${said} with outlier channels: every dispatch answered`);
 }
 // (the channels taken but left in the stream, counted twice: left out of both, they still come in through the product,
 // and only its rounding of their groups differs, under the line in some runs)
 const { takeOutliers } = await gpuAnswers();
-const leftIn = (entries, x, y) => {
+const leftIn = (entries: any[], x: any, y: any) => {
   const r = entries.find((entry) => entry.binding === 0).resource, buffer = r.buffer ?? r, before = buffer.data.slice();
   takeOutliers(entries, x, y);
   buffer.data.set(before);
@@ -397,17 +397,17 @@ const JOINED = { wq: "Q4_K", wk: "Q4_K", wv: "IQ2_XXS", w1: "Q2_K", w3: "Q2_K", 
 for (const [said, blocks] of [["int8", {}], ["each matrix its own type", APART], ["q and k joined, v apart", JOINED]]) {
   const { m, answers } = await tokensOf({ model: "llama (wide)", blocks });
   assert.equal(m.thrown, undefined, `the wide Llama, ${said}`);
-  assert.deepEqual(m.tokenForm.forms.filter(({ none }) => none), [], `the wide Llama, ${said}: no form wrong`);
+  assert.deepEqual(m.tokenForm.forms.filter(({ none }: any) => none), [], `the wide Llama, ${said}: no form wrong`);
   assert.deepEqual(answers.missed, [], `the wide Llama, ${said}: every dispatch answered`);
 }
 {
-  const head = await tokensOf({ model: "llama (wide)", blocks: APART, spoil: { dp4a: (right, output) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.1 * peak(out); }) : right) } });
+  const head = await tokensOf({ model: "llama (wide)", blocks: APART, spoil: { dp4a: (right: any, output: string) => (output === "write" ? outputOff(right, 5, (out) => { out[0] += 0.1 * peak(out); }) : right) } });
   // (the type's write text off: the random blocks' check of a token's matrices, checkTokenBlocks, refuses it first)
   assert.match(head.m.thrown ?? "", /no layer of a token is right on this GPU \((the Q4_K text of a token's matrix is|.*the logits are)/, "the classifier of blocks off");
   const { embedBlocks } = await gpuAnswers();
   // (one value of the row off by the row's largest: a scale of all of it the norm takes out, and a model of blocks has only
   // DP4A forms, whose line is wide)
-  const row = await tokensOf({ model: "llama (wide)", blocks: APART, spoil: { embedBlocks: outputOff(embedBlocks({ weights: "Q4_K" }), 3, (out) => { out[3] += peak(out); }) } });
+  const row = await tokensOf({ model: "llama (wide)", blocks: APART, spoil: { embedBlocks: outputOff(embedBlocks({ weights: "Q4_K" }), 3, (out: Float32Array) => { out[3] += peak(out); }) } });
   assert.match(row.m.thrown ?? "", /no layer of a token is right on this GPU/, "a token's row of a table of blocks off");
 }
 console.log("ok: a wide Llama of int8 and of llama.cpp's blocks on every matrix and its table (q, k and v apart, and q and k joined): every form right, every dispatch answered; the classifier of blocks or its row off: wrong");
@@ -435,13 +435,13 @@ console.log("ok: a wide Llama of int8 and of llama.cpp's blocks on every matrix 
   }
   const { m: first } = await opened({ features: ["subgroups"] });
   const forms = tokens_.tokenCandidates(first), shape = tokens_.tokenShape(first);
-  const codes = forms.map((form) => new Set(tokens_.tokenCodes(form, shape).map(([, code]) => code)));
+  const codes = forms.map((form: any) => new Set(tokens_.tokenCodes(form, shape).map(([, code]: any) => code)));
   assert.equal(forms.length, FORMS.length);
   for (const at of [0, forms.length - 1]) {
-    const m = await tokens({ features: ["subgroups"], costs: ({ code }) => (codes[at].has(code) ? 1 : codes.some((own) => own.has(code)) ? 10 : 0) });
+    const m = await tokens({ features: ["subgroups"], costs: ({ code }: any) => (codes[at].has(code) ? 1 : codes.some((own: any) => own.has(code)) ? 10 : 0) });
     assert.equal(m.thrown, undefined);
     assert.equal(m.tokenForm.form.name, forms[at].name, `the fastest form of a token taken: ${forms[at].name}`);
-    assert.ok(m.tokenForm.forms.every(({ name, ms }) => name === forms[at].name || ms > m.tokenForm.ms), `${forms[at].name}: the least ms`);
+    assert.ok(m.tokenForm.forms.every(({ name, ms }: any) => name === forms[at].name || ms > m.tokenForm.ms), `${forms[at].name}: the least ms`);
   }
   console.log(`ok: T642.4: the fastest taken by the clock: a token's attention (${TILES}, ${VEC}: one pair a length on a fallback adapter) and its layer (${forms[0].name}, ${forms.at(-1).name})`);
 }

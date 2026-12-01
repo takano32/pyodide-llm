@@ -56,7 +56,7 @@ const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const forwardFile = args.includes("--forward") ? path.resolve(args[args.indexOf("--forward") + 1]) : runtime("forward.js");
 
-import { madeUpGpu, madeUpHalf } from "../gpu-default/fake-gpu.ts";
+import { FAKE, faced, madeUpHalf } from "../gpu-default/fake-gpu.ts";
 import { runPrompts } from "../gpu-default/prompts.ts";
 import { runTokens } from "../gpu-default/tokens.ts";
 
@@ -64,13 +64,13 @@ if (isMainThread) {
   const { pyodideWithEngine } = await import("../engine.ts");
   const { MODELS } = await import("../../src/models.ts");
   const { weightsMemory, footprint } = await import(forwardFile);
-  const entry = MODELS.find((m) => m.id === "llm-jp-3-150m");
+  const entry = MODELS.find((m) => m.id === "llm-jp-3-150m")!;
   const { pyodide: py } = await pyodideWithEngine();
   const checkpoint = fs.readFileSync(path.join(root, entry.checkpoint));
   // the plan forward.js gets from Python (where every tensor is), recorded
-  let plan;
-  py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o, l) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
-    start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } });
+  let plan: any;
+  py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o: number, l: number) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
+    start: (p: any) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } });
   py.FS.writeFile("tokenizer.bin", fs.readFileSync(path.join(root, entry.tokenizer)));
   py.globals.set("OPTIONS", py.toPy(entry.options ?? {}));
   py.runPython(`from llm import Llama\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS).release()`);
@@ -80,10 +80,10 @@ if (isMainThread) {
   // forward.js waits in Atomics.wait: in a worker, as in the page
   const worker = new Worker(new URL(import.meta.url), { workerData: { memory, base, size: checkpoint.length, plan, forwardFile,
     tokenizer: path.join(root, entry.tokenizer), options: entry.options ?? {}, quick: args.includes("--quick") } });
-  const code = await new Promise((resolve) => {
-    worker.on("message", (line) => console.log(line));
+  const code = await new Promise<number>((resolve) => {
+    worker.on("message", (line: unknown) => console.log(line));
     worker.once("exit", resolve);
-    worker.once("error", (error) => { console.error(`FAILED\n- ${error.stack ?? error}`); resolve(1); });
+    worker.once("error", (error: Error) => { console.error(`FAILED\n- ${error.stack ?? error}`); resolve(1); });
   });
   process.exit(code);
 } else {
@@ -92,18 +92,18 @@ if (isMainThread) {
   const { OUTSIDE_VOCABULARY } = await import(path.join(path.dirname(forwardFile), "forward", "alone.ts"));  // (T641.10: the part, beside the window)
   const { pathTable } = await import(path.join(root, "src/bench.ts"));
   const kernels = compileKernels(fs.readFileSync(built("simdkernel_shared.wasm")), fs.readFileSync(built("simdkernel_relaxed_shared.wasm")));
-  const spawn = (data) => new Promise((resolve) => {
+  const spawn = (data: unknown) => new Promise((resolve) => {
     const helper = softwareThread(runtimeUrl("helper.ts"));  // (the sources' helper beside the sources' forward: tests/helper-node.ts)
     helper.once("message", () => resolve({ terminate: () => helper.terminate() }));
     helper.postMessage(data);
   });
-  const say = (line) => parentPort.postMessage(line);
-  const failures = [];
+  const say = (line: unknown) => parentPort!.postMessage(line);
+  const failures: string[] = [];
   console.info = () => {};  // forward.js's verdicts: the harness reads what ran where instead
   const PROMPT = 230;  // fed: blocks of 64, 64, 64 and 38
-  const prompt = (count) => [plan.bos ?? 1, ...Array.from({ length: count - 1 }, (_, i) => 100 + (i % 500))];
+  const prompt = (count: number) => [plan.bos ?? 1, ...Array.from({ length: count - 1 }, (_, i) => 100 + (i % 500))];
   // one generation's prompt as Python hands it over: [ms, tokens on the GPU]
-  const feed = (engine, count = PROMPT) => {
+  const feed = (engine: any, count = PROMPT) => {
     engine.newGeneration();
     const fed = prompt(count), began = performance.now();
     for (let at = 0; at < fed.length;) {
@@ -119,7 +119,7 @@ if (isMainThread) {
   alone.release();
   say(`the CPU: ${perToken.toFixed(2)} ms a prompt token`);
 
-  const run = async (name, fixed, tokenCost, generations, after, failAt = 0) => {
+  const run = async (name: string, fixed: number, tokenCost: number, generations: number, after?: (engine: any) => Promise<any>, failAt = 0) => {
     const line = { fixed: fixed * perToken, perToken: tokenCost * perToken, failAt };
     const gpu = () => {
       const fake = new Worker(FAKE, { eval: true, workerData: line });
@@ -128,7 +128,7 @@ if (isMainThread) {
     const engine = createForward({ memory, base, size, kernels, plan, spawn, gpu });
     await engine.setThreads(1);
     await engine.gpu;  // ready before the first prompt
-    const seen = [];
+    const seen: any[] = [];
     for (let g = 1; g <= generations; g++) seen.push(feed(engine));
     const more = after ? await after(engine) : {};
     engine.release();
@@ -136,14 +136,14 @@ if (isMainThread) {
       `${Object.keys(more).length ? `; ${JSON.stringify(more)}` : ""}; status ${engine.gpuStatus}`);
     return { seen, more };
   };
-  const expect = (what, got, want) => {
+  const expect = (what: string, got: unknown, want: unknown) => {
     if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
   };
-  const all = (from, to, value) => Array.from({ length: to - from + 1 }, () => value);
+  const all = (from: number, to: number, value: unknown) => Array.from({ length: to - from + 1 }, () => value);
 
   // a GPU far faster: 10 ms-a-token of fixed cost, a twentieth of the CPU's a token (faster from 12 tokens on)
   {
-    const { seen, more } = await run("a GPU far faster", 10, 0.05, 12, async (engine) => {
+    const { seen, more } = await run("a GPU far faster", 10, 0.05, 12, async (engine: any) => {
       const short = feed(engine, 6)[1];
       await engine.setThreads(2);
       return { short, twoThreads: [feed(engine)[1], feed(engine)[1]] };
@@ -156,7 +156,7 @@ if (isMainThread) {
     expect("a short prompt on the CPU", more.short, 0);
     expect("two threads: the CPU timed again, then the GPU", more.twoThreads, [0, PROMPT]);
   }
-  const ctx = { memory, base, size, plan, forwardFile, tokenizer, options, quick, compileKernels, createForward, endSearch, timePrompts, external, OUTSIDE_VOCABULARY, pathTable, kernels, spawn, say, failures, PROMPT, prompt, feed, alone, perToken, run, expect, all, madeUpGpu, madeUpHalf, tokenClock, root, fs, path, built, placeKernels, placePython, runtime, runtimeUrl, treeOf };
+  const ctx = { memory, base, size, plan, forwardFile, tokenizer, options, quick, compileKernels, createForward, endSearch, timePrompts, external, OUTSIDE_VOCABULARY, pathTable, kernels, spawn, say, failures, PROMPT, prompt, feed, alone, perToken, run, expect, all, madeUpHalf, tokenClock, root, fs, path, built, placeKernels, placePython, runtime, runtimeUrl, treeOf };
   await runPrompts(ctx);
   await runTokens(ctx);
   if (failures.length) say(`FAILED\n- ${failures.join("\n- ")}`);

@@ -26,14 +26,14 @@ const timing_ = await import(runtimeUrl("gpu/timing.ts"));
 const { devicePromptForms } = await import(runtimeUrl("shaders/key.ts"));
 
 // (the models, for the cases that spoil one: the same Pyodide as every answerer's)
-const { flashTile, quantize, tiled } = await gpuAnswers();
+const { flashTile, quantize } = await gpuAnswers();
 // a model off by a little where spoiled() says, after the right one wrote
-const off = (model, spoiled) => (entries, x, y) => {
+const off = (model: any, spoiled: (entries: any[]) => void) => (entries: any[], x: any, y: any) => {
   model(entries, x, y);
   spoiled(entries);
 };
-const output = (entries, binding) => {
-  const { resource } = entries.find((entry) => entry.binding === binding);
+const output = (entries: any[], binding: number) => {
+  const { resource } = entries.find((entry: any) => entry.binding === binding);
   const buffer = resource.buffer ?? resource;
   return new Float32Array(buffer.data.buffer, buffer.data.byteOffset + (resource.offset ?? 0), (resource.size ?? buffer.size) / 4);
 };
@@ -46,10 +46,10 @@ for (const features of [[], ["shader-f16", "subgroups"]]) {
   assert.equal(m.forms.attention.name, `llama.cpp flash attention tiles${halves ? ", f16, subgroups" : ""}`, `${where}: the device's first option`);
   assert.deepEqual([m.forms.form, m.forms.tried], [null, []], `${where}: the record, nothing of the matrices yet`);
   await forms_.chooseMatrices(m);
-  const made = devicePromptForms(m.features, m.device.limits, m.own), wrong = m.forms.tried.filter(({ none }) => none?.startsWith("wrong"));
+  const made = devicePromptForms(m.features, m.device.limits, m.own), wrong = m.forms.tried.filter(({ none }: any) => none?.startsWith("wrong"));
   assert.deepEqual(wrong, [], `${where}: no form wrong`);
-  const timed = m.forms.tried.filter(({ ms }) => ms !== undefined).map(({ name }) => name);
-  assert.deepEqual(timed, made.filter(({ none }) => !none).map(({ name }) => name), `${where}: every form the device makes right, and timed`);
+  const timed = m.forms.tried.filter(({ ms }: any) => ms !== undefined).map(({ name }: any) => name);
+  assert.deepEqual(timed, made.filter(({ none }: any) => !none).map(({ name }: any) => name), `${where}: every form the device makes right, and timed`);
   assert.ok(timed.length >= 2 && timed.includes(m.forms.form.name), `${where}: one taken of ${timed.length}`);
   assert.ok(answers.seen.length > 0);
   console.log(`ok: ${where}: ${m.forms.attention.name} checked and taken; ${timed.length} forms right and timed (${timed.join(", ")}), ${m.forms.form.name} taken`);
@@ -58,13 +58,13 @@ for (const features of [[], ["shader-f16", "subgroups"]]) {
 // each check bites
 {
   // the attention off in its second head of the first token, by 1% of a value
-  const { m } = await opened({ spoil: { attention: off(flashTile(16), (entries) => { output(entries, 3)[16] += 0.05; }) } });
+  const { m } = await opened({ spoil: { attention: off(flashTile(16), (entries: any[]) => { output(entries, 3)[16] += 0.05; }) } });
   await assert.rejects(forms_.chooseAttention(m), /no attention is right on this GPU \(llama\.cpp flash attention tiles: its output is .* of the largest value from JavaScript's/,
     "an attention a little off in one head");
 }
 {
   // a form off in one row of y
-  const { m: spoilt } = await opened({ spoil: { form: (right) => off(right, (entries) => { output(entries, 3)[7] *= 1.01; }) } });
+  const { m: spoilt } = await opened({ spoil: { form: (right: any) => off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), /no tiled shader is right on this GPU \(.*: wrong: products .* from JavaScript's/, "a form off in one row");
   // y left as it was: the product never written
@@ -75,16 +75,16 @@ for (const features of [[], ["shader-f16", "subgroups"]]) {
 {
   // the quantized activations off by one in a code of fifty (more than tiledOff's 1% of codes that may differ)
   const { m } = await opened({ spoil: { quantize: off(quantize, (entries) => {
-    const { resource } = entries.find((entry) => entry.binding === 1), buffer = resource.buffer ?? resource;
+    const { resource } = entries.find((entry: any) => entry.binding === 1), buffer = resource.buffer ?? resource;
     // (one step towards zero: a code of 127 or -128 moved past its edge would be far, another wrong)
     for (let i = 0; i < buffer.size; i += 50) buffer.data[i] = (buffer.data[i] + (buffer.data[i] < 128 ? -1 : 1)) & 255;
   }) } });
   await forms_.chooseAttention(m);
   await forms_.chooseMatrices(m);
   // (the packed forms read the codes; the float ones do not, and are right: one of them is taken)
-  const packed = devicePromptForms(m.features, m.device.limits, m.own).filter(({ none, packed }) => !none && packed).map(({ name }) => name);
+  const packed = devicePromptForms(m.features, m.device.limits, m.own).filter(({ none, packed }: any) => !none && packed).map(({ name }: any) => name);
   assert.ok(packed.length > 0);
-  for (const name of packed) assert.match(m.forms.tried.find((tried) => tried.name === name)?.none ?? "", /^wrong: .* are not quantize_x's/, `${name}: quantized activations off by one in a code of fifty`);
+  for (const name of packed) assert.match(m.forms.tried.find((tried: any) => tried.name === name)?.none ?? "", /^wrong: .* are not quantize_x's/, `${name}: quantized activations off by one in a code of fifty`);
   assert.ok(!m.forms.form.packed, "a float form taken");
 }
 console.log("ok: each check bites: an attention, a form and a quantization a little off are refused, and a form that writes nothing");
@@ -93,23 +93,23 @@ console.log("ok: each check bites: an attention, a form and a quantization a lit
 // 0.1% of the largest value in one head (its line 0.4%), a form's one row off by 3e-5 of itself (the float forms' line
 // 1e-4 of a row's size), the quantized codes off by one in one of 400 (1% of them may differ)
 {
-  const { m } = await opened({ spoil: { attention: off(flashTile(16), (entries) => { output(entries, 3)[16] += 0.004; }),
+  const { m } = await opened({ spoil: { attention: off(flashTile(16), (entries: any[]) => { output(entries, 3)[16] += 0.004; }),
     quantize: off(quantize, (entries) => {
-      const { resource } = entries.find((entry) => entry.binding === 1), buffer = resource.buffer ?? resource;
+      const { resource } = entries.find((entry: any) => entry.binding === 1), buffer = resource.buffer ?? resource;
       for (let i = 0; i < buffer.size; i += 400) buffer.data[i] = (buffer.data[i] + (buffer.data[i] < 128 ? -1 : 1)) & 255;
     }) } });
   await forms_.chooseAttention(m);
   assert.equal(m.forms.attention.name, "llama.cpp flash attention tiles", "an attention inside its line");
   await forms_.chooseMatrices(m);
-  assert.deepEqual(m.forms.tried.filter(({ none }) => none), [], "codes a little off, inside the line: every form right");
-  const { m: near } = await opened({ spoil: { form: (right) => off(right, (entries) => { output(entries, 3)[7] *= 1 + 3e-5; }) } });
+  assert.deepEqual(m.forms.tried.filter(({ none }: any) => none), [], "codes a little off, inside the line: every form right");
+  const { m: near } = await opened({ spoil: { form: (right: any) => off(right, (entries: any[]) => { output(entries, 3)[7] *= 1 + 3e-5; }) } });
   await forms_.chooseAttention(near);
   await forms_.chooseMatrices(near);
-  assert.deepEqual(near.forms.tried.filter(({ none }) => none), [], "a row a little off, inside the line: right");
+  assert.deepEqual(near.forms.tried.filter(({ none }: any) => none), [], "a row a little off, inside the line: right");
 }
 // a device's first attention wrong: the next one taken (the f16 and subgroups texts off, the plain tiles right)
 {
-  const { m } = await opened({ features: ["shader-f16", "subgroups"], spoil: { halves: off(flashTile(16), (entries) => { output(entries, 3)[16] += 0.05; }) } });
+  const { m } = await opened({ features: ["shader-f16", "subgroups"], spoil: { halves: off(flashTile(16), (entries: any[]) => { output(entries, 3)[16] += 0.05; }) } });
   await forms_.chooseAttention(m);
   assert.equal(m.forms.attention.name, "llama.cpp flash attention tiles", "the plain tiles, after the f16 ones were wrong");
 }
@@ -120,12 +120,12 @@ console.log("ok: what is a little off inside its line is taken, and a device's f
   const { m } = await opened({ weights: "ternary" });
   await forms_.chooseAttention(m);
   await forms_.chooseMatrices(m);
-  const made = devicePromptForms(m.features, m.device.limits, m.own).filter(({ none }) => !none).map(({ name }) => name);
-  assert.ok(made.length > 0 && made.every((name) => name.endsWith(", ternary")), `a ternary model's own forms: ${made.join(", ")}`);
-  assert.deepEqual(m.forms.tried.filter(({ none }) => none), [], "ternary: every form right");
+  const made = devicePromptForms(m.features, m.device.limits, m.own).filter(({ none }: any) => !none).map(({ name }: any) => name);
+  assert.ok(made.length > 0 && made.every((name: string) => name.endsWith(", ternary")), `a ternary model's own forms: ${made.join(", ")}`);
+  assert.deepEqual(m.forms.tried.filter(({ none }: any) => none), [], "ternary: every form right");
   assert.ok(m.forms.form.ternary);
   // (a ternary form off in one row: wrong)
-  const { m: spoilt } = await opened({ weights: "ternary", spoil: { form: (right) => off(right, (entries) => { output(entries, 3)[7] *= 1.01; }) } });
+  const { m: spoilt } = await opened({ weights: "ternary", spoil: { form: (right: any) => off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), /no tiled shader is right on this GPU \(.*, ternary: wrong: products/, "a ternary form off in one row");
   console.log(`ok: ternary: ${made.join(", ")} checked right, ${m.forms.form.name} taken; one off in a row refused`);
@@ -135,10 +135,10 @@ for (const types of PAIRS_OF_TYPES) {
   const { m } = await opened({ weights: types });
   await forms_.chooseAttention(m);
   await forms_.chooseMatrices(m);
-  assert.deepEqual(m.forms.tried.filter(({ none }) => none), [], `${types.join(" and ")}: every form right`);
+  assert.deepEqual(m.forms.tried.filter(({ none }: any) => none), [], `${types.join(" and ")}: every form right`);
   assert.deepEqual(Object.keys(m.forms.form.blockPipelines).sort(), [...types].sort(), `${types.join(" and ")}: the texts of the model's types alone compiled`);
   // (the second type's text off in one row: the form is wrong, said by that text)
-  const { m: spoilt } = await opened({ weights: types, spoil: { block: (right, packing) => (packing === types[1] ? off(right, (entries) => { output(entries, 3)[7] *= 1.01; }) : right) } });
+  const { m: spoilt } = await opened({ weights: types, spoil: { block: (right: any, packing: string) => (packing === types[1] ? off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) : right) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), new RegExp(`wrong: its ${types[1]} text: products`), `${types[1]}'s text off in one row`);
 }
@@ -150,19 +150,19 @@ console.log(`ok: llama.cpp's blocks: each of the ten types' texts checked right 
 // PAIRS pairs
 {
   // (a pipeline of form: its text, and its override constants (llama.cpp's tiles are one text of two sizes))
-  const formOf = ({ code, constants }, form) => code === form.code && JSON.stringify(constants ?? {}) === JSON.stringify(form.constants ?? {});
+  const formOf = ({ code, constants }: { code: string; constants?: Record<string, number> }, form: any) => code === form.code && JSON.stringify(constants ?? {}) === JSON.stringify(form.constants ?? {});
   const { m: first } = await opened();
-  const right = devicePromptForms(first.features, first.device.limits, first.own).filter(({ none }) => !none);
+  const right = devicePromptForms(first.features, first.device.limits, first.own).filter(({ none }: any) => !none);
   // (the costs: a dispatch of the target ms, of another form twice that, of what is no form's (the quantization) none)
-  const costsOf = (target, ms) => (pipeline) => (formOf(pipeline, target) ? ms : right.some((form) => formOf(pipeline, form)) ? 2 * ms : 0);
+  const costsOf = (target: any, ms: number) => (pipeline: { code: string; constants?: Record<string, number> }) => (formOf(pipeline, target) ? ms : right.some((form: any) => formOf(pipeline, form)) ? 2 * ms : 0);
   for (const target of [right[0], right.at(-1)]) {
     const { m, clock } = await opened({ costs: costsOf(target, 1) });
     await forms_.chooseAttention(m);
     const before = clock.reads;
     await forms_.chooseMatrices(m);
     assert.equal(m.forms.form.name, target.name, `the fastest of ${right.length} taken: ${target.name}`);
-    const ms = Object.fromEntries(m.forms.tried.map(({ name, ms }) => [name, ms]));
-    assert.ok(right.every(({ name }) => name === target.name || ms[name] > ms[target.name]), `${target.name}: the least ms (${JSON.stringify(ms)})`);
+    const ms = Object.fromEntries(m.forms.tried.map(({ name, ms }: any) => [name, ms]));
+    assert.ok(right.every(({ name }: any) => name === target.name || ms[name] > ms[target.name]), `${target.name}: the least ms (${JSON.stringify(ms)})`);
     assert.equal(clock.reads - before, right.length * 3 * 2, "a fallback adapter: one pass to warm up and one pair a form");
   }
   // (the difference of a pass of n and one of 2n: the form asked for costs 1000 ms a submission and 1 a dispatch, another form

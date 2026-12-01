@@ -1,5 +1,5 @@
 // gpu-worker-parts/tokens.ts (T742): split from tests/gpu/gpu-worker-parts-check.ts.
-import { HIDDEN, HEADS, KV_HEADS, HEAD, LAYERS, BATCH, CONTEXT, GROUP, KV_DIM, KV_ROW, ADD, COPY_DST, COPY_SRC, DIM, FLASH_Q_TILE, HEAD_NORM, QUANTIZE, Q_DIM, RMSNORM, ROPE, SIZES, STORAGE, SWIGLU, assert, bindLayers, block, closed, device_, end, getClosed, grow, handed, held, keysIn, openDevice, planned, posted, prepare, prompt, random, roomFor, routed, runtimeUrl, same, standIn, tablesOn, unwritten, upload, uploadLayers } from "./shared.ts";
+import { assert, runtimeUrl } from "./shared.ts";
 
 export async function run_tokens() {
 // ---- T379.1: tokens.js's forms of a token's layer compile the catalogue's texts, and the ones of the model's weights.
@@ -16,19 +16,19 @@ export async function run_tokens() {
   let forms = 0, codes = 0;
   // (T547.2.4: and a model of llama.cpp's blocks besides int8, whose forms are DP4A's alone and have the matrices' keys
   // again with ":" and a type after them, of its own rows: T547.3.3, a type each of those it has; an int8 model has none)
-  for (const [own, types] of [[null, []], ["ternary", []], ["blocks", ["Q4_K"]], ["blocks", ["Q2_K"]], ["blocks", ["Q4_K", "Q2_K"]]]) for (const layerNorm of [false, true]) {
+  for (const [own, types] of [[null, []], ["ternary", []], ["blocks", ["Q4_K"]], ["blocks", ["Q2_K"]], ["blocks", ["Q4_K", "Q2_K"]]] as Array<[string | null, string[]]>) for (const layerNorm of [false, true]) {
     const ternary = own === "ternary", blocks = types;
     const candidates = tokenCandidates({ own, features, plan: { layerNorm } });
     assert.ok(candidates.length > 0, "a device with subgroups and the packed dot has forms of a token's layer");
     // (T642.14: a ternary model's too, whose matrices take ternary's text under the role's key with ":ternary")
-    if (own) assert.ok(candidates.every((form) => form.dp4a && !("ternary" in form)), "a model of blocks' or ternary weights' forms are DP4A's, the int8 model's");
+    if (own) assert.ok(candidates.every((form: any) => form.dp4a && !("ternary" in form)), "a model of blocks' or ternary weights' forms are DP4A's, the int8 model's");
     for (const form of candidates) for (const apart of [false, true]) for (const gated of [false, true]) for (const floatHead of [false, true]) {
       forms += 1;
       // (T579: every role's matrices int8 or ternary, and of each type the model has)
       const roles = new Map(["qkv", "add", "glu", "classifier", "write", "mix"].map((role) => [role, new Set([ternary ? "ternary" : "int8", ...blocks])]));
       const made = tokenCodes(form, { apart, gated, glu: "swiglu", layerNorm, floatHead, roles });
-      const typeOf = (key) => key.split(":")[1];
-      assert.deepEqual([...new Set(made.map(([key]) => typeOf(key)).filter(Boolean))], form.dp4a ? [...(ternary ? ["ternary"] : []), ...blocks] : [], `${form.name}: the matrices' keys of each type the model has, and none of another`);
+      const typeOf = (key: string) => key.split(":")[1];
+      assert.deepEqual([...new Set(made.map(([key]: [string, string]) => typeOf(key)).filter(Boolean))], form.dp4a ? [...(ternary ? ["ternary"] : []), ...blocks] : [], `${form.name}: the matrices' keys of each type the model has, and none of another`);
       for (const [key, code] of made) {
         const row = rowOf.get(code), said = `${form.name}${own ? ` (a ${own} model)` : ""}, ${key}`;
         assert.ok(row, `${said}: a text of no row of the catalogue, which the device's key does not hold`);
@@ -45,7 +45,7 @@ export async function run_tokens() {
   {
     const [form] = tokenCandidates({ own: "blocks", features, plan: { layerNorm: false } });
     const roles = new Map([["qkv", new Set(["Q4_K", "IQ2_XS"])], ["add", new Set(["int8", "Q4_K"])], ["glu", new Set(["IQ1_M"])], ["classifier", new Set(["Q2_K"])]]);
-    const keys = tokenCodes(form, { apart: false, gated: true, glu: "swiglu", layerNorm: false, floatHead: false, roles }).map(([key]) => key);
+    const keys = tokenCodes(form, { apart: false, gated: true, glu: "swiglu", layerNorm: false, floatHead: false, roles }).map(([key]: [string, string]) => key);
     assert.deepEqual(keys, ["normQuantize", "qkv:Q4_K", "qkv:IQ2_XS", "add", "add:Q4_K", "glu:IQ1_M", "classifier:Q2_K"], `${form.name}: the keys of a model of blocks are those its matrices take (${keys})`);
   }
   // T579's review: the roles tokenShape() gathers from the kinds' matrices(), the FFN and the classifier: what joins the
@@ -54,7 +54,7 @@ export async function run_tokens() {
   {
     const { tokenShape } = await import(runtimeUrl("gpu/tokens.js"));
     const matrix = (packing: any, packings?: any) => ({ rows: 64, n: 64, packing, ...(packings ? { packings } : {}), layers: [] });
-    const shape = (kinds, matrices, vectors = {}, classifier = "int8") => {
+    const shape = (kinds: string[], matrices: Record<string, string | string[]>, vectors: Record<string, any> = {}, classifier = "int8") => {
       const plan = { kinds, matrices: Object.fromEntries(Object.entries(matrices).map(([name, packing]) => [name, Array.isArray(packing) ? matrix("layers", packing) : matrix(packing)])),
         vectors, tokens: { classifier: matrix(classifier) }, activation: "silu", layerNorm: false };
       const { roles } = tokenShape({ plan, own: null, weights: { matrices: plan.matrices } });
@@ -74,9 +74,9 @@ export async function run_tokens() {
   // T642.3: a device without subgroups has no form of them, and one without WGSL's packed dot no DP4A's (a model of its
   // own shaders, ternary's or blocks', none at all: they are DP4A's)
   for (const own of [null, "ternary", "blocks"]) for (const [subgroups, packed] of [[false, true], [true, false], [false, false]]) {
-    const names = tokenCandidates({ own, features: { subgroups, packed }, plan: { layerNorm: false } }).map((form) => form.name);
+    const names = tokenCandidates({ own, features: { subgroups, packed }, plan: { layerNorm: false } }).map((form: any) => form.name);
     const all = tokenCandidates({ own, features, plan: { layerNorm: false } });
-    assert.deepEqual(names, all.filter((form) => (subgroups || !form.subgroups) && (packed || !form.dp4a)).map((form) => form.name),
+    assert.deepEqual(names, all.filter((form: any) => (subgroups || !form.subgroups) && (packed || !form.dp4a)).map((form: any) => form.name),
       `${own ?? "int8"}, subgroups ${subgroups}, packed ${packed}: the forms the device's features allow`);
     if (!packed && own) assert.deepEqual(names, [], `a ${own} model has no form without the packed dot`);
   }
@@ -100,9 +100,9 @@ export async function run_tokens() {
 {
   const { linear } = await import(runtimeUrl("gpu/linear.js"));
   const plan = { batch: 1, kinds: ["linear", "attention"], linear: { keyHeads: 16, valueHeads: 16, keyDim: 128, valueDim: 128, taps: 4 } };
-  const made = [];
-  const m = { plan, limit: 2 ** 20 - 4, device: new Proxy({}, { get: (_, name) => (...args) => { made.push(name); return {}; } }) };
-  const refused = await linear.block(m).then(() => null, (error) => error);
+  const made: (string | symbol)[] = [];
+  const m = { plan, limit: 2 ** 20 - 4, device: new Proxy({}, { get: (_, name) => () => { made.push(name); return {}; } }) };
+  const refused = await linear.block(m).then(() => null, (error: unknown) => error as Error);
   assert.match(String(refused?.message), /^a linear-attention layer's state of 1048576 bytes is past a buffer of this GPU \(1048572 bytes\)$/, `${refused}`);
   assert.deepEqual(made, [], "nothing made on the device");
   console.log("gpu-worker-parts-check: a linear-attention layer's state of 1 MiB is refused on a device that binds 4 bytes less, before anything is made");

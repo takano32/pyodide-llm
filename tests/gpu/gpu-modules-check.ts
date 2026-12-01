@@ -40,15 +40,15 @@ import { treeOf } from "../tree.ts";
 const tree = treeOf();
 // (T368.6: the window by the name the tree has for it, gpu.ts: windowed() blanks a file's types by the name it is given)
 const WINDOW = path.basename(tree.runtime("gpu.js")), END = path.extname(WINDOW);
-const linked = windowed(WINDOW, { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)), outside: true });
-const own = (name) => name === WINDOW || name.startsWith("gpu/");
+const linked = windowed(WINDOW, { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)), outside: true });
+const own = (name: string) => name === WINDOW || name.startsWith("gpu/");
 const programs = new Map([...linked.files].filter(([name]) => own(name)).map(([name, { program }]) => [name, program]));
-const top = (node) => (node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node);
+const top = (node: any) => (node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node);
 
 // ---- a module of the worker takes of the worker's modules and of the shaders' parts
 const ALSO = ["failure.ts", "forward/reasons.ts"];
 for (const [name] of programs) {
-  for (const { from } of linked.files.get(name).takes) {
+  for (const { from } of linked.files.get(name)!.takes) {
     // (T380.1: and of failure.ts, how a failure is carried, and forward/reasons.ts, the words of why a model is not on the
     // GPU: modules that import nothing, bundled into this worker)
     assert.ok(own(from) || /^shaders\/\w+\.[jt]s$/.test(from) || ALSO.includes(from), `${name} takes names from ${from}: a module of the worker takes of the worker's modules, of the shaders' parts (shaders/<part>.js) and of ${ALSO.join(", ")}`);
@@ -57,25 +57,25 @@ for (const [name] of programs) {
 console.log(`gpu-modules-check: the GPU worker's ${programs.size} files take of one another and of the shaders' parts, and none waits for itself`);
 
 // ---- what device.js holds and the others read (T378.4): model, stopping, lost
-const walk = (node, visit, parent = null, key = "") => {
+const walk = (node: any, visit: (node: any, parent: any, key: string) => void, parent: any = null, key = "") => {
   if (!node || typeof node.type !== "string") return;
   visit(node, parent, key);
   for (const [k, value] of Object.entries(node)) {
     if (k === "loc" || k.endsWith("Comments") || !value || typeof value !== "object") continue;
-    (Array.isArray(value) ? value : [value]).forEach((child) => walk(child, visit, node, k));
+    (Array.isArray(value) ? value : [value]).forEach((child: any) => walk(child, visit, node, k));
   }
 };
 const HELD = ["model", "stopping", "lost"], OWNER = `gpu/device${END}`;
-const lets = programs.get(OWNER).body.map(top).filter((node) => node.type === "VariableDeclaration" && node.kind === "let").flatMap((node) => node.declarations.map((d) => d.id.name));
+const lets = programs.get(OWNER)!.body.map(top).filter((node: any) => node.type === "VariableDeclaration" && node.kind === "let").flatMap((node: any) => node.declarations.map((d: any) => d.id.name));
 for (const name of HELD) assert.ok(lets.includes(name), `${OWNER} holds ${name} as a let of its own`);
-assert.ok(![...programs.values()].some((program) => program.body.map(top).some((node) => node.type === "VariableDeclaration" && node.declarations.some((d) => d.id.name === "common"))),
+assert.ok(![...programs.values()].some((program) => program.body.map(top).some((node) => node.type === "VariableDeclaration" && node.declarations.some((d: any) => d.id.name === "common"))),
   "no module declares common: what the modules read of one another is a name each, set where it is declared (T378.4)");
 // a name bound: declared, a parameter, caught
-const bound = (node, parent, key) => (parent.type === "VariableDeclarator" && key === "id") || (/Function/.test(parent.type) && (key === "params" || key === "id")) ||
+const bound = (node: any, parent: any, key: string) => (parent.type === "VariableDeclarator" && key === "id") || (/Function/.test(parent.type) && (key === "params" || key === "id")) ||
   (parent.type === "CatchClause" && key === "param") || (parent.type === "ClassDeclaration" && key === "id");
 let read = 0;
 for (const [name, program] of programs) {
-  const topLets = new Set(program.body.map(top).filter((node) => node.type === "VariableDeclaration").flatMap((node) => node.declarations));
+  const topLets = new Set(program.body.map(top).filter((node: any) => node.type === "VariableDeclaration").flatMap((node: any) => node.declarations));
   const inPattern = new Set();
   walk(program, (node, parent, key) => {
     // (a pattern's names are bound where the pattern is: a declarator's id, a parameter)
@@ -101,14 +101,14 @@ console.log(`gpu-modules-check: model, stopping and lost are gpu/device.js's, na
 // (taken apart or under a local name in the function that reads it, where this follows it); and every field is read
 // somewhere.
 // (T466: a token's three: its buffers and pipelines, its attention, the form of its layer)
-const RECORDS = { weights: `gpu/weights${END}`, block: `gpu/block${END}`, forms: `gpu/forms${END}`, tokens: `gpu/tokenforms${END}`,
+const RECORDS: Record<string, string> = { weights: `gpu/weights${END}`, block: `gpu/block${END}`, forms: `gpu/forms${END}`, tokens: `gpu/tokenforms${END}`,
   tokenAttention: `gpu/tokenattention${END}`, tokenForm: `gpu/tokenforms${END}` };
 const MODEL = ["m", "model"];
-const isMember = (node) => node.type === "MemberExpression" || node.type === "OptionalMemberExpression";
-const ofModel = (node) => isMember(node) && !node.computed && node.object.type === "Identifier" && MODEL.includes(node.object.name);
-const keysOf = (literal, where) => literal.properties.filter((p) => p.type !== "SpreadElement").map((p) => (assert.ok(p.type === "ObjectProperty" && !p.computed, `${where}: a field by a computed name`), p.key.name));
+const isMember = (node: any) => node.type === "MemberExpression" || node.type === "OptionalMemberExpression";
+const ofModel = (node: any) => isMember(node) && !node.computed && node.object.type === "Identifier" && MODEL.includes(node.object.name);
+const keysOf = (literal: any, where: string) => literal.properties.filter((p: any) => p.type !== "SpreadElement").map((p: any) => (assert.ok(p.type === "ObjectProperty" && !p.computed, `${where}: a field by a computed name`), p.key.name));
 // walk with the nodes above (path[0] is the parent)
-const descend = (node, visit, path = [], key = "") => {
+const descend = (node: any, visit: (node: any, path: any[], key: string) => void, path: any[] = [], key = "") => {
   if (!node || typeof node.type !== "string") return;
   visit(node, path, key);
   for (const [k, value] of Object.entries(node)) {
@@ -120,19 +120,19 @@ const functions = new Map();  // every function declared at the top of a module,
 for (const [name, program] of programs) for (const node of program.body.map(top)) if (node.type === "FunctionDeclaration") functions.set(node.id.name, { node, file: name });
 // what a builder returns: the keys of the literal it returns, or of the one it declares and returns by name (and what
 // it sets of that one by name is one of them)
-function builtBy(fn) {
+function builtBy(fn: string) {
   const { node, file } = functions.get(fn) ?? {};
   assert.ok(node, `no function ${fn} at the top of a module of the worker`);
-  const literals = new Map(), keys = new Set();
+  const literals = new Map<string, any>(), keys = new Set<string>();
   descend(node.body, (n) => { if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init?.type === "ObjectExpression") literals.set(n.id.name, n.init); });
-  let local = null;
+  let local: string | null = null;
   descend(node.body, (n, path) => {
     if (n.type !== "ReturnStatement" || !n.argument || n.argument.type === "NullLiteral") return;
     if (path.some((above) => /Function/.test(above.type))) return;  // (a function inside it returns its own)
     const literal = n.argument.type === "ObjectExpression" ? n.argument : literals.get(n.argument.name);
     assert.ok(literal, `${file}: ${fn}() returns something that is no object written out (line ${n.loc.start.line})`);
     if (n.argument.type === "Identifier") local = n.argument.name;
-    keysOf(literal, `${file}: ${fn}()`).forEach((key) => keys.add(key));
+    keysOf(literal, `${file}: ${fn}()`).forEach((key: string) => keys.add(key));
   });
   assert.ok(keys.size, `${file}: ${fn}() returns no object`);
   if (local) {
@@ -156,7 +156,7 @@ for (const [name, program] of programs) {
   });
 }
 // ---- the fields: device.js's own, and each record's
-let base = null;
+let base: Set<string> | null = null;
 descend(programs.get(OWNER), (node) => {
   if (node.type === "AssignmentExpression" && node.left.type === "Identifier" && node.left.name === "model") {
     const obj = node.right.type === "ObjectExpression" ? node.right
@@ -168,43 +168,43 @@ descend(programs.get(OWNER), (node) => {
   }
 });
 assert.ok(base, `${OWNER} makes the model's record (model = { ... })`);
-for (const record of Object.keys(RECORDS)) assert.ok(!base.has(record), `${OWNER} declares ${record}, which is ${RECORDS[record]}'s record`);
-const fieldsOf = {};
+for (const record of Object.keys(RECORDS)) assert.ok(!base!.has(record), `${OWNER} declares ${record}, which is ${RECORDS[record]}'s record`);
+const fieldsOf: Record<string, Set<string>> = {};
 for (const [record, owner] of Object.entries(RECORDS)) {
   descend(programs.get(owner), (node, path) => {
     if (node.type !== "AssignmentExpression" || !ofModel(node.left) || node.left.property.name !== record || node.right.type === "NullLiteral") return;
     assert.equal(node.right.type, "ObjectExpression", `${owner} sets m.${record} to something that is no object written out (line ${node.loc.start.line}): its fields are declared where it is made`);
     assert.equal(fieldsOf[record], undefined, `${owner} makes m.${record} in one place`);
-    const fields = new Set(keysOf(node.right, owner));
-    for (const spread of node.right.properties.filter((p) => p.type === "SpreadElement")) {
+    const fields = new Set<string>(keysOf(node.right, owner));
+    for (const spread of node.right.properties.filter((p: any) => p.type === "SpreadElement")) {
       // (...made, where `made = await builder(m)` in the same function)
       assert.equal(spread.argument.type, "Identifier", `${owner}: m.${record} spreads something that is no name`);
       const scope = path.find((above) => /Function/.test(above.type));
-      let builder = null;
+      let builder: string | null = null;
       descend(scope.body, (n) => {
         if (n.type !== "VariableDeclarator" || n.id.name !== spread.argument.name) return;
         const call = n.init?.type === "AwaitExpression" ? n.init.argument : n.init;
         if (call?.type === "CallExpression" && call.callee.type === "Identifier") builder = call.callee.name;
       });
       assert.ok(builder, `${owner}: what m.${record} spreads (${spread.argument.name}) is not what a function returned`);
-      builtBy(builder).forEach((key) => { assert.ok(!fields.has(key), `m.${record}.${key} twice`); fields.add(key); });
+      builtBy(builder!).forEach((key) => { assert.ok(!fields.has(key), `m.${record}.${key} twice`); fields.add(key); });
     }
     fieldsOf[record] = fields;
   });
   assert.ok(fieldsOf[record], `${owner} makes m.${record} (m.${record} = { ... })`);
 }
 // ---- every use
-const reads = { base: new Set(), ...Object.fromEntries(Object.keys(RECORDS).map((record) => [record, new Set()])) };
+const reads: Record<string, Set<string>> = { base: new Set(), ...Object.fromEntries(Object.keys(RECORDS).map((record) => [record, new Set<string>()])) };
 let uses = 0;
-const sets = (node, path, key) => (path[0].type === "AssignmentExpression" && key === "left") || path[0].type === "UpdateExpression";
+const sets = (node: any, path: any[], key: string) => (path[0].type === "AssignmentExpression" && key === "left") || path[0].type === "UpdateExpression";
 // a field of a record used: node is <the record>.<field>
-const fieldUsed = (name, record, node, path, key, how) => {
+const fieldUsed = (name: string, record: string, node: any, path: any[], key: string, how: string) => {
   assert.ok(fieldsOf[record].has(node.property.name), `${name} says ${how}.${node.property.name}, which is no field ${RECORDS[record]} declares of m.${record} (line ${node.loc.start.line}): undefined`);
   if (sets(node, path, key)) assert.equal(name, RECORDS[record], `${name} sets ${how}.${node.property.name} (line ${node.loc.start.line}): m.${record} is ${RECORDS[record]}'s to set`);
   else reads[record].add(node.property.name);
   uses += 1;
 };
-const pattern = (name, record, id, how) => {
+const pattern = (name: string, record: string, id: any, how: string) => {
   for (const property of id.properties) {
     assert.ok(property.type === "ObjectProperty" && !property.computed, `${name} takes ${how} apart otherwise than by its fields' names (line ${id.loc.start.line})`);
     assert.ok(fieldsOf[record].has(property.key.name), `${name} takes ${property.key.name} of ${how}, which is no field ${RECORDS[record]} declares of m.${record} (line ${property.loc.start.line}): undefined`);
@@ -213,8 +213,8 @@ const pattern = (name, record, id, how) => {
   }
 };
 for (const [name, program] of programs) {
-  const aliases = [];  // { scope: the function it is declared in, local, record }
-  const alias = (record, local, path) => aliases.push({ scope: path.find((above) => /Function/.test(above.type)) ?? program, local, record });
+  const aliases: Array<{ scope: any; local: string; record: string }> = [];  // { scope: the function it is declared in, local, record }
+  const alias = (record: string, local: string, path: any[]) => aliases.push({ scope: path.find((above) => /Function/.test(above.type)) ?? program, local, record });
   descend(program, (node, path, key) => {
     // const { plan, tokens: g, block: { x } } = m
     if (node.type === "VariableDeclarator" && node.id.type === "ObjectPattern" && node.init?.type === "Identifier" && MODEL.includes(node.init.name)) {
@@ -226,7 +226,7 @@ for (const [name, program] of programs) {
           else if (property.value.type === "ObjectPattern") pattern(name, field, property.value, `m.${field}`);
           else assert.fail(`${name} takes m.${field} with a default (line ${property.loc.start.line})`);
         } else {
-          assert.ok(base.has(field), `${name} takes ${field} of the model's record, which is neither a field ${OWNER} declares nor a record (line ${property.loc.start.line}): undefined`);
+          assert.ok(base!.has(field), `${name} takes ${field} of the model's record, which is neither a field ${OWNER} declares nor a record (line ${property.loc.start.line}): undefined`);
           reads.base.add(field);
         }
         uses += 1;
@@ -235,14 +235,14 @@ for (const [name, program] of programs) {
     if (!ofModel(node)) return;
     const field = node.property.name, parent = path[0];
     if (!(field in RECORDS)) {
-      assert.ok(base.has(field), `${name} says ${node.object.name}.${field}, which is neither a field ${OWNER} declares of the model's record nor one of its records (${Object.keys(RECORDS).join(", ")}) (line ${node.loc.start.line}): undefined`);
+      assert.ok(base!.has(field), `${name} says ${node.object.name}.${field}, which is neither a field ${OWNER} declares of the model's record nor one of its records (${Object.keys(RECORDS).join(", ")}) (line ${node.loc.start.line}): undefined`);
       if (sets(node, path, key)) assert.equal(name, OWNER, `${name} sets ${node.object.name}.${field} (line ${node.loc.start.line}): ${OWNER} holds it; say what happened to ${OWNER} instead`);
       else reads.base.add(field);
       uses += 1;
       return;
     }
     const how = `${node.object.name}.${field}`;
-    if (isMember(parent) && key === "object" && !parent.computed) return fieldUsed(name, field, parent, path.slice(1), Object.keys(path[1]).find((k) => path[1][k] === parent || (Array.isArray(path[1][k]) && path[1][k].includes(parent))), how);
+    if (isMember(parent) && key === "object" && !parent.computed) return fieldUsed(name, field, parent, path.slice(1), Object.keys(path[1]).find((k: string) => path[1][k] === parent || (Array.isArray(path[1][k]) && path[1][k].includes(parent))) ?? "", how);
     if (parent.type === "AssignmentExpression" && key === "left") return assert.equal(name, RECORDS[field], `${name} sets ${how} (line ${node.loc.start.line}): it is ${RECORDS[field]}'s to make`);
     if (parent.type === "VariableDeclarator" && key === "init" && parent.id.type === "Identifier") return alias(field, parent.id.name, path);
     if (parent.type === "VariableDeclarator" && key === "init" && parent.id.type === "ObjectPattern") return pattern(name, field, parent.id, how);
@@ -258,7 +258,7 @@ for (const [name, program] of programs) {
       if ((parent.type === "ObjectProperty" && key === "key" && !parent.shorthand) || (parent.type === "ObjectProperty" && path[1].type === "ObjectPattern") || (parent.type === "VariableDeclarator" && key === "id")) return;
       // (g?.form, g.most, …: a field read; the name alone in a condition: whether there is a record)
       if (isMember(parent) && key === "object" && !parent.computed) {
-        return fieldUsed(name, record, parent, path.slice(1), Object.keys(path[1]).find((k) => path[1][k] === parent || (Array.isArray(path[1][k]) && path[1][k].includes(parent))), local);
+        return fieldUsed(name, record, parent, path.slice(1), Object.keys(path[1]).find((k: string) => path[1][k] === parent || (Array.isArray(path[1][k]) && path[1][k].includes(parent))) ?? "", local);
       }
       const asked = ["UnaryExpression", "LogicalExpression", "ConditionalExpression", "IfStatement"].includes(parent.type);
       assert.ok(asked, `${name} hands ${local} (m.${record}) on whole (line ${node.loc.start.line}): its fields are read by name, where this check sees them`);
@@ -268,8 +268,8 @@ for (const [name, program] of programs) {
 for (const [record, fields] of Object.entries(fieldsOf)) {
   assert.deepEqual([...fields].filter((field) => !reads[record].has(field)), [], `fields of m.${record} that nothing reads`);
 }
-assert.deepEqual([...base].filter((field) => !reads.base.has(field)), [], `fields ${OWNER} declares of the model's record that nothing reads`);
-console.log(`gpu-modules-check: the model's record: ${base.size} fields of gpu/device.js's and ${Object.entries(fieldsOf).map(([record, fields]) => `${fields.size} of m.${record}`).join(", ")}, ` +
+assert.deepEqual([...base!].filter((field) => !reads.base.has(field)), [], `fields ${OWNER} declares of the model's record that nothing reads`);
+console.log(`gpu-modules-check: the model's record: ${base!.size} fields of gpu/device.js's and ${Object.entries(fieldsOf).map(([record, fields]) => `${fields.size} of m.${record}`).join(", ")}, ` +
   `each set by its owner alone and read by a name it declares (${uses} uses)`);
 
 // ---- T368.6: the worker is TypeScript, and tsc holds a message it posts to the type where the message says which:
@@ -293,7 +293,7 @@ if (END === ".ts") {
 }
 
 // ---- the window in Node: it links, and what its receiver is given
-const handlers = [], posted = [];
+const handlers: any[] = [], posted: any[] = [];
 let closed = 0;
 Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => handlers.at(-1), set(handler) {
   handlers.push(handler);
@@ -305,9 +305,9 @@ Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => 
     handler({ data: { type: "stop" } });
   }
 } });
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 globalThis.close = () => { closed += 1; };
-globalThis.postMessage = (message) => posted.push(message);
+globalThis.postMessage = (message: unknown) => { posted.push(message); };
 assert.equal(globalThis.navigator?.gpu, undefined, "this check wants a Node without WebGPU");
 const window_ = await import(tree.runtimeUrl("gpu.js"));
 assert.equal(handlers.length, 1, "gpu.js sets its receiver once, as it loads: nothing is awaited before it");

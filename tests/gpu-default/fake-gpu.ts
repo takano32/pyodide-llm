@@ -3,14 +3,14 @@
 // keys of every layer, then the values), of the t-th position of the request, the i-th of a position. Finite numbers
 // all: of a size a key has, and every so often the largest half, of either sign, zeros, subnormals and the smallest
 // normal (none of which is to be taken for a NaN or an infinity)
-export const madeUpHalf = (part, t, i) => {
+export const madeUpHalf = (part: number, t: number, i: number) => {
   const n = part * 131 + t * 17 + i;
   if (n % 29 === 0) return [0x7bff, 0xfbff, 0x0000, 0x8000, 0x0001, 0x83ff, 0x7800, 0x0400][(n / 29) % 8];
   return (n & 1 ? 0x8000 : 0) | ((12 + (n % 5)) << 10) | ((n * 37) & 0x3ff);
 };
 // the made-up GPU: ready with the times of a block of 16 and of 64 on its line (fixed + a token), then each block a
 // sleep of that long and the answer
-const FAKE = `
+export const FAKE = `
 const { parentPort, workerData: line } = require("node:worker_threads");
 let ctl, words, ids, most, blocks = 0, requests = 0, asked = 0, held = null, memory, plan;
 // T243: the keys and values of count positions into the staging place ([keys, values][layer][plan.batch positions], in
@@ -107,6 +107,6 @@ parentPort.on("message", (data) => {
   }
 });`;
 // (T495: a worker_threads Worker of the made-up GPU, with the face a browser's Worker shows createForward()'s gpu)
-const faced = (fake) => ({ postMessage: (data) => fake.postMessage(data), set onmessage(f) { fake.on("message", (data) => f({ data })); },
-  set onerror(f) { fake.on("error", (error) => f({ message: error.message })); }, terminate: () => fake.terminate() });
+export const faced = (fake: { postMessage(data: unknown): void; on(event: string, listener: (arg: any) => void): void; terminate(): Promise<number> | void }) => ({ postMessage: (data: unknown) => fake.postMessage(data), set onmessage(f: (e: { data: unknown }) => void) { fake.on("message", (data: unknown) => f({ data })); },
+  set onerror(f: (e: { message: string }) => void) { fake.on("error", (error: Error) => f({ message: error.message })); }, terminate: () => fake.terminate() });
 

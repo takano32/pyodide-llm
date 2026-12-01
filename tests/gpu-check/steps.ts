@@ -40,7 +40,7 @@ const wgsl = await import(runtimeUrl("shaders.js"));
 // (gpu.js asks for no other), the scales 4 bytes a group of 32: stories15M's k starts at 288 × 288 weights, whose
 // scales, 10368 bytes, are not a multiple of 256 (T150's (b))
 // (T232: a ternary weight is a quarter of a byte, and a scale goes with every 32 bytes as well)
-function unbound(c) {
+function unbound(c: any) {
   const [dim, hidden, , heads, kvHeads] = c.reference.header, head = c.headDim || dim / heads, ALIGN = 256, GROUP = 32;
   // (T226: GPT-2's and GPT-NeoX's FFN has no gate: no w3, and w1 a buffer of its own)
   const joined = { wk: head * heads * dim, wv: head * (heads + kvHeads) * dim, ...(c.arch === "llama" ? { w3: hidden * dim } : {}) };
@@ -53,10 +53,10 @@ function unbound(c) {
 
 // T152: the steps of a generation on the GPU against NumPy's greedy continuation (see the head of this file): a line
 // "  a token by <form>: ..." and whether it is right
-function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }) {
+function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked = false }: { e16s: number[]; q8s: number[]; kvDim: number; prompt: number[]; promptPacked?: boolean }) {
   const ref = c.reference, greedy = ref.greedy, vocab = floats(ref.logits).length;
-  const rows = floats(ref.greedyLogits), logitsOf = (i) => rows.subarray(i * vocab, (i + 1) * vocab);
-  const failures = [], said = [];
+  const rows = floats(ref.greedyLogits), logitsOf = (i: number) => rows.subarray(i * vocab, (i + 1) * vocab);
+  const failures: string[] = [], said: string[] = [];
   // a model whose steps stay on the CPU (not asked of the GPU), or the run in pieces (T155: a token's layer reads a
   // matrix whole): said, and right
   if (steps.why) {
@@ -78,12 +78,12 @@ function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }
     return right;
   }
   // whether NumPy gives id at least half the probability of want (T187's near tie: log-probabilities within TIE)
-  const near = (logits, want, id) => id === want || logSoftmax(logits)[id] >= logSoftmax(logits)[want] - TIE;
+  const near = (logits: Float32Array, want: number, id: number) => id === want || logSoftmax(logits)[id] >= logSoftmax(logits)[want] - TIE;
   // the GPU's ids against NumPy's, step after step from `at`, up to the first that is not NumPy's (then a near tie; the
   // steps after it have other inputs). keep: the positions whose inputs were NumPy's are compared (theirs, [position
   // - n] each)
-  const positions = [];
-  const run = (ids, at, count, keep = true) => {
+  const positions: number[] = [];
+  const run = (ids: number[] | null | undefined, at: number, count: number, keep = true) => {
     if (!ids || ids.length !== count) {
       failures.push(`${count} steps from ${at} came back as ${JSON.stringify(ids)}`);
       return 0;
@@ -114,7 +114,7 @@ function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }
     (first === 4 ? `, the CPU's step between them ${steps.cpuStep === greedy[4] ? "NumPy's" : `${steps.cpuStep} (NumPy's ${greedy[4]})`}` : ""));
   // the keys and values the GPU wrote back of the positions whose inputs were NumPy's (not the CPU's step's: the CPU's)
   const layers = ref.attending ?? ref.header[2];  // (T545: the attending layers alone hold keys and values)
-  const rowsOf = (b64) => {
+  const rowsOf = (b64: string) => {
     const all = floats(b64), out = new Float32Array(layers * positions.length * kvDim);
     for (let l = 0; l < layers; l++) {
       positions.forEach((p, k) => out.set(all.subarray((l * GEN + p) * kvDim, (l * GEN + p + 1) * kvDim), (l * positions.length + k) * kvDim));
@@ -127,7 +127,7 @@ function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }
   // larger (the steps' attention reads its keys and values)
   // (T334.2: a Gemma 4's layers each of its own width, as rows of the widest: padded())
   const [gotK, gotV, wantK, wantV] = [steps.keys, steps.values, ref.greedyKeys, ref.greedyValues].map((b64) => rowsOf(padded(b64, ref.widths, kvDim)));
-  const rowsAt = (all, l) => all.subarray(l * positions.length * kvDim, (l + 1) * positions.length * kvDim);
+  const rowsAt = (all: Float32Array, l: number) => all.subarray(l * positions.length * kvDim, (l + 1) * positions.length * kvDim);
   const packed = /DP4A/.test(steps.form ?? "");
   const offs = Array.from({ length: layers }, (_, l) => Math.max(worstRow(rowsAt(gotK, l), rowsAt(wantK, l), kvDim), worstRow(rowsAt(gotV, l), rowsAt(wantV, l), kvDim)));
   const lines = offs.map((_, l) => Math.max(packed || promptPacked ? K_PACKED_STEPS * q8s[l] : Math.max(GPU_LINE, K.float32 * e16s[l]), prompt[l]));
@@ -168,15 +168,15 @@ function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }
   // of NumPy's logits penalized so, or a near tie; 4 steps with all three in one submission and one at a time the same
   if (steps.narrowed) {
     const { topK, minP, presence, together, apart } = steps.narrowed, logits = logitsOf(0);
-    const within = (walked, id) => walked.tokens.includes(id) || walked.tokens.some((token) => near(logits, token, id));
+    const within = (walked: any, id: number) => walked.tokens.includes(id) || walked.tokens.some((token: number) => near(logits, token, id));
     for (const [name, got, walked] of [["a top-k of 3", topK, wgsl.walkLikeCpu(logits, 2, 1, 3)], ["min-p 0.5", minP, wgsl.walkLikeCpu(logits, 2, 1, 0, 0.5)]]) {
-      const [a, b] = (got ?? []).map((ids) => ids?.[0]), single = walked.tokens.length === 1 || walked.cumulative[0] > 0.9 * walked.mass;
+      const [a, b] = (got ?? []).map((ids: number[]) => ids?.[0]), single = walked.tokens.length === 1 || walked.cumulative[0] > 0.9 * walked.mass;
       if (!(within(walked, a) && within(walked, b) && (a !== b || single))) {
         failures.push(`${name} sampled at 0.02 and 0.98: ${a} and ${b}, of NumPy's ${JSON.stringify(walked.tokens)}${single ? "" : ", which are to differ"}`);
       }
       said.push(`${name} ${a} and ${b} of NumPy's ${walked.tokens.length}`);
     }
-    const presenceSaid = [];
+    const presenceSaid: string[] = [];
     [1, 2].forEach((written, i) => {
       const penalized = logits.slice();
       wgsl.penalizeLikeCpu(penalized, steps.penaltyHistory ?? [], 1, 100, written);
@@ -191,7 +191,7 @@ function stepsRight(c, steps, { e16s, q8s, kvDim, prompt, promptPacked = false }
   // T241: one value of the keys and values a NaN, or an infinity (the harness's brokenValues: the first layer and the
   // last, the first column and the last): every request answered and refused (nothing sampled, T219's word set)
   if (steps.brokenValues?.cases) {
-    const hidden = steps.brokenValues.cases.filter((b) => !(b.answered && !b.failed && b.sampled === 0 && b.notFinite === 1));
+    const hidden = steps.brokenValues.cases.filter((b: any) => !(b.answered && !b.failed && b.sampled === 0 && b.notFinite === 1));
     for (const b of hidden) {
       failures.push(`${b.value} in the values of layer ${b.layer} (position ${b.position}, column ${b.column}): ` +
         (b.answered && !b.failed ? `the step sampled ${b.sampled} (id ${b.id}) and its word of logits that are not finite is ${b.notFinite}` : `the request ${b.answered ? "failed" : "was not answered"}`) +

@@ -9,16 +9,16 @@ import { layerTables } from "./tables.ts";
 
 // the status of a GPU that takes the prompts (T152: what it says of the tokens after it)
 // (T152: "prompts and answers on WebGPU", or "prompts on WebGPU, answers on the CPU")
-const promptsOnGpu = (note) => /^prompts (and answers )?on WebGPU($|, )/.test(note ?? "");
+const promptsOnGpu = (note: string | null | undefined) => /^prompts (and answers )?on WebGPU($|, )/.test(note ?? "");
 // T241's review: the quantizers alone (the harness's quantizerProbe): the word of every group's scale as the contract in
 // shaders.js says (a finite group's the largest |value| / 127, a group with a NaN or an infinity a NaN)
-function quantizersWrong(outcome) {
+function quantizersWrong(outcome: any) {
   let failed = false;
   const q = outcome.quantizers;
   if (q?.rows) {
-    const wrong = q.rows.filter((r) => !r.ok);
+    const wrong = q.rows.filter((r: any) => !r.ok);
     console.log(`the quantizers alone (QUANTIZE, NORM_QUANTIZE): ${q.rows.length - wrong.length} of ${q.rows.length} groups' scale words as they are to be (a finite group's the largest |value| / 127, ` +
-      `a group with a NaN or an infinity a NaN)${wrong.length ? ` — FAILED\n    - ${wrong.map((r) => `${r.shader}, ${r.what}: the word is ${r.word}, where ${r.want} is to be`).join("\n    - ")}` : ""}`);
+      `a group with a NaN or an infinity a NaN)${wrong.length ? ` — FAILED\n    - ${wrong.map((r: any) => `${r.shader}, ${r.what}: the word is ${r.word}, where ${r.want} is to be`).join("\n    - ")}` : ""}`);
     failed ||= wrong.length > 0;
   } else if (q?.error) {
     console.log(`the quantizers alone: FAILED\n    - ${q.error}`);
@@ -29,38 +29,38 @@ function quantizersWrong(outcome) {
 // T674: a yardstick of the lines by layer (keys16, keys8 or keysH and their values: "16", "8" or "H"), the largest at
 // each layer of NumPy's sample's distance from NumPy's and of each nudged run's (the reference's nudged, where it has
 // them), byLayer() measuring each. A NaN in any sample is the layer's (Math.max())
-function yardstick(ref, name, byLayer) {
+function yardstick(ref: any, name: string, byLayer: (got: { keys: string; values: string }) => number[]) {
   const samples = [ref, ...(ref.nudged ?? [])].map((each) => byLayer({ keys: each[`keys${name}`], values: each[`values${name}`] }));
-  return samples[0].map((_, l) => Math.max(...samples.map((sample) => sample[l])));
+  return samples[0].map((_: number, l: number) => Math.max(...samples.map((sample) => sample[l])));
 }
 // a model's lines (the CPU's, each run's, the steps', the tables) and whether any of them failed
-function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, remembered, alone, broken, nanSeconds, heldFrom }) {
+function modelWrong(cases: any[], { id, cpu: cpuRun, gpu: runsGiven, late, refused, remembered, alone, broken, nanSeconds, heldFrom }: any) {
   let failed = false;
-  const found = cases.find((entry) => entry.id === id), n = found.reference.tokens.length - 1;
+  const found = cases.find((entry: any) => entry.id === id), n = found.reference.tokens.length - 1;
   // (T334.1: a Gemma 4's layers that keep their own keys and values, each of its own width: as rows of the widest, padded())
   const [dim, , every, heads, kvHeads] = found.reference.header, layers = found.reference.attending ?? every, widths = found.reference.widths;
   const kvDim = widths ? Math.max(...widths) : (found.headDim || dim / heads) * kvHeads;
   // T558.1: of a layer whose keys and values the CPU keeps in a ring (a window's), the positions the ring still holds
   // alone (the harness's heldFrom): the rows before them zeroed in NumPy's and in every run's alike
-  const rows = (b64) => held(padded(b64, widths, kvDim), heldFrom, n, kvDim);
-  const kept = (run) => run && { ...run, keys: rows(run.keys), values: rows(run.values), ...(run.again ? { again: kept(run.again) } : {}) };
+  const rows = (b64: string) => held(padded(b64, widths, kvDim), heldFrom, n, kvDim);
+  const kept = (run: any): any => run && { ...run, keys: rows(run.keys), values: rows(run.values), ...(run.again ? { again: kept(run.again) } : {}) };
   const r = found.reference, c = { ...found, reference: { ...r, ...kept(r), ...(r.keys16 ? { keys16: rows(r.keys16), values16: rows(r.values16) } : {}),
     ...(r.keys8 ? { keys8: rows(r.keys8), values8: rows(r.values8) } : {}),
     ...(r.keysH ? { keysH: rows(r.keysH), valuesH: rows(r.valuesH) } : {}),
-    ...(r.nudged ? { nudged: r.nudged.map((each) => Object.fromEntries(Object.entries(each).map(([name, b64]) => [name, rows(b64)]))) } : {}) } };
+    ...(r.nudged ? { nudged: r.nudged.map((each: Record<string, string>) => Object.fromEntries(Object.entries(each).map(([name, b64]) => [name, rows(b64)]))) } : {}) } };
   const ref = c.reference, cpu = kept(cpuRun), runs = runsGiven.map(kept);
   const exact = { keys: ref.keys, values: ref.values };
   // T187: the worst row of every layer (the lines are held a layer at a time)
-  const byLayer = (got, want = exact) => Array.from({ length: layers }, (_, l) => {
-    const layer = (b64) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
+  const byLayer = (got: { keys: string; values: string }, want = exact) => Array.from({ length: layers }, (_, l) => {
+    const layer = (b64: string) => floats(b64).subarray(l * n * kvDim, (l + 1) * n * kvDim);
     return Math.max(worstRow(layer(got.keys), layer(want.keys), kvDim), worstRow(layer(got.values), layer(want.values), kvDim));
   });
-  const kv = (run, want = exact) => Math.max(worstRow(floats(run.keys), floats(want.keys), kvDim), worstRow(floats(run.values), floats(want.values), kvDim));
+  const kv = (run: { keys: string; values: string }, want = exact) => Math.max(worstRow(floats(run.keys), floats(want.keys), kvDim), worstRow(floats(run.values), floats(want.values), kvDim));
   // T153: the first layer's alone (a wrong step shows there already; the float16 of the cache grows over the layers)
-  const first = (b64) => floats(b64).subarray(0, n * kvDim);
-  const firstKv = (run, want = exact) => Math.max(worstRow(first(run.keys), first(want.keys), kvDim), worstRow(first(run.values), first(want.values), kvDim));
+  const first = (b64: string) => floats(b64).subarray(0, n * kvDim);
+  const firstKv = (run: { keys: string; values: string }, want = exact) => Math.max(worstRow(first(run.keys), first(want.keys), kvDim), worstRow(first(run.values), first(want.values), kvDim));
   // T187: the first layer's scale against NumPy's, the larger of the keys' and the values'
-  const scale = (run, want = exact) => [scaleOff(first(run.keys), first(want.keys)), scaleOff(first(run.values), first(want.values))]
+  const scale = (run: { keys: string; values: string }, want = exact) => [scaleOff(first(run.keys), first(want.keys)), scaleOff(first(run.values), first(want.values))]
     .reduce((worst, x) => (Math.abs(x) > Math.abs(worst) ? x : worst), 0);
   const cpuKv = kv(cpu);
   // T153: E16, NumPy's answer with its cache in float16 against NumPy's. T187: Q8, with the matrices' inputs in 8 bits
@@ -78,12 +78,12 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
   const want = floats(ref.logits), largest = want.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
   const p = logSoftmax(want), top = argmax(want);
   const tenBest = [...want.keys()].sort((i, j) => want[j] - want[i]).slice(0, 10);
-  const logits = (b64) => {
+  const logits = (b64: string) => {
     const got = floats(b64);
     return { kl: divergence(p, got), ten: tenBest.reduce((m, i) => Math.max(m, Math.abs(got[i] - want[i])), 0) / largest, token: argmax(got) };
   };
   // the most likely token NumPy's, or one NumPy gives at least half the probability of its own (a near tie)
-  const near = (token) => token === top || p[token] >= p[top] - TIE;
+  const near = (token: number) => token === top || p[token] >= p[top] - TIE;
   const cpuLogits = logits(cpu.logits);
   const measures = { e16, q8, cpuLogits, logits, scale, kl16: divergence(p, floats(ref.logits16)), kl8: divergence(p, floats(ref.logits8)) };
   console.log(`${id} (${layers} layers, ${heads} heads, ${kvHeads} of keys and values, ${n} tokens): the CPU's keys and values ` +
@@ -126,14 +126,14 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
     // wrote the keys and values (and the state) of its position as the steps would, to the line of an id)
     const fo = r.forced, ref = found.reference, greedy = ref.greedy;
     const vocabOf = floats(ref.logits).length, greedyRows = floats(ref.greedyLogits);
-    const nearTo = (i, id) => {
+    const nearTo = (i: number, id: number) => {
       const rowLogits = greedyRows.subarray(i * vocabOf, (i + 1) * vocabOf);
       return id === greedy[i] || logSoftmax(rowLogits)[id] >= logSoftmax(rowLogits)[greedy[i]] - TIE;
     };
-    const numpyBefore = r.first?.length === 4 && r.first.every((id, i) => id === greedy[i]);
+    const numpyBefore = r.first?.length === 4 && r.first.every((id: number, i: number) => id === greedy[i]);
     let forcedSame = 0;
     for (; fo?.ids && forcedSame < fo.ids.length && fo.ids[forcedSame] === greedy[5 + forcedSame]; forcedSame++);
-    const forcedRight = !fo || (fo.blocks === 1 && fo.ids?.length === 3 && fo.ids.every((id) => id >= 0 && id < Math.abs(ref.header[5]))  // (a classifier of its own: a negative vocabulary)
+    const forcedRight = !fo || (fo.blocks === 1 && fo.ids?.length === 3 && fo.ids.every((id: number) => id >= 0 && id < Math.abs(ref.header[5]))  // (a classifier of its own: a negative vocabulary)
       && (!numpyBefore || forcedSame === 3 || nearTo(5 + forcedSame, fo.ids[forcedSame])));
     const good = !r.lost && r.gpuTokens === n && same && /^prompts and answers on WebGPU/.test(r.status ?? "") && /on it alone/.test(r.threw ?? "")
       && Boolean(p.lost) && /on it alone/.test(p.threw ?? "") && forcedRight;
@@ -158,7 +158,7 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
     failed ||= !right;
   }
   for (const gpu of runs) {
-    const failures = [];
+    const failures: string[] = [];
     if (!promptsOnGpu(gpu.note)) failures.push(`the GPU did not take it: ${gpu.note}`);
     // T226: the status line of a run whose steps were asked for is the owner's words (forward.js's gpuLine): with the
     // steps on the GPU, or with why they are not (the reason itself in the console alone)
@@ -167,7 +167,7 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
     if (gpu.gpuTokens !== n || gpu.again?.gpuTokens !== n) failures.push(`the GPU took ${gpu.gpuTokens} and ${gpu.again?.gpuTokens} of ${n} tokens`);
     if (gpu.ended === false) failures.push("the GPU's worker did not say it ended within 5 s of the release (T205)");
     if (gpu.past?.gpuTokens !== 0) failures.push(`a block past the GPU's keys and values went to the GPU (${gpu.past?.gpuTokens} tokens)`);
-    const kind = /DP4A/.test(gpu.form ?? "") ? "packed" : /f16/.test(gpu.form ?? "") ? "f16" : "float32";
+    const kind: "packed" | "f16" | "float32" = /DP4A/.test(gpu.form ?? "") ? "packed" : /f16/.test(gpu.form ?? "") ? "f16" : "float32";
     // T187: the packed shaders' first layer and scale against Q8, their own arithmetic, and all their layers against
     // NumPy's by Q8's distance from it (see lines.ts); the others against NumPy's
     const packed = kind === "packed", [firstStick, name] = packed ? [eight, "Q8"] : [exact, "NumPy's"];
@@ -175,10 +175,10 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
     // T187: a line a layer (the review: the largest of all layers against the largest of E16's or Q8's let a deep
     // model's early layers go 10 times their own E16 or Q8)
     // (T562: the f16 tiles by H16's distance, their own arithmetic's, as the packed ones by Q8's)
-    const lines = e16s.map((e16l, l) => (packed ? K_PACKED * q8s[l] : kind === "f16" ? Math.max(shaderLine, K_HALF * h16s[l]) : Math.max(shaderLine, K[kind] * e16l)));
+    const lines = e16s.map((e16l: number, l: number) => (packed ? K_PACKED * q8s[l] : kind === "f16" ? Math.max(shaderLine, K_HALF * h16s[l]) : Math.max(shaderLine, K[kind] * e16l)));
     const gpuKv = kv(gpu), againKv = gpu.again ? kv(gpu.again) : NaN, gpuFirst = firstKv(gpu, firstStick);
     const gpuLayers = byLayer(gpu), againLayers = gpu.again ? byLayer(gpu.again) : lines.map(() => NaN);
-    const ratios = lines.map((line, l) => Math.max(gpuLayers[l], againLayers[l]) / line);
+    const ratios = lines.map((line: number, l: number) => Math.max(gpuLayers[l], againLayers[l]) / line);
     // the worst layer (NaN the worst of all)
     const at = worstAt(ratios);
     Object.assign(gpu, { line: lines[at], ratio: ratios[at], layer: at });
@@ -186,7 +186,7 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
     // their worst layer against K_PACKED × the largest Q8 sample (q8Spread), and do not fail: the 8 bits of a deep real
     // model part from Q8 by a boundary's side at one layer and run and not another (T562, T334.5's E2B in English 1.56
     // of its line where it is right), and the made-up models hold the packed shaders' wrong forms (a NaN fails still)
-    const spread = packed ? lines.map((_, l) => Math.max(gpuLayers[l], againLayers[l]) / (K_PACKED * q8Spread[l])) : null;
+    const spread = packed ? lines.map((_: number, l: number) => Math.max(gpuLayers[l], againLayers[l]) / (K_PACKED * q8Spread[l])) : null;
     // (T674's review: only a case that says it is real, reference.ts's <prefix>.json, so that a case that forgets to say
     // fails; and up to REAL_CEILING times the line, past which a real model's fails as well)
     const reported = packed && c.real === true && ratios[at] > 1 && ratios[at] <= REAL_CEILING;
@@ -195,7 +195,7 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
       failures.push(`the keys and values of the GPU's layer ${at} are ${gpuLayers[at].toExponential(2)} and ${againLayers[at].toExponential(2)} from NumPy's (its line ${lines[at].toExponential(2)})${ceiling}`);
     }
     const spreadAt = spread && worstAt(spread);
-    const spreadSaid = spread ? `; against ${K_PACKED} × the largest Q8 sample layer ${spreadAt} ${spread[spreadAt].toFixed(2)}` : "";
+    const spreadSaid = spread && spreadAt !== null ? `; against ${K_PACKED} × the largest Q8 sample layer ${spreadAt} ${spread[spreadAt].toFixed(2)}` : "";
     const reportedSaid = reported ? ` (T674: a real model's packed shaders past their line are reported, not failed: layer ${at} ${gpuLayers[at].toExponential(2)} and ` +
       `${againLayers[at].toExponential(2)} from NumPy's, its line ${lines[at].toExponential(2)})` : "";
     // T545: the packed shaders' first layer against Q8 is one layer's arithmetic where the first layer attends; an LFM2's
@@ -219,18 +219,18 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
       }
     }
     // (the rows of a block: none where this browser does not put a NaN in this model's rows, gpu-check's NAN_ROUNDS)
-    const said = [];
+    const said: string[] = [];
     if (gpu.brokenRows) {
       said.push(gpu.brokenRows.skipped ? `not tried (${gpu.brokenRows.skipped})`
-        : gpu.brokenRows.cases.map((b) => `${b.value} ${b.finite} of ${b.of} finite`).join(", "));
+        : gpu.brokenRows.cases.map((b: any) => `${b.value} ${b.finite} of ${b.of} finite`).join(", "));
     }
     // T243: the same block through forward.js (the harness's refusedBlock): refused whole (no token of it on the GPU,
     // nor of the block after it), the status line says why, and the cache of the two blocks is the CPU's own run's, to
     // the bit (the CPU's kernels would have read the GPU's NaN as finite numbers: the cache held 65536 and more)
     const r = gpu.refusedBlock;
     if (r && !r.skipped) {
-      const bits = (b64) => { const f = floats(b64); return new Uint32Array(f.buffer, f.byteOffset, f.length); };
-      const cpuOwn = (got, want) => {
+      const bits = (b64: string) => { const f = floats(b64); return new Uint32Array(f.buffer, f.byteOffset, f.length); };
+      const cpuOwn = (got: string, want: string) => {
         const g = bits(got), w = bits(want), each = g.length / (32 * kvDim);
         // (T558.1: but the positions a ring of the CPU's run no longer holds, which its run read over: a refused block is
         // 32 positions, shorter than a ring's period, so a ring's layers are not compared here at all, its other layers are)
@@ -259,9 +259,9 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
   }
   // T241: a weight of the last layer that is no finite number on the GPU (the harness's brokenWeight): the step was
   // asked of the GPU and refused whole, the status line saying that the logits were not finite; a line a form
-  for (const form of [...new Set((broken ?? []).map((b) => b.form))]) {
-    const failures = [], said = [];
-    for (const b of broken.filter((x) => x.form === form)) {
+  for (const form of [...new Set((broken ?? []).map((b: any) => b.form))]) {
+    const failures: string[] = [], said: string[] = [];
+    for (const b of broken.filter((x: any) => x.form === form)) {
       const refusedStep = b.asked && b.taken === null && NOT_FINITE_STATUS.test(b.status ?? "");
       if (!refusedStep) {
         failures.push(`${b.name} ${b.value}: ${b.asked ? `the step gave ${JSON.stringify(b.taken)} and the status line "${b.status}"` : `the step was not asked of the GPU (${b.why}; "${b.note}")`}, where it is to be refused whole and say the logits were not finite`);

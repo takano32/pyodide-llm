@@ -4,27 +4,25 @@
 // Made-up times: the CPU's ms a token of its blocks, gpu.js's two blocks timed as it starts, the blocks the GPU then ran.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const { aloneHolds, aloneVerdict, footprint, gpuBytes, gpuOnlyPlan, gpuOnlyUnfit, gpuOnlyWeights, gpuHoles, layerWeightsOf, placer,
-  USAGE_UNKNOWN, weightsPlace } = await import(runtimeUrl("forward.js"));
-// (T641.10: what only the tests read, from the parts)
-const { gpuLine, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, promptTimes, tokenTimes } = await import(runtimeUrl("forward/choice.js"));
-const { BOTH_ON_8, cpuReadBytes, cpuOf } = await import(runtimeUrl("forward/alone.js"));
-const { deviceKey, floatOfHalf, fusedDp4aMatVec, halvesOf, OUTLIERS_MOST, outliersOf, quantizedLikeCpu, ternaryValues, tiledOff, tokenAttentionData,
-  tokenAttentionOff, STOPS_MOST } = await import(runtimeUrl("shaders.js"));
+const { aloneHolds, aloneVerdict, gpuOnlyPlan, gpuOnlyWeights, gpuHoles, layerWeightsOf, placer,
+  USAGE_UNKNOWN } = await import(runtimeUrl("forward.js"));
+const { cpuReadBytes, cpuOf } = await import(runtimeUrl("forward/alone.js"));
+const { deviceKey, fusedDp4aMatVec, OUTLIERS_MOST, outliersOf, quantizedLikeCpu, ternaryValues, tiledOff, tokenAttentionData,
+  tokenAttentionOff } = await import(runtimeUrl("shaders.js"));
 import { usedAfter } from "../../src/bench.ts";
 import { python as sources, runtimeUrl } from "../tree.ts";
 
 export async function runMore() {
 {
   // (T232, ternary: the matrices two bits a weight, a scale a group of 128)
-  const tensor = (offset, shape, int8, ternary = false) => ({ kind: !int8 ? "f32" : ternary ? "ternary" : "int8", offset, shape, group: !int8 ? 0 : ternary ? 128 : 32,
+  const tensor = (offset: number, shape: number[], int8: boolean, ternary = false) => ({ kind: !int8 ? "f32" : ternary ? "ternary" : "int8", offset, shape, group: !int8 ? 0 : ternary ? 128 : 32,
     scales: int8 ? offset + shape.reduce((a, b) => a * b, 1) / (ternary ? 4 : 1) : 0 });
   // a made-up Llama: 2 layers, dim 64, hidden 96, the tensors in file order
   let end = 28;
-  const tensors = {};
-  for (const [name, shape, int8] of [["token_embedding_table", [100, 64], true], ["rms_att_weight", [2, 64], false], ["wq", [2, 64, 64], true],
+  const tensors: Record<string, any> = {};
+  for (const [name, shape, int8] of ([["token_embedding_table", [100, 64], true], ["rms_att_weight", [2, 64], false], ["wq", [2, 64, 64], true],
     ["wk", [2, 32, 64], true], ["wv", [2, 32, 64], true], ["wo", [2, 64, 64], true], ["rms_ffn_weight", [2, 64], false], ["w1", [2, 96, 64], true],
-    ["w2", [2, 64, 96], true], ["w3", [2, 96, 64], true], ["rms_final_weight", [64], false]]) {
+    ["w2", [2, 64, 96], true], ["w3", [2, 96, 64], true], ["rms_final_weight", [64], false]] as Array<[string, number[], boolean]>)) {
     tensors[name] = tensor(end, shape, int8);
     const count = shape.reduce((a, b) => a * b, 1);
     end += int8 ? count + count / 8 : count * 4;
@@ -37,10 +35,10 @@ export async function runMore() {
   assert.equal(place(tensors.rms_ffn_weight.offset), 28 + 2 * 64 * 4, "the norm after wo goes after the first norm");
   const checkpoint = Uint8Array.from({ length: size }, (_, i) => (i * 7 + 3) & 255);
   const memory = new WebAssembly.Memory({ initial: 2, maximum: 4, shared: true }), base = 64;
-  let flow;
+  let flow: BigInt64Array<ArrayBuffer>;
   const posted = new Uint8Array(size), counts = new Uint8Array(size);
   const worker = {
-    postMessage({ offset, bytes }) {
+    postMessage({ offset, bytes }: { offset: number; bytes: Uint8Array }) {
       posted.set(bytes, offset);
       for (let i = 0; i < bytes.length; i++) counts[offset + i]++;
       Atomics.add(flow, 0, BigInt(bytes.length));
@@ -52,13 +50,13 @@ export async function runMore() {
   for (let at = 0, k = 0; at < size; at += steps[k++ % steps.length]) weights.write(at, checkpoint.subarray(at, Math.min(size, at + steps[k % steps.length])));
   await weights.room();
   await weights.drained();
-  const inHole = (i) => holes.some(([a, b]) => i >= a && i < b);
+  const inHole = (i: number) => holes.some(([a, b]: [number, number]) => i >= a && i < b);
   const stored = new Uint8Array(memory.buffer, base, weights.stored);
   for (let i = 0; i < size; i++) {
     if (inHole(i)) assert.ok(counts[i] === 1 && posted[i] === checkpoint[i], `byte ${i} posted once`);
     else assert.ok(counts[i] === 0 && stored[place(i)] === checkpoint[i], `byte ${i} in memory at ${place(i)}`);
   }
-  assert.equal(weights.stored, size - holes.reduce((sum, [a, b]) => sum + b - a, 0));
+  assert.equal(weights.stored, size - holes.reduce((sum: number, [a, b]: [number, number]) => sum + b - a, 0));
   // T334.3: a stretch apart from both (a Gemma 4's table of every layer's inputs, here the norms after wo, which stays
   // where the model is kept): no byte of it posted nor in the memory, and the memory packed without it as without the
   // GPU's
@@ -79,7 +77,7 @@ export async function runMore() {
       else assert.ok(counts[i] === 0 && there[placed(i)] === checkpoint[i], `byte ${i} in memory at ${placed(i)}`);
     }
     assert.equal(without.place(tensors.rms_final_weight.offset), placed(tensors.rms_final_weight.offset), "place() leaves the stretch apart out");
-    assert.equal(new Uint8Array(memory.buffer, base + without.stored, apart[1] - apart[0]).every((byte) => byte === 0), true, "and nothing of it after the rest");
+    assert.equal(new Uint8Array(memory.buffer, base + without.stored, apart[1] - apart[0]).every((byte: number) => byte === 0), true, "and nothing of it after the rest");
   }
   // what gpu.js opens with: each layer's values and scales where they start in the checkpoint
   const plan = gpuOnlyPlan([64, 96, 2, 4, 2, 100, 32], tensors);
@@ -92,15 +90,15 @@ export async function runMore() {
   {
     const linear = { every: 2, key_heads: 1, value_heads: 2, key_dim: 16, value_dim: 16, conv: 4 }, mixed = 2 * 16 + 32;
     let next = 28;
-    const mixedTensors = Object.fromEntries([["token_embedding_table", [100, 64]], ["wq", [2, 64, 64]], ["wk", [2, 32, 64]], ["wv", [2, 32, 64]], ["wo", [2, 64, 64]],
-      ["wg", [2, 64, 64]], ["wqkv", [2, mixed, 64]], ["wz", [2, 32, 64]], ["wout", [2, 64, 32]], ["w1", [4, 96, 64]], ["w2", [4, 64, 96]], ["w3", [4, 96, 64]]].map(([name, shape]) => {
+    const mixedTensors: Record<string, any> = Object.fromEntries((([["token_embedding_table", [100, 64]], ["wq", [2, 64, 64]], ["wk", [2, 32, 64]], ["wv", [2, 32, 64]], ["wo", [2, 64, 64]],
+      ["wg", [2, 64, 64]], ["wqkv", [2, mixed, 64]], ["wz", [2, 32, 64]], ["wout", [2, 64, 32]], ["w1", [4, 96, 64]], ["w2", [4, 64, 96]], ["w3", [4, 96, 64]]] as Array<[string, number[]]>).map(([name, shape]) => {
       const made = tensor(next, shape, true);
       next = made.scales + (shape.reduce((a, b) => a * b, 1) / 32) * 4;
       return [name, made];
-    }));
+    })));
     const hybrid = gpuOnlyPlan([64, 96, 4, 4, 2, 100, 32], mixedTensors, {}, undefined, { arch: "qwen35", linear });
     assert.deepEqual([hybrid.kinds, hybrid.places], [["linear", "attention", "linear", "attention"], [0, 0, 1, 1]]);
-    assert.deepEqual(Object.fromEntries(Object.entries(hybrid.matrices).map(([name, { of, layers }]) => [name, [of ?? null, layers.length]])),
+    assert.deepEqual(Object.fromEntries(Object.entries(hybrid.matrices).map(([name, { of, layers }]: [string, any]) => [name, [of ?? null, layers.length]])),
       { wq: ["attention", 2], wk: ["attention", 2], wv: ["attention", 2], wo: ["attention", 2], w1: [null, 4], w2: [null, 4], w3: [null, 4], wqkv: ["linear", 2],
         wz: ["linear", 2], wout: ["linear", 2], wg: ["attention", 2] }, "each matrix of its kind's layers (or every layer's), as many layers as that");
     assert.deepEqual(hybrid.matrices.wout.layers[1], [mixedTensors.wout.offset + 64 * 32, mixedTensors.wout.scales + (64 * 32 / 32) * 4], "a linear layer's second at its place");
@@ -110,10 +108,10 @@ export async function runMore() {
   assert.equal(gpuHoles({ ...tensors, wcls: tensor(end, [100, 64], true) }).length, 9, "a classifier of its own is a stretch of its own");
   // T232: a ternary model's: a layer of a matrix is a quarter of a byte a weight on, and its scales one a group of 128 (T533: float16s)
   let at = 28;
-  const codes = {};
-  for (const [name, shape, matrix] of [["token_embedding_table", [100, 128], true], ["rms_att_weight", [2, 128], false], ["wq", [2, 128, 128], true],
+  const codes: Record<string, any> = {};
+  for (const [name, shape, matrix] of ([["token_embedding_table", [100, 128], true], ["rms_att_weight", [2, 128], false], ["wq", [2, 128, 128], true],
     ["wk", [2, 64, 128], true], ["wv", [2, 64, 128], true], ["wo", [2, 128, 128], true], ["rms_ffn_weight", [2, 128], false], ["w1", [2, 256, 128], true],
-    ["w2", [2, 128, 256], true], ["w3", [2, 256, 128], true], ["rms_final_weight", [128], false]]) {
+    ["w2", [2, 128, 256], true], ["w3", [2, 256, 128], true], ["rms_final_weight", [128], false]] as Array<[string, number[], boolean]>)) {
     codes[name] = tensor(at, shape, matrix, true);
     const count = shape.reduce((a, b) => a * b, 1);
     at += matrix ? count / 4 + count / 64 : count * 4;
@@ -123,7 +121,7 @@ export async function runMore() {
     [codes.w2.offset + 128 * 256 / 4, codes.w2.scales + (128 * 256 / 128) * 2]] });
   assert.deepEqual(ternary.tables, { classifier: { rows: 100, n: 128, packing: "ternary", at: [codes.token_embedding_table.offset, codes.token_embedding_table.scales] }, embedding: null });
   // (its stretches: every matrix's codes and then its scales, to where the next tensor begins)
-  assert.deepEqual(gpuHoles(codes).find(([start]) => start === codes.w1.offset), [codes.w1.offset, codes.w2.offset]);
+  assert.deepEqual(gpuHoles(codes).find(([start]: [number, number]) => start === codes.w1.offset), [codes.w1.offset, codes.w2.offset]);
   // (the review of T232: a ternary classifier apart from the embedding, as the 8B's: two tables, each its own codes and
   // scales, and a stretch of its own, its codes and then its scales; no gpu-check model was untied before)
   const wcls = tensor(at, [100, 128], true, true);
@@ -142,17 +140,17 @@ export async function runMore() {
     // (held: a wait ends only where it is woken, as one of a second does within a turn of this check)
     let clock = 0, waits = 0, held = false, wake = () => {}, jump = 0;
     performance.now = () => clock;
-    Atomics.waitAsync = (array, index, value, ms) => ({ async: true, value: new Promise((resolve) => {
+    Atomics.waitAsync = ((_array: any, _index: any, _value: any, ms: number) => ({ async: true, value: new Promise<string>((resolve) => {
       waits += 1;
       wake = () => resolve("ok");
       // (jump: the next wait takes this long, a frozen page's)
       if (!held) setImmediate(() => { clock += jump || ms; jump = 0; resolve("timed-out"); });
-    }) });
+    }) })) as any;
     const realNotify = Atomics.notify;
-    Atomics.notify = (...args) => { wake(); return realNotify(...args); };
+    Atomics.notify = ((...args: any[]) => { wake(); return (realNotify as any)(...args); }) as any;
     try {
-      const sent = [];
-      const quiet = () => gpuOnlyWeights({ memory, base, size, tensors, worker: { postMessage: ({ bytes }) => sent.push(bytes.length) } });
+      const sent: number[] = [];
+      const quiet = () => gpuOnlyWeights({ memory, base, size, tensors, worker: { postMessage: ({ bytes }: { bytes: Uint8Array }) => sent.push(bytes.length) } });
       const inWq = tensors.wq.offset;
       // (nothing waits where nothing was posted)
       const none = quiet();
@@ -187,7 +185,7 @@ export async function runMore() {
       assert.equal(waits, 1, "the weights did not wait for a worker that had taken nothing yet");
       lost.gone("no such script");
       let timer;
-      const ended = await Promise.race([waiting.then(() => "resolved", (error) => error.message), new Promise((resolve) => { timer = setTimeout(() => resolve("still waiting"), 2000); })]);
+      const ended = await Promise.race([waiting.then(() => "resolved", (error: Error) => error.message), new Promise((resolve) => { timer = setTimeout(() => resolve("still waiting"), 2000); })]);
       clearTimeout(timer);
       held = false;
       assert.deepEqual([ended, clock, waits], ["the GPU's worker did not start (no such script)", 0, 1],
@@ -276,7 +274,7 @@ export async function runMore() {
   const dims = { heads: 4, kvHeads: 2, size: 8, positions: 40 };
   const data = tokenAttentionData({ ...dims, steep: [3] });
   // the answer in float64, apart from the function's: the weights of a head over its positions, then their values
-  const half = (h) => (h & 0x8000 ? -1 : 1) * ((h >> 10) & 31 ? 2 ** (((h >> 10) & 31) - 15) * (1 + (h & 1023) / 1024) : 2 ** -14 * ((h & 1023) / 1024));
+  const half = (h: number) => (h & 0x8000 ? -1 : 1) * ((h >> 10) & 31 ? 2 ** (((h >> 10) & 31) - 15) * (1 + (h & 1023) / 1024) : 2 ** -14 * ((h & 1023) / 1024));
   const exact = new Float32Array(dims.heads * dims.size), kvDim = dims.kvHeads * dims.size;
   for (let h = 0; h < dims.heads; h++) {
     const kv = Math.floor(h / (dims.heads / dims.kvHeads)) * dims.size;
@@ -294,7 +292,7 @@ export async function runMore() {
   const wrong = Float32Array.from(exact);
   wrong[5] += 0.5;
   assert.ok(tokenAttentionOff(wrong, data, dims) > 1e-2, "a value off by 0.5 is seen");
-  const withNaN = (from, to) => Float32Array.from(exact).fill(NaN, from, to);
+  const withNaN = (from: number, to: number) => Float32Array.from(exact).fill(NaN, from, to);
   for (const [where, got] of [["the first value", withNaN(0, 1)], ["all of head 0", withNaN(0, 8)], ["head 1's middle", withNaN(10, 12)],
     ["the first values of the last head", withNaN(24, 28)], ["the last value", withNaN(31, 32)]]) {
     assert.ok(Number.isNaN(tokenAttentionOff(got, data, dims)), `a NaN in ${where} stays`);
@@ -318,7 +316,7 @@ export async function runMore() {
     xs.set(q.xs, t * (n / 32));
   }
   // the product twice (as the check adds it), by sign times the weights and the scale at scaleAt(row, group of 32)
-  const product = (sign, scaleAt) => Float32Array.from({ length: tokens * rows }, (_, at) => {
+  const product = (sign: number, scaleAt: (r: number, g: number) => number) => Float32Array.from({ length: tokens * rows }, (_, at) => {
     const t = Math.floor(at / rows), r = at % rows;
     let sum = 0;
     for (let g = 0; g < n / 32; g++) {
@@ -328,11 +326,11 @@ export async function runMore() {
     }
     return 2 * sum;
   });
-  const right = (r, g) => r * (n / group) + Math.floor(g / 4);
-  const off = (got, more = {}) => tiledOff({ w, s, x, got, quantized: { xq, xs }, rows, n, tokens, xStride: n, yStride: rows, half: false, group, ...more }).wrong;
+  const right = (r: number, g: number) => r * (n / group) + Math.floor(g / 4);
+  const off = (got: Float32Array, more: Record<string, any> = {}) => tiledOff({ w, s, x, got, quantized: { xq, xs }, rows, n, tokens, xStride: n, yStride: rows, half: false, group, ...more }).wrong;
   assert.equal(off(product(1, right)), null, "the right products");
   assert.match(off(product(-1, right)), /products/, "the codes' signs swapped");
-  assert.match(off(product(1, (r, g) => r * (n / group) + Math.min(Math.floor(g / 4) + 1, 2))), /products/, "the scale of the next group of 128");
+  assert.match(off(product(1, (r: number, g: number) => r * (n / group) + Math.min(Math.floor(g / 4) + 1, 2))), /products/, "the scale of the next group of 128");
   assert.match(off(product(1, right).fill(NaN, 5, 6)), /products/, "one product that is no number");
   assert.match(off(product(1, right), { group: () => 128 }), /products/, "a group that is no number makes every product NaN: wrong, not right");
 }
@@ -344,14 +342,14 @@ export async function runMore() {
   const byDesign = [/var<storage, read> b: /, /var<storage, read> scales_b: /,
     /let K128 = /, /the scales of a row of the weights: one a group of 128/, /let own_scale_b = /, /let own_b = /, /let own_b1 = /, /let up_scale_b = /,
     /\+= SDP8AI\(own_a, (ternary_packed\()?b\[up_offset/];
-  const lines = (text) => text.replace(/\/\/ T232: a word of 16 ternary codes[\s\S]*?\n}\n/, "").split("\n");
-  const kept = (text) => lines(text).filter((line) => !byDesign.some((re) => re.test(line)));
-  const different = (text) => lines(text).length - kept(text).length;
-  const of = (weights, output) => fusedDp4aMatVec({ output, weights });
+  const lines = (text: string) => text.replace(/\/\/ T232: a word of 16 ternary codes[\s\S]*?\n}\n/, "").split("\n");
+  const kept = (text: string) => lines(text).filter((line: string) => !byDesign.some((re) => re.test(line)));
+  const different = (text: string) => lines(text).length - kept(text).length;
+  const of = (weights: string, output: string) => fusedDp4aMatVec({ output, weights });
   // (what differs by design: 5 lines of the int8 text, 7 of the ternary one (the scales' K128 and its comment are two
   // lines more), and where SwiGLU reads up's rows 2 more in each. T379.2: until then the int8 text named its scale's
   // index block_idx, a line of its own)
-  for (const [output, int8, ternary] of [["write", 5, 7], ["rope", 5, 7], ["add", 5, 7], ["swiglu", 7, 9]]) {
+  for (const [output, int8, ternary] of [["write", 5, 7], ["rope", 5, 7], ["add", 5, 7], ["swiglu", 7, 9]] as const) {
     assert.equal(different(of("int8", output)), int8, `${output}: the lines of fusedDp4aMatVec's int8 text that read the weights`);
     assert.equal(different(of("ternary", output)), ternary, `${output}: the lines of fusedDp4aMatVec's ternary text that read the weights`);
     assert.notEqual(of("ternary", output), of("int8", output), `${output}: the packing of the weights chooses a text`);
@@ -394,7 +392,7 @@ export async function runMore() {
     }
     return 2 * sum;
   });
-  const off = (got, more = {}) => tiledOff({ w, s, x, got, quantized: { xq, xs }, rows, n, tokens, xStride: n, yStride: rows, half: false, group, ...more }).wrong;
+  const off = (got: Float32Array, more: Record<string, any> = {}) => tiledOff({ w, s, x, got, quantized: { xq, xs }, rows, n, tokens, xStride: n, yStride: rows, half: false, group, ...more }).wrong;
   assert.equal(off(exact), null);
   assert.match(off(new Float32Array(exact.length).fill(NaN)), /products/, "a form that writes only NaN is wrong, not right");
   assert.match(off(exact, { quantized: { xq, xs: Float32Array.from(xs, (v, i) => (i === 3 ? NaN : v)) } }), /products/, "a quantized scale that is a NaN is wrong");
