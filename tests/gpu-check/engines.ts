@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { built, runtime, runtimeUrl } from "../tree.ts";
-import { typed, untyped } from "../untyped.ts";
+import { typed, untyped } from "../lib/untyped.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 
@@ -45,7 +45,7 @@ const serving = (cases: any[], only: string | null, nanRounds: number, steps: st
   const kinds: Record<string, (p: string) => string> = { "/runtime/": runtime, "/built/": built };
   const kind = Object.keys(kinds).find((prefix) => pathname.startsWith(prefix));
   // (T368.1: a file of the runtime that is TypeScript goes to the browser as the JavaScript it is with its types
-  // blanked, tests/untyped.ts: a browser takes no .ts, and the sources' imports name it so)
+  // blanked, tests/lib/untyped.ts: a browser takes no .ts, and the sources' imports name it so)
   let file = "";
   try { file = kind ? kinds[kind](pathname.slice(kind.length)) : ""; } catch { /* not in this tree: 404 */ }
   if (!kind || !file || !fs.statSync(file).isFile()) {

@@ -43,7 +43,7 @@ def option(name, default=None):
 
 
 def fetch(name, directory, repo, revision, optional=False):
-    """A file of a repository at a revision, into the directory (tests/fetching.py: a download that stopped short is
+    """A file of a repository at a revision, into the directory (tests/lib/fetching.py: a download that stopped short is
     asked for again). optional: None where the repository has no such file."""
     return download(f"https://huggingface.co/{repo}/resolve/{revision}/{name}", directory / name, optional=optional)
 

@@ -11,7 +11,7 @@ if command -v pyright >/dev/null 2>&1; then part "Python types (pyright)" pyrigh
 part "the kernels' ctypes signatures" python tests/kernels/kernel_signatures.py
 # T401 (1): an entry's bos and its format go together (no fetch: the entries' text and a second copy of the token in
 # front of each format; the real apply_chat_template is tests/eval/format_check.py's, the full suite's: T266)
-part "the entries' bos and formats" node tests/bos-check.ts
+part "the entries' bos and formats" node tests/contracts/bos-check.ts
 
 # Node alone: the benchmark's tables (T45), the table CI writes (T82), the list, the kept models, the service worker...
 part "unit tests of the page's modules" page_modules
@@ -77,7 +77,7 @@ made_up_forward() {
   python tests/make/make_lfm2.py .tmp/made-up-lfm2-four-int8 int8 four
   python tests/make/make_qwen35.py .tmp/made-up-qwen35-int8 int8
   python tests/make/make_ternary.py .tmp/made-up-ternary-hybrid ternary hybrid
-  node tests/forward-check.ts .tmp/made-up-lfm2-float32 .tmp/made-up-lfm2-int8 .tmp/made-up-lfm2-four-int8 .tmp/made-up-qwen35-int8 .tmp/made-up-ternary-hybrid --rounds 1 --positions 128
+  node tests/runtime/forward-check.ts .tmp/made-up-lfm2-float32 .tmp/made-up-lfm2-int8 .tmp/made-up-lfm2-four-int8 .tmp/made-up-qwen35-int8 .tmp/made-up-ternary-hybrid --rounds 1 --positions 128
 }
 part "forward.js against NumPy, made-up LFM2, Qwen3.5 and ternary models" made_up_forward
 # T634: the binary dtype's kernels on forward.js: a made-up 1-bit model (a Qwen3, and a hybrid in a rotated basis) as
@@ -91,7 +91,7 @@ binary_same() {
   python tests/make/make_ternary.py .tmp/made-up-binary-rotated-ternary ternary rotated signs
   node tests/kernels/binary-same-check.ts .tmp/made-up-binary-qwen3-ternary .tmp/made-up-binary-qwen3
   node tests/kernels/binary-same-check.ts .tmp/made-up-binary-rotated-ternary .tmp/made-up-binary-rotated
-  node tests/forward-check.ts .tmp/made-up-binary-qwen3 --rounds 1 --positions 64
+  node tests/runtime/forward-check.ts .tmp/made-up-binary-qwen3 --rounds 1 --positions 64
 }
 part "a binary model on forward.js: the ternary one's logits to the bit" binary_same
 # T261: a Gemma 3 was kept off the GPU here; T261.4: its prompts are the GPU's now, its worker started with a plan of what
@@ -112,7 +112,7 @@ windows_of_a_made_up_gemma() {
   python tests/make/make_gemma3.py .tmp/made-up-gemma3-long-float32 float32 long
   python tests/make/make_gemma4.py .tmp/made-up-gemma4-long-float32 float32 long
   python tests/make/make_gemma4.py .tmp/made-up-gemma4-shared-float32 float32 shared
-  node tests/forward-check.ts .tmp/made-up-gemma3-float32 .tmp/made-up-gemma3-long-float32 .tmp/made-up-gemma4-long-float32 .tmp/made-up-gemma4-shared-float32 --varied --rounds 1 --positions 400
+  node tests/runtime/forward-check.ts .tmp/made-up-gemma3-float32 .tmp/made-up-gemma3-long-float32 .tmp/made-up-gemma4-long-float32 .tmp/made-up-gemma4-shared-float32 --varied --rounds 1 --positions 400
 }
 part "forward.js against NumPy, the windows of a made-up Gemma 3 and Gemma 4 on a text of every token" windows_of_a_made_up_gemma
 # T342: a Spark-X2.5 (T344: whose prompts and steps are the GPU's now: the plan its worker is started with says its
@@ -147,6 +147,6 @@ part "attention's largest score" node tests/kernels/attention-check.ts
 part "what the engine tells the GPU's side" node tests/gpu/gpu-default-check.ts --quick
 # T483: the three windows of a worker (the model's, its GPU's, /benchmark/'s GPU's) await nothing before their receiver
 # is set: a module worker's first message is lost where they do (under a second)
-part "the workers' receivers come first" node tests/receivers-check.ts
+part "the workers' receivers come first" node tests/contracts/receivers-check.ts
 
 }

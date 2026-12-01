@@ -13,7 +13,7 @@
 // again stays in the caches). The blocks are random bytes with finite scales: every byte string is a block.
 //
 // Before anything is timed, every form is held to the converter's own reading of the blocks (T362:
-// tests/saluki_blocks.py runs convert/superblocks.py on the first rows; the sums are float64, the activations
+// tests/runtime/saluki_blocks.py runs convert/superblocks.py on the first rows; the sums are float64, the activations
 // rounded as the form takes them), the forms that are one arithmetic to one another to the bit on every row, and each
 // to itself on 1 and 4 threads to the bit. A form that differs stops the run.
 //
@@ -36,7 +36,7 @@ import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
 import { blocksModel } from "../kernels/blocks-model.ts";
-import { leave } from "../leave.ts";
+import { leave } from "../lib/leave.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const work = root + ".tmp/saluki-kernel-bench/";
@@ -210,7 +210,7 @@ for (const [rows, n] of shapes) {
   const take = (bytes: number) => { const at = top; top = align(at + bytes, 64); return at; };
   const scratch = take(4 * SCRATCH_BYTES), area = take(34992), booksAt = take(33808);
   for (const kind of BLOCKS) fs.rmSync(`${work}${kind}.blocks`, { force: true });
-  execFileSync(python, [root + "tests/saluki_blocks.py", work], { stdio: "inherit" });
+  execFileSync(python, [root + "tests/runtime/saluki_blocks.py", work], { stdio: "inherit" });
   U.set(fs.readFileSync(work + "codebooks.bin"), booksAt);
   if (kernels.blocks.sb_tables(area, booksAt) !== 34992) throw new Error("sb_tables wrote another number of bytes than 34992");
   // ---- each kind's first copy. A block of the four types is random bytes with a finite float16 d (and dmin)
@@ -273,7 +273,7 @@ for (const [rows, n] of shapes) {
   for (const kind of BLOCKS.filter((name) => used.includes(name))) {
     fs.writeFileSync(`${work}${kind}.blocks`, U.subarray(firsts[kind], firsts[kind] + checked * (n / 256) * BYTES[kind]));
   }
-  execFileSync(python, [root + "tests/saluki_blocks.py", work], { stdio: "inherit" });
+  execFileSync(python, [root + "tests/runtime/saluki_blocks.py", work], { stdio: "inherit" });
   for (const kind of BLOCKS.filter((name) => used.includes(name))) {
     const bytes = fs.readFileSync(`${work}${kind}.f32`);
     read[kind] = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));

@@ -40,7 +40,7 @@ BLOCK_BYTES = {gguf_check.PTQ1_0: 28, gguf_check.PQ2_0: 34}
 
 
 def fetch(url, start, length):
-    return ranged(url, start, length, said=lambda error: print(f"  again ({error})", flush=True))  # (tests/fetching.py, T357)
+    return ranged(url, start, length, said=lambda error: print(f"  again ({error})", flush=True))  # (tests/lib/fetching.py, T357)
 
 
 def head(url):

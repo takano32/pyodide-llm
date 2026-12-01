@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import * as playwright from "playwright-core";
 import { MODELS } from "../../src/models.ts";
-import { closed, leave } from "../leave.ts";
-import { serving } from "../serving.ts";
+import { closed, leave } from "../lib/leave.ts";
+import { serving } from "../lib/serving.ts";
 
 const [model = "stories260K", deployed] = process.argv.slice(2);
 // an id the list does not have would open the default model and pass on it (T144)

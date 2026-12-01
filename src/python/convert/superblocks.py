@@ -8,7 +8,7 @@
 # The forms are those of the block_* structs of ggml/src/ggml-common.h and of the dequantize_row_* functions of
 # ggml/src/ggml-quants.c of llama.cpp (MIT, Copyright (c) 2023-2026 The ggml authors; no line of them is copied here:
 # the readers are NumPy's, written from the forms) at the commit 4413a192410fad1f054e9216114087a3e01527a0 of
-# https://github.com/ggml-org/llama.cpp. tests/fork_readers.py holds each reader to that C, to the bit;
+# https://github.com/ggml-org/llama.cpp. tests/lib/fork_readers.py holds each reader to that C, to the bit;
 # docs/notes/t361-saluki-2026-10-13.md has the forms in a table, and how a real file's rows were held to the original
 # model's.
 #

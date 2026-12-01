@@ -10,7 +10,7 @@
 #   python tests/page/page_saluki.py entries <out.json> [--made-up]
 #
 # folder: fetches the original's config.json, tokenizer and template (Qwen/Qwen3.8-27B's, as the entry names them:
-#   what the conduct of the conversion asks for, tests/conducting.py's Fetched) and links the GGUF
+#   what the conduct of the conversion asks for, tests/lib/conducting.py's Fetched) and links the GGUF
 #   beside them; prints the folder.
 # convert: <out>.bin (a memory map), <out>.tokenizer.bin and <out>.json (the options the page would hand the engine:
 #   the form's "kinds", a type to every matrix and to every layer of a stack, and "tiled"), with the seconds and the

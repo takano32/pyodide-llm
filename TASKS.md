@@ -101,7 +101,7 @@
 - 優先度: **高**（基盤刷新・モデルカタログ領域）。
 - 依存: T790.2・T789.1 完了後。
 - 中身: ページ・Worker・テストの `src/models/` 参照を分割カタログへ切り替え、不要になった手書き定義ファイルを削除する。
-- 検証: `npm run check`・`tests/models-check.ts`・`tests/checks/docs-check.ts`。
+- 検証: `npm run check`・`tests/contracts/models-check.ts`・`tests/checks/docs-check.ts`。
 
 ### T791.1 [改革][GPU] 共通 WGSL プリミティブの `.wgsl` / WESL モジュール分離 — 状態: **未着手**
 - 優先度: **高**（基盤刷新・GPU/WGSL 領域。他領域と並列可）。
@@ -113,7 +113,7 @@
 - 優先度: **高**（基盤刷新・GPU/WGSL 領域）。
 - 依存: T791.1 完了後。
 - 中身: 残り全 21 シェーダファイルを `.wgsl` / WESL ベースへ移行し、ビルド時にバリエーション展開・結合するパイプラインを整備する。
-- 検証: `npm run check`・`tests/shaders-catalogue-check.ts`・`tests/shaders-modules-check.ts`。
+- 検証: `npm run check`・`tests/contracts/shaders-catalogue-check.ts`・`tests/contracts/shaders-modules-check.ts`。
 
 ### T791.3 [改革][GPU] `naga` による全 WGSL シェーダ静的コンパイル検証の導入 — 状態: **未着手**
 - 優先度: **高**（基盤刷新・GPU/WGSL 領域）。
@@ -136,7 +136,7 @@
 - 優先度: **高**（基盤刷新・SSOT 領域）。
 - 依存: T792.2 完了後。
 - 中身: `src/python/`・`src/runtime/`・`kernels/`・`scripts/python_facts.py` の重複定数を生成物参照へ切り替え、全契約テストで一致を検証する。
-- 検証: `npm run check`・`tests/kernels/kernel-registry-check.ts`・`tests/plan-keys-check.ts`・`tests/frame-check.ts`。
+- 検証: `npm run check`・`tests/kernels/kernel-registry-check.ts`・`tests/contracts/plan-keys-check.ts`・`tests/runtime/frame-check.ts`。
 
 ### T798.1 [改革][TS] Valibot 導入と外部境界スキーマ定義 — 状態: **未着手**
 - 優先度: **高**（基盤刷新・境界検証領域。他領域と並列可）。
@@ -149,7 +149,7 @@
 - 依存: T798.1 完了後。
 - 干渉注意: `src/page/` を触るため T795.3（チャット UI 刷新）より先に完了させる。
 - 中身: `src/page/`・`src/runtime/worker/`・`src/runtime/kept/` の手書きパースとキャストを Valibot スキーマ検証＋型推論へ置き換える。
-- 検証: `npm run check`・`tests/contracts-check.ts`・`tests/worker/worker-modules-check.ts`。
+- 検証: `npm run check`・`tests/contracts/contracts-check.ts`・`tests/worker/worker-modules-check.ts`。
 
 ### T798.3 [改革][TS] `SURE_MOST`・`CAST_MOST` ラチェット大幅引き下げと契約検証 — 状態: **未着手**
 - 優先度: **高**（基盤刷新・境界検証領域）。
@@ -161,7 +161,7 @@
 - 優先度: **中**（UI 刷新の土台）。
 - 依存: T796・T797.1 完了後。
 - 中身: 静的 HTML 3 ページ（計 406 行）のためだけに依存している `astro` を外し、最新版 `vite`（MPA：`index.html`・`benchmark/index.html`・`decide/index.html`）へ移行する。`pythonArchives()` プラグイン・Worker バンドル・COOP/COEP 開発サーバ・`public/coi.js` キャッシュ互換性を維持する。
-- 検証: `npm run check`・`npm run build`・`node tests/checks/dist-check.ts`・`tests/coi-js-check.ts`・`tests/updated-check.ts`。
+- 検証: `npm run check`・`npm run build`・`node tests/checks/dist-check.ts`・`tests/contracts/coi-js-check.ts`・`tests/contracts/updated-check.ts`。
 
 ### T795.2 [改革][UI] Preact & `@preact/signals` 導入と `/decide/` ページの先行コンポーネント化 — 状態: **未着手**
 - 優先度: **中**（UI 刷新）。
@@ -185,7 +185,7 @@
 - 優先度: **中**（UI 刷新）。
 - 依存: T795.3 完了後。
 - 中身: 自前の簡易パーサ（`src/page/markdown.ts`）を最新版 `marked` + `DOMPurify` へ置き換え、XSS 耐性と GFM 表・見出し・リスト描画を強化する。
-- 検証: `npm run check`・`tests/markdown-check.ts`・`tests/browser/markdown-in-browser.ts`。
+- 検証: `npm run check`・`tests/contracts/markdown-check.ts`・`tests/browser/markdown-in-browser.ts`。
 
 ### T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 状態: **未着手**
 - 優先度: **中**（UI 刷新）。
@@ -215,7 +215,7 @@
 - 優先度: **終盤**（脱 Pyodide の第 1 段階）。
 - 依存: T796・T792.3 完了後。
 - 中身: 最新版 `@huggingface/jinja` を導入し、20 モデル家族のチャットテンプレート処理をブラウザ TS だけで完結させ、Python 実装との出力一致を検証する。
-- 検証: `npm run check`・`tests/template_corpus.py` 相当の全家族一致テスト。
+- 検証: `npm run check`・`tests/runtime/template_corpus.py` 相当の全家族一致テスト。
 
 ### T794.2 [改革][性能] `fflate`・純 TS/WASM トークナイザ・サンプラ・推論ループ制御の実装 — 状態: **未着手**
 - 優先度: **終盤**（脱 Pyodide の第 2 段階）。

@@ -5,7 +5,7 @@
 // counts them). The measure that
 // tanakh/plamo-translate-desktop chose its sizes by: the chunks that repeat and the paragraphs dropped.
 //
-//   python3 tests/hf_fetch.py hf-plamo-3-translate-0.8b <downloads>   (prints <folder>)
+//   python3 tests/lib/hf_fetch.py hf-plamo-3-translate-0.8b <downloads>   (prints <folder>)
 //   python3 tests/eval/perplexity_prepare.py <folder> <out> int8 --blocks --entry hf-plamo-3-translate-0.8b
 //   node tests/eval/document_measure.ts <out> [chunk/history ...] (e.g. 640/1280 320/1280)
 //
@@ -13,9 +13,9 @@
 // a title page and a list of illustrations); BOOK=<url>: another plain text
 // (Pride and Prejudice, from a mirror of Project Gutenberg: www.gutenberg.org answers 503 to the machines of clouds). TARGET=<code>: the language translated into (ja). Lines begin `document:`.
 import fs from "node:fs";
-import { pyodideWithEngine } from "../engine.ts";
-import { fetched } from "../fetching.ts";
-import { leave } from "../leave.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
+import { fetched } from "../lib/fetching.ts";
+import { leave } from "../lib/leave.ts";
 import { runtimeUrl } from "../tree.ts";
 const { footprint, needsWide } = await import(runtimeUrl("forward.js"));
 

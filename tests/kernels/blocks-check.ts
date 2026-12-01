@@ -1,7 +1,7 @@
 // blocks-check.ts (T363.4): the kernels of llama.cpp's blocks (kernels/blocks.ts, blocks_relaxed.ts: the weights of
 // Underdog Saluki 27B as its GGUF holds them) against the same arithmetic written out value by value
 // (tests/kernels/blocks-model.ts), to the bit. Node, the compiled kernels and one call of Python (the converter's own reader
-// of the blocks, T362: tests/saluki_blocks.py), a few seconds: the light suite runs it. All eight builds: with and
+// of the blocks, T362: tests/runtime/saluki_blocks.py), a few seconds: the light suite runs it. All eight builds: with and
 // without relaxed SIMD, on a 32-bit and a 64-bit memory, plain and shared, and the 64-bit ones above 4 GiB too; and
 // each of them as V8's Liftoff alone compiles it and as TurboFan alone does (the check runs itself again with the flags).
 //
@@ -74,7 +74,7 @@ for (const name of NAMES) {
   });
   fs.writeFileSync(`${work}${name}.blocks`, Buffer.concat(parts));
 }
-execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/saluki_blocks.py"), work], { stdio: "inherit" });
+execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/runtime/saluki_blocks.py"), work], { stdio: "inherit" });
 const books = new Int8Array(fs.readFileSync(`${work}codebooks.bin`));
 if (books.length !== model.BOOKS.bytes) throw new Error(`the codebooks are ${books.length} bytes, not ${model.BOOKS.bytes}`);
 const floats = (file: string) => { const bytes = fs.readFileSync(file); return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); };

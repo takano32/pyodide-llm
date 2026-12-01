@@ -31,8 +31,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { softwareThread } from "../helper-node.ts";
-import { leave } from "../leave.ts";
+import { softwareThread } from "../lib/helper-node.ts";
+import { leave } from "../lib/leave.ts";
 import { built, runtime, runtimeUrl } from "../tree.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -59,7 +59,7 @@ const spawn = (data: unknown) => new Promise((resolve) => {
   worker.once("message", () => resolve({ terminate: () => worker.terminate() }));
   worker.postMessage(data);
 });
-// T120: a software thread that takes a chunk and ends without counting it (tests/threads-check.ts's)
+// T120: a software thread that takes a chunk and ends without counting it (tests/runtime/threads-check.ts's)
 const dying = ({ memory, share }: { memory: WebAssembly.Memory; share: number }) => new Promise((resolve) => {
   const worker = new Worker(`
     const { parentPort, workerData: { memory, share, WAKE, COUNTER, ACTIVE, CONTROL_BYTES } } = require("node:worker_threads");

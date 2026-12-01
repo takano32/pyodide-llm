@@ -11,7 +11,7 @@
 //
 // The worker runs in tests/worker/worker-harness.ts's context, on a clock that moves only where a made-up line is slow: the
 // same requests every run. The conduct is the real one, in Pyodide (Node's, with NumPy: about four seconds). The
-// converter is a stand-in (tests/conduct_hub.py's StandIn): it reads the made-up files as far as the conduct depends on
+// converter is a stand-in (tests/lib/conduct_hub.py's StandIn): it reads the made-up files as far as the conduct depends on
 // it (a GGUF's head that is not all there yet, the bytes of each shard, a tokenizer it refuses), opens the place of the
 // weights as Writer does and counts what it is fed. The kept models are a stand-in that keeps nothing.
 // What this does not see: the bytes themselves (the unit tests and the net's "python" hold what a conversion writes),
@@ -121,7 +121,7 @@ const chosen = async (files: Record<string, any>) => (await openHuggingFace(Obje
 
 // ---- the conduct is the real one (src/python/convert/conduct.py, in Pyodide, as the worker has it) and the worker's loop
 // answers it (src/runtime/worker/conduct.js): the requests below are what the two make together. The converter is a
-// stand-in in the conduct's place of it (tests/conduct_hub.py's StandIn, T374.1), which writes down what it is handed;
+// stand-in in the conduct's place of it (tests/lib/conduct_hub.py's StandIn, T374.1), which writes down what it is handed;
 // here it also opens the place of the weights as Writer does, and has the options and the tokenizer a conversion ends with
 const pyodide = await loadPyodide();
 // (T510's review: and jinja2, which the worker's first conversion would load itself, from the CDN by Node's own fetch,
@@ -182,7 +182,7 @@ const index = (names: string[]) => JSON.stringify({ weight_map: Object.fromEntri
 // so that what the page hands the worker of such a repository and what is then asked of it are held together
 const unlisted = () => hfEntry("owner/model", REVISION).hf;
 // T505.3: and one that has no safetensors: the page looks at the list of its files (one request of huggingface.co's API,
-// which is the page's and not the worker's: tests/repository-check.ts) and hands the worker the best GGUF there, or
+// which is the page's and not the worker's: tests/contracts/repository-check.ts) and hands the worker the best GGUF there, or
 // the file the link named (&file=). The model is the page's own (src/page/repository.ts's settled(), of these files)
 const ggufs = { "model-Q4_K_M.gguf": gguf(1000, 1 * MiB), "model-Q8_0.gguf": gguf(1000, 2 * MiB), "model-Q8_0-00001-of-00002.gguf": gguf(1000, 3 * MiB), "mmproj-model-F16.gguf": gguf(1000, MiB) };
 const lookedAt = (files: Record<string, any>, file?: string) => settled(hfEntry("owner/model", REVISION, { file }), Object.entries(files).map(([path, { size }]: [string, any]) => ({ path, size }))).hf;

@@ -5,7 +5,7 @@ sentencepiece reading the model the file was written from, and against the defin
 Nothing is downloaded: sentencepiece trains a small BPE model in a tenth of a second, and written_out() below writes it
 out the way transformers' SentencePieceExtractor does (every way to join two pieces into a third is a merge, in the
 order of the scores), by hand and not through the converter. The real files are held to the real tokenizers by
-tests/tokenizer_json_check.py, by hand.
+tests/runtime/tokenizer_json_check.py, by hand.
 """
 import io
 import json
@@ -131,7 +131,7 @@ def test_matches_the_definition_and_sentencepiece_itself(dummy, gemma, runs):
 
 @pytest.mark.parametrize("dummy", [False, True])
 def test_the_cases_of_the_smoke_test_are_the_real_tokenizers(dummy):
-    """tests/spelled_bpe_cases.py's file, made by hand, which tests/smoke.ts reads inside Pyodide: the engine's ids
+    """tests/lib/spelled_bpe_cases.py's file, made by hand, which tests/smoke.ts reads inside Pyodide: the engine's ids
     of its texts are the tokenizers library's and the definition's, and the number the smoke test holds Pyodide's to
     is theirs."""
     spec, specials = spelled_bpe_cases.spec(dummy), spelled_bpe_cases.SPECIALS

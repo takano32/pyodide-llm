@@ -1,5 +1,5 @@
 {
- "made": "fxtranslate 0.5.0 (PyPI), backend scalar, Translator.translate(): greedy, with the shortlist (lex.50.50.*.s2t.bin), one unit; by tests/translation_check.py --write --shortlist",
+ "made": "fxtranslate 0.5.0 (PyPI), backend scalar, Translator.translate(): greedy, with the shortlist (lex.50.50.*.s2t.bin), one unit; by tests/runtime/translation_check.py --write --shortlist",
  "sentences": [
   {
    "id": 1,

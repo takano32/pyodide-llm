@@ -2,7 +2,7 @@
 # T331.2: a made-up Gemma 4 (its language model: a Gemma 3's layers, the full-attention ones with heads of a size of
 # their own turned in part by the angles of the whole head, the heads of v normalized, a number every layer ends by
 # multiplying the stream by, the logits capped) as files, for the checks of forward.js that take a model by its files
-# (tests/forward-check.ts, tests/threads-check.ts: <out>.bin, <out>.tokenizer.bin and <out>.json, as
+# (tests/runtime/forward-check.ts, tests/runtime/threads-check.ts: <out>.bin, <out>.tokenizer.bin and <out>.json, as
 # tests/eval/perplexity_prepare.py writes them). The real ones are too large to be built with the site (E2B is 5 GB as
 # int8), so this one stands in: random Hugging Face tensors (tests/make/made_up.py's gemma4_model) converted the way the page
 # converts them (llama2_convert.Conversion), with rows of whole groups of 32 for the int8 kernels.

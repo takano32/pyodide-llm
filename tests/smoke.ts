@@ -5,7 +5,7 @@
 //   make models kernels && node tests/smoke.ts
 import fs from "node:fs";
 import { version } from "pyodide";
-import { pyodideWithEngine } from "./engine.ts";
+import { pyodideWithEngine } from "./lib/engine.ts";
 
 import { CORE_SMOKE_PY } from "./smoke/core.ts";
 import { KERNELS_SMOKE_PY } from "./smoke/kernels.ts";
@@ -19,7 +19,7 @@ for (const file of ["stories260K.bin", "tok512.bin", "stories3_5M-v4k.bin", "tok
 }
 // T362: blocks that are the same on every machine, and what a 64-bit NumPy reads of them
 // (and T257: a sentencepiece BPE model written out as a tokenizer.json, with the ids a 64-bit Python reads with it)
-for (const file of ["tests/superblock_cases.py", "tests/fixtures/superblocks.json", "tests/saluki_form.py", "tests/spelled_bpe_cases.py"]) {
+for (const file of ["tests/lib/superblock_cases.py", "tests/fixtures/superblocks.json", "tests/runtime/saluki_form.py", "tests/lib/spelled_bpe_cases.py"]) {
   pyodide.FS.writeFile(file.split("/").pop(), fs.readFileSync(root + file));
 }
 

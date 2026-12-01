@@ -75,7 +75,7 @@ BOS = 1  # <|startoftext|>: what the real tokenizer puts first, and the page
 # which the converter's reader does not read: the list has it by hand)
 CHAT = "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
 PROMPT = "What is the capital of Japan? Answer in one sentence."
-LISTED = "これからの流行りを3つ挙げてください。"  # the list's prompt, which tests/fixed_outputs.py fixes the answer to
+LISTED = "これからの流行りを3つ挙げてください。"  # the list's prompt, which tests/lib/fixed_outputs.py fixes the answer to
 SPECIALS = ["<|im_start|>", "<|im_end|>"]
 STOPS = (BOS, 7)  # <|im_end|>
 NEW_TOKENS = 16
@@ -282,7 +282,7 @@ def real(directory, positions, name, with_faults):
     same = tokenizer.decode(theirs[:stop], skip_special_tokens=False) == text
     failed |= not same
     say(f"real: the two wrote {'the same' if same else 'OTHER TEXTS — FAILED'}")
-    # and for the list's prompt, the text tests/fixed_outputs.py fixes for the safetensors
+    # and for the list's prompt, the text tests/lib/fixed_outputs.py fixes for the safetensors
     text = "".join(llama.generate(listed, steps=len(listed_ids) + NEW_TOKENS, temperature=0.0, echo=False))
     stop = next((at for at, token in enumerate(as_listed) if token in STOPS), len(as_listed))
     same = tokenizer.decode(as_listed[:stop], skip_special_tokens=False) == text

@@ -21,7 +21,7 @@
 // stand-ins are: tests/worker/worker-sink-check.ts. worker.js's own (the run going on, the stop): tests/worker/worker-memory-check.ts.
 //
 //   node tests/worker/worker-parts-check.ts        (Node only, under a second)
-import { fresh } from "../fresh.ts";
+import { fresh } from "../lib/fresh.ts";
 import assert from "node:assert/strict";
 import { runtimeUrl } from "../tree.ts";
 import { workerHarness } from "./worker-harness.ts";

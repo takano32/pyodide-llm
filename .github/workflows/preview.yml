@@ -1,6 +1,6 @@
 # Screenshots of the page as a branch has it, before it goes out (AGENTS.md: a drawing task shows a phone-width and
 # a desktop-width screenshot to the owner first). Builds the site with its smallest model only, serves it from the
-# runner and runs tests/screenshots.ts in Chromium. By hand only: pick the branch when running it.
+# runner and runs tests/lib/screenshots.ts in Chromium. By hand only: pick the branch when running it.
 name: Preview screenshots
 
 on:
@@ -42,12 +42,12 @@ jobs:
           node: 'false'
           python: '3.14'
 
-      # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Build the site with its smallest model
         timeout-minutes: 20
         shell: bash
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           python3 -m pip install --quiet numpy
           make kernels stories260K.bin tok512.bin
@@ -63,7 +63,7 @@ jobs:
           npx playwright-core install --with-deps chromium
 
       - name: Take the screenshots
-        run: node tests/screenshots.ts screenshots
+        run: node tests/lib/screenshots.ts screenshots
 
       # T134: /benchmark/ of this branch, every section in Chromium (tests/bench/bench-check.ts serves dist/ itself)
       - name: The benchmark page
@@ -94,7 +94,7 @@ jobs:
       - name: The benchmark's page memory
         if: always()
         shell: bash
-        run: node tests/page-memory-check.ts --dist | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/runtime/page-memory-check.ts --dist | tee -a "$GITHUB_STEP_SUMMARY"
 
       # T173's review: the tab ended by the kernel for its memory, as a phone's jetsam or low-memory killer ends it (no
       # error in the page): the whole browser in a cgroup of 2 GiB with no swap, the section asked for its 4 GiB. The
@@ -107,7 +107,7 @@ jobs:
           sudo mkdir -p /sys/fs/cgroup/page-memory
           echo 2G | sudo tee /sys/fs/cgroup/page-memory/memory.max
           echo $$ | sudo tee /sys/fs/cgroup/page-memory/cgroup.procs
-          node tests/page-memory-check.ts --dist --ended 2048 | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/runtime/page-memory-check.ts --dist --ended 2048 | tee -a "$GITHUB_STEP_SUMMARY"
 
       # T262: a step of its own, so that the limit is the install's alone (apt's time-outs are set by the build's step)
       - name: Install Firefox and WebKit for the offline runs

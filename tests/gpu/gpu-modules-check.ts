@@ -25,7 +25,7 @@
 //     links a ring without a word, and Node only where a module uses the other's name as it loads);
 //   - that the window links in Node, and that a start and the stop after it, given to its receiver as it is set, are
 //     answered once each, in their order.
-// What a module takes of the shaders is tests/device-key-check.ts's (the import lines are the shaders the key must hold).
+// What a module takes of the shaders is tests/contracts/device-key-check.ts's (the import lines are the shaders the key must hold).
 // What it does not see: an await before the receiver is set (the import below waits for the module whole).
 // The parser is @babel/parser, which Astro's packages bring.
 import assert from "node:assert/strict";
@@ -274,7 +274,7 @@ console.log(`gpu-modules-check: the model's record: ${base!.size} fields of gpu/
 
 // ---- T368.6: the worker is TypeScript, and tsc holds a message it posts to the type where the message says which:
 // postMessage({ … } satisfies FromGpu). The worker's own postMessage() takes anything, so a message without that is
-// held by nothing but its keys (tests/plan-keys-check.ts): every one says it. (The sources as they are written here:
+// held by nothing but its keys (tests/contracts/plan-keys-check.ts): every one says it. (The sources as they are written here:
 // the types blanked, as everywhere else in this check, say nothing of it.)
 if (END === ".ts") {
   let said = 0;

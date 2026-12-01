@@ -4,7 +4,7 @@
 #
 #   python3 tests/eval/gguf_fetch.py <repo>@<revision> <repo>@<revision>/<file>.gguf <folder> [--either-tokenizer]
 #
-# Each by tests/fetching.py's download(): held to its length and asked for again where it stopped short (T307: of 80
+# Each by tests/lib/fetching.py's download(): held to its length and asked for again where it stopped short (T307: of 80
 # GGUFs in one run, six came short), where the connection broke and where the server failed, four times in all; each
 # try that failed is a line. --either-tokenizer: tokenizer.json and tokenizer.model, whichever the original has (a
 # candidate of stage 2: each is compared); without it tokenizer.json, which must be there.
@@ -13,7 +13,7 @@
 # written beside it as model.safetensors, the tensors as they are stored, so that gguf_check.py reads one kind.
 # T598: one sharded by pytorch_model.bin.index.json (sarashina2 7B) has each shard written so and an index of
 # safetensors for them; its bfloat16 tensors are written as BF16, the bits as they are.
-# HF_ENDPOINT: another hub than huggingface.co (tests/fetching-check.ts's, on this machine).
+# HF_ENDPOINT: another hub than huggingface.co (tests/contracts/fetching-check.ts's, on this machine).
 import json
 import os
 import struct

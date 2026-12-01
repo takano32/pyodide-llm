@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/browser/slow_in_browser.sh (T538): the page on a slow line and on one that stops (tests/slow-check.ts), from the site of
+# tests/browser/slow_in_browser.sh (T538): the page on a slow line and on one that stops (tests/contracts/slow-check.ts), from the site of
 # this checkout built on the runner, and from that of another commit (BEFORE) on the same runner by turns: a branch's
 # check before and after, which slow.yml (the deployed site) cannot give. After tests.yml has made the models, the
 # kernels and the build (not only_extra):
@@ -26,7 +26,7 @@ if [ -n "$before" ]; then
   (cd "$tree" && npm ci > /dev/null && make kernels > /dev/null && npm run build > /dev/null)
   sites=("before=$tree/dist" "after=dist")
 fi
-bash tests/apt-timeouts.sh
+bash tests/scripts/apt-timeouts.sh
 timeout 1200 npx playwright-core install --with-deps chromium > /dev/null
 echo "slow: the sites built and Chromium installed in $((SECONDS - began)) s"
 status=0
@@ -35,7 +35,7 @@ for one in $cases; do
   for site in "${sites[@]}"; do
     echo "--- ${site%%=*}: $scenario at $rate bytes a second, $queue, $model"
     # (the exit of the site after alone: the one before is what is compared with)
-    if ! timeout 1500 node tests/slow-check.ts "$scenario" --dist "${site#*=}" --rate "$rate" --queue "$queue" --model "$model"; then
+    if ! timeout 1500 node tests/contracts/slow-check.ts "$scenario" --dist "${site#*=}" --rate "$rate" --queue "$queue" --model "$model"; then
       [ "${site%%=*}" = before ] || status=1
     fi
   done

@@ -1,4 +1,4 @@
-# T118: the page on a slow line and on one that stops (tests/slow-check.ts, a throttling proxy of its own), in
+# T118: the page on a slow line and on one that stops (tests/contracts/slow-check.ts, a throttling proxy of its own), in
 # Chromium, against the deployed site. By hand only.
 name: Slow line
 
@@ -40,11 +40,11 @@ jobs:
         with:
           python: ''
 
-      # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and Chromium
         timeout-minutes: 20
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           npx playwright-core install --with-deps chromium
 
@@ -58,4 +58,4 @@ jobs:
           MODEL: ${{ inputs.model }}
           QUEUE: ${{ inputs.queue }}
           BUFFER: ${{ inputs.buffer }}
-        run: node tests/slow-check.ts "$SCENARIO" "$SITE" --rate "$RATE" --model "$MODEL" --queue "$QUEUE" --buffer "$BUFFER" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/contracts/slow-check.ts "$SCENARIO" "$SITE" --rate "$RATE" --model "$MODEL" --queue "$QUEUE" --buffer "$BUFFER" | tee -a "$GITHUB_STEP_SUMMARY"

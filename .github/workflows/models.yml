@@ -77,12 +77,12 @@ jobs:
           python -m pip install --quiet numpy
           python scripts/python_facts.py
 
-      # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and the browser
         timeout-minutes: 20
         shell: bash
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           case "${{ inputs.browser }}" in
             chrome|msedge) ;;
@@ -140,7 +140,7 @@ jobs:
       - name: One table of every run
         if: always()
         shell: bash
-        run: node tests/summary.ts results.jsonl >> "$GITHUB_STEP_SUMMARY"
+        run: node tests/lib/summary.ts results.jsonl >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results and what the failed runs left
         if: always()

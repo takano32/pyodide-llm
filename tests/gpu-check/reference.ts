@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
-import { pyodideWithEngine } from "../engine.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
 import { MODELS } from "../../src/models.ts";
 import { python as sources } from "../tree.ts";
 import { SYNTHETIC } from "./models.ts";

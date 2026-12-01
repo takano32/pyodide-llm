@@ -30,8 +30,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
 import { UPDATED, SLOWER } from "../../src/runtime/updated.ts";
-import { closed, leave, scratch } from "../leave.ts";
-import { serving } from "../serving.ts";
+import { closed, leave, scratch } from "../lib/leave.ts";
+import { serving } from "../lib/serving.ts";
 
 const [engine = "chromium", ...only] = process.argv.slice(2);
 const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
@@ -40,7 +40,7 @@ const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498:
 // a status, or "drop" (the connection ends without an answer)
 let rule: (file: string, method: string) => any = () => undefined;
 const requests: string[] = [];
-// (T391.6: the serving is tests/serving.ts's, and the rule is this tool's say in it)
+// (T391.6: the serving is tests/lib/serving.ts's, and the rule is this tool's say in it)
 const server = await serving(undefined, { instead: ({ name, method }: { name: string; method: string }) => {
   const verdict = rule(name, method);
   requests.push(`${method} ${name}${verdict === undefined ? "" : ` -> ${verdict}`}`);

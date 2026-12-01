@@ -1,7 +1,7 @@
 # ternary (T230): the weights of a ternary model as they are, two bits each, groups of 128 with a float32 scale each
 # (llm.pack_ternary), and the GGUF types that hold such weights (PQ2_0, PTQ1_0, and T286.1's Q1_0 of signs). Nothing is rounded on the
 # way: the NumPy engine widens a ternary checkpoint to exactly what a float32 checkpoint of the same values holds, so
-# the logits of the two are the same to the bit. The kernels (forward.js) are held to NumPy by tests/forward-check.ts
+# the logits of the two are the same to the bit. The kernels (forward.js) are held to NumPy by tests/runtime/forward-check.ts
 # and tests/smoke.ts.
 import itertools
 import json
@@ -171,7 +171,7 @@ FIXTURE = Path(__file__).parent.parent / "fixtures" / "superblocks.json"
 
 
 def read_of_the_signs():
-    """What Q1_0's reader (NumPy's alone, no kernel) reads of tests/superblock_cases.py's blocks of it."""
+    """What Q1_0's reader (NumPy's alone, no kernel) reads of tests/lib/superblock_cases.py's blocks of it."""
     with np.errstate(invalid="ignore"):  # (some of the float16 scales are infinities and NaNs)
         return {"Q1_0": superblock_cases.digest(q1_0(superblock_cases.blocks("Q1_0", 18)))}
 

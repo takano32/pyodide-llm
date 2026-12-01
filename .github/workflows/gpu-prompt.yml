@@ -8,7 +8,7 @@
 # (about 5 minutes on the development machine).
 #
 # T183: real= takes models of src/models.ts from Hugging Face (as the page does, at the revisions the list pins:
-# tests/hf_fetch.py), converts them to int8 as the page converts them (tests/eval/perplexity_prepare.py) and checks them too;
+# tests/lib/hf_fetch.py), converts them to int8 as the page converts them (tests/eval/perplexity_prepare.py) and checks them too;
 # NumPy's answer is then the native Python's (Pyodide has no room for Qwen3 0.6B in float32, T153). With real= and no
 # models=, only those. The log has, for every model, E16 (how far NumPy's answer moves with its cache in float16),
 # tables of the keys and values by layer against NumPy's and against NumPy's with its cache in float16, each run's line
@@ -35,7 +35,7 @@
 #   node tests/checks/ci.ts run gpu-prompt.yml full=true --ref <branch>
 #
 # T225's review: the Dawn job also runs /benchmark/'s checks on devices that round a float32 to a float16 toward zero (as
-# Direct3D does) and, in the full suite, away from zero and in every conversion (tests/rounding-check.ts), when models=
+# Direct3D does) and, in the full suite, away from zero and in every conversion (tests/runtime/rounding-check.ts), when models=
 # and real= are not given: lavapipe's own rounding is the nearest, and a check that rests on it was WRONG on the owner's PC.
 name: The prompt on the GPU
 
@@ -116,13 +116,13 @@ jobs:
       # T241's review: this step is about 2 to 5 minutes. Run 36902097346 of main (the full suite) had its Chromium job stay in
       # `npx playwright-core install --with-deps chromium`, in the apt it runs (the last line of the log was a "Get:" of
       # archive.ubuntu.com's noble-security InRelease), until the job's 120 minutes were over: the tests never began. apt gets
-      # time-outs and retries here (tests/apt-timeouts.sh, T262: the one place for every workflow), and the step a limit of
+      # time-outs and retries here (tests/scripts/apt-timeouts.sh, T262: the one place for every workflow), and the step a limit of
       # 20 minutes, so that a stuck download fails the job in minutes
       - name: Download and convert the models, compile the kernels, install the browser
         timeout-minutes: 20
         shell: bash
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           pip install numpy tokenizers regex jinja2
           npm ci
           make models kernels
@@ -185,7 +185,7 @@ jobs:
         timeout-minutes: 20
         shell: bash
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           pip install numpy tokenizers regex jinja2
           npm ci
           make models kernels
@@ -233,12 +233,12 @@ jobs:
 
       # T225's review: /benchmark/'s layer and token checks on devices that round a float32 to a float16 the other ways WGSL
       # lets a device (§15.7.6): Direct3D, which Chrome on Windows runs, rounds toward zero, where lavapipe's own is the
-      # nearest (tests/rounding.ts). About half a minute a rounding and subgroup width; with the models of the default only
+      # nearest (tests/runtime/rounding.ts). About half a minute a rounding and subgroup width; with the models of the default only
       - name: The benchmark's checks on devices that round to a float16 toward zero and away from it, on Dawn
         if: inputs.models == '' && inputs.real == ''
         shell: bash
         run: |
           export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
           [ "$SUITE" = full ] && roundings="toward-zero away everything" || roundings="toward-zero"
-          node tests/rounding-check.ts .tmp/dawn/node_modules/webgpu $roundings 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/runtime/rounding-check.ts .tmp/dawn/node_modules/webgpu $roundings 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"

@@ -88,7 +88,7 @@ jobs:
       # T266: the full suite's tests/eval/format_check.py reads the real apply_chat_template (tests/requirements-reference.txt's
       # transformers and protobuf; tokenizers stays the one above, which the every-code-point tests are held to), and
       # PLaMo's tokenizer of its own imports numba, which goes into .tmp/numba-site (no deps: numba's own pins would move
-      # NumPy) as on the development machine (tests/plamo_tokenizer_check.py)
+      # NumPy) as on the development machine (tests/runtime/plamo_tokenizer_check.py)
       - name: The reference tools (full)
         if: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
@@ -119,7 +119,7 @@ jobs:
         if: ${{ (github.event_name == 'schedule' || inputs.updated == true || inputs.updated == 'true') && !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         timeout-minutes: 20
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npx playwright-core install --with-deps chromium firefox webkit
 
       - name: A page left open across a deployment (nightly)

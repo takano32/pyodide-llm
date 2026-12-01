@@ -26,7 +26,7 @@
 #     after them, 16 greedy tokens of each for the chat prompt, and then 1024 positions of a longer text (the cache of
 #     the full-attention layers doubling twice, a thousand tokens for the state to drift in).
 #   --model=2B (T247): the real part on Qwen/Qwen3.5-2B (7.5 GB as float32, which a runner holds), before its greedy
-#     text is fixed in tests/fixed_outputs.py: the same lines, and what transformers writes for that prompt in the
+#     text is fixed in tests/lib/fixed_outputs.py: the same lines, and what transformers writes for that prompt in the
 #     list's format, from the format's own first token.
 #   --model=4B (T245): Qwen/Qwen3.5-4B, the smallest real model with more value heads than key heads (two to one), and
 #     17 GB as float32, more than a runner's 16 GB of memory holds: see large(). The engine (NumPy, float32, the
@@ -297,7 +297,7 @@ def fixture(out):
 # ------------------------------------------------------------------------------------------------- the real model
 # the other models the real part runs on (--model=): one file of weights under a shard's name, as the 0.8B's
 OTHERS = {"2B": ("Qwen/Qwen3.5-2B", "15852e8c16360a2fea060d615a32b45270f8a8fc")}
-# tests/fixed_outputs.py's prompt in the list's format without thinking (src/models.ts's QWEN35_AT_ONCE after its BOS,
+# tests/lib/fixed_outputs.py's prompt in the list's format without thinking (src/models.ts's QWEN35_AT_ONCE after its BOS,
 # <|im_start|>): the ids the page sends, with no <|endoftext|> in front
 LISTED = "<|im_start|>user\nこれからの流行りを3つ挙げてください。<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
@@ -494,7 +494,7 @@ def tensors_apart(ours, other, options):
 def large(directory, positions, name, source, text_file, minutes, first=0):
     """A real model whose float32 is more than the runner's memory (T245: the 4B, 16.8 GB). What the 0.8B's part does
     not do here: transformers token by token and its generate() (each a pass over all the weights, through the swap),
-    so the line is the 0.8B's 2e-2 with no floor measured, and the greedy text is left to tests/fixed_outputs.py's
+    so the line is the 0.8B's 2e-2 with no floor measured, and the greedy text is left to tests/lib/fixed_outputs.py's
     smaller models. The engine's checkpoint is a memory map with most of it pinned (pinned()), and stops after
     `minutes` if it has 64 positions by then."""
     nll = tokens = None

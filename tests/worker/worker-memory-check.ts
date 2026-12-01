@@ -288,7 +288,7 @@ const ok = (line: string) => {
     assert.equal(error?.message, said);
     assert.ok(!/\[object /.test(`${error.message} ${error.stack}`), error.stack);
   }
-  // T380.1: what the handler tells the page of a failure is what failure.ts reads of it (tests/failure-check.ts has
+  // T380.1: what the handler tells the page of a failure is what failure.ts reads of it (tests/contracts/failure-check.ts has
   // every shape): its sentence, and its kind as the page's flags (pyodide: the runtime did not load; memory, with the
   // heap: it ran out), whatever was thrown
   for (const [thrown, said, pyodide, memory] of [

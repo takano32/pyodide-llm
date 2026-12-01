@@ -21,8 +21,8 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= "1";
 const playwright = await import("playwright-core");
-const { leave } = await import("../leave.ts");
-const { serving } = await import("../serving.ts");
+const { leave } = await import("../lib/leave.ts");
+const { serving } = await import("../lib/serving.ts");
 
 const [engine = "chromium"] = process.argv.slice(2);
 const root = fileURLToPath(new URL("../../", import.meta.url));

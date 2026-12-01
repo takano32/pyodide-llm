@@ -19,13 +19,13 @@
 // What it does not see: what the kernels compute (smoke, forward-check, kernels-in-browser).
 import assert from "node:assert/strict";
 import { runtimeUrl } from "../tree.ts";
-import { leave } from "../leave.ts";
+import { leave } from "../lib/leave.ts";
 import { PACKED as _PACKED, KINDS } from "./kernel-registry-shared.ts";
 const PACKED = _PACKED as Record<string, any>;
 
 export async function runMore() {
 {
-  const { plans } = await import("../plans.ts");
+  const { plans } = await import("../lib/plans.ts");
   const { createForward, keysInHalf } = await import(runtimeUrl("forward.js"));
   const { plansOf, planOf, FORM, empty } = plans(new URL("../..", import.meta.url));
   const header = [256, 512, 3, 8, 4, 2000, 300], form = { ...FORM, qk_norm: true, head_dim: 64 }, LAYERS = header[2], BLOCK = 5;
@@ -184,7 +184,7 @@ export async function runMore() {
 // more than BETTER, on x86 alone; the tests' answer (trying) over the timing; no relaxed SIMD, none. What the timing
 // took of the memory is given back: a token's calls are at the addresses of an engine that timed nothing.
 {
-  const { plans } = await import("../plans.ts");
+  const { plans } = await import("../lib/plans.ts");
   const { createForward, keysInHalf } = await import(runtimeUrl("forward.js"));
   const { plansOf, planOf, FORM, empty } = plans(new URL("../..", import.meta.url));
   const header = [256, 512, 2, 8, 4, 2000, 300], form = { ...FORM, qk_norm: true, head_dim: 64 };

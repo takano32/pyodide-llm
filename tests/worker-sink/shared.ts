@@ -20,7 +20,7 @@ export const { STOPS_MOST } = await import(runtimeUrl("shaders.js"));  // (T681:
 export const { BEFORE, contextOf, contextRead, contextSet } = await import(runtimeUrl("kept.ts"));
 import { runWorker } from "../worker/worker-source.ts";
 import { strictly } from "../worker/worker-harness.ts";
-import { contract, differing } from "../contracts.ts";
+import { contract, differing } from "../contracts/contracts.ts";
 
 export const root = new URL("../..", import.meta.url);
 export const FORM = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c",

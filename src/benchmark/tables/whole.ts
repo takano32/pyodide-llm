@@ -34,7 +34,7 @@ function summaryOf<Section extends Name>(name: Section, result: Result<Section>,
   return [`${TITLES[name]}: ${STATE[result.status].shown}${lines.length || !why ? "" : `: ${why}`}`, ...lines];
 }
 
-/** One report: the model's table first (as ?bench=1 writes it, which tests/reports.ts reads), then every section.
+/** One report: the model's table first (as ?bench=1 writes it, which tests/lib/reports.ts reads), then every section.
  * results: the sections' results; measured: the model section's, where it measured; environment: the machine's
  * (environmentOf()); hidden: the line of the seconds the page was hidden (T194: "" where it never was). */
 export function reportOf({ results, measured, environment, hidden }:

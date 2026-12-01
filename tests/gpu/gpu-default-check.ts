@@ -49,7 +49,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { tokenClock } from "../fakes/token-clock.ts";
-import { softwareThread } from "../helper-node.ts";
+import { softwareThread } from "../lib/helper-node.ts";
 import { built, placeKernels, placePython, runtime, runtimeUrl, treeOf } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
@@ -61,7 +61,7 @@ import { runPrompts } from "../gpu-default/prompts.ts";
 import { runTokens } from "../gpu-default/tokens.ts";
 
 if (isMainThread) {
-  const { pyodideWithEngine } = await import("../engine.ts");
+  const { pyodideWithEngine } = await import("../lib/engine.ts");
   const { MODELS } = await import("../../src/models.ts");
   const { weightsMemory, footprint } = await import(forwardFile);
   const entry = MODELS.find((m) => m.id === "llm-jp-3-150m")!;
@@ -93,7 +93,7 @@ if (isMainThread) {
   const { pathTable } = await import(path.join(root, "src/bench.ts"));
   const kernels = compileKernels(fs.readFileSync(built("simdkernel_shared.wasm")), fs.readFileSync(built("simdkernel_relaxed_shared.wasm")));
   const spawn = (data: unknown) => new Promise((resolve) => {
-    const helper = softwareThread(runtimeUrl("helper.ts"));  // (the sources' helper beside the sources' forward: tests/helper-node.ts)
+    const helper = softwareThread(runtimeUrl("helper.ts"));  // (the sources' helper beside the sources' forward: tests/lib/helper-node.ts)
     helper.once("message", () => resolve({ terminate: () => helper.terminate() }));
     helper.postMessage(data);
   });

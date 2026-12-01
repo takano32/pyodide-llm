@@ -56,8 +56,8 @@
 //   two are no more than twice the row's largest difference apart. --lines none: the numbers alone.
 // starts (T364.2): the same text after each of some first tokens (--heads), a token at a time, the perplexity of
 //   the text but its first token. --window (T633): the text in windows of that many tokens, each begun again after the
-//   first token, as tests/start_check.ts measures (its windows of 512): a model too slow for start_check.ts's one thread.
-// chat (T633): tests/chat_nll.py's two readings on the page's engine, for a model whose original does not fit a runner
+//   first token, as tests/runtime/start_check.ts measures (its windows of 512): a model too slow for start_check.ts's one thread.
+// chat (T633): tests/runtime/chat_nll.py's two readings on the page's engine, for a model whose original does not fit a runner
 //   in transformers (the 27B's float16 is 54 GB): A is the page's ids (the entry's BOS, the first token of its format,
 //   then the format: [heads[0], ...the format's ids]), B the same with another token in front ([heads[1], ...A]).
 //   1. fluency, on the 24 answers written by hand (tests/fixtures/chat-answers.jsonl) and the end of their turn
@@ -69,7 +69,7 @@
 //   (both languages). --format <id>: the format of that entry of the list, the options another's (a made-up model).
 // convert: the page's conversion (Pyodide, NumPy with 32-bit integers, the kernels' quantizer) of the GGUF into a
 //   64-bit shared memory through a sink, as the worker's checkpointSink has it, by the conduct of a conversion answered
-//   from the folder (T374.4, tests/conducting.ts), the tensors fed 16 MiB at a time; the time (from the first of those on), the
+//   from the folder (T374.4, tests/lib/conducting.ts), the tensors fed 16 MiB at a time; the time (from the first of those on), the
 //   megabytes a second, Pyodide's heap at the end, and the sha256 of the checkpoint (page_27b.sh holds it to the
 //   native conversion's file).
 import { parentPort } from "node:worker_threads";
@@ -176,7 +176,7 @@ export async function runModes({ job, size, say, breakOf, distance, argmax, medi
       }
     }
     const placed = engine.memoryBytes() - base - size;
-    // above what was placed, and by little (tests/forward-check.ts's line: a few percent and the megabytes of alignment)
+    // above what was placed, and by little (tests/runtime/forward-check.ts's line: a few percent and the megabytes of alignment)
     const close = placed <= bound && bound - placed <= 0.05 * bound + 6 * MiB;
     say(`${cpu}: at the end of the context of ${seqLen}: ${(placed / MiB).toFixed(1)} MiB placed after the checkpoint, footprint() counts ${(bound / MiB).toFixed(1)} MiB` +
       `${close ? "" : " — FAILED"}; in all ${((base + size + placed) / GiB).toFixed(3)} GiB`);
@@ -379,7 +379,7 @@ export async function runModes({ job, size, say, breakOf, distance, argmax, medi
     await engine.release();
   }
   if (job.mode === "write") {
-    const { pyodideWithEngine } = await import("../engine.ts");
+    const { pyodideWithEngine } = await import("../lib/engine.ts");
     const { external } = await import(runtimeUrl("forward.js"));
     const { pyodide: py } = await pyodideWithEngine({ shared: true, wide });
     py.FS.writeFile("tokenizer.bin", job.tokenizer);

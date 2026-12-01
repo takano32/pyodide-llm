@@ -1,5 +1,5 @@
 // tests/worker/worker-source.ts (T350): src/runtime/worker.ts and its modules (src/runtime/worker/*.ts) as scripts of one vm context
-// (T368.3: TypeScript, read with its types blanked, tests/untyped.ts: the same lines, so a vm's error names the source's line).
+// (T368.3: TypeScript, read with its types blanked, tests/lib/untyped.ts: the same lines, so a vm's error names the source's line).
 //
 // The checks that run the worker in Node (worker-check.ts, worker-sink-check.ts) reach its functions and variables as
 // globals of a context: they call download() and set forwardModule. The worker's text was one script for that; it is a

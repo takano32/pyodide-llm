@@ -15,7 +15,7 @@
 //   - T641.8: the two the worker began as its modules were imported, it begins in init(), with its first load: the
 //     adapter asked for (none, one that cannot be asked for, one that is not what one is, one without a key: T380.2's,
 //     out of tests/worker/worker-parts-check.ts), and the Cache API of an earlier version of the page deleted.
-// Not held here: STARTS's own catch of forward.ts (the failure handed in is the check's: tests/updated-check.ts holds that
+// Not held here: STARTS's own catch of forward.ts (the failure handed in is the check's: tests/contracts/updated-check.ts holds that
 // catch's text), the switches but hfParts (hfConnections, wide, gpuTest, bench), the shared kernels of a cross-origin
 // isolated page, the kernels of a 64-bit memory as they are kept, and blockKernels(). Pyodide's real start is trodden
 // by the browsers (tests/browser/e2e.ts).

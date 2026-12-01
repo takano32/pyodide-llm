@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { leave, scratch } from "../leave.ts";
+import { leave, scratch } from "../lib/leave.ts";
 import { NOT_FOUND_EVERY } from "./ci-runs.ts";
 
 const folder = scratch("ci-wait-");

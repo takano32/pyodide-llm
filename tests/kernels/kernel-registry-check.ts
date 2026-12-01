@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { runtimeUrl, python } from "../tree.ts";
-import { contract } from "../contracts.ts";
+import { contract } from "../contracts/contracts.ts";
 import { J, WORK as _WORK, KIND as _KIND, PACKED as _PACKED, ADDRESSES as _ADDRESSES, RELAXED_ADDRESSES as _RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES as _BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, B, KINDS, more } from "./kernel-registry-shared.ts";
 const WORK = _WORK as Record<string, any>, KIND = _KIND as Record<string, number>, PACKED = _PACKED as Record<string, any>, ADDRESSES = _ADDRESSES as Record<string, number[]>, RELAXED_ADDRESSES = _RELAXED_ADDRESSES as Record<string, number[]>, BLOCK_TYPES = _BLOCK_TYPES as Record<string, [number, number]>;
 import { runMore } from "./kernel-registry-more.ts";

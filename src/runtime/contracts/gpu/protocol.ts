@@ -9,7 +9,7 @@
 // area: the words of that answer are src/runtime/jobs.ts's constants (GPU_DONE, GPU_FAILED, GPU_BEAT, GPU_WANTED), which
 // the plan carries as words. They are numbers there, and stay that.
 //
-// Both ends are JavaScript still, which no compiler reads: tests/plan-keys-check.ts holds the plans' keys written
+// Both ends are JavaScript still, which no compiler reads: tests/contracts/plan-keys-check.ts holds the plans' keys written
 // (forward/) to the keys read (gpu/) and to these types, and the messages' kinds and keys to ToGpu and FromGpu.
 
 import type { Activation, LayerKind, TensorName } from "../plan.ts";

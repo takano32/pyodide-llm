@@ -4,7 +4,7 @@
 import type { Dtype } from "../runtime/contracts/form.ts";
 
 // T643.18: the engine's options an entry writes, closed to the keys the list writes (a key spelt wrong, stop_token,
-// is an error of tsc's; tests/models-check.ts's KEYS is the second copy): bos, the token every text begins with;
+// is an error of tsc's; tests/contracts/models-check.ts's KEYS is the second copy): bos, the token every text begins with;
 // dtype, a site model's file's; rope_scaling, {} alone (PLAIN_ROPE: no scaling); specials; stop_tokens; tokenizer_kind; and
 // replaced (T617). T258's stripped ({} alone: no special takes in the whitespace beside it) is the converter's to say
 // since T689, and no entry writes it: one that must hold sent IDs to a tokenizer that does not strip adds it back here
@@ -173,7 +173,7 @@ export const QWEN3_AT_ONCE = "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>
 // the converter's BOS is <|endoftext|> (QWEN3_OWN_BOS below, and what config.json names). A Qwen3 of 8 billion
 // parameters is much worse with it in front: its own answers to five questions are 178% higher in perplexity (Qwen3 8B,
 // plain text 144%; Shisa V2.1's fine-tune of it 67% and 54%), where Qwen's 0.6B and 1.7B are 1 to 4% off and CAT-Thinking
-// 8B (Qwen3 Swallow's, continued on Japanese text) 0.4% (tests/answer_check.ts, tests/start_check.ts). For those the BOS
+// 8B (Qwen3 Swallow's, continued on Japanese text) 0.4% (tests/runtime/answer_check.ts, tests/runtime/start_check.ts). For those the BOS
 // is the format's own first token, <|im_start|> (151644), and the formats begin after it (as Qwen3.5's, T236): the page
 // sends the very IDs the real template makes. The answer stops at <|im_end|>, at <|endoftext|> and at the mark of a new turn
 export const QWEN3_FROM_IM_START = { bos: 151644, stop_tokens: [151643, 151644, 151645] } satisfies ListOptions;
@@ -197,7 +197,7 @@ export const QWEN3_AT_ONCE_AFTER_START = `${QWEN3_THINKING_AFTER_START}<think>\n
 // Wikipedia the perplexity is 46% higher in English and 95% in Japanese with it in front, and 20% to 65% on four texts
 // of 512 tokens in the review, lasting to the end: its linear-attention layers keep what they read in a state, where a
 // Qwen3's attention looks past it, T131's ±3%). In chat form it does not change how likely an answer written by hand
-// is (tests/chat_nll.py: -0.8%, worse on 12 of 24) but it changes what the model writes: along its own answers the
+// is (tests/runtime/chat_nll.py: -0.8%, worse on 12 of 24) but it changes what the model writes: along its own answers the
 // next-token distributions move by 0.12 nats a token (0.18 thinking), the most likely token at 13% (9%) of the
 // positions. So the BOS here is the format's own first token, <|im_start|> (248045), and the formats begin after it:
 // the page then sends the very IDs the real template makes, none more, and the engine agrees with transformers on
@@ -298,7 +298,7 @@ export const lfm2Old = { specials: ["<|im_start|>", "<|im_end|>", "Mathias", "py
 // converter's BOS until then (the note on QWEN25, above): the converter alone begins a Qwen with the template's
 // <|im_start|> now, as QWEN3_FROM_IM_START does by hand. What it costs is the
 // model's: QWEN3_FROM_IM_START (above) says which are worse for it. Where a model of this family is added,
-// tests/start_check.ts and tests/answer_check.ts say whether this BOS is one it can bear
+// tests/runtime/start_check.ts and tests/runtime/answer_check.ts say whether this BOS is one it can bear
 export const QWEN3_OWN_BOS = { bos: 151643, stop_tokens: [151643, 151645] } satisfies ListOptions;
 // T235 (the owner, 2026-10-11): a plain RoPE, whatever config.json's rope_scaling says. The engine makes the RoPE tables
 // of a file that has none (every dtype of the page: int8, 6-bit, ternary) from the options, and an entry's options win

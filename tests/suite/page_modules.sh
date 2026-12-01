@@ -1,10 +1,10 @@
 # tests/suite/page_modules.sh (T746): Node-only unit/contract checks for page, worker, GPU, and shader modules.
 page_modules() {
   node tests/bench/bench.ts
-  node tests/page-memory.ts
-  node tests/wake.ts
-  node tests/summary-check.ts
-  node tests/models-check.ts
+  node tests/runtime/page-memory.ts
+  node tests/lib/wake.ts
+  node tests/contracts/summary-check.ts
+  node tests/contracts/models-check.ts
   # T309: the families the page and README say a repository may be of, and README's numbers of the list's entries,
   # held to the converter's table (scripts/python_facts.py's families) and to the list
   node tests/checks/docs-check.ts
@@ -12,17 +12,17 @@ page_modules() {
   # the tools are to read; and the one reader of how a file takes its neighbours' names (tests/checks/imports.ts), on made-up texts
   node tests/checks/tree-check.ts
   node tests/checks/imports-check.ts
-  # T391.6: the server of the site and the end of a tool, which every tool that drives a browser shares (tests/serving.ts,
-  # tests/leave.ts): no browser, a made-up folder, a close that never returns (a second or so)
-  node tests/serving-check.ts
+  # T391.6: the server of the site and the end of a tool, which every tool that drives a browser shares (tests/lib/serving.ts,
+  # tests/lib/leave.ts): no browser, a made-up folder, a close that never returns (a second or so)
+  node tests/contracts/serving-check.ts
   # T357.5: the stand-ins the checks below run the product on (tests/fakes/: the Cache API, fetch, a Worker's face, the
   # clock of a token, Pyodide's proxies and a generator's face), each by itself: what each does as the thing it stands
   # for, which a check that uses it leans on without saying (under a second)
-  node tests/fakes-check.ts
-  # T357.6: the Node tools' one place for fetching (tests/fetching.ts: a file held to its length, asked for again where
+  node tests/contracts/fakes-check.ts
+  # T357.6: the Node tools' one place for fetching (tests/lib/fetching.ts: a file held to its length, asked for again where
   # another try may mend it, not where the server refused) on a server of this machine; and through it and Python's
-  # (tests/fetching.py) the text of Wikipedia and the files gguf.yml compares (a second or so; nothing leaves the machine)
-  node tests/fetching-check.ts
+  # (tests/lib/fetching.py) the text of Wikipedia and the files gguf.yml compares (a second or so; nothing leaves the machine)
+  node tests/contracts/fetching-check.ts
   # T679: which run of deploy.yml `node tests/checks/ci.ts deploy` waits for (tests/checks/ci-runs.ts: the push's before a dispatch's,
   # the run the job "again" started when main moved on or the call came late), on made-up lists of runs (under a second)
   node tests/checks/ci-check.ts
@@ -44,48 +44,48 @@ page_modules() {
   # checks that hold each to its two ends (plan-keys-check, worker-modules-check and worker-sink-check, below), on
   # made-up types; that those files hold types alone and are read with `import type`; and the conduct's requests held
   # to the tuples conduct.py yields and to the answerers
-  node tests/contracts-check.ts
+  node tests/contracts/contracts-check.ts
   # T367.3.1: what is asked of a build (tests/checks/dist-check.ts, run on the build itself after `npm run build`) and how a
-  # tool reads a module of a build (tests/bundle.ts), on made-up builds
+  # tool reads a module of a build (tests/lib/bundle.ts), on made-up builds
   node tests/checks/dist-rules-check.ts
   # T367.2: the site's Python as two archives (scripts/python_archive.py): what goes in and that the same sources give the same
   # bytes, that they hold what the tools walk and place, and the worker's way with them (a stand-in of Pyodide, and Pyodide)
-  node tests/python-archive-check.ts
+  node tests/contracts/python-archive-check.ts
   # T367.4: what says "the site was updated while this page was open", with stand-ins of a fetch (404, the 500s, a line
   # that dropped, no answer), and, in the sources, what becomes of each file that is asked for later (under a second)
   # T380.1: how a failure is carried and told apart (src/runtime/failure.ts): a Failure and its kinds, what is read of
   # whatever else is thrown (Python's exceptions as Pyodide hands them over, a memory that ran out in its three shapes,
   # a thing that is no error), and that the sources put no mark on an Error in another way (under a second)
-  node tests/failure-check.ts
+  node tests/contracts/failure-check.ts
   # T380.1: the table of why a model is not on the GPU (src/runtime/forward/reasons.ts): every sentence whole, one
   # cause one sentence, written nowhere else, and read by forward.ts's parts, the GPU's worker and the pages alone
-  node tests/reasons-check.ts
+  node tests/contracts/reasons-check.ts
   # T477: forward/paths.ts, what /benchmark/ times of the model page's own path, alone: a stand-in of the engine and
   # a made-up clock (the sides in turn, the warm-up left out, a GPU's side not taken whole, the threads' search) (under a second)
-  node tests/paths-check.ts
+  node tests/contracts/paths-check.ts
   # T380.2: every place that catches a failure and tells nobody (tests/checks/silent.ts reads them off the syntax trees),
   # held to a table of why it may; one that is written without a row fails, and is told the ways out (under a second)
   node tests/checks/silent-check.ts
-  node tests/updated-check.ts
+  node tests/contracts/updated-check.ts
   # T439: what the worker tells the page where it goes on, slower, without a file of its build that is gone (stand-ins)
   node tests/worker/worker-outdated-check.ts
-  node tests/ladder-check.ts
-  node tests/kept-check.ts
-  node tests/coi-js-check.ts
+  node tests/runtime/ladder-check.ts
+  node tests/runtime/kept-check.ts
+  node tests/contracts/coi-js-check.ts
   node tests/gpu/gpu-choice-check.ts
   # T366: the device's key holds the WGSL a device is given and no function's source: one character more in any piece of
   # the engine's shaders moves it, and a formatter's, a minifier's or a bundler's way with the file does not (about 15 s)
-  node tests/device-key-check.ts
+  node tests/contracts/device-key-check.ts
   # T351: what tsc does not hold of the names shaders.ts (the window) and its modules (src/runtime/shaders/) hand one
   # another: each module comes after those it takes from, and the window exports every name the modules export where
   # they are declared (the tools read the window as JavaScript: a name dropped is undefined there without a word)
-  node tests/shaders-modules-check.ts
+  node tests/contracts/shaders-modules-check.ts
   # T379.1: the catalogue of the engine's shaders (shaders/engine.ts) by itself: its rows in the recorded order (the
   # order is the device's key), every combination of each maker's choices, no text twice, ENGINE the rows by name, and
   # the key the fold of the rows (under a second)
-  node tests/shaders-catalogue-check.ts
+  node tests/contracts/shaders-catalogue-check.ts
   # T225's review: /benchmark/'s layer check against devices that round the cache's float16 as WGSL lets them (about 10 s)
-  node tests/layer-check.ts
+  node tests/runtime/layer-check.ts
   node tests/worker/worker-sink-check.ts
   # T129: where fetching and loading meet in worker.js, on made-up fetches and a fast clock (a few seconds)
   node tests/worker/worker-check.ts
@@ -100,9 +100,9 @@ page_modules() {
   # T374.2.1: the worker's loop that answers a conversion's conduct, alone (a stand-in generator, no Pyodide): every kind
   # of request, a file that is not there, failures and cancelled loads, every proxy let go, and T403's file handle
   node tests/worker/worker-conduct-check.ts
-  # T374.4: what the Node tools that convert a model answer the same conduct with (tests/conducting.ts), alone: a
+  # T374.4: what the Node tools that convert a model answer the same conduct with (tests/lib/conducting.ts), alone: a
   # stand-in generator, a folder under .tmp/, no Pyodide (under a second)
-  node tests/conducting-check.ts
+  node tests/contracts/conducting-check.ts
   # T350, T378.3: what tsc does not hold of the worker and its modules (src/runtime/worker/): no imported name hidden
   # by a local, no top-level name twice (one name in the one context the two checks above run them in); T368.2: the
   # messages' types have nothing that nobody writes or reads, and every message posted says its type to tsc
@@ -116,30 +116,30 @@ page_modules() {
   # T349: what tsc does not hold of what forward.ts and its modules (src/runtime/forward/) hand one another: no ring of
   # imports, a part takes nothing createForward() never hands it, every key made of shape, weights, … is taken by a
   # part, and what is read of the two parts' state is their getters
-  node tests/forward-modules-check.ts
+  node tests/contracts/forward-modules-check.ts
   # T357: the plan Python hands forward.js and the plan forward.js hands the GPU's worker, each held to both of its ends:
   # a key written and read nowhere, or read and never written (undefined without a word), for one made-up model of every
   # layout and dtype (under a second); T375.2: and the one plan written by hand, /benchmark/'s made-up
   # model's (src/runtime/benchmark/madeup.ts), held to the plan Python makes for the same header
-  node tests/plan-keys-check.ts
+  node tests/contracts/plan-keys-check.ts
   # T622: a token's frame as createForward() lays it out from the plan, held array by array to the one footprint()
   # counts from the header and the form (forward/memory.ts's frameOf()), every architecture and kind of layer (a second)
-  node tests/frame-check.ts
+  node tests/runtime/frame-check.ts
   # T355: the names the model page's script (src/pages/index.astro and src/page/) and /benchmark/'s use: declared,
   # imported, or a page's globals (the .astro scripts are in no program of tsc's, the build does not say a name that
   # is nowhere, and tsc takes a page's own names for the modules'); T378.5: what the parts hold has owners (model.ts,
   # answer.ts, running.ts): no imported name hidden by a local, no top-level name twice, and the owners read nothing
   # of a page
-  node tests/page-modules-check.ts
+  node tests/contracts/page-modules-check.ts
   # T378.5: the owners of the pages' state each by itself, imported by Node as the modules they are (model.ts, answer.ts,
   # running.ts: what each event changes and nothing else), and the model a visit opens with (opening.ts, a process a visit)
-  node tests/page-parts-check.ts
+  node tests/contracts/page-parts-check.ts
   # T556: what an answer's Markdown makes with the latest marked (from jsDelivr, as the page takes it), before DOMPurify:
   # what is drawn, and what is said as text (the model's HTML, links, images). The browser's part: markdown-in-browser.ts
-  node tests/markdown-check.ts
+  node tests/contracts/markdown-check.ts
   # T505.3: which file of a repository nobody listed is its model (src/page/repository.ts: safetensors, else the best
   # GGUF by the order of the quantizations, else the owner's sentence), on made-up lists and on real ones' names
-  node tests/repository-check.ts
+  node tests/contracts/repository-check.ts
   # T353: what tsc does not hold of /benchmark/'s GPU worker (src/runtime/benchmark/gpu.ts) and its modules: no ring of
   # imports, every field of the object the steps share used, every message posted says its type, a message as the
   # window's onmessage is set answered once; and the names the tables' modules (src/benchmark/tables/, JavaScript) use
@@ -181,11 +181,11 @@ page_modules() {
   node tests/gpu/gpu-check-parts-check.ts
   # T130's review, on forward.js's createForward() with kernels that do nothing: the KV cache grows in place without losing a
   # byte, and footprint() holds what is allocated (a few seconds); T223's: the search for the software threads on noisy times
-  node tests/memory-check.ts
-  node tests/thread-search-check.ts
+  node tests/runtime/memory-check.ts
+  node tests/runtime/thread-search-check.ts
   # T378.1: the software threads' part (forward/threads.js) by itself, with stand-ins for its neighbours: what the engine
   # tells it (a count to use, a search, a generation, a token, a stop) changes what it says, in any order (under a second)
-  node tests/threads-part-check.ts
+  node tests/runtime/threads-part-check.ts
   # T378.2: the GPU's side (forward/gpuside.js) by itself the same way: a stand-in of the GPU's worker that answers on this
   # thread, a clock the test moves, two pages of memory: what the engine tells it (a generation, a prompt, a step, where
   # the CPU wrote, a side, a let-go) and every way a request is refused (under a second)
@@ -197,13 +197,13 @@ page_modules() {
   # its createForward() on the kernels against the reference in NumPy (the native Python), for small float32 models of
   # the five architectures and of three whose facts are no architecture's pair (RMSNorms with GPT-2's FFN, LayerNorms
   # with a gated one, a Llama RoPE turns no layer of); and a plan without its layers' facts is refused (under a second)
-  node tests/plan-facts-check.ts
+  node tests/contracts/plan-facts-check.ts
   # T375.3: the parts the engine chooses as it is made, each by itself with stand-ins: the three kinds of layers, the two
   # FFNs and the cache of the keys and values (what goes out of a step, in what order and where; what position 0 clears)
-  node tests/layer-parts-check.ts
+  node tests/runtime/layer-parts-check.ts
   # T641.2: the readers of a model's tensors (forward/tensors.ts) by themselves, on a checkpoint the test writes by hand:
   # every kind of the file widened, the matrices as the kernels take them, the embedding's rows, the outlier columns
-  node tests/tensors-check.ts
+  node tests/runtime/tensors-check.ts
   # T375.4: the two tables of jobs.ts (the kinds of jobs; how a matrix's weights are packed) by themselves, with kernels
   # that write down their calls: every kind's call, tile and blocks, the warm-up, and each packing against Python's
   # registry of the dtypes (under a second)
@@ -211,9 +211,9 @@ page_modules() {
   # T375.5: what sizes a model before it is loaded, by the same tables as the engine: the architectures' lines, a
   # model's sizes of its header and form, footprint() with a table of kinds written in the test, and the GPU's side of
   # it (stand-ins alone; under a second)
-  node tests/sizes-check.ts
+  node tests/contracts/sizes-check.ts
   # T102, T103, T317: JSPI / WebNN / MLX 4-bit shader unit checks
-  node tests/jspi-check.ts
-  node tests/webnn-check.ts
-  node tests/mlx4-shader-check.ts
+  node tests/contracts/jspi-check.ts
+  node tests/contracts/webnn-check.ts
+  node tests/runtime/mlx4-shader-check.ts
 }

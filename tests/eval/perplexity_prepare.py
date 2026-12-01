@@ -6,22 +6,23 @@
 #   python3 tests/eval/perplexity_prepare.py <directory with config.json, model.safetensors and the tokenizer | a .gguf> <out> [int8|int6|float32] [--entry <id>] [--blocks]
 #
 # --entry <id> (the review of T247): the options of that entry of src/models.ts under the converter's, as the worker merges them
-# ({...engineOptions, ...model.options}), as tests/write_options.py makes them. Without it the options are the converter's alone,
+# ({...engineOptions, ...model.options}), as tests/runtime/write_options.py makes them. Without it the options are the converter's alone,
 # which is what ?hf= opens: of the files the folder has (T374.4: tokenizer_config.json and chat_template.jinja are read where
 # they are there, as the page asks for them, so the BOS and the stops are those the converter takes from the model's template,
 # T369; without them, or without jinja2, a Qwen3.5 has a BOS of <|endoftext|>, where the list's entries begin with <|im_start|>,
 # T236, and a text 18% to 45% likelier to read with it, 2B and 4B). A measurement of a model of the list is of the page's way
 # with --entry.
 #
-# A directory with config.json, the tokenizer and a .gguf (tests/hf_fetch.py makes it for T136's second stage): the
+# A directory with config.json, the tokenizer and a .gguf (tests/lib/hf_fetch.py makes it for T136's second stage): the
 # GGUF's weights with the original's vocabulary and configuration, as the page reads them. What a path stands for is
-# tests/conducting.py's listed().
+# tests/lib/conducting.py's listed().
 import json
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
 from conducting import Mapped, converted, listed
 
 arguments = sys.argv[1:]

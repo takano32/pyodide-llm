@@ -2,7 +2,7 @@
 // pfml: engine/document.py's page_translation()), and what it does with what the translation tells as it goes. The
 // languages are Python's (engine/pfml.py's LANGUAGES, easy Japanese last, the forms of a translation into Japanese),
 // which scripts/python_facts.py writes for the page before any Python runs. Nothing of a page is read here (no element, no
-// address, no storage): Node imports it as it is (tests/page-parts-check.ts); target.ts draws the two fields.
+// address, no storage): Node imports it as it is (tests/contracts/page-parts-check.ts); target.ts draws the two fields.
 import { PYTHON_TRANSLATION } from "../runtime/built/facts/translation.ts";
 import type { Translate } from "../runtime/contracts/messages.ts";
 

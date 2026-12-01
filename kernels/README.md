@@ -6,7 +6,7 @@ AssemblyScript numeric kernels compiled to WebAssembly (`make kernels`). Histori
 
 | File | Role |
 |---|---|
-| `kernel.ts` / `kernel_relaxed.ts` | Export windows for standard SIMD and relaxed SIMD modules (export order is checked by `tests/forward-check.ts`) |
+| `kernel.ts` / `kernel_relaxed.ts` | Export windows for standard SIMD and relaxed SIMD modules (export order is checked by `tests/runtime/forward-check.ts`) |
 | `blocks.ts` / `blocks_relaxed.ts` | Export windows for llama.cpp super-block / IQ quantization kernels (`blocks/`) |
 | `kernel/matmul.ts` | Standard SIMD matrix products (`matmul_f32`, `matmul_q8`, `matmul_q8f`, `matmul_q6`, `matmul_t2`, `matmul_b1`, `affine_q8`, `interleave`, `int8_sums`, `six_sums`, `add_columns`) |
 | `kernel/quantize.ts` | Widening (`widen_bf16`, `widen_q8_0`, `widen_pq2_0`, `widen_ptq1_0`) and activation quantization (`quantize_x`, `quantize6_x`, `ternary_x`, `binary_x`) |

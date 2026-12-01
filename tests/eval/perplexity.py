@@ -5,7 +5,7 @@
 #
 # Input: the globals MODEL ({"checkpoint", "tokenizer", "options"}), TEXT, TOKENS and WINDOW. Output: a JSON string.
 # MODEL["file"] (T229): the checkpoint as a file of this machine, read straight into forward.js's memory
-# (tests/engine.ts's kernel_llama_file), for a model whose weights widened to float32 pass Pyodide's 4 GiB: the
+# (tests/lib/engine.ts's kernel_llama_file), for a model whose weights widened to float32 pass Pyodide's 4 GiB: the
 # kernels' rows alone, and NumPy's from tests/perplexity_native.py. MODEL["rows"] (T247): which of the rows, by number.
 # tests/eval/perplexity_native.py imports perplexity() from here, for the float32 originals that Pyodide cannot hold.
 import gc
@@ -58,7 +58,7 @@ def main():
         variants = [variants[row] for row in model_cfg["rows"]]
     tokens = None
     for label, kernels, disable in variants:
-        # the kernels' rows run the forward pass of forward.js, as the page does (tests/engine.ts, T93)
+        # the kernels' rows run the forward pass of forward.js, as the page does (tests/lib/engine.ts, T93)
         options = dict(model_cfg["options"], disable=disable)
         if file:
             llama = g["kernel_llama_file"](file, vocabulary, **options)

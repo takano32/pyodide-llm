@@ -12,7 +12,7 @@
 //   node tests/kernels/attention-compare.ts FETCH_HEAD [rounds] --exact
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { kernelSources } from "../other-tree.ts";
+import { kernelSources } from "../lib/other-tree.ts";
 import { built } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;

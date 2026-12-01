@@ -1,6 +1,6 @@
 // src/page/lines.ts (T468.2, T475, T643.4): the page's words of a model, from what the page holds of the model and of
 // its load (model.ts) and what a report says: the status line, the load's breakdown and the line under an answer, which
-// draw.ts and receiver.ts write. Pure: Node imports this file as it is (tests/page-parts-check.ts), which reads every
+// draw.ts and receiver.ts write. Pure: Node imports this file as it is (tests/contracts/page-parts-check.ts), which reads every
 // part of each line.
 import { SLOWER } from "../runtime/updated.ts";
 import type { Model } from "./model.ts";

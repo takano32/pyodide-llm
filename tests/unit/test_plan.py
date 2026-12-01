@@ -1,7 +1,7 @@
 """engine/plan.py (T359.5): the plan Python hands forward.js, made from a header, a form, a dtype and how the model is
 run, with no model and no weights: every test here but the last makes no Llama. The last holds Llama to handing
 ExternalForward what forward_plan() makes of the same facts. (That the plan's keys are the ones forward.js reads is
-tests/plan-keys-check.ts's, and that their values are what they were is the net's kind "layouts".)"""
+tests/contracts/plan-keys-check.ts's, and that their values are what they were is the net's kind "layouts".)"""
 import math
 
 import engine.model
@@ -325,7 +325,7 @@ def test_a_file_no_engine_outside_can_take_has_no_plan():
 
 # ------------------------------------------------------------------------------------------- and what Llama hands on
 def Outside(header, size):
-    """forward.js as far as the plan, for a file that is nowhere (tests/engine_plans.py's stand-in): its header, its
+    """forward.js as far as the plan, for a file that is nowhere (tests/lib/engine_plans.py's stand-in): its header, its
     size, a final norm's weight with three channels far above the rest, and start(plan), which keeps the plan and ends."""
     return External(size, nowhere(header, True))
 

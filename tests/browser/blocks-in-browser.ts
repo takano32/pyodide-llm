@@ -39,8 +39,8 @@ import { fileURLToPath } from "node:url";
 // (Chromium: the requests a service worker makes are routed too, which coi.js's fetches of huggingface.co are)
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= "1";
 const playwright = await import("playwright-core");
-const { leave } = await import("../leave.ts");
-const { serving } = await import("../serving.ts");
+const { leave } = await import("../lib/leave.ts");
+const { serving } = await import("../lib/serving.ts");
 
 const VISITS: Record<string, any> = {
   isolated: { query: "", line: /^SIMD kernels, llama\.cpp's blocks, relaxed SIMD$/, kernels: true },

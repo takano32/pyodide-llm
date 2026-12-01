@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "astro";
-import { leave, scratch } from "../leave.ts";
+import { leave, scratch } from "../lib/leave.ts";
 
 const root = path.resolve(new URL("../..", import.meta.url).pathname);
 const broken = process.argv.includes("--broken");

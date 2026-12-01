@@ -23,7 +23,7 @@
 - **3 つのプログラム**: `tsconfig.page.json`・`tsconfig.worker.json`・`tsconfig.sw.json` を `npm run check` で検証する。
 - **型専用 import**: 必ず `import type { X } from ...` を使う（`import { type X }` は Node 実行時に空 import になる）。
 - **`any` 禁止**: `src/` 内の `as any` / 明示 `any` は 0 件（`tests/types.ts` の `ANY_MOST = 0`）。新規グローバルは `src/globals.d.ts` と `AMBIENT` に宣言する。
-- **Worker 最上位**: Worker 入口で `onmessage` 登録前に `await` しない（`tests/receivers-check.ts`）。
+- **Worker 最上位**: Worker 入口で `onmessage` 登録前に `await` しない（`tests/contracts/receivers-check.ts`）。
 - **型は境界に閉じて書く**: インデックス型を避けユニオン・リテラル型で閉じる。Python / テスト間の境界は `*-check.ts` で両端を突き合わせる。
 
 ## Python エンジンと変換器
@@ -49,6 +49,6 @@
 - **Worker 完了判定**: 仕事完了は `ready`・`bench`・`done`・`error` のホワイトリストのみで判定する。
 - **テストの原則**:
   - 合成モデルの寸法は 1 に潰さず、グループ複数・周回複数・4 要素端数 0〜3 を踏む値にする。
-  - 手書き `Plan` を作らず `tests/plans.ts` 経由で Python の `forward_plan()` を使う。
+  - 手書き `Plan` を作らず `tests/lib/plans.ts` 経由で Python の `forward_plan()` を使う。
   - 新しい検査を足したら、意図的に壊したケースで落ちることを 1 回確認する。
   - 性能比較は同一プロセスで新旧を交互・順序反転で測り（`tests/bench/compare-engines.ts`）、1〜2% の差は雑音として読まない。

@@ -10,7 +10,7 @@
 //   shaders  every export of src/runtime/shaders.js (a text as it is; T366: a maker of WGSL as the texts it makes, for every
 //            choice its text branches on; another function as its source) and deviceKey() for 192 made-up adapters: a
 //            device forgets the forms it measured when the key changes (AGENTS.md). The key holds the WGSL a device is
-//            given and no function's source (tests/device-key-check.ts holds that every piece of the engine's shaders
+//            given and no function's source (tests/contracts/device-key-check.ts holds that every piece of the engine's shaders
 //            reaches it), so a maker may be formatted, moved or given a parameter and this still says "the same"
 //   models   every export of src/models.ts: the data as JSON, and what every exported function answers for every
 //            entry of the list (a builder moved to another file leaves both as they were)
@@ -49,7 +49,7 @@
 //            to another file (a kind's) that binds or dispatches as before is the same here
 //   sizes    the files past the size a file should have (50 KB or 800 lines): said, never failed
 //
-// The other tree is tests/other-tree.ts's: `git archive` of the commit under .tmp/unchanged/<its hash> (made once).
+// The other tree is tests/lib/other-tree.ts's: `git archive` of the commit under .tmp/unchanged/<its hash> (made once).
 // Exit 1 if anything differs.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -58,18 +58,18 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { transformSync } from "esbuild";
 import { parse } from "@babel/parser";
-import { otherTree } from "../other-tree.ts";
-import { builtModule } from "../bundle.ts";
+import { otherTree } from "../lib/other-tree.ts";
+import { builtModule } from "../lib/bundle.ts";
 import { treeOf } from "../tree.ts";
-import { MAKERS_APART, makersOfWgsl } from "../shader-makers.ts";
-import { untyped } from "../untyped.ts";
+import { MAKERS_APART, makersOfWgsl } from "../lib/shader-makers.ts";
+import { untyped } from "../lib/untyped.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name: string, otherwise: string) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : otherwise);
 const before = flag("--before", "origin/main");
 // --built [<a dist>] (T367.3.1): the working tree's side of `shaders` is the shaders as a build wrote them
-// (dist/_astro/shaders.<hash>.js: tests/bundle.ts), not the sources: every text, every maker's WGSL over its branches
+// (dist/_astro/shaders.<hash>.js: tests/lib/bundle.ts), not the sources: every text, every maker's WGSL over its branches
 // and every key, as the worker of a visitor's browser has them. A function that makes no WGSL is a bundler's print of
 // its source there and is counted, not compared.
 const builtAt = args.indexOf("--built");
@@ -98,7 +98,7 @@ function said(what: string, { count, differ, gone, added }: { count: number; dif
 // T366: the makers of WGSL among src/runtime/shaders.js's exports, and the arguments that walk every branch of each one's
 // text (a number is written into the text and chooses nothing). T379.1: the engine's makers and their arguments are the
 // catalogue's rows (this tree's shaders/engine.ts, which deviceKey() hashes: makersOf()); the makers of the prompt's
-// tiles (the key holds them by promptForms) and the benchmark's (fmaCeiling, mulMatVec) are tests/shader-makers.ts's
+// tiles (the key holds them by promptForms) and the benchmark's (fmaCeiling, mulMatVec) are tests/lib/shader-makers.ts's
 // list (T379.2: read by the light suite too, which holds that no maker of WGSL is left out of both)
 function makersOf(module: Record<string, any>) {
   const found: Record<string, any> = { ...MAKERS_APART };
@@ -106,7 +106,7 @@ function makersOf(module: Record<string, any>) {
   for (const { name, given } of [...module.ENGINE_SHADERS, ...module.TERNARY_SHADERS, ...(module.BLOCK_SHADERS ?? [])]) if (given) (found[name] ??= []).push([given]);
   // (T379.2) a maker with no arguments here would be compared as a syntax tree, and a text of its own never
   const unwalked = makersOfWgsl(module).filter((name) => !found[name]);
-  if (unwalked.length) throw new Error(`${unwalked.join(", ")}: a maker of WGSL of shaders.ts that neither the catalogue (shaders/engine.ts) nor tests/shader-makers.ts gives arguments: the net cannot compare the texts it makes`);
+  if (unwalked.length) throw new Error(`${unwalked.join(", ")}: a maker of WGSL of shaders.ts that neither the catalogue (shaders/engine.ts) nor tests/lib/shader-makers.ts gives arguments: the net cannot compare the texts it makes`);
   return found;
 }
 // A maker that does not take a choice this tree's catalogue gives it (a packing the other tree has no row of) says so

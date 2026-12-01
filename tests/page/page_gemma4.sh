@@ -9,7 +9,7 @@
 # With only_extra=true it installs what it needs (numpy, jinja2: the converter reads the template with it; the npm
 # packages, the kernels).
 #
-# The model as ?hf= opens it (tests/hf_fetch.py: the repository's safetensors, config.json, the tokenizer and the chat
+# The model as ?hf= opens it (tests/lib/hf_fetch.py: the repository's safetensors, config.json, the tokenizer and the chat
 # template; no entry of the list has it yet), converted the way the page converts it (tests/eval/perplexity_prepare.py, the
 # converter's options alone), then the parts the second word names ("perplexity speed answers float32" when left out):
 #   perplexity  the int8 weights on the kernels with 7-bit and 8-bit activations, 1500 tokens of English and of Japanese
@@ -19,12 +19,12 @@
 #               what forward.js placed against footprint(), and that no GPU is started (tests/page/page-27b.ts speed)
 #   answers     twelve questions (six Japanese, six English), greedy and with two seeds as generation_config.json samples
 #               (temperature 1, top-p 0.95, top-k 64), up to TOKENS tokens (300) in the format of the model's template
-#               (tests/answers.ts): what it writes, whether it stops, the language of the answer
+#               (tests/runtime/answers.ts): what it writes, whether it stops, the language of the answer
 #   float32     the float32 conversion in native NumPy (tests/eval/perplexity_native.py, 18.6 GB mapped): the original's
 #               perplexity, which transformers computes (tests/reference/reference_gemma4.py holds the two together)
 #   against     (T529, not of the default parts) the model against the original's safetensors (AGAINST, hf:<repository>@
 #               <revision>; E2B's where none is said), both converted to int8: the page's engine's logits at the same
-#               ids (tests/logits.ts, AGAINST_TOKENS of each language, 96), the largest difference, the most likely token,
+#               ids (tests/lib/logits.ts, AGAINST_TOKENS of each language, 96), the largest difference, the most likely token,
 #               the KL and the perplexity of each; the two checkpoints row by row; and the control, the safetensors' with its
 #               scales rounded to float16 as a Q8_0 holds them (what that rounding alone moves)
 # The first word is the model (hf:<repository>@<revision>, or an entry of the list: hf-gemma-4-e2b takes a GGUF's
@@ -52,9 +52,9 @@ python -c "import numpy, jinja2" 2>/dev/null || python -m pip install -q numpy j
 make kernels > /dev/null
 echo "gemma4: $id on $(lscpu | sed -n 's/^Model name: *//p' | head -1) ($(uname -m)), $(nproc) logical cores, $(free -g | awk '/Mem:/{print $2}') GB of memory, $(df -BG --output=avail "$dir" | tail -1 | tr -d ' ') of disk"
 began=$SECONDS
-model=$(python tests/hf_fetch.py "$id" "$dir" | tail -1)
+model=$(python tests/lib/hf_fetch.py "$id" "$dir" | tail -1)
 echo "gemma4: fetched in $((SECONDS - began)) s: $(du -shL "$model" | cut -f1)"
-for language in $languages; do node tests/wikipedia.ts "$language" "$dir/$language.txt"; done
+for language in $languages; do node tests/lib/wikipedia.ts "$language" "$dir/$language.txt"; done
 began=$SECONDS
 # (an entry of the list: its options under the converter's, as the worker merges them; T529)
 entry=(); case "$id" in hf:*) ;; *) entry=(--entry "$id") ;; esac
@@ -87,16 +87,16 @@ EOF
   # (Node 24's V8 reads a 64-bit memory above 4 GiB wrongly in Liftoff's code on arm64: AGENTS.md, the pitfalls of the
   # kernels. page-27b.ts sets --no-liftoff itself where it must; answers.ts does not, and its logits were NaN there)
   liftoff=; [ "$(uname -m)" = aarch64 ] && liftoff=--no-liftoff
-  GREEDY=1 SEEDS="1 2" said node $liftoff tests/answers.ts "$dir/int8" "$dir/page.json" "${TOKENS:-300}"
+  GREEDY=1 SEEDS="1 2" said node $liftoff tests/runtime/answers.ts "$dir/int8" "$dir/page.json" "${TOKENS:-300}"
 fi
 if has against; then
   # T529: the model of the first word (an entry that takes a GGUF's weights) against the original's safetensors
   # converted the same way (AGAINST: the original, hf:<repository>@<revision>): the page's engine's logits at the same
-  # ids, one token at a time (tests/logits.ts, 7-bit activations), the largest difference, how often the most likely
+  # ids, one token at a time (tests/lib/logits.ts, 7-bit activations), the largest difference, how often the most likely
   # token agrees and the mean KL. Two int8 of the same model differ by the rounding of Q8_0's scales (float16) alone
   against="${AGAINST:-hf:google/gemma-4-E2B-it@3e22461f65e89153144f8adb70e3b8c2cc9845a7}"
   began=$SECONDS
-  original=$(python tests/hf_fetch.py "$against" "$dir/original" | tail -1)
+  original=$(python tests/lib/hf_fetch.py "$against" "$dir/original" | tail -1)
   echo "gemma4: the original fetched in $((SECONDS - began)) s: $(du -shL "$original" | cut -f1)"
   python tests/eval/perplexity_prepare.py "$original" "$dir/original-int8" int8 2>&1 | tail -1 | cut -c1-200
   # the two checkpoints row by row (the engine's layout): how many int8 values differ, and the scales, as they are and
@@ -154,7 +154,7 @@ header = list(struct.unpack("<7i", (out / f"{name}.bin").open("rb").read(28)))
 (out / f"{name}.page.json").write_text(json.dumps({"id": name, "options": options, "header": header}, ensure_ascii=False))
 EOF
     for language in $languages; do
-      TEXT="$dir/$language.txt" TOKENS="${AGAINST_TOKENS:-96}" OUT="$dir/$out.$language" said node tests/logits.ts "$dir/$out" "$dir/$out.page.json"
+      TEXT="$dir/$language.txt" TOKENS="${AGAINST_TOKENS:-96}" OUT="$dir/$out.$language" said node tests/lib/logits.ts "$dir/$out" "$dir/$out.page.json"
     done
   done
   for language in $languages; do

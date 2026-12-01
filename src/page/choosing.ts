@@ -1,5 +1,5 @@
 // src/page/choosing.ts (T643.10): what choosing a model decides, apart from the elements that are chosen with. It reads
-// no element, no address and no storage, so Node imports it (tests/page-parts-check.ts); choose.ts asks it and draws.
+// no element, no address and no storage, so Node imports it (tests/contracts/page-parts-check.ts); choose.ts asks it and draws.
 import { DEFAULT_MODEL, MODELS, asksBefore, memoryWarning } from "../models.ts";
 import { REPOSITORY, REVISION } from "./repository.ts";
 import type { Model } from "./model.ts";

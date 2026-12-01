@@ -32,8 +32,8 @@ import fs from "node:fs";
 import os from "node:os";
 import * as playwright from "playwright-core";
 import { blocksModel } from "../kernels/blocks-model.ts";
-import { fetched } from "../fetching.ts";
-import { closed, leave } from "../leave.ts";
+import { fetched } from "../lib/fetching.ts";
+import { closed, leave } from "../lib/leave.ts";
 import { built, runtimeUrl } from "../tree.ts";
 const { ADDRESSES } = await import(runtimeUrl("jobs.ts"));
 

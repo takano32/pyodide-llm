@@ -41,7 +41,7 @@ BOS = 1  # beginning-of-sequence token, also what the model emits when a story i
 # Python of a newer Unicode than 16.0 has more, which that test names.
 # T678: the Unicode of the Python the table was made against. Pyodide follows the latest Python (the second rule of
 # AGENTS.md), so a Pyodide on a newer Unicode reads the characters it adds otherwise than the library, and CI's full test
-# above runs on a Python 3.14 that does not name them (T630): the full suite says it (tests/pyodide-unicode.ts).
+# above runs on a Python 3.14 that does not name them (T630): the full suite says it (tests/runtime/pyodide-unicode.ts).
 UNNORMALIZED_UNICODE = "16.0.0"
 UNNORMALIZED = re.compile("([" + "".join(
     re.escape(chr(first)) + ("-" + re.escape(chr(last)) if last != first else "") for first, last in (

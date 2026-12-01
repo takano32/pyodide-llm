@@ -69,7 +69,7 @@ browser and system: [docs/notes/t644.9-kernels-measured-2026-09-19.md](notes/t64
 
 Attention grows with the position: in llm-jp-3-150m it is 2% of a token at position 16, 48% at 2000, 65% at 4000.
 
-Around the forward pass, Python chooses each token (`node tests/overhead.ts`, the CI's x86-64 and arm64 runners,
+Around the forward pass, Python chooses each token (`node tests/lib/overhead.ts`, the CI's x86-64 and arm64 runners,
 one thread, 128 tokens): what a generated token costs outside `forward.js` is 0.31-0.35 ms for llm-jp-3-150m (4% of
 the token) and 0.24-0.35 ms for tiny-lm (16-20%), most of it the sampling kernel (measured before that kernel's
 speed-up below). A call from Python into

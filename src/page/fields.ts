@@ -1,6 +1,6 @@
 // src/page/fields.ts (T643.7): the generation settings' tables, which settings.ts goes round: what the URL may set and
 // within what, and the fields of the settings' sheet. Nothing of a page is read here, so Node imports it
-// (tests/page-parts-check.ts). A setting the worker is sent is a key of Sampled (src/runtime/contracts/messages.ts):
+// (tests/contracts/page-parts-check.ts). A setting the worker is sent is a key of Sampled (src/runtime/contracts/messages.ts):
 // LIMITS has every one of them, or tsc says which is missing.
 import type { Sampled } from "../runtime/contracts/messages.ts";
 import type { Model } from "./model.ts";

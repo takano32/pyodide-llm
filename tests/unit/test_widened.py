@@ -5,7 +5,7 @@
 # scale and every value of a weight; a small Qwen3.5 whose matrices are of these types, through the GGUF's reader and
 # the stream to the checkpoint of a safetensors file of the same values; and that a conversion that keeps llama.cpp's
 # blocks widens these all the same (the engine's BLOCKS does not have them: no kernel multiplies them). That the
-# readers are llama.cpp's own C to the bit is tests/fork_readers.py's.
+# readers are llama.cpp's own C to the bit is tests/lib/fork_readers.py's.
 import json
 import struct
 from pathlib import Path

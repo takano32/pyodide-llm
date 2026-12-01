@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { pyodideWithEngine } from "../engine.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
 
 const args = process.argv.slice(2);
 const [ternary, binary] = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));

@@ -166,7 +166,7 @@ WIDEN = {Q4_0: (32, 18, widen_q4_0), Q4_1: (32, 20, widen_q4_1), Q5_0: (32, 22, 
          Q4_K: (256, 144, widen_q4_k), Q6_K: (256, 210, widen_q6_k), PQ2_0: (128, 34, widen_pq2_0),
          PTQ1_0: (128, 28, widen_ptq1_0), Q1_0: (128, 18, widen_q1_0)}
 # T610.5: the other super-blocks of 256 (the i-quants, Q2_K ...) by the converter's readers, which
-# tests/fork_readers.py holds to the C they were taken from: a reader that read them wrong would put a tensor in the
+# tests/lib/fork_readers.py holds to the C they were taken from: a reader that read them wrong would put a tensor in the
 # order of 1 from the original, so they measure a GGUF the page keeps in its blocks (llm-jp-3.1 13B's IQ4_XS)
 # T671: and the K types the converter reads and widens (Q3_K, Q5_K: a Q2_K or Q3_K_M GGUF of PFN's PLaMo 3 Translate
 # holds some of its matrices in them), by its readers too (Q4_K and Q6_K stay this file's own)

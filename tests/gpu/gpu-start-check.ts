@@ -21,7 +21,7 @@
 import assert from "node:assert/strict";
 import { runtimeUrl } from "../tree.ts";
 import { made } from "../fakes/gpu-model.ts";
-import { fresh } from "../fresh.ts";
+import { fresh } from "../lib/fresh.ts";
 
 const start_ = await import(runtimeUrl("gpu/start.ts"));
 // (what the worker posts to the page: the worker's global's postMessage, as gpu-model.ts set it)
@@ -100,7 +100,7 @@ async function started(options: Record<string, any> = {}, on: (device: any, lose
   // T465.6.5: a model on the GPU alone: open() before the checkpoint comes, take() of its stretches (the whole of it at
   // once here), then start(): ready, every form chosen, a token's too, every dispatch answered (a prompt's rows from the
   // ids, EMBED_ROWS, and its RoPE among them)
-  // (a start.ts of its own each: what open() and take() keep is a worker's, which a load has anew, tests/fresh.ts)
+  // (a start.ts of its own each: what open() and take() keep is a worker's, which a load has anew, tests/lib/fresh.ts)
   // (T334.3: and a Gemma 3's, its GELU gate, its norms behind and its windows: the GPU alone's too)
   const alone = async (model = "llama") => {
     posted.length = 0;

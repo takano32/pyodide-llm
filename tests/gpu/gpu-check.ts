@@ -40,7 +40,7 @@
 // tests/gpu/gpu-check-parts-check.ts runs on made-up numbers).
 import fs from "node:fs";
 import path from "node:path";
-import { leave } from "../leave.ts";
+import { leave } from "../lib/leave.ts";
 import { NAN_CHOICES, madeUpOn, partOf } from "../gpu-check/models.ts";
 import { referencePython, referenceCase } from "../gpu-check/reference.ts";
 import { served, inBrowser, inDawn } from "../gpu-check/engines.ts";
@@ -94,7 +94,7 @@ if (!outcome.error && outcome.results?.length !== cases.length) outcome.error = 
 if (!outcome.error && !outcome.forms?.length) outcome.error = "no tiled shader to force: the harness got no GPU adapter (run it again)";
 // (T226: an exit once what was printed has gone out. An exit at once cut the log of CI's Dawn job in the middle of a
 // line of the console, before the error: run 36867483459 failed, and nothing said why)
-// (tests/leave.ts, T357: the one place for it)
+// (tests/lib/leave.ts, T357: the one place for it)
 // (T645: an error after some models were through, the tool's limit among them, gives their verdicts first)
 if (outcome.error && !outcome.results?.length) {
   console.error(`FAILED\n- ${outcome.error}`);

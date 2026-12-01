@@ -1,6 +1,6 @@
 // src/page/thought.ts (T520): an answer's thought, as the page folds it above the answer: where it ends, and the one
 // line its fold says. It imports nothing and reads nothing of a page: Node imports this file as it is
-// (tests/page-parts-check.ts).
+// (tests/contracts/page-parts-check.ts).
 
 // T592.1: the marks of every kind of thought: its opening and closing marks, and what a model writes after the closing
 // one before its answer. Harmony's (llm-jp-4's thinking forms) is its analysis channel, which the format opens, and

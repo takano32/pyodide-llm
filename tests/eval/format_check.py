@@ -4,7 +4,7 @@
 # filled()'s rules) against transformers' apply_chat_template on the files of the pinned revision. Only config.json,
 # the tokenizer files and the heads of the weights (by Range) are fetched; no weights. The conversion is the page's:
 # the conduct of a conversion (src/python/convert/conduct.py) answered until it asks for the weights (T374.4,
-# tests/conducting.py's Heads).
+# tests/lib/conducting.py's Heads).
 #
 #   python3 tests/eval/format_check.py [--hf] [--prompt <text> ...] <directory for the downloads> [model id ...]
 #
@@ -104,7 +104,7 @@ KNOWN = {
 }
 # T312: the page's IDs must be the real ones exactly. One more BOS in front of the real IDs (the page always starts
 # with a token, T131) passes only for the entries below, each where what that BOS does was measured and found small
-# (tests/start_check.py or .ts on plain text, tests/chat_nll.py on answers; the records in docs/tasks/). Before T312
+# (tests/runtime/start_check.py or .ts on plain text, tests/runtime/chat_nll.py on answers; the records in docs/tasks/). Before T312
 # it passed everywhere but in a list of families found to lose by it after they were in the list (T236's Qwen3.5,
 # Granite 4.2, MiniCPM5, Ternary Bonsai 2, Hermes 3, the 8B Qwen3s: up to +144% on plain text). A new entry that sends
 # one more token in front now fails until it is measured and put here. A key is an entry's id, or, ending with "-", a
@@ -158,14 +158,14 @@ LENIENT = {
     # T607.1 to T607.4: ArrowPro +1.13%, Vecteus +0.24%, Oumuamua +1.10%, Gleipnir -0.51% on plain text
     "hf-arrowpro-7b-kujira": "+1.13% on plain text (T607.1)", "hf-vecteus-v1": "+0.24% on plain text (T607.2)",
     "hf-oumuamua-7b-instruct-v2": "+1.10% on plain text (T607.3)", "hf-umievo-gleipnir-7b": "-0.51% on plain text (T607.4)",
-    # T399: on handwritten answers (tests/chat_nll.py), the real IDs against the entry's with one more BOS in front:
+    # T399: on handwritten answers (tests/runtime/chat_nll.py), the real IDs against the entry's with one more BOS in front:
     # EuroLLM -7.76% and zephyr -11.80% (the BOS better), RakutenAI chat +1.02% and TinyLlama +0.51% (within the SE)
     "hf-eurollm-1.7b-instruct": "-7.76% on handwritten answers (T399)",
     "hf-zephyr-7b-beta": "-11.80% on handwritten answers (T399)",
     "hf-rakutenai-7b-chat": "+1.02% on handwritten answers; its card adds the BOS (T399, T125)",
     "hf-tinyllama-1.1b-chat": "+0.51% on handwritten answers (T399)",
     # T283: BitNet b1.58 2B4T's template writes no BOS, and its card encodes the template's text with the tokenizer's,
-    # which puts <|begin_of_text|> in front: the page's, -2.05% against none on English plain text (tests/start_check.py
+    # which puts <|begin_of_text|> in front: the page's, -2.05% against none on English plain text (tests/runtime/start_check.py
     # --english, CI run 43273687055)
     "hf-bitnet-b1.58-2b-4t": "the card's tokenizer puts it in front; -2.05% on plain text (T283)",
 }
@@ -175,7 +175,7 @@ LENIENT = {
 # the owner's choice, 2026-11-04); an entry added that is not measured goes here
 UNMEASURED = {
     # T617: rinna's card encodes its turns with add_special_tokens=False, nothing in front; the page's <s> in front is
-    # the converter's, as LINE's (to measure: tests/start_check.py on the CI)
+    # the converter's, as LINE's (to measure: tests/runtime/start_check.py on the CI)
     "hf-japanese-gpt-neox-3.6b-instruction-ppo": "the card puts nothing in front (T617)"}
 # T233: what an entry's format is the real template's with, besides enable_thinking (or that too, T597.1): Ternary Bonsai 2 27B's entry that
 # thinks is its reasoning_effort "medium" (no system turn: T236's format of a Qwen3.5), not its default, "xhigh"
@@ -278,7 +278,7 @@ def converted(entry, directory, dtype="int8"):
     The reference's files: of the repository the vocabulary comes from; of the entry's own where it names none; and
     for a GGUF that has its own vocabulary, of the original at ORIGINALS' revision. tokenizer.json and
     special_tokens_map.json too: transformers reads them where they are. dtype: what the conversion makes (the ids are
-    the same whatever it is; tests/write_options.py asks for the one the page keeps the model in)."""
+    the same whatever it is; tests/runtime/write_options.py asks for the one the page keeps the model in)."""
     hf = entry["hf"]
     # (T610.1: an entry whose blocks are kept as the page converts it, so its options say the rows' kinds)
     blocks = {"blocks": True} if entry.get("conversion", {}).get("blocks") else {}
@@ -310,7 +310,7 @@ def reference_of(folder):
     """transformers' tokenizer of the folder. One of the repository's own code (T649.3: PLaMo's Plamo3Tokenizer) is
     its class loaded from the file and read by its own from_pretrained, as AutoTokenizer(trust_remote_code=True)
     would, without the copy of the code transformers keeps under $HOME. PLaMo's imports numba, which the venv has not:
-    PYTHONPATH names a folder of .tmp that has it (tests/plamo_tokenizer_check.py says how)."""
+    PYTHONPATH names a folder of .tmp that has it (tests/runtime/plamo_tokenizer_check.py says how)."""
     from transformers import AutoTokenizer
     module = own_code(folder)
     if not module:

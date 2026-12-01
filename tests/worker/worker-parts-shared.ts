@@ -22,12 +22,12 @@
 // stand-ins are: tests/worker/worker-sink-check.ts. worker.js's own (the run going on, the stop): tests/worker/worker-memory-check.ts.
 //
 //   node tests/worker/worker-parts-check.ts        (Node only, under a second)
-import { fresh } from "../fresh.ts";
+import { fresh } from "../lib/fresh.ts";
 import { runtimeUrl } from "../tree.ts";
 
 
 // ---- request.js, a fresh one for every case (a module is made once for a URL)
-// (T584: tests/fresh.ts, on Node and on Bun)
+// (T584: tests/lib/fresh.ts, on Node and on Bun)
 const request = () => fresh(runtimeUrl("worker/request.js"));
 const read = (r: any) => ({ threads: r.threadsRequest, gpu: r.gpuRequest, root: r.root, ahead: r.loadsAhead, benching: r.benching, switches: r.switchesNow() });
 

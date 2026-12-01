@@ -4,7 +4,7 @@
 #
 #   node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_llama.sh hf-granite-4.2-3b" --ref <branch> --grep "reference:"
 #   (no id: the made-up Granites alone; the options of reference_llama.py follow the ids: --weak, --layers=4)
-#   bash tests/reference/reference_llama.sh --run tests/chat_nll.py <arguments>
+#   bash tests/reference/reference_llama.sh --run tests/runtime/chat_nll.py <arguments>
 #   (the review of T253: another tool that needs torch and this transformers, with what they need, as python gets it)
 #
 # transformers at the commit the Granite's attention was read from (convert/families/llama.py, the Granite's scale()); numpy,

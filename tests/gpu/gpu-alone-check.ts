@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import { workers, endedThen, READY } from "../fakes/worker.ts";
-import { plans } from "../plans.ts";
+import { plans } from "../lib/plans.ts";
 import { runtime, runtimeUrl } from "../tree.ts";
 
 const args = process.argv.slice(2);

@@ -22,7 +22,7 @@
 //     such a file is a script to tsc, and its names are every file's (benchmark/reader.ts's COUNT and TOTAL, which
 //     forward/threads.ts imports from jobs.ts: left out of that import, tsc reads the reader's). A new ambient name is
 //     added to the list where it is first used; one that no file uses any more is taken off (said here).
-//     The pages' scripts have the same rule with a page's names in tests/page-modules-check.ts (the .astro scripts
+//     The pages' scripts have the same rule with a page's names in tests/contracts/page-modules-check.ts (the .astro scripts
 //     are in no program of tsc's), and src/benchmark/tables/'s JavaScript in tests/bench/bench-modules-check.ts.
 //
 // The count: every `any` that is written (and every @ts-expect-error, @ts-ignore), by file. An `any` is counted where
@@ -37,7 +37,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "@babel/parser";
 import { namesOf } from "./checks/names.ts";
-import { typed, untyped } from "./untyped.ts";
+import { typed, untyped } from "./lib/untyped.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig.sw.json", "tsconfig.tests.json"];

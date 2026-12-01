@@ -1,12 +1,12 @@
 # page_27b.py
 # T233: Ternary Bonsai 2 27B converted as the page converts it (the conduct of a conversion answered from the folder,
-# tests/conducting.py: T374.4), by the native Python of a CI runner, into a file: the ternary checkpoint (7.66 GB) that tests/page/page-27b.ts runs on the
+# tests/lib/conducting.py: T374.4), by the native Python of a CI runner, into a file: the ternary checkpoint (7.66 GB) that tests/page/page-27b.ts runs on the
 # page's forward pass. tests/page/page_27b.sh runs it; the development machine does not (the GGUF is 5.95 GB).
 #
 #   python tests/page/page_27b.py convert <folder> <out> [--context 4096] [--broken tiled | order]
 #   python tests/page/page_27b.py made-up <directory>
 #
-# convert. <folder>: what tests/hf_fetch.py makes for the list's entry (the original's config.json and tokenizer, the
+# convert. <folder>: what tests/lib/hf_fetch.py makes for the list's entry (the original's config.json and tokenizer, the
 #   GGUF linked beside them). Writes <out>.bin (a memory map: the checkpoint is never whole in memory), <out>.tokenizer.bin
 #   and <out>.json (the options the page would hand the engine), and says the seconds (of the whole conduct: the head,
 #   the tokenizer and the template too) and the memory: the peak of the process's own memory (RssAnon, read after every
@@ -20,7 +20,7 @@
 # made-up: a small model of the 27B's kind (tests/make/make_ternary.py's `rotated`: ternary, hybrid, three value heads to a
 #   key head, a rotated basis) with references made by the engine's NumPy forward pass, in the files and layouts
 #   tests/reference/reference_27b.sh leaves, for a dry run of tests/page/page-27b.ts's comparison in a minute (its numbers are not
-#   held to lines: the reference here does not round the activations). And (T374.4) two folders as tests/hf_fetch.py
+#   held to lines: the reference here does not round the activations). And (T374.4) two folders as tests/lib/hf_fetch.py
 #   makes one for the 27B, each with a small ternary GGUF (PTQ1_0, PQ2_0): what `convert` and page-27b.ts's convert
 #   take, for a dry run of both.
 import json
@@ -75,7 +75,7 @@ def tiled(header, config):
 def convert(folder, out, context, broken, dtype="ternary"):
     # (dtype: the 27B's own, ternary; T423's test converts a made-up model of float values to int8; T634.2: the 1-bit
     # Bonsai 27B's, binary, --dtype)
-    # (the folder as tests/hf_fetch.py makes it: the first .gguf by its name, with the original's files beside it)
+    # (the folder as tests/lib/hf_fetch.py makes it: the first .gguf by its name, with the original's files beside it)
     peak = own_memory()
 
     def fed():

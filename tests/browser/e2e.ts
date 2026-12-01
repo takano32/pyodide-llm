@@ -1,6 +1,6 @@
 // End-to-end check in a real browser: serves dist/ under the GitHub Pages base path, waits until the model is
 // ready, runs the default prompt, and checks that text streams in and that the page itself never scrolls. The page
-// must be cross-origin isolated too (T662), but where the query says coi=off or tests/unisolated.ts knows the pair.
+// must be cross-origin isolated too (T662), but where the query says coi=off or tests/lib/unisolated.ts knows the pair.
 //
 //   npm run build && node tests/browser/e2e.ts [model id] [chromium|firefox|webkit|msedge|chrome] [url of a deployed site]
 //
@@ -21,7 +21,7 @@
 //   E2E_TIMEOUT    seconds this one run may take (default 900). Past it the run is recorded as timed out and the
 //                  process ends, so that one stuck model never takes the rest of the job with it.
 //   E2E_RESULTS    a file to append one JSON line to: the browser and its version, the model, the seconds to ready,
-//                  tok/s, the backend line, and what failed. tests/summary.ts turns those lines into one table.
+//                  tok/s, the backend line, and what failed. tests/lib/summary.ts turns those lines into one table.
 //   E2E_ARTIFACTS  a directory: when the run fails or times out, a screenshot, the DOM and the last lines of the
 //                  console go there, named after the browser and the model, and the status line as it changed (T506:
 //                  what a page that no longer answers last said).
@@ -71,9 +71,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
 import { DEFAULT_MODEL, MODELS } from "../../src/models.ts";
-import { closed, leave, scratch } from "../leave.ts";
-import { serving } from "../serving.ts";
-import { unisolated } from "../unisolated.ts";
+import { closed, leave, scratch } from "../lib/leave.ts";
+import { serving } from "../lib/serving.ts";
+import { unisolated } from "../lib/unisolated.ts";
 
 const [model = "stories260K", engine = "chromium", deployed] = process.argv.slice(2);
 // an id the list does not have opens the page's default model, and the run passed on it (T144: models.yml with a
@@ -119,7 +119,7 @@ let url = deployed;
 // Playwright's Firefox goes on reaching localhost when it is told it is offline (tests/browser/updated-in-browser.ts's offlineNow())
 let serverOffline = false;
 if (!url) {
-  // plain static files and no special headers, like GitHub Pages (T391.6: tests/serving.ts)
+  // plain static files and no special headers, like GitHub Pages (T391.6: tests/lib/serving.ts)
   server = await serving(undefined, { instead: () => (serverOffline ? "drop" : undefined) } as any);
   url = server.url;
 }
@@ -270,7 +270,7 @@ async function keepArtifacts(reason: string) {
     ...consoleLines, "", "the status line, as it changed:", ...statusLines].join("\n") + "\n");
 }
 
-// One JSON line per run, for tests/summary.ts
+// One JSON line per run, for tests/lib/summary.ts
 function record(entry: Record<string, any>) {
   const file = process.env.E2E_RESULTS;
   if (!file) return;
@@ -456,7 +456,7 @@ for (const [where, line] of [["the status line", result.status], ["the line unde
 }
 if (result.pageScrolls) failures.push("the page itself scrolls");
 // T662: a page that is not cross-origin isolated answers on one thread, and the run once passed on it: it fails, but where
-// the visit asked for no isolation (?coi=off) or the system and browser are a pair known not to isolate (tests/unisolated.ts)
+// the visit asked for no isolation (?coi=off) or the system and browser are a pair known not to isolate (tests/lib/unisolated.ts)
 const notIsolated = unisolated({ isolated: result.isolated, os: `${os.platform()} ${os.arch()}`, engine, visited });
 if (notIsolated) failures.push(notIsolated);
 // (T577: an answer the query cut short with steps= is the start of the expected text, which it does not reach)
@@ -638,7 +638,7 @@ clearInterval(statusWatch);
 // T141: browser.close() of WebKit on Windows did not return (three times in CI: the answer printed, then nothing),
 // the watchdog was already stopped, the next run never started and the job ran into its limit. The close is given
 // fifteen seconds, and the process ends here rather than when nothing is left to wait for. (T391.6: the one way of
-// tests/leave.ts, as every tool that drives a browser ends.)
+// tests/lib/leave.ts, as every tool that drives a browser ends.)
 await closed(() => browser.close());
 server?.close();
 if (failures.length) {

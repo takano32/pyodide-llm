@@ -10,7 +10,7 @@
 #
 #   bash tests/compare-builds.sh [<commit> = origin/main] [<rounds> = 21] [<times> = 2] [model ids = tiny-lm llm-jp-3-150m]
 #   THREADS=2,4 bash tests/compare-builds.sh …    T378.1, T447: after each of those, the same two pairs WITH software threads
-#                                                 (tests/threads-compare.ts: each build's forward and its own helper, that
+#                                                 (tests/runtime/threads-compare.ts: each build's forward and its own helper, that
 #                                                 many threads). compare-engines runs no software thread: a change of
 #                                                 forward/threads.js, helper.js or jobs.js is measured only here.
 #   PROMPT=1 THREADS=2,4 bash tests/compare-builds.sh …    T620: those two pairs alone, timing prompts (threads-compare's
@@ -49,7 +49,7 @@ for time in $(seq 1 "$times"); do
   fi
   [ -n "${THREADS:-}" ] || continue
   echo "compare-builds: with $THREADS software threads${PROMPT:+, prompts}, $ref's build (old) against this tree's (new), $rounds rounds, time $time of $times"
-  node tests/threads-compare.ts "$@" "${prompt[@]}" "${changed[@]}" --rounds "$rounds" --threads "$THREADS" --old "$other/dist" --new dist
+  node tests/runtime/threads-compare.ts "$@" "${prompt[@]}" "${changed[@]}" --rounds "$rounds" --threads "$THREADS" --old "$other/dist" --new dist
   echo "compare-builds: with $THREADS software threads${PROMPT:+, prompts}, the control, this tree built again (old) against this tree's build (new), $rounds rounds, time $time of $times"
-  node tests/threads-compare.ts "$@" "${prompt[@]}" "${changed[@]}" --rounds "$rounds" --threads "$THREADS" --old "$again" --new dist
+  node tests/runtime/threads-compare.ts "$@" "${prompt[@]}" "${changed[@]}" --rounds "$rounds" --threads "$THREADS" --old "$again" --new dist
 done

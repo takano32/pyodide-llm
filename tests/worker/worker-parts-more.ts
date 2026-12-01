@@ -149,7 +149,7 @@ export async function runMore() {
   }
 
   // T661: ?threads=N that is not reached is said on the console, with why (the engine's threadsShort: its words are
-  // tests/threads-part-check.ts's to hold); N reached, a search that finds fewer than the hint, and a page that named no count say nothing
+  // tests/runtime/threads-part-check.ts's to hold); N reached, a search that finds fewer than the hint, and a page that named no count say nothing
   {
     const before = said.length;
     let short: string | null = null, count = 4;

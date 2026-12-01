@@ -8,10 +8,10 @@ import { $, told } from "./dom.ts";
 import { results } from "./running.ts";
 import { measured } from "./model.ts";
 
-// ---- one report: the model's table first (as ?bench=1 writes it, which tests/reports.ts reads), then every section
+// ---- one report: the model's table first (as ?bench=1 writes it, which tests/lib/reports.ts reads), then every section
 export function report() {
   // the model and its table only when the model section measured: a report of the other sections names no model,
-  // which tests/reports.ts then leaves out (T134's review)
+  // which tests/lib/reports.ts then leaves out (T134's review)
   const environment = environmentOf(navigator, { model: measured?.name, pyodide: measured?.pyodide, build: __BUILD__, site: location.origin + location.pathname });
   const whole = reportOf({ results, measured, environment, hidden: hiddenLine(awake.hidden()) });
   $("markdown").textContent = whole.markdown;

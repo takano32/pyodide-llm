@@ -13,7 +13,7 @@
 // append the JSON lines to, timeout: seconds }.
 //
 // What it does: one browser profile on disk (so that both keep what they fetched across a reload, the page in its
-// origin private file system and wllama in its own). This page from dist/ as GitHub Pages serves it (tests/serving.ts),
+// origin private file system and wllama in its own). This page from dist/ as GitHub Pages serves it (tests/lib/serving.ts),
 // wllama's page from the browser's own routing with COOP and COEP (wllama needs the headers for its threads). Each loads the
 // model once with the fetch (the page converts as it fetches) and once more after a reload, from what it kept. Then
 // one answer each to warm up and to learn the prompt's length (the page's steps count the prompt too), and `rounds`
@@ -32,8 +32,8 @@ import os from "node:os";
 import path from "node:path";
 import * as playwright from "playwright-core";
 import { MODELS } from "../../src/models.ts";
-import { closed, leave, scratch } from "../leave.ts";
-import { serving, TYPES } from "../serving.ts";
+import { closed, leave, scratch } from "../lib/leave.ts";
+import { serving, TYPES } from "../lib/serving.ts";
 
 const spec = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 if (!MODELS.some((entry) => entry.id === spec.model)) throw new Error(`no model ${spec.model} in src/models.ts`);
@@ -74,7 +74,7 @@ window.ask = async ({ prompt, raw, chat, kwargs, tokens }) => {
 window.harnessReady = true;
 </script>`;
 const root = path.resolve(spec.wllama);
-// (no server of its own, tests/serving-check.ts: the browser's own routing answers for an origin nothing listens on,
+// (no server of its own, tests/contracts/serving-check.ts: the browser's own routing answers for an origin nothing listens on,
 // 127.0.0.1, which is not the site's localhost: an origin of its own, and a secure context as localhost is)
 const wllamaUrl = "http://127.0.0.1:9/";
 const HEADERS = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp", "Cross-Origin-Resource-Policy": "same-origin" };

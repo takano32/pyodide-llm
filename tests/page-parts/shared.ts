@@ -1,5 +1,5 @@
 // Shared helpers for page-parts-check (T742).
-import { fresh as made } from "../fresh.ts";
+import { fresh as made } from "../lib/fresh.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

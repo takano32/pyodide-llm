@@ -9,7 +9,7 @@
 #   layout    tensor_rows(): the shape and the kind of every tensor, in file order (T640.8: what the converter's layout() said)
 #   places    Writer's: where each of them begins, and the checkpoint's size (checkpoint_size())
 #   dtype     checkpoint_dtype() of a file of that size
-#   engine    the plan Llama(backend=) hands forward.js (tests/engine_plans.py): where every tensor is by the engine's own order (the
+#   engine    the plan Llama(backend=) hands forward.js (tests/lib/engine_plans.py): where every tensor is by the engine's own order (the
 #             *_tensors() of the architecture), and every other key of the plan (the derived tables as a hash)
 #   external  external_tensors(): the places before the model is built (a Llama's; the others' refusal)
 #   source    conversion_plan(): the names of the Hugging Face tensors each one is made of and what is done to them

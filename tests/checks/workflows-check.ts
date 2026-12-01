@@ -3,7 +3,7 @@
 // `npx playwright-core install --with-deps` for 120 minutes and never began the tests), so
 //   - every job has a timeout-minutes of its own;
 //   - every step that installs a browser or runs apt has a timeout-minutes of its own, and where it runs apt (apt-get, or
-//     playwright's --with-deps, which does) the time-outs of tests/apt-timeouts.sh are set first: in the step before the first
+//     playwright's --with-deps, which does) the time-outs of tests/scripts/apt-timeouts.sh are set first: in the step before the first
 //     apt, or in an earlier step of the job.
 // Node alone, no YAML library: the workflows are read by their indentation (jobs two spaces in, their keys four, a step's
 // "- " six, its keys eight), which is how GitHub's own files are written. The checks are run on made-up files first, so that a
@@ -98,7 +98,7 @@ jobs:
       - name: Install
         timeout-minutes: 20
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           npx playwright-core install --with-deps chromium
       - name: Again, set up by the step before
@@ -116,9 +116,9 @@ const has = (text: string, part: string) => problems("bad.yml", text).some((line
 assert.ok(has(without("    timeout-minutes: 30\n"), "job one has no timeout-minutes"), "a job without a limit");
 assert.ok(has(GOOD.replace("    timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}\n", ""), "job two has no timeout-minutes"), "the other job without one");
 assert.ok(has(GOOD.replace("        timeout-minutes: 20\n        run: |", "        run: |"), 'step "Install" installs without a timeout-minutes'), "an install without a step limit");
-assert.ok(has(without("          bash tests/apt-timeouts.sh\n"), 'step "Install" runs apt before'), "apt without the time-outs set");
-assert.ok(has(GOOD.replace("          bash tests/apt-timeouts.sh\n          npm ci\n          npx playwright-core install --with-deps chromium",
-  "          npx playwright-core install --with-deps chromium\n          bash tests/apt-timeouts.sh"), 'step "Install" runs apt before'), "the time-outs set after the apt");
+assert.ok(has(without("          bash tests/scripts/apt-timeouts.sh\n"), 'step "Install" runs apt before'), "apt without the time-outs set");
+assert.ok(has(GOOD.replace("          bash tests/scripts/apt-timeouts.sh\n          npm ci\n          npx playwright-core install --with-deps chromium",
+  "          npx playwright-core install --with-deps chromium\n          bash tests/scripts/apt-timeouts.sh"), 'step "Install" runs apt before'), "the time-outs set after the apt");
 assert.ok(has(GOOD.replace("Again, set up by the step before\n        timeout-minutes: 20", "Again, set up by the step before"), 'step "Again, set up by the step before" installs without'),
   "the second install without a step limit");
 // a browser installed without apt (Windows, macOS: no --with-deps) still needs the step's own limit
@@ -147,12 +147,12 @@ const directory = new URL("../../.github/workflows/", import.meta.url);
 const ymls = (fs.readdirSync(directory) as string[]).filter((file: string) => file.endsWith(".yml"));
 const found = ymls.flatMap((file: string) => problems(file, fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(found, [], `the workflows break T262's rule:\n${found.join("\n")}`);
-// T384 (its review): the suite's `node` goes through tests/limited.ts, and the deploy's limit for one test is under the job's
+// T384 (its review): the suite's `node` goes through tests/lib/limited.ts, and the deploy's limit for one test is under the job's
 // own (a test that stood still was cut by the job before limited.ts could say where, the second time: run 38055812702)
 const suite = fs.readFileSync(new URL("../suite.sh", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../suite/runner.sh", import.meta.url), "utf8");
-export const limitedBy = (text: string) => /^node\(\) \{[^]*?\n\}/m.exec(text)?.[0].includes('tests/limited.ts "${TEST_LIMIT:-') ?? false;
-assert.ok(limitedBy(suite), "tests/suite.sh's node() does not run the tests through tests/limited.ts with TEST_LIMIT");
-assert.ok(!limitedBy(suite.replaceAll("tests/limited.ts", "")), "the check of the suite's limit sees nothing");
+export const limitedBy = (text: string) => /^node\(\) \{[^]*?\n\}/m.exec(text)?.[0].includes('tests/lib/limited.ts "${TEST_LIMIT:-') ?? false;
+assert.ok(limitedBy(suite), "tests/suite.sh's node() does not run the tests through tests/lib/limited.ts with TEST_LIMIT");
+assert.ok(!limitedBy(suite.replaceAll("tests/lib/limited.ts", "")), "the check of the suite's limit sees nothing");
 const deploy = fs.readFileSync(new URL("deploy.yml", directory), "utf8");
 const testLimit = Number(/TEST_LIMIT:\s*(\d+)/.exec(deploy)?.[1]);
 const jobMinutes = Number(/^    timeout-minutes:\s*(\d+)/m.exec(deploy)?.[1]);

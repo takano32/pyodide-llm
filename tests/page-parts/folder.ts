@@ -40,7 +40,7 @@ export async function run_folder() {
   // only the reports that end a piece of the worker's work give the page its buttons back. Every kind of report the
   // contract has (contracts/messages.ts's FromWorker) is asked, so a kind added there is asked too
   const { ofThisLoad, endsWork } = await fresh("page/heard.ts");
-  const { contract } = await import("../contracts.ts");
+  const { contract } = await import("../contracts/contracts.ts");
   assert.deepEqual([ofThisLoad({ type: "status", load: 3 }, 3), ofThisLoad({ type: "status", load: 2 }, 3), ofThisLoad({ type: "threads" }, 3)],
     [true, false, true], "a report of this load is read, one of a load before it is not, and one of no load is");
   const kinds = [...contract("messages.ts").membersOf("FromWorker").keys()].sort();
@@ -55,7 +55,7 @@ export async function run_folder() {
   assert.deepEqual(kinds.filter((type) => endsWork({ type })), ENDS, "heard.ts's ENDS are the ends of a piece of work of this check");
   // (receiver.ts reads elements at its top, and Node cannot import it: its text asks the two, first and last, and the
   // row of the report's type between them)
-  const { literalKeys, treeOf, walk } = await import("../contracts.ts");
+  const { literalKeys, treeOf, walk } = await import("../contracts/contracts.ts");
   const receiverFile = fileURLToPath(new URL("../../src/page/receiver.ts", import.meta.url));
   const receiver = (await import("node:fs")).readFileSync(receiverFile, "utf8");
   const handler = receiver.slice(receiver.indexOf("worker.onmessage = ({ data }) => {"));
@@ -81,7 +81,7 @@ export async function run_folder() {
   addCase(5);
 }
 {
-  const { checkFromWorkerContracts } = await import("../page-parts-contracts.ts");
+  const { checkFromWorkerContracts } = await import("../contracts/page-parts-contracts.ts");
   addCase(await checkFromWorkerContracts());
 }
 {

@@ -39,5 +39,5 @@
 - **27B / Saluki の計算に影響する変更**（行列積・回転基底・3 値/塊カーネル・linear 層・GGUF・`footprint()`・GPU 配置門）:
   - ブランチを push し `tests/page/page_27b.sh`・`tests/page/page_saluki.sh` を CI で実行（まず `STAGES=dry` を通す）。
 - **変換器出力（`options`・`tokenizer.bin`）・モデル一覧の `bos`/書式/`specials`**:
-  - 手元: `.venv/bin/python tests/conversions_compare.py <dir>` と `tests/eval/format_check.py <dir>`（書式変更時は `tests/template_corpus.py`）。
+  - 手元: `.venv/bin/python tests/runtime/conversions_compare.py <dir>` と `tests/eval/format_check.py <dir>`（書式変更時は `tests/runtime/template_corpus.py`）。
   - CI: `node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --only=real" --ref <branch>`

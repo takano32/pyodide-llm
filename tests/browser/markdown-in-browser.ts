@@ -16,8 +16,8 @@
 // It does not see: a real model, offline (the service worker's copies: e2e's E2E_OFFLINE with a model that answers in a
 // format), how it looks (preview.yml).
 import * as playwright from "playwright-core";
-import { serving } from "../serving.ts";
-import { closed, leave, scratch } from "../leave.ts";
+import { serving } from "../lib/serving.ts";
+import { closed, leave, scratch } from "../lib/leave.ts";
 
 const engine = process.argv[2] ?? "chromium";
 const channel = engine === "chrome" ? "chrome" : undefined;

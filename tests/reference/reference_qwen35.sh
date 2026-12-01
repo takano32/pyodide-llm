@@ -26,7 +26,7 @@ case " $* " in
       free -m | sed 's/^/qwen35: /'
     fi
     mkdir -p "$dir"
-    node tests/wikipedia.ts en "$dir/en.txt"
+    node tests/lib/wikipedia.ts en "$dir/en.txt"
     python tests/reference/reference_qwen35.py "$dir" "--text=$dir/en.txt" "$@"
     ;;
   *)

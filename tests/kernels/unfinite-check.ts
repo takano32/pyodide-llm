@@ -13,7 +13,7 @@
 //   node tests/kernels/unfinite-check.ts     (PYTHON=.venv/bin/python)
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { plans } from "../plans.ts";
+import { plans } from "../lib/plans.ts";
 import { built, runtime } from "../tree.ts";
 
 const { compileKernels, createForward } = await import(runtime("forward.js"));

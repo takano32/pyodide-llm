@@ -21,7 +21,7 @@
 //   <out>.json: a model of ?hf= after tests/page/page_gemma3.sh's conversion, a made-up one of tests/make_*.py), written
 //   with its options' sampling and no stop token (a run writes the whole length asked for, past a window's positions).
 // --bundle (T367.3.1): no other commit: both sides are the working tree's Python, old with the sources' forward.js and
-//   new with the one a build wrote (dist/_astro/forward.<hash>.js, tests/bundle.ts; <dist>: another build's folder).
+//   new with the one a build wrote (dist/_astro/forward.<hash>.js, tests/lib/bundle.ts; <dist>: another build's folder).
 //   What a bundler did to the forward pass, and nothing else. --bundle-old <dist>: old's forward.js is that build's
 //   too: two builds side by side (minified or not), or the same one twice, which is the control (the same code on both
 //   sides: what the tool says of no difference at all).
@@ -29,9 +29,9 @@ import fs from "node:fs";
 import os from "node:os";
 import { loadPyodide } from "pyodide";
 import { MODELS } from "../../src/models.ts";
-import { otherTree } from "../other-tree.ts";
-import { leave } from "../leave.ts";
-import { builtModule } from "../bundle.ts";
+import { otherTree } from "../lib/other-tree.ts";
+import { leave } from "../lib/leave.ts";
+import { builtModule } from "../lib/bundle.ts";
 import { built, placeKernels, placePython, treeOf } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;

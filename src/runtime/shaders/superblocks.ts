@@ -158,7 +158,7 @@ type Superblock = { bytes: number; helpers: string; codebooks: boolean; code: st
 // Each type: its bytes, the WGSL its reading takes besides (helpers, T547.3.4: the K types' K_BITS, or the IQ types'
 // IQ_GRID, which reads the codebooks: codebooks), its WGSL (code) and JavaScript's reading of its blocks (T547.3.3:
 // scale and weights, the checks' answer, above). The key hashes the texts the makers make of code and helpers alone;
-// tests/device-key-check.ts holds that no piece of scale and weights moves a key (T642.1: until then the two were
+// tests/contracts/device-key-check.ts holds that no piece of scale and weights moves a key (T642.1: until then the two were
 // two tables, BLOCK_READS and BLOCK_WEIGHTS).
 // Q4_K: 144 bytes. Bytes 0 to 3: d and dmin; 4 to 15: the 6-bit s and m of the eight groups (llama.cpp's
 // get_scale_min_k4: group g < 4 has s = byte g & 63 and m = byte g + 4 & 63, the others have their low four bits in byte

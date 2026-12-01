@@ -297,7 +297,7 @@ multiply them: checked on CI's software adapters only. Not measured on any devic
   `<|endoftext|>` in front (four Wikipedia texts, English and Japanese; the damage lasts: 5% to 30% still at tokens 256
   to 512), 1% to 4% worse with `<|im_start|>` and 0% to 1% with a newline. Its entries begin with the chat format's
   own first token, `<|im_start|>`, so the page sends the ids the real template writes. In chat form the
-  first token does not change how likely an answer written by hand is (24 answers, `tests/chat_nll.py`: −0.8% in
+  first token does not change how likely an answer written by hand is (24 answers, `tests/runtime/chat_nll.py`: −0.8% in
   perplexity with `<|endoftext|>` in front, worse on 12 of 24), but it changes what the model writes: along the
   model's own answers the next-token distributions move by 0.12 nats a token (0.18 when it thinks), and the most
   likely token changes at 13% (9%) of the positions. The page's engine agrees with transformers on the most likely

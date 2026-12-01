@@ -1,5 +1,5 @@
-# tests/fetching.py (the files of a model of the list for the measurements in CI: the tools reach it through
-# tests/conducting.py's answerers since T374.4, which a model of the list is fetched by here): a
+# tests/lib/fetching.py (the files of a model of the list for the measurements in CI: the tools reach it through
+# tests/lib/conducting.py's answerers since T374.4, which a model of the list is fetched by here): a
 # download that stops short is asked for again. (T357: the loop is download(), which the reference
 # tools use too; and ranged(), a range of a file, held to its length the same way. T374.4: sized().) http.client's read(amount) returns what came when the connection
 # closes early and says nothing, so a 4.5 GB GGUF that stopped short was a file that "ended before all of its tensors
@@ -31,7 +31,7 @@ ENTRY = {"hf": {"repo": "owner/repository", "revision": "0123abc"}}
 
 
 def fetch(entry, name, directory):
-    """A file of the entry's repository as tests/fixed_outputs.py and tests/hf_fetch.py get it: the answerer's path()."""
+    """A file of the entry's repository as tests/lib/fixed_outputs.py and tests/lib/hf_fetch.py get it: the answerer's path()."""
     return Fetched.of(entry["hf"], directory).path("weights", name)
 
 

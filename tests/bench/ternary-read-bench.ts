@@ -2,7 +2,7 @@
 // kernels, in turns in one process, after seeing that the two give the same float32. MB/s of the file's bytes.
 //   node tests/ternary-read-bench.ts [megabytes of blocks, default 32] [rounds, default 5]
 import os from "node:os";
-import { pyodideWithEngine } from "../engine.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
 
 const megabytes = Number(process.argv[2] ?? 32), rounds = Number(process.argv[3] ?? 5);
 const { pyodide: py } = await pyodideWithEngine();

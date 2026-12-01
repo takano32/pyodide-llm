@@ -15,9 +15,9 @@
 //   (the engine goes on with fewer), a GPU's worker is handed to forward.js as it was (its onerror is forward.js's to
 //   set), and each hands its error event to outdated.js with alone.js's own address.
 // It does not see: runtime.js's init() (Pyodide comes from its CDN: the kernels' and forward.js's catches are read as
-// text by tests/updated-check.ts, and run in tests/browser/updated-in-browser.ts), the page (tests/page-parts-check.ts),
+// text by tests/contracts/updated-check.ts, and run in tests/browser/updated-in-browser.ts), the page (tests/contracts/page-parts-check.ts),
 // a browser.
-import { fresh as anew } from "../fresh.ts";
+import { fresh as anew } from "../lib/fresh.ts";
 import assert from "node:assert/strict";
 import { madeUpNetwork, status, failing, hang } from "../fakes/fetch.ts";
 import { workers } from "../fakes/worker.ts";
@@ -29,7 +29,7 @@ const here = { origin: "https://takano32.github.io" };
 const WORKER = "https://takano32.github.io/pyodide-llm/_astro/worker.BwFFQ8AO.js";
 const posted: any[] = [];
 globalThis.postMessage = (message) => posted.push(message);
-// outdated.js anew: what it holds (whether the page was told) is a visit's (T584: tests/fresh.ts, on Node and on Bun)
+// outdated.js anew: what it holds (whether the page was told) is a visit's (T584: tests/lib/fresh.ts, on Node and on Bun)
 const fresh = () => anew(runtimeUrl("worker/outdated.js"));
 // a server (tests/fakes/fetch.ts): what it was asked, and its answer to each (route(url, init, n): the n-th of that address)
 function server(route: (...args: any[]) => any) {

@@ -8,7 +8,7 @@
 // One thread: a second would take its chunks in an order of its own.
 import crypto from "node:crypto";
 import path from "node:path";
-import { plans } from "../plans.ts";
+import { plans } from "../lib/plans.ts";
 import { treeOf } from "../tree.ts";
 
 const root = path.resolve(process.argv[2] ?? ".");
@@ -35,11 +35,11 @@ const shapes = [
   ...of("llama, rotated", [256, 512, 4, 8, 2, 2000, 300], { rotated: ROTATED }, ["int8", "ternary"]),
   ...of("lfm2", [256, 512, 8, 8, 2, -2000, 300], { arch: "lfm2", convolution: CONVOLUTION }, ["int8", "int6", "float32"]),
 ];
-// T261: a Gemma 3 (the norms behind, a GELU in the gate, local layers with a window of 8 positions: tests/plans.ts),
+// T261: a Gemma 3 (the norms behind, a GELU in the gate, local layers with a window of 8 positions: tests/lib/plans.ts),
 // asked apart: a tree before T261 has no such architecture and says nothing of it, which the net reads as new here
 const gemma3 = of("gemma3", [256, 512, 6, 4, 1, 2000, 300], { arch: "gemma3", head_dim: 64 }, ["int8", "int6", "float32", "float16"]);
 // T675: and a Gemma 4 whose last two layers read the keys and values of others and keep none (heads twice as wide in its
-// full-attention layers, an FFN twice as wide in the sharing ones: tests/memory-check.ts's), asked apart as Gemma 3 is.
+// full-attention layers, an FFN twice as wide in the sharing ones: tests/runtime/memory-check.ts's), asked apart as Gemma 3 is.
 // Its prompt's tokens that need no logits stop at the last layer that keeps keys and values (T673, forward/engine.ts's
 // promptLayers), which no check of correctness sees: every one is bit for bit, through all the layers or not
 const gemma4 = of("gemma4, sharing keys and values", [256, 512, 6, 4, 1, 2000, 300], { arch: "gemma4", head_dim: 64,

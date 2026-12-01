@@ -25,7 +25,7 @@
 //   7. the built key module (the model's worker's), the built GPU worker and the built shaders module (/benchmark/'s)
 //      give the same deviceKey() as the sources, for 192 made-up devices.
 //   8. no file of dist/_astro/ asks for a module of Node's, or is the bundler's stand-in for one: the runtime is a
-//      browser's (T367.5: what Node's tests need of a worker is tests/helper-node.ts's to give).
+//      browser's (T367.5: what Node's tests need of a worker is tests/lib/helper-node.ts's to give).
 //   9. (T445) no file of the runtime in dist/_astro/ reads a name it declares nowhere, other than the ambient names the
 //      runtime uses (tests/types.ts's AMBIENT): a name the bundler dropped from its declaration fails only in the
 //      branch that reads it, and the bundled GPU worker's branches (ternary, int6, outlier columns) run on no GPU of
@@ -183,7 +183,7 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
     if (!name.endsWith(".js")) continue;
     // (T448: by its node: name, or by its bare name, which Node takes as well: worker_threads)
     const asked = new RegExp(`\\b(?:from|import)\\s*\\(?\\s*["']((?:node:)?(?:${NODE_MODULES})(?:/[\\w/]*)?)["']`).exec(got.toString("utf8"))?.[1];
-    if (asked) said.push(`_astro/${name} asks for ${asked}: a module of Node's in a browser's file (what the tests need of Node is theirs to give: tests/helper-node.ts)`);
+    if (asked) said.push(`_astro/${name} asks for ${asked}: a module of Node's in a browser's file (what the tests need of Node is theirs to give: tests/lib/helper-node.ts)`);
     if (/^(__vite-browser-external|rolldown-runtime)\./.test(name)) said.push(`_astro/${name}: the bundler's stand-in for a module of Node's, or its own runtime for one: a file of the runtime imports a module a browser does not have`);
   }
   // 9 (T445): names read and declared nowhere in a file of the runtime (the pages' scripts read the DOM's names, and
@@ -253,7 +253,7 @@ export function keysOf(module: { deviceKey: (...args: any[]) => string }) {
  * with one line after it, which exports the deviceKey of its copy of shaders/key.js. It sets its receiver as it
  * loads and does nothing else.) Lines, as distSaid(). */
 export async function keysSaid(dist: string, tree = treeOf()) {
-  const { builtModule } = await import("../bundle.ts");
+  const { builtModule } = await import("../lib/bundle.ts");
   const said: string[] = [], NAMES = ["key", "gpu", "shaders"];
   const sources = keysOf(await import(tree.runtimeUrl("shaders.js").href));
   // (a worker's global, which the worker's file assigns: a name Node does not have)

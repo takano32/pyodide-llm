@@ -5,7 +5,7 @@
 # (https://github.com/ggml-org/llama.cpp): iq2xxs_grid, iq2xs_grid, iq2s_grid, iq3xxs_grid, iq3s_grid, iq1s_grid and
 # kvalues_iq4nl there. They are written otherwise here: a grid's entry is one word there (a value a byte, the first
 # value in the lowest byte) and a run of digits here, one digit a value, the first value first; a digit is the place of
-# the value among the few a grid has (LEVELS). tests/fork_readers.py holds every entry to llama.cpp's own header.
+# the value among the few a grid has (LEVELS). tests/lib/fork_readers.py holds every entry to llama.cpp's own header.
 # llama.cpp's notice for them:
 #
 #   MIT License

@@ -97,7 +97,7 @@ def q1_0(raw):
 # Q4_K, Q5_1 for Q5_K, Q4_0 for Q2_K and Q3_K, IQ4_NL for the i-quantized types). The forms are those of the block_q*
 # structs of ggml/src/ggml-common.h and of the dequantize_row_* functions of ggml/src/ggml-quants.c of llama.cpp (MIT,
 # Copyright (c) 2023-2026 The ggml authors; no line of them is copied: the readers are NumPy's, written from the
-# forms) at the commit convert/superblocks.py names. tests/fork_readers.py holds each to that C, to the bit. Every
+# forms) at the commit convert/superblocks.py names. tests/lib/fork_readers.py holds each to that C, to the bit. Every
 # product is exact in float32 (a float16 times an integer of five bits at most), so the one rounding is the sum.
 def of_32(size, read):
     """read((blocks, size) of uint8) -> (blocks, 32) float32, as a reader of the bytes of whole blocks."""

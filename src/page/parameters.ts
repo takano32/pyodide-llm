@@ -1,6 +1,6 @@
 // src/page/parameters.ts (T643.9): the names of the model page's address, in one table, and the addresses the page
 // writes with them. Nothing of a page is read here (no element, no address of its own: the caller hands it over), so
-// Node imports it (tests/page-parts-check.ts). The names are what visitors' bookmarks, shared links and the README
+// Node imports it (tests/contracts/page-parts-check.ts). The names are what visitors' bookmarks, shared links and the README
 // hold: none of them is renamed.
 //
 // The page reads its address through address.ts's `parameters`, which takes a name of this table and no other (tsc says

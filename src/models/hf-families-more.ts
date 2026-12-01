@@ -122,7 +122,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // against PQ2_0's 7.21 GB; both convert to the same checkpoint, byte for byte): Pyodide converts it at 27 MB/s and
   // PQ2_0 at 53, so on a line slower than 33 MB/s it is ready sooner, by the 1.26 GB less it fetches (TASKS.md's T233).
   // The vocabulary and config.json are those of the model it is built from, Qwen/Qwen3.8-27B, whose weights are not
-  // these (rebuilt: no check holds this GGUF's tensors to that repository's; tests/unfold_27b.py and
+  // these (rebuilt: no check holds this GGUF's tensors to that repository's; tests/runtime/unfold_27b.py and
   // tests/page_27b.sh hold them, to the base model in the turned-back basis and to Prism ML's fork of llama.cpp).
   // Its chat_template calls a macro, as a Qwen3.5's: the two formats are the Qwen3.5's by hand, and the BOS is the
   // format's own <|im_start|> (qwen35: this family is much worse with <|endoftext|> in front, T236). The one that
@@ -249,7 +249,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // for them (Q4_K: q, k, the attention's and the convolutions' matrices, w1 and w3), the rest widened to int8 (the
   // embedding and the layers' w2 and v that are Q6_K). T513 measured it: 229 MB fetched where the int8 takes 379,
   // 282 + 129 MB of memory where it takes 399 + 155, 0.79 to 0.88 times its speed on CI's CPUs, 1.2% more nats a
-  // character of Japanese. What it takes once loaded is said (loaded: the checkpoint's bytes, tests/quant_sizes.py).
+  // character of Japanese. What it takes once loaded is said (loaded: the checkpoint's bytes, tests/runtime/quant_sizes.py).
   // rebuilt: tests/eval/gguf_check.py tensors holds a Q8_0 to its original within 1e-3, which 4 bits are not (gguf.yml skips
   // it); what holds it is TASKS.md's T528: that check read for its orders and errors, and T513's measures
   shisaLfm2("hf-shisa-v2.1c-lfm2-350m-q4", "Shisa V2.1c LFM2 350M (4-bit)", "shisa-v2.1c-lfm2-350m",
@@ -309,7 +309,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
     { thinking: SPARK_THINKING, atOnce: SPARK_AT_ONCE }, SPARK_SAMPLING),
   // T597.2: XHToken's Spark-X2.6, the next training of X2.5 (the same config.json, tokenizer and family): its template
   // differs in the thinking form alone (SPARK26_THINKING). XHToken's own Q8_0 GGUFs. The cards name English and Chinese
-  // (T537); both sizes answered the Japanese questions in Japanese (tests/answers.ts), so 日本語 first (T539)
+  // (T537); both sizes answered the Japanese questions in Japanese (tests/runtime/answers.ts), so 日本語 first (T539)
   ...thinkingAndNot("hf-spark-x2.6-1.7b", "Spark-X2.6 1.7B",
     ggufOf("XHToken/Spark-X2.6-1.7B-GGUF", "cdc3d8893fba4ce0687f1b49ce1e18b29cae96d0", "Spark-X2.6-1.7B-Q8_0.gguf",
       "XHToken/Spark-X2.6-1.7B", "3b9c837215b1a216ba48bca05607c8c509fef0d4"), 1820113440,

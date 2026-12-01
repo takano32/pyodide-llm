@@ -1,5 +1,5 @@
 {
- "what": "tests/superblock_cases.py: the SHA-256 of what each reader of convert/superblocks.py reads of 2000 blocks of SHAKE-256's bytes, NaNs as zeros (T362)",
+ "what": "tests/lib/superblock_cases.py: the SHA-256 of what each reader of convert/superblocks.py reads of 2000 blocks of SHAKE-256's bytes, NaNs as zeros (T362)",
  "read": {
   "Q2_K": "0bb4071faa3b49c291baa4dec5e011fe4ae60136dde93250ffd249690965f2b7",
   "Q3_K": "d8e2f9dbcf021667406bb49410783a3bd0d3842601f54c80d7014de5bf33af7d",

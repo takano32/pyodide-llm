@@ -1,7 +1,7 @@
 // src/benchmark/running.ts (T378.5): the run that is going on: its sections, the one that is running, and when each
 // began; and (T643.14) what each section found. The owner of that: run.ts says what happens to the functions below,
 // and the other parts read these by the names they import (a static import of src/ is a live binding); none sets one. No clock is read here (the time
-// is told) and nothing of a page: Node imports this file as it is (tests/page-parts-check.ts).
+// is told) and nothing of a page: Node imports this file as it is (tests/contracts/page-parts-check.ts).
 import type { Name, Result, Results } from "../bench.ts";
 
 // the section that is running, and when it began

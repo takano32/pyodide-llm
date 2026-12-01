@@ -1,11 +1,11 @@
-// tests/checks/dist-rules-check.ts (T367.3.1): tests/checks/dist-check.ts and tests/bundle.ts held to made-up builds: what each
+// tests/checks/dist-rules-check.ts (T367.3.1): tests/checks/dist-check.ts and tests/lib/bundle.ts held to made-up builds: what each
 // must say of a build that is wrong in one way, and of one that is right. No build is needed (dist-check.ts itself is
 // run on the real one after `npm run build`).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { builtModule, forwardUrl } from "../bundle.ts";
+import { builtModule, forwardUrl } from "../lib/bundle.ts";
 import { ROOT, SITE_BYTES, distSaid, families, familyOf, undeclared } from "./dist-check.ts";
 import { runtimeUrl, treeOf, RULE } from "../tree.ts";
 

@@ -20,7 +20,7 @@ began=$SECONDS
 [ -d node_modules/pyodide ] || npm ci > /dev/null
 make kernels > /dev/null
 npm run build > /dev/null
-bash tests/apt-timeouts.sh
+bash tests/scripts/apt-timeouts.sh
 timeout 1200 npx playwright-core install --with-deps "$@" > /dev/null
 echo "repository: the site built and $* installed in $((SECONDS - began)) s"
 out=.tmp/keep/repository-browser

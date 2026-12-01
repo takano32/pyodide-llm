@@ -18,7 +18,7 @@
 //
 // What is held: the lister's rule on made-up sources; the table against the tree, both ways (a silent catch that is no
 // row; a row whose catch is gone); every row with a reason; the catches that say (SAID) with their very line, and not
-// silent; public/coi.js counted and not changed by this (tests/coi-js-check.ts holds its text).
+// silent; public/coi.js counted and not changed by this (tests/contracts/coi-js-check.ts holds its text).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

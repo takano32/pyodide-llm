@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { otherTree } from "../other-tree.ts";
+import { otherTree } from "../lib/other-tree.ts";
 import { treeOf } from "../tree.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));

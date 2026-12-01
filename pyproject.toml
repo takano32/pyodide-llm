@@ -31,7 +31,7 @@ reportMissingImports = false
 
 [[tool.pyright.executionEnvironments]]
 root = "tests"
-extraPaths = ["tests", "tests/make", "tests/reference", "tests/unit"]
+extraPaths = ["tests", "tests/lib", "tests/runtime", "tests/contracts", "tests/eval", "tests/kernels", "tests/make", "tests/reference", "tests/unit"]
 reportMissingImports = false
 reportArgumentType = false
 reportAssignmentType = false

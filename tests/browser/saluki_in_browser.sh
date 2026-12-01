@@ -27,7 +27,7 @@ python -c "import numpy, pytest, jinja2" 2>/dev/null || python -m pip install -q
 [ -d node_modules/pyodide ] || npm ci > /dev/null
 make kernels > /dev/null
 npm run build > /dev/null
-bash tests/apt-timeouts.sh
+bash tests/scripts/apt-timeouts.sh
 timeout 1200 npx playwright-core install --with-deps "$browser" > /dev/null
 echo "saluki: the site built and $browser installed in $((SECONDS - began)) s"
 

@@ -32,10 +32,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { contract, tabled } from "../contracts.ts";
+import { contract, tabled } from "../contracts/contracts.ts";
 import { windowed } from "../checks/imports.ts";
 import { treeOf } from "../tree.ts";
-import { typed, untyped } from "../untyped.ts";
+import { typed, untyped } from "../lib/untyped.ts";
 import { namesOf } from "../checks/names.ts";
 
 // (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,

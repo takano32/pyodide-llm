@@ -6,7 +6,7 @@
 # tests/unit/test_superblocks.py holds to a safetensors file of the same values: the same rows to the bit, and the same
 # logits but for the order one matrix's sums are taken in. On a small Qwen3.5 of Underdog Saluki 27B's shape (the ten
 # types over layers and roles, three value heads to a key head, a classifier of its own, Q8_0 gates), and on the real
-# model's sizes without its weights (tests/saluki_form.py).
+# model's sizes without its weights (tests/runtime/saluki_form.py).
 import json
 
 import llama2_convert
@@ -563,7 +563,7 @@ class Places:
 
 
 def test_saluki_27b_is_laid_out_with_its_blocks_kept_and_its_classifier_lands_past_4_gib():
-    """The header the converter makes of the real file's head (tests/saluki_form.py's, the classifier first in the
+    """The header the converter makes of the real file's head (tests/runtime/saluki_form.py's, the classifier first in the
     file), without the 7.9 GB: the form it writes is the one T363.2 sized, the checkpoint 7,956,712,492 bytes, and the
     first bytes fed, which end inside a block, are written where the classifier is. tests/smoke.ts asks the same inside
     Pyodide, whose NumPy has integers of 32 bits."""

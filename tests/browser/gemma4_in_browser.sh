@@ -31,7 +31,7 @@ if [ -z "${SITE-}" ]; then
   npm run build > /dev/null
 fi
 if [ "$(uname)" = Linux ]; then
-  bash tests/apt-timeouts.sh
+  bash tests/scripts/apt-timeouts.sh
   timeout 1200 npx playwright-core install --with-deps "$@" > /dev/null
 else
   npx playwright-core install "$@" > /dev/null

@@ -177,7 +177,7 @@ Checks:
 
 - `python -m pytest tests -q`: the engine and the converter (native Python and NumPy).
 - `node tests/smoke.ts`: the engine and the models in Node's Pyodide (after `make models`).
-- `node tests/forward-check.ts`: the page's forward pass against NumPy.
+- `node tests/runtime/forward-check.ts`: the page's forward pass against NumPy.
 - `npm run build && node tests/browser/e2e.ts [model] [chromium|firefox]`: the page in a real browser (Playwright).
 
 Pushing to `main` deploys to GitHub Pages. [AGENTS.md](AGENTS.md) (in Japanese) holds the decisions, measurements

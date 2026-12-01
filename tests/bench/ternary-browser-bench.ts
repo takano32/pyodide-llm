@@ -28,7 +28,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { closed, leave } from "../leave.ts";
+import { closed, leave } from "../lib/leave.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const work = root + ".tmp/ternary-browser-bench/";

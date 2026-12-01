@@ -6,7 +6,7 @@
 //
 //   import { a, b as c } from "../x.js";      (T368.1: or "./x.ts", a neighbour that is TypeScript)
 //
-// T368.1: a file that is TypeScript is read with its types blanked (tests/untyped.ts: the same length, the same
+// T368.1: a file that is TypeScript is read with its types blanked (tests/lib/untyped.ts: the same length, the same
 // lines), so every tool that reads through here reads JavaScript, and a node's place is its place in the source. An
 // `import type` is blanked with the rest: it links nothing.
 //
@@ -29,14 +29,14 @@
 // level (a promise kept, or one inside a function: what is fetched later).
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { typed, untyped } from "../untyped.ts";
+import { typed, untyped } from "../lib/untyped.ts";
 
 /** a neighbour's name under the runtime's folder, from the file that names it */
 export type Take = { from: string; names: { imported: string; local: string }[]; node: any };
 const beside = (file: string, specifier: string) => path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
 
 export function importsOf(text: string, file: string) {
-  // (T368.1: a .ts file is parsed with its types blanked: a node's place is its place in the source, tests/untyped.ts)
+  // (T368.1: a .ts file is parsed with its types blanked: a node's place is its place in the source, tests/lib/untyped.ts)
   const program = parse(untyped(text, file), { sourceType: "module" }).program;
   const takes: Take[] = [], left: any[] = [];
   for (const node of program.body) {

@@ -22,7 +22,7 @@ const LISTED: Entry[] = [...BUILT, ...TRANSLATIONS, ...HF_JAPANESE, ...HF_JAPANE
     ...(thinks(entry) ? { generation: { ...entry.generation, thinking: THOUGHT_BUDGET } } : {}) }));
 
 /** T128: whether a model writes Japanese (T643.17: its own word, `japanese`; its note says 日本語 where it does, Japanese
- * alone, with English, or translating, which tests/models-check.ts holds to it). */
+ * alone, with English, or translating, which tests/contracts/models-check.ts holds to it). */
 export const writesJapanese = (entry: Pick<Entry, "japanese">) => entry.japanese;
 
 // the key an entry is sorted by: its group in the order of GROUPS, Japanese before English only, then light to heavy
@@ -38,7 +38,7 @@ export const MODELS = LISTED.map((entry) => ({ entry, key: orderOf(entry) }))
 /** T511.6 (the owner, 2026-10-15): the model a first visit opens, and the one the page falls back on. Shisa V2.1c LFM2
  * 350M answers questions (18 of T511.5's 21 facts, tiny-lm none), for a first visit's 379 MB fetched from Hugging Face
  * and converted in the browser (kept for the next visit). It stays where the list's order puts it. Under UNASKED_BYTES, so
- * it is started unasked (tests/models-check.ts holds both). */
+ * it is started unasked (tests/contracts/models-check.ts holds both). */
 export const DEFAULT_MODEL = listedAs("hf-shisa-v2.1c-lfm2-350m");
 function listedAs(id: string): Entry {
   const entry = MODELS.find((entry) => entry.id === id);

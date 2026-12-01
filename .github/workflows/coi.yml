@@ -33,12 +33,12 @@ jobs:
         with:
           python: ''
 
-      # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and the browsers
         timeout-minutes: 20
         shell: bash
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           npx playwright-core install --with-deps chromium firefox webkit
 
@@ -48,4 +48,4 @@ jobs:
           SITE: ${{ inputs.url || 'https://takano32.github.io/pyodide-llm/' }}
         run: |
           echo "### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
-          node tests/coi-check.ts "$SITE" ${{ matrix.browsers }} | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/contracts/coi-check.ts "$SITE" ${{ matrix.browsers }} | tee -a "$GITHUB_STEP_SUMMARY"

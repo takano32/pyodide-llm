@@ -7,7 +7,7 @@
 #       blocks of its type and as long as the table's offsets say, the last one ending where the file ends, a qwen35
 #       of the 27B's numbers, the chat template Qwen/Qwen3.8-27B's. Prints the table of the types.
 #   python tests/reference/reference_saluki.py fetch <directory>
-#       the whole file (7.9 GB: on a CI runner, never on the development machine), by tests/fetching.py's download(),
+#       the whole file (7.9 GB: on a CI runner, never on the development machine), by tests/lib/fetching.py's download(),
 #       held to its length and to the sha256 of the revision's file.
 #   python tests/reference/reference_saluki.py agree <directory> [<where to write summary.json>]
 #       what the driver (tests/reference/reference_27b_fork.cpp, built against stock llama.cpp) wrote for each prompt: that the

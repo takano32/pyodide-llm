@@ -18,8 +18,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { version } from "pyodide";
-import { pyodideWithEngine } from "../engine.ts";
-import { ARTICLES, wikipediaText } from "../wikipedia.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
+import { ARTICLES, wikipediaText } from "../lib/wikipedia.ts";
 import { MODELS } from "../../src/models.ts";
 
 const root = new URL("../../", import.meta.url).pathname;

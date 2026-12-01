@@ -74,8 +74,8 @@ export const HF_JAPANESE_LARGE_MORE: Entry[] = [
   // repetition_penalty=1.05 or larger to be useful").
   // Shisa's BOS is QWEN3_FROM_IM_START's: with <|endoftext|> in front its own answers to five questions were 67% higher in
   // perplexity, the likeliest next token differed at one in four, and all five answers written again parted within the
-  // first 12 tokens (the first hedged where the real IDs answer); plain text 54% higher (the review, tests/answer_check.ts
-  // and tests/start_check.ts).
+  // first 12 tokens (the first hedged where the real IDs answer); plain text 54% higher (the review, tests/runtime/answer_check.ts
+  // and tests/runtime/start_check.ts).
   // CAT-Thinking's GGUF is mmnga-o's: mradermacher's Q8_0 has 256 tensors 0.1 to 0.4% from the nearest of the original's
   // (tests/eval/gguf_check.py tensors: not the pinned original's weights). The original was uploaded in float32 on 2026-05-28
   // and "converted to bf16 from float32" on 2026-05-29 (the pinned revision holds the bf16): mradermacher's GGUF is of

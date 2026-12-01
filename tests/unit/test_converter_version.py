@@ -6,7 +6,7 @@ tests/fixtures/converter-output.json holds the version and a digest of what the 
 When the digest changes and the version is the one in the file, this fails: raise CONVERTER, or, where the change is
 not one a kept conversion would show (it is for the three models only), say so by writing the digest again
 (`python3 tests/unit/test_converter_version.py --write`, with the version it is for). This is a prompt, not a proof: it sees
-only what the three models exercise (the net's `python` and tests/conversions_compare.py see the rest)."""
+only what the three models exercise (the net's `python` and tests/runtime/conversions_compare.py see the rest)."""
 import hashlib
 import json
 import sys

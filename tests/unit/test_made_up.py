@@ -171,7 +171,7 @@ def test_values_of_another_shape_and_rows_the_dtype_cannot_hold_are_refused():
 
 @pytest.mark.parametrize("dtype", ["float32", "float16"])
 def test_uniform_is_one_stream_over_the_file(dtype):
-    """(as the made-up files of tests/unit/test_architectures.py and tests/plan_facts.py always were: one draw for the file)"""
+    """(as the made-up files of tests/unit/test_architectures.py and tests/lib/plan_facts.py always were: one draw for the file)"""
     header, form, _ = MODELS["lfm2"]
     data = checkpoint(header, form, dtype, tensor=uniform(6))
     count = (len(data) - 28) // np.dtype(dtype).itemsize
@@ -262,7 +262,7 @@ def test_a_model_as_files_has_the_context_and_the_metadata_it_was_given(tmp_path
 
 
 def test_the_maker_needs_nothing_of_the_test_suite():
-    """A tool (tests/make_*.py, tests/plan_facts.py) and a Pyodide (tests/gpu/gpu-check.ts) import it with the engine's
+    """A tool (tests/make_*.py, tests/lib/plan_facts.py) and a Pyodide (tests/gpu/gpu-check.ts) import it with the engine's
     Python on the path and nothing else: no pytest, no conftest.py."""
     from tree import python_folder
     said = subprocess.run([sys.executable, "-c", f"""

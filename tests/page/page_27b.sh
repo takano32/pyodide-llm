@@ -89,7 +89,7 @@ if has dry; then
   node tests/page/page-27b.ts "$dry/page" long "$dry" --entry none --wide --threads 2 --context 2048 --lines "${DRY_LONG_LINES:-3,1,2}" --broken embedding,sign-128-all
   node tests/page/page-27b.ts "$dry/page" speed --entry none --wide
   node tests/page/page-27b.ts "$dry/page" memory --entry none --wide
-  # T374.4: the two conversions (by the conduct of a conversion: tests/conducting.py and tests/conducting.ts), which only
+  # T374.4: the two conversions (by the conduct of a conversion: tests/lib/conducting.py and tests/lib/conducting.ts), which only
   # the stages on the real model reached: a small ternary GGUF of each type with its original's files, natively and in
   # Pyodide, to the same checkpoint, tokenizer.bin and options, as the stages convert, pq2 and pyodide hold the 27B's
   python tests/page/page_27b.py convert "$dry/gguf-PTQ1_0" "$dry/native" --context 512
@@ -167,7 +167,7 @@ if has long || has long-fork; then
   echo "page: the long references are kept with this run: $(du -sh "$keep" | cut -f1) (LONG_REFERENCES=<this run's id> takes them)"
 fi
 
-# the original's config.json and tokenizer, and the GGUF beside them (tests/hf_fetch.py finds the file where it would put it)
+# the original's config.json and tokenizer, and the GGUF beside them (tests/lib/hf_fetch.py finds the file where it would put it)
 folder_of() {  # <the GGUF's file> -> a folder with it and the original's small files
   local gguf=$1 name
   name=$(basename "$gguf")
@@ -176,7 +176,7 @@ folder_of() {  # <the GGUF's file> -> a folder with it and the original's small 
   mkdir -p "$work/hf/$repo"
   ln -sf "$file" "$work/hf/$repo/$(basename "$file")"
   local original
-  original=$(python tests/hf_fetch.py "$id" "$work/hf" | tail -1)
+  original=$(python tests/lib/hf_fetch.py "$id" "$work/hf" | tail -1)
   if [ "$name" = "$(basename "$file")" ]; then echo "$original"; return; fi
   mkdir -p "$work/hf-$name"
   for small in "$original"/*; do
@@ -267,7 +267,7 @@ if has write; then
     printf '%s\n' "これからの流行りを3つ挙げてください。" "What is 17 times 24?" "日本でいちばん高い山と、その高さを教えてください。" > "$questions"
   fi
   # PICK="0,1,2": only these (from 0) of the questions, so that the dozen of tests/fixtures/questions-12.txt (the review of T233: the
-  # six Japanese and six English of tests/answers.ts) may be split over runs of a runner each; lines that begin with # are no questions
+  # six Japanese and six English of tests/runtime/answers.ts) may be split over runs of a runner each; lines that begin with # are no questions
   index=-1
   while IFS= read -r question; do
     [ -n "$question" ] || continue

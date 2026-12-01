@@ -3,7 +3,7 @@
 # the form of the block (docs/notes/t361-saluki-2026-10-13.md), on blocks that go through every entry of the type's
 # codebook, every scale and every sign; the tables against what they are known to be; and a small Qwen3.5 whose
 # matrices are of all ten types, a type to a tensor as the real file has them, through the GGUF's reader and the stream
-# to a checkpoint the engine reads. That the readers are llama.cpp's own C to the bit is tests/fork_readers.py's (it
+# to a checkpoint the engine reads. That the readers are llama.cpp's own C to the bit is tests/lib/fork_readers.py's (it
 # fetches and compiles llama.cpp).
 import hashlib
 import json
@@ -222,7 +222,7 @@ def test_blocks_are_read_a_few_at_a_time_to_the_same_values(monkeypatch):
 
 def test_the_tables_are_the_ones_they_were_taken_as():
     """The grids as llama.cpp's header has them (an entry a little-endian word, a value a byte): their sizes, the few
-    values each is made of, and the hash of their bytes, which tests/fork_readers.py held to ggml-common.h itself. The
+    values each is made of, and the hash of their bytes, which tests/lib/fork_readers.py held to ggml-common.h itself. The
     eighth sign: an even number of minus signs."""
     shapes = {"IQ2XXS": (256, 8), "IQ2XS": (512, 8), "IQ2S": (1024, 8), "IQ3XXS": (256, 4), "IQ3S": (512, 4), "IQ1S": (2048, 8)}
     hashes = {"IQ2XXS": "05826b5d3e472a3a", "IQ2XS": "06e47aaca60b4dc1", "IQ2S": "e1aa1473412b0552",

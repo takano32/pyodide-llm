@@ -1,7 +1,7 @@
 # make_gemma2.py
 # T612: a made-up Gemma 2 (a Gemma 3's layers without the norms of the heads, one local layer of every two, its
 # attention's scores and its logits capped by a tanh) as files, for the checks of forward.js that take a model by its
-# files (tests/forward-check.ts, tests/threads-check.ts: <out>.bin, <out>.tokenizer.bin and <out>.json, as
+# files (tests/runtime/forward-check.ts, tests/runtime/threads-check.ts: <out>.bin, <out>.tokenizer.bin and <out>.json, as
 # tests/eval/perplexity_prepare.py writes them). The real ones are too large to be built with the site (the 2B is 2.6 GB as
 # int8), so this one stands in: random Hugging Face tensors (tests/make/made_up.py's gemma2_model) converted the way the page
 # converts them (llama2_convert.Conversion), with rows of whole groups of 32 for the int8 kernels. Its caps are small (4

@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { otherTree } from "../other-tree.ts";
+import { otherTree } from "../lib/other-tree.ts";
 import { runtime, treeOf } from "../tree.ts";
 
 const args = process.argv.slice(2), OPTIONS = ["--against", "--rounds", "--seed"];
@@ -41,7 +41,7 @@ if (!webgpu) {
 const root = new URL("../../", import.meta.url).pathname;
 // the two versions of the shaders: the working tree's and the ref's. (T351: shaders.js is a window over src/runtime/shaders/, so
 // a version is a tree's src/runtime/shaders.js with what it imports beside it, never the one file: the ref's whole tree is
-// tests/other-tree.ts's, which holds either form)
+// tests/lib/other-tree.ts's, which holds either form)
 const scratch = path.join(root, ".tmp", "sample-gpu-bench");
 fs.mkdirSync(scratch, { recursive: true });
 const old = treeOf(otherTree(against).folder).runtime("shaders.js");

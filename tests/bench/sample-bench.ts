@@ -7,7 +7,7 @@
 //   node tests/sample-bench.ts [model id ...] [--rounds 5] [--tokens 128] [--commits <sha>,<sha>] [--stages]
 //   node tests/sample-bench.ts --edges [--commits <sha>,<sha>]
 //
-// The logits: generate() as tests/overhead.ts runs it, one position after another from BOS with the model's
+// The logits: generate() as tests/lib/overhead.ts runs it, one position after another from BOS with the model's
 // temperature, top-p and repetition penalty (penalized, as sample() gets them), the tokens drawn by the page's kernel.
 // Per model, µs a call, the median of the rounds (the first round warms up and is left out):
 //   sample     each position's logits copied into the kernel's array (which warms them, as T164's "again") and one
@@ -20,8 +20,8 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { kernelSources } from "../other-tree.ts";
-import { pyodideWithEngine } from "../engine.ts";
+import { kernelSources } from "../lib/other-tree.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
 import { MODELS } from "../../src/models.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";

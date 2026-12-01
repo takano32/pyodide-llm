@@ -5,7 +5,7 @@
 //
 //   node tests/bench-check.ts [url of a site | --dist] [engine ...] [--model id] [--size MiB] [--run sections]
 //     engines: chromium firefox webkit chrome msedge (default: the first three)
-//     --dist serves dist/ (npm run build) itself, as tests/screenshots.ts does: a branch before it goes out
+//     --dist serves dist/ (npm run build) itself, as tests/lib/screenshots.ts does: a branch before it goes out
 //     --run the page's ?run= (default all; "gpu" alone: the GPU section takes minutes on SwiftShader, T146)
 //     --unsaid hides navigator.deviceMemory from the page (T214: the model section skips its NumPy round)
 //     --wrong (with --dist) serves the GPU section's worker with its layer check's line cut to 1e-12, so that every layer
@@ -18,8 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
 import { REPORT_LIMIT, TOO_LONG, pathTable } from "../../src/bench.ts";
-import { closed, leave } from "../leave.ts";
-import { serving } from "../serving.ts";
+import { closed, leave } from "../lib/leave.ts";
+import { serving } from "../lib/serving.ts";
 
 // T180: the browsers' profiles, in the repository's .tmp/ (never $HOME or /tmp)
 // fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/a/…" and joined it made "D:\\D:\\a\\…" (T181)
@@ -51,7 +51,7 @@ const holdsTheLine = (name: string) => /^benchmark\/gpu\/layercheck\.js$|^_astro
 let [site = "https://takano32.github.io/pyodide-llm/", ...engines] = dist ? [undefined, ...args] : args;
 let server;
 if (dist) {
-  // dist/ as every tool serves it (T391.6: tests/serving.ts; the folder's path read for Windows too, T242), and
+  // dist/ as every tool serves it (T391.6: tests/lib/serving.ts; the folder's path read for Windows too, T242), and
   // --wrong: the GPU section's worker with no line left for the layer check to hold (a rename of it fails here, loudly)
   server = await serving(undefined, { instead: ({ name, file }: { name: string; file?: string }) => {
     if (!wrong || !file || !holdsTheLine(name)) return undefined;

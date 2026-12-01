@@ -41,11 +41,11 @@ jobs:
           python -m pip install --quiet numpy
           python scripts/python_facts.py
 
-      # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
+      # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Install the test tools and Chromium
         timeout-minutes: 20
         run: |
-          bash tests/apt-timeouts.sh
+          bash tests/scripts/apt-timeouts.sh
           npm ci
           npx playwright-core install --with-deps chromium
 
@@ -78,7 +78,7 @@ jobs:
 
       - name: The table
         if: always()
-        run: node tests/fetch-table.ts results.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/lib/fetch-table.ts results.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the results
         if: always()

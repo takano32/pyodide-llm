@@ -14,7 +14,7 @@
 // (public/coi.js) between the worker and the network, a connection that is really stopped by an abort (the made-up
 // fetch only says its signal aborted), a browser's own limits (a 64-bit memory's size: tests/mem64-limit.mjs of the
 // probe branch asked Chromium and Firefox), and the queue of a real line (a version asked for while the model's parts
-// fill it: tests/slow-check.ts, slow.yml, sees a line with a queue, by its own proxy).
+// fill it: tests/contracts/slow-check.ts, slow.yml, sees a line with a queue, by its own proxy).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -591,7 +591,7 @@ const ok = (line: string) => {
       const failed = await failure(run("pyodideSteps")("314.0.7", importer));
       if (!failed) throw new Error(`${name}: expected failure`);
       assert.equal(failed.error.kind, "runtime", `${name}: an import that did not come is no fallback: ${failed.error}`);
-      assert.match(failed.error.message, new RegExp(`^Pyodide 314\\.0\\.7: "${name}" stopped \\(TypeError: Failed to fetch dynamically imported module.*\\): a module of its own may not have arrived$`));  // (tests/slow-check.ts reads this sentence on the page's console)
+      assert.match(failed.error.message, new RegExp(`^Pyodide 314\\.0\\.7: "${name}" stopped \\(TypeError: Failed to fetch dynamically imported module.*\\): a module of its own may not have arrived$`));  // (tests/contracts/slow-check.ts reads this sentence on the page's console)
       assert.equal(failed.error.cause?.name, "TypeError", `${name}: what was caught is not kept as the cause`);
     }
     const numpy = await failure(run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: async () => ({ loadPackage: notFetched, version: "314.0.7" }) })));
@@ -644,7 +644,7 @@ const ok = (line: string) => {
     context.postMessage = post;
     // convert() asks for it with the converter, and has waited for both before it goes on. That block runs in no
     // check here (the converter is a stand-in in them): its text is read, and tests/browser/e2e.ts fails a conversion in a
-    // browser that did not ask the CDN for the wheel (T367.2: tests/python-archive-check.ts runs the block,
+    // browser that did not ask the CDN for the wheel (T367.2: tests/contracts/python-archive-check.ts runs the block,
     // converter(), on a stand-in of Pyodide: the order of what it asks for and imports)
     const converts = fs.readFileSync(runtimeUrl("worker/convert.js"), "utf8");
     assert.match(converts, /await Promise\.all\(\[templates && templatePackage\(pyodide\),[^]*?\]\);\s*llama2_convert \?\?= pyodide\.pyimport\("llama2_convert"\);/,

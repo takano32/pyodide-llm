@@ -16,7 +16,7 @@
 # ggml_cpu_init(), which runs before any graph is computed, sets, where the switch is on, for the ten types of the
 # file's matrices and for Q8_0: activations of GGML_TYPE_F32, one row a call, and the function below. That function is
 # written for this: it widens the row with llama.cpp's own dequantize_row_<type> (the reading the converter's readers
-# are held to, to the bit: tests/fork_readers.py) and adds the products up: sixteen float32 lanes over a block of 256
+# are held to, to the bit: tests/lib/fork_readers.py) and adds the products up: sixteen float32 lanes over a block of 256
 # (the lanes are separate sums, so that the compiler can vectorize them without reordering any), then a float64 sum
 # of the blocks. A row is widened for every product with it: slower than llama.cpp as it is.
 # (The driver, tests/reference/reference_27b_fork.cpp, turns llama.cpp's repacking of Q4_K and Q8_0 weights off for this run,

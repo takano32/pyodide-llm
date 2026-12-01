@@ -10,10 +10,10 @@
 #     native NumPy (the int8 weights widened to float32 are 3 GB, past Pyodide), and the int8 weights on the kernels
 #     with 7-bit and 8-bit activations (tests/eval/perplexity.ts --file);
 #   - the software threads: the logits of a greedy run and of a prompt in blocks the same to the bit with 1, 2, 4 and
-#     8 threads, and after a thread that stops in the middle of its work (tests/threads-check.ts).
+#     8 threads, and after a thread that stops in the middle of its work (tests/runtime/threads-check.ts).
 #
 # T236: with an id of the list (bash tests/page/page_qwen35.sh hf-qwen3.5-0.8b), that entry as the page takes it instead of
-# the original's safetensors: the GGUF's weights with the original's vocabulary and config.json (tests/hf_fetch.py).
+# the original's safetensors: the GGUF's weights with the original's vocabulary and config.json (tests/lib/hf_fetch.py).
 # The float32 row is then the GGUF's values, as Q8_0 rounded them. T247's review: and with the entry's own options
 # (perplexity_prepare.py --entry), its BOS above all: <|im_start|>, where the converter's is <|endoftext|>. The rows of T229,
 # T236 and T247 before the review ran with <|endoftext|> in front of every window, a way the list's entries never run:
@@ -35,14 +35,14 @@ if [ -n "${RUNNER_TEMP:-}" ] && [ -d /mnt ]; then
   sudo mkdir -p "$dir" && sudo chown "$USER" "$dir"
 fi
 if [ -n "${1:-}" ]; then
-  model=$(python tests/hf_fetch.py "$1" "$dir" | tail -1)
+  model=$(python tests/lib/hf_fetch.py "$1" "$dir" | tail -1)
   what="the float32 of the list's $1"
 else
   python tests/reference/reference_qwen35.py "$dir" --only=fetch
   model="$dir"
   what="the float32 original"
 fi
-node tests/wikipedia.ts en "$dir/en.txt"
+node tests/lib/wikipedia.ts en "$dir/en.txt"
 if has float32; then
   python tests/eval/perplexity_prepare.py "$model" "$dir/float32" float32 ${1:+--entry "$1"} 2>&1 | tail -1 | cut -c1-200
   echo "qwen35: perplexity of $what, NumPy: $(python tests/eval/perplexity_native.py "$dir/float32" "$tokens" "$dir/en.txt")"
@@ -71,5 +71,5 @@ if has kernels; then
 fi
 if has threads; then
   echo "qwen35: the software threads"
-  node tests/threads-check.ts "$dir/int8" --rounds 1 --positions 32 $wide
+  node tests/runtime/threads-check.ts "$dir/int8" --rounds 1 --positions 32 $wide
 fi

@@ -119,7 +119,7 @@ for which, index in (("last", last_matrix), ("largest", largest)):
     assert placed.writes[1][0] + placed.writes[1][1] == ends[index], f"the scales of its {which} matrix do not end where the matrix ends"
     assert placed.writes[1][0] > 2 ** 32, f"the scales of its {which} matrix are written at {placed.writes[1][0]}: not past 2^32"
 # T363.2: Underdog Saluki 27B as the page will hold it, its matrices in the blocks of its GGUF, a type to a layer (the
-# form's "kinds"; tests/saluki_form.py has the real file's counts): 7.96 GB whose stacks are laid out a layer at a time.
+# form's "kinds"; tests/runtime/saluki_form.py has the real file's counts): 7.96 GB whose stacks are laid out a layer at a time.
 # The size the note counted, every place a Python integer, the layers of the stacks one after the other past 2^32, and
 # the last layer of a stack of more than 2^31 values where plain arithmetic puts it.
 import saluki_form

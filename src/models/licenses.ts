@@ -1,9 +1,9 @@
-// The license of every source of the list, as its model card names it (tests/models-check.ts holds the list to it),
+// The license of every source of the list, as its model card names it (tests/contracts/models-check.ts holds the list to it),
 // but where the owner chose the license that holds it over the card's words (T302: GPT-2 124M and Hermes 3).
 
 // Where each model comes from, and under which license (T87). A model of this site names its source with
 // `source`; one fetched from Hugging Face is its `hf.repo`. The page lists them from here, and
-// tests/models-check.ts fails when a model has no license, so a new model cannot be added without one.
+// tests/contracts/models-check.ts fails when a model has no license, so a new model cannot be added without one.
 const APACHE = "Apache License 2.0";
 const MIT = "MIT License";
 const LLAMA_32 = "Llama 3.2 Community License";
@@ -26,7 +26,7 @@ const MS_RESEARCH = "Microsoft Research License Terms";
 // T251: the cards of GPT-2's medium, large and XL: "License: Modified MIT License" (OpenAI's, github.com/openai/gpt-2).
 // T302 (the owner's choice of 2026-11-26): GPT-2 124M's card says "MIT License", but all four sizes are under the one
 // LICENSE of OpenAI's github.com/openai/gpt-2 (its title: "Modified MIT License"), so 124M and its GGUF say it too: a
-// name that is not its card's (nothing compares the list with the cards' words: tests/models-check.ts holds that every
+// name that is not its card's (nothing compares the list with the cards' words: tests/contracts/models-check.ts holds that every
 // source has a license, and that a GGUF's is its original's)
 const MODIFIED_MIT = "Modified MIT License";
 // T252: the cards of unsloth's copy and of bartowski's GGUF say llama3.1 (the license's own title: "Llama 3.1 Community
@@ -322,7 +322,7 @@ export const NOTICES: Partial<Record<string, string>> = { "google/gemma-3-270m-i
   "pfnet/plamo-3-610m-fin-instruct": PLAMO_NOTICE };
 // T649.3: where About's link of a license goes instead of the repository, for a license that asks for a copy of itself
 // to be given with the model (the PLaMo Community License's Article 4 (1)(i)): its English text in the repository, at
-// the revision the list pins (tests/models-check.ts holds them to the entries). T649.4: the line of the original (the
+// the revision the list pins (tests/contracts/models-check.ts holds them to the entries). T649.4: the line of the original (the
 // vocabulary's) and that of the GGUF (the weights') each link their own, the same text
 const PLAMO_LICENSE_PAGE = "https://plamo.preferredai.jp/info/plamo-community-license-en";
 export const LICENSE_TEXTS: Partial<Record<string, string>> = {

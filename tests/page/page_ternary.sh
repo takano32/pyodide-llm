@@ -18,15 +18,15 @@
 #               are held to the float32 file's to the bit here
 #   compare     the logits of the two dtypes on the same 256 tokens (tests/kernels/ternary-compare.ts)
 #   threads     the logits the same to the bit with 1, 2, 4 and 8 threads, and the tokens a second of each count, the
-#               two dtypes one after the other in one process (tests/threads-check.ts)
+#               two dtypes one after the other in one process (tests/runtime/threads-check.ts)
 set -euo pipefail
 id="${1:-hf-ternary-bonsai-1.7b}"
 language="${2:-en}"
 parts="${3:-convert ptq1_0 perplexity compare threads}"
 dir="${RUNNER_TEMP:-.tmp}/ternary"
 has() { [[ " $parts " == *" $1 "* ]]; }
-model=$(python tests/hf_fetch.py "$id" "$dir" | tail -1)
-node tests/wikipedia.ts "$language" "$dir/$language.txt"
+model=$(python tests/lib/hf_fetch.py "$id" "$dir" | tail -1)
+node tests/lib/wikipedia.ts "$language" "$dir/$language.txt"
 text="$dir/$language.txt"
 echo "ternary: $id, $(node -p 'require("os").cpus()[0].model') ($(uname -m)), Wikipedia ($language)"
 if has convert; then
@@ -98,5 +98,5 @@ if has compare; then
 fi
 if has threads; then
   echo "ternary: the software threads, the ternary dtype and then int8"
-  node tests/threads-check.ts "$dir/ternary" "$dir/int8" --rounds 3 --positions 32
+  node tests/runtime/threads-check.ts "$dir/ternary" "$dir/int8" --rounds 3 --positions 32
 fi

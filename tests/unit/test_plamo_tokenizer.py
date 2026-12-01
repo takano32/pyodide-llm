@@ -4,7 +4,7 @@ into pieces (and characters no piece begins with), the one of the least sum of r
 without a piece 10,000,000; of equal sums, the one whose first piece is the longest, then its second, and so on.
 
 The vocabulary is made up, of the shape of the real one (control pieces, the 256 byte pieces, pieces of four
-decimals and of 0). The real file is held to PLaMo's own tokenization_plamo.py by tests/plamo_tokenizer_check.py,
+decimals and of 0). The real file is held to PLaMo's own tokenization_plamo.py by tests/runtime/plamo_tokenizer_check.py,
 by hand.
 """
 import functools

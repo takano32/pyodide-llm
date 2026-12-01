@@ -26,7 +26,7 @@ const megabytes = (bytes: number) => `${Math.round(bytes / 1e6).toLocaleString("
  * itself (T364.3: one kept as its file has it, llama.cpp's blocks, whose size no ?bits= changes), or `converted`, the
  * bytes of a conversion's weights in its own dtype (`weights`: ternary for a ternary model, T230, four times that as
  * int8 where ?bits= asks for it; else int8). T643.17: the entry's words, not its note's (which says them for a visitor,
- * "int8 N MB", and tests/models-check.ts holds to them). undefined when none says (a file of the visitor's).
+ * "int8 N MB", and tests/contracts/models-check.ts holds to them). undefined when none says (a file of the visitor's).
  * T525, keeps: whether this visit can keep a conversion where the worker reads a table of every layer's inputs from
  * (kept/opfs.ts's opfsOpens()); where it cannot, the memory holds that table too (`table`, which `loaded` leaves out) */
 export function modelBytes(entry: Weighed, keeps = true): number | undefined {

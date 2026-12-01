@@ -9,7 +9,7 @@ import { int8Bytes } from "./memory.ts";
 // An entry of the list (src/models.ts, which exports this type): an id, a name and a note (the note of the list: the
 // window adds the devices it is for; T643.17: words for a visitor, which nothing reads: what the page reads are the
 // entry's own words, japanese: it writes Japanese, the list's order; thinks: it thinks before it answers, the budget
-// of a thought; converted: below, which tests/models-check.ts holds the note to), the group it is listed in (none: "site"), and what the worker is handed of it
+// of a thought; converted: below, which tests/contracts/models-check.ts holds the note to), the group it is listed in (none: "site"), and what the worker is handed of it
 // (src/page/address.ts weighs it into the worker's Listed, src/runtime/contracts/messages.ts): a model of this site
 // (source: the repository it was built from, checkpoint, tokenizer and bytes), or one of Hugging Face converted in the
 // page (hf, original: the repository whose model it is, download, conversion, shares, weights: the dtype it keeps where
@@ -284,7 +284,7 @@ export const ternaryBonsai = (size: string, revisions: Revisions, download: numb
 /** T286: Prism ML's 1-bit Bonsai (1.7B ...), every weight -1 or +1 times a scale of its 128: a Q1_0 GGUF
  * (convert/readers.py's q1_0, T286.1), which the binary dtype holds as it is (T634.2: one bit a weight, Q1_0's 18
  * bytes a group of 128; the ternary dtype before, twice that). The rest as the ternary ones' above,
- * from its own -unpacked original. The card says English alone; `japanese` is for a size that answered tests/answers.ts's
+ * from its own -unpacked original. The card says English alone; `japanese` is for a size that answered tests/runtime/answers.ts's
  * Japanese questions in Japanese without breaking (T539: the 4B, T286.3). The 1.7B's Japanese answers looped and
  * named mountains that are not there (T286.2) */
 export const binaryBonsai = (size: string, revisions: Revisions, download: number, sizes: string, converted: number,
@@ -325,7 +325,7 @@ type PlamoQuantization = keyof typeof PLAMO_BITS;
  * is the request of its chat template, the BOS (1) in front, which engine/pfml.py's pfml_tokens() puts together
  * (T669: the text read literally, the source's language the model's to tell); greedy, as every example of its card
  * translates (do_sample=False, temperature 0). download: the GGUF's bytes; loaded: the checkpoint's
- * (tests/quant_sizes.py). Its prompt is English, which the page's default (Japanese ⇄ English) translates into Japanese.
+ * (tests/runtime/quant_sizes.py). Its prompt is English, which the page's default (Japanese ⇄ English) translates into Japanese.
  * T671 (the owner's, 2026-11-26: the smaller quantizations too): another of PFN's GGUFs of the same revision, an entry
  * of its own (as Shisa V2.1c LFM2 350M's 4-bit: its name ends in "(2-bit)" and its id in "-q2", its note says the bits;
  * Q4_K_M's are as they were). Q2_K's

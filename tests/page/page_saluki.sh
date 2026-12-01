@@ -180,7 +180,7 @@ if has speed; then
 fi
 if has starts; then
   language=${STARTS_TEXT:-en}
-  node tests/wikipedia.ts "$language" "$work/starts.txt"
+  node tests/lib/wikipedia.ts "$language" "$work/starts.txt"
   # shellcheck disable=SC2086
   node tests/page/page-27b.ts "$work/page" starts "$work/starts.txt" $as --heads "${HEADS:-248045,248044,none}" --positions "${STARTS_POSITIONS:-128}" ${ANYWAY:+--anyway} || status=1
 fi

@@ -1,6 +1,6 @@
 // tests/checks/names.ts (T350; a file of its own from T368.8): the names of a module, read off its syntax tree.
 //
-//   namesOf(source)   source: JavaScript (a .ts file with its types blanked: tests/untyped.ts)
+//   namesOf(source)   source: JavaScript (a .ts file with its types blanked: tests/lib/untyped.ts)
 //
 // What reads it: the rule of tests/types.ts (a name a file of the runtime uses and neither declares nor imports is one
 // of the worker's ambient names), and the checks of what the modules keep to their owners (worker-modules-check.ts,
@@ -124,7 +124,7 @@ export function namesOf(source: string) {
       case "BreakStatement": case "ContinueStatement": case "MetaProperty": case "ImportDeclaration":
         return;
       case "ExportNamedDeclaration":
-        // (T349: `export { a, b };` uses the file's own a and b, tests/forward-modules-check.ts)
+        // (T349: `export { a, b };` uses the file's own a and b, tests/contracts/forward-modules-check.ts)
         if (!node.declaration && !node.source) return node.specifiers.forEach((specifier: any) => walk(specifier.local));
         assert.ok(node.declaration, "an export from another file: this check knows `export const`, `export function` and `export { a }`");
         return walk(node.declaration);

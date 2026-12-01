@@ -7,8 +7,8 @@
 //
 //   node tests/browser/switch-in-browser.ts [chromium|firefox|webkit]
 import * as playwright from "playwright-core";
-import { serving } from "../serving.ts";
-import { closed, leave } from "../leave.ts";
+import { serving } from "../lib/serving.ts";
+import { closed, leave } from "../lib/leave.ts";
 
 const [engine = "chromium"] = process.argv.slice(2);
 const CONVERTED = "hf-smollm2-135m-instruct", SMALL = "stories260K";

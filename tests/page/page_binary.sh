@@ -15,7 +15,7 @@ set -euo pipefail
 id="${1:-hf-bonsai-1.7b}"
 positions="${2:-64}"
 dir="${RUNNER_TEMP:-.tmp}/binary"
-model=$(python tests/hf_fetch.py "$id" "$dir" | tail -1)
+model=$(python tests/lib/hf_fetch.py "$id" "$dir" | tail -1)
 echo "binary: $id, $(node -p 'require("os").cpus()[0].model') ($(uname -m)); $(df -h "$dir" | tail -1)"
 for dtype in ternary binary; do
   echo "binary: the conversion to $dtype in Pyodide"

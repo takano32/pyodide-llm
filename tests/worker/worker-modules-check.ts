@@ -28,12 +28,12 @@ import assert from "node:assert/strict";
 import { parse } from "@babel/parser";
 import { treeOf, python } from "../tree.ts";
 import { workerScripts } from "./worker-source.ts";
-import { contract, differing, givenTo, handedTo, posted as postedBy, readOff, returnedBy, tabled, takenBy, treeOf as syntaxOf, walk } from "../contracts.ts";
+import { contract, differing, givenTo, handedTo, posted as postedBy, readOff, returnedBy, tabled, takenBy, treeOf as syntaxOf, walk } from "../contracts/contracts.ts";
 import fs from "node:fs";
 import { namesOf } from "../checks/names.ts";
-import { untyped } from "../untyped.ts";
+import { untyped } from "../lib/untyped.ts";
 
-// (T368.3: each file as the JavaScript it is once its types are blanked, tests/untyped.ts: a type's name is no name used)
+// (T368.3: each file as the JavaScript it is once its types are blanked, tests/lib/untyped.ts: a type's name is no name used)
 const plain = (url: URL) => untyped(fs.readFileSync(url, "utf8"), url.pathname);
 // (a module of the folder that the window does not reach, and a ring: workerScripts() throws)
 const files = new Map(workerScripts().map(({ name, url }) => [name, namesOf(plain(url))]));

@@ -1,5 +1,5 @@
 // tests/checks/dist-same-check.ts (T368.1): tests/checks/dist-same.ts on made-up builds, and the two small tools the types stand on
-// (tests/untyped.ts, tests/types.ts's rule and count), on made-up texts. Node alone, under a second.
+// (tests/lib/untyped.ts, tests/types.ts's rule and count), on made-up texts. Node alone, under a second.
 //
 // dist-same: two builds of one code are "the same code" whatever their hashes and region lines, and anything else is
 // said: one character, a comment that moved, a parenthesis, a file more or less, a built file's bytes, a served file.
@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { DiffRow } from "./dist-same.ts";
 import { compared, report, unhashed } from "./dist-same.ts";
-import { typed, untyped } from "../untyped.ts";
+import { typed, untyped } from "../lib/untyped.ts";
 import { AMBIENT, ambient, anys, capped, lookedAway, typeOnlyImports } from "../types.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -123,7 +123,7 @@ differs("an empty line more at the end", { "_astro/helper.GGGG-GG_.js": `${HELPE
 }
 console.log("dist-same-check: two builds of one code are the same code; 11 differences, a file more, a file less and a chunk renamed are each said");
 
-// ---- tests/untyped.ts: a .ts text with its types blanked, the same length and lines; a .js text as it is
+// ---- tests/lib/untyped.ts: a .ts text with its types blanked, the same length and lines; a .js text as it is
 {
   const ts = 'import type { Q } from "../q.ts";\nimport { a, type B } from "../x.ts";\ntype Job = Iterable<number>;\nexport function f(job: Job, n?: number): void {\n  return (job as any)!;\n}\n';
   const js = untyped(ts, "forward/x.ts");

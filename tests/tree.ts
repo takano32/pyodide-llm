@@ -4,7 +4,7 @@
 // everything in public/, one with the Python in src/python/ and one with the runtime in src/runtime/ alike, and a move
 // of the files needs no line here.
 //
-// A tree is this working tree or another commit's (tests/other-tree.ts's folder: searched under its own root). Its
+// A tree is this working tree or another commit's (tests/lib/other-tree.ts's folder: searched under its own root). Its
 // files are asked for by what they are, a kind and a name under it:
 //
 //   runtime   the JavaScript a browser runs ("forward.js", "worker/conduct.js", "benchmark/gpu.js")

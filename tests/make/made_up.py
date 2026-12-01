@@ -1,5 +1,5 @@
 # Made-up models for the tests and their tools, in one place (T357.2). Nothing here reads pytest or conftest.py, so that a
-# tool (tests/make_*.py, tests/plan_facts.py) and a Pyodide (tests/gpu/gpu-check.ts, tests/forward-check.ts) import it as
+# tool (tests/make_*.py, tests/lib/plan_facts.py) and a Pyodide (tests/gpu/gpu-check.ts, tests/runtime/forward-check.ts) import it as
 # it is: whoever imports it has put the engine's Python on sys.path first (tests/tree.py's python_folder()).
 #
 # The file of the engine: one maker, checkpoint(), which lays a model out by the engine's own rows (engine/layout.py)

@@ -19,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
-import { untyped } from "../untyped.ts";
+import { untyped } from "../lib/untyped.ts";
 
 const SKIP = new Set(["loc", "start", "end", "range", "extra", "leadingComments", "trailingComments", "innerComments"]);
 const children = (node: any): any[] => Object.entries(node).filter(([key]) => !SKIP.has(key)).flatMap(([, value]) => (Array.isArray(value) ? value : [value]))

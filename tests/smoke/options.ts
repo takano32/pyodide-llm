@@ -212,7 +212,7 @@ f"T178: llm-jp-3 150M wrote {len(written)} texts at a low temperature and top-p,
 }
 // T257: a sentencepiece BPE model written out as a tokenizer.json (a Gemma's, without the dummy prefix, and a Llama
 // tokenizer's, with it), through the converter and the engine inside Pyodide: the ids are the definition's, and the
-// ones pytest holds a 64-bit Python and the tokenizers library to (tests/spelled_bpe_cases.py's number)
+// ones pytest holds a 64-bit Python and the tokenizers library to (tests/lib/spelled_bpe_cases.py's number)
 console.log(pyodide.runPython(`
 import json, llama2_convert, llm, spelled_bpe_cases as spelled
 import convert.tokenizer

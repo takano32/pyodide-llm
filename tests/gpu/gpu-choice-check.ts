@@ -244,10 +244,10 @@ const started = [{ count: 16, ms: 48 }, { count: 64, ms: 72 }];
     assert.deepEqual([...heldFloats(Float64Array.of(8, 2.5), Float64Array.of(8, Infinity))], [8, 2.5], "an infinity: the nearest");
   }
 }
-// T225's review: tests/rounding.ts's rewriting of a shader's text for a device that rounds a float32 to a float16 another
-// way (the arithmetic is held by tests/rounding-check.ts on Dawn: every key and value must come out as the rounding asked)
+// T225's review: tests/runtime/rounding.ts's rewriting of a shader's text for a device that rounds a float32 to a float16 another
+// way (the arithmetic is held by tests/runtime/rounding-check.ts on Dawn: every key and value must come out as the rounding asked)
 {
-  const { rounded } = await import("../rounding.ts");
+  const { rounded } = await import("../runtime/rounding.ts");
   const keys = "keys[row] = pack2x16float(key);\nlet back = unpack2x16float(h);";
   assert.equal(rounded(keys, ""), keys);
   assert.equal(rounded(keys, "nearest"), keys);

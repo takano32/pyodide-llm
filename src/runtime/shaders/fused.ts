@@ -220,7 +220,7 @@ fn main(@builtin(local_invocation_index) t: u32) {
 // text sums by them), the thread's number (thread_id), and the workgroup's first row (row_base), after leaving where
 // the dispatch's workgroups go past the rows. The text of this part's fusedMatVec and of matvec.ts's mulMatVec (the
 // MMVQ form alone since T624.2), which go on from row_base each its own way; "@compute @workgroup_size(WG_SIZE)"
-// stands before it in both (a maker of WGSL is known by that line in its own source: tests/shader-makers.ts). params
+// stands before it in both (a maker of WGSL is known by that line in its own source: tests/lib/shader-makers.ts). params
 // is either one's uniform (rows)
 const mulMatVecMain = (subgroups: boolean): string => /* wgsl */ `fn main(
     @builtin(local_invocation_id) local_id: vec3<u32>,

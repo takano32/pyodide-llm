@@ -5,7 +5,7 @@
 //
 // For a step that is to change no code (types added, a file renamed .ts, lines moved by a formatter): each file of the
 // working tree against the same file of the other commit, statement by statement, with the types blanked
-// (tests/untyped.ts). tests/checks/dist-same.ts says the same of two builds, and a bundler prints some differences away
+// (tests/lib/untyped.ts). tests/checks/dist-same.ts says the same of two builds, and a bundler prints some differences away
 // before it can: a shorthand property opened ({ ms } to { ms: ms }), 1e-3 written .001, a string's quotes. Here those
 // are differences. What is held:
 //   - every statement's tree, with each string's and each number's text as it is written (raw), a template's raw and
@@ -22,7 +22,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "@babel/parser";
-import { typed, untyped } from "../untyped.ts";
+import { typed, untyped } from "../lib/untyped.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const PLACES = new Set(["loc", "start", "end", "range", "leadingComments", "trailingComments", "innerComments"]);

@@ -1,7 +1,7 @@
-# tests/conducting.py (T374.4): what the tools that convert a model answer the conduct of a conversion with. Alone
-# first: each answerer with files of a temporary folder (and stand-ins for tests/fetching.py: no network), the loop
+# tests/lib/conducting.py (T374.4): what the tools that convert a model answer the conduct of a conversion with. Alone
+# first: each answerer with files of a temporary folder (and stand-ins for tests/lib/fetching.py: no network), the loop
 # with a stand-in for the conduct that plays a list of requests. Then with the real conduct and the real converter, on
-# real files of every kind of source, against a conversion with no conduct in it (tests/conduct_hub.py's direct()).
+# real files of every kind of source, against a conversion with no conduct in it (tests/lib/conduct_hub.py's direct()).
 import json
 import urllib.error
 from pathlib import Path
@@ -182,7 +182,7 @@ def test_without_its_weights_a_conversion_is_what_the_first_stream_brings(tmp_pa
     assert seen["answers"] == [None] and streamed == [] and conversion.fed == [] and seen["closed"]
 
 
-# ---- the files of a repository, with a stand-in for tests/fetching.py
+# ---- the files of a repository, with a stand-in for tests/lib/fetching.py
 def refused(code):
     return urllib.error.HTTPError("https://huggingface.co/x", code, "refused", {}, None)
 
@@ -335,7 +335,7 @@ ALPACA = "{% for message in messages %}### Instruction:\n{{ message['content'] }
 
 
 def sources(tmp_path):
-    """{a kind of source: what tests/hf_fetch.py would print for it}: real files of a made-up Llama."""
+    """{a kind of source: what tests/lib/hf_fetch.py would print for it}: real files of a made-up Llama."""
     tensors, config, gguf, vocabulary = a_model()
     names = list(tensors)
     shards = {"model-00001-of-00002.safetensors": names[len(names) // 2:], "model-00002-of-00002.safetensors": names[:len(names) // 2]}
@@ -453,7 +453,7 @@ def test_the_heads_of_a_repository_are_all_a_conversion_without_weights_needs(tm
     assert len(asked) == 2 and len(whole) == 3
 
 
-# ---- tests/hf_fetch.py: the files a conduct asks for, and none of the weights read
+# ---- tests/lib/hf_fetch.py: the files a conduct asks for, and none of the weights read
 def test_hf_fetch_takes_what_the_conduct_asks_for_and_reads_none_of_the_weights(tmp_path):
     """A repository whose files are in the folder already (nothing is fetched: a file that is there is not asked for),
     with a model.safetensors cut off after its header: the conduct is answered as far as the weights' stream and no

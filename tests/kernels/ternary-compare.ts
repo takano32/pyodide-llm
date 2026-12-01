@@ -16,7 +16,7 @@
 // For CI (the 1.7B is 0.5 GB and 1.9 GB): tests/page/page_ternary.sh runs it.
 import fs from "node:fs";
 import path from "node:path";
-import { pyodideWithEngine } from "../engine.ts";
+import { pyodideWithEngine } from "../lib/engine.ts";
 
 const [ternary, int8, textFile, count = "256"] = process.argv.slice(2);
 const { pyodide: py } = await pyodideWithEngine();
