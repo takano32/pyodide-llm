@@ -12,7 +12,7 @@
 //
 // What this does not see, since it takes the imports out: a module that uses a name it does not import (a global here,
 // a ReferenceError in a browser) and the wait for the modules at the head of worker.js. The type check says the names
-// (tests/types.ts: tsc, and its rule for the ambient ones); the wait is seen by the browsers alone (tests/e2e.ts).
+// (tests/types.ts: tsc, and its rule for the ambient ones); the wait is seen by the browsers alone (tests/browser/e2e.ts).
 // What it does see and says: an import of a name the other file does not export, a module of the folder that the worker
 // does not ask for (or one it asks for that is not there), an import in a form tests/imports.ts does not know.
 import fs from "node:fs";

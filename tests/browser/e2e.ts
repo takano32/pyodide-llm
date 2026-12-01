@@ -2,7 +2,7 @@
 // ready, runs the default prompt, and checks that text streams in and that the page itself never scrolls. The page
 // must be cross-origin isolated too (T662), but where the query says coi=off or tests/unisolated.ts knows the pair.
 //
-//   npm run build && node tests/e2e.ts [model id] [chromium|firefox|webkit|msedge|chrome] [url of a deployed site]
+//   npm run build && node tests/browser/e2e.ts [model id] [chromium|firefox|webkit|msedge|chrome] [url of a deployed site]
 //
 // msedge and chrome are the browsers installed on the machine (Playwright calls them channels of chromium).
 //
@@ -70,10 +70,10 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
-import { DEFAULT_MODEL, MODELS } from "../src/models.ts";
-import { closed, leave, scratch } from "./leave.ts";
-import { serving } from "./serving.ts";
-import { unisolated } from "./unisolated.ts";
+import { DEFAULT_MODEL, MODELS } from "../../src/models.ts";
+import { closed, leave, scratch } from "../leave.ts";
+import { serving } from "../serving.ts";
+import { unisolated } from "../unisolated.ts";
 
 const [model = "stories260K", engine = "chromium", deployed] = process.argv.slice(2);
 // an id the list does not have opens the page's default model, and the run passed on it (T144: models.yml with a
@@ -116,7 +116,7 @@ const expected = {
 let server;
 let url = deployed;
 // T441: while E2E_OFFLINE's visit is offline, this tool's own server ends every connection without an answer as well:
-// Playwright's Firefox goes on reaching localhost when it is told it is offline (tests/updated-in-browser.ts's offlineNow())
+// Playwright's Firefox goes on reaching localhost when it is told it is offline (tests/browser/updated-in-browser.ts's offlineNow())
 let serverOffline = false;
 if (!url) {
   // plain static files and no special headers, like GitHub Pages (T391.6: tests/serving.ts)
@@ -342,7 +342,7 @@ const acrossReload = async (wait) => {
 const idle = () => acrossReload(() => page.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 0 }));
 await idle();
 if (opens) {
-  const repository = fileURLToPath(new URL("../", import.meta.url));  // (T498: a path on Windows and with spaces too)
+  const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
   let chosen = [`${repository}stories260K.bin`, `${repository}tok512.bin`];
   if (model === "hf") {
     const directory = scratch("hf-fixture-");

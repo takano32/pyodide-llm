@@ -1,21 +1,21 @@
-// tests/wide-in-browser.ts (T506): what a browser does when a worker of the site asks it for a large WebAssembly memory,
+// tests/browser/wide-in-browser.ts (T506): what a browser does when a worker of the site asks it for a large WebAssembly memory,
 // as the model's worker does for a model past 4 GiB (worker/weights.ts: one memory with the whole checkpoint as its
 // first size, 64-bit, shared where the page is isolated, then written from end to end as the weights come).
 //
-//   node tests/wide-in-browser.ts [--site <url of a deployed site>] [--only <a word of the probes' names>] [browser ...]
+//   node tests/browser/wide-in-browser.ts [--site <url of a deployed site>] [--only <a word of the probes' names>] [browser ...]
 //
 // Each probe runs in a page of its own (a probe may take the page's process down: that is its answer) and in a worker
 // (a blob's, under the site's isolation: the first visit reloads once for coi.js). A line a probe: what the memory was,
 // the milliseconds of each step, and how it ended: "made", "filled", an exception's words, "the page crashed", or
 // "no answer in N s" (the worker hangs). On a CI runner (WebKit does not run on the development machine):
 //
-//   node tests/ci.ts run tests.yml only_extra=true extra="npm ci && bash tests/apt-timeouts.sh && npx playwright-core install --with-deps webkit chromium && node tests/wide-in-browser.ts webkit chromium" --grep "^wide" --ref <branch>
+//   node tests/ci.ts run tests.yml only_extra=true extra="npm ci && bash tests/apt-timeouts.sh && npx playwright-core install --with-deps webkit chromium && node tests/browser/wide-in-browser.ts webkit chromium" --grep "^wide" --ref <branch>
 //
 // The default site is the deployed one (the probes need only its origin and its service worker). Mind the memory: the
 // probes that fill write up to 8 GiB.
 import os from "node:os";
 import * as playwright from "playwright-core";
-import { closed, leave } from "./leave.ts";
+import { closed, leave } from "../leave.ts";
 
 const args = process.argv.slice(2);
 const option = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : undefined);

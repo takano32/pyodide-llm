@@ -1,6 +1,6 @@
 // tests/markdown-check.ts (T556): what src/page/markdown.ts makes of an answer's Markdown with the latest marked, as the
 // page takes it (the latest version on jsDelivr, bundled there as one module), before DOMPurify. Node has no DOM, so
-// DOMPurify and the drawing are tests/markdown-in-browser.ts's.
+// DOMPurify and the drawing are tests/browser/markdown-in-browser.ts's.
 //
 //   node tests/markdown-check.ts        (fetches marked's latest version from jsDelivr: about a second)
 //

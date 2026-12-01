@@ -5,10 +5,10 @@
 // thrown away). On this tree's dist/ (npm run build first), with the site's smallest model and a small GGUF of the list
 // (SmolLM2 135M Instruct, 145 MB from huggingface.co each time: a new profile keeps nothing).
 //
-//   node tests/switch-in-browser.ts [chromium|firefox|webkit]
+//   node tests/browser/switch-in-browser.ts [chromium|firefox|webkit]
 import * as playwright from "playwright-core";
-import { serving } from "./serving.ts";
-import { closed, leave } from "./leave.ts";
+import { serving } from "../serving.ts";
+import { closed, leave } from "../leave.ts";
 
 const [engine = "chromium"] = process.argv.slice(2);
 const CONVERTED = "hf-smollm2-135m-instruct", SMALL = "stories260K";

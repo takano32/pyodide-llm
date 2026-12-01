@@ -68,7 +68,7 @@ jobs:
             for setting in $order; do
               echo "round $round, $setting"
               # to a file first: a pipe that closes early would end e2e.ts before it records the run
-              E2E_QUERY="$setting" node tests/e2e.ts "${{ matrix.model }}" chromium "$SITE" > run.log 2>&1 || true
+              E2E_QUERY="$setting" node tests/browser/e2e.ts "${{ matrix.model }}" chromium "$SITE" > run.log 2>&1 || true
               head -2 run.log
             done
           done

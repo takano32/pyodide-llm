@@ -21,7 +21,7 @@
 //   - that the modules link in Node, and that the receiver worker.ts sets as it loads answers.
 // The ring of imports and a file of worker/ that nothing reaches are tests/worker-source.ts's (workerScripts() throws:
 // the build links a ring without a word).
-// What it does not see: a browser's own way with a module worker's first message (the browsers do: tests/e2e.ts), and
+// What it does not see: a browser's own way with a module worker's first message (the browsers do: tests/browser/e2e.ts), and
 // an await before the receiver is set (the import below waits for the module whole: tests/worker-check.ts's one
 // script cannot hold a top-level await, and falls).
 import assert from "node:assert/strict";

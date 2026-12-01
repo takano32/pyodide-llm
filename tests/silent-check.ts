@@ -280,7 +280,7 @@ for (const [file, lines] of Object.entries(SAID)) {
 }
 for (const name of sourcesOf(root).filter((name) => name.startsWith("src/runtime/"))) {
   const text = fs.readFileSync(path.join(root, name), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  assert.ok(!/console\.error\(/.test(text), `${name} writes with console.error: the tests of a real browser fail on a line of it (tests/e2e.ts). console.warn says a failure something stood in for`);
+  assert.ok(!/console\.error\(/.test(text), `${name} writes with console.error: the tests of a real browser fail on a line of it (tests/browser/e2e.ts). console.warn says a failure something stood in for`);
 }
 console.log(`silent-check: ${saying} catches tell the console what failed and what stood in for it; no file of the runtime writes with console.error`);
 console.log("silent-check: ok");

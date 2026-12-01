@@ -1,4 +1,4 @@
-// kernels-browser/core.ts (T742): inPage split from tests/kernels-in-browser.ts.
+// kernels-browser/core.ts (T742): inPage split from tests/browser/kernels-in-browser.ts.
 export async function inPage({ plain, relaxed }) {
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const memory = new WebAssembly.Memory({ initial: 128 });

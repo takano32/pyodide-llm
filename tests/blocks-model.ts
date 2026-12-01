@@ -1,5 +1,5 @@
 // blocks-model.ts (T363.4): what the kernels of kernels/blocks.ts must give, written out value by value. One function
-// with nothing outside it, so that tests/kernels-in-browser.ts can hand its text to a page: tests/blocks-check.ts
+// with nothing outside it, so that tests/browser/kernels-in-browser.ts can hand its text to a page: tests/blocks-check.ts
 // and that check call the same model.
 //
 // The blocks are read here a second time, weight by weight, from the forms src/python/convert/superblocks.py

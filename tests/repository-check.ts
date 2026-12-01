@@ -10,7 +10,7 @@
 // safetensors before any GGUF, a named file before both, the sentence of a repository with nothing to open (whole),
 // what is asked of huggingface.co and what becomes of an answer that is none, the address a file may be named in,
 // and the name a conversion is kept under (src/runtime/kept.ts).
-// Not seen here: a browser (the sheet, the URL, the Service Worker: tests/e2e.ts with hf:<owner>/<repository>), and
+// Not seen here: a browser (the sheet, the URL, the Service Worker: tests/browser/e2e.ts with hf:<owner>/<repository>), and
 // whether huggingface.co lets a page read its list (CORS).
 import assert from "node:assert/strict";
 import fs from "node:fs";

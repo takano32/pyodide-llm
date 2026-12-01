@@ -1,4 +1,4 @@
-// The JSON lines tests/e2e.ts appends (E2E_RESULTS) as one Markdown table, for the summary of a CI job (T82).
+// The JSON lines tests/browser/e2e.ts appends (E2E_RESULTS) as one Markdown table, for the summary of a CI job (T82).
 // Every row says under which conditions its number was measured: the browser and its version, and the backend
 // line of the page (which kernels ran). A number whose conditions are unclear is worth nothing.
 //

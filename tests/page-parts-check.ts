@@ -20,7 +20,7 @@
 //
 // What these are still bound to: model.ts to src/models.ts (its DEFAULT_MODEL is what a visit starts with);
 // opening.ts to `location` and `localStorage` (stand-ins here). What the page draws of all this is the browsers' to
-// see (tests/e2e.ts, tests/bench/bench-check.ts).
+// see (tests/browser/e2e.ts, tests/bench/bench-check.ts).
 //
 //   node tests/page-parts-check.ts        (Node only, about a second)
 import { fresh as made } from "./fresh.ts";

@@ -24,7 +24,7 @@
 //      model as it loads; and the one object the parts shared (`page`, of state.ts) is not back.
 // The types come off with esbuild (with Node's own stripTypeScriptTypes for 3., which renames nothing) and the parser
 // is @babel/parser; npm ci installs both for Astro.
-// What it does not see: what the page does (tests/e2e.ts, in CI's browsers).
+// What it does not see: what the page does (tests/browser/e2e.ts, in CI's browsers).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

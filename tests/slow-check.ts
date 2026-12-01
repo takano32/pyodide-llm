@@ -6,7 +6,7 @@
 //                             [--queue <lane|fair|fifo>] [--buffer <bytes>] [--dist <folder>]
 //
 //   --dist  a site built on this machine (npm run build: dist), served by tests/serving.ts as plain HTTP through the
-//           same paced line, in place of the deployed one: a branch's (T538: tests/slow_in_browser.sh builds two)
+//           same paced line, in place of the deployed one: a branch's (T538: tests/browser/slow_in_browser.sh builds two)
 //
 //   slow   the whole line at --rate (default 50000: 0.4 Mbps). Pyodide's 9 MB take minutes; the load must end
 //          ready, without falling back to no service worker (before T118 a step was given up after 60 to 90
@@ -35,7 +35,7 @@ import { serving } from "./serving.ts";
 const args = process.argv.slice(2);
 const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
 const [scenario = "slow", deployed = "https://takano32.github.io/pyodide-llm/"] = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
-// T538: --dist <folder> serves a site built on this machine (a branch's: tests/slow_in_browser.sh) instead of the deployed one
+// T538: --dist <folder> serves a site built on this machine (a branch's: tests/browser/slow_in_browser.sh) instead of the deployed one
 const served = option("--dist") ? await serving(option("--dist")) : undefined;
 const site = served?.url ?? deployed;
 const rate = Number(option("--rate", 50000)), model = option("--model", "stories260K");

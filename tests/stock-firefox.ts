@@ -1,4 +1,4 @@
-// The same check as tests/e2e.ts, in the Firefox that is installed on the machine, driven by Selenium and
+// The same check as tests/browser/e2e.ts, in the Firefox that is installed on the machine, driven by Selenium and
 // geckodriver instead of Playwright. Playwright can only drive its own patched Firefox, and it drives it through the
 // debugger, which makes SpiderMonkey compile WebAssembly for debugging: baseline only, 13 to 17 times slower than
 // Chromium even on a bare SIMD loop with nothing of Pyodide (T59). Marionette, which geckodriver talks to, does not.
@@ -43,7 +43,7 @@ try {
     isolated: self.crossOriginIsolated }`);
   if (result.error) failures.push(`the page reported: ${result.error}`);
   if (!/tok\/s/.test(result.meta)) failures.push("no speed line under the answer");
-  // T662's review: as tests/e2e.ts fails a page that is not cross-origin isolated (one thread: the speed this run is for is not Firefox's)
+  // T662's review: as tests/browser/e2e.ts fails a page that is not cross-origin isolated (one thread: the speed this run is for is not Firefox's)
   const notIsolated = unisolated({ isolated: result.isolated, os: `${os.platform()} ${os.arch()}`, engine: "stock-firefox", visited });
   if (notIsolated) failures.push(notIsolated);
   if (expected[model] && !result.text.startsWith(expected[model])) failures.push(`unexpected text: ${result.text.slice(0, 120)}`);
@@ -51,13 +51,13 @@ try {
   console.log(`status: ${result.status}`);
   console.log(result.text.slice(0, 160).replace(/\n/g, " / "));
 } finally {
-  // T145: given up on after 15 s, as tests/e2e.ts gives up on browser.close() (T141): the verdict is known by then
+  // T145: given up on after 15 s, as tests/browser/e2e.ts gives up on browser.close() (T141): the verdict is known by then
   await closed(() => driver.quit());
 }
 if (failures.length) {
   console.error("FAILED\n- " + failures.join("\n- "));
   await leave(1);
 }
-// T141: end here, as tests/e2e.ts does: what the browser leaves behind must not keep the job waiting
+// T141: end here, as tests/browser/e2e.ts does: what the browser leaves behind must not keep the job waiting
 console.log("ok");
 await leave(0);

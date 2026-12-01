@@ -1,9 +1,9 @@
-// tests/blocks-in-browser.ts (T364.3, T502): a small model of llama.cpp's blocks opened by the built page in a real
+// tests/browser/blocks-in-browser.ts (T364.3, T502): a small model of llama.cpp's blocks opened by the built page in a real
 // browser, as an entry of the list that keeps its GGUF's blocks is opened (Underdog Saluki 27B's, which is 7.9 GB and
 // runs in CI alone): the bundled worker converts the GGUF with its blocks kept, fetches the kernels of the blocks from
 // _astro/, answers, says "llama.cpp's blocks" in the status line, and (a second visit) loads what it kept.
 //
-//   npm run build && node tests/blocks-in-browser.ts [chromium|chrome|msedge|firefox|webkit] [a visit's name ...]
+//   npm run build && node tests/browser/blocks-in-browser.ts [chromium|chrome|msedge|firefox|webkit] [a visit's name ...]
 //
 // The model is the unit tests' (tests/unit/test_kept.py's Model: ten types of blocks by the layer, three value heads to a
 // key head, a vocabulary of w0..w39), written by tests/reference/reference_saluki_numpy.py made-up; PYTHON names the Python that
@@ -39,8 +39,8 @@ import { fileURLToPath } from "node:url";
 // (Chromium: the requests a service worker makes are routed too, which coi.js's fetches of huggingface.co are)
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= "1";
 const playwright = await import("playwright-core");
-const { leave } = await import("./leave.ts");
-const { serving } = await import("./serving.ts");
+const { leave } = await import("../leave.ts");
+const { serving } = await import("../serving.ts");
 
 const VISITS = {
   isolated: { query: "", line: /^SIMD kernels, llama\.cpp's blocks, relaxed SIMD$/, kernels: true },
@@ -56,7 +56,7 @@ const [engine = "chromium", ...asked] = process.argv.slice(2);
 const names = asked.length ? asked : Object.keys(VISITS);
 for (const name of names) if (!VISITS[name]) { console.error(`no visit called ${name}: ${Object.keys(VISITS).join(", ")}`); process.exit(2); }
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const work = path.join(root, ".tmp", "blocks-in-browser");
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(work, { recursive: true });

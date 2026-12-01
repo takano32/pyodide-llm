@@ -32,7 +32,7 @@ LFM2 の畳み込みや Qwen3.5 の linear のような層のとき。Python は
 
 ### カーネル・仕事の種類を足す
 
-wasm のカーネルと段の仕事のとき。静的データを置けない、relaxed SIMD は別ファイル、`WORK` の最後に 1 行、**`tests/kernels-in-browser.ts` に足す**、ctypes の署名は `kernel_signatures.py` が見る。**塊の型（`BLOCKS`）を足すなら、型の番号で分ける並びが 4 か所（`rowsOf`・`tileOf`・`matmul_sbw_tile`・`sb_row`）で、1 行忘れるとその型は何も書かない**（`blocks-check` が落とす）。全文は [docs/notes/adding/kernel.md](../notes/adding/kernel.md)。
+wasm のカーネルと段の仕事のとき。静的データを置けない、relaxed SIMD は別ファイル、`WORK` の最後に 1 行、**`tests/browser/kernels-in-browser.ts` に足す**、ctypes の署名は `kernel_signatures.py` が見る。**塊の型（`BLOCKS`）を足すなら、型の番号で分ける並びが 4 か所（`rowsOf`・`tileOf`・`matmul_sbw_tile`・`sb_row`）で、1 行忘れるとその型は何も書かない**（`blocks-check` が落とす）。全文は [docs/notes/adding/kernel.md](../notes/adding/kernel.md)。
 
 ### GGUF の型・取り込み元の種類・トークナイザの候補を足す
 

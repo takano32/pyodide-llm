@@ -22,16 +22,16 @@ export async function checkFromWorkerContracts() {
   const pageReads = heardOff(page), benchReads = heardOff(bench);
   const declared = contract("messages.ts").membersOf("FromWorker");
   // where a report goes and is not followed: what heardOff() says of it -> why
-  const HANDED = { "receiver.ts: assigned to …__ready": "ready, to tests/e2e.ts and tests/blocks-in-browser.ts (window.__ready): the keys it reads are ELSEWHERE's" };
+  const HANDED = { "receiver.ts: assigned to …__ready": "ready, to tests/browser/e2e.ts and tests/browser/blocks-in-browser.ts (window.__ready): the keys it reads are ELSEWHERE's" };
   // the keys no page reads, by the kind: why each is in the type all the same
-  const e2e = fs.readFileSync(fileURLToPath(new URL("./e2e.ts", import.meta.url)), "utf8");
+  const e2e = fs.readFileSync(fileURLToPath(new URL("./browser/e2e.ts", import.meta.url)), "utf8");
   const ELSEWHERE = {
-    ready: Object.fromEntries(["heap", "keptIn", "keptMiss", "widened"].map((key) => [key, "tests/e2e.ts reads it off window.__ready"])),
+    ready: Object.fromEntries(["heap", "keptIn", "keptMiss", "widened"].map((key) => [key, "tests/browser/e2e.ts reads it off window.__ready"])),
     done: { prompt_seconds: "Python's generate() says it (Stats are its stats: worker-modules-check); the page says the prompt's tok/s" },
     gpu: { tablePieces: "forward/gpuside.ts says it (T209): tests/gpu-check/harness.js reads it off engine.gpuReady, nothing off the page" },
     "threads-compared": { model: "the page reads the verdicts of the model it loads, and threads' model alone" },
   };
-  for (const key of Object.keys(ELSEWHERE.ready)) assert.match(e2e, new RegExp(`\\?\\.${key}\\b`), `tests/e2e.ts reads ${key} off window.__ready no more: ELSEWHERE says it does`);
+  for (const key of Object.keys(ELSEWHERE.ready)) assert.match(e2e, new RegExp(`\\?\\.${key}\\b`), `tests/browser/e2e.ts reads ${key} off window.__ready no more: ELSEWHERE says it does`);
   const receiverTree = page.find(({ file }) => file === "receiver.ts");
   let table;
   walk(receiverTree.program, (node) => {

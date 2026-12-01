@@ -1,4 +1,4 @@
-// kernels-browser/high.ts (T742): inPageHigh split from tests/kernels-in-browser.ts.
+// kernels-browser/high.ts (T742): inPageHigh split from tests/browser/kernels-in-browser.ts.
 export async function inPageHigh({ plain, relaxed, addresses }) {
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const HIGH = 4 * 2 ** 30 + 2 * 65536;

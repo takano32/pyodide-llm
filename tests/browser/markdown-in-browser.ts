@@ -1,8 +1,8 @@
-// tests/markdown-in-browser.ts (T554, T556): how the built model page draws an answer, in a real browser, with a
+// tests/browser/markdown-in-browser.ts (T554, T556): how the built model page draws an answer, in a real browser, with a
 // made-up model worker in place of the page's (no Pyodide, no model): the worker says it is ready with a format that
 // leaves the answer in <think>, and answers with tokens of Markdown that holds what must not be drawn.
 //
-//   npm run build && node tests/markdown-in-browser.ts [chromium|firefox|webkit|chrome]
+//   npm run build && node tests/browser/markdown-in-browser.ts [chromium|firefox|webkit|chrome]
 //
 // Visits: the page as a visitor opens it (under the service worker: the libraries come from jsDelivr through it), the
 // same with ?coi=off (no service worker), and one where jsDelivr's packages do not answer (with ?coi=off). It sees: the thinking stays
@@ -17,8 +17,8 @@
 // format), how it looks (preview.yml).
 import assert from "node:assert/strict";
 import * as playwright from "playwright-core";
-import { serving } from "./serving.ts";
-import { closed, leave, scratch } from "./leave.ts";
+import { serving } from "../serving.ts";
+import { closed, leave, scratch } from "../leave.ts";
 
 const engine = process.argv[2] ?? "chromium";
 const channel = engine === "chrome" ? "chrome" : undefined;

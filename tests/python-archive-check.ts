@@ -268,7 +268,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.ok(!told.includes("loadPackage jinja2"), "a converter for no conversion asked for jinja2");
 
   // who names the archives: init() the engine's, converter() the converter's, and convert() alone calls converter().
-  // (T462: init() runs in Node on a made-up Pyodide, tests/worker-init-check.ts, and in a browser, tests/e2e.ts; here its
+  // (T462: init() runs in Node on a made-up Pyodide, tests/worker-init-check.ts, and in a browser, tests/browser/e2e.ts; here its
   // text says that the one archive it names is the engine's, asked for before Pyodide is waited for.)
   // (the worker's window and its modules: not the table of the built files, which names every one of them, T367.3)
   const sources = Object.fromEntries(workerScripts(tree).filter(({ url }) => /\/worker(\.(js|ts)$|\/)/.test(url.pathname)).map(({ name, source }) => [name, source]));

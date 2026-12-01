@@ -104,7 +104,7 @@ export async function run_folder() {
   addCase(8);
 }
 {
-  // T643.4: lines.ts, the load's breakdown, the GPU's line in it, and the line under an answer (which tests/e2e.ts reads
+  // T643.4: lines.ts, the load's breakdown, the GPU's line in it, and the line under an answer (which tests/browser/e2e.ts reads
   // with the expressions below: the second copy of them is here)
   const { seconds, loadLines, gpuLine, onGpu, onGpuSampled, answerMeta } = await fresh("page/lines.ts");
   assert.deepEqual([seconds(1.234), seconds(9.999), seconds(10), seconds(12.34)], ["1.23 s", "10.00 s", "10.0 s", "12.3 s"], "two decimals under 10 seconds, one above");
@@ -130,7 +130,7 @@ export async function run_folder() {
   const sampled = answerMeta({ ...done, threads: 4, gpuTokens: 20 }, { temperature: 0.7, seed: 42 }, "Tiny");
   assert.deepEqual([sampled.summary, sampled.breakdown[1], sampled.seed], ["Tiny · 60 tokens · 50.0 tok/s · 4 threads · temp 0.7", "prompt 20 tokens on WebGPU · 200.0 tok/s", 42],
     "a sampled answer on 4 threads, its prompt on the GPU, and its seed");
-  // (tests/e2e.ts's expressions: "tok/s" in the summary, the breakdown's lines of the prompt and of the tokens written)
+  // (tests/browser/e2e.ts's expressions: "tok/s" in the summary, the breakdown's lines of the prompt and of the tokens written)
   for (const { summary, breakdown } of [greedy, sampled]) {
     assert.ok(/tok\/s/.test(summary), summary);
     assert.equal(breakdown.filter((t) => /^prompt \d/.test(t)).length, 1, "one line of the prompt");

@@ -11,13 +11,13 @@
    - 回帰確認: `stories15M`（float32）で `Once upon a time` の greedy 出力が `Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine.` で始まること（`stories260K` は `...in the park.`）。
 2. **TypeScript・ページ・Worker（`src/`・`public/coi.js`）**:
    - `npm run check && npm run build && node tests/dist-check.ts`
-   - 実ブラウザ確認: `node tests/e2e.ts stories260K chromium`（Run 有効化 → Enter → tok/s 表示・スマホ幅で横/縦スクロール無し・決定的出力の冒頭一致）。
+   - 実ブラウザ確認: `node tests/browser/e2e.ts stories260K chromium`（Run 有効化 → Enter → tok/s 表示・スマホ幅で横/縦スクロール無し・決定的出力の冒頭一致）。
 3. **ドキュメント・タスク台帳（`*.md`・`docs/`）**:
    - `python3 tests/ledger.py split && python3 tests/ledger.py --check`
    - `node tests/docs-check.ts`
 4. **push・デプロイ後の本番確認**:
    - `node tests/ci.ts deploy` で完了待ち（終了コード 5 も公開成功）。
-   - `node tests/e2e.ts stories260K chromium https://takano32.github.io/pyodide-llm/`
+   - `node tests/browser/e2e.ts stories260K chromium https://takano32.github.io/pyodide-llm/`
 
 ## 2. 影響範囲が大きい変更の CI 検証
 
@@ -29,7 +29,7 @@
 - **カーネル（`kernels/`・`forward.ts`・`jobs.ts`）**:
   - `make kernels` のあと、ブラウザ実エンジン（WebKit/Firefox/Chromium）を CI で検証:
     ```sh
-    node tests/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && make kernels && npx playwright-core install --with-deps webkit && node tests/kernels-in-browser.ts webkit" --ref <branch>
+    node tests/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && make kernels && npx playwright-core install --with-deps webkit && node tests/browser/kernels-in-browser.ts webkit" --ref <branch>
     ```
 - **27B / Saluki の計算に影響する変更**（行列積・回転基底・3 値/塊カーネル・linear 層・GGUF・`footprint()`・GPU 配置門）:
   - ブランチを push し `tests/page/page_27b.sh`・`tests/page/page_saluki.sh` を CI で実行（まず `STAGES=dry` を通す）。

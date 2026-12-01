@@ -9,7 +9,7 @@
 //   softwareThread(url)               a Worker of that helper
 //
 // The one message is taken with once() before the helper is imported (Node queues what comes before a listener, a
-// browser does not: helper.js sets self.onmessage before its first await, and tests/e2e.ts sees a browser's way).
+// browser does not: helper.js sets self.onmessage before its first await, and tests/browser/e2e.ts sees a browser's way).
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { builtModule } from "./bundle.ts";
 import { runtimeUrl } from "./tree.ts";

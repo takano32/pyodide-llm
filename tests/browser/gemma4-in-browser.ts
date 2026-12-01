@@ -1,15 +1,15 @@
-// tests/gemma4-in-browser.ts (T329.2.2): a small made-up Gemma 4 with an embedding of every layer, opened by the built
+// tests/browser/gemma4-in-browser.ts (T329.2.2): a small made-up Gemma 4 with an embedding of every layer, opened by the built
 // page in a real browser by ?hf= (E2B's is 10 GB and runs in CI alone): the worker converts it, keeps it in the origin
 // private file system as it comes and reads the table of every layer's inputs from there, not from its memory; a second
 // visit loads what was kept and reads the table from the kept file; a second tab of the same model, whose kept file the
 // first tab holds, reads the table into its memory.
 //
-//   npm run build && node tests/gemma4-in-browser.ts [chromium|chrome|msedge|firefox|webkit]
+//   npm run build && node tests/browser/gemma4-in-browser.ts [chromium|chrome|msedge|firefox|webkit]
 //
 // The model is tests/make/make_gemma4.py's "embedded" (14 layers, the last five reading others' keys and values with an FFN
 // twice as wide, inputs of 32 values a layer) as a Hugging Face repository; PYTHON names the Python with NumPy. The tool
 // answers https://huggingface.co/made-up/gemma4/resolve/main/<file> itself (Playwright's route, as
-// tests/blocks-in-browser.ts does); everything else is the product's. Nothing of the product is for this.
+// tests/browser/blocks-in-browser.ts does); everything else is the product's. Nothing of the product is for this.
 //
 // What says the table is read from the file: while the model is loaded, the kept file's model.bin has a sync access
 // handle open (the worker's), so that the page cannot open it for writing (createWritable() is refused); in the second
@@ -21,11 +21,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS ??= "1";
 const playwright = await import("playwright-core");
-const { leave } = await import("./leave.ts");
-const { serving } = await import("./serving.ts");
+const { leave } = await import("../leave.ts");
+const { serving } = await import("../serving.ts");
 
 const [engine = "chromium"] = process.argv.slice(2);
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const work = path.join(root, ".tmp", "gemma4-in-browser");
 fs.rmSync(work, { recursive: true, force: true });
 execFileSync(process.env.PYTHON ?? "python", [path.join(root, "tests", "make_gemma4.py"), work, "hub", "embedded"], { stdio: ["ignore", "ignore", "inherit"] });

@@ -16,7 +16,7 @@ if (!MODELS.some((entry) => entry.id === model)) {
 }
 let server, site = deployed;
 if (!site) {
-  server = await serving();  // dist/, as tests/e2e.ts serves it (T391.6)
+  server = await serving();  // dist/, as tests/browser/e2e.ts serves it (T391.6)
   site = server.url;
 }
 
@@ -60,7 +60,7 @@ const report = new URL(await page.evaluate(() => [...document.querySelectorAll("
 assert.equal(report.searchParams.get("template"), "benchmark.md", `the report link: ${report}`);
 assert.ok(report.searchParams.get("body")?.endsWith(bench.markdown), "the Markdown in the issue's body");
 clearInterval(watch);
-// T141: end here, as tests/e2e.ts does: what the browser leaves behind must not keep the job waiting
+// T141: end here, as tests/browser/e2e.ts does: what the browser leaves behind must not keep the job waiting
 await closed(() => browser.close());
 server?.close();
 console.log("ok");

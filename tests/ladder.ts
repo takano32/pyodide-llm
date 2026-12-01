@@ -1,4 +1,4 @@
-// T84: the Pythia ladder, one design at eight sizes, from the JSON lines tests/e2e.ts writes (E2E_RESULTS): the
+// T84: the Pythia ladder, one design at eight sizes, from the JSON lines tests/browser/e2e.ts writes (E2E_RESULTS): the
 // results.jsonl of a models.yml run that was given the rungs (one job, so one runner and one CPU for every rung: the
 // huggingface jobs of browsers.yml split the ladder over two runners, whose CPUs differ, AGENTS.md).
 // If tok/s is bound by memory, int8 megabytes × tok/s (the weights read per second) stays about the same up the

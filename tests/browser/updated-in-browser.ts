@@ -2,7 +2,7 @@
 // it, and the server is told, while a page is open, which files of _astro/ are gone (404, as after a deployment),
 // which fail (500) and which drop the line; then the page is made to ask for a file it had not fetched yet.
 //
-//   npm run build && node tests/updated-in-browser.ts [chromium|firefox|webkit|msedge|chrome] [a word of a case's name …]
+//   npm run build && node tests/browser/updated-in-browser.ts [chromium|firefox|webkit|msedge|chrome] [a word of a case's name …]
 //
 // It sees, on the model page and on /benchmark/:
 // - a file of the page's own build that is gone ends what asked for it with the one sentence, alone
@@ -22,7 +22,7 @@
 //
 // UPDATED_SHOTS=<folder>: a picture of the page for each case whose status line ends with the sentence (390 px wide).
 //
-// The model is stories260K (1 MB), and a conversion is the folder of tests/make/make_hf_fixture.py, as tests/e2e.ts's hf.
+// The model is stories260K (1 MB), and a conversion is the folder of tests/make/make_hf_fixture.py, as tests/browser/e2e.ts's hf.
 // Every case has a browser context of its own (its own service worker and copies). Pyodide comes from its CDN each time.
 import fs from "node:fs";
 import path from "node:path";
@@ -30,12 +30,12 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
-import { UPDATED, SLOWER } from "../src/runtime/updated.ts";
-import { closed, leave, scratch } from "./leave.ts";
-import { serving } from "./serving.ts";
+import { UPDATED, SLOWER } from "../../src/runtime/updated.ts";
+import { closed, leave, scratch } from "../leave.ts";
+import { serving } from "../serving.ts";
 
 const [engine = "chromium", ...only] = process.argv.slice(2);
-const repository = fileURLToPath(new URL("../", import.meta.url));  // (T498: a path on Windows and with spaces too)
+const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
 
 // ---- the server: what becomes of a request is the case's rule(name under the site, method): undefined (served),
 // a status, or "drop" (the connection ends without an answer)
@@ -59,7 +59,7 @@ const channel = ["msedge", "chrome"].includes(engine) ? engine : undefined;
 const kind = playwright[channel ? "chromium" : engine];
 const browser = await kind.launch({ headless: true, channel });
 console.log(`${engine} ${browser.version()}`);
-// T491: a Chromium whose workers have WebGPU without a GPU (SwiftShader, as tests/e2e.ts's gpuTest), for the cases of a
+// T491: a Chromium whose workers have WebGPU without a GPU (SwiftShader, as tests/browser/e2e.ts's gpuTest), for the cases of a
 // model on the GPU alone; launched once a case asks for it, and only a Chromium has it (elsewhere those cases see nothing)
 const SWIFTSHADER = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
 let gpuBrowser;

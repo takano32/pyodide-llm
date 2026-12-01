@@ -18,7 +18,7 @@
 // Not held here: STARTS's own catch of forward.ts (the failure handed in is the check's: tests/updated-check.ts holds that
 // catch's text), the switches but hfParts (hfConnections, wide, gpuTest, bench), the shared kernels of a cross-origin
 // isolated page, the kernels of a 64-bit memory as they are kept, and blockKernels(). Pyodide's real start is trodden
-// by the browsers (tests/e2e.ts).
+// by the browsers (tests/browser/e2e.ts).
 //   node tests/worker-init-check.ts
 import assert from "node:assert/strict";
 import fs from "node:fs";

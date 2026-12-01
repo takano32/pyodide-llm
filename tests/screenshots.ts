@@ -1,5 +1,5 @@
 // The page as the owner sees it before a change to it goes out (AGENTS.md: a drawing task shows a phone-width and a
-// desktop-width screenshot first). Serves dist/ like tests/e2e.ts, or takes a deployed site, and saves one PNG per
+// desktop-width screenshot first). Serves dist/ like tests/browser/e2e.ts, or takes a deployed site, and saves one PNG per
 // scene and width into a directory. Meant for CI (preview.yml): the development machine runs no browser.
 //
 //   node tests/screenshots.ts <directory> [url of a deployed site]

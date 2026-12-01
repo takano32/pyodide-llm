@@ -51,10 +51,10 @@ for (const [pair, why] of Object.entries(UNISOLATED)) {
   assert.ok(typeof why === "string" && why.length > 20, `UNISOLATED's ${pair} says why`);
 }
 // and e2e.ts (which runs a browser as it is imported) asks it of every run, with the URL it opened, into its failures
-const e2e = fs.readFileSync(new URL("./e2e.ts", import.meta.url), "utf8");
+const e2e = fs.readFileSync(new URL("./browser/e2e.ts", import.meta.url), "utf8");
 assert.match(e2e, /const notIsolated = unisolated\(\{ isolated: result\.isolated, os: `\$\{os\.platform\(\)\} \$\{os\.arch\(\)\}`, engine, visited \}\);\nif \(notIsolated\) failures\.push\(notIsolated\);/,
-  "tests/e2e.ts asks tests/unisolated.ts of every run and records what it says as a failure");
-assert.match(e2e, /await page\.goto\(visited\);/, "tests/e2e.ts hands it the URL it opened");
+  "tests/browser/e2e.ts asks tests/unisolated.ts of every run and records what it says as a failure");
+assert.match(e2e, /await page\.goto\(visited\);/, "tests/browser/e2e.ts hands it the URL it opened");
 // and tests/stock-firefox.ts (Selenium: the weekly browsers.yml's Firefox, no line in results.jsonl) asks it as well
 const stock = fs.readFileSync(new URL("./stock-firefox.ts", import.meta.url), "utf8");
 assert.match(stock, /const notIsolated = unisolated\(\{ isolated: result\.isolated, os: `\$\{os\.platform\(\)\} \$\{os\.arch\(\)\}`, engine: "stock-firefox", visited \}\);\n  if \(notIsolated\) failures\.push\(notIsolated\);/,

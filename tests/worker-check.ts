@@ -576,7 +576,7 @@ const ok = (line) => {
   ok("the model's bytes are a sign of life while Pyodide loads, and a model that stops too is no sign");
 
   // T692: a module of Pyodide's whose import rejects with a TypeError (its file did not come: "Failed to fetch dynamically
-  // imported module" on a slow line, tests/slow_in_browser.sh) ends its step as one that stopped, of the kind "runtime":
+  // imported module" on a slow line, tests/browser/slow_in_browser.sh) ends its step as one that stopped, of the kind "runtime":
   // the page tries once without the service worker. Only the steps that import: a TypeError of NumPy's stays itself
   {
     fresh(() => new Response("", { status: 404 }));
@@ -634,7 +634,7 @@ const ok = (line) => {
     context.console.warn = warn;
     context.postMessage = post;
     // convert() asks for it with the converter, and has waited for both before it goes on. That block runs in no
-    // check here (the converter is a stand-in in them): its text is read, and tests/e2e.ts fails a conversion in a
+    // check here (the converter is a stand-in in them): its text is read, and tests/browser/e2e.ts fails a conversion in a
     // browser that did not ask the CDN for the wheel (T367.2: tests/python-archive-check.ts runs the block,
     // converter(), on a stand-in of Pyodide: the order of what it asks for and imports)
     const converts = fs.readFileSync(runtimeUrl("worker/convert.js"), "utf8");

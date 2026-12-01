@@ -41,7 +41,7 @@ on:
         description: 'model ids chosen after the answer in the same page, one after another (a visitor changing models)'
         required: false
       bench:
-        description: 'run tests/bench/bench-browser.ts (?bench=1, the console kept) instead of tests/e2e.ts'
+        description: 'run tests/bench/bench-browser.ts (?bench=1, the console kept) instead of tests/browser/e2e.ts'
         type: boolean
         default: false
       long:
@@ -51,7 +51,7 @@ on:
         description: 'the site to test (default: the deployed one)'
         required: false
       prompt:
-        description: "T334.5: a prompt to type instead of the page's own (tests/e2e.ts's E2E_PROMPT)"
+        description: "T334.5: a prompt to type instead of the page's own (tests/browser/e2e.ts's E2E_PROMPT)"
         required: false
 
 jobs:
@@ -86,7 +86,7 @@ jobs:
             *) npx playwright-core install --with-deps "${{ inputs.browser }}" ;;
           esac
 
-      # the ids local and hf open files of this checkout through the folder button (tests/e2e.ts): stories260K and
+      # the ids local and hf open files of this checkout through the folder button (tests/browser/e2e.ts): stories260K and
       # its tokenizer, and for hf the files tests/make/make_hf_fixture.py writes from them with NumPy (a Python of its
       # own: macOS's refuses pip)
       - name: Set up Python
@@ -128,7 +128,7 @@ jobs:
             if [ "${{ inputs.bench }}" = "true" ]; then
               node tests/bench/bench-browser.ts "$model" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             else
-              node tests/e2e.ts "$model" "${{ inputs.browser }}" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+              node tests/browser/e2e.ts "$model" "${{ inputs.browser }}" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             fi
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done

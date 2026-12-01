@@ -1,10 +1,10 @@
-// tests/wllama-in-browser.ts (T519): this page and wllama (llama.cpp compiled to WebAssembly, https://github.com/ngxson/wllama,
+// tests/browser/wllama-in-browser.ts (T519): this page and wllama (llama.cpp compiled to WebAssembly, https://github.com/ngxson/wllama,
 // MIT; read from its npm package as it is, nothing of it copied here) on the same GGUF, in one Chromium, by turns. The
 // owner (2026-10-15): the comparison may be made, but not shown on the product's pages: it is this tool's and CI's, and
 // its numbers go to docs/notes and the ledger. tests/wllama_compare.py is the driver: it fetches the package, writes the
 // spec this tool reads and turns the lines it writes into tables.
 //
-//   npm run build && node tests/wllama-in-browser.ts <spec.json>
+//   npm run build && node tests/browser/wllama-in-browser.ts <spec.json>
 //
 // The spec (a JSON file): { model: an id of the list, url: the GGUF wllama reads, wllama: the folder of the npm
 // package (its esm/), version, prompt, chat: true (wllama renders the GGUF's chat template) or raw: a text with {prompt}
@@ -31,9 +31,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import * as playwright from "playwright-core";
-import { MODELS } from "../src/models.ts";
-import { closed, leave, scratch } from "./leave.ts";
-import { serving, TYPES } from "./serving.ts";
+import { MODELS } from "../../src/models.ts";
+import { closed, leave, scratch } from "../leave.ts";
+import { serving, TYPES } from "../serving.ts";
 
 const spec = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 if (!MODELS.some((entry) => entry.id === spec.model)) throw new Error(`no model ${spec.model} in src/models.ts`);
@@ -47,7 +47,7 @@ setTimeout(() => {
 
 // wllama's page: the package's files, and this harness (window.load, window.ask) at its root
 const HARNESS = `<!doctype html><meta charset="utf-8"><title>wllama</title><script type="module">
-import { Wllama } from "./esm/index.js";
+import { Wllama } from "../esm/index.js";
 let wllama;
 const quiet = { debug() {}, log() {}, info() {}, warn: (...a) => console.warn(...a), error: (...a) => console.error(...a) };
 window.load = async ({ url, threads, context }) => {

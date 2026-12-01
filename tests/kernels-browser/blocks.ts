@@ -1,4 +1,4 @@
-// kernels-browser/blocks.ts (T742): inPageBlocks split from tests/kernels-in-browser.ts.
+// kernels-browser/blocks.ts (T742): inPageBlocks split from tests/browser/kernels-in-browser.ts.
 export async function inPageBlocks({ plain, relaxed, plain64, relaxed64, model, addresses }) {
   const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const m = (0, eval)(`(${model})`)(), NAMES = Object.keys(m.TYPES);

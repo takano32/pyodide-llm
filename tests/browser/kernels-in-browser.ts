@@ -26,19 +26,19 @@
 // reading is held to the converter's). matmul_sbw_tile where the engine's relaxed dot product multiplies signed bytes by
 // signed bytes, which is said. Then the 64-bit builds with every address low or above 4 GiB.
 //
-//   node tests/kernels-in-browser.ts [--site https://takano32.github.io/pyodide-llm/] [chromium firefox webkit chrome msedge]
+//   node tests/browser/kernels-in-browser.ts [--site https://takano32.github.io/pyodide-llm/] [chromium firefox webkit chrome msedge]
 // Exit 1 where a result is wrong. Needs playwright-core's browsers installed (the workflows' own step).
 import fs from "node:fs";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
-import { blocksModel } from "./blocks-model.ts";
-import { fetched } from "./fetching.ts";
-import { closed, leave } from "./leave.ts";
-import { built, runtimeUrl } from "./tree.ts";
+import { blocksModel } from "../blocks-model.ts";
+import { fetched } from "../fetching.ts";
+import { closed, leave } from "../leave.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { ADDRESSES } = await import(runtimeUrl("jobs.ts"));
 
-const root = fileURLToPath(new URL("../", import.meta.url));  // (T498: a path on Windows and with spaces too)
+const root = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
 const args = process.argv.slice(2);
 const siteAt = args.indexOf("--site");
 const site = siteAt >= 0 ? args[siteAt + 1].replace(/\/?$/, "/") : null;
@@ -78,9 +78,9 @@ const blocks = await (async () => {
 })();
 
 // runs in the page (T363.4): the kernels of llama.cpp's blocks. { relaxed, signed, results, high }
-import { inPageBlocks } from "./kernels-browser/blocks.ts";
-import { inPage } from "./kernels-browser/core.ts";
-import { inPageHigh } from "./kernels-browser/high.ts";
+import { inPageBlocks } from "../kernels-browser/blocks.ts";
+import { inPage } from "../kernels-browser/core.ts";
+import { inPageHigh } from "../kernels-browser/high.ts";
 
 
 let failed = false;

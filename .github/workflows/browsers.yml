@@ -82,7 +82,7 @@ jobs:
           failed=0
           echo "## the kernels in every browser's engine" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node tests/kernels-in-browser.ts --site "$SITE" ${{ matrix.browsers }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          node tests/browser/kernels-in-browser.ts --site "$SITE" ${{ matrix.browsers }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           exit $failed
 
@@ -103,7 +103,7 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             # float32, int8 with a small and with the largest vocabulary
             for model in stories260K stories15M tiny-lm llm-jp-3-150m; do
-              node tests/e2e.ts "$model" "$browser" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+              node tests/browser/e2e.ts "$model" "$browser" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             done
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
@@ -302,7 +302,7 @@ jobs:
           for model in ${{ matrix.models }}; do
             echo "### $model" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            node tests/e2e.ts "$model" chromium "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+            node tests/browser/e2e.ts "$model" chromium "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
           exit $failed
@@ -323,7 +323,7 @@ jobs:
           for model in hf-llm-jp-3-150m-instruct3 hf-smollm2-135m-instruct hf-qwen2.5-0.5b-instruct; do
             echo "### $model in WebKit" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            node tests/e2e.ts "$model" webkit "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+            node tests/browser/e2e.ts "$model" webkit "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
           exit $failed

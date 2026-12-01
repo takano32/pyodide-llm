@@ -3,11 +3,11 @@
 // stayed at "Initializing..." before: the page came with the worker's headers, under which the model's worker did not
 // start). On this tree's dist/ (npm run build first), with the site's smallest model.
 //
-//   node tests/coi-off-in-browser.ts [chromium|chrome]
+//   node tests/browser/coi-off-in-browser.ts [chromium|chrome]
 import assert from "node:assert/strict";
 import * as playwright from "playwright-core";
-import { serving } from "./serving.ts";
-import { closed, leave, scratch } from "./leave.ts";
+import { serving } from "../serving.ts";
+import { closed, leave, scratch } from "../leave.ts";
 
 const [engine = "chromium"] = process.argv.slice(2);
 const server = await serving();

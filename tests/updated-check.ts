@@ -11,7 +11,7 @@
 // is not there falls here), that built files are fetched by built() alone, and that nothing of the token's path
 // knows of any of this.
 // It does not see: a browser (what a failed import or worker looks like there, the service worker's copies, a real
-// deployment): tests/updated-in-browser.ts.
+// deployment): tests/browser/updated-in-browser.ts.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { madeUpNetwork, status as answersWith, failing as failsWith, hang } from "./fakes/fetch.ts";
@@ -403,7 +403,7 @@ assert.ok(/worker\.onerror = async \(event\) => resolve\(\{ error: await workerF
 }
 // the kernels of a 64-bit memory are fetched on the same line as the others and are no slower path (without them a
 // model past 4 GB is refused, and a small one runs as fast as ever): their absence is not told. T475: where the site
-// was updated, the failure is kept, and a model past 4 GB is refused with it (tests/updated-in-browser.ts sees that)
+// was updated, the failure is kept, and a model past 4 GB is refused with it (tests/browser/updated-in-browser.ts sees that)
 assert.ok(code("src/runtime/worker/runtime.ts").includes("built(name).then((res) => res.arrayBuffer()).catch((error) => {\n        if (!wide) void wentWithout(error);\n        else if (kindOf(error) === \"updated\") wideUpdated ??= error;\n        return null;\n      })));"),
   "runtime.js tells of the kernels that are gone, but for those of a 64-bit memory, and keeps the update of those");
 // each sentence is written once, and the status line's is read by what draws the status line alone (as its last part)
