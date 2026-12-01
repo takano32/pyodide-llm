@@ -32,7 +32,8 @@
 # number as the whole layer's (a row's sum is its own), and a step writes the largest of them.
 import copy
 import math
-from typing import NamedTuple
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -42,10 +43,10 @@ ALPHA = "_QuantMultA"
 EXACT = 1 << 24  # a float32 holds every integer up to this
 
 
-def total(values, axis=-1):
+def total(values, axis=-1) -> np.ndarray:
     """The float32 sum along axis, added one after another from the first, as a loop adds them: NumPy's sum adds in
     pairs, which rounds otherwise. (np.cumsum is the running sum, so its last is that.)"""
-    return np.cumsum(values, axis=axis, dtype=F).take(-1, axis=axis)
+    return np.asarray(np.cumsum(values, axis=axis, dtype=F).take(-1, axis=axis))
 
 
 def rounded(function):
@@ -57,9 +58,9 @@ def rounded(function):
 class FloatFunctions(NamedTuple):
     """The float32 functions the steps call: exp (the softmax and the SSRU's gate), sin (the positions) and pow (the
     positions' frequencies, once). fxtranslate calls glibc's expf, sinf and powf; NumPy's are other roundings."""
-    exp: object
-    sin: object
-    pow: object
+    exp: Callable[..., Any]
+    sin: Callable[..., Any]
+    pow: Callable[..., Any]
 
 
 # the correctly rounded ones: glibc's sinf rounds otherwise for about 1 argument in 80 of the positions' range, and its
@@ -152,9 +153,9 @@ class Attention(NamedTuple):
 class Context(NamedTuple):
     """What every step of the decoder reads for one source: each layer's keys and values of the encoder's output, the
     output layer, and the target's ids of its rows (None: the whole vocabulary's, in order)."""
-    layers: list
-    output: object
-    words: object
+    layers: list[Any]
+    output: Callable[..., Any]
+    words: np.ndarray | None
 
 
 class Translator:
@@ -166,7 +167,7 @@ class Translator:
         or None for NumPy's. shortlist: engine.marian.read_shortlist()'s, whose rows alone the output layer then has
         (T650), or None for the whole vocabulary's."""
         self.source, self.target, self.functions, self.shortlist = source, target, functions, shortlist
-        product = (lambda *made: KernelAffine(*made, kernels["affine_q8"])) if kernels else Affine
+        product: Callable[..., Affine] = (lambda w, a, b=None: KernelAffine(w, a, b, kernels["affine_q8"])) if kernels else Affine
         items, config = model.items, model.config
         alphas = {name[:-len(ALPHA)]: item for name, item in items.items() if name.endswith(ALPHA)}
 
@@ -288,6 +289,7 @@ class Translator:
         """The target's ids a shortlist lets the source's ids be translated into, in order: the first ones (first),
         those each source id lists, and </s> (Marian's LexicalShortlistGenerator, fxtranslate's)."""
         lex = self.shortlist
+        assert lex is not None
         lists = [lex.targets[int(lex.offsets[word]):int(lex.offsets[word + 1])] for word in set(ids)]
         words = np.unique(np.concatenate([np.arange(min(lex.first, self.vocabulary)), [self.eos[1]], *lists]).astype(np.int64))
         if words[-1] >= self.vocabulary:

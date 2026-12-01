@@ -4,7 +4,53 @@ import math
 import re
 from typing import NamedTuple
 from collections.abc import Callable
-from engine.pretokenize import *  # noqa: F401,F403
+from engine.pretokenize import (  # noqa: F401
+    BOS,
+    BYTE_CHARS,
+    CHARSMAP,
+    CHAR_BYTES,
+    CHAR_CLASSES,
+    CONTRACTED,
+    CharClasses,
+    Charsmap,
+    DIGITS,
+    GPT4O_CLASSES,
+    GPT4O_LETTERS,
+    GptFourClasses,
+    KANJI_KANA,
+    PATTERNS,
+    PLAMO_CONTROL,
+    PLAMO_CUT,
+    PLAMO_SPECIAL,
+    PLAMO_UNKNOWN,
+    SETTINGS,
+    SPACES,
+    SPARK_CLASSES,
+    STAGED,
+    STAGES,
+    SparkClasses,
+    TEKKEN_CLASSES,
+    THREES,
+    TekkenClasses,
+    UNNORMALIZED,
+    UNNORMALIZED_UNICODE,
+    Unreplaced,
+    WHITE_SPACE,
+    byte_chars,
+    charsmap_after,
+    isolated,
+    letter,
+    longest_written,
+    mark,
+    normalized_as_read,
+    number,
+    pieces_of,
+    plamo_breaks,
+    pretokenize,
+    replacements,
+    strippings,
+)
+from engine.proxy import plain
 
 class Tokenizer:
     """llama2.c's tokenizer.bin: sentencepiece pieces with their scores.
@@ -106,7 +152,7 @@ class Tokenizer:
         for said, read in self.replaced:
             text = text.replace(said, read)
         pattern, pieces = self.cut(tuple(specials)) if specials else (None, ())
-        parts = pattern.split(text) if specials else [text]
+        parts = pattern.split(text) if pattern is not None else [text]
         if self.right or self.left:
             parts = self.stripped(parts, after)
         for part in parts:
@@ -119,6 +165,7 @@ class Tokenizer:
                 if self.prefixes and self.prefixed != "never" and ((first and not (self.spaced and part.startswith(" "))) or self.prefixed == "every"
                                                                    or (self.prefixed and not part.startswith(" "))):
                     part = " " + part
+                assert encoding is not None
                 tokens += encoding(self, part)
             first = False
         return tokens
@@ -285,7 +332,7 @@ class Tokenizer:
         # no longer than the reach of text[i:i + 2] (one character where no longer piece begins with those two) (T200)
         n, pieces, scores, reach = len(text), self.pieces, self.scores, self.reach
         best = [0.0] + [-math.inf] * n
-        back = [None] * (n + 1)
+        back: list[tuple[int, list[int]] | None] = [None] * (n + 1)
         for i in range(n):
             here = best[i]
             if here == -math.inf:
@@ -295,14 +342,17 @@ class Tokenizer:
                 if id is not None and here + scores[id] > best[j]:
                     best[j], back[j] = here + scores[id], (i, [id])
             # a character the vocabulary lacks becomes its UTF-8 bytes, at a penalty
-            if back[i + 1] is None or back[i + 1][0] != i:
+            prev = back[i + 1]
+            if prev is None or prev[0] != i:
                 score = best[i] + self.unknown_score
                 if score > best[i + 1]:
                     spelled = [self.unknown] if self.unknown is not None else [self.byte_tokens[byte] for byte in text[i].encode("utf-8")]
                     best[i + 1], back[i + 1] = score, (i, spelled)
         tokens, j = [], len(text)
         while j > 0:
-            i, ids = back[j]
+            step = back[j]
+            assert step is not None
+            i, ids = step
             if self.unknown is not None and ids == [self.unknown] and tokens[:1] == ids:
                 ids = []  # sentencepiece makes a run of unknown characters one unknown piece
             tokens[:0] = ids
@@ -345,7 +395,8 @@ class Tokenizer:
 
     def plamo_search(self, text, pieces):
         n, points, reach = len(text), self.points, self.reach
-        cost, taken = [0] * (n + 1), [None] * n  # the least cost from a place to the end, and (length, token) there
+        cost = [0] * (n + 1)
+        taken: list[tuple[int, int | None] | None] = [None] * n  # the least cost from a place to the end, and (length, token) there
         for i in range(n - 1, -1, -1):
             best, take = None, None
             for j in range(min(n, i + reach.get(text[i:i + 2], 1)), i, -1):
@@ -357,7 +408,9 @@ class Tokenizer:
             cost[i], taken[i] = best, take
         tokens, i = [], 0
         while i < n:
-            length, id = taken[i]
+            step = taken[i]
+            assert step is not None
+            length, id = step
             tokens += [id] if id is not None else [self.byte_tokens[byte] for byte in text[i].encode("utf-8")]
             i += length
         return tokens
