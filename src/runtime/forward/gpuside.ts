@@ -1,7 +1,4 @@
-// forward/gpuside.ts (T349): the GPU's side of one engine (what the GPU would hold of the model and why it would not
-// take it is gpufit.ts's, T457.1): the GPU's worker (src/runtime/gpu.ts) started and stopped, a prompt's blocks and a
-// generation's steps through it, and which of them go there (T135, T148, T152, T156, T210).
-// A module of src/runtime/forward.ts; it reads jobs.ts and its neighbours by static imports.
+// forward/gpuside.ts (T759: extended notes and helpers in gpusidehelpers.ts).
 
 import { BATCH, GPU_DONE, GPU_FAILED, GPU_BEAT, GPU_WANTED } from "../jobs.ts";
 import { GPU_END_MS, GPU_BLOCK, GPU_TOKENS, GPU_RECHECK, TOKEN_RECHECK, promptTimes, tokenTimes, PROMPTS_UNTIMED, PROMPTS_GPU, PROMPTS_CPU, gpuLine, STOPS_MOST } from "./choice.ts";
@@ -39,6 +36,7 @@ let gpuRequests = 0;
  *   options  { gpu: makes the GPU's worker (none: no WebGPU here), remembered, force (gpuForce), direct (T156),
  *            stalledMs, now (T455: the engine's clock, createForward()'s, the blocks and steps are timed by) } */
 
+
 export function gpuSide({ shape, weights, taken, cpuSide, control, threads, options }: {
   shape: Shape; weights: Placed; taken: Taken; cpuSide: CpuSide; control: Control; threads: { readonly count: number; readonly searching: boolean };
   options: { gpu: (() => GpuWorker) | undefined; remembered: Remembered | undefined; force?: Force; direct: Direct | undefined; stalledMs: number; now: () => number } }) {
@@ -53,36 +51,13 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // on the GPU alone (T156)
   const always = Boolean(gpuForce.always || direct);
   // T334.2: the most steps of a request: GPU_TOKENS, or one where the GPU's step reads the token's rows of a table the
-  // CPU keeps (a Gemma 4's inputs of every layer, which it reads from the saved file a token at a time: the token a step
-  // feeds is the step before's, which the GPU samples, so that a request of more would need the table on the GPU, 2.6 GB
-  // of the E2B's in int8). T334.3: on the GPU alone too, whose table stays with the CPU (the E4B's is 3.2 GB: on the GPU
-  // it would be 8.7 GB there, past what a phone of 8 GB has; TASKS.md's T334.3 weighs the two)
   const tokensMost = perLayer ? 1 : GPU_TOKENS;
   // T243: what the status line says of a GPU stopped for keys or values that are no finite numbers (where: the request)
-  // ---- T135: a prompt on the GPU. gpu() makes the GPU's worker (gpu.ts), which puts this model's layers on the GPU
-  // once (a second copy of them: the CPU keeps its own, for the tokens after the prompt), and then runs each block of a
-  // prompt that forwardMany() hands it through all the layers in one submission, while this thread waits for its
-  // answer in the control area (Python calls forwardMany() and cannot wait for a promise; the GPU's answer is one). The
-  // GPU multiplies a block's tokens by each weight it reads once (a matrix by a matrix: T134's "A prompt"). It writes the
-  // keys and values of the block back (staging), and they go into the cache here as if the CPU had computed them: the
-  // prompt's last token, with its logits, and every token after it stay the CPU's (T94: one token at a time the GPU was
-  // slower on the owner's three devices). A model it does not take, or any failure, leaves the prompt on the CPU, said
-  // once. gpuEnd: the positions up to which the GPU's own keys and values are the cache's (a block that begins after it
-  // goes to the CPU; run() ends it where the CPU writes).
-  // T148: by default (AGENTS.md's policy 9), and without waiting for it: the model is ready on the CPU at once, and the
-  // GPU takes the blocks of a prompt from the first one after it is ready (a block past gpuEnd stays on the CPU, so a
-  // GPU that is ready in the middle of a prompt changes nothing of it). Which blocks it takes: promptTimes (choice.ts).
-  // T205: gpuEnded, settled once the last GPU's worker made has let go of its buffers and its device (or never began)
   let gpuEnded: Promise<void> = Promise.resolve(), gpuLast: GpuWorker | null = null, quietTimer: ReturnType<typeof setTimeout> | undefined;
   let gpuWorker: GpuWorker | null = null, gpuOn = false, gpuEnd = 0, gpuTokens = 0, settleGpu: ((note: string) => void) | null = null,
     gpuChosen: Chosen | null = null;
   const gpuGettingReady = () => settleGpu !== null;
   // T148: what the status line says of the GPU now, and whether this generation checks the side not chosen again
-  // recheck: the side not chosen that a part of the next long prompt goes to, to time it again ("cpu": the last
-  // 2 × BATCH tokens of the prompt, "gpu": its first GPU_BLOCK; a GPU, then the CPU, is the order a prompt may take),
-  // every GPU_RECHECK generations after the first verdict (sinceCheck), until it is timed (the review of T148: every
-  // block on the other side put a GPU faster from 17 to 64 tokens on blocks of 16, 1.47 times as long, and never
-  // timed the CPU). written: the positions this generation has filled
   let gpuStatus: string | null | undefined = gpu ? null : undefined, recheck: "cpu" | "gpu" | null = null, sinceCheck = 0, written = 0;
   // T184: why the prompts stay on the CPU (the model, the device, a failure), once it is known; and the side the
   // benchmark puts every block of a prompt on ("cpu", "gpu"), or null: the choice above (T641.11: not gpuSide, the
@@ -91,9 +66,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // T156: why the GPU stopped under a model on the GPU alone, once it has
   let directLost: string | null = null;
   // T271.2: the position the GPU's own state of the layers that keep one is at, where it is the one the CPU's goes on
-  // from (-1: it is not: the GPU's worker takes the CPU's up first, staged). A request that goes on from it puts nothing
-  // up (fresh); the CPU writing anything, a request refused or given up, or a GPU's state that is no position's (steps
-  // that stopped before their last) makes it -1. The GPU's worker clears its own at position 0 whatever this says
   let gpuStateAt = -1;
   // whether a request at pos goes on from the GPU's own state (else the CPU's is put where the GPU's worker takes it up)
   function stateUp(pos: number) {
@@ -104,9 +76,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   }
   const times = promptTimes();
   // T152: a generation's steps. tokensOn: the GPU takes them where it is faster (steps: their times); tokenStatus: what
-  // the status line says of them (gpuLine's answers); tokenRecheck, cpuRecheck, sinceTokens: the side not chosen timed again now and then
-  // (the CPU's first TOKEN_RECHECK steps of a generation, or the GPU's first run), every GPU_RECHECK generations after
-  // the first verdict, as a prompt's; gpuSampled: the steps the GPU took since the generation began
   let tokensOn = false, tokenStatus: Answers | null = null, tokensReason: string | null | undefined = tokensWhyNot, tokenRecheck: "cpu" | "gpu" | null = null,
     cpuRecheck = 0, sinceTokens = 0, gpuSampled = 0;
   const steps = tokenTimes();
@@ -124,9 +93,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     else startGpu();
   });
   // T152: what gpu.ts takes for a generation's steps: the classifier and (where it is another table) the embedding,
-  // { rows, n, packing (T547.1), at: [values, scales] }, the final norm's weights, where the ids go, and the steps a submission.
-  // T226: the final LayerNorm's bias and GPT-2's positions (float32, a row a position), 0 where the model has none; and
-  // whether its classifier has outlier channels (T92), and (T232) which they are
   function gpuTokensPlan(): Tokens {
     if (!wcls) throw new Error("missing classifier matrix");
     return { classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: wcls.layer(0).slice(0, 2) as [number, number] },
@@ -138,11 +104,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     // the values of a head RoPE turns: all of them, GPT-NeoX's first rotary (T154), none of GPT-2's
     const turned = !turning ? 0 : rotary > 0 && rotary < headSize ? rotary : headSize;
     // (T547.1: packing, the checkpoint's: int6, T155, as llm.pack6 packs them; ternary, T232, two bits a
-    // weight, as llm.pack_ternary packs them, which the GPU takes as they are)
-    // (T545: a matrix of some of the layers, an LFM2's attending or convolution layers', is theirs alone: of says whose)
-    // (T547.3.1: a stack whose layers are each of a kind of their own, packing "layers" and each layer's packing, its
-    // values where its own matrix has them)
-    // (T334.2: and what only a generation's steps read, where they go to the GPU)
     const matrices = Object.fromEntries(Object.entries(gpuMatrices(!tokensWhyNot)).map(([name, m]): [string, Matrix] => {
       // (T334.1: of the layers of its stack, where those are some of the layers whatever their kinds: a Gemma 4's)
       const of = kindOf(name, shape), count = counts[name as TensorName] ?? (of ? kinds.filter((kind) => kind === of).length : layers);
@@ -228,9 +189,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     };
     listen();
     // T154: LayerNorm's epsilon is the CPU's layernorm kernel's and NumPy's, 1e-5 (GPT-2's and GPT-NeoX's
-    // layer_norm_epsilon); parallel: GPT-NeoX's parallel residual
-    // (T568.4: the kinds' numbers, forward/kinds.ts's gpu.plan(): null for a kind the model has none of, every one of
-    // KindNumbers's: the plan's literal stays typed whole. T641.3: those nulls are the table's, kinds.ts's NO_KIND_NUMBERS)
     const numbers = gpuKinds.reduce<KindNumbers>((all, { plan }) => ({ ...all, ...plan }), NO_KIND_NUMBERS);
     worker.postMessage({ type: "start", memory, plan: { dim, hidden, layers, heads, kvHeads, headSize, turned, seqLen,
       kvStart, eps: layerNorm ? 1e-5 : eps, layerNorm, parallel: Boolean(parallel), activation, windows, local: locals, localCos, localSin,
@@ -321,9 +279,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     }
     views();
     // T243: a key or a value that is no finite number: the block is refused as a step with an id outside the vocabulary
-    // is (T219): nothing of it written, the GPU's positions not counted as the cache's, the GPU stopped, and the CPU
-    // takes the block from its own keys and values (forwardMany). T210: a model on the GPU alone reads none back (its
-    // keys and values stay on the GPU, where T219's flag on the logits of the steps is what guards them)
     if (!direct && !stagingFinite(count)) {
       stopGpu(REASONS.keysInBlock(pos0));
       return false;
@@ -340,11 +295,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     return true;
   }
   // T210: the GPU's own keys and values of count positions from pos (a model on the GPU alone keeps none here), read
-  // back GPU_BLOCK positions a request through staging: in float32, [layers][count][width] each, as keysAndValues
-  // (T545: the attending layers', by their places. T334.3: each of its own heads' width, a Gemma 4's narrow and wide
-  // ones, and none of a layer that reads another's keys and values: as the CPU's cache reads its own, cache.ts's read();
-  // in staging a layer's positions are of its own width, dense, in a place of the widest's, kvDim, as block.ts's keysOut()
-  // puts them)
   const keptWidths = layerShapes.flatMap(({ head, kvHeads: lKvHeads, kept }, l) => (kinds[l] === "attention" ? [kept < 0 ? 0 : lKvHeads * head] : []));
   function gpuKeysAndValues(pos: number, count: number) {
     const starts = keptWidths.map((_, p) => keptWidths.slice(0, p).reduce((sum, width) => sum + width, 0) * count);
@@ -412,9 +362,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     randoms: Listed, stops: Listed, topK = 0, minP = 0, presence = 0, written = 0) {
     const list = (x: Listed) => (x?.toJs ? x.toJs() : [...(x ?? [])]);
     // (T545.2: and steps that go on from the state of the layers that keep one, where the model has those: else the
-    // CPU's step says why it cannot, follow()'s words)
-    // (T244: and steps that would take up keys or values of the CPU's that were no finite numbers, which a float16
-    // cache keeps as 65536: the CPU's step stops on its logits)
     if (!gpuSteps() || count < 1 || count > tokensMost || (!direct && (!follows(pos) || unfiniteBy(pos)))) return undefined;
     const stopList = list(stops);
     if (stopList.length > STOPS_MOST) {
@@ -442,10 +389,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     const words = new Int32Array(memory.buffer, gpuIds, 2 + tokensMost), sampled = words[0], notFinite = words[1 + tokensMost];
     if (notFinite) {
       // T219: the sampler refused the step after the `sampled` ones: its logits held a NaN or +inf, or none over
-      // -3.4e38 (the State's not_finite word, set by the bits: WGSL lets a GPU take NaN and infinities as absent). The
-      // whole request is refused as one with an id outside the vocabulary below is (nothing of it written, the ids
-      // before it not taken), the GPU stops, and the CPU takes the step again and stops where its own logits are not
-      // finite either (T195's NOT_FINITE). A model on the GPU alone cannot: it stops, said in words
       if (direct) throw new Error(OUTSIDE_VOCABULARY);
       stopGpu(REASONS.logits(pos + sampled));
       return undefined;
@@ -455,9 +398,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       return undefined;
     }
     // T219: an id outside the vocabulary is what SAMPLE gives for logits that are not finite numbers (NONE, -1: T195,
-    // WGSL lets a GPU take NaN and infinities as absent). The step is refused, nothing of it written: the CPU takes it
-    // again and stops where its own logits are not finite either (T195's NOT_FINITE), and the GPU, whose numbers are
-    // no longer trusted, stops here. A model on the GPU alone cannot take the step on the CPU: it stops, said in words
     const ids = Array.from(words.subarray(1, 1 + sampled));
     const outside = ids.find((id) => !(id >= 0 && id < vocab));
     if (outside !== undefined) {
@@ -466,9 +406,6 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       return undefined;
     }
     // the keys and values of the positions sampled, float16 in the staging place as a prompt's block's (T147), into the
-    // cache (T160's review of T152: a float32 cache, a grouped-query model's, widens them as a prompt's). T210: none
-    // on the GPU alone. T243: where one of them is no finite number, the whole request is refused as above (nothing
-    // written, none of its ids taken): the CPU takes the step, from keys and values that are its own
     if (!direct && !stagingFinite(sampled)) {
       stopGpu(REASONS.keysInStep(pos));
       return undefined;
