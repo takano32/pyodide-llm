@@ -81,7 +81,7 @@ export function createEngineLoop(p: EngineLoopInput) {
     const helds = list.map(([m, out, outStride, l]): [Held, number, number, number] => (m!.layers ? [m!.layers[l], out, outStride, 0] : [m!, out, outStride, l]));
     const { n } = helds[0][0];
     if (rotated) {
-      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
+      if (signs) for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs[n], n, rotated);
       input = xr;
     }
     const readied = helds.map(([m]) => readyOf(m));
@@ -95,7 +95,7 @@ export function createEngineLoop(p: EngineLoopInput) {
   function matmulsAlike(input: number, count: number, list: Product[]) {
     const { n } = list[0][0]!, ready = readyOf(list[0][0]!);
     if (rotated) {
-      for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs![n], n, rotated);
+      if (signs) for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs[n], n, rotated);
       input = xr;
     }
     if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
@@ -106,13 +106,13 @@ export function createEngineLoop(p: EngineLoopInput) {
     for (let t = 0; t < tokens.length; t++) {
       embedRow(tokens[t], rows + t * stride);
       if (positions) k.add(rows + t * stride, positions + (pos0 + t) * D, dim);
-      if (rotated) k.unrotate(rows + t * stride, rows + t * stride, signs![dim], dim, rotated);
+      if (rotated && signs) k.unrotate(rows + t * stride, rows + t * stride, signs[dim], dim, rotated);
     }
   }
 
   function follow(pos: number) {
     if (pos === 0) {
-      for (const part of keeping) part.clear!();
+      for (const part of keeping) part.clear?.();
     } else if (pos !== stateAt) {
       throw new Error(`This model keeps a state from token to token: position ${stateAt < 0 ? 0 : stateAt} comes next ` +
         `(or 0, to begin again), not ${pos}.`);

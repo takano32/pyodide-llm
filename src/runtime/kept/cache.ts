@@ -18,7 +18,7 @@ async function list() {
   const cache = await openCache();
   for (const request of (await cache?.keys()) ?? []) {
     const match = request.url.match(/\/converted\/([^/]+)\/manifest\.json$/);
-    if (match) found.push({ name: match[1], where: "cache", manifest: await (await cache!.match(request))!.json() });
+    if (match) found.push({ name: match[1], where: "cache", manifest: await (await cache?.match(request))?.json() });
   }
   return found;
 }
@@ -27,7 +27,7 @@ async function open(name: string): Promise<Found | undefined> {
   const cache = await openCache();
   const manifest: Manifest | undefined = await (await cache?.match(cacheKey(name, "manifest.json")))?.json();
   if (!manifest) return undefined;
-  const headStored = manifest.head ? await cache!.match(cacheKey(name, "head.bin")) : undefined;
+  const headStored = manifest.head ? await cache?.match(cacheKey(name, "head.bin")) : undefined;
   if (manifest.head && !headStored) return undefined;
   return {
     manifest,
@@ -35,13 +35,13 @@ async function open(name: string): Promise<Found | undefined> {
     name,
     // (a stretch to skip is read all the same: the parts are the Cache API's, and each is read whole)
     async *parts() {
-      for (let part = 0; part < manifest.parts!; part++) {
-        const stored = await cache!.match(partKey(name, part));
+      for (let part = 0; part < (manifest.parts ?? 0); part++) {
+        const stored = await cache?.match(partKey(name, part));
         if (!stored) throw new Error("the browser has evicted a part of the kept model");
         yield new Uint8Array(await stored.arrayBuffer());
       }
     },
-    tokenizer: async () => new Uint8Array(await (await cache!.match(cacheKey(name, "tokenizer.bin")))!.arrayBuffer()),
+    tokenizer: async () => new Uint8Array(await (await cache?.match(cacheKey(name, "tokenizer.bin")))?.arrayBuffer() ?? new ArrayBuffer(0)),
     head: async () => (headStored ? new Uint8Array(await headStored.arrayBuffer()) : undefined),
   };
 }
@@ -72,7 +72,7 @@ async function keep(cache: Cache, name: string, manifest: Manifest, slice: Slice
 async function forget(name: string) {
   const cache = await openCache();
   for (const request of (await cache?.keys()) ?? []) {
-    if (request.url.startsWith(cacheKey(name, ""))) await cache!.delete(request);
+    if (request.url.startsWith(cacheKey(name, ""))) await cache?.delete(request);
   }
 }
 

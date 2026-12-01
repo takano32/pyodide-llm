@@ -364,7 +364,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     weights: (blocks: Uint8Array, codebooks?: Uint8Array) => iqWeights(blocks, 66, (p, entry) => {
       const g = entry >> 2, j = entry & 3, at = p + 2 + 8 * g, aux = word(blocks, at + 4);
       return [IQ_WORDS.IQ2XXS * 4 + 8 * blocks[at + j], seven((aux >>> (7 * j)) & 127), (aux >>> 28) & 15];
-    }, codebooks!),
+    }, codebooks ?? new Uint8Array(0)),
   },
   // IQ2_XS, 74 bytes: d, 32 words of 16 bits (each 8 weights: an index of 9 bits into the grid IQ2XS and 7 bits of
   // signs), a byte of scales for each group of 32 (the low four bits the first half's s, the high four the second's)
@@ -384,7 +384,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     weights: (blocks: Uint8Array, codebooks?: Uint8Array) => iqWeights(blocks, 74, (p, entry) => {
       const q = blocks[p + 2 + 2 * entry] | (blocks[p + 3 + 2 * entry] << 8), scales = blocks[p + 66 + (entry >> 2)];
       return [IQ_WORDS.IQ2XS * 4 + 8 * (q & 511), seven(q >> 9), entry & 2 ? scales >> 4 : scales & 15];
-    }, codebooks!),
+    }, codebooks ?? new Uint8Array(0)),
   },
   // IQ2_S, 82 bytes: d, qs[32], signs[32], qh[8], scales[8]: 8 weights are an index of 10 bits into the grid IQ2S (its
   // low 8 in qs, its high 2 in qh: a byte for each group, bits 2 l and 2 l + 1 for its l-th index) and a byte of signs;
@@ -406,7 +406,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     weights: (blocks: Uint8Array, codebooks?: Uint8Array) => iqWeights(blocks, 82, (p, entry) => {
       const index = blocks[p + 2 + entry] | (((blocks[p + 66 + (entry >> 2)] >> (2 * (entry & 3))) & 3) << 8), scales = blocks[p + 74 + (entry >> 2)];
       return [IQ_WORDS.IQ2S * 4 + 8 * index, blocks[p + 34 + entry], entry & 2 ? scales >> 4 : scales & 15];
-    }, codebooks!),
+    }, codebooks ?? new Uint8Array(0)),
   },
   // T547.3.5: IQ3_XXS, 98 bytes: d, qs[64] (a byte an index into the grid IQ3XXS, 4 weights), 8 words for the groups
   // of 32 as IQ2_XXS's (the signs of four groups of 8, the scale s); a weight is d (s + 1/2) / 2 times the grid's value,
@@ -426,7 +426,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     // (T547.3.5: and the rest of the IQ types, as convert/superblocks.py reads them)
     scale: at16(0),
-    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 98, codebooks!, (p, grid, out) => {
+    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 98, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const d = halfAt(blocks, p);
       for (let g = 0; g < 8; g++) {
         const aux = word(blocks, p + 66 + 4 * g), scale = f(f(d * (0.5 + (aux >>> 28))) * 0.5);
@@ -457,7 +457,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
     scale: at16(0),
-    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 110, codebooks!, (p, grid, out) => {
+    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 110, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const d = halfAt(blocks, p);
       for (let g = 0; g < 8; g++) {
         const scale = f(d * (2 * ((blocks[p + 106 + (g >> 1)] >> (4 * (g & 1))) & 15) + 1));
@@ -485,7 +485,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
     scale: at16(0),
-    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 50, codebooks!, (p, grid, out) => {
+    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 50, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const d = halfAt(blocks, p);
       for (let g = 0; g < 8; g++) {
         const qh = blocks[p + 34 + 2 * g] | (blocks[p + 35 + 2 * g] << 8), scale = f(d * (2 * ((qh >> 12) & 7) + 1)), shift = qh & 0x8000 ? -0.125 : 0.125;
@@ -521,7 +521,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
     scale: (block: Uint8Array, at: number, bits: number) => {
       for (let i = 0; i < 4; i++) block[at + 49 + 2 * i] = (block[at + 49 + 2 * i] & 15) | (((bits >> (4 * i)) & 15) << 4);
     },
-    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 56, codebooks!, (p, grid, out) => {
+    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 56, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const w = [0, 1, 2, 3].map((i) => blocks[p + 48 + 2 * i] | (blocks[p + 49 + 2 * i] << 8));
       const bits = (w[0] >> 12) | ((w[1] >> 8) & 0xf0) | ((w[2] >> 4) & 0xf00) | (w[3] & 0xf000);
       const d = floatOfHalf(bits);
@@ -552,7 +552,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
     scale: at16(0),
-    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 136, codebooks!, (p, grid, out) => {
+    weights: (blocks: Uint8Array, codebooks?: Uint8Array) => readBlocks(blocks, 136, codebooks ?? new Uint8Array(0), (p, grid, out) => {
       const d = halfAt(blocks, p), high = blocks[p + 2] | (blocks[p + 3] << 8);
       for (let g = 0; g < 8; g++) {
         const ls = ((blocks[p + 4 + (g >> 1)] >> (4 * (g & 1))) & 15) | (((high >> (2 * g)) & 3) << 4), scale = f(d * (ls - 32));

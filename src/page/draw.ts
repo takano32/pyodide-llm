@@ -17,7 +17,7 @@ import type { BenchRow } from "../runtime/contracts/messages.ts";
 const RUN_ICON = "M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z", STOP_ICON = "M7 7h10v10H7z";
 export function showRun() {
   const current = generating;
-  run.querySelector("path")!.setAttribute("d", current ? STOP_ICON : RUN_ICON);
+  run.querySelector("path")?.setAttribute("d", current ? STOP_ICON : RUN_ICON);
   run.setAttribute("aria-label", current ? "Stop" : "Run");
 }
 
@@ -50,8 +50,9 @@ function plainly(element: Element, text: string) {
     element.textContent = "";
     element.append(node = document.createTextNode(""));
   }
-  if (text.startsWith(node!.data)) node!.appendData(text.slice(node!.length));
-  else node!.data = text;
+  if (!node) return;
+  if (text.startsWith(node.data)) node.appendData(text.slice(node.length));
+  else node.data = text;
 }
 // T520: the folds of thoughts that have closed, and those a reader opened or closed: the page leaves those as they are
 const folded = new WeakSet<Element>(), touched = new WeakSet<Element>();
@@ -72,15 +73,16 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
       fold.className = "thought";
       const line = document.createElement("summary"), words = document.createElement("div");
       line.textContent = thoughtLine(false);
-      line.onclick = () => touched.add(fold!);
+      const target = fold;
+    line.onclick = () => touched.add(target);
       fold.append(line, words);
       fold.open = !closed;
       bubble.prepend(fold);
     }
-    plainly(fold.lastElementChild!, thought);
+    if (fold.lastElementChild) plainly(fold.lastElementChild, thought);
     if (closed && !folded.has(fold)) {
       folded.add(fold);
-      fold.firstElementChild!.textContent = thoughtLine(true);
+      if (fold.firstElementChild) fold.firstElementChild.textContent = thoughtLine(true);
       if (!touched.has(fold)) fold.open = false;
     }
   }
@@ -101,7 +103,7 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
 /** T520: the line of an answer's fold, at its end: how long the thought was, by the engine's count. */
 export function thoughtSaid(bubble: Element, stats: { thought: number | null | undefined; thought_cut: boolean }) {
   const line = bubble.querySelector(":scope > details.thought > summary");
-  if (line) line.textContent = thoughtLine(folded.has(line.parentElement!), stats);
+  if (line && line.parentElement) line.textContent = thoughtLine(folded.has(line.parentElement), stats);
 }
 // the source of each block drawn, by its element
 const sources = new WeakMap<Element, string>();
@@ -135,7 +137,8 @@ export function rows(element: Element, lines: string[]) {
 // T76: the benchmark's bubble. The table is the Markdown's; the buttons under it are the way to send it on.
 export function showBench(benchRows: BenchRow[], environment: ReturnType<typeof environmentOf>, markdown: string) {
   const element = message("model bench");
-  const bubble = element.firstElementChild!;
+  const bubble = element.firstElementChild;
+  if (!bubble) return;
   bubble.textContent = "";
   const title = document.createElement("div");
   title.className = "bench-title";

@@ -102,10 +102,10 @@ export function openGpu() {
 // (cpuOnly). convert() asks it too before it opens a file to keep a conversion in as it comes (the review of T156)
 // (the owner, 2026-09-27: and no verdict the page kept that the CPU is faster here: then the CPU at once)
 // (T375.5: and a dtype whose packing may be there at all, forward.ts's aloneTakes)
-export const gpuOnlyPossible = (dtype: Dtype) => gpuOnlyAllowed() && forwardModule!.aloneTakes(dtype) && !aloneKept(dtype);
+export const gpuOnlyPossible = (dtype: Dtype) => Boolean(forwardModule && gpuOnlyAllowed() && forwardModule.aloneTakes(dtype)) && !aloneKept(dtype);
 const gpuOnlyAllowed = () => hasWebGpu && self.navigator?.deviceMemory !== undefined && !benchPage && !benching && sharedWanted() &&
   Boolean(wideKernels?.shared) && !switchesNow().includes("int8") && !cpuOnly.has(loadingKey) &&
-  Boolean(gpuAdapter) && (!gpuAdapter!.fallback || Boolean(gpuForce.fallback));
+  Boolean(gpuAdapter && (!gpuAdapter.fallback || gpuForce.fallback));
 // T156: whether the page kept that the CPU was faster here than this model on the GPU alone (forward.ts's aloneHolds)
 // (dtype, T232: the key is the one gpu.ts gave the verdict, a ternary model's its own)
 // (T547.3.7: a model whose rows have kinds of their own, Saluki's blocks, by the key of a model of blocks; T634.3: a
@@ -136,7 +136,7 @@ export function gpuOnlyWeightsFor(size: number, header: Header, options: Options
     // (T334.2's review: where the GPU would take the model but not both copies, the numbers the room was weighed by,
     // a line then alone: the status line says the GPU's bytes where they do not fit, not the room. Normal visits of
     // a model held twice, or of a page with no GPU, say nothing)
-    if (place.mode === "cpu" && gpuAdapter && !benchPage) said(cpu, gpu, place.gpuRoom!, deviceMemory, `the GPU's room beside the CPU's is ${mb(place.gpuRoom!)} MB`);
+    if (place.mode === "cpu" && gpuAdapter && !benchPage && place.gpuRoom !== undefined) said(cpu, gpu, place.gpuRoom, deviceMemory, `the GPU's room beside the CPU's is ${mb(place.gpuRoom!)} MB`);
     if (place.mode === "cpu" && unfit && gpuAdapter && !benchPage) console.info(`gpu: ${unfit}: the model stays on the CPU alone`);
     return place;
   }

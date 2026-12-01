@@ -53,7 +53,7 @@ export const parts: Readonly<Record<Name, Part>> = Object.fromEntries([...docume
   .map((section) => [section.dataset.section as Name, partOf(section)])) as Record<Name, Part>;
 
 // Markdown as the page shows it: tables and paragraphs, which is all the sections write
-const escape = (text: string) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
+const escape = (text: string) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] ?? c));
 const inline = (text: string) => escape(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/&lt;sub&gt;(.*?)&lt;\/sub&gt;/g, "<small>$1</small>");
 export function rendered(markdown: string) {
   const html: string[] = [];
@@ -87,10 +87,10 @@ let activeFraction = 0;
 export function staged(name: Name, { stage, at, of, part = 0 }: Staged) {
   const p = parts[name].progress;
   const counted = Boolean(at && of);
-  const fraction = counted ? Math.min(1, (at! - 1 + Math.min(1, part)) / of!) : 0;
+  const fraction = counted && at !== undefined && of !== undefined ? Math.min(1, (at - 1 + Math.min(1, part)) / of) : 0;
   p.bar.classList.toggle("unknown", !counted);
   p.fill.style.width = counted ? `${(100 * fraction).toFixed(1)}%` : "";
-  if (counted) p.bar.setAttribute("aria-valuenow", String(Math.round((100 * (at! - 1)) / of!)));
+  if (counted && at !== undefined && of !== undefined) p.bar.setAttribute("aria-valuenow", String(Math.round((100 * (at - 1)) / of)));
   else p.bar.removeAttribute("aria-valuenow");
   const label = counted ? `${at} / ${of} · ${stage}` : stage;
   p.stage.textContent = label;

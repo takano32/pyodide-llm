@@ -57,7 +57,8 @@ function take(data: Stretch) {
   const { offset, bytes } = data;
   if (!failure) {
     try {
-      routed(model!, offset, bytes);
+      if (!model) return;
+    routed(model, offset, bytes);
     } catch (error) {
       failure = whyOf(error);
     }
@@ -87,11 +88,14 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
     } else {
       if (!(await openDevice(plan, unusable, now))) return;
       handed(memory, plan);
-      bytes = await upload(model!);
+      if (!model) return;
+    bytes = await upload(model);
     }
     // (T479: the model's record, made by open() or openDevice() and handed its plan above: a stop in the middle of start()
     // ends it at its next step, not before (stop()), so it is the same record to the end)
-    const m = model!, { device, adapter, key } = m;
+    const m = model;
+  if (!m) return;
+  const { device, adapter, key } = m;
     if (stopping) return end();
     await prepare(m);
     await chooseAttention(m);
@@ -103,7 +107,8 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
     await within(device.queue.onSubmittedWorkDone(), "the GPU's work");
     const invalid = await device.popErrorScope(), full = await device.popErrorScope();
     if (stopping) return end();
-    if (invalid || full) return unusable(`the GPU did not take the layers (${(invalid ?? full)!.message})`);
+    const fail = invalid ?? full;
+  if (fail) return unusable(`the GPU did not take the layers (${fail.message})`);
     // (not for the page's tests: SwiftShader took more than STEP_MS to time Llama 3.2 1B's shaders, T147 in CI)
     const blocks = plan.force.quick ? [] : await within(timeBlocks(m), "timing a block");
     if (stopping) return end();

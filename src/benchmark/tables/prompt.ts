@@ -10,7 +10,8 @@ import type { CpuRow, GpuCeiling, GpuCeilings, Overhead, PromptFound, PromptRow,
 /** What a token costs on the GPU besides reading its weights (T135: the phones' 18 to 20 ms, T94). */
 export function overheadMarkdown(s?: Step<Overhead>): string[] {
   if (!s || s.error) return [`**Besides the weights**: ${unmeasured(s?.error)}`];
-  const o = s.result!;
+  const o = s.result;
+  if (!o) return [];
   return ["| besides the weights | GPU ms |", "|---|---:|",
     `| ${o.dispatches} dispatches that do nothing, one submission | ${fixed(o.emptyDispatches, 2)} |`,
     `| one submission, not waited for | ${fixed(o.submitOnly, 3)} |`,
@@ -24,11 +25,12 @@ const percent = (part: number, whole: number) => `${fixed((100 * part) / whole, 
 /** T168: the device's ceilings as a table. */
 export function ceilingsMarkdown(s?: Step<GpuCeilings>): string[] {
   if (!s || s.error) return [`**The device's ceilings**: ${unmeasured(s?.error)}`];
-  const c = s.result!;
+  const c = s.result;
+  if (!c) return [];
   // three digits where it is small (a fallback adapter's reads of the workgroup's memory are well under 1 GB/s); an
   // unsteady one (its 2n not about twice its n) says so, and the prompt is not held against it
   const cell = (v: GpuCeiling, key: "GFLOPS" | "GOPS" | "GBps", unit: string) => (v.none ?? (v.error ? tableCell(`failed: ${v.error}`)
-    : `${v.unsteady ? "unsteady: " : ""}${v[key]! < 100 ? v[key]!.toPrecision(3) : fixed(v[key], 0)} ${unit}${v.shape ? ` (${v.shape})` : ""}`));
+    : `${v.unsteady ? "unsteady: " : ""}${(v[key] ?? 0) < 100 ? (v[key] ?? 0).toPrecision(3) : fixed(v[key], 0)} ${unit}${v.shape ? ` (${v.shape})` : ""}`));
   return [`**The device's ceilings** (each a loop of that alone; the multiply-adds in two shapes, the faster shown)${c.fallback ? ". A fallback adapter: its ceilings are no GPU's, and the prompt is not held against them" : ""}:`, "",
     "| ceiling | GPU |", "|---|---:|",
     `| f32 multiply-adds | ${cell(c.f32, "GFLOPS", "GFLOPS")} |`,
@@ -45,10 +47,11 @@ function ceilingOf(row: PromptRow, c?: GpuCeilings) {
   if (!c || c.fallback) return "";
   const steady = (v: GpuCeiling | undefined, key: "GFLOPS" | "GOPS" | "GBps") => (v && !v.unsteady ? v[key] : undefined);
   const [name, compute] = row.packed ? ["int8 dots", steady(c.dot4, "GOPS")] : ["f32", steady(c.f32, "GFLOPS")];
-  const reads = steady(c.global, "GBps"), bound = reads ? (reads * 2 * row.tokens!) / 1.125 : undefined;
+  const reads = steady(c.global, "GBps"), bound = reads && row.tokens !== undefined ? (reads * 2 * row.tokens) / 1.125 : undefined;
   const [what, v] = bound && (!compute || bound < compute) ? ["reading", bound] : [name, compute];
   if (!v) return "";
-  return `${percent(row.GFLOPS!, v)} of ${what}${row.GFLOPS! > v ? " (past it: the ceiling read low)" : ""}`;
+  const gflops = row.GFLOPS ?? 0;
+    return `${percent(gflops, v)} of ${what}${gflops > v ? " (past it: the ceiling read low)" : ""}`;
 }
 /** A prompt's tokens at once on the GPU against the CPU section's blocks of 16 (the same made-up model: two layers of
  * Llama 3.2 1B's width, no classifier), by every shader of it (T146: the tiled ones beside T135's batched one), with
@@ -57,7 +60,9 @@ function ceilingOf(row: PromptRow, c?: GpuCeilings) {
  * rows give its prompt's times. */
 export function promptMarkdown(s?: Step<PromptFound>, check?: Verdicts, ceilings?: GpuCeilings, baseline?: Baseline, gpu?: Ratios, cpu?: Result<"cpu">): string[] {
   if (!s || s.error) return [`**A prompt all at once**: ${unmeasured(s?.error)}`];
-  const r = s.result!, cpuPrompt = baseline?.prompt, none = noRatios(gpu);
+  const r = s.result;
+  if (!r) return [];
+  const cpuPrompt = baseline?.prompt, none = noRatios(gpu);
   const cpuRows = (cpu?.data?.rows ?? []).filter((row: CpuRow) => row.promptMsPerToken);
   const cpuTimes = cpuRows.length ? cpuRows.map((row: CpuRow) => `${fixed(row.promptMsPerToken, 2)} ms with ${row.threads} (${fixed((2 * r.weights) / (row.promptMsPerToken! / 1000) / 1e9, 0)} GOPS)`).join(", ")
     : "run the CPU section for it";

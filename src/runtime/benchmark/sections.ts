@@ -112,7 +112,7 @@ function fillWeights(memory: WebAssembly.Memory, base: number, { plan }: Pick<Mo
     const count = t.shape.reduce((a, b) => a * b, 1);
     if (t.kind === "int8") {
       for (let at = 0; at < count; at += noise.length) U.set(noise.subarray(0, Math.min(noise.length, count - at)), base + t.offset + at);
-      F.fill(1 / (64 * Math.sqrt(t.shape.at(-1)!)), (base + t.scales) / 4, (base + t.scales) / 4 + count / GROUP);
+      F.fill(1 / (64 * Math.sqrt(t.shape.at(-1) ?? 1)), (base + t.scales) / 4, (base + t.scales) / 4 + count / GROUP);
     } else {
       F.fill(1, (base + t.offset) / 4, (base + t.offset) / 4 + count);
     }
@@ -528,7 +528,8 @@ async function measure(url: string, { bytes, rate, range = true }: { bytes: numb
     res = await fetch(url, { headers: range ? { Range: `bytes=0-${bytes - 1}` } : {}, cache: "no-store", signal: abort.signal });
     if (!res.ok) throw new Error(`${url.split("?")[0]}: ${res.status}`);
     headers = performance.now() - began;
-    const reader = res.body!.getReader();
+    if (!res.body) throw new Error("empty response body");
+  const reader = res.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       alive();

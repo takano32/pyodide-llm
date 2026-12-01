@@ -14,7 +14,7 @@ const TABLE = "ternary, the codes made signed by a table";
 // a ternary tile's int8 row: the same tile with or without subgroups ("ORT DP4A 64×64, subgroups, ternary" and
 // "ORT DP4A 64×64, subgroups, int8")
 const sameTile = (int8: string, ternary: string) => int8.replace(/, int8$/, "") === ternary.replace(/, ternary$/, "");
-const measured = (row: TernaryRow | undefined) => (row && !row.none && !row.wrong && !row.error && row.ms! > 0 ? row : undefined);
+const measured = (row: TernaryRow | undefined) => (row && !row.none && !row.wrong && !row.error && (row.ms ?? 0) > 0 ? row : undefined);
 // the rows of one table and shape, by their form
 const rowOf = (rows: TernaryRow[], { what, shape }: Pick<TernaryRow, "what" | "shape">, form: (name: string) => boolean) =>
   rows.find((row) => row.what === what && row.shape === shape && form(row.form));
@@ -30,7 +30,7 @@ export function ternaryForms(r: TernaryFound | undefined, other: string = SUMS):
     const form = (name: string) => measured(rowOf(rows, { what: "matrix", shape }, (one) => one === name));
     const signed = form(SIGNED), theirs = form(other), again = form(AGAIN);
     if (!signed || !theirs || signed.unsteady || theirs.unsteady) return [];
-    return [`${times(signed.ms! / theirs.ms!)} on ${shape}${again && !again.unsteady ? ` (the engine's form against itself ${times(signed.ms! / again.ms!)})` : ""}`];
+    return [`${times((signed.ms ?? 0) / (theirs.ms ?? 1))} on ${shape}${again && !again.unsteady ? ` (the engine's form against itself ${times(signed.ms! / again.ms!)})` : ""}`];
   });
 }
 /** T313: the forms ternaryForms() holds against the engine's, with what the page calls each */
@@ -58,18 +58,19 @@ export function ternaryTable(s: Step<TernaryFound> | undefined, ceilings: GpuCei
     "G weights/s counts a multiply-add for each weight and token; GB/s the weights and their scales read" +
     `${reads ? `, with its share of what a loop that only reads a buffer reads (${number(reads)} GB/s)` : ""}; × int8, how many times as fast as the int8 row of the same table and shape.`];
   if (!s || s.error) return [...head, "", tableCell(unmeasured(s?.error))];
-  const r = s.result!;
+  const r = s.result;
+  if (!r) return [];
   if (r.none) return [...head, "", tableCell(r.none)];
   const cell = (row: TernaryRow) => {
     if (row.none) return [tableCell(row.none), "", "", ""];
     // (the name's "(WRONG in the check)" is what warnings() takes out as a repeat of the check's own verdict, as every table does)
     if (row.wrong) return [tableCell(`not timed: ${row.wrong}`), "", "", ""];
     if (row.error) return [tableCell(`failed: ${row.error}`), "", "", ""];
-    const seconds = row.ms! / 1000, GBps = row.bytes! / seconds / 1e9;
+    const ms = row.ms ?? 0, bytes = row.bytes ?? 0, seconds = ms / 1000, GBps = bytes / seconds / 1e9;
     // the int8 row of the same table and shape (of a tile, the same tile)
     const base = measured(r.rows.find((one) => one.what === row.what && one.shape === row.shape && !one.ternary && (row.what !== "tile" || sameTile(one.form, row.form))));
-    return [`${row.unsteady ? "unsteady: " : ""}${number(row.ms, 3)}`, number((row.weights! * row.tokens) / seconds / 1e9),
-      `${number(GBps)}${reads ? ` (${number((100 * GBps) / reads, 0)}%)` : ""}`, row.ternary && base ? times(base.ms! / row.ms!) : ""];
+    return [`${row.unsteady ? "unsteady: " : ""}${number(row.ms, 3)}`, number(((row.weights ?? 0) * row.tokens) / seconds / 1e9),
+      `${number(GBps)}${reads ? ` (${number((100 * GBps) / reads, 0)}%)` : ""}`, row.ternary && base ? times((base.ms ?? 0) / (row.ms ?? 1)) : ""];
   };
   const lines = [...head, "", "| table | shape | form | ms | G weights/s | GB/s | × int8 |", "|---|---|---|---:|---:|---:|---:|",
     ...r.rows.map((row) => `| ${WHAT[row.what]}${row.what === "tile" ? `, ${row.tokens} tokens` : ""} | ${row.shape} | ${row.form}${row.wrong ? " (WRONG in the check)" : ""} | ${cell(row).join(" | ")} |`)];

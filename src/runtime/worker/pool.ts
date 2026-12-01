@@ -43,7 +43,7 @@ let weightsPool: Pool | undefined, weightsNow: WebAssembly.Memory | undefined;
 export function pooledWeights(size: number, after: number, shared: boolean, wide: boolean, ahead?: number) {
   const forward = forwardModule!;  // (T476: the forward module, which a load that places weights has: taken once)
   const pages = (bytes: number) => Math.ceil(bytes / 65536);
-  const needs = (base: number) => pages(base + size + (weightsPool!.limited ? 0 : after)) + 1;
+  const needs = (base: number) => pages(base + size + (weightsPool?.limited ? 0 : after)) + 1;
   // what a memory made now is for: the load going on, and the largest of those that follow it where the page said which do
   const largest = ahead === undefined ? after : Math.max(after, ahead);
   const fits = weightsPool && weightsPool.asked === shared && weightsPool.wide === wide && needs(weightsPool.base) <= weightsPool.maximum;

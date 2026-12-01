@@ -11,7 +11,7 @@ export const DOWNLOAD_MBPS = 8.3;
 /** Why the storage section does not run here, from its worker's first answer (undefined: it runs). */
 export function storageNone(info: Answer<StorageInfo>): Result<"storage"> | undefined {
   if (info.error) return { status: "error", markdown: info.error };
-  if (!info.result!.syncHandle) return { status: "none", markdown: "no private file system that a worker can write in place here" };
+  if (!info.result?.syncHandle) return { status: "none", markdown: "no private file system that a worker can write in place here" };
   return undefined;
 }
 
@@ -24,7 +24,9 @@ export function storageResult(answer: Answer<StorageRun>): Result<"storage"> {
     return { status: "none", markdown: `no private file system that a worker can write in place here: it refuses to open a file so (${answer.error})` };
   }
   if (answer.error) return { status: "error", markdown: answer.error };
-  const r = answer.result!, mb = (r.mib * 2 ** 20) / 1e6;
+  const r = answer.result;
+  if (!r) return { status: "none", markdown: "" };
+  const mb = (r.mib * 2 ** 20) / 1e6;
   const row = (name: string, t: number, flush?: number) => `| ${name} | ${fixed(t, 2)} | ${flush === undefined ? "" : fixed(flush, 2)} | ${fixed(mb / t, 0)} | ${fixed(mb / t / DOWNLOAD_MBPS, 0)}× |`;
   return { status: r.read.wrong ? "wrong" : "ok", data: r, markdown: [
     `${r.mib} MiB in ${r.pieces} pieces of 8 MiB; opening a file ${fixed(r.openSeconds * 1000)} ms; a second handle on it: ${r.secondHandle}; opened again after close: ${r.reopen}`, "",
@@ -39,9 +41,10 @@ export function storageResult(answer: Answer<StorageRun>): Result<"storage"> {
 /** The line section from its worker's answer: the two fetches and the paced reads, or what failed. */
 export function lineResult(answer: Answer<LineFound>): Result<"line"> {
   if (answer.error) return { status: "error", markdown: answer.error };
-  const r = answer.result!;
+  const r = answer.result;
+  if (!r) return { status: "none", markdown: "" };
   const fetched = (name: string, f: LineFetched | null) => f?.error ? `| ${name} | ${tableCell(unmeasured(f.error))} | | |`
-    : `| ${name} | ${fixed(f!.bytes! / 1e6)} MB | ${fixed(f!.firstByteMs, 0)} ms | ${fixed(f!.MBps)} MB/s |`;
+    : !f ? `| ${name} | — | — | — |` : `| ${name} | ${fixed((f.bytes ?? 0) / 1e6)} MB | ${fixed(f.firstByteMs, 0)} ms | ${fixed(f.MBps)} MB/s |`;
   const lines = ["| fetched | size | first byte | speed |", "|---|---:|---:|---:|",
     fetched("this site: a part of the model", r.site), fetched("huggingface.co: a range of a model", r.hf)];
   if (r.paced.length) {

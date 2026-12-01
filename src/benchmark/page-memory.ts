@@ -89,7 +89,7 @@ export function readMark(storage: Storing, now = Date.now): MemoryData | undefin
   let text: string | null | undefined;
   try {
     text = storage?.getItem(MEMORY_MARK);
-    if (text) storage!.removeItem(MEMORY_MARK);
+    if (text) storage?.removeItem(MEMORY_MARK);
   } catch {
     return undefined;
   }

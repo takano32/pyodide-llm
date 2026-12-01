@@ -88,13 +88,13 @@ export function blocksWidenedNow(widened: boolean) {
  * T334.3: a model on the GPU alone's too (worker/alone.ts's gpuOnlyBuffer()) */
 function tableInFile(hole: [number, number], keep: Keeper | undefined, keeps: boolean): TableApart {
   let reader: Reader | undefined = keeps ? keep : undefined, scratch = new Uint8Array(0);
-  if (keeps) keep!.holding(hole);
+  if (keeps && keep) keep.holding(hole);
   return {
     hole,
     rows: (memory) => (offset, bytes, to) => {
       if (scratch.length < bytes) scratch = new Uint8Array(bytes);
       const into = scratch.subarray(0, bytes);
-      if (reader!.read(into, offset) !== bytes) throw new Error("The kept model gave fewer bytes than a row of its table has.");
+      if (!reader || reader.read(into, offset) !== bytes) throw new Error("The kept model gave fewer bytes than a row of its table has.");
       new Uint8Array(memory.buffer, to, bytes).set(into);
     },
     attach(given) {
@@ -103,7 +103,7 @@ function tableInFile(hole: [number, number], keep: Keeper | undefined, keeps: bo
     },
     built() {
       rowsNow = reader;
-      rowsWhole = reader === keep ? keep!.whole : undefined;
+      rowsWhole = reader === keep && keep ? keep.whole : undefined;
     },
   };
 }
@@ -198,7 +198,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     // without the kernels takes none: NumPy's weights are Python's)
     const ahead = loadsAhead && Math.max(0, ...loadsAhead.filter((without) => !without.includes("kernels"))
       .map((without) => afterCheckpoint(header, size, options, wanted, without)));
-    const { memory, base, shared } = pooledWeights(held, after, wanted && (!wide || Boolean(wideKernels!.shared)), wide, ahead);
+    const { memory, base, shared } = pooledWeights(held, after, wanted && (!wide || Boolean(wideKernels?.shared)), wide, ahead);
     // T160: the type of the keys and values that after counts, T130: on the memory the browser gave
     const halfKeys = forward.keysInHalf(header, size, forwardOptions(header, options, shared));
     const kernels = (wide ? (shared ? wideKernels!.shared : wideKernels!.plain) : (shared ? sharedKernels : jsKernels))!;
@@ -313,8 +313,10 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
           if (SEQ_LEN_AT + i >= offset && SEQ_LEN_AT + i < offset + data.length) data[SEQ_LEN_AT + i - offset] = byte;
         });
       }
-      into.weights!.write(offset, data);
-      if (mirror && keep && !into.weights!.direct && !into.weights!.hole) keep.write(offset, data);
+      const w = into.weights;
+      if (!w) return;
+      w.write(offset, data);
+      if (mirror && keep && !w.direct && !w.hole) keep.write(offset, data);
       view.release();
     },
   };

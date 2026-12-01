@@ -302,12 +302,13 @@ function bound({ chunks }: Pick<Placed, "chunks">, io: Vectors, kind: Kind = "wi
     const group = shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries });
     if (tiled) {
       // the tiles numbered over x, then y (as both sources number them: the rows' tiles first, then the tokens')
-      const tiles = Math.ceil(count / kind.tile!.rows) * Math.ceil(io.tokens / kind.tile!.tokens);
+      const tile = kind.tile;
+  const tiles = tile ? Math.ceil(count / tile.rows) * Math.ceil(io.tokens / tile.tokens) : 0;
       const across = Math.min(tiles, shared.device.limits.maxComputeWorkgroupsPerDimension);
       dispatches.push([pipeline, group, across, Math.ceil(tiles / across)]);
     } else if (matVec) {
       // T149: kind.rows rows a workgroup, numbered over x and then y
-      const groups = Math.ceil(count / kind.rows!), across = Math.min(groups, shared.device.limits.maxComputeWorkgroupsPerDimension);
+      const groups = Math.ceil(count / (kind.rows ?? 1)), across = Math.min(groups, shared.device.limits.maxComputeWorkgroupsPerDimension);
       dispatches.push([pipeline, group, across, Math.ceil(groups / across)]);
     } else {
       const across = Math.min(count, shared.device.limits.maxComputeWorkgroupsPerDimension);
@@ -479,7 +480,8 @@ async function scoped<Made>(fn: (owned: Owned[]) => Made | Promise<Made>): Promi
   }
   const invalid = await shared.device.popErrorScope(), outOfMemory = await shared.device.popErrorScope();
   owned.forEach((b) => b.destroy());
-  if (invalid ?? outOfMemory) throw new Error((invalid ?? outOfMemory)!.message);
+  const err = invalid ?? outOfMemory;
+  if (err) throw new Error(err.message);
   if (failure) throw failure;
   return result as Made;
 }

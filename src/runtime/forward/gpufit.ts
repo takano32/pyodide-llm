@@ -66,9 +66,9 @@ export type Shape = {
 // matrix that is not packed, or whose packing the GPU has not, stays on the CPU. (T547.3.1: a stack whose layers are each
 // of a kind of their own, where the GPU takes every layer's)
 const onGpuAs = (m: Held): boolean => {
-  if (m.kind === "layers") return m.layers!.every(onGpuAs);
+  if (m.kind === "layers") return Boolean(m.layers?.every(onGpuAs));
   const packing = packingOf(m.kind);
-  return Boolean(packing?.gpu) && m.group === packing!.group;
+  return Boolean(packing?.gpu) && m.group === packing?.group;
 };
 // T545: the kind of the layers a matrix or a vector of the GPU's is of, where it is not every layer's (its places index
 // those layers alone: an LFM2's attending layers are some of its layers). T568.4: the kind of the model's that names it
