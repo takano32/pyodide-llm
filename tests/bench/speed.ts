@@ -9,17 +9,17 @@ import { aBandwidths, aCheck, aCeilings } from "./summary.ts";
 
 // the fastest token's reading of the weights and its threads (T156), and a prompt's G MAC/s at its fastest: its model's
 // layers' multiply-adds a token over its ms (2.77 ms with 4 threads)
-const measured = { status: "ok", data: { ...cpuSection.data, layerWeights: 121634816 } };
+const measured = { status: "ok" as const, markdown: "", data: { ...cpuSection.data, layerWeights: 121634816 } };
 assert.deepEqual(cpuSpeed(measured), { GBps: 28.7, threads: 4, promptGMACs: 121634816 / (2.77 / 1000) / 1e9 });
 assert.deepEqual(cpuSpeed(cpuSection), { GBps: 28.7, threads: 4, promptGMACs: undefined }, "no layers' weights, no G MAC/s");
 // nothing where the page was not isolated (one thread, no page's), the section did not measure a token, or did not run
-assert.equal(cpuSpeed({ status: "ok", data: { ...measured.data, shared: false } }), undefined);
+assert.equal(cpuSpeed({ status: "ok", markdown: "", data: { ...measured.data, shared: false } }), undefined);
 assert.equal(cpuSpeed({ status: "error", markdown: "stopped" }), undefined);
 assert.equal(cpuSpeed(undefined), undefined);
 // T313 (C): the ternary kernels against int8's (one thread, ms a pass): a token's by the relaxed SIMD kernels where the
 // browser has them, a prompt's by the tiles; none where a row was not measured or unsteady, the plain ones without relaxed SIMD
 const kernel = (name, weights, relaxed, tokens, ms, extra = {}) => ({ kernel: name, weights, relaxed, tokens, values: 1, bytes: 1, copies: 1, ms, passes: 10, ...extra });
-const withKernels = (rows) => cpuSpeed({ status: "ok", data: { ...measured.data, kernels: { shape: [8192, 2048], rows } } });
+const withKernels = (rows) => cpuSpeed({ status: "ok", markdown: "", data: { ...measured.data, kernels: { shape: [8192, 2048] as [number, number], rows } } });
 const relaxedRows = [kernel("matmul_q8r", "int8", true, 1, 20), kernel("matmul_t2r", "ternary", true, 1, 10), kernel("matmul_q8", "int8", false, 1, 30),
   kernel("matmul_t2", "ternary", false, 1, 40), kernel("matmul_q8r_tile", "int8", true, 16, 80), kernel("matmul_t2r_tile", "ternary", true, 16, 100)];
 assert.deepEqual(withKernels(relaxedRows).ternary, { token: 2, prompt: 0.8 });

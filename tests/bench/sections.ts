@@ -42,7 +42,7 @@ assert.deepEqual(storageNone({ error: "x" }), { status: "error", markdown: "x" }
 assert.equal(storageNone({ result: { opfs: true, syncHandle: true } }), undefined);
 assert.equal(DOWNLOAD_MBPS, 8.3);
 // the line's table (lineResult()): both fetched, the paced reads, a failure in a cell's words; failed only where both fetches failed
-const lineOk = lineResult({ result: { ...aLine, paced: [{ rate: 1, MBps: 1.02 }, { rate: 4, slower: true }, { rate: 8, error: "a | b" }, { rate: 2, MBps: 2.5 }] } });
+const lineOk = lineResult({ result: { ...aLine, paced: [{ rate: 1, status: 200, headersMs: 1, firstByteMs: 1, bytes: 1, MBps: 1.02 }, { rate: 4, slower: true }, { rate: 8, error: "a | b" }, { rate: 2, status: 200, headersMs: 1, firstByteMs: 1, bytes: 1, MBps: 2.5 }] } });
 assert.equal(lineOk.status, "ok");
 assert.deepEqual(lineOk.markdown.split("\n"), ["| fetched | size | first byte | speed |", "|---|---:|---:|---:|",
   "| this site: a part of the model | 8.4 MB | 162 ms | 12.7 MB/s |", "| huggingface.co: a range of a model | 33.6 MB | 863 ms | 8.4 MB/s |", "",
@@ -88,7 +88,7 @@ assert.deepEqual(gpuRight.said, []);
 const gpuLines = gpuRight.markdown.split("\n");
 assert.equal(gpuLines[0], "**Adapter**: arm · valhall; max binding 1024 MiB, max buffer 2048 MiB, workgroup memory 32 KiB, 256 threads a workgroup, packed int8 dot yes, shader-f16 yes, subgroups yes (16 wide)");
 for (const table of [matVecTable(aBandwidths, aCheck, aCeilings, {}), tokenTable(aTokens, aBaseline, { fallback: false, check: aCheck }),
-  layerTable(aLayer, aCheck, aCeilings, { fallback: false, check: aCheck }), generateTable(aGenerate, aCheck, { fallback: false, check: aCheck })]) {
+  layerTable(aLayer, aCheck, aCeilings, { fallback: false }), generateTable(aGenerate, aCheck, { fallback: false })]) {
   assert.ok(gpuRight.markdown.includes(table.join("\n")), table[0]);
 }
 assert.equal(gpuLines.at(-1), `**Bridge** (Atomics.wait ↔ Atomics.waitAsync, ${BRIDGE_ROUNDS} round trips): not measured: the page is not cross-origin isolated`);
@@ -137,7 +137,7 @@ assert.ok(promptLines.some((line) => line.startsWith("| batched (T135) | 16 |") 
 assert.ok(promptMarkdown(aPrompt, aCheck, aCeilings, aBaseline, { lost: "x" }, cpuRight)[0].includes("GPU ÷ CPU: none: the device was lost"));
 // the whole report (reportOf()): the model's table on top, the warnings of the head and the sections, a section with its
 // state where it did not measure, and the summary in the link where the whole is too long (T185, T192)
-const aResults = { model: { status: "ok", markdown: "THE MODEL SECTION'S OWN TABLE" }, device: deviceResult({ result: aDevice }), cpu: cpuNotFinite, gpu: gpuWrong, storage: storageResult({ error: refusal }), line: lineResult({ result: aLine }) };
+const aResults = { model: { status: "ok" as const, markdown: "THE MODEL SECTION'S OWN TABLE" }, device: deviceResult({ result: aDevice }), cpu: cpuNotFinite, gpu: gpuWrong, storage: storageResult({ error: refusal }), line: lineResult({ result: aLine }) };
 // (T301: the model section's result and what the head holds of it are modelResult()'s, from the worker's answers)
 const aModel = modelResult("tiny-lm 29M", "314.0.7", rows, real), aMeasured = aModel.measured;
 assert.deepEqual(aMeasured, { name: "tiny-lm 29M", rows, pyodide: "314.0.7", paths: pathTable(real, "tiny-lm 29M"), said: pathWarnings(real) });
@@ -222,7 +222,7 @@ for (const [what, pattern] of [
   // T242's review: the worker makes its shared memory for the loads it is told follow, without a gigabyte for a next model
   // (the Windows WebKit of bench.yml went down in that gigabyte, one run in four), and only this page's init says them
   ["the model section tells its worker the rounds that follow", /type: "init"[^}]*\}[^;]*ahead: rounds\.map\(\(round\) => round\.without\)/],
-]) assert.ok(pattern.test(benchmarkPage), `benchmark.astro: ${what || "and the others"}`);
+] as [string, RegExp][]) assert.ok(pattern.test(benchmarkPage), `benchmark.astro: ${what || "and the others"}`);
 // ... and the model page, whose visitor may choose a next model, tells none: its memory keeps that gigabyte (T96)
 assert.ok(/type: "init"/.test(pageText("index.astro")) && !/\bahead\b/.test(pageText("index.astro")), "index.astro tells its worker no loads ahead (T242)");
 // T367.3's review: the worker builds the URLs of models/ from the root the page hands it (state.root, set by the first init

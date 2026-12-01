@@ -15,14 +15,14 @@ import { android, aDevice, aCpu, aCheck, aBandwidths, aCeilings, aTokens, aLayer
 // T227: all that came out WRONG, failed, unsteady or skipped, in one place at the top of the report and in the summary,
 // in the page's words. The GPU section as the page's gpuMarkdown() writes it: the line of every verdict, then the tables
 // (which mark the rows of a WRONG shader: those marks are not listed again); said, its verdicts that are not ok.
-const gpuSection = (check) => {
+const gpuSection = (check: Record<string, any>) => {
   const verdicts = Object.entries(check), said = verdicts.filter(([, v]) => v.error || !v.ok).map(checkVerdict);
-  return { title: "GPU", status: said.length ? "wrong" : "ok", said, markdown: [`**Shaders against JavaScript**: ${verdicts.map(checkVerdict).join(", ")}`, "",
+  return { title: "GPU", status: (said.length ? "wrong" : "ok") as "wrong" | "ok", said, markdown: [`**Shaders against JavaScript**: ${verdicts.map(checkVerdict).join(", ")}`, "",
     ...matVecTable(aBandwidths, check, aCeilings), "", ...tokenTable(aTokens, aBaseline, { check }), "", ...layerTable(aLayer, check, aCeilings), "",
     ...layerStepsTable(stepsStep, check, aCeilings), "", ...generateTable(aGenerate, check)].join("\n") };
 };
-const sectionsOf = (head, check) => [{ title: "Model", markdown: head }, { title: "CPU", status: "ok", markdown: cpuTable(aCpu).join("\n") }, gpuSection(check)];
-const wholeOf = (head, sections) => [head, warningsBlock(warnings(sections)), ...sections.slice(1).map((s) => `#### ${s.title}\n\n${s.markdown}`)].filter(Boolean).join("\n\n");
+const sectionsOf = (head: any, check: any) => [{ title: "Model", markdown: head }, { title: "CPU", status: "ok" as const, markdown: cpuTable(aCpu).join("\n") }, gpuSection(check)];
+const wholeOf = (head: any, sections: any) => [head, warningsBlock(warnings(sections)), ...sections.slice(1).map((s) => `#### ${s.title}\n\n${s.markdown}`)].filter(Boolean).join("\n\n");
 // a run where nothing did: no list, the report and the summary as they were (the path's times all steady here)
 const steady = { ...real, rows: real.rows.map((row) => ({ ...row, cpu: { ...row.cpu, unsteady: false } })) };
 const cleanHead = [benchMarkdown(rows, android), pathTable(steady, "tiny-lm 29M")].join("\n\n");
@@ -97,7 +97,7 @@ assert.deepEqual(others, [
 // a step of the GPU section that failed as a whole says so in that word (a token's row, a table's one line), so it is
 // listed; one that was not run is no warning
 assert.deepEqual(warnings([{ title: "GPU", status: "ok", markdown: [...tokenTable([{ name: "a token of Llama 3.2 1B", error: "out of memory" }], aBaseline), "",
-  ...layerTable({ name: "a layer of a token", error: "x | y" }), "", ...generateTable({ name: "tokens generated on the GPU" })].join("\n") }]),
+  ...layerTable({ name: "a layer of a token", error: "x | y" }, undefined, undefined), "", ...generateTable({ name: "tokens generated on the GPU" }, undefined)].join("\n") }]),
   ["GPU: a token (weights, dispatches, logits back): Llama 3.2 1B; GPU ms: failed: out of memory", "GPU: **A layer of a token**: failed: x \\| y"]);
 // T227's review: a device's error message has line breaks (a validation error of Dawn's: "Invalid ComputePipeline …\n - While
 // validating …\n - While calling …"). A verdict that FAILED with one is a line of the check's line and one warning: the
@@ -115,7 +115,7 @@ assert.deepEqual(warnings([refused]), [
 // what the section says itself runs over lines as well (the page's lost device and unchecked shaders): once, whole, and
 // not again by a piece of it with a word in it
 const lost = "**The device was lost** (destroyed: Device was destroyed.\n - While calling [Queue].Submit() failed): the times measured after it are not the GPU's.";
-assert.deepEqual(warnings([{ title: "GPU", status: "error", said: [lost], markdown: `${lost}\n\n${layerTable({ name: "a layer of a token", error: "a\nb" }).join("\n")}` }]),
+assert.deepEqual(warnings([{ title: "GPU", status: "error", said: [lost], markdown: `${lost}\n\n${layerTable({ name: "a layer of a token", error: "a\nb" }, undefined, undefined).join("\n")}` }]),
   ["GPU: **The device was lost** (destroyed: Device was destroyed. - While calling [Queue].Submit() failed): the times measured after it are not the GPU's.",
     "GPU: **A layer of a token**: failed: a b"]);
 // T227's review: the worst first. T225 made the WRONG rows 250 to 530 characters each (the worker's line of the stages and
@@ -155,9 +155,9 @@ assert.ok(probeSummary.includes(`- … and ${probeWarned.length - probeKept.leng
 // start, a search for their count that did not end. pathTable() writes them in its first line, pathWarnings() hands the same
 // words to warnings() as the section's own; a page that is not isolated has one thread, which is no failure
 const steadyPath = { ...real, rows: real.rows.map((row) => ({ ...row, cpu: { ...row.cpu, unsteady: false } })) };
-const stoppedGpu = (lost) => ({ ...steadyPath, gpu: { ...steadyPath.gpu, lost } });
+const stoppedGpu = (lost: string) => ({ ...steadyPath, gpu: { ...steadyPath.gpu, lost } });
 const notFinite = "the GPU computed logits that are not finite numbers (NaN or infinity) at position 3";
-const pathCases = [
+const pathCases: [any, string[]][] = [
   [stoppedGpu("the GPU said nothing for 10 s"), ["WebGPU stopped while timed: the GPU said nothing for 10 s"]],
   [stoppedGpu(notFinite), [`WebGPU stopped while timed: ${notFinite}`]],
   [{ ...steadyPath, threads: 1, how: { alone: "a software thread stopped" } }, ["a software thread stopped"]],
@@ -174,7 +174,7 @@ for (const [paths, said] of pathCases) {
   assert.deepEqual(warnings([{ title: "Model", markdown: head, said: pathWarnings(paths) }]), said.map((line) => `Model: ${line}`));
 }
 // none of them where nothing stopped: a path that went well, one with no shared memory, one that went wrong whole (its own word)
-for (const paths of [steadyPath, { ...steadyPath, threads: 1, how: { alone: "no shared memory here" } }, { ...steadyPath, how: { searched: [[8, 4, 4]], remembered: false } }, undefined, { error: "x" }]) {
+for (const paths of [steadyPath, { ...steadyPath, threads: 1, how: { alone: "no shared memory here" } }, { ...steadyPath, how: { searched: [[8, 4, 4] as [number, number, number]], remembered: false } }, undefined, { error: "x" }]) {
   assert.deepEqual(pathWarnings(paths), []);
 }
 assert.deepEqual(warnings([{ title: "Model", markdown: pathTable({ error: "x" }, "m"), said: pathWarnings({ error: "x" }) }]), ["Model: **The model page's path** (m): failed: x"]);

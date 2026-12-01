@@ -130,7 +130,7 @@ export function storageSummary(r: StorageRun): string[] {
 /** The line section's line: the two fetches and the paced reads */
 export function lineSummary(r: LineFound): string[] {
   const fetched = (f: LineFound["site"] | undefined) => (f?.error ? "failed" : f ? `${number(f.MBps)} MB/s (first byte ${number(f.firstByteMs, 0)} ms)` : "not measured");
-  const paced = (r.paced ?? []).map((p) => (p.slower ? "slower" : p.error ? "failed" : number(p.MBps, 2)));
+  const paced = (r.paced ?? []).map((p) => ("slower" in p && p.slower ? "slower" : "error" in p && p.error ? "failed" : "MBps" in p ? number(p.MBps, 2) : "?"));
   return [`Line: this site ${fetched(r.site)}, huggingface.co ${fetched(r.hf)}` +
     (paced.length ? `; huggingface.co read no faster than ${r.paced.map((p) => p.rate).join(", ")} MB/s: ${paced.join(", ")}` : "")];
 }

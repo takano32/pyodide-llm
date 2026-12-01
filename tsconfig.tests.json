@@ -65,6 +65,19 @@
     "tests/webnn-check.ts",
     "tests/worker/worker-source.ts",
     "tests/workflows-check.ts",
-    "tests/write.ts"
+    "tests/write.ts",
+    "tests/bench/bench.ts",
+    "tests/bench/cpu.ts",
+    "tests/bench/generate.ts",
+    "tests/bench/gpu.ts",
+    "tests/bench/gpuplan.ts",
+    "tests/bench/layersteps.ts",
+    "tests/bench/path.ts",
+    "tests/bench/rounds.ts",
+    "tests/bench/sections.ts",
+    "tests/bench/speed.ts",
+    "tests/bench/summary.ts",
+    "tests/bench/ternary.ts",
+    "tests/bench/warnings.ts"
   ]
 }

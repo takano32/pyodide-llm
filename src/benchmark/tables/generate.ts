@@ -31,7 +31,7 @@ export function generateTable(step: Step<GenerateFound> | undefined, check: Verd
   const one = r.rows.find((row) => row.perSubmission === 1);
   // a submission's cost besides its tokens, or its share a token (what N tokens a submission leave of it: F / N)
   const fixed = (row: GenerateFound["rows"][number], ms: number | undefined) => (derived && Number.isFinite(ms) ? (ms! < 0 ? "under the noise" : number(ms, 2)) : "");
-  const s = r.settings ?? {};
+  const s: Partial<GenerateFound["settings"]> = r.settings ?? {};
   return [`**Tokens generated on the GPU** (${tableCell(r.model)}: ${r.layers} layers, a vocabulary of ${r.vocab}, ${number(r.GB, 2)} GB of weights a token; ` +
     `a token is ${r.dispatches} dispatches: its row of the embedding, the layers as ${r.layer ? `the layer table's "${tableCell(r.layer)}"` : "T150's fused"}, the classifier, and the sampling on the GPU in one workgroup (T151), ` +
     `penalty ${s.penalty}, temperature ${s.temperature}, top-p ${s.topp}). The same ${r.tokens} tokens each way, the ways in turn; ` +

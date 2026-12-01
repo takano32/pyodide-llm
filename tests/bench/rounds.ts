@@ -31,21 +31,21 @@ assert.ok(!bare.includes("undefined") && !bare.includes("NaN"), bare);
 assert.ok(!bare.includes("cores"), "no invented core count");
 
 // a round that failed to measure leaves a question mark, never a wrong number
-const broken = benchMarkdown([{ name: "everything", speed: undefined, backend: "" }], environmentOf({}, {}));
+const broken = benchMarkdown([{ name: "everything", without: [], tokens: 0, seconds: 0, speed: undefined as any, backend: "" }], environmentOf({}, {}));
 assert.ok(broken.includes("| everything | ? |"), broken);
 
 assert.deepEqual(ROUNDS.map((round) => [round.name, round.without.join()]), [["everything", ""], ["everything, before", ""], ["without the kernels", "kernels"], ["everything, after", ""]],
   "?bench=1 runs with and without the kernels, and the first twice more (T555)");
 // T555: the last round against the first, a warning below DRIFT_LINE; none where the two are not the same switches,
 // or a speed is missing
-const rowsOf = (before, after) => [{ name: "everything", without: [], speed: 1 }, { name: "everything, before", without: [], speed: before },
-  { name: "without the kernels", without: ["kernels"], speed: 9 }, { name: "everything, after", without: [], speed: after }];
+const rowsOf = (before, after) => [{ name: "everything", without: [], tokens: 1, seconds: 1, backend: "", speed: 1 }, { name: "everything, before", without: [], tokens: 1, seconds: 1, backend: "", speed: before },
+  { name: "without the kernels", without: ["kernels"], tokens: 1, seconds: 1, backend: "", speed: 9 }, { name: "everything, after", without: [], tokens: 1, seconds: 1, backend: "", speed: after }];
 assert.equal(drift(rowsOf(100, 97)), "The last round ran the first one's switches again at 97% of the speed of the second.");
 assert.equal(drift(rowsOf(100, 80)), "The last round ran the first one's switches again at 80% of the speed of the second: unsteady, the device was slower after the rounds between them (heat, or other work).");
 assert.equal(DRIFT_LINE, 0.9);
 assert.equal(drift(rowsOf(100, undefined)), "");
 assert.equal(drift(rowsOf(100, 97).slice(0, 3)), "", "the last is not the first's switches");
-assert.equal(drift([{ name: "a", without: [], speed: 5 }]), "");
+assert.equal(drift([{ without: [], speed: 5 }]), "");
 assert.deepEqual(warnings([{ title: "Model", markdown: drift(rowsOf(100, 80)) }]), ["Model: The last round ran the first one's switches again at 80% of the speed of the second: unsteady, the device was slower after the rounds between them (heat, or other work)."]);
 assert.deepEqual(warnings([{ title: "Model", markdown: drift(rowsOf(100, 97)) }]), []);
 assert.ok(benchMarkdown(rowsOf(100, 80), environmentOf({}, {})).includes("\n\nThe last round ran the first one's switches again at 80%"), "?bench='s report says it under its table");
@@ -74,7 +74,7 @@ assert.ok(Number.isNaN(iphoneReport.rows[1].speed) && iphoneReport.rows[0].skip 
 assert.equal(reportsTable([{ number: 11, url: "u", body: reportBody(iphone) }]).split("\n")[2],
   "| ? | ? | ? | llm-jp-3 150M | 6 | 334.6 | skipped | SIMD kernels, int8, relaxed SIMD | [#11](u) |");
 // a reason with a | in it stays one cell
-assert.equal(parseReport(benchMarkdown([{ name: "x", skip: "a | b" }], environmentOf({}, {}))).rows[0].skip, "a | b");
+assert.equal(parseReport(benchMarkdown([{ name: "x", without: [], skip: "a | b" }], environmentOf({}, {}))).rows[0].skip, "a | b");
 // both pages ask for the rounds through roundsHere() with the browser's own deviceMemory, and the worker writes the row
 // (T355: the model page's script is index.astro's and the modules of src/page/: a page's text is all of them; T353:
 // and /benchmark/'s is benchmark.astro's and the modules of src/benchmark/)

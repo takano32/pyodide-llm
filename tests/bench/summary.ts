@@ -15,10 +15,10 @@ import { real } from "./path.ts";
 // holds the head and a line a section, and asks for the whole from the clipboard; parseReport() reads it as before.
 const android = environmentOf({ hardwareConcurrency: 8, deviceMemory: 8, userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36" },
   { model: "tiny-lm 29M", pyodide: "314.0.7", build: "abc1234", site: "https://takano32.github.io/pyodide-llm/benchmark/" });
-const aDevice = { cores: 8, memoryGB: 8, simd: true, relaxedSimd: true, memory64: true, crossOriginIsolated: true, sharedMemory: true, webgpu: true, opfs: true, syncHandle: true };
+const aDevice = { cores: 8, memoryGB: 8, simd: true, relaxedSimd: true, memory64: true, crossOriginIsolated: true, sharedMemory: true, waitAsync: true, webgpu: true, opfs: true, syncHandle: true };
 const aCpu = { backend: "SIMD kernels, int8, relaxed SIMD", shared: true, megabytes: 211, tokenMegabytes: 234, layerWeights: 121.6e6,
-  rows: [1, 2, 4, 8].map((threads, i) => ({ threads, msPerToken: [11.2, 8.1, 7.6, 7.9][i], GBps: [18.9, 26.0, 27.8, 26.7][i], promptMsPerToken: [7.9, 4.6, 3.9, 4.4][i] })),
-  ceilings: { read: [1, 2, 4, 8].map((threads, i) => ({ threads, GBps: [24.3, 31.2, 33.0, 32.1][i] })), dot: { GMACs: 44.2 }, dotRegisters: { GMACs: 61.5 }, fma: { GMACs: 17.3 } } };
+  rows: [1, 2, 4, 8].map((threads, i) => ({ asked: threads, threads, msPerToken: [11.2, 8.1, 7.6, 7.9][i], GBps: [18.9, 26.0, 27.8, 26.7][i], promptMsPerToken: [7.9, 4.6, 3.9, 4.4][i], finite: true })),
+  ceilings: { read: [1, 2, 4, 8].map((threads, i) => ({ threads, GBps: [24.3, 31.2, 33.0, 32.1][i], passes: 1, ratio: 2 })), dot: { GMACs: 44.2, passes: 1, ratio: 2 }, dotRegisters: { GMACs: 61.5, passes: 1, ratio: 2 }, fma: { GMACs: 17.3, passes: 1, ratio: 2 } } };
 const MATVEC = ["widened (T134)", "packed int8 (T134)", "llama.cpp mul_mat_vec (engine), 4 rows", "llama.cpp mul_mat_vec (engine), 4 rows, subgroups", "llama.cpp MMVQ, 4 rows",
   "llama.cpp MMVQ, 4 rows, subgroups", "ORT MatMulNBits, 8 rows", "ORT DP4A small M (engine), 4 rows"];
 const matVecChecks = ["widen", "packed", ...MATVEC.slice(2)];
@@ -26,21 +26,21 @@ const aCheck = Object.fromEntries([...matVecChecks, "llama.cpp tiles 32×32, f16
   "ORT DP4A 64×64, subgroups", "argmax", "a layer, llama.cpp, separate steps", "a layer, llama.cpp, fused (T150)", "a layer, DP4A, separate steps",
   "a layer, DP4A, fused (T175)", "sampling", "tokens on the GPU"].map((k) => [k, { ok: true, worstRelative: 3.2e-8 }]));
 const aBandwidths = ["llm-jp-3 150M w1", "Llama 3.2 1B w1", "Llama 3.2 1B classifier"].map((name, j) => ({ name: `bandwidth: ${name}`,
-  result: { rows: MATVEC.map((shader, i) => ({ shader, check: matVecChecks[i], GBps: 3.1 + i * 2.37 + j * 4.11 })), cpu: { GBps: 9.8 + j }, quantize: { msEach: 0.041 + j * 0.013 } } }));
-const aCeilings = { global: { GBps: 48.3, MiB: 128 }, f32: { GFLOPS: 812 }, f16: { GFLOPS: 1530 }, dot4: { GOPS: 1210 }, shared: { GBps: 402 } };
-const aTokens = ["llm-jp-3 150M", "llm-jp-3 150M, packed int8", "Llama 3.2 1B", "Llama 3.2 1B, packed int8", "Llama 3.2 1B, chosen on the GPU"].map((n, i) => ({
-  name: `a token of ${n}`, result: { kind: n.includes("packed") ? "packed" : "widen", sample: n.includes("chosen"), GB: [0.17, 0.17, 1.4, 1.4, 1.4][i],
+  result: { rows: MATVEC.map((shader, i) => ({ shader, check: matVecChecks[i], GBps: 3.1 + i * 2.37 + j * 4.11 })), cpu: { GBps: 9.8 + j, msEach: 1, threads: 4 }, quantize: { msEach: 0.041 + j * 0.013 } } }));
+const aCeilings = { fallback: false, global: { GBps: 48.3, MiB: 128 }, f32: { GFLOPS: 812 }, f16: { GFLOPS: 1530 }, dot4: { GOPS: 1210 }, shared: { GBps: 402 } };
+const aTokens = (["llm-jp-3 150M", "llm-jp-3 150M, packed int8", "Llama 3.2 1B", "Llama 3.2 1B, packed int8", "Llama 3.2 1B, chosen on the GPU"] as const).map((n, i) => ({
+  name: `a token of ${n}`, result: { model: (n.startsWith("llm") ? "llm-jp-3 150M" : "Llama 3.2 1B") as "llm-jp-3 150M" | "Llama 3.2 1B", kind: (n.includes("packed") ? "packed" : "widen") as "packed" | "widen", sample: n.includes("chosen"), GB: [0.17, 0.17, 1.4, 1.4, 1.4][i],
     dispatches: [120, 132, 240, 256, 242][i], msPerToken: 12.34 + i * 17.1, tokPerSecond: 81.0 - i * 13.3 } }));
 const layerForms = ["llama.cpp, separate steps", "llama.cpp, fused (T150), the norms apart", "llama.cpp, fused (T150)"];
-const aLayer = { name: "a layer of a token", result: { model: "Llama 3.2 1B", pos: 127, layers: 16, GB: 0.0612, rows: [
+const aLayer = { name: "a layer of a token", result: { model: "Llama 3.2 1B", pos: 127, layers: 16, copies: 2, GB: 0.0612, rows: [
   ...[false, true].flatMap((subgroups) => layerForms.map((f) => ({ form: `${f}${subgroups ? ", subgroups" : ""}`, check: `a layer, ${f}`, base: "llama.cpp", fused: f !== layerForms[0], subgroups }))),
   ...["DP4A, separate steps", "DP4A, fused (T175), the norms apart", "DP4A, fused (T175)"].map((f, i) => ({ form: f, check: `a layer, ${f}`, base: "DP4A", fused: i > 0, subgroups: false }))]
   .map((row, i) => ({ ...row, dispatches: [14, 7, 5, 14, 7, 5, 18, 11, 9][i], msPerLayer: 3.1 - i * 0.211, GBps: 21.3 + i * 1.7 })) } };
-const aGenerate = { name: "tokens generated on the GPU", result: { model: "Llama 3.2 1B", layers: 16, vocab: 128256, GB: 1.36, dispatches: 83, tokens: 16, layer: "DP4A, fused (T175)",
-  settings: { penalty: 1.1, temperature: 0.7, topp: 0.9 }, work: { ms: 41.23 }, rows: [1, 4, 8, 16].map((perSubmission, i) => ({ perSubmission, msPerToken: 58.12 - i * 5.3, fixedMs: 16.87 + i * 3.1 })),
-  sampling: { vocab: 128256, msEach: 1.234, over: 312, flat: { msEach: 4.567, over: 12045 } } } };
+const aGenerate = { name: "tokens generated on the GPU", result: { model: "Llama 3.2 1B", layers: 16, vocab: 128256, GB: 1.36, dispatches: 83, chunkDispatches: 86, tokens: 16, layer: "DP4A, fused (T175)",
+  settings: { penalty: 1.1, temperature: 0.7, topp: 0.9 }, work: { ms: 41.23 }, rows: [1, 4, 8, 16].map((perSubmission, i) => ({ perSubmission, msPerToken: 58.12 - i * 5.3, fixedMs: 16.87 + i * 3.1, chunks: 0 })),
+  sampling: { vocab: 128256, msEach: 1.234, over: 312, chunks: undefined as any, flat: { msEach: 4.567, over: 12045, chunks: undefined as any } } } };
 const PROMPT_SHADERS = ["batched (T135)", "llama.cpp tiles 32×32, f16", "llama.cpp tiles 64×64, f16", "TF.js tiles 32×32, vec4", "ORT DP4A 64×64", "ORT DP4A 64×64, subgroups"];
-const aPrompt = { name: "a prompt all at once", result: { GB: 0.14, weights: 121.6e6, rows: [...PROMPT_SHADERS.flatMap((shader, i) => [1, 16, 64].map((tokens, j) =>
+const aPrompt = { name: "a prompt all at once", result: { layers: 16, GB: 0.14, weights: 121.6e6, rows: [...PROMPT_SHADERS.flatMap((shader, i) => [1, 16, 64].map((tokens, j) =>
   ({ shader, packed: shader.startsWith("ORT"), tokens, ms: 12.3 + i * 7 + j * 11, msPerToken: 3.21 - j * 0.9 - i * 0.1, GFLOPS: 34 + i * 20 + j * 40 }))),
   { shader: "batched (T135), again at the end", again: true, tokens: 64, ms: 101.2, msPerToken: 0.5, GFLOPS: 154 }] } };
 // T263's review: the step "nan" as a device answers it, the first `broken` of the cases the engine stands on not carried
@@ -55,15 +55,15 @@ function nanOf(broken) {
   }) } };
 }
 // T643.12: the GPU section's steps as the page keeps them, by the step's key (src/benchmark/tables/gpusection.ts's GpuFound)
-const aFound = { info: { name: "the adapter", result: { adapter: "arm · valhall", fallback: false, packed: true, features: ["shader-f16", "subgroups"], subgroupSizes: [16, 16] } },
+const aFound = { info: { name: "the adapter", result: { adapter: "arm · valhall", fallback: false, packed: true, features: ["shader-f16", "subgroups"], subgroupSizes: [16, 16] as [number, number], worker: true } },
   check: { name: "the shaders against JavaScript", result: aCheck }, bandwidth: aBandwidths, token: aTokens, layer: aLayer, generate: aGenerate,
   ceilings: { name: "the device's ceilings", result: aCeilings }, prompt: aPrompt, nan: nanOf(0) };
 // the same steps with another check's verdicts
 const checkedBy = (found, result) => ({ ...found, check: { ...found.check, result } });
-const aStorage = { mib: 256, pieces: 32, sequential: { seconds: 0.95 }, scattered: { seconds: 1.15 }, scatteredFlushEach: { seconds: 1.64 }, read: { seconds: 0.12 } };
-const aLine = { site: { bytes: 8.4e6, firstByteMs: 162, MBps: 12.7 }, hf: { bytes: 33.6e6, firstByteMs: 863, MBps: 8.4 },
-  paced: [1, 4, 8].map((rate, i) => ({ rate, MBps: [1, 4, 7.6][i] })) };
-const aBaseline = cpuBaseline({ status: "ok", data: aCpu });
+const aStorage = { mib: 256, pieces: 32, openSeconds: 0.01, secondHandle: "ok", truncateSeconds: 0.01, reopen: "ok", sequential: { seconds: 0.95, flushSeconds: 0 }, scattered: { seconds: 1.15, flushSeconds: 0 }, scatteredFlushEach: { seconds: 1.64, flushSeconds: 0 }, read: { seconds: 0.12, wrong: 0 } };
+const aLine = { site: { status: 200, headersMs: 10, bytes: 8.4e6, firstByteMs: 162, MBps: 12.7 }, hf: { status: 200, headersMs: 10, bytes: 33.6e6, firstByteMs: 863, MBps: 8.4 },
+  paced: [1, 4, 8].map((rate, i) => ({ rate, status: 200, headersMs: 10, firstByteMs: 10, bytes: 1e6, MBps: [1, 4, 7.6][i] })) };
+const aBaseline = cpuBaseline({ status: "ok", markdown: "", data: aCpu });
 const aHead = [benchMarkdown(rows, android), pathTable(real, "tiny-lm 29M")].join("\n\n");
 const aWhole = [aHead, "#### CPU", ...cpuTable(aCpu), "#### GPU", ...matVecTable(aBandwidths, aCheck, aCeilings), ...tokenTable(aTokens, aBaseline),
   ...layerTable(aLayer, aCheck, aCeilings), ...generateTable(aGenerate, aCheck), ...nanTable(aFound.nan)].join("\n");
@@ -113,7 +113,7 @@ const wrongDp4a = gpuSummary(checkedBy(aFound, { ...aCheck, "ORT DP4A small M (e
 assert.ok(wrongDp4a[0].includes("the check 18 of 20 ok (ORT DP4A small M (engine), 4 rows WRONG, ORT DP4A 64×64, subgroups WRONG)"), wrongDp4a[0]);
 assert.ok(!wrongDp4a[1].includes("ORT DP4A small M") && !wrongDp4a[3].includes("ORT DP4A 64×64, subgroups"), wrongDp4a.join("\n"));
 // a GPU section with only its adapter and check (the fallback's), or with no check: no undefined, no NaN
-for (const lines of [gpuSummary({ info: aFound.info, check: aFound.check, bandwidth: [], token: [] }, {}), gpuSummary({ info: { name: "the adapter", result: {} }, check: { name: "the shaders against JavaScript", error: "lost" }, bandwidth: [], token: [] }, {}),
+for (const lines of [gpuSummary({ info: aFound.info, check: aFound.check, bandwidth: [], token: [] }, {}), gpuSummary({ info: { name: "the adapter", result: { worker: false } }, check: { name: "the shaders against JavaScript", error: "lost" }, bandwidth: [], token: [] }, {}),
   cpuSummary({ ...aCpu, ceilings: { error: "no" } }), cpuSummary({ ...aCpu, shared: false, rows: aCpu.rows.slice(0, 1), ceilings: {} }),
   lineSummary({ site: { error: "x" }, hf: { error: "y" }, paced: [] }), lineSummary({ ...aLine, paced: [{ rate: 1, slower: true }] })]) {
   assert.ok(!lines.join().includes("undefined") && !lines.join().includes("NaN"), lines.join("\n"));

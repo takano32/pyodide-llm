@@ -84,7 +84,7 @@ export function benchMarkdown(rows: BenchRow[], environment: Environment): strin
  * the last column. benchMarkdown() and /benchmark/'s model section both write it. */
 export function roundsTable(rows: BenchRow[]): string[] {
   return ["| what ran | tok/s | ready | backend |", "|---|---|---|---|", ...rows.map((row) => {
-    if (row.skip !== undefined) return `| ${row.name} | skipped |  | ${tableCell(row.skip)} |`;
+    if (!("tokens" in row) || row.skip !== undefined) return `| ${row.name} | skipped |  | ${tableCell(row.skip ?? "")} |`;
     const ready = row.seconds === undefined ? "" : `${number(row.seconds)} s`;
     return `| ${row.name} | ${number(row.speed)} | ${ready} | ${row.backend ?? ""} |`;
   })];

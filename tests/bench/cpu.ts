@@ -7,26 +7,26 @@ import { cpuBaseline, cpuTable, threadCounts, times, timesFaster, warnings } fro
 // T157: the GPU's token table against the CPU section's forward pass. The owner's Android (T134's first report): the
 // CPU section 11.2, 10.3 and 7.3 ms a token with 1, 2 and 4 threads (18.9, 20.5, 28.7 GB/s), its prompt 5.80, 4.50
 // and 2.77; the GPU's packed token of Llama 3.2 1B 48.4 ms, which the old column called 1.44×
-const cpuSection = { status: "ok", data: { shared: true, rows: [
-  { asked: 1, threads: 1, msPerToken: 11.2, GBps: 18.9, promptMsPerToken: 5.80 },
-  { asked: 2, threads: 2, msPerToken: 10.3, GBps: 20.5, promptMsPerToken: 4.50 },
-  { asked: 4, threads: 4, msPerToken: 7.3, GBps: 28.7, promptMsPerToken: 2.77 },
+const cpuSection = { status: "ok" as const, markdown: "", data: { backend: "SIMD kernels", shared: true, megabytes: 211, tokenMegabytes: 234.4, layerWeights: 0, ceilings: {}, rows: [
+  { asked: 1, threads: 1, msPerToken: 11.2, GBps: 18.9, promptMsPerToken: 5.80, finite: true },
+  { asked: 2, threads: 2, msPerToken: 10.3, GBps: 20.5, promptMsPerToken: 4.50, finite: true },
+  { asked: 4, threads: 4, msPerToken: 7.3, GBps: 28.7, promptMsPerToken: 2.77, finite: true },
   { asked: 8, threads: 3, none: "the browser did not start that many software threads" }] } };
 const baseline = cpuBaseline(cpuSection);
 assert.deepEqual(baseline, { token: { threads: 4, msPerToken: 7.3, GBps: 28.7, isolated: true }, prompt: { threads: 4, msPerToken: 2.77, isolated: true } });
 // the fastest of each on its own: a device whose prompt is fastest at another count than its token
-assert.equal(cpuBaseline({ status: "ok", data: { rows: [{ threads: 1, msPerToken: 5, GBps: 40, promptMsPerToken: 3 },
-  { threads: 2, msPerToken: 6, GBps: 35, promptMsPerToken: 2 }] } }).prompt.threads, 2);
+assert.equal(cpuBaseline({ status: "ok", markdown: "", data: { ...cpuSection.data, rows: [{ asked: 1, threads: 1, msPerToken: 5, GBps: 40, promptMsPerToken: 3, finite: true },
+  { asked: 2, threads: 2, msPerToken: 6, GBps: 35, promptMsPerToken: 2, finite: true }] } }).prompt.threads, 2);
 // nothing to hold against: why, and no estimate in its place
 assert.equal(cpuBaseline(undefined).why, "run the CPU section for it");
 assert.equal(cpuBaseline({ status: "error", markdown: "stopped" }).why, "the CPU section failed");
-assert.equal(cpuBaseline({ status: "wrong", data: cpuSection.data }).why, "the CPU section computed something wrong");
+assert.equal(cpuBaseline({ status: "wrong", markdown: "", data: cpuSection.data }).why, "the CPU section computed something wrong");
 assert.equal(cpuBaseline({ status: "none", markdown: "no WebAssembly SIMD" }).why, "the CPU section found nothing to run on here");
-assert.ok(cpuBaseline({ status: "ok", data: { rows: [{ asked: 1, none: "x" }] } }).why);
+assert.ok(cpuBaseline({ status: "ok", markdown: "", data: { ...cpuSection.data, rows: [{ asked: 1, threads: 0, none: "x" }] } }).why);
 // T163: the CPU section's table with the ceilings beside it: a token's reads against reading alone with as many threads
 // (211 MB of checkpoint and 23.4 MB of corrections: 18.9 GB/s of checkpoint reads 21.0, 56% of 37.8), the prompt's
 // G MAC/s with one thread against relaxed_dot with its loads (121.6 M weights in the layers: 5.80 ms a token is 21.0)
-const ceilingsOf = (read, extra = {}) => ({ read, dot: { GMACs: 43.4 }, dotRegisters: { GMACs: 67.9 }, fma: { GMACs: 8.3 }, ...extra });
+const ceilingsOf = (read, extra = {}) => ({ read, dot: { GMACs: 43.4, passes: 1, ratio: 2 }, dotRegisters: { GMACs: 67.9, passes: 1, ratio: 2 }, fma: { GMACs: 8.3, passes: 1, ratio: 2 }, ...extra });
 const cpuResult = { backend: "SIMD kernels", shared: true, megabytes: 211, tokenMegabytes: 234.4, layerWeights: 121634816, rows: cpuSection.data.rows,
   ceilings: ceilingsOf([{ threads: 1, GBps: 37.8 }, { threads: 2, GBps: 41 }, { threads: 4, GBps: 57.4, unsteady: true }, { threads: 8, error: "x | y" }]) };
 const cpuLines = cpuTable(cpuResult);

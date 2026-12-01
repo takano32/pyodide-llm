@@ -8,7 +8,7 @@ import { cellsOf } from "./gpu.ts";
 
 // T184: the model page's own path, one table: a device whose GPU took the prompts, one whose GPU stopped while timed,
 // CI's fallback adapter, a model the GPU does not take, a failure
-const cell = (speed, low, high, gpuTokens, unsteady = false) => ({ speed, low, high, gpuTokens, unsteady });
+const cell = (speed, low, high, gpuTokens = 0, unsteady = false) => ({ speed, low, high, gpuTokens, unsteady });
 const real = { threads: 4, gpu: { seconds: 4.23, matrices: "TF.js 64×64", attention: "llama.cpp flash" }, status: "prompts of 32 tokens and more on WebGPU, answers on the CPU (faster here)",
   rows: [{ what: "prompt", tokens: 64, chosen: cell(820.4, 800, 830, 64), cpu: cell(612, 600, 640, 0, true), gpu: cell(830, 810, 840, 64) },
          { what: "prompt", tokens: 256, chosen: cell(1300, 1280, 1310, 192), cpu: cell(650, 640, 655, 0), gpu: cell(1310, 1300, 1320, 256) },
@@ -74,14 +74,14 @@ assert.equal(PATH_WRITES, 64);
 const withPath = [markdown, pathTable(real, "tiny-lm 29M")].join("\n\n");
 assert.deepEqual(parseReport(withPath).rows.map((row) => row.name), ["everything", "without the kernels"]);
 // T186: a layer's verdict in one short line: the four quantized vectors summed, the fused form against the norms apart
-const quantized = [{ point: "q, k, v", wrong: null, scale: 1.2e-7, apart: 3, of: 2112 }, { point: "o", wrong: null, scale: 2.5e-7, apart: 1, of: 2112 },
-  { point: "gate, up", wrong: null, scale: 0, apart: 0, of: 2112 }, { point: "down", wrong: null, scale: 1e-8, apart: 2, of: 2080 }];
+const quantized = [{ point: "q, k, v", wrong: null as any, scale: 1.2e-7, apart: 3, more: 0, of: 2112 }, { point: "o", wrong: null as any, scale: 2.5e-7, apart: 1, more: 0, of: 2112 },
+  { point: "gate, up", wrong: null as any, scale: 0, apart: 0, more: 0, of: 2112 }, { point: "down", wrong: null as any, scale: 1e-8, apart: 2, more: 0, of: 2080 }];
 assert.equal(layerCheckNumbers({ quantized }), "quantized: scales 2.5e-7, 6 of 8416 off by 1");
-assert.equal(layerCheckNumbers({ quantized, sameAsNormsApart: { ulps: 2, apart: 1, stream: 3e-7, bitForBit: false } }),
+assert.equal(layerCheckNumbers({ quantized, sameAsNormsApart: { ok: true, ulps: 2, apart: 1, stream: 3e-7, bitForBit: false } }),
   "quantized: scales 2.5e-7, 6 of 8416 off by 1; norms apart: 2 ulp, 1 off by 1, stream 3.0e-7");
-assert.equal(layerCheckNumbers({ sameAsNormsApart: { ulps: 0, apart: 0, stream: 0, bitForBit: true } }), "norms apart: bit for bit");
+assert.equal(layerCheckNumbers({ sameAsNormsApart: { ok: true, ulps: 0, apart: 0, stream: 0, bitForBit: true } }), "norms apart: bit for bit");
 assert.equal(layerCheckNumbers({ quantized: [quantized[0], { ...quantized[1], wrong: "far from quantize_x's" }] }), "quantized: o far from quantize_x's");
-assert.equal(layerCheckNumbers({ worstRelative: 1e-6, ok: true }), "");
+assert.equal(layerCheckNumbers({}), "");
 // T225: the worker's line of the layer's stages comes last, as it is
 assert.equal(layerCheckNumbers({ stages: "stages: q 2.1e-7, K and V 396 to the nearest float16" }), "stages: q 2.1e-7, K and V 396 to the nearest float16");
 assert.equal(layerCheckNumbers({ quantized, stages: "stages: q 2.1e-7; first to depart: none" }), "quantized: scales 2.5e-7, 6 of 8416 off by 1; stages: q 2.1e-7; first to depart: none");

@@ -12,12 +12,12 @@ import { cellsOf, layerStep, layerRight, layerCeilings, layerWrong } from "./gpu
 const NQ = "the norm with its quantizing (NORM_QUANTIZE)", NORM = "the norm (RMSNORM)", QD = "a vector of 2048 quantized (QUANTIZE)",
   QH = "a vector of 8192 quantized (QUANTIZE)", QKV = "q, k and v with RoPE and the cache", ATT = "the attention (flash attention's tile)",
   O = "o with the residual's add", GLU = "gate and up with SwiGLU", DOWN = "down with the residual's add";
-const stepsStep = { name: "the steps of a layer", result: { model: "Llama 3.2 1B", pos: 127, layers: 16, copies: 2, GB: 0.0684, dp4a: true,
+const stepsStep = { name: "the steps of a layer", result: { model: "Llama 3.2 1B", pos: 127, layers: 16, copies: 2, GB: 0.0684, dp4a: true, chosen: { by: "" }, lengths: undefined as any,
   forms: [
     { form: "DP4A, fused (T175), the norms apart", check: "a layer, DP4A, fused (T175), the norms apart", normApart: true, dispatches: 11, ms: 3.25, n: 8,
-      steps: [[NORM, 2], [QD, 3], [QKV, 1], [ATT, 1], [O, 1], [GLU, 1], [QH, 1], [DOWN, 1]].map(([step, count]) => ({ step, count })) },
+      steps: ([[NORM, 2], [QD, 3], [QKV, 1], [ATT, 1], [O, 1], [GLU, 1], [QH, 1], [DOWN, 1]] as [string, number][]).map(([step, count]) => ({ step, count })) },
     { form: "DP4A, fused (T175)", check: "a layer, DP4A, fused (T175)", normApart: false, dispatches: 9, ms: 3.5, n: 8,
-      steps: [[NQ, 2], [QKV, 1], [ATT, 1], [QD, 1], [O, 1], [GLU, 1], [QH, 1], [DOWN, 1]].map(([step, count]) => ({ step, count })) }],
+      steps: ([[NQ, 2], [QKV, 1], [ATT, 1], [QD, 1], [O, 1], [GLU, 1], [QH, 1], [DOWN, 1]] as [string, number][]).map(([step, count]) => ({ step, count })) }],
   steps: [
     { step: NORM, kind: "small", ms: 0.0625 }, { step: QD, kind: "small", ms: 0.0625 }, { step: QKV, kind: "matrix", matrix: "qkv", ms: 0.25 },
     { step: ATT, kind: "attention", ms: 0.25 }, { step: O, kind: "matrix", matrix: "o", ms: 0.25 }, { step: GLU, kind: "matrix", matrix: "gateUp", ms: 1.5 },
@@ -48,14 +48,14 @@ assert.ok(stepsLines.includes("The two forms run the same matrices and attention
 // a step that failed, one unsteady, and a form that failed
 const stepsFailed = { ...stepsStep, result: { ...stepsStep.result, steps: stepsStep.result.steps.map((one) => (one.step === ATT ? { step: ATT, kind: "attention", error: "a | b\nc" } : one)) } };
 const stepsUnsteady = { ...stepsStep, result: { ...stepsStep.result, steps: stepsStep.result.steps.map((one) => (one.step === GLU ? { ...one, unsteady: true } : one)) } };
-const stepsFailedForm = { ...stepsStep, result: { ...stepsStep.result, forms: [stepsStep.result.forms[0], { form: "DP4A, fused (T175)", check: "a layer, DP4A, fused (T175)", error: "refused" }] } };
+const stepsFailedForm = { ...stepsStep, result: { ...stepsStep.result, forms: [stepsStep.result.forms[0], { form: "DP4A, fused (T175)", check: "a layer, DP4A, fused (T175)", normApart: false, error: "refused" }] } };
 assert.ok(!layerStepsTable(stepsFailedForm, layerRight, layerCeilings).some((line) => line.startsWith("The two forms")));
 const otherMatrices = { ...stepsStep, result: { ...stepsStep.result, forms: stepsStep.result.forms.map((form, i) => (i ? form : { ...form, steps: form.steps.map((s) => (s.step === QKV ? { ...s, step: O } : s)) })) } };
 assert.ok(!layerStepsTable(otherMatrices, layerRight, layerCeilings).some((line) => line.startsWith("The two forms")));
 for (const [label, lines] of [["right", stepsLines], ["lost", layerStepsTable(stepsStep, layerRight, layerCeilings, { lost: "lost" })],
-  ["fallback", layerStepsTable(stepsStep, layerRight, { ...layerCeilings, fallback: true }, { fallback: true })], ["no check", layerStepsTable(stepsStep)],
+  ["fallback", layerStepsTable(stepsStep, layerRight, { ...layerCeilings, fallback: true }, { fallback: true })], ["no check", layerStepsTable(stepsStep, undefined, undefined)],
   ["a step failed", layerStepsTable(stepsFailed, layerRight, layerCeilings)], ["unsteady", layerStepsTable(stepsUnsteady, layerRight, layerCeilings)],
-  ["a form failed", layerStepsTable(stepsFailedForm, layerRight, layerCeilings)]]) {
+  ["a form failed", layerStepsTable(stepsFailedForm, layerRight, layerCeilings)]] as [string, string[]][]) {
   const rowsOf = lines.filter((line) => line.startsWith("|"));
   assert.equal(rowsOf.length, 2 + stepsStep.result.steps.length, label);
   for (const line of rowsOf) assert.equal(cellsOf(line).length, cellsOf(rowsOf[0]).length, `${label}: ${line}`);
@@ -72,7 +72,7 @@ assert.ok(layerStepsTable(stepsFailedForm, layerRight, layerCeilings).includes('
 assert.ok(!layerStepsTable(stepsStep, layerRight, layerCeilings, { lost: "lost" }).join("\n").includes("of the buffer's reads"));
 assert.ok(layerStepsTable(stepsStep, layerRight, layerCeilings, { lost: "lost" }).some((line) => line.includes("the device was lost")));
 assert.ok(layerStepsTable(stepsStep, layerWrong, layerCeilings).join("\n").includes('in "DP4A, fused (T175)" (WRONG in the check), µs a layer'));
-assert.deepEqual(layerStepsTable({ name: "the steps of a layer", error: "no | here" }), ["**Where a layer's time goes**: failed: no \\| here"]);
+assert.deepEqual(layerStepsTable({ name: "the steps of a layer", error: "no | here" }, undefined, undefined), ["**Where a layer's time goes**: failed: no \\| here"]);
 // T208: the forms chosen by the layer table's fastest (named in the head, with the partner's norms), or by the packed
 // int8 dot where it gave none (and why); the attention alone on its caches; the spares; the whole layer by timestamps
 // in one line, or why not
@@ -98,7 +98,7 @@ assert.ok(layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, times
   .some((line) => line.endsWith("a check of the times above: failed: refused.")));
 assert.ok(!stepsText.includes("GPU's own clock"), "no line where no timestamps were taken (a result before T208)");
 for (const [label, lines] of [["chosen", chosenLines], ["one form", oneFormLines], ["by packed", byPacked],
-  ["timestamps lost", layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, timestamps: { layers: 32, rounds: 5, forms: [{ form: "DP4A, fused (T175)", ms: NaN, span: undefined }] } } }, layerRight, layerCeilings)]]) {
+  ["timestamps lost", layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, timestamps: { layers: 32, rounds: 5, forms: [{ form: "DP4A, fused (T175)", ms: NaN, span: undefined }] } } }, layerRight, layerCeilings)]] as [string, string[]][]) {
   const rowsOf = lines.filter((line) => line.startsWith("|"));
   for (const line of rowsOf) assert.equal(cellsOf(line).length, cellsOf(rowsOf[0]).length, `${label}: ${line}`);
   assert.ok(!lines.join("\n").includes("undefined") && !lines.join("\n").includes("NaN"), `${label}: ${lines.join("\n")}`);
@@ -156,9 +156,9 @@ assert.ok(layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, lengt
   assert.ok(!lengthsText.includes("undefined") && !lengthsText.includes("NaN"), lengthsText);
 }
 const unsteadyStep = { ...layerStep, result: { ...layerStep.result, rows: layerStep.result.rows.map((row) => (row.form === "llama.cpp, fused (T150)" ? { ...row, unsteady: true } : row)) } };
-assert.ok(layerTable(unsteadyStep, layerRight).includes("| llama.cpp, fused (T150) | 5 | unsteady: 2.10 | 32.6 | 33.6 |  |"));
+assert.ok(layerTable(unsteadyStep, layerRight, undefined).includes("| llama.cpp, fused (T150) | 5 | unsteady: 2.10 | 32.6 | 33.6 |  |"));
 // a fallback adapter's few hundredths of a GB/s still show
 const slowStep = { ...layerStep, result: { ...layerStep.result, rows: [{ ...layerStep.result.rows[0], msPerLayer: 2900, GBps: 0.0236 }] } };
 assert.ok(layerTable(slowStep, layerRight, undefined, { fallback: true }).includes("| llama.cpp, separate steps | 14 | 2900.00 | 0.024 | 46400.0 |  |"));
-assert.equal(layerTable({ name: "a layer of a token", error: "x | y" })[0], "**A layer of a token**: failed: x \\| y");
+assert.equal(layerTable({ name: "a layer of a token", error: "x | y" }, undefined, undefined)[0], "**A layer of a token**: failed: x \\| y");
 export { stepsStep, stepsFailedForm, unsteadyStep };

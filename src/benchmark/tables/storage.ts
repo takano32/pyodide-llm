@@ -46,8 +46,8 @@ export function lineResult(answer: Answer<LineFound>): Result<"line"> {
     fetched("this site: a part of the model", r.site), fetched("huggingface.co: a range of a model", r.hf)];
   if (r.paced.length) {
     lines.push("", "| huggingface.co read no faster than | got | within 10% |", "|---:|---:|---|",
-      ...r.paced.map((p: LinePaced) => p.slower ? `| ${p.rate} MB/s | the line is slower | |` : p.error ? `| ${p.rate} MB/s | ${tableCell(unmeasured(p.error))} | |`
-        : `| ${p.rate} MB/s | ${fixed(p.MBps, 2)} MB/s | ${Math.abs(p.MBps! - p.rate) <= 0.1 * p.rate ? "yes" : "no"} |`));
+      ...r.paced.map((p: LinePaced) => ("slower" in p && p.slower ? `| ${p.rate} MB/s | the line is slower | |` : "error" in p && p.error ? `| ${p.rate} MB/s | ${tableCell(unmeasured(p.error))} | |`
+        : "MBps" in p && p.MBps !== undefined ? `| ${p.rate} MB/s | ${fixed(p.MBps, 2)} MB/s | ${Math.abs(p.MBps - p.rate) <= 0.1 * p.rate ? "yes" : "no"} |` : "")));
   }
   const failed = r.site?.error && r.hf?.error;
   return { status: failed ? "error" : "ok", data: r, markdown: lines.join("\n") };
