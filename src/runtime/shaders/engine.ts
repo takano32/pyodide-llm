@@ -22,7 +22,8 @@ import { QUANTIZE, WIDEN_SIX, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, SWIGLU,
 import { SHORT_CONV, CONV_STATE, DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, HEAD_GATE } from "./stateful.ts";
 import { flashTile } from "./attention.ts";
 import { flashVec, flashVecReduce } from "./attentionvec.ts";
-import { TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE, fusedDp4aMatVec, FUSED_INPUTS, FUSED_OUTPUTS } from "./fused.ts";
+import { TOKEN_ROPE, fusedMatVec, FUSED_INPUTS, FUSED_OUTPUTS } from "./fused.ts";
+import { NORM_QUANTIZE, fusedDp4aMatVec } from "./fuseddp4a.ts";
 import { EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, TAKE_OUTLIERS, TERNARY_COLUMNS, embedBlocks } from "./run.ts";
 import { SAMPLE } from "./sample.ts";
 import { ROTATE_QUANTIZE, UNROTATE } from "./rotate.ts";

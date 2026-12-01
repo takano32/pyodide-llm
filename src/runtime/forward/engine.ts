@@ -17,7 +17,7 @@ import { controlArea } from "./control.ts";
 import { softwareThreads, shortWords } from "./threads.ts";
 import { gpuFit, lastKept } from "./gpufit.ts";
 import { createEngineLoop } from "./engineloop.ts";
-import { stackPlacesOf } from "./alone.ts";
+import { stackPlacesOf } from "./aloneplan.ts";
 import { gpuSide } from "./gpuside.ts";
 import { cpuBackend, firstTimer, gpuBackend, toIds } from "./backend.ts";
 import type { Bound, Ids } from "./backend.ts";

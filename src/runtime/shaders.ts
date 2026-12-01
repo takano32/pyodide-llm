@@ -37,8 +37,9 @@ import { FLASH_Q_TILE, flashShape, flashParams, flashTile, TOKEN_ATTENTION_PAST,
   TOKEN_ATTENTION_PEAK, tokenAttentionData, tokenAttentionOff, promptAttentionData, promptAttentionOff } from "./shaders/attention.ts";
 import { FLASH_VEC_KV_TILE, FLASH_VEC_LANES, flashVecShape, flashVecSplits,
   flashVecPartsBytes, flashVecParams, flashVec, flashVecReduce } from "./shaders/attentionvec.ts";
-import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE,
-  fusedDp4aMatVec, fusedParams } from "./shaders/fused.ts";
+import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, TOKEN_ROPE, fusedMatVec,
+  fusedParams } from "./shaders/fused.ts";
+import { NORM_QUANTIZE, fusedDp4aMatVec } from "./shaders/fuseddp4a.ts";
 import { ORT_MATVEC_ROWS, mulMatVec, ortMatVec, TERNARY_SUMS_MATVEC, TERNARY_TABLE_MATVEC } from "./shaders/matvec.ts";
 import { REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, samplingState, SAMPLING_BYTES,
   samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, OUTLIERS_MOST, TAKE_OUTLIERS, TERNARY_COLUMNS,

@@ -22,7 +22,8 @@ import { GPU_END_MS, GPU_BLOCK } from "./forward/choice.ts";
 import { timePrompts, timedCell, SEARCH_SECONDS, endSearch } from "./forward/paths.ts";
 import { memory64, footprint, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks } from "./forward/memory.ts";
 import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
-  keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, GPU_ALONE } from "./forward/alone.ts";
+  keyKindOf, gpuOnlyUnfit, blocksForm, GPU_ALONE } from "./forward/alone.ts";
+import { gpuOnlyWeights, gpuOnlyPlan } from "./forward/aloneplan.ts";
 import { createForward } from "./forward/engine.ts";
 import { LAYER_KINDS } from "./forward/kinds.ts";
 import { tableHole } from "./forward/perlayer.ts";
@@ -36,7 +37,8 @@ export type { Bound, CacheView, ForwardBackend, Ids } from "./forward/backend.ts
 export type { Core, Kind, Kinds, Layers, Room, Step } from "./forward/kinds.ts";
 export type { Cache } from "./forward/cache.ts";
 export type { Footprint, Header, Memory } from "./forward/memory.ts";
-export type { Adapter, Direct, GpuForm, GpuOnlyWeights, Hole, Place } from "./forward/alone.ts";
+export type { Adapter, Direct, GpuForm, Hole, Place } from "./forward/alone.ts";
+export type { GpuOnlyWeights } from "./forward/aloneplan.ts";
 export type { Chosen, GpuWorker, Side } from "./forward/gpuside.ts";
 export type { Spawn, Thread } from "./forward/threads.ts";
 export type { Rows } from "./forward/perlayer.ts";

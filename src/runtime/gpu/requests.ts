@@ -5,7 +5,7 @@
 import { model, lost, whyOf, widestHead } from "./device.ts";
 import { roomFor, keysIn, block, keysOut, keysBack, stateIn } from "./block.ts";
 import { attendingOf } from "./kinds.ts";
-import { tokenStep, runTokens } from "./tokens.ts";
+import { tokenStep, runTokens } from "./tokenrun.ts";
 import { samplingState, samplingSettings } from "../shaders/run.ts";
 
 import type { FromGpu, ToGpu } from "../contracts/gpu/protocol.ts";

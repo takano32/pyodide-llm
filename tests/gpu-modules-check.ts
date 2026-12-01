@@ -158,9 +158,13 @@ for (const [name, program] of programs) {
 // ---- the fields: device.js's own, and each record's
 let base = null;
 descend(programs.get(OWNER), (node) => {
-  if (node.type === "AssignmentExpression" && node.left.type === "Identifier" && node.left.name === "model" && node.right.type === "ObjectExpression") {
-    assert.equal(base, null, `${OWNER} makes the model's record in one place`);
-    base = new Set(keysOf(node.right, OWNER));
+  if (node.type === "AssignmentExpression" && node.left.type === "Identifier" && node.left.name === "model") {
+    const obj = node.right.type === "ObjectExpression" ? node.right
+      : node.right.type === "CallExpression" && node.right.arguments[1]?.type === "ObjectExpression" ? node.right.arguments[1] : null;
+    if (obj) {
+      assert.equal(base, null, `${OWNER} makes the model's record in one place`);
+      base = new Set(keysOf(obj, OWNER));
+    }
   }
 });
 assert.ok(base, `${OWNER} makes the model's record (model = { ... })`);

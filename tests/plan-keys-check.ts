@@ -180,7 +180,7 @@ const returned = (fn) => {
   // layers (stackPlacesOf() of Python's layer_facts()): the two the same, and every stack's layers as many as its
   // tensor's
   {
-    const { gpuOnlyPlan, stackPlacesOf } = await import(runtimeUrl("forward/alone.ts"));
+    const { gpuOnlyPlan, stackPlacesOf } = await import(runtimeUrl("forward/aloneplan.ts"));
     let held = 0;
     plans.forEach((plan, index) => {
       const { name, header, form, dtype } = cases[index];

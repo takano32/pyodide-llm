@@ -32,6 +32,7 @@ const device_ = await import(at("gpu/device.js"));
 const { upload, uploadLayers, uploadRest, tablesOn, routed } = await import(at("gpu/weights.js"));
 const block_ = await import(at("gpu/block.js"));
 const tokens_ = await import(at("gpu/tokens.js"));
+const tokenrun_ = await import(at("gpu/tokenrun.js"));
 
 import { DIM, HIDDEN, HEAD, VOCAB, LINEAR, MODELS, ALONE, planned } from "./fakes/gpu-plans.ts";
 
@@ -133,14 +134,14 @@ for (const [model, made, packed, direct] of runs) {
       for (const candidate of tokens_.tokenCandidates(m)) {
         const token = { ...candidate, pipes: {} };
         for (const [key, code] of tokens_.tokenCodes(token, tokens_.tokenShape(m))) token.pipes[key] = await device_.pipelineOf(m, code);
-        record(`${name}: a token's step by ${candidate.name}`, passes(tokens_.tokenPass(m, token, { positions: 16 })));
-        record(`${name}: the first layer's check by ${candidate.name}`, passes(tokens_.tokenPass(m, token, { to: 1, head: false, positions: 2 })));
-        record(`${name}: the head's check by ${candidate.name}`, passes(tokens_.tokenPass(m, token, { to: 0, embed: false })));
+        record(`${name}: a token's step by ${candidate.name}`, passes(tokenrun_.tokenPass(m, token, { positions: 16 })));
+        record(`${name}: the first layer's check by ${candidate.name}`, passes(tokenrun_.tokenPass(m, token, { to: 1, head: false, positions: 2 })));
+        record(`${name}: the head's check by ${candidate.name}`, passes(tokenrun_.tokenPass(m, token, { to: 0, embed: false })));
       }
       const [first] = tokens_.tokenCandidates(m), token = { ...first, pipes: {} };
       for (const [key, code] of tokens_.tokenCodes(token, tokens_.tokenShape(m))) token.pipes[key] = await device_.pipelineOf(m, code);
       from = calls.length;
-      await tokens_.runTokens(m, tokens_.tokenStep(m, token, 12), { count: 2, pos: 10, state: new Uint32Array(64), keep: !direct });
+      await tokenrun_.runTokens(m, tokenrun_.tokenStep(m, token, 12), { count: 2, pos: 10, state: new Uint32Array(64), keep: !direct });
       record(`${name}: a run of 2 steps at 10${direct ? "" : ", kept"}`, since(from));
     }
     const counted = (list) => [...list.reduce((map, key) => map.set(key, (map.get(key) ?? 0) + 1), new Map())].map(([key, n]) => `${key} ×${n}`).sort();
