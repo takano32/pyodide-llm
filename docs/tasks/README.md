@@ -734,6 +734,14 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T753](T753.md) [改革][TS] `tests/types.ts` に `!`（770 件）と `as` キャスト（284 件）の上限ラチェットを導入する — 2026-12-01
 - [T754](T754.md) [改革][TS] `src/runtime/gpu/` の非 null 断定 `!` 上位群（計 238 件）を削減する — 2026-12-01
 - [T755](T755.md) [改革][TS] `src/runtime/forward/`・`src/runtime/worker/`・`src/benchmark/` の `!` 上位群（計 149 件）を削減する — 2026-12-01
+- [T756](T756.md) [改革][TS] `src/` の `as T` 型アサーション上位群（計 283 件）を型推論・判別ユニオンへ置き換える — 2026-12-01
+- [T757](T757.md) [改革][TS] `tsconfig.tests.json` の検査対象をコア検証・偽物群へ拡大する — 2026-12-01
 - [T758](T758.md) [改革][TS] `tsconfig.tests.json` に `tests/bench/*.ts` のベンチマーク単体テスト群を組み込む — 2026-12-01
 - [T763](T763.md) [改革][UI] `src/pages/decide.astro` のインライン CSS を `src/styles/decide.css` へ抽出する — 2026-12-01
+- [T764](T764.md) [改革][CI] `package.json` の `lint` / `check` に `tests/` ruff 検査と高速契約チェックを組み込む — 2026-12-01
 - [T765](T765.md) [改革][文書] `docs/agents/structure.md` と `docs/agents/verification.md` を最新ディレクトリ・型検査構成へ同期する — 2026-12-01
+- [T770](T770.md) [改革][Python] `kernels/build.py` を `ruff`/`pyright` 対象へ追加し ruff ルール（`I`・`F` 全件）を拡張する — 2026-12-01
+- [T776](T776.md) [改革][Web] `src/pages/*.astro` のインライン `<script>` を `src/page/` モジュールへ分離する — 2026-12-01
+- [T777](T777.md) [改革][CI] GitHub Actions ワークフロー 10 本に最小権限 `permissions:` を明示し契約検査で強制する — 2026-12-01
+- [T778](T778.md) [改革][CI] シェルスクリプト 16 本の `set -euo pipefail` 統一と構文検査の組み込み — 2026-12-01
+- [T779](T779.md) [改革][文書] `docs/notes/` の肥大化した個別タスクメモ群の整理とリンク・索引整合チェック強化 — 2026-12-01
