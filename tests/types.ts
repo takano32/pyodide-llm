@@ -43,6 +43,9 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig.sw.json", "tsconfig.tests.json"];
 // T473: the most times `any` may be written in the TypeScript sources
 export const ANY_MOST = 0;
+// T753: ratchets for non-null assertions (!) and type casts (as T) in src/
+export const SURE_MOST = 770;
+export const CAST_MOST = 284;
 
 // what a worker (and the page's main thread, for the two modules it runs too: kept.ts, updated.ts) has without
 // declaring it, as far as the runtime's files use it
@@ -138,6 +141,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const cap = capped(total("any"));
   if (cap.failed) failed = true;
   if (cap.line) console.log(`types: ${cap.line}`);
+  for (const [label, got, most, name] of [["non-null (!)", total("sure"), SURE_MOST, "SURE_MOST"], ["cast (as T)", total("cast"), CAST_MOST, "CAST_MOST"]] as const) {
+    if (got > most) { failed = true; console.log(`types: ${label} is written ${got} times, and ${most} is the most (tests/types.ts's ${name}): narrow instead of asserting`); }
+    else if (got < most) { console.log(`types: ${label} is written ${got} times, fewer than the ${most} allowed: lower tests/types.ts's ${name} to ${got}`); }
+  }
   const doubleCasts = files.filter((file) => /\bas\s+unknown\s+as\b/.test(fs.readFileSync(path.join(root, file), "utf8")));
   if (doubleCasts.length) { failed = true; console.log(`types: double cast \`as unknown as\` is forbidden (${doubleCasts.join(", ")})`); }
   console.log(failed ? "types: FAILED" : "types: ok");
