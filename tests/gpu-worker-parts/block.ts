@@ -35,7 +35,7 @@ export async function run_block({ gpu, plan, memoryBytes, memory, m, opened, up 
     assert.equal(shape.glu, glu, `${activation}: a token's fused write of gate and up is its own`);
     for (const candidate of tokenCandidates({ own: null, features: { subgroups: true, packed: true }, plan: { layerNorm: false } })) {
       const [, code] = tokenCodes(candidate, shape).find(([key]) => key === "glu");
-      assert.equal(rowOf.get(code)?.given.output, glu, `${activation}, ${candidate.name}: the glu's text is the catalogue's row of ${glu}`);
+      assert.equal((rowOf.get(code) as any)?.given.output, glu, `${activation}, ${candidate.name}: the glu's text is the catalogue's row of ${glu}`);
     }
   }
   for (const activation of ["relu2", "a made-up one"]) {
@@ -47,7 +47,7 @@ export async function run_block({ gpu, plan, memoryBytes, memory, m, opened, up 
 // ---- block.js: m.block, from the weights' record and a stand-in for the forms'
 gpu.calls.length = 0;
 // (forms.js makes m.forms once its checks have passed on a device that computes: here the test stands for it)
-const attention = { name: "a stand-in attention", pipeline: { code: "attention", getBindGroupLayout: () => ({}) } };
+const attention: any = { name: "a stand-in attention", pipeline: { code: "attention", getBindGroupLayout: () => ({}) } };
 attention.pipelines = { [HEAD]: attention.pipeline };  // (T334.1: the same of each size of heads, the model's one)
 const form = { name: "a stand-in form", pipeline: { code: "tiles", getBindGroupLayout: () => ({}) }, packed: true, tile: { rows: 4, tokens: 4 } };
 m.forms = { attention, form, tried: [] };
@@ -86,7 +86,7 @@ assert.equal(m.held, firstCache.owned, "grow() tells device.js which buffers the
 // quantized input; no bias and no norm of a head where the model has no such vector)
 {
   const products = [], biases = [], dispatched = [], quantized = [];
-  const pass = { setPipeline(pipeline) { pass.pipeline = pipeline; }, setBindGroup(index, group) { pass.group = group; }, dispatchWorkgroups(x) { dispatched.push([pass.pipeline, pass.group, x]); } };
+  const pass: any = { setPipeline(pipeline: any) { pass.pipeline = pipeline; }, setBindGroup(index, group) { pass.group = group; }, dispatchWorkgroups(x) { dispatched.push([pass.pipeline, pass.group, x]); } };
   const ended = m.block.layers[0].step({ pass, count: 5, last: false, multiplied: (pieces) => products.push(pieces), quantized: (input) => quantized.push(input),
     biased: (bias) => biases.push(bias), ffnNorm: () => assert.fail("no parallel residual") });
   assert.equal(ended, false, "a layer that is not the last does not end the block");
@@ -242,7 +242,7 @@ console.log("gpu-worker-parts-check: block.js makes m.block from the weights' re
   const was = m.plan, { cache: now } = m.block, address = plan.rows, capacity = 16, narrow = KV_ROW / 2;
   const places = Array.from({ length: LAYERS }, (_, l) => ({ keys: address + l * capacity * KV_ROW, values: address + (LAYERS + l) * capacity * KV_ROW, ring: 0, row: l === 1 ? narrow : KV_ROW }));
   new Uint8Array(memory.buffer, address, 2 * LAYERS * capacity * KV_ROW).set(random(2 * LAYERS * capacity * KV_ROW));
-  for (const [what, other] of [["a layer of narrower heads", { head: HEAD / 2 }], ["a layer that reads another's keys and values", { kept: -1 }]]) {
+  for (const [what, other] of ([["a layer of narrower heads", { head: HEAD / 2 }], ["a layer that reads another's keys and values", { kept: -1 }]] as any[])) {
     m.plan = { ...was, shapes: was.shapes.map((shape, l) => (l === 1 ? { ...shape, ...other } : shape)) };
     for (let l = 0; l < LAYERS; l++) { now.keys[l].data.fill(0); now.values[l].data.fill(0); }
     keysIn(m, { places, half: true }, 0, 4);

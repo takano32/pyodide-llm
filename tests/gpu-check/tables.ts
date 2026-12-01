@@ -39,7 +39,7 @@ function layerTables(c, cpu, runs, { e16, q8, cpuLogits, logits, scale }) {
   const tables = [[`against NumPy's (E16: NumPy's with its cache in float16; Q8: and the matrices' inputs in 8 bits)`, exact,
     [["E16", half], ["Q8", eight]]], ["against NumPy's with its cache in float16", half, []],
     ["against Q8 (T187: what the packed shaders are held to)", eight, []]];
-  for (const [title, want, more] of tables) {
+  for (const [title, want, more] of (tables as any[])) {
     const table = [...more, ...columns].map(([, got]) => byLayer(got, want));
     console.log(`\nkeys and values of ${c.id} by layer, ${title}: the worst row, its largest difference over its largest value\n`);
     console.log(`| layer | ${[...more, ...columns].map(([name]) => name).join(" | ")} |`);

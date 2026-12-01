@@ -28,7 +28,7 @@ function logSoftmax(logits) {
   let sum = 0;
   for (const x of logits) sum += Math.exp(x - top);
   const log = top + Math.log(sum);
-  return Float64Array.from(logits, (x) => x - log);
+  return Float64Array.from(logits, (x: any) => Number(x) - log);
 }
 // the KL divergence (nats) of got's softmax from want's (want's log-probabilities given)
 function divergence(p, got) {

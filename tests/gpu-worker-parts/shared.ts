@@ -7,7 +7,7 @@ import { standIn } from "../fakes/webgpu.ts";
 export const posted = [];
 export let closed = 0;
 export const getClosed = () => closed;
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 globalThis.postMessage = (message) => posted.push(message);
 globalThis.close = () => { closed += 1; };
 

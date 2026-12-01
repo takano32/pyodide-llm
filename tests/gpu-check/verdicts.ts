@@ -273,8 +273,8 @@ function modelWrong(cases, { id, cpu: cpuRun, gpu: runsGiven, late, refused, rem
   }
   layerTables(c, cpu, runs, measures);
   // T241's review: what the NaN rounds took of the seconds above, summed over the runs, where this browser runs them
-  if (nanSeconds && Object.values(nanSeconds).some((s) => s > 0)) {
-    console.log(`seconds of the NaN rounds of ${id}: ${Object.entries(nanSeconds).map(([round, s]) => `${round} ${s.toFixed(1)}`).join(", ")}`);
+  if (nanSeconds && (Object.values(nanSeconds) as number[]).some((s) => s > 0)) {
+    console.log(`seconds of the NaN rounds of ${id}: ${(Object.entries(nanSeconds) as [string, number][]).map(([round, s]) => `${round} ${s.toFixed(1)}`).join(", ")}`);
   }
   return failed;
 }

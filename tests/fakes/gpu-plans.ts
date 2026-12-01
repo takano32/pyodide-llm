@@ -28,13 +28,13 @@ export function planned({ kinds, matrices, vectors, more: { positions, ...more }
   const take = (bytes) => { const here = next; next += Math.ceil(bytes / 256) * 256; return here; };
   const count = (of) => (of ? kinds.filter((kind) => kind === of).length : kinds.length);
   const places = kinds.map((kind, l) => kinds.slice(0, l).filter((other) => other === kind).length);
-  const plan = {
+  const plan: any = {
     dim, hidden, layers: kinds.length, heads: HEADS, kvHeads: KV_HEADS, headSize: HEAD, turned: HEAD, seqLen: CONTEXT, kvStart: 8,
     eps: 1e-5, layerNorm: false, parallel: false, activation: "silu", windows: kinds.map(() => 0), local: [], localCos: 0, localSin: 0, kinds, places,
     convolution: null, linear: null, batch: BATCH,
-    matrices: Object.fromEntries(Object.entries(matrices).map(([name, [rows, n, of]]) =>
+    matrices: Object.fromEntries((Object.entries(matrices) as [string, any[]][]).map(([name, [rows, n, of]]) =>
       [name, { rows, n, packing: "int8", six: false, ternary: false, layers: Array.from({ length: count(of) }, () => [take(rows * n), take((rows * n / GROUP) * 4)]), ...(of ? { of } : {}) }])),
-    vectors: Object.fromEntries(Object.entries(vectors).map(([name, [size, of]]) => [name, { at: take(count(of) * size * 4), size, ...(of ? { of } : {}) }])),
+    vectors: Object.fromEntries((Object.entries(vectors) as [string, any[]][]).map(([name, [size, of]]) => [name, { at: take(count(of) * size * 4), size, ...(of ? { of } : {}) }])),
     rows: take(BATCH * dim * 4), cos: take(CONTEXT * (head / 2) * 4), sin: take(CONTEXT * (head / 2) * 4),
     tokens: { classifier: { rows: VOCAB, n: dim, packing: "int8", six: false, ternary: false, at: [take(VOCAB * dim), take((VOCAB * dim / GROUP) * 4)] }, embedding: null, final: take(dim * 4),
       finalBias: 0, positions: 0, outliers: false, channels: [], ids: take(4096), most: MOST, softcap: 0 },
@@ -59,7 +59,7 @@ export function planned({ kinds, matrices, vectors, more: { positions, ...more }
   return { plan, bytes: next, cache };
 }
 const ffn = { w1: [HIDDEN, DIM], w3: [HIDDEN, DIM], w2: [DIM, HIDDEN] };
-const attending = (of) => ({ wq: [Q_DIM, DIM, of], wk: [KV_DIM, DIM, of], wv: [KV_DIM, DIM, of], wo: [DIM, Q_DIM, of] });
+const attending = (of?: any) => ({ wq: [Q_DIM, DIM, of], wk: [KV_DIM, DIM, of], wv: [KV_DIM, DIM, of], wo: [DIM, Q_DIM, of] });
 const norms = { attention: [DIM], ffn: [DIM] };
 // (GPT-2's: LayerNorms with their biases, biases of every matrix, no gate, learned positions, nothing turned; GPT-NeoX's:
 // a part of a head turned and the parallel residual)

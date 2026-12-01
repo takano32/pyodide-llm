@@ -4,7 +4,7 @@ import { BATCH, CONTROL_BYTES, DELTA_THREADS, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU
 export async function run_fit() {
 // ---- gpuFit(): why the GPU would not take a model, and the vectors it reads
 {
-  const fitOf = (shape = {}, weights = {}, device = {}, direct) =>
+  const fitOf = (shape: any = {}, weights: any = {}, device: any = {}, direct?: any) =>
     gpuFit({ shape: { ...SHAPE, ...shape }, weights: { ...WEIGHTS, ...weights }, device: { gpuRoom: undefined, sharedMemory: true, ...device }, direct });
   assert.deepEqual([fitOf().unfit(), fitOf().tokensUnfit()], [null, null]);
   assert.deepEqual(Object.keys(fitOf()).sort(), ["matrices", "tokensUnfit", "unfit", "vectors"]);

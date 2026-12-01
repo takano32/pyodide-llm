@@ -56,7 +56,7 @@ context.stand = {
     },
     // a shared memory where one is asked for, unless the test refuses it (T130), or gives it at a lowered maximum (in pages: as
     // weightsMemory() marks a memory it made at its second or third try, the review of T130); what was made is written down
-    weightsMemory: (size, { shared } = {}) => {
+    weightsMemory: (size: any, { shared }: any = {}) => {
       (context.made ??= []).push(shared ? "shared" : "plain");
       if (shared && context.refuseShared) throw new Error("no shared memory here");
       if (!shared) return { memory: new WebAssembly.Memory({ initial: 1 }), base: 0 };

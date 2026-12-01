@@ -14,12 +14,12 @@ export async function run_alone() {
   const LLAMA3B = [3072, 8192, 28, 24, 8, 128256, 4096];
   const [dim, hidden, layers, heads, kvHeads, vocab] = LLAMA3B, kvDim = (kvHeads * dim) / heads;
   // its tensors in file order, int8, as llm.external_tensors() places them
-  const tensors = {};
+  const tensors: Record<string, any> = {};
   let end = 28;
-  for (const [name, shape, int8] of [["token_embedding_table", [vocab, dim], true], ["rms_att_weight", [layers, dim], false],
+  for (const [name, shape, int8] of ([["token_embedding_table", [vocab, dim], true], ["rms_att_weight", [layers, dim], false],
     ["wq", [layers, dim, dim], true], ["wk", [layers, kvDim, dim], true], ["wv", [layers, kvDim, dim], true],
     ["wo", [layers, dim, dim], true], ["rms_ffn_weight", [layers, dim], false], ["w1", [layers, hidden, dim], true],
-    ["w2", [layers, dim, hidden], true], ["w3", [layers, hidden, dim], true], ["rms_final_weight", [dim], false]]) {
+    ["w2", [layers, dim, hidden], true], ["w3", [layers, hidden, dim], true], ["rms_final_weight", [dim], false]] as [string, number[], boolean][])) {
     const count = shape.reduce((a, b) => a * b, 1);
     tensors[name] = { kind: int8 ? "int8" : "f32", offset: end, shape, group: int8 ? 32 : 0, scales: int8 ? end + count : 0 };
     end += int8 ? count + count / 8 : count * 4;
@@ -119,7 +119,7 @@ export async function run_alone() {
     const formOf = (wide, shared, from, double) => ({ ...FORM, arch: "gemma4", head_dim: 256, wide: { layers: wide, head_dim: 512 },
       kv_shared: { layers: shared, from: shared.map((l) => (wide.includes(l) ? from[1] : from[0])) }, double, per_layer: 256 });
     const e2bShared = Array.from({ length: 20 }, (_, i) => 15 + i), e4bShared = Array.from({ length: 18 }, (_, i) => 24 + i);
-    const models = {
+    const models: Record<string, any> = {
       E2B: { header: E2B, form: formOf([4, 9, 14, 19, 24, 29, 34], e2bShared, [13, 14], e2bShared) },
       E4B: { header: E4B, form: formOf([5, 11, 17, 23, 29, 35, 41], e4bShared, [22, 23], null) },
     };
@@ -129,7 +129,7 @@ export async function run_alone() {
         "print(json.dumps(llm.external_tensors(json.loads(sys.argv[2]), 'int8', json.loads(sys.argv[3]))))", python(), JSON.stringify(model.header), JSON.stringify(model.form)],
       { cwd: fileURLToPath(root) }).toString());
       // (past the last tensor's start, a vector of floats: its length is not asked of here)
-      model.size = Math.max(...Object.values(model.placed).flatMap((t) => [t.offset, t.scales || 0])) + 2 ** 20;
+      model.size = Math.max(...(Object.values(model.placed) as any[]).flatMap((t) => [t.offset, t.scales || 0])) + 2 ** 20;
       model.hole = forward.tableHole(model.placed);
       model.without = (stretches) => model.size - stretches.reduce((sum, [a, b]) => sum + b - a, 0);
       model.holes = forward.gpuHoles(model.placed);
@@ -353,7 +353,7 @@ export async function run_alone() {
       if (failsAt === 2) setTimeout(() => worker.fail({ message: "no such script" }), 20);
       assert.equal(await soon(waiting), `threw: ${notStarted}`, `a GPU's worker that failed ${title}: the weights went on waiting for it, or did not throw why`);
       assert.equal(await soon(ask("weightsRoom()")), `threw: ${notStarted}`);
-      assert.deepEqual(typesPosted(worker), ["open", ...Array(Math.min(failsAt, 2)).fill("weights")], `a GPU's worker that failed ${title} was posted what it will not take`);
+      assert.deepEqual(typesPosted(worker), ["open", ...Array(Math.min(failsAt as number, 2)).fill("weights")], `a GPU's worker that failed ${title} was posted what it will not take`);
       // (the load ends: its weights let go of, as every loader's finally does; then load() asks why)
       into.release();
       assert.equal(ask(`gpuOnlyGaveUp({ id: 'unstarted ${failsAt}' })`), true, `a GPU's worker that failed ${title}: the load was not given up for the CPU`);
@@ -440,7 +440,7 @@ export async function run_alone() {
         const real = { waitAsync: Atomics.waitAsync, now: performance.now };
         let clock = 0;
         performance.now = () => clock;
-        Atomics.waitAsync = (array, index, value, ms) => ({ async: true, value: new Promise((resolve) => setImmediate(() => { clock += ms; resolve("timed-out"); })) });
+        Atomics.waitAsync = ((array: any, index: any, value: any, ms: any) => ({ async: true, value: new Promise<"timed-out">((resolve) => setImmediate(() => { clock += ms; resolve("timed-out"); })) })) as any;
         try {
           return await waiting();
         } finally {

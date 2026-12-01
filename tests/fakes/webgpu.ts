@@ -39,7 +39,7 @@ export function standIn({ fallback = false, language = [], answer = null } = {})
     queue: {
       // (as WebGPU has it: the offset and the size of a typed array's data count its elements)
       writeBuffer(target, offset, data, from = 0, size) {
-        const each = ArrayBuffer.isView(data) ? data.BYTES_PER_ELEMENT : 1, bytes = bytesOf(data);
+        const each = ArrayBuffer.isView(data) ? ((data as any).BYTES_PER_ELEMENT ?? 1) : 1, bytes = bytesOf(data);
         const length = size === undefined ? bytes.length - from * each : size * each;
         assert.ok(offset % 4 === 0 && length % 4 === 0, `a write of ${length} bytes at ${offset}: WebGPU takes whole words`);
         assert.ok(offset + length <= target.size, "a write past its buffer");
@@ -66,7 +66,7 @@ export function standIn({ fallback = false, language = [], answer = null } = {})
       const work = [];
       return {
         beginComputePass() {
-          const pass = { setPipeline(pipeline) { pass.pipeline = pipeline; }, setBindGroup(index, group) { pass.group = group; },
+          const pass: any = { setPipeline(pipeline) { pass.pipeline = pipeline; }, setBindGroup(index, group) { pass.group = group; },
             dispatchWorkgroups(x, y = 1, z = 1) {
               const { pipeline, group } = pass;
               calls.push(["dispatch", pipeline, group, x, y, z]);

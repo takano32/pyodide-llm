@@ -61,7 +61,7 @@ console.log("ok: a model the GPU does not take never starts the GPU's worker");
     const packed = Object.fromEntries(["wq", "wk", "wv", "wo", "w1", "w2", "w3", "wcls"].map((name) => [name, { ...WEIGHTS[name], kind, group }]));
     const other = made({ weights: { ...packed, embedding: { ...WEIGHTS.embedding, kind, group } } });
     const [{ plan: told }] = other.beside.posted;
-    assert.deepEqual(Object.values(told.matrices).map((m) => m.packing), Array(7).fill(kind), `${kind}: every matrix`);
+    assert.deepEqual((Object.values(told.matrices) as any[]).map((m) => m.packing), Array(7).fill(kind), `${kind}: every matrix`);
     assert.equal(told.tokens.classifier.packing, kind, `${kind}: the classifier`);
     await other.part.release();
   }

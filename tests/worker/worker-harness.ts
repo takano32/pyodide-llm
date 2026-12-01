@@ -82,7 +82,7 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
 
   // a body of the file's bytes [from, to), chunk by chunk, each after delay ms of the worker's; breakAt: it breaks there;
   // head: the bytes that begin it instead of the made-up ones (a header); cancelled(): told when its reader lets go of it
-  function body(from, to, { chunk = MiB, delay = 0, breakAt, signal, stall, head, cancelled } = {}) {
+  function body(from: any, to: any, { chunk = MiB, delay = 0, breakAt, signal, stall, head, cancelled }: any = {}) {
     let at = from;
     return new ReadableStream({
       async pull(controller) {
@@ -119,6 +119,7 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
     performance: { now: clock.now }, setTimeout: clock.setTimeout, clearTimeout: clear, setInterval: clock.setInterval, clearInterval: clear,
     // (breathe(): a turn of the event loop; Node's MessageChannel would keep the process alive)
     MessageChannel: class {
+      port1: any; port2: any;
       constructor() {
         this.port1 = {};
         this.port2 = { postMessage: () => setImmediate(() => this.port1.onmessage?.()) };

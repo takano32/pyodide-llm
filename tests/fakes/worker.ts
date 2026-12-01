@@ -40,11 +40,12 @@ export const endedThen = (answer) => (data, worker) => (data.type === "stop" ? e
 export const READY = (more = {}) => ({ type: "ready", adapter: "a stand-in", key: "k", bytes: 1e6, seconds: 0.1, form: "tiles", attention: "flash",
   forms: [], remembered: false, blocks: [], ...more });
 
-export function workers({ answer = () => {} } = {}) {
+export function workers({ answer = (() => {}) as (...args: any[]) => any }: { answer?: (...args: any[]) => any } = {}) {
   const made = [], posted = [];
   class Worker {
-    #handlers = {};
-    constructor(url, options) {
+    url: any; options: any; posted: any[] = []; terminated = false; listeners: [string, any][] = [];
+    #handlers: Record<string, any> = {};
+    constructor(url?: any, options?: any) {
       Object.assign(this, { url: url === undefined ? undefined : String(url), options, posted: [], terminated: false, listeners: [] });
       made.push(this);
     }

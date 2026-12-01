@@ -146,14 +146,14 @@ const up = await upload(m);
   assert.ok(cases.length >= 11, "every kind's matrices are among the cases");
   for (const [kind, name, sizes, more] of cases) {
     standIn();
-    const own = Object.fromEntries([...ownOf(kind), ...more].map((one) => [one, [DIM, DIM]]));
+    const own = Object.fromEntries([...(ownOf(kind) as any[]), ...(more as any[])].map((one) => [one, [DIM, DIM]]));
     const { plan: wide, bytes } = planned({ kinds: Array(LAYERS).fill(kind), force: { pieceBytes: 2048 },
-      tokens: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } }, { ...sizes, ...own, [name]: [160, DIM] });
+      tokens: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } }, { ...(sizes as any), ...own, [name as string]: [160, DIM] });
     const wideMemory = { buffer: new SharedArrayBuffer(bytes) };
     const pieced = await openDevice(wide);
     handed(wideMemory, wide);
     await uploadLayers(pieced);
-    assert.equal(pieced.weights.matrices[name].pieces.length, 3, `${name} in pieces`);
+    assert.equal(pieced.weights.matrices[name as string].pieces.length, 3, `${name} in pieces`);
     assert.equal(pieced.weights.unjoined, `${name} is past a buffer of this GPU`, `a ${kind} layer's ${name} in pieces keeps a token's steps off`);
   }
   console.log(`gpu-worker-parts-check: a token's ${cases.length} matrices read whole (the kinds', the FFN's and one of no kind's roles) past a buffer keep its steps off`);
@@ -229,10 +229,10 @@ console.log("gpu-worker-parts-check: weights.js makes m.weights: every matrix an
 {
   const alone = standIn();
   const { plan: direct, bytes: size } = planned({ tables: { classifier: { rows: 96, n: DIM, packing: "int8", at: [0, 0] } } });
-  direct.tables.classifier.at = [size, size + 96 * DIM];
+  (direct as any).tables.classifier.at = [size, size + 96 * DIM];
   const checkpoint = random(size + 96 * DIM + (96 * DIM / GROUP) * 4 + 64);
   const a = await openDevice({ ...direct, tokens: true });
-  const layersUp = await uploadLayers(a), tablesUp = tablesOn(a, direct.tables);
+  const layersUp = await uploadLayers(a), tablesUp = tablesOn(a, (direct as any).tables);
   assert.equal(tablesUp, 96 * DIM + (96 * DIM / GROUP) * 4);
   assert.equal(layersUp + tablesUp, a.weights.routes.reduce((sum, [start, stop]) => sum + stop - start, 0), "every byte put up has a route");
   assert.ok(a.weights.routes.every(([start], i, routes) => !i || routes[i - 1][0] <= start), "the routes in the checkpoint's order");
@@ -276,7 +276,7 @@ console.log("gpu-worker-parts-check: a model on the GPU alone: routed() writes a
     return exponent === 0 ? sign * fraction * 2 ** -24 : exponent === 31 ? (fraction ? NaN : sign * Infinity) : sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
   };
   const TERNARY = { wq: [Q_DIM, 256], wk: [KV_DIM, 256], wv: [KV_DIM, 256], wo: [DIM, 256], w1: [HIDDEN, 256], w3: [HIDDEN, 256], w2: [DIM, 256] };
-  const ternary = (made) => ({ ...made, matrices: Object.fromEntries(Object.entries(made.matrices).map(([name, matrix]) => [name, { ...matrix, packing: "ternary" }])) });
+  const ternary = (made) => ({ ...made, matrices: Object.fromEntries((Object.entries(made.matrices) as [string, any][]).map(([name, matrix]) => [name, { ...matrix, packing: "ternary" }])) });
   const floatsOf = (buffer, at, count) => new Float32Array(buffer.data.buffer, buffer.data.byteOffset + at, count);
   // from the shared memory (the CPU's side beside the GPU's, and a prompt on the GPU): the scales of a piece, widened
   {
@@ -381,7 +381,7 @@ console.log("gpu-worker-parts-check: a ternary model's float16 scales go up as f
   const binary = (made) => ({ ...made, kinds: ["attention", "linear"], places: [0, 0],
     matrices: Object.fromEntries(Object.entries(made.matrices).map(([name, matrix]) => {
       const of = LINEAR.includes(name) ? "linear" : ATTENDING.includes(name) ? "attention" : null;
-      return [name, { ...matrix, packing: "binary", ...(of ? { of, layers: matrix.layers.slice(0, 1) } : {}) }];
+      return [name, { ...(matrix as any), packing: "binary", ...(of ? { of, layers: (matrix as any).layers.slice(0, 1) } : {}) }];
     })) });
   const placesOf = (name) => (LINEAR.includes(name) || ATTENDING.includes(name) ? 1 : LAYERS);
   {

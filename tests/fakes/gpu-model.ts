@@ -27,7 +27,7 @@ import { MODELS, planned, plausible } from "./gpu-plans.ts";
 import { gpuAnswers } from "./gpu-answers.ts";
 
 // (the worker's global, as a worker has it)
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 globalThis.postMessage = () => {};
 const device_ = await import(runtimeUrl("gpu/device.ts"));
 const { upload } = await import(runtimeUrl("gpu/weights.ts"));
@@ -75,7 +75,7 @@ export async function made({ model = "llama", features = [], spoil = {}, weights
       // (overhead: a submission's own, once for each pipeline it dispatches, whatever the number of passes: what n and 2n passes cancel)
       const pipelines = new Set();
       for (; counted < calls.length; counted++) if (calls[counted][0] === "dispatch") { time += costs(calls[counted][1]); pipelines.add(calls[counted][1]); }
-      for (const pipeline of pipelines) time += overhead?.(pipeline) ?? 0;
+      for (const pipeline of pipelines) time += overhead?.(pipeline as any) ?? 0;
     };
   }
   for (const feature of features) device.features.add(feature);
@@ -163,7 +163,7 @@ export async function made({ model = "llama", features = [], spoil = {}, weights
     ["DELTA_CONV", answers.deltaConv], ["DELTA_CONV_STATE", answers.deltaConvState], ["DELTA_NET", answers.deltaNet], ["SWIGLU", answers.swiglu], ["GEGLU", answers.geglu], ["OUTPUT_GATE", answers.outputGate],
     ["GEGLU_ERF", answers.gegluErf], ["HEAD_GATE", answers.headGate],
     ["TAKE_OUTLIERS", answers.takeOutliers], ["TERNARY_COLUMNS", answers.ternaryColumns]]) {
-    answers.add(ENGINE[name], spoil[name] ?? model);
+    answers.add((ENGINE as any)[name as any], (spoil as any)[name as any] ?? model);
   }
   // (T465.6.2: GPT-2's and GPT-NeoX's LayerNorms and GELU)
   answers.add(ENGINE.LAYER_NORM, spoil.layerNorm ?? answers.layerNorm);
@@ -186,7 +186,7 @@ export async function made({ model = "llama", features = [], spoil = {}, weights
     // (T465.2: and each text of a type of llama.cpp's blocks beside it)
     for (const [packing, code] of Object.entries(form.blocks ?? {})) {
       const block = tiled({ packed: true, packing, tile: form.tile });
-      answers.add(code, spoil.block ? spoil.block(block, packing) : block);
+      answers.add(code as string, spoil.block ? spoil.block(block, packing) : block);
     }
   }
   return { answers, device, adapter, plan, memory, lose, clock, calls };

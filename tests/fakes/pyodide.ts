@@ -31,7 +31,7 @@ import assert from "node:assert/strict";
 
 export function pyProxies() {
   const proxies = [];
-  const proxy = (name, fields = {}) => {
+  const proxy = (name: any, fields: any = {}): any => {
     const made = Object.defineProperties({ name, destroyed: 0, destroy() { made.destroyed++; } }, Object.getOwnPropertyDescriptors(fields));
     proxies.push(made);
     return made;
@@ -40,7 +40,7 @@ export function pyProxies() {
     assert.equal(this.destroyed, 0, `${name} was read after it was destroyed`);
     return typeof value === "function" ? value(options) : value;
   } });
-  const generator = (running, { closing } = {}) => {
+  const generator = (running: any, { closing }: any = {}): any => {
     const steps = proxy("the generator", { returned: 0, afterReturn: 0, answers: [],
       next(answer) {
         assert.equal(steps.destroyed, 0, "next() of a generator that was destroyed");

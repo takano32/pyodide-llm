@@ -270,7 +270,7 @@ print(json.dumps(answers(data, vocabulary, sys.argv[2], ${COUNT}, json.load(open
   py.globals.set("OPTIONS", py.toPy(options));
   py.globals.set("TEXT", text ?? "");
   // (T560: a made-up model's run may say its own count of tokens)
-  const reference = py.runPython(`answers(data, vocabulary, TEXT, ${run.count ?? COUNT}, OPTIONS)`).toJs({ dict_converter: Object.fromEntries });
+  const reference = py.runPython(`answers(data, vocabulary, TEXT, ${(run as any).count ?? COUNT}, OPTIONS)`).toJs({ dict_converter: Object.fromEntries });
   const numpySeconds = (performance.now() - began) / 1000;
   // (T674's review: no `real` here, a made-up model's and src/models.ts's: their packed shaders past their line fail)
   return { ...caseOf(py, directory, id, options, reference, py.runPython("data").toJs()), numpySeconds, cpu: cpuName(), ...run };

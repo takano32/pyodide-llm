@@ -53,7 +53,7 @@ export async function run_tokens() {
   // its linear-attention layers' by "write"; each matrix by the packings of its layers
   {
     const { tokenShape } = await import(runtimeUrl("gpu/tokens.js"));
-    const matrix = (packing, packings) => ({ rows: 64, n: 64, packing, ...(packings ? { packings } : {}), layers: [] });
+    const matrix = (packing: any, packings?: any) => ({ rows: 64, n: 64, packing, ...(packings ? { packings } : {}), layers: [] });
     const shape = (kinds, matrices, vectors = {}, classifier = "int8") => {
       const plan = { kinds, matrices: Object.fromEntries(Object.entries(matrices).map(([name, packing]) => [name, Array.isArray(packing) ? matrix("layers", packing) : matrix(packing)])),
         vectors, tokens: { classifier: matrix(classifier) }, activation: "silu", layerNorm: false };

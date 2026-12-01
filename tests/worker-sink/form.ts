@@ -128,7 +128,7 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
     context.refuseShared = refused;
     warned.length = 0;
     vm.runInContext(strictly("weightsPool = undefined"), context);  // a new memory for every case: the refusal is when one is made
-    for (const [name, header, size, form, half, dtype = "int8"] of cases) {
+    for (const [name, header, size, form, half, dtype = "int8"] of (cases as any[])) {
       const want = isolated && !refused ? half : plain[name];
       const where = `${name}${isolated ? refused ? " (a shared memory refused)" : "" : " (not isolated)"}`;
       assert.equal(handedFor(header, size, form, dtype), want,
@@ -149,7 +149,7 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
   const GiB = 2 ** 30 / 65536;  // pages
   const said = context.console;
   context.console = { ...console, info() {} };  // (what the worker says of it)
-  for (const [name, header, size, form, half, dtype = "int8"] of cases) {
+  for (const [name, header, size, form, half, dtype = "int8"] of (cases as any[])) {
     const need = Math.ceil((8192 + size + forward.footprint(header, size, { ...FORM, ...form, dtype, int8: true, relaxed: true, halfKV: true, shared: true, outliers: 8, gpu: false })) / 65536) + 1;
     for (const [maximum, shared] of [[need - 1, false], [need, true], [need + GiB, true]]) {
       context.sharedMaximum = maximum;

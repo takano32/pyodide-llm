@@ -39,10 +39,10 @@ export const failing = (error) => () => { throw error; };
 /** A route that never answers. */
 export const hang = () => HANG;
 
-export function madeUpNetwork({ now = () => 0 } = {}) {
+export function madeUpNetwork({ now = () => 0 }: { now?: () => number } = {}) {
   const requests = [];
-  let route = () => new Response("", { status: 404 });
-  function fetch(input, init = {}) {
+  let route: (...args: any[]) => any = () => new Response("", { status: 404 });
+  function fetch(input: any, init: any = {}) {
     const url = String(input?.url ?? input);
     const n = requests.filter((r) => r.url === url).length;
     const request = { url, at: now(), signal: init.signal, range: init.headers?.Range, method: init.method ?? "GET", init };

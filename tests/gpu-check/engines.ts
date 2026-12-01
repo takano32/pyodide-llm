@@ -19,7 +19,7 @@ const HARNESS = `\n${fs.readFileSync(new URL("./harness.js", import.meta.url), "
 // an icon of its own: a browser without one asks for /favicon.ico (a 404 in the console of the real Chrome)
 const PAGE = `<!doctype html><meta charset="utf-8"><title>gpu-check</title><link rel="icon" href="data:,"><script type="module">
 const worker = new Worker("/harness.js", { type: "module" });
-const got = window.__gpuCheck = { results: [] };
+const got = (window as any).__gpuCheck = { results: [] };
 worker.onmessage = ({ data }) => (data.line !== undefined ? console.log(data.line) : data.result ? got.results.push(data.result) : Object.assign(got, data));
 worker.onerror = (event) => Object.assign(got, { error: event.message ?? "the harness did not start", ended: true });
 </script>`;
@@ -98,11 +98,11 @@ async function inBrowser({ engine, server, lines, minutes }) {
   // SwiftShader compiles a tiled shader in 10 to 90 s (T147): every shader of the made-up model takes some minutes
   let result;
   try {
-    await page.waitForFunction(() => window.__gpuCheck?.ended, null, { timeout: left(minutes) });
-    result = await page.evaluate(() => window.__gpuCheck);
+    await page.waitForFunction(() => (window as any).__gpuCheck?.ended, null, { timeout: left(minutes) });
+    result = await page.evaluate(() => (window as any).__gpuCheck);
   } catch (error) {
     if (error?.name !== "TimeoutError") throw error;
-    result = watch.stopped(await page.evaluate(() => window.__gpuCheck).catch(() => ({})), minutes);
+    result = watch.stopped(await page.evaluate(() => (window as any).__gpuCheck).catch(() => ({})), minutes);
   }
   await Promise.race([browser.close(), new Promise((resolve) => setTimeout(resolve, 15000))]);
   return result;
@@ -172,7 +172,7 @@ ${HARNESS.replaceAll('import("/runtime/', `import(${JSON.stringify(runtimeUrl(""
       if (data.line !== undefined) return watch.line(data.line, `[log] ${data.line}`);
       if (data.result) return got.results.push(data.result);
       Object.assign(got, data);
-      if (got.ended) end(got);
+      if ((got as any).ended) end(got);
     });
     worker.on("error", (error) => end({ ...got, error: String(error?.stack ?? error), ended: true }));
   });

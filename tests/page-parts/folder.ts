@@ -5,7 +5,7 @@ export async function run_folder() {
 // ---- T411: folder.ts by itself: the models the page makes of the files of the visitor's disk (Node has File)
 {
   const { isLocalConverted, openHuggingFace, openLegacy } = await fresh("page/folder.ts");
-  const file = (name, size, text) => new File([text ?? new Uint8Array(size)], name);
+  const file = (name: string, size = 0, text?: any) => new File([text ?? new Uint8Array(size)], name);
   // the legacy form: the larger of the two is the checkpoint, its size the note's MB; a .json beside them is the settings
   const legacy = await openLegacy([file("tok512.bin", 6000), file("stories260K.bin", 1_100_000)], () => assert.fail("asked of a small file"));
   assert.deepEqual([legacy.name, legacy.note, legacy.file.name, legacy.tokenizerFile.name, legacy.bytes, legacy.prompt, legacy.generation],
@@ -312,7 +312,7 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   const stored = (entry, converter = CONVERTER) => ({ name: keptName(as(entry, "int8")), where: "opfs", manifest: { id: entry.id, converter } });
   assert.deepEqual([...keptOf([stored(one)], [as(one, "int8"), as(other, "int8")])], [one.id], "an entry kept as it would be loaded is in the set, one not kept is not");
   assert.deepEqual([...keptOf([stored(one)], [as(one, "int6")])], [], "nor one kept under other bits than it would be loaded with");
-  assert.deepEqual([...keptOf([stored(one, CONVERTER - 1)], [as(one, "int8")])], [], "nor one an older converter kept");
+  assert.deepEqual([...keptOf([stored(one, (CONVERTER - 1) as any)], [as(one, "int8")])], [], "nor one an older converter kept");
   assert.deepEqual([...keptOf([], [as(one, "int8")])], [], "nothing kept, nothing in the set");
   const chooseText = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/page/choose.ts", import.meta.url)), "utf8");
   assert.ok(!chooseText.includes("kept in this browser") && /keptEntries\.has\(select\.value\)/.test(chooseText),

@@ -170,7 +170,7 @@ console.log("ok: the steps go to the GPU where they are faster, the CPU's are ti
     beside.ran.length = 0;
     beside.staged.length = 0;
     beside.stated.length = 0;
-    breakIt(beside);
+    (breakIt as any)(beside);
     if (type === "prompt") {
       part.prompt(tokensOf(64), 0);
       assert.deepEqual(beside.ran, [[16, 0, false], [16, 16, false], [16, 32, false], [16, 48, false]], `${title}: the CPU takes the block`);
@@ -252,7 +252,7 @@ console.log("ok: a request with no answer, a failure, an id outside the vocabula
 // 4's: a layer of wider heads, or one that reads another's keys and values) are read back each of its own width and
 // none of a layer that keeps none, as the CPU's cache reads its own ([layers][count][width]): in staging a layer's
 // positions are of its own width, dense, in a place of the widest's (block.ts's keysOut())
-for (const [what, other, widths] of [["a layer of wider heads", { head: 8, wide: true }, [4, 8]], ["a layer that reads another's keys and values", { kept: -1 }, [4, 0]]]) {
+for (const [what, other, widths] of ([["a layer of wider heads", { head: 8, wide: true }, [4, 8]], ["a layer that reads another's keys and values", { kept: -1 }, [4, 0]]] as any[])) {
   const kvDim = Math.max(...widths);
   const { part, beside } = made({ direct: { onLost() {} }, shape: { kvDim, layerShapes: SHAPE.layerShapes.map((shape, l) => (l === 1 ? { ...shape, ...other } : shape)) } });
   // (each half of layer l, position t and value i says so: 0x3c00 + side, layer, position and value, all finite)
@@ -279,11 +279,11 @@ for (const [what, other, widths] of [["a layer of wider heads", { head: 8, wide:
   const none = made({ direct: { onLost: (why) => lost.push(why) }, steps: false });
   none.beside.ready({ tokensWhy: "no form of a token was right" });
   assert.deepEqual([await none.part.note, lost], ["prompts on the CPU (no form of a token was right)", ["no form of a token was right"]]);
-  const direct = { onLost: (why) => lost.push(why), size: 1e9, layerWeights: 1e9, cpu: { GBps: 1e6, promptGMACs: 1e6 }, usage: { prompt: 100, written: 100 } };
+  const direct: any = { onLost: (why: any) => lost.push(why), size: 1e9, layerWeights: 1e9, cpu: { GBps: 1e6, promptGMACs: 1e6 }, usage: { prompt: 100, written: 100 } };
   const beaten = made({ direct });
   beaten.beside.ready();
   assert.match(await beaten.part.note, /^prompts on the CPU \(the CPU as \/benchmark\/ measured it \(1000000\.0 GB\/s\): /);
-  assert.deepEqual([direct.verdict, lost.length], [{ key: "the key", cpu: direct.cpu }, 2], "the page is handed the verdict to keep");
+  assert.deepEqual([(direct as any).verdict, lost.length], [{ key: "the key", cpu: direct.cpu }, 2], "the page is handed the verdict to keep");
   // (T375.4, the review: a ternary model's CPU reads a quarter of an int8 model's bytes but is no faster for it, so the
   // verdict counts its weights as int8's: the same size and speed of the CPU are the CPU's win for an int8 model and
   // the GPU's for a ternary one, whatever packing the matrices say they are)
@@ -293,7 +293,7 @@ for (const [what, other, widths] of [["a layer of wider heads", { head: 8, wide:
     const alone = made({ direct: verdict, weights: { ...packed, embedding: { ...WEIGHTS.embedding, kind, group } } });
     alone.beside.ready();
     await alone.part.note;
-    assert.equal(Boolean(verdict.verdict), cpuFaster, `${kind}: the same CPU reading is ${cpuFaster ? "faster" : "slower"} than a GPU step of 1 ms`);
+    assert.equal(Boolean((verdict as any).verdict), cpuFaster, `${kind}: the same CPU reading is ${cpuFaster ? "faster" : "slower"} than a GPU step of 1 ms`);
     await alone.part.release();
   }
   const letGo = made({ direct: { onLost: (why) => lost.push(why) } });

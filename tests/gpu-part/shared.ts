@@ -74,14 +74,14 @@ export const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** The part and its stand-ins. gpu: false for a worker without WebGPU. What the stand-in GPU does with a request is
  * beside.answer (see below); beside.cpuMs and beside.gpuMs are what a token of a block takes on either side. */
-export function made({ gpu = true, direct, whyNot = null, tokensWhyNot = null, steps = true, stalledMs = 60, shape = {}, force, weights: other = {} } = {}) {
+export function made({ gpu = true, direct, whyNot = null, tokensWhyNot = null, steps = true, stalledMs = 60, shape = {}, force, weights: other = {} }: any = {}): any {
   const memory = new WebAssembly.Memory({ initial: 2, maximum: 2, shared: true });
   const control = controlArea({ memory, sharedMemory: true, stalledMs });
   const words = new Int32Array(memory.buffer, IDS, 2 + GPU_TOKENS), halves = new Uint16Array(memory.buffer);
   // (T545: follows, whether a block goes on from the CPU's state: false holds the GPU off it; stated, the positions
   // that came next as a block's state came back)
   // (T271.2: put, how many times the CPU's state was put where the GPU's worker takes it up)
-  const beside = { memory, ctl: control.ctl, now: 1000, ran: [], grown: [], embedded: [], staged: [], inputs: [], views: 0, follows: true, stated: [], put: 0, unfinite: Infinity,
+  const beside: any = { memory, ctl: control.ctl, now: 1000, ran: [], grown: [], embedded: [], staged: [], inputs: [], views: 0, follows: true, stated: [], put: 0, unfinite: Infinity,
     finite: true, capacity: 256, cpuMs: 1, gpuMs: (count) => 4 + count / 16, stepMs: 1, threads: { count: 1, searching: false },
     // what the stand-in GPU answers a request with: silent (no answer), failed, ended (says "ended" after a stop), and
     // for the steps: sampled (how many, by default all asked), ids (by default 500 + position), notFinite
@@ -176,7 +176,7 @@ export const sides = (beside) => {
   return [cpu, gpu];
 };
 // a step on the CPU as the engine's forward() runs one
-export const cpuStep = (part, beside, ms) => {
+export const cpuStep = (part: any, beside: any, ms?: any) => {
   if (!part.cpuStepBegan(true)) return false;
   part.cpuStepEnded(ms ?? beside.cpuMs);
   return true;
