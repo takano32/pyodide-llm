@@ -25,24 +25,21 @@
 // What it does not see: a key read under a computed name (`plan[name]`), a plan passed on under another name than
 // `plan`, and whether a value is what the reader takes it for. Exit 1 on a key with one end only.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
-import { plans as plansFor } from "./plans.ts";
-import { runtime, runtimeUrl } from "./tree.ts";
-import { contract, differing, posted, told } from "./contracts.ts";
+import { runtime } from "./tree.ts";
+import { differing } from "./contracts.ts";
 import { typed, untyped } from "./untyped.ts";
 
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 let failed = 0;
-const ok = (line) => console.log(`ok: ${line}`);
-const wrong = (line) => { failed++; console.log(`WRONG: ${line}`); };
-const sorted = (names) => [...names].sort();
+const ok = (line: string) => console.log(`ok: ${line}`);
+const wrong = (line: string) => { failed++; console.log(`WRONG: ${line}`); };
+const sorted = (names: Iterable<string>) => [...names].sort();
 // both directions of one contract: written and read are sets; unread: { key: why nothing reads it } (said, not failed)
-function held(what, written, read, unread = {}) {
+function held(what: string, written: Set<string>, read: Set<string>, unread: Record<string, string> = {}) {
   const neverWritten = sorted(read).filter((key) => !written.has(key));
   const neverRead = sorted(written).filter((key) => !read.has(key) && !(key in unread));
   const stale = Object.keys(unread).filter((key) => read.has(key) || !written.has(key));
@@ -55,7 +52,7 @@ function held(what, written, read, unread = {}) {
 
 // T368.2: a type of src/runtime/contracts/ against what is written across the line it is the contract of: the same names
 // (more: { name: why the type has it and this writer does not })
-function typedAs(what, declared, written, more = {}) {
+function typedAs(what: string, declared: Set<string>, written: Set<string>, more: Record<string, string> = {}) {
   const lines = differing(what, declared, written, more);
   lines.forEach(wrong);
   if (!lines.length) ok(`${what}: the type's ${declared.size} are the ${written.size} written${Object.keys(more).length ? ` and ${Object.keys(more).join(", ")}` : ""}`);
@@ -63,21 +60,21 @@ function typedAs(what, declared, written, more = {}) {
 
 // ---- the syntax trees
 // (T368.3: a file that is TypeScript is parsed with its types blanked, by the name the tree has it under)
-const treesOf = (files) => files.map((file) => ({ file, program: parse(untyped(fs.readFileSync(runtime(file), "utf8"), runtime(file)), { sourceType: "module" }).program }));
+const treesOf = (files: string[]) => files.map((file: string) => ({ file, program: parse(untyped(fs.readFileSync(runtime(file), "utf8"), runtime(file)), { sourceType: "module" }).program }));
 // (T368.4: a folder's files in either spelling: counting those that end in .js alone read none of forward/ once it was TypeScript)
-const folder = (window) => [window, ...fs.readdirSync(runtime(window.replace(/\.js$/, ""))).filter((file) => file.endsWith(".js") || typed(file)).sort()
-  .map((file) => `${window.replace(/\.js$/, "")}/${file}`)];
-function walk(node, visit, parent = null) {
+const folder = (window: string) => [window, ...fs.readdirSync(runtime(window.replace(/\.js$/, ""))).filter((file: string) => file.endsWith(".js") || typed(file)).sort()
+  .map((file: string) => `${window.replace(/\.js$/, "")}/${file}`)];
+function walk(node: any, visit: (node: any, parent: any) => void, parent: any = null) {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) { node.forEach((child) => walk(child, visit, parent)); return; }
   if (node.type) visit(node, parent);
   for (const key of Object.keys(node)) if (!["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"].includes(key)) walk(node[key], visit, node.type ? node : parent);
 }
-const member = (node) => (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && !node.computed && node.property.type === "Identifier";
+const member = (node: any): boolean => (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && !node.computed && node.property.type === "Identifier";
 // the keys an object pattern takes ({ a, b: c, ...rest } takes a and b)
-const taken = (pattern) => pattern.properties.filter((p) => p.type === "ObjectProperty" && !p.computed).map((p) => p.key.name ?? p.key.value);
+const taken = (pattern: any): string[] => pattern.properties.filter((p: any) => p.type === "ObjectProperty" && !p.computed).map((p: any) => p.key.name ?? p.key.value);
 // the keys of an object literal, through its spreads and the branches of a conditional or a logical expression
-function literalKeys(node, into = new Set()) {
+function literalKeys(node: any, into: Set<string> = new Set()): Set<string> {
   if (!node) return into;
   if (node.type === "ObjectExpression") {
     for (const property of node.properties) {
@@ -88,15 +85,15 @@ function literalKeys(node, into = new Set()) {
   else if (node.type === "LogicalExpression") { literalKeys(node.left, into); literalKeys(node.right, into); }
   return into;
 }
-const functionNamed = (trees, name) => {
-  let found;
+const functionNamed = (trees: { file: string; program: any }[], name: string): any => {
+  let found: any;
   for (const { program } of trees) walk(program, (node) => { if (node.type === "FunctionDeclaration" && node.id?.name === name) found = node; });
   assert.ok(found, `no function ${name}(): tests/plan-keys-check.ts reads the plan it returns`);
   return found;
 };
 // the object literal a function returns (its one return of a literal)
-const returned = (fn) => {
-  const literals = [];
+const returned = (fn: any): any => {
+  const literals: any[] = [];
   walk(fn.body, (node) => { if (node.type === "ReturnStatement" && node.argument?.type === "ObjectExpression") literals.push(node.argument); });
   assert.equal(literals.length, 1, `${fn.id.name}() returns ${literals.length} object literals, not one`);
   return literals[0];

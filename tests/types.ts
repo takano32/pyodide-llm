@@ -55,28 +55,28 @@ export const AMBIENT = new Set(("AbortController Array ArrayBuffer Atomics BigIn
   "atob encodeURIComponent fetch globalThis navigator onmessage performance postMessage self setInterval setTimeout undefined").split(" "));
 
 /** the names a text uses and neither declares nor imports (its types blanked first: a type's name is no name used) */
-export const ambient = (text: string, name?: string): string[] => [...namesOf(untyped(text, name)).free] as string[];
+export const ambient = (text: string, name?: string): string[] => [...namesOf(untyped(text, name ?? "")).free] as string[];
 
 /** the imports of a text that name types alone and are not `import type`: the statements, as written */
-export function typeOnlyImports(text) {
-  const found = [];
+export function typeOnlyImports(text: string) {
+  const found: string[] = [];
   for (const [statement, names] of text.matchAll(/^import\s*\{([^}]*)\}\s*from\s*["'][^"']+["'];?/gm)) {
-    const each = names.split(",").map((name) => name.trim()).filter(Boolean);
-    if (each.length && each.every((name) => /^type\s/.test(name))) found.push(statement.replace(/\s+/g, " "));
+    const each = names.split(",").map((name: string) => name.trim()).filter(Boolean);
+    if (each.length && each.every((name: string) => /^type\s/.test(name))) found.push(statement.replace(/\s+/g, " "));
   }
   return found;
 }
 
 /** how many times a TypeScript text says any in a type, and how many checks it switches off by a comment */
-export function anys(text, name) {
-  const plain = untyped(text, name);
+export function anys(text: string, name?: string) {
+  const plain = untyped(text, name ?? "");
   let written = 0;
   for (const match of text.matchAll(/\bany\b/g)) if (plain.slice(match.index, match.index + 3) !== "any") written += 1;
   return { any: written, off: (text.match(/@ts-(expect-error|ignore|nocheck)\b/g) ?? []).length };
 }
 
 /** how many times a TypeScript text says that a value is there (x!, let x!: T) and that it is of a type (x as T) */
-export function lookedAway(text) {
+export function lookedAway(text: string) {
   let sure = 0, cast = 0;
   (function visit(node: unknown) {
     if (!node || typeof node !== "object") return;
@@ -92,7 +92,7 @@ export function lookedAway(text) {
 }
 
 /** what the count of the anys says of the most there may be: { failed, line } (line: nothing to say when it is the most) */
-export function capped(written, most = ANY_MOST) {
+export function capped(written: number, most = ANY_MOST) {
   if (written > most) return { failed: true, line: `any is written ${written} times, and ${most} is the most (tests/types.ts's ANY_MOST): say the type, or unknown and narrow it` };
   if (written < most) return { failed: false, line: `any is written ${written} times, fewer than the ${most} allowed: lower tests/types.ts's ANY_MOST to ${written}` };
   return { failed: false, line: "" };
@@ -100,7 +100,7 @@ export function capped(written, most = ANY_MOST) {
 
 /** every TypeScript source under a folder of the tree (no declaration file), as paths from the root */
 export function sources(folder = "src", tree = root) {
-  return fs.readdirSync(path.join(tree, folder), { recursive: true }).map((name) => `${folder}/${name.split(path.sep).join("/")}`).filter(typed).sort();
+  return fs.readdirSync(path.join(tree, folder), { recursive: true }).map((name: string) => `${folder}/${name.split(path.sep).join("/")}`).filter(typed).sort();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -115,7 +115,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (run.status !== 0) { failed = true; console.log(out); }
     console.log(`types: ${program}: ${run.status === 0 ? "ok" : `${errors} errors`} (${((performance.now() - began) / 1000).toFixed(1)} s)`);
   }
-  const files = sources(), counts = files.map((file) => {
+  type FileCounts = { file: string; any: number; off: number; sure: number; cast: number };
+  const files = sources(), counts: FileCounts[] = files.map((file: string) => {
     const text = fs.readFileSync(path.join(root, file), "utf8");
     return { file, ...anys(text, file), ...lookedAway(text) };
   });
@@ -135,8 +136,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const unused = [...AMBIENT].filter((name) => !used.has(name));
   if (unused.length) { failed = true; console.log(`types: AMBIENT lists ${unused.join(", ")}, which no file of src/runtime uses any more: take ${unused.length > 1 ? "them" : "it"} off`); }
   console.log(`types: the runtime's ${sources("src/runtime").length} files use ${used.size} ambient names, each one of AMBIENT's ${AMBIENT.size}`);
-  const total = (key) => counts.reduce((sum, count) => sum + count[key], 0);
-  console.log(`types: ${files.length} TypeScript sources; any written ${total("any")} times (${counts.filter((count) => count.any).map((count) => `${count.file.replace(/^src\//, "")} ${count.any}`).join(", ") || "nowhere"}); ` +
+  const total = (key: "any" | "off" | "sure" | "cast") => counts.reduce((sum: number, count: FileCounts) => sum + count[key], 0);
+  console.log(`types: ${files.length} TypeScript sources; any written ${total("any")} times (${counts.filter((count: FileCounts) => count.any).map((count: FileCounts) => `${count.file.replace(/^src\//, "")} ${count.any}`).join(", ") || "nowhere"}); ` +
     `${total("off")} checks switched off by a comment; ${total("sure")} values said to be there (!) and ${total("cast")} casts`);
   const cap = capped(total("any"));
   if (cap.failed) failed = true;
@@ -145,7 +146,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (got > most) { failed = true; console.log(`types: ${label} is written ${got} times, and ${most} is the most (tests/types.ts's ${name}): narrow instead of asserting`); }
     else if (got < most) { console.log(`types: ${label} is written ${got} times, fewer than the ${most} allowed: lower tests/types.ts's ${name} to ${got}`); }
   }
-  const doubleCasts = files.filter((file) => /\bas\s+unknown\s+as\b/.test(fs.readFileSync(path.join(root, file), "utf8")));
+  const doubleCasts = files.filter((file: string) => /\bas\s+unknown\s+as\b/.test(fs.readFileSync(path.join(root, file), "utf8")));
   if (doubleCasts.length) { failed = true; console.log(`types: double cast \`as unknown as\` is forbidden (${doubleCasts.join(", ")})`); }
   console.log(failed ? "types: FAILED" : "types: ok");
   process.exit(failed ? 1 : 0);

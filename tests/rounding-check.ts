@@ -19,10 +19,10 @@ if (!webgpu) {
   process.exit(2);
 }
 const hows = asked.length ? asked : ["toward-zero"];
-const icd = process.env.VK_ICD_FILENAMES ?? `/usr/share/vulkan/icd.d/${fs.readdirSync("/usr/share/vulkan/icd.d").find((name) => /^lvp_icd.*\.json$/.test(name))}`;
+const icd = process.env.VK_ICD_FILENAMES ?? `/usr/share/vulkan/icd.d/${fs.readdirSync("/usr/share/vulkan/icd.d").find((name: string) => /^lvp_icd.*\.json$/.test(name))}`;
 // how /benchmark/'s verdicts say what the cache holds (src/runtime/benchmark/gpu.js's halvesSaid), added up over a row's words
 const WORDS = /K and V (\d+) to the nearest float16(?:, (\d+) toward zero, (\d+) away from it, (\d+) farther)?/g;
-const counted = (text) => {
+const counted = (text: string) => {
   const sum = { same: 0, inward: 0, outward: 0, far: 0 };
   for (const [, same, inward = 0, outward = 0, far = 0] of String(text).matchAll(WORDS)) {
     sum.same += +same;
@@ -36,7 +36,7 @@ const counted = (text) => {
 let failures = 0;
 // T232's review: the emulation itself first, a second or two (tests/rounding-self.ts: a NaN, an infinity and an overflow
 // went through it as the largest finite float16, and nothing said so). "everything" rounds as toward zero does
-const modes = [...new Set(hows.filter((how) => how !== "nearest").map((how) => (how === "everything" ? "toward-zero" : how)))];
+const modes = [...new Set(hows.filter((how: string) => how !== "nearest").map((how: string) => (how === "everything" ? "toward-zero" : how)))];
 if (modes.length) {
   const self = spawnSync(process.execPath, ["tests/rounding-self.ts", webgpu, ...modes], { env: { ...process.env, VK_ICD_FILENAMES: icd }, encoding: "utf8", timeout: 300000 });
   process.stdout.write(self.stdout ?? "");
@@ -51,13 +51,13 @@ for (const how of hows) {
     const run = spawnSync(process.execPath, ["tests/bench/bench-dawn.ts", webgpu, runtime(), "check", "16"], {
       env: { ...process.env, VK_ICD_FILENAMES: icd, LP_NATIVE_VECTOR_WIDTH: String(width), GPU_ROUNDING: how === "nearest" ? "" : how },
       encoding: "utf8", timeout: 900000, maxBuffer: 1 << 28 });
-    const line = (run.stdout ?? "").split("\n").find((one) => one.startsWith("RESULT "));
+    const line = (run.stdout ?? "").split("\n").find((one: string) => one.startsWith("RESULT "));
     const why = [];
     let said = "";
     if (!line) why.push(`no result (${(run.stderr ?? "").trim().split("\n").slice(-2).join(" / ").slice(0, 300)})`);
     else {
       const [, seconds, json] = line.match(/^RESULT (\S+) (.*)$/s);
-      const result = JSON.parse(json);
+      const result: Record<string, any> = JSON.parse(json);
       if (result.error) why.push(`error: ${result.error}`);
       else {
         const layers = Object.entries(result).filter(([name]) => name.startsWith("a layer, ")), tokens = result["tokens on the GPU"];
@@ -65,7 +65,7 @@ for (const how of hows) {
         if (!tokens) why.push("no check of the tokens in the result");
         for (const [name, verdict] of Object.entries(result)) if (!verdict?.ok) why.push(`${name}: ${verdict?.error ?? "not ok"}${verdict?.stages ? ` (${verdict.stages})` : ""}`.slice(0, 500));
         const holds = counted(`${layers.map(([, verdict]) => verdict.stages).join(" ")} ${tokens?.steps ?? ""}`);
-        const all = holds.same + holds.inward + holds.outward + holds.far, share = (n) => n / all;
+        const all = holds.same + holds.inward + holds.outward + holds.far, share = (n: number) => n / all;
         said = `; K and V of ${layers.length} layer rows and the tokens: ${holds.same} to the nearest, ${holds.inward} toward zero, ${holds.outward} away from it, ${holds.far} farther`;
         if (!all) why.push("the verdicts do not say how the keys and values were rounded");
         else if (holds.far) why.push(`${holds.far} keys and values farther than a neighbour (a float16 off)`);
@@ -83,7 +83,7 @@ for (const how of hows) {
     }
     console.log(`rounding ${label}: ${why.length ? "FAILED" : "ok"} ${said}`);
     for (const reason of why) console.log(`  ${reason}`);
-    failures += why.length > 0;
+    if (why.length > 0) failures++;
   }
 }
 process.exit(failures ? 1 : 0);

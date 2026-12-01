@@ -24,7 +24,7 @@ import { windowed, without } from "./checks/imports.ts";
 import { treeOf } from "./tree.ts";
 
 /** the names an object pattern takes, each a plain one ({ a, b }: no renaming, no default) */
-export const keysOf = (pattern, what) => pattern.properties.map((property) => {
+export const keysOf = (pattern: { properties: any[] }, what: string) => pattern.properties.map((property: any) => {
   assert.ok(property.type === "ObjectProperty" && !property.computed && property.key.type === "Identifier" && property.shorthand, `${what}: a plain name`);
   return property.key.name;
 });
@@ -33,15 +33,16 @@ export function shaderParts(tree = treeOf()) {
   // (T368.5: the window by the name the tree has, shaders.ts or another commit's shaders.js: windowed() blanks the
   // types of a file by the name it is asked for, and the parts have the window's ending)
   const window = path.basename(tree.runtime("shaders.js")), ending = path.extname(window);
-  const { files, order } = windowed(window, { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)) });
-  const short = (file) => file.slice("shaders/".length, -ending.length);
+  const { files, order } = windowed(window, { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)) });
+  const short = (file: string) => file.slice("shaders/".length, -ending.length);
   const list = order.filter((file) => file !== window).map(short);
   const parts = list.map((name) => {
-    const file = `shaders/${name}${ending}`, { text, program, takes: taken, left: linking } = files.get(file);
-    const takes = new Map(), declared = [], given = [], left = [...linking];  // left: the statements oneSource() leaves out
+    const file = `shaders/${name}${ending}`, entry = files.get(file)! as any;
+    const { text, program, takes: taken, left: linking } = entry;
+    const takes = new Map<string, string[]>(), declared: string[] = [], given: string[] = [], left: any[] = [...linking];  // left: the statements oneSource() leaves out
     for (const { from, names } of taken) {
       assert.ok(!takes.has(short(from)), `${file} takes from ${short(from)}${ending} twice`);
-      takes.set(short(from), names.map(({ imported, local }) => (assert.equal(imported, local, `${file}: a plain name`), imported)));
+      takes.set(short(from), names.map(({ imported, local }: { imported: string; local: string }) => (assert.equal(imported, local, `${file}: a plain name`), imported)));
     }
     for (const node of program.body) {
       if (node.type === "ExportNamedDeclaration" && !node.declaration) {
@@ -53,13 +54,14 @@ export function shaderParts(tree = treeOf()) {
         continue;
       }
       const s = node.type === "ExportNamedDeclaration" ? node.declaration : node;
-      if (node !== s) declared.push(...(s.id ? [s.id.name] : s.declarations.map((d) => (assert.equal(d.id.type, "Identifier", `${file}: an exported pattern`), d.id.name))));
-      const awaited = s.type === "VariableDeclaration" && s.declarations.some((one) => one.init?.type === "AwaitExpression");
+      if (node !== s) declared.push(...(s.id ? [s.id.name] : s.declarations.map((d: any) => (assert.equal(d.id.type, "Identifier", `${file}: an exported pattern`), d.id.name))));
+      const awaited = s.type === "VariableDeclaration" && s.declarations.some((one: any) => one.init?.type === "AwaitExpression");
       assert.ok(!awaited || linking.includes(node), `${file}: what a part awaits at its top is a neighbour's names, taken apart`);
     }
     return { name, file, text, program, takes, declared, given, left };
   });
-  return { window: files.get(window).text, linking: files.get(window), list, parts };
+  const win = files.get(window)! as any;
+  return { window: win.text as string, linking: win, list, parts };
 }
 
 export function oneSource(tree = treeOf()) {

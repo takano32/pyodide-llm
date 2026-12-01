@@ -23,21 +23,9 @@
 //
 // What it does not see: a key read under a computed name (`plan[name]`), a plan passed on under another name than
 // `plan`, and whether a value is what the reader takes it for. Exit 1 on a key with one end only.
-import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { parse } from "@babel/parser";
-import { plans as plansFor } from "./plans.ts";
-import { runtime, runtimeUrl } from "./tree.ts";
-import { contract, differing, posted, told } from "./contracts.ts";
-import { typed, untyped } from "./untyped.ts";
-import { root, failed, ok, wrong, sorted, held, typedAs, treesOf, folder, walk, member, taken, literalKeys, functionNamed, returned } from "./plan-keys-shared.ts";
 import { runMore } from "./plan-keys-more.ts";
 
 
 // ---- 1. Python -> forward.js
 
 await runMore();
-

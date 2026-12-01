@@ -34,47 +34,47 @@ import { softwareThread } from "./helper-node.ts";
 import { built } from "./tree.ts";
 
 const root = new URL("../", import.meta.url).pathname;
-const median = (values) => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const range = (values, digits = 1) => `${Math.min(...values).toFixed(digits)}–${Math.max(...values).toFixed(digits)}`;
+const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const range = (values: number[], digits = 1) => `${Math.min(...values).toFixed(digits)}–${Math.max(...values).toFixed(digits)}`;
 
 if (isMainThread) {
   const { pyodideWithEngine } = await import("./engine.ts");
   const { MODELS } = await import("../src/models.ts");
   const { leave } = await import("./leave.ts");
   const args = process.argv.slice(2);
-  const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+  const option = (name: string, value?: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
   const dists = { old: option("--old"), new: option("--new", path.join(root, "dist")) };
   if (!dists.old) throw new Error("threads-compare: --old <the dist of the build to compare with>");
-  const counts = option("--threads", "2,4").split(",").map(Number);
-  const rounds = Number(option("--rounds", 21)), positions = Number(option("--positions", 128)), prompt = args.includes("--prompt");
+  const counts = option("--threads", "2,4")!.split(",").map(Number);
+  const rounds = Number(option("--rounds", "21")), positions = Number(option("--positions", "128")), prompt = args.includes("--prompt");
   const changed = args.includes("--changed");
   const flags = ["--prompt", "--changed"];
-  const ids = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && !flags.includes(args[i - 1])));
+  const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1]?.startsWith("--") && !flags.includes(args[i - 1])));
   const files = Object.fromEntries(Object.entries(dists).map(([side, dist]) => [side, { forward: String(builtModule("forward", dist)), helper: String(builtModule("helper", dist)) }]));
-  const here = (url) => new URL(url).pathname.replace(root, "");
+  const here = (url: string) => new URL(url).pathname.replace(root, "");
   console.log(`threads-compare: ${here(files.old.forward)} with ${here(files.old.helper)} (old) against ${here(files.new.forward)} with ${here(files.new.helper)} (new); ` +
-    `${os.cpus()[0]?.model ?? "?"} (${process.arch}, ${os.cpus().length} logical cores), Node ${process.version}, load ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}`);
+    `${os.cpus()[0]?.model ?? "?"} (${process.arch}, ${os.cpus().length} logical cores), Node ${process.version}, load ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}`);
   console.log(`threads-compare: ${prompt ? `a prompt of ${positions} tokens` : `${positions} tokens with logits`} a run, ${rounds} rounds after a warm-up (old new new old, then new old old new), a memory and its threads a side` +
     `${changed ? `; the two compute other numbers by design (--changed)${prompt ? "" : ": the tokens timed from position 1"}` : ""}`);
   const { pyodide: py } = await pyodideWithEngine();
-  const rows = [];
+  const rows: string[] = [];
   let failed = false;
   for (const id of ids.length ? ids : ["tiny-lm", "llm-jp-3-150m"]) {
     // (a model of the list, or the files of one, as tests/threads-check.ts takes them)
     const entry = MODELS.find((m) => m.id === id) ?? (fs.existsSync(`${id}.bin`) ? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
       tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) } : null);
-    if (!entry || entry.hf) throw new Error(`${id}: a model of the site's own files (make models), or <out> of <out>.bin, .tokenizer.bin and .json`);
-    const file = (name) => (path.isAbsolute(name) ? name : root + name);
+    if (!entry || "hf" in entry) throw new Error(`${id}: a model of the site's own files (make models), or <out> of <out>.bin, .tokenizer.bin and .json`);
+    const file = (name: string) => (path.isAbsolute(name) ? name : root + name);
     const checkpoint = fs.readFileSync(file(entry.checkpoint));
     py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer)));
     let plan;
     // Python says where every tensor is (threads-check.ts's way); the forward passes themselves are made in the worker
-    py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o, l) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
-      start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } });
+    py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o: number, l: number) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
+      start: (p: any) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } });
     py.globals.set("OPTIONS", py.toPy(entry.options ?? {}));
     py.runPython(`from llm import Llama\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
     const worker = new Worker(new URL(import.meta.url), { workerData: { files, checkpoint, plan, counts, rounds, positions, prompt, changed } });
-    const result = await new Promise((resolve, reject) => { worker.once("message", resolve); worker.once("error", reject); });
+    const result = await new Promise<any>((resolve, reject) => { worker.once("message", resolve); worker.once("error", reject); });
     await worker.terminate();
     if (result.differ) {
       failed = true;
@@ -84,9 +84,9 @@ if (isMainThread) {
     console.log(`${id}: ${result.backend}; ${result.apart === undefined ? "the same logits to the bit" : result.apart === 0 ? "the same logits to the bit (--changed)" : `logits up to ${result.apart.toExponential(2)} apart (--changed)`} from both with ${counts.join(", ")} threads`);
     for (const n of counts) {
       const { old, new: fresh, twice } = result.speeds[n];
-      const paired = [];
+      const paired: number[] = [];
       for (let i = 0; i < fresh.length; i += 2) paired.push((fresh[i] + fresh[i + 1]) / (old[i] + old[i + 1]));
-      console.log(`${id}, ${n} threads: old ${old.map((s) => s.toFixed(1)).join(" ")}; new ${fresh.map((s) => s.toFixed(1)).join(" ")}`);
+      console.log(`${id}, ${n} threads: old ${old.map((s: number) => s.toFixed(1)).join(" ")}; new ${fresh.map((s: number) => s.toFixed(1)).join(" ")}`);
       rows.push(`| ${entry.name} | ${n} | ${median(old).toFixed(1)} | ${range(old)} | ${median(fresh).toFixed(1)} | ${range(fresh)} | ${(median(fresh) / median(old)).toFixed(3)} | ` +
         `${median(paired).toFixed(3)} | ${range(paired, 3)} | ${median(twice).toFixed(3)} | ${Math.max(...twice).toFixed(3)} |`);
     }
@@ -96,17 +96,17 @@ if (isMainThread) {
   console.log("| model | threads | old | range | new | range | new ÷ old | by round | range | one side twice | largest |");
   console.log("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
   for (const row of rows) console.log(row);
-  console.log(`threads-compare: load after ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}${failed ? "; FAILED" : ""}`);
+  console.log(`threads-compare: load after ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}${failed ? "; FAILED" : ""}`);
   await leave(failed ? 1 : 0);
 } else if (workerData?.files) {
   const { files, checkpoint, plan, counts, rounds, positions, prompt, changed } = workerData;
-  const engines = {};
-  for (const [side, { forward, helper }] of Object.entries(files)) {
+  const engines: Record<string, any> = {};
+  for (const [side, { forward, helper }] of Object.entries<any>(files)) {
     const { compileKernels, createForward, weightsMemory } = await import(forward);
     const kernels = compileKernels(fs.readFileSync(built("simdkernel_shared.wasm")), fs.readFileSync(built("simdkernel_relaxed_shared.wasm")));
     const { memory, base } = weightsMemory(checkpoint.length, { shared: true });
     new Uint8Array(memory.buffer, base, checkpoint.length).set(checkpoint);
-    const spawn = (data) => new Promise((resolve) => {
+    const spawn = (data: unknown) => new Promise((resolve) => {
       const thread = softwareThread(helper);
       thread.once("message", () => resolve({ terminate: () => thread.terminate() }));
       thread.postMessage(data);
@@ -116,15 +116,15 @@ if (isMainThread) {
   // (a prompt's tokens: made up, the same every time)
   const tokens = Array.from({ length: positions }, (_, i) => (i ? 100 + ((i * 37) % 400) : plan.bos ?? 1));
   // a prompt of count tokens from position 0, in blocks as Python hands them over (no logits)
-  const fed = (engine, count) => {
+  const fed = (engine: any, count: number) => {
     for (let at = 0; at < count;) {
       const block = tokens.slice(at, Math.min(count, at + engine.promptBlock));
       engine.forwardMany(block, at);
       at += block.length;
     }
   };
-  const greedy = (engine) => {
-    const seen = [];
+  const greedy = (engine: any) => {
+    const seen: Float32Array[] = [];
     let token = plan.bos ?? 1;
     for (let pos = 0; pos < 32; pos++) {
       engine.forward(token, pos, true);
@@ -142,7 +142,7 @@ if (isMainThread) {
   };
   // (T314, --changed: the tokens with logits from position 1, the first run before the clock)
   const from = changed && !prompt ? 1 : 0;
-  const run = (engine) => {
+  const run = (engine: any) => {
     for (let pos = 0; pos < 8; pos++) engine.forward(1, pos, true);  // the threads wake up
     if (from) engine.forward(1, 0, true);
     const began = performance.now();
@@ -150,8 +150,8 @@ if (isMainThread) {
     else for (let pos = from; pos < positions; pos++) engine.forward(1, pos, true);
     return ((positions - from) * 1000) / (performance.now() - began);
   };
-  const speeds = {};
-  let differ = "", apart;
+  const speeds: Record<number, { old: number[]; new: number[]; twice: number[] }> = {};
+  let differ = "", apart: number | undefined;
   for (const n of counts) {
     for (const [side, engine] of Object.entries(engines)) {
       const got = await engine.setThreads(n);
@@ -165,9 +165,9 @@ if (isMainThread) {
       differ ||= `the two compute other logits with ${n} threads`;
     }
     if (differ) break;
-    const all = { old: [], new: [], twice: [] };
+    const all: Record<string, number[]> & { old: number[]; new: number[]; twice: number[] } = { old: [], new: [], twice: [] };
     for (let round = 0; round <= rounds; round++) {  // (the first is a warm-up)
-      const measured = { old: [], new: [] };
+      const measured: Record<string, number[]> = { old: [], new: [] };
       for (const side of round % 2 === 0 ? ["old", "new", "new", "old"] : ["new", "old", "old", "new"]) measured[side].push(run(engines[side]));
       if (!round) continue;
       for (const side of ["old", "new"]) {

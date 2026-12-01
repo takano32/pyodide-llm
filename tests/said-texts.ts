@@ -23,8 +23,8 @@ import { typed, untyped } from "./untyped.ts";
 const here = fileURLToPath(new URL("..", import.meta.url));
 const LEFT_OUT = ["src/runtime/shaders/", "src/runtime/contracts/"];
 
-function sources(root, folder = "src") {
-  const found = [];
+function sources(root: string, folder = "src"): string[] {
+  const found: string[] = [];
   for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
     const name = `${folder}/${entry.name}`;
     if (entry.isDirectory()) {
@@ -35,14 +35,14 @@ function sources(root, folder = "src") {
 }
 
 /** The texts of one source: [text, …], a template as its parts around ${}. */
-export function textsOf(text, name) {
+export function textsOf(text: string, name: string) {
   const tree = parse(typed(name) ? untyped(text, name) : text, { sourceType: "module", plugins: ["importAttributes"] });
-  const said = [];
-  const walk = (node, parent) => {
+  const said: string[] = [];
+  const walk = (node: any, parent: any) => {
     if (!node || typeof node.type !== "string") return;
     // (what names a module is no sentence)
     if (node.type === "StringLiteral" && !/^(?:Import|Export)/.test(parent?.type ?? "") && parent?.type !== "ImportExpression") said.push(node.value);
-    if (node.type === "TemplateLiteral") said.push(node.quasis.map((part) => part.value.cooked ?? part.value.raw).join("${}"));
+    if (node.type === "TemplateLiteral") said.push(node.quasis.map((part: any) => part.value.cooked ?? part.value.raw).join("${}"));
     for (const [key, value] of Object.entries(node)) {
       if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments") continue;
       if (Array.isArray(value)) value.forEach((child) => walk(child, node));
@@ -54,7 +54,7 @@ export function textsOf(text, name) {
 }
 
 /** Map(text → how often) over a tree's sources. */
-export function saidIn(root) {
+export function saidIn(root: string) {
   const counts = new Map();
   for (const name of sources(root)) {
     for (const one of textsOf(fs.readFileSync(path.join(root, name), "utf8"), name)) counts.set(one, (counts.get(one) ?? 0) + 1);
@@ -63,14 +63,14 @@ export function saidIn(root) {
 }
 
 /** What two lists differ in: [[text, before, after], …] (0 where one has it not), by the text. */
-export function differences(before, after) {
+export function differences(before: Map<string, number>, after: Map<string, number>) {
   return [...new Set([...before.keys(), ...after.keys()])].sort()
     .map((text) => [text, before.get(text) ?? 0, after.get(text) ?? 0]).filter(([, a, b]) => a !== b);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  const value = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+  const value = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
   const root = value("--root") ?? here;
   if (!args.includes("--before")) {
     for (const [text, count] of [...saidIn(root)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(JSON.stringify([count, text]));
@@ -79,7 +79,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { commit, folder } = otherTree(value("--before") && !value("--before").startsWith("--") ? value("--before") : "origin/main");
     const before = saidIn(folder), after = saidIn(root);
     const differ = differences(before, after);
-    const total = (counts) => [...counts.values()].reduce((sum, count) => sum + count, 0);
+    const total = (counts: Map<string, number>) => [...counts.values()].reduce((sum, count) => sum + count, 0);
     console.log(`said-texts: ${before.size} texts (${total(before)} written) at ${commit.slice(0, 7)}, ${after.size} (${total(after)}) here`);
     for (const [text, a, b] of differ) console.log(`  ${a} -> ${b}  ${JSON.stringify(text)}`);
     console.log(differ.length ? `said-texts: ${differ.length} texts differ` : "said-texts: the same texts, each as often");

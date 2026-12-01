@@ -26,10 +26,10 @@ const { KIND } = await import(runtimeUrl("jobs.js"));
 // a memory: the checkpoint from 0 to base + size, alloc() takes 64-byte lines after it and writes down what it took
 function roomOf(bytes = 1 << 16, top = 8192) {
   let buffer = new ArrayBuffer(bytes), F = new Float32Array(buffer), U = new Uint8Array(buffer), H = new Uint16Array(buffer);
-  const taken = [], room = {
+  const taken: [number, number][] = [], room = {
     taken,
     growing: false,
-    alloc(size) {
+    alloc(size: number) {
       if (room.growing) {  // the engine's memory grows at a take: the views of before are cut off, the numbers are in the new ones
         const grown = new ArrayBuffer(bytes);
         new Uint8Array(grown).set(U);
@@ -49,17 +49,17 @@ function roomOf(bytes = 1 << 16, top = 8192) {
 }
 // kernels that write down every call (their arguments) and do nothing
 function kernelsOf() {
-  const said = [];
-  return { said, k: new Proxy({}, { get: (_, name) => (...args) => { said.push([name, ...args]); return 0; } }) };
+  const said: unknown[][] = [];
+  return { said, k: new Proxy({}, { get: (_, name) => (...args: unknown[]) => { said.push([name, ...args]); return 0; } }) };
 }
-const f16 = (x) => {  // float16 bits of a small number exact in it
+const f16 = (x: number) => {  // float16 bits of a small number exact in it
   const f = new Float32Array([x]), u = new Uint32Array(f.buffer)[0];
   if (x === 0) return 0;
   return ((u >>> 16) & 0x8000) | ((((u >>> 23) & 0xff) - 112) << 10) | ((u >>> 13) & 0x3ff);
 };
 const base = 0;
 // a plan of the tensors given (the rest of its numbers what the readers read)
-const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, shared_classifier: false, tensors, ...more });
+const planOf = (tensors: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ dim: 128, vocab_size: 4, int8: true, shared_classifier: false, tensors, ...more });
 
 // ---- partsOf: a stack of its own kinds is its layers; any other tensor is itself
 {
@@ -79,7 +79,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
   for (let i = 0; i < n; i++) H[1024 / 2 + i] = f16(i - 64);
   for (let i = 0; i < n; i++) U[2048 + i] = (i - 64) & 255;
   F[2304 / 4] = 0.5; F[2304 / 4 + 1] = 2; F[2304 / 4 + 2] = -1; F[2304 / 4 + 3] = 0.25;
-  const six = (i) => ((i * 7) % 64) - 32;  // a six-bit weight in -32..31
+  const six = (i: number) => ((i * 7) % 64) - 32;  // a six-bit weight in -32..31
   for (let g = 0; g < n / 32; g++) {
     for (let j = 0; j < 32; j++) {
       const u = six(g * 32 + j) & 63, low = u & 15, top = u >> 4, at = 2560 + g * 24;
@@ -88,11 +88,11 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
     }
     F[2688 / 4 + g] = g + 1;
   }
-  const three = (i) => (i % 3) - 1;  // a ternary weight
+  const three = (i: number) => (i % 3) - 1;  // a ternary weight
   for (let i = 0; i < n; i++) U[3072 + (i >> 2)] |= (three(i) + 1) << (2 * (i & 3));
   H[3200 / 2] = f16(1.5);
   // binary: bit 4 h + p of byte c is weight 64 h + 4 c + p; the weights +1 where 64 h + 4 c + p is even
-  const one = (i) => (i % 2 ? -1 : 1);
+  const one = (i: number) => (i % 2 ? -1 : 1);
   for (let i = 0; i < n; i++) if (one(i) > 0) U[3328 + ((i >> 2) & 15)] |= 1 << ((((i >> 6) & 1) << 2) | (i & 3));
   H[3456 / 2] = f16(-2);
   const T = {
@@ -109,7 +109,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
   assert.equal(floats("rms_att_weight"), 0, "float32 is read where it is");
   assert.equal(room.taken.length, 0, "and takes nothing");
   assert.equal(floats("q_norm"), 0, "a tensor the model has not is 0");
-  const expect = {
+  const expect: Record<string, (i: number) => number> = {
     rms_ffn_weight: (i) => i - 64,
     bq: (i) => (i - 64) * [0.5, 2, -1, 0.25][(i / 32) | 0],
     bk: (i) => six(i) * 4 * (((i / 32) | 0) + 1),
@@ -193,7 +193,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
     assert.throws(() => w1.layer(0), /is its layers/);
     assert.deepEqual([w1.layers[0].kind, w1.layers[1].kind], ["int8", "f32"], "each layer a matrix of its own kind");
     const widened = w1.layers[1].layer(0)[0];
-    assert.equal(room.taken.at(-1)[0], widened, "the float16 layer widened by itself");
+    assert.equal(room.taken.at(-1)![0], widened, "the float16 layer widened by itself");
     assert.equal(matrix("w2"), null, "a matrix the model has not");
     const wcls = matrix("wcls");
     assert.deepEqual(wcls.layer(0).slice(0, 2), [0, 1024], "the shared classifier is the embedding");
@@ -224,7 +224,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
 // ---- matrix() of llama.cpp's blocks: the tables and the type; the signed tile where there is a scratch for it
 {
   const T = { wq: { kind: "Q4_K", offset: 0, shape: [1, 4, 256], group: 256, scales: 0 } };
-  for (const [relaxed, spread, job] of [[null, 0, "matmul_sb"], [{ mul_mat_vec_sb: 1 }, 0, "matmul_sbr"], [{ mul_mat_vec_sb: 1 }, 512, "matmul_sbw"]]) {
+  for (const [relaxed, spread, job] of [[null, 0, "matmul_sb"], [{ mul_mat_vec_sb: 1 }, 0, "matmul_sbr"], [{ mul_mat_vec_sb: 1 }, 512, "matmul_sbw"]] as [unknown, number, string][]) {
     const room = roomOf(), { k } = kernelsOf();
     const { matrix } = tensorsOf({ plan: planOf(T), base: 64, room, k, relaxed, tables: 4096, spread });
     const wq = matrix("wq");
@@ -240,7 +240,7 @@ const planOf = (tensors, more = {}) => ({ dim: 128, vocab_size: 4, int8: true, s
   const dim = 128, vocab = 4;
   for (const kind of ["f32", "f16", "int8", "ternary", "Q4_K"]) {
     const room = roomOf(), { F, U, H } = room, { k, said } = kernelsOf();
-    const value = (v, i) => ((v * 5 + i) % 7) - 3;
+    const value = (v: number, i: number) => ((v * 5 + i) % 7) - 3;
     for (let v = 0; v < vocab; v++) {
       for (let i = 0; i < dim; i++) {
         if (kind === "f32") F[v * dim + i] = value(v, i);

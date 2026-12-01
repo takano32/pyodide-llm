@@ -33,23 +33,25 @@ import { closed, leave } from "./leave.ts";
 import { serving } from "./serving.ts";
 
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
-const [scenario = "slow", deployed = "https://takano32.github.io/pyodide-llm/"] = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
+const option = (name: string, value?: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+const [scenario = "slow", deployed = "https://takano32.github.io/pyodide-llm/"] = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
 // T538: --dist <folder> serves a site built on this machine (a branch's: tests/browser/slow_in_browser.sh) instead of the deployed one
-const served = option("--dist") ? await serving(option("--dist")) : undefined;
+const distArg = option("--dist");
+const served = distArg ? await serving(String(distArg)) : undefined;
 const site = served?.url ?? deployed;
 const rate = Number(option("--rate", 50000)), model = option("--model", "stories260K");
-const queueMode = option("--queue", "lane"), bufferBytes = Number(option("--buffer", 262144));
+const queueMode = String(option("--queue", "lane")), bufferBytes = Number(option("--buffer", 262144));
 if (!["lane", "fair", "fifo"].includes(queueMode)) throw new Error(`--queue is lane, fair or fifo, not ${queueMode}`);
 const STALL_AFTER = 200_000;
 
 // ---- the proxy: CONNECT tunnels; what comes back from a server is paced, what goes to it is not
-const lanes = new Set(), everyLane = [], closing = new Set();  // closing: lanes whose upstream closed, until they drain
-const fifo = [];  // fifo: { lane, chunk } in the order the servers sent them
+type Lane = { host: string; client: any; upstream: any; queue: Uint8Array[]; size: number; opened: number; first: number | undefined; last: number | undefined; bytes: number; closing?: () => boolean };
+const lanes = new Set<Lane>(), everyLane: Lane[] = [], closing = new Set<Lane>();  // closing: lanes whose upstream closed, until they drain
+const fifo: { lane: Lane; chunk: Uint8Array }[] = [];  // fifo: { lane, chunk } in the order the servers sent them
 let fifoBytes = 0, tick = 0;
 const sentByHost = new Map();
 let budget = 0;
-const deliver = (lane, chunk, take) => {
+const deliver = (lane: Lane, chunk: Uint8Array, take: number) => {
   lane.client.write(chunk.subarray(0, take));
   const now = Date.now();
   lane.first ??= now;
@@ -57,9 +59,9 @@ const deliver = (lane, chunk, take) => {
   lane.bytes += take;
   sentByHost.set(lane.host, (sentByHost.get(lane.host) ?? 0) + take);
 };
-const stalled = (lane) => scenario === "stall" && lane.host === "cdn.jsdelivr.net" && (sentByHost.get(lane.host) ?? 0) >= STALL_AFTER;
-setInterval(() => {
-  for (const lane of closing) if (lane.closing()) closing.delete(lane);
+const stalled = (lane: Lane) => scenario === "stall" && lane.host === "cdn.jsdelivr.net" && (sentByHost.get(lane.host) ?? 0) >= STALL_AFTER;
+const paceTimer: unknown = setInterval(() => {
+  for (const lane of closing) if (lane.closing!()) closing.delete(lane);
   budget = Math.min(rate / 10, budget + rate / 20);
   if (queueMode === "fifo") {
     while (fifo.length && budget > 0) {
@@ -104,16 +106,17 @@ setInterval(() => {
     }
   }
   for (const lane of lanes) if (lane.size < 64 * 1024) lane.upstream.resume();
-}, 50).unref();
+}, 50);
+(paceTimer as { unref?: () => void }).unref?.();
 const proxy = http.createServer();
 // a lane: what comes back on upstream is queued, and passed on to client at the line's pace. An upstream that closes
 // (a server's answer of Connection: close) ends the lane once what it queued has gone through (T538: before, the
 // client was closed at once, and what was still queued lost: the tunnels' servers seldom closed first)
-const laneOf = (host, client, upstream) => {
-  const lane = { host, client, upstream, queue: [], size: 0, opened: Date.now(), first: undefined, last: undefined, bytes: 0 };
+const laneOf = (host: string, client: any, upstream: any) => {
+  const lane: Lane = { host, client, upstream, queue: [], size: 0, opened: Date.now(), first: undefined, last: undefined, bytes: 0 };
   lanes.add(lane);
   everyLane.push(lane);
-  upstream.on("data", (chunk) => {
+  upstream.on("data", (chunk: Uint8Array) => {
     if (queueMode === "fifo") {
       fifo.push({ lane, chunk });
       fifoBytes += chunk.length;
@@ -135,11 +138,11 @@ const laneOf = (host, client, upstream) => {
   };
   lane.closing = () => (lane.queue.length || fifo.some((item) => item.lane === lane) ? false : (end(), true));
   upstream.on("error", end).on("close", () => {
-    if (!lane.closing()) closing.add(lane);
+    if (!lane.closing!()) closing.add(lane);
   });
   client.on("error", end).on("close", end);
 };
-proxy.on("connect", (req, client, head) => {
+proxy.on("connect", (req: any, client: any, head: Uint8Array) => {
   const [host, port] = req.url.split(":");
   const upstream = net.connect(Number(port) || 443, host, () => {
     client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
@@ -151,14 +154,14 @@ proxy.on("connect", (req, client, head) => {
 // T538: a site of this machine (--dist) is plain HTTP, which the browser sends to the proxy as requests, not tunnels
 // (Playwright's Chromium proxies the loopback too). Each goes to the server on a connection of its own (Connection:
 // close), and what it answers comes back paced on a lane, raw, on the browser's socket, which then closes
-proxy.on("request", (req) => {
+proxy.on("request", (req: any) => {
   const target = new URL(req.url);
   const client = req.socket;
   const upstream = net.connect(Number(target.port) || 80, target.hostname, () => {
     const headers = Object.entries(req.headers).filter(([name]) => !/^(connection|proxy-connection|keep-alive)$/i.test(name));
     upstream.write(`${req.method} ${target.pathname}${target.search} HTTP/1.1\r\n` +
       headers.map(([name, value]) => `${name}: ${value}\r\n`).join("") + "connection: close\r\n\r\n");
-    req.on("data", (chunk) => upstream.write(chunk));  // (not piped: its end would half-close the line, and the server close it unanswered)
+    req.on("data", (chunk: Uint8Array) => upstream.write(chunk));  // (not piped: its end would half-close the line, and the server close it unanswered)
   });
   laneOf(target.hostname, client, upstream);
 });
@@ -167,25 +170,26 @@ await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
 // ---- the page
 const browser = await playwright.chromium.launch({ proxy: { server: `http://127.0.0.1:${proxy.address().port}` } });
 const page = await (await browser.newContext()).newPage();
-const console_ = [];
-page.on("console", (message) => console_.push(message.text()));
-const workers = [];  // when the page's workers (the model's first, then the software threads) began
+const console_: string[] = [];
+page.on("console", (message: { text: () => string }) => console_.push(message.text()));
+const workers: number[] = [];  // when the page's workers (the model's first, then the software threads) began
 page.on("worker", () => workers.push(Date.now()));
 const began = Date.now();
 await page.goto(`${site}?model=${model}`, { timeout: 600000 });
 // ready (the run button on) or an error, across the reloads (the service worker's first one, a fallback's)
-let outcome;
+let outcome: { ready?: boolean; error?: string };
 for (;;) {
   try {
     outcome = await page.waitForFunction(() => {
       if (document.querySelector(".error")) return { error: document.querySelector(".error .bubble")?.textContent ?? "" };
-      if (document.getElementById("run")?.disabled === false) return { ready: true };
+      if ((document.getElementById("run") as HTMLButtonElement | null)?.disabled === false) return { ready: true };
       return null;
-    }, null, { timeout: 900000, polling: 1000 }).then((handle) => handle.jsonValue());
+    }, null, { timeout: 900000, polling: 1000 }).then((handle: { jsonValue: () => Promise<{ ready?: boolean; error?: string }> }) => handle.jsonValue());
     break;
   } catch (error) {
-    if (!/destroyed|navigat|detached/i.test(String(error.message))) {
-      outcome = { error: `the test: ${String(error.message).split("\n")[0]}` };
+    const msg = String((error as Error)?.message);
+    if (!/destroyed|navigat|detached/i.test(msg)) {
+      outcome = { error: `the test: ${msg.split("\n")[0]}` };
       break;
     }
   }
@@ -197,7 +201,7 @@ const megabytes = [...sentByHost].map(([host, bytes]) => `${host} ${(bytes / 1e6
 console.log(`${scenario} at ${(rate * 8 / 1e6).toFixed(2)} Mbps: after ${seconds} s ${outcome.ready ? "ready" : `error "${outcome.error}"`}; ` +
   `fell back to no service worker: ${state.fellBack}; isolated: ${state.isolated}; status: ${state.status}`);
 console.log(`through the proxy: ${megabytes}`);
-const [workerAt] = workers, since = (ms) => (ms === undefined ? "never" : workerAt ? `${((ms - workerAt) / 1000).toFixed(1)} s` : "?");
+const [workerAt] = workers, since = (ms: number | undefined) => (ms === undefined ? "never" : workerAt ? `${((ms - workerAt) / 1000).toFixed(1)} s` : "?");
 console.log(`the line was shared as ${queueMode}${queueMode === "fifo" ? ` (a queue of ${bufferBytes} bytes)` : ""}; model ${model}; ` +
   `the worker began ${workerAt ? ((workerAt - began) / 1000).toFixed(1) : "never"} s after the page was asked for`);
 for (const lane of everyLane.filter((one) => one.host === "data.jsdelivr.com")) {
@@ -215,7 +219,7 @@ await served?.close();
 // should, and ready after it is ok, said as such. Read from the worker's error in the page's console, and by what is
 // to be found there (the sentence of worker/pyodide.ts's stepOf(), which tests/worker/worker-check.ts holds), not by what is
 // not: a sentence that changed fails this check, where a search for the stillness's words passed every fallback
-const imported = console_.some((line) => /"the (?:loader|runtime)" stopped \(TypeError.*a module of its own may not have arrived/.test(line));
-const ok = scenario === "slow" ? outcome.ready && (!state.fellBack || imported) : Boolean(outcome.error) && state.fellBack && !/the test:/.test(outcome.error);
+const imported = console_.some((line: string) => /"the (?:loader|runtime)" stopped \(TypeError.*a module of its own may not have arrived/.test(line));
+const ok = scenario === "slow" ? Boolean(outcome.ready) && (!state.fellBack || imported) : Boolean(outcome.error) && state.fellBack && !/the test:/.test(outcome.error ?? "");
 console.log(ok ? (scenario === "slow" && state.fellBack ? "ok (ready after a fallback for an import that did not come)" : "ok") : "FAILED");
 await leave(ok ? 0 : 1);

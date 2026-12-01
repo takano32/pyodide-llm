@@ -28,14 +28,14 @@ import { leave } from "./leave.ts";
 
 const root = new URL("../", import.meta.url).pathname;
 // the model (and a JSON), then the flags: each with the value that follows
-const args = process.argv.slice(2), given = {}, named = [];
+const args = process.argv.slice(2), given: Record<string, string> = {}, named: string[] = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i].startsWith("--")) given[args[i].slice(2)] = args[++i];
   else named.push(args[i]);
 }
 const [id, pageFile, tokensGiven] = named;  // tests/write.sh's order: <out>, the JSON, TOKENS
 // the environment's name of a flag (T632: not WINDOW, which GNU screen sets to the number of its window: 0 in the first)
-const value = (name, fallback, variable = name.toUpperCase()) => given[name] ?? process.env[variable] ?? fallback;
+const value = (name: string, fallback?: string, variable = name.toUpperCase()) => given[name] ?? process.env[variable] ?? fallback;
 const site = MODELS.find((entry) => entry.id === id);
 const model = site ?? (fs.existsSync(`${id}.json`) &&
   { id: path.basename(id), checkpoint: path.resolve(`${id}.bin`), tokenizer: path.resolve(`${id}.tokenizer.bin`),
@@ -44,10 +44,11 @@ if (!model) throw new Error(`${id} is neither a model of src/models.ts nor the <
 const page = pageFile?.endsWith(".json") ? JSON.parse(fs.readFileSync(pageFile, "utf8")) : null;
 const options = page?.options ?? model.options;
 const fromFile = !site;
-const local = (file) => (path.isAbsolute(file) ? file : root + file);
+const local = (file: string) => (path.isAbsolute(file) ? file : root + file);
 // "bos": the page's BOS of this model, whatever its id (T511.5: one flag for models of many vocabularies)
-const starts = value("starts", "none").split(",").map((token) => (token === "none" ? null : token === "bos" ? "bos" : Number(token)));
-const text = value("text") ? fs.readFileSync(value("text"), "utf8") : await wikipediaText("ja", ARTICLES.ja);
+const starts = value("starts", "none")!.split(",").map((token: string) => (token === "none" ? null : token === "bos" ? "bos" : Number(token)));
+const textFile = value("text");
+const text = textFile ? fs.readFileSync(textFile, "utf8") : await wikipediaText("ja", ARTICLES.ja);
 
 // the checkpoint's own header (7 int32: the legacy format) says what the forward pass puts after it
 let wide = false;
@@ -112,7 +113,7 @@ console.log(`start_check ${name}: ${result.tokens} tokens of about ${result.char
   `the page's engine${wide ? " (a 64-bit memory)" : ""}; BOS ${result.bos}, stops ${result.stops.join(" ")}, ${result.seconds.toFixed(0)} s`);
 console.log("\n| start | token | perplexity | against none | nats per character |\n|---|---|---:|---:|---:|");
 const none = result.totals[result.labels.indexOf("none")];
-result.labels.forEach((label, k) => {
+result.labels.forEach((label: string, k: number) => {
   const total = result.totals[k];
   console.log(`| ${label} | ${JSON.stringify(result.pieces[k])} | ${Math.exp(total / result.scored).toFixed(3)} | ` +
     `${Number.isFinite(none) ? `${((Math.exp((total - none) / result.scored) - 1) * 100).toFixed(2)}%` : ""} | ${(total / perCharacter).toFixed(4)} |`);

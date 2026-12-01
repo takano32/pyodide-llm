@@ -22,8 +22,8 @@ const { roundedGpu } = await import("./rounding.ts");
 // NaN and an infinity of each sign (and NaNs whose fraction is in the low bits alone, which a truncation to ten bits would
 // make an infinity), and about 4000 of any bits
 const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
-const values = [];
-const push = (x) => { f32[0] = x; values.push(u32[0]); };
+const values: number[] = [];
+const push = (x: number) => { f32[0] = x; values.push(u32[0]); };
 for (const x of [0, -0, 1, -1, 65504, -65504, 65519, 65520, 65535, 65536, 70000, -70000, 1e30, -1e30, 6.1035e-5, 6.0e-5, 5.96e-8, 3e-8, -3e-8, 1e-10, 1.0009765625, 1.0004, -1.0004, 0.1, -0.1, Infinity, -Infinity, NaN]) push(x);
 values.push(0x7f800001, 0xff800001, 0x7fc00000, 0xffc00001, 0x7f81ffff, 0x7fffffff);
 // (not the float32 subnormals, which a device may flush to zero on its way in: no keys or values are of 1e-38)
@@ -33,13 +33,13 @@ while (values.length < 4096) {
   if (((seed >>> 23) & 0xff) !== 0) values.push(seed);
 }
 
-const half = (code) => {
+const half = (code: number) => {
   const sign = code & 0x8000 ? -1 : 1, e = (code >> 10) & 31, m = code & 1023;
   if (e === 31) return m ? NaN : sign * Infinity;
   return e === 0 ? sign * m * 2 ** -24 : sign * (1 + m / 1024) * 2 ** (e - 15);
 };
 // what a device of this rounding gives: the float16 code (NaN: any with the exponent all ones and a fraction)
-const wanted = (bits, how) => {
+const wanted = (bits: number, how: string) => {
   u32[0] = bits;
   const x = f32[0], sign = (bits >>> 16) & 0x8000;
   if (Number.isNaN(x)) return "NaN";
@@ -82,7 +82,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   await read.mapAsync(GPUMapMode.READ);
   const got = new Uint32Array(read.getMappedRange().slice(0));
   read.unmap();
-  const wrong = [];
+  const wrong: string[] = [];
   values.forEach((bits, i) => {
     const want = wanted(bits, how), have = got[i];
     const ok = want === "NaN" ? (have & 0x7c00) === 0x7c00 && (have & 0x3ff) !== 0 : have === want;
@@ -91,7 +91,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   console.log(`rounding emulation ${how}: ${wrong.length ? "FAILED" : "ok"} (${values.length} values)`);
   for (const line of wrong.slice(0, 8)) console.log(`  ${line}`);
   if (wrong.length > 8) console.log(`  and ${wrong.length - 8} more`);
-  failed += wrong.length > 0;
+  if (wrong.length > 0) failed++;
   device.destroy();
 }
 process.exit(failed ? 1 : 0);

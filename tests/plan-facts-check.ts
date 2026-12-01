@@ -41,9 +41,9 @@ fs.mkdirSync(path.join(root, ".tmp"), { recursive: true });
 const folder = fs.mkdtempSync(path.join(root, ".tmp", "plan-facts-"));
 let failed = 0;
 try {
-  const cases = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/plan_facts.py"), root, folder],
+  const cases: any[] = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/plan_facts.py"), root, folder],
     { maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
-  const bytes = (name) => new Uint8Array(fs.readFileSync(path.join(folder, name)));
+  const bytes = (name: string) => new Uint8Array(fs.readFileSync(path.join(folder, name)));
   const PAGE = 65536, BASE = 64;
   // T375.3: a kind of layer of this file's own: an LFM2's short convolution (llm's short_convolution() has the
   // rule), with nothing of forward/convolution.ts: its rows, its array of a token's frame, its step
@@ -52,10 +52,10 @@ try {
   const outside = {
     // (T375.5: what it says of a model's sizes, to the engine of the plan and to footprint() of the form: its array of
     // a token's frame, its rows, and which layers of a form are its own)
-    frame: (sizes) => ({ arrays: [["gated", 3 * sizes.dim * 4]] }),
-    state: (sizes, count) => [count * sizes.numbers.convolution.taps * sizes.dim * 4],
-    layers: ({ convolution }, count) => (convolution ? Array.from({ length: count }, (_, l) => convolution.layers[l] === "c") : null),
-    make({ plan, sizes, k, room, floats, matrix, at, S, matmuls }, count) {
+    frame: (sizes: any) => ({ arrays: [["gated", 3 * sizes.dim * 4]] }),
+    state: (sizes: any, count: number) => [count * sizes.numbers.convolution.taps * sizes.dim * 4],
+    layers: ({ convolution }: { convolution?: { layers: string } }, count: number) => (convolution ? Array.from({ length: count }, (_, l) => convolution.layers[l] === "c") : null),
+    make({ plan, sizes, k, room, floats, matrix, at, S, matmuls }: any, count: number) {
       const { dim } = plan, { taps } = plan.convolution, bytes = taps * dim * 4, [rows] = outside.state(sizes, count).map((each) => room.alloc(each));
       const win = matrix("win"), wout = matrix("wout"), weights = floats("conv");
       return {
@@ -63,7 +63,7 @@ try {
           cleared += 1;
           room.F.fill(0, rows / 4, (rows + count * bytes) / 4);
         },
-        layer: (a) => (tokens) => {
+        layer: (a: number) => (tokens: number) => {
           const mine = rows + a * bytes;
           matmuls(at.xb, tokens, [[win, at.gated, S, a]]);
           for (let t = 0; t < tokens; t++) {
@@ -75,29 +75,29 @@ try {
       };
     },
   };
-  const lfm2 = cases.find(({ name }) => name === "lfm2");
+  const lfm2 = cases.find(({ name }: { name: string }) => name === "lfm2");
   assert.ok(lfm2, "the cases have an LFM2");
   const renamed = { ...lfm2, name: "lfm2, its convolution layers of a kind handed in from outside", kinds: { attention: LAYER_KINDS.attention, [OUTSIDE]: outside },
-    plan: { ...lfm2.plan, layers: lfm2.plan.layers.map((layer) => (layer.kind === "convolution" ? { ...layer, kind: OUTSIDE } : layer)) } };
+    plan: { ...lfm2.plan, layers: lfm2.plan.layers.map((layer: any) => (layer.kind === "convolution" ? { ...layer, kind: OUTSIDE } : layer)) } };
   for (const { name, plan, tokens, checkpoint, logits, facts, kinds } of [...cases, renamed]) {
     const file = bytes(checkpoint), vocab = plan.vocab_size;
     const wanted = new Float32Array(bytes(logits).buffer);
     assert.equal(wanted.length, tokens.length * vocab, `${name}: the reference's logits`);
     assert.deepEqual([plan.layer_norm, plan.gated_ffn, plan.activation], [facts.layer_norm, facts.gated_ffn, facts.activation], `${name}: the plan says the facts the reference computed by`);
     // (T261: and which layers are local ones, each by its two facts)
-    assert.deepEqual(plan.layers.map(({ window, local }, l) => [l, window, local]).filter(([, window, local]) => window || local),
-      facts.local.map((l) => [l, facts.window, true]), `${name}: the plan says the local layers the reference computed by`);
+    assert.deepEqual(plan.layers.map(({ window, local }: { window: number; local: boolean }, l: number) => [l, window, local]).filter(([, window, local]: [number, number, boolean]) => window || local),
+      facts.local.map((l: number) => [l, facts.window, true]), `${name}: the plan says the local layers the reference computed by`);
     const engine = () => {
       const memory = new WebAssembly.Memory({ initial: Math.ceil((BASE + file.length) / PAGE) + 1 });
       new Uint8Array(memory.buffer).set(file, BASE);
       const made = createForward({ memory, base: BASE, size: file.length, kernels, kinds,
-        plan: { ...plan, derived: Object.fromEntries(Object.entries(plan.derived).map(([table, at]) => [table, bytes(at)])) } });
+        plan: { ...plan, derived: Object.fromEntries(Object.entries(plan.derived).map(([table, at]) => [table, bytes(at as string)])) } });
       const out = new Float32Array(vocab);
       made.bind(out);
       return { made, out };
     };
     // how far forward.ts's logits at a position are from the reference's: [the largest difference, whether the largest logit is the same one]
-    const against = (out, pos) => {
+    const against = (out: Float32Array, pos: number): [number, boolean] => {
       let worst = 0, mine = 0, theirs = 0;
       for (let v = 0; v < vocab; v++) {
         const want = wanted[pos * vocab + v];
@@ -108,41 +108,41 @@ try {
       return [worst, mine === theirs];
     };
     let worst = 0, same = true;
-    const look = (out, pos) => {
+    const look = (out: Float32Array, pos: number) => {
       const [far, top] = against(out, pos);
       if (!(far <= worst)) worst = far;
       same &&= top;
     };
     // every token on its own
-    const single = engine(), alone = [];
-    tokens.forEach((token, pos) => { single.made.forward(token, pos, true); look(single.out, pos); alone.push(single.out.slice()); });
+    const single = engine(), alone: Float32Array[] = [];
+    tokens.forEach((token: number, pos: number) => { single.made.forward(token, pos, true); look(single.out, pos); alone.push(single.out.slice()); });
     single.made.release();
     // T329.2.2: a table of every layer's inputs not in the memory (the rest of the checkpoint after it as much lower),
     // its rows read from the file: the same logits to the bit, and every row read is the token's
     const hole = tableHole(plan.tensors);
     if (hole) {
-      const kept = new Uint8Array([...file.subarray(0, hole[0]), ...file.subarray(hole[1])]), read = [];
+      const kept = new Uint8Array([...file.subarray(0, hole[0]), ...file.subarray(hole[1])]), read: number[] = [];
       const memory = new WebAssembly.Memory({ initial: Math.ceil((BASE + kept.length) / PAGE) + 1 });
       new Uint8Array(memory.buffer).set(kept, BASE);
-      const rows = (offset, length, to) => {
+      const rows = (offset: number, length: number, to: number) => {
         read.push(offset);
         new Uint8Array(memory.buffer).set(file.subarray(offset, offset + length), to);
       };
       const made = external({ memory, base: BASE, size: file.length, kernels, apart: { place: placer([hole]), stored: kept.length, rows } })
-        .start({ ...plan, derived: Object.fromEntries(Object.entries(plan.derived).map(([table, at]) => [table, bytes(at)])) });
+        .start({ ...plan, derived: Object.fromEntries(Object.entries(plan.derived).map(([table, at]) => [table, bytes(at as string)])) });
       const out = new Float32Array(vocab), table = plan.tensors.per_layer_table, row = table.shape[1] * 4;
       made.bind(out);
-      tokens.forEach((token, pos) => {
+      tokens.forEach((token: number, pos: number) => {
         made.forward(token, pos, true);
         assert.deepEqual(out, alone[pos], `${name}: the logits with the table read from the file, at position ${pos}`);
       });
       made.release();
-      assert.deepEqual(read, tokens.map((token) => table.offset + token * row), `${name}: the rows read from the file are the tokens'`);
+      assert.deepEqual(read, tokens.map((token: number) => table.offset + token * row), `${name}: the rows read from the file are the tokens'`);
     }
     // and the first of them as a prompt's block, the rest after it
     const block = engine(), first = tokens.length - 3;
     block.made.forwardMany(tokens.slice(0, first), 0);
-    tokens.slice(first).forEach((token, i) => { block.made.forward(token, first + i, true); look(block.out, first + i); });
+    tokens.slice(first).forEach((token: number, i: number) => { block.made.forward(token, first + i, true); look(block.out, first + i); });
     // (T375.3) a kind that keeps a state is cleared by position 0 and takes the positions in turn, whoever wrote it
     if (kinds) {
       // (T375.5) footprint() asked with the same table sizes what this engine took: what the kind said of the form is
@@ -162,22 +162,22 @@ try {
     const right = worst <= LINE && same;
     if (!right) failed++;
     console.log(`${right ? "ok" : "WRONG"}: ${name} (${plan.layer_norm ? "LayerNorms" : "RMSNorms"}, ${plan.gated_ffn ? "a gated FFN" : "GPT-2's FFN"}, ` +
-      `${plan.layers.map(({ kind, rope }) => (kind === "attention" ? (rope ? "A" : "a") : kind === OUTSIDE ? "o" : kind[0])).join("")}${plan.rotated ? ", rotated" : ""}): forward.ts's logits are within ${worst.toExponential(2)} of NumPy's over ` +
+      `${plan.layers.map(({ kind, rope }: { kind: string; rope: boolean }) => (kind === "attention" ? (rope ? "A" : "a") : kind === OUTSIDE ? "o" : kind[0])).join("")}${plan.rotated ? ", rotated" : ""}): forward.ts's logits are within ${worst.toExponential(2)} of NumPy's over ` +
       `${tokens.length} tokens, one at a time and after a block${same ? "" : ", and NOT the same largest one"}`);
   }
   // a plan that says nothing of its layers, or of a kind of layer this engine has no step for, is refused as the engine is made
   const { plan, checkpoint } = cases[0], file = bytes(checkpoint);
-  const refused = (changed, words) => {
+  const refused = (changed: Record<string, unknown>, words: RegExp) => {
     const memory = new WebAssembly.Memory({ initial: Math.ceil((BASE + file.length) / PAGE) + 1 });
     assert.throws(() => createForward({ memory, base: BASE, size: file.length, kernels, plan: { ...plan, derived: {}, ...changed } }), words);
   };
   refused({ layers: undefined }, /the facts of no layers/);
   refused({ layers: plan.layers.slice(1) }, /the facts of 3 layers, and the model has 4/);
-  refused({ layers: plan.layers.map((layer, l) => (l === 2 ? { ...layer, kind: "recurrent" } : layer)) }, /no layer of the kind "recurrent"/);
-  refused({ layers: plan.layers.map((layer, l) => (l === 2 ? { ...layer, kind: "linear" } : layer)) }, /not the numbers of the layers of its kind/);
-  refused({ layers: plan.layers.map((layer, l) => (l === 2 ? { ...layer, kind: "convolution" } : layer)) }, /not the numbers of the layers of its kind/);
+  refused({ layers: plan.layers.map((layer: any, l: number) => (l === 2 ? { ...layer, kind: "recurrent" } : layer)) }, /no layer of the kind "recurrent"/);
+  refused({ layers: plan.layers.map((layer: any, l: number) => (l === 2 ? { ...layer, kind: "linear" } : layer)) }, /not the numbers of the layers of its kind/);
+  refused({ layers: plan.layers.map((layer: any, l: number) => (l === 2 ? { ...layer, kind: "convolution" } : layer)) }, /not the numbers of the layers of its kind/);
   // (a name every object has is no kind of the table's)
-  refused({ layers: plan.layers.map((layer, l) => (l === 2 ? { ...layer, kind: "toString" } : layer)) }, /no layer of the kind "toString"/);
+  refused({ layers: plan.layers.map((layer: any, l: number) => (l === 2 ? { ...layer, kind: "toString" } : layer)) }, /no layer of the kind "toString"/);
   console.log("ok: a plan without its layers' facts, with fewer than the model has layers, or with a kind of layer the engine has no step for is refused as the engine is made");
 } finally {
   fs.rmSync(folder, { recursive: true, force: true });

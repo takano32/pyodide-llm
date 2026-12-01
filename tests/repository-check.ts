@@ -19,7 +19,7 @@ import { pastWide } from "../src/runtime/forward/memory.ts";
 import { CONTROL_BYTES } from "../src/runtime/jobs.ts";
 import { CONVERTER, keptName, keptNames } from "../src/runtime/kept.ts";
 // (the page's module reads its address where it is loaded: there is none here)
-globalThis.location ??= { search: "" };
+globalThis.location ??= { search: "" } as Location;
 const { FILE, FILE_MOST, hfEntry } = await import("../src/page/address.ts");
 
 // ---- the order, written a second time: the owner's four (2026-10-13: Q8_0, else Q6_K, Q5_K_M, Q4_K_M) keep their
@@ -38,7 +38,7 @@ assert.equal(new Set(QUANTIZATIONS.flat()).size, QUANTIZATIONS.flat().length, "a
 console.log(`ok: ${ORDER.length} quantizations in the order written here, the owner's four in his`);
 
 // ---- the word of a name
-const place = (word) => ORDER.indexOf(word);
+const place = (word: string) => ORDER.indexOf(word);
 for (const [name, word] of [
   ["Qwen3-0.6B-Q8_0.gguf", "Q8_0"], ["qwen2.5-0.5b-instruct-q4_k_m.gguf", "Q4_K_M"], ["model.Q4_K_M.gguf", "Q4_K_M"], ["ggml-model-f16.gguf", "F16"],
   ["model-fp16.gguf", "F16"], ["model_Q6_K.gguf", "Q6_K"], ["Model.i1-IQ4_XS.gguf", "IQ4_XS"], ["locate-anything-q4_k.gguf", "Q4_K"],
@@ -54,8 +54,8 @@ assert.equal(quantization("Model-BF16.gguf"), place("BF16"));
 console.log("ok: a name says its quantization as a word of its own, in either case; a name that says none comes last");
 
 // ---- which file of a list: made-up repositories
-const listOf = (...names) => names.map((path, at) => ({ path, size: 1000 + at }));
-const taken = (...names) => bestGguf(listOf(...names))?.path;
+const listOf = (...names: string[]) => names.map((path, at) => ({ path, size: 1000 + at }));
+const taken = (...names: string[]) => bestGguf(listOf(...names))?.path;
 assert.equal(taken("m-Q4_K_M.gguf", "m-Q8_0.gguf", "m-Q6_K.gguf", "m-F16.gguf"), "m-Q8_0.gguf", "Q8_0 is not taken where there is one");
 assert.equal(taken("m-Q4_K_M.gguf", "m-Q5_K_M.gguf", "m-Q6_K.gguf", "m-Q2_K.gguf"), "m-Q6_K.gguf", "without Q8_0, Q6_K");
 assert.equal(taken("m-Q4_K_M.gguf", "m-Q5_K_M.gguf", "m-Q5_K_S.gguf"), "m-Q5_K_M.gguf", "without Q6_K, Q5_K_M");
@@ -126,8 +126,8 @@ console.log("ok: safetensors first where a repository has them, else its best GG
 {
   const real = JSON.parse(fs.readFileSync(new URL("fixtures/repository-files.json", import.meta.url), "utf8"));
   let count = 0;
-  for (const [repository, { takes, files }] of Object.entries(real).filter(([name]) => name !== "_")) {
-    const listed = files.map((path) => ({ path, size: 1 }));
+  for (const [repository, { takes, files }] of Object.entries<any>(real).filter(([name]) => name !== "_")) {
+    const listed = files.map((path: string) => ({ path, size: 1 }));
     if (takes === null) {
       assert.throws(() => settled(hfEntry(repository, "main"), listed), { message: `${repository} has no model.safetensors and no GGUF file this page can read.` }, `${repository}: something of it is opened`);
     } else {
@@ -141,12 +141,12 @@ console.log("ok: safetensors first where a repository has them, else its best GG
 
 // ---- what is asked of huggingface.co: one request, at the entry's revision; an answer that is none leaves the entry as it is
 {
-  const asked = [];
-  const answering = (answer) => async (url, init) => {
-    asked.push([url, init]);
+  const asked: [string, RequestInit | undefined][] = [];
+  const answering = (answer: () => Response | Promise<Response>) => async (url: string | URL | Request, init?: RequestInit) => {
+    asked.push([String(url), init]);
     return answer();
   };
-  const json = (value, status = 200) => () => new Response(JSON.stringify(value), { status });
+  const json = (value: unknown, status = 200) => () => new Response(JSON.stringify(value), { status });
   const tree = [{ type: "directory", path: "Q8_0", size: 0 }, { type: "file", path: "m-Q8_0.gguf", size: 7, lfs: { size: 7 } }, { type: "file", path: "README.md", size: 3 }, { type: "file" }, null];
   assert.deepEqual(await filesOf("owner/model", REVISION, answering(json(tree))), [{ path: "m-Q8_0.gguf", size: 7 }, { path: "README.md", size: 3 }]);
   assert.deepEqual(asked.map(([url, init]) => [url, init?.signal instanceof AbortSignal]), [[`https://huggingface.co/api/models/owner/model/tree/${REVISION}`, true]], "the list of a repository is asked for otherwise than by one plain request of its tree at the revision");
@@ -155,7 +155,7 @@ console.log("ok: safetensors first where a repository has them, else its best GG
   assert.equal(asked.length, 2, "a repository is looked at with more than one request");
   // no such repository (or a gated one), an answer that is no list, no line: the entry as it was, and the worker says
   // what is wrong with it. A line that fails is said on the console, once
-  const warned = [], warn = console.warn;
+  const warned: string[] = [], warn = console.warn;
   console.warn = (...words) => warned.push(words.join(" "));
   try {
     for (const answer of [json({ error: "Repository not found" }, 404), json({ error: "gated" }, 401), json({ not: "a list" }), () => new Response("<html>", { status: 200 })]) {
@@ -170,13 +170,13 @@ console.log("ok: safetensors first where a repository has them, else its best GG
   }
   // a line that does not answer is let go: the signal of the request is one that ends, and the entry goes on as named
   {
-    let signal;
-    const hanging = (url, init) => new Promise((resolve, reject) => { signal = init?.signal; signal?.addEventListener("abort", () => reject(signal.reason)); });
+    let signal: AbortSignal | undefined;
+    const hanging = (_url: unknown, init?: RequestInit) => new Promise<Response>((_resolve, reject) => { signal = init?.signal ?? undefined; signal?.addEventListener("abort", () => reject(signal?.reason)); });
     const quiet = console.warn;
     console.warn = () => {};
     try {
-      const waiting = looked(pinned, hanging);
-      assert.ok(signal instanceof AbortSignal, "the list of a repository is asked for with no signal to end the wait");
+      const waiting = looked(pinned, hanging as unknown as typeof fetch);
+      if (!(signal instanceof AbortSignal)) throw new Error("the list of a repository is asked for with no signal to end the wait");
       assert.equal(signal.aborted, false);
       signal.dispatchEvent(new Event("abort"));
       assert.equal(await waiting, pinned);
@@ -187,18 +187,18 @@ console.log("ok: safetensors first where a repository has them, else its best GG
   // T508.1: a list of more than a page comes in pages, each naming the next in its Link header: followed to the end, up
   // to PAGES of them; a list not had whole (a later page that is no list, more pages, a next page elsewhere) is none
   {
-    const paged = [];
-    const pages = (count, broken = -1, host = "https://huggingface.co") => async (url, init) => {
-      paged.push([url, init?.signal]);
-      const at = Number(new URL(url).searchParams.get("cursor") ?? 0);
+    const paged: [string, AbortSignal | null | undefined][] = [];
+    const pages = (count: number, broken = -1, host = "https://huggingface.co") => async (url: URL | RequestInfo, init?: RequestInit) => {
+      paged.push([String(url), init?.signal]);
+      const at = Number(new URL(String(url)).searchParams.get("cursor") ?? 0);
       if (at === broken) return new Response("{}", { status: 500 });
-      const next = at + 1 < count ? { Link: `<${host}/api/models/owner/model/tree/${REVISION}?cursor=${at + 1}>; rel="next"` } : {};
+      const next: Record<string, string> = at + 1 < count ? { Link: `<${host}/api/models/owner/model/tree/${REVISION}?cursor=${at + 1}>; rel="next"` } : {};
       return new Response(JSON.stringify([{ type: "file", path: `f${at}.gguf`, size: at }]), { headers: next });
     };
-    assert.deepEqual((await filesOf("owner/model", REVISION, pages(3))).map(({ path }) => path), ["f0.gguf", "f1.gguf", "f2.gguf"]);
+    assert.deepEqual((await filesOf("owner/model", REVISION, pages(3)))!.map(({ path }) => path), ["f0.gguf", "f1.gguf", "f2.gguf"]);
     assert.equal(new Set(paged.map(([, signal]) => signal)).size, 1, "the pages wait on one signal: ten seconds for all of them");
     paged.length = 0;
-    assert.deepEqual((await filesOf("owner/model", REVISION, pages(PAGES))).length, PAGES, "PAGES pages are had whole");
+    assert.deepEqual((await filesOf("owner/model", REVISION, pages(PAGES)))!.length, PAGES, "PAGES pages are had whole");
     paged.length = 0;
     assert.equal(await filesOf("owner/model", REVISION, pages(PAGES + 5)), undefined, "more than PAGES pages: no list");
     assert.equal(paged.length, PAGES, "and no page asked past them");
@@ -224,8 +224,8 @@ for (const name of ["", "../m.gguf", "a/../m.gguf", "a/..", ".", "./m.gguf", "/m
 // (the sheet hands the same source to the field's pattern, which a browser compiles with the flag v)
 new RegExp(`^(?:${FILE.source})$`, "v");
 assert.equal(unlisted(entry), entry);
-assert.equal(unlisted({ id: "tiny-lm", name: "x", hf: { repo: "a/b" } }), undefined, "a model of the list is taken for one nobody listed");
-assert.equal(unlisted({ id: "local", name: "x", hf: { files: [] } }), undefined, "a folder of the disk is taken for a repository");
+assert.equal(unlisted({ id: "tiny-lm", name: "x", hf: { repo: "a/b" } } as any), undefined, "a model of the list is taken for one nobody listed");
+assert.equal(unlisted({ id: "local", name: "x", hf: { files: [] } } as any), undefined, "a folder of the disk is taken for a repository");
 assert.equal(unlisted(undefined), undefined);
 console.log("ok: a file is named in an address by names with / between them, none of them dots alone");
 
@@ -234,7 +234,7 @@ console.log("ok: a file is named in an address by names with / between them, non
 {
   assert.equal(WIDE_BYTES, 16 * 2 ** 30);
   assert.ok(!pastWide(WIDE_BYTES - CONTROL_BYTES, 0) && pastWide(WIDE_BYTES - CONTROL_BYTES + 1, 0), "WIDE_BYTES is not the most a page's memory holds (forward/memory.ts's pastWide())");
-  const of = (stem, sizes) => Object.entries(sizes).map(([word, size]) => ({ path: `${stem}-${word}.gguf`, size }));
+  const of = (stem: string, sizes: Record<string, number>) => Object.entries(sizes).map(([word, size]) => ({ path: `${stem}-${word}.gguf`, size }));
   const q14 = of("Qwen2.5-14B-Instruct", { Q8_0: 15701598336, Q6_K: 12124684416, Q5_K_M: 10508873856, Q4_K_M: 8988110976, Q4_K_S: 8573431936,
     IQ4_XS: 8119840896, Q3_K_M: 7339204736, IQ3_M: 6916538496, Q2_K: 5770498176 });
   const q32 = of("Qwen2.5-32B-Instruct", { Q8_0: 34820885376, Q6_K: 26886155136, Q4_K_M: 19851336576, Q4_K_S: 18784410496, IQ4_XS: 17693154176,
@@ -244,8 +244,8 @@ console.log("ok: a file is named in an address by names with / between them, non
   const nemo = of("Mistral-Nemo-12B", { Q8_0: 13022373632, Q6_K: 10060000000, Q4_K_M: 7477000000 });
   assert.ok(tooWide(q14) && tooWide(q32) && tooWide(q27) && !tooWide(nemo), "which of these models are too large as int8 changed");
   // (the weights said by the first file that says them: Q8_0's 34 bytes for 32; 14,770,033,664 in the file)
-  assert.ok(Math.abs(weightsOf(q14) / 14770033664 - 1) < 0.01, `the weights of a 14B are read as ${weightsOf(q14)}`);
-  assert.ok(Math.abs(weightsOf(q14.filter(({ path }) => !/Q8_0/.test(path))) / 14770033664 - 1) < 0.01, "the weights of a 14B without its Q8_0 (from its Q6_K)");
+  assert.ok(Math.abs(weightsOf(q14)! / 14770033664 - 1) < 0.01, `the weights of a 14B are read as ${weightsOf(q14)}`);
+  assert.ok(Math.abs(weightsOf(q14.filter(({ path }) => !/Q8_0/.test(path)))! / 14770033664 - 1) < 0.01, "the weights of a 14B without its Q8_0 (from its Q6_K)");
   assert.equal(weightsOf(of("m", { Q3_K_M: 7e9, IQ3_M: 6e9 })), undefined, "a repository of files that do not say their weights' bytes is weighed");
   assert.ok(!tooWide(of("m", { Q3_K_M: 70e9 })), "a model whose weights nothing says is held too large");
   const takes = { "Qwen2.5-14B-Instruct-Q4_K_M.gguf": q14, "Qwen2.5-32B-Instruct-IQ3_XS.gguf": q32, "Qwen3.5-27B-UD-IQ3_XXS.gguf": q27 };
@@ -254,14 +254,14 @@ console.log("ok: a file is named in an address by names with / between them, non
     const found = settled(pinned, files);
     assert.equal(found.hf.weights, file);
     assert.deepEqual(found.conversion, { dtype: "int8", blocks: true }, `${file} is not converted with its blocks kept`);
-    assert.ok(keptBytes(files.find(({ path }) => path === file)) + BESIDE_WEIGHTS <= WIDE_BYTES);
+    assert.ok(keptBytes(files.find(({ path }) => path === file)!)! + BESIDE_WEIGHTS <= WIDE_BYTES);
     assert.equal(decodeURIComponent(keptName(found)), `owner/model@${REVISION}/${file}:int8:blocks`);
   }
   // a model that fits as int8 is as it was: its Q8_0, widened
   assert.equal(bestGguf(nemo)?.path, "Mistral-Nemo-12B-Q8_0.gguf");
   assert.deepEqual(settled(pinned, nemo).conversion, {}, "a model that fits as int8 keeps its blocks");
   // a file named: its blocks kept where the model is too large and the file is of the kept types, else as it was
-  const named = (file, files) => settled(hfEntry("owner/model", "main", { file }), files).conversion;
+  const named = (file: string, files: { path: string; size: number }[]) => settled(hfEntry("owner/model", "main", { file }), files).conversion;
   assert.deepEqual(named("Qwen2.5-14B-Instruct-Q4_K_M.gguf", q14), { dtype: "int8", blocks: true });
   assert.deepEqual(named("Qwen2.5-14B-Instruct-Q8_0.gguf", q14), {}, "a Q8_0 (no blocks kept) of a model too large is kept as blocks");
   assert.deepEqual(named("Qwen2.5-14B-Instruct-Q3_K_M.gguf", q14), {}, "a Q3_K_M (no kernel of Q3_K) is kept as blocks");
@@ -278,18 +278,18 @@ console.log("ok: a file is named in an address by names with / between them, non
   {
     const file = "Qwen2.5-14B-Instruct-Q4_K_M.gguf", unseen = hfEntry("owner/model", "main", { file });
     const withBlocks = settled(unseen, q14), widened = { ...unseen, conversion: { dtype: "int8" as const } };
-    const kept = (entry, converter = CONVERTER) => ({ name: keptName(entry), where: "opfs" as const, manifest: { converter } });
+    const kept = (entry: any, converter = CONVERTER) => ({ name: keptName(entry), where: "opfs" as const, manifest: { converter } });
     const down = async () => { throw new TypeError("Failed to fetch"); };
     const quiet = console.warn;
     console.warn = () => {};
     try {
-      const with_ = (list) => async (entry) => keptWithBlocks(entry, list);
+      const with_ = (list: any[]) => async (entry: any) => keptWithBlocks(entry, list);
       assert.deepEqual((await looked(unseen, down, with_([kept(withBlocks)]))).conversion, { dtype: "int8", blocks: true }, "a GGUF kept with its blocks, its list not to be had, is not opened with them");
       assert.equal(await looked(unseen, down, with_([])), unseen, "a GGUF kept nowhere, its list not to be had, is not opened as named");
       assert.equal(await looked(unseen, down, with_([kept(withBlocks, CONVERTER - 1)])), unseen, "a conversion of an older converter serves");
       assert.equal(await looked(unseen, down, with_([kept(widened), kept(withBlocks)])), unseen, "a GGUF kept widened is not opened as it was kept, though its blocks are kept too");
       const safetensors = hfEntry("owner/model", "main");
-      assert.equal(keptWithBlocks(safetensors, [kept({ ...safetensors, conversion: { dtype: "int8", blocks: true } })]), safetensors, "a file that is no GGUF is opened with blocks");
+      assert.equal(keptWithBlocks(safetensors, [kept({ ...safetensors, conversion: { dtype: "int8", blocks: true } }) as any]), safetensors, "a file that is no GGUF is opened with blocks");
       // where the list is had, it says (and what was kept is not asked)
       let asked = 0;
       const had = await looked(unseen, async () => new Response(JSON.stringify(q14.map(({ path, size }) => ({ type: "file", path, size })))), async (entry) => (asked++, entry));
@@ -306,7 +306,7 @@ console.log("ok: a file is named in an address by names with / between them, non
 // and by nothing more where that is the model.safetensors it always was; a model of the list as it always was (T326:
 // with no context, and then under the name it had before, which said the context)
 {
-  const names = (model) => keptNames(model).map(decodeURIComponent);
+  const names = (model: any) => keptNames(model).map(decodeURIComponent);
   assert.deepEqual(names(pinned), [`owner/model@${REVISION}:int8`, `owner/model@${REVISION}:int8:4096`, `owner/model@${REVISION}:int6`, `owner/model@${REVISION}:int6:4096`], "the name ?hf= kept a repository of safetensors under changed: what visitors kept is fetched again");
   const q8 = settled(pinned, listOf("m-Q8_0.gguf")), q4 = hfEntry("owner/model", REVISION, { file: "m-Q4_K_M.gguf" });
   assert.deepEqual(names(q8), [`owner/model@${REVISION}/m-Q8_0.gguf:int8`, `owner/model@${REVISION}/m-Q8_0.gguf:int8:4096`, `owner/model@${REVISION}/m-Q8_0.gguf:int6`, `owner/model@${REVISION}/m-Q8_0.gguf:int6:4096`]);

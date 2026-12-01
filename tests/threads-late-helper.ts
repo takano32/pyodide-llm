@@ -9,7 +9,7 @@
 import { parentPort } from "node:worker_threads";
 import { runtimeUrl } from "./tree.ts";
 
-const started = new Promise((resolve) => parentPort.once("message", resolve));
+const started = new Promise<{ memory: WebAssembly.Memory; plain: WebAssembly.Module; relaxed: WebAssembly.Module | null; share: number; wide?: boolean; skip?: number }>((resolve) => parentPort.once("message", resolve));
 const J = await import(runtimeUrl("jobs.ts"));
 const { memory, plain, relaxed, share, wide = false, skip = 0 } = await started;
 let deltas = 0;

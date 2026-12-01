@@ -25,28 +25,28 @@ fs.mkdirSync(directory, { recursive: true });
 const browser = await playwright.chromium.launch({ headless: true });
 const widths = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } };
 // a wait that the first visit's reload (coi.js, T93) interrupts starts again
-const acrossReload = async (wait) => {
+const acrossReload = async <T>(wait: () => Promise<T>): Promise<T> => {
   for (;;) {
     try {
       return await wait();
     } catch (error) {
-      if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+      if (!/destroyed|navigat|detached/i.test(String((error as Error)?.message))) throw error;
     }
   }
 };
-const shot = (page, name, width) => page.screenshot({ path: path.join(directory, `${name}-${width}.png`) });
+const shot = (page: any, name: string, width: string | number) => page.screenshot({ path: path.join(directory, `${name}-${width}.png`) });
 
 // Every scene in a context of its own: a second document in the same tab could not allocate its WebAssembly memory
 // (T96's failure, seen here first with the benchmark as the second document).
-const fresh = async (viewport) => {
+const fresh = async (viewport: { width: number; height: number }) => {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  page.on("dialog", (dialog) => dialog.accept());
+  page.on("dialog", (dialog: { accept: () => Promise<void> }) => dialog.accept());
   return { context, page };
 };
 for (const [width, viewport] of Object.entries(widths)) {
   let { context, page } = await fresh(viewport);
-  const ready = () => acrossReload(() => page.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 600000 }));
+  const ready = () => acrossReload(() => page.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 600000 }));
 
   // 1. the page, the smallest model ready
   await page.goto(`${site}?model=stories260K`);
@@ -55,12 +55,12 @@ for (const [width, viewport] of Object.entries(widths)) {
   // T128: the order of the list. A browser draws an open <select> outside the page, where a screenshot does not
   // reach, so the select is shown as a list box of every entry (the order is the same; its look is not the phone's)
   await page.evaluate(() => {
-    const select = document.getElementById("model");
+    const select = document.getElementById("model") as HTMLSelectElement;
     select.size = select.querySelectorAll("option, optgroup").length;
   });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(directory, `list-${width}.png`), fullPage: true });
-  await page.evaluate(() => { document.getElementById("model").size = 0; });
+  await page.evaluate(() => { (document.getElementById("model") as HTMLSelectElement).size = 0; });
 
   // T372: an answer's line, with the seed's button beside its summary (not in it): closed, after the button is pressed
   // (the line stays closed, and the next run is to use the seed), and open. By the keyboard too: Enter on the summary
@@ -70,14 +70,14 @@ for (const [width, viewport] of Object.entries(widths)) {
     const answering = await fresh(viewport);
     const at = answering.page;
     await at.goto(`${site}?model=stories260K&temperature=0.7`);
-    await acrossReload(() => at.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 600000 }));
+    await acrossReload(() => at.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 600000 }));
     await at.fill("#prompt", "Once upon a time");
     await at.click("#run");
     await at.waitForFunction(() => document.querySelector(".model .meta") || document.querySelector(".error"), null, { timeout: 600000 });
     await at.waitForTimeout(300);
     await shot(at, "answer", width);
     const state = () => at.evaluate(() => ({
-      open: document.querySelector(".model .meta-line details")?.open, seed: (document.getElementById("seed") as HTMLInputElement).value,
+      open: (document.querySelector(".model .meta-line details") as HTMLDetailsElement | null)?.open, seed: (document.getElementById("seed") as HTMLInputElement).value,
       inSummary: document.querySelectorAll("summary button, summary a, summary input, summary select, summary textarea").length,
       scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }));
@@ -118,11 +118,11 @@ for (const [width, viewport] of Object.entries(widths)) {
 
   // 2. the settings sheet, the engine's switches open (T75)
   await page.click("#settings-open");
-  await page.evaluate(() => { document.getElementById("engine").open = true; });
+  await page.evaluate(() => { (document.getElementById("engine") as HTMLDetailsElement).open = true; });
   await page.waitForTimeout(300);
   await shot(page, "settings-engine", width);
   // T119 (5): Engine and More both open: the sheet stays under the top of the screen and scrolls
-  await page.evaluate(() => { for (const part of document.querySelectorAll("#settings details")) part.open = true; });
+  await page.evaluate(() => { for (const part of document.querySelectorAll<HTMLDetailsElement>("#settings details")) part.open = true; });
   await page.waitForTimeout(300);
   await shot(page, "settings-both", width);
   await page.keyboard.press("Escape");
@@ -137,7 +137,7 @@ for (const [width, viewport] of Object.entries(widths)) {
   await page.click("#repository-form button[type=submit]");
   await page.waitForTimeout(300);
   await shot(page, "repository-revision", width);
-  const marks = await page.evaluate(() => ["repository-name", "repository-revision"].map((id) => document.getElementById(id).validationMessage));
+  const marks = await page.evaluate(() => ["repository-name", "repository-revision"].map((id) => (document.getElementById(id) as HTMLInputElement).validationMessage));
   console.log(`${width}: the name's field says "${marks[0]}", the revision's "${marks[1]}"`);
   await page.keyboard.press("Escape");
 
@@ -153,10 +153,10 @@ for (const [width, viewport] of Object.entries(widths)) {
   await page.waitForTimeout(300);
   await shot(page, "bench", width);
   const benched = await page.evaluate(() => window.__bench?.rows ?? []);
-  console.log(`${width}: ?bench=1${unsaid ? " without deviceMemory" : ""}: ${benched.map((row) => `${row.name} ${row.skip !== undefined ? `skipped (${row.skip})` : `${row.speed?.toFixed(1)} tok/s`}`).join(", ")}`);
+  console.log(`${width}: ?bench=1${unsaid ? " without deviceMemory" : ""}: ${benched.map((row: any) => `${row.name} ${row.skip !== undefined ? `skipped (${row.skip})` : `${row.speed?.toFixed(1)} tok/s`}`).join(", ")}`);
   // (T590: by name: since T555 the first round runs twice at the head and once at the end, as "everything",
   // "everything, before" and "everything, after", and "without the kernels" is the third row)
-  const all = benched.find((row) => row.name === "everything"), plain = benched.find((row) => row.name === "without the kernels");
+  const all = benched.find((row: any) => row.name === "everything"), plain = benched.find((row: any) => row.name === "without the kernels");
   if (!(all?.speed > 0) || all.skip !== undefined || !plain || (plain.skip !== undefined) !== unsaid ||
       (unsaid ? !/does not say how much memory/.test(plain.skip) || plain.speed !== undefined : !(plain.speed > 0))) {
     throw new Error(`${width}: ?bench=1 did not ${unsaid ? "skip the round without the kernels, in words" : "run both rounds"}${all && plain ? "" : ` (no row called ${[!all && '"everything"', !plain && '"without the kernels"'].filter(Boolean).join(" nor ")}: src/benchmark/tables/rounds.ts's names)`}`);
@@ -202,16 +202,16 @@ for (const [width, viewport] of Object.entries(widths)) {
   await page.goto(`${site}benchmark/?run=all&model=stories260K&size=64`);
   // T177: the CPU section under way, its stage counted and its seconds going (the window, not the whole page)
   await acrossReload(() => page.waitForFunction(() => {
-    const box = document.querySelector('section[data-section="cpu"] .progress');
-    return box && !box.hidden && /\/ \d+ ·/.test(box.querySelector(".stage").textContent)
-      && box.querySelector(".elapsed").textContent !== "0 s";
+    const box = document.querySelector('section[data-section="cpu"] .progress') as HTMLElement | null;
+    return box && !box.hidden && /\/ \d+ ·/.test(box.querySelector(".stage")?.textContent ?? "")
+      && box.querySelector(".elapsed")?.textContent !== "0 s";
   }, null, { timeout: 300000, polling: 100 }));
   await page.locator('section[data-section="cpu"]').scrollIntoViewIfNeeded();
   await shot(page, "benchmark-running", width);
   await acrossReload(() => page.waitForFunction(() => window.__benchmark?.done, null, { timeout: 900000 }));
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(directory, `benchmark-done-${width}.png`), fullPage: true });
-  console.log(`${width}: /benchmark/ ${await page.evaluate(() => Object.entries(window.__benchmark.results).map(([n, r]) => `${n} ${r.status}`).join(", "))}`);
+  console.log(`${width}: /benchmark/ ${await page.evaluate(() => Object.entries<any>(window.__benchmark.results).map(([n, r]) => `${n} ${r.status}`).join(", "))}`);
   // the page itself never scrolls sideways at a phone's width: a wide table scrolls inside its section
   console.log(`${width}: /benchmark/ is ${await page.evaluate(() => document.documentElement.scrollWidth)} px wide in a window of ${viewport.width}`);
   // T186: "This browser" at 360 px (a narrow Android): its table's values wrap instead of running out on the right
@@ -221,7 +221,7 @@ for (const [width, viewport] of Object.entries(widths)) {
     await shot(page, "benchmark-device", 360);
     console.log(`360: "This browser"'s table is ${await page.evaluate(() => {
       const out = document.querySelector('section[data-section="device"] table');
-      return out ? `${out.scrollWidth} px wide in a box of ${out.parentElement.clientWidth}` : "not there";
+      return out ? `${out.scrollWidth} px wide in a box of ${out.parentElement?.clientWidth}` : "not there";
     })}, the page ${await page.evaluate(() => document.documentElement.scrollWidth)} px`);
     await page.setViewportSize(viewport);
   }
@@ -232,7 +232,7 @@ for (const [width, viewport] of Object.entries(widths)) {
   await page.goto(`${site}?hf=HuggingFaceTB/SmolLM2-360M-Instruct`);
   await acrossReload(() => page.waitForFunction(() => /MB\/s/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 600000 }));
   await shot(page, "converting", width);
-  console.log(`${width}: ${await page.evaluate(() => document.getElementById("status-text").textContent)}`);
+  console.log(`${width}: ${await page.evaluate(() => document.getElementById("status-text")?.textContent)}`);
   await closed(() => context.close());
 }
 await closed(() => browser.close());

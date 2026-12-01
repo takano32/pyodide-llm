@@ -26,7 +26,7 @@ import { treeOf } from "./tree.ts";
 // windowed(), which shaderParts() reads the files with)
 const tree = treeOf();
 const { window: windowText, linking, list, parts } = shaderParts(tree);
-const there = fs.readdirSync(tree.runtime("shaders")).filter((name) => /\.[jt]s$/.test(name)).map((name) => name.slice(0, -3)).sort();
+const there = fs.readdirSync(tree.runtime("shaders")).filter((name: string) => /\.[jt]s$/.test(name)).map((name: string) => name.slice(0, -3)).sort();
 assert.deepEqual([...list].sort(), there, `the modules shaders.js asks for are the files of ${tree.folders.runtime}/shaders/`);
 assert.equal(new Set(list).size, list.length, "a module asked for twice");
 
@@ -54,7 +54,7 @@ for (const part of parts) {
   for (const node of part.program.body) {
     const s = node.type === "ExportNamedDeclaration" ? node.declaration : node;
     if (!s || !(s.type === "VariableDeclaration" || s.type === "FunctionDeclaration" || s.type === "ClassDeclaration")) continue;
-    for (const name of s.id ? [s.id.name] : s.declarations.map((d) => (assert.equal(d.id.type, "Identifier", `${part.file}: a pattern at its top (this check reads plain names)`), d.id.name))) {
+    for (const name of s.id ? [s.id.name] : s.declarations.map((d: any) => (assert.equal(d.id.type, "Identifier", `${part.file}: a pattern at its top (this check reads plain names)`), d.id.name))) {
       assert.ok(!owners.has(name), `${name} is declared at the top of ${owners.get(name)} and of ${part.file}: one text of the shaders (oneSource()) has it twice`);
       owners.set(name, part.file);
     }
@@ -64,23 +64,24 @@ console.log(`shaders-modules-check: the ${owners.size} names at the tops of the 
 
 // ---- the window: what it takes of each module, and what it exports
 const windowTakes = new Map();
+if (!linking) throw new Error("shaders.js not found");
 for (const { from, names } of linking.takes) {
   const module = from.slice("shaders/".length, -".js".length);
   assert.ok(byName.has(module), `shaders.js takes names from ${from}, which is no module of its list`);
   assert.ok(!windowTakes.has(module), `shaders.js takes from ${from} twice`);
-  windowTakes.set(module, names.map(({ imported, local }) => (assert.equal(imported, local, "shaders.js: a plain name"), imported)));
+  windowTakes.set(module, names.map(({ imported, local }: { imported: string; local: string }) => (assert.equal(imported, local, "shaders.js: a plain name"), imported)));
 }
-let exportsOfWindow = null;
+let exportsOfWindow: string[] | null = null;
 for (const node of linking.program.body) {
-  if (linking.left.includes(node)) continue;  // (the list of its modules, and what it takes of each)
+  if (linking.left.includes(node as any)) continue;  // (the list of its modules, and what it takes of each)
   if (node.type === "ExportNamedDeclaration") {
     assert.ok(!node.declaration && !node.source && exportsOfWindow === null, "shaders.js exports one list of names, and declares nothing of its own");
-    exportsOfWindow = node.specifiers.map((specifier) => (assert.equal(specifier.local.name, specifier.exported.name, "a name exported under another"), specifier.exported.name));
+    exportsOfWindow = node.specifiers.map((specifier: any) => (assert.equal(specifier.local.name, specifier.exported.name, "a name exported under another"), specifier.exported.name));
     continue;
   }
   assert.fail(`shaders.js: a ${node.type} at its top (\`${windowText.slice(node.start, node.end).slice(0, 80)}\`): the window takes and exports, and nothing else`);
 }
-assert.ok(exportsOfWindow, "shaders.js exports a list of names");
+if (!exportsOfWindow) throw new Error("shaders.js exports a list of names");
 assert.equal(new Set(exportsOfWindow).size, exportsOfWindow.length, "shaders.js exports a name twice");
 for (const part of parts) {
   // (what a module exports where it is declared is what the one file exported; its last line's names are its neighbours')

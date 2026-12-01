@@ -22,7 +22,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import zlib from "node:zlib";
+const zlib = (await import("node:zlib" as string)).default;
 import { loadPyodide } from "pyodide";
 import { RULE, treeOf } from "./tree.ts";
 import { workerHarness } from "./worker/worker-harness.ts";
@@ -32,23 +32,23 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const python = process.env.PYTHON ?? "python3";
 const work = path.join(root, ".tmp", "python-archive-check");
 fs.rmSync(work, { recursive: true, force: true });
-const ok = (line) => console.log(`ok: ${line}`);
+const ok = (line: string) => console.log(`ok: ${line}`);
 // an archive's name -> its module (the builder's own table is ARCHIVES of scripts/python_archive.py; the walk is tests/tree.ts's)
-const ARCHIVES = { "engine.zip": "llm", "converter.zip": "llama2_convert" };
+const ARCHIVES: Record<string, string> = { "engine.zip": "llm", "converter.zip": "llama2_convert" };
 
 /** scripts/python_archive.py of this tree: the archives of a folder of sources, written into another */
-function build(sources, out) {
+function build(sources: string, out: string): Record<string, any> {
   execFileSync(python, [path.join(root, "scripts", "python_archive.py"), sources, out], { stdio: ["ignore", "pipe", "inherit"] });
   return Object.fromEntries(Object.keys(ARCHIVES).map((name) => [name, fs.readFileSync(path.join(out, name))]));
 }
 
 /** A zip's entries as its central directory lists them: { name, method, time, date, system, mode, data, packed } */
-function entriesOf(zip) {
+function entriesOf(zip: any) {
   const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   assert.ok(end >= 0, "no end of a central directory: not a zip");
   const count = zip.readUInt16LE(end + 10);
   let at = zip.readUInt32LE(end + 16);
-  const entries = [];
+  const entries: { name: string; method: number; time: number; date: number; system: number; mode: number; data: any; packed: any; local: number }[] = [];
   for (let i = 0; i < count; i++) {
     assert.equal(zip.readUInt32LE(at), 0x02014b50, "an entry of the central directory");
     const named = zip.readUInt16LE(at + 28), extra = zip.readUInt16LE(at + 30), comment = zip.readUInt16LE(at + 32), local = zip.readUInt32LE(at + 42);
@@ -72,7 +72,7 @@ function entriesOf(zip) {
   let seed = 7;
   const word = () => ["alpha", "beta", "gamma", "delta", "tensor", "layer", "norm", "head", "plan", "rows"][(seed = (seed * 1103515245 + 12345) >>> 0) % 10];
   const long = Array.from({ length: 30000 }, (_, i) => `${word()}_${word()} = ${word()}(${word()}, ${i % 97})\n`).join("");
-  const files = {
+  const files: Record<string, string> = {
     "llm.py": "import engine\n",
     "engine/__init__.py": "# the parts\n",
     "engine/b.py": "B = 2\n",
@@ -96,7 +96,7 @@ function entriesOf(zip) {
     fs.writeFileSync(path.join(sources, name), text);
   }
   const first = build(sources, path.join(work, "made-up", "one"));
-  const expected = {
+  const expected: Record<string, string[]> = {
     "engine.zip": ["engine/__init__.py", "engine/a.py", "engine/b.py", "engine/deep/c.py", "llm.py"],
     "converter.zip": ["convert/__init__.py", "convert/x.py", "llama2_convert.py"],
   };
@@ -117,7 +117,7 @@ function entriesOf(zip) {
     "import json, sys, zlib\ndata = open(sys.argv[1], 'rb').read()\ndef size(level):\n    c = zlib.compressobj(level, zlib.DEFLATED, -15)\n    return len(c.compress(data) + c.flush())\nprint(json.dumps([size(9), size(6)]))",
     path.join(sources, "engine/a.py")]).toString());
   assert.ok(sizes[0] < sizes[1], `the made-up text deflates to as many bytes at level 6 as at 9 (${sizes}): it shows no level`);
-  assert.equal(entriesOf(first["engine.zip"]).find((entry) => entry.name === "engine/a.py").packed.length, sizes[0], "engine/a.py is deflated at level 9");
+  assert.equal(entriesOf(first["engine.zip"]).find((entry) => entry.name === "engine/a.py")!.packed.length, sizes[0], "engine/a.py is deflated at level 9");
 
   // the same sources, other dates and modes on the disk, another day: the same bytes
   for (const name of Object.keys(files)) fs.utimesSync(path.join(sources, name), new Date("2031-05-06T07:08:09Z"), new Date("2031-05-06T07:08:09Z"));
@@ -145,15 +145,15 @@ const made = build(tree.python(), path.join(work, "tree"));
     // what python-files-check held of the sources: the parts are one package with an __init__.py, named by its own name
     const [window, ...parts] = files;
     assert.equal(window, `${ARCHIVES[name]}.py`);
-    const folders = new Set(parts.map((part) => part.split("/")[0]));
+    const folders = new Set((parts as string[]).map((part) => part.split("/")[0]));
     assert.ok(folders.size === 1, `${ARCHIVES[name]}'s parts are in more than one folder, or in none`);
     for (const folder of folders) assert.ok(parts.includes(`${folder}/__init__.py`), `${folder}/ has no __init__.py`);
-    for (const part of parts) {
+    for (const part of parts as string[]) {
       assert.equal(fs.readFileSync(tree.python(part), "utf8").match(/^from \.+\w* import|^import \./m), null, `${part} imports by a relative name`);
     }
   }
-  const there = fs.readdirSync(tree.python(), { recursive: true }).map((name) => name.split(path.sep).join("/"))
-    .filter((name) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
+  const there = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name) => name.split(path.sep).join("/"))
+    .filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
   assert.deepEqual(Object.values(walked).flat().sort(), there, `a .py file of ${where} is in no archive (a module's window, or a file under its package's folder), or in two`);
   const again = build(tree.python(), path.join(work, "tree-again"));
   for (const name of Object.keys(ARCHIVES)) assert.ok(made[name].equals(again[name]), `${name}: two builds of the same sources are other bytes`);
@@ -170,7 +170,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   // under that server (T433: astro.config.mjs's plugin; a site without them says "Could not fetch engine.zip: 404" and
   // nothing in Node would have said so)
   const { default: config } = await import(pathToFileURL(path.join(root, "astro.config.mjs")).href);
-  const plugin = config.vite?.plugins?.flat().find((one) => one?.name === "python-archives");
+  const plugin = config.vite?.plugins?.flat().find((one: { name?: string }) => one?.name === "python-archives");
   assert.ok(plugin && typeof plugin.buildStart === "function" && typeof plugin.configureServer === "function",
     "astro.config.mjs has no plugin that makes the archives when a build or the development server starts");
   // the build's own scripts find the sources where they are: run with no arguments from another folder, each gets past
@@ -190,14 +190,14 @@ const made = build(tree.python(), path.join(work, "tree"));
   context.location.search = "?v=0123abc";
   // the address an archive is asked for at: the built file by its own name (the bundler gives it a name with a hash),
   // with nothing of the worker's ?v=
-  const asked = (name) => pathToFileURL(tree.built(name, { maybe: true })).href;
-  const last = (url) => url.slice(url.lastIndexOf("/") + 1);
-  const answers = (bytes) => (url) => (Object.keys(ARCHIVES).some((name) => url === asked(name)) ? new Response(bytes) : new Response("", { status: 404 }));
+  const asked = (name: string) => pathToFileURL(tree.built(name, { maybe: true })).href;
+  const last = (url: string) => url.slice(url.lastIndexOf("/") + 1);
+  const answers = (bytes: Uint8Array) => (url: string, _init?: unknown) => (Object.keys(ARCHIVES).some((name) => url === asked(name)) ? new Response(bytes as BodyInit) : new Response("", { status: 404 }));
 
   // what is asked for: the archive, once; its bytes whole
   fresh(answers(made["engine.zip"]));
   // (T367.4: an archive is fetched as every built file is, by built.js's built(); its body is the caller's to read)
-  const archive = (name, signal) => run("built")(name, signal).then((res) => res.arrayBuffer());
+  const archive = (name: string, signal?: AbortSignal) => run("built")(name, signal).then((res: Response) => res.arrayBuffer());
   const came = await archive("engine.zip");
   assert.deepEqual(requests.map(({ url, method }) => `${method} ${url}`), [`GET ${asked("engine.zip")}`]);
   assert.ok(Buffer.from(came).equals(made["engine.zip"]), "the archive's bytes, whole");
@@ -214,8 +214,8 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.equal(requests[0].signal, cancelled.signal);
 
   // placed: unpacked as a zip, into the folder Pyodide is in (no other folder is named); nothing where the archive did not come
-  const unpacked = [];
-  const standIn = { unpackArchive: (...given) => { unpacked.push(given); } };
+  const unpacked: unknown[][] = [];
+  const standIn = { unpackArchive: (...given: unknown[]) => { unpacked.push(given); } };
   await run("placePython")(standIn, Promise.resolve(came), "engine.zip");
   assert.equal(unpacked.length, 1);
   assert.deepEqual([unpacked[0][0] === came, ...unpacked[0].slice(1)], [true, "zip"], "placePython() unpacks the bytes it was given as a zip, where Pyodide is");
@@ -223,23 +223,23 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.equal(unpacked.length, 1, "something was unpacked of an archive that did not come");
   // an archive that came and cannot be read: said by its name, with what Pyodide said kept as the cause (T432)
   const unreadable = { unpackArchive: () => { throw new Error("ReadError: /tmp/tmpx is not a zip file"); } };
-  const said = await run("placePython")(unreadable, Promise.resolve(came), "converter.zip").catch((error) => error);
+  const said = await run("placePython")(unreadable, Promise.resolve(came), "converter.zip").catch((error: any) => error);
   assert.equal(said.message, "Could not read converter.zip: the file did not arrive whole. Reload the page to try again.");
   assert.match(said.cause.message, /not a zip file/);
 
   // the converter: asked for by the first conversion and not before, after jinja2 was asked of Pyodide, imported once
   // it is placed and jinja2 came (T640.14: jinja2 is waited for as NumPy is); the second conversion asks for nothing
-  const told = [];
-  const pyodide = {
+  const told: string[] = [];
+  const pyodide: { version: string; jinjaCame?: () => void; unpackArchive: (bytes: ArrayBuffer, format: string) => void; loadPackage: (name: string) => Promise<void>; pyimport: (name: string) => { name: string; destroy(): void } } = {
     version: "314.0.7",
     unpackArchive: (bytes, format) => { told.push(`unpack ${format} of ${bytes.byteLength} bytes`); setTimeout(() => pyodide.jinjaCame?.(), 30); },
     // (jinja2 comes late: only after the converter's archive is unpacked)
-    loadPackage: (name) => { told.push(`loadPackage ${name}`); return new Promise((resolve) => { pyodide.jinjaCame = resolve; }); },
+    loadPackage: (name) => { told.push(`loadPackage ${name}`); return new Promise<void>((resolve) => { pyodide.jinjaCame = resolve; }); },
     pyimport: (name) => { told.push(`import ${name}`); return { name, destroy() {} }; },
   };
   context.stand = { pyodide };
   run("pyodide = stand.pyodide; llama2_convert = undefined;");
-  fresh((url, init) => { told.push(`fetch ${last(url)}`); return answers(made["converter.zip"])(url, init); });
+  fresh((url: string, init?: unknown) => { told.push(`fetch ${last(url)}`); return answers(made["converter.zip"])(url, init); });
   assert.equal(requests.length, 0);
   const load = new AbortController();
   const converter = await run("converter")(load.signal, true);
@@ -260,7 +260,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   // (another Pyodide: a load that came is kept for the one it came to)
   context.stand = { pyodide: { ...pyodide, loadPackage: () => Promise.reject(new Error("the CDN said no")) } };
   run("pyodide = stand.pyodide;");
-  fresh((url, init) => answers(made["converter.zip"])(url, init));
+  fresh((url: string, init?: unknown) => answers(made["converter.zip"])(url, init));
   await assert.rejects(run("converter")(load.signal, true), { message: "the CDN said no" });
   // where no template is read (a vocabulary, a kept model's blocks widened), jinja2 is not asked for
   told.length = 0;
@@ -271,17 +271,17 @@ const made = build(tree.python(), path.join(work, "tree"));
   // (T462: init() runs in Node on a made-up Pyodide, tests/worker/worker-init-check.ts, and in a browser, tests/browser/e2e.ts; here its
   // text says that the one archive it names is the engine's, asked for before Pyodide is waited for.)
   // (the worker's window and its modules: not the table of the built files, which names every one of them, T367.3)
-  const sources = Object.fromEntries(workerScripts(tree).filter(({ url }) => /\/worker(\.(js|ts)$|\/)/.test(url.pathname)).map(({ name, source }) => [name, source]));
-  const naming = (pattern) => Object.entries(sources).filter(([, source]) => pattern.test(source)).map(([name]) => name);
+  const sources: Record<string, string> = Object.fromEntries(workerScripts(tree).filter(({ url }) => /\/worker(\.(js|ts)$|\/)/.test(url.pathname)).map(({ name, source }) => [name, source]));
+  const naming = (pattern: RegExp) => Object.entries(sources).filter(([, source]) => pattern.test(source)).map(([name]) => name);
   // (T368.3: head, a function's first line as a pattern: the scripts are the sources with their types blanked, which
   // leaves spaces where a parameter's type was)
-  const body = (source, head) => { const from = source.search(head); assert.ok(from >= 0, `no ${head}`); return source.slice(from, source.indexOf("\n}\n", from)); };
+  const body = (source: string, head: RegExp) => { const from = source.search(head); assert.ok(from >= 0, `no ${head}`); return source.slice(from, source.indexOf("\n}\n", from)); };
   // (the names as the code says them, in quotes: the comments name them too)
   assert.deepEqual(naming(/"engine\.zip"/), ["runtime"]);
   assert.deepEqual(naming(/"converter\.zip"/), ["convert"]);
   assert.match(body(sources.runtime, /^async function init\(search *, starts *\) \{$/m), /built\("engine\.zip"\)[^]*await pyodideSteps\([^]*await placePython\(pyodide, engine, "engine\.zip"\);\s*llm = pyodide\.pyimport\("llm"\);/,
     "init() asks for the engine's archive before it waits for Pyodide, and places it before it imports the engine");
-  assert.equal(Object.values(sources).join("\n").match(/"converter\.zip"/g).length, 1);
+  assert.equal(Object.values(sources).join("\n").match(/"converter\.zip"/g)?.length, 1);
   assert.match(body(sources.convert, /^async function converter\(signal *, templates *= false\) \{$/m), /"converter\.zip"/);
   assert.deepEqual(Object.entries(sources).flatMap(([name, source]) => [...source.matchAll(/\bconverter\(/g)].map(() => name)).sort(), ["convert", "convert", "load", "translate"],
     "converter() is called in three places: a conversion, (T363.5) a checkpoint of llama.cpp's blocks where NumPy computes, whose readers are the converter's, and (T648.4) a translation model, whose vocabularies the converter reads");
@@ -292,14 +292,14 @@ const made = build(tree.python(), path.join(work, "tree"));
 
   // the real Pyodide: what the worker unpacks is where `import` finds it, with the sources' bytes
   const real = await loadPyodide();
-  fresh((url) => new Response(made[last(url).split("?")[0]]));
-  const spent = {};
+  fresh((url: string) => new Response(made[last(url).split("?")[0]] as BodyInit));
+  const spent: Record<string, number> = {};
   for (const [name, module] of Object.entries(ARCHIVES)) {
     const began = performance.now();
     await run("placePython")(real, archive(name), name);
     spent[name] = performance.now() - began;
     // (the window and the package are asked for by name, which runs none of them: the parts import NumPy, which is not here)
-    const found = (name) => real.runPython(`import importlib.util\nspec = importlib.util.find_spec(${JSON.stringify(name)})\nspec and spec.origin`);
+    const found = (name: string) => real.runPython(`import importlib.util\nspec = importlib.util.find_spec(${JSON.stringify(name)})\nspec and spec.origin`);
     const home = path.posix.dirname(found(module) ?? "");
     assert.equal(found(module), `${home}/${module}.py`, `import does not find ${module} of ${name}`);
     assert.equal(found(RULE.packages[module]), `${home}/${RULE.packages[module]}/__init__.py`, `import does not find the package of ${name}`);

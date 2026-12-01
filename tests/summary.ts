@@ -5,12 +5,12 @@
 //   node tests/summary.ts results.jsonl >> "$GITHUB_STEP_SUMMARY"
 import fs from "node:fs";
 
-const cell = (value) => String(value ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
-const number = (value, digits = 1) => (typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "");
+const cell = (value: unknown) => String(value ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+const number = (value: unknown, digits = 1) => (typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "");
 
 /** The lines of a results file, the broken ones left out (a run killed half way may leave half a line). */
-export function readResults(text) {
-  return text.split("\n").filter(Boolean).flatMap((line) => {
+export function readResults(text: string): any[] {
+  return text.split("\n").filter(Boolean).flatMap((line: string) => {
     try {
       return [JSON.parse(line)];
     } catch {
@@ -21,22 +21,22 @@ export function readResults(text) {
 
 /** T172: the reports of the thread search during each answer (the first, then E2E_THEN's, then the offline one): 0
  *  means the watch of the run button had nothing to catch in that answer. */
-export function threadReports(r) {
-  const counts = [r.threadReports, ...(r.then ?? []).map((t) => t.threadReports), r.offline?.threadReports];
+export function threadReports(r: any) {
+  const counts = [r.threadReports, ...(r.then ?? []).map((t: any) => t.threadReports), r.offline?.threadReports];
   return counts.filter((count) => typeof count === "number").join(", ");
 }
 
 /** One table of all the runs, then a count; the failures say why. */
-export function summaryMarkdown(results) {
+export function summaryMarkdown(results: any[]) {
   if (!results.length) return "No results were recorded.\n";
-  const rows = results.map((r) => {
+  const rows = results.map((r: any) => {
     const outcome = r.timedOut ? "**timed out**" : r.ok ? "ok" : "**failed**";
     const why = r.ok ? "" : (r.failures ?? []).join("; ");
     return `| ${cell(r.model)} | ${cell(`${r.engine} ${r.browserVersion ?? ""}`.trim())} | ${number(r.readySeconds)} | ` +
       `${number(r.tokPerSecond)} | ${cell(threadReports(r))} | ${cell(r.backend)} | ${outcome} | ${cell(why)} |`;
   });
-  const failed = results.filter((r) => !r.ok).length;
-  const system = [...new Set(results.map((r) => r.os).filter(Boolean))].join(", ");
+  const failed = results.filter((r: any) => !r.ok).length;
+  const system = [...new Set(results.map((r: any) => r.os).filter(Boolean))].join(", ");
   return [
     `| model | browser | ready (s) | tok/s | thread reports | backend | result | why |`,
     `|---|---|---|---|---|---|---|---|`,

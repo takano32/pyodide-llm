@@ -34,18 +34,26 @@ console.log("paths-check: timedCell() is a cell of the lower middle run, the slo
 
 // an engine as forward.ts's, of what paths.ts reads: each run moves the clock by ms(side, round) and the GPU's tokens by
 // what took(side, count, round) says; every call is kept
-function standIn({ gpu, why, ms, took = () => 0, failAt = -1 }) {
-  const calls = [];
-  let side = null, gpuTokens = 0;
-  const rounds = new Map();
+type StandInOptions = {
+  gpu: boolean;
+  why?: string;
+  ms: (side: string | null, round: number) => number;
+  took?: (side: string | null, count: number, round: number) => number;
+  failAt?: number;
+};
+
+function standIn({ gpu, why, ms, took = () => 0, failAt = -1 }: StandInOptions) {
+  const calls: { tokens: number[]; pos: number; side: string | null; round: number }[] = [];
+  let side: string | null = null, gpuTokens = 0;
+  const rounds = new Map<string, number>();
   return {
     calls,
     get gpuReady() { return gpu; },
     get gpuWhyNot() { return why; },
     get gpuSide() { return side; },
-    set gpuSide(value) { side = value; },
+    set gpuSide(value: string | null) { side = value; },
     get gpuTokens() { return gpuTokens; },
-    forwardMany(tokens, pos) {
+    forwardMany(tokens: number[], pos: number) {
       const key = `${tokens.length}:${side}`, round = rounds.get(key) ?? 0;
       rounds.set(key, round + 1);
       calls.push({ tokens: [...tokens], pos, side, round });
@@ -58,12 +66,12 @@ function standIn({ gpu, why, ms, took = () => 0, failAt = -1 }) {
 
 // ---- timePrompts() with no GPU
 {
-  const engine = standIn({ gpu: false, why: "no WebGPU here", ms: (side, round) => (round ? 5 : 1000) });
+  const engine = standIn({ gpu: false, why: "no WebGPU here", ms: (_side, round) => (round ? 5 : 1000) });
   const rows = timePrompts(engine, { words: [7, 8, 9], counts: [2, 5], rounds: 2 });
   assert.equal(engine.calls.length, 2 * 3, "a warm-up round and 2 rounds of each count, the CPU's side alone");
   assert.ok(engine.calls.every(({ side, pos }) => side === "cpu" && pos === 0), "on the CPU, from position 0");
-  assert.deepEqual(engine.calls.at(-1).tokens, [7, 8, 9, 7, 8], "the words over and over, as many as the count");
-  assert.deepEqual(rows.map(({ what, tokens, chosen, gpu }) => ({ what, tokens, chosen, gpu })),
+  assert.deepEqual(engine.calls.at(-1)?.tokens, [7, 8, 9, 7, 8], "the words over and over, as many as the count");
+  assert.deepEqual(rows.map(({ what, tokens, chosen, gpu }: { what: string; tokens: number; chosen: unknown; gpu: unknown }) => ({ what, tokens, chosen, gpu })),
     [2, 5].map((tokens) => ({ what: "prompt", tokens, chosen: { same: "cpu" }, gpu: { skip: "no WebGPU here" } })),
     "a row a count: the page's choice is the CPU's, and the GPU's cell says why not");
   assert.equal(rows[1].cpu.speed, 1000, "the warm-up round (1000 ms) is not in the cell: 5 tokens in 5 ms");
@@ -75,7 +83,7 @@ console.log("paths-check: timePrompts() with no GPU times the CPU's side alone, 
 
 // ---- timePrompts() with a GPU
 {
-  const ms = (side, round) => (!round ? 1000 : side === "cpu" ? 10 : 4);
+  const ms = (side: string | null, round: number) => (!round ? 1000 : side === "cpu" ? 10 : 4);
   const engine = standIn({ gpu: true, ms, took: (side, count) => (side === "cpu" ? 0 : count) });
   const rows = timePrompts(engine, { words: [3], counts: [16], rounds: PATH_ROUNDS });
   assert.equal(engine.calls.length, 3 * (PATH_ROUNDS + 1), "three sides, a warm-up round and PATH_ROUNDS");
@@ -107,12 +115,12 @@ console.log("paths-check: a run that fails leaves the side as the page chose it"
 
 // ---- endSearch()
 {
-  let writes = 0, set;
-  const engine = { get searching() { return writes < 3; }, threads: 4, async setThreads(count) { set = count; return count; } };
+  let writes = 0, set: number | undefined;
+  const engine = { get searching() { return writes < 3; }, threads: 4, async setThreads(count: number) { set = count; return count; } };
   assert.deepEqual(await endSearch(engine, () => { writes += 1; }), { threads: 4, found: 4, ended: true, generations: 3 },
     "writes until the search ends, and sets the threads it found");
   assert.equal(set, 4);
-  const endless = { searching: true, threads: 2, async setThreads(count) { return count; } };
+  const endless = { searching: true, threads: 2, async setThreads(count: number) { return count; } };
   assert.deepEqual(await endSearch(endless, () => { now += 1000; }, { seconds: 2 }), { threads: 2, found: 2, ended: false, generations: 2 },
     "and no longer than its seconds: then the search did not end");
 }

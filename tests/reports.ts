@@ -7,4 +7,4 @@ import { REPOSITORY, reportsTable } from "../src/bench.ts";
 
 const issues = JSON.parse(execFileSync("gh", ["issue", "list", "--repo", REPOSITORY, "--label", "benchmark", "--state", "all",
   "--limit", "500", "--json", "number,url,body"], { encoding: "utf8" }));
-console.log(reportsTable(issues.sort((a, b) => a.number - b.number)));
+console.log(reportsTable(issues.sort((a: { number: number }, b: { number: number }) => a.number - b.number)));

@@ -36,7 +36,7 @@ const { compileKernels, createForward, weightsMemory } = await import(forwardUrl
 
 const root = new URL("../", import.meta.url).pathname;
 // a helper thread: resolves once it has its kernels on the shared memory
-const spawn = (data) => new Promise((resolve) => {
+const spawn = (data: unknown) => new Promise((resolve) => {
   const worker = softwareThread();  // (src/runtime/helper.js, or with ENGINE_FROM=dist a build's: tests/helper-node.ts)
   worker.once("message", () => resolve({ terminate: () => worker.terminate() }));
   worker.postMessage(data);
@@ -47,24 +47,24 @@ if (isMainThread) {
   const { pyodideWithEngine } = await import("./engine.ts");
   const { MODELS } = await import("../src/models.ts");
   const args = process.argv.slice(2);
-  const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
-  const counts = option("--threads", "1,2,4,8").split(",").map(Number);
+  const option = (name: string, value?: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+  const counts = String(option("--threads", "1,2,4,8")).split(",").map(Number);
   const rounds = Number(option("--rounds", 5)), positions = Number(option("--positions", 64)), kvStart = Number(option("--kv-start", 16));
   const from = Number(option("--from", 0));
-  const without = option("--without", "").split(",").filter(Boolean);
+  const without = String(option("--without", "")).split(",").filter(Boolean);
   const wide = args.includes("--wide"), versusHalf = args.includes("--versus-half");
   const pairs = option("--pairs") === undefined ? undefined : option("--pairs") === "on";
   // T101: --high (with --wide) puts the checkpoint 4 GiB up a 64-bit memory, so that every address the forward pass
   // uses is past 2^32 (the pages below are never touched, so they cost no memory)
   const high = wide && args.includes("--high") ? 2 ** 32 : 0;
-  const ids = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
+  const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
   const { pyodide: py } = await pyodideWithEngine();
   let failed = false;
   for (const id of ids.length ? ids : ["tiny-lm", "llm-jp-3-150m"]) {
     // a model of the list, or <out> of tests/eval/perplexity_prepare.py (or scripts/quantize.py: <out>.bin, .tokenizer.bin, .json)
     const entry = MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
       tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) };
-    const file = (f) => (path.isAbsolute(f) ? f : root + f);
+    const file = (f: string) => (path.isAbsolute(f) ? f : root + f);
     // the file in pieces straight into the memory: fs.readFileSync takes no file past 2 GiB (T247: Qwen3.5 4B and 9B)
     const size = fs.statSync(file(entry.checkpoint)).size;
     const { memory, base: low } = weightsMemory(size + high, { shared: true, wide });
@@ -78,13 +78,13 @@ if (isMainThread) {
     py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer)));
     let plan;
     // Python says where every tensor is; the forward pass itself is made in the worker
-    const outside = { size, read: (o, l) => new Uint8Array(memory.buffer, base + o, l).slice(),
-      start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
+    const outside = { size, read: (o: number, l: number) => new Uint8Array(memory.buffer, base + o, l).slice(),
+      start: (p: any) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
     py.globals.set("OUTSIDE", outside);
     py.globals.set("OPTIONS", py.toPy(entry.options));
     py.runPython(`import llm, engine.model\nfrom llm import Llama\nengine.model.KV_START = ${kvStart}\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, disable=${JSON.stringify(without)}, **OPTIONS)`);
     const worker = new Worker(new URL(import.meta.url), { workerData: { memory, base, size, plan, counts, rounds, positions, from, wide, versusHalf, pairs } });
-    const result = await new Promise((resolve, reject) => { worker.once("message", resolve); worker.once("error", reject); });
+    const result = await new Promise<string>((resolve, reject) => { worker.once("message", resolve); worker.once("error", reject); });
     console.log(`${entry.name}: ${result}`);
     failed ||= result.includes("DIFFER");
     await worker.terminate();
@@ -98,7 +98,7 @@ if (isMainThread) {
   const engine = createForward({ memory, base, size, kernels, plan, spawn, trying });
   if (pairs && !engine.pairs) throw new Error("--pairs on: the engine did not take the int16 sums (is the model ternary, on relaxed SIMD?)");
   const greedy = (e = engine) => {
-    const seen = [];
+    const seen: Float32Array[] = [];
     let token = plan.bos ?? 1;
     for (let pos = 0; pos < positions; pos++) {
       e.forward(token, pos, true);
@@ -108,23 +108,23 @@ if (isMainThread) {
     }
     return seen;
   };
-  let reference, differ = [];
+  let reference: Float32Array[] = [], differ: number[] = [];
   for (const n of counts) {
     await engine.setThreads(n);
     const seen = greedy();
-    if (!reference) reference = seen;
+    if (!reference.length) reference = seen;
     else if (!seen.every((row, i) => row.every((v, j) => Object.is(v, reference[i][j])))) differ.push(n);
   }
   // T108: the greedy text fed back as a prompt, in blocks
   const text = [plan.bos ?? 1, ...reference.slice(0, -1).map((logits) => logits.indexOf(Math.max(...logits)))];
-  const blocksDiffer = [];
+  const blocksDiffer: number[] = [];
   for (const n of counts) {
     await engine.setThreads(n);
     for (let at = 0; at < positions - 1; at += 5) engine.forwardMany(text.slice(at, Math.min(at + 5, positions - 1)), at);
     engine.forward(text[positions - 1], positions - 1, true);
-    if (!engine.logits().every((v, j) => Object.is(v, reference[positions - 1][j]))) blocksDiffer.push(n);
+    if (!engine.logits().every((v: number, j: number) => Object.is(v, reference[positions - 1][j]))) blocksDiffer.push(n);
   }
-  const blockSizes = [1, 2, 4, 8, 16], prompt = Object.fromEntries(counts.map((n) => [n, Object.fromEntries(blockSizes.map((k) => [k, []]))]));
+  const blockSizes = [1, 2, 4, 8, 16], prompt: Record<number, Record<number, number[]>> = Object.fromEntries(counts.map((n: number) => [n, Object.fromEntries(blockSizes.map((k) => [k, []]))]));
   for (let r = 0; r < rounds; r++) {
     for (const n of counts) {
       await engine.setThreads(n);
@@ -135,7 +135,7 @@ if (isMainThread) {
       }
     }
   }
-  const times = Object.fromEntries(counts.map((n) => [n, []]));
+  const times: Record<number, number[]> = Object.fromEntries(counts.map((n: number) => [n, []]));
   for (let r = 0; r < rounds; r++) {
     for (const n of counts) {
       await engine.setThreads(n);
@@ -146,13 +146,13 @@ if (isMainThread) {
       times[n].push((positions * 1000) / (performance.now() - began));
     }
   }
-  const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
   const one = median(times[counts[0]]);
   // the search, as the page runs it: from the hint, over generations of `positions` tokens
   const hint = globalThis.navigator?.hardwareConcurrency ?? 4;
   let found = 0, generationsUsed = 0;
-  const verdicts = [];  // T114: what the page writes to the console, one per comparison
-  await engine.findThreads({ from: hint, chose: (n) => { found = n; }, compared: (verdict) => verdicts.push(verdict) });
+  const verdicts: any[] = [];  // T114: what the page writes to the console, one per comparison
+  await engine.findThreads({ from: hint, chose: (n: number) => { found = n; }, compared: (verdict: any) => verdicts.push(verdict) });
   for (; !found && generationsUsed < 8; generationsUsed++) {
     engine.newGeneration();
     for (let pos = 0; pos < positions; pos++) engine.forward(1, pos, true);
@@ -162,12 +162,12 @@ if (isMainThread) {
       || v.candidate !== engine.searchLog[i].candidate || v.faster !== engine.searchLog[i].faster || !(v.bestMs > 0) || !(v.candidateMs > 0))) {
     throw new Error(`the verdicts told (${JSON.stringify(verdicts)}) are not the search's log`);
   }
-  const fastest = counts.reduce((a, b) => (median(times[b]) > median(times[a]) ? b : a));
-  const comparisons = engine.searchLog.map(({ best, candidate, times, faster }) =>
-    `${best} [${times[best].map((t) => t.toFixed(2)).join(" ")}] vs ${candidate} [${times[candidate].map((t) => t.toFixed(2)).join(" ")}] ${faster ? "->" : "stay"}`).join("; ");
+  const fastest = counts.reduce((a: number, b: number) => (median(times[b]) > median(times[a]) ? b : a));
+  const comparisons = engine.searchLog.map(({ best, candidate, times, faster }: any) =>
+    `${best} [${times[best].map((t: number) => t.toFixed(2)).join(" ")}] vs ${candidate} [${times[candidate].map((t: number) => t.toFixed(2)).join(" ")}] ${faster ? "->" : "stay"}`).join("; ");
   const searchLine = `the search from ${hint} chose ${found || "nothing"} in ${generationsUsed} generation(s) (${comparisons}); the fastest measured was ${fastest}` +
     (found && times[found] ? ` (${found} runs at ${(median(times[found]) / median(times[fastest]) * 100).toFixed(0)}% of it)` : "");
-  const promptLine = "a prompt in blocks of " + blockSizes.join(", ") + ": " + counts.map((n) =>
+  const promptLine = "a prompt in blocks of " + blockSizes.join(", ") + ": " + counts.map((n: number) =>
     `${n} thread(s) ${blockSizes.map((k) => median(prompt[n][k]).toFixed(0)).join(" / ")} tok/s (${(median(prompt[n][16]) / median(prompt[n][1])).toFixed(2)}×)`).join(", ");
   // T96: the page keeps one memory for model after model. A second engine on this memory, after the first has
   // ended its threads, must run as the first did (the control area holds what the first left there).
@@ -179,7 +179,7 @@ if (isMainThread) {
     const same = greedy(without).every((row, i) => row.every((v, j) => Object.is(v, reference[i][j])));
     without.release();
     pairsLine = same ? "the int16 sums (matmul_t2x) the same to the bit as the int32 ones; " : "the int16 sums (matmul_t2x) DIFFER from the int32 ones; ";
-  } else if (pairs === undefined && Object.values(plan.tensors).some((t) => t?.kind === "ternary")) {
+  } else if (pairs === undefined && Object.values<any>(plan.tensors).some((t) => t?.kind === "ternary")) {
     // (what this device chose: forward/pairs.ts times the two on x86 alone)
     pairsLine = `this device's engine ${engine.pairs ? "took" : "did not take"} the int16 sums (matmul_t2x); `;
   }
@@ -189,14 +189,14 @@ if (isMainThread) {
   for (let pos = 0; pos < positions && reused; pos++) {
     again.forward(token, pos, true);
     const logits = again.logits();
-    reused = logits.every((v, j) => Object.is(v, reference[pos][j]));
+    reused = logits.every((v: number, j: number) => Object.is(v, reference[pos][j]));
     token = logits.indexOf(Math.max(...logits));
   }
   again.stopThreads();
   // The review of T120: helpers that come up after their engine let its helpers go (a visitor choosing another model
   // while the search starts more) are ended at once, not left for the next engine on this memory to wake
   let alive = 0;
-  const counted = (data) => spawn(data).then((helper) => {
+  const counted = (data: unknown) => spawn(data).then((helper: any) => {
     alive += 1;
     return { terminate: () => { alive -= 1; return helper.terminate(); } };
   });
@@ -208,7 +208,7 @@ if (isMainThread) {
   // this one takes a chunk and ends without counting it. The coordinator must give its helpers up, run the phase
   // again on its own, and go on with one thread, to the same logits
   const { WAKE, COUNTER, ACTIVE, CONTROL_BYTES } = await import(runtimeUrl("jobs.ts"));
-  const dying = ({ memory: shared, share }) => new Promise((resolve) => {
+  const dying = ({ memory: shared, share }: { memory: WebAssembly.Memory; share: number }) => new Promise((resolve) => {
     const worker = new Worker(`
       const { parentPort, workerData: { memory, share, WAKE, COUNTER, ACTIVE, CONTROL_BYTES } } = require("node:worker_threads");
       const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
@@ -231,7 +231,7 @@ if (isMainThread) {
   for (let pos = 0; pos < positions && went; pos++) {
     stopped.forward(token, pos, true);
     const logits = stopped.logits();
-    went = logits.every((v, j) => Object.is(v, reference[pos][j]));
+    went = logits.every((v: number, j: number) => Object.is(v, reference[pos][j]));
     token = logits.indexOf(Math.max(...logits));
   }
   console.warn = warned;
@@ -248,9 +248,9 @@ if (isMainThread) {
   // state in now and writes the spare, in the layer that stops and the positions after it
   let lateLine = "";
   if (plan.linear) {
-    const outcomes = [];
+    const outcomes: { skip: number; same: boolean; stopped: boolean }[] = [];
     for (const skip of [0, 1, 2, 3, 5, 8, 13]) {
-      const late = createForward({ memory, base, size, kernels, plan, stalledMs: 500, spawn: (data) => new Promise((resolve) => {
+      const late = createForward({ memory, base, size, kernels, plan, stalledMs: 500, spawn: (data: any) => new Promise((resolve) => {
         const worker = new Worker(new URL("./threads-late-helper.ts", import.meta.url));
         worker.once("message", () => resolve({ terminate: () => worker.terminate() }));
         worker.postMessage({ ...data, skip });
@@ -262,7 +262,7 @@ if (isMainThread) {
       for (let pos = 0; pos < positions && same; pos++) {
         late.forward(token, pos, true);
         const logits = late.logits();
-        same = logits.every((v, j) => Object.is(v, reference[pos][j]));
+        same = logits.every((v: number, j: number) => Object.is(v, reference[pos][j]));
         token = logits.indexOf(Math.max(...logits));
       }
       console.warn = warned;
@@ -283,7 +283,7 @@ if (isMainThread) {
   // many wakes in, nothing stopped and nothing is tested: the line says so.
   let convolutionLine = "";
   if (plan.convolution) {
-    const dyingAfter = (skip) => ({ memory: shared, share }) => new Promise((resolve) => {
+    const dyingAfter = (skip: number) => ({ memory: shared, share }: { memory: WebAssembly.Memory; share: number }) => new Promise((resolve) => {
       const worker = new Worker(`
         const { parentPort, workerData: { memory, share, skip, WAKE, COUNTER, ACTIVE, CONTROL_BYTES } } = require("node:worker_threads");
         const ctl = new Int32Array(memory.buffer, 0, CONTROL_BYTES / 4);
@@ -301,7 +301,7 @@ if (isMainThread) {
         }`, { eval: true, workerData: { memory: shared, share, skip, WAKE, COUNTER, ACTIVE, CONTROL_BYTES } });
       worker.once("message", () => resolve({ terminate: () => worker.terminate() }));
     });
-    const outcomes = [];
+    const outcomes: { skip: number; same: boolean; stopped: boolean }[] = [];
     const quiet = console.warn;
     for (const skip of [1, 2, 3, 5, 8, 13]) {
       const e = createForward({ memory, base, size, kernels, plan, spawn: dyingAfter(skip), stalledMs: 500 });
@@ -311,7 +311,7 @@ if (isMainThread) {
       for (let pos = 0; pos < positions && same; pos++) {
         e.forward(tok, pos, true);
         const logits = e.logits();
-        same = logits.every((v, j) => Object.is(v, reference[pos][j]));
+        same = logits.every((v: number, j: number) => Object.is(v, reference[pos][j]));
         tok = logits.indexOf(Math.max(...logits));
       }
       console.warn = quiet;
@@ -326,7 +326,7 @@ if (isMainThread) {
   // T160: as chosen against float16, an engine of each in turn every round (each fills its cache up to from)
   let versusLine = "";
   if (versusHalf) {
-    const sides = { chosen: undefined, half: true }, speeds = { chosen: {}, half: {} };
+    const sides = { chosen: undefined, half: true }, speeds: Record<string, Record<number, number[]>> = { chosen: {}, half: {} };
     for (let r = 0; r < rounds; r++) {
       for (const [side, halfKeys] of Object.entries(sides)) {
         const e = createForward({ memory, base, size, kernels, plan, spawn, halfKeys });
@@ -342,7 +342,7 @@ if (isMainThread) {
       }
     }
     const chosen = plan.half_kv && plan.n_kv_heads >= plan.n_heads ? "float16" : "float32";
-    versusLine = `; from ${from}, keys and values as chosen (${chosen}) against float16: ` + counts.map((n) =>
+    versusLine = `; from ${from}, keys and values as chosen (${chosen}) against float16: ` + counts.map((n: number) =>
       `${n}: ${median(speeds.chosen[n]).toFixed(1)} / ${median(speeds.half[n]).toFixed(1)} tok/s ` +
       `(${(median(speeds.chosen[n]) / median(speeds.half[n])).toFixed(2)}×)`).join(", ");
   }
@@ -350,6 +350,6 @@ if (isMainThread) {
     `${late ? "helpers that come up after a release are ended; " : "helpers that come up after a release are left alive (DIFFERS); "}` +
     `${reused ? "a second engine on the same memory runs the same; " : "a second engine on the same memory DIFFERS or hangs; "}${pairsLine}${engine.backend}: ${differ.length ? `logits DIFFER with ${differ.join(", ")} threads` : `logits the same to the bit with ${counts.join(", ")} threads`}; ` +
     `${blocksDiffer.length ? `the prompt in blocks DIFFERS with ${blocksDiffer.join(", ")} threads` : "the prompt in blocks the same to the bit"}; ` +
-    counts.map((n) => `${n}: ${median(times[n]).toFixed(1)} tok/s (${(median(times[n]) / one).toFixed(2)}×)`).join(", ") + `; ${promptLine}; ${searchLine}${versusLine}`);
+    counts.map((n: number) => `${n}: ${median(times[n]).toFixed(1)} tok/s (${(median(times[n]) / one).toFixed(2)}×)`).join(", ") + `; ${promptLine}; ${searchLine}${versusLine}`);
   engine.stopThreads();
 }

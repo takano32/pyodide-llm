@@ -24,6 +24,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BASE, DIST, TYPES, serving } from "./serving.ts";
+import type { InsteadRequest, InsteadResult } from "./serving.ts";
 import { closed } from "./leave.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -53,17 +54,18 @@ fs.mkdirSync(path.join(room, "sitex"));
 fs.writeFileSync(path.join(room, "sitex", "secret.txt"), SECRET);
 
 let passed = 0;
-const ok = (name) => { passed++; console.log(`ok: ${name}`); };
+const ok = (name: string) => { passed++; console.log(`ok: ${name}`); };
 // a request written as it is (fetch() would fold ".." away before it left)
-const asked = (port, target, { method = "GET", headers = {} } = {}) => new Promise((resolve, reject) => {
-  const request = http.request({ host: "127.0.0.1", port, path: target, method, headers, agent: false }, (res) => {
-    const parts = [];
-    res.on("data", (part) => parts.push(part)).on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
+type AskedResponse = { status: number | undefined; headers: Record<string, string | string[] | undefined>; body: any };
+const asked = (port: number, target: string, { method = "GET", headers = {} }: { method?: string; headers?: Record<string, string> } = {}) => new Promise<AskedResponse>((resolve, reject) => {
+  const request = http.request({ host: "127.0.0.1", port, path: target, method, headers, agent: false }, (res: any) => {
+    const parts: Uint8Array[] = [];
+    res.on("data", (part: Uint8Array) => parts.push(part)).on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
     res.on("error", reject);
   });
   request.on("error", reject).end();
 });
-const enc = (name) => name.split("/").map(encodeURIComponent).join("/");
+const enc = (name: string) => name.split("/").map(encodeURIComponent).join("/");
 
 const site = await serving(folder);
 try {
@@ -153,8 +155,8 @@ try {
 
 // ---- the tool's own say
 {
-  const told = [];
-  let rule = () => undefined;
+  const told: InsteadRequest[] = [];
+  let rule: (req: InsteadRequest) => InsteadResult = () => undefined;
   const mine = await serving(folder, { instead: (request) => { told.push(request); return rule(request); } });
   try {
     assert.equal((await asked(mine.port, "/pyodide-llm/a.js?v=1")).body.toString(), FILES["a.js"]);
@@ -182,7 +184,7 @@ try {
     assert.equal((await asked(mine.port, "/pyodide-llm/b.mjs")).status, 200, "the server goes on");
     ok("\"drop\" ends the line without an answer");
 
-    rule = ({ name, file }) => (name.startsWith("_astro/worker.") ? { body: fs.readFileSync(file, "utf8").replace("1e-3", "1e-12"), type: ".js" } : undefined);
+    rule = ({ name, file }) => (name.startsWith("_astro/worker.") ? { body: fs.readFileSync(file!, "utf8").replace("1e-3", "1e-12"), type: ".js" } : undefined);
     const other = await asked(mine.port, "/pyodide-llm/_astro/worker.abc123.js");
     assert.deepEqual([other.status, other.body.toString(), other.headers["content-type"], other.headers["content-length"]], [200, "const LINE = 1e-12;\n", "text/javascript", "20"]);
     rule = () => ({ body: "何か" });
@@ -241,7 +243,7 @@ try {
 
 // ---- the end of a tool: closed()
 {
-  const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout").length;
+  const timers = () => process.getActiveResourcesInfo().filter((kind: string) => kind === "Timeout").length;
   const before = timers();
   let calls = 0;
   assert.equal(await closed(async () => { calls++; }), true);
@@ -276,8 +278,8 @@ console.error("to stderr");
 await leave(3);
 `);
   began = Date.now();
-  const child = await new Promise((resolve) => execFile(process.execPath, [tool], { maxBuffer: 64 * 2 ** 20, timeout: 30000 },
-    (error, stdout, stderr) => resolve({ code: error?.code, signal: error?.signal, stdout, stderr })));
+  const child = await new Promise<{ code: unknown; signal: unknown; stdout: string; stderr: string }>((resolve) => execFile(process.execPath, [tool], { maxBuffer: 64 * 2 ** 20, timeout: 30000 },
+    (error: any, stdout: string, stderr: string) => resolve({ code: error?.code, signal: error?.signal, stdout, stderr })));
   assert.deepEqual([child.code, child.signal ?? null, child.stderr], [3, null, "to stderr\n"]);
   assert.equal(child.stdout.length, 4 * 2 ** 20 + 1 + "the browser did not close; going on\n".length, "every byte it wrote");
   assert.ok(child.stdout.endsWith("\nthe browser did not close; going on\n"));
@@ -289,8 +291,8 @@ await leave(3);
 {
   // (tests/gpu-check/engines.ts is not among them: its server serves the sources and its own cases, and its browser's
   // close is its own line, which only CI's gpu-prompt.yml runs)
-  const OWN_SERVER = { "slow-check.ts": "a proxy that throttles a deployed site: another thing, and the only one" };
-  const tools = ["", "browser", "bench"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name) => sub ? `${sub}/${name}` : name) : []).filter((name) => name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
+  const OWN_SERVER: Record<string, string> = { "slow-check.ts": "a proxy that throttles a deployed site: another thing, and the only one" };
+  const tools = ["", "browser", "bench"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name: string) => sub ? `${sub}/${name}` : name) : []).filter((name) => name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
   assert.ok(tools.length >= 10, `only ${tools.length} tools that drive a browser were found: ${tools}`);
   const wrong = [];
   for (const name of tools) {

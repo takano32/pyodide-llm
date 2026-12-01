@@ -56,14 +56,14 @@ for (const [address, is] of [
   ["http://localhost:8080/src/runtime/built/converter.zip", false],              // a development server's source
   ["file:///home/someone/pyodide-llm/src/runtime/worker.js", false],
   ["not an address", false], [undefined, false], ["", false],
-]) {
-  assert.equal(ofThisBuild(address, here), is, `${address} is ${is ? "" : "not "}a file of this build`);
+] as [string | URL | undefined, boolean][]) {
+  assert.equal(ofThisBuild(address as string | URL, here), is, `${address} is ${is ? "" : "not "}a file of this build`);
 }
 assert.equal(ofThisBuild(WORKER, undefined), false, "nowhere (no location): nothing is of this build");
-assert.equal(ofThisBuild(WORKER, { search: "" }), false, "a location without an origin: nothing is of this build");
+assert.equal(ofThisBuild(WORKER, { search: "" } as Location), false, "a location without an origin: nothing is of this build");
 assert.equal(ofThisBuild("http://localhost:8080/pyodide-llm/_astro/worker.x.js", { origin: "http://localhost:8080" }), true);
 for (const [address, status, is] of [[WORKER, 404, true], [WORKER, 200, false], [WORKER, 500, false], [WORKER, 503, false], [WORKER, 403, false],
-  [WORKER, 410, false], [WORKER, 0, false], [`${SITE}models/tiny-lm.bin.000`, 404, false], ["https://cdn.jsdelivr.net/x/_astro/y.js", 404, false]]) {
+  [WORKER, 410, false], [WORKER, 0, false], [`${SITE}models/tiny-lm.bin.000`, 404, false], ["https://cdn.jsdelivr.net/x/_astro/y.js", 404, false]] as [string, number, boolean][]) {
   assert.equal(answeredGone(address, status, here), is, `${status} for ${address}`);
 }
 console.log("updated-check: a file of this build is one of this origin under _astro/, and only its 404 says it is gone");
@@ -71,12 +71,12 @@ console.log("updated-check: a file of this build is one of this origin under _as
 // ---- gone(): the server's 404 to a HEAD, and nothing else
 // (tests/fakes/fetch.ts's network: asked is what it was asked; answering(route) is a fetch of it that answers by that route)
 const network = madeUpNetwork(), asked = network.requests;
-const answering = (route) => (address, init) => {
+const answering = (route: any) => (address: URL | RequestInfo, init?: RequestInit): Promise<Response> => {
   network.answers(route);
-  return network.fetch(address, init);
+  return network.fetch(address, init) as Promise<Response>;
 };
-const status = (code) => answering(answersWith(code));
-const probe = (fetch, more = {}) => ({ fetch, here, ...more });
+const status = (code: number) => answering(answersWith(code));
+const probe = (fetch: typeof globalThis.fetch, more: Record<string, unknown> = {}) => ({ fetch, here, ...more });
 {
   asked.length = 0;
   assert.equal(await gone(WORKER, probe(status(404))), true);
@@ -100,9 +100,9 @@ const probe = (fetch, more = {}) => ({ fetch, here, ...more });
   assert.equal(waited, false, "a HEAD that is not answered is given up, and is no update");
   assert.ok(asked.length === 1 && asked[0].signal.aborted && performance.now() - began < 2000, "and its fetch is ended");
   // the limit it is given when no one says: ten seconds (a page waits that long, at most, before it shows the words it had)
-  const delays = [];
+  const delays: (number | undefined)[] = [];
   const setTimeoutWas = globalThis.setTimeout;
-  globalThis.setTimeout = (fn, ms, ...rest) => (delays.push(ms), setTimeoutWas(fn, ms, ...rest));
+  globalThis.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) => (delays.push(ms), setTimeoutWas(fn, ms, ...rest))) as typeof setTimeout;
   try {
     await gone(WORKER, probe(status(404)));
   } finally {
@@ -128,21 +128,21 @@ console.log("updated-check: gone() is the server's 404 to one HEAD past the cach
   assert.equal(asked.length, 0, "nothing is asked where nothing failed");
   const failure = new TypeError("Failed to fetch dynamically imported module: https://takano32.github.io/pyodide-llm/_astro/kept.BDa9_jbn.js");
   const failing = async () => { throw failure; };
-  const told = await named(WORKER, failing, probe(status(404))).catch((error) => error);
+  const told = await named(WORKER, failing, probe(status(404))).catch((error: any) => error);
   assert.ok(isUpdated(told) && told.message === UPDATED && told.cause === failure, "the namer is gone: the site was updated");
   assert.equal(asked.length, 1);
   assert.equal(asked[0].url, WORKER, "the namer is what is asked for");
   for (const [what, fetch] of [["the namer is there", status(200)], ["the server fails", status(500)], ["the server is busy", status(503)],
     ["the line dropped", answering(() => { throw new TypeError("Failed to fetch"); })]]) {
-    assert.equal(await named(WORKER, failing, probe(fetch)).catch((error) => error), failure, `${what}: the failure it was`);
+    assert.equal(await named(WORKER, failing, probe(fetch as typeof globalThis.fetch)).catch((error: any) => error), failure, `${what}: the failure it was`);
   }
-  assert.equal(await named("file:///x/src/runtime/worker/convert.js", failing, probe(status(404))).catch((error) => error), failure, "not a build (a development server, Node): the failure it was");
+  assert.equal(await named("file:///x/src/runtime/worker/convert.js", failing, probe(status(404))).catch((error: any) => error), failure, "not a build (a development server, Node): the failure it was");
   // a function that throws before it returns a promise is a failure like any other
-  assert.equal(await named(WORKER, () => { throw failure; }, probe(status(200))).catch((error) => error), failure);
+  assert.equal(await named(WORKER, () => { throw failure; }, probe(status(200))).catch((error: any) => error), failure);
   // one that is updated() already (built()'s) is not asked about again
   asked.length = 0;
   const already = updated();
-  assert.equal(await named(WORKER, async () => { throw already; }, probe(status(200))).catch((error) => error), already);
+  assert.equal(await named(WORKER, async () => { throw already; }, probe(status(200))).catch((error: any) => error), already);
   assert.equal(asked.length, 0);
 }
 console.log("updated-check: a failed import is the site's update only where the file that names it is gone");
@@ -180,8 +180,8 @@ console.log("updated-check: a worker that did not start is the site's update onl
     const served = await import(new URL("built.ts", astro).href);
     const source = await import(new URL("built.ts", runtime).href);
     const fetched = asked;
-    const answer = (make) => { globalThis.fetch = answering(make); };
-    const at = (origin) => Object.defineProperty(globalThis, "location", { configurable: true, value: origin === undefined ? undefined : { origin } });
+    const answer = (make: () => Response) => { globalThis.fetch = answering(make) as typeof globalThis.fetch; };
+    const at = (origin: string | undefined) => Object.defineProperty(globalThis, "location", { configurable: true, value: origin === undefined ? undefined : { origin } });
     at("null");  // (a file: URL's origin)
     const signal = new AbortController().signal;
     answer(() => new Response("the bytes", { status: 200 }));
@@ -191,30 +191,30 @@ console.log("updated-check: a worker that did not start is the site's update onl
     assert.equal(fetched.at(-1).init.method, undefined, "a GET, which the service worker keeps");
     answer(() => new Response("", { status: 404 }));
     for (const name of Object.keys(served.BUILT)) {
-      const told = await served.built(name).catch((error) => error);
+      const told = await served.built(name).catch((error: any) => error);
       assert.ok(isUpdated(told) && told.message === UPDATED, `${name} gone from a build: the site was updated`);
     }
     for (const code of [500, 503, 403, 410]) {
       answer(() => new Response("", { status: code }));
-      const told = await served.built("converter.zip").catch((error) => error);
+      const told = await served.built("converter.zip").catch((error: any) => error);
       assert.ok(!isUpdated(told));
       assert.equal(told.message, `Could not fetch converter.zip: ${code}`);
     }
     const dropped = new TypeError("Failed to fetch");
-    globalThis.fetch = answering(failsWith(dropped));
-    assert.equal(await served.built("converter.zip").catch((error) => error), dropped, "a fetch that fails fails as it did");
+    globalThis.fetch = answering(failsWith(dropped)) as typeof globalThis.fetch;
+    assert.equal(await served.built("converter.zip").catch((error: any) => error), dropped, "a fetch that fails fails as it did");
     // the same 404 where the file is not of a build (the sources as a development server or Node has them), and
     // where it is of another origin than the page: a file that could not be fetched, as before
     answer(() => new Response("", { status: 404 }));
     for (const [module, origin] of [[source, "null"], [served, "https://takano32.github.io"], [served, undefined]]) {
       at(origin);
-      const told = await module.built("engine.zip").catch((error) => error);
+      const told = await module.built("engine.zip").catch((error: any) => error);
       assert.ok(!isUpdated(told));
       assert.equal(told.message, "Could not fetch engine.zip: 404");
     }
   } finally {
     globalThis.fetch = globals.fetch;
-    if (globals.location) Object.defineProperty(globalThis, "location", globals.location); else delete globalThis.location;
+    if (globals.location) Object.defineProperty(globalThis, "location", globals.location); else delete (globalThis as Record<string, unknown>).location;
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
@@ -250,7 +250,7 @@ console.log("updated-check: the model's worker tells the page the sentence alone
 // unstarted() at its worker's error; one the engine does without, slower, hands its failure to outdated.js; and one
 // that costs nothing says why it is quiet.
 const root = new URL("../", import.meta.url);
-const LATER = {
+const LATER: Record<string, [string, string][]> = {
   "src/runtime/worker/runtime.ts": [
     ['import("../shaders/key.ts")', "quiet: without the device's key nothing kept of this device holds, and the GPU is weighed again"],
     ['built("simdkernel.so").then((res) => res.arrayBuffer()).catch((error) => void wentWithout(error));', "slower: without simdkernel.so the sampling runs on NumPy"],
@@ -295,20 +295,20 @@ const LATER = {
     ['new Worker(new URL("../runtime/benchmark/waiter.ts", import.meta.url)', "said"],
   ],
 };
-const sources = [];
-const walk = (folder) => {
+const sources: string[] = [];
+const walk = (folder: string) => {
   for (const entry of fs.readdirSync(new URL(folder, root), { withFileTypes: true })) {
     if (entry.isDirectory()) { if (entry.name !== "built") walk(`${folder}${entry.name}/`); } else if (/\.(js|ts|astro)$/.test(entry.name)) sources.push(`${folder}${entry.name}`);
   }
 };
 ["src/runtime/", "src/page/", "src/benchmark/", "src/pages/"].forEach(walk);
-const code = (name) => fs.readFileSync(new URL(name, root), "utf8").split("\n").filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
+const code = (name: string) => fs.readFileSync(new URL(name, root), "utf8").split("\n").filter((line: string) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
 // a fetch of a built file, a module asked for by a name of this site, a worker; with what is wrapped around each
 const later = /(?:named\(import\.meta\.url, \(\) => )?import\("\.[^"]*"\)\)?(?:\.catch\(\(\) => \{\}\))?|new Worker\(new URL\("[^"]*", import\.meta\.url\)|\bbuilt\((?:"[^"]*"|\w+(?:, \w+)?)\)[^\n]*/g;
-const tidy = (found) => found.replace(/\s*\/\/ .*$/, "");  // (a built file: the rest of its line, which is where its failure goes)
+const tidy = (found: string) => found.replace(/\s*\/\/ .*$/, "");  // (a built file: the rest of its line, which is where its failure goes)
 let said = 0, quiet = 0, slower = 0;
 // how often a file hands a failure to worker/outdated.js: as often as it has a fallback that is slower
-const handed = (text) => (text.match(/\b(?:wentWithout|workerWentWithout)\(/g) ?? []).length;
+const handed = (text: string) => (text.match(/\b(?:wentWithout|workerWentWithout)\(/g) ?? []).length;
 for (const name of sources) {
   const text = code(name);
   if (name === "src/runtime/updated.ts") continue;
@@ -365,7 +365,7 @@ for (const name of Object.keys(LATER)) assert.ok(sources.includes(name), `${name
 // calls unstarted(), which then called the variable (undefined), and the worker's error went nowhere
 for (const name of sources) {
   const text = code(name), taken = /import \{([^}]*)\} from "[./]*(?:runtime\/)?(?:updated|built)\.ts";/g;
-  for (const [, names] of text.matchAll(taken)) for (const one of names.split(",").map((each) => each.trim())) {
+  for (const [, names] of text.matchAll(taken)) for (const one of names.split(",").map((each: string) => each.trim())) {
     assert.ok(!new RegExp(`\\b(?:let|const|var|function|class)\\s+${one}\\b|\\(${one}\\) =>|\\b${one} = `).test(text), `${name} takes ${one} and declares or assigns a ${one} of its own`);
   }
 }
@@ -378,7 +378,7 @@ for (const name of sources) {
   assert.deepEqual(text.match(/postMessage\([^)]*\)/g), ['postMessage({ type: "updated" } satisfies Updated)'], "outdated.js posts the one word, and nothing else");
 }
 // (T368.7: the file by either ending: it was looked for as updated.js alone, which no import says any more)
-const knows = (name) => /updated\.(js|ts)|\bunstarted\b|\bisUpdated\b|\bUPDATED\b/.test(code(name));
+const knows = (name: string) => /updated\.(js|ts)|\bunstarted\b|\bisUpdated\b|\bUPDATED\b/.test(code(name));
 for (const name of ["src/runtime/worker/alone.ts", "src/runtime/gpu.ts", "src/runtime/gpu/device.ts"]) {
   assert.ok(!knows(name), `${name} holds a fallback (LATER) and now knows of updated.js`);
 }

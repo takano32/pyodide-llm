@@ -23,7 +23,7 @@
 // see (tests/browser/e2e.ts, tests/bench/bench-check.ts).
 //
 //   node tests/page-parts-check.ts        (Node only, about a second)
-import { fresh as made } from "./fresh.ts";
+import "./fresh.ts";
 import { run_model } from "./page-parts/model.ts";
 import { run_opening } from "./page-parts/opening.ts";
 import { run_folder } from "./page-parts/folder.ts";

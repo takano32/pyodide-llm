@@ -31,10 +31,10 @@ import { fileURLToPath } from "node:url";
 
 export const DIST = new URL("../dist/", import.meta.url);
 export const BASE = "/pyodide-llm/";
-export const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
+export const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
   ".py": "text/plain", ".wasm": "application/wasm", ".zip": "application/x-zip-compressed" };  // (T498: the Python zips, as GitHub Pages types them)
-const typeOf = (name) => TYPES[path.extname(name)] ?? "application/octet-stream";
-const stat = (file) => {
+const typeOf = (name: string) => TYPES[path.extname(name)] ?? "application/octet-stream";
+const stat = (file: string) => {
   try {
     return fs.statSync(file);
   } catch {
@@ -42,14 +42,16 @@ const stat = (file) => {
   }
 };
 
-export async function serving(folder = DIST, { base = BASE, instead } = {}) {
+export type InsteadRequest = { name: string; method: string | undefined; file: string | undefined };
+export type InsteadResult = number | "drop" | { body: string | Uint8Array; type?: string } | undefined;
+export async function serving(folder: string | URL = DIST, { base = BASE, instead }: { base?: string; instead?: (req: InsteadRequest) => InsteadResult } = {}) {
   // fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/a/…" (T181, T242), and anywhere a space in it is "%20"
   const root = path.resolve(folder instanceof URL ? fileURLToPath(folder) : folder);
-  const none = (res, status = 404) => {
+  const none = (res: any, status = 404) => {
     res.writeHead(status);
     res.end();
   };
-  const server = http.createServer((req, res) => {
+  const server = http.createServer((req: any, res: any) => {
     let pathname;
     try {
       pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);

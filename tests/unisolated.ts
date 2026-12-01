@@ -18,7 +18,7 @@ export const UNISOLATED = {};
 
 /** The failure to record for a run, or null: `isolated` is the page's crossOriginIsolated, `os` is
  *  "<platform> <arch>", `engine` the browser asked for, `visited` the URL the run opened. */
-export function unisolated({ isolated, os, engine, visited }, known = UNISOLATED) {
+export function unisolated({ isolated, os, engine, visited }: { isolated: boolean; os: string; engine: string; visited: string }, known: Record<string, string> = UNISOLATED) {
   if (isolated) return null;
   if (new URL(visited).searchParams.get("coi") === "off") return null;
   if (Object.hasOwn(known, `${os} ${engine}`)) return null;

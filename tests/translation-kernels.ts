@@ -16,7 +16,7 @@ import { placeKernels, treeOf } from "./tree.ts";
 
 const root = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const home = path.join(os.homedir(), "GitHub", "bergamot-vs-shisa");
-const folders = [root, ...(process.env.MARIAN_FILES ?? "").split(path.delimiter).filter(Boolean).map((folder) => path.resolve(folder)), home]
+const folders = [root, ...(process.env.MARIAN_FILES ?? "").split(path.delimiter).filter(Boolean).map((folder: string) => path.resolve(folder)), home]
   .filter((folder) => fs.existsSync(folder));
 const env = Object.fromEntries(["MARIAN_FILES", "SENTENCES"].filter((name) => process.env[name]).map((name) => [name, process.env[name]]));
 
@@ -32,7 +32,7 @@ for (const folder of folders) {
 pyodide.globals.set("check", path.join(root, "tests", "translation_check.py"));
 const given = process.argv.slice(2);
 const numpy = given.includes("--numpy");
-pyodide.globals.set("given", pyodide.toPy([...(numpy ? [] : ["--kernels"]), ...given.filter((arg) => arg !== "--numpy")]));
+pyodide.globals.set("given", pyodide.toPy([...(numpy ? [] : ["--kernels"]), ...given.filter((arg: string) => arg !== "--numpy")]));
 const code = pyodide.runPython(`
 import os, runpy, sys
 os.environ["TRANSLATION_KERNELS"] = os.path.abspath("simdkernel.so")

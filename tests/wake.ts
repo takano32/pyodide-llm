@@ -9,33 +9,33 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // a document whose visibility the test sets; a navigator whose lock is granted, refused, or absent
 function page({ lock = "granted", visible = true } = {}) {
-  const listeners = new Set();
+  const listeners = new Set<() => void>();
   const document = {
     visibilityState: visible ? "visible" : "hidden",
-    addEventListener: (type, f) => type === "visibilitychange" && listeners.add(f),
+    addEventListener: (type: string, f: () => void) => { if (type === "visibilitychange") listeners.add(f); },
   };
   let t = 0;
-  const asked = [], released = [];
-  const request = async (type) => {
+  const asked: string[] = [], released: unknown[] = [];
+  const request = async (type: string) => {
     asked.push(type);
     if (lock === "refused") throw new DOMException("not allowed", "NotAllowedError");
-    const sentinel = { released: false, on: [], addEventListener: (e, f) => e === "release" && sentinel.on.push(f),
+    const sentinel = { released: false, on: [] as (() => void)[], addEventListener: (e: string, f: () => void) => { if (e === "release") sentinel.on.push(f); },
                        release: async () => { sentinel.released = true; released.push(sentinel); sentinel.on.forEach((f) => f()); } };
     return sentinel;
   };
   const navigator = lock === "none" ? {} : { wakeLock: { request } };
-  const show = (state) => {
+  const show = (state: string) => {
     document.visibilityState = state;
     // the browser lets the lock go when the page is hidden (and says so)
     listeners.forEach((f) => f());
   };
-  return { document, navigator, asked, released, show, now: () => t, pass: (ms) => (t += ms) };
+  return { document, navigator, asked, released, show, now: () => t, pass: (ms: number) => (t += ms) };
 }
 
 // never hidden: a lock asked once, let go at the end, and no line
 {
   const p = page();
-  const awake = wakeKeeper(p);
+  const awake = wakeKeeper(p as Parameters<typeof wakeKeeper>[0]);
   awake.start();
   await settle();
   assert.deepEqual(p.asked, ["screen"]);
@@ -51,7 +51,7 @@ function page({ lock = "granted", visible = true } = {}) {
 // hidden 12.4 s in the middle: counted, asked again once shown, and the line says 12 s
 {
   const p = page();
-  const awake = wakeKeeper(p);
+  const awake = wakeKeeper(p as Parameters<typeof wakeKeeper>[0]);
   awake.start();
   await settle();
   p.pass(5000);
@@ -87,7 +87,7 @@ function page({ lock = "granted", visible = true } = {}) {
 // started while hidden: counted from the start, no lock asked until shown
 {
   const p = page({ visible: false });
-  const awake = wakeKeeper(p);
+  const awake = wakeKeeper(p as Parameters<typeof wakeKeeper>[0]);
   awake.start();
   await settle();
   assert.equal(p.asked.length, 0, "a hidden page does not ask");
@@ -102,7 +102,7 @@ function page({ lock = "granted", visible = true } = {}) {
 // no wake lock in this browser, and a lock refused: the count goes on all the same, and nothing throws
 for (const lock of ["none", "refused"]) {
   const p = page({ lock });
-  const awake = wakeKeeper(p);
+  const awake = wakeKeeper(p as Parameters<typeof wakeKeeper>[0]);
   awake.start();
   await settle();
   assert.ok(!awake.held(), lock);
@@ -118,7 +118,7 @@ for (const lock of ["none", "refused"]) {
 // a run that ends before the browser answers lets the late lock go
 {
   const p = page();
-  const awake = wakeKeeper(p);
+  const awake = wakeKeeper(p as Parameters<typeof wakeKeeper>[0]);
   awake.start();
   awake.stop();
   await settle();

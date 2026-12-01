@@ -15,15 +15,15 @@ import { runtime } from "./tree.ts";
 const WINDOWS = ["worker.ts", "gpu.ts", "benchmark/gpu.ts"];
 
 /** The awaits at a module's top level before its receiver is set ({ line, what }), or throws where it sets none */
-export function awaitedBefore(text, name) {
+export function awaitedBefore(text: string, name: string) {
   const { program } = parse(text, { sourceType: "module", plugins: ["typescript"] });
-  const sets = (node) => node.type === "ExpressionStatement" && node.expression.type === "AssignmentExpression" &&
+  const sets = (node: any) => node.type === "ExpressionStatement" && node.expression.type === "AssignmentExpression" &&
     ((node.expression.left.type === "Identifier" && node.expression.left.name === "onmessage") ||
      (node.expression.left.type === "MemberExpression" && node.expression.left.object.name === "self" && node.expression.left.property.name === "onmessage"));
   const at = program.body.findIndex(sets);
   if (at < 0) throw new Error(`${name} sets no onmessage at its top level`);
-  const found = [];
-  const walk = (node) => {
+  const found: { line: number; what: string }[] = [];
+  const walk = (node: any) => {
     if (!node || typeof node.type !== "string") return;
     // (a function's body runs when it is called, not as the module loads)
     if (/Function|Method|ClassBody/.test(node.type)) return;
@@ -38,7 +38,7 @@ export function awaitedBefore(text, name) {
 }
 
 // the rule on made-up windows
-const made = (head) => `${head}\nfunction later() { return (async () => { await 1; })(); }\nonmessage = ({ data }) => later(data);\nawait 2;\n`;
+const made = (head: string) => `${head}\nfunction later() { return (async () => { await 1; })(); }\nonmessage = ({ data }) => later(data);\nawait 2;\n`;
 assert.deepEqual(awaitedBefore(made("const a = 1;"), "made"), [], "an await inside a function, or after the receiver, is none");
 assert.deepEqual(awaitedBefore(made("await null;"), "made").map(({ line }) => line), [1], "a top-level await before the receiver");
 assert.deepEqual(awaitedBefore(made("const b = [await null];"), "made").length, 1, "one inside an expression of a declaration");

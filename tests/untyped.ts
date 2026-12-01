@@ -12,16 +12,16 @@ import module from "node:module";
 
 // (T584: Bun runs the tools too, the owner's choice of 2026-10-25; its node:module has no stripTypeScriptTypes)
 const amaro = module.stripTypeScriptTypes ? null : await import("amaro");
-const blanked = (text) => (amaro ? amaro.transformSync(text, { mode: "strip-only" }).code : module.stripTypeScriptTypes(text, { mode: "strip" }));
+const blanked = (text: string): string => (amaro ? amaro.transformSync(text, { mode: "strip-only" }).code : module.stripTypeScriptTypes(text, { mode: "strip" }));
 export { blanked };
 
-export const typed = (name) => /\.ts$/.test(name) && !/\.d\.ts$/.test(name);
+export const typed = (name: string) => /\.ts$/.test(name) && !/\.d\.ts$/.test(name);
 
-export function untyped(text, name) {
+export function untyped(text: string, name: string) {
   if (!typed(name)) return text;
   // (stripTypeScriptTypes says once a process that it is experimental: the tools' output is read by people and by tests)
   const emit = process.emitWarning;
-  process.emitWarning = (warning, ...rest) => (/stripTypeScriptTypes/.test(String(warning?.message ?? warning)) ? undefined : emit.call(process, warning, ...rest));
+  process.emitWarning = (warning: any, ...rest: unknown[]) => (/stripTypeScriptTypes/.test(String(warning?.message ?? warning)) ? undefined : emit.call(process, warning, ...rest));
   try {
     const out = blanked(text);
     if (out.length !== text.length) throw new Error(`${name}: blanking its types changed its length (${text.length} to ${out.length})`);

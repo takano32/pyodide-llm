@@ -36,9 +36,9 @@ import { blanked as stripTypeScriptTypes } from "./untyped.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // [the page, the folder of its script's modules]
-const PAGES = [["src/pages/index.astro", "src/page"], ["src/pages/benchmark.astro", "src/benchmark"]];
+const PAGES: [string, string][] = [["src/pages/index.astro", "src/page"], ["src/pages/benchmark.astro", "src/benchmark"]];
 // T378.5: the owners of what a page's script holds, and all they may use without declaring it (nothing of a page)
-export const OWNERS = { "src/page": ["model.ts", "answer.ts"], "src/benchmark": ["running.ts"] };
+export const OWNERS: Record<string, string[]> = { "src/page": ["model.ts", "answer.ts"], "src/benchmark": ["running.ts"] };
 const OWNERS_GLOBALS = new Set("Boolean Math undefined".split(" "));
 
 // what a page has without declaring it, as far as these files use it (__BUILD__: astro.config.mjs defines it)
@@ -49,18 +49,32 @@ const GLOBALS = new Set(("AbortSignal Array Boolean Error Event JSON Map Math Na
   // (T480.1: the page-memory section's, src/benchmark/page-memory.ts)
   "Date Symbol decodeURIComponent").split(" "));
 
+type PageFileInfo = {
+  text: string;
+  code: string;
+  imports: { from: string; names: string[] }[];
+  exported: string[];
+};
+
+type NamesInfo = {
+  free: Set<string>;
+  imported: string[];
+  inner: Set<string>;
+  kinds: Map<string, string>;
+};
+
 /** The page's own script: what is between <script> and </script>, which Astro reads as a TypeScript module. */
-export function scriptOf(text, PAGE = PAGES[0][0]) {
+export function scriptOf(text: string, PAGE = PAGES[0][0]) {
   const found = /<script>\n([\s\S]*?)<\/script>/.exec(text);
-  assert.ok(found && text.split("<script").length === 2, `${PAGE} has one <script>, without attributes`);
+  if (!found || text.split("<script").length !== 2) throw new Error(`${PAGE} has one <script>, without attributes`);
   return found[1];
 }
 
 /** name (a path from the root) → { text, code (the types taken off, the imports kept), imports: [{ from, names }] } */
-export function pageSources([PAGE, FOLDER] = PAGES[0]) {
-  const files = new Map();
+export function pageSources([PAGE, FOLDER]: [string, string] = PAGES[0]) {
+  const files = new Map<string, PageFileInfo>();
   const folder = path.join(root, FOLDER);
-  const names = [PAGE, ...(fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort().map((file) => `${FOLDER}/${file}`) : [])];
+  const names = [PAGE, ...(fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((e: { isFile: () => boolean; name: string }) => e.isFile()).map((e: { isFile: () => boolean; name: string }) => e.name).sort().map((file: string) => `${FOLDER}/${file}`) : [])];
   for (const name of names) {
     if (name !== PAGE) assert.ok(name.endsWith(".ts"), `${name}: the modules of the page are .ts files`);
     const whole = fs.readFileSync(path.join(root, name), "utf8");
@@ -71,13 +85,26 @@ export function pageSources([PAGE, FOLDER] = PAGES[0]) {
       assert.ok(statement.specifiers.every((specifier) => specifier.type === "ImportSpecifier") || !statement.specifiers.length,
         `${name}: this check knows \`import { a } from\` and \`import "…"\``);
       assert.ok(/^\.\.?\//.test(statement.source.value), `${name} imports ${statement.source.value}: this check knows the files of src/`);
-      return { from: path.posix.join(path.posix.dirname(name), statement.source.value), names: statement.specifiers.map((specifier) => specifier.imported.name) };
+      return {
+        from: path.posix.join(path.posix.dirname(name), statement.source.value),
+        names: statement.specifiers.map((specifier) => {
+          if (specifier.type !== "ImportSpecifier") throw new Error(`${name}: expected ImportSpecifier`);
+          return specifier.imported.type === "Identifier" ? specifier.imported.name : specifier.imported.value;
+        }),
+      };
     });
     // (the names a file exports: `export const`, `export let`, `export function`)
     const exported = program.body.filter((statement) => statement.type === "ExportNamedDeclaration").flatMap((statement) => {
-      assert.ok(statement.declaration, `${name}: this check knows \`export const\`, \`export let\` and \`export function\``);
-      return statement.declaration.type === "VariableDeclaration" ? statement.declaration.declarations.map((d) => (assert.equal(d.id.type, "Identifier"), d.id.name))
-        : [statement.declaration.id.name];
+      const decl = statement.declaration;
+      if (!decl) throw new Error(`${name}: this check knows \`export const\`, \`export let\` and \`export function\``);
+      if (decl.type === "VariableDeclaration") {
+        return decl.declarations.map((d) => {
+          if (d.id.type !== "Identifier") throw new Error(`${name}: expected Identifier`);
+          return d.id.name;
+        });
+      }
+      if (!("id" in decl) || !decl.id || decl.id.type !== "Identifier") throw new Error(`${name}: unexpected export declaration`);
+      return [decl.id.name];
     });
     assert.ok(!program.body.some((statement) => /^Export(Default|All)/.test(statement.type)), `${name}: an export this check does not know`);
     files.set(name, { text, code, imports, exported });
@@ -86,7 +113,7 @@ export function pageSources([PAGE, FOLDER] = PAGES[0]) {
 }
 
 /** A module's text with its types blanked and nothing else changed (Node's own way with a .ts file). */
-function written(text) {
+function written(text: string): string {
   const { emitWarning } = process;
   process.emitWarning = () => {};  // (the function is experimental in Node, and says so every time)
   try {
@@ -103,9 +130,9 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
   // ---- 1. the names
   let count = 0;
   for (const [name, { code }] of files) {
-    const { free } = namesOf(code);
+    const { free } = namesOf(code) as NamesInfo;
     const unknown = [...free].filter((used) => !GLOBALS.has(used));
-    const whose = (used) => [...files].filter(([, other]) => other.exported.includes(used)).map(([other]) => other);
+    const whose = (used: string) => [...files].filter(([, other]) => other.exported.includes(used)).map(([other]) => other);
     assert.deepEqual(unknown, [], `${name} uses ${unknown.map((used) => `${used}${whose(used).length ? ` (exported by ${whose(used)}: not imported)` : ""}`).join(", ")}, ` +
       "which it neither declares nor imports: a ReferenceError in a browser");
     count += free.size;
@@ -113,12 +140,12 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
   console.log(`page-modules-check: ${PAGE}: ${files.size} file${files.size > 1 ? "s" : ""} of the page's script use ${count} names of a page's globals, and nothing they do not declare or import`);
 
   // ---- 2. no ring, and the script reaches every file
-  const reached = new Set(), open = [];
-  (function visit(name) {
+  const reached = new Set<string>(), open: string[] = [];
+  (function visit(name: string) {
     assert.ok(!open.includes(name), `the imports go round: ${[...open.slice(open.indexOf(name)), name].join(" → ")}`);
     if (reached.has(name) || !files.has(name)) return;
     open.push(name);
-    for (const { from } of files.get(name).imports) visit(from);
+    for (const { from } of files.get(name)!.imports) visit(from);
     open.pop();
     reached.add(name);
   })(PAGE);
@@ -128,14 +155,14 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
   // ---- 3. T378.5: what the parts hold has owners
   // (the types off by Node itself, which leaves every name as it is written: esbuild gives a local that hides an
   // import another name (model2), and the line that reads the wrong one would pass)
-  const names = new Map([...files].map(([name, { text }]) => [name, namesOf(written(text))]));
+  const names = new Map<string, NamesInfo>([...files].map(([name, { text }]) => [name, namesOf(written(text)) as NamesInfo]));
   let taken = 0;
   for (const [name, { imported, inner }] of names) {
     const hidden = imported.filter((one) => inner.has(one));
     assert.deepEqual(hidden, [], `${name} declares ${hidden.join(", ")} inside a function, and imports the same name: the lines below read the local one`);
     taken += imported.length;
   }
-  const declaredBy = new Map();
+  const declaredBy = new Map<string, string>();
   for (const [name, { kinds }] of names) {
     for (const [declared, kind] of kinds) {
       if (kind === "import") continue;
@@ -145,34 +172,38 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
   }
   assert.ok(!files.has(`${FOLDER}/state.ts`) && !declaredBy.has("page"), `${FOLDER}/: the one object the parts shared is back (state.ts, \`page\`): what they hold has owners (${OWNERS[FOLDER].join(", ")})`);
   // (a `page.<name>` left anywhere is a name used and not declared: 1. above says it)
-  const lets = [];
+  const lets: string[] = [];
   for (const owner of OWNERS[FOLDER]) {
     const name = `${FOLDER}/${owner}`;
     assert.ok(names.has(name), `${name}, an owner of the page's state, is not there`);
-    const { free, kinds } = names.get(name);
+    const { free, kinds } = names.get(name)!;
     const reads = [...free].filter((used) => !OWNERS_GLOBALS.has(used));
     assert.deepEqual(reads, [], `${name} uses ${reads.join(", ")}: an owner of the page's state reads nothing of a page (Node imports it as it is)`);
     const own = [...kinds].filter(([, kind]) => kind === "let").map(([declared]) => declared);
     assert.ok(own.length > 0, `${name} declares no variable: it owns nothing`);
     // (and it takes nothing from a module that reads a page as it loads: its imports are ../models.ts's at most)
-    for (const { from } of files.get(name).imports) assert.ok(!from.startsWith(`${FOLDER}/`), `${name} imports ${from}: an owner imports no other part of the page's script`);
+    for (const { from } of files.get(name)!.imports) assert.ok(!from.startsWith(`${FOLDER}/`), `${name} imports ${from}: an owner imports no other part of the page's script`);
     lets.push(...own.map((declared) => `${owner}: ${declared}`));
   }
   // every function of an owner is called by another part of the script: an event nobody says is a state that stays as
   // it was, without a word (the worker's ready that no becameReady() follows is a page whose button never comes on)
-  const calledIn = (code) => {
-    const found = new Set();
-    (function visit(node) {
+  const calledIn = (code: string) => {
+    const found = new Set<string>();
+    (function visit(node: unknown) {
       if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return node.forEach(visit);
-      if (node.type === "CallExpression" && node.callee.type === "Identifier") found.add(node.callee.name);
-      for (const key of Object.keys(node)) if (key !== "loc") visit(node[key]);
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      const rec = node as Record<string, unknown>;
+      if (rec.type === "CallExpression" && rec.callee && typeof rec.callee === "object") {
+        const callee = rec.callee as Record<string, unknown>;
+        if (callee.type === "Identifier" && typeof callee.name === "string") found.add(callee.name);
+      }
+      for (const key of Object.keys(rec)) if (key !== "loc") visit(rec[key]);
     })(parse(code, { sourceType: "module" }).program);
     return found;
   };
   const owners = OWNERS[FOLDER].map((owner) => `${FOLDER}/${owner}`);
   const called = new Set([...files].filter(([name]) => !owners.includes(name)).flatMap(([, { text }]) => [...calledIn(written(text))]));
-  const events = owners.flatMap((name) => [...names.get(name).kinds].filter(([, kind]) => kind !== "let" && kind !== "import").map(([declared]) => declared));
+  const events = owners.flatMap((name) => [...names.get(name)!.kinds].filter(([, kind]) => kind !== "let" && kind !== "import").map(([declared]) => declared));
   assert.deepEqual(events.filter((event) => !called.has(event)), [], `functions of ${OWNERS[FOLDER].join(", ")} that no other part of the script calls`);
   // (the model page: what the visit opens with is said before any other part reads the model as it loads)
   const order = [...reached];

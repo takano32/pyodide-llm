@@ -65,7 +65,7 @@ const PACK = `
 fn pack2x16float_rounded(v: vec2<f32>) -> u32 { return rounded16(v.x) | (rounded16(v.y) << 16u); }`;
 
 /** The text of a shader as a device of this kind is given it (how: see above). */
-export function rounded(code, how) {
+export function rounded(code: string, how: string) {
   if (!how || how === "nearest") return code;
   if (!["toward-zero", "away", "everything"].includes(how)) throw new Error(`unknown rounding ${how}`);
   const packs = /\bpack2x16float\(/.test(code), tiles = how === "everything" && /\balias shmem_t\b/.test(code);
@@ -80,23 +80,23 @@ export function rounded(code, how) {
 }
 
 /** A GPU (navigator.gpu) whose devices are given the shaders rounded by how. */
-export function roundedGpu(gpu, how) {
+export function roundedGpu(gpu: any, how: string) {
   if (!how || how === "nearest") return gpu;
   rounded("", how);  // (a name that is not one stops here)
-  const own = (target, key) => {
+  const own = (target: object, key: PropertyKey) => {
     const value = Reflect.get(target, key);
     return typeof value === "function" ? value.bind(target) : value;
   };
-  const device = (real) => {
+  const device = (real: any) => {
     const make = real.createShaderModule.bind(real);
-    real.createShaderModule = (descriptor) => make({ ...descriptor, code: rounded(descriptor.code, how) });
+    real.createShaderModule = (descriptor: { code: string; [k: string]: unknown }) => make({ ...descriptor, code: rounded(descriptor.code, how) });
     return real;
   };
-  const adapter = (real) => new Proxy(real, {
-    get: (target, key) => (key === "requestDevice" ? async (...args) => device(await target.requestDevice(...args)) : own(target, key)),
+  const adapter = (real: any) => new Proxy(real, {
+    get: (target, key) => (key === "requestDevice" ? async (...args: unknown[]) => device(await target.requestDevice(...args)) : own(target, key)),
   });
   return new Proxy(gpu, {
-    get: (target, key) => (key === "requestAdapter" ? async (...args) => {
+    get: (target, key) => (key === "requestAdapter" ? async (...args: unknown[]) => {
       const found = await target.requestAdapter(...args);
       return found && adapter(found);
     } : own(target, key)),

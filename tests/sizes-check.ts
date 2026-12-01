@@ -23,14 +23,14 @@ const { gpuBytes, layerWeightsOf, gpuOnlyUnfit, aloneFactsUnfit, gpuWeightBytes 
 const { PACKED, BATCH, weightBytes } = await import(runtimeUrl("jobs.js"));
 const { LAYER_KINDS } = await import(runtimeUrl("forward/kinds.js"));
 
-const align = (n) => Math.ceil(n / 64) * 64;
+const align = (n: number) => Math.ceil(n / 64) * 64;
 // [dim, hidden, layers, heads, kvHeads, vocab, seqLen]
 const HEADER = [64, 192, 6, 4, 2, 1000, 128];
 
 // ---- the architectures
 {
   assert.ok(["llama", "gpt2", "neox", "qwen35", "lfm2"].every((name) => Object.hasOwn(ARCHITECTURES, name)));
-  for (const [name, line] of Object.entries(ARCHITECTURES)) {
+  for (const [name, line] of Object.entries<Record<string, unknown>>(ARCHITECTURES)) {
     assert.deepEqual(Object.keys(line).sort(), ["activation", "gate", "gatedFfn", "headGate", "layerNorm", "local", "positions", "rope"], name);
     assert.equal(architectureOf(name), line);
   }
@@ -41,9 +41,16 @@ const HEADER = [64, 192, 6, 4, 2, 1000, 128];
 // ---- stand-ins: two kinds of layers written here. "plain" attends and caches (as the product's attention: the kind of
 // a layer that no kind says is its own); "echo" keeps a state, says which layers of a form are its own by a key of its
 // own, has a width of its own, an array apart from the frame and two things it keeps
-const asked = [];
-const plain = { frame: (sizes) => { asked.push(["plain", sizes]); return { arrays: sizes.gate ? [["gate", 40]] : [], apart: [["scores", 1000]] }; }, cached: (sizes, form, layers) => ({ widths: layers.map(() => sizes.widths.kv), windows: layers.map(() => 0) }), make() {} };
-const echo = {
+const asked: [string, any][] = [];
+const plain = { frame: (sizes: any) => { asked.push(["plain", sizes]); return { arrays: sizes.gate ? [["gate", 40]] : [], apart: [["scores", 1000]] }; }, cached: (sizes: any, _form: any, layers: any[]) => ({ widths: layers.map(() => sizes.widths.kv), windows: layers.map(() => 0) }), make() {} };
+const echo: {
+  layers: (form: { echo?: { every: number; wide: number } }, count: number) => boolean[] | null;
+  widths: (form: { echo?: { every: number; wide: number } }) => Record<string, unknown>;
+  frame: (sizes: any) => { arrays: [string, number][]; apart: [string, number][]; widest: number };
+  state?: (sizes: any, count: number) => number[];
+  cached?: (sizes: any, form: any, layers: any[]) => { widths: number[]; windows: number[] };
+  make(): void;
+} = {
   layers: ({ echo: numbers }, count) => (numbers ? Array.from({ length: count }, (_, l) => l % numbers.every === 0) : null),
   widths: ({ echo: numbers }) => (numbers ? { echo: { wide: numbers.wide } } : {}),
   frame: (sizes) => { asked.push(["echo", sizes]); return { arrays: [["heard", sizes.widths.echo.wide * 4]], apart: [["far", 300]], widest: sizes.widths.echo.wide }; },
@@ -63,9 +70,9 @@ const KINDS = { attention: plain, echo };
   assert.equal(some.numbers, form, "the kinds' numbers are the form's, under their names");
   assert.deepEqual(kindsHad(some, KINDS), [{ kind: "attention", count: 4 }, { kind: "echo", count: 2 }], "the kinds a model has, in the table's order");
   assert.deepEqual(kindsHad(none, KINDS), [{ kind: "attention", count: 6 }], "and not a kind it has no layer of");
-  assert.deepEqual(kindsHad(some, { echo, attention: plain }).map(({ kind }) => kind), ["echo", "attention"], "(the table's order, not the layers')");
+  assert.deepEqual(kindsHad(some, { echo, attention: plain }).map(({ kind }: { kind: string }) => kind), ["echo", "attention"], "(the table's order, not the layers')");
   // two kinds that both say a layer is theirs: the first of the table has it
-  const twice = sizesOfForm(HEADER, form, { attention: plain, first: { ...echo, layers: (_, count) => Array(count).fill(true) }, echo });
+  const twice = sizesOfForm(HEADER, form, { attention: plain, first: { ...echo, layers: (_: unknown, count: number) => Array(count).fill(true) }, echo });
   assert.deepEqual(twice.kinds, Array(6).fill("first"));
   // the gate is the architecture's line, nothing of the form's
   assert.deepEqual(["llama", "gpt2", "neox", "qwen35", "lfm2", undefined, "no such"].map((arch) => sizesOfForm(HEADER, { arch }, KINDS).gate), [false, false, false, true, false, false, false]);
@@ -83,10 +90,10 @@ const KINDS = { attention: plain, echo };
 // ---- footprint() counts what the kinds say
 {
   const options = { dtype: "float32" };
-  const count = (form, kinds = KINDS) => footprint(HEADER, 1e6, { ...options, ...form }, kinds);
+  const count = (form: Record<string, unknown>, kinds: Record<string, unknown> = KINDS) => footprint(HEADER, 1e6, { ...options, ...form }, kinds);
   const [dim, hidden, layers, heads, kvHeads, vocab, seqLen] = HEADER, kv = kvHeads * (dim / heads);
   // every layer attends: a megabyte, BATCH frames and what is apart, the logits, and the keys and values of every layer
-  const frame = (q, read, extra) => [dim, Math.max(dim, q, read), dim, q, kv, kv, dim, hidden, hidden].reduce((sum, n) => sum + align(n * 4), 0) +
+  const frame = (q: number, read: number, extra: number) => [dim, Math.max(dim, q, read), dim, q, kv, kv, dim, hidden, hidden].reduce((sum, n) => sum + align(n * 4), 0) +
     align(Math.max(dim, hidden, q, read)) + align(Math.ceil(Math.max(dim, hidden, q, read) / 32) * 4) + extra;
   asked.length = 0;
   assert.equal(count({}), 2 ** 20 + BATCH * (frame(dim, 0, 0) + align(1000)) + vocab * 4 + seqLen * layers * 2 * kv * 4);
@@ -105,7 +112,7 @@ const KINDS = { attention: plain, echo };
   assert.equal(count(form, { attention: plain, echo: { ...echo, cached: plain.cached } }), count(form) + seqLen * 2 * 2 * kv * 4, "keys and values for the layers of a kind that caches them");
   // T641.6: each layer where its kind says it keeps them: of its own width (none: it keeps none), and the ring of its
   // window's positions where the context is long enough (ringPositions(): 2 * (24 + BATCH) of 128 here)
-  const placed = (widths, windows) => ({ attention: plain, echo: { ...echo, cached: (sizes, form, layers) => ({ widths: layers.map((_, at) => widths[at]), windows: layers.map((_, at) => windows[at]) }) } });
+  const placed = (widths: number[], windows: number[]) => ({ attention: plain, echo: { ...echo, cached: (_sizes: unknown, _form: unknown, layers: unknown[]) => ({ widths: layers.map((_, at) => widths[at]), windows: layers.map((_, at) => windows[at]) }) } });
   assert.equal(count(form, placed([3 * kv, 0], [0, 0])), count(form) + seqLen * 2 * 3 * kv * 4, "a layer's own width, and none for one that keeps none");
   assert.equal(count(form, placed([kv, kv], [24, 64 - BATCH])), count(form) + (2 * (24 + BATCH) + seqLen) * 2 * kv * 4, "a ring where it is shorter than the context");
   assert.equal(count({ ...form, direct: true }, placed([kv, kv], [24, 64 - BATCH])), count({ ...form, direct: true }), "(none on the GPU alone)");
@@ -119,8 +126,8 @@ const KINDS = { attention: plain, echo };
 // ---- footprint() reads the packing's line and the architecture's
 {
   const size = 36e6, wide = [1024, 4096, 4, 16, 16, 32000, 256], [dim, , , , , vocab, seqLen] = wide, headSize = 64;
-  for (const [dtype, packing] of Object.entries(PACKED)) {
-    const of = (more) => footprint(wide, size, { dtype, outliers: 0, ...more });
+  for (const [dtype, packing] of Object.entries<any>(PACKED)) {
+    const of = (more: Record<string, unknown>) => footprint(wide, size, { dtype, outliers: 0, ...more });
     // the weights of a file are its bytes by the bytes of a weight; relaxed SIMD's corrections are four bytes a group
     // where the packing's relaxed kernel takes them, and nothing where it does not
     const weights = size / weightBytes(packing);
@@ -140,7 +147,7 @@ const KINDS = { attention: plain, echo };
   // RoPE tables Python makes of any file of a model without RoPE, and of a packed file of one with it; and (T261) the
   // two tables of the local layers, which no file has, of an architecture that may have such layers, where the options
   // say the model has (T510: none of one without; a window as long as the context, so that no ring changes the keys)
-  const lines = Object.entries(ARCHITECTURES).filter(([, { gate }]) => !gate);
+  const lines = Object.entries<any>(ARCHITECTURES).filter(([, { gate }]) => !gate);
   for (const [arch, { positions, rope, local }] of lines) {
     const more = local ? seqLen * headSize * 4 : 0, said = local ? { local: { layers: [0], window: seqLen } } : {};
     const float = footprint(wide, size, { dtype: "float32", arch, ...said }) - footprint(wide, size, { dtype: "float32" });
@@ -170,7 +177,7 @@ const KINDS = { attention: plain, echo };
   const header = [2048, 8192, 16, 32, 8, 128256, 4096], [dim, hidden, layers] = header;
   // (T271.4: and the gate of the attention's output, a matrix as wide as q, where the architecture has one; T344: or a
   // row a head, a Spark-X2.5's)
-  for (const [arch, { gatedFfn, gate, headGate, positions }] of Object.entries(ARCHITECTURES)) {
+  for (const [arch, { gatedFfn, gate, headGate, positions }] of Object.entries<any>(ARCHITECTURES)) {
     const matrices = 2 * dim * dim + 2 * (dim / 4) * dim + (gatedFfn ? 3 : 2) * hidden * dim + (!gate ? 0 : headGate ? header[3] * dim : dim * dim);
     assert.equal(layerWeightsOf(header, { arch }), layers * matrices, `${arch}: the weights of a layer's matrices, ${gatedFfn ? "three" : "two"} of the FFN`);
     for (const dtype of ["int8", "int6", "ternary"]) {
@@ -203,7 +210,7 @@ const KINDS = { attention: plain, echo };
   // own, the first of them in aloneFactsUnfit()'s order (said to nobody but the tests: the worker reads yes or no)
   const STATE = "layers that keep a state are not on the GPU yet",
     ACTIVATION = "a gate of the FFN that is neither SiLU's nor GELU's is not on the GPU alone";
-  for (const [arch, { activation }] of Object.entries(ARCHITECTURES)) {
+  for (const [arch, { activation }] of Object.entries<any>(ARCHITECTURES)) {
     const said = gpuOnlyUnfit(header, "int8", { arch }, adapter);
     assert.equal(said, !["silu", "gelu", "gelu_erf"].includes(activation) ? ACTIVATION : null, `${arch}: ${said}`);
   }
@@ -226,7 +233,7 @@ const KINDS = { attention: plain, echo };
   // (T261: an activation nobody named, or none, is neither a SiLU's nor a GELU's; T334.3: a GELU and local layers are the
   // GPU alone's; T344: the exact GELU too, and a BitNet's squared ReLU not)
   for (const [fact, value, reason] of [["stateful", true, STATE], ["positions", true, null], ["gatedFfn", false, null], ["layerNorm", true, null],
-    ["activation", "gelu", null], ["activation", "gelu_erf", null], ["activation", "relu2", ACTIVATION], ["activation", "relu", ACTIVATION], ["activation", undefined, ACTIVATION], ["local", true, null]]) {
+    ["activation", "gelu", null], ["activation", "gelu_erf", null], ["activation", "relu2", ACTIVATION], ["activation", "relu", ACTIVATION], ["activation", undefined, ACTIVATION], ["local", true, null]] as [string, unknown, string | null][]) {
     assert.equal(aloneFactsUnfit({ ...LLAMAS, [fact]: value }), reason, `a model that is a Llama but for ${fact} = ${value}`);
   }
   // (the order: the first of them that holds)
@@ -284,12 +291,12 @@ const KINDS = { attention: plain, echo };
   // by the packing's line: whether a model of it may be there alone, and what its shaders need of the browser
   const lacking = { ...adapter, packed: false };
   // (a packing the GPU does not hold at all, gpu: null, stays on the CPU as well)
-  for (const [dtype, { gpu }] of Object.entries(PACKED)) {
+  for (const [dtype, { gpu }] of Object.entries<any>(PACKED)) {
     assert.equal(gpuOnlyUnfit(header, dtype, {}, adapter), gpu?.alone ? null : `${dtype} weights stay on the CPU`);
     assert.equal(gpuOnlyUnfit(header, dtype, {}, lacking), !gpu?.alone ? `${dtype} weights stay on the CPU`
       : gpu.dot ? `${dtype} weights need the packed int8 dot product of WGSL, which this browser lacks` : null);
   }
-  assert.ok(Object.values(PACKED).some(({ gpu }) => !gpu?.alone) && Object.values(PACKED).some(({ gpu }) => gpu?.dot), "(the table has a packing that stays on the CPU and one that needs the dot)");
+  assert.ok(Object.values<any>(PACKED).some(({ gpu }) => !gpu?.alone) && Object.values<any>(PACKED).some(({ gpu }) => gpu?.dot), "(the table has a packing that stays on the CPU and one that needs the dot)");
   for (const dtype of ["float32", "float16", "made-up"]) assert.equal(gpuOnlyUnfit(header, dtype, {}, adapter), `${dtype} weights stay on the CPU`);
   assert.deepEqual([gpuOnlyUnfit(header, "int8", {}, null), gpuOnlyUnfit(header, "int8", {}, { ...adapter, fallback: true }), gpuOnlyUnfit(header, "int8", {}, { ...adapter, fallback: true }, { fallback: true })],
     ["no GPU adapter here", "a fallback adapter: the CPU in the GPU's place", null]);
@@ -326,7 +333,7 @@ const KINDS = { attention: plain, echo };
   const LINEAR = { every: 4, key_heads: 16, value_heads: 48, key_dim: 128, value_dim: 128, conv: 4 };
   for (const [name, header, form, bytes, wide] of [["1.7B", [2048, 6144, 28, 16, 8, 151936, 4096], { qk_norm: true, head_dim: 128 }, 242434076, false],
     ["8B", [4096, 12288, 36, 32, 8, -151936, 4096], { qk_norm: true, head_dim: 128 }, 1153011740, false],
-    ["27B", [5120, 17408, 64, 24, 4, -248320, 4096], { arch: "qwen35", head_dim: 256, linear: LINEAR }, 3883513884, true]]) {
+    ["27B", [5120, 17408, 64, 24, 4, -248320, 4096], { arch: "qwen35", head_dim: 256, linear: LINEAR }, 3883513884, true]] as [string, number[], Record<string, unknown>, number, boolean][]) {
     const options = { ...form, dtype: "binary", shared: true, halfKV: true };
     const after = footprint(header, bytes, { ...options, halfKV: keysInHalf(header, bytes, options) });
     assert.equal(needsWide(bytes, after), wide, `the 1-bit Bonsai ${name}: ${((bytes + after) / 2 ** 30).toFixed(2)} GiB with its forward pass`);

@@ -61,9 +61,9 @@ const KINDS = Object.keys(RULE.anchors);
 const trees = new Map();  // a root -> its tree: a tree is walked once a process
 
 /** every file of a tree, as its path from the root with "/" between: no link is followed, no skipped folder entered */
-function walked(root, { skip, anywhere = [] }) {
-  const files = [];
-  (function walk(folder, under) {
+function walked(root: string, { skip, anywhere = [] }: { skip: string[]; anywhere?: string[] }): string[] {
+  const files: string[] = [];
+  (function walk(folder: string, under: string) {
     const passed = under ? anywhere : [...skip, ...anywhere];  // (skip: names of the root's own folders)
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       if (entry.isDirectory()) { if (!passed.includes(entry.name)) walk(path.join(folder, entry.name), `${under}${entry.name}/`); }
@@ -76,29 +76,29 @@ function walked(root, { skip, anywhere = [] }) {
 export function treeOf(root = HERE, rule = RULE) {
   root = path.resolve(root);
   if (rule === RULE && trees.has(root)) return trees.get(root);
-  let files;
-  const tree: Record<string, unknown> & { root: string; walks: number; runtime?: Function; python?: Function; runtimeUrl?: Function; pythonFiles?: Function } = { root, walks: 0 };
+  let files: string[] | undefined;
+  const tree: Record<string, any> & { root: string; walks: number; runtime?: (name?: string, opts?: { maybe?: boolean }) => string; python?: (name?: string, opts?: { maybe?: boolean }) => string; runtimeUrl?: (name?: string, opts?: { maybe?: boolean }) => URL; pythonFiles?: (module: string) => string[] } = { root, walks: 0 };
   const looked = `looked in every folder but the root's ${rule.skip.join(", ")}${rule.anywhere?.length ? ` and any ${rule.anywhere.join(", ")}` : ""}`;
   const all = () => {
     if (!files) { files = walked(root, rule); tree.walks += 1; }
     return files;
   };
   /** the files whose path ends with name (a whole name, or the last names of a path) */
-  const ending = (...names) => all().filter((file) => names.some((name) => file === name || file.endsWith(`/${name}`))).sort();
+  const ending = (...names: string[]) => all().filter((file: string) => names.some((name: string) => file === name || file.endsWith(`/${name}`))).sort();
   /** a name as a kind may spell it (T368.1): itself, then the same with the kind's other endings */
-  const spelled = (kind, name) => {
-    const endings = rule.either?.[kind] ?? [], has = endings.find((end) => name.endsWith(end) && !name.endsWith(`.d${end}`));
-    return has ? [name, ...endings.filter((end) => end !== has).map((end) => name.slice(0, -has.length) + end)] : [name];
+  const spelled = (kind: string, name: string): string[] => {
+    const endings: string[] = rule.either?.[kind] ?? [], has = endings.find((end: string) => name.endsWith(end) && !name.endsWith(`.d${end}`));
+    return has ? [name, ...endings.filter((end: string) => end !== has).map((end: string) => name.slice(0, -has.length) + end)] : [name];
   };
-  const one = (names, what) => {
+  const one = (names: string[], what: string) => {
     const found = ending(...names);
     if (found.length > 1) throw new Error(`${root}: ${what} is in ${found.length} places: ${found.join(" and ")}`);
     if (!found.length) throw new Error(`${root}: no ${what} anywhere in the tree (${looked})`);
     return found[0];
   };
-  const folders = {};
+  const folders: Record<string, string> = {};
   // a kind's folder: where its anchor is. The built files' of a tree where nothing is built: where its Makefile builds them
-  const folder = (kind) => {
+  const folder = (kind: string) => {
     if (kind in folders) return folders[kind];
     const anchor = rule.anchors[kind];
     if (kind === "built" && !ending(...spelled(kind, anchor)).length) {
@@ -108,7 +108,7 @@ export function treeOf(root = HERE, rule = RULE) {
     }
     return (folders[kind] = path.posix.dirname(one(spelled(kind, anchor), `${anchor} (what says where the ${kind} files are)`)).replace(/^\.$/, ""));
   };
-  const at = (kind) => (name = "", { maybe = false } = {}) => {
+  const at = (kind: string) => (name = "", { maybe = false } = {}) => {
     const names = spelled(kind, name), under = names.map((spelling) => path.join(root, folder(kind), spelling));
     if (!name || maybe) return under[0];
     const there = under.filter((file) => fs.existsSync(file));
@@ -121,14 +121,14 @@ export function treeOf(root = HERE, rule = RULE) {
     return path.join(root, found[0]);
   };
   for (const kind of KINDS) tree[kind] = at(kind);
-  tree.runtimeUrl = (name = "", options) => pathToFileURL(tree.runtime(name, options));
+  tree.runtimeUrl = (name = "", options?: { maybe?: boolean }) => pathToFileURL(tree.runtime!(name, options));
   Object.defineProperty(tree, "folders", { enumerable: true, get: () => Object.fromEntries(KINDS.map((kind) => [kind, folder(kind)])) });
-  tree.pythonFiles = (module) => {
+  tree.pythonFiles = (module: string) => {
     const package_ = rule.packages[module];
     if (!package_) throw new Error(`tests/tree.json names no package of ${module}`);
-    const window = tree.python(`${module}.py`), inside = path.join(tree.python(), package_);
-    const parts = !fs.existsSync(inside) ? [] : fs.readdirSync(inside, { recursive: true })
-      .map((name) => `${package_}/${name.split(path.sep).join("/")}`).filter((name) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
+    const window = tree.python!(`${module}.py`), inside = path.join(tree.python!(), package_);
+    const parts = !fs.existsSync(inside) ? [] : (fs.readdirSync(inside, { recursive: true }) as string[])
+      .map((name: string) => `${package_}/${name.split(path.sep).join("/")}`).filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
     return [path.basename(window), ...parts];
   };
   if (rule === RULE) trees.set(root, tree);
@@ -137,7 +137,7 @@ export function treeOf(root = HERE, rule = RULE) {
 
 /** The modules' Python files of a tree into Pyodide's file system (each folder made first). `under`, where two trees'
  * files are placed side by side: the folder in Pyodide to put them in. Returns the names placed. */
-export function placePython(pyodide, tree, modules = Object.keys(RULE.packages), under = "") {
+export function placePython(pyodide: any, tree: ReturnType<typeof treeOf>, modules = Object.keys(RULE.packages), under = "") {
   const names = modules.flatMap((module) => tree.pythonFiles(module));
   for (const name of names) {
     const to = under ? `${under}/${name}` : name;
@@ -148,12 +148,12 @@ export function placePython(pyodide, tree, modules = Object.keys(RULE.packages),
 }
 
 /** The kernels Pyodide loads as side modules (ctypes), of a tree's built files, into Pyodide's file system */
-export function placeKernels(pyodide, tree, names = ["simdkernel.so"]) {
+export function placeKernels(pyodide: any, tree: ReturnType<typeof treeOf>, names = ["simdkernel.so"]) {
   for (const name of names) pyodide.FS.writeFile(name, fs.readFileSync(tree.built(name)));
 }
 
 // this tree's, by name
-const mine = (kind) => (...given) => treeOf()[kind](...given);
+const mine = (kind: string) => (...given: unknown[]) => treeOf()[kind](...given);
 export const runtime = mine("runtime"), runtimeUrl = mine("runtimeUrl"), python = mine("python"), built = mine("built"), served = mine("served");
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -164,5 +164,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`node tests/tree.ts [--root <a tree>] ${KINDS.join("|")} [<a file>]`);
     process.exit(2);
   }
-  try { console.log(treeOf(root)[kind](name)); } catch (error) { console.error(error.message); process.exit(1); }
+  try { console.log(treeOf(root)[kind](name)); } catch (error) { console.error((error as Error).message); process.exit(1); }
 }

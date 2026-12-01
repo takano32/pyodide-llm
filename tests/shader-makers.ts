@@ -22,4 +22,4 @@ export const MAKERS_APART = {
   matvecMlx4: [[64]],
 };
 /** the exports of a shaders module that make WGSL: the functions whose own text holds a shader's entry point */
-export const makersOfWgsl = (module) => Object.keys(module).filter((name) => typeof module[name] === "function" && String(module[name]).includes("@compute")).sort();
+export const makersOfWgsl = (module: Record<string, unknown>) => Object.keys(module).filter((name) => typeof module[name] === "function" && String(module[name]).includes("@compute")).sort();

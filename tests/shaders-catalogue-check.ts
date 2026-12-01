@@ -30,10 +30,10 @@ import { BLOCK_PACKINGS, MAKERS_APART, makersOfWgsl } from "./shader-makers.ts";
 
 const { ENGINE, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, deviceKey, deviceFeatures, devicePromptForms, ...window } = await import(runtimeUrl("shaders.js"));
 // (T642.16: a device's tiles by its features, as the key takes them)
-const formsOf = (device, own) => devicePromptForms(deviceFeatures(device), device.limits, own);
+const formsOf = (device: any, own: string | null) => devicePromptForms(deviceFeatures(device), device.limits, own);
 
 // ---- the order. A row: its name, and for a maker the choices it is given (what is no number), in the row's own order
-const said = ({ name, given }) => (given ? `${name}(${Object.entries(given).filter(([, value]) => typeof value !== "number").map(([key, value]) => `${key}=${value}`).join(", ")})` : name);
+const said = ({ name, given }: { name: string; given?: Record<string, unknown> }) => (given ? `${name}(${Object.entries(given).filter(([, value]) => typeof value !== "number").map(([key, value]) => `${key}=${value}`).join(", ")})` : name);
 const EITHER = [false, true];
 const BLOCK_TYPES = ["Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
 const ORDER = {
@@ -94,10 +94,10 @@ for (const [name, givens] of makers) {
   const keys = Object.keys(givens[0]);
   for (const given of givens) assert.deepEqual(Object.keys(given), keys, `${name}: every row gives it the same arguments`);
   const numbers = keys.filter((key) => typeof givens[0][key] === "number"), choices = keys.filter((key) => !numbers.includes(key));
-  for (const key of numbers) assert.deepEqual([...new Set(givens.map((given) => given[key]))], [givens[0][key]], `${name}'s ${key}: a number is the same in every row (the key walks one set of numbers)`);
-  const values = choices.map((key) => new Set(givens.map((given) => given[key])));
+  for (const key of numbers) assert.deepEqual([...new Set(givens.map((given: Record<string, unknown>) => given[key]))], [givens[0][key]], `${name}'s ${key}: a number is the same in every row (the key walks one set of numbers)`);
+  const values = choices.map((key) => new Set(givens.map((given: Record<string, unknown>) => given[key])));
   const combinations = values.reduce((count, set) => count * set.size, 1);
-  assert.equal(new Set(givens.map((given) => JSON.stringify(choices.map((key) => given[key])))).size, givens.length, `${name}: a choice twice`);
+  assert.equal(new Set(givens.map((given: Record<string, unknown>) => JSON.stringify(choices.map((key) => given[key])))).size, givens.length, `${name}: a choice twice`);
   assert.equal(givens.length, combinations, `${name}: ${givens.length} rows for ${choices.map((key, i) => `${values[i].size} of ${key}`).join(" × ")}: a combination of its choices has no row, and its text is in no key`);
   for (const [i, key] of choices.entries()) assert.ok(values[i].size > 1, `${name}'s ${key} takes one value in every row: no choice`);
 }
@@ -126,13 +126,13 @@ console.log(`shaders-catalogue-check: ${makersOfWgsl(shadersModule).length} make
 // declaration that comes back unused, or a struct dropped where it is bound, is said here. Names a piece of text
 // shared by two shaders gives both, of which one uses fewer, are listed (LEFT): taking them out is another text, and
 // every device's key.
-const LEFT = { "flashVec(subgroups=true)": ["lanes_add4"],
+const LEFT: Record<string, string[]> = { "flashVec(subgroups=true)": ["lanes_add4"],
   "flashVecReduce(subgroups=false)": ["shuffle_down", "shuffle_down4", "shuffle"], "flashVecReduce(subgroups=true)": ["shuffle_down", "shuffle_down4", "shuffle"] };
 const given = [...rows.map((row) => [said(row), row.text()]),
   // (T547.2.3: and a Q4_K model's, each with its Q4_K text)
   ...[null, "ternary", "blocks"].flatMap((own) => formsOf({ features: new Set(["shader-f16", "subgroups"]), limits: { maxComputeWorkgroupStorageSize: 1e9, maxComputeInvocationsPerWorkgroup: 1e9, maxComputeWorkgroupSizeX: 1e9 } }, own)
     .concat(formsOf({ features: new Set(), limits: { maxComputeWorkgroupStorageSize: 1e9, maxComputeInvocationsPerWorkgroup: 1e9, maxComputeWorkgroupSizeX: 1e9 } }, own))
-    .flatMap((form) => [[`the tile ${form.name}`, form.code], ...Object.entries(form.blocks ?? {}).map(([packing, code]) => [`the ${packing} text of ${form.name}`, code])]))];
+    .flatMap((form: any) => [[`the tile ${form.name}`, form.code], ...Object.entries(form.blocks ?? {}).map(([packing, code]) => [`the ${packing} text of ${form.name}`, code])]))];
 let declarations = 0;
 for (const [what, raw] of given) {
   const text = raw.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");  // (T499: both kinds of comment)
@@ -180,10 +180,10 @@ console.log(`shaders-catalogue-check: and each of their ${calls} calls is of a f
 // ternary name, and no local check said so)
 {
   const every = { features: new Set(["shader-f16", "subgroups"]), limits: { maxComputeWorkgroupStorageSize: 1e9, maxComputeInvocationsPerWorkgroup: 1e9, maxComputeWorkgroupSizeX: 1e9 } };
-  const reads = (form) => /fn ternary_packed\(/.test(form.code) && /var<storage, read> b: array<u32>;/.test(form.code);
+  const reads = (form: any) => /fn ternary_packed\(/.test(form.code) && /var<storage, read> b: array<u32>;/.test(form.code);
   const ternary = formsOf(every, "ternary"), others = formsOf(every, null);
-  assert.ok(ternary.length > 0 && ternary.every((form) => form.ternary && / ternary$/.test(form.name) && reads(form)), "every tile of a ternary model unpacks its weights' codes (ternary_packed), under a name that says ternary");
-  assert.ok(others.length > ternary.length && others.every((form) => !form.ternary && !/ternary/.test(form.name) && !reads(form)), "no tile of another model reads ternary codes");
+  assert.ok(ternary.length > 0 && ternary.every((form: any) => form.ternary && / ternary$/.test(form.name) && reads(form)), "every tile of a ternary model unpacks its weights' codes (ternary_packed), under a name that says ternary");
+  assert.ok(others.length > ternary.length && others.every((form: any) => !form.ternary && !/ternary/.test(form.name) && !reads(form)), "no tile of another model reads ternary codes");
   console.log(`shaders-catalogue-check: the ${ternary.length} tiles of a ternary model read codes, the ${others.length} of the others do not`);
 }
 
@@ -191,7 +191,7 @@ console.log(`shaders-catalogue-check: and each of their ${calls} calls is of a f
 // subgroup_id): the record's shuffles, not its subgroups (the attention's and a token's, which want subgroup_id too)
 {
   const limits = { maxComputeWorkgroupStorageSize: 1e9, maxComputeInvocationsPerWorkgroup: 1e9, maxComputeWorkgroupSizeX: 1e9 };
-  const lanes = (features) => devicePromptForms({ half: false, packed: true, ...features }, limits, null).filter((form) => / subgroups/.test(form.name)).length;
+  const lanes = (features: Record<string, boolean>) => devicePromptForms({ half: false, packed: true, ...features }, limits, null).filter((form: any) => / subgroups/.test(form.name)).length;
   assert.ok(lanes({ shuffles: true, subgroups: false }) > 0, "a device with subgroups and no WGSL subgroup_id makes the prompt's tiles with subgroups");
   assert.equal(lanes({ shuffles: false, subgroups: true }), 0, "and one without the device's subgroups makes none");
   console.log("shaders-catalogue-check: the prompt's tiles with subgroups follow the device's subgroups alone (shuffles)");
@@ -200,7 +200,7 @@ console.log(`shaders-catalogue-check: and each of their ${calls} calls is of a f
 // ---- ENGINE: the rows by name
 assert.deepEqual(Object.keys(ENGINE), [...new Set(rows.map((row) => row.name))], "ENGINE's names are the rows', in their order");
 for (const row of rows) assert.equal(ENGINE[row.name], row.shader, `ENGINE.${row.name} is the row's shader`);
-assert.equal(ENGINE.fusedDp4aMatVec({ output: "add", weights: "ternary" }), TERNARY_SHADERS.find((row) => said(row) === "fusedDp4aMatVec(output=add, weights=ternary)").text(), "a maker of ENGINE, called as the worker calls it, makes the row's text");
+assert.equal(ENGINE.fusedDp4aMatVec({ output: "add", weights: "ternary" }), TERNARY_SHADERS.find((row: any) => said(row) === "fusedDp4aMatVec(output=add, weights=ternary)").text(), "a maker of ENGINE, called as the worker calls it, makes the row's text");
 assert.equal(ENGINE.NO_SUCH_SHADER, undefined, "a name without a row is no shader of ENGINE (the type check says so of the worker's modules)");
 console.log(`shaders-catalogue-check: ENGINE is the rows by name (${Object.keys(ENGINE).length} names)`);
 
@@ -209,7 +209,7 @@ const DEVICES = [false, true].flatMap((half) => [false, true].map((subgroups) =>
   features: new Set([...(half ? ["shader-f16"] : []), ...(subgroups ? ["subgroups"] : [])]),
   limits: { maxComputeWorkgroupStorageSize: 32768, maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256 } })));
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "UA", gpu: { wgslLanguageFeatures: new Set(["packed_4x8_integer_dot_product"]) } } });
-function folded(texts) {
+function folded(texts: string[]) {
   let hash = 0x811c9dc5;
   for (const text of texts) {
     for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
@@ -217,8 +217,8 @@ function folded(texts) {
   }
   return (hash >>> 0).toString(16);
 }
-const tiles = (device, ternary) => formsOf(device, ternary ? "ternary" : null).flatMap((form) => [form.name, form.code]);
-const texts = (list) => list.map((row) => row.text());
+const tiles = (device: any, ternary: boolean) => formsOf(device, ternary ? "ternary" : null).flatMap((form: any) => [form.name, form.code]);
+const texts = (list: any[]) => list.map((row: any) => row.text());
 const hashes = new Set();
 for (const device of DEVICES) {
   for (const ternary of [false, true]) {

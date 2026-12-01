@@ -24,7 +24,8 @@ const { REASONS } = await import("../src/runtime/forward/reasons.ts");
 const { gpuSkipped } = await import("../src/bench.ts");
 
 // ---- the sentences, each whole: [the entry, what it is handed (a function's), the sentence]
-const SAID = [
+type SaidEntry = [keyof typeof REASONS, string] | [keyof typeof REASONS, unknown[], string];
+const SAID: SaidEntry[] = [
   ["linear", "linear-attention layers are not on the GPU yet"],
   ["rotatedBlock", "a rotated basis of blocks of this size is not on the GPU"],
   ["stateful", "layers that keep a state are not on the GPU yet"],
@@ -69,11 +70,17 @@ const SAID = [
   ["notReady", "not ready"],
   ["notEveryBlock", "the GPU did not take every block"],
 ];
-const said = (entry, handed) => (typeof REASONS[entry] === "function" ? REASONS[entry](...handed) : REASONS[entry]);
-for (const [entry, ...rest] of SAID) {
-  const sentence = rest.at(-1), handed = rest.length === 2 ? rest[0] : [];
+const reasonsMap: Record<string, unknown> = REASONS;
+const said = (entry: string, handed: unknown[]) => {
+  const val = reasonsMap[entry];
+  return typeof val === "function" ? val(...handed) : val;
+};
+for (const row of SAID) {
+  const entry = row[0];
+  const sentence = row[row.length - 1] as string;
+  const handed = row.length === 3 ? row[1] : [];
   assert.ok(Object.hasOwn(REASONS, entry), `the table has no entry ${entry}`);
-  assert.equal(typeof REASONS[entry] === "function", rest.length === 2, `${entry} is ${rest.length === 2 ? "held as a sentence with numbers, and is none" : "held as a sentence, and takes numbers"}`);
+  assert.equal(typeof reasonsMap[entry] === "function", row.length === 3, `${entry} is ${row.length === 3 ? "held as a sentence with numbers, and is none" : "held as a sentence, and takes numbers"}`);
   assert.equal(said(entry, handed), sentence, `the sentence of ${entry}: a visitor reads it, so it changes here as well, on purpose`);
 }
 assert.deepEqual(Object.keys(REASONS), [...new Set(SAID.map(([entry]) => entry))], "every entry of the table is held here, in the table's order (a new one: its sentence above)");
@@ -91,17 +98,17 @@ console.log(`reasons-check: the table's ${Object.keys(REASONS).length} reasons, 
 // ---- the sources: who reads the table, and that nobody writes its words
 {
   const folders = ["src/runtime", "src/page", "src/benchmark"];
-  const sources = folders.flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: true })
-    .filter((name) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name) => `${folder}/${String(name).split(path.sep).join("/")}`)).sort();
+  const sources = folders.flatMap((folder) => (fs.readdirSync(path.join(root, folder), { recursive: true }) as string[])
+    .filter((name: string) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name: string) => `${folder}/${String(name).split(path.sep).join("/")}`)).sort();
   const TABLE = "src/runtime/forward/reasons.ts";
   assert.ok(sources.includes(TABLE) && sources.length > 100);
-  const code = (name) => untyped(fs.readFileSync(path.join(root, name), "utf8"), name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+  const code = (name: string) => untyped(fs.readFileSync(path.join(root, name), "utf8"), name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
   const texts = new Map(sources.map((name) => [name, code(name)]));
-  const reads = (name, what) => new RegExp(`from "[^"]*${what.replace(/[./]/g, "\\$&")}"`).test(texts.get(name));
+  const reads = (name: string, what: string) => new RegExp(`from "[^"]*${what.replace(/[./]/g, "\\$&")}"`).test(texts.get(name)!);
   const readers = sources.filter((name) => reads(name, "/reasons.ts"));
   // (the worker's entry and its modules: a module they import statically is put into the entry, and forward.ts's
   // chunk, fetched later, would import the worker's file for it; /benchmark/'s sections' worker the same)
-  const entries = (name) => /^src\/runtime\/(?:worker\.ts|worker\/|benchmark\/sections\.ts|updated\.ts|built\.ts|failure\.ts|kept\.ts)/.test(name);
+  const entries = (name: string) => /^src\/runtime\/(?:worker\.ts|worker\/|benchmark\/sections\.ts|updated\.ts|built\.ts|failure\.ts|kept\.ts)/.test(name);
   for (const name of readers) assert.ok(!entries(name), `${name} reads the table of the reasons: it is of forward.ts's chunk, and the worker asks the engine (engine.gpuWhyNot)`);
   assert.deepEqual(readers, ["src/benchmark/tables/gpusection.ts", "src/benchmark/tables/path.ts", "src/runtime/forward/alone.ts", "src/runtime/forward/aloneplan.ts", "src/runtime/forward/gpufit.ts", "src/runtime/forward/gpuside.ts", "src/runtime/forward/linear.ts", "src/runtime/forward/paths.ts", "src/runtime/forward/threads.ts", "src/runtime/gpu/device.ts"].sort((a, b) => sources.indexOf(a) - sources.indexOf(b)),
     "who reads the table (a new reader: named here, and never one of the model's worker)");
@@ -109,12 +116,12 @@ console.log(`reasons-check: the table's ${Object.keys(REASONS).length} reasons, 
     assert.ok(!reads(name, "/failure.ts") && !reads(name, "/updated.ts"), `${name} reads failure.ts or updated.ts: a module of forward.ts's chunk reads nothing the worker's entry reads too`);
   }
   // every entry is read somewhere, by its name
-  const used = new Set(readers.flatMap((name) => [...texts.get(name).matchAll(/\bREASONS\.(\w+)/g)].map(([, entry]) => entry)));
+  const used = new Set(readers.flatMap((name) => [...texts.get(name)!.matchAll(/\bREASONS\.(\w+)/g)].map(([, entry]) => entry)));
   for (const entry of Object.keys(REASONS)) assert.ok(used.has(entry), `no source reads REASONS.${entry}: a reason nobody gives is not one`);
   for (const entry of used) assert.ok(Object.hasOwn(REASONS, entry), `a source reads REASONS.${entry}, which the table has not`);
   // nobody writes an entry's words: the sentence, or of one with numbers the longest stretch of words between them
   const words = fs.readFileSync(path.join(root, TABLE), "utf8");
-  const whole = [], stretches = [];
+  const whole: string[] = [], stretches: string[] = [];
   for (const [entry, ...rest] of SAID) {
     if (rest.length === 1) whole.push(rest[0]);
     else {
@@ -127,7 +134,7 @@ console.log(`reasons-check: the table's ${Object.keys(REASONS).length} reasons, 
   // (the one sentence that is written twice: the shaders' samplingSettings() throws the same words where it is handed
   // more stop tokens than it holds, an error of its own that the GPU's side never lets it come to; the shaders' parts
   // read nothing of forward.ts's)
-  const TWICE = { "src/runtime/shaders/run.ts": [" stop tokens"] };
+  const TWICE: Record<string, string[]> = { "src/runtime/shaders/run.ts": [" stop tokens"] };
   for (const [name, text] of texts) {
     if (name === TABLE) continue;
     for (const sentence of new Set(whole)) {

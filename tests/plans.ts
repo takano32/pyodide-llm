@@ -77,7 +77,7 @@ def both(header, form, dtype, scaling=None):
 print(json.dumps([both(**s) for s in json.loads(sys.stdin.read())]))
 `;
 // (the tree's Python sources are where tests/tree.ts finds them: the script is given the folder)
-const plansIn = (root) => (shapes) => {
+const plansIn = (root: string | URL) => (shapes: unknown[]) => {
   const folder = typeof root === "string" ? root : fileURLToPath(root);
   return JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", python, treeOf(folder).python()], { cwd: folder, input: JSON.stringify(shapes), maxBuffer: 1 << 28 }).toString());
 };
@@ -89,7 +89,15 @@ export const FORM = { bias: false, arch: "llama", qk_norm: false, head_dim: 0, l
 // basis (the form's) and the bytes Python computes, as many zeros: the RoPE tables (p.derived) and, T237's review, of a
 // rotated basis a float32 for every value of every width a matrix reads (the plan's widths say which)
 export const empty = new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
-export function planOf(p, { relaxed = true, kvStart = p.header[6], outliers = 0 } = {}) {
+export type PlannedModel = {
+  header: number[];
+  form: { rotated?: { block: number } | null; [k: string]: unknown };
+  plan: { widths: { rotated: number[] }; [k: string]: unknown };
+  derived: Record<string, number>;
+  keep_int8: boolean;
+  [k: string]: unknown;
+};
+export function planOf(p: PlannedModel, { relaxed = true, kvStart = p.header[6], outliers = 0 } = {}) {
   const rotated = p.form.rotated ? p.form.rotated.block : 0;
   return {
     ...p.plan, relaxed, kv_start: kvStart, rotated,
@@ -101,4 +109,4 @@ export function planOf(p, { relaxed = true, kvStart = p.header[6], outliers = 0 
 // (the kernels do nothing unless a part says what one does: wrap is how the profiler swaps them, tests/bench/profile.ts)
 export const nothing = () => new Proxy({}, { get: () => () => 0 });
 
-export const plans = (root) => ({ plansOf: plansIn(root), planOf, FORM, empty, nothing });
+export const plans = (root: string | URL) => ({ plansOf: plansIn(root), planOf, FORM, empty, nothing });

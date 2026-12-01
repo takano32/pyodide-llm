@@ -5,19 +5,20 @@
 //
 //   node tests/stock-firefox.ts [model id = stories260K] [url of the site]
 import os from "node:os";
-import { Builder, Key } from "selenium-webdriver";
-import firefox from "selenium-webdriver/firefox.js";
+import selenium, { Builder } from "selenium-webdriver";
+const { Key } = selenium;
+const firefox = (await import("selenium-webdriver/firefox.js" as string)).default;
 import { closed, leave } from "./leave.ts";
 import { unisolated } from "./unisolated.ts";
 
 const [model = "stories260K", site = "https://takano32.github.io/pyodide-llm/"] = process.argv.slice(2);
-const expected = { stories260K: "Once upon a time, there was a little girl named Lily. She loved to play outside in the park." };
+const expected: Record<string, string> = { stories260K: "Once upon a time, there was a little girl named Lily. She loved to play outside in the park." };
 
 const driver = await new Builder().forBrowser("firefox").setFirefoxOptions(new firefox.Options().addArguments("-headless")).build();
 const failures = [];
 try {
   const capabilities = await driver.getCapabilities();
-  const until = async (script, seconds) => {
+  const until = async (script: string, seconds: number) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await new Promise((r) => setTimeout(r, 250))) {
       // T93: the first visit reloads once under the service worker (coi.js); a script the reload cuts off is tried again
       if (await driver.executeScript(script).catch(() => false)) {

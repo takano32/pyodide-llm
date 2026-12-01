@@ -26,14 +26,10 @@
 // `plan`, and whether a value is what the reader takes it for. Exit 1 on a key with one end only.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { parse } from "@babel/parser";
 import { plans as plansFor } from "./plans.ts";
-import { runtime, runtimeUrl } from "./tree.ts";
-import { contract, differing, posted, told } from "./contracts.ts";
-import { typed, untyped } from "./untyped.ts";
+import { runtimeUrl } from "./tree.ts";
+import { contract, posted, told } from "./contracts.ts";
 import { root, failed, ok, wrong, sorted, held, typedAs, treesOf, folder, walk, member, taken, literalKeys, functionNamed, returned } from "./plan-keys-shared.ts";
 
 export async function runMore() {
@@ -84,24 +80,24 @@ export async function runMore() {
   ];
   // (the facts of these families a second time, below: [RoPE turns its layers, LayerNorms, a gated FFN]; a family that
   // is added without a line here is held to Python's plan alone)
-  const SECOND = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], gpt2: [false, true, false],
+  const SECOND: Record<string, boolean[]> = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], gpt2: [false, true, false],
     neox: [true, true, false], qwen35: [true, false, true], lfm2: [true, false, true], gemma3: [true, false, true], gemma4: [true, false, true],
     spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true] };
-  const cases = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));
-  const plans = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/engine_plans.py"), root],
+  const cases: any[] = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));
+  const plans: any[] = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/engine_plans.py"), root],
     { input: JSON.stringify(cases), maxBuffer: 1 << 28, env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
   assert.equal(plans.length, cases.length);
 
   // what Python writes: every model has the same keys (a key that only some had would be undefined for the others)
-  const keys = new Set(Object.keys(plans[0])), tensors = new Set(), entryKeys = new Set(), derived = new Set(), partKeys = new Set(), stored = new Set();
-  plans.forEach((plan, index) => {
+  const keys = new Set<string>(Object.keys(plans[0])), tensors = new Set<string>(), entryKeys = new Set<string>(), derived = new Set<string>(), partKeys = new Set<string>(), stored = new Set<string>();
+  plans.forEach((plan: any, index: number) => {
     const which = `${cases[index].name}, ${cases[index].dtype}`;
     assert.deepEqual(sorted(Object.keys(plan)), sorted(keys), `the plan of ${which} has other keys than the plan of ${cases[0].name}, ${cases[0].dtype}`);
-    for (const [name, entry] of Object.entries(plan.tensors)) {
+    for (const [name, entry] of Object.entries<any>(plan.tensors)) {
       tensors.add(name);
       Object.keys(entry).forEach((key) => entryKeys.add(key));
       // (T363.5: "layers" is the key of a stack with a kind for each layer alone, which says "layers" for its kind)
-      assert.deepEqual(sorted(Object.keys(entry).filter((key) => key !== "layers")), sorted(Object.keys(Object.values(plans[0].tensors)[0])), `the tensor ${name} of ${which} has other keys than the others`);
+      assert.deepEqual(sorted(Object.keys(entry).filter((key) => key !== "layers")), sorted(Object.keys(Object.values<any>(plans[0].tensors)[0])), `the tensor ${name} of ${which} has other keys than the others`);
       assert.equal(entry.kind === "layers", "layers" in entry, `the tensor ${name} of ${which} says its layers where its kind is "layers", and only there`);
       for (const part of entry.layers ?? [entry]) stored.add(part.kind);
       stored.add(entry.kind);
@@ -118,11 +114,11 @@ export async function runMore() {
   {
     const { gpuOnlyPlan, stackPlacesOf } = await import(runtimeUrl("forward/aloneplan.ts"));
     let held = 0;
-    plans.forEach((plan, index) => {
+    plans.forEach((plan: any, index: number) => {
       const { name, header, form, dtype } = cases[index];
       if (!["int8", "ternary"].includes(dtype) || name.includes("blocks")) return;
       const opened = gpuOnlyPlan(header, plan.tensors, {}, undefined, form), places = stackPlacesOf(plan.layers, Boolean(form.per_layer));
-      for (const [tensor, matrix] of Object.entries(opened.matrices)) {
+      for (const [tensor, matrix] of Object.entries<any>(opened.matrices)) {
         assert.deepEqual(matrix.at, places[tensor], `${name}, ${dtype}: the GPU alone's places of ${tensor} are the plan's`);
         if (matrix.at) assert.equal(matrix.layers.length, Math.max(...matrix.at) + 1, `${name}, ${dtype}: ${tensor}'s layers are as many as its places say`);
         held += matrix.at ? 1 : 0;
@@ -137,39 +133,39 @@ export async function runMore() {
   // the derived tables, a layer's facts and its kinds, the widths
   {
     const typed = contract("plan.ts"), form = contract("form.ts");
-    const each = (pick) => new Set(plans.flatMap(pick));
-    const inside = (pick) => each((plan) => Object.keys(pick(plan) ?? {}));
-    typedAs("contracts/plan.ts's Plan, to Python's plan", typed.keysOf("Plan"), keys);
-    typedAs("contracts/plan.ts's TensorName, to the tensors Python places", typed.literalsOf("TensorName"), tensors);
-    typedAs("contracts/plan.ts's Tensor, to a tensor of Python's plan", typed.keysOf("Tensor"), entryKeys);
-    typedAs("contracts/plan.ts's Stored, to the ways Python's tensors and their layers are stored", typed.literalsOf("Stored"), stored);
-    typedAs("contracts/plan.ts's Part, to a layer of a stack of Python's plan", typed.keysOf("Part"), partKeys);
-    typedAs("contracts/plan.ts's Derived, to the tables Python computes", typed.keysOf("Derived"), new Set([...derived].map((name) => name.replace("<width>", "<number>"))));
-    typedAs("contracts/plan.ts's Layer, to a layer's facts", typed.keysOf("Layer"), each((plan) => plan.layers.flatMap(Object.keys)));
-    typedAs("contracts/plan.ts's LayerKind, to the kinds of Python's layers", typed.literalsOf("LayerKind"), each((plan) => plan.layers.map((layer) => layer.kind)));
-    typedAs("contracts/plan.ts's Widths, to the plan's widths", typed.keysOf("Widths"), inside((plan) => plan.widths));
-    typedAs("contracts/plan.ts's LinearWidths, to the widths of a linear-attention layer", typed.keysOf("LinearWidths"), inside((plan) => plan.widths.linear));
-    typedAs("contracts/form.ts's Linear, to the plan's linear", form.keysOf("Linear"), inside((plan) => plan.linear));
-    typedAs("contracts/form.ts's Convolution, to the plan's convolution", form.keysOf("Convolution"), inside((plan) => plan.convolution));
+    const each = (pick: (plan: any) => string[]) => new Set<string>(plans.flatMap(pick));
+    const inside = (pick: (plan: any) => Record<string, unknown> | null | undefined) => each((plan) => Object.keys(pick(plan) ?? {}));
+    typedAs("contracts/plan.ts's Plan, to Python's plan", typed.keysOf("Plan") as Set<string>, keys);
+    typedAs("contracts/plan.ts's TensorName, to the tensors Python places", typed.literalsOf("TensorName") as Set<string>, tensors);
+    typedAs("contracts/plan.ts's Tensor, to a tensor of Python's plan", typed.keysOf("Tensor") as Set<string>, entryKeys);
+    typedAs("contracts/plan.ts's Stored, to the ways Python's tensors and their layers are stored", typed.literalsOf("Stored") as Set<string>, stored);
+    typedAs("contracts/plan.ts's Part, to a layer of a stack of Python's plan", typed.keysOf("Part") as Set<string>, partKeys);
+    typedAs("contracts/plan.ts's Derived, to the tables Python computes", typed.keysOf("Derived") as Set<string>, new Set([...derived].map((name) => name.replace("<width>", "<number>"))));
+    typedAs("contracts/plan.ts's Layer, to a layer's facts", typed.keysOf("Layer") as Set<string>, each((plan) => plan.layers.flatMap(Object.keys)));
+    typedAs("contracts/plan.ts's LayerKind, to the kinds of Python's layers", typed.literalsOf("LayerKind") as Set<string>, each((plan) => plan.layers.map((layer: any) => layer.kind)));
+    typedAs("contracts/plan.ts's Widths, to the plan's widths", typed.keysOf("Widths") as Set<string>, inside((plan) => plan.widths));
+    typedAs("contracts/plan.ts's LinearWidths, to the widths of a linear-attention layer", typed.keysOf("LinearWidths") as Set<string>, inside((plan) => plan.widths.linear));
+    typedAs("contracts/form.ts's Linear, to the plan's linear", form.keysOf("Linear") as Set<string>, inside((plan) => plan.linear));
+    typedAs("contracts/form.ts's Convolution, to the plan's convolution", form.keysOf("Convolution") as Set<string>, inside((plan) => plan.convolution));
   }
 
   // what forward.js reads
   const trees = treesOf(folder("forward.js"));
-  const readKeys = new Set(), readTensors = new Set(), readEntry = new Set(), readDerived = new Set();
+  const readKeys = new Set<string>(), readTensors = new Set<string>(), readEntry = new Set<string>(), readDerived = new Set<string>();
   // (toJs: the PyProxy's own method, where the plan is Python's object still)
   const NOT_KEYS = new Set(["toJs"]);
   // an expression that is a tensor's entry: `t` (the name these files give one), `T.<name>`, `tensors.<name>`, `tensors[...]`
   // and the two names an entry is kept under where it is read (the embedding's and the classifier's tables)
-  const isTable = (node) => node.type === "Identifier" && ["T", "tensors"].includes(node.name);
-  const isEntry = (node) => (node.type === "Identifier" && ["t", "embedding", "classifier"].includes(node.name)) ||
+  const isTable = (node: any) => node.type === "Identifier" && ["T", "tensors"].includes(node.name);
+  const isEntry = (node: any) => (node.type === "Identifier" && ["t", "embedding", "classifier"].includes(node.name)) ||
     ((node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && isTable(node.object));
   for (const { program } of trees) {
-    walk(program, (node) => {
+    walk(program, (node: any) => {
       if (member(node) && node.object.type === "Identifier" && node.object.name === "plan" && !NOT_KEYS.has(node.property.name)) readKeys.add(node.property.name);
-      if (node.type === "VariableDeclarator" && node.id.type === "ObjectPattern" && node.init?.type === "Identifier" && node.init.name === "plan") taken(node.id).forEach((key) => readKeys.add(key));
+      if (node.type === "VariableDeclarator" && node.id.type === "ObjectPattern" && node.init?.type === "Identifier" && node.init.name === "plan") taken(node.id).forEach((key: string) => readKeys.add(key));
       // (T568.4: and the numbers of the kinds that keep a state as a kind takes them out of the sizes, `{ numbers: { linear } }`:
       // sizes.ts's sizesOfPlan() hands the plan itself as the numbers)
-      if (node.type === "ObjectProperty" && node.key?.name === "numbers" && node.value.type === "ObjectPattern") taken(node.value).forEach((key) => readKeys.add(key));
+      if (node.type === "ObjectProperty" && node.key?.name === "numbers" && node.value.type === "ObjectPattern") taken(node.value).forEach((key: string) => readKeys.add(key));
       // the tensors' names: matrix("wq"), floats("bq"), T.wo, tensors.wcls, and the lists a model on the GPU alone is cut by
       if (node.type === "CallExpression" && node.callee.type === "Identifier" && ["matrix", "floats"].includes(node.callee.name) && node.arguments[0]?.type === "StringLiteral") {
         readTensors.add(node.arguments[0].value);
@@ -177,7 +173,7 @@ export async function runMore() {
       }
       if (member(node) && isTable(node.object)) readTensors.add(node.property.name);
       if (node.type === "VariableDeclarator" && ["LAYER_MATRICES", "GPU_ALONE"].includes(node.id.name)) {
-        walk(node.init, (inner) => { if (inner.type === "StringLiteral") readTensors.add(inner.value); });
+        walk(node.init, (inner: any) => { if (inner.type === "StringLiteral") readTensors.add(inner.value); });
       }
       if (member(node) && isEntry(node.object)) readEntry.add(node.property.name);
       if (node.type === "TemplateLiteral" && node.quasis[0].value.cooked === "signs.") readDerived.add("signs.<width>");
@@ -211,8 +207,8 @@ export async function runMore() {
   const { sizesOfForm, sizesOfPlan } = await import(runtimeUrl("forward/sizes.js"));
   const { ARCHITECTURES } = await import(runtimeUrl("forward/architectures.js"));
   const { LAYER_KINDS } = await import(runtimeUrl("forward/kinds.js"));
-  const lines = new Set();
-  plans.forEach((plan, index) => {
+  const lines = new Set<string>();
+  plans.forEach((plan: any, index: number) => {
     const { name, dtype, header, form } = cases[index], which = `${name}, ${dtype}`;
     const formed = sizesOfForm(header, form, LAYER_KINDS), planned = sizesOfPlan(plan);
     const fix = "Python's plan is the owner: put src/runtime/forward/ right";
@@ -226,21 +222,21 @@ export async function runMore() {
     // T641.6: where the kinds that cache say their layers keep keys and values, of the form (footprint() counts the
     // cache by it), is where the engine holds their places, of the plan's facts (attention.ts's make(): the values of a
     // position's key, 0 for a layer that reads another's, and the window)
-    for (const [kind, { cached }] of Object.entries(LAYER_KINDS)) {
+    for (const [kind, { cached }] of Object.entries<any>(LAYER_KINDS)) {
       if (!cached) continue;
-      const facts = plan.layers.filter((layer) => layer.kind === kind);
-      assert.deepEqual(cached(formed, { ...form, local: cases[index].more.local ?? null }, facts.map((_, at) => plan.layers.indexOf(facts[at]))),
-        { widths: facts.map(({ head, kv_heads, kept }) => (kept < 0 ? 0 : kv_heads * head)), windows: facts.map(({ window }) => window) },
+      const facts = plan.layers.filter((layer: any) => layer.kind === kind);
+      assert.deepEqual(cached(formed, { ...form, local: cases[index].more.local ?? null }, facts.map((_: any, at: number) => plan.layers.indexOf(facts[at]))),
+        { widths: facts.map(({ head, kv_heads, kept }: { head: number; kv_heads: number; kept: number }) => (kept < 0 ? 0 : kv_heads * head)), windows: facts.map(({ window }: { window: number }) => window) },
         `${which}: the places in the cache of the layers of the kind ${kind}, as its cached() says of the form and as the plan's facts say (${fix})`);
     }
     // a layer's place is its place among the layers of its kind
-    const places = {};
+    const places: Record<string, number> = {};
     // T375.5: the architecture's line of the copy, against what this plan says of each of its facts
     // (T261: the FFN's activation, and local layers, which the architecture's line says a model may have: every family
     // of this check whose architecture may have them has some)
-    const said = { positions: "positions" in plan.tensors, gate: "wg" in plan.tensors || "head_gate" in plan.tensors, headGate: "head_gate" in plan.tensors, rope: plan.layers.some(({ rope }) => rope),
-      gatedFfn: plan.gated_ffn, layerNorm: plan.layer_norm, activation: plan.activation, local: plan.layers.some(({ local }) => local) };
-    plan.layers.forEach((layer, l) => {
+    const said = { positions: "positions" in plan.tensors, gate: "wg" in plan.tensors || "head_gate" in plan.tensors, headGate: "head_gate" in plan.tensors, rope: plan.layers.some(({ rope }: { rope: boolean }) => rope),
+      gatedFfn: plan.gated_ffn, layerNorm: plan.layer_norm, activation: plan.activation, local: plan.layers.some(({ local }: { local: boolean }) => local) };
+    plan.layers.forEach((layer: any, l: number) => {
       assert.equal(layer.place, (places[layer.kind] = (places[layer.kind] ?? -1) + 1), `${which}: the place of layer ${l} among the layers of the kind ${layer.kind}`);
       assert.equal(layer.rope, layer.kind === "attention" && said.rope && !plan.unturned.includes(l), `${which}: whether RoPE turns layer ${l}`);
       // T261: a window and the local tables are a local layer's, both or neither in every model Python makes a plan
@@ -282,8 +278,8 @@ export async function runMore() {
         env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } }).toString());
     const { wcls, ...tensors } = theirs.tensors;
     assert.deepEqual(wcls, tensors.token_embedding_table, "Python's plan of a shared classifier has the embedding under both names");
-    const ours = { ...made.plan, derived: Object.keys(made.plan.derived).sort(), kv_start: theirs.kv_start };
-    const expected = { ...theirs, tensors, derived: Object.keys(theirs.derived).sort() };
+    const ours: Record<string, unknown> = { ...made.plan, derived: Object.keys(made.plan.derived).sort(), kv_start: theirs.kv_start };
+    const expected: Record<string, unknown> = { ...theirs, tensors, derived: Object.keys(theirs.derived).sort() };
     let differing = 0;
     for (const key of sorted(new Set([...Object.keys(ours), ...Object.keys(expected)]))) {
       if (JSON.stringify(ours[key]) !== JSON.stringify(expected[key])) {
@@ -299,11 +295,11 @@ export async function runMore() {
 {
   const writers = treesOf(folder("forward.js"));
   // the plan of { type: "start", memory, plan: { ... } }
-  let start;
+  let start: any;
   for (const { program } of writers) {
-    walk(program, (node) => {
+    walk(program, (node: any) => {
       if (node.type !== "ObjectExpression") return;
-      const property = (name) => node.properties.find((p) => p.type === "ObjectProperty" && p.key.name === name);
+      const property = (name: string) => node.properties.find((p: any) => p.type === "ObjectProperty" && p.key.name === name);
       if (property("type")?.value.value === "start" && property("plan")?.value.type === "ObjectExpression") {
         assert.ok(!start, "two messages of type \"start\" carry a plan");
         start = property("plan").value;
@@ -316,91 +312,96 @@ export async function runMore() {
   // (T568.4: and what it spreads of a name, `...numbers`: the keys of the literal that name starts from, the kinds' numbers
   // as `const numbers = gpuKinds.reduce<KindNumbers>(…, NO_KIND_NUMBERS)` has them, every one. T641.3: a name it starts
   // from is forward/kinds.ts's, made of the table: its keys as the module has them)
-  for (const property of start.properties.filter((p) => p.type === "SpreadElement" && p.argument.type === "Identifier")) {
-    let init;
-    for (const { program } of writers) walk(program, (node) => { if (node.type === "VariableDeclarator" && node.id.name === property.argument.name) init = node.init; });
+  for (const property of start.properties.filter((p: any) => p.type === "SpreadElement" && p.argument.type === "Identifier")) {
+    let init: any;
+    for (const { program } of writers) walk(program, (node: any) => { if (node.type === "VariableDeclarator" && node.id.name === property.argument.name) init = node.init; });
     assert.ok(init, `the GPU's plan spreads ${property.argument.name}, which tests/plan-keys-check.ts finds no declaration of`);
     const from = init.type === "CallExpression" ? init.arguments[init.arguments.length - 1] : init;
     if (from?.type === "Identifier") {
       const kinds = await import(runtimeUrl("forward/kinds.js"));
       assert.ok(kinds[from.name], `the GPU's plan spreads ${property.argument.name}, which starts from ${from.name}: no name of forward/kinds.ts`);
       Object.keys(kinds[from.name]).forEach((key) => startKeys.add(key));
-    } else literalKeys(init.type === "CallExpression" ? init.arguments.findLast((argument) => argument.type === "ObjectExpression") : init, startKeys);
+    } else literalKeys(init.type === "CallExpression" ? init.arguments.findLast((argument: any) => argument.type === "ObjectExpression") : init, startKeys);
   }
-  const written = new Set([...startKeys, ...literalKeys(open)]);
-  const inside = {
+  const written = new Set<string>([...startKeys, ...literalKeys(open)]);
+  const inside: Record<string, Set<string>> = {
     tokens: literalKeys(returned(functionNamed(writers, "gpuTokensPlan"))),
     vectors: literalKeys(returned(functionNamed(writers, "gpuVectors"))),
-    words: literalKeys(start.properties.find((p) => p.key?.name === "words").value),
-    tables: new Set(),
+    words: literalKeys(start.properties.find((p: any) => p.key?.name === "words").value),
+    tables: new Set<string>(),
   };
   // (T568.4: and the vectors of the kinds' own, which gpuVectors() spreads: what each kind's gpu.vectors() returns,
   // forward/kinds.ts's, a method or an arrow of a literal)
   for (const { program } of writers) {
-    walk(program, (node) => {
+    walk(program, (node: any) => {
       const fn = node.type === "ObjectMethod" && node.key.name === "vectors" ? node : node.type === "ObjectProperty" && node.key?.name === "vectors" && node.value.type === "ArrowFunctionExpression" ? node.value : null;
       if (!fn) return;
       if (fn.body.type === "ObjectExpression") literalKeys(fn.body, inside.vectors);
-      else walk(fn.body, (inner) => { if (inner.type === "ReturnStatement") literalKeys(inner.argument, inside.vectors); });
+      else walk(fn.body, (inner: any) => { if (inner.type === "ReturnStatement") literalKeys(inner.argument, inside.vectors); });
     });
   }
   // (gpuOnlyPlan()'s tables: `const tables = { classifier, embedding }`)
-  walk(functionNamed(writers, "gpuOnlyPlan").body, (node) => { if (node.type === "VariableDeclarator" && node.id.name === "tables") literalKeys(node.init, inside.tables); });
+  walk(functionNamed(writers, "gpuOnlyPlan").body, (node: any) => { if (node.type === "VariableDeclarator" && node.id.name === "tables") literalKeys(node.init, inside.tables); });
   for (const [name, keys] of Object.entries(inside)) assert.ok(keys.size, `nothing found of what the GPU's plan holds in ${name}`);
 
   const readers = treesOf(folder("gpu.js"));
-  const read = new Set(), readInside = Object.fromEntries(Object.keys(inside).map((name) => [name, new Set()]));
+  const read = new Set<string>(), readInside: Record<string, Set<string>> = Object.fromEntries(Object.keys(inside).map((name) => [name, new Set<string>()]));
   // a plan: `plan`, or anything's `.plan` (m.plan, model.plan)
-  const isPlan = (node) => (node.type === "Identifier" && node.name === "plan") || (member(node) && node.property.name === "plan");
+  const isPlan = (node: any) => (node.type === "Identifier" && node.name === "plan") || (member(node) && node.property.name === "plan");
   // one level down: `<plan>.tokens`, `<plan>.vectors`, ... (which of them, or undefined)
-  const insideOf = (node) => (member(node) && isPlan(node.object) && node.property.name in inside ? node.property.name : undefined);
+  const insideOf = (node: any): string | undefined => (member(node) && isPlan(node.object) && node.property.name in inside ? node.property.name : undefined);
   // (`plan.tables ?? plan.tokens`: either)
-  const insidesOf = (node) => (node.type === "LogicalExpression" ? [...insidesOf(node.left), ...insidesOf(node.right)] : insideOf(node) ? [insideOf(node)] : []);
+  const insidesOf = (node: any): string[] => {
+    if (node.type === "LogicalExpression") return [...insidesOf(node.left), ...insidesOf(node.right)];
+    const found = insideOf(node);
+    return found ? [found] : [];
+  };
   for (const { program } of readers) {
     // (T479: a name a file gives one level down, `planned = plan.tokens`, whose `planned.<key>` is a read of it too)
-    const aliases = new Map();
-    walk(program, (node) => {
+    const aliases = new Map<string, string[]>();
+    walk(program, (node: any) => {
       if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init && insidesOf(node.init).length) aliases.set(node.id.name, insidesOf(node.init));
     });
-    walk(program, (node) => {
+    walk(program, (node: any) => {
       if (member(node) && isPlan(node.object)) read.add(node.property.name);
-      if (member(node) && insideOf(node.object)) readInside[insideOf(node.object)].add(node.property.name);
-      if (member(node) && node.object.type === "Identifier" && aliases.has(node.object.name)) aliases.get(node.object.name).forEach((n) => readInside[n].add(node.property.name));
+      const insideKey = member(node) ? insideOf(node.object) : undefined;
+      if (insideKey) readInside[insideKey].add(node.property.name);
+      if (member(node) && node.object.type === "Identifier" && aliases.has(node.object.name)) aliases.get(node.object.name)!.forEach((n: string) => readInside[n].add(node.property.name));
       // the vectors go up as a list (m.vectors, by the plan's own names) and are read back as `V.<name>`, `m.vectors.<name>`
       // or by a name in a text (added(to, "bq")): a property is a read, and so is a text that is one of the written names
       if (member(node) && ((node.object.type === "Identifier" && node.object.name === "V") || (member(node.object) && node.object.property.name === "vectors"))) readInside.vectors.add(node.property.name);
       if (node.type === "StringLiteral" && inside.vectors.has(node.value)) readInside.vectors.add(node.value);
       if (node.type === "VariableDeclarator" && node.id.type === "ObjectPattern" && node.init) {
-        if (node.init.type === "Identifier" && aliases.has(node.init.name)) aliases.get(node.init.name).forEach((name) => taken(node.id).forEach((key) => readInside[name].add(key)));
-        if (isPlan(node.init)) taken(node.id).forEach((key) => read.add(key));
-        for (const name of insidesOf(node.init)) taken(node.id).forEach((key) => readInside[name].add(key));
+        if (node.init.type === "Identifier" && aliases.has(node.init.name)) aliases.get(node.init.name)!.forEach((name: string) => taken(node.id).forEach((key: string) => readInside[name].add(key)));
+        if (isPlan(node.init)) taken(node.id).forEach((key: string) => read.add(key));
+        for (const name of insidesOf(node.init)) taken(node.id).forEach((key: string) => readInside[name].add(key));
       }
     });
   }
   held("the GPU's plan, forward.js to the GPU's worker", written, read);
   // (tables and tokens are read through one expression, `plan.tables ?? plan.tokens`: a key of either is a key of both to the reader)
-  const tables = new Set([...readInside.tables].filter((key) => inside.tables.has(key)));
-  const tokens = new Set([...readInside.tokens].filter((key) => inside.tokens.has(key) || !inside.tables.has(key)));
+  const tables = new Set<string>([...readInside.tables].filter((key) => inside.tables.has(key)));
+  const tokens = new Set<string>([...readInside.tokens].filter((key) => inside.tokens.has(key) || !inside.tables.has(key)));
   held("the GPU's plan's tokens", inside.tokens, tokens);
   held("the GPU's plan's tables (a model on the GPU alone)", inside.tables, tables);
   held("the GPU's plan's words", inside.words, readInside.words);
   // (what is read off a vector itself, { at, size }, is no name of one)
-  held("the GPU's plan's vectors", inside.vectors, new Set([...readInside.vectors].filter((key) => !["at", "size"].includes(key))));
+  held("the GPU's plan's vectors", inside.vectors, new Set<string>([...readInside.vectors].filter((key) => !["at", "size"].includes(key))));
 
   // T368.2: and the types say the same (src/runtime/contracts/gpu/protocol.ts): the two plans, what they hold one level
   // down, and the messages either side posts, by their kinds and by the keys of each
   const typed = contract("gpu/protocol.ts");
-  typedAs("contracts/gpu/protocol.ts's Started, to the plan of { type: \"start\" }", typed.keysOf("Started"), startKeys);
-  typedAs("contracts/gpu/protocol.ts's Opened, to gpuOnlyPlan()'s plan", typed.keysOf("Opened"), literalKeys(open));
+  typedAs("contracts/gpu/protocol.ts's Started, to the plan of { type: \"start\" }", typed.keysOf("Started") as Set<string>, startKeys);
+  typedAs("contracts/gpu/protocol.ts's Opened, to gpuOnlyPlan()'s plan", typed.keysOf("Opened") as Set<string>, literalKeys(open));
   for (const [name, type] of [["tokens", "Tokens"], ["vectors", "Vectors"], ["words", "Words"], ["tables", "Tables"]]) {
-    typedAs(`contracts/gpu/protocol.ts's ${type}, to the GPU's plan's ${name}`, typed.keysOf(type), inside[name]);
+    typedAs(`contracts/gpu/protocol.ts's ${type}, to the GPU's plan's ${name}`, typed.keysOf(type) as Set<string>, inside[name]);
   }
   // (a message's keys that are not in its literal: where they come from)
-  const messages = (what, type, writers, to, receivers, more = {}) => {
-    const declared = typed.membersOf(type), sent = posted(writers, to);
+  const messages = (what: string, type: string, writers: { file: string; program: any }[], to: string, receivers: { file: string; program: any }[], more: Record<string, Record<string, string>> = {}) => {
+    const declared = typed.membersOf(type) as Map<string, Set<string>>, sent = posted(writers, to) as Map<string, { keys: Set<string> }>;
     typedAs(`contracts/gpu/protocol.ts's ${type}, to the kinds ${what} posts`, new Set(declared.keys()), new Set(sent.keys()));
-    typedAs(`contracts/gpu/protocol.ts's ${type}, to the kinds the other side tells apart`, new Set(declared.keys()), told(receivers));
-    for (const [kind, keys] of declared) if (sent.has(kind)) typedAs(`contracts/gpu/protocol.ts's ${type}, the keys of "${kind}"`, keys, sent.get(kind).keys, more[kind]);
+    typedAs(`contracts/gpu/protocol.ts's ${type}, to the kinds the other side tells apart`, new Set(declared.keys()), told(receivers) as Set<string>);
+    for (const [kind, keys] of declared) if (sent.has(kind)) typedAs(`contracts/gpu/protocol.ts's ${type}, the keys of "${kind}"`, keys, sent.get(kind)!.keys, more[kind]);
   };
   // (the model's worker opens the GPU's worker of a model on the GPU alone, with forward.js's plan: worker/alone.js)
   messages("forward.js (and worker/alone.js)", "ToGpu", [...writers, ...treesOf(["worker/alone.js"])], "worker", treesOf(["gpu.js"]));

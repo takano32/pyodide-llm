@@ -35,7 +35,7 @@ assert.equal(summaryMarkdown([]), "No results were recorded.\n");
 // T662: a run whose page was not cross-origin isolated fails (tests/unisolated.ts), but where the visit asked for no
 // isolation (?coi=off) or the pair of system and browser is known not to isolate
 const site = "https://takano32.github.io/pyodide-llm/";
-const run = (more) => ({ isolated: false, os: "linux x64", engine: "webkit", visited: `${site}?model=tiny-lm`, ...more });
+const run = (more: Record<string, unknown>) => ({ isolated: false, os: "linux x64", engine: "webkit", visited: `${site}?model=tiny-lm`, ...more });
 assert.match(unisolated(run({})), /not cross-origin isolated \(linux x64, webkit\)/, "a page not isolated fails");
 assert.equal(unisolated(run({ isolated: true })), null, "an isolated page passes");
 assert.equal(unisolated(run({ visited: `${site}?model=tiny-lm&coi=off` })), null, "?coi=off asks for no isolation");

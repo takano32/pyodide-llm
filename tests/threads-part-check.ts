@@ -24,7 +24,7 @@ const { CONTROL_BYTES, JOB, ROWS, COUNT, COUNTER, QUIT, JOB_TABLE, BATCH } = awa
 
 const PAGE = 65536;
 assert.ok(JOB_TABLE + BATCH * JOB * 8 <= PAGE && CONTROL_BYTES <= PAGE, "the control area fits the one page of this test's memory");
-const jobOf = (rows, count = 1) => {
+const jobOf = (rows: number, count = 1) => {
   const job = new Array(JOB).fill(0);
   job[ROWS] = rows;
   job[COUNT] = count;
@@ -35,9 +35,10 @@ const jobOf = (rows, count = 1) => {
  * refused: from the thread of that number on, none starts (its worker's error: alone.ts's spawnThread rejects so) */
 function made({ spawn = true, sharedMemory = true, stalledMs = 40, late = false, refused = Infinity } = {}) {
   const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: sharedMemory });
-  const beside = { memory, started: 0, ended: 0, ran: [], gpuGettingReady: false, onRun: null, waiting: [] };
+  const beside: { memory: WebAssembly.Memory; started: number; ended: number; ran: [number[], number, number][]; gpuGettingReady: boolean; onRun: (() => void) | null; waiting: (() => void)[]; ctl?: Int32Array } =
+    { memory, started: 0, ended: 0, ran: [], gpuGettingReady: false, onRun: null, waiting: [] };
   const helper = () => ({ terminate() { beside.ended += 1; } });
-  const start = (data) => {
+  const start = (data: any) => {
     if (beside.started >= refused) return Promise.reject(new Error("a software thread did not start"));
     beside.started += 1;
     assert.equal(data.memory, memory, "a thread is started on the engine's memory");
@@ -49,16 +50,16 @@ function made({ spawn = true, sharedMemory = true, stalledMs = 40, late = false,
   const control = controlArea({ memory, sharedMemory, stalledMs });
   beside.ctl = control.ctl;
   const part = softwareThreads({ memory, wide: false, kernels: { plain: "plain", relaxed: null }, spawn: spawn ? start : null, control,
-    runRows: (job, from, to) => {
+    runRows: (job: number[], from: number, to: number) => {
       beside.ran.push([job, from, to]);
       beside.onRun?.();
     },
     gpuGettingReady: () => beside.gpuGettingReady });
   return { part, beside };
 }
-const read = (part) => ({ threads: part.count, lost: part.lost, searching: part.searching, log: part.searchLog.length });
+const read = (part: any) => ({ threads: part.count, lost: part.lost, searching: part.searching, log: part.searchLog.length });
 // every row of every job run once, and in how many pieces
-function covered(beside, jobs) {
+function covered(beside: { ran: [number[], number, number][] }, jobs: number[][]) {
   for (const job of jobs) {
     const seen = new Array(job[ROWS]).fill(0);
     for (const [ran, from, to] of beside.ran) if (ran === job) for (let r = from; r < to; r++) seen[r] += 1;
@@ -69,22 +70,22 @@ function covered(beside, jobs) {
   return pieces;
 }
 // a token that makes logits, as the engine runs one: timed where the part says it is the search's. ms: a count's time
-const token = (part, ms) => {
+const token = (part: any, ms: ((n: number) => number) | Record<number, number>) => {
   if (!part.tokenBegan(true)) return null;
   const on = part.count;
   part.tokenEnded(typeof ms === "function" ? ms(on) : ms[on] ?? 30);
   return on;
 };
-const until = (part, ms, limit = 400) => {
+const until = (part: any, ms: ((n: number) => number) | Record<number, number>, limit = 400) => {
   let tokens = 0;
   while (part.searching && tokens < limit) tokens += token(part, ms) === null ? 0 : 1;
   assert.ok(!part.searching, "the search ends");
   return tokens;
 };
-const ANDROID = { 1: 1000 / 110, 2: 1000 / 123, 4: 1000 / 38.6, 8: 1000 / 32.3 };
-const quietly = async (run) => {
-  const warn = console.warn, said = [];
-  console.warn = (...words) => said.push(words.join(" "));
+const ANDROID: Record<number, number> = { 1: 1000 / 110, 2: 1000 / 123, 4: 1000 / 38.6, 8: 1000 / 32.3 };
+const quietly = async (run: () => Promise<unknown>) => {
+  const warn = console.warn, said: string[] = [];
+  console.warn = (...words: unknown[]) => said.push(words.join(" "));
   try { await run(); } finally { console.warn = warn; }
   return said;
 };
@@ -101,7 +102,7 @@ const quietly = async (run) => {
     "what the part hands out");
   assert.equal(part.short, null, "T661: nothing asked, nothing short");
   for (const name of ["count", "lost", "searching", "short"]) {
-    assert.equal(Object.getOwnPropertyDescriptor(part, name).set, undefined, `${name} cannot be assigned from outside`);
+    assert.equal(Object.getOwnPropertyDescriptor(part, name)!.set, undefined, `${name} cannot be assigned from outside`);
   }
 }
 console.log("ok: as made the part runs on one thread, and nothing of its state can be assigned from outside");
@@ -132,11 +133,11 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
 // ---- find(): from a hint a search begins at once; from a remembered count it is owed, and begins with a generation
 {
   const { part, beside } = made();
-  const told = [], verdicts = [];
-  assert.equal(await part.find({ from: 8, chose: (count) => told.push(count), compared: (verdict) => verdicts.push(verdict) }), 8);
+  const told: number[] = [], verdicts: any[] = [];
+  assert.equal(await part.find({ from: 8, chose: (count: number) => told.push(count), compared: (verdict: any) => verdicts.push(verdict) }), 8);
   assert.deepEqual([read(part), beside.started], [{ threads: 8, lost: false, searching: true, log: 0 }, 7], "find from 8: 8 in use, searching");
   // the turns of one comparison: best, candidate, candidate, best, 5 tokens each; the best between tokens
-  const turns = [];
+  const turns: number[] = [];
   for (let i = 0; i < 20; i++) {
     assert.equal(part.tokenBegan(true), true);
     turns.push(part.count);
@@ -144,7 +145,7 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
     if (i < 19) assert.equal(part.count, 8, "between the search's tokens the count in use is the best so far");
   }
   assert.deepEqual(turns, [...Array(5).fill(8), ...Array(10).fill(4), ...Array(5).fill(8)], "a comparison's turns");
-  assert.deepEqual(part.searchLog.map(({ best, candidate, faster, times }) => [best, candidate, faster, times[best].length, times[candidate].length]), [[8, 4, true, 8, 8]],
+  assert.deepEqual(part.searchLog.map(({ best, candidate, faster, times }: any) => [best, candidate, faster, times[best].length, times[candidate].length]), [[8, 4, true, 8, 8]],
     "the first token of each block of 5 is not timed");
   assert.deepEqual([part.count, part.searching, told], [4, true, []], "the faster candidate is the best now, and the search goes on");
   until(part, ANDROID);
@@ -152,7 +153,7 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
   assert.equal(verdicts.length, part.searchLog.length, "every comparison is told");
   assert.equal(token(part, ANDROID), null, "no token is the search's once it has ended");
   // generationBegan(): the count is checked again every `recheck` generations (8 unless said), counted from the load
-  const began = [];
+  const began: number[] = [];
   for (let generation = 1; generation <= 17; generation++) {
     part.generationBegan();
     if (part.searching) began.push(generation);
@@ -163,15 +164,15 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
 }
 {
   const { part } = made();
-  const told = [];
-  assert.equal(await part.find({ from: 8, remembered: 4, recheck: 3, chose: (count) => told.push(count) }), 4);
+  const told: number[] = [];
+  assert.equal(await part.find({ from: 8, remembered: 4, recheck: 3, chose: (count: number) => told.push(count) }), 4);
   assert.deepEqual(read(part), { threads: 4, lost: false, searching: false, log: 0 }, "a remembered count is used as it is, with no search yet");
   assert.equal(part.tokenBegan(true), false, "T240: no search inside a text before the page began a generation (/benchmark/)");
   part.generationBegan();
   assert.equal(part.searching, true, "T223: the first generation searches again from a remembered count");
   until(part, ANDROID);
   assert.deepEqual([part.count, told], [2, [2]]);
-  const began = [];
+  const began: number[] = [];
   for (let generation = 2; generation <= 7; generation++) {
     part.generationBegan();
     if (part.searching) began.push(generation);
@@ -182,9 +183,9 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
 {
   // T223, T240: nothing is searched beside a GPU that is getting ready; what was timed beside it is not remembered
   const { part, beside } = made();
-  const told = [];
+  const told: number[] = [];
   beside.gpuGettingReady = true;
-  await part.find({ from: 8, remembered: 4, chose: (count) => told.push(count) });
+  await part.find({ from: 8, remembered: 4, chose: (count: number) => told.push(count) });
   part.generationBegan();
   assert.equal(part.searching, false, "no search begins while the GPU gets ready");
   assert.equal(part.tokenBegan(true), false);
@@ -197,11 +198,11 @@ console.log("ok: use(n) sets the count and starts the threads that are missing; 
   until(part, ANDROID);
   assert.deepEqual(told, [2]);
   // a first search beside the GPU: its verdict is used, not told, and searched again once the GPU is ready
-  const other = made(), remembered = [];
+  const other = made(), remembered: number[] = [];
   other.beside.gpuGettingReady = true;
-  await other.part.find({ from: 8, chose: (count) => remembered.push(count) });
+  await other.part.find({ from: 8, chose: (count: number) => remembered.push(count) });
   until(other.part, ANDROID);
-  assert.deepEqual([other.part.count, remembered, other.part.searchLog.every(({ whileGpu }) => whileGpu)], [2, [], true], "a verdict beside the GPU is used and not told");
+  assert.deepEqual([other.part.count, remembered, other.part.searchLog.every(({ whileGpu }: { whileGpu?: boolean }) => whileGpu)], [2, [], true], "a verdict beside the GPU is used and not told");
   other.beside.gpuGettingReady = false;
   other.part.generationBegan();
   assert.equal(other.part.searching, true);
@@ -216,7 +217,7 @@ console.log("ok: find() searches from a hint at once and from a remembered count
 {
   const { part } = made();
   await part.find({ from: 4, chose() {} });
-  const ran = { 4: [], 2: [] }, order = [];
+  const ran: Record<number, number[]> = { 4: [], 2: [] }, order: number[] = [];
   for (let i = 0; i < 20; i++) {
     assert.equal(part.tokenBegan(true), true);
     const on = part.count, ms = 100 * on + i;
@@ -244,9 +245,9 @@ console.log("ok: T451, a token's time is counted for the count it ran on");
     part.tokenEnded(5);
   }
   assert.equal(part.searchLog.length, 0, "and nothing is timed meanwhile");
-  beside.waiting.shift()();
+  beside.waiting.shift()!();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  const turns = [];
+  const turns: number[] = [];
   for (let i = 0; i < 20; i++) {
     part.tokenBegan(true);
     turns.push(part.count);
@@ -270,10 +271,10 @@ console.log("ok: a candidate's threads are waited for on the best count, untimed
 // ---- T380.2: a candidate whose thread does not start ends the search at the best count, and the console is told why
 {
   const { part, beside } = made({ refused: 1 });
-  const told = [];
-  let found;
+  const told: number[] = [];
+  let found: number | undefined;
   const said = await quietly(async () => {
-    found = await part.find({ from: 2, chose: (count) => told.push(count) });  // (2 needs one thread, which starts)
+    found = await part.find({ from: 2, chose: (count: number) => told.push(count) });  // (2 needs one thread, which starts)
     // (2 is faster than 1: 4 is next, and its threads do not start; the refusal comes a turn later, between two tokens)
     for (let tokens = 0; part.searching && tokens < 200; tokens++) {
       token(part, { 1: 20, 2: 10, 4: 5 });
@@ -320,18 +321,18 @@ console.log("ok: T380.2, a search whose next thread does not start ends at its b
   part.stop();
   assert.equal(part.count, 1, "stop(): one thread");
   assert.equal(beside.ended, beside.started, "stop(): every thread ended");
-  assert.equal(Atomics.load(beside.ctl, QUIT), 1, "stop(): the word the threads end on is set");
+  assert.equal(Atomics.load(beside.ctl!, QUIT), 1, "stop(): the word the threads end on is set");
   // and the part is usable again
   assert.equal(await part.use(2), 2);
-  assert.equal(Atomics.load(beside.ctl, QUIT), 0, "a fresh start clears it");
+  assert.equal(Atomics.load(beside.ctl!, QUIT), 0, "a fresh start clears it");
   const jobs = [jobOf(64)];
   beside.ran.length = 0;
   part.phase(jobs);
   covered(beside, jobs);
   // find() twice: the second one's callbacks and count
-  const first = [], second = [];
-  await part.find({ from: 4, chose: (count) => first.push(count) });
-  await part.find({ from: 8, chose: (count) => second.push(count) });
+  const first: number[] = [], second: number[] = [];
+  await part.find({ from: 4, chose: (count: number) => first.push(count) });
+  await part.find({ from: 8, chose: (count: number) => second.push(count) });
   until(part, ANDROID);
   assert.deepEqual([first, second], [[], [2]], "find() told twice: the second is the one in force");
 }
@@ -340,13 +341,13 @@ console.log("ok: a generation, a token or its end told out of turn change nothin
 // ---- T120: a thread that took a chunk and never did it
 {
   const { part, beside } = made({ stalledMs: 40 });
-  const told = [];
-  await part.find({ from: 2, chose: (count) => told.push(count) });
+  const told: number[] = [];
+  await part.find({ from: 2, chose: (count: number) => told.push(count) });
   assert.equal(part.searching, true);
   const jobs = [jobOf(64), jobOf(9)];
   beside.onRun = () => {
     beside.onRun = null;
-    Atomics.add(beside.ctl, COUNTER, 1);  // as a thread that took the next chunk and was stopped by the browser
+    Atomics.add(beside.ctl!, COUNTER, 1);  // as a thread that took the next chunk and was stopped by the browser
   };
   assert.equal(part.tokenBegan(true), true);
   const said = await quietly(() => part.phase(jobs));
@@ -360,7 +361,7 @@ console.log("ok: a generation, a token or its end told out of turn change nothin
   assert.equal(await part.use(4), 1, "no threads again under this engine");
   assert.equal(part.short, "lost", "T661: and why");
   assert.deepEqual([await part.use(1), part.short], [1, null], "T661: one thread asked for is nothing short");
-  assert.equal(await part.find({ from: 8, chose: (count) => told.push(count) }), 1);
+  assert.equal(await part.find({ from: 8, chose: (count: number) => told.push(count) }), 1);
   part.generationBegan();
   for (let i = 0; i < 40; i++) token(part, ANDROID);
   assert.deepEqual([read(part), told, beside.ended], [{ threads: 1, lost: true, searching: false, log: 0 }, [], beside.started], "nor a search");
@@ -381,7 +382,7 @@ console.log("ok: T120, a thread that never does its chunk is given up, the phase
   const jobs = [jobOf(64)];
   beside.onRun = () => {
     beside.onRun = null;
-    Atomics.add(beside.ctl, COUNTER, 1);  // ... as a thread that took the next chunk and was stopped by the browser
+    Atomics.add(beside.ctl!, COUNTER, 1);  // ... as a thread that took the next chunk and was stopped by the browser
   };
   await quietly(() => part.phase(jobs));
   assert.equal(part.lost, true, "given up while the threads of use(4) started");
@@ -408,19 +409,19 @@ console.log("ok: T661's review, a count overtaken by a give-up says lost");
 console.log("ok: T661's review, a search's late thread does not speak for the last count asked for");
 
 // ---- no threads where none can be started
-for (const [title, options, short] of [["no spawn (a model on the GPU alone)", { spawn: false }, "alone"], ["a memory that is not shared", { sharedMemory: false }, "unshared"]]) {
+for (const [title, options, short] of [["no spawn (a model on the GPU alone)", { spawn: false }, "alone"], ["a memory that is not shared", { sharedMemory: false }, "unshared"]] as [string, { spawn?: boolean; sharedMemory?: boolean }, string][]) {
   const { part, beside } = made(options);
-  const told = [];
+  const told: number[] = [];
   assert.equal(await part.use(4), 1, title);
   assert.equal(part.short, short, `T661: ${title}, said why`);
   assert.deepEqual([await part.use(1), part.short], [1, null], `T661: ${title}, one thread asked for is nothing short`);
-  assert.equal(await part.find({ from: 8, remembered: 4, chose: (count) => told.push(count) }), 1, title);
+  assert.equal(await part.find({ from: 8, remembered: 4, chose: (count: number) => told.push(count) }), 1, title);
   assert.equal(part.short, short, `T661: ${title}, find() said why`);
   part.generationBegan();
   for (let i = 0; i < 40; i++) assert.equal(token(part, ANDROID), null, title);
   part.stop();
   assert.deepEqual([read(part), told, beside.started], [{ threads: 1, lost: false, searching: false, log: 0 }, [], 0], title);
-  if (beside.ctl) assert.equal(Atomics.load(beside.ctl, QUIT), 0, `${title}: stop() has nothing to stop and writes nothing`);
+  if (beside.ctl) assert.equal(Atomics.load(beside.ctl!, QUIT), 0, `${title}: stop() has nothing to stop and writes nothing`);
   else assert.equal(options.sharedMemory, false, "no control area only on a memory that is not shared");
   const jobs = [jobOf(64)];
   part.phase(jobs);
@@ -433,7 +434,7 @@ console.log("ok: with no spawn or on a memory that is not shared there is one th
 {
   const { REASONS } = await import(runtimeUrl("forward/reasons.js"));
   const isolated = Object.getOwnPropertyDescriptor(globalThis, "crossOriginIsolated");
-  const words = (flag) => {
+  const words = (flag: boolean) => {
     Object.defineProperty(globalThis, "crossOriginIsolated", { value: flag, configurable: true });
     return ["unshared", "alone", "lost", "letGo", null].map(shortWords);
   };
@@ -443,7 +444,7 @@ console.log("ok: with no spawn or on a memory that is not shared there is one th
     assert.equal(words(false)[0], REASONS.notIsolated, "on a page that is not isolated");
   } finally {
     if (isolated) Object.defineProperty(globalThis, "crossOriginIsolated", isolated);
-    else delete globalThis.crossOriginIsolated;
+    else delete (globalThis as Record<string, unknown>).crossOriginIsolated;
   }
 }
 console.log("ok: T661, why a count asked for was not had, in words");

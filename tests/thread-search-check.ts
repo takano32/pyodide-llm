@@ -21,7 +21,6 @@
 //   node tests/thread-search-check.ts [--forward <another forward.js, to see a broken one fail>] [--table: T239's table]
 import assert from "node:assert/strict";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { tokenClock } from "./fakes/token-clock.ts";
 import { workers, READY } from "./fakes/worker.ts";
 import { plans as plansFor } from "./plans.ts";
@@ -32,7 +31,7 @@ const args = process.argv.slice(2);
 const forwardFile = args.includes("--forward") ? path.resolve(args[args.indexOf("--forward") + 1]) : runtime("forward.js");
 const { createForward, footprint } = await import(forwardFile);
 const { CONTROL_BYTES } = await import(runtimeUrl("jobs.ts"));
-const { threadsKey } = await import(new URL("src/bench.ts", root));
+const { threadsKey } = await import(new URL("src/bench.ts", root).href);
 
 // a float32 Llama of 2 layers (the engine reads none of its tensors with kernels that do nothing). T375.2: its plan is
 // Python's own (tests/plans.ts, the native Python), as every plan a test hands the engine
@@ -67,16 +66,16 @@ const PC = { 1: 1000 / 100, 2: 1000 / 171, 4: 1000 / 150, 8: 1000 / 158, 16: 100
 const DIP = { 1: 10, 2: 5, 4: 8, 8: 6.5, 16: 9 }, DIP4 = { 1: 5, 2: 8, 4: 6.5 };
 const MORE = { 1: 16, 2: 12, 4: 9, 8: 6.75, 16: 5.0625 };
 const DIP_ABOVE = { 1: 10, 2: 6, 4: 8, 8: 5 };
-const upTo = (ms, cores) => Object.fromEntries(Object.entries(ms).filter(([count]) => count <= cores));
-const fastest = (ms) => Number(Object.keys(ms).reduce((a, b) => (ms[b] < ms[a] ? b : a)));
+const upTo = (ms: Record<number, number>, cores: number): Record<number, number> => Object.fromEntries(Object.entries(ms).filter(([count]) => Number(count) <= cores));
+const fastest = (ms: Record<number, number>) => Number(Object.keys(ms).reduce((a, b) => (ms[Number(b)] < ms[Number(a)] ? b : a)));
 
 /** One visit: a new engine on the shared memory, told the count the page remembers (0: none) and the logical cores (hint);
  * generations of 20 tokens (as many as a comparison's tokens, 4 blocks of 5) until the verdicts end. The clock: a token of
  * n threads takes ms[n] (30 where ms has none: a search gone the wrong way), times exp(sigma × a normal), a whole block of
  * 5 tokens times by (a number, or [from, to]: one between them) with the probability slow. Returns what the engine told
  * the page to remember, its comparisons, and extra: the ms they took over as many tokens on the fastest count of ms. */
-async function visit(ms, { remembered = 0, hint = 8, sigma = 0, slow = 0, by = 3 } = {}) {
-  let engine = null, comparison = -1, token = 0, blockSlowed = 1;
+async function visit(ms: Record<number, number>, { remembered = 0, hint = 8, sigma = 0, slow = 0, by = 3 }: { remembered?: number; hint?: number; sigma?: number; slow?: number; by?: number | [number, number] } = {}) {
+  let engine: any = null, comparison = -1, token = 0, blockSlowed = 1;
   // (the search reads the clock as a token starts and as it ends: tests/fakes/token-clock.ts)
   const clock = tokenClock(() => {
     if (engine.searchLog.length !== comparison) [comparison, token] = [engine.searchLog.length, 0];
@@ -85,8 +84,8 @@ async function visit(ms, { remembered = 0, hint = 8, sigma = 0, slow = 0, by = 3
   });
   engine = createForward({ memory, base: CONTROL_BYTES, size, kernels: { plain: empty, relaxed: null, wide: false }, plan, spawn, clock,
     wrap: () => new Proxy({}, { get: (_, name) => (name === "then" ? undefined : () => 0) }) });
-  const told = [];
-  await engine.findThreads({ from: hint, remembered, chose: (count) => told.push(count) });
+  const told: number[] = [];
+  await engine.findThreads({ from: hint, remembered, chose: (count: number) => told.push(count) });
   const atLoad = engine.searching;
   let generations = 0, startedAt = atLoad ? 0 : null;  // the generation the search began on
   for (; generations < 40 && !(told.length && !engine.searching); generations++) {
@@ -96,8 +95,8 @@ async function visit(ms, { remembered = 0, hint = 8, sigma = 0, slow = 0, by = 3
     await Promise.resolve();  // the helpers a larger count needs "start"
     await Promise.resolve();
   }
-  const log = engine.searchLog.map(({ best, candidate, faster }) => `${best} or ${candidate}: ${faster ? candidate : best}`);
-  const extra = engine.searchLog.reduce((sum, { best, candidate }) => sum + 10 * ((ms[best] ?? 30) + (ms[candidate] ?? 30) - 2 * ms[fastest(ms)]), 0);
+  const log = engine.searchLog.map(({ best, candidate, faster }: { best: number; candidate: number; faster: boolean }) => `${best} or ${candidate}: ${faster ? candidate : best}`);
+  const extra = engine.searchLog.reduce((sum: number, { best, candidate }: { best: number; candidate: number }) => sum + 10 * ((ms[best] ?? 30) + (ms[candidate] ?? 30) - 2 * ms[fastest(ms)]), 0);
   engine.release();
   return { told, log, atLoad, startedAt, generations, extra };
 }
@@ -109,23 +108,23 @@ async function visit(ms, { remembered = 0, hint = 8, sigma = 0, slow = 0, by = 3
 // count; then, under each noise, 200 first visits and a chain of 200 visits (each from what the last one remembered): the
 // share that ends on the fastest count, and how many times as long a token of the count remembered takes as one of the
 // fastest, on average
-const NOISES = { "10%": { sigma: 0.1 }, "20%": { sigma: 0.2 }, "10%, 2 blocks in 10 slowed 2 to 3 times": { sigma: 0.1, slow: 0.2, by: [2, 3] } };
+const NOISES: Record<string, { sigma: number; slow?: number; by?: number | [number, number] }> = { "10%": { sigma: 0.1 }, "20%": { sigma: 0.2 }, "10%, 2 blocks in 10 slowed 2 to 3 times": { sigma: 0.1, slow: 0.2, by: [2, 3] } };
 if (args.includes("--table")) {
-  const shapes = [["the owner's PC (1, 4, 16 made up)", PC, 16], ["a dip, 16 cores", DIP, 16], ["a dip, 8 cores", upTo(DIP, 8), 8], ["a dip, 4 cores", DIP4, 4],
+  const shapes: [string, Record<number, number>, number, number?][] = [["the owner's PC (1, 4, 16 made up)", PC, 16], ["a dip, 16 cores", DIP, 16], ["a dip, 8 cores", upTo(DIP, 8), 8], ["a dip, 4 cores", DIP4, 4],
     ["the owner's Android", ANDROID, 8], ["the Android's 1, 2, 4 on 4 cores", upTo(ANDROID, 4), 4], ["the Android's, 16 cores (16 made up)", { ...ANDROID, 16: 40 }, 16],
     ["more is faster, 4 cores", upTo(MORE, 4), 4], ["more is faster, 8 cores", upTo(MORE, 8), 8], ["more is faster, 16 cores", MORE, 16],
     ["a dip above a remembered 2, 8 cores", DIP_ABOVE, 8, 2]];
   console.log(`| times | first visit | later visit | ${Object.keys(NOISES).map((n) => `${n}: first visits, chain`).join(" | ")} |`);
   console.log(`|---|---|---|${Object.keys(NOISES).map(() => "---|").join("")}`);
   for (const [name, ms, hint, from = 0] of shapes) {
-    const best = fastest(ms), cell = (run) => `${run.log.length} (${run.told.at(-1)}, ${run.extra.toFixed(0)} ms)`;
+    const best = fastest(ms), cell = (run: { log: string[]; told: number[]; extra: number }) => `${run.log.length} (${run.told.at(-1)}, ${run.extra.toFixed(0)} ms)`;
     const cells = [cell(await visit(ms, { hint, remembered: from })), cell(await visit(ms, { hint, remembered: best }))];
     for (const noise of Object.values(NOISES)) {
-      const share = async (chained) => {
+      const share = async (chained: boolean) => {
         let right = 0, slower = 0, remembered = from;
         for (let v = 0; v < 200; v++) {
-          const next = (await visit(ms, { hint, remembered, ...noise })).told.at(-1);
-          right += next === best;
+          const next = (await visit(ms, { hint, remembered, ...noise })).told.at(-1)!;
+          if (next === best) right += 1;
           slower += (ms[next] ?? 30) / ms[best];
           remembered = chained ? next : from;
         }
@@ -169,15 +168,15 @@ if (args.includes("--table")) {
 // ---- the noise of a phone
 {
   const noises = { "a token's time spread by 10%": { sigma: 0.1 }, "a token's time spread by 10%, a block of 5 slowed 3 times 1 in 10": { sigma: 0.1, slow: 0.1 } };
-  const lines = [];
+  const lines: string[] = [];
   for (const [name, noise] of Object.entries(noises)) {
     // a chain of visits as the page makes them: each starts from the count the last one remembered (the first from the cores)
     let remembered = 0;
-    const kept = {};
+    const kept: Record<number, number> = {};
     let changes = 0, visits = 120;
     for (let v = 0; v < visits; v++) {
       const run = await visit(ANDROID, { remembered, ...noise });
-      const next = run.told.at(-1);
+      const next = run.told.at(-1)!;
       assert.ok(next !== undefined, `${name}: a visit ended with no count to remember`);
       assert.ok(next === 1 || next === 2 || (next === 8 && v === 0) || (next === 4 && v === 0), `${name}: visit ${v} remembered ${next}, past a neighbour of 2 where its times are 3 times 2's`);
       if (v > 0 && next !== remembered) changes++;
@@ -189,10 +188,10 @@ if (args.includes("--table")) {
     lines.push(`${name}: ${Object.entries(kept).map(([count, n]) => `${count} by ${n}`).join(", ")} of ${visits} visits, changed ${changes} times`);
   }
   // CI's runner, 4 and 2 close (11 against 10 ms): the count is one of the two, never 1 or 8
-  let kept = {};
+  let kept: Record<number, number> = {};
   for (let v = 0, remembered = 0; v < 60; v++) {
     const run = await visit(RUNNER, { remembered, hint: 4, sigma: 0.1 });
-    remembered = run.told.at(-1);
+    remembered = run.told.at(-1)!;
     kept[remembered] = (kept[remembered] ?? 0) + 1;
   }
   assert.ok(!kept[1] && !kept[8] && (kept[2] ?? 0) >= 40, `CI's runner with noise: ${JSON.stringify(kept)}`);
@@ -233,11 +232,11 @@ if (args.includes("--table")) {
   // the PC's chain of visits with noise: 2 threads are faster than 8 by 8% there, 3% past the search's margin of 5%, so
   // a visit may keep 8; a later one leaves it, and none comes back from 2 (4 is slower than 2, and 8 is not tried from 2)
   seed = 239;  // (this chain's own run of random numbers, whatever ran before it)
-  const lines = [];
+  const lines: string[] = [];
   for (const [name, noise] of Object.entries({ "a token's time spread by 10%": { sigma: 0.1 }, "spread by 10%, a block of 5 slowed 3 times 1 in 10": { sigma: 0.1, slow: 0.1 } })) {
-    const kept = {}, visits = 120;
+    const kept: Record<number, number> = {}, visits = 120;
     for (let v = 0, remembered = 0; v < visits; v++) {
-      const next = (await visit(PC, { hint: 16, remembered, ...noise })).told.at(-1);
+      const next = (await visit(PC, { hint: 16, remembered, ...noise })).told.at(-1)!;
       kept[next] = (kept[next] ?? 0) + 1;
       remembered = next;
     }
@@ -262,25 +261,25 @@ if (args.includes("--table")) {
   console.info = () => {};  // forward.js's lines about the GPU
   /** an engine with a GPU getting ready; ready(): the GPU's worker says it is; write(n): n tokens with logits */
   async function withGpu({ remembered = 0 } = {}) {
-    let engine = null, isReady = false, pos = 0;
-    const clock = tokenClock(() => (isReady ? ANDROID : BESIDE)[engine.threads] ?? 30);
-    const gpus = workers({ answer: (data, worker) => { if (data.type === "stop") worker.say({ type: "ended" }); } }), gpu = gpus.factory;
+    let engine: any = null, isReady = false, pos = 0;
+    const clock = tokenClock(() => ((isReady ? ANDROID : BESIDE) as Record<number, number>)[engine.threads] ?? 30);
+    const gpus = workers({ answer: (data: any, worker: any) => { if (data.type === "stop") worker.say({ type: "ended" }); } }), gpu = gpus.factory;
     engine = createForward({ memory: int8Memory, base: CONTROL_BYTES, size: bytes, kernels: { plain: empty, relaxed: null, wide: false }, plan: int8Plan, spawn, clock, gpu,
       wrap: () => new Proxy({}, { get: (_, name) => (name === "then" ? undefined : () => 0) }) });
     assert.equal(engine.gpuWhyNot, null, "the made-up model is one the GPU takes");
-    const told = [];
-    await engine.findThreads({ from: 8, remembered, chose: (count) => told.push(count) });
+    const told: number[] = [];
+    await engine.findThreads({ from: 8, remembered, chose: (count: number) => told.push(count) });
     const ready = () => {
       isReady = true;
       gpus.made[0].say(READY());
     };
-    const write = async (tokens) => {
+    const write = async (tokens: number) => {
       for (let t = 0; t < tokens; t++, pos = (pos + 1) % seqLen) {
         engine.forward(1, pos, true);
         if (t % 20 === 19) await Promise.resolve();
       }
     };
-    const log = () => engine.searchLog.map(({ best, candidate, faster, whileGpu }) => `${best} or ${candidate}: ${faster ? candidate : best}${whileGpu ? " (GPU getting ready)" : ""}`);
+    const log = () => engine.searchLog.map(({ best, candidate, faster, whileGpu }: { best: number; candidate: number; faster: boolean; whileGpu?: boolean }) => `${best} or ${candidate}: ${faster ? candidate : best}${whileGpu ? " (GPU getting ready)" : ""}`);
     return { engine, told, ready, write, log };
   }
   // (1) the first search ended beside the GPU's getting ready: 4 threads, not remembered. The GPU is ready 30 tokens into

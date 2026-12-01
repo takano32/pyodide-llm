@@ -46,7 +46,7 @@ json.dumps({"dtype": llm.checkpoint_dtype(HEADER, SIZE, OPTIONS), "written": wri
             "stops": sorted(llama.stop_tokens), "seconds": stats["seconds"], "others": sampled,
             "tokens_per_second": stats["tokens_per_second"]})
 `));
-const shown = (value) => JSON.stringify(value);
+const shown = (value: unknown) => JSON.stringify(value);
 console.log(`written by ${page.id} (${page.name}; ${wide ? "a 64-bit" : "a 32-bit"} memory, ${result.dtype} ${(size / 1e9).toFixed(2)} GB, bos ${result.bos}, ` +
   `stops ${result.stops.join(" ")}, ${result.prompt_tokens} tokens of prompt, ${result.sampled} sampled in ${result.seconds.toFixed(0)} s, ` +
   `${result.tokens_per_second.toFixed(1)} tok/s on one thread)`);

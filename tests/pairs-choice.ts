@@ -24,24 +24,24 @@ if (args[0] === "--one") {
   const U = new Uint8Array(memory.buffer);
   for (let i = 0; i < bytes; i += 4096) U[64 + i] = (i * 2654435761) >>> 24;
   let top = 64 + bytes + 64;
-  const alloc = (size) => { const at = top; top += Math.ceil(size / 64) * 64; return at; };
-  const stamps = [];
+  const alloc = (size: number) => { const at = top; top += Math.ceil(size / 64) * 64; return at; };
+  const stamps: number[] = [];
   const clock = () => { const now = performance.now(); stamps.push(now); return now; };
   const tensors = { w1: { kind: "ternary", offset: 0, shape: [rows, n], group: 128, scales: (rows * n) / 4 } };
   const pairs = pairsChosen({ relaxed, memory, alloc, base: 64, tensors, direct: false, clock, pairs: undefined });
   // the rounds: round r times t2r then t2x where r is even, t2x then t2r where it is odd
-  const times = { t2r: [], t2x: [] };
+  const times: { t2r: number[]; t2x: number[] } = { t2r: [], t2x: [] };
   for (let i = 0; i + 1 < stamps.length; i += 2) {
     const round = (i / 4) | 0, second = (i / 2) % 2 === 1;
     times[(round % 2 === 0) === !second ? "t2r" : "t2x"].push(stamps[i + 1] - stamps[i]);
   }
-  const said = (xs) => xs.map((x) => x.toFixed(2)).join(" ");
+  const said = (xs: number[]) => xs.map((x) => x.toFixed(2)).join(" ");
   console.log(JSON.stringify({ pairs, line: stamps.length ? `t2r [${said(times.t2r)}] t2x [${said(times.t2x)}] ms` : "nothing timed" }));
   await leave(0);
 } else {
   const tries = Number(args[0] ?? 10), self = fileURLToPath(import.meta.url);
   console.log(`pairs-choice: ${os.cpus()[0]?.model ?? "unknown"} (${os.arch()}, ${os.cpus().length} logical cores), Node ${process.version}, ${tries} tries`);
-  const chosen = [];
+  const chosen: boolean[] = [];
   for (let t = 0; t < tries; t++) {
     const run = spawnSync(process.execPath, [self, "--one"], { encoding: "utf8" });
     const said = run.stdout.trim().split("\n").pop() ?? "";
