@@ -20,6 +20,13 @@
 - T773 [改革][設計] T759 未対象の 40 KB 超製品モジュール 2 本（`src/python/engine/model.py`・`src/models/hf-japanese-large.ts`）を分割する — 未着手
 - T774 [改革][設計] 30〜40 KB 級の製品モジュール上位群を責務分割する — 未着手
 - T775 [改革][試験] 40〜55 KB 級の大型テスト群 11 本（`made_up.py` 54.2 KB 含む）を分割する — 未着手
+- T781 [運用][進行] Wave 2（T759・T766・T769・T771・T773）並列実行・ローカル main 統合・アーカイブ — 進行中
+- T782 [運用][進行] Wave 3（T760・T772・T774・T775）並列実行・ローカル main 統合・アーカイブ — 未着手
+- T783 [運用][進行] Wave 4（T761・T762・T767・T768・T786〜T788）並列実行・ローカル main 統合・アーカイブ — 未着手
+- T784 [運用][検証] 全改革タスク完了後の横断最終検証（`npm run check`・全契約テスト・`.tmp/` 清掃） — 未着手
+- T786 [改革][Web] `public/coi-test/{sw,worker}.js` を `tsconfig.sw.json` の `checkJs` 対象へ組み込む — 未着手
+- T787 [改革][文書] 大規模分割・整理（T759〜T779）後の `docs/agents/structure.md`・`docs/agents/verification.md` 再同期 — 未着手
+- T788 [改革][環境] `package.json` に `engines.node`（`>=26`）を明示する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -79,6 +86,38 @@
 ### T775 [改革][試験] 40〜55 KB 級の大型テスト群 11 本（`made_up.py` 54.2 KB 含む）を分割する — 状態: **未着手**
 - 中身: T760（50 KB 超 7 本）から漏れた `tests/make/made_up.py`（54.2 KB）と 40〜50 KB 帯の大型テスト 10 本（`tests/browser/e2e.ts`・`tests/models-check.ts`・`tests/worker/worker-parts-check.ts`・`tests/unit/test_gemma{3,4}.py`・`tests/gpu-check/models.ts`・`tests/reference/reference_27b.py`・`tests/forward-check.ts`・`tests/kernels-browser/core.ts`・`tests/plan-keys-check.ts`）を各 40 KB 以下へ分割する。
 - 検証: 対象テスト全件・`npm run types`・`npm run lint`。
+
+### T781 [運用][進行] Wave 2（T759・T766・T769・T771・T773）並列実行・ローカル main 統合・アーカイブ — 状態: **進行中**
+- 中身: ファイル無衝突の 5 タスク（T759 40 KB 超 5 本分割・T766 残存 `!` 削減・T769 `harness.js` TS 化分割・T771 `pyright tests/unit/` 拡大・T773 `model.py`/`hf-japanese-large.ts` 分割）を並列 worktree で完遂し、ローカル `main` へ一括統合・アーカイブする。
+- 検証: `node tests/types.ts`・`ruff`・`pyright`・関連契約テスト・pytest 全通過。
+
+### T782 [運用][進行] Wave 3（T760・T772・T774・T775）並列実行・ローカル main 統合・アーカイブ — 状態: **未着手**
+- 依存: T781 完了後。
+- 中身: 大型テスト分割（T760・T775）・30〜40 KB 製品モジュール整理（T774）・`pyright tests/` 全体拡大（T772）をファイル無衝突の並列 worktree で完遂し、ローカル `main` へ一括統合・アーカイブする。
+- 検証: `node tests/types.ts`・`ruff`・`pyright`・対象テスト全通過。
+
+### T783 [運用][進行] Wave 4（T761・T762・T767・T768・T786〜T788）並列実行・ローカル main 統合・アーカイブ — 状態: **未着手**
+- 依存: T782 完了後。
+- 中身: `tests/` サブディレクトリ整理（T761・T762）、`tsconfig.tests.json` 全件拡大・厳格化（T767・T768）、`coi-test` checkJs 化（T786）、`package.json` `engines.node` 明示（T788）、設計文書最終同期（T787）を完遂し、ローカル `main` へ一括統合・アーカイブする。
+- 検証: `node tests/types.ts`・`workflows-check.ts`・`docs-check.ts`・`bash -n`。
+
+### T784 [運用][検証] 全改革タスク完了後の横断最終検証（`npm run check`・全契約テスト・`.tmp/` 清掃） — 状態: **未着手**
+- 依存: T783 完了後。
+- 中身: 全改革タスク統合後のローカル `main` で `npm run types`・`npm run lint`・`npm run contracts`・主要 pytest・モジュール契約テストを横断検証し、`.tmp/` を削除してクリーンな作業ツリーを確認する（push はしない）。
+- 検証: 全チェック 0 errors・`git status` クリーン。
+
+### T786 [改革][Web] `public/coi-test/{sw,worker}.js` を `tsconfig.sw.json` の `checkJs` 対象へ組み込む — 状態: **未着手**
+- 中身: 現在 `public/coi.js` のみ対象の `tsconfig.sw.json` に `public/coi-test/sw.js`・`public/coi-test/worker.js` を追加して型検査し、`tests/types.ts` 通過を確認する。
+- 検証: `npm run types`。
+
+### T787 [改革][文書] 大規模分割・整理（T759〜T779）後の `docs/agents/structure.md`・`docs/agents/verification.md` 再同期 — 状態: **未着手**
+- 依存: T761・T762 完了後。
+- 中身: 新規分割ファイル（`modelforward.py`・`decide.ts`・`tests/kernels/`・`tests/checks/`・`tests/eval/` 等）と最新の `package.json` スクリプト・ラチェット値を `docs/agents/structure.md`・`docs/agents/verification.md` へ反映する。
+- 検証: `node tests/docs-check.ts`・`.venv/bin/python tests/ledger.py --check`。
+
+### T788 [改革][環境] `package.json` に `engines.node`（`>=26`）を明示する — 状態: **未着手**
+- 中身: `Dockerfile` の `FROM node:26` と揃えて `package.json` に `"engines": { "node": ">=26" }` を明示し、Node バージョン要件をツールからも判別可能にする。
+- 検証: `node tests/types.ts`・`node tests/docs-check.ts`。
 
 ## 候補（採否未定）
 
