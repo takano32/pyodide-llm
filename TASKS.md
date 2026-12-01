@@ -8,8 +8,6 @@
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
 - T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 未着手
-- T740 [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 未着手
-- T741 [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 未着手
 - T742 [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 未着手
 - T743 [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 未着手
 - T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 未着手
@@ -24,14 +22,6 @@
 ### T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 状態: **未着手**
 - 中身: 現在 `tsc` の対象外になっている `tests/` 配下の `.ts` を対象にした `tsconfig.tests.json` を整備し、`tests/types.ts` から検証するようにする。
 - 検証: `npm run types`。
-
-### T740 [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 状態: **未着手**
-- 中身: 50 KB 上限に近づいている 3 ファイルを意味の切れ目で分割する（`fused.ts` は端末鍵が変わらないようシェーダ生成文字列の完全一致を検証する）。
-- 検証: `npm run check && node tests/shaders-catalogue-check.ts && node tests/device-key-check.ts && node tests/unchanged.ts sizes`。
-
-### T741 [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 状態: **未着手**
-- 中身: `smoke.ts` をエンジン・サンプリング・量子化・トークナイザ等の部品へ分割し、`made_up.py` をアーキテクチャ・形式ビルダーへ分割する。
-- 検証: `node tests/smoke.ts`・`.venv/bin/python -m pytest tests -q`。
 
 ### T742 [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 状態: **未着手**
 - 中身: 共通フィクスチャと検証ヘルパを抽出し、各テストファイルを 40 KB 以下・単一関心ごとへ整理する。

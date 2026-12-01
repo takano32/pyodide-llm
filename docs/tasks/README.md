@@ -717,6 +717,8 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T736](T736.md) [改革][品質] `tsconfig.base.json` に `noUnusedLocals`・`noFallthroughCasesInSwitch`・`noImplicitOverride` を有効化する — 2026-12-01
 - [T738](T738.md) [改革][WebGPU] 残存する大型 JS ファイル `tests/gpu-check/harness.js`（755 行・60 KB）を TypeScript 化し責務分割する — 2026-12-01
 - [T739](T739.md) [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 2026-12-01
+- [T740](T740.md) [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 2026-12-01
+- [T741](T741.md) [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 2026-12-01
 - [T747](T747.md) [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 2026-12-01
 - [T748](T748.md) [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 2026-12-01
 - [T749](T749.md) [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 2026-12-01
