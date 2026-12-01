@@ -1,6 +1,7 @@
 ---
 // /decide/ (T322): Structured decision probability page for Clef-Flash & NeoHorse-Jev-4B.
 // Accepts a state (text or JSON) and typed questions (noul / choice / score) and renders option probabilities.
+import "../styles/decide.css";
 ---
 <!doctype html>
 <html lang="en">
@@ -38,25 +39,6 @@
         <div id="bars"></div>
       </section>
     </main>
-    <style>
-      :root { --bg: #fff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7; --accent: #2563eb; font-family: system-ui, -apple-system, sans-serif; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #0f0f11; --panel: #1c1c1f; --text: #ededf0; --muted: #9a9aa3; --line: #2c2c31; --accent: #3b82f6; } }
-      body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
-      header, main { max-width: 792px; margin-inline: auto; padding: 12px 16px; }
-      header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
-      h1 { font-size: 1.05rem; margin: 0; }
-      a { color: var(--accent); text-decoration: none; }
-      .intro { color: var(--muted); font-size: 0.88rem; }
-      form { display: grid; gap: 12px; }
-      label { display: grid; gap: 4px; font-size: 0.85rem; }
-      select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
-      .actions { display: flex; gap: 12px; align-items: center; }
-      button { justify-self: start; background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
-      .q-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
-      .opt-row { display: grid; grid-template-columns: 160px 1fr 56px; gap: 8px; align-items: center; font-size: 0.85rem; margin: 4px 0; }
-      .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
-      .fill { height: 100%; background: var(--accent); }
-    </style>
     <script>
       const form = document.getElementById("decide-form") as HTMLFormElement;
       const modelSelect = document.getElementById("decide-model") as HTMLSelectElement;
