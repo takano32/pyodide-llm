@@ -711,9 +711,12 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T730](T730.md) [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 2026-12-01
 - [T731](T731.md) [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 2026-12-01
 - [T732](T732.md) [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 2026-12-01
+- [T733](T733.md) [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 2026-12-01
+- [T734](T734.md) [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 2026-12-01
 - [T735](T735.md) [改革][品質] `src/` 内の `as unknown as` 二重キャスト（全 15 件）を型安全な表現へ置換し禁止ルール化する — 2026-12-01
 - [T736](T736.md) [改革][品質] `tsconfig.base.json` に `noUnusedLocals`・`noFallthroughCasesInSwitch`・`noImplicitOverride` を有効化する — 2026-12-01
 - [T738](T738.md) [改革][WebGPU] 残存する大型 JS ファイル `tests/gpu-check/harness.js`（755 行・60 KB）を TypeScript 化し責務分割する — 2026-12-01
+- [T739](T739.md) [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 2026-12-01
 - [T747](T747.md) [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 2026-12-01
 - [T748](T748.md) [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 2026-12-01
 - [T749](T749.md) [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 2026-12-01

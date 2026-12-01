@@ -7,10 +7,7 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 未着手
-- T734 [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 未着手
 - T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 未着手
-- T739 [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 未着手
 - T740 [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 未着手
 - T741 [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 未着手
 - T742 [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 未着手
@@ -24,21 +21,9 @@
 ## これからのタスク
 
 
-### T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 状態: **未着手**
-- 中身: `src/runtime/gpu/` に集中する 250 件超の `!` を、初期化済み状態の型分離や helper 関数で安全に削減する。
-- 検証: `npm run check && npm run build && node tests/dist-check.ts`。
-
-### T734 [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 状態: **未着手**
-- 中身: `layer.ts`（30）・`tables/gpu.ts`（24）・`sections.ts`（20）・`tables/cpu.ts`（18）・`tables/layersteps.ts`（18）・`tables/summary.ts`（16）等の `!` をナローイングへ置き換える。
-- 検証: `npm run check && npm run build && node tests/dist-check.ts`。
-
 ### T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 状態: **未着手**
 - 中身: 現在 `tsc` の対象外になっている `tests/` 配下の `.ts` を対象にした `tsconfig.tests.json` を整備し、`tests/types.ts` から検証するようにする。
 - 検証: `npm run types`。
-
-### T739 [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 状態: **未着手**
-- 中身: `model.py` から設定検証・初期化補助を分離し、`gpuside.ts` から GPU 同期・フォールバック判定を分離して拡張余地を確保する。
-- 検証: `npm run check && npm run build && node tests/dist-check.ts`・`node tests/unchanged.ts sizes`。
 
 ### T740 [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 状態: **未着手**
 - 中身: 50 KB 上限に近づいている 3 ファイルを意味の切れ目で分割する（`fused.ts` は端末鍵が変わらないようシェーダ生成文字列の完全一致を検証する）。
