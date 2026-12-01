@@ -8,6 +8,7 @@ const openTitle = `Open a model from this device: a llama2.c checkpoint and its 
 const LOCAL_LICENSE = { "sbintuitions/tiny-lm": "models/tiny-lm.LICENSE.txt", "mozilla/translations": "models/translations/LICENSE.txt" };
 // T648.4: a source that is not a repository of Hugging Face, by where it is
 const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translations" };
+import "../styles/chat.css";
 ---
 <!doctype html>
 <html lang="ja">
@@ -45,7 +46,7 @@ const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translat
       </div>
     </header>
 
-    <main id="chat">
+    <main id="chat" aria-live="polite" aria-label="Conversation">
       <section class="intro">
         <!-- one of the two, by the language of the browser (the script decides; without it both show) -->
         <p class="ja">
@@ -192,13 +193,13 @@ const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translat
         <button id="image-clear" type="button" hidden aria-label="Remove image" title="Remove image">×</button>
       </div>
       <form id="composer">
-        <button id="settings-open" type="button" popovertarget="settings" aria-label="Generation settings" title="Generation settings">
+        <button id="settings-open" type="button" popovertarget="settings" aria-controls="settings" aria-label="Generation settings" title="Generation settings">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
         </button>
         <!-- Enter breaks the line, as it must while Japanese text is being converted; Ctrl or Cmd + Enter sends.
              One row looks like a field of one line, so the keys that send are written next to the button: whoever
              reads them knows what Enter alone does. A touch screen has no such keys, and no hint. -->
-        <textarea id="prompt" rows="1" autocomplete="off" enterkeyhint="enter"></textarea>
+        <textarea id="prompt" rows="1" autocomplete="off" enterkeyhint="enter" aria-label="Prompt"></textarea>
         <kbd id="send-hint" aria-hidden="true">Ctrl ⏎</kbd>
         <!-- the same button stops the run that is going on; the script swaps the arrow for a square -->
         <button id="run" disabled aria-label="Run" title="Ctrl + Enter">
@@ -209,182 +210,6 @@ const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translat
   </body>
 </html>
 
-<style is:global>
-  :root {
-    --bg: #ffffff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7;
-    --accent: #2563eb; --accent-text: #ffffff; --bubble: #f4f4f5;
-    font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0f0f11; --panel: #1c1c1f; --text: #ededf0; --muted: #9a9aa3; --line: #2c2c31; --accent: #3b82f6; --bubble: #1c1c1f; }
-  }
-  * { box-sizing: border-box; }
-  /* The page itself never scrolls: only the conversation does, and the composer stays at the bottom. */
-  html, body { height: 100%; margin: 0; }
-  body { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); color: var(--text); line-height: 1.6; }
-  #chat > * { width: 100%; max-width: 760px; margin-inline: auto; }
-  /* their padding is inside the box: 760px of content, like the conversation */
-  header, footer { width: 100%; max-width: 792px; margin-inline: auto; }
-
-  /* the corner ribbon to the repository */
-  .ribbon[hidden], .github-corner[hidden] { display: none; }
-  .ribbon { position: fixed; top: 0; right: 0; width: 130px; height: 130px; overflow: hidden; pointer-events: none; z-index: 10; }
-  .ribbon a { position: absolute; top: 28px; right: -46px; width: 190px; transform: rotate(45deg); pointer-events: auto;
-    background: var(--text); color: var(--bg); text-align: center; text-decoration: none; font-size: 0.72rem; font-weight: 600;
-    line-height: 2; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); }
-  @media (max-width: 900px) {
-    /* keep clear of the header on narrow screens */
-    .ribbon { width: 60px; height: 60px; }
-    .ribbon a { top: 8px; right: -70px; font-size: 0.6rem; line-height: 1.7; }
-    .ribbon .long { display: none; }
-  }
-
-  /* the corner to the repository; the octocat waves when pointed at */
-  .github-corner { position: fixed; top: 0; right: 0; z-index: 10; line-height: 0; }
-  .github-corner svg { width: 72px; height: 72px; fill: var(--text); color: var(--bg); }
-  .github-corner:hover .octo-arm { animation: octocat-wave 560ms ease-in-out; }
-  @keyframes octocat-wave {
-    0%, 100% { transform: rotate(0); }
-    20%, 60% { transform: rotate(-25deg); }
-    40%, 80% { transform: rotate(10deg); }
-  }
-  @media (max-width: 900px) {
-    /* smaller, to keep clear of the model selector on narrow screens */
-    .github-corner svg { width: 52px; height: 52px; }
-  }
-
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 8px; }
-  h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
-  .badge { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-  .models { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-  .models select { min-width: 0; flex: 1; }
-  .open { display: grid; place-items: center; width: 34px; height: 34px; flex: none; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
-  .open:hover { color: var(--text); }
-  .open:has(input:disabled) { opacity: 0.45; pointer-events: none; }
-  select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; max-width: 100%; }
-
-  #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-  .intro { color: var(--muted); font-size: 0.85rem; }
-  .intro p { margin: 0 0 6px; }
-  #kept button { font: inherit; font-size: 0.75rem; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; cursor: pointer; }
-  .intro .en { font-size: 0.8rem; }
-  .intro[data-language="ja"] .en, .intro[data-language="en"] .ja { display: none; }
-  .intro[data-language="en"] .en { font-size: inherit; }
-  /* a model named in the text is a way to choose it */
-  .intro .choose { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  /* the whitespace around an inline button is collapsed away */
-  .intro .en .choose { margin: 0 0.3em; }
-  .intro .choose:disabled { color: inherit; cursor: default; text-decoration: none; }
-  summary { cursor: pointer; color: var(--accent); }
-  .intro ul { margin: 6px 0 0; padding-left: 1.2em; }
-  a { color: var(--accent); }
-
-  .message { display: flex; flex-direction: column; gap: 4px; }
-  .message.user { align-items: flex-end; }
-  .bubble { padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
-  .user .bubble { background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 4px; max-width: 85%; }
-  .model .bubble { background: var(--bubble); border-bottom-left-radius: 4px; }
-  .model .bubble:empty::before { content: "…"; color: var(--muted); }
-  .meta { font-size: 0.72rem; color: var(--muted); padding-inline: 6px; }
-  .error .bubble { color: #dc2626; }
-  /* T556: an answer drawn as Markdown, one element a block (src/page/draw.ts); its thinking before it stays plain text.
-     A wide code block or table scrolls inside its block, never the page */
-  .markdown { white-space: normal; }
-  .markdown > div { overflow-x: auto; }
-  .markdown :is(p, ul, ol, pre, table, h1, h2, h3, h4, h5, h6) { margin: 0 0 0.6em; }
-  .markdown > div:last-child > :last-child { margin-bottom: 0; }
-  .markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 600; }
-  .markdown h1 { font-size: 1.15em; }
-  .markdown :is(ul, ol) { padding-left: 1.4em; }
-  .markdown code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--line); border-radius: 4px; padding: 0 3px; }
-  .markdown pre { white-space: pre; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow-x: auto; }
-  .markdown pre code { background: none; padding: 0; }
-  .markdown table { border-collapse: collapse; font-size: 0.9em; }
-  .markdown :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; }
-  /* T520: a thought, folded above its answer: one quiet line that opens into what the model thought */
-  .thought > summary { color: var(--muted); font-size: 0.8rem; }
-  .thought > div { color: var(--muted); font-size: 0.85em; border-left: 2px solid var(--line); padding-left: 8px; margin-top: 4px; }
-  .thought:has(+ .answer:not(:empty)) { margin-bottom: 0.6em; }
-  /* T76: the benchmark's table, in the model's bubble */
-  .bench .bubble { white-space: normal; }
-  .bench-title { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-  .bench table { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  .bench th, .bench td { text-align: left; padding: 3px 12px 3px 0; vertical-align: top; }
-  .bench th { font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
-  .bench td:nth-child(2) { text-align: right; white-space: nowrap; }  /* a number never breaks; the names may */
-  .bench-actions a { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-  /* The meta line and the status line open into their numbers. Closed they must look exactly as they did before,
-     so the disclosure triangle goes away and the summary keeps the colour of the line. */
-  .meta > summary, #load > summary { color: inherit; list-style: none; }
-  .meta > summary::-webkit-details-marker, #load > summary::-webkit-details-marker { display: none; }
-  .meta > summary, #load.measured > summary { cursor: pointer; }
-  .meta > summary::after, #load.measured > summary::after { content: " ▸"; }
-  .meta[open] > summary::after, #load.measured[open] > summary::after { content: " ▾"; }
-  .meta > div, #load-stats > div { padding-left: 1.1em; }
-  /* T372: the seed's button beside the line (not in its summary), on its first row; under it where the width is short */
-  .meta-line { display: flex; flex-wrap: wrap; align-items: first baseline; column-gap: 0.3em; font-size: 0.72rem; color: var(--muted); padding-inline: 6px; }
-  .meta-line > .meta { padding-inline: 0; }
-  /* nothing to open until the numbers are in */
-  #load { min-width: 0; }
-  #load:not(.measured) > summary { cursor: default; pointer-events: none; }
-
-  footer { padding: 8px 16px 14px; }
-  #status { display: flex; align-items: center; gap: 10px; min-height: 1.4em; font-size: 0.75rem; color: var(--muted); padding: 0 6px 6px; }
-  progress { flex: 1; height: 6px; accent-color: var(--accent); }
-  #translate { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
-  #translate[hidden], #translate select[hidden] { display: none; }
-  #translate select { min-width: 0; max-width: 100%; font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
-  /* T670: beside the two fields while closed, a row of its own while open */
-  #translate-extras { align-self: center; min-width: 0; max-width: 100%; font-size: 0.8rem; color: var(--muted); }
-  #translate-extras[open] { flex-basis: 100%; }
-  #translate-extras > summary { cursor: pointer; }
-  #translate-extras label { display: block; margin-top: 6px; }
-  #translate-extras textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; resize: vertical; }
-  #glossary-unread { margin: 4px 0 0; font-size: 0.75rem; }
-  #glossary-unread[hidden] { display: none; }
-  #composer { display: flex; gap: 6px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 6px; }
-  #settings-open { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-  #settings-open:hover { color: var(--text); }
-  /* a dot while something differs from the model's defaults */
-  #settings-open.changed::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-  /* In the top layer, so it never moves the page. The script puts it above its button; on a narrow screen it is
-     a sheet over the composer instead, where a thumb reaches it. */
-  .sheet { position: fixed; inset: auto; margin: 0; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); font-size: 0.85rem; overflow-y: auto; overscroll-behavior: contain; }
-  .sheet::backdrop { background: transparent; }
-  .sheet input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
-  .sheet label { display: block; margin-bottom: 10px; color: var(--muted); }
-  .sheet output { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
-  .sheet input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
-  .sheet summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
-  .sheet .hint { margin: 0 0 10px; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
-  .sheet .switch { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
-  .sheet .switch input { margin: 0; accent-color: var(--accent); }
-  .sheet .switch:has(input:disabled) { color: var(--muted); cursor: default; }
-  .seed-field { display: flex; gap: 6px; margin-top: 6px; }
-  .seed-field input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
-  .sheet button { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
-  .sheet button:hover { color: var(--text); }
-  @media (max-width: 640px) {
-    .sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); }
-    .sheet::backdrop { background: rgb(0 0 0 / 0.3); }
-  }
-  /* the seed beside an answer's line is a button: it fixes that seed for the next run */
-  .seed-beside .seed { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-  #composer:focus-within { border-color: var(--accent); }
-  /* grows with its lines (the script sets the height) up to five of them, then scrolls: the page never does */
-  #prompt { flex: 1; min-width: 0; font: inherit; line-height: 1.5; color: var(--text); background: transparent; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: calc(7.5em + 12px); overflow-y: auto; }
-  #send-hint { flex: none; align-self: flex-end; margin: 0 2px 9px; font: inherit; font-size: 0.68rem; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; user-select: none; }
-  @media (hover: none), (pointer: coarse), (max-width: 480px) { #send-hint { display: none; } }
-  #run { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer; }
-  #run:disabled { opacity: 0.35; cursor: default; }
-  #vision { display: flex; align-items: center; gap: 8px; padding: 0 16px 6px; font-size: 0.82rem; color: var(--muted); }
-  #vision[hidden] { display: none; }
-  .image-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
-  .image-btn:hover { border-color: var(--accent); }
-  #image-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
-  #image-clear { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; padding: 0 7px; line-height: 1.5; }
-</style>
 
 <script>
   // The page's script is the modules of src/page/, in the order they are named here. Each runs as it is imported:
