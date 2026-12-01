@@ -25,6 +25,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import codecs
+from collections.abc import Sequence
 import time
 
 import numpy as np
@@ -105,7 +106,7 @@ def thought_marks(model, prompt):
     return None, None, False
 
 
-def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loops=False, **settings):
+def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, **settings):
     """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
     BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
     wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
@@ -206,6 +207,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
             if pos < blocks:
                 # asked again every block: where the GPU gives up, the CPU's blocks are short again (T108)
                 block = fed[pos:pos + model.prompt_block()]
+                assert model.forward_many is not None
                 model.forward_many(block, pos)
                 chosen = rest[pos:pos + len(block)]
             elif pos < len(rest):
@@ -217,6 +219,7 @@ def generate(model, prompt="", steps=256, seed=None, echo=True, thinking=0, loop
                 # T520, T655: the thought is as long as the budget: force all tokens of its closing mark in place of
                 # draws. T680: feed token via forward_many([token], pos) when available so GPU-alone models stay on GPU
                 if not closing_queue:
+                    assert closes_seq is not None
                     closing_queue = list(closes_seq)
                     cut = True
                 if model.forward_many is not None:

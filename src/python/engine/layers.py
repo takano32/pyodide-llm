@@ -428,7 +428,9 @@ def rope_magnitude(scaling=None):
     5.16.1's _compute_yarn_parameters, the form of ssig33/pyodide-llm's bddde105): config.json's attention_factor is
     the magnitude itself, and mscale with mscale_all_dim (both, and neither 0) make it the ratio
     (0.1 mscale ln(factor) + 1) / (0.1 mscale_all_dim ln(factor) + 1)."""
-    kind = (scaling or {}).get("rope_type", (scaling or {}).get("type"))
+    if not scaling:
+        return 1.0
+    kind = scaling.get("rope_type", scaling.get("type"))
     if kind == "longrope":
         # T258: longrope's attention factor, which the converter works out of the context and the original one where
         # config.json says none (sqrt(1 + ln(factor) / ln(original)): Phi-4 mini's 1.190)

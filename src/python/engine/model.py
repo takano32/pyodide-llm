@@ -23,6 +23,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
+from typing import Any
 import struct
 
 import numpy as np
@@ -195,6 +196,34 @@ class Llama:
     # faster (or there is no GPU)
     gpu_steps = None
     token_block = staticmethod(lambda: 0)
+
+    # Weight and layer-state attributes populated dynamically via file_tensors() / stateful setup
+    token_embedding_table: Any
+    per_layer_projection: Any
+    per_layer_norm: Any
+    rms_att_weight: Any
+    rms_ffn_weight: Any
+    rms_final_weight: Any
+    w1: Any
+    w2: Any
+    w3: Any
+    wcls: Any
+    ple_proj: Any
+    ple_gate: Any
+    ple_post: Any
+    linear: Any
+    wqkv: Any
+    wb: Any
+    decay: Any
+    wa: Any
+    dt_bias: Any
+    delta_state: Any
+    delta_norm: Any
+    wz: Any
+    wout: Any
+    conv: Any
+    conv_state: Any
+    win: Any
 
     def __init__(self, checkpoint, tokenizer, **options):
         """checkpoint: llama2.c "legacy" format, a 7 int header then the weights. options: the settings below, by
@@ -448,9 +477,11 @@ class Llama:
     def forward(self, token, pos, need_logits=True, return_hidden=False, embedding=None):
         """The forward pass in NumPy, the reference: the logits after this token at this position (None where they
         are not needed), with its keys and values, or its layers' states, kept for the tokens after it."""
-        if pos >= self.key_cache[0].shape[-2]:
+        first_kv = self.key_cache[0]
+        assert first_kv is not None
+        if pos >= first_kv.shape[-2]:
             # room for twice as many positions (see KV_START); T331: of each layer's array, where each has one
-            positions = min(max(2 * self.key_cache[0].shape[-2], pos + 1), self.seq_len)
+            positions = min(max(2 * first_kv.shape[-2], pos + 1), self.seq_len)
             grown = lambda cache: np.concatenate([cache, np.zeros((*cache.shape[:-2], positions - cache.shape[-2],
                                                                    cache.shape[-1]), dtype=np.float32)], axis=-2)
             for name in ("key_cache", "value_cache"):
@@ -490,8 +521,9 @@ class Llama:
         # Forward all the layers
         for l, facts in enumerate(self.layers):
             a = facts["place"]  # (its place among the layers of its kind)
-            xb = norm(x, self.rms_att_weight[l], self.ln_att_bias[l] if layer_norm else None)
+            xb = norm(x, self.rms_att_weight[l], self.ln_att_bias[l] if layer_norm and self.ln_att_bias is not None else None)
             if facts["kind"] != ATTENTION:  # T229: a linear-attention layer, the a-th of them; T260: or an LFM2's convolution layer
+                assert stateful is not None
                 attended = stateful(a, xb)
             else:
                 # QKV matmuls for this position, RoPE on q and k, k and v go to the kv cache (a: the layer's place
@@ -507,6 +539,7 @@ class Llama:
                 if kept >= 0:
                     kv, vv = getattr(self, "wk" + named)[kept] @ xr, getattr(self, "wv" + named)[kept] @ xr
                 if self.bq is not None:  # Qwen2 and GPT-2 add a bias to q, k and v
+                    assert self.bk is not None and self.bv is not None
                     qv, kv, vv = qv + self.bq[a], kv + self.bk[a], vv + self.bv[a]
                 q_norm = getattr(self, "q_norm" + named)
                 if q_norm is not None:  # Qwen3 normalizes every head of q and k
@@ -516,7 +549,7 @@ class Llama:
                 if self.value_norm and kept >= 0:  # T331: a Gemma 4 normalizes every head of v, without a weight
                     vv = head_norm(vv, np.ones(size, dtype=np.float32), eps)
                 # a local layer attends the last window positions, this one among them, and turns by its own base
-                cos, sin = local if facts["local"] else tables
+                cos, sin = local if (facts["local"] and local is not None) else tables
                 first = max(0, pos + 1 - facts["window"]) if facts["window"] else 0
                 l_kv_heads = facts["kv_heads"]
                 l_kv_mul = self.n_heads // l_kv_heads
@@ -553,13 +586,14 @@ class Llama:
 
             # FFN: w2(act(w1(x)) * w3(x)), or GPT-2's w2(act(w1(x) + b1) + b2, and residual connection
             xb = norm(before if self.parallel_residual else x, self.rms_ffn_weight[l],
-                      self.ln_ffn_bias[l] if layer_norm else None)
+                      self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
             xr = turned(xb)
             # (T331: the FFN of the layer's width, and its place in their stacks)
             named, at = "_double" if facts["double"] else "", facts["ffn"]
             w1, w2, w3 = (getattr(self, name + named) for name in ("w1", "w2", "w3")) if named else (self.w1, self.w2, self.w3)
             hb = w1[at] @ xr
             if gated_ffn:
+                assert w3 is not None
                 hb = activation(hb) * (w3[at] @ xr)
                 if self.rms_ffn_sub_weight is not None:  # T283: a BitNet normalizes what w2 reads
                     hb = rmsnorm(hb, self.rms_ffn_sub_weight[l], eps)
@@ -568,6 +602,7 @@ class Llama:
                     hb = rmsnorm(hb, self.rms_ffn_post_weight[l], eps)
                 x = x + hb
             else:
+                assert self.b1 is not None and self.b2 is not None
                 x = x + w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
             if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
                 x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
