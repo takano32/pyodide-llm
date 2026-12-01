@@ -40,7 +40,7 @@ import { namesOf } from "./names.ts";
 import { typed, untyped } from "./untyped.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig.sw.json"];
+export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig.sw.json", "tsconfig.tests.json"];
 // T473: the most times `any` may be written in the TypeScript sources
 export const ANY_MOST = 0;
 
@@ -52,7 +52,7 @@ export const AMBIENT = new Set(("AbortController Array ArrayBuffer Atomics BigIn
   "atob encodeURIComponent fetch globalThis navigator onmessage performance postMessage self setInterval setTimeout undefined").split(" "));
 
 /** the names a text uses and neither declares nor imports (its types blanked first: a type's name is no name used) */
-export const ambient = (text, name) => [...namesOf(untyped(text, name)).free];
+export const ambient = (text: string, name?: string): string[] => [...namesOf(untyped(text, name)).free] as string[];
 
 /** the imports of a text that name types alone and are not `import type`: the statements, as written */
 export function typeOnlyImports(text) {
@@ -75,12 +75,15 @@ export function anys(text, name) {
 /** how many times a TypeScript text says that a value is there (x!, let x!: T) and that it is of a type (x as T) */
 export function lookedAway(text) {
   let sure = 0, cast = 0;
-  (function visit(node) {
+  (function visit(node: unknown) {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) return node.forEach(visit);
-    if (node.type === "TSNonNullExpression" || (node.type === "VariableDeclarator" && node.definite)) sure += 1;
-    if (node.type === "TSAsExpression" && !(node.typeAnnotation.type === "TSTypeReference" && node.typeAnnotation.typeName.name === "const")) cast += 1;
-    for (const [key, value] of Object.entries(node)) if (key !== "loc" && !key.endsWith("Comments")) visit(value);
+    const rec = node as Record<string, unknown>;
+    const ann = rec.typeAnnotation as Record<string, unknown> | undefined;
+    const typeName = ann?.typeName as Record<string, unknown> | undefined;
+    if (rec.type === "TSNonNullExpression" || (rec.type === "VariableDeclarator" && rec.definite)) sure += 1;
+    if (rec.type === "TSAsExpression" && !(ann?.type === "TSTypeReference" && typeName?.name === "const")) cast += 1;
+    for (const [key, value] of Object.entries(rec)) if (key !== "loc" && !key.endsWith("Comments")) visit(value);
   })(parse(text, { sourceType: "module", plugins: ["typescript"] }).program);
   return { sure, cast };
 }
@@ -117,9 +120,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     failed = true;
     console.log(`types: ${file}: ${statement}\n    names types alone: write it \`import type { … }\` (Node would load the module for nothing, a bundler would not)`);
   }
-  const used = new Set();
+  const used = new Set<string>();
   for (const file of sources("src/runtime")) {
-    const free = ambient(fs.readFileSync(path.join(root, file), "utf8"), file), unknown = free.filter((name) => !AMBIENT.has(name));
+    const free: string[] = ambient(fs.readFileSync(path.join(root, file), "utf8"), file), unknown = free.filter((name) => !AMBIENT.has(name));
     free.forEach((name) => used.add(name));
     if (!unknown.length) continue;
     failed = true;

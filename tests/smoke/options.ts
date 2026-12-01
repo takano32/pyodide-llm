@@ -67,7 +67,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
               throw new Error(`sampleLikeCpu picked ${token}, the kernel ${theirs} (spread ${spread}, top-p ${topp}, T ${temperature}, r ${value})`);
             }
             cases++;
-            same += token === theirs;
+            same += Number(token === theirs);
           }
         }
       }
@@ -101,7 +101,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
                 throw new Error(`T274: sampleLikeCpu picked ${token}, the kernel ${theirs} (spread ${spread}, top-k ${topk}, top-p ${topp}, min-p ${minp}, r ${value})`);
               }
               narrowedCases++;
-              narrowedSame += token === theirs;
+              narrowedSame += Number(token === theirs);
             }
           }
         }
@@ -192,7 +192,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
 // before, all 8 runs of 160 tokens here ended in an IndexError (the kernel drew a word outside the vocabulary; none
 // did in 64 tokens: it comes when the penalty has flattened the few likely tokens of a loop)
 if (fs.existsSync(root + "llm-jp-3-150m.bin")) {
-  const { MODELS } = await import("../src/models.ts");
+  const { MODELS } = await import("../../src/models.ts");
   const entry = MODELS.find((m) => m.id === "llm-jp-3-150m");
   pyodide.FS.writeFile("llm-jp.bin", fs.readFileSync(root + entry.checkpoint));
   pyodide.FS.writeFile("llm-jp.tokenizer.bin", fs.readFileSync(root + entry.tokenizer));

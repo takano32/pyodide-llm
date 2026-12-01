@@ -90,8 +90,10 @@ export function windowed(window, { read, list, more = [], outside = false }) {
   const folder = window.replace(/\.(js|ts)$/, "");
   const there = list(folder).filter((name) => name.endsWith(".js") || typed(name)).sort().map((name) => `${folder}/${name}`);
   // (T368.1: each file's text is JavaScript here, a .ts file's with its types blanked)
-  const files = new Map([window, ...more, ...there].map((name) => [name, { text: untyped(read(name), name) }]));
-  for (const [name, entry] of files) Object.assign(entry, importsOf(entry.text, name));
+  const files = new Map([window, ...more, ...there].map((name) => {
+    const text = untyped(read(name), name);
+    return [name, { text, ...importsOf(text, name) }];
+  }));
   // outside: a file that is no module of the folder and that one of them takes names of is read too, and what it takes
   // from in turn (T367.3: the table of the built files, which a worker's modules and the benchmark's read alike). Without
   // it such a file has to be named in `more`: a module that reaches out of its folder is said, not followed.

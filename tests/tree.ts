@@ -77,7 +77,7 @@ export function treeOf(root = HERE, rule = RULE) {
   root = path.resolve(root);
   if (rule === RULE && trees.has(root)) return trees.get(root);
   let files;
-  const tree = { root, walks: 0 };
+  const tree: Record<string, unknown> & { root: string; walks: number; runtime?: Function; python?: Function; runtimeUrl?: Function; pythonFiles?: Function } = { root, walks: 0 };
   const looked = `looked in every folder but the root's ${rule.skip.join(", ")}${rule.anywhere?.length ? ` and any ${rule.anywhere.join(", ")}` : ""}`;
   const all = () => {
     if (!files) { files = walked(root, rule); tree.walks += 1; }
