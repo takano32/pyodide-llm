@@ -317,10 +317,10 @@ def test_release_lets_go_of_the_engine_once():
 
 # -------------------------------------------------------------------------------- how a model is given its parts
 def unwrapped():
-    """tests/unchanged_recorder.py puts its own functions around the class's names to write down what they return: what
+    """tests/unchanged/unchanged_recorder.py puts its own functions around the class's names to write down what they return: what
     these two tests look at (which function a name is, whose frame calls it) is then the recorder's."""
     if Llama.generate is not generation.generate:
-        pytest.skip("the names of the class are wrapped (the recorder of tests/unchanged.ts)")
+        pytest.skip("the names of the class are wrapped (the recorder of tests/unchanged/unchanged.ts)")
 
 
 def test_the_class_has_the_reference_and_a_model_is_given_its_parts_once(monkeypatch):

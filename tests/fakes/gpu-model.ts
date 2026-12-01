@@ -1,7 +1,7 @@
-// tests/fakes/gpu-model.ts (T465.3, moved out of tests/gpu-forms-check.ts)
+// tests/fakes/gpu-model.ts (T465.3, moved out of tests/gpu/gpu-forms-check.ts)
 // A made-up model opened on the stand-in WebGPU (tests/fakes/webgpu.ts) as the model's GPU worker opens one (openDevice,
 // handed, upload, block.ts's prepare), with the dispatches of the checks that choose its forms answered as the shaders
-// would (tests/fakes/gpu-answers.ts, whose arithmetic is tests/gpu_answers.py's): the prompt's attention, the
+// would (tests/fakes/gpu-answers.ts, whose arithmetic is tests/gpu/gpu_answers.py's): the prompt's attention, the
 // quantization, every tiled form and its texts of llama.cpp's blocks, and (T465.3) a token's attention. For the checks
 // that run those parts: gpu-forms-check.ts, gpu-tokens-check.ts.
 //

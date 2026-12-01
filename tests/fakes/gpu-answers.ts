@@ -2,7 +2,7 @@
 // The engine's shaders answered for tests/fakes/webgpu.ts's answer: a dispatch of a pipeline whose WGSL is named here
 // has its output written as that shader would write it, so that the model's GPU worker can choose its forms (gpu/forms.ts
 // checks each candidate's output before it takes it) on a device that runs no shader. For the checks that run those
-// parts: gpu-forms-check.ts, gpu-tokens-check.ts. What a shader computes is tests/gpu_answers.py's, in NumPy (the owner's, 2026-10-31:
+// parts: gpu-forms-check.ts, gpu-tokens-check.ts. What a shader computes is tests/gpu/gpu_answers.py's, in NumPy (the owner's, 2026-10-31:
 // Python where it can be): this is the bridge alone, which reads a dispatch's bindings, hands their bytes to Python in
 // Pyodide and writes back what it returns.
 //
@@ -47,7 +47,7 @@ const pythonOf = () => (loaded ??= (async () => {
   const py = await loadPyodide();
   await py.loadPackage("numpy", { messageCallback: () => {} });
   placePython(py, treeOf());
-  py.FS.writeFile("gpu_answers.py", fs.readFileSync(new URL("../gpu_answers.py", import.meta.url)));
+  py.FS.writeFile("gpu_answers.py", fs.readFileSync(new URL("../gpu/gpu_answers.py", import.meta.url)));
   return py.pyimport("gpu_answers");
 })());
 
@@ -73,7 +73,7 @@ export async function gpuAnswers() {
     // (the WGSL texts dispatched that were answered, in order; T465.6: and those that were not, which a check may hold empty)
     seen, missed,
     // (T642.11) a function of gpu_answers.py called as it is, on bytes (Uint8Arrays) and numbers: what it returns, as
-    // Uint8Arrays (tests/gpu-reference-check.ts holds src/runtime/gpu/reference.ts to them)
+    // Uint8Arrays (tests/gpu/gpu-reference-check.ts holds src/runtime/gpu/reference.ts to them)
     called,
     answer(pipeline: Pipeline, entries: Entry[], x: number, y: number) {
       const model = byPipeline.get(pipeline) ?? byCode.get(pipeline.code);

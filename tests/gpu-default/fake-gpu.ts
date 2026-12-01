@@ -1,4 +1,4 @@
-// gpu-default/fake-gpu.ts (T742): fake GPU worker split from tests/gpu-default-check.ts.
+// gpu-default/fake-gpu.ts (T742): fake GPU worker split from tests/gpu/gpu-default-check.ts.
 // T243: the keys and values the made-up GPU writes back where it is asked to (line.kv), as float16 bits: of part (the
 // keys of every layer, then the values), of the t-th position of the request, the i-th of a position. Finite numbers
 // all: of a size a key has, and every so often the largest half, of either sign, zeros, subnormals and the smallest

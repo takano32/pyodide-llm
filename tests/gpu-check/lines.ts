@@ -1,4 +1,4 @@
-// T357.3: the lines of tests/gpu-check.ts, a part of that tool: the sizes of the prompt and of the steps, the status
+// T357.3: the lines of tests/gpu/gpu-check.ts, a part of that tool: the sizes of the prompt and of the steps, the status
 // lines of a refusal, and the numbers a run's keys and values, scale and logits are held to, each with where it
 // comes from. Constants only.
 // T147: 150 tokens, so that the GPU's blocks of 64 are two and a part (the tiles' ends), and the caches grow to 256

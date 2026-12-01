@@ -169,7 +169,7 @@ const isShader = (name) => typeof real[name] === "string"
 // the list of the worker's shaders. Until T367.5 the worker handed the window's module round as m.wgsl.)
 // T352: gpu.js is a window over the modules of src/runtime/gpu/ now, and the worker is all of those files: each is read, and
 // what is said of "gpu.js" below is said of them together (a shader named or compiled in any of them). Every file of the
-// folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu-modules-check.ts's).
+// folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu/gpu-modules-check.ts's).
 // (T368.6: the worker is TypeScript: its files in either spelling, each parsed with its types blanked, so that a type's
 // import of a part is no name taken and a place in the text is its place in the source)
 const gpuFiles = ["gpu.js", ...fs.readdirSync(runtime("gpu")).filter((name) => name.endsWith(".js") || typed(name)).sort().map((name) => `gpu/${name}`)];

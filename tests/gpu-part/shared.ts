@@ -1,4 +1,4 @@
-// tests/gpu-part-check.ts (T378.2): the GPU's side of the engine (src/runtime/forward/gpuside.js's gpuSide() and,
+// tests/gpu/gpu-part-check.ts (T378.2): the GPU's side of the engine (src/runtime/forward/gpuside.js's gpuSide() and,
 // T457.1, gpufit.js's gpuFit()) by itself, with stand-ins for everything beside it: two pages of shared memory of its own, a "GPU's worker"
 // on this very thread that answers a request in the control area as it is posted (so that the wait finds its answer
 // there), a clock the test moves (a block on the stand-in GPU and a block on the stand-in CPU each take what the test
@@ -19,7 +19,7 @@
 //   - a model on the GPU alone: nothing of it runs on the CPU, and what the GPU does not take is lost, said once;
 //   - what gpuFit() says of a model: why the GPU would not take it, and the vectors it reads.
 //
-//   node tests/gpu-part-check.ts        (Node only, about a second)
+//   node tests/gpu/gpu-part-check.ts        (Node only, about a second)
 import assert from "node:assert/strict";
 import { workers } from "../fakes/worker.ts";
 import { runtimeUrl } from "../tree.ts";

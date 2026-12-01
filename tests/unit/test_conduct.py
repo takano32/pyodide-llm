@@ -3,7 +3,7 @@
 # Pyodide. And (T374.2.2) by a folder of the visitor's disk (Folder), which the same conduct converts.
 #
 # Held to four things. The requests of the worker itself, for the 20 repositories and the 10 folders of
-# tests/worker-fetches-check.ts (tests/fixtures/conversion-cases.json is that check's record of them,
+# tests/worker/worker-fetches-check.ts (tests/fixtures/conversion-cases.json is that check's record of them,
 # conversion-fetches.json what was asked): line by line, with the converter's stand-in of that check. A conversion made
 # with no conduct at all (direct(): the files read whole, a Conversion fed in one piece), for the real converter on real
 # files of the same 30 kinds: the checkpoint, the options and the tokenizer.bin. What every conduct's requests must be

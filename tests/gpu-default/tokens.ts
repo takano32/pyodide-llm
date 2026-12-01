@@ -1,4 +1,4 @@
-// gpu-default/tokens.ts (T742): token-step & failure checks split from tests/gpu-default-check.ts.
+// gpu-default/tokens.ts (T742): token-step & failure checks split from tests/gpu/gpu-default-check.ts.
 export async function runTokens({ memory, base, size, plan, forwardFile, tokenizer, options, quick, compileKernels, createForward, endSearch, timePrompts, external, OUTSIDE_VOCABULARY, pathTable, kernels, spawn, say, failures, PROMPT, prompt, feed, alone, perToken, run, expect, all, madeUpGpu, madeUpHalf, tokenClock, root, fs, path, built, placeKernels, placePython, runtime, runtimeUrl, treeOf }) {
   // T152: the steps of a generation. The CPU's ms of a token here (the median of five of a GPU-less engine); a prompt of
   // 16 (on the CPU: the made-up GPU's prompt is slow here), then STEPS steps as Python takes them: [on the GPU, on the CPU]

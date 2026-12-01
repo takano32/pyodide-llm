@@ -1,4 +1,4 @@
-// T357.3: the measures of tests/gpu-check.ts, a part of that tool: how far two arrays of floats are from each other
+// T357.3: the measures of tests/gpu/gpu-check.ts, a part of that tool: how far two arrays of floats are from each other
 // (the worst row, the scale, the logits' KL divergence). Arithmetic on what it is given, nothing else.
 const floats = (b64) => {
   const bytes = Buffer.from(b64, "base64");

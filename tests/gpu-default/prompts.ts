@@ -1,4 +1,4 @@
-// gpu-default/prompts.ts (T742): prompt & thread-search checks split from tests/gpu-default-check.ts.
+// gpu-default/prompts.ts (T742): prompt & thread-search checks split from tests/gpu/gpu-default-check.ts.
 export async function runPrompts({ memory, base, size, plan, forwardFile, tokenizer, options, quick, compileKernels, createForward, endSearch, timePrompts, external, OUTSIDE_VOCABULARY, pathTable, kernels, spawn, say, failures, PROMPT, prompt, feed, alone, perToken, run, expect, all, madeUpGpu, madeUpHalf, tokenClock, root, fs, path, built, placeKernels, placePython, runtime, runtimeUrl, treeOf }) {
   // T458 (--quick, the light suite's): the far faster GPU's prompts above and steps below alone, which fail where the
   // engine forgets to tell the GPU's side what happened (run() and cpuWrote, forward() and the CPU's steps timed,

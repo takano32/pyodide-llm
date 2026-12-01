@@ -1,4 +1,4 @@
-// worker-sink/form.ts (T742): FORM, footprint, and sink.open checks split from tests/worker-sink-check.ts.
+// worker-sink/form.ts (T742): FORM, footprint, and sink.open checks split from tests/worker/worker-sink-check.ts.
 import { assert, execFileSync, vm, fileURLToPath, workersStandIn, contract, differing, python, runtimeUrl, runWorker, strictly, forward, STOPS_MOST, BEFORE, contextOf, contextRead, contextSet, root, FORM, context, counted, getDestroyed, resetDestroyed, proxy, opened } from "./shared.ts";
 
 export const QWEN3 = [1024, 3072, 28, 16, 8, 151936, 4096];

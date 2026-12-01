@@ -362,7 +362,7 @@ ok("Pyodide's proxies: each counts how it was let go and refuses to be read afte
 }
 ok("WebGPU: navigator.gpu's adapter and device; a write of whole words within its buffer, counted in a typed array's elements; a copy, a clear, a pipeline, a dispatch and a submission written down, and a command buffer's work done as it is submitted");
 
-// ---- T465.1: the shaders' answers (tests/gpu_answers.py through the bridge), each on numbers whose answer is known; a
+// ---- T465.1: the shaders' answers (tests/gpu/gpu_answers.py through the bridge), each on numbers whose answer is known; a
 // dispatch answered where its WGSL is named
 {
   const { flashTile, quantize, tiled } = await gpuAnswers();

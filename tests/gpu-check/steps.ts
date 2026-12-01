@@ -1,4 +1,4 @@
-// T357.3: the steps of tests/gpu-check.ts, a part of that tool: a generation's steps on the GPU against NumPy's
+// T357.3: the steps of tests/gpu/gpu-check.ts, a part of that tool: a generation's steps on the GPU against NumPy's
 // greedy continuation, said in one line of the log, and whether it is right. A function of what it is given (the
 // CPU's sampler in JavaScript is the runtime's, shaders/likecpu.ts).
 //

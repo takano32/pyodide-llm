@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { madeUpNetwork, status as answersWith, failing as failsWith, hang } from "./fakes/fetch.ts";
-import { workerHarness } from "./worker-harness.ts";
+import { workerHarness } from "./worker/worker-harness.ts";
 import { UPDATED, SLOWER, updated, isUpdated, saidOf, ofThisBuild, answeredGone, gone, named, unstarted } from "../src/runtime/updated.ts";
 
 // ---- the sentence, whole (the owner's: T367's decision 4)
@@ -221,7 +221,7 @@ console.log("updated-check: a worker that did not start is the site's update onl
 console.log("updated-check: built() says a built file's 404 as the update, and any other answer or failure as before");
 
 // ---- the model's worker reports it to the page as the sentence alone (worker.js and its modules in a vm, as
-// tests/worker-check.ts has them: whatever the worker was doing when a file of its build was found gone)
+// tests/worker/worker-check.ts has them: whatever the worker was doing when a file of its build was found gone)
 {
   const { run, messages } = workerHarness();
   run("adopted({ llama: { generate: { callKwargs() { throw updated(new TypeError('Failed to fetch dynamically imported module')); } } } });");

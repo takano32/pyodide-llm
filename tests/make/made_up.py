@@ -1,5 +1,5 @@
 # Made-up models for the tests and their tools, in one place (T357.2). Nothing here reads pytest or conftest.py, so that a
-# tool (tests/make_*.py, tests/plan_facts.py) and a Pyodide (tests/gpu-check.ts, tests/forward-check.ts) import it as
+# tool (tests/make_*.py, tests/plan_facts.py) and a Pyodide (tests/gpu/gpu-check.ts, tests/forward-check.ts) import it as
 # it is: whoever imports it has put the engine's Python on sys.path first (tests/tree.py's python_folder()).
 #
 # The file of the engine: one maker, checkpoint(), which lays a model out by the engine's own rows (engine/layout.py)
@@ -651,7 +651,7 @@ BIASES = ("bq", "bk", "bv", "bo", "b1", "b2", "ln_att_bias", "ln_ffn_bias", "ln_
 
 
 def drawn(seed=0, outliers=0, spread=7, calm=False, ternary=False, binary=False):
-    """The values of the made-up models the GPU is checked on (tests/gpu-check.ts), of one stream in file order: a
+    """The values of the made-up models the GPU is checked on (tests/gpu/gpu-check.ts), of one stream in file order: a
     matrix is 0.3 N; the weight of a norm is 1 + 0.03 N, a bias 0.3 N (T154, T187: around 0 as the matrices are, or
     the biases of every layer are nearly the same and 8 bits hide a GPU that reads layer 0's in every layer).
     outliers (T226): that many weights of the final norm are 12 (GPT-2's are 12 to 17 times the others, T92), so that

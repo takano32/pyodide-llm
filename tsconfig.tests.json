@@ -31,7 +31,7 @@
     "tests/fetch-node.ts",
     "tests/fetch-table.ts",
     "tests/fresh.ts",
-    "tests/gpu-check-dry-check.ts",
+    "tests/gpu/gpu-check-dry-check.ts",
     "tests/imports-check.ts",
     "tests/imports.ts",
     "tests/jspi-check.ts",
@@ -59,11 +59,11 @@
     "tests/tree-check.ts",
     "tests/tree.ts",
     "tests/types.ts",
-    "tests/unchanged-choices.ts",
+    "tests/unchanged/unchanged-choices.ts",
     "tests/unisolated.ts",
     "tests/untyped.ts",
     "tests/webnn-check.ts",
-    "tests/worker-source.ts",
+    "tests/worker/worker-source.ts",
     "tests/workflows-check.ts",
     "tests/write.ts"
   ]

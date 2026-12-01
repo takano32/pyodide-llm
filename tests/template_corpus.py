@@ -16,7 +16,7 @@
 # page then has no format for ?hf=); what it must not do is read a template and write another text than Jinja: any such
 # is DIFFERENT and the exit status is 1.
 # --before: the same with another copy of the converter (src/python/llama2_convert.py of another tree: main's is under
-# .tmp/unchanged/<commit> once `node tests/unchanged.ts sizes` or any of its checks has run, tests/other-tree.ts),
+# .tmp/unchanged/<commit> once `node tests/unchanged/unchanged.ts sizes` or any of its checks has run, tests/other-tree.ts),
 # and what changed between the two is listed: a change of the converter is to move templates from refused to the same,
 # and nothing else.
 #

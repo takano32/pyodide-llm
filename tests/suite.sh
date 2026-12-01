@@ -138,11 +138,11 @@ page_modules() {
   node tests/silent-check.ts
   node tests/updated-check.ts
   # T439: what the worker tells the page where it goes on, slower, without a file of its build that is gone (stand-ins)
-  node tests/worker-outdated-check.ts
+  node tests/worker/worker-outdated-check.ts
   node tests/ladder-check.ts
   node tests/kept-check.ts
   node tests/coi-js-check.ts
-  node tests/gpu-choice-check.ts
+  node tests/gpu/gpu-choice-check.ts
   # T366: the device's key holds the WGSL a device is given and no function's source: one character more in any piece of
   # the engine's shaders moves it, and a formatter's, a minifier's or a bundler's way with the file does not (about 15 s)
   node tests/device-key-check.ts
@@ -156,33 +156,33 @@ page_modules() {
   node tests/shaders-catalogue-check.ts
   # T225's review: /benchmark/'s layer check against devices that round the cache's float16 as WGSL lets them (about 10 s)
   node tests/layer-check.ts
-  node tests/worker-sink-check.ts
+  node tests/worker/worker-sink-check.ts
   # T129: where fetching and loading meet in worker.js, on made-up fetches and a fast clock (a few seconds)
-  node tests/worker-check.ts
+  node tests/worker/worker-check.ts
   # T464 (out of it): the place of the weights, /benchmark/'s shared memory, what is thrown and is no Error, a stop during
   # a run and the GPU lost under one, on the same harness (a few seconds)
-  node tests/worker-memory-check.ts
+  node tests/worker/worker-memory-check.ts
   # T357: what a conversion asks of huggingface.co, in order, for every kind of source the page converts (one file, shards, a
   # GGUF alone and with another repository's vocabulary, the tokenizer's candidates, the optional files), on a made-up hub
   # and a converter's stand-in, against tests/fixtures/conversion-fetches.json (T374.2.1: by the real conduct in Pyodide
   # and the worker's loop that answers it: about five seconds)
-  node tests/worker-fetches-check.ts
+  node tests/worker/worker-fetches-check.ts
   # T374.2.1: the worker's loop that answers a conversion's conduct, alone (a stand-in generator, no Pyodide): every kind
   # of request, a file that is not there, failures and cancelled loads, every proxy let go, and T403's file handle
-  node tests/worker-conduct-check.ts
+  node tests/worker/worker-conduct-check.ts
   # T374.4: what the Node tools that convert a model answer the same conduct with (tests/conducting.ts), alone: a
   # stand-in generator, a folder under .tmp/, no Pyodide (under a second)
   node tests/conducting-check.ts
   # T350, T378.3: what tsc does not hold of the worker and its modules (src/runtime/worker/): no imported name hidden
   # by a local, no top-level name twice (one name in the one context the two checks above run them in); T368.2: the
   # messages' types have nothing that nobody writes or reads, and every message posted says its type to tsc
-  node tests/worker-modules-check.ts
+  node tests/worker/worker-modules-check.ts
   # T378.3: what the worker's modules hold has owners: request.js (what the page asked for with a load) as the module
   # it is, and loaded.js (the model loaded now) on a stand-in of Pyodide and of a model: no model, no network
-  node tests/worker-parts-check.ts
+  node tests/worker/worker-parts-check.ts
   # T462: the worker's start (runtime.ts's init()) run whole: the version of Pyodide, its loader by its URL, engine.zip,
   # the kernels for Python, forward.ts's kernels, and NumPy where forward.ts does not come (a made-up Pyodide; a second)
-  node tests/worker-init-check.ts
+  node tests/worker/worker-init-check.ts
   # T349: what tsc does not hold of what forward.ts and its modules (src/runtime/forward/) hand one another: no ring of
   # imports, a part takes nothing createForward() never hands it, every key made of shape, weights, … is taken by a
   # part, and what is read of the two parts' state is their getters
@@ -227,28 +227,28 @@ page_modules() {
   # its state's owners (model, stopping and lost are hidden nowhere and read where a function runs; every field of the
   # model's record is set in its owner's file and read somewhere), every message posted says its type, and messages as
   # the window's receiver is set played once, in order (the worker runs only where there is a GPU)
-  node tests/gpu-modules-check.ts
+  node tests/gpu/gpu-modules-check.ts
   # T378.4: the parts of that worker that hold its state, each by itself on a WebGPU that writes down what it is asked
   # and computes nothing: device.js's record and its end, weights.js's (and a checkpoint that comes in stretches, for a
   # model on the GPU alone), block.js's (the cache grown, a block's dispatches and answer) (under a second)
-  node tests/gpu-worker-parts-check.ts
+  node tests/gpu/gpu-worker-parts-check.ts
   # T465.1: forms.ts choosing a prompt's attention and tiled forms on that WebGPU, whose checks' dispatches are answered
   # as the shaders would (tests/fakes/gpu-answers.ts): every form right, and each check refusing an answer a little off
   # (about 15 s)
-  node tests/gpu-forms-check.ts
+  node tests/gpu/gpu-forms-check.ts
   # T465.3, T465.4: the same of a generated token's forms: its attention (tokenattention.ts) and its layer (tokenforms.ts)
   # (about 55 s)
-  node tests/gpu-tokens-check.ts
+  node tests/gpu/gpu-tokens-check.ts
   # T642.11: reference.ts, the JavaScript a token's check holds the GPU to, by itself against gpu_answers.py's NumPy:
   # a matrix's rows (int8, ternary, Q4_K) as they are and quantized, the norms, GELU (about 10 s)
-  node tests/gpu-reference-check.ts
+  node tests/gpu/gpu-reference-check.ts
   # T465.5: start.ts's start() whole on it: ready with every form chosen, a token's forms wrong, no attention right (about 12 s)
-  node tests/gpu-start-check.ts
-  # T357.3: the parts of the tool that checks the GPU in CI (tests/gpu-check.ts, which runs there alone), each by itself
+  node tests/gpu/gpu-start-check.ts
+  # T357.3: the parts of the tool that checks the GPU in CI (tests/gpu/gpu-check.ts, which runs there alone), each by itself
   # on made-up numbers: its measures, which made-up models an engine runs, a model's verdict and its steps' for runs as
   # they should be and wrong in one thing each, the tables, that the harness is a module whose imports are files of this
   # tree, the references' two classes in the native Python (under a second)
-  node tests/gpu-check-parts-check.ts
+  node tests/gpu/gpu-check-parts-check.ts
   # T130's review, on forward.js's createForward() with kernels that do nothing: the KV cache grows in place without losing a
   # byte, and footprint() holds what is allocated (a few seconds); T223's: the search for the software threads on noisy times
   node tests/memory-check.ts
@@ -259,10 +259,10 @@ page_modules() {
   # T378.2: the GPU's side (forward/gpuside.js) by itself the same way: a stand-in of the GPU's worker that answers on this
   # thread, a clock the test moves, two pages of memory: what the engine tells it (a generation, a prompt, a step, where
   # the CPU wrote, a side, a let-go) and every way a request is refused (under a second)
-  node tests/gpu-part-check.ts
+  node tests/gpu/gpu-part-check.ts
   # T450: an engine on the GPU alone made in Node (kernels that do nothing, the GPU's stand-in): it starts no software
   # thread whatever is asked, its blocks and steps go to the GPU, and a token on the CPU loses it (under two seconds)
-  node tests/gpu-alone-check.ts
+  node tests/gpu/gpu-alone-check.ts
   # T375.2: forward.ts reads what a model's layers are from the facts of Python's plan and from no architecture's name:
   # its createForward() on the kernels against the reference in NumPy (the native Python), for small float32 models of
   # the five architectures and of three whose facts are no architecture's pair (RMSNorms with GPT-2's FFN, LayerNorms
@@ -324,17 +324,17 @@ part "keys and values that were not finite, in a float16 cache" node tests/unfin
 qwen35_goes_to_the_gpu() {
   mkdir -p .tmp
   python tests/make/make_qwen35.py .tmp/made-up-qwen35-int8 int8
-  node tests/gpu-hybrid-check.ts .tmp/made-up-qwen35-int8
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-qwen35-int8
   # (T568.4: and one whose key heads are wider than the GPU's delta rule takes stays on the CPU, as its kind says)
   python tests/make/make_qwen35.py .tmp/made-up-qwen35-past int8 past
-  node tests/gpu-hybrid-check.ts .tmp/made-up-qwen35-past
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-qwen35-past
 }
 part "a Qwen3.5 where a GPU adapter is" qwen35_goes_to_the_gpu
 # T260: nor was an LFM2, whose convolution layers had no shader; T545: its prompts are the GPU's now, its worker started with
 # a plan of its layers' kinds and places, its taps and rows (a few seconds)
 lfm2_goes_to_the_gpu() {
   python tests/make/make_lfm2.py .tmp/made-up-lfm2-int8 int8
-  node tests/gpu-hybrid-check.ts .tmp/made-up-lfm2-int8
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-lfm2-int8
 }
 part "an LFM2 where a GPU adapter is" lfm2_goes_to_the_gpu
 # T315: forward.js on a made-up LFM2 (float32, int8, four taps), a Qwen3.5 (int8) and a ternary hybrid (Ternary Bonsai 2
@@ -371,7 +371,7 @@ part "a binary model on forward.js: the ternary one's logits to the bit" binary_
 # it has besides (a few seconds)
 gemma3_goes_to_the_gpu() {
   python tests/make/make_gemma3.py .tmp/made-up-gemma3-int8 int8
-  node tests/gpu-hybrid-check.ts .tmp/made-up-gemma3-int8
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-gemma3-int8
 }
 part "a Gemma 3 where a GPU adapter is" gemma3_goes_to_the_gpu
 # T510's review: a window one position off showed in no logit of the made-up Gemma 3 (windows of 48 and 300) nor of the
@@ -392,19 +392,19 @@ part "forward.js against NumPy, the windows of a made-up Gemma 3 and Gemma 4 on 
 # exact GELU, its gate of each head and its windows; a few seconds)
 spark_on_the_gpu() {
   python tests/make/make_spark.py .tmp/made-up-spark-int8 int8
-  node tests/gpu-hybrid-check.ts .tmp/made-up-spark-int8
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-spark-int8
 }
 part "a Spark-X2.5 where a GPU adapter is" spark_on_the_gpu
 # T612: nor a Gemma 2, whose capped scores no shader has: a reason of its own (a few seconds)
 gemma2_stays_on_the_cpu() {
   python tests/make/make_gemma2.py .tmp/made-up-gemma2-int8 int8
-  node tests/gpu-hybrid-check.ts .tmp/made-up-gemma2-int8
+  node tests/gpu/gpu-hybrid-check.ts .tmp/made-up-gemma2-int8
 }
 part "a Gemma 2 where a GPU adapter is" gemma2_stays_on_the_cpu
-# T357.3: the tool that checks the GPU in CI (tests/gpu-check.ts), run from its arguments to its exit with a stand-in
+# T357.3: the tool that checks the GPU in CI (tests/gpu/gpu-check.ts), run from its arguments to its exit with a stand-in
 # for Dawn that gives no device: NumPy's answers, the plans, the server, the worker threads, the harness's runs on the
 # CPU, the verdicts and the tables, on three made-up models. No shader runs (about ten seconds, Pyodide's start)
-part "the GPU's check without a GPU" node tests/gpu-check-dry-check.ts
+part "the GPU's check without a GPU" node tests/gpu/gpu-check-dry-check.ts
 # T357.4: the three tools that hold the engine to transformers in CI (tests/reference/reference_llama.py, reference_qwen35.py,
 # reference_lfm2.py), run from their arguments to their exit with stand-ins for torch and transformers that answer with
 # the engine itself: the made-up models, the conversions, the lines, the states, the long text, every fault, and that a
@@ -417,7 +417,7 @@ part "attention's largest score" node tests/attention-check.ts
 # begun) on forward.js's real CPU pass of llm-jp-3 150M with a made-up GPU's worker: a GPU far faster, its prompts and its
 # steps (gpu-default-check --quick; the whole check is the full suite's), about 20 seconds. Each of the four ways to
 # forget failed only the full check before
-part "what the engine tells the GPU's side" node tests/gpu-default-check.ts --quick
+part "what the engine tells the GPU's side" node tests/gpu/gpu-default-check.ts --quick
 # T483: the three windows of a worker (the model's, its GPU's, /benchmark/'s GPU's) await nothing before their receiver
 # is set: a module worker's first message is lost where they do (under a second)
 part "the workers' receivers come first" node tests/receivers-check.ts
@@ -428,7 +428,7 @@ if [ "$suite" = full ]; then
   # page, and the deploy's suite is what keeps a broken page off the site (T193); the next full suite says it (under a second)
   part "the workflows' time limits" node tests/workflows-check.ts
   # T346: the files past the size a file should have, said every night (never a failure)
-  part "the sizes of the files" node tests/unchanged.ts sizes
+  part "the sizes of the files" node tests/unchanged/unchanged.ts sizes
   # T678: the latest Pyodide's Unicode against the one engine.tokenizer's UNNORMALIZED was made against (T663), said on a
   # line that starts with "suite: warning:" (what tests/ci.ts shows of tests.yml), never failed (a few seconds)
   part "the latest Pyodide's Unicode" node tests/pyodide-unicode.ts
@@ -592,7 +592,7 @@ if [ "$suite" = full ]; then
   }
   part "forward.js against NumPy, a made-up SmolLM3" made_up_smollm3
   # T148: the default choice of the GPU or the CPU for a prompt's blocks, with a made-up GPU's worker
-  part "the GPU or the CPU by default" node tests/gpu-default-check.ts
+  part "the GPU or the CPU by default" node tests/gpu/gpu-default-check.ts
   part "the software threads" node tests/threads-check.ts
   # T229: the value heads of a linear-attention layer's delta rule shared out among the threads, to the bit, and a thread
   # that stops in the middle of one (the review: its state is written beside the old one, so the phase can be run again)

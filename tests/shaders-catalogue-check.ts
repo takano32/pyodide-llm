@@ -7,7 +7,7 @@
 // takes its shaders from it by name, and the checks walk it. Held here:
 //   - the order of the rows is the recorded one (ORDER, below: a second copy on purpose). The order is the key's: a row
 //     moved, added or dropped has every device choose its forms again, and no other check of the light suite says so
-//     (the net's shaders does, tests/unchanged.ts, which compares the keys with another commit's);
+//     (the net's shaders does, tests/unchanged/unchanged.ts, which compares the keys with another commit's);
 //   - a row is a text or a maker with its arguments, and its text() is that text or what the maker makes of them;
 //     every row's text is a shader, and no two rows give one text:
 //     a choice given to a maker that does not take it (a misspelt name of a packing, an argument left out) makes a

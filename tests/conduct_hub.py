@@ -2,7 +2,7 @@
 # with, and what it holds it to.
 #
 #   Hub        a dictionary for huggingface.co: {"<repository>/<file>": a text, bytes, or a File}, which answers what is
-#              asked and writes each request down as tests/worker-fetches-check.ts writes the worker's
+#              asked and writes each request down as tests/worker/worker-fetches-check.ts writes the worker's
 #              ("GET owner/model@0123456 model.safetensors bytes=0-524287"). What only the answerer decides is the
 #              hub's: how a stream is cut into parts (see parts()), and whether a range's answer says the file's size
 #   Folder     the same for a folder of the visitor's disk (T374.2.2): {"<name>": ...}, found by its name whatever the
@@ -381,7 +381,7 @@ class StandIn:
         said = lambda text: json.dumps(text, ensure_ascii=False)
 
         def base_of(first):
-            # (the worker's answer is JavaScript's bytes in Pyodide: tests/worker-fetches-check.ts)
+            # (the worker's answer is JavaScript's bytes in Pyodide: tests/worker/worker-fetches-check.ts)
             first = first.to_py() if hasattr(first, "to_py") else first
             base = struct.unpack_from("<Q", bytes(first[:12]), 4)[0]
             if len(first) < base:

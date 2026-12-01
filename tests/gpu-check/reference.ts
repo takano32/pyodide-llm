@@ -1,4 +1,4 @@
-// T357.3: the references of tests/gpu-check.ts, a part of that tool: NumPy's answers for a model (the Python below,
+// T357.3: the references of tests/gpu/gpu-check.ts, a part of that tool: NumPy's answers for a model (the Python below,
 // in Pyodide, or in the native Python for a model of <prefix>.json) and the plan forward.js gets from Python, together
 // the case the harness runs. What it reads is given: the Pyodide (referencePython() makes it), the directory the
 // cases' checkpoints are written into, a model's id.

@@ -6,7 +6,7 @@
 // T368.8: forward is TypeScript, and tsc (tests/types.ts) says what this check said before of a wrong name: a name
 // used and declared nowhere, and a name misspelt where createForward() hands a part its things or where the part
 // takes them. And that a model on the GPU
-// alone is handed no spawn (the syntax of one line here) is tests/gpu-alone-check.ts's, which makes such an engine
+// alone is handed no spawn (the syntax of one line here) is tests/gpu/gpu-alone-check.ts's, which makes such an engine
 // (T450); that threads.count and onGpu.chosen cannot be assigned, the two parts' own checks'.
 // What is left here is what tsc, the build and Node all let pass, each with why:
 //   - a ring of imports, and a file of forward/ that the window does not reach (tests/imports.ts's windowed(): the
@@ -153,7 +153,7 @@ for (const [where, keys] of made) {
 assert.deepEqual([...made.keys()].sort(), ["cpuSide", "gpuFit.device", "gpuSide.options", "shape", "softwareThreads.kernels", "taken", "weights"], "the things createForward() hands its parts");
 // T378.1, T378.2: the state of the software threads and of the GPU's side has one owner each: what happens is told the
 // part by functions named for that, and what is read of it is these getters and no other (that none can be assigned is
-// tests/threads-part-check.ts's and tests/gpu-part-check.ts's to see, and that each is a member where it is read, tsc's)
+// tests/threads-part-check.ts's and tests/gpu/gpu-part-check.ts's to see, and that each is a member where it is read, tsc's)
 const getters = (part) => [...objects.get(part)].filter(([, kinds]) => kinds.has("get")).map(([name]) => name).sort();
 assert.deepEqual(getters("threads"), ["count", "lost", "searching", "short"], "what is read of the software threads' state");
 assert.deepEqual(getters("onGpu"), ["chosen", "promptTokens", "ready", "sampled", "status", "stepsWhyNot", "whyNot"], "what is read of the GPU's side's state");

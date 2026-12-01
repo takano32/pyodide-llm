@@ -1,4 +1,4 @@
-// gpu-part/fit.ts (T742): split from tests/gpu-part-check.ts.
+// gpu-part/fit.ts (T742): split from tests/gpu/gpu-part-check.ts.
 import { BATCH, CONTROL_BYTES, DELTA_THREADS, GPU_BEAT, GPU_BLOCK, GPU_DONE, GPU_FAILED, GPU_RECHECK, GPU_TOKENS, GPU_WANTED, IDS, LAYER_KINDS, OUTSIDE_VOCABULARY, PAGE, PROMPTS_CPU, PROMPTS_GPU, PROMPTS_UNTIMED, ROWS, SHAPE, STAGING, STOPS_MOST, TOKEN_RECHECK, WEIGHTS, assert, runtimeUrl, controlArea, cpuStep, feed, gpuFit, gpuSide, halfToFloat, kindsOf, linearSizes, made, matrixOf, ownOf, quiet, requests, said, sides, step, tick, tokensOf } from "./shared.ts";
 
 export async function run_fit() {

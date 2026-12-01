@@ -2,7 +2,7 @@
 // What createForward() is handed for a made-up header, without Pyodide and without built kernels: the plan Python
 // makes (by the native Python: where every tensor is, llm's external_tensors(), and the plan itself,
 // engine/plan.py's forward_plan()) and kernels that do nothing. For the checks that run forward.js on its own:
-// tests/memory-check.ts (T130), tests/unchanged-calls.ts (T346) and tests/gpu-alone-check.ts (T450).
+// tests/memory-check.ts (T130), tests/unchanged/unchanged-calls.ts (T346) and tests/gpu/gpu-alone-check.ts (T450).
 //   const { plansOf, planOf, FORM, empty, nothing } = plans(<the repository's root, a URL or a path>)
 // T375.2: planOf() writes no plan by hand any more. The engine reads the facts of a model's layers from the plan, and
 // a second writer of them here would be the copy T375 takes away: the plan is Python's own, with the few things a
@@ -42,7 +42,7 @@ def plan_of(header, form, dtype, scaling=None):
         # (T261: the tables of the local layers, which no file has)
         local = header[6] * (head_size // 2) * 4
         derived.update({"local_cis_real": local, "local_cis_imag": local})
-    # (the tensors by name: the order of a dict is not what the plan says, and tests/unchanged-calls.ts hashes this whole)
+    # (the tensors by name: the order of a dict is not what the plan says, and tests/unchanged/unchanged-calls.ts hashes this whole)
     return {"header": header, "form": form, "dtype": dtype, **({"scaling": scaling} if scaling is not None else {}), "size": llama2_convert.checkpoint_size(header, dtype, form),
             "tensors": dict(sorted(tensors.items())), "derived": derived, "keep_int8": bool(keeps_int8(header, form, dtype)), "head_size": head_size}
 

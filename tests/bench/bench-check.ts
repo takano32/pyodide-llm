@@ -64,7 +64,7 @@ if (dist) {
   } });
   site = server.url;
 }
-// Chromium's WebGPU without a GPU: SwiftShader's Vulkan, where the build has it (as tests/gpu-check.ts had it)
+// Chromium's WebGPU without a GPU: SwiftShader's Vulkan, where the build has it (as tests/gpu/gpu-check.ts had it)
 const WEBGPU = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
 // the sections whose failure is this page's: the others depend on the runner (its GPU, its disk, its line), and what
 // they could not do is printed

@@ -1,7 +1,7 @@
-// T357.3: the verdicts of tests/gpu-check.ts, a part of that tool: what the harness posted for the quantizers and
+// T357.3: the verdicts of tests/gpu/gpu-check.ts, a part of that tool: what the harness posted for the quantizers and
 // for a model (its runs on the CPU and with the GPU, lines.ts's lines) against the model's case (NumPy's
 // answers), said in the log's lines, and whether any of them failed. Functions of what they are given: no GPU, no
-// browser, no Pyodide (tests/gpu-check-parts-check.ts runs them on made-up numbers).
+// browser, no Pyodide (tests/gpu/gpu-check-parts-check.ts runs them on made-up numbers).
 import { floats, worstRow, worstAt, argmax, logSoftmax, divergence, scaleOff, held, padded } from "./measures.ts";
 import { NOT_FINITE_STATUS, NOT_FINITE_KV_STATUS, GPU_LINE, HALF_LINE, K, K_PACKED, K_HALF, REAL_CEILING, SCALE_LINE, TIE } from "./lines.ts";
 import { stepsRight } from "./steps.ts";

@@ -1,5 +1,5 @@
 # The prompt on the GPU (T135; by default since T148) against the CPU and NumPy, in Chromium-family browsers with WebGPU
-# on a software adapter (SwiftShader: the runners have no GPU): tests/gpu-check.ts on the models this workflow builds
+# on a software adapter (SwiftShader: the runners have no GPU): tests/gpu/gpu-check.ts on the models this workflow builds
 # (the site's int8 models and a made-up one with grouped-query attention). It shows that the numbers are right; the
 # speeds that count are the owner's devices'. The page refuses a fallback adapter such as SwiftShader (T148): the
 # page itself on it with the tests' flag, models.yml with query "gpuTest=on". By hand, and every night (T193, below).
@@ -130,7 +130,7 @@ jobs:
         shell: bash
         env:
           REAL: ${{ inputs.real }}
-        run: bash tests/gpu-real.sh $REAL
+        run: bash tests/gpu/gpu-real.sh $REAL
 
       - name: The prompt on the GPU against the CPU and NumPy
         # (T645: over gpu-check's own 90 minutes, for what is not its wait: it is to stop first, and say where)
@@ -152,7 +152,7 @@ jobs:
           [ "$SUITE" = full ] && suite=made-up || suite=synthetic
           # (T645 (b): the part only splits the suite's made-up models: models named by models= or real= run in both parts)
           echo "suite: $SUITE, by ${{ github.event_name }}: ${ids:-$suite}${PART:+, part $PART}"
-          node tests/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} ${PART:+--part "$PART"} --engine ${{ matrix.engine }} 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} ${PART:+--part "$PART"} --engine ${{ matrix.engine }} 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
 
   dawn:
@@ -194,7 +194,7 @@ jobs:
         shell: bash
         env:
           REAL: ${{ inputs.real }}
-        run: bash tests/gpu-real.sh $REAL
+        run: bash tests/gpu/gpu-real.sh $REAL
 
       - name: The prompt on the GPU against the CPU and NumPy, on Dawn
         # (T645: as the browsers' step: gpu-check stops at its 90 minutes first and says where)
@@ -216,7 +216,7 @@ jobs:
           # gpu-check's default)
           [ "$SUITE" = full ] && suite="" || suite=made-up
           echo "suite: $SUITE, by ${{ github.event_name }}: ${ids:-${suite:-made-up and the site models}}"
-          node tests/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} --engine dawn --webgpu .tmp/dawn/node_modules/webgpu 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} --engine dawn --webgpu .tmp/dawn/node_modules/webgpu 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
       # T344: the activations and gates of the small steps, each shader alone against JavaScript (erf's GELU and the
       # tanh form are nearer each other than gpu-check's lines tell apart). A second or two, on every run

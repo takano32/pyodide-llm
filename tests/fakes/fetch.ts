@@ -1,6 +1,6 @@
-// tests/fakes/fetch.ts (T357.5; out of tests/worker-harness.ts, where T129 wrote it)
+// tests/fakes/fetch.ts (T357.5; out of tests/worker/worker-harness.ts, where T129 wrote it)
 // A stand-in for fetch(): a made-up network that writes down every request and answers it as the check says. For
-// the checks of what asks a server for something: the worker on its made-up network (tests/worker-harness.ts, which
+// the checks of what asks a server for something: the worker on its made-up network (tests/worker/worker-harness.ts, which
 // hands this on as its own), what says "the site was updated" (updated-check.ts, worker-outdated-check.ts) and the
 // service worker (coi-js-check.ts).
 //
@@ -22,7 +22,7 @@
 //
 // What it does as a browser's does, because the code under test leans on it: a request whose signal is aborted
 // already fails with the signal's reason and the route is not asked; one aborted while it waits fails so then (a route
-// that answered already is not undone: its body is the Response's own to break, see tests/worker-harness.ts's body()).
+// that answered already is not undone: its body is the Response's own to break, see tests/worker/worker-harness.ts's body()).
 // Where it is simpler: no redirects, no CORS, no cache, no Service Worker in between, no headers checked; the n-th
 // request is counted by the address as a string (a query is part of it); an answer comes as soon as the route gives
 // it, in the order the routes resolve.

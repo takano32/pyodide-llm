@@ -1,4 +1,4 @@
-# test_gpu_answers.py (T465.6.4's review): tests/gpu_answers.py's answers of the kinds that keep a state, where the
+# test_gpu_answers.py (T465.6.4's review): tests/gpu/gpu_answers.py's answers of the kinds that keep a state, where the
 # checks that run them (gpu-tokens-check.ts) do not reach: a token's first layer is one token at place 0, so a state at
 # an `at` past the first place, a block of more tokens than the taps (and its `batch`) and an attending layer's output
 # gate after linear ones are never asked there. Held here in NumPy alone (the answers are the same Python the bridge calls):
@@ -8,7 +8,7 @@
 #     numbers worked by hand.
 import numpy as np
 
-import gpu_answers as G
+from tests.gpu import gpu_answers as G
 
 
 def u32(*words):

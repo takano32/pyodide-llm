@@ -1,4 +1,4 @@
-// T357.3: the tables of tests/gpu-check.ts, a part of that tool: what a person reads in the log of a model.
+// T357.3: the tables of tests/gpu/gpu-check.ts, a part of that tool: what a person reads in the log of a model.
 //
 // T183: what a person reads to judge it, in the log of CI (the development machine does not run WebGPU's tests): E16,
 // how far NumPy's answer moves when nothing but its cache is rounded to float16 (answer(half=True), T153's review), and

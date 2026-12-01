@@ -3,7 +3,7 @@
 //   node tests/bench.ts
 //
 // T643.13: the asserts are in tests/bench/, a part for each of src/benchmark/tables/'s modules, run here in the order they were
-// written in (a part reads by name what an earlier part made; tests/unchanged.ts's bench writes down every call to
+// written in (a part reads by name what an earlier part made; tests/unchanged/unchanged.ts's bench writes down every call to
 // src/bench.ts in that order, so the parts are not run alone and not reordered).
 import "./rounds.ts";
 import "./cpu.ts";

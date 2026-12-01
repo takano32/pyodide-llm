@@ -11,7 +11,7 @@
 //       same bytes; and an archive that lies built in the tree is the one its sources make now (an old one beside new
 //       sources is what a server of public/ would hand out). What python-files-check held of the sources stays: a
 //       package has an __init__.py, and its parts import by the package's own name;
-//   (3) the worker's way with them (src/runtime/worker/pyodide.js and convert.js, in a vm: tests/worker-harness.ts): what it
+//   (3) the worker's way with them (src/runtime/worker/pyodide.js and convert.js, in a vm: tests/worker/worker-harness.ts): what it
 //       asks for and at which address, what it says when the archive is not there, that the converter's archive is asked
 //       for when a model is first converted and not before, on a stand-in of Pyodide; and with the real Pyodide, that
 //       what it unpacks is found by `import`, with the sources' bytes.
@@ -25,8 +25,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 import { loadPyodide } from "pyodide";
 import { RULE, treeOf } from "./tree.ts";
-import { workerHarness } from "./worker-harness.ts";
-import { workerScripts } from "./worker-source.ts";
+import { workerHarness } from "./worker/worker-harness.ts";
+import { workerScripts } from "./worker/worker-source.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const python = process.env.PYTHON ?? "python3";
@@ -268,7 +268,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.ok(!told.includes("loadPackage jinja2"), "a converter for no conversion asked for jinja2");
 
   // who names the archives: init() the engine's, converter() the converter's, and convert() alone calls converter().
-  // (T462: init() runs in Node on a made-up Pyodide, tests/worker-init-check.ts, and in a browser, tests/browser/e2e.ts; here its
+  // (T462: init() runs in Node on a made-up Pyodide, tests/worker/worker-init-check.ts, and in a browser, tests/browser/e2e.ts; here its
   // text says that the one archive it names is the engine's, asked for before Pyodide is waited for.)
   // (the worker's window and its modules: not the table of the built files, which names every one of them, T367.3)
   const sources = Object.fromEntries(workerScripts(tree).filter(({ url }) => /\/worker(\.(js|ts)$|\/)/.test(url.pathname)).map(({ name, source }) => [name, source]));

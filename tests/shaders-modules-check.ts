@@ -12,7 +12,7 @@
 //     (tests/shaders-source.ts's oneSource() is in an order that runs; the build links a ring without a word);
 //   - a name a module's last line hands its neighbours that none takes;
 //   - a name a module exports where it is declared and the window drops: the tools read the window as JavaScript, where
-//     it is undefined without a word (tests/unchanged.ts's shaders, tests/gpu-check.ts, tests/smoke.ts), and tsc
+//     it is undefined without a word (tests/unchanged/unchanged.ts's shaders, tests/gpu/gpu-check.ts, tests/smoke.ts), and tsc
 //     says only a name that /benchmark/'s worker reads; and anything the window declares of its own (it takes and
 //     exports, and nothing else);
 //   - that the window links in Node with every export defined, and that what it exports is each module's own value.

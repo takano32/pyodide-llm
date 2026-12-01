@@ -28,7 +28,7 @@
 // never sleeps; nothing is ever in flight, and no two things happen at once. Messages are handed over as they are,
 // not cloned (an object posted and changed afterwards is changed in `posted` too). say() and fail() with nobody
 // listening do nothing; a handler and the listeners hear in the order they were first set. removeEventListener and the options of addEventListener are not there. A worker that sleeps
-// for as long as its work would take is tests/gpu-default-check.ts's own (a real thread).
+// for as long as its work would take is tests/gpu/gpu-default-check.ts's own (a real thread).
 
 /** The GPU's worker says it ended, a turn after it is stopped. */
 export const ended = (data, worker) => {

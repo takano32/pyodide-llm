@@ -231,7 +231,7 @@ export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
   return { said, files, looked: `${files.length} files of _astro/, each a family of its own; ${built.length} built files in it once each; none of ${sources.length} sources as it is; ${notices} notices where their code is; the root holds nothing else, and no bytecode; models/ the Makefile's checkpoints; ${mib(weight)} in all` };
 }
 
-/** The 192 made-up devices of tests/unchanged.ts's shaders section: the device's key of each, by a module's deviceKey() */
+/** The 192 made-up devices of tests/unchanged/unchanged.ts's shaders section: the device's key of each, by a module's deviceKey() */
 export function keysOf(module) {
   const keys = {};
   for (const packed of [false, true]) {

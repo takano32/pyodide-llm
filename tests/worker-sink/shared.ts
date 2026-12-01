@@ -4,7 +4,7 @@
 // one side only (head_dim, headDim) raises nothing: footprint() counts dim / heads, and a Qwen3 0.6B's keys and values
 // come out 45% short (T124). Node only, with the native Python for FORM (numpy):
 //
-//   node tests/worker-sink-check.ts          (PYTHON=.venv/bin/python to take another Python)
+//   node tests/worker/worker-sink-check.ts          (PYTHON=.venv/bin/python to take another Python)
 //
 // worker.js runs in a vm context with a few stand-ins (no Pyodide, no kernels, a memory of one page): its top level
 // only declares, and its functions are what is called.
@@ -18,8 +18,8 @@ export const forward = await import(runtimeUrl("forward.js"));
 export const { STOPS_MOST } = await import(runtimeUrl("shaders.js"));  // (T681: the GPU sampling's, SAMPLE's)
 // (T326: the header set to the context a load asks for; T281: and to fewer where the memory holds no more)
 export const { BEFORE, contextOf, contextRead, contextSet } = await import(runtimeUrl("kept.ts"));
-import { runWorker } from "../worker-source.ts";
-import { strictly } from "../worker-harness.ts";
+import { runWorker } from "../worker/worker-source.ts";
+import { strictly } from "../worker/worker-harness.ts";
 import { contract, differing } from "../contracts.ts";
 
 export const root = new URL("../..", import.meta.url);

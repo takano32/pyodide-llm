@@ -1,4 +1,4 @@
-// T357.3: the two engines of tests/gpu-check.ts, a part of that tool: the server that gives a browser its page, the
+// T357.3: the two engines of tests/gpu/gpu-check.ts, a part of that tool: the server that gives a browser its page, the
 // harness (harness.js, the text beside this file: the worker that runs forward.js on the CPU and with the GPU's
 // worker), the cases and the runtime's files; a browser of Playwright's on that page; and Node with Dawn, the same
 // harness in a worker thread. Either gives what the harness posted, and puts the console's lines into `lines`.

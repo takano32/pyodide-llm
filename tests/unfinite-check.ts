@@ -9,7 +9,7 @@
 //     to_f16 is handed a NaN key at a chosen position (wrap): the tokens before it finite, it and those after it NaN, one
 //     at a time and in a prompt's block; the position written anew from it (or from before it) finite again, from
 //     after it not; a float32 cache (the NaN is not made here: nothing is asked of to_f16) none of this.
-// The GPU's steps that would take the CPU's keys and values up from there are refused: tests/gpu-part-check.ts.
+// The GPU's steps that would take the CPU's keys and values up from there are refused: tests/gpu/gpu-part-check.ts.
 //   node tests/unfinite-check.ts     (PYTHON=.venv/bin/python)
 import assert from "node:assert/strict";
 import fs from "node:fs";

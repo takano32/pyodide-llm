@@ -1,4 +1,4 @@
-// tests/fakes/gpu-plans.ts (T465.1, moved out of tests/unchanged-gpusteps.ts)
+// tests/fakes/gpu-plans.ts (T465.1, moved out of tests/unchanged/unchanged-gpusteps.ts)
 // Made-up models as the model's GPU worker (src/runtime/gpu/) is handed them: a plan as forward/gpuside.ts hands one (a
 // Started) over a memory it lays out, small (dim 128, heads of 16). For the checks that run that worker's parts on
 // tests/fakes/webgpu.ts: unchanged-gpusteps.ts and gpu-forms-check.ts.

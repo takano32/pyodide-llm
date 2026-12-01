@@ -382,7 +382,7 @@ let failed = false;
 // footprint() that counts the other type is 25 MiB off, past the line's 6 MiB and 5%.
 // T130, --plain --half-keys: a shared memory asked for and refused, for a model whose float32 keys and values would
 // not fit a 32-bit memory. The worker hands the engine float16 then (keysInHalf on the plain memory;
-// tests/worker-sink-check.ts sees it do so). No model here is that large, so every engine is handed float16: what
+// tests/worker/worker-sink-check.ts sees it do so). No model here is that large, so every engine is handed float16: what
 // it puts after the checkpoint must be footprint()'s float16 count, and the models below must keep NumPy's line.
 py.globals.set("WITHOUT", py.toPy(without));
 // what footprint() counts for an engine made here: on this memory, and with --half-keys float16 kept wherever it may

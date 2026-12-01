@@ -1,4 +1,4 @@
-// gpu-worker-parts/tokens.ts (T742): split from tests/gpu-worker-parts-check.ts.
+// gpu-worker-parts/tokens.ts (T742): split from tests/gpu/gpu-worker-parts-check.ts.
 import { HIDDEN, HEADS, KV_HEADS, HEAD, LAYERS, BATCH, CONTEXT, GROUP, KV_DIM, KV_ROW, ADD, COPY_DST, COPY_SRC, DIM, FLASH_Q_TILE, HEAD_NORM, QUANTIZE, Q_DIM, RMSNORM, ROPE, SIZES, STORAGE, SWIGLU, assert, bindLayers, block, closed, device_, end, getClosed, grow, handed, held, keysIn, openDevice, planned, posted, prepare, prompt, random, roomFor, routed, runtimeUrl, same, standIn, tablesOn, unwritten, upload, uploadLayers } from "./shared.ts";
 
 export async function run_tokens() {

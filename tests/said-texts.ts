@@ -11,7 +11,7 @@
 // a .ts or .js source under src/ that has a space in it (a sentence or a part of one; a key, a name and a number are
 // not). Of a template, its written parts with ${} where an expression stands: an expression may be renamed, the words
 // around it not. Counted over all the files together, for a text may move from one to another. What is not read: the
-// shaders (src/runtime/shaders/: WGSL, which tests/unchanged.ts holds), the types (src/runtime/contracts/, and every
+// shaders (src/runtime/shaders/: WGSL, which tests/unchanged/unchanged.ts holds), the types (src/runtime/contracts/, and every
 // type of a .ts file), the .astro pages' markup, the Python. A text built of parts in another way than before (two
 // strings joined where one was) differs here although it reads the same: such a difference is to be read, each one.
 import fs from "node:fs";
