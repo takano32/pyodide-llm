@@ -13,8 +13,8 @@ const root = path.resolve(process.argv[2] ?? ".");
 const tree = treeOf(root);
 const f = { ...await import(tree.runtimeUrl("forward.js")), ...await import(tree.runtimeUrl("forward/choice.js")),
   ...await import(tree.runtimeUrl("forward/paths.js")), ...await import(tree.runtimeUrl("forward/alone.js")) };
-const found = {};
-const attempt = (name, make) => { try { found[name] = JSON.stringify(make()) ?? "undefined"; } catch (error) { found[name] = `throws ${error.message}`; } };
+const found: Record<string, string> = {};
+const attempt = (name: string, make: () => unknown) => { try { found[name] = JSON.stringify(make()) ?? "undefined"; } catch (error) { found[name] = `throws ${error instanceof Error ? error.message : String(error)}`; } };
 
 // a block: the CPU's ms a token over a few blocks, the GPU's line and its blocks, the ratio of the last
 for (const cpuMs of [0.5, 1, 2, 4]) for (const ratio of [0.5, 0.94, 0.95, 0.96, 1, 1.5]) for (const blocks of [1, 2, 3, 5, 6, 8]) {

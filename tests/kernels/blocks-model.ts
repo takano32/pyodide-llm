@@ -13,32 +13,32 @@
 export function blocksModel() {
   const f = Math.fround;
   // the type's name: its number in a GGUF (the kernels' argument) and the bytes of a block
-  const TYPES = { Q2_K: [10, 84], Q3_K: [11, 110], Q4_K: [12, 144], Q5_K: [13, 176], Q6_K: [14, 210], IQ2_XXS: [16, 66], IQ2_XS: [17, 74], IQ3_XXS: [18, 98], IQ1_S: [19, 50],
+  const TYPES: Record<string, [number, number]> = { Q2_K: [10, 84], Q3_K: [11, 110], Q4_K: [12, 144], Q5_K: [13, 176], Q6_K: [14, 210], IQ2_XXS: [16, 66], IQ2_XS: [17, 74], IQ3_XXS: [18, 98], IQ1_S: [19, 50],
     IQ3_S: [21, 110], IQ2_S: [22, 82], IQ4_XS: [23, 136], IQ1_M: [29, 56] };
   const BOOKS = { IQ2XXS: 0, IQ2XS: 2048, IQ2S: 6144, IQ3XXS: 14336, IQ3S: 15360, IQ1S: 17408, IQ4NL: 33792, bytes: 33808 };
   const TABLES = 34992;  // the bytes sb_tables writes
-  const half = (bits) => {
+  const half = (bits: number) => {
     const sign = bits & 0x8000 ? -1 : 1, e = (bits >> 10) & 31, m = bits & 1023;
     if (e === 31) return m ? NaN : sign * Infinity;
     return e === 0 ? sign * m * 2 ** -24 : sign * (1 + m / 1024) * 2 ** (e - 15);
   };
-  const u16 = (U, p) => U[p] | (U[p + 1] << 8);
-  const u32 = (U, p) => (U[p] | (U[p + 1] << 8) | (U[p + 2] << 16) | (U[p + 3] << 24)) >>> 0;
+  const u16 = (U: Uint8Array, p: number) => U[p] | (U[p + 1] << 8);
+  const u32 = (U: Uint8Array, p: number) => (U[p] | (U[p + 1] << 8) | (U[p + 2] << 16) | (U[p + 3] << 24)) >>> 0;
   // the eight signs of an index of 7 bits: the eighth makes the number of minus signs even
-  const eight = (index) => {
+  const eight = (index: number) => {
     let ones = 0;
     for (let b = 0; b < 7; b++) ones += (index >> b) & 1;
     return index | ((ones & 1) << 7);
   };
-  const nibble = (U, p, i) => (U[p + (i >> 1)] >> (4 * (i & 1))) & 15;
+  const nibble = (U: Uint8Array, p: number, i: number) => (U[p + (i >> 1)] >> (4 * (i & 1))) & 15;
 
   /** The block of the type `name` at U[p]: { w: W of its 256 weights, s: S of each 16, m: M of each 16 or null, F,
    * Fm, values: the 256 as the reader gives them, float32 } */
-  function read(name, U, p, books) {
+  function read(name: string, U: Uint8Array, p: number, books: Int8Array) {
     const w = new Int32Array(256), s = new Int32Array(16), values = new Float32Array(256);
     let m = null, F = 0, Fm = 0;
     const d = half(u16(U, p));
-    const put = (t, magnitude, minus, scale) => { w[t] = minus ? -magnitude : magnitude; values[t] = f(f(scale * magnitude) * (minus ? -1 : 1)); };
+    const put = (t: number, magnitude: number, minus: number, scale: number) => { w[t] = minus ? -magnitude : magnitude; values[t] = f(f(scale * magnitude) * (minus ? -1 : 1)); };
     if (name === "IQ2_XXS" || name === "IQ3_XXS") {
       const fine = name === "IQ3_XXS";
       F = f(d * (fine ? 0.25 : 0.125));
@@ -77,11 +77,11 @@ export function blocksModel() {
     } else if (name === "IQ1_S" || name === "IQ1_M") {
       const mixed = name === "IQ1_M";
       const held = mixed ? [0, 1, 2, 3].map((k) => u16(U, p + 48 + 2 * k)) : null;
-      const whole = mixed ? half((held[0] >> 12) | ((held[1] >> 8) & 0x00f0) | ((held[2] >> 4) & 0x0f00) | (held[3] & 0xf000)) : d;
+      const whole = held ? half((held[0] >> 12) | ((held[1] >> 8) & 0x00f0) | ((held[2] >> 4) & 0x0f00) | (held[3] & 0xf000)) : d;
       F = f(whole * 0.125);
       for (let e = 0; e < 32; e++) {  // 8 weights
         let index, sc, down;
-        if (mixed) {
+        if (held) {
           const four = nibble(U, p + 32, e);
           index = U[p + e] | ((four & 7) << 8);
           sc = (held[e >> 3] >> (3 * ((e >> 1) & 3))) & 7;
@@ -171,7 +171,7 @@ export function blocksModel() {
   }
 
   /** rows of n weights of the type at U[at], as the reader gives them: float32 */
-  function values(name, U, at, n, rows, books) {
+  function values(name: string, U: Uint8Array, at: number, n: number, rows: number, books: Int8Array) {
     const out = new Float32Array(rows * n), size = TYPES[name][1];
     for (let b = 0; b < (rows * n) / 256; b++) out.set(read(name, U, at + b * size, books).values, 256 * b);
     return out;
@@ -179,7 +179,7 @@ export function blocksModel() {
 
   /** what matmul_sb gives for those rows against one token's activations: a (int8, -127 to 127) and their scales xs
    * (float32, one for each 32). Float32, to the bit. */
-  function expected(name, U, at, n, rows, books, a, xs) {
+  function expected(name: string, U: Uint8Array, at: number, n: number, rows: number, books: Int8Array, a: Int8Array, xs: Float32Array) {
     const out = new Float32Array(rows), size = TYPES[name][1], blocks = n / 256;
     for (let i = 0; i < rows; i++) {
       const lanes = [0, 0, 0, 0];
@@ -204,16 +204,16 @@ export function blocksModel() {
   }
 
   /** what sums_x leaves after the scales: the int16 sums of each 16 of a, then of each 8 */
-  function sums(a) {
+  function sums(a: Int8Array) {
     const out = new Int16Array(a.length / 16 + a.length / 8);
-    a.forEach((value, j) => { out[j >> 4] += value; out[a.length / 16 + (j >> 3)] += value; });
+    a.forEach((value: number, j: number) => { out[j >> 4] += value; out[a.length / 16 + (j >> 3)] += value; });
     return out;
   }
 
   /** Whether the relaxed dot product of this engine multiplies signed bytes by signed bytes, exactly, for every pair of
    * bytes: what matmul_sbw_tile needs. dots(out, a, b): the kernel signed_dots; I8 and I32: the memory; at: 48 bytes
    * of it to use. (The four lanes are added up: which products a lane holds is the engine's.) */
-  function signedDots(dots, I8, I32, at) {
+  function signedDots(dots: (out: number, a: number, b: number) => void, I8: Int8Array, I32: Int32Array, at: number) {
     for (let x = -128; x < 128; x++) {
       for (let y0 = -128; y0 < 128; y0 += 16) {
         let want = 0;

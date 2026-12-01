@@ -15,12 +15,11 @@
 import fs from "node:fs";
 import { built } from "../tree.ts";
 
-const root = new URL("../../", import.meta.url).pathname;
 const memory = new WebAssembly.Memory({ initial: 32 });
-const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;
+const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports as Record<string, (...args: number[]) => void>;
 const F = new Float32Array(memory.buffer), H = new Uint16Array(memory.buffer);
 
-const halfToFloat = (h) => {
+const halfToFloat = (h: number) => {
   const sign = h & 0x8000 ? -1 : 1, exponent = (h >> 10) & 31, mantissa = h & 1023;
   if (exponent === 0) return sign * mantissa * 2 ** -24;
   return sign * (1 + mantissa / 1024) * 2 ** (exponent - 15);
@@ -55,7 +54,7 @@ for (let count = 2; count <= most; count++) {
       }
       k.to_f16(kh, kc, count * kvDim);
       k.to_f16(vh, vc, count * kvDim);
-      for (const [name, keys, values, read] of [["attention", kc, vc, (at, i) => F[at / 4 + i]], ["attention_f16", kh, vh, (at, i) => halfToFloat(H[at / 2 + i])]]) {
+      for (const [name, keys, values, read] of [["attention", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["attention_f16", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
         F.fill(NaN, out / 4, out / 4 + nh * hs);
         k[name](out, q, keys, values, att, count - 1, nh, nh, hs, 0, nh);
         for (let h = 0; h < nh; h++) {
@@ -100,7 +99,7 @@ for (let count = 1; count <= 40; count++) {
   }
   k.to_f16(kh, kc, count * kvDim);
   k.to_f16(vh, vc, count * kvDim);
-  for (const [name, keys, values, read] of [["attention_capped", kc, vc, (at, i) => F[at / 4 + i]], ["attention_f16_capped", kh, vh, (at, i) => halfToFloat(H[at / 2 + i])]]) {
+  for (const [name, keys, values, read] of [["attention_capped", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["attention_f16_capped", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
     F.fill(NaN, out / 4, out / 4 + nh * hs);
     k[name](out, q, keys, values, att, count - 1, nh, nh, hs, 0, nh, CAP);
     for (let h = 0; h < nh; h++) {

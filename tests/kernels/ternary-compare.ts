@@ -20,7 +20,7 @@ import { pyodideWithEngine } from "../engine.ts";
 
 const [ternary, int8, textFile, count = "256"] = process.argv.slice(2);
 const { pyodide: py } = await pyodideWithEngine();
-const of = (out) => ({ file: path.resolve(`${out}.bin`), options: JSON.parse(fs.readFileSync(`${out}.json`, "utf8")) });
+const of = (out: string) => ({ file: path.resolve(`${out}.bin`), options: JSON.parse(fs.readFileSync(`${out}.json`, "utf8")) });
 py.FS.writeFile("tokenizer.bin", fs.readFileSync(`${ternary}.tokenizer.bin`));
 py.globals.set("TERNARY", py.toPy(of(ternary)));
 py.globals.set("INT8", py.toPy(of(int8)));

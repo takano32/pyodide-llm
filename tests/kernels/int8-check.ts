@@ -39,8 +39,8 @@ let checked = 0;
 const HIGH = 4 * 2 ** 30 + 2 * 65536;
 const CANARY = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
   3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
-function splatsRight(memory) {
-  const splat = new WebAssembly.Instance(new WebAssembly.Module(CANARY), { env: { memory } }).exports.splat;
+function splatsRight(memory: WebAssembly.Memory) {
+  const splat = new WebAssembly.Instance(new WebAssembly.Module(CANARY), { env: { memory } }).exports.splat as (at: bigint) => number;
   const F = new Float32Array(memory.buffer), at = HIGH + 4096;
   F[at / 4] = 1.5;
   F[(at - 2 ** 32) / 4] = 2.5;
@@ -49,12 +49,12 @@ function splatsRight(memory) {
 
 // ---- the arithmetic, written out
 // round half to even, as f32x4.nearest (the value is a float32 already)
-const nearest = (v) => {
+const nearest = (v: number) => {
   const r = Math.round(v);
   return r - v === 0.5 && r % 2 !== 0 ? r - 1 : r;
 };
 // int6: the 32 int8 values (multiples of 4) of a group in llm.pack6's 24 bytes
-function pack6(values, out, at) {
+function pack6(values: Int8Array, out: Uint8Array, at: number) {
   for (let j = 0; j < 16; j++) out[at + j] = ((values[j] >> 2) & 15) | (((values[j + 16] >> 2) & 15) << 4);
   for (let k = 0; k < 8; k++) {
     let top = 0;
@@ -63,10 +63,10 @@ function pack6(values, out, at) {
   }
 }
 // mul_mat_vec_q8 for one row: w the row's int8 values, q the activations (0..127, q - 64 the value), ws and xs the scales
-function q8r(w, q, ws, xs, ng) {
+function q8r(w: Int8Array, q: Int8Array | Uint8Array, ws: Float32Array, xs: Float32Array, ng: number) {
   const ng4 = ng & ~3, lanes = [0, 0, 0, 0];
   let g = 0;
-  const exact = (g) => {
+  const exact = (g: number) => {
     let sum = 0;
     for (let j = g * 32; j < g * 32 + 32; j++) sum += w[j] * (q[j] - 64);
     return sum;
@@ -79,19 +79,19 @@ function q8r(w, q, ws, xs, ng) {
 // mul_mat_vec_q8_f32 for one row (T314): x the activations as they are (float32). Lane k of a half of 16 of a group adds the
 // products of its weights k, 4 + k, 8 + k and 12 + k as (p0 + p1) + (p2 + p3), the group's two halves are added, times
 // the group's scale into the lane, and the four lanes added in order at the end
-function q8f(w, x, ws, ng) {
+function q8f(w: Int8Array, x: Float32Array, ws: Float32Array, ng: number) {
   const lanes = [0, 0, 0, 0];
   for (let g = 0; g < ng; g++) {
-    const p = (j) => f(w[g * 32 + j] * x[g * 32 + j]);
+    const p = (j: number) => f(w[g * 32 + j] * x[g * 32 + j]);
     for (let k = 0; k < 4; k++) {
-      const half = (h) => f(f(p(h + k) + p(h + 4 + k)) + f(p(h + 8 + k) + p(h + 12 + k)));
+      const half = (h: number) => f(f(p(h + k) + p(h + 4 + k)) + f(p(h + 8 + k) + p(h + 12 + k)));
       lanes[k] = f(lanes[k] + f(f(half(0) + half(16)) * ws[g]));
     }
   }
   return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
 }
 // mul_mat_vec_q8 for one row: q the activations (-127..127)
-function q8(w, q, ws, xs, ng) {
+function q8(w: Int8Array, q: Int8Array | Uint8Array, ws: Float32Array, xs: Float32Array, ng: number) {
   const lanes = [0, 0, 0, 0];
   for (let g = 0; g < ng; g++) {
     const s = f(ws[g] * xs[g]);
@@ -104,25 +104,25 @@ function q8(w, q, ws, xs, ng) {
   return f(f(f(lanes[0] + lanes[1]) + lanes[2]) + lanes[3]);
 }
 
-for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
+for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]] as const) {
   let memory;
   try {
-    memory = wide ? new WebAssembly.Memory({ initial: BigInt(Math.ceil((base + 4 * 2 ** 20) / 65536)), address: "i64" }) : new WebAssembly.Memory({ initial: 64 });
+    memory = wide ? new WebAssembly.Memory({ initial: BigInt(Math.ceil((base + 4 * 2 ** 20) / 65536)), address: "i64" } as any) : new WebAssembly.Memory({ initial: 64 });
   } catch (error) {
-    console.log(`int8-check: no 64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this engine: skipped (${error.message})`);
+    console.log(`int8-check: no 64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this engine: skipped (${error instanceof Error ? error.message : String(error)})`);
     continue;
   }
   if (base && !splatsRight(memory)) {
     console.log("int8-check: this engine reads v128.load32_splat above 4 GiB at the low 32 bits of the address: the kernels above 4 GiB cannot be checked here, skipped");
     continue;
   }
-  const load = (name) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`))), { env: { memory } }).exports, wide);
+  const load = (name: string) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`))), { env: { memory } }).exports, wide);
   const k = load("simdkernel_plain"), r = load("simdkernel_relaxed_plain");
   const I = new Int8Array(memory.buffer), U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer);
   let seed = 644;
   const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
   const where = wide ? (base ? " (64-bit memory, above 4 GiB)" : " (64-bit memory)") : "";
-  const scale = (i) => (i % 11 === 7 ? 2 ** -130 * (1 + (next() % 1000)) : i % 13 === 5 ? 0 : f(1e-3 * (1 + (next() % 1000))));
+  const scale = (i: number) => (i % 11 === 7 ? 2 ** -130 * (1 + (next() % 1000)) : i % 13 === 5 ? 0 : f(1e-3 * (1 + (next() % 1000))));
 
   const rows = 13, most = 81, tokens = 9, frame = 8192, outFrame = 64;
   const w = base + 65536, ws = w + 40960, wc = ws + 8192, w6 = wc + 8192, c6 = w6 + 32768;
@@ -161,7 +161,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
 
     // ---- the relaxed ones: activations of 0..127 (token 0 all 127, token 1 all 0, token 2 alternating, token 3 from
     // quantize_x(bias = 64) of random floats, the others random), their scales a frame apart
-    const acts = [], scales = [];
+    const acts: Array<Uint8Array | Int8Array> = [], scales: Float32Array[] = [];
     for (let t = 0; t < tokens; t++) {
       const at = frames + t * frame;
       if (t === 3) {
@@ -174,7 +174,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
       acts.push(U.slice(at, at + n));
       scales.push(F.slice((at + xsAt) / 4, (at + xsAt) / 4 + ng));
     }
-    const expected = (model, weights, t) => Array.from({ length: rows }, (_, i) => model(weights.subarray(i * n, i * n + n), acts[t], wsv.subarray(i * ng, i * ng + ng), scales[t], ng));
+    const expected = (model: (w: Int8Array, q: Int8Array | Uint8Array, ws: Float32Array, xs: Float32Array, ng: number) => number, weights: Int8Array, t: number) => Array.from({ length: rows }, (_, i) => model(weights.subarray(i * n, i * n + n), acts[t], wsv.subarray(i * ng, i * ng + ng), scales[t], ng));
     for (const [name, kernel, weights, wq, corrections] of [["mul_mat_vec_q8", r.mul_mat_vec_q8, w8, w, wc], ["mul_mat_vec_q6", r.mul_mat_vec_q6, v6, w6, c6]]) {
       for (let t = 0; t < tokens; t++) {
         const want = expected(q8r, weights, t), at = frames + t * frame;

@@ -25,32 +25,31 @@ import { standIn } from "../fakes/webgpu.ts";
 
 const root = path.resolve(process.argv[2] ?? ".");
 // (the worker's global, as a worker has it)
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 globalThis.postMessage = () => {};
-const at = (name) => treeOf(root).runtimeUrl(name);
+const at = (name: string) => treeOf(root).runtimeUrl(name);
 const device_ = await import(at("gpu/device.js"));
 const { upload, uploadLayers, uploadRest, tablesOn, routed } = await import(at("gpu/weights.js"));
 const block_ = await import(at("gpu/block.js"));
 const tokens_ = await import(at("gpu/tokens.js"));
 const tokenrun_ = await import(at("gpu/tokenrun.js"));
 
-import { DIM, HIDDEN, HEAD, VOCAB, LINEAR, MODELS, ALONE, planned } from "../fakes/gpu-plans.ts";
+import { VOCAB, MODELS, ALONE, planned } from "../fakes/gpu-plans.ts";
 
-const hash = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
-const random = (bytes) => Uint8Array.from({ length: bytes }, (_, i) => (i * 131 + 7 * (i >> 8) + 89) & 255);
-const found = {}, trace = [];
-const record = (name, lines) => {
+const hash = (text: string) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+const random = (bytes: number) => Uint8Array.from({ length: bytes }, (_, i) => (i * 131 + 7 * (i >> 8) + 89) & 255);
+const found: Record<string, string> = {}, trace: string[] = [];
+const record = (name: string, lines: string[]) => {
   found[name] = `${lines.length} ${hash(lines.join("\n"))}`;
   trace.push(`== ${name}`, ...lines);
 };
 
 // (a rotated basis takes the packed forms alone: gpu/forms.ts's candidates)
-const runs = Object.entries(MODELS).flatMap(([model, made]) => [[model, made, true, false], ...(made.more?.rotated || made.more?.force ? [] : [[model, made, false, false]]),
-  ...(ALONE.includes(model) ? [[model, made, true, true]] : [])]);
+const runs: Array<[string, any, boolean, boolean]> = Object.entries(MODELS).flatMap(([model, made]): Array<[string, any, boolean, boolean]> => { const m = made as any; return [[model, m, true, false], ...(m.more?.rotated || m.more?.force ? [] : [[model, m, false, false]] as Array<[string, any, boolean, boolean]>), ...(ALONE.includes(model) ? [[model, m, true, true]] as Array<[string, any, boolean, boolean]> : [])]; });
 for (const [model, made, packed, direct] of runs) {
   {
     const name = `${model}${packed ? "" : " (floats)"}${direct ? " (on the GPU alone)" : ""}`;
-    const { calls, device } = standIn({ language: ["packed_4x8_integer_dot_product", "subgroup_id"] });
+    const { calls, device } = standIn({ language: ["packed_4x8_integer_dot_product", "subgroup_id"] as any });
     device.features.add("subgroups");
     const { plan, bytes, cache } = planned(made, direct);
     // (the memory's bytes, which nothing here computes with: the record is of what goes where)
@@ -75,21 +74,21 @@ for (const [model, made, packed, direct] of runs) {
       await upload(m);
     }
     // (the forms forms.ts would choose on a device that computes: stand-ins of the tiles and the prompt's attention)
-    const attention = { name: "a stand-in attention", pipeline: { code: "the prompt's attention", getBindGroupLayout: () => ({}) } };
+    const attention: { name: string; pipeline: { code: string; getBindGroupLayout: () => Record<string, never> }; pipelines?: Record<number, { code: string; getBindGroupLayout: () => Record<string, never> }> } = { name: "a stand-in attention", pipeline: { code: "the prompt's attention", getBindGroupLayout: () => ({}) } };
     // (T334.1: the same of each size of heads, which a tree after it binds by; one before it reads pipeline)
     attention.pipelines = { [plan.headSize]: attention.pipeline };
     const form = { name: "a stand-in form", pipeline: { code: "the tiles", getBindGroupLayout: () => ({}) }, packed, tile: { rows: 4, tokens: 4 } };
     m.forms = { attention, form, tried: [] };
     // (a buffer by where it first comes in the record, a uniform by its bytes)
     const ids = new Map();
-    const named = (buffer) => {
+    const named = (buffer: any) => {
       if (buffer.usage & 0x40) return `u${Buffer.from(buffer.data).toString("hex")}`;
       if (!ids.has(buffer)) ids.set(buffer, `b${ids.size}:${buffer.size}:${buffer.usage}`);
       return ids.get(buffer);
     };
-    const bound = (resource) => `${named(resource.buffer ?? resource)}${resource.offset !== undefined ? `+${resource.offset}` : ""}${resource.size !== undefined ? `/${resource.size}` : ""}`;
-    const group = (g) => g.entries.map(({ binding, resource }) => `${binding}=${bound(resource)}`).join(" ");
-    const said = (call) => {
+    const bound = (resource: any) => `${named(resource.buffer ?? resource)}${resource.offset !== undefined ? `+${resource.offset}` : ""}${resource.size !== undefined ? `/${resource.size}` : ""}`;
+    const group = (g: any) => g.entries.map(({ binding, resource }: { binding: any; resource: any }) => `${binding}=${bound(resource)}`).join(" ");
+    const said = (call: any[]) => {
       const [what, ...rest] = call;
       if (what === "dispatch") return `dispatch ${hash(rest[0].code)} [${group(rest[1])}] ${rest.slice(2).join(",")}`;
       if (what === "write") return `write ${named(rest[0])} ${rest[1]} ${rest[2]} ${hash(Buffer.from(rest[3]).toString("hex"))}`;
@@ -97,13 +96,13 @@ for (const [model, made, packed, direct] of runs) {
       if (what === "copy") return `copy ${named(rest[0])} ${rest[1]} ${named(rest[2])} ${rest[3]} ${rest[4]}`;
       return what;
     };
-    const since = (from) => calls.slice(from).filter(([what]) => ["dispatch", "write", "clear", "copy", "submit"].includes(what)).map(said);
-    const passes = (list) => list.map(([pipeline, g, x, y]) => `dispatch ${hash(pipeline.code)} [${group(g)}] ${x},${y}`);
+    const since = (from: number) => calls.slice(from).filter(([what]) => ["dispatch", "write", "clear", "copy", "submit"].includes(what)).map(said);
+    const passes = (list: any[]) => list.map(([pipeline, g, x, y]) => `dispatch ${hash(pipeline.code)} [${group(g)}] ${x},${y}`);
     await block_.prepare(m);
     block_.bindLayers(m);
     block_.grow(m, 16);
     let from = calls.length;
-    const tokens = (count) => Array.from({ length: count }, (_, t) => (t * 37 + 5) % VOCAB);
+    const tokens = (count: number) => Array.from({ length: count }, (_, t) => (t * 37 + 5) % VOCAB);
     await block_.block(m, 5, 0, () => true, false, tokens(5));
     record(`${name}: a block of 5 at 0`, since(from));
     from = calls.length;
@@ -118,7 +117,7 @@ for (const [model, made, packed, direct] of runs) {
       for (const half of [true, false]) {
         // (T334.2: a position's bytes each place's; and the cache's, which a tree before it reads)
         const row = plan.kvHeads * plan.headSize * (half ? 2 : 4);
-        const places = cache.map(([keys, values], p) => ({ keys, values, ring: plan.windows[plan.kinds.flatMap((kind, l) => (kind === "attention" ? [l] : []))[p]] ? 6 : 0, row }));
+        const places = cache.map(([keys, values], p) => ({ keys, values, ring: plan.windows[plan.kinds.flatMap((kind: string, l: number) => (kind === "attention" ? [l] : []))[p]] ? 6 : 0, row }));
         from = calls.length;
         block_.keysIn(m, { places, row, half }, 3, 13);
         record(`${name}: the keys and values of 3 to 12 up, ${half ? "float16" : "float32"}`, since(from));
@@ -144,7 +143,7 @@ for (const [model, made, packed, direct] of runs) {
       await tokenrun_.runTokens(m, tokenrun_.tokenStep(m, token, 12), { count: 2, pos: 10, state: new Uint32Array(64), keep: !direct });
       record(`${name}: a run of 2 steps at 10${direct ? "" : ", kept"}`, since(from));
     }
-    const counted = (list) => [...list.reduce((map, key) => map.set(key, (map.get(key) ?? 0) + 1), new Map())].map(([key, n]) => `${key} ×${n}`).sort();
+    const counted = (list: string[]) => [...list.reduce((map, key) => map.set(key, (map.get(key) ?? 0) + 1), new Map<string, number>())].map(([key, n]) => `${key} ×${n}`).sort();
     record(`${name}: the buffers made`, counted(calls.filter(([what]) => what === "buffer").map(([, b]) => `${b.size}:${b.usage}`)));
     record(`${name}: the shaders compiled`, counted(calls.filter(([what]) => what === "pipeline").map(([, p]) => hash(p.code))));
   }

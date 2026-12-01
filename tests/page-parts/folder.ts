@@ -1,5 +1,5 @@
 // page-parts/folder.ts (T742): split from tests/page-parts-check.ts.
-import { assert, execFileSync, fileURLToPath, DEFAULT_MODEL, MODELS, asksBefore, fresh, held, only, unassignable, first, second, third, addCase, getCases } from "./shared.ts";
+import { assert, fileURLToPath, DEFAULT_MODEL, MODELS, fresh, addCase, getCases } from "./shared.ts";
 
 export async function run_folder() {
 // ---- T411: folder.ts by itself: the models the page makes of the files of the visitor's disk (Node has File)
@@ -17,8 +17,8 @@ export async function run_folder() {
   }
   // a checkpoint of more than a GB is asked about (its size is a File's: none is made here)
   const large = Object.defineProperty(file("big.bin", 0), "size", { value: 2.5e9 });
-  const questions = [];
-  assert.equal(await openLegacy([large, file("t.bin", 10)], (question) => { questions.push(question); return false; }), undefined, "declined: no model");
+  const questions: string[] = [];
+  assert.equal(await openLegacy([large, file("t.bin", 10)], (question: string) => { questions.push(question); return false; }), undefined, "declined: no model");
   assert.equal((await openLegacy([large, file("t.bin", 10)], () => true)).bytes, 2.5e9, "taken");
   assert.deepEqual(questions, ["big.bin has 2.5 GB. That may be more than this browser can hold. Read it anyway?"]);
   // what Hugging Face publishes: the weights' size is the note's MB
@@ -64,11 +64,11 @@ export async function run_folder() {
   assert.ok(/\n  if \(endsWork\(data\)\) \{\n/.test(handler), "receiver.ts gives the page back its buttons where a report ends a piece of work");
   // T643.2: the rows of the table are the kinds of the contract, one each (tsc holds the same through the table's type;
   // this holds it where the table's type were cast away)
-  let rows;
-  walk(treeOf(receiverFile, (file) => file).program, (node) => {
+  let rows: { keys: Set<unknown>; unknown: number } | undefined;
+  walk(treeOf(receiverFile, (file: string) => file).program, (node: any) => {
     if (node.type === "VariableDeclarator" && node.id.name === "HEARD") rows = literalKeys(node.init);
   });
-  assert.deepEqual([[...rows.keys].sort(), rows.unknown], [kinds, 0], "receiver.ts's HEARD has a row for every kind of report, and no other");
+  assert.deepEqual([[...rows!.keys].sort(), rows!.unknown], [kinds, 0], "receiver.ts's HEARD has a row for every kind of report, and no other");
   // T643.26: the error row's branch that takes the service worker away (only where Pyodide did not load under it:
   // no e2e steps there) tries again only once its mark is written (T643.3), and says "away": a page that reloads
   // must not go on to the error's bubble nor to endsWork (the row's type, void | "away", lets a missing return by)
@@ -133,8 +133,8 @@ export async function run_folder() {
   // (tests/browser/e2e.ts's expressions: "tok/s" in the summary, the breakdown's lines of the prompt and of the tokens written)
   for (const { summary, breakdown } of [greedy, sampled]) {
     assert.ok(/tok\/s/.test(summary), summary);
-    assert.equal(breakdown.filter((t) => /^prompt \d/.test(t)).length, 1, "one line of the prompt");
-    assert.equal(breakdown.filter((t) => /^generated \d/.test(t)).length, 1, "one line of the tokens written");
+    assert.equal(breakdown.filter((t: string) => /^prompt \d/.test(t)).length, 1, "one line of the prompt");
+    assert.equal(breakdown.filter((t: string) => /^generated \d/.test(t)).length, 1, "one line of the tokens written");
   }
   addCase(13);
 }
@@ -145,8 +145,8 @@ export async function run_folder() {
   assert.deepEqual(TARGETS.slice(0, 3), [{ code: "auto", said: "Japanese ⇄ English (automatic)" }, { code: "ja", said: "Japanese — 日本語" }, { code: "en", said: "English" }],
     "the automatic one first, then the card's languages by their English names and their own (one where the two are one)");
   assert.deepEqual([TARGETS.length, TARGETS.at(-1)], [55, { code: "ja-easy", said: "Easy Japanese — やさしい日本語" }], "the 53 and easy Japanese, last");
-  assert.equal(new Set(TARGETS.map(({ code }) => code)).size, TARGETS.length, "each code once");
-  assert.deepEqual(FORMS.map(({ code }) => code), ["", "polite", "plain"], "no form, polite, plain");
+  assert.equal(new Set(TARGETS.map(({ code }: { code: string }) => code)).size, TARGETS.length, "each code once");
+  assert.deepEqual(FORMS.map(({ code }: { code: string }) => code), ["", "polite", "plain"], "no form, polite, plain");
   assert.deepEqual(["auto", "ja", "en", "ja-easy"].map(formable), [true, true, false, false], "a form into Japanese alone (and the automatic, which may be)");
   assert.deepEqual([translateAsked("ja", "polite"), translateAsked("auto", "plain"), translateAsked("en", "polite"), translateAsked("ja-easy", "plain")],
     [{ target: "ja", form: "polite" }, { target: "auto", form: "plain" }, { target: "en" }, { target: "ja-easy" }], "a form only where it may be");
@@ -188,7 +188,7 @@ export async function run_folder() {
   // glossary as typed under "glossary", and never the context
   const fs = await import("node:fs");
   const target = fs.readFileSync(fileURLToPath(new URL("../../src/page/target.ts", import.meta.url)), "utf8")
-    .split("\n").filter((line) => !/^\s*(\/\/|\/\*\*|\*)/.test(line)).join("\n");  // (its code: no comment)
+    .split("\n").filter((line: string) => !/^\s*(\/\/|\/\*\*|\*)/.test(line)).join("\n");  // (its code: no comment)
   assert.deepEqual([...target.matchAll(/\bkeep\(([^;]*)\);/g)].map(([, said]) => said),
     ['"translate", JSON.stringify(targetAsked())', '"glossary", glossary.value || null'], "target.ts keeps the target, the form and the glossary alone");
   assert.deepEqual([...target.matchAll(/\brecall\("(\w+)"/g)].map(([, name]) => name), ["translate", "glossary"], "and reads back those");
@@ -199,7 +199,7 @@ console.log(`page-parts-check: folder.ts by itself: the models of a folder, of l
   // T643.7: fields.ts, the generation settings' tables: what a link sets of them (each setting the worker is sent:
   // tsc holds LIMITS to Sampled's keys), and the sheet's fields, which index.astro's markup must have
   const { LIMITS, linkSettings, FIELDS, changedFrom, defaults } = await fresh("page/fields.ts");
-  const link = (search) => linkSettings(new URLSearchParams(search));
+  const link = (search: string) => linkSettings(new URLSearchParams(search));
   // (the second copy of the URL's names, as links that are out in the world say them)
   assert.deepEqual(Object.keys(LIMITS), ["temperature", "topp", "steps", "repetition_penalty", "seed", "top_k", "min_p", "presence_penalty", "thinking"],
     "the names a link may set");
@@ -216,9 +216,9 @@ console.log(`page-parts-check: folder.ts by itself: the models of a folder, of l
     [false, false, false], "all of the context, as 0 or as its length, is the same setting");
   assert.deepEqual([changedFrom({ ...usual, steps: 128 }, usual, 4096), changedFrom({ ...usual, seed: 1 }, usual, 4096), changedFrom({ ...usual, temperature: 0 }, usual, 4096)],
     [true, true, true], "anything else that differs");
-  const said = Object.fromEntries(FIELDS.map(({ id, said }) => [id, [said(0), said(0.7)]]));
+  const said = Object.fromEntries(FIELDS.map(({ id, said }: { id: string; said: (v: number) => string }) => [id, [said(0), said(0.7)]]));
   assert.deepEqual(said, { temperature: ["greedy", "0.70"], steps: ["0", "0.7"], topp: ["0.00", "0.70"], penalty: ["0.00", "0.70"] }, "the words of each field's output");
-  const steps = FIELDS.find((each) => each.id === "steps");
+  const steps = FIELDS.find((each: { id: string }) => each.id === "steps");
   assert.deepEqual([steps.shown(0, 4096), steps.shown(128, 4096), steps.shown(9000, 4096), steps.taken(4096, 4096), steps.taken(128, 4096)], [4096, 128, 4096, 0, 128],
     "steps: shown within the context, and the context's length is 0 again");
   const markup = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/pages/index.astro", import.meta.url)), "utf8");
@@ -239,12 +239,12 @@ console.log(`page-parts-check: fields.ts by itself: the settings a link sets, an
   }, "the names of the model page's address, and what each is for");
   assert.deepEqual(MODEL_NAMES, ["model", "hf", "revision", "file", "checkpoint", "tokenizer", "template", "prompt"], "the names that name a model");
   const page = "https://takano32.github.io/pyodide-llm/";
-  const at = (search) => `${page}${search}`;
+  const at = (search: string) => `${page}${search}`;
   const everything = "?model=x&hf=o/n&revision=r&file=f.gguf&checkpoint=https%3A%2F%2Fa%2Fm.bin&tokenizer=https%3A%2F%2Fa%2Ft.bin&template=t&prompt=p&kernel=off&seed=7&gpuTest=on&context=8192";
   const listed = { id: "tiny-lm", name: "Tiny", prompt: "Once" };
   assert.equal(addressOf(listed, at(everything)), at("?kernel=off&seed=7&gpuTest=on&context=8192&model=tiny-lm"),
     "a model of the list: every name of a model goes, the rest stay as they were, and ?model= names it");
-  const hf = (weights, revision = "main") => ({ id: "local", name: "o/n", prompt: "", hf: { repo: "o/n", revision, weights, config: "config.json" } });
+  const hf = (weights: string, revision = "main") => ({ id: "local", name: "o/n", prompt: "", hf: { repo: "o/n", revision, weights, config: "config.json" } });
   assert.equal(addressOf(hf("model.safetensors"), at("?model=tiny-lm&bits=6")), at("?bits=6&hf=o%2Fn"), "a repository's model.safetensors at main: the repository alone");
   assert.equal(addressOf({ ...hf("n-Q8_0.gguf", "v1"), template: "<s>{prompt}", prompt: "Hi" }, at("")),
     at("?hf=o%2Fn&revision=v1&file=n-Q8_0.gguf&template=%3Cs%3E%7Bprompt%7D&prompt=Hi"), "the revision that is not main, the file that is not model.safetensors, the link's template and prompt");
@@ -275,7 +275,7 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   assert.equal(OTHER, "hf-other", "the select's entry that opens the sheet (index.astro's option)");
   const listText = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/page/list.ts", import.meta.url)), "utf8");
   assert.ok(/new Option\([^;]*, OTHER\)/.test(listText) && !listText.includes(`"${OTHER}"`), "list.ts writes the entry that opens the sheet by OTHER");
-  const listed = MODELS.find(({ id }) => id !== DEFAULT_MODEL.id), mine = { id: "local", name: "mine", note: "x", prompt: "" };
+  const listed = MODELS.find(({ id }) => id !== DEFAULT_MODEL.id)!, mine = { id: "local", name: "mine", note: "x", prompt: "" };
   assert.equal(shownForOther(listed, false), listed.id, "the sheet opens over the model the page has");
   assert.equal(shownForOther(mine, true), "local", "and over the disk's model while its entry is there");
   assert.equal(shownForOther(mine, false), DEFAULT_MODEL.id, "and over the default where the disk's entry is gone");
@@ -308,8 +308,8 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   // T643.5: which entries the browser kept is a set of ids, made from what was kept and not from the select's words
   const { keptName, CONVERTER } = await import("../../src/runtime/kept.ts");
   const [one, other] = MODELS.filter(({ hf, shares }) => hf && !shares);
-  const as = (entry, dtype) => ({ ...entry, conversion: { ...entry.conversion, dtype } });
-  const stored = (entry, converter = CONVERTER) => ({ name: keptName(as(entry, "int8")), where: "opfs", manifest: { id: entry.id, converter } });
+  const as = (entry: any, dtype: string) => ({ ...entry, conversion: { ...entry.conversion, dtype } });
+  const stored = (entry: any, converter = CONVERTER) => ({ name: keptName(as(entry, "int8")), where: "opfs", manifest: { id: entry.id, converter } });
   assert.deepEqual([...keptOf([stored(one)], [as(one, "int8"), as(other, "int8")])], [one.id], "an entry kept as it would be loaded is in the set, one not kept is not");
   assert.deepEqual([...keptOf([stored(one)], [as(one, "int6")])], [], "nor one kept under other bits than it would be loaded with");
   assert.deepEqual([...keptOf([stored(one, (CONVERTER - 1) as any)], [as(one, "int8")])], [], "nor one an older converter kept");

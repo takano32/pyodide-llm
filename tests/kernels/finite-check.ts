@@ -23,12 +23,11 @@ import path from "node:path";
 import { built as kernelsFolder, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
-const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const folder = path.resolve(args.includes("--kernels") ? args[args.indexOf("--kernels") + 1] : kernelsFolder());
 const BAD = [0x7c00, 0xfc00, 0x7e00, 0x7c01, 0xffff, 0xfe01];
-const names = { 0x7c00: "+inf", 0xfc00: "-inf", 0x7e00: "a quiet NaN", 0x7c01: "a NaN of the smallest mantissa", 0xffff: "a NaN of every bit", 0xfe01: "a negative NaN" };
-const finiteHalf = (h) => (h & 0x7c00) !== 0x7c00;
+const names: Record<number, string> = { 0x7c00: "+inf", 0xfc00: "-inf", 0x7e00: "a quiet NaN", 0x7c01: "a NaN of the smallest mantissa", 0xffff: "a NaN of every bit", 0xfe01: "a negative NaN" };
+const finiteHalf = (h: number) => (h & 0x7c00) !== 0x7c00;
 let seed = 243;
 const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
 // a finite half of any size (the largest of either sign, zeros and subnormals among them) from a 16-bit draw
@@ -38,9 +37,10 @@ const finite = () => {
 };
 const PAGES = 256;  // 16 MiB: the 12.6 MB of a block of 1.8B's with room round it
 let checked = 0, built = 0;
-const fail = (message) => {
+const fail = (message: string): never => {
   console.error(`finite-check: ${message}`);
   process.exit(1);
+  throw new Error(message);
 };
 
 for (const [build, shared, wide] of [["plain", false, false], ["shared", true, false], ["plain64", false, true], ["shared64", true, true]]) {
@@ -50,18 +50,18 @@ for (const [build, shared, wide] of [["plain", false, false], ["shared", true, f
   try {
     memory = new WebAssembly.Memory({
       initial: wide ? BigInt(PAGES) : PAGES, ...(shared ? { maximum: wide ? BigInt(PAGES) : PAGES, shared: true } : {}), ...(wide ? { address: "i64" } : {}),
-    });
+    } as any);
     exports = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file)), { env: { memory } }).exports;
   } catch (error) {
     if (!wide) throw error;
-    console.log(`finite-check: no 64-bit memory for ${build} in this Node: skipped (${error.message})`);
+    console.log(`finite-check: no 64-bit memory for ${build} in this Node: skipped (${error instanceof Error ? error.message : String(error)})`);
     continue;
   }
   if (typeof exports.finite_f16 !== "function") fail(`${build}: the kernels have no finite_f16`);
   const k = addressed(exports, wide);
   const H = new Uint16Array(memory.buffer);
-  const call = (at, n) => k.finite_f16(at, n);
-  const where = (what) => `${build}: ${what}`;
+  const call = (at: number, n: number) => k.finite_f16(at, n);
+  const where = (what: string) => `${build}: ${what}`;
   built++;
 
   // ---- every half alone, at every place of a 16-byte line
@@ -138,9 +138,9 @@ for (const [build, shared, wide] of [["plain", false, false], ["shared", true, f
   const high = 4 * 2 ** 30 + 2 * 65536, pages = high / 65536 + 4;
   let memory;
   try {
-    memory = new WebAssembly.Memory({ initial: BigInt(pages), address: "i64" });
+    memory = new WebAssembly.Memory({ initial: BigInt(pages), address: "i64" } as any);
   } catch (error) {
-    console.log(`finite-check: no 64-bit memory above 4 GiB in this Node: skipped (${error.message})`);
+    console.log(`finite-check: no 64-bit memory above 4 GiB in this Node: skipped (${error instanceof Error ? error.message : String(error)})`);
   }
   if (memory) {
     const exports = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(`${folder}/simdkernel_plain64.wasm`)), { env: { memory } }).exports;

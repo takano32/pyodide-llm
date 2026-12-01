@@ -42,10 +42,10 @@ const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
 // ---- the rows of every type: for each number of blocks a row (1, 2, 3), ROWS rows, of which the last two are all
 // zeros and all ones; their scales made finite float16s
 const ROWS = 6, WIDTHS = [1, 2, 3], MOST = 3 * 256;
-const finite = (bits) => (bits & 0x7c00) === 0x7c00 ? bits & ~0x0400 : bits;
-function blocksOf(name, count, fill) {
+const finite = (bits: number) => (bits & 0x7c00) === 0x7c00 ? bits & ~0x0400 : bits;
+function blocksOf(name: string, count: number, fill?: number) {
   const size = model.TYPES[name][1], raw = Uint8Array.from({ length: count * size }, () => fill ?? next() & 255);
-  const fix = (at) => { const bits = finite(raw[at] | (raw[at + 1] << 8)); raw[at] = bits & 255; raw[at + 1] = bits >> 8; };
+  const fix = (at: number) => { const bits = finite(raw[at] | (raw[at + 1] << 8)); raw[at] = bits & 255; raw[at + 1] = bits >> 8; };
   for (let b = 0; b < count; b++) {
     const p = b * size;
     if (name === "IQ1_M") raw[p + 55] &= ~0x40;  // its d is the top four bits of its last four words: the exponent's top bit cleared
@@ -57,11 +57,11 @@ function blocksOf(name, count, fill) {
   }
   return raw;
 }
-const matrices = {};  // name -> [{ blocks, at (in the type's file), raw }]
+const matrices: Record<string, Array<{ blocks: number; at: number; raw: Uint8Array }>> = {};  // name -> [{ blocks, at (in the type's file), raw }]
 fs.mkdirSync(work, { recursive: true });
 for (const name of NAMES) {
   let at = 0;
-  const parts = [];
+  const parts: Uint8Array[] = [];
   matrices[name] = WIDTHS.map((blocks) => {
     const raw = new Uint8Array(ROWS * blocks * model.TYPES[name][1]), row = raw.length / ROWS;
     raw.set(blocksOf(name, (ROWS - 2) * blocks));
@@ -77,15 +77,15 @@ for (const name of NAMES) {
 execFileSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/saluki_blocks.py"), work], { stdio: "inherit" });
 const books = new Int8Array(fs.readFileSync(`${work}codebooks.bin`));
 if (books.length !== model.BOOKS.bytes) throw new Error(`the codebooks are ${books.length} bytes, not ${model.BOOKS.bytes}`);
-const floats = (file) => { const bytes = fs.readFileSync(file); return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); };
-const same = (got, want, what) => {
+const floats = (file: string) => { const bytes = fs.readFileSync(file); return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); };
+const same = (got: ArrayLike<number>, want: ArrayLike<number>, what: string) => {
   if (got.length !== want.length) throw new Error(`${what}: ${got.length} values, not ${want.length}`);
   for (let i = 0; i < want.length; i++) if (!Object.is(got[i], want[i])) throw new Error(`${what}: value ${i} is ${got[i]}, not ${want[i]}`);
   checked += 1;
 };
 
 // ---- the reading: the model's values are the converter's reader's
-const read = {};
+const read: Record<string, Float32Array> = {};
 for (const name of NAMES) {
   read[name] = floats(`${work}${name}.f32`);
   for (const { blocks, at, raw } of matrices[name]) {
@@ -94,8 +94,8 @@ for (const name of NAMES) {
 }
 
 // ---- the activations of a token: int8 from -127 to 127 with both ends in them, a float32 scale for each 32
-const activations = (n, kind) => Int8Array.from({ length: n }, (_, j) => (kind === "high" ? 127 : kind === "low" ? -127 : j % 61 === 7 ? 127 : j % 67 === 11 ? -127 : (next() % 255) - 127));
-const scales = (n) => Float32Array.from({ length: n / 32 }, () => Math.fround(1e-3 * (1 + (next() % 4000))));
+const activations = (n: number, kind?: string) => Int8Array.from({ length: n }, (_, j) => (kind === "high" ? 127 : kind === "low" ? -127 : j % 61 === 7 ? 127 : j % 67 === 11 ? -127 : (next() % 255) - 127));
+const scales = (n: number) => Float32Array.from({ length: n / 32 }, () => Math.fround(1e-3 * (1 + (next() % 4000))));
 
 // where the weights of a model past 4 GiB lie (the 27B's do): every address a kernel takes is above it there
 const HIGH = 4 * 2 ** 30 + 2 * 65536;
@@ -106,18 +106,18 @@ const HIGH = 4 * 2 ** 30 + 2 * 65536;
 const tier = process.env.BLOCKS_TIER ?? "";
 
 let signedSaid = false;
-for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, false, 0], [true, true, 0], [true, false, HIGH]]) {
+for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, false, 0], [true, true, 0], [true, false, HIGH]] as const) {
   let memory;
   const pages = Math.ceil((base + 6 * 2 ** 20) / 65536);
   try {
-    memory = wide ? new WebAssembly.Memory({ initial: BigInt(pages), ...(shared ? { maximum: BigInt(pages), shared } : {}), address: "i64" })
-      : new WebAssembly.Memory({ initial: pages, ...(shared ? { maximum: pages, shared } : {}) });
+    memory = wide ? new WebAssembly.Memory({ initial: BigInt(pages), ...(shared ? { maximum: BigInt(pages), shared } : {}), address: "i64" } as any)
+      : new WebAssembly.Memory({ initial: pages, ...(shared ? { maximum: pages, shared } : {}) } as any);
   } catch (error) {
-    console.log(`blocks-check: no ${shared ? "shared " : ""}64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this Node: skipped (${error.message})`);
+    console.log(`blocks-check: no ${shared ? "shared " : ""}64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this Node: skipped (${error instanceof Error ? error.message : String(error)})`);
     continue;
   }
   const kind = `${shared ? "shared" : "plain"}${wide ? "64" : ""}`;
-  const load = (name) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}_${kind}.wasm`))), { env: { memory } }).exports, wide);
+  const load = (name: string) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}_${kind}.wasm`))), { env: { memory } }).exports, wide);
   const k = load("blockkernel"), r = load("blockkernel_relaxed");
   const I = new Int8Array(memory.buffer), U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer),
     H = new Int16Array(memory.buffer);
@@ -158,7 +158,7 @@ for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, 
   signedSaid = true;
 
   // a token's frame: its activations at xq + t * frame, and at xs + t * frame their scales, then what sums_x leaves
-  const tokens = (n, how) => Array.from({ length: TOKENS }, (_, t) => {
+  const tokens = (n: number, how?: string[]) => Array.from({ length: TOKENS }, (_, t) => {
     const a = activations(n, how?.[t]), sx = scales(n);
     I.set(a, xq + t * frame);
     U.fill(0x5a, xs + t * frame, xs + t * frame + n / 2 + 64);
@@ -226,8 +226,8 @@ for (const [wide, shared, base] of [[false, false, 0], [false, true, 0], [true, 
       }
 
       // ---- a prompt's tokens
-      const tiles = [["mul_mat_sb", (...args) => r.mul_mat_sb(...args, type)]];
-      if (signed) tiles.push(["mul_mat_sb_wide", (...args) => r.mul_mat_sb_wide(...args, type, scratch)]);
+      const tiles: Array<[string, (...args: number[]) => void]> = [["mul_mat_sb", (...args: number[]) => r.mul_mat_sb(...args, type)]];
+      if (signed) tiles.push(["mul_mat_sb_wide", (...args: number[]) => r.mul_mat_sb_wide(...args, type, scratch)]);
       const room = n + n / 4 + n / 64;  // the scratch mul_mat_sb_wide is given
       for (const [kernel, call] of tiles) {
         for (const count of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16]) {

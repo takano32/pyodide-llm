@@ -28,13 +28,13 @@ if (!adapter) throw new Error("no WebGPU adapter");
 const device = await adapter.requestDevice();
 const { STORAGE, COPY_DST, COPY_SRC, UNIFORM, MAP_READ } = GPUBufferUsage;
 
-const made = (data, usage = STORAGE | COPY_DST | COPY_SRC) => {
+const made = (data: GPUAllowSharedBufferSource, usage = STORAGE | COPY_DST | COPY_SRC) => {
   const buffer = device.createBuffer({ size: Math.ceil(data.byteLength / 16) * 16, usage });
   device.queue.writeBuffer(buffer, 0, data);
   return buffer;
 };
 // run a shader of four bindings (the first written in place) over tokens of n values each, and read the first back
-async function ran(code, first, second, size, tokens, n) {
+async function ran(code: string, first: Float32Array<ArrayBuffer>, second: Float32Array<ArrayBuffer>, size: Uint32Array<ArrayBuffer>, tokens: number, n: number) {
   const pipeline = device.createComputePipeline({ layout: "auto", compute: { module: device.createShaderModule({ code }), entryPoint: "main" } });
   const target = made(first), buffers = [target, made(second), made(size, UNIFORM | COPY_DST), made(Uint32Array.of(tokens, 0, 0, 0), UNIFORM | COPY_DST)];
   const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })) });
@@ -57,19 +57,19 @@ const N = 1000, TOKENS = 2;
 const x = Float32Array.from({ length: N * TOKENS }, (_, i) => -12 + (24 * (i % N)) / (N - 1));
 const up = Float32Array.from({ length: N * TOKENS }, (_, i) => 1 + ((i * 7919) % 13) / 13);
 // erf by Abramowitz and Stegun's 7.1.26, as the shaders and the CPU's kernel have it (within 1.5e-7 of erf), in float64
-const erfGelu = (v) => {
+const erfGelu = (v: number) => {
   const z = Math.abs(v) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z));
   return 0.5 * v * (1 + Math.sign(v) * y);
 };
-const tanhGelu = (v) => 0.5 * v * (1 + Math.tanh(Math.min(9.010913, Math.max(-9.010913, 0.7978845608028654 * (v + 0.044715 * v ** 3)))));
+const tanhGelu = (v: number) => 0.5 * v * (1 + Math.tanh(Math.min(9.010913, Math.max(-9.010913, 0.7978845608028654 * (v + 0.044715 * v ** 3)))));
 // how far a shader's values are from JavaScript's, each over the larger of 1 and the value (float32's own rounding of
 // a few operations: some 1e-7; the other GELU's is 4.7e-4 off)
-const apart = (got, want) => got.reduce((most, value, i) => Math.max(most, Math.abs(value - want[i]) / Math.max(1, Math.abs(want[i]))), 0);
+const apart = (got: Float32Array, want: number[]) => got.reduce((most: number, value: number, i: number) => Math.max(most, Math.abs(value - want[i]) / Math.max(1, Math.abs(want[i]))), 0);
 const LINE = 1e-5;
 const failures = [];
 const size = Uint32Array.of(N, 0, 0, 0);
-for (const [name, gelu, other] of [["GEGLU_ERF", erfGelu, tanhGelu], ["GEGLU", tanhGelu, erfGelu]]) {
+for (const [name, gelu, other] of [["GEGLU_ERF", erfGelu, tanhGelu], ["GEGLU", tanhGelu, erfGelu]] as const) {
   const got = await ran(ENGINE[name], x, up, size, TOKENS, N);
   const want = Array.from(x, (v, i) => gelu(v) * up[i]), wrong = Array.from(x, (v, i) => other(v) * up[i]);
   const off = apart(got, want), offOther = apart(got, wrong);

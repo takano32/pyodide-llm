@@ -10,14 +10,13 @@
 import fs from "node:fs";
 import { built } from "../tree.ts";
 
-const root = new URL("../../", import.meta.url).pathname;
 const f = Math.fround;
 let seed = 237;
 const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
 const random = () => f((next() % 20001) / 10000 - 1);
 
 // the transform of block values of v from at, in place: llm.hadamard()'s passes
-function butterflies(v, at, block) {
+function butterflies(v: Float32Array, at: number, block: number) {
   for (let half = 1; half < block; half *= 2) {
     for (let i = 0; i < block; i += 2 * half) {
       for (let j = 0; j < half; j++) {
@@ -28,31 +27,31 @@ function butterflies(v, at, block) {
     }
   }
 }
-function rotated(x, signs, block) {
+function rotated(x: Float32Array, signs: Float32Array, block: number) {
   const scale = f(1 / Math.sqrt(block));
-  const out = Float32Array.from(x, (value, i) => f(f(value * signs[i]) * scale));
+  const out = Float32Array.from(x, (value: number, i: number) => f(f(value * signs[i]) * scale));
   for (let b = 0; b < x.length; b += block) butterflies(out, b, block);
   return out;
 }
-function unrotated(z, signs, block) {
+function unrotated(z: Float32Array, signs: Float32Array, block: number) {
   const scale = f(1 / Math.sqrt(block));
-  const out = Float32Array.from(z, (value) => f(value * scale));
+  const out = Float32Array.from(z, (value: number) => f(value * scale));
   for (let b = 0; b < z.length; b += block) butterflies(out, b, block);
   return out.map((value, i) => f(value * signs[i]));
 }
 
 let checked = 0;
-for (const [file, wide] of [["simdkernel_plain.wasm", false], ["simdkernel_plain64.wasm", true]]) {
+for (const [file, wide] of [["simdkernel_plain.wasm", false], ["simdkernel_plain64.wasm", true]] as const) {
   if (!fs.existsSync(built(file, { maybe: true }))) throw new Error(`no ${built(file, { maybe: true })}: make kernels`);
   let memory;
   try {
-    memory = new WebAssembly.Memory(wide ? { initial: 8n, address: "i64" } : { initial: 8 });
+    memory = new WebAssembly.Memory((wide ? { initial: 8n, address: "i64" } : { initial: 8 }) as any);
   } catch {
     console.log("rotate-check: no 64-bit memory in this Node, the 32-bit kernels alone");
     continue;
   }
-  const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(file))), { env: { memory } }).exports;
-  const at = (address) => (wide ? BigInt(address) : address);
+  const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(file))), { env: { memory } }).exports as Record<string, (...args: any[]) => void>;
+  const at = (address: number) => (wide ? BigInt(address) : address);
   const F = new Float32Array(memory.buffer), bits = new Uint32Array(memory.buffer);
   for (let block = 1; block <= 4096; block *= 2) {
     const lengths = [1, 2, 3, 5].map((blocks) => blocks * block).concat(block < 4 ? [7 * block, 9 * block] : []);
@@ -61,7 +60,7 @@ for (const [file, wide] of [["simdkernel_plain.wasm", false], ["simdkernel_plain
       const scale = f(1 / Math.sqrt(block));
       const x = Float32Array.from({ length: n }, random);
       const signs = Float32Array.from({ length: n }, () => (next() & 1 ? 1 : -1));
-      for (const [name, kernel, want] of [["rotate", k.rotate, rotated(x, signs, block)], ["unrotate", k.unrotate, unrotated(x, signs, block)]]) {
+      for (const [name, kernel, want] of [["rotate", k.rotate, rotated(x, signs, block)], ["unrotate", k.unrotate, unrotated(x, signs, block)]] as const) {
         for (const inPlace of [false, true]) {
           F.fill(-7, X / 4, (OUT + (n + 4) * 4) / 4);
           F.set(x, X / 4);

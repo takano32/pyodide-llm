@@ -72,19 +72,18 @@
 //   from the folder (T374.4, tests/conducting.ts), the tensors fed 16 MiB at a time; the time (from the first of those on), the
 //   megabytes a second, Pyodide's heap at the end, and the sha256 of the checkpoint (page_27b.sh holds it to the
 //   native conversion's file).
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import v8 from "node:v8";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { root, GiB, LINES, LONG_LINES, LIKELY, FLOOR_BELOW, breakOf, spawn, base4GiB, splatsRight, argmax, median, convert } from "./page-27b-helpers.ts";
+import { GiB, MiB, LINES, LONG_LINES, LIKELY, breakOf, spawn, base4GiB, splatsRight, argmax, median, convert, built, runtimeUrl, compileBlocks, compileKernels, createForward, footprint, keysInHalf, needsWide, weightsMemory, BLOCK_TYPES } from "./page-27b-helpers.ts";
 import { runModes } from "./page-27b-modes.ts";
 
 if (isMainThread) {
   const args = process.argv.slice(2);
-  const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+  const option = (name: string, value: any) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
   const VALUED = ["--dtype", "--texts", "--broken", "--weak", "--threads", "--lines", "--positions", "--rounds", "--tokens", "--seed", "--entry", "--context", "--as", "--prompts", "--heads", "--exact", "--quiet", "--window", "--fidelity", "--format"];
-  const positional = args.filter((a, i) => !a.startsWith("--") && !VALUED.includes(args[i - 1]));
+  const positional = args.filter((a: string, i: number) => !a.startsWith("--") && !VALUED.includes(args[i - 1]));
   const [out, mode, third] = positional;
   if (!out || !["compare", "speed", "memory", "write", "long", "convert", "starts", "chat"].includes(mode)) {
     console.error("usage: node tests/page/page-27b.ts <out> compare <references> | speed | memory | write <prompt> | long <references> | convert <folder> | starts <text file> | chat");
@@ -156,19 +155,19 @@ if (isMainThread) {
   py.FS.writeFile("tokenizer.bin", fs.readFileSync(`${out}.tokenizer.bin`));
   let plan;
   // Python says where every tensor is and makes the tokenizer; the forward pass itself is made in the worker
-  const outside = { size, read: (o, l) => new Uint8Array(memory.buffer, base + o, l).slice(),
-    start: (p) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
+  const outside = { size, read: (o: number, l: number) => new Uint8Array(memory.buffer, base + o, l).slice(),
+    start: (p: any) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } };
   py.globals.set("OUTSIDE", outside);
   began = performance.now();
   py.runPython(`from llm import Llama\nllama = Llama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS)`);
   console.log(`page: the engine's plan and its tokenizer in ${((performance.now() - began) / 1000).toFixed(1)} s; BOS ${options.bos}, ` +
     `the answer stops at ${JSON.stringify(options.stop_tokens)}`);
-  const job = { mode, bos: Number(options.bos ?? 1), threads: option("--threads", mode === "speed" ? "1,2,4" : "4").split(",").map(Number) };
+  const job: Record<string, any> = { mode, bos: Number(options.bos ?? 1), threads: option("--threads", mode === "speed" ? "1,2,4" : "4").split(",").map(Number) };
   if (mode === "compare") {
     const references = path.resolve(third);
     job.references = references;
     const linesAsked = option("--lines", "");  // none, or logits,kl,kv (a made-up model's own)
-    job.lines = linesAsked === "none" ? null : linesAsked ? Object.fromEntries(linesAsked.split(",").map((value, i) => [["logits", "kl", "kv", "mean"][i], Number(value)])) : LINES;
+    job.lines = linesAsked === "none" ? null : linesAsked ? Object.fromEntries(linesAsked.split(",").map((value: string, i: number) => [["logits", "kl", "kv", "mean"][i], Number(value)])) : LINES;
     // T364.2: a fourth line, the KL on average over a text's positions; and --quiet <texts>: the lines of the logits and of
     // the keys and values hold these texts alone (Underdog Saluki 27B: after a turn's marks, <|im_end|> and "assistant",
     // the rounding of the activations moves a logit by 13 and the last layer's values by as much as they are, whichever
@@ -188,7 +187,7 @@ if (isMainThread) {
     const only = option("--texts", "");
     for (let index = 0; fs.existsSync(`${references}/fork-${index}.ids`); index++) {
       if (only && !only.split(",").map(Number).includes(index)) continue;
-      const [prompt, wrote] = fs.readFileSync(`${references}/fork-${index}.ids`, "utf8").split("\n").slice(0, 2).map((line) => line.trim().split(/\s+/).map(Number));
+      const [prompt, wrote] = fs.readFileSync(`${references}/fork-${index}.ids`, "utf8").split("\n").slice(0, 2).map((line: string) => line.trim().split(/\s+/).map(Number));
       job.texts.push({ index, prompt, wrote });
       // the engine's tokenizer (the converter's tokenizer.bin, the merged options' specials) against the fork's ids:
       // a text as it is, and for a text that is the entry's format of a question, the ids the page sends for that
@@ -198,7 +197,7 @@ if (isMainThread) {
       const text = fs.readFileSync(textFile, "utf8");
       py.globals.set("TEXT", text);
       const ids = py.runPython("llama.tokenizer.encode(TEXT, llama.specials)").toJs();
-      const same = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
+      const same = (a: number[], b: number[]) => a.length === b.length && a.every((id: number, i: number) => id === b[i]);
       console.log(`page: text ${index}: the tokenizer gives ${same(ids, prompt) ? "the fork's ids" : `${JSON.stringify(Array.from(ids))}, the fork ${JSON.stringify(prompt)} — FAILED`}`);
       job.tokenizerFailed ||= !same(ids, prompt);
       const question = "What is 17 times 24?";
@@ -214,11 +213,11 @@ if (isMainThread) {
   if (mode === "long") {
     const references = path.resolve(third);
     const linesAsked = option("--lines", "");  // none, or logits,kl,growth
-    job.lines = linesAsked === "none" ? null : linesAsked ? Object.fromEntries(linesAsked.split(",").map((value, i) => [["logits", "kl", "growth"][i], Number(value)])) : LONG_LINES;
+    job.lines = linesAsked === "none" ? null : linesAsked ? Object.fromEntries(linesAsked.split(",").map((value: string, i: number) => [["logits", "kl", "growth"][i], Number(value)])) : LONG_LINES;
     job.references = references;
     job.broken = option("--broken", "").split(",").filter(Boolean);
     job.broken.forEach(breakOf);
-    const [prompt, wrote = []] = fs.readFileSync(`${references}/fork-long.ids`, "utf8").split("\n").slice(0, 2).map((line) => line.trim().split(/\s+/).filter(Boolean).map(Number));
+    const [prompt, wrote = []] = fs.readFileSync(`${references}/fork-long.ids`, "utf8").split("\n").slice(0, 2).map((line: string) => line.trim().split(/\s+/).filter(Boolean).map(Number));
     const rows = fs.readFileSync(`${references}/fork-long.rows`, "utf8").trim().split(/\s+/).map(Number);
     job.long = { prompt, wrote, rows };
     console.log(`page: the fork's prompt is ${prompt.length} tokens, it wrote ${wrote.length} after it, and kept the logits of ${rows.length} positions of the prompt (${rows[0]} to ${rows.at(-1)})`);
@@ -227,7 +226,7 @@ if (isMainThread) {
     if (fs.existsSync(textFile)) {
       py.globals.set("TEXT", fs.readFileSync(textFile, "utf8"));
       const ids = Array.from(py.runPython("llama.tokenizer.encode(TEXT, llama.specials)").toJs());
-      const first = ids.findIndex((id, i) => i < prompt.length && id !== prompt[i]);
+      const first = ids.findIndex((id: unknown, i: number) => i < prompt.length && id !== prompt[i]);
       // --prefix: the fork took only the first LONG_TOKENS of the text (a short pass through the whole pipeline, which cannot
       // say anything about the rest of the ids); without it the fork took the whole text and the lengths must be equal
       const prefix = args.includes("--prefix") && prompt.length < ids.length;
@@ -242,7 +241,7 @@ if (isMainThread) {
     // T364.2: a bare text after each of some first tokens (--heads: ids, or none), a token at a time: how surprised the model is by it
     py.globals.set("TEXT", fs.readFileSync(third, "utf8"));
     const ids = Array.from(py.runPython("llama.tokenizer.encode(TEXT, [])").toJs()).slice(0, Number(option("--positions", 128)));
-    job.starts = option("--heads", `${options.bos},none`).split(",").map((head) => ({ head, ids: head === "none" ? ids : [Number(head), ...ids] }));
+    job.starts = option("--heads", `${options.bos},none`).split(",").map((head: string) => ({ head, ids: head === "none" ? ids : [Number(head), ...ids] }));
     job.text = { file: path.basename(third), tokens: ids.length };
     job.window = Number(option("--window", ids.length));
   }
@@ -253,15 +252,15 @@ if (isMainThread) {
     const [first, other] = option("--heads", `${options.bos},${stops[0]}`).split(",").map(Number);
     const end = stops[stops.length - 1];  // the end of a turn (<|im_end|> for a Qwen3.5's 248044, 248045, 248046)
     const thinking = formatted.template.endsWith("<think>\n");
-    const encode = (text) => { py.globals.set("TEXT", text); return Array.from(py.runPython("llama.tokenizer.encode(TEXT, llama.specials)").toJs()); };
-    const pairs = fs.readFileSync(new URL("fixtures/chat-answers.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    const encode = (text: string) => { py.globals.set("TEXT", text); return Array.from(py.runPython("llama.tokenizer.encode(TEXT, llama.specials)").toJs()); };
+    const pairs = fs.readFileSync(new URL("fixtures/chat-answers.jsonl", import.meta.url), "utf8").split("\n").filter(Boolean).map((line: string) => JSON.parse(line));
     const fidelity = Number(option("--fidelity", pairs.length));
     // (chat_nll.py's choice of prompts: every other one up to N, so that both languages are in it)
-    const chosen = fidelity >= pairs.length ? pairs : pairs.filter((_, i) => i % Math.max(1, Math.floor(pairs.length / fidelity)) === 0).slice(0, fidelity);
-    const headOf = (pair) => [first, ...encode(filled(formatted.template, pair.prompt))];
+    const chosen = fidelity >= pairs.length ? pairs : pairs.filter((_: unknown, i: number) => i % Math.max(1, Math.floor(pairs.length / fidelity)) === 0).slice(0, fidelity);
+    const headOf = (pair: { prompt: string; answer: string }) => [first, ...encode(filled(formatted.template, pair.prompt))];
     Object.assign(job, { first, other, end, thinking, form: formatted.id, tokens: 40, stops: [...new Set([...stops, end])],
-      fluency: thinking ? [] : pairs.map((pair) => ({ language: /[\u2e80-\uffff]/.test(pair.prompt) ? "ja" : "en", head: headOf(pair), answer: [...encode(pair.answer), end] })),
-      fidelity: chosen.map((pair) => ({ language: /[\u2e80-\uffff]/.test(pair.prompt) ? "ja" : "en", head: headOf(pair) })) });
+      fluency: thinking ? [] : pairs.map((pair: { prompt: string; answer: string }) => ({ language: /[\u2e80-\uffff]/.test(pair.prompt) ? "ja" : "en", head: headOf(pair), answer: [...encode(pair.answer), end] })),
+      fidelity: chosen.map((pair: { prompt: string; answer: string }) => ({ language: /[\u2e80-\uffff]/.test(pair.prompt) ? "ja" : "en", head: headOf(pair) })) });
   }
   if (mode === "write") {
     // generate() is Python's loop: Pyodide and the forward pass in one worker, as on the page
@@ -272,37 +271,37 @@ if (isMainThread) {
   }
   const worker = new Worker(new URL(import.meta.url), { workerData: { memory, base, size, plan, wide, halfKeys, header, forwardOptions, job } });
   const failed = await new Promise((resolve, reject) => {
-    worker.on("message", (message) => (message.line !== undefined ? console.log(message.line) : resolve(message.failed)));
+    worker.on("message", (message: any) => (message.line !== undefined ? console.log(message.line) : resolve(message.failed)));
     worker.once("error", reject);
   });
   await worker.terminate();
   process.exit(failed || job.tokenizerFailed ? 1 : 0);
 } else {
   const { memory, base, size, plan, wide, halfKeys, header, forwardOptions, job } = workerData;
-  const say = (line) => parentPort.postMessage({ line: `page: ${line}` });
+  const say = (line: string) => parentPort.postMessage({ line: `page: ${line}` });
   const suffix = wide ? "64" : "";
   const kernels = compileKernels(fs.readFileSync(built(`simdkernel_shared${suffix}.wasm`)), fs.readFileSync(built(`simdkernel_relaxed_shared${suffix}.wasm`)), wide);
   // (T364.2: and the kernels of llama.cpp's blocks beside them where the plan has such rows, as the page fetches them)
   if (plan.own_kinds) kernels.blocks = compileBlocks(fs.readFileSync(built(`blockkernel_shared${suffix}.wasm`)), fs.readFileSync(built(`blockkernel_relaxed_shared${suffix}.wasm`)));
   const cpu = (await import("node:os")).cpus()[0].model;
   /** an engine on the memory, as the page's worker makes it; broken: what breakOf() made of a name */
-  const engineOf = (broken, more = {}) => {
-    let made = plan, wrap;
+  const engineOf = (broken: any, more: Record<string, any> = {}) => {
+    let made = plan, wrap: ((exports: any) => any) | undefined;
     if (broken?.plan) made = broken.plan(plan);
     if (broken?.sign) {
       const [width, at] = broken.sign, signs = new Float32Array(plan.derived[`signs.${width}`].slice().buffer);
       for (let i = at < 0 ? 0 : at; i < (at < 0 ? width : at + 1); i++) signs[i] = -signs[i];
       made = { ...plan, derived: { ...plan.derived, [`signs.${width}`]: new Uint8Array(signs.buffer) } };
     }
-    if (broken?.kernel) wrap = (exports) => ({ ...exports, [broken.kernel]: () => {} });
+    if (broken?.kernel) wrap = (exports: any) => ({ ...exports, [broken.kernel]: () => {} });
     return createForward({ memory, base, size, kernels, plan: made, spawn, halfKeys, ...(wrap ? { wrap } : {}), ...more });
   };
-  const floats = (file) => {
+  const floats = (file: string) => {
     const data = fs.readFileSync(file);
     return new Float32Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
   };
   const vocab = plan.vocab_size;
-  const logSoftmax = (row) => {
+  const logSoftmax = (row: ArrayLike<number>) => {
     let top = -Infinity;
     for (let i = 0; i < row.length; i++) if (row[i] > top) top = row[i];
     let sum = 0;
@@ -313,9 +312,9 @@ if (isMainThread) {
   };
   /** our rows against theirs (flat, [positions][vocab]): the largest difference, the KL(theirs || ours) of every
    * position, where the most likely token differs and how far apart their own first two are there */
-  const distance = (ours, theirs) => {
+  const distance = (ours: Float32Array[], theirs: Float32Array) => {
     const count = Math.min(ours.length, theirs.length / vocab);
-    const found = { count, worst: 0, where: 0, klWorst: 0, klSum: 0, same: 0, gaps: [], token: -1, probability: 0, likely: 0 };
+    const found: { count: number; worst: number; where: number; klWorst: number; klSum: number; same: number; gaps: Array<{ position: number; gap: number }>; token: number; probability: number; likely: number; ours?: number; theirs?: number } = { count, worst: 0, where: 0, klWorst: 0, klSum: 0, same: 0, gaps: [], token: -1, probability: 0, likely: 0 };
     for (let position = 0; position < count; position++) {
       const a = ours[position], b = theirs.subarray(position * vocab, (position + 1) * vocab);
       let worst = 0, token = 0;
@@ -345,14 +344,14 @@ if (isMainThread) {
   let failed = false;
   if (job.mode === "compare") {
     const { references, lines } = job;
-    const told = (d) => `largest difference ${d.worst.toFixed(4)} (at position ${d.where}: token ${d.token}, to which the other gives a probability of ${d.probability.toExponential(1)}; ` +
+    const told = (d: ReturnType<typeof distance>) => `largest difference ${d.worst.toFixed(4)} (at position ${d.where}: token ${d.token}, to which the other gives a probability of ${d.probability.toExponential(1)}; ` +
       `${d.likely.toFixed(4)} over the tokens it gives ${LIKELY} or more), KL ${(d.klSum / d.count).toExponential(2)} on average and ` +
       `${d.klWorst.toExponential(2)} at most, the same most likely token at ${d.same} of ${d.count} positions` +
       (d.gaps.length ? ` (${d.gaps.slice(0, 4).map(({ position, gap }) => `position ${position}: the other's first two are ${gap.toFixed(4)} apart`).join("; ")})` : "");
     /** the keys or values of forward.js against the reference's ([layers][positions][kvDim], float32), the reference
      * rounded to the type the page keeps them in: the largest difference of every layer as a part of that layer's
      * largest value, and the worst of those */
-    const cached = (ours, theirs, count) => {
+    const cached = (ours: Float32Array, theirs: Float32Array, count: number) => {
       const layers = ours.length / count / (plan.n_kv_heads * plan.head_size), row = count * plan.n_kv_heads * plan.head_size;
       const each = [];
       for (let layer = 0; layer < layers; layer++) {
@@ -370,13 +369,13 @@ if (isMainThread) {
         rms: Math.max(...each.map((layer) => layer.rms)) };
     };
     // --exact: what a product of the blocks' kernels was handed and what it wrote, for some of its rows, against the model
-    const { blocksModel } = job.exact ? await import("../kernels/blocks-model.ts") : {}, model = job.exact ? blocksModel() : null;
+    const { blocksModel } = job.exact ? await import("../kernels/blocks-model.ts") : { blocksModel: undefined }, model = job.exact ? blocksModel!() : null;
     const { PACKED } = await import(runtimeUrl("jobs.ts"));
-    const held = { calls: 0, rows: 0, wrong: [], kernels: new Set() };
-    const exactly = (k) => {
-      const names = Object.fromEntries(Object.entries(BLOCK_TYPES).map(([kind, [number]]) => [number, kind]));
-      const books = () => new Int8Array(memory.buffer, base + plan.tensors.codebooks.offset, model.BOOKS.bytes);
-      const product = (name) => (...args) => {
+    const held = { calls: 0, rows: 0, wrong: [] as string[], kernels: new Set<string>() };
+    const exactly = (k: Record<string, any>) => {
+      const names = Object.fromEntries(Object.entries(BLOCK_TYPES).map(([kind, [number]]: [string, any]) => [number, kind]));
+      const books = () => new Int8Array(memory.buffer, base + plan.tensors.codebooks.offset, model!.BOOKS.bytes);
+      const product = (name: string) => (...args: any[]) => {
         k[name](...args);
         const [out, xq, xs, w, , n, r0, r1, type] = args.map(Number), kind = names[type], bytes = PACKED[kind].rowBytes(n);
         const a = new Int8Array(memory.buffer, xq, n), scales = new Float32Array(memory.buffer.slice(xs, xs + n / 8));
@@ -384,7 +383,7 @@ if (isMainThread) {
         held.kernels.add(name);
         for (let j = 0; j < Math.min(job.exact, r1 - r0); j++) {
           const row = r0 + Math.floor(j * (r1 - r0) / Math.min(job.exact, r1 - r0));
-          const wanted = model.expected(kind, new Uint8Array(memory.buffer, w + row * bytes, bytes), 0, n, 1, books(), a, scales)[0];
+          const wanted = model!.expected(kind, new Uint8Array(memory.buffer, w + row * bytes, bytes), 0, n, 1, books(), a, scales)[0];
           const got = new Float32Array(memory.buffer.slice(out + row * 4, out + row * 4 + 4))[0];
           held.rows += 1;
           if (!Object.is(wanted, got) && held.wrong.length < 8) held.wrong.push(`${name} of ${kind}, row ${row} of a matrix at ${w - base} of the file with ${n} columns: ${got}, the model ${wanted}`);
@@ -392,12 +391,12 @@ if (isMainThread) {
       };
       return { ...k, matmul_sb: product("matmul_sb"), ...(k.matmul_sbr ? { matmul_sbr: product("matmul_sbr") } : {}) };
     };
-    const runs = [null, ...job.broken, ...job.weak];
+    const runs: Array<string | null> = [null, ...job.broken, ...job.weak];
     for (const name of runs) {
       const engine = engineOf(name ? breakOf(name) : null, job.exact && !name ? { wrap: exactly } : {});
       await engine.setThreads(job.threads[0]);
       for (const text of name ? job.texts.slice(0, 1) : job.texts) {
-        const ids = [...text.prompt, ...text.wrote.slice(0, -1)], rows = [];
+        const ids = [...text.prompt, ...text.wrote.slice(0, -1)], rows: Float32Array[] = [];
         const began = performance.now();
         for (let position = 0; position < ids.length; position++) {
           engine.forward(ids[position], position, true);
@@ -410,7 +409,7 @@ if (isMainThread) {
         const reasons = [], quiet = !job.quiet || job.quiet.includes(text.index);
         // the keys and values, against the engine's NumPy run with the same rounding of the activations
         const stem = `${references}/saved/engine-${text.index}-as-8-bits-round`;
-        const parts = {};
+        const parts: Record<string, any> = {};
         for (const kind of ["keys", "values"]) {
           const found = cached(kv[kind], floats(`${stem}.${kind}`), ids.length);
           parts[kind] = found;
@@ -442,11 +441,11 @@ if (isMainThread) {
         // the 16 tokens the fork wrote (with its rounded activations): the most likely token after the prompt and after
         // each of them, which is what a greedy generation of the page would write as long as it agrees
         const first = text.prompt.length - 1;
-        const greedy = text.wrote.map((token, i) => argmax(rows[first + i]) === token);
-        const other = greedy.map((same, i) => (same ? null : fork.gaps.find(({ position }) => position === first + i) ?? { position: first + i, gap: 0 })).filter(Boolean);
+        const greedy = text.wrote.map((token: number, i: number) => argmax(rows[first + i]) === token);
+        const other = greedy.map((same: boolean, i: number) => (same ? null : fork.gaps.find(({ position }) => position === first + i) ?? { position: first + i, gap: 0 })).filter(Boolean);
         say(`${label}: greedy: ${greedy.filter(Boolean).length} of ${text.wrote.length} tokens the fork's` +
-          (other.length ? ` (${other.map(({ position, gap }) => `position ${position}: the float32 fork's first two are ${gap.toFixed(4)} apart`).join("; ")})` : ""));
-        if (lines && other.some(({ gap }) => gap > 2 * fork.worst)) reasons.push("a greedy token is another where the margin does not allow it");
+          (other.length ? ` (${other.map(({ position, gap }: { position: number; gap: number }) => `position ${position}: the float32 fork's first two are ${gap.toFixed(4)} apart`).join("; ")})` : ""));
+        if (lines && other.some(({ gap }: { gap: number }) => gap > 2 * fork.worst)) reasons.push("a greedy token is another where the margin does not allow it");
         const mustFail = job.broken.includes(name) || job.expectFailure;
         if (!lines) say(`${label}: no lines asked for`);
         else if (job.weak.includes(name)) say(`${label}: ${reasons.length ? `seen: ${reasons.join("; ")}` : "not seen: under what the rounding of the activations moves this comparison by"}`);
@@ -458,5 +457,5 @@ if (isMainThread) {
       await engine.release();
     }
   }
-  failed = await runModes({ job, entry, out, size, after, engine, held, say, breakOf, distance, argmax, median, LIKELY, failed });
+  failed = await runModes({ job, size, say, breakOf, distance, argmax, median, LIKELY, failed, engineOf, cpu, base, header, forwardOptions, plan, memory, kernels, halfKeys, floats, vocab, logSoftmax, wide });
 }

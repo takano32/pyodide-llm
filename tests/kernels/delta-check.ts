@@ -18,13 +18,13 @@ import { built, python as sources } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 const memory = new WebAssembly.Memory({ initial: 16 });
-const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;
+const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports as Record<string, (...args: number[]) => void>;
 const F = new Float32Array(memory.buffer), f = Math.fround;
 let seed = 229;
 const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
 const random = () => f((next() % 20001) / 10000 - 1);  // -1 .. 1
-const fill = (at, n, make = random) => { for (let i = 0; i < n; i++) F[at / 4 + i] = make(); };
-const close = (got, want) => Math.abs(got - want) <= 4e-7 * Math.max(1, Math.abs(want));
+const fill = (at: number, n: number, make = random) => { for (let i = 0; i < n; i++) F[at / 4 + i] = make(); };
+const close = (got: number, want: number) => Math.abs(got - want) <= 4e-7 * Math.max(1, Math.abs(want));
 let checked = 0;
 
 // ---- delta_rule
@@ -40,15 +40,15 @@ for (const [kh, vh, kd, vd] of [[1, 1, 4, 4], [2, 2, 8, 6], [2, 4, 8, 5], [2, 6,
     fill(work + 2 * vh * 4, vh * vd, () => -7);
     fill(out, vh * vd, () => -7);
     const before = F.slice(state / 4, end / 4);
-    const at = (name) => ({ state: 0, next: heads, c: 2 * heads, work: 2 * heads + 2 * kh * kd + vh * vd,
+    const at = (name: "state" | "next" | "c" | "work" | "out") => ({ state: 0, next: heads, c: 2 * heads, work: 2 * heads + 2 * kh * kd + vh * vd,
       out: 2 * heads + 2 * kh * kd + vh * vd + 2 * vh + vh * vd })[name];
     const want = before.slice();
     for (let h = h0; h < h1; h++) {
       const key = Math.floor(h / (vh / kh));
-      const q = (i) => before[at("c") + key * kd + i], key_ = (i) => before[at("c") + (kh + key) * kd + i];
-      const v = (j) => before[at("c") + 2 * kh * kd + h * vd + j];
+      const q = (i: number) => before[at("c") + key * kd + i], key_ = (i: number) => before[at("c") + (kh + key) * kd + i];
+      const v = (j: number) => before[at("c") + 2 * kh * kd + h * vd + j];
       const beta = before[at("work") + h], decay = before[at("work") + vh + h];
-      const S = (i, j) => before[at("state") + (h * kd + i) * vd + j];
+      const S = (i: number, j: number) => before[at("state") + (h * kd + i) * vd + j];
       for (let j = 0; j < vd; j++) {
         let kv = 0;
         for (let i = 0; i < kd; i++) kv = f(kv + f(key_(i) * f(S(i, j) * decay)));
@@ -75,7 +75,7 @@ for (const [kh, vh, kd, vd] of [[1, 1, 4, 4], [2, 2, 8, 6], [2, 4, 8, 5], [2, 6,
 }
 
 // ---- convolve and gate
-const silu = (x) => x / (1 + Math.exp(-x));
+const silu = (x: number) => x / (1 + Math.exp(-x));
 for (const n of [1, 3, 4, 5, 8, 13, 64]) {
   for (const count of [1, 2, 4, 5]) {
     const taps = 4096, rows = taps + count * n * 4, out = rows + count * n * 4;
@@ -140,12 +140,12 @@ for n in (5, 64, 2048):
 print(json.dumps(cases))
 `;
 const numpy = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", python], { cwd: root, maxBuffer: 1 << 28 }).toString());
-const near = (got, want) => Math.abs(got - want) <= 2e-5 * Math.max(1, Math.abs(want));
+const near = (got: number, want: number) => Math.abs(got - want) <= 2e-5 * Math.max(1, Math.abs(want));
 const wider = new WebAssembly.Memory({ initial: 64 });
-const kw = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory: wider } }).exports;
+const kw = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory: wider } }).exports as Record<string, (...args: number[]) => void>;
 const G = new Float32Array(wider.buffer);
-const putW = (at, values) => { for (let i = 0; i < values.length; i++) G[at / 4 + i] = values[i]; };
-const getW = (at, n) => Array.from(G.subarray(at / 4, at / 4 + n));
+const putW = (at: number, values: number[]) => { for (let i = 0; i < values.length; i++) G[at / 4 + i] = values[i]; };
+const getW = (at: number, n: number) => Array.from(G.subarray(at / 4, at / 4 + n));
 let againstNumpy = 0;
 for (const c of numpy.delta) {
   const heads = c.vh * c.kd * c.vd, qkv = (2 * c.kh * c.kd + c.vh * c.vd) * 4, state = 4096, next_ = state + heads * 4, cc = next_ + heads * 4;

@@ -18,11 +18,7 @@
 //
 // What it does not see: what the kernels compute (smoke, forward-check, kernels-in-browser).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { runtimeUrl, python } from "../tree.ts";
-import { contract } from "../contracts.ts";
-import { leave } from "../leave.ts";
+import { runtimeUrl } from "../tree.ts";
 
 
 const J = await import(runtimeUrl("jobs.ts"));
@@ -30,15 +26,15 @@ const { WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES
 const { gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf } = await import(runtimeUrl("forward/alone.js"));
 
 // kernels that write down their calls: [module, name, arguments]
-const standIn = (module, said) => new Proxy({}, {
+const standIn = (module: string, said: any[]) => new Proxy({}, {
   get: (_, name) => {
     if (typeof name !== "string") return undefined;
     assert.ok(Object.hasOwn(ADDRESSES, name), `${name} is called, and ADDRESSES has no kernel of that name`);
-    return (...args) => { said.push([module, name, args]); };
+    return (...args: any[]) => { said.push([module, name, args]); };
   },
 });
 const both = () => {
-  const said = [];
+  const said: any[] = [];
   return { said, k: standIn("plain", said), r: standIn("relaxed", said) };
 };
 
@@ -50,35 +46,36 @@ const both = () => {
 // (T620: a prompt's chunks are cut in as many; 1 where not said). T: the ternary kernels' mask; W: the binary ones'
 // (T634: binary n / 8).
 const T = 3, B = 16, W = 2;
-const KINDS = [
-  ["matmul_q8r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q8", tile: ["mul_mat_q8", [1, 2, 3, 4, 5, 6, 7, 20, 30, 4, 100, 200]], rowBytes: (n) => n, tileRows: 4 }],
-  ["matmul_q8", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8", rowBytes: (n) => n }],
-  ["matmul_f32", "plain", [1, 2, 4, 7, 20, 30], { kernel: "mul_mat_vec_f32", rowBytes: (n) => 4 * n }],
+type KindMeta = { kernel?: string; tile?: [string, number[]]; rowBytes?: (n: number) => number; tileRows?: number; a6?: number; cold?: boolean };
+const KINDS: Array<[string, string, number[], KindMeta]> = [
+  ["matmul_q8r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q8", tile: ["mul_mat_q8", [1, 2, 3, 4, 5, 6, 7, 20, 30, 4, 100, 200]], rowBytes: (n: number) => n, tileRows: 4 }],
+  ["matmul_q8", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8", rowBytes: (n: number) => n }],
+  ["matmul_f32", "plain", [1, 2, 4, 7, 20, 30], { kernel: "mul_mat_vec_f32", rowBytes: (n: number) => 4 * n }],
   ["attention", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], { kernel: "flash_attn" }],
   ["attention_f16", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30], { kernel: "flash_attn_f16" }],
-  ["matmul_q6r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n) => (n * 3) / 4 }],
-  ["matmul_q6", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n) => (n * 3) / 4 }],
+  ["matmul_q6r", "relaxed", [1, 2, 3, 4, 5, 6, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n: number) => (n * 3) / 4 }],
+  ["matmul_q6", "plain", [1, 2, 3, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q6", rowBytes: (n: number) => (n * 3) / 4 }],
   ["delta_rule", "plain", [1, 2, 3, 4, 5, 6, 7, 8, 9, 20, 30], {}],
-  ["matmul_t2r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", tile: ["mul_mat_t2", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
-  ["matmul_t2", "plain", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", rowBytes: (n) => n / 4 }],
+  ["matmul_t2r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", tile: ["mul_mat_t2", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n: number) => n / 4 }],
+  ["matmul_t2", "plain", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2", rowBytes: (n: number) => n / 4 }],
   // T363.5: llama.cpp's blocks. The job's sixth argument is the type's number (B: IQ2_XXS's, 66 bytes a block of 256),
   // which the kernels take last; kernel: the kernel of a token's rows where it has another name than the kind; cold:
   // not warmed (the tables its kernels read are an engine's). The signed tile takes, last, the calling thread's own
   // bytes of the scratch at the job's last argument (the coordinator's: the scratch itself)
-  ["matmul_sbr", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
-  ["matmul_sb", "plain", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
-  ["matmul_sbw", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb_wide", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B, 8]], rowBytes: (n) => (n / 256) * 66, a6: B, cold: true }],
-  ["matmul_b1r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", tile: ["mul_mat_b1", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, W]], rowBytes: (n) => n / 8 }],
-  ["matmul_b1", "plain", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", rowBytes: (n) => n / 8 }],
+  ["matmul_sbr", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B]], rowBytes: (n: number) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_sb", "plain", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", rowBytes: (n: number) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_sbw", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, B], { kernel: "mul_mat_vec_sb", tile: ["mul_mat_sb_wide", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, B, 8]], rowBytes: (n: number) => (n / 256) * 66, a6: B, cold: true }],
+  ["matmul_b1r", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", tile: ["mul_mat_b1", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, W]], rowBytes: (n: number) => n / 8 }],
+  ["matmul_b1", "plain", [1, 2, 3, 4, 5, 7, 20, 30, W], { kernel: "mul_mat_vec_b1", rowBytes: (n: number) => n / 8 }],
   // T612: attention with its scores capped, the job's out stride (100: a job of one token has no use for it) the cap
   ["attention_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], { kernel: "flash_attn_capped" }],
   ["attention_f16_capped", "plain", [1, 2, 3, 4, 5, 6, 9, 7, 8, 20, 30, 100], { kernel: "flash_attn_f16_capped" }],
   // T314: int8 weights by float32 activations as they are (the first position's), the job's input and scales as a
   // float32 matrix's input and its weights are
-  ["matmul_q8f", "plain", [1, 2, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8_f32", rowBytes: (n) => n }],
+  ["matmul_q8f", "plain", [1, 2, 4, 5, 7, 20, 30], { kernel: "mul_mat_vec_q8_f32", rowBytes: (n: number) => n }],
   // T686: the ternary products with the sums in int16, as matmul_t2r's
-  ["matmul_t2x", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2_i16", tile: ["mul_mat_t2_i16", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n) => n / 4 }],
+  ["matmul_t2x", "relaxed", [1, 2, 3, 4, 5, 7, 20, 30, T], { kernel: "mul_mat_vec_t2_i16", tile: ["mul_mat_t2_i16", [1, 2, 3, 4, 5, 7, 20, 30, 4, 100, 200, T]], rowBytes: (n: number) => n / 4 }],
 ];
-const more = (name) => KINDS.find(([kind]) => kind === name)[3];
+const more = (name: string): KindMeta => KINDS.find(([kind]) => kind === name)![3];
 
 export { J, WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, T, B, W, KINDS, more };

@@ -72,14 +72,10 @@
 //   from the folder (T374.4, tests/conducting.ts), the tensors fed 16 MiB at a time; the time (from the first of those on), the
 //   megabytes a second, Pyodide's heap at the end, and the sha256 of the checkpoint (page_27b.sh holds it to the
 //   native conversion's file).
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import v8 from "node:v8";
-import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import { root, GiB, LINES, LONG_LINES, LIKELY, FLOOR_BELOW, breakOf, spawn, base4GiB, splatsRight, argmax, median, convert } from "./page-27b-helpers.ts";
+import { parentPort } from "node:worker_threads";
+import { GiB, MiB, FLOOR_BELOW, spawn, createForward, footprint, runtimeUrl } from "./page-27b-helpers.ts";
 
-export async function runModes({ job, entry, out, size, after, engine, held, say, breakOf, distance, argmax, median, LIKELY, failed }: any) {
+export async function runModes({ job, size, say, breakOf, distance, argmax, median, LIKELY, failed, engineOf, cpu, base, header, forwardOptions, plan, memory, kernels, halfKeys, floats, vocab, logSoftmax, wide }: any) {
   if (job.mode === "speed") {
     const engine = engineOf(null), { positions, rounds } = job, counts = job.threads;
     const greedy = () => {
@@ -93,23 +89,23 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
       }
       return { seen, tokensPerSecond: positions * 1000 / (performance.now() - began) };
     };
-    let reference;
-    const times = Object.fromEntries(counts.map((n) => [n, []])), differ = [];
+    let reference: Float32Array[] | undefined;
+    const times: Record<number, number[]> = Object.fromEntries(counts.map((n: number) => [n, []])), differ: number[] = [];
     for (let round = 0; round < rounds; round++) {
       for (const n of counts) {
         await engine.setThreads(n);
         const { seen, tokensPerSecond } = greedy();
         times[n].push(tokensPerSecond);
         reference ??= seen;
-        if (!seen.every((row, i) => row.every((v, j) => Object.is(v, reference[i][j]))) && !differ.includes(n)) differ.push(n);
+        if (!seen.every((row, i) => row.every((v: number, j: number) => Object.is(v, reference![i][j]))) && !differ.includes(n)) differ.push(n);
       }
     }
     const one = median(times[counts[0]]);
     say(`${cpu}, ${engine.backend}: ${differ.length ? `logits DIFFER with ${differ.join(", ")} threads — FAILED` : `logits the same to the bit with ${counts.join(", ")} threads`} ` +
-      `(${positions} positions from the BOS, ${rounds} rounds); ` + counts.map((n) => `${n}: ${median(times[n]).toFixed(3)} tok/s (${(median(times[n]) / one).toFixed(2)}×)`).join(", "));
+      `(${positions} positions from the BOS, ${rounds} rounds); ` + counts.map((n: number) => `${n}: ${median(times[n]).toFixed(3)} tok/s (${(median(times[n]) / one).toFixed(2)}×)`).join(", "));
     failed ||= differ.length > 0;
     // the same text as a prompt in blocks, then the last token with its logits
-    const text = [job.bos, ...reference.slice(0, -1).map(argmax)];
+    const text = [job.bos, ...reference!.slice(0, -1).map(argmax)];
     const blocks = [];
     for (const n of counts) {
       await engine.setThreads(n);
@@ -118,7 +114,7 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
         for (let at = 0; at < positions - 1; at += k) engine.forwardMany(text.slice(at, Math.min(at + k, positions - 1)), at);
         const tokensPerSecond = (positions - 1) * 1000 / (performance.now() - began);
         engine.forward(text[positions - 1], positions - 1, true);
-        const same = engine.logits().every((v, j) => Object.is(v, reference[positions - 1][j]));
+        const same = engine.logits().every((v: number, j: number) => Object.is(v, reference![positions - 1][j]));
         blocks.push(`${n} thread(s), blocks of ${k}: ${tokensPerSecond.toFixed(3)} tok/s${same ? "" : " and the last logits DIFFER — FAILED"}`);
         failed ||= !same;
       }
@@ -141,11 +137,11 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
       // own rows: the same text as a prompt in blocks with each, the last logits the same to the bit
       for (const signed of [false, true]) {
         let tried;
-        try { tried = engineOf(null, { trying: { signed } }); } catch (error) { say(`the tile of the signed dot product ${signed ? "asked for" : "left out"}: ${error.message}`); continue; }
+        try { tried = engineOf(null, { trying: { signed } }); } catch (error) { say(`the tile of the signed dot product ${signed ? "asked for" : "left out"}: ${error instanceof Error ? error.message : String(error)}`); continue; }
         await tried.setThreads(counts.at(-1));
         for (let at = 0; at < positions - 1; at += 16) tried.forwardMany(text.slice(at, Math.min(at + 16, positions - 1)), at);
         tried.forward(text[positions - 1], positions - 1, true);
-        const same = tried.logits().every((v, j) => Object.is(v, reference[positions - 1][j]));
+        const same = tried.logits().every((v: number, j: number) => Object.is(v, reference![positions - 1][j]));
         say(`a prompt in blocks ${signed ? "with" : "without"} the tile of the signed dot product (${tried.backend}): the last logits ${same ? "the same to the bit" : `DIFFER${signed ? " (as they must where this engine's relaxed dot product takes one side for unsigned: x86-64)" : " — FAILED"}`}`);
         if (!signed) failed ||= !same;
         tried.stopThreads();
@@ -157,7 +153,7 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
     // worker is started once (a stand-in that answers nothing here: what forward.js does after is gpu-check's)
     let spawned = 0;
     const withGpu = createForward({ memory, base, size, kernels, plan, spawn, halfKeys,
-      gpu: () => { spawned++; return { postMessage() {}, set onmessage(handler) {}, set onerror(handler) {}, terminate() {} }; } });
+      gpu: () => { spawned++; return { postMessage() {}, set onmessage(_handler: any) {}, set onerror(_handler: any) {}, terminate() {} }; } });
     const status = await Promise.race([withGpu.gpu, new Promise((resolve) => setTimeout(() => resolve("no answer in 3 s"), 3000))]);
     say(`with a GPU offered: its worker was started ${spawned} time(s)${spawned === 1 ? "" : " — FAILED (once, where it is offered)"}; the status line: ${JSON.stringify(withGpu.gpuStatus ?? status)}`);
     failed ||= spawned !== 1;
@@ -198,7 +194,7 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
     const wanted = new Set(positions.slice(0, have)), stop = Math.max(...wanted) + 1;
     const ids = [...prompt, ...wrote.slice(0, -1)];
     if (stop > seqLen) throw new Error(`the fork's rows go to position ${stop - 1}, the engine's context is ${seqLen} positions: --context ${stop} or more`);
-    let limits = null;  // (the right engine's lines, which a broken one is held to)
+    let limits: { floorWorst: number; floorKl: number; worst: number; kl: number } | null = null;  // (the right engine's lines, which a broken one is held to)
     for (const name of [null, ...job.broken]) {
       const engine = engineOf(name ? breakOf(name) : null);
       await engine.setThreads(job.threads[0]);
@@ -221,19 +217,19 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
         if (at - bandFrom >= 500 || at === stop) {
           const now = performance.now();
           bands.push({ from: bandFrom, to: at, rate: (at - bandFrom) * 1000 / (now - bandBegan) });
-          if (!name) say(`positions ${bandFrom} to ${at}: ${bands.at(-1).rate.toFixed(2)} tok/s on ${engine.threads} threads, ${((engine.memoryBytes() - base - size) / MiB).toFixed(0)} MiB after the checkpoint`);
+          if (!name) say(`positions ${bandFrom} to ${at}: ${bands.at(-1)!.rate.toFixed(2)} tok/s on ${engine.threads} threads, ${((engine.memoryBytes() - base - size) / MiB).toFixed(0)} MiB after the checkpoint`);
           [bandBegan, bandFrom] = [now, at];
         }
       }
       const seconds = (performance.now() - began) / 1000;
       // the rows, one by one, against the fork's
-      const found = [];
+      const found: Array<{ position: number; worst: number; likely: number; kl: number; same: boolean; gap: number; token: number; ours: number; theirs: number; probability: number }> = [];
       for (let k = 0; k < have; k++) {
         const position = positions[k], d = distance([got.get(position)], kept.subarray(k * vocab, (k + 1) * vocab));
         found.push({ position, worst: d.worst, likely: d.likely, kl: d.klWorst, same: d.same === 1, gap: d.gaps[0]?.gap, token: d.token, ours: d.ours, theirs: d.theirs, probability: d.probability });
       }
-      const band = (from, to) => found.filter(({ position }) => position >= from && position < to);
-      const tell = (list) => list.length ? `${list.length} rows, largest difference ${Math.max(...list.map((r) => r.worst)).toFixed(4)}, KL ${Math.max(...list.map((r) => r.kl)).toExponential(2)} at most, ` +
+      const band = (from: number, to: number) => found.filter(({ position }) => position >= from && position < to);
+      const tell = (list: typeof found) => list.length ? `${list.length} rows, largest difference ${Math.max(...list.map((r) => r.worst)).toFixed(4)}, KL ${Math.max(...list.map((r) => r.kl)).toExponential(2)} at most, ` +
         `the same most likely token at ${list.filter((r) => r.same).length}` : "no rows";
       const edges = [FLOOR_BELOW, 1024, 2048, 4096, Infinity];
       say(`${label}: ${stop} positions in ${seconds.toFixed(0)} s (${(stop / seconds).toFixed(2)} tok/s, ${cpu}), ${engine.backend}`);
@@ -256,13 +252,13 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
           say(`${label}: the floor (under ${FLOOR_BELOW} positions) is ${floorWorst.toFixed(4)} and KL ${floorKl.toExponential(2)}; the lines past it: ${limits.worst.toFixed(4)} and ${limits.kl.toExponential(2)}`);
         }
         for (const r of name ? found : past) {
-          if (r.likely > limits.worst) reasons.push(`position ${r.position}: ${r.likely.toFixed(4)} from the fork's over the tokens it gives a probability, past ${limits.worst.toFixed(4)}`);
-          if (r.kl > limits.kl) reasons.push(`position ${r.position}: KL ${r.kl.toExponential(2)}, past ${limits.kl.toExponential(2)}`);
+          if (r.likely > limits!.worst) reasons.push(`position ${r.position}: ${r.likely.toFixed(4)} from the fork's over the tokens it gives a probability, past ${limits!.worst.toFixed(4)}`);
+          if (r.kl > limits!.kl) reasons.push(`position ${r.position}: KL ${r.kl.toExponential(2)}, past ${limits!.kl.toExponential(2)}`);
           if (!r.same && r.gap > 2 * r.likely) reasons.push(`position ${r.position}: another most likely token where the fork's first two are ${r.gap.toFixed(4)} apart (more than twice ${r.likely.toFixed(4)})`);
         }
       }
-      const greedy = wrote.map((token, i) => (got.has(prompt.length - 1 + i) ? argmax(got.get(prompt.length - 1 + i)) === token : null));
-      say(`${label}: greedy: ${greedy.filter((same) => same).length} of the ${greedy.filter((same) => same !== null).length} tokens the fork wrote after the prompt are the most likely ones after it`);
+      const greedy = wrote.map((token: number, i: number) => (got.has(prompt.length - 1 + i) ? argmax(got.get(prompt.length - 1 + i)) === token : null));
+      say(`${label}: greedy: ${greedy.filter((same: boolean | null) => same).length} of the ${greedy.filter((same: boolean | null) => same !== null).length} tokens the fork wrote after the prompt are the most likely ones after it`);
       const mustFail = Boolean(name);
       if (!lines) say(`${label}: no lines asked for`);
       else if (mustFail) say(`${label}: ${reasons.length ? `caught (${reasons.length} rows): ${reasons[0]}` : "NOT CAUGHT — FAILED"}`);
@@ -285,11 +281,11 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
   if (job.mode === "starts") {
     // the same text after each first token: the mean of -log p of every token of the text but its first (which a run with
     // no token before it cannot predict), and of the second half of them alone
-    const told = [];
+    const told: Array<{ head: string; perplexity: number }> = [];
     for (const { head, ids: all } of job.starts) {
       const engine = engineOf(null), lead = all.length - job.text.tokens, text = all.slice(lead);
       await engine.setThreads(job.threads[0]);
-      const surprise = [], began = performance.now();
+      const surprise: number[] = [], began = performance.now();
       // (T633: windows of job.window tokens, of 64 at least as start_check.ts's, each from position 0 after the head again)
       for (let from = 0; from < text.length; from += job.window) {
         const window = text.slice(from, from + job.window);
@@ -300,7 +296,7 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
           if (position >= lead) surprise.push(-logSoftmax(engine.logits())[ids[position + 1]]);
         }
       }
-      const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length, late = surprise.slice(surprise.length >> 1);
+      const mean = (list: number[]) => list.reduce((sum: number, value: number) => sum + value, 0) / list.length, late = surprise.slice(surprise.length >> 1);
       say(`${job.text.file}, ${job.text.tokens} tokens${job.window < job.text.tokens ? ` in windows of ${job.window}` : ""} after ${head === "none" ? "no token" : `token ${head}`}: ${mean(surprise).toFixed(4)} nats a token over ${surprise.length} ` +
         `(a perplexity of ${Math.exp(mean(surprise)).toFixed(3)}), ${mean(late).toFixed(4)} over the last ${late.length} (${Math.exp(mean(late)).toFixed(3)}); ` +
         `${((performance.now() - began) / 1000).toFixed(0)} s on ${engine.threads} threads, ${cpu}`);
@@ -316,8 +312,8 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
     const began = performance.now();
     let forwards = 0;
     /** the log probabilities of the next token at every position of answer after prefix (from position 0) */
-    const scored = (prefix, answer) => {
-      const ids = [...prefix, ...answer], rows = [];
+    const scored = (prefix: number[], answer: number[]) => {
+      const ids = [...prefix, ...answer], rows: Float64Array[] = [];
       for (let position = 0; position < ids.length - 1; position++) {
         engine.forward(ids[position], position, true);
         forwards += 1;
@@ -326,8 +322,8 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
       return rows;
     };
     /** the greedy answer of job.tokens tokens after prefix, and the log probabilities it was drawn from */
-    const greedy = (prefix) => {
-      const written = [], rows = [];
+    const greedy = (prefix: number[]) => {
+      const written: number[] = [], rows: Float64Array[] = [];
       for (let position = 0; position < prefix.length - 1; position++) { engine.forward(prefix[position], position, false); forwards += 1; }
       let token = prefix[prefix.length - 1];
       for (let position = prefix.length - 1; written.length < job.tokens; position++) {
@@ -341,42 +337,42 @@ export async function runModes({ job, entry, out, size, after, engine, held, say
       }
       return { written, rows };
     };
-    const nll = (rows, answer) => answer.reduce((sum, token, i) => sum - rows[i][token], 0);
-    const kl = (a, b) => { let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.exp(a[i]) * (a[i] - b[i]); return sum; };
-    const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
-    const error = (list) => { const m = mean(list); return Math.sqrt(list.reduce((sum, value) => sum + (value - m) ** 2, 0) / (list.length - 1) / list.length); };
-    const A = (head) => head, B = (head) => [job.other, ...head];
+    const nll = (rows: Float64Array[], answer: number[]) => answer.reduce((sum: number, token: number, i: number) => sum - rows[i][token], 0);
+    const kl = (a: Float64Array, b: Float64Array) => { let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.exp(a[i]) * (a[i] - b[i]); return sum; };
+    const mean = (list: number[]) => list.reduce((sum: number, value: number) => sum + value, 0) / list.length;
+    const error = (list: number[]) => { const m = mean(list); return Math.sqrt(list.reduce((sum: number, value: number) => sum + (value - m) ** 2, 0) / (list.length - 1) / list.length); };
+    const A = (head: number[]) => head, B = (head: number[]) => [job.other, ...head];
     say(`chat: A begins with ${job.first} and the format of ${job.form}${job.thinking ? " (thinking)" : ""}, B puts ${job.other} in front of it; the end of a turn ${job.end}; ${engine.threads} threads, ${cpu}`);
     // 1. fluency
-    const rows = job.fluency.map(({ language, head, answer }) => ({ language, tokens: answer.length, A: nll(scored(A(head), answer), answer), B: nll(scored(B(head), answer), answer) }));
+    const rows = job.fluency.map(({ language, head, answer }: { language: string; head: number[]; answer: number[] }) => ({ language, tokens: answer.length, A: nll(scored(A(head), answer), answer), B: nll(scored(B(head), answer), answer) }));
     for (const language of rows.length ? ["ja", "en", null] : []) {
-      const part = rows.filter((row) => language === null || row.language === language), tokens = part.reduce((sum, row) => sum + row.tokens, 0);
-      const a = part.reduce((sum, row) => sum + row.A, 0) / tokens, b = part.reduce((sum, row) => sum + row.B, 0) / tokens;
-      const differences = part.map((row) => (row.B - row.A) / row.tokens);
+      const part = rows.filter((row: any) => language === null || row.language === language), tokens = part.reduce((sum: number, row: any) => sum + row.tokens, 0);
+      const a = part.reduce((sum: number, row: any) => sum + row.A, 0) / tokens, b = part.reduce((sum: number, row: any) => sum + row.B, 0) / tokens;
+      const differences = part.map((row: any) => (row.B - row.A) / row.tokens);
       say(`chat: fluency, ${language ?? "all"} (${part.length} answers written by hand, ${tokens} tokens): nll A ${a.toFixed(4)}, B ${b.toFixed(4)} (B - A ${(b - a).toFixed(4)}, ` +
-        `perplexity ${((Math.exp(b - a) - 1) * 100).toFixed(2)}%); B is worse on ${differences.filter((d) => d > 0).length} of ${part.length}; a pair's B - A ` +
+        `perplexity ${((Math.exp(b - a) - 1) * 100).toFixed(2)}%); B is worse on ${differences.filter((d: number) => d > 0).length} of ${part.length}; a pair's B - A ` +
         `${mean(differences).toFixed(4)}, standard error ${error(differences).toFixed(4)}`);
     }
     // 2. fidelity, both ways
-    const own = { A: [], B: [] };
+    const own: Record<"A" | "B", any[]> = { A: [], B: [] };
     for (const { language, head } of job.fidelity) {
-      for (const [writer, scorer, from, to] of [["A", "B", A, B], ["B", "A", B, A]]) {
+      for (const [writer, , from, to] of [["A", "B", A, B], ["B", "A", B, A]] as Array<["A" | "B", string, (h: number[]) => number[], (h: number[]) => number[]]>) {
         const { written, rows: theirs } = greedy(from(head)), ours = scored(to(head), written);
         const [a, b] = writer === "A" ? [theirs, ours] : [ours, theirs];
         own[writer].push({ language, tokens: written.length, A: nll(a, written) / written.length, B: nll(b, written) / written.length,
           kl: mean(a.map((row, i) => kl(row, b[i]))), top1: mean(a.map((row, i) => (argmax(row) === argmax(b[i]) ? 1 : 0))) });
       }
     }
-    for (const writer of job.fidelity.length ? ["A", "B"] : []) {
+    for (const writer of (job.fidelity.length ? ["A", "B"] : []) as Array<"A" | "B">) {
       const part = own[writer];
-      say(`chat: fidelity, ${job.thinking ? "thinking" : "at once"}, ${writer}'s own greedy answers (${part.length} prompts, ${job.tokens} tokens at most): nll under A ${mean(part.map((r) => r.A)).toFixed(4)}, ` +
-        `under B ${mean(part.map((r) => r.B)).toFixed(4)} (worse under B on ${part.filter((r) => r.B > r.A).length} of ${part.length}); KL(A || B) ${mean(part.map((r) => r.kl)).toFixed(4)} nats a token ` +
-        `(standard error ${error(part.map((r) => r.kl)).toFixed(4)}); the most likely token the same at ${(mean(part.map((r) => r.top1)) * 100).toFixed(1)}% of the positions`);
+      say(`chat: fidelity, ${job.thinking ? "thinking" : "at once"}, ${writer}'s own greedy answers (${part.length} prompts, ${job.tokens} tokens at most): nll under A ${mean(part.map((r: any) => r.A)).toFixed(4)}, ` +
+        `under B ${mean(part.map((r: any) => r.B)).toFixed(4)} (worse under B on ${part.filter((r: any) => r.B > r.A).length} of ${part.length}); KL(A || B) ${mean(part.map((r: any) => r.kl)).toFixed(4)} nats a token ` +
+        `(standard error ${error(part.map((r: any) => r.kl)).toFixed(4)}); the most likely token the same at ${(mean(part.map((r: any) => r.top1)) * 100).toFixed(1)}% of the positions`);
     }
     if (job.fidelity.length) {
       const both = [...own.A, ...own.B];
-      say(`chat: fidelity, ${job.thinking ? "thinking" : "at once"}, both starts' answers (${both.length}): nll under A ${mean(both.map((r) => r.A)).toFixed(4)}, under B ${mean(both.map((r) => r.B)).toFixed(4)} ` +
-        `(B - A ${(mean(both.map((r) => r.B)) - mean(both.map((r) => r.A))).toFixed(4)}, a pair's standard error ${error(both.map((r) => r.B - r.A)).toFixed(4)})`);
+      say(`chat: fidelity, ${job.thinking ? "thinking" : "at once"}, both starts' answers (${both.length}): nll under A ${mean(both.map((r: any) => r.A)).toFixed(4)}, under B ${mean(both.map((r: any) => r.B)).toFixed(4)} ` +
+        `(B - A ${(mean(both.map((r: any) => r.B)) - mean(both.map((r: any) => r.A))).toFixed(4)}, a pair's standard error ${error(both.map((r: any) => r.B - r.A)).toFixed(4)})`);
     }
     say(`chat: ${forwards} tokens in ${((performance.now() - began) / 1000).toFixed(0)} s`);
     engine.stopThreads();

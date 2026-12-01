@@ -24,7 +24,6 @@ import fs from "node:fs";
 import { built, runtimeUrl } from "../tree.ts";
 const { addressed } = await import(runtimeUrl("jobs.ts"));
 
-const root = new URL("../../", import.meta.url).pathname;
 const f = Math.fround;
 let checked = 0;
 
@@ -44,26 +43,26 @@ const HIGH = 4 * 2 ** 30 + 2 * 65536;
 // compiled for the first question and for the 64-bit kernels of the config before, which read the splats wrongly.)
 const CANARY = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
   3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11]);
-function splatsRight(memory) {
-  const splat = new WebAssembly.Instance(new WebAssembly.Module(CANARY), { env: { memory } }).exports.splat;
+function splatsRight(memory: WebAssembly.Memory) {
+  const splat = new WebAssembly.Instance(new WebAssembly.Module(CANARY), { env: { memory } }).exports.splat as (at: bigint) => number;
   const F = new Float32Array(memory.buffer), at = HIGH + 4096;
   F[at / 4] = 1.5;
   F[(at - 2 ** 32) / 4] = 2.5;  // where an address that lost its upper 32 bits would read
   return splat(BigInt(at)) === 1.5;
 }
-for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
+for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]] as const) {
   let memory;
   try {
-    memory = wide ? new WebAssembly.Memory({ initial: BigInt(Math.ceil((base + 4 * 2 ** 20) / 65536)), address: "i64" }) : new WebAssembly.Memory({ initial: 64 });
+    memory = wide ? new WebAssembly.Memory({ initial: BigInt(Math.ceil((base + 4 * 2 ** 20) / 65536)), address: "i64" } as any) : new WebAssembly.Memory({ initial: 64 });
   } catch (error) {
-    console.log(`ternary-check: no 64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this Node: skipped (${error.message})`);
+    console.log(`ternary-check: no 64-bit memory of ${(base / 2 ** 30).toFixed(1)} GiB and more in this Node: skipped (${error instanceof Error ? error.message : String(error)})`);
     continue;
   }
   if (base && !splatsRight(memory)) {
     console.log("ternary-check: this engine reads v128.load32_splat above 4 GiB at the low 32 bits of the address: the kernels above 4 GiB cannot be checked here, skipped");
     continue;
   }
-  const load = (name) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`))), { env: { memory } }).exports, wide);
+  const load = (name: string) => addressed(new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built(`${name}${wide ? "64" : ""}.wasm`))), { env: { memory } }).exports, wide);
   const k = load("simdkernel_plain"), r = load("simdkernel_relaxed_plain");
   const I = new Int8Array(memory.buffer), U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer);
   // (T533: the weights' scales are float16s)
@@ -182,7 +181,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
   // 32767) and sums (int32) take all of it, and so does float32. The three kernels give the exact sums' number to the bit.
   {
     const groups = most, n = groups * 128, ng = n / 32, count = 5, frame = 2048, outFrame = 64;
-    const patterns = [(j) => -128, (j) => 127, (j) => (j & 1 ? 127 : -128), (j) => (j & 32 ? -128 : 127), (j) => 0, (j) => -127];
+    const patterns: Array<(j: number) => number> = [() => -128, () => 127, (j) => (j & 1 ? 127 : -128), (j) => (j & 32 ? -128 : 127), () => 0, () => -127];
     U.fill(0, w, w + rows * groups * 32);
     for (let i = 0; i < rows; i++) {
       for (let j = 0; j < n; j++) U[w + (i * n + j >> 2)] |= (i & 3) << (2 * (j & 3));  // row i: every weight the code i & 3
@@ -304,7 +303,7 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]]) {
         for (let g = 0; g < ng; g++) F[(at + most * 128) / 4 + g] = f(1e-2 * (1 + (next() % 1000)));
         k.interleave(at, at + most * 128, n);
       }
-      const same = (what, a, b) => {
+      const same = (what: string, a: number, b: number) => {
         if (a % 4 || b % 4) throw new Error(`ternary-check: ${what} reads its outputs off a float32's place`);
         for (let i = 0; i < rows; i++) {
           if (!Object.is(F[a / 4 + i], F[b / 4 + i])) throw new Error(`${what}${where} differs from ternary's at row ${i}, ${groups} groups: ${F[a / 4 + i]} against ${F[b / 4 + i]}`);

@@ -7,13 +7,13 @@
 import fs from "node:fs";
 import { register } from "node:module";
 
-const record = [];
-globalThis.__benchRecord = record;
-const written = (value) => {
+const record: unknown[] = [];
+(globalThis as any).__benchRecord = record;
+const written = (value: unknown) => {
   try { return JSON.stringify(value, (key, inner) => (typeof inner === "function" ? String(inner) : typeof inner === "bigint" ? String(inner) : inner)) ?? "undefined"; }
-  catch (error) { return `unwritable ${error.message}`; }
+  catch (error) { return `unwritable ${error instanceof Error ? error.message : String(error)}`; }
 };
-globalThis.__benchWritten = written;
+(globalThis as any).__benchWritten = written;
 process.on("exit", () => fs.writeFileSync(process.env.UNCHANGED_RECORD, JSON.stringify(record)));
 
 register("data:text/javascript," + encodeURIComponent(`

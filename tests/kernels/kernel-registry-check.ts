@@ -21,11 +21,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { runtimeUrl, python } from "../tree.ts";
 import { contract } from "../contracts.ts";
-import { leave } from "../leave.ts";
-import { J, WORK, KIND, PACKED, ADDRESSES, RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, T, B, W, KINDS, more } from "./kernel-registry-shared.ts";
+import { J, WORK as _WORK, KIND as _KIND, PACKED as _PACKED, ADDRESSES as _ADDRESSES, RELAXED_ADDRESSES as _RELAXED_ADDRESSES, SCRATCH, CONTROL_BYTES, BLOCK_TYPES as _BLOCK_TYPES, BLOCK_TABLES, SPREAD_THREADS, spreadBytes, packingOf, weightBytes, runner, warmUp, addressed, gpuWeightBytes, aloneTakes, cpuReadBytes, keyKindOf, standIn, both, B, KINDS, more } from "./kernel-registry-shared.ts";
+const WORK = _WORK as Record<string, any>, KIND = _KIND as Record<string, number>, PACKED = _PACKED as Record<string, any>, ADDRESSES = _ADDRESSES as Record<string, number[]>, RELAXED_ADDRESSES = _RELAXED_ADDRESSES as Record<string, number[]>, BLOCK_TYPES = _BLOCK_TYPES as Record<string, [number, number]>;
 import { runMore } from "./kernel-registry-more.ts";
 
-const jobOf = (kind, said = {}) => [KIND[kind], 1, 2, 3, 4, 5, more(kind).a6 ?? 6, said.n ?? 7, 8, 9, said.count ?? 1, 100, 200, 300];
+const jobOf = (kind: string, said: { n?: number; count?: number } = {}) => [KIND[kind], 1, 2, 3, 4, 5, more(kind).a6 ?? 6, said.n ?? 7, 8, 9, said.count ?? 1, 100, 200, 300];
 
 assert.deepEqual(Object.keys(WORK), KINDS.map(([name]) => name), "the kinds of jobs, in the order of their numbers");
 assert.deepEqual(Object.entries(KIND), Object.keys(WORK).map((name, number) => [name, number]), "a kind's number is its place in WORK");
@@ -59,15 +59,15 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
       runner(k, r)(jobOf(name, { n, count: 4 }), 20, 30 + 100);
       if (tile) {
         const [kernel, tiled] = tile;
-        assert.deepEqual(said, [[from, kernel, tiled.map((a) => (a === 7 ? n : a === 30 ? 130 : a))]], `${name}: four tokens are one tile`);
+        assert.deepEqual(said, [[from, kernel, tiled.map((a: number) => (a === 7 ? n : a === 30 ? 130 : a))]], `${name}: four tokens are one tile`);
         tiles += 1;
         continue;
       }
-      const step = Math.max(1, Math.floor(16384 / rowBytes(n))), expected = [];
+      const step = Math.max(1, Math.floor(16384 / rowBytes(n))), expected: any[] = [];
       for (let row = 20; row < 130; row += step) {
         for (let t = 0; t < 4; t++) {
           // out, a and b are a stride on for every token (b is no argument of matmul_f32's)
-          const moved = args.map((a, i) => (a === 7 ? n : a === 20 ? row : a === 30 ? Math.min(row + step, 130) : i === 0 ? 1 + t * 100 : i === 1 ? 2 + t * 200 : i === 2 && a === 3 ? 3 + t * 300 : a));
+          const moved = args.map((a: number, i: number) => (a === 7 ? n : a === 20 ? row : a === 30 ? Math.min(row + step, 130) : i === 0 ? 1 + t * 100 : i === 1 ? 2 + t * 200 : i === 2 && a === 3 ? 3 + t * 300 : a));
           expected.push([from, more(name).kernel ?? name, moved]);
         }
       }
@@ -99,7 +99,7 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
 }
 {
   // a thread without the relaxed module: the plain kinds run, a relaxed one says which kind it is
-  const said = [], k = standIn("plain", said), runRows = runner(k, null);
+  const said: any[] = [], k = standIn("plain", said), runRows = runner(k, null);
   for (const [name, from, args, { kernel = name }] of KINDS) {
     if (from === "plain") {
       said.length = 0;
@@ -116,7 +116,7 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
 }
 {
   // a 64-bit memory: the addresses of every kernel a kind calls are BigInt, the rest Numbers
-  const said = [], record = (module) => Object.fromEntries(Object.keys(ADDRESSES).map((name) => [name, (...args) => { said.push([module, name, args]); }]));
+  const said: any[] = [], record = (module: string) => Object.fromEntries(Object.keys(ADDRESSES).map((name) => [name, (...args: any[]) => { said.push([module, name, args]); }]));
   const runRows = runner(addressed(record("plain"), true, false), addressed(record("relaxed"), true, true));
   for (const [name, , , { tile }] of KINDS) {
     for (const count of tile ? [1, 4] : [1]) {
@@ -124,18 +124,18 @@ for (const [name, from, , { tile, rowBytes, tileRows = 1 }] of KINDS) {
       runRows(jobOf(name, { count }), 20, 30);
       const [[module, kernel, args]] = said;
       const at = (module === "relaxed" && RELAXED_ADDRESSES[kernel]) || ADDRESSES[kernel];
-      args.forEach((a, i) => assert.equal(typeof a, at.includes(i) ? "bigint" : "number", `${kernel}: argument ${i}`));
+      args.forEach((a: unknown, i: number) => assert.equal(typeof a, at.includes(i) ? "bigint" : "number", `${kernel}: argument ${i}`));
     }
   }
   console.log("ok: on a 64-bit memory every kind's kernel takes its addresses, and nothing else, as BigInt");
 }
 {
   // the warm-up: every kernel of every line, 4000 times each, on the scratch's addresses and nowhere else
-  const kernelsOf = (from) => KINDS.filter(([, module, , { cold }]) => module === from && !cold).flatMap(([name, , , { kernel = name, tile }]) => [kernel, ...(tile ? [tile[0]] : [])]).sort();
+  const kernelsOf = (from: string) => KINDS.filter(([, module, , { cold }]) => module === from && !cold).flatMap(([name, , , { kernel = name, tile }]) => [kernel, ...(tile ? [tile[0]] : [])]).sort();
   for (const relaxed of [true, false]) {
     const { said, k, r } = both();
     warmUp(k, relaxed ? r : null);
-    const counted = {};
+    const counted: Record<string, number> = {};
     for (const [module, name, args] of said) {
       counted[`${module} ${name}`] = (counted[`${module} ${name}`] ?? 0) + 1;
       const at = (module === "relaxed" && RELAXED_ADDRESSES[name]) || ADDRESSES[name];
@@ -175,7 +175,7 @@ for name in QUANTIZED:
     out[dtype.short] = {"group": dtype.group(n), "row": [dtype.stored_bytes(width, dtype.group(width))[0] for width in (128, 256, 1024)], "packed": packed.tolist(), "values": values.tolist(), "scale": dtype.scale}
 blocks = {name: {"short": kind.short, "group": kind.group(256), "row": [kind.stored_bytes(width, BLOCK)[0] for width in (256, 1024)], "scale": kind.scale, "type": SOURCES[name].ggml} for name, kind in BLOCKS.items()}
 from convert.grids import codebooks
-print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "places": codebooks()[1]}))`, python()], { cwd: fileURLToPath(new URL("../..", import.meta.url)) }).toString());
+print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "places": codebooks()[1]}))`, python()], { cwd: fileURLToPath(new URL("../..", import.meta.url)) }).toString()) as { packed: Record<string, any>; blocks: Record<string, any>; codebooks: number; places: Record<string, number> };
   // (T547.3.4: the GPU's IQ texts read the codebooks by the word each grid begins at, superblocks.ts's IQ_WORDS, a second
   // copy of convert/grids.py's places; and their bytes are engine/dtypes.py's CODEBOOKS)
   const { IQ_WORDS, CODEBOOK_BYTES } = await import(runtimeUrl("shaders.js"));
@@ -194,13 +194,13 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     assert.deepEqual([packing.tabled, packing.group, packing.scale, [256, 1024].map((n) => packing.rowBytes(n))], [type, group, scale, row], `${name}: its type's number, a block's weights, no scale after it, a row's bytes`);
     assert.deepEqual(BLOCK_TYPES[name], [type, row[0]], `${name}: BLOCK_TYPES`);
     assert.ok(packing.value === undefined && typeof packing.row === "function", `${name}: a row is read by a kernel, and no weight alone`);
-    const called = [];
+    const called: any[] = [];
     packing.row(standIn("plain", called), 700)(1, 2, 256);
     assert.deepEqual(called, [["plain", "sb_row", [1, 2, 700, 256, type]]], `${name}: a row's kernel`);
   }
   assert.ok(BLOCK_TABLES > codebooks, "the kernels' tables hold the checkpoint's codebooks and more");
   const stored = contract("plan.ts").literalsOf("Stored");
-  assert.deepEqual([...stored].filter((name) => !Object.hasOwn(PACKED, name)).sort(), ["f16", "f32", "layers", "u8"], "contracts/plan.ts's Stored: the packings, float32 and float16 which are none, the codebooks' bytes, and a stack that is its layers");
+  assert.deepEqual([...stored].filter((name: unknown) => !Object.hasOwn(PACKED, name as PropertyKey)).sort(), ["f16", "f32", "layers", "u8"], "contracts/plan.ts's Stored: the packings, float32 and float16 which are none, the codebooks' bytes, and a stack that is its layers");
   for (const [name, { group, row, packed, values, scale }] of Object.entries(said)) {
     const packing = PACKED[name];
     // (T533: ternary's scales are float16s)
@@ -212,7 +212,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     for (const at of [0, 40]) {
       const U = new Uint8Array(at + packed.length);
       U.set(packed, at);
-      assert.deepEqual(values.map((_, i) => packing.value(U, at, i)), values, `${name}: every weight as the int8 it is, the values at byte ${at}`);
+      assert.deepEqual(values.map((_: unknown, i: number) => packing.value(U, at, i)), values, `${name}: every weight as the int8 it is, the values at byte ${at}`);
     }
   }
   console.log(`ok: the ${Object.keys(PACKED).length} packings (${Object.keys(PACKED).join(", ")}) are Python's quantized dtypes: the bytes of a row and every weight of a packed matrix as Python reads them`);
@@ -221,7 +221,8 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   // the facts of each packing, a second copy: the kinds of its jobs, its corrections' kernel, the bytes of a group of
   // activations in xs, and what makes the activations ready (relaxed, plain). T314: unrounded, the kind of its job of
   // the activations as they are (the first position's), where it has one
-  const FACTS = {
+  type Fact = { relaxed: string; plain: string; unrounded?: string; pairs?: string; signed?: string; sums: string | null; xs: number; ready: Array<Array<[string, number[]]>> };
+  const FACTS: Record<string, Fact> = {
     int8: { relaxed: "matmul_q8r", plain: "matmul_q8", unrounded: "matmul_q8f", sums: "int8_sums", xs: 4, ready: [[["quantize_x", [1, 2, 3, 96, 64]]], [["quantize_x", [1, 2, 3, 96, 0]]]] },
     int6: { relaxed: "matmul_q6r", plain: "matmul_q6", sums: "six_sums", xs: 4, ready: [[["quantize_x", [1, 2, 3, 96, 64]]], [["quantize_x", [1, 2, 3, 96, 0]]]] },
     ternary: { relaxed: "matmul_t2r", plain: "matmul_t2", pairs: "matmul_t2x", sums: null, xs: 8,
@@ -230,12 +231,12 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
       ready: [[["quantize_x", [1, 2, 3, 96, 0]], ["interleave", [1, 2, 96]]], [["quantize_x", [1, 2, 3, 96, 0]], ["interleave", [1, 2, 96]]]] },
   };
   // T363.5: llama.cpp's blocks, all alike: signed 8-bit activations and their sums either way, 16 bytes a group of 32
-  const summed = [["quantize_x", [1, 2, 3, 96, 0]], ["sums_x", [2, 1, 96]]];
+  const summed: Array<[string, number[]]> = [["quantize_x", [1, 2, 3, 96, 0]], ["sums_x", [2, 1, 96]]];
   for (const name of Object.keys(BLOCK_TYPES)) FACTS[name] = { relaxed: "matmul_sbr", plain: "matmul_sb", signed: "matmul_sbw", sums: null, xs: 16, ready: [summed, summed] };
   assert.deepEqual(Object.keys(PACKED), Object.keys(FACTS));
   for (const [name, fact] of Object.entries(FACTS)) {
     const packing = PACKED[name];
-    assert.deepEqual([packing.jobs.relaxed, packing.jobs.plain, packing.jobs.signed, packing.jobs.unrounded, packing.jobs.pairs], [KIND[fact.relaxed], KIND[fact.plain], KIND[fact.signed], KIND[fact.unrounded], KIND[fact.pairs]], `${name}: the kinds of its jobs`);
+    assert.deepEqual([packing.jobs.relaxed, packing.jobs.plain, packing.jobs.signed, packing.jobs.unrounded, packing.jobs.pairs], [KIND[fact.relaxed], KIND[fact.plain], fact.signed ? KIND[fact.signed] : undefined, fact.unrounded ? KIND[fact.unrounded] : undefined, fact.pairs ? KIND[fact.pairs] : undefined], `${name}: the kinds of its jobs`);
     // (T686: a job of the sums in int16 is the relaxed module's, a matrix's of the packing's rows, with a tile as its relaxed job has)
     if (fact.pairs) assert.deepEqual([WORK[fact.pairs].from, WORK[fact.pairs].rowBytes(256), Boolean(WORK[fact.pairs].tile)], ["relaxed", packing.rowBytes(256), Boolean(WORK[fact.relaxed].tile)], `${name}: its job of the sums in int16`);
     // (T314: a job of the activations as they are is the plain module's, a matrix's, and its rows are the packing's)
@@ -246,7 +247,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     assert.ok(packing.sums === null || Object.hasOwn(ADDRESSES, packing.sums));
     assert.equal(packing.xs, fact.xs, `${name}: the bytes of a group of activations in xs`);
     [true, false].forEach((relaxed, i) => {
-      const said = [], ready = packing.ready(standIn("plain", said), relaxed);
+      const said: any[] = [], ready = packing.ready(standIn("plain", said), relaxed);
       assert.deepEqual(said, [], `${name}: choosing calls nothing`);
       ready(1, 2, 3, 96);
       assert.deepEqual(said.map(([, kernel, args]) => [kernel, args]), fact.ready[i], `${name}: the activations made ready${relaxed ? ", relaxed" : ""}`);
@@ -259,7 +260,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     }
   }
   // T375.5: how the GPU holds each packing, a second copy; and the bytes of a weight, in the checkpoint and on the GPU
-  const GPU = { int8: { as: "int8", alone: true, dot: false }, int6: { as: "int8", alone: false, dot: false }, ternary: { as: "ternary", alone: true, dot: true },
+  const GPU: Record<string, { as: string; alone: boolean; dot: boolean } | null> = { int8: { as: "int8", alone: true, dot: false }, int6: { as: "int8", alone: false, dot: false }, ternary: { as: "ternary", alone: true, dot: true },
     // (T634.3: binary on the GPU as ternary's codes, spread as they go up: gpu/packings.ts)
     binary: { as: "ternary", alone: true, dot: true } };
   for (const name of Object.keys(BLOCK_TYPES)) GPU[name] = null;  // (T363.5: none of llama.cpp's blocks on the GPU,
@@ -275,7 +276,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
   // checkpoint as PACKED does: a row's bytes there and a group's scale; its row on the GPU is the packing's gpu.as's
   // row, a float32 scale with every 32 of those bytes)
   const { PACKINGS } = await import(runtimeUrl("gpu/packings.js"));
-  for (const [name, held] of Object.entries(PACKINGS)) {
+  for (const [name, held] of Object.entries(PACKINGS as Record<string, any>)) {
     for (const n of [256, 1024, 6656]) {
       const as = PACKED[PACKED[name].gpu.as];
       assert.deepEqual([held.stored(n), held.row(n), held.scales(n)], [PACKED[name].rowBytes(n), as.rowBytes(n), as.scale ? as.rowBytes(n) / 32 : 0], `${name}: a row of ${n} in the checkpoint and on the GPU`);

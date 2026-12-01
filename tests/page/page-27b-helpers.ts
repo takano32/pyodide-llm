@@ -74,9 +74,6 @@
 //   native conversion's file).
 import crypto from "node:crypto";
 import fs from "node:fs";
-import path from "node:path";
-import v8 from "node:v8";
-import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 
 import { softwareThread } from "../helper-node.ts";
 import { built, runtimeUrl } from "../tree.ts";
@@ -110,20 +107,20 @@ const LIKELY = 1e-6;
 const FLOOR_BELOW = 128;
 // the engine broken on purpose, by what the plan hands forward.js (a sign of the rotated basis: sign-<the width>-<the
 // place, or all>) or by a kernel that does nothing (embedding: the rows of the embedding are not turned back)
-const breakOf = (name) => {
+const breakOf = (name: string) => {
   if (name === "embedding") return { what: "the embedding's rows not turned back", kernel: "unrotate" };
   // T364.2: a plan of llama.cpp's blocks (Underdog Saluki 27B) said wrong in ways no refusal catches
-  const another = (kind) => { const names = Object.keys(BLOCK_TYPES); return names[(names.indexOf(kind) + 1) % names.length]; };
-  if (name === "untiled") return { what: "the linear layers' output matrices read in the other order of the value heads", plan: (plan) => ({ ...plan, tiled: !plan.tiled }) };
+  const another = (kind: string) => { const names = Object.keys(BLOCK_TYPES); return names[(names.indexOf(kind) + 1) % names.length]; };
+  if (name === "untiled") return { what: "the linear layers' output matrices read in the other order of the value heads", plan: (plan: any) => ({ ...plan, tiled: !plan.tiled }) };
   if (name === "codebooks") return { what: "the codebooks read a byte off",
-    plan: (plan) => ({ ...plan, tensors: { ...plan.tensors, codebooks: { ...plan.tensors.codebooks, offset: plan.tensors.codebooks.offset - 1 } } }) };
+    plan: (plan: any) => ({ ...plan, tensors: { ...plan.tensors, codebooks: { ...plan.tensors.codebooks, offset: plan.tensors.codebooks.offset - 1 } } }) };
   if (name === "embedding-kind") return { what: "the embedding's blocks taken for another type's",
-    plan: (plan) => ({ ...plan, tensors: { ...plan.tensors, token_embedding_table: { ...plan.tensors.token_embedding_table, kind: another(plan.tensors.token_embedding_table.kind) } } }) };
+    plan: (plan: any) => ({ ...plan, tensors: { ...plan.tensors, token_embedding_table: { ...plan.tensors.token_embedding_table, kind: another(plan.tensors.token_embedding_table.kind) } } }) };
   const layer = /^layer-(\w+)-(\d+)$/.exec(name);
-  if (layer) return { what: `layer ${layer[2]} of ${layer[1]} taken for the type after its own`, plan: (plan) => {
+  if (layer) return { what: `layer ${layer[2]} of ${layer[1]} taken for the type after its own`, plan: (plan: any) => {
     const stack = plan.tensors[layer[1]], at = Number(layer[2]);
     if (!stack?.layers?.[at]) throw new Error(`the plan has no layer ${at} of a stack ${layer[1]} with a kind to a layer`);
-    return { ...plan, tensors: { ...plan.tensors, [layer[1]]: { ...stack, layers: stack.layers.map((one, l) => (l === at ? { ...one, kind: another(one.kind) } : one)) } } };
+    return { ...plan, tensors: { ...plan.tensors, [layer[1]]: { ...stack, layers: stack.layers.map((one: any, l: number) => (l === at ? { ...one, kind: another(one.kind) } : one)) } } };
   } };
   const sign = /^sign-(\d+)-(\d+|all)$/.exec(name);
   if (!sign) throw new Error(`no break called ${name}: embedding, sign-<width>-<place | all>, or of a plan of blocks untiled, codebooks, embedding-kind, layer-<stack>-<layer>`);
@@ -131,12 +128,12 @@ const breakOf = (name) => {
     what: sign[2] === "all" ? `every sign of the ${sign[1]} values the other way round` : `the sign at ${sign[2]} of the ${sign[1]} values the other way round` };
 };
 
-const spawn = (data) => new Promise((resolve) => {
+const spawn = (data: unknown) => new Promise((resolve) => {
   const worker = softwareThread(runtimeUrl("helper.ts"));  // (the sources' helper beside the sources' forward: tests/helper-node.ts)
   worker.once("message", () => resolve({ terminate: () => worker.terminate() }));
   worker.postMessage(data);
 });
-const base4GiB = (bytes) => bytes > 4 * GiB;
+const base4GiB = (bytes: number) => bytes > 4 * GiB;
 /** whether this engine reads v128.load32_splat of an address above 4 GiB where it is (tests/kernels/ternary-check.ts's canary:
  * a module of a 64-bit memory it imports, splat(address) = lane 0 of v128.load32_splat) */
 function splatsRight(again = false) {
@@ -146,18 +143,18 @@ function splatsRight(again = false) {
   const canary = Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 126, 1, 125, 2, 15, 1, 3, 101, 110, 118, 6, 109, 101, 109, 111, 114, 121, 2, 4, 1,
     3, 2, 1, 0, 7, 9, 1, 5, 115, 112, 108, 97, 116, 0, 0, 10, 13, 1, 11, 0, 32, 0, 253, 9, 2, 0, 253, 31, 0, 11, ...(again ? [0, 2, 1, 97] : [])]);
   const high = 4 * GiB + 2 * 65536, at = high + 4096;
-  const memory = new WebAssembly.Memory({ initial: BigInt(Math.ceil((high + 4 * MiB) / 65536)), address: "i64" });
-  const splat = new WebAssembly.Instance(new WebAssembly.Module(canary), { env: { memory } }).exports.splat;
+  const memory = new WebAssembly.Memory({ initial: BigInt(Math.ceil((high + 4 * MiB) / 65536)), address: "i64" } as any);
+  const splat = new WebAssembly.Instance(new WebAssembly.Module(canary), { env: { memory } }).exports.splat as (at: bigint) => number;
   const F = new Float32Array(memory.buffer);
   F[at / 4] = 1.5;
   F[(at - 2 ** 32) / 4] = 2.5;  // where an address that lost its upper 32 bits would read
   return splat(BigInt(at)) === 1.5;
 }
-const argmax = (row) => { let at = 0; for (let i = 1; i < row.length; i++) if (row[i] > row[at]) at = i; return at; };
-const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+const argmax = (row: ArrayLike<number>) => { let at = 0; for (let i = 1; i < row.length; i++) if (row[i] > row[at]) at = i; return at; };
+const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 
 
-async function convert(out, folder, context, pyodideWithEngine, blocks = false, dtype = "ternary") {
+async function convert(out: string, folder: string, context: number, pyodideWithEngine: (opts: { shared: boolean; wide: boolean }) => Promise<any>, blocks = false, dtype = "ternary") {
   const { pyodide: py } = await pyodideWithEngine({ shared: true, wide: true });
   const convert = py.pyimport("llama2_convert"), numpy = py.pyimport("llm");
   const quantizeRows = numpy.kernel_quantizer("simdkernel.so");
@@ -168,9 +165,9 @@ async function convert(out, folder, context, pyodideWithEngine, blocks = false, 
   // huggingface.co: the GGUF's head in growing pieces, the original's config.json, its tokenizer (the conduct's
   // candidates) and its template, then the tensors, 16 MiB at a time as the worker's later parts are
   const { hf } = listed(folder), gguf = hf.weights, size = fs.statSync(`${folder}/${gguf}`).size;
-  const into = {};
+  const into: Record<string, any> = {};
   const sink = {
-    open(bytes, head, dtype, form) {
+    open(bytes: number, head: any, dtype: string, form: any) {
       const ints = head.toJs(), options = { dtype, ...form.toJs({ dict_converter: Object.fromEntries }) };
       head.destroy();
       form.destroy();
@@ -181,13 +178,13 @@ async function convert(out, folder, context, pyodideWithEngine, blocks = false, 
       const after = footprint(ints, bytes, forwardOptions), wide = needsWide(bytes, after);
       Object.assign(into, weightsMemory(bytes, { shared: true, wide, after }), { bytes, wide, after, ints });
     },
-    write(offset, array) {
+    write(offset: number, array: any) {
       const view = array.getBuffer("u8");
       new Uint8Array(into.memory.buffer, into.base + offset, view.data.length).set(view.data);
       view.release();
     },
   };
-  let began, reading = 0;
+  let began = 0, reading = 0;
   const answerer = fromFolder(folder, {
     part: 16 * MiB,
     // (the conversion is made by now and its sink opened; what came with the GGUF's head, at most 32 MiB of it, is converted already)
@@ -196,8 +193,8 @@ async function convert(out, folder, context, pyodideWithEngine, blocks = false, 
         `(footprint() counts ${(into.after / GiB).toFixed(3)} GiB after it); Pyodide's heap is ${(py._module.HEAPU8.length / MiB).toFixed(0)} MiB before the weights`);
       began = performance.now();
     },
-    reading(ms) { reading += ms; },
-  });
+    reading(ms: number) { reading += ms; },
+  } as any);
   const conversion = converted(py, hf, { ...(blocks ? { dtype: "int8", blocks: true } : { dtype }), max_seq_len: context, sink, quantize_rows: quantizeRows, readers }, answerer);
   const seconds = (performance.now() - began) / 1000;
   console.log(`pyodide: converted in ${seconds.toFixed(0)} s (${(size / 1e6 / seconds).toFixed(1)} MB/s of the file, ${(reading / 1000).toFixed(0)} s of them reading it), ` +
@@ -215,4 +212,4 @@ async function convert(out, folder, context, pyodideWithEngine, blocks = false, 
   if (out !== "-") fs.writeFileSync(`${out}.pyodide.json`, JSON.stringify({ ...options, template: undefined }));
 }
 
-export { root, GiB, LINES, LONG_LINES, LIKELY, FLOOR_BELOW, breakOf, spawn, base4GiB, splatsRight, argmax, median, convert };
+export { root, GiB, MiB, LINES, LONG_LINES, LIKELY, FLOOR_BELOW, breakOf, spawn, base4GiB, splatsRight, argmax, median, convert, built, runtimeUrl, compileBlocks, compileKernels, createForward, footprint, keysInHalf, needsWide, weightsMemory, BLOCK_TYPES };

@@ -28,9 +28,9 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
 const before = args.includes("--before") ? args[args.indexOf("--before") + 1] : "origin/main";
 const work = path.join(root, ".tmp", "kernels-same");
-const hash = (text) => createHash("sha256").update(text).digest("hex");
+const hash = (text: string | Uint8Array) => createHash("sha256").update(text).digest("hex");
 
-function build(tree, name) {
+function build(tree: string, name: string) {
   const out = path.join(work, name);
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
@@ -40,7 +40,7 @@ function build(tree, name) {
 
 /** a module as what does not depend on the order of its functions: the lines that are no function and no export (the
  * types sorted), the exports in their order, and each export's code */
-function described(file) {
+function described(file: string) {
   const bytes = fs.readFileSync(file);
   // (a side module: Binaryen does not read "dylink.0", and it is the same few bytes in front of every one)
   const side = bytes[8] === 0 && bytes.subarray(10, 19).toString("latin1") === "\x08dylink.0";
@@ -48,8 +48,8 @@ function described(file) {
   const taken = path.join(work, "module.wasm");
   fs.writeFileSync(taken, plain);
   const text = execFileSync("npx", ["wasm-dis", "--all-features", taken], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
-  const functions = new Map(), exports = [], rest = [], types = [], typed = new Map();
-  let current = null;
+  const functions = new Map<string, string[]>(), exports: Array<[string, string]> = [], rest: string[] = [], types: string[] = [], typed = new Map<string, string>();
+  let current: string[] | null = null;
   for (const line of text.split("\n")) {
     const begun = line.match(/^ \(func (\$\S+)(.*)$/);
     if (begun) { current = [begun[2]]; functions.set(begun[1], current); continue; }
@@ -58,21 +58,22 @@ function described(file) {
     current = null;
     const exported = line.match(/^ \(export "([^"]+)" \(func (\$\S+)\)\)$/);
     if (exported) exports.push([exported[1], exported[2]]);
-    else if (/^ \(type /.test(line)) { const [, name, what] = line.match(/^ \(type (\$\S+) (.*)\)$/); typed.set(name, what); types.push(what); }
+    else if (/^ \(type /.test(line)) { const [, name, what] = line.match(/^ \(type (\$\S+) (.*)\)$/)!; typed.set(name, what); types.push(what); }
     else rest.push(line);
   }
   const names = new Map(exports.map(([name, f]) => [f, name]));
-  const done = new Map(), open = new Set();
-  const code = (f) => {
-    if (done.has(f)) return done.get(f);
+  const done = new Map<string, string>(), open = new Set<string>();
+  const code = (f: string): string => {
+    if (done.has(f)) return done.get(f)!;
     if (open.has(f)) throw new Error(`${file}: functions that call each other in a ring`);
     open.add(f);
     if (!functions.has(f)) throw new Error(`${file}: no function ${f}`);
-    const body = functions.get(f).join("\n").replace(/\(type (\$[^\s()]+)\)/g, (all, type) => `(type ${typed.get(type)})`).replace(/\((call|ref\.func|return_call) (\$[^\s()]+)/g,
-      (all, how, callee) => `(${how} ${names.get(callee) ?? (callee === f ? "itself" : "the one of " + code(callee))}`);
+    const body = functions.get(f)!.join("\n").replace(/\(type (\$[^\s()]+)\)/g, (_all: string, type: string) => `(type ${typed.get(type)})`).replace(/\((call|ref\.func|return_call) (\$[^\s()]+)/g,
+      (_all: string, how: string, callee: string) => `(${how} ${names.get(callee) ?? (callee === f ? "itself" : "the one of " + code(callee))}`);
     open.delete(f);
-    done.set(f, hash(body));
-    return done.get(f);
+    const h = hash(body);
+    done.set(f, h);
+    return h;
   };
   for (const f of functions.keys()) code(f);
   const helpers = [...functions.keys()].filter((f) => !names.has(f)).map(code).sort();
@@ -91,7 +92,7 @@ for (const file of files) {
   const sums = `sha256 ${hash(x).slice(0, 16)}${x.equals(y) ? "" : " (it was " + hash(y).slice(0, 16) + ")"}, ${x.length} bytes${x.length === y.length ? "" : " (it was " + y.length + ")"}`;
   if (x.equals(y)) { console.log(`${file}: the same bytes (${sums})`); identical += 1; continue; }
   const [p, q] = [described(a), described(b)];
-  const said = [];
+  const said: string[] = [];
   if (p.rest !== q.rest || p.side !== q.side) said.push("the types, the imports, the globals or the memory");
   if (p.order.join() !== q.order.join()) said.push(`the exports or their order (${p.order.filter((n) => !q.order.includes(n)).concat(q.order.filter((n) => !p.order.includes(n))).join(", ") || "the order"})`);
   const moved = p.order.filter((name) => q.code.has(name) && p.code.get(name) !== q.code.get(name));

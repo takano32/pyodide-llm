@@ -20,7 +20,7 @@ const PAGE = 65536, MiB = 2 ** 20;
 const LINEAR = { every: 4, key_heads: 8, value_heads: 16, key_dim: 128, value_dim: 128, conv: 4 };
 const CONVOLUTION = { layers: "ccaccaca", taps: 4 };
 const ROTATED = { block: 64, signs: { 256: "", 512: "" } };
-const of = (name, header, form, dtypes) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype }));
+const of = (name: string, header: number[], form: Record<string, any>, dtypes: string[]) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype }));
 const shapes = [
   ...of("llama", [256, 512, 4, 8, 8, -2000, 300], {}, ["int8", "int6", "float32", "float16"]),
   ...of("llama, grouped-query", [256, 512, 4, 8, 2, 2000, 300], {}, ["int8", "float32"]),
@@ -44,10 +44,10 @@ const gemma3 = of("gemma3", [256, 512, 6, 4, 1, 2000, 300], { arch: "gemma3", he
 // promptLayers), which no check of correctness sees: every one is bit for bit, through all the layers or not
 const gemma4 = of("gemma4, sharing keys and values", [256, 512, 6, 4, 1, 2000, 300], { arch: "gemma4", head_dim: 64,
   wide: { layers: [2, 5], head_dim: 128 }, double: [4, 5], kv_shared: { layers: [4, 5], from: [3, 2] } }, ["int8", "float32"]);
-const sha = (text) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
-const found = {};
-const asked = (list) => plansOf(list.map(({ name, ...shape }) => shape));
-const apart = (list) => { try { return asked(list); } catch { return []; } };
+const sha = (text: string) => crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+const found: Record<string, string> = {};
+const asked = (list: Array<{ name: string; header: number[]; form: Record<string, any>; dtype: string }>) => plansOf(list.map(({ name, ...shape }) => shape));
+const apart = (list: Array<{ name: string; header: number[]; form: Record<string, any>; dtype: string }>) => { try { return asked(list); } catch { return []; } };
 const later = [...apart(gemma3), ...apart(gemma4)];
 for (const p of [...asked(shapes), ...later]) {
   const quantized = ["int8", "int6", "ternary"].includes(p.dtype);
@@ -63,10 +63,10 @@ for (const p of [...asked(shapes), ...later]) {
       : new WebAssembly.Memory({ initial: Math.ceil((base + p.size) / PAGE) + 1 });
     const hash = crypto.createHash("sha256");
     let calls = 0;
-    const kernels = () => new Proxy({}, { get: (_, name) => (...args) => { calls++; hash.update(`${String(name)}(${args.join(",")});`); return 0; } });
+    const kernels = () => new Proxy({}, { get: (_, name) => (...args: any[]) => { calls++; hash.update(`${String(name)}(${args.join(",")});`); return 0; } });
     const plan = planOf(p, { relaxed, kvStart: 16, outliers: 8 });
     const engine = createForward({ memory, base, size: p.size, kernels: { plain: empty, relaxed: relaxed ? empty : null, wide: false }, plan, halfKeys, wrap: kernels });
-    const mark = (what) => hash.update(`|${what}|`);
+    const mark = (what: string) => hash.update(`|${what}|`);
     let pos = 0;
     // a prompt in blocks (the last needs logits, as generate() asks), then tokens one by one through two doublings
     // of the cache; then from position 0 again (a model with a state starts over there)

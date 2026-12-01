@@ -14,9 +14,9 @@ import fs from "node:fs";
 import { built, python as sources } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
-const kernels = (pages) => {
+const kernels = (pages: number): [Record<string, (...args: number[]) => void>, Float32Array] => {
   const memory = new WebAssembly.Memory({ initial: pages });
-  const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports;
+  const k = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(built("simdkernel_plain.wasm"))), { env: { memory } }).exports as Record<string, (...args: number[]) => void>;
   return [k, new Float32Array(memory.buffer)];
 };
 const f = Math.fround;
@@ -35,7 +35,7 @@ let checked = 0;
       for (let c = 0; c < n; c++) F[(rows + (count - 1) * n * 4) / 4 + c] = -7;  // the newest row: the kernel's to write
       for (let i = 0; i <= n; i++) F[out / 4 + i] = -7;
       const before = F.slice(taps / 4, end / 4);
-      const at = (name) => ({ taps: 0, rows: count * n, b: 2 * count * n, out: 2 * count * n + 3 * n })[name];
+      const at = (name: "taps" | "rows" | "b" | "out") => ({ taps: 0, rows: count * n, b: 2 * count * n, out: 2 * count * n + 3 * n })[name];
       const want = before.slice();
       for (let c = 0; c < n; c++) {
         const now = f(before[at("b") + c] * before[at("b") + 2 * n + c]);  // B * z
@@ -83,7 +83,7 @@ for dim, taps, tokens in [(1024, 3, 5), (2048, 3, 4), (64, 4, 6), (96, 2, 3), (6
 print(json.dumps(cases))
 `;
 const numpy = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", python], { cwd: root, maxBuffer: 1 << 28 }).toString());
-const floats = (hex) => new Float32Array(new Uint8Array(Buffer.from(hex, "hex")).buffer);
+const floats = (hex: string) => new Float32Array(new Uint8Array(Buffer.from(hex, "hex")).buffer);
 let againstNumpy = 0;
 {
   const [k, F] = kernels(64);
@@ -91,7 +91,7 @@ let againstNumpy = 0;
     const n = c.dim, taps = 4096, rows = taps + c.taps * n * 4, b = rows + c.taps * n * 4, out = b + 3 * n * 4;
     F.set(floats(c.weights), taps / 4);
     F.fill(0, rows / 4, b / 4);  // position 0: no token before it
-    c.mixed.forEach((mixed, t) => {
+    c.mixed.forEach((mixed: string, t: number) => {
       // forward/engine.js's shortConvolution(): the rows move up by one, the kernel writes this token's
       F.copyWithin(rows / 4, (rows + n * 4) / 4, b / 4);
       F.set(floats(mixed), b / 4);

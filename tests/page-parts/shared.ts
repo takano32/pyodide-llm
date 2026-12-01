@@ -8,19 +8,19 @@ import { DEFAULT_MODEL, MODELS, asksBefore } from "../../src/models.ts";
 export let cases = 0;
 export const addCase = (n = 1) => { cases += n; };
 export const getCases = () => cases;
-export const fresh = (file) => made(new URL(`../../src/${file}`, import.meta.url));
+export const fresh = (file: string) => made(new URL(`../../src/${file}`, import.meta.url));
 // every export that is no function: what the owner holds now
-export const held = (module) => Object.fromEntries(Object.entries(module).filter(([, value]) => typeof value !== "function").map(([name, value]) =>
+export const held = (module: Record<string, any>) => Object.fromEntries(Object.entries(module).filter(([, value]) => typeof value !== "function").map(([name, value]) =>
   [name, value && typeof value === "object" && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype ? { ...value } : value]));
 /** Run `event`, and hold that what the owner holds changed in `changes` and in nothing else. */
-export function only(module, event, changes, what) {
+export function only(module: Record<string, any>, event: () => any, changes: Record<string, any>, what?: string) {
   const before = held(module);
   const answer = event();
   assert.deepEqual(held(module), { ...before, ...changes }, what);
   cases += 1;
   return answer;
 }
-export const unassignable = (module, what) => {
+export const unassignable = (module: Record<string, any>, what: string) => {
   for (const name of Object.keys(module)) assert.throws(() => { module[name] = 1; }, { name: "TypeError" }, `${what}: ${name} can be assigned from outside its module`);
   cases += 1;
 };

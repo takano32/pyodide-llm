@@ -1,5 +1,5 @@
 // page-parts/opening.ts (T742): split from tests/page-parts-check.ts.
-import { assert, execFileSync, fileURLToPath, DEFAULT_MODEL, MODELS, asksBefore, fresh, held, only, unassignable, first, second, third, addCase, getCases } from "./shared.ts";
+import { assert, execFileSync, MODELS, asksBefore, fresh, first, second, third, addCase } from "./shared.ts";
 
 export async function run_opening() {
 // ---- src/page/opening.ts: a process for each visit (address.ts and remembered.ts read the address and the storage as
@@ -7,7 +7,7 @@ export async function run_opening() {
 {
   const large = MODELS.find(asksBefore);
   assert.ok(large && MODELS.length > 2, "the list has a model fetched from Hugging Face anew (past UNASKED_BYTES)");
-  const opens = (search, stored) => {
+  const opens = (search: string, stored: string | null) => {
     const script = `
       globalThis.location = { search: ${JSON.stringify(search)} };
       const stored = ${JSON.stringify(stored)};
@@ -19,7 +19,7 @@ export async function run_opening() {
     addCase(1);
     return JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" }));
   };
-  const kept = (id, was = false) => JSON.stringify({ id, kept: was });
+  const kept = (id: string, was = false) => JSON.stringify({ id, kept: was });
   assert.deepEqual((({ id, name, loads, recalled }) => ({ id, name, loads, recalled }))(opens("", null)), { id: first.id, name: first.name, loads: 1, recalled: null }, "a first visit (and a browser without storage) opens the default");
   assert.equal(opens("", kept("tiny-lm")).id, "tiny-lm", "a visitor who chose tiny-lm before the default changed keeps it (T511.6)");
   assert.deepEqual(opens("", kept(third.id)), { id: third.id, name: third.name, loads: 1, recalled: third.id }, "the model chosen on an earlier visit");
@@ -36,8 +36,8 @@ export async function run_opening() {
   for (const file of ["../other/resolve/main/model.gguf", "a/../b.gguf", "name.gguf?download=true", "https://example.com/m.gguf"]) {
     assert.equal(opens(`?hf=owner/name&file=${encodeURIComponent(file)}`, null).id, first.id, `a link opened ${file} as a file of a repository: it goes into the address the worker fetches`);
   }
-  assert.equal(opens("", kept(large.id, false)).id, first.id, "a large model that was not kept is not started unasked");
-  assert.equal(opens("", kept(large.id, true)).id, large.id, "one that was kept is (index.astro then looks whether it still is)");
+  assert.equal(opens("", kept(large!.id, false)).id, first.id, "a large model that was not kept is not started unasked");
+  assert.equal(opens("", kept(large!.id, true)).id, large!.id, "one that was kept is (index.astro then looks whether it still is)");
   assert.equal(opens("", "not JSON").id, first.id, "something else under the name: the default");
   // T669: an id the list had (PLaMo 3 Translate's two directions, one entry since) opens the entry it is now, from the
   // address and remembered, and one that is a large model fetched anew is as unasked as its entry
@@ -65,7 +65,7 @@ export async function run_opening() {
   // page keeps of a model stays under the names it had (a visitor's threads and GPU's forms are still read), and what
   // each thing stands in with where nothing is kept
   const remembered = new URL("../../src/page/remembered.ts", import.meta.url).href;
-  const run = (script) => (addCase(1), JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
+  const run = (script: string) => (addCase(1), JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
     globalThis.location = { search: "" };
     // no storage of Node's own: Node 26 has a sessionStorage in memory (and a localStorage that warns)
     for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(globalThis, name, { value: undefined, configurable: true, writable: true });

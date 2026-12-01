@@ -66,7 +66,7 @@ import { untyped } from "../untyped.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const args = process.argv.slice(2);
-const flag = (name, otherwise) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : otherwise);
+const flag = (name: string, otherwise: string) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : otherwise);
 const before = flag("--before", "origin/main");
 // --built [<a dist>] (T367.3.1): the working tree's side of `shaders` is the shaders as a build wrote them
 // (dist/_astro/shaders.<hash>.js: tests/bundle.ts), not the sources: every text, every maker's WGSL over its branches
@@ -75,22 +75,22 @@ const before = flag("--before", "origin/main");
 const builtAt = args.indexOf("--built");
 const built = builtAt < 0 ? undefined : { dist: args[builtAt + 1] && fs.existsSync(path.join(args[builtAt + 1], "_astro")) ? args.splice(builtAt, 2)[1] : (args.splice(builtAt, 1), undefined) };
 const kinds = args.length ? args : ["shaders", "models", "calls", "choices", "exports", "layouts", "python", "page", "bench", "gpuworker", "gpusteps", "sizes"];
-const git = (...command) => execFileSync("git", command, { cwd: root, maxBuffer: 1 << 28 });
+const git = (...command: string[]) => execFileSync("git", command, { cwd: root, maxBuffer: 1 << 28 });
 const python = process.env.PYTHON ?? "python3";
 const LIMIT_BYTES = 50 * 1024, LIMIT_LINES = 800;
 
-const text = (value) => (typeof value === "function" ? String(value) : typeof value === "string" ? value : JSON.stringify(value));
+const text = (value: unknown) => (typeof value === "function" ? String(value) : typeof value === "string" ? value : JSON.stringify(value));
 // the differences of two objects of texts, by name
-function differences(was, now) {
+function differences(was: Record<string, unknown>, now: Record<string, unknown>) {
   const names = [...new Set([...Object.keys(was), ...Object.keys(now)])].sort();
   return { count: names.length, differ: names.filter((name) => name in was && name in now && was[name] !== now[name]),
     gone: names.filter((name) => !(name in now)), added: names.filter((name) => !(name in was)) };
 }
-function said(what, { count, differ, gone, added }, more = "") {
+function said(what: string, { count, differ, gone, added }: { count: number; differ: string[]; gone: string[]; added: string[] }, more = "") {
   const wrong = differ.length + gone.length + added.length;
   // (T379.2: UNCHANGED_NAMES=<n> for more than the first twelve: a change meant to differ is read name by name)
   const most = Number(process.env.UNCHANGED_NAMES ?? 12);
-  const list = (label, names) => (names.length ? `; ${label}: ${names.slice(0, most).join(", ")}${names.length > most ? ` and ${names.length - most} more` : ""}` : "");
+  const list = (label: string, names: string[]) => (names.length ? `; ${label}: ${names.slice(0, most).join(", ")}${names.length > most ? ` and ${names.length - most} more` : ""}` : "");
   console.log(`unchanged: ${what}: ${wrong ? "CHANGED" : "the same"}: ${count} compared${more}${list("differ", differ)}${list("gone", gone)}${list("new", added)}`);
   return wrong === 0;
 }
@@ -100,8 +100,8 @@ function said(what, { count, differ, gone, added }, more = "") {
 // catalogue's rows (this tree's shaders/engine.ts, which deviceKey() hashes: makersOf()); the makers of the prompt's
 // tiles (the key holds them by promptForms) and the benchmark's (fmaCeiling, mulMatVec) are tests/shader-makers.ts's
 // list (T379.2: read by the light suite too, which holds that no maker of WGSL is left out of both)
-function makersOf(module) {
-  const found = { ...MAKERS_APART };
+function makersOf(module: Record<string, any>) {
+  const found: Record<string, any> = { ...MAKERS_APART };
   // (T547.3.6: and a model of llama.cpp's blocks', where the tree has them: T547.2.4 on)
   for (const { name, given } of [...module.ENGINE_SHADERS, ...module.TERNARY_SHADERS, ...(module.BLOCK_SHADERS ?? [])]) if (given) (found[name] ??= []).push([given]);
   // (T379.2) a maker with no arguments here would be compared as a syntax tree, and a text of its own never
@@ -111,11 +111,11 @@ function makersOf(module) {
 }
 // A maker that does not take a choice this tree's catalogue gives it (a packing the other tree has no row of) says so
 // where its text would be: a difference, and the net goes on
-function madeBy(module, name, given) {
+function madeBy(module: Record<string, any>, name: string, given: unknown[]) {
   try {
     return module[name](...given);
   } catch (error) {
-    return `throws ${error.message}`;
+    return `throws ${error instanceof Error ? error.message : String(error)}`;
   }
 }
 
@@ -123,23 +123,23 @@ function madeBy(module, name, given) {
 // a syntax tree: Node runs a .ts file with its types blanked, so that String(a function) of shaders.ts has spaces where a
 // type stood, and brackets round an expression that was cast. A name, a number, a string or an operator that changed
 // is another tree; a comment, white space and such brackets are not.
-function statements(made) {
-  const bare = (node) => {
+function statements(made: unknown) {
+  const bare = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(bare);
     if (!node || typeof node !== "object") return node;
     return Object.fromEntries(Object.entries(node).filter(([key]) => !["loc", "start", "end", "extra", "range", "leadingComments", "trailingComments", "innerComments"].includes(key)).map(([key, value]) => [key, bare(value)]));
   };
   return JSON.stringify(bare(parse(`(${String(made)})`, { sourceType: "module" }).program.body));
 }
-async function shaders(other) {
+async function shaders(other: string) {
   const [was, now] = await Promise.all([treeOf(other).runtimeUrl("shaders.js"), built ? builtModule("shaders", built.dist) : treeOf(root).runtimeUrl("shaders.js")].map((url) => import(url)));
   const MAKERS = makersOf(await import(treeOf(root).runtimeUrl("shaders.js")));
   // (--built: a function that makes no WGSL is printed anew by the bundler: its source is no text to compare)
   const printed = built ? Object.entries(now).filter(([name, value]) => typeof value === "function" && !MAKERS[name]).map(([name]) => name) : [];
-  const texts = (module) => Object.fromEntries(Object.entries(module).filter(([name]) => !printed.includes(name) || !(name in was) || !(name in now)).map(([name, value]) =>
-    [name, typeof value === "function" && MAKERS[name] ? MAKERS[name].map((given) => madeBy(module, name, given)).join("\n----\n") : typeof value === "function" ? statements(value) : text(value)]));
+  const texts = (module: Record<string, any>) => Object.fromEntries(Object.entries(module).filter(([name]) => !printed.includes(name) || !(name in was) || !(name in now)).map(([name, value]) =>
+    [name, typeof value === "function" && MAKERS[name] ? MAKERS[name].map((given: unknown[]) => madeBy(module, name, given)).join("\n----\n") : typeof value === "function" ? statements(value) : text(value)]));
   let ok = said(`shaders, the exports${built ? " as built" : ""}`, differences(texts(was), texts(now)), built ? ` (and ${printed.length} functions that make no WGSL, a bundler's print of their sources: there on both sides, not compared)` : "");
-  const keys = { was: {}, now: {} };
+  const keys: { was: Record<string, string>; now: Record<string, string> } = { was: {}, now: {} };
   for (const packed of [false, true]) {
     Object.defineProperty(globalThis, "navigator", { configurable: true,
       value: { userAgent: "UA", gpu: { wgslLanguageFeatures: new Set(packed ? ["packed_4x8_integer_dot_product"] : []) } } });
@@ -159,18 +159,18 @@ async function shaders(other) {
   return ok;
 }
 
-async function models(other) {
+async function models(other: string) {
   // (T480.3: src/models.ts was src/models.js in a tree before it)
   const [was, now] = await Promise.all([other, root].map((tree) => import(pathToFileURL(path.join(tree, fs.existsSync(path.join(tree, "src/models.ts")) ? "src/models.ts" : "src/models.js")))));
-  const answers = (module) => {
-    const found = {};
+  const answers = (module: Record<string, any>) => {
+    const found: Record<string, string> = {};
     for (const [name, value] of Object.entries(module)) {
       if (typeof value !== "function") { found[name] = JSON.stringify(value); continue; }
       // a function: what it answers for every entry (and for nothing), an error's message where it throws
-      module.MODELS.forEach((entry) => {
-        for (const [label, more] of [["", []], [", asked 6 of a device of 4", [6, 4]], [", asked nothing of a device of 8", [undefined, 8]]]) {
+      module.MODELS.forEach((entry: any) => {
+        for (const [label, more] of [["", []], [", asked 6 of a device of 4", [6, 4]], [", asked nothing of a device of 8", [undefined, 8]]] as Array<[string, unknown[]]>) {
           let answer;
-          try { answer = JSON.stringify(value(entry, ...more)); } catch (error) { answer = `throws ${error.message}`; }
+          try { answer = JSON.stringify(value(entry, ...more)); } catch (error) { answer = `throws ${error instanceof Error ? error.message : String(error)}`; }
           found[`${name}(${entry.id}${label})`] = answer;
         }
       });
@@ -180,19 +180,19 @@ async function models(other) {
   return said("models", differences(answers(was), answers(now)), ` (${now.MODELS.length} entries)`);
 }
 
-function calls(other) {
-  const run = (tree) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-calls.ts"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHON: python } }));
+function calls(other: string) {
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-calls.ts"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHON: python } }));
   return said("the plans and the kernels' calls", differences(run(other), run(root)));
 }
 
 // (T357) what both trees say of a checkpoint's file, a config.json and the penalty's window, over one grid
-function layouts(other) {
-  const run = (tree) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_layouts.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
+function layouts(other: string) {
+  const run = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_layouts.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
   return said("the checkpoints' layouts", differences(run(other), run(root)));
 }
 
-function pythonTests(other) {
-  const run = (tree, name) => {
+function pythonTests(other: string) {
+  const run = (tree: string, name: string) => {
     const record = path.join(root, ".tmp", "unchanged", `${name}.json`);
     fs.rmSync(record, { force: true });
     const ran = spawnSync(python, ["-m", "pytest", "tests", "-q", "-p", "unchanged_recorder", "-p", "no:cacheprovider"], { cwd: tree, maxBuffer: 1 << 28,
@@ -200,35 +200,35 @@ function pythonTests(other) {
         PYTHONHASHSEED: "0" } });  // (a test that takes its text from a set would write another every run)
     const last = ran.stdout.toString().trim().split("\n").at(-1);
     if (!fs.existsSync(record)) throw new Error(`pytest wrote no record in ${tree}: ${last}\n${ran.stderr.toString().slice(-2000)}`);
-    const flat = {};
-    for (const [test, kinds] of Object.entries(JSON.parse(fs.readFileSync(record, "utf8")))) for (const [kind, value] of Object.entries(kinds)) flat[`${test}: ${kind}`] = value;
+    const flat: Record<string, string> = {};
+    for (const [test, kinds] of Object.entries(JSON.parse(fs.readFileSync(record, "utf8")) as Record<string, Record<string, string>>)) for (const [kind, value] of Object.entries(kinds)) flat[`${test}: ${kind}`] = value;
     return { flat, last, status: ran.status };
   };
   const was = run(other, "before"), now = run(root, "now");
   console.log(`unchanged: pytest before: ${was.last}`);
   console.log(`unchanged: pytest now: ${now.last}`);
   // (review) a test that ran in one tree and was skipped in the other is compared with nothing: the counts must be the same
-  const counts = (line) => line.replace(/ in [\d.]+s.*$/, "").replace(/^=+\s*|\s*=+$/g, "");
+  const counts = (line: string) => line.replace(/ in [\d.]+s.*$/, "").replace(/^=+\s*|\s*=+$/g, "");
   const same = counts(was.last) === counts(now.last);
   if (!same) console.log(`unchanged: pytest ran different tests (before: ${counts(was.last)}; now: ${counts(now.last)}): CHANGED`);
   return said("what the unit tests convert and compute", differences(was.flat, now.flat)) && now.status === 0 && same;
 }
 
-function choices(other) {
-  const run = (tree) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-choices.ts"), tree], { maxBuffer: 1 << 28 }));
+function choices(other: string) {
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-choices.ts"), tree], { maxBuffer: 1 << 28 }));
   return said("forward.js's choices", differences(run(other), run(root)));
 }
 
-async function exports(other) {
+async function exports(other: string) {
   let ok = true;
   const [was, now] = await Promise.all([other, root].map(async (tree) => {
-    const found = {};
+    const found: Record<string, string> = {};
     // (T367.1: a window of the runtime by its name there, wherever the tree keeps the runtime: tests/tree.ts)
     for (const file of ["forward.js", "jobs.js", "kept.js", "gpu.js", "src/bench.ts"]) {
       let module;
       // (T480.2: src/bench.ts was src/bench.js in a tree before it, and is written down by the one name)
-      const own = (name) => (fs.existsSync(path.join(tree, name)) ? name : name.replace(/\.ts$/, ".js"));
-      try { module = await import(file.startsWith("src/") ? pathToFileURL(path.join(tree, own(file))) : treeOf(tree).runtimeUrl(file)); } catch (error) { found[`${file}: import`] = `throws ${error.message}`; continue; }
+      const own = (name: string) => (fs.existsSync(path.join(tree, name)) ? name : name.replace(/\.ts$/, ".js"));
+      try { module = await import(file.startsWith("src/") ? pathToFileURL(path.join(tree, own(file))) : treeOf(tree).runtimeUrl(file)); } catch (error) { found[`${file}: import`] = `throws ${error instanceof Error ? error.message : String(error)}`; continue; }
       for (const [name, value] of Object.entries(module)) {
         found[`${file}: ${name}`] = typeof value === "function" ? `${/^class\b/.test(String(value)) ? "class" : "function"}/${value.length}` : JSON.stringify(value) ?? String(value);
       }
@@ -236,24 +236,26 @@ async function exports(other) {
     return found;
   }));
   ok = said("exports, the JavaScript windows", differences(was, now)) && ok;
-  const python_ = (tree) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_exports.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
+  const python_ = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_exports.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
   return said("exports, the Python windows", differences(python_(other), python_(root))) && ok;
 }
 
 // the parts of a page's script, counted (T355): the script of index.astro and every .ts of src/page/ of a tree (T353: and
 // of benchmark.astro and src/benchmark/)
-function pageShape(tree, astro = "index.astro", modules = "page") {
+function pageShape(tree: string, astro = "index.astro", modules = "page") {
   const sources = [];
   const page = path.join(tree, "src/pages", astro);
-  sources.push(/<script>\n([\s\S]*?)<\/script>/.exec(fs.readFileSync(page, "utf8"))[1]);
+  const match = /<script>\n([\s\S]*?)<\/script>/.exec(fs.readFileSync(page, "utf8"));
+  if (!match) throw new Error(`no <script> in ${page}`);
+  sources.push(match[1]);
   const folder = path.join(tree, "src", modules);
   if (fs.existsSync(folder)) for (const file of fs.readdirSync(folder).sort()) sources.push(fs.readFileSync(path.join(folder, file), "utf8"));
-  const found = {};
-  const add = (key) => { found[key] = (found[key] ?? 0) + 1; };
+  const found: Record<string, number> = {};
+  const add = (key: string) => { found[key] = (found[key] ?? 0) + 1; };
   // (what the division itself changes: imports and exports, the shape of declarations, comments, `undefined` for `let x;`.
   // T471: the object the parts shared before T378.5, `page`, is in no tree the net compares with: f91d83f9 has none)
   const SKIPPED = /^(Identifier|MemberExpression|OptionalMemberExpression|ImportDeclaration|ExportNamedDeclaration|CommentLine|CommentBlock|Program|File|VariableDeclaration|VariableDeclarator|ObjectProperty|ObjectExpression)$/;
-  const visit = (node) => {
+  const visit = (node: any) => {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) { node.forEach(visit); return; }
     if (!node.type || node.type === "ImportDeclaration") return;
@@ -276,7 +278,7 @@ function pageShape(tree, astro = "index.astro", modules = "page") {
   }
   return found;
 }
-function page(other) {
+function page(other: string) {
   let ok = true;
   for (const [what, astro, modules] of [["the model page's script", "index.astro", "page"], ["/benchmark/'s script", "benchmark.astro", "benchmark"]]) {
     const was = pageShape(other, astro, modules), now = pageShape(root, astro, modules);
@@ -285,8 +287,8 @@ function page(other) {
   return ok;
 }
 
-function bench(other) {
-  const run = (tree) => {
+function bench(other: string) {
+  const run = (tree: string) => {
     const record = path.join(root, ".tmp", "unchanged", `bench-${path.basename(tree)}.json`);
     fs.rmSync(record, { force: true });
     // (T629.1: the tools are .ts from then, .mjs in a tree before it)
@@ -296,7 +298,7 @@ function bench(other) {
     if (ran.status !== 0 || !fs.existsSync(record)) throw new Error(`tests/bench/bench.ts did not finish in ${tree}: ${ran.stderr.toString().slice(-2000)}`);
     // (T301's review: a call by its name and arguments, the n-th time they were made, not by its place in the run: a test
     // that makes one call more would move every number after it, and every call would "differ")
-    const flat = {}, seen = {};
+    const flat: Record<string, string> = {}, seen: Record<string, number> = {};
     for (const [name, args, answer] of JSON.parse(fs.readFileSync(record, "utf8"))) {
       const call = `${name} ${createHash("sha1").update(args).digest("hex").slice(0, 10)} ${args.slice(0, 40).replace(/\s+/g, " ")}`;
       seen[call] = (seen[call] ?? 0) + 1;
@@ -312,34 +314,34 @@ function bench(other) {
 // the statements of /benchmark/'s GPU worker (T353 review), as syntax trees. What the division adds is told apart from what it moves:
 // imports, the window's loading and early queue, the `shared` object, the destructuring of what a module takes from another
 // (T352: of the model's GPU worker too. worker: { window: the file a worker starts from, object: the name of the object its modules share })
-function gpuWorker(tree, fields, worker) {
+function gpuWorker(tree: string, fields: Set<string>, worker: { window: string; object: string; name: string }) {
   const files = [worker.window], inFolder = worker.window.replace(/\.js$/, ""), runtime = treeOf(tree).runtime;
   const folder = runtime(inFolder, { maybe: true });
   if (fs.existsSync(folder)) for (const file of fs.readdirSync(folder).sort()) files.push(`${inFolder}/${file}`);
   // (T368.6: a file that is TypeScript with its types blanked, by the name the tree has for it: the statements are then
   // the JavaScript they were, and a type's declaration or import is none)
   const asts = files.map((file) => parse(untyped(fs.readFileSync(runtime(file), "utf8"), runtime(file)), { sourceType: "module" }).program);
-  const declared = (statement) => {
-    const names = [];
-    const pattern = (node) => { if (!node) return; if (node.type === "Identifier") names.push(node.name); else if (node.type === "ObjectPattern") node.properties.forEach((p) => pattern(p.type === "RestElement" ? p.argument : p.value)); else if (node.type === "ArrayPattern") node.elements.forEach(pattern); else if (node.type === "AssignmentPattern") pattern(node.left); };
-    statement.declarations.forEach((d) => pattern(d.id));
+  const declared = (statement: any) => {
+    const names: string[] = [];
+    const pattern = (node: any) => { if (!node) return; if (node.type === "Identifier") names.push(node.name); else if (node.type === "ObjectPattern") node.properties.forEach((p: any) => pattern(p.type === "RestElement" ? p.argument : p.value)); else if (node.type === "ArrayPattern") node.elements.forEach(pattern); else if (node.type === "AssignmentPattern") pattern(node.left); };
+    statement.declarations.forEach((d: any) => pattern(d.id));
     return names;
   };
   // (fields: the names the modules share, the keys of the `shared` object of the tree being checked, and the `let`s of a tree before
   // the division that these became)
-  const norm = (node) => {
+  const norm = (node: any): any => {
     if (Array.isArray(node)) return node.map(norm);
     if (!node || typeof node !== "object") return node;
     if (node.type === "MemberExpression" && !node.computed && node.object.type === "Identifier" && node.object.name === worker.object && fields.has(node.property.name)) return { type: "Identifier", name: node.property.name };
-    const out = {};
+    const out: Record<string, any> = {};
     for (const key of Object.keys(node)) {
       if (["loc", "start", "end", "extra", "range", "leadingComments", "trailingComments", "innerComments", "shorthand"].includes(key)) continue;
       out[key] = norm(node[key]);
     }
     // (T368.5: the module an import() names is the same one under its other ending: import("../../../shaders.ts") was
     // import("../../../shaders.js"). Only the argument of an import(), and only its ending)
-    if ((node.type === "ImportExpression" ? [node.source] : node.type === "CallExpression" && node.callee.type === "Import" ? node.arguments : []).some((s) => s.type === "StringLiteral")) {
-      const named = (s) => (s?.type === "StringLiteral" ? { type: "StringLiteral", value: s.value.replace(/\.ts$/, ".js") } : s);
+    if ((node.type === "ImportExpression" ? [node.source] : node.type === "CallExpression" && node.callee.type === "Import" ? node.arguments : []).some((s: any) => s.type === "StringLiteral")) {
+      const named = (s: any) => (s?.type === "StringLiteral" ? { type: "StringLiteral", value: s.value.replace(/\.ts$/, ".js") } : s);
       if (out.source) out.source = named(out.source);
       if (out.arguments) out.arguments = out.arguments.map(named);
     }
@@ -347,16 +349,16 @@ function gpuWorker(tree, fields, worker) {
     return out;
   };
   // (`await import(…)` of a module's, or `await modules.x` of the window's)
-  const importsAModule = (init) => JSON.stringify(init, (key, v) => (key === "loc" ? undefined : v)).includes('"type":"Import"') ||
+  const importsAModule = (init: any) => JSON.stringify(init, (key, v) => (key === "loc" ? undefined : v)).includes('"type":"Import"') ||
     (init.type === "AwaitExpression" && init.argument.type === "MemberExpression" && init.argument.object.name === "modules");
-  const found = {};
-  for (const [index, program] of asts.entries()) for (let statement of program.body) {
+  const found: Record<string, string> = {};
+  for (const [index, program] of asts.entries()) for (let statement of program.body as any[]) {
     const wrapped = statement.type === "ExportNamedDeclaration";
     if (wrapped && statement.declaration) statement = statement.declaration;
     if (statement.type === "ImportDeclaration") continue;
     if (wrapped && !statement.declarations && !statement.id) {
       // (the window's names, as the tests import them; what a module exports to its neighbours is the division's)
-      if (index === 0) found["export { }"] = JSON.stringify(statement.specifiers.map((s) => s.exported.name).sort());
+      if (index === 0) found["export { }"] = JSON.stringify(statement.specifiers.map((s: any) => s.exported.name).sort());
       continue;
     }
     let key;
@@ -364,12 +366,12 @@ function gpuWorker(tree, fields, worker) {
     else if (statement.type === "VariableDeclaration") {
       // (not moved: the `let`s that became fields (T352: where a `let` declared one of them with others, the others are what is
       // compared), `shared`, the window's `modules` and `early`, what a module takes from another)
-      if (statement.kind === "let" && statement.declarations.some((d) => fields.has(d.id.name))) {
-        statement = { ...statement, declarations: statement.declarations.filter((d) => !fields.has(d.id.name)) };
+      if (statement.kind === "let" && statement.declarations.some((d: any) => fields.has(d.id.name))) {
+        statement = { ...statement, declarations: statement.declarations.filter((d: any) => !fields.has(d.id.name)) };
         if (!statement.declarations.length) continue;
       }
       const names = declared(statement);
-      if (names.some((name) => [worker.object, "modules", "early"].includes(name)) || statement.declarations.some((d) => d.init && importsAModule(d.init) && d.id.type === "ObjectPattern")) continue;
+      if (names.some((name) => [worker.object, "modules", "early"].includes(name)) || statement.declarations.some((d: any) => d.init && importsAModule(d.init) && d.id.type === "ObjectPattern")) continue;
       key = `${statement.kind === "let" ? "let" : "const"} ${names.join(",")}`;
     } else if (statement.type === "ExpressionStatement" && statement.expression.type === "AssignmentExpression" && statement.expression.left.name === "onmessage") {
       // (the early queue is the division's; T352: the model's worker's receiver is no async function)
@@ -383,22 +385,22 @@ function gpuWorker(tree, fields, worker) {
   return found;
 }
 // the keys of the `shared` object a tree's modules hold between them (none before the division)
-function sharedFields(tree, worker) {
+function sharedFields(tree: string, worker: { window: string; object: string; name: string }): Set<string> {
   // (T368.7: device.ts or device.js, whichever the tree has: asked for with `maybe`, the name comes back as it was
   // spelled, and a tree whose file is TypeScript read as having no such object at all)
   const spelled = treeOf(tree).runtime(worker.window.replace(/\.js$/, "/device.js"), { maybe: true });
   const file = [spelled.replace(/\.js$/, ".ts"), spelled].find((one) => fs.existsSync(one));
   if (!file) return new Set();
   const program = parse(untyped(fs.readFileSync(file, "utf8"), file), { sourceType: "module" }).program;
-  const shared = program.body.find((s) => s.type === "VariableDeclaration" && s.declarations[0].id.name === worker.object);
+  const shared = program.body.find((s: any) => s.type === "VariableDeclaration" && s.declarations[0].id.name === worker.object);
   // (T378.4: the model's worker has no such object any more: its fields are device.js's `let`s again)
-  return new Set(shared?.declarations[0].init.properties.map((p) => p.key.name) ?? []);
+  return new Set((shared as any)?.declarations[0].init.properties.map((p: any) => p.key.name) ?? []);
 }
 // (T352: the model's GPU worker, src/runtime/gpu.js and src/runtime/gpu/*.js, whose modules share `common`: open() has a parameter named shared)
 // (window: the file a worker starts from, as the runtime names it)
 const GPU_WORKERS = [{ window: "benchmark/gpu.js", object: "shared", name: "/benchmark/'s GPU worker" },
   { window: "gpu.js", object: "common", name: "the model's GPU worker" }];
-function gpuworker(other) {
+function gpuworker(other: string) {
   let same = true;
   for (const worker of GPU_WORKERS) {
     // (the fields of either tree: where one tree has the object and the other the `let`s it was made of, the two read alike)
@@ -411,26 +413,26 @@ function gpuworker(other) {
 }
 
 // (T568.1) what both trees' GPU workers ask of a stand-in device
-function gpusteps(other) {
-  const run = (tree) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-gpusteps.ts"), tree], { maxBuffer: 1 << 28 }));
+function gpusteps(other: string) {
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-gpusteps.ts"), tree], { maxBuffer: 1 << 28 }));
   return said("the GPU worker's blocks and steps", differences(run(other), run(root)));
 }
 
 function sizes() {
   // (public and src: wherever a tree keeps the runtime and the Python, it is under one of them)
   const files = git("ls-files", "public", "src", "kernels", "tests", "*.py", "*.mjs").toString().trim().split("\n")
-    .filter((file) => /\.(js|mjs|py|ts|astro)$/.test(file) && !file.startsWith("tests/fixtures/") && fs.existsSync(path.join(root, file)));
-  const large = files.map((file) => { const body = fs.readFileSync(path.join(root, file), "utf8"); return { file, bytes: Buffer.byteLength(body), lines: body.split("\n").length }; })
-    .filter(({ bytes, lines }) => bytes > LIMIT_BYTES || lines > LIMIT_LINES).sort((a, b) => b.bytes - a.bytes);
+    .filter((file: string) => /\.(js|mjs|py|ts|astro)$/.test(file) && !file.startsWith("tests/fixtures/") && fs.existsSync(path.join(root, file)));
+  const large = files.map((file: string) => { const body = fs.readFileSync(path.join(root, file), "utf8"); return { file, bytes: Buffer.byteLength(body), lines: body.split("\n").length }; })
+    .filter(({ bytes, lines }: { bytes: number; lines: number }) => bytes > LIMIT_BYTES || lines > LIMIT_LINES).sort((a: { bytes: number }, b: { bytes: number }) => b.bytes - a.bytes);
   console.log(`unchanged: sizes: ${large.length} of ${files.length} files are past ${LIMIT_BYTES / 1024} KB or ${LIMIT_LINES} lines` +
-    `${large.length ? `, ${Math.round(large.reduce((sum, { bytes }) => sum + bytes, 0) / 1024)} KB in them` : ""}`);
+    `${large.length ? `, ${Math.round(large.reduce((sum: number, { bytes }: { bytes: number }) => sum + bytes, 0) / 1024)} KB in them` : ""}`);
   for (const { file, bytes, lines } of large) console.log(`unchanged: sizes:   ${String(Math.round(bytes / 1024)).padStart(4)} KB ${String(lines).padStart(5)} lines  ${file}`);
   return true;
 }
 
-const { commit, folder } = kinds.some((kind) => kind !== "sizes") ? otherTree(before) : {};
+const { commit, folder } = (kinds.some((kind: string) => kind !== "sizes") ? otherTree(before) : {}) as { commit?: string; folder: string };
 if (commit) console.log(`unchanged: the working tree against ${before} (${commit.slice(0, 7)})`);
-const checks = { shaders: () => shaders(folder), models: () => models(folder), calls: () => calls(folder), choices: () => choices(folder), exports: () => exports(folder), layouts: () => layouts(folder), python: () => pythonTests(folder), page: () => page(folder), bench: () => bench(folder), gpuworker: () => gpuworker(folder), gpusteps: () => gpusteps(folder), sizes };
+const checks: Record<string, () => boolean | Promise<boolean>> = { shaders: () => shaders(folder), models: () => models(folder), calls: () => calls(folder), choices: () => choices(folder), exports: () => exports(folder), layouts: () => layouts(folder), python: () => pythonTests(folder), page: () => page(folder), bench: () => bench(folder), gpuworker: () => gpuworker(folder), gpusteps: () => gpusteps(folder), sizes };
 let ok = true;
 for (const kind of kinds) {
   if (!checks[kind]) throw new Error(`no check "${kind}": ${Object.keys(checks).join(", ")}`);

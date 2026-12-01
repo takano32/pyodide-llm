@@ -24,9 +24,9 @@ const kernels = compileKernels(fs.readFileSync(built("simdkernel_plain.wasm")), 
 // ---- the kernel: what it counts
 {
   const memory = new WebAssembly.Memory({ initial: 1 });
-  const k = new WebAssembly.Instance(kernels.plain, { env: { memory } }).exports;
+  const k = new WebAssembly.Instance(kernels.plain, { env: { memory } }).exports as { to_f16: (out: number, x: number, n: number) => number };
   const F = new Float32Array(memory.buffer);
-  const counted = (values) => {
+  const counted = (values: number[]) => {
     F.set(values, 0);
     return k.to_f16(4096, 0, values.length);
   };
@@ -38,18 +38,18 @@ console.log("unfinite-check: to_f16 counts the NaNs and infinities of float32's 
 
 // ---- the engine
 const [p] = plansOf([{ header: [64, 128, 2, 4, 4, 64, 32], form: FORM, dtype: "int8" }]);
-function engine({ half, bad }) {
+function engine({ half, bad }: { half: boolean; bad: { at: number } }) {
   const memory = new WebAssembly.Memory({ initial: Math.ceil((64 + p.size) / PAGE) + 64 });
   // (the key handed to to_f16 at the bad position's: NaN, as a broken weight or an overflow would make it)
   let pos = -1;
-  const wrap = (exports) => ({ ...exports, to_f16(out, x, n) {
+  const wrap = (exports: Record<string, any>) => ({ ...exports, to_f16(out: number, x: number, n: number) {
     if (pos === bad.at) new Float32Array(memory.buffer)[x / 4] = NaN;
     return exports.to_f16(out, x, n);
   } });
   const made = createForward({ memory, base: 64, size: p.size, kernels, plan: planOf(p), halfKeys: half, wrap });
   const logits = () => [...made.logits()];
   return {
-    one(at) { pos = at; made.forward(1, at); pos = -1; },
+    one(at: number) { pos = at; made.forward(1, at); pos = -1; },
     finite: () => logits().every(Number.isFinite),
     unfinite: () => logits().every(Number.isNaN),
   };
@@ -84,7 +84,7 @@ console.log("unfinite-check: a float16 cache's NaN makes the logits of its posit
   let calls = 0;
   // (the 2 layers put a key and a value of each of a block's tokens in turn: the third key of the first layer is
   // position 2's)
-  const wrap = (exports) => ({ ...exports, to_f16(out, x, n) {
+  const wrap = (exports: Record<string, any>) => ({ ...exports, to_f16(out: number, x: number, n: number) {
     if (calls++ === 4) new Float32Array(memory.buffer)[x / 4] = NaN;
     return exports.to_f16(out, x, n);
   } });
@@ -102,7 +102,7 @@ console.log("unfinite-check: and in a prompt's block, read by the token after it
 {
   const memory = new WebAssembly.Memory({ initial: Math.ceil((64 + p.size) / PAGE) + 64 });
   let asked = 0;
-  const wrap = (exports) => ({ ...exports, to_f16(out, x, n) { asked += 1; return exports.to_f16(out, x, n); } });
+  const wrap = (exports: Record<string, any>) => ({ ...exports, to_f16(out: number, x: number, n: number) { asked += 1; return exports.to_f16(out, x, n); } });
   const made = createForward({ memory, base: 64, size: p.size, kernels, plan: planOf(p), halfKeys: false, wrap });
   for (let at = 0; at < 4; at++) made.forward(1, at);
   assert.equal(asked, 0, "a float32 cache asks nothing of to_f16");

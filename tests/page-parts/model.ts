@@ -1,5 +1,5 @@
 // page-parts/model.ts (T742): split from tests/page-parts-check.ts.
-import { assert, execFileSync, fileURLToPath, DEFAULT_MODEL, MODELS, asksBefore, fresh, held, only, unassignable, first, second, third, addCase, getCases } from "./shared.ts";
+import { assert, fresh, held, only, unassignable, first, second, third, addCase } from "./shared.ts";
 
 export async function run_model() {
 // ---- src/page/model.ts
@@ -116,7 +116,7 @@ export async function run_model() {
   const m = await fresh("page/model.ts");
   const { secondsLeft, leftSaid, advanced } = await fresh("page/remaining.ts");
   // (receiver.ts says each report so)
-  const report = (bytes, now) => m.arrived(advanced(m.arriving, bytes, now));
+  const report = (bytes: number, now: number) => m.arrived(advanced(m.arriving, bytes, now));
   report(1e6, 1000);
   assert.deepEqual(m.arriving, { began: 1000, first: 1e6, at: 1000, bytes: 1e6, moved: 1000 }, "a first report: when and how much, no speed yet");
   assert.equal(secondsLeft(m.arriving, 100e6, 1000), undefined, "no speed: nothing said");
@@ -176,7 +176,7 @@ console.log(`page-parts-check: model.ts by itself: what a visit opens with, a ch
   addCase(2);
 
   // (each answer after the worker went idle, as the page asks: T468.3)
-  const begin = (...args) => (a.idle(), a.answerBegan(...args));
+  const begin = (...args: any[]) => (a.idle(), a.answerBegan(...args));
   // a seed the visitor fixed is the seed, and none is drawn
   how = begin(bubble, { ...settings, seed: 7 }, 4096, seed);
   assert.deepEqual([how.seed, drawn.length], [7, 1], "a fixed seed is kept");
