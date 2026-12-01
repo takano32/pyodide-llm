@@ -1,7 +1,7 @@
 // The entries of the list that come in families: one function a family, which writes its entries from what differs.
 import type { ListOptions } from "./formats.ts";
 import { ASK_JAPANESE, CHATML, PLAIN_ROPE, QWEN3_AT_ONCE, QWEN3_OWN_BOS, lfm25, lfm2Old, plamo } from "./formats.ts";
-import { atOnce, greedy, sampled, thinking } from "./sampling.ts";
+import { atOnce, greedy, thinking } from "./sampling.ts";
 import type { Hf, Mmproj, OfHuggingFace, Sampled, Translation } from "../runtime/contracts/messages.ts";
 import type { Dtype } from "../runtime/contracts/form.ts";
 import { int8Bytes } from "./memory.ts";

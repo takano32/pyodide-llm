@@ -13,6 +13,9 @@
     "allowJs": true,
     "checkJs": false,
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true
   }
 }

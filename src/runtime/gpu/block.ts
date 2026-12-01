@@ -18,7 +18,7 @@ import type { Model } from "./device.ts";
 import type { Added, BlockStep, KindBlock, Product, Quantizing, State } from "./kinds.ts";
 import type { LayerKind, TensorName } from "../contracts/plan.ts";
 import type { Gated } from "../forward/alone.ts";
-import type { Cache as Sent, Started, Vectors } from "../contracts/gpu/protocol.ts";
+import type { Cache as Sent, Vectors } from "../contracts/gpu/protocol.ts";
 
 // T368.6: this module's record, m.block, as prepare() makes it (the layers' bind groups and the keys and values come
 // later, bindLayers() and grow(): null until then, and read with a ! after).

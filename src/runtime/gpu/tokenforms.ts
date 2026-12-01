@@ -19,7 +19,7 @@ import { penalizeLikeCpu, argmaxLikeCpu, walkLikeCpu } from "../shaders/likecpu.
 import { referenceOf, heldFloats, largest, off, checkCandidates, checkRows } from "./reference.ts";
 import type { Model } from "./device.ts";
 import type { TablePiece } from "./weights.ts";
-import type { TokenBuffers, TokenForm } from "./tokens.ts";
+import type { TokenForm } from "./tokens.ts";
 import type { Table, TokensChosen, Tried } from "../contracts/gpu/protocol.ts";
 
 // T466: this module's two records: m.tokens, what tokens.ts's tokenBuffers() made, and m.tokenForm, the form of a
@@ -233,7 +233,7 @@ async function checkTokenBlocks(m: Model) {
 }
 async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
   // (T334.2: the first layer's heads, a Gemma 4's narrow ones)
-  const { plan, device } = m, g = m.tokens!, planned = plan.tokens!, vocab = g.vocab, dim = plan.dim, headSize = plan.shapes[0]?.head ?? plan.headSize;
+  const { plan, device } = m, g = m.tokens!, vocab = g.vocab, dim = plan.dim, headSize = plan.shapes[0]?.head ?? plan.headSize;
   const kvDim = plan.kvHeads * headSize, line = form.dp4a ? DP4A_LINE : LAYER_LINE;
   // JavaScript's layer and head, of the shared memory and what was read back (T642.11: reference.ts's)
   const reference = referenceOf({ plan, memory: () => m.memory.buffer, packed: form.dp4a, back }), { matmul, vectorOf, plus, rms, behind } = reference;

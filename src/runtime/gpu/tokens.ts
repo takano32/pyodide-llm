@@ -18,7 +18,7 @@ import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { gatedBy } from "./activations.ts";
 import type { Kept } from "./block.ts";
 import type { Steps } from "./kinds.ts";
-import type { Activation, LayerKind, TensorName } from "../contracts/plan.ts";
+import type { LayerKind, TensorName } from "../contracts/plan.ts";
 import type { FusedOutput } from "../shaders/fused.ts";
 import type { Gated } from "../forward/alone.ts";
 import type { GpuPacking } from "../contracts/gpu/protocol.ts";

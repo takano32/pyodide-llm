@@ -1,14 +1,14 @@
 // From Hugging Face, converted in the browser: the models that write Japanese, of 7B and more (T643.24: split from
 // hf-japanese.ts as they stood, from Qwen2.5 7B Instruct on; a few smaller ones added later are among them).
 import {
-  ARROWPRO, ASKED_JAPANESE, JAPANESE, ASK_JAPANESE, CALM2, CHATML, CONTINUES_JAPANESE, ELYZA, ELYZA_LLAMA2, EVOLLM, GLEIPNIR,
+  ARROWPRO, ASKED_JAPANESE, JAPANESE, ASK_JAPANESE, CALM2, CONTINUES_JAPANESE, ELYZA, ELYZA_LLAMA2, EVOLLM, GLEIPNIR,
   HARMONY_AFTER_START, HARMONY_THINKING, HARMONY_THINKING_AFTER_START, LIGHTBLUE_R1, LINE_SFT, LLM_JP_INSTRUCT,
   OUMUAMUA, QWEN25, QWEN3_AT_ONCE_AFTER_START, QWEN3_FROM_IM_START, QWEN3_OWN_BOS, QWEN3_THINKING_AFTER_START, RAKUTEN,
   RAKUTEN_UNTRIMMED, STABLELM_GAMMA, SWALLOW_MS, UNPHI4, UNPHI4_AFTER_START, harmonyFromStart, harmonyThinking,
   harmonyThinkingFromStart, llmJp,
 } from "./formats.ts";
-import { JAPANESE_SAMPLING, greedy, thinking } from "./sampling.ts";
-import { ggufOf, hf, plamo3Translate, thinkingAndNot } from "./builders.ts";
+import { JAPANESE_SAMPLING, thinking } from "./sampling.ts";
+import { ggufOf, plamo3Translate, thinkingAndNot } from "./builders.ts";
 import type { Entry } from "./builders.ts";
 
 export const HF_JAPANESE_LARGE: Entry[] = [

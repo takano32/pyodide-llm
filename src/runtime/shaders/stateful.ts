@@ -1,5 +1,5 @@
 // shaders/stateful.ts (T706): LFM2 short-conv, Qwen3.5 delta-net, and output/head gate shaders split from shaders/steps.ts.
-import { GROUP, STEP } from "./common.ts";
+import { STEP } from "./common.ts";
 import { SIZE_STRUCT } from "./steps.ts";
 
 // T545: an LFM2's convolution layer (convolution.ts and the CPU's short_conv kernel have the rule) for the tokens of a

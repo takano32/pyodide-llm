@@ -4,7 +4,7 @@ import { wakeKeeper } from "../benchmark/wake.ts";
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
 import { memoryFailure } from "../models.ts";
 import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from "../bench.ts";
-import { $, chat, files, progress, run, select, statusText } from "./dom.ts";
+import { $, files, progress, run, select, statusText } from "./dom.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
 import { arrived, arriving, becameReady, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";

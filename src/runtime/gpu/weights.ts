@@ -11,7 +11,7 @@ import { ENGINE } from "../shaders/engine.ts";
 import { PACKINGS, CODES, packingAt, packingsOf, spreadBits } from "./packings.ts";
 import type { Up } from "./packings.ts";
 import type { Model, Open, Bound } from "./device.ts";
-import type { GpuPacking, Matrix, Started, Table, Tables, Vector, Vectors } from "../contracts/gpu/protocol.ts";
+import type { GpuPacking, Matrix, Table, Tables, Vector, Vectors } from "../contracts/gpu/protocol.ts";
 import type { TensorName } from "../contracts/plan.ts";
 
 // T368.6: this module's record, m.weights, as uploadLayers() makes it and the rest fills it (what is null there until

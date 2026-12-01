@@ -32,7 +32,7 @@ import type { CpuSide, GpuWorker, Side } from "./gpuside.ts";
 import type { Spawn } from "./threads.ts";
 import type { Rows } from "./perlayer.ts";
 import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
-import type { Core, Held, Kinds, Product, Room } from "./kinds.ts";
+import type { Core, Kinds, Product, Room } from "./kinds.ts";
 import type { Derived, LayerKind, Plan, TensorName } from "../contracts/plan.ts";
 
 // T334.1: the norms of the heads whose stacks are of some of the layers alone (a Gemma 4's narrow and wide ones), whose
@@ -276,8 +276,6 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // T329.2: every layer's input of a table of its own (null: the model has none), its rows read by rows, or copied from
   // the checkpoint here
   const perLayered = perLayer(core, rows ?? ((offset, bytes, to) => { U.copyWithin(to, base + offset, base + offset + bytes); }));
-  // the position that comes next for the layers that keep a state, -1 once a run stopped half way
-  let stateAt = 0;
   // T314: the first position's run multiplies the layers' matrices by the input as it is (float32) where they have a
   // job for that (int8's): unroundedFirst, one has (asked once they are made); unrounding, the run is so
   const unroundedFirst = unrounds();

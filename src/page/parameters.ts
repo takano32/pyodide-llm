@@ -48,7 +48,7 @@ export function addressWith(href: string, changes: { [name in Name]?: string | n
 /** The address `href` with the names of a model (MODEL_NAMES) saying the one the page has now, and the rest as they were. */
 export function addressOf(current: Model, href: string): string {
   const said: { [name in typeof MODEL_NAMES[number]]?: string } = {};
-  const { hf, url: address, template } = current;
+  const { url: address, template } = current;
   const named = unlisted(current);
   if (current.id !== "local") {
     said.model = current.id;

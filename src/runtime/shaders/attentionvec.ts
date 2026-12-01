@@ -1,13 +1,9 @@
 // shaders/attentionvec.ts (T706): decode token flash_attn_vec shaders split from shaders/attention.ts.
 import { STEP } from "./common.ts";
-import { floatOfHalf } from "./halves.ts";
 
 export type FlashShape = { headSize: number; half: boolean; subgroups: boolean; wgSize: number; kvTile: number; minSubgroup: number; none?: string };
 export type FlashVecShape = { headSize: number; subgroups: boolean; wgSize: number; kvTile: number; dSplit: number; splits: number; reduceSize: number; none?: string };
 type Subgroups = { subgroupMin?: number; subgroupMax?: number };
-type AttentionSizes = { heads: number; kvHeads: number; size: number; positions: number; window?: number };
-type AttentionData = { q: ArrayLike<number>; keys: ArrayLike<number>; values: ArrayLike<number> };
-type PromptAttentionSizes = { heads: number; kvHeads: number; size: number; tokens: number; pos: number; window?: number };
 
 import { HALVES } from "./attention.ts";
 

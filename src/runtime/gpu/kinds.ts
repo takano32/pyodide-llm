@@ -12,7 +12,7 @@
 import { attention } from "./attention.ts";
 import { linear } from "./linear.ts";
 import { convolution } from "./convolution.ts";
-import type { Bound, Model, Pass } from "./device.ts";
+import type { Model, Pass } from "./device.ts";
 import type { Entry, Feed, Held, TokenRole } from "./tokens.ts";
 import type { LayerKind, TensorName } from "../contracts/plan.ts";
 import type { Started, Vectors } from "../contracts/gpu/protocol.ts";

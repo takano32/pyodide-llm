@@ -23,7 +23,7 @@ export type Own = "ternary" | "blocks" | null;
 export type DeviceForms = { half: boolean; subgroups: boolean; packed: boolean; memory: number; threads: number; own?: Own };
 // what tiledOff() is given: the matrix (w, s), the tokens (x), the GPU's products (got) and, of a packed form, what the
 // GPU quantized (quantized: its codes xq and their scales xs, which come together: T478)
-import { DP4A_SHAPE, GET_BYTE_I32, REG_TILES, regTile, regTileBytes, regTileShape, TERNARY_PACKED, TFJS_SHAPE, tfjsTile, TILE_SHAPE } from "./prompttiles.ts";
+import { DP4A_SHAPE, REG_TILES, regTile, regTileBytes, regTileShape, TERNARY_PACKED, TFJS_SHAPE, tfjsTile, TILE_SHAPE } from "./prompttiles.ts";
 import type { Tile } from "./prompttiles.ts";
 type Tiled = { w: ArrayLike<number>; s: ArrayLike<number>; x: Float32Array; got: ArrayLike<number>; quantized?: { xq: ArrayLike<number>; xs: ArrayLike<number> } | null;
   rows: number; n: number; tokens: number; xStride: number; yStride: number; half: boolean; group?: number };
