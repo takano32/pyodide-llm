@@ -118,7 +118,7 @@ files are read where they are: nothing is uploaded. Choose the files together:
   `tokenizer.json`, `tokenizer.model` or `spiece.model`. The page converts them to int8 in the browser, a few
   megabytes at a time, with no more memory than the converted model. `tokenizer_config.json` or
   `chat_template.jinja`, if you add them, give the chat template.
-- **A checkpoint in llama2.c's format** (for example `stories110M.bin`, or what `convert_hf.py` and `quantize.py`
+- **A checkpoint in llama2.c's format** (for example `stories110M.bin`, or what `scripts/convert_hf.py` and `scripts/quantize.py`
   write) and its `tokenizer.bin`. float32, float16 and int8 are told apart by the header and the file size.
 - Optionally a `.json` with what differs from llama2.c's conventions, shaped like an entry of `src/models.ts`:
 

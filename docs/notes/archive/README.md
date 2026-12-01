@@ -10,5 +10,6 @@
 | [design-2026-12-01.md](design-2026-12-01.md) | `docs/agents/design.md` | 設計判断の経緯・T 番号付きの変遷 |
 | [findings-2026-12-01.md](findings-2026-12-01.md) | `docs/agents/findings.md` | 過去の実測値・モデル別の調査記録・理由付け |
 | [pitfalls-2026-12-01.md](pitfalls-2026-12-01.md) | `docs/agents/pitfalls.md` | 過去に踏んだ不具合の詳細な経緯と事例 |
+| [kernels-readme-2026-12-01.md](kernels-readme-2026-12-01.md) | `kernels/README.md` | カーネル設計・量子化・Pythia 計測の蒸留前原文（41 KB） |
 
 第 1〜4 回蒸留の復元は [docs/agents/history/](../../agents/README.md) にある。
