@@ -7,8 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 未着手
-- T742 [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 未着手
 - T743 [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 未着手
 - T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 未着手
 - T745 [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 未着手
@@ -18,14 +16,6 @@
 
 ## これからのタスク
 
-
-### T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 状態: **未着手**
-- 中身: 現在 `tsc` の対象外になっている `tests/` 配下の `.ts` を対象にした `tsconfig.tests.json` を整備し、`tests/types.ts` から検証するようにする。
-- 検証: `npm run types`。
-
-### T742 [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 状態: **未着手**
-- 中身: 共通フィクスチャと検証ヘルパを抽出し、各テストファイルを 40 KB 以下・単一関心ごとへ整理する。
-- 検証: 対象テスト全件と `bash tests/suite.sh light`。
 
 ### T743 [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 状態: **未着手**
 - 中身: `tests/` 直下に散在する `*-bench.ts`・`bench-*.ts`・`profile*.ts`・`compare-engines.ts`・`compare-builds.sh` 等を `tests/bench/` へ集約し、`tests/suite.sh`・`.github/workflows/`・文書を更新する。
