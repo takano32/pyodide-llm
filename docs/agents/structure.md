@@ -6,7 +6,7 @@
 
 | パス | 役割 |
 |---|---|
-| `src/pages/` | Astro ページ（`index.astro` チャット、`benchmark.astro` 計測ページ） |
+| `src/pages/`・`src/styles/` | Astro ページ（`index.astro` チャット、`benchmark.astro` 計測、`decide.astro` 判定確率）と外部 CSS（`chat.css`, `benchmark.css`, `decide.css`） |
 | `src/page/` | チャットページの UI・状態管理・Worker 橋渡し・隔離（`isolation.ts`）・HF 任意リポ入口（`repository.ts`） |
 | `src/benchmark/` | `/benchmark/` ページの計測ロジック・表描画（`tables/`） |
 | `src/models/` | モデル一覧（`listed.ts` に `DEFAULT_MODEL`）・メモリ見積もり（`memory.ts`）・ライセンス定義（`licenses.ts`）。窓口は `src/models.ts` |
@@ -31,10 +31,10 @@
 | `tests/page/` | 大型モデル（27B・Saluki 等）のページ検証スクリプト（`page_27b.sh`, `page_saluki.sh` 等） |
 | `tests/reference/` | transformers / llama.cpp との参照一致スクリプト（`reference_qwen35.sh` 等） |
 | `tests/make/` | 合成モデル・試験用フィクスチャ生成ツール |
-| `tests/bench/`・`tests/gpu-check/` | ベンチマーク・WebGPU 検証ハーネス |
+| `tests/bench/`・`tests/browser/`・`tests/gpu/`・`tests/worker/`・`tests/unchanged/` | ベンチマーク・ブラウザ E2E・WebGPU/Worker 契約・不変検証スクリプト群 |
 | `tests/fakes/`・`tests/fixtures/` | 試験用偽物実装・固定データ |
-| `tests/*.ts`, `tests/*.py`, `tests/suite.sh` | 契約検査・構造チェック・`smoke.ts`・`e2e.ts`・`unchanged.ts`・`ledger.py`・`ci.ts`・一括実行 |
+| `tests/suite.sh`・`tests/suite/`・`tests/smoke/`・`tests/*.ts` | スイート実行ランナー（`light`/`full`/`modules`）・スモーク試験・契約/構造チェック（`types.ts`, `workflows-check.ts`, `docs-check.ts`, `ledger.py`, `ci.ts` 等） |
 | `scripts/` | ビルド補助（`python_facts.py` 等） |
 | `pyproject.toml` | `ruff`・`pyright`・`pytest` 設定 |
-| `tsconfig.{page,worker,sw}.json` | TypeScript / SW 型検査設定（`npm run check` で一括実行） |
+| `tsconfig.{page,worker,sw,tests}.json` | TypeScript（ページ・Worker・SW・テスト群）型検査設定（`npm run types` / `npm run check` で一括実行） |
 | `.github/workflows/` | `deploy.yml`・`tests.yml`・`gpu-prompt.yml`・`models.yml`・`browsers.yml`・`bench.yml` |

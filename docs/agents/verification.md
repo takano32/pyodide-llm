@@ -10,7 +10,7 @@
    - `node tests/smoke.ts`
    - 回帰確認: `stories15M`（float32）で `Once upon a time` の greedy 出力が `Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine.` で始まること（`stories260K` は `...in the park.`）。
 2. **TypeScript・ページ・Worker（`src/`・`public/coi.js`）**:
-   - `npm run check && npm run build && node tests/dist-check.ts`
+   - `npm run check && bash tests/suite.sh modules && npm run build && node tests/dist-check.ts`
    - 実ブラウザ確認: `node tests/browser/e2e.ts stories260K chromium`（Run 有効化 → Enter → tok/s 表示・スマホ幅で横/縦スクロール無し・決定的出力の冒頭一致）。
 3. **ドキュメント・タスク台帳（`*.md`・`docs/`）**:
    - `python3 tests/ledger.py split && python3 tests/ledger.py --check`
