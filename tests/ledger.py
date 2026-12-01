@@ -52,7 +52,7 @@ def blocks(lines):
     """The file cut at every heading of level 2 or 3: (heading or None, lines)."""
     out, start = [], 0
     for i, line in enumerate(lines):
-        if i and (line.startswith("## ") or line.startswith("### ")):
+        if i and (line.startswith(("## ", "### "))):
             out.append(lines[start:i])
             start = i
     out.append(lines[start:])
@@ -147,11 +147,9 @@ def split():
     before = LEDGER.read_text().split("\n")
     lines = without_toc(before)
     kept, moved = [], {}
-    section = ""
     for block in blocks(lines):
         head = block[0]
         if head.startswith("## "):
-            section = head
             if head.startswith("## 完了したタスク"):
                 # the old one-line list of done tasks, as it is
                 moved.setdefault("done-list", []).extend(block)

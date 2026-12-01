@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gguf_check import BYTES, PQ2_0, PTQ1_0, Reader, read_gguf  # noqa: E402
+from gguf_check import BYTES, PQ2_0, PTQ1_0, Reader, read_gguf
 
 BLOCKS = 1 << 16  # blocks a piece: 2.2 MB of PQ2_0
 
@@ -48,7 +48,7 @@ def main():
     # where the tensors' infos begin: after the metadata, read again to find its end
     reader = Reader(data)
     reader.at = 8
-    tensors, entries = reader.take("<Q"), reader.take("<Q")
+    _tensors, entries = reader.take("<Q"), reader.take("<Q")
     for _ in range(entries):
         reader.string()
         reader.value(reader.take("<I"))
@@ -68,7 +68,7 @@ def main():
     head += b"\0" * pad(len(head))
     with open(target, "wb") as out:
         out.write(head)
-        for name, (start, length, ternary) in sizes.items():
+        for _name, (start, length, ternary) in sizes.items():
             written = 0
             for at in range(0, length, BLOCKS * 34 if ternary else 1 << 24):
                 piece = bytes(data[start + at:start + min(at + (BLOCKS * 34 if ternary else 1 << 24), length)])

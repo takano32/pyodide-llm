@@ -39,7 +39,7 @@ def paragraphs(text):
 def measure(llama, text, target, chunk_tokens, history_tokens):
     """the chunks of text as translate_document() translates them into target, each with what the module's doc says"""
     tokenizer = llama.tokenizer
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
     chunks, out = [], ""
 
     def told(index, number, chunk):

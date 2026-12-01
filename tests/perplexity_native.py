@@ -18,8 +18,8 @@ here = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(here.parent))
 sys.path.insert(0, str(here))
-from llm import Llama  # noqa: E402
-from perplexity import perplexity  # noqa: E402
+from llm import Llama
+from perplexity import perplexity
 
 args = sys.argv[1:]
 eps = None

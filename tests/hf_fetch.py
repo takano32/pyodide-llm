@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from conducting import Fetched, Nothing, converted  # noqa: E402
+from conducting import Fetched, Nothing, converted
 
 model_id, directory = sys.argv[1], Path(sys.argv[2])
 script = f"import('./src/models.ts').then(({{ MODELS }}) => console.log(JSON.stringify(MODELS.find((m) => m.id === {json.dumps(model_id)}))))"

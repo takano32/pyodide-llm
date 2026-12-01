@@ -27,10 +27,10 @@ from pathlib import Path
 from tree import python_folder
 
 sys.path.insert(0, python_folder())
-from conftest import CORPUS, TEXTS, detokenize  # noqa: E402
-from convert.tokenizer import tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces  # noqa: E402
-from convert.vocabulary import stripping  # noqa: E402
-from engine.tokenizer import Tokenizer  # noqa: E402
+from conftest import CORPUS, TEXTS, detokenize
+from convert.tokenizer import tokenizer_bin, tokenizer_json_options, tokenizer_json_pieces
+from convert.vocabulary import stripping
+from engine.tokenizer import Tokenizer
 
 ROOT = Path(__file__).resolve().parent.parent
 PROMPTS = ["これからの流行りを3つ挙げてください。", "What will be popular next? Name three things.",
@@ -126,7 +126,7 @@ def check(folder, files, planes):
               + ", ".join(f"{len(found)} {kind}" for kind, found in sorted_out.items()))
         for name, found in sorted_out.items():
             for kind, text, got, want in found[:4 if name != "another" else 40]:
-                at = next((k for k, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+                at = next((k for k, (a, b) in enumerate(zip(got, want, strict=False)) if a != b), min(len(got), len(want)))
                 print(f"    {name} ({kind}) {text[:60]!r} at {at}: sentencepiece {[model.id_to_piece(id) for id in got[max(0, at - 1):at + 4]]}, "
                       f"the tokenizers {[real.id_to_token(id) for id in want[max(0, at - 1):at + 4]]}")
     print(f"  {folder}: {total:,} texts, {len(wrong)} wrong")

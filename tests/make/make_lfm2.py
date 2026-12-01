@@ -19,13 +19,13 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import files, lfm2_model  # noqa: E402
+from made_up import files, lfm2_model
 
 VOCAB = 320
-SHAPES = {"small": dict(dim=64, block_ff_dim=192, kinds="ccaccaccacacacac", n_heads=4, n_kv_heads=2, seq_len=1024),
-          "own": dict(dim=96, block_ff_dim=160, adjust=False, kinds="ccacacacacacac", n_heads=4, n_kv_heads=4, seq_len=1024,
-                      shared=False),
-          "four": dict(dim=128, block_ff_dim=384, kinds="cacccaccac", n_heads=8, n_kv_heads=2, taps=4, seq_len=4096)}
+SHAPES = {"small": {"dim": 64, "block_ff_dim": 192, "kinds": "ccaccaccacacacac", "n_heads": 4, "n_kv_heads": 2, "seq_len": 1024},
+          "own": {"dim": 96, "block_ff_dim": 160, "adjust": False, "kinds": "ccacacacacacac", "n_heads": 4, "n_kv_heads": 4, "seq_len": 1024,
+                      "shared": False},
+          "four": {"dim": 128, "block_ff_dim": 384, "kinds": "cacccaccac", "n_heads": 8, "n_kv_heads": 2, "taps": 4, "seq_len": 4096}}
 
 
 def main():

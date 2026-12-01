@@ -35,12 +35,12 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama  # noqa: E402
-from conducting import Directory, Mapped, converted  # noqa: E402
-from made_up import phi3_model, safetensors_file  # noqa: E402
-from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,  # noqa: E402
+from llm import Llama
+from conducting import Directory, Mapped, converted
+from made_up import phi3_model, safetensors_file
+from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
                        logits_said, made_up_engine, option, options_shown)
-from test_phi3 import LONGROPE, naive_phi3_logits  # noqa: E402
+from test_phi3 import LONGROPE, naive_phi3_logits
 
 # by --model: the repository, its revision, its two shards, and its BOS (the converter's: the format's first token,
 # which a plain text has not, so the text begins with the tokenizer's own <s> or <|endoftext|>)
@@ -95,8 +95,8 @@ def at_once_and_stepped(model, ids):
 
 
 # ------------------------------------------------------------------------------------------------------ made-up
-MADE_UP = {"a Phi-3 mini's": dict(), "three quarters of a head turned, tied": dict(rotary=0.75, shared=True),
-           "one key head, three layers": dict(n_kv_heads=1, layers=3), "a quarter turned, another base": dict(rotary=0.25, theta=500.0),
+MADE_UP = {"a Phi-3 mini's": {}, "three quarters of a head turned, tied": {"rotary": 0.75, "shared": True},
+           "one key head, three layers": {"n_kv_heads": 1, "layers": 3}, "a quarter turned, another base": {"rotary": 0.25, "theta": 500.0},
            # (T258.2: longrope, as tests/unit/test_phi3.py's; transformers reads its short factors within the original context)
            "longrope, three quarters turned": LONGROPE,
            "longrope, its factor said": {**LONGROPE, "scaling": {**LONGROPE["scaling"], "factor": 2.0}}}
@@ -158,8 +158,8 @@ def faults(llama):
 
     tables = ("freq_cis_real", "freq_cis_imag")
     # the angles of every position the first position's (RoPE turns nothing), and the angles one position behind
-    unturned = lambda real, imag: {name: np.repeat(table[:1], len(table), axis=0) for name, table in zip(tables, (real, imag))}
-    behind = lambda real, imag: {name: np.concatenate([table[:1], table[:-1]]) for name, table in zip(tables, (real, imag))}
+    unturned = lambda real, imag: {name: np.repeat(table[:1], len(table), axis=0) for name, table in zip(tables, (real, imag), strict=False)}
+    behind = lambda real, imag: {name: np.concatenate([table[:1], table[:-1]]) for name, table in zip(tables, (real, imag), strict=False)}
     return [("the gate and the up swapped", *replaced("w1", "w3", made=lambda w1, w3: {"w1": w3, "w3": w1})),
             ("RoPE turning nothing", *replaced(*tables, made=unturned)),
             ("RoPE a position behind", *replaced(*tables, made=behind)),
@@ -168,7 +168,7 @@ def faults(llama):
             # (T258.2: a longrope model's tables without its attention factor, where it has one)
             *([("RoPE without longrope's attention factor",
                 *replaced(*tables, made=lambda real, imag: {name: table / np.float32(llama.rope_magnitude)
-                                                            for name, table in zip(tables, (real, imag))}))]
+                                                            for name, table in zip(tables, (real, imag), strict=False)}))]
               if getattr(llama, "rope_magnitude", 1.0) != 1.0 else [])]
 
 

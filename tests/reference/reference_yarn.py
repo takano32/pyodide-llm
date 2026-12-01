@@ -22,19 +22,19 @@ HERE = Path(__file__).resolve().parents[1]
 from cpu import cpu_name
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
-from llama2_convert import normalize  # noqa: E402
-from llm import rope_frequencies, rope_magnitude  # noqa: E402
+from llama2_convert import normalize
+from llm import rope_frequencies, rope_magnitude
 
 say = lambda *parts: print("yarn:", *parts, flush=True)
 # what a config.json says besides the factor and the original context (tests/unit/test_llama3.py's YARN_SETTINGS, and the
 # keys gpt-oss's, Olmo 3's and Ministral 3's config.json write)
-SETTINGS = {"none": {}, "attention_factor": dict(attention_factor=1.2), "mscale": dict(mscale=0.707, mscale_all_dim=1.0),
-            "mscale_all_dim": dict(mscale=1.0, mscale_all_dim=0.707), "both mscales of 1": dict(mscale=1.0, mscale_all_dim=1.0),
-            "mscale alone": dict(mscale=0.707), "beta_fast": dict(beta_fast=16), "beta_slow": dict(beta_slow=2),
-            "both betas": dict(beta_fast=64, beta_slow=0.5), "truncate off": dict(truncate=False),
-            "truncate off, betas": dict(truncate=False, beta_fast=16, beta_slow=2),
-            "gpt-oss": dict(beta_fast=32.0, beta_slow=1.0, truncate=False),
-            "olmo 3": dict(attention_factor=1.2079441541679836, beta_fast=32.0, beta_slow=1.0)}
+SETTINGS = {"none": {}, "attention_factor": {"attention_factor": 1.2}, "mscale": {"mscale": 0.707, "mscale_all_dim": 1.0},
+            "mscale_all_dim": {"mscale": 1.0, "mscale_all_dim": 0.707}, "both mscales of 1": {"mscale": 1.0, "mscale_all_dim": 1.0},
+            "mscale alone": {"mscale": 0.707}, "beta_fast": {"beta_fast": 16}, "beta_slow": {"beta_slow": 2},
+            "both betas": {"beta_fast": 64, "beta_slow": 0.5}, "truncate off": {"truncate": False},
+            "truncate off, betas": {"truncate": False, "beta_fast": 16, "beta_slow": 2},
+            "gpt-oss": {"beta_fast": 32.0, "beta_slow": 1.0, "truncate": False},
+            "olmo 3": {"attention_factor": 1.2079441541679836, "beta_fast": 32.0, "beta_slow": 1.0}}
 LINE, MAGNITUDE_LINE = lambda factor: 1e-6 + 1.5e-7 * factor, 1e-12
 # T541: the factor and the original context as config.json says them (or not), besides max_position_embeddings 32768:
 # the converter's normalize() makes of them what transformers does (a factor of null the ratio of the contexts, the

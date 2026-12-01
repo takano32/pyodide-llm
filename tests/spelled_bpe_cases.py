@@ -22,7 +22,7 @@ def spec(dummy):
     singles = sorted({char for word in WORDS for char in word} | {"▁"})
     longer = sorted({lead + word[:end] for word in WORDS for end in range(2, len(word) + 1) for lead in ("", "▁")}
                     | {"▁" + char for char in singles}, key=lambda piece: (len(piece), piece))
-    pieces = ["<unk>", "<s>", "</s>", *("<0x%02X>" % byte for byte in range(256)), *singles, *longer]
+    pieces = ["<unk>", "<s>", "</s>", *("<0x{:02X}>".format(byte) for byte in range(256)), *singles, *longer]
     vocab = {piece: id for id, piece in enumerate(pieces)}
     merges = [[piece[:cut], piece[cut:]] for piece in longer for cut in range(len(piece) - 1, 0, -1)
               if piece[:cut] in vocab and piece[cut:] in vocab]
@@ -52,9 +52,9 @@ def by_the_definition(spec, text, specials=()):
         special = specials[at[1]]
         return by_the_definition(spec, text[:at[0]], specials) + [vocab[special]] + by_the_definition(spec, text[at[0] + len(special):], specials)
     text = ("▁" if spec["normalizer"].get("normalizers") else "") + text.replace(" ", "▁") if text else ""
-    symbols = [symbol for char in text for symbol in ([char] if char in vocab else ["<0x%02X>" % byte for byte in char.encode()])]
+    symbols = [symbol for char in text for symbol in ([char] if char in vocab else ["<0x{:02X}>".format(byte) for byte in char.encode()])]
     while True:
-        ranked = [(merges[pair], place) for place, pair in enumerate(zip(symbols, symbols[1:])) if pair in merges]
+        ranked = [(merges[pair], place) for place, pair in enumerate(zip(symbols, symbols[1:], strict=False)) if pair in merges]
         if not ranked:
             return [vocab[symbol] for symbol in symbols]
         _, place = min(ranked)

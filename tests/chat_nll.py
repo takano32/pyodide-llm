@@ -133,17 +133,17 @@ answers = [tokenizer(pair["answer"], add_special_tokens=False)["input_ids"] + [e
 say(f"the first prompt's head, A: {heads[0][:12]}{' ...' if len(heads[0]) > 12 else ''}; B has {bos} in front")
 if by_layer:
     # (every answer under A and under B is a row of one batch through the layers: one reading of each layer's weights)
-    batch = [prefix + answer for head, answer in zip(heads, answers) for prefix in (head, [bos] + head)]
+    batch = [prefix + answer for head, answer in zip(heads, answers, strict=False) for prefix in (head, [bos] + head)]
     hidden = model.hidden(batch)
     def scored(at, answer):
         with torch.no_grad():
             logits = model.logits(hidden[at][len(batch[at]) - len(answer) - 1:-1]).double()
         return float(-torch.log_softmax(logits, -1)[torch.arange(len(answer)), torch.tensor(answer)].sum())
-for number, (pair, head, answer) in enumerate(zip(pairs, heads, answers)):
+for number, (pair, head, answer) in enumerate(zip(pairs, heads, answers, strict=False)):
     if by_layer:
         a, b = scored(2 * number, answer), scored(2 * number + 1, answer)
     else:
-        nll = lambda prefix: float(-log_probs(prefix, answer)[np.arange(len(answer)), answer].sum())
+        nll = lambda prefix, ans=answer: float(-log_probs(prefix, ans)[np.arange(len(ans)), ans].sum())
         a, b = nll(head), nll([bos] + head)
     rows.append({"language": "ja" if any(ord(c) > 0x2E80 for c in pair["prompt"]) else "en", "tokens": len(answer), "A": a, "B": b})
 for language in ("ja", "en", None):

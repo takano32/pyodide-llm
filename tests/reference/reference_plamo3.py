@@ -45,10 +45,10 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, gelu, rope_frequencies  # noqa: E402
-from conducting import Directory, Missing  # noqa: E402
-from made_up import unigram  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, gelu, rope_frequencies
+from conducting import Directory, Missing
+from made_up import unigram
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        kept_logits, line_of, logits_failed, logits_said, made_up_engine, option, options_shown, within)
 
 # the published models: (repository, revision, the shards of its safetensors)
@@ -157,11 +157,11 @@ HELD = States({"sliding": ("keys of the sliding layers", "values of the sliding 
 # --------------------------------------------------------------------------------------------- made-up models
 # (layers, pattern: every pattern-th layer, counted from 1, attends every position)
 MADE_UP = {
-    "the 0.8B's order in small": dict(layers=8, pattern=8),
-    "keys for every head, a classifier padded to 16 rows": dict(layers=4, pattern=4, num_key_value_heads=4, vocab_size=312),
-    "its classifier the embedding, no yarn": dict(layers=4, pattern=2, tie_word_embeddings=True, factor=1.0),
-    "every layer attends all": dict(layers=3, pattern=1),
-    "another epsilon, other bases": dict(layers=4, pattern=4, rms_norm_eps=1e-5, theta=20000.0, local_theta=1000.0),
+    "the 0.8B's order in small": {"layers": 8, "pattern": 8},
+    "keys for every head, a classifier padded to 16 rows": {"layers": 4, "pattern": 4, "num_key_value_heads": 4, "vocab_size": 312},
+    "its classifier the embedding, no yarn": {"layers": 4, "pattern": 2, "tie_word_embeddings": True, "factor": 1.0},
+    "every layer attends all": {"layers": 3, "pattern": 1},
+    "another epsilon, other bases": {"layers": 4, "pattern": 4, "rms_norm_eps": 1e-5, "theta": 20000.0, "local_theta": 1000.0},
 }
 
 
@@ -173,7 +173,7 @@ def made_up(name, settings, positions=80, directory=None):
     settings = dict(settings)
     layers, pattern = settings.pop("layers"), settings.pop("pattern")
     theta, local_theta, factor = settings.pop("theta", 10000.0), settings.pop("local_theta", 100.0), settings.pop("factor", 4.0)
-    said = dict(num_key_value_heads=1, head_dim=32, window_size=8, rms_norm_eps=1e-6, tie_word_embeddings=False, vocab_size=320)
+    said = {"num_key_value_heads": 1, "head_dim": 32, "window_size": 8, "rms_norm_eps": 1e-6, "tie_word_embeddings": False, "vocab_size": 320}
     said.update(settings)
     config = Config(hidden_size=32, intermediate_size=64, num_hidden_layers=layers, num_attention_heads=4,
                     max_position_embeddings=256, bos_token_id=1, eos_token_id=1, pad_token_id=3,

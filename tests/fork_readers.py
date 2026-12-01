@@ -33,9 +33,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
-import llama2_convert  # noqa: E402
-from convert import grids, superblocks  # noqa: E402
-from llm import ternary  # noqa: E402
+import llama2_convert
+from convert import grids, superblocks
+from llm import ternary
 
 COMMIT = "88c4bc60b9c9578f134385be9535e853f2db9b9f"
 SOURCE = f"https://raw.githubusercontent.com/PrismML-Eng/llama.cpp/{COMMIT}/ggml/src/ggml-quants.c"
@@ -151,7 +151,7 @@ CASE = ('  if (!strcmp(argv[1], "NAME")) { known = 1; long blocks = size / sizeo
 
 def header_table(header, name, dtype):
     """The numbers of the table called name of ggml-common.h."""
-    text = re.search(r"GGML_TABLE_BEGIN\(\w+, %s, \w+\)(.*?)GGML_TABLE_END" % name, header, re.S).group(1)
+    text = re.search(r"GGML_TABLE_BEGIN\(\w+, {}, \w+\)(.*?)GGML_TABLE_END".format(name), header, re.S).group(1)
     return np.array([int(number, 0) for number in re.findall(r"-?(?:0x[0-9a-fA-F]+|\d+)", text)], dtype=dtype)
 
 
@@ -252,7 +252,7 @@ def main():
         theirs = np.frombuffer(fork(mode, raw), dtype=np.float32)
         check(np.array_equal(mine.view(np.uint32), theirs.view(np.uint32)),
               f"{name}: the reader and the fork's dequantize give the same bits on {blocks:,} blocks of random bytes ({blocks * 128:,} values)")
-    for name, quant, size, reader in (("PQ2_0", "quant-pq2", 34, llama2_convert.pq2_0), ("PTQ1_0", "quant-ptq", 28, llama2_convert.ptq1_0)):
+    for name, quant, _size, reader in (("PQ2_0", "quant-pq2", 34, llama2_convert.pq2_0), ("PTQ1_0", "quant-ptq", 28, llama2_convert.ptq1_0)):
         groups = 24000
         d = np.abs(scales(groups).view(np.float16).astype(np.float32))
         d = np.where(np.isfinite(d), d, 1.0).astype(np.float32)

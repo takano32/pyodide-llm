@@ -42,14 +42,14 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from cpu import cpu_name  # noqa: E402
-import reference_27b  # noqa: E402 (puts the engine's Python on the path)
-import engine.model  # noqa: E402
-import gguf_check  # noqa: E402
-import llm  # noqa: E402
-from llama2_convert import SOURCES, gguf_tokenizer, transformed  # noqa: E402
-from llm import Llama  # noqa: E402
-from reference_27b import Conductor, Distance, Matrix, Rows, Small, Stored, as_page, as_q8_0, compare, grouped, rows_of_file, save_run  # noqa: E402
+from cpu import cpu_name
+import reference_27b
+import engine.model
+import gguf_check
+import llm
+from llama2_convert import SOURCES, gguf_tokenizer, transformed
+from llm import Llama
+from reference_27b import Conductor, Distance, Matrix, Rows, Small, Stored, as_page, as_q8_0, compare, grouped, rows_of_file, save_run
 
 # the float32 values of a matrix widened at a time (the readers of the blocks hold a few arrays of that many besides)
 reference_27b.CHUNK = int(os.environ.get("CHUNK", 16 << 20))
@@ -289,7 +289,7 @@ def main(gguf, work):
         prompt, ours = len(text["prompt"]), logits[(index, "float32")]
         greedy = [int(np.argmax(row)) for row in ours[prompt - 1:]]
         print(f"reference: text {index}: {prompt} tokens of a prompt, then {text['wrote']}; float32's greedy tokens after the same ones: {greedy} "
-              f"({sum(a == b for a, b in zip(greedy, text['wrote']))} of {len(text['wrote'])} the same)")
+              f"({sum(a == b for a, b in zip(greedy, text['wrote'], strict=False))} of {len(text['wrote'])} the same)")
         if text.get("tokens") is False:
             failed.append(f"text {index}: the tokenizer")
         compare(f"text {index}, as 8 bits round against float32 (the page's rounding of the activations)", logits[(index, "as 8 bits round")], ours)
@@ -299,7 +299,7 @@ def main(gguf, work):
             for name in NUDGES:
                 compare(f"text {index}, {name} against as 8 bits round (the same rounding of activations a millionth off)", logits[(index, name)], logits[(index, "as 8 bits round")])
             compare(f"text {index}, nudged 1 against nudged 2", logits[(index, "nudged 1")], logits[(index, "nudged 2")])
-            by = [float(np.max(np.abs(a - b))) for a, b in zip(logits[(index, "nudged 1")], logits[(index, "as 8 bits round")])]
+            by = [float(np.max(np.abs(a - b))) for a, b in zip(logits[(index, "nudged 1")], logits[(index, "as 8 bits round")], strict=False)]
             print(f"reference: text {index}, nudged 1 against as 8 bits round, by position: {' '.join(f'{value:.2f}' for value in by)}")
         for name, theirs in (("llama.cpp a token at a time", text["single"]), ("llama.cpp's batch", text["batch"])):
             if theirs is not None:
@@ -357,7 +357,7 @@ def made_up(directory):
         conductor, ids = Conductor(), list(prompt)
         writer = Streamed(source, conductor)
         for position in range(len(prompt) + 4):
-            row = conductor.run([lambda token=ids[position], position=position: np.array(writer.forward(token, position))])[0]
+            row = conductor.run([lambda token=ids[position], position=position, w=writer: np.array(w.forward(token, position))])[0]
             if position >= len(prompt) - 1:
                 ids.append(int(row.argmax()))
         (directory / f"fork-{index}.ids").write_text(" ".join(map(str, prompt)) + "\n" + " ".join(map(str, ids[len(prompt):])) + "\n")

@@ -81,9 +81,11 @@ def compare(before, after):
         keys = sorted(key for key in set(old["options"]) | set(new["options"]) if old["options"].get(key) != new["options"].get(key))
         said = [f"tokenizer.bin {'CHANGED' if old['tokenizer'] != new['tokenizer'] else 'same'}"]
         for name in ("list", "hf"):
-            for what in ("ids", "stop_tokens", "template"):
-                if old["sent"][name][what] != new["sent"][name][what]:
-                    said.append(f"{name}'s {what} CHANGED" + (f" (begins {old['sent'][name]['first']} -> {new['sent'][name]['first']})" if what == "ids" else ""))
+            said.extend(
+                f"{name}'s {what} CHANGED" + (f" (begins {old['sent'][name]['first']} -> {new['sent'][name]['first']})" if what == "ids" else "")
+                for what in ("ids", "stop_tokens", "template")
+                if old["sent"][name][what] != new["sent"][name][what]
+            )
         print(f"{id}: options {', '.join(keys) or 'same'}; {'; '.join(said)}")
         for key in keys:
             print(f"    {key}: {short(old['options'].get(key))} -> {short(new['options'].get(key))}")

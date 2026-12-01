@@ -22,14 +22,14 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import files, gemma2_model  # noqa: E402
+from made_up import files, gemma2_model
 
 VOCAB = 320
-CAPS = dict(scores_cap=4.0, logits_cap=6.0)
-SHAPES = {"small": dict(dim=64, hidden_dim=128, kinds="slslslslsl", n_heads=4, n_kv_heads=2, head_dim=32, window=48,
-                        seq_len=1024, scalar=40),
-          "own": dict(dim=96, hidden_dim=160, kinds="slslsl", n_heads=4, n_kv_heads=4, head_dim=24, window=5, seq_len=1024,
-                      shared=False)}
+CAPS = {"scores_cap": 4.0, "logits_cap": 6.0}
+SHAPES = {"small": {"dim": 64, "hidden_dim": 128, "kinds": "slslslslsl", "n_heads": 4, "n_kv_heads": 2, "head_dim": 32, "window": 48,
+                        "seq_len": 1024, "scalar": 40},
+          "own": {"dim": 96, "hidden_dim": 160, "kinds": "slslsl", "n_heads": 4, "n_kv_heads": 4, "head_dim": 24, "window": 5, "seq_len": 1024,
+                      "shared": False}}
 
 
 def main():

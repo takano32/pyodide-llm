@@ -35,9 +35,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import llama2_convert  # noqa: E402
-from conducting import Mapped, converted, listed  # noqa: E402
-from convert import conduct as conducting_part  # noqa: E402
+import llama2_convert
+from conducting import Mapped, converted, listed
+from convert import conduct as conducting_part
 
 
 def own_memory():

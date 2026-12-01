@@ -44,10 +44,10 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import llama2_convert  # noqa: E402
-import saluki_form  # noqa: E402
-from convert import superblocks  # noqa: E402
-from fetching import download, ranged  # noqa: E402
+import llama2_convert
+import saluki_form
+from convert import superblocks
+from fetching import download, ranged
 
 ORIGINAL = "https://huggingface.co/Qwen/Qwen3.8-27B/resolve/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/"
 SALUKI = ("https://huggingface.co/ConwayResearch/Underdog-Saluki-27B-1.0/resolve/1336c0b5d74dfe6ad7f793577092f5effd9f97c6/"
@@ -306,7 +306,7 @@ def main():
             theirs, shape = original.rows(there, at, count)
             if list(shape) != list(entry["shape"]):
                 raise SystemExit(f"saluki-rows: {name} is {entry['shape']}, the original's {shape}")
-            each = [correlation(a, b) for a, b in zip(ours, theirs)]
+            each = [correlation(a, b) for a, b in zip(ours, theirs, strict=False)]
             size = float(np.sqrt((ours * ours).mean() / (theirs * theirs).mean()))
             unrelated = correlation(np.roll(ours, 8, axis=1), theirs)
             # the other reading of the value heads: the file's rows or columns as they are (the original's rows of the
@@ -318,9 +318,9 @@ def main():
             ok = (bool(np.isfinite(stored).all()) and mean > LINES[kind] and SIZE[0] < size < SIZE[1] and abs(unrelated) < UNRELATED
                   and (as_stored is None or abs(as_stored) < AS_STORED))
             least[kind] = min(least.get(kind, 1.0), mean)
-            lines.append(dict(tensor=name, type=kind, what=what, rows=[first, first + count], original=[at, at + count],
-                              correlation=round(mean, 4), least=round(min(each), 4), size=round(size, 4),
-                              moved_by_8=round(unrelated, 4), as_stored=None if as_stored is None else round(as_stored, 4)))
+            lines.append({"tensor": name, "type": kind, "what": what, "rows": [first, first + count], "original": [at, at + count],
+                              "correlation": round(mean, 4), "least": round(min(each), 4), "size": round(size, 4),
+                              "moved_by_8": round(unrelated, 4), "as_stored": None if as_stored is None else round(as_stored, 4)})
             check(ok, f"{kind:8} {name[len('model.'):] if name.startswith('model.') else name}, {what} {first} to {first + count - 1}"
                       f"{'' if at == first else f' (the original{chr(39)}s {at} on)'}: correlation {mean:.4f} (least {min(each):.4f}, line "
                       f"{LINES[kind]}), size {size:.3f}, moved by 8: {unrelated:+.4f}"

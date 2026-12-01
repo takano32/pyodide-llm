@@ -11,7 +11,6 @@
 #   bash tests/reference/reference_llama.sh --run tests/by_layer_logits.py hf-granite-4.2-8b .tmp/engine
 import argparse
 import json
-import math
 import subprocess
 import sys
 from pathlib import Path
@@ -22,9 +21,9 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import format_check  # noqa: E402
-import reference_llama  # noqa: E402
-from reference_llama import say  # noqa: E402
+import format_check
+import reference_llama
+from reference_llama import say
 
 
 def log_softmax(rows):

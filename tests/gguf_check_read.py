@@ -41,7 +41,6 @@
 #       perplexity within 0.2% (exit 1 otherwise). That line holds for models whose int8 costs about 0.6% or less
 #       (SmolLM2 135M, Pythia 410M): where it costs 1 to 3% (Pythia 70M and 160M, GPT-2), an int8 of the original
 #       rounded again as well (its scales made float16) is outside it too (T136's third stage, the review).
-import json
 import math
 import struct
 import sys
@@ -170,7 +169,7 @@ WIDEN = {Q4_0: (32, 18, widen_q4_0), Q4_1: (32, 20, widen_q4_1), Q5_0: (32, 22, 
 # order of 1 from the original, so they measure a GGUF the page keeps in its blocks (llm-jp-3.1 13B's IQ4_XS)
 # T671: and the K types the converter reads and widens (Q3_K, Q5_K: a Q2_K or Q3_K_M GGUF of PFN's PLaMo 3 Translate
 # holds some of its matrices in them), by its readers too (Q4_K and Q6_K stay this file's own)
-from convert.superblocks import SUPERBLOCKS, WIDENED  # noqa: E402
+from convert.superblocks import SUPERBLOCKS, WIDENED
 for _name, (_ggml, _block, _read) in (*SUPERBLOCKS.items(), *WIDENED.items()):
     if _ggml not in WIDEN:
         WIDEN[_ggml], BYTES[_ggml], TYPE_NAMES[_ggml] = (256, _block, _read), _block / 256, _name

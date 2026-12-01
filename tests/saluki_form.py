@@ -76,7 +76,7 @@ def header(first="lm_head.weight"):
         part = name.split(".", 3)[3]  # (after "model.layers.<layer>.")
         begin, end = part.rsplit(".", 1)
         return after[part] if part in after else f"{after[begin]}.{end}"
-    for row, parts, shape in zip(rows, plan, shapes):
+    for row, parts, shape in zip(rows, plan, shapes, strict=False):
         for layer, (name, transform) in enumerate(parts or ()):
             kind = KINDS.get(row.name, "Q8_0" if row.name in ("wb", "wa") else "F32")
             found = source_shape(shape[1:] if len(parts) > 1 else shape, transform)

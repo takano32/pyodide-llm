@@ -65,9 +65,11 @@ def most_downloaded(count):
     """[(repo, revision)] of the text-generation models of the Hub by downloads, the gated ones left out."""
     found, url = [], ("https://huggingface.co/api/models?pipeline_tag=text-generation&sort=downloads&direction=-1"
                       f"&limit={min(count * 2, 1000)}&expand[]=sha&expand[]=gated")
-    for model in json.loads(get(url) or b"[]"):
-        if not model.get("gated") and not model.get("private") and model.get("sha"):
-            found.append((model["id"], model["sha"]))
+    found.extend(
+        (model["id"], model["sha"])
+        for model in json.loads(get(url) or b"[]")
+        if not model.get("gated") and not model.get("private") and model.get("sha")
+    )
     return found[:count]
 
 

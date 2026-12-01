@@ -44,9 +44,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, rope_frequencies
+from conducting import Directory
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown, within)
 
 # the published models: (repository, revision). Google's own, which are not gated
@@ -113,11 +113,11 @@ HELD = States({"sliding": ("keys of the sliding layers", "values of the sliding 
 # --------------------------------------------------------------------------------------------- made-up models
 # s: a sliding-attention layer, l: one that attends every position (transformers makes the last layer such)
 MADE_UP = {
-    "the E2B's kinds in small: shared keys, a double FFN, a table": dict(kinds="sslsslssl", sharing=3, double=True, per_layer=8),
-    "the E4B's in small: a classifier of its own, two key heads, a wider table": dict(
-        kinds="ssslssslssl", sharing=3, per_layer=16, num_key_value_heads=2, tie_word_embeddings=False),
-    "none of those: a half turned, a window of 5, another epsilon, other bases, no cap": dict(
-        kinds="slsl", proportion=0.5, sliding_window=5, rms_norm_eps=1e-5, theta=5000.0, local_theta=300.0, softcap=None),
+    "the E2B's kinds in small: shared keys, a double FFN, a table": {"kinds": "sslsslssl", "sharing": 3, "double": True, "per_layer": 8},
+    "the E4B's in small: a classifier of its own, two key heads, a wider table": {
+        "kinds": "ssslssslssl", "sharing": 3, "per_layer": 16, "num_key_value_heads": 2, "tie_word_embeddings": False},
+    "none of those: a half turned, a window of 5, another epsilon, other bases, no cap": {
+        "kinds": "slsl", "proportion": 0.5, "sliding_window": 5, "rms_norm_eps": 1e-5, "theta": 5000.0, "local_theta": 300.0, "softcap": None},
 }
 
 
@@ -130,8 +130,8 @@ def made_up(name, settings, positions=80):
     kinds = settings.pop("kinds")
     theta, local_theta = settings.pop("theta", 1000000.0), settings.pop("local_theta", 10000.0)
     proportion, softcap = settings.pop("proportion", 0.25), settings.pop("softcap", 30.0)
-    said = dict(num_key_value_heads=1, head_dim=16, sliding_window=8, rms_norm_eps=1e-6, tie_word_embeddings=True,
-                sharing=0, double=False, per_layer=0)
+    said = {"num_key_value_heads": 1, "head_dim": 16, "sliding_window": 8, "rms_norm_eps": 1e-6, "tie_word_embeddings": True,
+                "sharing": 0, "double": False, "per_layer": 0}
     said.update(settings)
     sharing, double, per_layer = said.pop("sharing"), said.pop("double"), said.pop("per_layer")
     wide = 2 * said["head_dim"]
@@ -218,7 +218,7 @@ def text_model(directory):
     model = Gemma4ForCausalLM._from_config(config, dtype=torch.bfloat16).eval()
     wanted, loaded, unread, prefix = model.state_dict(), set(), 0, "model.language_model."
     with torch.no_grad(), safe_open(str(directory / "model.safetensors"), "pt") as file:
-        for key in file.keys():
+        for key in file:
             if not key.startswith(prefix):
                 continue
             name = "model." + key[len(prefix):]

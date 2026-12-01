@@ -15,11 +15,11 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from tree import python_folder  # noqa: E402
+from tree import python_folder
 
 sys.path.insert(0, python_folder(HERE.parent))
-from convert.grids import codebooks, grid  # noqa: E402
-from convert.superblocks import SUPERBLOCKS, WIDENED  # noqa: E402
+from convert.grids import codebooks, grid
+from convert.superblocks import SUPERBLOCKS, WIDENED
 
 folder = Path(sys.argv[1])
 (folder / "grids.bin").write_bytes(b"".join(grid(name).astype(np.int8).tobytes() for name in ("IQ2XXS", "IQ3S", "IQ1S")))

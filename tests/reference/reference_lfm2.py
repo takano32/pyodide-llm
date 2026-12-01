@@ -39,9 +39,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies, silu  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, rope_frequencies, silu
+from conducting import Directory
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        kept_logits, line_of, logits_failed, logits_said, long_failed, long_ids, made_up_engine,
                        option, options_shown)
 
@@ -101,12 +101,12 @@ HELD = States({"conv": ("convolution rows",), "full": ("keys", "values")}, engin
 # --------------------------------------------------------------------------------------------- made-up models
 # c: a convolution layer, a: an attention layer
 MADE_UP = {
-    "the 350M's order in small": dict(kinds="ccaccaca"),
-    "a classifier of its own, four taps": dict(kinds="caccac", tie_word_embeddings=False, conv_L_cache=4),
-    "the size of the FFN as it is, keys for every head": dict(kinds="ccacacac", block_auto_adjust_ff_dim=False,
-                                                              intermediate_size=64, num_key_value_heads=4),
-    "the layers by full_attn_idxs, two taps, another epsilon": dict(full_attn_idxs=[0, 3, 4], layers=7, conv_L_cache=2,
-                                                                    norm_eps=1e-6),
+    "the 350M's order in small": {"kinds": "ccaccaca"},
+    "a classifier of its own, four taps": {"kinds": "caccac", "tie_word_embeddings": False, "conv_L_cache": 4},
+    "the size of the FFN as it is, keys for every head": {"kinds": "ccacacac", "block_auto_adjust_ff_dim": False,
+                                                              "intermediate_size": 64, "num_key_value_heads": 4},
+    "the layers by full_attn_idxs, two taps, another epsilon": {"full_attn_idxs": [0, 3, 4], "layers": 7, "conv_L_cache": 2,
+                                                                    "norm_eps": 1e-6},
 }
 
 
@@ -118,7 +118,7 @@ def made_up(name, settings, positions=80):
     settings = dict(settings)
     kinds = settings.pop("kinds", None)
     layers = settings.pop("layers", len(kinds or ""))
-    said = dict(intermediate_size=96, num_key_value_heads=2, block_multiple_of=32)
+    said = {"intermediate_size": 96, "num_key_value_heads": 2, "block_multiple_of": 32}
     said.update(settings)
     if kinds:
         said["layer_types"] = ["conv" if kind == "c" else "full_attention" for kind in kinds]

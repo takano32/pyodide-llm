@@ -47,9 +47,9 @@ def synthetic_weights(dim=32, hidden_dim=64, n_layers=2, n_heads=4, n_kv_heads=4
         "freq_cis_real": cos, "freq_cis_imag": sin,
     }
     weights["wcls"] = weights["token_embedding_table"] if shared else normal(vocab_size, dim)
-    config = dict(dim=dim, hidden_dim=hidden_dim, n_layers=n_layers, n_heads=n_heads,
-                  n_kv_heads=n_kv_heads, vocab_size=vocab_size, seq_len=seq_len,
-                  head_size=head_size, q_dim=q_dim, kv_dim=kv_dim, shared=shared)
+    config = {"dim": dim, "hidden_dim": hidden_dim, "n_layers": n_layers, "n_heads": n_heads,
+                  "n_kv_heads": n_kv_heads, "vocab_size": vocab_size, "seq_len": seq_len,
+                  "head_size": head_size, "q_dim": q_dim, "kv_dim": kv_dim, "shared": shared}
     return config, weights
 
 
@@ -62,9 +62,9 @@ def hugging_face(config, weights, shared):
         return w.reshape(heads, head_size // 2, 2, w.shape[1]).transpose(0, 2, 1, 3).reshape(w.shape)
 
     tensors = {"model.embed_tokens.weight": weights["token_embedding_table"], "model.norm.weight": weights["rms_final_weight"]}
-    names = dict(rms_att_weight="input_layernorm", wq="self_attn.q_proj", wk="self_attn.k_proj", wv="self_attn.v_proj",
-                 wo="self_attn.o_proj", rms_ffn_weight="post_attention_layernorm", w1="mlp.gate_proj", w2="mlp.down_proj",
-                 w3="mlp.up_proj")
+    names = {"rms_att_weight": "input_layernorm", "wq": "self_attn.q_proj", "wk": "self_attn.k_proj", "wv": "self_attn.v_proj",
+                 "wo": "self_attn.o_proj", "rms_ffn_weight": "post_attention_layernorm", "w1": "mlp.gate_proj", "w2": "mlp.down_proj",
+                 "w3": "mlp.up_proj"}
     for ours, theirs in names.items():
         for layer in range(config["n_layers"]):
             tensor = weights[ours][layer]
@@ -73,10 +73,10 @@ def hugging_face(config, weights, shared):
             tensors[f"model.layers.{layer}.{theirs}.weight"] = np.ascontiguousarray(tensor)
     if not shared:
         tensors["lm_head.weight"] = weights["wcls"]
-    published = dict(model_type="llama", hidden_size=dim, intermediate_size=config["hidden_dim"],
-                     num_hidden_layers=config["n_layers"], num_attention_heads=n_heads, num_key_value_heads=n_kv_heads,
-                     vocab_size=config["vocab_size"], max_position_embeddings=config["seq_len"], rope_theta=10000.0,
-                     tie_word_embeddings=shared)
+    published = {"model_type": "llama", "hidden_size": dim, "intermediate_size": config["hidden_dim"],
+                     "num_hidden_layers": config["n_layers"], "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads,
+                     "vocab_size": config["vocab_size"], "max_position_embeddings": config["seq_len"], "rope_theta": 10000.0,
+                     "tie_word_embeddings": shared}
     if head_size != dim // n_heads:
         published["head_dim"] = head_size
     return tensors, published
@@ -172,16 +172,16 @@ def qwen35_model(dim=32, hidden_dim=64, n_layers=4, every=2, n_heads=4, n_kv_hea
     # what transformers leaves unread: the vision model and the look-ahead head
     tensors["model.visual.patch_embed.proj.bias"] = normal(8)
     tensors["mtp.norm.weight"] = normal(dim)
-    text = dict(model_type="qwen3_5_text", hidden_size=dim, intermediate_size=hidden_dim, num_hidden_layers=n_layers,
-                num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim, hidden_act="silu",
-                layer_types=kinds, full_attention_interval=every, linear_conv_kernel_dim=conv,
-                linear_key_head_dim=key_dim, linear_value_head_dim=value_dim, linear_num_key_heads=key_heads,
-                linear_num_value_heads=value_heads, max_position_embeddings=seq_len, rms_norm_eps=eps,
-                vocab_size=vocab_size, tie_word_embeddings=shared, eos_token_id=7, attn_output_gate=True,
-                mlp_only_layers=[],
-                rope_parameters={"rope_type": "default", "rope_theta": 10000000, "partial_rotary_factor": rotary,
-                                 "mrope_interleaved": True, "mrope_section": [11, 11, 10]})
-    return tensors, dict(model_type="qwen3_5", text_config=text, tie_word_embeddings=shared)
+    text = {"model_type": "qwen3_5_text", "hidden_size": dim, "intermediate_size": hidden_dim, "num_hidden_layers": n_layers,
+                "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim, "hidden_act": "silu",
+                "layer_types": kinds, "full_attention_interval": every, "linear_conv_kernel_dim": conv,
+                "linear_key_head_dim": key_dim, "linear_value_head_dim": value_dim, "linear_num_key_heads": key_heads,
+                "linear_num_value_heads": value_heads, "max_position_embeddings": seq_len, "rms_norm_eps": eps,
+                "vocab_size": vocab_size, "tie_word_embeddings": shared, "eos_token_id": 7, "attn_output_gate": True,
+                "mlp_only_layers": [],
+                "rope_parameters": {"rope_type": "default", "rope_theta": 10000000, "partial_rotary_factor": rotary,
+                                 "mrope_interleaved": True, "mrope_section": [11, 11, 10]}}
+    return tensors, {"model_type": "qwen3_5", "text_config": text, "tie_word_embeddings": shared}
 
 
 # T237: a model folded into a rotated basis (tests/unit/test_rotated.py, tests/make/make_qwen35.py)
@@ -240,14 +240,14 @@ def lfm2_model(dim=32, block_ff_dim=96, kinds="ccaccaca", n_heads=4, n_kv_heads=
         tensors[p + "feed_forward.w2.weight"] = normal(dim, hidden_dim)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="lfm2", architectures=["Lfm2ForCausalLM"], hidden_size=dim, block_dim=dim, conv_dim=dim,
-                  block_ff_dim=block_ff_dim, intermediate_size=block_ff_dim, block_auto_adjust_ff_dim=adjust,
-                  block_ffn_dim_multiplier=1.0, block_multiple_of=multiple, num_hidden_layers=len(kinds),
-                  num_attention_heads=n_heads, num_heads=n_heads, num_key_value_heads=n_kv_heads,
-                  layer_types=["conv" if kind == "c" else "full_attention" for kind in kinds], conv_L_cache=taps,
-                  conv_bias=False, norm_eps=eps, block_norm_eps=eps, max_position_embeddings=seq_len, vocab_size=vocab_size,
-                  bos_token_id=1, eos_token_id=7, pad_token_id=0, tie_embedding=shared, use_pos_enc=True,
-                  rope_parameters={"rope_theta": 1000000.0, "rope_type": "default"})
+    config = {"model_type": "lfm2", "architectures": ["Lfm2ForCausalLM"], "hidden_size": dim, "block_dim": dim, "conv_dim": dim,
+                  "block_ff_dim": block_ff_dim, "intermediate_size": block_ff_dim, "block_auto_adjust_ff_dim": adjust,
+                  "block_ffn_dim_multiplier": 1.0, "block_multiple_of": multiple, "num_hidden_layers": len(kinds),
+                  "num_attention_heads": n_heads, "num_heads": n_heads, "num_key_value_heads": n_kv_heads,
+                  "layer_types": ["conv" if kind == "c" else "full_attention" for kind in kinds], "conv_L_cache": taps,
+                  "conv_bias": False, "norm_eps": eps, "block_norm_eps": eps, "max_position_embeddings": seq_len, "vocab_size": vocab_size,
+                  "bos_token_id": 1, "eos_token_id": 7, "pad_token_id": 0, "tie_embedding": shared, "use_pos_enc": True,
+                  "rope_parameters": {"rope_theta": 1000000.0, "rope_type": "default"}}
     return tensors, config
 
 
@@ -284,12 +284,12 @@ def gemma3_model(dim=32, hidden_dim=64, kinds="sslssl", n_heads=4, n_kv_heads=1,
         tensors[p + "mlp.down_proj.weight"] = normal(dim, hidden_dim)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="gemma3_text", architectures=["Gemma3ForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=len(kinds), num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim,
-                  hidden_activation="gelu_pytorch_tanh", query_pre_attn_scalar=head_dim, sliding_window=window,
-                  max_position_embeddings=seq_len, rms_norm_eps=eps, vocab_size=vocab_size, attention_bias=False,
-                  attn_logit_softcapping=None, final_logit_softcapping=None, use_bidirectional_attention=False,
-                  bos_token_id=2, eos_token_id=7, pad_token_id=0, rope_scaling=None)
+    config = {"model_type": "gemma3_text", "architectures": ["Gemma3ForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": len(kinds), "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim,
+                  "hidden_activation": "gelu_pytorch_tanh", "query_pre_attn_scalar": head_dim, "sliding_window": window,
+                  "max_position_embeddings": seq_len, "rms_norm_eps": eps, "vocab_size": vocab_size, "attention_bias": False,
+                  "attn_logit_softcapping": None, "final_logit_softcapping": None, "use_bidirectional_attention": False,
+                  "bos_token_id": 2, "eos_token_id": 7, "pad_token_id": 0, "rope_scaling": None}
     if not shared:
         config["tie_word_embeddings"] = False
     if listed:
@@ -355,13 +355,13 @@ def gemma2_model(dim=32, hidden_dim=64, kinds="slslsl", n_heads=4, n_kv_heads=2,
         tensors[p + "mlp.down_proj.weight"] = normal(dim, hidden_dim)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="gemma2", architectures=["Gemma2ForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=len(kinds), num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim,
-                  hidden_act="gelu_pytorch_tanh", hidden_activation="gelu_pytorch_tanh",
-                  query_pre_attn_scalar=scalar or head_dim, sliding_window=window, max_position_embeddings=seq_len,
-                  rms_norm_eps=eps, vocab_size=vocab_size, attention_bias=False, attn_logit_softcapping=scores_cap,
-                  final_logit_softcapping=logits_cap, rope_theta=theta, bos_token_id=2, eos_token_id=1, pad_token_id=0,
-                  cache_implementation="hybrid", tie_word_embeddings=shared)
+    config = {"model_type": "gemma2", "architectures": ["Gemma2ForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": len(kinds), "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim,
+                  "hidden_act": "gelu_pytorch_tanh", "hidden_activation": "gelu_pytorch_tanh",
+                  "query_pre_attn_scalar": scalar or head_dim, "sliding_window": window, "max_position_embeddings": seq_len,
+                  "rms_norm_eps": eps, "vocab_size": vocab_size, "attention_bias": False, "attn_logit_softcapping": scores_cap,
+                  "final_logit_softcapping": logits_cap, "rope_theta": theta, "bos_token_id": 2, "eos_token_id": 1, "pad_token_id": 0,
+                  "cache_implementation": "hybrid", "tie_word_embeddings": shared}
     if listed:
         config["layer_types"] = ["sliding_attention" if kind == "s" else "full_attention" for kind in kinds]
     else:
@@ -394,14 +394,14 @@ def spark_model(dim=32, hidden_dim=64, kinds="sssl", n_heads=4, n_kv_heads=2, he
         tensors[p + "mlp.down_proj.weight"] = normal(dim, hidden_dim)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="spark2_5", architectures=["Spark2_5ForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=len(kinds), num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim,
-                  hidden_act="gelu", headwise_attn_output_gate=True, gate_attn_act_mode="sigmoid", sliding_window=window,
-                  layer_types=["sliding_attention" if kind == "s" else "full_attention" for kind in kinds],
-                  max_position_embeddings=seq_len, rms_norm_eps=eps, vocab_size=vocab_size, attention_bias=False,
-                  mlp_bias=False, tie_word_embeddings=shared, bos_token_id=0, eos_token_id=1, pad_token_id=2,
-                  rope_parameters={"full_attention": {"partial_rotary_factor": part, "rope_theta": theta},
-                                   "sliding_attention": {"partial_rotary_factor": local_part, "rope_theta": local_theta}})
+    config = {"model_type": "spark2_5", "architectures": ["Spark2_5ForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": len(kinds), "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim,
+                  "hidden_act": "gelu", "headwise_attn_output_gate": True, "gate_attn_act_mode": "sigmoid", "sliding_window": window,
+                  "layer_types": ["sliding_attention" if kind == "s" else "full_attention" for kind in kinds],
+                  "max_position_embeddings": seq_len, "rms_norm_eps": eps, "vocab_size": vocab_size, "attention_bias": False,
+                  "mlp_bias": False, "tie_word_embeddings": shared, "bos_token_id": 0, "eos_token_id": 1, "pad_token_id": 2,
+                  "rope_parameters": {"full_attention": {"partial_rotary_factor": part, "rope_theta": theta},
+                                   "sliding_attention": {"partial_rotary_factor": local_part, "rope_theta": local_theta}}}
     return tensors, config
 
 
@@ -433,12 +433,12 @@ def plamo3_model(dim=32, hidden_dim=64, layers=4, pattern=4, n_heads=4, n_kv_hea
     if not shared:
         rows = (vocab_size + 15) // 16 * 16 if padded else vocab_size
         tensors["lm_head.weight"] = normal(rows, dim)
-    config = dict(model_type="plamo3", architectures=["Plamo3ForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=layers, num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim,
-                  window_size=window, sliding_window_pattern=pattern, max_position_embeddings=seq_len, rms_norm_eps=eps,
-                  vocab_size=vocab_size, tie_word_embeddings=shared, bos_token_id=1, eos_token_id=1, pad_token_id=3,
-                  rope_theta=theta, rope_local_theta=local_theta, rope_scaling_factor=factor, scale_embedding=False,
-                  linear_type="normal", image_feature_size=None, image_token_id=None, image_proj_type="linear")
+    config = {"model_type": "plamo3", "architectures": ["Plamo3ForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": layers, "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim,
+                  "window_size": window, "sliding_window_pattern": pattern, "max_position_embeddings": seq_len, "rms_norm_eps": eps,
+                  "vocab_size": vocab_size, "tie_word_embeddings": shared, "bos_token_id": 1, "eos_token_id": 1, "pad_token_id": 3,
+                  "rope_theta": theta, "rope_local_theta": local_theta, "rope_scaling_factor": factor, "scale_embedding": False,
+                  "linear_type": "normal", "image_feature_size": None, "image_token_id": None, "image_proj_type": "linear"}
     if factor != 1:
         config["initial_context_length"] = original
     return tensors, config
@@ -468,11 +468,11 @@ def phi3_model(dim=64, hidden_dim=96, layers=2, n_heads=4, n_kv_heads=2, vocab_s
         tensors[p + "mlp.down_proj.weight"] = normal(dim, hidden_dim)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="phi3", architectures=["Phi3ForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=layers, num_attention_heads=n_heads, num_key_value_heads=n_kv_heads,
-                  hidden_act="silu", max_position_embeddings=seq_len, rms_norm_eps=eps, rope_theta=theta,
-                  rope_scaling=scaling, sliding_window=window, vocab_size=vocab_size, tie_word_embeddings=shared,
-                  attention_bias=False, bos_token_id=1, eos_token_id=2, pad_token_id=2)
+    config = {"model_type": "phi3", "architectures": ["Phi3ForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": layers, "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads,
+                  "hidden_act": "silu", "max_position_embeddings": seq_len, "rms_norm_eps": eps, "rope_theta": theta,
+                  "rope_scaling": scaling, "sliding_window": window, "vocab_size": vocab_size, "tie_word_embeddings": shared,
+                  "attention_bias": False, "bos_token_id": 1, "eos_token_id": 2, "pad_token_id": 2}
     if rotary != 1.0:
         config["partial_rotary_factor"] = rotary
     if original is not None:
@@ -528,12 +528,12 @@ def bitnet_model(dim=128, hidden_dim=256, layers=2, n_heads=4, n_kv_heads=2, hea
             tensors[p + name + ".weight"] = bitnet_pack(values)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    config = dict(model_type="bitnet", architectures=["BitNetForCausalLM"], hidden_size=dim, intermediate_size=hidden_dim,
-                  num_hidden_layers=layers, num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim,
-                  hidden_act="relu2", max_position_embeddings=seq_len, rms_norm_eps=eps, rope_theta=theta,
-                  vocab_size=vocab_size, tie_word_embeddings=shared, bos_token_id=0, eos_token_id=1,
-                  quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear",
-                                       "quantization_mode": "offline"})
+    config = {"model_type": "bitnet", "architectures": ["BitNetForCausalLM"], "hidden_size": dim, "intermediate_size": hidden_dim,
+                  "num_hidden_layers": layers, "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim,
+                  "hidden_act": "relu2", "max_position_embeddings": seq_len, "rms_norm_eps": eps, "rope_theta": theta,
+                  "vocab_size": vocab_size, "tie_word_embeddings": shared, "bos_token_id": 0, "eos_token_id": 1,
+                  "quantization_config": {"quant_method": "bitnet", "linear_class": "autobitlinear",
+                                       "quantization_mode": "offline"}}
     return tensors, codes, config
 
 
@@ -579,19 +579,19 @@ def gemma4_model(dim=32, hidden_dim=64, kinds="sslssl", n_heads=4, n_kv_heads=1,
         tensors[p + "layer_scalar"] = (0.5 + rng.random(1)).astype(np.float32)
     if not shared:
         tensors["lm_head.weight"] = normal(vocab_size, dim)
-    text = dict(model_type="gemma4_text", hidden_size=dim, intermediate_size=hidden_dim, num_hidden_layers=len(kinds),
-                num_attention_heads=n_heads, num_key_value_heads=n_kv_heads, head_dim=head_dim, global_head_dim=wide_head,
-                hidden_activation="gelu_pytorch_tanh", sliding_window=window, max_position_embeddings=seq_len,
-                rms_norm_eps=eps, vocab_size=vocab_size, vocab_size_per_layer_input=vocab_size, attention_bias=False,
-                final_logit_softcapping=softcap, use_bidirectional_attention=None, attention_k_eq_v=False,
-                enable_moe_block=False, num_global_key_value_heads=None, num_kv_shared_layers=sharing,
-                hidden_size_per_layer_input=per_layer, use_double_wide_mlp=double, tie_word_embeddings=shared,
-                bos_token_id=2, eos_token_id=1, pad_token_id=0,
-                layer_types=["sliding_attention" if kind == "s" else "full_attention" for kind in kinds],
-                rope_parameters={"full_attention": {"rope_type": "proportional", "partial_rotary_factor": proportion,
+    text = {"model_type": "gemma4_text", "hidden_size": dim, "intermediate_size": hidden_dim, "num_hidden_layers": len(kinds),
+                "num_attention_heads": n_heads, "num_key_value_heads": n_kv_heads, "head_dim": head_dim, "global_head_dim": wide_head,
+                "hidden_activation": "gelu_pytorch_tanh", "sliding_window": window, "max_position_embeddings": seq_len,
+                "rms_norm_eps": eps, "vocab_size": vocab_size, "vocab_size_per_layer_input": vocab_size, "attention_bias": False,
+                "final_logit_softcapping": softcap, "use_bidirectional_attention": None, "attention_k_eq_v": False,
+                "enable_moe_block": False, "num_global_key_value_heads": None, "num_kv_shared_layers": sharing,
+                "hidden_size_per_layer_input": per_layer, "use_double_wide_mlp": double, "tie_word_embeddings": shared,
+                "bos_token_id": 2, "eos_token_id": 1, "pad_token_id": 0,
+                "layer_types": ["sliding_attention" if kind == "s" else "full_attention" for kind in kinds],
+                "rope_parameters": {"full_attention": {"rope_type": "proportional", "partial_rotary_factor": proportion,
                                                     "rope_theta": theta},
-                                 "sliding_attention": {"rope_type": "default", "rope_theta": local_theta}})
-    config = dict(model_type="gemma4", architectures=["Gemma4ForConditionalGeneration"], text_config=text) if whole else text
+                                 "sliding_attention": {"rope_type": "default", "rope_theta": local_theta}}}
+    config = {"model_type": "gemma4", "architectures": ["Gemma4ForConditionalGeneration"], "text_config": text} if whole else text
     return tensors, config
 
 
@@ -718,9 +718,9 @@ def settings_of(header):
     """synthetic_weights()'s configuration of a Llama with this header, whose heads fill dim."""
     dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len = header
     head_size = dim // n_heads
-    return dict(dim=dim, hidden_dim=hidden_dim, n_layers=n_layers, n_heads=n_heads, n_kv_heads=n_kv_heads,
-                vocab_size=abs(vocab_size), seq_len=seq_len, head_size=head_size, q_dim=n_heads * head_size,
-                kv_dim=n_kv_heads * head_size, shared=vocab_size > 0)
+    return {"dim": dim, "hidden_dim": hidden_dim, "n_layers": n_layers, "n_heads": n_heads, "n_kv_heads": n_kv_heads,
+                "vocab_size": abs(vocab_size), "seq_len": seq_len, "head_size": head_size, "q_dim": n_heads * head_size,
+                "kv_dim": n_kv_heads * head_size, "shared": vocab_size > 0}
 
 
 def pack_checkpoint(config, weights):

@@ -162,7 +162,7 @@ if __name__ == "__main__":
     tokenizer = made_up.pack_tokenizer(made_up.tiny_vocab(320))
     for index, (name, header, form, options) in enumerate(cases(L)):
         checkpoint = made_up.checkpoint(header, form, "float32", tensor=made_up.uniform(6 + index))
-        external = External(len(checkpoint), lambda offset, length: checkpoint[offset:offset + length])
+        external = External(len(checkpoint), lambda offset, length, cp=checkpoint: cp[offset:offset + length])
         try:
             L.Llama(None, b"", dtype="float32", backend=external, **form, **options)
         except Handed:
@@ -171,12 +171,12 @@ if __name__ == "__main__":
         derived = {}
         for table, value in plan["derived"].items():
             derived[table] = f"{index}.{table}"
-            open(os.path.join(folder, derived[table]), "wb").write(bytes(value))
+            Path(folder, derived[table]).write_bytes(bytes(value))
         plan["derived"] = derived
         model = L.Llama(checkpoint, tokenizer, dtype="float32", **form, **options)
         logits = np.stack([model.forward(token, pos) for pos, token in enumerate(TOKENS)]).astype(np.float32)
-        open(os.path.join(folder, f"{index}.bin"), "wb").write(checkpoint)
-        open(os.path.join(folder, f"{index}.logits"), "wb").write(logits.tobytes())
+        Path(folder, f"{index}.bin").write_bytes(checkpoint)
+        Path(folder, f"{index}.logits").write_bytes(logits.tobytes())
         said.append({"name": name, "plan": plan, "tokens": TOKENS, "checkpoint": f"{index}.bin", "logits": f"{index}.logits",
                      "facts": {"layer_norm": model.layer_norm, "gated_ffn": model.gated_ffn,
                                "activation": L.layout_of(form.get("arch", "llama")).activation,

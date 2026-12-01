@@ -10,6 +10,7 @@
 # converter's readers, are the model's weights.
 import json
 import os
+from pathlib import Path
 import sys
 
 import numpy as np
@@ -35,7 +36,7 @@ def turns(stacks, start=0):
 
 def cases():
     saluki = {**turns(STACKS), "token_embedding_table": "IQ1_M", "wcls": "IQ3_S"}
-    llama = {name: 3 for name in ("wq", "wk", "wv", "wo", "w1", "w2", "w3")}
+    llama = dict.fromkeys(("wq", "wk", "wv", "wo", "w1", "w2", "w3"), 3)
     return [
         # (the form, what Llama takes besides, whether every matrix is blocks: then the rounded reference is the engine's)
         ("a Saluki in small: ten types by the layer, tiled", SALUKI, {**QWEN35, "kinds": saluki, "tiled": True}, {"rotary": 16}, True),
@@ -83,7 +84,7 @@ if __name__ == "__main__":
     tokens = [5, 17, 3, 250, 9, 9, 41, 2, 300, 77, 1, 12]
     for index, (name, header, form, options, whole) in enumerate(cases()):
         checkpoint = made_up.checkpoint(header, form, "int8", tensor=made_up.uniform(11 + index), blocks=made_up.drawn_blocks(3 + index))
-        external = External(len(checkpoint), lambda offset, length: checkpoint[offset:offset + length])
+        external = External(len(checkpoint), lambda offset, length, cp=checkpoint: cp[offset:offset + length])
         try:
             L.Llama(None, b"", dtype="int8", backend=external, **form, **options)
         except Handed:
@@ -92,7 +93,7 @@ if __name__ == "__main__":
         derived = {}
         for table, value in plan["derived"].items():
             derived[table] = f"{index}.{table}"
-            open(os.path.join(folder, derived[table]), "wb").write(bytes(value))
+            Path(folder, derived[table]).write_bytes(bytes(value))
         plan["derived"] = derived
         answers = {}
         for answer in ("floats", "rounded"):
@@ -104,8 +105,8 @@ if __name__ == "__main__":
                         setattr(model, "wcls" if row == "token_embedding_table" else row, Rounded(getattr(model, "wcls" if row == "token_embedding_table" else row), blocks))
             logits = np.stack([model.forward(token, pos) for pos, token in enumerate(tokens)]).astype(np.float32)
             answers[answer] = f"{index}.{answer}"
-            open(os.path.join(folder, answers[answer]), "wb").write(logits.tobytes())
-        open(os.path.join(folder, f"{index}.bin"), "wb").write(checkpoint)
+            Path(folder, answers[answer]).write_bytes(logits.tobytes())
+        Path(folder, f"{index}.bin").write_bytes(checkpoint)
         said.append({"name": name, "plan": plan, "tokens": tokens, "checkpoint": f"{index}.bin", "logits": answers, "whole": whole,
                      "header": header, "form": {key: value for key, value in form.items()}, "weights": L.dtype_weights(header, "int8", form)})
     print(json.dumps(said))

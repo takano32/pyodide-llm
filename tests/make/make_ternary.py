@@ -36,8 +36,8 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import basis, files, qwen35_model, qwen3, synthetic_weights  # noqa: E402
-import llama2_convert  # noqa: E402
+from made_up import basis, files, qwen35_model, qwen3, synthetic_weights
+import llama2_convert
 
 VOCAB = 384
 

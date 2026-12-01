@@ -23,13 +23,13 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import files, gemma3_model  # noqa: E402
+from made_up import files, gemma3_model
 
 VOCAB = 320
-SHAPES = {"small": dict(dim=64, hidden_dim=128, kinds="ssssslssssslsl", n_heads=4, n_kv_heads=1, head_dim=32, window=48, seq_len=1024),
-          "own": dict(dim=96, hidden_dim=160, kinds="sslssl", n_heads=4, n_kv_heads=4, head_dim=24, window=5, seq_len=1024,
-                      shared=False),
-          "long": dict(dim=128, hidden_dim=256, kinds="sslsslss", n_heads=8, n_kv_heads=2, head_dim=32, window=300, seq_len=4096)}
+SHAPES = {"small": {"dim": 64, "hidden_dim": 128, "kinds": "ssssslssssslsl", "n_heads": 4, "n_kv_heads": 1, "head_dim": 32, "window": 48, "seq_len": 1024},
+          "own": {"dim": 96, "hidden_dim": 160, "kinds": "sslssl", "n_heads": 4, "n_kv_heads": 4, "head_dim": 24, "window": 5, "seq_len": 1024,
+                      "shared": False},
+          "long": {"dim": 128, "hidden_dim": 256, "kinds": "sslsslss", "n_heads": 8, "n_kv_heads": 2, "head_dim": 32, "window": 300, "seq_len": 4096}}
 
 
 def main():

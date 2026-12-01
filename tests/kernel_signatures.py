@@ -21,6 +21,7 @@ KNOWN holds the differences there are today, each with why it is left: a known o
 out of KNOWN), so the list does not outlive what it says."""
 import ctypes
 import os
+from pathlib import Path
 import re
 import sys
 
@@ -95,10 +96,10 @@ def shown(argtypes, restype):
 def python_module_source():
     """The AssemblyScript source of the module Python loads: the Makefile's rule for simdkernel.so says which script
     builds it, and that script's side_module() which source (no folder of the tree is written here)."""
-    rule = re.search(r"^\S*simdkernel\.so:.*\n\t\S*python3? (\S+\.py)", open(os.path.join(HERE, "Makefile"), encoding="utf-8").read(), re.M)
+    rule = re.search(r"^\S*simdkernel\.so:.*\n\t\S*python3? (\S+\.py)", Path(HERE, "Makefile").read_text(encoding="utf-8"), re.M)
     assert rule, "the Makefile has no rule that builds simdkernel.so with a Python script: where is Python's module built?"
     script = os.path.join(HERE, rule.group(1))
-    made = re.findall(r'side_module\(here / "([^"]+)", out / "simdkernel\.so"', open(script, encoding="utf-8").read())
+    made = re.findall(r'side_module\(here / "([^"]+)", out / "simdkernel\.so"', Path(script).read_text(encoding="utf-8"))
     assert len(made) == 1, f"{rule.group(1)} builds simdkernel.so {len(made)} times: which source is Python's?"
     return os.path.join(os.path.dirname(script), made[0])
 
@@ -109,7 +110,7 @@ DECLARED = re.compile(r"^export function (\w+)\s*\(([^)]*)\)\s*:\s*(\w+)", re.M)
 
 def declarations(source):
     """{export: ([argument types], return type)} of a source and the parts it exports from."""
-    text = open(source, encoding="utf-8").read()
+    text = Path(source).read_text(encoding="utf-8")
     found = {name: (params, returned) for name, params, returned in DECLARED.findall(text)}
     out = {}
     for name, (params, returned) in found.items():
@@ -141,7 +142,7 @@ def parsed(source, name, params):
 
 def compiled(path):
     """{export: ([wasm argument types], [wasm results])} of the functions a built module exports."""
-    wasm = open(path, "rb").read()
+    wasm = Path(path).read_bytes()
     at = 8
 
     def number():
@@ -237,7 +238,7 @@ def main():
         if len(python) != len(params):
             differs(name, "count", f"{len(python)} arguments in engine/kernels.py {shown(argtypes, restype)}, {len(params)} in the kernel ({', '.join(params)}): {returned}")
         else:
-            for at, (mine, theirs) in enumerate(zip(python, params), 1):
+            for at, (mine, theirs) in enumerate(zip(python, params, strict=False), 1):
                 if mine != theirs:
                     differs(name, f"argument {at}", f"argument {at} ({called[name][at - 1]}) is {mine} in engine/kernels.py and {theirs} in the kernel")
         if TYPES.get(returned) is not restype and not (returned == "void" and restype is None):
@@ -245,8 +246,10 @@ def main():
                 differs(name, "returns", f"the kernel returns {returned}, and engine/kernels.py reads nothing (restype None)")
             else:
                 differs(name, "returns", f"the kernel returns {returned}, and engine/kernels.py reads {NAMES.get(restype, repr(restype))}")
-    for gone in sorted(set(KNOWN) - known):
-        wrong.append(f"{gone[0]}: KNOWN says {gone[1]} differs ({KNOWN[gone]}), and it does not any more: take it out of KNOWN")
+    wrong.extend(
+        f"{gone[0]}: KNOWN says {gone[1]} differs ({KNOWN[gone]}), and it does not any more: take it out of KNOWN"
+        for gone in sorted(set(KNOWN) - known)
+    )
 
     built = built_folder(name="simdkernel.so", maybe=True)
     if os.path.exists(built):

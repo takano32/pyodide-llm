@@ -205,18 +205,18 @@ class Config:
 
 class GraniteConfig(Config):
     model_type = "granite"
-    defaults = dict(embedding_multiplier=1.0, residual_multiplier=1.0, logits_scaling=1.0, tie_word_embeddings=False)
+    defaults = {"embedding_multiplier": 1.0, "residual_multiplier": 1.0, "logits_scaling": 1.0, "tie_word_embeddings": False}
 
 
 class Qwen3_5TextConfig(Config):
     model_type = "qwen3_5_text"
-    defaults = dict(tie_word_embeddings=False, linear_conv_kernel_dim=4, rms_norm_eps=1e-6, hidden_act="silu",
-                    attn_output_gate=True, mlp_only_layers=[])
+    defaults = {"tie_word_embeddings": False, "linear_conv_kernel_dim": 4, "rms_norm_eps": 1e-6, "hidden_act": "silu",
+                    "attn_output_gate": True, "mlp_only_layers": []}
 
 
 class Lfm2Config(Config):
     model_type = "lfm2"
-    defaults = dict(tie_word_embeddings=True, conv_L_cache=3, norm_eps=1e-5, block_auto_adjust_ff_dim=True, conv_bias=False)
+    defaults = {"tie_word_embeddings": True, "conv_L_cache": 3, "norm_eps": 1e-5, "block_auto_adjust_ff_dim": True, "conv_bias": False}
 
     def __init__(self, **said):
         super().__init__(**said)
@@ -227,7 +227,7 @@ class Lfm2Config(Config):
 
 class Gemma3TextConfig(Config):
     model_type = "gemma3_text"
-    defaults = dict(tie_word_embeddings=True, hidden_activation="gelu_pytorch_tanh")
+    defaults = {"tie_word_embeddings": True, "hidden_activation": "gelu_pytorch_tanh"}
 
     def __init__(self, **said):
         super().__init__(**said)
@@ -253,8 +253,8 @@ class Gemma3Config(Config):
 class Gemma2Config(Config):
     """(T612) transformers' Gemma2Config: one sliding-attention layer of every two from the first where none are listed"""
     model_type = "gemma2"
-    defaults = dict(tie_word_embeddings=True, hidden_activation="gelu_pytorch_tanh", attn_logit_softcapping=50.0,
-                    final_logit_softcapping=30.0, query_pre_attn_scalar=256, sliding_window=4096, rope_theta=10000.0)
+    defaults = {"tie_word_embeddings": True, "hidden_activation": "gelu_pytorch_tanh", "attn_logit_softcapping": 50.0,
+                    "final_logit_softcapping": 30.0, "query_pre_attn_scalar": 256, "sliding_window": 4096, "rope_theta": 10000.0}
 
     def __init__(self, **said):
         said.pop("attn_implementation", None)
@@ -265,20 +265,20 @@ class Gemma2Config(Config):
 
 class Gemma4TextConfig(Config):
     model_type = "gemma4_text"
-    defaults = dict(tie_word_embeddings=True, hidden_activation="gelu_pytorch_tanh", final_logit_softcapping=None,
-                    num_kv_shared_layers=0, use_double_wide_mlp=False, hidden_size_per_layer_input=0, global_head_dim=512)
+    defaults = {"tie_word_embeddings": True, "hidden_activation": "gelu_pytorch_tanh", "final_logit_softcapping": None,
+                    "num_kv_shared_layers": 0, "use_double_wide_mlp": False, "hidden_size_per_layer_input": 0, "global_head_dim": 512}
 
 
 class Spark2_5Config(Config):
     """(T342) what reference_spark.py has of the model's own code, configuration_spark.py"""
     model_type = "spark2_5"
-    defaults = dict(tie_word_embeddings=True, hidden_act="gelu", headwise_attn_output_gate=True, gate_attn_act_mode="sigmoid")
+    defaults = {"tie_word_embeddings": True, "hidden_act": "gelu", "headwise_attn_output_gate": True, "gate_attn_act_mode": "sigmoid"}
 
 
 class Plamo3Config(Config):
     """(T649.2) what reference_plamo3.py has of the model's own code, modeling_plamo.py's Plamo3Config"""
     model_type = "plamo3"
-    defaults = dict(tie_word_embeddings=False, scale_embedding=False, linear_type="normal")
+    defaults = {"tie_word_embeddings": False, "scale_embedding": False, "linear_type": "normal"}
 
 
 class Gemma4Model(Model):

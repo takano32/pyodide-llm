@@ -61,7 +61,7 @@ def cut(line, unit=MiB):
     connections take a MiB each in turn: the first part's 8 MiB take 48 delays."""
     rate = 8 * MiB / (48 * line["delay"] / 1000) if line.get("delay") else float("inf")
     fast = rate >= 4e6 and line.get("deviceMemory", 8) > 4
-    return dict(first=8 * unit, ahead=12 if "held" in line else 6, rest=(16 if fast else 8) * unit)
+    return {"first": 8 * unit, "ahead": 12 if "held" in line else 6, "rest": (16 if fast else 8) * unit}
 
 
 class Hub:
@@ -266,7 +266,7 @@ def direct(whole, hf, candidates, **making):
             (header, base), tensors = heads[0], [files[0][heads[0][1]:]]
         else:
             header, lengths = joined_shards([head[0] for head in heads])
-            base, tensors = 0, [file[head[1]:head[1] + int(length)] for file, head, length in zip(files, heads, lengths)]
+            base, tensors = 0, [file[head[1]:head[1] + int(length)] for file, head, length in zip(files, heads, lengths, strict=False)]
     tokenizer_config = (whole(place, "tokenizer_config.json") or b"").decode()
     try:
         templated = bool(json.loads(tokenizer_config).get("chat_template"))

@@ -28,7 +28,6 @@
 import gc
 import importlib
 import json
-import math
 import shutil
 import sys
 import time
@@ -40,9 +39,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, gelu, rope_frequencies, silu  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, gelu, rope_frequencies, silu
+from conducting import Directory
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        kept_logits, line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown,
                        within)
 
@@ -122,12 +121,12 @@ HELD = States({"sliding": ("keys of the sliding layers", "values of the sliding 
 # --------------------------------------------------------------------------------------------- made-up models
 # s: a sliding-attention layer, l: one that attends every position
 MADE_UP = {
-    "the 1.7B's order in small": dict(kinds="ssslssslsssl"),
-    "a classifier of its own, a window of 5": dict(kinds="sslssl", tie_word_embeddings=False, sliding_window=5),
-    "keys for every head, heads wider than the stream": dict(kinds="sssl", num_key_value_heads=4, head_dim=16),
-    "half of a head turned, another epsilon, other bases": dict(kinds="lsslss", part=0.5, rms_norm_eps=1e-5, theta=5000.0,
-                                                               local_theta=300.0),
-    "no sliding layer at all": dict(kinds="llll"),
+    "the 1.7B's order in small": {"kinds": "ssslssslsssl"},
+    "a classifier of its own, a window of 5": {"kinds": "sslssl", "tie_word_embeddings": False, "sliding_window": 5},
+    "keys for every head, heads wider than the stream": {"kinds": "sssl", "num_key_value_heads": 4, "head_dim": 16},
+    "half of a head turned, another epsilon, other bases": {"kinds": "lsslss", "part": 0.5, "rms_norm_eps": 1e-5, "theta": 5000.0,
+                                                               "local_theta": 300.0},
+    "no sliding layer at all": {"kinds": "llll"},
 }
 
 
@@ -139,7 +138,7 @@ def made_up(name, settings, positions=80, directory=None):
     settings = dict(settings)
     kinds = settings.pop("kinds")
     theta, local_theta, part = settings.pop("theta", 5000000.0), settings.pop("local_theta", 10000.0), settings.pop("part", 0.25)
-    said = dict(num_key_value_heads=2, head_dim=8, sliding_window=8, rms_norm_eps=1e-6, tie_word_embeddings=True)
+    said = {"num_key_value_heads": 2, "head_dim": 8, "sliding_window": 8, "rms_norm_eps": 1e-6, "tie_word_embeddings": True}
     said.update(settings)
     config = Config(vocab_size=320, hidden_size=32, intermediate_size=64, num_hidden_layers=len(kinds), num_attention_heads=4,
                     max_position_embeddings=256, bos_token_id=0, eos_token_id=1, pad_token_id=2, hidden_act="gelu",
@@ -356,7 +355,7 @@ def base(which, value):
         else:
             angles = np.arange(llama.seq_len)[:, None] * rope_frequencies(llama.rotary, value)
             tables = [np.zeros((llama.seq_len, llama.head_size // 2), dtype=np.float32) for _ in range(2)]
-            for table, turn in zip(tables, (np.cos, np.sin)):
+            for table, turn in zip(tables, (np.cos, np.sin), strict=False):
                 table[:, :llama.rotary // 2] = turn(angles)
             llama.freq_cis_real, llama.freq_cis_imag = tables
         return llama

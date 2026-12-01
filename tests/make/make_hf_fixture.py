@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1].parent
 from tree import python_folder
 sys.path.insert(0, python_folder(ROOT))
-from made_up import hugging_face, safetensors_file, settings_of, tensors_of  # noqa: E402
+from made_up import hugging_face, safetensors_file, settings_of, tensors_of
 
 
 def varint(value):
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     # (T401: a chat template, as a published model has, which writes the prompt as it is: the converter reads it by
     # jinja2 in the browser (the worker asks Pyodide for the package), and the text is the one without a template)
     (out / "tokenizer_config.json").write_text(json.dumps({"chat_template": "{% for message in messages %}{{ message['content'] }}{% endfor %}"}))
-    (out / "settings.json").write_text(json.dumps(dict(
-        name="stories260K from Hugging Face files", conversion=dict(dtype="float32"), options=dict(stop_tokens=[1]),
-        generation=dict(steps=256, temperature=0.0), prompt="Once upon a time")))
+    (out / "settings.json").write_text(json.dumps({
+        "name": "stories260K from Hugging Face files", "conversion": {"dtype": "float32"}, "options": {"stop_tokens": [1]},
+        "generation": {"steps": 256, "temperature": 0.0}, "prompt": "Once upon a time"}))
     print(f"{out}: {', '.join(sorted(p.name for p in out.iterdir()))}")

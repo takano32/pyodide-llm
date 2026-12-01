@@ -53,10 +53,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import llama2_convert  # noqa: E402
-from llm import Llama  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama
+from conducting import Directory
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        kept_logits, line_of, logits_failed, logits_said, long_failed, long_ids, made_up_engine,
                        option, options_shown)
 
@@ -140,21 +139,21 @@ def long_check(directory, tokenizer, llama, line):
 
 # --------------------------------------------------------------------------------------------- made-up models
 MADE_UP = {
-    "three value heads a key head": dict(linear_num_key_heads=2, linear_num_value_heads=6, linear_key_head_dim=8,
-                                         linear_value_head_dim=12, num_hidden_layers=8),
-    "one value head a key head, tied": dict(linear_num_key_heads=4, linear_num_value_heads=4, linear_key_head_dim=8,
-                                            linear_value_head_dim=8, num_hidden_layers=6, tie_word_embeddings=True,
-                                            full_attention_interval=3),
-    "every second layer, whole heads turn": dict(linear_num_key_heads=1, linear_num_value_heads=2, linear_key_head_dim=16,
-                                                  linear_value_head_dim=4, num_hidden_layers=4, full_attention_interval=2,
-                                                  partial_rotary_factor=1.0, linear_conv_kernel_dim=3),
+    "three value heads a key head": {"linear_num_key_heads": 2, "linear_num_value_heads": 6, "linear_key_head_dim": 8,
+                                         "linear_value_head_dim": 12, "num_hidden_layers": 8},
+    "one value head a key head, tied": {"linear_num_key_heads": 4, "linear_num_value_heads": 4, "linear_key_head_dim": 8,
+                                            "linear_value_head_dim": 8, "num_hidden_layers": 6, "tie_word_embeddings": True,
+                                            "full_attention_interval": 3},
+    "every second layer, whole heads turn": {"linear_num_key_heads": 1, "linear_num_value_heads": 2, "linear_key_head_dim": 16,
+                                                  "linear_value_head_dim": 4, "num_hidden_layers": 4, "full_attention_interval": 2,
+                                                  "partial_rotary_factor": 1.0, "linear_conv_kernel_dim": 3},
     # (the review) heads of 256 with RoPE over 64 of them, as every real Qwen3.5 has (the others' heads are 16): the
     # rotated count and its interleaving on heads that wide, the attention kernels' scale of 1/16. Eight layers, two of them
     # full: the converter takes a stacked kind of exactly one layer for a tensor of its own (a 1-layer Llama has no better
     # luck: "(32,), not (1, 32)"), which no real model has
-    "heads of 256, a quarter turned": dict(linear_num_key_heads=2, linear_num_value_heads=4, linear_key_head_dim=32,
-                                           linear_value_head_dim=32, num_hidden_layers=8, head_dim=256, num_attention_heads=2,
-                                           num_key_value_heads=1, intermediate_size=64),
+    "heads of 256, a quarter turned": {"linear_num_key_heads": 2, "linear_num_value_heads": 4, "linear_key_head_dim": 32,
+                                           "linear_value_head_dim": 32, "num_hidden_layers": 8, "head_dim": 256, "num_attention_heads": 2,
+                                           "num_key_value_heads": 1, "intermediate_size": 64},
 }
 
 
@@ -166,7 +165,7 @@ def made_up(name, settings, positions=80):
     settings = dict(settings)
     every, layers = settings.pop("full_attention_interval", 4), settings["num_hidden_layers"]
     rotary = settings.pop("partial_rotary_factor", 0.25)
-    shape = dict(intermediate_size=64, num_attention_heads=4, num_key_value_heads=2, head_dim=16)
+    shape = {"intermediate_size": 64, "num_attention_heads": 4, "num_key_value_heads": 2, "head_dim": 16}
     shape.update({key: settings.pop(key) for key in tuple(shape) if key in settings})
     config = Qwen3_5TextConfig(
         vocab_size=320, hidden_size=32, **shape,
@@ -225,8 +224,8 @@ def made_up(name, settings, positions=80):
 # test_qwen35.py's (made_up.qwen35_model() with these settings, under the names transformers' Qwen3_5ForCausalLM
 # reads), and the tokens are its TOKENS: the test makes the same tensors of the same seed and reads the settings and
 # the tokens from the fixture.
-FIXTURE = {"small": dict(), "three value heads a key head": dict(key_heads=1, value_heads=3, key_dim=4, value_dim=10,
-                                                                  shared=False)}
+FIXTURE = {"small": {}, "three value heads a key head": {"key_heads": 1, "value_heads": 3, "key_dim": 4, "value_dim": 10,
+                                                                  "shared": False}}
 FIXTURE_TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]
 
 
@@ -396,7 +395,8 @@ def pinned(data, spare=3 << 29):
     import ctypes
     import resource
 
-    available = next(int(line.split()[1]) for line in open("/proc/meminfo") if line.startswith("MemAvailable:")) * 1024
+    with open("/proc/meminfo", encoding="utf-8") as meminfo:
+        available = next(int(line.split()[1]) for line in meminfo if line.startswith("MemAvailable:")) * 1024
     page = os.sysconf("SC_PAGE_SIZE")
     length = min(len(data), max(0, available - spare)) // page * page
     first = (len(data) - length + page - 1) // page * page
@@ -583,7 +583,7 @@ def large(directory, positions, name, source, text_file, minutes, first=0):
             logits -= logits.max()
             mine.append(-(logits[row[pos + 1]] - math.log(np.exp(logits).sum())))
         reference = nll["first"][:len(mine)]
-        furthest = max(abs(a - b) for a, b in zip(mine, reference))
+        furthest = max(abs(a - b) for a, b in zip(mine, reference, strict=False))
         ours_value, theirs_value = (math.exp(sum(values) / len(values)) for values in (mine, reference))
         say(f"large: perplexity of the first {len(mine)} tokens of {Path(text_file).name}: transformers on the float32 "
             f"original {theirs_value:.3f}, the engine (NumPy, float32) on {'the GGUF' if source == 'gguf' else 'the safetensors'} "

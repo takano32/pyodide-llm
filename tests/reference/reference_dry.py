@@ -32,9 +32,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE / "reference_standin"), str(HERE)]
-from tree import python_folder  # noqa: E402
+from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
-import fetching  # noqa: E402
+import fetching
 
 
 def no_network(url, target, tries=3, timeout=60, optional=False):
@@ -47,19 +47,19 @@ def no_network(url, target, tries=3, timeout=60, optional=False):
 
 
 fetching.download = no_network  # (before the tools take the name)
-import made_up  # noqa: E402
-import reference  # noqa: E402
-import reference_bitnet  # noqa: E402
-import reference_gemma2  # noqa: E402
-import reference_gemma3  # noqa: E402
-import reference_gemma4  # noqa: E402
-import reference_phi3  # noqa: E402
-import reference_lfm2  # noqa: E402
-import reference_llama  # noqa: E402
-import reference_plamo3  # noqa: E402
-import reference_qwen35  # noqa: E402
-import reference_spark  # noqa: E402
-import transformers  # noqa: E402  (the stand-in)
+import made_up
+import reference
+import reference_bitnet
+import reference_gemma2
+import reference_gemma3
+import reference_gemma4
+import reference_phi3
+import reference_lfm2
+import reference_llama
+import reference_plamo3
+import reference_qwen35
+import reference_spark
+import transformers
 
 VOCAB, CONTEXT = 800, 512  # (the LFM2's fault "the state not cleared" runs tokens 500 to 700)
 WEAK = 7  # the weak faults of a Granite whose q is multiplied (reference_llama.py's weak_errors): a line each
@@ -103,7 +103,7 @@ def directories(work):
     said = lambda **more: json.dumps({"bos_token": "<|startoftext|>", "eos_token": "<|im_end|>", **more})
     tensors, config = made_up.qwen35_model(n_layers=8, every=4, vocab_size=VOCAB, seq_len=CONTEXT, key_heads=2, value_heads=4)
     put(work / "qwen35", {"config.json": json.dumps(config), "tokenizer.json": tokenizer_json(), "tokenizer_config.json": said(),
-                          "model.safetensors.index.json": json.dumps({"weight_map": {name: reference_qwen35.WEIGHTS for name in tensors}}),
+                          "model.safetensors.index.json": json.dumps({"weight_map": dict.fromkeys(tensors, reference_qwen35.WEIGHTS)}),
                           reference_qwen35.WEIGHTS: made_up.safetensors_file(tensors)})
     tensors, config = made_up.lfm2_model(vocab_size=VOCAB, seq_len=CONTEXT)
     put(work / "lfm2" / "dry", {"config.json": json.dumps(config), "tokenizer.json": tokenizer_json(True),
@@ -159,9 +159,9 @@ def directories(work):
     put(work / "gemma2" / "dry", {"config.json": json.dumps(config), "tokenizer.json": tokenizer_json(True),
                                   "tokenizer_config.json": said(chat_template="{{ bos_token }}" + CHATML),
                                   "generation_config.json": "{}", "model.safetensors": made_up.safetensors_file(tensors)})
-    for name, more in (("granite", dict(model_type="granite", attention_multiplier=0.3, embedding_multiplier=1.0, residual_multiplier=1.0,
-                                        logits_scaling=1.0)),
-                       ("smollm3", dict(model_type="smollm3", no_rope_layer_interval=4, use_sliding_window=False))):
+    for name, more in (("granite", {"model_type": "granite", "attention_multiplier": 0.3, "embedding_multiplier": 1.0, "residual_multiplier": 1.0,
+                                        "logits_scaling": 1.0}),
+                       ("smollm3", {"model_type": "smollm3", "no_rope_layer_interval": 4, "use_sliding_window": False})):
         settings, weights = made_up.synthetic_weights(dim=64, hidden_dim=96, n_layers=8, n_heads=4, n_kv_heads=2, vocab_size=VOCAB,
                                                       seq_len=CONTEXT, shared=False)
         tensors, config = made_up.hugging_face(settings, weights, False)

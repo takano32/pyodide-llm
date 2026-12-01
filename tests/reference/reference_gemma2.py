@@ -40,12 +40,12 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, silu  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, silu
+from conducting import Directory
+from reference import (TEXT, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        line_of, logits_failed, logits_said, made_up_engine, option, options_shown)
 # (a Gemma 2's cache is a Gemma 3's: the keys and values of every layer, of a sliding one its last window - 1)
-from reference_gemma3 import HELD, engine_states, model_states  # noqa: E402, F401
+from reference_gemma3 import HELD, engine_states, model_states  # noqa: F401
 
 # the published models: (repository, revision). Google's own are gated; unsloth's copy of the 2B it is not
 MODELS = {"2B": ("unsloth/gemma-2-2b-it", "457f2e15bf550c227ce6ad86e2ec108d3e42c106")}
@@ -66,11 +66,11 @@ say = lambda *parts: print("gemma2:", *parts, flush=True)
 # --------------------------------------------------------------------------------------------- made-up models
 # s: a sliding-attention layer, l: one that attends every position (a Gemma 2's own: one of every two from the first)
 MADE_UP = {
-    "the 2B's order in small, the scores by another number": dict(kinds="slslslsl", query_pre_attn_scalar=40),
-    "a classifier of its own, a window of 5": dict(kinds="slslsl", tie_word_embeddings=False, sliding_window=5),
-    "the kinds unsaid, keys for every head": dict(layers=6, num_key_value_heads=4),
-    "heads that fill the width, another epsilon": dict(kinds="slsl", head_dim=8, rms_norm_eps=1e-5),
-    "the real caps (50 and 30)": dict(kinds="slsl", attn_logit_softcapping=50.0, final_logit_softcapping=30.0),
+    "the 2B's order in small, the scores by another number": {"kinds": "slslslsl", "query_pre_attn_scalar": 40},
+    "a classifier of its own, a window of 5": {"kinds": "slslsl", "tie_word_embeddings": False, "sliding_window": 5},
+    "the kinds unsaid, keys for every head": {"layers": 6, "num_key_value_heads": 4},
+    "heads that fill the width, another epsilon": {"kinds": "slsl", "head_dim": 8, "rms_norm_eps": 1e-5},
+    "the real caps (50 and 30)": {"kinds": "slsl", "attn_logit_softcapping": 50.0, "final_logit_softcapping": 30.0},
 }
 
 
@@ -83,8 +83,8 @@ def made_up_model(settings):
     settings = dict(settings)
     kinds = settings.pop("kinds", None)
     layers = settings.pop("layers", len(kinds or ""))
-    said = dict(num_key_value_heads=2, head_dim=16, sliding_window=8, rms_norm_eps=1e-6, attn_logit_softcapping=2.0,
-                final_logit_softcapping=3.0)
+    said = {"num_key_value_heads": 2, "head_dim": 16, "sliding_window": 8, "rms_norm_eps": 1e-6, "attn_logit_softcapping": 2.0,
+                "final_logit_softcapping": 3.0}
     said.update(settings)
     said.setdefault("query_pre_attn_scalar", said["head_dim"])
     if kinds:

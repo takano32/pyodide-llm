@@ -43,9 +43,9 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, rope_frequencies, silu  # noqa: E402
-from conducting import Directory  # noqa: E402
-from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,  # noqa: E402
+from llm import Llama, rope_frequencies, silu
+from conducting import Directory
+from reference import (TEXT, States, both_ways, differences, ended, engine_logits, fetch, float32_file,
                        kept_logits, line_of, logits_failed, logits_said, long_ids, made_up_engine, option, options_shown,
                        within)
 
@@ -102,17 +102,17 @@ HELD = States({"sliding": ("keys of the sliding layers", "values of the sliding 
 # --------------------------------------------------------------------------------------------- made-up models
 # s: a sliding-attention layer, l: one that attends every position
 MADE_UP = {
-    "the 270M's order in small": dict(kinds="ssssslsssssl"),
-    "a classifier of its own, a window of 5": dict(kinds="sslssl", tie_word_embeddings=False, sliding_window=5),
-    "the kinds by a pattern of 3, keys for every head": dict(pattern=3, layers=7, num_key_value_heads=4),
-    "heads that fill the width, another epsilon, other bases": dict(kinds="lsslss", head_dim=8, rms_norm_eps=1e-5,
-                                                                    theta=5000.0, local_theta=300.0),
-    "no sliding layer at all": dict(kinds="llll"),
+    "the 270M's order in small": {"kinds": "ssssslsssssl"},
+    "a classifier of its own, a window of 5": {"kinds": "sslssl", "tie_word_embeddings": False, "sliding_window": 5},
+    "the kinds by a pattern of 3, keys for every head": {"pattern": 3, "layers": 7, "num_key_value_heads": 4},
+    "heads that fill the width, another epsilon, other bases": {"kinds": "lsslss", "head_dim": 8, "rms_norm_eps": 1e-5,
+                                                                    "theta": 5000.0, "local_theta": 300.0},
+    "no sliding layer at all": {"kinds": "llll"},
     # T613: the 4B's and up: the full-attention layers' RoPE scaled linearly (theirs by 8; 4 here, on a smaller base,
     # for the scaling to show within the text), and the whole model (Gemma3ForConditionalGeneration, a tiny tower of
     # sight beside the language model) whose language model is read and whose tower is not
-    "the full layers' RoPE scaled linearly": dict(kinds="sslssl", theta=10000.0, linear=4.0),
-    "the whole model, scaled": dict(kinds="ssslssl", theta=10000.0, linear=8.0, whole=True),
+    "the full layers' RoPE scaled linearly": {"kinds": "sslssl", "theta": 10000.0, "linear": 4.0},
+    "the whole model, scaled": {"kinds": "ssslssl", "theta": 10000.0, "linear": 8.0, "whole": True},
 }
 
 
@@ -126,7 +126,7 @@ def made_up(name, settings, positions=80):
     kinds, pattern = settings.pop("kinds", None), settings.pop("pattern", None)
     layers = settings.pop("layers", len(kinds or ""))
     theta, local_theta = settings.pop("theta", 1000000.0), settings.pop("local_theta", 10000.0)
-    said = dict(num_key_value_heads=1, head_dim=16, sliding_window=8, rms_norm_eps=1e-6)
+    said = {"num_key_value_heads": 1, "head_dim": 16, "sliding_window": 8, "rms_norm_eps": 1e-6}
     said.update(settings)
     if kinds:
         said["layer_types"] = ["sliding_attention" if kind == "s" else "full_attention" for kind in kinds]

@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import files, hugging_face, synthetic_weights  # noqa: E402
+from made_up import files, hugging_face, synthetic_weights
 
 VOCAB, CONTEXT = 320, 1024
 

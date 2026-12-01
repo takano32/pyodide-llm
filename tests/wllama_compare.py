@@ -18,7 +18,6 @@ import argparse
 import hashlib
 import http.client
 import json
-import os
 import statistics
 import subprocess
 import sys
@@ -200,8 +199,7 @@ def table(lines):
         out.append("The speeds are the medians of the rounds (the range of the answer's beside it). The page's prompt count leaves out the prompt's last token, llama.cpp's counts it.")
         out.append("")
     fails = [line for line in lines if line["side"] == "tool"]
-    for line in fails:
-        out.append(f"- {line['model']}: {'; '.join(line['failures'])}")
+    out.extend(f"- {line['model']}: {'; '.join(line['failures'])}" for line in fails)
     return "\n".join(out) + "\n"
 
 

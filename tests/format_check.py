@@ -35,11 +35,11 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import conducting  # noqa: E402
-import llm  # noqa: E402
-from convert.conduct import candidates_of  # noqa: E402
-from engine.document import AUTOMATIC, CHUNK_TOKENS, automatic_target, split  # noqa: E402
-from engine.pfml import pfml_tokens  # noqa: E402
+import conducting
+import llm
+from convert.conduct import candidates_of
+from engine.document import AUTOMATIC, CHUNK_TOKENS, automatic_target, split
+from engine.pfml import pfml_tokens
 
 PROMPTS = ["これからの流行りを3つ挙げてください。", "What will be popular next? Name three things.",
            "  leading and trailing spaces  ", "trailing only \n", "改行\nを含む\n\n文", "A", "ＡＢＣ１２３ｶﾀｶﾅ①",
@@ -50,12 +50,7 @@ LLM_JP_SYSTEM = "以下は、タスクを説明する指示です。要求を適
 SYSTEM = {"hf-swallow-ms-7b-instruct": "あなたは誠実で優秀な日本人のアシスタントです。",
           # T250: the system message of ELYZA's card
           "hf-llama-3-elyza-jp-8b": "あなたは誠実で優秀な日本人のアシスタントです。特に指示が無い場合は、常に日本語で回答してください。",
-          **{id: LLM_JP_SYSTEM for id in ("hf-llm-jp-3-150m-instruct3", "hf-llm-jp-3-440m-instruct3",
-                                          "hf-llm-jp-3-980m-instruct3", "hf-llm-jp-3.1-1.8b-instruct4",
-                                          "hf-llm-jp-3-1.8b-instruct3", "hf-llm-jp-3-3.7b-instruct3",
-                                          "hf-llm-jp-3-7.2b-instruct3", "hf-llm-jp-3.1-13b-instruct4",
-                                          # T607.7: AXCXEPT's EZO of llm-jp-3 3.7B, whose cards pass it as well
-                                          "hf-llm-jp-3-3.7b-instruct-ezo-common", "hf-llm-jp-3-3.7b-instruct-ezo-humanities")},
+          **dict.fromkeys(("hf-llm-jp-3-150m-instruct3", "hf-llm-jp-3-440m-instruct3", "hf-llm-jp-3-980m-instruct3", "hf-llm-jp-3.1-1.8b-instruct4", "hf-llm-jp-3-1.8b-instruct3", "hf-llm-jp-3-3.7b-instruct3", "hf-llm-jp-3-7.2b-instruct3", "hf-llm-jp-3.1-13b-instruct4", "hf-llm-jp-3-3.7b-instruct-ezo-common", "hf-llm-jp-3-3.7b-instruct-ezo-humanities"), LLM_JP_SYSTEM),
           # T596.1: the two system messages of the card, which name the direction
           "hf-lfm2-350m-enjp-mt-to-japanese": "Translate to Japanese.", "hf-lfm2-350m-enjp-mt-to-english": "Translate to English."}
 # where transformers builds a slow tokenizer out of the tokenizer.model that is not the real one (2026-09-26,
@@ -428,20 +423,20 @@ def main():
                 reference.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, **says)
             if entry["id"] in SENTENCEPIECE or entry["id"] in CARDS_SPIECE:
                 model = "spiece.model" if entry["id"] in CARDS_SPIECE else "tokenizer.model"
-                encoded = lambda text: sentencepiece_ids(folder / model, text)
+                encoded = lambda text, p=folder / model: sentencepiece_ids(p, text)
                 real = encoded(text)
             elif entry["id"] in CARDS:
-                encoded = lambda text: list(reference(text, add_special_tokens=False)["input_ids"])
+                encoded = lambda text, ref=reference: list(ref(text, add_special_tokens=False)["input_ids"])
                 real = encoded(text)
             elif entry["id"] in TOKENIZERS:
-                encoded = lambda text: tokenizers_ids(folder / "tokenizer.json", text)
+                encoded = lambda text, p=folder / "tokenizer.json": tokenizers_ids(p, text)
                 real = encoded(text)
             else:
                 # a text of KNOWN's as apply_chat_template(tokenize=True) encodes the text it renders
-                encoded = lambda text: list(reference(text, add_special_tokens=False)["input_ids"])
+                encoded = lambda text, ref=reference: list(ref(text, add_special_tokens=False)["input_ids"])
                 real = reference.apply_chat_template(messages, add_generation_prompt=True, tokenize=True, **says)
                 real = list(real["input_ids"] if hasattr(real, "keys") else real)
-            def matches(real, page=page, prompt=prompt):
+            def matches(real, page=page, prompt=prompt, entry=entry, fronts=fronts):
                 # (T312: the prompts that match only with one more BOS in front, said on the entry's line)
                 if page != real and ids_match(entry["id"], page, real, alone):
                     fronts.add(prompt)

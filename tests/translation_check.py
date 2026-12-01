@@ -39,15 +39,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-from tree import python_folder  # noqa: E402
+from tree import python_folder
 
 sys.path.insert(0, python_folder(ROOT))
-import numpy as np  # noqa: E402
+import numpy as np
 
-from engine.kernels import load_kernels  # noqa: E402
-from engine.marian import read_marian, read_shortlist  # noqa: E402
-from engine.translating import vocabulary  # noqa: E402
-from engine.translation import Translator  # noqa: E402
+from engine.kernels import load_kernels
+from engine.marian import read_marian, read_shortlist
+from engine.translating import vocabulary
+from engine.translation import Translator
 
 FIXTURE = ROOT / "tests" / "fixtures" / "translations.json"
 SHORTLISTED = ROOT / "tests" / "fixtures" / "translations-shortlist.json"  # T650: fxtranslate with the shortlist
@@ -166,7 +166,7 @@ def check(names, limit, kernels=None, shortlist=False):
                                 shortlist=read_shortlist(lex.read_bytes()) if shortlist else None)
         theirs = fixture["models"][name]["translations"]
         same, own, began = 0, [], time.perf_counter()
-        for sentence, their in zip(sentences, theirs):
+        for sentence, their in zip(sentences, theirs, strict=False):
             ids = translator.source_ids(sentence["src"])
             written = translator.greedy(ids)
             if fx_text(translator, written) == their:

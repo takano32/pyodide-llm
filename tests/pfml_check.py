@@ -20,10 +20,10 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from conftest import detokenize  # noqa: E402
-from engine.pfml import pfml_tokens  # noqa: E402
-from format_check import PROMPTS, filled, reference_of  # noqa: E402
-from plamo_tokenizer_check import read  # noqa: E402
+from conftest import detokenize
+from engine.pfml import pfml_tokens
+from format_check import PROMPTS, filled, reference_of
+from plamo_tokenizer_check import read
 
 TEXTS = PROMPTS + ["The weather is nice today. Let's go for a walk.", "今日はいい天気ですね。散歩に行きましょう。",
                    "  two leading spaces and a line\nand    four", "表\tと\n\n段落"]

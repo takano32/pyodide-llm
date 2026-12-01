@@ -30,10 +30,10 @@ from tree import python_folder
 
 sys.path.insert(0, python_folder())
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from conftest import detokenize  # noqa: E402
-from convert.vocabulary import vocabulary_of  # noqa: E402
-from engine.tokenizer import SETTINGS, Tokenizer  # noqa: E402
-from tokenizer_json_check import DEFAULT_TEXTS, ROOT, texts_of  # noqa: E402
+from conftest import detokenize
+from convert.vocabulary import vocabulary_of
+from engine.tokenizer import SETTINGS, Tokenizer
+from tokenizer_json_check import DEFAULT_TEXTS, ROOT, texts_of
 
 
 def real_of(folder):

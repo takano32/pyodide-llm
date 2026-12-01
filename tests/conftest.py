@@ -24,9 +24,9 @@ sys.path.insert(0, str(ROOT))
 (ROOT / ".tmp").mkdir(exist_ok=True)
 os.environ.setdefault("PYTEST_DEBUG_TEMPROOT", str(ROOT / ".tmp"))
 
-import llm  # noqa: E402
+import llm
 # the made-up models are tests/make/made_up.py's (T357.2): the tests take them from here as they always did
-from made_up import (FOLDED, basis, folded, gemma3_model, lfm2_model, pack_checkpoint, pack_tokenizer, qwen35_model, rope_tables,  # noqa: E402, F401
+from made_up import (FOLDED, basis, folded, gemma3_model, lfm2_model, pack_checkpoint, pack_tokenizer, qwen35_model, rope_tables,  # noqa: F401
                      synthetic_weights, tiny_vocab)
 
 
@@ -148,7 +148,7 @@ def detokenize(tokenizer, tokens, bos=llm.BOS):
 
 def naive_logits(config, weights, tokens):
     """llama2.c written out with Python loops: the reference forward() is compared against."""
-    dim, n_layers = config["dim"], config["n_layers"]
+    _dim, n_layers = config["dim"], config["n_layers"]
     n_heads, n_kv_heads, head_size = config["n_heads"], config["n_kv_heads"], config["head_size"]
     kv_mul = n_heads // n_kv_heads
     cos, sin = weights["freq_cis_real"], weights["freq_cis_imag"]
@@ -181,7 +181,7 @@ def naive_logits(config, weights, tokens):
         for pos in range(len(tokens)):
             xb = rmsnorm(x[pos], weights["rms_att_weight"][l])
             # Qwen2 adds a bias to q, k and v before the rotation
-            bias = lambda name: weights[name][l] if name in weights else 0.0
+            bias = lambda name, layer=l: weights[name][layer] if name in weights else 0.0
             # (T255: a SmolLM3 turns the q and k of some layers only)
             turn = (lambda vector, pos, heads: vector) if l in config.get("unturned", ()) else rope
             queries.append(turn(head_norm(weights["wq"][l] @ xb + bias("bq"), "q_norm", l), pos, n_heads))
@@ -414,8 +414,8 @@ def naive_gemma3_logits(tensors, config, tokens, states=None):
             q = (wide[a + "q_proj.weight"] @ v).reshape(heads, head_dim)
             k = (wide[a + "k_proj.weight"] @ v).reshape(kv_heads, head_dim)
             # (T612: a Gemma 2 has no norms of the heads)
-            normed_q = (lambda v: norm(v, wide[a + "q_norm.weight"])) if a + "q_norm.weight" in wide else (lambda v: v)
-            normed_k = (lambda v: norm(v, wide[a + "k_norm.weight"])) if a + "k_norm.weight" in wide else (lambda v: v)
+            normed_q = (lambda v, w=wide[a + "q_norm.weight"]: norm(v, w)) if a + "q_norm.weight" in wide else (lambda v: v)
+            normed_k = (lambda v, w=wide[a + "k_norm.weight"]: norm(v, w)) if a + "k_norm.weight" in wide else (lambda v: v)
             queries.append([rotate(normed_q(q[h]), pos, kind) for h in range(heads)])
             ks.append([rotate(normed_k(k[h]), pos, kind) for h in range(kv_heads)])
             vs.append((wide[a + "v_proj.weight"] @ v).reshape(kv_heads, head_dim))
@@ -431,7 +431,7 @@ def naive_gemma3_logits(tensors, config, tokens, states=None):
                     scores = config["attn_logit_softcapping"] * np.tanh(scores / config["attn_logit_softcapping"])
                 scores = np.exp(scores - scores.max())
                 scores /= scores.sum()
-                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen))
+                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen, strict=False))
             mixed.append(wide[a + "o_proj.weight"] @ attended.reshape(-1))
         if states is not None:
             states.append(mixed)
@@ -492,7 +492,7 @@ def naive_gemma4_logits(tensors, config, tokens, states=None):
         projected = [(wide[m + "per_layer_model_projection.weight"] @ v * dim ** -0.5).reshape(layers, width) for v in x]
         normed = [np.array([norm(row, wide[m + "per_layer_projection_norm.weight"]) for row in rows]) for rows in projected]
         own = [wide[m + "embed_tokens_per_layer.weight"][token].reshape(layers, width) * width ** 0.5 for token in tokens]
-        inputs = [(a + b) * 2 ** -0.5 for a, b in zip(normed, own)]
+        inputs = [(a + b) * 2 ** -0.5 for a, b in zip(normed, own, strict=False)]
     for layer, kind in enumerate(config["layer_types"]):
         p, a, size = f"{m}layers.{layer}.", f"{m}layers.{layer}.self_attn.", sizes[kind]
         normed = [norm(v, wide[p + "input_layernorm.weight"]) for v in x]
@@ -518,7 +518,7 @@ def naive_gemma4_logits(tensors, config, tokens, states=None):
                 scores = np.array([queries[pos][h] @ ks[t][kv] for t in seen])  # (scaling 1.0)
                 scores = np.exp(scores - scores.max())
                 scores /= scores.sum()
-                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen))
+                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen, strict=False))
             mixed.append(wide[a + "o_proj.weight"] @ attended.reshape(-1))
         if states is not None:
             states.append(mixed)

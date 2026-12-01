@@ -33,9 +33,12 @@ def perplexity(llama, tokens, window):
 
 
 def main():
-    read = lambda name: open(name, "rb").read()
-    file = MODEL.get("file")  # noqa: F821
-    checkpoint, vocabulary = None if file else read(MODEL["checkpoint"]), read(MODEL["tokenizer"])  # noqa: F821
+    from pathlib import Path
+    g = globals()
+    model_cfg, text, token_limit, window = g["MODEL"], g["TEXT"], g["TOKENS"], g["WINDOW"]
+    read = lambda name: Path(name).read_bytes()
+    file = model_cfg.get("file")
+    checkpoint, vocabulary = None if file else read(model_cfg["checkpoint"]), read(model_cfg["tokenizer"])
     results = []
     # the 8-bit row is the kernels without relaxed SIMD (T52's switch; it used to patch load_kernels)
     variants = [("kernels, 7-bit activations (matmul_q8r)", "simdkernel.so", ()),
@@ -43,7 +46,7 @@ def main():
                 ("kernels, 7-bit activations, keys and values in float32", "simdkernel.so", ("kv16",)),
                 ("kernels, 8-bit activations (matmul_q8)", "simdkernel.so", ("relaxed",)),
                 ("NumPy, activations not quantized", None, ())]
-    if MODEL["options"].get("dtype") == "ternary":  # noqa: F821
+    if model_cfg["options"].get("dtype") == "ternary":
         # T231: ternary weights meet the activations in all 8 bits with relaxed SIMD and without, the same numbers to
         # the bit (matmul_t2r, matmul_t2)
         variants = [("kernels, 8-bit activations (matmul_t2r)", "simdkernel.so", ()),
@@ -51,22 +54,22 @@ def main():
                     variants[-1]]
     if file:
         variants = [variant for variant in variants if variant[1]]
-    if MODEL.get("rows") is not None:  # noqa: F821
+    if model_cfg.get("rows") is not None:
         # T247: some of the rows only, a process each: two memories of a 10 GB model at once are more than a runner has,
         # and the first is not given back before the second is made
-        variants = [variants[row] for row in MODEL["rows"]]  # noqa: F821
+        variants = [variants[row] for row in model_cfg["rows"]]
     tokens = None
     for label, kernels, disable in variants:
         # the kernels' rows run the forward pass of forward.js, as the page does (tests/engine.ts, T93)
-        options = dict(MODEL["options"], disable=disable)  # noqa: F821
+        options = dict(model_cfg["options"], disable=disable)
         if file:
-            llama = kernel_llama_file(file, vocabulary, **options)  # noqa: F821
+            llama = g["kernel_llama_file"](file, vocabulary, **options)
         else:
-            llama = kernel_llama(checkpoint, vocabulary, **options) if kernels else Llama(checkpoint, vocabulary, **options)  # noqa: F821
+            llama = g["kernel_llama"](checkpoint, vocabulary, **options) if kernels else Llama(checkpoint, vocabulary, **options)
         if tokens is None:
-            tokens = llama.tokenizer.encode(TEXT)[:TOKENS]  # noqa: F821
+            tokens = llama.tokenizer.encode(text)[:token_limit]
         started = time.perf_counter()
-        value, count = perplexity(llama, tokens, min(WINDOW, llama.seq_len))  # noqa: F821
+        value, count = perplexity(llama, tokens, min(window, llama.seq_len))
         results.append({"variant": label, "backend": llama.backend, "perplexity": value, "tokens": count,
                         "seconds": time.perf_counter() - started})
         llama.release()  # what forward.js holds for it (the memory of a model of gigabytes, with --file)

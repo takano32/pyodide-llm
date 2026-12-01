@@ -27,7 +27,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
-from fetching import download, ranged, sized  # noqa: E402
+from fetching import download, ranged, sized
 
 REPOSITORY = "ConwayResearch/Underdog-Saluki-27B-1.0"
 REVISION = "1336c0b5d74dfe6ad7f793577092f5effd9f97c6"
@@ -82,7 +82,7 @@ def gguf_head(data):
     if bytes(data[:4]) != b"GGUF":
         raise SystemExit("saluki: this is not a GGUF file")
     at = 4
-    version, count, entries = take("I"), take("Q"), take("Q")
+    _version, count, entries = take("I"), take("Q"), take("Q")
     metadata = {}
     for _ in range(entries):
         key = string()
@@ -121,7 +121,7 @@ def head(directory, file=None):
     template = hashlib.sha256(metadata.get("tokenizer.chat_template", "").encode()).hexdigest()[:16]
     held("the chat template's sha256", template, TEMPLATE)
     ends = sorted(offset for *_, offset in tensors) + [size - base]
-    after = dict(zip(ends, ends[1:]))
+    after = dict(zip(ends, ends[1:], strict=False))
     seen = {}
     for name, dims, kind, offset in tensors:
         if kind not in TYPES:
@@ -137,7 +137,7 @@ def head(directory, file=None):
         tally[0] += 1
         tally[1] += count
         tally[2] += took
-    for kind, (title, _, _, count) in TYPES.items():
+    for _kind, (title, _, _, count) in TYPES.items():
         held(f"the count of {title} tensors", seen.get(title, [0])[0], count)
     total = sum(tally[2] for tally in seen.values())
     print(f"saluki: {FILE} at {REVISION[:10]}: {size:,} bytes, {len(tensors)} tensors from byte {base:,}")

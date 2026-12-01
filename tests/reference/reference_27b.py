@@ -43,7 +43,6 @@
 # SAVE_LOGITS=<a directory> writes the logits, and the keys and values of the layers that attend, of the runs that stand for
 # the page (float32, as 7 bits round, as 8 bits round): the comparison of forward.js's own numbers with them needs no pass
 # over the file again (T233; save_run() says the layout).
-import json
 import math
 import os
 import struct
@@ -59,12 +58,11 @@ from cpu import cpu_name
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import gguf_check  # noqa: E402
-import llama2_convert  # noqa: E402
-import llm  # noqa: E402
-import engine.model  # noqa: E402
-from llama2_convert import gguf_rotated, gguf_tokenizer, transformed  # noqa: E402
-from llm import Llama, rotate  # noqa: E402
+import gguf_check
+import llm
+import engine.model
+from llama2_convert import gguf_rotated, gguf_tokenizer, transformed
+from llm import Llama, rotate
 
 PQ2_0, PTQ1_0 = 142, 143
 CHUNK = 64 << 20  # the float32 values of a matrix widened at a time (256 MB)
@@ -145,7 +143,7 @@ class Conductor:
             worker.go.acquire()
             try:
                 worker.result = job()
-            except BaseException as error:  # noqa: BLE001 (handed to the caller below)
+            except BaseException as error:
                 worker.error = error
             worker.request = None
             self.back.release()
@@ -643,7 +641,7 @@ def main():
         prompt = len(text["prompt"])
         ours, rounded, fork = logits[(index, "float32")], logits[(index, "as the fork rounds")], text["fork"]
         greedy = [int(np.argmax(row)) for row in ours[prompt - 1:]]
-        wrote = f"greedy: {sum(a == b for a, b in zip(greedy, text['wrote']))} of {len(text['wrote'])} tokens the fork's"
+        wrote = f"greedy: {sum(a == b for a, b in zip(greedy, text['wrote'], strict=False))} of {len(text['wrote'])} tokens the fork's"
         print(f"reference: text {index}: {prompt} tokens of a prompt, {len(text['wrote'])} written by the fork: {text['wrote']}")
         # the fork's own two paths: the prompt as one batch and a token at a time
         own = compare(f"text {index}, the fork's batch against the fork a token at a time", fork[:prompt], text["single"]).worst
@@ -658,7 +656,7 @@ def main():
         # a wrong order of heads, no signs, no rotation or an embedding not turned back by 18 to 20, q and k read
         # without their halves by 3.3)
         line = 3 * max(rounding, own)
-        margins = [float(np.sort(b)[-1] - np.sort(b)[-2]) for a, b in zip(ours, fork) if int(np.argmax(a)) != int(np.argmax(b))]
+        margins = [float(np.sort(b)[-1] - np.sort(b)[-2]) for a, b in zip(ours, fork, strict=False) if int(np.argmax(a)) != int(np.argmax(b))]
         ok = far <= line and all(margin <= 2 * far for margin in margins) and text.get("tokens", True)
         print(f"reference: text {index}: {'ok' if ok else 'FAILED'}: {far:.4f} against the line {line:.4f} "
               f"(3 x the larger of the rounding {rounding:.4f} and the fork's two paths {own:.4f})", flush=True)

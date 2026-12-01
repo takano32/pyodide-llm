@@ -33,10 +33,10 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import llama2_convert  # noqa: E402
-import llm  # noqa: E402
-from reference_27b import grouped, widen_ptq1_0  # noqa: E402
-from fetching import fetched, ranged  # noqa: E402
+import llama2_convert
+import llm
+from reference_27b import grouped, widen_ptq1_0
+from fetching import fetched, ranged
 
 ORIGINAL = "https://huggingface.co/Qwen/Qwen3.8-27B/resolve/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0/"
 BONSAI = ("https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf/resolve/b072e1d3b35a0a630cece372c2127528e0994386/"
@@ -226,7 +226,6 @@ def main():
     for gguf_name, name, places, mapping, what in cases:
         original_name = name if name == "lm_head.weight" else PREFIX + name
         right, wrong = [], {}
-        columns = None
         for first, count in places:
             theirs, shape = original.rows(original_name, first, count)
             if mapping is None:

@@ -24,9 +24,9 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama  # noqa: E402
-from engine.document import page_translation  # noqa: E402
-from conducting import Fetched, Mapped, converted as conducted  # noqa: E402
+from llm import Llama
+from engine.document import page_translation
+from conducting import Fetched, Mapped, converted as conducted
 
 FIXTURES = HERE / "fixtures" / "fixed-outputs.json"
 NEW_TOKENS = 16

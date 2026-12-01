@@ -43,7 +43,6 @@
 #       rounded again as well (its scales made float16) is outside it too (T136's third stage, the review).
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 
@@ -75,7 +74,7 @@ BYTES = {F32: 4, F16: 2, BF16: 2, Q8_0: 34 / 32, Q4_0: 18 / 32, Q4_1: 20 / 32, Q
          PQ2_0: 34 / 128, PTQ1_0: 28 / 128, Q1_0: 18 / 128}
 
 
-from gguf_check_read import *  # noqa: F401,F403
+from gguf_check_read import *
 
 def original_vocabularies(directory):
     """{file name: the pieces by id} of the original's tokenizer.json and tokenizer.model, where they are."""
@@ -103,7 +102,7 @@ def compare_vocabulary(metadata, pieces, name, rows):
     151936)."""
     tokens = metadata.get("tokenizer.ggml.tokens", [])
     kinds = metadata.get("tokenizer.ggml.token_type", [])
-    differ = sum(a != b for a, b in zip(tokens, pieces))
+    differ = sum(a != b for a, b in zip(tokens, pieces, strict=False))
     padding = len(tokens) > len(pieces) and len(tokens) == rows and len(kinds) == len(tokens) \
         and all(kind == 5 for kind in kinds[len(pieces):])
     print(f"\nvocabulary: GGUF {len(tokens)} pieces ({metadata.get('tokenizer.ggml.model')}), {name} {len(pieces)}; "
@@ -260,7 +259,7 @@ def row_check(parts):
     floor = 1e-3 * median
     against = np.nan_to_num(parts[0] / np.maximum(norms, floor), nan=np.inf)  # a NaN is past the line
     each = against
-    for difference, norm in zip(parts[2::2], parts[3::2]):
+    for difference, norm in zip(parts[2::2], parts[3::2], strict=False):
         each = np.fmin(each, difference / np.maximum(norm, floor))  # a reference of NaN (float16 overflow) is no reference
     bad = np.flatnonzero(each > ROW_LINE)
     rounded = np.flatnonzero((against > ROW_LINE) & (each <= ROW_LINE))
@@ -332,7 +331,7 @@ def large(info, data, base, hf, target, shape, quantize, by_row, head_rows=0, sp
         block = squares(values, original, raw)
         if stored == "BF16":
             outside += outside_bfloat16(values, original, raw)
-        sums = block if sums is None else [(a + c, b + d) for (a, b), (c, d) in zip(sums, block)]
+        sums = block if sums is None else [(a + c, b + d) for (a, b), (c, d) in zip(sums, block, strict=False)]
         if by_row:
             parts.append(row_parts(values, original, raw is not None))
         if raw is not None:
@@ -341,7 +340,7 @@ def large(info, data, base, hf, target, shape, quantize, by_row, head_rows=0, sp
             count += ours.size
     rowwise = None
     if by_row:
-        rowwise = row_check([np.concatenate(column) for column in zip(*parts)])
+        rowwise = row_check([np.concatenate(column) for column in zip(*parts, strict=False)])
     near = nearest(sums)
     return (math.sqrt(difference / max(total, 1e-30)), near, from_wider(near, outside, stored),
             f"{same / count * 100:.2f}%" if count else "", rowwise, order)

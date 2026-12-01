@@ -45,11 +45,11 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import llama2_convert  # noqa: E402
-from llm import Llama  # noqa: E402
-from conducting import Fetched  # noqa: E402
-from convert.conduct import candidates_of  # noqa: E402
-from reference import (differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,  # noqa: E402
+import llama2_convert
+from llm import Llama
+from conducting import Fetched
+from convert.conduct import candidates_of
+from reference import (differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
                        logits_said, made_up_engine, option, options_shown, within)
 
 # more than 64 tokens, English and Japanese, with numbers after one space and after several (T254: where MiniCPM5's
@@ -92,7 +92,7 @@ def cache_arrays(cache):
     layer"""
     import torch
     layers = getattr(cache, "layers", None)
-    pairs = [(layer.keys, layer.values) for layer in layers] if layers is not None else list(zip(cache.key_cache, cache.value_cache))
+    pairs = [(layer.keys, layer.values) for layer in layers] if layers is not None else list(zip(cache.key_cache, cache.value_cache, strict=False))
     return [(k[0].to(torch.float32).numpy(), v[0].to(torch.float32).numpy()) for k, v in pairs]
 
 
@@ -140,7 +140,7 @@ class ByLayer:
             self.model = AutoModelForCausalLM.from_config(config, torch_dtype=torch.float32).eval()
         index = directory / "model.safetensors.index.json"
         names = sorted(set(json.loads(index.read_text())["weight_map"].values())) if index.exists() else ["model.safetensors"]
-        self.where = {key: file for file in [safe_open(directory / name, "pt") for name in names] for key in file.keys()}
+        self.where = {key: file for file in [safe_open(directory / name, "pt") for name in names] for key in file}
         self.embedding = float(getattr(config, "embedding_multiplier", 1.0))
         self.scaling = float(getattr(config, "logits_scaling", 1.0))
         self.put(self.model.model.embed_tokens, "model.embed_tokens.")
@@ -207,7 +207,7 @@ def state_gap(ours, theirs):
     value of theirs: with the layer it is in, and the largest key and value of all. NaN is as far as can be."""
     gaps = {"keys": [], "values": []}
     top = {"keys": 0.0, "values": 0.0}
-    for (our_k, our_v), (their_k, their_v) in zip(ours, theirs):
+    for (our_k, our_v), (their_k, their_v) in zip(ours, theirs, strict=False):
         for name, a, b in (("keys", our_k, their_k), ("values", our_v, their_v)):
             largest = float(np.abs(b).max())
             top[name] = max(top[name], largest)
@@ -325,9 +325,9 @@ def greedy(model, ids, count, stops):
 # --------------------------------------------------------------------------------------------- made-up Granites
 # heads of 16 in a hidden size of 64: 0.3 * 4 and 0.0078125 * 4 are what q is multiplied by, the second a power of two
 MADE_UP = {
-    "grouped queries": dict(attention_multiplier=0.3, num_key_value_heads=2),
-    "a power of two, tied": dict(attention_multiplier=0.0078125, num_key_value_heads=4, tie_word_embeddings=True),
-    "one key head": dict(attention_multiplier=0.11, num_key_value_heads=1, num_hidden_layers=4),
+    "grouped queries": {"attention_multiplier": 0.3, "num_key_value_heads": 2},
+    "a power of two, tied": {"attention_multiplier": 0.0078125, "num_key_value_heads": 4, "tie_word_embeddings": True},
+    "one key head": {"attention_multiplier": 0.11, "num_key_value_heads": 1, "num_hidden_layers": 4},
 }
 
 
@@ -335,10 +335,10 @@ def made_up(name, settings, positions=80):
     import torch
     from transformers import GraniteConfig, GraniteForCausalLM
 
-    config = GraniteConfig(**{**dict(vocab_size=320, hidden_size=64, intermediate_size=96, num_hidden_layers=3,
-                                     num_attention_heads=4, max_position_embeddings=256, rms_norm_eps=1e-5,
-                                     rope_parameters={"rope_type": "default", "rope_theta": 10000.0},
-                                     bos_token_id=1, eos_token_id=2), **settings})
+    config = GraniteConfig(**{**{"vocab_size": 320, "hidden_size": 64, "intermediate_size": 96, "num_hidden_layers": 3,
+                                     "num_attention_heads": 4, "max_position_embeddings": 256, "rms_norm_eps": 1e-5,
+                                     "rope_parameters": {"rope_type": "default", "rope_theta": 10000.0},
+                                     "bos_token_id": 1, "eos_token_id": 2}, **settings})
     torch.manual_seed(253)
     model = GraniteForCausalLM(config).to(torch.float32).eval()
     with torch.no_grad():
@@ -479,7 +479,7 @@ def real(entry, directory, positions, layers=0):
         f"({reference.convert_ids_to_tokens(front)}); after it the engine's tokenizer gives "
         f"{'the same ids' if not failed else 'OTHER IDS — FAILED'}")
     if failed:
-        first = next((at for at, (a, b) in enumerate(zip(ids[len(front):], mine)) if a != b), min(len(mine), len(ids)))
+        first = next((at for at, (a, b) in enumerate(zip(ids[len(front):], mine, strict=False)) if a != b), min(len(mine), len(ids)))
         say(f"{id}: first at {first}: real {reference.convert_ids_to_tokens(ids[len(front):][first:first + 8])}, "
             f"the engine {reference.convert_ids_to_tokens(mine[first:first + 8])}")
     if front and front != [conversion.options["bos"]]:

@@ -23,8 +23,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import conducting  # noqa: E402
-import format_check  # noqa: E402
+import conducting
+import format_check
 
 
 class Sized(conducting.Nothing):

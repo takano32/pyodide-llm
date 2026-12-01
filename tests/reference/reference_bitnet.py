@@ -37,12 +37,12 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from llm import Llama, silu  # noqa: E402
-from conducting import Directory, Mapped, converted  # noqa: E402
-from made_up import bitnet_model, safetensors_file  # noqa: E402
-from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,  # noqa: E402
+from llm import Llama, silu
+from conducting import Directory, Mapped, converted
+from made_up import bitnet_model, safetensors_file
+from reference import (TEXT, differences, ended, engine_logits, fetch, float32_file, line_of, logits_failed,
                        logits_said, made_up_engine, option, options_shown)
-from test_bitnet import naive_bitnet_logits  # noqa: E402
+from test_bitnet import naive_bitnet_logits
 
 REPO, REVISION = "microsoft/bitnet-b1.58-2B-4T", "04c3b9ad9361b824064a1f25ea60a8be9599b127"
 FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "generation_config.json", "model.safetensors"]
@@ -109,8 +109,8 @@ def engine_greedy(llama, ids, count=NEW_TOKENS):
 
 
 # ------------------------------------------------------------------------------------------------------ made-up
-MADE_UP = {"small": dict(), "a classifier of its own": dict(shared=False), "one key head, three layers": dict(n_kv_heads=1, layers=3),
-           "heads that fill the stream": dict(head_dim=32), "another epsilon": dict(eps=1e-6)}
+MADE_UP = {"small": {}, "a classifier of its own": {"shared": False}, "one key head, three layers": {"n_kv_heads": 1, "layers": 3},
+           "heads that fill the stream": {"head_dim": 32}, "another epsilon": {"eps": 1e-6}}
 
 
 def made_up(directory):
@@ -289,8 +289,8 @@ def real_engine(directory, dtype):
     logits_failed(say, f"real, {dtype}: the engine against transformers rounded (said, no line)", ours, rounded, float("inf"))
     made = engine_greedy(llama, chat)
     say(f"real, {dtype}: the engine's greedy: {tokenizer.decode(made)!r}; the same tokens as transformers' in floats: "
-        f"{sum(a == b for a, b in zip(made, theirs['floats_greedy']))} of {NEW_TOKENS}, rounded: "
-        f"{sum(a == b for a, b in zip(made, theirs['rounded_greedy']))}")
+        f"{sum(a == b for a, b in zip(made, theirs['floats_greedy'], strict=False))} of {NEW_TOKENS}, rounded: "
+        f"{sum(a == b for a, b in zip(made, theirs['rounded_greedy'], strict=False))}")
     if dtype == "float32":
         weakest = None
         for what, make, undo in faults(llama):

@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from conducting import Mapped, converted, listed  # noqa: E402
+from conducting import Mapped, converted, listed
 
 arguments = sys.argv[1:]
 entry_id = None

@@ -30,9 +30,9 @@ import numpy as np
 root = sys.argv[1] if len(sys.argv) > 1 else "."
 from tree import python_folder
 sys.path.insert(0, python_folder(root))
-import llama2_convert as C  # noqa: E402
-import llm as L  # noqa: E402
-from engine_plans import engine_plan  # noqa: E402  (tests/engine_plans.py: this script's neighbour, whichever tree is asked)
+import llama2_convert as C
+import llm as L
+from engine_plans import engine_plan
 
 found = {}
 
@@ -140,34 +140,34 @@ for name, headers, form, engine, source in FAMILIES:
             continue
         case = f"{name} {header}"
         whole = {**L.FORM, **form}
-        said(f"{case}: layout", lambda: [[list(row.shape), matrix(row)] for row in L.tensor_rows(header, whole)])
+        said(f"{case}: layout", lambda h=header, w=whole: [[list(row.shape), matrix(row)] for row in L.tensor_rows(h, w)])
         if source is not None:
             # (a case that names no prefix has the one conversion_plan() took when none was given until T640.12)
-            said(f"{case}: source", lambda: C.conversion_plan(header, whole, **{"prefix": "transformer.", **source}))
+            said(f"{case}: source", lambda h=header, w=whole, s=source: C.conversion_plan(h, w, **{"prefix": "transformer.", **s}))
         for dtype in DTYPES:
-            size = said(f"{case}, {dtype}: size", lambda: C.checkpoint_size(header, dtype, whole))
-            said(f"{case}, {dtype}: places", lambda: written(C.Writer(
-                None, header, dtype, whole, sink=type("Sink", (), {"open": lambda *_: None, "write": lambda *_: None})())))
-            said(f"{case}, {dtype}: dtype", lambda: L.checkpoint_dtype(header, size, whole))
+            size = said(f"{case}, {dtype}: size", lambda h=header, d=dtype, w=whole: C.checkpoint_size(h, d, w))
+            said(f"{case}, {dtype}: places", lambda h=header, d=dtype, w=whole: written(C.Writer(
+                None, h, d, w, sink=type("Sink", (), {"open": lambda *_: None, "write": lambda *_: None})())))
+            said(f"{case}, {dtype}: dtype", lambda h=header, s=size, w=whole: L.checkpoint_dtype(h, s, w))
             if engine is not None:
                 # (T359.5's keys are a record of their own, so that the plan as it was before them is still compared
                 # with a tree that has none)
-                plan = said(f"{case}, {dtype}: engine", lambda: engine_plan(L, header, dtype, form, engine, size), without=AHEAD | FACTS | KINDS_SAID | LOCAL_SAID | WIDE_SAID)
+                plan = said(f"{case}, {dtype}: engine", lambda h=header, d=dtype, f=form, e=engine, s=size: engine_plan(L, h, d, f, e, s), without=AHEAD | FACTS | KINDS_SAID | LOCAL_SAID | WIDE_SAID)
                 if plan is not None and AHEAD & set(plan):
                     before = {**plan, "layers": [{key: value for key, value in layer.items() if key not in LOCAL_FACTS + WIDE_FACTS} for layer in plan["layers"]]}
-                    said(f"{case}, {dtype}: engine's layers and widths", lambda: {key: before[key] for key in sorted(AHEAD)})
+                    said(f"{case}, {dtype}: engine's layers and widths", lambda b=before: {key: b[key] for key in sorted(AHEAD)})
                 if plan is not None and LOCAL_SAID & set(plan):
                     said(f"{case}, {dtype}: engine's activation and local layers",
-                         lambda: {"activation": plan["activation"], "layers": [[layer[key] for key in LOCAL_FACTS] for layer in plan["layers"]]})
+                         lambda p=plan: {"activation": p["activation"], "layers": [[layer[key] for key in LOCAL_FACTS] for layer in p["layers"]]})
                 if plan is not None and WIDE_SAID & set(plan):
                     said(f"{case}, {dtype}: engine's heads and FFN of every layer",
-                         lambda: {**{key: plan[key] for key in sorted(WIDE_SAID)}, "layers": [[layer[key] for key in WIDE_FACTS] for layer in plan["layers"]]})
+                         lambda p=plan: {**{key: p[key] for key in sorted(WIDE_SAID)}, "layers": [[layer[key] for key in WIDE_FACTS] for layer in p["layers"]]})
                 if plan is not None and KINDS_SAID & set(plan):
-                    said(f"{case}, {dtype}: engine's order and kinds", lambda: {key: plan[key] for key in sorted(KINDS_SAID)})
+                    said(f"{case}, {dtype}: engine's order and kinds", lambda p=plan: {key: p[key] for key in sorted(KINDS_SAID)})
                 if plan is not None and FACTS & set(plan):
-                    said(f"{case}, {dtype}: engine's norms and FFN", lambda: {key: plan[key] for key in sorted(FACTS)})
+                    said(f"{case}, {dtype}: engine's norms and FFN", lambda p=plan: {key: p[key] for key in sorted(FACTS)})
                 if not engine:
-                    said(f"{case}, {dtype}: external", lambda: L.external_tensors(header, dtype, whole))
+                    said(f"{case}, {dtype}: external", lambda h=header, d=dtype, w=whole: L.external_tensors(h, d, w))
 
 # ---- config.json: what the converter reads of a made-up one of every family (a source is the names of its tensors)
 BASE = {"hidden_size": 256, "intermediate_size": 768, "num_hidden_layers": 4, "num_attention_heads": 8, "vocab_size": 2048,
@@ -220,14 +220,14 @@ CONFIGS = {
 }
 for name, (config, tensors) in CONFIGS.items():
     source = dict.fromkeys(tensors)
-    normal = said(f"config {name}: normalized", lambda: C.normalize(config), whole=True)
-    said(f"config {name}: check", lambda: C.check_config(normal))
+    normal = said(f"config {name}: normalized", lambda c=config: C.normalize(c), whole=True)
+    said(f"config {name}: check", lambda n=normal: C.check_config(n))
     for context in (4096, 300):
-        said(f"config {name}: header for a context of {context}", lambda: C.checkpoint_header(config, source, context))
-    said(f"config {name}: form", lambda: C.checkpoint_form(config, source))
+        said(f"config {name}: header for a context of {context}", lambda c=config, s=source, ctx=context: C.checkpoint_header(c, s, ctx))
+    said(f"config {name}: form", lambda c=config, s=source: C.checkpoint_form(c, s))
     said(f"config {name}: q's scale, the layers RoPE leaves, the values it turns",
-         lambda: [C.family_of(normal).scale(normal), C.family_of(normal).options(normal).get("unturned", []),
-                 C.rotary_dim(normal), C.head_size(normal)])
+         lambda n=normal: [C.family_of(n).scale(n), C.family_of(n).options(n).get("unturned", []),
+                 C.rotary_dim(n), C.head_size(n)])
 
 # ---- the repetition penalty's window: a history of 200 different tokens, and which of them the penalty reached
 logits = np.ones(256, dtype=np.float32)

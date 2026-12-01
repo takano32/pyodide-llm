@@ -28,19 +28,19 @@ HERE = Path(__file__).resolve().parents[1]
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-from made_up import files, gemma4_model, safetensors_file, unigram  # noqa: E402
+from made_up import files, gemma4_model, safetensors_file, unigram
 
 VOCAB = 320
-SHAPES = {"small": dict(dim=64, hidden_dim=128, kinds="sssslsssslsl", n_heads=4, n_kv_heads=1, head_dim=32, wide_head=64,
-                        window=48, seq_len=1024, whole=True),
-          "own": dict(dim=96, hidden_dim=160, kinds="sslssl", n_heads=4, n_kv_heads=4, head_dim=24, wide_head=48, window=5,
-                      seq_len=1024, shared=False),
-          "shared": dict(dim=64, hidden_dim=128, kinds="sslsslssssslsl", n_heads=4, n_kv_heads=1, head_dim=32, wide_head=64,
-                         window=48, seq_len=1024, sharing=5, double=True),
-          "embedded": dict(dim=64, hidden_dim=128, kinds="sslsslssssslsl", n_heads=4, n_kv_heads=1, head_dim=32, wide_head=64,
-                           window=48, seq_len=1024, sharing=5, double=True, per_layer=32, whole=True),
-          "long": dict(dim=128, hidden_dim=256, kinds="sslsslsl", n_heads=4, n_kv_heads=2, head_dim=32, wide_head=64,
-                       window=300, seq_len=4096)}
+SHAPES = {"small": {"dim": 64, "hidden_dim": 128, "kinds": "sssslsssslsl", "n_heads": 4, "n_kv_heads": 1, "head_dim": 32, "wide_head": 64,
+                        "window": 48, "seq_len": 1024, "whole": True},
+          "own": {"dim": 96, "hidden_dim": 160, "kinds": "sslssl", "n_heads": 4, "n_kv_heads": 4, "head_dim": 24, "wide_head": 48, "window": 5,
+                      "seq_len": 1024, "shared": False},
+          "shared": {"dim": 64, "hidden_dim": 128, "kinds": "sslsslssssslsl", "n_heads": 4, "n_kv_heads": 1, "head_dim": 32, "wide_head": 64,
+                         "window": 48, "seq_len": 1024, "sharing": 5, "double": True},
+          "embedded": {"dim": 64, "hidden_dim": 128, "kinds": "sslsslssssslsl", "n_heads": 4, "n_kv_heads": 1, "head_dim": 32, "wide_head": 64,
+                           "window": 48, "seq_len": 1024, "sharing": 5, "double": True, "per_layer": 32, "whole": True},
+          "long": {"dim": 128, "hidden_dim": 256, "kinds": "sslsslsl", "n_heads": 4, "n_kv_heads": 2, "head_dim": 32, "wide_head": 64,
+                       "window": 300, "seq_len": 4096}}
 
 
 def main():

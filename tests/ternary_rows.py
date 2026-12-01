@@ -24,10 +24,10 @@ HERE = Path(__file__).resolve().parent
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import gguf_check  # noqa: E402
-import llama2_convert  # noqa: E402
-from llm import ternary, unpack_ternary  # noqa: E402
-from fetching import ranged  # noqa: E402
+import gguf_check
+import llama2_convert
+from llm import ternary, unpack_ternary
+from fetching import ranged
 
 REPO = "prism-ml/Ternary-Bonsai-2-27B-gguf@b072e1d3b35a0a630cece372c2127528e0994386"
 FILES = {"PTQ1_0": "Ternary-Bonsai-2-27B-PTQ1_0.gguf", "PQ2_0": "Ternary-Bonsai-2-27B-PQ2_0.gguf", "F16": "Ternary-Bonsai-2-27B-F16.gguf"}
@@ -77,7 +77,7 @@ def main():
     rows, names = int(option("--rows", 32)), option("--tensors", ",".join(TENSORS)).split(",")
     urls = {kind: f"https://huggingface.co/{repo}/resolve/{revision}/{file}" for kind, file in FILES.items()}
     heads = {kind: head(url) for kind, url in urls.items()}
-    for kind, (metadata, infos, base) in heads.items():
+    for kind, (_metadata, infos, base) in heads.items():
         kinds = sorted({gguf_check.TYPE_NAMES.get(info["type"], info["type"]) for info in infos.values()})
         print(f"{kind}: {len(infos)} tensors ({', '.join(map(str, kinds))}), the data from byte {base}", flush=True)
     failed, stretches, values_seen, fetched = False, 0, 0, 0

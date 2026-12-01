@@ -14,6 +14,7 @@ A tool says `from tree import …`: tests/ is on sys.path where a tool is run as
 pytest (tests/conftest.py is there)."""
 import json
 import os
+from pathlib import Path
 import re
 import sys
 
@@ -59,7 +60,7 @@ def _folder_of(root, kind):
     found = _ending(root, *_spelled(kind, anchor))
     if kind == "built" and not found:
         makefile = os.path.join(root, "Makefile")
-        made = os.path.exists(makefile) and re.search(rf"^(\S*?)/?{re.escape(anchor)}:", open(makefile, encoding="utf-8").read(), re.M)
+        made = os.path.exists(makefile) and re.search(rf"^(\S*?)/?{re.escape(anchor)}:", Path(makefile).read_text(encoding="utf-8"), re.M)
         if not made:
             raise ValueError(f"{root}: no {anchor} anywhere in the tree, and no rule of its Makefile makes one: where are the kernels built?")
         return made.group(1)

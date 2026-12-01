@@ -34,8 +34,8 @@ from fetching import fetched
 from tree import python_folder
 sys.path.insert(0, python_folder(HERE.parent))
 sys.path.insert(0, str(HERE))
-import format_check  # noqa: E402
-import llm  # noqa: E402
+import format_check
+import llm
 
 ARTICLES = ["富士山", "夏目漱石", "新幹線"]  # tests/wikipedia.ts's ARTICLES.ja
 # T283: the same three of the English Wikipedia (--english: a model that writes English alone, BitNet b1.58 2B4T)
@@ -81,8 +81,8 @@ def score_by_layer(model, windows, starts):
             rows.append(([] if start is None else [start]) + targets)
             labels.append(label)
             firsts.append(start)
-    totals, scored = {label: 0.0 for label in starts}, sum(len(targets) - 1 for targets in windows)
-    for label, row, hidden, start in zip(labels, rows, model.hidden(rows), firsts):
+    totals, scored = dict.fromkeys(starts, 0.0), sum(len(targets) - 1 for targets in windows)
+    for label, row, hidden, start in zip(labels, rows, model.hidden(rows), firsts, strict=False):
         picked = torch.log_softmax(model.logits(hidden[:-1]), -1)[torch.arange(len(row) - 1), torch.tensor(row[1:])]
         totals[label] -= (picked if start is None else picked[1:]).sum().item()
     return totals, scored
@@ -93,7 +93,7 @@ def score(model, windows, starts, stored=False):
     from its second token under each start (a token or None), the model's logits through transformers. stored: the
     weights are held as stored and every product is float32 (--stored), the embeddings float32 before the first layer"""
     import torch
-    totals, scored = {label: 0.0 for label in starts}, 0
+    totals, scored = dict.fromkeys(starts, 0.0), 0
     with torch.no_grad():
         for number, targets in enumerate(windows):
             scored += len(targets) - 1
@@ -167,7 +167,7 @@ def main():
 
     bos = options["bos"]
     starts = {"none": None, f"the page's BOS {bos}": bos}
-    for token, why in {**named_tokens(folder, tokenizer), **{token: "--also" for token in args.also}}.items():
+    for token, why in {**named_tokens(folder, tokenizer), **dict.fromkeys(args.also, "--also")}.items():
         if token not in starts.values():
             starts[f"{why} {token}"] = token
     piece = lambda token: tokenizer.vocab[token].decode("utf-8", "replace") if token is not None else ""
