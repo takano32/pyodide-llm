@@ -62,13 +62,13 @@ jobs:
       - name: Take the screenshots
         run: node tests/screenshots.ts screenshots
 
-      # T134: /benchmark/ of this branch, every section in Chromium (tests/bench-check.ts serves dist/ itself)
+      # T134: /benchmark/ of this branch, every section in Chromium (tests/bench/bench-check.ts serves dist/ itself)
       - name: The benchmark page
         shell: bash
         env:
           MODEL: ${{ inputs.model || 'stories260K' }}
           QUERY: ${{ inputs.query }}
-        run: node tests/bench-check.ts --dist chromium --model "$MODEL" --size 64 --query "$QUERY" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/bench/bench-check.ts --dist chromium --model "$MODEL" --size 64 --query "$QUERY" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # T227's review: the GPU section's worker served with its layer check's line cut to 1e-12, so that every layer
       # verdict is WRONG (no runner makes one): the report must hold them under "Warnings", the worst first (the model
@@ -77,14 +77,14 @@ jobs:
       - name: The benchmark's report with the GPU's check WRONG
         if: always()
         shell: bash
-        run: node tests/bench-check.ts --dist chromium --model stories260K --size 64 --run model,gpu --wrong | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/bench/bench-check.ts --dist chromium --model stories260K --size 64 --run model,gpu --wrong | tee -a "$GITHUB_STEP_SUMMARY"
 
       # T214: the model section where the browser does not say its memory (Safari, Firefox): the round without the
       # kernels is a row that says why, and never loads
       - name: The benchmark's model section without deviceMemory
         if: always()
         shell: bash
-        run: node tests/bench-check.ts --dist chromium --model stories260K --size 64 --run model --unsaid | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tests/bench/bench-check.ts --dist chromium --model stories260K --size 64 --run model --unsaid | tee -a "$GITHUB_STEP_SUMMARY"
 
       # T173: the page-memory section, on a limit the runner holds well below its own, and a tab ended in the middle of
       # it played by loading the page again (never Run all: it may end a phone's tab)

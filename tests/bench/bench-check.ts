@@ -17,9 +17,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
-import { REPORT_LIMIT, TOO_LONG, pathTable } from "../src/bench.ts";
-import { closed, leave } from "./leave.ts";
-import { serving } from "./serving.ts";
+import { REPORT_LIMIT, TOO_LONG, pathTable } from "../../src/bench.ts";
+import { closed, leave } from "../leave.ts";
+import { serving } from "../serving.ts";
 
 // T180: the browsers' profiles, in the repository's .tmp/ (never $HOME or /tmp)
 // fileURLToPath, not URL.pathname: on Windows the pathname is "/D:/a/…" and joined it made "D:\\D:\\a\\…" (T181)

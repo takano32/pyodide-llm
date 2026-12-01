@@ -70,7 +70,7 @@ part "the entries' bos and formats" node tests/bos-check.ts
 
 # Node alone: the benchmark's tables (T45), the table CI writes (T82), the list, the kept models, the service worker...
 page_modules() {
-  node tests/bench.ts
+  node tests/bench/bench.ts
   node tests/page-memory.ts
   node tests/wake.ts
   node tests/summary-check.ts
@@ -213,16 +213,16 @@ page_modules() {
   # T353: what tsc does not hold of /benchmark/'s GPU worker (src/runtime/benchmark/gpu.ts) and its modules: no ring of
   # imports, every field of the object the steps share used, every message posted says its type, a message as the
   # window's onmessage is set answered once; and the names the tables' modules (src/benchmark/tables/, JavaScript) use
-  node tests/bench-modules-check.ts
+  node tests/bench/bench-modules-check.ts
   # T642.17's review: which shaders /benchmark/'s GPU worker offers by what a device has (shader-f16, subgroups, WGSL's
   # subgroup_id and packed dot), its steps run on a WebGPU that computes nothing, each of 8 cases in a process of its own
-  node tests/bench-features-check.ts
+  node tests/bench/bench-features-check.ts
   # T301's review: the GPU step "info" where there is no navigator.gpu, no adapter, a request that throws or a device that is
   # refused (none here, or failed: the section's state), a process each
-  node tests/bench-info-check.ts
+  node tests/bench/bench-info-check.ts
   # T263: the GPU step "nan" and its reading on made-up devices (one that carries a NaN, one that makes it 0, one whose
   # max() drops it, one whose pack2x16float() clamps, one that folds x != x, one without shader-f16), a process each
-  node tests/bench-nan-check.ts
+  node tests/bench/bench-nan-check.ts
   # T352, T378.4: what tsc does not hold of the model's GPU worker (src/runtime/gpu.ts) and its modules (src/runtime/gpu/):
   # its state's owners (model, stopping and lost are hidden nowhere and read where a function runs; every field of the
   # model's record is set in its owner's file and read somewhere), every message posted says its type, and messages as

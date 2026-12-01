@@ -41,7 +41,7 @@ on:
         description: 'model ids chosen after the answer in the same page, one after another (a visitor changing models)'
         required: false
       bench:
-        description: 'run tests/bench-browser.ts (?bench=1, the console kept) instead of tests/e2e.ts'
+        description: 'run tests/bench/bench-browser.ts (?bench=1, the console kept) instead of tests/e2e.ts'
         type: boolean
         default: false
       long:
@@ -126,7 +126,7 @@ jobs:
             echo "### $model" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             if [ "${{ inputs.bench }}" = "true" ]; then
-              node tests/bench-browser.ts "$model" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+              node tests/bench/bench-browser.ts "$model" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             else
               node tests/e2e.ts "$model" "${{ inputs.browser }}" "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
             fi

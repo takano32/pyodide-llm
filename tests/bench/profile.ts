@@ -11,12 +11,12 @@
 // --from: the position the timed tokens start at. The KV cache is filled up to it first (with forwardMany, T108), so
 // that the attention of a long context shows (T109).
 import fs from "node:fs";
-import { pyodideWithEngine } from "./engine.ts";
-import { MODELS } from "../src/models.ts";
-import { built, runtimeUrl } from "./tree.ts";
+import { pyodideWithEngine } from "../engine.ts";
+import { MODELS } from "../../src/models.ts";
+import { built, runtimeUrl } from "../tree.ts";
 const { compileKernels, createForward, weightsMemory } = await import(runtimeUrl("forward.js"));
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const positions = option("--positions", 64), from = option("--from", 16);

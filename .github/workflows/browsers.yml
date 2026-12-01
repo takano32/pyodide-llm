@@ -338,7 +338,7 @@ jobs:
         run: |
           echo "### ?bench=1" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          node tests/bench-browser.ts tiny-lm "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/bench/bench-browser.ts tiny-lm "$SITE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       # T86: real models (tests/fixed_outputs.py's MODELS: GPT-NeoX, GPT-2 from GGUFs and from a safetensors, Llamas, a

@@ -11,8 +11,8 @@
 // share a module's state, made once).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { runtimeUrl } from "./tree.ts";
-import { standIn } from "./fakes/webgpu.ts";
+import { runtimeUrl } from "../tree.ts";
+import { standIn } from "../fakes/webgpu.ts";
 
 const CASES = ["a device", "no adapter", "a device refused", "an adapter request that throws", "no navigator.gpu"];
 if (process.argv[2] !== "case") {
@@ -41,7 +41,7 @@ await receiver({ data: { step: "info" } });
 const answer = posted.find((message) => message.step === "info");
 assert.ok(answer, `${kind}: the step answered nothing`);
 
-const { gpuNone, warnings } = await import("../src/bench.ts");
+const { gpuNone, warnings } = await import("../../src/bench.ts");
 const step = { name: "the adapter", ...(answer.error ? { error: answer.error } : { result: answer.result }) };
 const section = gpuNone(step);
 if (kind === "a device") {

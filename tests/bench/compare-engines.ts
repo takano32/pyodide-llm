@@ -28,13 +28,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import { loadPyodide } from "pyodide";
-import { MODELS } from "../src/models.ts";
-import { otherTree } from "./other-tree.ts";
-import { leave } from "./leave.ts";
-import { builtModule } from "./bundle.ts";
-import { built, placeKernels, placePython, treeOf } from "./tree.ts";
+import { MODELS } from "../../src/models.ts";
+import { otherTree } from "../other-tree.ts";
+import { leave } from "../leave.ts";
+import { builtModule } from "../bundle.ts";
+import { built, placeKernels, placePython, treeOf } from "../tree.ts";
 
-const root = new URL("../", import.meta.url).pathname;
+const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const VALUED = ["--ref", "--rounds", "--tokens", "--bundle-old"];
 const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);

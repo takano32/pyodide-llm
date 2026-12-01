@@ -34,7 +34,7 @@
 //            expression. A moved statement counts the same wherever it is; a branch dropped, a key spelled otherwise, a limit
 //            changed or `===` turned to `!==` is a count that differs. (No test outside CI's browsers runs the page's script.)
 //            (T353) and the same of /benchmark/'s script (src/pages/benchmark.astro's <script> and src/benchmark/*.ts)
-//   bench    (T353 review) every call tests/bench.ts makes to src/bench.ts, written down (tests/unchanged-bench.ts), in both trees:
+//   bench    (T353 review) every call tests/bench/bench.ts makes to src/bench.ts, written down (tests/unchanged-bench.ts), in both trees:
 //            the arguments and the Markdown or numbers that come back. The tables' words, cells and warnings, read by nothing else
 //   gpuworker (T353 review) the statements of /benchmark/'s GPU worker (src/runtime/benchmark/gpu.js and src/runtime/benchmark/gpu/*.js), and (T352)
 //            of the model's (src/runtime/gpu.js and src/runtime/gpu/*.js, whose modules share `common` where the benchmark's share `shared`), each
@@ -290,10 +290,10 @@ function bench(other) {
     const record = path.join(root, ".tmp", "unchanged", `bench-${path.basename(tree)}.json`);
     fs.rmSync(record, { force: true });
     // (T629.1: the tools are .ts from then, .mjs in a tree before it)
-    const tool = ["tests/bench.ts", "tests/bench.mjs"].map((name) => path.join(tree, name)).find((name) => fs.existsSync(name));
+    const tool = ["tests/bench/bench.ts", "tests/bench.mjs"].map((name) => path.join(tree, name)).find((name) => fs.existsSync(name));
     const ran = spawnSync("node", ["--import", path.join(root, "tests/unchanged-bench.ts"), tool], { cwd: tree, maxBuffer: 1 << 28,
       env: { ...process.env, UNCHANGED_RECORD: record } });
-    if (ran.status !== 0 || !fs.existsSync(record)) throw new Error(`tests/bench.ts did not finish in ${tree}: ${ran.stderr.toString().slice(-2000)}`);
+    if (ran.status !== 0 || !fs.existsSync(record)) throw new Error(`tests/bench/bench.ts did not finish in ${tree}: ${ran.stderr.toString().slice(-2000)}`);
     // (T301's review: a call by its name and arguments, the n-th time they were made, not by its place in the run: a test
     // that makes one call more would move every number after it, and every call would "differ")
     const flat = {}, seen = {};
@@ -306,7 +306,7 @@ function bench(other) {
   };
   const was = run(other), now = run(root);
   if (Object.keys(now).length < 100) throw new Error(`only ${Object.keys(now).length} calls were written down: the preload does not reach src/bench.ts`);
-  return said("src/bench.ts, the calls tests/bench.ts makes", differences(was, now));
+  return said("src/bench.ts, the calls tests/bench/bench.ts makes", differences(was, now));
 }
 
 // the statements of /benchmark/'s GPU worker (T353 review), as syntax trees. What the division adds is told apart from what it moves:

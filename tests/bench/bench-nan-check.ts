@@ -17,8 +17,8 @@
 // buffers the step binds, its reading back and the reading are this check's.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { runtimeUrl } from "./tree.ts";
-import { standIn } from "./fakes/webgpu.ts";
+import { runtimeUrl } from "../tree.ts";
+import { standIn } from "../fakes/webgpu.ts";
 
 const DEVICES = ["ieee", "nan to zero", "max drops NaN", "exp of NaN is +Inf", "pack clamps", "folds x != x", "no f16", "f16 refused", "nothing compiles"];
 if (process.argv[2] !== "device") {
@@ -33,7 +33,7 @@ if (process.argv[2] !== "device") {
 const kind = process.argv[3];
 
 const { halvesOf, floatOfHalf, NAN_CASES } = await import(runtimeUrl("shaders.js"));
-const { NAN_READINGS, nanBroken, nanTable, nanSummary, warnings, gpuMarkdown, cellsOf } = await import("../src/bench.ts");
+const { NAN_READINGS, nanBroken, nanTable, nanSummary, warnings, gpuMarkdown, cellsOf } = await import("../../src/bench.ts");
 
 // ---- the devices: how one loads a float, makes one from what it computed, takes max(), min(), clamp(), packs to
 // float16, and compares x != x

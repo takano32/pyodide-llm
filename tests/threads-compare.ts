@@ -1,5 +1,5 @@
 // tests/threads-compare.ts (T378.1, T447): two builds' forward pass WITH software threads, in one process, turn by turn.
-// tests/compare-engines.ts measures the page's path with no software thread; a change of the threads' part
+// tests/bench/compare-engines.ts measures the page's path with no software thread; a change of the threads' part
 // (src/runtime/forward/threads.js), of helper.js or of jobs.js is not seen there. Here each side is a build's
 // _astro/forward.<hash>.js and its own _astro/helper.<hash>.js (what a browser runs: tests/bundle.ts), each on a shared
 // memory of its own with the same checkpoint, both made once and kept: the forward pass runs in a worker, as on the
@@ -22,7 +22,7 @@
 //   node tests/threads-compare.ts [models = tiny-lm llm-jp-3-150m] --old <a dist> [--new <a dist> = dist]
 //                                  [--threads 2,4] [--rounds 21] [--positions 128] [--prompt] [--changed]
 //
-// tests/compare-builds.sh runs it after compare-engines where THREADS is set (THREADS=2,4), the control beside it.
+// tests/bench/compare-builds.sh runs it after compare-engines where THREADS is set (THREADS=2,4), the control beside it.
 // The speed of a development machine decides nothing: CI's runners, x86-64 and arm64, the CPU's name with the numbers.
 // On a runner of 4 logical cores, 4 threads share the cores with whatever else runs there: its spread is wider.
 import fs from "node:fs";

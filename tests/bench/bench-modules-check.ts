@@ -32,11 +32,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { contract, tabled } from "./contracts.ts";
-import { windowed } from "./imports.ts";
-import { treeOf } from "./tree.ts";
-import { typed, untyped } from "./untyped.ts";
-import { namesOf } from "./names.ts";
+import { contract, tabled } from "../contracts.ts";
+import { windowed } from "../imports.ts";
+import { treeOf } from "../tree.ts";
+import { typed, untyped } from "../untyped.ts";
+import { namesOf } from "../names.ts";
 
 // (where the runtime is: tests/tree.ts. tests/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
@@ -152,7 +152,7 @@ assert.deepEqual(posted, [{ step: "no such step", error: "no such step is no ste
 console.log(`bench-modules-check: ${WINDOW} links (${Object.keys(window_).length} exports), and a message given as its onmessage is set is answered once`);
 
 // ---- src/benchmark/tables/: the tables' modules use what they declare or import
-const TABLES = new URL("../src/benchmark/tables/", import.meta.url);
+const TABLES = new URL("../../src/benchmark/tables/", import.meta.url);
 const TABLE_GLOBALS = new Set("Boolean Float32Array Map Math NaN Number Object Set String Uint32Array URLSearchParams encodeURIComponent globalThis undefined".split(" "));
 // (T368.7: either ending, a .ts file with its types blanked: a module made TypeScript is still read here)
 const tables = fs.readdirSync(TABLES).filter((name) => name.endsWith(".js") || typed(name));

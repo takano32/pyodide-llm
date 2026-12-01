@@ -1,7 +1,7 @@
 // T225's review: /benchmark/'s GPU worker (src/runtime/benchmark/gpu.js) checking the shaders on devices that round a float32 to a
 // float16 the other ways WGSL lets a device (tests/rounding.ts: toward zero, as Direct3D does, which the owner's NVIDIA
 // PC on Windows did; away from zero; every conversion toward zero), in Node on Dawn + lavapipe at subgroups of 4 and 16
-// (tests/bench-dawn.ts, the step "check"). CI's own implementations round to the nearest, so nothing else in CI says
+// (tests/bench/bench-dawn.ts, the step "check"). CI's own implementations round to the nearest, so nothing else in CI says
 // whether a check of the keys and values the GPU writes rests on that (T225's did). Every check must be right on each,
 // and the cache must show the rounding asked: about half of the keys and values (35 to 65%) the way asked and not the
 // nearest, at most 1% the other way (a float32 sum in the GPU's order falls across a rounding boundary now and then),
@@ -48,7 +48,7 @@ if (modes.length) {
 for (const how of hows) {
   for (const width of [128, 512]) {
     const label = `${how}, subgroups of ${width / 32}`;
-    const run = spawnSync(process.execPath, ["tests/bench-dawn.ts", webgpu, runtime(), "check", "16"], {
+    const run = spawnSync(process.execPath, ["tests/bench/bench-dawn.ts", webgpu, runtime(), "check", "16"], {
       env: { ...process.env, VK_ICD_FILENAMES: icd, LP_NATIVE_VECTOR_WIDTH: String(width), GPU_ROUNDING: how === "nearest" ? "" : how },
       encoding: "utf8", timeout: 900000, maxBuffer: 1 << 28 });
     const line = (run.stdout ?? "").split("\n").find((one) => one.startsWith("RESULT "));

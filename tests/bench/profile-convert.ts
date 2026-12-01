@@ -14,8 +14,8 @@
 // template: jinja2 is loaded first, as the worker loads it, src/runtime/worker/pyodide.ts's templatePackage()). The MB/s
 // above are the parts' alone, as they were (a tool of before T401 drew the template with the converter's own reader, which
 // the start of a comparison with it has in it). "the start: <ms> ms" is the line tests/abba-convert.sh's START=1 reads.
-import { converted, fromFolder, listed } from "./conducting.ts";
-import { pyodideWithEngine } from "./engine.ts";
+import { converted, fromFolder, listed } from "../conducting.ts";
+import { pyodideWithEngine } from "../engine.ts";
 const [dir, dtype = "int8"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const { pyodide: py } = await pyodideWithEngine();
 await py.loadPackage("jinja2", { messageCallback: () => {} });

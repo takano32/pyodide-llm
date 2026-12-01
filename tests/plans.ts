@@ -98,7 +98,7 @@ export function planOf(p, { relaxed = true, kvStart = p.header[6], outliers = 0 
     outliers: p.keep_int8 ? Array.from({ length: Math.min(outliers, p.header[0]) }, (_, c) => c) : [],
   };
 }
-// (the kernels do nothing unless a part says what one does: wrap is how the profiler swaps them, tests/profile.ts)
+// (the kernels do nothing unless a part says what one does: wrap is how the profiler swaps them, tests/bench/profile.ts)
 export const nothing = () => new Proxy({}, { get: () => () => 0 });
 
 export const plans = (root) => ({ plansOf: plansIn(root), planOf, FORM, empty, nothing });

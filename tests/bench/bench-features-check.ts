@@ -14,8 +14,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { runtimeUrl } from "./tree.ts";
-import { standIn } from "./fakes/webgpu.ts";
+import { runtimeUrl } from "../tree.ts";
+import { standIn } from "../fakes/webgpu.ts";
 
 const CASES = [];
 for (const subgroups of [false, true]) for (const id of [false, true]) for (const packed of [false, true]) CASES.push({ subgroups, id, packed, half: subgroups !== packed });

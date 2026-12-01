@@ -24,7 +24,7 @@
 # after the suite (the models, the kernels and dist/ are there then). Both sides read this tree's Python and kernels:
 # what differs is forward.js as each build wrote it. Read the CPU's name with the numbers (compare-engines says it).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 ref="${1:-origin/main}"; rounds="${2:-21}"; times="${3:-2}"; shift $(( $# < 3 ? $# : 3 ))
 [ -d dist/_astro ] || { echo "compare-builds: no dist/_astro here: npm run build"; exit 1; }
 other=$(node -e "import('./tests/other-tree.ts').then((m) => process.stdout.write(m.otherTree(process.argv[1]).folder))" "$ref")

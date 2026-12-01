@@ -11,7 +11,7 @@
 // down). Meant for CI (preview.yml).
 //
 //   node tests/page-memory-check.ts [url of a site | --dist] [--ended <MiB>]
-//     --dist serves dist/ (npm run build) itself, as tests/bench-check.ts does
+//     --dist serves dist/ (npm run build) itself, as tests/bench/bench-check.ts does
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

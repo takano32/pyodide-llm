@@ -20,9 +20,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { kernelSources } from "./other-tree.ts";
-import { pyodideWithEngine } from "./engine.ts";
-import { MODELS } from "../src/models.ts";
+import { kernelSources } from "../other-tree.ts";
+import { pyodideWithEngine } from "../engine.ts";
+import { MODELS } from "../../src/models.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const args = process.argv.slice(2);
@@ -54,7 +54,7 @@ if (staged) {
         text = text.replace(anchor, `  if (stopAt == ${s}) return ${s};\n${anchor}`);
       });
       fs.writeFileSync(dir + "kernel/sample.ts", text + "\nlet stopAt: i32 = -1;\nexport function stop_at(s: i32): void { stopAt = s; }\n");
-      fs.appendFileSync(dir + "kernel.ts", 'export { stop_at } from "./kernel/sample";\n');
+      fs.appendFileSync(dir + "kernel.ts", 'export { stop_at } from "../kernel/sample";\n');
     },
   };
 }

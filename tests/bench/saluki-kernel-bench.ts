@@ -35,8 +35,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
-import { blocksModel } from "./blocks-model.ts";
-import { leave } from "./leave.ts";
+import { blocksModel } from "../blocks-model.ts";
+import { leave } from "../leave.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const work = root + ".tmp/saluki-kernel-bench/";

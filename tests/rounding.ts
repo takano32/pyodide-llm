@@ -1,4 +1,4 @@
-// T225's review: a WebGPU (Dawn's in Node: the npm package webgpu, as tests/bench-dawn.ts and tests/gpu-check.ts use it)
+// T225's review: a WebGPU (Dawn's in Node: the npm package webgpu, as tests/bench/bench-dawn.ts and tests/gpu-check.ts use it)
 // whose device rounds a float32 to a float16 the way another implementation may, where CI's only implementations round
 // to the nearest (Mesa's lavapipe: LLVM's fptrunc; SwiftShader). WGSL leaves it to the device which of the two float16 next
 // to a float32 a conversion gives (§15.7.6 Floating Point Conversion: "WGSL does not specify whether the higher or lower

@@ -42,7 +42,7 @@
 //   E2E_QUERY      more of the page's URL, such as hfParts=16&hfConnections=8 (T107), added to what the model needs
 //                  and kept in the JSON line. With gpuTest=on (T148: the tests' flag; the page takes the GPU by default,
 //                  and refuses a fallback adapter) a Chromium gets WebGPU without a GPU (SwiftShader, as
-//                  tests/bench-check.ts has it), the page takes it and every block of a prompt it can, and the run
+//                  tests/bench/bench-check.ts has it), the page takes it and every block of a prompt it can, and the run
 //                  fails unless the prompt went through it.
 //   E2E_PROMPT     a prompt to type instead of the page's own (T333)
 //   E2E_TEXT       when set (T333): the whole answer as well, on a line `text: <JSON>` (what an answer ends with: a mark

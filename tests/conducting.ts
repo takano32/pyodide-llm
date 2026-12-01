@@ -13,7 +13,7 @@
 //   answered    the loop: a conduct's requests answered until it ends; every proxy on the way let go
 //   converted   the conduct of a model made in a Pyodide and answered: the conversion, finished (a proxy)
 //
-// The tools: tests/profile-convert.ts, tests/page/page-27b.ts. The Python tools have the same in tests/conducting.py.
+// The tools: tests/bench/profile-convert.ts, tests/page/page-27b.ts. The Python tools have the same in tests/conducting.py.
 // Tested alone, with a stand-in for the generator and no Pyodide, by tests/conducting-check.ts.
 import fs from "node:fs";
 import path from "node:path";

@@ -1,5 +1,5 @@
 // tests/ternary-plain-forms.ts (T275): forms of the ternary product without relaxed SIMD (what Safari runs: it has no
-// relaxed SIMD), set against kernels/'s matmul_t2. tests/ternary-browser-bench.ts compiles this file and times each
+// relaxed SIMD), set against kernels/'s matmul_t2. tests/bench/ternary-browser-bench.ts compiles this file and times each
 // form beside matmul_t2 in a browser's engine (WebKit's JavaScriptCore above all) and in Node's V8, and holds every
 // form's numbers to matmul_t2's to the bit. Not a kernel of the page: nothing here is shipped.
 //

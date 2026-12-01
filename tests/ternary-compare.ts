@@ -6,7 +6,7 @@
 // float32(d / 127), within 6e-8 of d (T235). Against int8 without relaxed SIMD (matmul_q8) the activations are the
 // same int8 too (quantize_x with no bias), so every row's integer sums are the same integers, and a row differs only
 // by float32's rounding of its scales and of its sum (a few times 1e-7 of the largest term, each of the two is within
-// 2e-6 of the exact sum: tests/ternary-bench.ts). That is one matrix: over the layers a difference of an ulp moves an
+// 2e-6 of the exact sum: tests/bench/ternary-bench.ts). That is one matrix: over the layers a difference of an ulp moves an
 // activation across a rounding step of the next matrix's input now and then, as any change of the order of the sums
 // does to an int8 model (AGENTS.md), so no bound of the logits follows, and this measures them. Against int8 with
 // relaxed SIMD (matmul_q8r, what the page ran) the activations differ as well: 7 bits there, 8 here.

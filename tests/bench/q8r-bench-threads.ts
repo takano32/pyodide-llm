@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
-import { kernelSources } from "./other-tree.ts";
+import { kernelSources } from "../other-tree.ts";
 
 const CONTROL = 16;  // int32s: 0 go, 1 done, 2 form, 3 n, 4..7 addresses (out, x, xs, w8), 8 ws, 9 main's wc8, 10 rows, 11 threads,
 // 12 the tree's wc8 (T197 changed the corrections: each form reads its own)

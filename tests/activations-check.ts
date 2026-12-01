@@ -20,7 +20,7 @@ if (!webgpu) {
 }
 const { create, globals } = await import(pathToFileURL(path.resolve(webgpu, "index.js")).href);
 Object.assign(globalThis, globals);
-// (the instance kept, as tests/sample-gpu-bench.ts says why)
+// (the instance kept, as tests/bench/sample-gpu-bench.ts says why)
 Object.defineProperty(globalThis, "navigator", { value: { gpu: create([]) }, configurable: true });
 const { ENGINE } = await import(runtimeUrl("shaders.js"));
 const adapter = await navigator.gpu.requestAdapter();

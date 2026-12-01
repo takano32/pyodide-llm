@@ -26,8 +26,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
-import { kernelSources } from "./other-tree.ts";
-import { leave } from "./leave.ts";
+import { kernelSources } from "../other-tree.ts";
+import { leave } from "../leave.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const work = root + ".tmp/tile-bench/";
