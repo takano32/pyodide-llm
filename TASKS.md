@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T730 [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 未着手
 - T731 [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 未着手
 - T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 未着手
 - T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 未着手
@@ -30,11 +29,6 @@
 
 ## これからのタスク
 
-
-### T730 [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 状態: **未着手**
-- 依存: T728・T729 の完了後。
-- 中身: `stream.py`（9）・`vocabulary.py`（7）・`config.py`（4）・`gemma4.py`（4）・`beginning.py`（3）・`quantize.py`（2）・`checkpoint.py`（2）等の残り約 50 件を解消し、`pyproject.toml` の `report* = false`（`reportMissingImports` を除く）をすべて削除して `pyright` basic 完全 0 エラー化する。
-- 検証: `.venv/bin/pyright` 0 エラー・`.venv/bin/python -m pytest tests -q`。
 
 ### T731 [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 状態: **未着手**
 - 中身: `B008`（7）・`B905`（30）・`C408`/`C420`（3）・`PERF401`（2）・`RUF100`（7）・`I001`（37）を一掃し `pyproject.toml` の `select` を強化する。
