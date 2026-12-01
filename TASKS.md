@@ -1,6 +1,6 @@
 # TASKS
 
-このプロジェクトの作業台帳。ルール・方針・検証手順は [AGENTS.md](AGENTS.md)、台帳運用ルールは [docs/agents/workflow.md](docs/agents/workflow.md)、過去の再開メモと進行ログは [docs/agents/sessions.md](docs/agents/sessions.md)、完了済みタスクは [docs/tasks/README.md](docs/tasks/README.md) にある。
+このプロジェクトの作業台帳。ルール・方針・検証手順は [AGENTS.md](AGENTS.md)、台帳運用ルールは [docs/agents/workflow.md](docs/agents/workflow.md)、過去の再開メモと進行ログは [docs/notes/archive/sessions.md](docs/notes/archive/sessions.md)、完了済みタスクは [docs/tasks/README.md](docs/tasks/README.md) にある。
 
 <!-- 目次: tests/ledger.py index が見出しから作る。手で書かない -->
 ## 目次（動いているタスク）
@@ -11,6 +11,7 @@
 <!-- 目次ここまで -->
 
 ## これからのタスク
+
 
 ## 候補（採否未定）
 

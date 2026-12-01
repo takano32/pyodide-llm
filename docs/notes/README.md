@@ -2,6 +2,10 @@
 
 `docs/notes/` 配下の内部ドキュメント一覧（[docs/README.md](../README.md)・[docs/agents/README.md](../agents/README.md) から参照）。
 
+## 蒸留アーカイブ（`archive/`）
+
+- [archive/README.md](archive/README.md) — T727（2026-12-01）で `docs/agents/` から退避した過去ログ・経緯・詳細の原文一式
+
 ## 物を足す手順の細部（`adding/`）
 
 - [adding/architecture.md](adding/architecture.md) — アーキテクチャを足す（`LAYOUTS`）
