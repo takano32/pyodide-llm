@@ -1,7 +1,8 @@
 // What the model page's worker would do under COEP: load the latest Pyodide and NumPy from the CDN, read a range of
 // a file on Hugging Face, and take a shared WebAssembly memory from the page and signal on it with Atomics.
 self.onmessage = async ({ data: { memory } }) => {
-  const report = { workerIsolated: self.crossOriginIsolated };
+  /** @type {Record<string, unknown>} */
+const report = { workerIsolated: self.crossOriginIsolated };
   try {
     const shared = new Int32Array(memory.buffer);
     Atomics.store(shared, 0, 42);
