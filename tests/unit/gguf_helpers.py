@@ -142,6 +142,7 @@ def gguf_file(tensors, published, vocab_size, arch="llama", pre="gpt-2", theta=1
     return head + b"".join(blobs), same
 
 def fed(file, dtype, chunk=4096):
+    conversion = None
     for size in (100, 1000, len(file)):
         try:
             conversion = Conversion.from_gguf(file[:size], dtype=dtype, max_seq_len=1 << 20)
@@ -361,6 +362,7 @@ def qwen35_gguf(more=(), bos=1, eos=2, change=None, fold=None, matrices=None, ti
     fold(tensors): the Hugging Face tensors as the file is to hold them (T237: in a rotated basis); matrices: what
     makes a matrix's blocks and their ggml type, where not Q8_0 (as gguf_file's), or what says so for each GGUF name
     (T362: a file whose matrices are of several types)."""
+    what = None
     from conftest import qwen35_model
     tensors, config = qwen35_model(**{**QWEN35, **shape})
     if fold:

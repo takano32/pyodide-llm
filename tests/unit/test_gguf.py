@@ -398,6 +398,7 @@ def test_a_float32_engine_turns_by_the_rope_its_options_say(shape):
     the options wherever they say a scaling (engine/tensors.py's rope_tables()): the entry's {} are the plain tables
     of the float16 engine to the bit (tests/fixed_outputs.py writes float32, and needs nothing of its own for it), and
     the conversion's own yarn are the file's to the bit. Only options that say no scaling read the file's."""
+    page = None
     said = listed_options()[BONSAI_ENTRIES[shape]]
     config, published, file, same = bonsai_gguf(**BONSAI_SIZES[shape])
     made = {}
