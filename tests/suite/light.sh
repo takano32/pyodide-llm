@@ -4,6 +4,7 @@ part "unit tests of the engine" python -m pytest tests -q
 # the ledger: TASKS.md keeps the tasks still moving and a table of contents made from their headings, docs/tasks/ the done ones
 part "the ledger's tables of contents" python tests/ledger.py --check
 if command -v ruff >/dev/null 2>&1; then part "Python lint (ruff)" ruff check src/python scripts tests; fi
+part "shell scripts syntax (bash -n)" bash -c 'find tests -name "*.sh" -print0 | xargs -0 -n1 bash -n'
 if command -v pyright >/dev/null 2>&1; then part "Python types (pyright)" pyright; fi
 # T639.11: the ctypes signatures Python gives the SIMD kernels (engine/kernels.py) against the kernels' AssemblyScript
 # declarations (and the built simdkernel.so's export types): an argument's type, their number, a kernel that is not there
