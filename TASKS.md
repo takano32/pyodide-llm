@@ -12,11 +12,8 @@
 - T762 [改革][構成] `tests/` ルートの CI/静的検査群と評価ツール群をサブディレクトリへ整理する — 未着手
 - T767 [改革][TS] `tsconfig.tests.json` の残存未検査テスト 155 本を段階的に型検査へ組み込む — 未着手
 - T768 [改革][TS] `tsconfig.tests.json` の `strict: true` と `noUnusedLocals: true` を有効化する — 未着手
-- T771 [改革][Python] `pyright` の検査対象を `tests/unit/`（106 本・485 errors）へ拡大する — 未着手
-- T772 [改革][Python] `pyright` の検査対象を `tests/` 全体（残余 80 本・約 177 errors）へ拡大する — 未着手
 - T774 [改革][設計] 30〜40 KB 級の製品モジュール上位群を責務分割する — 未着手
 - T775 [改革][試験] 40〜55 KB 級の大型テスト群 11 本（`made_up.py` 54.2 KB 含む）を分割する — 未着手
-- T781 [運用][進行] Wave 2（T759・T766・T769・T771・T773）並列実行・ローカル main 統合・アーカイブ — 進行中
 - T782 [運用][進行] Wave 3（T760・T772・T774・T775）並列実行・ローカル main 統合・アーカイブ — 未着手
 - T783 [運用][進行] Wave 4（T761・T762・T767・T768・T786〜T788）並列実行・ローカル main 統合・アーカイブ — 未着手
 - T784 [運用][検証] 全改革タスク完了後の横断最終検証（`npm run check`・全契約テスト・`.tmp/` 清掃） — 未着手
@@ -48,15 +45,6 @@
 - 中身: 現在 `strict: false`・`noUnusedLocals: false` に緩和されている `tsconfig.tests.json` を `tsconfig.base.json` と同水準の厳格設定へ引き上げ、テストコードの暗黙 `any`・null 未検査・未使用ローカル変数を解消する。
 - 検証: `npm run types`。
 
-### T771 [改革][Python] `pyright` の検査対象を `tests/unit/`（106 本・485 errors）へ拡大する — 状態: **未着手**
-- 中身: 現在 `src/python` と `scripts` のみ対象の `pyright` を `tests/unit/` へ拡大する。主な指摘（`reportAttributeAccessIssue` 308・`reportArgumentType` 58・`reportOptionalSubscript` 42・`reportOptionalMemberAccess` 41）のモック・フィクスチャ型を整備し 0 errors 化する。
-- 検証: `.venv/bin/pyright`（`src/python`, `scripts`, `tests/unit` 全 0 errors）・pytest。
-
-### T772 [改革][Python] `pyright` の検査対象を `tests/` 全体（残余 80 本・約 177 errors）へ拡大する — 状態: **未着手**
-- 依存: T771 完了後。
-- 中身: `tests/reference/`・`tests/make/`・`tests/*.py` を含む全 Python テスト（計 186 本）を `pyproject.toml` の `[tool.pyright] include` へ組み込み 0 errors 化する。
-- 検証: `.venv/bin/pyright`（全 0 errors）・pytest。
-
 ### T774 [改革][設計] 30〜40 KB 級の製品モジュール上位群を責務分割する — 状態: **未着手**
 - 中身: 40 KB 超解消後に残る 30〜40 KB 帯の製品モジュール群（`src/python/convert/{grids,gguf,tokenizer}.py`・`src/runtime/gpu/block.ts`・`src/runtime/jobs.ts`・`src/runtime/shaders/{steps,superblocks}.ts`・`src/runtime/benchmark/{sections,gpu/device,gpu/generatecheck,gpu/generate}.ts`・`src/runtime/forward/alone.ts`）を機能単位へ整理する。
 - 検証: `npm run types`・`npm run lint`・関連契約テスト全件。
@@ -64,10 +52,6 @@
 ### T775 [改革][試験] 40〜55 KB 級の大型テスト群 11 本（`made_up.py` 54.2 KB 含む）を分割する — 状態: **未着手**
 - 中身: T760（50 KB 超 7 本）から漏れた `tests/make/made_up.py`（54.2 KB）と 40〜50 KB 帯の大型テスト 10 本（`tests/browser/e2e.ts`・`tests/models-check.ts`・`tests/worker/worker-parts-check.ts`・`tests/unit/test_gemma{3,4}.py`・`tests/gpu-check/models.ts`・`tests/reference/reference_27b.py`・`tests/forward-check.ts`・`tests/kernels-browser/core.ts`・`tests/plan-keys-check.ts`）を各 40 KB 以下へ分割する。
 - 検証: 対象テスト全件・`npm run types`・`npm run lint`。
-
-### T781 [運用][進行] Wave 2（T759・T766・T769・T771・T773）並列実行・ローカル main 統合・アーカイブ — 状態: **進行中**
-- 中身: ファイル無衝突の 5 タスク（T759 40 KB 超 5 本分割・T766 残存 `!` 削減・T769 `harness.js` TS 化分割・T771 `pyright tests/unit/` 拡大・T773 `model.py`/`hf-japanese-large.ts` 分割）を並列 worktree で完遂し、ローカル `main` へ一括統合・アーカイブする。
-- 検証: `node tests/types.ts`・`ruff`・`pyright`・関連契約テスト・pytest 全通過。
 
 ### T782 [運用][進行] Wave 3（T760・T772・T774・T775）並列実行・ローカル main 統合・アーカイブ — 状態: **未着手**
 - 依存: T781 完了後。
