@@ -40,54 +40,7 @@ import "../styles/decide.css";
       </section>
     </main>
     <script>
-      const form = document.getElementById("decide-form") as HTMLFormElement;
-      const modelSelect = document.getElementById("decide-model") as HTMLSelectElement;
-      const openModel = document.getElementById("open-model") as HTMLAnchorElement;
-      const REPOS: Record<string, string> = {
-        "clef-flash-4bit": "mlx-community/clef-flash-4bit",
-        "neohorse-jev-4b": "TokenRhythm/NeoHorse-Jev-4B",
-      };
-      modelSelect.onchange = () => { openModel.href = `../?hf=${REPOS[modelSelect.value] ?? REPOS["clef-flash-4bit"]}`; };
-      const qInput = document.getElementById("questions-input") as HTMLTextAreaElement;
-      const results = document.getElementById("results")!;
-      const bars = document.getElementById("bars")!;
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        bars.textContent = "";
-        try {
-          const questions = JSON.parse(qInput.value) as Array<{ name: string; type: string; prompt: string; options?: string[] }>;
-          for (const q of questions) {
-            const opts = q.options ?? (q.type === "noul" ? ["yes", "no"] : ["0", "1"]);
-            const card = document.createElement("div");
-            card.className = "q-card";
-            const h = document.createElement("strong");
-            h.textContent = `${q.name} (${q.type}): ${q.prompt}`;
-            card.append(h);
-            const uniform = 1 / Math.max(1, opts.length);
-            for (const opt of opts) {
-              const row = document.createElement("div");
-              row.className = "opt-row";
-              const label = document.createElement("span");
-              label.textContent = opt;
-              const track = document.createElement("div");
-              track.className = "track";
-              const fill = document.createElement("div");
-              fill.className = "fill";
-              fill.style.width = `${(uniform * 100).toFixed(1)}%`;
-              track.append(fill);
-              const pct = document.createElement("span");
-              pct.textContent = `${(uniform * 100).toFixed(1)}%`;
-              row.append(label, track, pct);
-              card.append(row);
-            }
-            bars.append(card);
-          }
-          results.hidden = false;
-        } catch (err) {
-          bars.textContent = `Invalid JSON: ${String(err)}`;
-          results.hidden = false;
-        }
-      };
+      import "../page/decide.ts";
     </script>
   </body>
 </html>
