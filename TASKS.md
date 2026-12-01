@@ -12,7 +12,6 @@
 - T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 未着手
 - T734 [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 未着手
 - T735 [改革][品質] `src/` 内の `as unknown as` 二重キャスト（全 15 件）を型安全な表現へ置換し禁止ルール化する — 未着手
-- T736 [改革][品質] `tsconfig.base.json` に `noUnusedLocals`・`noFallthroughCasesInSwitch`・`noImplicitOverride` を有効化する — 未着手
 - T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 未着手
 - T738 [改革][WebGPU] 残存する大型 JS ファイル `tests/gpu-check/harness.js`（755 行・60 KB）を TypeScript 化し責務分割する — 未着手
 - T739 [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 未着手
@@ -48,10 +47,6 @@
 
 ### T735 [改革][品質] `src/` 内の `as unknown as` 二重キャスト（全 15 件）を型安全な表現へ置換し禁止ルール化する — 状態: **未着手**
 - 中身: `src/benchmark/section.ts`（1）・`src/runtime/benchmark/gpu/{ceilings,device,layercheck}.ts`（6）・`src/runtime/benchmark/madeup.ts`（1）・`src/runtime/forward/memory.ts`（2）・`src/runtime/gpu/{device,forms}.ts`（3）・`src/runtime/webnn.ts`（2）の二重キャストを型定義・型ガードで解消し、`tests/types.ts` で再発を検出する。
-- 検証: `npm run check && npm run build && node tests/dist-check.ts`。
-
-### T736 [改革][品質] `tsconfig.base.json` に `noUnusedLocals`・`noFallthroughCasesInSwitch`・`noImplicitOverride` を有効化する — 状態: **未着手**
-- 中身: 厳格フラグを有効化し、既存の未使用ローカル変数や switch 漏れを解消して死んだコードの混入を防ぐ。
 - 検証: `npm run check && npm run build && node tests/dist-check.ts`。
 
 ### T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 状態: **未着手**

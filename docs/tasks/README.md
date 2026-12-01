@@ -709,5 +709,6 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T728](T728.md) [改革][品質] `src/python/engine/model.py`・`layers.py`・`generation.py` の pyright 指摘（計 49 件）を解消する — 2026-12-01
 - [T729](T729.md) [改革][品質] `src/python/engine/tokenizer.py`・`translation.py` の pyright 指摘（計 50 件）を解消する — 2026-12-01
 - [T730](T730.md) [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 2026-12-01
+- [T736](T736.md) [改革][品質] `tsconfig.base.json` に `noUnusedLocals`・`noFallthroughCasesInSwitch`・`noImplicitOverride` を有効化する — 2026-12-01
 - [T747](T747.md) [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 2026-12-01
 - [T748](T748.md) [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 2026-12-01
