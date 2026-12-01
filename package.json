@@ -13,19 +13,19 @@
     "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'"
   },
   "dependencies": {
-    "astro": "^7.3.3"
+    "astro": "latest"
   },
   "engines": {
     "node": ">=26"
   },
   "devDependencies": {
-    "@babel/parser": "7.29.9",
-    "@webgpu/types": "0.1.74",
-    "amaro": "1.2.2",
-    "assemblyscript": "^0.28.20",
-    "playwright-core": "1.64.0",
-    "pyodide": "^314.0.7",
-    "selenium-webdriver": "^4.49.0",
-    "typescript": "7.0.2"
+    "@babel/parser": "latest",
+    "@webgpu/types": "latest",
+    "amaro": "latest",
+    "assemblyscript": "latest",
+    "playwright-core": "latest",
+    "pyodide": "latest",
+    "selenium-webdriver": "latest",
+    "typescript": "latest"
   }
 }
