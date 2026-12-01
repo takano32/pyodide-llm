@@ -1,7 +1,5 @@
 // worker-sink/alone.ts (T742): GPU-alone streaming checks split from tests/worker/worker-sink-check.ts.
-import { assert, execFileSync, vm, fileURLToPath, workersStandIn, contract, differing, python, runtimeUrl, runWorker, strictly, forward, STOPS_MOST, BEFORE, contextOf, contextRead, contextSet, root, FORM, context, counted, getDestroyed, resetDestroyed, proxy, opened } from "./shared.ts";
-
-import { QWEN3, GPT2, qwen3 } from "./form.ts";
+import { assert, execFileSync, vm, fileURLToPath, workersStandIn, python, runWorker, strictly, forward, STOPS_MOST, BEFORE, contextOf, contextRead, contextSet, root, FORM, proxy } from "./shared.ts";
 
 export async function run_alone() {
 // The review of T156: a model on the GPU alone. Its GPU's worker opens before a byte comes, and makes the device and a
@@ -30,8 +28,8 @@ export async function run_alone() {
   const { Worker, made: workers } = workersStandIn({ answer(data, worker) {
     if (data.type === "stop") setTimeout(() => worker.say({ type: "ended" }), 5);
   } });
-  const typesPosted = (worker) => worker.posted.map(({ type }) => type);
-  const placedForms = [];
+  const typesPosted = (worker: any) => worker.posted.map(({ type }: { type: string }) => type);
+  const placedForms: any[] = [];
   let placing = tensors;  // (T682: the tensors the stand-in of Python places, a Gemma 4's below)
   const android = { deviceMemory: 8, gpu: { requestAdapter: async () => ({ info: { isFallbackAdapter: false },
     limits: { maxStorageBufferBindingSize: 2 ** 28, maxBufferSize: 2 ** 28, minStorageBufferOffsetAlignment: 256 } }) } };
@@ -41,7 +39,7 @@ export async function run_alone() {
     postMessage() {},
   });
   runWorker(gpuContext);
-  let engineGpu;
+  let engineGpu: any;
   gpuContext.stand = {
     forward: {
       ...forward,
@@ -50,7 +48,7 @@ export async function run_alone() {
       external: () => ({ engine: { gpu: engineGpu } }),
     },
     // (T571: the form it is asked with is written down: where the tensors are depends on all of it)
-    llm: { KV_START: 256, OUTLIER_CHANNELS: 8, external_tensors: (header, dtype, form) => { placedForms.push(form); return { toJs: () => placing, destroy() {} }; },
+    llm: { KV_START: 256, OUTLIER_CHANNELS: 8, external_tensors: (_header: any, _dtype: any, form: any) => { placedForms.push(form); return { toJs: () => placing, destroy() {} }; },
       Llama: { callKwargs: () => ({}) } },
   };
   vm.runInContext(strictly("forwardModule = stand.forward; llm = stand.llm; jsKernels = { relaxed: true }; " +
@@ -67,7 +65,7 @@ export async function run_alone() {
     const asked = placedForms.at(-1);
     const keys = new Set(Object.keys(asked?.toJs?.() ?? asked ?? {}));
     assert.deepEqual(Object.keys(FORM).filter((key) => !keys.has(key)), [], "the form where the tensors of a model on the GPU alone are asked: every key of FORM");
-    const worker = workers.at(-1);
+    const worker = workers.at(-1)!;
     assert.deepEqual(typesPosted(worker), ["open"]);
     return { into, worker };
   };
@@ -116,8 +114,8 @@ export async function run_alone() {
   // (The tensors are Python's for the forms of google/gemma-4-E2B-it's and E4B-it's config.json, int8, a context of 4096)
   {
     const E2B = [1536, 6144, 35, 8, 1, 262144, 4096], E4B = [2560, 10240, 42, 8, 2, 262144, 4096];
-    const formOf = (wide, shared, from, double) => ({ ...FORM, arch: "gemma4", head_dim: 256, wide: { layers: wide, head_dim: 512 },
-      kv_shared: { layers: shared, from: shared.map((l) => (wide.includes(l) ? from[1] : from[0])) }, double, per_layer: 256 });
+    const formOf = (wide: number[], shared: number[], from: number[], double: number[] | null) => ({ ...FORM, arch: "gemma4", head_dim: 256, wide: { layers: wide, head_dim: 512 },
+      kv_shared: { layers: shared, from: shared.map((l: number) => (wide.includes(l) ? from[1] : from[0])) }, double, per_layer: 256 });
     const e2bShared = Array.from({ length: 20 }, (_, i) => 15 + i), e4bShared = Array.from({ length: 18 }, (_, i) => 24 + i);
     const models: Record<string, any> = {
       E2B: { header: E2B, form: formOf([4, 9, 14, 19, 24, 29, 34], e2bShared, [13, 14], e2bShared) },
@@ -131,18 +129,18 @@ export async function run_alone() {
       // (past the last tensor's start, a vector of floats: its length is not asked of here)
       model.size = Math.max(...(Object.values(model.placed) as any[]).flatMap((t) => [t.offset, t.scales || 0])) + 2 ** 20;
       model.hole = forward.tableHole(model.placed);
-      model.without = (stretches) => model.size - stretches.reduce((sum, [a, b]) => sum + b - a, 0);
+      model.without = (stretches: [number, number][]) => model.size - stretches.reduce((sum: number, [a, b]: [number, number]) => sum + b - a, 0);
       model.holes = forward.gpuHoles(model.placed);
       // (T682's review: what a token reads of it, the CPU's side of aloneVerdict(): all but the table, of which it reads a row)
       model.reads = model.size - (model.hole[1] - model.hole[0]);
     }
     const keeperOf = () => {
-      const keep = { dtype: "int8", held: null, closed: 0, holding(stretch) { keep.held = stretch; }, write() {}, read: (into) => into.length,
+      const keep = { dtype: "int8", held: null as any, closed: 0, holding(stretch: any) { keep.held = stretch; }, write() {}, read: (into: Uint8Array) => into.length,
         whole: () => true, close() { keep.closed++; } };
       return keep;
     };
-    const ask = (code) => vm.runInContext(strictly(code), gpuContext);
-    const opened = async (name, keep) => {
+    const ask = (code: string) => vm.runInContext(strictly(code), gpuContext);
+    const opened = async (name: string, keep: any) => {
       const { header, form, size, placed } = models[name];
       placing = placed;
       await ask(`loadBegan({ id: "${name}" })`);
@@ -152,7 +150,7 @@ export async function run_alone() {
       return into.weights;
     };
     // the engine built on a model on the GPU alone: what reads its table's rows (undefined: the memory, where they are)
-    const built = async (weights) => {
+    const built = async (weights: any) => {
       weights.llama({}, {});
       const { rows } = weights.direct;
       await weights.direct.end();
@@ -193,8 +191,8 @@ export async function run_alone() {
     // nothing keeps them: the table in the memory, and both on the GPU alone
     for (const name of ["E2B", "E4B"]) {
       // (T682's review: the console says the numbers the place was weighed by, once, as where the CPU takes the model)
-      const was = gpuContext.console, infos = [];
-      gpuContext.console = { ...console, info: (line) => infos.push(line) };
+      const was = gpuContext.console, infos: string[] = [];
+      gpuContext.console = { ...console, info: (line: string) => infos.push(line) };
       const weights = await opened(name, undefined);
       gpuContext.console = was;
       assert.deepEqual(infos.filter((line) => line.startsWith("gpu: both copies would not fit")).map((line) => line.replace(/\d+ MB/g, "N MB")),
@@ -242,15 +240,15 @@ export async function run_alone() {
     engineGpu = Promise.resolve("prompts and answers on the CPU");
     gpuContext.made = into.weights.llama({}, {});
     into.release();
-    const said = [], told = [];
-    gpuContext.postMessage = (data) => said.push(JSON.parse(JSON.stringify(data)));
-    gpuContext.console = { ...console, info: (line) => told.push(line) };
+    const said: any[] = [], told: string[] = [];
+    gpuContext.postMessage = (data: any) => said.push(JSON.parse(JSON.stringify(data)));
+    gpuContext.console = { ...console, info: (line: string) => told.push(line) };
     gpuContext.verdict = { key: "arm|valhall||Mali-G615|a browser|0", cpu: { GBps: 28.7, threads: 4, promptGMACs: 40 } };
     vm.runInContext(strictly("gpuOnlyNow.lost = 'the CPU as /benchmark/ measured it'; gpuOnlyNow.verdict = verdict"), gpuContext);
     assert.equal(await vm.runInContext(strictly("gpuOnlyReady({ id: 'kept' }, 7, made.outside.engine)"), gpuContext), false);
     assert.deepEqual(said.filter((data) => data.type === "gpu-alone"), [{ type: "gpu-alone", load: 7, alone: gpuContext.verdict }],
       "the verdict went to the page without its load's id");
-    const placed = (cpu) => {
+    const placed = (cpu: any) => {
       gpuContext.cpu = cpu;
       vm.runInContext(strictly("gpuAdapter.keys = { plain: verdict.key, ternary: \"\", blocks: \"\" }; gpuRequest = { remembered: { alone: verdict }, cpu }"), gpuContext);
       const sunk = vm.runInContext(strictly("checkpointSink()"), gpuContext);
@@ -270,7 +268,7 @@ export async function run_alone() {
   // the next load begins with no model on the GPU alone (the reason does not outlive the model); a model said to be on
   // the CPU from now on (worker.js, where a run failed under it) goes there by its key, and another model does not
   {
-    const ask = (code) => vm.runInContext(strictly(code), gpuContext);
+    const ask = (code: string) => vm.runInContext(strictly(code), gpuContext);
     await ask("loadBegan({ id: 'llama-3b' })");
     const { into, worker } = opened();
     assert.deepEqual([ask("gpuOnlyLost()"), ask("memoryShared()"), ask("weightsBytes()")], [null, true, 65536], "a model on the GPU alone, its GPU going on");
@@ -302,7 +300,7 @@ export async function run_alone() {
     assert.equal(direct(), true, "a model with a name alone (a file of the visitor's)");
     // T375.5: by the model's facts, which the worker hands on as the whole form: the same header with layers that keep
     // a state (an LFM2's, whose architecture's line is a Llama's but for them) stays in this memory
-    const formed = (form) => {
+    const formed = (form: any) => {
       const sunk = ask("checkpointSink()");
       sunk.sink.open(size, proxy(LLAMA3B), "int8", proxy({ ...FORM, ...form }));
       const alone = Boolean(sunk.weights.direct);
@@ -324,15 +322,15 @@ export async function run_alone() {
   // again on the CPU, as before. forward.js's engine is a stand-in here that listens as the real one does (gpuside.js:
   // worker.onerror, from start() on)
   {
-    const ask = (code) => vm.runInContext(strictly(code), gpuContext);
-    const soon = (promise) => {
-      let timer;
+    const ask = (code: string) => vm.runInContext(strictly(code), gpuContext);
+    const soon = (promise: Promise<unknown>) => {
+      let timer: any;
       return Promise.race([Promise.resolve(promise).then(() => "ended", (error) => `threw: ${error.message}`),
         new Promise((resolve) => { timer = setTimeout(() => resolve("still waiting"), 3000); })]).finally(() => clearTimeout(timer));
     };
-    const listening = { ...gpuContext.stand.forward, external: ({ gpu, direct }) => {
+    const listening = { ...gpuContext.stand.forward, external: ({ gpu, direct }: any) => {
       const worker = gpu();
-      worker.onerror = (event) => direct.onLost(`the GPU's worker did not start (${event.message})`);
+      worker.onerror = (event: any) => direct.onLost(`the GPU's worker did not start (${event.message})`);
       return { engine: { gpu: engineGpu } };
     } };
     gpuContext.listening = listening;
@@ -342,8 +340,8 @@ export async function run_alone() {
       ask("gpuRequest = undefined; forwardModule = listening");
       await ask(`loadBegan({ id: 'unstarted ${failsAt}' })`);
       const { into, worker } = opened();
-      const said = [];
-      gpuContext.console = { ...console, warn: (text) => said.push(text) };
+      const said: string[] = [];
+      gpuContext.console = { ...console, warn: (text: string) => said.push(text) };
       if (failsAt === 0) worker.fail({ message: "no such script" });
       into.weights.write(tensors.wq.offset, inWq);
       if (failsAt === 1) worker.fail({ message: "no such script" });
@@ -373,7 +371,7 @@ export async function run_alone() {
       assert.equal(await Promise.race([waiting.then(() => "ended"), new Promise((resolve) => setTimeout(() => resolve("still waiting"), 300))]), "still waiting",
         "the weights did not wait for a GPU's worker that goes on and has not taken them yet");
       // (the worker takes them, as gpu.js's take() counts: the wait ends)
-      const flow = new BigInt64Array(worker.posted.find(({ type }) => type === "open").flow);
+      const flow = new BigInt64Array(worker.posted.find(({ type }: { type: string }) => type === "open").flow);
       Atomics.add(flow, 0, 1000n);
       Atomics.notify(flow, 0);
       assert.equal(await soon(waiting), "ended");
@@ -387,8 +385,8 @@ export async function run_alone() {
       ask("gpuRequest = undefined; forwardModule = listening");
       await ask("loadBegan({ id: 'drained' })");
       const { into, worker } = opened();
-      const said = [];
-      gpuContext.console = { ...console, warn: (text) => said.push(text) };
+      const said: string[] = [];
+      gpuContext.console = { ...console, warn: (text: string) => said.push(text) };
       await ask("weightsDrained()");
       worker.fail({ message: "no such script" });
       engineGpu = Promise.resolve("prompts on the CPU (a stand-in)");
@@ -413,16 +411,16 @@ export async function run_alone() {
         async *parts() {
           for (let at = 0; at < size; at += PART) {
             read += 1;
-            if (read === 2) workers.at(-1).fail({ message: "no such script" });
+            if (read === 2) workers.at(-1)!.fail({ message: "no such script" });
             yield at === 0 ? head : new Uint8Array(Math.min(PART, size - at));
           }
         } }) };
       ask("keptModule = stand.kept");
-      const said = [];
-      gpuContext.console = { ...console, warn: (text) => said.push(text) };
+      const said: string[] = [];
+      gpuContext.console = { ...console, warn: (text: string) => said.push(text) };
       const model = { id: "read, kept", hf: { repo: "someone/kept", revision: "abc" } };
       const failed = await ask("loadConverted")(model, new AbortController().signal, 1).then(
-        (answer) => `answered ${JSON.stringify(answer)}`, (error) => `threw: ${error.message}`);
+        (answer: any) => `answered ${JSON.stringify(answer)}`, (error: any) => `threw: ${error.message}`);
       assert.equal(failed, `threw: ${notStarted}`, "T491: a kept model's read that the GPU's worker failed was taken for a kept file that could not be read");
       assert.equal(read, 2, "the kept parts were read on past the GPU's worker that failed");
       assert.equal(ask("gpuOnlyGaveUp")(model), true);
@@ -435,8 +433,8 @@ export async function run_alone() {
     // waits a second at a time, each at once here); a load that fails for another reason fails as it did, and a
     // cancelled one stays cancelled
     {
-      const loads = [], said = [], posted = [];
-      const silent = async (waiting) => {
+      const loads: string[] = [], said: string[] = [], posted: string[] = [];
+      const silent = async (waiting: () => Promise<unknown>) => {
         const real = { waitAsync: Atomics.waitAsync, now: performance.now };
         let clock = 0;
         performance.now = () => clock;
@@ -447,13 +445,13 @@ export async function run_alone() {
           [Atomics.waitAsync, performance.now] = [real.waitAsync, real.now];
         }
       };
-      gpuContext.loaderStandIn = async (model, kind, signal) => {
+      gpuContext.loaderStandIn = async (_model: any, _kind: any, signal: AbortSignal) => {
         const into = ask("checkpointSink()");
         into.sink.open(size, proxy(LLAMA3B), "int8", proxy(FORM));
         loads.push(into.weights.direct ? "the GPU alone" : "the CPU");
         try {
           if (into.weights.direct) into.weights.write(tensors.wq.offset, inWq);  // (a memory of a page here: nothing is written on the CPU)
-          if (into.weights.direct && (gpuContext.failing === "gpu" || gpuContext.failing === "cancel")) workers.at(-1).fail({ message: "no such script" });
+          if (into.weights.direct && (gpuContext.failing === "gpu" || gpuContext.failing === "cancel")) workers.at(-1)!.fail({ message: "no such script" });
           if (gpuContext.failing === "cancel") gpuContext.cancel();
           await ask("weightsRoom()");
           if (into.weights.direct && gpuContext.failing === "silent") await silent(() => ask("weightsDrained()"));
@@ -466,13 +464,13 @@ export async function run_alone() {
       };
       ask("gpuRequest = undefined; forwardModule = listening; checkpointLoaded = loaderStandIn; letGo = async () => {}; " +
         "startThreads = async () => 1; pyodide = { version: 'a stand-in' }; llama = { backend: 'a stand-in', seq_len: 1 }");
-      gpuContext.console = { ...console, warn: (text) => said.push(text) };
-      gpuContext.postMessage = (data) => posted.push(data.type);
-      const loaded = (id, failing) => {
+      gpuContext.console = { ...console, warn: (text: string) => said.push(text) };
+      gpuContext.postMessage = (data: any) => posted.push(data.type);
+      const loaded = (id: string, failing: string) => {
         const cancelled = new AbortController();
         Object.assign(gpuContext, { failing, cancel: () => cancelled.abort(new Error("cancelled")) });
         loads.length = said.length = posted.length = 0;
-        return ask("load")({ id }, cancelled.signal, 3).then(() => "ready", (error) => `threw: ${error.message}`);
+        return ask("load")({ id }, cancelled.signal, 3).then(() => "ready", (error: any) => `threw: ${error.message}`);
       };
       assert.equal(await loaded("loaded, gpu", "gpu"), "ready");
       assert.deepEqual([loads, said, posted.filter((type) => type === "ready").length], [["the GPU alone", "the CPU"], [line], 1],
@@ -499,8 +497,8 @@ export async function run_alone() {
       const { direct } = into.weights;
       gpuContext.made = into.weights.llama({}, {});
       into.release();
-      const lost = [];
-      direct.onLost = (why) => lost.push(why);
+      const lost: any[] = [];
+      direct.onLost = (why: any) => lost.push(why);
       worker.fail({ message: "it threw" });
       assert.deepEqual(lost, ["the GPU's worker did not start (it threw)"], "an error of the GPU's worker under a built engine was not said once");
       await direct.end();

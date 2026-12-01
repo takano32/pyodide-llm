@@ -23,32 +23,32 @@ const BROWSER = /playwright(-core)? install\b/;
 const SETTINGS = "apt-timeouts.sh";
 
 /** the problems of one workflow file's text, as lines of words */
-export function problems(name, text) {
-  const out = [];
+export function problems(name: string, text: string) {
+  const out: string[] = [];
   const lines = text.split("\n");
-  const start = lines.findIndex((line) => /^jobs:\s*$/.test(line));
+  const start = lines.findIndex((line: string) => /^jobs:\s*$/.test(line));
   if (start < 0) return out;  // a file with no jobs (there is none)
   // jobs: the keys at two spaces; a job runs to the next one
-  const heads = [];
+  const heads: number[] = [];
   for (let i = start + 1; i < lines.length; i++) if (/^  [A-Za-z0-9_-]+:\s*$/.test(lines[i])) heads.push(i);
   heads.forEach((head, k) => {
     const job = lines[head].trim().slice(0, -1);
     const body = lines.slice(head + 1, k + 1 < heads.length ? heads[k + 1] : lines.length);
-    const keys = body.filter((line) => /^    [A-Za-z-]+:/.test(line));
-    if (!keys.some((line) => /^    timeout-minutes:\s*\S/.test(line))) out.push(`${name}: job ${job} has no timeout-minutes (GitHub's 360)`);
+    const keys = body.filter((line: string) => /^    [A-Za-z-]+:/.test(line));
+    if (!keys.some((line: string) => /^    timeout-minutes:\s*\S/.test(line))) out.push(`${name}: job ${job} has no timeout-minutes (GitHub's 360)`);
     // steps: "      - " at six spaces; a step runs to the next one
-    const at = body.map((line, i) => (/^      - /.test(line) ? i : -1)).filter((i) => i >= 0);
+    const at = body.map((line: string, i: number) => (/^      - /.test(line) ? i : -1)).filter((i: number) => i >= 0);
     let configured = false;
-    at.forEach((first, s) => {
+    at.forEach((first: number, s: number) => {
       const step = body.slice(first, s + 1 < at.length ? at[s + 1] : body.length);
-      const code = step.filter((line) => !/^\s*#/.test(line)).join("\n");  // (a comment may say apt)
+      const code = step.filter((line: string) => !/^\s*#/.test(line)).join("\n");  // (a comment may say apt)
       const label = (step[0].match(/name:\s*(.*)$/) ?? [])[1] ?? step[0].trim();
       const scrubbed = code.replaceAll(SETTINGS, "SETTINGS");  // (its own name has "apt" in it)
       const apt = APT.test(scrubbed), browser = BROWSER.test(scrubbed);
       const before = configured;
       if (code.includes(SETTINGS)) configured = true;
       if (!apt && !browser) return;
-      if (!step.some((line) => /^        timeout-minutes:\s*\S/.test(line) || /^      - timeout-minutes:\s*\S/.test(line))) {
+      if (!step.some((line: string) => /^        timeout-minutes:\s*\S/.test(line) || /^      - timeout-minutes:\s*\S/.test(line))) {
         out.push(`${name}: job ${job}, step "${label}" installs without a timeout-minutes of its own`);
       }
       if (apt) {
@@ -61,14 +61,14 @@ export function problems(name, text) {
 }
 
 /** the `run:` scripts of one workflow file's text (a block `run: |` and a one-line plain `run: …`), with GitHub's ${{ }} replaced */
-export function scripts(text) {
-  const lines = text.split("\n"), found = [];
+export function scripts(text: string) {
+  const lines = text.split("\n"), found: { line: number; code: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
     const head = lines[i].match(/^(\s*)(?:- )?run:\s*(.*)$/);
     if (!head) continue;
     const [, indent, rest] = head, depth = indent.length + (lines[i].trim().startsWith("- ") ? 2 : 0);
     if (/^[|>][-+]?\s*(#.*)?$/.test(rest)) {
-      const body = [];
+      const body: string[] = [];
       for (let j = i + 1; j < lines.length && (lines[j].trim() === "" || lines[j].search(/\S/) > depth); j++) body.push(lines[j]);
       const margin = Math.min(...body.filter((line) => line.trim()).map((line) => line.search(/\S/)));
       found.push({ line: i + 1, code: body.map((line) => line.slice(margin)).join("\n") });
@@ -78,7 +78,7 @@ export function scripts(text) {
 }
 
 /** the scripts bash -n refuses */
-export function shellProblems(name, text) {
+export function shellProblems(name: string, text: string) {
   return scripts(text).flatMap(({ line, code }) => {
     const parsed = spawnSync("bash", ["-n"], { input: code, encoding: "utf8" });
     return parsed.status === 0 ? [] : [`${name}: the run: at line ${line} is not a shell script: ${(parsed.stderr || "").trim().split("\n")[0]}`];
@@ -111,8 +111,8 @@ jobs:
         run: npm test
 `;
 assert.deepEqual(problems("good.yml", GOOD), []);
-const without = (pattern) => GOOD.replace(pattern, "");
-const has = (text, part) => problems("bad.yml", text).some((line) => line.includes(part));
+const without = (pattern: string | RegExp) => GOOD.replace(pattern, "");
+const has = (text: string, part: string) => problems("bad.yml", text).some((line) => line.includes(part));
 assert.ok(has(without("    timeout-minutes: 30\n"), "job one has no timeout-minutes"), "a job without a limit");
 assert.ok(has(GOOD.replace("    timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}\n", ""), "job two has no timeout-minutes"), "the other job without one");
 assert.ok(has(GOOD.replace("        timeout-minutes: 20\n        run: |", "        run: |"), 'step "Install" installs without a timeout-minutes'), "an install without a step limit");
@@ -144,20 +144,21 @@ assert.equal(scripts("      - run: npm ci\n      - name: x\n        run: echo hi
 
 // ---- the real files
 const directory = new URL("../../.github/workflows/", import.meta.url);
-const found = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).flatMap((file) => problems(file, fs.readFileSync(new URL(file, directory), "utf8")));
+const ymls = (fs.readdirSync(directory) as string[]).filter((file: string) => file.endsWith(".yml"));
+const found = ymls.flatMap((file: string) => problems(file, fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(found, [], `the workflows break T262's rule:\n${found.join("\n")}`);
 // T384 (its review): the suite's `node` goes through tests/limited.ts, and the deploy's limit for one test is under the job's
 // own (a test that stood still was cut by the job before limited.ts could say where, the second time: run 38055812702)
 const suite = fs.readFileSync(new URL("../suite.sh", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../suite/runner.sh", import.meta.url), "utf8");
-export const limitedBy = (text) => /^node\(\) \{[^]*?\n\}/m.exec(text)?.[0].includes('tests/limited.ts "${TEST_LIMIT:-') ?? false;
+export const limitedBy = (text: string) => /^node\(\) \{[^]*?\n\}/m.exec(text)?.[0].includes('tests/limited.ts "${TEST_LIMIT:-') ?? false;
 assert.ok(limitedBy(suite), "tests/suite.sh's node() does not run the tests through tests/limited.ts with TEST_LIMIT");
 assert.ok(!limitedBy(suite.replaceAll("tests/limited.ts", "")), "the check of the suite's limit sees nothing");
 const deploy = fs.readFileSync(new URL("deploy.yml", directory), "utf8");
 const testLimit = Number(/TEST_LIMIT:\s*(\d+)/.exec(deploy)?.[1]);
 const jobMinutes = Number(/^    timeout-minutes:\s*(\d+)/m.exec(deploy)?.[1]);
 assert.ok(testLimit > 0 && jobMinutes > 0 && testLimit < jobMinutes * 60, `the deploy's TEST_LIMIT (${testLimit} s) is not under its first job's timeout-minutes (${jobMinutes})`);
-const refused = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).flatMap((file) => shellProblems(file, fs.readFileSync(new URL(file, directory), "utf8")));
+const refused = ymls.flatMap((file: string) => shellProblems(file, fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(refused, [], `bash -n refuses:\n${refused.join("\n")}`);
-const missingPerms = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).filter((file) => !/^permissions:/m.test(fs.readFileSync(new URL(file, directory), "utf8")));
+const missingPerms = ymls.filter((file: string) => !/^permissions:/m.test(fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(missingPerms, [], `workflows missing top-level permissions: ${missingPerms.join(", ")}`);
-console.log(`ok (${fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).length} workflows)`);
+console.log(`ok (${ymls.length} workflows)`);

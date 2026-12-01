@@ -115,15 +115,15 @@ console.log("ok: clock.js by itself: a load says its own parts' seconds and Pyod
 // ctypes written into Pyodide's file system, and their path where they came (T644.2: the one module, none relaxed)
 {
   const { context, run, fresh } = workerHarness({ root: null });
-  const written = [];
-  context.stand = { pyodide: { FS: { writeFile: (path) => written.push(path) } } };
+  const written: string[] = [];
+  context.stand = { pyodide: { FS: { writeFile: (path: string) => written.push(path) } } };
   run("pyodide = stand.pyodide");
   context.console = { ...console, warn() {}, info() {} };
-  for (const [came, path] of [[["simdkernel.so"], "/home/pyodide/simdkernel.so"], [[], undefined]]) {
+  for (const [came, path] of [[["simdkernel.so"], "/home/pyodide/simdkernel.so"], [[], undefined]] as [string[], string | undefined][]) {
     written.length = 0;
     run("pythonKernels = undefined");
-    const asked = [];
-    fresh((url) => (asked.push(String(url).split("/").at(-1)), new Response(new Uint8Array(8), { status: came.some((name) => url.endsWith(name)) ? 200 : 500 })));
+    const asked: string[] = [];
+    fresh((url: string) => (asked.push(String(url).split("/").at(-1) ?? ""), new Response(new Uint8Array(8), { status: came.some((name) => url.endsWith(name)) ? 200 : 500 })));
     await run("placeKernels()");
     assert.deepEqual([written.map((p) => p.split("/").at(-1)), run("pythonKernels")], [came, path], `T463: ${came.join(" and ") || "none"} came`);
     assert.deepEqual(asked, ["simdkernel.so"], "T644.2: one fetch, of simdkernel.so alone");
@@ -135,10 +135,10 @@ console.log("ok: runtime.js's placeKernels(): simdkernel.so alone fetched, its p
 // not compile leaves the plain one (one thread), and says so; the plain one that does not compile leaves none (NumPy)
 {
   const { context, run, fresh } = workerHarness({ root: null });
-  const said = [];
-  context.console = { ...console, warn: (line) => said.push(line), info() {} };
+  const said: string[] = [];
+  context.console = { ...console, warn: (line: string) => said.push(line), info() {} };
   context.crossOriginIsolated = true;
-  for (const [refused, plain, shared, lines] of [[[], "plain", "shared", 0], [["shared"], "plain", null, 1]]) {
+  for (const [refused, plain, shared, lines] of [[[], "plain", "shared", 0], [["shared"], "plain", null, 1]] as [string[], string, string | null, number][]) {
     said.length = 0;
     let n = 0;
     const kinds = ["plain", "shared"];
@@ -160,13 +160,13 @@ console.log("ok: runtime.js's compileKernelsHere(): a shared build that does not
 // ---- loaded.js, in the worker's context: a stand-in of Pyodide (the collector) and of a model
 {
   const { context, run } = workerHarness();
-  const told = [];
-  let released;
-  const model = (name, { release = true } = {}) => ({
+  const told: string[] = [];
+  let released!: () => void;
+  const model = (name: string, { release = true } = {}) => ({
     name, destroy: () => told.push(`${name}: destroy`),
-    ...(release && { release: () => { told.push(`${name}: release`); return new Promise((resolve) => { released = () => { told.push(`${name}: the GPU's worker ended`); resolve(); }; }); } }),
+    ...(release && { release: () => { told.push(`${name}: release`); return new Promise<void>((resolve) => { released = () => { told.push(`${name}: the GPU's worker ended`); resolve(); }; }); } }),
   });
-  context.stand = { pyodide: { runPython: (code) => told.push(`python: ${code}`) } };
+  context.stand = { pyodide: { runPython: (code: string) => told.push(`python: ${code}`) } };
   run("pyodide = stand.pyodide");
   const loaded = () => [run("llama")?.name, run("engineNow()")];
   assert.deepEqual(loaded(), [undefined, undefined], "a model before any was built");

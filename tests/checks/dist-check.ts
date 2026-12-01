@@ -56,15 +56,15 @@ export const ROOT = ["_astro", "index.html", "benchmark", "decide", "coi.js", "c
 export const SITE_BYTES = 1024 ** 3;
 
 /** coi.js's own family(), from its text: the function as the Service Worker runs it, on this origin */
-export function familyOf(coi) {
+export function familyOf(coi: string): (address: string) => string {
   const text = /^function family\(address\) \{\n[\s\S]*?\n\}$/m.exec(coi)?.[0];
   if (!text) throw new Error("coi.js has no family(address) at its top level: what says which copies are versions of one file?");
   return vm.runInNewContext(`(${text})`, { URL, self: { location: { origin: ORIGIN } } });
 }
 
 /** What is wrong with a build, as lines (none: nothing). files: the names in its _astro/; family: coi.js's. */
-export function families(files, family) {
-  const said = [], groups = new Map();
+export function families(files: string[], family: (address: string) => string) {
+  const said: string[] = [], groups = new Map<string, string[]>();
   for (const name of files) {
     const address = `${ORIGIN}${BASE}_astro/${name}`, f = family(address);
     if (f === address) said.push(`_astro/${name}: the Service Worker takes no name and hash apart in it (<name>.<hash>.<ext>): its copy is never dropped for a newer one`);
@@ -77,30 +77,30 @@ export function families(files, family) {
 }
 
 /** every file under a folder, as its path from it with "/" between */
-const under = (folder) => (!fs.existsSync(folder) ? [] : fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
-  .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")).sort());
+const under = (folder: string): string[] => (!fs.existsSync(folder) ? [] : (fs.readdirSync(folder, { recursive: true, withFileTypes: true }) as any[]).filter((entry: any) => entry.isFile())
+  .map((entry: any) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")).sort());
 
 // T448: Node's own modules by name (worker_threads, fs, ...), as a pattern
 const NODE_MODULES = builtinModules.filter((name) => !name.startsWith("_") && !name.includes("/")).map((name) => name.replace(/^node:/, "")).join("|");
 
 /** T445: the names a script reads that it declares nowhere, file-wide (a var, a let or a const, a function or a class
  * and its parameters, a catch's, an import's) */
-export function undeclared(text) {
-  const declared = new Set(), read = new Set();
-  const declare = (pattern) => {
+export function undeclared(text: string): string[] {
+  const declared = new Set<string>(), read = new Set<string>();
+  const declare = (pattern: any) => {
     if (!pattern) return;
     if (pattern.type === "Identifier") declared.add(pattern.name);
-    else if (pattern.type === "ObjectPattern") pattern.properties.forEach((one) => declare(one.type === "RestElement" ? one.argument : one.value));
+    else if (pattern.type === "ObjectPattern") pattern.properties.forEach((one: any) => declare(one.type === "RestElement" ? one.argument : one.value));
     else if (pattern.type === "ArrayPattern") pattern.elements.forEach(declare);
     else if (pattern.type === "AssignmentPattern") declare(pattern.left);
     else if (pattern.type === "RestElement") declare(pattern.argument);
   };
   // (an identifier that names no binding: a property, a key, a label, an exported or imported name, import.meta)
-  const named = (parent, key) => ((parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") && key === "property" && !parent.computed)
+  const named = (parent: any, key: string | null) => ((parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") && key === "property" && !parent.computed)
     || (/^(ObjectProperty|ObjectMethod|ClassMethod|ClassProperty|ClassPrivateProperty)$/.test(parent.type) && key === "key" && !parent.computed)
     || /^(LabeledStatement|BreakStatement|ContinueStatement|MetaProperty)$/.test(parent.type)
     || (parent.type === "ExportSpecifier" && key === "exported") || (parent.type === "ImportSpecifier" && key === "imported");
-  const walk = (node, parent, key) => {
+  const walk = (node: any, parent: any, key: string | null) => {
     if (node.type === "VariableDeclarator") declare(node.id);
     else if (/^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression|ClassDeclaration|ClassExpression|ObjectMethod|ClassMethod)$/.test(node.type)) {
       if (node.id) declared.add(node.id.name);
@@ -119,13 +119,13 @@ export function undeclared(text) {
 }
 
 /** What is wrong with dist (a folder) as a build of tree, as lines; and what was looked at, in words. */
-export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
+export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   const astro = path.join(dist, "_astro");
   if (!fs.existsSync(astro)) throw new Error(`${dist}: no _astro/ in it: npm run build`);
-  const files = fs.readdirSync(astro).sort();
+  const files = (fs.readdirSync(astro) as string[]).sort();
   const said = families(files, familyOf(fs.readFileSync(tree.served("coi.js"), "utf8")));
   // 3: a source as it is, a file as a data: URL
-  const bytes = new Map(files.map((name) => [name, fs.readFileSync(path.join(astro, name))]));
+  const bytes = new Map<string, any>(files.map((name: string) => [name, fs.readFileSync(path.join(astro, name))]));
   const sources = under(tree.runtime()).filter((name) => /\.(js|ts)$/.test(name) && !name.endsWith(".d.ts") && !name.startsWith(`${path.relative(tree.runtime(), tree.built())}/`));
   for (const source of sources) {
     const text = fs.readFileSync(tree.runtime(source));
@@ -152,9 +152,9 @@ export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
   // lines and licence texts of what was taken from other projects (policy 10; the shaders' parts) must be such
   // comments, or the site serves the code without them (the first bundled build served none of 25). Every notice of a
   // source is in every file of _astro/ that holds that source's code (the bundler marks it //#region <the source>).
-  const words = (comment) => comment.replace(/^\/\*!/, "").replace(/\*\/$/, "").split("\n").map((line) => line.replace(/^\s*\* ?/, "")).join(" ").replace(/\s+/g, " ").trim();
-  const noticesOf = (text) => (text.match(/\/\*![\s\S]*?\*\//g) ?? []).map(words);
-  const chunks = [...bytes].filter(([name]) => name.endsWith(".js")).map(([name, got]) => ({ name, text: got.toString("utf8") })).map((chunk) => ({ ...chunk, notices: noticesOf(chunk.text), owed: new Map() }));
+  const words = (comment: string) => comment.replace(/^\/\*!/, "").replace(/\*\/$/, "").split("\n").map((line: string) => line.replace(/^\s*\* ?/, "")).join(" ").replace(/\s+/g, " ").trim();
+  const noticesOf = (text: string) => (text.match(/\/\*![\s\S]*?\*\//g) ?? []).map(words);
+  const chunks = [...bytes].filter(([name]) => name.endsWith(".js")).map(([name, got]) => ({ name, text: got.toString("utf8") })).map((chunk) => ({ ...chunk, notices: noticesOf(chunk.text), owed: new Map<string, string[]>() }));
   let notices = 0;
   for (const source of sources) {
     const text = fs.readFileSync(tree.runtime(source), "utf8"), where = `${tree.folders.runtime}/${source}`;
@@ -189,10 +189,10 @@ export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
   // 9 (T445): names read and declared nowhere in a file of the runtime (the pages' scripts read the DOM's names, and
   // so does the chunk the bundler makes of what both pages' scripts import, which no file of the runtime imports:
   // T643.8's src/page/isolation.ts is in it, with location and sessionStorage)
-  const script = (name) => name.includes(".astro_astro_type_script");
-  const importers = (name) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") &&
+  const script = (name: string) => name.includes(".astro_astro_type_script");
+  const importers = (name: string) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") &&
     new RegExp(`(?:from|import\\()\\s*["']\\./${name.replace(/[.\\-]/g, "\\$&")}["']`).test(got.toString("utf8"))).map(([other]) => other);
-  const pages = (name) => { const by = importers(name); return by.length > 0 && by.every(script); };
+  const pages = (name: string) => { const by = importers(name); return by.length > 0 && by.every(script); };
   for (const [name, got] of bytes) {
     if (!name.endsWith(".js") || script(name) || pages(name)) continue;
     const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one));
@@ -205,10 +205,10 @@ export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
     const { name: stem, ext } = path.parse(file);
     const there = files.filter((name) => name.startsWith(`${stem}.`) && name.endsWith(ext) && /^[\w-]{6,}$/.test(name.slice(stem.length + 1, name.length - ext.length)));
     if (there.length !== 1) said.push(`${tree.folders.built}/${file}: ${there.length ? `${there.length} files of _astro/ (${there.join(", ")})` : "no file of _astro/"}: every built file is named once, by its literal name`);
-    else if (!bytes.get(there[0]).equals(fs.readFileSync(tree.built(file)))) said.push(`_astro/${there[0]} is not ${tree.folders.built}/${file} byte for byte: an old build of one of them`);
+    else if (!bytes.get(there[0])!.equals(fs.readFileSync(tree.built(file)))) said.push(`_astro/${there[0]} is not ${tree.folders.built}/${file} byte for byte: an old build of one of them`);
   }
   // 5: the root
-  for (const name of fs.readdirSync(dist).sort()) {
+  for (const name of (fs.readdirSync(dist) as string[]).sort()) {
     if (!ROOT.includes(name)) said.push(`${path.basename(dist)}/${name}: nothing asks for it there (the root holds ${ROOT.join(", ")}): a file of ${tree.folders.served}/ that is no longer served as it is?`);
   }
   for (const name of ["index.html", "benchmark/index.html", "coi.js", "_astro"]) if (!fs.existsSync(path.join(dist, name))) said.push(`${path.basename(dist)}/${name} is not there`);
@@ -220,20 +220,20 @@ export function distSaid(dist, tree = treeOf(), most = SITE_BYTES) {
   if (fs.existsSync(makefile) && fs.existsSync(path.join(dist, "models"))) {
     const listed = /^CHECKPOINTS\s*=\s*((?:.*\\\n)*.*)$/m.exec(fs.readFileSync(makefile, "utf8"))?.[1].replace(/\\\n/g, " ").trim().split(/\s+/) ?? [];
     if (!listed.length) said.push("the Makefile has no CHECKPOINTS to hold models/ to");
-    const served = new Set(fs.readdirSync(path.join(dist, "models")).map((name) => /^(.+)\.\d{3}$/.exec(name)?.[1]).filter(Boolean));
+    const served = new Set((fs.readdirSync(path.join(dist, "models")) as string[]).map((name: string) => /^(.+)\.\d{3}$/.exec(name)?.[1]).filter((x): x is string => Boolean(x)));
     for (const name of [...served].sort()) if (!listed.includes(name)) said.push(`${path.basename(dist)}/models/${name}.000…: no checkpoint of the Makefile's CHECKPOINTS (a part left in public/models/: make models again)`);
     for (const name of listed) if (!served.has(name)) said.push(`${path.basename(dist)}/models/${name}.000 is not there, a checkpoint of the Makefile's CHECKPOINTS`);
   }
   // 10: the site's size
   const weight = under(dist).reduce((sum, name) => sum + fs.statSync(path.join(dist, name)).size, 0);
-  const mib = (bytes) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
+  const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
   if (weight > most) said.push(`${path.basename(dist)}/ is ${weight.toLocaleString("en")} bytes (${mib(weight)}), more than GitHub Pages's ${mib(most)}: something served has to go before a model comes in`);
   return { said, files, looked: `${files.length} files of _astro/, each a family of its own; ${built.length} built files in it once each; none of ${sources.length} sources as it is; ${notices} notices where their code is; the root holds nothing else, and no bytecode; models/ the Makefile's checkpoints; ${mib(weight)} in all` };
 }
 
 /** The 192 made-up devices of tests/unchanged/unchanged.ts's shaders section: the device's key of each, by a module's deviceKey() */
-export function keysOf(module) {
-  const keys = {};
+export function keysOf(module: { deviceKey: (...args: any[]) => string }) {
+  const keys: Record<string, string> = {};
   for (const packed of [false, true]) {
     Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "UA", gpu: { wgslLanguageFeatures: new Set(packed ? ["packed_4x8_integer_dot_product"] : []) } } });
     for (const f16 of [false, true]) for (const subgroups of [false, true]) for (const memory of [16384, 32768, 49152, 65536]) for (const threads of [128, 256, 1024]) for (const ternary of [false, true]) {
@@ -252,14 +252,14 @@ export function keysOf(module) {
  * (gpu.<hash>.js is the worker itself, and a build keeps no export of a worker's entry: its text is imported here
  * with one line after it, which exports the deviceKey of its copy of shaders/key.js. It sets its receiver as it
  * loads and does nothing else.) Lines, as distSaid(). */
-export async function keysSaid(dist, tree = treeOf()) {
+export async function keysSaid(dist: string, tree = treeOf()) {
   const { builtModule } = await import("../bundle.ts");
-  const said = [], NAMES = ["key", "gpu", "shaders"];
-  const sources = keysOf(await import(tree.runtimeUrl("shaders.js")));
+  const said: string[] = [], NAMES = ["key", "gpu", "shaders"];
+  const sources = keysOf(await import(tree.runtimeUrl("shaders.js").href));
   // (a worker's global, which the worker's file assigns: a name Node does not have)
   const had = Object.getOwnPropertyDescriptor(globalThis, "onmessage");
   if (!had) Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => undefined, set() {} });
-  const worker = async (url) => {
+  const worker = async (url: string | URL) => {
     const text = fs.readFileSync(url, "utf8"), region = /\/\/#region [^\n]*\/shaders\/key\.[jt]s\n([\s\S]*?)\n\/\/#endregion/.exec(text)?.[1];
     const name = /^function (deviceKey(?:\$\d+)?)\(/m.exec(region ?? "")?.[1];
     if (!name || /^\s*(import|export)\b/m.test(text)) return {};  // (no key.js in it, or a file that is not whole by itself)
@@ -277,7 +277,7 @@ export async function keysSaid(dist, tree = treeOf()) {
     if (differ.length) said.push(`_astro/${name}.<hash>.js gives another deviceKey() than the sources for ${differ.length} of ${Object.keys(sources).length} made-up devices (the first: ${differ[0]}: ${built[differ[0]]} for ${sources[differ[0]]})`);
   }
   } finally {
-    if (!had) delete globalThis.onmessage;
+    if (!had) delete (globalThis as any).onmessage;
   }
   return { said, looked: `; the device's key the same from the built ${NAMES.join(", ")} modules and the sources, for ${Object.keys(sources).length} devices (${new Set(Object.values(sources)).size} keys)` };
 }

@@ -34,7 +34,7 @@ import { namesOf } from "../checks/names.ts";
 import { untyped } from "../untyped.ts";
 
 // (T368.3: each file as the JavaScript it is once its types are blanked, tests/untyped.ts: a type's name is no name used)
-const plain = (url) => untyped(fs.readFileSync(url, "utf8"), url.pathname);
+const plain = (url: URL) => untyped(fs.readFileSync(url, "utf8"), url.pathname);
 // (a module of the folder that the window does not reach, and a ring: workerScripts() throws)
 const files = new Map(workerScripts().map(({ name, url }) => [name, namesOf(plain(url))]));
 
@@ -73,26 +73,26 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
 {
   const typed = contract("messages.ts");
   const trees = workerScripts().map(({ name, url }) => ({ file: name, program: parse(plain(url), { sourceType: "module" }).program }));
-  const only = (...names) => trees.filter(({ file }) => names.includes(file));
-  const forward = (file) => [syntaxOf(`forward/${file}`)];
-  const same = (what, declared, written, more = {}) => {
+  const only = (...names: string[]) => trees.filter(({ file }) => names.includes(file));
+  const forward = (file: string) => [syntaxOf(`forward/${file}`)];
+  const same = (what: string, declared: Set<any>, written: Set<any>, more: Record<string, string> = {}) => {
     const lines = differing(what, declared, written, more);
     assert.deepEqual(lines, [], `${lines.join("; ")}: src/runtime/contracts/messages.ts and the worker say different things`);
   };
-  const from = (keys, why) => Object.fromEntries([...keys].map((key) => [key, why]));
+  const from = (keys: Iterable<any>, why: string) => Object.fromEntries([...keys].map((key) => [key, why]));
   // the engine's stats, which "done" spreads in: Python's dict (src/python/engine/generation.py)
   const generation = fs.readFileSync(python("engine/generation.py"), "utf8");
-  const stats = new Set([.../model\.stats = \{([^}]*)\}/.exec(generation)[1].matchAll(/^\s*"(\w+)":/gm)].map(([, key]) => key));
+  const stats = new Set([...(/model\.stats = \{([^}]*)\}/.exec(generation)?.[1] ?? "").matchAll(/^\s*"(\w+)":/gm)].map(([, key]) => key));
   // (T669: and those a translation's add, engine/document.py's Document.stats(): its others are generate()'s)
-  const document = /^    def stats\(self, chunks\):[^]*?(?=^    def )/m.exec(fs.readFileSync(python("engine/document.py"), "utf8"))[0];
+  const document = /^    def stats\(self, chunks\):[^]*?(?=^    def )/m.exec(fs.readFileSync(python("engine/document.py"), "utf8"))?.[0] ?? "";
   for (const [, key] of document.matchAll(/"(\w+)": /g)) stats.add(key);
   same("contracts/messages.ts's Stats, to the stats of Python's generate() and a translation's", typed.keysOf("Stats"), stats);
   // the settings of an answer, which "generate" hands to Python as they are: Sampling's fields and generate()'s own
   const sampler = fs.readFileSync(python("engine/sampler.py"), "utf8");
-  const sampling = /^class Sampling\b[^]*?(?=^\S)/m.exec(sampler)[0];
+  const sampling = /^class Sampling\b[^]*?(?=^\S)/m.exec(sampler)?.[0] ?? "";
   const fields = new Set([...sampling.matchAll(/^    (\w+): \w+ = /gm)].map(([, key]) => key));
   assert.ok(fields.has("temperature") && fields.size >= 6, `Sampling's fields were not read out of engine/sampler.py (${[...fields]})`);
-  const own = new Set(/^def generate\(model, ([^)]*)\)/m.exec(generation)[1].split(",").map((one) => one.trim().split("=")[0].split(":")[0].trim()).filter((one) => !one.startsWith("*")));
+  const own = new Set((/^def generate\(model, ([^)]*)\)/m.exec(generation)?.[1] ?? "").split(",").map((one) => one.trim().split("=")[0].split(":")[0].trim()).filter((one) => !one.startsWith("*")));
   // (T667: loops is a translation of a long text's, engine/document.py's: no page sends it, and the stats say loop only
   // where it was asked for)
   assert.deepEqual([...own].sort(), ["echo", "loops", "prompt", "seed", "steps", "thinking"], "generate()'s own arguments are others now: say here which of them a page sends");
@@ -106,7 +106,7 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
   // what the worker posts
   const declared = typed.membersOf("FromWorker"), sent = postedBy(trees, "owner");
   same("contracts/messages.ts's FromWorker, to the kinds the worker posts", new Set(declared.keys()), new Set(sent.keys()));
-  const elsewhere = {
+  const elsewhere: Record<string, Record<string, string>> = {
     done: from(stats, "the engine's stats"),
     ready: { ...from(returnedBy(only("convert"), "convert"), "worker/convert.js's convert()"),
       ...from(returnedBy(only("load"), "checkpointLoaded"), "worker/load.js's checkpointLoaded()") },
@@ -129,11 +129,11 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
   let held = 0;
   for (const { name, url } of workerScripts()) {
     const program = parse(fs.readFileSync(url, "utf8"), { sourceType: "module", plugins: ["typescript"] }).program;
-    walk(program, (node) => {
+    walk(program, (node: any) => {
       if (node.type !== "CallExpression" || node.callee.type !== "Identifier" || node.callee.name !== "postMessage") return;
       const [message] = node.arguments, said = message?.typeAnnotation;
-      const names = !said ? [] : said.type === "TSUnionType" ? said.types.map((one) => one.typeName?.name) : [said.typeName?.name];
-      assert.ok(["TSSatisfiesExpression", "TSAsExpression"].includes(message?.type) && names.length && names.every((one) => members.has(one)),
+      const names = !said ? [] : said.type === "TSUnionType" ? said.types.map((one: any) => one.typeName?.name) : [said.typeName?.name];
+      assert.ok(["TSSatisfiesExpression", "TSAsExpression"].includes(message?.type) && names.length && names.every((one: string) => members.has(one)),
         `${name}, line ${node.loc.start.line}: a message is posted without \`satisfies\` a type of contracts/messages.ts: nothing holds its values to what the page reads`);
       held += 1;
     });
@@ -162,12 +162,12 @@ console.log(`worker-modules-check: ${files.size} files, ${lets.length} variables
 // from is a SyntaxError here. worker.js awaits nothing before its receiver is set (a module worker's port opens at the
 // module's first await, and a message that finds no onmessage then is lost: AGENTS.md, helper.js, T109). A "generate"
 // before any model: the worker's own handler answers "The model is not ready."
-const posted = [];
-Object.assign(globalThis, { self: globalThis, postMessage: (message) => posted.push(message) });
-globalThis.location = { search: "" };
-await import(treeOf().runtimeUrl("worker.js"));
+const posted: any[] = [];
+Object.assign(globalThis, { self: globalThis, postMessage: (message: any) => posted.push(message) });
+(globalThis as any).location = { search: "" };
+await import(treeOf().runtimeUrl("worker.js").href);
 assert.equal(typeof self.onmessage, "function", "worker.js set no onmessage as it loaded");
-self.onmessage({ data: { type: "generate", prompt: "early" } });
+self.onmessage!({ data: { type: "generate", prompt: "early" } } as MessageEvent);
 await new Promise((resolve) => setTimeout(resolve, 50));
 assert.deepEqual(posted.map((message) => [message.type, message.message]), [["error", "The model is not ready."]],
   "a message given to the receiver worker.js set as it loaded was not handled once, by the worker's own handler");

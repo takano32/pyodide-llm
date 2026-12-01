@@ -32,14 +32,15 @@ import { parse } from "@babel/parser";
 import { typed, untyped } from "../untyped.ts";
 
 /** a neighbour's name under the runtime's folder, from the file that names it */
-const beside = (file, specifier) => path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
+export type Take = { from: string; names: { imported: string; local: string }[]; node: any };
+const beside = (file: string, specifier: string) => path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
 
-export function importsOf(text, file) {
+export function importsOf(text: string, file: string) {
   // (T368.1: a .ts file is parsed with its types blanked: a node's place is its place in the source, tests/untyped.ts)
   const program = parse(untyped(text, file), { sourceType: "module" }).program;
-  const takes = [], left = [];
+  const takes: Take[] = [], left: any[] = [];
   for (const node of program.body) {
-    const source = text.slice(node.start, node.end);
+    const source = text.slice(node.start ?? 0, node.end ?? 0);
     if (node.type === "ImportDeclaration") {
       const specifier = node.source.value;
       if (!/^\.\.?\/[\w./-]+\.(js|ts)$/.test(specifier) || /\.d\.ts$/.test(specifier)) throw new Error(`${file}: an import this check does not know: ${source}`);
@@ -56,22 +57,22 @@ export function importsOf(text, file) {
     for (const d of node.declarations) {
       if (d.init?.type !== "AwaitExpression") continue;
       // (something else awaited at the top is no import; an awaited import() is the form of before T367, or none)
-      if (/\bimport\(/.test(text.slice(d.init.start, d.init.end))) throw new Error(`${file}: an import this check does not know: ${source}`);
+      if (/\bimport\(/.test(text.slice(d.init.start ?? 0, d.init.end ?? 0))) throw new Error(`${file}: an import this check does not know: ${source}`);
     }
   }
   return { program, takes, left };
 }
 
 /** text without the statements `nodes` (and, with `line`, without the end of line that follows each) */
-export function without(text, nodes, line = false) {
-  return nodes.toSorted((a, b) => b.start - a.start).reduce((now, node) => `${now.slice(0, node.start)}${now.slice(node.end + (line && now[node.end] === "\n" ? 1 : 0))}`, text);
+export function without(text: string, nodes: any[], line = false) {
+  return nodes.toSorted((a: any, b: any) => b.start - a.start).reduce((now: string, node: any) => `${now.slice(0, node.start)}${now.slice(node.end + (line && now[node.end] === "\n" ? 1 : 0))}`, text);
 }
 
 /** The files reached from `from`, each after the ones it takes from (neighbours(name) -> [names]). ended: the files
  * placed already, where several are walked into one order. */
-export function reached(from, neighbours, ended = []) {
-  const open = [];
-  (function visit(name) {
+export function reached(from: string, neighbours: (name: string) => string[], ended: string[] = []) {
+  const open: string[] = [];
+  (function visit(name: string) {
     if (open.includes(name)) throw new Error(`the modules wait for one another: ${[...open.slice(open.indexOf(name)), name].join(" → ")}`);
     if (ended.includes(name)) return;
     open.push(name);
@@ -86,18 +87,18 @@ export function reached(from, neighbours, ended = []) {
  * read by `read(name)`, the folder listed by `list(folder)`. And that the window holds them all: every file of the
  * folder is reached from the window. others: with `outside`, the files outside the folder that were read because a
  * module takes names of them. */
-export function windowed(window, { read, list, more = [], outside = false }) {
+export function windowed(window: string, { read, list, more = [], outside = false }: { read: (name: string) => string; list: (folder: string) => string[]; more?: string[]; outside?: boolean }) {
   const folder = window.replace(/\.(js|ts)$/, "");
-  const there = list(folder).filter((name) => name.endsWith(".js") || typed(name)).sort().map((name) => `${folder}/${name}`);
+  const there = list(folder).filter((name: string) => name.endsWith(".js") || typed(name)).sort().map((name: string) => `${folder}/${name}`);
   // (T368.1: each file's text is JavaScript here, a .ts file's with its types blanked)
   const files = new Map([window, ...more, ...there].map((name) => {
     const text = untyped(read(name), name);
-    return [name, { text, ...importsOf(text, name) }];
+    return [name, { text, ...importsOf(text, name) }] as const;
   }));
   // outside: a file that is no module of the folder and that one of them takes names of is read too, and what it takes
   // from in turn (T367.3: the table of the built files, which a worker's modules and the benchmark's read alike). Without
   // it such a file has to be named in `more`: a module that reaches out of its folder is said, not followed.
-  const others = [];
+  const others: string[] = [];
   for (const [name, { takes }] of files) for (const { from } of takes) {
     if (files.has(from)) continue;
     if (!outside) throw new Error(`${name} takes names from ${from}, which is no file of ${folder}/ (nor ${[window, ...more].join(", ")})`);
@@ -105,7 +106,7 @@ export function windowed(window, { read, list, more = [], outside = false }) {
     files.set(from, { text, ...importsOf(text, from) });  // (a Map takes what is added while it is walked)
     others.push(from);
   }
-  const order = reached(window, (name) => files.get(name).takes.map(({ from }) => from));
+  const order = reached(window, (name: string) => files.get(name)!.takes.map(({ from }) => from));
   const lost = there.filter((name) => !order.includes(name));
   if (lost.length) throw new Error(`${lost.join(", ")}: in ${folder}/, and neither ${window} nor a file it takes from takes anything of ${lost.length > 1 ? "them" : "it"}`);
   return { files, there, order, others };

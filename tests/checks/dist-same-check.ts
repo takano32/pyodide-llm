@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import type { DiffRow } from "./dist-same.ts";
 import { compared, report, unhashed } from "./dist-same.ts";
 import { typed, untyped } from "../untyped.ts";
 import { AMBIENT, ambient, anys, capped, lookedAway, typeOnlyImports } from "../types.ts";
@@ -15,7 +16,7 @@ import { AMBIENT, ambient, anys, capped, lookedAway, typeOnlyImports } from "../
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const scratch = path.join(root, ".tmp/dist-same-check");
 fs.rmSync(scratch, { recursive: true, force: true });
-function written(name, files) {
+function written(name: string, files: Record<string, string | Uint8Array>) {
   const folder = path.join(scratch, name);
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -23,26 +24,26 @@ function written(name, files) {
   }
   return folder;
 }
-const verdicts = (rows) => Object.fromEntries(rows.map((row) => [row.file, row.verdict]));
+const verdicts = (rows: DiffRow[]) => Object.fromEntries(rows.map((row) => [row.file, row.verdict]));
 
 // ---- a build before, and the same code built after a source was renamed .ts: other hashes, other region lines
-const WORKER = (helper, source) => `//#region src/runtime/${source}\nconst BATCH = 16;\n//#endregion\n//#region src/runtime/worker.js\nnew Worker(new URL("../${helper}", import.meta.url));\nfetch("simdkernel_plain.DfCGpm7G.wasm");\n//#endregion\n`;
-const HELPER = (source) => `//#region src/runtime/${source}\nconst BATCH = 16;\n\t//#endregion\nself.postMessage("ready");\n`;
+const WORKER = (helper: string, source: string) => `//#region src/runtime/${source}\nconst BATCH = 16;\n//#endregion\n//#region src/runtime/worker.js\nnew Worker(new URL("../${helper}", import.meta.url));\nfetch("simdkernel_plain.DfCGpm7G.wasm");\n//#endregion\n`;
+const HELPER = (source: string) => `//#region src/runtime/${source}\nconst BATCH = 16;\n\t//#endregion\nself.postMessage("ready");\n`;
 const before = { "index.html": '<script type="module" src="/_astro/index.AAAAAAAA.js"></script>', "benchmark/index.html": "<p>b</p>", "coi.js": "// coi\nself.x = 1;\n", "models/tiny.bin": "weights",
   "_astro/index.AAAAAAAA.js": 'new Worker("worker.BBBBBBBB.js")', "_astro/worker.BBBBBBBB.js": WORKER("helper.CCCCCCCC.js", "jobs.js"), "_astro/helper.CCCCCCCC.js": HELPER("jobs.js"),
   "_astro/simdkernel_plain.DfCGpm7G.wasm": Buffer.from([0, 97, 115, 109, 1, 255, 254]), "_astro/index.DDDDDDDD.css": "body{}" };
 const after = { ...before, "index.html": '<script type="module" src="/_astro/index.EEEEEEEE.js"></script>', "_astro/index.AAAAAAAA.js": undefined, "_astro/worker.BBBBBBBB.js": undefined, "_astro/helper.CCCCCCCC.js": undefined,
   "_astro/index.EEEEEEEE.js": 'new Worker("worker.FFFFFFFF.js")', "_astro/worker.FFFFFFFF.js": WORKER("helper.GGGG-GG_.js", "jobs.ts"), "_astro/helper.GGGG-GG_.js": HELPER("jobs.ts") };
-const build = (name, files) => written(name, Object.fromEntries(Object.entries(files).filter(([, text]) => text !== undefined)));
+const build = (name: string, files: Record<string, string | Uint8Array | undefined>) => written(name, Object.fromEntries(Object.entries(files).filter((entry): entry is [string, string | Uint8Array] => entry[1] !== undefined)));
 const A = build("before", before), B = build("after", after);
 {
   const rows = compared(A, B), said = report(rows);
   assert.deepEqual(verdicts(rows), { "_astro/helper.*.js": "same code", "_astro/index.*.css": "same", "_astro/index.*.js": "same code", "_astro/simdkernel_plain.*.wasm": "same", "_astro/worker.*.js": "same code",
     "benchmark/index.html": "same", "coi.js": "same", "index.html": "same code" }, "the models are not compared; a page that names another script is the same code");
   assert.equal(said.same, true);
-  assert.match(said.lines.at(-2), /^dist-same: 8 files: 4 the same to the byte, 4 the same code under another name or with other region lines, 0 different, 0 only in the first, 0 only in the second$/);
+  assert.match(said.lines.at(-2) ?? "", /^dist-same: 8 files: 4 the same to the byte, 4 the same code under another name or with other region lines, 0 different, 0 only in the first, 0 only in the second$/);
   assert.equal(said.lines.at(-1), "dist-same: the same code");
-  assert.equal(report(compared(A, A)).lines.at(-2).includes("8 the same to the byte"), true, "a build against itself");
+  assert.equal(report(compared(A, A)).lines.at(-2)?.includes("8 the same to the byte"), true, "a build against itself");
   // the folders of _astro/ alone: the pages and coi.js are not looked at
   assert.deepEqual(Object.keys(verdicts(compared(path.join(A, "_astro"), path.join(B, "_astro")))), ["helper.*.js", "index.*.css", "index.*.js", "simdkernel_plain.*.wasm", "worker.*.js"]);
   // the command line: 0 for the same code, and the words
@@ -52,19 +53,19 @@ const A = build("before", before), B = build("after", after);
 }
 
 // ---- what is a difference, each alone
-const differs = (name, change, file, { line, before: was, after: now } = {}, more = {}) => {
+const differs = (name: string, change: Record<string, string | Uint8Array | undefined>, file: string, { line, before: was, after: now }: { line?: number; before?: RegExp; after?: RegExp } = {}, more: Record<string, string> = {}) => {
   const C = build(name, { ...after, ...change });
   const rows = compared(A, C), said = report(rows);
   const row = rows.find((one) => one.file === file);
-  assert.ok(row, `${name}: ${file} is compared (${rows.map((one) => one.file)})`);
+  if (!row) throw new Error(`${name}: ${file} is compared (${rows.map((one) => one.file)})`);
   assert.equal(said.same, false, name);
   assert.equal(said.lines.at(-1), "dist-same: NOT the same", name);
-  for (const [other, verdict] of Object.entries({ [file]: "different", ...more })) assert.equal(rows.find((one) => one.file === other).verdict, verdict, `${name}: ${other}`);
+  for (const [other, verdict] of Object.entries({ [file]: "different", ...more })) assert.equal(rows.find((one) => one.file === other)?.verdict, verdict, `${name}: ${other}`);
   const others = rows.filter((one) => !(one.file in { [file]: 1, ...more }) && !["same", "same code"].includes(one.verdict));
   assert.deepEqual(others, [], `${name}: nothing else is said`);
   if (line !== undefined) assert.equal(row.line, line, `${name}: the first line that differs`);
-  if (was) assert.match(row.before, was, name);
-  if (now) assert.match(row.after, now, name);
+  if (was) assert.match(row.before ?? "", was, name);
+  if (now) assert.match(row.after ?? "", now, name);
   const run = spawnSync(process.execPath, [path.join(root, "tests/checks/dist-same.ts"), A, C], { encoding: "utf8" });
   assert.equal(run.status, 1, `${name}: the command line ends 1`);
   return said;
@@ -85,15 +86,16 @@ differs("code that looks like a region line", { "_astro/helper.GGGG-GG_.js": HEL
 differs("an empty line more at the end", { "_astro/helper.GGGG-GG_.js": `${HELPER("jobs.ts")}\n` }, "_astro/helper.*.js", { line: 4 });
 {
   // (and a line that holds code before the word is code: what differs in it is said)
-  const tail = (n) => HELPER("jobs.ts").replace('self.postMessage("ready");', `self.postMessage(${n}); //#region x`);
+  const tail = (n: number) => HELPER("jobs.ts").replace('self.postMessage("ready");', `self.postMessage(${n}); //#region x`);
   const C = build("code before the word, before", { ...after, "_astro/helper.GGGG-GG_.js": tail(1) }), D = build("code before the word, after", { ...after, "_astro/helper.GGGG-GG_.js": tail(2) });
-  assert.equal(compared(C, D).find((one) => one.file === "_astro/helper.*.js").verdict, "different");
+  assert.equal(compared(C, D).find((one) => one.file === "_astro/helper.*.js")?.verdict, "different");
 }
 // a long line (a minified page's script): the words are cut around where it differs
 {
   const long = `${"a=1;".repeat(4000)}new Worker("worker.FFFFFFFF.js")${";b=2".repeat(4000)}`;
   const C = build("a long line, before", { ...after, "_astro/index.EEEEEEEE.js": long }), D = build("a long line, after", { ...after, "_astro/index.EEEEEEEE.js": long.replace(";b=2;b=2", ";b=3;b=2") });
   const row = compared(C, D).find((one) => one.verdict === "different");
+  if (!row || !row.before || !row.after) throw new Error("expected differing row");
   assert.ok(row.before.length < 200 && row.before.startsWith("…") && row.before.endsWith("…"), row.before);
   assert.ok(row.before.includes(";b=2;b=2") && row.after.includes(";b=3;b=2"));
 }
@@ -104,7 +106,7 @@ differs("an empty line more at the end", { "_astro/helper.GGGG-GG_.js": `${HELPE
   assert.ok(more.lines.includes("ONLY AFTER  _astro/extra.HHHHHHHH.js"), more.lines.join("\n"));
   const less = report(compared(A, build("a file less", { ...after, "_astro/index.DDDDDDDD.css": undefined })));
   assert.ok(less.lines.includes("ONLY BEFORE  _astro/index.DDDDDDDD.css"), less.lines.join("\n"));
-  assert.match(less.lines.at(-2), /0 different, 1 only in the first, 0 only in the second$/);
+  assert.match(less.lines.at(-2) ?? "", /0 different, 1 only in the first, 0 only in the second$/);
   // (a chunk under another name is a file less and a file more: the names are what a Service Worker's families go by)
   const renamed = report(compared(A, build("a chunk renamed", { ...after, "_astro/helper.GGGG-GG_.js": undefined, "_astro/thread.GGGG-GG_.js": HELPER("jobs.ts") })));
   assert.ok(renamed.lines.includes("ONLY BEFORE  _astro/helper.CCCCCCCC.js") && renamed.lines.includes("ONLY AFTER  _astro/thread.GGGG-GG_.js"), renamed.lines.join("\n"));
@@ -126,7 +128,7 @@ console.log("dist-same-check: two builds of one code are the same code; 11 diffe
   const ts = 'import type { Q } from "../q.ts";\nimport { a, type B } from "../x.ts";\ntype Job = Iterable<number>;\nexport function f(job: Job, n?: number): void {\n  return (job as any)!;\n}\n';
   const js = untyped(ts, "forward/x.ts");
   assert.equal(js.length, ts.length);
-  assert.deepEqual(js.split("\n").map((line) => line.trimEnd()), ["", "import { a,        } from \"./x.ts\";", "", "export function f(job     , n         )       {", "  return (job       ) ;", "}", ""]);
+  assert.deepEqual(js.split("\n").map((line: string) => line.trimEnd()), ["", "import { a,        } from \"./x.ts\";", "", "export function f(job     , n         )       {", "  return (job       ) ;", "}", ""]);
   assert.equal(untyped(ts, "x.js"), ts, "a .js name: as it is");
   assert.equal(untyped("declare const a: number;\n", "x.d.ts"), "declare const a: number;\n", "a declaration file is nobody's source");
   assert.ok(typed("a/b.ts") && !typed("a/b.d.ts") && !typed("a/b.js") && !typed("a/b.tsx"));

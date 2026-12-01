@@ -11,18 +11,18 @@ import { runtimeUrl, treeOf, RULE } from "../tree.ts";
 
 const scratch = path.join(fileURLToPath(new URL("../..", import.meta.url)), ".tmp", "dist-rules-check", String(process.pid));
 fs.rmSync(scratch, { recursive: true, force: true });
-const written = (name, files) => {
+const written = (name: string, files: Record<string, string>) => {
   const folder = path.join(scratch, name);
   for (const [file, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true }); fs.writeFileSync(path.join(folder, file), text); }
   return folder;
 };
-const ok = (said) => console.log(`ok: ${said}`);
+const ok = (said: string) => console.log(`ok: ${said}`);
 
 // ---- the Service Worker's own rule, from its text
 const coi = fs.readFileSync(treeOf().served("coi.js"), "utf8");
 const family = familyOf(coi);
 {
-  const at = (name) => `https://site.test/pyodide-llm/_astro/${name}`;
+  const at = (name: string) => `https://site.test/pyodide-llm/_astro/${name}`;
   assert.equal(family(at("worker.DR4U5U7O.js")), at("worker.*.js"));
   assert.equal(family(at("worker.B-E8ZTYl.js")), at("worker.*.js"), "a hash with a - or a _ in it");
   assert.equal(family(at("simdkernel_relaxed_plain64.Dc20bOMt.wasm")), at("simdkernel_relaxed_plain64.*.wasm"));
@@ -50,14 +50,14 @@ const family = familyOf(coi);
     "Makefile": "CHECKPOINTS = t.bin \\\n              t.f32\nTOKENIZERS = t.tokenizer.bin\n" };
   const good = { "index.html": "", "benchmark/index.html": "", "coi.js": coi, "coi-test/sw.js": "", "models/t.bin.000": "", "models/t.f32.000": "", "models/t.f32.001": "", "models/t.tokenizer.bin": "",
     "_astro/worker.DR4U5U7O.js": BUNDLED, "_astro/forward.Dqke8pTt.js": "export const F = 1;\n", "_astro/kept.BDa9_jbn.js": "export const k = 1;\n", "_astro/key.XnxXfX1x.js": "export const k = 2;\n", "_astro/gpu.BxCYF6dr.js": "export const g = 1;\n", "_astro/shaders.B-nxB-d4.js": "export const s = 1;\n", "_astro/simdkernel.DtNlNAG4.so": "so", "_astro/simdkernel_plain.DfCGpm7G.wasm": "wasm", "_astro/engine.D5queIE0.zip": "zip", "_astro/index.ChJdR91r.css": "" };
-  const build = (name, change = {}) => {
-    const tree = written(name, { ...sources, ...Object.fromEntries(Object.entries({ ...good, ...change }).filter(([, text]) => text !== null).map(([file, text]) => [`dist/${file}`, text])) });
+  const build = (name: string, change: Record<string, string | null> = {}) => {
+    const tree = written(name, { ...sources, ...Object.fromEntries(Object.entries({ ...good, ...change }).filter((entry): entry is [string, string] => entry[1] !== null).map(([file, text]) => [`dist/${file}`, text])) });
     return distSaid(path.join(tree, "dist"), treeOf(tree, { ...RULE }));
   };
   const right = build("right");
   assert.deepEqual(right.said, []);
   assert.match(right.looked, /^10 files of _astro\/, each a family of its own; 3 built files in it once each; none of 3 sources as it is; 1 notices where their code is; the root holds nothing else, and no bytecode; models\/ the Makefile's checkpoints; 0\.0 MiB in all$/);
-  const wrong = (name, change, ...patterns) => {
+  const wrong = (name: string, change: Record<string, string | null>, ...patterns: RegExp[]) => {
     const { said } = build(name, change);
     assert.equal(said.length, patterns.length, `${name}: ${said.join(" | ")}`);
     patterns.forEach((pattern, i) => assert.match(said[i], pattern, name));
@@ -85,7 +85,7 @@ const family = familyOf(coi);
   }
   {
     // (T368.1: a source that is TypeScript is a source all the same)
-    const { "src/runtime/jobs.js": gone, ...rest } = sources;
+    const rest = Object.fromEntries(Object.entries(sources).filter(([k]) => k !== "src/runtime/jobs.js"));
     const tree = written("a copyright line in a TypeScript source", { ...rest, "src/runtime/forward.js": 'import { J } from "../jobs.ts";\nexport const F = J;\n', "src/runtime/jobs.ts": "// Copyright (c) 2021 Someone\nexport const J: number = 1;\n",
       ...Object.fromEntries(Object.entries(good).map(([file, text]) => [`dist/${file}`, text])) });
     const { said, looked } = distSaid(path.join(tree, "dist"), treeOf(tree, { ...RULE }));
@@ -112,8 +112,8 @@ const family = familyOf(coi);
   assert.deepEqual(ROOT, ["_astro", "index.html", "benchmark", "decide", "coi.js", "coi-test", "models"]);
   assert.throws(() => distSaid(path.join(scratch, "right", "nothing"), treeOf(path.join(scratch, "right"), { ...RULE })), /no _astro\/ in it: npm run build/);
   // (T648.5) a site heavier than GitHub Pages takes: the right build held to a line of 100 bytes, and to its own weight
-  const weight = fs.readdirSync(path.join(scratch, "right", "dist"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
-    .reduce((sum, entry) => sum + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
+  const weight = (fs.readdirSync(path.join(scratch, "right", "dist"), { recursive: true, withFileTypes: true }) as any[]).filter((entry: any) => entry.isFile())
+    .reduce((sum: number, entry: any) => sum + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
   const heavy = distSaid(path.join(scratch, "right", "dist"), treeOf(path.join(scratch, "right"), { ...RULE }), 100).said;
   assert.equal(heavy.length, 1, heavy.join(" | "));
   assert.match(heavy[0], new RegExp(`^dist/ is ${weight.toLocaleString("en")} bytes \\(0\\.0 MiB\\), more than GitHub Pages's 0\\.0 MiB: something served has to go before a model comes in$`));

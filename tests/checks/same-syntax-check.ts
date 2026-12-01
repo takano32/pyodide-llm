@@ -18,10 +18,10 @@ export function f(ms, ids) {
   return { ms, ids, line, small: 1e-3, name: "f", file: "model.js", more: (ms + 1) * 2, later: () => import("../c.js"), url: new URL("../w.js", import.meta.url) };
 }
 `;
-const said = (was, now, wasName = "a.js", nowName = "a.js") => differences(shape(was, wasName), shape(now, nowName));
-const same = (now, why, name = "a.js") => assert.deepEqual(said(JS, now, "a.js", name), [], why);
-const differs = (now, expected, why, name = "a.js") => assert.deepEqual(said(JS, now, "a.js", name), expected, why);
-const swap = (find, replace) => { assert.ok(JS.includes(find), find); return JS.replace(find, replace); };
+const said = (was: string, now: string, wasName = "a.js", nowName = "a.js") => differences(shape(was, wasName), shape(now, nowName));
+const same = (now: string, why: string, name = "a.js") => assert.deepEqual(said(JS, now, "a.js", name), [], why);
+const differs = (now: string, expected: string[], why: string, name = "a.js") => assert.deepEqual(said(JS, now, "a.js", name), expected, why);
+const swap = (find: string, replace: string) => { assert.ok(JS.includes(find), find); return JS.replace(find, replace); };
 
 // ---- the same code
 same(JS, "a text against itself");

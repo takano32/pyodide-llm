@@ -36,21 +36,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { againMayAppear, againOf, againWindow, deployOfCommit, newerOf, NOT_FOUND_EVERY, notFound } from "./ci-runs.ts";
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+type Target = { id: number; since?: number; deploy?: boolean; state?: string; title?: string; url?: string; workflow?: string; run?: any; jobs?: Map<number, string>; jobList?: any[] | null; notFound?: number; missing?: boolean; before?: any };
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const clock = () => new Date().toISOString().slice(11, 19);
 
 // ---- what is printed, also kept in .tmp/ci/ (in the repository, not in $HOME)
 const DIR = path.join(new URL("../..", import.meta.url).pathname, ".tmp", "ci");
 fs.mkdirSync(DIR, { recursive: true });
 const logPath = path.join(DIR, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}.log`);
-const out = (line) => {
+const out = (line: string) => {
   console.log(line);
   fs.appendFileSync(logPath, line + "\n");
 };
-const say = (line) => out(`${clock()} ${line}`);
+const say = (line: string) => out(`${clock()} ${line}`);
 
 // ---- one waiter a run: a lock file with the waiter's pid and log
-const alive = (pid) => {
+const alive = (pid: number) => {
   try {
     process.kill(pid, 0);
     return true;
@@ -58,7 +60,7 @@ const alive = (pid) => {
     return false;
   }
 };
-function claim(id) {
+function claim(id: number) {
   const lock = path.join(DIR, `${id}.lock`);
   try {
     const held = JSON.parse(fs.readFileSync(lock, "utf8"));
@@ -69,7 +71,7 @@ function claim(id) {
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, log: logPath }));
   return null;
 }
-function release(id) {
+function release(id: number) {
   const lock = path.join(DIR, `${id}.lock`);
   try {
     if (JSON.parse(fs.readFileSync(lock, "utf8")).pid === process.pid) fs.unlinkSync(lock);
@@ -80,12 +82,13 @@ function release(id) {
 
 // ---- gh, tried again on a failure of the network or of the API, and waiting out a rate limit: a single failed
 // call must not end a long wait. What cannot get better (a wrong path, a refused dispatch) ends it.
-async function gh(args) {
+async function gh(args: string[]) {
   for (let attempt = 1; ; attempt++) {
     try {
       return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 2 ** 20 });
     } catch (error) {
-      const why = String(error.stderr || error.message).trim().split("\n").at(-1);
+      const err = error as { stderr?: unknown; message?: unknown };
+      const why = String(err.stderr || err.message || "").trim().split("\n").at(-1) ?? "";
       const limited = /rate limit|HTTP 429/i.test(why);
       if (!limited && (attempt >= 5 || /HTTP 4(0[0-4]|22)/.test(why))) throw new Error(`gh ${args.slice(0, 3).join(" ")}: ${why}`);
       if (attempt >= 20) throw new Error(`gh ${args.slice(0, 3).join(" ")}: ${why}`);
@@ -94,11 +97,11 @@ async function gh(args) {
     }
   }
 }
-const api = async (route, ...rest) => JSON.parse(await gh(["api", route, ...rest]));
+const api = async (route: string, ...rest: string[]) => JSON.parse(await gh(["api", route, ...rest]));
 
 // ---- the arguments
 const args = process.argv.slice(2);
-const option = (name, fallback) => {
+const option = <T extends string | number | null>(name: string, fallback: T): string | T => {
   const at = args.indexOf(`--${name}`);
   if (at < 0) return fallback;
   const [, value] = args.splice(at, 2);
@@ -113,7 +116,7 @@ const deadline = Date.now() + minutes * 60000;
 const rest = args.slice(1);
 
 // the lines of a workflow's logs worth reading when nothing else is asked for
-const LINES = {
+const LINES: Record<string, string> = {
   "models.yml": "ready in|^then |^again|^offline|thread reports during|FAILED|timed out",
   "bench.yml": "^### (chromium|firefox|webkit|chrome|msedge)$|^sections:|^model path:|WRONG|^failed:|^page errors:|^heard:|^=== |site [0-9a-f]{7} ",
   "browsers.yml": "ready in|FAILED|timed out",
@@ -131,7 +134,7 @@ const LINES = {
 // T193: the workflows whose full suites run every night
 const NIGHTLY = ["tests.yml", "gpu-prompt.yml"];
 
-async function start([workflow, ...pairs]) {
+async function start([workflow, ...pairs]: string[]) {
   const fields = ["-f", `ref=${ref}`];
   for (const pair of pairs) {
     const at = pair.indexOf("=");
@@ -147,7 +150,7 @@ async function start([workflow, ...pairs]) {
   return made.workflow_run_id;
 }
 
-async function deployOf(commit) {
+async function deployOf(commit: string | null) {
   const full = execFileSync("git", ["rev-parse", commit ?? "HEAD"], { encoding: "utf8" }).trim();
   for (;;) {
     const { workflow_runs: runs } = await api(`repos/{owner}/{repo}/actions/workflows/deploy.yml/runs?head_sha=${full}&per_page=5`);
@@ -162,10 +165,10 @@ async function deployOf(commit) {
   }
 }
 
-const minutesSince = (from, to) => ((Date.parse(to) - Date.parse(from)) / 60000).toFixed(1);
+const minutesSince = (from: string, to: string) => ((Date.parse(to) - Date.parse(from)) / 60000).toFixed(1);
 
 // one look at a run and its jobs: a line for each change since the last look
-async function look(target) {
+async function look(target: Target) {
   const run = await api(`repos/{owner}/{repo}/actions/runs/${target.id}`);
   target.title = run.display_title;
   target.url = run.html_url;
@@ -176,8 +179,8 @@ async function look(target) {
   const { jobs } = await api(`repos/{owner}/{repo}/actions/runs/${target.id}/jobs?per_page=100`);
   for (const job of jobs) {
     const jobState = job.status === "completed" ? `completed ${job.conclusion} (${minutesSince(job.started_at, job.completed_at)} min)` : job.status;
-    if (target.jobs.get(job.id) !== jobState) say(`  ${target.id} job ${job.name}: ${jobState}`);
-    target.jobs.set(job.id, jobState);
+    if (target.jobs?.get(job.id) !== jobState) say(`  ${target.id} job ${job.name}: ${jobState}`);
+    target.jobs?.set(job.id, jobState);
   }
   target.jobList = jobs;
   if (run.status === "completed") target.run = run;
@@ -185,7 +188,7 @@ async function look(target) {
 }
 
 // a deploy cancelled while it waited for its turn: a newer push made a newer deploy, which has the commit too
-async function newerDeploy(target) {
+async function newerDeploy(target: Target) {
   const { workflow_runs: runs } = await api(`repos/{owner}/{repo}/actions/workflows/deploy.yml/runs?branch=main&per_page=10`);
   const newer = newerOf(runs, target.id);
   if (!newer) return false;
@@ -200,8 +203,8 @@ async function newerDeploy(target) {
 // with that run, and the first is kept for the table. T679: the dispatch runs main's head, which is another commit
 // when a push came in after the failed run; and when the call comes long after, the list is read once. If no dispatch
 // of those minutes is found, a newer deploy of main (as after a cancelled one)
-async function againRun(target) {
-  const again = target.jobList?.find((job) => job.name === "again");
+async function againRun(target: Target) {
+  const again = target.jobList?.find((job: any) => job.name === "again");
   if (target.run.conclusion !== "failure" || again?.conclusion !== "success") return false;
   for (;;) {
     const { workflow_runs: runs } = await api(`repos/{owner}/{repo}/actions/workflows/deploy.yml/runs?event=workflow_dispatch&branch=main&created=${againWindow(again)}&per_page=20`);
@@ -224,9 +227,9 @@ async function againRun(target) {
 }
 
 // the wait goes on with run `next`, the run that failed kept for the table
-async function follow(target, next, again) {
+async function follow(target: Target, next: any, again: any) {
   if (next.head_sha !== target.run.head_sha) say(`(run ${next.id} is of ${next.head_sha.slice(0, 7)}, not of ${target.run.head_sha.slice(0, 7)}: main moved on, and its head has the commit too)`);
-  await report(target).catch((error) => out(`== ${target.id}: no logs (${error.message})`));
+  await report(target).catch((error) => out(`== ${target.id}: no logs (${messageOf(error)})`));
   release(target.id);
   target.before = { id: target.id, title: target.title, url: target.url, run: target.run, again: again.conclusion };
   Object.assign(target, { id: next.id, state: "", run: null, jobs: new Map(), jobList: null, since: Date.now(), notFound: 0 });
@@ -236,20 +239,20 @@ async function follow(target, next, again) {
 
 // what to read of a run that ended: the lines asked for (or the workflow's), and a failed job's lines up to its
 // first error
-async function report(target) {
+async function report(target: Target) {
   const { jobs } = await api(`repos/{owner}/{repo}/actions/runs/${target.id}/jobs?per_page=100`);
-  const pattern = grep === "none" ? null : grep ?? LINES[target.workflow];
+  const pattern = grep === "none" ? null : grep ?? (target.workflow ? LINES[target.workflow] : undefined);
   for (const job of jobs) {
     const failed = job.conclusion && !["success", "skipped"].includes(job.conclusion);
     if ((!pattern && !failed) || job.conclusion === "skipped") continue;
-    let text;
+    let text: string;
     try {
       text = await gh(["api", `repos/{owner}/{repo}/actions/jobs/${job.id}/logs`]);
     } catch (error) {
-      out(`== ${target.id} ${job.name}: no log (${error.message})`);
+      out(`== ${target.id} ${job.name}: no log (${messageOf(error)})`);
       continue;
     }
-    const lines = text.split("\n").map((line) => line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, "").replace(/\r$/, ""));
+    const lines = text.split("\n").map((line: string) => line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, "").replace(/\r$/, ""));
     out(`== ${target.id} ${job.name}${failed ? ` (${job.conclusion})` : ""}`);
     if (pattern) {
       const matching = new RegExp(pattern);
@@ -258,11 +261,11 @@ async function report(target) {
     if (failed) {
       // what the failed step printed up to its first error: from the step's start (the runner's "##[group]Run"), without
       // its echo of the script and its groups
-      const error = lines.findIndex((line) => line.startsWith("##[error]"));
+      const error = lines.findIndex((line: string) => line.startsWith("##[error]"));
       const end = error < 0 ? lines.length : error + 1;
-      const step = lines.slice(0, end).findLastIndex((line) => line.startsWith("##[group]Run "));
+      const step = lines.slice(0, end).findLastIndex((line: string) => line.startsWith("##[group]Run "));
       const printed = lines.slice(Math.max(0, step), end)
-        .filter((line) => line.trim() && !/^(\x1b\[36;1m|##\[(group|endgroup)\]|shell: |env:$|  [A-Z0-9_]+: )/.test(line));
+        .filter((line: string) => line.trim() && !/^(\x1b\[36;1m|##\[(group|endgroup)\]|shell: |env:$|  [A-Z0-9_]+: )/.test(line));
       out("-- up to the first error:");
       for (const line of printed.slice(-15)) out(line);
     }
@@ -270,19 +273,19 @@ async function report(target) {
 }
 
 // ---- the runs to wait for
-const targets = [];
+const targets: Target[] = [];
 let startFailed = false;
 try {
   if (command === "run" && rest.length) {
-    const specs = [[]];
-    for (const word of rest) word === "+" ? specs.push([]) : specs.at(-1).push(word);
+    const specs: string[][] = [[]];
+    for (const word of rest) word === "+" ? specs.push([]) : specs.at(-1)?.push(word);
     // (T425: every run's words looked at before the first starts: a word left over refused one run after the others had begun)
     const odd = specs.filter((spec) => spec.length).flatMap(([workflow, ...pairs]) => [
       ...(/^[\w.-]+\.ya?ml$/.test(workflow) ? [] : [workflow]), ...pairs.filter((pair) => pair.startsWith("--") || pair.indexOf("=") < 1)]);
     if (odd.length) throw new Error(`nothing was started: ${odd.join(", ")} ${odd.length > 1 ? "are" : "is"} no key=value input (a second --ref, or a flag this tool does not know: it takes --minutes, --grep, --ref and --sha once each)`);
     for (const spec of specs.filter((s) => s.length)) targets.push({ id: await start(spec), since: Date.now() });
-  } else if (command === "wait" && rest.length && rest.every((word) => /^\d+$/.test(word))) {
-    targets.push(...rest.map((word) => ({ id: Number(word) })));
+  } else if (command === "wait" && rest.length && rest.every((word: string) => /^\d+$/.test(word))) {
+    targets.push(...rest.map((word: string) => ({ id: Number(word) })));
   } else if (command === "nightly") {
     // T193: the full suites run every night on main; the latest scheduled run of each, then by its ID as always
     for (const workflow of NIGHTLY) {
@@ -296,18 +299,19 @@ try {
     if (!targets.length) process.exit(3);
   } else if (command === "deploy") {
     const id = await deployOf(sha);
-    if (!id) {
+    if (id === null) {
       say(`no deploy of ${sha ?? "HEAD"} appeared in ${minutes} min`);
       process.exit(3);
+    } else {
+      targets.push({ id, deploy: true, since: Date.now() });
     }
-    targets.push({ id, deploy: true, since: Date.now() });
   } else {
     console.error("usage: node tests/checks/ci.ts run <workflow> [input=value ...] [+ ...] | wait <run id> ... | nightly | deploy [--sha <commit>]" +
       "  [--minutes N] [--grep <regex> | none] [--ref main]");
     process.exit(3);
   }
 } catch (error) {
-  say(`no run to wait for: ${error.message}`);
+  say(`no run to wait for: ${messageOf(error)}`);
   if (!targets.length) process.exit(3);
   startFailed = true;
 }
@@ -332,14 +336,15 @@ for (;;) {
       // a run that is not there (a mistyped ID) is not a run that failed: its wait ends with exit 3. What gh could not
       // get past after its tries is said, and the wait goes on to the deadline (a crash here read as a failed run).
       // T690: a run this call dispatched or found in a list can be 404 for a moment: looked at again (tests/checks/ci-runs.ts)
-      if (/HTTP 404/.test(error.message) && notFound(target, Date.now()) === "again") {
+      const msg = messageOf(error);
+      if (/HTTP 404/.test(msg) && notFound(target, Date.now()) === "again") {
         target.notFound = (target.notFound ?? 0) + 1;
-        say(`(run ${target.id} is not there yet, ${((Date.now() - target.since) / 1000).toFixed(0)} s after its ID came: 404 ${target.notFound} time${target.notFound > 1 ? "s" : ""}, looking again)`);
-      } else if (!target.state && /HTTP 404/.test(error.message)) {
+        say(`(run ${target.id} is not there yet, ${((Date.now() - (target.since ?? 0)) / 1000).toFixed(0)} s after its ID came: 404 ${target.notFound} time${target.notFound > 1 ? "s" : ""}, looking again)`);
+      } else if (!target.state && /HTTP 404/.test(msg)) {
         target.missing = true;
-        say(`no run ${target.id}${target.notFound ? ` (404 ${target.notFound + 1} times in ${((Date.now() - target.since) / 1000).toFixed(0)} s)` : ""}: ${error.message}`);
+        say(`no run ${target.id}${target.notFound ? ` (404 ${target.notFound + 1} times in ${((Date.now() - (target.since ?? 0)) / 1000).toFixed(0)} s)` : ""}: ${msg}`);
       } else {
-        say(`(could not look at run ${target.id}: ${error.message})`);
+        say(`(could not look at run ${target.id}: ${msg})`);
       }
     }
   }
@@ -349,7 +354,7 @@ for (;;) {
   await sleep(early ? NOT_FOUND_EVERY : Date.now() - began < 600000 ? 15000 : 30000);
 }
 for (const target of mine) {
-  if (target.run) await report(target).catch((error) => out(`== ${target.id}: no logs (${error.message})`));
+  if (target.run) await report(target).catch((error) => out(`== ${target.id}: no logs (${messageOf(error)})`));
   release(target.id);
 }
 

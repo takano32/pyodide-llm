@@ -25,8 +25,8 @@ export function planned({ kinds, matrices, vectors, more: { positions, ...more }
   // tables of its head, which a head of 16's overlapped)
   const dim = (more.dim as number | undefined) ?? DIM, hidden = (more.hidden as number | undefined) ?? HIDDEN, head = (more.headSize as number | undefined) ?? HEAD;
   let next = 4096;
-  const take = (bytes) => { const here = next; next += Math.ceil(bytes / 256) * 256; return here; };
-  const count = (of) => (of ? kinds.filter((kind) => kind === of).length : kinds.length);
+  const take = (bytes: number) => { const here = next; next += Math.ceil(bytes / 256) * 256; return here; };
+  const count = (of: string | undefined) => (of ? kinds.filter((kind) => kind === of).length : kinds.length);
   const places = kinds.map((kind, l) => kinds.slice(0, l).filter((other) => other === kind).length);
   const plan: any = {
     dim, hidden, layers: kinds.length, heads: HEADS, kvHeads: KV_HEADS, headSize: HEAD, turned: HEAD, seqLen: CONTEXT, kvStart: 8,
@@ -65,7 +65,7 @@ const norms = { attention: [DIM], ffn: [DIM] };
 // a part of a head turned and the parallel residual)
 const gpt2 = { matrices: { ...attending(), w1: [HIDDEN, DIM], w2: [DIM, HIDDEN] },
   vectors: { ...norms, attentionBias: [DIM], ffnBias: [DIM], bq: [Q_DIM], bk: [KV_DIM], bv: [KV_DIM], bo: [DIM], b1: [HIDDEN], b2: [DIM] } };
-export const MODELS = {
+export const MODELS: Record<string, Made> = {
   llama: { kinds: ["attention", "attention"], matrices: { ...attending(), ...ffn }, vectors: norms },
   qwen3: { kinds: ["attention", "attention"], matrices: { ...attending(), ...ffn },
     vectors: { ...norms, bq: [Q_DIM], bk: [KV_DIM], bv: [KV_DIM], qNorm: [HEAD], kNorm: [HEAD] } },
@@ -105,7 +105,7 @@ export const ALONE = ["llama", "qwen35", "rotated", "qwen35 (states in bundles)"
 // a float32 of arbitrary bits may be NaN or 1e38, and a check's own reference is then NaN too): every int8 matrix's
 // and table's scales small (1e-2 to 2e-2), every vector near 1 (norms; a bias near 0 would be as good), and RoPE's
 // tables the cos and sin of a position's angles (base 10000). The int8 values stay the bytes they are.
-export function plausible(plan, memory: { buffer: ArrayBufferLike }) {
+export function plausible(plan: any, memory: { buffer: ArrayBufferLike }) {
   const floats = (at: number, n: number, value: (i: number) => number) => {
     const view = new Float32Array(memory.buffer, at, n);
     for (let i = 0; i < n; i++) view[i] = value(i);
@@ -128,7 +128,7 @@ export function plausible(plan, memory: { buffer: ArrayBufferLike }) {
   }
   // (each vector its own values, T465.6.2's review: vectors of one size all alike let one be read for another, a norm's
   // weight for the other's or one bias for another, and the check passed)
-  (Object.values(plan.vectors) as { at: number; size: number }[]).forEach((vector, k) => floats(vector.at, vector.size * kindsOf(plan, vector), (i) => 1 + 0.01 * ((i + 3 * k) % 7) + 0.02 * k));
+  (Object.values(plan.vectors) as { at: number; size: number; of?: string }[]).forEach((vector, k) => floats(vector.at, vector.size * kindsOf(plan, vector), (i) => 1 + 0.01 * ((i + 3 * k) % 7) + 0.02 * k));
   floats(plan.tokens.final, plan.dim, (i) => 1 + 0.01 * (i % 5));
   // (T465.6.2: a LayerNorm's final bias, small; GPT-2's learned positions as large as a row of the embedding, ±0.5:
   // positions of 1e-2 left out of a token's pass passed the check)
@@ -141,4 +141,4 @@ export function plausible(plan, memory: { buffer: ArrayBufferLike }) {
   }
 }
 // (the layers a vector has a copy of: of its kind's, or all)
-const kindsOf = (plan, vector) => (vector.of ? plan.kinds.filter((kind) => kind === vector.of).length : plan.layers);
+const kindsOf = (plan: any, vector: { of?: string }) => (vector.of ? plan.kinds.filter((kind: string) => kind === vector.of).length : plan.layers);

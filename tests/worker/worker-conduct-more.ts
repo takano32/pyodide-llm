@@ -14,21 +14,18 @@
 // What this does not see: the real conduct (tests/worker/worker-fetches-check.ts runs it in Pyodide with this loop, on a
 // made-up hub; tests/unit/test_conduct.py alone), a real line, and a browser's own file system (tests/browser/e2e.ts).
 import assert from "node:assert/strict";
-import { pyProxies } from "../fakes/pyodide.ts";
-import { workerHarness } from "./worker-harness.ts";
-import { runtimeUrl } from "../tree.ts";
-import { BEFORE, contextOf, contextRead, contextSet, REVISION, OTHER, HEADER, FORM, passed, ok, world, hf, url, notFound, equalBytes } from "./worker-conduct-shared.ts";
+import { HEADER, passed, ok, world, hf, notFound, equalBytes } from "./worker-conduct-shared.ts";
 
 export async function runMore() {
 {
   const w = world();
   w.played.returnFails = true;
   const cancel = new AbortController();
-  const endings = [
-    ["a refusal of the server", () => new Response("", { status: 503 }), function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; }, (error) => /answered 503/.test(error.message)],
-    ["a file that is not there", () => notFound(), function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["missing", "weights", "config.json"]; }, (error) => /has no config\.json/.test(error.message)],
-    ["a cancelled load", () => { cancel.abort(); return new Response("{}"); }, function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; }, (error) => error.name === "AbortError", cancel.signal],
-    ["a conversion that ended well", () => new Response("{}"), function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["done", w.conversion()]; }, (error) => /would not be closed/.test(error.message)],
+  const endings: [string, () => any, (make: any) => Generator<any, void, any>, (error: any) => boolean, AbortSignal?][] = [
+    ["a refusal of the server", () => new Response("", { status: 503 }), function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; }, (error: any) => /answered 503/.test(error.message)],
+    ["a file that is not there", () => notFound(), function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["missing", "weights", "config.json"]; }, (error: any) => /has no config\.json/.test(error.message)],
+    ["a cancelled load", () => { cancel.abort(); return new Response("{}"); }, function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; }, (error: any) => error.name === "AbortError", cancel.signal],
+    ["a conversion that ended well", () => new Response("{}"), function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["done", w.conversion()]; }, (error: any) => /would not be closed/.test(error.message)],
   ];
   for (const [name, route, play, right, signal] of endings) {
     w.fresh(route);
@@ -51,7 +48,7 @@ export async function runMore() {
   w.fresh(() => new Response("{}"));
   const failing = w.conversion(), counted = failing.destroy;
   failing.destroy = () => { counted.call(failing); throw new Error("the conversion would not be let go of"); };
-  const failed = await w.convert(hf(), function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["done", failing]; });
+  const failed = await w.convert(hf(), function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; yield ["done", failing]; });
   assert.match(failed?.error?.message ?? "", /would not be closed/, `the first failure of letting go (the conduct's return) is thrown: ${failed?.error?.message} was`);
   assert.equal(failing.destroyed, 1, "the conversion was not let go of");
   w.allDestroyed();
@@ -76,9 +73,9 @@ export async function runMore() {
   const w = world();
   const { MiB, bytesOf, requests, messages, fresh } = w;
   // a File that writes down what is read of it; the disk gives a stream `chunk` bytes at a time
-  const reads = [], cancelled = [];
-  const disk = (name, size, { chunk = MiB, fails } = {}) => {
-    const bytes = (from, to) => bytesOf(from, to);
+  const reads: string[] = [], cancelled: string[] = [];
+  const disk = (name: string, size: number, { chunk = MiB, fails }: { chunk?: number; fails?: boolean } = {}) => {
+    const bytes = (from: number, to: number) => bytesOf(from, to);
     const failing = () => { throw new DOMException("A requested file or directory could not be found at the time an operation was processed.", "NotFoundError"); };
     return {
       name, size,
@@ -108,13 +105,13 @@ export async function runMore() {
     };
   };
   const SIZE = 5 * MiB + 17, BASE = 1000;
-  const folder = (more = []) => ({ weights: "Model.safetensors", files: [disk("Config.JSON", 40), disk("tokenizer.model", 77), disk("Model.safetensors", SIZE),
+  const folder = (more: any[] = []) => ({ weights: "Model.safetensors", files: [disk("Config.JSON", 40), disk("tokenizer.model", 77), disk("Model.safetensors", SIZE),
     disk("config.json", 9), disk("empty.txt", 0), ...more] });
   fresh(() => assert.fail("a folder asked the network for something"));
-  const got = {}, fed = [];
+  const got: Record<string, any> = {}, fed: [number, Uint8Array][] = [];
   let rooms = 0;
   w.context.stand.direct = { room: async () => { rooms++; } };
-  const failed = await w.convert(folder(), function* (make) {
+  const failed = await w.convert(folder(), function* (make: any): Generator<any, void, any> {
     got.config = yield ["text", "weights", "config.json"];
     got.optional = yield ["text", "weights", "tokenizer_config.json"];
     got.elsewhere = yield ["text", "vocabulary", "config.json"];
@@ -129,9 +126,9 @@ export async function runMore() {
     w.run("gpuOnlyNow = stand.direct");  // (a place whose room is waited for: T156)
     // (a stream that ends before its file does, as a shard's: what is read is to the end asked for)
     got.middle = [];
-    yield ["stream", "weights", "tokenizer.model", 10, 50, 0, 40, w.feeding((part) => { got.middle.push(part.slice()); return 0.5; })];
+    yield ["stream", "weights", "tokenizer.model", 10, 50, 0, 40, w.feeding((part: Uint8Array) => { got.middle.push(part.slice()); return 0.5; })];
     let at = BASE;
-    got.after = yield ["stream", "weights", "Model.safetensors", BASE, SIZE, BASE, SIZE, w.feeding((part) => {
+    got.after = yield ["stream", "weights", "Model.safetensors", BASE, SIZE, BASE, SIZE, w.feeding((part: Uint8Array) => {
       // (the room is waited for after each part, before the next is read)
       assert.equal(rooms, 1 + fed.length, "a part was fed before the room for the one before it was waited for");
       fed.push([at, part.slice()]);
@@ -148,7 +145,7 @@ export async function runMore() {
   assert.equal(got.optional, undefined, "a text the folder does not have is undefined (None in Python; null is not)");
   assert.equal(got.elsewhere.length, 40, "a folder is one place: whatever place is asked, the file is the folder's");
   equalBytes(got.tokenizer, bytesOf(0, 77), "bytes are the file's bytes");
-  assert.ok(ArrayBuffer.isView(got.tokenizer) && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
+  assert.ok(got.tokenizer instanceof Uint8Array && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
   assert.equal(got.noBytes, undefined, "bytes the folder does not have are undefined");
   equalBytes(got.head[0], bytesOf(0, 100), "a range is the bytes asked for");
   assert.equal(got.head[1], SIZE, "a range's answer says the size of the whole file: a disk knows it");
@@ -195,13 +192,13 @@ export async function runMore() {
   // ---- a conduct that ends for want of a file: the folder's own words (T427)
   {
     reads.length = 0;
-    const lost = await w.convert(folder(), function* (make) {
+    const lost = await w.convert(folder(), function* (make: any): Generator<any, void, any> {
       w.opened(make);
       assert.equal(yield ["text", "weights", "model-00001-of-00002.safetensors"], undefined);
       yield ["missing", "weights", "model-00001-of-00002.safetensors"];
       assert.fail("the conduct was asked on after a file was missing");
     });
-    assert.equal(lost.error.message, "The folder has no model-00001-of-00002.safetensors, which the model needs.");
+    assert.equal(lost!.error.message, "The folder has no model-00001-of-00002.safetensors, which the model needs.");
     assert.equal(w.played.steps.at(-1).returned, 1);
     w.allDestroyed();
     assert.equal(w.buffers.at(-1).destroyed, 1);
@@ -211,12 +208,12 @@ export async function runMore() {
   // ---- a file that is there and cannot be read is a failure, never the answer "not there"
   for (const request of [["text", "weights", "tokenizer_config.json"], ["bytes", "weights", "tokenizer_config.json"], ["range", "weights", "tokenizer_config.json", 0, 10]]) {
     let resumed = false;
-    const failed = await w.convert(folder([disk("tokenizer_config.json", 50, { fails: true })]), function* (make) {
+    const failed = await w.convert(folder([disk("tokenizer_config.json", 50, { fails: true })]), function* (make: any) {
       w.opened(make);
       yield request;
       resumed = true;
     });
-    assert.equal(failed.error.name, "NotFoundError", `${request[0]}: ${failed.error.message}`);
+    assert.equal(failed!.error.name, "NotFoundError", `${request[0]}: ${failed!.error.message}`);
     assert.equal(resumed, false, `${request[0]}: a file that could not be read was answered to the conduct`);
     assert.equal(w.played.steps.at(-1).returned, 1);
     w.allDestroyed();
@@ -224,13 +221,13 @@ export async function runMore() {
   }
   {
     // (a disk that fails in the middle of a stream)
-    const parts = [];
-    const failed = await w.convert({ weights: "broken.safetensors", files: [disk("broken.safetensors", 3 * MiB, { fails: true })] }, function* (make) {
+    const parts: number[] = [];
+    const failed = await w.convert({ weights: "broken.safetensors", files: [disk("broken.safetensors", 3 * MiB, { fails: true })] }, function* (make: any) {
       w.opened(make);
-      yield ["stream", "weights", "broken.safetensors", 0, 3 * MiB, 0, 3 * MiB, w.feeding((part) => { parts.push(part.length); return 0.3; })];
+      yield ["stream", "weights", "broken.safetensors", 0, 3 * MiB, 0, 3 * MiB, w.feeding((part: Uint8Array) => { parts.push(part.length); return 0.3; })];
       assert.fail("a stream the disk failed in was ended as a whole one");
     });
-    assert.equal(failed.error.name, "NotFoundError");
+    assert.equal(failed!.error.name, "NotFoundError");
     assert.deepEqual(parts, [MiB], "a part went to the conversion after the disk failed");
     w.allDestroyed();
   }
@@ -238,17 +235,17 @@ export async function runMore() {
 
   // ---- a part the converter refuses, and a load cancelled in the middle of a stream and as an answer comes
   {
-    const refusedPart = await w.convert(folder(), function* (make) {
+    const refusedPart = await w.convert(folder(), function* (make: any) {
       w.opened(make);
       yield ["stream", "weights", "Model.safetensors", 0, SIZE, 0, SIZE, w.feeding(() => { throw Object.assign(new Error("Traceback\nValueError: The file ended before all of its tensors were read."), { type: "ValueError" }); })];
       assert.fail("a stream the converter refused a part of was ended as a whole one");
     });
-    assert.equal(refusedPart.error.type, "ValueError");
+    assert.equal(refusedPart!.error.type, "ValueError");
     w.allDestroyed();
     const cancel = new AbortController();
     let parts = 0;
     cancelled.length = 0;
-    const failed = await w.convert(folder(), function* (make) {
+    const failed = await w.convert(folder(), function* (make: any) {
       w.opened(make);
       yield ["stream", "weights", "Model.safetensors", 0, SIZE, 0, SIZE, w.feeding(() => {
         if (++parts === 2) cancel.abort();
@@ -256,7 +253,7 @@ export async function runMore() {
       })];
       assert.fail("a cancelled stream was ended as a whole one");
     }, { signal: cancel.signal });
-    assert.equal(failed.error.name, "AbortError");
+    assert.equal(failed!.error.name, "AbortError");
     assert.equal(parts, 2, "a part went to the converter after the load was cancelled");
     assert.deepEqual(cancelled, ["Model.safetensors"], "the file's reader was not cancelled with the load");
     assert.equal(w.played.steps.at(-1).returned, 1);
@@ -268,12 +265,12 @@ export async function runMore() {
     const slow = disk("config.json", 9);
     const text = slow.text;
     slow.text = async () => { early.abort(); return text(); };
-    const stopped = await w.convert({ weights: "x.safetensors", files: [slow] }, function* (make) {
+    const stopped = await w.convert({ weights: "x.safetensors", files: [slow] }, function* (make: any) {
       w.opened(make);
       yield ["text", "weights", "config.json"];
       resumed = true;
     }, { signal: early.signal });
-    assert.equal(stopped.error.name, "AbortError");
+    assert.equal(stopped!.error.name, "AbortError");
     assert.equal(resumed, false, "a cancelled load of a folder was answered");
     w.allDestroyed();
     ok("a folder's stream: a part the converter refuses ends it, a cancelled load cancels the file's reader and feeds nothing more; a load cancelled as an answer comes is not answered");
@@ -287,7 +284,7 @@ export async function runMore() {
   // (as src/models/formats.ts's PLAIN_ROPE beside an entry's tokens)
   const entry = { bos: 151643, stop_tokens: [151643, 151645], rope_scaling: {} };
   w.fresh(() => notFound());
-  const play = function* (make) {
+  const play = function* (make: any): Generator<any, void, any> {
     w.opened(make);
     yield ["done", w.conversion({ rope_scaling: yarn, rope_theta: 1000000, template: "{prompt}" })];
   };
@@ -325,7 +322,7 @@ export async function runMore() {
 {
   const w = world();
   w.fresh(() => notFound());
-  const play = function* (make) {
+  const play = function* (make: any): Generator<any, void, any> {
     w.opened(make);
     yield ["done", w.conversion()];
   };

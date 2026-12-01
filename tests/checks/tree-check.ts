@@ -17,7 +17,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const scratch = path.join(root, ".tmp", "tree-check", String(process.pid));
 fs.rmSync(scratch, { recursive: true, force: true });
 /** a made-up tree: its files (a name -> a text) under a folder of its own */
-function madeUp(name, files) {
+function madeUp(name: string, files: Record<string, string>) {
   const folder = path.join(scratch, name);
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -25,13 +25,14 @@ function madeUp(name, files) {
   }
   return folder;
 }
-const pythonOf = (...args) => spawnSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/tree.py"), ...args], { encoding: "utf8" });
-const nodeOf = (...args) => spawnSync(process.execPath, [path.join(root, "tests/tree.ts"), ...args], { encoding: "utf8" });
-const KINDS = ["runtime", "python", "built", "served"];
+const pythonOf = (...args: string[]) => spawnSync(process.env.PYTHON ?? "python3", [path.join(root, "tests/tree.py"), ...args], { encoding: "utf8" });
+const nodeOf = (...args: string[]) => spawnSync(process.execPath, [path.join(root, "tests/tree.ts"), ...args], { encoding: "utf8" });
+const KINDS = ["runtime", "python", "built", "served"] as const;
+type Kind = (typeof KINDS)[number];
 const LINKED = 'import { BATCH } from "../jobs.js";\n';
 
 // ---- the layouts: nothing of them is written in tree.ts, tree.py or tree.json
-const LAYOUTS = {
+const LAYOUTS: Record<string, { files: Record<string, string>; folders: Record<Kind, string> }> = {
   "all in public": { files: { "public/forward.js": LINKED, "public/llm.py": "", "public/simdkernel.so": "", "public/coi.js": "", "public/gpu.js": "", "public/gpu/device.js": "",
     "public/benchmark/gpu.js": "", "public/benchmark/gpu/device.js": "", "public/coi-test/worker.js": "", "public/worker.js": "" },
     folders: { runtime: "public", python: "public", built: "public", served: "public" } },
@@ -60,7 +61,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
     assert.equal(py.stdout.trim(), tree[kind](), `${name}: tree.py's ${kind}`);
     assert.equal(js.stdout.trim(), tree[kind](), `${name}: tree.ts's command line, ${kind}`);
   }
-  for (const [kind, file] of [["runtime", "gpu.js"], ["python", "llm.py"], ["served", "coi.js"]]) {
+  for (const [kind, file] of [["runtime", "gpu.js"], ["python", "llm.py"], ["served", "coi.js"]] as const) {
     assert.equal(pythonOf("--root", folder, kind, file).stdout.trim(), tree[kind](file), `${name}: tree.py's ${file}`);
     assert.equal(nodeOf("--root", folder, kind, file).stdout.trim(), tree[kind](file), `${name}: tree.ts's command line, ${file}`);
   }
@@ -71,7 +72,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
 
 // ---- what stops a search from taking the wrong file
 {
-  const said = (folder, kind, name, words) => {
+  const said = (folder: string, kind: Kind, name: string, words: RegExp) => {
     assert.throws(() => treeOf(folder)[kind](name), words, `${path.basename(folder)}: ${kind} ${name}`);
     const py = pythonOf("--root", folder, kind, ...(name ? [name] : [])), js = nodeOf("--root", folder, kind, ...(name ? [name] : []));
     assert.notEqual(py.status, 0, `tree.py refuses ${kind} ${name}`);
@@ -101,15 +102,15 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   assert.equal(treeOf(path.join(scratch, "half moved, the runtime")).python(), path.join(scratch, "half moved, the runtime", "public"));
   // the folders that are never entered, and links: a second anchor in any of them is not seen
   const hidden = madeUp("hidden copies", { "public/forward.js": "", "public/llm.py": "", "public/coi.js": "", "public/simdkernel.so": "",
-    ...Object.fromEntries(RULE.skip.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`${skipped}/deep/llm.py`, ""], [`${skipped}/deep/hidden.js`, ""]])),
-    ...Object.fromEntries(RULE.anywhere.flatMap((skipped) => [[`${skipped}/forward.js`, ""], [`public/${skipped}/llm.py`, ""], [`public/deep/${skipped}/hidden.js`, ""]])),
+    ...Object.fromEntries(RULE.skip.flatMap((skipped: string) => [[`${skipped}/forward.js`, ""], [`${skipped}/deep/llm.py`, ""], [`${skipped}/deep/hidden.js`, ""]])),
+    ...Object.fromEntries(RULE.anywhere.flatMap((skipped: string) => [[`${skipped}/forward.js`, ""], [`public/${skipped}/llm.py`, ""], [`public/deep/${skipped}/hidden.js`, ""]])),
     ".tmp/unchanged/0123abc/public/forward.js": "", ".tmp/unchanged/0123abc/public/llm.py": "", ".tmp/unchanged/0123abc/public/coi.js": "", ".tmp/unchanged/0123abc/src/only-there.js": "" });
   fs.symlinkSync(path.join(scratch, "all in public"), path.join(hidden, "linked"));
   fs.symlinkSync(path.join(scratch, "all in public", "public", "forward.js"), path.join(hidden, "forward.js"));
   assert.deepEqual(treeOf(hidden).folders, { runtime: "public", python: "public", built: "public", served: "public" });
   said(hidden, "runtime", "hidden.js", /no hidden\.js/);
   said(hidden, "runtime", "only-there.js", /no only-there\.js/);
-  for (const kind of ["runtime", "python", "served"]) assert.equal(pythonOf("--root", hidden, kind).stdout.trim(), treeOf(hidden)[kind](), `tree.py skips the same, ${kind}`);
+  for (const kind of ["runtime", "python", "served"] as const) assert.equal(pythonOf("--root", hidden, kind).stdout.trim(), treeOf(hidden)[kind](), `tree.py skips the same, ${kind}`);
   // T429, the three weak places of the first search. (1) a fixture or a note with an anchor's name stops no tool, and
   // (2) a name that is not under its kind's folder is not taken from the tests or the documents:
   assert.ok(RULE.skip.includes("tests") && RULE.skip.includes("docs"), "the tests' and the documents' folders are no part of what is searched");
@@ -121,7 +122,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   for (const kind of ["runtime", "python", "built", "served"]) assert.equal(pythonOf("--root", fixtures, kind).stdout.trim(), treeOf(fixtures)[kind](), `tree.py, ${kind}`);
   // (3) a "skip" name is a folder of the root: deeper, a folder of that name is looked into like any other
   const deep = madeUp("skipped names deeper", { "src/runtime/forward.js": "", "src/python/llm.py": "", "public/coi.js": "", "src/runtime/built/simdkernel.so": "",
-    ...Object.fromEntries(RULE.skip.map((name) => [`src/runtime/${name}/inside-${name.replace(/\W/g, "")}.js`, ""])) });
+    ...Object.fromEntries(RULE.skip.map((name: string) => [`src/runtime/${name}/inside-${name.replace(/\W/g, "")}.js`, ""])) });
   for (const name of RULE.skip) {
     const file = `${name}/inside-${name.replace(/\W/g, "")}.js`;
     assert.equal(treeOf(deep).runtime(file), path.join(deep, "src/runtime", file), `src/runtime/${name}/ is looked into`);
@@ -146,7 +147,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
     "src/python/llm.py": "", "src/runtime/built/simdkernel.so": "", "public/coi.js": "", "public/page.ts": "", "elsewhere/deep/lone.ts": "", "kernels/kernel.ts": "" });
   const tree = treeOf(half);
   assert.deepEqual(tree.folders, { runtime: "src/runtime", python: "src/python", built: "src/runtime/built", served: "public" }, "the anchor is found in its other spelling");
-  const both = (kind, name, file) => {
+  const both = (kind: Kind, name: string, file: string) => {
     assert.equal(tree[kind](name), path.join(half, file), `${kind} ${name}`);
     assert.equal(pythonOf("--root", half, kind, name).stdout.trim(), path.join(half, file), `tree.py, ${kind} ${name}`);
     assert.equal(nodeOf("--root", half, kind, name).stdout.trim(), path.join(half, file), `the command line, ${kind} ${name}`);
@@ -157,7 +158,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   assert.equal(tree.runtimeUrl("jobs.ts").href, pathToFileURL(path.join(half, "src/runtime/jobs.ts")).href);
   assert.equal(tree.runtime("jobs.js", { maybe: true }), path.join(half, "src/runtime/jobs.js"), "where a file would be: as it was asked for");
   // the other kinds' names are one spelling each, and a declaration file is nobody's other spelling
-  const said = (kind, name, words) => {
+  const said = (kind: Kind, name: string, words: RegExp) => {
     assert.throws(() => tree[kind](name), words, `${kind} ${name}`);
     assert.match(pythonOf("--root", half, kind, name).stderr, words, `tree.py, ${kind} ${name}`);
   };
@@ -180,9 +181,9 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
 
 // ---- no place is written down: neither file names a folder of the project, and another rule's anchors are found as well
 {
-  const code = (file, strip) => strip(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
-  const sources = { "tree.ts": code("tree.ts", (text) => text.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n")),
-    "tree.py": code("tree.py", (text) => text.split('"""').slice(2).join('"""')), "tree.json": code("tree.json", (text) => JSON.stringify({ ...JSON.parse(text), about: "" })) };
+  const code = (file: string, strip: (text: string) => string) => strip(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
+  const sources = { "tree.ts": code("tree.ts", (text: string) => text.split("\n").filter((line: string) => !line.trim().startsWith("//")).join("\n")),
+    "tree.py": code("tree.py", (text: string) => text.split('"""').slice(2).join('"""')), "tree.json": code("tree.json", (text: string) => JSON.stringify({ ...JSON.parse(text), about: "" })) };
   for (const [file, text] of Object.entries(sources)) for (const place of ["public", "src/", "runtime/", "python/", "built/"]) assert.ok(!text.includes(`"${place}`) && !text.includes(`/${place}`), `tests/${file} names ${place}: a place is found, not written`);
   const folder = madeUp("another rule", { "lib/main.js": 'import { a } from "../../b.js";\n', "py/start.py": "", "py/pkg/a.py": "", "o/k.so": "", "static/sw.js": "", "node_modules/main.js": "", "vendor/main.js": "" });
   const rule = { anchors: { runtime: "main.js", python: "start.py", built: "k.so", served: "sw.js" }, skip: ["node_modules", "vendor"], packages: { start: "pkg" } };
@@ -204,8 +205,8 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   assert.deepEqual(tree.pythonFiles("llama2_convert"), ["llama2_convert.py", "convert/__init__.py", "convert/families/__init__.py", "convert/families/llama.py"]);
   assert.throws(() => tree.pythonFiles("numpy"), /names no package of numpy/);
   // a stand-in Pyodide: what is made and written
-  const made = [], written = new Map();
-  const pyodide = { FS: { mkdirTree: (name) => made.push(name), writeFile: (name, bytes) => written.set(name, Buffer.from(bytes).toString()) } };
+  const made: string[] = [], written = new Map<string, string>();
+  const pyodide = { FS: { mkdirTree: (name: string) => made.push(name), writeFile: (name: string, bytes: Uint8Array) => written.set(name, Buffer.from(bytes).toString()) } };
   const names = placePython(pyodide, tree);
   assert.deepEqual(names, [...tree.pythonFiles("llm"), ...tree.pythonFiles("llama2_convert")], "both modules by default, the engine first");
   assert.deepEqual([...written.keys()], names);
@@ -215,7 +216,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   for (const name of names) if (name.includes("/")) assert.ok(made.includes(name.slice(0, name.lastIndexOf("/"))), `${name}'s folder was made`);
   written.clear();
   assert.deepEqual(placePython(pyodide, tree, ["llm"], "before"), tree.pythonFiles("llm"));
-  assert.deepEqual([...written.keys()], tree.pythonFiles("llm").map((name) => `before/${name}`), "under a folder of its own, where two trees are placed");
+  assert.deepEqual([...written.keys()], tree.pythonFiles("llm").map((name: string) => `before/${name}`), "under a folder of its own, where two trees are placed");
   assert.ok(made.includes("before") && made.includes("before/engine"));
   // the kernels Pyodide loads, from wherever the tree's built files are
   const builtTree = treeOf(madeUp("kernels", { "public/forward.js": "", "any/where/simdkernel.so": "built .so", "any/where/simdkernel_plain.wasm": "built .wasm" }));
@@ -243,7 +244,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
   // every module the rule names is there, with its package, and no .py beside them is nobody's
   const all = Object.keys(RULE.packages).flatMap((module) => tree.pythonFiles(module));
   for (const module of Object.keys(RULE.packages)) assert.ok(tree.pythonFiles(module).length > 1, `${module} has a package here`);
-  const there = fs.readdirSync(tree.python(), { recursive: true }).map((name) => name.split(path.sep).join("/")).filter((name) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
+  const there = (fs.readdirSync(tree.python(), { recursive: true }) as string[]).map((name: string) => name.split(path.sep).join("/")).filter((name: string) => name.endsWith(".py") && !name.includes("__pycache__")).sort();
   assert.deepEqual([...all].sort(), there, `the .py files of ${tree.folders.python}/ are the modules' and no other`);
   assert.equal(pythonOf("python").stdout.trim(), tree.python(), "tree.py's this tree is this tree");
   assert.equal(tree.walks, 1, "this tree was walked once");

@@ -31,17 +31,17 @@
 // for as long as its work would take is tests/gpu/gpu-default-check.ts's own (a real thread).
 
 /** The GPU's worker says it ended, a turn after it is stopped. */
-export const ended = (data, worker) => {
+export const ended = (data: any, worker: any) => {
   if (data.type === "stop") queueMicrotask(() => worker.say({ type: "ended" }));
 };
 /** That, and answer(data, worker) for every other message. */
-export const endedThen = (answer) => (data, worker) => (data.type === "stop" ? ended(data, worker) : answer(data, worker));
+export const endedThen = (answer: (data: any, worker: any) => void) => (data: any, worker: any) => (data.type === "stop" ? ended(data, worker) : answer(data, worker));
 /** What a GPU's worker says when it is ready (gpu/start.ts), made up; more: what a check sets of it. */
 export const READY = (more = {}) => ({ type: "ready", adapter: "a stand-in", key: "k", bytes: 1e6, seconds: 0.1, form: "tiles", attention: "flash",
   forms: [], remembered: false, blocks: [], ...more });
 
 export function workers({ answer = (() => {}) as (...args: any[]) => any }: { answer?: (...args: any[]) => any } = {}) {
-  const made = [], posted = [];
+  const made: Worker[] = [], posted: any[] = [];
   class Worker {
     url: any; options: any; posted: any[] = []; terminated = false; listeners: [string, any][] = [];
     #handlers: Record<string, any> = {};
@@ -51,18 +51,18 @@ export function workers({ answer = (() => {}) as (...args: any[]) => any }: { an
     }
     // onmessage and onerror: a handler set this way is heard in its turn among the listeners, the turn of the first
     // time it was set (as an event handler attribute is)
-    #handler(type, handler) {
-      if (!(type in this.#handlers)) this.listeners.push([type, (event) => this.#handlers[type]?.(event)]);
+    #handler(type: string, handler: any) {
+      if (!(type in this.#handlers)) this.listeners.push([type, (event: any) => this.#handlers[type]?.(event)]);
       this.#handlers[type] = handler;
     }
     get onmessage() { return this.#handlers.message ?? null; }
     set onmessage(handler) { this.#handler("message", handler); }
     get onerror() { return this.#handlers.error ?? null; }
     set onerror(handler) { this.#handler("error", handler); }
-    addEventListener(type, listener) {
+    addEventListener(type: string, listener: any) {
       this.listeners.push([type, listener]);
     }
-    postMessage(data) {
+    postMessage(data: any) {
       this.posted.push(data);
       posted.push(data);
       answer(data, this);
@@ -70,10 +70,10 @@ export function workers({ answer = (() => {}) as (...args: any[]) => any }: { an
     terminate() {
       this.terminated = true;
     }
-    #tell(type, event) {
+    #tell(type: string, event: any) {
       for (const [heard, listener] of [...this.listeners]) if (heard === type) listener(event);
     }
-    say(data) {
+    say(data: any) {
       this.#tell("message", { data });
     }
     fail(event = {}) {

@@ -29,7 +29,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 
 // ---- the rule, on made-up sources
 {
-  const of = (text, name = "made-up.ts") => silentIn(text, name).map(({ where, what }) => `${where}: ${what}`);
+  const of = (text: string, name = "made-up.ts") => silentIn(text, name).map(({ where, what }) => `${where}: ${what}`);
   // silent: nothing reads what was caught, and nothing is thrown
   assert.deepEqual(of("function a() { try { b(); } catch {} }"), ["a: catch {}"]);
   assert.deepEqual(of("const a = () => { try { b(); } catch { kernels = null; } };"), ["a: catch { kernels = null; }"]);
@@ -239,14 +239,14 @@ const SAID = {
 };
 
 // ---- the tree against the table
-const found = new Map();
+const found = new Map<string, { where: string; what: string; line: number }[]>();
 for (const { file, where, what, line } of silentOf(root)) found.set(file, [...(found.get(file) ?? []), { where, what, line }]);
-const key = ({ where, what }) => `${where}: ${what}`;
+const key = ({ where, what }: { where: string; what: string }) => `${where}: ${what}`;
 const WAYS = "say it (read the caught value: console.warn(`what failed (${told(error)}): what stands in`), never console.error), throw it on, or keep it silent " +
   "with a row of SILENT in tests/checks/silent-check.ts that says what may fail and why nobody needs to know (AGENTS.md: 物を足す手順, 失敗の種類・GPU の訳・黙った catch・後から取るファイル)";
 let rows = 0;
 for (const file of new Set([...found.keys(), ...Object.keys(SILENT)])) {
-  const here = found.get(file) ?? [], listed = (SILENT[file] ?? []).map(([where, what, why]) => ({ where, what, why }));
+  const here = found.get(file) ?? [], listed = ((SILENT as Record<string, string[][]>)[file] ?? []).map(([where, what, why]) => ({ where, what, why, taken: false }));
   for (const one of here) {
     const at = listed.findIndex((row) => !row.taken && key(row) === key(one));
     assert.ok(at >= 0, `${file}:${one.line}: ${one.where} catches a failure and tells nobody (${one.what}), and the table has no row for it: ${WAYS}`);
@@ -271,9 +271,9 @@ for (const [file, lines] of Object.entries(SAID)) {
   for (const line of lines) {
     assert.ok(text.includes(line), `${file} no longer tells the console ${JSON.stringify(line)}: a catch that said its failure says it still, or its row here goes with it`);
     assert.ok(/^console\.warn\(`[^`]+ \(\$\{(?:told|String)\(error\)\}\): [^`]+`\);$/.test(line), `${file}: ${line} is one line of console.warn: what failed, (the caught value), what stands in`);
-    if (THEN[line]) {
+    if ((THEN as Record<string, string>)[line]) {
       const after = text.slice(text.indexOf(line) + line.length).trimStart().split("\n")[0];
-      assert.equal(after, THEN[line], `${file}: after it says ${JSON.stringify(line.slice(0, 50))}… the catch goes on as it did before it said anything`);
+      assert.equal(after, (THEN as Record<string, string>)[line], `${file}: after it says ${JSON.stringify(line.slice(0, 50))}… the catch goes on as it did before it said anything`);
     }
     saying++;
   }

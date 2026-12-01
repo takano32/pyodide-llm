@@ -1,5 +1,5 @@
 // worker-sink/form.ts (T742): FORM, footprint, and sink.open checks split from tests/worker/worker-sink-check.ts.
-import { assert, execFileSync, vm, fileURLToPath, workersStandIn, contract, differing, python, runtimeUrl, runWorker, strictly, forward, STOPS_MOST, BEFORE, contextOf, contextRead, contextSet, root, FORM, context, counted, getDestroyed, resetDestroyed, proxy, opened } from "./shared.ts";
+import { assert, execFileSync, vm, fileURLToPath, contract, differing, python, strictly, forward, BEFORE, contextOf, contextRead, contextSet, root, FORM, context, counted, getDestroyed, proxy, opened } from "./shared.ts";
 
 export const QWEN3 = [1024, 3072, 28, 16, 8, 151936, 4096];
 export const GPT2 = [768, 3072, 12, 12, 12, 50257, 1024];
@@ -42,8 +42,8 @@ opened(QWEN3, qwen3);
 // T363.5: a form with kinds: Python is asked how many weights the dtype itself still packs (with the header, the dtype
 // and the whole form), and footprint() is handed its answer; a form without is not asked
 {
-  const asked = [];
-  context.stand.weights = (header, dtype, options) => { asked.push([[...header], dtype, options.kinds]); return 4242; };
+  const asked: any[] = [];
+  context.stand.weights = (header: any, dtype: any, options: any) => { asked.push([[...header], dtype, options.kinds]); return 4242; };
   vm.runInContext(strictly("llm.dtype_weights = stand.weights"), context);
   const kinds = { w1: Array(QWEN3[2]).fill("IQ2_XXS"), wcls: "IQ3_S" };
   opened(QWEN3, { ...qwen3, kinds });
@@ -90,8 +90,8 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
 // counting it), sarashina2.2 3B in six bits float16 (4.36 GiB in float32). Before, the worker handed the engine the
 // shared memory's answer and the engine took float32 on any plain memory: out of memory near the end of the context.
 {
-  const handed = [];
-  context.stand.forward.external = (args) => {
+  const handed: any[] = [];
+  context.stand.forward.external = (args: any) => {
     handed.push(args.halfKeys);
     return {};
   };
@@ -110,9 +110,9 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
       linear: { every: 4, key_heads: 16, value_heads: 48, key_dim: 128, value_dim: 128, conv: 4 } }, true, "ternary"]];
   // on a plain memory: float32 but where float16 keeps on a 32-bit memory a model float32 would not (Llama 3.2 3B is
   // past it either way: float32, the owner, 2026-09-28)
-  const plain = { "llm-jp-3 150M": false, "Qwen2.5 0.5B": false, "Qwen2.5 3B": false, "Llama 3.2 3B": false, "llm-jp-3.1 1.8B": false,
+  const plain: Record<string, boolean> = { "llm-jp-3 150M": false, "Qwen2.5 0.5B": false, "Qwen2.5 3B": false, "Llama 3.2 3B": false, "llm-jp-3.1 1.8B": false,
     "sarashina2.2 3B, six bits": true, "Ternary Bonsai 1.7B, ternary": false, "Ternary Bonsai 2 27B, ternary": false };
-  const handedFor = (header, size, form, dtype) => {
+  const handedFor = (header: any, size: any, form: any, dtype: any) => {
     handed.length = 0;
     const into = vm.runInContext(strictly("checkpointSink()"), context);
     into.sink.open(size, proxy(header), dtype, proxy({ ...FORM, ...form }));
@@ -121,8 +121,8 @@ assert.notEqual(forward.footprint(GPT2, 600e6, { ...FORM, arch: "gpt2", dtype: "
     return handed[0];
   };
   // (T380.2: a shared memory that was refused is said on the console, once a memory that is made; nothing where none was)
-  const warned = [];
-  context.console = { ...console, warn: (line) => warned.push(line) };
+  const warned: string[] = [];
+  context.console = { ...console, warn: (line: string) => warned.push(line) };
   for (const [isolated, refused] of [[true, false], [false, false], [true, true]]) {
     context.self.crossOriginIsolated = isolated;
     context.refuseShared = refused;
@@ -202,7 +202,7 @@ console.log("ok: FORM's keys and defaults reach footprint() from sink.open()");
   const placed = counted[0][0][6];
   assert.ok(placed > 4096 && placed < 262144, `placed at ${placed} positions`);
   assert.ok(counted.every(([header]) => header[6] === placed), "the memory sized at that context, every time it was asked");
-  const options = counted[0][2], fits = (at) => !forward.needsWide(600e6, forward.footprint([...long.slice(0, 6), at], 600e6, options));
+  const options = counted[0][2], fits = (at: number) => !forward.needsWide(600e6, forward.footprint([...long.slice(0, 6), at], 600e6, options));
   assert.ok(fits(placed) && !fits(placed + 1), "the longest that fits a 32-bit memory");
   const head = new Uint8Array(new Int32Array([...long, 77]).buffer);
   for (const [at, end] of [[0, 20], [20, 26], [26, 32]]) into.sink.write(at, { getBuffer: () => ({ data: head.subarray(at, end), release() {} }) });
@@ -223,24 +223,24 @@ console.log("ok: a context past what the memory holds is cut to the longest that
 // opened (attach()). The model is let go of with its file; where the table was not all written, it is loaded again
 // with the table in the memory, as it is where the file is kept as another dtype, or where its file cannot be opened
 {
-  const ask = (code) => vm.runInContext(strictly(code), context);
+  const ask = (code: string) => vm.runInContext(strictly(code), context);
   ask("roundBegan([])");
   const GEMMA = [64, 128, 10, 4, 1, 100, 64], size = 40000, hole = [10000, 28000];
   const form = { ...FORM, arch: "gemma4", per_layer: 16 };
   // (the table as external_tensors() places it: 100 rows of 160 int8 values, then their scales, 20 bytes a row)
   const tensors = { per_layer_table: { kind: "int8", offset: 10000, shape: [100, 160], group: 32, scales: 26000 } };
   const bytes = Uint8Array.from({ length: size }, (_, i) => (i * 13 + 7) & 255);
-  let handed;
-  context.stand.forward = { ...context.stand.forward, external: (args) => { handed = args; return {}; } };
+  let handed: any;
+  context.stand.forward = { ...context.stand.forward, external: (args: any) => { handed = args; return {}; } };
   context.stand.python = { external_tensors: () => ({ toJs: () => tensors, destroy() {} }), Llama: { callKwargs: () => ({}) } };
   ask("forwardModule = stand.forward; llm.external_tensors = stand.python.external_tensors; llm.Llama = stand.python.Llama");
   const keeperOf = (dtype = "int8", whole = true) => {
-    const file = new Uint8Array(size), keep = { dtype, held: null, closed: 0, file,
-      holding(stretch) { keep.held = stretch; }, write(offset, chunk) { file.set(chunk, offset); },
-      read(into, at) { into.set(file.subarray(at, at + into.length)); return into.length; }, whole: () => whole, close() { keep.closed++; } };
+    const file = new Uint8Array(size), keep = { dtype, held: null as any, closed: 0, file,
+      holding(stretch: any) { keep.held = stretch; }, write(offset: number, chunk: Uint8Array) { file.set(chunk, offset); },
+      read(into: Uint8Array, at: number) { into.set(file.subarray(at, at + into.length)); return into.length; }, whole: () => whole, close() { keep.closed++; } };
     return keep;
   };
-  const sunk = (keep, dtype = "int8", given = form) => {
+  const sunk = (keep: any, dtype = "int8", given = form) => {
     const into = ask("checkpointSink")(keep);
     into.sink.open(size, proxy(GEMMA), dtype, proxy(given));
     for (let at = 0; at < size; at += 7000) {
@@ -249,7 +249,7 @@ console.log("ok: a context past what the memory holds is cut to the longest that
     }
     return into;
   };
-  const inMemory = (length) => new Uint8Array(ask("weightsNow").buffer, 0, length);
+  const inMemory = (length: number) => new Uint8Array(ask("weightsNow").buffer, 0, length);
   const without = Uint8Array.from([...bytes.subarray(0, hole[0]), ...bytes.subarray(hole[1])]);
   await ask("loadBegan({ id: 'gemma' })");
   // the first visit
@@ -296,9 +296,9 @@ console.log("ok: a context past what the memory holds is cut to the longest that
   // header says where it is (a kept file read whole is 2.6 GB too many on a real Gemma 4, and the same model after)
   const first = new Uint8Array(7000);
   first.set(new Uint8Array(new Int32Array(GEMMA).buffer));
-  const skipped = [];
+  const skipped: any[] = [];
   context.stand.kept = { BEFORE, contextOf, contextRead, contextSet, openKept: async () => ({ manifest: { bytes: size, options: { ...form, dtype: "int8" } }, where: "opfs",
-    async *parts(skipping) {
+    async *parts(skipping: any) {
       skipped.push(skipping.range);
       yield first;
       skipped.push(skipping.range && [...skipping.range]);
@@ -314,7 +314,7 @@ console.log("ok: a context past what the memory holds is cut to the longest that
     const plain = sunk(keeping, dtype, given);
     assert.equal(plain.weights.hole, null);
     assert.equal(keeping.held, null);
-    assert.ok(keeping.file.every((byte) => byte === 0), "nothing to a file the table does not stay in");
+    assert.ok(keeping.file.every((byte: number) => byte === 0), "nothing to a file the table does not stay in");
   }
   ask('roundBegan(["kernels"])');
   assert.equal(ask("weightsBuffer")(size, GEMMA, { ...form, dtype: "int8" }, keeperOf(), true).hole, null);

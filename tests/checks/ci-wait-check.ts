@@ -28,7 +28,7 @@ case "$*" in
 esac
 `, { mode: 0o755 });
 
-function ci(fake404, ...words) {
+function ci(fake404: number, ...words: string[]) {
   fs.rmSync(path.join(folder, "looks"), { force: true });
   const began = Date.now();
   const done = spawnSync(process.execPath, [new URL("./ci.ts", import.meta.url).pathname, ...words, "--minutes", "3"], {

@@ -26,7 +26,7 @@ import { workerHarness } from "./worker-harness.ts";
 const { contextOf } = await import(runtimeUrl("kept.ts"));
 import { openHuggingFace, TOKENIZERS } from "../../src/page/folder.ts";
 // (the page's module reads its address where it is loaded: there is none here)
-globalThis.location ??= { search: "" };
+(globalThis as any).location ??= { search: "" };
 const { hfEntry } = await import("../../src/page/address.ts");
 import { settled } from "../../src/page/repository.ts";
 
@@ -36,22 +36,22 @@ const FIXTURE = new URL("fixtures/conversion-fetches.json", import.meta.url);
 // requests of the very repositories this check makes. This file is where a case is written; that one is its record
 const CASES_FIXTURE = new URL("fixtures/conversion-cases.json", import.meta.url);
 const { MiB, sleep, requests, messages, navigatorStandIn, context, run, failure, fresh } = workerHarness({ told: true });
-setTimeout(() => {
+(setTimeout(() => {
   console.error("worker-fetches-check: still waiting after 120 s");
   process.exit(1);
-}, 120000).unref();
+}, 120000) as any).unref?.();
 
 // ---- the made-up files. A safetensors file: 8 bytes that say how long its header is, the header (a JSON text that
 // says how many bytes of tensors follow), the tensors. A GGUF: "GGUF", 8 bytes that say where its tensors begin.
-const text = (value) => new TextEncoder().encode(value);
-function safetensors(data, { header = 300 } = {}) {
+const text = (value: string) => new TextEncoder().encode(value);
+function safetensors(data: number, { header = 300 } = {}) {
   const json = text(JSON.stringify({ __metadata__: { data } }).padEnd(header, " "));
   const head = new Uint8Array(8 + json.length);
   new DataView(head.buffer).setBigUint64(0, BigInt(json.length), true);
   head.set(json, 8);
   return { head, size: head.length + data, made: { safetensors: { data, header } } };
 }
-function gguf(base, data) {
+function gguf(base: number, data: number) {
   const head = new Uint8Array(12);
   head.set(text("GGUF"));
   new DataView(head.buffer).setBigUint64(4, BigInt(base), true);
@@ -59,7 +59,7 @@ function gguf(base, data) {
 }
 // a body of a file's bytes [from, to): its head, then zeros, a MiB at a time, each after `delay` ms of the worker's clock;
 // held: its first MiB comes only after 300 turns of the event loop (everything else that can come has come by then)
-function stream(file, from, to, delay, held) {
+function stream(file: { head: Uint8Array; size: number }, from: number, to: number, delay = 0, held = false) {
   let at = from;
   return new ReadableStream({
     async pull(controller) {
@@ -77,7 +77,7 @@ const missing = () => new Response("", { status: 404, headers: { "X-Error-Code":
 // the hub: { "<repository>/<file>": a text, or a file ({ head, size }) }; line: { delay (ms a MiB of each connection),
 // unsaid (no Content-Range), held (the part of the weights that begins at this byte comes after all the others that can) }
 const REVISION = "0123456789abcdef0123456789abcdef01234567";
-const hub = (files, line = {}) => (url, init) => {
+const hub = (files: Record<string, any>, line: any = {}) => (url: string, init: any) => {
   const [, repository, file] = /^https:\/\/huggingface\.co\/(.+?)\/resolve\/[0-9a-f]{40}\/(.+)$/.exec(url) ?? [];
   const found = files[`${repository}/${file}`];
   if (found === undefined) return missing();
@@ -92,15 +92,15 @@ const hub = (files, line = {}) => (url, init) => {
 // ---- a folder of the visitor's disk: Files that write down what is read of them, as a request is written down
 // ("text config.json", "range model.safetensors bytes=0-524287", "stream model.safetensors bytes=308-3145835"). The
 // disk gives a stream a MiB at a time
-const reads = [];
-function diskFile(name, value) {
+const reads: string[] = [];
+function diskFile(name: string, value: any): any {
   const file = typeof value === "string" ? { head: text(value), size: text(value).length } : value;
-  const bytes = (from, to) => {
+  const bytes = (from: number, to: number) => {
     const made = new Uint8Array(to - from);
     if (from < file.head.length) made.set(file.head.subarray(from, Math.min(to, file.head.length)), 0);
     return made;
   };
-  const between = (from, to) => (from < to ? ` bytes=${from}-${to - 1}` : ` bytes=${from}-`);
+  const between = (from: number, to: number) => (from < to ? ` bytes=${from}-${to - 1}` : ` bytes=${from}-`);
   return {
     name, size: file.size,
     text: async () => { reads.push(`text ${name}`); return new TextDecoder().decode(bytes(0, file.size)); },
@@ -117,7 +117,7 @@ function diskFile(name, value) {
 }
 // the model the page makes of the files chosen: by the page's own function (src/page/folder.ts), so that what the
 // page hands the worker of a folder and what the worker reads of it are held together
-const chosen = async (files) => (await openHuggingFace(Object.entries(files).map(([name, value]) => diskFile(name, value)))).hf;
+const chosen = async (files: Record<string, any>) => (await openHuggingFace(Object.entries(files).map(([name, value]) => diskFile(name, value)))).hf;
 
 // ---- the conduct is the real one (src/python/convert/conduct.py, in Pyodide, as the worker has it) and the worker's loop
 // answers it (src/runtime/worker/conduct.js): the requests below are what the two make together. The converter is a
@@ -154,13 +154,13 @@ const handedSoFar = () => {
   taken.destroy();
   return handed;
 };
-let kept = [];
+let kept: string[] = [];
 context.stand = {
   // (nothing of the converter's window is called from JavaScript but the kernels' readers, and there are no kernels here)
   converter: {},
   kept: {
     openKept: async () => null, replaced: async () => [], forget: async () => {}, keeper: async () => undefined, contextOf,
-    keep: async (model, manifest) => { kept.push(`kept as ${model.conversion.dtype}: ${manifest.repo}@${manifest.revision.slice(0, 7)}, ${manifest.bytes} bytes, options ${JSON.stringify(manifest.options)}`); },
+    keep: async (model: any, manifest: any) => { kept.push(`kept as ${model.conversion.dtype}: ${manifest.repo}@${manifest.revision.slice(0, 7)}, ${manifest.bytes} bytes, options ${JSON.stringify(manifest.options)}`); },
   },
   // (no kernels: the checkpoint's place is a Python bytearray, as with ?without=kernels)
   pyodide,
@@ -172,12 +172,12 @@ run("llama2_convert = stand.converter; keptModule = stand.kept; pyodide = stand.
 // ---- the cases: [name, the model's hf, the hub's files, the line]
 const one = safetensors(100 * MiB), small = safetensors(3 * MiB + 100);
 const CONFIG = "{\"model_type\":\"llama\"}", TEMPLATED = "{\"chat_template\":\"{{ messages }}\"}", PLAIN = "{\"bos_token\":\"<s>\"}";
-const repo = (name, files) => Object.fromEntries(Object.entries(files).map(([file, value]) => [`${name}/${file}`, value]));
-const whole = (weights, more = {}) => ({ "config.json": CONFIG, "tokenizer_config.json": TEMPLATED, "tokenizer.json": "a tokenizer", "model.safetensors": weights, ...more });
-const hf = (more = {}) => ({ repo: "owner/model", revision: REVISION, weights: "model.safetensors", tokenizer: "tokenizer.json", ...more });
-const left = (files, ...names) => Object.fromEntries(Object.entries(files).filter(([file]) => !names.includes(file)));
+const repo = (name: string, files: Record<string, any>) => Object.fromEntries(Object.entries(files).map(([file, value]) => [`${name}/${file}`, value]));
+const whole = (weights: any, more: Record<string, any> = {}) => ({ "config.json": CONFIG, "tokenizer_config.json": TEMPLATED, "tokenizer.json": "a tokenizer", "model.safetensors": weights, ...more });
+const hf = (more: Record<string, any> = {}) => ({ repo: "owner/model", revision: REVISION, weights: "model.safetensors", tokenizer: "tokenizer.json", ...more });
+const left = (files: Record<string, any>, ...names: string[]) => Object.fromEntries(Object.entries(files).filter(([file]) => !names.includes(file)));
 const shards = { "model-00001-of-00002.safetensors": safetensors(9 * MiB), "model-00002-of-00002.safetensors": safetensors(2 * MiB + 7, { header: 500 }) };
-const index = (names) => JSON.stringify({ weight_map: Object.fromEntries(names.map((name, i) => [`tensor.${i}`, name])) });
+const index = (names: string[]) => JSON.stringify({ weight_map: Object.fromEntries(names.map((name, i) => [`tensor.${i}`, name])) });
 // a repository nobody has looked at (?hf=, the sheet): the model as the page's own function lists it (src/page/address.ts),
 // so that what the page hands the worker of such a repository and what is then asked of it are held together
 const unlisted = () => hfEntry("owner/model", REVISION).hf;
@@ -185,8 +185,8 @@ const unlisted = () => hfEntry("owner/model", REVISION).hf;
 // which is the page's and not the worker's: tests/repository-check.ts) and hands the worker the best GGUF there, or
 // the file the link named (&file=). The model is the page's own (src/page/repository.ts's settled(), of these files)
 const ggufs = { "model-Q4_K_M.gguf": gguf(1000, 1 * MiB), "model-Q8_0.gguf": gguf(1000, 2 * MiB), "model-Q8_0-00001-of-00002.gguf": gguf(1000, 3 * MiB), "mmproj-model-F16.gguf": gguf(1000, MiB) };
-const lookedAt = (files, file) => settled(hfEntry("owner/model", REVISION, { file }), Object.entries(files).map(([path, { size }]) => ({ path, size }))).hf;
-const CASES = [
+const lookedAt = (files: Record<string, any>, file?: string) => settled(hfEntry("owner/model", REVISION, { file }), Object.entries(files).map(([path, { size }]: [string, any]) => ({ path, size }))).hf;
+const CASES: [string, any, Record<string, any>, any?][] = [
   // (six connections take a MiB each in turn: the first part's 8 MiB take 48 delays of the clock. 20 ms: 8.7 MB/s, past
   // the 4 MB/s that make the later parts 16 MiB; 1000 ms: 0.17 MB/s)
   ["one safetensors file, a fast line (16 MiB parts after the first)", hf(), repo("owner/model", whole(one)), { delay: 20 }],
@@ -255,7 +255,7 @@ const CASES = [
 
 // ---- the page's side of a folder (src/page/folder.ts): what it hands the worker, and what it asks for before it does
 {
-  const picked = (...names) => names.map((name) => diskFile(name, name.endsWith(".safetensors") ? small : "{}"));
+  const picked = (...names: string[]) => names.map((name) => diskFile(name, name.endsWith(".safetensors") ? small : "{}"));
   const model = await openHuggingFace(picked("README.md", "Model.safetensors", "config.json", "spiece.model", "tokenizer_config.json"));
   assert.equal(model.hf.weights, "Model.safetensors", "the page names the weights of a folder by the file's name");
   assert.deepEqual(model.hf.files.map(({ name }) => name), ["README.md", "Model.safetensors", "config.json", "spiece.model", "tokenizer_config.json"], "the page hands the worker the folder as it was chosen");
@@ -271,13 +271,13 @@ const CASES = [
   for (const name of TOKENIZERS) assert.equal((await openHuggingFace(picked("model.safetensors", "config.json", name))).hf.weights, "model.safetensors", `the page refused a folder whose tokenizer is ${name}`);
   await assert.rejects(openHuggingFace(picked("model.safetensors", "config.json", "vocab.txt")), /needs three files together/, "the page took a folder whose only tokenizer is vocab.txt");
   for (const [name, , files] of CASES.filter(([, source]) => !source.repo)) {
-    assert.equal((await chosen(files)).weights.toLowerCase(), CASES.find(([title]) => title === name)[1].weights.toLowerCase(), `${name}: the page takes another file for the weights than the case says`);
+    assert.equal((await chosen(files)).weights.toLowerCase(), CASES.find(([title]) => title === name)![1].weights.toLowerCase(), `${name}: the page takes another file for the weights than the case says`);
   }
   console.log("ok: the page hands the worker a folder as it was chosen and the name of its weights, and asks for one .safetensors file, config.json and a tokenizer first");
 }
 
-const shortUrl = (url) => url.replace(/^https:\/\/huggingface\.co\/(.+?)\/resolve\/([0-9a-f]{7})[0-9a-f]{33}\//, "$1@$2 ");
-const found = {};
+const shortUrl = (url: string) => url.replace(/^https:\/\/huggingface\.co\/(.+?)\/resolve\/([0-9a-f]{7})[0-9a-f]{33}\//, "$1@$2 ");
+const found: Record<string, any> = {};
 for (const [name, { dtype, ...source }, files, line = {}] of CASES) {
   handedSoFar();
   kept = [];
@@ -289,7 +289,7 @@ for (const [name, { dtype, ...source }, files, line = {}] of CASES) {
   const failed = await failure(context.convert(model, new AbortController().signal, 1));
   await sleep(0);
   // (a failure of Python's is told by its last line, as the worker tells a ValueError)
-  const words = (error) => (error.type === "ValueError" ? error.message.trim().split("\n").pop().replace(/^ValueError: /, "") : error.message);
+  const words = (error: any) => (error.type === "ValueError" ? error.message.trim().split("\n").pop().replace(/^ValueError: /, "") : error.message);
   const progress = messages.filter((m) => m.type === "progress");
   if (folder) assert.deepEqual(requests.map((r) => r.url), [], `${name}: a folder asked the network for something`);
   else assert.deepEqual(reads, [], `${name}: a file of the disk was read for a model of huggingface.co`);
@@ -310,7 +310,7 @@ const cases = `${JSON.stringify(CASES.map(([name, hf, files, line = {}]) => ({ n
 if (process.argv.includes("--write")) {
   fs.writeFileSync(FIXTURE, written);
   fs.writeFileSync(CASES_FIXTURE, cases);
-  console.log(`worker-fetches-check: wrote ${Object.keys(found).length} cases, ${Object.values(found).reduce((sum, c) => sum + c.requests.length, 0)} requests, to ${FIXTURE.pathname}`);
+  console.log(`worker-fetches-check: wrote ${Object.keys(found).length} cases, ${Object.values(found).reduce((sum: number, c: any) => sum + c.requests.length, 0)} requests, to ${FIXTURE.pathname}`);
   process.exit(0);
 }
 const expected = JSON.parse(fs.readFileSync(FIXTURE, "utf8"));

@@ -5,14 +5,15 @@
 //
 //   node tests/checks/imports-check.ts
 import assert from "node:assert/strict";
+import type { Take } from "./imports.ts";
 import { importsOf, reached, windowed, without } from "./imports.ts";
 
 const V = "${new URL(import.meta.url).search}", FIRST = "${self.location.search}";
-const awaited = (names, file, search = V) => `const { ${names} } = await import(new URL(\`${file}${search}\`, import.meta.url));\n`;
-const listOf = (folder, names, search = V) => `const modules = Object.fromEntries([${names.map((name) => `"${name}"`).join(", ")}].map((name) =>\n  [name, import(new URL(\`${folder}/\${name}.js${search}\`, import.meta.url))]));\n`;
-const said = (takes) => takes.map(({ from, names }) => `${from}: ${names.map(({ imported, local }) => (imported === local ? imported : `${imported} as ${local}`)).join(" ")}`);
+const awaited = (names: string, file: string, search = V) => `const { ${names} } = await import(new URL(\`${file}${search}\`, import.meta.url));\n`;
+const listOf = (folder: string, names: string[], search = V) => `const modules = Object.fromEntries([${names.map((name) => `"${name}"`).join(", ")}].map((name) =>\n  [name, import(new URL(\`${folder}/\${name}.js${search}\`, import.meta.url))]));\n`;
+const said = (takes: Take[]) => takes.map(({ from, names }) => `${from}: ${names.map(({ imported, local }) => (imported === local ? imported : `${imported} as ${local}`)).join(" ")}`);
 let checks = 0;
-const check = (name, run) => { run(); checks += 1; };
+const check = (_name: string, run: () => void) => { run(); checks += 1; };
 
 check("static imports", () => {
   const text = `// head\nimport { a, b } from "../x.js";\nimport { WAKE as wake } from "../../jobs.js";\nimport {\n  c,\n  d,\n} from "../deep/y.ts";\nexport const one = a + b + wake + c + d;\n`;
@@ -39,7 +40,7 @@ check("what is refused", () => {
     // (T587: the form of a tree served as it is, from before T367, is read no more)
     [awaited("a", "x.js"), /an import this check does not know/],
     [awaited("a", "worker/state.js", FIRST), /an import this check does not know/],
-  ]) assert.throws(() => importsOf(text, "f.js"), words, text);
+  ] as [string, RegExp][]) assert.throws(() => importsOf(text, "f.js"), words, text);
 });
 
 check("what is not looked at: nothing awaited at the top, or no import", () => {
@@ -50,18 +51,18 @@ check("what is not looked at: nothing awaited at the top, or no import", () => {
 });
 
 check("the order of what takes from what, and a ring", () => {
-  const graph = { w: ["b", "a"], a: [], b: ["a", "c"], c: [] };
+  const graph: Record<string, string[]> = { w: ["b", "a"], a: [], b: ["a", "c"], c: [] };
   assert.deepEqual(reached("w", (name) => graph[name]), ["a", "c", "b", "w"]);
   const ended = ["c"];
   assert.equal(reached("b", (name) => graph[name], ended), ended);
   assert.deepEqual(reached("w", (name) => graph[name], ended), ["c", "a", "b", "w"], "into one order, what is placed already where it was");
-  assert.throws(() => reached("w", (name) => ({ ...graph, c: ["b"] })[name]), /the modules wait for one another: b → c → b/);
+  assert.throws(() => reached("w", (name) => ({ ...graph, c: ["b"] } as Record<string, string[]>)[name]), /the modules wait for one another: b → c → b/);
   assert.throws(() => reached("a", () => ["a"]), /a → a/);
 });
 
 // ---- a window and its folder, on a made-up folder: { name: text }
-const folderOf = (texts) => ({ read: (name) => { if (!(name in texts)) throw new Error(`no ${name}`); return texts[name]; },
-  list: (folder) => Object.keys(texts).filter((name) => name.startsWith(`${folder}/`)).map((name) => name.slice(folder.length + 1)).concat(["notes.txt"]) });
+const folderOf = (texts: Record<string, string>) => ({ read: (name: string) => { if (!(name in texts)) throw new Error(`no ${name}`); return texts[name]; },
+  list: (folder: string) => Object.keys(texts).filter((name) => name.startsWith(`${folder}/`)).map((name) => name.slice(folder.length + 1)).concat(["notes.txt"]) });
 const FOLDER = { "w.js": `import { one } from "../w/a.js";\nimport { two } from "../w/b.js";\nexport { one, two };\n`,
   "w/a.js": `export const one = 1;\n`, "w/b.js": `import { one } from "../a.js";\nimport { K } from "../../k.js";\nexport const two = one + K;\n`, "k.js": "export const K = 1;\n" };
 
@@ -70,11 +71,11 @@ check("a window holds its folder", () => {
   assert.deepEqual(there, ["w/a.js", "w/b.js"], "the folder's .js files, by their names under the runtime");
   assert.deepEqual([...files.keys()], ["w.js", "k.js", "w/a.js", "w/b.js"]);
   assert.deepEqual(order, ["w/a.js", "k.js", "w/b.js", "w.js"], "each after what it takes from, the window last");
-  assert.deepEqual(said(files.get("w/b.js").takes), ["w/a.js: one", "k.js: K"]);
+  assert.deepEqual(said(files.get("w/b.js")!.takes), ["w/a.js: one", "k.js: K"]);
   // outside: a file out of the folder that a module takes names of is read and placed too, and what it takes from in
   // turn; one that is not there fails as the read does
   const deeper = ({ ...FOLDER, "k.js": `import { L } from "../l.js";\nexport const K = L;\n`, "l.js": "export const L = 1;\n" });
-  const { "k.js": gone, ...without } = FOLDER;
+  const without = Object.fromEntries(Object.entries(FOLDER).filter(([key]) => key !== "k.js"));
   const outside = windowed("w.js", { ...folderOf(deeper), outside: true });
   assert.deepEqual(outside.others, ["k.js", "l.js"], "the files outside the folder, in the order they were met");
   assert.deepEqual(outside.there, ["w/a.js", "w/b.js"]);
@@ -85,7 +86,7 @@ check("a window holds its folder", () => {
 });
 
 check("a window that does not hold its folder", () => {
-  const but = (texts, changes) => folderOf(Object.fromEntries(Object.entries({ ...texts, ...changes }).filter(([, text]) => text !== null)));
+  const but = (texts: Record<string, string>, changes: Record<string, string | null>) => folderOf(Object.fromEntries(Object.entries({ ...texts, ...changes }).filter((entry): entry is [string, string] => entry[1] !== null)));
   // a module that takes of a file that is not one of them (k.js is, only where the check says so)
   assert.throws(() => windowed("w.js", { ...folderOf(FOLDER) }), /w\/b\.js takes names from k\.js, which is no file of w\//);
   // a file of the folder nothing imports

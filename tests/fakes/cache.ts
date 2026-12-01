@@ -23,17 +23,17 @@
 // (a copy answers 200 whatever was put, and a 206 is not refused); no quota; keys() in the order they were put.
 
 /** A Cache API of one cache. */
-export function cacheStorage({ broken = false, stuck = [], unlisted = false } = {}) {
-  const map = new Map(), said = [], stored = [];
-  const addressOf = (key) => (typeof key === "string" ? key : key.url);
-  const withoutQuery = (address) => address.split("?")[0];
+export function cacheStorage({ broken = false, stuck = [], unlisted = false }: { broken?: boolean; stuck?: string[]; unlisted?: boolean } = {}) {
+  const map = new Map<string, Uint8Array>(), said: string[] = [], stored: [string, number][] = [];
+  const addressOf = (key: string | { url: string }) => (typeof key === "string" ? key : key.url);
+  const withoutQuery = (address: string) => address.split("?")[0];
   const cache = {
-    async put(key, response) {
+    async put(key: string | { url: string }, response: Response) {
       const bytes = new Uint8Array(await response.arrayBuffer());
       map.set(addressOf(key), bytes);
       stored.push([addressOf(key), bytes.length]);
     },
-    async match(key, { ignoreSearch = false } = {}) {
+    async match(key: string | { url: string }, { ignoreSearch = false } = {}) {
       const address = addressOf(key);
       for (const [stored, body] of map) {
         if (stored === address || (ignoreSearch && withoutQuery(stored) === withoutQuery(address))) return new Response(body.slice(0), { status: 200 });
@@ -45,7 +45,7 @@ export function cacheStorage({ broken = false, stuck = [], unlisted = false } = 
       if (unlisted) throw new Error("UnknownError");
       return [...map.keys()].map((url) => ({ url }));
     },
-    async delete(key) {
+    async delete(key: string | { url: string }) {
       const address = addressOf(key);
       said.push(`delete ${address}`);
       if (stuck.includes(address)) throw new Error("QuotaExceededError");
@@ -58,7 +58,7 @@ export function cacheStorage({ broken = false, stuck = [], unlisted = false } = 
       if (broken) throw new Error("SecurityError");
       return cache;
     },
-    async delete(name) {
+    async delete(name: string) {
       said.push(`delete the cache ${name}`);
       map.clear();
       return true;

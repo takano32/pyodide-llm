@@ -23,14 +23,12 @@
 //
 //   node tests/worker/worker-parts-check.ts        (Node only, under a second)
 import { fresh } from "../fresh.ts";
-import assert from "node:assert/strict";
 import { runtimeUrl } from "../tree.ts";
-import { workerHarness } from "./worker-harness.ts";
 
 
 // ---- request.js, a fresh one for every case (a module is made once for a URL)
 // (T584: tests/fresh.ts, on Node and on Bun)
 const request = () => fresh(runtimeUrl("worker/request.js"));
-const read = (r) => ({ threads: r.threadsRequest, gpu: r.gpuRequest, root: r.root, ahead: r.loadsAhead, benching: r.benching, switches: r.switchesNow() });
+const read = (r: any) => ({ threads: r.threadsRequest, gpu: r.gpuRequest, root: r.root, ahead: r.loadsAhead, benching: r.benching, switches: r.switchesNow() });
 
 export { request, read };

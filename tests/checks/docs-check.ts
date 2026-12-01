@@ -14,7 +14,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { MODELS } from "../../src/models.ts";
 import { OTHER_REPOSITORY, anyOf } from "../../src/page/repository.ts";
-import { PYTHON_FAMILIES } from "../../src/runtime/built/facts/families.ts";
+const familiesUrl = new URL("../../src/runtime/built/facts/families.ts", import.meta.url).href;
+const { PYTHON_FAMILIES } = (await import(familiesUrl)) as { PYTHON_FAMILIES: readonly string[] };
 
 const text = (name: string) => fs.readFileSync(new URL(`../../${name}`, import.meta.url), "utf8").replace(/\s+/g, " ");
 const families: readonly string[] = PYTHON_FAMILIES;
@@ -55,9 +56,9 @@ for (const [where, line] of [
 // (d) T779: every top-level note in docs/notes/ is indexed in docs/notes/README.md and active docs links resolve
 const notesDir = new URL("../../docs/notes/", import.meta.url);
 const notesReadme = fs.readFileSync(new URL("README.md", notesDir), "utf8");
-const unindexedNotes = fs.readdirSync(notesDir)
-  .filter((f) => f.endsWith(".md") && f !== "README.md")
-  .filter((f) => !notesReadme.includes(f));
+const unindexedNotes = (fs.readdirSync(notesDir) as string[])
+  .filter((f: string) => f.endsWith(".md") && f !== "README.md")
+  .filter((f: string) => !notesReadme.includes(f));
 assert.deepEqual(unindexedNotes, [], `docs/notes/ files missing from docs/notes/README.md: ${unindexedNotes.join(", ")}`);
 
 console.log(`docs-check: the model list's last entry and README name the converter's ${families.length} families; ` +

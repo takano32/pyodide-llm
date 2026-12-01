@@ -13,10 +13,7 @@
 // What this does not see: the real conduct (tests/worker/worker-fetches-check.ts runs it in Pyodide with this loop, on a
 // made-up hub; tests/unit/test_conduct.py alone), a real line, and a browser's own file system (tests/browser/e2e.ts).
 import assert from "node:assert/strict";
-import { pyProxies } from "../fakes/pyodide.ts";
-import { workerHarness } from "./worker-harness.ts";
-import { runtimeUrl } from "../tree.ts";
-import { BEFORE, contextOf, contextRead, contextSet, REVISION, OTHER, HEADER, FORM, passed, ok, world, hf, url, notFound, equalBytes } from "./worker-conduct-shared.ts";
+import { REVISION, OTHER, ok, world, hf, url, notFound, equalBytes } from "./worker-conduct-shared.ts";
 import { runMore } from "./worker-conduct-more.ts";
 
 
@@ -28,22 +25,22 @@ import { runMore } from "./worker-conduct-more.ts";
   const files = {
     [url("owner/model", REVISION, "config.json")]: () => new Response("{\"a\":\"config\"}"),
     [url("vocabulary/owner", OTHER, "tokenizer.model")]: () => new Response(bytesOf(7, 77)),
-    [url("owner/model", REVISION, "model.safetensors")]: (init) => {
+    [url("owner/model", REVISION, "model.safetensors")]: (init: any) => {
       if (init.method === "HEAD") return new Response(null, { headers: { "Content-Length": String(SIZE) } });
-      const [, from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range);
+      const [, from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!;
       const end = Math.min(SIZE, Number(to) + 1);
       // (the first range of all does not show its size: the conduct then asks for it)
       return new Response(body(Number(from), end, { delay: Number(from) >= BASE ? 300 : 0 }), { status: 206, headers: Number(to) === 99 ? {} : { "Content-Range": `bytes ${from}-${end - 1}/${SIZE}` } });
     },
-    [url("owner/model", REVISION, "second.safetensors")]: (init) => {
-      const [, from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range);
+    [url("owner/model", REVISION, "second.safetensors")]: (init: any) => {
+      const [, from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!;
       // (a MiB every 300 ms of the worker's clock: the page is told as a stream comes, four times a second at most)
       return new Response(body(Number(from), Number(to) + 1, { delay: 300 }), { status: 206, headers: { "Content-Range": `bytes ${from}-${to}/${SECOND}` } });
     },
   };
-  fresh((address, init) => files[address]?.(init) ?? notFound());
-  const got = {}, fed = [];
-  const failed = await w.convert(hf({ config: undefined, vocabulary: { repo: "vocabulary/owner", revision: OTHER, tokenizer: "tokenizer.model" } }), function* (make) {
+  fresh((address: string, init: any) => files[address]?.(init) ?? notFound());
+  const got: Record<string, any> = {}, fed: [string, number, Uint8Array][] = [];
+  const failed = await w.convert(hf({ config: undefined, vocabulary: { repo: "vocabulary/owner", revision: OTHER, tokenizer: "tokenizer.model" } }), function* (make: any): Generator<any, void, any> {
     got.config = yield ["text", "weights", "config.json"];
     got.optional = yield ["text", "vocabulary", "tokenizer_config.json"];
     got.tokenizer = yield ["bytes", "vocabulary", "tokenizer.model"];
@@ -53,9 +50,9 @@ import { runMore } from "./worker-conduct-more.ts";
     got.said = yield ["range", "weights", "model.safetensors", 10, 20];
     got.noRange = yield ["range", "weights", "model.safetensors.index.json", 0, 100];
     w.opened(make);
-    for (const [name, begin, end, before] of [["model.safetensors", BASE, SIZE, 0], ["second.safetensors", 3, SECOND, SIZE - BASE]]) {
+    for (const [name, begin, end, before] of [["model.safetensors", BASE, SIZE, 0], ["second.safetensors", 3, SECOND, SIZE - BASE]] as [string, number, number, number][]) {
       let at = begin;
-      got[`after ${name}`] = yield ["stream", "weights", name, begin, end, before, SIZE - BASE + SECOND - 3, w.feeding((part) => {
+      got[`after ${name}`] = yield ["stream", "weights", name, begin, end, before, SIZE - BASE + SECOND - 3, w.feeding((part: Uint8Array) => {
         fed.push([name, at, part.slice()]);
         at += part.length;
         return (before + at - begin) / (SIZE - BASE + SECOND - 3);
@@ -71,7 +68,7 @@ import { runMore } from "./worker-conduct-more.ts";
   assert.equal(got.config, "{\"a\":\"config\"}", "a text is the file's text");
   assert.equal(got.optional, undefined, "a text that is not there is undefined (None in Python; null is not)");
   equalBytes(got.tokenizer, bytesOf(7, 77), "bytes are the file's bytes, of the vocabulary's repository where the request says so");
-  assert.ok(ArrayBuffer.isView(got.tokenizer) && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
+  assert.ok(got.tokenizer instanceof Uint8Array && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
   assert.equal(got.noBytes, undefined, "bytes that are not there are undefined");
   assert.equal(got.unsaid.length, 2);
   equalBytes(got.unsaid[0], bytesOf(0, 100), "a range is the bytes asked for");
@@ -101,7 +98,7 @@ import { runMore } from "./worker-conduct-more.ts";
   ]);
   assert.equal(asked[8], `GET owner/model/resolve/${REVISION}/model.safetensors bytes=${BASE}-${BASE + 8 * MiB - 1}`, "the stream begins where the request says");
   assert.ok(asked.every((line) => !line.includes("second.safetensors") || /bytes=\d+-\d+$/.test(line)));
-  assert.equal(asked.filter((line) => line.includes("second.safetensors")).at(-1).split("-").at(-1), String(SECOND - 1), "the second stream was asked for past its end, or not to it");
+  assert.equal(asked.filter((line) => line.includes("second.safetensors")).at(-1)!.split("-").at(-1), String(SECOND - 1), "the second stream was asked for past its end, or not to it");
   // the progress: of the total the request said, what was in before this stream counted, and the share the conduct said
   const progress = messages.filter((m) => m.type === "progress");
   const TOTAL = SIZE - BASE + SECOND - 3;
@@ -140,8 +137,8 @@ import { runMore } from "./worker-conduct-more.ts";
     yield ["text", "weights", "config.json"];
     yield ["missing", "weights", "config.json"];
   }, { conversion: { dtype: "int6", max_seq_len: 512 } });
-  assert.match(refused.error.message, /^owner\/model has no config\.json at /);
-  const make = w.played.made.at(-1);
+  assert.match(refused!.error.message, /^owner\/model has no config\.json at /);
+  const make = w.played.made.at(-1)!;
   assert.equal(make.dtype, "int6");
   assert.equal(make.max_seq_len, 512);
   assert.equal(make.quantize_rows.name, "the quantizer of simdkernel.so");
@@ -159,17 +156,17 @@ import { runMore } from "./worker-conduct-more.ts";
     yield ["missing", "weights", "config.json"];
   };
   const blocks = { dtype: "int8", blocks: true };
-  const fetched = () => requests.map(({ url: address }) => address.split("/").pop()).filter((name) => name.startsWith("blockkernel"));
+  const fetched = () => requests.map(({ url: address }) => address.split("/").pop()).filter((name): name is string => Boolean(name && name.startsWith("blockkernel")));
   // (no kernels of forward.ts here: NumPy computes)
   fresh(() => notFound());
   await w.convert(hf(), early, { conversion: blocks });
   assert.equal(w.played.made.at(-1).blocks, false, "without forward.ts's kernels the blocks are widened");
   assert.deepEqual(fetched(), [], "and their kernels are not fetched");
   // (the kernels are there: two builds of them, one with relaxed SIMD, one without)
-  const compiled = [];
-  w.context.stand.forward.compileBlocks = (plain, relaxed) => { compiled.push([plain.byteLength, relaxed?.byteLength ?? null]); return { plain: "the blocks' kernels", relaxed: relaxed ? "and the relaxed ones" : null }; };
+  const compiled: [number, number | null][] = [];
+  w.context.stand.forward.compileBlocks = (plain: ArrayBuffer, relaxed?: ArrayBuffer) => { compiled.push([plain.byteLength, relaxed?.byteLength ?? null]); return { plain: "the blocks' kernels", relaxed: relaxed ? "and the relaxed ones" : null }; };
   w.run("jsKernels = { plain: {}, relaxed: {} }; sharedKernels = { plain: {}, relaxed: null }; wideKernels = undefined");
-  const kernel = (address) => (/blockkernel_relaxed_/.test(address) ? new Response(new Uint8Array(7)) : /blockkernel_/.test(address) ? new Response(new Uint8Array(5)) : notFound());
+  const kernel = (address: string) => (/blockkernel_relaxed_/.test(address) ? new Response(new Uint8Array(7)) : /blockkernel_/.test(address) ? new Response(new Uint8Array(5)) : notFound());
   fresh(kernel);
   await w.convert(hf(), early, { conversion: blocks });
   assert.equal(w.played.made.at(-1).blocks, true, "on forward.ts's kernels the conduct is asked to keep the blocks");
@@ -196,7 +193,7 @@ import { runMore } from "./worker-conduct-more.ts";
   fresh(() => new Response("", { status: 500 }));
   const conducts = w.played.made.length;
   const ended = await w.convert(hf(), early, { conversion: blocks });
-  assert.match(ended.error.message, /^Could not fetch blockkernel_(relaxed_)?plain\.wasm: 500$/, "the kernels' own failure is the load's");
+  assert.match(ended!.error.message, /^Could not fetch blockkernel_(relaxed_)?plain\.wasm: 500$/, "the kernels' own failure is the load's");
   assert.equal(w.played.made.length, conducts, "and nothing of the model is asked for");
   fresh(kernel);
   await w.convert(hf(), early, { conversion: blocks });
@@ -205,7 +202,7 @@ import { runMore } from "./worker-conduct-more.ts";
   // device says of its memory, their conversion is the entry's): the blocks kept, the other rows int8, in the context
   // the page cuts every conversion to)
   {
-    globalThis.location ??= { search: "" };
+    (globalThis as any).location ??= { search: "" };
     const { weighed } = await import("../../src/page/address.ts"), { MODELS } = await import("../../src/models.ts");
     const listed = MODELS.filter((entry) => entry.conversion?.blocks);
     // (T643.20: every such entry of the list, whichever they are: models-check holds what makes one)
@@ -226,7 +223,7 @@ import { runMore } from "./worker-conduct-more.ts";
   const vocabulary = { repo: "vocabulary/owner", revision: OTHER, tokenizer: "tokenizer.model" };
   for (const [where, repository, revision] of [["weights", "owner/model", REVISION], ["vocabulary", "vocabulary/owner", OTHER]]) {
     fresh(() => notFound());
-    const lost = await w.convert(hf({ vocabulary }), function* () {
+    const lost = await w.convert(hf({ vocabulary }), function* (): Generator<any, void, any> {
       assert.equal(yield ["text", "weights", "other.json"], undefined);
       assert.equal(yield ["text", "vocabulary", "other.json"], undefined);
       assert.equal(yield ["bytes", where, "tokenizer.model"], undefined);
@@ -234,8 +231,8 @@ import { runMore } from "./worker-conduct-more.ts";
       yield ["missing", where, "tokenizer.model"];
       assert.fail("the conduct was asked on after a file was missing");
     });
-    assert.equal(lost.error.message, `${repository} has no tokenizer.model at ${revision} on huggingface.co, or has no commit ${revision}.`);
-    assert.equal(lost.error.status, 404);
+    assert.equal(lost!.error.message, `${repository} has no tokenizer.model at ${revision} on huggingface.co, or has no commit ${revision}.`);
+    assert.equal(lost!.error.status, 404);
     assert.equal(w.played.steps.at(-1).returned, 1);
     w.allDestroyed();
   }
@@ -249,15 +246,15 @@ import { runMore } from "./worker-conduct-more.ts";
     ["range", ["range", "weights", "model.safetensors", 0, 100], () => new Response("", { status: 403 }), /^huggingface\.co answered 403 for model\.safetensors of owner\/model\.$/],
     ["text (the line)", ["text", "weights", "config.json"], () => Promise.reject(new TypeError("Failed to fetch")), /^Failed to fetch$/],
     ["size", ["size", "weights", "model.safetensors"], () => new Response(null, { status: 404 }), /^Could not learn the size of /],
-  ]) {
+  ] as [string, any[], () => any, RegExp][]) {
     fresh(answer);
     let resumed = false;
-    const failed = await w.convert(hf(), function* (make) {
+    const failed = await w.convert(hf(), function* (make: any) {
       w.opened(make);  // (a place for the weights is open, as after a first candidate)
       yield request;
       resumed = true;
     });
-    assert.match(failed.error.message, words, kind);
+    assert.match(failed!.error.message, words, kind);
     assert.equal(resumed, false, `${kind}: a failure was answered to the conduct`);
     const steps = w.played.steps.at(-1);
     assert.equal(steps.returned, 1, `${kind}: the generator was not closed`);
@@ -269,15 +266,18 @@ import { runMore } from "./worker-conduct-more.ts";
 
   // ---- a part of a stream that fails for good, and a part cut short
   {
-    fresh((address, init) => (init.headers?.Range === `bytes=${8 * MiB}-${16 * MiB - 1}` ? new Response("", { status: 403 })
-      : new Response(body(...(/bytes=(\d+)-(\d+)/.exec(init.headers.Range).slice(1).map(Number).map((n, i) => n + i))), { status: 206 })));
-    const parts = [];
-    const failed = await w.convert(hf(), function* (make) {
+    fresh((_address: string, init: any) => {
+      if (init.headers?.Range === `bytes=${8 * MiB}-${16 * MiB - 1}`) return new Response("", { status: 403 });
+      const [from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!.slice(1).map(Number);
+      return new Response(body(from, to + 1), { status: 206 });
+    });
+    const parts: number[] = [];
+    const failed = await w.convert(hf(), function* (make: any) {
       w.opened(make);
-      yield ["stream", "weights", "model.safetensors", 0, 20 * MiB, 0, 20 * MiB, w.feeding((part) => { parts.push(part.length); return 0.5; })];
+      yield ["stream", "weights", "model.safetensors", 0, 20 * MiB, 0, 20 * MiB, w.feeding((part: Uint8Array) => { parts.push(part.length); return 0.5; })];
       assert.fail("a stream with a hole in it was ended as a whole one");
     });
-    assert.match(failed.error.message, /answered 403 for model\.safetensors/);
+    assert.match(failed!.error.message, /answered 403 for model\.safetensors/);
     assert.ok(parts.length <= 1, "parts after the one that failed went to the conduct");
     assert.equal(w.played.steps.at(-1).returned, 1);
     w.allDestroyed();
@@ -288,12 +288,12 @@ import { runMore } from "./worker-conduct-more.ts";
   // ---- the conduct's own failure (a refusal of the converter's, in Python) is thrown as it is, and the rest let go
   {
     fresh(() => new Response("{}"));
-    const failed = await w.convert(hf(), function* (make) {
+    const failed = await w.convert(hf(), function* (make: any) {
       w.opened(make);
       yield ["text", "weights", "config.json"];
       throw Object.assign(new Error("Traceback\nValueError: This model cannot be converted."), { type: "ValueError" });
     });
-    assert.equal(failed.error.type, "ValueError");
+    assert.equal(failed!.error.type, "ValueError");
     assert.equal(w.played.steps.at(-1).returned, 1);
     w.allDestroyed();
     assert.equal(w.buffers.at(-1).destroyed, 1);
@@ -305,23 +305,26 @@ import { runMore } from "./worker-conduct-more.ts";
     ]) {
       fresh(() => new Response("{}"));
       const wrong = await w.convert(hf(), play);
-      assert.match(wrong.error.message, words);
+      assert.match(wrong!.error.message, words);
       assert.equal(w.played.steps.at(-1).returned, 1);
       w.allDestroyed();
     }
     // a part the converter refuses: thrown from the feed, the other connections stopped, the generator closed
-    fresh((address, init) => new Response(body(...(/bytes=(\d+)-(\d+)/.exec(init.headers.Range).slice(1).map(Number).map((n, i) => n + i))), { status: 206 }));
-    const fedParts = [];
-    const refusedPart = await w.convert(hf(), function* (make) {
+    fresh((_address: string, init: any) => {
+      const [from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!.slice(1).map(Number);
+      return new Response(body(from, to + 1), { status: 206 });
+    });
+    const fedParts: number[] = [];
+    const refusedPart = await w.convert(hf(), function* (make: any) {
       w.opened(make);
-      yield ["stream", "weights", "model.safetensors", 0, 30 * MiB, 0, 30 * MiB, w.feeding((part) => {
+      yield ["stream", "weights", "model.safetensors", 0, 30 * MiB, 0, 30 * MiB, w.feeding((part: Uint8Array) => {
         fedParts.push(part[0]);
         if (fedParts.length >= 2) throw Object.assign(new Error("Traceback\nValueError: The file ended before all of its tensors were read."), { type: "ValueError" });
         return 0.3;
       })];
       assert.fail("a stream the converter refused a part of was ended as a whole one");
     });
-    assert.equal(refusedPart.error.type, "ValueError");
+    assert.equal(refusedPart!.error.type, "ValueError");
     // (T404: the refused part goes to the converter once, and nothing after it)
     assert.equal(fedParts.length, 2, `the converter was handed ${fedParts.length} parts, not 2 (one taken, then the refused one, once)`);
     assert.equal(w.played.steps.at(-1).returned, 1);
@@ -332,9 +335,12 @@ import { runMore } from "./worker-conduct-more.ts";
   // ---- a cancelled load: in the middle of a stream, while an answer waits, and as an answer comes
   {
     const cancel = new AbortController();
-    fresh((address, init) => new Response(body(...(/bytes=(\d+)-(\d+)/.exec(init.headers.Range).slice(1).map(Number).map((n, i) => n + i)), { signal: init.signal }), { status: 206 }));
+    fresh((_address: string, init: any) => {
+      const [from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!.slice(1).map(Number);
+      return new Response(body(from, to + 1, { signal: init.signal }), { status: 206 });
+    });
     let parts = 0;
-    const failed = await w.convert(hf(), function* (make) {
+    const failed = await w.convert(hf(), function* (make: any) {
       w.opened(make);
       yield ["stream", "weights", "model.safetensors", 0, 40 * MiB, 0, 40 * MiB, w.feeding(() => {
         if (++parts === 2) cancel.abort();
@@ -342,7 +348,7 @@ import { runMore } from "./worker-conduct-more.ts";
       })];
       assert.fail("a cancelled stream was ended as a whole one");
     }, { signal: cancel.signal });
-    assert.equal(failed.error.name, "AbortError");
+    assert.equal(failed!.error.name, "AbortError");
     assert.equal(parts, 2, "a part went to the converter after the load was cancelled");
     const steps = w.played.steps.at(-1);
     assert.equal(steps.returned, 1, "the generator of a cancelled load was not closed");
@@ -355,26 +361,27 @@ import { runMore } from "./worker-conduct-more.ts";
     assert.equal(parts, 2, "a part went to the converter after the generator was closed");
   }
   for (const [name, route, when] of [
-    ["while an answer waits", () => "hang", (cancel) => setImmediate(() => cancel.abort())],
-    ["as an answer comes", (cancel) => () => { const answer = new Response("{}"); cancel.abort(); return answer; }, () => {}],
+    ["while an answer waits", () => "hang", (cancel: AbortController) => setImmediate(() => cancel.abort())],
+    ["as an answer comes", (cancel: AbortController) => () => { const answer = new Response("{}"); cancel.abort(); return answer; }, () => {}],
     // (the fetch itself ended well: nothing but the loop's own look at the signal keeps the answer from the conduct)
-    ["once an answer is all there", (cancel) => () => new Response(new ReadableStream({ pull(controller) {
+    ["once an answer is all there", (cancel: AbortController) => () => new Response(new ReadableStream({ pull(controller) {
       cancel.abort();
       controller.enqueue(new TextEncoder().encode("{}"));
       controller.close();
     } }, { highWaterMark: 0 })), () => {}],
-  ]) {
+  ] as [string, (cancel: AbortController) => any, (cancel: AbortController) => void][]) {
     const cancel = new AbortController();
-    fresh(typeof route() === "string" ? route : route(cancel));
+    const routed = route(cancel);
+    fresh(typeof routed === "string" ? () => routed : routed);
     let resumed = false;
-    const play = w.convert(hf(), function* (make) {
+    const play = w.convert(hf(), function* (make: any) {
       w.opened(make);
       yield ["text", "weights", "config.json"];
       resumed = true;
     }, { signal: cancel.signal });
     when(cancel);
     const failed = await play;
-    assert.equal(failed.error.name, "AbortError", name);
+    assert.equal(failed!.error.name, "AbortError", name);
     assert.equal(resumed, false, `${name}: a cancelled load was answered`);
     assert.equal(w.played.steps.at(-1).returned, 1, name);
     w.allDestroyed();
@@ -393,7 +400,7 @@ import { runMore } from "./worker-conduct-more.ts";
   assert.equal(w.run("gpuOnlyPossible('int8')"), true, "the check's device may not put a model on the GPU alone: nothing is opened to keep it in");
   // (T375.5: and only a dtype whose packing may be there, which the worker asks forward.ts: no file is opened for another)
   assert.deepEqual(["ternary", "int6", "float32"].map((dtype) => w.run(`gpuOnlyPossible('${dtype}')`)), [true, false, false]);
-  const endings = [
+  const endings: [string, () => any, () => Generator<any, void, any>, RegExp][] = [
     ["a config.json that is not there", () => notFound(), function* () { yield ["text", "weights", "config.json"]; yield ["missing", "weights", "config.json"]; }, /has no config\.json/],
     ["a head the server refuses", () => new Response("", { status: 503 }), function* () { yield ["range", "weights", "model.safetensors", 0, 100]; }, /answered 503/],
     ["a tokenizer the converter refuses", () => new Response("x"), function* () { yield ["bytes", "weights", "tokenizer.json"]; throw new Error("This model cannot be converted."); }, /cannot be converted/],
@@ -402,7 +409,7 @@ import { runMore } from "./worker-conduct-more.ts";
     w.fresh(route);
     const before = { ...w.kept };
     const failed = await w.convert(hf(), play);
-    assert.match(failed.error.message, words, name);
+    assert.match(failed!.error.message, words, name);
     assert.equal(w.kept.opened, before.opened + 1, `${name}: no file was opened to keep the conversion in (after an earlier one that ended early?)`);
     assert.equal(w.kept.open, 0, `${name}: the file opened to keep the conversion in was left open`);
     assert.equal(w.kept.dropped, before.dropped + 1, name);
@@ -412,7 +419,7 @@ import { runMore } from "./worker-conduct-more.ts";
   w.fresh(() => "hang");
   const play = w.convert(hf(), function* () { yield ["text", "weights", "config.json"]; }, { signal: cancel.signal });
   setImmediate(() => cancel.abort());
-  assert.equal((await play).error.name, "AbortError");
+  assert.equal((await play)!.error.name, "AbortError");
   assert.equal(w.kept.open, 0, "a load cancelled before its weights came left the file to keep it in open");
   assert.equal(w.kept.refused, 0, "a conversion found the file of an earlier one still open");
   assert.equal(w.kept.opened, endings.length + 1);
@@ -420,8 +427,8 @@ import { runMore } from "./worker-conduct-more.ts";
   // itself failed with (T407)
   w.kept.dropFails = true;
   w.fresh(() => new Response("", { status: 503 }));
-  const failed = await w.convert(hf(), function* (make) { w.opened(make); yield ["text", "weights", "config.json"]; });
-  assert.match(failed.error.message, /answered 503/, "what letting go failed with was thrown in place of the conversion's own failure");
+  const failed = await w.convert(hf(), function* (make: any) { w.opened(make); yield ["text", "weights", "config.json"]; });
+  assert.match(failed!.error.message, /answered 503/, "what letting go failed with was thrown in place of the conversion's own failure");
   assert.equal(w.kept.dropped, endings.length + 2, "the file to keep the conversion in was not let go of");
   assert.equal(w.played.steps.at(-1).returned, 1, "the generator was left open where the kept file could not be let go");
   w.allDestroyed();
@@ -432,13 +439,13 @@ import { runMore } from "./worker-conduct-more.ts";
   // (it was silent: a model on the GPU alone then read "there is no file system here", with nothing of the cause)
   w.kept.dropFails = false;
   w.kept.open = 1;  // (held by something else: OPFS gives a file one handle)
-  const warn = console.warn, said = [];
-  console.warn = (...words) => said.push(words.join(" "));
+  const warn = console.warn, said: string[] = [];
+  console.warn = (...words: unknown[]) => said.push(words.join(" "));
   try {
     w.fresh(() => new Response("", { status: 503 }));
     const before = { ...w.kept };
     const went = await w.convert(hf(), function* () { yield ["text", "weights", "config.json"]; });
-    assert.match(went.error.message, /answered 503/, "the conversion did not go on to its own end without the file");
+    assert.match(went!.error.message, /answered 503/, "the conversion did not go on to its own end without the file");
     assert.deepEqual([w.kept.refused, w.kept.opened, w.kept.dropped], [before.refused + 1, before.opened, before.dropped], "the file was refused, and nothing of it is let go");
     assert.deepEqual(said, ["kept: no file to keep this model in as it comes (Error: Access Handles cannot be created if there is another open Access Handle): it is not kept, and a model's table of every layer's inputs is held in the memory"]);
     // and a file that opens says nothing

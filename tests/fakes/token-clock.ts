@@ -18,7 +18,7 @@
 // under this clock: the checks of the search call forward() alone, whose readings are none or a pair.)
 
 /** A clock a token takes msOfToken() on: read as a token starts and as it ends. */
-export function tokenClock(msOfToken) {
+export function tokenClock(msOfToken: () => number) {
   let starting = false, time = 0;
   return () => {
     starting = !starting;

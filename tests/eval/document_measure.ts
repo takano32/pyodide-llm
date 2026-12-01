@@ -20,8 +20,8 @@ import { runtimeUrl } from "../tree.ts";
 const { footprint, needsWide } = await import(runtimeUrl("forward.js"));
 
 const [out, ...sizes] = process.argv.slice(2);
-const asked = (sizes.length ? sizes : ["640/1280"]).map((size) => size.split("/").map(Number));
-const book = (await fetched(process.env.BOOK ?? "https://gutenberg.pglaf.org/1/3/4/1342/1342-0.txt")).toString("utf8").replace(/\r\n/g, "\n");
+const asked = (sizes.length ? sizes : ["640/1280"]).map((size: string) => size.split("/").map(Number));
+const book = (await fetched(process.env.BOOK ?? "https://gutenberg.pglaf.org/1/3/4/1342/1342-0.txt", {})).toString("utf8").replace(/\r\n/g, "\n");
 const start = book.indexOf(process.env.FROM ?? "PREFACE.");
 const body = book.slice(start < 0 ? 0 : book.lastIndexOf("\n", start) + 1);
 const text = body.slice(0, Number(process.env.CHARACTERS ?? 16000)).replace(/\S*$/, "");
@@ -43,8 +43,8 @@ from document_measure import measure
 llama = kernel_llama_file(CHECKPOINT, open("tokenizer.bin", "rb").read(), **OPTIONS)
 `);
 console.log(`document: ${text.length} characters of the book, ${pyodide.runPython("len(llama.tokenizer.encode(TEXT, literal=True))")} tokens, ` +
-  `${text.split(/\n[ \t\r]*\n/).filter((part) => part.trim()).length} paragraphs, context ${pyodide.runPython("llama.seq_len")}, into ${process.env.TARGET ?? "ja"}`);
-const rows = [];
+  `${text.split(/\n[ \t\r]*\n/).filter((part: string) => part.trim()).length} paragraphs, context ${pyodide.runPython("llama.seq_len")}, into ${process.env.TARGET ?? "ja"}`);
+const rows: string[] = [];
 for (const [chunk, history] of asked) {
   pyodide.globals.set("CHUNK", chunk);
   pyodide.globals.set("HISTORY", history);
@@ -54,7 +54,7 @@ for (const [chunk, history] of asked) {
       `${row.repeats ? ", REPEATS" : ""}${row.short ? ", SHORT" : ""}${row.lost ? `, ${row.lost} paragraphs LOST` : ""}` +
       `${row.withdrawn ? `, ${row.withdrawn} taken back` : ""}${row.cut ? `, ${row.cut} CUT` : ""}: ${JSON.stringify(row.translation.slice(0, 120))}`);
   }
-  const sum = (key) => result.chunks.reduce((total, row) => total + Number(row[key]), 0);
+  const sum = (key: string) => result.chunks.reduce((total: number, row: Record<string, unknown>) => total + Number(row[key]), 0);
   const summary = `${result.chunks.length} chunks, ${sum("repeats")} repeat, ${sum("short")} short, ${result.retries} taken back, ${result.cut} cut, ` +
     `${sum("lost")} paragraphs lost, ${result.prompt_tokens} tokens of prompts, ${result.sampled} drawn, ${result.seconds.toFixed(0)} s`;
   rows.push(`document ${chunk}/${history}: ${summary}`);

@@ -33,23 +33,23 @@ const forward = await import(runtimeUrl("forward.ts"));
 
 // a made-up Pyodide: what the worker asks of it, written down
 function madeUpPyodide() {
-  const asked = { loader: [], packages: [], unpacked: [], written: [], imported: [] };
+  const asked: { loader: string[]; packages: any[]; unpacked: [number, string][]; written: [string, number][]; imported: string[] } = { loader: [], packages: [], unpacked: [], written: [], imported: [] };
   const module = { marker: "llm" };
   const loaded = {
     version: VERSION,
-    loadPackage: async (names, options) => { asked.packages.push([names, options]); },
-    unpackArchive: (bytes, format) => { asked.unpacked.push([bytes.byteLength, format]); },
-    FS: { writeFile: (path, data) => { asked.written.push([path, data.length]); } },
-    pyimport: (name) => { asked.imported.push(name); return module; },
+    loadPackage: async (names: any, options: any) => { asked.packages.push([names, options]); },
+    unpackArchive: (bytes: ArrayBufferView, format: string) => { asked.unpacked.push([bytes.byteLength, format]); },
+    FS: { writeFile: (path: string, data: Uint8Array) => { asked.written.push([path, data.length]); } },
+    pyimport: (name: string) => { asked.imported.push(name); return module; },
   };
-  const importer = async (url) => { asked.loader.push(url); return { loadPyodide: async () => loaded }; };
+  const importer = async (url: string) => { asked.loader.push(url); return { loadPyodide: async () => loaded }; };
   return { asked, module, importer };
 }
 
 // a worker on the made-up network: the version, and the built files from the disk
 function started(gpu = false) {
   const harness = workerHarness({ gpu });
-  harness.fresh((url) => {
+  harness.fresh((url: string) => {
     if (url === "https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest") return Response.json({ version: VERSION });
     if (url.endsWith("/built/engine.zip")) return new Response(ARCHIVE);
     if (url.startsWith("file:")) {
@@ -90,8 +90,8 @@ console.log("worker-init-check: init() resolves Pyodide's version, starts it by 
 {
   const { run } = started();
   const { importer } = madeUpPyodide();
-  const warned = [], warn = console.warn;
-  console.warn = (line) => warned.push(String(line));
+  const warned: string[] = [], warn = console.warn;
+  console.warn = (line: unknown) => warned.push(String(line));
   try {
     await run("runtimeAsked")("", { pyodide: importer, forward: async () => { throw new TypeError("Failed to fetch dynamically imported module"); } });
   } finally {
@@ -106,9 +106,9 @@ console.log("worker-init-check: where forward.ts does not come, the engine runs 
 
 // ---- T641.8: the adapter and the old Cache API, asked for by init() and not as the modules are imported
 {
-  const asked = [], deleted = [];
-  const { run, context } = started({ requestAdapter: async () => { asked.push("adapter"); return null; } });
-  context.caches = { delete: async (name) => { deleted.push(name); return true; } };
+  const asked: string[] = [], deleted: string[] = [];
+  const { run, context } = started({ requestAdapter: async () => { asked.push("adapter"); return null; } } as any);
+  context.caches = { delete: async (name: string) => { deleted.push(name); return true; } };
   // (the worker's modules have run: nothing of the two yet)
   assert.equal(run("adapterAsked"), undefined, "no adapter is asked for as the worker's modules are imported (T641.8)");
   assert.deepEqual([asked, deleted], [[], []], "nothing asked of the GPU or the Cache API before the first load");
@@ -124,8 +124,8 @@ console.log("worker-init-check: where forward.ts does not come, the engine runs 
 // T380.2 (out of tests/worker/worker-parts-check.ts): what fails as the adapter is asked for was silent: an adapter that cannot
 // be asked for, and a device with no key (in this vm no module can be imported later, which is such a failure)
 {
-  const begun = async (gpu) => {
-    const warn = console.warn, said = [];
+  const begun = async (gpu: any) => {
+    const warn = console.warn, said: string[] = [];
     console.warn = (...words) => said.push(words.join(" "));
     try {
       const { run } = started(gpu);

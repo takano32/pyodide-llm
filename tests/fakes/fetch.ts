@@ -30,17 +30,17 @@
 /** No answer until the request is aborted: what a route returns for a server that never answers. */
 export const HANG = "hang";
 /** What an aborted request fails with: the signal's reason, as fetch() gives it. */
-export const abortError = (signal) => signal.reason ?? new DOMException("aborted", "AbortError");
+export const abortError = (signal: AbortSignal) => signal.reason ?? new DOMException("aborted", "AbortError");
 
 /** A route that answers every request with an empty response of that status. */
-export const status = (code) => () => new Response(null, { status: code });
+export const status = (code: number) => () => new Response(null, { status: code });
 /** A route whose every request fails with that error. */
-export const failing = (error) => () => { throw error; };
+export const failing = (error: unknown) => () => { throw error; };
 /** A route that never answers. */
 export const hang = () => HANG;
 
 export function madeUpNetwork({ now = () => 0 }: { now?: () => number } = {}) {
-  const requests = [];
+  const requests: { url: string; at: number; signal: AbortSignal | undefined; range: string | undefined; method: string; init: any }[] = [];
   let route: (...args: any[]) => any = () => new Response("", { status: 404 });
   function fetch(input: any, init: any = {}) {
     const url = String(input?.url ?? input);
@@ -54,7 +54,7 @@ export function madeUpNetwork({ now = () => 0 }: { now?: () => number } = {}) {
       Promise.resolve(route(url, init, n)).then((answer) => (answer === HANG ? undefined : resolve(answer)), reject);
     });
   }
-  const answers = (routing) => {
+  const answers = (routing: (...args: any[]) => any) => {
     route = routing;
   };
   return { fetch, requests, answers };

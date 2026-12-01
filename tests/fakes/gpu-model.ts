@@ -46,7 +46,7 @@ const { SUPERBLOCKS } = await import(runtimeUrl("shaders/superblocks.ts"));
 // (a model in place of the right one: of the attention, of its f16 or subgroups texts alone (halves), of the quantization,
 // of a token's attention by parts (vec) and of their reduce;
 // form and block: makers given the right one, and the block's type)
-type Answer = (entries: unknown[], x: number, y: number) => void;
+type Answer = (entries: any[], x: number, y: number) => void;
 type Spoil = { attention?: Answer; halves?: Answer; quantize?: Answer; vec?: Answer; reduce?: Answer; sample?: Answer; embed?: Answer; normQuantize?: Answer; headNorm?: Answer; normAdd?: Answer; bias?: Answer; layerNorm?: Answer; gelu?: Answer;
   SHORT_CONV?: Answer; CONV_STATE?: Answer; DELTA_GATES?: Answer; DELTA_CONV?: Answer; DELTA_CONV_STATE?: Answer; DELTA_NET?: Answer; SWIGLU?: Answer;
   OUTPUT_GATE?: Answer; TAKE_OUTLIERS?: Answer; TERNARY_COLUMNS?: Answer; embedBlocks?: Answer; fused?: (right: Answer, output: string) => Answer;
@@ -84,7 +84,7 @@ export async function made({ model = "llama", features = [], spoil = {}, weights
   if (remembered) plan.remembered = remembered;
   if (outliers) Object.assign(plan.tokens, { outliers: true, channels: [3, 40, 77] });
   // (a ternary matrix in the place of an int8 one, which has room for it: a quarter of the bytes and its scales)
-  if (weights === "ternary") for (const matrix of Object.values(plan.matrices)) Object.assign(matrix, { packing: "ternary", ternary: true });
+  if (weights === "ternary") for (const matrix of Object.values(plan.matrices)) Object.assign(matrix as object, { packing: "ternary", ternary: true });
   // (T465.6.3: and its table, as a ternary checkpoint's: a token's classifier is read in the form's packing)
   if (weights === "ternary") Object.assign(plan.tokens.classifier, { packing: "ternary", ternary: true });
   // (no codebooks where no type is an IQ one: a Q4_K_M's plan has none, T465.2's review)
@@ -105,7 +105,7 @@ export async function made({ model = "llama", features = [], spoil = {}, weights
     // (T465.6.5: the outlier channels of the final norm as large as a model's, 9 times the others: make_ternary.py's)
     if (outliers) for (const c of plan.tokens.channels) new Float32Array(memory.buffer, plan.tokens.final, plan.dim)[c] *= 9;
     // (each block of a matrix of blocks, of every layer, and of a table of blocks)
-    const drawnScales = (packing, at, rows, n) => {
+    const drawnScales = (packing: string, at: number, rows: number, n: number) => {
       const view = new Uint8Array(memory.buffer, at, (rows * n) / 256 * SUPERBLOCKS[packing].bytes);
       for (let byte = 0, i = 0; byte < view.length; byte += SUPERBLOCKS[packing].bytes, i++) SUPERBLOCKS[packing].scale(view, byte, 0x1400 | (i * 37 % 1024));
     };

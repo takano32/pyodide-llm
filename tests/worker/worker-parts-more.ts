@@ -22,11 +22,9 @@
 // stand-ins are: tests/worker/worker-sink-check.ts. worker.js's own (the run going on, the stop): tests/worker/worker-memory-check.ts.
 //
 //   node tests/worker/worker-parts-check.ts        (Node only, under a second)
-import { fresh } from "../fresh.ts";
 import assert from "node:assert/strict";
 import { runtimeUrl } from "../tree.ts";
 import { workerHarness } from "./worker-harness.ts";
-import { request, read } from "./worker-parts-shared.ts";
 
 export async function runMore() {
 {
@@ -35,18 +33,18 @@ export async function runMore() {
   const HEADER = [64, 128, 2, 4, 4, 512, 256], BYTES = 4096;
   const file = new Uint8Array(BYTES);
   file.set(new Uint8Array(new Int32Array(HEADER).buffer));
-  const model = (id) => ({ id, name: `Small ${id}`, checkpoint: id, tokenizer: `${id}.tokenizer.bin`, bytes: BYTES, options: { dtype: "float32" } });
-  const told = [], built = [];
+  const model = (id: string) => ({ id, name: `Small ${id}`, checkpoint: id, tokenizer: `${id}.tokenizer.bin`, bytes: BYTES, options: { dtype: "float32" } });
+  const told: string[] = [], built: any[] = [];
   let engines = 0;
-  const said = [];
-  context.console = { ...console, warn: (line) => said.push(line), info() {} };
+  const said: string[] = [];
+  context.console = { ...console, warn: (line: string) => said.push(line), info() {} };
   context.stand = {
     forward: { ...forward, weightsMemory: () => ({ memory: new WebAssembly.Memory({ initial: 1 }), base: 0 }), growMemory() {},
       external: () => ({ engine: context.stand.engineOf?.(++engines) ?? { n: ++engines, gpu: context.stand.gpuOf?.(engines) ?? Promise.resolve("prompts on the CPU (a stand-in)"), gpuStatus: "the GPU gets ready (a stand-in)", threads: 1,
         release: () => Promise.resolve(true) } }) },
-    pyodide: { version: "0.0.0-stand-in", _module: { HEAPU8: { length: 1000 } }, runPython: (code) => told.push(`python: ${code}`),
-      globals: { get: () => (size) => ({ destroy() {}, getBuffer: () => ({ data: new Uint8Array(size), release() {} }) }) } },
-    numpy: { OUTLIER_CHANNELS: 8, Llama: { callKwargs: (checkpoint, tokenizer, options) => {
+    pyodide: { version: "0.0.0-stand-in", _module: { HEAPU8: { length: 1000 } }, runPython: (code: string) => told.push(`python: ${code}`),
+      globals: { get: () => (size: number) => ({ destroy() {}, getBuffer: () => ({ data: new Uint8Array(size), release() {} }) }) } },
+    numpy: { OUTLIER_CHANNELS: 8, Llama: { callKwargs: (_checkpoint: any, _tokenizer: any, options: any) => {
       const made = { n: built.length + 1, backend: "a stand-in's backend", seq_len: HEADER[6], options, destroy: () => told.push(`llama ${made.n}: destroy`) };
       built.push(made);
       context.stand.asBuilt?.(made);
@@ -54,9 +52,9 @@ export async function runMore() {
     } } },
   };
   run("pyodide = stand.pyodide; llm = stand.numpy; forwardModule = stand.forward; jsKernels = { relaxed: false }; initialized = Promise.resolve();");
-  const of = (type) => JSON.parse(JSON.stringify(messages.filter((message) => message.type === type)));
-  const load = async (data) => {
-    fresh((url) => new Response(url.endsWith(".bin") ? new Uint8Array(8) : file.slice(), { status: 200 }));
+  const of = (type: string) => JSON.parse(JSON.stringify(messages.filter((message) => message.type === type)));
+  const load = async (data: any) => {
+    fresh((url: string) => new Response(url.endsWith(".bin") ? new Uint8Array(8) : file.slice(), { status: 200 }));
     await context.onmessage({ data: { type: "load", root: "https://site.test/app/", ...data } });
     await sleep(50);
   };
@@ -66,7 +64,7 @@ export async function runMore() {
   assert.deepEqual({ ...ready, seconds: Object.keys(ready.seconds).sort() }, { type: "ready", load: 1, pyodide: "0.0.0-stand-in", backend: "a stand-in's backend", seq_len: 256,
     seconds: ["construct", "download"], heap: 1000 + 65536, threads: 1, gpu: "the GPU gets ready (a stand-in)", overlapped: false },
     "the ready of a load: Pyodide's version, the engine's backend and context, the seconds of its parts, the heap with forward.js's memory, the threads, the GPU's line");
-  assert.ok(Object.values(ready.seconds).every((seconds) => typeof seconds === "number" && seconds >= 0), "the seconds of a load's parts are numbers");
+  assert.ok(Object.values(ready.seconds).every((seconds: unknown) => typeof seconds === "number" && seconds >= 0), "the seconds of a load's parts are numbers");
   assert.deepEqual([built.length, run("llama") === built[0], run("engineNow()").n, [...built[0].options.disable]], [1, true, 1, ["relaxed"]],
     "the model built is the model loaded now, with forward.js's engine, without what the page's URL switched off");
   assert.deepEqual(requests.map((r) => r.url).sort(), ["https://site.test/app/models/first.000", "https://site.test/app/models/first.tokenizer.bin"], "the model is asked for under the root the page said");
@@ -87,30 +85,30 @@ export async function runMore() {
   // GPU to have failed.) load() asks alone.js with the engine it just adopted, and loads again where the answer is no
   let ended = 0;
   context.stand.direct = { lost: "the GPU could not be opened (a test)", end: async () => { ended += 1; } };
-  context.stand.asBuilt = (made) => { if (made.n === 3) run("gpuOnlyNow = stand.direct"); };
+  context.stand.asBuilt = (made: any) => { if (made.n === 3) run("gpuOnlyNow = stand.direct"); };
   await load({ load: 3, model: model("alone") });
   assert.deepEqual(of("error"), []);
-  assert.deepEqual([built.length, ended, run("cpuOnly.has('alone')"), run("gpuOnlyLost()"), of("ready").map((r) => r.load), run("llama") === built[3]], [4, 1, true, undefined, [3], true],
+  assert.deepEqual([built.length, ended, run("cpuOnly.has('alone')"), run("gpuOnlyLost()"), of("ready").map((r: any) => r.load), run("llama") === built[3]], [4, 1, true, undefined, [3], true],
     "a model on the GPU alone whose GPU failed was not loaded again on the CPU: built twice, its GPU's worker ended, one ready, on the CPU from now on");
   assert.ok(said.some((line) => /the model was on the GPU alone, and is loaded again on the CPU/.test(line)), "the console did not say why the model is loaded again");
   context.stand.asBuilt = undefined;
 
   // T148: a GPU that gets ready after its model was let go of says nothing to the page (its line is of another engine)
-  let late;
+  let late!: (value: string) => void;
   const before = engines;
-  context.stand.gpuOf = (n) => (n === before + 1 ? new Promise((resolve) => { late = resolve; }) : undefined);
+  context.stand.gpuOf = (n: number) => (n === before + 1 ? new Promise((resolve) => { late = resolve; }) : undefined);
   await load({ load: 5, model: model("late") });
   await load({ load: 6, model: model("after") });
   late("prompts on WebGPU (too late)");
   await sleep(50);
-  assert.deepEqual(of("gpu").map(({ load, note }) => [load, note]), [[6, "prompts on the CPU (a stand-in)"]], "the GPU of a model let go of told the page its line");
+  assert.deepEqual(of("gpu").map(({ load, note }: { load: any; note: any }) => [load, note]), [[6, "prompts on the CPU (a stand-in)"]], "the GPU of a model let go of told the page its line");
   context.stand.gpuOf = undefined;
 
   // T380.1: an engine with no GPU's side (no WebGPU in a worker here): the status line says the engine's own reason,
   // which is written once, where the engine can read it (forward/reasons.ts: the worker's entry cannot)
-  context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "the engine's reason (a stand-in)", threads: 1 });
+  context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "the engine's reason (a stand-in)", threads: 1 });
   await load({ load: 60, model: model("plain") });
-  assert.deepEqual([of("error"), of("ready").map((r) => r.gpu), of("gpu")], [[], ["prompts on the CPU (the engine's reason (a stand-in))"], []],
+  assert.deepEqual([of("error"), of("ready").map((r: any) => r.gpu), of("gpu")], [[], ["prompts on the CPU (the engine's reason (a stand-in))"], []],
     "the line of an engine without a GPU's side is the engine's reason, and no GPU is waited for");
   context.stand.engineOf = undefined;
 
@@ -118,7 +116,7 @@ export async function runMore() {
   // fails as it did, and the engine's threads and GPU's worker are let go of (release()), which nothing else would do
   {
     let released = 0;
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, release: () => { released += 1; return Promise.resolve(true); } });
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, release: () => { released += 1; return Promise.resolve(true); } });
     context.stand.asBuilt = () => { throw new Error("a checkpoint Python refuses (a stand-in)"); };
     const errors = of("error").length;
     await load({ load: 70, model: model("refused") });
@@ -126,7 +124,7 @@ export async function runMore() {
     assert.deepEqual([of("error").length - errors, released], [1, 1], "T461: the load failed, and the engine its Llama threw over was let go of");
     // (its review: a release() that throws says so on the console, and the load's error is still what Python said)
     const before = said.length;
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, release: () => { throw new Error("a release that fails (a stand-in)"); } });
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, release: () => { throw new Error("a release that fails (a stand-in)"); } });
     context.stand.asBuilt = () => { throw new Error("a checkpoint Python refuses (a stand-in)"); };
     await load({ load: 71, model: model("refused") });
     context.stand.asBuilt = undefined;
@@ -140,11 +138,11 @@ export async function runMore() {
   {
     let stopped = 0;
     const before = said.length;
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, findThreads: async () => { throw new Error("a software thread did not start"); }, stopThreads: () => { stopped += 1; } });
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1, findThreads: async () => { throw new Error("a software thread did not start"); }, stopThreads: () => { stopped += 1; } });
     await load({ load: 61, model: model("alone") });
     assert.deepEqual([of("error"), of("ready").at(-1).load, of("ready").at(-1).threads, stopped], [[], 61, 1, 1], "the model is ready on one thread, and what had started is stopped");
     assert.deepEqual(said.slice(before), ["threads: the software threads did not start (Error: a software thread did not start): one thread"]);
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 2, findThreads: async () => 2, stopThreads() {} });
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 2, findThreads: async () => 2, stopThreads() {} });
     await load({ load: 62, model: model("several") });
     assert.deepEqual([of("error"), of("ready").at(-1).threads, said.length], [[], 2, before + 1], "threads that start say nothing");
     context.stand.engineOf = undefined;
@@ -154,18 +152,18 @@ export async function runMore() {
   // tests/threads-part-check.ts's to hold); N reached, a search that finds fewer than the hint, and a page that named no count say nothing
   {
     const before = said.length;
-    let short = null, count = 4;
-    const asked = [];
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", get threads() { return count; }, stopThreads() {},
-      setThreads: async (wanted) => { asked.push(wanted); return count; }, findThreads: async () => count, get threadsShort() { return short; } });
+    let short: string | null = null, count = 4;
+    const asked: number[] = [];
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", get threads() { return count; }, stopThreads() {},
+      setThreads: async (wanted: number) => { asked.push(wanted); return count; }, findThreads: async () => count, get threadsShort() { return short; } });
     await load({ load: 71, model: model("fixed"), threads: { fixed: 4, hint: 8 } });
     assert.deepEqual([of("error"), of("ready").at(-1).threads, asked, said.length], [[], 4, [4], before], "?threads=4 reached: nothing said");
     count = 1;
     await load({ load: 72, model: model("searched"), threads: { fixed: 0, hint: 8 } });
     await load({ load: 73, model: model("unnamed") });
     assert.deepEqual([of("ready").at(-1).threads, asked, said.length], [1, [4], before], "a search that finds one thread, and a page that named no count: nothing said");
-    const lines = [];
-    for (const [why, line] of [["the engine's words of why (a stand-in)", "the engine's words of why (a stand-in)"], [null, "the engine said no reason"]]) {
+    const lines: string[] = [];
+    for (const [why, line] of [["the engine's words of why (a stand-in)", "the engine's words of why (a stand-in)"], [null, "the engine said no reason"]] as [string | null, string][]) {
       short = why;
       await load({ load: 74, model: model(`short-${lines.length}`), threads: { fixed: 4 } });
       assert.deepEqual([of("error"), of("ready").at(-1).threads], [[], 1], `${why}: ready on one thread`);
@@ -173,7 +171,7 @@ export async function runMore() {
     }
     assert.deepEqual(said.slice(before), lines, "?threads=4 not reached: one line each, with the engine's why");
     // the NumPy engine (no forward.js's engine: no findThreads) said where more than one was asked for
-    context.stand.engineOf = (n) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1 });
+    context.stand.engineOf = (n: number) => ({ n, gpu: undefined, gpuWhyNot: "a stand-in", threads: 1 });
     await load({ load: 75, model: model("numpy"), threads: { fixed: 1 } });
     await load({ load: 76, model: model("numpy-2"), threads: { fixed: 2 } });
     assert.deepEqual(said.slice(before + lines.length), ["threads: ?threads=2 was not reached (NumPy computes this model): one thread"]);
@@ -184,8 +182,8 @@ export async function runMore() {
   // of what the engine threw, Python's own with the exception's name (failure.ts's lastLine(); failureOf() would say
   // a ValueError without its name and another exception by its whole traceback: another sentence)
   {
-    const python = (type, text) => Object.assign(new Error(text), { name: "PythonError", type });
-    const traceback = (last) => `Traceback (most recent call last):\n  File "<exec>", line 3, in load\n${last}\n`;
+    const python = (type: string, text: string) => Object.assign(new Error(text), { name: "PythonError", type });
+    const traceback = (last: string) => `Traceback (most recent call last):\n  File "<exec>", line 3, in load\n${last}\n`;
     context.stand.pyodide.toPy = () => ({ destroy() {} });
     Object.assign(context.stand.numpy, { checkpoint_dtype: () => "float32", check_tokenizer() {} });
     const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([new Uint8Array(8)], "tok.bin") };
@@ -210,12 +208,12 @@ export async function runMore() {
   {
     const kept = said.length;
     // (what localOptions() hands Python: the checkpoint's header among them, read where each kind has it)
-    const toPy = context.stand.pyodide.toPy, handed = [];
-    context.stand.pyodide.toPy = (value) => { handed.push(JSON.stringify([...value])); return toPy(value); };
+    const toPy = context.stand.pyodide.toPy, handed: string[] = [];
+    context.stand.pyodide.toPy = (value: Iterable<unknown>) => { handed.push(JSON.stringify([...value])); return toPy(value); };
     const headerHanded = () => handed.includes(JSON.stringify(HEADER));
     const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([new Uint8Array(8)], "tok.bin") };
     await load({ load: 64, model: two });
-    assert.deepEqual([of("error"), requests.length, of("status").map((s) => s.text), of("ready").map((r) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
+    assert.deepEqual([of("error"), requests.length, of("status").map((s: any) => s.text), of("ready").map((r: any) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
       [[], 0, ["Reading Two files..."], [[64, false]], "float32", true],
       "two files of the visitor's: read without a request, said as read, ready, built with the dtype of their own");
     assert.deepEqual(of("progress").at(-1), { type: "progress", load: 64, received: BYTES, total: BYTES }, "the reading of two files tells its progress to the end");
@@ -223,9 +221,9 @@ export async function runMore() {
     handed.length = 0;
 
     const CHECKPOINT = "https://elsewhere.test/m.bin", TOKENIZER = "https://elsewhere.test/tok.bin";
-    const ranged = (url, init) => {
+    const ranged = (url: string, init: any) => {
       if (url === TOKENIZER) return new Response(new Uint8Array(8), { status: 200 });
-      const [, begin, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range).map(Number);
+      const [, begin, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!.map(Number);
       const last = Math.min(end, BYTES - 1);
       return new Response(file.slice(begin, last + 1), { status: 206, headers: { "Content-Range": `bytes ${begin}-${last}/${BYTES}` } });
     };
@@ -233,7 +231,7 @@ export async function runMore() {
     fresh(ranged);
     await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 65, model: urls } });
     await sleep(50);
-    assert.deepEqual([of("error"), of("status").map((s) => s.text), of("ready").map((r) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
+    assert.deepEqual([of("error"), of("status").map((s: any) => s.text), of("ready").map((r: any) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
       [[], ["Downloading Two URLs..."], [[65, false]], "float32", true],
       "two URLs: said as a download, ready, built with the dtype of their own");
     assert.deepEqual([requests[0].url, requests[0].range, requests.some((r) => r.url === TOKENIZER), requests.every((r) => r.url === TOKENIZER || r.range)],
@@ -245,7 +243,7 @@ export async function runMore() {
     // load hands
     {
       const SITE_TOKENIZER = "https://site.test/app/models/tokenizer.bin";
-      fresh((url, init) => url === SITE_TOKENIZER ? new Response(new Uint8Array(8), { status: 200 }) : url === TOKENIZER ? new Response(null, { status: 404 }) : ranged(url, init));
+      fresh((url: string, init: any) => url === SITE_TOKENIZER ? new Response(new Uint8Array(8), { status: 200 }) : url === TOKENIZER ? new Response(null, { status: 404 }) : ranged(url, init));
       await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 67, model: { id: "stories42M-f32", name: "Listed", options: {}, bytes: BYTES, url: { checkpoint: CHECKPOINT, tokenizer: "tokenizer.bin" } } } });
       await sleep(50);
       assert.deepEqual([of("error"), of("ready").at(-1)?.load, requests.filter((r) => !r.range).map((r) => r.url)], [[], 67, [SITE_TOKENIZER]],
@@ -265,16 +263,16 @@ export async function runMore() {
     // converter's archive placed (the vocabularies' reader), and Python's translation() of their bytes, into the
     // language it names, with the switches and a cutter of the source's sentences, adopted as the model loaded now
     {
-      const asked = [];
+      const asked: { name: string; args: any[] }[] = [];
       const translator = { backend: "int8, SIMD kernels (a stand-in)", seq_len: 256, destroy() {} };
-      context.stand.pyodide.pyimport = (name) => ({ destroy() {}, translation: { callKwargs: (...args) => { asked.push({ name, args }); return translator; } } });
+      context.stand.pyodide.pyimport = (name: string) => ({ destroy() {}, translation: { callKwargs: (...args: any[]) => { asked.push({ name, args }); return translator; } } });
       run("llama2_convert = {}");
       const translation = { id: "firefox-test", name: "A translation", bytes: BYTES, options: {},
         translation: { folder: "en-ja-3.0", model: "model.enja.bin", source: "src.spm", target: "trg.spm", from: "en", to: "ja" } };
-      fresh((url) => new Response(url.endsWith(".spm") ? new Uint8Array(8) : file.slice(), { status: 200 }));
+      fresh((url: string) => new Response(url.endsWith(".spm") ? new Uint8Array(8) : file.slice(), { status: 200 }));
       await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 67, model: translation, search: "" } });
       await sleep(50);
-      assert.deepEqual([of("error"), of("status").filter((s) => s.load === 67).map((s) => s.text), of("ready").filter((r) => r.load === 67).map((r) => [r.backend, r.gpu, r.seq_len]), run("llama") === translator],
+      assert.deepEqual([of("error"), of("status").filter((s: any) => s.load === 67).map((s: any) => s.text), of("ready").filter((r: any) => r.load === 67).map((r: any) => [r.backend, r.gpu, r.seq_len]), run("llama") === translator],
         [[], ["Downloading A translation..."], [["int8, SIMD kernels (a stand-in)", "", 256]], true],
         "a translation model: said as a download, ready with its own backend and no GPU's line, the model loaded now");
       assert.deepEqual(requests.map((r) => r.url).filter((url) => url.includes("translations")).sort(), ["https://site.test/app/models/translations/en-ja-3.0/model.enja.bin.000",
@@ -295,13 +293,13 @@ export async function runMore() {
       // T650: an entry that names its shortlist: its parts come beside the model's, unsaid, and Python is handed them
       asked.length = 0;
       requests.length = 0;
-      fresh((url) => new Response(url.endsWith(".spm") ? new Uint8Array(8) : url.includes("/lex.bin.") ? new Uint8Array(24).fill(7) : file.slice(), { status: 200 }));
+      fresh((url: string) => new Response(url.endsWith(".spm") ? new Uint8Array(8) : url.includes("/lex.bin.") ? new Uint8Array(24).fill(7) : file.slice(), { status: 200 }));
       await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 69,
         model: { ...translation, translation: { ...translation.translation, shortlist: { file: "lex.bin", bytes: 24 } } } } });
       await sleep(50);
       const handed = asked[0]?.args.at(-1).shortlist;
       assert.deepEqual([of("error"), requests.filter((r) => r.url.includes("/lex.bin.")).map((r) => r.url), handed !== undefined,
-        of("progress").filter((p) => p.load === 69).every((p) => p.total === BYTES), of("ready").filter((r) => r.load === 69).length],
+        of("progress").filter((p: any) => p.load === 69).every((p: any) => p.total === BYTES), of("ready").filter((r: any) => r.load === 69).length],
         [[], ["https://site.test/app/models/translations/en-ja-3.0/lex.bin.000"], true, true, 1],
         "a shortlist's parts are fetched beside the model's, its progress unsaid, and handed to translation()");
       // T661's review: ?threads=N asked of a translation model (no engine of forward.ts's) is not said to be NumPy's
@@ -315,13 +313,13 @@ export async function runMore() {
 
     // a model of the site, once ready, drops what the Cache API holds of its parts at another size (and nothing of
     // the two kinds above, which have no parts)
-    const deleted = [], stale = [{ url: "https://site.test/app/models/cached.000?bytes=8" }, { url: `https://site.test/app/models/cached.000?bytes=${BYTES}` }];
+    const deleted: string[] = [], stale = [{ url: "https://site.test/app/models/cached.000?bytes=8" }, { url: `https://site.test/app/models/cached.000?bytes=${BYTES}` }];
     const store = { match: async () => undefined, put: async () => {}, delete: async () => {}, keys: async () => stale };
-    context.caches = { open: async () => ({ ...store, delete: async (request) => { deleted.push(typeof request === "string" ? request : request.url); } }), delete: async () => true };
+    context.caches = { open: async () => ({ ...store, delete: async (request: string | { url: string }) => { deleted.push(typeof request === "string" ? request : request.url); } }), delete: async () => true };
     await load({ load: 67, model: model("cached") });
     await sleep(20);
     delete context.caches;
-    assert.deepEqual([of("error"), of("ready").map((r) => r.load), deleted], [[], [67], ["https://site.test/app/models/cached.000?bytes=8"]],
+    assert.deepEqual([of("error"), of("ready").map((r: any) => r.load), deleted], [[], [67], ["https://site.test/app/models/cached.000?bytes=8"]],
       "a model of the site did not drop its parts of another size once it was ready (and those of its own size only)");
   }
 
@@ -329,7 +327,7 @@ export async function runMore() {
   // with the engine that is the model's (not undefined, not the one before): the GPU that failed loads it again
   {
     let converts = 0, ended2 = 0;
-    context.stand.convert = async (model) => {
+    context.stand.convert = async (_model: any) => {
       converts += 1;
       const made = { n: 100 + converts, backend: "a stand-in's backend", seq_len: HEADER[6], destroy() {} };
       context.stand.made = { llama: made, outside: { engine: { n: 100 + converts, gpu: Promise.resolve("a stand-in"), gpuStatus: "stand-in", threads: 1 } } };
@@ -341,7 +339,7 @@ export async function runMore() {
     run("convert = stand.convert");
     await load({ load: 7, model: { ...model("remote"), hf: { repo: "someone/remote", revision: "0".repeat(40) } } });
     assert.deepEqual(of("error"), []);
-    assert.deepEqual([converts, ended2, run("cpuOnly.has('hf:someone/remote@' + '0'.repeat(40))"), of("ready").map((r) => r.load), run("engineNow().n")], [2, 1, true, [7], 102],
+    assert.deepEqual([converts, ended2, run("cpuOnly.has('hf:someone/remote@' + '0'.repeat(40))"), of("ready").map((r: any) => r.load), run("engineNow().n")], [2, 1, true, [7], 102],
       "a model of Hugging Face on the GPU alone whose GPU failed was not loaded again: converted twice, its GPU's worker ended, one ready, the engine of the second");
   }
 
@@ -349,7 +347,7 @@ export async function runMore() {
   // rowsReady() false: the kept file stopped taking its bytes) is loaded again, with the table in the memory from now on
   {
     let converts = 0;
-    const apart = [];
+    const apart: unknown[] = [];
     context.stand.convert = async () => {
       converts += 1;
       apart.push(run("tableApart()"));
@@ -365,7 +363,7 @@ export async function runMore() {
     const warned = said.length;
     await load({ load: 8, model: { ...model("rows"), hf: { repo: "someone/rows", revision: "1".repeat(40) } } });
     assert.deepEqual(of("error"), []);
-    assert.deepEqual([converts, apart, of("ready").map((r) => r.load), run("engineNow().n")], [2, [true, false], [8], 202],
+    assert.deepEqual([converts, apart, of("ready").map((r: any) => r.load), run("engineNow().n")], [2, [true, false], [8], 202],
       "a model of Hugging Face whose table was not all kept was not loaded again with its table in the memory: converted twice, one ready, the engine of the second");
     assert.ok(said.slice(warned).some((line) => /loaded again with the table in the memory/.test(line)), "the console did not say why the model is loaded again");
     run("rowsWhole = undefined");
@@ -374,12 +372,12 @@ export async function runMore() {
   // ---- timing.js with stand-ins: the page's path (T184) on the model loaded now. What it tells request.js: the count
   // the search ended on, which the rounds that follow load the model on (T190)
   const generator = () => ({ next: () => ({ done: true }), destroy() {} });
-  const engine = { gpuSampled: 0, lostThreads: false, searchLog: [], gpuStatus: "prompts on the CPU (a stand-in)", setThreads: async (count) => count };
+  const engine = { gpuSampled: 0, lostThreads: false, searchLog: [], gpuStatus: "prompts on the CPU (a stand-in)", setThreads: async (count: number) => count };
   context.stand.loaded = { outside: { engine }, llama: { backend: "a stand-in's", bos: 1, seq_len: 256, destroy() {},
     generate: { callKwargs: generator }, stats: { toJs: () => ({ sampled: 8, tokens_per_second: 100 }) },
     tokenizer: { encode: () => ({ toJs: () => [1, 2, 3], destroy() {} }) } } };
   context.stand.forward = { ...context.stand.forward, SEARCH_SECONDS: 20, endSearch: async () => ({ threads: 2, found: 2, ended: true }),
-    timePrompts: () => [], timedCell: (runs) => ({ runs: runs.length }) };
+    timePrompts: () => [], timedCell: (runs: unknown[]) => ({ runs: runs.length }) };
   run("forwardModule = stand.forward; adopted(stand.loaded); loadAsked({ threads: { fixed: 0, remembered: 0, hint: 4 } });");
   for (const shared of [true, false]) {
     run("loadAsked({ threads: { fixed: 0, remembered: 0, hint: 4 } })");
@@ -390,7 +388,7 @@ export async function runMore() {
     assert.deepEqual(paths.how, shared ? { searched: [] } : { alone: "no shared memory here" });
     assert.deepEqual(JSON.parse(JSON.stringify(run("threadsRequest"))), { fixed: 0, remembered: shared ? 2 : 0, hint: 4 },
       shared ? "the count the page path ended on is not what the rounds after it are asked for" : "a count was remembered where there is no shared memory");
-    assert.deepEqual(paths.perCount.map((row) => row.threads), shared ? [1, 2, 4] : []);
+    assert.deepEqual(paths.perCount.map((row: any) => row.threads), shared ? [1, 2, 4] : []);
   }
   run("weightsPool = undefined; adopted({}); initialized = undefined;");
 }

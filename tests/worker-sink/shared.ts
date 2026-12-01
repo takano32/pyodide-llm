@@ -43,14 +43,14 @@ export const context = vm.createContext({
   SharedArrayBuffer,
 });
 runWorker(context);
-export const counted = [];
+export const counted: any[] = [];
 export let destroyed = 0;
 export const getDestroyed = () => destroyed;
 export const resetDestroyed = () => { destroyed = 0; };
 context.stand = {
   forward: {
     ...forward,
-    footprint: (...args) => {
+    footprint: (...args: any[]) => {
       counted.push(args);
       return forward.footprint(...args);
     },
@@ -71,8 +71,8 @@ context.stand = {
 };
 vm.runInContext(strictly("forwardModule = stand.forward; pyodide = stand.pyodide; jsKernels = { relaxed: true }; " +
   "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);"), context);
-export const proxy = (value) => ({ toJs: () => value, destroy() {} });
-export const opened = (header, form, dtype = "int8") => {
+export const proxy = (value: any) => ({ toJs: () => value, destroy() {} });
+export const opened = (header: number[], form: any, dtype = "int8") => {
   counted.length = 0;
   const into = vm.runInContext(strictly("checkpointSink()"), context);
   into.sink.open(600e6, proxy(header), dtype, proxy(form));

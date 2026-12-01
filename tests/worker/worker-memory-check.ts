@@ -17,26 +17,25 @@ const forward = await import(runtimeUrl("forward.js"));
 import { workerHarness } from "./worker-harness.ts";
 
 // the made-up network, clock, messages and context (tests/worker/worker-harness.ts, T357: the conversion's fetch list uses them too)
-const { PART, sleep, clock, body, requests, messages, fetchStandIn, context, run, failure, fresh, partOf } = workerHarness();
-const at = runtimeUrl("worker.js");
+const { PART, sleep, body, requests, messages, fetchStandIn, context, run, failure, fresh, partOf } = workerHarness();
 // a check that waits for ever (a fix undone: the version asked for ever) fails rather than hangs
-setTimeout(() => {
+(setTimeout(() => {
   console.error("worker-memory-check: still waiting after 180 s");
   process.exit(1);
-}, 180000).unref();
+}, 180000) as any).unref?.();
 let passed = 0;
-const ok = (line) => {
+const ok = (line: string) => {
   passed++;
   console.log(`ok: ${line}`);
 };
 
 // ---- (7) weightsBuffer(): a model past even a 64-bit memory is refused before a byte of its weights comes
 {
-  const made = [];
+  const made: number[] = [];
   context.stand = {
     forward: {
       ...forward,
-      weightsMemory: (size, options) => {
+      weightsMemory: (size: number, _options: any) => {
         made.push(size);
         return { memory: new WebAssembly.Memory({ initial: 1 }), base: 64 };
       },
@@ -47,7 +46,7 @@ const ok = (line) => {
     "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);");
   const QWEN32B = [5120, 27648, 64, 40, 8, 152064, 32768];
   const refused = await failure(Promise.resolve().then(() => context.weightsBuffer(34.8e9, QWEN32B, { dtype: "int8", bias: true })));
-  assert.match(refused?.error.message ?? "", /too large for a web page: it needs about \d+ GB of memory, and a browser gives a page 16 GB at most\./);
+  assert.match((refused?.error as any)?.message ?? "", /too large for a web page: it needs about \d+ GB of memory, and a browser gives a page 16 GB at most\./);
   assert.deepEqual(made, [], "a memory was made for a model no memory holds");
   // a 7B (about 9.2 GiB with its forward pass) is still placed on a 64-bit memory
   const QWEN7B = [3584, 18944, 28, 28, 4, 152064, 4096];
@@ -60,20 +59,21 @@ const ok = (line) => {
   // with a Qwen2.5 32B's header, whose parts are made as they are read
   const HEADER = new Uint8Array(new Int32Array(QWEN32B).buffer);
   const big = { id: "big", name: "Big", checkpoint: "big", tokenizer: "big.tokenizer.bin", bytes: 34.8e9, options: { dtype: "int8", bias: true } };
-  const slowly = (url, init) => (url.endsWith("big.tokenizer.bin") ? new Response(new Uint8Array(64), { status: 200 })
+  const slowly = (url: string, init: any) => (url.endsWith("big.tokenizer.bin") ? new Response(new Uint8Array(64), { status: 200 })
     : new Response(body(partOf(url) * PART, (partOf(url) + 1) * PART, { signal: init.signal, delay: 100, head: partOf(url) === 0 ? HEADER : undefined }), { status: 200 }));
   const partRequests = () => requests.filter((r) => /\.\d{3}$/.test(r.url));
   for (const [name, why, init] of [
     ["the memory said no", /too large for a web page/, "initialized = undefined"],
     ["the runtime never came", /Pyodide did not come/, "initialized = Promise.reject(new Error('Pyodide did not come')); initialized.catch(() => {})"],
-  ]) {
+  ] as [string, RegExp, string][]) {
     fresh(slowly);
     run(init);
     const failed = await failure(context.load(big, new AbortController().signal, 1));
-    assert.match(failed?.error.message ?? "", why, name);
+    if (!failed) throw new Error(`${name}: expected failure`);
+    assert.match((failed.error as any)?.message ?? "", why, name);
     await sleep(3000);
     assert.deepEqual(partRequests().filter((r) => r.at > failed.at).map((r) => partOf(r.url)), [], `${name}: parts were fetched after the load ended`);
-    assert.ok(partRequests().length >= 1 && partRequests().every((r) => r.signal.aborted), `${name}: the parts in flight were not aborted`);
+    assert.ok(partRequests().length >= 1 && partRequests().every((r) => r.signal?.aborted), `${name}: the parts in flight were not aborted`);
   }
   run("initialized = undefined");
   ok("a load that ends before its weights have a place stops what is fetched for it");
@@ -82,7 +82,7 @@ const ok = (line) => {
 // ---- T242: the shared memory of a worker that is told which loads follow on its one model (/benchmark/'s model
 // section) is made for the largest of them, without the gigabyte for a next model; each of those loads then fits it
 {
-  const PAGE = 65536, pagesOf = (bytes) => Math.ceil(bytes / PAGE);
+  const PAGE = 65536, pagesOf = (bytes: number) => Math.ceil(bytes / PAGE);
   context.stand.real = forward;
   const again = () => run("forwardModule = stand.real; weightsPool = weightsNow = undefined; loadsAhead = undefined");
   again();
@@ -106,7 +106,7 @@ const ok = (line) => {
     "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }");
   context.crossOriginIsolated = true;
   try {
-    const footprintOf = (without) => forward.footprint(HEADER, size, { ...OPTIONS, int8: !without.includes("int8"), relaxed: !without.includes("relaxed"),
+    const footprintOf = (without: string[]) => forward.footprint(HEADER, size, { ...OPTIONS, int8: !without.includes("int8"), relaxed: !without.includes("relaxed"),
       halfKV: !without.includes("int8") && !without.includes("kv16"), shared: true, outliers: 8, gpu: false });
     const widened = footprintOf(rounds[2]);
     assert.ok(widened > footprintOf([]) && widened > footprintOf(rounds[3]), "the round with int8 widened is not the largest");
@@ -132,7 +132,7 @@ const ok = (line) => {
 // the memory's own checks above set loadsAhead by hand
 {
   const small = { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
-  const said = async (data) => {
+  const said = async (data: any) => {
     fresh(() => new Response(new Uint8Array(64), { status: 200 }));
     run("initialized = Promise.reject(new Error('no runtime in this check')); initialized.catch(() => {})");
     await context.onmessage({ data: { type: "load", load: 9, model: small, ...data } });
@@ -150,10 +150,10 @@ const ok = (line) => {
 // shared memory it gave at a lowered maximum must hold the loads the page said follow, as the one going on (T130's guard)
 {
   const PAGE = 65536, RealMemory = WebAssembly.Memory, info = console.info;
-  const refusing = (limit) => {
-    const asked = [];
+  const refusing = (limit: number) => {
+    const asked: number[] = [];
     WebAssembly.Memory = class extends RealMemory {
-      constructor(descriptor) {
+      constructor(descriptor: WebAssembly.MemoryDescriptor) {
         asked.push(Number(descriptor.maximum ?? 0));
         if (descriptor.shared && Number(descriptor.maximum) > limit) throw new RangeError("too much address space");
         super(descriptor);
@@ -166,7 +166,7 @@ const ok = (line) => {
     const size = 32891932, after = 12537888;
     let asked = refusing(0);
     const refused = await failure(Promise.resolve().then(() => forward.weightsMemory(size, { shared: true, after, spare: PAGE })));
-    assert.match(refused?.error.message ?? "", /no shared WebAssembly memory/);
+    assert.match((refused?.error as any)?.message ?? "", /no shared WebAssembly memory/);
     assert.equal(asked.length, 1, `a memory of the model alone was refused, and then the browser was asked for ${asked.slice(1).join(", ")} pages`);
     asked = refusing(0);
     await failure(Promise.resolve().then(() => forward.weightsMemory(size, { shared: true, after })));
@@ -177,7 +177,7 @@ const ok = (line) => {
     // follows is not kept: a plain one is made, as for a load that is alone (the model page's, with no loads ahead, keeps it)
     context.stand.real = forward;
     const widest = 600e6;  // past what the lesser tries hold: a quarter of a gigabyte over the checkpoint
-    for (const [limit, ahead, shared] of [[Infinity, widest, true], [5000, widest, false], [5000, 100e6, true], [5000, undefined, true]]) {
+    for (const [limit, ahead, shared] of [[Infinity, widest, true], [5000, widest, false], [5000, 100e6, true], [5000, undefined, true]] as [number, number | undefined, boolean][]) {
       run("forwardModule = stand.real; weightsPool = weightsNow = undefined; loadsAhead = undefined");
       refusing(limit);
       const pool = context.pooledWeights(size, after, true, false, ahead);
@@ -201,7 +201,7 @@ const ok = (line) => {
   const { MODELS } = await import("../../src/models.ts");
   const { ROUNDS, FULL_ROUNDS, roundsHere } = await import("../../src/bench.ts");
   const PAGE = 65536, folder = pathToFileURL(served("models/", { maybe: true }));
-  const headerOf = (entry) => {
+  const headerOf = (entry: any) => {
     const part = new URL(`${entry.checkpoint}.000`, folder);
     if (!fs.existsSync(part)) return undefined;
     const bytes = Buffer.alloc(28), file = fs.openSync(part, "r");
@@ -261,7 +261,9 @@ const ok = (line) => {
   assert.equal(told(new DOMException("The operation was aborted.", "AbortError")), "AbortError: The operation was aborted.");
   class ExitStatus {  // Emscripten's: no Error, a name and a message
     name = "ExitStatus";
-    constructor(status) {
+    message: string;
+    status: number;
+    constructor(status: number) {
       this.message = `Program terminated with exit(${status})`;
       this.status = status;
     }
@@ -270,7 +272,7 @@ const ok = (line) => {
   assert.equal(told({ message: "no name" }), "no name");
   assert.equal(told({ code: 7, why: "x" }), 'something that is not an error was thrown: {"code":7,"why":"x"}');
   assert.equal(told({}), "something that is not an error was thrown");
-  const loop = {};
+  const loop: Record<string, unknown> = {};
   loop.self = loop;
   assert.equal(told(loop), "something that is not an error was thrown");
   assert.equal(told(new (class Odd {})()), "Odd was thrown");
@@ -315,7 +317,7 @@ const ok = (line) => {
   // (a load may reach the worker before the init does: src/page/choose.ts).
   {
     const small = { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
-    const asked = async (data) => {
+    const asked = async (data: any) => {
       fresh(() => new Response(new Uint8Array(64), { status: 200 }));
       run("initialized = Promise.reject(new Error('no runtime here')); initialized.catch(() => {})");
       await context.onmessage({ data: { type: "load", load: 9, model: small, ...data } });
@@ -335,9 +337,10 @@ const ok = (line) => {
   // Python exits) rejects with Emscripten's ExitStatus: told as a step of Pyodide's that stopped; an Error stays itself
   fresh(() => new Response("", { status: 404 }));
   const ended = await failure(run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: () => Promise.reject(new ExitStatus(1)) })));
-  assert.equal(ended?.error.message,
+  if (!ended) throw new Error("expected ended");
+  assert.equal((ended.error as any)?.message,
     'Pyodide 314.0.7: "the runtime" stopped as soon as it started (ExitStatus: Program terminated with exit(1)): one of its files may not have arrived');
-  assert.equal(ended.error.kind, "runtime");
+  assert.equal((ended.error as any).kind, "runtime");
   // (T692: a TypeError of the import is the line's, tests/worker/worker-check.ts; a file that came and does not parse is not)
   const broke = await failure(run("pyodideSteps")("314.0.7", async () => { throw new SyntaxError("Unexpected token '<'"); }));
   assert.equal(String(broke?.error), "SyntaxError: Unexpected token '<'");
@@ -355,7 +358,7 @@ const ok = (line) => {
     stats: { toJs: () => ({ tokens: written }) },
   } };
   run("adopted({ llama: stand.llama }); gpuOnlyNow = undefined; stopped = false; generating = undefined;");
-  const of = (type) => messages.filter((message) => message.type === type);
+  const of = (type: string) => messages.filter((message) => message.type === type);
   fresh(() => new Response("", { status: 404 }));
   const running = context.onmessage({ data: { type: "generate", prompt: "a prompt" } });
   await sleep(2000);
@@ -377,7 +380,7 @@ const ok = (line) => {
   ok("a stop that arrives during a run stops it, and the page is told it is done");
 
   // the next run is not cut short: neither by the stop that ended the last one, nor by one that came while nothing ran
-  for (const [name, before] of [["after a run that was stopped", () => {}], ["after a stop that came while nothing ran", () => context.onmessage({ data: { type: "stop" } })]]) {
+  for (const [name, before] of [["after a run that was stopped", () => {}], ["after a stop that came while nothing ran", () => context.onmessage({ data: { type: "stop" } })]] as const) {
     await before();
     fresh(() => new Response("", { status: 404 }));
     limit = written + 5;
@@ -421,9 +424,9 @@ const ok = (line) => {
 // while), then takes a while to clean up, as a load that frees its buffer a few turns after the abort does
 {
   const small = { id: "small-chained", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
-  const log = [];
+  const log: string[] = [];
   context.stand = {
-    load: async (model, signal, id) => {
+    load: async (_model: any, signal: AbortSignal, id: number) => {
       log.push(`begin ${id}`);
       await Promise.race([sleep(1000), new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }))]);
       await sleep(500);
@@ -458,7 +461,7 @@ const ok = (line) => {
   await going;
   assert.deepEqual(log, ["begin 44", "cancelled 44", "begin 44", "ended 44", "begin 44", "ended 44"], "a round of the benchmark did not wait for the load before it");
   assert.deepEqual(messages.slice(before).filter(({ type }) => type === "error"), [], "the chain said an error");
-  assert.equal(JSON.stringify(messages.slice(before).filter(({ type }) => type === "bench").map(({ rows }) => rows.map(({ name }) => name))), '[["one","two"]]',
+  assert.equal(JSON.stringify(messages.slice(before).filter(({ type }) => type === "bench").map(({ rows }) => rows.map(({ name }: { name: string }) => name))), '[["one","two"]]',
     "the benchmark did not report its two rounds");
   run("initialized = undefined; load = stand.realLoad; timedGeneration = stand.realTimed; adopted({}); pyodide = undefined;");
   ok("a load begins once the one it cancelled has cleaned up and the run going on has ended, and so does each round of the benchmark");
@@ -470,15 +473,15 @@ const ok = (line) => {
 // run that fails with the GPU going on is an error like any other, and loads nothing.
 {
   const small = { id: "small-on-the-gpu", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
-  const of = (type) => messages.filter((message) => message.type === type);
+  const of = (type: string) => messages.filter((message) => message.type === type);
   const noRuntime = () => run("initialized = Promise.reject(new Error('no runtime in this check')); initialized.catch(() => {})");
   // the load the page asked for (it fails here, where no runtime comes: the worker knows what was asked for all the same)
   noRuntime();
   fresh(() => new Response(new Uint8Array(64), { status: 200 }));
   await context.onmessage({ data: { type: "load", load: 21, model: small } });
-  const told = [];
+  const told: string[] = [];
   context.stand = {
-    pyodide: { runPython: (code) => told.push(code) },
+    pyodide: { runPython: (code: string) => told.push(code) },
     llama: { generate: { callKwargs: () => { throw new Error("the device was lost under the run"); } }, destroy: () => told.push("destroy") },
     direct: { lost: null },
   };

@@ -27,17 +27,17 @@ import { updated } from "../../src/runtime/updated.ts";
 
 const here = { origin: "https://takano32.github.io" };
 const WORKER = "https://takano32.github.io/pyodide-llm/_astro/worker.BwFFQ8AO.js";
-const posted = [];
+const posted: any[] = [];
 globalThis.postMessage = (message) => posted.push(message);
 // outdated.js anew: what it holds (whether the page was told) is a visit's (T584: tests/fresh.ts, on Node and on Bun)
 const fresh = () => anew(runtimeUrl("worker/outdated.js"));
 // a server (tests/fakes/fetch.ts): what it was asked, and its answer to each (route(url, init, n): the n-th of that address)
-function server(route) {
+function server(route: (...args: any[]) => any) {
   const { fetch, requests: asked, answers } = madeUpNetwork();
   answers(route);
   return { asked, probe: { fetch, here } };
 }
-const NOT_GONE = [
+const NOT_GONE: [string, () => any][] = [
   ["the namer is there", status(200)], ["the server fails", status(500)], ["the server is busy", status(503)], ["forbidden", status(403)],
   ["the line dropped", failing(new TypeError("Failed to fetch"))], ["offline", failing(new TypeError("NetworkError when attempting to fetch resource."))],
   ["blocked", failing(new DOMException("blocked", "SecurityError"))],
@@ -53,8 +53,9 @@ let cases = 0;
   for (const failure of [new Error("Could not fetch simdkernel_plain.wasm: 500"), new Error("Could not fetch simdkernel.so: 404"), new TypeError("Failed to fetch"),
     new DOMException("aborted", "AbortError"), undefined, null, "updated", { updated: "yes" }]) {
     posted.length = 0;
-    assert.equal(await wentWithout(failure, undefined, probe), false, `${failure?.message ?? failure}: no update`);
-    assert.deepEqual(posted, [], `${failure?.message ?? failure}: the page is told nothing`);
+    const label = failure && typeof failure === "object" && "message" in failure ? failure.message : failure;
+    assert.equal(await wentWithout(failure, undefined, probe), false, `${label}: no update`);
+    assert.deepEqual(posted, [], `${label}: the page is told nothing`);
     cases += 1;
   }
   assert.equal(await wentWithout(updated(), undefined, probe), true);
@@ -93,7 +94,7 @@ console.log("worker-outdated-check: a built file that is gone by its own answer 
     const { asked, probe } = server(hang);
     posted.length = 0;
     assert.equal(await wentWithout(importFailed, WORKER, { ...probe, seconds: 0.05 }), false);
-    assert.ok(asked.length === 1 && asked[0].signal.aborted && posted.length === 0, "a HEAD that is not answered is given up, and the page is told nothing");
+    assert.ok(asked.length === 1 && asked[0].signal?.aborted && posted.length === 0, "a HEAD that is not answered is given up, and the page is told nothing");
   }
   // what is not of a build: a development server's source, Node's file
   for (const namer of ["http://localhost:8080/src/runtime/worker/runtime.js", "file:///home/someone/pyodide-llm/src/runtime/worker/runtime.js", import.meta.url]) {
@@ -147,8 +148,8 @@ console.log("worker-outdated-check: a module that failed is told where the modul
   // three threads that do not start at once (a search that starts them) share one HEAD, and the page is told once
   {
     const { workerWentWithout, wentWithout } = await fresh();
-    let answer;
-    const waiting = new Promise((resolve) => { answer = resolve; });
+    let answer!: (value: Response) => void;
+    const waiting = new Promise<Response>((resolve) => { answer = resolve; });
     const { asked, probe } = server(() => waiting);
     posted.length = 0;
     const three = [workerWentWithout({}, WORKER, probe), workerWentWithout({}, WORKER, probe), wentWithout(importFailed, WORKER, probe)];
@@ -161,7 +162,7 @@ console.log("worker-outdated-check: a module that failed is told where the modul
   // a "no" is not kept: the site may be deployed again later in the visit, and the next failure asks again
   {
     const { workerWentWithout } = await fresh();
-    const { asked, probe } = server((url, init, n) => new Response(null, { status: n === 0 ? 200 : 404 }));
+    const { asked, probe } = server((_url: string, _init: any, n: number) => new Response(null, { status: n === 0 ? 200 : 404 }));
     posted.length = 0;
     assert.equal(await workerWentWithout({}, WORKER, probe), false);
     assert.deepEqual(posted, []);
@@ -192,12 +193,12 @@ console.log("worker-outdated-check: a worker that did not start is told where it
 const { Worker: WorkerStandIn, made: workersMade } = workers();
 const turn = () => new Promise((resolve) => setImmediate(resolve));
 const aloneUrl = runtimeUrl("worker/alone.js").href ?? String(runtimeUrl("worker/alone.js"));
-function harness(isGone) {
+function harness(isGone: boolean) {
   const made = workerHarness();
   workersMade.length = 0;
   made.context.Worker = WorkerStandIn;
-  const asked = [];
-  made.context.goneStandIn = async (address) => { asked.push(String(address)); return isGone; };
+  const asked: string[] = [];
+  made.context.goneStandIn = async (address: unknown) => { asked.push(String(address)); return isGone; };
   made.run("gone = goneStandIn");
   made.messages.length = 0;
   return { ...made, asked };
@@ -206,7 +207,7 @@ for (const [isGone, event, told, askedFor] of [
   [true, {}, UPDATED, [aloneUrl]],                                   // it did not load, and this build is gone
   [false, {}, [], [aloneUrl]],                                       // it did not load: a 500, a dropped line, offline
   [true, { message: "Uncaught SyntaxError: x" }, [], []],              // its script threw: no missing file
-]) {
+] as [boolean, { message?: string }, any[], string[]][]) {
   const what = `a worker's error ${JSON.stringify(event)}, the build ${isGone ? "gone" : "there"}`;
   // a software thread
   {
@@ -217,7 +218,7 @@ for (const [isGone, event, told, askedFor] of [
     assert.match(worker.url, /helper\.ts$/, "the software thread's worker");
     assert.deepEqual(worker.posted, [data], "and it is started as it was");
     worker.fail(event);
-    const failure = await starting.then(() => undefined, (error) => error);
+    const failure = await starting.then(() => undefined, (error: any) => error);
     assert.equal(failure?.message, event.message ?? "a software thread did not start", `${what}: the thread's start fails as it did (the engine goes on with fewer)`);
     await turn();
     assert.deepEqual(JSON.parse(JSON.stringify(messages)), told, `${what}: what the page is told of a software thread`);
@@ -238,8 +239,8 @@ for (const [isGone, event, told, askedFor] of [
     assert.equal(worker.options?.type, "module");
     assert.equal(worker.onerror, null, "its onerror is forward.js's to set (forward/gpuside.js: the model stays on the CPU)");
     assert.deepEqual(worker.posted, [], "and nothing is sent to it here");
-    let forwards;
-    worker.onerror = (failed) => { forwards = failed; };
+    let forwards: any;
+    worker.onerror = (failed: any) => { forwards = failed; };
     worker.fail(event);
     assert.equal(forwards, event, "forward.js hears the error as it did");
     await turn();
@@ -260,12 +261,12 @@ for (const [isGone, event, told, askedFor] of [
   const { run, context } = harness(true);
   context.stand = { forward: { gpuOnlyPlan() { throw new Error("a packing the GPU takes not"); }, needsWide() { throw new Error("a memory reckoned"); } } };
   run("forwardModule = stand.forward");
-  const thrown = (() => { try { run("gpuOnlyBuffer")(100, [], {}, { tensors: {}, stored: 50, gpuOnly: 100 }); } catch (error) { return error; } })();
+  const thrown = (() => { try { run("gpuOnlyBuffer")(100, [], {}, { tensors: {}, stored: 50, gpuOnly: 100 }); } catch (error) { return error; } })() as any;
   assert.equal(thrown?.message, "a packing the GPU takes not", "gpuOnlyBuffer() throws its plan's error before it reckons a memory");
   assert.equal(workersMade.length, 0, "and opens no GPU's worker, which would be left");
   // (T576's review: and with a plan that does not throw, it is made before a memory is asked for, which comes before the
   // GPU's worker is opened)
-  const order = [];
+  const order: string[] = [];
   const { run: runAgain, context: again } = harness(true);
   again.stand = { forward: { gpuOnlyPlan() { order.push(`plan, ${workersMade.length} workers`); return {}; }, needsWide: () => false, layerWeightsOf: () => 1,
     weightsMemory() { order.push("memory"); throw new Error("no memory here"); } } };
@@ -284,7 +285,7 @@ for (const throwing of ["layerWeightsOf", "gpuOnlyWeights"]) {
   context.stand = { forward: { gpuOnlyPlan: () => ({}), needsWide: () => false, weightsMemory: () => ({ memory, base: 0 }), growMemory: () => {}, layerWeightsOf: () => 1, gpuOnlyWeights: () => ({}),
     [throwing]() { throw new Error(`${throwing} threw`); } } };
   run("forwardModule = stand.forward; weightsPool = weightsNow = undefined");
-  const thrown = (() => { try { run("gpuOnlyBuffer")(100, [], {}, { tensors: {}, stored: 50, gpuOnly: 100 }); } catch (error) { return error; } })();
+  const thrown = (() => { try { run("gpuOnlyBuffer")(100, [], {}, { tensors: {}, stored: 50, gpuOnly: 100 }); } catch (error) { return error; } })() as any;
   assert.equal(thrown?.message, `${throwing} threw`);
   assert.ok(workersMade.every((worker) => worker.terminated), `${throwing} threw: no GPU's worker left open (${workersMade.length} made)`);
   assert.equal(workersMade.length, throwing === "layerWeightsOf" ? 0 : 1, "the header's reckoning before the worker is opened, its writer after");

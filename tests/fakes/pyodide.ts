@@ -30,24 +30,24 @@
 import assert from "node:assert/strict";
 
 export function pyProxies() {
-  const proxies = [];
+  const proxies: any[] = [];
   const proxy = (name: any, fields: any = {}): any => {
     const made = Object.defineProperties({ name, destroyed: 0, destroy() { made.destroyed++; } }, Object.getOwnPropertyDescriptors(fields));
     proxies.push(made);
     return made;
   };
-  const readable = (name, value) => proxy(name, { toJs(options) {
+  const readable = (name: string, value: any) => proxy(name, { toJs(options?: any) {
     assert.equal(this.destroyed, 0, `${name} was read after it was destroyed`);
     return typeof value === "function" ? value(options) : value;
   } });
   const generator = (running: any, { closing }: any = {}): any => {
     const steps = proxy("the generator", { returned: 0, afterReturn: 0, answers: [],
-      next(answer) {
+      next(answer?: any) {
         assert.equal(steps.destroyed, 0, "next() of a generator that was destroyed");
         if (steps.returned) steps.afterReturn++;
         steps.answers.push(answer);
         const step = running.next(answer);
-        return step.done ? step : { done: false, value: readable(`the request ${step.value.filter((part) => typeof part !== "object").join(" ")}`, (options) => {
+        return step.done ? step : { done: false, value: readable(`the request ${step.value.filter((part: unknown) => typeof part !== "object").join(" ")}`, (options?: any) => {
           assert.equal(JSON.stringify(options), "{\"depth\":1}", "a request is read one level deep: the conversion of the last one stays a proxy");
           return step.value;
         }) };

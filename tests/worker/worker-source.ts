@@ -28,16 +28,16 @@ export function workerScripts(tree = treeOf()) {
   // (T368.3: the window by the name the tree has it under, worker.ts or worker.js: windowed() blanks a .ts file's types
   // by its name, and lists the folder's files of either ending)
   const WINDOW = path.basename(tree.runtime("worker.js"));
-  const { files, there, others } = windowed(WINDOW, { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)), outside: true });
+  const { files, there, others } = windowed(WINDOW, { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)) as string[], outside: true });
   // (the second name of "export const A = 1, B = 2;" and of "export let a, b;" too)
-  const exported = (name, file) => new RegExp(`^export ((async )?(function\\*?|const|let|class) |(const|let) [^;\\n]*, )${name}\\b`, "m").test(files.get(file).text);
+  const exported = (name: string, file: string) => new RegExp(`^export ((async )?(function\\*?|const|let|class) |(const|let) [^;\\n]*, )${name}\\b`, "m").test(files.get(file)!.text);
   // (a module by its name without the folder and the ending, as the checks that read these scripts know it; the
   // window by its file's name)
   // (a file outside worker/ that a module takes names of, T367.3's built.js: by its own name without the ending)
-  const short = (file) => (file === WINDOW ? file : file.replace(/^worker\//, "").replace(/\.(js|ts)$/, ""));
-  const scripts = new Map();
+  const short = (file: string) => (file === WINDOW ? file : file.replace(/^worker\//, "").replace(/\.(js|ts)$/, ""));
+  const scripts = new Map<string, { name: string; url: URL; source: string; reads: string[] }>();
   for (const file of [...others, ...there, WINDOW]) {
-    const { text, takes, left } = files.get(file), name = short(file), window = file === WINDOW;
+    const { text, takes, left } = files.get(file)!, name = short(file), window = file === WINDOW;
     for (const { from, names } of takes) for (const { imported } of names) {
       if (!exported(imported, from)) throw new Error(`${name} imports ${imported} from ${from}, which does not export it`);
     }
@@ -46,19 +46,19 @@ export function workerScripts(tree = treeOf()) {
     const unknown = /^(import|export)\b.*$|^.*\bawait import\(.*$/m.exec(source.replace(/^ .*$/gm, ""));
     if (unknown) throw new Error(`${name}: an import or export tests/worker/worker-source.ts does not know: ${unknown[0]}`);
     const url = tree.runtimeUrl(file);
-    scripts.set(file, { name, url, source: source.replaceAll("import.meta.url", JSON.stringify(url.href)), reads: takes.map(({ from }) => short(from)) });
+    scripts.set(file, { name, url, source: source.replaceAll("import.meta.url", JSON.stringify(url.href)), reads: takes.map(({ from }: { from: string }) => short(from)) });
   }
-  const ordered = [];
+  const ordered: string[] = [];
   try {
-    for (const file of [...others, ...there, WINDOW]) reached(file, (name) => files.get(name).takes.map(({ from }) => from), ordered);
+    for (const file of [...others, ...there, WINDOW]) reached(file, (name: string) => files.get(name)!.takes.map(({ from }: { from: string }) => from), ordered);
   } catch (error) {
-    throw new Error(`the worker's modules import in a circle: ${error.message}`);
+    throw new Error(`the worker's modules import in a circle: ${error instanceof Error ? error.message : String(error)}`);
   }
-  return ordered.map((file) => scripts.get(file));
+  return ordered.map((file) => scripts.get(file)!);
 }
 
 /** Runs the worker's modules and then worker.js in context, each as a script: their top levels are the context's */
-export function runWorker(context, tree = treeOf()) {
+export function runWorker(context: any, tree = treeOf()) {
   for (const { url, source } of workerScripts(tree)) {
     vm.runInContext(source, context, { filename: fileURLToPath(url) });
   }

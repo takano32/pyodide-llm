@@ -27,20 +27,21 @@ const TEXT = /\.(js|mjs|css|html|json|txt|svg|map)$/;
 const REGION = /^\s*\/\/#(end)?region\b.*$/;
 
 /** a file's name as both builds spell it: without its hash */
-export const unhashed = (name) => name.replace(HASHED, "$1.*.$3");
+export type DiffRow = { file: string; verdict: "same" | "same code" | "different" | "only before" | "only after"; named?: string; line?: number; before?: string; after?: string };
+export const unhashed = (name: string) => name.replace(HASHED, "$1.*.$3");
 
 /** what a build holds: { root, files: [paths from the root], names: the hashed names of its _astro/ } */
-function read(folder) {
+function read(folder: string) {
   const root = path.resolve(folder);
   if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error(`${folder} is no folder`);
   const inside = fs.existsSync(path.join(root, "_astro"));
-  const files = fs.readdirSync(root, { recursive: true }).map((name) => name.split(path.sep).join("/"))
-    .filter((file) => !(inside && file.startsWith("models/")) && fs.statSync(path.join(root, file)).isFile());
-  return { root, files: files.sort(), names: fs.readdirSync(inside ? path.join(root, "_astro") : root).filter((name) => HASHED.test(name)) };
+  const files = (fs.readdirSync(root, { recursive: true }) as string[]).map((name: string) => name.split(path.sep).join("/"))
+    .filter((file: string) => !(inside && file.startsWith("models/")) && fs.statSync(path.join(root, file)).isFile());
+  return { root, files: files.sort(), names: (fs.readdirSync(inside ? path.join(root, "_astro") : root) as string[]).filter((name: string) => HASHED.test(name)) };
 }
 
 /** a text file as the comparison reads it: the build's own hashed names without their hashes, no region lines */
-function plain(text, names) {
+function plain(text: string, names: string[]) {
   let out = text;
   // (longest first: a name that ends another's is not cut out of it)
   for (const name of [...names].sort((a, b) => b.length - a.length)) out = out.split(name).join(unhashed(name));
@@ -49,10 +50,10 @@ function plain(text, names) {
 
 /** The two builds, file by file: [{ file, verdict: "same" | "same code" | "different" | "only before" | "only after",
  * line?, before?, after? }] in the order of the names. */
-export function compared(before, after) {
+export function compared(before: string, after: string): DiffRow[] {
   const [a, b] = [read(before), read(after)];
-  const byName = (build) => {
-    const map = new Map();
+  const byName = (build: ReturnType<typeof read>) => {
+    const map = new Map<string, string>();
     for (const file of build.files) {
       const key = file.split("/").map(unhashed).join("/");
       if (map.has(key)) throw new Error(`${build.root}: ${map.get(key)} and ${file} are one name without their hashes`);
@@ -61,7 +62,7 @@ export function compared(before, after) {
     return map;
   };
   const [mapA, mapB] = [byName(a), byName(b)];
-  const rows = [];
+  const rows: DiffRow[] = [];
   for (const key of [...new Set([...mapA.keys(), ...mapB.keys()])].sort()) {
     const [fileA, fileB] = [mapA.get(key), mapB.get(key)];
     if (!fileA || !fileB) { rows.push({ file: key, verdict: fileA ? "only before" : "only after", named: fileA ?? fileB }); continue; }
@@ -83,7 +84,7 @@ export function compared(before, after) {
 }
 
 /** a line where it first differs from the other (a minified file is one line of a hundred thousand characters) */
-function around(line, other) {
+function around(line: string | undefined, other: string | undefined) {
   if (line === undefined) return "(the file ends)";
   let at = 0;
   while (other !== undefined && at < line.length && at < other.length && line[at] === other[at]) at++;
@@ -92,9 +93,9 @@ function around(line, other) {
 }
 
 /** the report's lines, and whether the two builds are the same code */
-export function report(rows) {
-  const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
-  const lines = [];
+export function report(rows: DiffRow[]) {
+  const count = (verdict: DiffRow["verdict"]) => rows.filter((row) => row.verdict === verdict).length;
+  const lines: string[] = [];
   for (const row of rows) {
     if (row.verdict === "different") {
       lines.push(`DIFFERENT  ${row.file}${row.line ? `, from line ${row.line} (without the region lines)` : ""}`, `    before: ${row.before}`, `    after:  ${row.after}`);
@@ -113,8 +114,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error("node tests/checks/dist-same.ts <a build: dist/ or dist/_astro/> <another>");
     process.exit(2);
   }
-  let outcome;
-  try { outcome = report(compared(before, after)); } catch (error) { console.error(`dist-same: ${error.message}`); process.exit(2); }
-  console.log(outcome.lines.join("\n"));
-  process.exitCode = outcome.same ? 0 : 1;
+  let outcome: ReturnType<typeof report> | undefined;
+  try { outcome = report(compared(before, after)); } catch (error) { console.error(`dist-same: ${error instanceof Error ? error.message : String(error)}`); process.exit(2); }
+  if (outcome) {
+    console.log(outcome.lines.join("\n"));
+    process.exitCode = outcome.same ? 0 : 1;
+  }
 }

@@ -32,7 +32,7 @@ import { runWorker } from "./worker-source.ts";
 import { treeOf } from "../tree.ts";
 
 /** A line for the worker's context as strict code: an assignment to a name that is not declared throws */
-export const strictly = (code) => `"use strict"; ${code}`;
+export const strictly = (code: string) => `"use strict"; ${code}`;
 
 /** The site's root as these checks have it: the folder of what is served as it is, where models/ is. A worker whose
  * files a bundler links is told the root by the page with every load (T367.3: its own URL is under _astro/, and
@@ -41,7 +41,7 @@ export const strictly = (code) => `"use strict"; ${code}`;
  * models/) has nothing to be told: the same folder either way, so a check's URLs are the same in both. */
 export const siteRoot = (tree = treeOf()) => pathToFileURL(tree.served() + path.sep).href;
 
-export function workerHarness({ told = false, gpu = false, root = siteRoot() } = {}) {
+export function workerHarness({ told = false, gpu = false, root = siteRoot() }: { told?: boolean; gpu?: boolean | Record<string, unknown>; root?: string | null } = {}) {
   const SCALE = 100;  // the worker's milliseconds per real millisecond
   const MiB = 1024 * 1024, PART = 8 * MiB;
   const realNow = () => performance.now();
@@ -49,8 +49,8 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
   // setTimeout(30) one or two fired after 28.2 to 29.9 ms on the development machine. A hundred times as fast, that
   // millisecond is a tenth of the worker's second, and "given up after 30 seconds" was measured as 29.9 (T386: a
   // run of CI fell on it). A timer that comes early waits for the rest.
-  function timer(f, ms, args = [], again = false) {
-    const handle = { real: null, due: realNow() + ms };
+  function timer(f: (...args: any[]) => void, ms: number, args: any[] = [], again = false) {
+    const handle: { real: any; due: number } = { real: null, due: realNow() + ms };
     const fire = () => {
       const left = handle.due - realNow();
       if (left > 0) { handle.real = setTimeout(fire, Math.ceil(left)); return; }
@@ -60,21 +60,21 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
     handle.real = setTimeout(fire, ms);
     return handle;
   }
-  const clear = (handle) => clearTimeout(handle?.real ?? handle);
+  const clear = (handle: any) => clearTimeout(handle?.real ?? handle);
   // ms of the worker's clock (told: the clock is moved on by that much and a turn of the event loop goes by)
   let toldNow = 0;
-  const sleep = told ? (ms) => new Promise((resolve) => { toldNow += ms; setImmediate(resolve); })
-    : (ms) => new Promise((resolve) => timer(resolve, ms / SCALE));
+  const sleep = told ? (ms: number) => new Promise<void>((resolve) => { toldNow += ms; setImmediate(resolve); })
+    : (ms: number) => new Promise<void>((resolve) => timer(resolve, ms / SCALE));
 
   // the worker's clock and timers: a hundred times as fast, or (told) a clock that moves only when a sleep() moves it
   const clock = {
     now: told ? () => toldNow : () => realNow() * SCALE,
-    setTimeout: (f, ms = 0, ...args) => timer(f, ms / SCALE, args),
-    setInterval: (f, ms = 0, ...args) => timer(f, Math.max(ms / SCALE, 1), args, true),
+    setTimeout: (f: (...args: any[]) => void, ms = 0, ...args: any[]) => timer(f, ms / SCALE, args),
+    setInterval: (f: (...args: any[]) => void, ms = 0, ...args: any[]) => timer(f, Math.max(ms / SCALE, 1), args, true),
   };
 
   // the bytes of a made-up file at [from, to): the same at every offset, whichever request brings them
-  function bytesOf(from, to) {
+  function bytesOf(from: number, to: number) {
     const bytes = new Uint8Array(to - from);
     for (let i = 0; i < bytes.length; i++) bytes[i] = Math.imul(from + i, 2654435761) >>> 24;
     return bytes;
@@ -109,7 +109,7 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
 
   // worker.js and its modules (T350: tests/worker/worker-source.ts makes scripts of them) in a vm context whose global is its
   // self, as in a worker
-  const messages = [];
+  const messages: any[] = [];
   // gpu: a WebGPU that gives no adapter (the worker asks for one as it begins: runtime.js's gpuAdapter is the check's to set),
   // or (T380.2) the check's own navigator.gpu
   const navigatorStandIn = { deviceMemory: 8, ...(gpu && { gpu: typeof gpu === "object" ? gpu : { requestAdapter: async () => null } }) };
@@ -126,31 +126,31 @@ export function workerHarness({ told = false, gpu = false, root = siteRoot() } =
       }
     },
     navigator: navigatorStandIn, location: { search: "" }, crossOriginIsolated: false,
-    fetch: fetchStandIn, postMessage: (message) => messages.push(message),
+    fetch: fetchStandIn, postMessage: (message: any) => messages.push(message),
   });
   context.self = context;
   runWorker(context);
-  const run = (code) => vm.runInContext(strictly(code), context);
+  const run = (code: string) => vm.runInContext(strictly(code), context);
   // (the site's root as the page says it with a load: request.js's)
   context.rootOfTheSite = root;
   // (root: null says nothing: the check's own first message is then the page's first, which the page's switches are read from)
   if (root !== null) run("loadAsked({ root: rootOfTheSite })");
 
   // the error a promise rejects with, and when (on the worker's clock); undefined when it resolved
-  async function failure(promise) {
+  async function failure(promise: Promise<unknown>) {
     try {
       await promise;
       return undefined;
     } catch (error) {
-      return { error, at: clock.now() };
+      return { error: error as any, at: clock.now() };
     }
   }
-  const fresh = (routing) => {
+  const fresh = (routing: (...args: any[]) => any) => {
     requests.length = 0;
     messages.length = 0;
     answers(routing);
   };
-  const partOf = (url) => Number(/\.(\d{3})$/.exec(url)?.[1]);
+  const partOf = (url: string) => Number(/\.(\d{3})$/.exec(url)?.[1]);
 
   return { SCALE, MiB, PART, realNow, sleep, clock, bytesOf, abortError, body, requests, messages, fetchStandIn, navigatorStandIn, context, run, failure, fresh, partOf };
 }

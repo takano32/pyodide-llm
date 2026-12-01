@@ -29,17 +29,17 @@ const work = scratch("names-follow-");
 // the site built into a folder of work's, with the script of the file touched (none: as it is); its _astro/ files by name.
 // (A script is known by its chunk's name, what is before the hash, and its side: two are called gpu, the model's GPU worker
 // and /benchmark/'s, whose name carries "benchmark-" before it: astro.config.mjs)
-async function built(folder, touched) {
+async function built(folder: string, touched: string | null): Promise<Map<string, string>> {
   const benchmark = touched?.startsWith("benchmark-"), name = touched?.replace(/^benchmark-/, "").replace(/\.[^.]+\.js$/, "");
-  const touch = { name: "names-follow", renderChunk: (code, chunk) => (touched && chunk.name === name && Boolean(chunk.facadeModuleId?.includes("/runtime/benchmark/")) === benchmark
+  const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (touched && chunk.name === name && Boolean(chunk.facadeModuleId?.includes("/runtime/benchmark/")) === benchmark
     ? `${code}\nglobalThis.touched = "T438";\n` : null) };
   const outDir = path.join(work, folder);
   await build({ root, outDir, logLevel: "error", vite: { plugins: [touch], worker: { plugins: () => [touch] } } });
   const at = path.join(outDir, "_astro");
-  return new Map(fs.readdirSync(at).sort().map((name) => [name, fs.readFileSync(path.join(at, name), "latin1")]));
+  return new Map((fs.readdirSync(at) as string[]).sort().map((name: string) => [name, fs.readFileSync(path.join(at, name), "latin1")]));
 }
 // (a file's name without its hash)
-const chunkOf = (file) => file.replace(/\.[^.]+\.[a-z]+$/, "");
+const chunkOf = (file: string) => file.replace(/\.[^.]+\.[a-z]+$/, "");
 
 const base = await built("base", null);
 const scripts = [...base.keys()].filter((name) => name.endsWith(".js"));
@@ -53,10 +53,13 @@ for (const [n, file] of named.entries()) {
   // (--broken: the first namer of the touched file has the name it had, as a bundler that hashed it without its names
   // would leave it)
   if (broken && n === 0) {
-    const namer = [...base].find(([other, text]) => other !== file && text.includes(file))[0];
+    const namerEntry = [...base].find(([other, text]) => other !== file && text.includes(file));
+    if (!namerEntry) throw new Error(`--broken: no namer of ${file}`);
+    const [namer] = namerEntry;
     const moved = [...now.keys()].find((name) => !base.has(name) && name.startsWith(namer.replace(/\.[^.]+\.js$/, ".")));
-    assert.ok(moved, `--broken: ${namer} kept its name, and nothing is broken`);
-    now.set(namer, now.get(moved));
+    if (!moved) throw new Error(`--broken: ${namer} kept its name, and nothing is broken`);
+    const movedText = now.get(moved);
+    if (movedText !== undefined) now.set(namer, movedText);
     now.delete(moved);
   }
   const gone = [...base.keys()].filter((name) => !now.has(name));

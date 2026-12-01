@@ -16,24 +16,23 @@
 // probe branch asked Chromium and Firefox), and the queue of a real line (a version asked for while the model's parts
 // fill it: tests/slow-check.ts, slow.yml, sees a line with a queue, by its own proxy).
 import assert from "node:assert/strict";
-import { getEventListeners } from "node:events";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import { cacheStorage } from "../fakes/cache.ts";
 import { runtimeUrl } from "../tree.ts";
-const forward = await import(runtimeUrl("forward.js"));
 import { workerHarness, siteRoot } from "./worker-harness.ts";
+const { getEventListeners } = createRequire(import.meta.url)("node:events");
 
 // the made-up network, clock, messages and context (tests/worker/worker-harness.ts, T357: the conversion's fetch list uses them too)
-const { SCALE, MiB, PART, realNow, sleep, clock, bytesOf, body, requests, messages, fetchStandIn, navigatorStandIn, context, run, failure, fresh, partOf } = workerHarness();
-const at = runtimeUrl("worker.js");
+const { SCALE, MiB, PART, realNow, sleep, clock, bytesOf, body, requests, messages, fetchStandIn, context, run, failure, fresh, partOf } = workerHarness();
 // a check that waits for ever (a fix undone: the version asked for ever) fails rather than hangs
-setTimeout(() => {
+(setTimeout(() => {
   console.error("worker-check: still waiting after 180 s");
   process.exit(1);
-}, 180000).unref();
+}, 180000) as any).unref?.();
 const quiet = run("QUIET_SECONDS");
 let passed = 0;
-const ok = (line) => {
+const ok = (line: string) => {
   passed++;
   console.log(`ok: ${line}`);
 };
@@ -41,12 +40,12 @@ const ok = (line) => {
 // ---- download(): the parts of this site's models (T97, T129 (3) and (4))
 {
   const model = { checkpoint: "m", bytes: 2 * PART + 1000 };
-  const whole = (part) => [part * PART, Math.min(model.bytes, (part + 1) * PART)];
+  const whole = (part: number): [number, number] => [part * PART, Math.min(model.bytes, (part + 1) * PART)];
   const written = () => {
     const into = new Uint8Array(model.bytes);
-    return { into, write: (offset, chunk) => into.set(chunk, offset) };
+    return { into, write: (offset: number, chunk: Uint8Array) => into.set(chunk, offset) };
   };
-  const plain = (url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal }), { status: 200 });
+  const plain = (url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal }), { status: 200 });
   const download = (signal = new AbortController().signal) => context.download(model, signal, 1);
 
   // all parts come: the bytes are the file's, and the header is its first 28
@@ -60,13 +59,13 @@ const ok = (line) => {
   }
 
   // (4) a part the server failed (5xx) is fetched again, and one it refused (404) is not
-  for (const [status, times, final] of [[503, 1, false], [500, 2, false], [408, 1, false], [404, 1, true], [403, 1, true]]) {
-    fresh((url, init, n) => (partOf(url) === 1 && n < times ? new Response("", { status }) : plain(url, init)));
+  for (const [status, times, final] of [[503, 1, false], [500, 2, false], [408, 1, false], [404, 1, true], [403, 1, true]] as [number, number, boolean][]) {
+    fresh((url: string, init: any, n: number) => (partOf(url) === 1 && n < times ? new Response("", { status }) : plain(url, init)));
     const source = download(), { into, write } = written();
     const failed = await failure(source.into(write));
     const tries = requests.filter((r) => partOf(r.url) === 1).length;
     if (final) {
-      assert.ok(failed, `a part answered ${status} was taken as a success`);
+      if (!failed) throw new Error(`a part answered ${status} was taken as a success`);
       assert.match(failed.error.message, new RegExp(`part 1 of m: ${status}`));
       assert.equal(tries, 1, `a part answered ${status} was fetched ${tries} times: the answer is the same the next time`);
     } else {
@@ -78,14 +77,14 @@ const ok = (line) => {
   ok("a part the server failed (5xx, 408) is fetched again, one it refused (4xx) once");
 
   // (4) three failures: the error says which part
-  fresh((url, init) => (partOf(url) === 2 ? new Response("", { status: 502 }) : plain(url, init)));
+  fresh((url: string, init: any) => (partOf(url) === 2 ? new Response("", { status: 502 }) : plain(url, init)));
   {
     const failed = await failure(download().into(written().write));
     assert.match(failed?.error.message ?? "", /Part 2 of m failed three times: .*502/);
     assert.equal(requests.filter((r) => partOf(r.url) === 2).length, 3);
   }
   // a body that breaks three times: the browser's words, and which part
-  fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, breakAt: partOf(url) === 0 ? 3 * MiB : undefined }), { status: 200 }));
+  fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, breakAt: partOf(url) === 0 ? 3 * MiB : undefined }), { status: 200 }));
   {
     const failed = await failure(download().into(written().write));
     assert.match(failed?.error.message ?? "", /Part 0 of m failed three times: Error in input stream/);
@@ -93,7 +92,7 @@ const ok = (line) => {
   ok("the third failure of a part says which part");
 
   // (4) a body that breaks once: fetched again, the bytes are right, and the progress never goes back
-  fresh((url, init, n) => new Response(body(...whole(partOf(url)), {
+  fresh((url: string, init: any, n: number) => new Response(body(...whole(partOf(url)), {
     signal: init.signal, delay: partOf(url) === 1 ? 0 : 50, breakAt: partOf(url) === 1 && n === 0 ? PART + 5 * MiB : undefined,
   }), { status: 200 }));
   {
@@ -111,34 +110,34 @@ const ok = (line) => {
   // aborted (before, they fetched the rest of the model until the next load)
   {
     const many = { checkpoint: "m", bytes: 12 * PART };
-    fresh((url, init) => {
+    fresh((url: string, init: any) => {
       const part = partOf(url);
       return part === 3 ? new Response("", { status: 404 })
         : new Response(body(part * PART, (part + 1) * PART, { signal: init.signal, delay: 100 }), { status: 200 });
     });
     const source = context.download(many, new AbortController().signal, 1);
     const failed = await failure(source.into(() => {}));
-    assert.ok(failed);
+    if (!failed) throw new Error("expected failure");
     await sleep(3000);  // what would have come meanwhile
     const later = requests.filter((r) => r.at > failed.at);
     assert.deepEqual(later.map((r) => partOf(r.url)), [], "parts were fetched after one had failed for good");
     const flying = requests.filter((r) => partOf(r.url) !== 3);
-    assert.ok(flying.length >= 7 && flying.every((r) => r.signal.aborted), "the parts in flight were not aborted");
+    assert.ok(flying.length >= 7 && flying.every((r) => r.signal?.aborted), "the parts in flight were not aborted");
     assert.equal(Math.max(...requests.map((r) => partOf(r.url))), 7, "a part past the first eight was asked for");
   }
   ok("a part that failed for good stops the other connections");
 
   // (3) a write the memory refused is not fetched again, and stops the rest; the body that was being read is let go of
   {
-    const letGo = [];
-    fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 20, cancelled: () => letGo.push(partOf(url)) }), { status: 200 }));
+    const letGo: number[] = [];
+    fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 20, cancelled: () => letGo.push(partOf(url)) }), { status: 200 }));
     const source = download();
-    const failed = await failure(source.into((offset) => {
+    const failed = await failure(source.into((offset: number) => {
       if (offset >= PART) throw new RangeError("Invalid typed array length: 4188160");
     }));
     assert.equal(failed?.error.name, "RangeError");
     assert.deepEqual(requests.map((r) => partOf(r.url)).sort(), [0, 1, 2], "a write the memory refused was fetched again");
-    assert.ok(requests.every((r) => r.signal.aborted || partOf(r.url) === 0));
+    assert.ok(requests.every((r) => r.signal?.aborted || partOf(r.url) === 0));
     assert.ok(letGo.length >= 1, "the body of the part that failed was left open");
   }
   ok("a write the memory refused is not fetched again");
@@ -147,17 +146,18 @@ const ok = (line) => {
   // this is the usual order) and that the memory then refuses: the rest of the model is not fetched either
   {
     const many = { checkpoint: "m", bytes: 12 * PART };
-    fresh((url, init) => new Response(body(partOf(url) * PART, (partOf(url) + 1) * PART, { signal: init.signal, delay: 100 }), { status: 200 }));
+    fresh((url: string, init: any) => new Response(body(partOf(url) * PART, (partOf(url) + 1) * PART, { signal: init.signal, delay: 100 }), { status: 200 }));
     const source = context.download(many, new AbortController().signal, 1);
     await sleep(500);  // chunks are queued meanwhile
     let writes = 0;  // (only the first write fails: what comes after it would stop the download by itself)
     const failed = await failure(source.into(() => {
       if (writes++ === 0) throw new RangeError("Invalid typed array length: 4188160");
     }));
-    assert.equal(failed?.error.name, "RangeError");
+    if (!failed) throw new Error("expected failure");
+    assert.equal(failed.error.name, "RangeError");
     await sleep(3000);
     assert.deepEqual(requests.filter((r) => r.at > failed.at).map((r) => partOf(r.url)), [], "parts were fetched after the queued chunks were refused");
-    assert.ok(requests.every((r) => r.signal.aborted), "the parts in flight were not aborted");
+    assert.ok(requests.every((r) => r.signal?.aborted), "the parts in flight were not aborted");
   }
   ok("queued chunks that the memory refuses stop the download");
 
@@ -181,7 +181,7 @@ const ok = (line) => {
     await source.into(written().write);
     assert.equal(getEventListeners(load.signal, "abort").length, 0, "a download that ended kept a listener on the load's signal");
   }
-  fresh((url, init) => (partOf(url) === 1 ? new Response("", { status: 404 }) : plain(url, init)));
+  fresh((url: string, init: any) => (partOf(url) === 1 ? new Response("", { status: 404 }) : plain(url, init)));
   {
     const load = new AbortController();
     assert.ok(await failure(download(load.signal).into(written().write)));
@@ -190,17 +190,17 @@ const ok = (line) => {
   ok("a download lets go of the load's signal");
 
   // (3) the load stops the download where it failed without it (weightsBuffer() said no)
-  fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
+  fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
   {
     const source = download();
     await sleep(100);
     source.stop(new Error("no memory for this model"));
-    assert.ok(requests.length === 3 && requests.every((r) => r.signal.aborted));
+    assert.ok(requests.length === 3 && requests.every((r) => r.signal?.aborted));
     const failed = await failure(source.into(() => {}));
     assert.ok(failed);
   }
   // and a cancelled load stops it too, without a word more
-  fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
+  fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
   {
     const load = new AbortController(), source = download(load.signal);
     await sleep(100);
@@ -222,15 +222,15 @@ const ok = (line) => {
       await sleep(2000);  // the copies go in as the parts stream, and a little after
       return [...kept].map(([key, bytes]) => [partOf(key.split("?")[0]), bytes.length]).sort();
     };
-    const keyOf = (part) => `${new URL(`models/m.${String(part).padStart(3, "0")}`, siteRoot()).href}?bytes=${model.bytes}`;
-    const expectKept = async (parts, what) => {
+    const keyOf = (part: number) => `${new URL(`models/m.${String(part).padStart(3, "0")}`, siteRoot()).href}?bytes=${model.bytes}`;
+    const expectKept = async (parts: number[], what: string) => {
       assert.deepEqual(await partsKept(), parts.map((part) => [part, whole(part)[1] - whole(part)[0]]), what);
       for (const part of parts) assert.deepEqual(kept.get(keyOf(part)), bytesOf(...whole(part)), `${what}: the copy of part ${part} is not the file's`);
     };
     try {
       // a part whose body broke once comes again, and one whole copy is kept
       kept.clear();
-      fresh((url, init, n) => new Response(body(...whole(partOf(url)), { signal: init.signal, breakAt: partOf(url) === 1 && n === 0 ? PART + 5 * MiB : undefined }), { status: 200 }));
+      fresh((url: string, init: any, n: number) => new Response(body(...whole(partOf(url)), { signal: init.signal, breakAt: partOf(url) === 1 && n === 0 ? PART + 5 * MiB : undefined }), { status: 200 }));
       {
         const { into, write } = written();
         await download().into(write);
@@ -240,7 +240,7 @@ const ok = (line) => {
       // a part whose body ends short without an error is no whole: not kept, fetched again
       kept.clear();
       stored.length = 0;
-      fresh((url, init, n) => {
+      fresh((url: string, init: any, n: number) => {
         const [from, to] = whole(partOf(url));
         return new Response(body(from, partOf(url) === 1 && n === 0 ? from + 3 * MiB : to, { signal: init.signal }), { status: 200 });
       });
@@ -268,7 +268,7 @@ const ok = (line) => {
       }
       // a load cancelled, or a write refused, while parts stream: no part that did not come whole is kept
       kept.clear();
-      fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
+      fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 200 }), { status: 200 }));
       {
         const load = new AbortController(), source = download(load.signal);
         await sleep(300);
@@ -277,9 +277,9 @@ const ok = (line) => {
         assert.deepEqual(await partsKept(), [], "a cancelled load kept parts that did not come whole");
       }
       kept.clear();
-      fresh((url, init) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 20 }), { status: 200 }));
+      fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, delay: 20 }), { status: 200 }));
       {
-        const failed = await failure(download().into((offset) => {
+        const failed = await failure(download().into((offset: number) => {
           if (offset >= PART) throw new RangeError("Invalid typed array length: 4188160");
         }));
         assert.equal(failed?.error.name, "RangeError");
@@ -296,8 +296,10 @@ const ok = (line) => {
 {
   const HF = "https://huggingface.co/owner/repo/resolve/0123456789abcdef0123456789abcdef01234567/model.safetensors";
   let size = 3 * PART + 12345;
-  const ranged = (init, { delay = 0 } = {}) => {
-    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range);
+  const ranged = (init: any, { delay = 0 } = {}) => {
+    const match = /bytes=(\d+)-(\d+)/.exec(init.headers.Range);
+    if (!match) throw new Error("no Range");
+    const [, from, to] = match;
     const end = Math.min(size, Number(to) + 1);
     return new Response(body(Number(from), end, { signal: init.signal, delay }),
       { status: 206, headers: { "Content-Range": `bytes ${from}-${end - 1}/${size}` } });
@@ -305,10 +307,10 @@ const ok = (line) => {
   const fed = () => {
     const into = new Uint8Array(size);
     let at = 0;
-    return { into, feed: (bytes) => { into.set(bytes, at); at += bytes.length; }, at: () => at };
+    return { into, feed: (bytes: Uint8Array) => { into.set(bytes, at); at += bytes.length; }, at: () => at };
   };
 
-  fresh((url, init) => ranged(init));
+  fresh((_url: string, init: any) => ranged(init));
   {
     const { into, feed, at } = fed(), load = new AbortController();
     await context.inOrder(HF, 0, size, feed, load.signal);
@@ -322,34 +324,34 @@ const ok = (line) => {
   // room are woken: nothing is fetched afterwards (a file of about twenty parts, whose bodies are made as they are read)
   size = 40 * PART;
   for (const [name, routing, feeding] of [
-    ["a range answered 404", (url, init) => (/bytes=(\d+)/.exec(init.headers.Range)[1] === String(PART) ? new Response("", { status: 404 }) : ranged(init, { delay: 100 })), undefined],
-    ["a feed the converter refused", (url, init) => ranged(init, { delay: 20 }), (bytes, n) => { if (n === 2) throw new Error("not a safetensors file"); }],
-  ]) {
+    ["a range answered 404", (_url: string, init: any) => (/bytes=(\d+)/.exec(init.headers.Range)?.[1] === String(PART) ? new Response("", { status: 404 }) : ranged(init, { delay: 100 })), undefined],
+    ["a feed the converter refused", (_url: string, init: any) => ranged(init, { delay: 20 }), (_bytes: Uint8Array, n: number) => { if (n === 2) throw new Error("not a safetensors file"); }],
+  ] as [string, (...args: any[]) => any, ((bytes: Uint8Array, n: number) => void) | undefined][]) {
     fresh(routing);
     let n = 0;
     const load = new AbortController();
-    const failed = await failure(context.inOrder(HF, 0, size, (bytes) => feeding?.(bytes, n++), load.signal));
-    assert.ok(failed, `${name}: inOrder() did not fail`);
+    const failed = await failure(context.inOrder(HF, 0, size, (bytes: Uint8Array) => feeding?.(bytes, n++), load.signal));
+    if (!failed) throw new Error(`${name}: inOrder() did not fail`);
     assert.equal(getEventListeners(load.signal, "abort").length, 0, `${name}: a call that failed kept a listener on the load's signal`);
     await sleep(3000);
     assert.deepEqual(requests.filter((r) => r.at > failed.at).map((r) => r.range), [], `${name}: ranges were fetched afterwards`);
-    assert.ok(requests.every((r) => r.signal.aborted || r.range.startsWith(`bytes=${PART}-`)), `${name}: ranges in flight were not aborted`);
+    assert.ok(requests.every((r) => r.signal?.aborted || r.range?.startsWith(`bytes=${PART}-`)), `${name}: ranges in flight were not aborted`);
   }
   ok("a range that failed for good, or a feed refused, stops the other connections");
 
   // (5) 429 is refused at once in its own words, 408 and 5xx are asked again
   for (const [status, times, words] of [[429, 1, /fewer requests for a while.*owner\/repo/], [401, 1, /no public repository/],
-    [408, 3, /answered 408/], [503, 3, /answered 503/]]) {
+    [408, 3, /answered 408/], [503, 3, /answered 503/]] as [number, number, RegExp][]) {
     fresh(() => new Response("", { status }));
     const failed = await failure(context.fetchRange(HF, 0, 100, new AbortController().signal));
     assert.match(failed?.error.message ?? "", words, `${status}: ${failed?.error.message}`);
     assert.equal(requests.length, times, `${status} was asked ${requests.length} times, not ${times}`);
   }
-  fresh((url, init, n) => (n === 0 ? new Response("", { status: 408 }) : ranged(init)));
+  fresh((_url: string, init: any, n: number) => (n === 0 ? new Response("", { status: 408 }) : ranged(init)));
   assert.deepEqual(new Uint8Array((await context.fetchRange(HF, 0, 100, new AbortController().signal)).bytes), bytesOf(0, 100));
   // (T380.1) a line that dropped is no refusal: nothing says that another try is answered the same, so it is tried
   // again, three times in all, and what is thrown at the end is the browser's own error
-  fresh((url, init, n) => {
+  fresh((_url: string, init: any, n: number) => {
     if (n === 0) throw new TypeError("Failed to fetch");
     return ranged(init);
   });
@@ -366,7 +368,7 @@ const ok = (line) => {
   size = 3 * PART + 12345;
   for (const [begin, end] of [[0, 100], [2 * MiB, 8 * MiB], [5, 6], [size - 7, size], [size - 7, size + 100]]) {
     let read = 0;
-    fresh((url, init) => {
+    fresh((_url: string, init: any) => {
       const whole = body(0, size, { signal: init.signal }), reader = whole.getReader();
       const counted = new ReadableStream({
         async pull(controller) {
@@ -391,7 +393,7 @@ const ok = (line) => {
 
 // ---- watchArrivals() (T118, T129 (6))
 {
-  fresh((url, init) => new Response(body(0, 3 * MiB, { signal: init.signal, delay: 1000 }), { status: 200 }));
+  fresh((_url: string, init: any) => new Response(body(0, 3 * MiB, { signal: init.signal, delay: 1000 }), { status: 200 }));
   const plain = context.fetch;
   const watch = run("watchArrivals()");
   assert.notEqual(context.fetch, plain);
@@ -431,15 +433,15 @@ const ok = (line) => {
       throw new TypeError("no TransformStream here");
     }
   }], ["Response", class extends Response {
-    constructor(content, init) {
+    constructor(content: BodyInit | null, init?: ResponseInit) {
       if (content instanceof ReadableStream) throw new TypeError("no Response of a stream here");
       super(content, init);
     }
-  }]]) {
+  }]] as [string, any][]) {
     const made = context[name];
     context[name] = stand;
     try {
-      fresh((url, init) => new Response(body(0, MiB, { signal: init.signal }), { status: 200 }));
+      fresh((_url: string, init: any) => new Response(body(0, MiB, { signal: init.signal }), { status: 200 }));
       const watch = run("watchArrivals()");
       const res = await context.fetch("https://cdn.jsdelivr.net/pyodide/v1.0.0/full/python_stdlib.zip");
       assert.deepEqual(new Uint8Array(await res.arrayBuffer()), bytesOf(0, MiB), name);
@@ -454,13 +456,13 @@ const ok = (line) => {
 
 // ---- the version of Pyodide and its steps (T118, T129 (1) and (2))
 {
-  const JSDELIVR = "https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest";
   // (1) data.jsdelivr.com that never answers: given up after QUIET_SECONDS, as a step of Pyodide's
   fresh(() => "hang");
   {
     const began = clock.now();
     const failed = await failure(Promise.race([context.resolvePyodideVersion(""),
       sleep(120000).then(() => { throw new Error("still waiting for the version after 120 s"); })]));
+    if (!failed) throw new Error("expected failure");
     assert.equal(failed.error.kind, "runtime", "the page would not try again without the service worker");
     assert.match(failed.error.message, /did not answer in 30 seconds/);
     assert.ok(failed.at - began >= quiet * 1000 && failed.at - began < (quiet + 10) * 1000,
@@ -471,7 +473,8 @@ const ok = (line) => {
   {
     const began = clock.now();
     const failed = await failure(context.resolvePyodideVersion(""));
-    assert.equal(failed?.error.message, "Failed to fetch");
+    if (!failed) throw new Error("expected failure");
+    assert.equal(failed.error.message, "Failed to fetch");
     assert.ok(failed.error.kind !== "runtime" && failed.at - began < 1000);
   }
   fresh(() => new Response(JSON.stringify({ version: "314.0.7" }), { status: 200 }));
@@ -490,12 +493,12 @@ const ok = (line) => {
   const base = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
   const wheel = "numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl";
   const lock = new Response(JSON.stringify({ packages: { numpy: { file_name: wheel } } }), { status: 200 });
-  const asked = [];
-  const steps = ({ lockAnswer = () => lock.clone(), wheelDelay = 500, stall = false } = {}) => {
-    fresh((url, init) => (url === `${base}pyodide-lock.json` ? lockAnswer()
+  const asked: { checkIntegrity?: boolean }[] = [];
+  const steps = ({ lockAnswer = () => lock.clone(), wheelDelay = 500, stall = false }: { lockAnswer?: () => Response; wheelDelay?: number; stall?: boolean } = {}) => {
+    fresh((url: string, init: any) => (url === `${base}pyodide-lock.json` ? lockAnswer()
       : url === base + wheel ? new Response(body(0, 2 * MiB, { signal: init.signal, delay: wheelDelay, stall }), { status: 200 })
       : new Response("", { status: 404 })));
-    const loadPackage = async (names, options = {}) => {
+    const loadPackage = async (_names: any, options: { checkIntegrity?: boolean } = {}) => {
       asked.push(options);
       if (options.checkIntegrity !== false) {
         // what an integrity fetch shows the page while the wheel comes: nothing, then one arrival at its end
@@ -507,7 +510,7 @@ const ok = (line) => {
     return run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: async () => ({ loadPackage, version: "314.0.7" }) }));
   };
   for (const [name, answers] of [["read ahead", {}], ["no lock", { lockAnswer: () => new Response("", { status: 404 }) }],
-    ["a lock of another shape", { lockAnswer: () => new Response("{}", { status: 200 }) }]]) {
+    ["a lock of another shape", { lockAnswer: () => new Response("{}", { status: 200 }) }]] as [string, { lockAnswer?: () => Response }][]) {
     // a slow line: the wheel's two chunks come 20 s apart (40 s in all, past QUIET_SECONDS); NumPy is waited for
     asked.length = 0;
     const slow = await failure(steps({ ...answers, wheelDelay: 20000 }));
@@ -516,7 +519,8 @@ const ok = (line) => {
     // a wheel that stops: given up after QUIET_SECONDS of nothing, as a step of Pyodide's
     const began = clock.now();
     const failed = await failure(steps({ ...answers, stall: true }));
-    assert.match(failed?.error.message ?? "", /"NumPy" got nothing from the network for 30 seconds/, name);
+    if (!failed) throw new Error(`${name}: expected failure`);
+    assert.match(failed.error.message ?? "", /"NumPy" got nothing from the network for 30 seconds/, name);
     assert.equal(failed.error.kind, "runtime");
     assert.ok(failed.at - began < (2 * quiet + 20) * 1000, `${name}: a stopped NumPy was given up after ${(failed.at - began) / 1000} s`);
   }
@@ -526,7 +530,7 @@ const ok = (line) => {
   // keep the step alive instead of tripping the quiet timer.
   {
     let asmFetched = false;
-    fresh((url, init) => (url === `${base}pyodide.asm.mjs` ? (asmFetched = true, new Response(body(0, 2 * MiB, { signal: init.signal, delay: 20000 }), { status: 200 }))
+    fresh((url: string, init: any) => (url === `${base}pyodide.asm.mjs` ? (asmFetched = true, new Response(body(0, 2 * MiB, { signal: init.signal, delay: 20000 }), { status: 200 }))
       : new Response("", { status: 404 })));
     const slowAsm = await failure(run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: async () => ({ loadPackage: async () => {}, version: "314.0.7" }) })));
     assert.equal(slowAsm, undefined, `T695: slow pyodide.asm.mjs was given up: ${slowAsm?.error.message}`);
@@ -541,11 +545,11 @@ const ok = (line) => {
   // after the last of them. Where neither comes, they are given up at 30 s (above, and the version's "hang" in (1)).
   {
     const slowModel = { checkpoint: "m", bytes: PART };  // 8 chunks, one every 5 s: the last byte at 40 s
-    const streaming = (url, init) => (url.endsWith("/models/m.000") ? new Response(body(0, PART, { signal: init.signal, delay: 5000 }), { status: 200 }) : "hang");
+    const streaming = (url: string, init: any) => (url.endsWith("/models/m.000") ? new Response(body(0, PART, { signal: init.signal, delay: 5000 }), { status: 200 }) : "hang");
     for (const [name, wait, why] of [
       ["the version", () => context.resolvePyodideVersion(""), /did not answer in 30 seconds/],
       ["the loader", () => run("pyodideSteps")("314.0.7", () => new Promise(() => {})), /"the loader" got nothing from the network for 30 seconds/],
-    ]) {
+    ] as [string, () => Promise<unknown>, RegExp][]) {
       fresh(streaming);
       const load = new AbortController();
       context.download(slowModel, load.signal, 1);
@@ -555,20 +559,22 @@ const ok = (line) => {
       const began = clock.now();
       const failed = await failure(wait());
       load.abort();
-      assert.match(failed?.error.message ?? "", why, name);
+      if (!failed) throw new Error(`${name}: expected failure`);
+      assert.match(failed.error.message ?? "", why, name);
       assert.equal(failed.error.kind, "runtime", name);
       const after = (failed.at - began) / 1000;
       assert.ok(after >= 40 + quiet && after < 40 + quiet + 10, `${name} was given up after ${after} s: 30 s after the model's last byte (at 40 s) is the time`);
     }
     // where the model's part brings nothing either (it stops before its first chunk), the loader is given up at 30 s
-    fresh((url, init) => (url.endsWith("/models/m.000") ? new Response(body(0, PART, { signal: init.signal, delay: 5000, stall: true }), { status: 200 }) : "hang"));
+    fresh((url: string, init: any) => (url.endsWith("/models/m.000") ? new Response(body(0, PART, { signal: init.signal, delay: 5000, stall: true }), { status: 200 }) : "hang"));
     const load = new AbortController();
     context.download(slowModel, load.signal, 1);
     await new Promise((resolve) => setImmediate(resolve));
     const began = clock.now();
     const failed = await failure(run("pyodideSteps")("314.0.7", () => new Promise(() => {})));
     load.abort();
-    assert.match(failed?.error.message ?? "", /"the loader" got nothing from the network for 30 seconds/);
+    if (!failed) throw new Error("expected failure");
+    assert.match(failed.error.message ?? "", /"the loader" got nothing from the network for 30 seconds/);
     const after = (failed.at - began) / 1000;
     assert.ok(after >= quiet && after < quiet + 10, `the loader beside a model that stopped was given up after ${after} s`);
   }
@@ -581,14 +587,16 @@ const ok = (line) => {
   {
     fresh(() => new Response("", { status: 404 }));
     const notFetched = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module: https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.mjs"));
-    for (const [name, importer] of [["the loader", notFetched], ["the runtime", async () => ({ loadPyodide: notFetched })]]) {
+    for (const [name, importer] of [["the loader", notFetched], ["the runtime", async () => ({ loadPyodide: notFetched })]] as [string, () => Promise<unknown>][]) {
       const failed = await failure(run("pyodideSteps")("314.0.7", importer));
-      assert.equal(failed?.error.kind, "runtime", `${name}: an import that did not come is no fallback: ${failed?.error}`);
+      if (!failed) throw new Error(`${name}: expected failure`);
+      assert.equal(failed.error.kind, "runtime", `${name}: an import that did not come is no fallback: ${failed.error}`);
       assert.match(failed.error.message, new RegExp(`^Pyodide 314\\.0\\.7: "${name}" stopped \\(TypeError: Failed to fetch dynamically imported module.*\\): a module of its own may not have arrived$`));  // (tests/slow-check.ts reads this sentence on the page's console)
       assert.equal(failed.error.cause?.name, "TypeError", `${name}: what was caught is not kept as the cause`);
     }
     const numpy = await failure(run("pyodideSteps")("314.0.7", async () => ({ loadPyodide: async () => ({ loadPackage: notFetched, version: "314.0.7" }) })));
-    assert.equal(numpy?.error.name, "TypeError", `NumPy's step: ${numpy?.error}`);
+    if (!numpy) throw new Error("expected numpy failure");
+    assert.equal(numpy.error.name, "TypeError", `NumPy's step: ${numpy.error}`);
     assert.equal(numpy.error.kind, undefined);
     assert.equal(context.fetch, fetchStandIn, "the steps left the counting fetch behind");
   }
@@ -600,12 +608,12 @@ const ok = (line) => {
   // does (a Failure of the kind "runtime", the same words), and nothing is said in the console meanwhile.
   {
     fresh(() => new Response("", { status: 404 }));
-    const calls = [], warned = [], said = [];
+    const calls: any[] = [], warned: string[] = [], said: any[] = [];
     const warn = context.console.warn, post = context.postMessage;
-    context.console.warn = (...told) => warned.push(told.join(" "));
-    context.postMessage = (message) => said.push(message);
-    const pyodide = (loadPackage) => ({
-      version: "314.0.7", loadPackage: (...given) => { calls.push(given); return loadPackage(); },
+    context.console.warn = (...told: unknown[]) => warned.push(told.join(" "));
+    context.postMessage = (message: unknown) => said.push(message);
+    const pyodide = (loadPackage: () => Promise<unknown>) => ({
+      version: "314.0.7", loadPackage: (...given: unknown[]) => { calls.push(given); return loadPackage(); },
     });
     assert.equal(await context.templatePackage(pyodide(async () => {})), undefined);
     assert.equal(calls.length, 1);
@@ -625,7 +633,8 @@ const ok = (line) => {
     // one that never comes is given up after the quiet spell as NumPy is, not waited for
     const began = clock.now();
     const stopped = await failure(context.templatePackage(pyodide(() => new Promise(() => {}))));
-    assert.equal(stopped?.error.message, 'Pyodide 314.0.7: "jinja2" got nothing from the network for 30 seconds');
+    if (!stopped) throw new Error("expected stopped");
+    assert.equal(stopped.error.message, 'Pyodide 314.0.7: "jinja2" got nothing from the network for 30 seconds');
     assert.equal(stopped.error.kind, "runtime");
     assert.ok(stopped.at - began >= quiet * 1000 && stopped.at - began < (quiet + 10) * 1000,
       `jinja2 was given up after ${(stopped.at - began) / 1000} s`);
