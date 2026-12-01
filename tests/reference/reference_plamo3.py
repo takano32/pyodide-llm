@@ -325,8 +325,8 @@ def real(directory, positions, name, with_faults):
     checkpoint = np.memmap(path, dtype=np.uint8, mode="r")
     own = read.startswith("its own")
 
-    def make(**other):
-        llama = Llama(checkpoint, conversion.tokenizer, kernels=None, **{**options, **other})
+    def make(_checkpoint=checkpoint, **other):
+        llama = Llama(_checkpoint, conversion.tokenizer, kernels=None, **{**options, **other})
         # (what it was made with: the faults of RoPE make its tables again of these)
         llama.given = {**options, **other}
         return llama

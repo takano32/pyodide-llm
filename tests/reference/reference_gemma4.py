@@ -345,8 +345,8 @@ def real(directory, positions, name, with_faults):
     specials = sorted(set(options.get("specials", [])) | set(SPECIALS), key=lambda token: (-len(token), token))
     checkpoint = np.memmap(path, dtype=np.uint8, mode="r")
 
-    def make(**other):
-        llama = Llama(checkpoint, conversion.tokenizer, kernels=None, **{**options, "specials": specials, **other})
+    def make(_checkpoint=checkpoint, **other):
+        llama = Llama(_checkpoint, conversion.tokenizer, kernels=None, **{**options, "specials": specials, **other})
         llama.theta = options["rope_theta"]
         return llama
 

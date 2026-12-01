@@ -202,8 +202,8 @@ def real(directory, positions, name, with_faults):
     specials = sorted(set(options.get("specials", [])) | set(SPECIALS), key=lambda token: (-len(token), token))
     checkpoint = np.memmap(path, dtype=np.uint8, mode="r")
 
-    def make(**other):
-        return Llama(checkpoint, conversion.tokenizer, kernels=None, **{**options, "specials": specials, **other})
+    def make(_checkpoint=checkpoint, **other):
+        return Llama(_checkpoint, conversion.tokenizer, kernels=None, **{**options, "specials": specials, **other})
 
     llama = make()
     failed = tuple(sorted(llama.stop_tokens)) != STOPS or llama.bos != BOS

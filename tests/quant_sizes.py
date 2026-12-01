@@ -74,7 +74,8 @@ def main():
             rows.append({"form": "blocks", "file": name, "fetched": fetched, "refused": str(error)})
             continue
         # the file's tensors by their role (the name without the layer) and type, F32 left out
-        types = collections.Counter(f"{re.sub(r'\.(\d+)\.', '.N.', name)}:{info['dtype']}"
+        layer_re = re.compile(r"\.(\d+)\.")
+        types = collections.Counter(f"{layer_re.sub('.N.', name)}:{info['dtype']}"
                                     for name, info in conversion.stream.tensors.items() if info["dtype"] != "F32")
         rows.append({"form": "blocks", "file": name, "fetched": fetched, "checkpoint": sink.size,
                      "kept": kinds_of(sink.form), "tensors": dict(types), "tiled": bool((sink.form or {}).get("tiled"))})
