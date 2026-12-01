@@ -433,17 +433,18 @@ class Llama:
                 at, size, kept, held = facts["stack"], facts["head"], facts["kept"], facts["reads"]
                 wq, wo = getattr(self, "wq" + named), getattr(self, "wo" + named)
                 qv = wq[at] @ xr
+                kv = vv = None
                 if kept >= 0:
                     kv, vv = getattr(self, "wk" + named)[kept] @ xr, getattr(self, "wv" + named)[kept] @ xr
                 if self.bq is not None:  # Qwen2 and GPT-2 add a bias to q, k and v
-                    assert self.bk is not None and self.bv is not None
+                    assert self.bk is not None and self.bv is not None and kv is not None and vv is not None
                     qv, kv, vv = qv + self.bq[a], kv + self.bk[a], vv + self.bv[a]
                 q_norm = getattr(self, "q_norm" + named)
                 if q_norm is not None:  # Qwen3 normalizes every head of q and k
                     qv = head_norm(qv, q_norm[at], eps)
-                    if kept >= 0:
+                    if kept >= 0 and kv is not None:
                         kv = head_norm(kv, getattr(self, "k_norm" + named)[kept], eps)
-                if self.value_norm and kept >= 0:  # T331: a Gemma 4 normalizes every head of v, without a weight
+                if self.value_norm and kept >= 0 and vv is not None:  # T331: a Gemma 4 normalizes every head of v, without a weight
                     vv = head_norm(vv, np.ones(size, dtype=np.float32), eps)
                 # a local layer attends the last window positions, this one among them, and turns by its own base
                 cos, sin = local if (facts["local"] and local is not None) else tables
@@ -451,7 +452,7 @@ class Llama:
                 l_kv_heads = facts["kv_heads"]
                 l_kv_mul = self.n_heads // l_kv_heads
                 q = turned_heads(qv, cos, sin, facts, partly).reshape(l_kv_heads, l_kv_mul, size)
-                if kept >= 0:
+                if kept >= 0 and kv is not None and vv is not None:
                     self.key_cache[held][:, pos] = turned_heads(kv, cos, sin, facts, partly)
                     self.value_cache[held][:, pos] = vv.reshape(l_kv_heads, size)
 

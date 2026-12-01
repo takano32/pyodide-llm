@@ -65,6 +65,7 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
             yield done, total
             continue
         first = 0
+        name = ''
         for name, transform in parts:
             found = source.shape(name) if name in source else None
             expected = source_shape(shape[1:] if len(parts) > 1 else shape, transform)

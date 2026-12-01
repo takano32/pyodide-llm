@@ -393,6 +393,7 @@ class KernelSampler:
             penalty, presence = sampling.repetition_penalty, sampling.presence_penalty
             multiplier, base, last, allowed = sampling.dry_multiplier, sampling.dry_base, sampling.dry_penalty_last_n, sampling.dry_allowed_length
             drying = multiplier != 0.0 and last != 0  # (Sampling.dry)
+            kernel_dry = longest_p = breakers_p = most = None
             if drying:
                 kernel_dry = kernels["dry"]  # (asked for where DRY is on: a stand-in of the two others needs none)
                 longest_p, breakers_p = dry_addresses(frozenset(breaking))
@@ -403,7 +404,7 @@ class KernelSampler:
                     kernel_penalize(address(logits), history_p, history_latest(history), penalty, 0.0)
                 if presence != 0.0 and written:
                     kernel_penalize(address(logits), written_p, written_latest(written), 1.0, presence)
-                if drying:
+                if drying and kernel_dry is not None:
                     tokens_p, count, repeats_p = window(written, last)
                     kernel_dry(address(logits), tokens_p, count, breakers_p, multiplier, base, allowed, most, repeats_p, longest_p)
                 if temperature == 0.0:

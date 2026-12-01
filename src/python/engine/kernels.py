@@ -115,9 +115,9 @@ def kernel_wideners(path, types):
     types: (the type's name, the kernel's export, the values of a block, the bytes of a block) of each. Every such
     kernel is export(float32 out, blocks in, how many blocks). A type whose export this build of the kernels has not
     is left out (NumPy reads it). None where the kernels cannot be loaded."""
-    try:
-        import ctypes
+    import ctypes
 
+    try:
         lib = ctypes.CDLL(path) if path else None
     except Exception:
         lib = None

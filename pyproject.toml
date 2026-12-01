@@ -14,5 +14,5 @@ select = ["E9", "F401", "F811", "F821", "F841", "B007", "B008", "B023", "B905", 
 [tool.pyright]
 include = ["src/python", "scripts"]
 pythonVersion = "3.11"
-typeCheckingMode = "basic"
+typeCheckingMode = "standard"
 reportMissingImports = false

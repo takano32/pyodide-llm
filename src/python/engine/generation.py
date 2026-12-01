@@ -160,6 +160,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
     # T667: where loops are told: the shortest loop, the run of each period (runs[period - 1]: how many tokens at the
     # end of what was drawn are each the one a period before), the characters of text written after each drawn token,
     # and the loop found (its period and where it begins) and the characters of it worth keeping
+    least, runs, ends, said = 0, [], [], 0
     if loops:
         least, runs, ends, said = least_span(prompt_tokens), [0] * MAX_PERIOD, [], 0
     found = loop = None
@@ -191,6 +192,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
         fed = [first] + rest[:-1] if model.forward_many is not None and rest else []
         blocks = len(fed)  # (the position after the blocks, where the steps begin)
         pos = 0
+        draw = on_gpu = stops = None
         while pos < steps:
             if pos == blocks:
                 if blocks:
@@ -237,6 +239,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                         chosen = on_gpu(token, pos, history, many, stops)
                 # (T390: no tokens are no answer either: the loop would ask for the same step for ever)
                 if not chosen:
+                    assert draw is not None
                     chosen = [draw(model.forward(token, pos), history, written)]
             # T639.12: the ledger of the run, in one place for the prompt's tokens (a block of them or one) and the
             # drawn ones: the text of each, the history, and the counts of the stats
