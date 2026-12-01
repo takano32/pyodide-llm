@@ -1,12 +1,12 @@
 # 現在の構成
 
-[AGENTS.md](../../AGENTS.md) から切り出した詳細。
+[AGENTS.md](../../../AGENTS.md) から切り出した詳細。
 
 場所の決まり: Python のソースは `src/python/`、実行時の TypeScript（worker・forward・GPU・シェーダ・ベンチの Worker）は `src/runtime/`（束ねられる）、ページのスクリプトは `src/page/`・`src/benchmark/`、作る物（カーネルと Python の zip）は `src/runtime/built/`（`.gitignore`）、`public/` はそのまま配る物（`coi.js`・`coi-test/`・`models/`）だけ。窓口（`llm.py`・`llama2_convert.py`・`worker.ts`・`forward.ts`・`shaders.ts`・`gpu.ts`・`benchmark/gpu.ts`・`src/models.ts`・`src/bench.ts`）は部品を読み込んで名前を出すだけで、中身は隣のフォルダにある。**道具は場所を書かず `tests/tree.ts`・`tests/tree.py` に聞く**。
 
 ### 製品
 
-1 行 1 つの役割。部品の一覧と中身の細部は [docs/notes/layout.md](../notes/layout.md)（表の全文）。
+1 行 1 つの役割。部品の一覧と中身の細部は [docs/notes/layout.md](../layout.md)（表の全文）。
 
 | ファイル | 役割 |
 |---|---|
@@ -33,7 +33,7 @@
 
 ### 試験と道具
 
-**探し方**: 検査は `tests/` に、名前が中身を言う（`<部品>-check.ts`・`<部品>-parts-check.ts`・`<部品>-modules-check.ts`・`test_<部品>.py`）。軽い組と全部の組の中身は `tests/suite.sh` の `part` の行が一覧。ここには、知らないと使い方を誤るものだけを書く。検査ごとの細部は [docs/notes/tests-and-tools.md](../notes/tests-and-tools.md)（表の全文）。
+**探し方**: 検査は `tests/` に、名前が中身を言う（`<部品>-check.ts`・`<部品>-parts-check.ts`・`<部品>-modules-check.ts`・`test_<部品>.py`）。軽い組と全部の組の中身は `tests/suite.sh` の `part` の行が一覧。ここには、知らないと使い方を誤るものだけを書く。検査ごとの細部は [docs/notes/tests-and-tools.md](../tests-and-tools.md)（表の全文）。
 
 | ファイル | 役割 |
 |---|---|

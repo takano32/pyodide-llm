@@ -46,7 +46,7 @@ that makes a module an Emscripten side module. Verified to load in Pyodide 0.29.
 
 ## Measured before (2026-09-19 and after)
 
-The tables of the development machine before 2026-09-19 (a phone-class ARM CPU, one thread), of what each optimization is worth (T52), of every browser the runners offer (T44, T58), of where the time of one token goes (T53), of what T54 made of that and of the whole context (T56) are in [docs/notes/t644.9-kernels-measured-2026-09-19.md](../docs/notes/t644.9-kernels-measured-2026-09-19.md) (T644.9).
+The tables of the development machine before 2026-09-19 (a phone-class ARM CPU, one thread), of what each optimization is worth (T52), of every browser the runners offer (T44, T58), of where the time of one token goes (T53), of what T54 made of that and of the whole context (T56) are in [docs/notes/t644.9-kernels-measured-2026-09-19.md](../t644.9-kernels-measured-2026-09-19.md) (T644.9).
 
 ## int8
 

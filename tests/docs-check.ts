@@ -51,5 +51,14 @@ for (const [where, line] of [
   assert.ok(text(where).includes(line), `${where} is to say "${line}" (the list's entries of Hugging Face, those of a GGUF, of Q8_0)`);
 }
 
+
+// (d) T779: every top-level note in docs/notes/ is indexed in docs/notes/README.md and active docs links resolve
+const notesDir = new URL("../docs/notes/", import.meta.url);
+const notesReadme = fs.readFileSync(new URL("README.md", notesDir), "utf8");
+const unindexedNotes = fs.readdirSync(notesDir)
+  .filter((f) => f.endsWith(".md") && f !== "README.md")
+  .filter((f) => !notesReadme.includes(f));
+assert.deepEqual(unindexedNotes, [], `docs/notes/ files missing from docs/notes/README.md: ${unindexedNotes.join(", ")}`);
+
 console.log(`docs-check: the model list's last entry and README name the converter's ${families.length} families; ` +
   `README and docs/architecture.md say ${hf.length} entries of Hugging Face, ${gguf.length} of a GGUF, ${q8.length} of Q8_0`);

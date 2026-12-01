@@ -99,3 +99,4 @@
 - [t664-plamo-translate-desktop-2026-11-13.md](t664-plamo-translate-desktop-2026-11-13.md) — T664: plamo-translate-desktop から取り込めるもの（2026-11-13）
 - [t81-survey-2026-09-26.md](t81-survey-2026-09-26.md) — T81 調査の報告（2026-09-26、Opus）
 - [tests-and-tools.md](tests-and-tools.md) — 現在の構成: 試験と道具
+- [t83-gist-draft-2026-11-30.md](t83-gist-draft-2026-11-30.md) — T83 Gist 公開用ドラフトメモ
