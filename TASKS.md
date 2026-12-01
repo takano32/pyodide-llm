@@ -7,8 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T728 [改革][品質] `src/python/engine/model.py`・`layers.py`・`generation.py` の pyright 指摘（計 49 件）を解消する — 未着手
-- T729 [改革][品質] `src/python/engine/tokenizer.py`・`translation.py` の pyright 指摘（計 50 件）を解消する — 未着手
 - T730 [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 未着手
 - T731 [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 未着手
 - T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 未着手
@@ -26,22 +24,12 @@
 - T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 未着手
 - T745 [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 未着手
 - T746 [改革][試験] `tests/suite.sh`（636 行・53 KB）をプロファイル定義と実行ランナーへ分離整理する — 未着手
-- T747 [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 未着手
-- T748 [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 未着手
 - T749 [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
-
-### T728 [改革][品質] `src/python/engine/model.py`・`layers.py`・`generation.py` の pyright 指摘（計 49 件）を解消する — 状態: **未着手**
-- 中身: `pyproject.toml` で無効化されている pyright ルールを有効化した際に出る `model.py`（38 件）・`layers.py`（8 件）・`generation.py`（3 件）の型注釈と None ナローイングを整備する。
-- 検証: `.venv/bin/python -m pytest tests -q`・一時厳格 pyright で対象 3 ファイル 0 件。
-
-### T729 [改革][品質] `src/python/engine/tokenizer.py`・`translation.py` の pyright 指摘（計 50 件）を解消する — 状態: **未着手**
-- 中身: `tokenizer.py`（37 件）・`translation.py`（13 件）の属性アクセス・Optional 添字・引数型の指摘を解消する。
-- 検証: `.venv/bin/python -m pytest tests -q`・一時厳格 pyright で対象 2 ファイル 0 件。
 
 ### T730 [改革][品質] `src/python/convert/`・`scripts/` の pyright 指摘を解消し `pyproject.toml` の pyright 無効化 12 ルールを全廃する — 状態: **未着手**
 - 依存: T728・T729 の完了後。
@@ -112,14 +100,6 @@
 - 依存: T743〜T745 のディレクトリ整理後が望ましい。
 - 中身: テストグループ定義と実行・所要時間集計・失敗サマリ出力を分離し、個別実行と保守性を高める。
 - 検証: `bash -n tests/suite.sh`・`bash tests/suite.sh light`。
-
-### T747 [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 状態: **未着手**
-- 中身: `gguf.yml` で `.github/actions/setup` を使うよう統一し、`actions/setup/action.yml` の既定 `python: '3.x'` による予期せぬ新 Python/Unicode 版への自動切替リスクを見直す。
-- 検証: `node tests/workflows-check.ts`。
-
-### T748 [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 状態: **未着手**
-- 中身: `README.md`・`docs/architecture.md` に残る `quantize.py` を `scripts/quantize.py` へ更新（`tests/docs-check.ts` の検証文字列を維持）。41 KB に肥大化した `kernels/README.md` の過去経緯・詳細計測を `docs/notes/archive/` へ退避し現行設計とビルド手順のみ残す。
-- 検証: `node tests/docs-check.ts`・相対リンク検証。
 
 ### T749 [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 状態: **未着手**
 - 中身: `index.astro`（CSS 175 行）・`benchmark.astro`（CSS 56 行）のスタイルを `src/styles/` へ分離し、チャット UI の `aria-live`・キーボード操作・ボタンのアクセシブルネームを点検・整備する。
