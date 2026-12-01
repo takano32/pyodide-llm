@@ -52,8 +52,8 @@ function quantizedOff(x: Numbers, xq: Int8Array, xs: Float32Array, line: number)
     far ||= !(off <= line);
   });
   mine.xq.forEach((value, i) => {
-    more += (Math.abs(xq[i] - value) > 1) as unknown as number;
-    apart += (xq[i] !== value) as unknown as number;
+    more += Number(Math.abs(xq[i] - value) > 1);
+    apart += Number(xq[i] !== value);
   });
   far ||= more > 0;
   const wrong = far ? "far from quantize_x's" : apart > 0.01 * x.length ? `${apart} of ${x.length} values not quantize_x's` : null;
@@ -170,7 +170,7 @@ const sameAs = (got: Left, other: Left, added: number) => {
     bits.forEach((b, g) => (ulps = Math.max(ulps, Math.abs(b - otherBits[g]))));
     q.xq.forEach((value, k) => {
       far ||= Math.abs(value - other.quantized[i].xq[k]) > 1;
-      apart += (value !== other.quantized[i].xq[k]) as unknown as number;
+      apart += Number(value !== other.quantized[i].xq[k]);
     });
     values += q.xq.length;
   });

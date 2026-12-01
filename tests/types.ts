@@ -135,6 +135,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const cap = capped(total("any"));
   if (cap.failed) failed = true;
   if (cap.line) console.log(`types: ${cap.line}`);
+  const doubleCasts = files.filter((file) => /\bas\s+unknown\s+as\b/.test(fs.readFileSync(path.join(root, file), "utf8")));
+  if (doubleCasts.length) { failed = true; console.log(`types: double cast \`as unknown as\` is forbidden (${doubleCasts.join(", ")})`); }
   console.log(failed ? "types: FAILED" : "types: ok");
   process.exit(failed ? 1 : 0);
 }

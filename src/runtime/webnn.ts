@@ -24,13 +24,13 @@ export type WebNNProbe = {
 };
 
 /** True when navigator.ml.createContext is present. */
-export function hasWebNN(nav: NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as unknown as NavigatorML) : undefined): boolean {
+export function hasWebNN(nav: (Navigator & NavigatorML) | NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as Navigator & NavigatorML) : undefined): boolean {
   return typeof nav?.ml?.createContext === "function";
 }
 
 /** Probe which WebNN device types (npu, gpu, cpu) can open a context in this browser. */
 export async function probeWebNN(
-  nav: NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as unknown as NavigatorML) : undefined,
+  nav: (Navigator & NavigatorML) | NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as Navigator & NavigatorML) : undefined,
 ): Promise<WebNNProbe> {
   if (!hasWebNN(nav)) return { available: false, devices: [] };
   const devices: WebNNDeviceType[] = [];

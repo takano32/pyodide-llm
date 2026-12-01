@@ -64,7 +64,8 @@ const PAGES_32 = 65536, PAGES_64 = 262144;
 /** Whether this browser makes 64-bit memories. */
 export function memory64() {
   try {
-    new WebAssembly.Memory({ initial: 1n, address: "i64" } satisfies Wide as unknown as WebAssembly.MemoryDescriptor);
+    const wideDesc: Wide = { initial: 1n, address: "i64" };
+    new WebAssembly.Memory(wideDesc as WebAssembly.MemoryDescriptor & Wide);
     return true;
   } catch {
     return false;
@@ -335,8 +336,11 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
   const base = shared ? CONTROL_BYTES : 64;
   const initial = Math.ceil((base + size) / PAGE) + 1;
   // a 64-bit memory (T101) says its sizes in BigInt
-  const describe = (pages?: number): WebAssembly.MemoryDescriptor => (wide ? { initial: BigInt(initial), ...(pages ? { maximum: BigInt(pages) } : {}), address: "i64" } satisfies Wide as unknown as WebAssembly.MemoryDescriptor
-    : { initial, ...(pages ? { maximum: pages } : {}) });
+  const describe = (pages?: number): WebAssembly.MemoryDescriptor => {
+    if (!wide) return { initial, ...(pages ? { maximum: pages } : {}) };
+    const desc: Wide = { initial: BigInt(initial), ...(pages ? { maximum: BigInt(pages) } : {}), address: "i64" };
+    return desc as WebAssembly.MemoryDescriptor & Wide;
+  };
   if (!shared) {
     const memory = new WebAssembly.Memory(describe());
     if (wide) checkHighSplats(memory, false);

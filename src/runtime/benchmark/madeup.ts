@@ -25,7 +25,9 @@ const bytesOf = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeA
 
 export function madeUpModel() {
   const { derived, ...plain } = PYTHON_MADEUP.plan;
-  const plan = { ...plain, kv_start: seqLen,
-    derived: { freq_cis_real: bytesOf(derived.freq_cis_real), freq_cis_imag: bytesOf(derived.freq_cis_imag) } } as unknown as MadeUp;
+  const plan: MadeUp = Object.assign({} as MadeUp, plain, {
+    kv_start: seqLen,
+    derived: { freq_cis_real: bytesOf(derived.freq_cis_real), freq_cis_imag: bytesOf(derived.freq_cis_imag) },
+  });
   return { plan, size: PYTHON_MADEUP.size, header: [...PYTHON_MADEUP.header] };
 }

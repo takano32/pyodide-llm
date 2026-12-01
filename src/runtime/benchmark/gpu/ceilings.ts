@@ -90,7 +90,7 @@ async function ceilings(): Promise<GpuCeilings> {
   const fma = async (half: boolean) => {
     const shapes = [];
     for (const shape of shared.WGSL.FMA_SHAPES) shapes.push({ shape, ...await rate(shared.WGSL.fmaCeiling(half, shape), { perLoop: shared.WGSL.FMA_PER_LOOP }) });
-    const best = [...shapes].sort((x, y) => (Boolean(x.unsteady) as unknown as number) - (Boolean(y.unsteady) as unknown as number) || y.rate - x.rate)[0];
+    const best = [...shapes].sort((x, y) => Number(Boolean(x.unsteady)) - Number(Boolean(y.unsteady)) || y.rate - x.rate)[0];
     return { GFLOPS: best.rate / 1e9, shape: best.shape, unsteady: best.unsteady, shapes: shapes.map(({ shape, rate: r }) => ({ shape, GFLOPS: r / 1e9 })) };
   };
   const scaled = (key: "GOPS" | "GBps", r: Awaited<ReturnType<typeof rate>>): GpuCeiling => ({ [key]: r.rate / 1e9, unsteady: r.unsteady, loops: r.loops, dispatches: r.dispatches, ratio: r.ratio });

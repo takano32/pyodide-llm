@@ -51,7 +51,7 @@ async function chooseAttention(m: Model) {
   const nameOf = (option: { half: boolean; subgroups: boolean }) => `llama.cpp flash attention tiles${option.half ? ", f16" : ""}${option.subgroups ? ", subgroups" : ""}`;
   // T148: the one the page remembers for this adapter first (it was the first right one then: the other was wrong)
   const options = [{ half, subgroups }, { half: false, subgroups: false }].filter((o, i) => i === 0 || o.half !== half || o.subgroups !== subgroups)
-    .sort((a, b) => ((nameOf(b) === m.remembered?.attention) as unknown as number) - ((nameOf(a) === m.remembered?.attention) as unknown as number));
+    .sort((a, b) => Number(nameOf(b) === m.remembered?.attention) - Number(nameOf(a) === m.remembered?.attention));
   // (T334.1: an option is right where it is right for every size of heads the layers have, the model's first)
   const sizes = [...new Set([plan.headSize, ...plan.shapes.map(({ head }) => head)])];
   options: for (const option of options) {

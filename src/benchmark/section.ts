@@ -170,14 +170,14 @@ export function stalled(): { promise: Promise<Result>; stop: () => void } {
   heard = performance.now();
   let last = heard, timer = 0;
   const promise = new Promise<Result>((resolve) => {
-    timer = setInterval(() => {
+    timer = window.setInterval(() => {
       const now = performance.now();
       // a tick far later than asked for is a page the device stopped (a switched app, a frozen tab): the section's
       // workers were stopped with it, and that time is no silence of theirs
       if (now - last > 2 * TICK_MS) heard += now - last - TICK_MS;
       last = now;
       if (now - heard > STALL_MS) resolve({ status: "error", markdown: "stopped: nothing came from this section for 5 minutes" });
-    }, TICK_MS) as unknown as number;
+    }, TICK_MS);
   });
   return { promise, stop: () => clearInterval(timer) };
 }

@@ -213,12 +213,13 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
     const key = deviceKey(adapter, device, own);
     const remembered = plan.remembered?.key === key ? plan.remembered : null;
     const features = deviceFeatures(device);
-    model = { device, plan, memory: null, owned: [], held: null, limit, info, fallback, remembered, adapter, key, own, features, now } satisfies Made as unknown as Model;
+    const made: Model = Object.assign({} as Model, { device, plan, memory: null, owned: [], held: null, limit, info, fallback, remembered, adapter, key, own, features, now } satisfies Made);
+    model = made;
     if (stopping) return end();
     // a buffer the device cannot give fails quietly, as an error of these scopes
     device.pushErrorScope("out-of-memory");
     device.pushErrorScope("validation");
-    return model;
+    return made;
 }
 
 function describe(adapter: Adapter) {

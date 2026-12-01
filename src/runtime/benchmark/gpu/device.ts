@@ -60,7 +60,7 @@ export type Short = { short: true };
 export type Timed = { ms: number; dispatches: number; ratio?: number; unsteady?: boolean; error?: undefined } | { error: string; ms?: undefined; dispatches?: undefined; ratio?: undefined; unsteady?: undefined };
 // T353: what the steps share and one of them sets (a module's `let` cannot be assigned from another module, and the
 // steps are the modules of gpu/): the fields were this file's `let`s of the same names
-const shared = {
+const shared: Shared = Object.assign({} as Shared, {
   // shaders.ts's module, and its GROUP and TILE (load())
   WGSL: undefined, GROUP: undefined, TILE: undefined,
   // the device, its adapter, and what the device and WGSL have here (gpu(): T642.17, the engine's deviceFeatures(), as
@@ -76,7 +76,7 @@ const shared = {
   layerVerdicts: undefined,
   // T208: the layer table's rows (layer()), for the steps' table to break down the layer a token would run here
   layerTimes: undefined,
-} satisfies Unset as unknown as Shared;
+} satisfies Unset);
 // (every step awaits this first; so do the tests that import the pure helpers below)
 async function load(): Promise<void> {
   shared.WGSL ??= await shaders;
