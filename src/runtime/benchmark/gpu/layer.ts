@@ -68,8 +68,8 @@ async function layer(): Promise<LayerFound> {
     }
     rows.push(...timed.map((t) => t.row));
     // T295: time Llama vs Qwen2 (+2 dispatches), Qwen3 (+3), GPT-2 / NeoX (+8) on the fastest fused form
-    const base = running.filter((t) => t.form.fused && !t.form.normApart && !t.form.attention && t.row.msPerLayer! > 0)
-      .sort((a, b) => a.row.msPerLayer! - b.row.msPerLayer!)[0];
+    const base = running.filter((t) => t.form.fused && !t.form.normApart && !t.form.attention && (t.row.msPerLayer ?? 0) > 0)
+      .sort((a, b) => (a.row.msPerLayer ?? Infinity) - (b.row.msPerLayer ?? Infinity))[0];
     if (base?.pipes) {
       const specs: { variant: "Llama" | "Qwen2" | "Qwen3" | "GPT-2 / NeoX"; added: number }[] = [
         { variant: "Llama", added: 0 }, { variant: "Qwen2", added: 2 }, { variant: "Qwen3", added: 3 }, { variant: "GPT-2 / NeoX", added: 8 },
@@ -110,7 +110,7 @@ async function layer(): Promise<LayerFound> {
       }
       const llamaMs = vTimed[0]?.row.msPerLayer;
       if (Number.isFinite(llamaMs)) {
-        vTimed.forEach((t) => { if (Number.isFinite(t.row.msPerLayer)) t.row.deltaMs = t.row.msPerLayer! - llamaMs!; });
+        vTimed.forEach((t) => { if (t.row.msPerLayer !== undefined && Number.isFinite(t.row.msPerLayer) && llamaMs !== undefined) t.row.deltaMs = t.row.msPerLayer - llamaMs; });
       }
       variants = { form: base.form.name, rows: vTimed.map((t) => t.row) };
     }
@@ -322,7 +322,7 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
         running.forEach((submission, i) => {
           if (!submission) return rows[i].times.push({ none: pipes[i].none });
           const r = results[k++];
-          rows[i].times.push(r.error ? { error: r.error } : { ms: r.ms! / r.dispatches!, n: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) });
+          rows[i].times.push(r.error !== undefined ? { error: r.error } : { ms: r.ms / r.dispatches, n: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) });
         });
         postMessage({ alive: true } satisfies Alive);
       });

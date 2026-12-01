@@ -79,7 +79,8 @@ export function matVecTable(bandwidths: Step<Bandwidth>[], check: Verdicts | und
     const row = s.result?.rows?.find((one) => one.shader === name);
     if (s.error || !row) return s.error ? tableCell(unmeasured(s.error)) : "";
     if (row.none || row.error) return tableCell(row.none ?? `failed: ${row.error}`);
-    return `${row.unsteady ? "unsteady: " : ""}${number(row.GBps)} GB/s${reads ? ` (${percent(row.GBps!, reads)})` : ""}`;
+    const gbps = row.GBps ?? 0;
+  return `${row.unsteady ? "unsteady: " : ""}${number(row.GBps)} GB/s${reads ? ` (${percent(gbps, reads)})` : ""}`;
   };
   const fastest = (s: Step<Bandwidth>) => {
     const best = fastestMatVec(s, check);
@@ -128,9 +129,9 @@ export function tokenTable(steps: Step<TokenFound>[], baseline: Baseline, gpu: R
       lines.push(`| ${name} | | | ${tableCell(unmeasured(s.error ?? t.error))} | | | |`);
       continue;
     }
-    const cpuTok = cpu && Number.isFinite(t.GB) && t.GB! > 0 ? cpu.GBps / t.GB! : undefined;
+    const cpuTok = cpu && t.GB !== undefined && Number.isFinite(t.GB) && t.GB > 0 ? cpu.GBps / t.GB : undefined;
     const wrong = tokenWrong(t, gpu.check);
-    const ratio = none || wrong || cpuTok === undefined ? "" : times(t.tokPerSecond! / cpuTok);
+    const ratio = none || wrong || cpuTok === undefined || t.tokPerSecond === undefined ? "" : times(t.tokPerSecond / cpuTok);
     lines.push(`| ${name}${wrong ? " (WRONG in the check)" : ""} | ${number(t.GB, 2)} | ${t.dispatches} | ${number(t.msPerToken)} | ` +
                `${number(t.tokPerSecond)} | ${cpuTok === undefined ? "" : number(cpuTok)} | ${ratio} |`);
   }
@@ -179,7 +180,7 @@ export function layerTable(step: Step<LayerFound> | undefined, check: Verdicts |
     ...r.rows.map((row) => (row.none ? `| ${tableCell(row.form)} | ${tableCell(`not here: ${row.none}`)} | | | | |`
       : row.error ? `| ${tableCell(row.form)} | ${tableCell(`failed: ${row.error}`)} | | | | |`
       : `| ${tableCell(row.form)}${wrong(row) ? " (WRONG in the check)" : ""} | ${row.dispatches} | ${row.unsteady ? "unsteady: " : ""}${number(row.msPerLayer, 2)} | ` +
-        `${GBps(row)} | ${number(row.msPerLayer! * r.layers)} | ${faster(row)} |`)),
+        `${GBps(row)} | ${row.msPerLayer !== undefined ? number(row.msPerLayer * r.layers) : ""} | ${faster(row)} |`)),
     ...(r.variants?.rows.length ? [
       "",
       `**Architecture dispatch overhead** (T295, on ${tableCell(r.variants.form)}): Qwen2 adds +2 dispatches (QKV bias + separate RoPE), ` +
@@ -189,7 +190,7 @@ export function layerTable(step: Step<LayerFound> | undefined, check: Verdicts |
       ...r.variants.rows.map((row: LayerVariantRow) => (row.error
         ? `| ${tableCell(row.variant)} | ${tableCell(`failed: ${row.error}`)} | | | |`
         : `| ${tableCell(row.variant)} | ${row.dispatches}${row.added ? ` (+${row.added})` : ""} | ${row.unsteady ? "unsteady: " : ""}${number(row.msPerLayer, 2)} | ` +
-          `${Number.isFinite(row.deltaMs) ? `${row.deltaMs! >= 0 ? "+" : ""}${number(row.deltaMs, 2)} ms` : ""} | ${number(row.msPerLayer! * r.layers)} |`)),
+          `${row.deltaMs !== undefined && Number.isFinite(row.deltaMs) ? `${row.deltaMs >= 0 ? "+" : ""}${number(row.deltaMs, 2)} ms` : ""} | ${row.msPerLayer !== undefined ? number(row.msPerLayer * r.layers) : ""} |`)),
     ] : [])];
 }
 

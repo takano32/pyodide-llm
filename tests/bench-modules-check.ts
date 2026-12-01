@@ -57,8 +57,9 @@ console.log(`bench-modules-check: the GPU worker's ${programs.size} files are re
 const holders = [...programs].filter(([, program]) => program.body.some((node) => (node.declaration ?? node).type === "VariableDeclaration" && (node.declaration ?? node).declarations[0].id.name === "shared"));
 assert.deepEqual(holders.map(([name]) => name), [`gpu/device${END}`], `gpu/device${END} declares shared, and nothing else does`);
 const declaration = holders[0][1].body.map((node) => node.declaration ?? node).find((node) => node.type === "VariableDeclaration" && node.declarations[0].id.name === "shared").declarations[0];
-assert.equal(declaration.init.type, "ObjectExpression");
-const fields = declaration.init.properties.map((property) => (assert.ok(property.type === "ObjectProperty" && !property.computed), property.key.name));
+const sharedInit = declaration.init.type === "CallExpression" && declaration.init.arguments.length >= 2 ? declaration.init.arguments[1] : declaration.init;
+assert.equal(sharedInit.type, "ObjectExpression");
+const fields = sharedInit.properties.map((property) => (assert.ok(property.type === "ObjectProperty" && !property.computed), property.key.name));
 assert.equal(new Set(fields).size, fields.length, "a field of shared twice");
 const used = new Set();
 let said = 0;

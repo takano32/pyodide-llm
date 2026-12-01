@@ -185,7 +185,7 @@ async function cpu(counts = [1, 2, 4]): Promise<CpuFound> {
                   promptMsPerToken: blocks[blocks.length >> 1] / PROMPT.length, finite: logits.every(Number.isFinite) });
       // T163: the ceilings right after the row they are held against (a phone that warms up slows both alike): reading
       // at the same count, and the compute loops after the row of one thread
-      if (ceilings) ceilings.read.push({ threads, ...(await attempt(() => ceilings!.reading(threads))) });
+      if (ceilings) { const c = ceilings; c.read.push({ threads, ...(await attempt(() => c.reading(threads))) }); }
       if (ceilings && threads === 1) {
         const none = { none: "no relaxed SIMD in this browser" };
         ceilings.dot = ceilings.relaxed ? await attempt(ceilings.dotting) : none;
@@ -305,7 +305,8 @@ async function ceilingsOf(memory: WebAssembly.Memory, base: number, size: number
       await Promise.race([new Promise((resolve, reject) => {
         worker.onmessage = resolve;
         worker.onerror = async (event) => reject(await unstarted(event, import.meta.url, event.message ?? "a reading thread did not start"));
-        worker.postMessage({ module, memory, control: control!.buffer, base, chunk: CHUNK, chunks, share: readers.length });
+        if (!control) throw new Error("missing shared control buffer");
+        worker.postMessage({ module, memory, control: control.buffer, base, chunk: CHUNK, chunks, share: readers.length });
       }), new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error(`a reading thread did not start in ${STARTING_MS / 1000} seconds`)), STARTING_MS);
       })]).catch((error) => {
@@ -330,14 +331,16 @@ async function ceilingsOf(memory: WebAssembly.Memory, base: number, size: number
         if (count === 1) {
           loops.read(base, bytes, n);
         } else {
-          Atomics.store(control!, DONE, 0);
-          Atomics.store(control!, NEXT, 0);
-          Atomics.store(control!, TOTAL, n * chunks);
-          Atomics.store(control!, COUNT, count);
-          Atomics.add(control!, GO, 1);
-          Atomics.notify(control!, GO);
-          for (let k; (k = Atomics.add(control!, NEXT, 1)) < n * chunks;) loops.read(base + (k % chunks) * CHUNK, CHUNK, 1);
-          for (let done; (done = Atomics.load(control!, DONE)) < count - 1;) Atomics.wait(control!, DONE, done);
+          const ctl = control;
+          if (!ctl) throw new Error("missing shared control buffer");
+          Atomics.store(ctl, DONE, 0);
+          Atomics.store(ctl, NEXT, 0);
+          Atomics.store(ctl, TOTAL, n * chunks);
+          Atomics.store(ctl, COUNT, count);
+          Atomics.add(ctl, GO, 1);
+          Atomics.notify(ctl, GO);
+          for (let k; (k = Atomics.add(ctl, NEXT, 1)) < n * chunks;) loops.read(base + (k % chunks) * CHUNK, CHUNK, 1);
+          for (let done; (done = Atomics.load(ctl, DONE)) < count - 1;) Atomics.wait(ctl, DONE, done);
         }
         return performance.now() - began;
       }, (n) => loops.read(base, bytes, n) === xorOf(lanes, n));
@@ -574,7 +577,7 @@ async function line({ site, hf, rates = [], seconds = 4 }: Extract<ToSections, {
   for (const [i, rate] of rates.entries()) {
     stage(`huggingface.co no faster than ${rate} MB/s`, 3 + i, stages);
     // a line slower than the rate asked for cannot be paced to it: said as such, not measured for ever
-    if (out.hf!.MBps! < rate) {
+    if (out.hf && out.hf.MBps !== undefined && out.hf.MBps < rate) {
       out.paced.push({ rate, slower: true });
       continue;
     }
