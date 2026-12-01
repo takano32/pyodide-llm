@@ -3,12 +3,14 @@
 TASKS.md is read by people and agents alike, and at 4.5 MB nobody could read it
 any more (2026-10-15, the owner: split it, keep a table of contents). So a task
 that is done leaves TASKS.md for a file of its own, docs/tasks/T<number>.md (a
-subtask stays in its parent's file: T329.2 goes to T329.md), and two tables of
-contents are made from the headings, never written by hand:
+subtask stays in its parent's file: T329.2 and T329.2.1 go to T329.md as
+#### / ##### headings, without splitting files), and two tables of contents are
+made from the headings, never written by hand:
 
   - the head of TASKS.md: every task still in it, in the order of the file,
     with its state;
-  - docs/tasks/README.md: every task in docs/tasks/, by number.
+  - docs/tasks/README.md: every task in docs/tasks/, by number, with subtasks
+    (Txx.yy) and grandchildren (Txx.yy.zz) indented under their parent.
 
     python tests/ledger.py split      move the tasks that are done (once more
                                       whenever tasks are done) and remake both
@@ -16,8 +18,9 @@ contents are made from the headings, never written by hand:
     python tests/ledger.py --check    fail if either table is not what index
                                       would write (the light suite runs this)
 
-A task's heading is a line "### T<number> …" with "状態: …" in it. It is done
-when its state begins with 完了, or for the few older ones that said it
+A task's heading is a line "### T<number> …" (or #### / ##### for subtasks and
+grandchildren inside a parent file) with "状態: …" in it for active tasks. It is
+done when its state begins with 完了, or for the few older ones that said it
 otherwise, when its number is in OLDER_DONE. Nothing is rewritten: a block of
 lines moves as it is, and split checks that every line of TASKS.md before is in
 exactly one place after.
@@ -32,8 +35,9 @@ LEDGER = ROOT / "TASKS.md"
 TASKS = ROOT / "docs" / "tasks"
 INDEX = TASKS / "README.md"
 
-HEADING = re.compile(r"^### (T\d+(?:\.\d+)*)\b")
-STATE = re.compile(r"状態: (.*)")
+HEADING = re.compile(r"^#{3,5} (T\d+(?:\.\d+)*)\b")
+TOP_HEADING = re.compile(r"^### (T\d+(?:\.\d+)*)\b")
+STATE = re.compile(r"状態[:：] (.*)")
 DATE = re.compile(r"20\d\d-\d\d-\d\d")
 
 # Done tasks whose state was written before "完了" was the one word for it
@@ -65,7 +69,7 @@ def state_of(heading):
 
 
 def done(heading):
-    m = HEADING.match(heading)
+    m = TOP_HEADING.match(heading)
     if not m:
         return False
     s = state_of(heading).lstrip("*")
@@ -73,7 +77,7 @@ def done(heading):
 
 
 def parent(number):
-    # (T646: "T329.2" is a subtask of "T329")
+    # (T646: "T329.2" and "T329.2.1" are subtasks of "T329")
     return number.split(".")[0]
 
 
@@ -102,11 +106,21 @@ def without_toc(lines):
 
 
 def todo_toc(lines):
+    ids = {m.group(1) for line in lines if (m := HEADING.match(line))}
     rows = []
     for line in lines:
         m = HEADING.match(line)
         if m:
-            rows.append(f"- {m.group(1)} {title(line)} — {short(state_of(line))}")
+            tid = m.group(1)
+            depth = 0
+            parts = tid.split(".")
+            for k in range(1, len(parts)):
+                if ".".join(parts[:k]) in ids:
+                    depth += 1
+            indent = "  " * depth
+            st = short(state_of(line))
+            suffix = f" — {st}" if st else ""
+            rows.append(f"{indent}- {tid} {title(line)}{suffix}")
     return [TOC_BEGIN, "## 目次（動いているタスク）", "",
             "済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。", "",
             *rows, TOC_END, ""]
@@ -125,14 +139,30 @@ def index_text():
         return tuple(int(part) for part in p.stem[1:].split("."))
     for p in sorted(TASKS.glob("T[0-9]*.md"), key=key):
         heads = [l for l in p.read_text().split("\n") if HEADING.match(l)]
-        first = heads[0] if heads else ""
-        dates = DATE.findall(state_of(first))
-        when = dates[0] if dates else ""
-        rows.append(f"- [{p.stem}]({p.name}) {title(first)}" + (f" — {when}" if when else ""))
+        if not heads:
+            rows.append(f"- [{p.stem}]({p.name})")
+            continue
+        seen = set()
+        root_tid = HEADING.match(heads[0]).group(1)
+        root_dots = root_tid.count(".")
+        for idx, h in enumerate(heads):
+            tid = HEADING.match(h).group(1)
+            if tid in seen:
+                continue
+            seen.add(tid)
+            dates = DATE.findall(state_of(h))
+            when = dates[0] if dates else ""
+            t = title(h)
+            if idx == 0:
+                rows.append(f"- [{p.stem}]({p.name}) {t}" + (f" — {when}" if when else ""))
+            else:
+                depth = max(1, tid.count(".") - root_dots)
+                indent = "  " * depth
+                rows.append(f"{indent}- [{tid}]({p.name}) {t}" + (f" — {when}" if when else ""))
     return "\n".join([
         "# 済んだタスク",
         "",
-        "TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル、子タスクは親のファイルに）。"
+        "TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル、子タスク `Txx.yy`・孫タスク `Txx.yy.zz` は親のファイル内に見出しで整理）。"
         "この目次は `python tests/ledger.py index` が見出しから作る（手で書かない）。"
         "記録やコメントが「TASKS.md の T○○」（2026-10-24〜11-05 の形は T.○○）と指していたら、済んだものはここの `T○○.md` を読む。",
         "",
@@ -155,7 +185,9 @@ def split():
                 moved.setdefault("done-list", []).extend(block)
                 continue
         if done(head):
-            moved.setdefault(parent(HEADING.match(head).group(1)), []).extend(block)
+            m = TOP_HEADING.match(head)
+            assert m is not None
+            moved.setdefault(parent(m.group(1)), []).extend(block)
         else:
             kept.extend(block)
     TASKS.mkdir(parents=True, exist_ok=True)
@@ -191,7 +223,7 @@ def check():
         wrong.append("TASKS.md's table of contents")
     if INDEX.exists() and INDEX.read_text() != index_text():
         wrong.append("docs/tasks/README.md")
-    still = [HEADING.match(l).group(1) for l in lines if done(l)]
+    still = [m.group(1) for l in lines if (m := TOP_HEADING.match(l)) and done(l)]
     if still:
         wrong.append(f"done tasks still in TASKS.md ({', '.join(still[:5])})")
     if wrong:
