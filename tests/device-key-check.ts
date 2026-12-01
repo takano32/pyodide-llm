@@ -41,7 +41,10 @@ import { oneSource } from "./shaders-source.ts";
 import { runtime, runtimeUrl } from "./tree.ts";
 import { typed, untyped } from "./untyped.ts";
 
-const read = (file) => fs.readFileSync(runtime(file), "utf8");
+type AstNode = Record<string, any> & { type: string };
+type DeviceKeyFn = (a: unknown, b: unknown, own: string | null) => string;
+
+const read = (file: string) => fs.readFileSync(runtime(file), "utf8");
 const source = oneSource();
 const program = parse(source, { sourceType: "module" }).program;
 
@@ -52,33 +55,35 @@ const DEVICES = [false, true].flatMap((half) => [false, true].map((subgroups) =>
 Object.defineProperty(globalThis, "navigator", { configurable: true,
   value: { userAgent: "UA", gpu: { wgslLanguageFeatures: new Set(["packed_4x8_integer_dot_product"]) } } });
 // (T547.2.3: the key takes a model's own shaders by name: none, a ternary model's or a Q4_K one's)
-const OWN = { plain: null, ternary: "ternary", q4k: "blocks" };
-const keysOf = (deviceKey, which) => DEVICES.map((device) => deviceKey(device, device, OWN[which]));
+const OWN = { plain: null, ternary: "ternary", q4k: "blocks" } as const;
+type Which = keyof typeof OWN;
+const keysOf = (deviceKey: DeviceKeyFn, which: Which) => DEVICES.map((device) => deviceKey(device, device, OWN[which]));
 
 // ---- the file's syntax tree: every node under one, and the top-level declarations by name
-function* under(node) {
-  if (!node || typeof node.type !== "string") return;
-  yield node;
-  for (const [key, value] of Object.entries(node)) {
+function* under(node: unknown): Generator<AstNode> {
+  if (!node || typeof (node as AstNode).type !== "string") return;
+  const n = node as AstNode;
+  yield n;
+  for (const [key, value] of Object.entries(n)) {
     if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments") continue;
     for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child === "object") yield* under(child);
   }
 }
-const declared = new Map(), exportWords = [];
+const declared = new Map<string, AstNode>(), exportWords: number[] = [];
 for (const statement of program.body) {
   const s = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
   assert.ok(s, "an export without a declaration: this check knows `export const` and `export function`");
-  if (statement !== s) exportWords.push(statement.start);
-  if (s.type === "FunctionDeclaration") declared.set(s.id.name, s);
-  else if (s.type === "VariableDeclaration") {
+  if (statement !== s && statement.start != null) exportWords.push(statement.start);
+  if (s!.type === "FunctionDeclaration" && s!.id) declared.set(s!.id.name, s! as AstNode);
+  else if (s!.type === "VariableDeclaration") {
     for (const d of s.declarations) {
       assert.equal(d.id.type, "Identifier", "a top-level pattern: this check knows names");
-      declared.set(d.id.name, d);
+      if (d.id.type === "Identifier") declared.set(d.id.name, d as AstNode);
     }
-  } else assert.fail(`a top-level ${s.type}: this check knows declarations`);
+  } else assert.fail(`a top-level ${s!.type}: this check knows declarations`);
 }
 // an identifier that is a name in use, not a property's or a key's
-function* namesIn(node) {
+function* namesIn(node: unknown): Generator<AstNode> {
   const skipped = new Set();
   for (const n of under(node)) {
     if ((n.type === "MemberExpression" || n.type === "OptionalMemberExpression") && !n.computed) skipped.add(n.property);
@@ -98,19 +103,19 @@ for (const [name, keys] of Object.entries(ANSWERS)) {
   for (const property of found) for (const n of under(property)) answers.add(n);
 }
 /** the top-level names a declaration's source reaches, itself among them */
-function reached(names) {
-  const found = new Set();
-  const walk = (name) => {
+function reached(names: Iterable<string>) {
+  const found = new Set<string>();
+  const walk = (name: string) => {
     if (found.has(name) || !declared.has(name)) return;
     found.add(name);
     for (const n of namesIn(declared.get(name))) if (!answers.has(n)) walk(n.name);
   };
-  names.forEach(walk);
+  for (const name of names) walk(name);
   return found;
 }
 /** the pieces of text of a declaration: [where a character goes in, what the piece says] */
-function pieces(name) {
-  const found = [];
+function pieces(name: string) {
+  const found: { name: string; at: number; says: string; insert: string | null; answer: boolean }[] = [];
   for (const n of under(declared.get(name))) {
     const answer = answers.has(n);
     if (n.type === "TemplateElement") found.push({ name, at: n.start, says: n.value.raw, insert: "~", answer });
@@ -122,10 +127,10 @@ function pieces(name) {
 }
 
 /** the text with these [at, what goes in] */
-const withInserts = (text, inserts) => inserts.sort((a, b) => b[0] - a[0]).reduce((now, [at, what]) => `${now.slice(0, at)}${what}${now.slice(at)}`, text);
+const withInserts = (text: string, inserts: [number, string][]) => inserts.sort((a, b) => b[0] - a[0]).reduce((now, [at, what]) => `${now.slice(0, at)}${what}${now.slice(at)}`, text);
 
 // ---- running a text of the file: `export` blanked (the places stay), the top level a function's
-function run(text, places = exportWords) {
+function run(text: string, places: number[] = exportWords): DeviceKeyFn {
   let plain = text;
   for (const at of places) {
     assert.equal(plain.slice(at, at + 7), "export ", "an export where the tree says one");
@@ -147,9 +152,9 @@ const TILES = ["regTile", "tfjsTile", "dp4a"];
 const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHADERS", "ENGINE", "EITHER", "texts", "made", "FUSED_INPUTS", "FUSED_OUTPUTS", "deviceFeatures"], FORMS = ["devicePromptForms"];
 for (const name of KEY_ITSELF) assert.ok(declared.has(name), `${name} is no declaration of the shaders' modules any more: this check's list of the key's own lines`);
 // the catalogue (T379.1): the rows the key hashes, [name, the arguments of a maker's row] each
-const rowsOf = (rows) => rows.map(({ name, given }) => ({ name, given }));
+const rowsOf = (rows: { name: string; given?: Record<string, unknown> }[]) => rows.map(({ name, given }) => ({ name, given }));
 const ROWS = { engine: rowsOf(real.ENGINE_SHADERS), ternary: rowsOf(real.TERNARY_SHADERS) };
-const named = (rows) => [...new Set(rows.map(({ name }) => name))];
+const named = (rows: { name: string }[]): string[] => [...new Set(rows.map(({ name }) => name))];
 // the shaders of a model of ternary weights alone (T232): no other model's key holds them
 const TERNARY = named(ROWS.ternary).filter((name) => !named(ROWS.engine).includes(name));
 // (and the makers of every model's shaders that have branches for ternary weights, and what only those branches write:
@@ -158,7 +163,7 @@ const TERNARY_BRANCHES = ["dp4a", "TERNARY_PACKED", "DP4A_WEIGHTS", "TILE_WEIGHT
 // (T547.2.3: and those for Q4_K blocks: dp4a's branch and (T547.2.4) DP4A_WEIGHTS' row, and what only they write)
 // (T547.3.3: of every type of SUPERBLOCKS (T642.1): what they share and each one's reading)
 const Q4K_BRANCHES = ["dp4a", "BLOCK_COMMON", "SUPERBLOCKS", "blockLines", "tileBlocks", "DP4A_WEIGHTS", "blockRow", "blockRows", "fusedDp4aMatVec", "K_BITS", "IQ_GRID", "IQ_SEVEN", "IQ_WORDS", "IQ_BIND", "IQ_SIGNS", "IQ_EIGHT", "IQ_FOUR", "IQ_SHIFTED", "IQ_NL", "BLK_F16", "BLK_READ", "BLK_DOT", "embedBlocks"];
-const isShader = (name) => typeof real[name] === "string"
+const isShader = (name: string) => typeof real[name] === "string"
   || (typeof real[name] === "function" && [...reached([name])].some((part) => pieces(part).some((piece) => typeof piece.says === "string" && piece.says.includes("@compute"))));
 // What gpu.js takes of the shaders (T379.1): the catalogue's, as ENGINE.<name>, and no shader by an import. What its
 // modules import from the parts of shaders/ is by name, each line read: a namespace (`import * as`), the window
@@ -172,7 +177,7 @@ const isShader = (name) => typeof real[name] === "string"
 // folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu/gpu-modules-check.ts's).
 // (T368.6: the worker is TypeScript: its files in either spelling, each parsed with its types blanked, so that a type's
 // import of a part is no name taken and a place in the text is its place in the source)
-const gpuFiles = ["gpu.js", ...fs.readdirSync(runtime("gpu")).filter((name) => name.endsWith(".js") || typed(name)).sort().map((name) => `gpu/${name}`)];
+const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => name.endsWith(".js") || typed(name)).sort().map((name: string) => `gpu/${name}`)];
 assert.ok(gpuFiles.length > 1, "gpu/ holds the worker's modules");
 const gpuNodes = gpuFiles.flatMap((file) => {
   const text = untyped(read(file), runtime(file));
@@ -192,11 +197,11 @@ for (const { n, file, text } of gpuNodes) {
   }
 }
 // (the worker's modules with their parents: how each mention of ENGINE is used)
-const taking = new Set();
+const taking = new Set<string>();
 for (const file of gpuFiles) {
   for (const [n, parents] of withParents(parse(untyped(read(file), runtime(file)), { sourceType: "module" }).program)) {
     if (n.type !== "Identifier" || n.name !== "ENGINE") continue;
-    const up = parents.at(-1);
+    const up = parents.at(-1)!;
     if (up.type === "ImportSpecifier") continue;
     assert.ok(up.type === "MemberExpression" && up.object === n && !up.computed, `${file} uses ENGINE otherwise than as ENGINE.<name> (at ${n.start}): the shaders the worker runs are read off these lines`);
     assert.ok(up.property.name in real.ENGINE, `${file} takes ENGINE.${up.property.name}, which the catalogue has no row of`);
@@ -241,10 +246,10 @@ const engine = reached(shaders), general = reached(others);
 const itself = new Set([...KEY_ITSELF, ...reached(FORMS)].filter((name) => !engine.has(name)));
 
 // (the devices one at a time, those with most of the forms first: most pieces move the first one's key)
-const moves = (deviceKey, which) => DEVICES.toReversed().some((device) => deviceKey(device, device, OWN[which]) !== KEYS[which][DEVICES.indexOf(device)]);
-const changedBy = (pieces) => run(withInserts(source, pieces.map((piece) => [piece.at, piece.insert])),
-  exportWords.map((at) => at + pieces.filter((piece) => piece.at < at).reduce((sum, piece) => sum + piece.insert.length, 0)));
-const counted = { engine: 0, ternary: 0, branches: 0, q4k: 0, numbers: 0, looked: 0, apart: [] };
+const moves = (deviceKey: DeviceKeyFn, which: Which) => DEVICES.toReversed().some((device) => deviceKey(device, device, OWN[which]) !== KEYS[which][DEVICES.indexOf(device)]);
+const changedBy = (pieces: { at: number; insert: string | null }[]) => run(withInserts(source, pieces.map((piece) => [piece.at, piece.insert!])),
+  exportWords.map((at) => at + pieces.filter((piece) => piece.at < at).reduce((sum, piece) => sum + piece.insert!.length, 0)));
+const counted = { engine: 0, ternary: 0, branches: 0, q4k: 0, numbers: 0, looked: 0, apart: [] as ReturnType<typeof pieces> };
 const LOOKED_UP = ["BLOCK_PACKINGS"];
 for (const name of declared.keys()) {
   if (itself.has(name)) continue;  // (a reason a form is not made is no shader's text; a form's name is in the key)
@@ -301,29 +306,30 @@ console.log(`device-key-check: one character more in each of ${counted.engine + 
 // call) are only written into a text: each use of one in the maker is inside a template's ${}, in a sum or a product at
 // most, or is an argument to a function that does the same with it. A number that is compared, branched on or looked up
 // chooses a text the key may not make (`${wgSize > kvTile ? STEP : ""}` has no piece of text of its own to move the key).
-const functionOf = (name) => { const d = declared.get(name); return d?.type === "FunctionDeclaration" ? d : d?.init; };
-const paramsOf = (fn) => fn.params.map((p) => (p.type === "ObjectPattern" ? p.properties.map((q) => q.key.name) : p.type === "AssignmentPattern" ? p.left.name : p.name));
-function* withParents(node, parents = []) {
-  if (!node || typeof node.type !== "string") return;
-  yield [node, parents];
-  for (const [key, value] of Object.entries(node)) {
+const functionOf = (name: string): AstNode | undefined => { const d = declared.get(name); return d?.type === "FunctionDeclaration" ? d : d?.init; };
+const paramsOf = (fn: AstNode) => fn.params.map((p: AstNode) => (p.type === "ObjectPattern" ? p.properties.map((q: AstNode) => q.key.name) : p.type === "AssignmentPattern" ? p.left.name : p.name));
+function* withParents(node: unknown, parents: AstNode[] = []): Generator<[AstNode, AstNode[]]> {
+  if (!node || typeof (node as AstNode).type !== "string") return;
+  const n = node as AstNode;
+  yield [node as AstNode, parents];
+  for (const [key, value] of Object.entries(n)) {
     if (key === "loc" || /Comments$/.test(key)) continue;
-    for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child === "object") yield* withParents(child, [...parents, node]);
+    for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child === "object") yield* withParents(child, [...parents, node as AstNode]);
   }
 }
 /** whether a parameter is only written into a text: every use of its name in the function is in a template's ${} (through
  * + - * / % only) or an argument at a position another declared function treats the same way */
-function onlyWritten(fn, param, seen = new Set()) {
+function onlyWritten(fn: AstNode, param: string, seen = new Set<string>()) {
   for (const [node, parents] of withParents(fn.body)) {
     if (node.type !== "Identifier" || node.name !== param) continue;
-    const up = parents.at(-1);
+    const up = parents.at(-1)!;
     if ((up.type === "MemberExpression" && up.property === node && !up.computed) || (up.type === "ObjectProperty" && up.key === node && !up.shorthand)) continue;
     let at = parents.length - 1, child = node;
     while (at >= 0 && parents[at].type === "BinaryExpression" && "+-*/%".includes(parents[at].operator) || parents[at]?.type === "ParenthesizedExpression") child = parents[at--];
     const parent = parents[at];
     if (parent?.type === "TemplateLiteral" && parent.expressions.includes(child)) continue;
     if (parent?.type === "CallExpression" && parent.callee.type === "Identifier" && functionOf(parent.callee.name) && parent.arguments.includes(child)) {
-      const callee = functionOf(parent.callee.name), position = parent.arguments.indexOf(child), name = paramsOf(callee)[position];
+      const callee = functionOf(parent.callee.name)!, position = parent.arguments.indexOf(child), name = paramsOf(callee)[position];
       const key = `${parent.callee.name}:${position}`;
       if (typeof name === "string" && !seen.has(key) && onlyWritten(callee, name, new Set([...seen, key]))) continue;
     }
@@ -336,14 +342,14 @@ const walked = new Map();  // maker -> the properties of the object the key give
 // and what is a number in one row is the same number in all of them: one set of numbers)
 for (const { name, given } of [...ROWS.engine, ...ROWS.ternary]) {
   if (!given) { assert.equal(typeof real.ENGINE[name], "string", `${name}: a row without arguments is a text`); continue; }
-  const maker = functionOf(name);
+  const maker = functionOf(name)!;
   assert.ok(maker && /Function/.test(maker.type), `${name}: a row with arguments is a maker's`);
   const kept = new Map(Object.entries(given).map(([property, value]) => [property, typeof value === "number" ? "number" : "choice"]));
   assert.deepEqual([...kept.keys()].sort(), paramsOf(maker)[0].slice().sort(), `${name}'s parameters are not the arguments the catalogue's row gives it (${JSON.stringify(given)})`);
   for (const [property, kind] of kept) {
     if (kind !== "number") continue;
     assert.ok(onlyWritten(maker, property), `${name}'s ${property}: a number the key gives once, used for more than writing (a comparison or a branch chooses a text the key does not make)`);
-    const first = [...ROWS.engine, ...ROWS.ternary].find((row) => row.name === name).given[property];
+    const first = [...ROWS.engine, ...ROWS.ternary].find((row) => row.name === name)!.given![property];
     assert.equal(given[property], first, `${name}'s ${property}: a number, and another in another row (the key walks one set of numbers; a choice is no number)`);
   }
   assert.deepEqual(walked.get(name) ?? kept, kept, `${name}: the rows give it arguments of different kinds`);
@@ -353,44 +359,44 @@ assert.ok(walked.size >= 5, `the makers the key calls: ${[...walked.keys()]}`);
 console.log(`device-key-check: the key gives ${[...walked].map(([name, kept]) => `${name}(${[...kept].map(([k, v]) => v === "number" ? `${k}#` : k).join(", ")})`).join("; ")} (# a number, only written)`);
 
 // ---- (2) the same key from another source
-const functions = (tree) => [...under(tree)].filter((n) => n.type === "ArrowFunctionExpression" || n.type === "FunctionDeclaration" || n.type === "FunctionExpression");
+const functions = (tree: AstNode) => [...under(tree)].filter((n) => n.type === "ArrowFunctionExpression" || n.type === "FunctionDeclaration" || n.type === "FunctionExpression");
 const makers = [...declared].filter(([name, d]) => name !== "deviceKey" && (d.type === "FunctionDeclaration" || /Function/.test(d.init?.type ?? ""))).map(([name]) => name);
-async function rolldownOf(text, minify) {
+async function rolldownOf(text: string, minify: boolean) {
   const bundle = await rolldown({ input: "virtual:shaders", treeshake: true, logLevel: "silent",
-    plugins: [{ name: "virtual", resolveId: (id) => (id === "virtual:shaders" ? "\0shaders" : null), load: (id) => (id === "\0shaders" ? text : null) }] });
+    plugins: [{ name: "virtual", resolveId: (id: string) => (id === "virtual:shaders" ? "\0shaders" : null), load: (id: string) => (id === "\0shaders" ? text : null) }] });
   const { output } = await bundle.generate({ format: "esm", minify });
   return output[0].code;
 }
-const CHANGES = {
+const CHANGES: Record<string, (text: string, tree: AstNode) => string | Promise<string>> = {
   // a printer's own white space, quotes and line breaks
-  "reprinted by esbuild": (text) => transformSync(text, { format: "esm" }).code,
-  "minified by esbuild (white space, names, syntax)": (text) => transformSync(text, { format: "esm", minify: true }).code,
-  "wrapped as another format of module (esbuild's cjs, minified)": (text) => transformSync(text, { format: "cjs", minify: true }).code,
+  "reprinted by esbuild": (text: string) => transformSync(text, { format: "esm" }).code,
+  "minified by esbuild (white space, names, syntax)": (text: string) => transformSync(text, { format: "esm", minify: true }).code,
+  "wrapped as another format of module (esbuild's cjs, minified)": (text: string) => transformSync(text, { format: "cjs", minify: true }).code,
   // what the site's build does (Vite 8 bundles with rolldown and minifies with oxc, not esbuild): the file as a module of its own
-  "bundled and minified by rolldown (Vite 8's)": (text) => rolldownOf(text, true),
-  "bundled by rolldown, not minified": (text) => rolldownOf(text, false),
-  "a comment in every function": (text, tree) => withInserts(text, functions(tree).map((f) => [f.body.start + (f.body.type === "BlockStatement" ? 1 : 0), "/* a comment a tool left */ "])),
-  "a parameter more for every function": (text, tree) => withInserts(text, functions(tree).flatMap((f) => {
-    if (f.params.some((p) => p.type === "RestElement")) return [];
+  "bundled and minified by rolldown (Vite 8's)": (text: string) => rolldownOf(text, true),
+  "bundled by rolldown, not minified": (text: string) => rolldownOf(text, false),
+  "a comment in every function": (text: string, tree: AstNode) => withInserts(text, functions(tree).map((f) => [f.body.start + (f.body.type === "BlockStatement" ? 1 : 0), "/* a comment a tool left */ "])),
+  "a parameter more for every function": (text: string, tree: AstNode) => withInserts(text, functions(tree).flatMap((f) => {
+    if (f.params.some((p: AstNode) => p.type === "RestElement")) return [];
     if (f.params.length) return [[f.params.at(-1).end, ", notUsed$ = 0"]];
     const open = text.indexOf("(", f.type === "ArrowFunctionExpression" ? f.start : f.id.end);
     return [[open + 1, "notUsed$ = 0"]];
   })),
   // (a name at a place once: a shorthand property, { flashTile }, is a key and a value there)
-  "every maker renamed": (text, tree) => withInserts(text, [...new Set([...namesIn(tree)].filter((n) => makers.includes(n.name)).map((n) => n.end))].map((end) => [end, "$moved"])),
+  "every maker renamed": (text: string, tree: AstNode) => withInserts(text, [...new Set([...namesIn(tree)].filter((n) => makers.includes(n.name)).map((n) => n.end))].map((end) => [end, "$moved"])),
 };
 // esbuild's output has its exports at the end, or is CommonJS: run as it is said
-function runAny(text) {
+function runAny(text: string): DeviceKeyFn {
   if (/\bmodule\.exports\b/.test(text)) {
-    const module = { exports: {} };
+    const module = { exports: {} as { deviceKey?: DeviceKeyFn } };
     new Function("module", "exports", text)(module, module.exports);
-    return module.exports.deviceKey;
+    return module.exports.deviceKey!;
   }
   const tree = parse(text, { sourceType: "module" }).program;
-  const lists = tree.body.filter((s) => s.type === "ExportNamedDeclaration" && !s.declaration);
-  if (!lists.length) return run(text, tree.body.filter((s) => s.type === "ExportNamedDeclaration").map((s) => s.start));
+  const lists = tree.body.filter((s) => s.type === "ExportNamedDeclaration" && !s.declaration) as AstNode[];
+  if (!lists.length) return run(text, tree.body.filter((s) => s.type === "ExportNamedDeclaration").map((s) => s.start!));
   assert.equal(lists.length, 1, "one list of exports");
-  const key = lists[0].specifiers.find((specifier) => specifier.exported.name === "deviceKey").local.name;
+  const key = lists[0].specifiers.find((specifier: AstNode) => specifier.exported.name === "deviceKey").local.name;
   return new Function(`${text.slice(0, lists[0].start)}\nreturn ${key};${text.slice(lists[0].end)}`)();
 }
 // the control: the same file with one maker's own source hashed too, as every maker's was until T366
@@ -425,7 +431,7 @@ assert.notDeepEqual(keysOf(runAny(moved), "plain"), KEYS.plain, "a character mov
 // the two features of the browser's WGSL that choose which shaders a device makes (packed int8 dot, subgroup_id)
 {
   const was = globalThis.navigator;
-  const features = (...names) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { ...was, gpu: { wgslLanguageFeatures: new Set(names) } } });
+  const features = (...names: string[]) => Object.defineProperty(globalThis, "navigator", { configurable: true, value: { ...was, gpu: { wgslLanguageFeatures: new Set(names) } } });
   const keys = [[], ["packed_4x8_integer_dot_product"], ["subgroup_id"], ["packed_4x8_integer_dot_product", "subgroup_id"], ["a_feature_no_shader_reads"]].map((names) => {
     features(...names);
     return [keysOf(real.deviceKey, "plain")[0], keysOf(real.deviceKey, "ternary")[0]];

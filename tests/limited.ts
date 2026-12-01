@@ -27,17 +27,17 @@ const limit = setTimeout(() => {
         const report = JSON.parse(fs.readFileSync(path.join(reports, name), "utf8"));
         const stack = [report.javascriptStack?.message, ...(report.javascriptStack?.stack ?? [])].filter(Boolean);
         console.error(stack.length ? `limited: where it stood:\n${stack.map((line) => `limited:   ${line}`).join("\n")}` : "limited: it was waiting (nothing on the JavaScript stack)");
-        const alive = (report.libuv ?? []).filter((handle) => handle.is_active && handle.is_referenced).map((handle) => handle.type);
+        const alive = (report.libuv ?? []).filter((handle: { is_active?: boolean; is_referenced?: boolean; type?: string }) => handle.is_active && handle.is_referenced).map((handle: { type?: string }) => handle.type);
         console.error(`limited: what kept it alive: ${alive.join(", ") || "nothing"}`);
       } catch (error) {
-        console.error(`limited: the report ${name} could not be read (${error.message})`);
+        console.error(`limited: the report ${name} could not be read (${error instanceof Error ? error.message : String(error)})`);
       }
     }
     if (!fs.readdirSync(reports).length) console.error("limited: Node wrote no report: it was in JavaScript that did not return to the event loop (or in native code)");
     child.kill("SIGKILL");
   }, 5000);
 }, Number(seconds) * 1000);
-child.on("exit", (code, signal) => {
+child.on("exit", (code: number | null, signal: string | null) => {
   clearTimeout(limit);
   fs.rmSync(reports, { recursive: true, force: true });
   process.exit(stopped ? 124 : code ?? (signal ? 1 : 0));

@@ -27,30 +27,33 @@ import fs from "node:fs";
 import { windowed } from "./checks/imports.ts";
 import { treeOf } from "./tree.ts";
 
+type AstNode = Record<string, any> & { type: string };
+
 // (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
 const tree = treeOf();
-const linked = windowed("forward.ts", { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)), more: ["jobs.ts", "built/facts/architectures.ts", "built/facts/blocks.ts"] });  // (T628.1: Python's facts, scripts/python_facts.py)
+const linked = windowed("forward.ts", { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)) as string[], more: ["jobs.ts", "built/facts/architectures.ts", "built/facts/blocks.ts"] } as Parameters<typeof windowed>[1]);  // (T628.1: Python's facts, scripts/python_facts.py)
 const modules = linked.there;
-const programs = new Map([...linked.files].map(([name, { program }]) => [name, program]));
+const programs = new Map<string, AstNode>([...linked.files].map(([name, { program }]) => [name, program as AstNode]));
 
-const keysOf = (pattern, what) => pattern.properties.map((property) => {
+const keysOf = (pattern: AstNode, what: string): string[] => pattern.properties.map((property: AstNode) => {
   assert.ok(property.type === "ObjectProperty" && !property.computed && property.key.type === "Identifier", `${what}: a plain name`);
   return property.key.name;
 });
 
 // ---- the parts: what the engine hands each is what it takes
-const functionOf = (file, name) => programs.get(file).body.map((node) => node.declaration ?? node).find((node) => node.type === "FunctionDeclaration" && node.id.name === name);
-const walk = (node, visit) => {
-  if (!node || typeof node.type !== "string") return;
-  visit(node);
-  for (const [key, value] of Object.entries(node)) {
+const functionOf = (file: string, name: string): AstNode => programs.get(file)!.body.map((node: AstNode) => node.declaration ?? node).find((node: AstNode) => node.type === "FunctionDeclaration" && node.id.name === name)!;
+const walk = (node: unknown, visit: (node: AstNode) => void) => {
+  if (!node || typeof (node as AstNode).type !== "string") return;
+  const cur = node as AstNode;
+  visit(cur);
+  for (const [key, value] of Object.entries(cur)) {
     if (key === "loc" || key.endsWith("Comments") || !value || typeof value !== "object") continue;
     (Array.isArray(value) ? value : [value]).forEach((child) => walk(child, visit));
   }
 };
-const membersOf = (object) => {
-  const members = new Map();
+const membersOf = (object: AstNode) => {
+  const members = new Map<string, Set<string>>();
   for (const property of object.properties) {
     assert.ok(!property.computed && property.key.type === "Identifier", "a part's object: plain names");
     const kinds = members.get(property.key.name) ?? new Set();
@@ -59,15 +62,15 @@ const membersOf = (object) => {
   }
   return members;
 };
-const PARTS = { controlArea: "forward/control.ts", softwareThreads: "forward/threads.ts", gpuFit: "forward/gpufit.ts", gpuSide: "forward/gpuside.ts" };
-const objects = new Map();  // the name a part's object has in the engine -> its members
+const PARTS: Record<string, string> = { controlArea: "forward/control.ts", softwareThreads: "forward/threads.ts", gpuFit: "forward/gpufit.ts", gpuSide: "forward/gpuside.ts" };
+const objects = new Map<string, Map<string, Set<string>>>();  // the name a part's object has in the engine -> its members
 const create = functionOf("forward/engine.ts", "createForward");
 let handed = 0;
-const calls = [], literals = new Map();  // T378.2: each part's call, and the objects createForward() makes by name
-walk(create, (node) => {
+const calls: [string, AstNode, AstNode][] = [], literals = new Map<string, AstNode>();  // T378.2: each part's call, and the objects createForward() makes by name
+walk(create, (node: AstNode) => {
   if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init?.type === "ObjectExpression") literals.set(node.id.name, node.init);
 });
-walk(create, (node) => {
+walk(create, (node: AstNode) => {
   if (node.type !== "VariableDeclarator" || !node.init) return;
   const call = node.init.type === "CallExpression" && node.init.callee.type === "Identifier" && PARTS[node.init.callee.name] ? node.init : null;
   if (call) {
@@ -81,11 +84,11 @@ walk(create, (node) => {
     assert.ok(returned.type === "ReturnStatement" && returned.argument.type === "ObjectExpression", `${part} returns one object`);
     const members = membersOf(returned.argument);
     if (node.id.type === "Identifier") objects.set(node.id.name, members);
-    else keysOf(node.id, part).forEach((name) => assert.ok(members.has(name), `createForward() takes ${name} out of ${part}'s object, which has none`));
+    else keysOf(node.id, part).forEach((name: string) => assert.ok(members.has(name), `createForward() takes ${name} out of ${part}'s object, which has none`));
   } else if (node.id.type === "Identifier" && node.init.type === "ObjectExpression" && node.id.name === "cpuSide") {
     objects.set("cpuSide", membersOf(node.init));
   } else if (node.id.type === "ObjectPattern" && node.init.type === "Identifier" && objects.has(node.init.name)) {
-    keysOf(node.id, node.init.name).forEach((name) => assert.ok(objects.get(node.init.name).has(name), `createForward() takes ${name} out of ${node.init.name}, which has none`));
+    keysOf(node.id, node.init.name).forEach((name: string) => assert.ok(objects.get(node.init.name)!.has(name), `createForward() takes ${name} out of ${node.init.name}, which has none`));
   }
 });
 assert.deepEqual([...objects.keys()].sort(), ["control", "cpuSide", "fit", "onGpu", "threads"], "the parts' objects in createForward()");
@@ -94,23 +97,23 @@ assert.deepEqual([...objects.keys()].sort(), ["control", "cpuSide", "fit", "onGp
 // never made is undefined without a word), and every key made is taken by some part (one that no part takes is a fact
 // carried for nothing). NOT_HANDED: what a part takes with a default and only a test hands it (none since T455, which
 // has createForward() hand gpuSide() its clock)
-const NOT_HANDED = {};
-const made = new Map(), taken = new Map();  // an object of createForward() -> its keys; -> the keys the parts take
+const NOT_HANDED: Record<string, Record<string, string[]>> = {};
+const made = new Map<string, string[]>(), taken = new Map<string, Set<string>>();  // an object of createForward() -> its keys; -> the keys the parts take
 let grouped = 0;
 for (const [part, declared, call] of calls) {
-  const groups = new Map(call.arguments[0].properties.map((property) => [property.key.name, property.value]));
+  const groups = new Map<string, AstNode>(call.arguments[0].properties.map((property: AstNode) => [property.key.name, property.value]));
   for (const statement of declared.body.body) {
     if (statement.type !== "VariableDeclaration") continue;
     for (const { id, init } of statement.declarations) {
       if (id.type !== "ObjectPattern" || init?.type !== "Identifier" || !groups.has(init.name)) continue;
-      const value = groups.get(init.name), literal = value.type === "Identifier" ? literals.get(value.name) : value.type === "ObjectExpression" ? value : null;
+      const value = groups.get(init.name)!, literal = value.type === "Identifier" ? literals.get(value.name) : value.type === "ObjectExpression" ? value : null;
       if (value.type === "Identifier" && objects.has(value.name) && !literal) {
         // (another part's object: softwareThreads()'s, handed to gpuSide())
-        keysOf(id, part).forEach((name) => assert.ok(objects.get(value.name).has(name), `${part} takes ${name} out of ${init.name}, which ${value.name} has not`));
+        keysOf(id, part).forEach((name: string) => assert.ok(objects.get(value.name)!.has(name), `${part} takes ${name} out of ${init.name}, which ${value.name} has not`));
         continue;
       }
       assert.ok(literal, `${part} takes ${init.name} apart, which createForward() makes as an object of its own`);
-      const where = value.type === "Identifier" ? value.name : `${part}.${init.name}`, keys = [...membersOf(literal).keys()];
+      const where = value.type === "Identifier" ? value.name : `${part}.${init.name}`, keys = [...membersOf(literal!).keys()];
       made.set(where, keys);
       taken.set(where, taken.get(where) ?? new Set());
       for (const name of keysOf(id, part)) {
@@ -119,7 +122,7 @@ for (const [part, declared, call] of calls) {
           continue;
         }
         assert.ok(keys.includes(name), `${part} takes ${name} out of ${init.name}, which createForward() made without it: undefined`);
-        taken.get(where).add(name);
+        taken.get(where)!.add(name);
         grouped += 1;
       }
     }
@@ -130,8 +133,8 @@ for (const [part, declared, call] of calls) {
   for (const [name, value] of groups) {
     const literal = value.type === "Identifier" ? literals.get(value.name) : value.type === "ObjectExpression" ? value : null;
     if (!literal) continue;
-    const where = value.type === "Identifier" ? value.name : `${part}.${name}`, keys = [...membersOf(literal).keys()];
-    walk(declared.body, (node) => {
+    const where = value.type === "Identifier" ? value.name : `${part}.${name}`, keys = [...membersOf(literal!).keys()];
+    walk(declared.body, (node: AstNode) => {
       // (kernels?.blocks too, which babel makes an OptionalMemberExpression)
       if (!/^(Optional)?MemberExpression$/.test(node.type) || node.computed || node.object.type !== "Identifier" || node.object.name !== name) return;
       const key = node.property.name;
@@ -145,16 +148,16 @@ for (const [part, declared, call] of calls) {
 }
 // (cpuSide's two getters are read as cpuSide.<name> each time, not taken out once: the places below hold those)
 // (T261.4.2: and places(), where each attending layer's keys and values are, called as cpuSide.places())
-const READ_THROUGH = { cpuSide: ["H", "capacity", "places"] };
+const READ_THROUGH: Record<string, string[]> = { cpuSide: ["H", "capacity", "places"] };
 for (const [where, keys] of made) {
-  const unread = keys.filter((name) => !taken.get(where).has(name) && !READ_THROUGH[where]?.includes(name));
+  const unread = keys.filter((name: string) => !taken.get(where)!.has(name) && !READ_THROUGH[where]?.includes(name));
   assert.deepEqual(unread, [], `createForward() makes ${where} with ${unread}, which no part takes out of it`);
 }
 assert.deepEqual([...made.keys()].sort(), ["cpuSide", "gpuFit.device", "gpuSide.options", "shape", "softwareThreads.kernels", "taken", "weights"], "the things createForward() hands its parts");
 // T378.1, T378.2: the state of the software threads and of the GPU's side has one owner each: what happens is told the
 // part by functions named for that, and what is read of it is these getters and no other (that none can be assigned is
 // tests/threads-part-check.ts's and tests/gpu/gpu-part-check.ts's to see, and that each is a member where it is read, tsc's)
-const getters = (part) => [...objects.get(part)].filter(([, kinds]) => kinds.has("get")).map(([name]) => name).sort();
+const getters = (part: string) => [...objects.get(part)!].filter(([, kinds]) => kinds.has("get")).map(([name]) => name).sort();
 assert.deepEqual(getters("threads"), ["count", "lost", "searching", "short"], "what is read of the software threads' state");
 assert.deepEqual(getters("onGpu"), ["chosen", "promptTokens", "ready", "sampled", "status", "stepsWhyNot", "whyNot"], "what is read of the GPU's side's state");
 // every threads.<name>, onGpu.<name>, fit.<name> and cpuSide.<name> is a member of that object, with a setter where it
@@ -162,14 +165,14 @@ assert.deepEqual(getters("onGpu"), ["chosen", "promptTokens", "ready", "sampled"
 // lets pass: a name said through a cast (the types are blanked here: `(threads as T).cuont` is threads.cuont)
 let through = 0;
 for (const [name, program] of programs) {
-  walk(program, (node) => {
+  walk(program, (node: AstNode) => {
     const target = node.type === "AssignmentExpression" ? node.left : node.type === "UpdateExpression" ? node.argument : null;
     for (const [member, set] of [[target, true], [node, false]]) {
       if (member?.type !== "MemberExpression" && member?.type !== "OptionalMemberExpression") continue;
       if (member.object.type !== "Identifier" || !objects.has(member.object.name) || member.computed) continue;
-      const kinds = objects.get(member.object.name).get(member.property.name);
+      const kinds = objects.get(member.object.name)!.get(member.property.name);
       assert.ok(kinds, `${name} says ${member.object.name}.${member.property.name}, which is no member of that object: undefined`);
-      if (set) assert.ok(kinds.has("set"), `${name} sets ${member.object.name}.${member.property.name}, which has no setter: nothing is set`);
+      if (set) assert.ok(kinds!.has("set"), `${name} sets ${member.object.name}.${member.property.name}, which has no setter: nothing is set`);
       else through += 1;
     }
   });
@@ -184,14 +187,14 @@ console.log(`forward-modules-check: createForward() hands its parts the ${handed
 // name: a name that is in no frame is undefined, and every address made of it NaN, without a word). The names of a
 // frame are the first strings of the pairs in memory.ts's frameArrays() and in the kinds' frame().
 // (the kinds' files are the ones the table's file takes a name of: a new kind's file is read here with no line of this check)
-const kindFiles = fs.readFileSync(tree.runtime("forward/kinds.ts"), "utf8").split("\n").map((line) => /^import \{[^}]*\} from "\.\/(\w+\.ts)";/.exec(line)?.[1]).filter(Boolean).map((file) => `forward/${file}`);
+const kindFiles = fs.readFileSync(tree.runtime("forward/kinds.ts"), "utf8").split("\n").map((line: string) => /^import \{[^}]*\} from "\.\/(\w+\.ts)";/.exec(line)?.[1]).filter((file: string | undefined): file is string => Boolean(file)).map((file: string) => `forward/${file}`);
 assert.ok(kindFiles.length >= 3, "forward/kinds.ts takes each kind out of a file of its own");
 const PARTS_OF_CORE = [...kindFiles, "forward/ffn.ts"];
-const coreMade = [...membersOf(literals.get("core")).keys()], coreTaken = new Set();
+const coreMade = [...membersOf(literals.get("core")!).keys()], coreTaken = new Set<string>();
 assert.ok(coreMade.length, "createForward() makes core as an object");
 let parts = 0;
 for (const file of PARTS_OF_CORE) {
-  walk(programs.get(file), (node) => {
+  walk(programs.get(file), (node: AstNode) => {
     if (!["ObjectMethod", "FunctionDeclaration"].includes(node.type) || node.params[0]?.type !== "ObjectPattern") return;
     const keys = keysOf(node.params[0], file);
     if (!keys.includes("at")) return;  // (frame() takes the plan apart, not core)
@@ -205,15 +208,15 @@ for (const file of PARTS_OF_CORE) {
 assert.equal(parts, kindFiles.length + 2, "every kind's make() and the two FFNs take core apart");
 // (cache: the layers that keep keys and values alone take it; a kind that reads `core.<name>` otherwise is not counted)
 assert.deepEqual(coreMade.filter((name) => !coreTaken.has(name)), [], "createForward() makes core with what no kind and no FFN takes out of it");
-const framedNames = new Set();
+const framedNames = new Set<string>();
 for (const file of ["forward/memory.ts", ...PARTS_OF_CORE]) {
-  walk(programs.get(file), (node) => {
+  walk(programs.get(file), (node: AstNode) => {
     if (node.type === "ArrayExpression" && node.elements.length === 2 && node.elements[0]?.type === "StringLiteral") framedNames.add(node.elements[0].value);
   });
 }
 let framedTaken = 0;
 for (const file of ["forward/engine.ts", ...PARTS_OF_CORE]) {
-  walk(programs.get(file), (node) => {
+  walk(programs.get(file), (node: AstNode) => {
     const names = node.type === "VariableDeclarator" && node.id.type === "ObjectPattern" && node.init?.type === "Identifier" && node.init.name === "at" ? keysOf(node.id, file)
       : node.type === "MemberExpression" && node.object.type === "Identifier" && node.object.name === "at" && !node.computed ? [node.property.name] : [];
     for (const name of names) {

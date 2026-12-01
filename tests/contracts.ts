@@ -29,14 +29,17 @@ import { parse } from "@babel/parser";
 import { runtime } from "./tree.ts";
 import { untyped } from "./untyped.ts";
 
-export function contract(name, find = runtime) {
+type AstNode = Record<string, any> & { type: string };
+type Tree = { file: string; program: AstNode };
+
+export function contract(name: string, find: (f: string) => string = runtime) {
   const file = find(`contracts/${name}`);
   return contractOf(fs.readFileSync(file, "utf8"), name);
 }
 
-export function contractOf(text, name = "a contract") {
+export function contractOf(text: string, name = "a contract") {
   const { program } = parse(text, { sourceType: "module", plugins: ["typescript"] });
-  const aliases = new Map(), imported = new Set();
+  const aliases = new Map<string, AstNode>(), imported = new Set<string>();
   for (const statement of program.body) {
     const declaration = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (declaration?.type === "TSTypeAliasDeclaration") aliases.set(declaration.id.name, declaration.typeAnnotation);
@@ -46,24 +49,24 @@ export function contractOf(text, name = "a contract") {
       throw new Error(`${name}: a ${declaration?.type ?? statement.type} is no type: a contract holds types alone`);
     }
   }
-  const named = (alias) => {
+  const named = (alias: string): AstNode => {
     if (!aliases.has(alias)) throw new Error(`${name} has no type ${alias}${imported.has(alias) ? " of its own (it imports one)" : ""}`);
-    return aliases.get(alias);
+    return aliases.get(alias)!;
   };
-  const nothing = (node) => ["TSNullKeyword", "TSUndefinedKeyword"].includes(node.type);
-  const keyOf = (member) => member.key.name ?? member.key.value;
+  const nothing = (node: AstNode) => ["TSNullKeyword", "TSUndefinedKeyword"].includes(node.type);
+  const keyOf = (member: AstNode): string => member.key.name ?? member.key.value;
   // the object types a type is made of: itself, what an alias of this file names, the parts of an intersection, and
   // of a union what is not null or undefined
-  function shapes(node, where) {
+  function shapes(node: AstNode, where: string): AstNode[] {
     if (node.type === "TSParenthesizedType") return shapes(node.typeAnnotation, where);
     if (node.type === "TSTypeLiteral") return [node];
     if (node.type === "TSTypeReference" && node.typeName.type === "Identifier" && !node.typeParameters && aliases.has(node.typeName.name)) return shapes(named(node.typeName.name), where);
-    if (node.type === "TSIntersectionType") return node.types.flatMap((part) => shapes(part, where));
-    if (node.type === "TSUnionType") return node.types.filter((part) => !nothing(part)).flatMap((part) => shapes(part, where));
+    if (node.type === "TSIntersectionType") return node.types.flatMap((part: AstNode) => shapes(part, where));
+    if (node.type === "TSUnionType") return node.types.filter((part: AstNode) => !nothing(part)).flatMap((part: AstNode) => shapes(part, where));
     throw new Error(`${name}: ${where} is not an object type that tests/contracts.ts reads (a ${node.type}${node.typeName?.name ? ` ${node.typeName.name}` : ""})`);
   }
-  function keysIn(literals, where) {
-    const keys = new Set();
+  function keysIn(literals: AstNode[], where: string) {
+    const keys = new Set<string>();
     for (const literal of literals) {
       for (const member of literal.members) {
         if (member.type === "TSPropertySignature" && !member.computed) {
@@ -72,25 +75,25 @@ export function contractOf(text, name = "a contract") {
           keys.add(keyOf(member));
         } else if (member.type === "TSIndexSignature" && member.parameters[0].typeAnnotation.typeAnnotation.literal?.type === "TemplateLiteral") {
           const template = member.parameters[0].typeAnnotation.typeAnnotation.literal;
-          keys.add(template.quasis.map((quasi) => quasi.value.cooked).join("<number>"));
+          keys.add(template.quasis.map((quasi: AstNode) => quasi.value.cooked).join("<number>"));
         } else throw new Error(`${name}: ${where} has a member tests/contracts.ts does not read (a ${member.type})`);
       }
     }
     return keys;
   }
-  const keysOf = (alias) => keysIn(shapes(named(alias), alias), alias);
-  function literalsOf(alias) {
+  const keysOf = (alias: string) => keysIn(shapes(named(alias), alias), alias);
+  function literalsOf(alias: string) {
     const node = named(alias), parts = node.type === "TSUnionType" ? node.types : [node];
-    return new Set(parts.map((part) => {
+    return new Set<string>(parts.map((part: AstNode) => {
       if (part.type !== "TSLiteralType" || part.literal.type !== "StringLiteral") throw new Error(`${name}: ${alias} is not a union of texts (a ${part.type})`);
       return part.literal.value;
     }));
   }
-  function membersOf(alias, tag = "type") {
-    const node = named(alias), members = new Map();
+  function membersOf(alias: string, tag = "type") {
+    const node = named(alias), members = new Map<string, Set<string>>();
     for (const part of node.type === "TSUnionType" ? node.types : [node]) {
       const literals = shapes(part, alias);
-      const tags = literals.flatMap((literal) => literal.members.filter((member) => member.type === "TSPropertySignature" && keyOf(member) === tag));
+      const tags = literals.flatMap((literal: AstNode) => literal.members.filter((member: AstNode) => member.type === "TSPropertySignature" && keyOf(member) === tag));
       const said = tags[0]?.typeAnnotation.typeAnnotation;
       if (tags.length !== 1 || said.type !== "TSLiteralType" || said.literal.type !== "StringLiteral") {
         throw new Error(`${name}: a member of ${alias} does not say its ${tag} as one text`);
@@ -101,8 +104,8 @@ export function contractOf(text, name = "a contract") {
     }
     return members;
   }
-  function tuplesOf(alias) {
-    const node = named(alias), tuples = new Map();
+  function tuplesOf(alias: string) {
+    const node = named(alias), tuples = new Map<string, number>();
     for (let part of node.type === "TSUnionType" ? node.types : [node]) {
       if (part.type === "TSTypeReference" && aliases.has(part.typeName.name)) part = named(part.typeName.name);
       const first = part.elementTypes?.[0], head = first?.type === "TSNamedTupleMember" ? first.elementType : first;
@@ -119,18 +122,18 @@ export function contractOf(text, name = "a contract") {
 
 // ---- the syntax trees of the runtime's files (a .ts file with its types blanked)
 // (T368.3: by the name the tree has the file under: one asked for as x.js may be x.ts, and its types are blanked then)
-export const treeOf = (file, find = runtime) => ({ file, program: parse(untyped(fs.readFileSync(find(file), "utf8"), find(file)), { sourceType: "module" }).program });
-export function walk(node, visit, parent = null) {
+export const treeOf = (file: string, find: (f: string) => string = runtime): Tree => ({ file, program: parse(untyped(fs.readFileSync(find(file), "utf8"), find(file)), { sourceType: "module" }).program });
+export function walk(node: unknown, visit: (node: AstNode, parent: AstNode | null) => void, parent: AstNode | null = null) {
   if (!node || typeof node !== "object") return;
-  if (Array.isArray(node)) { node.forEach((child) => walk(child, visit, parent)); return; }
-  if (node.type) visit(node, parent);
-  for (const key of Object.keys(node)) if (!["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"].includes(key)) walk(node[key], visit, node.type ? node : parent);
+  if (Array.isArray(node)) { node.forEach((child: unknown) => walk(child, visit, parent)); return; }
+  if ((node as AstNode).type) visit(node as AstNode, parent);
+  for (const key of Object.keys(node)) if (!["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"].includes(key)) walk((node as AstNode)[key], visit, (node as AstNode).type ? (node as AstNode) : parent);
 }
 
-const keyName = (property) => property.key.name ?? property.key.value;
+const keyName = (property: AstNode): string => property.key.name ?? property.key.value;
 /** The keys of an object literal, through the spreads that are literals themselves (the branches of `a ? {...} :
  * {...}`, the right of `a && {...}`, both sides of `a ?? {...}`); unknown: how many of its spreads are something else. */
-export function literalKeys(node, into = { keys: new Set(), unknown: 0 }) {
+export function literalKeys(node: AstNode | null | undefined, into: { keys: Set<string>; unknown: number } = { keys: new Set(), unknown: 0 }) {
   if (node?.type === "ObjectExpression") {
     for (const property of node.properties) {
       if (property.type === "SpreadElement") literalKeys(property.argument, into);
@@ -148,8 +151,8 @@ export function literalKeys(node, into = { keys: new Set(), unknown: 0 }) {
  * postMessage() of a worker (to whoever made it); "worker", <something>.postMessage() (to a worker it made); else both.
  * Map of the type -> { keys: the literal's own (not type; a spread of a literal is the literal's), spreads: how many
  * of its `...` are of something else, files } */
-export function posted(trees, to) {
-  const messages = new Map();
+export function posted(trees: Tree[], to?: "owner" | "worker") {
+  const messages = new Map<string, { keys: Set<string>; spreads: number; files: Set<string> }>();
   for (const { file, program } of trees) {
     walk(program, (node) => {
       if (node.type !== "CallExpression" && node.type !== "OptionalCallExpression") return;
@@ -162,7 +165,7 @@ export function posted(trees, to) {
       if ((called !== "postMessage" && called !== "asked") || literal?.type !== "ObjectExpression") return;
       // (asked is a worker's postMessage, not the owner's)
       if (to && (to === "owner") !== (called === "postMessage" && callee.type === "Identifier")) return;
-      const type = literal.properties.find((property) => property.type === "ObjectProperty" && keyName(property) === "type")?.value;
+      const type = literal.properties.find((property: AstNode) => property.type === "ObjectProperty" && keyName(property) === "type")?.value;
       if (type?.type !== "StringLiteral") return;
       const message = messages.get(type.value) ?? { keys: new Set(), spreads: 0, files: new Set() };
       const { keys, unknown } = literalKeys(literal);
@@ -176,16 +179,16 @@ export function posted(trees, to) {
 }
 
 /** the keys of every object literal the function of that name returns (its own returns, not those of a function inside it) */
-export function returnedBy(trees, name) {
-  const keys = new Set();
+export function returnedBy(trees: Tree[], name: string) {
+  const keys = new Set<string>();
   let found = 0;
   // (down a function's body, and into no function inside it)
-  const returns = (node) => {
+  const returns = (node: unknown) => {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) return void node.forEach(returns);
-    if (/Function/.test(node.type ?? "")) return;
-    if (node.type === "ReturnStatement" && node.argument) for (const key of literalKeys(node.argument).keys) keys.add(key);
-    for (const key of Object.keys(node)) if (!["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"].includes(key)) returns(node[key]);
+    if (/Function/.test((node as AstNode).type ?? "")) return;
+    if ((node as AstNode).type === "ReturnStatement" && (node as AstNode).argument) for (const key of literalKeys((node as AstNode).argument).keys) keys.add(key);
+    for (const key of Object.keys(node)) if (!["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"].includes(key)) returns((node as AstNode)[key]);
   };
   for (const { program } of trees) {
     walk(program, (node) => {
@@ -197,8 +200,8 @@ export function returnedBy(trees, name) {
 }
 
 /** the keys of the object literals handed to a call of that name (`onCompared?.({ best, ... })`) */
-export function handedTo(trees, name) {
-  const keys = new Set();
+export function handedTo(trees: Tree[], name: string) {
+  const keys = new Set<string>();
   for (const { program } of trees) {
     walk(program, (node) => {
       if ((node.type === "CallExpression" || node.type === "OptionalCallExpression") && node.callee.type === "Identifier" && node.callee.name === name) {
@@ -210,8 +213,8 @@ export function handedTo(trees, name) {
 }
 
 /** the keys a variable of that name is given: those of the literals assigned to it, and of `<name>.<key> = ...` */
-export function givenTo(trees, name) {
-  const keys = new Set();
+export function givenTo(trees: Tree[], name: string) {
+  const keys = new Set<string>();
   for (const { program } of trees) {
     walk(program, (node) => {
       if (node.type !== "AssignmentExpression") return;
@@ -224,8 +227,8 @@ export function givenTo(trees, name) {
 
 /** the properties read off a name (`data.load`, not `data.type`'s comparisons alone: every `<name>.<key>`), and the
  * keys a parameter pattern of the function of that name takes ({ a, b, ...rest } takes a and b) */
-export function readOff(trees, name) {
-  const keys = new Set();
+export function readOff(trees: Tree[], name: string) {
+  const keys = new Set<string>();
   for (const { program } of trees) {
     walk(program, (node) => {
       if ((node.type === "MemberExpression" || node.type === "OptionalMemberExpression") && !node.computed && node.object.type === "Identifier" && node.object.name === name) keys.add(node.property.name);
@@ -233,8 +236,8 @@ export function readOff(trees, name) {
   }
   return keys;
 }
-export function takenBy(trees, name) {
-  const keys = new Set();
+export function takenBy(trees: Tree[], name: string) {
+  const keys = new Set<string>();
   let found = 0;
   for (const { program } of trees) {
     walk(program, (node) => {
@@ -252,8 +255,8 @@ export function takenBy(trees, name) {
 /** the keys of the object literal a file names `name` (`const REPLIES = { init: …, load: … }`): what a receiver that is a
  * table of rows by the message's type (worker.ts's, T641.14) tells its messages apart by. { keys, unknown }: unknown
  * counts what the literal holds that is not a key (a spread of something not a literal) */
-export function tabled(trees, name) {
-  const found = [];
+export function tabled(trees: Tree[], name: string) {
+  const found: (AstNode | null | undefined)[] = [];
   for (const { program } of trees) {
     walk(program, (node) => {
       if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.id.name === name) found.push(node.init);
@@ -264,8 +267,8 @@ export function tabled(trees, name) {
 }
 
 /** every text a file compares `<name>.type` with (`data.type === "load"`): what a receiver tells its messages apart by */
-export function told(trees, name = "data") {
-  const types = new Set();
+export function told(trees: Tree[], name = "data") {
+  const types = new Set<string>();
   for (const { program } of trees) {
     walk(program, (node) => {
       if (node.type !== "BinaryExpression" || !["===", "=="].includes(node.operator)) return;
@@ -286,8 +289,8 @@ export function told(trees, name = "data") {
  * "file: what". Tests of it as a
  * whole (`!p`, `p === x`, `typeof p`) are reads of no key. A name of the parameter that a function inside hides is
  * still read as the parameter (none of the page's does). */
-export function heardOff(trees) {
-  const functions = new Map();
+export function heardOff(trees: Tree[]) {
+  const functions = new Map<string, { file: string; node: AstNode } | null>();
   for (const { file, program } of trees) {
     walk(program, (node) => {
       const named = node.type === "FunctionDeclaration" && node.id ? [node.id.name, node]
@@ -297,13 +300,13 @@ export function heardOff(trees) {
       functions.set(named[0], functions.has(named[0]) ? null : { file, node: named[1] });
     });
   }
-  const fileOf = new Map([...functions.values()].filter(Boolean).map(({ file, node }) => [node, file]));
-  const callee = (call) => call.callee.type === "Identifier" && functions.get(call.callee.name);
+  const fileOf = new Map([...functions.values()].filter((v): v is { file: string; node: AstNode } => Boolean(v)).map(({ file, node }) => [node, file]));
+  const callee = (call: AstNode) => call.callee.type === "Identifier" && functions.get(call.callee.name);
   const skipped = ["loc", "start", "end", "extra", "leadingComments", "trailingComments", "innerComments"];
-  function follow(fn, at, into, seen) {
-    if (seen.has(fn.node) && seen.get(fn.node).has(at)) return;
+  function follow(fn: { file?: string; node: AstNode }, at: number, into: { keys: Set<string>; handed: string[] }, seen: Map<AstNode, Set<number>>) {
+    if (seen.has(fn.node) && seen.get(fn.node)!.has(at)) return;
     seen.set(fn.node, (seen.get(fn.node) ?? new Set()).add(at));
-    const pattern = (node) => {
+    const pattern = (node: AstNode) => {
       for (const property of node.properties) {
         if (property.type === "ObjectProperty" && !property.computed) into.keys.add(keyName(property));
         else into.handed.push(`${fn.file}: the rest of a pattern`);
@@ -315,26 +318,26 @@ export function heardOff(trees) {
     if (parameter.type !== "Identifier") return void into.handed.push(`${fn.file}: a parameter that is a ${parameter.type}`);
     const name = parameter.name;
     // (down the body with the nodes above each: a spread's call is two above the name)
-    const down = (node, above) => {
+    const down = (node: unknown, above: AstNode[]): void => {
       if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) return void node.forEach((child) => down(child, above));
-      if (node.type === "Identifier" && node.name === name) return use(node, above);
-      const next = node.type ? [node, ...above] : above;
-      for (const key of Object.keys(node)) if (!skipped.includes(key)) down(node[key], next);
+      if (Array.isArray(node)) return void node.forEach((child: unknown) => down(child, above));
+      if ((node as AstNode).type === "Identifier" && (node as AstNode).name === name) return use(node as AstNode, above);
+      const next = (node as AstNode).type ? [node as AstNode, ...above] : above;
+      for (const key of Object.keys(node)) if (!skipped.includes(key)) down((node as AstNode)[key], next);
     };
-    const use = (node, [parent, grand, great]) => {
+    const use = (node: AstNode, [parent, grand, great]: AstNode[]) => {
       if (/MemberExpression$/.test(parent.type) && parent.object === node) {
         if (!parent.computed) into.keys.add(parent.property.name);
         else into.handed.push(`${fn.file}: ${name}[…]`);
       } else if ((/MemberExpression$/.test(parent.type) && parent.property === node && !parent.computed) || (/Property$/.test(parent.type) && parent.key === node && !parent.computed)) {
         // (a key of the same spelling: no read of it)
       } else if (/CallExpression$/.test(parent.type) && parent.arguments.includes(node) && callee(parent)) {
-        follow(callee(parent), parent.arguments.indexOf(node), into, seen);
+        follow(callee(parent) as { file: string; node: AstNode }, parent.arguments.indexOf(node), into, seen);
       } else if (parent.type === "SpreadElement" && grand?.type === "ObjectExpression" && /CallExpression$/.test(great?.type ?? "") && great.arguments.includes(grand) && callee(great)) {
         // (what the literal says itself is none of the value's to say)
-        const own = new Set(grand.properties.filter((property) => property.type !== "SpreadElement" && !property.computed).map(keyName));
-        const inner = { keys: new Set(), handed: into.handed };
-        follow(callee(great), great.arguments.indexOf(grand), inner, seen);
+        const own = new Set<string>(grand.properties.filter((property: AstNode) => property.type !== "SpreadElement" && !property.computed).map(keyName));
+        const inner = { keys: new Set<string>(), handed: into.handed };
+        follow(callee(great) as { file: string; node: AstNode }, great.arguments.indexOf(grand), inner, seen);
         for (const key of inner.keys) if (!own.has(key)) into.keys.add(key);
       } else if (parent.type === "VariableDeclarator" && parent.init === node && parent.id.type === "ObjectPattern") {
         pattern(parent.id);
@@ -346,22 +349,22 @@ export function heardOff(trees) {
     };
     down(fn.node.body, [fn.node]);
   }
-  const generated = (node) => node.type === "AssignmentExpression" && node.left.type === "MemberExpression" ? `assigned to …${node.left.property.name ?? ""}`
+  const generated = (node: AstNode) => node.type === "AssignmentExpression" && node.left.type === "MemberExpression" ? `assigned to …${node.left.property.name ?? ""}`
     : /CallExpression$/.test(node.type) ? `handed to ${node.callee.name ?? node.callee.property?.name ?? "a call"}()` : `in a ${node.type}`;
-  return (name, at = 0, file = undefined) => {
+  return (name: string | AstNode, at = 0, file?: string) => {
     const fn = typeof name === "string" ? functions.get(name) : { file: fileOf.get(name) ?? file, node: name };
     if (!fn) throw new Error(`no function named ${name}(): tests/contracts.ts follows a value into the one`);
-    const into = { keys: new Set(), handed: [] };
+    const into = { keys: new Set<string>(), handed: [] as string[] };
     follow(fn, at, into, new Map());
     return into;
   };
 }
 
-const sorted = (names) => [...names].sort();
+const sorted = (names: Iterable<string>) => [...names].sort();
 /** A set of names a type declares against the same set as something else writes it; more: { name: why it is declared
  * and not written there }. Returns the lines of what is wrong (none: the two are one). */
-export function differing(what, declared, written, more = {}) {
-  const lines = [];
+export function differing(what: string, declared: Set<string>, written: Set<string>, more: Record<string, string> = {}) {
+  const lines: string[] = [];
   const undeclared = sorted(written).filter((key) => !declared.has(key));
   const unwritten = sorted(declared).filter((key) => !written.has(key) && !(key in more));
   const stale = Object.keys(more).filter((key) => written.has(key) || !declared.has(key));

@@ -22,7 +22,7 @@ const file = path.join(scratch("markdown-check-"), "marked.mjs");
 fs.writeFileSync(file, await fetched(`https://cdn.jsdelivr.net/npm/marked@${version}/+esm`));
 const marked = await import(file);
 const reader = markedFor(marked);
-const html = (text) => {
+const html = (text: string) => {
   const tokens = reader.lexer(text);
   return tokens.map((token) => reader.parser(Object.assign([token], { links: tokens.links }))).join("");
 };
@@ -49,8 +49,8 @@ for (const text of ["&#60;img src=x onerror=alert(1)&#62;", "[x](javascript:aler
 // ---- T559: what DOMPurify is told: the elements and attributes of the lists and nothing beside them (its defaults let
 // data-* and aria-* through whatever ALLOWED_ATTR says)
 {
-  const told = [];
-  markdownOf(marked, { sanitize: (text, options) => { told.push(options); return text; } }).html(reader.lexer("a")[0], undefined);
+  const told: { ALLOWED_TAGS?: string[]; ALLOWED_ATTR?: string[]; ALLOW_DATA_ATTR?: boolean; ALLOW_ARIA_ATTR?: boolean }[] = [];
+  markdownOf(marked, { sanitize: (text: string, options: Record<string, unknown>) => { told.push(options); return text as unknown as DocumentFragment; } }).html(reader.lexer("a")[0], undefined);
   assert.deepEqual(told.map(({ ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR, ALLOW_ARIA_ATTR }) => ({ ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR, ALLOW_ARIA_ATTR })),
     [{ ALLOWED_TAGS: ["p", "br", "strong", "em", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "code", "pre", "table", "thead", "tbody", "tr", "th", "td"],
       ALLOWED_ATTR: ["align", "start"], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false }], "DOMPurify is told the elements, the attributes and no data-* or aria-*");

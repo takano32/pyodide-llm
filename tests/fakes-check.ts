@@ -16,34 +16,35 @@ import { gpuAnswers } from "./fakes/gpu-answers.ts";
 import { MODELS, planned } from "./fakes/gpu-plans.ts";
 
 let passed = 0;
-const ok = (name) => { passed++; console.log(`ok: ${name}`); };
+const ok = (name: string) => { passed++; console.log(`ok: ${name}`); };
 const turn = () => new Promise((resolve) => setImmediate(resolve));
-const failure = (promise) => promise.then(() => undefined, (error) => error);
-const bytes = (...values) => Uint8Array.from(values);
+const failure = (promise: Promise<unknown>) => promise.then(() => undefined, (error: unknown) => error as Error);
+const bytes = (...values: number[]) => Uint8Array.from(values);
 
 // ---- the Cache API
 {
   const { caches, cache, map, said } = cacheStorage();
-  assert.equal(await caches.open("any name"), cache);
-  assert.equal(await caches.open("another"), cache, "one cache under every name");
+  const openCache = caches.open as (name: string) => Promise<typeof cache>;
+  assert.equal(await openCache("any name"), cache);
+  assert.equal(await openCache("another"), cache, "one cache under every name");
   assert.equal(await cache.match("https://site.test/a"), undefined, "nothing kept: no answer");
   await cache.put("https://site.test/a", new Response(bytes(1, 2, 3)));
   await cache.put({ url: "https://site.test/b?v=1" }, new Response("text"));
   assert.deepEqual([...map.keys()], ["https://site.test/a", "https://site.test/b?v=1"], "a key is an address or a request's url");
   assert.deepEqual(map.get("https://site.test/a"), bytes(1, 2, 3));
   // an answer is a copy: read twice, and changed by its reader, the same
-  const first = new Uint8Array(await (await cache.match("https://site.test/a")).arrayBuffer());
+  const first = new Uint8Array(await (await cache.match("https://site.test/a"))!.arrayBuffer());
   first[0] = 99;
-  const again = await cache.match({ url: "https://site.test/a" });
+  const again = (await cache.match({ url: "https://site.test/a" }))!;
   assert.deepEqual([again.status, new Uint8Array(await again.arrayBuffer())], [200, bytes(1, 2, 3)], "what a reader does with an answer changes nothing kept");
   // the query is part of the address unless it is said not to be
   assert.equal(await cache.match("https://site.test/b"), undefined);
   assert.equal(await cache.match("https://site.test/b?v=2"), undefined);
-  assert.equal(await (await cache.match("https://site.test/b?v=2", { ignoreSearch: true })).text(), "text");
-  assert.equal(await (await cache.match("https://site.test/b", { ignoreSearch: true })).text(), "text");
+  assert.equal(await (await cache.match("https://site.test/b?v=2", { ignoreSearch: true }))!.text(), "text");
+  assert.equal(await (await cache.match("https://site.test/b", { ignoreSearch: true }))!.text(), "text");
   // what a check seeds as an ArrayBuffer answers too
   map.set("https://site.test/seeded", new TextEncoder().encode("seeded").buffer);
-  assert.equal(await (await cache.match("https://site.test/seeded")).text(), "seeded");
+  assert.equal(await (await cache.match("https://site.test/seeded"))!.text(), "seeded");
   assert.deepEqual((await cache.keys()).map(({ url }) => url), ["https://site.test/a", "https://site.test/b?v=1", "https://site.test/seeded"]);
   assert.equal(await cache.delete({ url: "https://site.test/a" }), true);
   assert.equal(await cache.delete("https://site.test/a"), false, "nothing to delete: false");
@@ -56,20 +57,21 @@ const bytes = (...values) => Uint8Array.from(values);
 {
   // put() reads the body to its end, and where the body breaks nothing is stored and the put fails with the body's error
   const { cache, map, stored } = cacheStorage();
-  const streamed = (chunks, breaks) => new Response(new ReadableStream({
+  const streamed = (chunks: Uint8Array[], breaks?: unknown) => new Response(new ReadableStream({
     pull(controller) {
       if (chunks.length) return controller.enqueue(chunks.shift());
       return breaks ? controller.error(breaks) : controller.close();
     },
   }, { highWaterMark: 0 }));
-  await cache.put("whole", streamed([bytes(1, 2), bytes(3), bytes(4, 5)]));
+  const putCache = cache.put as (k: unknown, r: Response) => Promise<void>;
+  await putCache("whole", streamed([bytes(1, 2), bytes(3), bytes(4, 5)]));
   assert.deepEqual(map.get("whole"), bytes(1, 2, 3, 4, 5), "every chunk of a body is in the copy");
   const broke = new TypeError("Error in input stream");
   assert.equal(await failure(cache.put("broken", streamed([bytes(1, 2), bytes(3)], broke))), broke, "a body that breaks fails the put with its error");
   // (T495: stored, every copy put() stored, in order: none of a body that broke, and one written over is still there)
   assert.deepEqual(stored, [["whole", 5]], "a copy stored is written down; one of a body that broke is not");
-  await cache.put("again", streamed([bytes(6, 7)]));
-  await cache.put("again", streamed([bytes(8)]));
+  await putCache("again", streamed([bytes(6, 7)]));
+  await putCache("again", streamed([bytes(8)]));
   assert.deepEqual([stored, map.get("again")], [[["whole", 5], ["again", 2], ["again", 1]], bytes(8)], "a copy written over is gone from the map, and still in stored");
   map.delete("again");
   assert.deepEqual([...map.keys()], ["whole"], "and leaves no copy, not the part that came");
@@ -77,7 +79,7 @@ const bytes = (...values) => Uint8Array.from(values);
   assert.equal(await failure(cache.put("whole", streamed([bytes(9)], broke))), broke);
   assert.deepEqual(map.get("whole"), bytes(1, 2, 3, 4, 5));
   // a put is not there before its body ended
-  let more;
+  let more!: ReadableStreamDefaultController<Uint8Array>;
   const slow = new Response(new ReadableStream({ start(controller) { more = controller; } }));
   const putting = cache.put("slow", slow);
   more.enqueue(bytes(7));
@@ -89,14 +91,14 @@ const bytes = (...values) => Uint8Array.from(values);
 }
 {
   // what a browser may refuse
-  const broken = cacheStorage({ broken: true });
-  assert.match((await failure(broken.caches.open("x"))).message, /SecurityError/, "a Cache API that does not open");
+  const broken = cacheStorage({ broken: true } as Parameters<typeof cacheStorage>[0]);
+  assert.match((await failure((broken.caches.open as (n: string) => Promise<unknown>)("x")))!.message, /SecurityError/, "a Cache API that does not open");
   assert.deepEqual(broken.said, ["open"]);
-  const { cache, map, said } = cacheStorage({ stuck: ["https://site.test/stuck"], unlisted: true });
+  const { cache, map, said } = cacheStorage({ stuck: ["https://site.test/stuck"], unlisted: true } as Parameters<typeof cacheStorage>[0]);
   map.set("https://site.test/stuck", bytes(1));
   map.set("https://site.test/free", bytes(2));
-  assert.match((await failure(cache.keys())).message, /UnknownError/, "a list that cannot be read");
-  assert.match((await failure(cache.delete({ url: "https://site.test/stuck" }))).message, /Quota/, "a copy that cannot be deleted");
+  assert.match((await failure(cache.keys()))!.message, /UnknownError/, "a list that cannot be read");
+  assert.match((await failure(cache.delete({ url: "https://site.test/stuck" })))!.message, /Quota/, "a copy that cannot be deleted");
   assert.equal(await cache.delete({ url: "https://site.test/free" }), true);
   assert.deepEqual([[...map.keys()], said], [["https://site.test/stuck"], ["keys", "delete https://site.test/stuck", "delete https://site.test/free"]], "the stuck copy stays, the other goes, and both were asked");
 }
@@ -105,11 +107,12 @@ ok("the Cache API: put() stores a body that came whole and nothing of one that b
 // ---- fetch
 {
   let now = 5;
-  const { fetch, requests, answers } = madeUpNetwork({ now: () => now });
+  const net1 = madeUpNetwork({ now: () => now });
+  const fetch = net1.fetch as (u: unknown, i?: unknown) => Promise<Response>, requests = net1.requests, answers = net1.answers;
   assert.equal((await fetch("https://site.test/nothing")).status, 404, "before any route: a 404");
   requests.length = 0;
-  const routed = [];
-  answers((url, init, n) => { routed.push([url, n]); return new Response(`${url} ${n}`, { status: 200 }); });
+  const routed: [string, number][] = [];
+  answers((url: string, _init: unknown, n: number) => { routed.push([url, n]); return new Response(`${url} ${n}`, { status: 200 }); });
   const signal = new AbortController().signal, init = { method: "HEAD", cache: "no-store", headers: { Range: "bytes=0-7" }, signal };
   assert.equal(await (await fetch("https://site.test/a", init)).text(), "https://site.test/a 0");
   now = 9;
@@ -159,7 +162,7 @@ ok("the Cache API: put() stores a body that came whole and nothing of one that b
   await hung;
   assert.equal(settled, "AbortError", "until it is cancelled");
   // cancelled while a slow route is on its way: fails then, and the late answer changes nothing
-  let answer;
+  let answer!: (r: Response) => void;
   answers(() => new Promise((resolve) => { answer = resolve; }));
   const late = new AbortController();
   const slow = failure(fetch("x", { signal: late.signal }));
@@ -189,7 +192,7 @@ ok("the clock of a token: read as a token starts and as it ends, it moves by wha
 
 // ---- a Worker's face
 {
-  const answered = [];
+  const answered: [any, any][] = [];
   const { Worker, factory, made, posted } = workers({ answer: (data, worker) => answered.push([data, worker]) });
   const byFactory = factory(), byNew = new Worker(new URL("https://site.test/_astro/gpu.x.js"), { type: "module" });
   assert.deepEqual(made, [byFactory, byNew]);
@@ -208,13 +211,13 @@ ok("the clock of a token: read as a token starts and as it ends, it moves by wha
   assert.equal(posted[0], first, "a message is handed over as it is (not cloned)");
   assert.deepEqual(answered.map(([data, worker]) => [data.type, worker === byFactory]), [["start", true], ["open", false], ["stop", true]]);
   // what the worker says goes to the handler and the listeners, in the order they were first set
-  const heard = [];
-  byNew.addEventListener("message", (event) => heard.push(["first listener", event.data]));
-  byNew.onmessage = (event) => heard.push(["a handler that is replaced", event.data]);
-  byNew.addEventListener("message", (event) => heard.push(["second listener", event.data]));
-  byNew.addEventListener("error", (event) => heard.push(["error listener", event.message]));
-  byNew.onmessage = (event) => heard.push(["handler", event.data]);
-  byNew.onerror = (event) => heard.push(["error handler", event.message]);
+  const heard: [string, any][] = [];
+  byNew.addEventListener("message", (event: any) => heard.push(["first listener", event.data]));
+  byNew.onmessage = (event: any) => heard.push(["a handler that is replaced", event.data]);
+  byNew.addEventListener("message", (event: any) => heard.push(["second listener", event.data]));
+  byNew.addEventListener("error", (event: any) => heard.push(["error listener", event.message]));
+  byNew.onmessage = (event: any) => heard.push(["handler", event.data]);
+  byNew.onerror = (event: any) => heard.push(["error handler", event.message]);
   assert.equal(typeof byNew.onmessage, "function");
   byNew.say({ type: "ready" });
   assert.deepEqual(heard, [["first listener", { type: "ready" }], ["handler", { type: "ready" }], ["second listener", { type: "ready" }]], "a message: to the listeners and the handler set last, in the turn of its first setting");
@@ -243,17 +246,17 @@ ok("the clock of a token: read as a token starts and as it ends, it moves by wha
   assert.deepEqual([heard, silent.posted.length], [0, 2]);
   // a GPU's worker that says it ended a turn after it is stopped, and nothing else
   const stopping = workers({ answer: ended }).factory();
-  const said = [];
-  stopping.onmessage = (event) => said.push(event.data);
+  const said: any[] = [];
+  stopping.onmessage = (event: any) => said.push(event.data);
   stopping.postMessage({ type: "start" });
   stopping.postMessage({ type: "stop" });
   assert.deepEqual(said, [], "not before the maker has gone on");
   await turn();
   assert.deepEqual(said, [{ type: "ended" }]);
   // and that answers the rest as the check says
-  const others = [];
-  const both = workers({ answer: endedThen((data) => others.push(data.type)) }).factory();
-  both.onmessage = (event) => said.push(event.data);
+  const others: string[] = [];
+  const both = workers({ answer: endedThen((data: any) => others.push(data.type)) }).factory();
+  both.onmessage = (event: any) => said.push(event.data);
   both.postMessage({ type: "prompt" });
   both.postMessage({ type: "stop" });
   await turn();
@@ -272,7 +275,7 @@ ok("a Worker's face: what it is posted is written down and answered on this thre
   assert.deepEqual([made.lazy, made.lazy], [1, 2], "and runs every time it is read");
   made.destroy();
   assert.equal(made.destroyed, 1);
-  const options = readable("the options", { dtype: "int8" }), asked = readable("asked", (how) => how);
+  const options = readable("the options", { dtype: "int8" }), asked = readable("asked", (how: unknown) => how);
   assert.deepEqual([options.toJs(), asked.toJs({ depth: 1 })], [{ dtype: "int8" }, { depth: 1 }]);
   options.destroy();
   assert.throws(() => options.toJs(), /the options was read after it was destroyed/);
@@ -284,9 +287,9 @@ ok("a Worker's face: what it is posted is written down and answered on this thre
   proxies.length = 0;
 
   // a generator: next(answer) is send(answer), each request a proxy of its own
-  const sent = [];
+  const sent: unknown[] = [];
   let closed = 0;
-  const conduct = (function* () {
+  const conduct = (function* (): Generator<unknown, string, unknown> {
     try {
       sent.push(yield ["text", "weights", "config.json"]);
       sent.push(yield ["range", "weights", "model.gguf", 0, 8]);
@@ -328,7 +331,7 @@ ok("Pyodide's proxies: each counts how it was let go and refuses to be read afte
 
 // ---- WebGPU (T568.1)
 {
-  const { calls, device, adapter } = standIn({ fallback: true, language: ["subgroup_id"] });
+  const { calls, device, adapter } = standIn({ fallback: true, language: ["subgroup_id"] } as Parameters<typeof standIn>[0]);
   assert.equal(await navigator.gpu.requestAdapter(), adapter, "navigator.gpu is the stand-in's");
   assert.equal(adapter.info.isFallbackAdapter, true);
   assert.deepEqual([...navigator.gpu.wgslLanguageFeatures], ["subgroup_id"]);
@@ -336,9 +339,10 @@ ok("Pyodide's proxies: each counts how it was let go and refuses to be read afte
   const a = device.createBuffer({ size: 32, usage: 0x80 }), b = device.createBuffer({ size: 16, usage: 0x1 });
   device.queue.writeBuffer(a, 8, new Uint32Array([1, 2, 3, 4]), 1, 2);
   assert.deepEqual([...new Uint32Array(a.data.buffer, 8, 2)], [2, 3], "a typed array's offset and size count its elements");
-  assert.throws(() => device.queue.writeBuffer(a, 2, new Uint8Array(4)), /whole words/);
-  assert.throws(() => device.queue.writeBuffer(a, 0, new Uint8Array(6)), /whole words/);
-  assert.throws(() => device.queue.writeBuffer(a, 24, new Uint32Array(4)), /past its buffer/);
+  const writeBuf = device.queue.writeBuffer as (...args: unknown[]) => void;
+  assert.throws(() => writeBuf(a, 2, new Uint8Array(4)), /whole words/);
+  assert.throws(() => writeBuf(a, 0, new Uint8Array(6)), /whole words/);
+  assert.throws(() => writeBuf(a, 24, new Uint32Array(4)), /past its buffer/);
   const encoder = device.createCommandEncoder();
   encoder.copyBufferToBuffer(a, 8, b, 4, 8);
   encoder.clearBuffer(a, 8, 4);
@@ -349,7 +353,7 @@ ok("Pyodide's proxies: each counts how it was let go and refuses to be read afte
   pass.setPipeline(pipeline);
   pass.setBindGroup(0, group);
   pass.dispatchWorkgroups(3, 2, 1);
-  device.queue.submit([encoder.finish()]);
+  (device.queue.submit as (c: unknown[]) => void)([encoder.finish()]);
   assert.deepEqual([...new Uint32Array(b.data.buffer, 4, 2)], [2, 3], "a copy moves the bytes, before the clear after it");
   assert.deepEqual([...new Uint32Array(a.data.buffer, 8, 2)], [0, 3], "a clear zeroes its range");
   const range = b.getMappedRange();
@@ -366,12 +370,12 @@ ok("WebGPU: navigator.gpu's adapter and device; a write of whole words within it
 // dispatch answered where its WGSL is named
 {
   const { flashTile, quantize, tiled } = await gpuAnswers();
-  const made = (size, value) => ({ size, data: new Uint8Array(value ?? size) });
-  const filled = (array) => ({ size: array.byteLength, data: new Uint8Array(array.buffer) });
-  const entries = (...buffers) => buffers.map((buffer, binding) => ({ binding, resource: buffer }));
-  const f = (buffer) => new Float32Array(buffer.data.buffer);
+  const made = (size: number, value?: number) => ({ size, data: new Uint8Array(value ?? size) });
+  const filled = (array: ArrayBufferView) => ({ size: array.byteLength, data: new Uint8Array(array.buffer) });
+  const entries = (...buffers: { size: number; data: Uint8Array }[]) => buffers.map((buffer, binding) => ({ binding, resource: buffer }));
+  const f = (buffer: { data: Uint8Array }) => new Float32Array(buffer.data.buffer);
   // the attention: one position of one head attended is its value; two of the same key are their values' mean
-  const half = (x) => ({ 1: 0x3c00, 2: 0x4000, 3: 0x4200, 0: 0 })[x];
+  const half = (x: 0 | 1 | 2 | 3) => ({ 1: 0x3c00, 2: 0x4000, 3: 0x4200, 0: 0 })[x];
   const keys = filled(new Uint16Array([half(1), half(1)])), values = filled(new Uint16Array([half(2), half(3)])), out = made(8);
   const params = new ArrayBuffer(16);
   new Uint32Array(params).set([1, 1, 0, 0]);
@@ -379,27 +383,27 @@ ok("WebGPU: navigator.gpu's adapter and device; a write of whole words within it
   flashTile(1)(entries(filled(new Float32Array([1, 1])), keys, values, out, filled(new Uint8Array(params)), filled(new Uint32Array([2, 0, 0, 0]))), 1, 1);
   assert.deepEqual([...f(out)], [2, 2.5], "a token at 0 attends its own value; at 1 the mean of two of the same key");
   // the quantization: quantize_x's codes and scale (the largest of a group of 32 is 127)
-  const x = filled(new Float32Array(32).map((_, i) => i - 16)), xq = made(32), xs = made(4);
+  const x = (filled as (a: ArrayBufferView, ...r: unknown[]) => { size: number; data: Uint8Array })(new Float32Array(32).map((_, i) => i - 16)), xq = made(32), xs = made(4);
   quantize(entries(x, xq, xs, filled(new Uint32Array([32, 32, 0, 0])), filled(new Uint32Array([1, 0, 0, 0]))), 1, 1);
   assert.deepEqual([new Int8Array(xq.data.buffer)[0], f(xs)[0]], [-127, Math.fround(16 / 127)]);
   // a tiled form: y = W x, then y + W x where add (one row of 32 int8 weights of 2 by a scale of 0.5, x all ones)
-  const w = filled(new Int8Array(32).fill(2)), s = filled(new Float32Array([0.5])), ones = filled(new Float32Array(32).fill(1)), y = made(4);
-  const shape = (add) => filled(new Uint32Array([1, 8, 1, 0, 32, 1, add, 0]));
+  const w = (filled as (a: ArrayBufferView, ...r: unknown[]) => { size: number; data: Uint8Array })(new Int8Array(32).fill(2)), s = filled(new Float32Array([0.5])), ones = filled(new Float32Array(32).fill(1)), y = made(4);
+  const shape = (add: number) => filled(new Uint32Array([1, 8, 1, 0, 32, 1, add, 0]));
   tiled({ packed: false, packing: "int8", tile: { rows: 4, tokens: 4 } })(entries(w, s, ones, y, shape(0), filled(new Uint32Array([1, 0, 0, 0]))), 1, 1);
   tiled({ packed: false, packing: "int8", tile: { rows: 4, tokens: 4 } })(entries(w, s, ones, y, shape(1), filled(new Uint32Array([1, 0, 0, 0]))), 1, 1);
   assert.equal(f(y)[0], 64, "32 and then 32 more");
-  const none = made(4);
+  const none = (made as (s: number, v?: number) => { size: number; data: Uint8Array })(4);
   tiled({ packed: false, packing: "int8", tile: { rows: 4, tokens: 4 } })(entries(w, s, ones, none, shape(0), filled(new Uint32Array([1, 0, 0, 0]))), 0, 1);
   assert.equal(f(none)[0], 0, "no workgroup dispatched: nothing written");
   // the answerer: a pipeline by its WGSL or itself; another is left alone
-  const answers = await gpuAnswers(), said = [], pipeline = { code: "B" };
+  const answers = await gpuAnswers(), said: string[] = [], pipeline = { code: "B" };
   answers.add("A", () => said.push("A"));
   answers.addPipeline(pipeline, () => said.push("B itself"));
-  for (const p of [{ code: "A" }, pipeline, { code: "C" }]) answers.answer(p, []);
+  for (const p of [{ code: "A" }, pipeline, { code: "C" }]) (answers.answer as (p: unknown, e: unknown[]) => void)(p, []);
   assert.deepEqual([said, answers.seen], [["A", "B itself"], ["A", "B"]]);
   // the plans: every attending layer's matrices with their int8 bytes and scales in the memory laid out
   const { plan, bytes } = planned(MODELS.llama);
-  assert.ok(plan.matrices.wq.layers.every(([w8, scales]) => w8 < bytes && scales < bytes) && plan.layers === 2);
+  assert.ok(plan.matrices.wq.layers.every(([w8, scales]: [number, number]) => w8 < bytes && scales < bytes) && plan.layers === 2);
 }
 ok("the GPU's answers: the attention, the quantization and a tiled form on numbers whose answer is known, a dispatch answered by its WGSL or its pipeline; the made-up plans");
 

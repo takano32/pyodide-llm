@@ -8,12 +8,12 @@ import { closed, leave } from "./leave.ts";
 const [site = "https://takano32.github.io/pyodide-llm/", ...engines] = process.argv.slice(2);
 const rows = [];
 for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"]) {
-  const type = ["chrome", "msedge"].includes(engine) ? playwright.chromium : playwright[engine];
+  const type = ["chrome", "msedge"].includes(engine) ? playwright.chromium : playwright[engine as "chromium" | "firefox" | "webkit"];
   let browser;
   try {
     browser = await type.launch(["chrome", "msedge"].includes(engine) ? { channel: engine } : {});
   } catch (error) {
-    rows.push(`| ${engine} | | could not start: ${String(error.message).split("\n")[0]} | | | | |`);
+    rows.push(`| ${engine} | | could not start: ${error instanceof Error ? error.message : String(error).split("\n")[0]} | | | | |`);
     continue;
   }
   for (const coep of ["credentialless", "require-corp"]) {
@@ -25,9 +25,9 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       await page.waitForFunction(() => window.__coi, null, { timeout: 180000 });
       result = await page.evaluate(() => window.__coi);
     } catch (error) {
-      result = { error: String(error.message).split("\n")[0] };
+      result = { error: error instanceof Error ? error.message : String(error).split("\n")[0] };
     }
-    const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").slice(0, 80);
+    const cell = (v: unknown) => String(v ?? "").replace(/\|/g, "\\|").slice(0, 80);
     rows.push(`| ${engine} ${browser.version()} | ${coep} | ${cell(result.error ?? result.crossOriginIsolated)} | ${cell(result.atomics === true && result.sharedValue === 42 ? "yes" : result.atomics)} | ${cell(result.pyodide)} | ${cell(result.huggingface)} | ${result.reloads ?? ""} |`);
     await closed(() => context.close());  // (T141, T391.6: WebKit on Windows may never return from it)
   }

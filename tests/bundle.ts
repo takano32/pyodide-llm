@@ -18,12 +18,12 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { runtimeUrl, treeOf } from "./tree.ts";
 
-export function builtModule(name, dist = path.join(treeOf().root, "dist")) {
+export function builtModule(name: string, dist = path.join(treeOf().root, "dist")) {
   dist = path.resolve(dist);
   const astro = path.join(dist, "_astro");
   if (!fs.existsSync(astro)) throw new Error(`${dist}: no _astro/ in it: npm run build`);
   const chunk = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.[\\w-]{6,}\\.js$`);
-  const found = fs.readdirSync(astro).filter((file) => chunk.test(file)).sort();  // (T584: in one order on every runtime)
+  const found = fs.readdirSync(astro).filter((file: string) => chunk.test(file)).sort();  // (T584: in one order on every runtime)
   if (found.length > 1) throw new Error(`${dist}: ${found.length} files of _astro/ are called ${name} (${found.join(", ")}): which one a page runs is not said by the name`);
   if (found.length) return pathToFileURL(path.join(astro, found[0]));
   throw new Error(`${dist}: no _astro/${name}.<hash>.js in it: is ${name} still asked for by itself (import("./${name}.js")), and is the build of this tree?`);

@@ -21,7 +21,7 @@ const { GROUP, quantizedLikeCpu } = await import(runtimeUrl("shaders.js"));
 
 // a seeded Math.random (mulberry32): the check's data is random, and this holds it to a number it was run on
 const random = Math.random;
-function seeded(seed) {
+function seeded(seed: number) {
   let a = seed >>> 0;
   Math.random = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -40,7 +40,7 @@ const { shape, pos, data } = draw;
 // "even": toward zero in the even lane of each pair and to the nearest in the other (a quarter of all values come out
 // toward zero: what the first throwaway wrapper in CI came to, for a reason not found); "twice": toward zero and one
 // float16 lower still (an error)
-function rounded(x, how, i) {
+function rounded(x: number, how: string, i: number) {
   const n = toHalf(x), v = fromHalf(n), down = Math.abs(v) > Math.abs(x) ? n - 1 : n;
   switch (how) {
     case "nearest": return n;
@@ -52,22 +52,23 @@ function rounded(x, how, i) {
   throw new Error(how);
 }
 const POINTS = ["qkv", "o", "ffn", "down"];
-const dequantized = ({ xq, xs }) => Float64Array.from(xq, (v, i) => v * xs[(i / GROUP) | 0]);
+const dequantized = ({ xq, xs }: { xq: Int8Array; xs: Float32Array }) => Float64Array.from(xq, (v, i) => v * xs[(i / GROUP) | 0]);
 
 // what a GPU would leave of the layer: the stream h, the whole cache (the position's row the device's), on DP4A the
 // vectors each matrix took (quantized from the device's own values), and the stages' q, att and g
-function leave(form, { keys = "nearest", values = "nearest", keyScale = 1, valueScale = 1 } = {}) {
-  const quantized = [];
-  const inputs = form.dp4a ? (point, x) => {
+interface LeaveOptions { keys?: string; values?: string; keyScale?: number; valueScale?: number; }
+function leave(form: { name: string; dp4a: boolean; fused: boolean }, { keys = "nearest", values = "nearest", keyScale = 1, valueScale = 1 }: LeaveOptions = {}) {
+  const quantized: { xq: Int8Array; xs: Float32Array }[] = [];
+  const inputs = form.dp4a ? (point: string, x: ArrayLike<number>) => {
     const q = quantizedLikeCpu(Float32Array.from(x));
     quantized[POINTS.indexOf(point)] = q;
     return dequantized(q);
   } : undefined;
-  const out = layerReference(shape, pos, data, inputs, (which, x) => {
+  const out = layerReference(shape, pos, data, inputs, (which: string, x: ArrayLike<number>) => {
     const how = which === "keys" ? keys : values, scale = which === "keys" ? keyScale : valueScale;
     return Uint16Array.from(x, (v, i) => rounded(v * scale, how, i));
   });
-  const cache = (own, row) => {
+  const cache = (own: Uint16Array, row: Uint16Array) => {
     const all = Uint16Array.from(own);
     all.set(row, pos * shape.kvDim);
     return all;
@@ -76,16 +77,16 @@ function leave(form, { keys = "nearest", values = "nearest", keyScale = 1, value
     q: Float32Array.from(out.stages.q), att: Float32Array.from(out.stages.att), g: Float32Array.from(out.stages.g) };
 }
 const FLOAT = { name: "llama.cpp, fused", dp4a: false, fused: true }, DP4A = { name: "DP4A, fused", dp4a: true, fused: true };
-const judged = (form, got, normsApart = {}) => judgeLayer(shape, pos, data, form, got, normsApart);
+const judged = (form: { name: string; dp4a: boolean; fused: boolean; normApart?: boolean }, got: ReturnType<typeof leave>, normsApart: Record<string, unknown> = {}) => judgeLayer(shape, pos, data, form, got, normsApart);
 // how the stages' line counts the keys and values
-const counted = (verdict) => {
+const counted = (verdict: { stages: string }) => {
   const m = /K and V (\d+) to the nearest float16(?:, (\d+) toward zero, (\d+) away from it, (\d+) farther)?/.exec(verdict.stages);
   assert.ok(m, verdict.stages);
-  return { same: +m[1], inward: +(m[2] ?? 0), outward: +(m[3] ?? 0), far: +(m[4] ?? 0) };
+  return { same: +m![1], inward: +(m![2] ?? 0), outward: +(m![3] ?? 0), far: +(m![4] ?? 0) };
 };
 
 for (const form of [FLOAT, DP4A]) {
-  const label = (what) => `${form.name}, ${what}`;
+  const label = (what: string) => `${form.name}, ${what}`;
   // to the nearest: right to a float32 sum's difference, every key and value the nearest
   {
     const v = judged(form, leave(form));
@@ -103,7 +104,7 @@ for (const form of [FLOAT, DP4A]) {
     assert.ok(c.inward > 0.35 * 2 * shape.kvDim && c.inward < 0.65 * 2 * shape.kvDim && c.outward === 0 && c.far === 0, label(`counts ${JSON.stringify(c)}`));
     assert.ok(v.cache > 1e-4 && v.cache < 1e-3, label(`the cache, 1 ulp of the largest at the most: ${v.cache}`));
     // the same device, the keys alone or the values alone (the keys' shift of the scores is most of what the old check saw)
-    for (const [which, modes] of [["keys", { keys: "zero" }], ["values", { values: "zero" }]]) assert.ok(judged(form, leave(form, modes)).ok, label(`${which} toward zero`));
+    for (const [which, modes] of [["keys", { keys: "zero" }], ["values", { values: "zero" }]] as [string, LeaveOptions][]) assert.ok(judged(form, leave(form, modes)).ok, label(`${which} toward zero`));
   }
   // away from zero, and toward zero in one lane of each pair (what CI's first wrapper made of a device)
   {
@@ -114,7 +115,7 @@ for (const form of [FLOAT, DP4A]) {
   // errors the check has caught since T150: the keys and the values larger by 0.4% (4 float16 ulp at the most), one
   // float16 lower than a device that rounds toward zero (1 to 2 ulp off the value)
   for (const [what, modes, first] of [["the keys 0.4% larger", { keyScale: 1.004 }, "K and V"], ["the values 0.4% larger", { valueScale: 1.004 }, "K and V"],
-    ["toward zero and one float16 lower still", { keys: "twice", values: "twice" }, "K and V"]]) {
+    ["toward zero and one float16 lower still", { keys: "twice", values: "twice" }, "K and V"]] as [string, LeaveOptions, string][]) {
     const v = judged(form, leave(form, modes));
     assert.ok(!v.ok, label(`${what} is not right: ${v.stages}`));
     assert.match(v.stages, new RegExp(`first to depart: ${first}`), label(what));
@@ -134,7 +135,7 @@ for (const form of [FLOAT, DP4A]) {
   const touched = judged(FLOAT, written);
   assert.ok(!touched.ok && touched.wroteOtherPositions, "another position's key written");
   const scaled = leave(DP4A);
-  scaled.quantized[1].xs = scaled.quantized[1].xs.map((s) => s * 1.002);
+  scaled.quantized[1].xs = scaled.quantized[1].xs.map((s: number) => s * 1.002);
   const w = judged(DP4A, scaled);
   assert.ok(!w.ok && w.quantized[1].wrong, `o's quantized scales 0.2% off: ${w.stages}`);
   assert.match(w.stages, /first to depart: o's quantizing/);

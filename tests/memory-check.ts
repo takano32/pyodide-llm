@@ -26,9 +26,7 @@
 //   node tests/memory-check.ts [--forward <another forward.js, to see a broken one fail>]     (PYTHON=.venv/bin/python)
 // A forward.js of another place needs jobs.js and its modules (forward/) beside it (it imports them by its own address).
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { workers, ended } from "./fakes/worker.ts";
 import { plans } from "./plans.ts";
 import { runtime, runtimeUrl } from "./tree.ts";
@@ -57,18 +55,18 @@ const LINEAR_27B = { every: 4, key_heads: 16, value_heads: 48, key_dim: 128, val
 const ROTATED = { block: 1024, signs: { 5120: "", 6144: "", 17408: "" } };
 const ROTATED_SMALL = { block: 64, signs: { 256: "", 512: "" } };
 
-const engineOn = (p, plan, { base, memory, halfKeys, kernels = nothing, gpu }) =>
+const engineOn = (p: { size: number }, plan: { relaxed?: boolean }, { base, memory, halfKeys, kernels = nothing, gpu }: { base: number; memory: WebAssembly.Memory; halfKeys: boolean; kernels?: () => unknown; gpu?: unknown }) =>
   createForward({ memory, base, size: p.size, kernels: { plain: empty, relaxed: plan.relaxed ? empty : null, wide: false }, plan, halfKeys, gpu, wrap: kernels });
-const plainMemory = (p, base) => new WebAssembly.Memory({ initial: Math.ceil((base + p.size) / PAGE) + 1 });
+const plainMemory = (p: { size: number }, base: number) => new WebAssembly.Memory({ initial: Math.ceil((base + p.size) / PAGE) + 1 });
 // a shared memory with room for the checkpoint and what the engine puts after it (the GPU's way into the engine wants one)
-const sharedMemory = (p, bound) => new WebAssembly.Memory({ initial: Math.ceil((CONTROL_BYTES + p.size) / PAGE) + 1,
+const sharedMemory = (p: { size: number }, bound: number) => new WebAssembly.Memory({ initial: Math.ceil((CONTROL_BYTES + p.size) / PAGE) + 1,
   maximum: Math.ceil((CONTROL_BYTES + p.size + bound + 2 * MiB) / PAGE) + 2, shared: true });
 // the GPU's worker, that says nothing but that it ended when it was stopped: the engine puts aside the place its keys and
 // values of a block come back through (and its rows) as it starts it
 const silentGpu = () => workers({ answer: ended }).factory();
 
 // half to float, exactly (forward.js's own)
-function halfToFloat(h) {
+function halfToFloat(h: number) {
   const sign = h & 0x8000 ? -1 : 1, exponent = (h >> 10) & 0x1f, fraction = h & 0x3ff;
   if (exponent === 0) return sign * fraction * 2 ** -24;
   if (exponent === 31) return fraction ? NaN : sign * Infinity;
@@ -90,12 +88,12 @@ function halfToFloat(h) {
         const memory = plainMemory(p, 64);
         // a number of its own for every (side, layer, position, value): below 31744 where float16 keeps it (3 layers of
         // 70 positions of 64 values, twice: 26880)
-        const id = (side, l, pos, i) => ((side * layers + l) * seqLen + pos) * kvDim + i;
+        const id = (side: number, l: number, pos: number, i: number) => ((side * layers + l) * seqLen + pos) * kvDim + i;
         let calls = 0, pos = 0;
         const kernels = () => new Proxy({
           // a layer's calls of add_inplace, as a token goes through it with biases: q, k, v, then the two residual adds. The
           // key and the value are written here, where the engine will take them into the cache
-          add(dst, src, n) {
+          add(dst: number, _src: number, n: number) {
             const call = calls++, l = Math.floor(call / 5), j = call % 5;
             if (j === 1 || j === 2) {
               const F = new Float32Array(memory.buffer);
@@ -103,11 +101,11 @@ function halfToFloat(h) {
             }
           },
           // the float16 of a key and a value: the number as it is, to read back as the half it is
-          to_f16(dst, src, n) {
+          to_f16(dst: number, src: number, n: number) {
             const F = new Float32Array(memory.buffer), H = new Uint16Array(memory.buffer);
             for (let i = 0; i < n; i++) H[dst / 2 + i] = F[src / 4 + i];
           },
-        }, { get: (target, name) => target[name] ?? (() => 0) });
+        }, { get: (target, name) => (target as Record<string | symbol, unknown>)[name] ?? (() => 0) });
         const engine = engineOn(p, planOf(p, { kvStart: start }), { base: 64, memory, halfKeys, kernels });
         for (pos = 0; pos < seqLen; pos++) {
           calls = 0;
@@ -137,7 +135,7 @@ function halfToFloat(h) {
 
 // ---- (2) footprint() holds what createForward allocates
 {
-  const big = (name, header, form = {}, dtypes = ["int8", "int6"], loose = false) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype, loose }));
+  const big = (name: string, header: number[], form: Record<string, unknown> = {}, dtypes = ["int8", "int6"], loose = false) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype, loose }));
   // models that are small in everything but their context and their vocabulary (20000 words: what grows with it, the logits,
   // the corrections of the classifier and the columns of its outlier channels, is 0.1 to 0.6 MiB each, not lost in the
   // megabyte footprint() allows for alignment): the keys and values outweigh the rest, as they do of a 3B
@@ -226,7 +224,7 @@ function halfToFloat(h) {
       .map((shape) => ({ ...shape, scaling: { rope_type: "yarn", factor: 4, original_max_position_embeddings: 1024 } })),
   ];
   // the float32 vectors of the linear layers of a hybrid model, whose relaxed corrections (a ninth of a float32's bytes) footprint() counts
-  const hybridOver = (p) => {
+  const hybridOver = (p: { header: number[]; form: { linear?: { every: number; key_heads: number; value_heads: number; key_dim: number; value_dim: number; conv: number } } }) => {
     if (!p.form.linear) return 0;
     const { every, key_heads: K, value_heads: V, key_dim, value_dim, conv } = p.form.linear, [dim, , layers] = p.header;
     const lines = layers - Math.floor(layers / every), mixed = 2 * K * key_dim + V * value_dim;
@@ -234,7 +232,7 @@ function halfToFloat(h) {
   };
   let engines = 0, tightest = Infinity, loosest = 0;
   const plans = plansOf(shapes.map(({ name, loose, ...shape }) => shape));
-  plans.forEach((p, n) => {
+  plans.forEach((p: any, n: number) => {
     const quantized = ["int8", "int6", "ternary"].includes(p.dtype);
     for (const relaxed of [true, false]) {
       for (const shared of [true, false]) {
@@ -262,7 +260,7 @@ function halfToFloat(h) {
   // and where the page asks for the GPU (the prompt's blocks on it, T135: the engine puts aside the place the keys and values
   // of a block come back through, and its rows), for every model the GPU takes: int8 and six bits of whole groups
   let withGpu = 0, rotatedTaken = 0, convolutional = 0;
-  plans.forEach((p, n) => {
+  plans.forEach((p: any, n: number) => {
     if (p.dtype === "ternary" && p.form.rotated) {
       // T232 (the review of T237): the GPU takes ternary weights (the ternary Qwen3s below go on as the int8 models do);
       // T271.1: and a model in a rotated basis now (the 27B, T233, a hybrid one too: T271.2 took its linear-attention
@@ -305,9 +303,9 @@ function halfToFloat(h) {
       // (nor with layers of one table of RoPE of two sizes of heads: the made-up one of wide inputs, whose layers that attend
       // every position are of both; the layers first, as gpuFit() asks)
       const layers = Array.from({ length: p.header[2] }, (_, l) => l), local = p.form.local?.layers ?? [];
-      const head = (l) => (p.form.wide?.layers.includes(l) ? p.form.wide.head_dim : p.form.head_dim);
+      const head = (l: number) => (p.form.wide?.layers.includes(l) ? p.form.wide.head_dim : p.form.head_dim);
       const mixed = [true, false].some((isLocal) => new Set(layers.filter((l) => local.includes(l) === isLocal).map(head)).size > 1);
-      const why = (p.form.double ?? []).some((l) => l <= last) || mixed ? "this pair of norms and FFN is not on the GPU yet" : floats ? "float32 weights are not on the GPU yet" : null;
+      const why = (p.form.double ?? []).some((l: number) => l <= last) || mixed ? "this pair of norms and FFN is not on the GPU yet" : floats ? "float32 weights are not on the GPU yet" : null;
       const options = { ...p.form, dtype: p.dtype, int8: true, relaxed: true, halfKV: !floats, outliers: 8, gpu: !why, shared: true };
       const bound = footprint(p.header, p.size, options), halfKeys = keysInHalf(p.header, p.size, options);
       let asked = 0;
@@ -376,7 +374,7 @@ function halfToFloat(h) {
   const GiB = 2 ** 30;
   // [name, header, size, form, dtype]: sizes from llama2_convert.checkpoint_size() of each model's config.json (the list's
   // headers; a 12B and a 13B model are what ?hf= can open that the list has none like)
-  const listed = [
+  const listed: [string, number[], number, Record<string, unknown>, string][] = [
     ["llm-jp-3 440M", [1024, 3584, 16, 8, 8, -99584, 4096], 503255068, {}, "int8"],
     ["Qwen2.5 0.5B Instruct", [896, 4864, 24, 14, 2, 151936, 4096], 555992604, { bias: true }, "int8"],
     ["Qwen3 0.6B (no thinking)", [1024, 3072, 28, 16, 8, 151936, 4096], 670744604, { qk_norm: true, head_dim: 128 }, "int8"],
@@ -433,10 +431,10 @@ function halfToFloat(h) {
   const { longestFitting } = await import(runtimeUrl("forward/memory.ts"));
   // (a Llama of 27B's shape: 64 layers, a dim of 5120, 8 key heads of 128; int8's 1.0625 bytes a weight)
   const header = [5120, 17408, 64, 40, 8, 151936, 262144], size = 7.2e9, options = { dtype: "int8", arch: "llama", head_dim: 128 };
-  const at = (context) => [...header.slice(0, 6), context];
+  const at = (context: number) => [...header.slice(0, 6), context];
   // (on a 32-bit memory, a checkpoint of a seventh of it: 1 GB)
   for (const [wide, past, bytes] of [[true, pastWide, size], [false, needsWide, size / 7]]) {
-    const fits = (context) => !past(bytes, footprint(at(context), bytes, options));
+    const fits = (context: number) => !past(bytes, footprint(at(context), bytes, options));
     const fitted = longestFitting(header, bytes, options, wide, 4096);
     assert.ok(fitted > 4096 && fitted < 262144 && fits(fitted) && !fits(fitted + 1), `${wide ? "64" : "32"}-bit: ${fitted} positions are the longest that fit`);
     assert.equal(longestFitting(at(fitted), bytes, options, wide, 4096), fitted, "its own where that fits");

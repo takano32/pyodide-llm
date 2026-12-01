@@ -27,8 +27,9 @@ import { leave } from "./leave.ts";
 const [out, pageFile] = process.argv.slice(2);
 const page = JSON.parse(fs.readFileSync(pageFile, "utf8"));
 const fixture = process.env.FIXTURE ?? new URL("./fixtures/chat-answers.jsonl", import.meta.url).pathname;
-let pairs = fs.readFileSync(fixture, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
-if (process.env.PICK) pairs = process.env.PICK.split(",").map((at) => pairs[Number(at)]);
+interface Pair { prompt: string; answer: string; }
+let pairs: Pair[] = fs.readFileSync(fixture, "utf8").split("\n").filter(Boolean).map((line: string) => JSON.parse(line));
+if (process.env.PICK) pairs = process.env.PICK.split(",").map((at: string) => pairs[Number(at)]);
 if (!page.template) throw new Error(`${page.id} has no format: this is for a chat model`);
 if (!process.env.END) throw new Error("END=<the id of the end of a turn> is needed");
 const size = fs.statSync(`${out}.bin`).size;
@@ -42,7 +43,8 @@ pyodide.globals.set("PAIRS", pyodide.toPy(pairs.map((pair) => ({ text: filled(pa
 pyodide.globals.set("START", process.env.START ? Number(process.env.START) : -1);
 pyodide.globals.set("FIRST", pyodide.toPy(process.env.FIRST ? [Number(process.env.FIRST)] : []));
 pyodide.globals.set("END", Number(process.env.END));
-const result = JSON.parse(pyodide.runPython(`
+interface FluencyRow { tokens: number; A: number; B: number; japanese: boolean; }
+const result: { rows: FluencyRow[]; bos: number; seconds: number } = JSON.parse(pyodide.runPython(`
 import json, math, time
 import numpy as np
 
@@ -74,7 +76,7 @@ json.dumps({"rows": rows, "bos": start, "seconds": time.perf_counter() - began})
 const id = page.id;
 console.log(`chat_fluency ${id}: ${result.rows.length} answers written by hand, A the real format${process.env.FIRST ? ` (it begins with ${process.env.FIRST})` : " with nothing in front"}, B with ${result.bos} in front, ` +
   `the end of a turn ${process.env.END}, ${result.seconds.toFixed(0)} s`);
-const report = (name, rows) => {
+const report = (name: string, rows: FluencyRow[]) => {
   if (!rows.length) return;
   const tokens = rows.reduce((sum, row) => sum + row.tokens, 0);
   const a = rows.reduce((sum, row) => sum + row.A, 0) / tokens, b = rows.reduce((sum, row) => sum + row.B, 0) / tokens;

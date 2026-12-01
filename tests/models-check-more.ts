@@ -3,18 +3,14 @@
 //
 //   node tests/models-check.ts
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { DEFAULT_MODEL, FORMER_IDS, GROUPS, LICENSES, entryOf, LICENSE_TEXTS, MODELS, NOTICES, PAGE_MEMORY, SIX_OF_EIGHT, UNASKED_BYTES, asksBefore, filled, memoryFailure, writesJapanese, memoryWarning, modelBytes, sourceOf, sources, weightsFor } from "../src/models.ts";
-import { BINARY_OF_EIGHT } from "../src/models/memory.ts";
-import { PYTHON_OVERRIDES } from "../src/runtime/built/facts/overrides.ts";
-import { contextOf, keptNames } from "../src/runtime/kept.ts";
-import { PLAIN_ROPE, QWEN3_FROM_IM_START, QWEN3_OWN_BOS, qwen35 } from "../src/models/formats.ts";
+import { DEFAULT_MODEL, GROUPS, LICENSES, MODELS, UNASKED_BYTES, asksBefore, filled, writesJapanese, memoryWarning, modelBytes, weightsFor } from "../src/models.ts";
+import { contextOf } from "../src/runtime/kept.ts";
 import { BUILT } from "../src/models/built.ts";
 import { HF_JAPANESE } from "../src/models/hf-japanese.ts";
 import { HF_JAPANESE_LARGE } from "../src/models/hf-japanese-large.ts";
 import { HF_CLASSICS } from "../src/models/hf-classics.ts";
 import { HF_FAMILIES } from "../src/models/hf-families.ts";
-import { OVERRIDDEN, overridesWrong, used, listed, byId, big, small, qwen, bonsai, largest, binary27, seven, three } from "./models-shared.ts";
+import { listed, byId, seven, three } from "./models-shared.ts";
 
 export async function runMore() {
 assert.equal(weightsFor(three, undefined, 8), undefined, "at the cap: the worker chooses (int8 on a 64-bit memory)");
@@ -24,7 +20,7 @@ assert.match(memoryWarning(seven, 8), /7B needs about 9,500 MB of memory, and th
 assert.match(memoryWarning(three, 4), /this device has 4 GB:/);
 // T132: a template's {date} is the visitor's day, and {prompt} what was typed (a {date} typed stays as it is)
 assert.equal(filled("Current date: {date}\n{prompt}", "a {date} b", new Date(2026, 8, 6)), "Current date: 2026-09-06\na {date} b");
-assert.equal(filled(byId("hf-llm-jp-4-8b-instruct").template, "x").includes("{"), false);
+assert.equal(filled(byId("hf-llm-jp-4-8b-instruct").template!, "x").includes("{"), false);
 // T127's review: a template's strftime_now() is written {date:format}, and is the day the prompt is sent
 assert.equal(filled("Today Date: {date:%d %b %Y}\n{prompt}", "{date}", new Date(2026, 8, 6)), "Today Date: 06 Sep 2026\n{date}");
 // T138: {prompt:trim} is what was typed without the white space at its ends (a template that trims it); {prompt} keeps it
@@ -45,7 +41,7 @@ for (const typed of ["cost $$5", "a $& b", "x $` y", "y $' z"]) {
   assert.equal(filled("<u>{prompt}</u>", typed), `<u>${typed}</u>`, "what was typed goes in as it is, $ and all");
 }
 // the line of a redistribution says what it is: a GGUF, or a copy of the same files (the review of T132)
-const lineOf = (repo) => listed.find((line) => line.repo === repo).names;
+const lineOf = (repo: string) => listed.find((line) => line.repo === repo)!.names;
 assert.deepEqual(lineOf("bartowski/SmolLM2-135M-Instruct-GGUF"), ["Hugging Face SmolLM2 135M Instruct (GGUF)"]);
 assert.deepEqual(lineOf("unsloth/Llama-3.2-1B-Instruct"), ["Meta Llama 3.2 1B Instruct (copy)"]);
 assert.ok(lineOf("meta-llama/Llama-3.2-1B-Instruct").includes("Meta Llama 3.2 1B Instruct"), "the original's line has the plain name");
@@ -53,8 +49,8 @@ assert.ok(lineOf("meta-llama/Llama-3.2-1B-Instruct").includes("Meta Llama 3.2 1B
 // "(GGUF)" on its line (the review of T136: a copy's word, another license or no original went through before)
 for (const entry of MODELS.filter((entry) => entry.hf?.weights?.endsWith(".gguf"))) {
   assert.ok(entry.original, `${entry.id}: a GGUF without its original`);
-  assert.deepEqual(LICENSES[entry.hf.repo], LICENSES[entry.original], `${entry.id}: the GGUF's license is not its original's`);
-  assert.ok(lineOf(entry.hf.repo).includes(`${entry.name} (GGUF)`), `${entry.id}: the GGUF's line does not say (GGUF)`);
+  assert.deepEqual(LICENSES[entry.hf!.repo], LICENSES[entry.original!], `${entry.id}: the GGUF's license is not its original's`);
+  assert.ok(lineOf(entry.hf!.repo).includes(`${entry.name} (GGUF)`), `${entry.id}: the GGUF's line does not say (GGUF)`);
 }
 // T302 (the owner's choice of 2026-11-26, AGENTS.md's policy 8): the two names that are not their cards'. Nothing else
 // holds them: models-check does not compare the list with the cards' words, so a name put back to the card's would pass
@@ -74,15 +70,15 @@ assert.deepEqual([{}, { download: 0 }, { download: 500e6 }, { download: 500e6 + 
 assert.equal(DEFAULT_MODEL?.id, "hf-shisa-v2.1c-lfm2-350m", "the default is Shisa V2.1c LFM2 350M (the owner, 2026-10-15)");
 assert.ok((DEFAULT_MODEL.download ?? DEFAULT_MODEL.bytes) <= UNASKED_BYTES, "the default is started unasked: no more than 500 MB");
 assert.equal(new Set(MODELS.map(({ id }) => id)).size, MODELS.length, "no model twice");
-const groupOf = (entry) => Object.keys(GROUPS).indexOf(entry.group ?? "site");
+const groupOf = (entry: { group?: string }) => Object.keys(GROUPS).indexOf(entry.group ?? "site");
 MODELS.slice(1).forEach((entry, i) => {
   const before = MODELS[i];
-  const key = (m) => [groupOf(m), writesJapanese(m) ? 0 : 1, modelBytes(m)];
+  const key = (m: (typeof MODELS)[number]): [number, number, number] => [groupOf(m), writesJapanese(m) ? 0 : 1, modelBytes(m)!];
   const [a, b] = [key(before), key(entry)];
   assert.ok(a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] <= b[2]))),
     `${before.id} comes before ${entry.id}, out of the order of T128`);
 });
-assert.ok(writesJapanese({ japanese: true, note: "English" }) && !writesJapanese({ japanese: false, note: "translates 日本語 ⇄ English" }), "an entry's word, not its note's (T643.17)");
+assert.ok(writesJapanese({ japanese: true, note: "English" } as Parameters<typeof writesJapanese>[0]) && !writesJapanese({ japanese: false, note: "translates 日本語 ⇄ English" } as Parameters<typeof writesJapanese>[0]), "an entry's word, not its note's (T643.17)");
 // T537 (the owner's choice of 2026-10-15): a note's languages are its card's (docs/notes/t537-note-languages-2026-10-15.md).
 // Spark-X2.5's GGUF cards say English and Chinese, with the thinkingAndNot() note's form. T539 (the owner's "日本語いけるやつは
 // 日本語も書こう", 2026-10-15): a model that answered Japanese questions in Japanese here says 日本語 too, whatever its card
@@ -104,12 +100,12 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
   assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [["hf-ternary-bonsai-2-27b-thinking", 16], ["hf-ternary-bonsai-2-27b", 16]], "the entries whose note says the memory they need (T289)");
   const DEVICES = /( · desktop only(?: \(needs \d+ GB of memory\))?)?( · Chrome and Firefox)?$/;
   for (const entry of MODELS) {
-    const [, desktop, browsers] = DEVICES.exec(entry.note);
+    const [, desktop, browsers] = DEVICES.exec(entry.note)!;
     assert.equal(Boolean(desktop), memoryWarning(entry, 4) !== "", `${entry.id}: "desktop only" where a 4 GB device is warned, and only there`);
     // (T634.2: or where its forward pass at the context passes 4 GiB with it, which its entry says: wide, the 1-bit Bonsai
     // 27B's 4.18 GiB)
-    assert.equal(Boolean(browsers), Boolean(entry.wide) || modelBytes(entry) > 2 ** 32, `${entry.id}: "Chrome and Firefox" where it loads more than 4 GiB, and only there`);
-    assert.equal(entry.note.split(/ · desktop only(?: \(needs \d+ GB of memory\))?| · Chrome and Firefox/).length, 1 + Boolean(desktop) + Boolean(browsers), `${entry.id}: the words once each, at the note's end`);
+    assert.equal(Boolean(browsers), Boolean(entry.wide) || modelBytes(entry)! > 2 ** 32, `${entry.id}: "Chrome and Firefox" where it loads more than 4 GiB, and only there`);
+    assert.equal(entry.note.split(/ · desktop only(?: \(needs \d+ GB of memory\))?| · Chrome and Firefox/).length, 1 + (desktop ? 1 : 0) + (browsers ? 1 : 0), `${entry.id}: the words once each, at the note's end`);
   }
   // no part of the list writes them itself (the rule adds them; written by hand, a note would say them twice)
   for (const entry of [...BUILT, ...HF_JAPANESE, ...HF_JAPANESE_LARGE, ...HF_CLASSICS, ...HF_FAMILIES]) {
@@ -117,7 +113,7 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
   }
   // the lines a second time, by the entries on either side of each (TASKS.md's T511.4): the largest without and the
   // smallest with, at the sizes the notes say
-  const said = (id) => DEVICES.exec(byId(id).note).slice(1).map(Boolean);
+  const said = (id: string) => DEVICES.exec(byId(id).note)!.slice(1).map(Boolean);
   assert.deepEqual(said("hf-gpt2-xl"), [false, false], "1.8 GB: a 4 GB phone is not warned");
   assert.deepEqual(said("hf-japanese-large-lm-1.7b"), [true, false], "1.9 GB: a 4 GB phone is warned");
   assert.deepEqual(said("stories42M"), [false, false], "47 MB (it said desktop only from the days of float32 on NumPy)");
@@ -128,7 +124,7 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
 // T281: the entries that say their model's own context (conversion.longest, which what was kept before T326 is read no
 // longer than where a ?context= asks past 4096): the three 27Bs, Qwen3.8 27B's and Bonsai 27B's 262,144. No entry asks
 // a context of its own past the page's 4096: only a visit's ?context= does
-assert.deepEqual(MODELS.filter((entry) => entry.conversion?.longest).map(({ id, conversion }) => `${id} ${conversion.longest}`).sort(),
+assert.deepEqual(MODELS.filter((entry) => entry.conversion?.longest).map(({ id, conversion }) => `${id} ${conversion!.longest}`).sort(),
   ["hf-bonsai-27b", "hf-bonsai-27b-thinking", "hf-ternary-bonsai-2-27b", "hf-ternary-bonsai-2-27b-thinking", "hf-underdog-saluki-27b",
     "hf-underdog-saluki-27b-thinking"].map((id) => `${id} 262144`));
 assert.deepEqual(MODELS.filter((entry) => entry.hf && contextOf(entry) > 4096).map(({ id }) => id), []);

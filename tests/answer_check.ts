@@ -35,7 +35,7 @@ const prompts = process.env.PROMPTS ? JSON.parse(process.env.PROMPTS) :
   [page.prompt, "日本でいちばん高い山はどこですか？", "夏目漱石の代表作を 3 つ教えてください。", "おすすめの朝ごはんを 1 つ教えてください。", "新幹線について短く説明してください。"];
 pyodide.globals.set("CHECKPOINT", `${out}.bin`);
 pyodide.globals.set("OPTIONS", pyodide.toPy(page.options));
-pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt) => (page.template ? filled(page.template, prompt) : prompt))));
+pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt: string) => (page.template ? filled(page.template, prompt) : prompt))));
 pyodide.globals.set("COUNT", Number(count));
 pyodide.globals.set("START", process.env.START ? Number(process.env.START) : -1);
 const result = JSON.parse(pyodide.runPython(`
@@ -119,7 +119,8 @@ console.log(`answer_check ${id}: ${result.answers.length} answers of up to ${cou
   `read again with ${result.bos} in front and written again with it in front, ${result.seconds.toFixed(0)} s`);
 let tokens = 0, natural = 0, paged = 0, agree = 0, kl = 0, same = 0, differ = 0;
 let backTokens = 0, backPaged = 0, backNatural = 0, backAgree = 0, backKl = 0;
-result.answers.forEach((row, k) => {
+interface AnswerRow { tokens: number; nll_natural: number; nll_page: number; agree: number; kl: number; same: number; text: string; page_tokens: number; page_text: string; back_nll_page: number; back_nll_natural: number; back_agree: number; back_kl: number; }
+result.answers.forEach((row: AnswerRow, k: number) => {
   tokens += row.tokens; natural += row.nll_natural; paged += row.nll_page; agree += row.agree; kl += row.kl; same += row.same;
   const alike = row.same === row.tokens && row.same === row.page_tokens;
   if (!alike) differ++;

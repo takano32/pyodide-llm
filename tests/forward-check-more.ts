@@ -40,25 +40,24 @@ import fs from "node:fs";
 import path from "node:path";
 import { pyodideWithEngine } from "./engine.ts";
 import { forwardUrl } from "./bundle.ts";
-import { built, runtime, runtimeUrl } from "./tree.ts";
 const { automaticDtype, footprint, keysInHalf, needsWide } = await import(forwardUrl());  // (the sources', or with ENGINE_FROM=dist a build's: tests/bundle.ts)
 import { MODELS } from "../src/models.ts";
 const root = new URL("../", import.meta.url).pathname;
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
+const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const rounds = option("--rounds", 3), positions = option("--positions", 128);
-const ids = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
+const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
 const without = args.includes("--without") ? args[args.indexOf("--without") + 1].split(",") : [];
-const modelOf = (id) => MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
+const modelOf = (id: string) => MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
   tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")),
   madeUp: path.basename(id).startsWith("made-up"), line: madeUpLine(path.basename(id)) };
 const MADE_UP_LINE = 0.5;
 const JITTERS = 4;
 const JITTER_CEILING = 3e-2;
-function madeUpLine(name) {
+function madeUpLine(name: string) {
   return name.startsWith("made-up-ternary-rotated") ? 0.12 : MADE_UP_LINE;
 }
-const file = (f) => (path.isAbsolute(f) ? f : root + f);
+const file = (f: string) => (path.isAbsolute(f) ? f : root + f);
 const shared = !args.includes("--plain"), varied = args.includes("--varied");
 const { pyodide: py, kernels } = await pyodideWithEngine({ shared, wide: args.includes("--wide") });
 let failed = false;
@@ -99,7 +98,7 @@ export async function runMore() {
 // T130), and llm-jp-3.1 1.8B (a key for every head) float16 on a shared memory and float32 on a plain one (2.91 and
 // 3.66 GiB). The sizes: llama2_convert.checkpoint_size(). Each: shared, not shared
 {
-  const cases = [["llm-jp-3 150M", [512, 2048, 12, 8, 8, 99584, 4096], 160e6, {}, true, false],
+  const cases: [string, number[], number, Record<string, unknown>, boolean, boolean][] = [["llm-jp-3 150M", [512, 2048, 12, 8, 8, 99584, 4096], 160e6, {}, true, false],
     ["Qwen2.5 0.5B", [896, 4864, 24, 14, 2, 151936, 4096], 555992604, { bias: true }, false, false],
     ["Qwen2.5 3B", [2048, 11008, 36, 16, 2, 151936, 4096], 3472375836, { bias: true }, false, false],
     ["Llama 3.2 3B", [3072, 8192, 28, 24, 8, 128256, 4096], 3614847004, {}, true, false],
@@ -135,7 +134,7 @@ py.globals.set("WITHOUT", py.toPy(without));
 const halfKeys = args.includes("--half-keys");
 if (halfKeys && shared) throw new Error("--half-keys is for a plain memory: add --plain");
 py.globals.set("HALF_KEYS", halfKeys || undefined);
-const memoryOptions = (options) => {
+const memoryOptions = (options: { dtype: string; [k: string]: unknown }) => {
   const quantized = ["int8", "int6", "ternary", "binary"].includes(options.dtype), int8 = !without.includes("int8");
   return { ...options, int8, relaxed: Boolean(kernels.relaxed) && !without.includes("relaxed"),
     halfKV: quantized && int8 && !without.includes("kv16"), shared: shared || halfKeys };
@@ -185,7 +184,7 @@ for (const [name, dim, heads, kvHeads] of [["made-up, grouped-query", 512, 16, 8
 }
 // T454: and a float32 file whose options say a RoPE scaling (stories260K's, a linear one), whose tables the engine
 // makes of the options over the file's: forward.js is to read the plan's tables, not the file's rows
-const scaledRope = (entry) => ({ ...entry, name: `${entry.name}, a linear RoPE scaling said by its options`,
+const scaledRope = (entry: ReturnType<typeof modelOf>) => ({ ...entry, name: `${entry.name}, a linear RoPE scaling said by its options`,
   options: { ...entry.options, rope_scaling: { rope_type: "linear", factor: 4 } } });
 for (const entry of ids.length ? ids.map(modelOf) : [...["stories260K", "stories15M", "tiny-lm", "llm-jp-3-150m"].map(modelOf), scaledRope(modelOf("stories260K"))]) {
   py.FS.writeFile("model.bin", fs.readFileSync(file(entry.checkpoint)));
@@ -307,9 +306,9 @@ def run(llama, positions):
      + (f"; a position out of turn {'refused, and nothing changed' if refused else 'NOT REFUSED (or changed something)'}, a second run from 0 {'the first one again' if again else 'DIFFERS from the first (a state left behind)'}" if kept else ""))
 `).toJs();
   const [ok, line] = verdict;
-  const times = { numpy: [], page: [] };
+  const times: Record<string, number[]> = { numpy: [], page: [] };
   for (let r = 0; r < rounds; r++) for (const which of ["numpy", "page"]) times[which].push(positions / py.runPython(`run(${which}, ${positions})`));
-  const median = (xs) => [...xs].sort((p, q) => p - q)[xs.length >> 1];
+  const median = (xs: number[]) => [...xs].sort((p, q) => p - q)[xs.length >> 1];
   console.log(`${entry.name}: ${line}${ok ? "" : " — FAILED"}; NumPy ${median(times.numpy).toFixed(1)} against forward.js ${median(times.page).toFixed(1)} tok/s`);
   failed ||= !ok;
   py.runPython("page.release(); del page, numpy; gc.collect()");

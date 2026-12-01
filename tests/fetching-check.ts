@@ -22,38 +22,40 @@ fs.rmSync(room, { recursive: true, force: true });
 fs.mkdirSync(room, { recursive: true });
 
 let passed = 0;
-const ok = (name) => { passed++; console.log(`ok: ${name}`); };
-const failure = (promise) => promise.then(() => undefined, (error) => error);
+const ok = (name: string) => { passed++; console.log(`ok: ${name}`); };
+const failure = (promise: Promise<unknown>) => promise.then(() => undefined, (error: unknown) => error as Error & { status?: number });
 
 // ---- a server whose every path answers as the check says: answers[path] is a list, one answer a request, the last
 // one for every request after. An answer: { status, body, length (the Content-Length it says; none: chunked),
 // cut (how many bytes go before the connection is destroyed), never (no answer at all) }
-const asked = [];  // every request: "<path>" and its headers
-let answers = {};
-const sockets = new Set();
-const server = http.createServer((request, response) => {
-  const list = answers[request.url] ?? [{ status: 404, body: "" }];
-  const n = asked.filter((one) => one.path === request.url).length;
-  asked.push({ path: request.url, headers: request.headers });
+const asked: { path: string; headers: Record<string, string | string[] | undefined> }[] = [];  // every request: "<path>" and its headers
+type AnswerSpec = { status?: number; body?: string | Uint8Array; length?: number | null; cut?: number; never?: boolean };
+let answers: Record<string, AnswerSpec[]> = {};
+const sockets = new Set<{ destroy: () => void }>();
+const server = http.createServer((request: { url?: string; headers: Record<string, string | string[] | undefined>; socket: { destroy: () => void } }, response: { writeHead: (s: number, h: Record<string, number>) => void; end: (b: unknown) => void; write: (b: Uint8Array, cb: () => void) => void }) => {
+  const reqUrl = request.url ?? "";
+  const list = answers[reqUrl] ?? [{ status: 404, body: "" }];
+  const n = asked.filter((one) => one.path === reqUrl).length;
+  asked.push({ path: reqUrl, headers: request.headers });
   const { status = 200, body = "", length = Buffer.byteLength(body), cut, never } = list[Math.min(n, list.length - 1)];
   if (never) return;
   response.writeHead(status, length === null ? {} : { "Content-Length": length });
   if (cut === undefined) return response.end(body);
   response.write(Buffer.from(body).subarray(0, cut), () => setTimeout(() => request.socket.destroy(), 10));
 });
-server.on("connection", (socket) => {
+server.on("connection", (socket: { on: (ev: string, fn: () => void) => void; destroy: () => void }) => {
   sockets.add(socket);
   socket.on("close", () => sockets.delete(socket));
 });
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-const base = `http://127.0.0.1:${server.address().port}`;
-const serving = (table) => {
+await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+const serving = (table: Record<string, AnswerSpec[]>) => {
   answers = table;
   asked.length = 0;
 };
 const WHOLE = "y".repeat(100);
-const placed = (name) => path.join(room, name);
-const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(name)).sort() : [];
+const placed = (name: string) => path.join(room, name);
+const folder = (name: string) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(name)).sort() : [];
 
 // ---- download(): a file to its place
 {
@@ -77,7 +79,7 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
 {
   // (what huggingface.co did to six of 80 GGUFs in one run, T307: Node's fetch fails here by itself)
   serving({ "/file": [{ body: WHOLE, cut: 40 }, { body: WHOLE, cut: 99 }, { body: WHOLE }] });
-  const told = [];
+  const told: number[] = [];
   const target = placed("short/file.bin");
   await download(`${base}/file`, target, { said: (error, attempt) => told.push(attempt) });
   assert.equal(fs.readFileSync(target, "latin1"), WHOLE, "the whole file, and nothing of the short ones before it");
@@ -88,7 +90,7 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
 }
 {
   serving({ "/file": [{ body: WHOLE, cut: 40 }] });
-  const told = [];
+  const told: number[] = [];
   const error = await failure(download(`${base}/file`, placed("never-whole/file.bin"), { said: (_, attempt) => told.push(attempt) }));
   assert.ok(error instanceof Error, "the third failure is thrown");
   assert.equal(asked.length, 3, "three tries by default");
@@ -111,13 +113,13 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   serving({ "/file": [{ status: 404, body: "Entry not found" }] });
   const error = await failure(download(`${base}/file`, placed("refused/file.bin")));
   assert.ok(error instanceof Answered, "the server's answer is the error");
-  assert.equal(error.status, 404);
-  assert.match(error.message, /\/file: the server answered 404$/);
+  assert.equal(error!.status, 404);
+  assert.match(error!.message, /\/file: the server answered 404$/);
   assert.equal(asked.length, 1, "what is refused is not asked for again");
   assert.deepEqual(folder("refused"), [], "and the answer's body is no file");
   for (const status of [401, 403, 429]) {
     serving({ "/file": [{ status }] });
-    assert.equal((await failure(download(`${base}/file`, placed("refused/file.bin")))).status, status);
+    assert.equal((await failure(download(`${base}/file`, placed("refused/file.bin"))))!.status, status);
     assert.equal(asked.length, 1, `a ${status} is asked once`);
   }
   ok("what the server refuses (4xx) is thrown at once, with its status");
@@ -125,7 +127,7 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
 {
   serving({ "/file": [{ status: 429 }, { status: 408 }, { status: 200, body: "whole" }] });
   const got = await download(`${base}/file`, placed("again/file.bin"), { again: [408, 429] });
-  assert.equal(fs.readFileSync(got, "utf8"), "whole");
+  assert.equal(fs.readFileSync(got!, "utf8"), "whole");
   assert.equal(asked.length, 3, "a status named in again is asked for again");
   ok("a 4xx named in `again` is asked for again (Wikipedia's 408 and 429)");
 }
@@ -151,44 +153,44 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   ok("a server's own failure (5xx) is asked for again");
 }
 {
-  const waits = [];
+  const waits: number[] = [];
   serving({ "/file": [{ status: 500 }, { status: 500 }, { status: 500 }, { body: WHOLE }] });
-  await download(`${base}/file`, placed("waited/file.bin"), { tries: 4, wait: 10000, sleep: async (ms) => waits.push(ms) });
+  await download(`${base}/file`, placed("waited/file.bin"), { tries: 4, wait: 10000, sleep: async (ms: number) => waits.push(ms) });
   assert.deepEqual(waits, [10000, 20000, 30000], "the wait once more before each next try");
   serving({ "/file": [{ status: 500 }, { body: WHOLE }] });
-  await download(`${base}/file`, placed("waited/other.bin"), { sleep: async (ms) => waits.push(ms) });
+  await download(`${base}/file`, placed("waited/other.bin"), { sleep: async (ms: number) => waits.push(ms) });
   assert.equal(waits.length, 3, "and none where none was asked for");
   ok("the tries are as far apart as was asked");
 }
 {
   // an answer that ends in order, short of the length it said: no server of node:http sends one, a proxy may
-  const answering = (list) => {
+  const answering = (list: (() => Response)[]) => {
     const network = madeUpNetwork();
-    network.answers((url, init, n) => list[Math.min(n, list.length - 1)]());
+    network.answers((_url: unknown, _init: unknown, n: number) => list[Math.min(n, list.length - 1)]());
     return network;
   };
-  const saying = (body, headers) => () => new Response(body, { headers });
+  const saying = (body: string, headers: Record<string, string>) => () => new Response(body, { headers });
   const target = placed("lied/file.bin");
-  const between = [];  // what is in the folder as the second try is asked for
+  const between: string[] = [];  // what is in the folder as the second try is asked for
   let network = answering([saying("x".repeat(40), { "Content-Length": "100" }), () => (between.push(...folder("lied")), saying(WHOLE, { "Content-Length": "100" })())]);
-  await download("https://hub.test/file", target, { fetch: network.fetch });
+  await download("https://hub.test/file", target, { fetch: network.fetch as unknown as typeof globalThis.fetch });
   assert.equal(fs.readFileSync(target, "latin1"), WHOLE);
   assert.equal(network.requests.length, 2, "40 bytes of a promised 100 are not the file");
   assert.deepEqual(between, ["file.bin.part"], "what has not all come is not under the file's name: a run that is stopped leaves no short file to be read");
   network = answering([saying("x".repeat(40), { "Content-Length": "100" })]);
-  const error = await failure(download("https://hub.test/file", placed("lied/short.bin"), { fetch: network.fetch }));
-  assert.match(error.message, /40 of 100 bytes came$/, "the error says what came");
+  const error = await failure(download("https://hub.test/file", placed("lied/short.bin"), { fetch: network.fetch as unknown as typeof globalThis.fetch }));
+  assert.match(error!.message, /40 of 100 bytes came$/, "the error says what came");
   assert.equal(network.requests.length, 3);
   assert.deepEqual(folder("lied"), ["file.bin"], "and the short file is not left where the next run would read it");
   network = answering([saying("x".repeat(140), { "Content-Length": "100" }), saying(WHOLE, { "Content-Length": "100" })]);
-  await download("https://hub.test/file", placed("lied/long.bin"), { fetch: network.fetch });
+  await download("https://hub.test/file", placed("lied/long.bin"), { fetch: network.fetch as unknown as typeof globalThis.fetch });
   assert.equal(network.requests.length, 2, "nor are 140 bytes");
   // (an encoded body's Content-Length is the length that travelled, not the length that is read)
   network = answering([saying(WHOLE, { "Content-Length": "31", "Content-Encoding": "gzip" })]);
-  await download("https://hub.test/file", placed("lied/encoded.bin"), { fetch: network.fetch });
+  await download("https://hub.test/file", placed("lied/encoded.bin"), { fetch: network.fetch as unknown as typeof globalThis.fetch });
   assert.equal(network.requests.length, 1, "an encoded answer is not held to a length");
   network = answering([saying(WHOLE, {})]);
-  await download("https://hub.test/file", placed("lied/unsaid.bin"), { fetch: network.fetch, headers: { "User-Agent": "a tool" } });
+  await download("https://hub.test/file", placed("lied/unsaid.bin"), { fetch: network.fetch as unknown as typeof globalThis.fetch, headers: { "User-Agent": "a tool" } });
   assert.equal(network.requests.length, 1, "nor is one that says none");
   assert.deepEqual({ ...network.requests[0].init.headers }, { "Accept-Encoding": "identity", "User-Agent": "a tool" }, "the tool's headers go with the request");
   assert.ok(network.requests[0].signal instanceof AbortSignal, "every request has its time limit");
@@ -213,7 +215,7 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   assert.equal(asked.length, 3);
   serving({ "/text": [{ status: 404 }] });
   const error = await failure(fetched(`${base}/text`));
-  assert.equal(error.status, 404);
+  assert.equal(error!.status, 404);
   assert.equal(asked.length, 1);
   serving({ "/text": [{ body: "" }] });
   assert.equal((await fetched(new URL(`${base}/text`))).length, 0, "an empty body is a body; an address may be a URL");
@@ -222,20 +224,20 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
 
 // ---- tests/wikipedia.ts: the three articles of a language as one text
 {
-  const article = (title) => JSON.stringify({ query: { pages: { 7: { title, extract: `${title}: ${"文".repeat(7000)}` } } } });
+  const article = (title: string | null) => JSON.stringify({ query: { pages: { 7: { title, extract: `${title}: ${"文".repeat(7000)}` } } } });
   const network = madeUpNetwork();
-  const lines = [], waits = [];
+  const lines: unknown[] = [], waits: number[] = [];
   const said = console.error;
-  console.error = (line) => lines.push(line);
+  console.error = (line: unknown) => lines.push(line);
   let text;
   try {
-    network.answers((url, init, n) => {
+    network.answers((url: string, _init: unknown, n: number) => {
       const title = new URL(url).searchParams.get("titles");
       if (title === "夏目漱石" && n === 0) throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ETIMEDOUT" } });
       if (title === "夏目漱石" && n === 1) return new Response("", { status: 503 });
       return new Response(article(title));
     });
-    text = await wikipediaText("ja", undefined, { fetch: network.fetch, sleep: async (ms) => waits.push(ms) });
+    text = await wikipediaText("ja", undefined, { fetch: network.fetch as unknown as typeof globalThis.fetch, sleep: async (ms: number) => waits.push(ms) });
   } finally {
     console.error = said;
   }
@@ -251,11 +253,11 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   network.answers(() => new Response("", { status: 500 }));
   console.error = () => {};
   try {
-    assert.equal((await failure(wikipediaText("en", ["Shinkansen"], { fetch: network.fetch, sleep: async () => {} }))).status, 500);
+    assert.equal((await failure(wikipediaText("en", ["Shinkansen"], { fetch: network.fetch as unknown as typeof globalThis.fetch, sleep: async () => {} })))!.status, 500);
     assert.equal(network.requests.length, 5, "five tries");
     network.requests.length = 0;
     network.answers(() => new Response("", { status: 403 }));
-    assert.equal((await failure(wikipediaText("en", ["Shinkansen"], { fetch: network.fetch, sleep: async () => {} }))).status, 403);
+    assert.equal((await failure(wikipediaText("en", ["Shinkansen"], { fetch: network.fetch as unknown as typeof globalThis.fetch, sleep: async () => {} })))!.status, 403);
     assert.equal(network.requests.length, 1);
   } finally {
     console.error = said;
@@ -267,14 +269,14 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
 // whose read() returns a body that closed short without a word: the server's `cut` is that)
 {
   const python = process.env.PYTHON ?? "python";
-  const run = (...args) => new Promise((resolve) => {
+  const run = (...args: string[]) => new Promise<{ code: number | null; out: string; err: string }>((resolve) => {
     const child = spawn(python, [path.join(root, "tests/eval/gguf_fetch.py"), ...args], { env: { ...process.env, HF_ENDPOINT: base } });
     let out = "", err = "";
-    child.stdout.on("data", (piece) => { out += piece; });
-    child.stderr.on("data", (piece) => { err += piece; });
-    child.on("close", (code) => resolve({ code, out, err }));
+    child.stdout.on("data", (piece: Uint8Array | string) => { out += piece; });
+    child.stderr.on("data", (piece: Uint8Array | string) => { err += piece; });
+    child.on("close", (code: number | null) => resolve({ code, out, err }));
   });
-  const at = (repo, revision, name) => `/${repo}/resolve/${revision}/${name}`;
+  const at = (repo: string, revision: string, name: string) => `/${repo}/resolve/${revision}/${name}`;
   const GGUF = "g".repeat(3000), WEIGHTS = "w".repeat(2000);
   // stage 1: one safetensors, tokenizer.json; the GGUF closes short once, and its repository fails once
   serving({
@@ -331,7 +333,7 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   // T517: an original with PyTorch's pickle alone (LINE's 1.7B instruction-sft): read without PyTorch and written as
   // model.safetensors. The pickle is made here by its opcodes: an OrderedDict of two float16 tensors on one storage,
   // with the attribute _metadata that torch.save gives it, as LINE's has them
-  const pickleOf = async (made, storage) => {
+  const pickleOf = async (made: string, storage: string) => {
   const maker = spawn(python, ["-c", `
 import io, struct, sys, zipfile
 import numpy as np
@@ -399,6 +401,6 @@ open(sys.argv[1], "wb").write(out.getvalue())
 }
 
 for (const socket of sockets) socket.destroy();
-await new Promise((resolve) => server.close(resolve));
+await new Promise<void>((resolve) => server.close(() => resolve()));
 fs.rmSync(room, { recursive: true, force: true });
 console.log(`fetching-check: ${passed} passed`);

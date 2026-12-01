@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 let made = 0;
 
-export function fresh(url) {
+export function fresh(url: string | URL) {
   const file = fileURLToPath(String(url).replace(/[?#].*$/, ""));
   return import(`${process.versions.bun ? file : pathToFileURL(file).href}?case=${made++}`);
 }

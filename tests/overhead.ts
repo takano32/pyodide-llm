@@ -43,19 +43,19 @@ import { MODELS } from "../src/models.ts";
 
 const root = new URL("../", import.meta.url).pathname;
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
+const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const rounds = option("--rounds", 5), tokens = option("--tokens", 128);
-const ids = args.filter((a, i) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
+const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
 
 const { pyodide: py } = await pyodideWithEngine();
 // JavaScript's side: ms a call of step(i), the mean of n
-const timed = (n, step) => {
+const timed = (n: number, step: (i: number) => void) => {
   const began = performance.now();
   for (let i = 0; i < n; i++) step(i);
   return (performance.now() - began) / n;
 };
-py.globals.set("js_forward", (engine, n) => timed(n, (pos) => engine.forward(1, pos, true)));
-py.globals.set("js_prompt", (engine, n) => {
+py.globals.set("js_forward", (engine: { forward: (t: number, pos: number, needLogits: boolean) => unknown }, n: number) => timed(n, (pos: number) => engine.forward(1, pos, true)));
+py.globals.set("js_prompt", (engine: { promptBlock?: number; forwardMany: (tokens: number[], at: number) => unknown }, n: number) => {
   const block = Number(engine.promptBlock ?? 16), fed = new Array(n).fill(1);
   const began = performance.now();
   for (let at = 0; at < n; at += block) engine.forwardMany(fed.slice(at, at + block), at);
@@ -63,7 +63,7 @@ py.globals.set("js_prompt", (engine, n) => {
 });
 py.globals.set("js_nothing", () => {});
 // what forward() ends with (src/runtime/forward.js): a view of the logits made anew, into Python's array
-py.globals.set("js_copy", (array, n) => {
+py.globals.set("js_copy", (array: { size: number; getBuffer: (t: string) => { data: Float32Array; release: () => void } }, n: number) => {
   const source = new ArrayBuffer(4 * Number(array.size));
   return timed(n, () => {
     const view = array.getBuffer("f32");
@@ -72,7 +72,7 @@ py.globals.set("js_copy", (array, n) => {
   });
 });
 // generate() as src/runtime/worker.js's generate() drives it
-py.globals.set("js_generate", (generate, prompt, settings) => {
+py.globals.set("js_generate", (generate: { callKwargs: (p: string, s: Record<string, unknown>) => { next: () => { done: boolean; value: unknown }; destroy: () => void } }, prompt: string, settings: { toJs: (opts: { dict_converter: typeof Object.fromEntries }) => Record<string, unknown> }) => {
   const channel = new MessageChannel();
   const pieces = generate.callKwargs(prompt, settings.toJs({ dict_converter: Object.fromEntries }));
   try {
@@ -90,7 +90,7 @@ began = clock()
 for _ in range(10000):
     clock()
 (clock() - began) / 10000 * 1e6`);
-console.log(`${os.cpus()[0]?.model ?? "?"} (${process.arch}) × ${os.cpus().length}, Node ${process.version}, load ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}; ` +
+console.log(`${os.cpus()[0]?.model ?? "?"} (${process.arch}) × ${os.cpus().length}, Node ${process.version}, load ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}; ` +
   `${rounds} rounds, ${tokens} tokens; time.perf_counter() costs ${clock.toFixed(2)} µs`);
 const tokenRows = [], promptRows = [];
 for (const id of ids.length ? ids : ["llm-jp-3-150m", "tiny-lm"]) {
@@ -240,5 +240,5 @@ console.log("A prompt: the tokenizer's ms for the whole of it, and ms a token");
 console.log("| model | tokens | encode() (ms) | forwardMany from JS | through generate() |");
 console.log("|---|---:|---:|---:|---:|");
 for (const row of promptRows) console.log(row);
-console.log(`load after: ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}`);
+console.log(`load after: ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}`);
 process.exit(0);

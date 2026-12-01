@@ -17,14 +17,14 @@ import { MODELS } from "../src/models.ts";
 
 const root = new URL("../", import.meta.url).pathname;
 const [smallId, largeId, textFile, tokensArg = "1500", greedyArg = "256"] = process.argv.slice(2);
-const modelOf = (id) => {
+const modelOf = (id: string) => {
   const entry = MODELS.find((m) => m.id === id);
   if (entry) return { name: entry.name, checkpoint: root + entry.checkpoint, tokenizer: root + entry.tokenizer, options: entry.options };
   return { name: path.basename(id), checkpoint: `${id}.bin`, tokenizer: `${id}.tokenizer.bin`, options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) };
 };
 const small = modelOf(smallId), large = modelOf(largeId);
 const { pyodide: py } = await pyodideWithEngine();
-for (const [prefix, model] of [["small", small], ["large", large]]) {
+for (const [prefix, model] of [["small", small], ["large", large]] as const) {
   py.globals.set(`${prefix.toUpperCase()}_CHECKPOINT`, path.resolve(model.checkpoint));
   py.FS.writeFile(`${prefix}.tokenizer.bin`, fs.readFileSync(model.tokenizer));
   py.globals.set(`${prefix.toUpperCase()}_OPTIONS`, py.toPy(model.options));
@@ -74,8 +74,9 @@ continuation = greedy(tokens[:32], ${Number(greedyArg)})
 own = summary(agreement(continuation)[32:])
 json.dumps({"small": small.backend, "large": large.backend, "text": text, "greedy": own})
 `);
-const { text, greedy } = JSON.parse(result);
-const row = (label, s) => `| ${label} | ${s.positions} | ${(s.agree * 100).toFixed(1)}% | ` +
+interface Summary { positions: number; agree: number; tokens_per_pass: Record<string, number>; }
+const { text, greedy }: { text: Summary; greedy: Summary } = JSON.parse(result);
+const row = (label: string, s: Summary) => `| ${label} | ${s.positions} | ${(s.agree * 100).toFixed(1)}% | ` +
   Object.values(s.tokens_per_pass).map((t) => t.toFixed(2)).join(" | ") + " |";
 console.log(`\n${small.name} drafting for ${large.name}, ${path.basename(textFile)}\n`);
 console.log("| text | positions | most likely token the same | tokens per pass, k = 1 | k = 2 | k = 4 | k = 8 |");

@@ -7,6 +7,6 @@
 import { isMainThread } from "node:worker_threads";
 
 if (isMainThread) {
-  let handler = null;
-  Object.defineProperty(globalThis, "onmessage", { get: () => handler, set: (value) => { handler = value; }, configurable: true });
+  let handler: ((ev: MessageEvent) => unknown) | null = null;
+  Object.defineProperty(globalThis, "onmessage", { get: () => handler, set: (value: ((ev: MessageEvent) => unknown) | null) => { handler = value; }, configurable: true });
 }

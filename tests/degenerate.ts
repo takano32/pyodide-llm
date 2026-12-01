@@ -40,20 +40,21 @@ const { arch, head_dim, dtype } = page.options;
 const wide = needsWide(size, footprint(page.header, size, { dtype, arch, head_dim, halfKV: true, shared: true }));
 const { pyodide } = await pyodideWithEngine({ wide });
 pyodide.FS.writeFile("tokenizer.bin", fs.readFileSync(files.tokenizer));
-const prompts = process.env.PROMPTS ? JSON.parse(process.env.PROMPTS) : [page.prompt, "富士山は、", "昔々、あるところに"];
+const prompts: string[] = process.env.PROMPTS ? JSON.parse(process.env.PROMPTS) : [page.prompt, "富士山は、", "昔々、あるところに"];
 const seeds = (process.env.SEEDS ?? "1 2 3 4 5 6 7 8 9 10").split(/\s+/).filter(Boolean).map(Number);
 const { temperature, topp, repetition_penalty } = page.generation;
 pyodide.globals.set("CHECKPOINT", files.checkpoint);
 // BOS=<token id>: the token that begins every text, where the entry's says another (how the entry's choice compares)
 pyodide.globals.set("OPTIONS", pyodide.toPy({ ...page.options, ...(process.env.BOS ? { bos: Number(process.env.BOS) } : {}) }));
-pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt) => (page.template ? filled(page.template, prompt) : prompt))));
+pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt: string) => (page.template ? filled(page.template, prompt) : prompt))));
 pyodide.globals.set("COUNT", Number(count));
 pyodide.globals.set("SEEDS", pyodide.toPy(seeds));
 // BAN=unknown (or token ids, "5,7"): those tokens are never drawn (-inf written into their logits after the forward pass, where
 // the sampling reads them): how the answers look if the page left the unknown piece out of what a model may write
 pyodide.globals.set("BAN", pyodide.toPy((process.env.BAN ?? "").split(",").filter(Boolean)));
 pyodide.globals.set("SAMPLING", pyodide.toPy(Object.fromEntries(Object.entries({ temperature, topp, repetition_penalty }).filter(([, v]) => v !== undefined))));
-const result = JSON.parse(pyodide.runPython(`
+interface DegenerateRow { prompt: number; seed: number; answer: string; tokens: number; unk: boolean; loop: boolean; other: boolean; repeated: number; chars: number; unks: number; }
+const result: { rows: DegenerateRow[]; seconds: number; bos: number; stops: number[] } = JSON.parse(pyodide.runPython(`
 import json, re, time
 llama = kernel_llama_file(CHECKPOINT, open("tokenizer.bin", "rb").read(), **OPTIONS)
 banned = [llama.tokenizer.unknown if name == "unknown" else int(name) for name in BAN]
@@ -106,8 +107,8 @@ json.dumps({"rows": rows, "seconds": time.perf_counter() - began, "bos": llama.b
 const id = page.id;
 console.log(`degenerate ${id}: ${seeds.length} seeds x ${prompts.length} openings, up to ${count} tokens, temperature ${temperature}, top-p ${topp}, ` +
   `penalty ${repetition_penalty}, bos ${result.bos}, stops ${result.stops.join(" ")}, ${result.seconds.toFixed(0)} s`);
-const share = (rows, key) => `${rows.filter((row) => row[key]).length}/${rows.length}`;
-const line = (name, rows) => console.log(`degenerate ${id}: ${name}: <unk> in ${share(rows, "unk")}, loop in ${share(rows, "loop")}, ` +
+const share = (rows: DegenerateRow[], key: "unk" | "loop" | "other") => `${rows.filter((row) => row[key]).length}/${rows.length}`;
+const line = (name: string, rows: DegenerateRow[]) => console.log(`degenerate ${id}: ${name}: <unk> in ${share(rows, "unk")}, loop in ${share(rows, "loop")}, ` +
   `less than half in the prompt's script in ${share(rows, "other")}, any of the three in ${rows.filter((row) => row.unk || row.loop || row.other).length}/${rows.length}; ` +
   `${(rows.reduce((sum, row) => sum + row.repeated, 0) / rows.length * 100).toFixed(1)}% of the 5-character windows repeated on average, ` +
   `${(rows.reduce((sum, row) => sum + row.unks, 0) / rows.reduce((sum, row) => sum + Math.max(1, row.tokens), 0) * 100).toFixed(2)} <unk> a 100 tokens, ` +
@@ -115,7 +116,7 @@ const line = (name, rows) => console.log(`degenerate ${id}: ${name}: <unk> in ${
 prompts.forEach((prompt, p) => line(JSON.stringify(prompt), result.rows.filter((row) => row.prompt === p)));
 line("all", result.rows);
 // what the worst ones say, to read: the first three that have <unk> or loop, and the first that is none of them
-const shown = (row) => `degenerate ${id}: ${JSON.stringify(prompts[row.prompt])} seed ${row.seed}: ${JSON.stringify(row.answer.slice(0, 160))}`;
+const shown = (row: DegenerateRow) => `degenerate ${id}: ${JSON.stringify(prompts[row.prompt])} seed ${row.seed}: ${JSON.stringify(row.answer.slice(0, 160))}`;
 for (const row of result.rows.filter((row) => row.unk || row.loop || row.other).slice(0, 3)) console.log(shown(row));
 for (const row of result.rows.filter((row) => !row.unk && !row.loop && !row.other).slice(0, 2)) console.log(shown(row) + " (fine)");
 // (T357: what was written is out first: the answers of a long run are more than a pipe holds, tests/leave.ts)

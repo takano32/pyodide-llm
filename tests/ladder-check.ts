@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { ladderMarkdown, threadsAsked, threadsOf, tokensOf } from "./ladder.ts";
 
-const run = (model, tokPerSecond, extra = {}) => ({ engine: "chromium", browserVersion: "148.0", model, os: "linux x64",
+const run = (model: string, tokPerSecond: number, extra: Record<string, unknown> = {}) => ({ engine: "chromium", browserVersion: "148.0", model, os: "linux x64",
   cpu: "AMD EPYC 7763 64-Core Processor", ok: true, readySeconds: 20, tokPerSecond,
   meta: `${model} · 256 tokens · ${tokPerSecond} tok/s · 4 threads · int8`, backend: "int8 kernels, 4 threads",
   load: { pyodide: 3, download: 15, convert: 6, construct: 1 }, heapMB: 300, ...extra });

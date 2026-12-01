@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { served } from "./tree.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const git = (...command) => execFileSync("git", command, { cwd: root, maxBuffer: 1 << 28 });
+const git = (...command: string[]) => execFileSync("git", command, { cwd: root, maxBuffer: 1 << 28 });
 
 export function otherTree(before = "origin/main") {
   let commit;
@@ -36,7 +36,7 @@ export function otherTree(before = "origin/main") {
   // (Not the built kernels: no check here runs them, and they are the working tree's.)
   const models = path.relative(root, served("models", { maybe: true })).split(path.sep).join("/");
   const built = git("ls-files", "--others", "--ignored", "--exclude-standard", "--directory").toString().trim().split("\n")
-    .map((name) => name.replace(/\/$/, "")).filter((name) => name === models || (!name.includes("/") && !name.startsWith(".") &&
+    .map((name: string) => name.replace(/\/$/, "")).filter((name: string) => name === models || (!name.includes("/") && !name.startsWith(".") &&
       !["node_modules", "dist", "__pycache__"].includes(name)));
   for (const name of built) if (!fs.existsSync(path.join(folder, name))) fs.symlinkSync(path.join(root, name), path.join(folder, name));
   // (T628.1: the facts its TypeScript reads of its own Python, which `make kernels` writes there: the other tree's of
@@ -51,11 +51,11 @@ export function otherTree(before = "origin/main") {
  * into dir, which is emptied first: what was compiled there before is of another form. Returns the files, as their
  * paths under kernels/. A commit of before T356 gives kernel.ts as the one file it was, one after it the window and
  * kernel/: `asc <dir>/kernel.ts` compiles either. */
-export function kernelSources(form, dir) {
+export function kernelSources(form: string, dir: string) {
   const from = path.join(form === "tree" ? root : otherTree(form).folder, "kernels");
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const files = fs.readdirSync(from, { recursive: true }).filter((file) => file.endsWith(".ts")).sort();
+  const files = (fs.readdirSync(from, { recursive: true }) as string[]).filter((file: string) => file.endsWith(".ts")).sort();
   for (const file of files) {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.copyFileSync(path.join(from, file), path.join(dir, file));

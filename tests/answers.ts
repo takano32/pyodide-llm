@@ -37,8 +37,8 @@ const wide = needsWide(size, footprint(page.header, size, { dtype, arch, head_di
 const { pyodide } = await pyodideWithEngine({ wide });
 pyodide.FS.writeFile("tokenizer.bin", fs.readFileSync(`${out}.tokenizer.bin`));
 // PICK="0,1,3,6,7,9": only these of QUESTIONS (an 8B at one thread writes a token a second: a dozen answers are a long job)
-const prompts = process.env.PROMPTS ? JSON.parse(process.env.PROMPTS)
-  : process.env.PICK ? process.env.PICK.split(",").map((at) => QUESTIONS[Number(at)]) : QUESTIONS;
+const prompts: string[] = process.env.PROMPTS ? JSON.parse(process.env.PROMPTS)
+  : process.env.PICK ? process.env.PICK.split(",").map((at: string) => QUESTIONS[Number(at)]) : QUESTIONS;
 const seeds = (process.env.SEEDS ?? "1").split(/\s+/).filter(Boolean).map(Number);
 const { topp, repetition_penalty, top_k, min_p, presence_penalty } = page.generation;
 // TEMPERATURE=0.7: the entry's temperature replaced (what a lower temperature does to the same questions and seeds)
@@ -46,7 +46,7 @@ const temperature = process.env.TEMPERATURE ? Number(process.env.TEMPERATURE) : 
 const bare = Boolean(process.env.NOFORMAT);
 pyodide.globals.set("CHECKPOINT", `${out}.bin`);
 pyodide.globals.set("OPTIONS", pyodide.toPy({ ...page.options, ...(process.env.BOS ? { bos: Number(process.env.BOS) } : {}) }));
-pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt) => (page.template && !bare ? filled(page.template, prompt) : prompt))));
+pyodide.globals.set("TEXTS", pyodide.toPy(prompts.map((prompt: string) => (page.template && !bare ? filled(page.template, prompt) : prompt))));
 pyodide.globals.set("COUNT", Number(count));
 pyodide.globals.set("SEEDS", pyodide.toPy(seeds));
 pyodide.globals.set("GREEDY", Boolean(process.env.GREEDY));
@@ -55,9 +55,10 @@ pyodide.globals.set("THINKING", thinking);
 // SAMPLING=temperature=0.6,topp=0.95,top_k=0,presence_penalty=0: settings over the entry's (T274: the same
 // questions and seeds with another sampler)
 const sampling = { ...Object.fromEntries(Object.entries({ temperature, topp, repetition_penalty, top_k, min_p, presence_penalty }).filter(([, v]) => v !== undefined)),
-  ...Object.fromEntries((process.env.SAMPLING ?? "").split(",").filter(Boolean).map((pair) => [pair.split("=")[0], Number(pair.split("=")[1])])) };
+  ...Object.fromEntries((process.env.SAMPLING ?? "").split(",").filter(Boolean).map((pair: string) => [pair.split("=")[0], Number(pair.split("=")[1])])) };
 pyodide.globals.set("SAMPLING", pyodide.toPy(sampling));
-const result = JSON.parse(pyodide.runPython(`
+interface AnswerRow { kind: string; prompt: number; answer: string; tokens: number; stopped: boolean; seconds: number; prompt_tokens: number; thought_tokens: number | null; thought_cut: boolean; loop: boolean; japanese: number; asked_in_japanese: boolean; unk: boolean; thought: boolean; thinks: boolean; }
+const result: { rows: AnswerRow[]; bos: number; stops: number[] } = JSON.parse(pyodide.runPython(`
 import json, re, time
 from engine.generation import THOUGHT_MARKS
 llama = kernel_llama_file(CHECKPOINT, open("tokenizer.bin", "rb").read(), **OPTIONS)
@@ -107,14 +108,14 @@ for (const row of result.rows) {
     `${row.asked_in_japanese ? `${(row.japanese * 100).toFixed(0)}% of its letters kana (Japanese is about half, Chinese none)` : "asked in English"}${row.loop ? ", LOOPS" : ""}${row.unk ? ", <unk>" : ""}`);
   console.log(`answers ${id}: [${row.kind}] answer ${JSON.stringify(row.answer)}`);
 }
-const share = (key) => `${sampled.filter((row) => row[key]).length}/${sampled.length}`;
+const share = (key: "stopped" | "thought" | "loop" | "unk") => `${sampled.filter((row) => row[key]).length}/${sampled.length}`;
 console.log(`answers ${id}: all: stopped ${share("stopped")}, thought finished ${share("thought")}, loops ${share("loop")}, <unk> ${share("unk")}, ` +
   `a Japanese question answered in Japanese (a fifth of its letters kana) ${sampled.filter((row) => row.asked_in_japanese && row.japanese >= 0.2).length}/${sampled.filter((row) => row.asked_in_japanese).length}, ` +
-  `${(sampled.reduce((sum, row) => sum + row.tokens, 0) / Math.max(1, sampled.length)).toFixed(0)} tokens written on average`);
+  `${(sampled.reduce((sum: number, row) => sum + row.tokens, 0) / Math.max(1, sampled.length)).toFixed(0)} tokens written on average`);
 // T520: the thoughts that closed by themselves, by their length, and those that did not (cut by the steps, or by the budget)
-const closed = sampled.filter((row) => row.thought_tokens !== null && row.thought && !row.thought_cut).map((row) => row.thought_tokens).sort((a, b) => a - b);
+const closed = sampled.filter((row): row is AnswerRow & { thought_tokens: number } => row.thought_tokens !== null && row.thought && !row.thought_cut).map((row) => row.thought_tokens).sort((a, b) => a - b);
 const open = sampled.filter((row) => row.thought_tokens !== null && (!row.thought || row.thought_cut));
-const at = (share) => (closed.length ? closed[Math.min(closed.length - 1, Math.ceil(share * closed.length) - 1)] : "-");
+const at = (share: number) => (closed.length ? closed[Math.min(closed.length - 1, Math.ceil(share * closed.length) - 1)] : "-");
 console.log(`answers ${id}: thoughts: ${closed.length} closed by themselves, of ${JSON.stringify(closed)} tokens (median ${at(0.5)}, 90% ${at(0.9)}, ` +
   `the longest ${at(1)}); ${open.length} not (${open.map((row) => `${row.thought_tokens}${row.thought_cut ? " closed by the budget" : ""}`).join(", ") || "none"})`);
 // T274's review: 4096-token answers of 12 questions are far more than the 64 KiB of a pipe, and exit() throws away what

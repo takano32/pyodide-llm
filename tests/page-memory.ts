@@ -8,22 +8,22 @@ import { memoryResult, memorySummary } from "../src/bench.ts";
 const MiB = 2 ** 20;
 // sessionStorage as the page has it; `log` keeps every mark written, in order
 function storage() {
-  const items = new Map(), log = [];
-  return { log, items, getItem: (k) => items.get(k) ?? null, setItem: (k, v) => { items.set(k, String(v)); log.push(JSON.parse(v)); }, removeItem: (k) => items.delete(k) };
+  const items = new Map<string, string>(), log: { held: number; trying: number }[] = [];
+  return { log, items, getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => { items.set(k, String(v)); log.push(JSON.parse(v)); }, removeItem: (k: string) => items.delete(k) };
 }
 // a worker that holds what it is asked to, and refuses past `most` bytes (as a RangeError of Memory.grow); maximum is
 // what memory.js says of the room its memory was made with (undefined: says nothing, as before T173's review)
-function worker(most = Infinity, error, maximum) {
+function worker(most = Infinity, error?: number, maximum?: number | null) {
   let held = 0;
-  const asked = [];
+  const asked: { to: number }[] = [];
   const room = maximum === undefined ? {} : { maximum };
-  return { asked, ask: async (m) => {
+  return { asked, ask: (async (m: { to: number }) => {
     asked.push(m);
     if (error && m.to > error) return { error: "RangeError: out of memory" };
     if (m.to > most) return { result: { held, ...room, refused: "RangeError: WebAssembly.Memory.grow(): Maximum memory size exceeded" } };
     held = m.to;
     return { result: { held, ...room } };
-  } };
+  }) as Parameters<typeof holdMemory>[0]["ask"] };
 }
 const quick = { sleep: async () => {}, now: () => 1000 };
 
@@ -36,8 +36,8 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
 
 // up to the limit: a mark before every step, holding what the step before held, and none left at the end
 {
-  const s = storage(), w = worker(), stages = [];
-  const d = await holdMemory({ ask: w.ask, storage: s, limit: 256 * MiB, stage: (x) => stages.push(x), ...quick });
+  const s = storage(), w = worker(), stages: Parameters<NonNullable<Parameters<typeof holdMemory>[0]["stage"]>>[0][] = [];
+  const d = await holdMemory({ ask: w.ask, storage: s, limit: 256 * MiB, stage: (x) => { stages.push(x); }, ...quick });
   assert.deepEqual({ stop: d.stop, held: d.held }, { stop: "limit", held: 256 * MiB });
   assert.deepEqual(s.log.map((m) => [m.held, m.trying]), [[0, 64], [64, 128], [128, 192], [192, 256]].map(([a, b]) => [a * MiB, b * MiB]));
   assert.deepEqual(w.asked.map((m) => m.to), [64, 128, 192, 256].map((x) => x * MiB), "the mark is written before the worker is asked");
@@ -52,8 +52,8 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
 // the mark is written before the worker is asked, every time: the worker sees the mark of its own step
 {
   const s = storage();
-  let seen = [];
-  const ask = async (m) => { seen.push(JSON.parse(s.getItem(MEMORY_MARK)).trying === m.to); return { result: { held: m.to } }; };
+  let seen: boolean[] = [];
+  const ask: Parameters<typeof holdMemory>[0]["ask"] = async (m) => { seen.push(JSON.parse(s.getItem(MEMORY_MARK)!).trying === m.to); return { result: { held: m.to } } as Awaited<ReturnType<Parameters<typeof holdMemory>[0]["ask"]>>; };
   await holdMemory({ ask, storage: s, limit: 192 * MiB, ...quick });
   assert.deepEqual(seen, [true, true, true]);
 }
@@ -68,7 +68,7 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
   assert.equal(r.status, "ok");
   assert.ok(r.markdown.includes("| 128 MiB | the browser refused to grow it to 192 MiB (RangeError: WebAssembly.Memory.grow(): Maximum memory size exceeded) |"), r.markdown);
   // the whole limit: the most one 32-bit memory holds
-  assert.ok(memoryResult({ stop: "limit", held: MEMORY_MOST, limit: MEMORY_MOST }).markdown.includes("the most one 32-bit WebAssembly memory holds"));
+  assert.ok(memoryResult({ stop: "limit", held: MEMORY_MOST, limit: MEMORY_MOST } as Parameters<typeof memoryResult>[0]).markdown.includes("the most one 32-bit WebAssembly memory holds"));
 }
 
 // the worker failed: an error, and the section's state says it
@@ -105,10 +105,10 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
   const s = storage(), w = worker();
   let asked = 0;
   // the run is left in the middle of its third step: the worker never answers, as a tab the device ended
-  const ask = (m) => (++asked === 3 ? new Promise(() => {}) : w.ask(m));
+  const ask: Parameters<typeof holdMemory>[0]["ask"] = (m) => (++asked === 3 ? new Promise(() => {}) : w.ask(m));
   holdMemory({ ask, storage: s, limit: 512 * MiB, sleep: async () => {}, now: () => 1000 });
   await new Promise((resolve) => setTimeout(resolve, 10));
-  const d = readMark(s, () => 4000);
+  const d = readMark(s, () => 4000)!;
   assert.deepEqual(d, { stop: "reloaded", held: 128 * MiB, trying: 192 * MiB, limit: 512 * MiB, seconds: 3 });
   assert.equal(s.getItem(MEMORY_MARK), null, "the mark is read once: a ?run=memory does not end the tab again");
   assert.equal(readMark(s), undefined);
@@ -122,10 +122,10 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
 // mark (a phone ends a hidden page far sooner, so a tab ended then is no limit)
 {
   const s = storage(), w = worker();
-  let hide, asked = 0;
-  const hidden = new Promise((resolve) => (hide = resolve));
+  let hide!: () => void, asked = 0;
+  const hidden = new Promise<void>((resolve) => (hide = resolve));
   // the third step's worker is ended by the page (it never answers), as the page's visibilitychange does
-  const ask = (m) => {
+  const ask: Parameters<typeof holdMemory>[0]["ask"] = (m) => {
     if (++asked < 3) return w.ask(m);
     hide();
     return new Promise(() => {});
@@ -145,8 +145,8 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
 // hidden in the pause between steps: no next step
 {
   const s = storage(), w = worker();
-  let hide, sleeps = 0;
-  const hidden = new Promise((resolve) => (hide = resolve));
+  let hide!: () => void, sleeps = 0;
+  const hidden = new Promise<void>((resolve) => (hide = resolve));
   const sleep = () => (++sleeps === 2 ? (hide(), new Promise(() => {})) : Promise.resolve());
   const d = await holdMemory({ ask: w.ask, storage: s, limit: 512 * MiB, hidden, sleep, now: () => 1000 });
   assert.deepEqual({ stop: d.stop, held: d.held, trying: d.trying }, { stop: "hidden", held: 128 * MiB, trying: 192 * MiB });
@@ -157,7 +157,7 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
 // hidden before it began: nothing is held
 {
   const s = storage(), w = worker();
-  const d = await holdMemory({ ask: (m) => new Promise(() => w.asked.push(m)), storage: s, limit: 512 * MiB, hidden: Promise.resolve(), ...quick });
+  const d = await holdMemory({ ask: (m: { to: number }) => new Promise<never>(() => { w.asked.push(m); }), storage: s, limit: 512 * MiB, hidden: Promise.resolve(), ...quick });
   assert.deepEqual({ stop: d.stop, held: d.held }, { stop: "hidden", held: 0 });
   assert.equal(s.getItem(MEMORY_MARK), null);
 }
@@ -170,7 +170,7 @@ assert.equal(memoryLimit("99999"), MEMORY_MOST, "no more than one 32-bit memory"
   const held = await holdMemory({ ask: worker(Infinity, undefined, 512 * MiB).ask, storage: storage(), limit: 256 * MiB, ...quick });
   assert.equal(held.maximum, 512 * MiB);
   assert.ok(!memoryResult(held).markdown.includes("room for"), memoryResult(held).markdown);
-  assert.ok(!memoryResult(readMark((() => { const s = storage(); s.items.set(MEMORY_MARK, JSON.stringify({ held: 0, trying: MEMORY_STEP, limit: MEMORY_MOST })); return s; })())).markdown.includes("room for"),
+  assert.ok(!memoryResult(readMark((() => { const s = storage(); s.items.set(MEMORY_MARK, JSON.stringify({ held: 0, trying: MEMORY_STEP, limit: MEMORY_MOST })); return s; })())!).markdown.includes("room for"),
             "a mark says nothing of the room");
 }
 

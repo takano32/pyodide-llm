@@ -41,7 +41,7 @@ const { Failure, failureOf, kindOf, told, isError } = await import("../src/runti
     assert.equal(kindOf(other), undefined, `${told(other)} is no Failure`);
   }
   // a Failure of another copy of the module (a worker's bundle and the page's each have one) is one
-  const copy = await import("../src/runtime/failure.ts?copy=1");
+  const copy = await import("../src/runtime/failure.ts?copy=1") as unknown as typeof import("../src/runtime/failure.ts");
   assert.notEqual(copy.Failure, Failure);
   const theirs = new copy.Failure("updated", "the site was updated");
   assert.ok(!(theirs instanceof Failure));
@@ -53,9 +53,9 @@ console.log("failure-check: a Failure is an Error by name with a kind, known by 
 
 // ---- failureOf(): what the others throw. Pyodide's PythonError: an Error whose name is PythonError, whose message is
 // the traceback, and whose type is the name of Python's exception
-const python = (type, traceback) => Object.assign(new Error(traceback), { name: "PythonError", type });
-const named = (name, message) => Object.assign(new Error(message), { name });
-const traceback = (last) => `Traceback (most recent call last):\n  File "/lib/python314.zip/_pyodide/_base.py", line 597, in eval_code_async\n  File "<exec>", line 3, in load\n${last}\n`;
+const python = (type: string, traceback: string) => Object.assign(new Error(traceback), { name: "PythonError", type });
+const named = (name: string, message: string) => Object.assign(new Error(message), { name });
+const traceback = (last: string) => `Traceback (most recent call last):\n  File "/lib/python314.zip/_pyodide/_base.py", line 597, in eval_code_async\n  File "<exec>", line 3, in load\n${last}\n`;
 const CASES = [
   // [what was thrown, its kind, the sentence]
   [new Error("The model is not ready."), "refused", "The model is not ready."],
@@ -91,7 +91,7 @@ for (const [thrown, kind, sentence] of CASES) {
   const failure = failureOf(thrown);
   assert.deepEqual([failure.kind, failure.message], [kind, sentence], `what is said of ${told(thrown).slice(0, 60)}`);
   assert.equal(failure.cause, thrown, "what was caught is kept");
-  assert.equal(failure.stack, String(thrown?.stack ?? told(thrown)), "where it happened is the caught value's");
+  assert.equal(failure.stack, String((thrown as { stack?: unknown } | null | undefined)?.stack ?? told(thrown)), "where it happened is the caught value's");
   assert.deepEqual([failure.again, failure.status], [undefined, undefined], "nothing is known of another try, nor of a server");
   assert.equal(kindOf(thrown), undefined);
 }
@@ -100,11 +100,11 @@ console.log(`failure-check: failureOf() reads ${CASES.length} things that are th
 // ---- the sources: one way, and no other
 {
   const folders = ["src/runtime", "src/page", "src/benchmark", "src/models", "src"];
-  const sources = [...new Set(folders.flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: folder !== "src" })
-    .filter((name) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name) => `${folder}/${String(name).split(path.sep).join("/")}`)))].sort();
+  const sources = [...new Set(folders.flatMap((folder) => (fs.readdirSync(path.join(root, folder), { recursive: folder !== "src" }) as string[])
+    .filter((name: string) => /\.(?:ts|js)$/.test(name) && !/\.d\.ts$/.test(name)).map((name) => `${folder}/${String(name).split(path.sep).join("/")}`)))].sort();
   assert.ok(sources.length > 100 && sources.includes("src/runtime/failure.ts") && sources.includes("src/runtime/worker/sources.ts"));
   // (the code alone: the comments tell of how it was)
-  const code = (name) => untyped(fs.readFileSync(path.join(root, name), "utf8"), name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+  const code = (name: string) => untyped(fs.readFileSync(path.join(root, name), "utf8"), name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
   const texts = new Map(sources.map((name) => [name, code(name)]));
   const made = new Map(), read = new Map();
   for (const [name, text] of texts) {
@@ -122,7 +122,7 @@ console.log(`failure-check: failureOf() reads ${CASES.length} things that are th
     for (const [, kind] of text.matchAll(/\.?kind(?:Of\([^)]*\))? [!=]== "([\w-]+)"/g)) read.set(kind, [...(read.get(kind) ?? []), name]);
   }
   // every kind of the type is made by a file and read by one, and no other word is used as a kind
-  const kinds = /const KINDS = \[([^\]]+)\] as const;/.exec(fs.readFileSync(path.join(root, "src/runtime/failure.ts"), "utf8"))[1].split(",").map((one) => one.trim().slice(1, -1));
+  const kinds = /const KINDS = \[([^\]]+)\] as const;/.exec(fs.readFileSync(path.join(root, "src/runtime/failure.ts"), "utf8"))![1].split(",").map((one) => one.trim().slice(1, -1));
   assert.deepEqual(kinds, ["refused", "memory", "runtime", "updated", "late", "cut-short"]);
   for (const kind of made.keys()) assert.ok(kinds.includes(kind), `${made.get(kind)[0]} makes a Failure of the kind "${kind}", which is none of ${kinds.join(", ")}`);
   for (const kind of kinds) {
@@ -167,10 +167,10 @@ console.log("failure-check: ok");
 
 // The arguments of a call whose "(" ends just before at, as their texts: commas inside brackets, strings and templates
 // (and their ${…}) do not split them. Read of the code without comments, as the checks below read it.
-function argumentsAt(text, at) {
+function argumentsAt(text: string, at: number) {
   const parts = [];
   let depth = 0, start = at, i = at;
-  const skipString = (quote) => {
+  const skipString = (quote: string) => {
     for (i++; i < text.length && text[i] !== quote; i++) {
       if (text[i] === "\\") i++;
       else if (quote === "`" && text[i] === "$" && text[i + 1] === "{") {

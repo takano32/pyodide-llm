@@ -21,9 +21,9 @@ import path from "node:path";
 /** { hf, folder } of a path: a .gguf file that says everything itself (T74); a folder with the original's config.json
  * and tokenizer and a GGUF beside them (T136's second stage: the first .gguf by its name); or a folder with
  * model.safetensors, or with the shards its index names. No tokenizer is named: the conduct's candidates, in its order. */
-export function listed(target) {
+export function listed(target: string) {
   if (target.endsWith(".gguf")) return { hf: { weights: path.basename(target) }, folder: path.dirname(target) };
-  const gguf = fs.readdirSync(target).filter((name) => name.endsWith(".gguf")).sort()[0];
+  const gguf = (fs.readdirSync(target) as string[]).filter((name: string) => name.endsWith(".gguf")).sort()[0];
   // (any vocabulary that is not empty: the conduct then asks "vocabulary" for all but the weights, and the one folder
   // is both places)
   return { hf: gguf ? { weights: gguf, vocabulary: { folder: path.basename(target) } } : { weights: "model.safetensors" }, folder: target };
@@ -34,30 +34,30 @@ export function listed(target) {
  * starting(total): once, when the first stream is asked for (of total bytes of weights: the head, the tokenizer and
  * the template are read by then, and so is what of the tensors came with a GGUF's head).
  * reading(ms): after each part is read from the disk, the time that took. close(): the files opened, closed. */
-export function fromFolder(folder, { part = 8 << 20, starting = () => {}, reading = () => {} } = {}) {
-  const opened = new Map();  // a file is opened once: a part costs one read
-  const open = (name) => {
+export function fromFolder(folder: string, { part = 8 << 20, starting = () => {}, reading = () => {} }: { part?: number; starting?: (total: number) => unknown; reading?: (ms: number) => unknown } = {}) {
+  const opened = new Map<string, { fd: number; size: number }>();  // a file is opened once: a part costs one read
+  const open = (name: string) => {
     if (!opened.has(name)) {
       const fd = fs.openSync(`${folder}/${name}`, "r");
       opened.set(name, { fd, size: fs.fstatSync(fd).size });
     }
-    return opened.get(name);
+    return opened.get(name)!;
   };
-  const range = (name, begin, end) => {
+  const range = (name: string, begin: number, end: number) => {
     const { fd, size } = open(name), bytes = new Uint8Array(Math.max(Math.min(end, size) - begin, 0));
     fs.readSync(fd, bytes, 0, bytes.length, begin);
     return bytes;
   };
-  const there = (name, read) => (fs.existsSync(`${folder}/${name}`) ? read() : undefined);
+  const there = <T>(name: string, read: () => T): T | undefined => (fs.existsSync(`${folder}/${name}`) ? read() : undefined);
   let started = false;
   return {
     answers: {
-      text: (where, name) => there(name, () => fs.readFileSync(`${folder}/${name}`, "utf8")),
-      bytes: (where, name) => there(name, () => new Uint8Array(fs.readFileSync(`${folder}/${name}`))),
+      text: (_where: string, name: string) => there(name, () => fs.readFileSync(`${folder}/${name}`, "utf8")),
+      bytes: (_where: string, name: string) => there(name, () => new Uint8Array(fs.readFileSync(`${folder}/${name}`))),
       // (the bytes [begin, end), fewer where the file ends first, and the size of the file)
-      range: (where, name, begin, end) => there(name, () => [range(name, begin, end), open(name).size]),
-      size: (where, name) => open(name).size,
-      stream(where, name, begin, end, before, total, feed) {
+      range: (_where: string, name: string, begin: number, end: number) => there(name, () => [range(name, begin, end), open(name).size]),
+      size: (_where: string, name: string) => open(name).size,
+      stream(_where: string, name: string, begin: number, end: number, _before: number, total: number, feed: (bytes: Uint8Array) => void) {
         if (!started) {
           started = true;
           starting(total);
@@ -70,7 +70,7 @@ export function fromFolder(folder, { part = 8 << 20, starting = () => {}, readin
         }
       },
     },
-    missing: (where, name) => new Error(`${folder} has no ${name}`),
+    missing: (_where: string, name: string) => new Error(`${folder} has no ${name}`),
     close() {
       for (const { fd } of opened.values()) fs.closeSync(fd);
       opened.clear();
@@ -82,8 +82,12 @@ export function fromFolder(folder, { part = 8 << 20, starting = () => {}, readin
  * each value a proxy of a tuple) from an answerer until it ends, and returns the conversion it ends with, finished: a
  * proxy for the caller. A proxy a request brings (the feed of a stream) is let go here once the request is answered or
  * failed, as the worker's loop does. */
-export function answered(steps, { answers, missing }) {
-  const requestOf = (step) => {
+interface ConductStep { done?: boolean; value: { toJs: (opts: { depth: number }) => [string, ...unknown[]]; destroy: () => void }; }
+interface ConductSteps { next: (answer?: unknown) => ConductStep; return?: () => void; destroy: () => void; }
+interface Answerer { answers: Record<string, (...args: never[]) => unknown>; missing: (...args: never[]) => Error; close?: () => void; }
+
+export function answered(steps: ConductSteps, { answers, missing }: Answerer) {
+  const requestOf = (step: ConductStep) => {
     if (step.done) throw new Error("The conduct of the conversion ended without a word.");
     try {
       return step.value.toJs({ depth: 1 });
@@ -94,13 +98,13 @@ export function answered(steps, { answers, missing }) {
   for (let request = requestOf(steps.next()); ;) {
     const [kind, ...asked] = request;
     if (kind === "done") return asked[0];
-    let answer;
+    let answer: unknown;
     try {
-      if (kind === "missing") throw missing(...asked);
+      if (kind === "missing") throw (missing as (...args: unknown[]) => Error)(...asked);
       if (!Object.hasOwn(answers, kind)) throw new Error(`The conduct of the conversion asked for ${kind}, which nothing here answers.`);
-      answer = answers[kind](...asked);
+      answer = (answers[kind] as (...args: unknown[]) => unknown)(...asked);
     } finally {
-      for (const brought of asked) if (typeof brought?.destroy === "function") brought.destroy();
+      for (const brought of asked) if (typeof (brought as { destroy?: unknown } | null)?.destroy === "function") (brought as { destroy: () => void }).destroy();
     }
     request = requestOf(steps.next(answer));
   }
@@ -108,7 +112,7 @@ export function answered(steps, { answers, missing }) {
 
 /** The conversion of a model by its conduct, in the Pyodide py. hf: the model as src/python/convert/conduct.py takes it
  * (names only); make: what the converter takes besides the files (dtype, max_seq_len, sink, quantize_rows, readers). */
-export function converted(py, hf, make, answerer) {
+export function converted(py: { pyimport: (name: string) => { conduct: { callKwargs: (m: unknown, k: unknown) => ConductSteps }; destroy: () => void }; toPy: (v: unknown) => { destroy: () => void } }, hf: unknown, make: unknown, answerer: Answerer) {
   const module = py.pyimport("convert.conduct");
   // (JSON: a key whose value is undefined is left out. In Python it would be there, with a value that is not None)
   const model = py.toPy(JSON.parse(JSON.stringify(hf)));
@@ -116,7 +120,7 @@ export function converted(py, hf, make, answerer) {
   try {
     return answered(steps, answerer);
   } finally {
-    try { steps.return(); } catch { /* (ended already) */ }
+    try { steps.return?.(); } catch { /* (ended already) */ }
     steps.destroy();
     model.destroy();
     module.destroy();

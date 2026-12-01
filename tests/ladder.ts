@@ -14,32 +14,33 @@ import { readResults } from "./summary.ts";
 export const LADDER = ["hf-pythia-14m", "hf-pythia-70m", "hf-pythia-160m", "hf-pythia-410m", "hf-pythia-1b", "hf-pythia-1.4b",
   "hf-pythia-2.8b", "hf-pythia-6.9b"];
 
-const fixed = (value, digits = 1) => (typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "");
+export interface LadderResult { model: string; os?: string; cpu?: string; engine?: string; browserVersion?: string; ok?: boolean; readySeconds?: number; tokPerSecond?: number; meta?: string; backend?: string; query?: string; heapMB?: number | null; load?: { pyodide?: number; download?: number; convert?: number; construct?: number } | null; }
+const fixed = (value: number | null | undefined, digits = 1) => (typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "");
 
 /** The software threads the line under the answer says (it names them only where there are more than one). */
-export function threadsOf(meta) {
+export function threadsOf(meta: unknown) {
   if (typeof meta !== "string" || !/tok\/s/.test(meta)) return null;
   return Number(meta.match(/· (\d+) threads/)?.[1] ?? 1);
 }
 
 /** The software threads the URL asked for (?threads=N), or null: where the line says fewer, the table says so (T84's review:
  * the 70M of the x86-64 run asked for 4 and ran on 1, and the cell said only 1) */
-export const threadsAsked = (query) => Number(/(?:^|&)threads=(\d+)/.exec(typeof query === "string" ? query : "")?.[1]) || null;
+export const threadsAsked = (query: unknown) => Number(/(?:^|&)threads=(\d+)/.exec(typeof query === "string" ? query : "")?.[1]) || null;
 
 /** The tokens of the answer the tok/s is of (an answer that stopped early was timed at shorter positions). */
-export const tokensOf = (meta) => (typeof meta === "string" ? Number(meta.match(/· (\d+) tokens ·/)?.[1]) || null : null);
+export const tokensOf = (meta: unknown) => (typeof meta === "string" ? Number(meta.match(/· (\d+) tokens ·/)?.[1]) || null : null);
 
-function table(results) {
+function table(results: LadderResult[]) {
   const last = new Map(results.map((r) => [r.model, r]));
   const rows = LADDER.filter((id) => last.has(id)).map((id) => {
-    const r = last.get(id), entry = MODELS.find((m) => m.id === id);
-    const megabytes = modelBytes(entry) / 1e6;
+    const r = last.get(id)!, entry = MODELS.find((m) => m.id === id)!;
+    const megabytes = modelBytes(entry)! / 1e6;
     const convert = r.load?.convert, download = r.load?.download;
     const ran = threadsOf(r.meta), asked = threadsAsked(r.query);
     const threads = ran === null ? "" : asked && asked !== ran ? `${ran} (asked ${asked})` : `${ran}`;
     const share = typeof convert === "number" && r.readySeconds ? 100 * convert / r.readySeconds : null;
     return `| ${entry.name} | ${fixed(megabytes, 0)} | ${fixed(r.readySeconds)} | ${fixed(download)} | ${fixed(convert)} | ` +
-      `${fixed(share, 0)} | ${tokensOf(r.meta) ?? ""} | ${fixed(r.tokPerSecond)} | ${threads} | ${fixed(r.tokPerSecond * megabytes / 1000, 2)} | ` +
+      `${fixed(share, 0)} | ${tokensOf(r.meta) ?? ""} | ${fixed(r.tokPerSecond)} | ${threads} | ${fixed(r.tokPerSecond! * megabytes / 1000, 2)} | ` +
       `${r.heapMB ?? ""} | ${r.ok ? "" : "failed"} |`;
   });
   const seen = [...last.values()];
@@ -56,19 +57,19 @@ function table(results) {
 }
 
 /** One table per system and CPU, one row per rung that ran (the last run of each, if a model ran twice), as Markdown. */
-export function ladderMarkdown(results) {
+export function ladderMarkdown(results: LadderResult[]) {
   const rungs = results.filter((r) => LADDER.includes(r.model));
   if (!rungs.length) return "No Pythia run was recorded.\n";
-  const groups = new Map();
+  const groups = new Map<string, LadderResult[]>();
   for (const r of rungs) {
     const key = `${r.os} ${r.cpu ?? ""}`;
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(r);
+    groups.get(key)!.push(r);
   }
   return [...groups.values()].map(table).join("\n");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const results = process.argv.slice(2).flatMap((file) => readResults(fs.readFileSync(file, "utf8")));
+  const results = process.argv.slice(2).flatMap((file: string) => readResults(fs.readFileSync(file, "utf8")));
   process.stdout.write(ladderMarkdown(results));
 }

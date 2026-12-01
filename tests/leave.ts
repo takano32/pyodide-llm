@@ -21,8 +21,8 @@ export async function leave(code = 0) {
 //   const done = await closed(() => browser.close());     // true: it closed; false: it did not in time, or it threw
 //   await leave(failed ? 1 : 0);
 // It never throws: a close that fails after the verdict is no verdict.
-export async function closed(close, seconds = 15) {
-  let timer;
+export async function closed(close: () => unknown, seconds = 15) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([Promise.resolve(close()).then(() => true), new Promise((resolve) => { timer = setTimeout(() => resolve(false), seconds * 1000); })]);
   } catch {
@@ -37,8 +37,8 @@ export async function closed(close, seconds = 15) {
 // memory, and the browser profiles of E2E_TWICE (hundreds of MB each, a model kept in OPFS) were left there, 3 GB of
 // them in two days (the owner's rule: work files in .tmp/, nothing in $HOME or /tmp).
 //   const profile = scratch("e2e-profile-");
-const made = [];
-export function scratch(prefix) {
+const made: string[] = [];
+export function scratch(prefix: string) {
   const root = path.join(new URL("../", import.meta.url).pathname, ".tmp");
   fs.mkdirSync(root, { recursive: true });
   const folder = fs.mkdtempSync(path.join(root, prefix));

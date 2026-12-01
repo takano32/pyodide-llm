@@ -25,9 +25,9 @@ export const softwareThread = (url = helperUrl()) => new Worker(new URL(import.m
 
 if (!isMainThread && workerData?.softwareThreadOf) {
   globalThis.self = {
-    set onmessage(handler) { parentPort.once("message", (data) => handler({ data })); },
-    postMessage: (message) => parentPort.postMessage(message),
+    set onmessage(handler: (ev: { data: unknown }) => void) { parentPort!.once("message", (data: unknown) => handler({ data })); },
+    postMessage: (message: unknown) => parentPort!.postMessage(message),
     close: () => process.exit(0),
-  };
+  } as unknown as Window & typeof globalThis;
   await import(workerData.softwareThreadOf);
 }

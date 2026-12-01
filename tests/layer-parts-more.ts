@@ -14,8 +14,7 @@
 // has no clear(); and that a plan without a kind's numbers is refused as the kind is asked.
 // What it does not see: the numbers (tests/plan-facts-check.ts and tests/forward-check.ts hold the engine to NumPy).
 import assert from "node:assert/strict";
-import { runtimeUrl } from "./tree.ts";
-import { attention, linear, convolution, gatedFfn, plainFfn, keyValueCache, LAYER_KINDS, perLayer, KIND, memoryOf, coreOf, names, S } from "./layer-parts-shared.ts";
+import { attention, linear, convolution, gatedFfn, plainFfn, keyValueCache, LAYER_KINDS, perLayer, memoryOf, coreOf, names, S } from "./layer-parts-shared.ts";
 
 export async function runMore() {
 {
@@ -50,13 +49,13 @@ export async function runMore() {
   const sizes = { dim: 64, heads: 4, seqLen: 48, widths: { q: 128, kv: 32 }, gate: false, numbers: {} };
   const room = memoryOf(), cache = keyValueCache({ room, k: { to_f16() {} }, kvDim: 32, half: false, start: 16, seqLen: 48 });
   const made = coreOf(plan, { has: ["wq", "wk", "wv", "wo", "wq_wide", "wk_wide", "wv_wide", "wo_wide", "q_norm", "k_norm", "q_norm_wide", "k_norm_wide", "freq_cis_real", "freq_cis_imag"], cache, sizes });
-  const fact = (place, wide, stack) => ({ kind: "attention", place, rope: true, window: 0, local: false, head: wide ? 32 : 16, kv_heads: 1, rotary: wide ? 8 : 16, wide, stack, double: false, ffn: place, kept: stack, reads: place });
+  const fact = (place: number, wide: boolean, stack: number) => ({ kind: "attention", place, rope: true, window: 0, local: false, head: wide ? 32 : 16, kv_heads: 1, rotary: wide ? 8 : 16, wide, stack, double: false, ffn: place, kept: stack, reads: place });
   const facts = [fact(0, false, 0), fact(1, true, 0), fact(2, false, 1), fact(3, true, 1)];
   const layers = attention.make(made.core, 4, facts);
   assert.deepEqual([0, 1, 2, 3].map((place) => cache.width(place)), [16, 32, 16, 32], "each place as wide as its heads' keys and values");
   const steps = facts.map((f) => layers.layer(f.place, f));
   cache.place();
-  const ones = made.room.taken.find(([, bytes]) => bytes === 32 * 4)[0];
+  const ones = made.room.taken.find(([, bytes]) => bytes === 32 * 4)![0];
   assert.ok(made.room.F.subarray(ones / 4, ones / 4 + 32).every((one) => one === 1), "the weight of v's norm: ones, as wide as the widest head");
   made.said.length = 0;
   steps[3](1, 5);
@@ -65,11 +64,11 @@ export async function runMore() {
   assert.deepEqual(said.filter(([name]) => name === "rms_norm").map(([, , , w, n]) => [w, n]),
     [...Array(4).fill([made.vector("q_norm_wide") + 32 * 4, 32]), [made.vector("k_norm_wide") + 32 * 4, 32], [ones, 32]], "q's and k's heads by the wide norms, v's by ones");
   assert.deepEqual(said.filter(([name]) => name === "rope").map((call) => call.slice(4)), [[4, 32, 8], [1, 32, 8]], "RoPE: heads of 32, 8 of their values");
-  assert.equal(said.find(([name]) => name === "rope")[2], made.vector("freq_cis_real") + 5 * 16 * 4, "the table's row of the wide heads, 16 angles a position");
+  assert.equal(said.find(([name]) => name === "rope")![2], made.vector("freq_cis_real") + 5 * 16 * 4, "the table's row of the wide heads, 16 angles a position");
   assert.deepEqual(said.at(-1), ["matmuls", at.xb, 1, ["wo_wide", at.xb2, S, 1]]);
   made.said.length = 0;
   steps[2](1, 5);
-  assert.deepEqual(said[0].slice(3).map(([name, , , l]) => [name, l]), [["wq", 1], ["wk", 1], ["wv", 1]], "a narrow layer, at its place among the narrow ones");
+  assert.deepEqual(said[0].slice(3).map(([name, , , l]: [string, unknown, unknown, number]) => [name, l]), [["wq", 1], ["wk", 1], ["wv", 1]], "a narrow layer, at its place among the narrow ones");
   console.log("ok: a layer of wide heads: its own stacks at its place among them, its heads' size and RoPE; the heads of v normalized by ones; every place of the cache as wide as its layer's keys and values");
 }
 
@@ -142,9 +141,9 @@ export async function runMore() {
   const plan = { dim: 16, n_layers: 3, activation: "gelu",
     tensors: { per_layer_table: { kind: "int8", offset: 5000, scales: 90000, group: 8, shape: [10, 24] }, per_layer_norm: { kind: "f32", offset: 0, scales: 0, group: 0, shape: [8] } } };
   const has = ["per_layer_projection", "per_layer_norm", "ple_gate", "ple_proj", "ple_post"];
-  const read = [], made = coreOf(plan, { has }), { at, room } = made;
+  const read: [number, number, number][] = [], made = coreOf(plan, { has }), { at, room } = made;
   // (what reads the file: the values of a row are i - 5, the scales 0.5, 2 and -1)
-  const rows = (offset, bytes, to) => {
+  const rows = (offset: number, bytes: number, to: number) => {
     read.push([offset, bytes, to]);
     if (offset < 90000) for (let i = 0; i < bytes; i++) room.U[to + i] = (i - 5) & 255;
     else new Float32Array(room.U.buffer, to, 3).set([0.5, 2, -1]);
@@ -169,8 +168,8 @@ export async function runMore() {
     ["rms_norm", at.xb2 + S, at.xb2 + S, made.vector("ple_post") + 16 * 4, 16, 1e-5], ["add", at.x + S, at.xb2 + S, 16]]);
   // a float32 table is one read a row (and a SiLU's gate where the model's activation is that); a model without the table has none
   const plain = coreOf({ ...plan, activation: "silu", tensors: { ...plan.tensors, per_layer_table: { kind: "f32", offset: 5000, scales: 0, group: 0, shape: [10, 24] } } }, { has });
-  const plainRead = [];
-  perLayer(plain.core, (offset, bytes, to) => plainRead.push([offset, bytes, to])).inputs([3], 1);
+  const plainRead: [number, number, number][] = [];
+  perLayer(plain.core, (offset: number, bytes: number, to: number) => plainRead.push([offset, bytes, to])).inputs([3], 1);
   assert.deepEqual(plainRead, [[5000 + 3 * 24 * 4, 96, plain.room.taken[1][0]]]);
   assert.equal(perLayer(coreOf({ ...plan, tensors: {} }).core, rows), null);
   // (T543: a table whose scales are no float32s, ternary's float16 ones, is refused, not read as other numbers)
@@ -182,13 +181,13 @@ export async function runMore() {
 // ---- the table
 assert.deepEqual(Object.keys(LAYER_KINDS), ["attention", "linear", "convolution"], "the kinds, in the order they are made in (what they take of the memory is in that order)");
 assert.deepEqual([LAYER_KINDS.attention, LAYER_KINDS.linear, LAYER_KINDS.convolution], [attention, linear, convolution]);
-for (const [name, kind] of Object.entries(LAYER_KINDS)) assert.deepEqual([typeof kind.frame, typeof kind.make], ["function", "function"], name);
+for (const [name, kind] of Object.entries(LAYER_KINDS) as [string, any][]) assert.deepEqual([typeof kind.frame, typeof kind.make], ["function", "function"], name);
 // T568.4: what a kind says of the GPU's side: its matrices and the vectors it hands are among the names of its tensors (a
 // name it forgets there is a matrix or a vector of every layer to forward/gpufit.ts's kindOf(), counted and placed so)
 {
   const linearForm = { every: 2, key_heads: 1, value_heads: 2, key_dim: 16, value_dim: 16, conv: 4 };
   const sizes = { dim: 64, numbers: { linear: linearForm, convolution: { layers: "ca", taps: 3 } }, widths: { linear: LAYER_KINDS.linear.widths({ linear: linearForm }).linear } };
-  for (const [name, { gpu }] of Object.entries(LAYER_KINDS)) {
+  for (const [name, { gpu }] of Object.entries(LAYER_KINDS) as [string, any][]) {
     if (!gpu) continue;
     for (const own of [...(gpu.matrices ?? []), ...Object.keys(gpu.vectors?.(sizes) ?? {})]) assert.ok(gpu.names.includes(own), `${name}'s gpu.names has ${own}, a matrix or a vector it hands the GPU`);
   }

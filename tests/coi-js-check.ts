@@ -36,28 +36,34 @@ const source = fs.readFileSync(served("coi.js"), "utf8");
 // coi.js loaded afresh with these stand-ins; returns ask(url, mode) -> the answer's text, or an error.
 // ask.activate() is the browser's activate event: it waits for what the listener asked it to wait for, and gives
 // what that ended as (undefined, or the error it was rejected with). said: the cache's list, where the claim goes too
-function worker({ caches, online, registered = "?v=new", said = [] }) {
-  const listeners = {}, network = madeUpNetwork();
+function worker({ caches, online, registered = "?v=new", said = [] }: { caches: unknown; online: boolean; registered?: string; said?: string[] }) {
+  const listeners: Record<string, (ev: unknown) => void> = {}, network = madeUpNetwork();
+  const selfObj: Record<string, unknown> = {
+    location: new URL(`${SITE}coi.js${registered}`),
+    addEventListener: (type: string, f: (ev: unknown) => void) => { listeners[type] = f; },
+    skipWaiting() {},
+    clients: { claim: async () => { said.push("claim"); } },
+    caches,
+  };
   const context = {
-    self: { location: new URL(`${SITE}coi.js${registered}`), addEventListener: (type, f) => { listeners[type] = f; }, skipWaiting() {},
-      clients: { claim: async () => { said.push("claim"); } } },
+    self: selfObj,
     caches, URL, Headers, Response,
     fetch: network.fetch,
   };
   // (tests/fakes/fetch.ts's network: every address answers with its own name, or the line is down)
-  network.answers(online ? (url) => new Response(`network: ${url}`, { status: 200 }) : failing(new TypeError("Failed to fetch")));
-  context.self.caches = caches;
+  network.answers(online ? (url: string) => new Response(`network: ${url}`, { status: 200 }) : failing(new TypeError("Failed to fetch")));
   vm.createContext(context);
   vm.runInContext(source, context);
-  const ask = async (url, mode = "cors") => {
-    let answer, waited = [];
+  const ask = async (url: string, mode = "cors") => {
+    let answer: Promise<Response> | undefined;
+    const waited: Promise<unknown>[] = [];
     listeners.fetch({
       request: { url, method: "GET", headers: new Headers(), mode, cache: "default" },
-      respondWith: (promise) => { answer = promise; },
-      waitUntil: (promise) => waited.push(promise),
+      respondWith: (promise: Promise<Response>) => { answer = promise; },
+      waitUntil: (promise: Promise<unknown>) => waited.push(promise),
     });
     try {
-      const text = await (await answer).text();
+      const text = await (await answer!).text();
       await Promise.all(waited);
       return text;
     } catch (error) {
@@ -65,10 +71,10 @@ function worker({ caches, online, registered = "?v=new", said = [] }) {
     }
   };
   ask.activate = async () => {
-    const waited = [];
-    listeners.activate({ waitUntil: (promise) => waited.push(promise) });
+    const waited: Promise<unknown>[] = [];
+    listeners.activate({ waitUntil: (promise: Promise<unknown>) => waited.push(promise) });
     assert.equal(waited.length, 1, "the activation is waited for");
-    return waited[0].then(() => undefined, (error) => error);
+    return waited[0].then(() => undefined, (error: unknown) => error);
   };
   return ask;
 }
@@ -96,7 +102,7 @@ function worker({ caches, online, registered = "?v=new", said = [] }) {
 {
   const { caches, map } = cacheStorage();
   const ask = worker({ caches, online: true });
-  const wheel = (pyodide, numpy) => `https://cdn.jsdelivr.net/pyodide/v${pyodide}/full/numpy-${numpy}-cp314-cp314-pyodide_2025_0_wasm32.whl`;
+  const wheel = (pyodide: string, numpy: string) => `https://cdn.jsdelivr.net/pyodide/v${pyodide}/full/numpy-${numpy}-cp314-cp314-pyodide_2025_0_wasm32.whl`;
   await ask(wheel("314.0.7", "2.2.5"));
   await ask(wheel("314.0.8", "2.3.0"));
   await ask(`${SITE}_astro/index.DQp1k2f3.css`);
@@ -120,13 +126,13 @@ const STAYING = [
   "https://huggingface.co/owner/repo/resolve/main/config.json?v=old",
   SITE.replace("https://takano32.github.io", "https://takano32.github.io:8443") + "worker.js?v=old",      // another origin of the same name
 ];
-const seeded = (options) => {
-  const storage = cacheStorage(options);
+const seeded = (options?: { broken?: boolean; stuck?: string[]; unlisted?: boolean }) => {
+  const storage = cacheStorage(options as Parameters<typeof cacheStorage>[0]);
   for (const url of [...FORGOTTEN, ...STAYING]) storage.map.set(url, new TextEncoder().encode(`copy: ${url}`).buffer);
   return storage;
 };
-const deleted = (said) => said.filter((line) => line.startsWith("delete ")).map((line) => line.slice("delete ".length));
-const sorted = (list) => [...list].sort();
+const deleted = (said: string[]) => said.filter((line) => line.startsWith("delete ")).map((line) => line.slice("delete ".length));
+const sorted = <T>(list: Iterable<T>) => [...list].sort();
 
 // 4. the copies with another build's ?v= go, and nothing else
 {
@@ -174,7 +180,7 @@ const sorted = (list) => [...list].sort();
   // the claim does not wait for the deleting
   assert.ok(said.indexOf("claim") < said.findIndex((line) => line.startsWith("delete ")), `the pages are claimed before the first copy is deleted, not after the last: ${said.slice(0, 4).join(", ")}`);
 }
-for (const [what, options] of [["a list of the copies that cannot be read", { unlisted: true }], ["a Cache API that does not open", { broken: true }]]) {
+for (const [what, options] of [["a list of the copies that cannot be read", { unlisted: true }], ["a Cache API that does not open", { broken: true }]] as [string, { unlisted?: boolean; broken?: boolean }][]) {
   const { caches, map, said } = seeded(options);
   assert.equal(await worker({ caches, online: true, said }).activate(), undefined, `${what} does not fail the activation`);
   assert.ok(said.includes("claim"), `${what}: the pages are claimed`);
@@ -196,7 +202,7 @@ for (const [what, options] of [["a list of the copies that cannot be read", { un
 // how a response is made again with the two headers, the whole of the fetch listener, and what kept(), lasting()
 // and family() say of another site's address. Which of this site's files are kept is free to change, and is not here.
 {
-  const part = (pattern, what) => {
+  const part = (pattern: RegExp, what: string) => {
     const found = pattern.exec(source)?.[0];
     assert.ok(found, `coi.js has no ${what}: tests/coi-js-check.ts holds its text`);
     return found;

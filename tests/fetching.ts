@@ -30,17 +30,30 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** A server's answer that was not the file: its status (4xx: refused, and not asked again; 5xx: asked again). */
+export interface FetchOptions {
+  tries?: number;
+  timeout?: number;
+  wait?: number;
+  optional?: boolean;
+  again?: number[];
+  headers?: Record<string, string>;
+  said?: (error: unknown, attempt: number) => void;
+  fetch?: typeof globalThis.fetch;
+  sleep?: (ms: number) => Promise<unknown>;
+}
+
 export class Answered extends Error {
-  constructor(url, status) {
+  status: number;
+  constructor(url: string | URL, status: number) {
     super(`${url}: the server answered ${status}`);
     this.status = status;
   }
 }
 
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One try: the body of the answer, piece by piece to take(piece), all of what the answer said would come. */
-async function once(url, { timeout, headers, fetch }, take) {
+async function once(url: string | URL, { timeout, headers, fetch }: Required<Pick<FetchOptions, "timeout" | "headers" | "fetch">>, take: (piece: Uint8Array) => void) {
   const response = await fetch(url, { headers: { "Accept-Encoding": "identity", ...headers }, signal: AbortSignal.timeout(timeout) });
   if (!response.ok) {
     await response.body?.cancel();
@@ -56,24 +69,25 @@ async function once(url, { timeout, headers, fetch }, take) {
 }
 
 /** attempt(), again where it failed with what another try may mend. */
-async function tried({ tries, wait, said, sleep, again }, attempt) {
+async function tried<T>({ tries, wait, said, sleep, again }: Required<Pick<FetchOptions, "tries" | "wait" | "sleep" | "again">> & Pick<FetchOptions, "said">, attempt: () => Promise<T>): Promise<T> {
   for (let n = 1; ; n++) {
     try {
       return await attempt();
     } catch (error) {
-      if ((error.status < 500 && !again.includes(error.status)) || n >= tries) throw error;
+      const status = (error as { status?: number })?.status;
+      if ((status !== undefined && status < 500 && !again.includes(status)) || n >= tries) throw error;
       said?.(error, n);
       if (wait) await sleep(wait * n);
     }
   }
 }
 
-const settled = ({ tries = 3, timeout = 60000, wait = 0, optional = false, again = [], headers = {}, said, fetch = globalThis.fetch, sleep = pause } = {}) =>
+const settled = ({ tries = 3, timeout = 60000, wait = 0, optional = false, again = [], headers = {}, said, fetch = globalThis.fetch, sleep = pause }: FetchOptions = {}) =>
   ({ tries, timeout, wait, optional, again, headers, said, fetch, sleep });
 
 /** The file at url as target (a path), fetched unless it is there: target, or null where the server refused a file
  * that is optional. */
-export async function download(url, target, options) {
+export async function download(url: string | URL, target: string, options?: FetchOptions) {
   const asked = settled(options);
   if (fs.existsSync(target)) return target;
   fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -82,14 +96,15 @@ export async function download(url, target, options) {
     await tried(asked, async () => {
       const out = fs.openSync(partial, "w");
       try {
-        await once(url, asked, (piece) => fs.writeFileSync(out, piece));
+        await once(url, asked, (piece: Uint8Array) => fs.writeFileSync(out, piece));
       } finally {
         fs.closeSync(out);
       }
     });
   } catch (error) {
     fs.rmSync(partial, { force: true });
-    if (asked.optional && error.status < 500) return null;
+    const status = (error as { status?: number })?.status;
+    if (asked.optional && status !== undefined && status < 500) return null;
     throw error;
   }
   fs.renameSync(partial, target);
@@ -97,11 +112,11 @@ export async function download(url, target, options) {
 }
 
 /** The body of the answer at url, whole, as a Buffer. */
-export async function fetched(url, options) {
+export async function fetched(url: string | URL, options?: FetchOptions) {
   const asked = settled(options);
   return tried(asked, async () => {
-    const pieces = [];
-    await once(url, asked, (piece) => pieces.push(piece));
+    const pieces: Uint8Array[] = [];
+    await once(url, asked, (piece: Uint8Array) => pieces.push(piece));
     return Buffer.concat(pieces);
   });
 }

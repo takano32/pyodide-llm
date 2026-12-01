@@ -20,40 +20,40 @@ import { pyProxies } from "./fakes/pyodide.ts";
 
 const room = path.join(fileURLToPath(new URL("..", import.meta.url)), ".tmp", `conducting-check-${process.pid}`);
 fs.rmSync(room, { recursive: true, force: true });
-const folderOf = (name, files) => {
+const folderOf = (name: string, files: Record<string, string | Uint8Array>) => {
   const folder = path.join(room, name);
   fs.mkdirSync(folder, { recursive: true });
   for (const [file, data] of Object.entries(files)) fs.writeFileSync(path.join(folder, file), data);
   return folder;
 };
 let passed = 0;
-const ok = (name) => { passed++; console.log(`ok: ${name}`); };
+const ok = (name: string) => { passed++; console.log(`ok: ${name}`); };
 
 // ---- the stand-ins (tests/fakes/pyodide.ts's). Every proxy counts how often it was destroyed
 const { proxies, proxy: named, generator } = pyProxies();
-const proxy = (fields) => named("a proxy", fields);
+const proxy = (fields: Record<string, unknown>) => named("a proxy", fields);
 /** A conduct that asks for requests, one after another: { steps, answers } (the answers it was sent). */
-function played(requests) {
-  const answers = [];
-  const steps = generator((function* () { for (const request of requests) answers.push(yield request); })());
+function played(requests: unknown[]) {
+  const answers: any[] = [];
+  const steps = generator((function* (): Generator<unknown, void, unknown> { for (const request of requests) answers.push(yield request); })());
   return { answers, steps };
 }
 const data = Uint8Array.from({ length: 1000 }, (_, at) => at % 251);
-const same = (bytes, begin, end) => assert.deepEqual([...bytes], [...data.subarray(begin, end)]);
+const same = (bytes: Uint8Array, begin: number, end: number) => assert.deepEqual([...bytes], [...data.subarray(begin, end)]);
 
 try {
   {
     const folder = folderOf("answers", { "config.json": "{\"a\": \"あ\"}", "tokenizer.json": "vocabulary", "model.gguf": data });
-    const fed = [], feed = proxy({});
+    const fed: Uint8Array[] = [], feed = proxy({});
     const conversion = proxy({});
     const { steps, answers } = played([["text", "weights", "config.json"], ["text", "vocabulary", "chat_template.jinja"],
       ["bytes", "weights", "tokenizer.json"], ["bytes", "weights", "spiece.model"], ["range", "weights", "model.gguf", 0, 100],
       ["range", "weights", "model.gguf", 100, 300], ["range", "weights", "model.gguf", 900, 5000], ["range", "weights", "other.gguf", 0, 8],
       ["size", "weights", "model.gguf"],
-      ["stream", "weights", "model.gguf", 300, 1000, 300, 1000, Object.assign((part) => { assert.equal(feed.destroyed, 0); fed.push(part); }, { destroy: feed.destroy })],
+      ["stream", "weights", "model.gguf", 300, 1000, 300, 1000, Object.assign((part: Uint8Array) => { assert.equal(feed.destroyed, 0); fed.push(part); }, { destroy: feed.destroy })],
       ["done", conversion]]);
-    const starts = [], reads = [];
-    const answerer = fromFolder(folder, { part: 256, starting: (total) => starts.push([total, fed.length]), reading: (ms) => reads.push(ms) });
+    const starts: [number, number][] = [], reads: number[] = [];
+    const answerer = fromFolder(folder, { part: 256, starting: (total: number) => starts.push([total, fed.length]), reading: (ms: number) => reads.push(ms) });
     assert.equal(answered(steps, answerer), conversion);
     assert.equal(answers[0], "{\"a\": \"あ\"}");
     assert.equal(answers[1], undefined);  // (not null: null is not None in Python)
@@ -81,15 +81,15 @@ try {
   {
     const folder = folderOf("empty", {});
     const { steps } = played([["stream", "weights", "not-there.gguf", 64, 64, 64, 64, proxy({})], ["stream", "weights", "nor-this.gguf", 0, 0, 64, 64, proxy({})], ["done", null]]);
-    const starts = [];
-    answered(steps, fromFolder(folder, { starting: (total) => starts.push(total) }));
+    const starts: number[] = [];
+    answered(steps, fromFolder(folder, { starting: (total: number) => starts.push(total) }));
     assert.deepEqual(starts, [64]);
     ok("a stream with nothing in it opens no file, and still starts the clock, once");
   }
   {
     const folder = folderOf("short", { "model.gguf": data });
-    const fed = [];
-    const { steps } = played([["stream", "weights", "model.gguf", 0, 1500, 0, 1500, (part) => fed.push(part.length)], ["done", null]]);
+    const fed: number[] = [];
+    const { steps } = played([["stream", "weights", "model.gguf", 0, 1500, 0, 1500, (part: Uint8Array) => fed.push(part.length)], ["done", null]]);
     assert.throws(() => answered(steps, fromFolder(folder, { part: 400 })), /ends at 1000/);
     assert.deepEqual(fed, [400, 400]);
     ok("a file that ends before its stream does is an error, not a short conversion");
@@ -109,14 +109,14 @@ try {
     // closed, both where the conduct ends and where an answer fails (a steps.return() taken away went unseen before).
     // Not seen here: the real PyProxy's life (a return() after done, a second destroy()): page-27b.ts and
     // profile-convert.ts run converted() on real Pyodide, the way that ends alone
-    const pyOf = (requests) => {
+    const pyOf = (requests: unknown[]) => {
       const { steps } = played(requests);
       const module = proxy({ conduct: { callKwargs: () => steps } }), model = proxy({});
-      return { steps, module, model, py: { pyimport: (name) => (assert.equal(name, "convert.conduct"), module), toPy: () => model } };
+      return { steps, module, model, py: { pyimport: (name: string) => (assert.equal(name, "convert.conduct"), module), toPy: () => model } };
     };
     const conversion = proxy({});
     let closed = 0;
-    const answerer = { answers: { text: () => "{}" }, missing: (where, name) => new Error(`no ${name}`), close: () => closed++ };
+    const answerer = { answers: { text: () => "{}" }, missing: (_where: string, name: string) => new Error(`no ${name}`), close: () => closed++ };
     const ended = pyOf([["text", "weights", "config.json"], ["done", conversion]]);
     assert.equal(converted(ended.py, {}, {}, answerer), conversion);
     const failing = pyOf([["text", "weights", "config.json"], ["missing", "weights", "model.safetensors"]]);

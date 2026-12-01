@@ -13,16 +13,15 @@
 // has no clear(); and that a plan without a kind's numbers is refused as the kind is asked.
 // What it does not see: the numbers (tests/plan-facts-check.ts and tests/forward-check.ts hold the engine to NumPy).
 import assert from "node:assert/strict";
-import { runtimeUrl } from "./tree.ts";
-import { attention, linear, convolution, gatedFfn, plainFfn, keyValueCache, LAYER_KINDS, perLayer, KIND, memoryOf, coreOf, names, S } from "./layer-parts-shared.ts";
+import { attention, linear, keyValueCache, KIND, memoryOf, coreOf, names, S } from "./layer-parts-shared.ts";
 import { runMore } from "./layer-parts-more.ts";
 
 
 // ---- the cache of the keys and values
 {
   for (const half of [false, true]) {
-    const room = memoryOf(8192), asked = [];
-    const k = new Proxy({}, { get: (_, name) => (...args) => asked.push([name, ...args]) });
+    const room = memoryOf(8192), asked: unknown[][] = [];
+    const k = new Proxy({}, { get: (_, name) => (...args: unknown[]) => asked.push([name, ...args]) });
     const cache = keyValueCache({ room, k, kvDim: 8, half, start: 4, seqLen: 30 });
     const KV = half ? 16 : 32;
     assert.equal(cache.KV, KV);
@@ -119,7 +118,7 @@ import { runMore } from "./layer-parts-more.ts";
 {
   const plan = { dim: 64, n_heads: 4, n_kv_heads: 2, head_size: 16, seq_len: 48, rotary: 16, widths: { q: 64, kv: 32 }, tensors: {}, score_softcap: 0 };
   // (T331.2: a layer's facts of its heads and stacks: the model's heads, its place)
-  const att = (fact) => ({ window: 0, local: false, head: 16, kv_heads: 2, rotary: 16, wide: false, stack: fact.place, double: false, ffn: fact.place, kept: fact.place, reads: fact.place, ...fact });
+  const att = (fact: { place: number; [k: string]: unknown }) => ({ window: 0, local: false, head: 16, kv_heads: 2, rotary: 16, wide: false, stack: fact.place, double: false, ffn: fact.place, kept: fact.place, reads: fact.place, ...fact });
   const sizes = { dim: 64, heads: 4, seqLen: 48, widths: { q: 64, kv: 32 }, gate: false, numbers: {} };
   assert.deepEqual(attention.frame(sizes), { arrays: [], apart: [["att", 48 * 4 * 4]] }, "the scores of a token, apart from its frame");
   assert.deepEqual(attention.frame({ ...sizes, gate: true }).arrays, [["gate", 64 * 4]], "and a gate where the layers gate their output");
@@ -132,9 +131,9 @@ import { runMore } from "./layer-parts-more.ts";
   assert.deepEqual(attention.cached(formSizes, {}, [0, 1]), { widths: [32, 32], windows: [0, 0] }, "every layer of the model's heads, over every position");
   assert.deepEqual(attention.cached(formSizes, { head_dim: 8, local: { layers: [1, 3], window: 24 }, wide: { layers: [2], head_dim: 64 }, kv_shared: { layers: [3], from: [1] } }, [0, 1, 2, 3]),
     { widths: [16, 16, 128, 0], windows: [0, 24, 0, 24] }, "the form's heads, the wide ones', none of a layer that reads another's, and the local layers' window");
-  const stand = (has, half = false) => {
-    const room = memoryOf(), cacheSaid = [];
-    const cache = keyValueCache({ room, k: new Proxy({}, { get: (_, name) => (...args) => cacheSaid.push([name, ...args]) }), kvDim: 32, half, start: 16, seqLen: 48 });
+  const stand = (has: string[], half = false) => {
+    const room = memoryOf(), cacheSaid: unknown[][] = [];
+    const cache = keyValueCache({ room, k: new Proxy({}, { get: (_, name) => (...args: unknown[]) => cacheSaid.push([name, ...args]) }), kvDim: 32, half, start: 16, seqLen: 48 });
     cache.hold(5);  // (another kind's layers before these)
     const made = coreOf(plan, { has, cache, sizes }), layers = attention.make(made.core, 3);
     // (what says the kind's layers are cached is true: it took its places in the cache)
@@ -167,7 +166,7 @@ import { runMore } from "./layer-parts-more.ts";
     for (const [half, kind] of [[false, KIND.attention_capped], [true, KIND.attention_f16_capped]]) {
       const capped = stand(["wq", "wk", "wv", "wo", "freq_cis_real", "freq_cis_imag"], half);
       capped.layers.layer(0, att({ kind: "attention", place: 0, rope: false }))(2, 0);
-      assert.deepEqual(capped.said[1].slice(1).map((job) => [job[0], job[10], job[11]]), [[kind, 1, 50], [kind, 1, 50]], `the capped attention over ${half ? "float16" : "float32"} keys and values`);
+      assert.deepEqual(capped.said[1].slice(1).map((job: number[]) => [job[0], job[10], job[11]]), [[kind, 1, 50], [kind, 1, 50]], `the capped attention over ${half ? "float16" : "float32"} keys and values`);
     }
     plan.score_softcap = 0;
   }
@@ -197,19 +196,19 @@ import { runMore } from "./layer-parts-more.ts";
     const windowed = stand(["wq", "wk", "wv", "wo", "freq_cis_real", "freq_cis_imag", "local_cis_real", "local_cis_imag"]);
     windowed.layers.layer(0, att({ kind: "attention", place: 0, rope: true, window: 2, local: false }))(1, 9);
     assert.deepEqual(windowed.said[1].slice(2, 4), [windowed.vector("freq_cis_real") + 9 * 8 * 4, windowed.vector("freq_cis_imag") + 9 * 8 * 4]);
-    assert.deepEqual(windowed.said.at(-2)[1].slice(3, 7), [windowed.cache.keys + 5 * 16 * KV + 8 * KV, windowed.cache.values + 5 * 16 * KV + 8 * KV, windowed.at.att, 1],
+    assert.deepEqual(windowed.said.at(-2)![1].slice(3, 7), [windowed.cache.keys + 5 * 16 * KV + 8 * KV, windowed.cache.values + 5 * 16 * KV + 8 * KV, windowed.at.att, 1],
       "a window of 2 at position 9: from position 8, where the token is the second");
     windowed.said.length = 0;
     windowed.layers.layer(0, att({ kind: "attention", place: 0, rope: true, window: 0, local: true }))(1, 9);
     assert.deepEqual(windowed.said[1].slice(2, 4), [windowed.vector("local_cis_real") + 9 * 8 * 4, windowed.vector("local_cis_imag") + 9 * 8 * 4]);
-    assert.equal(windowed.said.at(-2)[1][6], 9, "no window: every position");
+    assert.equal(windowed.said.at(-2)![1][6], 9, "no window: every position");
     // a window of one position: the token itself; and one longer than the text: every position
     windowed.said.length = 0;
     windowed.layers.layer(0, att({ kind: "attention", place: 0, rope: true, window: 1, local: false }))(2, 3);
-    assert.deepEqual(windowed.said.at(-2).slice(1).map((job) => job[6]), [0, 0]);
+    assert.deepEqual(windowed.said.at(-2)!.slice(1).map((job: number[]) => job[6]), [0, 0]);
     windowed.said.length = 0;
     windowed.layers.layer(0, att({ kind: "attention", place: 0, rope: true, window: 40, local: false }))(2, 3);
-    assert.deepEqual(windowed.said.at(-2).slice(1).map((job) => job[6]), [3, 4]);
+    assert.deepEqual(windowed.said.at(-2)!.slice(1).map((job: number[]) => job[6]), [3, 4]);
     // a plan with a local layer and no tables for it is refused as the layer is made
     assert.throws(() => stand(["wq", "wk", "wv", "wo", "freq_cis_real", "freq_cis_imag"]).layers.layer(0, att({ kind: "attention", place: 0, rope: true, window: 4, local: true })),
       /^Error: The plan has a local layer and no RoPE tables of the local layers\.$/);
@@ -247,8 +246,8 @@ import { runMore } from "./layer-parts-more.ts";
   // of the ring from where each token's window begins. Four tokens at 19 to 22: slots 19, 20, 0 and 1; their windows
   // from 15 to 18
   {
-    const room = memoryOf(), cacheSaid = [];
-    const cache = keyValueCache({ room, k: new Proxy({}, { get: (_, name) => (...args) => cacheSaid.push([name, ...args]) }), kvDim: 32, half: true, start: 16, seqLen: 48 });
+    const room = memoryOf(), cacheSaid: unknown[][] = [];
+    const cache = keyValueCache({ room, k: new Proxy({}, { get: (_, name) => (...args: unknown[]) => cacheSaid.push([name, ...args]) }), kvDim: 32, half: true, start: 16, seqLen: 48 });
     const made = coreOf(plan, { has: ["wq", "wk", "wv", "wo", "freq_cis_real", "freq_cis_imag", "local_cis_real", "local_cis_imag"], cache, sizes });
     const facts = [0, 1, 2].map((place) => (att({ kind: "attention", place, rope: true, window: place === 1 ? 5 : 0, local: place === 1 })));
     const layers = attention.make(made.core, 3, facts);
@@ -265,7 +264,7 @@ import { runMore } from "./layer-parts-more.ts";
     made.said.length = 0;
     steps[1](1, 23);
     steps[1](1, 40);
-    assert.deepEqual(made.said.at(-2)[1].slice(3, 7), [ring.keys + 15 * KV, ring.values + 15 * KV, made.at.att, 4]);
+    assert.deepEqual(made.said.at(-2)![1].slice(3, 7), [ring.keys + 15 * KV, ring.values + 15 * KV, made.at.att, 4]);
     // a run may go back no further than a block before the last position written (24 back from 40), and begins again at 0
     assert.throws(() => steps[1](1, 23), /^Error: A layer of this model keeps the keys and values of its last 5 positions alone: position 23 is too far back after 40\.$/);
     steps[1](1, 24);
@@ -317,16 +316,16 @@ import { runMore } from "./layer-parts-more.ts";
   const convolved = said.filter(([name]) => name === "convolve");
   assert.deepEqual(convolved[1], ["convolve", at.conv + S, vector("conv") + convBytes, rows + convBytes, 64, 3]);
   // (after the third token the rows hold the last three tokens' values, the oldest first: the second token's are in the middle)
-  const row = (i) => [...room.F.subarray((rows + convBytes) / 4 + i * 64, (rows + convBytes) / 4 + (i + 1) * 64)];
+  const row = (i: number) => [...room.F.subarray((rows + convBytes) / 4 + i * 64, (rows + convBytes) / 4 + (i + 1) * 64)];
   assert.ok(row(1).every((value) => value === 3) && row(0).every((value) => value === 0) && row(2).every((value) => value === 0), "the rows move up by one a token");
   // the first layer has its own place: its first token reads the first and writes the spare one (the second layer's
   // place before), and then the second layer reads its own (the third) and writes the first, which the first left
   said.length = 0;
   layers.layer(0, { kind: "linear", place: 0, rope: false })(1, 3);
-  assert.deepEqual(said.find(([name]) => name === "phase")[1].slice(2, 4), [states, states + stateBytes]);
+  assert.deepEqual(said.find(([name]) => name === "phase")![1].slice(2, 4), [states, states + stateBytes]);
   said.length = 0;
   second(1, 3);
-  assert.deepEqual(said.find(([name]) => name === "phase")[1].slice(2, 4), [states + 2 * stateBytes, states],
+  assert.deepEqual(said.find(([name]) => name === "phase")![1].slice(2, 4), [states + 2 * stateBytes, states],
     "a layer reads the place it wrote last, which no other layer has written since");
   // T285's review: the state as the GPU's worker holds it (staging): layer after layer, from the place that holds each now
   // (here the first layer's is the second place, the second layer's the first, and the third is the spare), and taken

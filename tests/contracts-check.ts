@@ -13,11 +13,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { contract, contractOf, differing, givenTo, handedTo, literalKeys, posted, readOff, returnedBy, tabled, takenBy, told, treeOf as syntaxOf, walk } from "./contracts.ts";
 import { python, runtime } from "./tree.ts";
 
-const sorted = (set) => [...set].sort();
+const sorted = (set: Iterable<string>) => [...set].sort();
 const made = contractOf(`
 import type { Elsewhere } from "./elsewhere.ts";
 type Base = { load: number; root?: string };
@@ -58,7 +58,7 @@ assert.throws(() => contractOf("export const FORM = { a: 1 };\nexport type A = {
 assert.throws(() => contractOf("export function f() {}", "a function"), /holds types alone/);
 
 // what JavaScript writes and reads of a message
-const tree = (text) => [{ file: "made-up.js", program: parse(text, { sourceType: "module" }).program }];
+const tree = (text: string) => [{ file: "made-up.js", program: parse(text, { sourceType: "module" }).program }];
 const worker = tree(`
   function result() { const inner = () => { return { hidden: 1 }; }; if (x) return { early: 1 }; return { late: 2, ...(y ? { maybe: 1 } : {}) }; }
   function taking({ type, prompt, ...rest }, other) {}
@@ -74,7 +74,7 @@ const worker = tree(`
 `);
 const both = posted(worker);
 assert.deepEqual(sorted(both.keys()), ["ready", "start"]);
-assert.deepEqual([sorted(both.get("ready").keys), both.get("ready").spreads], [["heap", "late", "load"], 2], "a message's keys through the spreads that are literals; the others counted");
+assert.deepEqual([sorted(both.get("ready")!.keys), both.get("ready")!.spreads], [["heap", "late", "load"], 2], "a message's keys through the spreads that are literals; the others counted");
 assert.deepEqual(sorted(posted(worker, "owner").keys()), ["ready"], "a worker's own postMessage()");
 assert.deepEqual(sorted(posted(worker, "worker").keys()), ["start"], "what is posted to a worker");
 assert.deepEqual(sorted(told(worker)), ["load", "stop"]);
@@ -86,10 +86,10 @@ assert.deepEqual(sorted(takenBy(worker, "taking")), ["prompt", "type"]);
 assert.deepEqual(sorted(handedTo(worker, "onCompared")), ["best", "faster"]);
 assert.deepEqual(sorted(givenTo(worker, "chosen")), ["a", "b"]);
 assert.throws(() => returnedBy(worker, "nowhere"), /0 functions named/);
-assert.deepEqual(literalKeys(parse("({ a, ...b, ...(c || { d }) })").program.body[0].expression).unknown, 2);
+assert.deepEqual(literalKeys((parse("({ a, ...b, ...(c || { d }) })").program.body[0] as unknown as { expression: Parameters<typeof literalKeys>[0] }).expression).unknown, 2);
 
 // both ways, and what is listed as written elsewhere
-const set = (...names) => new Set(names);
+const set = (...names: string[]) => new Set(names);
 assert.deepEqual(differing("x", set("a", "b"), set("a", "b")), []);
 assert.match(differing("x", set("a"), set("a", "b"))[0], /written and not in the type: b/);
 assert.match(differing("x", set("a", "b"), set("a"))[0], /in the type and written nowhere: b/);
@@ -104,7 +104,7 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
 // What this does not see: what a place of a tuple holds (a begin where the type says a name), nor what an answer is.
 {
   const typed = contract("conduct.ts"), requests = typed.tuplesOf("Request");
-  const same = (what, declared, written) => {
+  const same = (what: string, declared: Set<string>, written: Set<string>) => {
     const lines = differing(what, declared, written);
     assert.deepEqual(lines, [], `${lines.join("; ")}: src/runtime/contracts/conduct.ts and the conduct say different things`);
   };
@@ -128,9 +128,9 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
     assert.deepEqual([...lengths].filter((length) => length !== requests.get(kind)), [], `conduct.py yields ("${kind}", ...) of ${[...lengths]} places, and contracts/conduct.ts's Request says ${requests.get(kind)}`);
   }
   // the answerers: every `answers: { ... }` of the worker's and of the tools', and the type's Answers
-  const answering = (tree) => {
-    const found = [];
-    walk(tree.program, (node) => {
+  const answering = (tree: { program: Parameters<typeof walk>[0] }) => {
+    const found: Set<string>[] = [];
+    walk(tree.program, (node: any) => {
       if (node.type === "ObjectProperty" && (node.key.name ?? node.key.value) === "answers" && node.value.type === "ObjectExpression") found.push(literalKeys(node.value).keys);
     });
     return found;
@@ -156,11 +156,11 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
 // contracts/forward-js.ts. forward.ts and forward/ are TypeScript now: the worker reads their own types, tsc holds both
 // ends, and that file and its part of this check are gone.)
 {
-  const read = (file) => fs.readFileSync(file, "utf8");
-  const has = (text, name) => new RegExp(`(?<![\\w.])${name}\\b|\\.${name}\\b`).test(text);
-  const worker = [runtime("worker.js"), ...fs.readdirSync(runtime("worker")).map((name) => runtime(`worker/${name}`))].map(read).join("\n");
+  const read = (file: string) => fs.readFileSync(file, "utf8");
+  const has = (text: string, name: string) => new RegExp(`(?<![\\w.])${name}\\b|\\.${name}\\b`).test(text);
+  const worker = [runtime("worker.js"), ...(fs.readdirSync(runtime("worker")) as string[]).map((name: string) => runtime(`worker/${name}`))].map(read).join("\n");
   let held = 0;
-  const holds = (typed, type, where, text) => {
+  const holds = (typed: ReturnType<typeof contract>, type: string, where: string, text: string) => {
     const names = [...typed.keysOf(type)].filter((name) => name !== "destroy");
     assert.ok(names.length > 0, `${type} has no members`);
     for (const name of names) {
@@ -182,7 +182,7 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
 
 // ---- the files of src/runtime/contracts/: types alone (contract() refuses a value), and read as types alone
 const folder = path.dirname(runtime("contracts/plan.ts"));
-const files = fs.readdirSync(folder, { recursive: true }).map((name) => name.split(path.sep).join("/")).filter((name) => name.endsWith(".ts")).sort();
+const files = (fs.readdirSync(folder, { recursive: true }) as string[]).map((name: string) => name.split(path.sep).join("/")).filter((name) => name.endsWith(".ts")).sort();
 // (T368.7: benchmark.ts, /benchmark/'s page and its sections' workers: both ends are TypeScript, and tsc holds each to it)
 assert.deepEqual(files, ["benchmark.ts", "conduct.ts", "form.ts", "gpu/protocol.ts", "messages.ts", "plan.ts", "python.ts"], "the contracts are others now: say in AGENTS.md what holds each to its two ends");
 let types = 0;
@@ -190,7 +190,7 @@ for (const name of files) types += contract(name).names.length;
 // (the runtime is under src/, where the pages that read a contract are too)
 const src = path.dirname(path.dirname(folder));
 let readers = 0;
-for (const name of fs.readdirSync(src, { recursive: true })) {
+for (const name of fs.readdirSync(src, { recursive: true }) as string[]) {
   if (!/\.(ts|js|mjs|astro)$/.test(name)) continue;
   const text = fs.readFileSync(path.join(src, name), "utf8");
   for (const [statement] of text.matchAll(/^.*\bfrom\s*["'][^"']*contracts\/[^"']*["'].*$/gm)) {

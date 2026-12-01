@@ -25,7 +25,7 @@ const LINEAR_SMALL = { every: 4, key_heads: 8, value_heads: 16, key_dim: 128, va
 const ROTATED_SMALL = { block: 64, signs: { 256: "", 512: "" } };
 
 const ALL = ["int8", "int6", "float32", "float16"];
-const shape = (name, header, form = {}, dtypes = ["int8", "int6"]) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype }));
+const shape = (name: string, header: number[], form: Record<string, unknown> = {}, dtypes = ["int8", "int6"]) => dtypes.map((dtype) => ({ name, header, form: { ...FORM, ...form }, dtype }));
 const shapes = [
   ...shape("llama, a key for every head, a classifier of its own", [256, 512, 4, 8, 8, -500, 64], {}, ALL),
   ...shape("llama, grouped-query", [256, 512, 4, 8, 2, 500, 64]),
@@ -48,7 +48,7 @@ const shapes = [
 ];
 
 let compared = 0;
-plansOf(shapes.map(({ name, ...one }) => one)).forEach((p, n) => {
+plansOf(shapes.map(({ name, ...one }) => one)).forEach((p: { dtype: string; size: number; header: number[]; form: Record<string, unknown> }, n: number) => {
   for (const relaxed of [true, false]) {
     const where = `${shapes[n].name}, ${p.dtype}${relaxed ? ", relaxed SIMD" : ""}`;
     const memory = new WebAssembly.Memory({ initial: Math.ceil((64 + p.size) / PAGE) + 1 });

@@ -4,29 +4,24 @@
 //   node tests/models-check.ts
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { DEFAULT_MODEL, FORMER_IDS, GROUPS, LICENSES, entryOf, LICENSE_TEXTS, MODELS, NOTICES, PAGE_MEMORY, SIX_OF_EIGHT, UNASKED_BYTES, asksBefore, filled, memoryFailure, writesJapanese, memoryWarning, modelBytes, sourceOf, sources, weightsFor } from "../src/models.ts";
+import { FORMER_IDS, LICENSES, entryOf, LICENSE_TEXTS, MODELS, NOTICES, PAGE_MEMORY, SIX_OF_EIGHT, memoryFailure, memoryWarning, modelBytes, sourceOf, sources, weightsFor } from "../src/models.ts";
 import { BINARY_OF_EIGHT } from "../src/models/memory.ts";
 import { PYTHON_OVERRIDES } from "../src/runtime/built/facts/overrides.ts";
-import { contextOf, keptNames } from "../src/runtime/kept.ts";
+import { keptNames } from "../src/runtime/kept.ts";
 import { PLAIN_ROPE, QWEN3_FROM_IM_START, QWEN3_OWN_BOS, qwen35 } from "../src/models/formats.ts";
-import { BUILT } from "../src/models/built.ts";
-import { HF_JAPANESE } from "../src/models/hf-japanese.ts";
-import { HF_JAPANESE_LARGE } from "../src/models/hf-japanese-large.ts";
-import { HF_CLASSICS } from "../src/models/hf-classics.ts";
-import { HF_FAMILIES } from "../src/models/hf-families.ts";
 
 
 for (const entry of MODELS) {
   const repo = sourceOf(entry);
   assert.ok(repo, `${entry.id} has neither hf.repo nor source`);
-  assert.ok(LICENSES[repo], `${entry.id}: no license for ${repo} in LICENSES`);
+  assert.ok(LICENSES[repo!], `${entry.id}: no license for ${repo} in LICENSES`);
 }
-for (const entry of MODELS.filter((entry) => entry.original)) {
-  assert.ok(LICENSES[entry.original], `${entry.id}: no license for its original ${entry.original}`);
+for (const entry of MODELS.filter((entry) => entry.original!)) {
+  assert.ok(LICENSES[entry.original!], `${entry.id}: no license for its original ${entry.original!}`);
 }
 for (const entry of MODELS.filter((entry) => entry.hf?.vocabulary)) {
   // T136: the repository its vocabulary and config.json come from is a source too
-  assert.ok(LICENSES[entry.hf.vocabulary.repo], `${entry.id}: no license for ${entry.hf.vocabulary.repo} in LICENSES`);
+  assert.ok(LICENSES[entry.hf!.vocabulary!.repo], `${entry.id}: no license for ${entry.hf!.vocabulary!.repo} in LICENSES`);
 }
 // T684: what an entry sets over its vocabulary's config.json is keys of Python's table (convert/conduct.py's
 // OVERRIDES, written out as PYTHON_OVERRIDES: the type is made of it, and this holds the values to their kinds as
@@ -49,8 +44,8 @@ function overridesWrong(id: string, overrides: object) {
   return undefined;
 }
 for (const entry of MODELS.filter((entry) => entry.hf?.vocabulary?.overrides)) {
-  assert.equal(overridesWrong(entry.id, entry.hf.vocabulary.overrides!), undefined);
-  assert.ok(Object.keys(entry.hf.vocabulary.overrides!).length, `${entry.id}: overrides that set nothing (leave the key out)`);
+  assert.equal(overridesWrong(entry.id, entry.hf!.vocabulary!.overrides!), undefined);
+  assert.ok(Object.keys(entry.hf!.vocabulary!.overrides!).length, `${entry.id}: overrides that set nothing (leave the key out)`);
 }
 // (and the check says what it should: a key Python has not, a value not of its kind, and each kind's own)
 assert.match(overridesWrong("x", { rope_theta: 1 }) ?? "", /rope_theta .* OVERRIDES has not/);
@@ -67,13 +62,13 @@ assert.equal(overridesWrong("x", { eos_token_id: [1, 2] }), undefined);
 // of the list had 228 before an entry set anything. A name past it is a thing to measure in a Safari and a Chrome, and
 // to shorten (the keys of the overrides by a hash, say) before it is kept, not after a 9 GB conversion is lost
 for (const entry of MODELS.filter((entry) => entry.hf)) {
-  for (const name of keptNames(entry)) assert.ok(name.length <= 255, `${entry.id}: its kept name is ${name.length} characters (${name}): see T684's review`);
+  for (const name of keptNames(entry as Parameters<typeof keptNames>[0])) assert.ok(name.length <= 255, `${entry.id}: its kept name is ${name.length} characters (${name}): see T684's review`);
 }
 // every Hugging Face entry pins what it fetches by a full commit hash (AGENTS.md: so that nothing changes under the
 // page), the repository its vocabulary comes from as well. The review of T235 found all 54 entries so, with no check
 // that said it must be: a branch name left in an entry would pass every test and let its files change
 for (const entry of MODELS.filter((entry) => entry.hf)) {
-  for (const { revision } of [entry.hf, entry.hf.vocabulary].filter(Boolean)) {
+  for (const { revision } of [entry.hf!, entry.hf!.vocabulary].filter((x): x is NonNullable<typeof x> => Boolean(x))) {
     assert.match(revision, /^[0-9a-f]{40}$/, `${entry.id}: a revision is a full commit hash, not ${revision}`);
   }
 }
@@ -83,8 +78,8 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
   const linked = MODELS.filter((entry) => entry.url);
   assert.deepEqual(linked.map(({ id }) => id), ["stories42M-f32"]);
   for (const entry of linked) {
-    assert.match(entry.url.checkpoint, new RegExp(`^https://huggingface\\.co/${entry.source}/resolve/[0-9a-f]{40}/[^/]+$`), `${entry.id}: its checkpoint at a full commit hash of its source`);
-    assert.ok(/^TOKENIZERS = .*\b/m.exec(fs.readFileSync(new URL("../Makefile", import.meta.url), "utf8"))?.[0].split(/\s+/).includes(entry.url.tokenizer), `${entry.id}: ${entry.url.tokenizer} is a tokenizer of this site`);
+    assert.match(entry.url!.checkpoint, new RegExp(`^https://huggingface\\.co/${entry.source}/resolve/[0-9a-f]{40}/[^/]+$`), `${entry.id}: its checkpoint at a full commit hash of its source`);
+    assert.ok(/^TOKENIZERS = .*\b/m.exec(fs.readFileSync(new URL("../Makefile", import.meta.url), "utf8"))?.[0].split(/\s+/).includes(entry.url!.tokenizer), `${entry.id}: ${entry.url!.tokenizer} is a tokenizer of this site`);
   }
 }
 // T650.1: a translation's model and shortlist are the files scripts/fetch_translations.py fetches, at the lengths its table MODELS
@@ -102,17 +97,18 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
   }
   const translating = MODELS.filter((entry) => entry.translation);
   assert.equal(translating.length, 3);
-  for (const { id, bytes, translation: { folder, model, shortlist } } of translating) {
+  for (const { id, bytes, translation } of translating) {
+    const { folder, model, shortlist } = translation!;
     assert.ok(shortlist, `${id}: no translation.shortlist (T650.1: every translation uses its shortlist)`);
     assert.equal(bytes, sizes.get(`${folder}/${model}`)?.[1], `${id}: bytes is not the length of ${folder}/${model} in fetch_translations.py`);
-    assert.equal(shortlist.bytes, sizes.get(`${folder}/${shortlist.file}`)?.[1], `${id}: shortlist.bytes is not the length of ${folder}/${shortlist.file} in fetch_translations.py`);
+    assert.equal(shortlist!.bytes, sizes.get(`${folder}/${shortlist!.file}`)?.[1], `${id}: shortlist!.bytes is not the length of ${folder}/${shortlist!.file} in fetch_translations.py`);
   }
 }
 // T274's review: an entry's generation reaches Llama.generate() as keyword arguments, so a misspelt key (topk for top_k)
 // is a TypeError at the first answer, in the browser only, and a value outside what generate() accepts is a ValueError
 // there. Only the keys the page and the engine know, in the ranges they take
 {
-  const ranges = { steps: [0, Infinity], temperature: [0, 1.5], topp: [0.05, 1], repetition_penalty: [1, 2], top_k: [0, Infinity],
+  const ranges: Record<string, [number, number]> = { steps: [0, Infinity], temperature: [0, 1.5], topp: [0.05, 1], repetition_penalty: [1, 2], top_k: [0, Infinity],
     min_p: [0, 1], presence_penalty: [0, 2], thinking: [0, Infinity] };
   for (const entry of MODELS) {
     for (const [key, value] of Object.entries(entry.generation ?? {})) {
@@ -140,7 +136,7 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
 // visitor, is held to them here: 日本語 where it writes Japanese and only there, "thinks" first where it thinks and
 // only there, and "int8 N MB" (or "ternary", "1-bit", of an entry that keeps its weights so) where it says converted
 {
-  const SIZE = /(int8|ternary|1-bit) ([\d.]+) (MB|GB)/, KEPT = { int8: undefined, ternary: "ternary", "1-bit": "binary" };
+  const SIZE = /(int8|ternary|1-bit) ([\d.]+) (MB|GB)/, KEPT: Record<string, string | undefined> = { int8: undefined, ternary: "ternary", "1-bit": "binary" };
   for (const entry of MODELS) {
     assert.equal(typeof entry.japanese, "boolean", `${entry.id}: says whether it writes Japanese`);
     assert.equal(entry.note.includes("日本語"), entry.japanese, `${entry.id}: its note says 日本語 where it writes Japanese, and only there`);
@@ -160,9 +156,9 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
     assert.ok(Number.isFinite(entry.download) && entry.download! > 0, `${entry.id}: says what it fetches (download)`);
     const found = FETCHES.exec(entry.note);
     assert.ok(found, `${entry.id}: its note says what it fetches`);
-    const digits = found[1].split(".")[1]?.length ?? 0, unit = found[2] === "GB" ? 1e9 : 1e6;
-    assert.equal(found[1], (entry.download! / unit).toFixed(digits), `${entry.id}: its note's fetches is download (${entry.download})`);
-    assert.equal(Boolean(found[3]), entry.hf!.weights.endsWith(".gguf"), `${entry.id}: its note says (GGUF) where it fetches a GGUF, and only there`);
+    const digits = found![1].split(".")[1]?.length ?? 0, unit = found![2] === "GB" ? 1e9 : 1e6;
+    assert.equal(found![1], (entry.download! / unit).toFixed(digits), `${entry.id}: its note's fetches is download (${entry.download})`);
+    assert.equal(Boolean(found![3]), entry.hf!.weights.endsWith(".gguf"), `${entry.id}: its note says (GGUF) where it fetches a GGUF, and only there`);
   }
   const KEYS = ["bos", "dtype", "replaced", "rope_scaling", "specials", "stop_tokens", "tokenizer_kind"];
   for (const entry of MODELS) for (const key of Object.keys(entry.options)) assert.ok(KEYS.includes(key), `${entry.id}: options.${key} is not a key the list writes`);
@@ -180,7 +176,7 @@ for (const entry of MODELS.filter((entry) => entry.hf)) {
     assert.ok(MAKERS.some((maker) => name.startsWith(`${maker} `)) || NAMING.some((naming) => name.startsWith(naming)), `${id}: "${name}" begins with no maker of MAKERS`);
   }
 }
-const used = new Set(MODELS.flatMap((entry) => [sourceOf(entry), entry.original, entry.hf?.vocabulary?.repo].filter(Boolean)));
+const used = new Set(MODELS.flatMap((entry) => [sourceOf(entry), entry.original!, entry.hf?.vocabulary?.repo].filter((x): x is string => Boolean(x))));
 for (const repo of Object.keys(LICENSES)) assert.ok(used.has(repo), `LICENSES names ${repo}, which no model uses`);
 // T649.3: a license's text in About is at the revision its entries pin, and the PLaMo Community License's entries say
 // "Built with PLaMo" in their note and on their line of About (its Article 4 (1)(ii); the owner's T649 (1)), with
@@ -199,7 +195,7 @@ for (const entry of MODELS.filter((entry) => LICENSES[sourceOf(entry)!] === "PLa
   assert.equal(NOTICES[sourceOf(entry)!], "Built with PLaMo", entry.id);
   assert.ok(LICENSE_TEXTS[sourceOf(entry)!], entry.id);
   // (T649.4: and the line of the original its vocabulary comes from)
-  if (entry.original) assert.ok(NOTICES[entry.original] === "Built with PLaMo" && LICENSE_TEXTS[entry.original], entry.id);
+  if (entry.original!) assert.ok(NOTICES[entry.original!] === "Built with PLaMo" && LICENSE_TEXTS[entry.original!], entry.id);
 }
 // T669: PLaMo 3 Translate, one entry a size (the owner, 2026-11-26), its request PFML3's (pfml: no template of the
 // list's, the BOS and the stops its own); the ids it had before are read as it (FORMER_IDS), and are no entry's
@@ -221,18 +217,18 @@ for (const entry of MODELS.filter((entry) => LICENSES[sourceOf(entry)!] === "PLa
 }
 // T656's review: the Gemma Terms of Use want their notice with every Gemma's weights too (as the PLaMo line above:
 // a Gemma added without its NOTICES row went through before)
-for (const entry of MODELS.filter((entry) => LICENSES[entry.original ?? sourceOf(entry)!] === "Gemma Terms of Use")) {
-  assert.ok(NOTICES[entry.original ?? sourceOf(entry)!], `${entry.id}: a Gemma's line in NOTICES`);
+for (const entry of MODELS.filter((entry) => LICENSES[entry.original! ?? sourceOf(entry)!] === "Gemma Terms of Use")) {
+  assert.ok(NOTICES[entry.original! ?? sourceOf(entry)!], `${entry.id}: a Gemma's line in NOTICES`);
 }
 const listed = sources();
 assert.equal(listed.length, used.size, "one line per source");
 assert.equal(listed.reduce((n, { names }) => n + names.length, 0),
-  MODELS.reduce((n, entry) => n + new Set([entry.original, entry.hf?.vocabulary?.repo, sourceOf(entry)].filter(Boolean)).size, 0),
+  MODELS.reduce((n, entry) => n + new Set([entry.original!, entry.hf?.vocabulary?.repo, sourceOf(entry)].filter(Boolean)).size, 0),
   "every model on the line of each repository it comes from: a GGUF on two, or three where its vocabulary is a copy's");
 
 // T90: every model knows how much memory it takes, so the warning never silently skips one
-for (const entry of MODELS) assert.ok(modelBytes(entry) > 0, `${entry.id}: no size (bytes, loaded or converted)`);
-const byId = (id) => MODELS.find((entry) => entry.id === id);
+for (const entry of MODELS) assert.ok(modelBytes(entry)! > 0, `${entry.id}: no size (bytes, loaded or converted)`);
+const byId = (id: string) => MODELS.find((entry) => entry.id === id)!;
 const big = byId("hf-qwen2.5-1.5b-instruct");
 assert.equal(modelBytes(big), 1.7e9);
 assert.equal(memoryWarning(big, undefined), "", "a browser that does not tell gets no guess");
@@ -245,7 +241,7 @@ assert.equal(modelBytes(byId("llm-jp-3-150m-f16")), 305161244 * 3);
 assert.match(memoryWarning(byId("llm-jp-3-150m-f16"), 2), /needs about 1,215 MB/);
 assert.equal(modelBytes(byId("stories15M-f32")), 60816028, "float32 is used as it is");
 assert.match(memoryFailure(big, 1234567890, "MemoryError"), /ran out of memory for Alibaba Qwen2.5 1.5B Instruct \(it needs about 2,000 MB\); the page was using 1,235 MB when it happened\. .* \(MemoryError\)$/);
-assert.ok(!memoryFailure({ name: "mine.bin" }, undefined, "").includes("undefined"));
+assert.ok(!memoryFailure({ name: "mine.bin" } as Parameters<typeof memoryFailure>[0], undefined, "").includes("undefined"));
 
 // T98: six bits where int8 does not fit, and where asked
 const small = byId("hf-smollm2-135m-instruct"), qwen = byId("hf-qwen2.5-1.5b-instruct");
@@ -253,11 +249,11 @@ assert.equal(weightsFor(byId("tiny-lm"), "6", 2), undefined, "a model of the sit
 assert.equal(weightsFor(small, undefined, undefined), undefined, "nothing told: the worker chooses (T115)");
 assert.equal(weightsFor(small, "6", 8), "int6", "?bits=6");
 assert.equal(weightsFor(qwen, "8", 2), "int8", "?bits=8 even where it does not fit");
-assert.equal(weightsFor({ hf: {}, conversion: { dtype: "float16" }, converted: 4.2e9 }, "6", 2), "float16", "the settings of a visitor's files win (T119)");
+assert.equal(weightsFor({ hf: {}, conversion: { dtype: "float16" }, converted: 4.2e9 } as Parameters<typeof weightsFor>[0], "6", 2), "float16", "the settings of a visitor's files win (T119)");
 assert.equal(weightsFor(qwen, undefined, 8), undefined, "1.7 GB fits in half of 8 GB: the worker chooses");
 assert.equal(weightsFor(qwen, undefined, 2), "int6", "not in half of 2 GB");
-assert.equal(weightsFor({ hf: {}, converted: 4.2e9 }, undefined, undefined), undefined, "past a 32-bit memory: the worker, which knows the header, chooses");
-assert.equal(modelBytes({ ...qwen, conversion: { dtype: "int6" } }), modelBytes(qwen) * SIX_OF_EIGHT);
+assert.equal(weightsFor({ hf: {}, converted: 4.2e9 } as Parameters<typeof weightsFor>[0], undefined, undefined), undefined, "past a 32-bit memory: the worker, which knows the header, chooses");
+assert.equal(modelBytes({ ...qwen, conversion: { dtype: "int6" } }), modelBytes(qwen)! * SIX_OF_EIGHT);
 // T230: a ternary model is converted to the ternary dtype, its weights as they are, on any device and whatever fits;
 // ?bits=8 and ?bits=6 widen them (to compare), and the memory is then four times as much (and 7/9 of that)
 const bonsai = byId("hf-ternary-bonsai-1.7b");
@@ -279,7 +275,7 @@ for (const deviceMemory of [undefined, 4, 8]) assert.equal(weightsFor(largest, u
 assert.equal(modelBytes(largest), 7.2e9);
 assert.match(memoryWarning(largest, 4), /needs about 7,500 MB of memory, and this device has 4 GB:/);
 assert.equal(memoryWarning(largest, 8), "");
-assert.ok(largest.rebuilt && largest.original === largest.hf.vocabulary.repo && largest.download === 5946648928);
+assert.ok(largest.rebuilt && largest.original === largest.hf!.vocabulary!.repo && largest.download === 5946648928);
 // (rebuilt beside the entries whose blocks are kept: below, by their rule)
 assert.deepEqual(MODELS.filter((entry) => entry.rebuilt && !entry.conversion?.blocks).map(({ id }) => id),
   ["hf-plamo-3-nict-2b-base", "hf-ternary-bonsai-2-27b-thinking", "hf-ternary-bonsai-2-27b", "hf-plamo-3-nict-8b-base"], "rebuilt is for a GGUF no check can hold to its original");
@@ -301,7 +297,7 @@ for (const [size, bytes] of [["1.7b", 242e6], ["4b", 566e6], ["8b", 1.2e9]]) {
   const entry = byId(`hf-bonsai-${size}`);
   assert.deepEqual([weightsFor(entry, undefined, 8), modelBytes(entry), Boolean(entry.wide)], ["binary", bytes, false], entry.id);
 }
-assert.ok(!binary27.rebuilt && binary27.original === binary27.hf.vocabulary.repo && binary27.download === 3803452480);
+assert.ok(!binary27.rebuilt && binary27.original === binary27.hf!.vocabulary!.repo && binary27.download === 3803452480);
 assert.deepEqual(byId("hf-bonsai-27b-thinking").shares, ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]);
 for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(byId(id).options, qwen35, id);
 // T364.3: Underdog Saluki 27B, its GGUF's blocks kept as they are whatever is asked and whatever the device says
@@ -324,24 +320,24 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
     assert.deepEqual(entry.conversion, { dtype: "int8", blocks: true, longest: 262144 }, entry.id);
     assert.deepEqual(entry.options, qwen35, entry.id);
     assert.deepEqual(entry.shares, [thinks.id, answers.id], "one conversion for both forms");
-    assert.ok(entry.rebuilt && entry.original === entry.hf.vocabulary.repo && entry.download === 7898369152 && entry.weights === undefined);
+    assert.ok(entry.rebuilt && entry.original! === entry.hf!.vocabulary!.repo && entry.download === 7898369152 && entry.weights === undefined);
     for (const asked of [undefined, "6", "8"]) for (const deviceMemory of [undefined, 1, 4, 8]) assert.equal(weightsFor(entry, asked, deviceMemory), "int8", `${entry.id}: ?bits=${asked} on ${deviceMemory} GB`);
     assert.equal(modelBytes(entry), 7956712492);
     assert.match(memoryWarning(entry, 4), /needs about 8,257 MB of memory, and this device has 4 GB:/);
     assert.equal(memoryWarning(entry, 8), "");
     assert.equal(memoryWarning(entry, undefined), "");
   }
-  assert.ok(thinks.template.endsWith("<think>\n") && answers.template === `${thinks.template}\n</think>\n\n`, "a Qwen3.5's two formats, no system turn");
+  assert.ok(thinks.template!.endsWith("<think>\n") && answers.template === `${thinks.template}\n</think>\n\n`, "a Qwen3.5's two formats, no system turn");
   // T643.20: an entry whose blocks are kept is so by a rule of its own fields, not by a list of ids to write again
   // for every such entry: its conversion keeps int8 rows beside the blocks, it says what it takes once loaded, and it is
   // rebuilt (a GGUF of about 4 bits, which gguf.yml's 1e-3 cannot hold to its original), its weights the conversion's
   const kept = MODELS.filter((entry) => entry.conversion?.blocks);
   assert.ok(kept.includes(thinks) && kept.includes(answers), "Saluki's two keep their blocks");
   for (const entry of kept) {
-    const { longest, ...conversion } = entry.conversion;  // (T281: the model's own context, where the entry says it)
+    const { longest, ...conversion } = entry.conversion!;  // (T281: the model's own context, where the entry says it)
     assert.deepEqual(conversion, { dtype: "int8", blocks: true }, `${entry.id}: its conversion`);
     assert.ok(longest === undefined || longest > 4096, `${entry.id}: its own context`);
-    assert.ok(entry.loaded > 0 && entry.rebuilt && entry.weights === undefined, `${entry.id}: loaded, rebuilt and no weights`);
+    assert.ok(entry.loaded! > 0 && entry.rebuilt && entry.weights === undefined, `${entry.id}: loaded, rebuilt and no weights`);
   }
   // loaded: read before converted, of an entry that says it, and nothing of any other entry changed by it: each still
   // says its size by its file or by converted (T643.17: the note's words before). Beside the entries whose blocks are
@@ -350,7 +346,7 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
   // llm-jp-3 150M; and (T283) BitNet b1.58 2B4T, whose matrices are kept ternary beside an int8 embedding
   assert.deepEqual(MODELS.filter((entry) => entry.loaded && !entry.conversion?.blocks).map(({ id }) => id).sort(),
     ["hf-bitnet-b1.58-2b-4t", "hf-gemma-4-e2b", "hf-gemma-4-e4b", "llm-jp-3-150m-f16"]);
-  for (const entry of MODELS.filter((entry) => !entry.loaded && !entry.bytes)) assert.ok(entry.converted > 0, `${entry.id}: its size is converted`);
+  for (const entry of MODELS.filter((entry) => !entry.loaded && !entry.bytes)) assert.ok(entry.converted! > 0, `${entry.id}: its size is converted`);
 }
 // T333: Gemma 4's E2B and E4B, Google's originals (not gated, Apache 2.0) converted in the page. What they take is the
 // int8 checkpoint without the table of every layer's inputs, which stays in the kept file (loaded, a second time here:
@@ -367,18 +363,18 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
     ["E2B", "3e22461f65e89153144f8adb70e3b8c2cc9845a7", "b4243c156154b6dca9324415f8c7ccc098b4aed1", 4967497152, 5207962792 - 2642411520, 2642411520, "desktop only",
       ["2,866 MB", "", ""], ["5,508 MB", "", ""]],
     ["E4B", "ee0ef6023621cff504d758262d4e04895a5af4a2", "b8093469224f83f5c38f691eb906c380e9e63114", 8031242688, 8397500612 - 3170893824, 3170893824, "desktop only · Chrome and Firefox",
-      ["5,527 MB", "", ""], ["8,698 MB", "8,698 MB", ""]]]) {
+      ["5,527 MB", "", ""], ["8,698 MB", "8,698 MB", ""]]] as [string, string, string, number, number, number, string, string[], string[]][]) {
     const entry = byId(`hf-gemma-4-${size.toLowerCase()}`);
     assert.equal(entry.name, `Google Gemma 4 ${size}`);
     assert.deepEqual(entry.hf, { repo: `ggml-org/gemma-4-${size}-it-GGUF`, revision: gguf, weights: `gemma-4-${size}-it-Q8_0.gguf`,
       vocabulary: { repo: `google/gemma-4-${size}-it`, revision, tokenizer: "tokenizer.json" } });
-    assert.equal(entry.original, `google/gemma-4-${size}-it`, entry.id);
-    assert.equal(LICENSES[entry.hf.repo], "Apache License 2.0", entry.id);
-    assert.equal(LICENSES[entry.original], "Apache License 2.0", entry.id);
+    assert.equal(entry.original!, `google/gemma-4-${size}-it`, entry.id);
+    assert.equal(LICENSES[entry.hf!.repo], "Apache License 2.0", entry.id);
+    assert.equal(LICENSES[entry.original!], "Apache License 2.0", entry.id);
     assert.ok(entry.download === download && entry.loaded === loaded && modelBytes(entry) === loaded, entry.id);
     assert.ok(entry.table === table && modelBytes(entry, true) === loaded && modelBytes(entry, false) === loaded + table, `${entry.id}: the table where nothing is kept`);
-    for (const [keeps, said] of [[true, kept], [false, apart]]) {
-      for (const [at, deviceMemory] of [[0, 4], [1, 8], [2, undefined]]) {
+    for (const [keeps, said] of [[true, kept], [false, apart]] as [boolean, string[]][]) {
+      for (const [at, deviceMemory] of [[0, 4], [1, 8], [2, undefined]] as [number, number | undefined][]) {
         const warned = memoryWarning(entry, deviceMemory, keeps);
         assert.ok(said[at] ? warned.includes(`needs about ${said[at]} of memory, and this device has ${deviceMemory === 8 ? "8 GB or more" : `${deviceMemory} GB`}:`) : warned === "",
           `${entry.id} on ${deviceMemory} GB, ${keeps ? "kept" : "nothing kept"}: ${warned || "no warning"}`);
@@ -400,28 +396,28 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
   const [light, heavy] = ["hf-shisa-v2.1c-lfm2-350m-q4", "hf-shisa-v2.1c-lfm2-350m"].map(byId);
   assert.equal(light.name, "Shisa V2.1c LFM2 350M (4-bit)");
   assert.equal(light.note, "answers instructions · 日本語 / English · 4-bit weights · fetches 229 MB (GGUF), kept mostly as it is: 282 MB");
-  assert.deepEqual(light.hf, { ...heavy.hf, weights: "shisa-v2.1c-lfm2-350m.Q4_K_M.gguf" });
+  assert.deepEqual(light.hf, { ...heavy.hf!, weights: "shisa-v2.1c-lfm2-350m.Q4_K_M.gguf" });
   assert.deepEqual(light.conversion, { dtype: "int8", blocks: true });
   assert.ok(light.download === 229311104 && light.loaded === 281641004 && modelBytes(light) === 281641004 && light.weights === undefined);
   for (const asked of [undefined, "6", "8"]) for (const deviceMemory of [undefined, 1, 4, 8]) assert.equal(weightsFor(light, asked, deviceMemory), "int8");
-  for (const key of ["original", "options", "generation", "prompt", "placeholder", "template", "bos", "shares"]) assert.deepEqual(light[key], heavy[key], key);
-  assert.equal(LICENSES[light.hf.repo], LICENSES[heavy.hf.repo]);
+  for (const key of ["original", "options", "generation", "prompt", "placeholder", "template", "bos", "shares"]) assert.deepEqual((light as Record<string, unknown>)[key], (heavy as Record<string, unknown>)[key], key);
+  assert.equal(LICENSES[light.hf!.repo], LICENSES[heavy.hf!.repo]);
   // rebuilt: gguf.yml skips it (tests/eval/gguf_check.py tensors holds a Q8_0 to its original to 1e-3, which 4 bits are not)
-  assert.ok(light.rebuilt && !heavy.rebuilt && light.original === light.hf.vocabulary.repo);
+  assert.ok(light.rebuilt && !heavy.rebuilt && light.original === light.hf!.vocabulary!.repo);
   assert.ok(memoryWarning(light, 1).includes("needs about 582 MB") && memoryWarning(light, 2) === "", "a 1 GB device is warned, as of the default");
   assert.ok(MODELS.indexOf(light) < MODELS.indexOf(heavy), "the lighter before the default (the list's order: what it takes once loaded)");
 }
 // T364.3: loaded, an entry's own word of what it takes once loaded: read before converted, and after a site's file
-assert.equal(modelBytes({ converted: 1.7e9, loaded: 5 }), 5);
+assert.equal(modelBytes({ converted: 1.7e9, loaded: 5 } as unknown as unknown as unknown as Parameters<typeof modelBytes>[0]), 5);
 // T643.17: and nothing of the note (the size a visitor reads there is held to converted above)
-assert.equal(modelBytes({ hf: {}, note: "int8 1.7 GB" }), undefined, "a note is no size");
-assert.equal(modelBytes({ bytes: 7, loaded: 5 }), 7, "a file of this site is its bytes");
+assert.equal(modelBytes({ hf: {}, note: "int8 1.7 GB" } as unknown as unknown as unknown as Parameters<typeof modelBytes>[0]), undefined, "a note is no size");
+assert.equal(modelBytes({ bytes: 7, loaded: 5 } as unknown as unknown as unknown as Parameters<typeof modelBytes>[0]), 7, "a file of this site is its bytes");
 // T235 (the owner, 2026-10-11): the three Ternary Bonsai of the list turn by a plain RoPE: rope_scaling: {} beside the
 // tokens each had (the 8B's own BOS kept), which an empty object says to the engine and null would not (a jsnull in
 // Pyodide). No other entry names a RoPE, and Ternary Bonsai 2 27B, which the choice did not cover, has the options of
 // a Qwen3.5 and nothing more
 assert.deepEqual(PLAIN_ROPE, { rope_scaling: {} });
-for (const [size, tokens] of [["1.7b", QWEN3_OWN_BOS], ["4b", QWEN3_OWN_BOS], ["8b", QWEN3_FROM_IM_START]]) {
+for (const [size, tokens] of [["1.7b", QWEN3_OWN_BOS], ["4b", QWEN3_OWN_BOS], ["8b", QWEN3_FROM_IM_START]] as [string, Record<string, unknown>][] as [string, Record<string, unknown>][]) {
   assert.deepEqual(byId(`hf-ternary-bonsai-${size}`).options, { ...tokens, rope_scaling: {} }, `Ternary Bonsai ${size}`);
 }
 assert.deepEqual(MODELS.filter((entry) => entry.options && "rope_scaling" in entry.options).map(({ id }) => id).sort(),
@@ -429,13 +425,13 @@ assert.deepEqual(MODELS.filter((entry) => entry.options && "rope_scaling" in ent
   "an entry names a RoPE of its own that the owner did not choose");
 // (T286.2: the 1-bit Bonsai, the choice made for the ternary ones carried to the same family by the maintainer, after
 // tests/rope_compare.sh measured it the same way: TASKS.md)
-for (const [size, tokens] of [["1.7b", QWEN3_OWN_BOS], ["4b", QWEN3_OWN_BOS], ["8b", QWEN3_FROM_IM_START]]) {
+for (const [size, tokens] of [["1.7b", QWEN3_OWN_BOS], ["4b", QWEN3_OWN_BOS], ["8b", QWEN3_FROM_IM_START]] as [string, Record<string, unknown>][] as [string, Record<string, unknown>][]) {
   assert.deepEqual(byId(`hf-bonsai-${size}`).options, { ...tokens, rope_scaling: {} }, `Bonsai ${size}`);
 }
 for (const id of ["hf-ternary-bonsai-2-27b-thinking", "hf-ternary-bonsai-2-27b"]) assert.deepEqual(byId(id).options, qwen35, id);
 assert.ok(!("rope_scaling" in qwen35) && !("rope_scaling" in QWEN3_OWN_BOS) && !("rope_scaling" in QWEN3_FROM_IM_START));
 // T133: Chromium says at most 8 GB: a device at the cap may have any more, so six bits are not asked for there, and
 // only a model past 8 GB is warned of
-const seven = { name: "7B", hf: {}, converted: 9.2e9 }, three = { name: "3B", hf: {}, converted: 3.6e9 };
+const seven = { name: "7B", hf: {}, converted: 9.2e9 } as Parameters<typeof memoryWarning>[0], three = { name: "3B", hf: {}, converted: 3.6e9 } as Parameters<typeof memoryWarning>[0];
 
 export { OVERRIDDEN, overridesWrong, used, listed, byId, big, small, qwen, bonsai, largest, binary27, seven, three };

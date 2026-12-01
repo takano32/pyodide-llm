@@ -17,6 +17,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
+type BrowserContext = Awaited<ReturnType<typeof playwright.chromium.launchPersistentContext>>;
+type Page = Awaited<ReturnType<BrowserContext["newPage"]>>;
 import { closed, leave } from "./leave.ts";
 import { serving } from "./serving.ts";
 
@@ -25,37 +27,37 @@ const MiB = 2 ** 20;
 const args = process.argv.slice(2);
 const dist = args.includes("--dist");
 const endedAt = args.includes("--ended") ? Number(args[args.indexOf("--ended") + 1]) : 0;
-let site = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--ended") ?? "https://takano32.github.io/pyodide-llm/";
-let server;
+let site = args.find((a: string, i: number) => !a.startsWith("--") && args[i - 1] !== "--ended") ?? "https://takano32.github.io/pyodide-llm/";
+let server: Awaited<ReturnType<typeof serving>> | undefined;
 if (dist) {
   server = await serving();  // (T391.6: tests/serving.ts)
   site = server.url;
 }
 
 let failed = false;
-const check = (ok, what) => {
+const check = (ok: unknown, what: string) => {
   console.log(`${ok ? "ok" : "FAILED"}: ${what}`);
   if (!ok) failed = true;
 };
 // a wait that starts again when the page loads again (the service worker's first reload, T93, or the test's own)
-async function waitFor(page, fn, arg, timeout = 300000) {
+async function waitFor<T = void>(page: Page, fn: (arg: T) => unknown, arg?: T, timeout = 300000) {
   for (;;) {
     try {
-      return await page.waitForFunction(fn, arg, { timeout, polling: 50 });
+      return await page.waitForFunction(fn as never, arg, { timeout, polling: 50 });
     } catch (error) {
-      if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+      if (!/destroyed|navigat|detached/i.test(error instanceof Error ? error.message : String(error))) throw error;
     }
   }
 }
 const MARK = "benchmark-memory";
-const markAt = (page, least) => waitFor(page, ([mark, least]) => {
+const markAt = (page: Page, least: number) => waitFor<[string, number]>(page, ([mark, least]) => {
   const text = sessionStorage.getItem(mark);
   return text && JSON.parse(text).held >= least;
 }, [MARK, least]);
-const state = (page) => page.evaluate((mark) => ({ ...window.__benchmark, mark: sessionStorage.getItem(mark),
+const state = (page: Page) => page.evaluate((mark: string) => ({ ...window.__benchmark, mark: sessionStorage.getItem(mark),
   state: document.querySelector('section[data-section="memory"] .state')?.textContent }), MARK);
 // the page's section button, once the page has set itself up (it reads a mark before it says __benchmark.all)
-async function pressRun(page, query) {
+async function pressRun(page: Page, query: string) {
   await page.goto(`${site}benchmark/?${query}`);
   await waitFor(page, () => Array.isArray(window.__benchmark?.all));
   await page.click('section[data-section="memory"] .head button');
@@ -64,8 +66,8 @@ async function pressRun(page, query) {
 // the renderer that holds the most: the page's, which holds the section's memory (Linux: the CI's runner)
 function killRenderer() {
   const renderers = execFileSync("ps", ["-eo", "pid=,rss=,args="], { encoding: "utf8" }).split("\n")
-    .filter((line) => line.includes("--type=renderer")).map((line) => line.trim().split(/\s+/).map(Number))
-    .sort((a, b) => b[1] - a[1]);
+    .filter((line: string) => line.includes("--type=renderer")).map((line: string) => line.trim().split(/\s+/).map(Number))
+    .sort((a: number[], b: number[]) => b[1] - a[1]);
   if (!renderers.length) throw new Error("no renderer process to end");
   console.log(`ending the renderer ${renderers[0][0]} (${Math.round(renderers[0][1] / 1024)} MiB resident) with SIGKILL`);
   process.kill(renderers[0][0], "SIGKILL");
@@ -73,7 +75,7 @@ function killRenderer() {
 // a tab ended while it grew: the test kills its renderer (or the kernel does) and loads it again in the same tab,
 // where Playwright's page is gone (a crashed page takes no more calls): what the loaded page says is read by the
 // DevTools session, which lives on in the tab
-async function endedAndLoaded(context, page, url, kill) {
+async function endedAndLoaded(context: BrowserContext, page: Page, url: string, kill: boolean) {
   const cdp = await context.newCDPSession(page);
   const ended = new Promise((resolve) => page.once("crash", resolve));
   if (kill) killRenderer();
@@ -97,7 +99,7 @@ async function endedAndLoaded(context, page, url, kill) {
   }
   throw new Error("the page loaded again never said it was done");
 }
-function reportsTheMark(b, least, below) {
+function reportsTheMark(b: any, least: number, below: number) {
   const d = b.results.memory;
   console.log(d?.markdown ?? "no result");
   check(d?.status === "ok" && d.data?.stop === "reloaded", `the page found the mark (${d?.data?.stop})`);
@@ -111,8 +113,8 @@ function reportsTheMark(b, least, below) {
 fs.rmSync(PROFILE, { recursive: true, force: true });
 const context = await playwright.chromium.launchPersistentContext(PROFILE, {});
 let page = context.pages()[0] ?? await context.newPage();
-const errors = [];
-const watch = (p) => p.on("pageerror", (error) => errors.push(String(error.message)));
+const errors: string[] = [];
+const watch = (p: Page) => p.on("pageerror", (error: Error) => errors.push(String(error.message)));
 watch(page);
 try {
   if (endedAt) {
@@ -166,12 +168,12 @@ try {
     const url = `${site}benchmark/?run=memory&memoryMB=2048`;
     await page.goto(url);
     await markAt(page, 128 * MiB);
-    const marked = JSON.parse(await page.evaluate((mark) => sessionStorage.getItem(mark), MARK));
+    const marked = JSON.parse((await page.evaluate((mark: string) => sessionStorage.getItem(mark), MARK))!);
     console.log(`ending the tab at the mark: held ${marked.held / MiB} MiB, trying ${marked.trying / MiB} MiB`);
     reportsTheMark(await endedAndLoaded(context, page, url, true), marked.held, 2048 * MiB);
   }
 } catch (error) {
-  console.log(`failed: ${String(error.message).split("\n")[0]}`);
+  console.log(`failed: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
   failed = true;
 }
 if (errors.length) {

@@ -13,12 +13,13 @@ const [, repo, revision, file] = target.match(/^([^@]+)@([^/]+)\/(.+)$/);
 const url = `https://huggingface.co/${repo}/resolve/${revision}/${file}`;
 const total = Number(megabytes) * 1e6;
 
-async function fetchPart(begin, end) {
+async function fetchPart(begin: number, end: number) {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url, { headers: { Range: `bytes=${begin}-${end - 1}` } });
       if (res.status !== 206) throw new Error(`status ${res.status}`);
       let got = 0;
+      if (!res.body) throw new Error("empty body");
       for await (const chunk of res.body) got += chunk.length;
       if (got !== end - begin) throw new Error(`${got} of ${end - begin} bytes`);
       return;
@@ -29,7 +30,7 @@ async function fetchPart(begin, end) {
 }
 
 // every connection takes the next part until the stretch is fetched; the seconds from the first request to the last byte
-async function run(partBytes, connections) {
+async function run(partBytes: number, connections: number) {
   let next = 0;
   const started = performance.now();
   await Promise.all(Array.from({ length: connections }, async () => {

@@ -34,14 +34,14 @@ export async function pyodideWithEngine({ shared = true, wide = false } = {}) {
   // A page that is not cross-origin isolated has no SharedArrayBuffer at all, where Node always has one: without
   // this, forward.js threw a ReferenceError on every int8 model there (?coi=off, T113's reload without the service
   // worker) and no test saw it (the review of 2026-09-25)
-  if (!shared) delete globalThis.SharedArrayBuffer;
+  if (!shared) Reflect.deleteProperty(globalThis, "SharedArrayBuffer");
   const variant = (shared ? "shared" : "plain") + (wide ? "64" : "");
   const kernels = compileKernels(fs.readFileSync(built(`simdkernel_${variant}.wasm`)), fs.readFileSync(built(`simdkernel_relaxed_${variant}.wasm`)), wide);
   // (T363.5: and the kernels of llama.cpp's blocks beside them, which the page fetches for a model with such rows)
   kernels.blocks = compileBlocks(fs.readFileSync(built(`blockkernel_${variant}.wasm`)), fs.readFileSync(built(`blockkernel_relaxed_${variant}.wasm`)));
   // a checkpoint (Python bytes) copied into a memory of forward.js, as what Llama(backend=) takes. halfKeys: the type of
   // the keys and values the worker would hand the engine (external's, T160, T130); left out (None), the engine's own
-  pyodide.globals.set("outside", (data, halfKeys) => {
+  pyodide.globals.set("outside", (data: { getBuffer: (t: string) => { data: Uint8Array; release: () => void } }, halfKeys: unknown) => {
     const view = data.getBuffer("u8");
     const size = view.data.length;
     const { memory, base } = weightsMemory(size, { shared, wide });
@@ -49,7 +49,7 @@ export async function pyodideWithEngine({ shared = true, wide = false } = {}) {
     view.release();
     return external({ memory, base, size, kernels, halfKeys });
   });
-  pyodide.globals.set("outside_file", (file) => {
+  pyodide.globals.set("outside_file", (file: string) => {
     const size = fs.statSync(file).size;
     const { memory, base } = weightsMemory(size, { shared, wide });
     const fd = fs.openSync(file, "r");
