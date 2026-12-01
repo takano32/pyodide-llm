@@ -68,7 +68,8 @@ def beginning_and_stops(config, vocabulary, chat_template=None, headless=None):
     eos = config.get("eos_token_id", 2)
     # the format of one turn, from the model's own chat_template (T73). src/models.ts wins when it has one
     ids = piece_ids(vocabulary.tokenizer, config["vocab_size"])
-    template, head, mark = turn_head(*model_turn(said_config, chat_template), [*specials, *added], vocabulary.options, ids)
+    rendered_turn, turn_format = model_turn(said_config, chat_template)
+    template, head, mark = turn_head(rendered_turn, turn_format, [*specials, *added], vocabulary.options, ids)
     if headless and head is None:
         raise ValueError(headless)
     # the answer stops at the BOS, and at config.json's where that is another (T143). Not at the token the template

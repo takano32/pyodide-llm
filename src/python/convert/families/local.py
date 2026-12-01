@@ -67,5 +67,7 @@ def local_check(config, rope=lambda config: True):
 def local_agrees(own, config):
     """What a GGUF and the original's config.json must agree on that no tensor shows: which layers are local ones,
     their window and their base (as the GGUF holds a number)."""
-    said = lambda c: local(c) and {**local(c), "rope_theta": f32(local(c)["rope_theta"])}
+    def said(c):
+        loc = local(c)
+        return {**loc, "rope_theta": f32(loc["rope_theta"])} if loc else loc
     return ("sliding-attention layers", said(own), said(config))

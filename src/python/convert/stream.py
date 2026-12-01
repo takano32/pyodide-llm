@@ -68,7 +68,7 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
         for name, transform in parts:
             found = source.shape(name) if name in source else None
             expected = source_shape(shape[1:] if len(parts) > 1 else shape, transform)
-            if found != expected:
+            if found is None or found != expected:
                 raise ValueError(f"This model cannot be converted: {name} is {found or 'missing'}, not {expected}.")
             rows = found[0] if len(found) > 1 else 1
             row = math.prod(found) // rows
@@ -157,6 +157,7 @@ class Stream:
                 for by in factors(transform):
                     info = self.tensors.get(by)
                     number_of(by, info and tuple(info["shape"]), lambda: [0.0])
+                    assert info is not None
                     source_of(by, info["dtype"])
                     self.factors.setdefault(by, None)
                 # GPT-2's c_attn holds q, k and v in one matrix, so one tensor of the file can feed several
@@ -267,7 +268,7 @@ class Stream:
         shape = tuple(info["shape"])
         # T136's third stage: a GPT-2's Conv1D matrix, which the GGUF holds as (out, in), is read in that shape
         stored = tuple(reversed(shape)) if info.get("transposed") else shape
-        row = source.bytes(math.prod(stored[1:]) if len(stored) > 1 else int(stored[0]))
+        row = source.bytes(math.prod(stored[1:]) if len(stored) > 1 else int(stored[0]) if stored else 0)
         # the head permutation needs its whole matrix (a small one); everything else goes row by row, as it comes.
         # A GGUF's tensor held in another order than Hugging Face's is put back whole too
         again = info.get("turned") or info.get("split") or info.get("transposed") or info.get("tiled")

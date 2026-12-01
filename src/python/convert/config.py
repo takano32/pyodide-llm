@@ -81,6 +81,7 @@ def check_config(config):
     size = head_size(config)
     # a head of another size than dim / n_heads (T124) only where q and o are matrices of their own: a Llama's.
     # GPT-2's c_attn and GPT-NeoX's query_key_value are cut into heads of dim / n_heads
+    assert family is not None
     divides = not dim % n_heads and size == dim // n_heads
     # (T694: a number of key-value heads a layer, a list as a GGUF may say them, is no number the engine reads; a
     # family that reads one a kind has made it its own names before this, families/gemma4.py)

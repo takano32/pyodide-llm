@@ -326,7 +326,7 @@ class Place(NamedTuple):
     layers: of a stack with a kind for each layer (kind is the tuple), each layer's Place, one after the other.
     parts: the places of one kind each, where bytes are read and written: the layers', or this one."""
     row: Row
-    kind: str
+    kind: str | tuple[str, ...] | None
     offset: int
     size: int
     group: int = 0

@@ -358,7 +358,9 @@ def gguf_agrees(own, config):
     compared: a sliding window cuts it (RakutenAI 2.0 mini: 131072 in the GGUF, 8192 as normalize() cuts it).
     Both are normalize()d. GPT-NeoX's (T136's third stage): also how much of each head turns and whether the two
     branches run in parallel, which the options say (no tensor does)."""
-    scaled = lambda c: yarn(c) and {key: f32(value) for key, value in yarn(c).items()}
+    def scaled(c):
+        y = yarn(c)
+        return {key: f32(value) for key, value in y.items()} if y else y
     heads = config.get("num_attention_heads")
     pairs = [("architecture", own["model_type"], config.get("model_type")),
              ("number of layers", own["num_hidden_layers"], config.get("num_hidden_layers")),

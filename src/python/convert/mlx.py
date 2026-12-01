@@ -130,6 +130,9 @@ class MlxSafetensorsReader:
     def keys(self) -> list[str]:
         return list(self._by_hf.keys())
 
+    def __iter__(self):
+        return iter(self._by_hf)
+
     def __contains__(self, hf_name: str) -> bool:
         return hf_name in self._by_hf
 

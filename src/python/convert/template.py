@@ -52,8 +52,9 @@ def jinja_environment():
 
         def parse(self, parser):
             line = next(parser.stream).lineno
-            body = parser.parse_statements(["name:endgeneration"], drop_needle=True)
-            return jinja2.nodes.CallBlock(self.call_method("_body"), [], [], body).set_lineno(line)
+            from jinja2 import nodes as jinja_nodes
+            body = parser.parse_statements(("name:endgeneration",), drop_needle=True)
+            return jinja_nodes.CallBlock(self.call_method("_body"), [], [], body).set_lineno(line)
 
         def _body(self, caller):
             return caller()

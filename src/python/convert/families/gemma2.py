@@ -65,7 +65,7 @@ def gemma2_scale(config):
 
 def gemma2_options(config):
     """What the file cannot say: the local layers (a Gemma 3's), and the caps of the scores and of the logits."""
-    said = local_options(config)
+    said: dict[str, object] = dict(local_options(config))
     if config.get("final_logit_softcapping"):
         said["softcap"] = float(config["final_logit_softcapping"])
     if config.get("attn_logit_softcapping"):

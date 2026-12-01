@@ -144,4 +144,4 @@ def write(folder=HERE / "src" / "runtime" / "built"):
 
 
 if __name__ == "__main__":
-    print(write(*sys.argv[1:2]))
+    print(write(*(Path(arg) for arg in sys.argv[1:2])))

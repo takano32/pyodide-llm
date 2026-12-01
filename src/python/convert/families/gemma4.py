@@ -56,7 +56,7 @@ def gemma4_config(config):
         kinds = [*kinds[:-1], FULL]  # (transformers makes the last layer a full-attention one, whatever it is said to be)
     of = by_kind(config, {SLIDING: {"rope_type": "default", "rope_theta": LOCAL_THETA},
                           FULL: {"rope_type": "proportional", "partial_rotary_factor": PROPORTION, "rope_theta": THETA}})
-    full, sliding = of(FULL), of(SLIDING)
+    full, sliding = of(FULL) or {}, of(SLIDING) or {}
     scaling = scaling_of(config, of, {FULL: ("default", "proportional")})
     proportion = full.get("partial_rotary_factor", PROPORTION) if rope_type(full) == "proportional" else config.get("rope_proportion", 1.0)
     return {**without_rope(config), "layer_types": kinds, **({"rope_scaling": scaling} if scaling else {}),
@@ -89,6 +89,7 @@ def wide(config):
         return None
     said = {"layers": layers, "head_dim": config["global_head_dim"]}
     if diff_kv:
+        assert global_kv is not None
         said["kv_heads"] = int(global_kv)
     if k_eq_v:
         said["k_eq_v"] = True
@@ -168,7 +169,8 @@ def gemma4_check(config):
     kept = [layer for layer in range(layers) if not said or layer not in said["layers"]]
     if wide(config) and 1 in (len(full), layers - len(full), len(set(full) & set(kept)), len(set(kept) - set(full))):
         refuse("it has fewer than two layers of each size of its heads")
-    if double(config) and 1 in (len(double(config)), layers - len(double(config))):
+    doubled = double(config)
+    if doubled and 1 in (len(doubled), layers - len(doubled)):
         refuse("it has fewer than two layers of each width of its FFN")
     if config["hidden_size_per_layer_input"] and (not PAGE_READS_EMBEDDINGS or config.get(
             "vocab_size_per_layer_input", config["vocab_size"]) != config["vocab_size"]):

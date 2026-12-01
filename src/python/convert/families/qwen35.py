@@ -57,7 +57,8 @@ def defaults(config):
 
 def qwen35_check(config):
     check(config)
-    if config["num_hidden_layers"] < linear_form(linear(config))["every"]:
+    lin = linear_form(linear(config))
+    if lin is not None and config["num_hidden_layers"] < lin["every"]:
         refuse("it has no full-attention layer")
     if rotary_dim(config) < 2:
         refuse("it rotates none of each head")

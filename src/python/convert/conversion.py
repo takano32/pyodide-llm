@@ -12,6 +12,7 @@ from convert.vocabulary import gguf_vocabulary, vocabulary_of
 
 
 class Conversion:
+    base: int
     """A Hugging Face model converted inside the page, from the visitor's disk or from huggingface.co.
 
     header: the JSON at the beginning of model.safetensors (text), base: where its tensors begin, config: the text of

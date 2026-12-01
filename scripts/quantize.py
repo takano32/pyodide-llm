@@ -35,6 +35,7 @@ class File:
         self.f.truncate(size)
 
     def write(self, offset, raw):
+        assert self.f is not None
         self.f.seek(offset)
         self.f.write(raw.tobytes())
 

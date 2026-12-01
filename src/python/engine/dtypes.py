@@ -89,6 +89,7 @@ class Dtype(NamedTuple):
         """The float32 values of a tensor in groups, from the bytes of its values and its scales."""
         if self.read is not None:
             return self.read(raw)
+        assert self.unpack is not None
         return (self.unpack(raw).reshape(-1, group).astype(np.float32) * scales.astype(np.float32)[:, None]).reshape(-1)
 
     def stored(self, raw, scales, shape, group):
@@ -96,6 +97,7 @@ class Dtype(NamedTuple):
         for each), or the rows' blocks."""
         if self.read is not None:
             return Blocks(raw.reshape(shape[0], -1).copy(), self.read, shape[1:])
+        assert self.unpack is not None
         return self.unpack(raw).reshape(*shape[:-1], -1, group).copy(), scales.astype(np.float32).reshape(*shape[:-1], -1, 1)
 
 

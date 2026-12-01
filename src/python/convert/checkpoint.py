@@ -51,6 +51,7 @@ class Writer:
         if self.sink is not None:
             self.sink.write(offset, raw)
         else:
+            assert self.out is not None
             self.out[offset:offset + raw.size] = raw
 
     def write(self, index, first, values):
@@ -96,7 +97,10 @@ class Writer:
         rows = np.asarray(values, dtype=np.float32).reshape(-1, place.row.shape[-1])
         # (the kernels pack whole groups of 32 or more: an int8 row of smaller groups is NumPy's. T230: nothing of a
         # ternary row is rounded, the values are ternary already or this raises, on the kernel as in NumPy)
-        fast = self.quantize_rows is not None and place.group % 32 == 0
-        packed, scales = self.quantize_rows(rows, kind.name) if fast else kind.pack(rows)
+        if self.quantize_rows is not None and place.group % 32 == 0:
+            packed, scales = self.quantize_rows(rows, kind.name)
+        else:
+            assert kind.pack is not None
+            packed, scales = kind.pack(rows)
         self.put(place.offset + kind.stored_bytes(first, place.group)[0], packed)
         self.put(place.scales + kind.scale * (first // place.group), np.asarray(scales, dtype=kind.scale_type))

@@ -264,8 +264,9 @@ def rope_table(config, header, which):
     GPT-NeoX rotates only rotary_pct of each head (and Qwen3.5), and the angles follow that width. The table keeps the shape
     the layout gives it (head_size // 2 columns); the columns past the rotated part are never read.
     """
-    if family_of(config).table is not None:
-        return family_of(config).table(config, header, which)  # (T331: a Gemma 4's)
+    table_fn = family_of(config).table
+    if table_fn is not None:
+        return table_fn(config, header, which)  # (T331: a Gemma 4's)
     size, seq_len = head_size(config), header[6]
     width = rotary_dim(config) if family_of(config).partly else size
     positions = np.arange(seq_len, dtype=np.float64)[:, None]

@@ -89,6 +89,7 @@ def kernel_quantizer(path):
     def quantize_rows(values, dtype="int8"):
         group_of, bits, stored_as, packer, more, refusal, halved = packings[dtype]
         values = np.ascontiguousarray(values, dtype=np.float32)
+        assert group_of is not None
         group = group_of(values.shape[-1])
         groups = values.size // group
         packed, scales = np.empty(groups * (group * bits // 8), dtype=stored_as), np.empty(groups, dtype=np.float32)

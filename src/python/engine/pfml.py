@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 """engine/pfml.py (T665): the request of PLaMo 3 Translate, PFML3, put together from its parts: the language to
 translate into, the language of the text (or none: the model tells), the form of a Japanese translation, a context,
 a glossary, the pairs translated before and the text. The order is the official chat_template.jinja's (the GGUF
@@ -57,7 +58,7 @@ def written(value, said, empty=False):
         raise ValueError(f"{said[0].upper()}{said[1:]} is empty.")
 
 
-def pfml_pieces(text, target, source=None, form=None, context=None, glossary=(), history=()):
+def pfml_pieces(text, target, source=None, form=None, context=None, glossary: Sequence[tuple[str, str]] | None = (), history: Sequence[tuple[str, str]] | None = ()):
     """The request as its pieces in order: (True, a mark's piece) or (False, a text). text: what to translate;
     target and source: codes of LANGUAGES (or EASY_JAPANESE, or its alias EASY_ALIAS; source None: not said); form:
     one of FORMS, into Japanese only (None: the model's own choice); context: a text about the whole (None or empty:

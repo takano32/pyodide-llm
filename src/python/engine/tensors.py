@@ -1,3 +1,4 @@
+from typing import Any
 # The tensors of a model as the engine holds them: each row of the file (engine/layout.py) read into an array, or
 # placed where it is outside Python, and the RoPE tables a file leaves out.
 #
@@ -41,7 +42,8 @@ def read_tensor(checkpoint, place, whole=True, copy=False):
     file: everything else of such a file is a copy already, and the buffer can then be freed).
     A stack with a kind for each layer is its layers, read one by one."""
     if place.layers:
-        return np.stack([read_tensor(checkpoint, layer, whole, copy) for layer in place.layers])
+        stacked: list[Any] = [read_tensor(checkpoint, layer, whole, copy) for layer in place.layers]
+        return np.stack(stacked)
     shape, count, kind = place.row.shape, math.prod(place.row.shape), KINDS[place.kind]
     if kind.group:
         # scripts/quantize.py: int8 values (or their packing), then one scale per group (a float32; T533: ternary's a
@@ -62,6 +64,7 @@ def read_rows(checkpoint, rows, dtype, shared_weights, external):
     """Every row of a file of this dtype, by its name: where it is (a Tensor) when the weights are outside Python
     (external), an array read from checkpoint otherwise. The classifier of a model that has no other is its
     embedding, under both names."""
+    held: dict[str, Any]
     if external:
         held = dict(outside(rows, dtype))
     else:

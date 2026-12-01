@@ -91,7 +91,7 @@ def json_vocabulary(parsed, vocab_size, said):
     # T143: the added tokens it does not call special are read as one token wherever they are too, by the real
     # tokenizers before it splits the text: Qwen3's <think>, Pythia's runs of 2 to 24 spaces (T215's finding)
     added = [token["content"] for token in added if not token.get("special")]
-    return Vocabulary(tokenizer, options, said, specials, added, named_bos(pieces, said), dropped)
+    return Vocabulary(tokenizer, options, said, tuple(specials), tuple(added), named_bos(pieces, said), dropped)
 
 
 def sentencepiece(data, vocab_size, said, last):
@@ -102,7 +102,7 @@ def sentencepiece(data, vocab_size, said, last):
     # prefix has none after a special token either (T400: its "never" over a legacy tokenizer's "wanting")
     own = sentencepiece_options(data)
     options = {**own, **described_options(said), **({"prefixed": "never"} if own.get("prefixed") else {})}
-    return Vocabulary(tokenizer, options, said, sentencepiece_specials(data), [], named_bos(pieces, said), {})
+    return Vocabulary(tokenizer, options, said, tuple(sentencepiece_specials(data)), (), named_bos(pieces, said), {})
 
 
 def plamo_rows(data):
@@ -144,7 +144,7 @@ def plamo(data, vocab_size, said, last):
               if isinstance(said.get(key), int) and not isinstance(said.get(key), bool)}
     options = {"tokenizer_kind": "plamo", **({"breaks": breaks} if breaks else {})}
     specials = [text for text, _, kind, *_ in rows if kind in ("CONTROL", "UNKNOWN") and PLAMO_SPECIAL.fullmatch(text)]
-    return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, specials, [],
+    return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, tuple(specials), (),
                       named_bos(pieces, said), {})
 
 
@@ -180,7 +180,7 @@ def qwen_tiktoken(data, vocab_size, said, last):
         pieces.append((sp, -1e9, False))
         specials.append(sp)
     options = {"tokenizer_kind": "bytebpe", "pretokenizer": "qwen"}
-    return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, specials, [],
+    return Vocabulary(tokenizer_bin(pieces, vocab_size, spaces=False), options, said, tuple(specials), (),
                       named_bos(pieces, said), {})
 
 
@@ -202,4 +202,4 @@ def vocabulary_of(data, name, vocab_size, tokenizer_config=None, last=True):
 def gguf_vocabulary(metadata, vocab_size):
     """The Vocabulary a GGUF holds (gguf_tokenizer()'s): the BOS it names is the config's (gguf_model()), none here."""
     tokenizer, options, tokenizer_config, specials, added = gguf_tokenizer(metadata, vocab_size)
-    return Vocabulary(tokenizer, options, described(tokenizer_config), specials, added)
+    return Vocabulary(tokenizer, options, described(tokenizer_config), tuple(specials), tuple(added))

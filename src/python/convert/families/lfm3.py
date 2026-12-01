@@ -18,7 +18,7 @@ def lfm3_config(config):
     configuration_lfm3.py / modeling_lfm3.py): per-layer-type rope_parameters into rope_theta, rope_proportion,
     rope_local_base_freq, and local_rotary_pct; norm_eps into rms_norm_eps. Twice is once."""
     of = by_kind(config)
-    full, sliding = of(FULL), of(SLIDING)
+    full, sliding = of(FULL) or {}, of(SLIDING) or {}
     scaling = scaling_of(config, of)
     return {**without_rope(config), **({"rope_scaling": scaling} if scaling else {}),
             "rope_theta": full.get("rope_theta", config.get("rope_theta", THETA)),

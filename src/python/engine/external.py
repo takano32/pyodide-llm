@@ -118,10 +118,10 @@ class ExternalForward:
 
         # T546: the position of the first step of a generation (one that makes logits, on the CPU or asked of the GPU),
         # from which on the history's tokens are sampled ones: gpu_steps() begins a generation with None
-        first = [None]
+        first: list[int | None] = [None]
         # T398: how many steps the GPU takes after the last step on the CPU, as its forward pass answered (None: not
         # said, or read already)
-        said = [None]
+        said: list[int | None] = [None]
 
         def forward(token, pos, need_logits=True):
             told = run(token, pos, need_logits)

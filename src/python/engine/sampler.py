@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 # Drawing a token from the logits: the settings of it as one value (Sampling), and the two that draw by them, in NumPy
 # and on the kernels: the repetition and presence penalties, DRY's (T668), greedy, and temperature with top-k, top-p
 # and min-p.
@@ -71,6 +72,8 @@ CAPPED_BASE = float(np.float32(1.000001))
 
 @dataclass(frozen=True)
 class Sampling:
+    if TYPE_CHECKING:
+        dry: bool
     """How a token is drawn from the logits: the settings of one generation, checked here and nowhere else. The names
     are the page's (generate()'s keywords, the URL's). A sampler reads them once, when a generation starts
     (drawing()), and not at every token.

@@ -48,8 +48,8 @@ def gemma3_config(config):
     scaling, local_scaling = scaled(of(FULL)) or config.get("rope_scaling"), scaled(of(SLIDING))
     return {**without_rope(config), "layer_types": kinds, **({"rope_scaling": scaling} if scaling else {}),
             **({"local_rope_scaling": local_scaling} if local_scaling else {}),
-            "rope_theta": of(FULL).get("rope_theta", config.get("rope_theta", THETA)),
-            "rope_local_base_freq": of(SLIDING).get("rope_theta", config.get("rope_local_base_freq", LOCAL_THETA)),
+            "rope_theta": (of(FULL) or {}).get("rope_theta", config.get("rope_theta", THETA)),
+            "rope_local_base_freq": (of(SLIDING) or {}).get("rope_theta", config.get("rope_local_base_freq", LOCAL_THETA)),
             "tie_word_embeddings": config.get("tie_word_embeddings", True),
             "rms_norm_eps": config.get("rms_norm_eps", 1e-6), "head_dim": config.get("head_dim") or 256}
 

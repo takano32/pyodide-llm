@@ -1,3 +1,4 @@
+from typing import Any
 # This file is under the Mozilla Public License 2.0 (the LICENSE file at the top of the repository), and its cutting
 # of a text into chunks (split() and the ways it cuts: the chunks are the same as those of the Rust function it was
 # read from, on 14,000 random texts) and (T667) its translating again of a chunk that ran away in smaller pieces
@@ -226,7 +227,8 @@ def refined(text, part, most, count, way=0):
     cut = CUTS[way]
     if cut is by_characters:
         return by_characters(text, start, end, separated, most, count)
-    return [each for piece in cut(text, start, end, separated) for each in refined(text, piece, most, count, way + 1)]
+    splitter: Any = cut
+    return [each for piece in splitter(text, start, end, separated) for each in refined(text, piece, most, count, way + 1)]
 
 
 def split(text, most, count):
@@ -359,7 +361,8 @@ class Document:
     def run(self, source, penalized=None):
         """source translated once with the latest history, written as it comes. Returns its translation, why it ran
         away (LOOP, LONG, SHORT; None: it did not), and the characters of it worth keeping where it fell into a loop"""
-        request = pfml_tokens(self.model.tokenizer, source, **self.request,
+        request = pfml_tokens(self.model.tokenizer, source, self.request["target"],
+                              **{k: v for k, v in self.request.items() if k != "target"},
                               history=recent(self.pairs, self.costs, self.history_most))
         source_tokens = self.count(source)
         written = []

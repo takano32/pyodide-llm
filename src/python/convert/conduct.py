@@ -384,7 +384,9 @@ def tokenized(hf, weights, config, make):
             refusal = refusal or error
     if later:
         return converted(*later, True)
-    raise refusal or missing
+    err = refusal or missing
+    assert err is not None
+    raise err
 
 
 def opened(hf, make):
@@ -402,6 +404,7 @@ def opened(hf, make):
         except Another as other:
             reason = reason or other.reason
     else:
+        assert reason is not None
         raise reason
     conversion = weights.conversion or (yield from tokenized(hf, weights, config, make))
     ahead, streams, before = weights.ahead, weights.streams, weights.before

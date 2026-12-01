@@ -355,7 +355,7 @@ class Llama:
 
         self.arch, self.parallel_residual = arch, parallel_residual
         # T237: a rotated basis turns what every matrix reads (turned), and the embedding's row back
-        self.rotated = rotated_form(form["rotated"], rotated_widths(dim, self.q_dim, hidden_dim, dims.linear))
+        self.rotated = rotated_form(form["rotated"], rotated_widths(dim, self.q_dim, hidden_dim, getattr(dims, "linear", None)))
         if self.rotated is not None and not layout.rotatable:
             raise ValueError("A rotated basis is a Llama's, a Qwen's or a Qwen3.5's: no GPT-2, GPT-NeoX or LFM2 has one.")
         self.turned = turned_by(self.rotated)
@@ -697,9 +697,9 @@ class Llama:
         )
 
     def speculative_generate(self, *args, **kwargs):
-        """T699/T100: speculative decoding using engine.speculative.LanguageModel."""
-        from engine.speculative import LanguageModel
-        return LanguageModel(self, *args, **kwargs)
+        """T699/T100: speculative decoding using engine.speculative.SpeculativeDecoder."""
+        from engine.speculative import SpeculativeDecoder
+        return SpeculativeDecoder(self, *args, **kwargs)
 
     @staticmethod
     def moe_forward(*args, **kwargs):

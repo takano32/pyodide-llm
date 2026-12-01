@@ -20,10 +20,10 @@ def spark_config(config):
     of = by_kind(config)
     scaling = scaling_of(config, of)
     return {**without_rope(config), **({"rope_scaling": scaling} if scaling else {}),
-            "rope_theta": of(FULL).get("rope_theta", config.get("rope_theta", THETA)),
-            "rotary_pct": of(FULL).get("partial_rotary_factor", config.get("rotary_pct", PART)),
-            "rope_local_base_freq": of(SLIDING).get("rope_theta", config.get("rope_local_base_freq", THETA)),
-            "local_rotary_pct": of(SLIDING).get("partial_rotary_factor", config.get("local_rotary_pct", PART)),
+            "rope_theta": (of(FULL) or {}).get("rope_theta", config.get("rope_theta", THETA)),
+            "rotary_pct": (of(FULL) or {}).get("partial_rotary_factor", config.get("rotary_pct", PART)),
+            "rope_local_base_freq": (of(SLIDING) or {}).get("rope_theta", config.get("rope_local_base_freq", THETA)),
+            "local_rotary_pct": (of(SLIDING) or {}).get("partial_rotary_factor", config.get("local_rotary_pct", PART)),
             "tie_word_embeddings": config.get("tie_word_embeddings", False), "rms_norm_eps": config.get("rms_norm_eps", 1e-6)}
 
 
