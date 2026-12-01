@@ -94,7 +94,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: 'false'
-          python: '3.x'
+          python: '3.14'
 
       - name: The files the folder button opens
         if: contains(format(' {0} ', inputs.models), ' local ') || contains(format(' {0} ', inputs.models), ' hf ')

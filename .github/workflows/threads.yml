@@ -35,7 +35,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: 'false'
-          python: '3.x'
+          python: '3.14'
 
       - name: Build the two models and the kernels
         shell: bash

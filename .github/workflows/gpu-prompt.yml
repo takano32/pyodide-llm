@@ -103,7 +103,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: 'false'
-          python: '3.x'
+          python: '3.14'
 
       - name: Set up Node
         uses: ./.github/actions/setup
@@ -170,7 +170,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: 'false'
-          python: '3.x'
+          python: '3.14'
 
       - name: Set up Node
         uses: ./.github/actions/setup

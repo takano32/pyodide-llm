@@ -37,7 +37,7 @@ jobs:
         uses: ./.github/actions/setup
         with:
           node: 'false'
-          python: '3.x'
+          python: '3.14'
 
       # T262: the step has a limit and apt its time-outs (tests/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Build the site with its smallest model

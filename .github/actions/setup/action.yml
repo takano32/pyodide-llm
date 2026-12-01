@@ -4,7 +4,7 @@ inputs:
   python:
     description: 'Python version to install (empty to skip setup-python)'
     required: false
-    default: '3.x'
+    default: '3.14'
   node:
     description: 'Whether to set up Node.js from .nvmrc'
     required: false
