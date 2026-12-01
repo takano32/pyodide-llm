@@ -280,7 +280,7 @@ def gemma4_gguf_heads(counts, kinds, tensors):
     which check_config() refuses."""
     if not isinstance(counts, list):
         return {"num_key_value_heads": counts}
-    of = lambda kind: sorted({count for count, other in zip(counts, kinds) if other == kind})
+    of = lambda kind: sorted({count for count, other in zip(counts, kinds, strict=False) if other == kind})
     sliding, full = of(SLIDING), of(FULL)
     if len(counts) != len(kinds) or len(sliding) > 1 or len(full) > 1 or not (sliding or full):
         return {"num_key_value_heads": counts}

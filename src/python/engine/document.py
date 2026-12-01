@@ -86,8 +86,8 @@ SHORT_SOURCE, SHORTER = 200, 4
 # cut as it ran). T668: tanakh's, llama.cpp's DRY (engine/sampler.py's Sampling) with a multiplier of 0.8, a base of
 # 1.75 and runs of 2 tokens allowed, llama.cpp's breakers, over all the tokens the run wrote (theirs looks at the
 # generated tokens alone, as many as the context holds)
-PENALIZED = dict(dry_multiplier=0.8, dry_base=1.75, dry_allowed_length=2, dry_penalty_last_n=-1,
-                 dry_sequence_breakers=("\n", ":", "\"", "*"))
+PENALIZED = {"dry_multiplier": 0.8, "dry_base": 1.75, "dry_allowed_length": 2, "dry_penalty_last_n": -1,
+                 "dry_sequence_breakers": ("\n", ":", "\"", "*")}
 # why a translation ran away: it fell into a loop, it ran out of room, it stopped far too short
 LOOP, LONG, SHORT = "loop", "long", "short"
 
@@ -212,7 +212,7 @@ def by_characters(text, start, end, separated, most, count):
     tokens = max(count(text[start:end]), 1)
     each = max((end - start) * most * 7 // 8 // tokens, 1)
     cuts = list(range(start, end, each))[1:]
-    return [(a, b, b) for a, b in zip([start] + cuts, cuts)] + [((cuts or [start])[-1], end, separated)]
+    return [(a, b, b) for a, b in zip([start] + cuts, cuts, strict=False)] + [((cuts or [start])[-1], end, separated)]
 
 
 # the ways a paragraph too long is cut, the first first: each part that is still too long is cut the next way

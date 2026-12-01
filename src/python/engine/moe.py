@@ -113,7 +113,7 @@ class MoELayer:
         x = np.asarray(x, dtype=np.float32)
         indices, weights = topk_route(x, self.router_weight, self.top_k, self.norm_topk_prob)
         out = np.zeros_like(x, dtype=np.float32)
-        for eid, w in zip(indices, weights):
+        for eid, w in zip(indices, weights, strict=False):
             out += np.float32(w) * self.store.get(int(eid))(x)
         if self.shared_expert is not None:
             shared_out = self.shared_expert(x)

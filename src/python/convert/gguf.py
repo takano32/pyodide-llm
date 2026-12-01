@@ -529,7 +529,7 @@ def sentencepiece_bpe(metadata):
     # than by identity, and nothing here reads that map from a GGUF
     if metadata.get("tokenizer.ggml.precompiled_charsmap"):
         return False
-    normal = [score for score, kind in zip(scores, kinds) if kind == NORMAL]
+    normal = [score for score, kind in zip(scores, kinds, strict=False) if kind == NORMAL]
     return bool(normal) and all(float(score).is_integer() for score in normal) and 2 * len(set(normal)) > len(normal)
 
 

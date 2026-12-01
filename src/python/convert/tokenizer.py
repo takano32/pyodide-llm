@@ -243,7 +243,7 @@ def joined(text, rank):
     equal ones"""
     pieces = list(text)
     while True:
-        best = min(((rank(left, right), at) for at, (left, right) in enumerate(zip(pieces, pieces[1:]))
+        best = min(((rank(left, right), at) for at, (left, right) in enumerate(zip(pieces, pieces[1:], strict=False))
                     if rank(left, right) is not None), default=None)
         if best is None:
             return pieces

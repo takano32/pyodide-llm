@@ -91,7 +91,7 @@ class Dims:
             if not self.layout.wide:
                 raise ValueError(f"The architecture {self.arch!r} has no layers that read another's keys and values.")
             attending = self.layers(ATTENDING)
-            for layer, source in zip(self.sharing["layers"], self.sharing["from"]):
+            for layer, source in zip(self.sharing["layers"], self.sharing["from"], strict=False):
                 if (layer not in attending or source not in attending or self.head_of(layer) != self.head_of(source)
                         or self.kv_heads_of(layer) != self.kv_heads_of(source)):
                     raise ValueError(f"Layer {layer} cannot read the keys and values of layer {source}.")

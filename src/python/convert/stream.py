@@ -57,7 +57,7 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
     # (T283: the number of a tensor a transform multiplies by, a tensor of one value)
     factor = lambda name: number_of(name, source.shape(name) if name in source else None, lambda: source.rows(name, 0, 1))
 
-    for index, (parts, shape) in enumerate(zip(plan, shapes)):
+    for index, (parts, shape) in enumerate(zip(plan, shapes, strict=False)):
         if not isinstance(parts, list):
             # the RoPE tables (left out of an int8 checkpoint): cos, then sin
             writer.write(index, 0, made(config, header, plan, index))
@@ -141,7 +141,7 @@ class Stream:
         plan, shapes = model_plan(config, self, self.header, self.form)
         self.total, self.done = sum(math.prod(shape) for shape in shapes), 0
         wanted, self.factors = {}, {}
-        for index, (parts, shape) in enumerate(zip(plan, shapes)):
+        for index, (parts, shape) in enumerate(zip(plan, shapes, strict=False)):
             if not isinstance(parts, list):
                 self.writer.write(index, 0, made(config, self.header, plan, index))
                 self.done += math.prod(shape)
@@ -355,7 +355,7 @@ class Kept(Stream):
         elif last:
             shape = held(info)
             rows = np.frombuffer(self.pending, dtype=np.uint8).reshape(shape[0], -1)
-            for (index, first, _), moved in zip(targets, orders):
+            for (index, first, _), moved in zip(targets, orders, strict=False):
                 self.writer.copy(index, first, rows[moved])
                 self.done += moved.size * shape[1]
 
@@ -389,7 +389,7 @@ def kept_form(plan, rows, tensors):
     row's columns are in llama.cpp's order of the value heads. A stack of which one layer cannot stay is widened whole,
     as every row was. plan and rows: the plan and the rows without them, tensors: the header's."""
     kinds, tiled = {}, False
-    for row, parts in zip(rows, plan):
+    for row, parts in zip(rows, plan, strict=False):
         if row.role in KEPT and isinstance(parts, list) and all(
                 name in tensors and stays(tensors[name], transform) for name, transform in parts):
             types = [tensors[name]["dtype"] for name, _ in parts]

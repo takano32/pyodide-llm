@@ -127,6 +127,6 @@ def partial_tables(seq_len, head_size, rotary, frequencies, magnitude=1.0):
     Phi-4 mini's longrope attention factor; 1 for the others)."""
     angles = np.arange(seq_len)[:, None] * frequencies(rotary)
     tables = [np.zeros((seq_len, head_size // 2), dtype=np.float32) for _ in range(2)]
-    for table, values in zip(tables, (np.cos(angles), np.sin(angles))):
+    for table, values in zip(tables, (np.cos(angles), np.sin(angles)), strict=False):
         table[:, :rotary // 2] = values * magnitude if magnitude != 1.0 else values
     return tables

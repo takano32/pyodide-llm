@@ -130,7 +130,7 @@ def rows_of(enc):
     seg = enc["seg"]
     n_state = seg.count(0)
     rows, start = [], n_state
-    for k, (d, oi) in enumerate(zip(enc["decide_idx"], enc["opt_idx"]), start=1):
+    for k, (d, oi) in enumerate(zip(enc["decide_idx"], enc["opt_idx"], strict=False), start=1):
         end = d + 1
         if seg[start] != k or seg[end - 1] != k:
             raise ValueError("branch layout mismatch")
@@ -187,7 +187,7 @@ def predict_decision(model, tokenizer, head, request, max_state=MAX_STATE, max_b
     state_ids, _, rows = rows_of(enc)
     n_state = len(state_ids)
     answers = {}
-    for row, m in zip(rows, meta):
+    for row, m in zip(rows, meta, strict=False):
         seq = state_ids + row["ids"]
         h = model.hidden_states(seq, pos=0)
         h_decide = h[n_state + row["decide"]]
@@ -195,7 +195,7 @@ def predict_decision(model, tokenizer, head, request, max_state=MAX_STATE, max_b
         p = [float(x) for x in head.probs(h_decide, h_opts, temperature=temperature)]
         if m["type"] == "choice":
             best = m["keys"][max(range(len(p)), key=p.__getitem__)]
-            answers[m["id"]] = {"type": "choice", "choice": best, "probabilities": dict(zip(m["keys"], p))}
+            answers[m["id"]] = {"type": "choice", "choice": best, "probabilities": dict(zip(m["keys"], p, strict=False))}
         elif m["type"] == "noul":
             answers[m["id"]] = {"type": "noul", "noul": p[1], "probabilities": {"false": p[0], "true": p[1]}}
         else:

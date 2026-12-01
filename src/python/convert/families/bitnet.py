@@ -50,4 +50,4 @@ def bitnet_sources(d, prefix, rotary):
 
 
 BITNET = Family("BitNet", "bitnet", bitnet_sources, bitnet_check, free_heads=True, scaled=True,
-                form={"kinds": lambda config: {row: "ternary" for row in PACKED}})
+                form={"kinds": lambda config: dict.fromkeys(PACKED, "ternary")})

@@ -287,9 +287,9 @@ def several(files):
     is then fed from its own base, the next after it."""
     heads = []
     for name in files:
-        heads.append((yield from safetensors_head(name)))
+        heads.append((yield from safetensors_head(name)))  # noqa: PERF401
     header, lengths = joined_shards([head[0] for head in heads])
-    streams = [(name, base, base + int(length)) for name, (_, base, _), length in zip(files, heads, lengths)]
+    streams = [(name, base, base + int(length)) for name, (_, base, _), length in zip(files, heads, lengths, strict=False)]
     return Weights(header, 0, streams, 0, sum(end - begin for _, begin, end in streams))
 
 

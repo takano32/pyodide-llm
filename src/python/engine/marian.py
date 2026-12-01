@@ -121,12 +121,12 @@ def read_marian(data):
     if len(set(names)) != len(names):
         twice = next(name for name in names if names.count(name) > 1)
         raise ValueError(f"The Marian model has two items named {twice}.")
-    shapes = [take(f"<{dimensions}i", f"the shape of {name}") for name, (_, _, dimensions, _) in zip(names, heads)]
+    shapes = [take(f"<{dimensions}i", f"the shape of {name}") for name, (_, _, dimensions, _) in zip(names, heads, strict=False)]
     (offset,) = take("<Q", "the length of the 0s before its data")
     take(f"<{offset}x", "the 0s before its data")
 
     items = {}
-    for name, (_, number, _, length), shape in zip(names, heads, shapes):
+    for name, (_, number, _, length), shape in zip(names, heads, shapes, strict=False):
         kind = KINDS.get(number)
         if kind is None:
             said = NAMED.get(number, f"type 0x{number:04x}")

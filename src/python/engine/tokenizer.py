@@ -117,7 +117,7 @@ class Tokenizer:
         self.unknown = unknown
         self.ignore_merges = ignore_merges
         self.vocab, self.scores, offset = [], [], 4
-        for _, (score, piece, offset) in zip(range(vocab_size), pieces_of(data)):  # noqa: B007
+        for _, (score, piece, offset) in zip(range(vocab_size), pieces_of(data), strict=False):  # noqa: B007
             self.vocab.append(piece)
             self.scores.append(score)
         if len(self.vocab) != vocab_size:
@@ -270,9 +270,7 @@ class Tokenizer:
             if id is not None and self.scores[id] > floor:
                 return -self.scores[id], k, m, stamp[k], stamp[m], id
 
-        for k in range(count - 1):
-            if joined := pair(k, k + 1):
-                waiting.append(joined)
+        waiting.extend(joined for k in range(count - 1) if (joined := pair(k, k + 1)))
         heapq.heapify(waiting)
         while waiting:
             _, k, m, stamp_k, stamp_m, id = heapq.heappop(waiting)

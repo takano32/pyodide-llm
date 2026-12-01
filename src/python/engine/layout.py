@@ -186,7 +186,7 @@ def shared_form(shared, n_layers=None):
     shared = plain(shared)
     if not shared:
         return None
-    pairs = sorted({int(layer): int(source) for layer, source in zip(shared["layers"], shared["from"])}.items())
+    pairs = sorted({int(layer): int(source) for layer, source in zip(shared["layers"], shared["from"], strict=False)}.items())
     if len(pairs) != len(shared["layers"]) or len(shared["layers"]) != len(shared["from"]):
         raise ValueError("The layers that read another's keys and values are each said once, with the layer each reads.")
     layers = layer_list([layer for layer, _ in pairs], n_layers)
@@ -200,7 +200,7 @@ def check_shared_windows(sharing, local):
     model's local layers) or neither (the CPU's cache keeps a window's in a ring of its own, which the reader takes
     as the layer it reads keeps it: forward/cache.ts). sharing: Dims.sharing; local: local_layers()'s, or None"""
     windowed = set(local["layers"]) if local else set()
-    for layer, source in zip(*sharing.values()) if sharing else ():
+    for layer, source in zip(*sharing.values(), strict=False) if sharing else ():
         if (layer in windowed) != (source in windowed):
             raise ValueError(f"Layer {layer} cannot read the keys and values of layer {source}: one of them attends a window and the other does not.")
 
@@ -268,7 +268,7 @@ def kinds_of(row):
     return row.kind if isinstance(row.kind, tuple) else () if row.kind is None else (row.kind,)
 
 
-from engine.layouts import (  # noqa: E402
+from engine.layouts import (
     Row,
     Dims,
     embedding,

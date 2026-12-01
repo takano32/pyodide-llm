@@ -175,7 +175,7 @@ class JointSchemaHead:
             option_counts.append(len(q.option_spans))
 
         option_queries = []
-        for qi, (ctx, lex) in enumerate(zip(option_contexts, lexical_options)):
+        for qi, (ctx, lex) in enumerate(zip(option_contexts, lexical_options, strict=False)):
             q_proj = _linear(question_vectors[qi], w["option_question_projection.weight"])
             option_queries.append(
                 _linear(ctx, w["option_context_projection.weight"])
@@ -192,7 +192,7 @@ class JointSchemaHead:
         base_fields = _linear(question_vectors, w["question_projection.weight"])
         option_summaries = []
         scale = np.float32(1.0 / math.sqrt(self.width))
-        for field, opts in zip(base_fields, split_options):
+        for field, opts in zip(base_fields, split_options, strict=False):
             rw = _softmax((opts @ field) * scale, axis=0)
             option_summaries.append(np.sum(rw[:, None] * opts, axis=0))
 
@@ -211,7 +211,7 @@ class JointSchemaHead:
         gate = _sigmoid(np.float32(np.asarray(w["residual_gate"]).flat[0]))
 
         record_logits = []
-        for qi, (field, lex, routed) in enumerate(zip(fields, lexical_options, split_options)):
+        for qi, (field, lex, routed) in enumerate(zip(fields, lexical_options, split_options, strict=False)):
             anchor = _l2_normalize(question_vectors[qi] + global_vector, eps=1e-12)
             lexical_anchor = _l2_normalize(np.asarray(lex, dtype=np.float32), eps=1e-12)
             prior = prior_scale * (lexical_anchor @ anchor)
@@ -236,7 +236,7 @@ class JointSchemaHead:
         """Return {question_id: {option_id: probability}} for every question in record."""
         logits_list = self.forward(hidden_states, record, lexical_options)
         out = {}
-        for q, logits in zip(record.questions, logits_list):
+        for q, logits in zip(record.questions, logits_list, strict=False):
             probs = _softmax(logits, axis=0)
-            out[q.question_id] = {opt_id: float(p) for opt_id, p in zip(q.option_ids, probs)}
+            out[q.question_id] = {opt_id: float(p) for opt_id, p in zip(q.option_ids, probs, strict=False)}
         return out

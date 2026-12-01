@@ -94,7 +94,14 @@ def seven_bit_signs(aux):
     return signs(SEVEN[(aux[..., None] >> SHIFTS[7]) & 127])
 
 
-def iq2_xxs(b, grid=grid("IQ2XXS")):
+_IQ2XXS = grid("IQ2XXS")
+_IQ2XS = grid("IQ2XS")
+_IQ2S = grid("IQ2S")
+_IQ3XXS = grid("IQ3XXS")
+_IQ3S = grid("IQ3S")
+_IQ1S = grid("IQ1S")
+
+def iq2_xxs(b, grid=_IQ2XXS):
     """66 bytes: d, then 8 bytes for each 32 weights: four indices of 8 bits into the grid, each 8 weights, and a word
     whose low 28 bits are their signs (seven_bit_signs) and whose top four the group's scale s. A weight is
     d (s + 1/2) / 4 times the grid's value, with its sign."""
@@ -112,14 +119,14 @@ def halved(d, scales):
     return np.repeat(scale, 2, axis=1)[:, :, None]
 
 
-def iq2_xs(b, grid=grid("IQ2XS")):
+def iq2_xs(b, grid=_IQ2XS):
     """74 bytes: d, 32 words of 16 bits, scales[8]. A word is 8 weights: its low 9 bits the index into the grid, its
     high 7 their signs. The scales and the formula: halved() and iq2_xxs."""
     q = words(b[:, 2:66], 2)
     return halved(halves(b[:, :2]), b[:, 66:]) * grid[q & 511].astype(np.float32) * signs(SEVEN[q >> 9])
 
 
-def iq2_s(b, grid=grid("IQ2S")):
+def iq2_s(b, grid=_IQ2S):
     """82 bytes: d, qs[32], signs[32], qh[8], scales[8]. 8 weights are an index of 10 bits into the grid, its low 8 in
     qs and its high 2 in qh (a byte for each 32 weights: bits 2 l and 2 l + 1 for the l-th index), and a whole byte of
     signs. The scales and the formula: halved() and iq2_xxs."""
@@ -128,7 +135,7 @@ def iq2_s(b, grid=grid("IQ2S")):
     return halved(halves(b[:, :2]), b[:, 74:]) * grid[index].astype(np.float32) * signs(b[:, 34:66])
 
 
-def iq3_xxs(b, grid=grid("IQ3XXS")):
+def iq3_xxs(b, grid=_IQ3XXS):
     """98 bytes: d, qs[64], 8 words of 32 bits. A byte of qs is an index into the grid, 4 weights; a word is for 32
     weights, as iq2_xxs's: the signs of its four groups of 8 and the scale s. A weight is d (s + 1/2) / 2 times the
     grid's value, with its sign."""
@@ -138,7 +145,7 @@ def iq3_xxs(b, grid=grid("IQ3XXS")):
     return scale[:, :, None, None] * grid[b[:, 2:66]].reshape(n, 8, 4, 8).astype(np.float32) * seven_bit_signs(aux)
 
 
-def iq3_s(b, grid=grid("IQ3S")):
+def iq3_s(b, grid=_IQ3S):
     """110 bytes: d, qs[64], qh[8], signs[32], scales[4]. 4 weights are an index of 9 bits into the grid: a byte of
     qs, and above it bit k of the byte of qh of its 32 weights, for the k-th index of them. 8 weights have a byte of
     signs. A byte of scales is for 64 weights: its low four bits the scale s of the first 32, its high four of the
@@ -150,7 +157,7 @@ def iq3_s(b, grid=grid("IQ3S")):
     return scale[:, :, None, None] * grid[index].reshape(n, 8, 4, 8).astype(np.float32) * signs(b[:, 74:106].reshape(n, 8, 4))
 
 
-def iq1_s(b, grid=grid("IQ1S")):
+def iq1_s(b, grid=_IQ1S):
     """50 bytes: d, qs[32], 8 words of 16 bits (qh). 8 weights are an index of 11 bits into the grid of -1, 0 and 1:
     a byte of qs and, above it, three bits of the word of its 32 weights (bits 3 l to 3 l + 2 for the l-th index). The
     word's bits 12 to 14 are the scale s of the 32 and its top bit the sign of their shift: a weight is d (2 s + 1)
@@ -163,7 +170,7 @@ def iq1_s(b, grid=grid("IQ1S")):
     return scale[:, :, None, None] * (grid[index].astype(np.float32) + shift[:, :, None, None])
 
 
-def iq1_m(b, grid=grid("IQ1S")):
+def iq1_m(b, grid=_IQ1S):
     """56 bytes: qs[32], qh[16], 4 words of 16 bits (scales), and no d of its own: the float16 d is the top four bits
     of the four words, the first word's the lowest. 8 weights are an index of 11 bits into IQ1_S's grid: a byte of qs
     and the low three bits of their four bits of qh (a byte of qh is for 16 weights, its low half the first 8), whose

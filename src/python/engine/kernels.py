@@ -40,20 +40,20 @@ def load_kernels(path):
 
         lib = ctypes.CDLL(path)
         i32, p = ctypes.c_int32, ctypes.c_void_p
-        signatures = dict(mul_mat_vec_f32=[p, p, p, i32, i32, i32], quantize_x=[p, p, p, i32, i32], quantize6_x=[p, p, p, i32],
-                          ternary_x=[p, p, p, i32], binary_x=[p, p, p, i32],
-                          mul_mat_vec_q8=[p, p, p, p, p, i32, i32, i32], rms_norm=[p, p, p, i32, ctypes.c_float], rope=[p, p, p, i32, i32, i32],
-                          flash_attn=[p, p, p, p, p, i32, i32, i32, i32, i32, i32],
-                          flash_attn_f16=[p, p, p, p, p, i32, i32, i32, i32, i32, i32], to_f16=[p, p, i32], from_f16=[p, p, i32], finite_f16=[p, i32],
-                          swiglu=[p, p, p, i32], add=[p, p, i32],
-                          rotate=[p, p, p, i32, i32], unrotate=[p, p, p, i32, i32],
-                          add_columns=[p, p, p, i32, i32],
-                          norm=[p, p, p, p, i32], gelu=[p, p, p, i32], geglu=[p, p, p, i32], geglu_erf=[p, p, p, i32],
-                          reglu2=[p, p, p, i32],
-                          penalize=[p, p, i32, ctypes.c_float, ctypes.c_float],
-                          sample=[p, i32, ctypes.c_float, ctypes.c_float, ctypes.c_double, p, p, i32, ctypes.c_float],
-                          dry=[p, p, i32, p, ctypes.c_float, ctypes.c_float, i32, i32, p, p],
-                          affine_q8=[p, p, p, i32, i32, p, i32, ctypes.c_float, p, ctypes.c_float, p])
+        signatures = {"mul_mat_vec_f32": [p, p, p, i32, i32, i32], "quantize_x": [p, p, p, i32, i32], "quantize6_x": [p, p, p, i32],
+                          "ternary_x": [p, p, p, i32], "binary_x": [p, p, p, i32],
+                          "mul_mat_vec_q8": [p, p, p, p, p, i32, i32, i32], "rms_norm": [p, p, p, i32, ctypes.c_float], "rope": [p, p, p, i32, i32, i32],
+                          "flash_attn": [p, p, p, p, p, i32, i32, i32, i32, i32, i32],
+                          "flash_attn_f16": [p, p, p, p, p, i32, i32, i32, i32, i32, i32], "to_f16": [p, p, i32], "from_f16": [p, p, i32], "finite_f16": [p, i32],
+                          "swiglu": [p, p, p, i32], "add": [p, p, i32],
+                          "rotate": [p, p, p, i32, i32], "unrotate": [p, p, p, i32, i32],
+                          "add_columns": [p, p, p, i32, i32],
+                          "norm": [p, p, p, p, i32], "gelu": [p, p, p, i32], "geglu": [p, p, p, i32], "geglu_erf": [p, p, p, i32],
+                          "reglu2": [p, p, p, i32],
+                          "penalize": [p, p, i32, ctypes.c_float, ctypes.c_float],
+                          "sample": [p, i32, ctypes.c_float, ctypes.c_float, ctypes.c_double, p, p, i32, ctypes.c_float],
+                          "dry": [p, p, i32, p, ctypes.c_float, ctypes.c_float, i32, i32, p, p],
+                          "affine_q8": [p, p, p, i32, i32, p, i32, ctypes.c_float, p, ctypes.c_float, p]}
         kernels = {}
         for name, argtypes in signatures.items():
             kernels[name] = getattr(lib, name)

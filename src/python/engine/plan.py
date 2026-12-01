@@ -101,7 +101,7 @@ def layer_facts(dims, settings):
     wide, double = dims.layers(WIDE), dims.layers(DOUBLE)
     narrow, single = dims.layers(NARROW), dims.layers(SINGLE)
     kept = {per: dims.layers(per) for per in (NARROW_KEPT, WIDE_KEPT)}
-    attending, sources = dims.layers(ATTENDING), dict(zip(*dims.sharing.values())) if dims.sharing else {}
+    attending, sources = dims.layers(ATTENDING), dict(zip(*dims.sharing.values(), strict=False)) if dims.sharing else {}
     facts = []
     for layer, (state, place) in enumerate(dims.slots):
         here, head = not state and layer in local["layers"], dims.head_of(layer)
@@ -128,7 +128,7 @@ def plan_widths(dims):
     heads together), "kv" (k and v), "linear" (of a linear-attention layer: "mixed", what the convolution runs over;
     "keys", q or k; "read", v, which the output matrix reads; None where there are no such layers) and "rotated" (the
     widths of what the model's matrices read, each of which a rotated basis has its signs for, T237)."""
-    linear = dims.linear and dict(zip(("mixed", "keys", "read"), linear_widths(dims.linear)))
+    linear = dims.linear and dict(zip(("mixed", "keys", "read"), linear_widths(dims.linear), strict=False))
     # (T331: of the widest heads, where a model's layers differ in theirs)
     # (T331: of the widest heads and the widest FFN, where a model's layers differ in theirs)
     head, hidden = max(dims.head_size, dims.wide_head), 2 * dims.hidden_dim if dims.double else dims.hidden_dim
@@ -166,11 +166,11 @@ def forward_plan(dims, dtype, read, settings=None, **said):
     derived = {}
     if tables is not None:
         derived = {name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
-                   for name, table in zip(("freq_cis_real", "freq_cis_imag"), tables)}
+                   for name, table in zip(("freq_cis_real", "freq_cis_imag"), tables, strict=False)}
     if settings.local_tables is not None:
         # T261: the tables of the local layers, at every dtype (no file has them)
         derived.update({name: np.ascontiguousarray(table, dtype=np.float32).tobytes()
-                        for name, table in zip(("local_cis_real", "local_cis_imag"), settings.local_tables)})
+                        for name, table in zip(("local_cis_real", "local_cis_imag"), settings.local_tables, strict=False)})
     if rotated is not None:
         # T237: the signs of every width, with the transform's 1 / sqrt(block) in them (what the kernel multiplies by)
         scale = np.float32(1.0 / math.sqrt(rotated["block"]))

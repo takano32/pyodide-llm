@@ -100,7 +100,7 @@ def byte_chars():
             printable.append(byte)
             chars.append(256 + extra)
             extra += 1
-    return {byte: chr(char) for byte, char in zip(printable, chars)}
+    return {byte: chr(char) for byte, char in zip(printable, chars, strict=False)}
 
 
 BYTE_CHARS = byte_chars()
