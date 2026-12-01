@@ -54,6 +54,9 @@ on:
         description: "T334.5: a prompt to type instead of the page's own (tests/browser/e2e.ts's E2E_PROMPT)"
         required: false
 
+permissions:
+  contents: read
+
 jobs:
   models:
     name: ${{ inputs.browser }} on ${{ inputs.os }}

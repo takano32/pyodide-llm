@@ -13,6 +13,9 @@ on:
         description: 'the runners, as a JSON list'
         default: '["ubuntu-latest", "ubuntu-24.04-arm", "macos-latest"]'
 
+permissions:
+  contents: read
+
 jobs:
   threads:
     name: ${{ matrix.os }}

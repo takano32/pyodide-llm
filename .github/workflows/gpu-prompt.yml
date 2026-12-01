@@ -76,6 +76,9 @@ on:
 env:
   SUITE: ${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && 'full' || 'light' }}
 
+permissions:
+  contents: read
+
 jobs:
   gpu:
     name: ${{ matrix.os }} ${{ matrix.engine }}${{ matrix.part != '' && format(' {0}', matrix.part) || '' }}

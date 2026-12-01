@@ -24,6 +24,9 @@ on:
         description: 'the site to test (default: the deployed one)'
         required: false
 
+permissions:
+  contents: read
+
 jobs:
   slow:
     runs-on: ubuntu-latest

@@ -6,6 +6,9 @@ name: Drafts for speculative decoding
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   draft:
     name: ${{ matrix.small }} for ${{ matrix.large }} (${{ matrix.language }})

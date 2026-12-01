@@ -36,6 +36,9 @@ on:
         description: 'T242: a commit or branch to build (with tiny-lm alone) and serve from the runner in place of the site: a version before it goes out, or an old one'
         default: ''
 
+permissions:
+  contents: read
+
 jobs:
   # T242: the site of inputs.build, built once on Linux (the kernels and tiny-lm alone) and handed to every runner
   site:

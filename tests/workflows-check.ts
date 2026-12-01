@@ -158,4 +158,6 @@ const jobMinutes = Number(/^    timeout-minutes:\s*(\d+)/m.exec(deploy)?.[1]);
 assert.ok(testLimit > 0 && jobMinutes > 0 && testLimit < jobMinutes * 60, `the deploy's TEST_LIMIT (${testLimit} s) is not under its first job's timeout-minutes (${jobMinutes})`);
 const refused = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).flatMap((file) => shellProblems(file, fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(refused, [], `bash -n refuses:\n${refused.join("\n")}`);
+const missingPerms = fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).filter((file) => !/^permissions:/m.test(fs.readFileSync(new URL(file, directory), "utf8")));
+assert.deepEqual(missingPerms, [], `workflows missing top-level permissions: ${missingPerms.join(", ")}`);
 console.log(`ok (${fs.readdirSync(directory).filter((file) => file.endsWith(".yml")).length} workflows)`);
