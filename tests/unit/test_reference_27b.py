@@ -200,7 +200,7 @@ def test_the_converters_tiled_break_reads_another_checkpoint_of_a_hybrid_gguf(tm
     import filecmp
     import page_27b
     from test_gguf import unigram
-    shape = dict(dim=256, hidden_dim=256, n_heads=4, n_kv_heads=2, head_dim=64, key_heads=2, value_heads=4, key_dim=64, value_dim=64)
+    shape = {"dim": 256, "hidden_dim": 256, "n_heads": 4, "n_kv_heads": 2, "head_dim": 64, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 64}
     _, file, config = rotated_qwen35_gguf(tmp_path, shape)
     folder = tmp_path / "gguf"
     folder.mkdir()

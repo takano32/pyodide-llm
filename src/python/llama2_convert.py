@@ -11,39 +11,143 @@
 # give one out, import it here.) A name set here is not the one the parts read: to change what the converter does
 # (a test's PIECE), set it in the part that reads it.
 
-import json  # noqa: F401
-import math  # noqa: F401
-import re  # noqa: F401
-import struct  # noqa: F401
-import time  # noqa: F401
-import numpy as np  # noqa: F401
+import json
+import math
+import re
+import struct
+import time
+import numpy as np
 
 # the RoPE angles are the engine's, which computes them itself when a file leaves the tables out (int8)
-from llm import (DTYPES, EITHER, FORM, QUANTIZED, TERNARY_GROUP, convolution_form,  # noqa: F401
+from llm import (DTYPES, EITHER, FORM, QUANTIZED, TERNARY_GROUP, convolution_form,
                           dtype_of, form_of, linear_form, linear_widths, pack6, quantize, quantize6,
                           rope_frequencies, rope_magnitude, rotated_form, rotated_widths, sign_bits,
                           ternary)
-from convert.checkpoint import Writer, checkpoint_size  # noqa: F401
-from convert.template import (DAY, Unsupported, jinja_environment, one_turn, one_turn_template,  # noqa: F401
+from convert.checkpoint import Writer, checkpoint_size
+from convert.template import (DAY, Unsupported, jinja_environment, one_turn, one_turn_template,
                               rendered)
-from convert.readers import (GGUF_TENSORS, SOURCES, Source, base3, bfloat16, kernel_readers,  # noqa: F401
+from convert.readers import (GGUF_TENSORS, SOURCES, Source, base3, bfloat16, kernel_readers,
                              pq2_0, ptq1_0, q8_0, source_of)
-from convert.sources import Arrays, ROTATED, Safetensors, Shards, joined_shards  # noqa: F401
-from convert.families import FAMILIES, family_of  # noqa: F401
-from convert.families.family import Family  # noqa: F401
-from convert.families.qwen35 import QWEN35_TILED  # noqa: F401
-from convert.config import check_config, checkpoint_header, head_size, normalize, rotary_dim, yarn  # noqa: F401
-from convert.plan import checkpoint_form, conversion_plan, permute_heads, rope_table, transformed  # noqa: F401
-from convert.families.llama import has_bias, has_qk_norm  # noqa: F401
-from convert.stream import (PIECE, Kept, Stream, convert_weights, left_to_do, unsplit,  # noqa: F401
+from convert.sources import Arrays, ROTATED, Safetensors, Shards, joined_shards
+from convert.families import FAMILIES, family_of
+from convert.families.family import Family
+from convert.families.qwen35 import QWEN35_TILED
+from convert.config import check_config, checkpoint_header, head_size, normalize, rotary_dim, yarn
+from convert.plan import checkpoint_form, conversion_plan, permute_heads, rope_table, transformed
+from convert.families.llama import has_bias, has_qk_norm
+from convert.stream import (PIECE, Kept, Stream, convert_weights, left_to_do, unsplit,
                             untiled, unturned)
-from convert.gguf import (Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_rotated,  # noqa: F401
+from convert.gguf import (Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_rotated,
                           gguf_tokenizer, gguf_weights)
-from convert.tokenizer import (UNMATCHABLE, prefixed_texts, pretokenizer_name,  # noqa: F401
+from convert.tokenizer import (UNMATCHABLE, prefixed_texts, pretokenizer_name,
                                sentencepiece_charsmap, sentencepiece_options, sentencepiece_pieces,
                                sentencepiece_specials, tokenizer_bin, tokenizer_json_charsmap,
                                tokenizer_json_options, tokenizer_json_pieces)
-from convert.conversion import Conversion  # noqa: F401
-from convert.vocabulary import (VOCABULARIES, Vocabulary, described, gguf_vocabulary,  # noqa: F401
+from convert.conversion import Conversion
+from convert.vocabulary import (VOCABULARIES, Vocabulary, described, gguf_vocabulary,
                                 vocabulary_of)
-from convert.beginning import Beginning, beginning_and_stops, options_of, turn_head  # noqa: F401
+from convert.beginning import Beginning, beginning_and_stops, options_of, turn_head
+
+__all__ = [
+    "json",
+    "math",
+    "re",
+    "struct",
+    "time",
+    "np",
+    "DTYPES",
+    "EITHER",
+    "FORM",
+    "QUANTIZED",
+    "TERNARY_GROUP",
+    "convolution_form",
+    "dtype_of",
+    "form_of",
+    "linear_form",
+    "linear_widths",
+    "pack6",
+    "quantize",
+    "quantize6",
+    "rope_frequencies",
+    "rope_magnitude",
+    "rotated_form",
+    "rotated_widths",
+    "sign_bits",
+    "ternary",
+    "Writer",
+    "checkpoint_size",
+    "DAY",
+    "Unsupported",
+    "jinja_environment",
+    "one_turn",
+    "one_turn_template",
+    "rendered",
+    "GGUF_TENSORS",
+    "SOURCES",
+    "Source",
+    "base3",
+    "bfloat16",
+    "kernel_readers",
+    "pq2_0",
+    "ptq1_0",
+    "q8_0",
+    "source_of",
+    "Arrays",
+    "ROTATED",
+    "Safetensors",
+    "Shards",
+    "joined_shards",
+    "FAMILIES",
+    "family_of",
+    "Family",
+    "QWEN35_TILED",
+    "check_config",
+    "checkpoint_header",
+    "head_size",
+    "normalize",
+    "rotary_dim",
+    "yarn",
+    "checkpoint_form",
+    "conversion_plan",
+    "permute_heads",
+    "rope_table",
+    "transformed",
+    "has_bias",
+    "has_qk_norm",
+    "PIECE",
+    "Kept",
+    "Stream",
+    "convert_weights",
+    "left_to_do",
+    "unsplit",
+    "untiled",
+    "unturned",
+    "Incomplete",
+    "gguf_agrees",
+    "gguf_model",
+    "gguf_read",
+    "gguf_rotated",
+    "gguf_tokenizer",
+    "gguf_weights",
+    "UNMATCHABLE",
+    "prefixed_texts",
+    "pretokenizer_name",
+    "sentencepiece_charsmap",
+    "sentencepiece_options",
+    "sentencepiece_pieces",
+    "sentencepiece_specials",
+    "tokenizer_bin",
+    "tokenizer_json_charsmap",
+    "tokenizer_json_options",
+    "tokenizer_json_pieces",
+    "Conversion",
+    "VOCABULARIES",
+    "Vocabulary",
+    "described",
+    "gguf_vocabulary",
+    "vocabulary_of",
+    "Beginning",
+    "beginning_and_stops",
+    "options_of",
+    "turn_head",
+]

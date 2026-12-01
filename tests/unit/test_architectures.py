@@ -23,35 +23,35 @@ LINEAR = {"every": 2, "key_heads": 2, "value_heads": 4, "key_dim": 16, "value_di
 CONVOLUTION = {"layers": "ccac", "taps": 3}
 # the facts of every architecture, a second time: a record that is changed has to be changed here too
 FACTS = {
-    "llama": dict(rows="llama", stateful=None, rope=WHOLE, yarn_magnitude=True, layer_norm=False, gated_ffn=True,
-                  rotatable=True, unturned=True, activation=SILU, local=False, value_norm=False, wide=False),
-    "gpt2": dict(rows="gpt2", stateful=None, rope=None, yarn_magnitude=False, layer_norm=True, gated_ffn=False,
-                 rotatable=False, unturned=False, activation=GELU, local=False, value_norm=False, wide=False),
-    "neox": dict(rows="gpt2", stateful=None, rope=PARTLY, yarn_magnitude=False, layer_norm=True, gated_ffn=False,
-                 rotatable=False, unturned=False, activation=GELU, local=False, value_norm=False, wide=False),
-    "qwen35": dict(rows="qwen35", stateful="linear", rope=PARTLY, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                   rotatable=True, unturned=False, activation=SILU, local=False, value_norm=False, wide=False),
-    "lfm2": dict(rows="lfm2", stateful="convolution", rope=WHOLE, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                 rotatable=False, unturned=False, activation=SILU, local=False, value_norm=False, wide=False),
-    "gemma3": dict(rows="gemma3", stateful=None, rope=WHOLE, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                   rotatable=False, unturned=False, activation=GELU, local=True, value_norm=False, wide=False),
-    "gemma4": dict(rows="gemma4", stateful=None, rope=PROPORTIONAL, yarn_magnitude=False, layer_norm=False,
-                   gated_ffn=True, rotatable=False, unturned=False, activation=GELU, local=True, value_norm=True,
-                   wide=True),
-    "spark": dict(rows="spark", stateful=None, rope=PARTLY, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                  rotatable=False, unturned=False, activation=GELU_ERF, local=True, value_norm=False, wide=False),
-    "plamo3": dict(rows="gemma3", stateful=None, rope=WHOLE, yarn_magnitude=True, layer_norm=False, gated_ffn=True,
-                   rotatable=False, unturned=False, activation=SILU, local=True, value_norm=False, wide=False),
-    "gemma2": dict(rows="gemma2", stateful=None, rope=WHOLE, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                   rotatable=False, unturned=False, activation=GELU, local=True, value_norm=False, wide=False),
-    "bitnet": dict(rows="bitnet", stateful=None, rope=WHOLE, yarn_magnitude=True, layer_norm=False, gated_ffn=True,
-                   rotatable=True, unturned=True, activation=RELU2, local=False, value_norm=False, wide=False),
-    "phi3": dict(rows="llama", stateful=None, rope=PARTLY, yarn_magnitude=True, layer_norm=False, gated_ffn=True,
-                 rotatable=True, unturned=True, activation=SILU, local=False, value_norm=False, wide=False),
-    "stablelm": dict(rows="stablelm", stateful=None, rope=PARTLY, yarn_magnitude=False, layer_norm=True, gated_ffn=True,
-                     rotatable=False, unturned=False, activation=SILU, local=False, value_norm=False, wide=False),
-    "lfm3": dict(rows="lfm3", stateful="convolution", rope=PROPORTIONAL, yarn_magnitude=False, layer_norm=False, gated_ffn=True,
-                 rotatable=False, unturned=False, activation=SILU, local=True, value_norm=False, wide=False),
+    "llama": {"rows": "llama", "stateful": None, "rope": WHOLE, "yarn_magnitude": True, "layer_norm": False, "gated_ffn": True,
+                  "rotatable": True, "unturned": True, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "gpt2": {"rows": "gpt2", "stateful": None, "rope": None, "yarn_magnitude": False, "layer_norm": True, "gated_ffn": False,
+                 "rotatable": False, "unturned": False, "activation": GELU, "local": False, "value_norm": False, "wide": False},
+    "neox": {"rows": "gpt2", "stateful": None, "rope": PARTLY, "yarn_magnitude": False, "layer_norm": True, "gated_ffn": False,
+                 "rotatable": False, "unturned": False, "activation": GELU, "local": False, "value_norm": False, "wide": False},
+    "qwen35": {"rows": "qwen35", "stateful": "linear", "rope": PARTLY, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                   "rotatable": True, "unturned": False, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "lfm2": {"rows": "lfm2", "stateful": "convolution", "rope": WHOLE, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                 "rotatable": False, "unturned": False, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "gemma3": {"rows": "gemma3", "stateful": None, "rope": WHOLE, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                   "rotatable": False, "unturned": False, "activation": GELU, "local": True, "value_norm": False, "wide": False},
+    "gemma4": {"rows": "gemma4", "stateful": None, "rope": PROPORTIONAL, "yarn_magnitude": False, "layer_norm": False,
+                   "gated_ffn": True, "rotatable": False, "unturned": False, "activation": GELU, "local": True, "value_norm": True,
+                   "wide": True},
+    "spark": {"rows": "spark", "stateful": None, "rope": PARTLY, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                  "rotatable": False, "unturned": False, "activation": GELU_ERF, "local": True, "value_norm": False, "wide": False},
+    "plamo3": {"rows": "gemma3", "stateful": None, "rope": WHOLE, "yarn_magnitude": True, "layer_norm": False, "gated_ffn": True,
+                   "rotatable": False, "unturned": False, "activation": SILU, "local": True, "value_norm": False, "wide": False},
+    "gemma2": {"rows": "gemma2", "stateful": None, "rope": WHOLE, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                   "rotatable": False, "unturned": False, "activation": GELU, "local": True, "value_norm": False, "wide": False},
+    "bitnet": {"rows": "bitnet", "stateful": None, "rope": WHOLE, "yarn_magnitude": True, "layer_norm": False, "gated_ffn": True,
+                   "rotatable": True, "unturned": True, "activation": RELU2, "local": False, "value_norm": False, "wide": False},
+    "phi3": {"rows": "llama", "stateful": None, "rope": PARTLY, "yarn_magnitude": True, "layer_norm": False, "gated_ffn": True,
+                 "rotatable": True, "unturned": True, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "stablelm": {"rows": "stablelm", "stateful": None, "rope": PARTLY, "yarn_magnitude": False, "layer_norm": True, "gated_ffn": True,
+                     "rotatable": False, "unturned": False, "activation": SILU, "local": False, "value_norm": False, "wide": False},
+    "lfm3": {"rows": "lfm3", "stateful": "convolution", "rope": PROPORTIONAL, "yarn_magnitude": False, "layer_norm": False, "gated_ffn": True,
+                 "rotatable": False, "unturned": False, "activation": SILU, "local": True, "value_norm": False, "wide": False},
 }
 # (a header and the form each architecture needs to be laid out)
 HEADER = [64, 128, 4, 4, 2, 320, 48]
@@ -276,7 +276,7 @@ def test_the_tables_the_engine_makes_are_what_the_facts_of_rope_say(arch):
     assert rope_tables(arch, 48, 16, 16, "float32") is None  # the file has them, and the options say no scaling
     cos, sin = make("int8")
     # (T454: where the options say one, a float32 file's tables are the options' too, those of every other dtype)
-    assert all(np.array_equal(a, b) for a, b in zip(make("float32"), (cos, sin)))
+    assert all(np.array_equal(a, b) for a, b in zip(make("float32"), (cos, sin), strict=False))
     magnitude = 1.5 if FACTS[arch]["yarn_magnitude"] else 1.0
     if FACTS[arch]["rope"] == PARTLY:
         # (T258: a Phi-3's tables carry the magnitude as a Llama's do, the others' none)

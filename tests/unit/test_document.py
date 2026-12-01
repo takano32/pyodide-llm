@@ -78,11 +78,11 @@ def test_then_at_lines_then_at_clauses_then_at_characters():
 def test_the_pieces_put_together_are_counted_again_near_the_limit():
     """a count is not the sum of its pieces' (a token may join two, or cross the empty line): near the limit the whole
     is counted, and what fits as a whole is one chunk, where the sum would have cut it"""
-    words = lambda said: len(said.split(" "))  # noqa: E731 (the empty line joins the word before it to the one after)
+    words = lambda said: len(said.split(" "))
     assert words("aa bb") + words("\n\n") + words("cc dd") == 5 > words("aa bb\n\ncc dd") == 3
     assert split("aa bb\n\ncc dd", 4, words) == ("", [("aa bb\n\ncc dd", "")])
     # and the whole counted over the limit is cut where the sum would have let it through
-    over = lambda said: len(said) + (4 if said[0] != "\n" and said[-1] != "\n" and "\n" in said else 0)  # noqa: E731
+    over = lambda said: len(said) + (4 if said[0] != "\n" and said[-1] != "\n" and "\n" in said else 0)
     one, two = "x" * 7, "y" * 7
     assert over(one) + over("\n\n") + over(two) == 16 < over(one + "\n\n" + two) == 20
     assert split(one + "\n\n" + two, 16, over) == ("", [(one, "\n\n"), (two, "")])
@@ -162,8 +162,8 @@ def test_the_chunks_are_translated_in_order_with_the_latest_as_their_history(mad
     back as far as the budget goes; the whitespace around them written as it is; a translation that ran out of room
     (no stop token) that no finer way cuts is written, cut (T667) and not history"""
     tokenizer, _ = made
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
-    cost = lambda chunk, said: count(chunk) + count(said) + HISTORY_PAIR  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
+    cost = lambda chunk, said: count(chunk) + count(said) + HISTORY_PAIR
     history_tokens = max(cost("aaaa", "AA"), cost("bbbb", "B"))
     assert history_tokens < cost("aaaa", "AA") + cost("bbbb", "B")  # (one pair fits, not two)
     text = "  aaaa\n\nbbbb\n\ncccc\n\ndddd\n"
@@ -175,7 +175,7 @@ def test_the_chunks_are_translated_in_order_with_the_latest_as_their_history(mad
     assert [repr(piece) for piece in pieces if not isinstance(piece, str)] == [repr(Cut(2, LONG, "cccc"))]
     assert told == [(0, 4, "aaaa"), (1, 4, "bbbb"), (2, 4, "cccc"), (3, 4, "dddd")]
     histories = [[], [("aaaa", "AA")], [("bbbb", "B")], [("bbbb", "B")]]  # (C ran out of room)
-    for (request, steps, echo, settings), chunk, history in zip(model.asked, ["aaaa", "bbbb", "cccc", "dddd"], histories):
+    for (request, steps, echo, settings), chunk, history in zip(model.asked, ["aaaa", "bbbb", "cccc", "dddd"], histories, strict=False):
         assert request == pfml_tokens(tokenizer, chunk, "ja", source="en", history=history)
         assert steps == len(request) + 1 + LONGER * count(chunk) + MORE
         assert (echo, settings) == (False, {"temperature": 0.0})
@@ -211,7 +211,7 @@ def test_a_translation_that_runs_away_is_translated_again_finer_and_cut_last(mad
     runs away again a sentence at a time, and a sentence that still runs away cut after its loop's first time and
     marked; what ran away is never history, and the pieces after it go on with what did not"""
     tokenizer, _ = made
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
     text = "Aa. Bb.\n\nCc. Dd."
     monkeypatch.setattr(document, "RETRY_TOKENS", count("Aa. Bb."))  # (a paragraph a piece)
     model = Translator(tokenizer, [
@@ -228,7 +228,7 @@ def test_a_translation_that_runs_away_is_translated_again_finer_and_cut_last(mad
     assert applied(pieces, "[CUT]") == "z[CUT] B\n\nCD"
     sources = [text, "Aa. Bb.", "Aa.", "Bb.", "Cc. Dd."]
     histories = [[], [], [], [], [("Bb.", "B")]]  # (the sentence that was cut is no history)
-    for (request, steps, echo, settings), source, history in zip(model.asked, sources, histories, strict=True):
+    for (request, steps, _echo, _settings), source, history in zip(model.asked, sources, histories, strict=True):
         assert request == pfml_tokens(tokenizer, source, "ja", source="en", history=history)
         assert steps == len(request) + 1 + LONGER * count(source) + MORE
     assert (model.stats["chunks"], model.stats["retries"], model.stats["cut"]) == (1, 3, 1)
@@ -249,7 +249,7 @@ def test_a_translation_far_too_short_runs_away(made, monkeypatch):
     """a translation of less than a quarter of a text of SHORT_SOURCE tokens or more stopped far too short: tanakh's
     200, made 8 here"""
     tokenizer, _ = made
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
     monkeypatch.setattr(document, "SHORT_SOURCE", 8)
     source = "aaaa bbbb cccc dddd eeee"
     assert count(source) >= 8
@@ -271,7 +271,7 @@ def test_the_penalized_settings_are_one_more_try_before_the_cut(made):
     """the last try (T668's DRY) with its settings over the document's: what does not run away is the translation and
     history; what still loops is cut after its first time"""
     tokenizer, _ = made
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
     model = Translator(tokenizer, [(["xxxx"], 2), (["A"], True), (["B"], True)])
     pieces = list(translate_document(model, "Aa.\n\nBb.", "ja", chunk_tokens=max(count("Aa."), count("Bb.")),
                                      penalized={"dry": 0.8}, temperature=0.0))
@@ -326,7 +326,7 @@ def test_the_page_is_told_the_chunks_what_is_taken_back_and_the_cuts(made):
     the texts as they are, a Withdrawn's code points and a Cut's reason as tuples (a character past U+FFFF is one)"""
     tokenizer, _ = made
     model = Translator(tokenizer, [(["𠮷x"], 2), (["yy"], 1), (["B"], True)])
-    count = lambda said: len(tokenizer.encode(said, literal=True))  # noqa: E731
+    count = lambda said: len(tokenizer.encode(said, literal=True))
     pieces = list(page_translation(model, "Aa.\n\nBb.", "ja", chunk_tokens=max(count("Aa."), count("Bb."))))
     # (the separator after a chunk is written before the next chunk begins)
     assert pieces == [(CHUNK, 0, 2), "𠮷x", (WITHDRAWN, 2), "yy", (WITHDRAWN, 1), (CUT, LOOP), "\n\n", (CHUNK, 1, 2), "B"]

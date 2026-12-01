@@ -54,7 +54,7 @@ class Model:
         conversion = self.conversion(blocks, dtype, **more)
         cuts = sorted({self.base, len(self.file), *(cuts or range(self.base, len(self.file), 4096))})
         done = 0.0
-        for begin, end in zip(cuts, cuts[1:]):
+        for begin, end in zip(cuts, cuts[1:], strict=False):
             now = conversion.feed(self.file[begin:end])
             assert done <= now <= 1.0
             done = now
@@ -192,7 +192,7 @@ def test_its_logits_are_the_widened_conversions_but_for_the_order_of_one_matrixs
     assert np.isfinite(ours).all() and np.ptp(ours) > 1
     apart = float(np.abs(ours - theirs).max())
     assert apart < 2e-3, apart  # (measured: 2.8e-4, of logits up to 12)
-    assert all(row.argmax() == other.argmax() for row, other in zip(ours, theirs))
+    assert all(row.argmax() == other.argmax() for row, other in zip(ours, theirs, strict=False))
     same = saluki.read(saluki.wide)
     same.wout, same.tiled = kept.wout, True
     assert np.array_equal(logits(same).view(np.uint32), ours.view(np.uint32))
@@ -374,7 +374,7 @@ def test_a_granites_q_which_the_conversion_scales_is_widened_and_the_rest_kept()
     (T253), which no bytes can do, so q is widened and every other matrix stays as its blocks. The logits are the
     widened conversion's, to the bit."""
     from test_granite import granite_gguf
-    config = dict(dim=256, hidden_dim=512, n_heads=4, vocab_size=40, n_layers=2)
+    config = {"dim": 256, "hidden_dim": 512, "n_heads": 4, "vocab_size": 40, "n_layers": 2}
     settings, published, file, _ = granite_gguf(config=config, matrices=blocks_of("IQ2_XS", scale=0x1400))
     vocabulary = unigram(settings["vocab_size"])
     header, base = llama2_convert.gguf_weights(file, json.dumps(published))
@@ -448,19 +448,19 @@ def test_a_neoxs_matrices_are_kept_and_its_q_k_and_v_moved_as_bytes(rotary_pct, 
 
 # ---- the parts
 CASES = {
-    "a Llama's q, turned in the file and turned by the plan": (dict(turned=4), ("permute", 4), 8),
-    "a Qwen3's q, as Hugging Face has it": (dict(), ("permute", 4), 8),
-    "a Qwen3.5's q beside its gate, part of a head turning": (dict(), ("heads", 2, 0, 2, 4), 8),
-    "its gate": (dict(), ("heads", 2, 1, 2, 0), 8),
-    "its k": (dict(), ("heads", 1, 0, 2, 6), 16),
-    "a GPT-NeoX's k, q k and v split in the file": (dict(split=2), ("heads", 3, 1, 2, 4), 8, 48),
-    "value heads tiled along the rows, q and k before them": (dict(tiled=[8, 2, 3, 4, 0]), None, 8),
-    "value heads tiled along the rows": (dict(tiled=[0, 4, 2, 4, 0]), None, 8),
-    "value heads tiled along the columns": (dict(tiled=[0, 4, 2, 4, 1]), None, 8),
-    "nothing": (dict(), None, 8),
-    "a GPT-2's c_proj, transposed in the file and by the plan": (dict(transposed=True), ("transpose",), 8),
-    "a GPT-2's k, a part of c_attn": (dict(transposed=True), ("part", 1, 3), 8, 48),
-    "a PLaMo 3's k, a run of the rows of its qkv_proj, turned by the plan": (dict(), (("rows", 32, 40, 48), ("permute", 1)), 8, 48),
+    "a Llama's q, turned in the file and turned by the plan": ({"turned": 4}, ("permute", 4), 8),
+    "a Qwen3's q, as Hugging Face has it": ({}, ("permute", 4), 8),
+    "a Qwen3.5's q beside its gate, part of a head turning": ({}, ("heads", 2, 0, 2, 4), 8),
+    "its gate": ({}, ("heads", 2, 1, 2, 0), 8),
+    "its k": ({}, ("heads", 1, 0, 2, 6), 16),
+    "a GPT-NeoX's k, q k and v split in the file": ({"split": 2}, ("heads", 3, 1, 2, 4), 8, 48),
+    "value heads tiled along the rows, q and k before them": ({"tiled": [8, 2, 3, 4, 0]}, None, 8),
+    "value heads tiled along the rows": ({"tiled": [0, 4, 2, 4, 0]}, None, 8),
+    "value heads tiled along the columns": ({"tiled": [0, 4, 2, 4, 1]}, None, 8),
+    "nothing": ({}, None, 8),
+    "a GPT-2's c_proj, transposed in the file and by the plan": ({"transposed": True}, ("transpose",), 8),
+    "a GPT-2's k, a part of c_attn": ({"transposed": True}, ("part", 1, 3), 8, 48),
+    "a PLaMo 3's k, a run of the rows of its qkv_proj, turned by the plan": ({}, (("rows", 32, 40, 48), ("permute", 1)), 8, 48),
 }
 
 

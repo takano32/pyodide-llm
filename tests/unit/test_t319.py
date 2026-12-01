@@ -130,7 +130,7 @@ def _ref_forward(weights, cfg, hidden, record, lex_opts):
     qv = np.stack([sh[q.question_span[0]:q.question_span[1]].mean(axis=0) for q in record.questions])
     tids = [q.question_type for q in record.questions]
     o_queries, o_counts = [], []
-    for qi, (q, lex) in enumerate(zip(record.questions, lex_opts)):
+    for qi, (q, lex) in enumerate(zip(record.questions, lex_opts, strict=False)):
         ctx = np.stack([sh[s:e].mean(axis=0) for s, e in q.option_spans])
         o_queries.append(
             ctx @ w["option_context_projection.weight"].T
@@ -150,7 +150,7 @@ def _ref_forward(weights, cfg, hidden, record, lex_opts):
     splits = np.split(routed, np.cumsum(o_counts[:-1]), axis=0)
     base_f = qv @ w["question_projection.weight"].T
     sums = []
-    for f, opts in zip(base_f, splits):
+    for f, opts in zip(base_f, splits, strict=False):
         sc = (opts @ f) / math.sqrt(W)
         sc = np.exp(sc - sc.max())
         sc /= sc.sum()
@@ -172,7 +172,7 @@ def _ref_forward(weights, cfg, hidden, record, lex_opts):
     js = math.exp(min(float(w["joint_logit_scale"]), math.log(100.0)))
     gate = 1.0 / (1.0 + math.exp(-float(w["residual_gate"])))
     out = []
-    for qi, (f, lex, r) in enumerate(zip(fields, lex_opts, splits)):
+    for qi, (f, lex, r) in enumerate(zip(fields, lex_opts, splits, strict=False)):
         a = qv[qi] + gv
         a = a / max(np.linalg.norm(a), 1e-12)
         la = lex.astype(np.float64)
@@ -213,14 +213,14 @@ def test_joint_schema_head_matches_f64_reference_and_bf16_loader():
     got = head.forward(hidden, enc, lex_opts)
     want = _ref_forward(weights, cfg, hidden, enc, lex_opts)
     assert len(got) == 2
-    for g, w_ref in zip(got, want):
+    for g, w_ref in zip(got, want, strict=False):
         assert np.allclose(g, w_ref, atol=1e-4, rtol=1e-4)
 
     # BF16 safetensors round-trip
     bf16_blob = _pack_bf16_safetensors(weights)
     head_bf16 = JointSchemaHead.from_safetensors(bf16_blob, cfg)
     got_bf16 = head_bf16.forward(hidden, enc, lex_opts)
-    for g, w_ref in zip(got_bf16, want):
+    for g, w_ref in zip(got_bf16, want, strict=False):
         assert np.allclose(g, w_ref, atol=2e-2, rtol=2e-2)
 
     probs = head.probabilities(hidden, enc, lex_opts)

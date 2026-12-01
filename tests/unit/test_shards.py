@@ -31,9 +31,9 @@ def fed(files, published, dtype, chunk, **more):
         headers.append(file[8:8 + size].decode())
         bases.append(8 + size)
     header, lengths = joined_shards(headers)
-    assert lengths == [len(file) - base for file, base in zip(files, bases)]
+    assert lengths == [len(file) - base for file, base in zip(files, bases, strict=False)]
     stream = llama2_convert.Stream(json.loads(header), 0, published, dtype, 1 << 20, **more)
-    for file, base, length in zip(files, bases, lengths):
+    for file, base, length in zip(files, bases, lengths, strict=False):
         data = file[base:base + length]
         for start in range(0, len(data), chunk):
             stream.feed(data[start:start + chunk])

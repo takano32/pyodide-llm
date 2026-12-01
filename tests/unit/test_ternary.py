@@ -39,7 +39,7 @@ def ptq1_0_blocks(values):
     with np.errstate(divide="ignore", invalid="ignore"):
         digits = np.where(d[:, None] > 0, np.rint(groups / d.astype(np.float32)[:, None]), 0).astype(np.int64) + 1
     out = bytearray()
-    for block, scale in zip(digits, d):
+    for block, scale in zip(digits, d, strict=False):
         byte = lambda five: -(-(sum(int(digit) * 3 ** (4 - place) for place, digit in enumerate(five)) * 256) // 243)
         out += bytes(byte([block[16 * n + m] for n in range(5)]) for m in range(16))
         out += bytes(byte([block[80 + 8 * n + m] for n in range(5)]) for m in range(8))
@@ -56,7 +56,7 @@ def q1_0_blocks(values):
     groups = values.reshape(-1, 128).astype(np.float32)
     d = (np.abs(groups).sum(axis=1) / np.float32(128)).astype(np.float16)
     out = bytearray()
-    for block, scale in zip(groups, d):
+    for block, scale in zip(groups, d, strict=False):
         out += scale.tobytes()
         out += bytes(sum(1 << bit for bit in range(8) if block[8 * byte + bit] >= 0) for byte in range(16))
     signs = np.where(groups >= 0, np.float32(1), np.float32(-1))

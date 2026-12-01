@@ -29,7 +29,7 @@ def test_moe_layer_matches_dense_reference_and_evicts_lru() -> None:
     store = OnDemandExpertStore(lambda i: experts[i], max_resident=6)
     moe = MoELayer(router_w, store, top_k=top_k, norm_topk_prob=True, shared_expert=shared, shared_gate_weight=shared_gate)
 
-    for step in range(5):
+    for _step in range(5):
         x = rng.normal(0.0, 1.0, (dim,)).astype(np.float32)
         got = moe(x)
 
@@ -38,7 +38,7 @@ def test_moe_layer_matches_dense_reference_and_evicts_lru() -> None:
         assert idx.shape == (top_k,)
         assert abs(float(np.sum(weights)) - 1.0) < 1e-5
         ref = np.zeros(dim, dtype=np.float32)
-        for e, w in zip(idx, weights):
+        for e, w in zip(idx, weights, strict=False):
             ex = experts[int(e)]
             ref += w * (ex.w2 @ (silu(ex.w1 @ x) * (ex.w3 @ x)))
         g = 1.0 / (1.0 + np.exp(-float(np.dot(shared_gate, x))))

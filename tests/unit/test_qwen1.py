@@ -136,9 +136,7 @@ def test_qwen1_forward_matches_reference():
 
 def test_qwen_tiktoken_reader_and_bpe_roundtrip():
     # Build a valid minimal tiktoken vocabulary covering all 256 bytes + a few merged tokens
-    lines = []
-    for b in range(256):
-        lines.append(f"{base64.b64encode(bytes([b])).decode('ascii')} {b}")
+    lines = [f"{base64.b64encode(bytes([b])).decode('ascii')} {b}" for b in range(256)]
     merges = [b"he", b"ll", b"hel", b"hell", b"hello", b" w", b" wo", b" wor", b" worl", b" world"]
     for i, m in enumerate(merges, start=256):
         lines.append(f"{base64.b64encode(m).decode('ascii')} {i}")

@@ -30,16 +30,16 @@ from convert.families.local import local
 # more than the window (4), and a token that comes again
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4, 40, 41, 42]
 MODELS = {
-    "small": dict(),
-    "its classifier the embedding": dict(shared=True),
-    "a classifier padded to 16 rows": dict(vocab_size=312, padded=True),
-    "every layer attends all": dict(pattern=1),
-    "every layer is local": dict(layers=3, pattern=8, window=3),
-    "a window of one": dict(window=1),
-    "a window past the text": dict(window=40),
-    "keys for every head": dict(n_kv_heads=4),
-    "no yarn": dict(factor=1.0),
-    "another epsilon, other bases": dict(eps=1e-5, theta=20000.0, local_theta=1000.0),
+    "small": {},
+    "its classifier the embedding": {"shared": True},
+    "a classifier padded to 16 rows": {"vocab_size": 312, "padded": True},
+    "every layer attends all": {"pattern": 1},
+    "every layer is local": {"layers": 3, "pattern": 8, "window": 3},
+    "a window of one": {"window": 1},
+    "a window past the text": {"window": 40},
+    "keys for every head": {"n_kv_heads": 4},
+    "no yarn": {"factor": 1.0},
+    "another epsilon, other bases": {"eps": 1e-5, "theta": 20000.0, "local_theta": 1000.0},
 }
 
 
@@ -96,7 +96,7 @@ def naive_plamo3_logits(tensors, config, tokens):
                 scores = np.array([queries[pos][h] @ ks[t][kv] / math.sqrt(size) for t in seen])
                 scores = np.exp(scores - scores.max())
                 scores /= scores.sum()
-                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen))
+                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen, strict=False))
             x[pos] = x[pos] + norm(wide[a + "o_proj.weight"] @ attended.reshape(-1), wide[p + "post_mixer_norm.weight"], 1.0 / 5)
             v = norm(x[pos], wide[p + "pre_mlp_norm.weight"], 1.0)
             h = wide[p + "mlp.gate_up_proj.weight"] @ v
@@ -461,7 +461,7 @@ def test_its_blocks_are_kept_q_k_and_v_and_the_gate_and_the_up_cut_as_bytes():
 
 
 # ---- T684: a GGUF of another model than its vocabulary's config.json says, opened by what the list sets over it
-BASE_SIZES = dict(seq_len=16)
+BASE_SIZES = {"seq_len": 16}
 
 
 def overridden_conversion(overrides):

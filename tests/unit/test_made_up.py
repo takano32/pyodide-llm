@@ -96,9 +96,11 @@ def test_a_layout_nobody_has_written_a_maker_for_is_made(dtype, monkeypatch):
     for header, form in ((GROUPED, {"arch": "rnn", "recurrent": {"layers": "rara", "width": 96}}), (FILLED, {"arch": "rms gpt2"})):
         rows, given = tensor_rows(header, form), {}
 
-        def tensor(row, values=drawn(seed=5)):
-            given[row.name] = values(row)
-            return given[row.name]
+        base_values = drawn(seed=5)
+
+        def tensor(row, values=base_values, _given=given):
+            _given[row.name] = values(row)
+            return _given[row.name]
 
         data = checkpoint(header, form, dtype, tensor=tensor)
         assert len(data) == file_size(rows, dtype) and checkpoint_dtype(header, len(data), form) == dtype
@@ -113,7 +115,9 @@ def test_a_float32_file_is_read_back_by_the_same_rows():
     header, form, _ = MODELS["qwen35"]
     given = {}
 
-    def tensor(row, values=uniform(4)):
+    base_values = uniform(4)
+
+    def tensor(row, values=base_values):
         given[row.name] = values(row).astype(np.float32)
         return given[row.name]
 

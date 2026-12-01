@@ -18,10 +18,10 @@ from llm import Llama
 
 # the published 3B's kind (grouped queries, the classifier shared), a list that is no interval, and a classifier of
 # its own with the first layer left alone
-MODELS = [(dict(n_layers=8, n_kv_heads=2), dict(no_rope_layer_interval=4, no_rope_layers=[1, 1, 1, 0, 1, 1, 1, 0]), [3, 7]),
-          (dict(n_layers=5, n_kv_heads=2), dict(no_rope_layers=[1, 0, 0, 1, 0]), [1, 2, 4]),
-          (dict(n_layers=4, shared=False), dict(no_rope_layer_interval=2), [1, 3]),
-          (dict(n_layers=3, n_kv_heads=1, shared=False), dict(no_rope_layers=[0, 1, 1]), [0])]
+MODELS = [({"n_layers": 8, "n_kv_heads": 2}, {"no_rope_layer_interval": 4, "no_rope_layers": [1, 1, 1, 0, 1, 1, 1, 0]}, [3, 7]),
+          ({"n_layers": 5, "n_kv_heads": 2}, {"no_rope_layers": [1, 0, 0, 1, 0]}, [1, 2, 4]),
+          ({"n_layers": 4, "shared": False}, {"no_rope_layer_interval": 2}, [1, 3]),
+          ({"n_layers": 3, "n_kv_heads": 1, "shared": False}, {"no_rope_layers": [0, 1, 1]}, [0])]
 TOKENS = [1, 5, 7, 9, 5, 11, 7, 3]
 
 
@@ -73,7 +73,7 @@ def test_the_file_is_the_llamas_and_only_the_options_know(dtype):
 
 
 def test_the_layers_are_the_lists_zeros_or_every_interval_th():
-    layers = dict(num_hidden_layers=12)
+    layers = {"num_hidden_layers": 12}
     unturned_layers = lambda config: family_of(config).options(config).get("unturned", [])
     assert unturned_layers({"model_type": "smollm3", **layers}) == [3, 7, 11]  # transformers' default interval, 4
     assert unturned_layers({"model_type": "smollm3", "no_rope_layer_interval": 5, **layers}) == [4, 9]
@@ -90,12 +90,12 @@ def test_a_smollm3_that_turns_every_layer_has_a_llamas_options():
 
 
 @pytest.mark.parametrize("change, reason", [
-    (dict(no_rope_layers=[1, 0, 1]), "does not name every layer"),
-    (dict(no_rope_layers="1101"), "does not name every layer"),
-    (dict(no_rope_layers=None, no_rope_layer_interval=0), "no usable no_rope_layer_interval"),
-    (dict(no_rope_layers=None, no_rope_layer_interval="4"), "no usable no_rope_layer_interval"),
-    (dict(use_sliding_window=True), "sliding window"),
-    (dict(mlp_bias=True), "biases"),
+    ({"no_rope_layers": [1, 0, 1]}, "does not name every layer"),
+    ({"no_rope_layers": "1101"}, "does not name every layer"),
+    ({"no_rope_layers": None, "no_rope_layer_interval": 0}, "no usable no_rope_layer_interval"),
+    ({"no_rope_layers": None, "no_rope_layer_interval": "4"}, "no usable no_rope_layer_interval"),
+    ({"use_sliding_window": True}, "sliding window"),
+    ({"mlp_bias": True}, "biases"),
 ])
 def test_what_the_engine_cannot_read_of_a_smollm3_is_refused(change, reason):
     settings, weights = synthetic_weights(n_layers=4)
@@ -124,7 +124,7 @@ def test_the_plan_forward_js_gets_names_the_layers_and_a_llamas_names_none():
     """T255 review: forward.js (and through it the GPU) learns the layers from the plan Python hands over; a plan without
     them is a Llama's, which turns every layer: no error, worse text. Only forward-check (CI's full set) saw it before."""
     settings, weights = synthetic_weights(n_layers=8)
-    for said, want in ((dict(no_rope_layer_interval=4), [3, 7]), (dict(no_rope_layers=[1] * 8), [])):
+    for said, want in (({"no_rope_layer_interval": 4}, [3, 7]), ({"no_rope_layers": [1] * 8}, [])):
         tensors, published = smollm3(settings, weights, **said)
         made = conversion(tensors, published)
         outside = Outside(bytes(made.checkpoint))
@@ -136,7 +136,7 @@ def test_the_plan_forward_js_gets_names_the_layers_and_a_llamas_names_none():
 # layer alone whatever the file says (it says nothing)
 def smollm3_gguf(n_layers=8, said=None, **keys):
     settings, weights = synthetic_weights(n_layers=n_layers, n_kv_heads=2)
-    tensors, published = smollm3(settings, weights, **(dict(no_rope_layer_interval=4) if said is None else said))
+    tensors, published = smollm3(settings, weights, **({"no_rope_layer_interval": 4} if said is None else said))
     published["rms_norm_eps"] = 1e-5
     file, same = gguf_file(tensors, published, settings["vocab_size"], "smollm3",
                            more=[("smollm3.attention.layer_norm_rms_epsilon", 6, 1e-5)], **keys)
@@ -160,8 +160,8 @@ def test_a_smollm3_gguf_alone_leaves_every_fourth_layer_alone():
     assert bytes(got.checkpoint) == bytes(conversion(same, published, "int8").checkpoint)
 
 
-@pytest.mark.parametrize("said", [dict(no_rope_layers=[1, 1, 0, 1, 1, 1, 1, 0]), dict(no_rope_layer_interval=2),
-                                  dict(no_rope_layers=[1] * 8)])
+@pytest.mark.parametrize("said", [{"no_rope_layers": [1, 1, 0, 1, 1, 1, 1, 0]}, {"no_rope_layer_interval": 2},
+                                  {"no_rope_layers": [1] * 8}])
 def test_a_smollm3_gguf_of_an_original_with_other_layers_is_refused(said):
     """llama.cpp would run such a GGUF with every fourth layer left alone, which is not the model config.json describes."""
     settings, published, file, same = smollm3_gguf(said=said)

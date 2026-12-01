@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import format_check  # noqa: E402
+import format_check
 
 IM_START, USER, NEWLINE, ENDOFTEXT = 151644, 872, 198, 151643
 

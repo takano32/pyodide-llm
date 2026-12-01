@@ -38,12 +38,12 @@ def stablelm_model(rotary_pct=0.25, qkv_bias=False, parallel=False, seed=0):
         tensors[p + "mlp.gate_proj.weight"] = normal(HIDDEN, DIM)
         tensors[p + "mlp.up_proj.weight"] = normal(HIDDEN, DIM)
         tensors[p + "mlp.down_proj.weight"] = normal(DIM, HIDDEN)
-    config = dict(
-        model_type="stablelm", hidden_size=DIM, num_attention_heads=HEADS, num_key_value_heads=KV_HEADS,
-        num_hidden_layers=LAYERS, intermediate_size=HIDDEN, max_position_embeddings=POSITIONS, vocab_size=VOCAB,
-        partial_rotary_factor=rotary_pct, rope_theta=10000.0, layer_norm_eps=1e-5,
-        use_parallel_residual=parallel, hidden_act="silu", tie_word_embeddings=False,
-    )
+    config = {
+        "model_type": "stablelm", "hidden_size": DIM, "num_attention_heads": HEADS, "num_key_value_heads": KV_HEADS,
+        "num_hidden_layers": LAYERS, "intermediate_size": HIDDEN, "max_position_embeddings": POSITIONS, "vocab_size": VOCAB,
+        "partial_rotary_factor": rotary_pct, "rope_theta": 10000.0, "layer_norm_eps": 1e-5,
+        "use_parallel_residual": parallel, "hidden_act": "silu", "tie_word_embeddings": False,
+    }
     return tensors, config
 
 

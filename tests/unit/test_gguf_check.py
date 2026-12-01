@@ -162,7 +162,7 @@ def llama_cpp_q8_0(values):
     groups = values.reshape(-1, 32).astype(np.float32)
     d = np.abs(groups).max(axis=1) / 127
     q = np.array([[math.floor(abs(x) / di + 0.5) * math.copysign(1, x) if di else 0 for x in g]
-                  for g, di in zip(groups, d)])
+                  for g, di in zip(groups, d, strict=False)])
     return (q * d.astype(np.float16).astype(np.float32)[:, None]).reshape(values.shape).astype(np.float32)
 
 
@@ -330,9 +330,9 @@ def test_a_gpt2_or_neox_gguf_of_other_weights_does_not(tmp_path, capsys, monkeyp
 
 @pytest.mark.parametrize("block", [gguf_check.BLOCK, 256])
 @pytest.mark.parametrize("model, order, unread", [
-    ("neox", dict(split=False), ".attn_qkv."),
-    ("neox-serial", dict(split=False), ".attn_qkv."),
-    ("gpt2", dict(transposed=False), ".weight")])
+    ("neox", {"split": False}, ".attn_qkv."),
+    ("neox-serial", {"split": False}, ".attn_qkv."),
+    ("gpt2", {"transposed": False}, ".weight")])
 def test_a_gguf_in_an_order_the_reader_does_not_read_is_refused(tmp_path, capsys, monkeypatch, block, model, order, unread):
     """T250's review: mmnga's 2023 GGUF of stockmark's GPT-NeoX holds the original's very values with query_key_value
     as Hugging Face has it (q, k and v of each head in turn: llama.cpp split it later), so every line of the table
@@ -397,9 +397,9 @@ QWEN35_WRONG = {
 # T245: the tensors of a linear-attention layer that have the value heads along an axis, by the GGUF's name
 TILED_TENSORS = ("attn_qkv.weight", "attn_gate.weight", "ssm_alpha.weight", "ssm_beta.weight", "ssm_dt.bias", "ssm_a",
                  "ssm_conv1d.weight", "ssm_out.weight")
-TILED_MODELS = {"two to one": dict(key_heads=4, value_heads=8, key_dim=8, value_dim=32),
-                "three to one (the 27B)": dict(value_heads=6, value_dim=32, key_dim=16),
-                "three to one, heads of half a Q8_0 block": dict(value_heads=6, value_dim=16, key_dim=8)}
+TILED_MODELS = {"two to one": {"key_heads": 4, "value_heads": 8, "key_dim": 8, "value_dim": 32},
+                "three to one (the 27B)": {"value_heads": 6, "value_dim": 32, "key_dim": 16},
+                "three to one, heads of half a Q8_0 block": {"value_heads": 6, "value_dim": 16, "key_dim": 8}}
 
 
 def qwen35_directory(tmp_path, config, file, original):

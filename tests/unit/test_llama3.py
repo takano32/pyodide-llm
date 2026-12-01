@@ -138,15 +138,15 @@ def test_the_yarn_frequencies_and_magnitude_are_those_of_transformers_and_llama_
 
 
 # T532: what else a yarn may say, each on a grid against the transcription of transformers (float64 against float64)
-YARN_SETTINGS = {"attention_factor": dict(attention_factor=1.2), "mscale": dict(mscale=0.707, mscale_all_dim=1.0),
-                 "mscale_all_dim": dict(mscale=1.0, mscale_all_dim=0.707), "both mscales of 1": dict(mscale=1.0, mscale_all_dim=1.0),
-                 "mscale alone": dict(mscale=0.707), "beta_fast": dict(beta_fast=16), "beta_slow": dict(beta_slow=2),
-                 "both betas": dict(beta_fast=64, beta_slow=0.5), "truncate off": dict(truncate=False),
-                 "truncate off, betas": dict(truncate=False, beta_fast=16, beta_slow=2),
+YARN_SETTINGS = {"attention_factor": {"attention_factor": 1.2}, "mscale": {"mscale": 0.707, "mscale_all_dim": 1.0},
+                 "mscale_all_dim": {"mscale": 1.0, "mscale_all_dim": 0.707}, "both mscales of 1": {"mscale": 1.0, "mscale_all_dim": 1.0},
+                 "mscale alone": {"mscale": 0.707}, "beta_fast": {"beta_fast": 16}, "beta_slow": {"beta_slow": 2},
+                 "both betas": {"beta_fast": 64, "beta_slow": 0.5}, "truncate off": {"truncate": False},
+                 "truncate off, betas": {"truncate": False, "beta_fast": 16, "beta_slow": 2},
                  # gpt-oss's (beta 32 and 1 said, truncate off) and Olmo 3's (its attention_factor): families this
                  # converter does not read, but the numbers a config.json writes
-                 "gpt-oss": dict(beta_fast=32.0, beta_slow=1.0, truncate=False),
-                 "olmo 3": dict(attention_factor=1.2079441541679836, beta_fast=32.0, beta_slow=1.0)}
+                 "gpt-oss": {"beta_fast": 32.0, "beta_slow": 1.0, "truncate": False},
+                 "olmo 3": {"attention_factor": 1.2079441541679836, "beta_fast": 32.0, "beta_slow": 1.0}}
 
 
 @pytest.mark.parametrize("settings", YARN_SETTINGS)

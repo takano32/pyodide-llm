@@ -21,27 +21,27 @@ from llm import FORM, GELU, LAYOUTS, Llama, form_of, tensor_rows
 from engine.layout import DOUBLE, NARROW, PROPORTIONAL, SINGLE, WIDE, Dims, double_form, wide_form
 
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False),
-    "the whole model's checkpoint": dict(whole=True),
-    "every layer attends all": dict(kinds="lll"),
-    "the last two layers alone attend all": dict(kinds="ssssll", window=3),
-    "a window past the text": dict(window=20),
-    "keys for every head": dict(n_kv_heads=4, kinds="lssl"),
-    "heads of one size": dict(wide_head=16),
-    "half of a wide head turns": dict(proportion=0.5, kinds="lssl"),
-    "no cap of the logits": dict(softcap=None),
-    "a cap that bites": dict(softcap=0.5),
-    "another epsilon, the bases the other way round": dict(eps=1e-5, theta=50.0, local_theta=1000000.0),
+    "small": {},
+    "a classifier of its own": {"shared": False},
+    "the whole model's checkpoint": {"whole": True},
+    "every layer attends all": {"kinds": "lll"},
+    "the last two layers alone attend all": {"kinds": "ssssll", "window": 3},
+    "a window past the text": {"window": 20},
+    "keys for every head": {"n_kv_heads": 4, "kinds": "lssl"},
+    "heads of one size": {"wide_head": 16},
+    "half of a wide head turns": {"proportion": 0.5, "kinds": "lssl"},
+    "no cap of the logits": {"softcap": None},
+    "a cap that bites": {"softcap": 0.5},
+    "another epsilon, the bases the other way round": {"eps": 1e-5, "theta": 50.0, "local_theta": 1000000.0},
     # T330: the last layers read the keys and values of the last of their kind before them
-    "the last four share": dict(kinds="ssllsssl", sharing=4),
-    "the last four share, their FFN twice as wide": dict(kinds="ssllsssl", sharing=4, double=True),
-    "all but the first two of a kind share": dict(kinds="slslssssl", sharing=5, double=True),
-    "sharing, heads of one size": dict(kinds="ssllsl", sharing=2, wide_head=16, double=True),
+    "the last four share": {"kinds": "ssllsssl", "sharing": 4},
+    "the last four share, their FFN twice as wide": {"kinds": "ssllsssl", "sharing": 4, "double": True},
+    "all but the first two of a kind share": {"kinds": "slslssssl", "sharing": 5, "double": True},
+    "sharing, heads of one size": {"kinds": "ssllsl", "sharing": 2, "wide_head": 16, "double": True},
     # T329: every layer's input of its own
-    "an embedding of every layer": dict(per_layer=8),
-    "all of it, as E2B has it": dict(kinds="sslsslsslssl", sharing=5, double=True, per_layer=8, whole=True),
-    "all of it, as E4B has it, a classifier of its own": dict(kinds="sslsslsslssl", sharing=5, per_layer=16, shared=False),
+    "an embedding of every layer": {"per_layer": 8},
+    "all of it, as E2B has it": {"kinds": "sslsslsslssl", "sharing": 5, "double": True, "per_layer": 8, "whole": True},
+    "all of it, as E4B has it, a classifier of its own": {"kinds": "sslsslsslssl", "sharing": 5, "per_layer": 16, "shared": False},
 }
 PASSED = ("dtype", "arch", "bias", "head_dim", "local", "rope_theta", "rms_norm_eps", "rotary", "softcap", "wide",
           "double", "kv_shared", "per_layer")
@@ -159,16 +159,16 @@ def test_a_quantized_gemma4_is_close(dtype):
 
 
 # config.json of google/gemma-4-E2B-it at 3e22461f (its text_config, by the keys the converter reads)
-E2B = dict(hidden_size=1536, intermediate_size=6144, num_hidden_layers=35, num_attention_heads=8, num_key_value_heads=1,
-           head_dim=256, global_head_dim=512, hidden_size_per_layer_input=256, num_kv_shared_layers=20,
-           use_double_wide_mlp=True, vocab_size=262144, vocab_size_per_layer_input=262144, max_position_embeddings=131072,
-           final_logit_softcapping=30.0, sliding_window=512, rms_norm_eps=1e-6, hidden_activation="gelu_pytorch_tanh",
-           attention_bias=False, attention_k_eq_v=False, enable_moe_block=False, num_global_key_value_heads=None,
-           tie_word_embeddings=True, model_type="gemma4_text",
-           layer_types=["full_attention" if layer % 5 == 4 else "sliding_attention" for layer in range(35)],
-           rope_parameters={"full_attention": {"partial_rotary_factor": 0.25, "rope_theta": 1000000.0,
+E2B = {"hidden_size": 1536, "intermediate_size": 6144, "num_hidden_layers": 35, "num_attention_heads": 8, "num_key_value_heads": 1,
+           "head_dim": 256, "global_head_dim": 512, "hidden_size_per_layer_input": 256, "num_kv_shared_layers": 20,
+           "use_double_wide_mlp": True, "vocab_size": 262144, "vocab_size_per_layer_input": 262144, "max_position_embeddings": 131072,
+           "final_logit_softcapping": 30.0, "sliding_window": 512, "rms_norm_eps": 1e-6, "hidden_activation": "gelu_pytorch_tanh",
+           "attention_bias": False, "attention_k_eq_v": False, "enable_moe_block": False, "num_global_key_value_heads": None,
+           "tie_word_embeddings": True, "model_type": "gemma4_text",
+           "layer_types": ["full_attention" if layer % 5 == 4 else "sliding_attention" for layer in range(35)],
+           "rope_parameters": {"full_attention": {"partial_rotary_factor": 0.25, "rope_theta": 1000000.0,
                                                "rope_type": "proportional"},
-                            "sliding_attention": {"rope_theta": 10000.0, "rope_type": "default"}})
+                            "sliding_attention": {"rope_theta": 10000.0, "rope_type": "default"}}}
 
 
 def refusal(config):
@@ -211,8 +211,8 @@ def test_what_the_engine_has_not_yet_is_refused_in_words(monkeypatch):
     check_config(e4b)
     form = checkpoint_form(e4b, {})
     assert form["double"] is None and form["kv_shared"]["from"] == [23 if layer % 6 == 5 else 22 for layer in range(24, 42)]
-    for wrong, said in ((dict(num_kv_shared_layers=35), "of layers it has not"), (dict(num_kv_shared_layers=33), "of layers it has not"), (dict(num_kv_shared_layers=30), "of each size of its heads"),
-                        (dict(num_kv_shared_layers=34), "of layers it has not")):
+    for wrong, said in (({"num_kv_shared_layers": 35}, "of layers it has not"), ({"num_kv_shared_layers": 33}, "of layers it has not"), ({"num_kv_shared_layers": 30}, "of each size of its heads"),
+                        ({"num_kv_shared_layers": 34}, "of layers it has not")):
         assert said in refusal({**E2B, "hidden_size_per_layer_input": 0, **wrong}), wrong
 
 
@@ -372,7 +372,7 @@ def test_the_pages_engine_is_handed_a_gemma4_with_all_of_its_layers():
             assert tensors["per_layer_table"]["shape"] == [320, 4 * 8] and tensors["per_layer_norm"]["shape"] == [8]
 
 
-ALL = dict(kinds="sslsslsslssl", sharing=5, double=True, per_layer=8)
+ALL = {"kinds": "sslsslsslssl", "sharing": 5, "double": True, "per_layer": 8}
 # T329: the tensors of every layer's input, of the model and of a layer (one that keeps its keys and values, one that
 # reads another's, the last)
 OWN = ["model.embed_tokens_per_layer.weight", "model.per_layer_model_projection.weight",
@@ -531,8 +531,8 @@ def gemma4_gguf(table_proportion=None, more=(), leave=(), **shape):
 
 
 GGUF_SHAPES = {"as E2B is": GGUF_E2B,
-               "as E4B is: a classifier of its own, one width of FFN": dict(kinds="sslsslsslssl", sharing=5, per_layer=32,
-                                                                           n_kv_heads=2, shared=False),
+               "as E4B is: a classifier of its own, one width of FFN": {"kinds": "sslsslsslssl", "sharing": 5, "per_layer": 32,
+                                                                           "n_kv_heads": 2, "shared": False},
                "the language model saved alone, no cap, half of a head turns": dict(GGUF_E2B, whole=False, softcap=None,
                                                                                    proportion=0.5)}
 

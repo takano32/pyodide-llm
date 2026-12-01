@@ -17,10 +17,10 @@ import llama2_convert
 from llama2_convert import Conversion, Safetensors, check_config, family_of
 from llm import Llama
 
-ONES = dict(embedding_multiplier=1.0, residual_multiplier=1.0, logits_scaling=1.0)
+ONES = {"embedding_multiplier": 1.0, "residual_multiplier": 1.0, "logits_scaling": 1.0}
 # dim 32 in 4 heads of 8: 0.0625 * sqrt(8) is no power of two (Granite 4.2 8B's kind); dim 64 in 4 heads of 16:
 # 1/64 * 4 is one (Granite 4.2 3B's kind, 1/64 * 8); grouped queries and a classifier of its own, as both have
-MODELS = [(dict(), 0.0625), (dict(n_kv_heads=2, shared=False), 0.3), (dict(dim=64, n_kv_heads=1, shared=False), 1 / 64)]
+MODELS = [({}, 0.0625), ({"n_kv_heads": 2, "shared": False}, 0.3), ({"dim": 64, "n_kv_heads": 1, "shared": False}, 1 / 64)]
 
 
 def query_scale(config):
@@ -125,12 +125,12 @@ def test_a_granite_that_names_no_attention_multiplier_has_transformers_default_o
 
 
 @pytest.mark.parametrize("change, reason", [
-    (dict(embedding_multiplier=12.0), "embedding_multiplier is 12.0"), (dict(residual_multiplier=0.22), "residual_multiplier is 0.22"),
-    (dict(logits_scaling=10.0), "logits_scaling is 10.0"), (dict(logits_scaling=None), "logits_scaling is None"),
-    (dict(attention_multiplier=0), "attention_multiplier"), (dict(attention_multiplier=-0.5), "attention_multiplier"),
-    (dict(attention_multiplier=None), "attention_multiplier"), (dict(attention_multiplier="0.5"), "attention_multiplier"),
-    (dict(attention_multiplier=float("inf")), "attention_multiplier"), (dict(attention_multiplier=True), "attention_multiplier"),
-    (dict(head_dim=16), "heads do not divide"), (dict(attention_bias=True), "biases"), (dict(hidden_act="gelu"), "gelu")])
+    ({"embedding_multiplier": 12.0}, "embedding_multiplier is 12.0"), ({"residual_multiplier": 0.22}, "residual_multiplier is 0.22"),
+    ({"logits_scaling": 10.0}, "logits_scaling is 10.0"), ({"logits_scaling": None}, "logits_scaling is None"),
+    ({"attention_multiplier": 0}, "attention_multiplier"), ({"attention_multiplier": -0.5}, "attention_multiplier"),
+    ({"attention_multiplier": None}, "attention_multiplier"), ({"attention_multiplier": "0.5"}, "attention_multiplier"),
+    ({"attention_multiplier": float("inf")}, "attention_multiplier"), ({"attention_multiplier": True}, "attention_multiplier"),
+    ({"head_dim": 16}, "heads do not divide"), ({"attention_bias": True}, "biases"), ({"hidden_act": "gelu"}, "gelu")])
 def test_what_the_engine_has_not_of_a_granite_is_refused(change, reason):
     """Granite 3.x and 4.1 scale the embedding, the branches and the logits (12, 0.22, 10 or so): converted without
     them they would write nonsense without a word. transformers' Granite has no head_dim either."""
@@ -206,12 +206,12 @@ def test_a_granite_gguf_that_names_no_scale_scores_as_a_llama():
 
 
 @pytest.mark.parametrize("change, scales, what", [
-    (dict(attention_multiplier=0.125), None, "Granite's multipliers"),
-    (dict(), {"embedding_scale": 12.0}, "Granite's multipliers"),
-    (dict(), {"residual_scale": 0.22}, "Granite's multipliers"),
-    (dict(), {"logit_scale": 10.0}, "Granite's multipliers"),
-    (dict(model_type="llama"), None, "architecture"),
-    (dict(num_hidden_layers=1), None, "number of layers"),
+    ({"attention_multiplier": 0.125}, None, "Granite's multipliers"),
+    ({}, {"embedding_scale": 12.0}, "Granite's multipliers"),
+    ({}, {"residual_scale": 0.22}, "Granite's multipliers"),
+    ({}, {"logit_scale": 10.0}, "Granite's multipliers"),
+    ({"model_type": "llama"}, None, "architecture"),
+    ({"num_hidden_layers": 1}, None, "number of layers"),
 ])
 def test_a_granite_gguf_that_is_not_the_originals_is_refused(change, scales, what):
     settings, published, file, _ = granite_gguf(scales=scales)

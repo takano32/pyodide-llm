@@ -63,8 +63,7 @@ def made_up(seed=648, eos_bias=0.0, shared=True):
         norm(f"{prefix}_ffn")
 
     tables = ["Wemb"] if shared else ["encoder_Wemb", "decoder_Wemb"]
-    for name in tables:
-        items.append((name, 0x4101, (VOCAB, D), intgemm(rng.integers(-127, 128, (VOCAB, D)), float(rng.uniform(80, 120)))))
+    items.extend((name, 0x4101, (VOCAB, D), intgemm(rng.integers(-127, 128, (VOCAB, D)), float(rng.uniform(80, 120)))) for name in tables)
     if shared:
         items.append(("none_QuantMultA", 0x0404, (1, 1), floats([[12.5]])))
     else:  # en-ja's: an intgemm8 [1, 1], 127 and its quantMult
@@ -130,7 +129,7 @@ def test_the_affine_is_fxtranslates_int8_to_the_bit(k):
         q = [min(max(int(np.rint(F(value * alpha))), -127), 127) + 127 for value in x[m]]
         assert q[:4] == ([254] * 4 if m == 0 else [127, 129, 127, 125] if m == 1 else q[:4])
         for j in range(n):
-            exact = sum(a * int(w) for a, w in zip(q, rows[j]))
+            exact = sum(a * int(w) for a, w in zip(q, rows[j], strict=False))
             prepared = F(bias[j] - F(F(127) * unquant) * F(int(rows[j].astype(np.int64).sum())))
             assert got[m, j] == F(F(unquant * F(exact)) + prepared), (m, j)
     assert affine.weight.dtype == (np.float32 if k <= 520 else np.float64)
@@ -250,13 +249,13 @@ def test_every_step_is_the_plain_forward():
     steps = list(t.steps(ids))
     plain = plain_logits(made_up(eos_bias=-50.0), ids, written)
     assert len(steps) == len(plain) == len(written)
-    for position, (ours, theirs) in enumerate(zip(steps, plain)):
+    for position, (ours, theirs) in enumerate(zip(steps, plain, strict=False)):
         # (a float64 activation can round to the other int8 of a float32 one: a little, now and then)
         assert np.allclose(ours, theirs, atol=0.05 * np.ptp(theirs)), position
         assert written[position] == int(np.argmax(ours))
     # forced: the tokens are forced's, the logits the same steps'
     again = list(t.steps(ids, forced=written))
-    assert all(np.array_equal(a, b) for a, b in zip(again, steps))
+    assert all(np.array_equal(a, b) for a, b in zip(again, steps, strict=False))
 
 
 def test_it_stops_at_the_end_and_at_the_bound():
@@ -311,7 +310,7 @@ def test_the_shortlist_takes_its_words_and_no_other():
     words = [0, 1, 3, 9, 12, 13]
     assert short.shortlisted(ids).tolist() == words
     forced = whole.greedy(ids)
-    for ours, theirs in zip(short.steps(ids, forced=forced), whole.steps(ids, forced=forced)):
+    for ours, theirs in zip(short.steps(ids, forced=forced), whole.steps(ids, forced=forced), strict=False):
         # each listed word's logit is the whole layer's, to the bit; the others cannot be written
         assert np.array_equal(ours[words], theirs[words])
         assert np.all(np.isneginf(np.delete(ours, words)))

@@ -22,24 +22,24 @@ from llm import Llama, checkpoint_dtype
 
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4, 40, 41, 42, 7, 7]
 MODELS = {
-    "small": dict(),
-    "three quarters of a head turned": dict(rotary=0.75),
-    "a quarter of a head turned, keys for every head": dict(rotary=0.25, n_kv_heads=4),
-    "its classifier the embedding": dict(shared=True, rotary=0.75),
-    "one key head, three layers": dict(n_kv_heads=1, layers=3),
-    "another epsilon and base": dict(eps=1e-6, theta=500.0, rotary=0.5),
-    "a window past the text": dict(window=40),
+    "small": {},
+    "three quarters of a head turned": {"rotary": 0.75},
+    "a quarter of a head turned, keys for every head": {"rotary": 0.25, "n_kv_heads": 4},
+    "its classifier the embedding": {"shared": True, "rotary": 0.75},
+    "one key head, three layers": {"n_kv_heads": 1, "layers": 3},
+    "another epsilon and base": {"eps": 1e-6, "theta": 500.0, "rotary": 0.5},
+    "a window past the text": {"window": 40},
 }
 # (T258.2) longrope as Phi-4 mini says it (its type, the factors of the pairs turned, the original context at the top),
 # with short factors that are not 1 (Phi-3.5 mini's are not) and a context four times the original one
 SHORT, LONG = [1.0, 1.3, 1.7, 2.0, 3.1, 4.2], [1.0, 2.0, 4.0, 8.0, 16.0, 32.0]
-LONGROPE = dict(rotary=0.75, seq_len=64, original=16, scaling={"type": "longrope", "short_factor": SHORT, "long_factor": LONG})
+LONGROPE = {"rotary": 0.75, "seq_len": 64, "original": 16, "scaling": {"type": "longrope", "short_factor": SHORT, "long_factor": LONG}}
 MODELS.update({
     "longrope, three quarters turned": LONGROPE,
     "longrope, its attention factor said": {**LONGROPE, "scaling": {**LONGROPE["scaling"], "attention_factor": 0.8}},
     "longrope, its factor said, tied": {**LONGROPE, "shared": True, "scaling": {**LONGROPE["scaling"], "factor": 2.0}},
-    "longrope, whole heads, all ones": dict(seq_len=64, original=16, scaling={"type": "longrope", "short_factor": [1.0] * 8,
-                                                                             "long_factor": [2.0] * 8}),
+    "longrope, whole heads, all ones": {"seq_len": 64, "original": 16, "scaling": {"type": "longrope", "short_factor": [1.0] * 8,
+                                                                             "long_factor": [2.0] * 8}},
 })
 
 
@@ -80,7 +80,7 @@ def naive_phi3_logits(tensors, config, tokens):
                 scores = np.array([queries[pos][h] @ ks[t][kv] / math.sqrt(size) for t in range(pos + 1)])
                 scores = np.exp(scores - scores.max())
                 scores /= scores.sum()
-                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, range(pos + 1)))
+                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, range(pos + 1), strict=False))
             x[pos] = x[pos] + wide[p + "self_attn.o_proj.weight"] @ attended.reshape(-1)
             gate_up = wide[p + "mlp.gate_up_proj.weight"] @ norm(x[pos], wide[p + "post_attention_layernorm.weight"])
             x[pos] = x[pos] + wide[p + "mlp.down_proj.weight"] @ (silu(gate_up[:ffn]) * gate_up[ffn:])

@@ -67,9 +67,9 @@ def some_logits(seed):
     return (np.random.default_rng(seed).standard_normal(VOCAB) * 3.0).astype(np.float32)
 
 
-@pytest.mark.parametrize("settings", [dict(temperature=0.0), dict(temperature=0.8, topp=0.9), dict(temperature=1.0, topp=1.0),
-                                      dict(temperature=0.7, topp=0.8, top_k=20), dict(temperature=1.0, topp=0.95, min_p=0.05),
-                                      dict(temperature=0.9, topp=0.5, top_k=7, min_p=0.1)])
+@pytest.mark.parametrize("settings", [{"temperature": 0.0}, {"temperature": 0.8, "topp": 0.9}, {"temperature": 1.0, "topp": 1.0},
+                                      {"temperature": 0.7, "topp": 0.8, "top_k": 20}, {"temperature": 1.0, "topp": 0.95, "min_p": 0.05},
+                                      {"temperature": 0.9, "topp": 0.5, "top_k": 7, "min_p": 0.1}])
 def test_the_two_samplers_draw_the_same_token_from_the_same_numbers(settings):
     """A run of steps as generate() takes them: one history that grows by the token drawn, past the window of the
     repetition penalty, both penalties, and one random number a step (none when greedy)."""
@@ -474,10 +474,10 @@ def stand_in_model(log, answers, stop_tokens=(0,), **more):
 
         return draw
 
-    return types.SimpleNamespace(**{**dict(
-        tokenizer=Letters(), specials=(), bos=1, stop_tokens=set(stop_tokens), seq_len=64, vocab_size=1000, stats={}, _run=0, forward=forward,
-        sampler=types.SimpleNamespace(drawing=drawing), forward_many=None, prompt_block=lambda: 16, gpu_steps=None,
-        token_block=lambda: 0), **more})
+    return types.SimpleNamespace(**{**{
+        "tokenizer": Letters(), "specials": (), "bos": 1, "stop_tokens": set(stop_tokens), "seq_len": 64, "vocab_size": 1000, "stats": {}, "_run": 0, "forward": forward,
+        "sampler": types.SimpleNamespace(drawing=drawing), "forward_many": None, "prompt_block": lambda: 16, "gpu_steps": None,
+        "token_block": lambda: 0}, **more})
 
 
 def test_a_drawn_unknown_piece_is_counted_and_not_written():
@@ -499,7 +499,7 @@ def test_generate_writes_with_stand_ins_for_every_part():
     logits, then forward and a draw a step, with every token so far and the sampled ones, until a stop token."""
     log = []
     model = stand_in_model(log, [ord("x"), ord("y"), 0, ord("z")])
-    settings = dict(temperature=0.5, topp=0.8, repetition_penalty=1.2, top_k=3, min_p=0.1, presence_penalty=0.5)
+    settings = {"temperature": 0.5, "topp": 0.8, "repetition_penalty": 1.2, "top_k": 3, "min_p": 0.1, "presence_penalty": 0.5}
     pieces = list(generation.generate(model, "ab", steps=20, seed=4, **settings))
     a, b, x, y = ord("a"), ord("b"), ord("x"), ord("y")
     assert "".join(pieces) == "abxy" and list(generation.generate(stand_in_model([], [x, 0]), "ab", echo=False, temperature=1.0)) == ["x"]

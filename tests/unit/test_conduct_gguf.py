@@ -48,7 +48,7 @@ def test_a_ggufs_head_is_asked_for_in_pieces_that_end_ever_further_each_from_whe
             told, last, stand_in = requests_of({"maker/model-GGUF/model.Q8_0.gguf": gguf(base, data)}, GGUF_HF, monkeypatch)
             begins = [0, *ends[:-1]]
             assert [request for request in told if request[0] == "range"] == \
-                [("range", "weights", "model.Q8_0.gguf", begin * MiB, end * MiB) for begin, end in zip(begins, ends)]
+                [("range", "weights", "model.Q8_0.gguf", begin * MiB, end * MiB) for begin, end in zip(begins, ends, strict=False)]
             size = base + data
             hand = min(ends[-1] * MiB, size)
             assert [request for request in told if request[0] == "stream"] == [("stream", "weights", "model.Q8_0.gguf", hand, size, hand, size)]
@@ -88,7 +88,7 @@ def test_the_tensors_that_came_with_a_ggufs_head_are_fed_and_not_asked_for_again
         assert last[0] == "done" and same(pieces, file[base:])
         ranges = [request[3:5] for request in told if request[0] == "range"]
         hand = min(ranges[-1][1], file.size)
-        assert ranges[0][0] == 0 and all(before[1] == after[0] for before, after in zip(ranges, ranges[1:]))
+        assert ranges[0][0] == 0 and all(before[1] == after[0] for before, after in zip(ranges, ranges[1:], strict=False))
         # the stream is asked for even where nothing is left of the file (whether there is anything to fetch is the
         # answerer's to see), from where the bytes in hand end, which count as arrived
         assert told[-1] == ("stream", "weights", "model.Q8_0.gguf", hand, file.size, hand, file.size)
@@ -98,7 +98,7 @@ def test_the_tensors_that_came_with_a_ggufs_head_are_fed_and_not_asked_for_again
         assert all(len(piece) <= 400 for piece in pieces[mine:]) and len(pieces) == mine + -(-(file.size - hand) // 400)
         # of the file's bytes, the hub was asked for each once
         asked = sorted(tuple(int(edge) for edge in line.split("bytes=")[1].split("-")) for line in hub.asked if ".gguf bytes=" in line)
-        assert asked[0][0] == 0 and all(before[1] + 1 == after[0] for before, after in zip(asked, asked[1:]))
+        assert asked[0][0] == 0 and all(before[1] + 1 == after[0] for before, after in zip(asked, asked[1:], strict=False))
         assert min(asked[-1][1] + 1, file.size) == file.size
         sound(told, last[1], "converted", hf, hub)
 

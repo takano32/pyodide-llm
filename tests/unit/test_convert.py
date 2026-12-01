@@ -7,7 +7,7 @@ import sys
 import numpy as np
 import pytest
 from conftest import ROOT, pack_checkpoint, synthetic_weights
-from made_up import hugging_face, safetensors_file  # noqa: F401 (the other tests take them from here)
+from made_up import hugging_face, safetensors_file
 import llama2_convert
 from llama2_convert import (Arrays, Safetensors, check_config, checkpoint_form, checkpoint_header, checkpoint_size,
                             convert_weights, normalize,
@@ -31,7 +31,7 @@ def converted(source, published, dtype, max_seq_len=1 << 20, **more):
     return bytes(out)
 
 
-CONFIGS = [dict(n_kv_heads=4), dict(n_kv_heads=2), dict(n_kv_heads=1, shared=False), dict(n_kv_heads=4, hidden_dim=48)]
+CONFIGS = [{"n_kv_heads": 4}, {"n_kv_heads": 2}, {"n_kv_heads": 1, "shared": False}, {"n_kv_heads": 4, "hidden_dim": 48}]
 
 
 @pytest.mark.parametrize("config", CONFIGS)
@@ -95,9 +95,9 @@ def test_the_context_can_be_cut_and_the_engine_runs_the_result():
 
 # (the whole sentence of the first refusal, with every family's title, is test_families.py's: made of its FACTS, T640.5)
 @pytest.mark.parametrize("change, reason", [
-    (dict(model_type="rwkv"), "it is a rwkv, and only Llama, "), (dict(rope_scaling={"type": "dynamic", "factor": 2.0}), "RoPE scaling"),
-    (dict(hidden_act="gelu"), "gelu"), (dict(attention_bias=True), "biases"), (dict(num_attention_heads=5), "heads"),
-    (dict(vocab_size=None), "vocab_size"), (dict(head_dim=3), "heads")])
+    ({"model_type": "rwkv"}, "it is a rwkv, and only Llama, "), ({"rope_scaling": {"type": "dynamic", "factor": 2.0}}, "RoPE scaling"),
+    ({"hidden_act": "gelu"}, "gelu"), ({"attention_bias": True}, "biases"), ({"num_attention_heads": 5}, "heads"),
+    ({"vocab_size": None}, "vocab_size"), ({"head_dim": 3}, "heads")])
 def test_a_model_the_engine_cannot_run_is_refused(change, reason):
     config, weights = synthetic_weights()
     _, published = hugging_face(config, weights, True)

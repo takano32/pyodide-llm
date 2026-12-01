@@ -131,7 +131,7 @@ def test_the_two_pieces_of_a_safetensors_header_are_joined_as_they_lie_in_the_fi
     for first in (8, 9, 100, 3999, 4007, 4008, 4016, 5000):
         monkeypatch.setattr(conducting, "HEAD", first)
         got = []
-        monkeypatch.setattr(conducting, "Conversion", lambda header, base, *more, **given: got.append((header, base)) or 1 / 0)
+        monkeypatch.setattr(conducting, "Conversion", lambda header, base, *more, _got=got, **given: _got.append((header, base)) or 1 / 0)
         hub = Hub(repository(weights=file), HF)
         with pytest.raises(ZeroDivisionError):
             answered(hub, conduct(HF))
@@ -185,7 +185,7 @@ def test_the_size_is_asked_for_where_a_range_did_not_say_it_and_only_there(monke
 def test_shards_are_fed_one_after_another_and_the_progress_counts_across_them(monkeypatch):
     names = ["model-00001-of-00003.safetensors", "model-00002-of-00003.safetensors", "model-00003-of-00003.safetensors"]
     index = json.dumps({"weight_map": {"a": names[2], "b": names[0], "c": names[1], "d": names[0]}})
-    shards = dict(zip(names, (safetensors(500), safetensors(30, header=100), safetensors(700, header=40))))
+    shards = dict(zip(names, (safetensors(500), safetensors(30, header=100), safetensors(700, header=40)), strict=False))
     told, last, stand_in = requests_of(repository({"model.safetensors.index.json": index, **shards}, without=["model.safetensors"]), monkeypatch=monkeypatch)
     assert [request[2] for request in told[2:6]] == ["model.safetensors.index.json", *names]
     assert stand_in.handed[0] == "joined_shards(3 headers)"

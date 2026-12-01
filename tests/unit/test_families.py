@@ -228,10 +228,10 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     assert families.of_layout(family.arch).sources is family.sources
     d = Dims(header, form)
     plan, shapes = conversion_plan(header, form, "", rotary)
-    for row, parts in zip(rows, plan):
+    for row, parts in zip(rows, plan, strict=False):
         if row.role != TABLE:
             name, transform = sources[row.name]
-            of = transform if callable(transform) else lambda layer: transform
+            of = transform if callable(transform) else lambda layer, _t=transform: _t
             assert parts == ([(name.format(layer), of(layer)) for layer in d.layers(row.per)] if row.per else [(name, transform)])
     # the classifier's name is the one checkpoint_header() looks for
     assert sources["wcls"][0] == family.classifier
@@ -281,7 +281,7 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
         return
     assert families.GGUF[family.gguf] == (model_type, family)
     header, form, rotary = LAYOUTS[family.arch]
-    form = {**form, **{row: False for row in unnamed}}
+    form = {**form, **dict.fromkeys(unnamed, False)}
     rows = tensor_rows(header, form)
     sources = family.sources(Dims(header, form), prefix, rotary)
     used = {sources[row.name][0] for row in rows if row.role != TABLE}

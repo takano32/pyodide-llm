@@ -8,7 +8,7 @@ import struct
 import numpy as np
 import pytest
 from conftest import naive_logits, pack_checkpoint, pack_tokenizer, synthetic_weights, tiny_vocab
-from made_up import qwen3, unigram  # noqa: F401 (the other tests take it from here)
+from made_up import qwen3, unigram
 from test_convert import converted, hugging_face, reader, safetensors_file, streamed
 
 import llama2_convert
@@ -17,8 +17,8 @@ from engine.model import OPTIONS
 from llm import FORM, Llama, checkpoint_dtype, form_of, tensor_rows
 
 # head_size 16: q twice as wide as dim (Qwen3 0.6B's 16 heads of 128 in 1024); 4: half as wide
-CONFIGS = [dict(n_kv_heads=4), dict(n_kv_heads=2), dict(n_kv_heads=1, shared=False), dict(n_kv_heads=2, head_size=16),
-           dict(n_kv_heads=4, head_size=4, shared=False)]
+CONFIGS = [{"n_kv_heads": 4}, {"n_kv_heads": 2}, {"n_kv_heads": 1, "shared": False}, {"n_kv_heads": 2, "head_size": 16},
+           {"n_kv_heads": 4, "head_size": 4, "shared": False}]
 
 
 def options_of(settings):
@@ -146,7 +146,7 @@ def test_the_form_has_one_set_of_defaults():
     assert tensor_rows(header) == tensor_rows(header, FORM)
     assert form_of(None) == form_of({"tokenizer_kind": "bpe"}) == FORM
     # a key given as None (JSON's null, JavaScript's undefined) says nothing either (the review of T144)
-    assert form_of({key: None for key in FORM}) == FORM
+    assert form_of(dict.fromkeys(FORM)) == FORM
 
 
 def test_heads_of_the_wrong_size_are_never_interleaved():

@@ -222,10 +222,10 @@ def bonsai_gguf(yarn=YARN, head_size=0, bos=1, eos=2, also=(), matrices=(pq2_0_b
                            bos=bos, eos=eos, matrices=matrices)
     return config, published, file, same
 
-BONSAI_SIZES = {"the 1.7B's": dict(),
-                "the 4B's: heads wider than dim / heads, theta 5e6": dict(head_size=64, theta=5e6),
+BONSAI_SIZES = {"the 1.7B's": {},
+                "the 4B's: heads wider than dim / heads, theta 5e6": {"head_size": 64, "theta": 5e6},
                 "the 8B's: a classifier of its own, yarn from 16384":
-                    dict(shared=False, yarn={**YARN, "original_max_position_embeddings": 16384})}
+                    {"shared": False, "yarn": {**YARN, "original_max_position_embeddings": 16384}}}
 
 BONSAI_ENTRIES = {"the 1.7B's": "hf-ternary-bonsai-1.7b", "the 4B's: heads wider than dim / heads, theta 5e6": "hf-ternary-bonsai-4b",
                   "the 8B's: a classifier of its own, yarn from 16384": "hf-ternary-bonsai-8b"}
@@ -342,8 +342,8 @@ QWEN35_VALUE_HEADS = {"linear_attn.in_proj_qkv.weight": (True, True, 0), "linear
                       "linear_attn.dt_bias": (False, False, 0), "linear_attn.A_log": (False, False, 0),
                       "linear_attn.conv1d.weight": (True, True, 0), "linear_attn.out_proj.weight": (False, True, 1)}
 
-QWEN35 = dict(dim=64, hidden_dim=128, n_heads=4, n_kv_heads=2, head_dim=32, key_heads=2, value_heads=2, key_dim=16,
-              value_dim=16, vocab_size=40)
+QWEN35 = {"dim": 64, "hidden_dim": 128, "n_heads": 4, "n_kv_heads": 2, "head_dim": 32, "key_heads": 2, "value_heads": 2, "key_dim": 16,
+              "value_dim": 16, "vocab_size": 40}
 
 def tiled_places(what, text):
     """(the axis, for each place along it the place Hugging Face has that entry at) where llama.cpp writes a tensor of
@@ -460,19 +460,19 @@ def safetensors_conversion(same, config, vocabulary, dtype, **more):
     expected.finish()
     return expected
 
-QWEN35_SHAPES = {"every second": dict(), "every fourth, the language model alone": dict(n_layers=8, every=4, prefix="model."),
-                 "a classifier of its own, whole heads turn": dict(shared=False, rotary=1.0, n_kv_heads=4, conv=2),
+QWEN35_SHAPES = {"every second": {}, "every fourth, the language model alone": {"n_layers": 8, "every": 4, "prefix": "model."},
+                 "a classifier of its own, whole heads turn": {"shared": False, "rotary": 1.0, "n_kv_heads": 4, "conv": 2},
                  # T245: more value heads than key heads, which llama.cpp tiles. A value head of whole groups of 32, so
                  # that the columns of the output's matrix move as whole Q8_0 blocks and the int8 is the same too
-                 "two value heads to a key head": dict(key_heads=4, value_heads=8, key_dim=8, value_dim=32, n_layers=4),
-                 "three value heads to a key head (the 27B)": dict(value_heads=6, value_dim=32, key_dim=16),
-                 "three to one, every fourth": dict(value_heads=6, value_dim=32, n_layers=8, every=4, conv=3, prefix="model."),
+                 "two value heads to a key head": {"key_heads": 4, "value_heads": 8, "key_dim": 8, "value_dim": 32, "n_layers": 4},
+                 "three value heads to a key head (the 27B)": {"value_heads": 6, "value_dim": 32, "key_dim": 16},
+                 "three to one, every fourth": {"value_heads": 6, "value_dim": 32, "n_layers": 8, "every": 4, "conv": 3, "prefix": "model."},
                  # T245's review: the heads of the real models, the rest small. The 4B and the 9B have 16 key heads of 128 and 32
                  # value heads of 128 (two to one), the 27B 48 (three to one): offsets of 4096 rows, heads of four Q8_0 blocks, a
                  # convolution of 8192 and 10240 channels. (The two sizes of a head that differ in the other shapes are the same
                  # here, as in every real model: 128 and 128.)
-                 "the 4B's heads, two to one (16 of 128 to 32)": dict(key_heads=16, value_heads=32, key_dim=128, value_dim=128, n_layers=4),
-                 "the 27B's heads, three to one (16 of 128 to 48)": dict(key_heads=16, value_heads=48, key_dim=128, value_dim=128, n_layers=4)}
+                 "the 4B's heads, two to one (16 of 128 to 32)": {"key_heads": 16, "value_heads": 32, "key_dim": 128, "value_dim": 128, "n_layers": 4},
+                 "the 27B's heads, three to one (16 of 128 to 48)": {"key_heads": 16, "value_heads": 48, "key_dim": 128, "value_dim": 128, "n_layers": 4}}
 
 TILED_SHAPES = [name for name in QWEN35_SHAPES if "to a key head" in name or "to one" in name]
 

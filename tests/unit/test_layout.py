@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from engine_plans import engine_plan  # noqa: E402
+from engine_plans import engine_plan
 
-import llm  # noqa: E402
-from llama2_convert import Writer, checkpoint_size, conversion_plan  # noqa: E402
-from llm import (ATTENDING, EVERY, FORM, MATRIX, QUANTIZED, STATEFUL, TABLE, VECTOR, Dims, Row, after,  # noqa: E402
+import llm
+from llama2_convert import Writer, checkpoint_size, conversion_plan
+from llm import (ATTENDING, EVERY, FORM, MATRIX, QUANTIZED, STATEFUL, TABLE, VECTOR, Dims, Row, after,
                           checkpoint_dtype, external_tensors, file_size, kind_of, placed, suited, tensor_rows)
 
 LINEAR = {"every": 4, "key_heads": 2, "value_heads": 4, "key_dim": 64, "value_dim": 128, "conv": 4}
@@ -81,7 +81,7 @@ def test_the_engine_holds_every_row_where_the_writer_puts_it(name, header, form,
     rows = tensor_rows(header, form)
     for dtype in DTYPES:
         sink = type("Sink", (), {"open": lambda *_: None, "write": lambda *_: None})()
-        written = {row.name: (offset, tuple(shape)) for row, (offset, shape) in zip(rows, ((place.offset, place.row.shape) for place in Writer(None, header, dtype, form, sink=sink).places))}
+        written = {row.name: (offset, tuple(shape)) for row, (offset, shape) in zip(rows, ((place.offset, place.row.shape) for place in Writer(None, header, dtype, form, sink=sink).places), strict=False)}
         plan = engine_plan(llm, header, dtype, form, more, checkpoint_size(header, dtype, form))
         held = {name: (tensor["offset"], tuple(tensor["shape"])) for name, tensor in plan["tensors"].items()}
         # the engine's tables are the file's in float32 alone; a model with no classifier of its own has its embedding twice
@@ -97,7 +97,7 @@ def test_the_converter_has_a_source_for_every_row_by_its_name(name, header, form
     rows, d = tensor_rows(header, form), Dims(header, form)
     plan, shapes = conversion_plan(header, form, "", rotary=more.get("rotary", 0))
     assert shapes == [row.shape for row in rows] == [row.shape for row in tensor_rows(header, {**FORM, **form})]
-    for row, parts in zip(rows, plan):
+    for row, parts in zip(rows, plan, strict=False):
         assert (parts is None) == (row.role == TABLE)
         if parts is not None:
             assert len(parts) == (len(d.layers(row.per)) if row.per else 1), row

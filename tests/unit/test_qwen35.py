@@ -28,15 +28,15 @@ TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]  # more than the taps of the convolution
 # of its own, the language model saved alone, every second, third and fourth layer a full-attention one, and a head
 # that turns whole
 MODELS = {
-    "small": dict(),
-    "one value head a key head": dict(value_heads=2, value_dim=8),
-    "three value heads a key head": dict(key_heads=1, value_heads=3, key_dim=4, value_dim=10, shared=False),
-    "every third": dict(n_layers=7, every=3, prefix="model."),
-    "every fourth": dict(n_layers=8, every=4, n_kv_heads=4, head_dim=8, rotary=0.5),
-    "whole heads turn": dict(rotary=1.0, conv=2, n_kv_heads=1),
+    "small": {},
+    "one value head a key head": {"value_heads": 2, "value_dim": 8},
+    "three value heads a key head": {"key_heads": 1, "value_heads": 3, "key_dim": 4, "value_dim": 10, "shared": False},
+    "every third": {"n_layers": 7, "every": 3, "prefix": "model."},
+    "every fourth": {"n_layers": 8, "every": 4, "n_kv_heads": 4, "head_dim": 8, "rotary": 0.5},
+    "whole heads turn": {"rotary": 1.0, "conv": 2, "n_kv_heads": 1},
     # (the review) heads of 256 with a quarter of them turned, as every real Qwen3.5 has: 64 of 256, and q's matrix of
     # 1024 rows in a dim of 32
-    "heads of 256": dict(n_heads=2, n_kv_heads=1, head_dim=256, rotary=0.25, key_heads=2, value_heads=4, key_dim=32, value_dim=32),
+    "heads of 256": {"n_heads": 2, "n_kv_heads": 1, "head_dim": 256, "rotary": 0.25, "key_heads": 2, "value_heads": 4, "key_dim": 32, "value_dim": 32},
 }
 
 
@@ -292,18 +292,18 @@ def test_the_config_is_the_language_models():
 
 
 @pytest.mark.parametrize("change, reason", [
-    (dict(layer_types=["linear_attention", "full_attention", "full_attention", "linear_attention"]), "not every 2th"),
-    (dict(layer_types=["linear_attention"] * 4, full_attention_interval=None), "no usable linear-attention layers|not every"),
-    (dict(full_attention_interval=5, layer_types=None), "no full-attention layer"),
-    (dict(linear_num_value_heads=3), "numbers of linear-attention layers"),
-    (dict(linear_conv_kernel_dim=0), "no usable linear-attention layers"),
-    (dict(mlp_only_layers=[1]), "not the ones of a Qwen3.5"),
-    (dict(attn_output_gate=False), "not the ones of a Qwen3.5"),
-    (dict(output_gate_type="sigmoid"), "gate their norm with sigmoid"),
-    (dict(hidden_act="gelu"), "activation"),
-    (dict(attention_bias=True), "biases"),
-    (dict(rope_parameters={"rope_theta": 1e7, "partial_rotary_factor": 0.01}), "rotates none"),
-    (dict(rope_parameters={"rope_type": "yarn", "factor": 2.0, "rope_theta": 1e7}), "RoPE scaling"),
+    ({"layer_types": ["linear_attention", "full_attention", "full_attention", "linear_attention"]}, "not every 2th"),
+    ({"layer_types": ["linear_attention"] * 4, "full_attention_interval": None}, "no usable linear-attention layers|not every"),
+    ({"full_attention_interval": 5, "layer_types": None}, "no full-attention layer"),
+    ({"linear_num_value_heads": 3}, "numbers of linear-attention layers"),
+    ({"linear_conv_kernel_dim": 0}, "no usable linear-attention layers"),
+    ({"mlp_only_layers": [1]}, "not the ones of a Qwen3.5"),
+    ({"attn_output_gate": False}, "not the ones of a Qwen3.5"),
+    ({"output_gate_type": "sigmoid"}, "gate their norm with sigmoid"),
+    ({"hidden_act": "gelu"}, "activation"),
+    ({"attention_bias": True}, "biases"),
+    ({"rope_parameters": {"rope_theta": 1e7, "partial_rotary_factor": 0.01}}, "rotates none"),
+    ({"rope_parameters": {"rope_type": "yarn", "factor": 2.0, "rope_theta": 1e7}}, "RoPE scaling"),
 ])
 def test_a_qwen35_the_engine_cannot_run_is_refused(change, reason):
     _, config = qwen35_model()

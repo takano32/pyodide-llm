@@ -16,8 +16,8 @@ def test_activations_option_propagates_to_plan():
         class Ext:
             size = len(data)
             def read(self, offset, length): return data[offset:offset + length]
-            def start(self, plan):
-                seen["activations"] = plan["activations"]
+            def start(self, plan, _seen=seen):
+                _seen["activations"] = plan["activations"]
                 return type("E", (), {"forward": lambda *a: None, "bind": lambda *a: None, "backend": "test"})()
         Llama(None, vocab, dtype="int8", activations=mode, backend=Ext())
         assert seen["activations"] == mode

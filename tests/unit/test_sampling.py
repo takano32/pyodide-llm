@@ -14,10 +14,10 @@ from test_parts import VOCAB, Numbers, kernels_in_numpy, some_logits
 
 # the page's names (src/page/settings.ts sends them, the URL has them) and what each is when nobody says: a second
 # copy, on purpose. They are generate()'s keywords
-DEFAULTS = dict(temperature=0.0, topp=0.9, repetition_penalty=1.0, top_k=0, min_p=0.0, presence_penalty=0.0,
+DEFAULTS = {"temperature": 0.0, "topp": 0.9, "repetition_penalty": 1.0, "top_k": 0, "min_p": 0.0, "presence_penalty": 0.0,
                 # T668: DRY's (off: a multiplier of 0; the rest llama.cpp's defaults. No URL's yet: TASKS.md's T669)
-                dry_multiplier=0.0, dry_base=1.75, dry_allowed_length=2, dry_penalty_last_n=64,
-                dry_sequence_breakers=("\n", ":", '"', "*"))
+                "dry_multiplier": 0.0, "dry_base": 1.75, "dry_allowed_length": 2, "dry_penalty_last_n": 64,
+                "dry_sequence_breakers": ("\n", ":", '"', "*")}
 REFUSAL = ("temperature, top_k and presence_penalty are 0 or more, repetition_penalty is more than 0, "
            "and topp and min_p are from 0 to 1.")
 
@@ -26,7 +26,7 @@ REFUSAL = ("temperature, top_k and presence_penalty are 0 or more, repetition_pe
 def test_the_settings_are_the_pages_names_with_generates_defaults():
     assert dataclasses.asdict(Sampling()) == DEFAULTS
     assert list(DEFAULTS) == [field.name for field in dataclasses.fields(Sampling)]
-    said = dict(temperature=0.7, topp=0.8, repetition_penalty=1.3, top_k=20, min_p=0.05, presence_penalty=1.5)
+    said = {"temperature": 0.7, "topp": 0.8, "repetition_penalty": 1.3, "top_k": 20, "min_p": 0.05, "presence_penalty": 1.5}
     assert dataclasses.asdict(Sampling(**said)) == {**DEFAULTS, **said}
 
 
@@ -38,15 +38,15 @@ def test_a_value_cannot_be_changed_and_two_of_the_same_settings_are_one():
     assert len({sampling, Sampling(top_k=20, temperature=0.7), Sampling()}) == 2
 
 
-@pytest.mark.parametrize("settings", [dict(top_k=-1), dict(min_p=1.5), dict(min_p=-0.1), dict(presence_penalty=-1.0),
-                                      dict(temperature=0.0, top_k=-3), dict(top_k=4, min_p=1.0001),
+@pytest.mark.parametrize("settings", [{"top_k": -1}, {"min_p": 1.5}, {"min_p": -0.1}, {"presence_penalty": -1.0},
+                                      {"temperature": 0.0, "top_k": -3}, {"top_k": 4, "min_p": 1.0001},
                                       # T395: the temperature, the nucleus and the repetition penalty too, and a NaN of
                                       # any of them (which a plain "less than" lets through)
-                                      dict(temperature=-0.1), dict(topp=1.5), dict(topp=-0.1), dict(repetition_penalty=0.0),
-                                      dict(repetition_penalty=-1.0), dict(temperature=float("nan")), dict(topp=float("nan")),
-                                      dict(repetition_penalty=float("nan")), dict(min_p=float("nan")),
-                                      dict(presence_penalty=float("nan")), dict(temperature=float("inf")),
-                                      dict(repetition_penalty=float("inf")), dict(presence_penalty=float("inf"))])
+                                      {"temperature": -0.1}, {"topp": 1.5}, {"topp": -0.1}, {"repetition_penalty": 0.0},
+                                      {"repetition_penalty": -1.0}, {"temperature": float("nan")}, {"topp": float("nan")},
+                                      {"repetition_penalty": float("nan")}, {"min_p": float("nan")},
+                                      {"presence_penalty": float("nan")}, {"temperature": float("inf")},
+                                      {"repetition_penalty": float("inf")}, {"presence_penalty": float("inf")}])
 def test_what_a_setting_cannot_be_is_refused_where_the_value_is_made(settings):
     with pytest.raises(ValueError) as refused:
         Sampling(**settings)
@@ -54,8 +54,8 @@ def test_what_a_setting_cannot_be_is_refused_where_the_value_is_made(settings):
 
 
 def test_the_edges_are_taken():
-    for settings in (dict(top_k=0), dict(min_p=0.0), dict(min_p=1.0), dict(presence_penalty=0.0), dict(top_k=10 ** 6),
-                     dict(temperature=0.0), dict(topp=0.0), dict(topp=1.0), dict(repetition_penalty=1e-6), dict(temperature=5.0)):
+    for settings in ({"top_k": 0}, {"min_p": 0.0}, {"min_p": 1.0}, {"presence_penalty": 0.0}, {"top_k": 10 ** 6},
+                     {"temperature": 0.0}, {"topp": 0.0}, {"topp": 1.0}, {"repetition_penalty": 1e-6}, {"temperature": 5.0}):
         Sampling(**settings)
 
 
@@ -76,16 +76,16 @@ THREE = ("temperature", "topp", "repetition_penalty")
 
 
 @pytest.mark.parametrize("settings, beyond", [
-    (dict(), []),
-    (dict(temperature=1.0, topp=0.5, repetition_penalty=1.3), []),
-    (dict(temperature=1.0, top_k=20), ["top_k"]),
-    (dict(temperature=1.0, min_p=0.05), ["min_p"]),
-    (dict(temperature=1.0, presence_penalty=1.5), ["presence_penalty"]),
-    (dict(temperature=1.0, top_k=20, min_p=0.05, presence_penalty=1.5), ["top_k", "min_p", "presence_penalty"]),
+    ({}, []),
+    ({"temperature": 1.0, "topp": 0.5, "repetition_penalty": 1.3}, []),
+    ({"temperature": 1.0, "top_k": 20}, ["top_k"]),
+    ({"temperature": 1.0, "min_p": 0.05}, ["min_p"]),
+    ({"temperature": 1.0, "presence_penalty": 1.5}, ["presence_penalty"]),
+    ({"temperature": 1.0, "top_k": 20, "min_p": 0.05, "presence_penalty": 1.5}, ["top_k", "min_p", "presence_penalty"]),
     # greedy takes the largest logit, which a top-k and a min-p leave in
-    (dict(temperature=0.0, top_k=20, min_p=0.05), []),
+    ({"temperature": 0.0, "top_k": 20, "min_p": 0.05}, []),
     # ... but a presence penalty moves the largest logit
-    (dict(temperature=0.0, top_k=20, presence_penalty=1.5), ["presence_penalty"]),
+    ({"temperature": 0.0, "top_k": 20, "presence_penalty": 1.5}, ["presence_penalty"]),
 ])
 def test_what_is_beyond_a_sampler_that_knows_three(settings, beyond):
     assert Sampling(**settings).beyond(THREE) == beyond
@@ -249,8 +249,8 @@ def narrowed(logits, sampling):
 
 
 @pytest.mark.parametrize("which", ["NumPy", "the kernels"])
-@pytest.mark.parametrize("settings", [dict(top_k=5, topp=0.6, min_p=0.3), dict(top_k=40, topp=0.9, min_p=0.02),
-                                      dict(top_k=3, topp=1.0, min_p=0.5), dict(top_k=0, topp=0.7, min_p=0.2)])
+@pytest.mark.parametrize("settings", [{"top_k": 5, "topp": 0.6, "min_p": 0.3}, {"top_k": 40, "topp": 0.9, "min_p": 0.02},
+                                      {"top_k": 3, "topp": 1.0, "min_p": 0.5}, {"top_k": 0, "topp": 0.7, "min_p": 0.2}])
 def test_a_top_k_then_the_nucleus_then_a_min_p(which, settings):
     """The order of the three: with these logits each other order leaves another set of tokens."""
     sampling = Sampling(temperature=1.0, **settings)
@@ -294,10 +294,10 @@ def part_with_steps():
 
 
 @pytest.mark.parametrize("settings, takes", [
-    (dict(temperature=0.8, topp=0.5, repetition_penalty=1.3), True),
-    (dict(temperature=0.8, top_k=20), True), (dict(temperature=0.8, min_p=0.05), True),
-    (dict(temperature=0.8, presence_penalty=1.5), True),
-    (dict(temperature=0.0, top_k=20, min_p=0.05), True), (dict(temperature=0.0, presence_penalty=1.5), True)])
+    ({"temperature": 0.8, "topp": 0.5, "repetition_penalty": 1.3}, True),
+    ({"temperature": 0.8, "top_k": 20}, True), ({"temperature": 0.8, "min_p": 0.05}, True),
+    ({"temperature": 0.8, "presence_penalty": 1.5}, True),
+    ({"temperature": 0.0, "top_k": 20, "min_p": 0.05}, True), ({"temperature": 0.0, "presence_penalty": 1.5}, True)])
 def test_the_gpu_is_offered_a_generation_its_sampler_can_draw(settings, takes):
     """T274: the GPU's SAMPLE has a temperature, a nucleus and a repetition penalty (T546: a top-k, min-p and the
     presence penalty too). A generation with anything more gets no steps of it (it would draw without, and nothing

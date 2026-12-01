@@ -154,15 +154,15 @@ def slow_iq4_xs(b, seen):
 
 # the type -> (its reference, how many blocks go through all of its codebook, what the blocks must have gone through:
 # how many different indices, scales, minima, stored signs and shifts)
-SLOW = {"Q2_K": (slow_q2_k, 300, dict(scale=16, minimum=16)), "Q4_K": (slow_q4_k, 300, dict(scale=64, minimum=64)),
-        "IQ2_XXS": (slow_iq2_xxs, 300, dict(index=256, scale=16, signs=128)),
-        "IQ2_XS": (slow_iq2_xs, 400, dict(index=512, scale=16, signs=128)),
-        "IQ2_S": (slow_iq2_s, 600, dict(index=1024, scale=16, signs=256)),
-        "IQ3_XXS": (slow_iq3_xxs, 300, dict(index=256, scale=16, signs=128)),
-        "IQ3_S": (slow_iq3_s, 300, dict(index=512, scale=16, signs=256)),
-        "IQ1_S": (slow_iq1_s, 1200, dict(index=2048, scale=8, shift=2)),
-        "IQ1_M": (slow_iq1_m, 1200, dict(index=2048, scale=8, shift=2)),
-        "IQ4_XS": (slow_iq4_xs, 300, dict(scale=64))}
+SLOW = {"Q2_K": (slow_q2_k, 300, {"scale": 16, "minimum": 16}), "Q4_K": (slow_q4_k, 300, {"scale": 64, "minimum": 64}),
+        "IQ2_XXS": (slow_iq2_xxs, 300, {"index": 256, "scale": 16, "signs": 128}),
+        "IQ2_XS": (slow_iq2_xs, 400, {"index": 512, "scale": 16, "signs": 128}),
+        "IQ2_S": (slow_iq2_s, 600, {"index": 1024, "scale": 16, "signs": 256}),
+        "IQ3_XXS": (slow_iq3_xxs, 300, {"index": 256, "scale": 16, "signs": 128}),
+        "IQ3_S": (slow_iq3_s, 300, {"index": 512, "scale": 16, "signs": 256}),
+        "IQ1_S": (slow_iq1_s, 1200, {"index": 2048, "scale": 8, "shift": 2}),
+        "IQ1_M": (slow_iq1_m, 1200, {"index": 2048, "scale": 8, "shift": 2}),
+        "IQ4_XS": (slow_iq4_xs, 300, {"scale": 64})}
 # where the float16 scales of a block are (IQ1_M's is the top four bits of its last four words of 16 bits)
 SCALES = {"Q2_K": (80, 82), "Q4_K": (0, 2), "IQ1_M": ()}
 # float16s of every finite kind: both zeros, the smallest and the largest subnormal, the smallest normal, 1, -1, the
@@ -280,8 +280,8 @@ def blocks_of(name, scale=0x0C00):
 
 # as the real file: rows of whole blocks of 256 whatever the matrix (dim, the heads' widths, the hidden size), three
 # value heads to a key head, a full-attention layer every fourth, a classifier of its own
-SALUKI = dict(dim=256, hidden_dim=512, n_layers=8, every=4, n_heads=4, n_kv_heads=2, head_dim=64, key_heads=2,
-              value_heads=6, key_dim=64, value_dim=128, conv=4, vocab_size=40, shared=False, prefix="model.")
+SALUKI = {"dim": 256, "hidden_dim": 512, "n_layers": 8, "every": 4, "n_heads": 4, "n_kv_heads": 2, "head_dim": 64, "key_heads": 2,
+              "value_heads": 6, "key_dim": 64, "value_dim": 128, "conv": 4, "vocab_size": 40, "shared": False, "prefix": "model."}
 
 
 def as_saluki(seen):

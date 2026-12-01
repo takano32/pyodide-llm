@@ -27,16 +27,16 @@ from convert.families.spark import turns
 # more than the window (4), and a token that comes again
 TOKENS = [0, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4]
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False),
-    "every layer attends all": dict(kinds="lll"),
-    "every layer is local": dict(kinds="sss", window=3),
-    "a window of one": dict(window=1, kinds="sls"),
-    "a window past the text": dict(window=20),
-    "keys for every head": dict(n_kv_heads=4, kinds="lssl"),
-    "heads that fill the width": dict(head_dim=8, n_kv_heads=2),
-    "half of a head turned, the bases the other way round": dict(part=0.5, theta=50.0, local_theta=1000000.0),
-    "another epsilon": dict(eps=1e-5),
+    "small": {},
+    "a classifier of its own": {"shared": False},
+    "every layer attends all": {"kinds": "lll"},
+    "every layer is local": {"kinds": "sss", "window": 3},
+    "a window of one": {"window": 1, "kinds": "sls"},
+    "a window past the text": {"window": 20},
+    "keys for every head": {"n_kv_heads": 4, "kinds": "lssl"},
+    "heads that fill the width": {"head_dim": 8, "n_kv_heads": 2},
+    "half of a head turned, the bases the other way round": {"part": 0.5, "theta": 50.0, "local_theta": 1000000.0},
+    "another epsilon": {"eps": 1e-5},
 }
 
 
@@ -87,7 +87,7 @@ def naive_spark_logits(tensors, config, tokens, states=None):
                 scores = np.array([queries[pos][h] @ ks[t][kv] / math.sqrt(size) for t in seen])
                 scores = np.exp(scores - scores.max())
                 scores /= scores.sum()
-                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen)) * gates[pos][h]
+                attended[h] = sum(score * vs[t][kv] for score, t in zip(scores, seen, strict=False)) * gates[pos][h]
             mixed.append(attended.reshape(-1))
         if states is not None:
             states.append(mixed)
@@ -275,8 +275,8 @@ def test_the_pages_engine_is_told_how_much_of_each_layers_heads_turns():
 
 # the two published config.json, as they are (but the kinds of the layers, which the 1.7B lists 28 and the 4B 36 of)
 PUBLISHED = {
-    "1.7B": dict(hidden_size=2048, intermediate_size=6656, num_attention_heads=8, num_hidden_layers=28, num_key_value_heads=2),
-    "4B": dict(hidden_size=2560, intermediate_size=10240, num_attention_heads=16, num_hidden_layers=36, num_key_value_heads=4),
+    "1.7B": {"hidden_size": 2048, "intermediate_size": 6656, "num_attention_heads": 8, "num_hidden_layers": 28, "num_key_value_heads": 2},
+    "4B": {"hidden_size": 2560, "intermediate_size": 10240, "num_attention_heads": 16, "num_hidden_layers": 36, "num_key_value_heads": 4},
 }
 
 
@@ -357,7 +357,7 @@ GGUF_LAYER = {"input_layernorm": "attn_norm", "post_attention_layernorm": "ffn_n
               "self_attn.g_proj": "attn_gate", "self_attn.out_proj": "attn_output", "mlp.gate_proj": "ffn_gate",
               "mlp.up_proj": "ffn_up", "mlp.down_proj": "ffn_down"}
 # rows of whole groups of 32 (Q8_0)
-SPARK = dict(dim=64, hidden_dim=128, head_dim=32)
+SPARK = {"dim": 64, "hidden_dim": 128, "head_dim": 32}
 
 
 def spark_gguf(more=(), leave=(), **shape):
@@ -429,7 +429,7 @@ def safetensors_conversion(same, config, vocabulary, dtype, **more):
 
 
 @pytest.mark.parametrize("dtype", ["int8", "float32", "float16", "int6"])
-@pytest.mark.parametrize("shape", [dict(), dict(shared=False), dict(kinds="slssl", window=3)])
+@pytest.mark.parametrize("shape", [{}, {"shared": False}, {"kinds": "slssl", "window": 3}])
 def test_a_spark_gguf_with_the_originals_files_is_the_safetensors_conversion(shape, dtype):
     """The list's way in: the checkpoint, tokenizer.bin and options of the safetensors of the same values, to the byte."""
     config, file, same = spark_gguf(**shape)

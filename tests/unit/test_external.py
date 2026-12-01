@@ -51,7 +51,7 @@ def models():
                                                    "parallel_residual": True}
     # T229: a Qwen3.5, with rows of whole groups of 32 (value heads that make 32 values) and without
     from test_qwen35 import options_of
-    for name, shape in (("qwen35", dict(value_dim=8)), ("qwen35, rows of 24", dict(shared=False))):
+    for name, shape in (("qwen35", {"value_dim": 8}), ("qwen35, rows of 24", {"shared": False})):
         tensors, published = qwen35_model(**shape)
         yield name, tensors, published, 320, options_of(published)
 
@@ -171,7 +171,7 @@ def test_steps_on_the_gpu_write_what_the_cpu_writes():
     tokenizer = pack_tokenizer(tiny_vocab(config["vocab_size"]))
     plain = Llama(checkpoint, tokenizer)
     prompt = "abcabcabcabc"
-    settings = dict(steps=40, temperature=0.8, topp=0.9, repetition_penalty=1.2, seed=5)
+    settings = {"steps": 40, "temperature": 0.8, "topp": 0.9, "repetition_penalty": 1.2, "seed": 5}
     expected = "".join(plain.generate(prompt, **settings))
     expected_stats = dict(plain.stats)
     calls = []
@@ -216,7 +216,7 @@ def test_steps_on_the_gpu_write_what_the_cpu_writes():
     for model in (plain, stepped):
         model.stop_tokens = {model.bos, stop}
     calls.clear()
-    greedy = dict(steps=40, temperature=0.0)
+    greedy = {"steps": 40, "temperature": 0.0}
     assert "".join(stepped.generate(prompt, **greedy)) == "".join(plain.generate(prompt, **greedy))
     assert stepped.stats["sampled"] == plain.stats["sampled"] and stepped.stats["tokens"] == plain.stats["tokens"]
     assert all(randoms == 0 for _, _, randoms in calls)

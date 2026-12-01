@@ -5,7 +5,7 @@ import struct
 import numpy as np
 import pytest
 from conftest import synthetic_weights
-from made_up import unigram  # noqa: F401 (the other tests take it from here)
+from made_up import unigram
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
 import llama2_convert
@@ -166,14 +166,14 @@ def test_a_gpt2_or_neox_gguf_with_the_originals_files_is_the_safetensors_convers
 
 
 @pytest.mark.parametrize("model, change, what", [
-    ("neox", dict(rotary_pct=0.5), "rotated values"),
-    ("neox", dict(use_parallel_residual=False), "parallel residual"),
-    ("neox", dict(layer_norm_eps=1e-6), "LayerNorm epsilon"),
-    ("neox", dict(num_hidden_layers=1), "number of layers"),
-    ("neox", dict(num_attention_heads=2), "number of heads"),
-    ("neox", dict(model_type="llama"), "architecture"),
-    ("gpt2", dict(n_head=2), "number of heads"),
-    ("gpt2", dict(n_layer=1), "number of layers"),
+    ("neox", {"rotary_pct": 0.5}, "rotated values"),
+    ("neox", {"use_parallel_residual": False}, "parallel residual"),
+    ("neox", {"layer_norm_eps": 1e-6}, "LayerNorm epsilon"),
+    ("neox", {"num_hidden_layers": 1}, "number of layers"),
+    ("neox", {"num_attention_heads": 2}, "number of heads"),
+    ("neox", {"model_type": "llama"}, "architecture"),
+    ("gpt2", {"n_head": 2}, "number of heads"),
+    ("gpt2", {"n_layer": 1}, "number of layers"),
 ])
 def test_a_gpt2_or_neox_gguf_that_is_not_the_originals_is_refused(model, change, what):
     """What the tensors do not say: GPT-NeoX's rotated part and parallel branches (the options carry them, and the
@@ -237,14 +237,14 @@ def test_a_qwen35_gguf_alone_converts_to_the_checkpoint_of_the_same_values():
 
 
 @pytest.mark.parametrize("change, what", [
-    (dict(full_attention_interval=4, layer_types=None), "linear-attention layers"),
-    (dict(linear_num_key_heads=1, linear_num_value_heads=1, linear_key_head_dim=32, linear_value_head_dim=32), "linear-attention layers"),
-    (dict(linear_num_key_heads=1, linear_key_head_dim=32), "linear-attention layers"),
-    (dict(rope_parameters={"rope_type": "default", "rope_theta": 10000000, "partial_rotary_factor": 0.5}), "rotated values"),
-    (dict(rope_parameters={"rope_type": "default", "rope_theta": 10000, "partial_rotary_factor": 0.25}), "RoPE theta"),
-    (dict(head_dim=16, num_attention_heads=8, num_key_value_heads=4), "number of heads"),
-    (dict(rms_norm_eps=1e-5), "RMSNorm epsilon"),
-    (dict(model_type="qwen3"), "architecture"),
+    ({"full_attention_interval": 4, "layer_types": None}, "linear-attention layers"),
+    ({"linear_num_key_heads": 1, "linear_num_value_heads": 1, "linear_key_head_dim": 32, "linear_value_head_dim": 32}, "linear-attention layers"),
+    ({"linear_num_key_heads": 1, "linear_key_head_dim": 32}, "linear-attention layers"),
+    ({"rope_parameters": {"rope_type": "default", "rope_theta": 10000000, "partial_rotary_factor": 0.5}}, "rotated values"),
+    ({"rope_parameters": {"rope_type": "default", "rope_theta": 10000, "partial_rotary_factor": 0.25}}, "RoPE theta"),
+    ({"head_dim": 16, "num_attention_heads": 8, "num_key_value_heads": 4}, "number of heads"),
+    ({"rms_norm_eps": 1e-5}, "RMSNorm epsilon"),
+    ({"model_type": "qwen3"}, "architecture"),
 ])
 def test_a_qwen35_gguf_that_is_not_the_originals_is_refused(change, what):
     """What the tensors do not say: which layers attend over all positions, heads of the same product, how much of a

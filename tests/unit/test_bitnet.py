@@ -25,12 +25,12 @@ from convert.plan import planes_of, resolved, transformed
 
 TOKENS = [0, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4]
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False),
-    "a key for every head": dict(n_kv_heads=4),
-    "one key head, three layers": dict(n_kv_heads=1, layers=3),
-    "heads that fill the stream": dict(head_dim=32),
-    "another epsilon and base": dict(eps=1e-6, theta=10000.0),
+    "small": {},
+    "a classifier of its own": {"shared": False},
+    "a key for every head": {"n_kv_heads": 4},
+    "one key head, three layers": {"n_kv_heads": 1, "layers": 3},
+    "heads that fill the stream": {"head_dim": 32},
+    "another epsilon and base": {"eps": 1e-6, "theta": 10000.0},
 }
 
 
@@ -220,7 +220,7 @@ def test_the_quantized_activations_are_what_the_engine_leaves_out():
     the rounding moves here is far past the line the engine is held to: the two cannot be mistaken."""
     tensors, _, config = bitnet_model()
     rounded, floats = naive_bitnet_logits(tensors, config, TOKENS, quantized=True), naive_bitnet_logits(tensors, config, TOKENS)
-    assert max(float(np.abs(a - b).max()) for a, b in zip(rounded, floats)) > 1e-2
+    assert max(float(np.abs(a - b).max()) for a, b in zip(rounded, floats, strict=False)) > 1e-2
 
 
 # ---- what the converter refuses
@@ -231,12 +231,12 @@ def refused(config):
 
 
 @pytest.mark.parametrize("change, said", [
-    (dict(hidden_act="silu"), "its activation is silu, not relu2"),
-    (dict(attention_bias=True), "its layers have biases"),
-    (dict(quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear", "quantization_mode": "online"}), "This is the 16-bit copy of BitNet; this page reads the ternary one (microsoft/bitnet-b1.58-2B-4T)."),
-    (dict(quantization_config={"quant_method": "bitnet", "linear_class": "bitlinear", "quantization_mode": "offline"}), "not the ternary ones"),
-    (dict(quantization_config={"quant_method": "bitnet", "linear_class": "autobitlinear", "use_rms_norm": True}), "not the ternary ones"),
-    (dict(quantization_config=None), "not the ternary ones"),
+    ({"hidden_act": "silu"}, "its activation is silu, not relu2"),
+    ({"attention_bias": True}, "its layers have biases"),
+    ({"quantization_config": {"quant_method": "bitnet", "linear_class": "autobitlinear", "quantization_mode": "online"}}, "This is the 16-bit copy of BitNet; this page reads the ternary one (microsoft/bitnet-b1.58-2B-4T)."),
+    ({"quantization_config": {"quant_method": "bitnet", "linear_class": "bitlinear", "quantization_mode": "offline"}}, "not the ternary ones"),
+    ({"quantization_config": {"quant_method": "bitnet", "linear_class": "autobitlinear", "use_rms_norm": True}}, "not the ternary ones"),
+    ({"quantization_config": None}, "not the ternary ones"),
 ])
 def test_what_the_engine_has_not_is_refused(change, said):
     _, _, config = bitnet_model()

@@ -2,7 +2,7 @@
 # into. The rest of the tool needs a network and a browser (CI's).
 import wllama_compare as w
 
-BASE = dict(os="linux x64", cpu="a cpu", cores=4, threads=2, browserVersion="1", wllama="3.13.0", query="")
+BASE = {"os": "linux x64", "cpu": "a cpu", "cores": 4, "threads": 2, "browserVersion": "1", "wllama": "3.13.0", "query": ""}
 
 
 def lines(page, theirs, page_text="Hello world", their_text="Hello world"):
@@ -12,9 +12,11 @@ def lines(page, theirs, page_text="Hello world", their_text="Hello world"):
         out.append(dict(BASE, model="m", side=side, what="load", fetched=False, seconds=4.0))
         # a warm-up answer (what="warm") is not a round: the table leaves it out
         out.append(dict(BASE, model="m", side=side, what="warm", promptTokens=1, promptPerSecond=1.0, answerTokens=1, answerPerSecond=1.0, text="x"))
-        for round_ in range(3):
-            out.append(dict(BASE, model="m", side=side, what="answer", round=round_, promptTokens=45, promptPerSecond=prompt,
-                            answerTokens=131, answerPerSecond=answer + round_ * 0.1, text=text))
+        out.extend(
+            {**BASE, "model": "m", "side": side, "what": "answer", "round": round_, "promptTokens": 45, "promptPerSecond": prompt,
+             "answerTokens": 131, "answerPerSecond": answer + round_ * 0.1, "text": text}
+            for round_ in range(3)
+        )
     return out
 
 

@@ -188,7 +188,7 @@ def test_the_layers_of_a_stack_follow_one_another_each_in_its_own_bytes():
             continue
         assert place.kind == place.row.kind and len(place.layers) == place.row.shape[0] and place.parts == place.layers
         assert not place.group and not place.scales, "a stack of several kinds has no one group"
-        for layer, kind in zip(place.layers, place.kind):
+        for layer, kind in zip(place.layers, place.kind, strict=False):
             assert layer.offset == offset and layer.kind == kind and layer.row.shape == place.row.shape[1:] and not layer.layers
             assert layer.size == by_hand(layer.row, kind) > 0
             assert layer.group == (256 if kind in SIZES else 32 if kind in QUANTIZED else 0)
@@ -208,7 +208,7 @@ def test_the_rows_without_a_kind_of_their_own_are_where_the_files_dtype_puts_the
     several = placed(tensor_rows(HEADER, {**SHAPE, "kinds": {"wq": ["int6", "IQ2_XXS"], "w2": ["Q2_K"] * 8}}), "int8")
     plain = placed(tensor_rows(HEADER, SHAPE), "int8")
     assert [place.row.name for place in several] == [place.row.name for place in plain] + ["codebooks"]
-    for one, other in zip(several, plain):
+    for one, other in zip(several, plain, strict=False):
         if one.row.name not in ("wq", "w2"):
             assert (one.kind, one.size, one.group, one.group and one.scales - one.offset) == \
                 (other.kind, other.size, other.group, other.group and other.scales - other.offset)
@@ -385,7 +385,7 @@ def test_forward_js_is_given_a_file_of_blocks_layer_by_layer(made):
     for name, layers in STACKS.items():
         said = tensors[name]
         assert said["kind"] == "layers" and said["offset"] == places[name].offset and len(said["layers"]) == layers
-        for layer, place, kind in zip(said["layers"], places[name].layers, KINDS_OF_IT[name]):
+        for layer, place, kind in zip(said["layers"], places[name].layers, KINDS_OF_IT[name], strict=False):
             assert layer == {"kind": kind, "offset": place.offset, "group": 256, "scales": place.offset + place.size}
     assert tensors["token_embedding_table"]["kind"] == "IQ1_M" and tensors["wcls"]["kind"] == "IQ3_S"
     assert [layer["kind"] for layer in tensors["wa"]["layers"]] == ["int8", "f32", "f16", "int6", "int8", "f32"]
@@ -403,7 +403,9 @@ def test_the_writer_puts_the_rows_of_each_layer_where_the_layer_is():
              "rms_ffn_weight": ["float32", "float16", "float32", "float16"]}
     form = {"kinds": kinds}
 
-    def ternary_where_asked(row, values=uniform(5)):
+    base_values = uniform(5)
+
+    def ternary_where_asked(row, values=base_values):
         made = values(row)
         if row.name == "w2":
             # (T533: of a float16 scale, as the ternary kind keeps it)

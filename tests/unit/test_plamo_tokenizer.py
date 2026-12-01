@@ -59,12 +59,12 @@ def by_the_definition(text, made, breaks=BREAKS):
     out = []
     for stretch in text.split(PLAMO_CUT):
         @functools.cache
-        def best(i):
+        def best(i, _s=stretch):
             """(the least sum, the lengths: minus each, to be the least where they are the longest) of every way to
             cut stretch[i:], and its parts (None for a character no piece is)"""
-            if i == len(stretch):
+            if i == len(_s):
                 return 0, (), ()
-            ways = [(-points[stretch[i:j]], j, stretch[i:j]) for j in range(i + 1, len(stretch) + 1) if stretch[i:j] in points]
+            ways = [(-points[_s[i:j]], j, _s[i:j]) for j in range(i + 1, len(_s) + 1) if _s[i:j] in points]
             ways += [(10_000_000, i + 1, None)]
             return min(((cost + best(j)[0], (-(j - i),) + best(j)[1], (part,) + best(j)[2]) for cost, j, part in ways),
                        key=lambda way: way[:2])
@@ -106,7 +106,7 @@ def test_the_cuts_byte_pieces_and_the_control_pieces():
     engine, vocabulary = tokenizer_of(made)
     id = {row[0]: i for i, row in enumerate(made)}
     # the control pieces PLaMo cuts around are the specials; <|plamo:begin_ is found by the search alone
-    assert vocabulary.specials == ["<|plamo:unk|>", "<|plamo:bos|>", "<|plamo:eos|>", "<|plamo:msg|>"]
+    assert list(vocabulary.specials) == ["<|plamo:unk|>", "<|plamo:bos|>", "<|plamo:eos|>", "<|plamo:msg|>"]
     assert engine.encode("<|plamo:begin_") == [id["<|plamo:begin_"]]
     # a <|plamo:…|> no piece is is cut around all the same: "ab" does not join its neighbours across
     assert engine.encode("a<|plamo:z|>b")[0] == id["a"] and engine.encode("a<|plamo:z|>b")[-1] == id["b"]

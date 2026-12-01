@@ -25,23 +25,23 @@ from convert.plan import model_plan
 # more than the window (4), and a token that comes again
 TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2, 17, 4]
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False),
-    "the kinds by a pattern": dict(kinds="sslssl", listed=False, pattern=3),
-    "the 1B's pattern, cut short": dict(kinds="sssss", listed=False, pattern=6),
-    "the bases as transformers 5 writes them": dict(parameters=True, kinds="lsl"),
-    "every layer attends all": dict(kinds="lll"),
-    "every layer is local": dict(kinds="sss", window=3),
-    "a window of one": dict(window=1, kinds="sls"),
-    "a window past the text": dict(window=20),
-    "keys for every head": dict(n_kv_heads=4, kinds="lssl"),
-    "heads that fill the width": dict(head_dim=8, n_kv_heads=2),
-    "another epsilon, the bases the other way round": dict(eps=1e-5, theta=50.0, local_theta=1000000.0),
+    "small": {},
+    "a classifier of its own": {"shared": False},
+    "the kinds by a pattern": {"kinds": "sslssl", "listed": False, "pattern": 3},
+    "the 1B's pattern, cut short": {"kinds": "sssss", "listed": False, "pattern": 6},
+    "the bases as transformers 5 writes them": {"parameters": True, "kinds": "lsl"},
+    "every layer attends all": {"kinds": "lll"},
+    "every layer is local": {"kinds": "sss", "window": 3},
+    "a window of one": {"window": 1, "kinds": "sls"},
+    "a window past the text": {"window": 20},
+    "keys for every head": {"n_kv_heads": 4, "kinds": "lssl"},
+    "heads that fill the width": {"head_dim": 8, "n_kv_heads": 2},
+    "another epsilon, the bases the other way round": {"eps": 1e-5, "theta": 50.0, "local_theta": 1000000.0},
     # T613: the 4B's and up (a window shorter than the text: the local layers turn unscaled past it)
-    "the full layers' RoPE scaled": dict(linear=8.0, kinds="slsl", theta=100.0, local_theta=100.0),
-    "scaled, as transformers 5 writes it": dict(linear=4.0, kinds="lsl", parameters=True, theta=100.0),
-    "the whole model, transformers 4.51's names": dict(whole="old", linear=8.0, kinds="ssls"),
-    "the whole model, transformers 4.52's names": dict(whole="new", linear=8.0, kinds="ssls", shared=False),
+    "the full layers' RoPE scaled": {"linear": 8.0, "kinds": "slsl", "theta": 100.0, "local_theta": 100.0},
+    "scaled, as transformers 5 writes it": {"linear": 4.0, "kinds": "lsl", "parameters": True, "theta": 100.0},
+    "the whole model, transformers 4.51's names": {"whole": "old", "linear": 8.0, "kinds": "ssls"},
+    "the whole model, transformers 4.52's names": {"whole": "new", "linear": 8.0, "kinds": "ssls", "shared": False},
 }
 
 
@@ -384,11 +384,11 @@ def test_the_keys_and_values_of_every_position_are_kept_past_the_window():
 # the config.json of the published models (unsloth/gemma-3-270m-it at 23cf460f and unsloth/gemma-3-1b-it at 5b11413a),
 # what is read of them
 PUBLISHED = {
-    "gemma-3-270m-it": (dict(_sliding_window_pattern=6, hidden_size=640, intermediate_size=2048, num_hidden_layers=18,
-                             layer_types=(["sliding_attention"] * 5 + ["full_attention"]) * 3, rope_local_base_freq=10000.0,
-                             rope_theta=1000000.0), [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]),
-    "gemma-3-1b-it": (dict(sliding_window_pattern=6, hidden_size=1152, intermediate_size=6912, num_hidden_layers=26,
-                           rope_local_base_freq=10000, rope_theta=1000000, cache_implementation="hybrid"),
+    "gemma-3-270m-it": ({"_sliding_window_pattern": 6, "hidden_size": 640, "intermediate_size": 2048, "num_hidden_layers": 18,
+                             "layer_types": (["sliding_attention"] * 5 + ["full_attention"]) * 3, "rope_local_base_freq": 10000.0,
+                             "rope_theta": 1000000.0}, [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]),
+    "gemma-3-1b-it": ({"sliding_window_pattern": 6, "hidden_size": 1152, "intermediate_size": 6912, "num_hidden_layers": 26,
+                           "rope_local_base_freq": 10000, "rope_theta": 1000000, "cache_implementation": "hybrid"},
                       [layer for layer in range(26) if (layer + 1) % 6]),
 }
 
@@ -396,11 +396,11 @@ PUBLISHED = {
 @pytest.mark.parametrize("model", PUBLISHED)
 def test_the_published_configs_read_as_transformers_reads_them(model):
     said, layers = PUBLISHED[model]
-    common = dict(model_type="gemma3_text", architectures=["Gemma3ForCausalLM"], attention_bias=False, attention_dropout=0.0,
-                  attn_logit_softcapping=None, bos_token_id=2, eos_token_id=106, final_logit_softcapping=None, head_dim=256,
-                  hidden_activation="gelu_pytorch_tanh", max_position_embeddings=32768, num_attention_heads=4,
-                  num_key_value_heads=1, pad_token_id=0, query_pre_attn_scalar=256, rms_norm_eps=1e-06, rope_scaling=None,
-                  sliding_window=512, vocab_size=262144)
+    common = {"model_type": "gemma3_text", "architectures": ["Gemma3ForCausalLM"], "attention_bias": False, "attention_dropout": 0.0,
+                  "attn_logit_softcapping": None, "bos_token_id": 2, "eos_token_id": 106, "final_logit_softcapping": None, "head_dim": 256,
+                  "hidden_activation": "gelu_pytorch_tanh", "max_position_embeddings": 32768, "num_attention_heads": 4,
+                  "num_key_value_heads": 1, "pad_token_id": 0, "query_pre_attn_scalar": 256, "rms_norm_eps": 1e-06, "rope_scaling": None,
+                  "sliding_window": 512, "vocab_size": 262144}
     config = normalize({**common, **said})
     check_config(config)
     assert normalize(config) == config  # twice is once
@@ -414,18 +414,18 @@ def test_the_published_configs_read_as_transformers_reads_them(model):
 
 # T613: config.json of unsloth/gemma-3-4b-it at bf46152c (google/gemma-3-4b-it's, the whole model's: its keys
 # but for the tower of sight's), and as transformers 5 writes the same model (rope_parameters a dict for each kind)
-GEMMA3_4B_TEXT = dict(attention_bias=False, attention_dropout=0.0, attn_logit_softcapping=None, cache_implementation="hybrid",
-                      final_logit_softcapping=None, head_dim=256, hidden_activation="gelu_pytorch_tanh", hidden_size=2560,
-                      initializer_range=0.02, intermediate_size=10240, max_position_embeddings=131072,
-                      model_type="gemma3_text", num_attention_heads=8, num_hidden_layers=34, num_key_value_heads=4,
-                      query_pre_attn_scalar=256, rms_norm_eps=1e-06, rope_local_base_freq=10000.0,
-                      rope_scaling={"factor": 8.0, "rope_type": "linear"}, rope_theta=1000000.0, sliding_window=1024,
-                      sliding_window_pattern=6, torch_dtype="bfloat16", use_cache=True, vocab_size=262208)
-GEMMA3_4B = dict(architectures=["Gemma3ForConditionalGeneration"], boi_token_index=255999, bos_token_id=2,
-                 eoi_token_index=256000, eos_token_id=106, image_token_index=262144, initializer_range=0.02,
-                 mm_tokens_per_image=256, model_type="gemma3", pad_token_id=0, text_config=GEMMA3_4B_TEXT,
-                 torch_dtype="bfloat16", transformers_version="4.51.3",
-                 vision_config=dict(hidden_size=1152, model_type="siglip_vision_model", num_hidden_layers=27))
+GEMMA3_4B_TEXT = {"attention_bias": False, "attention_dropout": 0.0, "attn_logit_softcapping": None, "cache_implementation": "hybrid",
+                      "final_logit_softcapping": None, "head_dim": 256, "hidden_activation": "gelu_pytorch_tanh", "hidden_size": 2560,
+                      "initializer_range": 0.02, "intermediate_size": 10240, "max_position_embeddings": 131072,
+                      "model_type": "gemma3_text", "num_attention_heads": 8, "num_hidden_layers": 34, "num_key_value_heads": 4,
+                      "query_pre_attn_scalar": 256, "rms_norm_eps": 1e-06, "rope_local_base_freq": 10000.0,
+                      "rope_scaling": {"factor": 8.0, "rope_type": "linear"}, "rope_theta": 1000000.0, "sliding_window": 1024,
+                      "sliding_window_pattern": 6, "torch_dtype": "bfloat16", "use_cache": True, "vocab_size": 262208}
+GEMMA3_4B = {"architectures": ["Gemma3ForConditionalGeneration"], "boi_token_index": 255999, "bos_token_id": 2,
+                 "eoi_token_index": 256000, "eos_token_id": 106, "image_token_index": 262144, "initializer_range": 0.02,
+                 "mm_tokens_per_image": 256, "model_type": "gemma3", "pad_token_id": 0, "text_config": GEMMA3_4B_TEXT,
+                 "torch_dtype": "bfloat16", "transformers_version": "4.51.3",
+                 "vision_config": {"hidden_size": 1152, "model_type": "siglip_vision_model", "num_hidden_layers": 27}}
 GEMMA3_4B_5 = {**GEMMA3_4B, "text_config": {**{key: value for key, value in GEMMA3_4B_TEXT.items()
                                                if key not in ("rope_theta", "rope_local_base_freq", "rope_scaling",
                                                               "sliding_window_pattern")},
@@ -538,7 +538,7 @@ GGUF_LAYER = {"input_layernorm": "attn_norm", "post_attention_layernorm": "post_
               "self_attn.o_proj": "attn_output", "self_attn.q_norm": "attn_q_norm", "self_attn.k_norm": "attn_k_norm",
               "mlp.gate_proj": "ffn_gate", "mlp.up_proj": "ffn_up", "mlp.down_proj": "ffn_down"}
 # rows of whole groups of 32 (Q8_0)
-GEMMA = dict(dim=64, hidden_dim=128, head_dim=32)
+GEMMA = {"dim": 64, "hidden_dim": 128, "head_dim": 32}
 
 
 def gemma3_gguf(more=(), leave=(), change=None, **shape):
@@ -612,12 +612,12 @@ def safetensors_conversion(same, config, vocabulary, dtype, **more):
 # llama.cpp's metadata of the 4B's linear RoPE scaling (unsloth's gemma-3-4b-it-GGUF)
 SCALED = (("gemma3.rope.scaling.type", 8, "linear"), ("gemma3.rope.scaling.factor", 6, 8.0))
 # the real file's metadata: a window, llama.cpp's own pattern (6) and its own base of the local layers (1e4)
-AS_PUBLISHED = dict(kinds="ssssslssss", local_theta=10000.0, window=5)
+AS_PUBLISHED = {"kinds": "ssssslssss", "local_theta": 10000.0, "window": 5}
 GGUF_SHAPES = {"as the published one says it": (AS_PUBLISHED, ()),
                "a classifier of its own": ({**AS_PUBLISHED, "shared": False}, ()),
-               "a pattern and a base of its own": (dict(kinds="sslssl", local_theta=100.0),
+               "a pattern and a base of its own": ({"kinds": "sslssl", "local_theta": 100.0},
                                                    (("gemma3.attention.sliding_window_pattern", 4, 3), ("gemma3.rope.freq_base_swa", 6, 100.0))),
-               "the layers one by one": (dict(kinds="slsslsl", local_theta=10000.0),
+               "the layers one by one": ({"kinds": "slsslsl", "local_theta": 10000.0},
                                          (("gemma3.attention.sliding_window_pattern", 9, (7, [True, False, True, True, False, True, False])),)),
                # T613: the 4B's: its full-attention layers' RoPE scaled linearly
                "the full layers' RoPE scaled": ({**AS_PUBLISHED, "linear": 8.0}, SCALED)}

@@ -36,7 +36,7 @@ def marian(items, version=1):
     datas = [data + (b"" if i == len(items) - 1 else b"\0" * (-len(data) % 256)) for i, (*_, data) in enumerate(items)]
     head = struct.pack("<2Q", version, len(items))
     head += b"".join(struct.pack("<4Q", len(name), number, len(shape), len(data))
-                     for name, (_, number, shape, _), data in zip(names, items, datas))
+                     for name, (_, number, shape, _), data in zip(names, items, datas, strict=False))
     head += b"".join(names) + b"".join(struct.pack(f"<{len(shape)}i", *shape) for _, _, shape, _ in items)
     offset = -(len(head) + 8) % 256
     return head + struct.pack("<Q", offset) + b"\0" * offset + b"".join(datas)

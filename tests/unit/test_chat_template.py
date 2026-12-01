@@ -139,7 +139,7 @@ def test_the_date_of_a_template_is_the_day_the_prompt_is_sent():
     assert one_turn("{% set d = strftime_now('%d') %}{% if d == '01' %}first {% endif %}{{ d }} {{ messages[0].content }}", {}) is None
 
 
-FIXTURES = json.load(open(__import__("pathlib").Path(__file__).parent.parent / "fixtures" / "chat-templates.json"))
+FIXTURES = json.loads((__import__("pathlib").Path(__file__).parent.parent / "fixtures" / "chat-templates.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("fixture", FIXTURES, ids=[fixture["repo"] for fixture in FIXTURES])

@@ -41,9 +41,9 @@ def gpt2_model(seed=0, shared=True, dim=DIM, hidden=HIDDEN):
         tensors[prefix + "mlp.c_proj.bias"] = normal(dim)
     if not shared:
         tensors["lm_head.weight"] = normal(VOCAB, dim)
-    config = dict(model_type="gpt2", n_embd=dim, n_head=HEADS, n_layer=LAYERS, n_inner=hidden,
-                  n_positions=POSITIONS, vocab_size=VOCAB, activation_function="gelu_new",
-                  tie_word_embeddings=shared)
+    config = {"model_type": "gpt2", "n_embd": dim, "n_head": HEADS, "n_layer": LAYERS, "n_inner": hidden,
+                  "n_positions": POSITIONS, "vocab_size": VOCAB, "activation_function": "gelu_new",
+                  "tie_word_embeddings": shared}
     return tensors, config
 
 

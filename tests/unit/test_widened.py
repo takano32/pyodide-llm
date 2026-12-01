@@ -107,12 +107,12 @@ def slow_iq4_nl(b, seen):
 
 # the type -> (its reference, ggml's number, the weights and the bytes of a block, where its float16s are, what the
 # blocks must have gone through: how many different scales, minima and values of a weight)
-SLOW = {"Q3_K": (slow_q3_k, 11, 256, 110, (108,), dict(scale=64, value=8)),
-        "Q5_K": (slow_q5_k, 13, 256, 176, (0, 2), dict(scale=64, minimum=64, value=32)),
-        "Q6_K": (slow_q6_k, 14, 256, 210, (208,), dict(scale=256, value=64)),
-        "Q4_0": (slow_q4_0, 2, 32, 18, (0,), dict(value=16)), "Q4_1": (slow_q4_1, 3, 32, 20, (0, 2), dict(value=16)),
-        "Q5_0": (slow_q5_0, 6, 32, 22, (0,), dict(value=32)), "Q5_1": (slow_q5_1, 7, 32, 24, (0, 2), dict(value=32)),
-        "IQ4_NL": (slow_iq4_nl, 20, 32, 18, (0,), dict(value=16))}
+SLOW = {"Q3_K": (slow_q3_k, 11, 256, 110, (108,), {"scale": 64, "value": 8}),
+        "Q5_K": (slow_q5_k, 13, 256, 176, (0, 2), {"scale": 64, "minimum": 64, "value": 32}),
+        "Q6_K": (slow_q6_k, 14, 256, 210, (208,), {"scale": 256, "value": 64}),
+        "Q4_0": (slow_q4_0, 2, 32, 18, (0,), {"value": 16}), "Q4_1": (slow_q4_1, 3, 32, 20, (0, 2), {"value": 16}),
+        "Q5_0": (slow_q5_0, 6, 32, 22, (0,), {"value": 32}), "Q5_1": (slow_q5_1, 7, 32, 24, (0, 2), {"value": 32}),
+        "IQ4_NL": (slow_iq4_nl, 20, 32, 18, (0,), {"value": 16})}
 
 
 def made_up_blocks(name, count, seed=0, scale=None):
@@ -257,8 +257,8 @@ def test_a_tensor_whose_rows_are_not_whole_blocks_is_refused(name):
     """Rows of 128 for a type of blocks of 256, rows of 48 for one of 32: ggml itself requires whole blocks, and such
     a file would be read at the wrong offsets and write nonsense instead of failing."""
     values = SLOW[name][2]
-    shape = dict(dim=128, hidden_dim=256, head_dim=32, value_dim=64, key_dim=32) if values == 256 else \
-        dict(dim=48, hidden_dim=96, head_dim=12, value_dim=24, key_dim=12, n_heads=4, n_kv_heads=2)
+    shape = {"dim": 128, "hidden_dim": 256, "head_dim": 32, "value_dim": 64, "key_dim": 32} if values == 256 else \
+        {"dim": 48, "hidden_dim": 96, "head_dim": 12, "value_dim": 24, "key_dim": 12, "n_heads": 4, "n_kv_heads": 2}
     file = qwen35_gguf(matrices=blocks_of_any(name), **shape)[1]
     with pytest.raises(ValueError, match=f"{name} with rows of {shape['dim']}, which is not a multiple of {values}"):
         Conversion.from_gguf(file)

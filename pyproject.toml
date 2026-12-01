@@ -10,7 +10,6 @@ select = ["E9", "F401", "F811", "F821", "F841", "B007", "B008", "B023", "B905", 
 "tests/unit/test_document.py" = ["F811"]
 "tests/unit/test_gguf.py" = ["F401"]
 "tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
-"tests/unit/*.py" = ["B007", "B008", "B023", "B905", "C408", "C420", "PERF401", "RUF100", "SIM115", "SIM118", "UP031", "UP035", "UP045"]
 
 [tool.pyright]
 include = ["src/python", "scripts"]

@@ -25,15 +25,15 @@ from convert.families.gemma2 import GEMMA2_NORMS
 from convert.families.gemma3 import GEMMA3
 
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False),
-    "the kinds unsaid (a config.json of 2024)": dict(listed=False),
-    "the scores by another number than the head's size (the 27B's)": dict(scalar=40),
-    "keys for every head": dict(n_kv_heads=4, kinds="slsl"),
-    "a window past the text": dict(window=20),
-    "a window of one": dict(window=1, kinds="sls"),
-    "no caps": dict(scores_cap=None, logits_cap=None),
-    "heads that fill the width": dict(head_dim=8),
+    "small": {},
+    "a classifier of its own": {"shared": False},
+    "the kinds unsaid (a config.json of 2024)": {"listed": False},
+    "the scores by another number than the head's size (the 27B's)": {"scalar": 40},
+    "keys for every head": {"n_kv_heads": 4, "kinds": "slsl"},
+    "a window past the text": {"window": 20},
+    "a window of one": {"window": 1, "kinds": "sls"},
+    "no caps": {"scores_cap": None, "logits_cap": None},
+    "heads that fill the width": {"head_dim": 8},
 }
 
 
@@ -218,7 +218,7 @@ def test_twice_normalized_is_once():
 
 
 # ---- a GGUF of a Gemma 2, the way llama.cpp writes one (bartowski's gemma-2-2b-jpn-it Q8_0)
-GEMMA = dict(dim=64, hidden_dim=128, head_dim=32)
+GEMMA = {"dim": 64, "hidden_dim": 128, "head_dim": 32}
 OUTSIDE, LAYER, NAMES = FAMILIES["gemma2"].gguf_names
 
 
@@ -281,12 +281,12 @@ def gemma2_gguf(more=(), leave=(), **shape):
 
 
 # the real 2B's metadata: the caps of 50 and 30, a window, no kinds; its config.json of 2024 lists no kinds either
-AS_PUBLISHED = dict(listed=False, scores_cap=50.0, logits_cap=30.0, kinds="slslsl", window=5, theta=10000.0)
+AS_PUBLISHED = {"listed": False, "scores_cap": 50.0, "logits_cap": 30.0, "kinds": "slslsl", "window": 5, "theta": 10000.0}
 
 
 # (the scores by another number than the head's size: the original's config.json says it, which llama.cpp's GGUF does not,
 # and the conversion multiplies q by it all the same)
-GGUF_SHAPES = {"as the published one says it": AS_PUBLISHED, "a classifier of its own, small caps": dict(shared=False, kinds="slsl"),
+GGUF_SHAPES = {"as the published one says it": AS_PUBLISHED, "a classifier of its own, small caps": {"shared": False, "kinds": "slsl"},
                "the scores by another number": {**AS_PUBLISHED, "scalar": 40}}
 
 

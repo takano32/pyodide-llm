@@ -27,7 +27,7 @@ def rms(x, weight):
     return weight * x / math.sqrt((x * x).mean() + 1e-5)
 
 
-@pytest.mark.parametrize("config", [dict(dim=64, n_kv_heads=2, shared=False), dict(dim=32, n_kv_heads=4)])
+@pytest.mark.parametrize("config", [{"dim": 64, "n_kv_heads": 2, "shared": False}, {"dim": 32, "n_kv_heads": 4}])
 def test_the_engines_first_layer_comes_back_in_transformers_order(config):
     """Keys after RoPE as transformers holds them (rotate_half: a head's first half against its second) from the Hugging
     Face weights in float64, against engine_cache(): the engine turns adjacent pairs of the rows the converter interleaved.

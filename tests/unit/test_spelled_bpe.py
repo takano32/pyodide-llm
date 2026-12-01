@@ -247,8 +247,8 @@ def test_refuses_what_the_engine_would_not_follow():
     # a piece of its own (T612.2: Gemma 2's tab)
     # (the byte's piece gone and its id another piece's: the character's where `spelled`, else one no text has)
     def without(byte, spelled=False):
-        named = {text: id for text, id in vocab.items() if text != "<0x%02X>" % byte}
-        return changed(vocab={**named, (chr(byte) if spelled else "\ue000"): vocab["<0x%02X>" % byte]})
+        named = {text: id for text, id in vocab.items() if text != "<0x{:02X}>".format(byte)}
+        return changed(vocab={**named, (chr(byte) if spelled else "\ue000"): vocab["<0x{:02X}>".format(byte)]})
     absent = next(byte for byte in range(0x80) if chr(byte) not in vocab)
     for other in (changed(byte_fallback=False), without(0x80), without(0x80, spelled=True), without(absent)):
         with pytest.raises(ValueError, match="spells a character it lacks in a way the engine does not know"):

@@ -43,10 +43,10 @@ def neox_model(rotary_pct=0.25, parallel=True, seed=0, dim=DIM, hidden=HIDDEN):
         # transformers ignores these two, and so must the converter
         tensors[p + "attention.masked_bias"] = normal(1)
         tensors[p + "attention.rotary_emb.inv_freq"] = normal(dim // HEADS // 2)
-    config = dict(model_type="gpt_neox", hidden_size=dim, num_attention_heads=HEADS, num_hidden_layers=LAYERS,
-                  intermediate_size=hidden, max_position_embeddings=POSITIONS, vocab_size=VOCAB,
-                  rotary_pct=rotary_pct, rotary_emb_base=10000.0, use_parallel_residual=parallel,
-                  hidden_act="gelu", tie_word_embeddings=False)
+    config = {"model_type": "gpt_neox", "hidden_size": dim, "num_attention_heads": HEADS, "num_hidden_layers": LAYERS,
+                  "intermediate_size": hidden, "max_position_embeddings": POSITIONS, "vocab_size": VOCAB,
+                  "rotary_pct": rotary_pct, "rotary_emb_base": 10000.0, "use_parallel_residual": parallel,
+                  "hidden_act": "gelu", "tie_word_embeddings": False}
     return tensors, config
 
 

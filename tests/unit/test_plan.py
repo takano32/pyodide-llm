@@ -289,7 +289,7 @@ def test_a_file_no_engine_outside_can_take_has_no_plan():
     assert [layer["kind"] for layer in w1["layers"]] == ["int8", "int6", "IQ2_XXS", "int8"]
     assert [set(layer) for layer in w1["layers"]] == [{"kind", "offset", "group", "scales"}] * 4
     at = w1["offset"]
-    for layer, values in zip(w1["layers"], (768 * 256, 768 * 256 * 24 // 32, 768 * 66, 768 * 256)):
+    for layer, values in zip(w1["layers"], (768 * 256, 768 * 256 * 24 // 32, 768 * 66, 768 * 256), strict=False):
         assert layer["offset"] == at and layer["scales"] == at + values and layer["group"] == (256 if layer["kind"] == "IQ2_XXS" else 32)
         at += values + (0 if layer["kind"] == "IQ2_XXS" else 768 * 256 // 32 * 4)
     assert said["tensors"]["codebooks"]["kind"] == "u8", "a file with blocks says where its codebooks are"

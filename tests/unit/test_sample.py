@@ -192,7 +192,7 @@ def test_a_presence_penalty_is_taken_off_once(llama):
     assert logits == pytest.approx([-1.25, -3.5, 4.0, -5.0])
 
 
-@pytest.mark.parametrize("settings", [dict(top_k=-1), dict(min_p=1.5), dict(min_p=-0.1), dict(presence_penalty=-1.0)])
+@pytest.mark.parametrize("settings", [{"top_k": -1}, {"min_p": 1.5}, {"min_p": -0.1}, {"presence_penalty": -1.0}])
 def test_generate_refuses_settings_out_of_range(llama, settings):
     with pytest.raises(ValueError):
         list(llama.generate("a", steps=4, temperature=1.0, **settings))
@@ -202,7 +202,7 @@ def test_generate_with_the_three_reproduces_and_differs(llama):
     """T274: a seed reproduces with them, a top-k of 1 is greedy's text, and a presence penalty changes a greedy one."""
     def text(**settings):
         return "".join(llama.generate("a", steps=24, seed=7, **settings))
-    narrowed = dict(temperature=1.0, topp=0.95, top_k=20, min_p=0.05, presence_penalty=1.5)
+    narrowed = {"temperature": 1.0, "topp": 0.95, "top_k": 20, "min_p": 0.05, "presence_penalty": 1.5}
     assert text(**narrowed) == text(**narrowed)
     assert text(temperature=1.0, topp=1.0, top_k=1) == text(temperature=0.0)
     assert text(temperature=0.0, presence_penalty=100.0) != text(temperature=0.0)
@@ -212,13 +212,13 @@ def test_generate_with_the_three_reproduces_and_differs(llama):
 
 
 @pytest.mark.parametrize("settings, on_the_gpu", [
-    (dict(), True),
-    (dict(top_k=20), True),
-    (dict(min_p=0.05), True),
-    (dict(presence_penalty=1.5), True),
-    (dict(repetition_penalty=1.3), True),
-    (dict(temperature=0.0, top_k=20, min_p=0.05), True),
-    (dict(temperature=0.0, presence_penalty=1.5), True),
+    ({}, True),
+    ({"top_k": 20}, True),
+    ({"min_p": 0.05}, True),
+    ({"presence_penalty": 1.5}, True),
+    ({"repetition_penalty": 1.3}, True),
+    ({"temperature": 0.0, "top_k": 20, "min_p": 0.05}, True),
+    ({"temperature": 0.0, "presence_penalty": 1.5}, True),
 ])
 def test_a_step_with_the_three_may_go_to_the_gpu(llama, monkeypatch, settings, on_the_gpu):
     """T274 (the review): a step with a setting the GPU's SAMPLE has not must not be offered to it (it would draw

@@ -81,7 +81,7 @@ def test_encode_decision_and_rows_of_causal_isolation():
     assert len(rows) == 3
     assert state_ids[0] == tok.vocab[SPECIAL[0]]
     assert state_pos == list(range(len(state_ids)))
-    for row, q in zip(rows, rec["questions"]):
+    for row, q in zip(rows, rec["questions"], strict=False):
         # Each branch restarts positions right after state
         assert row["pos"][0] == len(state_ids)
         assert row["decide"] == len(row["ids"]) - 1

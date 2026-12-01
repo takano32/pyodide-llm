@@ -113,11 +113,11 @@ def run(made, vocab_size, tokens=TOKENS):
 # a block that is the whole of the narrowest input and one of several blocks of every input; value heads on their own
 # key heads and several to one; a classifier of its own and the embedding's; every second and every fourth layer
 QWEN35 = {
-    "blocks of 8": (dict(), 8),
-    "blocks of 4, a classifier of its own": (dict(shared=False), 4),
-    "blocks of 2, three value heads a key head": (dict(key_heads=1, value_heads=3, key_dim=4, value_dim=10, shared=False), 2),
-    "blocks of 16, every fourth layer attends": (dict(n_layers=8, every=4, n_kv_heads=4, head_dim=8, rotary=0.5, value_dim=8), 16),
-    "blocks of 1: the signs alone": (dict(), 1),
+    "blocks of 8": ({}, 8),
+    "blocks of 4, a classifier of its own": ({"shared": False}, 4),
+    "blocks of 2, three value heads a key head": ({"key_heads": 1, "value_heads": 3, "key_dim": 4, "value_dim": 10, "shared": False}, 2),
+    "blocks of 16, every fourth layer attends": ({"n_layers": 8, "every": 4, "n_kv_heads": 4, "head_dim": 8, "rotary": 0.5, "value_dim": 8}, 16),
+    "blocks of 1: the signs alone": ({}, 1),
 }
 
 
@@ -140,8 +140,8 @@ def test_a_qwen35_folded_into_the_basis_computes_what_it_computed(model):
         assert np.allclose(got[pos], before[pos], rtol=2e-4, atol=2e-4), pos
 
 
-LLAMAS = {"a llama": (dict(n_kv_heads=4), False, 8), "grouped keys, a classifier of its own": (dict(n_kv_heads=2, shared=False), False, 16),
-          "a qwen3 with wide heads": (dict(n_kv_heads=2, head_size=16), True, 32), "a qwen3 with narrow heads": (dict(n_kv_heads=4, head_size=4, shared=False), True, 4)}
+LLAMAS = {"a llama": ({"n_kv_heads": 4}, False, 8), "grouped keys, a classifier of its own": ({"n_kv_heads": 2, "shared": False}, False, 16),
+          "a qwen3 with wide heads": ({"n_kv_heads": 2, "head_size": 16}, True, 32), "a qwen3 with narrow heads": ({"n_kv_heads": 4, "head_size": 4, "shared": False}, True, 4)}
 
 
 @pytest.mark.parametrize("model", LLAMAS)
@@ -338,16 +338,16 @@ def test_a_gguf_says_its_basis_as_the_27b_does():
 
 
 @pytest.mark.parametrize("changes, what", [
-    (dict(version=3), "version 3"), (dict(version=2), "version 2"), (dict(tied_output=True), "tied output"),
-    (dict(transform="fast-walsh"), "transform fast-walsh"), (dict(axis="output"), "along output"),
-    (dict(block_size=24), "blocks of 24"), (dict(block_size=0), "blocks of 0"), (dict(block_size=64), "no signs in whole blocks of 64 for an input 96"),
-    (dict(sign_mode="seeded"), "sign mode seeded"),
-    (dict(sign_widths=[64, 96]), "signs are not"), (dict(sign_widths=[64, 128]), "signs are not"),
-    (dict(sign_widths=[64, 96, 256], sign_values=[1] * 416), "no signs in whole blocks of 32 for an input 128"),
-    (dict(sign_values=[0] * 288), "signs are not"), (dict(sign_values=[2] * 288), "signs are not"),
-    (dict(inverse_weight_names=[]), "embedding"), (dict(inverse_weight_names=None), "embedding"),
-    (dict(inverse_weight_names=["token_embd.weight", "blk.0.ffn_up.weight"]), "embedding"),
-    (dict(gdn_v_grouped=False), "order of value heads"), (dict(gdn_v_grouped=None), "order of value heads"),
+    ({"version": 3}, "version 3"), ({"version": 2}, "version 2"), ({"tied_output": True}, "tied output"),
+    ({"transform": "fast-walsh"}, "transform fast-walsh"), ({"axis": "output"}, "along output"),
+    ({"block_size": 24}, "blocks of 24"), ({"block_size": 0}, "blocks of 0"), ({"block_size": 64}, "no signs in whole blocks of 64 for an input 96"),
+    ({"sign_mode": "seeded"}, "sign mode seeded"),
+    ({"sign_widths": [64, 96]}, "signs are not"), ({"sign_widths": [64, 128]}, "signs are not"),
+    ({"sign_widths": [64, 96, 256], "sign_values": [1] * 416}, "no signs in whole blocks of 32 for an input 128"),
+    ({"sign_values": [0] * 288}, "signs are not"), ({"sign_values": [2] * 288}, "signs are not"),
+    ({"inverse_weight_names": []}, "embedding"), ({"inverse_weight_names": None}, "embedding"),
+    ({"inverse_weight_names": ["token_embd.weight", "blk.0.ffn_up.weight"]}, "embedding"),
+    ({"gdn_v_grouped": False}, "order of value heads"), ({"gdn_v_grouped": None}, "order of value heads"),
 ])
 def test_a_basis_the_engine_does_not_compute_in_is_refused(changes, what):
     tensors = tensors_of()

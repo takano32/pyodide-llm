@@ -92,8 +92,8 @@ def test_conduct_resume_skips_completed_ranges_and_shards():
     shard1 = safetensors_file({k: tensors[k] for k in names[:mid]}, "F32")
     shard2 = safetensors_file({k: tensors[k] for k in names[mid:]}, "F32")
     index = json.dumps({"weight_map": {
-        **{k: "model-00001-of-00002.safetensors" for k in names[:mid]},
-        **{k: "model-00002-of-00002.safetensors" for k in names[mid:]},
+        **dict.fromkeys(names[:mid], "model-00001-of-00002.safetensors"),
+        **dict.fromkeys(names[mid:], "model-00002-of-00002.safetensors"),
     }})
     files = {
         "config.json": json.dumps(published),

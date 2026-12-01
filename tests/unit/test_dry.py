@@ -19,7 +19,7 @@ from made_up import tiny_vocab
 from test_parts import VOCAB, at, kernels_in_numpy, some_logits, stand_in_model
 from test_sampling import part_with_steps
 
-F32 = lambda value: float(np.float32(value))  # noqa: E731
+F32 = lambda value: float(np.float32(value))
 
 
 # --------------------------------------------------------------------------------------------- the penalty alone
@@ -107,8 +107,8 @@ def test_the_z_algorithm_is_the_definition():
 
 
 # ------------------------------------------------------------------------------------------------- the settings
-DRY_DEFAULTS = dict(dry_multiplier=0.0, dry_base=1.75, dry_allowed_length=2, dry_penalty_last_n=64,
-                    dry_sequence_breakers=("\n", ":", '"', "*"))
+DRY_DEFAULTS = {"dry_multiplier": 0.0, "dry_base": 1.75, "dry_allowed_length": 2, "dry_penalty_last_n": 64,
+                    "dry_sequence_breakers": ("\n", ":", '"', "*")}
 
 
 def test_the_defaults_are_llama_cpps_and_dry_is_off():
@@ -119,11 +119,11 @@ def test_the_defaults_are_llama_cpps_and_dry_is_off():
 
 
 @pytest.mark.parametrize("settings", [
-    dict(dry_multiplier=-0.1), dict(dry_multiplier=float("nan")), dict(dry_multiplier=float("inf")),
-    dict(dry_base=0.99), dict(dry_base=float("nan")), dict(dry_base=float("inf")), dict(dry_allowed_length=-1),
-    dict(dry_allowed_length=2.0), dict(dry_allowed_length=True), dict(dry_penalty_last_n=-2), dict(dry_penalty_last_n=1.5),
-    dict(dry_sequence_breakers="\n:"), dict(dry_sequence_breakers=("\n\n",)), dict(dry_sequence_breakers=("。",)),
-    dict(dry_sequence_breakers=("",)), dict(dry_sequence_breakers=(10,))])
+    {"dry_multiplier": -0.1}, {"dry_multiplier": float("nan")}, {"dry_multiplier": float("inf")},
+    {"dry_base": 0.99}, {"dry_base": float("nan")}, {"dry_base": float("inf")}, {"dry_allowed_length": -1},
+    {"dry_allowed_length": 2.0}, {"dry_allowed_length": True}, {"dry_penalty_last_n": -2}, {"dry_penalty_last_n": 1.5},
+    {"dry_sequence_breakers": "\n:"}, {"dry_sequence_breakers": ("\n\n",)}, {"dry_sequence_breakers": ("。",)},
+    {"dry_sequence_breakers": ("",)}, {"dry_sequence_breakers": (10,)}])
 def test_what_a_dry_setting_cannot_be_is_refused(settings):
     with pytest.raises(ValueError) as refused:
         Sampling(**settings)
@@ -200,10 +200,10 @@ def test_the_two_samplers_draw_the_same_tokens_with_dry():
     them written one number a step, and grown past its 256), random logits of few tokens so that runs come"""
     numbers = np.random.default_rng(5).random(600).tolist()
     drawn = []
-    for which, sampler in samplers().items():
+    for _which, sampler in samplers().items():
         rng = iter(numbers)
         sampling = Sampling(temperature=0.9, dry_multiplier=0.8, dry_penalty_last_n=-1)
-        draw = sampler.drawing(sampling, types.SimpleNamespace(random=lambda: next(rng)), frozenset({3}))
+        draw = sampler.drawing(sampling, types.SimpleNamespace(random=lambda _rng=rng: next(_rng)), frozenset({3}))
         history, written = [1], []
         for step in range(300):
             logits = some_logits(step % 7)  # (seven logits over and over: a model that would loop)

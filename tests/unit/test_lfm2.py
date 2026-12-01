@@ -24,14 +24,14 @@ TOKENS = [1, 5, 7, 9, 11, 5, 5, 300, 2]  # more than the taps of the convolution
 # the 350M's order of layers in small, a classifier of its own, two taps and four, an FFN whose size the config says
 # as it is (the 230M), keys and values for every head, the 230M's order, and convolution layers at both ends
 MODELS = {
-    "small": dict(),
-    "a classifier of its own": dict(shared=False, kinds="ccacca"),
-    "two taps": dict(taps=2, kinds="acca"),
-    "four taps": dict(taps=4, kinds="cacac"),
-    "the size of the FFN as it is": dict(adjust=False, block_ff_dim=64),
-    "keys for every head": dict(n_kv_heads=4, kinds="accacc"),
-    "the 230M's order": dict(kinds="ccacacacacacac"),
-    "attention first and last": dict(kinds="accca", eps=1e-6),
+    "small": {},
+    "a classifier of its own": {"shared": False, "kinds": "ccacca"},
+    "two taps": {"taps": 2, "kinds": "acca"},
+    "four taps": {"taps": 4, "kinds": "cacac"},
+    "the size of the FFN as it is": {"adjust": False, "block_ff_dim": 64},
+    "keys for every head": {"n_kv_heads": 4, "kinds": "accacc"},
+    "the 230M's order": {"kinds": "ccacacacacacac"},
+    "attention first and last": {"kinds": "accca", "eps": 1e-6},
 }
 
 
@@ -204,7 +204,7 @@ def test_the_engine_reads_the_tensors_where_the_layout_puts_them():
 
         class External:
             size = len(checkpoint)
-            read = staticmethod(lambda at, length: checkpoint[at:at + length])
+            read = staticmethod(lambda at, length, _cp=checkpoint: _cp[at:at + length])
 
             @staticmethod
             def start(plan):
@@ -281,36 +281,36 @@ def test_the_other_models_keep_the_options_they_always_had():
 # docs and TASKS.md name: LFM2.5-350M 9e6c6ccf, LFM2.5-230M 40cb2ad3, LFM2.5-1.2B-JP-202606 52b8b447, LFM2-700M 86f49fc9,
 # LFM2.5-2.6B 654f9463), and the size of w1 in their safetensors (the 350M's and the 1.2B's: 4608 and 8192)
 PUBLISHED = {
-    "LFM2.5-350M": (dict(hidden_size=1024, block_ff_dim=6656, intermediate_size=6656, block_auto_adjust_ff_dim=True,
-                         block_ffn_dim_multiplier=1.0, block_multiple_of=256, num_hidden_layers=16, num_attention_heads=16,
-                         num_key_value_heads=8, tie_embedding=True, rope_parameters={"rope_theta": 1000000.0, "rope_type": "default"},
-                         layer_types=["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv", "conv",
+    "LFM2.5-350M": ({"hidden_size": 1024, "block_ff_dim": 6656, "intermediate_size": 6656, "block_auto_adjust_ff_dim": True,
+                         "block_ffn_dim_multiplier": 1.0, "block_multiple_of": 256, "num_hidden_layers": 16, "num_attention_heads": 16,
+                         "num_key_value_heads": 8, "tie_embedding": True, "rope_parameters": {"rope_theta": 1000000.0, "rope_type": "default"},
+                         "layer_types": ["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv", "conv",
                                       "full_attention", "conv", "full_attention", "conv", "full_attention", "conv",
-                                      "full_attention", "conv"]), 4608, "ccaccaccacacacac"),
-    "LFM2.5-230M": (dict(hidden_size=1024, block_ff_dim=2560, intermediate_size=2560, block_auto_adjust_ff_dim=False,
-                         block_ffn_dim_multiplier=1.0, block_multiple_of=256, num_hidden_layers=14, num_attention_heads=16,
-                         num_key_value_heads=8, tie_embedding=True, tie_word_embeddings=True,
-                         rope_parameters={"rope_theta": 1000000.0, "rope_type": "default"},
-                         layer_types=["conv", "conv", "full_attention"] + ["conv", "full_attention"] * 5 + ["conv"]),
+                                      "full_attention", "conv"]}, 4608, "ccaccaccacacacac"),
+    "LFM2.5-230M": ({"hidden_size": 1024, "block_ff_dim": 2560, "intermediate_size": 2560, "block_auto_adjust_ff_dim": False,
+                         "block_ffn_dim_multiplier": 1.0, "block_multiple_of": 256, "num_hidden_layers": 14, "num_attention_heads": 16,
+                         "num_key_value_heads": 8, "tie_embedding": True, "tie_word_embeddings": True,
+                         "rope_parameters": {"rope_theta": 1000000.0, "rope_type": "default"},
+                         "layer_types": ["conv", "conv", "full_attention"] + ["conv", "full_attention"] * 5 + ["conv"]},
                     2560, "ccacacacacacac"),
-    "LFM2.5-1.2B-JP-202606": (dict(hidden_size=2048, block_ff_dim=12288, intermediate_size=12288, block_auto_adjust_ff_dim=True,
-                                   block_ffn_dim_multiplier=1.0, block_multiple_of=256, num_hidden_layers=16,
-                                   num_attention_heads=32, num_key_value_heads=8, tie_embedding=True, rope_theta=1000000.0,
-                                   rope_parameters={"rope_theta": 1000000.0, "rope_type": "default"},
-                                   layer_types=["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv",
+    "LFM2.5-1.2B-JP-202606": ({"hidden_size": 2048, "block_ff_dim": 12288, "intermediate_size": 12288, "block_auto_adjust_ff_dim": True,
+                                   "block_ffn_dim_multiplier": 1.0, "block_multiple_of": 256, "num_hidden_layers": 16,
+                                   "num_attention_heads": 32, "num_key_value_heads": 8, "tie_embedding": True, "rope_theta": 1000000.0,
+                                   "rope_parameters": {"rope_theta": 1000000.0, "rope_type": "default"},
+                                   "layer_types": ["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv",
                                                 "conv", "full_attention", "conv", "full_attention", "conv", "full_attention",
-                                                "conv", "full_attention", "conv"]), 8192, "ccaccaccacacacac"),
+                                                "conv", "full_attention", "conv"]}, 8192, "ccaccaccacacacac"),
     # the older spelling: the layers that attend by their numbers, theta at the top, no intermediate_size
-    "LFM2-700M": (dict(hidden_size=1536, block_ff_dim=10240, block_auto_adjust_ff_dim=True, block_ffn_dim_multiplier=1.0,
-                       block_multiple_of=256, num_hidden_layers=16, num_attention_heads=24, num_key_value_heads=8,
-                       full_attn_idxs=[2, 5, 8, 10, 12, 14], rope_theta=1000000.0), 6912, "ccaccaccacacacac"),
-    "LFM2.5-2.6B": (dict(hidden_size=2048, intermediate_size=10752, block_auto_adjust_ff_dim=False, block_ffn_dim_multiplier=1.0,
-                         block_multiple_of=256, num_hidden_layers=30, num_attention_heads=32, num_key_value_heads=8,
-                         tie_word_embeddings=True, rope_parameters={"rope_theta": 10000000.0, "rope_type": "default"},
-                         layer_types=["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv", "conv",
+    "LFM2-700M": ({"hidden_size": 1536, "block_ff_dim": 10240, "block_auto_adjust_ff_dim": True, "block_ffn_dim_multiplier": 1.0,
+                       "block_multiple_of": 256, "num_hidden_layers": 16, "num_attention_heads": 24, "num_key_value_heads": 8,
+                       "full_attn_idxs": [2, 5, 8, 10, 12, 14], "rope_theta": 1000000.0}, 6912, "ccaccaccacacacac"),
+    "LFM2.5-2.6B": ({"hidden_size": 2048, "intermediate_size": 10752, "block_auto_adjust_ff_dim": False, "block_ffn_dim_multiplier": 1.0,
+                         "block_multiple_of": 256, "num_hidden_layers": 30, "num_attention_heads": 32, "num_key_value_heads": 8,
+                         "tie_word_embeddings": True, "rope_parameters": {"rope_theta": 10000000.0, "rope_type": "default"},
+                         "layer_types": ["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv", "conv",
                                       "conv", "full_attention", "conv", "conv", "conv", "full_attention", "conv", "conv",
                                       "conv", "full_attention", "conv", "conv", "conv", "full_attention", "conv", "conv",
-                                      "full_attention", "conv", "conv", "full_attention", "conv", "conv"]),
+                                      "full_attention", "conv", "conv", "full_attention", "conv", "conv"]},
                     10752, "ccaccacccacccacccacccaccaccacc"),
 }
 
@@ -318,8 +318,8 @@ PUBLISHED = {
 @pytest.mark.parametrize("model", PUBLISHED)
 def test_the_published_configs_read_as_transformers_reads_them(model):
     said, hidden, layers = PUBLISHED[model]
-    common = dict(model_type="lfm2", conv_L_cache=3, conv_bias=False, norm_eps=1e-05, vocab_size=65536,
-                  max_position_embeddings=128000, bos_token_id=1, eos_token_id=7)
+    common = {"model_type": "lfm2", "conv_L_cache": 3, "conv_bias": False, "norm_eps": 1e-05, "vocab_size": 65536,
+                  "max_position_embeddings": 128000, "bos_token_id": 1, "eos_token_id": 7}
     config = normalize({**common, **said})
     check_config(config)
     assert family_of(config).arch == "lfm2" and config["intermediate_size"] == hidden
@@ -333,7 +333,7 @@ def test_the_published_configs_read_as_transformers_reads_them(model):
 def test_the_size_of_the_ffn_follows_transformers():
     """Lfm2MLP: block_ff_dim wins over intermediate_size; two thirds of it, times the multiplier, up to a multiple, unless
     block_auto_adjust_ff_dim is off; no rounding up where the multiplier is null."""
-    base = dict(model_type="lfm2", num_hidden_layers=4)
+    base = {"model_type": "lfm2", "num_hidden_layers": 4}
     size = lambda **said: normalize({**base, **said})["intermediate_size"]
     assert size(block_ff_dim=6656, intermediate_size=100) == 4608
     assert size(intermediate_size=6656) == 4608
@@ -355,19 +355,19 @@ def test_the_size_of_the_ffn_follows_transformers():
 
 
 @pytest.mark.parametrize("change, reason", [
-    (dict(conv_bias=True), "convolution layers have biases"),
-    (dict(layer_types=["conv", "full_attention"]), "one kind for every layer"),
-    (dict(layer_types=["conv", "conv", "full_attention", "conv", "conv", "linear_attention", "conv", "full_attention"]), "one kind for every layer"),
-    (dict(layer_types=["conv"] * 7 + ["full_attention"]), "fewer than two"),
-    (dict(layer_types=["full_attention"] * 7 + ["conv"]), "fewer than two"),
-    (dict(layer_types=None), "fewer than two"),  # transformers: every layer attends
-    (dict(conv_L_cache=1), "no usable conv_L_cache"),
-    (dict(conv_L_cache=True), "no usable conv_L_cache"),
-    (dict(hidden_act="gelu"), "activation"),
-    (dict(num_key_value_heads=3), "heads do not divide"),
-    (dict(head_dim=16), "heads do not divide"),
-    (dict(rope_parameters={"rope_type": "yarn", "factor": 2.0, "rope_theta": 1e6}), "RoPE scaling"),
-    (dict(model_type="lfm2_moe"), "it is a lfm2_moe"),
+    ({"conv_bias": True}, "convolution layers have biases"),
+    ({"layer_types": ["conv", "full_attention"]}, "one kind for every layer"),
+    ({"layer_types": ["conv", "conv", "full_attention", "conv", "conv", "linear_attention", "conv", "full_attention"]}, "one kind for every layer"),
+    ({"layer_types": ["conv"] * 7 + ["full_attention"]}, "fewer than two"),
+    ({"layer_types": ["full_attention"] * 7 + ["conv"]}, "fewer than two"),
+    ({"layer_types": None}, "fewer than two"),  # transformers: every layer attends
+    ({"conv_L_cache": 1}, "no usable conv_L_cache"),
+    ({"conv_L_cache": True}, "no usable conv_L_cache"),
+    ({"hidden_act": "gelu"}, "activation"),
+    ({"num_key_value_heads": 3}, "heads do not divide"),
+    ({"head_dim": 16}, "heads do not divide"),
+    ({"rope_parameters": {"rope_type": "yarn", "factor": 2.0, "rope_theta": 1e6}}, "RoPE scaling"),
+    ({"model_type": "lfm2_moe"}, "it is a lfm2_moe"),
 ])
 def test_an_lfm2_the_engine_cannot_run_is_refused(change, reason):
     _, config = lfm2_model()
@@ -441,7 +441,7 @@ LFM2_LAYER = {"operator_norm": "attn_norm", "ffn_norm": "ffn_norm", "self_attn.q
               "feed_forward.w2": "ffn_down", "conv.in_proj": "shortconv.in_proj", "conv.conv": "shortconv.conv",
               "conv.out_proj": "shortconv.out_proj"}
 # rows of whole groups of 32 (Q8_0)
-LFM2 = dict(dim=64, block_ff_dim=192)
+LFM2 = {"dim": 64, "block_ff_dim": 192}
 
 
 def lfm2_gguf(more=(), bos=1, eos=7, change=None, leave=(), **shape):
@@ -513,9 +513,9 @@ def safetensors_conversion(same, config, vocabulary, dtype, **more):
     return expected
 
 
-LFM2_SHAPES = {"the 350M's order": dict(kinds="ccaccaccacacacac"), "a classifier of its own": dict(shared=False, kinds="ccacca"),
-               "four taps, the size of the FFN as it is": dict(taps=4, adjust=False, block_ff_dim=96, kinds="accacc"),
-               "another epsilon": dict(eps=1e-6, kinds="caca")}
+LFM2_SHAPES = {"the 350M's order": {"kinds": "ccaccaccacacacac"}, "a classifier of its own": {"shared": False, "kinds": "ccacca"},
+               "four taps, the size of the FFN as it is": {"taps": 4, "adjust": False, "block_ff_dim": 96, "kinds": "accacc"},
+               "another epsilon": {"eps": 1e-6, "kinds": "caca"}}
 
 
 @pytest.mark.parametrize("dtype", ["int8", "float32", "float16", "int6"])
@@ -544,7 +544,7 @@ def test_an_lfm2_gguf_alone_converts_to_the_checkpoint_of_the_same_values():
     """Such a GGUF alone: the layers, the taps, the FFN's size and theta come from its own metadata, by config.json's
     names, and its pre-tokenizer is the one of an LFM2's tokenizer.json (Llama 3's pattern, and no piece taken whole
     past its merges: tokenizer.json's ignore_merges is false, whatever llama.cpp does with the name)."""
-    for shape in ({}, dict(eps=1e-6, taps=2, kinds="acca")):
+    for shape in ({}, {"eps": 1e-6, "taps": 2, "kinds": "acca"}):
         config, file, same = lfm2_gguf(**shape)
         made = fed(file, "int8")
         expected = safetensors_conversion(same, config, unigram(config["vocab_size"]), "int8")
@@ -561,18 +561,18 @@ def test_an_lfm2_gguf_alone_converts_to_the_checkpoint_of_the_same_values():
 
 
 @pytest.mark.parametrize("change, what", [
-    (dict(layer_types=["conv", "full_attention"] * 4), "convolution layers"),
-    (dict(layer_types=["conv", "conv", "full_attention", "conv", "full_attention", "conv", "conv", "full_attention"]), "convolution layers"),
-    (dict(conv_L_cache=4), "convolution layers"),
-    (dict(block_ff_dim=96), "size of the FFN"),
-    (dict(block_auto_adjust_ff_dim=False), "size of the FFN"),
-    (dict(rope_parameters={"rope_type": "default", "rope_theta": 10000.0}), "RoPE theta"),
-    (dict(num_attention_heads=8, num_key_value_heads=4), "number of heads"),
-    (dict(num_key_value_heads=4), "number of key-value heads"),
-    (dict(norm_eps=1e-6), "RMSNorm epsilon"),
-    (dict(num_hidden_layers=7, layer_types=["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv"]), "number of layers"),
-    (dict(tie_embedding=False), "classifier of its own"),
-    (dict(model_type="qwen3"), "architecture"),
+    ({"layer_types": ["conv", "full_attention"] * 4}, "convolution layers"),
+    ({"layer_types": ["conv", "conv", "full_attention", "conv", "full_attention", "conv", "conv", "full_attention"]}, "convolution layers"),
+    ({"conv_L_cache": 4}, "convolution layers"),
+    ({"block_ff_dim": 96}, "size of the FFN"),
+    ({"block_auto_adjust_ff_dim": False}, "size of the FFN"),
+    ({"rope_parameters": {"rope_type": "default", "rope_theta": 10000.0}}, "RoPE theta"),
+    ({"num_attention_heads": 8, "num_key_value_heads": 4}, "number of heads"),
+    ({"num_key_value_heads": 4}, "number of key-value heads"),
+    ({"norm_eps": 1e-6}, "RMSNorm epsilon"),
+    ({"num_hidden_layers": 7, "layer_types": ["conv", "conv", "full_attention", "conv", "conv", "full_attention", "conv"]}, "number of layers"),
+    ({"tie_embedding": False}, "classifier of its own"),
+    ({"model_type": "qwen3"}, "architecture"),
 ])
 def test_an_lfm2_gguf_that_is_not_the_originals_is_refused(change, what):
     """What the tensors do not say (or say only as they stream past): which layers are convolution layers, their taps,

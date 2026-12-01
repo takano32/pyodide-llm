@@ -130,8 +130,8 @@ def real_files(case):
         elif file == "model.safetensors.index.json":
             # (the first shard has the later tensors, the second the earlier ones: the order of the names is the order fed)
             cuts = [names[i * len(names) // len(shards):(i + 1) * len(names) // len(shards)] for i in range(len(shards))]
-            files[name] = json.dumps({"weight_map": {tensor: shard.split("/")[-1] for shard, mine in zip(shards, reversed(cuts)) for tensor in mine}})
-            for shard, mine in zip(shards, reversed(cuts)):
+            files[name] = json.dumps({"weight_map": {tensor: shard.split("/")[-1] for shard, mine in zip(shards, reversed(cuts), strict=False) for tensor in mine}})
+            for shard, mine in zip(shards, reversed(cuts), strict=False):
                 files[shard] = safetensors_file({tensor: tensors[tensor] for tensor in mine})
         elif "-of-" in file:
             continue
@@ -264,7 +264,7 @@ def test_a_real_gguf_converts_the_same_wherever_the_pieces_of_its_head_end(name,
             assert bytes(got.tokenizer) == bytes(expected.tokenizer)
             asked = sorted(tuple(int(edge) for edge in line.split("bytes=")[1].split("-")) for line in hub.asked if ".gguf bytes=" in line)
             # (one after another, but for the padding before the tensors where a piece ended in it: never an overlap)
-            assert asked[0][0] == 0 and all(before[1] + 1 == after[0] or before[1] + 1 < after[0] == base for before, after in zip(asked, asked[1:])), (first, asked)
+            assert asked[0][0] == 0 and all(before[1] + 1 == after[0] or before[1] + 1 < after[0] == base for before, after in zip(asked, asked[1:], strict=False)), (first, asked)
             assert sum(1 for line in hub.asked if line.startswith("HEAD ")) == unsaid
             # the stream begins where the bytes in hand end. (A head is read whole a little before the tensors begin,
             # which is at a multiple of 32: a piece that ends in that padding is the last, and the stream begins at base)
@@ -397,7 +397,7 @@ def made_up(rng):
         hf["vocabulary"].setdefault("tokenizer", None)
     files = {name: value for name, value in files.items() if value is not None}
     unit = rng.choice([16, 100, 512])
-    line = dict(unsaid=rng.random() < 0.25, first=unit, ahead=rng.choice([1, 6, 12]), rest=rng.choice([1, 2]) * unit)
+    line = {"unsaid": rng.random() < 0.25, "first": unit, "ahead": rng.choice([1, 6, 12]), "rest": rng.choice([1, 2]) * unit}
     return head, hf, files, line
 
 
@@ -535,7 +535,7 @@ def test_what_conversion_is_made_with_is_handed_on(monkeypatch):
     for hf, files in ((HF, repository()),
                       ({**HF, "weights": "model.gguf"}, repository({"model.gguf": gguf(100, 50)}))):
         _, last, _ = requests_of(files, hf, monkeypatch, dtype="int6", max_seq_len=512, sink=sink, quantize_rows=rows, readers=readers)
-        assert last[1].given == dict(dtype="int6", max_seq_len=512, sink=sink, quantize_rows=rows, readers=readers)
+        assert last[1].given == {"dtype": "int6", "max_seq_len": 512, "sink": sink, "quantize_rows": rows, "readers": readers}
 
 
 def test_an_optional_file_that_is_not_there_is_an_answer(monkeypatch):

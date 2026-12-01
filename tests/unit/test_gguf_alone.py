@@ -185,14 +185,14 @@ def test_a_table_of_ones_is_no_scaling():
 
 @pytest.mark.parametrize("width, theta, scaling, found", [
     # Llama 3.1 8B and Llama 3.2 1B: what their real GGUFs' tables gave (docs/notes/t505-gguf-alone-2026-10-13.md)
-    (128, 500000.0, dict(factor=8.0, low_freq_factor=1.0, high_freq_factor=4.0, original_max_position_embeddings=8192), None),
-    (64, 500000.0, dict(factor=32.0, low_freq_factor=1.0, high_freq_factor=4.0, original_max_position_embeddings=8192), None),
-    (64, 10000.0, dict(factor=2.5, low_freq_factor=1.0, high_freq_factor=8.0, original_max_position_embeddings=4096), None),
+    (128, 500000.0, {"factor": 8.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0, "original_max_position_embeddings": 8192}, None),
+    (64, 500000.0, {"factor": 32.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0, "original_max_position_embeddings": 8192}, None),
+    (64, 10000.0, {"factor": 2.5, "low_freq_factor": 1.0, "high_freq_factor": 8.0, "original_max_position_embeddings": 4096}, None),
     # one pair between the fast and the slow: no line to read, and a Llama 3's 4 and 8192 make the table
-    (16, 10000.0, dict(factor=8.0, low_freq_factor=1.0, high_freq_factor=4.0, original_max_position_embeddings=8192), None),
+    (16, 10000.0, {"factor": 8.0, "low_freq_factor": 1.0, "high_freq_factor": 4.0, "original_max_position_embeddings": 8192}, None),
     # only original / low and original / high show in a table: the same table by the scaling with low = 1
-    (64, 10000.0, dict(factor=3.0, low_freq_factor=2.0, high_freq_factor=6.0, original_max_position_embeddings=4096),
-     dict(factor=3.0, low_freq_factor=1.0, high_freq_factor=3.0, original_max_position_embeddings=2048)),
+    (64, 10000.0, {"factor": 3.0, "low_freq_factor": 2.0, "high_freq_factor": 6.0, "original_max_position_embeddings": 4096},
+     {"factor": 3.0, "low_freq_factor": 1.0, "high_freq_factor": 3.0, "original_max_position_embeddings": 2048}),
 ])
 def test_the_scaling_read_off_a_table_makes_the_table(width, theta, scaling, found):
     scaling = {"rope_type": "llama3", **scaling}

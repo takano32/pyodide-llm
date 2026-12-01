@@ -8,7 +8,7 @@ import struct
 import numpy as np
 import pytest
 from conftest import synthetic_weights
-from made_up import unigram  # noqa: F401 (the other tests take it from here)
+from made_up import unigram
 from test_bias import qwen2
 from test_convert import converted, hugging_face, reader, safetensors_file
 
@@ -182,13 +182,13 @@ def test_a_gguf_with_the_originals_vocabulary_is_the_safetensors_conversion(mode
 
 
 @pytest.mark.parametrize("change, what", [
-    (dict(num_attention_heads=2, num_key_value_heads=2, head_dim=16), "number of heads"),
-    (dict(num_key_value_heads=4), "number of key-value heads"),
-    (dict(rope_theta=500000.0), "RoPE theta"),
-    (dict(rms_norm_eps=1e-6), "RMSNorm epsilon"),
-    (dict(model_type="qwen2"), "architecture"),
-    (dict(tie_word_embeddings=False), "classifier of its own"),
-    (dict(num_hidden_layers=1), "number of layers"),
+    ({"num_attention_heads": 2, "num_key_value_heads": 2, "head_dim": 16}, "number of heads"),
+    ({"num_key_value_heads": 4}, "number of key-value heads"),
+    ({"rope_theta": 500000.0}, "RoPE theta"),
+    ({"rms_norm_eps": 1e-6}, "RMSNorm epsilon"),
+    ({"model_type": "qwen2"}, "architecture"),
+    ({"tie_word_embeddings": False}, "classifier of its own"),
+    ({"num_hidden_layers": 1}, "number of layers"),
 ])
 def test_a_gguf_that_is_not_the_originals_is_refused(change, what):
     """What the sizes of the tensors do not show (T136's review, point 5): heads and key-value heads of the same
@@ -269,9 +269,9 @@ def test_a_gguf_alone_that_names_no_bos_or_eos_is_refused(token):
 
 
 @pytest.mark.parametrize("change, what", [
-    (dict(model_type="qwen2"), "architecture"),
-    (dict(head_dim=8), "size of a head"),
-    (dict(rms_norm_eps=1e-5), "RMSNorm epsilon"),
+    ({"model_type": "qwen2"}, "architecture"),
+    ({"head_dim": 8}, "size of a head"),
+    ({"rms_norm_eps": 1e-5}, "RMSNorm epsilon"),
 ])
 def test_a_qwen3_gguf_that_is_not_the_originals_is_refused(change, what):
     config, published, file, _ = qwen3_gguf(16)
@@ -294,7 +294,7 @@ def test_pq2_0_reads_as_the_fork_does():
     for j in range(128):
         packed[:, j // 4] |= (codes[:, j] << (j % 4 * 2)).astype(np.uint8)
     raw = np.concatenate([scales.view(np.uint8).reshape(-1, 2), packed], axis=1).tobytes()
-    expected = np.array([[(int(q) - 1) * np.float32(d) for q in row] for row, d in zip(codes, scales)], dtype=np.float32)
+    expected = np.array([[(int(q) - 1) * np.float32(d) for q in row] for row, d in zip(codes, scales, strict=False)], dtype=np.float32)
     assert np.array_equal(llama2_convert.pq2_0(raw).view(np.uint32), expected.reshape(-1).view(np.uint32))
     # and what the test's own writer makes of ternary values comes back as them
     values = rng.integers(-1, 2, (4, 256)).astype(np.float32) * np.float32(0.0625)
@@ -408,7 +408,7 @@ def test_the_lists_ternary_bonsai_turn_by_a_plain_rope(dtype, shape):
     assert not np.allclose(page.freq_cis_real[:64], np.cos(slowed)[:64], atol=1e-3)
     ours, theirs = [[np.array(model.forward(token, pos)) for pos, token in enumerate((3, 7, 9, 11))] for model in (page, yarn)]
     assert np.isfinite(ours[3]).all() and not np.allclose(ours[3], theirs[3], atol=1e-4)
-    assert all(np.array_equal(a, b) for a, b in zip(ours, [np.array(unscaled.forward(token, pos)) for pos, token in enumerate((3, 7, 9, 11))]))
+    assert all(np.array_equal(a, b) for a, b in zip(ours, [np.array(unscaled.forward(token, pos)) for pos, token in enumerate((3, 7, 9, 11))], strict=False))
 
 
 @pytest.mark.parametrize("shape", BONSAI_SIZES)
