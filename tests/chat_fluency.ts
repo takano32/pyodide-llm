@@ -9,7 +9,7 @@
 // written from, so it never says that context is the worse one (tests/answer_check.ts reads it, for what the start does to
 // what the model writes). The lines are `chat_fluency <id>: ...` (ci.ts's --grep "chat_fluency").
 //
-//   END=<id of the end of a turn> node tests/chat_fluency.ts <out of tests/perplexity_prepare.py> <JSON of tests/write_options.py>
+//   END=<id of the end of a turn> node tests/chat_fluency.ts <out of tests/eval/perplexity_prepare.py> <JSON of tests/write_options.py>
 //
 // END: <|im_end|> of a ChatML format (Qwen 151645, Hermes 128039), <|eot_id|> of Llama 3's (128009): the token the answer ends
 // with. START=<id>: the token in front in B (else the options' bos). FIRST=<id>: for an entry whose BOS is its format's own first

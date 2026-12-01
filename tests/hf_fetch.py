@@ -1,6 +1,6 @@
 # hf_fetch.py: the files of a Hugging Face model of src/models.ts, at the revision the list pins, for measurements in
 # CI that need the original (T100): the weights, config.json, the tokenizer and tokenizer_config.json. Prints what to
-# hand to tests/perplexity_prepare.py: the directory, or the .gguf file. For a GGUF that takes the vocabulary of its
+# hand to tests/eval/perplexity_prepare.py: the directory, or the .gguf file. For a GGUF that takes the vocabulary of its
 # original (T136's second stage, hf.vocabulary): the directory of the original's files, with the GGUF linked into it
 # (T145: draft.yml named the originals instead).
 # T374.4: which files those are is the conduct's of a conversion (src/python/convert/conduct.py), as it is for the page: it
@@ -32,7 +32,7 @@ hf = entry["hf"]
 answerer = Fetched.of(hf, directory)
 if model_id.startswith("hf:") and not any(answerer.path("weights", name) for name in ("model.safetensors", "model.safetensors.index.json")):
     # T517: an original with PyTorch's pickle alone (LINE's japanese-large-lm 1.7B instruction-sft, whose list entry
-    # takes a GGUF): the pickle written as the model.safetensors the conduct then finds kept (tests/gguf_fetch.py)
+    # takes a GGUF): the pickle written as the model.safetensors the conduct then finds kept (tests/eval/gguf_fetch.py)
     pickle = answerer.path("weights", "pytorch_model.bin")
     if pickle:
         from gguf_fetch import pickled

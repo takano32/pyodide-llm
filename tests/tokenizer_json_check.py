@@ -5,7 +5,7 @@ same shapes, tests/unit/test_spelled_bpe.py):
 
     python tests/tokenizer_json_check.py <a folder with tokenizer.json> ... [--texts <a file> ...] [--planes 17]
 
-The texts: the nine prompts of tests/format_check.py; the lines of the files named (the repository's own notes and
+The texts: the nine prompts of tests/eval/format_check.py; the lines of the files named (the repository's own notes and
 sources by default: Japanese, English, code, addresses, tables); the boundaries the pre-tokenizers' tests have
 (conftest's TEXTS, runs of spaces, tabs and line breaks, emoji); every character of the Basic Multilingual Plane
 between two letters, alone and after a space (--planes 17: every code point); random texts of the vocabulary's own
@@ -35,7 +35,7 @@ from engine.tokenizer import Tokenizer
 ROOT = Path(__file__).resolve().parent.parent
 PROMPTS = ["これからの流行りを3つ挙げてください。", "What will be popular next? Name three things.",
            "  leading and trailing spaces  ", "trailing only \n", "改行\nを含む\n\n文", "A", "ＡＢＣ１２３ｶﾀｶﾅ①",
-           "Hello  world\ttab", "<think> and <|im_end|> typed"]  # tests/format_check.py's
+           "Hello  world\ttab", "<think> and <|im_end|> typed"]  # tests/eval/format_check.py's
 EDGES = ["", " ", "  ", "   ", " " * 40, "\n" * 40, "\t" * 40, "a" + " " * 33 + "b", "a" + "\n" * 33 + "b", "▁", "▁▁ a",
          "a▁▁▁b", " a", "a ", " a ", "a  b", "a\n b", "a \nb", "\n\n\n", "\r\n\r\n", "x\ty", "🙂", "👨‍👩‍👧‍👦 family", "🇯🇵🇺🇸",
          "é", "́", "﻿a", "\x00", "a\x00b", "\x7f", "퟿", "<0x0A>", "<0xE3><0x81>", "<unk>", "<s></s>",

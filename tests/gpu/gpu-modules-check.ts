@@ -21,7 +21,7 @@
 //     a record goes nowhere whole (this follows a record by its names: one handed on is set where this does not
 //     look); and every field made is read somewhere (one that nothing reads is a correct record to tsc);
 //   - a message posted without `satisfies FromGpu`: the worker's own postMessage() takes anything;
-//   - a ring of imports, and a file of gpu/ that the window does not reach (tests/imports.ts's windowed(): the build
+//   - a ring of imports, and a file of gpu/ that the window does not reach (tests/checks/imports.ts's windowed(): the build
 //     links a ring without a word, and Node only where a module uses the other's name as it loads);
 //   - that the window links in Node, and that a start and the stop after it, given to its receiver as it is set, are
 //     answered once each, in their order.
@@ -32,10 +32,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
-import { windowed } from "../imports.ts";
+import { windowed } from "../checks/imports.ts";
 import { treeOf } from "../tree.ts";
 
-// (where the runtime is: tests/tree.ts. tests/imports.ts's windowed() reads the window and every file it reaches,
+// (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of gpu/ to be reached; the shaders' parts a module takes names of are read with them)
 const tree = treeOf();
 // (T368.6: the window by the name the tree has for it, gpu.ts: windowed() blanks a file's types by the name it is given)

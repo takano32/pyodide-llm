@@ -406,7 +406,7 @@ for (const id of ["hf-bonsai-27b-thinking", "hf-bonsai-27b"]) assert.deepEqual(b
   for (const asked of [undefined, "6", "8"]) for (const deviceMemory of [undefined, 1, 4, 8]) assert.equal(weightsFor(light, asked, deviceMemory), "int8");
   for (const key of ["original", "options", "generation", "prompt", "placeholder", "template", "bos", "shares"]) assert.deepEqual(light[key], heavy[key], key);
   assert.equal(LICENSES[light.hf.repo], LICENSES[heavy.hf.repo]);
-  // rebuilt: gguf.yml skips it (tests/gguf_check.py tensors holds a Q8_0 to its original to 1e-3, which 4 bits are not)
+  // rebuilt: gguf.yml skips it (tests/eval/gguf_check.py tensors holds a Q8_0 to its original to 1e-3, which 4 bits are not)
   assert.ok(light.rebuilt && !heavy.rebuilt && light.original === light.hf.vocabulary.repo);
   assert.ok(memoryWarning(light, 1).includes("needs about 582 MB") && memoryWarning(light, 2) === "", "a 1 GB device is warned, as of the default");
   assert.ok(MODELS.indexOf(light) < MODELS.indexOf(heavy), "the lighter before the default (the list's order: what it takes once loaded)");

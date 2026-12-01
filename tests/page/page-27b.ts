@@ -14,7 +14,7 @@
 //   node tests/page/page-27b.ts <out> starts <text file> [--heads <ids or none>] [--positions 128] [--window <tokens>] [--threads 4]
 //   node tests/page/page-27b.ts <out> chat [--heads <A's first token>,<the token put in front of it>] [--fidelity 24] [--format <id>] [--threads 4]
 //
-// <out>: what tests/page/page_27b.py convert (or tests/perplexity_prepare.py) wrote, <out>.bin, <out>.tokenizer.bin and
+// <out>: what tests/page/page_27b.py convert (or tests/eval/perplexity_prepare.py) wrote, <out>.bin, <out>.tokenizer.bin and
 // <out>.json (--wide: on a 64-bit memory whatever its size, as the 27B is). The engine gets the options the page's worker merges: the conversion's, then those of the list's entry
 // (--entry <id>, hf-ternary-bonsai-2-27b where the list has it; --entry none: the conversion's alone).
 //

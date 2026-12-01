@@ -31,7 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { parse } from "@babel/parser";
-import { namesOf } from "./names.ts";
+import { namesOf } from "./checks/names.ts";
 import { blanked as stripTypeScriptTypes } from "./untyped.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));

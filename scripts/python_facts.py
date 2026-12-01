@@ -30,7 +30,7 @@
 #   weights        (src/models/memory.ts, T525) WEIGHTS, the weights of that row: bytes over it are bytes of a weight
 #   families       (src/page/repository.ts, T309) the titles of convert/families' FAMILIES, each once, in its order: the
 #                  families a repository nobody listed may be of, which the page names in the model list's last entry
-#                  (and tests/docs-check.ts finds in README's ?hf=)
+#                  (and tests/checks/docs-check.ts finds in README's ?hf=)
 #   overrides      (contracts/messages.ts's ConfigOverrides, T684) convert/conduct.py's OVERRIDES: the keys of the
 #                  vocabulary's config.json an entry of the list may set over it, and the kind of each (a type alone:
 #                  nothing of it is bundled)

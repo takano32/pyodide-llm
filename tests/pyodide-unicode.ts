@@ -3,7 +3,7 @@
 // Unicode reads the characters it adds otherwise than the real tokenizers' NFC and NFKC, and the test of every code
 // point runs on CI's Python 3.14 (T630), which never names them. Said, never failed (only new characters differ, which is
 // no reason to stop a deploy): the full suite runs it every night, and the line starts with "suite: " so that
-// tests/ci.ts's lines of tests.yml (and so `node tests/ci.ts nightly`) show it, besides a warning on the run's page.
+// tests/checks/ci.ts's lines of tests.yml (and so `node tests/checks/ci.ts nightly`) show it, besides a warning on the run's page.
 //
 //   node tests/pyodide-unicode.ts          (after `npm install --no-save pyodide@latest`, as the suite does)
 import { loadPyodide, version } from "pyodide";

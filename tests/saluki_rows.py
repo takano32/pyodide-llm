@@ -9,7 +9,7 @@
 # its rows the rows of that name, and the value heads of a linear-attention layer where the converter puts them back
 # (llama.cpp writes them in another order: along the rows of in_proj_qkv and in_proj_z, along the columns of out_proj).
 # The file is not the original rounded (GSQ-RCO moves the weights: a row is 15% to 60% of its size away from the
-# original's), so there is no line of 1e-3 to hold it to as tests/gguf_check.py holds a Q8_0; a row read right is
+# original's), so there is no line of 1e-3 to hold it to as tests/eval/gguf_check.py holds a Q8_0; a row read right is
 # highly correlated with the original's, the more the more bits its type has, and a row read any other way is not.
 #
 # For every one of the ten types and every role a matrix of that type has in the file (the first layer that has one):

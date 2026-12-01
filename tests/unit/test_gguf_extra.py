@@ -275,7 +275,7 @@ def test_value_heads_that_split_a_q8_0_block_come_back_to_their_places(dtype):
 def test_value_heads_left_as_hugging_face_has_them_are_not_the_same_model(shape):
     """llama.cpp tiles the value heads, so the reader puts them back: a GGUF that has them in Hugging Face's order (no
     llama.cpp writes one, and none would run it right) converts to another checkpoint. What tells such a file apart
-    is tests/gguf_check.py, before it is listed."""
+    is tests/eval/gguf_check.py, before it is listed."""
     config, file, same = qwen35_gguf(tile=False, **QWEN35_SHAPES[shape])
     vocabulary = unigram(config["text_config"]["vocab_size"])
     got = with_original(file, config, vocabulary, "tokenizer.json", "float32")

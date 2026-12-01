@@ -6,7 +6,7 @@
 // the answers of 32 tokens never showed (T253 and T254 were read at one sentence).
 //
 //   SEEDS="1 2" PROMPTS='["…", "…"]' TOKENS=600 WRITER=answers.ts bash tests/write.sh hf-granite-4.2-3b
-//   (or node tests/answers.ts <out of tests/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 400])
+//   (or node tests/answers.ts <out of tests/eval/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 400])
 //
 // PROMPTS: a JSON list (else QUESTIONS below, six Japanese and six English; PICK="0,1,3": only these of them). SEEDS: the seeds of
 // the sampled answers, as the entry's own sampling writes them (else "1"). GREEDY=1: and the greedy answer of each question first.

@@ -4,7 +4,7 @@
 # int8 kernels: how T235 ran it), for CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide: the
 # development machine runs no model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page/page_ternary.sh" --ref <branch> --grep "ternary|perplexity|thread|converted"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/page/page_ternary.sh" --ref <branch> --grep "ternary|perplexity|thread|converted"
 #   bash tests/page/page_ternary.sh [<id of the list> = hf-ternary-bonsai-1.7b] [en | ja] [the parts, e.g. "convert perplexity"]
 #
 # The parts (all of them by default):
@@ -14,7 +14,7 @@
 #               joined, which is the beginning of the first article, Mount Fuji or 富士山: the review of T230 ran them
 #               one by one and got this run's numbers for the first): the float32 of the file's values and
 #               the int8 weights in native NumPy (widened to float32 they are past Pyodide), then both dtypes on the
-#               kernels (tests/perplexity.ts --file). The ternary dtype in NumPy is the float32 row: its first logits
+#               kernels (tests/eval/perplexity.ts --file). The ternary dtype in NumPy is the float32 row: its first logits
 #               are held to the float32 file's to the bit here
 #   compare     the logits of the two dtypes on the same 256 tokens (tests/kernels/ternary-compare.ts)
 #   threads     the logits the same to the bit with 1, 2, 4 and 8 threads, and the tokens a second of each count, the
@@ -39,7 +39,7 @@ dtypes="int8 ternary"
 if has perplexity; then dtypes="float32 int8 ternary"; fi
 for dtype in $dtypes; do
   # (T452: with the entry's options, as the page converts it: its BOS and its plain RoPE, not the converter's own)
-  python tests/perplexity_prepare.py "$model" "$dir/$dtype" "$dtype" --entry "$id" 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$model" "$dir/$dtype" "$dtype" --entry "$id" 2>&1 | tail -1 | cut -c1-200
   echo "ternary: $dtype is $(stat -c %s "$dir/$dtype.bin") bytes"
 done
 if has ptq1_0; then
@@ -53,7 +53,7 @@ if has ptq1_0; then
   python tests/make/make_ptq1_0.py "$gguf" "$dir/ptq/model-PTQ1_0.gguf"
   echo "ternary: the conversion of the PTQ1_0 file to ternary"
   node tests/profile-convert.ts "$dir/ptq" ternary | head -12 | cut -c1-200
-  python tests/perplexity_prepare.py "$dir/ptq" "$dir/from-ptq" ternary --entry "$id" 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$dir/ptq" "$dir/from-ptq" ternary --entry "$id" 2>&1 | tail -1 | cut -c1-200
   cmp "$dir/from-ptq.bin" "$dir/ternary.bin"
   echo "ternary: the PTQ1_0 file of the same weights converts to the same ternary checkpoint, byte for byte ($(stat -c %s "$dir/ptq/model-PTQ1_0.gguf") bytes of GGUF)"
   rm "$dir/from-ptq.bin" "$dir/ptq/model-PTQ1_0.gguf"
@@ -83,15 +83,15 @@ same = all(np.array_equal(a, b) for a, b in zip(rows["float32"], rows["ternary"]
 print(f"ternary: the ternary dtype in NumPy against the float32 file, 6 positions: {'the same logits to the bit' if same else 'DIFFERENT — FAILED'}")
 sys.exit(0 if same else 1)
 PYTHON
-  float32=$(python tests/perplexity_native.py "$dir/float32" 1500 "$text")
+  float32=$(python tests/eval/perplexity_native.py "$dir/float32" 1500 "$text")
   echo "ternary: perplexity of the float32 of the file's values (and so of the ternary dtype), NumPy: $float32"
 fi
 rm -f "$dir/float32.bin"
 if has perplexity; then
-  int8=$(python tests/perplexity_native.py "$dir/int8" 1500 "$text")
+  int8=$(python tests/eval/perplexity_native.py "$dir/int8" 1500 "$text")
   echo "ternary: perplexity of the int8 weights, NumPy: $int8"
-  node tests/perplexity.ts "$dir/int8" 1500 "$text" --file "--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$int8")"
-  node tests/perplexity.ts "$dir/ternary" 1500 "$text" --file "--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$float32")"
+  node tests/eval/perplexity.ts "$dir/int8" 1500 "$text" --file "--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$int8")"
+  node tests/eval/perplexity.ts "$dir/ternary" 1500 "$text" --file "--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$float32")"
 fi
 if has compare; then
   node tests/kernels/ternary-compare.ts "$dir/ternary" "$dir/int8" "$text" 256

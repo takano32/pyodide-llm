@@ -8,7 +8,7 @@
 # (about 5 minutes on the development machine).
 #
 # T183: real= takes models of src/models.ts from Hugging Face (as the page does, at the revisions the list pins:
-# tests/hf_fetch.py), converts them to int8 as the page converts them (tests/perplexity_prepare.py) and checks them too;
+# tests/hf_fetch.py), converts them to int8 as the page converts them (tests/eval/perplexity_prepare.py) and checks them too;
 # NumPy's answer is then the native Python's (Pyodide has no room for Qwen3 0.6B in float32, T153). With real= and no
 # models=, only those. The log has, for every model, E16 (how far NumPy's answer moves with its cache in float16),
 # tables of the keys and values by layer against NumPy's and against NumPy's with its cache in float16, each run's line
@@ -17,7 +17,7 @@
 # not on the development machine):
 #
 #   gh workflow run gpu-prompt.yml [-f models="synthetic tiny-lm"] [-f real="hf-qwen3-0.6b"] [-f forms="TF.js"] [--ref <branch>]
-#   node tests/ci.ts run gpu-prompt.yml real=hf-qwen2.5-0.5b-instruct --ref <branch>
+#   node tests/checks/ci.ts run gpu-prompt.yml real=hf-qwen2.5-0.5b-instruct --ref <branch>
 #
 # T193 (the owner, 2026-09-27: "たまーにフルテストする感じでコミットたくさんあるときは軽くしたい"): two suites of what
 # runs when models= and real= are not given. Light, the default: Chromium only with the made-up model "synthetic", and
@@ -32,7 +32,7 @@
 # with a NaN or an infinity run on Dawn's made-up models and Chromium's three: the input nan= (gpu-check's --nan) chooses
 # otherwise. Chrome and Edge now take 8 to 9 minutes, Chromium 16 to 27 (the runners differ), Dawn 14 (run 36913812366).
 #
-#   node tests/ci.ts run gpu-prompt.yml full=true --ref <branch>
+#   node tests/checks/ci.ts run gpu-prompt.yml full=true --ref <branch>
 #
 # T225's review: the Dawn job also runs /benchmark/'s checks on devices that round a float32 to a float16 toward zero (as
 # Direct3D does) and, in the full suite, away from zero and in every conversion (tests/rounding-check.ts), when models=

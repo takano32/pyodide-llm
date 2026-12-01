@@ -24,7 +24,7 @@ def q8_0_blocks(values):
     """llama.cpp's Q8_0 (ggml-quants.c's quantize_row_q8_0_ref): per 32 values d = largest / 127 in float32, the
     values times 1 / d rounded half away from zero, and d kept as float16; a d under float16's smallest half step
     is kept as 0, and its values read back 0. T145: as llama.cpp rounds, to the bit (it rounded by the float16 d
-    before), so that tests/gguf_check.py's nearest reference is 0 off for a GGUF of the original's values."""
+    before), so that tests/eval/gguf_check.py's nearest reference is 0 off for a GGUF of the original's values."""
     groups = values.reshape(-1, 32).astype(np.float32)
     d = np.abs(groups).max(axis=1) / np.float32(127)
     scales = d.astype(np.float16)

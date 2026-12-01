@@ -9,7 +9,7 @@
 // the milliseconds of each step, and how it ended: "made", "filled", an exception's words, "the page crashed", or
 // "no answer in N s" (the worker hangs). On a CI runner (WebKit does not run on the development machine):
 //
-//   node tests/ci.ts run tests.yml only_extra=true extra="npm ci && bash tests/apt-timeouts.sh && npx playwright-core install --with-deps webkit chromium && node tests/browser/wide-in-browser.ts webkit chromium" --grep "^wide" --ref <branch>
+//   node tests/checks/ci.ts run tests.yml only_extra=true extra="npm ci && bash tests/apt-timeouts.sh && npx playwright-core install --with-deps webkit chromium && node tests/browser/wide-in-browser.ts webkit chromium" --grep "^wide" --ref <branch>
 //
 // The default site is the deployed one (the probes need only its origin and its service worker). Mind the memory: the
 // probes that fill write up to 8 GiB.

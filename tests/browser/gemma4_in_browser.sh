@@ -3,9 +3,9 @@
 # from the site of this checkout, built and served on the runner: for a branch, which no deployed site has. On a CI
 # runner only:
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=120 extra="bash tests/browser/gemma4_in_browser.sh chromium firefox" \
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=120 extra="bash tests/browser/gemma4_in_browser.sh chromium firefox" \
 #     --grep "^(gemma4|ready|opened|again|ok|FAILED|-|chromium|firefox|webkit)" --minutes 130 --ref <branch>
-#   node tests/ci.ts run tests.yml only_extra=true runner=macos-latest minutes=120 extra="SITE=https://takano32.github.io/pyodide-llm/ bash tests/browser/gemma4_in_browser.sh webkit" ...
+#   node tests/checks/ci.ts run tests.yml only_extra=true runner=macos-latest minutes=120 extra="SITE=https://takano32.github.io/pyodide-llm/ bash tests/browser/gemma4_in_browser.sh webkit" ...
 #
 # First the small made-up Gemma 4 (tests/browser/gemma4-in-browser.ts: the table of every layer's input read from the kept
 # file, a second visit, a second tab), so that a broken path fails before the large download. Then tests/browser/e2e.ts with

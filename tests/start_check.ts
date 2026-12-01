@@ -5,7 +5,7 @@
 // targets (T131's measure); per start the perplexity and the nats per character, which a model of another
 // vocabulary can be set beside (tiny-lm: xsmall's place in the list is a question of how much better it is).
 //
-//   node tests/start_check.ts <the <out> of tests/perplexity_prepare.py, or the id of a model of this site>
+//   node tests/start_check.ts <the <out> of tests/eval/perplexity_prepare.py, or the id of a model of this site>
 //        [<the JSON of tests/write_options.py>] [--starts none,1,151643] [--tokens 1500] [--window 512] [--text <file>]
 //
 // --starts: the token ids to begin a window with, "none" for no token, "bos" for the page's BOS (the default: none alone, so name the BOS too).
@@ -40,7 +40,7 @@ const site = MODELS.find((entry) => entry.id === id);
 const model = site ?? (fs.existsSync(`${id}.json`) &&
   { id: path.basename(id), checkpoint: path.resolve(`${id}.bin`), tokenizer: path.resolve(`${id}.tokenizer.bin`),
     options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) });
-if (!model) throw new Error(`${id} is neither a model of src/models.ts nor the <out> of tests/perplexity_prepare.py`);
+if (!model) throw new Error(`${id} is neither a model of src/models.ts nor the <out> of tests/eval/perplexity_prepare.py`);
 const page = pageFile?.endsWith(".json") ? JSON.parse(fs.readFileSync(pageFile, "utf8")) : null;
 const options = page?.options ?? model.options;
 const fromFile = !site;

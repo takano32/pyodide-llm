@@ -3,12 +3,12 @@
 # for CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide: the development machine runs no
 # model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page/page_qwen35.sh" --ref <branch> --grep "qwen35|perplexity|thread"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/page/page_qwen35.sh" --ref <branch> --grep "qwen35|perplexity|thread"
 #
-# The model converted the way the page converts it (tests/perplexity_prepare.py), then
+# The model converted the way the page converts it (tests/eval/perplexity_prepare.py), then
 #   - its perplexity on 1500 tokens of English Wikipedia (T85's text): the float32 original and the int8 weights in
 #     native NumPy (the int8 weights widened to float32 are 3 GB, past Pyodide), and the int8 weights on the kernels
-#     with 7-bit and 8-bit activations (tests/perplexity.ts --file);
+#     with 7-bit and 8-bit activations (tests/eval/perplexity.ts --file);
 #   - the software threads: the logits of a greedy run and of a prompt in blocks the same to the bit with 1, 2, 4 and
 #     8 threads, and after a thread that stops in the middle of its work (tests/threads-check.ts).
 #
@@ -44,17 +44,17 @@ else
 fi
 node tests/wikipedia.ts en "$dir/en.txt"
 if has float32; then
-  python tests/perplexity_prepare.py "$model" "$dir/float32" float32 ${1:+--entry "$1"} 2>&1 | tail -1 | cut -c1-200
-  echo "qwen35: perplexity of $what, NumPy: $(python tests/perplexity_native.py "$dir/float32" "$tokens" "$dir/en.txt")"
+  python tests/eval/perplexity_prepare.py "$model" "$dir/float32" float32 ${1:+--entry "$1"} 2>&1 | tail -1 | cut -c1-200
+  echo "qwen35: perplexity of $what, NumPy: $(python tests/eval/perplexity_native.py "$dir/float32" "$tokens" "$dir/en.txt")"
   rm "$dir/float32.bin"
 fi
-python tests/perplexity_prepare.py "$model" "$dir/int8" int8 ${1:+--entry "$1"} 2>&1 | tail -1 | cut -c1-200
+python tests/eval/perplexity_prepare.py "$model" "$dir/int8" int8 ${1:+--entry "$1"} 2>&1 | tail -1 | cut -c1-200
 # a 64-bit memory where the checkpoint and what forward.js puts after it pass 4 GiB (the 4B's 4.7 GB, the 9B's 10.1 GB)
 wide=
 if [ "$(stat -c %s "$dir/int8.bin")" -gt 3400000000 ]; then wide=--wide; fi
 numpy=
 if has int8; then
-  numpy=$(python tests/perplexity_native.py "$dir/int8" "$tokens" "$dir/en.txt")
+  numpy=$(python tests/eval/perplexity_native.py "$dir/int8" "$tokens" "$dir/en.txt")
   echo "qwen35: perplexity of the int8 weights, NumPy: $numpy"
   # (--max-change: the review of T229. 7 bits cost +1.86% on x86-64 and +2.29% on arm64, 8 bits -0.36% and -0.45%; a fault of the
   # int8 path is 10% or more)
@@ -63,10 +63,10 @@ fi
 if has kernels; then
   if [ "$(stat -c %s "$dir/int8.bin")" -gt 6000000000 ]; then
     # a process for each row (7-bit and 8-bit activations): two memories of the 9B at once are more than a runner has
-    node tests/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide --rows=0
-    node tests/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide --rows=2
+    node tests/eval/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide --rows=0
+    node tests/eval/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide --rows=2
   else
-    node tests/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide
+    node tests/eval/perplexity.ts "$dir/int8" "$tokens" "$dir/en.txt" --file $numpy $wide
   fi
 fi
 if has threads; then

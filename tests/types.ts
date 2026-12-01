@@ -36,7 +36,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "@babel/parser";
-import { namesOf } from "./names.ts";
+import { namesOf } from "./checks/names.ts";
 import { typed, untyped } from "./untyped.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));

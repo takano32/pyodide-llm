@@ -2,8 +2,8 @@
 # tests/reference/reference_plamo3.sh (T649.2): what tests/reference/reference_plamo3.py needs, and the run itself, for CI (tests.yml's
 # extra=; the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh" --ref <branch> --grep "plamo3:"
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh --only=real --model=2B --no-faults" --ref <branch> --grep "plamo3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh" --ref <branch> --grep "plamo3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh --only=real --model=2B --no-faults" --ref <branch> --grep "plamo3:"
 #
 # With only_extra=true it runs alone (no models of the site, no kernels, no suite): it installs what it needs.
 # transformers of the version the model's own code was written for (its config.json's transformers_version: the code is

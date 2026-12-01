@@ -20,7 +20,7 @@ jobs:
         include:
           - { small: hf-llm-jp-3-150m-instruct3, large: hf-llm-jp-3-440m-instruct3, language: ja }
           # T136: the list takes this one's weights from a GGUF with the original's vocabulary, which
-          # tests/perplexity_prepare.py does not put together: the original it is
+          # tests/eval/perplexity_prepare.py does not put together: the original it is
           - { small: hf-llm-jp-3-150m-instruct3, large: 'hf:llm-jp/llm-jp-3-980m-instruct3@c079dbf3f88aa2ab702b9696231fc3336c46b1be', language: ja }
           - { small: hf-qwen2.5-0.5b-instruct, large: hf-qwen2.5-1.5b-instruct, language: en }
           - { small: hf-qwen2.5-0.5b-instruct, large: hf-qwen2.5-1.5b-instruct, language: ja }
@@ -52,7 +52,7 @@ jobs:
           mkdir -p prepared
           for id in ${{ matrix.small }} ${{ matrix.large }}; do
             source=$(python3 tests/hf_fetch.py "$id" downloads)
-            python3 tests/perplexity_prepare.py "$source" "prepared/$id" int8
+            python3 tests/eval/perplexity_prepare.py "$source" "prepared/$id" int8
           done
           node tests/wikipedia.ts ${{ matrix.language }} text.txt
 

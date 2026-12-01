@@ -1,13 +1,13 @@
 # start_check.py (T249's review): what the token in front of a text costs a model. The page begins every text with the
 # BOS the converter says (src/models.ts can set another), where the real tokenizer of a model may put another token in
 # front or none (a T5Tokenizer puts nothing in front and </s> after; Qwen's puts nothing). Not something a format
-# check says (tests/format_check.py compares what comes after) and not something to settle by reading what the model
+# check says (tests/eval/format_check.py compares what comes after) and not something to settle by reading what the model
 # writes: this scores the same targets under every start, on the original in float32 with transformers.
 #
 #   python3 tests/start_check.py <model id of src/models.ts> [--also <token id> ...] [--tokens N = 1500] [--window W = 512]
 #                                [--text <file> | --english] [--directory <where the downloads go> = .tmp/start-check] [--stored | --by-layer]
 #
-# The ids are the page's (the converter's tokenizer.bin through llm.Tokenizer, which tests/format_check.py and
+# The ids are the page's (the converter's tokenizer.bin through llm.Tokenizer, which tests/eval/format_check.py and
 # its sentencepiece comparisons hold to the real one), the weights are the original's at the revision the list pins
 # (tests/hf_fetch.py). The text, if none is given, is the beginning of three Japanese Wikipedia articles (T85's, fetched
 # when this runs). Every window of W tokens is scored from its second token, so that each start is held to the same

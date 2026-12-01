@@ -1,4 +1,4 @@
-# tests/perplexity_prepare.py --entry (the review of T247): the options a measurement of a model of the list runs with. Without
+# tests/eval/perplexity_prepare.py --entry (the review of T247): the options a measurement of a model of the list runs with. Without
 # it they are the converter's alone, what ?hf= opens: a Qwen3.5 of the list begins with <|im_start|> where the converter's
 # BOS is <|endoftext|>, which costs a Qwen3.5 18% to 45% of perplexity on plain text (T236, T247's review) and makes its
 # perplexity move by 3% under a rounding of its weights, so a measurement that leaves the entry's options out measures
@@ -26,7 +26,7 @@ def tiny_directory(tmp_path):
 
 
 def prepare(directory, out, *more):
-    run = subprocess.run([sys.executable, str(ROOT / "tests" / "perplexity_prepare.py"), str(directory), str(out), "int8", *more],
+    run = subprocess.run([sys.executable, str(ROOT / "tests" / "eval" / "perplexity_prepare.py"), str(directory), str(out), "int8", *more],
                          capture_output=True, text=True)
     return run, (json.loads(Path(f"{out}.json").read_text()) if Path(f"{out}.json").exists() else None)
 

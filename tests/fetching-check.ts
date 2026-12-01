@@ -1,6 +1,6 @@
 // tests/fetching-check.ts (T357.6): the Node tools' one place for fetching (tests/fetching.ts), by itself, and the
 // tools that go through it or through Python's (tests/fetching.py) and that no other light check runs: the text of
-// Wikipedia (tests/wikipedia.ts) and the files gguf.yml compares (tests/gguf_fetch.py). Nothing leaves this machine:
+// Wikipedia (tests/wikipedia.ts) and the files gguf.yml compares (tests/eval/gguf_fetch.py). Nothing leaves this machine:
 // the server is one of node:http on 127.0.0.1, which can do what a stand-in of fetch cannot (close a connection
 // before the length it promised, cut a chunked body, never answer), and tests/fakes/fetch.ts is the network where
 // the answer itself is wrong in a way no real server of node:http sends (a body that ends in order and short).
@@ -263,12 +263,12 @@ const folder = (name) => fs.existsSync(placed(name)) ? fs.readdirSync(placed(nam
   ok("Wikipedia's text is fetched by the same place, five tries 10 s further apart each, and says each one that failed");
 }
 
-// ---- tests/gguf_fetch.py: what gguf.yml fetches before tests/gguf_check.py, by Python's download() (the real urllib,
+// ---- tests/eval/gguf_fetch.py: what gguf.yml fetches before tests/eval/gguf_check.py, by Python's download() (the real urllib,
 // whose read() returns a body that closed short without a word: the server's `cut` is that)
 {
   const python = process.env.PYTHON ?? "python";
   const run = (...args) => new Promise((resolve) => {
-    const child = spawn(python, [path.join(root, "tests/gguf_fetch.py"), ...args], { env: { ...process.env, HF_ENDPOINT: base } });
+    const child = spawn(python, [path.join(root, "tests/eval/gguf_fetch.py"), ...args], { env: { ...process.env, HF_ENDPOINT: base } });
     let out = "", err = "";
     child.stdout.on("data", (piece) => { out += piece; });
     child.stderr.on("data", (piece) => { err += piece; });

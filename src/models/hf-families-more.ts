@@ -39,7 +39,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // T236: Qwen3.5 0.8B, the first of the list with hybrid attention (T229: three layers of four are Gated DeltaNet
   // layers, which keep a state of a fixed size where the fourth keeps keys and values), on the CPU (no GPU path yet).
   // A vision-language model, of which the page reads the language model. unsloth's Q8_0 GGUF, which
-  // tests/gguf_check.py tensors held to the original (every Q8_0 tensor is llama.cpp's Q8_0 of the original's, every
+  // tests/eval/gguf_check.py tensors held to the original (every Q8_0 tensor is llama.cpp's Q8_0 of the original's, every
   // F32 one the original's values). Its card: thinking is off unless asked for (the 0.8B "is more prone to entering
   // thinking loops"), and for the sampling without thinking it names temperature 1.0, top-p 1.0, top-k 20 and a
   // presence penalty of 2.0 for text, and 0.7, 0.8, 20 and 1.5 for pictures and in its benchmarks; with thinking 1.0,
@@ -108,7 +108,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // template's own system turn (AGENTS_A1_SYSTEM): 241 tokens the page reads before every answer. The card's sampler
   // (temperature 0.85, top-p 0.95, top-k 20, presence penalty 1.1) is the page's for both forms since T274
   // (AGENTS_A1_SAMPLING). After a change to the system
-  // text, run tests/format_check.py: nothing that runs by itself compares it with the real template
+  // text, run tests/eval/format_check.py: nothing that runs by itself compares it with the real template
   ...thinkingAndNot("hf-agents-a1-4b", "Shanghai AI Lab Agents-A1 4B",
     ggufOf("InternScience/Agents-A1-4B-Q8_0-GGUF", "a5d63881e0ca8eee3c0f14663a5fa2a2c55e1b54", "Agents-A1-4B-Q8_0.gguf",
       "InternScience/Agents-A1-4B", "945c40a4aa6f534d434a353207b8d42ecf7a5293"), 4482404032,
@@ -145,7 +145,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // smaller 1-bit Bonsai are (T634.2: 3.88 GB, ternary's 7.24 before; with its forward pass at 4096 positions 4.18 GiB,
   // past a 32-bit memory still: wide). Not in a rotated basis (its GGUF says no prism.hadamard).
   // The vocabulary, config.json and template are its -unpacked original's, the same weights in float16
-  // (tests/gguf_check.py tensors holds the GGUF to them). Its template is a Qwen3.5's: the two formats and the BOS of
+  // (tests/eval/gguf_check.py tensors holds the GGUF to them). Its template is a Qwen3.5's: the two formats and the BOS of
   // one (qwen35). The sampling is its card's (BONSAI_27B_SAMPLING)
   ...thinkingAndNot("hf-bonsai-27b", "Prism ML Bonsai 27B",
     ggufOf("prism-ml/Bonsai-27B-gguf", "f10afb355f104535e3e3e98cf7ab7795c72bd292", "Bonsai-27B-Q1_0.gguf",
@@ -171,7 +171,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
     { thinking: QWEN35_THINKING, atOnce: QWEN35_AT_ONCE }, SALUKI_SAMPLING),
   // T253: Granite 4.2 (IBM; Japanese is among the languages its card says it was tested in), a Llama whose attention
   // multiplies its scores by config.json's attention_multiplier, which the converter puts into q (the Granite's
-  // scale() in convert/families/llama.py). IBM's own Q8_0 GGUFs, which tests/gguf_check.py tensors held to the originals. The 3B fits a
+  // scale() in convert/families/llama.py). IBM's own Q8_0 GGUFs, which tests/eval/gguf_check.py tensors held to the originals. The 3B fits a
   // 32-bit memory in six bits (Safari); the 8B does not
   ...thinkingAndNot("hf-granite-4.2-3b", "IBM Granite 4.2 3B",
     ggufOf("ibm-granite/granite-4.2-3b-GGUF", "c40945d71cd90f249a56985e8155551a9188dc30", "granite-4.2-3b-Q8_0.gguf",
@@ -184,7 +184,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
     "fetches 9.3 GB (GGUF) → int8 9.9 GB", { converted: 9.9e9, options: granite, generation: graniteSampling },
     { thinking: GRANITE_THINKING, atOnce: GRANITE_AT_ONCE }),
   // T254: MiniCPM5, whose tokenizer.json cuts the numbers off before Llama 3's pattern runs (the engine's "minicpm5").
-  // OpenBMB's own Q8_0 GGUFs, which tests/gguf_check.py tensors held to the originals; the vocabulary is the
+  // OpenBMB's own Q8_0 GGUFs, which tests/eval/gguf_check.py tensors held to the originals; the vocabulary is the
   // original's (the 1B's GGUF calls its pre-tokenizer llama-bpe, which is not what its tokenizer.json does). The
   // cards: temperature 0.9 thinking and 0.7 without for the 1B, 1.0 for the 2B, top-p 0.95
   ...miniCpm5("hf-minicpm5-1b", "OpenBMB MiniCPM5 1B",
@@ -196,7 +196,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
       "openbmb/MiniCPM5-2B", "f97400052a43d642bbc6e9975e2397e3ae6a6b52"), 2679710688,
     "fetches 2.7 GB (GGUF) → int8 2.8 GB", 2.8e9, { thinking: 1.0, atOnce: 1.0 }),
   // T260: Liquid AI's LFM2.5 (and the LFM2 700M), whose cards name Japanese among their languages; the 1.2B JP is
-  // their Japanese chat model. Liquid AI's own Q8_0 GGUFs, which tests/gguf_check.py tensors held to the originals.
+  // their Japanese chat model. Liquid AI's own Q8_0 GGUFs, which tests/eval/gguf_check.py tensors held to the originals.
   // On the CPU alone (their convolution layers have no shader yet). The 230M's GGUF holds weights of a fuller
   // precision than the bfloat16 its original publishes (its float32 norms and taps round to the original's bfloat16
   // to the bit, and its Q8_0 matrices were rounded from the float32 too: 1.5e-3 from the Q8_0 of the original, where
@@ -250,7 +250,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // embedding and the layers' w2 and v that are Q6_K). T513 measured it: 229 MB fetched where the int8 takes 379,
   // 282 + 129 MB of memory where it takes 399 + 155, 0.79 to 0.88 times its speed on CI's CPUs, 1.2% more nats a
   // character of Japanese. What it takes once loaded is said (loaded: the checkpoint's bytes, tests/quant_sizes.py).
-  // rebuilt: tests/gguf_check.py tensors holds a Q8_0 to its original within 1e-3, which 4 bits are not (gguf.yml skips
+  // rebuilt: tests/eval/gguf_check.py tensors holds a Q8_0 to its original within 1e-3, which 4 bits are not (gguf.yml skips
   // it); what holds it is TASKS.md's T528: that check read for its orders and errors, and T513's measures
   shisaLfm2("hf-shisa-v2.1c-lfm2-350m-q4", "Shisa V2.1c LFM2 350M (4-bit)", "shisa-v2.1c-lfm2-350m",
     { original: "a902123e67f297bfce7e1961104ebb4fee2ba538", gguf: "38445ae70be89a0d3d870707696a8f967eb08d5e" }, 229311104,
@@ -261,7 +261,7 @@ export const HF_FAMILIES_MORE: Entry[] = [
     { original: "292863c4c1d3b63357027b384f336a52498252b2", gguf: "4a433b919681b37f43088cf2c57cbe92a8d859d5" }, 1246254048,
     "fetches 1.2 GB (GGUF) → int8 1.3 GB", 1.3e9),
   // T261.3: Gemma 3's two smallest (the text models), on the CPU alone (no shader has their norms behind the layers, a
-  // GELU in the gate or the window yet: T261.4). unsloth's Q8_0 GGUFs, which tests/gguf_check.py tensors held to
+  // GELU in the gate or the window yet: T261.4). unsloth's Q8_0 GGUFs, which tests/eval/gguf_check.py tensors held to
   // unsloth's copies of the originals
   gemma3("270M", { gguf: "c90975dbd40c0c7b275fefaae758c3415c906238", original: "23cf460f6bb16954176b3ddcc8d4f250501458a9" }, 291546144,
     "fetches 292 MB (GGUF) → int8 302 MB", 302e6),
@@ -284,14 +284,14 @@ export const HF_FAMILIES_MORE: Entry[] = [
   // E2B to transformers (logits 1.10e-4, the most likely token 96 of 96) and ran it in three browsers from ?hf=. loaded:
   // the int8 checkpoint without the table of every layer's inputs, which stays in the kept file (the converter's sizes
   // of the real headers and forward.ts's tableHole()): E2B 5,207,962,792 bytes less 2,642,411,520, E4B 8,397,500,612 less 3,170,893,824
-  // T529: the weights from ggml-org's Q8_0 GGUFs (llama.cpp's own), which tests/gguf_check.py tensors held to the originals
+  // T529: the weights from ggml-org's Q8_0 GGUFs (llama.cpp's own), which tests/eval/gguf_check.py tensors held to the originals
   gemma4("E2B", { original: "3e22461f65e89153144f8adb70e3b8c2cc9845a7", gguf: "b4243c156154b6dca9324415f8c7ccc098b4aed1" }, 4967497152, 2565551272, 35,
     "fetches 5.0 GB (GGUF) → int8 5.2 GB (2.6 GB in memory)", 5.2e9),
   gemma4("E4B", { original: "ee0ef6023621cff504d758262d4e04895a5af4a2", gguf: "b8093469224f83f5c38f691eb906c380e9e63114" }, 8031242688, 5226606788, 42,
     "fetches 8.0 GB (GGUF) → int8 8.4 GB (5.2 GB in memory)", 8.4e9),
   // T343: XHToken's Spark-X2.5 (T339 to T342: a Llama with a gate a head after the attention, an erf GELU in the FFN, and
   // three layers of four that see the last 512 positions alone, with a RoPE of their own; on the GPU too since T344).
-  // XHToken's own Q8_0 GGUFs, which tests/gguf_check.py tensors held to the originals (their q and k in the HF order,
+  // XHToken's own Q8_0 GGUFs, which tests/eval/gguf_check.py tensors held to the originals (their q and k in the HF order,
   // which the family reads), with the vocabulary, config.json and chat template of the originals. Its template thinks
   // by default and answers at once with enable_thinking false: the two formats by hand (SPARK_THINKING,
   // SPARK_AT_ONCE: it calls a macro), with their BOS, stops and specials (spark). The card's sampling for every task.

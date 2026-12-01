@@ -2,8 +2,8 @@
 # tests/reference/reference_gemma2.sh (T612): what tests/reference/reference_gemma2.py needs, and the run itself, for CI (tests.yml's extra=;
 # the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh" --ref <branch> --grep "gemma2:"
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh --only=real" --ref <branch> --grep "gemma2:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh" --ref <branch> --grep "gemma2:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh --only=real" --ref <branch> --grep "gemma2:"
 #
 # With only_extra=true it runs alone (no models of the site, no kernels, no suite): it installs what it needs.
 # transformers at the commit the engine's Gemma 3 was read from (engine/layers.py), which has Gemma 2 too, and numpy,

@@ -56,7 +56,7 @@ from engine.tokenizer import WHITE_SPACE
 # T666: the most tokens of a chunk and of the history: a sixth and a third of what a context of 4096 leaves, as
 # tanakh's share theirs out (1024 and 4096, for a context of 32768), so that a full history, a chunk, the request's
 # marks and a translation of LONGER times the chunk and MORE fit in 4096 (1280 + 640 + about 60 + 2048). Measured on
-# PLaMo 3 Translate 0.8B (tests/document_measure.ts): TASKS.md's T666.
+# PLaMo 3 Translate 0.8B (tests/eval/document_measure.ts): TASKS.md's T666.
 CHUNK_TOKENS = 640
 HISTORY_TOKENS = 1280
 # the share of what the context leaves (after the context, the glossary and ROOM) that a chunk and the history take at

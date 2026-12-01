@@ -555,7 +555,7 @@ def test_the_local_layers_of_a_gguf_agree_with_config_json_through_float32():
 
 
 def test_the_page_names_the_tables_families(monkeypatch):
-    """T309: the titles python_facts.py writes for the page (the model list's last entry, which tests/docs-check.ts
+    """T309: the titles python_facts.py writes for the page (the model list's last entry, which tests/checks/docs-check.ts
     also holds README's ?hf= to) are the table's, each once and in its order, as the refusals name them: a family
     added to the table is said, one taken off is not."""
     import python_facts

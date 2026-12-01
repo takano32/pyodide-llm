@@ -7,7 +7,7 @@
 // the GPU's protocol), worker-modules-check.ts (the messages), worker-sink-check.ts (the form), and the conduct's
 // here (it needs nothing but three texts). Here too: that the reader they share reads a type as it says it does, and
 // refuses what it does not read rather than answering with fewer keys; that every file of contracts/ holds types alone;
-// and that whatever reads one says `import type` (the file is then in no bundle: tests/dist-check.ts counts the
+// and that whatever reads one says `import type` (the file is then in no bundle: tests/checks/dist-check.ts counts the
 // sources that are).
 import assert from "node:assert/strict";
 import fs from "node:fs";

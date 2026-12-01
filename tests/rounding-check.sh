@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T225's review: tests/rounding-check.ts where only the repository is (tests.yml's extra=, on a branch): installs Mesa's
 # lavapipe and Dawn (the npm package webgpu, under .tmp/dawn, as gpu-prompt.yml's Dawn job does) first, then runs it:
-#   node tests/ci.ts run tests.yml extra="bash tests/rounding-check.sh toward-zero away everything nearest" --ref <branch>
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/rounding-check.sh toward-zero away everything nearest" --ref <branch>
 set -euo pipefail
 if [ ! -d .tmp/dawn/node_modules/webgpu ]; then
   bash tests/apt-timeouts.sh

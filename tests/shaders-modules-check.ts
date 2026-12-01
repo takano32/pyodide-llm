@@ -22,7 +22,7 @@ import fs from "node:fs";
 import { shaderParts } from "./shaders-source.ts";
 import { treeOf } from "./tree.ts";
 
-// (where the runtime is: tests/tree.ts. That the window reaches every file of the folder is tests/imports.ts's
+// (where the runtime is: tests/tree.ts. That the window reaches every file of the folder is tests/checks/imports.ts's
 // windowed(), which shaderParts() reads the files with)
 const tree = treeOf();
 const { window: windowText, linking, list, parts } = shaderParts(tree);

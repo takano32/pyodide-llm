@@ -1,7 +1,7 @@
 # make_ternary.py
 # T230, T231: made-up ternary models as files, for the checks of forward.js that take a model by its files
 # (tests/forward-check.ts, tests/threads-check.ts: <out>.bin, <out>.tokenizer.bin and <out>.json, as
-# tests/perplexity_prepare.py writes them). The real ternary models are far too large to be built with the site, so
+# tests/eval/perplexity_prepare.py writes them). The real ternary models are far too large to be built with the site, so
 # these stand in: random Hugging Face tensors whose matrices are made ternary (every group of 128 along a row is -d, 0
 # and +d of one d of its own, about a third each, as Prism ML's Ternary Bonsai models are), converted the way the page
 # converts them (llama2_convert.Conversion), to the ternary dtype or to any other of the same values.

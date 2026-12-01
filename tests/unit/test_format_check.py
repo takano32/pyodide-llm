@@ -1,4 +1,4 @@
-"""The rule of tests/format_check.py for the IDs the page sends against the real ones (T250's review)."""
+"""The rule of tests/eval/format_check.py for the IDs the page sends against the real ones (T250's review)."""
 import sys
 from pathlib import Path
 

@@ -2,8 +2,8 @@
 # tests/reference/reference_phi3.sh (T258): what tests/reference/reference_phi3.py needs, and the run itself, for CI (tests.yml's extra=;
 # the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh" --ref <branch> --grep "phi3:"
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh --only=made-up" --ref <branch> --grep "phi3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh" --ref <branch> --grep "phi3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh --only=made-up" --ref <branch> --grep "phi3:"
 #
 # With only_extra=true it runs alone (no models of the site, no kernels, no suite): it installs what it needs.
 # transformers of the version whose Phi-3 the engine was written from (5.16.1: models/phi3), and numpy, tokenizers and

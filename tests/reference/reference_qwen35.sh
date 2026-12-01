@@ -2,7 +2,7 @@
 # tests/reference/reference_qwen35.sh (T229): what tests/reference/reference_qwen35.py needs, and the run itself, for CI (tests.yml's
 # extra=; the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh" --ref <branch> --grep "qwen35"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh" --ref <branch> --grep "qwen35"
 #
 # transformers at the commit the engine's formulas were read from (llm.py, above linear_form()); numpy,
 # tokenizers and pytest (the unit tests' helpers) are the workflow's own.

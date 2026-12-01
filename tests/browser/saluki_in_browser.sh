@@ -3,7 +3,7 @@
 # this checkout, built and served on the runner: for a branch, which no deployed site has. On a CI runner only (it
 # fetches 7.9 GB, and the page takes 8 GiB of memory and keeps 7.96 GB in the browser's profile):
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=100 extra="bash tests/browser/saluki_in_browser.sh chromium" \
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=100 extra="bash tests/browser/saluki_in_browser.sh chromium" \
 #     --grep "^(saluki|ready|generated|again|ok|FAILED|-|isolated|wide|plain|no-relaxed|widened|chromium|firefox)" --minutes 110 --ref <branch>
 #
 # Once the entry is deployed, models.yml does the same against the site (models=hf-underdog-saluki-27b twice=true

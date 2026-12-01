@@ -3,7 +3,7 @@
 # ternary dtype (what the list kept it as before) and to binary (what it keeps now), for CI (tests.yml's extra=, after
 # `make kernels`: the development machine runs no model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=120 extra="pip install -q numpy jinja2 && npm ci && make kernels && bash tests/page/page_binary.sh hf-bonsai-1.7b" --ref <branch>
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=120 extra="pip install -q numpy jinja2 && npm ci && make kernels && bash tests/page/page_binary.sh hf-bonsai-1.7b" --ref <branch>
 #   bash tests/page/page_binary.sh [<id of the list> = hf-bonsai-1.7b] [positions = 64]
 #
 # What it says: the seconds of the conversion in Pyodide of each (tests/page/page-27b.ts convert: by the conduct of a
@@ -22,7 +22,7 @@ for dtype in ternary binary; do
   node tests/page/page-27b.ts "$dir/none" convert "$model" --entry "$id" --dtype "$dtype" 2>&1 | grep "^pyodide:" | cut -c1-300
 done
 for dtype in ternary binary; do
-  python tests/perplexity_prepare.py "$model" "$dir/$dtype" "$dtype" --entry "$id" 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$model" "$dir/$dtype" "$dtype" --entry "$id" 2>&1 | tail -1 | cut -c1-200
   echo "binary: $dtype is $(stat -c %s "$dir/$dtype.bin") bytes"
 done
 echo "binary: $(df -h "$dir" | tail -1)"

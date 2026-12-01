@@ -1,4 +1,4 @@
-# tests/wllama_compare.py's two pure parts (T519 review): how far two answers begin alike, and the table the results turn
+# tests/eval/wllama_compare.py's two pure parts (T519 review): how far two answers begin alike, and the table the results turn
 # into. The rest of the tool needs a network and a browser (CI's).
 import wllama_compare as w
 

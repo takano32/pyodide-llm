@@ -16,10 +16,10 @@
 //   (c) every row of FIRST is some entry's (a row left behind is a fact nobody holds any more).
 //
 // FIRST is a second copy (AGENTS.md: the facts of a table get a second copy in the tests): the token in front of each
-// such entry's format, from its tokenizer and its chat template, which tests/format_check.py holds to the real
+// such entry's format, from its tokenizer and its chat template, which tests/eval/format_check.py holds to the real
 // apply_chat_template where the files are fetched. A new entry of those shapes needs its row; one whose template
 // begins with text is not checked here (a text that the model's template begins with a token cannot be told from
-// the entry: tests/format_check.py). What this does not see: a bos that names the wrong token of the right kind, and
+// the entry: tests/eval/format_check.py). What this does not see: a bos that names the wrong token of the right kind, and
 // a format whose text the vocabulary reads otherwise.
 // So it is more a net that says a change than a finder of errors: FIRST copies the list's own (bos, repository) pairs,
 // and a bos taken off fails on the key, not on (b); the mark twice is met only where the converter's BOS or the

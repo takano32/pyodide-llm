@@ -235,7 +235,7 @@ export const HF_JAPANESE: Entry[] = [
   // says ja alone. The original's safetensors: mradermacher's GGUFs of it say no yarn of the full layers' RoPE, which
   // its config.json has (the converter refuses them). As PLaMo 3 Translate's, PFN in front and PLaMo in the name and
   // "Built with PLaMo" in the note and About (the PLaMo Community License's Article 4: the owner's T649 (1)). The
-  // converter reads its format (BOS 1, stops 1, 2 and 16; tests/format_check.py 9/9). Its card is greedy, which loops
+  // converter reads its format (BOS 1, stops 1, 2 and 16; tests/eval/format_check.py 9/9). Its card is greedy, which loops
   // in the thought on 4 of answers.ts's 12 questions to 1500 tokens (its marks are three tokens each: the engine's
   // budget closes none, T520): Qwen3's thinking set closed all 8 of those, with two seeds each
   { group: "hf", id: "hf-plamo-3-610m-fin-instruct", name: "PFN PLaMo 3 610M Fin Instruct",

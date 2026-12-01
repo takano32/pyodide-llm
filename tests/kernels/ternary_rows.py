@@ -3,7 +3,7 @@
 # No small model is published as PTQ1_0 (only Prism ML's Ternary Bonsai 2 27B, 5.9 GB), so nothing is downloaded whole:
 # the heads of the model's three GGUF files (PTQ1_0, PQ2_0 and F16, the same weights) are fetched with Range requests,
 # and stretches of rows of some of their tensors, a few megabytes each. For every stretch:
-#   - the reference readers of tests/gguf_check.py (written apart from the converter's) and the converter's readers give
+#   - the reference readers of tests/eval/gguf_check.py (written apart from the converter's) and the converter's readers give
 #     the same float32 values, to the bit;
 #   - PTQ1_0, PQ2_0 and F16 hold the same values, to the bit (the F16 file is the same weights in float16);
 #   - the ternary dtype's bytes and scales (llm.ternary) are the same from either packed file, and widen back

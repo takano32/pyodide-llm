@@ -23,7 +23,7 @@
 // forward.js was broken so on purpose, 2026-10-01) or a state that is not moved on (1.2); the smaller ones (the
 // attention's gate left out: 0.14) are for the float32 model, whose line is every model's and exact.
 //
-//   node tests/forward-check.ts [model id | <out> of tests/perplexity_prepare.py ...] [--rounds 3] [--positions 128]
+//   node tests/forward-check.ts [model id | <out> of tests/eval/perplexity_prepare.py ...] [--rounds 3] [--positions 128]
 //        [--without relaxed,int8,sampler] [--plain [--half-keys]] [--wide] [--varied]
 //
 // --varied (T510): the text both read is every token in turn instead of NumPy's greedy one, which a made-up model's

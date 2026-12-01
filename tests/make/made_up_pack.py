@@ -77,7 +77,7 @@ def tiny_vocab(vocab_size=320):
 
 # ------------------------------------------------------------------------------------------- a model as files
 def files(out, tensors, config, dtype, seq_len, vocab, metadata=None):
-    """<out>.bin, <out>.tokenizer.bin and <out>.json (as tests/perplexity_prepare.py writes them) of the model Hugging
+    """<out>.bin, <out>.tokenizer.bin and <out>.json (as tests/eval/perplexity_prepare.py writes them) of the model Hugging
     Face would publish as these tensors and this config.json, converted the way the page converts them
     (llama2_convert.Conversion), for the checks of forward.js that take a model by its files. vocab: the pieces of its
     vocabulary. metadata: more of the safetensors header's __metadata__ (T237: a rotated basis)."""

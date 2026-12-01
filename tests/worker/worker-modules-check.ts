@@ -30,7 +30,7 @@ import { treeOf, python } from "../tree.ts";
 import { workerScripts } from "./worker-source.ts";
 import { contract, differing, givenTo, handedTo, posted as postedBy, readOff, returnedBy, tabled, takenBy, treeOf as syntaxOf, walk } from "../contracts.ts";
 import fs from "node:fs";
-import { namesOf } from "../names.ts";
+import { namesOf } from "../checks/names.ts";
 import { untyped } from "../untyped.ts";
 
 // (T368.3: each file as the JavaScript it is once its types are blanked, tests/untyped.ts: a type's name is no name used)

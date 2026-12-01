@@ -77,7 +77,7 @@ export const HF_JAPANESE_LARGE_MORE: Entry[] = [
   // first 12 tokens (the first hedged where the real IDs answer); plain text 54% higher (the review, tests/answer_check.ts
   // and tests/start_check.ts).
   // CAT-Thinking's GGUF is mmnga-o's: mradermacher's Q8_0 has 256 tensors 0.1 to 0.4% from the nearest of the original's
-  // (tests/gguf_check.py tensors: not the pinned original's weights). The original was uploaded in float32 on 2026-05-28
+  // (tests/eval/gguf_check.py tensors: not the pinned original's weights). The original was uploaded in float32 on 2026-05-28
   // and "converted to bf16 from float32" on 2026-05-29 (the pinned revision holds the bf16): mradermacher's GGUF is of
   // 2026-05-28, mmnga-o's of 2026-06-02, which is llama.cpp's Q8_0 of the pinned weights (0 off the nearest reference)
   // T594: Tanuki-8B, made from scratch by the volunteers of the University of Tokyo's Matsuo Lab (GENIAC), its SFT and

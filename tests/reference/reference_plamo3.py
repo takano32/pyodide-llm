@@ -7,7 +7,7 @@
 #   python tests/reference/reference_plamo3.py <directory for the download> [--only=made-up|real|fetch] [--model=0.8B[,2B]] [--positions=96]
 #   (--only=fetch: the real model's files into the directory and no more)
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh" --ref <branch> --grep "plamo3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_plamo3.sh" --ref <branch> --grep "plamo3:"
 #
 # Three parts, every line of the log beginning with "plamo3:".
 #   made-up: tiny random models of the model's own class (Plamo3ForCausalLM, from its modeling_plamo.py at the fixed

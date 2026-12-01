@@ -4,7 +4,7 @@
 # check before and after, which slow.yml (the deployed site) cannot give. After tests.yml has made the models, the
 # kernels and the build (not only_extra):
 #
-#   node tests/ci.ts run tests.yml minutes=120 extra="bash tests/browser/slow_in_browser.sh" \
+#   node tests/checks/ci.ts run tests.yml minutes=120 extra="bash tests/browser/slow_in_browser.sh" \
 #     --grep "^(slow|stall|the |through|console|ok|FAILED|---)" --minutes 130 --ref <branch>
 #
 #   CASES   scenario:rate:queue:model, spaced (default: 0.15 Mbps as one deep queue, which fell back before T538 (the

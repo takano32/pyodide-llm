@@ -1,7 +1,7 @@
 // tests/browser/wllama-in-browser.ts (T519): this page and wllama (llama.cpp compiled to WebAssembly, https://github.com/ngxson/wllama,
 // MIT; read from its npm package as it is, nothing of it copied here) on the same GGUF, in one Chromium, by turns. The
 // owner (2026-10-15): the comparison may be made, but not shown on the product's pages: it is this tool's and CI's, and
-// its numbers go to docs/notes and the ledger. tests/wllama_compare.py is the driver: it fetches the package, writes the
+// its numbers go to docs/notes and the ledger. tests/eval/wllama_compare.py is the driver: it fetches the package, writes the
 // spec this tool reads and turns the lines it writes into tables.
 //
 //   npm run build && node tests/browser/wllama-in-browser.ts <spec.json>

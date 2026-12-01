@@ -119,7 +119,7 @@ def gguf_config(key, tensors):
 
 def gguf_turned(config):
     """llama.cpp turns q and k of a Llama (and their biases) into llama2.c's order; a Qwen2 it leaves alone (it
-    rotates the other way at run time). tests/gguf_check.py found SmolLM2's turned. A Granite's as a Llama's (T253:
+    rotates the other way at run time). tests/eval/gguf_check.py found SmolLM2's turned. A Granite's as a Llama's (T253:
     its converter is the Llama's), and a SmolLM3's (T255)."""
     turns = {"attn_q": config["num_attention_heads"], "attn_k": config.get("num_key_value_heads")}
     return {f"{name}.{part}": {"turned": heads} for name, heads in turns.items() for part in ("weight", "bias")}

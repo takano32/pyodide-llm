@@ -2,7 +2,7 @@
 # tests/page/page_27b.sh (T233): Ternary Bonsai 2 27B on the page's forward pass, held to its references, on a CI runner
 # (never on the development machine: it fetches 5.95 GB and makes a checkpoint of 7.66 GB). On demand, not nightly:
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=180 extra="bash tests/page/page_27b.sh" \
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=180 extra="bash tests/page/page_27b.sh" \
 #     --grep "^(fork|f32|reference|runner|page|pyodide):" --minutes 190 --ref <branch>
 #   ... extra="STAGES='fork convert speed memory' bash tests/page/page_27b.sh" ...
 # On x86-64 or arm64 (runner=ubuntu-24.04-arm: twice as fast for the fork and the page). Liftoff, the first compiler of the

@@ -9,7 +9,7 @@
 // alone is handed no spawn (the syntax of one line here) is tests/gpu/gpu-alone-check.ts's, which makes such an engine
 // (T450); that threads.count and onGpu.chosen cannot be assigned, the two parts' own checks'.
 // What is left here is what tsc, the build and Node all let pass, each with why:
-//   - a ring of imports, and a file of forward/ that the window does not reach (tests/imports.ts's windowed(): the
+//   - a ring of imports, and a file of forward/ that the window does not reach (tests/checks/imports.ts's windowed(): the
 //     build links a ring without a word, and Node only where a module uses the other's name as it loads);
 //   - a part that takes a thing createForward() never hands it, at the top or out of shape, weights, taken, …:
 //     optional in the part's type, it is undefined without a word (the names handed are the names taken);
@@ -24,10 +24,10 @@
 // The parser is @babel/parser, which Astro's packages bring.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { windowed } from "./imports.ts";
+import { windowed } from "./checks/imports.ts";
 import { treeOf } from "./tree.ts";
 
-// (where the runtime is: tests/tree.ts. tests/imports.ts's windowed() reads the window and every file it reaches,
+// (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
 const tree = treeOf();
 const linked = windowed("forward.ts", { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)), more: ["jobs.ts", "built/facts/architectures.ts", "built/facts/blocks.ts"] });  // (T628.1: Python's facts, scripts/python_facts.py)

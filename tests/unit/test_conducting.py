@@ -437,7 +437,7 @@ def made_directly(config, vocabulary, gguf):
 
 
 def test_the_heads_of_a_repository_are_all_a_conversion_without_weights_needs(tmp_path, monkeypatch):
-    """The real conduct over Heads (as tests/format_check.py has it): a GGUF with the vocabulary of another
+    """The real conduct over Heads (as tests/eval/format_check.py has it): a GGUF with the vocabulary of another
     repository, from made-up fetches. What is fetched of the weights is their head; the small files come whole."""
     tensors, config, gguf, vocabulary = a_model()
     asked = ranges(monkeypatch, {f"{AT}/model.gguf": gguf})

@@ -19,7 +19,7 @@
 // 2^32; the pages below are never touched), both of dim 128 and hidden 320 with the GPU's matrices in pieces of
 // 20480 bytes at most (gpuForce.pieceBytes: w1 and w3 in three, w2 in two, the last of w1's rows short), as a matrix
 // past a buffer of the device goes. The others are the models of this directory (make models kernels), or <prefix>.json: a
-// model tests/perplexity_prepare.py converted (<prefix>.bin, <prefix>.tokenizer.bin, and the options in <prefix>.json;
+// model tests/eval/perplexity_prepare.py converted (<prefix>.bin, <prefix>.tokenizer.bin, and the options in <prefix>.json;
 // gpu-prompt.yml's input real= fetches and converts models of src/models.ts so, T183), whose NumPy answer comes from
 // the native Python ($PYTHON, python3 by default).
 //

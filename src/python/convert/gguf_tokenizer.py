@@ -8,7 +8,7 @@ from convert.tokenizer import UNMATCHABLE, tokenizer_bin
 
 # A GGUF file holds what config.json, tokenizer.json and model.safetensors hold, in one. What is read of it is what the
 # families of convert/families/ that name a GGUF architecture need (FAMILIES, by their gguf), in the types of
-# convert/readers.py's SOURCES; tests/gguf_check.py is the separate reference this is held to.
+# convert/readers.py's SOURCES; tests/eval/gguf_check.py is the separate reference this is held to.
 
 GGUF_PRETOKENIZERS = {"gpt-2": "gpt2", "gpt2": "gpt2", "smollm": "gpt2-digits", "qwen2": "qwen", "llama-bpe": "llama3",
                       "qwen35": "qwen35", "granite-docling": "gpt2", "minicpm5": "minicpm5", "lfm2": "llama3",

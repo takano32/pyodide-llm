@@ -2,8 +2,8 @@
 # tests/reference/reference_bitnet.sh (T283): what tests/reference/reference_bitnet.py needs, and the run itself, for CI (tests.yml's extra=;
 # the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh" --ref <branch> --grep "bitnet:"
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh --only=made-up" --ref <branch> --grep "bitnet:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh" --ref <branch> --grep "bitnet:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh --only=made-up" --ref <branch> --grep "bitnet:"
 #
 # With only_extra=true it runs alone (no models of the site, no kernels, no suite): it installs what it needs.
 # transformers of the version whose BitNet the engine was written from (5.16.1: models/bitnet, integrations/bitnet.py),

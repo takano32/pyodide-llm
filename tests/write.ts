@@ -3,7 +3,7 @@
 // the list writes sensible text is not something a number says. The checkpoint is read from its file straight into
 // forward.js's memory (a 64-bit one where the model with its forward pass does not fit 4 GiB, as on the page).
 //
-//   node tests/write.ts <out of tests/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 32]
+//   node tests/write.ts <out of tests/eval/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 32]
 //
 // SEEDS="1 2 3": after the greedy answer, one with the entry's own sampling (as the page writes) for each seed. A
 // small model may loop when greedy and still write well as the page runs it.

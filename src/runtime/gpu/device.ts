@@ -5,7 +5,7 @@
 // (T367.5: the WGSL is no module handed round any more. Every module of this worker takes the names it uses from the
 // shaders' parts, src/runtime/shaders/<part>.ts, as it takes its neighbours': linked into the worker's file, with
 // nothing to fetch after it and nothing of /benchmark/'s own shaders in it. The device's key is key.ts's, the same
-// text the model's worker reads its key from: tests/dist-check.ts holds the two built files to one key.)
+// text the model's worker reads its key from: tests/checks/dist-check.ts holds the two built files to one key.)
 // (T379.1: the shaders themselves, the texts and their makers, are taken from one catalogue, shaders/engine.ts's
 // ENGINE, which is what the key hashes: a module compiles ENGINE.<name> and imports no shader of a part;
 // what is no WGSL, as halves.ts's readers and a part's maker of a uniform's bytes (T642.6), it takes from the part)

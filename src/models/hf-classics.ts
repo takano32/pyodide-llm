@@ -17,9 +17,9 @@ export const HF_CLASSICS: Entry[] = [
     download: 76722400,
     conversion: {}, options: {}, generation: JAPANESE_SAMPLING, ...STORY_ENGLISH },
   // T74: from a GGUF (Q8_0): 145 MB instead of the 269 MB of model.safetensors, and the same int8 in the end (99.7%
-  // of the most likely tokens and 0.13% of perplexity, tests/gguf_check.py). The GGUF is a redistribution; the
+  // of the most likely tokens and 0.13% of perplexity, tests/eval/gguf_check.py). The GGUF is a redistribution; the
   // model and its license are HuggingFaceTB's (`original`). Its BOS is <|im_start|> itself (bos_token_id 1), which the page
-  // begins every text with: the format begins after it, where CHATML here made two (T250's review, tests/format_check.py's
+  // begins every text with: the format begins after it, where CHATML here made two (T250's review, tests/eval/format_check.py's
   // same_ids(): its own answers to five questions were 5.5% higher in perplexity, the likeliest next token differed at 9 in 100)
   { group: "hf", id: "hf-smollm2-135m-instruct", name: "Hugging Face SmolLM2 135M Instruct", note: "answers instructions · English · fetches 145 MB (GGUF) → int8 151 MB", japanese: false, converted: 151e6,
     original: "HuggingFaceTB/SmolLM2-135M-Instruct",
@@ -103,7 +103,7 @@ export const HF_CLASSICS: Entry[] = [
     prompt: "What is 17 times 24? Think first.", placeholder: "Ask something that needs thinking" },
   // T251: the English classics, each a ladder of one design. GPT-2 below and above the 124M one (DistilGPT2 is its
   // six-layer student), and Pythia's two ends (14M to 6.9B with the five above: T84's size against speed). Q8_0 GGUFs
-  // which tests/gguf_check.py tensors held to the originals (gguf.yml's candidates), with the originals' vocabulary.
+  // which tests/eval/gguf_check.py tensors held to the originals (gguf.yml's candidates), with the originals' vocabulary.
   // GPT-2's table of positions holds 1024, which is its context; Pythia's context is 2048. The 14M is the deduped one,
   // as the 70M is (mradermacher's GGUF of that name is of pythia-14m-deduped, its card says)
   { group: "hf", id: "hf-pythia-14m", name: "EleutherAI Pythia 14M", note: "English · fetches 17 MB (GGUF) → int8 16 MB", japanese: false, converted: 16e6,
@@ -156,9 +156,9 @@ export const HF_CLASSICS: Entry[] = [
           vocabulary: { repo: "unsloth/Llama-3.2-3B-Instruct", revision: "006f5dcd1393c3add266de40994ba96225e9689d", tokenizer: "tokenizer.json" } }, download: 3421899296,
     conversion: {}, options: {}, generation: JAPANESE_SAMPLING,
     ...ASKED_ENGLISH },
-  // T252: well-known ones the engine opens as it is, each from a Q8_0 GGUF that tests/gguf_check.py tensors held to its
+  // T252: well-known ones the engine opens as it is, each from a Q8_0 GGUF that tests/eval/gguf_check.py tensors held to its
   // original (gguf.yml's candidates), with the original's vocabulary, config.json and chat template: the formats and
-  // the special tokens are the converter's reading, the same IDs as the real template's for tests/format_check.py's
+  // the special tokens are the converter's reading, the same IDs as the real template's for tests/eval/format_check.py's
   // prompts. What the page puts in front was measured for each (tests/start_check.ts, tests/answer_check.ts: T250's
   // review found a Qwen3 8B 178% worse for it).
   // SmolLM2's base models (the Instruct ones are above): <|endoftext|> in front is 1 to 1.5% better than nothing
@@ -210,7 +210,7 @@ export const HF_CLASSICS: Entry[] = [
     conversion: {}, options: {}, generation: JAPANESE_SAMPLING,
     ...ASKED_ENGLISH },
   // T255: Hugging Face's SmolLM3 3B, a Llama every fourth layer of which RoPE leaves alone (the conversion's options
-  // name the layers: unturned). ggml-org's Q8_0 GGUF, which tests/gguf_check.py tensors held to the original
+  // name the layers: unturned). ggml-org's Q8_0 GGUF, which tests/eval/gguf_check.py tensors held to the original
   // (gguf.yml's candidates), with the original's vocabulary and config.json. Six languages, Japanese not among them;
   // it answered five Japanese questions of six in Japanese, in either form, so the note says 日本語 too (T539).
   // Twice, as a Qwen3 is: the two share their weights and a kept conversion. Its card's sampling for either form
@@ -254,7 +254,7 @@ export const HF_CLASSICS: Entry[] = [
     conversion: {}, options: {}, generation: JAPANESE_SAMPLING,
     ...ASKED_ENGLISH },
   // T124: Qwen3, each twice (thinking and not), and Qwen3's 2507 4B, one of each form. T203: from Q8_0 GGUFs (Qwen's
-  // own 0.6B and 1.7B are not the original's weights: tests/gguf_check.py tensors found every matrix 0.9 to 2.2% off
+  // own 0.6B and 1.7B are not the original's weights: tests/eval/gguf_check.py tensors found every matrix 0.9 to 2.2% off
   // its Q8_0, so unsloth's). T399: the 1.7B begins as the real template does (formats.ts's note on QWEN25); the 0.6B
   // keeps <|endoftext|> in front (+3.41% on handwritten answers with it, the owner's choice)
   ...thinkingAndNot("hf-qwen3-0.6b", "Alibaba Qwen3 0.6B",

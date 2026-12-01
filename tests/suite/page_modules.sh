@@ -7,11 +7,11 @@ page_modules() {
   node tests/models-check.ts
   # T309: the families the page and README say a repository may be of, and README's numbers of the list's entries,
   # held to the converter's table (scripts/python_facts.py's families) and to the list
-  node tests/docs-check.ts
+  node tests/checks/docs-check.ts
   # T367.1: where in a tree what is (tests/tree.ts, tests/tree.py and their one rule), on made-up trees of every layout
-  # the tools are to read; and the one reader of how a file takes its neighbours' names (tests/imports.ts), on made-up texts
-  node tests/tree-check.ts
-  node tests/imports-check.ts
+  # the tools are to read; and the one reader of how a file takes its neighbours' names (tests/checks/imports.ts), on made-up texts
+  node tests/checks/tree-check.ts
+  node tests/checks/imports-check.ts
   # T391.6: the server of the site and the end of a tool, which every tool that drives a browser shares (tests/serving.ts,
   # tests/leave.ts): no browser, a made-up folder, a close that never returns (a second or so)
   node tests/serving-check.ts
@@ -23,31 +23,31 @@ page_modules() {
   # another try may mend it, not where the server refused) on a server of this machine; and through it and Python's
   # (tests/fetching.py) the text of Wikipedia and the files gguf.yml compares (a second or so; nothing leaves the machine)
   node tests/fetching-check.ts
-  # T679: which run of deploy.yml `node tests/ci.ts deploy` waits for (tests/ci-runs.ts: the push's before a dispatch's,
+  # T679: which run of deploy.yml `node tests/checks/ci.ts deploy` waits for (tests/checks/ci-runs.ts: the push's before a dispatch's,
   # the run the job "again" started when main moved on or the call came late), on made-up lists of runs (under a second)
-  node tests/ci-check.ts
-  # T690's review: the wait of tests/ci.ts as a process, with a `gh` of its own that is 404 for a run just dispatched (about 6 s;
+  node tests/checks/ci-check.ts
+  # T690's review: the wait of tests/checks/ci.ts as a process, with a `gh` of its own that is 404 for a run just dispatched (about 6 s;
   # nothing leaves the machine)
-  node tests/ci-wait-check.ts
+  node tests/checks/ci-wait-check.ts
   # T368.1: the type check of what a browser runs (tsc --noEmit on three programs: the pages' scripts, the runtime's
   # TypeScript, the Service Worker as the JavaScript it is), that a type's import is said as one, and the count of the
   # anys that are written (T473: no more than there are now); T368.8: and that a name a file of the runtime uses without
   # declaring or importing it is an ambient name the runtime means (the one thing of a wrong name that tsc lets pass).
-  # Then the tool that says whether two builds are the same code (tests/dist-same.ts, the proof of a step that only
+  # Then the tool that says whether two builds are the same code (tests/checks/dist-same.ts, the proof of a step that only
   # adds types) and what blanks a .ts file's types for the tools, on made-up builds and texts; and (T481) the tool that
-  # says whether the sources of two commits are the same code by their syntax trees (tests/same-syntax.ts: what a
+  # says whether the sources of two commits are the same code by their syntax trees (tests/checks/same-syntax.ts: what a
   # bundler prints away, a shorthand opened, a number written otherwise), on made-up texts
   node tests/types.ts
-  node tests/dist-same-check.ts
-  node tests/same-syntax-check.ts
+  node tests/checks/dist-same-check.ts
+  node tests/checks/same-syntax-check.ts
   # T368.2: the shapes that cross a line as plain objects are types (src/runtime/contracts/): what reads them for the
   # checks that hold each to its two ends (plan-keys-check, worker-modules-check and worker-sink-check, below), on
   # made-up types; that those files hold types alone and are read with `import type`; and the conduct's requests held
   # to the tuples conduct.py yields and to the answerers
   node tests/contracts-check.ts
-  # T367.3.1: what is asked of a build (tests/dist-check.ts, run on the build itself after `npm run build`) and how a
+  # T367.3.1: what is asked of a build (tests/checks/dist-check.ts, run on the build itself after `npm run build`) and how a
   # tool reads a module of a build (tests/bundle.ts), on made-up builds
-  node tests/dist-rules-check.ts
+  node tests/checks/dist-rules-check.ts
   # T367.2: the site's Python as two archives (scripts/python_archive.py): what goes in and that the same sources give the same
   # bytes, that they hold what the tools walk and place, and the worker's way with them (a stand-in of Pyodide, and Pyodide)
   node tests/python-archive-check.ts
@@ -63,9 +63,9 @@ page_modules() {
   # T477: forward/paths.ts, what /benchmark/ times of the model page's own path, alone: a stand-in of the engine and
   # a made-up clock (the sides in turn, the warm-up left out, a GPU's side not taken whole, the threads' search) (under a second)
   node tests/paths-check.ts
-  # T380.2: every place that catches a failure and tells nobody (tests/silent.ts reads them off the syntax trees),
+  # T380.2: every place that catches a failure and tells nobody (tests/checks/silent.ts reads them off the syntax trees),
   # held to a table of why it may; one that is written without a row fails, and is told the ways out (under a second)
-  node tests/silent-check.ts
+  node tests/checks/silent-check.ts
   node tests/updated-check.ts
   # T439: what the worker tells the page where it goes on, slower, without a file of its build that is gone (stand-ins)
   node tests/worker/worker-outdated-check.ts

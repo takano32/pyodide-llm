@@ -11,7 +11,7 @@
 // What is left here is what tsc, the build and Node all let pass, each with why:
 //   - a shared.<name> that gpu/device.ts's object is made without (optional in its type, it is undefined without a
 //     word), and a field of it that no step reads or sets (a correct object to tsc);
-//   - a ring of imports, and a file of the folder that the window does not reach (tests/imports.ts's windowed(): the
+//   - a ring of imports, and a file of the folder that the window does not reach (tests/checks/imports.ts's windowed(): the
 //     build links a ring without a word);
 //   - (T368.7) a message a section's worker posts to the page without `satisfies` a type of contracts/benchmark.ts: a
 //     worker's own postMessage() takes anything, and tsc holds only a message that says so;
@@ -33,12 +33,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse } from "@babel/parser";
 import { contract, tabled } from "../contracts.ts";
-import { windowed } from "../imports.ts";
+import { windowed } from "../checks/imports.ts";
 import { treeOf } from "../tree.ts";
 import { typed, untyped } from "../untyped.ts";
-import { namesOf } from "../names.ts";
+import { namesOf } from "../checks/names.ts";
 
-// (where the runtime is: tests/tree.ts. tests/imports.ts's windowed() reads the window and every file it reaches,
+// (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
 const tree = treeOf();
 const at = (name) => `benchmark/${name}`;  // (a file of this worker, by its name under the runtime's folder)

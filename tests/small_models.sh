@@ -9,7 +9,7 @@
 # A model of this site (tiny-lm, llm-jp-3-150m) is read from the checkpoint `make models` made; a Hugging Face model is
 # fetched at the revision the list pins and converted as the page converts it (tests/write.sh's way). For CI:
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="npm ci && make kernels python && bash tests/small_models.sh hf-lfm2.5-230m" --grep "small_models|start_check|answers" --ref <branch>
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="npm ci && make kernels python && bash tests/small_models.sh hf-lfm2.5-230m" --grep "small_models|start_check|answers" --ref <branch>
 #
 # The text is fetched when this runs (nothing of Wikipedia is kept in this repository); its length and sha256 are
 # printed, so that two runs can be seen to have read the same text. Exit: the number of models that failed.
@@ -48,7 +48,7 @@ for id in "$@"; do
         });' "$id" "$out"
     else
       model=$(python3 tests/hf_fetch.py "$id" "$room/downloads" | tail -1)
-      python3 tests/perplexity_prepare.py "$model" "$room/$id" int8 | cut -c1-160
+      python3 tests/eval/perplexity_prepare.py "$model" "$room/$id" int8 | cut -c1-160
       python3 tests/write_options.py "$id" "$room/small" > "$room/$id.page.json"
       rm -rf "$room/downloads"
     fi

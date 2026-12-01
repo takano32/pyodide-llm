@@ -63,7 +63,7 @@ def of_layout(arch):
 
 def titles(families):
     """Their titles, each once, in their order: what a refusal names, and the page's list of what a repository may be of
-    (T309: python_facts.py writes those of FAMILIES for the page, and tests/docs-check.ts holds README's to them)."""
+    (T309: python_facts.py writes those of FAMILIES for the page, and tests/checks/docs-check.ts holds README's to them)."""
     return list(dict.fromkeys(family.title for family in families))
 
 

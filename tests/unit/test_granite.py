@@ -234,7 +234,7 @@ def test_a_llama_gguf_is_no_granites_weights_and_a_granite_gguf_of_other_multipl
 
 @pytest.mark.parametrize("wrong", [None, "attention_multiplier", "embedding_multiplier", "a layer's q"])
 def test_gguf_check_holds_a_granite_gguf_to_its_original_and_its_multipliers(tmp_path, capsys, wrong):
-    """tests/gguf_check.py tensors (gguf.yml's candidates), the separate reference a GGUF is held to before the list
+    """tests/eval/gguf_check.py tensors (gguf.yml's candidates), the separate reference a GGUF is held to before the list
     takes it: a Granite's passes against its original with q found turned, and one whose metadata says another
     multiplier than config.json, or whose q is other values, does not."""
     import gguf_check

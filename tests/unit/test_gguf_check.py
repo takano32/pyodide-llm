@@ -1,4 +1,4 @@
-# tests/gguf_check.py tensors, held to what T136's stage 2 asks of it (the review of 2026-09-26): the embedding and
+# tests/eval/gguf_check.py tensors, held to what T136's stage 2 asks of it (the review of 2026-09-26): the embedding and
 # the classifier row by row, Llama 3's rope_freqs.weight against the engine's table, the vocabulary of a
 # sentencepiece original, the config after normalize(), and the vocabulary shown but not counted when the page takes
 # it from the original. Each test fails when its check is taken out.

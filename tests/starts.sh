@@ -3,7 +3,7 @@
 # 手書きの答え・モデル自身の答えの 3 つで測る"), one model after another on one runner. For CI (tests.yml's extra=, after
 # `make kernels`; torch and transformers are needed: the development machine loads no model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml minutes=360 extra="bash tests/starts.sh '<ids>;<chat_nll's arguments>;<starts>' …" --ref <branch>
+#   node tests/checks/ci.ts run tests.yml minutes=360 extra="bash tests/starts.sh '<ids>;<chat_nll's arguments>;<starts>' …" --ref <branch>
 #
 # Each argument is one model: <ids> the list's entries that share its conversion, joined by + (a Qwen3's at-once entry
 # and its thinking one: each is read by tests/answer_check.ts with its own format); <chat_nll's arguments> what
@@ -45,7 +45,7 @@ for model in "$@"; do
   # engine refuses a checkpoint that is not what its options say)
   dtype=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["options"].get("dtype", "int8"))' "$room/$first.page.json") &&
     fetched=$(python3 tests/hf_fetch.py "$first" "$room/downloads" | tail -1) &&
-    python3 tests/perplexity_prepare.py "$fetched" "$room/$first" "$dtype" | cut -c1-160
+    python3 tests/eval/perplexity_prepare.py "$fetched" "$room/$first" "$dtype" | cut -c1-160
   if [ $? -ne 0 ]; then
     failed=$((failed + 1))
     echo "starts.sh $first: FAILED to fetch or convert"

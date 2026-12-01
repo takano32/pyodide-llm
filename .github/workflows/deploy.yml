@@ -73,7 +73,7 @@ jobs:
         # never drop the old copy of, or two that would put each other's copy out, is not deployed)
         run: |
           npm run build
-          node tests/dist-check.ts
+          node tests/checks/dist-check.ts
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

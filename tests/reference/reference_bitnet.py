@@ -7,7 +7,7 @@
 #   python tests/reference/reference_bitnet.py <directory for the download> [--only=made-up|real|fetch] [--positions=96]
 #   (--only=fetch: the real model's files into the directory and no more)
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh" --ref <branch> --grep "bitnet:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_bitnet.sh" --ref <branch> --grep "bitnet:"
 #
 # The model rounds the input of every matrix to 8 bits by the largest of the token's values (transformers' ActQuant),
 # which the engine does not: its NumPy forward pass multiplies floats, and the page's kernels round by groups of 32, as

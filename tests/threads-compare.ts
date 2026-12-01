@@ -13,7 +13,7 @@
 // T620: --prompt times a prompt instead: `positions` tokens from position 0 in blocks of the engine's promptBlock
 // (forwardMany, no logits), as Python feeds one; the logits held to the bit are then those of the token after a prompt
 // as well. A model is an id of the list, or the files of one (<out>.bin, .tokenizer.bin, .json: tests/make/make_ternary.py,
-// tests/perplexity_prepare.py, scripts/quantize.py with that .json beside it): the ternary and six-bit dtypes have no model of
+// tests/eval/perplexity_prepare.py, scripts/quantize.py with that .json beside it): the ternary and six-bit dtypes have no model of
 // the site's own.
 // T314: --changed, the two compute other numbers by design (a change of the arithmetic, T314's first position): their
 // logits are not held to each other's, the largest difference is said, and the tokens with logits are timed from

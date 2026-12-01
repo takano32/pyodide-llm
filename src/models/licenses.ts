@@ -191,7 +191,7 @@ export const LICENSES: Record<string, string> = {
   "Qwen/Qwen3-0.6B": APACHE, "Qwen/Qwen3-1.7B": APACHE, "Qwen/Qwen3-4B": APACHE, "Qwen/Qwen3-8B": APACHE,
   "tokyotech-llm/Qwen3-Swallow-8B-RL-v0.2": APACHE, "Qwen/Qwen3-4B-Instruct-2507": APACHE,
   "Qwen/Qwen3-4B-Thinking-2507": APACHE,
-  // T136 (2026-09-26): the Q8_0 GGUFs the list fetches instead of the safetensors (tests/gguf_check.py tensors passed
+  // T136 (2026-09-26): the Q8_0 GGUFs the list fetches instead of the safetensors (tests/eval/gguf_check.py tensors passed
   // against the originals), under the license of each card (TinySwallow's GGUF has the words of its original)
   "bartowski/Qwen2.5-0.5B-Instruct-GGUF": APACHE, "bartowski/Qwen2.5-Coder-0.5B-Instruct-GGUF": APACHE,
   "bartowski/Qwen2.5-1.5B-Instruct-GGUF": APACHE, "HuggingFaceTB/SmolLM2-360M-Instruct-GGUF": APACHE,

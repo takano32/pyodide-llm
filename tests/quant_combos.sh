@@ -17,7 +17,7 @@
 # STEPS="text answers speed" (the default): which of 2 to 4 to run. GGUF_REPO=<owner/name>@<revision> (T649.4): the
 # GGUFs named are of that repository, not the entry's (PROMPTS='[…]' goes on to tests/answers.ts: a translator's texts).
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="npm ci && make kernels python && bash tests/quant_combos.sh hf-shisa-v2.1c-lfm2-350m int8 int6 shisa-v2.1c-lfm2-350m.Q4_K_M.gguf" --grep "quant_combos|start_check|answers|page:" --ref <branch>
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="npm ci && make kernels python && bash tests/quant_combos.sh hf-shisa-v2.1c-lfm2-350m int8 int6 shisa-v2.1c-lfm2-350m.Q4_K_M.gguf" --grep "quant_combos|start_check|answers|page:" --ref <branch>
 #
 # Exit: the number of forms that failed.
 set -uo pipefail
@@ -54,7 +54,7 @@ for form in "$@"; do
   (
     set -e
     case $form in
-      int8|int6) python3 tests/perplexity_prepare.py "$folder" "$out" "$form" --entry "$id" | cut -c1-300 ;;
+      int8|int6) python3 tests/eval/perplexity_prepare.py "$folder" "$out" "$form" --entry "$id" | cut -c1-300 ;;
       *.gguf)
         # the other GGUF beside the same configuration and vocabulary (a folder of its own: tests/conducting.py's listed()
         # takes the first .gguf of a folder)
@@ -73,7 +73,7 @@ for form in "$@"; do
         for file in "$dir"/*; do
           case $file in *.gguf) ;; *) ln -sf "$(realpath "$file")" "$place/" ;; esac
         done
-        python3 tests/perplexity_prepare.py "$place" "$out" int8 --entry "$id" --blocks | cut -c1-300
+        python3 tests/eval/perplexity_prepare.py "$place" "$out" int8 --entry "$id" --blocks | cut -c1-300
         rm -f "$place/$form" ;;
       *) echo "quant_combos: $form is no form (int8, int6 or a .gguf)"; exit 1 ;;
     esac

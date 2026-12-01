@@ -6,10 +6,10 @@
 # alone, as on the page (the engine makes the RoPE tables from them). For CI (tests.yml's extra=, after `make kernels`:
 # the development machine runs no model of gigabytes):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/rope_compare.sh hf-ternary-bonsai-1.7b" --ref <branch> --grep "^rope|written by|kernels, "
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/rope_compare.sh hf-ternary-bonsai-1.7b" --ref <branch> --grep "^rope|written by|kernels, "
 #   bash tests/rope_compare.sh [<id of the list> = hf-ternary-bonsai-1.7b] [tokens = 1500] [languages = "ja en"]
 #
-# The perplexity is tests/perplexity.ts's first row (the page's own path) on the first <tokens> tokens of T85's
+# The perplexity is tests/eval/perplexity.ts's first row (the page's own path) on the first <tokens> tokens of T85's
 # articles (the beginning of the first: Mount Fuji, 富士山), a context of 512 begun anew from the entry's BOS. The
 # writing is tests/write.ts's: greedy, then as the page samples with seeds 1 and 2 (WRITE_TOKENS tokens, 48).
 set -euo pipefail
@@ -22,10 +22,10 @@ mkdir -p "$dir"
 echo "rope: $id, $(node -p 'require("os").cpus()[0].model') ($(uname -m))"
 dtype=$(node -e "import('./src/models.ts').then(({ MODELS }) => console.log(MODELS.find((m) => m.id === process.argv[1]).weights ?? 'int8'))" "$id")
 model=$(python3 tests/hf_fetch.py "$id" "$dir" | tail -1)
-python3 tests/perplexity_prepare.py "$model" "$dir/made" "$dtype" | cut -c1-200
+python3 tests/eval/perplexity_prepare.py "$model" "$dir/made" "$dtype" | cut -c1-200
 python3 tests/write_options.py "$id" "$dir/small" > "$dir/page.json"
 # the two sets of options: the page's (the conversion's under the entry's) and the same with the conversion's own
-# scaling put back, each as tests/perplexity.ts reads it (<out>.json beside <out>.bin) and as tests/write.ts does
+# scaling put back, each as tests/eval/perplexity.ts reads it (<out>.json beside <out>.bin) and as tests/write.ts does
 python3 - "$dir" <<'PYTHON'
 import json, os, sys
 from pathlib import Path
@@ -47,7 +47,7 @@ PYTHON
 for language in $languages; do
   node tests/wikipedia.ts "$language" "$dir/$language.txt"
   for which in conversion entry; do
-    node tests/perplexity.ts "$dir/$which" "$tokens" "$dir/$language.txt" --file --rows=0 | tee "$dir/$which.$language.txt"
+    node tests/eval/perplexity.ts "$dir/$which" "$tokens" "$dir/$language.txt" --file --rows=0 | tee "$dir/$which.$language.txt"
   done
   node - "$id" "$language" "$dir" <<'NODE'
 const fs = require("node:fs");

@@ -9,7 +9,7 @@
 // tokens, which is the gain before the cost of that pass (stage 2) and of the drafting.
 //
 //   node tests/draft_check.ts <small> <large> <text file> [tokens = 1500] [greedy = 256]
-//   (<small> and <large>: a model id of src/models.ts, or the <out> of tests/perplexity_prepare.py)
+//   (<small> and <large>: a model id of src/models.ts, or the <out> of tests/eval/perplexity_prepare.py)
 import fs from "node:fs";
 import path from "node:path";
 import { pyodideWithEngine } from "./engine.ts";

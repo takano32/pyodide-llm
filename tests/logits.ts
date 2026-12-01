@@ -4,7 +4,7 @@
 // cannot say whether the two agree where they differ by a percent.
 //
 //   OUT=.tmp/engine TEXT=.tmp/ja.txt TOKENS=96 WRITER=logits.ts bash tests/write.sh hf-granite-4.2-8b
-//   (or node tests/logits.ts <out of tests/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 96])
+//   (or node tests/logits.ts <out of tests/eval/perplexity_prepare.py> <JSON of tests/write_options.py> [tokens = 96])
 //
 // The ids are the page's BOS and the first TOKENS of the text (the converter's tokenizer, through the engine's
 // tokenizer); OUT.ids.json holds them and OUT.logits.f32 the float32 logits, one row (the vocabulary) for each of the

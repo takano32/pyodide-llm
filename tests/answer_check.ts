@@ -12,7 +12,7 @@
 //     where neither wrote the text. The lines "the other way" and "all the other way".
 // The lines are `answer_check <id>: ...` (ci.ts's --grep "answer_check"): a line for each question and one for all.
 //
-//   node tests/answer_check.ts <out of tests/perplexity_prepare.py> <JSON of tests/write_options.py> [answer tokens = 60]
+//   node tests/answer_check.ts <out of tests/eval/perplexity_prepare.py> <JSON of tests/write_options.py> [answer tokens = 60]
 //
 // PROMPTS='["…"]': the questions (else the entry's own and four more). START=<id>: the token in front in the page's reading (else
 // the options' bos). The format's first token is the natural start: the entry's template must begin with a special token

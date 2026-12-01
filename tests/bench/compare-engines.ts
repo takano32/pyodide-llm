@@ -17,7 +17,7 @@
 //   node tests/compare-engines.ts [model ids of src/models.ts = tiny-lm llm-jp-3-150m] [--ref origin/main]
 //                                  [--rounds 5] [--tokens 128] [--greedy] [--bundle [<dist>]] [--bundle-old <dist>] [--changed]
 // --greedy: temperature 0 (the forward pass and the least of a sampler), not the entry's own sampling.
-// T510.1: a model may also be a converted one's <out> of tests/perplexity_prepare.py (<out>.bin, <out>.tokenizer.bin,
+// T510.1: a model may also be a converted one's <out> of tests/eval/perplexity_prepare.py (<out>.bin, <out>.tokenizer.bin,
 //   <out>.json: a model of ?hf= after tests/page/page_gemma3.sh's conversion, a made-up one of tests/make_*.py), written
 //   with its options' sampling and no stop token (a run writes the whole length asked for, past a window's positions).
 // --bundle (T367.3.1): no other commit: both sides are the working tree's Python, old with the sources' forward.js and

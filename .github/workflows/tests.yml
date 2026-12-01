@@ -11,7 +11,7 @@ name: Tests
 # and --wide, gpu-default-check, threads-check). An empty full= is the default, light (a dispatch fills an empty input
 # with its default: T192).
 #
-#   node tests/ci.ts run tests.yml [full=true] [extra="node tests/bench/profile.ts"] [runner=ubuntu-24.04-arm] --ref <branch>
+#   node tests/checks/ci.ts run tests.yml [full=true] [extra="node tests/bench/profile.ts"] [runner=ubuntu-24.04-arm] --ref <branch>
 #
 # T238: only_extra=true runs the `extra` commands alone (no models, no suite, no build: a job that needs none of them,
 # like tests/reference/reference_27b.sh, which builds another program and fetches a model of its own), and minutes= is the job's
@@ -85,7 +85,7 @@ jobs:
           npm ci
           make models kernels
 
-      # T266: the full suite's tests/format_check.py reads the real apply_chat_template (tests/requirements-reference.txt's
+      # T266: the full suite's tests/eval/format_check.py reads the real apply_chat_template (tests/requirements-reference.txt's
       # transformers and protobuf; tokenizers stays the one above, which the every-code-point tests are held to), and
       # PLaMo's tokenizer of its own imports numba, which goes into .tmp/numba-site (no deps: numba's own pins would move
       # NumPy) as on the development machine (tests/plamo_tokenizer_check.py)
@@ -108,10 +108,10 @@ jobs:
 
       - name: Build the site
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
-        # (and what was built, as the deploy holds it: tests/dist-check.ts)
+        # (and what was built, as the deploy holds it: tests/checks/dist-check.ts)
         run: |
           npm run build
-          node tests/dist-check.ts
+          node tests/checks/dist-check.ts
 
       # T441: a page left open across a deployment (tests/browser/updated-in-browser.ts: 41 cases, the model page's and
       # /benchmark/'s), in the three engines, on the site just built: nightly, as nothing else runs it on a schedule

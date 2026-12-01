@@ -172,7 +172,7 @@ export function miniCpm5(id: string, name: string, source: Source, download: num
   ];
 }
 /** T203 (T136's fourth stage): a Q8_0 GGUF's weights with the vocabulary and config.json of its original, which
- * tests/gguf_check.py tensors held them to (gguf.yml's candidates) */
+ * tests/eval/gguf_check.py tensors held them to (gguf.yml's candidates) */
 export const ggufOf = (repo: string, revision: string, weights: string, original: string, originalRevision: string, tokenizer = "tokenizer.json", mmproj?: Mmproj): Source =>
   ({ original, hf: { repo, revision, weights, vocabulary: { repo: original, revision: originalRevision, tokenizer }, ...(mmproj && { mmproj }) } });
 // what lfm2() writes of an LFM2's format, by name: the converter's (nothing), or ChatML with the options of LFM2.5 or LFM2
@@ -244,7 +244,7 @@ export const gemma2Jpn = (revisions: Revisions, download: number, sizes: string,
 /** T333: a Gemma 4 of the list (E2B, E4B: the language model of Google's original, whose vision and audio towers the
  * converter leaves; the original is not gated and under Apache 2.0, so no copy and no notice). T529: the weights of
  * llama.cpp's own Q8_0 GGUF of it (ggml-org's: half the original's download), with the vocabulary, config.json and chat
- * template of the original, which tests/gguf_check.py tensors held them to. Converted in the page; the table of every
+ * template of the original, which tests/eval/gguf_check.py tensors held them to. Converted in the page; the table of every
  * layer's inputs stays in the file the conversion is kept in (OPFS) and is read a row a token (T329.2), so what the
  * memory holds is the checkpoint without it: `loaded` says that, as the note
  * cannot (it gives the file's size). The BOS (<bos>) and the format (<|turn>user … <|turn>model, the real
@@ -320,7 +320,7 @@ type PlamoQuantization = keyof typeof PLAMO_BITS;
  * classifier, Q6_K or of a stack with a layer of it); a third of the int8's fetch, about 0.7 of its memory, 0.8 to
  * 0.87 times its speed of writing. The GGUF's first revisions are not served (their LFS copies answer 403): these are
  * the ones of 2026-11-06, which changed nothing but the chat template. The vocabulary (its own tokenizer.jsonl, T649.1),
- * config.json and chat template the original's (hf.vocabulary); rebuilt: tests/gguf_check.py tensors holds a Q8_0 to
+ * config.json and chat template the original's (hf.vocabulary); rebuilt: tests/eval/gguf_check.py tensors holds a Q8_0 to
  * its original within 1e-3, which 4 bits are not (Q4_K 0.07 to 0.08 of it, Q6_K 0.02: TASKS.md's T649.4). The format
  * is the request of its chat template, the BOS (1) in front, which engine/pfml.py's pfml_tokens() puts together
  * (T669: the text read literally, the source's language the model's to tell); greedy, as every example of its card

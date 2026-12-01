@@ -4,7 +4,7 @@
 // The checks that run the worker in Node (worker-check.ts, worker-sink-check.ts) reach its functions and variables as
 // globals of a context: they call download() and set forwardModule. The worker's text was one script for that; it is a
 // window and its modules now, which a browser links by their imports. Here each file becomes a script again: its
-// imports (in either form a tree has: tests/imports.ts) and the word export are taken out, import.meta.url is the file's own URL, and the
+// imports (in either form a tree has: tests/checks/imports.ts) and the word export are taken out, import.meta.url is the file's own URL, and the
 // scripts run in the order of what imports what, so that every module's top level is a global of the context when the
 // next one runs, as it was when all of it was one file.
 //
@@ -14,12 +14,12 @@
 // a ReferenceError in a browser) and the wait for the modules at the head of worker.js. The type check says the names
 // (tests/types.ts: tsc, and its rule for the ambient ones); the wait is seen by the browsers alone (tests/browser/e2e.ts).
 // What it does see and says: an import of a name the other file does not export, a module of the folder that the worker
-// does not ask for (or one it asks for that is not there), an import in a form tests/imports.ts does not know.
+// does not ask for (or one it asks for that is not there), an import in a form tests/checks/imports.ts does not know.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { reached, windowed, without } from "../imports.ts";
+import { reached, windowed, without } from "../checks/imports.ts";
 import { treeOf } from "../tree.ts";
 
 /** [{ name, url, source, reads: [module names] }], the modules first, each after what it reads, the window last.

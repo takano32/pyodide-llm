@@ -3,7 +3,7 @@
 // shaders.js is the window; the texts and their makers are in the modules it imports. The checks that read the shaders'
 // source (tests/device-key-check.ts, tests/shaders-modules-check.ts) take it from here:
 //
-//   shaderParts(tree)     { window, linking, list, parts }: the window's text and what tests/imports.ts reads of it,
+//   shaderParts(tree)     { window, linking, list, parts }: the window's text and what tests/checks/imports.ts reads of it,
 //                         the names of its modules in its order, and for
 //                         each { name, file, text, program, takes: Map(neighbour -> names), declared: the names it
 //                         exports where they are declared, given: the names its last line exports to its neighbours }
@@ -15,12 +15,12 @@
 //                         shaders-modules-check's.)
 //
 // tree: tests/tree.ts's (this tree's by default; treeOf(<tests/other-tree.ts's folder>) for another commit's). The
-// lines that take a neighbour's names are read by tests/imports.ts: static imports, which a bundler links (the window's
+// lines that take a neighbour's names are read by tests/checks/imports.ts: static imports, which a bundler links (the window's
 // order is the order of what takes from what).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { windowed, without } from "./imports.ts";
+import { windowed, without } from "./checks/imports.ts";
 import { treeOf } from "./tree.ts";
 
 /** the names an object pattern takes, each a plain one ({ a, b }: no renaming, no default) */

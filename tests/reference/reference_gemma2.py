@@ -6,8 +6,8 @@
 #   python tests/reference/reference_gemma2.py <directory for the download> [--only=made-up|real|fetch] [--model=2B] [--positions=96]
 #   (--only=fetch: the real model's files into the directory and no more)
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh" --ref <branch> --grep "gemma2:"
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh --only=real" --ref <branch> --grep "gemma2:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh" --ref <branch> --grep "gemma2:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_gemma2.sh --only=real" --ref <branch> --grep "gemma2:"
 #
 # Three parts, every line of the log beginning with "gemma2:".
 #   made-up: tiny random models of transformers' own class (Gemma2ForCausalLM, eager attention: the one that caps the

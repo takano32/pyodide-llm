@@ -310,7 +310,7 @@ def described_options(config):
     (rinna's japanese-gpt2: a vocabulary without capital Latin letters).
     prefixed (T308): a Llama tokenizer that is legacy (said, or not said: transformers' default) puts the dummy prefix
     before the text after a special token as well, unless that text begins with a space ("wanting": transformers
-    makes a Metaspace that always prepends of it, and tests/format_check.py holds the list's two to that); with legacy
+    makes a Metaspace that always prepends of it, and tests/eval/format_check.py holds the list's two to that); with legacy
     false, before the first text only."""
     legacy = str(config.get("tokenizer_class", "")).startswith("LlamaTokenizer") and config.get("legacy", True) is not False
     return {**({"lowercase": True} if config.get("do_lower_case") is True else {}), **({"prefixed": "wanting"} if legacy else {})}

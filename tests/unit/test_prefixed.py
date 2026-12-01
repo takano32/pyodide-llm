@@ -16,7 +16,7 @@ from made_up_tokenizers import byte_level, converted, sentencepiece
 
 def test_a_legacy_llama_tokenizer_prefixes_the_text_after_a_special_token():
     """zephyr's and EuroLLM's (tokenizer_class LlamaTokenizer, legacy true or not said) put the dummy prefix before the
-    text after </s> too, unless that text begins with a space (what transformers makes of one: tests/format_check.py
+    text after </s> too, unless that text begins with a space (what transformers makes of one: tests/eval/format_check.py
     holds the list's two to it); TinyLlama's and Mistral's (legacy false) before the first text only."""
     data, ids = sentencepiece()
     for described in ({"tokenizer_class": "LlamaTokenizer", "legacy": True}, {"tokenizer_class": "LlamaTokenizerFast"},

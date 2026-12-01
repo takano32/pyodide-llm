@@ -8,7 +8,7 @@
 #   (--layers=32 --lean=on: every layer, transformers held in bfloat16 as published and each layer made float32 for its own
 #   pass, the faults left off: T258's review)
 #
-#   node tests/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh" --ref <branch> --grep "phi3:"
+#   node tests/checks/ci.ts run tests.yml only_extra=true extra="bash tests/reference/reference_phi3.sh" --ref <branch> --grep "phi3:"
 #
 # Every line of the log begins with "phi3:".
 #   made-up: tiny random models (tests/make/made_up.py's phi3_model()), written to a folder and loaded by transformers.

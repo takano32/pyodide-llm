@@ -2,7 +2,7 @@
 # tests/reference/reference_llama.sh (T253, T254): what tests/reference/reference_llama.py needs, and the run itself, for CI (tests.yml's
 # extra=; the development machine has no PyTorch):
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/reference/reference_llama.sh hf-granite-4.2-3b" --ref <branch> --grep "reference:"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_llama.sh hf-granite-4.2-3b" --ref <branch> --grep "reference:"
 #   (no id: the made-up Granites alone; the options of reference_llama.py follow the ids: --weak, --layers=4)
 #   bash tests/reference/reference_llama.sh --run tests/chat_nll.py <arguments>
 #   (the review of T253: another tool that needs torch and this transformers, with what they need, as python gets it)

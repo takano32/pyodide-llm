@@ -3,15 +3,15 @@ run_full_suite() {
   # T262's review: every workflow job has a time limit and every step that installs a browser or runs apt has its own (and
   # apt's time-outs set first): the rule that was a sentence in AGENTS.md. Not the deploy's: a missing limit cannot break the
   # page, and the deploy's suite is what keeps a broken page off the site (T193); the next full suite says it (under a second)
-  part "the workflows' time limits" node tests/workflows-check.ts
+  part "the workflows' time limits" node tests/checks/workflows-check.ts
   # T346: the files past the size a file should have, said every night (never a failure)
   part "the sizes of the files" node tests/unchanged/unchanged.ts sizes
   # T678: the latest Pyodide's Unicode against the one engine.tokenizer's UNNORMALIZED was made against (T663), said on a
-  # line that starts with "suite: warning:" (what tests/ci.ts shows of tests.yml), never failed (a few seconds)
+  # line that starts with "suite: warning:" (what tests/checks/ci.ts shows of tests.yml), never failed (a few seconds)
   part "the latest Pyodide's Unicode" node tests/pyodide-unicode.ts
   # T438: a built script that changes is named again by every file that names it, to the page's scripts (what T367.4's
   # "the site was updated" rests on): the site built once, and once with each named script touched (about 3 minutes)
-  part "a changed file's namers named again" node tests/names-follow-check.ts
+  part "a changed file's namers named again" node tests/checks/names-follow-check.ts
   # T93: the forward pass of src/runtime/forward.js against NumPy's, on the site's models (the line is for 128 positions)
   part "forward.js against NumPy" node tests/forward-check.ts --rounds 1 --positions 128
   part "forward.js against NumPy, not shared" node tests/forward-check.ts stories260K tiny-lm --rounds 1 --positions 128 --plain
@@ -205,7 +205,7 @@ run_full_suite() {
   # T663: the NFC and NFKC at every code point, against the tokenizers library's (about 10 s)
   part "the normalizers at every code point" env EVERY_CODE_POINT=1 python -m pytest tests/unit/test_tokenizer.py -q -k every_code_point
   # T266: the ids the page sends for every Hugging Face entry of the list against the real apply_chat_template
-  # (tests/format_check.py: config.json, the tokenizers and the heads of the weights by Range, no weights; DIFF and STALE
+  # (tests/eval/format_check.py: config.json, the tokenizers and the heads of the weights by Range, no weights; DIFF and STALE
   # fail, KNOWN, LENIENT and UNMEASURED say theirs). Needs the reference tools (tests.yml installs them for the full
   # suite: transformers, protobuf, and numba for PLaMo's tokenizer in .tmp/numba-site)
   part "the formats against the real ones" formats

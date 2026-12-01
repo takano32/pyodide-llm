@@ -153,7 +153,7 @@ export const ZEPHYR = "<|user|>\n{prompt}</s>\n<|assistant|>\n";
 // T249: EuroLLM's chat_template is ChatML with a system turn that is empty unless one is given. Its tokenizer (a legacy
 // Llama tokenizer, as zephyr's) puts a "▁" before the text after <|im_start|> and <|im_end|>: the converter says so to
 // the engine (prefixed, T308; until T369 a space after each here made the same tokens: the same IDs as the real Jinja
-// and tokenizers for tests/format_check.py's prompts). The BOS is <s> (1), in front of the template's <|im_start|> as
+// and tokenizers for tests/eval/format_check.py's prompts). The BOS is <s> (1), in front of the template's <|im_start|> as
 // the list has had it, and the answer stops at it and at <|im_end|> (4): said here since T369, for the converter alone
 // begins with <|im_start|> now (T264)
 export const EUROLLM = "<|im_start|>system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n";
@@ -181,14 +181,14 @@ export const QWEN3_FROM_IM_START = { bos: 151644, stop_tokens: [151643, 151644, 
 // as the converter makes it, and its stops (<|endoftext|>, <|im_end|>); the prompt trimmed, since the real tokenizer's
 // special tokens strip the spaces beside them (lstrip, rstrip). T258: the page's tokenizer does that too (the
 // converter's "stripped", which this entry leaves to the converter since T689, the owner's choice: the real IDs also for
-// a prompt with a special token typed in it, tests/format_check.py's 9/9 exact)
+// a prompt with a special token typed in it, tests/eval/format_check.py's 9/9 exact)
 export const UNPHI4 = { bos: 100264, stop_tokens: [100257, 100265] } satisfies ListOptions;
 export const UNPHI4_AFTER_START = "user<|im_sep|>{prompt:trim}<|im_end|><|im_start|>assistant<|im_sep|>";
 export const QWEN3_THINKING_AFTER_START = CHATML_AFTER_START;
 export const QWEN3_AT_ONCE_AFTER_START = `${QWEN3_THINKING_AFTER_START}<think>\n\n</think>\n\n`;
 // T236: Qwen3.5's chat_template calls a macro (render_content, for the pictures of a message), which the converter's
 // reader refuses: one turn of text by hand, as the real Jinja writes it with enable_thinking true and without (the
-// same IDs as transformers' apply_chat_template for tests/format_check.py's prompts). The template trims what was
+// same IDs as transformers' apply_chat_template for tests/eval/format_check.py's prompts). The template trims what was
 // typed. Without a template the converter read, its special tokens are not in the converter's specials, and a list of
 // the entry's replaces the converter's (T221): so all of the converter's are here (the added tokens tokenizer.json
 // does not call special, T143) with <|im_start|> and <|im_end|>, in the converter's order (the longest first).
@@ -211,7 +211,7 @@ export const qwen35 = { bos: 248045, stop_tokens: [248044, 248045, 248046],
     "</tool_call>", "<|file_sep|>", "<|im_start|>", "<tool_call>", "<|fim_pad|>", "<|im_end|>", "</think>", "<think>"] } satisfies ListOptions;
 // T255: SmolLM3's chat_template is past the converter's reader (it asks whether a text is in a variable it may not have
 // set), so one turn by hand, as the real Jinja writes it with enable_thinking true and with false and no system turn
-// (tests/format_check.py, strict). It writes a system turn of its own first: the day (strftime_now: {date:…}, the
+// (tests/eval/format_check.py, strict). It writes a system turn of its own first: the day (strftime_now: {date:…}, the
 // visitor's own), the mode, and one of two instructions, the long one where it thinks. That turn has no <|im_end|>
 // unless there are tools (the template closes it inside that branch only), and the page sends what the template does.
 // The real tokenizer begins a text with nothing (bos_token null) and the template with <|im_start|> (128011): that is
@@ -243,7 +243,7 @@ export const smollm3 = { bos: 128011, stop_tokens: [128000, 128001, 128011, 1280
 // T337: Agents-A1-4B's chat_template is Qwen3.5's with one thing more: where the messages have no system turn it writes
 // this one (the template's own default: the card's recommended one is the same but names tavily_search and is dated
 // 2026-07-13. The date is fixed in the template). So the page sends it too,
-// and its IDs are the real template's (tests/format_check.py, strict). It speaks of tools, which the page has none of:
+// and its IDs are the real template's (tests/eval/format_check.py, strict). It speaks of tools, which the page has none of:
 // it also says to answer everyday questions directly
 const AGENTS_A1_SYSTEM =
   "You are Intern-A1, a deep research assistant developed by InternAgent Team, Shanghai Artificial Intelligence Laboratory. 你是Intern-A1， 一个由上海人工智能实验室的InternAgent团队开发的深度研究人工智能助手。 You can have natural multi-turn conversations with users on any topic.\n" +
@@ -265,7 +265,7 @@ export const AGENTS_A1_AT_ONCE = `${AGENTS_A1_THINKING}\n</think>\n\n`;
 // T253: IBM's Granite 4.2. Since T269 the converter's reader reads its chat_template (until then it stopped at the inline
 // `a if b else c` and at the empty list `[]`), which gives ?hf= the thinking form; the list has both forms and its own
 // BOS, so they stay by hand: one turn as the real Jinja writes it with enable_thinking true (its default) and false, with the empty
-// system turn it always writes (the same IDs as transformers' apply_chat_template for tests/format_check.py's
+// system turn it always writes (the same IDs as transformers' apply_chat_template for tests/eval/format_check.py's
 // prompts). As for a Qwen3.5 (T236): the real tokenizer begins a text with no BOS (its post-processor adds none, and
 // the template does not write the <s> config.json names), so the BOS here is the format's own first token,
 // <|im_start|> (100256), and the formats begin after it: the page sends the very IDs the real template makes. The
@@ -281,7 +281,7 @@ export const granite = { bos: 100256, stop_tokens: [100256, 100257, 100283],
 // tokenizer begins every text with <|startoftext|> (1), the converter's BOS, and the chat_template writes it first:
 // the page sends the very ids the real template makes. The templates of the 230M, the 350M and the 1.2B Instruct call
 // macros (parse_content, for the pictures and the tools of a message), which the converter's reader refuses, and the
-// 700M's is past it too: one turn by hand, ChatML, as the real Jinja writes it (tests/format_check.py). Without a
+// 700M's is past it too: one turn by hand, ChatML, as the real Jinja writes it (tests/eval/format_check.py). Without a
 // template the converter read, <|im_start|> and <|im_end|> are not in its specials, and a list of the entry's replaces
 // the converter's (T221): so all of the converter's are here (the added tokens tokenizer.json does not call special,
 // T143: "Mathias" and "python" are among them) with those two, in the converter's order (the longest first). The
@@ -314,7 +314,7 @@ export const PLAIN_ROPE = { rope_scaling: {} } satisfies ListOptions;
 // ("</think>"), and no system turn of the visitor's. Every turn begins with <｜start▁of▁sentence｜> (0, the BOS of
 // config.json and the tokenizer) and ends with <｜end▁of▁sentence｜> (1, the EOS); the template writes its own system
 // turn first ("you are a helpful assistant."). The BOS is that first token and the formats begin after it: the page
-// sends the very IDs the real template makes (tests/format_check.py, strict). The specials are the converter's (the
+// sends the very IDs the real template makes (tests/eval/format_check.py, strict). The specials are the converter's (the
 // template's special tokens and the added tokens tokenizer.json does not call special, T143), in its order: written
 // here, for without a template the converter read the two of the turns (tokenizer.json's only special ones) would not
 // be there. The answer stops at the EOS and at the BOS (the converter's)
@@ -340,7 +340,7 @@ export const harmonyFromStart = { ...harmony, bos: 10 } satisfies ListOptions;
 export const harmonyThinkingFromStart = { ...harmonyThinking, bos: 10 } satisfies ListOptions;
 export const llmJp = { stop_tokens: [1, 2, 7] } satisfies ListOptions;
 // T649.3: PLaMo 3 Translate (T669: its request, PFML3, is no template of the list's: engine/pfml.py's pfml_tokens() puts
-// it together, the text read literally, as the real apply_chat_template(…, target_lang=…) writes it: tests/format_check.py's
+// it together, the text read literally, as the real apply_chat_template(…, target_lang=…) writes it: tests/eval/format_check.py's
 // translated()). The BOS (<|plamo:bos|>, 1) is the entry's and the request begins after it. The stops are
 // generation_config.json's eos_token_id, <|plamo:bos|> and <|plamo:tag|> (1, 16): the converter names the BOS alone
 // (the tokenizer's eos_token is <|plamo:bos|>), and an answer goes on after <|plamo:tag|> (T649.2)

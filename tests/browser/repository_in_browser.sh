@@ -5,7 +5,7 @@
 # a page of each browser read the list of a repository's files (its API, under the service worker), and that the page
 # then takes the best GGUF there, converts it, answers, and loads it from what the browser kept on the second visit.
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=40 extra="bash tests/browser/repository_in_browser.sh firefox webkit" \
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=40 extra="bash tests/browser/repository_in_browser.sh firefox webkit" \
 #     --grep "^(repository|ready|opened|status|again|ok|FAILED|-|chromium|firefox|webkit)" --minutes 50 --ref <branch>
 #
 #   $@          the browsers (chromium firefox webkit)

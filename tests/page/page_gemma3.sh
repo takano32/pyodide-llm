@@ -2,14 +2,14 @@
 # tests/page/page_gemma3.sh (T261): a Gemma 3 on the page's forward pass (src/runtime/forward.js on the int8 kernels), for
 # CI (tests.yml's extra=, after `make kernels` and with the suite's pyodide) and, for the 270M, the development machine:
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh" --ref <branch> --grep "gemma3:|perplexity|thread"
-#   node tests/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh hf:unsloth/gemma-3-1b-it@5b11413a10db4e486ef16a20101fd028f8f2499c" runner=ubuntu-24.04-arm --ref <branch> ...
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh" --ref <branch> --grep "gemma3:|perplexity|thread"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/page/page_gemma3.sh hf:unsloth/gemma-3-1b-it@5b11413a10db4e486ef16a20101fd028f8f2499c" runner=ubuntu-24.04-arm --ref <branch> ...
 #
 # The model as ?hf= opens it (tests/hf_fetch.py: the repository's safetensors, config.json and tokenizer; an id of the
-# list once the list has one), converted the way the page converts it (tests/perplexity_prepare.py), then
+# list once the list has one), converted the way the page converts it (tests/eval/perplexity_prepare.py), then
 #   - its perplexity on 1500 tokens of English Wikipedia and of Japanese Wikipedia (T85's articles; three times the
 #     window of 512 positions its local layers attend): the float32 and the int8 weights in native NumPy, and the int8
-#     weights on the kernels with 7-bit and 8-bit activations (tests/perplexity.ts --file);
+#     weights on the kernels with 7-bit and 8-bit activations (tests/eval/perplexity.ts --file);
 #   - the software threads: the logits of a greedy run and of a prompt in blocks the same to the bit with 1, 2, 4 and
 #     8 threads, after a thread that stops in the middle of its work, and the tokens a second of each count
 #     (tests/threads-check.ts).
@@ -31,25 +31,25 @@ echo "gemma3: $id on $(node -p 'require("os").cpus()[0].model') ($(nproc) logica
 model=$(python tests/hf_fetch.py "$id" "$dir" | tail -1)
 for language in $languages; do node tests/wikipedia.ts "$language" "$dir/$language.txt"; done
 if has float32; then
-  python tests/perplexity_prepare.py "$model" "$dir/float32" float32 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$model" "$dir/float32" float32 2>&1 | tail -1 | cut -c1-200
   for language in $languages; do
-    echo "gemma3: perplexity of the float32 of $id, NumPy, $language: $(python tests/perplexity_native.py "$dir/float32" "$tokens" "$dir/$language.txt")"
+    echo "gemma3: perplexity of the float32 of $id, NumPy, $language: $(python tests/eval/perplexity_native.py "$dir/float32" "$tokens" "$dir/$language.txt")"
   done
   rm "$dir/float32.bin"
 fi
-python tests/perplexity_prepare.py "$model" "$dir/int8" int8 2>&1 | tail -1 | cut -c1-200
+python tests/eval/perplexity_prepare.py "$model" "$dir/int8" int8 2>&1 | tail -1 | cut -c1-200
 ls -l "$dir/int8.bin" | awk '{ print "gemma3: the int8 checkpoint is " $5 " bytes" }'
 for language in $languages; do
   numpy=
   if has int8; then
-    numpy=$(python tests/perplexity_native.py "$dir/int8" "$tokens" "$dir/$language.txt")
+    numpy=$(python tests/eval/perplexity_native.py "$dir/int8" "$tokens" "$dir/$language.txt")
     echo "gemma3: perplexity of the int8 weights of $id, NumPy, $language: $numpy"
     # (a fault of the int8 path is 10% or more; 7 bits cost other models 0.2 to 3.4%)
     numpy="--numpy=$(node -p "JSON.parse(process.argv[1]).perplexity" "$numpy") --max-change=6"
   fi
   if has kernels; then
     echo "gemma3: the kernels, $language"
-    node tests/perplexity.ts "$dir/int8" "$tokens" "$dir/$language.txt" --file $numpy
+    node tests/eval/perplexity.ts "$dir/int8" "$tokens" "$dir/$language.txt" --file $numpy
   fi
 done
 if has threads; then

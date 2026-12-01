@@ -3,7 +3,7 @@
 # llama.cpp stores them in, held to its references, on a CI runner (never on the development machine: it fetches 7.9 GB
 # and makes a checkpoint of 7.96 GB). On demand, not nightly (but for `dry`):
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_saluki.sh" \
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_saluki.sh" \
 #     --grep "^(llama|f32|reference|saluki|runner|page|pyodide):" --minutes 180 --ref <branch>
 #   ... extra="STAGES='convert write' WRITE='at-once sampled thinking' bash tests/page/page_saluki.sh" ...
 #   ... extra="REFERENCES=<a run's id> STAGES='convert page breaks' bash tests/page/page_saluki.sh" ...

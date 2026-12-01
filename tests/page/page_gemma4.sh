@@ -3,24 +3,24 @@
 # 64-bit memory: the E2B's int8 is 5.2 GB), for CI (tests.yml's extra=, after `make kernels` and with the suite's
 # pyodide). The development machine runs none of it (10.2 GB of safetensors):
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
-#   node tests/ci.ts run tests.yml only_extra=true runner=ubuntu-24.04-arm minutes=170 extra="bash tests/page/page_gemma4.sh '' 'speed answers'" --ref <branch> ...
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
+#   node tests/checks/ci.ts run tests.yml only_extra=true runner=ubuntu-24.04-arm minutes=170 extra="bash tests/page/page_gemma4.sh '' 'speed answers'" --ref <branch> ...
 #
 # With only_extra=true it installs what it needs (numpy, jinja2: the converter reads the template with it; the npm
 # packages, the kernels).
 #
 # The model as ?hf= opens it (tests/hf_fetch.py: the repository's safetensors, config.json, the tokenizer and the chat
-# template; no entry of the list has it yet), converted the way the page converts it (tests/perplexity_prepare.py, the
+# template; no entry of the list has it yet), converted the way the page converts it (tests/eval/perplexity_prepare.py, the
 # converter's options alone), then the parts the second word names ("perplexity speed answers float32" when left out):
 #   perplexity  the int8 weights on the kernels with 7-bit and 8-bit activations, 1500 tokens of English and of Japanese
 #               Wikipedia (T85's articles: past the window of 512 of its local layers), read from the file into
-#               forward.js's memory (tests/perplexity.ts --file: the table of every layer's input in that memory too)
+#               forward.js's memory (tests/eval/perplexity.ts --file: the table of every layer's input in that memory too)
 #   speed       tokens a second with 1, 2 and 4 threads, the logits the same to the bit with each, a prompt in blocks,
 #               what forward.js placed against footprint(), and that no GPU is started (tests/page/page-27b.ts speed)
 #   answers     twelve questions (six Japanese, six English), greedy and with two seeds as generation_config.json samples
 #               (temperature 1, top-p 0.95, top-k 64), up to TOKENS tokens (300) in the format of the model's template
 #               (tests/answers.ts): what it writes, whether it stops, the language of the answer
-#   float32     the float32 conversion in native NumPy (tests/perplexity_native.py, 18.6 GB mapped): the original's
+#   float32     the float32 conversion in native NumPy (tests/eval/perplexity_native.py, 18.6 GB mapped): the original's
 #               perplexity, which transformers computes (tests/reference/reference_gemma4.py holds the two together)
 #   against     (T529, not of the default parts) the model against the original's safetensors (AGAINST, hf:<repository>@
 #               <revision>; E2B's where none is said), both converted to int8: the page's engine's logits at the same
@@ -30,7 +30,7 @@
 # The first word is the model (hf:<repository>@<revision>, or an entry of the list: hf-gemma-4-e2b takes a GGUF's
 # weights from T529), the third the languages ("en ja").
 #
-#   node tests/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh hf-gemma-4-e2b 'against perplexity answers'" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
+#   node tests/checks/ci.ts run tests.yml only_extra=true minutes=170 extra="bash tests/page/page_gemma4.sh hf-gemma-4-e2b 'against perplexity answers'" --ref <branch> --grep "gemma4:|Perplexity|kernels,|page:|answers"
 set -euo pipefail
 id="${1:-hf:google/gemma-4-E2B-it@3e22461f65e89153144f8adb70e3b8c2cc9845a7}"
 [ -n "$id" ] || id="hf:google/gemma-4-E2B-it@3e22461f65e89153144f8adb70e3b8c2cc9845a7"
@@ -58,12 +58,12 @@ for language in $languages; do node tests/wikipedia.ts "$language" "$dir/$langua
 began=$SECONDS
 # (an entry of the list: its options under the converter's, as the worker merges them; T529)
 entry=(); case "$id" in hf:*) ;; *) entry=(--entry "$id") ;; esac
-python tests/perplexity_prepare.py "$model" "$dir/int8" int8 "${entry[@]}" 2>&1 | tail -1 | cut -c1-400
+python tests/eval/perplexity_prepare.py "$model" "$dir/int8" int8 "${entry[@]}" 2>&1 | tail -1 | cut -c1-400
 echo "gemma4: converted to int8 in $((SECONDS - began)) s (native Python); the checkpoint is $(stat -c %s "$dir/int8.bin") bytes"
 if has perplexity; then
   for language in $languages; do
     echo "gemma4: the kernels, $language"
-    said node tests/perplexity.ts "$dir/int8" "$tokens" "$dir/$language.txt" --file --wide
+    said node tests/eval/perplexity.ts "$dir/int8" "$tokens" "$dir/$language.txt" --file --wide
   done
 fi
 if has speed; then
@@ -98,7 +98,7 @@ if has against; then
   began=$SECONDS
   original=$(python tests/hf_fetch.py "$against" "$dir/original" | tail -1)
   echo "gemma4: the original fetched in $((SECONDS - began)) s: $(du -shL "$original" | cut -f1)"
-  python tests/perplexity_prepare.py "$original" "$dir/original-int8" int8 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$original" "$dir/original-int8" int8 2>&1 | tail -1 | cut -c1-200
   # the two checkpoints row by row (the engine's layout): how many int8 values differ, and the scales, as they are and
   # with the safetensors' rounded to float16 as a Q8_0 holds them (a GGUF that is the original's Q8_0 differs by that
   # alone). And the control: the safetensors' checkpoint with its scales so rounded (rounded-int8), whose logits are
@@ -186,10 +186,10 @@ fi
 rm -f "$dir/int8.bin"
 if has float32; then
   began=$SECONDS
-  python tests/perplexity_prepare.py "$model" "$dir/float32" float32 2>&1 | tail -1 | cut -c1-200
+  python tests/eval/perplexity_prepare.py "$model" "$dir/float32" float32 2>&1 | tail -1 | cut -c1-200
   echo "gemma4: converted to float32 in $((SECONDS - began)) s"
   for language in $languages; do
-    echo "gemma4: perplexity of the float32 of $id, NumPy, $language: $(python tests/perplexity_native.py "$dir/float32" "$tokens" "$dir/$language.txt")"
+    echo "gemma4: perplexity of the float32 of $id, NumPy, $language: $(python tests/eval/perplexity_native.py "$dir/float32" "$tokens" "$dir/$language.txt")"
   done
   rm -f "$dir/float32.bin"
 fi

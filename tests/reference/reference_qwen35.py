@@ -10,8 +10,8 @@
 #   (T534: transformers' logits of test_qwen35.py's made-up models, for the unit tests: fixture() below)
 #   python tests/reference/reference_qwen35.py <directory> --model=4B [--from=gguf] [--text=<file>] [--minutes=40]
 #
-#   node tests/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh" --ref <branch> --grep "qwen35"
-#   node tests/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --model=4B" --ref <branch> --grep "qwen35"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh" --ref <branch> --grep "qwen35"
+#   node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --model=4B" --ref <branch> --grep "qwen35"
 #
 # Two parts, and a third by itself, every line of the log beginning with "qwen35:".
 #   made-up: tiny random models of transformers' own class (Qwen3_5ForCausalLM), which hold what the real 0.8B does
@@ -33,7 +33,7 @@
 #     original's safetensors converted the way the page converts) against transformers over the whole text at once.
 #     --from=gguf: the engine on the list's GGUF instead (unsloth's Q8_0, whose value heads llama.cpp tiled), its
 #     float32 checkpoint held to the safetensors' tensor by tensor, and its logits to transformers' of the original.
-#     --text: transformers' perplexity of the original on 1500 tokens of that text too, as tests/perplexity.py counts.
+#     --text: transformers' perplexity of the original on 1500 tokens of that text too, as tests/eval/perplexity.py counts.
 #     --first=192: and the engine's on the first so many of them, token by token, against transformers' on the same
 #     (what the weights of a GGUF cost, which the 1500 tokens are hours of for the engine here).
 # The lines it holds the engine to are at the end of each part; anything past them is exit 1.
@@ -88,7 +88,7 @@ FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "model.safete
 # the same ids whichever the first token is, but a perplexity read here is of this other way: a Qwen3.5 reads a text 18%
 # (2B) to 45% (4B) worse after it, and its perplexity then moves by about +-3% under a rounding of its weights, so a Q8_0
 # GGUF's can read LOWER than the original's (the review of T245: 7.574 against 7.873 on 192 tokens, 4B; with <|im_start|>
-# it is 4.215 against 4.217). tests/perplexity_prepare.py --entry <id> measures the list's way.
+# it is 4.215 against 4.217). tests/eval/perplexity_prepare.py --entry <id> measures the list's way.
 BOS = 248044
 # the chat format of one turn without thinking, as chat_template.jinja writes it (the template calls a macro, which
 # the converter's reader does not read: T236 writes it into the list by hand)
@@ -387,11 +387,11 @@ def real(directory, positions, repo=REPO, revision=REVISION):
 # ------------------------------------------------------------------------- a model past the runner's memory (T245)
 LARGE = {"4B": {"repo": "Qwen/Qwen3.5-4B", "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
                 "gguf": ("unsloth/Qwen3.5-4B-GGUF", "e87f176479d0855a907a41277aca2f8ee7a09523", "Qwen3.5-4B-Q8_0.gguf")}}
-WINDOW, TOKENS = 512, 1500  # tests/perplexity.ts's
+WINDOW, TOKENS = 512, 1500  # tests/eval/perplexity.ts's
 
 
 def prepared(source, out):
-    """tests/perplexity_prepare.py in a process of its own: the page's conversion to float32 into <out>.bin (a memory
+    """tests/eval/perplexity_prepare.py in a process of its own: the page's conversion to float32 into <out>.bin (a memory
     map: 17 GB), and the options it gives Llama()."""
     began = time.perf_counter()
     run = subprocess.run([sys.executable, str(HERE / "perplexity_prepare.py"), str(source), str(out), "float32"],
@@ -432,7 +432,7 @@ def pinned(data, spare=3 << 29):
 def theirs(directory, ids_file):
     """transformers on the float32 of the original, in a process of its own (so that what it took is given back
     before the engine runs): the logits of the text's positions, and with --text the negative log likelihoods of the
-    windows of tests/perplexity.py, all rows in one forward pass (the weights are 18 GB of float32 in 16 GB of memory:
+    windows of tests/eval/perplexity.py, all rows in one forward pass (the weights are 18 GB of float32 in 16 GB of memory:
     a pass goes through the layers once, and what does not fit goes to the swap once)."""
     import torch
     import transformers
@@ -594,7 +594,7 @@ def large(directory, positions, name, source, text_file, minutes, first=0):
         f"{'' if ok else f' — FAILED (the line: {line})'}")
     if text_file and first:
         # the same on the first tokens of the perplexity's text: the negative log likelihood of each, as
-        # tests/perplexity.py counts it (float64, from the page's BOS)
+        # tests/eval/perplexity.py counts it (float64, from the page's BOS)
         row, began, mine = rows[1][:first + 1], time.perf_counter(), []
         for pos in range(len(row) - 1):
             logits = np.asarray(llama.forward(row[pos], pos), dtype=np.float64)
