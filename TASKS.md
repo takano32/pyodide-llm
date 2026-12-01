@@ -7,12 +7,9 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 未着手
 - T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 未着手
 - T734 [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 未着手
-- T735 [改革][品質] `src/` 内の `as unknown as` 二重キャスト（全 15 件）を型安全な表現へ置換し禁止ルール化する — 未着手
 - T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 未着手
-- T738 [改革][WebGPU] 残存する大型 JS ファイル `tests/gpu-check/harness.js`（755 行・60 KB）を TypeScript 化し責務分割する — 未着手
 - T739 [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 未着手
 - T740 [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 未着手
 - T741 [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 未着手
@@ -21,16 +18,11 @@
 - T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 未着手
 - T745 [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 未着手
 - T746 [改革][試験] `tests/suite.sh`（636 行・53 KB）をプロファイル定義と実行ランナーへ分離整理する — 未着手
-- T749 [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
-
-### T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 状態: **未着手**
-- 中身: `pyproject.toml` の `tests/unit/*.py` 例外（`B007`/`B023`/`SIM115`/`SIM118`/`UP031`/`UP035`/`UP045`）を解消して削除し、`llm.py`（11 件）・`llama2_convert.py`（23 件）の `# noqa` を `__all__` 明示等で削減する。
-- 検証: `.venv/bin/ruff check src/python scripts tests/unit`・`.venv/bin/python -m pytest tests -q`。
 
 ### T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 状態: **未着手**
 - 中身: `src/runtime/gpu/` に集中する 250 件超の `!` を、初期化済み状態の型分離や helper 関数で安全に削減する。
@@ -40,17 +32,9 @@
 - 中身: `layer.ts`（30）・`tables/gpu.ts`（24）・`sections.ts`（20）・`tables/cpu.ts`（18）・`tables/layersteps.ts`（18）・`tables/summary.ts`（16）等の `!` をナローイングへ置き換える。
 - 検証: `npm run check && npm run build && node tests/dist-check.ts`。
 
-### T735 [改革][品質] `src/` 内の `as unknown as` 二重キャスト（全 15 件）を型安全な表現へ置換し禁止ルール化する — 状態: **未着手**
-- 中身: `src/benchmark/section.ts`（1）・`src/runtime/benchmark/gpu/{ceilings,device,layercheck}.ts`（6）・`src/runtime/benchmark/madeup.ts`（1）・`src/runtime/forward/memory.ts`（2）・`src/runtime/gpu/{device,forms}.ts`（3）・`src/runtime/webnn.ts`（2）の二重キャストを型定義・型ガードで解消し、`tests/types.ts` で再発を検出する。
-- 検証: `npm run check && npm run build && node tests/dist-check.ts`。
-
 ### T737 [改革][品質] `tests/` の TypeScript スクリプトを型検査する `tsconfig.tests.json` を新設し `npm run types` に組み込む — 状態: **未着手**
 - 中身: 現在 `tsc` の対象外になっている `tests/` 配下の `.ts` を対象にした `tsconfig.tests.json` を整備し、`tests/types.ts` から検証するようにする。
 - 検証: `npm run types`。
-
-### T738 [改革][WebGPU] 残存する大型 JS ファイル `tests/gpu-check/harness.js`（755 行・60 KB）を TypeScript 化し責務分割する — 状態: **未着手**
-- 中身: 方針「JavaScript はなるべく使わない」と 50 KB / 800 行目安に沿い、`tests/gpu-check/harness.js` を `.ts` 化してモジュール分割する。
-- 検証: `node tests/gpu-check-dry-check.ts`・`node tests/gpu-check-parts-check.ts`。
 
 ### T739 [改革][設計] 50 KB 付近の製品コア `src/python/engine/model.py`（48.6 KB）と `src/runtime/forward/gpuside.ts`（46.6 KB）を責務分割する — 状態: **未着手**
 - 中身: `model.py` から設定検証・初期化補助を分離し、`gpuside.ts` から GPU 同期・フォールバック判定を分離して拡張余地を確保する。
@@ -84,10 +68,6 @@
 - 依存: T743〜T745 のディレクトリ整理後が望ましい。
 - 中身: テストグループ定義と実行・所要時間集計・失敗サマリ出力を分離し、個別実行と保守性を高める。
 - 検証: `bash -n tests/suite.sh`・`bash tests/suite.sh light`。
-
-### T749 [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 状態: **未着手**
-- 中身: `index.astro`（CSS 175 行）・`benchmark.astro`（CSS 56 行）のスタイルを `src/styles/` へ分離し、チャット UI の `aria-live`・キーボード操作・ボタンのアクセシブルネームを点検・整備する。
-- 検証: `npm run build && node tests/dist-check.ts`・`node tests/page-parts-check.ts`・Chromium e2e。
 
 ## 候補（採否未定）
 
