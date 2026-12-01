@@ -721,6 +721,10 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [T740](T740.md) [改革][設計] `src/runtime/forward/alone.ts`（45.3 KB）・`src/runtime/gpu/tokens.ts`（45.2 KB）・`src/runtime/shaders/fused.ts`（42.5 KB）を責務分割する — 2026-12-01
 - [T741](T741.md) [改革][試験] 巨大モノリス試験 `tests/smoke.ts`（1,443 行・105 KB）と `tests/make/made_up.py`（1,040 行・71 KB）を機能別モジュールへ分割する — 2026-12-01
 - [T742](T742.md) [改革][試験] 60〜80 KB 級の大型契約テスト群（`gpu-worker-parts-check.ts`・`gpu-part-check.ts`・`gpu-default-check.ts`・`page-parts-check.ts`・`worker-sink-check.ts`・`kernels-in-browser.ts`）を分割整理する — 2026-12-01
+- [T743](T743.md) [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 2026-12-01
+- [T744](T744.md) [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 2026-12-01
+- [T745](T745.md) [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 2026-12-01
+- [T746](T746.md) [改革][試験] `tests/suite.sh`（636 行・53 KB）をプロファイル定義と実行ランナーへ分離整理する — 2026-12-01
 - [T747](T747.md) [改革][CI] `.github/workflows/gguf.yml` を共通 setup アクションへ統一し 全ワークフローの Python バージョン固定方針を整備する — 2026-12-01
 - [T748](T748.md) [改革][文書] `README.md`・`docs/architecture.md` の古いパス表記を同期し 41 KB の `kernels/README.md` を蒸留する — 2026-12-01
 - [T749](T749.md) [改革][UI] `src/pages/index.astro`・`benchmark.astro` のインライン CSS を外部ファイルへ分離しアクセシビリティを点検する — 2026-12-01

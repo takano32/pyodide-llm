@@ -7,32 +7,11 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T743 [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 未着手
-- T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 未着手
-- T745 [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 未着手
-- T746 [改革][試験] `tests/suite.sh`（636 行・53 KB）をプロファイル定義と実行ランナーへ分離整理する — 未着手
 - T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
-
-### T743 [改革][構成] `tests/` ルートのベンチマーク・計測スクリプト群（22 ファイル）を `tests/bench/` へ統合整理する — 状態: **未着手**
-- 中身: `tests/` 直下に散在する `*-bench.ts`・`bench-*.ts`・`profile*.ts`・`compare-engines.ts`・`compare-builds.sh` 等を `tests/bench/` へ集約し、`tests/suite.sh`・`.github/workflows/`・文書を更新する。
-- 検証: `node tests/workflows-check.ts`・`node tests/paths-check.ts`・`bash tests/suite.sh light`。
-
-### T744 [改革][構成] `tests/` ルートのブラウザ e2e 群（`*-in-browser.ts` / `*_in_browser.sh` 計 13 ファイル＋`e2e.ts`）を `tests/browser/` へ整理する — 状態: **未着手**
-- 中身: ブラウザ実走スクリプトを `tests/browser/` へ移動し、`tests/suite.sh`・`.github/workflows/`・`docs/agents/verification.md` のパスを更新する。
-- 検証: `node tests/workflows-check.ts`・`node tests/paths-check.ts`・小モデル Chromium e2e。
-
-### T745 [改革][構成] `tests/` ルートの不変検証・GPU・Worker テスト群（`unchanged*` 8・`gpu-*` 16・`worker-*` 11）をサブディレクトリへ整理する — 状態: **未着手**
-- 中身: `tests/unchanged/`・`tests/gpu/`・`tests/worker/` へ整理し、`tests/` ルートを主要エントリポイント中心の明快な構成にする。
-- 検証: `node tests/workflows-check.ts`・`node tests/paths-check.ts`・`bash tests/suite.sh light`。
-
-### T746 [改革][試験] `tests/suite.sh`（636 行・53 KB）をプロファイル定義と実行ランナーへ分離整理する — 状態: **未着手**
-- 依存: T743〜T745 のディレクトリ整理後が望ましい。
-- 中身: テストグループ定義と実行・所要時間集計・失敗サマリ出力を分離し、個別実行と保守性を高める。
-- 検証: `bash -n tests/suite.sh`・`bash tests/suite.sh light`。
 
 ## 候補（採否未定）
 
