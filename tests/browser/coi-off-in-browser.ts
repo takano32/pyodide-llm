@@ -14,7 +14,7 @@ const server = await serving();
 const context = await playwright.chromium.launchPersistentContext(scratch("coi-off-profile-"), { headless: true, channel: engine === "chrome" ? "chrome" : undefined });
 const page = context.pages()[0] ?? await context.newPage();
 // ready: the status line says what ran (" · Pyodide "), or a failure
-const settled = async (what) => {
+const settled = async (what: string) => {
   for (let i = 0; i < 240; i++) {
     const said = await page.evaluate(() => document.querySelector("#status-text")?.textContent ?? "").catch(() => "");
     if (/ · Pyodide |Failed|Could not/.test(said)) return said;
@@ -46,8 +46,8 @@ try {
   await page.goto(`${server.url}?model=stories260K`);
   await settled("the visit before /benchmark/");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60000 });
-  const loads = [];
-  const counting = (frame) => frame === page.mainFrame() && frame.url().includes("benchmark/") && loads.push(frame.url());
+  const loads: string[] = [];
+  const counting = (frame: any) => frame === page.mainFrame() && frame.url().includes("benchmark/") && loads.push(frame.url());
   page.on("framenavigated", counting);
   await page.goto(`${server.url}benchmark/?coi=off&run=device`);
   await page.waitForFunction(() => /done ·/.test(document.body.innerText), null, { timeout: 120000 });
@@ -58,7 +58,7 @@ try {
     "/benchmark/?coi=off: not isolated, the worker unregistered");
   console.log(`ok: ?coi=off after an isolated visit in the same profile comes to ready without the service worker, and again after a visit under it, and /benchmark/'s too (${off})`);
 } catch (error) {
-  console.log(`FAILED\n- ${error.message}`);
+  console.log(`FAILED\n- ${(error as Error).message}`);
   code = 1;
 }
 await closed(() => context.close());

@@ -17,7 +17,7 @@ const variants: [string, string[]][] = [["with the CPU", tokenTable(tokenSteps, 
   ["a lost device", tokenTable(tokenSteps, baseline, { lost: "lost" })], ["a fallback adapter", tokenTable(tokenSteps, baseline, { fallback: true })],
   ["a WRONG argmax", tokenTable(tokenSteps, baseline, { check: { ...right, argmax: { ok: false, worstRelative: 1 } } })]];
 // the page's reading of a row (src/pages/benchmark.astro's rendered(), and GitHub's): a \| is a | of a cell
-const cellsOf = (line) => line.split(/(?<!\\)\|/).slice(1, -1);
+const cellsOf = (line: string) => line.split(/(?<!\\)\|/).slice(1, -1);
 for (const [label, table] of variants) {
   // every row of the table as many cells as its header: a report that renders
   const rowsOf = table.filter((line) => line.startsWith("|"));
@@ -25,7 +25,7 @@ for (const [label, table] of variants) {
   for (const line of rowsOf) assert.equal(cellsOf(line).length, cellsOf(rowsOf[0]).length, `${label}: ${line}`);
   assert.ok(!table.join("\n").includes("undefined") && !table.join("\n").includes("NaN"), label);
 }
-const ratios = (table) => table.filter((line) => /^\| Llama 3\.2 1B/.test(line)).map((line) => cellsOf(line).at(-1).trim());
+const ratios = (table: string[]) => table.filter((line) => /^\| Llama 3\.2 1B/.test(line)).map((line) => cellsOf(line).at(-1)!.trim());
 const [withCpu, withoutCpu, lostTable, fallbackTable, wrongTable] = variants.map(([, table]) => table);
 // 1.39 GB at 28.7 GB/s is 20.6 tok/s: the packed token the old column called 1.44× is 1.0×, GPU tok/s over CPU tok/s
 assert.ok(withCpu.includes("| Llama 3.2 1B, packed int8 | 1.39 | 241 | 48.4 | 20.7 | 20.6 | 1.0× |"), withCpu.join("\n"));
@@ -48,13 +48,13 @@ assert.equal(tableCell("a | b\n c"), "a \\| b c");
 assert.ok(withCpu.some((line) => line.includes("could not hold \\| the weights at all")));
 // and the report with it still reads as the model's table alone
 const withGpu = parseReport(reportBody([markdown, "#### GPU", ...withCpu].join("\n\n")));
-assert.deepEqual(withGpu.rows.map((row) => row.name), ["everything", "without the kernels"]);
+assert.deepEqual(withGpu!.rows.map((row) => row.name), ["everything", "without the kernels"]);
 // T149: the matrix × vector table holds each GB/s against the buffer's reads, but not after a lost device (its times
 // are no GPU's, and too fast: past 100%) nor on a fallback adapter; a failure's | stays in its cell
 const matVecSteps = [{ name: "bandwidth: Llama 3.2 1B w1", result: { rows: [{ shader: "widened (T134)", check: "widen", GBps: 20 },
   { shader: "llama.cpp MMVQ, 4 rows", check: "llama.cpp MMVQ, 4 rows", error: "a | b" }], cpu: { GBps: 9, msEach: 1, threads: 4 } } }];
 const matVecCeilings = { fallback: false, global: { GBps: 40 }, f32: {}, f16: {}, dot4: {}, shared: {} };
-const matVecRow = (lines) => lines.find((line) => line.startsWith("| widened (T134) |"));
+const matVecRow = (lines: string[]) => lines.find((line) => line.startsWith("| widened (T134) |"));
 assert.equal(matVecRow(matVecTable(matVecSteps, {}, matVecCeilings)), "| widened (T134) | 20.0 GB/s (50.0%) |");
 assert.equal(matVecRow(matVecTable(matVecSteps, {}, matVecCeilings, { lost: "lost" })), "| widened (T134) | 20.0 GB/s |");
 assert.ok(matVecTable(matVecSteps, {}, matVecCeilings, { lost: "lost" }).some((line) => line.includes("the device was lost")));
@@ -75,7 +75,7 @@ const layerStep = { name: "a layer of a token", result: { model: "Llama 3.2 1B",
 const layerRight = { "a layer, llama.cpp, separate steps": { ok: true, worstRelative: 0 }, "a layer, llama.cpp, fused (T150)": { ok: true, worstRelative: 0 }, "a layer, DP4A, separate steps": { ok: true, worstRelative: 0 },
   "a layer, DP4A, fused (T175)": { ok: true, worstRelative: 0 } };
 const layerCeilings = { fallback: false, global: { GBps: 40 }, f32: {}, f16: {}, dot4: {}, shared: {} };
-const fasterOf = (lines, form) => cellsOf(lines.find((line) => line.startsWith(`| ${form} |`) || line.startsWith(`| ${form} (WRONG`))).at(-1).trim();
+const fasterOf = (lines: string[], form: string) => cellsOf(lines.find((line) => line.startsWith(`| ${form} |`) || line.startsWith(`| ${form} (WRONG`))!).at(-1)!.trim();
 const layerLines = layerTable(layerStep, layerRight, layerCeilings);
 assert.ok(layerLines.includes("| llama.cpp, fused (T150) | 5 | 2.10 | 32.6 (81.5%) | 33.6 | 2.0× |"), layerLines.join("\n"));
 // T295: architecture dispatch variants sub-table (Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8)

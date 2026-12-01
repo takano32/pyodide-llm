@@ -8,7 +8,7 @@ import { cellsOf } from "./gpu.ts";
 
 // T184: the model page's own path, one table: a device whose GPU took the prompts, one whose GPU stopped while timed,
 // CI's fallback adapter, a model the GPU does not take, a failure
-const cell = (speed, low, high, gpuTokens = 0, unsteady = false) => ({ speed, low, high, gpuTokens, unsteady });
+const cell = (speed: number, low: number, high: number, gpuTokens = 0, unsteady = false) => ({ speed, low, high, gpuTokens, unsteady });
 const real = { threads: 4, gpu: { seconds: 4.23, matrices: "TF.js 64×64", attention: "llama.cpp flash" }, status: "prompts of 32 tokens and more on WebGPU, answers on the CPU (faster here)",
   rows: [{ what: "prompt", tokens: 64, chosen: cell(820.4, 800, 830, 64), cpu: cell(612, 600, 640, 0, true), gpu: cell(830, 810, 840, 64) },
          { what: "prompt", tokens: 256, chosen: cell(1300, 1280, 1310, 192), cpu: cell(650, 640, 655, 0), gpu: cell(1310, 1300, 1320, 256) },
@@ -49,7 +49,7 @@ for (const page of ["index.astro", "benchmark.astro"]) {
   assert.ok(/threadsKey as sharedThreadsKey|threadsKey\(entry\.id, navigator\)/.test(pageText(page)),
     `${page} keys the remembered threads with src/bench.ts's threadsKey`);
 }
-const headOf = (how, threads = 4) => pathTable({ ...real, threads, how }).split("\n")[0];
+const headOf = (how: any, threads = 4) => pathTable({ ...real, threads, how }).split("\n")[0];
 assert.ok(headOf({ remembered: true }).includes("4 software threads, as the model page remembers ·"), headOf({ remembered: true }));
 assert.ok(headOf({ searched: [[8, 4, 4], [4, 2, 4]] }).includes("4 software threads, searched here (8 or 4: 4, 4 or 2: 4) ·"));
 assert.ok(headOf({ unfinished: 120 }).includes("4 software threads: the search had not ended after 120 s ·"));
@@ -72,7 +72,7 @@ assert.deepEqual(PATH_PROMPTS, [64, 256]);
 assert.equal(PATH_WRITES, 64);
 // in the report, under the rounds' table: parseReport() still reads the rounds alone
 const withPath = [markdown, pathTable(real, "tiny-lm 29M")].join("\n\n");
-assert.deepEqual(parseReport(withPath).rows.map((row) => row.name), ["everything", "without the kernels"]);
+assert.deepEqual(parseReport(withPath)!.rows.map((row) => row.name), ["everything", "without the kernels"]);
 // T186: a layer's verdict in one short line: the four quantized vectors summed, the fused form against the norms apart
 const quantized = [{ point: "q, k, v", wrong: null as any, scale: 1.2e-7, apart: 3, more: 0, of: 2112 }, { point: "o", wrong: null as any, scale: 2.5e-7, apart: 1, more: 0, of: 2112 },
   { point: "gate, up", wrong: null as any, scale: 0, apart: 0, more: 0, of: 2112 }, { point: "down", wrong: null as any, scale: 1e-8, apart: 2, more: 0, of: 2080 }];

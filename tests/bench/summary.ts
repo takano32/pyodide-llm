@@ -45,8 +45,8 @@ const aPrompt = { name: "a prompt all at once", result: { layers: 16, GB: 0.14, 
   { shader: "batched (T135), again at the end", again: true, tokens: 64, ms: 101.2, msPerToken: 0.5, GFLOPS: 154 }] } };
 // T263's review: the step "nan" as a device answers it, the first `broken` of the cases the engine stands on not carried
 // (made 0), the others each the first of what it should make, as the bits of its kind
-function nanOf(broken) {
-  const WORDS = { float: { NaN: 0x7fc00000, "+Inf": 0x7f800000, "−Inf": 0xff800000, 0: 0 }, half: { NaN: 0x7e00, "+Inf": 0x7c00, "−Inf": 0xfc00 }, flag: { yes: 1 } };
+function nanOf(broken: number) {
+  const WORDS: Record<string, Record<string, number>> = { float: { NaN: 0x7fc00000, "+Inf": 0x7f800000, "−Inf": 0xff800000, 0: 0 }, half: { NaN: 0x7e00, "+Inf": 0x7c00, "−Inf": 0xfc00 }, flag: { yes: 1 } };
   const notCarried = NAN_CASES.filter(({ name }) => NAN_READINGS[name].relied).slice(0, broken).map(({ name }) => name);
   return { name: "NaN and infinities", result: { cases: NAN_CASES.map(({ name, kind }) => {
     const got = notCarried.includes(name) ? 0 : WORDS[kind][NAN_READINGS[name].wants[0]];
@@ -59,7 +59,7 @@ const aFound = { info: { name: "the adapter", result: { adapter: "arm · valhall
   check: { name: "the shaders against JavaScript", result: aCheck }, bandwidth: aBandwidths, token: aTokens, layer: aLayer, generate: aGenerate,
   ceilings: { name: "the device's ceilings", result: aCeilings }, prompt: aPrompt, nan: nanOf(0) };
 // the same steps with another check's verdicts
-const checkedBy = (found, result) => ({ ...found, check: { ...found.check, result } });
+const checkedBy = (found: any, result: any) => ({ ...found, check: { ...found.check, result } });
 const aStorage = { mib: 256, pieces: 32, openSeconds: 0.01, secondHandle: "ok", truncateSeconds: 0.01, reopen: "ok", sequential: { seconds: 0.95, flushSeconds: 0 }, scattered: { seconds: 1.15, flushSeconds: 0 }, scatteredFlushEach: { seconds: 1.64, flushSeconds: 0 }, read: { seconds: 0.12, wrong: 0 } };
 const aLine = { site: { status: 200, headersMs: 10, bytes: 8.4e6, firstByteMs: 162, MBps: 12.7 }, hf: { status: 200, headersMs: 10, bytes: 33.6e6, firstByteMs: 863, MBps: 8.4 },
   paced: [1, 4, 8].map((rate, i) => ({ rate, status: 200, headersMs: 10, firstByteMs: 10, bytes: 1e6, MBps: [1, 4, 7.6][i] })) };
@@ -82,11 +82,11 @@ assert.ok(loginUrl(aWhole, android, aSummary).length <= REPORT_LIMIT, `${loginUr
   assert.ok(warned.every((line) => summary.includes(line)), summary);
   assert.ok(loginUrl(whole, android, summary).length <= REPORT_LIMIT, `${loginUrl(whole, android, summary).length}`);
 }
-const aBody = new URL(reportUrl(aWhole, android, aSummary)).searchParams.get("body");
+const aBody = new URL(reportUrl(aWhole, android, aSummary)).searchParams.get("body")!;
 assert.ok(aBody.endsWith(`#### Summary\n\n${aLines.map((line) => `- ${line}`).join("\n")}\n\n${PASTE}`), aBody);
 assert.ok(aBody.includes("**Device**: (") && aBody.includes(aHead), "the questions and the head as they are");
 assert.deepEqual(parseReport(aBody), parseReport(reportBody(aWhole)), "parseReport() reads the summary as the whole");
-assert.deepEqual(parseReport(aBody).rows.map((row) => row.name), ["everything", "without the kernels"]);
+assert.deepEqual(parseReport(aBody)!.rows.map((row) => row.name), ["everything", "without the kernels"]);
 assert.equal(reportsTable([{ number: 1, url: "u", body: aBody }]).split("\n").length, 3, "a row of reportsTable()");
 // every section's line, with the fastest of each and the CPU beside the GPU
 assert.deepEqual(aLines, [
@@ -120,6 +120,6 @@ for (const lines of [gpuSummary({ info: aFound.info, check: aFound.check, bandwi
 }
 // a report that fits is in the link whole, summary or not; a summary too long as well leaves the request alone
 assert.equal(new URL(reportUrl(everything, environment, aSummary)).searchParams.get("body"), reportBody(everything));
-assert.ok(new URL(reportUrl(long, environment, long)).searchParams.get("body").endsWith(TOO_LONG));
+assert.ok(new URL(reportUrl(long, environment, long)).searchParams.get("body")!.endsWith(TOO_LONG));
 export { android, aDevice, aCpu, aCheck, aBandwidths, aCeilings, aTokens, aLayer, aGenerate, aPrompt, aFound, checkedBy, aStorage, aLine, aBaseline,
          aHead, aWhole, aLines };

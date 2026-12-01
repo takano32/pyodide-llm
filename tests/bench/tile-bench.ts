@@ -39,17 +39,17 @@ const GO = 0, DONE = 1, NEXT = 2, FORM = 3, FIRST = 4, N = 5, ROWS = 6, COUNT = 
   FRAME = 11, OUT_FRAME = 12, CALLS = 13, STRIDE = 14, COPIES = 15, START = 16;
 // a copy: the int8 weights, their scales, their corrections
 const LINE = 1e-5;  // the largest error against float64 a side may have, relative to the largest |output| (float32's own is about 1e-7)
-const tiles = (k, c, w, r0, r1) => {
+const tiles = (k: any, c: any, w: number, r0: number, r1: number) => {
   const n = c[N], rows = c[ROWS], ng = n / 32;
   k.mul_mat_q8(c[OUT], c[FRAMES], c[FRAMES] + n, w, w + rows * n, w + rows * n + rows * ng * 4, n, r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME]);
 };
 // forward/threads.js's phase(): chunks of a quarter of a thread's share (T93), in fours of rows for a prompt (T159), taken in
 // turn; one thread runs the whole matrix in one call
-const chunkOf = (rows, threads) => (threads === 1 ? rows : 4 * Math.ceil(rows / (threads * 16)));
-function runCalls(k, c, index) {
+const chunkOf = (rows: number, threads: number) => (threads === 1 ? rows : 4 * Math.ceil(rows / (threads * 16)));
+function runCalls(k: any, c: Int32Array, index: number) {
   const threads = c[THREADS], rows = c[ROWS];
   const size = chunkOf(rows, threads), chunks = Math.ceil(rows / size), calls = c[CALLS];
-  const weights = (call) => c[FIRST] + ((c[START] + call) % c[COPIES]) * c[STRIDE];
+  const weights = (call: number) => c[FIRST] + ((c[START] + call) % c[COPIES]) * c[STRIDE];
   if (threads === 1) {
     for (let call = 0; call < calls; call++) if (index === 0) tiles(k, c, weights(call), 0, rows);
     return;
@@ -61,7 +61,7 @@ function runCalls(k, c, index) {
     tiles(k, c, weights(Math.floor(at / chunks)), r0, Math.min(r0 + size, rows));
   }
 }
-const instances = (memory) => FORMS.map((form) => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(`${work}${form}/relaxed-shared.wasm`)), { env: { memory } }).exports);
+const instances = (memory: WebAssembly.Memory): Record<string, any>[] => FORMS.map((form) => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(`${work}${form}/relaxed-shared.wasm`)), { env: { memory } }).exports as Record<string, any>);
 
 if (!isMainThread) {
   const { memory, control, index } = workerData;
@@ -80,7 +80,7 @@ if (!isMainThread) {
 }
 
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
+const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const rounds = option("--rounds", 2), turns = option("--turns", 5), megabytes = option("--megabytes", 512);
 // main's kernels (CI checks out one commit: kernelSources() fetches main's alone; the ref origin/main is never written)
 for (const form of FORMS) {
@@ -90,10 +90,10 @@ for (const form of FORMS) {
     "--sharedMemory", "--maximumMemory", "32768", dir + "kernel_relaxed.ts", "-o", dir + "relaxed-shared.wasm",
     "--enable", "simd,relaxed-simd,threads"], { cwd: root, stdio: "inherit" });
 }
-const listed = args.includes("--shapes") ? args[args.indexOf("--shapes") + 1].split(",").map((shape) => shape.split("x").map(Number)) : null;
+const listed = args.includes("--shapes") ? args[args.indexOf("--shapes") + 1].split(",").map((shape: string) => shape.split("x").map(Number)) : null;
 const shapes = listed ?? [[512, 512], [2048, 512], [512, 2048], [896, 896], [4864, 896], [896, 4864], [2048, 2048], [8192, 2048],
   [2048, 8192], [2560, 2560], [3072, 3072], [3584, 3584], [4096, 4096]];
-const most = Math.max(...shapes.map(([rows, n]) => rows * n * 1.4));
+const most = Math.max(...shapes.map(([rows, n]: number[]) => rows * n * 1.4));
 const pages = Math.ceil((Math.max(megabytes * 2 ** 20, 2 * most) + 8 * 2 ** 20) / 65536);
 const memory = new WebAssembly.Memory({ initial: pages, maximum: 32768, shared: true });
 const control = new SharedArrayBuffer(32 * 4), c = new Int32Array(control);
@@ -103,7 +103,7 @@ const cpu = () => {
   const model = os.cpus()[0]?.model;
   if (model && model !== "unknown") return model;
   const part = (fs.existsSync("/proc/cpuinfo") ? fs.readFileSync("/proc/cpuinfo", "utf8") : "").match(/CPU part\s*:\s*(0x[0-9a-f]+)/)?.[1];
-  return part ? `arm64 ${{ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" }[part] ?? part}` : "unknown";
+  return part ? `arm64 ${({ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" } as Record<string, string>)[part] ?? part}` : "unknown";
 };
 console.log(`${cpu()}, ${os.cpus().length} logical cores, ${megabytes ? `matrices read from ${megabytes} MB of copies` : "one matrix again and again (in the caches)"}`);
 
@@ -115,8 +115,8 @@ function go() {
   Atomics.notify(c, GO);
   for (let done = Atomics.load(c, DONE); done < workers.length; done = Atomics.load(c, DONE)) Atomics.wait(c, DONE, done, 1000);
 }
-const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
-const summary = {}, errors = { main: [], tree: [] };
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const summary: Record<string, number[]> = {}, errors: Record<string, number[]> = { main: [], tree: [] };
 for (const [rows, n] of shapes) {
   const ng = n / 32, frame = Math.ceil((n + ng * 4) / 64) * 64, outFrame = Math.ceil(rows * 4 / 64) * 64;
   const frames = 65536, outs = [frames + 16 * frame, frames + 16 * frame + 16 * outFrame, frames + 16 * frame + 32 * outFrame];
@@ -193,16 +193,16 @@ for (const [rows, n] of shapes) {
       const macs = rows * n * count, calls = Math.max(megabytes ? 4 : 1, Math.round((threads === 1 ? 2e8 : 6e8) / macs));
       c[CALLS] = calls;
       let start = 0;
-      const time = (form) => {
+      const time = (form: number) => {
         c[FORM] = form; c[OUT] = outs[2]; c[START] = start; start = (start + calls) % copies;
         const t0 = performance.now();
         go();
         return (performance.now() - t0) / calls;
       };
       time(0); time(1);
-      const speeds = [[], []];
+      const speeds: number[][] = [[], []];
       for (let r = 0; r < rounds; r++) {
-        const ts = [[], []];
+        const ts: number[][] = [[], []];
         for (let t = 0; t < turns; t++) { ts[0].push(time(0)); ts[1].push(time(1)); }
         ts.forEach((list, i) => speeds[i].push(macs / median(list) / 1e6));
       }
@@ -214,7 +214,7 @@ for (const [rows, n] of shapes) {
   }
   console.log(lines.join("\n"));
 }
-const geo = (list) => Math.exp(list.reduce((a, b) => a + Math.log(b), 0) / list.length);
+const geo = (list: number[]) => Math.exp(list.reduce((a, b) => a + Math.log(b), 0) / list.length);
 for (const [key, list] of Object.entries(summary)) console.log(`${key}: the tree's tile against main's, geometric mean over the shapes ${geo(list).toFixed(3)}x, least ${Math.min(...list).toFixed(3)}x`);
 for (const [form, list] of Object.entries(errors)) console.log(`${form}: against float64 (4 tokens), largest over the shapes ${Math.max(...list).toExponential(2)}, geometric mean ${geo(list).toExponential(2)}`);
 Atomics.store(c, GO, -1);

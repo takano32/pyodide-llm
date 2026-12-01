@@ -41,29 +41,29 @@ import { namesOf } from "../checks/names.ts";
 // (where the runtime is: tests/tree.ts. tests/checks/imports.ts's windowed() reads the window and every file it reaches,
 // says a ring, and holds every file of the folder to be reached)
 const tree = treeOf();
-const at = (name) => `benchmark/${name}`;  // (a file of this worker, by its name under the runtime's folder)
+const at = (name: string) => `benchmark/${name}`;  // (a file of this worker, by its name under the runtime's folder)
 // (T368.7: the window by the name the tree has for it, gpu.ts: windowed() blanks a file's types by the name it is given,
 // and the modules are then named by their own endings)
 const WINDOW = path.basename(tree.runtime(at("gpu.js"))), END = path.extname(WINDOW);
-const linked = windowed(at(WINDOW), { read: (name) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder) => fs.readdirSync(tree.runtime(folder)), outside: true });
+const linked = windowed(at(WINDOW), { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)), outside: true });
 // (a file by its name under the worker's folder; one outside it that a module takes names of, T367.3's table of the
 // built files, by its way from there: "../built.js")
-const short = (name) => (name.startsWith(at("")) ? name.slice(at("").length) : `../${name}`);
+const short = (name: string) => (name.startsWith(at("")) ? name.slice(at("").length) : `../${name}`);
 const programs = new Map([...linked.files].map(([name, { program }]) => [short(name), program]));
 // (that none waits for itself, and that the window takes from every module or a module it takes from does: windowed())
 console.log(`bench-modules-check: the GPU worker's ${programs.size} files are reached from ${WINDOW}, and none waits for itself`);
 
 // ---- the one object the steps share
-const holders = [...programs].filter(([, program]) => program.body.some((node) => (node.declaration ?? node).type === "VariableDeclaration" && (node.declaration ?? node).declarations[0].id.name === "shared"));
+const holders = [...programs].filter(([, program]) => program.body.some((node: any) => (node.declaration ?? node).type === "VariableDeclaration" && (node.declaration ?? node).declarations[0].id.name === "shared"));
 assert.deepEqual(holders.map(([name]) => name), [`gpu/device${END}`], `gpu/device${END} declares shared, and nothing else does`);
-const declaration = holders[0][1].body.map((node) => node.declaration ?? node).find((node) => node.type === "VariableDeclaration" && node.declarations[0].id.name === "shared").declarations[0];
+const declaration = holders[0][1].body.map((node: any) => node.declaration ?? node).find((node: any) => node.type === "VariableDeclaration" && node.declarations[0].id.name === "shared").declarations[0];
 const sharedInit = declaration.init.type === "CallExpression" && declaration.init.arguments.length >= 2 ? declaration.init.arguments[1] : declaration.init;
 assert.equal(sharedInit.type, "ObjectExpression");
-const fields = sharedInit.properties.map((property) => (assert.ok(property.type === "ObjectProperty" && !property.computed), property.key.name));
+const fields = sharedInit.properties.map((property: any) => (assert.ok(property.type === "ObjectProperty" && !property.computed), property.key.name));
 assert.equal(new Set(fields).size, fields.length, "a field of shared twice");
 const used = new Set();
 let said = 0;
-const walk = (node, visit) => {
+const walk = (node: any, visit: (node: any) => void) => {
   if (!node || typeof node.type !== "string") return;
   visit(node);
   for (const [key, value] of Object.entries(node)) {
@@ -72,7 +72,7 @@ const walk = (node, visit) => {
   }
 };
 for (const [name, program] of programs) {
-  walk(program, (node) => {
+  walk(program, (node: any) => {
     if ((node.type !== "MemberExpression" && node.type !== "OptionalMemberExpression") || node.object.type !== "Identifier" || node.object.name !== "shared") return;
     assert.ok(!node.computed, `${name} reads shared[…]: this check knows shared.<name>`);
     assert.ok(fields.includes(node.property.name), `${name} says shared.${node.property.name}, which is no field of gpu/device${END}'s shared: undefined`);
@@ -80,23 +80,23 @@ for (const [name, program] of programs) {
     said += 1;
   });
 }
-assert.deepEqual(fields.filter((field) => !used.has(field)), [], "fields of shared that nothing reads or sets");
+assert.deepEqual(fields.filter((field: string) => !used.has(field)), [], "fields of shared that nothing reads or sets");
 // (T379.2) the benchmark's DP4A matrix of a token is the int8 one, said at every call (T270: or, in the one file that
 // places ternary codes, the ternary one)
 const TERNARY_ASKING = `gpu/ternary${END}`;
 let asked = 0, named = 0, ternaryAsked = 0;
 for (const [name, program] of programs) {
-  walk(program, (node) => {
+  walk(program, (node: any) => {
     if (node.type !== "CallExpression" || node.callee.type !== "MemberExpression" || node.callee.property.name !== "fusedDp4aMatVec") return;
     const given = node.arguments[0];
-    const weights = given?.type === "ObjectExpression" ? given.properties.find((property) => property.type === "ObjectProperty" && !property.computed && (property.key.name ?? property.key.value) === "weights") : null;
+    const weights = given?.type === "ObjectExpression" ? given.properties.find((property: any) => property.type === "ObjectProperty" && !property.computed && (property.key.name ?? property.key.value) === "weights") : null;
     const packing = weights && weights.value.type === "StringLiteral" ? weights.value.value : undefined;
     assert.ok(packing === "int8" || (packing === "ternary" && name === TERNARY_ASKING),
       `${name} calls fusedDp4aMatVec without weights: "int8" written out: the benchmark's matrices are int8 (a ternary text would read them as codes, and nothing here runs it; ${TERNARY_ASKING} alone places ternary codes)`);
     asked += 1;
     ternaryAsked += Number(packing === "ternary");
   });
-  walk(program, (node) => { named += node.type === "Identifier" && node.name === "fusedDp4aMatVec" ? 1 : 0; });
+  walk(program, (node: any) => { named += node.type === "Identifier" && node.name === "fusedDp4aMatVec" ? 1 : 0; });
 }
 assert.equal(named, asked, "/benchmark/'s worker names fusedDp4aMatVec otherwise than as <the shaders>.fusedDp4aMatVec({ … }): this check reads its calls");
 assert.ok(asked >= 4, `the calls of fusedDp4aMatVec in /benchmark/'s worker: ${asked} found (4 when this was written)`);
@@ -113,7 +113,7 @@ if (END === ".ts") {
   const posting = [...[...linked.files.keys()].filter((name) => name.startsWith(at(""))), ...["sections", "storage", "memory", "waiter"].map((name) => at(`${name}${END}`))];
   let posts = 0;
   for (const name of posting) {
-    walk(parse(fs.readFileSync(tree.runtime(name), "utf8"), { sourceType: "module", plugins: ["typescript"] }).program, (node) => {
+    walk(parse(fs.readFileSync(tree.runtime(name), "utf8"), { sourceType: "module", plugins: ["typescript"] }).program, (node: any) => {
       if (node.type !== "CallExpression" || node.callee.type !== "Identifier" || node.callee.name !== "postMessage") return;
       const [message] = node.arguments;
       assert.ok(message?.type === "TSSatisfiesExpression" && types.has(message.typeAnnotation.typeName?.name),
@@ -137,7 +137,7 @@ if (END === ".ts") {
 }
 
 // ---- the window in Node: it links, and what its onmessage is given
-const handlers = [], posted = [];
+const handlers: any[] = [], posted: any[] = [];
 Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => handlers.at(-1), set(handler) {
   handlers.push(handler);
   // (a message as the steps' onmessage is set)
@@ -155,9 +155,9 @@ console.log(`bench-modules-check: ${WINDOW} links (${Object.keys(window_).length
 const TABLES = new URL("../../src/benchmark/tables/", import.meta.url);
 const TABLE_GLOBALS = new Set("Boolean Float32Array Map Math NaN Number Object Set String Uint32Array URLSearchParams encodeURIComponent globalThis undefined".split(" "));
 // (T368.7: either ending, a .ts file with its types blanked: a module made TypeScript is still read here)
-const tables = fs.readdirSync(TABLES).filter((name) => name.endsWith(".js") || typed(name));
+const tables = fs.readdirSync(TABLES).filter((name: string) => name.endsWith(".js") || typed(name));
 for (const name of tables) {
-  const unknown = [...namesOf(untyped(fs.readFileSync(new URL(name, TABLES), "utf8"), name)).free].filter((used_) => !TABLE_GLOBALS.has(used_));
+  const unknown = [...namesOf(untyped(fs.readFileSync(new URL(name, TABLES), "utf8"), name)).free].filter((used_: any) => !TABLE_GLOBALS.has(used_ as string));
   assert.deepEqual(unknown, [], `src/benchmark/tables/${name} uses ${unknown}, which it neither declares nor imports: a ReferenceError when that table is written`);
 }
 console.log(`bench-modules-check: the ${tables.length} modules of src/benchmark/tables/ use nothing they do not declare or import`);

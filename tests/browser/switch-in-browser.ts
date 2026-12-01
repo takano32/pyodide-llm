@@ -13,27 +13,27 @@ import { closed, leave } from "../leave.ts";
 const [engine = "chromium"] = process.argv.slice(2);
 const CONVERTED = "hf-smollm2-135m-instruct", SMALL = "stories260K";
 const server = await serving();
-const browser = await playwright[engine].launch({ headless: true });
-const failures = [];
-const failed = (what) => { failures.push(what); console.log(`FAILED: ${what}`); };
+const browser = await (playwright as any)[engine].launch({ headless: true });
+const failures: string[] = [];
+const failed = (what: string) => { failures.push(what); console.log(`FAILED: ${what}`); };
 
-async function visit(name, moment) {
+async function visit(name: string, moment: string) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
-  page.on("dialog", (dialog) => dialog.accept());
-  const errors = [], asked = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("dialog", (dialog: any) => dialog.accept());
+  const errors: string[] = [], asked: number[] = [];
+  page.on("console", (message: any) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error: Error) => errors.push(String(error)));
   // (a worker's requests too: the context sees them)
-  context.on("request", (request) => { if (new URL(request.url()).hostname.endsWith("huggingface.co")) asked.push(Date.now()); });
+  context.on("request", (request: any) => { if (new URL(request.url()).hostname.endsWith("huggingface.co")) asked.push(Date.now()); });
   const status = () => page.evaluate(() => document.getElementById("status-text")?.textContent ?? "").catch(() => "");
   // ready: Run is there to press, or an error; across the reload of the first visit (coi.js, T93)
   const ready = async () => {
     for (;;) {
       try {
-        return await page.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 300e3 });
+        return await page.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 300e3 });
       } catch (error) {
-        if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+        if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
       }
     }
   };
@@ -47,7 +47,7 @@ async function visit(name, moment) {
       if (!asked.length) return failed(`${name}: huggingface.co was not asked for anything in 60 s`);
     } else {
       await page.waitForFunction(() => /(\d+) % converted/.test(document.getElementById("status-text")?.textContent ?? "") &&
-        Number(/(\d+) % converted/.exec(document.getElementById("status-text").textContent)[1]) >= 5, null, { timeout: 300e3 });
+        Number(/(\d+) % converted/.exec(document.getElementById("status-text")?.textContent ?? "")![1]) >= 5, null, { timeout: 300e3 });
     }
     // (in either moment, the requests are seen: a browser that showed none of a worker's would pass "none after" for nothing)
     if (!asked.length) return failed(`${name}: no request to huggingface.co was seen before the switch`);
@@ -70,7 +70,7 @@ async function visit(name, moment) {
     console.log(`${name}: switched at "${at}", ${SMALL} ready ${readySeconds.toFixed(1)} s after, ${after} requests to huggingface.co after 3 s; ${answer}`);
     // the model left half converted, chosen again: converted whole, and it answers
     await page.selectOption("#model", CONVERTED);
-    await page.waitForFunction((name) => document.getElementById("run")?.disabled === false && (document.getElementById("status-text")?.textContent ?? "").startsWith(name) || document.querySelector(".error"),
+    await page.waitForFunction((name: string) => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false && (document.getElementById("status-text")?.textContent ?? "").startsWith(name) || document.querySelector(".error"),
       "Hugging Face SmolLM2", { timeout: 600e3 });
     if (await page.$(".error")) return failed(`${name}: chosen again, ${CONVERTED} failed: ${await page.textContent(".error")}`);
     await page.click("#run");
@@ -88,7 +88,7 @@ try {
   await visit("at the first request", "first request");
   await visit("once a part is converted", "converted");
 } catch (error) {
-  failed(String(error.stack ?? error));
+  failed(String((error as Error).stack ?? error));
 }
 await closed(() => browser.close());
 await server.close?.();

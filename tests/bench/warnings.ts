@@ -22,7 +22,7 @@ const gpuSection = (check: Record<string, any>) => {
     ...layerStepsTable(stepsStep, check, aCeilings), "", ...generateTable(aGenerate, check)].join("\n") };
 };
 const sectionsOf = (head: any, check: any) => [{ title: "Model", markdown: head }, { title: "CPU", status: "ok" as const, markdown: cpuTable(aCpu).join("\n") }, gpuSection(check)];
-const wholeOf = (head: any, sections: any) => [head, warningsBlock(warnings(sections)), ...sections.slice(1).map((s) => `#### ${s.title}\n\n${s.markdown}`)].filter(Boolean).join("\n\n");
+const wholeOf = (head: any, sections: any) => [head, warningsBlock(warnings(sections)), ...sections.slice(1).map((s: any) => `#### ${s.title}\n\n${s.markdown}`)].filter(Boolean).join("\n\n");
 // a run where nothing did: no list, the report and the summary as they were (the path's times all steady here)
 const steady = { ...real, rows: real.rows.map((row) => ({ ...row, cpu: { ...row.cpu, unsteady: false } })) };
 const cleanHead = [benchMarkdown(rows, android), pathTable(steady, "tiny-lm 29M")].join("\n\n");
@@ -129,7 +129,7 @@ const stagesDp4a = "stages: qkv quantized: scales 1.0e-7, 1 of 2112 off by 1, q 
 const elevenForms = ["llama.cpp, separate steps", "llama.cpp, fused (T150)", "llama.cpp, fused (T150), flash_attn_vec (subgroups)", "llama.cpp, separate steps, subgroups", "llama.cpp, fused (T150), subgroups",
   "llama.cpp, fused (T150), subgroups, flash_attn_vec (subgroups)", "DP4A, separate steps", "DP4A, fused (T175), the norms apart", "DP4A, fused (T175), the norms apart, flash_attn_vec (subgroups)",
   "DP4A, fused (T175)", "DP4A, fused (T175), flash_attn_vec (subgroups)"];
-const probeCheck = { ...aCheck, "tokens on the GPU": { ok: false, worstRelative: 0, tokens: 8, edge: 0, problems: ["T 0.7, token 1: 331, the CPU 260"],
+const probeCheck: Record<string, any> = { ...aCheck, "tokens on the GPU": { ok: false, worstRelative: 0, tokens: 8, edge: 0, problems: ["T 0.7, token 1: 331, the CPU 260"],
   steps: "steps: T 0: logits within 1.3e-2 of the largest, the most likely token the same at 6 of 6 steps, K and V 144 to the nearest float16, 739 toward zero, 58 away from it, 2131 farther" } };
 for (const form of elevenForms) {
   probeCheck[`a layer, ${form}`] = form.startsWith("DP4A")
@@ -170,7 +170,7 @@ const pathCases: [any, string[]][] = [
 for (const [paths, said] of pathCases) {
   const head = [benchMarkdown(rows, android), pathTable(paths, "tiny-lm 29M")].join("\n\n");
   assert.deepEqual(pathWarnings(paths), said);
-  for (const line of said) assert.ok(head.split("\n").find((one) => one.startsWith("**The model page's path**")).includes(line), `${line} is the table's own words`);
+  for (const line of said) assert.ok(head.split("\n").find((one) => one.startsWith("**The model page's path**"))!.includes(line), `${line} is the table's own words`);
   assert.deepEqual(warnings([{ title: "Model", markdown: head, said: pathWarnings(paths) }]), said.map((line) => `Model: ${line}`));
 }
 // none of them where nothing stopped: a path that went well, one with no shared memory, one that went wrong whole (its own word)

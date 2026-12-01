@@ -34,15 +34,15 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const work = root + ".tmp/ternary-browser-bench/";
 const args = process.argv.slice(2);
 const valued = new Set(["--turns", "--megabytes", "--weights", "--shapes", "--forms", "--before"]);
-const text = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
-const engines = args.filter((arg, i) => !arg.startsWith("--") && !valued.has(args[i - 1]));
+const text = (name: string, value: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : String(value));
+const engines = args.filter((arg: string, i: number) => !arg.startsWith("--") && !valued.has(args[i - 1]));
 const before = text("--before", "");
 const relaxed = args.includes("--relaxed");
 const options = {
   turns: Number(text("--turns", 15)),
   megabytes: Number(text("--megabytes", 128)),
   weights: Number(text("--weights", 2e9)),
-  shapes: text("--shapes", "2048x2048,6144x2048,2048x6144").split(",").map((shape) => shape.split("x").map(Number)),
+  shapes: text("--shapes", "2048x2048,6144x2048,2048x6144").split(",").map((shape: string) => shape.split("x").map(Number)),
   forms: text("--forms", relaxed ? "rc,x16,x16b,tl" : "t2c,ch,r16,r16s,rt,dt,w2").split(",").filter(Boolean),
   relaxed,
 };
@@ -75,44 +75,44 @@ const cpu = () => {
   const model = os.cpus()[0]?.model;
   if (model && model !== "unknown") return model;
   const part = (fs.existsSync("/proc/cpuinfo") ? fs.readFileSync("/proc/cpuinfo", "utf8") : "").match(/CPU part\s*:\s*(0x[0-9a-f]+)/)?.[1];
-  return part ? `arm64 ${{ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" }[part] ?? part}` : "unknown";
+  return part ? `arm64 ${({ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" } as Record<string, string>)[part] ?? part}` : "unknown";
 };
 console.log(`ternary-browser-bench: ${cpu()}, ${os.arch()}, ${os.platform()}, ${os.cpus().length} logical cores`);
 
 // Runs in the page (and here): no name from outside it. Returns { engine, rows: [{ shape, form, base, gws, ratio, spread }], wrong: [] }
-async function timeForms(modules, options) {
-  const bytesOf = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const PAGE = 65536, align = (bytes, to = 4096) => Math.ceil(bytes / to) * to;
-  const largest = Math.max(...options.shapes.map(([rows, n]) => rows * n));
+async function timeForms(modules: Record<string, string>, options: any) {
+  const bytesOf = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const PAGE = 65536, align = (bytes: number, to = 4096) => Math.ceil(bytes / to) * to;
+  const largest = Math.max(...options.shapes.map(([rows, n]: [number, number]) => rows * n));
   const region = Math.max(options.megabytes * 2 ** 20, 2 * align(largest / 4 + (largest / 128) * 2 + 64));
-  const widest = Math.max(...options.shapes.map(([, n]) => n));
-  const small = align(64 * 1024 + Math.max(...options.shapes.map(([rows, n]) => 2 * n + rows * 4)) * 2 + 1024 + 16 * widest, PAGE);
+  const widest = Math.max(...options.shapes.map(([, n]: [number, number]) => n));
+  const small = align(64 * 1024 + Math.max(...options.shapes.map(([rows, n]: [number, number]) => 2 * n + rows * 4)) * 2 + 1024 + 16 * widest, PAGE);
   const SCRATCH = small - align(1024 + 16 * widest);  // T288: a form's own place (tl's accumulators and tables)
   const [plain, forms, old, own] = await Promise.all([modules.plain, modules.forms, modules.before, modules.relaxed].map(async (m) =>
     m && (await WebAssembly.compile(bytesOf(m)))));
   // the forms that read weights of their own layout: a second region of copies
-  const laid = options.forms.filter((name) => WebAssembly.Module.exports(forms).some((e) => e.name === `layout_${name}`));
+  const laid = options.forms.filter((name: string) => WebAssembly.Module.exports(forms!).some((e) => e.name === `layout_${name}`));
   const memory = new WebAssembly.Memory({ initial: Math.ceil((small + region * (laid.length ? 2 : 1)) / PAGE) });
-  const instance = async (m) => m && (await WebAssembly.instantiate(m, { env: { memory } })).exports;
+  const instance = async (m: WebAssembly.Module | undefined): Promise<any> => m && (await WebAssembly.instantiate(m, { env: { memory } })).exports;
   const [plainK, formsK, oldK, ownK] = await Promise.all([plain, forms, old, own].map(instance));
   // every form: its call, and the form it is timed against and held to (its base)
-  const ALL = {}, base = {};
-  const add = (name, of, call) => { ALL[name] = call; base[name] = of; };
+  const ALL: Record<string, (...a: any[]) => void> = {}, base: Record<string, string> = {};
+  const add = (name: string, of: string, call: (...a: any[]) => void) => { ALL[name] = call; base[name] = of; };
   // (the kernels this tree builds: kernel.ts's, or kernel_relaxed.ts's with --relaxed)
   const mine = options.relaxed ? ownK : plainK, t2 = options.relaxed ? "matmul_t2r" : "matmul_t2", b1 = options.relaxed ? "matmul_b1r" : "matmul_b1";
   const tag = options.relaxed ? "r" : "";
   const first = oldK ? `t2${tag}@before` : `t2${tag}`;
-  if (oldK) add(first, first, (o, xq, xs, w, s, n, r0, r1) => oldK[t2](o, xq, xs, w, s, n, r0, r1, 3));
-  add(`t2${tag}`, first, (o, xq, xs, w, s, n, r0, r1) => mine[t2](o, xq, xs, w, s, n, r0, r1, 3));
-  for (const name of options.forms) add(name, first, (o, xq, xs, w, s, n, r0, r1) => formsK[`matmul_${name}`](o, xq, xs, w, s, n, r0, r1, 3, SCRATCH));
+  if (oldK) add(first, first, (o: any, xq: any, xs: any, w: any, s: any, n: any, r0: any, r1: any) => oldK[t2](o, xq, xs, w, s, n, r0, r1, 3));
+  add(`t2${tag}`, first, (o: any, xq: any, xs: any, w: any, s: any, n: any, r0: any, r1: any) => mine[t2](o, xq, xs, w, s, n, r0, r1, 3));
+  for (const name of options.forms) add(name, first, (o: any, xq: any, xs: any, w: any, s: any, n: any, r0: any, r1: any) => formsK[`matmul_${name}`](o, xq, xs, w, s, n, r0, r1, 3, SCRATCH));
   if (oldK) {
-    add(`b1${tag}@before`, `b1${tag}@before`, (o, xq, xs, w, s, n, r0, r1) => oldK[b1](o, xq, xs, w, s, n, r0, r1, 2));
-    add(`b1${tag}`, `b1${tag}@before`, (o, xq, xs, w, s, n, r0, r1) => mine[b1](o, xq, xs, w, s, n, r0, r1, 2));
+    add(`b1${tag}@before`, `b1${tag}@before`, (o: any, xq: any, xs: any, w: any, s: any, n: any, r0: any, r1: any) => oldK[b1](o, xq, xs, w, s, n, r0, r1, 2));
+    add(`b1${tag}`, `b1${tag}@before`, (o: any, xq: any, xs: any, w: any, s: any, n: any, r0: any, r1: any) => mine[b1](o, xq, xs, w, s, n, r0, r1, 2));
   }
   const names = Object.keys(ALL), bases = [...new Set(Object.values(base))];
   const U = new Uint8Array(memory.buffer), I = new Int8Array(memory.buffer), F = new Float32Array(memory.buffer);
   const U16 = new Uint16Array(memory.buffer), U32 = new Uint32Array(memory.buffer);
-  const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
   const rows = [], wrong = [];
   let seed = 7;
   const next = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) >>> 8;
@@ -140,13 +140,13 @@ async function timeForms(modules, options) {
     }
     for (let c = 1; c < copies; c++) U.copyWithin(at + c * matrix, at, at + matrix);
     if (laid.length) for (let c = 1; c < copies; c++) U.copyWithin(second + c * matrix, second, second + matrix);
-    const call = (name, copy, r0, r1) => {
+    const call = (name: string, copy: number, r0: number, r1: number) => {
       const w = (laid.includes(name) ? second : at) + (copy % copies) * matrix;
       ALL[name](OUT, XQ, XS, w, w + count * n / 4, n, r0, r1);
     };
     // tiered up (thousands of calls of a few rows), then held to its base to the bit on every row
     for (const name of names) for (let k = 0; k < 3000; k++) call(name, k, k % count, Math.min(count, (k % count) + 2));
-    const held = {};
+    const held: Record<string, Uint32Array> = {};
     for (const name of bases) { call(name, 0, 0, count); held[name] = U32.slice(OUT >> 2, (OUT >> 2) + count); }
     for (const name of names) {
       U.fill(0, OUT, OUT + count * 4);
@@ -158,7 +158,7 @@ async function timeForms(modules, options) {
     }
     // the turns: every form through the same calls, the order turned back each turn
     const calls = Math.max(8, Math.ceil(options.weights / (count * n)));
-    const speeds = Object.fromEntries(names.map((name) => [name, []]));
+    const speeds: Record<string, number[]> = Object.fromEntries(names.map((name) => [name, []]));
     let start = 0;
     for (let turn = 0; turn < options.turns; turn++) {
       const order = turn % 2 ? names.slice().reverse() : names;
@@ -179,7 +179,7 @@ async function timeForms(modules, options) {
   return { engine: typeof navigator === "undefined" ? "" : navigator.userAgent, rows, wrong };
 }
 
-function report(engine, { rows, wrong }) {
+function report(engine: string, { rows, wrong }: { rows: any[]; wrong: string[] }) {
   console.log(`\n== ${engine}`);
   console.log("G weights/s (the median over the turns of the ratio to its base in the same turn; the least..the most)");
   const shapes = [...new Set(rows.map((row) => row.shape))], forms = [...new Set(rows.map((row) => row.form))];
@@ -197,12 +197,13 @@ function report(engine, { rows, wrong }) {
 let failed = false;
 for (const engine of engines.length ? engines : ["here"]) {
   if (engine === "here") {
-    const runtime = typeof Bun !== "undefined" ? `bun ${Bun.version} (JavaScriptCore)` : `node ${process.version} (V8)`;
+    const bun = (globalThis as any).Bun;
+    const runtime = bun ? `bun ${bun.version} (JavaScriptCore)` : `node ${process.version} (V8)`;
     failed = report(runtime, await timeForms(modules, options)) || failed;
     continue;
   }
   const playwright = await import("playwright-core");
-  const browser = await playwright[engine].launch();
+  const browser = await (playwright as any)[engine].launch();
   try {
     const page = await browser.newPage();
     await page.goto("about:blank");

@@ -98,7 +98,7 @@ assert.ok(layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, times
   .some((line) => line.endsWith("a check of the times above: failed: refused.")));
 assert.ok(!stepsText.includes("GPU's own clock"), "no line where no timestamps were taken (a result before T208)");
 for (const [label, lines] of [["chosen", chosenLines], ["one form", oneFormLines], ["by packed", byPacked],
-  ["timestamps lost", layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, timestamps: { layers: 32, rounds: 5, forms: [{ form: "DP4A, fused (T175)", ms: NaN, span: undefined }] } } }, layerRight, layerCeilings)]] as [string, string[]][]) {
+  ["timestamps lost", layerStepsTable({ ...chosenStep, result: { ...chosenStep.result, timestamps: { layers: 32, rounds: 5, forms: [{ form: "DP4A, fused (T175)", ms: NaN, span: undefined as any }] } } }, layerRight, layerCeilings)]] as [string, string[]][]) {
   const rowsOf = lines.filter((line) => line.startsWith("|"));
   for (const line of rowsOf) assert.equal(cellsOf(line).length, cellsOf(rowsOf[0]).length, `${label}: ${line}`);
   assert.ok(!lines.join("\n").includes("undefined") && !lines.join("\n").includes("NaN"), `${label}: ${lines.join("\n")}`);

@@ -37,33 +37,33 @@ import { built, placeKernels, placePython, treeOf } from "../tree.ts";
 const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const VALUED = ["--ref", "--rounds", "--tokens", "--bundle-old"];
-const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+const option = (name: string, value?: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
 const ref = option("--ref", "origin/main"), rounds = Number(option("--rounds", 5)), tokens = Number(option("--tokens", 128));
 const greedy = args.includes("--greedy"), changed = args.includes("--changed");
 // (--bundle's own folder is the word after it, where that is a folder with a build in it and not a model's id)
-const bundleAt = args.indexOf("--bundle"), bundleOld = option("--bundle-old");
+const bundleAt = args.indexOf("--bundle"), bundleOld = option("--bundle-old") as string | undefined;
 const bundleDist = bundleAt >= 0 && args[bundleAt + 1] && fs.existsSync(`${args[bundleAt + 1]}/_astro`) ? args[bundleAt + 1] : undefined;
 const bundle = bundleAt >= 0 || bundleOld !== undefined;
-const named = args.filter((arg, i) => !arg.startsWith("--") && !VALUED.includes(args[i - 1]) && !(bundleDist && i === bundleAt + 1));
+const named = args.filter((arg: string, i: number) => !arg.startsWith("--") && !VALUED.includes(args[i - 1]) && !(bundleDist && i === bundleAt + 1));
 const models = named.length ? named : ["tiny-lm", "llm-jp-3-150m"];
 
 const { commit, folder: other } = bundle ? { commit: "", folder: root } : otherTree(ref);
-const trees = { old: other, new: root };
+const trees: Record<string, string> = { old: other, new: root };
 // each side's forward.js: its tree's sources, or a build's
-const forwards = { old: bundleOld !== undefined ? builtModule("forward", bundleOld) : treeOf(other).runtimeUrl("forward.js"),
+const forwards: Record<string, URL> = { old: bundleOld !== undefined ? builtModule("forward", bundleOld) : treeOf(other).runtimeUrl("forward.js"),
   new: bundle ? builtModule("forward", bundleDist) : treeOf(root).runtimeUrl("forward.js") };
 
 const py = await loadPyodide();
 await py.loadPackage("numpy", { messageCallback: () => {} });
 placeKernels(py, treeOf());
-const outside = {};
+const outside: Record<string, (file: string) => unknown> = {};
 for (const [which, tree] of Object.entries(trees)) {
   // each tree's engine in a folder of its own: the two have a package of the same name (engine)
   // (the engine's files by walking each tree: its window, and its package where the commit has one)
   placePython(py, treeOf(tree), ["llm"], `/trees/${which}`);
-  const forward = await import(forwards[which]);
+  const forward = await import(forwards[which].href);
   const kernels = forward.compileKernels(fs.readFileSync(built("simdkernel_shared.wasm")), fs.readFileSync(built("simdkernel_relaxed_shared.wasm")));
-  outside[which] = (file) => {
+  outside[which] = (file: string) => {
     const checkpoint = fs.readFileSync(file);
     const { memory, base } = forward.weightsMemory(checkpoint.length, { shared: true });
     new Uint8Array(memory.buffer, base, checkpoint.length).set(checkpoint);
@@ -142,16 +142,16 @@ def compare(checkpoint, tokenizer, options, prompt, settings, tokens, rounds, ch
 `);
 
 const cpu = os.cpus()[0]?.model ?? "?";
-const here = (url) => url.pathname.slice(url.pathname.startsWith(root) ? root.length : 0);
+const here = (url: URL) => url.pathname.slice(url.pathname.startsWith(root) ? root.length : 0);
 console.log(`compare-engines: ${bundle ? `the working tree's Python on both sides; forward.js: ${here(forwards.old)} (old) against ${here(forwards.new)} (new)${forwards.old.href === forwards.new.href ? ": the same file, a control" : ""}` : `${ref} (${commit.slice(0, 7)}, old) against the working tree (new)`}; ${cpu} (${process.arch}, ${os.cpus().length} logical cores), ` +
-  `Node ${process.version}, load ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}`);
+  `Node ${process.version}, load ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}`);
 console.log(`compare-engines: ${tokens} sampled tokens a run, ${rounds} rounds after a warm-up (old new new old, then new old old new), ` +
   `${greedy ? "greedy" : "each entry's own sampling"}; tok/s of the sampled tokens, as the page says them${changed ? "; the two compute other numbers by design (--changed)" : ""}`);
-const median = (values) => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const range = (values, digits = 1) => `${Math.min(...values).toFixed(digits)}–${Math.max(...values).toFixed(digits)}`;
+const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const range = (values: number[], digits = 1) => `${Math.min(...values).toFixed(digits)}–${Math.max(...values).toFixed(digits)}`;
 // T510.1: a converted model's files as an entry of the list (its paths whole; no stop tokens)
-const file = (path) => (path.startsWith("/") ? path : root + path);
-function fileModel(out) {
+const file = (path: string) => (path.startsWith("/") ? path : root + path);
+function fileModel(out: string): any {
   const at = out.startsWith("/") ? out : `${process.cwd()}/${out}`;
   if (![".bin", ".tokenizer.bin", ".json"].every((end) => fs.existsSync(at + end))) return undefined;
   return { name: out.split("/").at(-1), checkpoint: `${at}.bin`, tokenizer: `${at}.tokenizer.bin`,
@@ -160,7 +160,7 @@ function fileModel(out) {
 const rows = [];
 let failed = false;
 for (const id of models) {
-  const entry = MODELS.find((m) => m.id === id) ?? fileModel(id);
+  const entry: any = MODELS.find((m) => m.id === id) ?? fileModel(id);
   if (!entry) throw new Error(`${id} is no model of src/models.ts, nor a converted model's <out> (<out>.bin, .tokenizer.bin, .json)`);
   if (entry.hf) throw new Error(`${id} is converted in the browser: this tool takes the site's own files (make models), or a converted model's <out>`);
   const settings = { ...entry.generation, ...(greedy ? { temperature: 0.0 } : {}) };
@@ -181,12 +181,12 @@ for (const id of models) {
   rows.push(`| ${entry.name} | ${median(result.old).toFixed(1)} | ${range(result.old)} | ${median(result.new).toFixed(1)} | ${range(result.new)} | ` +
     `${ratio.toFixed(3)} | ${median(paired).toFixed(3)} | ${range(paired, 3)} | ${noise.toFixed(3)} | ${Math.max(...result.twice).toFixed(3)} |`);
   console.log(`${id}: ${result.backend}; seed ${result.seed}, a prompt of ${result.prompt} tokens; ${result.alike ? "the same text from both" : "other texts from the two (--changed)"}; ` +
-    `old ${result.old.map((s) => s.toFixed(1)).join(" ")}; new ${result.new.map((s) => s.toFixed(1)).join(" ")}`);
+    `old ${result.old.map((s: number) => s.toFixed(1)).join(" ")}; new ${result.new.map((s: number) => s.toFixed(1)).join(" ")}`);
 }
 console.log("tok/s: the medians of the rounds' runs and their range; new ÷ old of the medians, and round by round (median, range);");
 console.log("one side twice in a round, the faster ÷ the slower (median, largest): what a measurement moves by itself");
 console.log("| model | old | range | new | range | new ÷ old | by round | range | one side twice | largest |");
 console.log("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 for (const row of rows) console.log(row);
-console.log(`compare-engines: load after ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}${failed ? "; FAILED" : ""}`);
+console.log(`compare-engines: load after ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}${failed ? "; FAILED" : ""}`);
 await leave(failed ? 1 : 0);

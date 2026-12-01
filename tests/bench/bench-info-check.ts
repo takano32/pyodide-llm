@@ -11,13 +11,14 @@
 // share a module's state, made once).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { runtimeUrl } from "../tree.ts";
 import { standIn } from "../fakes/webgpu.ts";
 
 const CASES = ["a device", "no adapter", "a device refused", "an adapter request that throws", "no navigator.gpu"];
 if (process.argv[2] !== "case") {
   for (const one of CASES) {
-    const ran = spawnSync(process.execPath, [import.meta.filename, "case", one], { encoding: "utf8", timeout: 120000 });
+    const ran = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "case", one], { encoding: "utf8", timeout: 120000 });
     assert.equal(ran.status, 0, `${one}:\n${ran.stdout}${ran.stderr}`);
   }
   console.log(`bench-info-check: the GPU step "info" and the section's state on ${CASES.length} cases: ok`);
@@ -31,10 +32,10 @@ if (kind === "no adapter") gpu.requestAdapter = async () => null;
 if (kind === "an adapter request that throws") gpu.requestAdapter = async () => { throw new Error("NotAllowedError: no adapter for this page"); };
 if (kind === "a device refused") adapter.requestDevice = async () => { throw new Error("OperationError: the device was refused"); };
 if (kind === "no navigator.gpu") Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "bench-info-check" } });
-globalThis.self = globalThis;
-const posted = [];
+(globalThis as any).self = globalThis;
+const posted: any[] = [];
 globalThis.postMessage = (message) => posted.push(message);
-let receiver;
+let receiver: any;
 Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => receiver, set: (handler) => { receiver = handler; } });
 await import(runtimeUrl("benchmark/gpu.js"));
 await receiver({ data: { step: "info" } });

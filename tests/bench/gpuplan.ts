@@ -12,7 +12,7 @@ assert.deepEqual(gpuPlan({ packed: true, fallback: true }, MODELS2), [{ name: "t
   { name: "NaN and infinities", message: { step: "nan" } }]);
 const quick = gpuPlan({ packed: true, fallback: false }, MODELS2);
 assert.deepEqual(quick.map(({ message }) => message.step), ["check", "nan", "layer", "ceilings", "prompt"]);
-assert.deepEqual(quick.at(-1).message, { step: "prompt", counts: [16, 64] });
+assert.deepEqual(quick.at(-1)!.message, { step: "prompt", counts: [16, 64] });
 const planned = gpuPlan({ packed: true, fallback: false }, MODELS2, true);
 assert.deepEqual(planned.map(({ name }) => name), ["the shaders against JavaScript", "NaN and infinities", "bandwidth: llm-jp-3 150M w1", "bandwidth: Llama 3.2 1B w1", "bandwidth: Llama 3.2 1B classifier",
   "a token of llm-jp-3 150M", "a token of llm-jp-3 150M, packed int8", "a token of Llama 3.2 1B", "a token of Llama 3.2 1B, packed int8", "a token of Llama 3.2 1B, chosen on the GPU",
@@ -26,8 +26,8 @@ assert.deepEqual(planned[2].message, { step: "bandwidth", shape: [2048, 512] });
 // (T643.15: the shapes of gpu/models.ts's table, whose numbers are the models' own: Llama 3.2 1B's w1 [hidden, dim] and its classifier [vocab, dim])
 assert.deepEqual(planned[3].message, { step: "bandwidth", shape: [8192, 2048] });
 assert.deepEqual(planned[4].message, { step: "bandwidth", shape: [128256, 2048] });
-assert.deepEqual(planned.at(-2).message, { step: "prompt", counts: [1, 16, 64] });
-assert.deepEqual(planned.at(-1).message, { step: "ternary" });
+assert.deepEqual(planned.at(-2)!.message, { step: "prompt", counts: [1, 16, 64] });
+assert.deepEqual(planned.at(-1)!.message, { step: "ternary" });
 assert.equal(gpuPlan({ packed: false, fallback: false }, [...MODELS2, "Llama 3.2 3B" as const], true).length, 17 - 2 + 1, "without the packed dot a token of each model once, and the 3B where it is asked for");
 // a step kept by its key in its place is kept once: no other step of the plan has its key (gpuKept() would write over it)
 const onceKeys = planned.map(({ message }) => message.step).filter((key) => key !== "bandwidth" && key !== "token");

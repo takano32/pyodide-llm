@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { ternaryTable, ternaryForms, kernelsTable, gpuSummary, cellsOf } from "../../src/bench.ts";
 
 // ---- the GPU: a token's matrix × vector on two shapes (the codes made signed, and less Σa, against int8), a tile, a layer
-const matrix = (shape, form, ternary, ms, extra = {}) => ({ what: "matrix" as const, form, ternary, shape, tokens: 1, weights: 8192 * 2048,
+const matrix = (shape: string, form: string, ternary: boolean, ms: number | undefined, extra: Record<string, any> = {}) => ({ what: "matrix" as const, form, ternary, shape, tokens: 1, weights: 8192 * 2048,
   bytes: ternary ? 8192 * 2048 / 4 + 8192 * 2048 / 128 * 4 : 8192 * 2048 * 1.125, ms, ...extra });
 const SIGNED = "ternary, the codes made signed (engine)", SUMS = "ternary, the codes as they are less Σa", TABLE = "ternary, the codes made signed by a table";
 const found = { pos: 127, rows: [
@@ -22,7 +22,7 @@ const found = { pos: 127, rows: [
   { what: "layer" as const, form: "DP4A, fused (T175), ternary (engine)", ternary: true, shape: "Llama 3.2 1B, a layer", tokens: 1, weights: 60817408, bytes: 17e6, ms: 1.5, unsteady: true }] };
 const ceilings = { fallback: false, global: { GBps: 40 }, f32: {}, f16: {}, dot4: {}, shared: {} };
 const lines = ternaryTable({ name: "ternary weights", result: found }, ceilings);
-const rowOf = (shape, form) => cellsOf(lines.find((line) => line.includes(`| ${shape} | ${form} |`)));
+const rowOf = (shape: string, form: string) => cellsOf(lines.find((line) => line.includes(`| ${shape} | ${form} |`))!);
 // against the int8 row of its own table and shape: 0.4 / 0.2, 0.4 / 0.16, 1.2 / 0.5; a tile's against its own tile
 assert.equal(rowOf("Llama 3.2 1B w1", SIGNED).at(-1), "2.0×");
 assert.equal(rowOf("Llama 3.2 1B w1", SUMS).at(-1), "2.5×");
@@ -48,8 +48,8 @@ assert.ok(lines.find((line) => line.startsWith("**The codes as they are less Σa
 // on the 8B, where it was not timed, its line says so
 assert.deepEqual(ternaryForms(found, TABLE), ["0.80× on Llama 3.2 1B w1"]);
 assert.equal(rowOf("Llama 3.2 1B w1", TABLE).at(-1), "1.6×");
-assert.ok(lines.at(-1).startsWith("**The codes made signed by a table against the engine's form**") && lines.at(-1).endsWith("0.80× on Llama 3.2 1B w1"), lines.at(-1));
-assert.ok(ternaryTable({ name: "t", result: { ...found, rows: found.rows.filter((row) => row.form !== TABLE) } }, ceilings).at(-1).endsWith(": not measured"));
+assert.ok(lines.at(-1)!.startsWith("**The codes made signed by a table against the engine's form**") && lines.at(-1)!.endsWith("0.80× on Llama 3.2 1B w1"), lines.at(-1));
+assert.ok(ternaryTable({ name: "t", result: { ...found, rows: found.rows.filter((row) => row.form !== TABLE) } }, ceilings).at(-1)!.endsWith(": not measured"));
 // the engine's form timed again at the end of its table (gpu/ternary.ts's withControl) goes beside the ratio of the two forms
 const AGAIN = `${SIGNED}, again at the end`;
 const withAgain = { ...found, rows: [...found.rows, matrix("Llama 3.2 1B w1", AGAIN, true, 0.21)] };
@@ -57,18 +57,18 @@ assert.deepEqual(ternaryForms(withAgain), ["1.3× on Llama 3.2 1B w1 (the engine
 assert.equal(cellsOf(ternaryTable({ name: "t", result: withAgain }, ceilings).find((line) => line.includes(`| ${AGAIN} |`))!).at(-1), "1.9×", "the second row of the engine's form is held against int8 as the first is");
 assert.deepEqual(ternaryForms({ rows: [...found.rows, matrix("Llama 3.2 1B w1", AGAIN, true, 0.21, { unsteady: true })] }), ["1.3× on Llama 3.2 1B w1"], "an unsteady control is not quoted");
 // no share where the device was lost; why there is no table
-assert.equal(cellsOf(ternaryTable({ name: "t", result: found }, ceilings, { lost: "unknown: gone" }).find((line) => line.includes(SIGNED)))[5], "23.6");
+assert.equal(cellsOf(ternaryTable({ name: "t", result: found }, ceilings, { lost: "unknown: gone" }).find((line) => line.includes(SIGNED))!)[5], "23.6");
 assert.equal(ternaryTable({ name: "t", error: "the worker stopped" }, ceilings).at(-1), "failed: the worker stopped");
 assert.equal(ternaryTable(undefined, ceilings).at(-1), "not measured");
 assert.equal(ternaryTable({ name: "t", result: { rows: [], none: "not on a fallback adapter" } }, ceilings).at(-1), "not on a fallback adapter");
 // the summary's line, and none where the ratios stand for nothing
-const summaryOf = (gpu) => gpuSummary({ bandwidth: [], token: [], info: { name: "the adapter", result: { adapter: "a GPU", fallback: false, worker: true } }, ternary: { name: "t", result: found } }, {}, gpu);
+const summaryOf = (gpu: any) => gpuSummary({ bandwidth: [], token: [], info: { name: "the adapter", result: { adapter: "a GPU", fallback: false, worker: true } }, ternary: { name: "t", result: found } }, {}, gpu);
 assert.ok(summaryOf({}).includes("GPU, ternary weights: the codes as they are less Σa against the engine's form 1.3× on Llama 3.2 1B w1"));
 assert.ok(summaryOf({}).includes("GPU, ternary weights: the codes made signed by a table against the engine's form 0.80× on Llama 3.2 1B w1"));
 assert.ok(!summaryOf({ lost: "unknown: gone" }).some((line) => line.startsWith("GPU, ternary weights")));
 
 // ---- the CPU's kernels: a pass's ms (ms of passes), against the int8 kernel of the same SIMD and tokens
-const kernel = (name, weights, relaxed, tokens, ms, extra = {}) => ({ kernel: name, weights, relaxed, tokens, values: 8192 * 2048,
+const kernel = (name: string, weights: "int8" | "ternary", relaxed: boolean, tokens: number, ms: number, extra: Record<string, any> = {}) => ({ kernel: name, weights, relaxed, tokens, values: 8192 * 2048,
   bytes: weights === "ternary" ? 4456448 : 17825792, copies: 4, ms, passes: 10, ratio: 2, ...extra });
 const kernels = { shape: [8192, 2048] as [number, number], rows: [kernel("matmul_q8r", "int8", true, 1, 20), kernel("matmul_t2r", "ternary", true, 1, 10),
   kernel("matmul_q8", "int8", false, 1, 30), kernel("matmul_t2", "ternary", false, 1, 40),
@@ -76,7 +76,7 @@ const kernels = { shape: [8192, 2048] as [number, number], rows: [kernel("matmul
   { kernel: "rotate, 5120 values in blocks of 1024", weights: "rotate" as const, relaxed: false, tokens: 1, values: 5120, bytes: 40960, copies: 1, ms: 0.11, passes: 20, ratio: 2 },
   { kernel: "rotate, 17408 values in blocks of 1024", weights: "rotate" as const, relaxed: false, tokens: 1, values: 17408, bytes: 139264, copies: 1, error: "RangeError: out of bounds" }] };
 const cpuLines = kernelsTable(kernels, 15);
-const kernelRow = (name) => cellsOf(cpuLines.find((line) => line.startsWith(`| ${name} |`)));
+const kernelRow = (name: string) => cellsOf(cpuLines.find((line) => line.startsWith(`| ${name} |`))!);
 assert.deepEqual(kernelRow("matmul_t2r"), ["matmul_t2r", "ternary", "yes", "1", "1.000", "16.8", "4.5 (30%)", "2.0×"]);
 assert.equal(kernelRow("matmul_t2").at(-1), "0.75×", "the plain kernel against the plain int8 one");
 assert.equal(kernelRow("matmul_t2r_tile")[4], "unsteady: 10.000");

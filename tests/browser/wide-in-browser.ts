@@ -18,15 +18,15 @@ import * as playwright from "playwright-core";
 import { closed, leave } from "../leave.ts";
 
 const args = process.argv.slice(2);
-const option = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : undefined);
+const option = (name: string) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : undefined);
 const site = option("--site") ?? "https://takano32.github.io/pyodide-llm/";
 const only = option("--only");
-const channels = { chrome: "chrome", msedge: "msedge" };
+const channels: Record<string, string> = { chrome: "chrome", msedge: "msedge" };
 const SECONDS = 150;
 
 // name, then what the worker is asked: gib (the first size), wide (64-bit), shared, fill (write every byte, 8 MiB at a
 // time, as the weights arrive), grow (from one page, a GiB at a time)
-const PROBES = [
+const PROBES = ([
   ["32-bit, 2 GiB", { gib: 2 }],
   ["64-bit, 1 GiB", { gib: 1, wide: true }],
   ["64-bit, 1 GiB, filled", { gib: 1, wide: true, fill: true }],
@@ -39,18 +39,18 @@ const PROBES = [
   ["64-bit, 8 GiB, filled", { gib: 8, wide: true, fill: true }],
   ["64-bit, 8 GiB, shared, filled", { gib: 8, wide: true, shared: true, fill: true }],
   ["64-bit, 12 GiB", { gib: 12, wide: true }],
-].filter(([name]) => !only || name.includes(only));
+] as [string, any][]).filter(([name]) => !only || name.includes(only));
 
 // in the page: a worker of a blob runs the probe and says each step; the page gathers what it said
-function inPage({ asked, seconds }) {
-  const probe = (asked) => {
+function inPage({ asked, seconds }: { asked: any; seconds: number }) {
+  const probe = (asked: any) => {
     const began = performance.now();
-    const say = (step) => postMessage({ ms: Math.round(performance.now() - began), ...step });
+    const say = (step: Record<string, any>) => postMessage({ ms: Math.round(performance.now() - began), ...step });
     try {
       const PAGE = 65536, pages = Math.ceil(asked.gib * 2 ** 30 / PAGE);
-      const size = (n) => (asked.wide ? BigInt(n) : n);
+      const size = (n: number): any => (asked.wide ? BigInt(n) : n);
       const memory = new WebAssembly.Memory({ initial: size(asked.grow ? 1 : pages), ...(asked.shared ? { maximum: size(pages + 16384), shared: true } : {}),
-        ...(asked.wide ? { address: "i64" } : {}) });
+        ...(asked.wide ? { address: "i64" } : {}) } as any);
       say({ made: memory.buffer.byteLength, buffer: memory.buffer.constructor.name });
       if (asked.grow) {
         for (let now = 1; now < pages;) {
@@ -76,8 +76,8 @@ function inPage({ asked, seconds }) {
     }
   };
   return new Promise((resolve) => {
-    const said = [];
-    const end = (how) => resolve({ isolated: self.crossOriginIsolated, said, ...how });
+    const said: any[] = [];
+    const end = (how: Record<string, any>) => resolve({ isolated: self.crossOriginIsolated, said, ...how });
     let worker;
     try {
       worker = new Worker(URL.createObjectURL(new Blob([`(${probe})(${JSON.stringify(asked)})`], { type: "text/javascript" })));
@@ -93,11 +93,11 @@ function inPage({ asked, seconds }) {
   });
 }
 
-const line = (text) => console.log(`wide: ${text}`);
-const within = (promise, seconds, otherwise) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(otherwise), seconds * 1000))]);
+const line = (text: string) => console.log(`wide: ${text}`);
+const within = <T>(promise: Promise<T>, seconds: number, otherwise?: T): Promise<T> => Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(otherwise as T), seconds * 1000))]);
 let failed = false;
 for (const engine of args.length ? args : ["chromium"]) {
-  const browser = await (channels[engine] ? playwright.chromium.launch({ channel: channels[engine] }) : playwright[engine].launch());
+  const browser = await (channels[engine] ? playwright.chromium.launch({ channel: channels[engine] }) : (playwright as any)[engine].launch());
   line(`${engine} ${browser.version()} on ${os.cpus()[0].model} (${os.platform()} ${process.arch}), ${Math.round(os.totalmem() / 2 ** 30)} GiB of memory, from ${site}`);
   try {
     for (const [name, asked] of PROBES) {
@@ -118,13 +118,13 @@ for (const engine of args.length ? args : ["chromium"]) {
           await page.waitForTimeout(1000);
         }
         const setUp = (Date.now() - began) / 1000;
-        const answer = page.evaluate(inPage, { asked, seconds: SECONDS }).catch((error) => ({ thrown: String(error.message ?? error).split("\n")[0], said: [] }));
+        const answer = page.evaluate(inPage, { asked, seconds: SECONDS }).catch((error: Error) => ({ thrown: String(error.message ?? error).split("\n")[0], said: [] }));
         found = await within(Promise.race([answer, crash]), SECONDS + 20, { mute: SECONDS + 20, said: [] });
         found.setUp = setUp;
       } catch (error) {
-        found = { thrown: String(error.message ?? error).split("\n")[0], said: [] };
+        found = { thrown: String((error as Error).message ?? error).split("\n")[0], said: [] };
       }
-      const steps = found.said.map((step) => `${step.ms} ms ${Object.entries(step).filter(([key]) => key !== "ms").map(([key, value]) =>
+      const steps = found.said.map((step: any) => `${step.ms} ms ${Object.entries(step).filter(([key]) => key !== "ms").map(([key, value]) =>
         `${key} ${typeof value === "number" && value > 2 ** 20 ? `${(value / 2 ** 30).toFixed(2)} GiB` : value}`).join(" ")}`);
       const last = found.said.at(-1) ?? {};
       const end = found.crashed ? "the page crashed" : found.mute ? `the page gave no answer in ${found.mute} s` : found.thrown ? `the page threw: ${found.thrown}`

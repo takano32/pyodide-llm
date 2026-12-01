@@ -38,7 +38,7 @@ assert.deepEqual(ROUNDS.map((round) => [round.name, round.without.join()]), [["e
   "?bench=1 runs with and without the kernels, and the first twice more (T555)");
 // T555: the last round against the first, a warning below DRIFT_LINE; none where the two are not the same switches,
 // or a speed is missing
-const rowsOf = (before, after) => [{ name: "everything", without: [], tokens: 1, seconds: 1, backend: "", speed: 1 }, { name: "everything, before", without: [], tokens: 1, seconds: 1, backend: "", speed: before },
+const rowsOf = (before: number, after: number | undefined): any[] => [{ name: "everything", without: [], tokens: 1, seconds: 1, backend: "", speed: 1 }, { name: "everything, before", without: [], tokens: 1, seconds: 1, backend: "", speed: before },
   { name: "without the kernels", without: ["kernels"], tokens: 1, seconds: 1, backend: "", speed: 9 }, { name: "everything, after", without: [], tokens: 1, seconds: 1, backend: "", speed: after }];
 assert.equal(drift(rowsOf(100, 97)), "The last round ran the first one's switches again at 97% of the speed of the second.");
 assert.equal(drift(rowsOf(100, 80)), "The last round ran the first one's switches again at 80% of the speed of the second: unsteady, the device was slower after the rounds between them (heat, or other work).");
@@ -50,7 +50,7 @@ assert.deepEqual(warnings([{ title: "Model", markdown: drift(rowsOf(100, 80)) }]
 assert.deepEqual(warnings([{ title: "Model", markdown: drift(rowsOf(100, 97)) }]), []);
 assert.ok(benchMarkdown(rowsOf(100, 80), environmentOf({}, {})).includes("\n\nThe last round ran the first one's switches again at 80%"), "?bench='s report says it under its table");
 assert.equal(FULL_ROUNDS.length, 6, "?bench=full walks the steps of T52, and T110's");
-assert.deepEqual(FULL_ROUNDS.at(-1).without, [], "the last step is everything switched on");
+assert.deepEqual(FULL_ROUNDS.at(-1)!.without, [], "the last step is everything switched on");
 // T214: a browser that does not say its memory (Safari, Firefox: no navigator.deviceMemory) skips the round without the
 // kernels (NumPy's float32 weights took an iPhone's tab down, T205's review), and its row says why; one that says runs all
 const quiet = roundsHere(ROUNDS, undefined);
@@ -65,22 +65,22 @@ const iphoneRows = [rows[0], { name: "without the kernels", without: ["kernels"]
 const iphone = benchMarkdown(iphoneRows, environmentOf({ hardwareConcurrency: 6, userAgent: "Mozilla/5.0 (iPhone)" }, { model: "llm-jp-3 150M" }));
 const skippedLine = iphone.split("\n").find((line) => line.startsWith("| without the kernels |"));
 assert.equal(skippedLine, `| without the kernels | skipped |  | ${MEMORY_UNSAID} |`, iphone);
-assert.ok(!iphone.includes("NaN") && !iphone.includes("undefined") && !skippedLine.includes("?"), iphone);
+assert.ok(!iphone.includes("NaN") && !iphone.includes("undefined") && !skippedLine!.includes("?"), iphone);
 assert.deepEqual(roundsTable(iphoneRows), iphone.split("\n").filter((line) => line.startsWith("|")), "the model section writes the same table");
-const iphoneReport = parseReport(reportBody(iphone));
+const iphoneReport = parseReport(reportBody(iphone))!;
 assert.deepEqual(iphoneReport.rows.map((row) => row.name), ["everything", "without the kernels"]);
 assert.equal(iphoneReport.rows[1].skip, MEMORY_UNSAID, "parseReport() reads why");
 assert.ok(Number.isNaN(iphoneReport.rows[1].speed) && iphoneReport.rows[0].skip === undefined);
 assert.equal(reportsTable([{ number: 11, url: "u", body: reportBody(iphone) }]).split("\n")[2],
   "| ? | ? | ? | llm-jp-3 150M | 6 | 334.6 | skipped | SIMD kernels, int8, relaxed SIMD | [#11](u) |");
 // a reason with a | in it stays one cell
-assert.equal(parseReport(benchMarkdown([{ name: "x", without: [], skip: "a | b" }], environmentOf({}, {}))).rows[0].skip, "a | b");
+assert.equal(parseReport(benchMarkdown([{ name: "x", without: [], skip: "a | b" }], environmentOf({}, {})))!.rows[0].skip, "a | b");
 // both pages ask for the rounds through roundsHere() with the browser's own deviceMemory, and the worker writes the row
 // (T355: the model page's script is index.astro's and the modules of src/page/: a page's text is all of them; T353:
 // and /benchmark/'s is benchmark.astro's and the modules of src/benchmark/)
-const PAGE_MODULES = { "index.astro": "page", "benchmark.astro": "benchmark" };
-const pageText = (page) => [new URL(`../../src/pages/${page}`, import.meta.url),
-  ...fs.readdirSync(new URL(`../../src/${PAGE_MODULES[page]}/`, import.meta.url)).filter((file) => file.endsWith(".ts")).sort().map((file) => new URL(`../../src/${PAGE_MODULES[page]}/${file}`, import.meta.url))]
+const PAGE_MODULES: Record<string, string> = { "index.astro": "page", "benchmark.astro": "benchmark" };
+const pageText = (page: string) => [new URL(`../../src/pages/${page}`, import.meta.url),
+  ...fs.readdirSync(new URL(`../../src/${PAGE_MODULES[page]}/`, import.meta.url)).filter((file: string) => file.endsWith(".ts")).sort().map((file: string) => new URL(`../../src/${PAGE_MODULES[page]}/${file}`, import.meta.url))]
   .map((url) => fs.readFileSync(url, "utf8")).join("\n");
 assert.ok(pageText("index.astro").length > fs.readFileSync(new URL("../../src/pages/index.astro", import.meta.url), "utf8").length + 40000, "src/page/ has the model page's script");
 assert.ok(pageText("benchmark.astro").length > fs.readFileSync(new URL("../../src/pages/benchmark.astro", import.meta.url), "utf8").length + 40000, "src/benchmark/ has /benchmark/'s script");
@@ -94,14 +94,14 @@ assert.ok(/if \(round\.skip !== undefined\) \{\s*rows\.push\(\{ name: round\.nam
 const url = new URL(reportUrl(markdown, environment));
 assert.equal(url.searchParams.get("template"), "benchmark.md");
 assert.equal(url.searchParams.get("title"), "Benchmark: tiny-lm 29M");
-assert.ok(url.searchParams.get("body").endsWith(markdown), "the page's Markdown, unchanged, at the end");
+assert.ok(url.searchParams.get("body")!.endsWith(markdown), "the page's Markdown, unchanged, at the end");
 // the questions of the page are the template's, word for word (the parser reads what either of them wrote)
 const template = fs.readFileSync(new URL("../../.github/ISSUE_TEMPLATE/benchmark.md", import.meta.url), "utf8");
 for (const [name, example] of QUESTIONS) assert.ok(template.includes(`**${name}**: (${example})`), `${name} in the template`);
 // a visitor who answered two of the three, and one who changed nothing
 const answered = reportBody(markdown).replace(/\*\*Device\*\*: \(.*\)/, "**Device**: Pixel 8")
   .replace(/\*\*Browser\*\*: \(.*\)/, "**Browser**: Chrome 148");
-const report = parseReport(answered);
+const report = parseReport(answered)!;
 assert.deepEqual([report.device, report.os, report.browser, report.model, report.cores], ["Pixel 8", "", "Chrome 148", "tiny-lm 29M", "8"]);
 assert.deepEqual(report.rows.map((row) => row.speed), [334.6, 44.8]);
 assert.equal(parseReport("no table here"), undefined);
@@ -124,7 +124,7 @@ const everything = [markdown, "#### This browser\n\n| feature | here |\n|---|---
   // T146: the prompt's table names its shaders with × and parentheses
   "| shader | tokens at once on the GPU | GPU ms | GPU ms a token | GFLOPS | of the ceiling |\n|---|---:|---:|---:|---:|---:|\n| batched (T135) | 64 | 352.8 | 5.51 | 44 | 2.9% of f32 |\n" +
   "| ORT DP4A 64×64 | 64 | 60.0 | 0.94 | 260 | 9.6% of int8 dots |\n\n**Fastest on the GPU**: at 64 tokens ORT DP4A 64×64, 0.94 ms a token (260 GFLOPS)"].join("\n\n");
-const whole = parseReport(reportBody(everything).replace(/\*\*Device\*\*: \(.*\)/, "**Device**: iPhone 15"));
+const whole = parseReport(reportBody(everything).replace(/\*\*Device\*\*: \(.*\)/, "**Device**: iPhone 15"))!;
 assert.deepEqual([whole.device, whole.model, whole.cores], ["iPhone 15", "tiny-lm 29M", "8"]);
 assert.deepEqual(whole.rows.map((row) => row.name), ["everything", "without the kernels"]);
 // T134: a report without the model's section has no table and no model, so that reportsTable() leaves it out rather
@@ -148,6 +148,6 @@ for (let rows = 1; rows < 120; rows++) {
   if (!reportTooLong(markdown, environment)) assert.ok(reportUrl(markdown, environment).length < 4935, `${rows} rows`);
   assert.ok(loginUrl(markdown, environment).length <= REPORT_LIMIT, `${rows} rows`);
 }
-assert.ok(new URL(longUrl).searchParams.get("body").endsWith(TOO_LONG));
-assert.ok(new URL(longUrl).searchParams.get("body").includes("**Device**: ("), "the three questions stay");
+assert.ok(new URL(longUrl).searchParams.get("body")!.endsWith(TOO_LONG));
+assert.ok(new URL(longUrl).searchParams.get("body")!.includes("**Device**: ("), "the three questions stay");
 export { rows, environment, markdown, iphone, pageText, everything, long };

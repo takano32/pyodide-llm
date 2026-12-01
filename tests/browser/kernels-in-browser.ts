@@ -30,7 +30,6 @@
 // Exit 1 where a result is wrong. Needs playwright-core's browsers installed (the workflows' own step).
 import fs from "node:fs";
 import os from "node:os";
-import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
 import { blocksModel } from "../kernels/blocks-model.ts";
 import { fetched } from "../fetching.ts";
@@ -38,31 +37,31 @@ import { closed, leave } from "../leave.ts";
 import { built, runtimeUrl } from "../tree.ts";
 const { ADDRESSES } = await import(runtimeUrl("jobs.ts"));
 
-const root = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
+
 const args = process.argv.slice(2);
 const siteAt = args.indexOf("--site");
 const site = siteAt >= 0 ? args[siteAt + 1].replace(/\/?$/, "/") : null;
-const engines = args.filter((arg, i) => !arg.startsWith("--") && args[i - 1] !== "--site");
-const channels = { chrome: "chrome", msedge: "msedge" };
+const engines = args.filter((arg: string, i: number) => !arg.startsWith("--") && args[i - 1] !== "--site");
+const channels: Record<string, string> = { chrome: "chrome", msedge: "msedge" };
 
 // T367.3.2: a deployed site names a built file by a hash of its bytes (_astro/simdkernel_plain.<hash>.wasm), and the
 // name is written nowhere but in the worker's text: the page names its script, the script the worker, the worker the
 // kernels. So the site is read as a browser reads it. (A site of before T367.3 served <name>.wasm at its root.)
-let workerText;
-const textOf = async (url) => (await fetched(url)).toString();
+let workerText: Promise<string | null> | undefined;
+const textOf = async (url: string | URL) => (await fetched(url, undefined)).toString();
 async function siteWorker() {
-  const page = await textOf(site);
+  const page = await textOf(site!);
   for (const script of new Set(page.match(/_astro\/[\w.-]+\.js/g) ?? [])) {
-    const worker = /\bworker\.[\w-]{6,}\.js/.exec(await textOf(new URL(script, site)))?.[0];
-    if (worker) return textOf(new URL(`_astro/${worker}`, site));
+    const worker = /\bworker\.[\w-]{6,}\.js/.exec(await textOf(new URL(String(script), site!)))?.[0];
+    if (worker) return textOf(new URL(`_astro/${worker}`, site!).href);
   }
   return null;  // (no bundled worker: the built files are at the site's root)
 }
-async function wasm(name) {
+async function wasm(name: string) {
   if (!site) return fs.readFileSync(built(`${name}.wasm`)).toString("base64");
   workerText ??= siteWorker();
   const hashed = new RegExp(`\\b${name}\\.[\\w-]{6,}\\.wasm`).exec((await workerText) ?? "")?.[0];
-  return (await fetched(new URL(hashed ? `_astro/${hashed}` : `${name}.wasm`, site))).toString("base64");
+  return (await fetched(new URL(hashed ? `_astro/${hashed}` : `${name}.wasm`, site!), undefined)).toString("base64");
 }
 const modules = { plain: await wasm("simdkernel_plain"), relaxed: await wasm("simdkernel_relaxed_plain") };
 const wideModules = { plain: await wasm("simdkernel_plain64"), relaxed: await wasm("simdkernel_relaxed_plain64"), addresses: ADDRESSES };
@@ -85,7 +84,7 @@ import { inPageHigh } from "../kernels-browser/high.ts";
 
 let failed = false;
 for (const engine of engines.length ? engines : ["chromium"]) {
-  const browser = await (channels[engine] ? playwright.chromium.launch({ channel: channels[engine] }) : playwright[engine].launch());
+  const browser = await (channels[engine] ? playwright.chromium.launch({ channel: channels[engine] }) : (playwright as any)[engine].launch());
   try {
     const page = await browser.newPage();
     await page.goto("about:blank");
@@ -97,7 +96,7 @@ for (const engine of engines.length ? engines : ["chromium"]) {
     }
     // a runner that cannot give a page 4 GiB of address space (the commit limit of a small Windows machine) makes the page
     // crash or throw: that is the runner, and is said, not failed
-    const high = await page.evaluate(inPageHigh, wideModules).catch((error) => ({ skipped: `the page could not run it (${String(error.message).split("\n")[0]})` }));
+    const high = await page.evaluate(inPageHigh, wideModules).catch((error: Error) => ({ skipped: `the page could not run it (${String(error.message).split("\n")[0]})`, results: [] }));
     if (high.skipped) console.log(`kernels-in-browser:   skipped: above 4 GiB: ${high.skipped}`);
     for (const { name, wrong, calls } of high.results ?? []) {
       console.log(`kernels-in-browser:   ${wrong ? "WRONG" : "ok"}: above 4 GiB, ${name}${wrong ? ` ${wrong}` : ` (${calls} placements)`}`);
@@ -110,9 +109,9 @@ for (const engine of engines.length ? engines : ["chromium"]) {
       const of = await page.evaluate(inPageBlocks, blocks);
       console.log(`kernels-in-browser:   the blocks' kernels: this engine's relaxed dot product ${!of.relaxed ? "is not there" : of.signed ? "multiplies signed bytes by signed bytes (matmul_sbw_tile is checked)" : "does not multiply signed bytes by signed bytes (matmul_sbw_tile is not called)"}`);
       for (const [where, list] of [["", of.results], ["above 4 GiB, ", of.high.results ?? []]]) {
-        const kernels = [...new Set(list.map(({ name }) => name.split(", ")[0]))];
+        const kernels = [...new Set(list.map(({ name }: { name: string }) => name.split(", ")[0]))];
         for (const kernel of kernels) {
-          const mine = list.filter(({ name }) => name.split(", ")[0] === kernel), bad = mine.filter(({ wrong }) => wrong);
+          const mine = list.filter(({ name }: { name: string }) => name.split(", ")[0] === kernel), bad = mine.filter(({ wrong }: { wrong?: string }) => wrong);
           for (const { name, wrong } of bad) console.log(`kernels-in-browser:   WRONG: ${where}${name} ${wrong}`);
           if (bad.length) failed = true;
           else console.log(`kernels-in-browser:   ok: ${where}${kernel} (${mine.length > 1 ? `${mine.length} types, ` : ""}${mine[0].calls} ${where ? "placements" : "calls"}${mine.length > 1 ? " each" : ""})`);

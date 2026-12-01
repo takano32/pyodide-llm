@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { runtimeUrl } from "../tree.ts";
 
-export async function runOptionsSmoke(pyodide, root, report) {
+export async function runOptionsSmoke(pyodide: any, root: string, report: string) {
 // T144: a file opened from a folder: the worker hands checkpoint_dtype() the model's options as they are, a JavaScript
 // object, and it reads the form out of them (a Qwen3 with heads twice as wide as dim / heads)
 {
@@ -193,7 +193,8 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
 // did in 64 tokens: it comes when the penalty has flattened the few likely tokens of a loop)
 if (fs.existsSync(root + "llm-jp-3-150m.bin")) {
   const { MODELS } = await import("../../src/models.ts");
-  const entry = MODELS.find((m) => m.id === "llm-jp-3-150m");
+  const entry = MODELS.find((m) => m.id === "llm-jp-3-150m") as any;
+  assert.ok(entry);
   pyodide.FS.writeFile("llm-jp.bin", fs.readFileSync(root + entry.checkpoint));
   pyodide.FS.writeFile("llm-jp.tokenizer.bin", fs.readFileSync(root + entry.tokenizer));
   pyodide.globals.set("OPTIONS", pyodide.toPy(entry.options));
@@ -308,7 +309,7 @@ specials = ("</s>",)
 // plain ones to the bit, and yarn's magnitude is off; the same object with yarn in it scales them
 {
   const yarn = { rope_type: "yarn", factor: 4.0, original_max_position_embeddings: 8192 };
-  const made = (options) => {
+  const made = (options: Record<string, unknown>) => {
     const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("tiny-lm.bin")'), pyodide.runPython('read("tiny-lm.tokenizer.bin")'),
       { dtype: "int8", tokenizer_kind: "unigram", ...options });
     pyodide.globals.set("MADE", llama);
@@ -331,7 +332,7 @@ specials = ("</s>",)
   assert.ok(longrope[0] === 1.25 && longrope[1] !== plain[1], "longrope in the options did not scale the tables");
   // T454: and a float32 file (stories260K's), which has tables of its own: the options' yarn makes them, over the file's,
   // the tables engine/tensors.py's rope_tables() makes of an int8 file to the bit; options that say none read the file's
-  const tables = (options) => {
+  const tables = (options: Record<string, unknown>) => {
     const llama = pyodide.pyimport("llm").Llama.callKwargs(pyodide.runPython('read("stories260K.bin")'), pyodide.runPython('read("tok512.bin")'),
       { dtype: "float32", ...options });
     pyodide.globals.set("MADE", llama);
@@ -355,7 +356,7 @@ json.dumps([hashlib.sha256(MADE.freq_cis_real.tobytes() + MADE.freq_cis_imag.tob
 // loads it before a conversion (worker/pyodide.ts's templatePackage()). T640.14: without it, a template read raises
 // (the conversion fails as one without NumPy does); with it, a template that calls a macro (Qwen3.5's, LFM2's) is read
 {
-  const check = (loaded) => pyodide.runPython(`
+  const check = (loaded: boolean) => pyodide.runPython(`
 import sys, time
 import llama2_convert
 macro = "{% macro text(m) %}{{ m.content }}{% endmacro %}<|im_start|>user\\n{{ text(messages[0]) }}<|im_end|>\\n{{ strftime_now('%d %b %Y') }}"

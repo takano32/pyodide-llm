@@ -26,7 +26,6 @@
 // Every case has a browser context of its own (its own service worker and copies). Pyodide comes from its CDN each time.
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
@@ -39,68 +38,68 @@ const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498:
 
 // ---- the server: what becomes of a request is the case's rule(name under the site, method): undefined (served),
 // a status, or "drop" (the connection ends without an answer)
-let rule = () => undefined;
-const requests = [];
+let rule: (file: string, method: string) => any = () => undefined;
+const requests: string[] = [];
 // (T391.6: the serving is tests/serving.ts's, and the rule is this tool's say in it)
-const server = await serving(undefined, { instead: ({ name, method }) => {
+const server = await serving(undefined, { instead: ({ name, method }: { name: string; method: string }) => {
   const verdict = rule(name, method);
   requests.push(`${method} ${name}${verdict === undefined ? "" : ` -> ${verdict}`}`);
   return verdict;
-} });
+} } as any);
 const site = server.url;
-const built = (name) => name.startsWith("_astro/");
-const family = (...names) => (name) => built(name) && names.some((one) => name.startsWith(`_astro/${one}.`));
+const built = (name: string) => name.startsWith("_astro/");
+const family = (...names: string[]) => (name: string) => built(name) && names.some((one) => name.startsWith(`_astro/${one}.`));
 
 const fixture = scratch("hf-fixture-");
 execFileSync("python3", [`${repository}tests/make/make_hf_fixture.py`, fixture]);
-const folder = fs.readdirSync(fixture).map((name) => path.join(fixture, name));
+const folder = fs.readdirSync(fixture).map((name: string) => path.join(fixture, name));
 
 const channel = ["msedge", "chrome"].includes(engine) ? engine : undefined;
-const kind = playwright[channel ? "chromium" : engine];
+const kind = (playwright as any)[channel ? "chromium" : engine];
 const browser = await kind.launch({ headless: true, channel });
 console.log(`${engine} ${browser.version()}`);
 // T491: a Chromium whose workers have WebGPU without a GPU (SwiftShader, as tests/browser/e2e.ts's gpuTest), for the cases of a
 // model on the GPU alone; launched once a case asks for it, and only a Chromium has it (elsewhere those cases see nothing)
 const SWIFTSHADER = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
-let gpuBrowser;
+let gpuBrowser: any;
 const swiftShader = async () => (gpuBrowser ??= kind === playwright.chromium ? await kind.launch({ headless: true, channel, args: SWIFTSHADER }) : browser);
 
 // T93: the first visit reloads once under the service worker; a wait the reload interrupts starts again
-const acrossReload = async (wait) => {
+const acrossReload = async <T>(wait: () => Promise<T>): Promise<T> => {
   for (;;) {
     try {
       return await wait();
     } catch (error) {
-      if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+      if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
     }
   }
 };
 const lastError = () => [...document.querySelectorAll(".error .bubble")].at(-1)?.textContent;
 
 // ---- the model page
-async function modelPage(context, model = "stories260K") {
+async function modelPage(context: any, model = "stories260K") {
   const page = await context.newPage();
   await page.goto(`${site}?model=${model}`);
   return page;
 }
-const ready = (page) => acrossReload(() => page.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 180000 }));
+const ready = (page: any) => acrossReload(() => page.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 180000 }));
 // the folder of a Hugging Face model, which the page converts: what the page said at its end (an error, or the status)
-async function converted(page) {
+async function converted(page: any) {
   await page.setInputFiles("#files", folder);
-  await page.waitForFunction(() => /from Hugging Face files ·|^Could not/.test(document.getElementById("status-text").textContent), null, { timeout: 180000 });
-  return { status: await page.evaluate(() => document.getElementById("status-text").textContent), error: await page.evaluate(lastError) };
+  await page.waitForFunction(() => /from Hugging Face files ·|^Could not/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 180000 });
+  return { status: await page.evaluate(() => document.getElementById("status-text")?.textContent ?? ""), error: await page.evaluate(lastError) };
 }
-async function answered(page) {
+async function answered(page: any) {
   const before = await page.evaluate(() => document.querySelectorAll(".model .meta").length);
   await page.fill("#prompt", "Once upon a time");
   await page.click("#run");
-  await page.waitForFunction((count) => document.querySelectorAll(".model .meta").length > count || document.querySelector(".error"), before, { timeout: 180000 });
-  return { ...(await page.evaluate(() => ({ text: [...document.querySelectorAll(".model .bubble")].at(-1)?.textContent ?? "", status: document.getElementById("status-text").textContent }))),
+  await page.waitForFunction((count: number) => document.querySelectorAll(".model .meta").length > count || document.querySelector(".error"), before, { timeout: 180000 });
+  return { ...(await page.evaluate(() => ({ text: [...document.querySelectorAll(".model .bubble")].at(-1)?.textContent ?? "", status: document.getElementById("status-text")?.textContent ?? "" }))),
     error: await page.evaluate(lastError) };
 }
 
 // ---- /benchmark/
-async function benchmarkPage(context) {
+async function benchmarkPage(context: any) {
   const page = await context.newPage();
   await page.goto(`${site}benchmark/`);
   // (its first visit reloads under the service worker too; the sections' buttons are there once its script ran)
@@ -109,22 +108,22 @@ async function benchmarkPage(context) {
   });
   return page;
 }
-async function section(page, name) {
-  await page.evaluate(() => { window.__benchmark.done = false; });
+async function section(page: any, name: string) {
+  await page.evaluate(() => { (window as any).__benchmark.done = false; });
   await page.click(`section[data-section="${name}"] .head button`);
-  await page.waitForFunction(() => window.__benchmark.done, null, { timeout: 180000 });
-  return page.evaluate((name) => ({ ...window.__benchmark.results[name], data: undefined, shown: document.querySelector(`section[data-section="${name}"] .out`).textContent,
-    state: document.querySelector(`section[data-section="${name}"] .state`).textContent }), name);
+  await page.waitForFunction(() => (window as any).__benchmark.done, null, { timeout: 180000 });
+  return page.evaluate((name: string) => ({ ...(window as any).__benchmark.results[name], data: undefined, shown: document.querySelector(`section[data-section="${name}"] .out`)?.textContent ?? "",
+    state: document.querySelector(`section[data-section="${name}"] .state`)?.textContent ?? "" }), name);
 }
 
-const failures = [];
-const expect = (name, ok, what) => {
+const failures: string[] = [];
+const expect = (name: string, ok: any, what: string) => {
   if (!ok) failures.push(`${name}: ${what}`);
 };
 // T439: the status line of a model that goes on without a file: with the sentence as its last part, after the line it
 // would have been (the model's name, how it runs, Pyodide's version), or without a word of it
 const shots = process.env.UPDATED_SHOTS;
-async function saysSlower(name, page, status) {
+async function saysSlower(name: string, page: any, status: string) {
   expect(name, status.endsWith(` · ${SLOWER}`) && / · Pyodide [\d.]+ · /.test(status) && status.split(SLOWER).length === 2, `the status line does not end with the sentence, once, after what it said: ${JSON.stringify(status)}`);
   // (a phone's width: the line wraps, and the page does not scroll sideways for it)
   const [wide, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -134,8 +133,8 @@ async function saysSlower(name, page, status) {
     await page.screenshot({ path: path.join(shots, `${engine}-${name.replace(/[^a-z0-9]+/gi, "-").slice(0, 80)}.png`) });
   }
 }
-const saysNothing = (name, status) => expect(name, / · Pyodide [\d.]+$/.test(status) && !/updated|reload/i.test(status), `the status line says more than it did: ${JSON.stringify(status)}`);
-const wrote = (name, said) => {
+const saysNothing = (name: string, status: string) => expect(name, / · Pyodide [\d.]+$/.test(status) && !/updated|reload/i.test(status), `the status line says more than it did: ${JSON.stringify(status)}`);
+const wrote = (name: string, said: any) => {
   expect(name, said.error === undefined, `an error was shown: ${said.error}`);
   expect(name, said.text.startsWith("Once upon a time"), `the model wrote ${JSON.stringify(said.text.slice(0, 60))}`);
 };
@@ -143,7 +142,7 @@ const KERNELS = ["simdkernel", "simdkernel_relaxed", "simdkernel_plain", "simdke
   "simdkernel_plain64", "simdkernel_relaxed_plain64", "simdkernel_shared64", "simdkernel_relaxed_shared64"];
 // a model page whose files `fails` (names of _astro/) are answered `how` from the start; `head`: what a HEAD for a
 // file of the build is answered (404: the build is gone, as after a deployment; undefined: it is there)
-const goingOn = (fails, how, head, check, model) => async (context, name) => {
+const goingOn = (fails: string[], how: any, head: any, check: (name: string, page: any, said: any) => any, model?: string) => async (context: any, name: string) => {
   rule = (file, method) => (method === "HEAD" && built(file) ? head : family(...fails)(file) ? how : undefined);
   const page = await modelPage(context, model);
   await ready(page);
@@ -153,8 +152,8 @@ const goingOn = (fails, how, head, check, model) => async (context, name) => {
   expect(name, requests.some((line) => fails.some((one) => line.startsWith(`GET _astro/${one}.`) && line.endsWith(` -> ${how}`))), `none of ${fails} was asked for: the case saw nothing`);
   await check(name, page, said);
 };
-const isSentence = (name, said) => expect(name, said === UPDATED, `said ${JSON.stringify(said)}, and not the sentence alone`);
-const isNot = (name, said, pattern) => {
+const isSentence = (name: string, said: any) => expect(name, said === UPDATED, `said ${JSON.stringify(said)}, and not the sentence alone`);
+const isNot = (name: string, said: any, pattern?: RegExp) => {
   expect(name, typeof said === "string" && said !== "" && !said.includes("updated"), `said ${JSON.stringify(said)} of something that is no update`);
   if (pattern) expect(name, pattern.test(said ?? ""), `said ${JSON.stringify(said)}, not ${pattern}`);
 };
@@ -162,13 +161,13 @@ const isNot = (name, said, pattern) => {
 // Offline: the browser is told so, and the server ends every connection without an answer as well (Playwright's Firefox
 // goes on reaching localhost when it is told it is offline: its conversion "offline" simply succeeded, CI's run
 // 38123992979), which is what offline is to a page either way: no answer from anywhere
-async function offlineNow(context) {
+async function offlineNow(context: any) {
   rule = () => "drop";
   await context.setOffline(true);
 }
 
 // ---- the cases. after: the rule once the page is ready (the deployment, or the failure); from the start: `first`
-const converting = (after, check, { offline = false } = {}) => async (context, name) => {
+const converting = (after: any, check: (name: string, said: any) => any, { offline = false } = {}) => async (context: any, name: string) => {
   const page = await modelPage(context);
   await ready(page);
   rule = after;
@@ -177,7 +176,7 @@ const converting = (after, check, { offline = false } = {}) => async (context, n
   console.log(`  the page: ${JSON.stringify(said)}`);
   check(name, said);
 };
-const measuring = (which, after, check, { first, offline = false } = {}) => async (context, name) => {
+const measuring = (which: string, after: any, check: (name: string, said: any) => any, { first, offline = false }: { first?: any; offline?: boolean } = {}) => async (context: any, name: string) => {
   if (first) rule = first;
   const page = await benchmarkPage(context);
   if (after) rule = after;
@@ -186,36 +185,36 @@ const measuring = (which, after, check, { first, offline = false } = {}) => asyn
   console.log(`  the section: ${JSON.stringify({ status: said.status, state: said.state, shown: said.shown.slice(0, 160) })}`);
   check(name, said);
 };
-const sentenceOfConversion = (name, said) => {
+const sentenceOfConversion = (name: string, said: any) => {
   isSentence(name, said.error);
   expect(name, /^Could not load /.test(said.status), `the status line is ${JSON.stringify(said.status)}`);
 };
-const sentenceOfSection = (name, said) => {
+const sentenceOfSection = (name: string, said: any) => {
   isSentence(name, said.markdown);
   isSentence(name, said.shown.trim());
   expect(name, said.status === "error", `the section's status is ${said.status}`);
 };
-const CASES = {
+const CASES: Record<string, ((context: any, name: string) => Promise<void>) & { swiftShader?: boolean }> = {
   // ---- the model page: a first conversion after the site was deployed again
-  "model page, a conversion after everything of the build was replaced": converting((name) => (built(name) ? 404 : undefined), sentenceOfConversion),
-  "model page, a conversion where the converter's archive alone is gone": converting((name) => (family("converter")(name) ? 404 : undefined), sentenceOfConversion),
+  "model page, a conversion after everything of the build was replaced": converting((name: string) => (built(name) ? 404 : undefined), sentenceOfConversion),
+  "model page, a conversion where the converter's archive alone is gone": converting((name: string) => (family("converter")(name) ? 404 : undefined), sentenceOfConversion),
   "model page, a conversion where the module of what is kept is gone, and the worker that names it": converting(
-    (name) => (family("kept", "worker")(name) ? 404 : undefined), sentenceOfConversion),
+    (name: string) => (family("kept", "worker")(name) ? 404 : undefined), sentenceOfConversion),
   // ---- the same files failing otherwise: no update
-  "model page, a conversion whose archive is answered 500": converting((name) => (family("converter")(name) ? 500 : undefined),
-    (name, said) => isNot(name, said.error, /^Could not fetch converter\.zip: 500$/)),
-  "model page, a conversion whose archive drops the line": converting((name) => (family("converter")(name) ? "drop" : undefined),
-    (name, said) => isNot(name, said.error, /TypeError/)),
-  "model page, a conversion whose module of what is kept is answered 500 (the worker is there)": converting((name) => (family("kept")(name) ? 500 : undefined),
-    (name, said) => isNot(name, said.error, /TypeError/)),
+  "model page, a conversion whose archive is answered 500": converting((name: string) => (family("converter")(name) ? 500 : undefined),
+    (name: string, said: any) => isNot(name, said.error, /^Could not fetch converter\.zip: 500$/)),
+  "model page, a conversion whose archive drops the line": converting((name: string) => (family("converter")(name) ? "drop" : undefined),
+    (name: string, said: any) => isNot(name, said.error, /TypeError/)),
+  "model page, a conversion whose module of what is kept is answered 500 (the worker is there)": converting((name: string) => (family("kept")(name) ? 500 : undefined),
+    (name: string, said: any) => isNot(name, said.error, /TypeError/)),
   "model page, a conversion whose module of what is kept is gone alone (the worker that names it is there: no deployment does that)": converting(
-    (name) => (family("kept")(name) ? 404 : undefined), (name, said) => isNot(name, said.error, /TypeError/)),
-  "model page, a conversion whose module of what is kept drops the line, as does the worker": converting((name) => (family("kept", "worker")(name) ? "drop" : undefined),
-    (name, said) => isNot(name, said.error, /TypeError/)),
-  "model page, a conversion offline": converting(() => undefined, (name, said) => isNot(name, said.error), { offline: true }),
+    (name: string) => (family("kept")(name) ? 404 : undefined), (name: string, said: any) => isNot(name, said.error, /TypeError/)),
+  "model page, a conversion whose module of what is kept drops the line, as does the worker": converting((name: string) => (family("kept", "worker")(name) ? "drop" : undefined),
+    (name: string, said: any) => isNot(name, said.error, /TypeError/)),
+  "model page, a conversion offline": converting(() => undefined, (name: string, said: any) => isNot(name, said.error), { offline: true }),
   // ---- the worker itself (a page that came from a cache, after the deployment: its script is held, the worker is not)
   "model page, the worker gone and the page's script with it": async (context, name) => {
-    rule = (file, method) => (family("worker")(file) || (family("index.astro_astro_type_script_index_0_lang")(file) && method === "HEAD") ? 404 : undefined);
+    rule = (file: string, method: string) => (family("worker")(file) || (family("index.astro_astro_type_script_index_0_lang")(file) && method === "HEAD") ? 404 : undefined);
     const page = await modelPage(context);
     await acrossReload(() => page.waitForFunction(() => document.querySelector(".error .bubble"), null, { timeout: 60000 }));
     const said = await page.evaluate(lastError);
@@ -225,7 +224,7 @@ const CASES = {
   // T475: a model past 4 GB (here any, ?wide=on) on a page whose 64-bit kernels are gone is refused with the sentence,
   // not with "no 64-bit WebAssembly memory" (the page is old, not the browser)
   "model page, the 64-bit kernels gone, and a model on a 64-bit memory": async (context, name) => {
-    rule = (file, method) => (method === "HEAD" && built(file) ? 404 : family("simdkernel_plain64", "simdkernel_relaxed_plain64", "simdkernel_shared64", "simdkernel_relaxed_shared64")(file) ? 404 : undefined);
+    rule = (file: string, method: string) => (method === "HEAD" && built(file) ? 404 : family("simdkernel_plain64", "simdkernel_relaxed_plain64", "simdkernel_shared64", "simdkernel_relaxed_shared64")(file) ? 404 : undefined);
     const page = await modelPage(context, "stories260K&wide=on");
     await ready(page);
     const said = await page.evaluate(lastError);
@@ -234,7 +233,7 @@ const CASES = {
     isSentence(name, said);
   },
   "model page, the worker answered 500": async (context, name) => {
-    rule = (file) => (family("worker")(file) ? 500 : undefined);
+    rule = (file: string) => (family("worker")(file) ? 500 : undefined);
     const page = await modelPage(context);
     await acrossReload(() => page.waitForFunction(() => document.querySelector(".error .bubble"), null, { timeout: 60000 }));
     const said = await page.evaluate(lastError);
@@ -251,8 +250,8 @@ const CASES = {
     rule = () => undefined;
     await page.selectOption("#model", "tiny-lm");
     // (T583: the name has its maker before it since T523, "SB Intuitions tiny-lm 29M": not at the line's start)
-    await page.waitForFunction(() => /\btiny-lm .* · Pyodide /.test(document.getElementById("status-text").textContent) && document.getElementById("run")?.disabled === false, null, { timeout: 180000 });
-    await saysSlower(`${name} (the next model)`, page, await page.evaluate(() => document.getElementById("status-text").textContent));
+    await page.waitForFunction(() => /\btiny-lm .* · Pyodide /.test(document.getElementById("status-text")?.textContent ?? "") && (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false, null, { timeout: 180000 });
+    await saysSlower(`${name} (the next model)`, page, await page.evaluate(() => document.getElementById("status-text")?.textContent ?? ""));
   }),
   "model page, the kernels answered 500": goingOn(KERNELS, 500, 404, (name, page, said) => {
     expect(name, /NumPy/.test(said.status), `the status line does not say NumPy: ${said.status}`);
@@ -285,17 +284,17 @@ const CASES = {
   "model page, a software thread drops the line, as does every HEAD": goingOn(["helper"], "drop", "drop", (name, page, said) => saysNothing(name, said.status)),
   // (tiny-lm: int8, which forward.js puts on a GPU; where the browser's workers have no WebGPU nothing asks for the worker)
   ...Object.fromEntries([["gone from the start, with the worker that names it", 404, 404], ["answered 500 (the worker is there)", 500, undefined]].map(([what, how, head]) =>
-    [`model page, the GPU's worker ${what}`, async (context, name) => {
-      rule = (file, method) => (method === "HEAD" && built(file) ? head : family("gpu")(file) ? how : undefined);
+    [`model page, the GPU's worker ${what}`, async (context: any, name: string) => {
+      rule = (file: string, method: string) => (method === "HEAD" && built(file) ? head : family("gpu")(file) ? how : undefined);
       const page = await modelPage(context, "tiny-lm");
       await ready(page);
       if (!requests.some((line) => line.startsWith("GET _astro/gpu."))) {
-        console.log(`  SAW NOTHING: this browser's workers asked for no GPU's worker (${await page.evaluate(() => document.getElementById("status-text").textContent)})`);
+        console.log(`  SAW NOTHING: this browser's workers asked for no GPU's worker (${await page.evaluate(() => document.getElementById("status-text")?.textContent)})`);
         return;
       }
       // (forward.js hears the worker's error and says so; the word of the update comes after one HEAD)
-      await page.waitForFunction(() => /did not start/.test(document.getElementById("status-text").textContent), null, { timeout: 60000 });
-      if (how === 404) await page.waitForFunction((slower) => document.getElementById("status-text").textContent.endsWith(slower), SLOWER, { timeout: 30000 }).catch(() => {});
+      await page.waitForFunction(() => /did not start/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 60000 });
+      if (how === 404) await page.waitForFunction((slower: string) => (document.getElementById("status-text")?.textContent ?? "").endsWith(slower), SLOWER, { timeout: 30000 }).catch(() => {});
       const said = await answered(page);
       console.log(`  the page: ${JSON.stringify({ ...said, text: said.text.slice(0, 60) })}`);
       expect(name, said.error === undefined && said.text.length > 0, `an error was shown, or nothing written: ${said.error}`);
@@ -309,15 +308,15 @@ const CASES = {
   // loaded again on the CPU (the console's line is the same either way): it is ready well before the 60 s a worker that says nothing is waited for,
   // and answers; where the worker is gone the status line says the site was updated, where it failed otherwise not
   ...Object.fromEntries([["gone from the start, with the worker that names it", 404, 404], ["answered 500 (the worker is there)", 500, undefined]].map(([what, how, head]) =>
-    [`model page, a model on the GPU alone whose GPU's worker is ${what}`, Object.assign(async (context, name) => {
-      rule = (file, method) => (method === "HEAD" && built(file) ? head : family("gpu")(file) ? how : undefined);
-      const warnings = [];
-      context.on("console", (message) => { if (message.type() === "warning") warnings.push(message.text()); });
+    [`model page, a model on the GPU alone whose GPU's worker is ${what}`, Object.assign(async (context: any, name: string) => {
+      rule = (file: string, method: string) => (method === "HEAD" && built(file) ? head : family("gpu")(file) ? how : undefined);
+      const warnings: string[] = [];
+      context.on("console", (message: any) => { if (message.type() === "warning") warnings.push(message.text()); });
       const started = Date.now();
       const page = await modelPage(context, "tiny-lm&gpuTest=only");
       await ready(page);
       const took = Date.now() - started;
-      const status = await page.evaluate(() => document.getElementById("status-text").textContent);
+      const status = await page.evaluate(() => document.getElementById("status-text")?.textContent ?? "");
       console.log(`  ready in ${(took / 1000).toFixed(1)} s: ${status}`);
       if (!requests.some((line) => line.startsWith("GET _astro/gpu."))) {
         // (a Chromium was given SwiftShader: there the GPU's worker must be asked for)
@@ -332,7 +331,7 @@ const CASES = {
         `the model was not loaded again on the CPU after the GPU alone: ${JSON.stringify(warnings.filter((line) => /^gpu:/.test(line)))}`);
       expect(name, took < 60000, `ready in ${took} ms, not before the 60 s a silent GPU's worker is waited for`);
       // (the word of the update comes after one HEAD)
-      if (how === 404) await page.waitForFunction((slower) => document.getElementById("status-text").textContent.endsWith(slower), SLOWER, { timeout: 30000 }).catch(() => {});
+      if (how === 404) await page.waitForFunction((slower: string) => (document.getElementById("status-text")?.textContent ?? "").endsWith(slower), SLOWER, { timeout: 30000 }).catch(() => {});
       const said = await answered(page);
       console.log(`  the page: ${JSON.stringify({ ...said, text: said.text.slice(0, 60) })}`);
       expect(name, said.error === undefined && said.text.length > 0, `an error was shown, or nothing written: ${said.error}`);
@@ -350,42 +349,42 @@ const CASES = {
     expect(name, !requests.some((line) => line.startsWith("HEAD ")), `a HEAD was asked for on a visit where nothing failed: ${requests.filter((line) => line.startsWith("HEAD "))}`);
   },
   // ---- /benchmark/: a section's worker, and what the worker asks for
-  "benchmark, a section after everything of the build was replaced": measuring("device", (name) => (built(name) ? 404 : undefined), sentenceOfSection),
-  "benchmark, the model section after everything of the build was replaced": measuring("model", (name) => (built(name) ? 404 : undefined), sentenceOfSection),
-  "benchmark, the storage section after everything of the build was replaced": measuring("storage", (name) => (built(name) ? 404 : undefined), sentenceOfSection),
-  "benchmark, a section whose worker is answered 500": measuring("device", (name) => (family("benchmark-sections")(name) ? 500 : undefined),
-    (name, said) => isNot(name, said.markdown, /^the worker failed: /)),
-  "benchmark, a section whose worker drops the line": measuring("device", (name) => (family("benchmark-sections")(name) ? "drop" : undefined),
-    (name, said) => isNot(name, said.markdown, /^the worker failed: /)),
+  "benchmark, a section after everything of the build was replaced": measuring("device", (name: string) => (built(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, the model section after everything of the build was replaced": measuring("model", (name: string) => (built(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, the storage section after everything of the build was replaced": measuring("storage", (name: string) => (built(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, a section whose worker is answered 500": measuring("device", (name: string) => (family("benchmark-sections")(name) ? 500 : undefined),
+    (name: string, said: any) => isNot(name, said.markdown, /^the worker failed: /)),
+  "benchmark, a section whose worker drops the line": measuring("device", (name: string) => (family("benchmark-sections")(name) ? "drop" : undefined),
+    (name: string, said: any) => isNot(name, said.markdown, /^the worker failed: /)),
   "benchmark, a section whose worker is gone alone (the page's script that names it is there: no deployment does that)": measuring("device",
-    (name) => (family("benchmark-sections")(name) ? 404 : undefined), (name, said) => isNot(name, said.markdown, /^the worker failed: /)),
-  "benchmark, a section offline": measuring("device", undefined, (name, said) => isNot(name, said.markdown, /^the worker failed: /), { offline: true }),
+    (name: string) => (family("benchmark-sections")(name) ? 404 : undefined), (name: string, said: any) => isNot(name, said.markdown, /^the worker failed: /)),
+  "benchmark, a section offline": measuring("device", undefined, (name: string, said: any) => isNot(name, said.markdown, /^the worker failed: /), { offline: true }),
   "benchmark, a section whose worker came and whose engine's module is gone, with the worker's own file": measuring("device",
-    (name, method) => (family("forward")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
-  "benchmark, a section whose engine's module is answered 500": measuring("device", (name) => (family("forward")(name) ? 500 : undefined),
-    (name, said) => isNot(name, said.markdown, /TypeError/)),
-  "benchmark, a section whose kernels are gone": measuring("device", (name) => (family("simdkernel_plain", "simdkernel_relaxed_plain")(name) ? 404 : undefined), sentenceOfSection),
+    (name: string, method: string) => (family("forward")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
+  "benchmark, a section whose engine's module is answered 500": measuring("device", (name: string) => (family("forward")(name) ? 500 : undefined),
+    (name: string, said: any) => isNot(name, said.markdown, /TypeError/)),
+  "benchmark, a section whose kernels are gone": measuring("device", (name: string) => (family("simdkernel_plain", "simdkernel_relaxed_plain")(name) ? 404 : undefined), sentenceOfSection),
   // T475: the model section, whose worker goes on without its kernels (slower): its rounds would time that
-  "benchmark, the model section whose kernels are gone": measuring("model", (name) => (family("simdkernel", "simdkernel_relaxed", "simdkernel_plain", "simdkernel_relaxed_plain", "simdkernel_shared", "simdkernel_relaxed_shared")(name) ? 404 : undefined), sentenceOfSection),
-  "benchmark, the CPU section whose kernels are gone": measuring("cpu", (name) => (/^_astro\/simdkernel/.test(name) ? 404 : undefined), sentenceOfSection),
-  "benchmark, the CPU section whose ceilings' loops are gone": measuring("cpu", (name) => (/^_astro\/ceilings/.test(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, the model section whose kernels are gone": measuring("model", (name: string) => (family("simdkernel", "simdkernel_relaxed", "simdkernel_plain", "simdkernel_relaxed_plain", "simdkernel_shared", "simdkernel_relaxed_shared")(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, the CPU section whose kernels are gone": measuring("cpu", (name: string) => (/^_astro\/simdkernel/.test(name) ? 404 : undefined), sentenceOfSection),
+  "benchmark, the CPU section whose ceilings' loops are gone": measuring("cpu", (name: string) => (/^_astro\/ceilings/.test(name) ? 404 : undefined), sentenceOfSection),
   "benchmark, the CPU section whose software threads are gone, with the worker's own file": measuring("cpu",
-    (name, method) => (family("helper")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
+    (name: string, method: string) => (family("helper")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
   "benchmark, the CPU section whose reading threads are gone, with the worker's own file": measuring("cpu",
-    (name, method) => (family("benchmark-reader")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
+    (name: string, method: string) => (family("benchmark-reader")(name) || (family("benchmark-sections")(name) && method === "HEAD") ? 404 : undefined), sentenceOfSection),
   // (T440: a file that did not come is said so, in built()'s words: no "no WebAssembly SIMD in this browser" any more)
-  "benchmark, the CPU section whose kernels are answered 500": measuring("cpu", (name) => (/^_astro\/simdkernel/.test(name) ? 500 : undefined),
-    (name, said) => {
+  "benchmark, the CPU section whose kernels are answered 500": measuring("cpu", (name: string) => (/^_astro\/simdkernel/.test(name) ? 500 : undefined),
+    (name: string, said: any) => {
       expect(name, said.status !== "none" && /Could not fetch simdkernel\S*: 500/.test(said.markdown), `the section said ${JSON.stringify(said.markdown.slice(0, 120))}`);
     }),
-  "benchmark, the CPU section whose ceilings' loops are answered 500": measuring("cpu", (name) => (/^_astro\/ceilings/.test(name) ? 500 : undefined),
-    (name, said) => {
+  "benchmark, the CPU section whose ceilings' loops are answered 500": measuring("cpu", (name: string) => (/^_astro\/ceilings/.test(name) ? 500 : undefined),
+    (name: string, said: any) => {
       expect(name, /Could not fetch ceilings\S*: 500/.test(said.markdown), `the section said ${JSON.stringify(said.markdown.slice(0, 160))}`);
     }),
 };
 
 for (const [name, run] of Object.entries(CASES)) {
-  if (only.length && !only.some((word) => name.includes(word))) continue;
+  if (only.length && !only.some((word: string) => name.includes(word))) continue;
   console.log(`- ${name}`);
   const before = failures.length;
   // (T491: a Chromium with SwiftShader that does not launch fails the case, and the run goes on to its end)
@@ -394,22 +393,22 @@ for (const [name, run] of Object.entries(CASES)) {
     try {
       held = await swiftShader();
     } catch (error) {
-      failures.push(`${name}: the Chromium with SwiftShader did not launch: ${String(error.message ?? error).split("\n")[0]}`);
+      failures.push(`${name}: the Chromium with SwiftShader did not launch: ${String((error as Error).message ?? error).split("\n")[0]}`);
       console.log(`  FAILED ${failures.at(-1)}`);
       continue;
     }
   }
   const context = await held.newContext({ viewport: { width: 390, height: 844 } });
   // (T380.2, UPDATED_CONSOLE: the console's warnings beside each case: what a fallback says of the failure it took)
-  if (process.env.UPDATED_CONSOLE) context.on("console", (message) => { if (message.type() === "warning") console.log(`  console: ${message.text().slice(0, 300)}`); });
-  const lines = [];
-  context.on("console", (message) => lines.push(`[${message.type()}] ${message.text().slice(0, 300)}`));
+  if (process.env.UPDATED_CONSOLE) context.on("console", (message: any) => { if (message.type() === "warning") console.log(`  console: ${message.text().slice(0, 300)}`); });
+  const lines: string[] = [];
+  context.on("console", (message: any) => lines.push(`[${message.type()}] ${message.text().slice(0, 300)}`));
   rule = () => undefined;
   requests.length = 0;
   try {
     await Promise.race([run(context, name), new Promise((_, reject) => setTimeout(() => reject(new Error("the case took more than 5 minutes")), 300000))]);
   } catch (error) {
-    failures.push(`${name}: ${String(error.message ?? error).split("\n")[0]}`);
+    failures.push(`${name}: ${String((error as Error).message ?? error).split("\n")[0]}`);
   }
   if (failures.length > before) {
     console.log(failures.slice(before).map((line) => `  FAILED ${line}`).join("\n"));

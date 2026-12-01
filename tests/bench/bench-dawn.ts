@@ -19,13 +19,13 @@ if (!webgpu) {
 }
 const { create, globals } = await import(pathToFileURL(path.resolve(webgpu, "index.js")).href);
 Object.assign(globalThis, globals);
-globalThis.self = globalThis;
+(globalThis as any).self = globalThis;
 globalThis.onmessage = null;
 // (T225's review: GPU_ROUNDING=toward-zero|away|everything gives the device's shaders another rounding of a float32 to a
 // float16 than lavapipe's own, the nearest: tests/rounding.ts, tests/rounding-check.ts)
 const { roundedGpu } = await import("../rounding.ts");
 Object.defineProperty(globalThis, "navigator", { value: { gpu: roundedGpu(create([]), process.env.GPU_ROUNDING) }, configurable: true });
-let answer;
+let answer: ((message: any) => void) | undefined;
 globalThis.postMessage = (message) => {
   if (message.lost) console.log("LOST", message.lost);
   // (the worker's progress: alive, lost and stage are no answer)
@@ -38,9 +38,10 @@ await import(pathToFileURL(window_).href);
 const began = performance.now();
 const reply = await new Promise((resolve) => {
   answer = resolve;
-  globalThis.onmessage({ data: { step, counts: counts.split(",").map(Number) } });
+  (globalThis as any).onmessage!({ data: { step, counts: counts.split(",").map(Number) } });
 });
-const result = reply.result ?? { error: reply.error };
-const shown = keys && !result.error ? Object.fromEntries(keys.split(",").map((key) => [key, result[key]])) : result;
+const replyObj = reply as any;
+const result = replyObj.result ?? { error: replyObj.error };
+const shown = keys && !result.error ? Object.fromEntries(keys.split(",").map((key: string) => [key, result[key]])) : result;
 console.log("RESULT", ((performance.now() - began) / 1000).toFixed(1), JSON.stringify(shown));
 process.exit(0);

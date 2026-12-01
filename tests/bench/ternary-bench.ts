@@ -37,8 +37,9 @@ const GO = 0, DONE = 1, NEXT = 2;
 
 // Every form: its module, the bytes a group of 128 weights takes (values, scales, corrections), which activations it
 // reads, and the call on rows r0..r1 of the copy at w (its values, then its scales, then its corrections)
-const g128 = (c) => (c[ROWS] * c[N]) / 128;
-const FORMS = {
+const g128 = (c: any) => (c[ROWS] * c[N]) / 128;
+type FormDef = { module: string; bytes: number[]; activations: string; run: (k: any, c: any, w: any, r0: any, r1: any) => void };
+const FORMS: Record<string, FormDef> = {
   // (T533: kernels/'s scales are float16s, 2 bytes a group; t2c below is the float32 form they were)
   t2r: { module: "tree", bytes: [32, 2, 0], activations: "interleaved",
     run: (k, c, w, r0, r1) => k.mul_mat_vec_t2(c[OUT], c[XQ], c[XS], w, w + g128(c) * 32, c[N], r0, r1, 3) },
@@ -81,8 +82,9 @@ const signs = process.argv.includes("--signs"), BINARY = ["b1r", "b1"];
 // A prompt's tokens (T108) through the same matrix: the token's kernel for every token, the rows in blocks that stay in
 // the first cache (jobs.js's way for a kernel without a tile), the ternary tile (matmul_t2r_tile), and int8's (T159) on
 // the same weights widened. of: whose copies of the weights it reads
-const blockOf = (n) => Math.max(1, Math.floor(16384 / (n / 4)));
-const PROMPTS = {
+const blockOf = (n: number) => Math.max(1, Math.floor(16384 / (n / 4)));
+type PromptDef = { module: string; of: string; activations: string; run: (k: any, c: any, w: any, r0: any, r1: any) => void };
+const PROMPTS: Record<string, PromptDef> = {
   "t2r, token by token": { module: "tree", of: "t2r", activations: "interleaved", run: (k, c, w, r0, r1) => {
     for (let r = r0, step = blockOf(c[N]); r < r1; r += step) {
       for (let t = 0; t < c[COUNT]; t++) {
@@ -104,18 +106,18 @@ const PROMPTS = {
     run: (k, c, w, r0, r1) => k.mul_mat_b1(c[OUT], c[XQ], c[XS], w, w + g128(c) * 16, c[N], r0, r1, c[COUNT], c[OUT_FRAME], c[FRAME], 2) },
 };
 const PROMPTED = Object.keys(PROMPTS).filter((name) => signs || name !== "b1r tile");
-const NAMES = Object.keys(FORMS), ALL = { ...FORMS, ...PROMPTS }, EVERY = Object.keys(ALL);
+const NAMES = Object.keys(FORMS), ALL: Record<string, FormDef | PromptDef> = { ...FORMS, ...PROMPTS }, EVERY = Object.keys(ALL);
 const modules = { forms: "forms.wasm", tree: "relaxed.wasm", plain: "plain.wasm" };
-const instances = (memory) => Object.fromEntries(Object.entries(modules).map(([name, file]) =>
+const instances = (memory: WebAssembly.Memory): Record<string, any> => Object.fromEntries(Object.entries(modules).map(([name, file]) =>
   [name, new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(work + file)), { env: { memory } }).exports]));
 // forward/threads.js's phase(): chunks of a quarter of a thread's share (T93), taken in turn; one thread the whole matrix
 // (a prompt's chunks in fours of rows, as phase() cuts them for the tiles)
-const chunkOf = (rows, threads, quad = 1) => (threads === 1 ? rows : quad * Math.ceil(rows / (threads * 4 * quad)));
-function runCalls(kernels, sync, c, index) {
+const chunkOf = (rows: number, threads: number, quad = 1) => (threads === 1 ? rows : quad * Math.ceil(rows / (threads * 4 * quad)));
+function runCalls(kernels: Record<string, any>, sync: Int32Array, c: Float64Array, index: number) {
   const form = ALL[EVERY[c[FORM]]], k = kernels[form.module];
   const threads = c[THREADS], rows = c[ROWS], calls = c[CALLS];
   const size = chunkOf(rows, threads, c[COUNT] > 1 ? 4 : 1), chunks = Math.ceil(rows / size);
-  const weights = (call) => c[FIRST] + ((c[START] + call) % c[COPIES]) * c[STRIDE];
+  const weights = (call: number) => c[FIRST] + ((c[START] + call) % c[COPIES]) * c[STRIDE];
   if (threads === 1) {
     if (index === 0) for (let call = 0; call < calls; call++) form.run(k, c, weights(call), 0, rows);
     return;
@@ -143,14 +145,14 @@ if (!isMainThread) {
 }
 
 const args = process.argv.slice(2);
-const text = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+const text = (name: string, value: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : String(value));
 const rounds = Number(text("--rounds", 2)), turns = Number(text("--turns", 5)), megabytes = Number(text("--megabytes", 256));
-const shapes = text("--shapes", "2048x2048,6144x2048,2048x6144,5120x5120,17408x5120,5120x17408").split(",").map((shape) => shape.split("x").map(Number));
+const shapes = text("--shapes", "2048x2048,6144x2048,2048x6144,5120x5120,17408x5120,5120x17408").split(",").map((shape: string) => shape.split("x").map(Number));
 const timed = text("--forms", NAMES.filter((form) => signs || !BINARY.includes(form)).join(",")).split(",");
-if (!signs && timed.some((form) => BINARY.includes(form))) throw new Error("b1r and b1 take binary weights: --signs");
+if (!signs && timed.some((form: string) => BINARY.includes(form))) throw new Error("b1r and b1 take binary weights: --signs");
 const prompts = !args.includes("--no-prompt");
 // the forms whose copies are made: those timed, and those the prompts read
-const needed = NAMES.filter((form) => timed.includes(form) || (prompts && PROMPTED.some((name) => PROMPTS[name].of === form)));
+const needed = NAMES.filter((form: string) => timed.includes(form) || (prompts && PROMPTED.some((name) => PROMPTS[name].of === form)));
 fs.mkdirSync(work, { recursive: true });
 const asc = ["asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1",
   "--sharedMemory", "--maximumMemory", "65536"];
@@ -162,16 +164,16 @@ const cpu = () => {
   const model = os.cpus()[0]?.model;
   if (model && model !== "unknown") return model;
   const part = (fs.existsSync("/proc/cpuinfo") ? fs.readFileSync("/proc/cpuinfo", "utf8") : "").match(/CPU part\s*:\s*(0x[0-9a-f]+)/)?.[1];
-  return part ? `arm64 ${{ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" }[part] ?? part}` : "unknown";
+  return part ? `arm64 ${({ "0xd0c": "Neoverse-N1", "0xd49": "Neoverse-N2", "0xd40": "Neoverse-V1", "0xd4f": "Neoverse-V2" } as Record<string, string>)[part] ?? part}` : "unknown";
 };
 console.log(`ternary-bench: ${cpu()}, ${os.cpus().length} logical cores, matrices read from ${megabytes} MB of copies a form`);
 
-const PAGE = 65536, align = (bytes, to = 4096) => Math.ceil(bytes / to) * to;
-const largest = Math.max(...shapes.map(([rows, n]) => rows * n));
-const bytesOf = (form, rows, n) => align(((rows * n) / 128) * FORMS[form].bytes.reduce((a, b) => a + b) + 64);
+const PAGE = 65536, align = (bytes: number, to = 4096) => Math.ceil(bytes / to) * to;
+const largest = Math.max(...shapes.map(([rows, n]: number[]) => rows * n));
+const bytesOf = (form: string, rows: number, n: number) => align(((rows * n) / 128) * FORMS[form].bytes.reduce((a, b) => a + b) + 64);
 // the small arrays (the activations of each kind, the outputs), then every form's copies
-const small = align(PAGE + 64 * Math.max(...shapes.map(([rows, n]) => 2 * n + rows * 4)), PAGE);
-const region = (form) => Math.max(megabytes * 2 ** 20, 2 * bytesOf(form, 1, largest));
+const small = align(PAGE + 64 * Math.max(...shapes.map(([rows, n]: number[]) => 2 * n + rows * 4)), PAGE);
+const region = (form: string) => Math.max(megabytes * 2 ** 20, 2 * bytesOf(form, 1, largest));
 const total = small + needed.reduce((sum, form) => sum + align(region(form), PAGE), 0);
 if (total > 65536 * PAGE) throw new Error(`${(total / 2 ** 30).toFixed(1)} GiB of copies do not fit a 32-bit memory: fewer --megabytes`);
 const memory = new WebAssembly.Memory({ initial: Math.ceil(total / PAGE), maximum: 65536, shared: true });
@@ -187,12 +189,12 @@ function go() {
   Atomics.notify(sync, GO);
   for (let done = Atomics.load(sync, DONE); done < workers.length; done = Atomics.load(sync, DONE)) Atomics.wait(sync, DONE, done, 1000);
 }
-const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const U = new Uint8Array(memory.buffer), I = new Int8Array(memory.buffer), F = new Float32Array(memory.buffer), N32 = new Int32Array(memory.buffer);
-const firsts = {};
+const firsts: Record<string, number> = {};
 needed.reduce((at, form) => { firsts[form] = at; return at + align(region(form), PAGE); }, small);
 
-const table = [], promptTable = [];
+const table: any[] = [], promptTable: any[] = [];
 for (const [rows, n] of shapes) {
   if (n % 128) throw new Error(`rows of ${n} are not whole groups of 128`);
   const groups = (rows * n) / 128, ng = n / 32;
@@ -204,14 +206,14 @@ for (const [rows, n] of shapes) {
   // float16 numbers (T533: the forms that keep them so read the same scales)
   for (let g = 0; g < groups; g++) d[g] = Math.f16round(0.005 + (next() % 4096) / 163840);
   // ---- each form's copy of the weights
-  const writers = {
-    t2c(at) {
+  const writers: Record<string, (at: number) => void> = {
+    t2c(at: number) {
       const scales = at + groups * 32;
       U.fill(0, at, scales);
       for (let j = 0; j < tw.length; j++) U[at + (j >> 2)] |= (tw[j] + 1) << (2 * (j & 3));
       F.set(d, scales / 4);
     },
-    c(at) {
+    c(at: number) {
       const scales = at + groups * 32, corrections = scales + groups * 4;
       U.fill(0, at, scales);
       // a block of 64 in 16 bytes: byte c holds weights c, c + 16, c + 32, c + 48
@@ -223,11 +225,11 @@ for (const [rows, n] of shapes) {
         N32[corrections / 4 + g] = -64 * sum;
       }
     },
-    a(at) {
+    a(at: number) {
       const scales = at + groups * 28;
-      const byte = (digits) => Math.ceil((digits.reduce((v, digit) => v * 3 + digit, 0) * 256) / 243);
+      const byte = (digits: number[]) => Math.ceil((digits.reduce((v, digit) => v * 3 + digit, 0) * 256) / 243);
       for (let g = 0; g < groups; g++) {
-        const w = (j) => tw[g * 128 + j] + 1, block = at + g * 28;
+        const w = (j: number) => tw[g * 128 + j] + 1, block = at + g * 28;
         for (let m = 0; m < 16; m++) U[block + m] = byte([0, 1, 2, 3, 4].map((digit) => w(16 * digit + m)));
         for (let m = 0; m < 8; m++) U[block + 16 + m] = byte([0, 1, 2, 3, 4].map((digit) => w(80 + 8 * digit + m)));
         for (let m = 0; m < 2; m++) U[block + 24 + m] = byte([0, 1, 2, 3].map((digit) => w(120 + 2 * digit + m)).concat(0));
@@ -235,24 +237,24 @@ for (const [rows, n] of shapes) {
       }
       F.set(d, scales / 4);
     },
-    h2r(at) {
+    h2r(at: number) {
       const scales = at + groups * 32;
       U.fill(0, at, scales);
       for (let j = 0; j < tw.length; j++) U[at + (j >> 2)] |= (tw[j] + 1) << (2 * (j & 3));
       new Float16Array(memory.buffer, scales, groups).set(d);
     },
-    p2r(at) {  // PQ2_0's blocks: the float16 scale, then 32 bytes of codes
+    p2r(at: number) {  // PQ2_0's blocks: the float16 scale, then 32 bytes of codes
       U.fill(0, at, at + groups * 34);
       for (let j = 0; j < tw.length; j++) U[at + (j >> 7) * 34 + 2 + ((j & 127) >> 2)] |= (tw[j] + 1) << (2 * (j & 3));
       for (let g = 0; g < groups; g++) new Float16Array(memory.buffer, at + g * 34, 1)[0] = d[g];
     },
-    b1r(at) {  // T634: weight 64 h + 4 c + p of a group at bit 4 h + p of its byte c, set for +1
+    b1r(at: number) {  // T634: weight 64 h + 4 c + p of a group at bit 4 h + p of its byte c, set for +1
       const scales = at + groups * 16;
       U.fill(0, at, scales);
       for (let j = 0; j < tw.length; j++) if (tw[j] > 0) U[at + (j >> 7) * 16 + ((j >> 2) & 15)] |= 1 << ((((j >> 6) & 1) << 2) | (j & 3));
       new Float16Array(memory.buffer, scales, groups).set(d);
     },
-    q8r(at) {  // T235's int8: -127, 0, 127 and float32(d / 127) a group of 32
+    q8r(at: number) {  // T235's int8: -127, 0, 127 and float32(d / 127) a group of 32
       const scales = at + groups * 128, corrections = scales + groups * 16;
       for (let j = 0; j < tw.length; j++) I[at + j] = 127 * tw[j];
       for (let g = 0; g < groups * 4; g++) {
@@ -267,7 +269,7 @@ for (const [rows, n] of shapes) {
   writers.t2r = writers.t2 = writers.h2 = writers.h4r = writers.h2r;
   writers.q8 = writers.q8r;
   writers.b1 = writers.b1r;
-  const copies = {};
+  const copies: Record<string, number> = {};
   for (const form of needed) {
     const stride = bytesOf(form, rows, n), first = firsts[form];
     writers[form](first);
@@ -277,7 +279,7 @@ for (const [rows, n] of shapes) {
   // ---- the activations: one vector, quantized as each kind of kernel takes it, in groups of 32
   const x = new Float32Array(n);
   for (let j = 0; j < n; j++) x[j] = ((next() % 2001) - 1000) / 250 * (1 + (next() % 7 === 0 ? 3 : 0));
-  const quantized = (most, bias) => {
+  const quantized = (most: number, bias: number) => {
     const q = new Int32Array(n), scales = new Float32Array(ng);
     for (let g = 0; g < ng; g++) {
       let top = 0;
@@ -288,11 +290,11 @@ for (const [rows, n] of shapes) {
     return { q, scales, bias };
   };
   const eight = quantized(127, 0), seven = quantized(63, 64);
-  const sums = (q) => Array.from({ length: ng }, (_, g) => -q.slice(g * 32, g * 32 + 32).reduce((a, b) => a + b, 0));
+  const sums = (q: Int32Array) => Array.from({ length: ng }, (_, g) => -q.slice(g * 32, g * 32 + 32).reduce((a, b) => a + b, 0));
   let top = PAGE;
-  const take = (bytes) => { const at = top; top = align(at + bytes, 64); return at; };
-  const places = {};
-  const put = (kind, bytes, scales, more = []) => {
+  const take = (bytes: number) => { const at = top; top = align(at + bytes, 64); return at; };
+  const places: Record<string, { xq: number; xs: number }> = {};
+  const put = (kind: string, bytes: Int32Array | Int8Array, scales: Float32Array, more: number[] = []) => {
     const xq = take(bytes.length), xs = take((scales.length + more.length) * 4);
     I.set(bytes, xq);
     F.set(scales, xs / 4);
@@ -306,7 +308,7 @@ for (const [rows, n] of shapes) {
   // PTQ1_0's order: 160 bytes a block of 128 (tests/kernels/ternary-forms.ts)
   const base3 = new Int8Array((n / 128) * 160);
   for (let b = 0; b < n / 128; b++) {
-    const q = (j) => eight.q[b * 128 + j];
+    const q = (j: number) => eight.q[b * 128 + j];
     for (let j = 0; j < 80; j++) base3[b * 160 + j] = q(j);
     for (let digit = 0; digit < 5; digit++) {
       for (let m = 0; m < 8; m++) base3[b * 160 + 80 + 16 * digit + m] = q(80 + 8 * digit + m);
@@ -325,7 +327,7 @@ for (const [rows, n] of shapes) {
   const outs = [take(rows * 4), take(rows * 4), take(rows * 4)];
   if (top > small) throw new Error("the small arrays do not fit their place");
   // ---- the float64 sums of each kind's integers and scales
-  const reference = (kind, weightScale, weight) => {
+  const reference = (kind: { q: Int32Array; scales: Float32Array; bias: number }, weightScale: (s: number) => number, weight: number) => {
     const { q, scales, bias } = kind, out = new Float64Array(rows);
     for (let i = 0; i < rows; i++) {
       let sum = 0;
@@ -338,15 +340,15 @@ for (const [rows, n] of shapes) {
     }
     return out;
   };
-  const whole = (scale) => scale, over127 = (scale) => Math.fround(scale / 127);
-  const references = { t2r: reference(eight, whole, 1), c: reference(seven, whole, 1), q8r: reference(seven, over127, 127), q8: reference(eight, over127, 127) };
+  const whole = (scale: number) => scale, over127 = (scale: number) => Math.fround(scale / 127);
+  const references: Record<string, Float64Array> = { t2r: reference(eight, whole, 1), c: reference(seven, whole, 1), q8r: reference(seven, over127, 127), q8: reference(eight, over127, 127) };
   references.t2 = references.bc = references.bs = references.bx = references.a = references.t2r;
   references.t2c = references.t2p = references.h2r = references.h4r = references.p2r = references.h2 = references.t2r;
   references.b1r = references.b1 = references.t2r;
   Object.assign(c, { [N]: n, [ROWS]: rows });
-  const set = (form) => Object.assign(c, { [FORM]: NAMES.indexOf(form), [FIRST]: firsts[form], [STRIDE]: bytesOf(form, rows, n),
+  const set = (form: string) => Object.assign(c, { [FORM]: NAMES.indexOf(form), [FIRST]: firsts[form], [STRIDE]: bytesOf(form, rows, n),
     [COPIES]: copies[form], [XQ]: places[FORMS[form].activations].xq, [XS]: places[FORMS[form].activations].xs, [COUNT]: 1 });
-  const errors = {}, ownOf = {}, SAME_AS_T2R = ["t2", "t2c", "t2p", "h2r", "h4r", "p2r", "h2", "b1r", "b1"];
+  const errors: Record<string, number> = {}, ownOf: Record<string, Float32Array> = {}, SAME_AS_T2R = ["t2", "t2c", "t2p", "h2r", "h4r", "p2r", "h2", "b1r", "b1"];
   for (const form of timed) {
     set(form);
     for (const [slot, threads] of [[0, 1], [1, 4]]) {
@@ -375,8 +377,8 @@ for (const [rows, n] of shapes) {
     c[OUT] = outs[2];
     const calls = Math.max(megabytes ? 2 : 1, Math.round((threads === 1 ? 3e8 : 9e8) / (rows * n)));
     c[CALLS] = calls;
-    const starts = Object.fromEntries(timed.map((form) => [form, 0]));
-    const time = (form) => {
+    const starts = Object.fromEntries(timed.map((form: string) => [form, 0]));
+    const time = (form: string) => {
       set(form);
       c[START] = starts[form];
       starts[form] = (starts[form] + calls) % copies[form];
@@ -385,13 +387,13 @@ for (const [rows, n] of shapes) {
       return (performance.now() - t0) / calls;
     };
     for (const form of timed) time(form);
-    const speeds = Object.fromEntries(timed.map((form) => [form, []]));
+    const speeds: Record<string, number[]> = Object.fromEntries(timed.map((form: string) => [form, []]));
     for (let r = 0; r < rounds; r++) {
-      const ms = Object.fromEntries(timed.map((form) => [form, []]));
+      const ms: Record<string, number[]> = Object.fromEntries(timed.map((form: string) => [form, []]));
       for (let t = 0; t < turns; t++) for (const form of timed) ms[form].push(time(form));
       for (const form of timed) speeds[form].push((rows * n) / median(ms[form]) / 1e6);
     }
-    const cells = timed.map((form) => {
+    const cells = timed.map((form: string) => {
       const g = median(speeds[form]), bytes = FORMS[form].bytes.reduce((a, b) => a + b) / 128;
       table.push({ rows, n, threads, form, g, low: Math.min(...speeds[form]), high: Math.max(...speeds[form]) });
       return `${form} ${g.toFixed(1)} (${(g * bytes).toFixed(1)} GB/s)`;
@@ -403,8 +405,8 @@ for (const [rows, n] of shapes) {
   // by a group a token
   {
     const count = 16, frame = align(n + ng * 8, 64), outFrame = align(rows * 4, 64);
-    const frames = {};
-    for (const [kind, { q, scales }] of [["interleaved", eight], ["seven", seven]]) {
+    const frames: Record<string, number> = {};
+    for (const [kind, { q, scales }] of [["interleaved", eight], ["seven", seven]] as [string, typeof eight][]) {
       frames[kind] = take(count * frame);
       for (let t = 0; t < count; t++) {
         const at = frames[kind] + t * frame;
@@ -415,7 +417,7 @@ for (const [rows, n] of shapes) {
     }
     const tokenOuts = [take(count * outFrame), take(count * outFrame)];
     if (top > small) throw new Error("the small arrays do not fit their place");
-    const setPrompt = (name) => {
+    const setPrompt = (name: string) => {
       const { of, activations } = PROMPTS[name];
       Object.assign(c, { [FORM]: EVERY.indexOf(name), [FIRST]: firsts[of], [STRIDE]: bytesOf(of, rows, n), [COPIES]: copies[of],
         [XQ]: frames[activations], [XS]: frames[activations] + n, [COUNT]: count, [FRAME]: frame, [OUT_FRAME]: outFrame });
@@ -435,8 +437,8 @@ for (const [rows, n] of shapes) {
     for (const threads of [1, 4]) {
       c[THREADS] = threads;
       const calls = Math.max(2, Math.round((threads === 1 ? 6e8 : 18e8) / (rows * n * count)));
-      const starts = {};
-      const time = (name) => {
+      const starts: Record<string, number> = {};
+      const time = (name: string) => {
         setPrompt(name);
         Object.assign(c, { [CALLS]: calls, [OUT]: tokenOuts[0], [START]: starts[name] ?? 0 });
         starts[name] = ((starts[name] ?? 0) + calls) % c[COPIES];
@@ -445,9 +447,9 @@ for (const [rows, n] of shapes) {
         return (performance.now() - t0) / calls;
       };
       for (const name of PROMPTED) time(name);
-      const speeds = Object.fromEntries(PROMPTED.map((name) => [name, []]));
+      const speeds: Record<string, number[]> = Object.fromEntries(PROMPTED.map((name) => [name, []]));
       for (let r = 0; r < rounds; r++) {
-        const ms = Object.fromEntries(PROMPTED.map((name) => [name, []]));
+        const ms: Record<string, number[]> = Object.fromEntries(PROMPTED.map((name) => [name, []]));
         for (let t = 0; t < turns; t++) for (const name of PROMPTED) ms[name].push(time(name));
         for (const name of PROMPTED) speeds[name].push((rows * n * count) / median(ms[name]) / 1e6);
       }
@@ -460,18 +462,18 @@ for (const [rows, n] of shapes) {
   }
 }
 // ---- every form against the int8 kernel that runs a ternary model today (q8r), the geometric mean over the shapes
-const geo = (list) => Math.exp(list.reduce((a, b) => a + Math.log(b), 0) / list.length);
+const geo = (list: number[]) => Math.exp(list.reduce((a, b) => a + Math.log(b), 0) / list.length);
 for (const threads of [1, 4]) {
-  const of = (form) => table.filter((row) => row.threads === threads && row.form === form);
+  const of = (form: string) => table.filter((row) => row.threads === threads && row.form === form);
   const base = of(timed.includes("q8r") ? "q8r" : timed[0]);
-  for (const width of [...new Set(shapes.map(([, n]) => n))].concat("all")) {
-    const pick = (list) => list.filter((row) => width === "all" || row.n === width);
-    const line = timed.map((form) => `${form} ${geo(pick(of(form)).map((row) => row.g)).toFixed(1)} (${geo(pick(of(form)).map((row, i) => row.g / pick(base)[i].g)).toFixed(2)}x)`);
+  for (const width of [...new Set<number | string>(shapes.map(([, n]: number[]) => n))].concat("all")) {
+    const pick = (list: any[]) => list.filter((row) => width === "all" || row.n === width);
+    const line = timed.map((form: string) => `${form} ${geo(pick(of(form)).map((row: any) => row.g)).toFixed(1)} (${geo(pick(of(form)).map((row: any, i: number) => row.g / pick(base)[i].g)).toFixed(2)}x)`);
     console.log(`ternary-bench: ${threads} thread${threads > 1 ? "s" : ""}, rows of ${width}, G weights/s (against ${base[0].form}): ${line.join(" | ")}`);
   }
 }
 for (const threads of prompts ? [1, 4] : []) {
-  const of = (name) => promptTable.filter((row) => row.threads === threads && row.name === name).map((row) => row.g);
+  const of = (name: string) => promptTable.filter((row) => row.threads === threads && row.name === name).map((row) => row.g);
   const base = of("t2r, token by token");
   console.log(`ternary-bench: a prompt of 16 tokens, ${threads} thread${threads > 1 ? "s" : ""}, all the shapes, G weights/s (against the token's kernel): ` +
     PROMPTED.map((name) => `${name} ${geo(of(name)).toFixed(1)} (${geo(of(name).map((g, i) => g / base[i])).toFixed(2)}x)`).join(" | "));

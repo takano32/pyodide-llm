@@ -39,11 +39,11 @@ const spec = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 if (!MODELS.some((entry) => entry.id === spec.model)) throw new Error(`no model ${spec.model} in src/models.ts`);
 const started = Date.now();
 const elapsed = () => ((Date.now() - started) / 1000).toFixed(0);
-const say = (line) => console.log(`wllama-in-browser: ${spec.model}: ${elapsed()}s ${line}`);
+const say = (line: string) => console.log(`wllama-in-browser: ${spec.model}: ${elapsed()}s ${line}`);
 setTimeout(() => {
   console.error(`FAILED\n- timed out after ${spec.timeout}s`);
   leave(2);
-}, (spec.timeout ?? 3600) * 1000).unref();
+}, (spec.timeout ?? 3600) * 1000);
 
 // wllama's page: the package's files, and this harness (window.load, window.ask) at its root
 const HARNESS = `<!doctype html><meta charset="utf-8"><title>wllama</title><script type="module">
@@ -78,12 +78,12 @@ const root = path.resolve(spec.wllama);
 // 127.0.0.1, which is not the site's localhost: an origin of its own, and a secure context as localhost is)
 const wllamaUrl = "http://127.0.0.1:9/";
 const HEADERS = { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp", "Cross-Origin-Resource-Policy": "same-origin" };
-const answerWllama = (route) => {
+const answerWllama = (route: any) => {
   const name = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, "");
   if (!name) return route.fulfill({ status: 200, headers: { ...HEADERS, "Content-Type": TYPES[".html"] }, body: HARNESS });
   const file = path.resolve(root, name);
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({ status: 404 });
-  return route.fulfill({ status: 200, headers: { ...HEADERS, "Content-Type": TYPES[path.extname(file)] ?? "application/octet-stream" }, path: file });
+  return route.fulfill({ status: 200, headers: { ...HEADERS, "Content-Type": (TYPES as Record<string, string>)[path.extname(file)] ?? "application/octet-stream" }, path: file });
 };
 const site = await serving();
 
@@ -94,16 +94,16 @@ const cpu = os.cpus()[0]?.model ?? null;
 const hint = await (await context.newPage()).evaluate(() => navigator.hardwareConcurrency);
 const threads = spec.threads || Math.max(1, Math.floor(hint / 2));
 say(`Chromium ${browserVersion}, ${cpu}, ${hint} logical cores, ${threads} threads each, wllama ${spec.version}`);
-const record = (entry) => {
+const record = (entry: Record<string, any>) => {
   fs.mkdirSync(path.dirname(spec.results), { recursive: true });
   fs.appendFileSync(spec.results, JSON.stringify({ model: spec.model, os: `${os.platform()} ${os.arch()}`, cpu, cores: hint, threads,
     browserVersion, wllama: spec.version, tokensAsked: spec.tokens, query: spec.query ?? "", ...entry }) + "\n");
 };
-const failures = [];
-const watched = (page, side) => {
-  page.on("pageerror", (error) => failures.push(`${side}: ${error}`));
-  page.on("console", (message) => { if (message.type() === "error") failures.push(`${side}: ${message.text()}`); });
-  page.on("dialog", (dialog) => dialog.accept());  // (the page asks before it fetches more than 500 MB)
+const failures: string[] = [];
+const watched = (page: any, side: string) => {
+  page.on("pageerror", (error: Error) => failures.push(`${side}: ${error}`));
+  page.on("console", (message: any) => { if (message.type() === "error") failures.push(`${side}: ${message.text()}`); });
+  page.on("dialog", (dialog: any) => dialog.accept());  // (the page asks before it fetches more than 500 MB)
 };
 
 // --- this page
@@ -112,24 +112,24 @@ watched(ours, "page");
 const query = new URLSearchParams({ model: spec.model, threads: String(threads), temperature: "0", repetition_penalty: "1", presence_penalty: "0", topp: "1",
   ...Object.fromEntries(new URLSearchParams(spec.query ?? "")) });
 // (the first visit reloads once under coi.js: a wait the reload breaks starts again)
-const acrossReload = async (wait) => {
+const acrossReload = async <T>(wait: () => Promise<T>): Promise<T> => {
   for (;;) {
     try {
       return await wait();
     } catch (error) {
-      if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+      if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
     }
   }
 };
-const idle = () => acrossReload(() => ours.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 0 }));
+const idle = () => acrossReload(() => ours.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 0 }));
 const ready = async () => (await acrossReload(() => ours.evaluate(() => {
   const error = document.querySelector(".error .bubble")?.textContent;
-  return { error, ready: window.__ready ?? null, status: document.getElementById("status-text")?.textContent ?? "" };
+  return { error, ready: (window as any).__ready ?? null, status: document.getElementById("status-text")?.textContent ?? "" };
 })));
 let begun = Date.now();
 await ours.goto(`${site.url}?${query}`);
 await idle();
-let said = await ready();
+let said: any = await ready();
 if (said.error) throw new Error(`the page: ${said.error}`);
 record({ side: "page", what: "load", fetched: true, seconds: (Date.now() - begun) / 1000, parts: said.ready?.seconds ?? null, status: said.status });
 say(`page ready with the fetch in ${((Date.now() - begun) / 1000).toFixed(1)}s: ${said.status}`);
@@ -142,16 +142,16 @@ record({ side: "page", what: "load", fetched: false, seconds: (Date.now() - begu
 say(`page ready again in ${((Date.now() - begun) / 1000).toFixed(1)}s (kept: ${Boolean(said.ready?.fromCache)})`);
 
 /** One answer of the page with `steps` positions (the prompt's and the answer's): its counts, speeds and text. */
-async function askPage(steps) {
-  await ours.evaluate((steps) => {
-    const field = document.getElementById("steps");
+async function askPage(steps: number) {
+  await ours.evaluate((steps: number) => {
+    const field = document.getElementById("steps") as HTMLInputElement;
     field.value = String(steps);
     field.dispatchEvent(new Event("input"));
   }, steps);
   await ours.fill("#prompt", spec.prompt);
   const before = await ours.evaluate(() => document.querySelectorAll(".model .meta").length);
   await ours.press("#prompt", "Control+Enter");
-  await ours.waitForFunction((before) => document.querySelectorAll(".model .meta").length > before || document.querySelector(".error"), before, { timeout: 0 });
+  await ours.waitForFunction((before: number) => document.querySelectorAll(".model .meta").length > before || document.querySelector(".error"), before, { timeout: 0 });
   const got = await ours.evaluate(() => {
     const lines = [...([...document.querySelectorAll(".model .meta")].at(-1)?.querySelectorAll("*") ?? [])].map((e) => e.textContent ?? "");
     return { error: document.querySelector(".error .bubble")?.textContent ?? "", text: [...document.querySelectorAll(".model .bubble")].at(-1)?.textContent ?? "",
@@ -159,7 +159,7 @@ async function askPage(steps) {
       prompt: lines.find((t) => /^prompt \d/.test(t)) ?? "", generated: lines.find((t) => /^generated \d/.test(t)) ?? "" };
   });
   if (got.error) throw new Error(`the page: ${got.error}`);
-  const number = (line, re) => Number(re.exec(line)?.[1]);
+  const number = (line: string, re: RegExp) => Number(re.exec(line)?.[1]);
   return { promptTokens: number(got.prompt, /^prompt (\d+) tokens/), promptPerSecond: number(got.prompt, /([\d.]+) tok\/s/),
     answerTokens: number(got.generated, /^generated (\d+) tokens/), answerPerSecond: number(got.generated, /([\d.]+) tok\/s/),
     ranThreads: Number(/· (\d+) threads/.exec(got.summary)?.[1] ?? 1), text: got.text, summary: got.summary };
@@ -168,10 +168,10 @@ async function askPage(steps) {
 // --- wllama
 const theirs = await context.newPage();
 watched(theirs, "wllama");
-const loadWllama = async (fetched) => {
+const loadWllama = async (fetched: boolean) => {
   await theirs.goto(wllamaUrl);
-  await theirs.waitForFunction(() => window.harnessReady === true);
-  const loaded = await theirs.evaluate((asked) => window.load(asked), { url: spec.url, threads, context: spec.context ?? 4096 });
+  await theirs.waitForFunction(() => (window as any).harnessReady === true);
+  const loaded = await theirs.evaluate((asked: any) => (window as any).load(asked), { url: spec.url, threads, context: spec.context ?? 4096 });
   record({ side: "wllama", what: "load", fetched, ...loaded });
   say(`wllama ready ${fetched ? "with the fetch" : "again"} in ${loaded.seconds.toFixed(1)}s (${loaded.threads} threads, multithread ${loaded.multithread}, isolated ${loaded.isolated}, jspi ${loaded.jspi}, mem64 ${loaded.mem64}, n_batch ${loaded.n_batch}, llama.cpp ${loaded.libllama})`);
   return loaded;
@@ -183,8 +183,8 @@ if (second.fetchSeconds !== null && second.fetchSeconds > 5) failures.push(`wlla
 if (!firstLoad.multithread && threads > 1) failures.push("wllama ran on one thread");
 // (without JSPI or Memory64 wllama fetches its compat build from a CDN, which is much slower: not the build this compares with)
 if (!firstLoad.jspi || !firstLoad.mem64) failures.push(`wllama ran its compat build (jspi ${firstLoad.jspi}, mem64 ${firstLoad.mem64})`);
-const askWllama = async (tokens) => {
-  const got = await theirs.evaluate((asked) => window.ask(asked), { prompt: spec.prompt, raw: spec.raw ?? null, chat: Boolean(spec.chat), kwargs: spec.kwargs ?? null, tokens });
+const askWllama = async (tokens: number) => {
+  const got = await theirs.evaluate((asked: any) => (window as any).ask(asked), { prompt: spec.prompt, raw: spec.raw ?? null, chat: Boolean(spec.chat), kwargs: spec.kwargs ?? null, tokens });
   const t = got.timings ?? {};
   if (t.cache_n) failures.push(`wllama took ${t.cache_n} tokens of the prompt from its cache`);
   return { promptTokens: t.prompt_n, promptPerSecond: t.prompt_per_second, answerTokens: t.predicted_n, answerPerSecond: t.predicted_per_second,
@@ -195,7 +195,7 @@ const askWllama = async (tokens) => {
 // (the page's Max tokens is a slider of 16 to the context by 8, and counts the prompt's positions with the answer's: the
 // page writes what it is set to less the prompt its line shows, and wllama is asked for as many, a few more than
 // spec.tokens. Either may stop before)
-const onSlider = (wanted) => Math.max(16, 16 + 8 * Math.ceil((wanted - 16) / 8));
+const onSlider = (wanted: number) => Math.max(16, 16 + 8 * Math.ceil((wanted - 16) / 8));
 const warmTheirs = await askWllama(8);
 const warmOurs = await askPage(onSlider(warmTheirs.promptTokens + 8));
 say(`the prompt: ${warmOurs.promptTokens} + 1 tokens on the page, ${warmTheirs.promptTokens} in wllama`);

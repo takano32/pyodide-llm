@@ -16,7 +16,7 @@ import { kernelSources } from "../other-tree.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
+const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const rounds = option("--rounds", 3), turns = option("--turns", 7);
 const work = root + ".tmp/six-bench/";
 
@@ -26,24 +26,24 @@ const forms = { main: "origin/main", tree: "tree" };
 
 const asc = ["asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1"];
 const memory = new WebAssembly.Memory({ initial: 1, maximum: 4096 });
-const kernels = {};
+const kernels: Record<string, { plain: Record<string, any>; relaxed: Record<string, any> }> = {};
 for (const [name, form] of Object.entries(forms)) {
   const dir = `${work}${name}/`;
   kernelSources(form, dir);
   execFileSync("npx", [...asc, dir + "kernel.ts", "-o", dir + "plain.wasm", "--enable", "simd"], { cwd: root, stdio: "inherit" });
   execFileSync("npx", [...asc, dir + "kernel_relaxed.ts", "-o", dir + "relaxed.wasm", "--enable", "simd,relaxed-simd"], { cwd: root, stdio: "inherit" });
-  const instance = (file) => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(dir + file)), { env: { memory } }).exports;
+  const instance = (file: string): Record<string, any> => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(dir + file)), { env: { memory } }).exports as Record<string, any>;
   kernels[name] = { plain: instance("plain.wasm"), relaxed: instance("relaxed.wasm") };
 }
 
-const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 // the corrections as a form makes them: before T197 int8_sums and six_sums took the scales (out, w, scales, groups),
 // from T197 not (out, w, groups)
-const sums = (plain, kernel, out, w, ws, groups) => (plain[kernel].length === 4 ? plain[kernel](out, w, ws, groups) : plain[kernel](out, w, groups));
+const sums = (plain: Record<string, any>, kernel: string, out: number, w: number, ws: number, groups: number) => (plain[kernel].length === 4 ? plain[kernel](out, w, ws, groups) : plain[kernel](out, w, groups));
 for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
   const ng = n / 32;
   let top = 65536;
-  const take = (bytes) => { const at = top; top += Math.ceil(bytes / 64) * 64; return at; };
+  const take = (bytes: number) => { const at = top; top += Math.ceil(bytes / 64) * 64; return at; };
   const w6 = take(rows * ng * 24), w8 = take(rows * n), ws = take(rows * ng * 4);
   // each form's corrections in its own place (T197 changed them from float32 scale × sum to int32 −64 × sum)
   const wc6 = new Map(), wc8 = new Map();
@@ -64,11 +64,11 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
     }
   }
   for (const k of Object.values(kernels)) { sums(k.plain, "six_sums", wc6.get(k), w6, ws, rows * ng); sums(k.plain, "int8_sums", wc8.get(k), w8, ws, rows * ng); }
-  const runs = {
+  const runs: Record<string, (k: any) => void> = {
     q6r: (k) => k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6.get(k), n, 0, rows),
     q6: (k) => k.plain.mul_mat_vec_q6(out, x, xs, w6, ws, n, 0, rows),
   };
-  const bytes = { q6r: rows * ng * 32, q6: rows * ng * 28, q8r: rows * ng * 40 };
+  const bytes: Record<string, number> = { q6r: rows * ng * 32, q6: rows * ng * 28, q8r: rows * ng * 40 };
   // each form's output against main's, to the bit (matmul_q6r only where the two forms make the same corrections:
   // T197 changed matmul_q6r's numbers, and each form's matmul_q6r is held to its own matmul_q8r below)
   const sameSums = kernels.main.plain.six_sums.length === kernels.tree.plain.six_sums.length;
@@ -89,9 +89,9 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
   }
   console.log(`${rows} x ${n}: every form's output is main's to the bit${sameSums ? "" : " (matmul_q6 only: the corrections of matmul_q6r differ, T197)"}, and each matmul_q6r is its matmul_q8r's on the widened values`);
   runs.q8r = (k) => k.relaxed.mul_mat_vec_q8(out, x, xs, w8, ws, wc8.get(k), n, 0, rows);
-  const time = (run, k) => { const t0 = performance.now(); for (let c = 0; c < calls; c++) run(k); return (performance.now() - t0) / calls; };
+  const time = (run: (k: any) => void, k: any) => { const t0 = performance.now(); for (let c = 0; c < calls; c++) run(k); return (performance.now() - t0) / calls; };
   for (let r = 0; r < rounds; r++) {
-    const ms = {};
+    const ms: Record<string, number[]> = {};
     for (let t = 0; t < turns; t++) {
       for (const [name, k] of Object.entries(kernels)) {
         for (const kernel of ["q6r", "q6"]) (ms[`${kernel} ${name}`] ??= []).push(time(runs[kernel], k));

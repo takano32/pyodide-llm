@@ -29,7 +29,7 @@ import { placePython, served, treeOf } from "../tree.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+const option = (name: string, value: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
 const ref = option("--ref", "origin/main"), rounds = Number(option("--rounds", 7));
 // T357: the other commit's whole tree (tests/other-tree.ts), not single files of it: the engine and the converter are
 // windows over packages since T347 and T348, and a commit before them is one file each. (And no `git fetch --depth=1
@@ -43,18 +43,19 @@ const { MODELS: OLD_MODELS } = await import(pathToFileURL(path.join(other, "src/
 // tokenizer files of Hugging Face at the revisions src/models.ts pins, kept in .tmp/t200/ (T357.6: each held to its
 // length and asked for again by tests/fetching.ts; a file that is there is a whole one)
 const cache = `${root}.tmp/t200/hf/`;
-async function hfFile(id) {
-  const entry = MODELS.find((m) => m.id === id);
+async function hfFile(id: string) {
+  const entry = MODELS.find((m) => m.id === id) as any;
+  if (!entry?.hf) throw new Error(`no hf for ${id}`);
   const hf = entry.hf.vocabulary ?? entry.hf;
   const name = typeof hf.tokenizer === "string" ? hf.tokenizer : hf.tokenizer[0];
   const target = `${cache}${hf.repo.replace("/", "--")}-${hf.revision}-${name}`;
-  await download(`https://huggingface.co/${hf.repo}/resolve/${hf.revision}/${name}`, target);
+  await download(`https://huggingface.co/${hf.repo}/resolve/${hf.revision}/${name}`, target, undefined);
   return { name, data: fs.readFileSync(target) };
 }
-const listed = (models, id) => models.find((m) => m.id === id)?.options ?? {};
-const site = (file, id) => ({ name: "tokenizer.bin", data: fs.readFileSync(served(`models/${file}`)),
+const listed = (models: any[], id: string) => models.find((m) => m.id === id)?.options ?? {};
+const site = (file: string, id: string): any => ({ name: "tokenizer.bin", data: fs.readFileSync(served(`models/${file}`)),
                               options: listed(MODELS, id), oldOptions: listed(OLD_MODELS, id) });
-const tokenizers = [
+const tokenizers: [string, any][] = [
   ["bpe: Llama 2 (stories15M)", site("tokenizer.bin", "stories15M")],
   ["unigram: tiny-lm", site("tiny-lm.tokenizer.bin", "tiny-lm")],
   ["unigram: llm-jp-3 150M", site("llm-jp-3-150m.tokenizer.bin", "llm-jp-3-150m")],
@@ -219,9 +220,9 @@ def bench(label, name, data, options, old_options):
            f"{statistics.median(built['old']):.0f} / {statistics.median(built['new']):.0f} | {checked} |")
     return row, "\\n".join(lines)
 `);
-const os = await import("node:os");
+const os = (await import("node:os")) as any;
 console.log(`encode-bench: ${ref} (old) against the working copy (new); ${os.cpus()[0]?.model ?? "?"} (${process.arch}), Node ${process.version}, ` +
-  `load ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}, ${rounds} rounds`);
+  `load ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}, ${rounds} rounds`);
 const rows = [], notes = [];
 for (const [label, file] of tokenizers) {
   py.globals.set("LABEL", label);
@@ -239,5 +240,5 @@ console.log("| tokenizer | short (tokens) | old | new | speed-up | long (tokens)
 console.log("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
 for (const row of rows) console.log(row);
 for (const note of notes) console.log(note);
-console.log(`load after: ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}`);
+console.log(`load after: ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}`);
 await leave(0);

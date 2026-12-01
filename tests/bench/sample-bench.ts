@@ -26,17 +26,17 @@ import { MODELS } from "../../src/models.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
+const option = (name: string, value: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : String(value));
 const rounds = Number(option("--rounds", 5)), tokens = Number(option("--tokens", 128));
 const commits = option("--commits", "").split(",").filter(Boolean);
 const staged = args.includes("--stages");
-const ids = args.filter((a, i) => !a.startsWith("--") && !["--rounds", "--tokens", "--commits"].includes(args[i - 1]));
+const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !["--rounds", "--tokens", "--commits"].includes(args[i - 1]));
 const work = root + ".tmp/sample-bench/";
 
 // main's kernels and the commits asked for (CI checks out one commit: kernelSources() fetches each alone; no ref is written)
 // (T356: each form's kernels/ whole, from its tree: kernel.ts is one file in a commit of before T356, a window over
 // kernel/*.ts after it. A form is what kernelSources() takes, and what is done to its copy before it is compiled)
-const forms = { main: { from: "origin/main" } };
+const forms: Record<string, { from: string; edit?: (dir: string) => void }> = { main: { from: "origin/main" } };
 for (const sha of commits) forms[sha.slice(0, 7)] = { from: sha };
 forms.tree = { from: "tree" };
 // --stages: the tree's sample() made to return after each of its steps (stop_at(s)), to see what each step costs
@@ -47,7 +47,7 @@ if (staged) {
   forms.stages = {
     from: "tree",
     // sample() is in kernel/sample.ts, and the module exports what the window kernel.ts names
-    edit: (dir) => {
+    edit: (dir: string) => {
       let text = fs.readFileSync(dir + "kernel/sample.ts", "utf8");
       ANCHORS.forEach((anchor, s) => {
         if (text.split(anchor).length !== 2) throw new Error(`--stages: kernel/sample.ts's sample() has no single ${JSON.stringify(anchor)}`);
@@ -60,7 +60,7 @@ if (staged) {
 }
 
 const memory = new WebAssembly.Memory({ initial: 1, maximum: 16384 });
-const kernels = {};
+const kernels: Record<string, any> = {};
 for (const [name, form] of Object.entries(forms)) {
   const dir = `${work}${name}/`;
   kernelSources(form.from, dir);
@@ -83,15 +83,15 @@ if (args.includes("--edges")) {
   let seed = 1;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const normal = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
-  const step = (x, up) => {  // the next float32 up or down
+  const step = (x: number, up: boolean) => {  // the next float32 up or down
     if (x === 0) return up ? 1.4e-45 : -1.4e-45;
     const a = new Float32Array([x]), b = new Int32Array(a.buffer);
     b[0] += (x > 0) === up ? 1 : -1;
     return a[0];
   };
-  const places = (n) => [...new Set([0, 1, 2, 3, 4, 5, 7, 8, 11, 12, 15, 16, 19, 20, 23, 35, 36, n - 16, n - 13, n - 9, n - 8, n - 5, n - 4, n - 3, n - 2, n - 1])].filter((k) => k >= 0 && k < n);
-  const sampled = (n) => Float32Array.from({ length: n }, () => normal() * 3);
-  function* patterns(n, t) {
+  const places = (n: number) => [...new Set([0, 1, 2, 3, 4, 5, 7, 8, 11, 12, 15, 16, 19, 20, 23, 35, 36, n - 16, n - 13, n - 9, n - 8, n - 5, n - 4, n - 3, n - 2, n - 1])].filter((k) => k >= 0 && k < n);
+  const sampled = (n: number) => Float32Array.from({ length: n }, () => normal() * 3);
+  function* patterns(n: number, t: number): Generator<[string, Float32Array]> {
     for (const spread of [0.5, 4, 30]) yield [`spread ${spread}`, Float32Array.from({ length: n }, () => normal() * spread)];
     for (const k of n <= 40 ? [...Array(n).keys()] : places(n)) {
       const x = Float32Array.from({ length: n }, () => normal() * 2 - 10);
@@ -103,7 +103,7 @@ if (args.includes("--edges")) {
         y.fill(0); y[k] = 300; y[k + gap] = 299;
         yield [`300 at ${k}, 299 at ${k + gap}`, y.slice()];
       }
-      for (const [name, value] of [["NaN", NaN], ["Infinity", Infinity], ["-Infinity", -Infinity], ["-3.4e38", -MAX]]) {
+      for (const [name, value] of [["NaN", NaN], ["Infinity", Infinity], ["-Infinity", -Infinity], ["-3.4e38", -MAX]] as [string, number][]) {
         const z = sampled(n);
         z[k] = value;
         yield [`${name} at ${k}`, z];
@@ -147,8 +147,8 @@ if (args.includes("--edges")) {
 }
 
 const { pyodide: py } = await pyodideWithEngine();
-const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
-console.log(`${os.cpus()[0]?.model ?? "?"} (${process.arch}) × ${os.cpus().length}, Node ${process.version}, load ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}; ` +
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+console.log(`${os.cpus()[0]?.model ?? "?"} (${process.arch}) × ${os.cpus().length}, Node ${process.version}, load ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}; ` +
   `${rounds} rounds, ${tokens} tokens; forms ${names.join(", ")}`);
 const rows = [], stageRows = [];
 for (const id of ids.length ? ids : ["llm-jp-3-150m", "tiny-lm"]) {
@@ -185,7 +185,7 @@ llama.release(); del llama
   if (need > memory.buffer.byteLength) memory.grow(Math.ceil((need - memory.buffer.byteLength) / 65536));
   const logits = 65536, probs = logits + 4 * V + 64, index = probs + 4 * V + 64;
   const F = () => new Float32Array(memory.buffer, logits, V);
-  const at = (pos) => all.subarray(pos * V, (pos + 1) * V);
+  const at = (pos: number) => all.subarray(pos * V, (pos + 1) * V);
 
   // what the floor and the cutoff leave
   const C = [], L = [], K = [];
@@ -221,7 +221,7 @@ llama.release(); del llama
 
   const alone = new Float32Array(V).fill(-1000);
   alone[V >> 1] = 0;
-  const cells = {};
+  const cells: Record<string, number[]> = {};
   for (let r = 0; r <= rounds; r++) {
     const spent = Object.fromEntries(names.map((n) => [n, 0]));
     for (let pos = 0; pos < tokens; pos++) {
@@ -233,7 +233,7 @@ llama.release(); del llama
         spent[name] += performance.now() - began;
       }
     }
-    const walk = {};
+    const walk: Record<string, number> = {};
     for (let t = 0; t < names.length; t++) {
       const name = names[(r + t) % names.length];
       F().set(alone);
@@ -248,10 +248,10 @@ llama.release(); del llama
     }
   }
   const m = Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, median(v)]));
-  const cell = (kind, name) => `${m[`${kind} ${name}`].toFixed(1)}${name === "main" ? "" : ` (${(m[`${kind} main`] / m[`${kind} ${name}`]).toFixed(2)}×)`}`;
+  const cell = (kind: string, name: string) => `${m[`${kind} ${name}`].toFixed(1)}${name === "main" ? "" : ` (${(m[`${kind} main`] / m[`${kind} ${name}`]).toFixed(2)}×)`}`;
   rows.push(`| ${entry.name} | ${V} | ${median(C)} | ${median(L)} | ${median(K)} | ${names.map((n) => cell("sample", n)).join(" | ")} | ${names.map((n) => cell("walk", n)).join(" | ")} |`);
   if (staged) {
-    const stages = kernels.stages, spent = {};
+    const stages = kernels.stages, spent: Record<number, number[]> = {};
     for (let r = 0; r <= rounds; r++) {
       const got = Array(STAGES.length + 1).fill(0);
       for (let pos = 0; pos < tokens; pos++) {
@@ -281,5 +281,5 @@ if (staged) {
   console.log(`|---|${"---:|".repeat(STAGES.length + 2)}`);
   for (const row of stageRows) console.log(row);
 }
-console.log(`load after: ${os.loadavg().map((l) => l.toFixed(2)).join(" ")}`);
+console.log(`load after: ${os.loadavg().map((l: number) => l.toFixed(2)).join(" ")}`);
 process.exit(0);

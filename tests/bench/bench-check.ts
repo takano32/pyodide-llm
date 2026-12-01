@@ -26,7 +26,7 @@ import { serving } from "../serving.ts";
 const PROFILES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", ".tmp", "bench-check-profiles");
 
 const args = process.argv.slice(2);
-const option = (name, value) => {
+const option = (name: string, value: string) => {
   const at = args.indexOf(name);
   return at >= 0 ? args.splice(at, 2)[1] : value;
 };
@@ -47,13 +47,13 @@ if (wrong && !dist) {
 // _astro/benchmark-gpu.<hash>.js, where the number is written .001; a build that serves the sources as they are has
 // benchmark/gpu/layercheck.js)
 const LAYER_LINE = /\bLAYER_LINE = (?:1e-3|0?\.001)\b/, NO_LINE = "LAYER_LINE = 1e-12";
-const holdsTheLine = (name) => /^benchmark\/gpu\/layercheck\.js$|^_astro\/benchmark-gpu\.[\w-]{6,}\.js$/.test(name);
+const holdsTheLine = (name: string) => /^benchmark\/gpu\/layercheck\.js$|^_astro\/benchmark-gpu\.[\w-]{6,}\.js$/.test(name);
 let [site = "https://takano32.github.io/pyodide-llm/", ...engines] = dist ? [undefined, ...args] : args;
 let server;
 if (dist) {
   // dist/ as every tool serves it (T391.6: tests/serving.ts; the folder's path read for Windows too, T242), and
   // --wrong: the GPU section's worker with no line left for the layer check to hold (a rename of it fails here, loudly)
-  server = await serving(undefined, { instead: ({ name, file }) => {
+  server = await serving(undefined, { instead: ({ name, file }: { name: string; file?: string }) => {
     if (!wrong || !file || !holdsTheLine(name)) return undefined;
     const text = fs.readFileSync(file, "utf8");
     if (!LAYER_LINE.test(text)) {
@@ -61,7 +61,7 @@ if (dist) {
       process.exit(1);
     }
     return { body: text.replace(LAYER_LINE, NO_LINE), type: ".js" };
-  } });
+  } } as any);
   site = server.url;
 }
 // Chromium's WebGPU without a GPU: SwiftShader's Vulkan, where the build has it (as tests/gpu/gpu-check.ts had it)
@@ -76,20 +76,21 @@ const OURS = ["device", "cpu", "model"];
 // that found no such thing here stops at its first.
 const STAGED = ["cpu", "model", "gpu", "storage", "line"];
 function watchStages() {
-  const seen = (window.__stages = {});
+  const seen: Record<string, string[]> = ((window as any).__stages = {});
   // T469: and the line over the sections (every text it showed) and each section's seconds as it last showed them
-  const overall = (window.__overall = []), elapsed = (window.__elapsed = {});
+  const overall: string[] = ((window as any).__overall = []), elapsed: Record<string, string> = ((window as any).__elapsed = {});
   const look = () => {
     const line = document.getElementById("overall");
     if (line && !line.hidden && line.textContent && overall.at(-1) !== line.textContent) overall.push(line.textContent);
     for (const box of document.querySelectorAll("section[data-section] .progress")) {
       const text = box.querySelector(".elapsed")?.textContent;
-      if (text) elapsed[box.closest("section").dataset.section] = text;
+      const sec = box.closest("section")?.dataset.section;
+      if (text && sec) elapsed[sec] = text;
     }
     for (const box of document.querySelectorAll("section[data-section] .progress")) {
       const text = box.querySelector(".stage")?.textContent;
-      const name = box.closest("section").dataset.section;
-      if (box.hidden || !text) continue;
+      const name = box.closest("section")?.dataset.section;
+      if ((box as HTMLElement).hidden || !text || !name) continue;
       const list = (seen[name] ??= []);
       if (list.at(-1) !== text) {
         list.push(text);
@@ -108,7 +109,7 @@ let failed = false;
 let started = 0;
 for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"]) {
   const branded = ["chrome", "msedge"].includes(engine);
-  const type = branded ? playwright.chromium : playwright[engine];
+  const type = branded ? playwright.chromium : (playwright as any)[engine];
   console.log(`### ${engine}`);
   // T180: a profile on the disk, not the throwaway (off-the-record) one of browser.newContext(): Chromium keeps an
   // off-the-record profile's storage in memory, and on macOS' runner (7 GB) the model section's llm-jp-3 150M in the
@@ -120,24 +121,24 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
     fs.rmSync(profile, { recursive: true, force: true });
     context = await type.launchPersistentContext(profile, { ...(branded ? { channel: engine } : {}), args: branded || engine === "chromium" ? WEBGPU : [] });
   } catch (error) {
-    console.log(`could not start: ${String(error.message).split("\n")[0]}\n`);
+    console.log(`could not start: ${String((error as Error).message).split("\n")[0]}\n`);
     continue;
   }
   started++;
   const page = context.pages()[0] ?? await context.newPage();
   await page.addInitScript(watchStages);
   if (unsaid) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => undefined, configurable: true }));
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(String(error.message)));
+  const errors: string[] = [];
+  page.on("pageerror", (error: Error) => errors.push(String(error.message)));
   // T242: what the page and its workers said and which requests failed, printed where a section failed or the page
   // went down ("[object Object]" and "Load failed" alone did not say which fetch, of which worker, nor why)
-  const heard = [];
-  const hear = (line) => heard.push(`${((Date.now() - opened) / 1000).toFixed(1)} s ${line}`.slice(0, 600));
+  const heard: string[] = [];
+  const hear = (line: string) => heard.push(`${((Date.now() - opened) / 1000).toFixed(1)} s ${line}`.slice(0, 600));
   const opened = Date.now();
-  page.on("console", (message) => {
+  page.on("console", (message: any) => {
     if (["error", "warning", "info"].includes(message.type())) hear(`console ${message.type()}: ${message.text()}`);
   });
-  page.on("requestfailed", (request) => hear(`request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText ?? "no reason given"})`));
+  page.on("requestfailed", (request: any) => hear(`request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText ?? "no reason given"})`));
   page.on("crash", () => hear("the page crashed"));
   page.on("close", () => hear("the page closed"));
   let wentWrong = false;
@@ -149,15 +150,15 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
         await page.waitForFunction(() => window.__benchmark?.done, null, { timeout: 1200000 });
         break;
       } catch (error) {
-        if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+        if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
       }
     }
     console.log(`${await page.evaluate(() => navigator.userAgent)}\n`);
-    const { results, markdown } = await page.evaluate(() => window.__benchmark);
+    const { results, markdown } = await page.evaluate(() => (window as any).__benchmark);
     console.log(markdown, "\n");
-    const statuses = Object.entries(results).map(([name, result]) => `${name} ${result.status}`);
+    const statuses = Object.entries(results as Record<string, any>).map(([name, result]) => `${name} ${result.status}`);
     console.log(`sections: ${statuses.join(", ")}`);
-    for (const [name, result] of Object.entries(results)) {
+    for (const [name, result] of Object.entries(results as Record<string, any>)) {
       // (--wrong: the GPU section is meant to be WRONG, and is checked below that it is, and what its report says)
       if ((result.status === "wrong" && !(wrong && name === "gpu")) || (result.status === "error" && OURS.includes(name))) failed = wentWrong = true;
     }
@@ -167,9 +168,9 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       // with the first of them and a line of how many are left, or (nothing fits) the request to paste, never nothing
       const at = markdown.indexOf("\n#### Warnings\n"), end = markdown.indexOf("\n#### ", at + 1);
       const firstSection = markdown.search(/\n#### (This browser|CPU|GPU|Storage|Line)/);
-      const warned = at < 0 ? [] : markdown.slice(at, end < 0 ? undefined : end).split("\n").filter((line) => line.startsWith("- "));
-      const layers = warned.filter((line) => line.startsWith("- GPU: a layer, ") && line.includes(" WRONG ("));
-      const href = await page.evaluate(() => document.getElementById("issue").href);
+      const warned = at < 0 ? [] : markdown.slice(at, end < 0 ? undefined : end).split("\n").filter((line: string) => line.startsWith("- "));
+      const layers = warned.filter((line: string) => line.startsWith("- GPU: a layer, ") && line.includes(" WRONG ("));
+      const href = await page.evaluate(() => (document.getElementById("issue") as HTMLAnchorElement).href);
       const body = new URL(href).searchParams.get("body") ?? "";
       const login = `https://github.com/login?return_to=${encodeURIComponent(href)}`.length;
       const kept = body.split("\n").filter((line) => layers.includes(line)).length;
@@ -179,8 +180,8 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       if (results.gpu?.status !== "wrong") problems.push(`the GPU section is ${results.gpu?.status}, not WRONG`);
       if (!layers.length) problems.push("no layer WRONG among the report's warnings");
       if (!(at >= 0 && at < firstSection)) problems.push("the warnings are not before the sections");
-      const other = warned.findIndex((line) => !line.includes(" WRONG ("));
-      if (other >= 0 && warned.slice(other).some((line) => line.includes(" WRONG ("))) problems.push("a warning that is not WRONG comes before one that is");
+      const other = warned.findIndex((line: string) => !line.includes(" WRONG ("));
+      if (other >= 0 && warned.slice(other).some((line: string) => line.includes(" WRONG ("))) problems.push("a warning that is not WRONG comes before one that is");
       if (login > REPORT_LIMIT) problems.push("the link is past its limit");
       if (!body.endsWith(TOO_LONG) && !body.includes("- GPU: a layer, ")) problems.push("the link holds no layer WRONG");
       for (const problem of problems) console.log(`wrong: FAILED, ${problem}`);
@@ -200,12 +201,12 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
     // T214: where the page is not told the memory, the round without the kernels is skipped in words and never loads
     if (unsaid && results.model?.status === "ok") {
       const rows = results.model.data?.rows ?? [];
-      const plain = rows.find((row) => row.name === "without the kernels");
-      const loadedIt = (stages.model ?? []).some((text) => text.includes("round: without the kernels"));
+      const plain = rows.find((row: any) => row.name === "without the kernels");
+      const loadedIt = (stages.model ?? []).some((text: string) => text.includes("round: without the kernels"));
       console.log(`model without deviceMemory: ${plain?.skip !== undefined ? `skipped (${plain.skip})` : "ran"}` +
-        `${loadedIt ? ", and its load was staged" : ""}; the rounds' rows: ${rows.map((row) => row.name).join(", ")}`);
+        `${loadedIt ? ", and its load was staged" : ""}; the rounds' rows: ${rows.map((row: any) => row.name).join(", ")}`);
       if (!/does not say how much memory/.test(plain?.skip ?? "") || plain.speed !== undefined || loadedIt ||
-          !results.model.markdown.includes("| without the kernels | skipped |") || !(rows.find((row) => row.name === "everything")?.speed > 0)) {
+          !results.model.markdown.includes("| without the kernels | skipped |") || !(rows.find((row: any) => row.name === "everything")?.speed > 0)) {
         console.log("model without deviceMemory: FAILED, the round without the kernels was not skipped in words");
         failed = true;
       }
@@ -225,16 +226,16 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       }
     }
     if (ran.length > 1) {
-      const during = overall.filter((text) => new RegExp(`^Section \\d+ / ${ran.length} · .+ · ${CLOCK} in all$`).test(text));
+      const during = overall.filter((text: string) => new RegExp(`^Section \\d+ / ${ran.length} · .+ · ${CLOCK} in all$`).test(text));
       if (!during.length || !new RegExp(`^${ran.length} sections in ${CLOCK}$`).test(overall.at(-1) ?? "")) {
         console.log(`the line over the sections: FAILED, it did not say a section of ${ran.length} as they ran, and how many in how long at the end`);
         failed = true;
       }
     }
-    for (const [name, result] of Object.entries(results)) {
+    for (const [name, result] of Object.entries(results as Record<string, any>)) {
       const shown = stages[name] ?? [];
       console.log(`${name} stages on the page: ${shown.join(" → ") || "none"}`);
-      if (STAGED.includes(name) && ["ok", "wrong"].includes(result.status) && new Set(shown.filter((text) => text !== "starting")).size < 2) {
+      if (STAGED.includes(name) && ["ok", "wrong"].includes(result.status) && new Set(shown.filter((text: string) => text !== "starting")).size < 2) {
         console.log(`${name}: its stage on the page never changed while it ran`);
         failed = true;
       }
@@ -242,16 +243,16 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
     // the shaders against JavaScript are the GPU section's check of its own results: with an adapter they must run
     // (and every tiled shader of T146 among them: one the runner's adapter could not make fails here too)
     const check = results.gpu?.data?.found?.check;
-    if (check?.error || Object.values(check?.result ?? {}).some((v) => v.error)) failed = true;
+    if (check?.error || Object.values(check?.result ?? {}).some((v: any) => v.error)) failed = true;
     // T175: the numbers the layer's verdicts rest on, a line each (CI's logs are where they are read: the owner, 2026-09-27):
     // the stream's and the cache's differences, each quantized vector's scales and values off by 1, and the DP4A fused
     // form against the one with the norms apart (the ulp of the scales, the values off by 1, bit for bit or not)
-    for (const [name, v] of Object.entries(check?.result ?? {})) {
+    for (const [name, v] of Object.entries((check?.result ?? {}) as Record<string, any>)) {
       if (!name.startsWith("a layer, ") && !name.startsWith("a token's attention, ") && name !== "tokens on the GPU") continue;
       const apart = v.sameAsNormsApart;
       console.log(`check ${name}: ${v.ok ? "ok" : "WRONG"}` + (v.error ? `, ${v.error}` : "") +
         (Number.isFinite(v.stream) ? `, stream ${v.stream.toExponential(1)}, cache ${v.cache.toExponential(1)}` : "") +
-        (v.quantized ? `; ${v.quantized.map((q) => `${q.point}: ${q.wrong ?? `scales ${q.scale.toExponential(1)}, ${q.apart} of ${q.of} values off by 1`}`).join("; ")}` : "") +
+        (v.quantized ? `; ${v.quantized.map((q: any) => `${q.point}: ${q.wrong ?? `scales ${q.scale.toExponential(1)}, ${q.apart} of ${q.of} values off by 1`}`).join("; ")}` : "") +
         (apart ? `; against the norms apart: scales ${apart.ulps} ulp, ${apart.apart} values off by 1, stream ${apart.stream.toExponential(1)}, ${apart.bitForBit ? "bit for bit" : "not bit for bit"}` : "") +
         (name === "tokens on the GPU" ? `; ${v.tokens} tokens, layer ${v.layer}${v.problems ? `, ${v.problems.join(" / ")}` : ""}` : "") +
         // T225: how each stage of the layer held, and each step of the tokens (the worker's own lines)
@@ -265,7 +266,7 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       failed = true;
     }
   } catch (error) {
-    console.log(`failed: ${String(error.message).split("\n")[0]}`);
+    console.log(`failed: ${String((error as Error).message).split("\n")[0]}`);
     failed = wentWrong = true;
   }
   if (errors.length) console.log(`page errors: ${errors.join(" / ")}`);

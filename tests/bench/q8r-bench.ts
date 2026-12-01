@@ -20,7 +20,7 @@ import { kernelSources } from "../other-tree.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const args = process.argv.slice(2);
-const option = (name, value) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
+const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
 const rounds = option("--rounds", 3), turns = option("--turns", 7);
 const work = root + ".tmp/q8r-bench/";
 
@@ -30,8 +30,8 @@ const forms = { main: "origin/main", tree: "tree" };
 
 const asc = ["asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1"];
 const memory = new WebAssembly.Memory({ initial: 1, maximum: 8192 });
-const instance = (file) => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file)), { env: { memory } }).exports;
-const kernels = {};
+const instance = (file: string): Record<string, any> => new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(file)), { env: { memory } }).exports as Record<string, any>;
+const kernels: Record<string, { plain: Record<string, any>; relaxed: Record<string, any> }> = {};
 for (const [name, form] of Object.entries(forms)) {
   const dir = `${work}${name}/`;
   kernelSources(form, dir);
@@ -46,10 +46,10 @@ const ceilings = { ...instance(work + "ceilings.wasm"), ...instance(work + "ceil
 // the runner's CPU by name: GitHub's ubuntu-latest hands out different ones (T167's review: EPYC 7763, 9V74 and 9V45,
 // Xeon 6973P-C, 8573C and 8370C, where the same change was 0.88 to 1.18 times main)
 console.log(`cpu: ${os.cpus()[0]?.model ?? "unknown"}, ${os.cpus().length} logical cores, ${process.arch}`);
-const median = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+const median = (a: number[]) => a.slice().sort((x, y) => x - y)[a.length >> 1];
 // the corrections of matmul_q8r and matmul_q6r as a form makes them: before T197 int8_sums and six_sums took the
 // scales (out, w, scales, groups: float32 scale × sum), from T197 not (out, w, groups: int32 −64 × sum)
-const sums = (plain, kernel, out, w, ws, groups) => (plain[kernel].length === 4 ? plain[kernel](out, w, ws, groups) : plain[kernel](out, w, groups));
+const sums = (plain: Record<string, any>, kernel: string, out: number, w: number, ws: number, groups: number) => (plain[kernel].length === 4 ? plain[kernel](out, w, ws, groups) : plain[kernel](out, w, groups));
 {  // relaxed_dot with its two loads, on 8 KB at 4096 (below the matrices), the second 4 KB 0..127 as the loop wants
   const I = new Int8Array(memory.buffer);
   for (let j = 0; j < 8192; j++) I[4096 + j] = j < 4096 ? (Math.imul(j, 2654435761) >>> 24) - 128 : (j * 37) % 128;
@@ -60,10 +60,10 @@ const sums = (plain, kernel, out, w, ws, groups) => (plain[kernel].length === 4 
 for (const [rows, n, calls] of [[8192, 8192, 1], [2048, 2048, 12], [256, 1024, 200]]) {
   const ng = n / 32;
   let top = 65536;
-  const take = (bytes) => { const at = top; top += Math.ceil(bytes / 64) * 64; return at; };
+  const take = (bytes: number) => { const at = top; top += Math.ceil(bytes / 64) * 64; return at; };
   // each form's corrections in its own place: T197 changed them from the float32 scale × sum to the int32 −64 × sum
   const w8 = take(rows * n), w6 = take(rows * ng * 24), ws = take(rows * ng * 4);
-  const wc8 = { main: take(rows * ng * 4), tree: take(rows * ng * 4) }, wc6 = { main: take(rows * ng * 4), tree: take(rows * ng * 4) };
+  const wc8: Record<string, number> = { main: take(rows * ng * 4), tree: take(rows * ng * 4) }, wc6: Record<string, number> = { main: take(rows * ng * 4), tree: take(rows * ng * 4) };
   const x = take(n), xs = take(ng * 4), out = take(rows * 4);
   if (top > memory.buffer.byteLength) memory.grow(Math.ceil((top - memory.buffer.byteLength) / 65536));
   const U = new Uint8Array(memory.buffer), I = new Int8Array(memory.buffer), F = new Float32Array(memory.buffer);
@@ -78,13 +78,13 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [2048, 2048, 12], [256, 1024, 2
     sums(k.plain, "int8_sums", wc8[name], w8, ws, rows * ng);
     sums(k.plain, "six_sums", wc6[name], w6, ws, rows * ng);
   }
-  const six = (i, j) => {  // the int8 value of int6 weight j of row i (forward-check's six())
+  const six = (i: number, j: number) => {  // the int8 value of int6 weight j of row i (forward-check's six())
     const at = w6 + (i * ng + (j >> 5)) * 24, m = j & 31;
     const low = m < 16 ? U[at + m] & 15 : U[at + m - 16] >> 4, t = (U[at + 16 + (m % 8)] >> (2 * ((m / 8) | 0))) & 3;
     return (((low | (t << 4)) << 2) << 24) >> 24;
   };
   // float64, the same integers and scales: each group's dot(w, q − 64) (the activations carry quantize_x's bias of 64)
-  const exact = (weight) => Array.from({ length: rows }, (_, i) => {
+  const exact = (weight: (i: number, j: number) => number) => Array.from({ length: rows }, (_, i) => {
     let sum = 0;
     for (let g = 0; g < ng; g++) {
       let dot = 0;
@@ -94,26 +94,26 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [2048, 2048, 12], [256, 1024, 2
     return sum;
   });
   const runs = {
-    q8r: { run: (k, name) => k.relaxed.mul_mat_vec_q8(out, x, xs, w8, ws, wc8[name], n, 0, rows), bytes: rows * ng * 40, reference: exact((i, j) => I[w8 + i * n + j]) },
-    q6r: { run: (k, name) => k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6[name], n, 0, rows), bytes: rows * ng * 32, reference: exact(six) },
+    q8r: { run: (k: any, name: string) => k.relaxed.mul_mat_vec_q8(out, x, xs, w8, ws, wc8[name], n, 0, rows), bytes: rows * ng * 40, reference: exact((i, j) => I[w8 + i * n + j]) },
+    q6r: { run: (k: any, name: string) => k.relaxed.mul_mat_vec_q6(out, x, xs, w6, ws, wc6[name], n, 0, rows), bytes: rows * ng * 32, reference: exact(six) },
   };
   // each form against the float64 sums, and the two against each other: the largest error over the rows, relative
   // to the largest |output| of the matrix (a row's own output can be near 0 while its terms are not)
   for (const [kernel, { run, reference }] of Object.entries(runs)) {
     const scale = Math.max(...reference.map(Math.abs));
-    const outputs = {};
+    const outputs: Record<string, Float32Array> = {};
     for (const [name, k] of Object.entries(kernels)) { F.fill(0, out / 4, out / 4 + rows); run(k, name); outputs[name] = F.slice(out / 4, out / 4 + rows); }
-    const error = (a, b) => Math.max(...Array.from(a, (v, i) => Math.abs(v - b[i]))) / scale;
+    const error = (a: Float32Array, b: Float32Array | number[]) => Math.max(...Array.from(a, (v, i) => Math.abs(v - b[i]))) / scale;
     const same = outputs.main.filter((v, i) => v === outputs.tree[i]).length;
     console.log(`${rows} x ${n} ${kernel}: against float64 main ${error(outputs.main, reference).toExponential(2)}, tree ${error(outputs.tree, reference).toExponential(2)}; `
       + `tree against main ${error(outputs.tree, outputs.main).toExponential(2)}, ${same} of ${rows} rows the same to the bit`);
   }
-  const time = (run, k, name) => { const t0 = performance.now(); for (let c = 0; c < calls; c++) run(k, name); return (performance.now() - t0) / calls; };
+  const time = (run: (...a: any[]) => void, k?: any, name?: string) => { const t0 = performance.now(); for (let c = 0; c < calls; c++) run(k, name); return (performance.now() - t0) / calls; };
   // the read: as many bytes as q8r's, from w8 on, after the turns of the kernels and not between them (between them
   // it read w8 just before main's q8r and not before the tree's)
   const readBytes = rows * ng * 40, read = () => ceilings.read(w8, readBytes, 1);
   for (let r = 0; r < rounds; r++) {
-    const ms = { read: [] };
+    const ms: Record<string, number[]> = { read: [] };
     for (let t = 0; t < turns; t++) {
       for (const [name, k] of Object.entries(kernels)) for (const [kernel, { run }] of Object.entries(runs)) (ms[`${kernel} ${name}`] ??= []).push(time(run, k, name));
     }

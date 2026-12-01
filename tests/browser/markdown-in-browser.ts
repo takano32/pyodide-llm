@@ -15,14 +15,13 @@
 // (Without the libraries the answer is plain text below the same fold.)
 // It does not see: a real model, offline (the service worker's copies: e2e's E2E_OFFLINE with a model that answers in a
 // format), how it looks (preview.yml).
-import assert from "node:assert/strict";
 import * as playwright from "playwright-core";
 import { serving } from "../serving.ts";
 import { closed, leave, scratch } from "../leave.ts";
 
 const engine = process.argv[2] ?? "chromium";
 const channel = engine === "chrome" ? "chrome" : undefined;
-const kind = playwright[channel ? "chromium" : engine];
+const kind = (playwright as any)[channel ? "chromium" : engine];
 const THOUGHT = "Let me think about **this** <b>first</b>.\n";
 const ANSWER = "# Heading\n\nSome **bold**, *italic* and `code`.\nA second line.\n\n- one\n- two\n\n" +
   "| a | b |\n|:-|-:|\n| 1 | 2 |\n\n```js\nlet x = '<b>'; // a line far wider than a phone's screen, which scrolls in its block and never the page\n```\n\n" +
@@ -31,34 +30,35 @@ const ANSWER = "# Heading\n\nSome **bold**, *italic* and `code`.\nA second line.
 const TEXT = `${THOUGHT}</think>\n\n${ANSWER}`;
 
 /** Runs in the page before its scripts: the model's worker is a made-up one (other workers are as they were). */
-function madeUpWorker(text) {
+function madeUpWorker(text: string) {
   const Real = window.Worker;
-  window.__draws = 0;
-  window.Worker = class extends EventTarget {
-    constructor(url, options) {
-      if (!/\/_astro\/worker\.[\w-]+\.js/.test(String(url))) return new Real(url, options);
+  (window as any).__draws = 0;
+  (window as any).Worker = class extends EventTarget {
+    onmessage: ((event: any) => void) | null = null;
+    constructor(url: string | URL, options?: WorkerOptions) {
+      if (!/\/_astro\/worker\.[\w-]+\.js/.test(String(url))) return new Real(url, options) as any;
       super();
       this.onmessage = null;
     }
-    tell(data) {
+    tell(data: any) {
       this.onmessage?.({ data });
     }
-    postMessage(message) {
+    postMessage(message: any) {
       if (message.type === "init" || message.type === "load") {
         setTimeout(() => this.tell({ type: "ready", load: message.load, pyodide: "0.0.0", backend: "made up", seq_len: 4096, heap: undefined, threads: 1, gpu: "",
           seconds: { pyodide: 0, download: 0, construct: 0 }, template: "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n" }), 50);
       } else if (message.type === "generate") {
-        const pieces = text.match(/[\s\S]{1,3}/g);
+        const pieces = text.match(/[\s\S]{1,3}/g) ?? [];
         let i = 0;
         const next = () => {
           if (i === 6) {
             // T520: in the thought: its fold is open and says the model is thinking
-            const fold = document.querySelector(".model .bubble > details.thought");
-            window.__thinking = fold ? { open: fold.open, line: fold.querySelector("summary").textContent } : null;
+            const fold = document.querySelector(".model .bubble > details.thought") as HTMLDetailsElement | null;
+            (window as any).__thinking = fold ? { open: fold.open, line: fold.querySelector("summary")?.textContent } : null;
           }
           if (i === Math.floor(pieces.length / 2)) {
             // halfway: mark the first block drawn, which must be the same element at the end
-            const first = document.querySelector(".model .bubble .markdown > div");
+            const first = document.querySelector(".model .bubble .markdown > div") as HTMLElement | null;
             if (first) first.dataset.mark = "halfway";
           }
           if (i < pieces.length) {
@@ -76,24 +76,24 @@ function madeUpWorker(text) {
   };
   // every change of the answer's bubble, to count the draws
   new MutationObserver((records) => {
-    if (records.some((record) => record.target.closest?.(".model .bubble") || record.target.parentElement?.closest(".model .bubble"))) window.__draws += 1;
+    if (records.some((record) => (record.target as Element).closest?.(".model .bubble") || record.target.parentElement?.closest(".model .bubble"))) (window as any).__draws += 1;
   }).observe(document, { subtree: true, childList: true, characterData: true });
 }
 
 const site = await serving();
-const failures = [];
-async function visit(query, { blocked = false } = {}) {
+const failures: string[] = [];
+async function visit(query: string, { blocked = false } = {}) {
   const browser = await kind.launchPersistentContext(scratch("markdown-"), { headless: true, channel, viewport: { width: 360, height: 760 } });
   const page = browser.pages()[0] ?? await browser.newPage();
-  const said = [];
-  page.on("console", (message) => said.push({ type: message.type(), text: message.text() }));
-  page.on("pageerror", (error) => said.push({ type: "error", text: String(error) }));
-  if (blocked) await browser.route(/cdn\.jsdelivr\.net\/npm\/|data\.jsdelivr\.com\/v1\/packages\/npm\//, (route) => route.abort());
+  const said: { type: string; text: string }[] = [];
+  page.on("console", (message: any) => said.push({ type: message.type(), text: message.text() }));
+  page.on("pageerror", (error: Error) => said.push({ type: "error", text: String(error) }));
+  if (blocked) await browser.route(/cdn\.jsdelivr\.net\/npm\/|data\.jsdelivr\.com\/v1\/packages\/npm\//, (route: any) => route.abort());
   await page.addInitScript(madeUpWorker, TEXT);
   await page.goto(`${site.url}${query}`);
   for (;;) {
     try {
-      await page.waitForFunction(() => !document.getElementById("run").disabled, null, { timeout: 60000 });
+      await page.waitForFunction(() => !(document.getElementById("run") as HTMLButtonElement | null)?.disabled, null, { timeout: 60000 });
       break;
     } catch (error) {
       if (/context was destroyed|navigation/i.test(String(error))) continue;  // (the first visit reloads once)
@@ -108,29 +108,30 @@ async function visit(query, { blocked = false } = {}) {
   await page.click("#run");
   await page.waitForFunction(() => document.querySelector(".model .meta summary"), null, { timeout: 60000 });
   const seen = await page.evaluate(() => {
-    const bubble = [...document.querySelectorAll(".model .bubble")].pop();
+    const bubble = [...document.querySelectorAll(".model .bubble")].pop()!;
     const all = [...bubble.querySelectorAll("*")];
+    const details = bubble.querySelector(":scope > details.thought") as HTMLDetailsElement | null;
     return {
-      text: bubble.textContent,
+      text: bubble.textContent ?? "",
       thought: bubble.querySelector(":scope > details.thought > div")?.textContent ?? null,
-      fold: bubble.querySelector(":scope > details.thought") && { open: bubble.querySelector(":scope > details.thought").open, line: bubble.querySelector(":scope > details.thought > summary").textContent },
-      thinking: window.__thinking ?? null,
+      fold: details && { open: details.open, line: details.querySelector("summary")?.textContent ?? null },
+      thinking: (window as any).__thinking ?? null,
       answer: bubble.querySelector(":scope > .answer")?.textContent ?? null,
       markdown: Boolean(bubble.querySelector(".markdown")),
       tags: [...new Set(all.map((element) => element.localName))].sort(),
-      attributes: [...new Set(all.flatMap((element) => [...element.attributes].map((attribute) => attribute.name)))].sort(),
+      attributes: [...new Set(all.flatMap((element) => [...element.attributes].map((attribute: any) => attribute.name)))].sort(),
       inChat: [...document.querySelectorAll(".message.model :is(a, img, script, iframe, input)")].length,
-      ran: window.__ran ?? null,
+      ran: (window as any).__ran ?? null,
       halfway: Boolean(bubble.querySelector("[data-mark=halfway]")),
-      draws: window.__draws,
+      draws: (window as any).__draws,
       wide: document.documentElement.scrollWidth > innerWidth,
     };
   });
   await closed(() => browser.close());
   return { seen, said };
 }
-const tokens = TEXT.match(/[\s\S]{1,3}/g).length;
-const check = (what, fact, why) => { if (!fact) failures.push(`${what}: ${why}`); };
+const tokens = TEXT.match(/[\s\S]{1,3}/g)!.length;
+const check = (what: string, fact: any, why: string) => { if (!fact) failures.push(`${what}: ${why}`); };
 
 for (const [query, name] of [["", "the page (its service worker)"], ["?coi=off", "?coi=off"]]) {
   const { seen, said } = await visit(query);
@@ -140,7 +141,7 @@ for (const [query, name] of [["", "the page (its service worker)"], ["?coi=off",
   check(name, seen.fold?.open === false && seen.fold.line === "Thought for 7 tokens", `the fold at the end: ${JSON.stringify(seen.fold)}`);
   for (const tag of ["h1", "p", "strong", "em", "code", "pre", "ul", "li", "table", "th", "td", "br"]) check(name, seen.tags.includes(tag), `no ${tag} drawn (${seen.tags})`);
   for (const tag of seen.tags) check(name, ["details", "summary", "div", "h1", "p", "strong", "em", "code", "pre", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "br"].includes(tag), `${tag} drawn`);
-  check(name, seen.attributes.every((attribute) => ["class", "align", "start", "data-mark"].includes(attribute)), `attributes ${seen.attributes}`);
+  check(name, seen.attributes.every((attribute: string) => ["class", "align", "start", "data-mark"].includes(attribute)), `attributes ${seen.attributes}`);
   check(name, seen.inChat === 0 && seen.ran === null, `a link, image, script or box in the chat (${seen.inChat}), or the model's script ran (${seen.ran})`);
   for (const text of ["<img src=x onerror=\"window.__ran=1\">", "[x](javascript:window.__ran=2)", "![i](https://example.com/x.png)", "<script>window.__ran=3</script>", "> quoted", "**this** <b>first</b>"]) {
     check(name, seen.text.includes(text), `not said as written: ${text}`);

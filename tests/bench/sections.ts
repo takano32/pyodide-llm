@@ -30,7 +30,7 @@ assert.deepEqual(warnings([{ title: "Storage", ...storageWrong }]),
   ["Storage: writes: read back in order (3 pieces WRONG); s: 0.04; MB/s: 6711; × a download of 8.3 MB/s: 809×"]);
 const storageRight = storageResult({ result: aRun });
 assert.equal(storageRight.status, "ok");
-assert.ok(storageRight.markdown.endsWith("| read back in order, every piece right | 0.04 |  | 6711 | 809× |") && storageRight.data.mib === 256, storageRight.markdown);
+assert.ok(storageRight.markdown.endsWith("| read back in order, every piece right | 0.04 |  | 6711 | 809× |") && storageRight.data!.mib === 256, storageRight.markdown);
 assert.deepEqual(warnings([{ title: "Storage", ...storageRight }]), []);
 // T446 (2): a private file system that has the call but refuses to open a file so is none, not a failure; other failures fail
 const refusal = "NotSupportedError: Backend does not support this operation (while opening the file (createSyncAccessHandle))";
@@ -132,7 +132,7 @@ assert.deepEqual(ceilingsMarkdown({ name: "c", result: { ...aCeilings, fallback:
    "| reading the workgroup's memory (16-byte reads) | 0.512 GB/s |", "| reading a buffer (128 MiB) | 48.3 GB/s |"]);
 const promptLines = promptMarkdown(aPrompt, { ...aCheck, "ORT DP4A 64×64": { ok: false, worstRelative: 1 } }, aCeilings, aBaseline, {}, cpuRight);
 assert.ok(promptLines.some((line) => line.startsWith("| ORT DP4A 64×64 (WRONG in the check) | 16 |") && line.endsWith("|  |")), "a WRONG shader has no ratio");
-assert.ok(!/ORT DP4A 64×64, \d/.test(promptLines.at(-1)) && promptLines.at(-1).includes("ORT DP4A 64×64, subgroups, ") && promptLines.at(-1).startsWith("**Fastest on the GPU**"), promptLines.at(-1));
+assert.ok(!/ORT DP4A 64×64, \d/.test(promptLines.at(-1)!) && promptLines.at(-1)!.includes("ORT DP4A 64×64, subgroups, ") && promptLines.at(-1)!.startsWith("**Fastest on the GPU**"), promptLines.at(-1));
 assert.ok(promptLines.some((line) => line.startsWith("| batched (T135) | 16 |") && / of (f32|reading) \| [\d.]+× \|$/.test(line)), "the ceiling's share and the ratio");
 assert.ok(promptMarkdown(aPrompt, aCheck, aCeilings, aBaseline, { lost: "x" }, cpuRight)[0].includes("GPU ÷ CPU: none: the device was lost"));
 // the whole report (reportOf()): the model's table on top, the warnings of the head and the sections, a section with its
@@ -150,15 +150,15 @@ assert.ok(aModel.result.markdown.endsWith(`\n\n${aMeasured.paths}`) && aMeasured
 const theReport = reportOf({ results: aResults, measured: aMeasured, environment: android, hidden: "" });
 assert.ok(theReport.markdown.startsWith(`${benchMarkdown(rows, android)}\n\n${aMeasured.paths}\n\n`), theReport.markdown.slice(0, 400));
 const wholeWarned = warnings([{ title: "Model", markdown: [benchMarkdown(rows, android), aMeasured.paths].join("\n\n"), said: aMeasured.said },
-  ...["device", "cpu", "gpu", "storage", "line"].map((name) => ({ title: TITLES[name], ...aResults[name] }))]);
+  ...(["device", "cpu", "gpu", "storage", "line"] as const).map((name) => ({ title: TITLES[name], ...aResults[name] }))]);
 assert.ok(wholeWarned.length >= 2 && theReport.markdown.includes(warningsBlock(wholeWarned)), "the warnings of the head and the sections");
 assert.ok(theReport.markdown.includes(`#### This browser\n\n${aResults.device.markdown}`) && theReport.markdown.includes(`#### CPU (WRONG)\n\n${cpuNotFinite.markdown}`)
   && theReport.markdown.includes(`#### Storage (not in this browser)\n\n`) && !theReport.markdown.includes("#### Model") && !theReport.markdown.includes("THE MODEL SECTION"),
   "a section's title and state; the model section that measured is the table on top, not a section");
 assert.ok(theReport.markdown.indexOf("#### This browser") < theReport.markdown.indexOf("#### CPU") && theReport.markdown.indexOf("#### CPU") < theReport.markdown.indexOf("#### GPU")
   && theReport.markdown.indexOf("#### GPU") < theReport.markdown.indexOf("#### Storage") && theReport.markdown.indexOf("#### Storage") < theReport.markdown.indexOf("#### Line"), "the sections in the page's order");
-assert.equal(theReport.summary, shortReport([benchMarkdown(rows, android), aMeasured.paths].join("\n\n"), [...deviceSummary(aDevice), "CPU: WRONG", ...cpuSummary(cpuNotFinite.data),
-  "GPU: WRONG", ...gpuSummary(gpuWrong.data.found, cpuBaseline(cpuNotFinite)), `Storage: not in this browser: ${tableCell(aResults.storage.markdown).slice(0, 200)}`, ...lineSummary(aLine)], wholeWarned, android));
+assert.equal(theReport.summary, shortReport([benchMarkdown(rows, android), aMeasured.paths].join("\n\n"), [...deviceSummary(aDevice), "CPU: WRONG", ...cpuSummary(cpuNotFinite.data!),
+  "GPU: WRONG", ...gpuSummary(gpuWrong.data!.found, cpuBaseline(cpuNotFinite)), `Storage: not in this browser: ${tableCell(aResults.storage.markdown).slice(0, 200)}`, ...lineSummary(aLine)], wholeWarned, android));
 assert.equal(theReport.href, reportUrl(theReport.markdown, android, theReport.summary));
 assert.deepEqual([theReport.long, theReport.longer], [reportTooLong(theReport.markdown, android), reportTooLong(theReport.markdown, android) && reportTooLong(theReport.summary, android)]);
 assert.ok(theReport.long && !theReport.longer, "a GPU's report is too long, its summary is not");
@@ -197,10 +197,10 @@ assert.deepEqual(STATE, { ok: { shown: "done" }, none: { shown: "not in this bro
 // (benchmark.astro's BENCH_MODEL, one of the site's) and the line section's model on huggingface.co (storage.ts's
 // LINE_MODEL). One that is gone is no error on the page: it opens another (and the line another large file of the list)
 {
-  const named = (file, constant) => {
+  const named = (file: string, constant: string) => {
     const found = new RegExp(`const ${constant} = "([^"]+)"`).exec(fs.readFileSync(new URL(`../../src/${file}`, import.meta.url), "utf8"));
     assert.ok(found, `${file} names its ${constant}`);
-    return MODELS.find((entry) => entry.id === found[1]);
+    return MODELS.find((entry) => entry.id === found![1]);
   };
   assert.ok(named("pages/benchmark.astro", "BENCH_MODEL")?.checkpoint, "benchmark.astro's BENCH_MODEL is a model of the site in the list");
   assert.ok(named("benchmark/storage.ts", "LINE_MODEL")?.hf, "src/benchmark/storage.ts's LINE_MODEL is a model on huggingface.co in the list");

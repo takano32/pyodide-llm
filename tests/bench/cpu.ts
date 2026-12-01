@@ -16,7 +16,7 @@ const baseline = cpuBaseline(cpuSection);
 assert.deepEqual(baseline, { token: { threads: 4, msPerToken: 7.3, GBps: 28.7, isolated: true }, prompt: { threads: 4, msPerToken: 2.77, isolated: true } });
 // the fastest of each on its own: a device whose prompt is fastest at another count than its token
 assert.equal(cpuBaseline({ status: "ok", markdown: "", data: { ...cpuSection.data, rows: [{ asked: 1, threads: 1, msPerToken: 5, GBps: 40, promptMsPerToken: 3, finite: true },
-  { asked: 2, threads: 2, msPerToken: 6, GBps: 35, promptMsPerToken: 2, finite: true }] } }).prompt.threads, 2);
+  { asked: 2, threads: 2, msPerToken: 6, GBps: 35, promptMsPerToken: 2, finite: true }] } }).prompt!.threads, 2);
 // nothing to hold against: why, and no estimate in its place
 assert.equal(cpuBaseline(undefined).why, "run the CPU section for it");
 assert.equal(cpuBaseline({ status: "error", markdown: "stopped" }).why, "the CPU section failed");
@@ -26,7 +26,7 @@ assert.ok(cpuBaseline({ status: "ok", markdown: "", data: { ...cpuSection.data, 
 // T163: the CPU section's table with the ceilings beside it: a token's reads against reading alone with as many threads
 // (211 MB of checkpoint and 23.4 MB of corrections: 18.9 GB/s of checkpoint reads 21.0, 56% of 37.8), the prompt's
 // G MAC/s with one thread against relaxed_dot with its loads (121.6 M weights in the layers: 5.80 ms a token is 21.0)
-const ceilingsOf = (read, extra = {}) => ({ read, dot: { GMACs: 43.4, passes: 1, ratio: 2 }, dotRegisters: { GMACs: 67.9, passes: 1, ratio: 2 }, fma: { GMACs: 8.3, passes: 1, ratio: 2 }, ...extra });
+const ceilingsOf = (read: any, extra: Record<string, any> = {}) => ({ read, dot: { GMACs: 43.4, passes: 1, ratio: 2 }, dotRegisters: { GMACs: 67.9, passes: 1, ratio: 2 }, fma: { GMACs: 8.3, passes: 1, ratio: 2 }, ...extra });
 const cpuResult = { backend: "SIMD kernels", shared: true, megabytes: 211, tokenMegabytes: 234.4, layerWeights: 121634816, rows: cpuSection.data.rows,
   ceilings: ceilingsOf([{ threads: 1, GBps: 37.8 }, { threads: 2, GBps: 41 }, { threads: 4, GBps: 57.4, unsteady: true }, { threads: 8, error: "x | y" }]) };
 const cpuLines = cpuTable(cpuResult);
@@ -51,14 +51,14 @@ assert.ok(safari.includes("| 1 | 11.2 | 18.9 (50%) | 89.3 | 5.80 | 21.0 |"), saf
 // the ceilings could not start: the forward pass stands, the ceilings say why (T227's review: "failed:", as the GPU
 // section's steps say it, so that the report's warnings list it)
 const unstarted = cpuTable({ ...cpuResult, ceilings: { error: "Error: Could not fetch ceilings_plain.wasm: 503" } });
-assert.ok(unstarted.includes("| 1 | 11.2 | 18.9 | 89.3 | 5.80 | 21.0 |") && unstarted.at(-1).startsWith("failed: Error"), unstarted.join("\n"));
+assert.ok(unstarted.includes("| 1 | 11.2 | 18.9 | 89.3 | 5.80 | 21.0 |") && unstarted.at(-1)!.startsWith("failed: Error"), unstarted.join("\n"));
 // a report from before T163 (no ceilings, no layerWeights) still makes a table
-assert.ok(cpuTable({ ...cpuResult, layerWeights: undefined, ceilings: undefined }).includes("| 1 | 11.2 | 18.9 | 89.3 | 5.80 | ? |"));
+assert.ok(cpuTable({ ...cpuResult, layerWeights: undefined as any, ceilings: undefined as any }).includes("| 1 | 11.2 | 18.9 | 89.3 | 5.80 | ? |"));
 // the counts of threads: doubling up to the logical cores, and the cores themselves
 assert.deepEqual(threadCounts(8), [1, 2, 4, 8]);
 assert.deepEqual(threadCounts(6), [1, 2, 4, 6]);
 assert.deepEqual(threadCounts(1), [1]);
-assert.deepEqual(threadCounts(undefined), [1, 2, 4]);
+assert.deepEqual(threadCounts(undefined as any), [1, 2, 4]);
 // ratios of one run each: one decimal from 1, two significant digits below
 assert.equal(timesFaster(2.77, 5.51), "0.50×");
 assert.equal(times(1.44), "1.4×");

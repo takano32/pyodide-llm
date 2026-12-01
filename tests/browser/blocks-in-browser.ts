@@ -42,7 +42,7 @@ const playwright = await import("playwright-core");
 const { leave } = await import("../leave.ts");
 const { serving } = await import("../serving.ts");
 
-const VISITS = {
+const VISITS: Record<string, any> = {
   isolated: { query: "", line: /^SIMD kernels, llama\.cpp's blocks, relaxed SIMD$/, kernels: true },
   again: { query: "", line: /^SIMD kernels, llama\.cpp's blocks, relaxed SIMD$/, kernels: true, again: true },
   wide: { query: "&wide=on", line: /^SIMD kernels, llama\.cpp's blocks, relaxed SIMD, 64-bit memory$/, kernels: true },
@@ -64,16 +64,16 @@ execFileSync(process.env.PYTHON ?? "python", [path.join(root, "tests", "referenc
 const REPOSITORY = "made-up/saluki", GGUF = "made-up-saluki.gguf";
 // (T586: the listing of the repository, which a page asks before it opens one it does not list)
 const LISTING = `https://huggingface.co/api/models/${REPOSITORY}/tree/main`;
-const files = Object.fromEntries(fs.readdirSync(path.join(work, "gguf")).map((name) => [name, fs.readFileSync(path.join(work, "gguf", name))]));
+const files = Object.fromEntries(fs.readdirSync(path.join(work, "gguf")).map((name: string) => [name, fs.readFileSync(path.join(work, "gguf", name))]));
 console.log(`the made-up model: ${Object.entries(files).map(([name, bytes]) => `${name} ${bytes.length.toLocaleString("en")} bytes`).join(", ")}`);
 
 // what the built site was asked for, by name under its base
 // (and what a visit has it answer for the kernels of the blocks, in place of the files)
-const served = [];
-let answered;
-const site = await serving(undefined, { instead: ({ name }) => { served.push(name); return /^_astro\/blockkernel_/.test(name) ? answered : undefined; } });
+const served: string[] = [];
+let answered: any;
+const site = await serving(undefined, { instead: ({ name }: { name: string }) => { served.push(name); return /^_astro\/blockkernel_/.test(name) ? answered : undefined; } } as any);
 const channel = ["msedge", "chrome"].includes(engine) ? engine : undefined;
-const kind = playwright[channel ? "chromium" : engine];
+const kind = (playwright as any)[channel ? "chromium" : engine];
 const limit = setTimeout(() => { console.error("FAILED\n- timed out after 600 s"); process.exit(2); }, 600e3);
 const browser = await kind.launch({ headless: true, channel });
 console.log(`${engine} ${browser.version()}`);
@@ -81,7 +81,7 @@ console.log(`${engine} ${browser.version()}`);
 // huggingface.co's answers for the made-up repository
 const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "Content-Range, Content-Length, Accept-Ranges, ETag",
   "access-control-allow-headers": "Range", "accept-ranges": "bytes" };
-const asHub = (requests) => async (route) => {
+const asHub = (requests: string[]) => async (route: any) => {
   const request = route.request(), found = /^\/made-up\/saluki\/resolve\/main\/(.+)$/.exec(new URL(request.url()).pathname);
   const file = found && files[found[1]], range = /^bytes=(\d+)-(\d*)$/.exec(request.headers().range ?? "");
   const listing = request.url() === LISTING;
@@ -100,36 +100,36 @@ const asHub = (requests) => async (route) => {
   return route.fulfill({ status: 206, headers: { ...CORS, "content-type": "application/octet-stream", "content-range": `bytes ${from}-${to}/${file.length}` }, body: file.subarray(from, to + 1) });
 };
 // the entry ?hf= makes, turned into what an entry of the list that keeps a GGUF's blocks hands the worker
-const asListed = ({ repo, weights }) => {
+const asListed = ({ repo, weights }: { repo: string; weights: string }) => {
   const post = Worker.prototype.postMessage;
-  Worker.prototype.postMessage = function (data, ...more) {
+  Worker.prototype.postMessage = function (data: any, ...more: any[]) {
     if (data?.model?.hf?.repo === repo) {
       const { revision } = data.model.hf;
       data = { ...data, model: { ...data.model, hf: { repo, revision, weights, vocabulary: { repo, revision, tokenizer: "tokenizer.json" } },
         conversion: { dtype: "int8", blocks: true } } };
     }
-    return post.call(this, data, ...more);
+    return (post as any).call(this, data, ...more);
   };
 };
 
-const failures = [];
-const visit = async (name, context) => {
-  const { query, line, kernels, isolated = true, ends } = VISITS[name], failed = (what) => failures.push(`${name}: ${what}`);
+const failures: string[] = [];
+const visit = async (name: string, context: any) => {
+  const { query, line, kernels, isolated = true, ends } = VISITS[name], failed = (what: string) => failures.push(`${name}: ${what}`);
   answered = VISITS[name].answered;
-  const page = await context.newPage(), errors = [], warnings = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); else if (message.type() === "warning") warnings.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(String(error)));
+  const page = await context.newPage(), errors: string[] = [], warnings: string[] = [];
+  page.on("console", (message: any) => { if (message.type() === "error") errors.push(message.text()); else if (message.type() === "warning") warnings.push(message.text()); });
+  page.on("pageerror", (error: Error) => errors.push(String(error)));
   served.length = 0;
   const began = Date.now();
   await page.goto(`${site.url}?hf=${encodeURIComponent(REPOSITORY)}&prompt=${encodeURIComponent("w3 w9 w27")}&temperature=0&steps=24${query}`);
   // (the first visit reloads once under the service worker: a wait the reload interrupts starts again)
-  const across = async (wait) => {
+  const across = async <T>(wait: () => Promise<T>): Promise<T> => {
     for (;;) {
-      try { return await wait(); } catch (error) { if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error; }
+      try { return await wait(); } catch (error) { if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error; }
     }
   };
-  await across(() => page.waitForFunction(() => (window.__ready && document.getElementById("run")?.disabled === false) || document.querySelector(".error"), null, { timeout: 300e3 }));
-  const ready = await page.evaluate(() => ({ told: window.__ready ?? null, error: document.querySelector(".error .bubble")?.textContent ?? "",
+  await across(() => page.waitForFunction(() => ((window as any).__ready && (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false) || document.querySelector(".error"), null, { timeout: 300e3 }));
+  const ready = await page.evaluate(() => ({ told: (window as any).__ready ?? null, error: document.querySelector(".error .bubble")?.textContent ?? "",
     status: document.getElementById("status-text")?.textContent ?? "", isolated: self.crossOriginIsolated }));
   if (ends) {
     // a load that must end with its own sentence, and nothing more of the browser's than the failed fetches
@@ -169,8 +169,8 @@ const visit = async (name, context) => {
   return { page, ready };
 };
 
-for (const name of names.filter((name) => !VISITS[name].again)) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), requests = [];
+for (const name of names.filter((name: string) => !VISITS[name].again)) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), requests: string[] = [];
   await context.route("https://huggingface.co/**", asHub(requests));
   await context.addInitScript(asListed, { repo: REPOSITORY, weights: GGUF });
   const { page, ready } = await visit(name, context);

@@ -30,19 +30,19 @@ const work = path.join(root, ".tmp", "gemma4-in-browser");
 fs.rmSync(work, { recursive: true, force: true });
 execFileSync(process.env.PYTHON ?? "python", [path.join(root, "tests", "make_gemma4.py"), work, "hub", "embedded"], { stdio: ["ignore", "ignore", "inherit"] });
 const REPOSITORY = "made-up/gemma4";
-const files = Object.fromEntries(fs.readdirSync(work).map((name) => [name, fs.readFileSync(path.join(work, name))]));
+const files = Object.fromEntries(fs.readdirSync(work).map((name: string) => [name, fs.readFileSync(path.join(work, name))]));
 
 const site = await serving();
 const channel = ["msedge", "chrome"].includes(engine) ? engine : undefined;
-const kind = playwright[channel ? "chromium" : engine];
+const kind = (playwright as any)[channel ? "chromium" : engine];
 const limit = setTimeout(() => { console.error("FAILED\n- timed out after 600 s"); process.exit(2); }, 600e3);
 const browser = await kind.launch({ headless: true, channel });
 console.log(`${engine} ${browser.version()}`);
 
 const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "Content-Range, Content-Length, Accept-Ranges, ETag",
   "access-control-allow-headers": "Range", "accept-ranges": "bytes" };
-const requests = [];
-const asHub = async (route) => {
+const requests: string[] = [];
+const asHub = async (route: any) => {
   const request = route.request(), found = /^\/made-up\/gemma4\/resolve\/main\/(.+)$/.exec(new URL(request.url()).pathname);
   const file = found && files[found[1]], range = /^bytes=(\d+)-(\d*)$/.exec(request.headers().range ?? "");
   requests.push(`${request.method()} ${found?.[1] ?? request.url()}${file ? "" : " (404)"}`);
@@ -53,9 +53,9 @@ const asHub = async (route) => {
   return route.fulfill({ status: 206, headers: { ...CORS, "content-type": "application/octet-stream", "content-range": `bytes ${from}-${to}/${file.length}` }, body: file.subarray(from, to + 1) });
 };
 
-const failures = [];
+const failures: string[] = [];
 // whether the kept model's file is held open (a sync access handle: the worker's), as the page finds it
-const held = (page) => page.evaluate(async () => {
+const held = (page: any) => page.evaluate(async () => {
   const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("converted-v1");
   const names = [];
   for await (const [name] of folder.entries()) names.push(name);
@@ -66,23 +66,24 @@ const held = (page) => page.evaluate(async () => {
     await writable.abort();
     return false;
   } catch (error) {
-    return error.name === "NoModificationAllowedError" ? true : `${error.name}: ${error.message}`;
+    const e = error as Error;
+    return e.name === "NoModificationAllowedError" ? true : `${e.name}: ${e.message}`;
   }
 });
-const visit = async (name, context, { holds = true, warned, query = "" } = {}) => {
-  const failed = (what) => failures.push(`${name}: ${what}`);
-  const page = await context.newPage(), errors = [], warnings = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); else if (message.type() === "warning") warnings.push(message.text()); });
-  page.on("pageerror", (error) => errors.push(String(error)));
+const visit = async (name: string, context: any, { holds = true, warned, query = "" }: { holds?: boolean; warned?: RegExp; query?: string } = {}) => {
+  const failed = (what: string) => failures.push(`${name}: ${what}`);
+  const page = await context.newPage(), errors: string[] = [], warnings: string[] = [];
+  page.on("console", (message: any) => { if (message.type() === "error") errors.push(message.text()); else if (message.type() === "warning") warnings.push(message.text()); });
+  page.on("pageerror", (error: Error) => errors.push(String(error)));
   const began = Date.now();
   await page.goto(`${site.url}?hf=${encodeURIComponent(REPOSITORY)}&prompt=${encodeURIComponent("w3 w9 w27")}&temperature=0&steps=24${query}`);
-  const across = async (wait) => {
+  const across = async <T>(wait: () => Promise<T>): Promise<T> => {
     for (;;) {
-      try { return await wait(); } catch (error) { if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error; }
+      try { return await wait(); } catch (error) { if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error; }
     }
   };
-  await across(() => page.waitForFunction(() => (window.__ready && document.getElementById("run")?.disabled === false) || document.querySelector(".error"), null, { timeout: 300e3 }));
-  const ready = await page.evaluate(() => ({ told: window.__ready ?? null, error: document.querySelector(".error .bubble")?.textContent ?? "",
+  await across(() => page.waitForFunction(() => ((window as any).__ready && (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false) || document.querySelector(".error"), null, { timeout: 300e3 }));
+  const ready = await page.evaluate(() => ({ told: (window as any).__ready ?? null, error: document.querySelector(".error .bubble")?.textContent ?? "",
     status: document.getElementById("status-text")?.textContent ?? "", isolated: self.crossOriginIsolated }));
   if (ready.error || !ready.told) {
     failed(`not ready: ${ready.error || ready.status}`);

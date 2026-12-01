@@ -17,13 +17,14 @@
 // buffers the step binds, its reading back and the reading are this check's.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { runtimeUrl } from "../tree.ts";
 import { standIn } from "../fakes/webgpu.ts";
 
 const DEVICES = ["ieee", "nan to zero", "max drops NaN", "exp of NaN is +Inf", "pack clamps", "folds x != x", "no f16", "f16 refused", "nothing compiles"];
 if (process.argv[2] !== "device") {
   for (const one of DEVICES) {
-    const ran = spawnSync(process.execPath, [import.meta.filename, "device", one], { encoding: "utf8", timeout: 120000 });
+    const ran = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "device", one], { encoding: "utf8", timeout: 120000 });
     assert.equal(ran.status, 0, `${one}:\n${ran.stdout}${ran.stderr}`);
     process.stdout.write(ran.stdout);
   }
@@ -37,16 +38,17 @@ const { NAN_READINGS, nanBroken, nanTable, nanSummary, warnings, gpuMarkdown, ce
 
 // ---- the devices: how one loads a float, makes one from what it computed, takes max(), min(), clamp(), packs to
 // float16, and compares x != x
-const same = (x) => x;
-const zero = (x) => (Number.isNaN(x) ? 0 : x);
-const ieeeMax = (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.max(x, y));
-const ieeeMin = (x, y) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.min(x, y));
-const dropMax = (x, y) => (Number.isNaN(x) ? y : Number.isNaN(y) ? x : Math.max(x, y));
-const dropMin = (x, y) => (Number.isNaN(x) ? y : Number.isNaN(y) ? x : Math.min(x, y));
-const half = (x) => { const out = new Uint16Array(1); halvesOf([x], out); return out[0]; };
-const clampedHalf = (x) => (Number.isNaN(x) ? 0 : half(Math.max(-65504, Math.min(65504, x))));
-const IEEE = { load: same, made: same, max: ieeeMax, min: ieeeMin, clamp: (x, lo, hi) => ieeeMin(ieeeMax(x, lo), hi), pack: half, toHalf: half, differs: (x, y) => x !== y, exp: Math.exp, f16: true };
-const BEHAVIOURS = {
+const same = (x: number) => x;
+const zero = (x: number) => (Number.isNaN(x) ? 0 : x);
+const ieeeMax = (x: number, y: number) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.max(x, y));
+const ieeeMin = (x: number, y: number) => (Number.isNaN(x) || Number.isNaN(y) ? NaN : Math.min(x, y));
+const dropMax = (x: number, y: number) => (Number.isNaN(x) ? y : Number.isNaN(y) ? x : Math.max(x, y));
+const dropMin = (x: number, y: number) => (Number.isNaN(x) ? y : Number.isNaN(y) ? x : Math.min(x, y));
+const half = (x: number) => { const out = new Uint16Array(1); halvesOf([x], out); return out[0]; };
+const clampedHalf = (x: number) => (Number.isNaN(x) ? 0 : half(Math.max(-65504, Math.min(65504, x))));
+type Behaviour = { load: (x: number) => number; made: (x: number) => number; max: (x: number, y: number) => number; min: (x: number, y: number) => number; clamp: (x: number, lo: number, hi: number) => number; pack: (x: number) => number; toHalf: (x: number) => number; differs: (x: number, y: number) => boolean; exp: (x: number) => number; f16: boolean; refuses?: (code: string) => boolean };
+const IEEE: Behaviour = { load: same, made: same, max: ieeeMax, min: ieeeMin, clamp: (x, lo, hi) => ieeeMin(ieeeMax(x, lo), hi), pack: half, toHalf: half, differs: (x, y) => x !== y, exp: Math.exp, f16: true };
+const BEHAVIOURS: Record<string, Behaviour> = {
   ieee: IEEE,
   "nan to zero": { ...IEEE, load: zero, made: zero, pack: (x) => half(zero(x)), toHalf: (x) => half(zero(x)) },
   "max drops NaN": { ...IEEE, max: dropMax, min: dropMin, clamp: (x, lo, hi) => dropMin(dropMax(x, lo), hi) },
@@ -66,18 +68,18 @@ const device = BEHAVIOURS[kind];
 // ---- each case in JavaScript, by its name, as a device of that behaviour makes it: (o, a, b, ua) → a float (float), a
 // float16's bits (half) or 0 / 1 (flag). a, b are loaded already; ua is the word of a float16's bits
 const f = Math.fround;
-const mag = (x) => new Uint32Array(new Float32Array([x]).buffer)[0] & 0x7fffffff;
-const softmax2 = (o, s0, s1) => {
+const mag = (x: number) => new Uint32Array(new Float32Array([x]).buffer)[0] & 0x7fffffff;
+const softmax2 = (o: Behaviour, s0: number, s1: number) => {
   const m = o.max(s0, s1), p0 = o.made(f(o.exp(f(s0 - m)))), p1 = o.made(f(o.exp(f(s1 - m))));
   return f(f(p0 * 2 + p1 * 3) / f(p0 + p1));
 };
 // the flash attention's sum over two blocks of a score each (shaders/bench.ts's online2())
-const online2 = (o, s0, s1) => {
+const online2 = (o: Behaviour, s0: number, s1: number) => {
   const sum0 = o.made(f(o.exp(f(s0 - s0)))), m1 = o.max(s0, s1), scale = o.made(f(o.exp(f(s0 - m1)))), p1 = o.made(f(o.exp(f(s1 - m1))));
   return f(f(f(f(sum0 * 2) * scale) + f(p1 * 3)) / f(f(sum0 * scale) + p1));
 };
-const halfIn = (o, ua) => o.load(floatOfHalf(ua & 0xffff));
-const MODELS = {
+const halfIn = (o: Behaviour, ua: number) => o.load(floatOfHalf(ua & 0xffff));
+const MODELS: Record<string, (o: Behaviour, a: number, b: number, ua: number) => number> = {
   "a NaN loaded and stored": (o, a) => a,
   "+Inf loaded and stored": (o, a) => a,
   "−Inf loaded and stored": (o, a) => a,
@@ -122,18 +124,18 @@ const MODELS = {
   "f32 of a float16 NaN": (o, a, b, ua) => halfIn(o, ua),
 };
 // the three lists of the cases' names are one: the shaders', the reading's and this check's
-const names = NAN_CASES.map((one) => one.name);
+const names: string[] = NAN_CASES.map((one: any) => one.name);
 assert.equal(new Set(names).size, names.length, "a case's name twice in NAN_CASES");
 assert.deepEqual(Object.keys(NAN_READINGS).sort(), [...names].sort(), "src/benchmark/tables/nan.ts's NAN_READINGS has a row of each case of NAN_CASES, and no other");
 assert.deepEqual(Object.keys(MODELS).sort(), [...names].sort(), "this check models each case of NAN_CASES, and no other");
 for (const one of NAN_CASES) assert.ok(one.kind === "float" || one.kind === "half" || one.kind === "flag", `${one.name}: a kind of ${one.kind}`);
 
 // ---- the device: answer() runs the cases of the dispatched shader (the f16 one where its text enables f16)
-const { device: fake, adapter } = standIn({ fallback: true, answer: (pipeline, entries) => {
-  const these = NAN_CASES.filter((one) => Boolean(one.half) === pipeline.code.startsWith("enable f16;"));
-  const view = (binding, Type) => { const { resource } = entries.find((entry) => entry.binding === binding), { data } = resource.buffer ?? resource; return new Type(data.buffer, data.byteOffset, data.byteLength / 4); };
+const { device: fake, adapter } = standIn({ fallback: true, answer: (pipeline: any, entries: any[]) => {
+  const these = NAN_CASES.filter((one: any) => Boolean(one.half) === pipeline.code.startsWith("enable f16;"));
+  const view = <T extends Uint32Array | Float32Array>(binding: number, Type: new (b: ArrayBufferLike, o: number, l: number) => T): T => { const { resource } = entries.find((entry: any) => entry.binding === binding), { data } = resource.buffer ?? resource; return new Type(data.buffer, data.byteOffset, data.byteLength / 4); };
   const words = view(0, Uint32Array), floats = view(1, Float32Array), bits = view(2, Uint32Array), stored = view(3, Float32Array);
-  these.forEach((one, i) => {
+  these.forEach((one: any, i: number) => {
     const result = MODELS[one.name](device, device.load(floats[2 * i]), device.load(floats[2 * i + 1]), words[2 * i]);
     if (one.kind === "float") {
       const made = device.made(f(result));
@@ -141,28 +143,28 @@ const { device: fake, adapter } = standIn({ fallback: true, answer: (pipeline, e
       bits[i] = new Uint32Array(new Float32Array([made]).buffer)[0];
     } else bits[i] = result;
   });
-} });
+} } as any);
 if (device.f16) { fake.features.add("shader-f16"); adapter.features.add("shader-f16"); }
 if (device.refuses) {
   const compiled = fake.createComputePipelineAsync.bind(fake);
-  fake.createComputePipelineAsync = async (asked) => { if (device.refuses(asked.compute.module.code)) throw new Error(REFUSED); return compiled(asked); };
+  fake.createComputePipelineAsync = async (asked) => { if (device.refuses!(asked.compute.module.code)) throw new Error(REFUSED); return compiled(asked); };
 }
-globalThis.self = globalThis;
-const posted = [];
+(globalThis as any).self = globalThis;
+const posted: any[] = [];
 globalThis.postMessage = (message) => posted.push(message);
-let receiver;
+let receiver: any;
 Object.defineProperty(globalThis, "onmessage", { configurable: true, get: () => receiver, set: (handler) => { receiver = handler; } });
 await import(runtimeUrl("benchmark/gpu.js"));
 await receiver({ data: { step: "nan" } });
 const answer = posted.find((message) => message.step === "nan");
 assert.ok(answer && !answer.error, `nan: ${answer?.error}`);
 const found = answer.result;
-assert.deepEqual(found.cases.map((one) => one.name), names, "a case a row, in NAN_CASES' order");
+assert.deepEqual(found.cases.map((one: any) => one.name), names, "a case a row, in NAN_CASES' order");
 
 // ---- what each device breaks: the marks the reading says do not hold here
-const broken = nanBroken(found).map((line) => line.replace(/ \((?:made|answered) .*\)$/, ""));
-const reliedOn = (test) => names.filter((name) => NAN_READINGS[name].relied && test(name));
-const WANTS = {
+const broken = nanBroken(found).map((line: string) => line.replace(/ \((?:made|answered) .*\)$/, ""));
+const reliedOn = (test: (name: string) => boolean) => names.filter((name) => NAN_READINGS[name].relied && test(name));
+const WANTS: Record<string, string[]> = {
   ieee: [],
   // every case a mark stands on that has a NaN in it (the device zeroes NaNs it loads or makes), and the two that make
   // one from an infinity (−Inf / +Inf in SiLU, +Inf − +Inf in the softmax)
@@ -181,18 +183,18 @@ assert.deepEqual(broken.sort(), [...WANTS[kind]].sort(), `${kind}: the marks tha
 
 // ---- the table: a row a case; "failed" in the rows of the marks broken and in no other, so that warnings() lists
 // those (and the head says none of the words)
-const markdown = gpuMarkdown({ bandwidth: [], token: [], info: { result: { adapter: "a GPU", fallback: false } }, nan: { name: "NaN and infinities", result: found } }, {}, undefined, undefined).markdown;
+const markdown = gpuMarkdown({ bandwidth: [], token: [], info: { name: "the adapter", result: { adapter: "a GPU", fallback: false } as any }, nan: { name: "NaN and infinities", result: found } }, {}, undefined, undefined).markdown;
 const lines = nanTable({ name: "NaN and infinities", result: found });
 assert.ok(lines.every((line) => markdown.includes(line)), "the section's Markdown holds the table");
-const rowOf = (name) => cellsOf(lines.find((line) => line.startsWith(`| ${name.replace(/\|/g, "\\|")} |`)));
+const rowOf = (name: string) => cellsOf(lines.find((line: string) => line.startsWith(`| ${name.replace(/\|/g, "\\|")} |`))!);
 for (const name of names) {
   const row = rowOf(name), failed = /\bfailed\b/.test(row.join(" "));
   assert.equal(failed, WANTS[kind].includes(name), `${kind}: ${name}'s row ${failed ? "says" : "does not say"} failed: ${row.join(" | ")}`);
 }
 const listed = warnings([{ title: "GPU", status: "ok", markdown }]);
-const f16Rows = names.filter((name) => NAN_CASES.find((one) => one.name === name).half);
+const f16Rows = names.filter((name) => NAN_CASES.find((one: any) => one.name === name).half);
 // a dispatch that failed: its rows say "not run", and one line below the table says why (one warning an error)
-const refused = names.filter((name) => device.refuses?.(f16Rows.includes(name) ? "enable f16;" : ""));
+const refused = names.filter((name) => Boolean(device.refuses?.(f16Rows.includes(name) ? "enable f16;" : "")));
 // (the cases that failed with one error: here both dispatches say the same words, and are one line)
 const dispatches = refused.length ? [refused] : [];
 assert.equal(listed.length, WANTS[kind].length + dispatches.length, `${kind}: a warning a mark broken and one an error of a dispatch:\n${listed.join("\n")}`);
@@ -218,7 +220,7 @@ if (kind === "pack clamps") assert.equal(rowOf("pack2x16float(+Inf)")[2], "65504
 const summary = nanSummary({ name: "NaN and infinities", result: found });
 const relied = names.filter((name) => NAN_READINGS[name].relied && !(kind === "no f16" && f16Rows.includes(name)) && !refused.includes(name));
 if (kind === "nothing compiles") assert.equal(summary, `GPU, NaN and infinities: not run (${REFUSED_LINE})`);
-else assert.ok(WANTS[kind].length ? summary.includes(`${relied.length - WANTS[kind].length} of the ${relied.length} cases the engine stands on carried, failed: `)
+else assert.ok(WANTS[kind].length ? summary!.includes(`${relied.length - WANTS[kind].length} of the ${relied.length} cases the engine stands on carried, failed: `)
   : summary === undefined, `${kind}: ${summary}`);
 // a step that failed, and one not run
 assert.deepEqual(nanTable({ name: "t", error: "the worker stopped" }).at(-1), "failed: the worker stopped");

@@ -16,7 +16,7 @@
 // the start of a comparison with it has in it). "the start: <ms> ms" is the line tests/abba-convert.sh's START=1 reads.
 import { converted, fromFolder, listed } from "../conducting.ts";
 import { pyodideWithEngine } from "../engine.ts";
-const [dir, dtype = "int8"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const [dir, dtype = "int8"] = process.argv.slice(2).filter((a: string) => !a.startsWith("--"));
 const { pyodide: py } = await pyodideWithEngine();
 await py.loadPackage("jinja2", { messageCallback: () => {} });
 // LAYOUT=<bytes>,<bytes> (T374.2.1): two buffers of those sizes made and held in Python, one before anything of the
@@ -43,7 +43,7 @@ const answerer = fromFolder(folder, {
   // the parts of a stream, 8 MiB each as the worker's first, to the conversion's own feed as the worker hands them
   part: 8 << 20,
   // the clock (and the profiler) from the first part on: the head, the tokenizer and the template are read before
-  starting(total) {
+  starting(total: number) {
     start = performance.now() - began;
     size = total;
     py.runPython(`layout_beside = bytes(${layoutBeside})`);
@@ -51,8 +51,8 @@ const answerer = fromFolder(folder, {
     // PROFILE=0: the time alone (cProfile counts every call, which makes a change in the number of calls look larger)
     py.runPython(process.env.PROFILE === "0" ? "profiler.enable(); profiler.disable(); began = time.perf_counter()" : "profiler.enable()");
   },
-  reading(ms) { js += ms; },
-});
+  reading(ms: number) { js += ms; },
+} as any);
 began = performance.now();
 converted(py, hf, { dtype, quantize_rows: quantizeRows, readers }, answerer).destroy();
 // (the conduct finished the conversion before it said so)

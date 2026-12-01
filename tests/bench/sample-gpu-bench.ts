@@ -20,13 +20,13 @@ import { otherTree } from "../other-tree.ts";
 import { runtime, treeOf } from "../tree.ts";
 
 const args = process.argv.slice(2), OPTIONS = ["--against", "--rounds", "--seed"];
-const webgpu = args.find((a, i) => !a.startsWith("--") && !OPTIONS.includes(args[i - 1]));
-const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+const webgpu = args.find((a: string, i: number) => !a.startsWith("--") && !OPTIONS.includes(args[i - 1]));
+const option = (name: string, fallback: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : String(fallback));
 const against = option("--against", "main"), rounds = Number(option("--rounds", 9));
 // a seeded shuffle (the same orders again for the same seed)
 let seed = Number(option("--seed", 1)) >>> 0;
 const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-const shuffled = (list) => {
+const shuffled = <T>(list: T[]): T[] => {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -53,7 +53,7 @@ fs.mkdirSync(again, { recursive: true });
 const window = path.basename(runtime("shaders.js"));
 fs.copyFileSync(runtime("shaders.js"), path.join(again, window));
 fs.cpSync(runtime("shaders"), path.join(again, "shaders"), { recursive: true });
-const versions = [{ name: against, wgsl: await import(pathToFileURL(old).href) }, { name: "working tree", wgsl: await import(pathToFileURL(runtime("shaders.js")).href) },
+const versions: { name: string; wgsl: any; forms?: Record<string, [GPUComputePipeline, GPUBindGroup, number][]> }[] = [{ name: against, wgsl: await import(pathToFileURL(old).href) }, { name: "working tree", wgsl: await import(pathToFileURL(runtime("shaders.js")).href) },
   { name: "working tree again", wgsl: await import(pathToFileURL(path.join(again, window)).href) }];
 // (three versions of the text, each its own module: the ref's is not the tree's, and the copy is not the tree's object)
 if (versions[0].wgsl === versions[1].wgsl || versions[1].wgsl === versions[2].wgsl || versions[1].wgsl.SAMPLE !== versions[2].wgsl.SAMPLE) {
@@ -68,23 +68,23 @@ Object.assign(globalThis, globals);
 Object.defineProperty(globalThis, "navigator", { value: { gpu: create([]) }, configurable: true });
 const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
 if (!adapter) throw new Error("no WebGPU adapter");
-const device = await adapter.requestDevice({ requiredFeatures: ["shader-f16", "subgroups"].filter((name) => adapter.features.has(name)),
+const device = await adapter.requestDevice({ requiredFeatures: (["shader-f16", "subgroups"] as GPUFeatureName[]).filter((name) => adapter.features.has(name)),
   requiredLimits: { maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize, maxBufferSize: adapter.limits.maxBufferSize } });
 console.log(`adapter: ${adapter.info?.description ?? adapter.info?.vendor ?? "?"}${adapter.info?.isFallbackAdapter ? " (a fallback adapter: the numbers are a CPU's)" : ""}` +
   `, subgroups ${device.features.has("subgroups") ? "yes" : "no"}, against ${against}, ${rounds} rounds`);
 
 const VOCAB = 128256, MOST = 128, SETTINGS = { temperature: 0.7, topp: 0.9, penalty: 1 }, SUBMISSION_MS = 40, N_MOST = 256;
 const { STORAGE, COPY_DST, UNIFORM } = GPUBufferUsage;
-const buffer = (size, usage = STORAGE | COPY_DST) => device.createBuffer({ size, usage });
+const buffer = (size: number, usage = STORAGE | COPY_DST) => device.createBuffer({ size, usage });
 // the sampler's buffers by SAMPLE's binding numbers, and 7 the chunks' partial results (the larger of the versions')
 const partsBytes = Math.max(...versions.map(({ wgsl }) => wgsl.samplePartsBytes(VOCAB)));
-const b = { 0: buffer(VOCAB * 4), 1: buffer(VOCAB * 4), 2: buffer(VOCAB * 4), 3: buffer(versions[1].wgsl.STATE_BYTES), 4: buffer(MOST * 4),
+const b: Record<number, GPUBuffer> = { 0: buffer(VOCAB * 4), 1: buffer(VOCAB * 4), 2: buffer(VOCAB * 4), 3: buffer(versions[1].wgsl.STATE_BYTES), 4: buffer(MOST * 4),
   5: buffer(MOST * 4), 6: buffer(versions[1].wgsl.SAMPLING_BYTES, UNIFORM | COPY_DST), 7: buffer(partsBytes) };
 device.queue.writeBuffer(b[5], 0, Float32Array.from({ length: MOST }, () => Math.random()));
 device.queue.writeBuffer(b[6], 0, versions[1].wgsl.samplingSettings({ vocab: VOCAB, ...SETTINGS }));
 const history = [...Array(64)].map(() => (Math.random() * VOCAB) | 0), start = versions[1].wgsl.samplingState({ token: history[63], pos: 0, history });
 
-const pipeline = async (code) => {
+const pipeline = async (code: string) => {
   // (synchronously, under a validation scope: createComputePipelineAsync ended Dawn in Node here with a system_error,
   // and a child process run after Dawn started ended it with a bus error: the ref is read above, before)
   device.pushErrorScope("validation");
@@ -93,7 +93,7 @@ const pipeline = async (code) => {
   if (invalid) throw new Error(invalid.message);
   return made;
 };
-const group = (pipe, bindings) => device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: bindings.map((binding) => ({ binding, resource: { buffer: b[binding] } })) });
+const group = (pipe: GPUComputePipeline, bindings: number[]) => device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: bindings.map((binding) => ({ binding, resource: { buffer: b[binding] } })) });
 // each version's two forms as lists of [pipeline, bind group, workgroups]
 for (const version of versions) {
   const { wgsl } = version, one = await pipeline(wgsl.SAMPLE), chunks = wgsl.sampleChunks(VOCAB);
@@ -103,7 +103,7 @@ for (const version of versions) {
     version.forms.chunks.push([pipe, group(pipe, stage.bindings), stage.chunks ? chunks : 1]);
   }
 }
-const submission = async (list, n) => {
+const submission = async (list: [GPUComputePipeline, GPUBindGroup, number][], n: number) => {
   device.queue.writeBuffer(b[3], 0, start);
   const encoder = device.createCommandEncoder(), pass = encoder.beginComputePass();
   for (let i = 0; i < n; i++) {
@@ -120,27 +120,27 @@ const submission = async (list, n) => {
   return performance.now() - began;
 };
 // logits as a model's (a spread of 2 and 20 peaks 8 to 14 over it) and flat ones (a spread of 1, every token over the floor)
-const madeUp = (spread, peaks) => {
+const madeUp = (spread: number, peaks: number) => {
   const logits = new Float32Array(VOCAB);
   for (let i = 0; i < VOCAB; i++) logits[i] = spread * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
   for (let i = 0; i < peaks; i++) logits[(Math.random() * VOCAB) | 0] += 8 + 6 * Math.random();
   return logits;
 };
-const middle = (values) => [...values].sort((x, y) => x - y)[values.length >> 1];
+const middle = (values: number[]) => [...values].sort((x, y) => x - y)[values.length >> 1];
 const rows = [];
-for (const [name, logits] of [["as a model's", madeUp(2, 20)], ["flat", madeUp(1, 0)]]) {
-  device.queue.writeBuffer(b[0], 0, logits);
+for (const [name, logits] of [["as a model's", madeUp(2, 20)], ["flat", madeUp(1, 0)]] as [string, Float32Array][]) {
+  device.queue.writeBuffer(b[0], 0, logits as Float32Array<ArrayBuffer>);
   for (const form of ["one", "chunks"]) {
     // each version warmed (a fallback adapter compiles on the first submission), then n from the working tree's
     // shaders: a submission of 40 ms or more, up to N_MOST; the same n for both versions
-    for (const version of versions) await submission(version.forms[form], 2);
-    const fresh = versions[1].forms[form];
+    for (const version of versions) await submission(version.forms![form], 2);
+    const fresh = versions[1].forms![form];
     let n = 1;
     while ((await submission(fresh, n)) < SUBMISSION_MS && n < N_MOST) n *= 2;
-    const differences = versions.map(() => []);
+    const differences: number[][] = versions.map(() => []);
     for (let round = 0; round < rounds; round++) {
       for (const v of shuffled(versions.map((_, i) => i))) {
-        const once = await submission(versions[v].forms[form], n), twice = await submission(versions[v].forms[form], 2 * n);
+        const once = await submission(versions[v].forms![form], n), twice = await submission(versions[v].forms![form], 2 * n);
         differences[v].push((twice - once) / n);
       }
     }

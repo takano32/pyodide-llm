@@ -92,18 +92,18 @@ for (const asked of [model, ...(process.env.E2E_THEN ?? "").split(/\s+/).filter(
 // a checkpoint and a tokenizer, as folder.ts names one without a settings file; ?checkpoint=, as address.ts names it by
 // the last part of its path); "hf" is named by its settings file (tests/make/make_hf_fixture.py); hf:<owner>/<repository>
 // by the repository, as address.ts's hfEntry() names one nobody listed.
-const nameOf = (asked) => asked === "default" ? DEFAULT_MODEL.name
+const nameOf = (asked: string) => asked === "default" ? DEFAULT_MODEL.name
   : asked === "local" || asked === "url" ? "stories260K.bin"
   : asked === "hf" ? "stories260K from Hugging Face files"
   : asked.startsWith("hf:") ? asked.slice(3).split("@")[0]
-  : MODELS.find((entry) => entry.id === asked).name;
+  : MODELS.find((entry) => entry.id === asked)!.name;
 // what a line says where it does not begin with the name asked for (the name it begins with: the part before " · ")
-const namedOtherwise = (line, asked) => {
+const namedOtherwise = (line: string, asked: string) => {
   const want = nameOf(asked);
   return line.startsWith(`${want} · `) ? null : `the model named ${JSON.stringify(line.split(" · ")[0])}, not ${JSON.stringify(want)}`;
 };
 // expected beginning of the greedy text, where the model is deterministic
-const expected = {
+const expected: Record<string, string> = {
   stories260K: "Once upon a time, there was a little girl named Lily. She loved to play outside in the park.",
   local: "Once upon a time, there was a little girl named Lily. She loved to play outside in the park.",
   // (T401: its files have a chat template, which writes the prompt as it is: the answer is the same text, after the
@@ -120,7 +120,7 @@ let url = deployed;
 let serverOffline = false;
 if (!url) {
   // plain static files and no special headers, like GitHub Pages (T391.6: tests/serving.ts)
-  server = await serving(undefined, { instead: () => (serverOffline ? "drop" : undefined) });
+  server = await serving(undefined, { instead: () => (serverOffline ? "drop" : undefined) } as any);
   url = server.url;
 }
 
@@ -129,10 +129,10 @@ const started = Date.now();
 // The time limit is set before the browser starts: a run that hangs in launch() or newPage() (the Windows WebKit of
 // T70 looked like one) must end by it too, not by the job's own limit. Until the page exists there is nothing to
 // keep but the reason. (Fable's review of T82.)
-let browser, browserVersion = "", page;
+let browser: any, browserVersion = "", page: any;
 // (T506: the status line as it changed, kept below once there is a page; here, for the time limit to read)
-const statusLines = [];
-let statusNow;
+const statusLines: string[] = [];
+let statusNow: string | undefined;
 const limit = Number(process.env.E2E_TIMEOUT ?? 900) * 1000;
 // T373: a line before anything can hang, and one every five minutes until the run ends, with what the status line
 // says: a run the job's own limit ends (its log is all there is then: no artifact is kept) still says how far it came.
@@ -141,10 +141,9 @@ console.log(`e2e: ${engine}, ${model}: started at ${new Date(started).toISOStrin
 const heartbeat = setInterval(() => {
   console.log(`e2e: ${engine}, ${model}: ${((Date.now() - started) / 1000).toFixed(0)}s in, the status line says ${statusNow === undefined ? "nothing yet" : JSON.stringify(statusNow)}`);
 }, Number(process.env.E2E_BEAT ?? 300) * 1000);
-heartbeat.unref();
 // (and where stdout no longer drains, the process ends anyway: a stuck pipe kept no time limit)
-const exitAfter = (code, line) => {
-  setTimeout(() => process.exit(code), 10e3).unref();
+const exitAfter = (code: number, line: string) => {
+  setTimeout(() => process.exit(code), 10e3);
   process.stdout.write(line, () => process.exit(code));
 };
 const watchdog = setTimeout(async () => {
@@ -155,7 +154,7 @@ const watchdog = setTimeout(async () => {
   // stdout may be a pipe (| tee): let it drain before the process ends
   exitAfter(2, `${engine} ${browserVersion}, ${model}: timed out after ${seconds}s\n`);
 }, limit);
-const kind = playwright[channel ? "chromium" : engine], viewport = { width: 390, height: 844 };
+const kind = (playwright as any)[channel ? "chromium" : engine], viewport = { width: 390, height: 844 };
 // T135, T148: a runner has no GPU; SwiftShader stands in (its speed means nothing), taken with ?gpuTest=on, refused without
 // (T156's review: gpuTest=only too, a model the GPU can take on the GPU alone: the page's path of a model too large to
 // hold twice, its weights to the GPU as they come and a conversion kept as it came)
@@ -173,17 +172,17 @@ if (process.env.E2E_TWICE) {
   browserVersion = browser.version();
   page = await browser.newPage({ viewport });
 }
-const errors = [];
+const errors: string[] = [];
 // every line of the console, for the artifacts of a failed run: the last ones say where it stopped
-const consoleLines = [];
-const remember = (line) => {
+const consoleLines: string[] = [];
+const remember = (line: string) => {
   // (T380.2, E2E_CONSOLE: a file every line is appended to as it comes, also of a run that passes: to hold a visit
   // where nothing failed to "nothing more on the console than before")
   if (process.env.E2E_CONSOLE) fs.appendFileSync(process.env.E2E_CONSOLE, `${line}\n`);
   consoleLines.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${line}`);
   if (consoleLines.length > 200) consoleLines.shift();
 };
-page.on("pageerror", (error) => {
+page.on("pageerror", (error: Error) => {
   errors.push(String(error));
   remember(`[pageerror] ${error}`);
 });
@@ -204,14 +203,14 @@ let jinjaAsked;
 // WebKit says each such answer on the console as an error, which is then no failure of the page
 const MAY_BE_MISSING = /^https:\/\/huggingface\.co\/[^?]+\/resolve\/[^/]+\/(tokenizer\.json|tokenizer\.model|spiece\.model|chat_template\.jinja|tokenizer_config\.json|[^/]+\.index\.json)$/;
 let missingAnswered = 0;
-page.context().on("response", (response) => {
+page.context().on("response", (response: any) => {
   if (response.status() === 404 && MAY_BE_MISSING.test(response.url())) missingAnswered++;
 });
-page.context().on("request", (request) => {
+page.context().on("request", (request: any) => {
   const wheel = /\/(jinja2-[^/?]+\.whl)/i.exec(request.url());
   if (wheel) jinjaAsked ??= wheel[1];
 });
-page.on("console", (message) => {
+page.on("console", (message: any) => {
   if (message.type() === "error") errors.push(message.text());
   if (/^threads: /.test(message.text())) threadReports++;
   // T661's review: the worker's line where ?threads=N was not reached, kept in the run's JSON line (a run that passes keeps no console)
@@ -226,9 +225,9 @@ page.on("console", (message) => {
 // the runner ended, out of memory in the middle of a 27B's download, left "status: (no answer)", no picture and no
 // "crash" from Playwright, and each such run waited ten to seventy minutes for nothing.)
 const silence = Number(process.env.E2E_SILENCE ?? 120) * 1000;
-let answeredAt, gone = false;
+let answeredAt: number | undefined, gone = false;
 // the page is gone: what it last said is kept, and the process ends
-const lost = async (how) => {
+const lost = async (how: string) => {
   if (gone) return;
   gone = true;
   clearTimeout(watchdog);
@@ -252,18 +251,17 @@ const statusWatch = setInterval(async () => {
   statusLines.push(`${((Date.now() - started) / 1000).toFixed(1)}s [status] ${text}`);
   if (statusLines.length > 60) statusLines.shift();
 }, 2000);
-statusWatch.unref();
 // (where the browser does tell Playwright that the page's process ended, at once)
 page.on("crash", () => lost("the page crashed"));
 
 // What is left behind when a run fails: in CI nothing else of it remains (T82)
-async function keepArtifacts(reason) {
+async function keepArtifacts(reason: string) {
   const directory = process.env.E2E_ARTIFACTS;
   if (!directory) return;
   fs.mkdirSync(directory, { recursive: true });
   const name = path.join(directory, `${engine}-${model}`.replace(/[^\w.-]+/g, "_"));
   // a page that hangs may not answer these either: none of them may keep the run from ending
-  const within = (promise) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, 15000))]).catch(() => {});
+  const within = <T>(promise: Promise<T>): Promise<T | void> => Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, 15000))]).catch(() => {});
   const status = await within(page.evaluate(() => document.getElementById("status-text")?.textContent ?? ""));
   await within(page.screenshot({ path: `${name}.png`, fullPage: true }));
   const html = await within(page.content());
@@ -273,7 +271,7 @@ async function keepArtifacts(reason) {
 }
 
 // One JSON line per run, for tests/summary.ts
-function record(entry) {
+function record(entry: Record<string, any>) {
   const file = process.env.E2E_RESULTS;
   if (!file) return;
   const extra = process.env.E2E_QUERY ? { query: process.env.E2E_QUERY } : {};
@@ -286,12 +284,12 @@ function record(entry) {
 }
 
 // Anything that throws (a navigation that fails, a closed page) is a failed run too, and must be recorded as one
-process.on("uncaughtException", async (error) => {
+process.on("uncaughtException", async (error: Error) => {
   console.error(`FAILED\n- ${error.message ?? error}`);
   try {
     record({ ok: false, timedOut: false, failures: [String(error.message ?? error)] });
   } catch (recording) {
-    console.error(`(the run could not be recorded: ${recording.message ?? recording})`);
+    console.error(`(the run could not be recorded: ${(recording as Error).message ?? recording})`);
   }
   if (page) await keepArtifacts(String(error.message ?? error));
   process.exit(1);
@@ -301,7 +299,7 @@ const opens = model === "local" || model === "hf";
 // (T511.6: "default" names nothing; what it opens is the list's default, and the checks of that model hold for it)
 const id = model === "default" ? DEFAULT_MODEL.id : model;
 // the page asks before it fetches more than 500 MB
-page.on("dialog", (dialog) => dialog.accept());
+page.on("dialog", (dialog: any) => dialog.accept());
 const tinyllamas = "https://huggingface.co/karpathy/tinyllamas/resolve/main/stories260K";
 const [repository, revision] = model.startsWith("hf:") ? model.slice(3).split("@") : [];
 const query = model === "url" ? `checkpoint=${encodeURIComponent(`${tinyllamas}/stories260K.bin`)}&tokenizer=${encodeURIComponent(`${tinyllamas}/tok512.bin`)}`
@@ -329,17 +327,17 @@ if (process.env.E2E_QUOTA) {
 }
 // T93: the first visit reloads once, under the service worker that makes the page cross-origin isolated (coi.js):
 // a wait that the reload interrupts starts again on the new page
-const acrossReload = async (wait) => {
+const acrossReload = async <T>(wait: () => Promise<T>): Promise<T> => {
   for (;;) {
     try {
       return await wait();
     } catch (error) {
-      if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+      if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
     }
   }
 };
 // (during the reload the page may have no button yet: that is "not yet", not an error)
-const idle = () => acrossReload(() => page.waitForFunction(() => document.getElementById("run")?.disabled === false || document.querySelector(".error"), null, { timeout: 0 }));
+const idle = () => acrossReload(() => page.waitForFunction(() => (document.getElementById("run") as HTMLButtonElement | null)?.disabled === false || document.querySelector(".error"), null, { timeout: 0 }));
 await idle();
 if (opens) {
   const repository = fileURLToPath(new URL("../../", import.meta.url));  // (T498: a path on Windows and with spaces too)
@@ -348,10 +346,10 @@ if (opens) {
     const directory = scratch("hf-fixture-");
     // (T385: stored as bfloat16, a type with a kernel's reader: the conversion is to read it on the kernel)
     execFileSync("python3", [`${repository}tests/make/make_hf_fixture.py`, directory, "BF16"]);
-    chosen = fs.readdirSync(directory).map((name) => path.join(directory, name));
+    chosen = fs.readdirSync(directory).map((name: string) => path.join(directory, name));
   }
   await page.setInputFiles("#files", chosen);
-  await page.waitForFunction(() => /^stories260K(\.bin| from Hugging Face files) ·|^Could not/.test(document.getElementById("status-text").textContent), null, { timeout: 0 });
+  await page.waitForFunction(() => /^stories260K(\.bin| from Hugging Face files) ·|^Could not/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 0 });
   await idle();
 }
 const readySeconds = (Date.now() - started) / 1000;
@@ -360,11 +358,11 @@ const readySeconds = (Date.now() - started) / 1000;
 let gpuVerdict = null;
 if (swiftShader && kind === playwright.chromium) {
   await page.waitForFunction(() => /on WebGPU(?! where)|prompts on the CPU \(/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 0 });
-  gpuVerdict = { seconds: (Date.now() - started) / 1000 - readySeconds, status: await page.evaluate(() => document.getElementById("status-text").textContent) };
+  gpuVerdict = { seconds: (Date.now() - started) / 1000 - readySeconds, status: await page.evaluate(() => document.getElementById("status-text")?.textContent ?? "") };
   console.log(`the GPU's verdict ${gpuVerdict.seconds.toFixed(1)}s after ready: ${gpuVerdict.status}`);
 }
 // T84: the worker's own breakdown (Pyodide, download, the conversion's share of it, Llama()) and its memory
-const reported = await page.evaluate(() => window.__ready ?? null).catch(() => null);
+const reported = await page.evaluate(() => (window as any).__ready ?? null).catch(() => null);
 // By default a model writes until its context is full (4096 tokens for llm-jp-3-150m). The test, and every tok/s in
 // the documents, is about 256 tokens: set that in the settings, as a visitor would. (Not with E2E_LONG: the 256
 // count the prompt too, and the long prompt is there to fill the context.) T337: Agents-A1's format alone is 241
@@ -376,8 +374,8 @@ const tokens = /^hf-lumi-v2-/.test(id) ? "768" : /^hf-(agents-a1|smollm3)-/.test
 // GPU's steps on SwiftShader, which writes 256 tokens in more than the job's 30 minutes)
 const stepsSaid = /(^|&)steps=/.test(process.env.E2E_QUERY ?? "");
 const stepsAsked = Number(/(^|&)steps=(\d+)/.exec(process.env.E2E_QUERY ?? "")?.[2]);
-if (!process.env.E2E_LONG && !stepsSaid) await page.evaluate((tokens) => {
-  const steps = document.getElementById("steps");
+if (!process.env.E2E_LONG && !stepsSaid) await page.evaluate((tokens: string) => {
+  const steps = document.getElementById("steps") as HTMLInputElement;
   steps.value = tokens;
   steps.dispatchEvent(new Event("input"));
 }, tokens);
@@ -395,32 +393,32 @@ if (process.env.E2E_LONG) {
 // in the record, so that a pass without one is not taken for a pass with one.
 async function watchAnswer() {
   await page.evaluate(() => {
-    window.__answered = document.querySelectorAll(".model .meta").length;
-    window.__early = [];
-    if (window.__watching) return;
-    window.__watching = true;
-    const run = document.getElementById("run"), select = document.getElementById("model");
-    const answered = () => document.querySelectorAll(".model .meta").length > window.__answered;
+    (window as any).__answered = document.querySelectorAll(".model .meta").length;
+    (window as any).__early = [];
+    if ((window as any).__watching) return;
+    (window as any).__watching = true;
+    const run = document.getElementById("run")!, select = document.getElementById("model") as HTMLSelectElement;
+    const answered = () => document.querySelectorAll(".model .meta").length > (window as any).__answered;
     new MutationObserver(() => {
-      if (!answered() && run.getAttribute("aria-label") === "Run") window.__early.push("the button went back to Run");
-      if (!answered() && !select.disabled) window.__early.push("the choice of model came back");
+      if (!answered() && run.getAttribute("aria-label") === "Run") (window as any).__early.push("the button went back to Run");
+      if (!answered() && !select.disabled) (window as any).__early.push("the choice of model came back");
     }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["aria-label", "disabled"] });
   });
   const before = threadReports;
-  return async (name) => {
-    const early = await page.evaluate(() => window.__early);
+  return async (name: string) => {
+    const early = await page.evaluate(() => (window as any).__early);
     if (early.length) failures.push(`${name}before the answer ended: ${[...new Set(early)].join(", ")}`);
     // (T378.5: and once it has ended they are back: the page draws the button from what its owner says is going on,
     // and the worker's idle is said and drawn in two lines)
-    const late = await page.evaluate(() => [document.getElementById("run").getAttribute("aria-label") !== "Run" && "the button did not go back to Run",
-      document.getElementById("model").disabled && "the choice of model did not come back"].filter(Boolean));
+    const late = await page.evaluate(() => [document.getElementById("run")!.getAttribute("aria-label") !== "Run" && "the button did not go back to Run",
+      (document.getElementById("model") as HTMLSelectElement).disabled && "the choice of model did not come back"].filter(Boolean));
     if (late.length) failures.push(`${name}after the answer ended: ${late.join(", ")}`);
     const count = threadReports - before;
     console.log(`${name}thread reports during the answer: ${count}`);
     return count;
   };
 }
-const failures = [];
+const failures: string[] = [];
 const answerWatched = await watchAnswer();
 // Enter alone breaks the line
 await page.press("#prompt", "Control+Enter");
@@ -465,7 +463,7 @@ if (notIsolated) failures.push(notIsolated);
 // (and the URL's steps= stood: the page wrote no more tokens than it, the prompt's counted: a test that overrode it ran to 256)
 const wrote = Number(/(\d+) tokens/.exec(result.generated ?? "")?.[1]);
 if (stepsAsked > 0 && wrote > stepsAsked) failures.push(`the query says steps=${stepsAsked} and the page wrote ${wrote} tokens`);
-const begins = (text, want) => text.startsWith(want) || (stepsSaid && want.startsWith(text.trim()) && text.trim().length > 0);
+const begins = (text: string, want: string) => text.startsWith(want) || (stepsSaid && want.startsWith(text.trim()) && text.trim().length > 0);
 if (expected[model] && !begins(result.text, expected[model])) failures.push(`unexpected text: ${result.text.slice(0, 120)}`);
 // T231's review: no check above says an answer is a real one. JavaScriptCore on x86-64 wrote "edListedlyedlyedList..." with a
 // ternary model and the run passed: an answer, a speed line, no error. 160 characters of any language have a dozen different
@@ -498,14 +496,14 @@ if (reported?.widened) {
 console.log(`${engine} ${browserVersion}, ${model}: ready in ${readySeconds.toFixed(1)}s, ${result.meta}`);
 console.log(`status: ${result.status}${result.isolated ? "" : " (not cross-origin isolated)"}`);
 if (model === "default") {
-  const opened = await page.evaluate(() => document.getElementById("model").value);
+  const opened = await page.evaluate(() => (document.getElementById("model") as HTMLSelectElement).value);
   console.log(`opened: ${opened} (the default)`);
   if (opened !== DEFAULT_MODEL.id) failures.push(`a visit naming no model opened ${opened}, not the default ${DEFAULT_MODEL.id}`);
 }
 if (repository) {
   // T505.3: which file a repository nobody listed was opened by, as the page's list and its address say (a repository of
   // GGUFs alone: the best of them, chosen by the page)
-  console.log(`opened: ${await page.evaluate(() => `${document.getElementById("model").selectedOptions[0]?.textContent} (${location.search})`)}`);
+  console.log(`opened: ${await page.evaluate(() => `${(document.getElementById("model") as HTMLSelectElement).selectedOptions[0]?.textContent} (${location.search})`)}`);
 }
 if (result.prompt) console.log(result.prompt);
 if (result.generated) console.log(result.generated);
@@ -516,15 +514,15 @@ const then = [];
 for (const next of (process.env.E2E_THEN ?? "").split(/\s+/).filter(Boolean)) {
   if (failures.length) break;
   const switched = Date.now();
-  await page.evaluate(() => { window.__ready = null; });
+  await page.evaluate(() => { (window as any).__ready = null; });
   await page.selectOption("#model", next);
-  await page.waitForFunction(() => window.__ready || document.querySelector(".error"), null, { timeout: 0 });
+  await page.waitForFunction(() => (window as any).__ready || document.querySelector(".error"), null, { timeout: 0 });
   await idle();
   const answered = await page.evaluate(() => document.querySelectorAll(".model .meta").length);
   const readySeconds = (Date.now() - switched) / 1000;
   // (T649.5: whether a model of Hugging Face was read from what this browser kept, and why not: the other entry of a
   // conversion two entries share (shares) is read from what the first kept, and not fetched again)
-  const how = await page.evaluate(() => ({ fromCache: Boolean(window.__ready?.fromCache), keptIn: window.__ready?.keptIn ?? null, miss: window.__ready?.keptMiss ?? null }));
+  const how = await page.evaluate(() => ({ fromCache: Boolean((window as any).__ready?.fromCache), keptIn: (window as any).__ready?.keptIn ?? null, miss: (window as any).__ready?.keptMiss ?? null }));
   const shared = MODELS.find((entry) => entry.id === next)?.shares?.includes(id) ?? false;
   if (/^hf[-:]/.test(next)) console.log(`then ${next}: ${how.fromCache ? `kept in ${how.keptIn}` : `not kept: ${how.miss}`}${shared ? ` (shares one conversion with ${id})` : ""}`);
   if (shared && !how.fromCache) failures.push(`then ${next}: shares one conversion with ${id}, and was not read from what was kept: ${how.miss}`);
@@ -533,11 +531,11 @@ for (const next of (process.env.E2E_THEN ?? "").split(/\s+/).filter(Boolean)) {
   if (named.model !== next || named.hf || named.checkpoint) failures.push(`then ${next}: the URL names ${named.hf ?? named.checkpoint ?? named.model}`);
   const watched = await watchAnswer();
   await page.press("#prompt", "Control+Enter");
-  await page.waitForFunction((count) => document.querySelectorAll(".model .meta").length > count || document.querySelector(".error"), answered, { timeout: 0 });
+  await page.waitForFunction((count: number) => document.querySelectorAll(".model .meta").length > count || document.querySelector(".error"), answered, { timeout: 0 });
   const last = await page.evaluate(() => {
-    const final = (selector) => [...document.querySelectorAll(selector)].pop()?.textContent ?? "";
+    const final = (selector: string) => [...document.querySelectorAll(selector)].pop()?.textContent ?? "";
     return { meta: final(".model .meta summary"), text: final(".model .bubble"), error: final(".error .bubble"),
-             status: document.getElementById("status-text")?.textContent ?? "", heap: window.__ready?.heap ?? null };
+             status: document.getElementById("status-text")?.textContent ?? "", heap: (window as any).__ready?.heap ?? null };
   });
   console.log(`then ${next}: ready in ${readySeconds.toFixed(1)}s, ${last.meta || last.error}`);
   console.log(`status: ${last.status}`);
@@ -559,8 +557,8 @@ if (process.env.E2E_TWICE && !failures.length) {
     const chunk = worker && /kept\.[\w-]+\.js/.exec(await (await fetch(worker)).text())?.[0];
     if (!chunk) throw new Error("no kept chunk is named by the worker");
     const module = await import(new URL(chunk, worker).href);
-    return (await module.keptModels()).map(({ where, manifest }) => `${manifest.name} in ${where}`);
-  }).catch((error) => [`(could not list: ${error.message})`]);
+    return (await module.keptModels()).map(({ where, manifest }: { where: string; manifest: { name: string } }) => `${manifest.name} in ${where}`);
+  }).catch((error: Error) => [`(could not list: ${error.message})`]);
   const kept = await listKept();
   // T296 (its review): where the GPU is on SwiftShader (gpuTest), what the page kept of the GPU's choices for this device before
   // the second visit (its "gpu:<model>" records, which hold a token's attention), the breakdown's line of the GPU the first
@@ -577,18 +575,18 @@ if (process.env.E2E_TWICE && !failures.length) {
   if (process.env.E2E_TWICE_QUERY) await page.goto(`${visited}&${process.env.E2E_TWICE_QUERY}`, { waitUntil: "load" });
   else await page.reload({ waitUntil: "load" });
   // the new page's own report of ready: the old page's must not count
-  await acrossReload(() => page.waitForFunction(() => window.__ready || document.querySelector(".error"), null, { timeout: 0 }));
-  const ready = await page.evaluate(() => window.__ready ?? null).catch(() => null);
+  await acrossReload(() => page.waitForFunction(() => (window as any).__ready || document.querySelector(".error"), null, { timeout: 0 }));
+  const ready = await page.evaluate(() => (window as any).__ready ?? null).catch(() => null);
   let gpuAgain = null;
   if (gpuBefore?.lines.length) {
     await acrossReload(() => page.waitForFunction(() => /on WebGPU(?! where)|prompts on the CPU \(/.test(document.getElementById("status-text")?.textContent ?? ""), null, { timeout: 0 }));
     gpuAgain = await gpuLooked();
     console.log(`again, the GPU: kept before ${JSON.stringify(gpuBefore.kept)}; the first visit's line ${JSON.stringify(gpuBefore.lines)}; ` +
       `the second's ${JSON.stringify(gpuAgain.lines)}; kept after ${JSON.stringify(gpuAgain.kept)}`);
-    const tokens = (gpu) => gpu.lines.some((line) => / a token by /.test(line));
-    if (tokens(gpuBefore) && !Object.values(gpuBefore.kept).some((text) => /"tokenAttention":/.test(text))) failures.push("the first visit's GPU chose a token's attention and the page kept none of it");
-    if (gpuAgain.lines.length && !gpuAgain.lines.every((line) => / \(remembered\) /.test(line))) failures.push(`the second visit's GPU did not take the forms the page kept (${gpuAgain.lines.join("; ")})`);
-    if (tokens(gpuAgain) && !Object.values(gpuAgain.kept).some((text) => /"tokenAttention":/.test(text))) failures.push("the second visit's GPU chose a token's attention and the page kept none of it");
+    const tokens = (gpu: any) => gpu.lines.some((line: any) => / a token by /.test(line ?? ""));
+    if (tokens(gpuBefore) && !Object.values(gpuBefore.kept).some((text: any) => /"tokenAttention":/.test(String(text ?? "")))) failures.push("the first visit's GPU chose a token's attention and the page kept none of it");
+    if (gpuAgain.lines.length && !gpuAgain.lines.every((line: any) => / \(remembered\) /.test(line ?? ""))) failures.push(`the second visit's GPU did not take the forms the page kept (${gpuAgain.lines.join("; ")})`);
+    if (tokens(gpuAgain) && !Object.values(gpuAgain.kept).some((text: any) => /"tokenAttention":/.test(String(text ?? "")))) failures.push("the second visit's GPU chose a token's attention and the page kept none of it");
   }
   again = { readySeconds: (Date.now() - reloaded) / 1000, fromCache: Boolean(ready?.fromCache), keptIn: ready?.keptIn ?? null, context: ready?.seq_len ?? null,
     miss: ready?.keptMiss ?? null, kept, keptAfter: await listKept(),
@@ -605,10 +603,10 @@ if (process.env.E2E_OFFLINE && !failures.length) {
   serverOffline = true;
   await page.context().setOffline(true);
   const reloaded = Date.now();
-  await page.reload({ waitUntil: "load" }).catch((error) => failures.push(`offline, the page did not load: ${error.message}`));
+  await page.reload({ waitUntil: "load" }).catch((error: Error) => failures.push(`offline, the page did not load: ${error.message}`));
   if (!failures.length) {
     // the new page's own report of ready (the button may be enabled before the page's script disables it)
-    await acrossReload(() => page.waitForFunction(() => window.__ready || document.querySelector(".error"), null, { timeout: 0 }));
+    await acrossReload(() => page.waitForFunction(() => (window as any).__ready || document.querySelector(".error"), null, { timeout: 0 }));
     await idle();
     const readyOffline = (Date.now() - reloaded) / 1000;
     const watched = await watchAnswer();

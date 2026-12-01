@@ -22,9 +22,9 @@ if (!site) {
 
 const browser = await playwright.chromium.launch();
 const page = await browser.newPage();
-page.on("pageerror", (error) => console.log("page error:", error.message));
+page.on("pageerror", (error: Error) => console.log("page error:", error.message));
 // every line of the console: a worker error comes with its stack (T96), and the rounds say where they are
-page.on("console", (message) => console.log(`[${message.type()}] ${message.text()}`));
+page.on("console", (message: any) => console.log(`[${message.type()}] ${message.text()}`));
 // and the status line as it changes, to see where a run that never ends got to
 let lastStatus = "";
 const watch = setInterval(async () => {
@@ -39,14 +39,14 @@ for (;;) {
     await page.waitForFunction(() => window.__bench || document.querySelector(".error"), null, { timeout: 1800000 });
     break;
   } catch (error) {
-    if (!/destroyed|navigat|detached/i.test(String(error.message))) throw error;
+    if (!/destroyed|navigat|detached/i.test(String((error as Error).message))) throw error;
   }
 }
 const failure = await page.evaluate(() => document.querySelector(".error")?.textContent);
 assert.equal(failure, undefined, `the page reported: ${failure}`);
 const bench = await page.evaluate(() => window.__bench);
 console.log(bench.markdown);
-assert.deepEqual(bench.rows.map((row) => row.name), ["everything", "everything, before", "without the kernels", "everything, after"], "with and without the kernels, and the first twice more (T555)");
+assert.deepEqual(bench.rows.map((row: any) => row.name), ["everything", "everything, before", "without the kernels", "everything, after"], "with and without the kernels, and the first twice more (T555)");
 assert.match(bench.markdown, /\n\nThe last round ran the first one's switches again at \d+% of the speed of the second[.:]/, "the drift under the table (T555)");
 for (const row of bench.rows) {
   assert.ok(row.speed > 0, `${row.name} measured nothing`);
@@ -56,7 +56,7 @@ const [, fast, slow] = bench.rows;
 assert.ok(fast.speed > slow.speed, `the kernels (${fast.speed.toFixed(1)}) must beat NumPy (${slow.speed.toFixed(1)})`);
 assert.ok(bench.markdown.includes("|---|---|---|---|"), "a table GitHub renders");
 // T91: the link under the table opens the issue template, with the page's Markdown as the end of the body
-const report = new URL(await page.evaluate(() => [...document.querySelectorAll(".bench-actions a")].at(-1)?.href ?? "about:blank"));
+const report = new URL(await page.evaluate(() => ([...document.querySelectorAll(".bench-actions a")].at(-1) as HTMLAnchorElement | undefined)?.href ?? "about:blank"));
 assert.equal(report.searchParams.get("template"), "benchmark.md", `the report link: ${report}`);
 assert.ok(report.searchParams.get("body")?.endsWith(bench.markdown), "the Markdown in the issue's body");
 clearInterval(watch);
