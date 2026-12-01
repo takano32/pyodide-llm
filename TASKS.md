@@ -7,7 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- T731 [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 未着手
 - T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 未着手
 - T733 [改革][WebGPU] `src/runtime/gpu/` の非 null アサーション `!`（`tokens.ts` 65・`block.ts` 54・`weights.ts` 49 等）を型ガード・初期化保証へ置き換える — 未着手
 - T734 [改革][品質] `src/benchmark/`・`src/runtime/benchmark/` の非 null アサーション `!`（約 150 件）を解消する — 未着手
@@ -28,10 +27,6 @@
 
 ## これからのタスク
 
-
-### T731 [改革][品質] `ruff` のバグ・性能・整理ルール（`B008`/`B905`/`C4`/`PERF401`/`RUF100`/`I001`）を `src/python/`・`scripts/` へ拡大する — 状態: **未着手**
-- 中身: `B008`（7）・`B905`（30）・`C408`/`C420`（3）・`PERF401`（2）・`RUF100`（7）・`I001`（37）を一掃し `pyproject.toml` の `select` を強化する。
-- 検証: `.venv/bin/ruff check src/python scripts tests/unit`・`.venv/bin/python -m pytest tests -q`。
 
 ### T732 [改革][品質] `tests/unit/` の `ruff` 例外と `src/python/llm.py`・`llama2_convert.py` の `# noqa`（計 34 件）を整理する — 状態: **未着手**
 - 中身: `pyproject.toml` の `tests/unit/*.py` 例外（`B007`/`B023`/`SIM115`/`SIM118`/`UP031`/`UP035`/`UP045`）を解消して削除し、`llm.py`（11 件）・`llama2_convert.py`（23 件）の `# noqa` を `__all__` 明示等で削減する。
