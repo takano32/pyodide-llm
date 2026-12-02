@@ -405,6 +405,22 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
               {previewMeta && previewCompat && (
                 <aside class="picker-preview" aria-label="Model details">
                   <h3 class="picker-preview-title">{previewMeta.name}</h3>
+                  <div class="picker-preview-actions">
+                    <button
+                      type="button"
+                      class="picker-load-btn"
+                      onClick={() => chooseModel(previewMeta.id)}
+                    >
+                      {previewMeta.id === effectiveSelectedId ? "Reload model" : "Load model"}
+                    </button>
+                    <button
+                      type="button"
+                      class="picker-pin-btn"
+                      onClick={() => togglePin(previewMeta.id)}
+                    >
+                      {pinnedIds.includes(previewMeta.id) ? "Unpin" : "Pin"}
+                    </button>
+                  </div>
                   <p class="picker-preview-note">{previewMeta.note}</p>
                   <div class="picker-preview-tags">
                     <span class="picker-badge" data-level={previewCompat.level}>
@@ -446,22 +462,6 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                     )}
                   </dl>
                   <p class="picker-preview-note">{previewCompat.reason}</p>
-                  <div class="picker-preview-actions">
-                    <button
-                      type="button"
-                      class="picker-load-btn"
-                      onClick={() => chooseModel(previewMeta.id)}
-                    >
-                      {previewMeta.id === effectiveSelectedId ? "Reload model" : "Load model"}
-                    </button>
-                    <button
-                      type="button"
-                      class="picker-pin-btn"
-                      onClick={() => togglePin(previewMeta.id)}
-                    >
-                      {pinnedIds.includes(previewMeta.id) ? "Unpin" : "Pin"}
-                    </button>
-                  </div>
                 </aside>
               )}
             </div>
