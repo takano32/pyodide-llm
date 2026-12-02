@@ -187,20 +187,35 @@ export function buildCatalogSplit(
   catalogPath = CATALOG_PATH,
   indexPath = INDEX_PATH,
   recipesPath = RECIPES_PATH,
+  checkOnly = false,
 ) {
   const rawCatalog = fs.readFileSync(catalogPath, "utf8");
   const catalog = JSON.parse(rawCatalog) as CatalogDocument;
   const { index, recipes } = splitCatalog(catalog);
 
-  fs.mkdirSync(path.dirname(indexPath), { recursive: true });
-  fs.mkdirSync(path.dirname(recipesPath), { recursive: true });
-
   const indexJson = `${JSON.stringify(index)}\n`;
   const recipesJson = `${JSON.stringify(recipes)}\n`;
-  fs.writeFileSync(indexPath, indexJson, "utf8");
-  fs.writeFileSync(recipesPath, recipesJson, "utf8");
 
-  // Verify lossless round-trip from the written JSON files
+  if (checkOnly) {
+    const existingIndex = fs.existsSync(indexPath) ? fs.readFileSync(indexPath, "utf8") : "";
+    const existingRecipes = fs.existsSync(recipesPath) ? fs.readFileSync(recipesPath, "utf8") : "";
+    if (existingIndex !== indexJson || existingRecipes !== recipesJson) {
+      throw new Error(
+        "catalog/generated/{index,recipes}.json is out of sync with catalog/models.json; run `node scripts/build_catalog_split.ts`",
+      );
+    }
+  } else {
+    fs.mkdirSync(path.dirname(indexPath), { recursive: true });
+    fs.mkdirSync(path.dirname(recipesPath), { recursive: true });
+    if (!fs.existsSync(indexPath) || fs.readFileSync(indexPath, "utf8") !== indexJson) {
+      fs.writeFileSync(indexPath, indexJson, "utf8");
+    }
+    if (!fs.existsSync(recipesPath) || fs.readFileSync(recipesPath, "utf8") !== recipesJson) {
+      fs.writeFileSync(recipesPath, recipesJson, "utf8");
+    }
+  }
+
+  // Verify lossless round-trip from the generated JSON files
   const parsedIndex = JSON.parse(fs.readFileSync(indexPath, "utf8")) as CatalogIndex;
   const parsedRecipes = JSON.parse(fs.readFileSync(recipesPath, "utf8")) as CatalogRecipes;
   const reconstructed = reconstructCatalog(parsedIndex, parsedRecipes, catalog.$schema);
@@ -228,11 +243,12 @@ export function buildCatalogSplit(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const stats = buildCatalogSplit();
+  const checkOnly = process.argv.includes("--check");
+  const stats = buildCatalogSplit(CATALOG_PATH, INDEX_PATH, RECIPES_PATH, checkOnly);
   const pctFull = (stats.ratioVsFull * 100).toFixed(1);
   const pctMin = (stats.ratioVsMinified * 100).toFixed(1);
   console.log(
     `build_catalog_split: ok (${stats.totalModels} models; index.json=${stats.indexBytes} B = ${pctFull}% of catalog/models.json [${stats.catalogBytes} B], ` +
-      `${pctMin}% of minified [${stats.catalogMinifiedBytes} B]; recipes.json=${stats.recipesBytes} B; lossless round-trip verified)`,
+      `${pctMin}% of minified [${stats.catalogMinifiedBytes} B]; recipes.json=${stats.recipesBytes} B; lossless round-trip verified${checkOnly ? ", verified 0 drift" : ""})`,
   );
 }

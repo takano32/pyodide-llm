@@ -6,11 +6,13 @@
     "dev": "vite --host 0.0.0.0 --port 8080",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
-    "types": "node tests/types.ts",
+    "codegen": "node scripts/build_catalog_split.ts && node scripts/build_wgsl.ts",
+    "codegen:check": "node scripts/build_catalog_split.ts --check && node scripts/build_wgsl.ts --check",
+    "types": "node tests/types.ts && tsc -b",
     "lint": "biome lint && ruff check src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
     "check": "npm run types && npm run lint && npm run contracts && npm test",
-    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && python3 scripts/gen_schema.py --check && npx vitest run && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'",
+    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && python3 scripts/gen_schema.py --check && npm run codegen:check && node scripts/validate_wgsl.ts && npx vitest run && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'",
     "test:unit": "vitest run"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 
 
-.PHONY: run models kernels python clean
+.PHONY: run models kernels python codegen catalog wgsl clean
 .SECONDARY:
 
 TINYLLAMAS = https://huggingface.co/karpathy/tinyllamas/resolve/main
@@ -70,6 +70,19 @@ src/runtime/built/simdkernel.so:	$(KERNEL_SOURCES) node_modules
 # them first (package.json).
 python:
 	python3 scripts/python_archive.py
+
+# Generated catalog split (catalog/generated/{index,recipes}.json) and WGSL module bundle (src/runtime/shaders/wgsl-bundle.ts).
+codegen:	catalog wgsl
+
+catalog:	catalog/generated/index.json catalog/generated/recipes.json
+
+catalog/generated/index.json catalog/generated/recipes.json &:	catalog/models.json scripts/build_catalog_split.ts
+	node scripts/build_catalog_split.ts
+
+wgsl:	src/runtime/shaders/wgsl-bundle.ts
+
+src/runtime/shaders/wgsl-bundle.ts:	$(wildcard src/runtime/shaders/wgsl/*.wgsl) scripts/build_wgsl.ts
+	node scripts/build_wgsl.ts
 
 # int8, 3.5x smaller than float32 (quantize.py)
 %.bin:	%.f32 scripts/quantize.py $(MODEL_PYTHON)

@@ -8,11 +8,57 @@ import { TOKENIZERS } from "./src/page/folder.ts";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PYTHON = path.join(ROOT, "src", "python");
+const CATALOG = path.join(ROOT, "catalog", "models.json");
+const WGSL = path.join(ROOT, "src", "runtime", "shaders", "wgsl");
 
 const archives = () =>
   execFileSync("python3", [path.join(ROOT, "scripts/python_archive.py")], {
     stdio: ["ignore", "ignore", "inherit"],
   });
+
+const buildCatalogSplit = () =>
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/build_catalog_split.ts")], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+
+const buildWgsl = () =>
+  execFileSync(process.execPath, [path.join(ROOT, "scripts/build_wgsl.ts")], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+
+const codegenAssets = (): Plugin => ({
+  name: "codegen-assets",
+  buildStart() {
+    buildCatalogSplit();
+    buildWgsl();
+  },
+  configureServer(server) {
+    server.watcher.add([CATALOG, WGSL]);
+    server.watcher.on("all", (event, file) => {
+      if (file === CATALOG) {
+        try {
+          buildCatalogSplit();
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          server.config.logger.error(`codegen-assets: catalog/models.json ${event}: ${msg}`);
+          return;
+        }
+        server.config.logger.info(`codegen-assets: catalog/models.json ${event}: catalog split rebuilt`);
+        server.ws.send({ type: "full-reload" });
+      } else if (file.startsWith(WGSL + path.sep) && file.endsWith(".wgsl")) {
+        try {
+          buildWgsl();
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          server.config.logger.error(`codegen-assets: ${path.relative(WGSL, file)} ${event}: ${msg}`);
+          return;
+        }
+        server.config.logger.info(`codegen-assets: ${path.relative(WGSL, file)} ${event}: wgsl-bundle.ts rebuilt`);
+        server.ws.send({ type: "full-reload" });
+      }
+    });
+  },
+});
 
 const pythonArchives = (): Plugin => ({
   name: "python-archives",
@@ -79,7 +125,7 @@ const htmlPages = (): Plugin => ({
 
 export default defineConfig({
   base: "/pyodide-llm/",
-  plugins: [pythonArchives(), preact(), htmlPages()],
+  plugins: [codegenAssets(), pythonArchives(), preact(), htmlPages()],
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
