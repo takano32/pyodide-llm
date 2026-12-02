@@ -7,18 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T804.1 [修正][テスト] `pytest` collection エラー解消（`tests/unit/test_gemma2.py`） — 未着手
-- [ ] T804.2 [修正][テスト] Astro 廃止に伴う `esbuild` 欠落と `src/pages/*.astro` 参照テスト 5 件の復旧 — 未着手
-- [ ] T804.3 [修正][テスト] `T789.1` 移動後の相対パスずれテスト 8 件の復旧 — 未着手
-- [ ] T804.4 [修正][テスト] 残存ランタイム・カーネル・ベンチ系チェック 6 件の調査と復旧 — 未着手
-- [ ] T805.1 [修正][CI] CI・Makefile・シェルスクリプトの旧 `astro` / `src/models/` / `tests/` 参照の修正 — 未着手
-- [ ] T805.2 [修正][構成] ビルド・生成パイプライン（カタログ・WGSL・`tsc -b`）の本番配線 — 未着手
-- [ ] T805.3 [修正][構成] `T790.3` 削除漏れの孤立ファイル 2 件の削除 — 未着手
-- [ ] T806.1 [改革][性能] `src/runtime/jinja.ts` の本番チャットテンプレート経路への実配線 — 未着手
-- [ ] T806.2 [改革][性能] `src/runtime/native-core.ts` の本番 Worker 推論・ZIP 展開経路への実配線 — 未着手
-- [ ] T806.3 [改革][性能] `src/runtime/pyodide-optional.ts` の `worker/load.ts` 起動分岐への実配線 — 未着手
-- [ ] T807.1 [文書][構成] `README.md`・`AGENTS.md`・`docs/agents/` の新構成への全面同期 — 未着手
-- [ ] T808.1 [台帳][棚卸し] `docs/tasks/` 内に「未着手」表記が残る 18 件の実装確認と整理 — 未着手
 - [ ] T800.1 [改革][UI] モデルメタデータの正規化と端末動作可否・サイズ帯の自動判定 — 保留
 - [ ] T800.2 [改革][UI] 検索モーダル（Command Palette）・ショートカット棚・ファセット絞り込みの実装 — 保留
 - [ ] T800.3 [改革][UI] モデル家族ごとの折りたたみ表示（家族 → バリアント 2 段階選択） — 保留
@@ -33,66 +21,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T804.1 [修正][テスト] `pytest` collection エラー解消（`tests/unit/test_gemma2.py`） — 状態: **未着手**
-- 優先度: **最優先**（Python テスト全 107 ファイルの実行を止めている）。
-- 中身: `tests/unit/test_gemma2.py` の `ImportError: cannot import name 'safetensors_conversion' from 'test_gemma3'` を修正し、`pytest` 全件の collection と実行を復旧する。
-- 検証: `pytest -q --ignore=tests/browser`。
-
-### T804.2 [修正][テスト] Astro 廃止に伴う `esbuild` 欠落と `src/pages/*.astro` 参照テスト 5 件の復旧 — 状態: **未着手**
-- 優先度: **最優先**。
-- 中身: `tests/contracts/device-key-check.ts`・`tests/contracts/page-modules-check.ts`・`tests/contracts/page-parts-check.ts`・`tests/checks/silent-check.ts`・`tests/checks/dist-same-check.ts` を Vite MPA（`index.html`・`benchmark/index.html`）と最新 `esbuild`（または Vite/Rolldown）・Valibot 後の実装へ合わせて復旧する。
-- 検証: 対象 5 テスト全件合格・`npm run types`。
-
-### T804.3 [修正][テスト] `T789.1` 移動後の相対パスずれテスト 8 件の復旧 — 状態: **未着手**
-- 優先度: **最優先**。
-- 中身: `tests/contracts/plan-facts-check.ts`・`tests/kernels/blocks-forward-check.ts`・`tests/contracts/repository-check.ts`・`tests/contracts/serving-check.ts`・`tests/worker/worker-fetches-check.ts`・`tests/worker/worker-memory-check.ts`・`tests/checks/tree-check.ts`・`tests/contracts/fetching-check.ts` の移動後パスずれと `sys.path` を修正し全件通す。
-- 検証: 対象 8 テスト全件合格。
-
-### T804.4 [修正][テスト] 残存ランタイム・カーネル・ベンチ系チェック 6 件の調査と復旧 — 状態: **未着手**
-- 優先度: **最優先**。
-- 中身: `tests/worker/worker-conduct-check.ts`・`tests/kernels/attention-check.ts`・`tests/runtime/forward-check.ts`・`tests/contracts/slow-check.ts`・`tests/runtime/page-memory-check.ts`・`tests/bench/bench-features-check.ts` の失敗・タイムアウト原因を特定し修正する。
-- 検証: 対象 6 テスト全件合格。
-
-### T805.1 [修正][CI] CI・Makefile・シェルスクリプトの旧 `astro` / `src/models/` / `tests/` 参照の修正 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: `.github/workflows/bench.yml`・`Makefile`・`tests/bench/compare-builds.sh`・`tests/page/page_ternary.sh`・`tests/scripts/abba-convert.sh`・`tests/page/page_saluki.py`・`tests/bench/{gpu,rounds,sections}.ts`・`tests/page-parts/folder.ts`・`tests/runtime/tokenizer_json_check.py`・`tests/suite/page_modules.sh`・`tests/unchanged/unchanged.ts` の旧参照を新構成へ同期する。
-- 検証: `node tests/checks/workflows-check.ts`・`bash -n`・`npm run contracts`。
-
-### T805.2 [修正][構成] ビルド・生成パイプライン（カタログ・WGSL・`tsc -b`）の本番配線 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: `scripts/build_catalog_split.ts`・`scripts/build_wgsl.ts`・`scripts/validate_wgsl.ts`・`tsc -b` を `vite.config.ts`・`Makefile`・`package.json` のビルドおよび検査コマンドへ組み込む。
-- 検証: `npm run build && node tests/checks/dist-check.ts && npm run contracts`。
-
-### T805.3 [修正][構成] `T790.3` 削除漏れの孤立ファイル 2 件の削除 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: 未参照のまま残った `src/models/hf-families-more.ts`・`src/models/hf-japanese-large-more.ts` を削除し、ラチェットと契約テストを確認する。
-- 検証: `npm run types`・`node tests/contracts/models-check.ts`・`node tests/contracts/catalog-check.ts`。
-
-### T806.1 [改革][性能] `src/runtime/jinja.ts` の本番チャットテンプレート経路への実配線 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: 単体テスト止まりの `src/runtime/jinja.ts`（`T794.1`）を Worker/ページの本番テンプレート展開経路へ接続し、Python 参照オラクルとの出力一致を検証する。
-- 検証: `npm run check`・`tests/contracts/jinja-check.ts`。
-
-### T806.2 [改革][性能] `src/runtime/native-core.ts` の本番 Worker 推論・ZIP 展開経路への実配線 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: 単体テスト止まりの `src/runtime/native-core.ts`（`T794.2`）を Worker の実推論ループおよび ZIP 展開へ接続する。
-- 検証: `npm run check`・`tests/contracts/native-core-check.ts`・`tests/worker/worker-modules-check.ts`。
-
-### T806.3 [改革][性能] `src/runtime/pyodide-optional.ts` の `worker/load.ts` 起動分岐への実配線 — 状態: **未着手**
-- 優先度: **高**。
-- 中身: 単体テスト止まりの `src/runtime/pyodide-optional.ts`（`T794.3`）を `src/runtime/worker/load.ts`・`runtime.ts` の実起動分岐へ組み込み、OPFS 変換済み・GGUF 直接実行で Pyodide を読まずに起動させる。
-- 検証: `npm run check`・`tests/contracts/pyodide-optional-check.ts`・`node tests/checks/dist-check.ts`。
-
-### T807.1 [文書][構成] `README.md`・`AGENTS.md`・`docs/agents/` の新構成への全面同期 — 状態: **未着手**
-- 優先度: **中**。
-- 中身: `README.md`・`AGENTS.md`・`docs/agents/{adding,design,documentation,policy,structure,workflow}.md` に残る `astro`・`src/pages/`・旧 `tests/*-check.ts` 記述を Vite MPA・分割カタログ・階層 `tests/` へ同期する。
-- 検証: `node tests/checks/docs-check.ts`。
-
-### T808.1 [台帳][棚卸し] `docs/tasks/` 内に「未着手」表記が残る 18 件の実装確認と整理 — 状態: **未着手**
-- 優先度: **中**。
-- 中身: `docs/tasks/` 内に「未着手」表記が残っている 18 件（T573・T574・T576・T577・T580・T581・T586・T587・T589・T670・T678・T679・T683・T684・T685・T686・T692・T693）を 1 件ずつ実装照合し、完了済みは見出し状態を正し、本当に未実装のものは `TASKS.md` へ戻す。
-- 検証: `python3 tests/ledger.py --check`。
 
 ## 候補（採否未定）
 
