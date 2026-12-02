@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "lib": ["ES2024", "WebWorker"],
+    "outDir": "../../.tmp/tsbuild/runtime",
+    "rootDir": "../.."
+  },
+  "references": [
+    { "path": "../contracts" },
+    { "path": "../kernels" },
+    { "path": "../models" }
+  ],
+  "include": [
+    "src/**/*.ts",
+    "../../src/runtime/schemas.ts",
+    "../../src/runtime/updated.ts",
+    "../../src/runtime/failure.ts"
+  ]
+}

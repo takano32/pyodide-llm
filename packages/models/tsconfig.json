@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tmp/tsbuild/models",
+    "rootDir": "../.."
+  },
+  "references": [{ "path": "../contracts" }],
+  "include": [
+    "src/**/*.ts",
+    "../../src/models.ts",
+    "../../src/models/**/*.ts",
+    "../../src/runtime/built/facts/bytes.ts",
+    "../../src/runtime/built/facts/weights.ts",
+    "../../catalog/generated/index.json",
+    "../../catalog/generated/recipes.json"
+  ]
+}

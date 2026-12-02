@@ -1,0 +1,7 @@
+{
+  "name": "@pyodide-llm/python",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Python converter and reference oracle workspace package (src/python/)"
+}

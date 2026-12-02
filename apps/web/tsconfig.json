@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.page.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tmp/tsbuild/web",
+    "rootDir": "../.."
+  },
+  "references": [
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/models" },
+    { "path": "../../packages/runtime" }
+  ],
+  "include": [
+    "src/**/*.ts",
+    "../../src/page/store.ts",
+    "../../src/page/markdown.ts",
+    "../../src/page/markdown-enhance.ts"
+  ]
+}
