@@ -4,7 +4,7 @@ import { wakeKeeper } from "../benchmark/wake.ts";
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
 import { memoryFailure } from "../models.ts";
 import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from "../bench.ts";
-import { $, files, progress, run, select, statusText } from "./dom.ts";
+import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
 import { arrived, arriving, becameReady, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
@@ -19,7 +19,7 @@ import { isolating, unregistered } from "./isolation.ts";
 import { endsWork, ofThisLoad } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
 import { unstarted } from "../runtime/updated.ts";
-import type { Alone, Bench, Done, Failed, FromWorker, GpuChose, GpuSaid, ModelWorker, Progress, Ready, Threads, ThreadsCompared } from "../runtime/contracts/messages.ts";
+import type { Alone, Bench, Done, Failed, FromWorker, GpuChose, GpuSaid, ModelWorker, Progress, Ready, Threads, ThreadsCompared, ToWorker } from "../runtime/contracts/messages.ts";
 
 declare const __BUILD__: string;
 
@@ -28,6 +28,7 @@ let benchAsked = false;  // the benchmark is asked for once a page, whatever bec
 let aloneOnReady: { load: number; alone: Alone } | undefined;
 // T553: a line that says the time left, which says it no more once nothing has arrived for 10 seconds (no report comes then)
 let stillTimer: ReturnType<typeof setTimeout> | undefined;
+let cancelledLoad = 0;
 // T554: the answer is drawn at once, then every 8 tokens or 32 ms (answer.ts's wrote()); what comes between is drawn by
 // this timer, or at the answer's end
 let drawTimer: ReturnType<typeof setTimeout> | undefined;
@@ -51,7 +52,10 @@ type Reports = { [Report in FromWorker as Report["type"]]: Report };
 type Hearing = { [Type in keyof Reports]: (data: Reports[Type]) => void | "away" };
 
 function heardProgress(data: Progress) {
+  if (cancelledLoad === data.load) return;
   progress.hidden = false;
+  cancelLoad.hidden = false;
+  if (cancelLoad instanceof HTMLButtonElement) cancelLoad.disabled = false;
   progress.max = data.total;
   progress.value = data.received || (data.converted ?? 0) * data.total;
   // T553: and, last, about how long the fetch has left (the owner's words: nothing for its first 3 seconds, nor while
@@ -178,7 +182,10 @@ function heardError(data: Failed) {
 }
 
 const HEARD: Hearing = {
-  status: (data) => { statusText.textContent = data.text; },
+  status: (data) => {
+    statusText.textContent = data.text;
+    if (data.text.startsWith("Cancelled")) void showKept();
+  },
   progress: heardProgress,
   bench: heardBench,
   // (the page's paths are /benchmark/'s: this page never asks for them, and reads none)
@@ -227,11 +234,26 @@ worker.onmessage = ({ data }) => {
   // press started a second text on the same engine
   if (endsWork(data)) {
     progress.hidden = true;
+    cancelLoad.hidden = true;
     idle();
     showRun();
     run.disabled = !takesPrompts();
     select.disabled = files.disabled = false;
   }
+};
+cancelLoad.onclick = () => {
+  cancelledLoad = loads;
+  loadingAwake.stop();
+  clearTimeout(stillTimer);
+  cancelLoad.hidden = true;
+  if (cancelLoad instanceof HTMLButtonElement) cancelLoad.disabled = true;
+  progress.hidden = true;
+  failed(false);
+  select.disabled = files.disabled = false;
+  run.disabled = !takesPrompts();
+  statusText.textContent = "Cancelling...";
+  worker.postMessage({ type: "cancel" } satisfies ToWorker);
+  void showKept();
 };
 // (T367.4: a worker that did not load because the site was updated since this page came says that, and that alone)
 worker.onerror = async (event) => {

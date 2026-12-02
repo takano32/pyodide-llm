@@ -120,6 +120,7 @@ export type ToWorker =
   // (T669: translate, the prompt is a text to translate with PFML3, a chunk at a time)
   | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput } & Sampled)
   | { type: "stop"; load?: undefined }
+  | { type: "cancel"; load?: undefined }
   | { type: "bench"; model: Listed; load: number; rounds: Round[]; prompt: string; steps: number }
   // T184: the model page's own path, timed: prompts of counts tokens, and sampled tokens written
   | { type: "paths"; load: number; prompt: string; counts: number[]; sampled: number };

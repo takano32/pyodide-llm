@@ -2,7 +2,7 @@
 // for a repository of Hugging Face, the buttons of the intro. Each sets the select and ends in chooseSelected(), which
 // asks what is to be asked and tells the worker (T643.10: what is decided is choosing.ts's, which Node imports).
 import { asksBefore } from "../models.ts";
-import { $, files, progress, run, select, statusText } from "./dom.ts";
+import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { FILE, fromUrl, hfEntry, weighed } from "./address.ts";
 import { looked, unlisted, unnamed } from "./repository.ts";
 import { addressOf } from "./parameters.ts";
@@ -186,6 +186,7 @@ function chooseModel(chosen: Model, kept: boolean) {
   show(model);
   run.disabled = true;
   progress.hidden = true;
+  cancelLoad.hidden = true;
   // the timings of the previous load
   $("load").classList.remove("measured");
   ($("load") as HTMLDetailsElement).open = false;

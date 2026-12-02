@@ -5,6 +5,7 @@ export const $ = (id: string) => document.getElementById(id)!;
 export const chat = $("chat"), select = $("model") as HTMLSelectElement, prompt = $("prompt") as HTMLTextAreaElement;
 export const run = $("run") as HTMLButtonElement, statusText = $("status-text"), progress = $("progress") as HTMLProgressElement;
 export const files = $("files") as HTMLInputElement;
+export const cancelLoad = $("cancel-load");
 
 // the text field is as tall as its text
 export function fit() {

@@ -50,7 +50,7 @@ import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
 import { visionGenerate } from "./worker/vision.ts";
 import { normalizeNativeSampleParams } from "./worker/native.ts";
-import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
+import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Status, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
 
 // What this file alone holds (T378.3: they were fields of the object all the modules shared):
@@ -122,14 +122,17 @@ type Replying = { [Type in keyof Asks]: (data: Asks[Type], heard: Heard) => void
  */
 function startLoad(model: Listed, id: number, heard: Heard) {
   loading?.abort();
-  loading = new AbortController();
-  const signal = heard.signal = loading.signal;
+  const controller = new AbortController();
+  loading = controller;
+  const signal = heard.signal = controller.signal;
   // The cancelled load frees its buffer a few turns of the event loop after the abort. Without waiting for
   // that the next buffer is allocated first, and the WebAssembly memory, which never shrinks, grows by a
   // whole model with every change of mind (587 MB after four of them).
   const previous = unloaded;
   const current = previous.then(() => generating?.catch(() => {})).then(() => load(model, signal, id));
-  unloaded = current.catch(() => {});
+  unloaded = current.catch(() => {}).finally(() => {
+    if (loading === controller) loading = undefined;
+  });
   return current;
 }
 
@@ -216,6 +219,17 @@ const REPLIES: Replying = {
   stop() {
     // a stop that arrives before a run starts, or after it ended, must not cut the next one short
     stopped = generating !== undefined;
+  },
+  async cancel() {
+    if (!loading) return;
+    const controller = loading;
+    const cleaning = unloaded;
+    loading = undefined;
+    controller.abort();
+    await cleaning;
+    if (!loading) {
+      postMessage({ type: "status", text: "Cancelled (partial conversion saved in OPFS)" } satisfies Status);
+    }
   },
 };
 /** The row of a message's type, given the message (one function for every type: tsc pairs the two by the type's name) */
