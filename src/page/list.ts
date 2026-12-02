@@ -7,6 +7,7 @@ import { type Model, type Unlisted, model } from "./model.ts";
 import { forget, keptModels, listPartials, opfsOpens, outdated, serves } from "../runtime/kept.ts";
 import { OTHER, keptOf } from "./choosing.ts";
 import { OTHER_REPOSITORY, keptWithBlocks } from "./repository.ts";
+import { keptModelIds, keptModelsCount } from "./store.ts";
 
 // What the worker kept of its conversions (src/runtime/kept.ts: the origin private file system, or the Cache API): the
 // select says which models need no download any more, and About lists them with a way to delete them.
@@ -48,6 +49,8 @@ export async function showKept() {
   models = models.filter((one) => !outdated(one));
   // kept as it would be loaded now: under its bits (?bits=, or either the worker may choose), by this converter
   keptEntries = keptOf(models, MODELS.filter((entry): entry is Remote => !!entry.hf).map((entry) => weighed(entry)));
+  keptModelIds.value = keptEntries;
+  keptModelsCount.value = keptEntries.size;
   for (const option of select.querySelectorAll("option")) {
     const entry = MODELS.find(({ id }) => id === option.value);
     if (entry?.hf) option.textContent = `${entry.name} — ${entry.note}${keptEntries.has(entry.id) ? " · kept in this browser" : ""}`;

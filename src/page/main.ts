@@ -1,4 +1,5 @@
 import "../styles/chat.css";
+import "../styles/picker.css";
 import "./dom.ts";
 import "./address.ts";
 import "./remembered.ts";
@@ -13,5 +14,9 @@ import "./choose.ts";
 import "./composer.ts";
 import "./first.ts";
 
+import { mountModelPicker } from "./components/ModelPicker.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
+import { select } from "./dom.ts";
+
+mountModelPicker(select);
 mountStatusIndicator(document.getElementById("status"));
