@@ -139,7 +139,7 @@ def main():
 
     # the original, at the revision the list pins: the vocabulary's repository for a GGUF, else the entry's own
     source = entry["hf"].get("vocabulary") or entry["hf"]
-    original = Path(subprocess.check_output([sys.executable, str(HERE / "hf_fetch.py"), f"hf:{source['repo']}@{source['revision']}",
+    original = Path(subprocess.check_output([sys.executable, str(HERE.parent / "lib" / "hf_fetch.py"), f"hf:{source['repo']}@{source['revision']}",
                                              str(directory / "weights")], text=True).splitlines()[-1])
     import torch
     from transformers import AutoModelForCausalLM

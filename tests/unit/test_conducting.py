@@ -466,7 +466,7 @@ def test_hf_fetch_takes_what_the_conduct_asks_for_and_reads_none_of_the_weights(
     folder = folder_of(tmp_path / "owner--model", {
         "config.json": config, "tokenizer.json": unigram(vocabulary), "model.safetensors": whole[:header + 100],
         "tokenizer_config.json": json.dumps({"chat_template": ALPACA})}, REVISION)
-    run = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "hf_fetch.py"), f"hf:owner/model@{REVISION}", str(tmp_path)],
+    run = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "lib" / "hf_fetch.py"), f"hf:owner/model@{REVISION}", str(tmp_path)],
                          capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr[-2000:]
     assert Path(run.stdout.strip()) == folder

@@ -41,7 +41,7 @@ def main():
     args = parser.parse_args()
     entry = next(entry for entry in format_check.entries() if entry["id"] == args.model)
     source = entry["hf"].get("vocabulary") or entry["hf"]
-    original = Path(subprocess.check_output([sys.executable, str(HERE / "hf_fetch.py"), f"hf:{source['repo']}@{source['revision']}",
+    original = Path(subprocess.check_output([sys.executable, str(HERE.parent / "lib" / "hf_fetch.py"), f"hf:{source['repo']}@{source['revision']}",
                                              str(Path(args.directory) / "weights")], text=True).splitlines()[-1])
     ids = json.loads(Path(f"{args.engine}.ids.json").read_text())
     engine = np.fromfile(f"{args.engine}.logits.f32", dtype=np.float32)

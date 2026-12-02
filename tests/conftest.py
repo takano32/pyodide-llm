@@ -11,6 +11,7 @@ sys.path.insert(0, str(_Path(__file__).resolve().parent / 'kernels'))
 sys.path.insert(0, str(_Path(__file__).resolve().parent / 'lib'))
 sys.path.insert(0, str(_Path(__file__).resolve().parent / 'runtime'))
 sys.path.insert(0, str(_Path(__file__).resolve().parent / 'contracts'))
+sys.path.insert(0, str(_Path(__file__).resolve().parent / 'page'))
 from pathlib import Path
 
 import numpy as np
