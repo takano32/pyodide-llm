@@ -22,12 +22,12 @@
 - T798.1 [改革][TS] Valibot 導入と外部境界スキーマ定義 — 済
 - T798.2 [改革][TS] 外部境界への Valibot 適用と `as`/`!` 除去 — 済
 - T798.3 [改革][TS] `SURE_MOST`・`CAST_MOST` ラチェット大幅引き下げと契約検証 — 済
-- T795.1 [改革][UI] Astro 依存廃止と素の Vite（MPA）基盤への移行 — 未着手
-- T795.2 [改革][UI] Preact & `@preact/signals` 導入と `/decide/` ページの先行コンポーネント化 — 未着手
-- T795.3 [改革][UI] チャットページ（`src/page/` 28 ファイル）の Preact & Signals 刷新 — 未着手
-- T795.4 [改革][UI] ベンチマークページ（`src/benchmark/` 33 ファイル）の Preact & Signals 刷新 — 未着手
-- T799.1 [改革][UI] チャット Markdown 描画の `marked` + `DOMPurify` 化 — 未着手
-- T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 未着手
+- T795.1 [改革][UI] Astro 依存廃止と素の Vite（MPA）基盤への移行 — 済
+- T795.2 [改革][UI] Preact & `@preact/signals` 導入と `/decide/` ページの先行コンポーネント化 — 済
+- T795.3 [改革][UI] チャットページ（`src/page/` 28 ファイル）の Preact & Signals 刷新 — 済
+- T795.4 [改革][UI] ベンチマークページ（`src/benchmark/` 33 ファイル）の Preact & Signals 刷新 — 済
+- T799.1 [改革][UI] チャット Markdown 描画の `marked` + `DOMPurify` 化 — 済
+- T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 済
 - T793.1 [改革][構成] `npm workspaces`・TS Project References 骨格と `packages/{contracts,kernels}` 切り出し — 未着手
 - T793.2 [改革][構成] `packages/{models,runtime,python}`・`apps/web` 再編と依存境界強制 — 未着手
 - T793.3 [改革][構成] モノレポ化後の CI・テスト・ビルドスクリプト全面同期 — 未着手
@@ -136,37 +136,37 @@
 - 中身: 削減結果を反映して `tests/types.ts` の `SURE_MOST`（現在 338）・`CAST_MOST`（現在 224）を実測値まで引き下げ、回帰防止を固定する。
 - 検証: `npm run types`。
 
-### T795.1 [改革][UI] Astro 依存廃止と素の Vite（MPA）基盤への移行 — 状態: **未着手**
+### T795.1 [改革][UI] Astro 依存廃止と素の Vite（MPA）基盤への移行 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新の土台）。
 - 依存: T796・T797.1 完了後。
 - 中身: 静的 HTML 3 ページ（計 406 行）のためだけに依存している `astro` を外し、最新版 `vite`（MPA：`index.html`・`benchmark/index.html`・`decide/index.html`）へ移行する。`pythonArchives()` プラグイン・Worker バンドル・COOP/COEP 開発サーバ・`public/coi.js` キャッシュ互換性を維持する。
 - 検証: `npm run check`・`npm run build`・`node tests/checks/dist-check.ts`・`tests/contracts/coi-js-check.ts`・`tests/contracts/updated-check.ts`。
 
-### T795.2 [改革][UI] Preact & `@preact/signals` 導入と `/decide/` ページの先行コンポーネント化 — 状態: **未着手**
+### T795.2 [改革][UI] Preact & `@preact/signals` 導入と `/decide/` ページの先行コンポーネント化 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新）。
 - 依存: T795.1・T798.1 完了後。
 - 中身: 最新版 `preact`・`@preact/signals` を導入し、最も小規模な `/decide/` ページ（`src/page/decide.ts`）を先行してコンポーネント化して設計パターンと型検査・バンドル構成を確立する。
 - 検証: `npm run check`・`npm run build && node tests/checks/dist-check.ts`。
 
-### T795.3 [改革][UI] チャットページ（`src/page/` 28 ファイル）の Preact & Signals 刷新 — 状態: **未着手**
+### T795.3 [改革][UI] チャットページ（`src/page/` 28 ファイル）の Preact & Signals 刷新 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新。T795.4 と並列可）。
 - 依存: T795.2・T798.2 完了後。
 - 中身: `src/page/` の命令的 DOM 操作を Preact コンポーネント＋Signals 状態管理へ全面刷新し、高頻度なトークン毎ストリーミング描画を軽量に保つ。
 - 検証: `npm run check`・`npm run build && node tests/checks/dist-check.ts`・ブラウザ E2E。
 
-### T795.4 [改革][UI] ベンチマークページ（`src/benchmark/` 33 ファイル）の Preact & Signals 刷新 — 状態: **未着手**
+### T795.4 [改革][UI] ベンチマークページ（`src/benchmark/` 33 ファイル）の Preact & Signals 刷新 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新。T795.3 と並列可）。
 - 依存: T795.2 完了後。
 - 中身: `src/benchmark/` のセクション実行・表描画・レポート出力を Preact & Signals コンポーネントへ刷新する。
 - 検証: `npm run check`・`tests/bench/bench-modules-check.ts`・`npm run build && node tests/checks/dist-check.ts`。
 
-### T799.1 [改革][UI] チャット Markdown 描画の `marked` + `DOMPurify` 化 — 状態: **未着手**
+### T799.1 [改革][UI] チャット Markdown 描画の `marked` + `DOMPurify` 化 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新）。
 - 依存: T795.3 完了後。
 - 中身: 自前の簡易パーサ（`src/page/markdown.ts`）を最新版 `marked` + `DOMPurify` へ置き換え、XSS 耐性と GFM 表・見出し・リスト描画を強化する。
 - 検証: `npm run check`・`tests/contracts/markdown-check.ts`・`tests/browser/markdown-in-browser.ts`。
 
-### T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 状態: **未着手**
+### T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 状態: **済（2026-12-02）**
 - 優先度: **中**（UI 刷新）。
 - 依存: T799.1 完了後。
 - 中身: チャット出力に数式やコードブロックが現れたときのみ `katex`・`shiki` を動的 import する遅延ロード経路を実装し、初期ロードへの影響をゼロに保つ。
