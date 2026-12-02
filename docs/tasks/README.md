@@ -3175,3 +3175,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T806.3](T806.md) [改革][性能] `src/runtime/pyodide-optional.ts` の `worker/load.ts` 起動分岐への実配線 — 2026-12-02
 - [x] [T807](T807.md) [文書][構成] `README.md`・`AGENTS.md`・`docs/agents/` の新構成への全面同期 — 2026-12-02
 - [x] [T808](T808.md) [台帳][棚卸し] `docs/tasks/` 内に「未着手」表記が残る 18 件の実装確認と整理 — 2026-12-02
+- [x] [T809](T809.md) [文書][整理] 全ドキュメントの今後の作業向け蒸留 — 2026-12-02
+  - [x] [T809.1](T809.md) `docs/agents/history/` 削除と `AGENTS.md`・`docs/agents/`・`.claude/agents/` の蒸留
+  - [x] [T809.2](T809.md) `docs/notes/` の蒸留
+  - [x] [T809.3](T809.md) `README.md`・`docs/README.md`・`docs/architecture.md`・`kernels/README.md` の蒸留
+  - [x] [T809.4](T809.md) `docs/performance.md`・`docs/quantization.md`・`docs/webgpu.md` の蒸留
+  - [x] [T809.5](T809.md) `docs/tasks/wont-do.md` の蒸留
