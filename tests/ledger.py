@@ -73,7 +73,7 @@ def done(heading):
     if not m:
         return False
     s = state_of(heading).lstrip("*")
-    return s.startswith(("完了", "反映済み")) or m.group(1) in OLDER_DONE
+    return s.startswith(("完了", "反映済み", "済")) or m.group(1) in OLDER_DONE
 
 
 def parent(number):
@@ -120,7 +120,8 @@ def todo_toc(lines):
             indent = "  " * depth
             st = short(state_of(line))
             suffix = f" — {st}" if st else ""
-            rows.append(f"{indent}- {tid} {title(line)}{suffix}")
+            box = "[x]" if done(line) else "[ ]"
+            rows.append(f"{indent}- {box} {tid} {title(line)}{suffix}")
     return [TOC_BEGIN, "## 目次（動いているタスク）", "",
             "済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。", "",
             *rows, TOC_END, ""]
@@ -140,7 +141,7 @@ def index_text():
     for p in sorted(TASKS.glob("T[0-9]*.md"), key=key):
         heads = [l for l in p.read_text().split("\n") if HEADING.match(l)]
         if not heads:
-            rows.append(f"- [{p.stem}]({p.name})")
+            rows.append(f"- [x] [{p.stem}]({p.name})")
             continue
         seen = set()
         root_tid = HEADING.match(heads[0]).group(1)
@@ -154,11 +155,11 @@ def index_text():
             when = dates[0] if dates else ""
             t = title(h)
             if idx == 0:
-                rows.append(f"- [{p.stem}]({p.name}) {t}" + (f" — {when}" if when else ""))
+                rows.append(f"- [x] [{p.stem}]({p.name}) {t}" + (f" — {when}" if when else ""))
             else:
                 depth = max(1, tid.count(".") - root_dots)
                 indent = "  " * depth
-                rows.append(f"{indent}- [{tid}]({p.name}) {t}" + (f" — {when}" if when else ""))
+                rows.append(f"{indent}- [x] [{tid}]({p.name}) {t}" + (f" — {when}" if when else ""))
     return "\n".join([
         "# 済んだタスク",
         "",
