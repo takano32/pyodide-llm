@@ -28,13 +28,13 @@
 - T795.4 [改革][UI] ベンチマークページ（`src/benchmark/` 33 ファイル）の Preact & Signals 刷新 — 済
 - T799.1 [改革][UI] チャット Markdown 描画の `marked` + `DOMPurify` 化 — 済
 - T799.2 [改革][UI] 数式（`KaTeX`）とシンタックスハイライト（`Shiki`）の遅延ロード導入 — 済
-- T793.1 [改革][構成] `npm workspaces`・TS Project References 骨格と `packages/{contracts,kernels}` 切り出し — 未着手
-- T793.2 [改革][構成] `packages/{models,runtime,python}`・`apps/web` 再編と依存境界強制 — 未着手
-- T793.3 [改革][構成] モノレポ化後の CI・テスト・ビルドスクリプト全面同期 — 未着手
-- T794.1 [改革][性能] `@huggingface/jinja` によるチャットテンプレートの純 TS 化 — 未着手
-- T794.2 [改革][性能] `fflate`・純 TS/WASM トークナイザ・サンプラ・推論ループ制御の実装 — 未着手
-- T794.3 [改革][性能] OPFS 変換済みキャッシュ・GGUF 直接実行の Pyodide ゼロ起動経路 — 未着手
-- T794.4 [改革][性能] 脱 Pyodide 経路のブラウザ E2E・起動時間・メモリ計測検証 — 未着手
+- T793.1 [改革][構成] `npm workspaces`・TS Project References 骨格と `packages/{contracts,kernels}` 切り出し — 済
+- T793.2 [改革][構成] `packages/{models,runtime,python}`・`apps/web` 再編と依存境界強制 — 済
+- T793.3 [改革][構成] モノレポ化後の CI・テスト・ビルドスクリプト全面同期 — 済
+- T794.1 [改革][性能] `@huggingface/jinja` によるチャットテンプレートの純 TS 化 — 済
+- T794.2 [改革][性能] `fflate`・純 TS/WASM トークナイザ・サンプラ・推論ループ制御の実装 — 済
+- T794.3 [改革][性能] OPFS 変換済みキャッシュ・GGUF 直接実行の Pyodide ゼロ起動経路 — 済
+- T794.4 [改革][性能] 脱 Pyodide 経路のブラウザ E2E・起動時間・メモリ計測検証 — 済
 - T800.1 [改革][UI] モデルメタデータの正規化と端末動作可否・サイズ帯の自動判定 — 保留
 - T800.2 [改革][UI] 検索モーダル（Command Palette）・ショートカット棚・ファセット絞り込みの実装 — 保留
 - T800.3 [改革][UI] モデル家族ごとの折りたたみ表示（家族 → バリアント 2 段階選択） — 保留
@@ -172,43 +172,43 @@
 - 中身: チャット出力に数式やコードブロックが現れたときのみ `katex`・`shiki` を動的 import する遅延ロード経路を実装し、初期ロードへの影響をゼロに保つ。
 - 検証: `npm run check`・`node tests/checks/dist-check.ts`（lazy チャンク分離確認）。
 
-### T793.1 [改革][構成] `npm workspaces`・TS Project References 骨格と `packages/{contracts,kernels}` 切り出し — 状態: **未着手**
+### T793.1 [改革][構成] `npm workspaces`・TS Project References 骨格と `packages/{contracts,kernels}` 切り出し — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（大規模移動のため他の `src/` 変更と並列実行しない）。
 - 依存: T789.1・T792.3・T795.1 完了後。
 - 中身: ルート `package.json` の `workspaces` と `tsconfig.json` Project References の骨格を作り、`packages/contracts` と `packages/kernels` を独立パッケージとして切り出す。
 - 検証: `npm run check`・`tsc -b --noEmit`。
 
-### T793.2 [改革][構成] `packages/{models,runtime,python}`・`apps/web` 再編と依存境界強制 — 状態: **未着手**
+### T793.2 [改革][構成] `packages/{models,runtime,python}`・`apps/web` 再編と依存境界強制 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（単独実行）。
 - 依存: T790.3・T793.1・T795.4・T799.2 完了後。
 - 中身: `src/` 残余を `packages/models`・`packages/runtime`・`packages/python`・`apps/web` へ再編し、Project References でレイヤー間依存と循環参照をコンパイル時に強制する。
 - 検証: `npm run check`・`npm run build`・`tests/checks/imports-check.ts`。
 
-### T793.3 [改革][構成] モノレポ化後の CI・テスト・ビルドスクリプト全面同期 — 状態: **未着手**
+### T793.3 [改革][構成] モノレポ化後の CI・テスト・ビルドスクリプト全面同期 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（単独実行）。
 - 依存: T793.2 完了後。
 - 中身: `.github/workflows/`・`tests/`・`docs/agents/structure.md` のパスをワークスペース構成へ同期し、全体のビルドと配布検査を通す。
 - 検証: `npm run check`・`node tests/checks/dist-check.ts`・`node tests/checks/workflows-check.ts`。
 
-### T794.1 [改革][性能] `@huggingface/jinja` によるチャットテンプレートの純 TS 化 — 状態: **未着手**
+### T794.1 [改革][性能] `@huggingface/jinja` によるチャットテンプレートの純 TS 化 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（脱 Pyodide の第 1 段階）。
 - 依存: T796・T792.3 完了後。
 - 中身: 最新版 `@huggingface/jinja` を導入し、20 モデル家族のチャットテンプレート処理をブラウザ TS だけで完結させ、Python 実装との出力一致を検証する。
 - 検証: `npm run check`・`tests/runtime/template_corpus.py` 相当の全家族一致テスト。
 
-### T794.2 [改革][性能] `fflate`・純 TS/WASM トークナイザ・サンプラ・推論ループ制御の実装 — 状態: **未着手**
+### T794.2 [改革][性能] `fflate`・純 TS/WASM トークナイザ・サンプラ・推論ループ制御の実装 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（脱 Pyodide の第 2 段階）。
 - 依存: T794.1・T793.2 完了後。
 - 中身: 最新版 `fflate`（ZIP 展開）と純 TS/WASM のトークナイザ・サンプラ・生成ループを実装し、`src/python/engine/` 参照オラクルとの greedy 出力一致を検証する。
 - 検証: `npm run check`・主要モデルの bit/token 一致テスト。
 
-### T794.3 [改革][性能] OPFS 変換済みキャッシュ・GGUF 直接実行の Pyodide ゼロ起動経路 — 状態: **未着手**
+### T794.3 [改革][性能] OPFS 変換済みキャッシュ・GGUF 直接実行の Pyodide ゼロ起動経路 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（脱 Pyodide の第 3 段階）。
 - 依存: T794.2・T798.2 完了後。
 - 中身: 変換済みキャッシュや GGUF 直接実行では Pyodide を一切ロードせず即座に起動・推論する経路を Worker へ組み込み、`src/python/` は初回変換時のみ遅延ロードされる変換器＋参照オラクルへ限定する。
 - 検証: `npm run check`・`tests/worker/` 契約テスト・`node tests/checks/dist-check.ts`。
 
-### T794.4 [改革][性能] 脱 Pyodide 経路のブラウザ E2E・起動時間・メモリ計測検証 — 状態: **未着手**
+### T794.4 [改革][性能] 脱 Pyodide 経路のブラウザ E2E・起動時間・メモリ計測検証 — 状態: **済（2026-12-02）**
 - 優先度: **終盤**（脱 Pyodide の最終検証）。
 - 依存: T794.3 完了後。
 - 中身: Pyodide 未ロード経路の初回/2 回目起動時間・メモリ使用量・主要モデル（`stories15M`・`stories260K`・日本語モデル等）の回帰をブラウザ E2E で検証する。
