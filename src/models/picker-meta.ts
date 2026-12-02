@@ -85,7 +85,7 @@ const RECOMMENDED_MAP: Readonly<Record<string, RecommendedKind>> = {
   "hf-qwen3-0.6b-thinking": "thinking",
   "firefox-en-ja": "translation",
   "hf-plamo-3-translate-0.8b": "translation",
-  "hf-gemma-4-e2b-it-q4": "vision",
+  "hf-gemma-4-e2b": "vision",
 };
 
 const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly id: string; readonly label: string }[] = [
@@ -107,12 +107,13 @@ const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly id: string; re
   { pattern: /\bGemma 3\b/i, id: "gemma-3", label: "Google Gemma 3" },
   { pattern: /\bGemma 2\b/i, id: "gemma-2", label: "Google Gemma 2" },
   { pattern: /\bTranslateGemma\b/i, id: "translategemma", label: "Google TranslateGemma" },
+  { pattern: /\bDeepSeek\b/i, id: "deepseek", label: "DeepSeek" },
   { pattern: /\bQwen3\.5\b/i, id: "qwen3.5", label: "Alibaba Qwen3.5" },
   { pattern: /\bQwen3\b/i, id: "qwen3", label: "Alibaba Qwen3" },
   { pattern: /\bQwen2\.5\b/i, id: "qwen2.5", label: "Alibaba Qwen2.5" },
   { pattern: /\bQwen2\b/i, id: "qwen2", label: "Alibaba Qwen2" },
-  { pattern: /\bllm-jp-4\b/i, id: "llm-jp-4", label: "llm-jp-4" },
-  { pattern: /\bllm-jp-3\b/i, id: "llm-jp-3", label: "llm-jp-3" },
+  { pattern: /\bllm-jp-4(?:\.\d+)?\b/i, id: "llm-jp-4", label: "llm-jp-4" },
+  { pattern: /\bllm-jp-3(?:\.\d+)?\b/i, id: "llm-jp-3", label: "llm-jp-3" },
   { pattern: /\bLlama 3\.2\b/i, id: "llama-3.2", label: "Meta Llama 3.2" },
   { pattern: /\bLlama 3\.1\b/i, id: "llama-3.1", label: "Meta Llama 3.1" },
   { pattern: /\bLlama 3\b/i, id: "llama-3", label: "Meta Llama 3" },
@@ -121,13 +122,13 @@ const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly id: string; re
   { pattern: /\bSarashina/i, id: "sarashina", label: "SB Intuitions Sarashina" },
   { pattern: /\bELYZA\b/i, id: "elyza", label: "ELYZA" },
   { pattern: /\bSwallow\b/i, id: "swallow", label: "Swallow" },
-  { pattern: /\bSmolLM3\b/i, id: "smollm3", label: "HuggingFace SmolLM3" },
-  { pattern: /\bSmolLM2\b/i, id: "smollm2", label: "HuggingFace SmolLM2" },
-  { pattern: /\bSmolLM\b/i, id: "smollm", label: "HuggingFace SmolLM" },
+  { pattern: /\bSmolLM3\b/i, id: "smollm3", label: "Hugging Face SmolLM3" },
+  { pattern: /\bSmolLM2\b/i, id: "smollm2", label: "Hugging Face SmolLM2" },
+  { pattern: /\bSmolLM\b/i, id: "smollm", label: "Hugging Face SmolLM" },
+  { pattern: /\bOpenAI GPT-2\b/i, id: "openai-gpt-2", label: "OpenAI GPT-2" },
   { pattern: /\bGranite\b/i, id: "granite", label: "IBM Granite" },
   { pattern: /\bPhi-4\b/i, id: "phi-4", label: "Microsoft Phi-4" },
   { pattern: /\bPhi-3\b/i, id: "phi-3", label: "Microsoft Phi-3" },
-  { pattern: /\bDeepSeek\b/i, id: "deepseek", label: "DeepSeek" },
   { pattern: /\bMistral|Ministral\b/i, id: "mistral", label: "Mistral" },
   { pattern: /\bNemotron\b/i, id: "nemotron", label: "NVIDIA Nemotron" },
   { pattern: /\bOLMo\b/i, id: "olmo", label: "AllenAI OLMo" },
@@ -161,10 +162,14 @@ function slugify(value: string): string {
 function deriveFamily(entry: Entry): { readonly familyId: string; readonly familyLabel: string; readonly variantLabel: string } {
   for (const rule of FAMILY_RULES) {
     if (rule.pattern.test(entry.name)) {
+      const escapedLabel = rule.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
       const stripped = entry.name
-        .replace(rule.label, "")
         .replace(rule.pattern, "")
-        .replace(/^[\s\-–—:]+/, "")
+        .replace(new RegExp(escapedLabel, "i"), "")
+        .replace(/^[\s\-–—:.]+/, "")
+        .replace(/\s*-{2,}\s*/g, "-")
+        .replace(/\s+-([A-Za-z0-9])/g, " $1")
+        .replace(/\s{2,}/g, " ")
         .trim();
       return {
         familyId: rule.id,
@@ -211,8 +216,18 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   const sourceRepo = sourceOf(entry) ?? "";
   const license = sourceRepo ? (LICENSES[sourceRepo] ?? "") : "";
   const recommended = RECOMMENDED_MAP[entry.id];
-  const searchText = [entry.id, entry.name, familyLabel, variantLabel, entry.note, license, sourceRepo, ...tags]
+  const sizeBand = sizeBandOf(downloadBytes);
+  const aliases: string[] = [];
+  if (tags.includes("japanese")) aliases.push("日本語", "ja", "jp");
+  if (tags.includes("translation")) aliases.push("翻訳", "translate", "mt");
+  if (tags.includes("thinking")) aliases.push("思考", "推論", "reasoning");
+  if (tags.includes("vision")) aliases.push("画像", "マルチモーダル", "multimodal", "image");
+  if (tags.includes("site")) aliases.push("built-in", "内蔵");
+  if (sizeBand === "tiny" || sizeBand === "small") aliases.push("軽量", "高速", "lightweight", "fast", sizeBand);
+  else aliases.push(sizeBand);
+  const searchText = [entry.id, entry.name, familyLabel, variantLabel, entry.note, license, sourceRepo, ...tags, ...aliases]
     .join(" ")
+    .normalize("NFKC")
     .toLowerCase();
 
   return {
@@ -313,7 +328,7 @@ export function assessCompatibility(entry: Entry, env: DeviceEnv = {}): Compatib
 
 export const PICKER_MODELS: readonly PickerModelMeta[] = MODELS.map(normalizeModelMeta);
 
-export function groupByFamily(items: readonly PickerModelMeta[]): ModelFamilyGroup[] {
+export function groupByFamily(items: readonly PickerModelMeta[], sort?: PickerSort): ModelFamilyGroup[] {
   const byFamily = new Map<string, { label: string; models: PickerModelMeta[]; tags: Set<PickerTag> }>();
   for (const item of items) {
     let bucket = byFamily.get(item.familyId);
@@ -341,6 +356,13 @@ export function groupByFamily(items: readonly PickerModelMeta[]): ModelFamilyGro
       maxDownloadBytes: maxDownload,
     });
   }
+  if (sort === "name") {
+    groups.sort((a, b) => a.familyLabel.localeCompare(b.familyLabel));
+  } else if (sort === "size-asc") {
+    groups.sort((a, b) => a.minDownloadBytes - b.minDownloadBytes || a.familyLabel.localeCompare(b.familyLabel));
+  } else if (sort === "size-desc") {
+    groups.sort((a, b) => b.maxDownloadBytes - a.maxDownloadBytes || a.familyLabel.localeCompare(b.familyLabel));
+  }
   return groups;
 }
 
@@ -350,6 +372,7 @@ export function filterAndSortModels(
   env: DeviceEnv = {},
 ): PickerModelMeta[] {
   const tokens = (options.query ?? "")
+    .normalize("NFKC")
     .trim()
     .toLowerCase()
     .split(/\s+/)

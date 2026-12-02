@@ -1,5 +1,5 @@
 :root {
-  --bg: #ffffff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7;
+  --bg: #ffffff; --panel: #f4f4f5; --text: #18181b; --muted: #52525b; --line: #e4e4e7;
   --accent: #2563eb; --accent-text: #ffffff; --bubble: #f4f4f5;
   font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
 }
@@ -39,6 +39,10 @@ header, footer { width: 100%; max-width: 792px; margin-inline: auto; }
 @media (max-width: 900px) {
   /* smaller, to keep clear of the model selector on narrow screens */
   .github-corner svg { width: 52px; height: 52px; }
+  header { padding-right: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .github-corner:hover .octo-arm { animation: none; }
 }
 
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -46,7 +50,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.01em; }
 .badge { font-size: 0.7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
 .models { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-.models select { min-width: 0; flex: 1; }
+.models > select { min-width: 0; flex: 1; }
 .open { display: grid; place-items: center; width: 34px; height: 34px; flex: none; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
 .open:hover { color: var(--text); }
 .open:has(input:disabled) { opacity: 0.45; pointer-events: none; }

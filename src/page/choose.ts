@@ -73,7 +73,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(".intro .choos
   button.onclick = () => {
     if (!select.disabled && select.value !== button.dataset.model) {
       select.value = button.dataset.model!;
-      chooseSelected();
+      select.dispatchEvent(new Event("change", { bubbles: true }));
     }
   };
 }
@@ -90,7 +90,7 @@ repositorySheet.addEventListener("beforetoggle", (event) => {
   if ((event as ToggleEvent).newState !== "open") {
     return;
   }
-  const anchor = select.getBoundingClientRect();
+  const anchor = (document.getElementById("model-picker-trigger") ?? select).getBoundingClientRect();
   repositorySheet.style.left = `${Math.max(16, Math.min(anchor.left, innerWidth - 336))}px`;
   repositorySheet.style.top = `${anchor.bottom + 8}px`;
   repositorySheet.style.maxHeight = `${innerHeight - anchor.bottom - 24}px`;

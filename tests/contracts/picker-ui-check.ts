@@ -86,8 +86,18 @@ assert.match(indexHtml, /<select id="model"/, "index.html must keep <select id=\
 
 const pickerCss = fs.readFileSync(fileURLToPath(new URL("../../src/styles/picker.css", import.meta.url)), "utf8");
 assert.match(pickerCss, /\.picker-native-select\b/, "picker.css must style .picker-native-select");
-assert.match(pickerCss, /@media\s*\(max-width:\s*720px\)/, "picker.css must include mobile breakpoint");
+assert.match(pickerCss, /@media\s*\(max-width:\s*(?:720|820)px\)/, "picker.css must include mobile breakpoint");
 assert.match(pickerCss, /\.picker-family\s*\{[^}]*flex-shrink:\s*0;/, "picker.css must prevent .picker-family from collapsing in flex column");
+
+// 6. Bilingual Japanese search aliases, NFKC full-width normalization, vision mmproj tag, and family sort order
+assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, query: "翻訳" }).length > 0, "Japanese alias 翻訳 must match translation models");
+assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, query: "思考" }).length > 0, "Japanese alias 思考 must match thinking models");
+assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, query: "軽量" }).length > 0, "Japanese alias 軽量 must match lightweight models");
+assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, query: "ｑｗｅｎ３" }).length > 0, "Full-width NFKC query must match Qwen3");
+assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, tags: ["vision"] }).length > 0, "Vision tag must match mmproj models");
+const byName = groupByFamily(allUnfiltered, "name");
+assert.ok(byName.length > 1 && byName[0].familyLabel.localeCompare(byName[1].familyLabel) <= 0, "groupByFamily(name) must sort by familyLabel");
+assert.match(pickerCss, /prefers-reduced-motion/, "picker.css must respect prefers-reduced-motion");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,
