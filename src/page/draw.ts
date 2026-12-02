@@ -5,7 +5,8 @@ import type { environmentOf } from "../bench.ts";
 import { chat, run, statusText } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { benchmarking, gpuNote, gpuSaid, model, outdated, readyLine } from "./model.ts";
-import { generating } from "./answer.ts";
+import { generating, undrawn } from "./answer.ts";
+import { activeModelId, isGenerating, statusMessage, streamedTokens } from "./store.ts";
 import { thoughtLine, thoughtOf } from "./thought.ts";
 import { markdownBroke } from "./markdown.ts";
 import type { Markdown } from "./markdown.ts";
@@ -18,6 +19,9 @@ import type { BenchRow } from "../runtime/contracts/messages.ts";
 const RUN_ICON = "M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z", STOP_ICON = "M7 7h10v10H7z";
 export function showRun() {
   const current = generating;
+  const wasGenerating = isGenerating.value;
+  isGenerating.value = current;
+  if (current && !wasGenerating) streamedTokens.value = 0;
   run.querySelector("path")?.setAttribute("d", current ? STOP_ICON : RUN_ICON);
   run.setAttribute("aria-label", current ? "Stop" : "Run");
 }
@@ -38,6 +42,10 @@ export function message(kind: string, text = "") {
  * Markdown where the answer is drawn so and the libraries came: the thinking stays plain text, and of the rest only
  * the blocks that changed are made again (the last one as it grows). */
 export function drawAnswer(bubble: Element, text: string, shape?: { markdown: boolean; thinking: boolean }, markdown?: Markdown) {
+  if (generating) {
+    isGenerating.value = true;
+    streamedTokens.value += undrawn > 0 ? undrawn : 1;
+  }
   const pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
   if (shape?.markdown) drawShaped(bubble, text, shape.thinking, markdown);
   else plainly(bubble, text);
@@ -221,5 +229,8 @@ export function showStatus(note?: string) {
   if (gpuSaid(note)) console.info(`gpu: ${note}`);
   if (!readyLine || benchmarking) return;
   // (lines.ts: the words)
-  statusText.textContent = readyStatus({ name: model.name, ...readyLine, gpuNote, gpuTest: parameters.get("gpuTest") === "on", outdated });
+  const line = readyStatus({ name: model.name, ...readyLine, gpuNote, gpuTest: parameters.get("gpuTest") === "on", outdated });
+  statusText.textContent = line;
+  statusMessage.value = line;
+  activeModelId.value = model.id;
 }

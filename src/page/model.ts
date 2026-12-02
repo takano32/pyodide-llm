@@ -6,6 +6,7 @@ import { DEFAULT_MODEL } from "../models.ts";
 import type { Generation, MODELS, Remote } from "../models.ts";
 import type { Hf, OfTwoFiles, OfTwoUrls } from "../runtime/contracts/messages.ts";
 import type { Options } from "../runtime/contracts/python.ts";
+import { activeModelId, statusMessage } from "./store.ts";
 
 // T643.1: the kinds of model the page may have. An entry of the list (of this site or of Hugging Face); one of a
 // repository nobody listed, of ?hf= or of the sheet (address.ts's hfEntry(): what it will fetch is said once the
@@ -30,6 +31,7 @@ export type Model = (typeof MODELS[number] & UnreadListed) | Unlisted | Folder |
 export type Arriving = { began: number; first: number; at: number; bytes: number; moved: number; speed?: number };
 // A first visit starts with the default (T511.6); opening.ts says what this visit opens with instead.
 export let model: Model = DEFAULT_MODEL;
+activeModelId.value = model.id;
 // The model can be changed while one is loading: the worker cancels that download and starts the new one.
 // loads numbers them, and the worker's reports carry the number.
 export let loads = 1;
@@ -51,11 +53,14 @@ export let arriving: Arriving | undefined = undefined;
 export function opensWith(entry: Model) {
   if (loads !== 1) return false;
   model = entry;
+  activeModelId.value = entry.id;
   return true;
 }
 /** A model was chosen: nothing of the one before it holds any more. Its load's number. */
 export function chose(entry: Model) {
   model = entry;
+  activeModelId.value = entry.id;
+  statusMessage.value = `Loading ${entry.name}...`;
   ready = false;
   benchmarking = false;  // the worker cancels the benchmark's round for the new model, and never reports it
   readyLine = gpuNote = undefined;  // T148: the status line waits for the new model's
@@ -74,13 +79,17 @@ export function becameReady({ seq_len, template, backend, threads, pyodide }: { 
   fromTemplate = typeof template === "string" ? template : undefined;
   readyLine = { backend, threads, pyodide };
   arriving = undefined;
+  statusMessage.value = `${model.name} ready`;
 }
 /** The worker's error: a round that failed ends the benchmark (the run button must not stay off: the review of T76),
  * and a model the worker loads again on the CPU (T156: its GPU stopped while it was on the GPU alone) is not ready. */
 export function failed(reloading: boolean) {
   benchmarking = false;
   arriving = undefined;
-  if (reloading) ready = false;
+  if (reloading) {
+    ready = false;
+    statusMessage.value = `Reloading ${model.name}...`;
+  }
 }
 /** The worker's report of the bytes of this load that have arrived, as remaining.ts's advanced() makes it of the one before. */
 export function arrived(next: Arriving) {
