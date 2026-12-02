@@ -4,6 +4,7 @@
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
 import { Failure, isError, told } from "../failure.ts";
+import { inspectZipArchive } from "./native.ts";
 import type { Status } from "../contracts/messages.ts";
 import type { Pyodide, PyodideModule } from "../contracts/python.ts";
 
@@ -246,6 +247,8 @@ export async function placePython(pyodide: Pyodide, archive: ArrayBuffer | Promi
   try {
     pyodide.unpackArchive(bytes, "zip");
   } catch (error) {
+    const entries = await inspectZipArchive(new Uint8Array(bytes));
+    if (entries) console.debug(`placePython: native ZIP inspection saw ${entries.length} entries in ${name}`);
     throw new Error(`Could not read ${name}: the file did not arrive whole. Reload the page to try again.`, { cause: error });
   }
 }

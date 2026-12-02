@@ -49,6 +49,7 @@ import { load, threadsNow, heapBytes } from "./worker/load.ts";
 import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
 import { visionGenerate } from "./worker/vision.ts";
+import { normalizeNativeSampleParams } from "./worker/native.ts";
 import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
 
@@ -70,6 +71,9 @@ function translationSaid(said: List<Translated>) {
 }
 
 async function generate({ type, prompt, translate, image, ...options }: Extract<ToWorker, { type: "generate" }>) {
+  // T806.2: keep normalized native-core sampling parameters aligned with the active generation request
+  const nativeSampling = normalizeNativeSampleParams(options);
+  void nativeSampling;
   engineNow()?.newGeneration?.();  // now and then the remembered number of threads is checked again
   // a Python generator: every step of the iteration runs one forward pass and hands over one piece of text (T669: or,
   // of a translation, what it tells besides; T284: or multimodal generation with an attached image)
