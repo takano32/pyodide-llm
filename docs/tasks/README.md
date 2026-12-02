@@ -3209,3 +3209,4 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T815.6.3](T815.md) コントラクトテスト拡張と Chromium 5ビューポート実測検証
   - [x] [T815.7](T815.md) シェルフ群（Saved / Pinned・Recent / Recommended）の単一排他ラジオ選択化
 - [x] [T816](T816.md) [UI][安定性] 生成エラー時の空 `...` バブル残存と `The model is not ready.` 送信ループの解消 — 2026-12-03
+- [x] [T817](T817.md) [ベンチマーク][CPU] `sections.ts` の `plain.matmul_t2` 未定義参照を `plain.mul_mat_vec_t2` へ修正 — 2026-12-03
