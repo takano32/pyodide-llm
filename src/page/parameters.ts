@@ -29,8 +29,9 @@ export const NAMES = {
 export type Name = keyof typeof NAMES | keyof Sampled;
 /** what the page reads of an address: URLSearchParams is one, held to the names of the table */
 export type Address = { get(name: Name): string | null };
+const isNameKey = (key: string): key is keyof typeof NAMES => Object.hasOwn(NAMES, key);
 /** the names that name a model, in the table's order */
-export const MODEL_NAMES = (Object.keys(NAMES) as (keyof typeof NAMES)[]).filter((name) => NAMES[name] === "model");
+export const MODEL_NAMES = Object.keys(NAMES).filter(isNameKey).filter((name) => NAMES[name] === "model");
 
 /** The address with the names set to their values, or taken away (null), in the order they are given. */
 export function addressWith(href: string, changes: { [name in Name]?: string | null }): string {

@@ -4,6 +4,7 @@
 // LIMITS has every one of them, or tsc says which is missing.
 import type { Sampled } from "../runtime/contracts/messages.ts";
 import type { Model } from "./model.ts";
+import { SampledSettingsSchema, parseValue } from "../runtime/schemas.ts";
 
 // the settings that have a field in the sheet (index.astro: an <input> of the id and an <output> of the id and "-value")
 type Fielded = "temperature" | "steps" | "topp" | "repetition_penalty";
@@ -22,15 +23,17 @@ export const LIMITS: Record<keyof Sampled, { low: number; high: number; whole?: 
   top_k: { low: 0, high: 1 << 20, whole: true }, min_p: { low: 0, high: 1 }, presence_penalty: { low: 0, high: 2 },
   thinking: { low: 0, high: 1 << 20, whole: true },
 };
+const SAMPLED_KEYS = [
+  "temperature", "topp", "steps", "repetition_penalty", "seed", "top_k", "min_p", "presence_penalty", "thinking",
+] as const;
 /** What the link's parameters set of the settings. */
 export function linkSettings(parameters: { get(name: keyof Sampled): string | null }): Sampled {
   const linked: Sampled = {};
-  for (const [name, { low, high, whole }] of Object.entries(LIMITS) as [keyof Sampled, typeof LIMITS[keyof Sampled]][]) {
+  for (const name of SAMPLED_KEYS) {
     const given = parameters.get(name);
-    const value = given === null ? NaN : Number(given);
-    if (given !== null && Number.isFinite(value) && value >= low && value <= high) {
-      linked[name] = whole ? Math.round(value) : value;
-    }
+    if (given === null) continue;
+    const parsed = parseValue(SampledSettingsSchema.entries[name], Number(given));
+    if (parsed !== undefined) linked[name] = parsed;
   }
   return linked;
 }
@@ -51,6 +54,7 @@ export const FIELDS: readonly Field[] = [
  * written as 0 or as the length of the context). */
 export function changedFrom(settings: Settings, usual: Settings, longest: number): boolean {
   const whole = (count: number) => (count <= 0 || count >= longest ? 0 : count);
-  return (Object.keys({ ...usual, ...settings }) as (keyof Settings)[])
-    .some((key) => (key === "steps" ? whole(settings.steps) !== whole(usual.steps) : settings[key] !== usual[key]));
+  return SAMPLED_KEYS.some((key) =>
+    key === "steps" ? whole(settings.steps) !== whole(usual.steps) : settings[key] !== usual[key],
+  );
 }

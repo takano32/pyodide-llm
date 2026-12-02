@@ -11,6 +11,7 @@
 import type { Model, Unlisted } from "./model.ts";
 import type { Dtype } from "../runtime/contracts/form.ts";
 import { type Kept, serves } from "../runtime/kept.ts";
+import { HfRepoEntrySchema, parseValue } from "../runtime/schemas.ts";
 import { PYTHON_FAMILIES } from "../runtime/built/facts/families.ts";
 import { PYTHON_BYTES } from "../runtime/built/facts/bytes.ts";
 import { PYTHON_WEIGHTS } from "../runtime/built/facts/weights.ts";
@@ -52,7 +53,7 @@ export const QUANTIZATIONS = [
 const PLACES = new Map(QUANTIZATIONS.flatMap((spellings, place) => spellings.map((spelling): [string, number] => [spelling, place])));
 const WORDS = new RegExp(`(?<![A-Z0-9])(${[...PLACES.keys()].sort((a, b) => b.length - a.length).join("|")})(?![A-Z0-9_])`, "g");
 export function quantization(name: string) {
-  const said = [...name.toUpperCase().matchAll(WORDS)].map(([, word]) => PLACES.get(word)!);
+  const said = [...name.toUpperCase().matchAll(WORDS)].map(([, word]) => PLACES.get(word) ?? QUANTIZATIONS.length);
   // (the last of them: a model's own name may hold one, as the quantization follows it)
   return said.length ? said[said.length - 1] : QUANTIZATIONS.length;
 }
@@ -111,9 +112,15 @@ const spelled = (name: string) => QUANTIZATIONS[quantization(name)]?.[0];
 /** The weights of the model of a repository's files, about: from the first of them whose quantization says how many
  * bytes a weight takes, or undefined where none does */
 export function weightsOf(files: Listed[]) {
-  const sized = files.filter(({ path, size }) => opens(path) && Number.isFinite(size) && BYTES_A_WEIGHT[spelled(path)!]);
+  const sized = files.flatMap((file) => {
+    const spell = spelled(file.path);
+    const bpw = spell ? BYTES_A_WEIGHT[spell] : undefined;
+    return opens(file.path) && typeof file.size === "number" && Number.isFinite(file.size) && bpw
+      ? [{ path: file.path, size: file.size, bpw }]
+      : [];
+  });
   sized.sort((a, b) => quantization(a.path) - quantization(b.path));
-  return sized.length ? sized[0].size! / BYTES_A_WEIGHT[spelled(sized[0].path)!] : undefined;
+  return sized.length ? sized[0].size / sized[0].bpw : undefined;
 }
 /** Whether the model of a repository's files is too large for a page as int8 (the bytes of its weights as the converter
  * writes them, PYTHON_BYTES's int8, with BESIDE_WEIGHTS, past WIDE_BYTES). Not where nothing says how many weights. */
@@ -122,7 +129,11 @@ export function tooWide(files: Listed[]) {
   return weights !== undefined && weights * PYTHON_BYTES.int8 / PYTHON_WEIGHTS + BESIDE_WEIGHTS > WIDE_BYTES;
 }
 /** The checkpoint of a GGUF with its blocks kept, about (KEPT), or undefined for one that is not kept so */
-export const keptBytes = (file: Listed) => (KEPT[spelled(file.path)!] && Number.isFinite(file.size) ? file.size! * KEPT[spelled(file.path)!] : undefined);
+export const keptBytes = (file: Listed) => {
+  const spell = spelled(file.path);
+  const ratio = spell ? KEPT[spell] : undefined;
+  return ratio && typeof file.size === "number" && Number.isFinite(file.size) ? file.size * ratio : undefined;
+};
 const fitsKept = (file: Listed) => {
   const bytes = keptBytes(file);
   return bytes !== undefined && bytes + BESIDE_WEIGHTS <= WIDE_BYTES;
@@ -131,7 +142,8 @@ const fitsKept = (file: Listed) => {
 type Entry = { name: string; note?: string; download?: number; hf: { repo?: string; revision?: string; weights?: string };
   conversion?: { dtype?: Dtype; blocks?: boolean } };
 /** A model as one of a repository nobody listed, where it is one (and not a file of the disk, or of the list). */
-export const unlisted = (entry: Model | undefined) => ((entry as Partial<Unlisted> | undefined)?.hf?.repo && entry!.id === "local" ? (entry as Unlisted) : undefined);
+export const unlisted = (entry: Model | undefined): Unlisted | undefined =>
+  entry && entry.id === "local" && "hf" in entry && typeof entry.hf?.repo === "string" ? (entry as Unlisted) : undefined;
 /** Whether a model is one nobody named a file of: its conversion asks for model.safetensors. */
 export const unnamed = (entry: Entry) => entry.hf.weights === SAFETENSORS;
 /** What the page says of a model of a repository beside its name: where it is from, the revision that is not main,
@@ -155,7 +167,7 @@ export function settled<Of extends Entry>(entry: Of, files: Listed[]): Of {
   const fetched = /\.gguf$/.test(file.path) && Number.isFinite(file.size) ? { download: file.size } : {};
   // T505.4: a model too large as int8 keeps the blocks of its GGUF where it has them (the one taken, or named)
   const kept = /\.gguf$/.test(file.path) && keptBytes(file) !== undefined && tooWide(top) ? { conversion: { ...entry.conversion, dtype: "int8" as const, blocks: true } } : {};
-  return { ...entry, ...fetched, ...kept, note: noteOf(entry.hf.revision!, file.path), hf: { ...entry.hf, weights: file.path } };
+  return { ...entry, ...fetched, ...kept, note: noteOf(entry.hf.revision ?? "main", file.path), hf: { ...entry.hf, weights: file.path } };
 }
 
 /** The files at the top of a repository at a revision, as huggingface.co lists them, or undefined where it does not say
@@ -175,7 +187,10 @@ export async function filesOf(repository: string, revision: string, fetching: ty
       const res: Response = await fetching(url, { signal });
       const listed: unknown = res.ok ? await res.json() : undefined;
       if (!Array.isArray(listed)) return undefined;
-      files.push(...listed.filter((one) => one?.type === "file" && typeof one.path === "string").map(({ path, size }) => ({ path, size })));
+      for (const one of listed) {
+        const parsed = parseValue(HfRepoEntrySchema, one);
+        if (parsed && parsed.type === "file") files.push({ path: parsed.path, size: parsed.size });
+      }
       url = /<([^>]+)>;\s*rel="next"/.exec(res.headers.get("Link") ?? "")?.[1] ?? null;
     }
     return files;
@@ -187,7 +202,8 @@ export async function filesOf(repository: string, revision: string, fetching: ty
 /** An entry of hfEntry(), looked at: settled() by the files of its repository, or, where they are not said, itself, or
  * what `without` makes of it (T505.4's review: choose.ts's urlLooked() passes keptWithBlocks(), for a revisit offline) */
 export async function looked<Of extends Entry>(entry: Of, fetching: typeof fetch = fetch, without?: (entry: Of) => Promise<Of>): Promise<Of> {
-  const files = await filesOf(entry.hf.repo!, entry.hf.revision!, fetching);
+  const { repo, revision } = entry.hf;
+  const files = repo && revision ? await filesOf(repo, revision, fetching) : undefined;
   return files ? settled(entry, files) : without ? without(entry) : entry;
 }
 /** T505.4's review: a GGUF named by an address (&file=, which the URL says once a GGUF was taken) of a repository that

@@ -11,6 +11,7 @@ import { fromUrl, parameters, requested } from "./address.ts";
 import { SAFETENSORS } from "./repository.ts";
 import type { Model } from "./model.ts";
 import type { Alone, GpuChose } from "../runtime/contracts/messages.ts";
+import { CpuSpeedSchema, GpuRememberedSchema, RememberedModelSchema, UsageSchema, parseJson } from "../runtime/schemas.ts";
 
 /** where the page keeps a thing: localStorage, unless sessionStorage is asked for (reading either may throw) */
 type Place = () => Storage;
@@ -34,8 +35,10 @@ export function keep(name: string, text: string | null, place = LOCAL): boolean 
     return false;
   }
 }
-/** a kept JSON's value: undefined where nothing (or null) is kept, and a text that is no JSON throws (recall()'s otherwise) */
-const parsed = (text: string | null) => JSON.parse(text ?? "null") ?? undefined;
+const recallGpu = (entry: Parameters<typeof keptAs>[0]) =>
+  recall(gpuKey(entry), (text) => parseJson(GpuRememberedSchema, text), undefined);
+const recallCpu = () => recall(CPU_SPEED_KEY, (text) => parseJson(CpuSpeedSchema, text), undefined);
+const recallUsage = () => recall(USAGE_KEY, (text) => parseJson(UsageSchema, text), undefined);
 
 // T111: the service worker keeps copies for offline use, on every visit (the owner, 2026-09-25). ?offline=off turns
 // that off (remembered, so that every later visit registers the same one; it then throws the copies away),
@@ -69,36 +72,36 @@ export const rememberThreads = (loaded: Parameters<typeof keptAs>[0], named: str
 export const gpuKey = (entry: Parameters<typeof keptAs>[0]) => `gpu:${keptAs(entry)}`;
 // (none kept, no storage here, or something else under the name: the GPU's forms are chosen again)
 export const gpuFor = (entry: { id: string }) => ({
-  remembered: recall(gpuKey(entry), parsed, undefined),
+  remembered: recallGpu(entry),
   // (T156: and the CPU's reading of the weights /benchmark/ measured here, which a model on the GPU alone is held against)
-  cpu: recall(CPU_SPEED_KEY, parsed, undefined),
-  usage: recall(USAGE_KEY, parsed, undefined),
+  cpu: recallCpu(),
+  usage: recallUsage(),
 });
 /** T148: what the GPU chose for the model (T152: and the layer of a token; T296: and its attention), for the next visit on this device (no
  * storage here: it times them again). T156: with what was kept of it on the GPU alone, whose own key says when it no
  * longer holds */
 export function rememberGpu(entry: Parameters<typeof keptAs>[0], chose: Pick<GpuChose, "key" | "matrices" | "attention" | "tokens" | "tokenAttention">) {
-  const alone = recall(gpuKey(entry), parsed, undefined)?.alone;
+  const alone = recallGpu(entry)?.alone;
   keep(gpuKey(entry), JSON.stringify({ key: chose.key, matrices: chose.matrices, attention: chose.attention, tokens: chose.tokens, tokenAttention: chose.tokenAttention, alone }));
 }
 /** T156: the worker's verdict that the CPU is faster here than the model on the GPU alone, beside what the GPU chose
  * (no storage here: the next visit weighs the two again) */
 export function rememberAlone(entry: Parameters<typeof keptAs>[0], alone: Alone) {
-  keep(gpuKey(entry), JSON.stringify({ ...(recall(gpuKey(entry), parsed, undefined) ?? {}), alone }));
+  keep(gpuKey(entry), JSON.stringify({ ...(recallGpu(entry) ?? {}), alone }));
 }
 /** T156: how the page is used, after an answer of so many tokens of the prompt and so many written, for a model on the
  * GPU alone (no storage here: the tokens are weighed as many) */
 export const rememberUsage = (prompt: number, written: number) =>
-  keep(USAGE_KEY, JSON.stringify(usedAfter(recall(USAGE_KEY, parsed, undefined), prompt, written)));
+  keep(USAGE_KEY, JSON.stringify(usedAfter(recallUsage(), prompt, written)));
 // Whoever has chosen a model before starts with it again; a first visit starts with the default (T511.6). What
 // the URL names comes first. A model that would be fetched from Hugging Face anew (more than UNASKED_BYTES, and not kept
 // in this browser when it was last used) is not started unasked.
 // (none kept, no storage (some private modes), or something else wrote there: the default; T669: an id the list had
 // is the entry it is now)
 function remembered(): typeof MODELS[number] | undefined {
-  const { id, kept } = recall("model", parsed, undefined) ?? {};
-  const entry = entryOf(typeof id === "string" ? id : undefined);
-  return entry && (!asksBefore(entry) || kept) ? entry : undefined;
+  const keptModel = recall("model", (text) => parseJson(RememberedModelSchema, text), undefined);
+  const entry = entryOf(keptModel?.id);
+  return entry && (!asksBefore(entry) || keptModel?.kept) ? entry : undefined;
 }
 // (no storage here: the next visit opens the default)
 export function remember(entry: Model | undefined, kept = false) {

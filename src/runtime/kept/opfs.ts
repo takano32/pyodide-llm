@@ -6,11 +6,17 @@
 import type { Conversion, Found, Keep, Kept, Manifest, PartialProgress, Place, Reader, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
 import { errorMessage, errorName } from "../failure.ts";
+import { KeptManifestSchema, PartialProgressSchema, parseJson } from "../schemas.ts";
 
 // a file of the origin private file system as a worker has it, and its synchronous access (the page's types know neither)
 type Access = { write(bytes: Uint8Array, options: { at: number }): number; truncate(size: number): void; flush(): void; close(): void;
   read(bytes: Uint8Array, options: { at: number }): number; getSize(): number };
 type WorkerFile = FileSystemFileHandle & { createSyncAccessHandle(): Promise<Access> };
+
+const isWorkerFile = (handle: FileSystemFileHandle): handle is WorkerFile =>
+  "createSyncAccessHandle" in handle && typeof handle.createSyncAccessHandle === "function";
+const isDirectory = (handle: FileSystemHandle): handle is FileSystemDirectoryHandle =>
+  handle.kind === "directory" || "getFileHandle" in handle;
 
 const FOLDER = "converted-v1";
 
@@ -34,8 +40,11 @@ export async function opfsOpens() {
   return navigator.storage.getDirectory().then(() => true, () => false);
 }
 
-const access = async (folder: FileSystemDirectoryHandle, file: string) =>
-  (await folder.getFileHandle(file, { create: true }) as WorkerFile).createSyncAccessHandle();
+const access = async (folder: FileSystemDirectoryHandle, file: string) => {
+  const handle = await folder.getFileHandle(file, { create: true });
+  if (!isWorkerFile(handle)) throw new Error("sync access handle unavailable");
+  return handle.createSyncAccessHandle();
+};
 // a write may come back short instead of throwing when the room runs out: that is a failure too
 function put(handle: Access, bytes: Uint8Array, at: number) {
   if (handle.write(bytes, { at }) !== bytes.length) throw new Error("the origin private file system took only part of a write");
@@ -58,9 +67,11 @@ async function list() {
   const directory = await folders();
   if (!directory) return found;
   for await (const [name, handle] of directory.entries()) {
+    if (!isDirectory(handle)) continue;
     try {
-      const file = await (await (handle as FileSystemDirectoryHandle).getFileHandle("manifest.json")).getFile();
-      found.push({ name, where: "opfs", manifest: JSON.parse(await file.text()) });
+      const file = await (await handle.getFileHandle("manifest.json")).getFile();
+      const manifest = parseJson(KeptManifestSchema, await file.text());
+      if (manifest) found.push({ name, where: "opfs", manifest });
     } catch {
       // no manifest: not finished
     }
@@ -73,7 +84,8 @@ async function open(name: string): Promise<Found | undefined> {
   const folder = await directory?.getDirectoryHandle(name).catch(() => undefined);
   if (!folder) return undefined;
   try {
-    const manifest: Manifest = JSON.parse(await (await (await folder.getFileHandle("manifest.json")).getFile()).text());
+    const manifest = parseJson(KeptManifestSchema, await (await (await folder.getFileHandle("manifest.json")).getFile()).text());
+    if (!manifest) return undefined;
     const file = await (await folder.getFileHandle("model.bin")).getFile();
     if (file.size !== manifest.bytes) return undefined;
     let headFile: File | undefined;
@@ -168,7 +180,7 @@ export async function keeper(name: string, dtype: string, converter: number, res
   };
   // (T329.2.2: the bytes of the stretch held that were written)
   const within = (offset: number, length: number) => (hold ? Math.max(0, Math.min(offset + length, hold[1]) - Math.max(offset, hold[0])) : 0);
-  const whole = () => Boolean(hold) && held === hold![1] - hold![0];
+  const whole = () => hold !== undefined && held === hold[1] - hold[0];
   const drop = async () => {
     close();
     await directory.removeEntry(name, { recursive: true }).catch(() => {});
@@ -194,7 +206,8 @@ export async function keeper(name: string, dtype: string, converter: number, res
       const manifest = { ...kept, converter };
       try {
         if (failed) throw new Error(failed);
-        handle!.flush();
+        if (!handle) throw new Error("the kept checkpoint is closed");
+        handle.flush();
         // (T329.2.2: open still where the engine reads the stretch held from it)
         if (!hold) close();
         await written(folder, "tokenizer.bin", (target) => put(target, tokenizer, 0));
@@ -240,7 +253,11 @@ export async function keeper(name: string, dtype: string, converter: number, res
 export async function openRows(name: string): Promise<Reader | undefined> {
   if (!opfsWritable()) return undefined;
   try {
-    const file = await (await (await folders())!.getDirectoryHandle(name)).getFileHandle("model.bin") as WorkerFile;
+    const directory = await folders();
+    if (!directory) return undefined;
+    const folder = await directory.getDirectoryHandle(name);
+    const file = await folder.getFileHandle("model.bin");
+    if (!isWorkerFile(file)) return undefined;
     const handle = await file.createSyncAccessHandle();
     return { read: (bytes, at) => handle.read(bytes, { at }), close: () => handle.close() };
   } catch {
@@ -270,7 +287,8 @@ export async function findPartial(
 ): Promise<{ progress: PartialProgress; readModel(write: (offset: number, chunk: Uint8Array<ArrayBuffer>) => void): Promise<void> } | undefined> {
   if (!isPinnedRevision(expected.revision)) return undefined;
   const directory = await folders();
-  const folder = await directory?.getDirectoryHandle(name).catch((error) => {
+  if (!directory) return undefined;
+  const folder = await directory.getDirectoryHandle(name).catch((error) => {
     console.warn(`opfs: findPartial(${name}) directory lookup (${String(error)})`);
     return undefined;
   });
@@ -281,7 +299,7 @@ export async function findPartial(
     try {
       const h = await access(folder, "model.bin");
       h.close();
-      await directory!.removeEntry(name, { recursive: true }).catch((error) => {
+      await directory.removeEntry(name, { recursive: true }).catch((error) => {
         console.warn(`opfs: cleanup partial ${name} failed (${String(error)})`);
       });
     } catch (error) {
@@ -291,7 +309,9 @@ export async function findPartial(
   let progress: PartialProgress;
   try {
     const raw = await (await (await folder.getFileHandle("progress.json")).getFile()).text();
-    progress = JSON.parse(raw);
+    const parsed = parseJson(PartialProgressSchema, raw);
+    if (!parsed) throw new Error("invalid progress.json");
+    progress = parsed;
   } catch (error) {
     console.warn(`opfs: unreadable progress.json for ${name} (${String(error)}): cleaning up`);
     await cleanupIfUnused();
@@ -299,12 +319,11 @@ export async function findPartial(
   }
   const now = expected.now ?? Date.now();
   const valid =
-    progress &&
     progress.converter === expected.converter &&
     progress.repo === expected.repo &&
     progress.revision === expected.revision &&
     progress.max_seq_len === expected.max_seq_len &&
-    now - (progress.saved ?? 0) <= RESUME_MAX_AGE_MS;
+    now - progress.saved <= RESUME_MAX_AGE_MS;
   if (!valid) {
     await cleanupIfUnused();
     return undefined;
@@ -339,17 +358,17 @@ export async function pruneExpiredPartials(now = Date.now()): Promise<number> {
   if (!directory) return 0;
   let removed = 0;
   for await (const [name, handle] of directory.entries()) {
-    const dir = handle as FileSystemDirectoryHandle;
-    if (await dir.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
+    if (!isDirectory(handle)) continue;
+    if (await handle.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
     try {
-      const text = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
-      const parsed: PartialProgress = JSON.parse(text);
-      if (now - (parsed.saved ?? 0) <= RESUME_MAX_AGE_MS) continue;
+      const text = await (await (await handle.getFileHandle("progress.json")).getFile()).text();
+      const parsed = parseJson(PartialProgressSchema, text);
+      if (parsed && now - parsed.saved <= RESUME_MAX_AGE_MS) continue;
     } catch (error) {
       console.warn(`opfs: unreadable partial ${name} (${String(error)}): trying cleanup`);
     }
     try {
-      const h = await access(dir, "model.bin");
+      const h = await access(handle, "model.bin");
       h.close();
       await directory.removeEntry(name, { recursive: true }).catch((error) => {
         console.warn(`opfs: prune removeEntry(${name}) failed (${String(error)})`);
@@ -367,12 +386,12 @@ export async function listPartials(now = Date.now()): Promise<{ name: string; wh
   const directory = await folders();
   if (!directory) return found;
   for await (const [name, handle] of directory.entries()) {
-    const dir = handle as FileSystemDirectoryHandle;
-    if (await dir.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
+    if (!isDirectory(handle)) continue;
+    if (await handle.getFileHandle("manifest.json").then(() => true, (error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: manifest check (${String(error)})`); return false; })) continue;
     try {
-      const raw = await (await (await dir.getFileHandle("progress.json")).getFile()).text();
-      const progress: PartialProgress = JSON.parse(raw);
-      if (progress && now - (progress.saved ?? 0) <= RESUME_MAX_AGE_MS && progress.total > 0) {
+      const raw = await (await (await handle.getFileHandle("progress.json")).getFile()).text();
+      const progress = parseJson(PartialProgressSchema, raw);
+      if (progress && now - progress.saved <= RESUME_MAX_AGE_MS && progress.total > 0) {
         found.push({ name, where: "opfs", progress });
       }
     } catch (error) {

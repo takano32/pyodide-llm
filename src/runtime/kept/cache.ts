@@ -6,6 +6,7 @@
 import type { Found, Keep, Kept, Manifest, Place, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
 import { errorMessage } from "../failure.ts";
+import { KeptManifestSchema, parseValue } from "../schemas.ts";
 
 const CACHE_NAME = "converted-v1";
 
@@ -18,14 +19,18 @@ async function list() {
   const cache = await openCache();
   for (const request of (await cache?.keys()) ?? []) {
     const match = request.url.match(/\/converted\/([^/]+)\/manifest\.json$/);
-    if (match) found.push({ name: match[1], where: "cache", manifest: await (await cache?.match(request))?.json() });
+    if (!match) continue;
+    const raw: unknown = await (await cache?.match(request))?.json().catch(() => undefined);
+    const manifest = parseValue(KeptManifestSchema, raw);
+    if (manifest) found.push({ name: match[1], where: "cache", manifest });
   }
   return found;
 }
 
 async function open(name: string): Promise<Found | undefined> {
   const cache = await openCache();
-  const manifest: Manifest | undefined = await (await cache?.match(cacheKey(name, "manifest.json")))?.json();
+  const raw: unknown = await (await cache?.match(cacheKey(name, "manifest.json")))?.json().catch(() => undefined);
+  const manifest = parseValue(KeptManifestSchema, raw);
   if (!manifest) return undefined;
   const headStored = manifest.head ? await cache?.match(cacheKey(name, "head.bin")) : undefined;
   if (manifest.head && !headStored) return undefined;
