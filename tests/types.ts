@@ -44,8 +44,8 @@ export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig
 // T473: the most times `any` may be written in the TypeScript sources
 export const ANY_MOST = 0;
 // T753: ratchets for non-null assertions (!) and type casts (as T) in src/
-export const SURE_MOST = 338;
-export const CAST_MOST = 224;
+export const SURE_MOST = 322;
+export const CAST_MOST = 215;
 
 // what a worker (and the page's main thread, for the two modules it runs too: kept.ts, updated.ts) has without
 // declaring it, as far as the runtime's files use it
