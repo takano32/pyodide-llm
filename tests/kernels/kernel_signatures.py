@@ -25,9 +25,11 @@ import re
 import sys
 from pathlib import Path
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tree import built_folder, python_folder
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TYPES = {"usize": ctypes.c_void_p, "i32": ctypes.c_int32, "f32": ctypes.c_float, "f64": ctypes.c_double}
 NAMES = {ctypes.c_void_p: "usize", ctypes.c_int32: "i32", ctypes.c_float: "f32", ctypes.c_double: "f64", None: "void"}
 # the value types of the wasm (its type section): an address is an i32 in a 32-bit memory, as Pyodide's is

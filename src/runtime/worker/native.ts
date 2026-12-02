@@ -5,6 +5,7 @@
 import type * as NativeCore from "../native-core.ts";
 import type { GenerationStep, SampleParams } from "../native-core.ts";
 import type { Sampled } from "../contracts/messages.ts";
+import { told } from "../failure.ts";
 
 let nativeCoreModule: Promise<typeof NativeCore> | undefined;
 
@@ -36,7 +37,8 @@ export async function inspectZipArchive(archiveBytes: Uint8Array): Promise<strin
   try {
     const entries = await extractArchiveFiles(archiveBytes);
     return Object.keys(entries).sort();
-  } catch {
+  } catch (error) {
+    console.warn(`native: zip archive unreadable (${told(error)})`);
     return undefined;
   }
 }

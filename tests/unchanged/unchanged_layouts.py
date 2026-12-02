@@ -28,6 +28,10 @@ import sys
 import numpy as np
 
 root = sys.argv[1] if len(sys.argv) > 1 else "."
+from pathlib import Path
+
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tree import python_folder
 
 sys.path.insert(0, python_folder(root))

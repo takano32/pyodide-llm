@@ -19,6 +19,11 @@ import sys
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+for _sub in ("lib", "make", "eval", "kernels", "runtime", "reference", "page", "contracts", "unit"):
+    _sub_path = os.path.join(_TESTS_DIR, _sub)
+    if _sub_path not in sys.path:
+        sys.path.insert(0, _sub_path)
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tree.json"), encoding="utf-8") as file:
     RULE = json.load(file)
 _walked = {}  # a root -> its files: a tree is walked once a process

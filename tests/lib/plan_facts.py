@@ -151,6 +151,8 @@ def cases(L):
 if __name__ == "__main__":
     tests_dir = Path(__file__).resolve().parent.parent
     sys.path.insert(0, str(tests_dir))
+    if str(Path(__file__).resolve().parents[1]) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from tree import python_folder
     sys.path.insert(0, str(tests_dir / "make"))
     sys.path.insert(0, python_folder(sys.argv[1]))

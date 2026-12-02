@@ -194,7 +194,7 @@ check("T334.5: a Gemma 4's layers of their own widths, in the verdicts and the t
 
 // ---- harness.js and the rewriting Dawn's worker thread needs
 check("the harness is a module, and the runtime's files it names are in this tree", () => {
-  const text = fs.readFileSync(new URL("../gpu-check/harness-probes.ts", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../gpu-check/harness.ts", import.meta.url), "utf8");
+  const text = (fs.readFileSync(new URL("../gpu-check/harness-probes.ts", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../gpu-check/harness.ts", import.meta.url), "utf8")).replace(/^declare\s+[^\n]*\n/gm, "");
   // (T584: parsed as a module, whatever runs this: Bun's --check runs a file)
   assert.doesNotThrow(() => parse(text, { sourceType: "module", plugins: ["typescript"] }), "harness.js is no module that parses");
   // the three constants its window puts before it (engines.ts), and nothing else of Node's side

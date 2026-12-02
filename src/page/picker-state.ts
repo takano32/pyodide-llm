@@ -1,6 +1,7 @@
 // src/page/picker-state.ts (T800.2/T800.5): pure helpers for recently used and pinned model IDs
 // plus browser device capability detection for the model picker.
 import type { DeviceEnv } from "../models/picker-meta.ts";
+import { told } from "../runtime/failure.ts";
 
 export const RECENT_STORAGE_KEY = "pyodide-llm:recent-models";
 export const PINNED_STORAGE_KEY = "pyodide-llm:pinned-models";
@@ -19,7 +20,8 @@ function readIdList(storage: StorageLike | undefined, key: string): string[] {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
-  } catch {
+  } catch (error) {
+    console.warn(`picker: stored list ignored (${told(error)})`);
     return [];
   }
 }
@@ -28,8 +30,8 @@ function writeIdList(storage: StorageLike | undefined, key: string, ids: readonl
   if (!storage) return;
   try {
     storage.setItem(key, JSON.stringify(ids));
-  } catch {
-    // Ignore storage quota or private-mode errors
+  } catch (error) {
+    console.warn(`picker: stored list not saved (${told(error)})`);
   }
 }
 
@@ -76,7 +78,8 @@ export function detectDeviceEnv(keeps = true): DeviceEnv {
 export function browserStorage(): StorageLike | undefined {
   try {
     if (typeof localStorage !== "undefined") return localStorage;
-  } catch {
+  } catch (error) {
+    console.warn(`picker: localStorage unavailable (${told(error)})`);
     return undefined;
   }
   return undefined;

@@ -15,12 +15,17 @@ import { storage, line } from "./storage.ts";
 import { tabStorage, pageMemory } from "./memory.ts";
 import { report, awake } from "./report.ts";
 import { errorMessage } from "../runtime/failure.ts";
+import { activeSection, completedSections, reportReady, totalSections } from "./store.ts";
 
 for (const name of SECTIONS) parts[name].run.onclick = () => runSections([name]);
 
 const RUN: { [Section in Name]: () => Promise<Result<Section>> } = { device, cpu, model: modelSection, gpu, storage, line, memory: pageMemory };
 async function runSections(names: readonly Name[]) {
   if (!runBegan(names, performance.now())) return;
+  activeSection.value = null;
+  completedSections.value = 0;
+  totalSections.value = names.length;
+  reportReady.value = false;
   const buttons = [$("run-all"), ...Object.values(parts).map((p) => p.run)] as HTMLButtonElement[];
   buttons.forEach((b) => (b.disabled = true));
   told({ done: false });
@@ -37,6 +42,7 @@ async function runSections(names: readonly Name[]) {
     state.textContent = "running...";
     out.innerHTML = "";
     sectionBegan(name, performance.now());
+    activeSection.value = name;
     staged(name, { stage: "starting" });
     progress.box.hidden = false;
     ticked();
@@ -55,6 +61,9 @@ async function runSections(names: readonly Name[]) {
       if (name === "memory") forgetMark(tabStorage);
     }
     sectionEnded(name, result);
+    completedSections.value = Math.min(totalSections.value, completedSections.value + 1);
+    activeSection.value = null;
+    reportReady.value = true;
     // T156: the CPU's reading of the weights here, for the model page (a model on the GPU alone is held against it)
     const speed = name === "cpu" ? cpuSpeed(results.cpu) : undefined;
     if (speed) {
@@ -88,6 +97,8 @@ async function runSections(names: readonly Name[]) {
   }
   buttons.forEach((b) => (b.disabled = false));
   runEnded();
+  activeSection.value = null;
+  reportReady.value = Object.keys(results).length > 0;
   told({ done: true });
 }
 $("run-all").onclick = () => runSections(ALL);
@@ -124,6 +135,7 @@ const ended = readMark(tabStorage);
 if (ended) {
   const result = memoryResult(ended);
   sectionEnded("memory", result);
+  reportReady.value = true;
   parts.memory.state.className = `state ${result.status}`;
   parts.memory.state.textContent = `${STATE[result.status].shown} · the page was loaded again`;
   parts.memory.out.innerHTML = rendered(result.markdown);

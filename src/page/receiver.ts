@@ -55,7 +55,7 @@ function heardProgress(data: Progress) {
   if (cancelledLoad === data.load) return;
   progress.hidden = false;
   cancelLoad.hidden = false;
-  if (cancelLoad instanceof HTMLButtonElement) cancelLoad.disabled = false;
+  if ("disabled" in cancelLoad) cancelLoad.disabled = false;
   progress.max = data.total;
   progress.value = data.received || (data.converted ?? 0) * data.total;
   // T553: and, last, about how long the fetch has left (the owner's words: nothing for its first 3 seconds, nor while
@@ -246,7 +246,7 @@ cancelLoad.onclick = () => {
   loadingAwake.stop();
   clearTimeout(stillTimer);
   cancelLoad.hidden = true;
-  if (cancelLoad instanceof HTMLButtonElement) cancelLoad.disabled = true;
+  if ("disabled" in cancelLoad) cancelLoad.disabled = true;
   progress.hidden = true;
   failed(false);
   select.disabled = files.disabled = false;

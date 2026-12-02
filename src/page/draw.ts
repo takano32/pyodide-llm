@@ -14,6 +14,7 @@ import { enhanceRenderedMarkdown, hasFencedCode, hasMath } from "./markdown-enha
 import { fixSeed } from "./settings.ts";
 import { readyStatus } from "./lines.ts";
 import type { BenchRow } from "../runtime/contracts/messages.ts";
+import { told } from "../runtime/failure.ts";
 
 // The round button is the only control: an arrow that sends, a square that stops the run that is going on.
 const RUN_ICON = "M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z", STOP_ICON = "M7 7h10v10H7z";
@@ -110,7 +111,7 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
     plainly(said, answer);
   } else if ((hasMath(answer) || hasFencedCode(answer)) && enhanced.get(said) !== answer) {
     enhanced.set(said, answer);
-    void enhanceRenderedMarkdown(said, answer).catch(() => {});
+    void enhanceRenderedMarkdown(said, answer).catch((error) => { console.warn(`markdown enhancement skipped (${told(error)})`); });
   }
 }
 /** T520: the line of an answer's fold, at its end: how long the thought was, by the engine's count. */

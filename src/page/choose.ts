@@ -16,6 +16,7 @@ import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 import { errorMessage } from "../runtime/failure.ts";
+import { activeModelId, statusMessage } from "./store.ts";
 
 // A model of the visitor's own disk, from the folder button or dropped on the page (folder.ts makes it: what Hugging
 // Face publishes, or a checkpoint of llama2.c's format and its tokenizer.bin).
@@ -182,6 +183,8 @@ function chooseModel(chosen: Model, kept: boolean) {
     return;
   }
   const load = chose(chosen);
+  activeModelId.value = chosen.id;
+  statusMessage.value = `Loading ${chosen.name}...`;
   nameInUrl(model);
   show(model);
   run.disabled = true;

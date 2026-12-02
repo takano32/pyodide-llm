@@ -1,3 +1,4 @@
+import { told } from "../failure.ts";
 // worker/template.ts (T806.1): native TypeScript HF chat_template rendering via src/runtime/jinja.ts
 // with fallback to the existing template path when a raw Jinja template is absent or unsupported.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
@@ -23,7 +24,8 @@ export async function renderNativeChatTemplate(
   try {
     const mod = await loadJinja();
     return mod.renderChatTemplate(templateSource, messages, options);
-  } catch {
+  } catch (error) {
+    console.warn(`template: native render skipped (${told(error)})`);
     return undefined;
   }
 }

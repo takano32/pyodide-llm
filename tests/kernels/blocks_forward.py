@@ -79,6 +79,8 @@ class Rounded:
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    if str(Path(__file__).resolve().parents[1]) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from tree import python_folder
     sys.path.insert(0, python_folder(sys.argv[1]))
     import llm as L

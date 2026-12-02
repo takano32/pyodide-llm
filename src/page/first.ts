@@ -1,3 +1,4 @@
+import { activeModelId } from "./store.ts";
 // src/page/first.ts (T474, out of src/pages/index.astro's script, where tsc did not read it): the first load of the
 // page, which index.astro names last, after every other part has run. A model chosen while this looks (the one kept
 // gone, the repository of ?hf= looked at) has started the worker itself, and wins: the review of T116.
@@ -22,3 +23,5 @@ import type { ToWorker } from "../runtime/contracts/messages.ts";
     worker.postMessage({ type: "init", root, search: location.search, model: weighed(model), load: loads, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
   }
 })();
+
+activeModelId.value = model.id;

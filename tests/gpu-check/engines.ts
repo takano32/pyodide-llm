@@ -4,6 +4,7 @@
 // harness in a worker thread. Either gives what the harness posted, and puts the console's lines into `lines`.
 import http from "node:http";
 import fs from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { built, runtime, runtimeUrl } from "../tree.ts";
@@ -15,7 +16,7 @@ const root = new URL("../../", import.meta.url).pathname;
 // (harness.js is that worker's text whole, as the template literal that held it here had it: a new line before its
 // first line. The browser gets it after two lines of constants, Dawn's worker thread after its prelude, with the
 // runtime's modules named by their files)
-const HARNESS = `\n${fs.readFileSync(new URL("./harness-probes.ts", import.meta.url), "utf8")}\n${fs.readFileSync(new URL("./harness.ts", import.meta.url), "utf8")}`;
+const HARNESS = stripTypeScriptTypes(`\n${fs.readFileSync(new URL("./harness-probes.ts", import.meta.url), "utf8")}\n${fs.readFileSync(new URL("./harness.ts", import.meta.url), "utf8")}`.replace(/^declare\s+[^\n]*\n/gm, ""));
 // an icon of its own: a browser without one asks for /favicon.ico (a 404 in the console of the real Chrome)
 const PAGE = `<!doctype html><meta charset="utf-8"><title>gpu-check</title><link rel="icon" href="data:,"><script type="module">
 const worker = new Worker("/harness.js", { type: "module" });
