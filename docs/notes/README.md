@@ -6,6 +6,7 @@
 
 - [dev-setup.md](dev-setup.md) — ローカル開発環境（Node 26 / Python `.venv` / Playwright / 参照ツール）のセットアップ
 - [owner-devices.md](owner-devices.md) — ターゲット実機（Xiaomi 13T Pro ほか）のメモリ制約・ブラウザ固有挙動・検証フラグ
+- [benchmarks/2026-12-03-iphone-safari.md](benchmarks/2026-12-03-iphone-safari.md) — iPhone Safari（iOS 18.7 / WebKit 27.2・`aa53b74`）ベンチマーク実測レポート
 
 ## 技術チートシート（`learned/`）
 
