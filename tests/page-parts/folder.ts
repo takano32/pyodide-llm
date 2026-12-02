@@ -221,9 +221,9 @@ console.log(`page-parts-check: folder.ts by itself: the models of a folder, of l
   const steps = FIELDS.find((each: { id: string }) => each.id === "steps");
   assert.deepEqual([steps.shown(0, 4096), steps.shown(128, 4096), steps.shown(9000, 4096), steps.taken(4096, 4096), steps.taken(128, 4096)], [4096, 128, 4096, 0, 128],
     "steps: shown within the context, and the context's length is 0 again");
-  const markup = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/pages/index.astro", import.meta.url)), "utf8");
+  const markup = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
   for (const { id } of FIELDS) {
-    assert.ok(markup.includes(`<input id="${id}" type="range"`) && markup.includes(`<output id="${id}-value">`), `index.astro has the field ${id} and its output`);
+    assert.ok(markup.includes(`<input id="${id}" type="range"`) && markup.includes(`<output id="${id}-value">`), `index.html has the field ${id} and its output`);
   }
   addCase(10);
 }
@@ -259,7 +259,7 @@ console.log(`page-parts-check: fields.ts by itself: the settings a link sets, an
   // its own names)
   const fs = await import("node:fs");
   const folderOfPage = fileURLToPath(new URL("../../src/page/", import.meta.url));
-  for (const file of fs.readdirSync(folderOfPage).sort()) {
+  for (const file of fs.readdirSync(folderOfPage, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort()) {
     if (file === "address.ts" || file === "parameters.ts") continue;
     const text = fs.readFileSync(folderOfPage + file, "utf8");
     assert.ok(!/searchParams|URLSearchParams|location\.search/.test(text.replace(/search: location\.search/g, "")),
@@ -331,7 +331,7 @@ console.log(`page-parts-check: choosing.ts by itself: the sheet's entry, the mod
   const fs = await import("node:fs");
   const folderOfPage = fileURLToPath(new URL("../../src/page/", import.meta.url));
   let summaries = 0;
-  for (const file of fs.readdirSync(folderOfPage).sort()) {
+  for (const file of fs.readdirSync(folderOfPage, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort()) {
     const text = fs.readFileSync(folderOfPage + file, "utf8");
     for (const found of text.matchAll(/(\w+) = document\.createElement\("summary"\)/g)) {
       const name = found[1];
@@ -343,9 +343,9 @@ console.log(`page-parts-check: choosing.ts by itself: the sheet's entry, the mod
     }
   }
   assert.ok(summaries >= 2, `the summaries the page's parts make were found (${summaries})`);
-  const markup = fs.readFileSync(fileURLToPath(new URL("../../src/pages/index.astro", import.meta.url)), "utf8");
+  const markup = fs.readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
   for (const [inside] of markup.matchAll(/<summary\b[^>]*>[\s\S]*?<\/summary>/g)) {
-    assert.ok(!/<(button|a|input|select|textarea|details|label)\b/.test(inside), `index.astro: a summary holds an interactive element: ${inside}`);
+    assert.ok(!/<(button|a|input|select|textarea|details|label)\b/.test(inside), `index.html: a summary holds an interactive element: ${inside}`);
   }
   addCase(2);
 }

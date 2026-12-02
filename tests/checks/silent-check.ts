@@ -67,7 +67,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
     "for (const one of list.catch) one();",
   ]) assert.deepEqual(of(said), [], said);
   // and a page's script is read as the modules are
-  assert.ok(sourcesOf(root).includes("src/pages/index.astro") && sourcesOf(root).includes("public/coi.js") && sourcesOf(root).includes("src/runtime/worker/runtime.ts"));
+  assert.ok(sourcesOf(root).includes("src/page/main.ts") && sourcesOf(root).includes("public/coi.js") && sourcesOf(root).includes("src/runtime/worker/runtime.ts"));
   assert.ok(!sourcesOf(root).some((name) => name.startsWith("src/runtime/built/") || name.endsWith(".d.ts")));
 }
 console.log("silent-check: a catch is silent when it neither reads what it caught nor throws (made-up sources: 13 that are, 12 that are not)");
@@ -138,6 +138,8 @@ const SILENT = {
   // (T641.7: the two places a conversion is kept in, kept.ts's PLACES)
   "src/runtime/kept/cache.ts": [
     ["openCache", "globalThis.caches?.open(CACHE_NAME).catch(() => undefined)", "a Cache API that will not open (storage turned off, a private window): as none, and keep() says why nothing was kept"],
+    ["list", "(await cache?.match(request))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as undefined and skipped from the kept list"],
+    ["open", "(await cache?.match(cacheKey(name, \"manifest.json\")))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as absent so the model is fetched and converted again"],
   ],
   "src/runtime/kept/opfs.ts": [
     ["folders", "catch { return undefined; }", "no origin private file system here (or its folder not made yet): the Cache API is looked in, and keep() says why nothing was kept"],
@@ -153,6 +155,9 @@ const SILENT = {
     ["close", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "T329.2.2: the file of a conversion that was not kept, let go of: what is left has no manifest and is none of the kept models, and the next keeper() removes it"],
     ["openRows", "catch { return undefined; }", "T329.2.2: no handle of the kept file here (another tab of this site holds it, or it is gone): the worker says so and reads the table into the memory"],
   ],
+  "src/runtime/schemas.ts": [
+    ["parseJson", "catch { return undefined; }", "malformed JSON at an external boundary (storage, manifest, or journal): callers treat undefined as absent or invalid"],
+  ],
   "src/runtime/updated.ts": [
     ["ofThisBuild", "catch { return false; }", "the question itself: what is no address is no file of this build"],
     ["gone", "catch { return false; }", "T367.4's line: a HEAD that fails (offline, a dropped line, blocked) does not say the file is gone, and the failure that asked is told as it was"],
@@ -162,8 +167,8 @@ const SILENT = {
     ["startLoad", "current.catch(() => {})", "unloaded is what the next load waits for: this load's failure is thrown where the load is awaited (startLoad returns it)"],
   ],
   "src/runtime/worker/convert.ts": [
-    ["keepConverted", "keptModule.replaced(model).catch(() => [])", "T136: what was kept of the model's old source could not be listed: it stays and takes room, and the new one is kept or keep() says why not"],
-    ["keepConverted", "keptModule.forget(old).catch(() => {})", "T136: an old copy that could not be deleted stays and takes room: keep() says so if the new one then does not fit"],
+    ["keepConverted", "km.replaced(model).catch(() => [])", "T136: what was kept of the model's old source could not be listed: it stays and takes room, and the new one is kept or keep() says why not"],
+    ["keepConverted", "km.forget(old).catch(() => {})", "T136: an old copy that could not be deleted stays and takes room: keep() says so if the new one then does not fit"],
   ],
   "src/runtime/worker/translate.ts": [
     ["translated", "vocabularies.catch(() => {})", "T648.4: awaited below: a load that ends before that (cancelled, the runtime never came) leaves no unhandled rejection"],

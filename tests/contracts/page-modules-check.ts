@@ -36,7 +36,7 @@ import { blanked as stripTypeScriptTypes } from "../lib/untyped.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 // [the page, the folder of its script's modules]
-const PAGES: [string, string][] = [["src/pages/index.astro", "src/page"], ["src/pages/benchmark.astro", "src/benchmark"]];
+const PAGES: [string, string, string][] = [["index.html", "src/page", "src/page/main.ts"], ["benchmark/index.html", "src/benchmark", "src/benchmark/main.ts"]];
 // T378.5: the owners of what a page's script holds, and all they may use without declaring it (nothing of a page)
 export const OWNERS: Record<string, string[]> = { "src/page": ["model.ts", "answer.ts"], "src/benchmark": ["running.ts"] };
 const OWNERS_GLOBALS = new Set("Boolean Math undefined".split(" "));
@@ -63,30 +63,31 @@ type NamesInfo = {
   kinds: Map<string, string>;
 };
 
-/** The page's own script: what is between <script> and </script>, which Astro reads as a TypeScript module. */
+/** The page's own module entry: <script type="module" src="/..."></script> in the HTML page. */
 export function scriptOf(text: string, PAGE = PAGES[0][0]) {
-  const found = /<script>\n([\s\S]*?)<\/script>/.exec(text);
-  if (!found || text.split("<script").length !== 2) throw new Error(`${PAGE} has one <script>, without attributes`);
+  const found = /<script\s+type="module"\s+src="\/([^"]+)"><\/script>/.exec(text);
+  if (!found || text.split("<script").length !== 2) throw new Error(`${PAGE} has one module <script src="/...">`);
   return found[1];
 }
 
 /** name (a path from the root) → { text, code (the types taken off, the imports kept), imports: [{ from, names }] } */
-export function pageSources([PAGE, FOLDER]: [string, string] = PAGES[0]) {
+export function pageSources([PAGE, FOLDER, ENTRY]: [string, string, string] = PAGES[0]) {
   const files = new Map<string, PageFileInfo>();
+  const html = fs.readFileSync(path.join(root, PAGE), "utf8");
+  assert.equal(scriptOf(html, PAGE), ENTRY, `${PAGE} loads ${ENTRY} as its module script`);
   const folder = path.join(root, FOLDER);
-  const names = [PAGE, ...(fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((e: { isFile: () => boolean; name: string }) => e.isFile()).map((e: { isFile: () => boolean; name: string }) => e.name).sort().map((file: string) => `${FOLDER}/${file}`) : [])];
+  const names = fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((e: { isFile: () => boolean; name: string }) => e.isFile() && !e.name.endsWith(".tsx")).map((e: { isFile: () => boolean; name: string }) => e.name).sort().map((file: string) => `${FOLDER}/${file}`) : [];
   for (const name of names) {
-    if (name !== PAGE) assert.ok(name.endsWith(".ts"), `${name}: the modules of the page are .ts files`);
-    const whole = fs.readFileSync(path.join(root, name), "utf8");
-    const text = name === PAGE ? scriptOf(whole, PAGE) : whole;
+    assert.ok(name.endsWith(".ts"), `${name}: the modules of the page are .ts files`);
+    const text = fs.readFileSync(path.join(root, name), "utf8");
     const { code } = transformSync(text, { loader: "ts", sourcefile: name, tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
     const program = parse(code, { sourceType: "module" }).program;
     const imports = program.body.filter((statement) => statement.type === "ImportDeclaration").map((statement) => {
       assert.ok(statement.specifiers.every((specifier) => specifier.type === "ImportSpecifier") || !statement.specifiers.length,
         `${name}: this check knows \`import { a } from\` and \`import "…"\``);
-      assert.ok(/^\.\.?\//.test(statement.source.value), `${name} imports ${statement.source.value}: this check knows the files of src/`);
+      const src = statement.source.value;
       return {
-        from: path.posix.join(path.posix.dirname(name), statement.source.value),
+        from: /^\.\.?\//.test(src) ? path.posix.join(path.posix.dirname(name), src) : src,
         names: statement.specifiers.map((specifier) => {
           if (specifier.type !== "ImportSpecifier") throw new Error(`${name}: expected ImportSpecifier`);
           return specifier.imported.type === "Identifier" ? specifier.imported.name : specifier.imported.value;
@@ -123,8 +124,8 @@ function written(text: string): string {
   }
 }
 
-if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE, FOLDER] of PAGES) {
-  const files = pageSources([PAGE, FOLDER]);
+if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE, FOLDER, ENTRY] of PAGES) {
+  const files = pageSources([PAGE, FOLDER, ENTRY]);
   assert.ok(files.size > 1, `${FOLDER}/ has the modules of ${PAGE}'s script`);
 
   // ---- 1. the names
@@ -141,15 +142,36 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
 
   // ---- 2. no ring, and the script reaches every file
   const reached = new Set<string>(), open: string[] = [];
+  const tsxImports = (name: string) => {
+    const whole = fs.readFileSync(path.join(root, name), "utf8");
+    const { code } = transformSync(whole, { loader: "tsx", sourcefile: name, tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
+    const out: string[] = [];
+    for (const s of parse(code, { sourceType: "module" }).program.body) {
+      if (s.type === "ImportDeclaration" && /^\.\.?\//.test(s.source.value)) {
+        out.push(path.posix.join(path.posix.dirname(name), s.source.value));
+      }
+    }
+    return out;
+  };
+  const visitedTsx = new Set<string>();
   (function visit(name: string) {
     assert.ok(!open.includes(name), `the imports go round: ${[...open.slice(open.indexOf(name)), name].join(" → ")}`);
-    if (reached.has(name) || !files.has(name)) return;
+    if (!files.has(name)) {
+      if (name.startsWith(`${FOLDER}/`) && name.endsWith(".tsx") && !visitedTsx.has(name) && fs.existsSync(path.join(root, name))) {
+        visitedTsx.add(name);
+        for (const from of tsxImports(name)) visit(from);
+      }
+      return;
+    }
+    if (reached.has(name)) return;
     open.push(name);
     for (const { from } of files.get(name)!.imports) visit(from);
     open.pop();
     reached.add(name);
-  })(PAGE);
-  assert.deepEqual([...files.keys()].filter((name) => !reached.has(name)), [], `files of ${FOLDER}/ that the page's script never imports`);
+  })(ENTRY);
+  // T799.2: lazy on-demand modules not statically imported from the page entry
+  const LAZY = new Set(["src/page/markdown-enhance.ts"]);
+  assert.deepEqual([...files.keys()].filter((name) => !reached.has(name) && !LAZY.has(name)), [], `files of ${FOLDER}/ that the page's script never imports`);
   console.log(`page-modules-check: the imports go round nowhere; in the order they run: ${[...reached].map((name) => path.posix.basename(name)).join(", ")}`);
 
   // ---- 3. T378.5: what the parts hold has owners

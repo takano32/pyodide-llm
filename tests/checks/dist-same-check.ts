@@ -128,14 +128,14 @@ console.log("dist-same-check: two builds of one code are the same code; 11 diffe
   const ts = 'import type { Q } from "../q.ts";\nimport { a, type B } from "../x.ts";\ntype Job = Iterable<number>;\nexport function f(job: Job, n?: number): void {\n  return (job as any)!;\n}\n';
   const js = untyped(ts, "forward/x.ts");
   assert.equal(js.length, ts.length);
-  assert.deepEqual(js.split("\n").map((line: string) => line.trimEnd()), ["", "import { a,        } from \"./x.ts\";", "", "export function f(job     , n         )       {", "  return (job       ) ;", "}", ""]);
+  assert.deepEqual(js.split("\n").map((line: string) => line.trimEnd()), ["", "import { a,        } from \"../x.ts\";", "", "export function f(job     , n         )       {", "  return (job       ) ;", "}", ""]);
   assert.equal(untyped(ts, "x.js"), ts, "a .js name: as it is");
   assert.equal(untyped("declare const a: number;\n", "x.d.ts"), "declare const a: number;\n", "a declaration file is nobody's source");
   assert.ok(typed("a/b.ts") && !typed("a/b.d.ts") && !typed("a/b.js") && !typed("a/b.tsx"));
   // what cannot be blanked is refused, as tsconfig.base.json's erasableSyntaxOnly refuses it
   for (const text of ["enum E { A }\n", "namespace N { export const a = 1; }\n", "class C { constructor(private x: number) {} }\n"]) assert.throws(() => untyped(text, "x.ts"), Error, text);
   // (and Node says nothing of it being experimental into a tool's output)
-  const run = spawnSync(process.execPath, ["-e", 'import("../tests/untyped.ts").then((m) => console.log(m.untyped("const a: number = 1;", "a.ts")))'], { encoding: "utf8", cwd: root });
+  const run = spawnSync(process.execPath, ["-e", 'import("./tests/lib/untyped.ts").then((m) => console.log(m.untyped("const a: number = 1;", "a.ts")))'], { encoding: "utf8", cwd: root });
   assert.equal(run.stdout, "const a         = 1;\n");
   assert.equal(run.stderr, "", "no warning");
 }
