@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tmp/tsbuild/kernels",
+    "rootDir": "../.."
+  },
+  "references": [{ "path": "../contracts" }],
+  "include": [
+    "src/**/*.ts",
+    "../../src/runtime/shaders/common.ts",
+    "../../src/runtime/shaders/wgsl-bundle.ts"
+  ]
+}

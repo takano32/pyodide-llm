@@ -41,5 +41,9 @@
     "@preact/preset-vite": "latest",
     "@types/dompurify": "latest",
     "@types/katex": "latest"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }

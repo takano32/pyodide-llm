@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.tmp/tsbuild/contracts",
+    "rootDir": "../.."
+  },
+  "include": [
+    "src/**/*.ts",
+    "../../src/runtime/contracts/**/*.ts",
+    "../../src/runtime/built/facts/overrides.ts",
+    "../../schema/generated/packings.ts"
+  ]
+}
