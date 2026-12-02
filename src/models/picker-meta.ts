@@ -194,7 +194,7 @@ function deriveTags(entry: Entry): readonly PickerTag[] {
   const tags: PickerTag[] = [];
   if (entry.japanese) tags.push("japanese");
   if (entry.thinks) tags.push("thinking");
-  if ("vision" in entry && entry.vision) tags.push("vision");
+  if (("vision" in entry && entry.vision) || ("hf" in entry && entry.hf && "mmproj" in entry.hf && entry.hf.mmproj)) tags.push("vision");
   if (entry.translation || TRANSLATION_PATTERN.test(entry.name)) tags.push("translation");
   if (JUDGE_PATTERN.test(`${entry.id} ${entry.name} ${entry.note}`)) tags.push("judge");
   if ((entry.group ?? "site") === "site") tags.push("site");

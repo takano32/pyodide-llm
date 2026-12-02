@@ -193,14 +193,33 @@
   cursor: pointer;
 }
 
-.picker-chip:hover {
-  border-color: var(--accent, #2563eb);
+@media (hover: hover) {
+  .picker-chip:hover {
+    border-color: var(--accent, #2563eb);
+  }
 }
 
-.picker-chip[aria-pressed="true"] {
+.picker-chip[aria-pressed="true"],
+.picker-chip[data-active="true"] {
   background: var(--accent, #2563eb);
   border-color: var(--accent, #2563eb);
   color: #ffffff;
+}
+
+.picker-clear-btn {
+  flex-shrink: 0;
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--line, #e4e4e7);
+  border-radius: 999px;
+  background: var(--panel, #f4f4f5);
+  color: var(--muted, #71717a);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.picker-clear-btn:hover {
+  color: var(--text, #18181b);
+  border-color: var(--accent, #2563eb);
 }
 
 .picker-toggle {
@@ -441,6 +460,38 @@
   color: var(--muted, #71717a);
 }
 
+
+.picker-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 1.1rem;
+  background: var(--line, #e4e4e7);
+  margin-inline: 0.15rem;
+}
+
+.picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.picker-badge-current {
+  border-color: var(--accent, #2563eb);
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.picker-shelf-chip[data-focused="true"] {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: var(--accent, #2563eb);
+}
+
+.picker-kbd-hint {
+  opacity: 0.8;
+}
+
 @media (max-width: 720px) {
   .picker-backdrop {
     padding: 0.5rem;
@@ -480,5 +531,8 @@
   }
   .picker-trigger {
     max-width: 58vw;
+  }
+  .picker-kbd-hint {
+    display: none;
   }
 }

@@ -1,6 +1,6 @@
 // src/page/components/ModelPicker.tsx (T800.2-T800.4): Command Palette model picker with
-// shortcut shelves (OPFS saved, pinned/recent, recommended), facet filters, 2-stage
-// collapsible family cards, and pre-selection spec preview card.
+// shortcut shelves (OPFS saved, pinned/recent, recommended), toggleable facet filters,
+// keyboard navigation (ArrowUp/ArrowDown/Enter/Esc), collapsible family cards, and spec preview.
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { DEFAULT_MODEL } from "../../models.ts";
@@ -70,15 +70,22 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [worksOnly, setWorksOnly] = useState(true);
   const [keptOnly, setKeptOnly] = useState(false);
   const [sort, setSort] = useState<PickerSort>("recommended");
-  const [expandedFamilies, setExpandedFamilies] = useState<ReadonlySet<string>>(() => new Set());
+  const [familyOverrides, setFamilyOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [recentIds, setRecentIds] = useState<readonly string[]>(() => loadRecentModels(storage));
   const [pinnedIds, setPinnedIds] = useState<readonly string[]>(() => loadPinnedModels(storage));
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const keptIds = keptModelIds.value;
   const disabled = isGenerating.value || selectEl.disabled;
   const signalActiveId = activeModelId.value;
   const effectiveSelectedId = signalActiveId || selectedId;
+
+  const closeModal = () => {
+    setOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
+  };
 
   useEffect(() => {
     const syncFromSelect = () => {
@@ -95,10 +102,15 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (!disabled) setOpen((prev) => !prev);
+        if (!disabled) {
+          setOpen((prev) => {
+            if (prev) requestAnimationFrame(() => triggerRef.current?.focus());
+            return !prev;
+          });
+        }
       } else if (event.key === "Escape" && open) {
         event.preventDefault();
-        setOpen(false);
+        closeModal();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -143,7 +155,10 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     return list;
   }, [pinnedIds, recentIds]);
 
-  const previewMeta = META_BY_ID.get(focusedId) ?? filtered[0] ?? META_BY_ID.get(DEFAULT_MODEL.id);
+  const previewMeta =
+    filtered.length === 0
+      ? undefined
+      : (filtered.some((m) => m.id === focusedId) ? META_BY_ID.get(focusedId) : undefined) ?? filtered[0];
   const previewCompat = previewMeta ? assessCompatibility(previewMeta.entry, env) : undefined;
 
   const chooseModel = (id: string) => {
@@ -152,31 +167,105 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     selectEl.dispatchEvent(new Event("change", { bubbles: true }));
     setSelectedId(id);
     setRecentIds(recordRecentModel(id, storage));
-    setOpen(false);
+    closeModal();
   };
 
   const openOtherRepository = () => {
     if (selectEl.disabled) return;
-    setOpen(false);
+    closeModal();
     selectEl.value = OTHER;
     selectEl.dispatchEvent(new Event("change", { bubbles: true }));
   };
 
+  const restoreDefaultView = () => {
+    setFamilyOverrides(new Map());
+    setFocusedId(effectiveSelectedId);
+    listRef.current?.scrollTo({ top: 0 });
+  };
+
+  const resetFilters = () => {
+    setQuery("");
+    setTags([]);
+    setSizeBands([]);
+    setKeptOnly(false);
+    setWorksOnly(true);
+    setSort("recommended");
+    restoreDefaultView();
+  };
+
   const toggleTag = (tag: PickerTag) => {
-    setTags((prev) => (prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]));
+    setTags((prev) => {
+      const next = prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag];
+      if (next.length === 0 && sizeBands.length === 0 && !keptOnly && !query.trim()) {
+        restoreDefaultView();
+      }
+      return next;
+    });
   };
 
   const toggleSize = (band: SizeBand) => {
-    setSizeBands((prev) => (prev.includes(band) ? prev.filter((item) => item !== band) : [...prev, band]));
-  };
-
-  const toggleFamily = (familyId: string) => {
-    setExpandedFamilies((prev) => {
-      const next = new Set(prev);
-      if (next.has(familyId)) next.delete(familyId);
-      else next.add(familyId);
+    setSizeBands((prev) => {
+      const next = prev.includes(band) ? prev.filter((item) => item !== band) : [...prev, band];
+      if (next.length === 0 && tags.length === 0 && !keptOnly && !query.trim()) {
+        restoreDefaultView();
+      }
       return next;
     });
+  };
+
+  const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
+  const hasActiveFilters = isSearching || !worksOnly || sort !== "recommended";
+
+  const isFamilyExpanded = (family: (typeof families)[number]) => {
+    const override = familyOverrides.get(family.familyId);
+    if (override !== undefined) return override;
+    const hasActive = family.models.some((m) => m.id === effectiveSelectedId || m.id === previewMeta?.id);
+    return isSearching || family.models.length === 1 || hasActive;
+  };
+
+  const toggleFamily = (family: (typeof families)[number]) => {
+    const current = isFamilyExpanded(family);
+    setFamilyOverrides((prev) => {
+      const next = new Map(prev);
+      next.set(family.familyId, !current);
+      return next;
+    });
+  };
+
+  const focusModel = (id: string, scrollIntoView = false) => {
+    setFocusedId(id);
+    const meta = META_BY_ID.get(id);
+    if (meta) {
+      setFamilyOverrides((prev) => {
+        if (prev.get(meta.familyId) === false) {
+          const next = new Map(prev);
+          next.set(meta.familyId, true);
+          return next;
+        }
+        return prev;
+      });
+    }
+    if (scrollIntoView) {
+      requestAnimationFrame(() => {
+        const el = listRef.current?.querySelector<HTMLElement>(`[data-model-id="${CSS.escape(id)}"]`);
+        el?.scrollIntoView({ block: "nearest" });
+      });
+    }
+  };
+
+  const handleModalKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (filtered.length === 0) return;
+      event.preventDefault();
+      const idx = filtered.findIndex((m) => m.id === previewMeta?.id);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const nextIdx = idx < 0 ? 0 : (idx + step + filtered.length) % filtered.length;
+      const target = filtered[nextIdx];
+      if (target) focusModel(target.id, true);
+    } else if (event.key === "Enter" && event.target === searchRef.current && previewMeta) {
+      event.preventDefault();
+      chooseModel(previewMeta.id);
+    }
   };
 
   const togglePin = (id: string) => {
@@ -184,11 +273,11 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   };
 
   const triggerLabel = currentLabelFor(selectEl, effectiveSelectedId);
-  const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         id="model-picker-trigger"
         class="picker-trigger"
@@ -207,8 +296,9 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
           role="dialog"
           aria-modal="true"
           aria-label="Choose a model"
+          onKeyDown={handleModalKeyDown}
           onClick={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
+            if (event.target === event.currentTarget) closeModal();
           }}
         >
           <div class="picker-modal">
@@ -220,9 +310,15 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                 value={query}
                 placeholder={`Search ${PICKER_MODELS.length} models by name, family, language, or license...`}
                 aria-label="Search models"
-                onInput={(event) => setQuery(event.currentTarget.value)}
+                onInput={(event) => {
+                  const next = event.currentTarget.value;
+                  setQuery(next);
+                  if (!next.trim() && tags.length === 0 && sizeBands.length === 0 && !keptOnly) {
+                    restoreDefaultView();
+                  }
+                }}
               />
-              <button type="button" class="picker-close" onClick={() => setOpen(false)}>
+              <button type="button" class="picker-close" onClick={closeModal}>
                 Close
               </button>
             </div>
@@ -237,7 +333,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                       type="button"
                       class="picker-shelf-chip"
                       data-active={String(item.id === effectiveSelectedId)}
-                      onClick={() => setFocusedId(item.id)}
+                      data-focused={String(item.id === previewMeta?.id)}
+                      onClick={() => focusModel(item.id, true)}
                       onDblClick={() => chooseModel(item.id)}
                     >
                       {item.name}
@@ -255,7 +352,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                       type="button"
                       class="picker-shelf-chip"
                       data-active={String(item.id === effectiveSelectedId)}
-                      onClick={() => setFocusedId(item.id)}
+                      data-focused={String(item.id === previewMeta?.id)}
+                      onClick={() => focusModel(item.id, true)}
                       onDblClick={() => chooseModel(item.id)}
                     >
                       {pinnedIds.includes(item.id) ? "★ " : ""}
@@ -273,7 +371,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                     type="button"
                     class="picker-shelf-chip"
                     data-active={String(item.id === effectiveSelectedId)}
-                    onClick={() => setFocusedId(item.id)}
+                    data-focused={String(item.id === previewMeta?.id)}
+                    onClick={() => focusModel(item.id, true)}
                     onDblClick={() => chooseModel(item.id)}
                   >
                     {item.name}
@@ -283,36 +382,59 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
             </div>
 
             <div class="picker-controls">
-              {TAG_LABELS.map(({ tag, label }) => (
-                <button
-                  key={tag}
-                  type="button"
-                  class="picker-chip"
-                  aria-pressed={tags.includes(tag)}
-                  onClick={() => toggleTag(tag)}
-                >
-                  {label}
-                </button>
-              ))}
-              {SIZE_LABELS.map(({ band, label }) => (
-                <button
-                  key={band}
-                  type="button"
-                  class="picker-chip"
-                  aria-pressed={sizeBands.includes(band)}
-                  onClick={() => toggleSize(band)}
-                >
-                  {label}
-                </button>
-              ))}
+              {TAG_LABELS.map(({ tag, label }) => {
+                const active = tags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    class="picker-chip"
+                    aria-pressed={active ? "true" : "false"}
+                    data-active={active ? "true" : "false"}
+                    onClick={() => toggleTag(tag)}
+                  >
+                    {active ? `✓ ${label}` : label}
+                  </button>
+                );
+              })}
+              <span class="picker-divider" aria-hidden="true" />
+              {SIZE_LABELS.map(({ band, label }) => {
+                const active = sizeBands.includes(band);
+                return (
+                  <button
+                    key={band}
+                    type="button"
+                    class="picker-chip"
+                    aria-pressed={active ? "true" : "false"}
+                    data-active={active ? "true" : "false"}
+                    onClick={() => toggleSize(band)}
+                  >
+                    {active ? `✓ ${label}` : label}
+                  </button>
+                );
+              })}
               {keptIds.size > 0 && (
                 <button
                   type="button"
                   class="picker-chip"
-                  aria-pressed={keptOnly}
-                  onClick={() => setKeptOnly((prev) => !prev)}
+                  aria-pressed={keptOnly ? "true" : "false"}
+                  data-active={keptOnly ? "true" : "false"}
+                  onClick={() =>
+                    setKeptOnly((prev) => {
+                      const next = !prev;
+                      if (!next && tags.length === 0 && sizeBands.length === 0 && !query.trim()) {
+                        restoreDefaultView();
+                      }
+                      return next;
+                    })
+                  }
                 >
-                  Saved only ({keptIds.size})
+                  {keptOnly ? `✓ Saved only (${keptIds.size})` : `Saved only (${keptIds.size})`}
+                </button>
+              )}
+              {hasActiveFilters && (
+                <button type="button" class="picker-clear-btn" onClick={resetFilters}>
+                  Clear
                 </button>
               )}
               <label class="picker-toggle">
@@ -337,16 +459,21 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
             </div>
 
             <div class="picker-body">
-              <div class="picker-list" role="region" aria-label="Model families">
+              <div ref={listRef} class="picker-list" role="region" aria-label="Model families">
                 {families.length === 0 ? (
-                  <p class="picker-preview-note">
-                    No models match your filters. Try turning off &ldquo;Works on this device&rdquo; or clearing chips.
-                  </p>
+                  <div class="picker-empty">
+                    <p class="picker-preview-note">
+                      No models match your filters. Try turning off &ldquo;Works on this device&rdquo; or clearing filters.
+                    </p>
+                    {hasActiveFilters && (
+                      <button type="button" class="picker-pin-btn" onClick={resetFilters}>
+                        Reset filters
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   families.map((family) => {
-                    const hasActive = family.models.some((m) => m.id === effectiveSelectedId || m.id === focusedId);
-                    const isExpanded =
-                      isSearching || family.models.length === 1 || hasActive || expandedFamilies.has(family.familyId);
+                    const isExpanded = isFamilyExpanded(family);
                     const rangeText =
                       family.minDownloadBytes === family.maxDownloadBytes
                         ? formatBytes(family.minDownloadBytes)
@@ -358,7 +485,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                           type="button"
                           class="picker-family-header"
                           aria-expanded={isExpanded}
-                          onClick={() => toggleFamily(family.familyId)}
+                          onClick={() => toggleFamily(family)}
                         >
                           <span>
                             {isExpanded ? "▾ " : "▸ "}
@@ -373,18 +500,21 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                             {family.models.map((item) => {
                               const compat = assessCompatibility(item.entry, env);
                               const isKept = keptIds.has(item.id);
+                              const isCurrent = item.id === effectiveSelectedId;
                               return (
                                 <button
                                   key={item.id}
                                   type="button"
                                   class="picker-variant"
+                                  data-model-id={item.id}
                                   data-focused={String(item.id === previewMeta?.id)}
-                                  data-selected={String(item.id === effectiveSelectedId)}
-                                  onClick={() => setFocusedId(item.id)}
+                                  data-selected={String(isCurrent)}
+                                  onClick={() => focusModel(item.id)}
                                   onDblClick={() => chooseModel(item.id)}
                                 >
                                   <span>{item.variantLabel}</span>
                                   <span class="picker-variant-badges">
+                                    {isCurrent && <span class="picker-badge picker-badge-current">Current</span>}
                                     {isKept && <span class="picker-badge">OPFS</span>}
                                     <span class="picker-badge" data-level={compat.level}>
                                       {compat.label}
@@ -402,73 +532,78 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                 )}
               </div>
 
-              {previewMeta && previewCompat && (
-                <aside class="picker-preview" aria-label="Model details">
-                  <h3 class="picker-preview-title">{previewMeta.name}</h3>
-                  <div class="picker-preview-actions">
-                    <button
-                      type="button"
-                      class="picker-load-btn"
-                      onClick={() => chooseModel(previewMeta.id)}
-                    >
-                      {previewMeta.id === effectiveSelectedId ? "Reload model" : "Load model"}
-                    </button>
-                    <button
-                      type="button"
-                      class="picker-pin-btn"
-                      onClick={() => togglePin(previewMeta.id)}
-                    >
-                      {pinnedIds.includes(previewMeta.id) ? "Unpin" : "Pin"}
-                    </button>
-                  </div>
-                  <p class="picker-preview-note">{previewMeta.note}</p>
-                  <div class="picker-preview-tags">
-                    <span class="picker-badge" data-level={previewCompat.level}>
-                      {previewCompat.label}
-                    </span>
-                    {keptIds.has(previewMeta.id) && <span class="picker-badge">Saved in OPFS</span>}
-                    {previewMeta.tags.map((tag) => (
-                      <span key={tag} class="picker-badge">
-                        {tag}
+              <aside class="picker-preview" aria-label="Model details">
+                {previewMeta && previewCompat ? (
+                  <>
+                    <h3 class="picker-preview-title">{previewMeta.name}</h3>
+                    <div class="picker-preview-actions">
+                      <button
+                        type="button"
+                        class="picker-load-btn"
+                        onClick={() => chooseModel(previewMeta.id)}
+                      >
+                        {previewMeta.id === effectiveSelectedId ? "Reload model" : "Load model"}
+                      </button>
+                      <button
+                        type="button"
+                        class="picker-pin-btn"
+                        onClick={() => togglePin(previewMeta.id)}
+                      >
+                        {pinnedIds.includes(previewMeta.id) ? "Unpin" : "Pin"}
+                      </button>
+                    </div>
+                    <p class="picker-preview-note">{previewMeta.note}</p>
+                    <div class="picker-preview-tags">
+                      <span class="picker-badge" data-level={previewCompat.level}>
+                        {previewCompat.label}
                       </span>
-                    ))}
-                  </div>
-                  <dl class="picker-specs">
-                    <dt>Download</dt>
-                    <dd>{formatBytes(previewMeta.downloadBytes)}</dd>
-                    <dt>Est. memory</dt>
-                    <dd>{formatBytes(previewCompat.estimatedMemoryBytes)}</dd>
-                    <dt>Backend</dt>
-                    <dd>{previewCompat.backendHint}</dd>
-                    <dt>Storage</dt>
-                    <dd>
-                      {keptIds.has(previewMeta.id)
-                        ? "Saved in this browser (instant load)"
-                        : previewMeta.asksBefore
-                          ? "Downloads on confirmation (> 500 MB)"
-                          : "Downloads on first load"}
-                    </dd>
-                    {previewMeta.license && (
-                      <>
-                        <dt>License</dt>
-                        <dd>{previewMeta.license}</dd>
-                      </>
-                    )}
-                    {previewMeta.sourceRepo && (
-                      <>
-                        <dt>Source</dt>
-                        <dd>{previewMeta.sourceRepo}</dd>
-                      </>
-                    )}
-                  </dl>
-                  <p class="picker-preview-note">{previewCompat.reason}</p>
-                </aside>
-              )}
+                      {keptIds.has(previewMeta.id) && <span class="picker-badge">Saved in OPFS</span>}
+                      {previewMeta.tags.map((tag) => (
+                        <span key={tag} class="picker-badge">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <dl class="picker-specs">
+                      <dt>Download</dt>
+                      <dd>{formatBytes(previewMeta.downloadBytes)}</dd>
+                      <dt>Est. memory</dt>
+                      <dd>{formatBytes(previewCompat.estimatedMemoryBytes)}</dd>
+                      <dt>Backend</dt>
+                      <dd>{previewCompat.backendHint}</dd>
+                      <dt>Storage</dt>
+                      <dd>
+                        {keptIds.has(previewMeta.id)
+                          ? "Saved in this browser (instant load)"
+                          : previewMeta.asksBefore
+                            ? "Downloads on confirmation (> 500 MB)"
+                            : "Downloads on first load"}
+                      </dd>
+                      {previewMeta.license && (
+                        <>
+                          <dt>License</dt>
+                          <dd>{previewMeta.license}</dd>
+                        </>
+                      )}
+                      {previewMeta.sourceRepo && (
+                        <>
+                          <dt>Source</dt>
+                          <dd>{previewMeta.sourceRepo}</dd>
+                        </>
+                      )}
+                    </dl>
+                    <p class="picker-preview-note">{previewCompat.reason}</p>
+                  </>
+                ) : (
+                  <p class="picker-preview-note">No model selected.</p>
+                )}
+              </aside>
             </div>
 
             <div class="picker-footer">
               <span>
                 Showing {filtered.length} of {PICKER_MODELS.length} models in {families.length} families
+                <span class="picker-kbd-hint"> · ↑↓ navigate · Enter load · Esc close</span>
               </span>
               <button type="button" class="picker-other-btn" onClick={openOtherRepository}>
                 Other Hugging Face repository...
