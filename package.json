@@ -20,7 +20,9 @@
     "marked": "latest",
     "dompurify": "latest",
     "katex": "latest",
-    "shiki": "latest"
+    "shiki": "latest",
+    "@huggingface/jinja": "latest",
+    "fflate": "latest"
   },
   "engines": {
     "node": ">=26"
