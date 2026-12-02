@@ -10,7 +10,8 @@
     "lint": "biome lint && ruff check src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
     "check": "npm run types && npm run lint && npm run contracts && npm test",
-    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'"
+    "contracts": "node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts && python3 scripts/gen_schema.py --check && npx vitest run && bash -c 'find tests -name \"*.sh\" -print0 | xargs -0 -n1 bash -n'",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "astro": "latest",

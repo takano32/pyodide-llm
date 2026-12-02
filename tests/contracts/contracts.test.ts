@@ -1,0 +1,39 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+
+const execFileAsync = promisify(execFile);
+
+async function runNodeScript(scriptPath: string): Promise<string> {
+  const { stdout, stderr } = await execFileAsync(process.execPath, [scriptPath], {
+    cwd: process.cwd(),
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  return `${stdout}${stderr}`;
+}
+
+const CONTRACT_SCRIPTS = [
+  "tests/contracts/contracts-check.ts",
+  "tests/contracts/schemas-check.ts",
+  "tests/contracts/coi-js-check.ts",
+  "tests/contracts/updated-check.ts",
+  "tests/contracts/fakes-check.ts",
+  "tests/contracts/models-check.ts",
+  "tests/contracts/shaders-catalogue-check.ts",
+  "tests/contracts/shaders-modules-check.ts",
+  "tests/contracts/plan-keys-check.ts",
+  "tests/kernels/kernel-registry-check.ts",
+  "tests/bench/bench-modules-check.ts",
+  "tests/worker/worker-modules-check.ts",
+  "scripts/verify_catalog.ts",
+  "scripts/validate_wgsl.ts",
+] as const;
+
+describe("pure Node/TS contract checks", () => {
+  for (const script of CONTRACT_SCRIPTS) {
+    it.concurrent(script, async () => {
+      const out = await runNodeScript(script);
+      expect(out.trim().length).toBeGreaterThan(0);
+    });
+  }
+});
