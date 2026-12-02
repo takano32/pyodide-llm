@@ -76,7 +76,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const [text, count] of [...saidIn(root)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) console.log(JSON.stringify([count, text]));
   } else {
     const { otherTree } = await import("../lib/other-tree.ts");
-    const { commit, folder } = otherTree(value("--before") && !value("--before").startsWith("--") ? value("--before") : "origin/main");
+    const beforeArg = value("--before");
+    const { commit, folder } = otherTree(beforeArg && !beforeArg.startsWith("--") ? beforeArg : "origin/main");
     const before = saidIn(folder), after = saidIn(root);
     const differ = differences(before, after);
     const total = (counts: Map<string, number>) => [...counts.values()].reduce((sum, count) => sum + count, 0);

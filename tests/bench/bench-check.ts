@@ -48,7 +48,7 @@ if (wrong && !dist) {
 // benchmark/gpu/layercheck.js)
 const LAYER_LINE = /\bLAYER_LINE = (?:1e-3|0?\.001)\b/, NO_LINE = "LAYER_LINE = 1e-12";
 const holdsTheLine = (name: string) => /^benchmark\/gpu\/layercheck\.js$|^_astro\/benchmark-gpu\.[\w-]{6,}\.js$/.test(name);
-let [site = "https://takano32.github.io/pyodide-llm/", ...engines] = dist ? [undefined, ...args] : args;
+let [site = "https://takano32.github.io/pyodide-llm/", ...engines]: [string | undefined, ...string[]] = dist ? [undefined, ...args] : [args[0], ...args.slice(1)];
 let server;
 if (dist) {
   // dist/ as every tool serves it (T391.6: tests/lib/serving.ts; the folder's path read for Windows too, T242), and

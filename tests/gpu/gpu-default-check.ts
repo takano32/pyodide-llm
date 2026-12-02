@@ -66,12 +66,12 @@ if (isMainThread) {
   const { weightsMemory, footprint } = await import(forwardFile);
   const entry = MODELS.find((m) => m.id === "llm-jp-3-150m")!;
   const { pyodide: py } = await pyodideWithEngine();
-  const checkpoint = fs.readFileSync(path.join(root, entry.checkpoint));
+  const checkpoint = fs.readFileSync(path.join(root, entry.checkpoint!));
   // the plan forward.js gets from Python (where every tensor is), recorded
   let plan: any;
   py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o: number, l: number) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
     start: (p: any) => { plan = p.toJs({ dict_converter: Object.fromEntries }); return { backend: "", bind() {}, forward() {}, release() {} }; } });
-  py.FS.writeFile("tokenizer.bin", fs.readFileSync(path.join(root, entry.tokenizer)));
+  py.FS.writeFile("tokenizer.bin", fs.readFileSync(path.join(root, entry.tokenizer!)));
   py.globals.set("OPTIONS", py.toPy(entry.options ?? {}));
   py.runPython(`from llm import Llama\nLlama(None, open("tokenizer.bin", "rb").read(), kernels="simdkernel.so", backend=OUTSIDE, **OPTIONS).release()`);
   const header = [plan.dim, plan.hidden_dim, plan.n_layers, plan.n_heads, plan.n_kv_heads, plan.vocab_size, plan.seq_len];
@@ -79,7 +79,7 @@ if (isMainThread) {
   new Uint8Array(memory.buffer).set(checkpoint, base);
   // forward.js waits in Atomics.wait: in a worker, as in the page
   const worker = new Worker(new URL(import.meta.url), { workerData: { memory, base, size: checkpoint.length, plan, forwardFile,
-    tokenizer: path.join(root, entry.tokenizer), options: entry.options ?? {}, quick: args.includes("--quick") } });
+    tokenizer: path.join(root, entry.tokenizer!), options: entry.options ?? {}, quick: args.includes("--quick") } });
   const code = await new Promise<number>((resolve) => {
     worker.on("message", (line: unknown) => console.log(line));
     worker.once("exit", resolve);

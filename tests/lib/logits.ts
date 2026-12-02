@@ -26,7 +26,7 @@ pyodide.FS.writeFile("tokenizer.bin", fs.readFileSync(`${out}.tokenizer.bin`));
 const saveTo = process.env.OUT ?? ".tmp/engine";
 pyodide.globals.set("CHECKPOINT", `${out}.bin`);
 pyodide.globals.set("OPTIONS", pyodide.toPy(page.options));
-pyodide.globals.set("TEXT", fs.readFileSync(process.env.TEXT, "utf8"));
+pyodide.globals.set("TEXT", fs.readFileSync(process.env.TEXT!, "utf8"));
 pyodide.globals.set("COUNT", Number(process.env.TOKENS ?? count));
 pyodide.runPython(`
 import json, time

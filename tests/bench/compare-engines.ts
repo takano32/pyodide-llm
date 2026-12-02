@@ -38,7 +38,7 @@ const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const VALUED = ["--ref", "--rounds", "--tokens", "--bundle-old"];
 const option = (name: string, value?: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
-const ref = option("--ref", "origin/main"), rounds = Number(option("--rounds", 5)), tokens = Number(option("--tokens", 128));
+const ref = String(option("--ref", "origin/main")), rounds = Number(option("--rounds", 5)), tokens = Number(option("--tokens", 128));
 const greedy = args.includes("--greedy"), changed = args.includes("--changed");
 // (--bundle's own folder is the word after it, where that is a folder with a build in it and not a model's id)
 const bundleAt = args.indexOf("--bundle"), bundleOld = option("--bundle-old") as string | undefined;

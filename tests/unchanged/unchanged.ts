@@ -161,7 +161,7 @@ async function shaders(other: string) {
 
 async function models(other: string) {
   // (T480.3: src/models.ts was src/models.js in a tree before it)
-  const [was, now] = await Promise.all([other, root].map((tree) => import(pathToFileURL(path.join(tree, fs.existsSync(path.join(tree, "src/models.ts")) ? "src/models.ts" : "src/models.js")))));
+  const [was, now] = await Promise.all([other, root].map((tree) => import(pathToFileURL(path.join(tree, fs.existsSync(path.join(tree, "src/models.ts")) ? "src/models.ts" : "src/models.js")).href)));
   const answers = (module: Record<string, any>) => {
     const found: Record<string, string> = {};
     for (const [name, value] of Object.entries(module)) {
@@ -181,13 +181,13 @@ async function models(other: string) {
 }
 
 function calls(other: string) {
-  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-calls.ts"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHON: python } }));
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-calls.ts"), tree], { encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, PYTHON: python } }));
   return said("the plans and the kernels' calls", differences(run(other), run(root)));
 }
 
 // (T357) what both trees say of a checkpoint's file, a config.json and the penalty's window, over one grid
 function layouts(other: string) {
-  const run = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_layouts.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
+  const run = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_layouts.py"), tree], { encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
   return said("the checkpoints' layouts", differences(run(other), run(root)));
 }
 
@@ -198,7 +198,7 @@ function pythonTests(other: string) {
     const ran = spawnSync(python, ["-m", "pytest", "tests", "-q", "-p", "unchanged_recorder", "-p", "no:cacheprovider"], { cwd: tree, maxBuffer: 1 << 28,
       env: { ...process.env, UNCHANGED_RECORD: record, PYTHONPATH: path.join(root, "tests"), PYTEST_DEBUG_TEMPROOT: path.join(root, ".tmp"),
         PYTHONHASHSEED: "0" } });  // (a test that takes its text from a set would write another every run)
-    const last = ran.stdout.toString().trim().split("\n").at(-1);
+    const last = ran.stdout.toString().trim().split("\n").at(-1) ?? "";
     if (!fs.existsSync(record)) throw new Error(`pytest wrote no record in ${tree}: ${last}\n${ran.stderr.toString().slice(-2000)}`);
     const flat: Record<string, string> = {};
     for (const [test, kinds] of Object.entries(JSON.parse(fs.readFileSync(record, "utf8")) as Record<string, Record<string, string>>)) for (const [kind, value] of Object.entries(kinds)) flat[`${test}: ${kind}`] = value;
@@ -215,7 +215,7 @@ function pythonTests(other: string) {
 }
 
 function choices(other: string) {
-  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-choices.ts"), tree], { maxBuffer: 1 << 28 }));
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-choices.ts"), tree], { encoding: "utf8", maxBuffer: 1 << 28 }));
   return said("forward.js's choices", differences(run(other), run(root)));
 }
 
@@ -236,7 +236,7 @@ async function exports(other: string) {
     return found;
   }));
   ok = said("exports, the JavaScript windows", differences(was, now)) && ok;
-  const python_ = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_exports.py"), tree], { maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
+  const python_ = (tree: string) => JSON.parse(execFileSync(python, [path.join(root, "tests/unchanged/unchanged_exports.py"), tree], { encoding: "utf8", maxBuffer: 1 << 28, env: { ...process.env, PYTHONHASHSEED: "0" } }));
   return said("exports, the Python windows", differences(python_(other), python_(root))) && ok;
 }
 
@@ -293,7 +293,7 @@ function bench(other: string) {
     fs.rmSync(record, { force: true });
     // (T629.1: the tools are .ts from then, .mjs in a tree before it)
     const tool = ["tests/bench/bench.ts", "tests/bench.mjs"].map((name) => path.join(tree, name)).find((name) => fs.existsSync(name));
-    const ran = spawnSync("node", ["--import", path.join(root, "tests/unchanged/unchanged-bench.ts"), tool], { cwd: tree, maxBuffer: 1 << 28,
+    const ran = spawnSync("node", ["--import", path.join(root, "tests/unchanged/unchanged-bench.ts"), tool!], { cwd: tree, maxBuffer: 1 << 28,
       env: { ...process.env, UNCHANGED_RECORD: record } });
     if (ran.status !== 0 || !fs.existsSync(record)) throw new Error(`tests/bench/bench.ts did not finish in ${tree}: ${ran.stderr.toString().slice(-2000)}`);
     // (T301's review: a call by its name and arguments, the n-th time they were made, not by its place in the run: a test
@@ -414,7 +414,7 @@ function gpuworker(other: string) {
 
 // (T568.1) what both trees' GPU workers ask of a stand-in device
 function gpusteps(other: string) {
-  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-gpusteps.ts"), tree], { maxBuffer: 1 << 28 }));
+  const run = (tree: string) => JSON.parse(execFileSync("node", [path.join(root, "tests/unchanged/unchanged-gpusteps.ts"), tree], { encoding: "utf8", maxBuffer: 1 << 28 }));
   return said("the GPU worker's blocks and steps", differences(run(other), run(root)));
 }
 

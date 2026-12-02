@@ -248,7 +248,7 @@ print(json.dumps({"packed": out, "blocks": blocks, "codebooks": CODEBOOKS, "plac
     assert.equal(packing.xs, fact.xs, `${name}: the bytes of a group of activations in xs`);
     [true, false].forEach((relaxed, i) => {
       const said: any[] = [], ready = packing.ready(standIn("plain", said), relaxed);
-      assert.deepEqual(said, [], `${name}: choosing calls nothing`);
+      assert.deepEqual<any[]>(said, [], `${name}: choosing calls nothing`);
       ready(1, 2, 3, 96);
       assert.deepEqual(said.map(([, kernel, args]) => [kernel, args]), fact.ready[i], `${name}: the activations made ready${relaxed ? ", relaxed" : ""}`);
     });

@@ -302,7 +302,7 @@ import { runMore } from "./worker-conduct-more.ts";
       // (T407: what such a request brings is let go of all the same: a feed is a proxy of the conversion's)
       [function* () { yield ["folder", "weights", "x", 0, 1, 0, 1, w.feeding(() => assert.fail("a request nothing answers was fed"))]; }, /asked for folder/],
       [function* () { yield ["text", "weights", "config.json"]; }, /ended without a word/],
-    ]) {
+    ] as const) {
       fresh(() => new Response("{}"));
       const wrong = await w.convert(hf(), play);
       assert.match(wrong!.error.message, words);

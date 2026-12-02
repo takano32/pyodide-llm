@@ -9,7 +9,7 @@
 import { parentPort } from "node:worker_threads";
 import { runtimeUrl } from "../tree.ts";
 
-const started = new Promise<{ memory: WebAssembly.Memory; plain: WebAssembly.Module; relaxed: WebAssembly.Module | null; share: number; wide?: boolean; skip?: number }>((resolve) => parentPort.once("message", resolve));
+const started = new Promise<{ memory: WebAssembly.Memory; plain: WebAssembly.Module; relaxed: WebAssembly.Module | null; share: number; wide?: boolean; skip?: number }>((resolve) => parentPort!.once("message", resolve));
 const J = await import(runtimeUrl("jobs.ts"));
 const { memory, plain, relaxed, share, wide = false, skip = 0 } = await started;
 let deltas = 0;
@@ -20,7 +20,7 @@ const ctl = new Int32Array(memory.buffer, 0, J.CONTROL_BYTES / 4);
 const table = new Float64Array(memory.buffer, J.JOB_TABLE, J.BATCH * J.JOB);
 const runRows = J.runner(k, r);
 J.warmUp(k, r);
-parentPort.postMessage("ready");
+parentPort!.postMessage("ready");
 let gen = Atomics.load(ctl, J.WAKE + share);
 for (;;) {
   Atomics.wait(ctl, J.WAKE + share, gen);

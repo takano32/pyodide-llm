@@ -48,7 +48,8 @@ const option = (name: string, value: number) => (args.includes(name) ? Number(ar
 const rounds = option("--rounds", 3), positions = option("--positions", 128);
 const ids = args.filter((a: string, i: number) => !a.startsWith("--") && !(args[i - 1] ?? "").startsWith("--"));
 const without = args.includes("--without") ? args[args.indexOf("--without") + 1].split(",") : [];
-const modelOf = (id: string) => MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
+type ForwardModelEntry = { name: string; checkpoint?: string; tokenizer?: string; options?: any; madeUp?: boolean; line?: number };
+const modelOf = (id: string): ForwardModelEntry => MODELS.find((m) => m.id === id) ?? { name: path.basename(id), checkpoint: path.resolve(`${id}.bin`),
   tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")),
   madeUp: path.basename(id).startsWith("made-up"), line: madeUpLine(path.basename(id)) };
 const MADE_UP_LINE = 0.5;
@@ -187,8 +188,8 @@ for (const [name, dim, heads, kvHeads] of [["made-up, grouped-query", 512, 16, 8
 const scaledRope = (entry: ReturnType<typeof modelOf>) => ({ ...entry, name: `${entry.name}, a linear RoPE scaling said by its options`,
   options: { ...entry.options, rope_scaling: { rope_type: "linear", factor: 4 } } });
 for (const entry of ids.length ? ids.map(modelOf) : [...["stories260K", "stories15M", "tiny-lm", "llm-jp-3-150m"].map(modelOf), scaledRope(modelOf("stories260K"))]) {
-  py.FS.writeFile("model.bin", fs.readFileSync(file(entry.checkpoint)));
-  py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer)));
+  py.FS.writeFile("model.bin", fs.readFileSync(file(entry.checkpoint!)));
+  py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer!)));
   py.globals.set("OPTIONS", py.toPy({ ...entry.options, disable: without, ...(halfKeys ? { half_keys: true } : {}) }));
   // T115: what the forward pass allocates after the checkpoint, at most, against footprint(), which decides a 32-bit
   // or a 64-bit memory and whether a kept one has room: forward() at every position where the KV cache doubles, then
@@ -205,7 +206,7 @@ llama.release(); del llama; gc.collect()
 (used, list(struct.unpack_from("<7i", data, 0)))
 `).toJs();
   if (used) {
-    const size = fs.statSync(file(entry.checkpoint)).size;
+    const size = fs.statSync(file(entry.checkpoint!)).size;
     const after = used - (shared ? 8192 : 64) - size;
     const bound = footprint(header, size, memoryOptions(entry.options));
     // above what was used, and by little: a few percent, the megabyte for alignment, and the outlier columns it

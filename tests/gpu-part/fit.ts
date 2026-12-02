@@ -14,7 +14,7 @@ export async function run_fit() {
     // (T568.4: the linear kind's to say: forward/linear.ts's gpu.unfit())
     ...[{ key_heads: 2, value_heads: 2, key_dim: DELTA_THREADS + 4, value_dim: 128 }, { key_heads: 2, value_heads: 2, key_dim: 128, value_dim: DELTA_THREADS + 4 },
       { key_heads: 2, value_heads: 3, key_dim: 128, value_dim: 128 }].map((heads) =>
-      [{ gpuKinds: kindsOf(["attention", "linear"], linearSizes({ every: 4, conv: 4, ...heads })) }, {}, {}, /^linear-attention layers are not on the GPU yet$/]),
+      [{ gpuKinds: kindsOf(["attention", "linear"], linearSizes({ every: 4, conv: 4, ...heads })) }, {}, {}, /^linear-attention layers are not on the GPU yet$/] as const),
     // (T545: an LFM2's convolution layers are the GPU's for its prompts, not its steps: below)
     // (T375.2: a kind of layer that keeps a state and is neither of the two: not on the GPU, without a line for it)
     [{ stateful: true }, {}, {}, /^layers that keep a state are not on the GPU yet$/],
@@ -48,7 +48,7 @@ export async function run_fit() {
     [{}, { w1: matrixOf(24, 256, 0, { kind: "Q4_K", group: 32 }) }, {}, /^float32 weights are not on the GPU yet$/],
     [{}, { w1: matrixOf(24, 256, 0, { kind: "layers", group: 256, layers: [{ kind: "Q4_0" }, { kind: "int8" }] }) }, {}, /^float32 weights are not on the GPU yet$/],
     [{}, {}, { gpuRoom: 1000 }, /^the layers on the GPU as well \(0 MB\) would not leave this device enough memory$/],
-  ];
+  ] as const;
   for (const [shape, weights, device, reason] of reasons) assert.match(fitOf(shape, weights, device).unfit(), reason);
   // T371 (the owner's choice C): a memory not shared on an isolated page is said by why: ?threads=1, or else not shared
   const isolated = Object.getOwnPropertyDescriptor(globalThis, "crossOriginIsolated");
@@ -132,7 +132,7 @@ export async function run_fit() {
     [{}, { embedding: { kind: "int8", group: 8, offset: 100, scales: 200 } }, {}, /^a classifier packed as this one is not on the GPU's tokens$/],
     [{}, { wcls: matrixOf(100, 8, 0, { kind: "made-up" }) }, {}, /^a classifier packed as this one is not on the GPU's tokens$/],
     [{}, {}, { gpuRoom: 20000 }, /^the classifier on the GPU as well \(0 MB with the layers\) would not leave this device enough memory$/],
-  ];
+  ] as const;
   for (const [shape, weights, device, reason] of steps) assert.match(fitOf(shape, weights, device).tokensUnfit(), reason);
   // the bytes it counts: the layers' weights and vectors and its own keys and values, then the tables of the steps
   const weightsOf = (m: { rows: number; n: number }) => SHAPE.layers * m.rows * m.n * 1.125, { wq, wk, wv, wo, w1, w2, w3 } = WEIGHTS;

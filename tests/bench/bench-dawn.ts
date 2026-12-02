@@ -24,7 +24,7 @@ globalThis.onmessage = null;
 // (T225's review: GPU_ROUNDING=toward-zero|away|everything gives the device's shaders another rounding of a float32 to a
 // float16 than lavapipe's own, the nearest: tests/runtime/rounding.ts, tests/runtime/rounding-check.ts)
 const { roundedGpu } = await import("../runtime/rounding.ts");
-Object.defineProperty(globalThis, "navigator", { value: { gpu: roundedGpu(create([]), process.env.GPU_ROUNDING) }, configurable: true });
+Object.defineProperty(globalThis, "navigator", { value: { gpu: roundedGpu(create([]), process.env.GPU_ROUNDING ?? "") }, configurable: true });
 let answer: ((message: any) => void) | undefined;
 globalThis.postMessage = (message) => {
   if (message.lost) console.log("LOST", message.lost);

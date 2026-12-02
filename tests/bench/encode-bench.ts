@@ -30,7 +30,7 @@ import { placePython, served, treeOf } from "../tree.ts";
 const root = new URL("../../", import.meta.url).pathname;
 const args = process.argv.slice(2);
 const option = (name: string, value: string | number) => (args.includes(name) ? args[args.indexOf(name) + 1] : value);
-const ref = option("--ref", "origin/main"), rounds = Number(option("--rounds", 7));
+const ref = String(option("--ref", "origin/main")), rounds = Number(option("--rounds", 7));
 // T357: the other commit's whole tree (tests/lib/other-tree.ts), not single files of it: the engine and the converter are
 // windows over packages since T347 and T348, and a commit before them is one file each. (And no `git fetch --depth=1
 // origin +main:...` here any more: in a shallow clone that several worktrees share it cut the history behind main, T356.)
@@ -38,7 +38,7 @@ const other = otherTree(ref).folder;
 // the old list's options for the site's tokenizer.bin files (tiny-lm's nfkc, before T216)
 // (from the other commit's whole tree: the list is a window over src/models/ since T354)
 fs.mkdirSync(`${root}.tmp/t200/`, { recursive: true });
-const { MODELS: OLD_MODELS } = await import(pathToFileURL(path.join(other, "src/models.ts")));
+const { MODELS: OLD_MODELS } = await import(pathToFileURL(path.join(other, "src/models.ts")).href);
 
 // tokenizer files of Hugging Face at the revisions src/models.ts pins, kept in .tmp/t200/ (T357.6: each held to its
 // length and asked for again by tests/lib/fetching.ts; a file that is there is a whole one)

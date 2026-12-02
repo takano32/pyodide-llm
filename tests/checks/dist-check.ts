@@ -268,7 +268,7 @@ export async function keysSaid(dist: string, tree = treeOf()) {
   // (T448: the stand-in goes whatever happens: a module that throws as it loads leaves no global behind)
   try {
   for (const name of NAMES) {
-    const url = builtModule(name, dist), module = await (name === "gpu" ? worker(url) : import(url));
+    const url = builtModule(name, dist), module = await (name === "gpu" ? worker(url) : import(url.href));
     if (typeof module.deviceKey !== "function") {
       said.push(`_astro/${name}.<hash>.js has no deviceKey to ask: the key the built file gives a device cannot be held to the sources' (${name === "gpu" ? "the GPU's worker takes it from shaders/key.js, linked into its one file" : "an export of the module"})`);
       continue;

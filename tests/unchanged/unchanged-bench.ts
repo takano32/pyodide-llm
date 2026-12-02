@@ -14,7 +14,7 @@ const written = (value: unknown) => {
   catch (error) { return `unwritable ${error instanceof Error ? error.message : String(error)}`; }
 };
 (globalThis as any).__benchWritten = written;
-process.on("exit", () => fs.writeFileSync(process.env.UNCHANGED_RECORD, JSON.stringify(record)));
+process.on("exit", () => fs.writeFileSync(process.env.UNCHANGED_RECORD!, JSON.stringify(record)));
 
 register("data:text/javascript," + encodeURIComponent(`
 export async function load(url, context, next) {

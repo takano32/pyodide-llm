@@ -278,7 +278,7 @@ if (isMainThread) {
   process.exit(failed || job.tokenizerFailed ? 1 : 0);
 } else {
   const { memory, base, size, plan, wide, halfKeys, header, forwardOptions, job } = workerData;
-  const say = (line: string) => parentPort.postMessage({ line: `page: ${line}` });
+  const say = (line: string) => parentPort!.postMessage({ line: `page: ${line}` });
   const suffix = wide ? "64" : "";
   const kernels = compileKernels(fs.readFileSync(built(`simdkernel_shared${suffix}.wasm`)), fs.readFileSync(built(`simdkernel_relaxed_shared${suffix}.wasm`)), wide);
   // (T364.2: and the kernels of llama.cpp's blocks beside them where the plan has such rows, as the page fetches them)

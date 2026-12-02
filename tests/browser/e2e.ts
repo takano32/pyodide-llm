@@ -264,7 +264,7 @@ async function keepArtifacts(reason: string) {
   const within = <T>(promise: Promise<T>): Promise<T | void> => Promise.race([promise, new Promise<void>((resolve) => setTimeout(resolve, 15000))]).catch(() => {});
   const status = await within(page.evaluate(() => document.getElementById("status-text")?.textContent ?? ""));
   await within(page.screenshot({ path: `${name}.png`, fullPage: true }));
-  const html = await within(page.content());
+  const html = await within<string>(page.content());
   if (html) fs.writeFileSync(`${name}.html`, html);
   fs.writeFileSync(`${name}.log`, [`${engine} ${browserVersion}, ${model}: ${reason}`, `status: ${status ?? "(no answer)"}`, "",
     ...consoleLines, "", "the status line, as it changed:", ...statusLines].join("\n") + "\n");

@@ -405,6 +405,6 @@ export async function runModes({ job, size, say, breakOf, distance, argmax, medi
       (job.thinking ? (closed < 0 ? "the thought did not end; " : `the thought ended after ${thought} tokens (${closed} characters); `) : "") + `it wrote ${JSON.stringify(text)}`);
     await live.engine.release();
   }
-  parentPort.postMessage({ failed });
+  parentPort!.postMessage({ failed });
   return failed;
 }

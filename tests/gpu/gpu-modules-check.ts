@@ -156,7 +156,7 @@ for (const [name, program] of programs) {
   });
 }
 // ---- the fields: device.js's own, and each record's
-let base: Set<string> | null = null;
+let base = null as Set<string> | null;
 descend(programs.get(OWNER), (node) => {
   if (node.type === "AssignmentExpression" && node.left.type === "Identifier" && node.left.name === "model") {
     const obj = node.right.type === "ObjectExpression" ? node.right
@@ -167,8 +167,9 @@ descend(programs.get(OWNER), (node) => {
     }
   }
 });
-assert.ok(base, `${OWNER} makes the model's record (model = { ... })`);
-for (const record of Object.keys(RECORDS)) assert.ok(!base!.has(record), `${OWNER} declares ${record}, which is ${RECORDS[record]}'s record`);
+if (!base) assert.fail(`${OWNER} makes the model's record (model = { ... })`);
+const baseFields: Set<string> = base;
+for (const record of Object.keys(RECORDS)) assert.ok(!baseFields.has(record), `${OWNER} declares ${record}, which is ${RECORDS[record]}'s record`);
 const fieldsOf: Record<string, Set<string>> = {};
 for (const [record, owner] of Object.entries(RECORDS)) {
   descend(programs.get(owner), (node, path) => {
@@ -268,8 +269,8 @@ for (const [name, program] of programs) {
 for (const [record, fields] of Object.entries(fieldsOf)) {
   assert.deepEqual([...fields].filter((field) => !reads[record].has(field)), [], `fields of m.${record} that nothing reads`);
 }
-assert.deepEqual([...base!].filter((field) => !reads.base.has(field)), [], `fields ${OWNER} declares of the model's record that nothing reads`);
-console.log(`gpu-modules-check: the model's record: ${base!.size} fields of gpu/device.js's and ${Object.entries(fieldsOf).map(([record, fields]) => `${fields.size} of m.${record}`).join(", ")}, ` +
+assert.deepEqual([...baseFields].filter((field) => !reads.base.has(field)), [], `fields ${OWNER} declares of the model's record that nothing reads`);
+console.log(`gpu-modules-check: the model's record: ${baseFields.size} fields of gpu/device.js's and ${Object.entries(fieldsOf).map(([record, fields]) => `${fields.size} of m.${record}`).join(", ")}, ` +
   `each set by its owner alone and read by a name it declares (${uses} uses)`);
 
 // ---- T368.6: the worker is TypeScript, and tsc holds a message it posts to the type where the message says which:

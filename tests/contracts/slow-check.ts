@@ -165,10 +165,11 @@ proxy.on("request", (req: any) => {
   });
   laneOf(target.hostname, client, upstream);
 });
-await new Promise((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", () => resolve()));
 
 // ---- the page
-const browser = await playwright.chromium.launch({ proxy: { server: `http://127.0.0.1:${proxy.address().port}` } });
+const proxyAddr = proxy.address() as { port: number };
+const browser = await playwright.chromium.launch({ proxy: { server: `http://127.0.0.1:${proxyAddr.port}` } });
 const page = await (await browser.newContext()).newPage();
 const console_: string[] = [];
 page.on("console", (message: { text: () => string }) => console_.push(message.text()));

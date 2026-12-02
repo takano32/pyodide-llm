@@ -349,10 +349,10 @@ const tenth = (model: any, at: number) => (entries: any[], x: any, y: any) => {
     ["qwen35", { DELTA_NET: tenth(deltaNet, 2) }, "a delta rule's state off", /state/],
     // (T465.6.4's review: and each other shader of the kinds: the gates, the convolution, its rows moved on, SwiGLU apart)
     ["qwen35", { DELTA_GATES: tenth(deltaGates, 5) }, "the gates off", /state|stream/], ["qwen35", { DELTA_CONV: tenth(deltaConv, 3) }, "the convolution off", /state|stream/],
-    ["qwen35", { DELTA_CONV_STATE: () => {} }, "its rows not moved on", /rows/]]) {
+    ["qwen35", { DELTA_CONV_STATE: () => {} }, "its rows not moved on", /rows/]] as const) {
     const m = await tokens({ model, spoil });
     assert.match(m.thrown ?? "", /no layer of a token is right on this GPU/, `${model}: ${what}`);
-    assert.match(m.thrown, said, `${model}: ${what}, said`);
+    assert.match(m.thrown ?? "", said, `${model}: ${what}, said`);
   }
 }
 // (SwiGLU of z and the delta rule's output, 10% off: the float forms' line sees it in the stream, 8e-3 of its change

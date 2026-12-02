@@ -44,12 +44,12 @@ for (const source of titles) {
 }
 
 const { pyodide } = await pyodideWithEngine({ wide: flags.includes("--wide") });
-for (const file of fromFile ? [model.tokenizer] : [model.checkpoint, model.tokenizer]) {
+for (const file of fromFile ? [model.tokenizer!] : [model.checkpoint!, model.tokenizer!]) {
   pyodide.FS.writeFile(path.basename(file), fs.readFileSync(local(file)));
 }
 const name = (file: string) => path.basename(file);
-pyodide.globals.set("MODEL", pyodide.toPy({ checkpoint: name(model.checkpoint), tokenizer: name(model.tokenizer), options: model.options,
-  ...(fromFile ? { file: local(model.checkpoint) } : {}), ...(rows ? { rows } : {}) }));
+pyodide.globals.set("MODEL", pyodide.toPy({ checkpoint: name(model.checkpoint!), tokenizer: name(model.tokenizer!), options: model.options,
+  ...(fromFile ? { file: local(model.checkpoint!) } : {}), ...(rows ? { rows } : {}) }));
 pyodide.globals.set("TEXT", text);
 pyodide.globals.set("TOKENS", Number(count));
 pyodide.globals.set("WINDOW", 512);

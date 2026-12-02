@@ -322,7 +322,7 @@ function caseOf(py: any, directory: string, id: string, options: Record<string, 
   }
   for (const [name, value] of Object.entries(plan.derived)) plan.derived[name] = Buffer.from(value as Uint8Array).toString("base64");
   const name = path.basename(id), file = fd === null ? path.join(directory, `${name}.bin`) : checkpoint;
-  if (fd === null) fs.writeFileSync(file, checkpoint);
+  if (fd === null) fs.writeFileSync(file as string, checkpoint);
   else fs.closeSync(fd);
   return { id, plan, places, size, options, headDim: options.head_dim ?? 0, arch: options.arch ?? "llama", dtype: options.dtype, checkpoint: `/case/${name}.bin`, file, reference,
     planSeconds: (performance.now() - began) / 1000 };

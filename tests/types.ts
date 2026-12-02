@@ -100,7 +100,7 @@ export function capped(written: number, most = ANY_MOST) {
 
 /** every TypeScript source under a folder of the tree (no declaration file), as paths from the root */
 export function sources(folder = "src", tree = root) {
-  return fs.readdirSync(path.join(tree, folder), { recursive: true }).map((name: string) => `${folder}/${name.split(path.sep).join("/")}`).filter(typed).sort();
+  return fs.readdirSync(path.join(tree, folder), { recursive: true, encoding: "utf8" }).map((name: string) => `${folder}/${name.split(path.sep).join("/")}`).filter(typed).sort();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -16,7 +16,7 @@ const ASKING = {
   tries: 5, wait: 10000, again: [408, 429], timeout: 60000, headers: { "User-Agent": "pyodide-llm perplexity measurement" },
   said: (error: any, attempt: number) => console.error(`wikipedia.ts: attempt ${attempt} failed (${error.cause?.code ?? error.message}); trying again`),
 };
-const pagesOf = async (url: string, asking: Record<string, unknown>) => JSON.parse(await fetched(url, { ...ASKING, ...asking })).query.pages;
+const pagesOf = async (url: string, asking: Record<string, unknown>) => JSON.parse((await fetched(url, { ...ASKING, ...asking })).toString("utf8")).query.pages;
 
 /** (asking: tests/lib/fetching.ts's options over the ones above: a check's own fetch and sleep) */
 export async function wikipediaText(language: string, titles = ARTICLES[language], asking: Record<string, unknown> = {}) {

@@ -74,11 +74,11 @@ export async function serving(folder: string | URL = DIST, { base = BASE, instea
       return res.end(body);
     }
     if (!there) return none(res);
-    res.writeHead(200, { "Content-Type": typeOf(there), "Content-Length": stat(there).size });
+    res.writeHead(200, { "Content-Type": typeOf(there), "Content-Length": stat(there)!.size });
     fs.createReadStream(there).pipe(res);  // (Node sends a HEAD no body)
   });
-  await new Promise((resolve, reject) => server.once("error", reject).listen(0, resolve));
-  const { port } = server.address();
+  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(0, () => resolve()));
+  const { port } = server.address() as { port: number };
   return {
     port,
     url: `http://localhost:${port}${base}`,

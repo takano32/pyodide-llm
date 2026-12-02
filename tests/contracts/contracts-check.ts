@@ -51,7 +51,7 @@ for (const [what, read] of [["a type that is not there", () => made.keysOf("Nowh
   // T474: the types made of other types, whose keys this reader does not work out: refused where a check asks for them
   ["an Omit's keys", () => made.keysOf("Left")], ["a Pick's keys", () => made.keysOf("Picked")], ["a Partial's keys", () => made.keysOf("Maybe")],
   ["a conditional type's keys", () => made.keysOf("Either")], ["a mapped type's keys", () => made.keysOf("Mapped")],
-  ["the keys of an intersection with an Omit", () => made.keysOf("Joined")]]) {
+  ["the keys of an intersection with an Omit", () => made.keysOf("Joined")]] as const) {
   assert.throws(read, Error, `${what} was answered, not refused`);
 }
 assert.throws(() => contractOf("export const FORM = { a: 1 };\nexport type A = { a: number };", "a value"), /holds types alone/);
@@ -172,11 +172,11 @@ assert.match(differing("x", set("a"), set("a"), { b: "spread in" })[0], /listed 
   const py = contract("python.ts");
   holds(py, "EngineWindow", "src/python/llm.py", read(python("llm.py")));
   holds(py, "ConverterWindow", "src/python/llama2_convert.py", read(python("llama2_convert.py")));
-  holds(py, "ConductModule", "src/python/convert/conduct.py (def conduct)", read(python("convert/conduct.py")).match(/^def (\w+)\(/gm).join("\n"));
+  holds(py, "ConductModule", "src/python/convert/conduct.py (def conduct)", (read(python("convert/conduct.py")).match(/^def (\w+)\(/gm) ?? []).join("\n"));
   holds(py, "Llama", "src/python/engine/model.py", read(python("engine/model.py")));
   holds(py, "Conversion", "src/python/convert/conversion.py", read(python("convert/conversion.py")));
-  holds(py, "TranslatingModule", "src/python/engine/translating.py (def translation)", read(python("engine/translating.py")).match(/^def (\w+)\(/gm).join("\n"));
-  holds(py, "Sink", "src/python/convert/checkpoint.py (sink.<name>)", read(python("convert/checkpoint.py")).match(/\bsink\.\w+\(/g).join("\n"));
+  holds(py, "TranslatingModule", "src/python/engine/translating.py (def translation)", (read(python("engine/translating.py")).match(/^def (\w+)\(/gm) ?? []).join("\n"));
+  holds(py, "Sink", "src/python/convert/checkpoint.py (sink.<name>)", (read(python("convert/checkpoint.py")).match(/\bsink\.\w+\(/g) ?? []).join("\n"));
   console.log(`contracts-check: contracts/python.ts's ${held} members are names of Python's sources, each one the worker uses`);
 }
 

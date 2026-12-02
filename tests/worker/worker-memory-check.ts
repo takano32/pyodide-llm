@@ -235,7 +235,7 @@ const ok = (line: string) => {
               run("roundBegan(without)");
               context.weightsBuffer(entry.bytes, header, options);
               const pool = run("weightsPool"), int8 = !without.includes("int8"), quantized = ["int8", "int6", "ternary"].includes(options.dtype);
-              const needs = pool.base + entry.bytes + forward.footprint(header, entry.bytes, { ...options, int8, relaxed: !without.includes("relaxed"),
+              const needs: number = pool.base + entry.bytes + forward.footprint(header, entry.bytes, { ...options, int8, relaxed: !without.includes("relaxed"),
                 halfKV: quantized && int8 && !without.includes("kv16"), shared: true, outliers: 8, gpu: false });
               assert.ok(pool.maximum * PAGE >= needs, `${what}, without ${without.join("+") || "nothing"}: a memory of ${pool.maximum} pages for a load that needs ${needs} bytes`);
               memories.add(pool.memory);

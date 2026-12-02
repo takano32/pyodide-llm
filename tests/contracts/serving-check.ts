@@ -234,7 +234,7 @@ try {
   assert.ok(Date.now() - began < 2000, `close() took ${Date.now() - began} ms with a line open`);
   await assert.rejects(asked(under.port, "/a/b/a.js"), /ECONNREFUSED/);
   const again = http.createServer();
-  await new Promise((resolve, reject) => again.once("error", reject).listen(under.port, resolve));
+  await new Promise<void>((resolve, reject) => again.once("error", reject).listen(under.port, () => resolve()));
   await new Promise((resolve) => again.close(resolve));
   await root.close();
   await root.close();  // (and a second close is no error)
@@ -307,7 +307,7 @@ await leave(3);
     }
     if (!/^import \{ closed, leave(, scratch)? \} from "\.\.?\/leave\.ts";$/m.test(text)) wrong.push(`${name} does not take closed and leave of tests/lib/leave.ts: a tool ends with await leave(code)`);
     const last = text.trimEnd().split("\n").at(-1);
-    if (!/^await leave\(.*\);$/.test(last)) wrong.push(`${name} ends with ${JSON.stringify(last)}, not with await leave(code): what a browser left behind would keep the process`);
+    if (!/^await leave\(.*\);$/.test(last ?? "")) wrong.push(`${name} ends with ${JSON.stringify(last)}, not with await leave(code): what a browser left behind would keep the process`);
   }
   assert.deepEqual(wrong, []);
   ok(`${tools.length} tools that drive a browser: no server of their own (but ${Object.keys(OWN_SERVER)}), every close through closed(), every end leave()`);

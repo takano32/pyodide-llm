@@ -9,7 +9,7 @@
 //   node tests/lib/fetch-node.ts Qwen/Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306/model.safetensors 256 8,16,32 4,6,8 1
 const [target = "Qwen/Qwen2.5-1.5B-Instruct@989aa7980e4cf806f80c7fef2b1adb7bc71aa306/model.safetensors", megabytes = "256",
   partList = "8,16,32", connectionList = "4,6,8", rounds = "1"] = process.argv.slice(2);
-const [, repo, revision, file] = target.match(/^([^@]+)@([^/]+)\/(.+)$/);
+const [, repo, revision, file] = target.match(/^([^@]+)@([^/]+)\/(.+)$/)!;
 const url = `https://huggingface.co/${repo}/resolve/${revision}/${file}`;
 const total = Number(megabytes) * 1e6;
 

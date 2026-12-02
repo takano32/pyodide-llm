@@ -250,9 +250,9 @@ ok("the clock of a token: read as a token starts and as it ends, it moves by wha
   stopping.onmessage = (event: any) => said.push(event.data);
   stopping.postMessage({ type: "start" });
   stopping.postMessage({ type: "stop" });
-  assert.deepEqual(said, [], "not before the maker has gone on");
+  assert.deepEqual<any[]>(said, [], "not before the maker has gone on");
   await turn();
-  assert.deepEqual(said, [{ type: "ended" }]);
+  assert.deepEqual<any[]>(said, [{ type: "ended" }]);
   // and that answers the rest as the check says
   const others: string[] = [];
   const both = workers({ answer: endedThen((data: any) => others.push(data.type)) }).factory();

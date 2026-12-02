@@ -56,7 +56,7 @@ for (const how of hows) {
     let said = "";
     if (!line) why.push(`no result (${(run.stderr ?? "").trim().split("\n").slice(-2).join(" / ").slice(0, 300)})`);
     else {
-      const [, seconds, json] = line.match(/^RESULT (\S+) (.*)$/s);
+      const [, seconds, json] = line.match(/^RESULT (\S+) (.*)$/s)!;
       const result: Record<string, any> = JSON.parse(json);
       if (result.error) why.push(`error: ${result.error}`);
       else {

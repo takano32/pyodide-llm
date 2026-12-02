@@ -66,16 +66,16 @@ if (isMainThread) {
       tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) };
     const file = (f: string) => (path.isAbsolute(f) ? f : root + f);
     // the file in pieces straight into the memory: fs.readFileSync takes no file past 2 GiB (T247: Qwen3.5 4B and 9B)
-    const size = fs.statSync(file(entry.checkpoint)).size;
+    const size = fs.statSync(file(entry.checkpoint!)).size;
     const { memory, base: low } = weightsMemory(size + high, { shared: true, wide });
     const base = low + high;
-    const fd = fs.openSync(file(entry.checkpoint), "r");
+    const fd = fs.openSync(file(entry.checkpoint!), "r");
     for (let offset = 0; offset < size;) {
       const length = Math.min(64 << 20, size - offset);
       offset += fs.readSync(fd, new Uint8Array(memory.buffer, base + offset, length), 0, length, offset);
     }
     fs.closeSync(fd);
-    py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer)));
+    py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer!)));
     let plan;
     // Python says where every tensor is; the forward pass itself is made in the worker
     const outside = { size, read: (o: number, l: number) => new Uint8Array(memory.buffer, base + o, l).slice(),
@@ -346,7 +346,7 @@ if (isMainThread) {
       `${n}: ${median(speeds.chosen[n]).toFixed(1)} / ${median(speeds.half[n]).toFixed(1)} tok/s ` +
       `(${(median(speeds.chosen[n]) / median(speeds.half[n])).toFixed(2)}×)`).join(", ");
   }
-  parentPort.postMessage(`${went ? "a software thread that stops mid-chunk is given up and the text is the same; " : "a software thread that stops mid-chunk DIFFERS or hangs; "}${lateLine}${convolutionLine}` +
+  parentPort!.postMessage(`${went ? "a software thread that stops mid-chunk is given up and the text is the same; " : "a software thread that stops mid-chunk DIFFERS or hangs; "}${lateLine}${convolutionLine}` +
     `${late ? "helpers that come up after a release are ended; " : "helpers that come up after a release are left alive (DIFFERS); "}` +
     `${reused ? "a second engine on the same memory runs the same; " : "a second engine on the same memory DIFFERS or hangs; "}${pairsLine}${engine.backend}: ${differ.length ? `logits DIFFER with ${differ.join(", ")} threads` : `logits the same to the bit with ${counts.join(", ")} threads`}; ` +
     `${blocksDiffer.length ? `the prompt in blocks DIFFERS with ${blocksDiffer.join(", ")} threads` : "the prompt in blocks the same to the bit"}; ` +

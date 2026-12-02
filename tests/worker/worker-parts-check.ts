@@ -172,7 +172,7 @@ console.log("ok: runtime.js's compileKernelsHere(): a shared build that does not
   assert.deepEqual(loaded(), [undefined, undefined], "a model before any was built");
   // nothing loaded: nothing to let go of, and the collector is not run
   await run("letGo")(new AbortController().signal);
-  assert.deepEqual(told, []);
+  assert.deepEqual<string[]>(told, []);
   // T329.2.2 (review): a load that took the file of a table and was cancelled before the model was built (nothing adopted)
   // leaves the file open, which only one handle can have: the next load lets go of it all the same
   context.stand.reader = { close: () => told.push("the file of a table never built on let go of") };

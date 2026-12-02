@@ -124,7 +124,7 @@ const family = familyOf(coi);
   // ---- a module as a build wrote it
   const dist = path.join(scratch, "right", "dist");
   assert.equal(builtModule("forward", dist).href, pathToFileURL(path.join(dist, "_astro/forward.Dqke8pTt.js")).href);
-  assert.equal((await import(builtModule("forward", dist))).F, 1, "what is imported is the build's file, not the sources'");
+  assert.equal((await import(builtModule("forward", dist).href)).F, 1, "what is imported is the build's file, not the sources'");
   assert.throws(() => builtModule("forwar", dist), /no _astro\/forwar\.<hash>\.js in it/);
   assert.throws(() => builtModule("lazy", dist), /no _astro\/lazy\.<hash>\.js in it/);
   assert.throws(() => builtModule("forward", path.join(scratch, "nowhere")), /no _astro\/ in it: npm run build/);

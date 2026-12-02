@@ -37,7 +37,7 @@ for (const feature of [...(subgroups ? ["subgroups"] : []), ...(half ? ["shader-
 // (the fake compiles asynchronously only; the worker's fixed pipelines are made at once)
 (device as any).createComputePipeline = ({ compute }: any) => ({ code: compute.module.code, getBindGroupLayout: () => ({}) });
 // (the CPU's kernel the step times beside the GPU, from the built folder)
-globalThis.fetch = async (url) => new Response(fs.readFileSync(fileURLToPath(url)));
+globalThis.fetch = async (url) => new Response(fs.readFileSync(fileURLToPath(url instanceof Request ? url.url : url)));
 (globalThis as any).self = globalThis;
 const posted: any[] = [];
 globalThis.postMessage = (message) => posted.push(message);

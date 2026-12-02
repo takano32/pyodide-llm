@@ -441,18 +441,18 @@ check("the model on the GPU alone", () => {
   };
   const right = line(alone);
   assert.equal(right.value, false, right.line);
-  assert.match(right.line, /^ {2}on the GPU alone \(2\.50 MB here\): 3 tokens of the prompt, keys and values the same to the bit as with the weights here, steps \[2,4,1,3\] \(\[2,4,1,3\]\)/);
+  assert.match(right.line ?? "", /^ {2}on the GPU alone \(2\.50 MB here\): 3 tokens of the prompt, keys and values the same to the bit as with the weights here, steps \[2,4,1,3\] \(\[2,4,1,3\]\)/);
   const wrong = (change: (a: any) => any, pattern?: RegExp) => {
     const got = line(change(structuredClone(alone)));
     assert.equal(got.value, true, got.line);
-    assert.match(got.line, / — FAILED$/);
-    if (pattern) assert.match(got.line, pattern);
+    assert.match(got.line ?? "", / — FAILED$/);
+    if (pattern) assert.match(got.line ?? "", pattern);
   };
   // T680: a token forced after the steps (a block of one) and 3 steps after it, held to NumPy's greedy[5 ..] (5, 2, 4 here)
   const forced = (ids: number[], blocks = 1) => (a: any) => { a.right.forced = { blocks, ids }; return a; };
   const withForced = line(forced([5, 2, 4])(structuredClone(alone)));
   assert.equal(withForced.value, false, withForced.line);
-  assert.match(withForced.line, /a token forced after them 1 on the GPU, steps after it \[5,2,4\] \(NumPy's \[5,2,4\]\), a step on the CPU threw;/);
+  assert.match(withForced.line ?? "", /a token forced after them 1 on the GPU, steps after it \[5,2,4\] \(NumPy's \[5,2,4\]\), a step on the CPU threw;/);
   wrong(forced([5, 2, 0]), /steps after it \[5,2,0\]/);  // (row 7 of NumPy's gives 4 by 8 in log-probability: not a near tie)
   wrong(forced([5, 2]));  // (3 steps are asked)
   wrong(forced([5, 2, 4], 0));  // (the block did not go to the GPU)

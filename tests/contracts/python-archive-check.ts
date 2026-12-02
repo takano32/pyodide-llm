@@ -310,7 +310,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   assert.deepEqual(requests.map(({ url }) => url.slice(url.lastIndexOf("/") + 1)), [last(asked("engine.zip")), last(asked("converter.zip"))]);
   // T432: what the real Pyodide refuses (half an archive, a page of HTML in its place) is said in the worker's sentence
   const whole = new Uint8Array(made["engine.zip"]);
-  for (const [what, bytes] of [["half an archive", whole.slice(0, whole.length >> 1)], ["a page", new TextEncoder().encode("<!doctype html><title>404</title>")]]) {
+  for (const [what, bytes] of [["half an archive", whole.slice(0, whole.length >> 1)], ["a page", new TextEncoder().encode("<!doctype html><title>404</title>")]] as const) {
     await assert.rejects(run("placePython")(real, Promise.resolve(bytes), "engine.zip"),
       { message: "Could not read engine.zip: the file did not arrive whole. Reload the page to try again." }, what);
   }

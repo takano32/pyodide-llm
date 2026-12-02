@@ -65,8 +65,8 @@ if (isMainThread) {
       tokenizer: path.resolve(`${id}.tokenizer.bin`), options: JSON.parse(fs.readFileSync(`${id}.json`, "utf8")) } : null);
     if (!entry || "hf" in entry) throw new Error(`${id}: a model of the site's own files (make models), or <out> of <out>.bin, .tokenizer.bin and .json`);
     const file = (name: string) => (path.isAbsolute(name) ? name : root + name);
-    const checkpoint = fs.readFileSync(file(entry.checkpoint));
-    py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer)));
+    const checkpoint = fs.readFileSync(file(entry.checkpoint!));
+    py.FS.writeFile("tokenizer.bin", fs.readFileSync(file(entry.tokenizer!)));
     let plan;
     // Python says where every tensor is (threads-check.ts's way); the forward passes themselves are made in the worker
     py.globals.set("OUTSIDE", { size: checkpoint.length, read: (o: number, l: number) => new Uint8Array(checkpoint.buffer, checkpoint.byteOffset + o, l).slice(),
@@ -179,5 +179,5 @@ if (isMainThread) {
   }
   const backend = engines.new.backend;
   for (const engine of Object.values(engines)) engine.stopThreads();
-  parentPort.postMessage(differ ? { differ } : { speeds, backend, apart });
+  parentPort!.postMessage(differ ? { differ } : { speeds, backend, apart });
 }

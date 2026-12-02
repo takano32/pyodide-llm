@@ -29,7 +29,7 @@ const { Failure, failureOf, kindOf, told, isError } = await import("../../src/ru
   assert.ok(failure instanceof Error && isError(failure));
   assert.deepEqual([failure.name, failure.message, String(failure), failure.kind, failure.again, failure.status, failure.cause],
     ["Error", "Pyodide did not come", "Error: Pyodide did not come", "runtime", undefined, undefined, undefined]);
-  assert.match(failure.stack, /^Error: Pyodide did not come\n\s+at /, "where it was made");
+  assert.match(failure.stack ?? "", /^Error: Pyodide did not come\n\s+at /, "where it was made");
   assert.equal(told(failure), "Error: Pyodide did not come", "told as an Error is");
   const cause = new TypeError("Failed to fetch");
   const refused = new Failure("refused", "huggingface.co answered 404", { status: 404, again: false, cause });

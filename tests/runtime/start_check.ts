@@ -53,7 +53,7 @@ const text = textFile ? fs.readFileSync(textFile, "utf8") : await wikipediaText(
 // the checkpoint's own header (7 int32: the legacy format) says what the forward pass puts after it
 let wide = false;
 if (fromFile) {
-  const size = fs.statSync(local(model.checkpoint)).size, head = Buffer.alloc(28), fd = fs.openSync(local(model.checkpoint), "r");
+  const size = fs.statSync(local(model.checkpoint!)).size, head = Buffer.alloc(28), fd = fs.openSync(local(model.checkpoint!), "r");
   fs.readSync(fd, head, 0, 28, 0);
   fs.closeSync(fd);
   const header = Array.from({ length: 7 }, (_, i) => head.readInt32LE(4 * i));
@@ -61,9 +61,9 @@ if (fromFile) {
   wide = needsWide(size, footprint(header, size, { dtype, arch, head_dim, halfKV: true, shared: true }));
 }
 const { pyodide } = await pyodideWithEngine({ wide });
-pyodide.FS.writeFile("tokenizer.bin", fs.readFileSync(local(model.tokenizer)));
-if (!fromFile) pyodide.FS.writeFile("checkpoint.bin", fs.readFileSync(local(model.checkpoint)));
-pyodide.globals.set("CHECKPOINT", fromFile ? local(model.checkpoint) : "checkpoint.bin");
+pyodide.FS.writeFile("tokenizer.bin", fs.readFileSync(local(model.tokenizer!)));
+if (!fromFile) pyodide.FS.writeFile("checkpoint.bin", fs.readFileSync(local(model.checkpoint!)));
+pyodide.globals.set("CHECKPOINT", fromFile ? local(model.checkpoint!) : "checkpoint.bin");
 pyodide.globals.set("FROM_FILE", fromFile);
 pyodide.globals.set("OPTIONS", pyodide.toPy(options));
 pyodide.globals.set("TEXT", text);
