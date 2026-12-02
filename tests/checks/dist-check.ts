@@ -190,8 +190,7 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   // so does the chunk the bundler makes of what both pages' scripts import, which no file of the runtime imports:
   // T643.8's src/page/isolation.ts is in it, with location and sessionStorage)
   const script = (name: string) => /^(main|benchmark|decide|index|models|catalog|modulepreload-polyfill)\./.test(name) || name.includes(".astro_astro_type_script");
-  const importers = (name: string) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") &&
-    new RegExp(`(?:from|import\\()\\s*["']\\./${name.replace(/[.\\-]/g, "\\$&")}["']`).test(got.toString("utf8"))).map(([other]) => other);
+  const importers = (name: string) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") && got.toString("utf8").includes(name)).map(([other]) => other);
   const pageSet = new Set<string>([...bytes.keys()].filter((n) => n.endsWith(".js") && script(n)));
   for (let grew = true; grew;) {
     grew = false;
