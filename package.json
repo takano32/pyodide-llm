@@ -42,7 +42,8 @@
     "vite": "latest",
     "@preact/preset-vite": "latest",
     "@types/dompurify": "latest",
-    "@types/katex": "latest"
+    "@types/katex": "latest",
+    "esbuild": "latest"
   },
   "workspaces": [
     "packages/*",
