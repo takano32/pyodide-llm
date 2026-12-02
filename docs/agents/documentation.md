@@ -29,5 +29,5 @@
 ```sh
 python3 tests/ledger.py split
 python3 tests/ledger.py --check
-node tests/docs-check.ts
+node tests/checks/docs-check.ts
 ```

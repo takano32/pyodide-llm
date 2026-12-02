@@ -22,7 +22,7 @@
 ## 環境・検証の線引き
 
 - **作業場所**: `$HOME` と `/tmp` に無断で書かない。一時ファイルは `.tmp/`、Python 環境は `.venv/`。
-- **手元でやること**: pytest・`ruff`・`pyright`・`tests/smoke.ts`・`npm run check`・`npm run build`・`tests/dist-check.ts`・小モデルの Chromium e2e。
+- **手元でやること**: pytest・`ruff`・`pyright`・`tests/smoke.ts`・`npm run check`・`npm run build`・`tests/checks/dist-check.ts`・小モデルの Chromium e2e。
 - **CI に任せること**: **WebGPU 実行**・GB 級モデル（7B 以上）・Firefox/WebKit・速度判定。手元テストで変更箇所を完全に踏むなら CI を省いてよい（その判断を記録する）。
 - **自明変更に CI を回さない**: 文書のみ・コメントのみ・手元確認済みの小修正では CI を増やさない。
 - **端末計測**: 持ち主の端末（主ターゲットは Android / Xiaomi 13T Pro）での実測は実装完了後にまとめて 1 回だけ依頼する。

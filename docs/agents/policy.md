@@ -4,8 +4,8 @@
 
 1. **バイナリをリポジトリに入れない**: モデルの取得・変換・量子化・分割はビルド時（`make models`）に行う。
 2. **Pyodide は常に最新版を実行時解決**: バージョン定数を置かない（`src/runtime/worker/pyodide.ts`）。CDN 障害対策は足さない。`public/coi.js` で COOP/COEP 付与とオフライン保持（既定、`?offline=off` で無効、登録失敗時は 1 コアで動作）。
-3. **Node 26（`.nvmrc`）・Astro**: ページは Astro のチャット風 UI。
-4. **既定モデルと一覧並び**: 既定は `Shisa V2.1c LFM2 350M`（`src/models/listed.ts` の `DEFAULT_MODEL` の 1 か所。500 MB 以下を `models-check` が検証）。`MODELS` は「日本語対応の軽い→重い、次に英語のみの軽い→重い」で自動整列。500 MB 超の再取得は `asksBefore()`（`src/models/memory.ts`）で確認を挟む。
+3. **Node 26（`.nvmrc`）・Vite 8 MPA・Preact**: ページは Vite 8 MPA（`vite.config.ts`・`index.html`・`benchmark/index.html`・`decide/index.html`）と Preact + `@preact/signals` のチャット風 UI。
+4. **既定モデルと一覧並び**: 既定は `Shisa V2.1c LFM2 350M`（`catalog/models.json` の `defaultModel` を `src/models/catalog.ts`・`src/models/listed.ts` の `DEFAULT_MODEL` として公開。500 MB 以下を `tests/contracts/models-check.ts` が検証）。`MODELS` は「日本語対応の軽い→重い、次に英語のみの軽い→重い」で自動整列。500 MB 超の再取得は `asksBefore()`（`src/models/memory.ts`）で確認を挟む。
 5. **量子化と既定設定**: 大きいモデルは int8 配布＋原本選択可。int8 未満は品質低下 3〜5% まで許容（6 ビット採用）だが**コードのきれいさを速さより優先**。既定値で手加減しない（`steps: 0`、コンテキストはモデル上限か 4096 まで、`?context=N` で超過許可）。
 6. **GitHub Pages で動作**: 静的ホスティング前提。スレッドは隔離成功時のみ使い非隔離端末でも 1 コアで動作。Safari 非対応機能（Memory64 等）も追加可。
 7. **コミットとデプロイ**: 関心ごと単位・英語命令形の件名。`main` へ push で自動デプロイ。

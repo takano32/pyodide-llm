@@ -6,13 +6,13 @@
 
 各項の全文は `docs/notes/adding/` にある。**物を足す前に、その項の全文を読む**（ここは索引）。
 
-### モデルを一覧に足す（`src/models/`）
+### モデルを一覧に足す（`catalog/models.json`・`src/models/`）
 
-一覧に項目を足す・書式や BOS を替えるとき。**`bos` と `template` は組**（片方だけだとエラーにならず文が悪くなる）、GGUF は先に `gguf_check.py tensors` を 1 つずつ、書式は `format_check.py` で本物と突き合わせ、書かせて人が読む。**項目の数（HF・GGUF・Q8_0）は README と `docs/architecture.md` の文にあり、`tests/docs-check.ts` が違えば落とす: 足したら直す**（T309）。全文は [docs/notes/adding/models-list.md](../notes/adding/models-list.md)。
+一覧に項目を足す・書式や BOS を替えるとき。宣言的カタログは `catalog/models.json` に書き、`scripts/build_catalog_split.ts` で `catalog/generated/{index,recipes}.json` を生成する（実行時は `src/models/catalog.ts` と `src/models/listed.ts` が読む）。**`bos` と `template` は組**（片方だけだとエラーにならず文が悪くなる）、GGUF は先に `gguf_check.py tensors` を 1 つずつ、書式は `format_check.py` で本物と突き合わせ、書かせて人が読む。**項目の数（HF・GGUF・Q8_0）は README と `docs/architecture.md` の文にあり、`tests/checks/docs-check.ts` が違えば落とす: 足したら直す**（T309）。全文は [docs/notes/adding/models-list.md](../notes/adding/models-list.md)。
 
 ### 家族（config.json の `model_type`）を足す（変換器）
 
-変換器に新しい `model_type` を読ませるとき。`convert/families/` に `Family` を 1 つと `FAMILIES` に 1 行、試験は `test_families.py` の `FACTS` の 1 行。**`_replace` は GGUF の名前も引き継ぐ**。llama.cpp が値や並びを変えて書くテンソルは家族の `gguf_marks(config)` の表（印は `convert/gguf.py` の `MARKS`。名前を `endswith` で選ばない: 書き忘れるとエラーにならず値が違う）。**家族の `title` は訪問者に見える**（T309: `python_facts.py` の `families` が書き出し、ページの一覧の最後の項目 `OTHER_REPOSITORY`（`src/page/repository.ts`）が組む。README の `?hf=` の文は手で書き、`tests/docs-check.ts` が表と違えば落とす: 家族を足したら README にも。README と `docs/architecture.md` の一覧の項目の数（HF・GGUF・Q8_0）も同じ検査が見るので、項目を足したら数も）。全文は [docs/notes/adding/family.md](../notes/adding/family.md)。
+変換器に新しい `model_type` を読ませるとき。`convert/families/` に `Family` を 1 つと `FAMILIES` に 1 行、試験は `test_families.py` の `FACTS` の 1 行。**`_replace` は GGUF の名前も引き継ぐ**。llama.cpp が値や並びを変えて書くテンソルは家族の `gguf_marks(config)` の表（印は `convert/gguf.py` の `MARKS`。名前を `endswith` で選ばない: 書き忘れるとエラーにならず値が違う）。**家族の `title` は訪問者に見える**（T309: `python_facts.py` の `families` が書き出し、ページの一覧の最後の項目 `OTHER_REPOSITORY`（`src/page/repository.ts`）が組む。README の `?hf=` の文は手で書き、`tests/checks/docs-check.ts` が表と違えば落とす: 家族を足したら README にも。README と `docs/architecture.md` の一覧の項目の数（HF・GGUF・Q8_0）も同じ検査が見るので、項目を足したら数も）。全文は [docs/notes/adding/family.md](../notes/adding/family.md)。
 
 ### アーキテクチャを足す（`LAYOUTS`）
 
@@ -20,7 +20,7 @@ forward の計算が違うモデルのとき。`engine/layout.py` の `LAYOUTS` 
 
 ### ファイルの形式を変える・行を足す
 
-legacy 形式の行を足す・動かすとき。行は `layout.py` のそのレイアウトの関数だけで、**行を動かしたらファイルの形式の変更: `CONVERTER`**（入れ替えは `ORDER` と本物のファイルだけが落とす）。**層によって形の違う行は、形ごとに別の名前の束にする**（1 層だけの束は変換器が束と読まない）。設定は変換器から `footprint()` まで 1 つの辞書で渡る（`worker-sink-check`）。全文は [docs/notes/adding/file-format.md](../notes/adding/file-format.md)。
+legacy 形式の行を足す・動かすとき。行は `layout.py` のそのレイアウトの関数だけで、**行を動かしたらファイルの形式の変更: `CONVERTER`**（入れ替えは `ORDER` と本物のファイルだけが落とす）。**層によって形の違う行は、形ごとに別の名前の束にする**（1 層だけの束は変換器が束と読まない）。設定は変換器から `footprint()` まで 1 つの辞書で渡る（`tests/worker/worker-sink-check.ts`）。全文は [docs/notes/adding/file-format.md](../notes/adding/file-format.md)。
 
 ### 層の種類（状態を持つ層）を足す
 
@@ -32,7 +32,7 @@ LFM2 の畳み込みや Qwen3.5 の linear のような層のとき。Python は
 
 ### カーネル・仕事の種類を足す
 
-wasm のカーネルと段の仕事のとき。静的データを置けない、relaxed SIMD は別ファイル、`WORK` の最後に 1 行、**`tests/browser/kernels-in-browser.ts` に足す**、ctypes の署名は `kernel_signatures.py` が見る。**塊の型（`BLOCKS`）を足すなら、型の番号で分ける並びが 4 か所（`rowsOf`・`tileOf`・`matmul_sbw_tile`・`sb_row`）で、1 行忘れるとその型は何も書かない**（`blocks-check` が落とす）。全文は [docs/notes/adding/kernel.md](../notes/adding/kernel.md)。
+wasm のカーネルと段の仕事のとき。静的データを置けない、relaxed SIMD は別ファイル、`WORK` の最後に 1 行、**`tests/browser/kernels-in-browser.ts` に足す**、ctypes の署名は `tests/kernels/kernel_signatures.py` が見る。**塊の型（`BLOCKS`）を足すなら、型の番号で分ける並びが 4 か所（`rowsOf`・`tileOf`・`matmul_sbw_tile`・`sb_row`）で、1 行忘れるとその型は何も書かない**（`tests/kernels/blocks-check.ts` が落とす）。全文は [docs/notes/adding/kernel.md](../notes/adding/kernel.md)。
 
 ### GGUF の型・取り込み元の種類・トークナイザの候補を足す
 
@@ -52,7 +52,7 @@ WGSL を足すとき。目録 `shaders/engine.ts` に行（どこに足しても
 
 ### 失敗の種類・GPU の訳・黙った catch・後から取るファイル
 
-失敗の種類は `KINDS`（`refused` になりうる `new Failure(` は `again` を書く）、GPU の訳は `REASONS`（文面は持ち主）、黙った catch は `silent-check`、後から取るファイルは `LATER`。全文は [docs/notes/adding/failures.md](../notes/adding/failures.md)。
+失敗の種類は `KINDS`（`refused` になりうる `new Failure(` は `again` を書く）、GPU の訳は `REASONS`（文面は持ち主）、黙った catch は `tests/checks/silent-check.ts`、後から取るファイルは `LATER`。全文は [docs/notes/adding/failures.md](../notes/adding/failures.md)。
 
 ### 実行時のファイル・Python の部品・ページの部品を足す
 
@@ -60,4 +60,4 @@ WGSL を足すとき。目録 `shaders/engine.ts` に行（どこに足しても
 
 ### 試験の作り物・偽物・道具を足す
 
-作り物は `tests/made_up.py` から（**値の決め方に手を入れると全部の作り物が変わる**: 新しい関数に）、偽物は `tests/fakes/`、作業のフォルダは `scratch()`、取得は `tests/fetching.*`。全文は [docs/notes/adding/test-fixtures.md](../notes/adding/test-fixtures.md)。
+作り物は `tests/make/made_up.py` から（**値の決め方に手を入れると全部の作り物が変わる**: 新しい関数に）、偽物は `tests/fakes/`、作業のフォルダは `scratch()`、取得は `tests/lib/fetching.*`。全文は [docs/notes/adding/test-fixtures.md](../notes/adding/test-fixtures.md)。

@@ -17,7 +17,7 @@ Pyodide（WASM 版 Python）だけでブラウザ上で LLM を動かす実験�
 .venv/bin/python -m pytest tests -q
 python3 scripts/python_facts.py
 python3 tests/ledger.py --check
-npm run check && npm run build && node tests/dist-check.ts
+npm run check && npm run build && node tests/checks/dist-check.ts
 ```
 
 ## 詳細ドキュメント（`docs/agents/`）
@@ -28,7 +28,7 @@ npm run check && npm run build && node tests/dist-check.ts
 |---|---|
 | [docs/agents/documentation.md](docs/agents/documentation.md) | ドキュメント配置・更新・蒸留ルール |
 | [docs/agents/workflow.md](docs/agents/workflow.md) | 作業・並列・コミット・台帳運用ルール |
-| [docs/agents/policy.md](docs/agents/policy.md) | 決定済み方針（方針 1〜10） |
+| [docs/agents/policy.md](docs/agents/policy.md) | 決定済み方針（方針 1〜11） |
 | [docs/agents/structure.md](docs/agents/structure.md) | 現行ディレクトリ構成とファイル配置 |
 | [docs/agents/design.md](docs/agents/design.md) | 現行の設計制約・不変条件 |
 | [docs/agents/adding.md](docs/agents/adding.md) | モデル・家族・カーネル・シェーダ等の追加手順 |

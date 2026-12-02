@@ -12,19 +12,21 @@
 
 ## モジュール・バンドル・Python 配布
 
+- **Vite 8 MPA・Preact**: ビルドは `vite.config.ts`（`index.html`・`benchmark/index.html`・`decide/index.html`）で行い、UI は Preact と `@preact/signals` で組む。
+- **宣言的分割カタログ**: モデル定義は `catalog/models.json` に集約し、ビルド時に `catalog/generated/{index,recipes}.json` へ分割生成して `src/models/catalog.ts` から読み込む。
 - **静的 import**: 隣接ファイルは拡張子付き静的 import（`./x.ts`）。遅延ロードは `import("./name.ts")`、Worker は `new Worker(new URL(..., import.meta.url), { type: "module" })`。
 - **著作権コメント**: バンドル後も残すため他プロジェクト由来の著作権・許諾文は `/*! ... */` に書く（WGSL 文字列内には書かない）。
 - **チャンク分離**: Worker 入口と遅延ロードされる `forward` 塊の両方から import される共有モジュールを作らない。
-- **Python zip 配布**: `src/python/` のパッケージ配下に置けば自動で zip 化される（パッケージ外 `.py` は `python-archive-check` が拒否）。相対 import を使わずパッケージ名で import する。
-- **隔離・SW**: Service Worker 登録と `?coi=off` は `src/page/isolation.ts` の 1 か所（他モジュールを import しない）。`public/coi.js` の重要部分は `coi-js-check` がハッシュ監視する。
+- **Python zip 配布**: `src/python/` のパッケージ配下に置けば自動で zip 化される（パッケージ外 `.py` は `tests/contracts/python-archive-check.ts` が拒否）。相対 import を使わずパッケージ名で import する。
+- **隔離・SW**: Service Worker 登録と `?coi=off` は `src/page/isolation.ts` の 1 か所（他モジュールを import しない）。`public/coi.js` の重要部分は `tests/contracts/coi-js-check.ts` がハッシュ監視する。
 
 ## TypeScript の型
 
-- **3 つのプログラム**: `tsconfig.page.json`・`tsconfig.worker.json`・`tsconfig.sw.json` を `npm run check` で検証する。
+- **4 つのプログラム**: `tsconfig.page.json`・`tsconfig.worker.json`・`tsconfig.sw.json`・`tsconfig.tests.json` を `npm run types` / `npm run check` で検証する。
 - **型専用 import**: 必ず `import type { X } from ...` を使う（`import { type X }` は Node 実行時に空 import になる）。
 - **`any` 禁止**: `src/` 内の `as any` / 明示 `any` は 0 件（`tests/types.ts` の `ANY_MOST = 0`）。新規グローバルは `src/globals.d.ts` と `AMBIENT` に宣言する。
 - **Worker 最上位**: Worker 入口で `onmessage` 登録前に `await` しない（`tests/contracts/receivers-check.ts`）。
-- **型は境界に閉じて書く**: インデックス型を避けユニオン・リテラル型で閉じる。Python / テスト間の境界は `*-check.ts` で両端を突き合わせる。
+- **型は境界に閉じて書く**: インデックス型を避けユニオン・リテラル型で閉じる。Python / テスト間の境界は `tests/contracts/*-check.ts` で両端を突き合わせる。
 
 ## Python エンジンと変換器
 
@@ -45,7 +47,7 @@
 
 ## エラー・失敗・テスト設計
 
-- **黙った `catch` 禁止**: `catch` は `console.warn` / `console.debug` で理由出力・再 throw・または `tests/silent-check.ts` の `SILENT` 表に理由登録のいずれかにする。
+- **黙った `catch` 禁止**: `catch` は `console.warn` / `console.debug` で理由出力・再 throw・または `tests/checks/silent-check.ts` の `SILENT` 表に理由登録のいずれかにする。
 - **Worker 完了判定**: 仕事完了は `ready`・`bench`・`done`・`error` のホワイトリストのみで判定する。
 - **テストの原則**:
   - 合成モデルの寸法は 1 に潰さず、グループ複数・周回複数・4 要素端数 0〜3 を踏む値にする。

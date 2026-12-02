@@ -156,7 +156,7 @@ More:
 
 ## Development
 
-Requirements: Node.js 26 (`.nvmrc`; the page is built with [Astro](https://astro.build/)) and Python 3 with
+Requirements: Node.js 26 (`.nvmrc`; the page is built with [Vite](https://vite.dev/) 8 MPA and [Preact](https://preactjs.com/) + `@preact/signals`) and Python 3 with
 NumPy.
 
 ```bash
