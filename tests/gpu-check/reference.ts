@@ -212,6 +212,7 @@ async function referencePython() {
   // rows): the forms of models.ts's SYNTHETIC are its arguments
   py.FS.writeFile("made_up.py", fs.readFileSync(path.join(root, "tests", "make", "made_up.py")));
   py.FS.writeFile("made_up_blocks.py", fs.readFileSync(path.join(root, "tests", "make", "made_up_blocks.py")));
+  py.FS.writeFile("made_up_pack.py", fs.readFileSync(path.join(root, "tests", "make", "made_up_pack.py")));
   py.runPython("import made_up");
   return py;
 }

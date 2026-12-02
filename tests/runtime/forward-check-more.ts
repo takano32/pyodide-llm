@@ -142,8 +142,11 @@ const memoryOptions = (options: { dtype: string; [k: string]: unknown }) => {
 };
 py.FS.writeFile("made_up.py", fs.readFileSync(new URL("../make/made_up.py", import.meta.url)));
 py.FS.writeFile("made_up_blocks.py", fs.readFileSync(new URL("../make/made_up_blocks.py", import.meta.url)));
+py.FS.writeFile("made_up_pack.py", fs.readFileSync(new URL("../make/made_up_pack.py", import.meta.url)));
 py.runPython(`
-import struct, numpy as np, llama2_convert
+import time, gc, math, struct, numpy as np, llm, llama2_convert, engine.model, engine.modelforward
+from llm import Llama
+engine.model.KV_START = 16
 import made_up as made_up_models
 
 def to_the_end(llama):
@@ -223,7 +226,7 @@ int8 = any(name in page.backend for name in ("int8", "int6", "ternary", "binary"
 # T660: NumPy's own jitter, of a made-up model in float: a second NumPy whose every RMS norm's output is nudged by one
 # float32 ulp (2^-24 of it, a random sign), as the kernels' other order of adding moves the last bit
 jittered = Llama(data, vocabulary, **{k: v for k, v in OPTIONS.items() if k not in ("disable", "half_keys")}) if ${entry.madeUp ? "True" : "False"} and not int8 else None
-plain_norm, nudges = engine.model.rms_norm, np.random.default_rng(0)
+plain_norm, nudges = engine.modelforward.rmsnorm, np.random.default_rng(0)
 def nudged_norm(v, w, eps):
     y = plain_norm(v, w, eps)
     return (y * (1 + np.float32(2.0 ** -24) * (2 * nudges.integers(0, 2, y.shape) - 1).astype(np.float32))).astype(np.float32)
@@ -232,11 +235,11 @@ for pos in range(${positions}):
     a, b = page.forward(sequence[pos], pos).astype(np.float64), numpy.forward(sequence[pos], pos).astype(np.float64)
     largest = max(largest, float(np.abs(a - b).max()))
     if jittered is not None:
-        engine.model.rms_norm = nudged_norm
+        engine.modelforward.rmsnorm = nudged_norm
         try:
             jitter = max(jitter, float(np.abs(jittered.forward(sequence[pos], pos).astype(np.float64) - b).max()))
         finally:
-            engine.model.rms_norm = plain_norm
+            engine.modelforward.rmsnorm = plain_norm
     apart, size = apart + float(((a - b) ** 2).sum()), size + float((b ** 2).sum())
     agree += int(a.argmax() == b.argmax())
     # NumPy's greedy text, which both read; T510, --varied: every token in turn (a made-up model's greedy text soon

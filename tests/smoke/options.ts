@@ -390,12 +390,15 @@ seconds
 {
   pyodide.FS.writeFile("made_up.py", fs.readFileSync(new URL("../make/made_up.py", import.meta.url)));
   pyodide.FS.writeFile("made_up_blocks.py", fs.readFileSync(new URL("../make/made_up_blocks.py", import.meta.url)));
+  pyodide.FS.writeFile("made_up_pack.py", fs.readFileSync(new URL("../make/made_up_pack.py", import.meta.url)));
   const types = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
   const stacks = { wq: 2, wg: 2, wk: 2, wv: 2, wo: 2, wqkv: 6, wz: 6, wout: 6, w1: 8, w2: 8, w3: 8 };
   const options = { arch: "qwen35", head_dim: 64, rotary: 16, tiled: true, linear: { every: 4, key_heads: 2, value_heads: 6, key_dim: 64, value_dim: 128, conv: 4 },
     kinds: { ...Object.fromEntries(Object.entries(stacks).map(([name, layers], at) => [name, Array.from({ length: layers }, (_, l) => types[(at + 3 * l) % 10])])), token_embedding_table: "IQ1_M", wcls: "IQ3_S" } };
   pyodide.globals.set("blocks_options", pyodide.toPy(options));
   pyodide.runPython(`
+import importlib
+importlib.invalidate_caches()
 import made_up
 blocks_form = {key: value for key, value in blocks_options.items() if key != "rotary"}
 blocks_file = made_up.checkpoint([256, 512, 8, 4, 2, -320, 24], blocks_form, "int8", tensor=made_up.uniform(11), blocks=made_up.drawn_blocks(3))

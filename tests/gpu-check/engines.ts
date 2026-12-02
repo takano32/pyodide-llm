@@ -122,7 +122,7 @@ async function inDawn({ webgpu, directory, server, only, steps, nanRounds, lines
   // engine's own checks of its forms by the "gpu:" lines of the log)
   const prelude = `import { parentPort, Worker as NodeWorker } from "node:worker_threads";
 import { create, globals } from ${JSON.stringify(pathToFileURL(path.resolve(webgpu, "index.js")).href)};
-import { roundedGpu } from ${JSON.stringify(pathToFileURL(path.join(root, "tests", "rounding.ts")).href)};
+import { roundedGpu } from ${JSON.stringify(pathToFileURL(path.join(root, "tests", "runtime", "rounding.ts")).href)};
 Object.assign(globalThis, globals);
 Object.defineProperty(globalThis, "navigator", { value: { gpu: roundedGpu(create([]), process.env.GPU_ROUNDING) }, configurable: true });
 globalThis.self = globalThis;
@@ -150,7 +150,7 @@ globalThis.Worker = class {
   constructor() {
     this.worker = new NodeWorker(${JSON.stringify(gpuFile)});
     this.worker.on("message", (data) => (data.line !== undefined ? parentPort.postMessage(data) : this.onmessage?.({ data })));
-    this.worker.on("error", (error: Error) => this.onerror?.({ message: String(error?.stack ?? error) }));
+    this.worker.on("error", (error) => this.onerror?.({ message: String(error?.stack ?? error) }));
   }
   postMessage(data) { this.worker.postMessage(data); }
   terminate() { this.worker.terminate(); }

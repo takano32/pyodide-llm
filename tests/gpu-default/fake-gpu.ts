@@ -11,7 +11,7 @@ export const madeUpHalf = (part: number, t: number, i: number) => {
 // the made-up GPU: ready with the times of a block of 16 and of 64 on its line (fixed + a token), then each block a
 // sleep of that long and the answer
 export const FAKE = `
-const { parentPort, workerData: line } = require("node:worker_threads");
+import { parentPort, workerData as line } from "node:worker_threads";
 let ctl, words, ids, most, blocks = 0, requests = 0, asked = 0, held = null, memory, plan;
 // T243: the keys and values of count positions into the staging place ([keys, values][layer][plan.batch positions], in
 // float16, as gpu.js writes them back), where line.kv asks for them (zeros where it does not); and in the kv.at-th request of kv.request (a

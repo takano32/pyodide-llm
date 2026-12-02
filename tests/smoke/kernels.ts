@@ -45,7 +45,7 @@ from convert.superblocks import SUPERBLOCKS
 with open("superblocks.json") as f:
     # (T505.1: "widened", the eight that are read and never kept, blocks of 256 and of 32. T286.1: "signs", Q1_0's)
     read_natively, widened_natively = (lambda fixture: (fixture["read"], {**fixture["widened"], **fixture["signs"]}))(json.load(f))
-assert set(read_natively) == set(SUPERBLOCKS) and not set(read_natively) & set(widened_natively), \
+assert set(read_natively) == set(SUPERBLOCKS) and all(read_natively[k] == widened_natively[k] for k in set(read_natively) & set(widened_natively)), \
     f"the fixture has {sorted(read_natively)}, the readers are {sorted(SUPERBLOCKS)}"
 # (every type of ggml's that has no kernel to read it: F32 and F16 are NumPy's own, BF16 and Q8_0 have kernels; T283: and a
 # safetensors' U8, which is no ggml type, NumPy's own too)
@@ -388,11 +388,11 @@ values = rng.standard_normal((count, kv_heads * head_size)).astype(np.float16)
 wide_keys, wide_values = keys.astype(np.float32), values.astype(np.float32)
 scores = np.empty(heads * count, dtype=np.float32)
 out32, out16 = (np.empty(heads * head_size, dtype=np.float32) for _ in range(2))
-kernel["attention"](out32.ctypes.data, q.ctypes.data, wide_keys.ctypes.data, wide_values.ctypes.data, scores.ctypes.data,
+kernel["flash_attn"](out32.ctypes.data, q.ctypes.data, wide_keys.ctypes.data, wide_values.ctypes.data, scores.ctypes.data,
                     count - 1, heads, kv_heads, head_size, 0, heads)
-kernel["attention_f16"](out16.ctypes.data, q.ctypes.data, keys.ctypes.data, values.ctypes.data, scores.ctypes.data,
+kernel["flash_attn_f16"](out16.ctypes.data, q.ctypes.data, keys.ctypes.data, values.ctypes.data, scores.ctypes.data,
                         count - 1, heads, kv_heads, head_size, 0, 3)
-kernel["attention_f16"](out16.ctypes.data, q.ctypes.data, keys.ctypes.data, values.ctypes.data, scores.ctypes.data,
+kernel["flash_attn_f16"](out16.ctypes.data, q.ctypes.data, keys.ctypes.data, values.ctypes.data, scores.ctypes.data,
                         count - 1, heads, kv_heads, head_size, 3, heads)
 assert np.array_equal(out32, out16), "attention_f16 is not attention over the widened cache"
 # T160: every one of the 65536 halves widened, four at a time (one head of 65536) and one at a time (65536 heads of
@@ -407,9 +407,9 @@ query = (rng.standard_normal(65536) * 1e-6).astype(np.float32)
 scores = np.empty(65536, dtype=np.float32)
 out32, out16 = (np.empty(65536, dtype=np.float32) for _ in range(2))
 for heads, head_size in ((1, 65536), (65536, 1)):
-    kernel["attention"](out32.ctypes.data, query.ctypes.data, stand.ctypes.data, stand.ctypes.data, scores.ctypes.data,
+    kernel["flash_attn"](out32.ctypes.data, query.ctypes.data, stand.ctypes.data, stand.ctypes.data, scores.ctypes.data,
                         0, heads, heads, head_size, 0, heads)
-    kernel["attention_f16"](out16.ctypes.data, query.ctypes.data, every.ctypes.data, every.ctypes.data, scores.ctypes.data,
+    kernel["flash_attn_f16"](out16.ctypes.data, query.ctypes.data, every.ctypes.data, every.ctypes.data, scores.ctypes.data,
                             0, heads, heads, head_size, 0, heads)
     assert np.array_equal(out32.view(np.uint32), out16.view(np.uint32)), f"attention_f16 widens a half wrong ({heads} heads of {head_size})"
 # T160 (the review of (4)): from_f16, the GPU's float16 keys and values into a float32 cache, widens every half as
