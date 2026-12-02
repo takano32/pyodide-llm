@@ -12,3 +12,6 @@ import "./receiver.ts";
 import "./choose.ts";
 import "./composer.ts";
 import "./first.ts";
+
+import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
+mountStatusIndicator(document.getElementById("status"));
