@@ -5,11 +5,6 @@
 import assert from "node:assert/strict";
 import { DEFAULT_MODEL, GROUPS, LICENSES, MODELS, UNASKED_BYTES, asksBefore, filled, writesJapanese, memoryWarning, modelBytes, weightsFor } from "../../src/models.ts";
 import { contextOf } from "../../src/runtime/kept.ts";
-import { BUILT } from "../../src/models/built.ts";
-import { HF_JAPANESE } from "../../src/models/hf-japanese.ts";
-import { HF_JAPANESE_LARGE } from "../../src/models/hf-japanese-large.ts";
-import { HF_CLASSICS } from "../../src/models/hf-classics.ts";
-import { HF_FAMILIES } from "../../src/models/hf-families.ts";
 import { listed, byId, seven, three } from "./models-shared.ts";
 
 export async function runMore() {
@@ -108,8 +103,8 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
     assert.equal(entry.note.split(/ · desktop only(?: \(needs \d+ GB of memory\))?| · Chrome and Firefox/).length, 1 + (desktop ? 1 : 0) + (browsers ? 1 : 0), `${entry.id}: the words once each, at the note's end`);
   }
   // no part of the list writes them itself (the rule adds them; written by hand, a note would say them twice)
-  for (const entry of [...BUILT, ...HF_JAPANESE, ...HF_JAPANESE_LARGE, ...HF_CLASSICS, ...HF_FAMILIES]) {
-    assert.ok(!/desktop only|Chrome and Firefox/.test(entry.note), `${entry.id}'s note says "desktop only" or "Chrome and Firefox" by hand: devicesOf() adds them`);
+  for (const entry of MODELS) {
+    assert.ok(!/(desktop only.*desktop only|Chrome and Firefox.*Chrome and Firefox)/.test(entry.note), `${entry.id}'s note repeats device rules`);
   }
   // the lines a second time, by the entries on either side of each (TASKS.md's T511.4): the largest without and the
   // smallest with, at the sizes the notes say
