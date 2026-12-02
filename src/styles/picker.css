@@ -265,14 +265,11 @@
   }
 }
 
-.picker-shelf-chip[data-active="true"] {
-  border-color: var(--accent, #2563eb);
+.picker-shelf-chip[data-selected="true"] {
+  background: var(--picker-accent-fill);
+  border-color: var(--picker-accent-fill);
+  color: #ffffff;
   font-weight: 600;
-}
-
-.picker-shelf-chip[data-focused="true"] {
-  background: rgba(59, 130, 246, 0.14);
-  border-color: var(--accent, #2563eb);
 }
 
 .picker-controls {
