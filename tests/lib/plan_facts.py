@@ -14,7 +14,6 @@
 # T283: and a BitNet b1.58 (the square of a ReLU in the gate, a norm in front of wo and one in front of w2), with two
 # Llamas that have one of those each.
 import json
-import os
 import sys
 from pathlib import Path
 

@@ -265,6 +265,12 @@ const LATER: Record<string, [string, string][]> = {
     ["built(archive, signal).then((res) => res.arrayBuffer()), archive)]);", "said"],
     ['named(import.meta.url, () => import("../kept.ts"))', "said"],
   ],
+  "src/runtime/worker/native.ts": [
+    ['import("../native-core.ts")', "quiet: optional native TS core; falls back to existing Python/WASM path"],
+  ],
+  "src/runtime/worker/template.ts": [
+    ['import("../jinja.ts")', "quiet: optional native TS Jinja renderer; falls back to existing template path"],
+  ],
   "src/runtime/worker/alone.ts": [
     ['new Worker(new URL("../helper.ts", import.meta.url)', "slower: a software thread that does not start leaves fewer threads"],
     ['new Worker(new URL("../gpu.ts", import.meta.url)', "slower: a GPU worker that does not start leaves the model on the CPU (forward/gpuside.js)"],
