@@ -6,11 +6,15 @@
       "src/**/*.js",
       "public/**/*.js",
       "tests/**/*.ts",
+      "scripts/**/*.ts",
       "!src/runtime/built",
       "!tests/kernels/ternary-*forms.ts",
       "!tests/gpu-check/harness.ts",
       "!tests/tests.d.ts"
     ]
+  },
+  "assist": {
+    "enabled": false
   },
   "formatter": {
     "enabled": false
@@ -18,19 +22,28 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": false,
+      "preset": "none",
       "correctness": {
         "noUnusedImports": "error",
         "noConstAssign": "error",
         "noUnreachable": "error",
-        "useValidTypeof": "error"
+        "useValidTypeof": "error",
+        "noSelfAssign": "error",
+        "noGlobalObjectCalls": "error",
+        "noInvalidConstructorSuper": "error",
+        "useIsNan": "error"
       },
       "suspicious": {
         "noDebugger": "error",
         "noDuplicateCase": "error",
+        "noDuplicateElseIf": "error",
         "noDuplicateObjectKeys": "error",
         "noDuplicateParameters": "error",
-        "noUnsafeNegation": "error"
+        "noUnsafeNegation": "error",
+        "noCompareNegZero": "error",
+        "noRedeclare": "error",
+        "noWith": "error",
+        "noVar": "error"
       },
       "style": {
         "useImportType": "error"

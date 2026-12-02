@@ -11,11 +11,11 @@ import { differences, shape } from "./same-syntax.ts";
 
 const JS = `/*! a licence */
 // a line of words
-import { b } from "../b.js";
+import { b } from "./b.js";
 /** what f is */
 export function f(ms, ids) {
   const line = \`\${ms} ms\\n\`;
-  return { ms, ids, line, small: 1e-3, name: "f", file: "model.js", more: (ms + 1) * 2, later: () => import("../c.js"), url: new URL("../w.js", import.meta.url) };
+  return { ms, ids, line, small: 1e-3, name: "f", file: "model.js", more: (ms + 1) * 2, later: () => import("./c.js"), url: new URL("./w.js", import.meta.url) };
 }
 `;
 const said = (was: string, now: string, wasName = "a.js", nowName = "a.js") => differences(shape(was, wasName), shape(now, nowName));
@@ -25,8 +25,8 @@ const swap = (find: string, replace: string) => { assert.ok(JS.includes(find), f
 
 // ---- the same code
 same(JS, "a text against itself");
-same(swap('import { b } from "../b.js";', 'import type { T } from "../t.ts";\nimport { b } from "../b.ts";').replace("export function f(ms, ids) {", "export function f(ms: number, ids: T[]): object {")
-  .replace('import("../c.js")', 'import("./c.ts")').replace('"./w.js"', '"./w.ts"'), "types added and the specifiers renamed .ts", "a.ts");
+same(swap('import { b } from "./b.js";', 'import type { T } from "./t.ts";\nimport { b } from "./b.ts";').replace("export function f(ms, ids) {", "export function f(ms: number, ids: T[]): object {")
+  .replace('import("./c.js")', 'import("./c.ts")').replace('"./w.js"', '"./w.ts"'), "types added and the specifiers renamed .ts", "a.ts");
 same(swap("(ms + 1) * 2", "((ms + 1)) * (2)"), "parentheses that change nothing");
 same(swap("// a line of words\n", "\n\n/* other words */\n"), "the comments a bundler drops, and where the lines are");
 same(swap("// a line of words\n", "//* other words\n"), "a line's comment, whatever it starts with");
@@ -38,8 +38,8 @@ differs(swap("1e-3", ".001"), ["statement 2 differs (line 5)"], "a number writte
 differs(swap('name: "f"', "name: 'f'"), ["statement 2 differs (line 5)"], "a string's quotes");
 differs(swap("ms\\n`", "ms\\u000a`"), ["statement 2 differs (line 5)"], "a template's text as it is written (the same text when it is read)");
 differs(swap("(ms + 1) * 2", "ms + 1 * 2"), ["statement 2 differs (line 5)"], "parentheses that change the tree");
-differs(swap('import { b } from "../b.js";', 'import { b } from "../d.js";'), ["statement 1 differs (line 3)"], "another file imported");
-differs(swap('import { b } from "../b.js";', 'import { b } from "b.ts";'), ["statement 1 differs (line 3)"], "a specifier that is no relative one is not evened out");
+differs(swap('import { b } from "./b.js";', 'import { b } from "./d.js";'), ["statement 1 differs (line 3)"], "another file imported");
+differs(swap('import { b } from "./b.js";', 'import { b } from "b.ts";'), ["statement 1 differs (line 3)"], "a specifier that is no relative one is not evened out");
 differs(swap('"model.js"', '"model.ts"'), ["statement 2 differs (line 5)"], "a string that ends .js and names no neighbour is a string");
 differs(`${JS}f();\n`, ["2 statements were, 3 are"], "a statement more");
 differs(swap("/*! a licence */", "/*! a license */"), ["its /*! */ and /** */ comments differ (2 were, 2 are)"], "a licence's text");
