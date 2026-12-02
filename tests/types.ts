@@ -45,7 +45,7 @@ export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig
 export const ANY_MOST = 0;
 // T753: ratchets for non-null assertions (!) and type casts (as T) in src/
 export const SURE_MOST = 321;
-export const CAST_MOST = 215;
+export const CAST_MOST = 213;
 
 // what a worker (and the page's main thread, for the two modules it runs too: kept.ts, updated.ts) has without
 // declaring it, as far as the runtime's files use it

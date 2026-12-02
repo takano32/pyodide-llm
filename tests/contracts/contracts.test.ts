@@ -29,6 +29,7 @@ const CONTRACT_SCRIPTS = [
   "scripts/validate_wgsl.ts",
   "scripts/build_wgsl.ts",
   "tests/contracts/ssot-check.ts",
+  "tests/contracts/workspaces-check.ts",
   "tests/contracts/markdown-enhance-check.ts",
   "tests/contracts/markdown-check.ts",
   "tests/contracts/catalog-check.ts",
