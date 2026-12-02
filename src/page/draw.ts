@@ -9,6 +9,7 @@ import { generating } from "./answer.ts";
 import { thoughtLine, thoughtOf } from "./thought.ts";
 import { markdownBroke } from "./markdown.ts";
 import type { Markdown } from "./markdown.ts";
+import { enhanceRenderedMarkdown, hasFencedCode, hasMath } from "./markdown-enhance.ts";
 import { fixSeed } from "./settings.ts";
 import { readyStatus } from "./lines.ts";
 import type { BenchRow } from "../runtime/contracts/messages.ts";
@@ -56,6 +57,7 @@ function plainly(element: Element, text: string) {
 }
 // T520: the folds of thoughts that have closed, and those a reader opened or closed: the page leaves those as they are
 const folded = new WeakSet<Element>(), touched = new WeakSet<Element>();
+const enhanced = new WeakMap<Element, string>();
 /** An answer in a format: T520, its thought (if any) in a fold above it, open while the model thinks and closed once
  * it answers (unless the reader opened or closed it), and the answer itself, as Markdown where the libraries came. */
 function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: Markdown) {
@@ -98,6 +100,9 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
   if (!drawn) {
     said.classList.remove("markdown");
     plainly(said, answer);
+  } else if ((hasMath(answer) || hasFencedCode(answer)) && enhanced.get(said) !== answer) {
+    enhanced.set(said, answer);
+    void enhanceRenderedMarkdown(said, answer).catch(() => {});
   }
 }
 /** T520: the line of an answer's fold, at its end: how long the thought was, by the engine's count. */
