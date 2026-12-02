@@ -167,12 +167,12 @@ const made = build(tree.python(), path.join(work, "tree"));
     beside.push(path.relative(root, built));
   }
   // and they are built wherever the site is: when a build or the development server starts, and again as a .py changes
-  // under that server (T433: astro.config.mjs's plugin; a site without them says "Could not fetch engine.zip: 404" and
+  // under that server (T433: vite.config.ts's plugin; a site without them says "Could not fetch engine.zip: 404" and
   // nothing in Node would have said so)
-  const { default: config } = await import(pathToFileURL(path.join(root, "astro.config.mjs")).href);
-  const plugin = config.vite?.plugins?.flat().find((one: { name?: string }) => one?.name === "python-archives");
+  const { default: config } = await import(pathToFileURL(path.join(root, "vite.config.ts")).href);
+  const plugin = config.plugins?.flat().find((one: { name?: string }) => one?.name === "python-archives");
   assert.ok(plugin && typeof plugin.buildStart === "function" && typeof plugin.configureServer === "function",
-    "astro.config.mjs has no plugin that makes the archives when a build or the development server starts");
+    "vite.config.ts has no plugin that makes the archives when a build or the development server starts");
   // the build's own scripts find the sources where they are: run with no arguments from another folder, each gets past
   // its imports to its missing argument (tests/unit/test_convert_hf.py imports the converter itself, by pytest's path)
   for (const script of ["scripts/convert_hf.py", "scripts/quantize.py"]) {

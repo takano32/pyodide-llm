@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev --host 0.0.0.0 --port 8080",
-    "build": "astro build",
-    "preview": "astro preview --host 0.0.0.0 --port 8080",
+    "dev": "vite --host 0.0.0.0 --port 8080",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
     "types": "node tests/types.ts",
     "lint": "biome lint && ruff check src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
@@ -14,8 +14,13 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
-    "astro": "latest",
-    "valibot": "latest"
+    "valibot": "latest",
+    "preact": "latest",
+    "@preact/signals": "latest",
+    "marked": "latest",
+    "dompurify": "latest",
+    "katex": "latest",
+    "shiki": "latest"
   },
   "engines": {
     "node": ">=26"
@@ -31,6 +36,10 @@
     "pyodide": "latest",
     "selenium-webdriver": "latest",
     "typescript": "latest",
-    "vitest": "latest"
+    "vitest": "latest",
+    "vite": "latest",
+    "@preact/preset-vite": "latest",
+    "@types/dompurify": "latest",
+    "@types/katex": "latest"
   }
 }

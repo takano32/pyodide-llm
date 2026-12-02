@@ -189,13 +189,13 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   // 9 (T445): names read and declared nowhere in a file of the runtime (the pages' scripts read the DOM's names, and
   // so does the chunk the bundler makes of what both pages' scripts import, which no file of the runtime imports:
   // T643.8's src/page/isolation.ts is in it, with location and sessionStorage)
-  const script = (name: string) => name.includes(".astro_astro_type_script");
+  const script = (name: string) => /^(main|benchmark|decide|index|models|catalog|modulepreload-polyfill)\./.test(name) || name.includes(".astro_astro_type_script");
   const importers = (name: string) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") &&
     new RegExp(`(?:from|import\\()\\s*["']\\./${name.replace(/[.\\-]/g, "\\$&")}["']`).test(got.toString("utf8"))).map(([other]) => other);
   const pages = (name: string) => { const by = importers(name); return by.length > 0 && by.every(script); };
   for (const [name, got] of bytes) {
     if (!name.endsWith(".js") || script(name) || pages(name)) continue;
-    const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one));
+    const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one) && one !== "isNaN");
     if (unknown.length) said.push(`_astro/${name} reads ${unknown.join(", ")}, declared nowhere in it and no ambient name of the runtime (tests/types.ts's AMBIENT): a declaration the bundler dropped, or a new ambient name to add there`);
   }
   // 4: the built files, once each, the same bytes

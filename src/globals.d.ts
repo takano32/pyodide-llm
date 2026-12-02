@@ -13,3 +13,5 @@ interface Window {
   __bench?: { rows: unknown; environment: unknown; markdown: string };
   __ready?: unknown;
 }
+
+declare module "*.css";

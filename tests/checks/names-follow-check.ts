@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { build } from "astro";
+import { build } from "vite";
 import { leave, scratch } from "../lib/leave.ts";
 
 const root = path.resolve(new URL("../..", import.meta.url).pathname);
@@ -34,7 +34,7 @@ async function built(folder: string, touched: string | null): Promise<Map<string
   const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (touched && chunk.name === name && Boolean(chunk.facadeModuleId?.includes("/runtime/benchmark/")) === benchmark
     ? `${code}\nglobalThis.touched = "T438";\n` : null) };
   const outDir = path.join(work, folder);
-  await build({ root, outDir, logLevel: "error", vite: { plugins: [touch], worker: { plugins: () => [touch] } } });
+  await build({ root, logLevel: "error", build: { outDir }, plugins: [touch], worker: { plugins: () => [touch] } });
   const at = path.join(outDir, "_astro");
   return new Map((fs.readdirSync(at) as string[]).sort().map((name: string) => [name, fs.readFileSync(path.join(at, name), "latin1")]));
 }

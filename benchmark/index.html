@@ -1,16 +1,3 @@
----
-// /benchmark/ (T134): everything this site can measure about a device, in one run and one report. It took the place
-// of ?bench=1 alone, /gpu-test/ (T94) and /opfs-test/ (T137), which a visitor had to open one by one and report one
-// by one. Every section runs in a worker of its own, which the page ends before the next section starts: a phone
-// never holds the model, the GPU's buffers and a large file at once (T96: Chromium refused a page its third memory).
-import { MODELS } from "../models.ts";
-// the models of the site itself: the model section loads one of them, and the line section fetches its first part
-const SITE_MODELS = MODELS.filter((entry) => !entry.hf && entry.checkpoint);
-// T176: the model the benchmark takes unless one is chosen: llm-jp-3 150M, heavy enough that a device's numbers mean
-// something (the owner, 2026-09-27: tiny-lm is too light); ?model= still picks another
-const BENCH_MODEL = "llm-jp-3-150m";
-import "../styles/benchmark.css";
----
 <!doctype html>
 <html lang="en">
   <head>
@@ -31,7 +18,7 @@ import "../styles/benchmark.css";
       <div class="controls">
         <button id="run-all" type="button" class="primary">Run all</button>
         <label>model <select id="model">
-          {SITE_MODELS.map((entry) => <option value={entry.id} selected={entry.id === BENCH_MODEL}>{entry.name}</option>)}
+          <!-- __BENCH_MODELS__ -->
         </select></label>
         <label>storage <select id="size">
           <option value="64">64 MB</option>
@@ -109,21 +96,4 @@ import "../styles/benchmark.css";
 </html>
 
 
-<script>
-  // T353: the script is the modules of src/benchmark/, read here in the order their statements ran as one script: dom.ts
-  // (the elements, the URL, the sections' names), isolation.ts (the service worker and its one reload: what follows
-  // waits for it), running.ts (the run that is going on and what its sections found: T378.5, T643.14), section.ts
-  // (what a section runs on: its elements, its progress, its worker), a module a section or two (cpu.ts, model.ts,
-  // gpu.ts, storage.ts, memory.ts), report.ts and run.ts (the Run buttons, the run, ?run=).
-  import "../benchmark/dom.ts";
-  import "../benchmark/isolation.ts";
-  import "../benchmark/running.ts";
-  import "../benchmark/section.ts";
-  import "../benchmark/cpu.ts";
-  import "../benchmark/model.ts";
-  import "../benchmark/gpu.ts";
-  import "../benchmark/storage.ts";
-  import "../benchmark/memory.ts";
-  import "../benchmark/report.ts";
-  import "../benchmark/run.ts";
-</script>
+<script type="module" src="/src/benchmark/main.ts"></script>

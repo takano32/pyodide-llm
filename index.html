@@ -1,15 +1,3 @@
----
-// One chat-like screen. Pyodide runs in src/runtime/worker.ts; this page only draws what the worker reports.
-import { LICENSE_TEXTS, sources } from "../models.ts";
-import { TOKENIZERS } from "../page/folder.ts";
-// T416: built from folder.ts's TOKENIZERS (which reads Python's list) so adding a tokenizer updates the tooltip too
-const openTitle = `Open a model from this device: a llama2.c checkpoint and its tokenizer.bin, or the files of a Hugging Face model (.safetensors, config.json, and ${TOKENIZERS.slice(0, -1).join(", ")} or ${TOKENIZERS[TOKENIZERS.length - 1]}), or one .gguf file, and optionally settings as .json. Nothing is uploaded.`;
-// the licenses of the models, one line per source, written at build time from src/models.ts (T87)
-const LOCAL_LICENSE = { "sbintuitions/tiny-lm": "models/tiny-lm.LICENSE.txt", "mozilla/translations": "models/translations/LICENSE.txt" };
-// T648.4: a source that is not a repository of Hugging Face, by where it is
-const ELSEWHERE = { "mozilla/translations": "https://github.com/mozilla/translations" };
-import "../styles/chat.css";
----
 <!doctype html>
 <html lang="ja">
   <head>
@@ -39,7 +27,7 @@ import "../styles/chat.css";
       <div class="models">
         <select id="model" aria-label="Model"></select>
         <!-- a model of the visitor's own disk: read where it is, nothing is uploaded -->
-        <label class="open" title={openTitle}>
+        <label class="open" title="__OPEN_TITLE__">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.6L12 6h7a2 2 0 0 1 2 2v1H3zm0 5h18v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor" /></svg>
           <input id="files" type="file" multiple hidden aria-label="Open a model from this device" />
         </label>
@@ -81,13 +69,7 @@ import "../styles/chat.css";
           </ul>
           <p>The models and their licenses. The models of the last group are fetched from Hugging Face when you choose one, and converted to int8 in this browser.</p>
           <ul class="sources">
-            {sources().map(({ repo, license, notice, names }) => (
-              <li>
-                <a href={ELSEWHERE[repo] ?? `https://huggingface.co/${repo}`}>{repo}</a>{" "}
-                (<a href={LOCAL_LICENSE[repo] ?? LICENSE_TEXTS[repo] ?? ELSEWHERE[repo] ?? `https://huggingface.co/${repo}`}>{license}</a>): {names.join(", ")}
-                {notice && <>. {notice}</>}
-              </li>
-            ))}
+            <!-- __SOURCES__ -->
           </ul>
           <!-- T278: the notice the Llama 3.1 and 3.2 licenses ask of what makes their models available (their 1.b.i) -->
           <p>Built with Llama</p>
@@ -182,7 +164,7 @@ import "../styles/chat.css";
           <label>Context
             <textarea id="context" rows="2" autocomplete="off" placeholder="What the text is about, e.g. a camera's manual (not kept)"></textarea></label>
           <label>Glossary
-            <textarea id="glossary" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder={"One term a line: term = its translation\ne.g. PLaMo = プラモ (kept in this browser)"}></textarea></label>
+            <textarea id="glossary" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="One term a line: term = its translation&#10;e.g. PLaMo = プラモ (kept in this browser)"></textarea></label>
           <p id="glossary-unread" class="hint" hidden></p>
         </details>
       </div>
@@ -211,21 +193,4 @@ import "../styles/chat.css";
 </html>
 
 
-<script>
-  // The page's script is the modules of src/page/, in the order they are named here. Each runs as it is imported:
-  // the ones down to isolation.ts at once; receiver.ts waits for the service worker (and for the one reload of a
-  // first visit) and then starts the worker, and what follows it starts after that. Last, the first load (first.ts)
-  import "../page/dom.ts";
-  import "../page/address.ts";
-  import "../page/remembered.ts";
-  import "../page/opening.ts";
-  import "../page/model.ts";
-  import "../page/list.ts";
-  import "../page/settings.ts";
-  import "../page/draw.ts";
-  import "../page/isolation.ts";
-  import "../page/receiver.ts";
-  import "../page/choose.ts";
-  import "../page/composer.ts";
-  import "../page/first.ts";
-</script>
+<script type="module" src="/src/page/main.ts"></script>

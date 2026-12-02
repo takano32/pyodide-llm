@@ -301,7 +301,7 @@ const walk = (folder: string) => {
     if (entry.isDirectory()) { if (entry.name !== "built") walk(`${folder}${entry.name}/`); } else if (/\.(js|ts|astro)$/.test(entry.name)) sources.push(`${folder}${entry.name}`);
   }
 };
-["src/runtime/", "src/page/", "src/benchmark/", "src/pages/"].forEach(walk);
+["src/runtime/", "src/page/", "src/benchmark/"].forEach(walk);
 const code = (name: string) => fs.readFileSync(new URL(name, root), "utf8").split("\n").filter((line: string) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
 // a fetch of a built file, a module asked for by a name of this site, a worker; with what is wrapped around each
 const later = /(?:named\(import\.meta\.url, \(\) => )?import\("\.[^"]*"\)\)?(?:\.catch\(\(\) => \{\}\))?|new Worker\(new URL\("[^"]*", import\.meta\.url\)|\bbuilt\((?:"[^"]*"|\w+(?:, \w+)?)\)[^\n]*/g;
