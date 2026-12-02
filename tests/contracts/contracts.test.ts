@@ -36,6 +36,9 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/markdown-enhance-check.ts",
   "tests/contracts/markdown-check.ts",
   "tests/contracts/catalog-check.ts",
+  "tests/contracts/cancel-load-check.ts",
+  "tests/contracts/picker-meta-check.ts",
+  "tests/contracts/picker-ui-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {

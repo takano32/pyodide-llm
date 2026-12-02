@@ -1,0 +1,93 @@
+// tests/contracts/picker-ui-check.ts (T800.5): verifies model picker completeness (100% of MODELS),
+// ?model= / FORMER_IDS resolution, OPFS shelf priority, recent/pinned persistence helpers, and
+// native <select id="model"> + mobile CSS compatibility.
+//
+//   node tests/contracts/picker-ui-check.ts
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import { FORMER_IDS, MODELS, entryOf } from "../../src/models.ts";
+import {
+  PICKER_MODELS,
+  filterAndSortModels,
+  groupByFamily,
+} from "../../src/models/picker-meta.ts";
+import {
+  MAX_RECENT_MODELS,
+  type StorageLike,
+  loadPinnedModels,
+  loadRecentModels,
+  recordRecentModel,
+  togglePinnedModel,
+} from "../../src/page/picker-state.ts";
+
+// 1. 100% of MODELS selectable through family grouping and unfiltered picker list
+const allUnfiltered = filterAndSortModels(PICKER_MODELS, { worksOnly: false });
+assert.equal(allUnfiltered.length, MODELS.length, "unfiltered picker must expose 100% of MODELS");
+const familySelectable = new Set(groupByFamily(allUnfiltered).flatMap((f) => f.models.map((m) => m.id)));
+for (const m of MODELS) {
+  assert.ok(familySelectable.has(m.id), `model ${m.id} must be reachable via family cards`);
+}
+
+// 2. ?model= and FORMER_IDS resolve to models present in PICKER_MODELS
+const pickerIds = new Set(PICKER_MODELS.map((m) => m.id));
+for (const [oldId, currentId] of Object.entries(FORMER_IDS)) {
+  const resolved = entryOf(oldId);
+  assert.ok(resolved, `FORMER_IDS entry ${oldId} must resolve via entryOf`);
+  assert.equal(resolved.id, currentId, `FORMER_IDS ${oldId} must map to ${currentId}`);
+  assert.ok(pickerIds.has(resolved.id), `resolved model ${resolved.id} must exist in PICKER_MODELS`);
+}
+
+// 3. OPFS kept shelf priority and keptOnly filter
+const keptIds = new Set(["tiny-lm", "stories260K"]);
+const keptOnlyList = filterAndSortModels(PICKER_MODELS, { worksOnly: false, keptOnly: true, keptIds });
+assert.deepEqual(
+  new Set(keptOnlyList.map((m) => m.id)),
+  keptIds,
+  "keptOnly must return exact OPFS kept models",
+);
+const recommendedOrder = filterAndSortModels(PICKER_MODELS, { worksOnly: false, keptIds, sort: "recommended" });
+assert.ok(
+  keptIds.has(recommendedOrder[0]?.id ?? "") && keptIds.has(recommendedOrder[1]?.id ?? ""),
+  "OPFS kept models must sort to top in recommended order",
+);
+
+// 4. Recent and pinned persistence helpers (dedup, LIFO, cap, ignore synthetic IDs)
+const mem = new Map<string, string>();
+const store: StorageLike = {
+  getItem: (key) => mem.get(key) ?? null,
+  setItem: (key, value) => {
+    mem.set(key, value);
+  },
+};
+
+assert.deepEqual(loadRecentModels(store), []);
+recordRecentModel("tiny-lm", store);
+recordRecentModel("stories260K", store);
+recordRecentModel("local", store);
+recordRecentModel("__other__", store);
+recordRecentModel("tiny-lm", store);
+assert.deepEqual(loadRecentModels(store), ["tiny-lm", "stories260K"]);
+
+for (let i = 0; i < MAX_RECENT_MODELS + 3; i++) {
+  recordRecentModel(`model-${i}`, store);
+}
+assert.equal(loadRecentModels(store).length, MAX_RECENT_MODELS, "recent list must be capped");
+
+assert.deepEqual(loadPinnedModels(store), []);
+togglePinnedModel("tiny-lm", store);
+assert.deepEqual(loadPinnedModels(store), ["tiny-lm"]);
+togglePinnedModel("tiny-lm", store);
+assert.deepEqual(loadPinnedModels(store), []);
+
+// 5. DOM & responsive CSS compatibility: native <select id="model"> preserved + mobile breakpoint present
+const indexHtml = fs.readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
+assert.match(indexHtml, /<select id="model"/, "index.html must keep <select id=\"model\"> for ?model= and E2E");
+
+const pickerCss = fs.readFileSync(fileURLToPath(new URL("../../src/styles/picker.css", import.meta.url)), "utf8");
+assert.match(pickerCss, /\.picker-native-select\b/, "picker.css must style .picker-native-select");
+assert.match(pickerCss, /@media\s*\(max-width:\s*720px\)/, "picker.css must include mobile breakpoint");
+
+console.log(
+  `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,
+);
