@@ -156,7 +156,8 @@ function heardDone(data: Done) {
   meta(answer!, summary, breakdown, seed);
 }
 function heardError(data: Failed) {
-  if (undrawn) drawNow();  // (T554: what the answer wrote before it failed)
+  if (answer && !written) answer.remove();  // drop empty "..." placeholder bubble when generation fails before first token
+  else if (undrawn) drawNow();  // (T554: what the answer wrote before it failed)
   aloneOnReady = undefined;  // (T156: the load on the CPU did not come to ready)
   // the console keeps where it happened, for a failed run's record (T82's artifacts, T96)
   // (T156's review: the worker's word that it loads a model on the GPU alone again on the CPU is no error of its own,
@@ -166,7 +167,8 @@ function heardError(data: Failed) {
   // (a round that failed ends the benchmark; T156: a model the worker loads again on the CPU is not ready)
   if (data.reloading) loadingAwake.start();
   else loadingAwake.stop();
-  failed(Boolean(data.reloading));
+  const notReady = data.message === "The model is not ready.";
+  failed(Boolean(data.reloading || notReady));
   if (!data.reloading) showKept();
   // Pyodide that never finishes loading under the service worker (iOS Safari, 2026-09-25: its NumPy step): once,
   // the page goes on without the worker, which is the one-core version the site runs on anyway (policy 6)
@@ -178,7 +180,7 @@ function heardError(data: Failed) {
     return "away";
   }
   message("model error", data.memory ? memoryFailure(model, data.heap, data.message) : data.message);
-  statusText.textContent = data.reloading ? `${model.name}: loading again on the CPU...` : ready ? `${model.name}` : `Could not load ${model.name}`;
+  statusText.textContent = data.reloading ? `${model.name}: loading again on the CPU...` : notReady ? `${model.name} is not loaded — reload the model` : ready ? `${model.name}` : `Could not load ${model.name}`;
 }
 
 const HEARD: Hearing = {
@@ -248,7 +250,7 @@ cancelLoad.onclick = () => {
   cancelLoad.hidden = true;
   if ("disabled" in cancelLoad) cancelLoad.disabled = true;
   progress.hidden = true;
-  failed(false);
+  failed(true);
   select.disabled = files.disabled = false;
   run.disabled = !takesPrompts();
   statusText.textContent = "Cancelling...";

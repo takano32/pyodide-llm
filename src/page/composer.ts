@@ -1,8 +1,8 @@
 // src/page/composer.ts (T355): the text field and the round button: what is sent to the worker, and the stop.
 import { filled } from "../models.ts";
 import { $, files, fit, prompt, run, select } from "./dom.ts";
-import { fromTemplate, longest, model } from "./model.ts";
-import { answerBegan, generating } from "./answer.ts";
+import { fromTemplate, longest, model, takesPrompts } from "./model.ts";
+import { answer, answerBegan, generating, idle } from "./answer.ts";
 import { settings } from "./settings.ts";
 import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
@@ -36,7 +36,7 @@ run.onclick = (event) => {
 $("composer").onsubmit = async (event) => {
   event.preventDefault();
   // Ctrl + Enter asks for this even while the button is disabled or a run is going on
-  if (run.disabled || generating) {
+  if (run.disabled || generating || !takesPrompts()) {
     return;
   }
   select.disabled = files.disabled = true;
@@ -55,5 +55,13 @@ $("composer").onsubmit = async (event) => {
   if (!how) return;  // (T468.3: one is being written: the guard above keeps from here)
   showRun();
   const image = await imageAsked(model);
+  if (!takesPrompts()) {
+    answer?.remove();
+    idle();
+    showRun();
+    run.disabled = true;
+    select.disabled = files.disabled = false;
+    return;
+  }
   worker.postMessage({ type: "generate", prompt: sent, echo: !template && !translate, ...how, ...(translate && { translate }), ...(image && { image }) });
 };
