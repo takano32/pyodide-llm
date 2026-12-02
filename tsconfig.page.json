@@ -1,5 +1,19 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
-  "include": ["src/page/**/*.ts", "src/benchmark/**/*.ts", "src/globals.d.ts"]
+  "compilerOptions": {
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "include": [
+    "src/page/**/*.ts",
+    "src/page/**/*.tsx",
+    "src/benchmark/**/*.ts",
+    "src/benchmark/**/*.tsx",
+    "src/globals.d.ts"
+  ]
 }

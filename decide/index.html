@@ -6,35 +6,14 @@
     <meta name="color-scheme" content="light dark" />
     <title>Pyodide LLM · Decision Probabilities</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🦙%3C/text%3E%3C/svg%3E" />
-      <link rel="stylesheet" href="/src/styles/decide.css" />
+    <link rel="stylesheet" href="/src/styles/decide.css" />
   </head>
   <body>
     <header>
       <h1><a href="../">Pyodide LLM</a> · Decision Probabilities</h1>
       <nav><a href="../">Chat</a> · <a href="../benchmark/">Benchmark</a></nav>
     </header>
-    <main>
-      <p class="intro">Evaluate typed decision questions (<code>noul</code>, <code>choice</code>, <code>score</code>) against a state in one forward pass using Clef-Flash (MLX 4-bit) or NeoHorse-Jev-4B.</p>
-      <form id="decide-form">
-        <label>Model
-          <select id="decide-model">
-            <option value="clef-flash-4bit">Cloudflare Clef-Flash (MLX 4-bit, Qwen3.5 9B + JointHead)</option>
-            <option value="neohorse-jev-4b">TokenRhythm NeoHorse-Jev-4B (Qwen3.5 4B + PointerHead)</option>
-          </select>
-        </label>
-        <label>State (plain text or JSON)
-          <textarea id="state-input" rows="5" placeholder='{"ticket": "Customer asks for a refund after 14 days", "tier": "pro"}'></textarea>
-        </label>
-        <label>Questions (JSON array of {"name", "type", "prompt", "options"})
-          <textarea id="questions-input" rows="6">[{"name": "action", "type": "choice", "prompt": "Next action?", "options": ["Approve refund", "Request details", "Escalate"]}]</textarea>
-        </label>
-        <div class="actions"><button id="evaluate" type="submit">Preview schema &amp; probabilities</button><a id="open-model" href="../?hf=mlx-community/clef-flash-4bit">Open model in Chat →</a></div>
-      </form>
-      <section id="results" hidden>
-        <h2>Probabilities</h2>
-        <div id="bars"></div>
-      </section>
-    </main>
-    <script type="module" src="/src/page/decide.ts"></script>
+    <main id="decide-root"></main>
+    <script type="module" src="/src/page/decide.tsx"></script>
   </body>
 </html>

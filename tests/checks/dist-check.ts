@@ -192,7 +192,16 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   const script = (name: string) => /^(main|benchmark|decide|index|models|catalog|modulepreload-polyfill)\./.test(name) || name.includes(".astro_astro_type_script");
   const importers = (name: string) => [...bytes].filter(([other, got]) => other !== name && other.endsWith(".js") &&
     new RegExp(`(?:from|import\\()\\s*["']\\./${name.replace(/[.\\-]/g, "\\$&")}["']`).test(got.toString("utf8"))).map(([other]) => other);
-  const pages = (name: string) => { const by = importers(name); return by.length > 0 && by.every(script); };
+  const pageSet = new Set<string>([...bytes.keys()].filter((n) => n.endsWith(".js") && script(n)));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name] of bytes) {
+      if (!name.endsWith(".js") || pageSet.has(name)) continue;
+      const by = importers(name);
+      if (by.length > 0 && by.every((other) => pageSet.has(other))) { pageSet.add(name); grew = true; }
+    }
+  }
+  const pages = (name: string) => pageSet.has(name);
   for (const [name, got] of bytes) {
     if (!name.endsWith(".js") || script(name) || pages(name)) continue;
     const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one) && one !== "isNaN");
