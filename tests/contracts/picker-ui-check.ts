@@ -87,6 +87,7 @@ assert.match(indexHtml, /<select id="model"/, "index.html must keep <select id=\
 const pickerCss = fs.readFileSync(fileURLToPath(new URL("../../src/styles/picker.css", import.meta.url)), "utf8");
 assert.match(pickerCss, /\.picker-native-select\b/, "picker.css must style .picker-native-select");
 assert.match(pickerCss, /@media\s*\(max-width:\s*720px\)/, "picker.css must include mobile breakpoint");
+assert.match(pickerCss, /\.picker-family\s*\{[^}]*flex-shrink:\s*0;/, "picker.css must prevent .picker-family from collapsing in flex column");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,
