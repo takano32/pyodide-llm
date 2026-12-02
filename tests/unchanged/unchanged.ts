@@ -29,11 +29,11 @@
 //   exports  (review) the names a window keeps: every export of forward.js, jobs.js, kept.js, gpu.js and src/bench.ts (a function by its
 //            arity, a constant as JSON), and every public name of llama2_convert and llm with its signature, a class's methods too
 //            (tests/unchanged/unchanged_exports.py): the tests reach only the names they use, a facade that forgets one breaks the page
-//   page     (T355 review) the model page's script (src/pages/index.astro's <script> and src/page/*.ts): what it is made of, counted: every
+//   page     (T355 review) the model page's script (src/page/main.ts and src/page/*.ts): what it is made of, counted: every
 //            string, number and regular expression, every operator, every `.name` and object key, every kind of statement and
 //            expression. A moved statement counts the same wherever it is; a branch dropped, a key spelled otherwise, a limit
 //            changed or `===` turned to `!==` is a count that differs. (No test outside CI's browsers runs the page's script.)
-//            (T353) and the same of /benchmark/'s script (src/pages/benchmark.astro's <script> and src/benchmark/*.ts)
+//            (T353) and the same of /benchmark/'s script (src/benchmark/main.ts and src/benchmark/*.ts)
 //   bench    (T353 review) every call tests/bench/bench.ts makes to src/bench.ts, written down (tests/unchanged/unchanged-bench.ts), in both trees:
 //            the arguments and the Markdown or numbers that come back. The tables' words, cells and warnings, read by nothing else
 //   gpuworker (T353 review) the statements of /benchmark/'s GPU worker (src/runtime/benchmark/gpu.js and src/runtime/benchmark/gpu/*.js), and (T352)
@@ -240,16 +240,23 @@ async function exports(other: string) {
   return said("exports, the Python windows", differences(python_(other), python_(root))) && ok;
 }
 
-// the parts of a page's script, counted (T355): the script of index.astro and every .ts of src/page/ of a tree (T353: and
-// of benchmark.astro and src/benchmark/)
+// the parts of a page's script, counted (T355): src/page/main.ts and every .ts of src/page/ of a tree (T353: and
+// src/benchmark/main.ts and src/benchmark/; falls back to legacy src/pages/*.astro <script> in older trees)
 function pageShape(tree: string, astro = "index.astro", modules = "page") {
   const sources = [];
-  const page = path.join(tree, "src/pages", astro);
-  const match = /<script>\n([\s\S]*?)<\/script>/.exec(fs.readFileSync(page, "utf8"));
-  if (!match) throw new Error(`no <script> in ${page}`);
-  sources.push(match[1]);
+  const legacyPage = path.join(tree, "src/pages", astro);
+  if (fs.existsSync(legacyPage)) {
+    const match = /<script>\n([\s\S]*?)<\/script>/.exec(fs.readFileSync(legacyPage, "utf8"));
+    if (!match) throw new Error(`no <script> in ${legacyPage}`);
+    sources.push(match[1]);
+  }
   const folder = path.join(tree, "src", modules);
-  if (fs.existsSync(folder)) for (const file of fs.readdirSync(folder).sort()) sources.push(fs.readFileSync(path.join(folder, file), "utf8"));
+  if (fs.existsSync(folder)) {
+    for (const file of fs.readdirSync(folder).sort()) {
+      const full = path.join(folder, file);
+      if (fs.statSync(full).isFile() && /\.tsx?$/.test(file)) sources.push(fs.readFileSync(full, "utf8"));
+    }
+  }
   const found: Record<string, number> = {};
   const add = (key: string) => { found[key] = (found[key] ?? 0) + 1; };
   // (what the division itself changes: imports and exports, the shape of declarations, comments, `undefined` for `let x;`.
@@ -421,7 +428,7 @@ function gpusteps(other: string) {
 function sizes() {
   // (public and src: wherever a tree keeps the runtime and the Python, it is under one of them)
   const files = git("ls-files", "public", "src", "kernels", "tests", "*.py", "*.mjs").toString().trim().split("\n")
-    .filter((file: string) => /\.(js|mjs|py|ts|astro)$/.test(file) && !file.startsWith("tests/fixtures/") && fs.existsSync(path.join(root, file)));
+    .filter((file: string) => /\.(js|mjs|py|ts|tsx|html)$/.test(file) && !file.startsWith("tests/fixtures/") && fs.existsSync(path.join(root, file)));
   const large = files.map((file: string) => { const body = fs.readFileSync(path.join(root, file), "utf8"); return { file, bytes: Buffer.byteLength(body), lines: body.split("\n").length }; })
     .filter(({ bytes, lines }: { bytes: number; lines: number }) => bytes > LIMIT_BYTES || lines > LIMIT_LINES).sort((a: { bytes: number }, b: { bytes: number }) => b.bytes - a.bytes);
   console.log(`unchanged: sizes: ${large.length} of ${files.length} files are past ${LIMIT_BYTES / 1024} KB or ${LIMIT_LINES} lines` +

@@ -197,7 +197,7 @@ export async function run_folder() {
 console.log(`page-parts-check: folder.ts by itself: the models of a folder, of llama2.c's form and of Hugging Face's`);
 {
   // T643.7: fields.ts, the generation settings' tables: what a link sets of them (each setting the worker is sent:
-  // tsc holds LIMITS to Sampled's keys), and the sheet's fields, which index.astro's markup must have
+  // tsc holds LIMITS to Sampled's keys), and the sheet's fields, which index.html's markup must have
   const { LIMITS, linkSettings, FIELDS, changedFrom, defaults } = await fresh("page/fields.ts");
   const link = (search: string) => linkSettings(new URLSearchParams(search));
   // (the second copy of the URL's names, as links that are out in the world say them)
@@ -272,7 +272,7 @@ console.log(`page-parts-check: parameters.ts by itself: the names of the address
   // T643.10: choosing.ts, what choosing a model decides apart from the select and the sheet (choose.ts draws it)
   const { OTHER, shownForOther, chosenOf, askedFirst, sheetSays, keptOf } = await fresh("page/choosing.ts");
   const { UNASKED_BYTES } = await import("../../src/models.ts");
-  assert.equal(OTHER, "hf-other", "the select's entry that opens the sheet (index.astro's option)");
+  assert.equal(OTHER, "hf-other", "the select's entry that opens the sheet (index.html's option)");
   const listText = (await import("node:fs")).readFileSync(fileURLToPath(new URL("../../src/page/list.ts", import.meta.url)), "utf8");
   assert.ok(/new Option\([^;]*, OTHER\)/.test(listText) && !listText.includes(`"${OTHER}"`), "list.ts writes the entry that opens the sheet by OTHER");
   const listed = MODELS.find(({ id }) => id !== DEFAULT_MODEL.id)!, mine = { id: "local", name: "mine", note: "x", prompt: "" };

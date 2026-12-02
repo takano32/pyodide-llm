@@ -125,8 +125,8 @@ page_modules() {
   # T622: a token's frame as createForward() lays it out from the plan, held array by array to the one footprint()
   # counts from the header and the form (forward/memory.ts's frameOf()), every architecture and kind of layer (a second)
   node tests/runtime/frame-check.ts
-  # T355: the names the model page's script (src/pages/index.astro and src/page/) and /benchmark/'s use: declared,
-  # imported, or a page's globals (the .astro scripts are in no program of tsc's, the build does not say a name that
+  # T355: the names the model page's script (index.html / src/page/main.ts and src/page/) and /benchmark/'s (benchmark/index.html / src/benchmark/main.ts) use: declared,
+  # imported, or a page's globals (the page scripts are checked here too, as the build does not say a name that
   # is nowhere, and tsc takes a page's own names for the modules'); T378.5: what the parts hold has owners (model.ts,
   # answer.ts, running.ts): no imported name hidden by a local, no top-level name twice, and the owners read nothing
   # of a page

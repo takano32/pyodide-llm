@@ -16,7 +16,7 @@ const right = { widen: { ok: true, worstRelative: 0 }, packed: { ok: true, worst
 const variants: [string, string[]][] = [["with the CPU", tokenTable(tokenSteps, baseline, { check: right })], ["without it", tokenTable(tokenSteps, cpuBaseline(undefined))],
   ["a lost device", tokenTable(tokenSteps, baseline, { lost: "lost" })], ["a fallback adapter", tokenTable(tokenSteps, baseline, { fallback: true })],
   ["a WRONG argmax", tokenTable(tokenSteps, baseline, { check: { ...right, argmax: { ok: false, worstRelative: 1 } } })]];
-// the page's reading of a row (src/pages/benchmark.astro's rendered(), and GitHub's): a \| is a | of a cell
+// the page's reading of a row (src/benchmark/section.ts's rendered(), and GitHub's): a \| is a | of a cell
 const cellsOf = (line: string) => line.split(/(?<!\\)\|/).slice(1, -1);
 for (const [label, table] of variants) {
   // every row of the table as many cells as its header: a report that renders

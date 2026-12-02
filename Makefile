@@ -9,7 +9,7 @@ LLM_JP = https://huggingface.co/llm-jp/llm-jp-3-150m/resolve/main
 
 # No binary is committed: every model is downloaded, converted and quantized here, also when the site is deployed.
 # The larger models are distributed as int8; the unquantized originals (*.f32, *.f16) can be selected as well.
-# T653: but llm-jp-3-150m's and stories42M's, which the page takes from Hugging Face (src/models/built.ts): the site
+# T653: but llm-jp-3-150m's and stories42M's, which the page takes from Hugging Face (catalog/models.json): the site
 # is smaller by 450 MiB (stories42M.f32 is still fetched here, for its int8)
 CHECKPOINTS = llm-jp-3-150m.bin tiny-lm.bin stories15M.bin stories42M.bin stories3_5M-v4k.bin stories260K.bin \
               tiny-lm.f16 stories15M.f32
@@ -119,5 +119,5 @@ node_modules:	package-lock.json
 
 clean:
 	rm -f *.bin *.f32 *.f16 tiny-lm.LICENSE.txt
-	rm -rf public/models src/runtime/built dist .astro tiny-lm llm-jp-3-150m translations node_modules
+	rm -rf public/models src/runtime/built dist tiny-lm llm-jp-3-150m translations node_modules
 

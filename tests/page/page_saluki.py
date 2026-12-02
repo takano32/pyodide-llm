@@ -34,7 +34,7 @@ from conducting import Fetched, Mapped, Nothing, converted, listed
 from page_27b import own_memory
 from reference_saluki import FILE, REPOSITORY, REVISION
 
-# T364.3: the list's two entries of the model (src/models/hf-families.ts): what they fetch and convert (hf, conversion)
+# T364.3: the list's two entries of the model (catalog/models.json): what they fetch and convert (hf, conversion)
 # and what they hand the engine and the page (the options, the two formats, each form's sampling). The file the
 # references are made of (tests/reference/reference_saluki.py's) must be the one the list names
 IDS = {"at-once": "hf-underdog-saluki-27b", "thinking": "hf-underdog-saluki-27b-thinking"}

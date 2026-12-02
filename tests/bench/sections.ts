@@ -179,36 +179,36 @@ const edge = Array.from({ length: 4000 }, (_, i) => 4000 + i).filter((pad) => { 
 assert.ok(edge.length > 10, "there is a report that fits the link with a summary that does not");
 for (const pad of edge) assert.deepEqual([padded(pad).long, padded(pad).longer], [false, false], `a report that fits (padded by ${pad})`);
 assert.deepEqual(SECTIONS, ["device", "cpu", "model", "gpu", "storage", "line", "memory"]);
-// T643.16: the sections' elements are written by hand in benchmark.astro, and nothing else says they match SECTIONS and
+// T643.16: the sections' elements are written by hand in benchmark/index.html, and nothing else says they match SECTIONS and
 // TITLES: run.ts makes a section's parts from each <section data-section> (a name of SECTIONS with no element is a
 // section whose parts[name] is missing when it runs), the page's progress reads the element's <h2>, and the report reads
 // TITLES. So the markup's sections are SECTIONS in their order, each with its <h2> written as TITLES says.
 {
-  const markup = fs.readFileSync(new URL("../../src/pages/benchmark.astro", import.meta.url), "utf8");
+  const markup = fs.readFileSync(new URL("../../benchmark/index.html", import.meta.url), "utf8");
   const opened = [...markup.matchAll(/<section\b[^>]*>/g)].map(([tag]) => tag);
   const sections = [...markup.matchAll(/<section data-section="([^"]*)">\s*<h2>([^<]*)<\/h2>/g)].map(([, name, title]) => [name, title]);
-  assert.equal(sections.length, opened.length, `benchmark.astro: every <section> is <section data-section="…"> with its <h2> first (${opened.join(" ")})`);
-  assert.deepEqual(sections.map(([name]) => name), [...SECTIONS], "benchmark.astro's sections are SECTIONS, in their order");
-  assert.deepEqual(sections.map(([, title]) => title), SECTIONS.map((name) => TITLES[name]), "benchmark.astro's <h2> of each section is its TITLES");
+  assert.equal(sections.length, opened.length, `benchmark/index.html: every <section> is <section data-section="…"> with its <h2> first (${opened.join(" ")})`);
+  assert.deepEqual(sections.map(([name]) => name), [...SECTIONS], "benchmark/index.html's sections are SECTIONS, in their order");
+  assert.deepEqual(sections.map(([, title]) => title), SECTIONS.map((name) => TITLES[name]), "benchmark/index.html's <h2> of each section is its TITLES");
 }
 assert.deepEqual(STATE, { ok: { shown: "done" }, none: { shown: "not in this browser", said: "found nothing to run on here" },
   wrong: { shown: "WRONG", said: "computed something wrong" }, error: { shown: "failed", said: "failed" } });
 // T643.15: the models the page names by their ids are in the list, of the kind it reads: the model the page opens with
-// (benchmark.astro's BENCH_MODEL, one of the site's) and the line section's model on huggingface.co (storage.ts's
+// (vite.config.ts's BENCH_MODEL, one of the site's) and the line section's model on huggingface.co (storage.ts's
 // LINE_MODEL). One that is gone is no error on the page: it opens another (and the line another large file of the list)
 {
   const named = (file: string, constant: string) => {
-    const found = new RegExp(`const ${constant} = "([^"]+)"`).exec(fs.readFileSync(new URL(`../../src/${file}`, import.meta.url), "utf8"));
+    const found = new RegExp(`const ${constant} = "([^"]+)"`).exec(fs.readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"));
     assert.ok(found, `${file} names its ${constant}`);
     return MODELS.find((entry) => entry.id === found![1]);
   };
-  assert.ok(named("pages/benchmark.astro", "BENCH_MODEL")?.checkpoint, "benchmark.astro's BENCH_MODEL is a model of the site in the list");
-  assert.ok(named("benchmark/storage.ts", "LINE_MODEL")?.hf, "src/benchmark/storage.ts's LINE_MODEL is a model on huggingface.co in the list");
+  assert.ok(named("vite.config.ts", "BENCH_MODEL")?.checkpoint, "vite.config.ts's BENCH_MODEL is a model of the site in the list");
+  assert.ok(named("src/benchmark/storage.ts", "LINE_MODEL")?.hf, "src/benchmark/storage.ts's LINE_MODEL is a model on huggingface.co in the list");
 }
 // the page's wiring, which only a browser runs (and no runner makes anything WRONG: the --wrong of tests/bench-check.ts, a
 // step of preview.yml, does): each section hands its worker's answer to its table, the GPU section is written again
 // after the CPU section, and the report is reportOf()'s
-const benchmarkPage = pageText("benchmark.astro");
+const benchmarkPage = pageText("benchmark/index.html");
 for (const [what, pattern] of [
   ["the sections hand their answers to src/benchmark/tables/'s tables", /return deviceResult\(await ask\(/],
   ["", /return cpuResult\(await ask\(/],
@@ -222,13 +222,13 @@ for (const [what, pattern] of [
   // T242's review: the worker makes its shared memory for the loads it is told follow, without a gigabyte for a next model
   // (the Windows WebKit of bench.yml went down in that gigabyte, one run in four), and only this page's init says them
   ["the model section tells its worker the rounds that follow", /type: "init"[^}]*\}[^;]*ahead: rounds\.map\(\(round\) => round\.without\)/],
-] as [string, RegExp][]) assert.ok(pattern.test(benchmarkPage), `benchmark.astro: ${what || "and the others"}`);
+] as [string, RegExp][]) assert.ok(pattern.test(benchmarkPage), `benchmark/index.html: ${what || "and the others"}`);
 // ... and the model page, whose visitor may choose a next model, tells none: its memory keeps that gigabyte (T96)
-assert.ok(/type: "init"/.test(pageText("index.astro")) && !/\bahead\b/.test(pageText("index.astro")), "index.astro tells its worker no loads ahead (T242)");
+assert.ok(/type: "init"/.test(pageText("index.html")) && !/\bahead\b/.test(pageText("index.html")), "index.html tells its worker no loads ahead (T242)");
 // T367.3's review: the worker builds the URLs of models/ from the root the page hands it (state.root, set by the first init
 // or load that carries one): an init without it is a worker whose every model's parts are a TypeError. Every message that
 // starts a worker of the model (both pages' inits, and the loads) names it.
-for (const [page, text] of [["index.astro", pageText("index.astro")], ["benchmark.astro", benchmarkPage]]) {
+for (const [page, text] of [["index.html", pageText("index.html")], ["benchmark/index.html", benchmarkPage]]) {
   const starts = [...text.matchAll(/type: "(init|load)"[^}]*?\}/g)];
   assert.ok(starts.length > 0, `${page} starts a worker with an init or a load`);
   for (const [message, kind] of starts) assert.ok(/\broot\b/.test(message), `${page}: its ${kind} message hands the worker the site's root (models/ is under it)`);

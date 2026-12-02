@@ -8,7 +8,7 @@
 #   bash tests/page/page_ternary.sh [<id of the list> = hf-ternary-bonsai-1.7b] [en | ja] [the parts, e.g. "convert perplexity"]
 #
 # The parts (all of them by default):
-#   convert     the page's conversion of the GGUF to either dtype in Pyodide, under cProfile (tests/profile-convert.ts)
+#   convert     the page's conversion of the GGUF to either dtype in Pyodide, under cProfile (tests/bench/profile-convert.ts)
 #   ptq1_0      the same of a PTQ1_0 file of the same weights, made here, and the checkpoint the same byte for byte
 #   perplexity  on 1500 tokens of Wikipedia (T85's articles, English or Japanese: the first 1500 tokens of the three
 #               joined, which is the beginning of the first article, Mount Fuji or 富士山: the review of T230 ran them
@@ -32,7 +32,7 @@ echo "ternary: $id, $(node -p 'require("os").cpus()[0].model') ($(uname -m)), Wi
 if has convert; then
   for dtype in ternary int8; do
     echo "ternary: the conversion to $dtype"
-    node tests/profile-convert.ts "$model" "$dtype" | head -12 | cut -c1-200
+    node tests/bench/profile-convert.ts "$model" "$dtype" | head -12 | cut -c1-200
   done
 fi
 dtypes="int8 ternary"
@@ -52,7 +52,7 @@ if has ptq1_0; then
   done
   python tests/make/make_ptq1_0.py "$gguf" "$dir/ptq/model-PTQ1_0.gguf"
   echo "ternary: the conversion of the PTQ1_0 file to ternary"
-  node tests/profile-convert.ts "$dir/ptq" ternary | head -12 | cut -c1-200
+  node tests/bench/profile-convert.ts "$dir/ptq" ternary | head -12 | cut -c1-200
   python tests/eval/perplexity_prepare.py "$dir/ptq" "$dir/from-ptq" ternary --entry "$id" 2>&1 | tail -1 | cut -c1-200
   cmp "$dir/from-ptq.bin" "$dir/ternary.bin"
   echo "ternary: the PTQ1_0 file of the same weights converts to the same ternary checkpoint, byte for byte ($(stat -c %s "$dir/ptq/model-PTQ1_0.gguf") bytes of GGUF)"

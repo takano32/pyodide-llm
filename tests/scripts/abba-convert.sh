@@ -16,7 +16,7 @@
 set -u
 dir=$1; rounds=${2:-4}; shift 2 || true; dtypes=${*:-int8 float32}
 if [ ! -d .tmp/base ]; then
-  base=$(node --input-type=module -e 'import { otherTree } from "./tests/other-tree.ts"; console.log(otherTree("origin/main").folder)') &&
+  base=$(node --input-type=module -e 'import { otherTree } from "./tests/lib/other-tree.ts"; console.log(otherTree("origin/main").folder)') &&
     cp -a "$base" .tmp/base && rm -f .tmp/base/done &&
   # (the built kernels are where each tree keeps them: tests/tree.ts)
   cp -r node_modules .tmp/base/ && mkdir -p "$(node tests/tree.ts --root .tmp/base built)" &&

@@ -45,7 +45,7 @@ for (const text of [pathTable(real), stopped, onFallback, float32]) assert.ok(!t
 const nav = { hardwareConcurrency: 8, deviceMemory: 8, userAgent: "Mozilla/5.0 (Linux; Android 15)" };
 assert.equal(threadsKey("llm-jp-3-150m", nav), "threads:llm-jp-3-150m:8:8:Mozilla/5.0 (Linux; Android 15)");
 assert.equal(threadsKey("x", { hardwareConcurrency: 4, userAgent: "u" }), "threads:x:4::u", "no deviceMemory (Safari, Firefox)");
-for (const page of ["index.astro", "benchmark.astro"]) {
+for (const page of ["index.html", "benchmark/index.html"]) {
   assert.ok(/threadsKey as sharedThreadsKey|threadsKey\(entry\.id, navigator\)/.test(pageText(page)),
     `${page} keys the remembered threads with src/bench.ts's threadsKey`);
 }
