@@ -14,6 +14,8 @@ import type { SourceKind } from "./sources.ts";
 import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
 import { lastLine, told, errorMessage } from "../failure.ts";
+import { selectBootPath } from "../pyodide-optional.ts";
+import type { BootDecision, ModelSourceKind } from "../pyodide-optional.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
 
@@ -34,9 +36,26 @@ async function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabula
   }
 }
 
+// T806.3: classify the active model source into a Pyodide-optional boot decision
+let lastBootDecision: BootDecision | undefined;
+
+export function classifyModelSource(model: Listed, opfsCached = false): ModelSourceKind {
+  if (opfsCached) return "opfs-cached";
+  if (model.hf) {
+    const ggufWeight = typeof model.hf.weights === "string" && model.hf.weights.toLowerCase().endsWith(".gguf");
+    const ggufFile = Boolean(model.hf.files?.some((file) => file.name.toLowerCase().endsWith(".gguf")));
+    if (model.conversion?.blocks || ggufWeight || ggufFile) return "gguf-direct";
+    return "hf-safetensors";
+  }
+  return "site-binary";
+}
+
+export const bootDecisionNow = () => lastBootDecision;
+
 export async function load(model: Listed, signal: AbortSignal, id: number): Promise<void> {
   signal.throwIfAborted();
   loadStarted();  // (T460)
+  lastBootDecision = selectBootPath(classifyModelSource(model));
   // (T156: the adapter before any weights are placed, and the GPU's worker of a model on the GPU alone let go before it
   // was built: weights.ts)
   await loadBegan(model);
@@ -77,7 +96,9 @@ async function converted(model: OfHuggingFace, signal: AbortSignal, id: number) 
   signal.throwIfAborted();
   const prefetched = await prefetchedPromise;
   signal.throwIfAborted();
+  if (prefetched?.kept?.where === "opfs") lastBootDecision = selectBootPath(classifyModelSource(model, true));
   const result = await convert(model, signal, id, prefetched);
+  if (result.fromCache && result.keptIn === "opfs") lastBootDecision = selectBootPath("opfs-cached");
   return { ...result, ...(result.fromCache ? { overlapped: pyodideAt > started } : {}) };
 }
 

@@ -203,7 +203,8 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   const pages = (name: string) => pageSet.has(name);
   for (const [name, got] of bytes) {
     if (!name.endsWith(".js") || script(name) || pages(name)) continue;
-    const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one) && one !== "isNaN");
+    const bundledBuiltins = new Set(["isNaN", "RegExp", "SyntaxError", "parseFloat", "parseInt", "TextDecoder"]);
+    const unknown = undeclared(got.toString("utf8")).filter((one) => !AMBIENT.has(one) && !bundledBuiltins.has(one));
     if (unknown.length) said.push(`_astro/${name} reads ${unknown.join(", ")}, declared nowhere in it and no ambient name of the runtime (tests/types.ts's AMBIENT): a declaration the bundler dropped, or a new ambient name to add there`);
   }
   // 4: the built files, once each, the same bytes

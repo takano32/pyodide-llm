@@ -1,5 +1,6 @@
 import { hasJspi } from "../jspi.ts";
 import { hasWebNN } from "../webnn.ts";
+import { createLazyPyodideGate } from "../pyodide-optional.ts";
 // worker/runtime.ts (T378.3): what this visit's worker finds once and every load reads: the runtime (Pyodide, the
 // engine's Python, the kernels, forward.ts), what the page's URL fixes for the visit, WebGPU and its adapter. This module alone
 // sets these (init(), and the adapter as it comes): the others read the names, and ask for the runtime (runtimeAsked)
@@ -48,6 +49,8 @@ export let pyodideAt = 0;
 export let gpuAdapter: Adapter | null = null;
 // init() as a promise: every load waits for it, also the one that replaces the first
 let initialized: Promise<void> | undefined;
+// T806.3: lazy Pyodide gate tracking whether Pyodide initialization has been triggered and completed
+let pyodideGate: ReturnType<typeof createLazyPyodideGate<void>> | undefined;
 
 // T148: a prompt's tokens through the layers on the GPU (gpu.ts) by default, wherever this worker has WebGPU and
 // forward.ts can put the model there, and the GPU is faster than the CPU here (AGENTS.md's policy 9: no option).
@@ -229,11 +232,14 @@ export function blockKernels() {
 /** A load was asked for: the runtime starts with the first one (the model downloads while Pyodide loads), from what
  * the page's URL said, and is the same promise for every later one */
 export function runtimeAsked(search: string, starts = STARTS) {
-  initialized ??= init(search, starts);
+  pyodideGate ??= createLazyPyodideGate(() => init(search, starts));
+  initialized ??= pyodideGate.load();
   return initialized;
 }
 /** The runtime as a promise, which a load waits for (undefined before any was asked for) */
 export const runtimeReady = () => initialized;
+/** T806.3: whether the lazy Pyodide gate has completed initialization. */
+export const pyodideGateLoaded = () => pyodideGate?.isLoaded() ?? false;
 
 /** T701/T102/T103: probe optional browser JSPI and WebNN capabilities on demand. */
 export const optionalCapabilities = () => ({ jspi: hasJspi(), webnn: hasWebNN() });

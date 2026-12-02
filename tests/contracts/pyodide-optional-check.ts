@@ -47,6 +47,17 @@ assert.equal(loaded.version, "lazy-pyodide");
 assert.equal(gate.isLoaded(), true);
 assert.equal(loaderCalls, 1);
 
+// T806.3: verify worker load.ts boot path classification and runtime.ts lazy Pyodide gate
+Object.assign(globalThis, { self: globalThis });
+const { classifyModelSource } = await import("../../src/runtime/worker/load.ts");
+const { pyodideGateLoaded } = await import("../../src/runtime/worker/runtime.ts");
+assert.equal(pyodideGateLoaded(), false);
+assert.equal(classifyModelSource({ id: "site", name: "Site", checkpoint: "m.bin", tokenizer: "t.bin", bytes: 1, options: {} }), "site-binary");
+assert.equal(classifyModelSource({ id: "hf-s", name: "HF", hf: { repo: "org/m", revision: "main", weights: "model.safetensors" } }), "hf-safetensors");
+assert.equal(classifyModelSource({ id: "hf-g", name: "GGUF", hf: { repo: "org/m", revision: "main", weights: "model.gguf" } }), "gguf-direct");
+assert.equal(classifyModelSource({ id: "hf-b", name: "Blocks", hf: { repo: "org/m", revision: "main" }, conversion: { blocks: true } }), "gguf-direct");
+assert.equal(classifyModelSource({ id: "hf-c", name: "Cached", hf: { repo: "org/m", revision: "main" } }, true), "opfs-cached");
+
 console.log(
-  `pyodide-optional-check: ok (native zero-Pyodide path ran in ${elapsedMs.toFixed(2)} ms, heap delta ${heapDeltaKb.toFixed(1)} KiB, Pyodide loader calls=0 until explicit conversion)`,
+  `pyodide-optional-check: ok (native zero-Pyodide path ran in ${elapsedMs.toFixed(2)} ms, heap delta ${heapDeltaKb.toFixed(1)} KiB, worker boot routing & lazy gate verified)`,
 );
