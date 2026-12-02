@@ -145,7 +145,7 @@ export async function runMore() {
   assert.equal(got.optional, undefined, "a text the folder does not have is undefined (None in Python; null is not)");
   assert.equal(got.elsewhere.length, 40, "a folder is one place: whatever place is asked, the file is the folder's");
   equalBytes(got.tokenizer, bytesOf(0, 77), "bytes are the file's bytes");
-  assert.ok(got.tokenizer instanceof Uint8Array && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
+  assert.ok(ArrayBuffer.isView(got.tokenizer) && (got.tokenizer as Uint8Array).BYTES_PER_ELEMENT === 1 && got.tokenizer.constructor.name === "Uint8Array", "bytes are a Uint8Array (a buffer for Python)");
   assert.equal(got.noBytes, undefined, "bytes the folder does not have are undefined");
   equalBytes(got.head[0], bytesOf(0, 100), "a range is the bytes asked for");
   assert.equal(got.head[1], SIZE, "a range's answer says the size of the whole file: a disk knows it");

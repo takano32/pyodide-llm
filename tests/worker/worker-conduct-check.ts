@@ -68,7 +68,7 @@ import { runMore } from "./worker-conduct-more.ts";
   assert.equal(got.config, "{\"a\":\"config\"}", "a text is the file's text");
   assert.equal(got.optional, undefined, "a text that is not there is undefined (None in Python; null is not)");
   equalBytes(got.tokenizer, bytesOf(7, 77), "bytes are the file's bytes, of the vocabulary's repository where the request says so");
-  assert.ok(got.tokenizer instanceof Uint8Array && got.tokenizer.BYTES_PER_ELEMENT === 1, "bytes are a Uint8Array (a buffer for Python)");
+  assert.ok(ArrayBuffer.isView(got.tokenizer) && (got.tokenizer as Uint8Array).BYTES_PER_ELEMENT === 1 && got.tokenizer.constructor.name === "Uint8Array", "bytes are a Uint8Array (a buffer for Python)");
   assert.equal(got.noBytes, undefined, "bytes that are not there are undefined");
   assert.equal(got.unsaid.length, 2);
   equalBytes(got.unsaid[0], bytesOf(0, 100), "a range is the bytes asked for");

@@ -54,7 +54,7 @@ for (let count = 2; count <= most; count++) {
       }
       k.to_f16(kh, kc, count * kvDim);
       k.to_f16(vh, vc, count * kvDim);
-      for (const [name, keys, values, read] of [["attention", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["attention_f16", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
+      for (const [name, keys, values, read] of [["flash_attn", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["flash_attn_f16", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
         F.fill(NaN, out / 4, out / 4 + nh * hs);
         k[name](out, q, keys, values, att, count - 1, nh, nh, hs, 0, nh);
         for (let h = 0; h < nh; h++) {
@@ -99,7 +99,7 @@ for (let count = 1; count <= 40; count++) {
   }
   k.to_f16(kh, kc, count * kvDim);
   k.to_f16(vh, vc, count * kvDim);
-  for (const [name, keys, values, read] of [["attention_capped", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["attention_f16_capped", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
+  for (const [name, keys, values, read] of [["flash_attn_capped", kc, vc, (at: number, i: number) => F[at / 4 + i]], ["flash_attn_f16_capped", kh, vh, (at: number, i: number) => halfToFloat(H[at / 2 + i])]] as const) {
     F.fill(NaN, out / 4, out / 4 + nh * hs);
     k[name](out, q, keys, values, att, count - 1, nh, nh, hs, 0, nh, CAP);
     for (let h = 0; h < nh; h++) {
