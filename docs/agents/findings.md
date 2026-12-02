@@ -1,7 +1,5 @@
 # 実装判断に効く確定仕様・境界条件
 
-過去の実測詳細やモデル個別の調査ログは [docs/notes/archive/findings-2026-12-01.md](../notes/archive/findings-2026-12-01.md) および [docs/notes/learned/](../notes/README.md) を参照。
-
 ## 量子化・数値・メモリ
 
 - **重み量子化の選択**: 小型モデルでは int8 が最速かつ原本と品質同等。6 ビット（`int6`）は int8 がメモリに入らない場合のみ自動選択（`weightsFor()` / `automaticBits()`）。
@@ -16,7 +14,7 @@
 ## HF 変換・GGUF・トークナイザ
 
 - **BOS・chat_template 規約**: テンプレートを描けるモデルは本物の `apply_chat_template` と同じトークン ID 列を送る。jinja2 は transformers と同等の環境で描画する。
-- **GGUF 追加手順**: 追加前に必ず `tests/gguf_check.py tensors` を実ファイルごとに通す。語彙・config・書式は原本リポジトリ（`hf.vocabulary`）、重みのみ GGUF から読む。
+- **GGUF 追加手順**: 追加前に必ず `tests/eval/gguf_check.py tensors` を実ファイルごとに通す。語彙・config・書式は原本リポジトリ（`hf.vocabulary`）、重みのみ GGUF から読む。
 - **config 上書き許可**: `hf.vocabulary.overrides` で許す鍵は `convert/conduct.py` の `OVERRIDES` のみ。
 - **Unicode 正規化**: `tokenizer.json` の NFC/NFKC は tokenizers 本物（Unicode 9.0 相当の差分表）に合わせる。
 - **トークナイザ境界**: 語彙外の生バイトは落とす。`unknown` 語片はデコードしない。`bpe` の結合閾値は `-1e10` を維持する（sentencepiece 互換）。追加トークン（special でないものも含む）は前分割前に最長一致で切り出す。

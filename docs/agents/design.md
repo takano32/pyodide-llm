@@ -1,30 +1,31 @@
 # 設計の決まり（現行の不変条件）
 
-経緯と詳細事例は [docs/notes/archive/design-2026-12-01.md](../notes/archive/design-2026-12-01.md) および [docs/notes/learned/design.md](../notes/learned/design.md) を参照。
-
 ## 設計の物差し
 
 - **疎結合を最優先**: 単独テスト可能性・機能/モデル追加時の変更局所化を基準にする。
 - **ファイルサイズ目安**: 製品ファイルは **1 ファイル 50 KB・800 行以下**（`node tests/unchanged/unchanged.ts sizes`）。意味の切れ目で分割する。
 - **過剰抽象の禁止**: 分岐が 2 つ以上ある場所だけ表・登録簿・Adapter を使う。実装が 1 つだけの場所に抽象層を作らない。
 - **窓口と内部**: 外部公開名のみ窓口に残す。テスト専用エクスポートは窓口に出さず内部部品から直接読む。
-- **守りの網**: 大規模リファクタでは `node tests/unchanged/unchanged.ts`（`origin/main` 比較）で意図しない挙動変化がないことを確かめる。予定した変更は実装前に明記する。
+- **守りの網**: 大規模リファクタでは `node tests/unchanged/unchanged.ts`（`origin/main` 比較）で意図しない挙動変化がないことを確かめる。
 
-## モジュール・バンドル・Python 配布
+## モジュール・バンドル・コード生成・Python 配布
 
-- **Vite 8 MPA・Preact**: ビルドは `vite.config.ts`（`index.html`・`benchmark/index.html`・`decide/index.html`）で行い、UI は Preact と `@preact/signals` で組む。
-- **宣言的分割カタログ**: モデル定義は `catalog/models.json` に集約し、ビルド時に `catalog/generated/{index,recipes}.json` へ分割生成して `src/models/catalog.ts` から読み込む。
+- **Vite 8 MPA・Preact + Signals・npm workspaces**: ビルドは `vite.config.ts`（`index.html`・`benchmark/index.html`・`decide/index.html`）、UI は Preact + `@preact/signals`、パッケージ境界は `packages/*` と `apps/*`。
+- **分割 JSON カタログ**: モデル定義は `catalog/models.json` に集約し、`node scripts/build_catalog_split.ts` で `catalog/generated/{index,recipes}.json` を生成して `src/models/catalog.ts` から読む。
+- **3 言語 SSOT（`schema/`）**: パッキング・家族定義の単一真実源は `schema/{packings,families}.json`。変更時は `python3 scripts/gen_schema.py` で Python / TypeScript / AssemblyScript 向けコード（`schema/generated/`）を再生成する（`--check` で差分検証）。
+- **WGSL モジュール**: 共通 WGSL は `src/runtime/shaders/wgsl/*.wgsl` に置き、`node scripts/build_wgsl.ts` で `src/runtime/shaders/wgsl-bundle.ts` を生成、`node scripts/validate_wgsl.ts` で静的検証する。
 - **静的 import**: 隣接ファイルは拡張子付き静的 import（`./x.ts`）。遅延ロードは `import("./name.ts")`、Worker は `new Worker(new URL(..., import.meta.url), { type: "module" })`。
 - **著作権コメント**: バンドル後も残すため他プロジェクト由来の著作権・許諾文は `/*! ... */` に書く（WGSL 文字列内には書かない）。
 - **チャンク分離**: Worker 入口と遅延ロードされる `forward` 塊の両方から import される共有モジュールを作らない。
 - **Python zip 配布**: `src/python/` のパッケージ配下に置けば自動で zip 化される（パッケージ外 `.py` は `tests/contracts/python-archive-check.ts` が拒否）。相対 import を使わずパッケージ名で import する。
 - **隔離・SW**: Service Worker 登録と `?coi=off` は `src/page/isolation.ts` の 1 か所（他モジュールを import しない）。`public/coi.js` の重要部分は `tests/contracts/coi-js-check.ts` がハッシュ監視する。
 
-## TypeScript の型
+## TypeScript・Lint・テスト基盤
 
-- **4 つのプログラム**: `tsconfig.page.json`・`tsconfig.worker.json`・`tsconfig.sw.json`・`tsconfig.tests.json` を `npm run types` / `npm run check` で検証する。
+- **4 プログラムと `tsc -b`**: `tsconfig.{page,worker,sw,tests}.json` を `npm run types`（`node tests/types.ts && tsc -b`）で検証する。
 - **型専用 import**: 必ず `import type { X } from ...` を使う（`import { type X }` は Node 実行時に空 import になる）。
 - **`any` 禁止**: `src/` 内の `as any` / 明示 `any` は 0 件（`tests/types.ts` の `ANY_MOST = 0`）。新規グローバルは `src/globals.d.ts` と `AMBIENT` に宣言する。
+- **Biome・Vitest**: TS/JS の静的検査は `biome lint`（`biome.json`）、TS 単体・契約テストは `vitest run`（`vitest.config.ts`）。
 - **Worker 最上位**: Worker 入口で `onmessage` 登録前に `await` しない（`tests/contracts/receivers-check.ts`）。
 - **型は境界に閉じて書く**: インデックス型を避けユニオン・リテラル型で閉じる。Python / テスト間の境界は `tests/contracts/*-check.ts` で両端を突き合わせる。
 

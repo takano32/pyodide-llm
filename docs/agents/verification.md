@@ -5,16 +5,18 @@
 ## 1. 変更別の必須チェック
 
 1. **一括確認（リポジトリ全体の基本チェック）**:
-   - `npm run check`（`npm run types` + `npm run lint` + `npm run contracts` + `npm test` を順に実行）
-   - `npm run types`（`node tests/types.ts`）：`tsconfig.{page,worker,sw,tests}.json` の型検査とラチェット（`ANY_MOST = 0`・`SURE_MOST = 338`・`CAST_MOST = 224`・コメントによる検査無効化 `0`）。
-   - `npm run lint`：`ruff check src/python scripts tests kernels/build.py && pyright`（全 262 Python ファイルで 0 errors）。
-   - `npm run contracts`：`node tests/checks/workflows-check.ts && node tests/checks/docs-check.ts` と全 `tests/**/*.sh` の `bash -n`。
+   - `npm run check`（`types` + `lint` + `contracts` + `test` を順に実行）
+   - `npm run types`：`node tests/types.ts && tsc -b`（`tsconfig.{page,worker,sw,tests}.json` の型検査とラチェット、`ANY_MOST = 0`・コメント無効化 `0`）。
+   - `npm run lint`：`biome lint && ruff check src/python scripts tests kernels/build.py && pyright`。
+   - `npm run contracts`：`workflows-check.ts`・`docs-check.ts`・`python3 scripts/gen_schema.py --check`・`npm run codegen:check`（分割カタログ＋WGSL バンドル）・`node scripts/validate_wgsl.ts`・`npx vitest run`・全 `tests/**/*.sh` の `bash -n`。
+   - `npm run test:unit`：`vitest run`（TS 単体・契約テストのみ実行）。
 2. **Python エンジン・変換器（`src/python/`）**:
    - `.venv/bin/python -m pytest tests -q`
    - `.venv/bin/ruff check src/python scripts tests kernels/build.py` と `.venv/bin/pyright`
    - `node tests/smoke.ts`
    - 回帰確認: `stories15M`（float32）で `Once upon a time` の greedy 出力が `Once upon a time, there was a little girl named Lily. She loved to play outside in the sunshine.` で始まること（`stories260K` は `...in the park.`）。
-3. **TypeScript・ページ・Worker（`src/`・`public/coi.js`・`public/coi-test/`）**:
+3. **TypeScript・ページ・Worker・スキーマ・WGSL（`src/`・`schema/`・`catalog/`・`public/coi*`）**:
+   - `npm run codegen`（必要時: `catalog/`・`wgsl/` 変更時） / `python3 scripts/gen_schema.py`（`schema/` 変更時）
    - `npm run check && bash tests/suite.sh modules && npm run build && node tests/checks/dist-check.ts`
    - 実ブラウザ確認: `node tests/browser/e2e.ts stories260K chromium`（Run 有効化 → Enter → tok/s 表示・スマホ幅で横/縦スクロール無し・決定的出力の冒頭一致）。
 4. **ドキュメント・タスク台帳（`*.md`・`docs/`）**:
@@ -31,7 +33,7 @@
     ```sh
     node tests/checks/ci.ts run gpu-prompt.yml full=true engines=dawn --ref <branch>
     ```
-- **カーネル（`kernels/`・`forward.ts`・`jobs.ts`）**:
+- **カーネル（`kernels/`・`src/runtime/forward/`）**:
   - `make kernels` のあと、ブラウザ実エンジン（WebKit/Firefox/Chromium）を CI で検証:
     ```sh
     node tests/checks/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && make kernels && npx playwright-core install --with-deps webkit && node tests/browser/kernels-in-browser.ts webkit" --ref <branch>
