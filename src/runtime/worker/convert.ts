@@ -13,6 +13,7 @@ import { gpuOnlyPossible, gpuOnlyGone, weightsRoom, weightsDrained } from "./alo
 import { conductOf, answered, fromHub, fromFolder } from "./conduct.ts";
 import { HEADER_BYTES, headerInts } from "./sources.ts";
 import { templatePackage, placePython } from "./pyodide.ts";
+import { resolveChatTemplate } from "./template.ts";
 import { built } from "../built.ts";
 import { named } from "../updated.ts";
 // (the kept models' module as a type; it is imported when a conversion first needs it, in convert())
@@ -153,7 +154,9 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
     await weightsDrained();  // (T156: a model on the GPU alone: every byte of its layers there)
     adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
     took("construct", since(constructStarted));
-    return { template: manifest.options.template, keptIn: kept.where };
+    const rawChatTemplate = typeof manifest.options.chat_template === "string" ? manifest.options.chat_template : undefined;
+    const template = await resolveChatTemplate(rawChatTemplate, manifest.options.template);
+    return { template, keptIn: kept.where };
   } finally {
     weights.destroy();
     tokenizer?.buffer.destroy();
@@ -362,7 +365,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       const options = proxies[0].toJs({ dict_converter: Object.fromEntries });
       widened = proxies[2].toJs({ dict_converter: Object.fromEntries });
       // template is for the page (the format of one turn), not for the engine
-      ({ template } = options);
+      const rawChatTemplate = typeof options.chat_template === "string" ? options.chat_template : undefined;
+      template = await resolveChatTemplate(rawChatTemplate, options.template);
       const engineOptions = { ...options };
       delete engineOptions.template;
       await weightsDrained();  // (T156)

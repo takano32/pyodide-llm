@@ -1,6 +1,7 @@
 // tests/contracts/jinja-check.ts (T794.1): verifies pure-TS @huggingface/jinja rendering across major families.
 import assert from "node:assert/strict";
 import { renderChatTemplate } from "../../src/runtime/jinja.ts";
+import { renderNativeChatTemplate, renderOneTurnNative, resolveChatTemplate } from "../../src/runtime/worker/template.ts";
 
 const chatml =
   "{% for m in messages %}<|im_start|>{{ m.role }}\n{{ m.content }}<|im_end|>\n{% endfor %}{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}";
@@ -22,4 +23,16 @@ const withThink = renderChatTemplate(qwenThink, [{ role: "user", content: "2+2?"
 assert.ok(noThink.includes("<think>\n\n</think>"));
 assert.ok(!withThink.includes("<think>\n\n</think>"));
 
-console.log("jinja-check: ok (pure-TS @huggingface/jinja templates verified across ChatML, Llama 3, and Qwen thinking)");
+// T806.1: verify worker/template.ts native rendering and fallback behavior
+const nativeRendered = await renderNativeChatTemplate(chatml, [{ role: "user", content: "Ping" }]);
+assert.equal(nativeRendered, "<|im_start|>user\nPing<|im_end|>\n<|im_start|>assistant\n");
+const oneTurn = await renderOneTurnNative(chatml);
+assert.equal(oneTurn, "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n");
+const resolvedNative = await resolveChatTemplate(chatml, "fallback:{prompt}");
+assert.equal(resolvedNative, oneTurn);
+const resolvedFallback = await resolveChatTemplate("{% if unclosed", "fallback:{prompt}");
+assert.equal(resolvedFallback, "fallback:{prompt}");
+const resolvedPassthrough = await resolveChatTemplate(undefined, "existing:{prompt}");
+assert.equal(resolvedPassthrough, "existing:{prompt}");
+
+console.log("jinja-check: ok (pure-TS @huggingface/jinja templates and worker fallback verified)");
