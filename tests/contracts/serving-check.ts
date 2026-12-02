@@ -27,7 +27,7 @@ import { BASE, DIST, TYPES, serving } from "../lib/serving.ts";
 import type { InsteadRequest, InsteadResult } from "../lib/serving.ts";
 import { closed } from "../lib/leave.ts";
 
-const here = fileURLToPath(new URL(".", import.meta.url));
+const here = fileURLToPath(new URL("..", import.meta.url));
 const room = path.join(here, "..", ".tmp", `serving check 試験 ${process.pid}`);
 fs.rmSync(room, { recursive: true, force: true });
 const folder = path.join(room, "site");
@@ -291,8 +291,8 @@ await leave(3);
 {
   // (tests/gpu-check/engines.ts is not among them: its server serves the sources and its own cases, and its browser's
   // close is its own line, which only CI's gpu-prompt.yml runs)
-  const OWN_SERVER: Record<string, string> = { "slow-check.ts": "a proxy that throttles a deployed site: another thing, and the only one" };
-  const tools = ["", "browser", "bench"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name: string) => sub ? `${sub}/${name}` : name) : []).filter((name) => name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
+  const OWN_SERVER: Record<string, string> = { "contracts/slow-check.ts": "a proxy that throttles a deployed site: another thing, and the only one" };
+  const tools = ["", "browser", "bench", "contracts", "lib", "runtime"].flatMap((sub) => fs.existsSync(path.join(here, sub)) ? fs.readdirSync(path.join(here, sub)).map((name: string) => sub ? `${sub}/${name}` : name) : []).filter((name) => name.endsWith(".ts") && /^import .* from "(playwright-core|selenium-webdriver)";$/m.test(fs.readFileSync(path.join(here, name), "utf8")));
   assert.ok(tools.length >= 10, `only ${tools.length} tools that drive a browser were found: ${tools}`);
   const wrong = [];
   for (const name of tools) {
@@ -305,7 +305,7 @@ await leave(3);
       const closes = !line.trimStart().startsWith("//") && /(?:\w+\.)*\b(browser|context|driver)\.(close|quit)\(\)/.exec(line);
       if (closes && !line.includes(`closed(() => ${closes[0]})`)) wrong.push(`${name}:${at + 1} waits on ${closes[0]} itself: await closed(() => ${closes[0]}) of tests/lib/leave.ts (T141)`);
     }
-    if (!/^import \{ closed, leave(, scratch)? \} from "\.\.?\/leave\.ts";$/m.test(text)) wrong.push(`${name} does not take closed and leave of tests/lib/leave.ts: a tool ends with await leave(code)`);
+    if (!/^import \{ closed, leave(, scratch)? \} from "(\.|\.\.\/lib)\/leave\.ts";$/m.test(text)) wrong.push(`${name} does not take closed and leave of tests/lib/leave.ts: a tool ends with await leave(code)`);
     const last = text.trimEnd().split("\n").at(-1);
     if (!/^await leave\(.*\);$/.test(last ?? "")) wrong.push(`${name} ends with ${JSON.stringify(last)}, not with await leave(code): what a browser left behind would keep the process`);
   }

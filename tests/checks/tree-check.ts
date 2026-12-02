@@ -181,7 +181,7 @@ for (const [name, { files, folders }] of Object.entries(LAYOUTS)) {
 
 // ---- no place is written down: neither file names a folder of the project, and another rule's anchors are found as well
 {
-  const code = (file: string, strip: (text: string) => string) => strip(fs.readFileSync(new URL(file, import.meta.url), "utf8"));
+  const code = (file: string, strip: (text: string) => string) => strip(fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
   const sources = { "tree.ts": code("tree.ts", (text: string) => text.split("\n").filter((line: string) => !line.trim().startsWith("//")).join("\n")),
     "tree.py": code("tree.py", (text: string) => text.split('"""').slice(2).join('"""')), "tree.json": code("tree.json", (text: string) => JSON.stringify({ ...JSON.parse(text), about: "" })) };
   for (const [file, text] of Object.entries(sources)) for (const place of ["public", "src/", "runtime/", "python/", "built/"]) assert.ok(!text.includes(`"${place}`) && !text.includes(`/${place}`), `tests/${file} names ${place}: a place is found, not written`);

@@ -14,6 +14,12 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
+_TESTS = Path(__file__).resolve().parent.parent
+for _sub in (_TESTS, _TESTS / "lib", _TESTS / "make"):
+    if str(_sub) not in sys.path:
+        sys.path.insert(0, str(_sub))
+
 from engine_plans import External, Handed
 
 TEN = ["Q2_K", "Q4_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"]

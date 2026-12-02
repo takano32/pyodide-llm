@@ -124,7 +124,7 @@ console.log("ok: safetensors first where a repository has them, else its best GG
 
 // ---- real repositories: the names huggingface.co listed, and the file written beside them by hand
 {
-  const real = JSON.parse(fs.readFileSync(new URL("fixtures/repository-files.json", import.meta.url), "utf8"));
+  const real = JSON.parse(fs.readFileSync(new URL("../fixtures/repository-files.json", import.meta.url), "utf8"));
   let count = 0;
   for (const [repository, { takes, files }] of Object.entries<any>(real).filter(([name]) => name !== "_")) {
     const listed = files.map((path: string) => ({ path, size: 1 }));

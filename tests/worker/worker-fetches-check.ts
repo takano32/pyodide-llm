@@ -30,11 +30,11 @@ import { openHuggingFace, TOKENIZERS } from "../../src/page/folder.ts";
 const { hfEntry } = await import("../../src/page/address.ts");
 import { settled } from "../../src/page/repository.ts";
 
-const FIXTURE = new URL("fixtures/conversion-fetches.json", import.meta.url);
+const FIXTURE = new URL("../fixtures/conversion-fetches.json", import.meta.url);
 // T374.1: the cases themselves (the model as it is listed, what the made-up hub has, the line), written down beside
 // what they ask for: tests/unit/test_conduct.py reads them, so that the Python that conducts a conversion is held to the
 // requests of the very repositories this check makes. This file is where a case is written; that one is its record
-const CASES_FIXTURE = new URL("fixtures/conversion-cases.json", import.meta.url);
+const CASES_FIXTURE = new URL("../fixtures/conversion-cases.json", import.meta.url);
 const { MiB, sleep, requests, messages, navigatorStandIn, context, run, failure, fresh } = workerHarness({ told: true });
 (setTimeout(() => {
   console.error("worker-fetches-check: still waiting after 120 s");
@@ -130,7 +130,7 @@ const pyodide = await loadPyodide();
 // worker's load finds it there; the net is asked once, in real time)
 await pyodide.loadPackage(["numpy", "jinja2"], { messageCallback: () => {} });
 placePython(pyodide, treeOf());
-pyodide.FS.writeFile("conduct_hub.py", fs.readFileSync(new URL("conduct_hub.py", import.meta.url)));
+pyodide.FS.writeFile("conduct_hub.py", fs.readFileSync(new URL("../lib/conduct_hub.py", import.meta.url)));
 pyodide.runPython(`
 import convert.conduct
 from conduct_hub import StandIn

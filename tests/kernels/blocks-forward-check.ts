@@ -136,12 +136,13 @@ try {
       };
       const wrap = (k: Record<string, any>) => ({ ...k,
         sb_tables: (area: number, codebooks: number) => { seen.tables = area; return k.sb_tables(area, codebooks); },
-        matmul_sb: (...args: number[]) => product("matmul_sb", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
-        ...(k.matmul_sbr ? {
-          matmul_sbr: (...args: number[]) => product("matmul_sbr", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
-          matmul_sbr_tile: (...args: number[]) => product("matmul_sbr_tile", args, () => k.mul_mat_sb(...args)),
-          matmul_sbw_tile: (...args: number[]) => product("matmul_sbw_tile", args, () => k.mul_mat_sb_wide(...args)),
-        } : {}),
+        ...(k.mul_mat_sb ? {
+          mul_mat_vec_sb: (...args: number[]) => product("matmul_sbr", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
+          mul_mat_sb: (...args: number[]) => product("matmul_sbr_tile", args, () => k.mul_mat_sb(...args)),
+          mul_mat_sb_wide: (...args: number[]) => product("matmul_sbw_tile", args, () => k.mul_mat_sb_wide(...args)),
+        } : {
+          mul_mat_vec_sb: (...args: number[]) => product("matmul_sb", [...args.slice(0, 8), 1, 0, 0, args[8]], () => k.mul_mat_vec_sb(...args)),
+        }),
         sb_row: (out: number, w: number, tab: number, n: number, type: number) => {
           const { memory, base } = memoryOf(), table = plan.tensors.token_embedding_table, bytes = PACKED[table.kind].rowBytes(n);
           k.sb_row(out, w, tab, n, type);
