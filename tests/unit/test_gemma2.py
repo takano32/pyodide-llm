@@ -20,7 +20,8 @@ from llama2_convert import Safetensors, check_config, checkpoint_form, normalize
 from llm import LAYOUTS, Llama, tensor_rows
 from made_up import gemma2_model
 from test_convert import converted, reader, safetensors_file
-from test_gemma3 import TOKENS, close, safetensors_conversion
+from test_gemma3 import TOKENS, close
+from test_gemma3_gguf import safetensors_conversion
 from test_gguf import metadata_value, q8_0_blocks, unigram, with_original
 
 MODELS = {
