@@ -45,7 +45,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "src" / "python"))
+sys.path.insert(0, str(HERE / "schema" / "generated"))
 import llama2_convert
+import packings as SSOT_PACKINGS
 from convert import conduct
 from convert.families import FAMILIES, titles
 from convert.superblocks import SUPERBLOCKS
@@ -77,7 +79,15 @@ def architectures():
     return out
 
 
+def _verify_ssot():
+    assert set(SUPERBLOCKS.keys()) == set(SSOT_PACKINGS.SUPERBLOCK_PACKINGS), "SUPERBLOCKS drifted from schema/generated/packings.py"
+    for name, (ggml, size, _) in SUPERBLOCKS.items():
+        spec = SSOT_PACKINGS.PACKINGS[name]
+        assert ggml == spec.ggml_type and size == spec.bytes_per_block, f"SSOT mismatch for {name}"
+
+
 def facts():
+    _verify_ssot()
     return {"architectures": architectures(), "tokenizers": list(conduct.TOKENIZERS),
             "blocks": {name: [ggml, size] for name, (ggml, size, _) in SUPERBLOCKS.items()},
             "converter": CONVERTER, "madeup": madeup(), "quantized": list(D.QUANTIZED), "bytes": {name: bytes_of(name) for name in D.QUANTIZED},

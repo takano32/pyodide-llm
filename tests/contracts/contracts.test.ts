@@ -27,6 +27,9 @@ const CONTRACT_SCRIPTS = [
   "tests/worker/worker-modules-check.ts",
   "scripts/verify_catalog.ts",
   "scripts/validate_wgsl.ts",
+  "scripts/build_wgsl.ts",
+  "tests/contracts/ssot-check.ts",
+  "tests/contracts/catalog-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {
