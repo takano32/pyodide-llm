@@ -15,6 +15,7 @@ export type BlockPacking = (typeof BLOCK_PACKINGS)[number];
 export type Packing = "int8" | "ternary" | BlockPacking;
 
 // the tokens of a request and the position of the first, written once per request: every step of a layer reads it
-const STEP = /* wgsl */ `struct Step { tokens: u32, pos: u32, unused0: u32, unused1: u32 }`;
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
+const STEP = /struct Step\s*\{[^}]+\}/.exec(WGSL_MODULES.common)?.[0] ?? /* wgsl */ `struct Step { tokens: u32, pos: u32, unused0: u32, unused1: u32 }`;
 
 export { STEP };
