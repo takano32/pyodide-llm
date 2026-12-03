@@ -151,7 +151,7 @@ export function download(model: Parts, signal: AbortSignal, load: number, shown 
       }
     } catch (error) {
       received -= got;  // counted again when the part comes again
-      reader.cancel().catch(() => {});
+      Promise.resolve(reader.cancel?.()).catch(() => {});
       throw error;
     }
   };
@@ -234,8 +234,9 @@ export function readFile(model: OfTwoFiles, signal: AbortSignal, load: number) {
             postMessage({ type: "progress", load, received: offset, total: model.bytes } satisfies Progress);
           }
         }
-      } finally {
-        reader.cancel().catch(() => {});
+      } catch (error) {
+        Promise.resolve(reader.cancel?.()).catch(() => {});
+        throw error;
       }
       source.seconds = since(started);
     },

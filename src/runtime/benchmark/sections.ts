@@ -544,7 +544,7 @@ async function measure(url: string, { bytes, rate, range = true }: { bytes: numb
       }
       if (got >= bytes) {
         // a server that sends the whole file for a range (WebKit and Hugging Face's CDN, T112) is read no further
-        reader.cancel().catch(() => {});
+        Promise.resolve(reader.cancel?.()).catch(() => {});
         break;
       }
     }

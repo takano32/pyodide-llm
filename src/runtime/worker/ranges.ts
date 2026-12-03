@@ -74,7 +74,7 @@ async function bodyBetween(res: Response, from: number, to: number, arriving?: (
       at += value.length;
     }
   } finally {
-    reader.cancel().catch(() => {});
+    Promise.resolve(reader.cancel?.()).catch(() => {});
   }
   return bytes.subarray(0, kept);
 }

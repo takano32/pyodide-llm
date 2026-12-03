@@ -73,14 +73,14 @@ export async function load(model: Listed, signal: AbortSignal, id: number): Prom
     // did not start, or took nothing for 60 s): the load gave up as soon as that was known, and the model is loaded
     // again on the CPU, from what this one kept or cached where it can (a kept conversion, the Cache API's parts)
     if (signal.aborted || !gpuOnlyGaveUp(model)) {
-      await letGo(new AbortController().signal);
+      await letGo();
       throw error;
     }
     return load(model, signal, id);
   }
   const abortIfCancelled = async () => {
     if (!signal.aborted) return;
-    await letGo(new AbortController().signal);
+    await letGo();
     signal.throwIfAborted();
   };
   const gpuOk = await gpuOnlyReady(model, id, engineNow());

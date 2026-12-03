@@ -185,8 +185,9 @@ export function fromFolder(files: File[], signal: AbortSignal, progress: Progres
             progress.converting(() => feed(value));
             await weightsRoom();  // (T156)
           }
-        } finally {
-          reader.cancel().catch(() => {});
+        } catch (error) {
+          Promise.resolve(reader.cancel?.()).catch(() => {});
+          throw error;
         }
       }),
     },

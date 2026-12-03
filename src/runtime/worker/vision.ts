@@ -60,8 +60,9 @@ async function fetchMmproj(spec: Mmproj, signal?: AbortSignal): Promise<Uint8Arr
           lastReport = now;
         }
       }
-    } finally {
-      reader.cancel().catch(() => {});
+    } catch (error) {
+      Promise.resolve(reader.cancel?.()).catch(() => {});
+      throw error;
     }
     if (received < bytes.byteLength) bytes = bytes.slice(0, received);
   } else {

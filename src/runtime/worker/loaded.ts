@@ -23,7 +23,7 @@ export function adopted(made: { llama: Answering; outside?: Outside }) {
 }
 
 /** Lets go of the model, so that two never have to fit in memory; nothing where there is none */
-export async function letGo(signal: AbortSignal) {
+export async function letGo(signal?: AbortSignal) {
   if (llama) {
     // what forward.ts holds of Python's, and its software threads (T93); T205: and the GPU's worker, whose buffers and
     // device the next model waits for (up to forward.ts's GPU_END_MS): an iPhone's tab went down in /benchmark/'s rounds
@@ -37,11 +37,11 @@ export async function letGo(signal: AbortSignal) {
     await released;
     clearMmprojCache();
     await rowsLetGo();
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
     return;
   }
   // T329.2.2: and the file its table of every layer's inputs was read from (the only handle the file can have), whether
   // or not a model was built on it (a load cancelled between the handle and the engine)
   await rowsLetGo();
-  signal.throwIfAborted();
+  signal?.throwIfAborted();
 }
