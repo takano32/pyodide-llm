@@ -62,7 +62,6 @@
 .picker-shelf-chip:focus-visible,
 .picker-chip:focus-visible,
 .picker-clear-btn:focus-visible,
-.picker-filter-toggle:focus-visible,
 .picker-switch:focus-visible,
 .picker-sort:focus-visible,
 .picker-load-btn:focus-visible,
@@ -369,43 +368,6 @@
   }
 }
 
-.picker-filter-toggle {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.42rem 0.72rem;
-  border: 1px solid var(--picker-line-strong);
-  border-radius: 0.5rem;
-  background: var(--panel, #f4f4f5);
-  color: inherit;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
-}
-
-.picker-filter-toggle[data-active="true"] {
-  border-color: var(--accent, #2563eb);
-  color: var(--accent, #2563eb);
-}
-
-.picker-filter-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--picker-accent-fill);
-  color: #ffffff;
-  font-size: 0.7rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .picker-switch {
   flex-shrink: 0;
   display: inline-flex;
@@ -457,7 +419,6 @@
 }
 
 @media (hover: hover) {
-  .picker-filter-toggle:hover,
   .picker-switch:hover {
     border-color: var(--accent, #2563eb);
   }
@@ -876,7 +837,6 @@
   .picker-pin-btn {
     min-height: 44px;
   }
-  .picker-filter-toggle,
   .picker-switch,
   .picker-chip,
   .picker-shelf-chip,
@@ -891,7 +851,6 @@
   .picker-trigger,
   .picker-close,
   .picker-shelf-chip,
-  .picker-filter-toggle,
   .picker-switch,
   .picker-switch-track,
   .picker-switch-thumb,

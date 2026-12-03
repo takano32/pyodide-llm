@@ -100,8 +100,10 @@ assert.ok(byName.length > 1 && byName[0].familyLabel.localeCompare(byName[1].fam
 assert.match(pickerCss, /prefers-reduced-motion/, "picker.css must respect prefers-reduced-motion");
 const pickerTsx = fs.readFileSync(fileURLToPath(new URL("../../src/page/components/ModelPicker.tsx", import.meta.url)), "utf8");
 assert.match(pickerTsx, /role="switch"/, "ModelPicker must render boolean filters as accessible toggle switches");
-assert.match(pickerTsx, /id="picker-filter-panel"/, "ModelPicker must render collapsible filter panel");
-assert.match(pickerCss, /\.picker-filter-toggle\b/, "picker.css must style .picker-filter-toggle");
+assert.match(pickerTsx, /id="picker-filter-panel"/, "ModelPicker must always render the filter panel");
+assert.doesNotMatch(pickerTsx, /filtersOpen/, "ModelPicker filter panel must always be visible without a collapse gate");
+assert.match(pickerTsx, /toggleShelfModel/, "ModelPicker shelf chips must toggle selection off when clicked again");
+assert.match(pickerTsx, /aria-pressed=\{isShelfSelected \? "true" : "false"\}/, "ModelPicker shelf chips must expose aria-pressed toggle state");
 assert.match(pickerCss, /\.picker-switch\b/, "picker.css must style .picker-switch");
 
 console.log(

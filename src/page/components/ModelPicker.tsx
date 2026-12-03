@@ -154,7 +154,6 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [sizeBands, setSizeBands] = useState<readonly SizeBand[]>([]);
   const [worksOnly, setWorksOnly] = useState(true);
   const [keptOnly, setKeptOnly] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<PickerSort>("recommended");
   const [familyOverrides, setFamilyOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [recentIds, setRecentIds] = useState<readonly string[]>(() => loadRecentModels(storage));
@@ -395,8 +394,6 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
   const hasActiveFilters = isSearching || !worksOnly || sort !== "recommended";
-  const activeFilterCount =
-    tags.length + sizeBands.length + (keptOnly ? 1 : 0) + (!worksOnly ? 1 : 0) + (sort !== "recommended" ? 1 : 0);
 
   const isFamilyExpanded = (family: (typeof families)[number]) => {
     const override = familyOverrides.get(family.familyId);
@@ -441,6 +438,17 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
         el?.scrollIntoView({ block: "nearest" });
       });
     }
+  };
+
+  const toggleShelfModel = (id: string, shelf: ShelfKey) => {
+    const isCurrentlySelected =
+      selectedShelf?.shelf === shelf && selectedShelf.id === id && previewMeta?.id === id;
+    if (isCurrentlySelected) {
+      setSelectedShelf(null);
+      if (id !== effectiveSelectedId) setFocusedId(effectiveSelectedId);
+      return;
+    }
+    focusModel(id, true, shelf);
   };
 
   const handleModalKeyDown = (event: KeyboardEvent) => {
@@ -589,27 +597,12 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                   </button>
                 )}
               </div>
-              <button
-                type="button"
-                class="picker-filter-toggle"
-                aria-expanded={filtersOpen ? "true" : "false"}
-                aria-controls="picker-filter-panel"
-                data-active={filtersOpen || activeFilterCount > 0 ? "true" : "false"}
-                onClick={() => setFiltersOpen((prev) => !prev)}
-              >
-                Filters
-                {activeFilterCount > 0 && (
-                  <span class="picker-filter-badge" aria-label={`${activeFilterCount} active`}>
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
               <button type="button" class="picker-close" onClick={() => closeModal(true)}>
                 Close
               </button>
             </div>
 
-            <div class="picker-shelves" role="radiogroup" aria-label="Quick model selection">
+            <div class="picker-shelves" role="group" aria-label="Quick model selection">
               {(
                 [
                   { shelf: "saved", labelId: "picker-shelf-saved", title: "Saved (OPFS)", items: keptShelf.slice(0, 8) },
@@ -630,13 +623,12 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                         <button
                           key={item.id}
                           type="button"
-                          role="radio"
-                          aria-checked={isShelfSelected ? "true" : "false"}
+                          aria-pressed={isShelfSelected ? "true" : "false"}
                           class="picker-shelf-chip"
                           data-model-id={item.id}
                           data-selected={String(isShelfSelected)}
-                          title="Click to preview · Double-click or Enter to load"
-                          onClick={() => focusModel(item.id, true, shelf)}
+                          title="Click to toggle preview · Double-click or Enter to load"
+                          onClick={() => toggleShelfModel(item.id, shelf)}
                           onDblClick={() => chooseModel(item.id)}
                         >
                           {shelf === "pinned" && pinnedIds.includes(item.id) && <span aria-hidden="true">★ </span>}
@@ -648,8 +640,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                 ))}
             </div>
 
-            {filtersOpen && (
-              <div id="picker-filter-panel" class="picker-controls">
+            <div id="picker-filter-panel" class="picker-controls">
                 <div class="picker-chips-row">
                   {TAG_LABELS.map(({ tag, label }) => (
                     <FilterChip
@@ -702,8 +693,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                     </button>
                   )}
                 </div>
-              </div>
-            )}
+            </div>
 
             <div class="picker-body">
               <div ref={listRef} id="picker-model-list" class="picker-list" role="listbox" aria-label="Model families">
