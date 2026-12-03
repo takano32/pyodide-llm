@@ -6,6 +6,7 @@ import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { DEFAULT_MODEL } from "../../models.ts";
 import {
+  PICKER_MAKERS,
   PICKER_MODELS,
   type PickerModelMeta,
   type PickerSort,
@@ -152,6 +153,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [query, setQuery] = useState("");
   const [tags, setTags] = useState<readonly PickerTag[]>([]);
   const [sizeBands, setSizeBands] = useState<readonly SizeBand[]>([]);
+  const [maker, setMaker] = useState("");
   const [worksOnly, setWorksOnly] = useState(true);
   const [keptOnly, setKeptOnly] = useState(false);
   const [sort, setSort] = useState<PickerSort>("recommended");
@@ -184,6 +186,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     setQuery("");
     setTags([]);
     setSizeBands([]);
+    setMaker("");
     setKeptOnly(false);
   };
 
@@ -239,7 +242,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
         event.preventDefault();
         if (event.target === searchRef.current && query.length > 0) {
           setQuery("");
-          syncViewAfterFilter("", tags, sizeBands, keptOnly);
+          syncViewAfterFilter("", tags, sizeBands, maker, keptOnly);
           return;
         }
         closeModal(true);
@@ -247,7 +250,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, disabled, query, tags, sizeBands, keptOnly, effectiveSelectedId, keptIds, pinnedIds, recentIds]);
+  }, [open, disabled, query, tags, sizeBands, maker, keptOnly, effectiveSelectedId, keptIds, pinnedIds, recentIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -260,10 +263,10 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     () =>
       filterAndSortModels(
         PICKER_MODELS,
-        { query, tags, sizeBands, worksOnly, keptOnly, keptIds, sort },
+        { query, tags, sizeBands, maker, worksOnly, keptOnly, keptIds, sort },
         env,
       ),
-    [query, tags, sizeBands, worksOnly, keptOnly, keptIds, sort, env],
+    [query, tags, sizeBands, maker, worksOnly, keptOnly, keptIds, sort, env],
   );
 
   const allDevicesCount = useMemo(
@@ -273,11 +276,11 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
         : worksOnly
           ? filterAndSortModels(
               PICKER_MODELS,
-              { query, tags, sizeBands, worksOnly: false, keptOnly, keptIds },
+              { query, tags, sizeBands, maker, worksOnly: false, keptOnly, keptIds },
               env,
             ).length
           : filtered.length,
-    [open, query, tags, sizeBands, worksOnly, keptOnly, keptIds, env, filtered.length],
+    [open, query, tags, sizeBands, maker, worksOnly, keptOnly, keptIds, env, filtered.length],
   );
 
   const tagCounts = useMemo(() => {
@@ -287,22 +290,32 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
       const nextTags = tags.includes(tag) ? tags : [...tags, tag];
       counts.set(
         tag,
-        filterAndSortModels(PICKER_MODELS, { query, tags: nextTags, sizeBands, worksOnly, keptOnly, keptIds }, env)
+        filterAndSortModels(PICKER_MODELS, { query, tags: nextTags, sizeBands, maker, worksOnly, keptOnly, keptIds }, env)
           .length,
       );
     }
     return counts;
-  }, [open, query, tags, sizeBands, worksOnly, keptOnly, keptIds, env]);
+  }, [open, query, tags, sizeBands, maker, worksOnly, keptOnly, keptIds, env]);
 
   const sizeCounts = useMemo(() => {
     const counts = new Map<SizeBand, number>();
     if (!open) return counts;
-    const base = filterAndSortModels(PICKER_MODELS, { query, tags, sizeBands: [], worksOnly, keptOnly, keptIds }, env);
+    const base = filterAndSortModels(PICKER_MODELS, { query, tags, sizeBands: [], maker, worksOnly, keptOnly, keptIds }, env);
     for (const { band } of SIZE_LABELS) {
       counts.set(band, base.filter((m) => m.sizeBand === band).length);
     }
     return counts;
-  }, [open, query, tags, worksOnly, keptOnly, keptIds, env]);
+  }, [open, query, tags, maker, worksOnly, keptOnly, keptIds, env]);
+
+  const makerCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!open) return counts;
+    const base = filterAndSortModels(PICKER_MODELS, { query, tags, sizeBands, maker: "", worksOnly, keptOnly, keptIds }, env);
+    for (const item of base) {
+      counts.set(item.makerId, (counts.get(item.makerId) ?? 0) + 1);
+    }
+    return counts;
+  }, [open, query, tags, sizeBands, worksOnly, keptOnly, keptIds, env]);
 
   const families = useMemo(() => groupByFamily(filtered, sort), [filtered, sort]);
   const visibleOrder = useMemo(() => families.flatMap((f) => f.models), [families]);
@@ -371,9 +384,10 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     nextQuery: string,
     nextTags: readonly PickerTag[],
     nextSizeBands: readonly SizeBand[],
+    nextMaker: string,
     nextKeptOnly: boolean,
   ) => {
-    if (!nextQuery.trim() && nextTags.length === 0 && nextSizeBands.length === 0 && !nextKeptOnly) {
+    if (!nextQuery.trim() && nextTags.length === 0 && nextSizeBands.length === 0 && !nextMaker && !nextKeptOnly) {
       restoreDefaultView();
     } else {
       listRef.current?.scrollTo({ top: 0 });
@@ -383,16 +397,16 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const toggleTag = (tag: PickerTag) => {
     const next = tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag];
     setTags(next);
-    syncViewAfterFilter(query, next, sizeBands, keptOnly);
+    syncViewAfterFilter(query, next, sizeBands, maker, keptOnly);
   };
 
   const toggleSize = (band: SizeBand) => {
     const next = sizeBands.includes(band) ? sizeBands.filter((item) => item !== band) : [...sizeBands, band];
     setSizeBands(next);
-    syncViewAfterFilter(query, tags, next, keptOnly);
+    syncViewAfterFilter(query, tags, next, maker, keptOnly);
   };
 
-  const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
+  const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || maker.length > 0 || keptOnly;
   const hasActiveFilters = isSearching || !worksOnly || sort !== "recommended";
 
   const isFamilyExpanded = (family: (typeof families)[number]) => {
@@ -579,7 +593,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                   onInput={(event) => {
                     const next = event.currentTarget.value;
                     setQuery(next);
-                    syncViewAfterFilter(next, tags, sizeBands, keptOnly);
+                    syncViewAfterFilter(next, tags, sizeBands, maker, keptOnly);
                   }}
                 />
                 {query.length > 0 && (
@@ -589,7 +603,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                     aria-label="Clear search"
                     onClick={() => {
                       setQuery("");
-                      syncViewAfterFilter("", tags, sizeBands, keptOnly);
+                      syncViewAfterFilter("", tags, sizeBands, maker, keptOnly);
                       searchRef.current?.focus();
                     }}
                   >
@@ -672,10 +686,27 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                       count={keptIds.size}
                       onChange={(next) => {
                         setKeptOnly(next);
-                        syncViewAfterFilter(query, tags, sizeBands, next);
+                        syncViewAfterFilter(query, tags, sizeBands, maker, next);
                       }}
                     />
                   )}
+                  <select
+                    class="picker-maker"
+                    aria-label="Filter by maker"
+                    value={maker}
+                    onChange={(event) => {
+                      const next = event.currentTarget.value;
+                      setMaker(next);
+                      syncViewAfterFilter(query, tags, sizeBands, next, keptOnly);
+                    }}
+                  >
+                    <option value="">All makers</option>
+                    {PICKER_MAKERS.filter((item) => (makerCounts.get(item.id) ?? 0) > 0 || item.id === maker).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label} ({makerCounts.get(item.id) ?? 0})
+                      </option>
+                    ))}
+                  </select>
                   <select
                     class="picker-sort"
                     aria-label="Sort models"

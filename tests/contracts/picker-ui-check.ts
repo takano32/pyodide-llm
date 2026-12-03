@@ -105,6 +105,8 @@ assert.doesNotMatch(pickerTsx, /filtersOpen/, "ModelPicker filter panel must alw
 assert.match(pickerTsx, /toggleShelfModel/, "ModelPicker shelf chips must toggle selection off when clicked again");
 assert.match(pickerTsx, /aria-pressed=\{isShelfSelected \? "true" : "false"\}/, "ModelPicker shelf chips must expose aria-pressed toggle state");
 assert.match(pickerCss, /\.picker-switch\b/, "picker.css must style .picker-switch");
+assert.match(pickerTsx, /class="picker-maker"/, "ModelPicker must render maker filter dropdown");
+assert.match(pickerCss, /\.picker-maker\b/, "picker.css must style .picker-maker");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,

@@ -44,6 +44,8 @@ export interface PickerModelMeta {
   readonly name: string;
   readonly note: string;
   readonly group: "site" | "original" | "hf";
+  readonly makerId: string;
+  readonly makerLabel: string;
   readonly familyId: string;
   readonly familyLabel: string;
   readonly variantLabel: string;
@@ -72,6 +74,7 @@ export interface PickerFilterOptions {
   readonly query?: string;
   readonly tags?: readonly PickerTag[];
   readonly sizeBands?: readonly SizeBand[];
+  readonly maker?: string;
   readonly worksOnly?: boolean;
   readonly keptOnly?: boolean;
   readonly keptIds?: ReadonlySet<string>;
@@ -139,6 +142,64 @@ const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly id: string; re
   { pattern: /\bRakutenAI\b/i, id: "rakutenai", label: "RakutenAI" },
   { pattern: /\bJapanese StableLM\b/i, id: "japanese-stablelm", label: "Stability AI Japanese StableLM" },
 ];
+
+
+const MAKER_RULES: readonly { readonly pattern: RegExp; readonly id: string; readonly label: string }[] = [
+  { pattern: /\bScience Tokyo\b|\bSwallow\b/i, id: "science-tokyo", label: "Science Tokyo" },
+  { pattern: /\bAtemoya\b/i, id: "atemoya", label: "Atemoya" },
+  { pattern: /\bSakana AI\b|\bTinySwallow\b|\bEvoLLM-JP\b/i, id: "sakana-ai", label: "Sakana AI" },
+  { pattern: /\bShisa\b/i, id: "shisa-ai", label: "Shisa AI" },
+  { pattern: /\bELYZA\b/i, id: "elyza", label: "ELYZA" },
+  { pattern: /\bSB Intuitions\b|\bSarashina|\btiny-lm\b/i, id: "sb-intuitions", label: "SB Intuitions" },
+  { pattern: /\bPFN\b|\bPLaMo\b/i, id: "pfn", label: "PFN" },
+  { pattern: /\bllm-jp\b/i, id: "llm-jp", label: "LLM-jp" },
+  { pattern: /\bCyberAgent\b/i, id: "cyberagent", label: "CyberAgent" },
+  { pattern: /\brinna\b/i, id: "rinna", label: "rinna" },
+  { pattern: /\bRakutenAI\b/i, id: "rakuten", label: "Rakuten" },
+  { pattern: /\bLINE\b|\bjapanese-large-lm\b/i, id: "line", label: "LINE" },
+  { pattern: /\bStockmark\b/i, id: "stockmark", label: "Stockmark" },
+  { pattern: /\bMatsuo Lab\b/i, id: "matsuo-lab", label: "Matsuo Lab" },
+  { pattern: /\bDataPilot\b/i, id: "datapilot", label: "DataPilot" },
+  { pattern: /\bMozilla\b|\bFirefox Translations\b/i, id: "mozilla", label: "Mozilla" },
+  { pattern: /\bPrism ML\b|\bBonsai\b/i, id: "prism-ml", label: "Prism ML" },
+  { pattern: /\bLiquid AI\b|\bLFM2\b|\bLFM2\.5\b/i, id: "liquid-ai", label: "Liquid AI" },
+  { pattern: /\bAlibaba\b|\bQwen\d/i, id: "alibaba", label: "Alibaba" },
+  { pattern: /\bGoogle\b|\bGemma\b|\bTranslateGemma\b/i, id: "google", label: "Google" },
+  { pattern: /\bMeta\b|\bLlama 3/i, id: "meta", label: "Meta" },
+  { pattern: /\bDeepSeek\b/i, id: "deepseek", label: "DeepSeek" },
+  { pattern: /\bMicrosoft\b|\bPhi-[34]\b|\bBitNet\b/i, id: "microsoft", label: "Microsoft" },
+  { pattern: /\bOpenAI\b|\bgpt-oss\b/i, id: "openai", label: "OpenAI" },
+  { pattern: /\bHugging Face\b|\bSmolLM|\bDistilGPT2\b|\bzephyr\b/i, id: "hugging-face", label: "Hugging Face" },
+  { pattern: /\bIBM\b|\bGranite\b/i, id: "ibm", label: "IBM" },
+  { pattern: /\bMistral\b|\bMinistral\b/i, id: "mistral", label: "Mistral" },
+  { pattern: /\bEleutherAI\b|\bPythia\b/i, id: "eleutherai", label: "EleutherAI" },
+  { pattern: /\bStability AI\b|\bJapanese StableLM\b/i, id: "stability-ai", label: "Stability AI" },
+  { pattern: /\bSpark-X2/i, id: "iflytek", label: "iFLYTEK" },
+  { pattern: /\bOpenBMB\b|\bMiniCPM/i, id: "openbmb", label: "OpenBMB" },
+  { pattern: /\bTokenRhythm\b/i, id: "tokenrhythm", label: "TokenRhythm" },
+  { pattern: /\bShanghai AI Lab\b/i, id: "shanghai-ai-lab", label: "Shanghai AI Lab" },
+  { pattern: /\bUnderdog Saluki\b/i, id: "conway-research", label: "Conway Research" },
+  { pattern: /\bAndrej Karpathy\b/i, id: "andrej-karpathy", label: "Andrej Karpathy" },
+  { pattern: /\bEllis Hoag\b/i, id: "ellis-hoag", label: "Ellis Hoag" },
+  { pattern: /\bEuroLLM\b/i, id: "eurollm", label: "EuroLLM" },
+  { pattern: /\bTinyLlama\b/i, id: "tinyllama", label: "TinyLlama" },
+  { pattern: /\bLocalNovelLLM-project\b/i, id: "localnovelllm-project", label: "LocalNovelLLM-project" },
+  { pattern: /\bumiyuki\b/i, id: "umiyuki", label: "umiyuki" },
+  { pattern: /\bnitky\b/i, id: "nitky", label: "nitky" },
+  { pattern: /\bNVIDIA\b|\bNemotron\b/i, id: "nvidia", label: "NVIDIA" },
+  { pattern: /\bAllenAI\b|\bOLMo\b/i, id: "allenai", label: "AllenAI" },
+];
+
+function deriveMaker(entry: Entry): { readonly makerId: string; readonly makerLabel: string } {
+  for (const rule of MAKER_RULES) {
+    if (rule.pattern.test(entry.name)) {
+      return { makerId: rule.id, makerLabel: rule.label };
+    }
+  }
+  const repoOrg = sourceOf(entry)?.split("/")[0]?.trim();
+  const label = repoOrg || "Other";
+  return { makerId: slugify(label), makerLabel: label };
+}
 
 const JUDGE_PATTERN = /\b(judge|reward|guard|shield|moderation|safety|eval)\b/i;
 const TRANSLATION_PATTERN = /\b(translate|translation|enjp-mt)\b|→/i;
@@ -213,6 +274,7 @@ function deriveTags(entry: Entry): readonly PickerTag[] {
 
 export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   const group = entry.group ?? "site";
+  const { makerId, makerLabel } = deriveMaker(entry);
   const { familyId, familyLabel, variantLabel } = deriveFamily(entry);
   const tags = deriveTags(entry);
   const downloadBytes = entry.download ?? entry.bytes ?? 0;
@@ -230,7 +292,7 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   if (tags.includes("site")) aliases.push("built-in", "内蔵");
   if (sizeBand === "tiny" || sizeBand === "small") aliases.push("軽量", "高速", "lightweight", "fast", sizeBand);
   else aliases.push(sizeBand);
-  const searchText = [entry.id, entry.name, familyLabel, variantLabel, entry.note, license, sourceRepo, ...tags, ...aliases]
+  const searchText = [entry.id, entry.name, makerLabel, familyLabel, variantLabel, entry.note, license, sourceRepo, ...tags, ...aliases]
     .join(" ")
     .normalize("NFKC")
     .toLowerCase();
@@ -241,6 +303,8 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
     name: entry.name,
     note: entry.note,
     group,
+    makerId,
+    makerLabel,
     familyId,
     familyLabel,
     variantLabel,
@@ -299,6 +363,24 @@ export function assessCompatibility(entry: Entry, env: DeviceEnv = {}): Compatib
 
 export const PICKER_MODELS: readonly PickerModelMeta[] = MODELS.map(normalizeModelMeta);
 
+export interface PickerMakerOption {
+  readonly id: string;
+  readonly label: string;
+  readonly count: number;
+}
+
+export const PICKER_MAKERS: readonly PickerMakerOption[] = (() => {
+  const counts = new Map<string, { label: string; count: number }>();
+  for (const item of PICKER_MODELS) {
+    const existing = counts.get(item.makerId);
+    if (existing) existing.count += 1;
+    else counts.set(item.makerId, { label: item.makerLabel, count: 1 });
+  }
+  return [...counts.entries()]
+    .map(([id, info]) => ({ id, label: info.label, count: info.count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+})();
+
 export function groupByFamily(items: readonly PickerModelMeta[], sort?: PickerSort): ModelFamilyGroup[] {
   const byFamily = new Map<string, { label: string; models: PickerModelMeta[]; tags: Set<PickerTag> }>();
   for (const item of items) {
@@ -350,6 +432,7 @@ export function filterAndSortModels(
     .filter(Boolean);
   const requiredTags = options.tags ?? [];
   const sizeBands = options.sizeBands ?? [];
+  const maker = options.maker ?? "";
   const worksOnly = options.worksOnly ?? true;
   const keptOnly = options.keptOnly ?? false;
   const keptIds = options.keptIds;
@@ -360,6 +443,7 @@ export function filterAndSortModels(
     if (worksOnly && assessCompatibility(item.entry, env).level === "exceeds") return false;
     if (requiredTags.length > 0 && !requiredTags.every((tag) => item.tags.includes(tag))) return false;
     if (sizeBands.length > 0 && !sizeBands.includes(item.sizeBand)) return false;
+    if (maker && item.makerId !== maker) return false;
     if (tokens.length > 0 && !tokens.every((token) => item.searchText.includes(token))) return false;
     return true;
   });

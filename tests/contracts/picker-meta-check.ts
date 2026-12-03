@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { DEFAULT_MODEL, MODELS, modelBytes } from "../../src/models.ts";
 import {
+  PICKER_MAKERS,
   PICKER_MODELS,
   assessCompatibility,
   filterAndSortModels,
@@ -101,6 +102,20 @@ assert.equal(sparkJp?.variantLabel, "Atemoya 4B Japanese");
 const stableLm = PICKER_MODELS.find((m) => m.id === "hf-japanese-stablelm-instruct-gamma-7b");
 assert.equal(stableLm?.familyId, "japanese-stablelm");
 assert.equal(stableLm?.variantLabel, "Instruct Gamma 7B");
+
+// Maker classification: 100% of models have a maker, counts match, and fine-tuner beats base architecture
+assert.ok(PICKER_MAKERS.length >= 20, "PICKER_MAKERS must cover all major model makers");
+const totalMakerCount = PICKER_MAKERS.reduce((sum, item) => sum + item.count, 0);
+assert.equal(totalMakerCount, PICKER_MODELS.length, "PICKER_MAKERS counts must sum to PICKER_MODELS.length");
+for (const item of PICKER_MODELS) {
+  assert.ok(item.makerId.length > 0 && item.makerLabel.length > 0, `model ${item.id} must have a maker`);
+}
+const swallowQwen = PICKER_MODELS.find((m) => m.id === "hf-qwen3-swallow-8b");
+assert.equal(swallowQwen?.makerId, "science-tokyo", "Science Tokyo Qwen3 Swallow must be attributed to Science Tokyo");
+const alibabaModels = filterAndSortModels(PICKER_MODELS, { worksOnly: false, maker: "alibaba" });
+assert.ok(alibabaModels.length > 0 && alibabaModels.every((m) => m.makerId === "alibaba"), "maker filter must return only matching maker");
+const mozillaModels = filterAndSortModels(PICKER_MODELS, { worksOnly: false, maker: "mozilla" });
+assert.equal(mozillaModels.length, 3, "Mozilla maker filter must return all 3 Firefox Translations models");
 
 console.log(
   `picker-meta-check: ok (${PICKER_MODELS.length} models in ${families.length} families, compatibility & filters verified)`,

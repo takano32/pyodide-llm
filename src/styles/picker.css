@@ -63,6 +63,7 @@
 .picker-chip:focus-visible,
 .picker-clear-btn:focus-visible,
 .picker-switch:focus-visible,
+.picker-maker:focus-visible,
 .picker-sort:focus-visible,
 .picker-load-btn:focus-visible,
 .picker-pin-btn:focus-visible,
@@ -424,6 +425,7 @@
   }
 }
 
+.picker-maker,
 .picker-sort {
   flex: 0 0 auto;
   max-width: 100%;
@@ -841,6 +843,7 @@
   .picker-chip,
   .picker-shelf-chip,
   .picker-clear-btn,
+  .picker-maker,
   .picker-sort,
   .picker-other-btn {
     min-height: 36px;
