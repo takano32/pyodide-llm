@@ -164,8 +164,8 @@ function deriveFamily(entry: Entry): { readonly familyId: string; readonly famil
     if (rule.pattern.test(entry.name)) {
       const escapedLabel = rule.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
       const stripped = entry.name
-        .replace(rule.pattern, "")
         .replace(new RegExp(escapedLabel, "i"), "")
+        .replace(rule.pattern, "")
         .replace(/^[\s\-–—:.]+/, "")
         .replace(/\s*-{2,}\s*/g, "-")
         .replace(/\s+-([A-Za-z0-9])/g, " $1")

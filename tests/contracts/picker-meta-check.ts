@@ -83,6 +83,16 @@ const firstSize = bySizeAsc[0]?.downloadBytes ?? 0;
 const lastSize = bySizeAsc[bySizeAsc.length - 1]?.downloadBytes ?? 0;
 assert.ok(firstSize <= lastSize, "size-asc must be monotonic");
 
+// 7. variantLabel must not repeat the organization prefix already shown in familyLabel
+const fxEnJa = PICKER_MODELS.find((m) => m.id === "firefox-en-ja");
+assert.equal(fxEnJa?.familyLabel, "Mozilla Firefox Translations");
+assert.equal(fxEnJa?.variantLabel, "English → Japanese", "firefox-en-ja variantLabel must not repeat Mozilla");
+const gemma270 = PICKER_MODELS.find((m) => m.id === "hf-gemma-3-270m");
+assert.equal(gemma270?.familyLabel, "Google Gemma 3");
+assert.equal(gemma270?.variantLabel, "270M", "gemma-3-270m variantLabel must not repeat Google");
+const atemoya = PICKER_MODELS.find((m) => m.id === "hf-qwen3.5-0.8b-japanese-sft-v2.5");
+assert.ok(atemoya?.variantLabel.startsWith("Atemoya "), "third-party finetune must keep its organization prefix");
+
 console.log(
   `picker-meta-check: ok (${PICKER_MODELS.length} models in ${families.length} families, compatibility & filters verified)`,
 );
