@@ -268,9 +268,9 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
   // (T96) woke them, with the old engine's kernels (one threw holding a chunk: 10 s still, then one thread)
   let spawning: Promise<Short | null> = Promise.resolve(null);
   function ensureHelpers(n: number): Promise<Short | null> {
+    const since = stops;
     const task = spawning.catch(() => null).then(async (): Promise<Short | null> => {
-      if (lost) return "lost";  // T120: none again after a helper stopped under this engine
-      const since = stops;
+      if (lost || stops !== since) return lost ? "lost" : "letGo";  // T120: none again after a helper stopped under this engine
       if (helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl!, QUIT, 0);  // after stopThreads(): a fresh start
       while (helpers.length < n - 1) {
         const helper = await spawn!({ memory, wide, plain: kernels.plain, relaxed: kernels.relaxed, blocks: kernels.blocks ?? null, share: helpers.length + 1 });

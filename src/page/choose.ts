@@ -23,28 +23,29 @@ import { activeModelId, statusMessage } from "./store.ts";
 let local: Model | undefined = fromUrl;
 async function open(chosen: File[]) {
   if (isLocalConverted(chosen)) {
+    let opened: Model;
     try {
-      local = await openHuggingFace(chosen);
+      opened = await openHuggingFace(chosen);
     } catch (error) {
       message("model error", errorMessage(error));
       return;
     }
-    return showLocal();
+    return showLocal(opened);
   }
+  let opened: Model | undefined;
   try {
-    const opened = await openLegacy(chosen, confirm);
+    opened = await openLegacy(chosen, confirm);
     if (!opened) {
       return;
     }
-    local = opened;
   } catch (error) {
     message("model error", errorMessage(error));
     return;
   }
-  showLocal();
+  showLocal(opened);
 }
 let repoLookupId = 0;
-function showLocal(candidate: Model = local!) {
+function showLocal(candidate: Model) {
   // (T470: not while an answer is written, which keeps the select from a choice: the repository's sheet stays open
   // beside it, and its address may come back after that began)
   if (select.disabled) return;

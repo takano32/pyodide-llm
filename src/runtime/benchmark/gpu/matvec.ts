@@ -158,11 +158,14 @@ async function token(name: GpuModel, kind: "widen" | "packed" = "widen", { sampl
   await shared.device.queue.onSubmittedWorkDone();
   const invalid = await shared.device.popErrorScope(), outOfMemory = await shared.device.popErrorScope();
   const refused = invalid ?? outOfMemory;
-  if (refused) {
+  const release = () => {
     made.forEach((m) => m.owned.forEach((x) => x.destroy()));
     picked?.owned.forEach((x) => x.destroy());
     [a, b, back].forEach((x) => x.destroy());
     destroyVectors(io);
+  };
+  if (refused) {
+    release();
     return { model: name, error: `the GPU did not take ${(bytes / 1e9).toFixed(2)} GB of weights: ${refused.message}` };
   }
   const once = async () => {
@@ -179,11 +182,12 @@ async function token(name: GpuModel, kind: "widen" | "packed" = "widen", { sampl
     // the token's id, or every logit for the CPU to sample from
     return picked ? readBack(encoder, picked.chosen, 4, back) : readBack(encoder, io.y, model.vocab * 4, back);
   };
-  const ms = await median(once);
-  made.forEach((m) => m.owned.forEach((x) => x.destroy()));
-  picked?.owned.forEach((x) => x.destroy());
-  [a, b, back].forEach((x) => x.destroy());
-  destroyVectors(io);
+  let ms: number;
+  try {
+    ms = await median(once);
+  } finally {
+    release();
+  }
   return { model: name, kind, sample, GB: bytes / 1e9, msPerToken: ms, tokPerSecond: 1000 / ms,
     GBps: bytes / (ms / 1000) / 1e9,
     dispatches: made.reduce((n, m) => n + m.dispatches.length, 0) + model.layers * small + (picked ? 1 : 0) };
