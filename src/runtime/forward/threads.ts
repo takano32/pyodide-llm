@@ -266,10 +266,11 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
   // (release(), stopThreads(), giveUp()) is ended at once: the review of T120 found such ones left alive when the
   // visitor chose another model while the search started more, and the next model's engine on the same memory
   // (T96) woke them, with the old engine's kernels (one threw holding a chunk: 10 s still, then one thread)
-  let spawning: Promise<Short | null> = Promise.resolve(null);
+  let spawning: Promise<Short | null> | null = null;
   function ensureHelpers(n: number): Promise<Short | null> {
+    if (helpers.length >= n - 1) return Promise.resolve(lost ? "lost" : null);
     const since = stops;
-    const task = spawning.catch(() => null).then(async (): Promise<Short | null> => {
+    const run = async (): Promise<Short | null> => {
       if (lost || stops !== since) return lost ? "lost" : "letGo";  // T120: none again after a helper stopped under this engine
       if (helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl!, QUIT, 0);  // after stopThreads(): a fresh start
       while (helpers.length < n - 1) {
@@ -281,8 +282,11 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
         helpers.push(helper);
       }
       return null;
-    });
+    };
+    const task = spawning ? spawning.catch(() => null).then(run) : run();
     spawning = task;
+    const clear = () => { if (spawning === task) spawning = null; };
+    task.then(clear, clear);
     return task;
   }
 

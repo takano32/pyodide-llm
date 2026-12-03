@@ -18,6 +18,7 @@ import { drawAnswer, message, meta, thoughtSaid, rows, showBench, showRun, showS
 import { isolating, unregistered } from "./isolation.ts";
 import { endsWork, ofThisLoad } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
+import { told } from "../runtime/failure.ts";
 import { unstarted } from "../runtime/updated.ts";
 import type { Alone, Bench, Done, Failed, FromWorker, GpuChose, GpuSaid, ModelWorker, Progress, Ready, Threads, ThreadsCompared, ToWorker } from "../runtime/contracts/messages.ts";
 
@@ -176,7 +177,7 @@ function heardError(data: Failed) {
   const fallback = data.pyodide && self.crossOriginIsolated && !recall("coi-fallback", Boolean, true, SESSION) && keep("coi-fallback", "1", SESSION);
   if (fallback) {
     statusText.textContent = "Pyodide did not load under the service worker: trying again without it...";
-    if (navigator.serviceWorker) void unregistered().catch(() => {}).finally(() => location.reload());
+    if (navigator.serviceWorker) void unregistered().catch((error) => { console.warn(`service worker unregister failed (${told(error)})`); }).finally(() => location.reload());
     return "away";
   }
   message("model error", data.memory ? memoryFailure(model, data.heap, data.message) : data.message);

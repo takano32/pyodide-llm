@@ -120,7 +120,7 @@ const SILENT = {
     ["kernelsOf", "catch { return null; }", "the kernels came and do not compile (no WebAssembly SIMD here): null is the answer, which the section says in its own row. A file that did not come is thrown, not caught here (T440)"],
     ["device", "catch {}", "no navigator.storage here: the features' row of OPFS says it"],
     ["ceilingsOf", "catch {}", "no relaxed SIMD here (Safari): the ceilings' row says so"],
-    ["measure", "reader.cancel().catch(() => {})", "a body that is read no further: whether the cancel took is nothing the measurement reads"],
+    ["measure", "Promise.resolve(reader.cancel?.()).catch(() => {})", "a body that is read no further: whether the cancel took is nothing the measurement reads"],
   ],
   "src/runtime/benchmark/storage.ts": [
     ["onmessage", "catch {}", "the cleaning after a run that failed, whose own failure is what is posted: nothing was made, or it stays until the next run removes it"],
@@ -133,13 +133,16 @@ const SILENT = {
   ],
   "src/runtime/forward/memory.ts": [
     ["memory64", "catch { return false; }", "the question itself: a browser that makes no 64-bit memory throws, and false is the answer"],
-    ["weightsMemory", "catch {}", "too much address space for this browser: less is asked for, and the last refusal is thrown by the loop's end"],
+    ["weightsMemory", "catch { continue; }", "too much address space for this browser: less is asked for, and the last refusal is thrown by the loop's end"],
   ],
   // (T641.7: the two places a conversion is kept in, kept.ts's PLACES)
   "src/runtime/kept/cache.ts": [
     ["openCache", "globalThis.caches?.open(CACHE_NAME).catch(() => undefined)", "a Cache API that will not open (storage turned off, a private window): as none, and keep() says why nothing was kept"],
     ["list", "(await cache?.match(request))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as undefined and skipped from the kept list"],
     ["open", "(await cache?.match(cacheKey(name, \"manifest.json\")))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as absent so the model is fetched and converted again"],
+  ],
+  "src/runtime/forward/threads.ts": [
+    ["ensureHelpers", "spawning.catch(() => null)", "serializes concurrent helper spawns: the prior spawn's own failure is handled by its caller"],
   ],
   "src/runtime/kept/opfs.ts": [
     ["folders", "catch { return undefined; }", "no origin private file system here (or its folder not made yet): the Cache API is looked in, and keep() says why nothing was kept"],
@@ -151,6 +154,7 @@ const SILENT = {
     ["forget", "(await folders())?.removeEntry(name, { recursive: true }).catch(() => {})", "a kept model that is already gone, or held open by a load: the list is read again after it and shows what is there"],
     ["keeper", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "nothing kept under the name before is the ordinary case: NotFoundError"],
     ["drop", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "letting go of a file that is not kept: what is left has no manifest and is none of the kept models, and the next keeper() removes it"],
+    ["finish", "folder.removeEntry(\"manifest.json\").catch(() => {})", "explicitly unlinks manifest.json before removing the failed directory: if already absent, the recursive remove cleans up"],
     ["finish", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "T329.2.2: a conversion not kept whose table is read on from its file: the folder, open still, may refuse to go now; close() removes it once the file is let go of, and what is left has no manifest meanwhile"],
     ["close", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "T329.2.2: the file of a conversion that was not kept, let go of: what is left has no manifest and is none of the kept models, and the next keeper() removes it"],
     ["openRows", "catch { return undefined; }", "T329.2.2: no handle of the kept file here (another tab of this site holds it, or it is gone): the worker says so and reads the table into the memory"],
@@ -164,6 +168,7 @@ const SILENT = {
   ],
   "src/runtime/worker.ts": [
     ["startLoad", "generating?.catch(() => {})", "only waited for here: the generation's own failure is posted by the message that started it"],
+    ["startLoad", "pathingRun?.catch(() => {})", "only waited for here: the pathing run's own failure is posted by the message that started it"],
     ["startLoad", "current.catch(() => {})", "unloaded is what the next load waits for: this load's failure is thrown where the load is awaited (startLoad returns it)"],
   ],
   "src/runtime/worker/convert.ts": [
@@ -182,8 +187,11 @@ const SILENT = {
     ["watchArrivals", "catch { return false; }", "the question itself (T129): a browser that makes no Response of a piped stream gets its responses as they came"],
     ["watchArrivals", "catch { observer = undefined; }", "no PerformanceObserver here: the fetches alone are counted"],
   ],
+  "src/runtime/worker/conduct.ts": [
+    ["fromFolder", "Promise.resolve(reader.cancel?.()).catch(() => {})", "after a folder stream failed or aborted, which is rethrown on the next line: the cancel's own failure adds nothing"],
+  ],
   "src/runtime/worker/ranges.ts": [
-    ["bodyBetween", "reader.cancel().catch(() => {})", "a body that is read no further (T112: the whole file came for a range): whether the cancel took is nothing the load reads"],
+    ["bodyBetween", "Promise.resolve(reader.cancel?.()).catch(() => {})", "a body that is read no further (T112: the whole file came for a range): whether the cancel took is nothing the load reads"],
   ],
   "src/runtime/worker/runtime.ts": [
     ["compileKernelsHere", "catch { wideKernels = undefined; }", "T101: a browser that says it makes 64-bit memories and cannot compile their kernels (Playwright's WebKit did, on an ordinary visit) " +
@@ -201,9 +209,13 @@ const SILENT = {
     ["dropStaleParts", "globalThis.caches?.open(MODEL_CACHE).catch(() => undefined)", "T117: no Cache API, so there are no stale parts"],
     ["dropStaleParts", "cache?.keys().catch(() => undefined)", "the copies cannot be listed: the stale ones stay and take room, and none is read (the size is in the key)"],
     ["dropStaleParts", "cache.delete(request).catch(() => {})", "a stale copy that cannot be deleted stays and takes room, and is never read (the size is in the key)"],
-    ["fetchOnce", "reader.cancel().catch(() => {})", "after the read itself failed, which is thrown on the next line: the cancel's own failure adds nothing"],
+    ["fetchOnce", "Promise.resolve(reader.cancel?.()).catch(() => {})", "after the read itself failed, which is thrown on the next line: the cancel's own failure adds nothing"],
     ["download", "finished.catch(() => {})", "awaited by into(): a load cancelled while Pyodide still loads never gets there, and that is no unhandled rejection"],
     ["download", "source.header.catch(() => {})", "awaited by the load: one that ends before it leaves no unhandled rejection"],
+    ["into", "Promise.resolve(reader.cancel?.()).catch(() => {})", "after a file stream failed or aborted, which is rethrown on the next line: the cancel's own failure adds nothing"],
+  ],
+  "src/runtime/worker/vision.ts": [
+    ["fetchMmproj", "Promise.resolve(reader.cancel?.()).catch(() => {})", "after an mmproj fetch stream failed or aborted, which is rethrown on the next line: the cancel's own failure adds nothing"],
   ],
   "src/benchmark/wake.ts": [
     ["ask", "got.release?.().catch?.(() => {})", "a lock that is let go at once (the run ended while the browser answered): one already released is the same"],
