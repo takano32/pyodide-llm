@@ -8,17 +8,20 @@ from test_conduct import CASES, conducted, conducting, listed, real_files
 
 
 class Fuzzy(Hub):
-    def __init__(s, *a, rng, mode, **k):
-        super().__init__(*a, **k); s.rng, s.mode = rng, mode
-    def range(s, where, name, begin, end):
+    def __init__(self, *a, rng, mode, **k):
+        super().__init__(*a, **k)
+        self.rng, self.mode = rng, mode
+
+    def range(self, where, name, begin, end):
         r = super().range(where, name, begin, end)
-        if r is None: return r
+        if r is None:
+            return r
         data, size = r
-        if s.mode == "short" and len(data) > 1 and s.rng.random() < .6:
-            data = data[:s.rng.randrange(1, len(data))]
-        if s.mode == "long":
-            full = s.whole(where, name)
-            data = full[begin:end + s.rng.randrange(0, 5000)]
+        if self.mode == "short" and len(data) > 1 and self.rng.random() < 0.6:
+            data = data[: self.rng.randrange(1, len(data))]
+        if self.mode == "long":
+            full = self.whole(where, name)
+            data = full[begin:end + self.rng.randrange(0, 5000)]
         return data, size
 
 @pytest.mark.parametrize("name", ["a GGUF alone (a head of 3 MiB)", "a GGUF with the vocabulary of another repository"])

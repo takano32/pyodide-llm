@@ -35,7 +35,8 @@ def slow_q3_k(b, seen):
         scale = (low | (s[8 + group % 4] >> 2 * (group // 4) & 3) << 4) - 32
         q = b[32 + 32 * part + byte] >> 2 * shift & 3
         value = q if b[byte] >> (4 * part + shift) & 1 else q - 4
-        seen["scale"].add(scale), seen["value"].add(value)
+        seen["scale"].add(scale)
+        seen["value"].add(value)
         out.append(F(d * F(scale)) * F(value))
     return out
 
@@ -54,7 +55,9 @@ def slow_q5_k(b, seen):
         scale, minimum = six_bits(b[4:16], group)
         byte = b[48 + 32 * (group // 2) + l]
         q = (byte >> 4 if group % 2 else byte & 15) | (b[16 + l] >> group & 1) << 4
-        seen["scale"].add(scale), seen["minimum"].add(minimum), seen["value"].add(q)
+        seen["scale"].add(scale)
+        seen["minimum"].add(minimum)
+        seen["value"].add(q)
         out.append(F(d * F(scale)) * F(q) - F(least * F(minimum)))
     return out
 
@@ -66,7 +69,8 @@ def slow_q6_k(b, seen):
         (scale,) = struct.unpack_from("<b", b, 192 + at // 16)
         byte = b[64 * part + 32 * (run % 2) + l]
         q = ((byte >> 4 if run >= 2 else byte & 15) | (b[128 + 32 * part + l] >> 2 * run & 3) << 4) - 32
-        seen["scale"].add(scale), seen["value"].add(q)
+        seen["scale"].add(scale)
+        seen["value"].add(q)
         out.append(F(d * F(scale)) * F(q))
     return out
 

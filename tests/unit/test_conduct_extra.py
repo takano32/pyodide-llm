@@ -188,7 +188,8 @@ def test_the_size_is_asked_for_where_a_range_did_not_say_it_and_only_there(monke
         assert steps.send(CONFIG)[0] == "range"
         assert steps.send((safetensors(10).head, nothing)) == ("size", "weights", "model.safetensors")
         assert steps.send(318.0)[0] == "text"  # (a JavaScript number comes as a float)
-        steps.send(None), steps.send(None)
+        steps.send(None)
+        steps.send(None)
         stream = steps.send(b"a tokenizer")
         assert stream[:7] == ("stream", "weights", "model.safetensors", 308, 318, 308, 318) and callable(stream[7])
         assert all(type(value) is int for value in stream[3:7])  # (and goes back as an integer: a place in a file)

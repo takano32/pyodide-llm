@@ -44,7 +44,8 @@ def slow_q2_k(b, seen):
             for byte in range(32):
                 at = 128 * part + 32 * shift + byte
                 scales = b[at // 16]
-                seen["scale"].add(scales & 15), seen["minimum"].add(scales >> 4)
+                seen["scale"].add(scales & 15)
+                seen["minimum"].add(scales >> 4)
                 out[at] = F(d * F(scales & 15)) * F(b[16 + 32 * part + byte] >> 2 * shift & 3) - F(least * F(scales >> 4))
     return out
 
@@ -56,7 +57,8 @@ def slow_q4_k(b, seen):
             scale, minimum = s[group] & 63, s[group + 4] & 63
         else:
             scale, minimum = s[group + 4] & 15 | s[group - 4] >> 6 << 4, s[group + 4] >> 4 | s[group] >> 6 << 4
-        seen["scale"].add(scale), seen["minimum"].add(minimum)
+        seen["scale"].add(scale)
+        seen["minimum"].add(minimum)
         q = b[16 + 32 * (group // 2):48 + 32 * (group // 2)]
         out += [F(d * F(scale)) * F(byte >> 4 if group % 2 else byte & 15) - F(least * F(minimum)) for byte in q]
     return out
@@ -68,7 +70,8 @@ def slow_iq2_xxs(b, seen):
         index, (aux,) = b[2 + 8 * group:6 + 8 * group], struct.unpack_from("<I", b, 6 + 8 * group)
         seen["scale"].add(aux >> 28)
         for l in range(4):
-            seen["index"].add(index[l]), seen["signs"].add(aux >> 7 * l & 127)
+            seen["index"].add(index[l])
+            seen["signs"].add(aux >> 7 * l & 127)
             out += [d * (0.5 + (aux >> 28)) * 0.25 * v for v in signed(GRID["IQ2XXS"][index[l]], seven(aux >> 7 * l & 127))]
     return out
 
@@ -78,7 +81,9 @@ def slow_iq2_xs(b, seen):
     for eight in range(32):
         (q,), scales = struct.unpack_from("<H", b, 2 + 2 * eight), b[66 + eight // 4]
         scale = scales >> 4 if eight % 4 >= 2 else scales & 15
-        seen["scale"].add(scale), seen["index"].add(q & 511), seen["signs"].add(q >> 9)
+        seen["scale"].add(scale)
+        seen["index"].add(q & 511)
+        seen["signs"].add(q >> 9)
         out += [d * (0.5 + scale) * 0.25 * v for v in signed(GRID["IQ2XS"][q & 511], seven(q >> 9))]
     return out
 
@@ -88,7 +93,9 @@ def slow_iq2_s(b, seen):
     for eight in range(32):
         index, scales = b[2 + eight] | (b[66 + eight // 4] >> 2 * (eight % 4) & 3) << 8, b[74 + eight // 4]
         scale = scales >> 4 if eight % 4 >= 2 else scales & 15
-        seen["scale"].add(scale), seen["index"].add(index), seen["signs"].add(b[34 + eight])
+        seen["scale"].add(scale)
+        seen["index"].add(index)
+        seen["signs"].add(b[34 + eight])
         out += [d * (0.5 + scale) * 0.25 * v for v in signed(GRID["IQ2S"][index], b[34 + eight])]
     return out
 
@@ -100,7 +107,8 @@ def slow_iq3_xxs(b, seen):
         seen["scale"].add(aux >> 28)
         for l in range(4):
             first, second = b[2 + 8 * group + 2 * l], b[3 + 8 * group + 2 * l]
-            seen["index"].update((first, second)), seen["signs"].add(aux >> 7 * l & 127)
+            seen["index"].update((first, second))
+            seen["signs"].add(aux >> 7 * l & 127)
             eight = GRID["IQ3XXS"][first] + GRID["IQ3XXS"][second]
             out += [d * (0.5 + (aux >> 28)) * 0.5 * v for v in signed(eight, seven(aux >> 7 * l & 127))]
     return out
@@ -113,7 +121,9 @@ def slow_iq3_s(b, seen):
         scale = scales >> 4 if group % 2 else scales & 15
         first = b[2 + 2 * eight] | (b[66 + group] >> 2 * (eight % 4) & 1) << 8
         second = b[3 + 2 * eight] | (b[66 + group] >> 2 * (eight % 4) + 1 & 1) << 8
-        seen["scale"].add(scale), seen["index"].update((first, second)), seen["signs"].add(b[74 + eight])
+        seen["scale"].add(scale)
+        seen["index"].update((first, second))
+        seen["signs"].add(b[74 + eight])
         out += [d * (2 * scale + 1) * v for v in signed(GRID["IQ3S"][first] + GRID["IQ3S"][second], b[74 + eight])]
     return out
 
@@ -123,7 +133,9 @@ def slow_iq1_s(b, seen):
     for eight in range(32):
         (high,) = struct.unpack_from("<H", b, 34 + 2 * (eight // 4))
         index, scale, shift = b[2 + eight] | (high >> 3 * (eight % 4) & 7) << 8, high >> 12 & 7, -0.125 if high >> 15 else 0.125
-        seen["scale"].add(scale), seen["index"].add(index), seen["shift"].add(shift)
+        seen["scale"].add(scale)
+        seen["index"].add(index)
+        seen["shift"].add(shift)
         out += [d * (2 * scale + 1) * (v + shift) for v in GRID["IQ1S"][index]]
     return out
 
@@ -136,7 +148,9 @@ def slow_iq1_m(b, seen):
         sixteen = eight // 2
         scale = held[sixteen // 4] >> 3 * (sixteen % 4) & 7
         index, shift = b[eight] | (four & 7) << 8, -0.125 if four & 8 else 0.125
-        seen["scale"].add(scale), seen["index"].add(index), seen["shift"].add(shift)
+        seen["scale"].add(scale)
+        seen["index"].add(index)
+        seen["shift"].add(shift)
         out += [d * (2 * scale + 1) * (v + shift) for v in GRID["IQ1S"][index]]
     return out
 

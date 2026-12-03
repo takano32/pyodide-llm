@@ -135,16 +135,23 @@ export function quantize_x(xq: usize, xs: usize, x: usize, n: i32, bias: i32): v
     const amax = groupMax(v0, v1, v2, v3, v4, v5, v6, v7);
     const scale: f32 = amax / qmax;
     store<f32>(xs + (<usize>(g / GS) << 2), scale);
-    const inv = f32x4.splat(scale > 0 ? <f32>1.0 / scale : 0);
-    const q0 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v0, inv))), offset);
-    const q1 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v1, inv))), offset);
-    const q2 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v2, inv))), offset);
-    const q3 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v3, inv))), offset);
-    const q4 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v4, inv))), offset);
-    const q5 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v5, inv))), offset);
-    const q6 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v6, inv))), offset);
-    const q7 = i32x4.add(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v7, inv))), offset);
     const out = xq + <usize>g;
+    if (scale == 0) {
+      const zero = i8x16.splat(<i8>bias);
+      v128.store(out, zero);
+      v128.store(out, zero, 16);
+      continue;
+    }
+    const sc = f32x4.splat(scale);
+    const lo = i32x4.splat(bias == 0 ? -127 : -63), hi = i32x4.splat(bias == 0 ? 127 : 63);
+    const q0 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v0, sc))), hi), lo), offset);
+    const q1 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v1, sc))), hi), lo), offset);
+    const q2 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v2, sc))), hi), lo), offset);
+    const q3 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v3, sc))), hi), lo), offset);
+    const q4 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v4, sc))), hi), lo), offset);
+    const q5 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v5, sc))), hi), lo), offset);
+    const q6 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v6, sc))), hi), lo), offset);
+    const q7 = i32x4.add(i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v7, sc))), hi), lo), offset);
     v128.store(out, i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(q0, q1), i16x8.narrow_i32x4_s(q2, q3)));
     v128.store(out, i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(q4, q5), i16x8.narrow_i32x4_s(q6, q7)), 16);
   }
@@ -155,8 +162,8 @@ export function quantize_x(xq: usize, xs: usize, x: usize, n: i32, bias: i32): v
 // (six.ts reads them back) and the scale as scale / 4 (xs).
 // round(value / scale), clipped to six bits (-32..31), as NumPy's rint and clip
 // @ts-ignore: decorator
-@inline function six(v: v128, inv: v128): v128 {
-  return i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.mul(v, inv))), i32x4.splat(31)), i32x4.splat(-32));
+@inline function six(v: v128, sc: v128): v128 {
+  return i32x4.max_s(i32x4.min_s(i32x4.trunc_sat_f32x4_s(f32x4.nearest(f32x4.div(v, sc))), i32x4.splat(31)), i32x4.splat(-32));
 }
 export function quantize6_x(out: usize, xs: usize, x: usize, n: i32): void {
   const low6 = i8x16.splat(63);
@@ -166,13 +173,19 @@ export function quantize6_x(out: usize, xs: usize, x: usize, n: i32): void {
     const v4 = v128.load(p, 64), v5 = v128.load(p, 80), v6 = v128.load(p, 96), v7 = v128.load(p, 112);
     const scale: f32 = groupMax(v0, v1, v2, v3, v4, v5, v6, v7) / <f32>31.0;
     store<f32>(xs + (<usize>(g / GS) << 2), scale * <f32>0.25);
-    const inv = f32x4.splat(scale > 0 ? <f32>1.0 / scale : 0);
-    // the six bits of values 0..15 and 16..31
-    const first = v128.and(i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(six(v0, inv), six(v1, inv)),
-                                                i16x8.narrow_i32x4_s(six(v2, inv), six(v3, inv))), low6);
-    const second = v128.and(i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(six(v4, inv), six(v5, inv)),
-                                                 i16x8.narrow_i32x4_s(six(v6, inv), six(v7, inv))), low6);
     const at = out + <usize>(g / GS) * 24;
+    if (scale == 0) {
+      const zero = i8x16.splat(0);
+      v128.store(at, zero);
+      v128.store64_lane(at + 16, zero, 0);
+      continue;
+    }
+    const sc = f32x4.splat(scale);
+    // the six bits of values 0..15 and 16..31
+    const first = v128.and(i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(six(v0, sc), six(v1, sc)),
+                                                i16x8.narrow_i32x4_s(six(v2, sc), six(v3, sc))), low6);
+    const second = v128.and(i8x16.narrow_i16x8_s(i16x8.narrow_i32x4_s(six(v4, sc), six(v5, sc)),
+                                                 i16x8.narrow_i32x4_s(six(v6, sc), six(v7, sc))), low6);
     v128.store(at, v128.or(v128.and(first, i8x16.splat(15)), i8x16.shl(second, 4)));
     // top two bits: lane k of a holds those of values k and k + 16; byte k takes lanes k and k + 8 of a
     const a = v128.or(i8x16.shr_u(first, 4), i8x16.shl(i8x16.shr_u(second, 4), 4));
