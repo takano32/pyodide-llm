@@ -92,6 +92,22 @@ export async function showKept() {
 }
 // T116: a remembered model that would be fetched anew starts unasked only because it was kept (remembered()): it
 // must still be kept as it would be loaded now (its bits, this converter), or the default starts instead
+export async function deleteKeptModel(entry: Remote | Unlisted): Promise<boolean> {
+  const target = weighed(entry);
+  const models = await listed();
+  let deleted = false;
+  for (const one of models) {
+    if (!serves(one, target)) continue;
+    if (await forgotten(one)) {
+      deleted = true;
+      if ((("shares" in model ? model.shares : undefined) ?? [model.id]).includes(one.manifest.id)) {
+        remember(model, false);
+      }
+    }
+  }
+  await showKept();
+  return deleted;
+}
 export async function stillKept(entry: Model) {
   if (!asksBefore(entry)) return true;
   const models = await listed();

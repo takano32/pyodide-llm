@@ -67,6 +67,7 @@
 .picker-sort:focus-visible,
 .picker-load-btn:focus-visible,
 .picker-pin-btn:focus-visible,
+.picker-delete-btn:focus-visible,
 .picker-other-btn:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
@@ -736,6 +737,30 @@
   }
 }
 
+.picker-delete-btn {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, #dc2626 45%, var(--picker-line-strong));
+  background: var(--panel, #f4f4f5);
+  color: #dc2626;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .picker-delete-btn:hover:not(:disabled) {
+    border-color: #dc2626;
+    background: color-mix(in srgb, #dc2626 10%, var(--panel, #f4f4f5));
+  }
+}
+
+.picker-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .picker-footer {
   flex-shrink: 0;
   display: flex;
@@ -836,7 +861,9 @@
   .picker-family-header,
   .picker-close,
   .picker-load-btn,
-  .picker-pin-btn {
+  .picker-pin-btn,
+  .picker-delete-btn,
+  .picker-delete-btn {
     min-height: 44px;
   }
   .picker-switch,

@@ -107,6 +107,9 @@ assert.match(pickerTsx, /aria-pressed=\{isShelfSelected \? "true" : "false"\}/, 
 assert.match(pickerCss, /\.picker-switch\b/, "picker.css must style .picker-switch");
 assert.match(pickerTsx, /class="picker-maker"/, "ModelPicker must render maker filter dropdown");
 assert.match(pickerCss, /\.picker-maker\b/, "picker.css must style .picker-maker");
+assert.match(pickerTsx, /class="picker-delete-btn"/, "ModelPicker must render Delete button in preview card for kept models");
+assert.match(pickerTsx, /deleteKeptModel/, "ModelPicker Delete button must invoke deleteKeptModel");
+assert.match(pickerCss, /\.picker-delete-btn\b/, "picker.css must style .picker-delete-btn");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,

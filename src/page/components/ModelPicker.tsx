@@ -18,7 +18,7 @@ import {
   groupByFamily,
 } from "../../models/picker-meta.ts";
 import { OTHER } from "../choosing.ts";
-import { keepsHere } from "../list.ts";
+import { deleteKeptModel, keepsHere } from "../list.ts";
 import {
   browserStorage,
   detectDeviceEnv,
@@ -161,6 +161,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [recentIds, setRecentIds] = useState<readonly string[]>(() => loadRecentModels(storage));
   const [pinnedIds, setPinnedIds] = useState<readonly string[]>(() => loadPinnedModels(storage));
   const [previewScrolled, setPreviewScrolled] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedShelf, setSelectedShelf] = useState<ShelfSelection | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -533,6 +534,16 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     setPinnedIds(togglePinnedModel(id, storage));
   };
 
+  const handleDeleteKept = async (item: PickerModelMeta) => {
+    if (deletingId) return;
+    setDeletingId(item.id);
+    try {
+      if (item.entry.hf) await deleteKeptModel(item.entry);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const triggerLabel = (effectiveSelectedId === "local" && activeModelName.value) || currentLabelFor(selectEl, effectiveSelectedId);
 
   return (
@@ -841,6 +852,18 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                         >
                           {pinnedIds.includes(previewMeta.id) ? "Unpin" : "Pin"}
                         </button>
+                        {keptIds.has(previewMeta.id) && (
+                          <button
+                            type="button"
+                            class="picker-delete-btn"
+                            disabled={deletingId === previewMeta.id}
+                            onClick={() => {
+                              void handleDeleteKept(previewMeta);
+                            }}
+                          >
+                            {deletingId === previewMeta.id ? "Deleting..." : "Delete"}
+                          </button>
+                        )}
                       </div>
                     </div>
                     <p class="picker-preview-note">{previewMeta.note}</p>
@@ -856,6 +879,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                       ))}
                     </div>
                     <dl class="picker-specs">
+                      <dt>Maker</dt>
+                      <dd>{previewMeta.makerLabel}</dd>
                       <dt>Download</dt>
                       <dd>{formatBytes(previewMeta.downloadBytes)}</dd>
                       <dt>Est. memory</dt>
