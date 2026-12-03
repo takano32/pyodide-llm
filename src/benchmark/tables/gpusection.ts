@@ -119,19 +119,21 @@ export function gpuMarkdown(found: GpuFound, bridge: Bridge, lost: string | unde
   const verdicts = Object.entries(check?.result ?? {});
   if (check?.result) lines.push(`**Shaders against JavaScript**: ${verdicts.map(checkVerdict).join(", ")}`, "");
   said.push(...verdicts.filter(([, v]) => v.error || !v.ok).map(checkVerdict));
-  lines.push(...nanTable(found.nan), "");
+  const push = (block: string[]) => { if (block.length) lines.push("", ...block); };
+  const nan = nanTable(found.nan);
+  if (nan.length) lines.push(...nan);
   const ceilings = found.ceilings?.result;
-  lines.push(...matVecTable(found.bandwidth, check?.result, ceilings, { lost }), "");
+  push(matVecTable(found.bandwidth, check?.result, ceilings, { lost }));
   const baseline = cpuBaseline(cpu);
   const gpu = { fallback: r.fallback, lost, check: check?.result };
-  lines.push(...tokenTable(found.token, baseline, gpu));
-  lines.push("", ...layerTable(found.layer, check?.result, ceilings, gpu));
-  lines.push("", ...layerStepsTable(found["layer steps"], check?.result, ceilings, gpu));
-  lines.push("", ...generateTable(found.generate, check?.result, gpu));
-  lines.push("", ...overheadMarkdown(found.overhead),
-    "", ...ceilingsMarkdown(found.ceilings),
-    "", ...promptMarkdown(found.prompt, check?.result, ceilings, baseline, gpu, cpu),
-    "", ...ternaryTable(found.ternary, ceilings, gpu));
+  push(tokenTable(found.token, baseline, gpu));
+  push(layerTable(found.layer, check?.result, ceilings, gpu));
+  push(layerStepsTable(found["layer steps"], check?.result, ceilings, gpu));
+  push(generateTable(found.generate, check?.result, gpu));
+  if (found.overhead) push(overheadMarkdown(found.overhead));
+  if (found.ceilings) push(ceilingsMarkdown(found.ceilings));
+  if (found.prompt) push(promptMarkdown(found.prompt, check?.result, ceilings, baseline, gpu, cpu));
+  if (found.ternary) push(ternaryTable(found.ternary, ceilings, gpu));
   lines.push("", `**Bridge** (Atomics.wait ↔ Atomics.waitAsync, ${BRIDGE_ROUNDS} round trips): ${bridge.error ?? `${fixed(bridge.microseconds)} µs each`}`);
   return { markdown: lines.join("\n"), said };
 }

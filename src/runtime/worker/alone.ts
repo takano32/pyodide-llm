@@ -210,7 +210,7 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
   // every layer's inputs, of which a token reads one row, wherever the table is: the CPU's token was reckoned to read
   // the E2B's 2.6 GB of it and the E4B's 3.2 GB, 2.0 and 1.6 times what it reads)
   const tableOf = forward.tableHole(tensors), reads = size - (tableOf ? tableOf[1] - tableOf[0] : 0);
-  let built = false;
+  let built = false, destroyed = false;
   const direct: GpuOnly = gpuOnlyNow = { worker, lost: null, stored, size: reads, place: weights.place,
     layerWeights, cpu: gpuRequest?.cpu, usage: gpuRequest?.usage ?? forward.USAGE_UNKNOWN,
     room: weights.room, drained: weights.drained, onLost: (why) => { direct.lost = why; }, end, gone: () => (built ? undefined : weights.lost()) };
@@ -233,7 +233,7 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
       // (no oneThread, T371: a model on the GPU alone is one on a shared memory, which ?threads=1 does not ask for)
       const outside = forward.external({ memory, base, size, kernels, spawn: spawnThread, gpu: () => worker, gpuForce, halfKeys: true, direct,
         gpuRemembered: gpuRequest?.remembered });
-      const made = builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...engineOptions, external: outside }));
+      const made = builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...engineOptions, backend: outside }));
       built = true;
       // (T377: the engine's side of the GPU says why, as of a worker that failed under it, and the model is loaded
       // again on the CPU: gpuOnlyReady(). An engine that started no worker has said its own reason already)
@@ -244,7 +244,10 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
     // (sink.open() again), let go of the GPU's worker: nothing else would, and it held the device and a buffer for
     // every layer's matrices, 4.1 GB for Llama 3.2 3B, for the rest of the visit. The next load waits for it)
     destroy() {
-      if (!built) gpuOnlyEnding = Promise.all([gpuOnlyEnding, end()]).then(() => {});  // (T461: after a release() too)
+      if (!built && !destroyed) {
+        destroyed = true;
+        gpuOnlyEnding = Promise.all([gpuOnlyEnding, end()]).then(() => {});  // (T461: after a release() too)
+      }
     },
   };
 }
@@ -253,6 +256,7 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
 // before its engine is built (drained)
 export const weightsRoom = () => gpuOnlyNow?.room?.();
 export const weightsDrained = () => gpuOnlyNow?.drained?.();
+export const waitGpuOnlyEnding = () => gpuOnlyEnding;
 // T156: after a model on the GPU alone is built: its GPU ready (true), or failed (false: the worker let go of it, and
 // the model goes on the CPU from now on this visit)
 // engine: forward.ts's engine of the model just built (loaded.ts's engineNow())

@@ -146,6 +146,7 @@ async function token(name: GpuModel, kind: "widen" | "packed" = "widen", { sampl
     await shared.device.popErrorScope();
     await shared.device.popErrorScope();
     made.forEach((m) => m.owned.forEach((b) => b.destroy()));
+    destroyVectors(io);
     return { model: name, error: `could not hold the weights (${(bytes / 1e9).toFixed(2)} GB made): ${(error as Error).message}` };
   }
   const smallPipeline = pipelinesFor().small;
@@ -159,6 +160,9 @@ async function token(name: GpuModel, kind: "widen" | "packed" = "widen", { sampl
   const refused = invalid ?? outOfMemory;
   if (refused) {
     made.forEach((m) => m.owned.forEach((x) => x.destroy()));
+    picked?.owned.forEach((x) => x.destroy());
+    [a, b, back].forEach((x) => x.destroy());
+    destroyVectors(io);
     return { model: name, error: `the GPU did not take ${(bytes / 1e9).toFixed(2)} GB of weights: ${refused.message}` };
   }
   const once = async () => {

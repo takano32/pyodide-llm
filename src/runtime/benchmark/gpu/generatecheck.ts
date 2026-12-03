@@ -367,7 +367,7 @@ async function checkGeneration(): Promise<Verdicts> {
           return generationRun(parts, count, count);
         };
         const got = await runOnce();
-        const sampled = Math.min(got.state[5], count), fed = [history[pos], ...got.ids.subarray(0, sampled - 1)];
+        const sampled = Math.min(got.state[5], count), fed = sampled ? [history[pos], ...got.ids.subarray(0, sampled - 1)] : [];
         const { vectors, logits: gpuLogits } = parts.recorded!(await readBack(shared.device.createCommandEncoder(), parts.record!, parts.recording!), sampled);
         // T225: the GPU's keys and values of the positions before the run and of those it wrote
         const caches: Caches = [], cached = async (source: GPUBuffer) => new Uint16Array(await readBack(shared.device.createCommandEncoder(), source, (pos + sampled) * kvDim * 2));

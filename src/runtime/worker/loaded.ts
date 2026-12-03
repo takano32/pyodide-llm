@@ -41,4 +41,5 @@ export async function letGo(signal: AbortSignal) {
   // T329.2.2: and the file its table of every layer's inputs was read from (the only handle the file can have), whether
   // or not a model was built on it (a load cancelled between the handle and the engine)
   await rowsLetGo();
+  signal.throwIfAborted();
 }

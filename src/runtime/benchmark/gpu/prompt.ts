@@ -69,9 +69,18 @@ async function prompt(counts = [1, 16, 64]): Promise<PromptFound> {
   }
   // the batched shader once more at the most tokens, last: a device that has warmed up and slowed down since shows it
   // here, beside the same shader's row at the start (T146's review)
-  const last = counts[counts.length - 1];
-  if (last) rows.push({ shader: "batched (T135), again at the end", again: true, ...await measure("batched", last) });
-  [a, b].forEach((x) => x.destroy());
+  try {
+    const last = counts[counts.length - 1];
+    if (last) {
+      try {
+        rows.push({ shader: "batched (T135), again at the end", again: true, ...await measure("batched", last) });
+      } catch (error) {
+        rows.push({ shader: "batched (T135), again at the end", again: true, error: errorMessage(error) });
+      }
+    }
+  } finally {
+    [a, b].forEach((x) => x.destroy());
+  }
   return { rows, layers: model.layers, weights, GB: shapes.reduce((sum, shape) => sum + matrixBytes(shape), 0) / 1e9 };
 }
 

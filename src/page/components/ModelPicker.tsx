@@ -26,7 +26,7 @@ import {
   recordRecentModel,
   togglePinnedModel,
 } from "../picker-state.ts";
-import { activeModelId, isGenerating, keptModelIds } from "../store.ts";
+import { activeModelId, activeModelName, isGenerating, keptModelIds } from "../store.ts";
 
 const ALL_TAG_LABELS: readonly { readonly tag: PickerTag; readonly label: string }[] = [
   { tag: "japanese", label: "Japanese" },
@@ -177,7 +177,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, disabled, query, effectiveSelectedId]);
+  }, [open, disabled, query, effectiveSelectedId, keptIds, pinnedIds, recentIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -445,7 +445,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     setPinnedIds(togglePinnedModel(id, storage));
   };
 
-  const triggerLabel = currentLabelFor(selectEl, effectiveSelectedId);
+  const triggerLabel = (effectiveSelectedId === "local" && activeModelName.value) || currentLabelFor(selectEl, effectiveSelectedId);
 
   return (
     <>

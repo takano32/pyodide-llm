@@ -2,6 +2,7 @@
 import { computed, signal } from "@preact/signals";
 
 export const activeModelId = signal<string>("");
+export const activeModelName = signal<string>("");
 export const statusMessage = signal<string>("Initializing...");
 export const progressRatio = signal<number | null>(null);
 export const isGenerating = signal<boolean>(false);

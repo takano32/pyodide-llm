@@ -60,6 +60,7 @@ let loading: AbortController | undefined, unloaded = Promise.resolve();
 let generating: Promise<void> | undefined, stopped = false;
 let lastLoad: Extract<ToWorker, { type: "init" | "load" }> | undefined;  // the load message of the model now (T156)
 let pathing = false;  // T184: the benchmark's page path is being timed; see the paths message
+let pathingRun: Promise<void> | undefined;
 
 // T669: what a translation tells besides its text (worker/translate.ts's translating()), as the page is told it
 function translationSaid(said: List<Translated>) {
@@ -129,7 +130,7 @@ function startLoad(model: Listed, id: number, heard: Heard) {
   // that the next buffer is allocated first, and the WebAssembly memory, which never shrinks, grows by a
   // whole model with every change of mind (587 MB after four of them).
   const previous = unloaded;
-  const current = previous.then(() => generating?.catch(() => {})).then(() => load(model, signal, id));
+  const current = previous.then(() => generating?.catch(() => {})).then(() => pathingRun?.catch(() => {})).then(() => load(model, signal, id));
   unloaded = current.catch(() => {}).finally(() => {
     if (loading === controller) loading = undefined;
   });
@@ -188,9 +189,14 @@ const REPLIES: Replying = {
       return;
     }
     pathing = true;
-    try {
+    const run = (async () => {
       postMessage({ type: "paths", load: data.load, ...(await timedPaths(data)) } satisfies Paths);
+    })();
+    pathingRun = run;
+    try {
+      await run;
     } finally {
+      if (pathingRun === run) pathingRun = undefined;
       pathing = false;
     }
   },
@@ -198,22 +204,28 @@ const REPLIES: Replying = {
     if (!llama) {
       throw new Error("The model is not ready.");
     }
+    if (generating) {
+      throw new Error("A generation is already running.");
+    }
     // messages keep arriving while this runs, hence the promise the other rows look at
+    const activeLoad = lastLoad;
     stopped = false;
-    generating = generate(data);
+    const run = generate(data);
+    generating = run;
     try {
-      await generating;
+      await run;
     } catch (err) {
       // T156: the GPU stopped under a model on it alone: said, and the model loaded again on the CPU
       const lost = gpuOnlyLost();
       if (!lost) throw err;
-      onCpuFromNow(lastLoad!.model);
-      postMessage({ type: "error", load: lastLoad!.load, reloading: true,
+      if (!activeLoad || lastLoad !== activeLoad || loading) return;
+      onCpuFromNow(activeLoad.model);
+      postMessage({ type: "error", load: activeLoad.load, reloading: true,
         message: `The GPU stopped (${lost}). This model was on the GPU alone, and is loaded again on the CPU.` } satisfies Failed);
-      generating = undefined;
-      void receive(lastLoad!);
+      if (generating === run) generating = undefined;
+      void receive(activeLoad);
     } finally {
-      generating = undefined;
+      if (generating === run) generating = undefined;
     }
   },
   stop() {

@@ -75,10 +75,24 @@ export async function load(model: Listed, signal: AbortSignal, id: number): Prom
     if (signal.aborted || !gpuOnlyGaveUp(model)) throw error;
     return load(model, signal, id);
   }
-  if (!(await gpuOnlyReady(model, id, engineNow()))) return load(model, signal, id);  // T156: the GPU failed on it alone
+  if (!(await gpuOnlyReady(model, id, engineNow()))) {
+    if (signal.aborted) {
+      await letGo(new AbortController().signal);
+      signal.throwIfAborted();
+    }
+    return load(model, signal, id);  // T156: the GPU failed on it alone
+  }
+  if (signal.aborted) {
+    await letGo(new AbortController().signal);
+    signal.throwIfAborted();
+  }
   // T329.2.2: its table was not all kept as it came (only a conversion keeps a table as it comes: always true for the others)
   if (!rowsReady(model)) return load(model, signal, id);
   await startThreads(model);
+  if (signal.aborted) {
+    await letGo(new AbortController().signal);
+    signal.throwIfAborted();
+  }
   postMessage({
     type: "ready", load: id, pyodide: pyodide.version, backend: llama!.backend, seq_len: llama!.seq_len,
     seconds: secondsSoFar(), heap: heapBytes(), threads: threadsNow(), gpu: watchGpu(id), ...said,

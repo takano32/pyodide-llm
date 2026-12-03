@@ -554,8 +554,9 @@ async function measure(url: string, { bytes, rate, range = true }: { bytes: numb
     clearTimeout(timer);
   }
   const ended = performance.now();
+  const elapsed = (ended - (first ?? began)) / 1000;
   return { status: res!.status, headersMs: headers!, firstByteMs: (first ?? ended) - began, bytes: Math.min(got, bytes),
-           MBps: Math.min(got, bytes) / 1e6 / ((ended - (first ?? began)) / 1000) };
+           MBps: elapsed > 0 ? Math.min(got, bytes) / 1e6 / elapsed : 0 };
 }
 
 async function line({ site, hf, rates = [], seconds = 4 }: Extract<ToSections, { step: "line" }>): Promise<LineFound> {

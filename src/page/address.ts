@@ -53,9 +53,11 @@ function named(): Model | undefined {
   if (repository && REPOSITORY.test(repository) && REVISION.test(revision) && (!file || FILE.test(file))) {
     return hfEntry(repository, revision, { template: parameters.get("template") ?? undefined, prompt: parameters.get("prompt") ?? undefined, file });
   }
-  if (checkpoint && tokenizer && [checkpoint, tokenizer].every((url) => /^https:\/\//.test(url))) {
-    return { ...common, name: new URL(checkpoint).pathname.split("/").pop()!, note: new URL(checkpoint).hostname,
-      url: { checkpoint, tokenizer }, generation: { steps: 0, temperature: 0.0 }, prompt: parameters.get("prompt") ?? "Once upon a time" };
+  const cp = checkpoint ? URL.parse(checkpoint) : null;
+  const tok = tokenizer ? URL.parse(tokenizer) : null;
+  if (cp?.protocol === "https:" && tok?.protocol === "https:") {
+    return { ...common, name: cp.pathname.split("/").pop() || cp.hostname, note: cp.hostname,
+      url: { checkpoint: checkpoint!, tokenizer: tokenizer! }, generation: { steps: 0, temperature: 0.0 }, prompt: parameters.get("prompt") ?? "Once upon a time" };
   }
 }
 export const fromUrl = named();

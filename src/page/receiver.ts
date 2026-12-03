@@ -7,7 +7,7 @@ import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from ".
 import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
-import { arrived, arriving, becameReady, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
+import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
 import { STILL_MS, advanced, leftSaid, secondsLeft } from "./remaining.ts";
 import { answer, drew, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
 import { withoutLast } from "./translating.ts";
@@ -168,7 +168,7 @@ function heardError(data: Failed) {
   if (data.reloading) loadingAwake.start();
   else loadingAwake.stop();
   const notReady = data.message === "The model is not ready.";
-  failed(Boolean(data.reloading || notReady));
+  failed(Boolean(data.reloading || notReady || benchmarking));
   if (!data.reloading) showKept();
   // Pyodide that never finishes loading under the service worker (iOS Safari, 2026-09-25: its NumPy step): once,
   // the page goes on without the worker, which is the one-core version the site runs on anyway (policy 6)
@@ -176,7 +176,7 @@ function heardError(data: Failed) {
   const fallback = data.pyodide && self.crossOriginIsolated && !recall("coi-fallback", Boolean, true, SESSION) && keep("coi-fallback", "1", SESSION);
   if (fallback) {
     statusText.textContent = "Pyodide did not load under the service worker: trying again without it...";
-    if (navigator.serviceWorker) void unregistered().then(() => location.reload());
+    if (navigator.serviceWorker) void unregistered().catch(() => {}).finally(() => location.reload());
     return "away";
   }
   message("model error", data.memory ? memoryFailure(model, data.heap, data.message) : data.message);
@@ -185,6 +185,8 @@ function heardError(data: Failed) {
 
 const HEARD: Hearing = {
   status: (data) => {
+    if (data.load !== undefined && cancelledLoad === data.load) return;
+    if (data.load === undefined && data.text.startsWith("Cancelled") && cancelledLoad !== loads) return;
     statusText.textContent = data.text;
     if (data.text.startsWith("Cancelled")) void showKept();
   },

@@ -189,10 +189,11 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
     if (helpers.length < candidate - 1) {
       cur.waiting = true;
       ensureHelpers(candidate).then((why) => {
-        if (!search) return;
+        if (search !== cur) return;
         if (!why) search.waiting = false;
         else finish();
       }, (error) => {
+        if (search !== cur) return;
         // (T380.2: said. forward.ts's parts do not read failure.ts, so the caught value in its own words)
         console.warn(`threads: a software thread did not start (${String(error)}): the search ends at ${best}`);
         finish();
@@ -265,19 +266,24 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
   // (release(), stopThreads(), giveUp()) is ended at once: the review of T120 found such ones left alive when the
   // visitor chose another model while the search started more, and the next model's engine on the same memory
   // (T96) woke them, with the old engine's kernels (one threw holding a chunk: 10 s still, then one thread)
-  async function ensureHelpers(n: number): Promise<Short | null> {
-    if (lost) return "lost";  // T120: none again after a helper stopped under this engine
-    const since = stops;
-    if (helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl!, QUIT, 0);  // after stopThreads(): a fresh start
-    while (helpers.length < n - 1) {
-      const helper = await spawn!({ memory, wide, plain: kernels.plain, relaxed: kernels.relaxed, blocks: kernels.blocks ?? null, share: helpers.length + 1 });
-      if (lost || stops !== since) {
-        helper.terminate?.();
-        return lost ? "lost" : "letGo";
+  let spawning: Promise<Short | null> = Promise.resolve(null);
+  function ensureHelpers(n: number): Promise<Short | null> {
+    const task = spawning.catch(() => null).then(async (): Promise<Short | null> => {
+      if (lost) return "lost";  // T120: none again after a helper stopped under this engine
+      const since = stops;
+      if (helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl!, QUIT, 0);  // after stopThreads(): a fresh start
+      while (helpers.length < n - 1) {
+        const helper = await spawn!({ memory, wide, plain: kernels.plain, relaxed: kernels.relaxed, blocks: kernels.blocks ?? null, share: helpers.length + 1 });
+        if (lost || stops !== since) {
+          helper.terminate?.();
+          return lost ? "lost" : "letGo";
+        }
+        helpers.push(helper);
       }
-      helpers.push(helper);
-    }
-    return null;
+      return null;
+    });
+    spawning = task;
+    return task;
   }
 
   // ---- T378.1: what happens to the threads, as the rest of the engine tells it

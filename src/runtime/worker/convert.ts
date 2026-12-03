@@ -9,7 +9,7 @@ import { switchesNow, activationsNow } from "./request.ts";
 import { adopted } from "./loaded.ts";
 import { since, took } from "./clock.ts";
 import { pythonBuffer, automaticBits, weightsBuffer, checkpointSink, contextFitted, ownStops, runsPacked, tableInMemoryFromNow, blocksWidenedNow } from "./weights.ts";
-import { gpuOnlyPossible, gpuOnlyGone, weightsRoom, weightsDrained } from "./alone.ts";
+import { gpuOnlyPossible, gpuOnlyGone, waitGpuOnlyEnding, weightsRoom, weightsDrained } from "./alone.ts";
 import { conductOf, answered, fromHub, fromFolder } from "./conduct.ts";
 import { HEADER_BYTES, headerInts } from "./sources.ts";
 import { templatePackage, placePython } from "./pyodide.ts";
@@ -139,6 +139,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
       if (!reader) {
         console.warn("kept: the kept model's file cannot be read from at once here (another tab of this site may have it open): its table of every layer's inputs is read into the memory");
         weights.destroy();
+        await waitGpuOnlyEnding();
         tableInMemoryFromNow(model);
         return loadConverted(model, signal, id);
       }
@@ -152,6 +153,7 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
     const engineOptions = { ...manifest.options };
     delete engineOptions.template;
     await weightsDrained();  // (T156: a model on the GPU alone: every byte of its layers there)
+    signal.throwIfAborted();
     adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
     took("construct", since(constructStarted));
     const rawChatTemplate = typeof manifest.options.chat_template === "string" ? manifest.options.chat_template : undefined;
@@ -169,8 +171,12 @@ async function loadConverted(model: Remote, signal: AbortSignal, id: number, pre
 // (T326: longest, the converter's Conversion.longest, kept beside it: the longest context it may be read at)
 async function keepConverted(model: Remote, checkpoint: Weights, bytes: number, tokenizer: Bytes, options: Options, longest: number, signal: AbortSignal, kept?: Keeper) {
   const view = tokenizer.getBuffer("u8");
-  const vocabulary = view.data.slice();
-  view.release();
+  let vocabulary: Uint8Array<ArrayBuffer>;
+  try {
+    vocabulary = view.data.slice();
+  } finally {
+    view.release();
+  }
   const manifest = { id: model.id, name: model.name, repo: model.hf.repo, revision: model.hf.revision, bytes, options, saved: Date.now(), longest };
   // under the bits it was converted to, which the worker may have chosen (T115)
   const converted = { ...model, conversion: { ...model.conversion, dtype: options.dtype } };
@@ -370,9 +376,10 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       const engineOptions = { ...options };
       delete engineOptions.template;
       await weightsDrained();  // (T156)
+      signal.throwIfAborted();
       // (T476: what the conversion's sink placed the weights in, which a conversion that came this far has: taken once)
       const placed = into.weights!;
-      adopted(placed.llama(proxies[1], { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options }));
+      adopted(placed.llama(proxies[1], { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
       took("construct", since(constructStarted));
       // (the review of T156: a model not on the GPU alone is kept from its memory, as before (keep()): the file opened
       // for it as it came goes first. Its open handle refused keep()'s, and its drop() in the finally below removed what

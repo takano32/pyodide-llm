@@ -136,7 +136,7 @@ export function createEngineLoop(p: EngineLoopInput) {
     } else {
       embed(tokens, pos0);
     }
-    if (perLayered) perLayered.inputs(tokens, count);
+    if (perLayered && !embeds) perLayered.inputs(tokens, count);
     for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
       for (let t = 0; t < count; t++) {
         norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);

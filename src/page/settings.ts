@@ -7,6 +7,7 @@ import { type Model, longest, model } from "./model.ts";
 import { type Settings, FIELDS, changedFrom, defaults, linkSettings } from "./fields.ts";
 import { showTarget } from "./target.ts";
 import { showVision } from "./image.ts";
+import { activeModelId, activeModelName } from "./store.ts";
 
 // The generation settings. They start as the model's own and go back to them with every change of model, except
 // the seed: "tap the seed of an answer, change the model, send" is how int8 is compared with the original.
@@ -109,6 +110,8 @@ export function show(current: Model) {
   settings = { ...defaultsWithLink(current), ...(settings.seed === undefined ? {} : { seed: settings.seed }) };
   showSettings();
   select.value = current.id;
+  activeModelId.value = current.id;
+  activeModelName.value = current.name;
   prompt.value = current.prompt;
   fit();
   prompt.placeholder = current.placeholder;

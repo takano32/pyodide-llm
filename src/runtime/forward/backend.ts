@@ -70,8 +70,11 @@ export function cpuBackend({ run, logits, keysAndValues, places, stopThreads, cl
   function copyLogits() {
     if (!bound) return false;
     const view = bound.getBuffer ? bound.getBuffer("f32") : { data: bound, release() {} };
-    view.data.set(logits());
-    view.release();
+    try {
+      view.data.set(logits());
+    } finally {
+      view.release();
+    }
     return true;
   }
   return {

@@ -51,7 +51,8 @@ function ceilingOf(row: PromptRow, c?: GpuCeilings) {
   const [what, v] = bound && (!compute || bound < compute) ? ["reading", bound] : [name, compute];
   if (!v) return "";
   const gflops = row.GFLOPS ?? 0;
-    return `${percent(gflops, v)} of ${what}${gflops > v ? " (past it: the ceiling read low)" : ""}`;
+  if (!Number.isFinite(gflops) || gflops <= 0) return "";
+  return `${percent(gflops, v)} of ${what}${gflops > v ? " (past it: the ceiling read low)" : ""}`;
 }
 /** A prompt's tokens at once on the GPU against the CPU section's blocks of 16 (the same made-up model: two layers of
  * Llama 3.2 1B's width, no classifier), by every shader of it (T146: the tiled ones beside T135's batched one), with
@@ -70,7 +71,7 @@ export function promptMarkdown(s?: Step<PromptFound>, check?: Verdicts, ceilings
   const verdict = (row: PromptRow): Verdict | undefined => check?.[row.shader.replace(/, again at the end$/, "")];
   const wrong = (row: PromptRow) => { const v = verdict(row); return v !== undefined && !v.ok; };
   const fastest = (tokens: number) => {
-    const best = r.rows.filter((row) => row.tokens === tokens && !row.again && !wrong(row)).sort((a, b) => a.msPerToken! - b.msPerToken!)[0];
+    const best = r.rows.filter((row) => row.tokens === tokens && !row.again && !wrong(row) && typeof row.msPerToken === "number" && Number.isFinite(row.msPerToken) && row.msPerToken > 0).sort((a, b) => a.msPerToken! - b.msPerToken!)[0];
     return best ? `at ${tokens} tokens ${best.shader}, ${fixed(best.msPerToken, 2)} ms a token (${fixed(best.GFLOPS, 0)} GFLOPS)` : "";
   };
   const name = (row: PromptRow) => (wrong(row) ? `${row.shader} (WRONG in the check)` : row.shader);

@@ -458,6 +458,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     },
     /** T284: feed precomputed float32 embeddings (N * dim) at positions pos .. pos + N - 1 through the WASM layers. */
     forwardEmbeddings(embeddings: Float32Array | { toJs?(): Float32Array }, pos = 0, needLogits = false) {
+      if (direct) throw onGpu.notHere();
       const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs!();
       const total = flat.length / dim;
       for (let at = 0; at < total; at += BATCH) {

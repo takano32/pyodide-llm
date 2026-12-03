@@ -50,7 +50,7 @@ export async function enhanceRenderedMarkdown(container: ParentNode, rawText: st
     }
   }
   if (hasFencedCode(rawText)) {
-    for (const codeEl of container.querySelectorAll("pre > code")) {
+    for (const codeEl of container.querySelectorAll("pre:not(.shiki) > code")) {
       const cls = codeEl.className;
       const lang = /language-([a-zA-Z0-9_+-]+)/.exec(cls)?.[1] ?? "text";
       const text = codeEl.textContent ?? "";

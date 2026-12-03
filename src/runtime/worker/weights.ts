@@ -114,8 +114,11 @@ export function pythonBuffer(size: number) {
   const write: Write = (offset, chunk) => {
     // the view is taken anew every time: it dies when the WebAssembly memory grows
     const view = buffer.getBuffer("u8");
-    view.data.set(chunk, offset);
-    view.release();
+    try {
+      view.data.set(chunk, offset);
+    } finally {
+      view.release();
+    }
   };
   return { buffer, write };
 }
@@ -244,9 +247,11 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     write,
     slice(begin, end) {
       const view = buffer.getBuffer("u8");
-      const copy = view.data.slice(begin, end);
-      view.release();
-      return copy;
+      try {
+        return view.data.slice(begin, end);
+      } finally {
+        view.release();
+      }
     },
     llama: (tokenizer, options) => ({ llama: llm.Llama.callKwargs(buffer, tokenizer, options) }),
     destroy: () => buffer.destroy(),
@@ -283,13 +288,16 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
     // form: what lays out the checkpoint and sizes the forward pass besides the header (llm.FORM, T115, T144)
     open(bytes, header, dtype, form) {
       into.release();  // an earlier try (another tokenizer) that got this far
-      const ints: Header = [...header.toJs()], options = ownStops({ dtype, ...form.toJs({ dict_converter: Object.fromEntries }) }, model);
-      const context = contextFitted(ints, bytes, options, asked);
-      into.context = context < ints[6] ? context : undefined;
-      ints[6] = context;
-      into.weights = weightsBuffer(bytes, ints, options, keep);
-      header.destroy();
-      form.destroy();
+      try {
+        const ints: Header = [...header.toJs()], options = ownStops({ dtype, ...form.toJs({ dict_converter: Object.fromEntries }) }, model);
+        const context = contextFitted(ints, bytes, options, asked);
+        into.context = context < ints[6] ? context : undefined;
+        ints[6] = context;
+        into.weights = weightsBuffer(bytes, ints, options, keep);
+      } finally {
+        header.destroy();
+        form.destroy();
+      }
       into.bytes = bytes;
       if (resuming && keep) {
         const held = Math.min(keep.size(), bytes);
@@ -304,20 +312,23 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
     },
     write(offset, array) {
       const view = array.getBuffer("u8");
-      let data = view.data;
-      // (T281: the header's seq_len, bytes 24 to 28 of the checkpoint, in a copy: the converter's bytes stay its own)
-      if (into.context !== undefined && offset < SEQ_LEN_END && offset + data.length > SEQ_LEN_AT) {
-        data = data.slice();
-        const said = [into.context & 255, (into.context >> 8) & 255, (into.context >> 16) & 255, into.context >>> 24];
-        said.forEach((byte, i) => {
-          if (SEQ_LEN_AT + i >= offset && SEQ_LEN_AT + i < offset + data.length) data[SEQ_LEN_AT + i - offset] = byte;
-        });
+      try {
+        let data = view.data;
+        // (T281: the header's seq_len, bytes 24 to 28 of the checkpoint, in a copy: the converter's bytes stay its own)
+        if (into.context !== undefined && offset < SEQ_LEN_END && offset + data.length > SEQ_LEN_AT) {
+          data = data.slice();
+          const said = [into.context & 255, (into.context >> 8) & 255, (into.context >> 16) & 255, into.context >>> 24];
+          said.forEach((byte, i) => {
+            if (SEQ_LEN_AT + i >= offset && SEQ_LEN_AT + i < offset + data.length) data[SEQ_LEN_AT + i - offset] = byte;
+          });
+        }
+        const w = into.weights;
+        if (!w) return;
+        w.write(offset, data);
+        if (mirror && keep && !w.direct && !w.hole) keep.write(offset, data);
+      } finally {
+        view.release();
       }
-      const w = into.weights;
-      if (!w) return;
-      w.write(offset, data);
-      if (mirror && keep && !w.direct && !w.hole) keep.write(offset, data);
-      view.release();
     },
   };
   return into;

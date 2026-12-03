@@ -57,8 +57,8 @@ function take(data: Stretch) {
   const { offset, bytes } = data;
   if (!failure) {
     try {
-      if (!model) return;
-    routed(model, offset, bytes);
+      if (!model) failure = "the GPU's worker has no model";
+      else routed(model, offset, bytes);
     } catch (error) {
       failure = whyOf(error);
     }

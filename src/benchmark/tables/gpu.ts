@@ -70,6 +70,7 @@ const QUANTIZED_MODEL: GpuModel = "Llama 3.2 1B";
  * or where that read was unsteady. A shader the check found WRONG says so and is never the fastest, nor is a row
  * measured again at the end. gpu: { lost }. */
 export function matVecTable(bandwidths: Step<Bandwidth>[], check: Verdicts | undefined, ceilings: GpuCeilings | undefined, gpu: { lost?: string } = {}): string[] {
+  if (!bandwidths.length) return [];
   const percent = (part: number, whole: number) => `${number((100 * part) / whole)}%`;
   const reads = !gpu.lost && ceilings && !ceilings.fallback && !ceilings.global?.unsteady ? ceilings.global?.GBps : undefined;
   const wrong = (row: { check: string }) => Boolean(check && check[row.check] && !check[row.check].ok);
@@ -99,7 +100,9 @@ export function matVecTable(bandwidths: Step<Bandwidth>[], check: Verdicts | und
     `The packed rows take the vector quantized already${reads ? `. In parentheses, the share of what a loop that only reads a buffer reads, ${number(reads)} GB/s below` : ""}.`,
     ...(gpu.lost ? ["No share of the buffer's reads: the device was lost, and the times after it are no GPU's."] : []), "",
     `| shader | ${bandwidths.map(shape).join(" | ")} |`, `|---|${bandwidths.map(() => "---:|").join("")}`,
-    ...shaders.map((row) => `| ${row.shader}${wrong(row) ? " (WRONG in the check)" : ""} | ${bandwidths.map((s) => cell(s, row.shader)).join(" | ")} |`),
+    ...(shaders.length
+      ? shaders.map((row) => `| ${row.shader}${wrong(row) ? " (WRONG in the check)" : ""} | ${bandwidths.map((s) => cell(s, row.shader)).join(" | ")} |`)
+      : [`| (none) | ${bandwidths.map((s) => tableCell(unmeasured(s.error))).join(" | ")} |`]),
     // Safari's kernel on one thread, for scale; the page's forward on the CPU is the CPU section's (T157)
     `| CPU matmul_q8, one thread (not the page's forward) | ${bandwidths.map((s) => (s.result?.cpu ? `${number(s.result.cpu.GBps)} GB/s` : "")).join(" | ")} |`,
     ...(quantizing ? ["", quantizing] : []),
@@ -115,6 +118,7 @@ export function matVecTable(bandwidths: Step<Bandwidth>[], check: Verdicts | und
  * T93). GPU ÷ CPU is then the GPU's tok/s over that.
  */
 export function tokenTable(steps: Step<TokenFound>[], baseline: Baseline, gpu: Ratios & { check?: Verdicts } = {}): string[] {
+  if (!steps.length) return [];
   const cpu = baseline.token, none = noRatios(gpu);
   const lines = [cpu ? `The CPU (an estimate): each model's weights at the CPU section's fastest, ${number(cpu.GBps)} GB/s with ${threadsOf(cpu)}. ` +
       "Its model is as wide as Llama 3.2 1B; a narrower one such as llm-jp-3 150M runs slower than this says. Above 1× the GPU is faster. " +

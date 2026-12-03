@@ -10,7 +10,7 @@ import { gpuFor, threadsFor } from "./remembered.ts";
 import { type Model, type Unlisted, chose, loads, model, opensWith } from "./model.ts";
 import { keepsHere, keptAsBlocks, keptEntries, stillKept } from "./list.ts";
 import { show } from "./settings.ts";
-import { message } from "./draw.ts";
+import { message, showStatus } from "./draw.ts";
 import { loadingAwake, root, worker } from "./receiver.ts";
 import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
@@ -43,15 +43,26 @@ async function open(chosen: File[]) {
   }
   showLocal();
 }
-function showLocal() {
+let repoLookupId = 0;
+function showLocal(candidate: Model = local!) {
   // (T470: not while an answer is written, which keeps the select from a choice: the repository's sheet stays open
   // beside it, and its address may come back after that began)
   if (select.disabled) return;
+  const previousLocal = local;
+  const previousOption = select.querySelector<HTMLOptionElement>('option[value="local"]');
+  local = candidate;
   // the select shows what is running: one entry for the local model, replaced by the next one
-  select.querySelector('option[value="local"]')?.remove();
-  select.add(new Option(`${local!.name} — ${local!.note}`, "local"));
+  previousOption?.remove();
+  select.add(new Option(`${candidate.name} — ${candidate.note}`, "local"));
   select.value = "local";
-  chooseSelected();
+  if (!chooseModel(chosenOf("local", local), keptEntries.has("local"))) {
+    local = previousLocal;
+    select.querySelector('option[value="local"]')?.remove();
+    if (previousOption) select.add(previousOption);
+    select.value = model.id;
+    showStatus();
+    return;
+  }
 }
 files.onchange = () => {
   const chosen = [...(files.files ?? [])];
@@ -120,20 +131,23 @@ fileField.pattern = FILE.source;
   // (T470: as the intro's buttons, nothing while an answer is written: the sheet stays as it is, to be sent after it)
   if (select.disabled) return;
   repositorySheet.hidePopover();
+  const lookup = ++repoLookupId, startedLoad = loads;
   statusText.textContent = `Looking at the files of ${says.repository}…`;
   let entry: Unlisted;
   try {
     entry = await looked(hfEntry(says.repository, says.revision, { file: says.file }));
   } catch (error) {
+    if (lookup === repoLookupId && loads === startedLoad) showStatus();
     message("model error", errorMessage(error));  // (a repository with nothing this page opens)
     return;
   }
+  if (lookup !== repoLookupId || loads !== startedLoad) return;
   // a large GGUF is asked for before it is fetched, as a large model of the list is: not one this browser kept
   if (asksBefore(entry) && await stillKept(entry)) {
     entry = { ...entry, download: 0 };
   }
-  local = entry;
-  showLocal();  // the change of model writes the URL (nameInUrl), so that the link can be shared
+  if (lookup !== repoLookupId || loads !== startedLoad) return;
+  showLocal(entry);  // the change of model writes the URL (nameInUrl), so that the link can be shared
 };
 
 /** T505.3: the repository the URL names (?hf=) with no file of it is looked at before its load: one without
@@ -176,15 +190,16 @@ function chooseSelected() {
 }
 /** A model chosen (`kept`: the browser kept it, and nothing is fetched): asked for first where choosing.ts says so,
  * then the page's model, its address, its settings, and the worker's load. */
-function chooseModel(chosen: Model, kept: boolean) {
+function chooseModel(chosen: Model, kept: boolean): boolean {
   const asked = askedFirst(weighed(chosen), kept, navigator.deviceMemory, keepsHere);
   if (asked && !confirm(asked)) {
     select.value = model.id;
-    return;
+    return false;
   }
   const load = chose(chosen);
   activeModelId.value = chosen.id;
   statusMessage.value = `Loading ${chosen.name}...`;
+  statusText.textContent = `Loading ${chosen.name}...`;
   nameInUrl(model);
   show(model);
   run.disabled = true;
@@ -196,5 +211,6 @@ function chooseModel(chosen: Model, kept: boolean) {
   // search: this may reach the worker before init does, while the page looks at what is kept (T116)
   loadingAwake.start();
   worker.postMessage({ type: "load", root, search: location.search, model: weighed(model), load, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);
+  return true;
 }
 select.onchange = chooseSelected;

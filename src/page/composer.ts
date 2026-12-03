@@ -9,6 +9,7 @@ import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
 import { imageAsked } from "./image.ts";
 import { worker } from "./receiver.ts";
+import { errorMessage } from "../runtime/failure.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
 // and sends with the button.
@@ -54,7 +55,18 @@ $("composer").onsubmit = async (event) => {
   const how = answerBegan(message("model"), settings, longest, () => crypto.getRandomValues(new Uint32Array(1))[0], drawn);
   if (!how) return;  // (T468.3: one is being written: the guard above keeps from here)
   showRun();
-  const image = await imageAsked(model);
+  let image;
+  try {
+    image = await imageAsked(model);
+  } catch (error) {
+    answer?.remove();
+    idle();
+    showRun();
+    run.disabled = !takesPrompts();
+    select.disabled = files.disabled = false;
+    message("model error", errorMessage(error));
+    return;
+  }
   if (!takesPrompts()) {
     answer?.remove();
     idle();
