@@ -427,5 +427,3 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     }
   }
 }
-import { fetchHead } from "./head.ts";
-export const fetchHeadFromHub = fetchHead;

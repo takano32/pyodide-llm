@@ -129,9 +129,8 @@ def q8_0_of(original):
     rounded (half away from zero) times 1/d, and d kept as float16. A row whose values are all below about 7.6e-6
     has a d under float16's smallest step, and comes back as 0 or coarse (llm-jp-3 980M's unused rows, T136)."""
     groups = original.reshape(-1, 32).astype(np.float32)
-    d = np.abs(groups).max(axis=1) / 127
-    inverse = np.divide(1.0, d, out=np.zeros_like(d), where=d > 0)
-    scaled = groups * inverse[:, None]
+    d = np.abs(groups).max(axis=1) / np.float32(127.0)
+    scaled = np.divide(groups, d[:, None], out=np.zeros_like(groups), where=d[:, None] > 0)
     scale = d.astype(np.float16).astype(np.float32)[:, None]
     # a d under float16's half step is stored as 0 and reads back 0 (1/d may have overflowed to inf: inf * 0 is NaN)
     return np.where(scale > 0, np.sign(scaled) * np.floor(np.abs(scaled) + 0.5) * scale, 0).reshape(original.shape)

@@ -13,6 +13,8 @@ const mathHtml = await renderMathToHtml("E = mc^2", false);
 assert.ok(mathHtml.includes("katex"), "KaTeX renders math HTML");
 
 const codeHtml = await highlightCodeToHtml("const x = 1;", "text");
+const pyCodeHtml = await highlightCodeToHtml("print(1)", "python");
+assert.ok(pyCodeHtml.includes("shiki"), "highlightCodeToHtml should fall back cleanly for unloaded languages");
 assert.ok(codeHtml.includes("const x = 1;"), "Shiki renders highlighted code HTML");
 
 console.log("markdown-enhance-check: ok (lazy KaTeX + Shiki detection and rendering verified)");

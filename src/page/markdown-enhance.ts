@@ -4,7 +4,7 @@ import type { HighlighterCore } from "shiki/core";
 
 const BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
 const INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
-const COMBINED_MATH_RE = /\$\$([\s\S]+?)\$\$|(?<!\\)\$([^\n$]+?)\$(?!\$)/g;
+const COMBINED_MATH_RE = /\$\$([\s\S]+?)\$\$|(?<![\\$])\$([^\n$]+?)\$(?!\$)/g;
 const FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
 
 let highlighterPromise: Promise<HighlighterCore> | undefined;
@@ -44,7 +44,9 @@ export async function renderMathToHtml(expr: string, displayMode: boolean): Prom
 
 export async function highlightCodeToHtml(code: string, lang: string): Promise<string> {
   const highlighter = await getHighlighter();
-  return highlighter.codeToHtml(code, { lang: lang || "text", theme: "none" });
+  const normalized = lang.trim().toLowerCase();
+  const safeLang = normalized && highlighter.getLoadedLanguages().includes(normalized) ? normalized : "text";
+  return highlighter.codeToHtml(code, { lang: safeLang, theme: "none" });
 }
 
 export async function enhanceRenderedMarkdown(container: ParentNode, rawText: string): Promise<void> {
@@ -94,6 +96,7 @@ export async function enhanceRenderedMarkdown(container: ParentNode, rawText: st
       pre.dataset.shikiPending = "1";
       try {
         const html = await highlightCodeToHtml(text, lang);
+        if (!pre.isConnected) continue;
         const wrap = document.createElement("div");
         wrap.className = "shiki-block";
         wrap.innerHTML = html;

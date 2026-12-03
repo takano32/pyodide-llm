@@ -42,13 +42,13 @@ export function message(kind: string, text = "") {
  * at its bottom. As plain text, the new part is added to its text node (the text before it is not made again). T556: as
  * Markdown where the answer is drawn so and the libraries came: the thinking stays plain text, and of the rest only
  * the blocks that changed are made again (the last one as it grows). */
-export function drawAnswer(bubble: Element, text: string, shape?: { markdown: boolean; thinking: boolean }, markdown?: Markdown) {
+export function drawAnswer(bubble: Element, text: string, shape?: { markdown: boolean; thinking: boolean }, markdown?: Markdown, enhance = !generating) {
   if (generating) {
     isGenerating.value = true;
     if (undrawn > 0) streamedTokens.value += undrawn;
   }
   const pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
-  if (shape?.markdown) drawShaped(bubble, text, shape.thinking, markdown);
+  if (shape?.markdown) drawShaped(bubble, text, shape.thinking, markdown, enhance);
   else plainly(bubble, text);
   if (pinned) chat.scrollTop = chat.scrollHeight;
 }
@@ -69,7 +69,7 @@ const folded = new WeakSet<Element>(), touched = new WeakSet<Element>();
 const enhanced = new WeakMap<Element, string>();
 /** An answer in a format: T520, its thought (if any) in a fold above it, open while the model thinks and closed once
  * it answers (unless the reader opened or closed it), and the answer itself, as Markdown where the libraries came. */
-function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: Markdown) {
+function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: Markdown, enhance = true) {
   const { thought, closed, answer } = thoughtOf(text, opened);
   let fold = bubble.querySelector(":scope > details.thought") as HTMLDetailsElement | null;
   let said = bubble.querySelector(":scope > div.answer") as HTMLElement | null;
@@ -109,7 +109,7 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
   if (!drawn) {
     said.classList.remove("markdown");
     plainly(said, answer);
-  } else if ((hasMath(answer) || hasFencedCode(answer)) && enhanced.get(said) !== answer) {
+  } else if (enhance && (hasMath(answer) || hasFencedCode(answer)) && enhanced.get(said) !== answer) {
     enhanced.set(said, answer);
     void enhanceRenderedMarkdown(said, answer).catch((error) => { console.warn(`markdown enhancement skipped (${told(error)})`); });
   }
