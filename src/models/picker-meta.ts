@@ -133,6 +133,11 @@ const FAMILY_RULES: readonly { readonly pattern: RegExp; readonly id: string; re
   { pattern: /\bNemotron\b/i, id: "nemotron", label: "NVIDIA Nemotron" },
   { pattern: /\bOLMo\b/i, id: "olmo", label: "AllenAI OLMo" },
   { pattern: /\bgpt-oss\b/i, id: "gpt-oss", label: "OpenAI gpt-oss" },
+  { pattern: /\bjapanese-large-lm\b/i, id: "line-japanese-large-lm", label: "LINE japanese-large-lm" },
+  { pattern: /\bSpark-X2\.6\b/i, id: "spark-x2.6", label: "Spark-X2.6" },
+  { pattern: /\bSpark-X2\.5\b/i, id: "spark-x2.5", label: "Spark-X2.5" },
+  { pattern: /\bRakutenAI\b/i, id: "rakutenai", label: "RakutenAI" },
+  { pattern: /\bJapanese StableLM\b/i, id: "japanese-stablelm", label: "Stability AI Japanese StableLM" },
 ];
 
 const JUDGE_PATTERN = /\b(judge|reward|guard|shield|moderation|safety|eval)\b/i;

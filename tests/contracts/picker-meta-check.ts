@@ -92,6 +92,15 @@ assert.equal(gemma270?.familyLabel, "Google Gemma 3");
 assert.equal(gemma270?.variantLabel, "270M", "gemma-3-270m variantLabel must not repeat Google");
 const atemoya = PICKER_MODELS.find((m) => m.id === "hf-qwen3.5-0.8b-japanese-sft-v2.5");
 assert.ok(atemoya?.variantLabel.startsWith("Atemoya "), "third-party finetune must keep its organization prefix");
+const lineSft = PICKER_MODELS.find((m) => m.id === "hf-japanese-large-lm-1.7b-instruction-sft");
+assert.equal(lineSft?.familyId, "line-japanese-large-lm", "LINE instruction-sft must group with LINE japanese-large-lm");
+assert.equal(lineSft?.variantLabel, "1.7B instruction-sft", "LINE instruction-sft must not repeat family name");
+const sparkJp = PICKER_MODELS.find((m) => m.id === "hf-spark-x2.5-4b-japanese");
+assert.equal(sparkJp?.familyId, "spark-x2.5", "Atemoya Spark-X2.5 must group under Spark-X2.5");
+assert.equal(sparkJp?.variantLabel, "Atemoya 4B Japanese");
+const stableLm = PICKER_MODELS.find((m) => m.id === "hf-japanese-stablelm-instruct-gamma-7b");
+assert.equal(stableLm?.familyId, "japanese-stablelm");
+assert.equal(stableLm?.variantLabel, "Instruct Gamma 7B");
 
 console.log(
   `picker-meta-check: ok (${PICKER_MODELS.length} models in ${families.length} families, compatibility & filters verified)`,
