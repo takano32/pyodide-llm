@@ -235,15 +235,13 @@ function unusable(reason: string) {
 // every buffer and the device let go (T94: a model changed for another leaves nothing on the GPU), and this worker ends.
 // T205: it says { type: "ended" } first, for src/runtime/forward/engine.ts's release() to read the next model after it. Every way out of
 // start() comes here (a stop in the middle of it at its next step), and a stop before or after start() at once
-let ended = false;
 function end() {
-  if (ended) return;
-  ended = true;
-  if (model) {
-    model.owned.forEach((buffer) => buffer.destroy());
-    model.held?.forEach((buffer) => buffer.destroy());
-    model.device.destroy();
-    model = null;
+  const current = model;
+  model = null;
+  if (current) {
+    current.owned.forEach((buffer) => buffer.destroy());
+    current.held?.forEach((buffer) => buffer.destroy());
+    current.device.destroy();
   }
   postMessage({ type: "ended" } satisfies FromGpu);
   self.close();

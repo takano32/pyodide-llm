@@ -274,17 +274,15 @@ for (const [wide, base] of [[false, 0], [true, 0], [true, HIGH]] as const) {
       for (let g = 0; g < groups; g++) {
         let largest = 0;
         for (let j = 0; j < 32; j++) largest = Math.max(largest, Math.abs(F[xf / 4 + g * 32 + j]));
-        const s = f(largest / qmax), inv = s > 0 ? f(1 / s) : 0;
+        const s = f(largest / qmax);
         if (!Object.is(F[xs / 4 + g], s)) throw new Error(`quantize_x${where}, bias ${bias}: the scale of group ${g} is ${F[xs / 4 + g]}, not ${s}`);
         for (let j = 0; j < 32; j++) {
-          // trunc_sat (a NaN, 0 times an infinite 1 / scale, is 0), the bias added in int32 (it wraps), narrowed with saturation
-          const v = nearest(f(F[xf / 4 + g * 32 + j] * inv)), truncated = Number.isNaN(v) ? 0 : Math.max(-(2 ** 31), Math.min(2 ** 31 - 1, v));
-          const want = Math.max(-128, Math.min(127, (truncated + bias) | 0)) & (bias ? 255 : -1);
+          const scaled = s > 0 ? nearest(f(F[xf / 4 + g * 32 + j] / s)) : 0;
+          const clamped = Math.max(-qmax, Math.min(qmax, scaled));
+          const want = (clamped + bias) & (bias ? 255 : -1);
           const got = bias ? U[xq + g * 32 + j] : I[xq + g * 32 + j];
           if (got !== want) throw new Error(`quantize_x${where}, bias ${bias}: value ${j} of group ${g} is ${got}, not ${want}`);
-          // (where 1 / scale overflows, a group of subnormals, the values reach -128 and 0: kernel/matmul.ts's dot32 says why
-          // its scale makes that product 0)
-          if (Number.isFinite(inv) && (bias ? got < 1 || got > 127 : got < -127)) throw new Error(`quantize_x${where}, bias ${bias}: value ${j} of group ${g} is ${got}, past the ends the kernels take`);
+          if (bias ? got < 1 || got > 127 : got < -127 || got > 127) throw new Error(`quantize_x${where}, bias ${bias}: value ${j} of group ${g} is ${got}, past the ends the kernels take`);
         }
       }
       if (U[xq + n] !== 0xAA) throw new Error(`quantize_x${where} wrote past ${n} values`);

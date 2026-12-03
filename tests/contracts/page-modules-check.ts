@@ -47,7 +47,7 @@ const GLOBALS = new Set(("AbortSignal Array Boolean Error Event JSON Map Math Na
   // (/benchmark/'s)
   "SharedArrayBuffer addEventListener clearInterval clearTimeout getSelection performance removeEventListener setInterval " +
   // (T480.1: the page-memory section's, src/benchmark/page-memory.ts)
-  "Date Symbol decodeURIComponent").split(" "));
+  "Date NodeFilter Symbol Text decodeURIComponent").split(" "));
 
 type PageFileInfo = {
   text: string;
