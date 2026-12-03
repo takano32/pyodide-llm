@@ -236,12 +236,14 @@ function unusable(reason: string) {
 // T205: it says { type: "ended" } first, for src/runtime/forward/engine.ts's release() to read the next model after it. Every way out of
 // start() comes here (a stop in the middle of it at its next step), and a stop before or after start() at once
 function end() {
-  const current = model;
-  model = null;
-  if (current) {
-    current.owned.forEach((buffer) => buffer.destroy());
-    current.held?.forEach((buffer) => buffer.destroy());
-    current.device.destroy();
+  if (model) {
+    try {
+      model.owned.forEach((buffer) => buffer.destroy());
+      model.held?.forEach((buffer) => buffer.destroy());
+      model.device.destroy();
+    } finally {
+      model = null;
+    }
   }
   postMessage({ type: "ended" } satisfies FromGpu);
   self.close();
