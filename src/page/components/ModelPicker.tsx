@@ -90,6 +90,39 @@ function FilterChip({
   );
 }
 
+function ToggleSwitch({
+  label,
+  checked,
+  count,
+  onChange,
+}: {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly count?: number;
+  readonly onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked ? "true" : "false"}
+      class="picker-switch"
+      data-checked={checked ? "true" : "false"}
+      onClick={() => onChange(!checked)}
+    >
+      <span class="picker-switch-track" aria-hidden="true">
+        <span class="picker-switch-thumb" />
+      </span>
+      <span class="picker-switch-label">{label}</span>
+      {count !== undefined && (
+        <span class="picker-chip-count" aria-hidden="true">
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
 function parseSort(value: string): PickerSort {
   if (value === "size-asc" || value === "size-desc" || value === "name") return value;
   return "recommended";
@@ -121,6 +154,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [sizeBands, setSizeBands] = useState<readonly SizeBand[]>([]);
   const [worksOnly, setWorksOnly] = useState(true);
   const [keptOnly, setKeptOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<PickerSort>("recommended");
   const [familyOverrides, setFamilyOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [recentIds, setRecentIds] = useState<readonly string[]>(() => loadRecentModels(storage));
@@ -361,6 +395,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
   const hasActiveFilters = isSearching || !worksOnly || sort !== "recommended";
+  const activeFilterCount =
+    tags.length + sizeBands.length + (keptOnly ? 1 : 0) + (!worksOnly ? 1 : 0) + (sort !== "recommended" ? 1 : 0);
 
   const isFamilyExpanded = (family: (typeof families)[number]) => {
     const override = familyOverrides.get(family.familyId);
@@ -553,6 +589,21 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                   </button>
                 )}
               </div>
+              <button
+                type="button"
+                class="picker-filter-toggle"
+                aria-expanded={filtersOpen ? "true" : "false"}
+                aria-controls="picker-filter-panel"
+                data-active={filtersOpen || activeFilterCount > 0 ? "true" : "false"}
+                onClick={() => setFiltersOpen((prev) => !prev)}
+              >
+                Filters
+                {activeFilterCount > 0 && (
+                  <span class="picker-filter-badge" aria-label={`${activeFilterCount} active`}>
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
               <button type="button" class="picker-close" onClick={() => closeModal(true)}>
                 Close
               </button>
@@ -597,68 +648,62 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                 ))}
             </div>
 
-            <div class="picker-controls">
-              <div class="picker-chips-row">
-                {TAG_LABELS.map(({ tag, label }) => (
-                  <FilterChip
-                    key={tag}
-                    label={label}
-                    active={tags.includes(tag)}
-                    count={tagCounts.get(tag) ?? 0}
-                    onClick={() => toggleTag(tag)}
-                  />
-                ))}
-                <span class="picker-divider" aria-hidden="true" />
-                {SIZE_LABELS.map(({ band, label }) => (
-                  <FilterChip
-                    key={band}
-                    label={label}
-                    active={sizeBands.includes(band)}
-                    count={sizeCounts.get(band) ?? 0}
-                    onClick={() => toggleSize(band)}
-                  />
-                ))}
-                {keptIds.size > 0 && (
-                  <FilterChip
-                    label="Saved only"
-                    active={keptOnly}
-                    count={keptIds.size}
-                    onClick={() => {
-                      const next = !keptOnly;
-                      setKeptOnly(next);
-                      syncViewAfterFilter(query, tags, sizeBands, next);
-                    }}
-                  />
-                )}
-              </div>
+            {filtersOpen && (
+              <div id="picker-filter-panel" class="picker-controls">
+                <div class="picker-chips-row">
+                  {TAG_LABELS.map(({ tag, label }) => (
+                    <FilterChip
+                      key={tag}
+                      label={label}
+                      active={tags.includes(tag)}
+                      count={tagCounts.get(tag) ?? 0}
+                      onClick={() => toggleTag(tag)}
+                    />
+                  ))}
+                  <span class="picker-divider" aria-hidden="true" />
+                  {SIZE_LABELS.map(({ band, label }) => (
+                    <FilterChip
+                      key={band}
+                      label={label}
+                      active={sizeBands.includes(band)}
+                      count={sizeCounts.get(band) ?? 0}
+                      onClick={() => toggleSize(band)}
+                    />
+                  ))}
+                </div>
 
-              <div class="picker-meta-controls">
-                {hasActiveFilters && (
-                  <button type="button" class="picker-clear-btn" onClick={resetFilters}>
-                    Clear
-                  </button>
-                )}
-                <label class="picker-toggle">
-                  <input
-                    type="checkbox"
-                    checked={worksOnly}
-                    onChange={(event) => setWorksOnly(event.currentTarget.checked)}
-                  />
-                  Works on this device
-                </label>
-                <select
-                  class="picker-sort"
-                  aria-label="Sort models"
-                  value={sort}
-                  onChange={(event) => setSort(parseSort(event.currentTarget.value))}
-                >
-                  <option value="recommended">Recommended</option>
-                  <option value="size-asc">Smallest first</option>
-                  <option value="size-desc">Largest first</option>
-                  <option value="name">Name (A-Z)</option>
-                </select>
+                <div class="picker-meta-controls">
+                  <ToggleSwitch label="Works on this device" checked={worksOnly} onChange={setWorksOnly} />
+                  {keptIds.size > 0 && (
+                    <ToggleSwitch
+                      label="Saved only"
+                      checked={keptOnly}
+                      count={keptIds.size}
+                      onChange={(next) => {
+                        setKeptOnly(next);
+                        syncViewAfterFilter(query, tags, sizeBands, next);
+                      }}
+                    />
+                  )}
+                  <select
+                    class="picker-sort"
+                    aria-label="Sort models"
+                    value={sort}
+                    onChange={(event) => setSort(parseSort(event.currentTarget.value))}
+                  >
+                    <option value="recommended">Recommended</option>
+                    <option value="size-asc">Smallest first</option>
+                    <option value="size-desc">Largest first</option>
+                    <option value="name">Name (A-Z)</option>
+                  </select>
+                  {hasActiveFilters && (
+                    <button type="button" class="picker-clear-btn" onClick={resetFilters}>
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <div class="picker-body">
               <div ref={listRef} id="picker-model-list" class="picker-list" role="listbox" aria-label="Model families">

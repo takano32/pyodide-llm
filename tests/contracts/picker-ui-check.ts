@@ -98,6 +98,11 @@ assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, tags: ["vision"
 const byName = groupByFamily(allUnfiltered, "name");
 assert.ok(byName.length > 1 && byName[0].familyLabel.localeCompare(byName[1].familyLabel) <= 0, "groupByFamily(name) must sort by familyLabel");
 assert.match(pickerCss, /prefers-reduced-motion/, "picker.css must respect prefers-reduced-motion");
+const pickerTsx = fs.readFileSync(fileURLToPath(new URL("../../src/page/components/ModelPicker.tsx", import.meta.url)), "utf8");
+assert.match(pickerTsx, /role="switch"/, "ModelPicker must render boolean filters as accessible toggle switches");
+assert.match(pickerTsx, /id="picker-filter-panel"/, "ModelPicker must render collapsible filter panel");
+assert.match(pickerCss, /\.picker-filter-toggle\b/, "picker.css must style .picker-filter-toggle");
+assert.match(pickerCss, /\.picker-switch\b/, "picker.css must style .picker-switch");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,
