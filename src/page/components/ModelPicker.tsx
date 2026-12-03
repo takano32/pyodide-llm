@@ -78,6 +78,10 @@ function optionIdFor(modelId: string): string {
   return `picker-opt-${modelId.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 }
 
+function hasFinePointer(): boolean {
+  return typeof matchMedia === "function" ? matchMedia("(pointer: fine)").matches : true;
+}
+
 export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement }) {
   const storage = useMemo(() => browserStorage(), []);
   const [open, setOpen] = useState(false);
@@ -114,13 +118,17 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     return null;
   };
 
-  const openModal = () => {
-    if (disabled) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
+  const clearTransientFilters = () => {
     setQuery("");
     setTags([]);
     setSizeBands([]);
     setKeptOnly(false);
+  };
+
+  const openModal = () => {
+    if (disabled) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
+    clearTransientFilters();
     setFocusedId(effectiveSelectedId);
     setSelectedShelf(defaultShelfFor(effectiveSelectedId));
     setFamilyOverrides(new Map());
@@ -181,12 +189,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   useEffect(() => {
     if (!open) return;
-    const isFinePointer = typeof matchMedia === "function" ? matchMedia("(pointer: fine)").matches : true;
-    if (isFinePointer) {
-      requestAnimationFrame(() => searchRef.current?.focus());
-    } else {
-      requestAnimationFrame(() => modalRef.current?.focus());
-    }
+    requestAnimationFrame(() => (hasFinePointer() ? searchRef.current : modalRef.current)?.focus());
   }, [open]);
 
   const env = useMemo(() => detectDeviceEnv(keepsHere), [open]);
@@ -295,15 +298,11 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   };
 
   const resetFilters = () => {
-    setQuery("");
-    setTags([]);
-    setSizeBands([]);
-    setKeptOnly(false);
+    clearTransientFilters();
     setWorksOnly(true);
     setSort("recommended");
     restoreDefaultView();
-    const isFinePointer = typeof matchMedia === "function" ? matchMedia("(pointer: fine)").matches : true;
-    requestAnimationFrame(() => (isFinePointer ? searchRef.current : modalRef.current)?.focus());
+    requestAnimationFrame(() => (hasFinePointer() ? searchRef.current : modalRef.current)?.focus());
   };
 
   const toggleTag = (tag: PickerTag) => {
@@ -347,10 +346,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   const focusModel = (id: string, scrollIntoView = false, shelf?: ShelfKey) => {
     if (shelf && !visibleOrder.some((m) => m.id === id)) {
-      setQuery("");
-      setTags([]);
-      setSizeBands([]);
-      setKeptOnly(false);
+      clearTransientFilters();
       const meta = META_BY_ID.get(id);
       if (meta && assessCompatibility(meta.entry, env).level === "exceeds") {
         setWorksOnly(false);
@@ -533,88 +529,42 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
             </div>
 
             <div class="picker-shelves" role="radiogroup" aria-label="Quick model selection">
-              {keptShelf.length > 0 && (
-                <div class="picker-shelf-row" role="group" aria-labelledby="picker-shelf-saved">
-                  <span id="picker-shelf-saved" class="picker-shelf-label">
-                    Saved (OPFS)
-                  </span>
-                  {keptShelf.slice(0, 8).map((item) => {
-                    const isShelfSelected =
-                      selectedShelf?.shelf === "saved" && selectedShelf.id === item.id && previewMeta?.id === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isShelfSelected ? "true" : "false"}
-                        class="picker-shelf-chip"
-                        data-model-id={item.id}
-                        data-selected={String(isShelfSelected)}
-                        title="Click to preview · Double-click or Enter to load"
-                        onClick={() => focusModel(item.id, true, "saved")}
-                        onDblClick={() => chooseModel(item.id)}
-                      >
-                        {item.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {pinnedAndRecent.length > 0 && (
-                <div class="picker-shelf-row" role="group" aria-labelledby="picker-shelf-pinned">
-                  <span id="picker-shelf-pinned" class="picker-shelf-label">
-                    Pinned / Recent
-                  </span>
-                  {pinnedAndRecent.slice(0, 8).map((item) => {
-                    const isShelfSelected =
-                      selectedShelf?.shelf === "pinned" && selectedShelf.id === item.id && previewMeta?.id === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isShelfSelected ? "true" : "false"}
-                        class="picker-shelf-chip"
-                        data-model-id={item.id}
-                        data-selected={String(isShelfSelected)}
-                        title="Click to preview · Double-click or Enter to load"
-                        onClick={() => focusModel(item.id, true, "pinned")}
-                        onDblClick={() => chooseModel(item.id)}
-                      >
-                        {pinnedIds.includes(item.id) && <span aria-hidden="true">★ </span>}
-                        {item.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div class="picker-shelf-row" role="group" aria-labelledby="picker-shelf-rec">
-                <span id="picker-shelf-rec" class="picker-shelf-label">
-                  Recommended
-                </span>
-                {RECOMMENDED_MODELS.map((item) => {
-                  const isShelfSelected =
-                    selectedShelf?.shelf === "recommended" && selectedShelf.id === item.id && previewMeta?.id === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isShelfSelected ? "true" : "false"}
-                      class="picker-shelf-chip"
-                      data-model-id={item.id}
-                      data-selected={String(isShelfSelected)}
-                      title="Click to preview · Double-click or Enter to load"
-                      onClick={() => focusModel(item.id, true, "recommended")}
-                      onDblClick={() => chooseModel(item.id)}
-                    >
-                      {item.name}
-                    </button>
-                  );
-                })}
-              </div>
+              {(
+                [
+                  { shelf: "saved", labelId: "picker-shelf-saved", title: "Saved (OPFS)", items: keptShelf.slice(0, 8) },
+                  { shelf: "pinned", labelId: "picker-shelf-pinned", title: "Pinned / Recent", items: pinnedAndRecent.slice(0, 8) },
+                  { shelf: "recommended", labelId: "picker-shelf-rec", title: "Recommended", items: RECOMMENDED_MODELS },
+                ] as const
+              )
+                .filter((row) => row.items.length > 0)
+                .map(({ shelf, labelId, title, items }) => (
+                  <div key={shelf} class="picker-shelf-row" role="group" aria-labelledby={labelId}>
+                    <span id={labelId} class="picker-shelf-label">
+                      {title}
+                    </span>
+                    {items.map((item) => {
+                      const isShelfSelected =
+                        selectedShelf?.shelf === shelf && selectedShelf.id === item.id && previewMeta?.id === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={isShelfSelected ? "true" : "false"}
+                          class="picker-shelf-chip"
+                          data-model-id={item.id}
+                          data-selected={String(isShelfSelected)}
+                          title="Click to preview · Double-click or Enter to load"
+                          onClick={() => focusModel(item.id, true, shelf)}
+                          onDblClick={() => chooseModel(item.id)}
+                        >
+                          {shelf === "pinned" && pinnedIds.includes(item.id) && <span aria-hidden="true">★ </span>}
+                          {item.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
             </div>
 
             <div class="picker-controls">

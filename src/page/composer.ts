@@ -55,24 +55,23 @@ $("composer").onsubmit = async (event) => {
   const how = answerBegan(message("model"), settings, longest, () => crypto.getRandomValues(new Uint32Array(1))[0], drawn);
   if (!how) return;  // (T468.3: one is being written: the guard above keeps from here)
   showRun();
-  let image;
-  try {
-    image = await imageAsked(model);
-  } catch (error) {
+  const abortSend = () => {
     answer?.remove();
     idle();
     showRun();
     run.disabled = !takesPrompts();
     select.disabled = files.disabled = false;
+  };
+  let image;
+  try {
+    image = await imageAsked(model);
+  } catch (error) {
+    abortSend();
     message("model error", errorMessage(error));
     return;
   }
   if (!takesPrompts()) {
-    answer?.remove();
-    idle();
-    showRun();
-    run.disabled = true;
-    select.disabled = files.disabled = false;
+    abortSend();
     return;
   }
   worker.postMessage({ type: "generate", prompt: sent, echo: !template && !translate, ...how, ...(translate && { translate }), ...(image && { image }) });
