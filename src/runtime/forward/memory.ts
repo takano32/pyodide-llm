@@ -351,15 +351,17 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
   // refused it would be asked for a gigabyte: the reservation a Windows WebKit's page went down in)
   const most = maximum ?? Math.min(wide ? PAGES_64 : PAGES_32, Math.ceil((base + size + after + spare) / PAGE));
   for (const pages of [most, ...[initial + 16384, initial + 4096].filter((fewer) => fewer < most)]) {
+    let memory: Memory;
     try {
-      const memory: Memory = new WebAssembly.Memory({ ...describe(Math.max(pages, initial)), shared: true });
-      memory.maximum = Math.max(pages, initial);  // the worker keeps the memory as long as the next model fits (T96)
-      memory.limited = pages < most;  // the browser gave less than was asked for: a new memory would not get more
-      if (wide) checkHighSplats(memory, true);
-      return { memory, base };
+      memory = new WebAssembly.Memory({ ...describe(Math.max(pages, initial)), shared: true });
     } catch {
       // too much address space for this browser: ask for less
+      continue;
     }
+    memory.maximum = Math.max(pages, initial);  // the worker keeps the memory as long as the next model fits (T96)
+    memory.limited = pages < most;  // the browser gave less than was asked for: a new memory would not get more
+    if (wide) checkHighSplats(memory, true);
+    return { memory, base };
   }
   throw new Error("This browser gives no shared WebAssembly memory for this model.");
 }

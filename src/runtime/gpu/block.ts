@@ -460,16 +460,19 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   // where it is timed)
   const perLayerPlan = plan.perLayer;
   const tableRows = perLayer && perLayerPlan ? (timing ? new Float32Array(count * plan.layers * perLayerPlan.width) : floats(perLayerPlan.inputs, count * plan.layers * perLayerPlan.width)) : null;
+  const form = m.forms.form;
+  if (!form || !layers) throw new Error("block form or layers not initialized");
+  roomFor(m, pos + count);
   device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
-  if (!plan.direct) device.queue.writeBuffer(x, 0, rows, 0, count * plan.dim);
-  device.queue.writeBuffer(angles, 0, turns, 0, count * head);
-  if (anglesLocal && turnsLocal) device.queue.writeBuffer(anglesLocal, 0, turnsLocal, 0, count * headLocal);
-  if (perLayer && tableRows) device.queue.writeBuffer(perLayer.rows, 0, tableRows);
-  device.queue.writeBuffer(step, 0, new Uint32Array([count, pos, 0, 0]));
-  roomFor(m, pos + count);
-  const encoder = device.createCommandEncoder(), form = m.forms.form;
-  if (!form || !layers) throw new Error("block form or layers not initialized");
+  let invalid: GPUError | null = null, full: GPUError | null = null;
+  try {
+    if (!plan.direct) device.queue.writeBuffer(x, 0, rows, 0, count * plan.dim);
+    device.queue.writeBuffer(angles, 0, turns, 0, count * head);
+    if (anglesLocal && turnsLocal) device.queue.writeBuffer(anglesLocal, 0, turnsLocal, 0, count * headLocal);
+    if (perLayer && tableRows) device.queue.writeBuffer(perLayer.rows, 0, tableRows);
+    device.queue.writeBuffer(step, 0, new Uint32Array([count, pos, 0, 0]));
+    const encoder = device.createCommandEncoder();
   // T545: the rows the convolution layers go on from (T271.2: and the linear-attention layers' states and rows)
   stateIn(m, encoder, pos, fresh);
   const pass = encoder.beginComputePass();
@@ -518,9 +521,11 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   }
   pass.end();
   // (T210: a model on the GPU alone keeps them there: nothing comes back)
-  if (!plan.direct) keysOut(m, encoder, pos, count);
-  device.queue.submit([encoder.finish()]);
-  const invalid = await device.popErrorScope(), full = await device.popErrorScope();
+    if (!plan.direct) keysOut(m, encoder, pos, count);
+    device.queue.submit([encoder.finish()]);
+  } finally {
+    [invalid, full] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
+  }
   const error = invalid ?? full;
   if (error) throw new Error(`the GPU refused a block (${error.message})`);
   if (plan.direct) await device.queue.onSubmittedWorkDone();

@@ -175,17 +175,18 @@ export function fromFolder(files: File[], signal: AbortSignal, progress: Progres
       stream: of(async (file, begin: number, end: number, before: number, total: number, feed: Feed) => {
         progress.of(total);
         const reader = file.slice(begin, end).stream().getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) {
-            return undefined;
-          }
-          if (signal.aborted) {
-            reader.cancel();
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) {
+              return undefined;
+            }
             signal.throwIfAborted();
+            progress.converting(() => feed(value));
+            await weightsRoom();  // (T156)
           }
-          progress.converting(() => feed(value));
-          await weightsRoom();  // (T156)
+        } finally {
+          reader.cancel().catch(() => {});
         }
       }),
     },

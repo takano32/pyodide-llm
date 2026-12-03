@@ -9,7 +9,12 @@ const MMPROJ_CACHE = "pyodide-llm-mmproj";
 let cachedMmprojUrl = "";
 let cachedMmprojBytes: Uint8Array<ArrayBuffer> | null = null;
 
-async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
+export function clearMmprojCache() {
+  cachedMmprojUrl = "";
+  cachedMmprojBytes = null;
+}
+
+async function fetchMmproj(spec: Mmproj, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   const url = `https://huggingface.co/${spec.repo}/resolve/${spec.revision}/${spec.file}`;
   if (cachedMmprojUrl === url && cachedMmprojBytes) return cachedMmprojBytes;
 
@@ -25,7 +30,7 @@ async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
 
   const gb = (spec.bytes / 1e9).toFixed(2);
   postMessage({ type: "status", text: `Downloading vision encoder (${gb} GB)...` } satisfies Status);
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`Could not fetch vision encoder (${response.status}): ${spec.file}`);
   }
@@ -36,29 +41,34 @@ async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
     bytes = new Uint8Array(new ArrayBuffer(total));
     let received = 0;
     let lastReport = performance.now();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (received + value.byteLength > bytes.byteLength) {
-        const grown = new Uint8Array(new ArrayBuffer(received + value.byteLength));
-        grown.set(bytes.subarray(0, received));
-        bytes = grown;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        signal?.throwIfAborted();
+        if (received + value.byteLength > bytes.byteLength) {
+          const grown = new Uint8Array(new ArrayBuffer(Math.max(bytes.byteLength * 2, received + value.byteLength)));
+          grown.set(bytes.subarray(0, received));
+          bytes = grown;
+        }
+        bytes.set(value, received);
+        received += value.byteLength;
+        const now = performance.now();
+        if (now - lastReport > 250) {
+          const pct = Math.min(100, Math.round((received / Math.max(total, received)) * 100));
+          postMessage({ type: "status", text: `Downloading vision encoder (${pct}% of ${gb} GB)...` } satisfies Status);
+          lastReport = now;
+        }
       }
-      bytes.set(value, received);
-      received += value.byteLength;
-      const now = performance.now();
-      if (now - lastReport > 250) {
-        const pct = Math.min(100, Math.round((received / Math.max(total, received)) * 100));
-        postMessage({ type: "status", text: `Downloading vision encoder (${pct}% of ${gb} GB)...` } satisfies Status);
-        lastReport = now;
-      }
+    } finally {
+      reader.cancel().catch(() => {});
     }
     if (received < bytes.byteLength) bytes = bytes.slice(0, received);
   } else {
     bytes = new Uint8Array(await response.arrayBuffer());
   }
   if (storage) {
-    await storage.put(url, new Response(bytes.slice().buffer)).catch((error) => { console.warn(`vision: cache put failed (${String(error)})`); });
+    await storage.put(url, new Response(bytes)).catch((error) => { console.warn(`vision: cache put failed (${String(error)})`); });
   }
   cachedMmprojUrl = url;
   cachedMmprojBytes = bytes;
@@ -66,8 +76,8 @@ async function fetchMmproj(spec: Mmproj): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /** T284: encode an attached image with the model's mmproj vision tower and stream the answer from Python. */
-export async function visionGenerate(model: Answering, prompt: string, image: ImageInput, settings: Sampled & { echo?: boolean }) {
-  const mmprojRaw = await fetchMmproj(image.mmproj);
+export async function visionGenerate(model: Answering, prompt: string, image: ImageInput, settings: Sampled & { echo?: boolean }, signal?: AbortSignal) {
+  const mmprojRaw = await fetchMmproj(image.mmproj, signal);
   postMessage({ type: "status", text: "Encoding image..." } satisfies Status);
   const proxies: Proxy[] = [];
   try {

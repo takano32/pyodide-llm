@@ -212,15 +212,16 @@ export async function keeper(name: string, dtype: string, converter: number, res
         if (!hold) close();
         await written(folder, "tokenizer.bin", (target) => put(target, tokenizer, 0));
         if (head) await written(folder, "head.bin", (target) => put(target, head, 0));
-        await written(folder, "manifest.json", (target) => put(target, manifestBytes(manifest), 0));
         const size = handle ? handle.getSize() : (await (await folder.getFileHandle("model.bin")).getFile()).size;
         if (size !== manifest.bytes) throw new Error(`the origin private file system holds ${size} of ${manifest.bytes} bytes after writing`);
+        await written(folder, "manifest.json", (target) => put(target, manifestBytes(manifest), 0));
         await folder.removeEntry("progress.json").catch((error) => { if (!String(error).includes("NotFoundError")) console.warn(`opfs: progress.json cleanup (${String(error)})`); });
         return undefined;
       } catch (error) {
         // (T329.2.2: a stretch held that was all written is read on: its file goes once it is let go of)
         if (hold && handle && whole()) {
           rubbish = true;
+          await folder.removeEntry("manifest.json").catch(() => {});
           await directory.removeEntry(name, { recursive: true }).catch(() => {});
         } else {
           await drop();

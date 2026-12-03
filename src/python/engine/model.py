@@ -386,6 +386,8 @@ class Llama(_LlamaForwardMixin):
         The worker calls it before it drops a model (T93). T205: what forward.ts answers (a promise, settled once the
         GPU's worker let go of the device), for the worker to wait on before it reads the next model; else None."""
         self._external = None
+        for name in STEPS:
+            self.__dict__.pop(name, None)
         return None if self.external_forward is None else self.external_forward.release()
 
     def decide(self, record: dict, *, head_kind: str = "joint", head=None, head_bytes=None, head_config=None, temperature: float = 1.0) -> dict:

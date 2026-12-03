@@ -6,7 +6,7 @@ import { chat, run, statusText } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { benchmarking, gpuNote, gpuSaid, model, outdated, readyLine } from "./model.ts";
 import { generating, undrawn } from "./answer.ts";
-import { activeModelId, isGenerating, statusMessage, streamedTokens } from "./store.ts";
+import { activeModelId, isGenerating, streamedTokens } from "./store.ts";
 import { thoughtLine, thoughtOf } from "./thought.ts";
 import { markdownBroke } from "./markdown.ts";
 import type { Markdown } from "./markdown.ts";
@@ -45,7 +45,7 @@ export function message(kind: string, text = "") {
 export function drawAnswer(bubble: Element, text: string, shape?: { markdown: boolean; thinking: boolean }, markdown?: Markdown) {
   if (generating) {
     isGenerating.value = true;
-    streamedTokens.value += undrawn > 0 ? undrawn : 1;
+    if (undrawn > 0) streamedTokens.value += undrawn;
   }
   const pinned = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
   if (shape?.markdown) drawShaped(bubble, text, shape.thinking, markdown);
@@ -232,6 +232,5 @@ export function showStatus(note?: string) {
   // (lines.ts: the words)
   const line = readyStatus({ name: model.name, ...readyLine, gpuNote, gpuTest: parameters.get("gpuTest") === "on", outdated });
   statusText.textContent = line;
-  statusMessage.value = line;
   activeModelId.value = model.id;
 }

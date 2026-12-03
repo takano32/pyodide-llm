@@ -28,16 +28,23 @@ def evaluate_decision(
 
     joint_head = head if head is not None else JointSchemaHead.from_safetensors(head_bytes, head_config or {})
     encoded = encode_record(model.tokenizer, record)
-    hidden_rows = []
-    for pos, tok in enumerate(encoded.input_ids):
-        if hasattr(model, "forward_hidden"):
-            hidden_rows.append(np.asarray(model.forward_hidden(int(tok), pos), dtype=np.float32))
-        else:
-            model.forward(int(tok), pos, need_logits=False)
-            hidden_rows.append(np.asarray(model.x, dtype=np.float32).copy())
-    hidden_states = np.stack(hidden_rows, axis=0)
+    if hasattr(model, "hidden_states"):
+        hidden_states = np.asarray(model.hidden_states(encoded.input_ids, pos=0), dtype=np.float32)
+    elif hasattr(model, "forward_hidden"):
+        hidden_states = np.stack(
+            [np.asarray(model.forward_hidden(int(tok), pos), dtype=np.float32) for pos, tok in enumerate(encoded.input_ids)],
+            axis=0,
+        )
+    else:
+        hidden_states = np.stack(
+            [
+                np.asarray(model.forward(int(tok), pos, need_logits=False, return_hidden=True), dtype=np.float32)
+                for pos, tok in enumerate(encoded.input_ids)
+            ],
+            axis=0,
+        )
     output_emb = getattr(model, "output_embedding", None)
     if output_emb is None:
-        output_emb = model.weights.token_embedding_table
+        output_emb = model if (hasattr(model, "embedding") and hasattr(model, "wcls")) else model.weights.token_embedding_table
     lexical = option_rows(output_emb, encoded)
     return joint_head.probabilities(hidden_states, encoded, lexical)

@@ -186,41 +186,45 @@ export async function runTokens(m: Model, dispatches: Pass[], { count, pos, stat
   const attending = attendingOf(plan), rowOf = (p: number) => (plan.shapes[attending[p]].kept < 0 ? 0 : (plan.shapes[attending[p]].kvHeads ?? plan.kvHeads) * plan.shapes[attending[p]].head * 2);
   const layers = cache.keys.length, stateBytes = keep && !m.plan.direct ? m.block.stateBytes : 0, stateAt = idsBytes + STATE_BYTES + 2 * layers * g.most * kvRow;
   if (pos + count > cache.capacity) throw new Error(`positions to ${pos + count} are past the GPU's cache`);
+  const kvAt = idsBytes + STATE_BYTES;
   device.pushErrorScope("out-of-memory");
   device.pushErrorScope("validation");
-  device.queue.writeBuffer(g.state, 0, state);
-  device.queue.writeBuffer(g.step, 0, state, 0, 4);
-  if (settings) device.queue.writeBuffer(g.settings, 0, settings);
-  device.queue.writeBuffer(g.randoms, 0, randoms ?? new Float32Array(count));
-  const encoder = device.createCommandEncoder();
-  for (let i = 0; i < count; i++) {
-    const pass = encoder.beginComputePass();
-    for (const [pipeline, group, x, y] of dispatches) dispatch(pass, pipeline, group, x, y);
-    pass.end();
-    // the Step of the next pass: the state's first four words
-    encoder.copyBufferToBuffer(g.state, 0, g.step, 0, 16);
-  }
-  if (stateBytes) {
-    let at = stateAt;
-    for (const { buffer: from, bytes } of states) {
-      encoder.copyBufferToBuffer(from, 0, g.readback, at, bytes);
-      at += bytes;
+  let invalid: GPUError | null = null, full: GPUError | null = null;
+  try {
+    device.queue.writeBuffer(g.state, 0, state);
+    device.queue.writeBuffer(g.step, 0, state, 0, 4);
+    if (settings) device.queue.writeBuffer(g.settings, 0, settings);
+    device.queue.writeBuffer(g.randoms, 0, randoms ?? new Float32Array(count));
+    const encoder = device.createCommandEncoder();
+    for (let i = 0; i < count; i++) {
+      const pass = encoder.beginComputePass();
+      for (const [pipeline, group, x, y] of dispatches) dispatch(pass, pipeline, group, x, y);
+      pass.end();
+      // the Step of the next pass: the state's first four words
+      encoder.copyBufferToBuffer(g.state, 0, g.step, 0, 16);
     }
-  }
-  encoder.copyBufferToBuffer(g.chosen, 0, g.readback, 0, count * 4);
-  encoder.copyBufferToBuffer(g.state, 0, g.readback, idsBytes, STATE_BYTES);
-  const kvAt = idsBytes + STATE_BYTES;
-  if (keep) {
-    for (let l = 0; l < layers; l++) {
-      const own = rowOf(l);
-      if (!own) continue;
-      encoder.copyBufferToBuffer(cache.keys[l], pos * own, g.readback, kvAt + l * g.most * kvRow, count * own);
-      encoder.copyBufferToBuffer(cache.values[l], pos * own, g.readback, kvAt + (layers + l) * g.most * kvRow, count * own);
+    if (stateBytes) {
+      let at = stateAt;
+      for (const { buffer: from, bytes } of states) {
+        encoder.copyBufferToBuffer(from, 0, g.readback, at, bytes);
+        at += bytes;
+      }
     }
+    encoder.copyBufferToBuffer(g.chosen, 0, g.readback, 0, count * 4);
+    encoder.copyBufferToBuffer(g.state, 0, g.readback, idsBytes, STATE_BYTES);
+    if (keep) {
+      for (let l = 0; l < layers; l++) {
+        const own = rowOf(l);
+        if (!own) continue;
+        encoder.copyBufferToBuffer(cache.keys[l], pos * own, g.readback, kvAt + l * g.most * kvRow, count * own);
+        encoder.copyBufferToBuffer(cache.values[l], pos * own, g.readback, kvAt + (layers + l) * g.most * kvRow, count * own);
+      }
+    }
+    extra?.(encoder);
+    device.queue.submit([encoder.finish()]);
+  } finally {
+    [invalid, full] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
   }
-  extra?.(encoder);
-  device.queue.submit([encoder.finish()]);
-  const invalid = await device.popErrorScope(), full = await device.popErrorScope();
   const error = invalid ?? full;
   if (error) throw new Error(`the GPU refused a token (${error.message})`);
   await g.readback.mapAsync(MAP_READ);

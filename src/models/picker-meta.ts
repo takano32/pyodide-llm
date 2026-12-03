@@ -243,7 +243,7 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
     downloadBytes,
     modelMemoryBytes,
     estimatedMemoryBytes,
-    sizeBand: sizeBandOf(downloadBytes),
+    sizeBand,
     recommended,
     license,
     sourceRepo,
@@ -259,71 +259,37 @@ export function assessCompatibility(entry: Entry, env: DeviceEnv = {}): Compatib
   const backendHint = env.hasWebGpu ? "WebGPU + CPU" : "CPU (WASM SIMD)";
   const deviceMemory = env.deviceMemory;
 
+  const result = (level: CompatibilityLevel, label: string, reason: string): CompatibilityAssessment => ({
+    level,
+    label,
+    reason,
+    estimatedMemoryBytes,
+    backendHint,
+  });
+
   if (deviceMemory !== undefined && deviceMemory > 0) {
     const limitBytes = deviceMemory * 2 ** 30;
     const warning = memoryWarning(entry, deviceMemory, keeps);
     if (entry.needs !== undefined && deviceMemory < DEVICE_MEMORY_CAP && entry.needs > deviceMemory) {
-      return {
-        level: "exceeds",
-        label: "Exceeds memory",
-        reason: warning || `${entry.name} needs ${entry.needs} GB of memory, above this device's ${deviceMemory} GB.`,
-        estimatedMemoryBytes,
-        backendHint,
-      };
+      return result("exceeds", "Exceeds memory", warning || `${entry.name} needs ${entry.needs} GB of memory, above this device's ${deviceMemory} GB.`);
     }
     if (deviceMemory < DEVICE_MEMORY_CAP && estimatedMemoryBytes > limitBytes * 0.85) {
-      return {
-        level: "exceeds",
-        label: "Exceeds memory",
-        reason: warning || `${entry.name} needs about ${formatBytes(estimatedMemoryBytes)} on a ${deviceMemory} GB device.`,
-        estimatedMemoryBytes,
-        backendHint,
-      };
+      return result("exceeds", "Exceeds memory", warning || `${entry.name} needs about ${formatBytes(estimatedMemoryBytes)} on a ${deviceMemory} GB device.`);
     }
     if (deviceMemory >= DEVICE_MEMORY_CAP && estimatedMemoryBytes > limitBytes * 1.5) {
-      return {
-        level: "exceeds",
-        label: "Exceeds memory",
-        reason: warning || `${entry.name} needs about ${formatBytes(estimatedMemoryBytes)} of memory.`,
-        estimatedMemoryBytes,
-        backendHint,
-      };
+      return result("exceeds", "Exceeds memory", warning || `${entry.name} needs about ${formatBytes(estimatedMemoryBytes)} of memory.`);
     }
     if (!fits(entry, deviceMemory, keeps)) {
-      return {
-        level: "heavy",
-        label: "Heavy",
-        reason: warning,
-        estimatedMemoryBytes,
-        backendHint,
-      };
+      return result("heavy", "Heavy", warning);
     }
-    return {
-      level: "comfortable",
-      label: "Comfortable",
-      reason: `Estimated ${formatBytes(estimatedMemoryBytes)} fits within this device's memory.`,
-      estimatedMemoryBytes,
-      backendHint,
-    };
+    return result("comfortable", "Comfortable", `Estimated ${formatBytes(estimatedMemoryBytes)} fits within this device's memory.`);
   }
 
   // deviceMemory unknown (Firefox / Safari): warn on very large models without claiming hard exceeds
   if ((entry.needs !== undefined && entry.needs >= 8) || estimatedMemoryBytes > 4 * 2 ** 30) {
-    return {
-      level: "heavy",
-      label: "Heavy",
-      reason: `Desktop recommended (estimated ${formatBytes(estimatedMemoryBytes)}).`,
-      estimatedMemoryBytes,
-      backendHint,
-    };
+    return result("heavy", "Heavy", `Desktop recommended (estimated ${formatBytes(estimatedMemoryBytes)}).`);
   }
-  return {
-    level: "comfortable",
-    label: "Comfortable",
-    reason: `Estimated ${formatBytes(estimatedMemoryBytes)}.`,
-    estimatedMemoryBytes,
-    backendHint,
-  };
+  return result("comfortable", "Comfortable", `Estimated ${formatBytes(estimatedMemoryBytes)}.`);
 }
 
 export const PICKER_MODELS: readonly PickerModelMeta[] = MODELS.map(normalizeModelMeta);

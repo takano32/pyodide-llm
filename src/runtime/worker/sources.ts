@@ -218,23 +218,24 @@ export function readFile(model: OfTwoFiles, signal: AbortSignal, load: number) {
       const started = performance.now();
       const reader = model.file.stream().getReader();
       let reported = -1;
-      for (let offset = 0; ;) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        if (signal.aborted) {
-          reader.cancel();
+      try {
+        for (let offset = 0; ;) {
+          const { done, value } = await reader.read();
+          if (done) {
+            break;
+          }
           signal.throwIfAborted();
+          write(offset, value);
+          await weightsRoom();  // (T156)
+          offset += value.length;
+          const percent = Math.floor((offset / model.bytes) * 100);
+          if (percent !== reported) {
+            reported = percent;
+            postMessage({ type: "progress", load, received: offset, total: model.bytes } satisfies Progress);
+          }
         }
-        write(offset, value);
-        await weightsRoom();  // (T156)
-        offset += value.length;
-        const percent = Math.floor((offset / model.bytes) * 100);
-        if (percent !== reported) {
-          reported = percent;
-          postMessage({ type: "progress", load, received: offset, total: model.bytes } satisfies Progress);
-        }
+      } finally {
+        reader.cancel().catch(() => {});
       }
       source.seconds = since(started);
     },

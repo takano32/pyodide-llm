@@ -81,7 +81,8 @@ def quantize_mlx_affine(
     mins = grouped.min(axis=-1)
     maxs = grouped.max(axis=-1)
     spans = maxs - mins
-    scales = np.where(spans > 0, spans / qmax, np.float32(1.0)).astype(np.float32)
+    raw_scales = (spans / np.float32(qmax)).astype(np.float32)
+    scales = np.where(raw_scales > 0, raw_scales, np.float32(1.0))
     biases = mins.astype(np.float32)
     q = np.clip(np.round((grouped - biases[..., None]) / scales[..., None]), 0, qmax).astype(np.uint32)
     q = q.reshape(*arr.shape[:-1], cols // per_word, per_word)

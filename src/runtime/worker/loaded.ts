@@ -4,6 +4,7 @@
 
 import { pyodide } from "./runtime.ts";
 import { rowsLetGo } from "./weights.ts";
+import { clearMmprojCache } from "./vision.ts";
 import type { Outside } from "../forward.ts";
 import type { Answering } from "../contracts/python.ts";
 
@@ -34,6 +35,7 @@ export async function letGo(signal: AbortSignal) {
     // the engine's closures and the model refer to each other, so only the cycle collector frees the weights
     pyodide.runPython("import gc; gc.collect()");
     await released;
+    clearMmprojCache();
     await rowsLetGo();
     signal.throwIfAborted();
     return;

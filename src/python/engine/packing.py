@@ -39,10 +39,10 @@ def group32(length):
 
 def quantize(values):
     """float32 values, whole rows -> (int8 values, float32 scales), one scale per group of the row."""
-    groups = values.reshape(-1, group32(values.shape[-1]))
-    scales = (np.abs(groups).max(axis=1) / 127.0).astype(np.float32)
-    inverse = np.divide(1.0, scales, out=np.zeros_like(scales), where=scales > 0)
-    return np.rint(groups * inverse[:, None]).astype(np.int8), scales
+    groups = np.asarray(values, dtype=np.float32).reshape(-1, group32(values.shape[-1]))
+    scales = (np.abs(groups).max(axis=1) / np.float32(127.0)).astype(np.float32)
+    scaled = np.divide(groups, scales[:, None], out=np.zeros_like(groups), where=scales[:, None] > 0)
+    return np.clip(np.rint(scaled), -127, 127).astype(np.int8), scales
 
 
 # T98: int6, six bits a weight. An int6 group is an int8 group whose values are multiples of 4 (-128..124: six
@@ -74,9 +74,9 @@ def quantize6(values):
     """float32 values, whole rows of groups of 32 -> (int8 values, float32 scales) in six bits: v = round(x / s) in
     -32..31 with s = the largest |x| of the group over 31, given as 4 v and s / 4 (see pack6)."""
     groups = np.asarray(values, dtype=np.float32).reshape(-1, 32)
-    scales = (np.abs(groups).max(axis=1) / 31.0).astype(np.float32)
-    inverse = np.divide(1.0, scales, out=np.zeros_like(scales), where=scales > 0)
-    six = np.clip(np.rint(groups * inverse[:, None]), -32, 31).astype(np.int8)
+    scales = (np.abs(groups).max(axis=1) / np.float32(31.0)).astype(np.float32)
+    scaled = np.divide(groups, scales[:, None], out=np.zeros_like(groups), where=scales[:, None] > 0)
+    six = np.clip(np.rint(scaled), -32, 31).astype(np.int8)
     return (six * 4).astype(np.int8), scales / np.float32(4)
 
 

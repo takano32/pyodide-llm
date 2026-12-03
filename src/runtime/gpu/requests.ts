@@ -75,7 +75,10 @@ function prompt({ serial, count, pos, fresh = false, tokens }: Asked<"prompt">) 
 // runs while words.beat counts up, then words.failed and words.done = serial, where forward.ts still waits for this
 // request (wanted: T147, it gave up, and the memory may soon be another model's)
 async function serve(serial: number, work: (wanted: () => boolean) => Promise<void>) {
-  if (!model) throw new Error("no GPU model");
+  if (!model) {
+    postMessage({ type: "failed", reason: "no GPU model" } satisfies FromGpu);
+    return;
+  }
   const { memory, plan } = model;
   const words = new Int32Array(memory.buffer, 0, Math.max(...Object.values(plan.words)) + 1);
   // the model's worker waits: this says that the work goes on, however long the GPU takes (a software adapter)

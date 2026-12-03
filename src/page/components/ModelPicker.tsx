@@ -61,6 +61,35 @@ interface ShelfSelection {
   readonly id: string;
 }
 
+function FilterChip({
+  label,
+  active,
+  count,
+  onClick,
+}: {
+  readonly label: string;
+  readonly active: boolean;
+  readonly count: number;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      class="picker-chip"
+      aria-pressed={active ? "true" : "false"}
+      data-active={active ? "true" : "false"}
+      data-empty={String(!active && count === 0)}
+      onClick={onClick}
+    >
+      {active && <span aria-hidden="true">✓ </span>}
+      {label}
+      <span class="picker-chip-count" aria-hidden="true">
+        {count}
+      </span>
+    </button>
+  );
+}
+
 function parseSort(value: string): PickerSort {
   if (value === "size-asc" || value === "size-desc" || value === "name") return value;
   return "recommended";
@@ -177,7 +206,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
         event.preventDefault();
         if (event.target === searchRef.current && query.length > 0) {
           setQuery("");
-          listRef.current?.scrollTo({ top: 0 });
+          syncViewAfterFilter("", tags, sizeBands, keptOnly);
           return;
         }
         closeModal(true);
@@ -185,7 +214,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, disabled, query, effectiveSelectedId, keptIds, pinnedIds, recentIds]);
+  }, [open, disabled, query, tags, sizeBands, keptOnly, effectiveSelectedId, keptIds, pinnedIds, recentIds]);
 
   useEffect(() => {
     if (!open) return;
@@ -305,24 +334,29 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     requestAnimationFrame(() => (hasFinePointer() ? searchRef.current : modalRef.current)?.focus());
   };
 
-  const toggleTag = (tag: PickerTag) => {
-    const next = tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag];
-    setTags(next);
-    if (next.length === 0 && sizeBands.length === 0 && !keptOnly && !query.trim()) {
+  const syncViewAfterFilter = (
+    nextQuery: string,
+    nextTags: readonly PickerTag[],
+    nextSizeBands: readonly SizeBand[],
+    nextKeptOnly: boolean,
+  ) => {
+    if (!nextQuery.trim() && nextTags.length === 0 && nextSizeBands.length === 0 && !nextKeptOnly) {
       restoreDefaultView();
     } else {
       listRef.current?.scrollTo({ top: 0 });
     }
   };
 
+  const toggleTag = (tag: PickerTag) => {
+    const next = tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag];
+    setTags(next);
+    syncViewAfterFilter(query, next, sizeBands, keptOnly);
+  };
+
   const toggleSize = (band: SizeBand) => {
     const next = sizeBands.includes(band) ? sizeBands.filter((item) => item !== band) : [...sizeBands, band];
     setSizeBands(next);
-    if (next.length === 0 && tags.length === 0 && !keptOnly && !query.trim()) {
-      restoreDefaultView();
-    } else {
-      listRef.current?.scrollTo({ top: 0 });
-    }
+    syncViewAfterFilter(query, tags, next, keptOnly);
   };
 
   const isSearching = query.trim().length > 0 || tags.length > 0 || sizeBands.length > 0 || keptOnly;
@@ -501,11 +535,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                   onInput={(event) => {
                     const next = event.currentTarget.value;
                     setQuery(next);
-                    if (!next.trim() && tags.length === 0 && sizeBands.length === 0 && !keptOnly) {
-                      restoreDefaultView();
-                    } else {
-                      listRef.current?.scrollTo({ top: 0 });
-                    }
+                    syncViewAfterFilter(next, tags, sizeBands, keptOnly);
                   }}
                 />
                 {query.length > 0 && (
@@ -515,7 +545,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                     aria-label="Clear search"
                     onClick={() => {
                       setQuery("");
-                      if (tags.length === 0 && sizeBands.length === 0 && !keptOnly) restoreDefaultView();
+                      syncViewAfterFilter("", tags, sizeBands, keptOnly);
                       searchRef.current?.focus();
                     }}
                   >
@@ -569,73 +599,36 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
             <div class="picker-controls">
               <div class="picker-chips-row">
-                {TAG_LABELS.map(({ tag, label }) => {
-                  const active = tags.includes(tag);
-                  const count = tagCounts.get(tag) ?? 0;
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      class="picker-chip"
-                      aria-pressed={active ? "true" : "false"}
-                      data-active={active ? "true" : "false"}
-                      data-empty={String(!active && count === 0)}
-                      onClick={() => toggleTag(tag)}
-                    >
-                      {active && <span aria-hidden="true">✓ </span>}
-                      {label}
-                      <span class="picker-chip-count" aria-hidden="true">
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+                {TAG_LABELS.map(({ tag, label }) => (
+                  <FilterChip
+                    key={tag}
+                    label={label}
+                    active={tags.includes(tag)}
+                    count={tagCounts.get(tag) ?? 0}
+                    onClick={() => toggleTag(tag)}
+                  />
+                ))}
                 <span class="picker-divider" aria-hidden="true" />
-                {SIZE_LABELS.map(({ band, label }) => {
-                  const active = sizeBands.includes(band);
-                  const count = sizeCounts.get(band) ?? 0;
-                  return (
-                    <button
-                      key={band}
-                      type="button"
-                      class="picker-chip"
-                      aria-pressed={active ? "true" : "false"}
-                      data-active={active ? "true" : "false"}
-                      data-empty={String(!active && count === 0)}
-                      onClick={() => toggleSize(band)}
-                    >
-                      {active && <span aria-hidden="true">✓ </span>}
-                      {label}
-                      <span class="picker-chip-count" aria-hidden="true">
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+                {SIZE_LABELS.map(({ band, label }) => (
+                  <FilterChip
+                    key={band}
+                    label={label}
+                    active={sizeBands.includes(band)}
+                    count={sizeCounts.get(band) ?? 0}
+                    onClick={() => toggleSize(band)}
+                  />
+                ))}
                 {keptIds.size > 0 && (
-                  <button
-                    type="button"
-                    class="picker-chip"
-                    aria-pressed={keptOnly ? "true" : "false"}
-                    data-active={keptOnly ? "true" : "false"}
-                    onClick={() =>
-                      setKeptOnly((prev) => {
-                        const next = !prev;
-                        if (!next && tags.length === 0 && sizeBands.length === 0 && !query.trim()) {
-                          restoreDefaultView();
-                        } else {
-                          listRef.current?.scrollTo({ top: 0 });
-                        }
-                        return next;
-                      })
-                    }
-                  >
-                    {keptOnly && <span aria-hidden="true">✓ </span>}
-                    Saved only
-                    <span class="picker-chip-count" aria-hidden="true">
-                      {keptIds.size}
-                    </span>
-                  </button>
+                  <FilterChip
+                    label="Saved only"
+                    active={keptOnly}
+                    count={keptIds.size}
+                    onClick={() => {
+                      const next = !keptOnly;
+                      setKeptOnly(next);
+                      syncViewAfterFilter(query, tags, sizeBands, next);
+                    }}
+                  />
                 )}
               </div>
 

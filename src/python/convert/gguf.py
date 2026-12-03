@@ -102,6 +102,8 @@ def gguf_read(data):
         dims = [take("<Q") for _ in range(take("<I"))]
         tensors[name] = {"type": take("<I"), "shape": list(reversed(dims)), "offset": take("<Q")}
     alignment = metadata.get("general.alignment", 32)
+    if not isinstance(alignment, int) or isinstance(alignment, bool) or alignment <= 0:
+        raise ValueError(f"invalid general.alignment: {alignment!r}")
     return metadata, tensors, (at + alignment - 1) // alignment * alignment
 
 

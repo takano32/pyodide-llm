@@ -13,7 +13,6 @@
 - [ ] T811.2 [高][UI] `ModelPicker.tsx` のフォーカス復帰・OS 別ショートカット表示・`select.disabled` Signals 同期 — 未着手
 - [ ] T812 [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 未着手
 - [ ] T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 未着手
-- [ ] T813.2 [中][基盤] 未接続 Signals・未使用エクスポートの整理 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -46,10 +45,6 @@
 ### T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 状態: **未着手**
 - 中身: 現状の均等確率（`1 / options.length`）プレースホルダを Worker の `engine.decide` 実評価へ接続するか、スキーマ検証プレビュー用途として `stateText` と UI 表示を整理する。
 - 検証: `npm run types`・`npm run lint`・`npm run build && node tests/checks/dist-check.ts`。
-
-### T813.2 [中][基盤] 未接続 Signals・未使用エクスポートの整理 — 状態: **未着手**
-- 中身: `src/page/store.ts`（`progressRatio`・`hasActiveProgress`・`syncStatusFromDom`）・`src/benchmark/store.ts`（`reportReady`）・`picker-state.ts`・`translating.ts`・`repository.ts` の未使用エクスポートを接続または削除する。
-- 検証: `npm run types`・`npm run lint`・`npm run contracts`。
 
 ## 候補（採否未定）
 

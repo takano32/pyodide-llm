@@ -183,11 +183,6 @@ PACKED = tuple(name for name in QUANTIZED if DTYPES[name].bits < 8)
 EITHER = tuple(name for name in QUANTIZED if DTYPES[name].rounds)
 
 
-def kind_named(kind):
-    """The kind a form gives a row, by its name: a block's or a dtype's (whose ValueError is for any other)."""
-    return str(kind) if str(kind) in BLOCKS else dtype_of(kind)
-
-
 def dtype_of(dtype):
     """A checkpoint's dtype by its name, from a name or a NumPy dtype (NumPy has neither int6 nor ternary). ValueError
     for anything that is none of DTYPES."""

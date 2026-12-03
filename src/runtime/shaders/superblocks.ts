@@ -23,7 +23,8 @@ const BLK_READ = /* wgsl */ `
 // a byte of the weights
 fn blk_byte(at: u32) -> u32 {
   return (b[at / 4u] >> (8u * (at % 4u))) & 255u;
-}
+}`;
+const BLK_WORD = /* wgsl */ `
 // the four bytes from byte at
 fn blk_word(at: u32) -> u32 {
   let shift = 8u * (at % 4u);
@@ -50,12 +51,21 @@ fn BLK(a0: vec4<u32>, w0: vec4<u32>, a1: vec4<u32>, w1: vec4<u32>, s: vec4<f32>,
 const BLOCK_COMMON = BLK_READ + BLK_DOT;
 // (T547.3.5: the float16 scale at a byte, which every type reads but IQ1_M, whose d is in pieces)
 const BLK_F16 = /* wgsl */ `
+// the two bytes from byte at (without reading past the buffer when at % 4 == 2 on the last word)
+fn blk_u16(at: u32) -> u32 {
+  let shift = 8u * (at % 4u);
+  let lo = b[at / 4u] >> shift;
+  if (shift <= 16u) {
+    return lo & 65535u;
+  }
+  return (lo | (b[at / 4u + 1u] << 8u)) & 65535u;
+}
 // the float16 at byte at
 fn blk_f16(at: u32) -> f32 {
-  return unpack2x16float(blk_word(at)).x;
+  return unpack2x16float(blk_u16(at)).x;
 }`;
 // (T547.3.4: what the K types' readings share, which no IQ type reads)
-const K_BITS = /* wgsl */ `
+const K_BITS = BLK_WORD + /* wgsl */ `
 // 16 values of 2 or 4 bits from byte at on, each the bits at shift of its byte
 fn blk_bits(at: u32, shift: u32, mask: u32) -> vec4<u32> {
   return vec4<u32>((blk_word(at) >> shift) & mask, (blk_word(at + 4u) >> shift) & mask, (blk_word(at + 8u) >> shift) & mask, (blk_word(at + 12u) >> shift) & mask);
@@ -346,7 +356,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   // T547.3.4: IQ2_XXS, 66 bytes: d, then 8 bytes for each group of 32: four indices of 8 bits into the grid IQ2XXS, each
   // 8 weights, and a word whose low 28 bits are their signs (7 bits each: IQ_GRID's iq_seven) and whose top four the
   // group's scale s; a weight is d (s + 1/2) / 4 times the grid's value, with its sign
-  IQ2_XXS: { bytes: 66, helpers: BLK_F16 + IQ_GRID + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
+  IQ2_XXS: { bytes: 66, helpers: BLK_WORD + BLK_F16 + IQ_GRID + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
   let at = block + 2u + 8u * g;
   let aux = blk_word(at + 4u) >> (14u * col);
@@ -368,7 +378,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   },
   // IQ2_XS, 74 bytes: d, 32 words of 16 bits (each 8 weights: an index of 9 bits into the grid IQ2XS and 7 bits of
   // signs), a byte of scales for each group of 32 (the low four bits the first half's s, the high four the second's)
-  IQ2_XS: { bytes: 74, helpers: BLK_F16 + IQ_GRID + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
+  IQ2_XS: { bytes: 74, helpers: BLK_WORD + BLK_F16 + IQ_GRID + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
   let words = blk_word(block + 2u + 8u * g + 4u * col);
   let first = iq_eight(${IQ_WORDS.IQ2XS}u + 2u * (words & 511u), iq_seven((words >> 9u) & 127u));
@@ -411,7 +421,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   // T547.3.5: IQ3_XXS, 98 bytes: d, qs[64] (a byte an index into the grid IQ3XXS, 4 weights), 8 words for the groups
   // of 32 as IQ2_XXS's (the signs of four groups of 8, the scale s); a weight is d (s + 1/2) / 2 times the grid's value,
   // with its sign
-  IQ3_XXS: { bytes: 98, helpers: BLK_F16 + IQ_BIND + IQ_SIGNS + IQ_FOUR + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
+  IQ3_XXS: { bytes: 98, helpers: BLK_WORD + BLK_F16 + IQ_BIND + IQ_SIGNS + IQ_FOUR + IQ_SEVEN, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
   let at = block + 2u + 8u * g + 4u * col;
   let aux = blk_word(block + 66u + 4u * g) >> (14u * col);
@@ -474,14 +484,14 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   // top bit the sign of the shift (IQ_SHIFTED)
   IQ1_S: { bytes: 50, helpers: BLK_F16 + IQ_BIND + IQ_SHIFTED, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
-  let qh = blk_word(block + 34u + 2u * g) & 65535u;
+  let qh = blk_u16(block + 34u + 2u * g);
   let at = block + 2u + 4u * g + 2u * col;
   let first = iq_shifted(${IQ_WORDS.IQ1S}u + 2u * (blk_byte(at) | (((qh >> (6u * col)) & 7u) << 8u)), qh >> 15u);
   let second = iq_shifted(${IQ_WORDS.IQ1S}u + 2u * (blk_byte(at + 1u) | (((qh >> (6u * col + 3u)) & 7u) << 8u)), qh >> 15u);
   return vec4<u32>(first.x, first.y, second.x, second.y);
 }
 fn blk_scales(block: u32, g: u32) -> vec4<f32> {
-  let scale = blk_f16(block) * f32(2u * ((blk_word(block + 34u + 2u * g) >> 12u) & 7u) + 1u) * 0.125;
+  let scale = blk_f16(block) * f32(2u * ((blk_u16(block + 34u + 2u * g) >> 12u) & 7u) + 1u) * 0.125;
   return vec4<f32>(scale, 0.0, scale, 0.0);
 }`,
     scale: at16(0),
@@ -500,7 +510,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   // first word's the lowest): 8 weights are an index of 11 bits into the grid IQ1S (a byte of qs and the low three bits
   // of its four of qh: a byte for 16 weights, the low half the first 8), whose fourth bit is the sign of its shift
   // (IQ_SHIFTED); a word's low 12 bits the scales s of its four groups of 16
-  IQ1_M: { bytes: 56, helpers: IQ_BIND + IQ_SHIFTED, codebooks: true, code: /* wgsl */ `
+  IQ1_M: { bytes: 56, helpers: BLK_WORD + IQ_BIND + IQ_SHIFTED, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
   let four = blk_byte(block + 32u + 2u * g + col);
   let at = block + 4u * g + 2u * col;
@@ -538,7 +548,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
   // IQ4_XS, 136 bytes: d, a word of 16 bits (the top two bits of the groups' scales: bits 2 g and 2 g + 1), scales_l[4]
   // (their low four, a byte for two groups, the low half first), qs[128] (a group's 16 bytes: the low halves its first 16
   // weights, the high its last); a weight is d (ls - 32) times IQ4NL's value of its four bits
-  IQ4_XS: { bytes: 136, helpers: BLK_F16 + IQ_BIND + IQ_NL, codebooks: true, code: /* wgsl */ `
+  IQ4_XS: { bytes: 136, helpers: BLK_WORD + BLK_F16 + IQ_BIND + IQ_NL, codebooks: true, code: /* wgsl */ `
 fn blk_values(block: u32, g: u32, col: u32) -> vec4<u32> {
   let at = block + 8u + 16u * g;
   let shift = 4u * col;

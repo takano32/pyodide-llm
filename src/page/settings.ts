@@ -76,22 +76,19 @@ for (const box of switches) {
     location.assign(addressWith(location.href, { kernel: null, without: names.length ? names.join(",") : null, bench: null, ...namedModel() }));
   };
 }
-// T98: the bits of a converted model, from ?bits= (weighed() reads it) and back to it, the same way
-const asked = ["6", "8"].includes(parameters.get("bits") ?? "") ? parameters.get("bits")! : "";
-for (const choice of document.querySelectorAll<HTMLInputElement>('#engine input[name="bits"]')) {
-  choice.checked = choice.value === asked;
-  choice.onchange = () => {
-    location.assign(addressWith(location.href, { bits: choice.value || null, bench: null, ...namedModel() }));
-  };
+function bindRadioParam(param: "bits" | "activations", allowed: readonly string[]) {
+  const raw = parameters.get(param) ?? "";
+  const current = allowed.includes(raw) ? raw : "";
+  for (const choice of document.querySelectorAll<HTMLInputElement>(`#engine input[name="${param}"]`)) {
+    choice.checked = choice.value === current;
+    choice.onchange = () => {
+      location.assign(addressWith(location.href, { [param]: choice.value || null, bench: null, ...namedModel() }));
+    };
+  }
 }
-// T292: activation rounding mode (?activations=), overriding a model entry's own default
-const askedAct = ["7", "7-out", "7-down", "8"].includes(parameters.get("activations") ?? "") ? parameters.get("activations")! : "";
-for (const choice of document.querySelectorAll<HTMLInputElement>('#engine input[name="activations"]')) {
-  choice.checked = choice.value === askedAct;
-  choice.onchange = () => {
-    location.assign(addressWith(location.href, { activations: choice.value || null, bench: null, ...namedModel() }));
-  };
-}
+// T98 & T292: bits (?bits=) and activation rounding mode (?activations=)
+bindRadioParam("bits", ["6", "8"]);
+bindRadioParam("activations", ["7", "7-out", "7-down", "8"]);
 const panel = $("settings");
 panel.addEventListener("beforetoggle", (event) => {
   if ((event as ToggleEvent).newState !== "open") {

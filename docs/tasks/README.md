@@ -3189,6 +3189,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T809.3](T809.md) `README.md`・`docs/README.md`・`docs/architecture.md`・`kernels/README.md` の蒸留
   - [x] [T809.4](T809.md) `docs/performance.md`・`docs/quantization.md`・`docs/webgpu.md` の蒸留
   - [x] [T809.5](T809.md) `docs/tasks/wont-do.md` の蒸留
+- [x] [T813](T813.md) [中][基盤] 未接続 Signals・未使用エクスポートの整理 — 2026-12-03
 - [x] [T814](T814.md) [CI][テスト] CI テスト・静的検査の回帰解消と GitHub Pages デプロイ復旧 — 2026-12-03
   - [x] [T814.1](T814.md) 旧インポートパス・`sys.path` 順序・静的検査違反の修正
   - [x] [T814.2](T814.md) smoke・forward・GPU チェックの残存回帰修正と CI 通過確認
@@ -3217,3 +3218,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T819.3](T819.md) ベンチマーク・GPU テーブル層のバグ修正
 - [x] [T820](T820.md) [整理][リファクタ] 重複制御フローの共通化（ModelPicker・composer・worker/load） — 2026-12-03
 - [x] [T821](T821.md) [品質][収束] 最終監査で検出した 5 件の残存バグ・リグレッション修正 — 2026-12-03
+- [x] [T822](T822.md) [保守] 第2回全面監査のバグ修正とリファクタリング — 2026-12-03
+- [x] [T823](T823.md) [保守] Python推論エンジン・コンバータおよびWGSLシェーダのバグ修正とリファクタリング — 2026-12-03

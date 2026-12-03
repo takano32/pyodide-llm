@@ -142,10 +142,10 @@ function DecideApp() {
                 <strong>
                   {q.name} ({q.type}): {q.prompt}
                 </strong>
-                {q.options.map((opt) => {
+                {q.options.map((opt, optIdx) => {
                   const pct = `${(q.uniform * 100).toFixed(1)}%`;
                   return (
-                    <div class="opt-row" key={opt}>
+                    <div class="opt-row" key={`${opt}-${optIdx}`}>
                       <span>{opt}</span>
                       <div class="track">
                         <div class="fill" style={{ width: pct }} />

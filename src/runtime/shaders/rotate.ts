@@ -65,11 +65,12 @@ fn main(@builtin(workgroup_id) block: vec3u, @builtin(local_invocation_index) li
       magnitude = max(magnitude, bitcast<u32>(held[base + k]) & FLOAT_MAGNITUDE);
     }
     let scale = bitcast<f32>(magnitude) / 127.0;
-    let inverse = select(0.0, 1.0 / scale, scale > 0.0);
+    let safe_scale = select(1.0, scale, scale > 0.0);
     let word = (at + base) / 4u;
     for (var k = 0u; k < 8u; k++) {
       let v = vec4<f32>(held[base + 4u * k], held[base + 4u * k + 1u], held[base + 4u * k + 2u], held[base + 4u * k + 3u]);
-      xq[word + k] = packed(clamp(vec4<i32>(round(v * inverse)), vec4<i32>(-127), vec4<i32>(127)));
+      let scaled = select(vec4<f32>(0.0), v / safe_scale, scale > 0.0);
+      xq[word + k] = packed(clamp(vec4<i32>(round(scaled)), vec4<i32>(-127), vec4<i32>(127)));
     }
     xs[token * (shape.xStride / 32u) + (first + base) / 32u] = scale_word(magnitude, scale);
   }

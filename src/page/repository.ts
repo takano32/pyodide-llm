@@ -59,7 +59,7 @@ export function quantization(name: string) {
 }
 
 /** How long the list of a repository is waited for. */
-export const LISTING_SECONDS = 10;
+const LISTING_SECONDS = 10;
 // T508.1: the pages of a repository's list asked for at most (a thousand entries each)
 export const PAGES = 10;
 export type Listed = { path: string; size?: number };

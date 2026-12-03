@@ -209,13 +209,19 @@ def load_mmproj(source: str | Path | bytes | bytearray | memoryview) -> Qwen3VLV
     return Qwen3VLVision(meta, tensors)
 
 
-_VISION_CACHE: tuple[tuple[int, bytes], Qwen3VLVision] | None = None
+_VISION_CACHE: tuple[tuple[int, bytes, bytes], Qwen3VLVision] | None = None
+
+
+def clear_vision_cache() -> None:
+    """Drop the cached Qwen3-VL vision encoder so its weights can be reclaimed."""
+    global _VISION_CACHE
+    _VISION_CACHE = None
 
 
 def _cached_mmproj(mmproj_bytes: bytes | bytearray | memoryview) -> Qwen3VLVision:
     global _VISION_CACHE
     view = memoryview(mmproj_bytes)
-    key = (len(view), bytes(view[:64]))
+    key = (len(view), bytes(view[:64]), bytes(view[-64:]))
     if _VISION_CACHE is not None and _VISION_CACHE[0] == key:
         return _VISION_CACHE[1]
     vision = load_mmproj(view)
@@ -270,6 +276,9 @@ def _generate_with_vision_embeddings(
     except Exception:
         pass  # optional vision boundary tokens absent in this tokenizer
 
+    prompt_len = len(prefix_ids) + len(vis_embs) + len(suffix_ids)
+    if prompt_len < 1 or prompt_len > model.seq_len:
+        raise ValueError(f"Vision prompt length {prompt_len} outside [1, {model.seq_len}]")
     pos = 0
     for tok in prefix_ids:
         model.forward(int(tok), pos, need_logits=False)
@@ -287,7 +296,12 @@ def _generate_with_vision_embeddings(
     valid_fields = {f for f in Sampling.__dataclass_fields__}
     sampling = Sampling(**{k: v for k, v in sampling_kwargs.items() if k in valid_fields and v is not None})
     rng = np.random.default_rng(seed)
-    draw = model.sampler.drawing(sampling, rng)
+    breakers = (
+        model.tokenizer.containing(sampling.dry_sequence_breakers)
+        if sampling.dry > 0 and hasattr(model.tokenizer, "containing")
+        else ()
+    )
+    draw = model.sampler.drawing(sampling, rng, breakers) if breakers else model.sampler.drawing(sampling, rng)
     stops = set(getattr(model, "stop_tokens", ()) or ())
     if getattr(model, "eos", None) is not None:
         stops.add(model.eos)
@@ -311,7 +325,7 @@ def _generate_with_vision_embeddings(
             prev_tok = tok
             if piece:
                 yield piece
-            if pos >= model.seq_len:
+            if step_idx + 1 >= limit or pos >= model.seq_len:
                 break
             logits = model.forward(tok, pos, need_logits=True)
             pos += 1

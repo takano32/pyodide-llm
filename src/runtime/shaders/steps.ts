@@ -102,9 +102,10 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     magnitude = max(magnitude, max(max(v.x, v.y), max(v.z, v.w)));
   }
   let scale = bitcast<f32>(magnitude) / 127.0;
-  let inverse = select(0.0, 1.0 / scale, scale > 0.0);
+  let safe_scale = select(1.0, scale, scale > 0.0);
   for (var k = 0u; k < 8u; k++) {
-    xq[at + k] = packed(clamp(vec4<i32>(round(x[at + k] * inverse)), vec4<i32>(-127), vec4<i32>(127)));
+    let scaled = select(vec4<f32>(0.0), x[at + k] / safe_scale, scale > 0.0);
+    xq[at + k] = packed(clamp(vec4<i32>(round(scaled)), vec4<i32>(-127), vec4<i32>(127)));
   }
   xs[token * (quantize.xStride / ${GROUP}u) + g] = scale_word(magnitude, scale);
 }`;

@@ -167,16 +167,26 @@ ${CHUNK_MAIN} {
     // the repetition penalty (apply_penalty_inplace's thread a token) on the window's tokens in this chunk: each
     // distinct token once, by the one workgroup whose chunk holds it
     let window = min(state.history, WINDOW);
-    if (settings.penalty != 1.0 && t < window) {
+    let written = min(state.written, WINDOW);
+    if ((settings.penalty != 1.0 || settings.presence != 0.0) && t < window) {
         let token = state.recent[t];
         if (token >= begin && token < end) {
             var seen = false;
-            for (var j = 0u; j < t; j++) {
-                seen = seen || state.recent[j] == token;
+            var sampled = false;
+            for (var j = 0u; j < window; j++) {
+                let same = state.recent[j] == token;
+                seen = seen || (same && j < t);
+                sampled = sampled || (same && (state.history - 1u - j) % WINDOW < written);
             }
             if (!seen) {
-                let value = logits[token];
-                logits[token] = select(value * settings.penalty, value / settings.penalty, value > 0.0);
+                var value = logits[token];
+                if (settings.penalty != 1.0) {
+                    value = select(value * settings.penalty, value / settings.penalty, value > 0.0);
+                }
+                if (sampled) {
+                    value = value - settings.presence;
+                }
+                logits[token] = value;
             }
         }
     }

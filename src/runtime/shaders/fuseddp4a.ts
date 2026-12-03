@@ -56,12 +56,13 @@ ${ROW_RMS}
       magnitude = max(magnitude, bitcast<u32>(weight[norm.at + at + i] * (s * x[row + at + i])) & FLOAT_MAGNITUDE);
     }
     let scale = bitcast<f32>(magnitude) / 127.0;
-    let inverse = select(0.0, 1.0 / scale, scale > 0.0);
+    let safe_scale = select(1.0, scale, scale > 0.0);
     for (var k = 0u; k < ${GROUP / 4}u; k++) {
       let i = at + 4u * k;
       let v = vec4<f32>(weight[norm.at + i] * (s * x[row + i]), weight[norm.at + i + 1u] * (s * x[row + i + 1u]),
                         weight[norm.at + i + 2u] * (s * x[row + i + 2u]), weight[norm.at + i + 3u] * (s * x[row + i + 3u]));
-      xq[(row + i) / 4u] = packed(clamp(vec4<i32>(round(v * inverse)), vec4<i32>(-127), vec4<i32>(127)));
+      let scaled = select(vec4<f32>(0.0), v / safe_scale, scale > 0.0);
+      xq[(row + i) / 4u] = packed(clamp(vec4<i32>(round(scaled)), vec4<i32>(-127), vec4<i32>(127)));
     }
     xs[token * (norm.size / ${GROUP}u) + g] = scale_word(magnitude, scale);
   }

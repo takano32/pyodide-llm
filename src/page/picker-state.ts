@@ -3,8 +3,8 @@
 import type { DeviceEnv } from "../models/picker-meta.ts";
 import { told } from "../runtime/failure.ts";
 
-export const RECENT_STORAGE_KEY = "pyodide-llm:recent-models";
-export const PINNED_STORAGE_KEY = "pyodide-llm:pinned-models";
+const RECENT_STORAGE_KEY = "pyodide-llm:recent-models";
+const PINNED_STORAGE_KEY = "pyodide-llm:pinned-models";
 export const MAX_RECENT_MODELS = 6;
 
 export interface StorageLike {
