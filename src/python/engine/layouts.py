@@ -28,6 +28,7 @@ from engine.layout import (
     Stateful,
     double_form,
     form_of,
+    gated_residual_form,
     kinds_form,
     kinds_of,
     linear_widths,
@@ -85,6 +86,7 @@ class Dims:
         # T329: the width of every layer's input of its own table (0: none)
         self.moe = moe_form(form["moe"])
         self.sparse_attn = sparse_attn_form(form["sparse_attn"])
+        self.gated_residual = gated_residual_form(form["gated_residual"])
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
             raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")

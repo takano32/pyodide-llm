@@ -63,7 +63,7 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0, "moe": None, "sparse_attn": None}
+        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None}
 
 
 def form_of(options=None):
@@ -143,6 +143,22 @@ def sparse_attn_form(sparse_attn):
         raise ValueError(f"Invalid sparse_attn form parameters: {sparse_attn!r}.")
     return {"index_heads": index_heads, "index_dim": index_dim,
             "block_size": block_size, "top_blocks": top_blocks}
+
+
+# T838.1: Gated Residuals multi-stream parameters
+GATED_RESIDUAL = ("streams", "rank")
+
+
+def gated_residual_form(gated_residual):
+    """T838.1: Gated Residuals parameters as a validated dict, or None for standard single residual."""
+    if gated_residual is None:
+        return None
+    gated_residual = plain(gated_residual)
+    streams = int(gated_residual.get("streams", 4))
+    rank = int(gated_residual.get("rank", 256))
+    if streams < 2 or rank < 1:
+        raise ValueError(f"Invalid gated_residual form parameters: {gated_residual!r}.")
+    return {"streams": streams, "rank": rank}
 
 
 # (what a convolution layer computes: the comment on LFM2 in engine/layers.py)

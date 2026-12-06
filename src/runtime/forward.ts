@@ -28,6 +28,7 @@ import { createForward } from "./forward/engine.ts";
 import { LAYER_KINDS } from "./forward/kinds.ts";
 import { tableHole } from "./forward/perlayer.ts";
 import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu } from "./forward/sparse-attn.ts";
+import { computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu } from "./forward/gated-residual.ts";
 import type { Blocks, Compiled, Engine, Made } from "./forward/engine.ts";
 import type { Plan, TensorName } from "./contracts/plan.ts";
 import type { Rows } from "./forward/perlayer.ts";
@@ -52,7 +53,7 @@ type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntrie
 export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
-  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu };
+  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu };
 // T329.2.2: a model whose table of every layer's inputs is not in the memory (tableHole(): one stretch of the
 // checkpoint), which holds the rest packed without it (stored bytes), a tensor at place(its offset in the checkpoint);
 // rows reads the table's from where the checkpoint is kept (perlayer.ts's Rows)

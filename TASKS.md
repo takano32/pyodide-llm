@@ -7,11 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 未着手
-  - [ ] T838.1 [高][エンジン] 4 ストリーム残差のフレーム定義・`footprint()` 拡張と NumPy 参照実装 — 未着手
-  - [ ] T838.2 [高][エンジン] CPU (`forward/`)・WebGPU (`gpu/`) の Gated Residuals 実装 — 未着手
-    - [ ] T838.2.1 [高][エンジン][CPU] `forward/` CPU の 4 ストリーム rank-256 ゲート混合実装と NumPy 突合テスト — 未着手
-    - [ ] T838.2.2 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU の Gated Residuals シェーダ・ディスパッチ実装 — 未着手
 - [ ] T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 未着手
   - [ ] T839.1 [高][変換][OPFS] N-gram ルックアップ定義と Q4/Q8 PLE テーブルの変換・OPFS 保存実装 — 未着手
   - [ ] T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 未着手
@@ -40,25 +35,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 状態: **未着手**
-- 中身: 各サブレイヤー前後で 4 ストリームを rank-256 ゲート混合する残差パスを実装する。
-
-#### T838.1 [高][エンジン] 4 ストリーム残差のフレーム定義・`footprint()` 拡張と NumPy 参照実装 — 状態: **未着手**
-- 中身: `form.ts` / `plan.ts` / `layout.py` / `memory.ts` にマルチストリーム残差のバッファ定義とメモリ見積もりを追加し、Python NumPy 参照実装を整備する。
-- 検証: `pytest -q tests/unit/`・`tests/runtime/frame-check.ts`・`npm run types`。
-
-#### T838.2 [高][エンジン] CPU (`forward/`)・WebGPU (`gpu/`) の Gated Residuals 実装 — 状態: **未着手**
-- 依存: T838.1 完了後。
-
-##### T838.2.1 [高][エンジン][CPU] `forward/` CPU の 4 ストリーム rank-256 ゲート混合実装と NumPy 突合テスト — 状態: **未着手**
-- 中身: CPU エンジンのサブレイヤー前後へ 4 ストリーム残差ゲート混合を組み込み、擬似小規模モデルで NumPy と突合検証する。
-- 検証: 擬似モデル NumPy 突合テスト・`tests/runtime/frame-check.ts`・`npm run types`。
-
-##### T838.2.2 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU の Gated Residuals シェーダ・ディスパッチ実装 — 状態: **未着手**
-- 依存: T838.2.1 完了後。
-- 中身: 4 ストリーム残差混合の WGSL シェーダと GPU ワーカーディスパッチを実装し、`tests/gpu/` で検証する。
-- 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/` 検証・`npm run contracts`。
 
 ### T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 状態: **未着手**
 - 中身: 20B 級の N-gram Embedding（PLE）を 16 GiB Wasm メモリ外の OPFS ファイルへ逃がし、トークンごとにオンデマンド参照する。

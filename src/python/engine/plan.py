@@ -236,4 +236,5 @@ def forward_plan(dims, dtype, read, settings=None, **said):
             # of a head's size; 0: as they are)
             "score_softcap": float(settings.score_softcap or 0.0),
             "moe": dims.moe,
-            "sparse_attn": dims.sparse_attn}
+            "sparse_attn": dims.sparse_attn,
+            "gated_residual": dims.gated_residual}
