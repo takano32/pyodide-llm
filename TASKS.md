@@ -27,11 +27,6 @@
   - [ ] T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 未着手
     - [ ] T839.2.1 [高][エンジン][OPFS] `tableInFile`（`direct.rows`）拡張による N-gram 行オンデマンド読込・逆量子化 — 未着手
     - [ ] T839.2.2 [高][エンジン] CPU / WebGPU の対象層（layer 2 等）への PLE 加算パス実装と NumPy 突合テスト — 未着手
-- [ ] T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 未着手
-  - [ ] T840.1 [高][メモリ][OPFS] エキスパート単位の OPFS 配置・SyncAccessHandle 読込・LRU キャッシュ実装 — 未着手
-    - [ ] T840.1.1 [高][変換][OPFS] 変換時のエキスパート単位アライメント配置とオフセット索引テーブル生成 — 未着手
-    - [ ] T840.1.2 [高][メモリ][OPFS] `SyncAccessHandle` オンデマンド読込と固定容量メモリ内 LRU キャッシュ実装 — 未着手
-  - [ ] T840.2 [高][メモリ][UI] OPFS オフロード込みのメモリ見積もりとデバイス互換性判定更新 — 未着手
 - [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
   - [ ] T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 未着手
   - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 完了
@@ -131,27 +126,6 @@
 - 依存: T839.2.1 完了後。
 - 中身: 読み出した PLE ベクトルを CPU / WebGPU の指定層へ加算するパスを実装し、NumPy 参照実装と突合検証する。
 - 検証: 擬似 PLE モデル NumPy 突合テスト・`npm run contracts`。
-
-### T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 状態: **未着手**
-- 依存: T836 完了後。
-- 中身: Memory64 上限（16 GiB）を超える大型 MoE モデルをブラウザで動かすため、非アクティブエキスパートを OPFS へ逃がす。
-
-#### T840.1 [高][メモリ][OPFS] エキスパート単位の OPFS 配置・SyncAccessHandle 読込・LRU キャッシュ実装 — 状態: **未着手**
-- 依存: T836.3 完了後。
-
-##### T840.1.1 [高][変換][OPFS] 変換時のエキスパート単位アライメント配置とオフセット索引テーブル生成 — 状態: **未着手**
-- 中身: 各層・各エキスパートの重みを OPFS ファイル上へブロック境界で整列配置し、ランダムリード用のオフセット索引を生成・保存する。
-- 検証: `pytest -q tests/unit/`・`npm run types`。
-
-##### T840.1.2 [高][メモリ][OPFS] `SyncAccessHandle` オンデマンド読込と固定容量メモリ内 LRU キャッシュ実装 — 状態: **未着手**
-- 依存: T840.1.1 完了後。
-- 中身: アクティブになった Top-K エキスパートのみを `SyncAccessHandle` で読み込み、固定上限バッファ内で LRU 置換するキャッシュと単体テストを実装する。
-- 検証: `tests/runtime/` 単体テスト・`npm run types`・`npm run contracts`。
-
-#### T840.2 [高][メモリ][UI] OPFS オフロード込みのメモリ見積もりとデバイス互換性判定更新 — 状態: **未着手**
-- 依存: T840.1 完了後。
-- 中身: `src/runtime/forward/memory.ts` と `src/models/picker-meta.ts` で OPFS オフロード前提の常駐メモリ試算と互換性バッジ表示（RAM 要件・OPFS 容量要件）を更新する。
-- 検証: `tests/contracts/picker-meta-check.ts`・`npm run types`・`npm run contracts`。
 
 ### T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 状態: **未着手**
 - 依存: T836・T837・T838・T839 完了後。

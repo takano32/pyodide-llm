@@ -388,3 +388,9 @@ function halfToFloat(h: number) {
 }
 
 export { PAGE, align, frameArrays, frameBytes, halfToFloat, perLayerBytes };
+
+/** T840.2: resident Wasm RAM bytes when inactive MoE experts stay on OPFS and active experts use an LRU cache. */
+export function moeOffloadResidentBytes(totalBytes: number, expertBytes: number, cacheBudgetBytes: number): number {
+  const clampedExpert = Math.max(0, Math.min(expertBytes, totalBytes));
+  return Math.max(0, totalBytes - clampedExpert) + Math.max(0, cacheBudgetBytes);
+}

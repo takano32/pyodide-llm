@@ -8,7 +8,7 @@ import { DEFAULT_MODEL, MODELS, modelBytes } from "../../src/models.ts";
 import {
   PICKER_MAKERS,
   PICKER_MODELS,
-  assessCompatibility,
+  assessCompatibility, assessOffloadCompatibility,
   filterAndSortModels,
   formatBytes,
   groupByFamily,
@@ -120,3 +120,9 @@ assert.equal(mozillaModels.length, 3, "Mozilla maker filter must return all 3 Fi
 console.log(
   `picker-meta-check: ok (${PICKER_MODELS.length} models in ${families.length} families, compatibility & filters verified)`,
 );
+
+// T840.2: OPFS streaming compatibility assessment
+const offloadCheck = assessOffloadCompatibility(PICKER_MODELS[0].entry, { deviceMemory: 8, hasWebGpu: true }, 3 * 2 ** 30, 32 * 2 ** 30);
+assert.equal(offloadCheck.offload, true);
+assert.equal(offloadCheck.opfsBytes, 32 * 2 ** 30);
+assert.equal(offloadCheck.level, "comfortable");

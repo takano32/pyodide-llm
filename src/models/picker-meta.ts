@@ -36,6 +36,8 @@ export interface CompatibilityAssessment {
   readonly reason: string;
   readonly estimatedMemoryBytes: number;
   readonly backendHint: string;
+  readonly opfsBytes?: number;
+  readonly offload?: boolean;
 }
 
 export interface PickerModelMeta {
@@ -359,6 +361,62 @@ export function assessCompatibility(entry: Entry, env: DeviceEnv = {}): Compatib
     return result("heavy", "Heavy", `Desktop recommended (estimated ${formatBytes(estimatedMemoryBytes)}).`);
   }
   return result("comfortable", "Comfortable", `Estimated ${formatBytes(estimatedMemoryBytes)}.`);
+}
+
+/** T840.2: compatibility assessment for large Sparse MoE models that stream inactive experts from OPFS. */
+export function assessOffloadCompatibility(
+  entry: Entry,
+  env: DeviceEnv,
+  residentBytes: number,
+  opfsBytes: number,
+): CompatibilityAssessment {
+  const estimatedMemoryBytes = residentBytes + PAGE_MEMORY;
+  const backendHint = env.hasWebGpu ? "WebGPU + OPFS Streaming" : "CPU (WASM SIMD + OPFS Streaming)";
+  const deviceMemory = env.deviceMemory;
+  const diskText = `OPFS ${formatBytes(opfsBytes)}`;
+  if (deviceMemory !== undefined && deviceMemory > 0) {
+    const limitBytes = deviceMemory * 2 ** 30;
+    if (deviceMemory < DEVICE_MEMORY_CAP && estimatedMemoryBytes > limitBytes * 0.85) {
+      return {
+        level: "exceeds",
+        label: "Exceeds memory",
+        reason: `${entry.name} needs ~${formatBytes(estimatedMemoryBytes)} RAM (+ ${diskText}), above ${deviceMemory} GB.`,
+        estimatedMemoryBytes,
+        backendHint,
+        opfsBytes,
+        offload: true,
+      };
+    }
+    if (estimatedMemoryBytes > limitBytes * 0.6) {
+      return {
+        level: "heavy",
+        label: "Heavy (OPFS)",
+        reason: `Resident ~${formatBytes(estimatedMemoryBytes)} RAM + ${diskText} storage.`,
+        estimatedMemoryBytes,
+        backendHint,
+        opfsBytes,
+        offload: true,
+      };
+    }
+    return {
+      level: "comfortable",
+      label: "OPFS Streaming",
+      reason: `Resident ~${formatBytes(estimatedMemoryBytes)} RAM + ${diskText} storage.`,
+      estimatedMemoryBytes,
+      backendHint,
+      opfsBytes,
+      offload: true,
+    };
+  }
+  return {
+    level: estimatedMemoryBytes > 4 * 2 ** 30 ? "heavy" : "comfortable",
+    label: estimatedMemoryBytes > 4 * 2 ** 30 ? "Heavy (OPFS)" : "OPFS Streaming",
+    reason: `Resident ~${formatBytes(estimatedMemoryBytes)} RAM + ${diskText} storage.`,
+    estimatedMemoryBytes,
+    backendHint,
+    opfsBytes,
+    offload: true,
+  };
 }
 
 export const PICKER_MODELS: readonly PickerModelMeta[] = MODELS.map(normalizeModelMeta);

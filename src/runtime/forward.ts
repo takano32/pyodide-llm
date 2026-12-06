@@ -20,7 +20,7 @@ import { BATCH } from "./jobs.ts";
 export { BATCH };
 import { GPU_END_MS, GPU_BLOCK } from "./forward/choice.ts";
 import { timePrompts, timedCell, SEARCH_SECONDS, endSearch } from "./forward/paths.ts";
-import { memory64, footprint, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks } from "./forward/memory.ts";
+import { memory64, footprint, moeOffloadResidentBytes, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks } from "./forward/memory.ts";
 import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, blocksForm, GPU_ALONE } from "./forward/alone.ts";
 import { gpuOnlyWeights, gpuOnlyPlan } from "./forward/aloneplan.ts";
@@ -48,7 +48,7 @@ export type Outside = { size: number; read(offset: number, length: number): Uint
 type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntries }): Plan };
 // (T641.10: only the names the worker, the page's and the benchmark's code read; a test reads the rest of a part from
 // the part, forward/choice.ts, paths.ts, memory.ts, alone.ts)
-export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, keysInHalf,
+export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
   createForward, LAYER_KINDS, takesBlocks, tableHole };

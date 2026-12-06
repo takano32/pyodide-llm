@@ -1,0 +1,152 @@
+// forward/expert-cache.ts (T840.1.2): Fixed-capacity Wasm linear memory LRU cache for OPFS-backed Sparse MoE experts.
+// Reads only active Top-K experts synchronously via FileSystemSyncAccessHandle (Rows-compatible reader), keeping
+// resident RAM bounded well below the 16 GiB Memory64 ceiling for 30B–60B MoE checkpoints.
+import { align } from "./memory.ts";
+import type { Room } from "./kinds.ts";
+
+export type ExpertReader = (offset: number, bytes: number, to: number) => void;
+
+export type ExpertSpan = {
+  offset: number;
+  bytes: number;
+  scalesOffset: number;
+  scalesBytes: number;
+};
+
+export type ExpertIndexEntry = {
+  layer: number;
+  expert: number;
+  w1: ExpertSpan;
+  w2: ExpertSpan;
+  w3: ExpertSpan;
+};
+
+export type CachedExpertAddrs = {
+  w1: number;
+  w1Scales: number;
+  w2: number;
+  w2Scales: number;
+  w3: number;
+  w3Scales: number;
+};
+
+export type ExpertCacheStats = {
+  hits: number;
+  misses: number;
+  evictions: number;
+  resident: number;
+  capacity: number;
+  budgetBytes: number;
+};
+
+type SlotRecord = {
+  slot: number;
+  addrs: CachedExpertAddrs;
+};
+
+function entrySlotBytes(entry: ExpertIndexEntry): number {
+  return (
+    align(entry.w1.bytes) + align(entry.w1.scalesBytes) +
+    align(entry.w2.bytes) + align(entry.w2.scalesBytes) +
+    align(entry.w3.bytes) + align(entry.w3.scalesBytes)
+  );
+}
+
+/** Fixed-capacity LRU cache of MoE experts paged synchronously from OPFS into Wasm linear memory. */
+export class ExpertLruCache {
+  private readonly experts: number;
+  private readonly capacity: number;
+  private readonly slotBytes: number;
+  private readonly poolBase: number;
+  private readonly reader: ExpertReader;
+  private readonly index = new Map<number, ExpertIndexEntry>();
+  private readonly resident = new Map<number, SlotRecord>();
+  private readonly freeSlots: number[] = [];
+  private hits = 0;
+  private misses = 0;
+  private evictions = 0;
+
+  constructor(opts: {
+    room: Room;
+    reader: ExpertReader;
+    experts: number;
+    entries: readonly ExpertIndexEntry[];
+    maxSlots: number;
+  }) {
+    if (opts.maxSlots < 1) throw new Error("ExpertLruCache requires maxSlots >= 1.");
+    if (opts.entries.length === 0) throw new Error("ExpertLruCache requires at least one expert index entry.");
+    this.experts = opts.experts;
+    this.capacity = Math.min(opts.maxSlots, opts.entries.length);
+    this.reader = opts.reader;
+
+    let maxBytes = 0;
+    for (const entry of opts.entries) {
+      const key = entry.layer * this.experts + entry.expert;
+      this.index.set(key, entry);
+      const need = entrySlotBytes(entry);
+      if (need > maxBytes) maxBytes = need;
+    }
+    this.slotBytes = align(maxBytes);
+    this.poolBase = opts.room.alloc(this.capacity * this.slotBytes);
+    for (let s = this.capacity - 1; s >= 0; s--) this.freeSlots.push(s);
+  }
+
+  get(layer: number, expert: number): CachedExpertAddrs {
+    const key = layer * this.experts + expert;
+    const hit = this.resident.get(key);
+    if (hit) {
+      this.hits += 1;
+      // Refresh LRU position (Map preserves insertion order; delete + set moves to MRU tail)
+      this.resident.delete(key);
+      this.resident.set(key, hit);
+      return hit.addrs;
+    }
+
+    const entry = this.index.get(key);
+    if (!entry) throw new Error(`Expert index has no entry for layer=${layer}, expert=${expert}.`);
+    this.misses += 1;
+
+    let slot: number;
+    const popped = this.freeSlots.pop();
+    if (popped !== undefined) {
+      slot = popped;
+    } else {
+      const oldestKey = this.resident.keys().next().value;
+      if (oldestKey === undefined) throw new Error("ExpertLruCache state corrupted: no free or resident slots.");
+      const evicted = this.resident.get(oldestKey);
+      if (!evicted) throw new Error("ExpertLruCache state corrupted: missing evicted slot.");
+      this.resident.delete(oldestKey);
+      this.evictions += 1;
+      slot = evicted.slot;
+    }
+
+    let cursor = this.poolBase + slot * this.slotBytes;
+    const loadSpan = (span: ExpertSpan): [number, number] => {
+      const valAt = cursor;
+      if (span.bytes > 0) this.reader(span.offset, span.bytes, valAt);
+      cursor += align(span.bytes);
+      const scaleAt = span.scalesBytes > 0 ? cursor : 0;
+      if (span.scalesBytes > 0) this.reader(span.scalesOffset, span.scalesBytes, scaleAt);
+      cursor += align(span.scalesBytes);
+      return [valAt, scaleAt];
+    };
+
+    const [w1, w1Scales] = loadSpan(entry.w1);
+    const [w2, w2Scales] = loadSpan(entry.w2);
+    const [w3, w3Scales] = loadSpan(entry.w3);
+    const addrs: CachedExpertAddrs = { w1, w1Scales, w2, w2Scales, w3, w3Scales };
+    this.resident.set(key, { slot, addrs });
+    return addrs;
+  }
+
+  stats(): ExpertCacheStats {
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      evictions: this.evictions,
+      resident: this.resident.size,
+      capacity: this.capacity,
+      budgetBytes: this.capacity * this.slotBytes,
+    };
+  }
+}
