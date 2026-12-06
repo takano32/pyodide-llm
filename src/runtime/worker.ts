@@ -200,7 +200,14 @@ const REPLIES: Replying = {
       pathing = false;
     }
   },
-  async generate(data) {
+  async generate(data, heard) {
+    if (!llama) {
+      if (loading) {
+        await unloaded;
+      } else if (lastLoad) {
+        await startLoad(lastLoad.model, lastLoad.load, heard);
+      }
+    }
     if (!llama) {
       throw new Error("The model is not ready.");
     }

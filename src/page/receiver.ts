@@ -9,7 +9,7 @@ import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
 import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
 import { STILL_MS, advanced, leftSaid, secondsLeft } from "./remaining.ts";
-import { answer, drew, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
+import { answer, drew, generating, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
 import { withoutLast } from "./translating.ts";
 import { markdownCame, markdownWanted } from "./markdown.ts";
 import { showKept } from "./list.ts";
@@ -84,6 +84,7 @@ function heardBench(data: Bench) {
 export const loadingAwake = wakeKeeper({ document, navigator });
 
 function heardReady(data: Ready) {
+  if (cancelledLoad === data.load) return;
   loadingAwake.stop();
   becameReady(data);
   if (aloneOnReady?.load === data.load) rememberAlone(model, aloneOnReady.alone);
@@ -240,6 +241,7 @@ worker.onmessage = ({ data }) => {
   if (endsWork(data)) {
     progress.hidden = true;
     cancelLoad.hidden = true;
+    if (data.type === "ready" && generating) return;
     idle();
     showRun();
     run.disabled = !takesPrompts();
