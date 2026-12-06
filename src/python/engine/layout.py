@@ -63,7 +63,7 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0, "moe": None}
+        "per_layer": 0, "moe": None, "sparse_attn": None}
 
 
 def form_of(options=None):
@@ -124,6 +124,25 @@ def moe_form(moe):
         raise ValueError(f"MoE shared ({shared}) and shared_dim ({shared_dim}) must both be zero or both positive.")
     return {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
             "shared_dim": shared_dim, "norm_topk": norm_topk}
+
+
+# T837.1.1: Qwen Sparse Attention block Indexer parameters
+SPARSE_ATTN = ("index_heads", "index_dim", "block_size", "top_blocks")
+
+
+def sparse_attn_form(sparse_attn):
+    """T837.1.1: Qwen Sparse Attention Indexer parameters as a validated dict, or None for dense attention."""
+    if sparse_attn is None:
+        return None
+    sparse_attn = plain(sparse_attn)
+    index_heads = int(sparse_attn.get("index_heads", 4))
+    index_dim = int(sparse_attn.get("index_dim", 128))
+    block_size = int(sparse_attn.get("block_size", 4))
+    top_blocks = int(sparse_attn.get("top_blocks", 512))
+    if index_heads < 1 or index_dim < 1 or block_size < 1 or top_blocks < 1:
+        raise ValueError(f"Invalid sparse_attn form parameters: {sparse_attn!r}.")
+    return {"index_heads": index_heads, "index_dim": index_dim,
+            "block_size": block_size, "top_blocks": top_blocks}
 
 
 # (what a convolution layer computes: the comment on LFM2 in engine/layers.py)

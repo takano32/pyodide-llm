@@ -7,7 +7,7 @@
 // written here to Python's too (a key added or dropped on one side alone fails the light suite).
 //
 // A key that is added: plan.py's dict, this file, and whatever reads it in forward/ (AGENTS.md, 物を足す手順, "worker の知らせ・計画の鍵・GPU の計画の鍵を足す").
-import type { Arch, Convolution, Linear, Moe } from "./form.ts";
+import type { Arch, Convolution, Linear, Moe, SparseAttn } from "./form.ts";
 
 // Where a tensor of the checkpoint is (engine/checkpoint.py's Tensor.plan()), counted from the start of the file:
 // kind: how its values are stored (int8, int6 and ternary: values, then a scale a group at scales, a float32 but ternary's,
@@ -144,4 +144,6 @@ export type Plan = {
   score_softcap: number;
   // T836.1: Sparse MoE form parameters (null for dense FFN models)
   moe: Moe | null;
+  // T837.1.1: Qwen Sparse Attention block Indexer parameters (null for dense attention)
+  sparse_attn: SparseAttn | null;
 };

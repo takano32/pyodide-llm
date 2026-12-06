@@ -34,6 +34,7 @@ from engine.layout import (
     moe_form,
     shared_form,
     slots_of,
+    sparse_attn_form,
     wide_form,
 )
 from engine.proxy import plain
@@ -83,6 +84,7 @@ class Dims:
             raise ValueError(f"{self.wide_kv_heads} wide key-value heads do not divide {self.n_heads} heads.")
         # T329: the width of every layer's input of its own table (0: none)
         self.moe = moe_form(form["moe"])
+        self.sparse_attn = sparse_attn_form(form["sparse_attn"])
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
             raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")

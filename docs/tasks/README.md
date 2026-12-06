@@ -3249,6 +3249,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T836.4](T836.md) [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Sparse MoE シェーダ・ディスパッチ実装 — 2026-12-06
     - [x] [T836.4.1](T836.md) [高][エンジン][GPU] ルーター評価・Top-K 選択・選択エキスパート行列積 WGSL シェーダ実装 — 2026-12-06
     - [x] [T836.4.2](T836.md) [高][エンジン][GPU] `gpu/` ワーカーへの MoE バッファ配置・ディスパッチ統合と検証 — 2026-12-06
+- [x] [T837](T837.md) [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 2026-12-06
+  - [x] [T837.1](T837.md) [高][エンジン] ブロック Indexer・Sparse Attention の契約定義と NumPy 参照実装 — 2026-12-06
+    - [x] [T837.1.1](T837.md) [高][エンジン] ブロック Indexer・Sparse Attention の契約・レイアウト定義 — 2026-12-06
+    - [x] [T837.1.2](T837.md) [高][エンジン] 4-token ブロック Indexer と Sparse Attention の NumPy 参照実装・単体テスト — 2026-12-06
+  - [x] [T837.2](T837.md) [高][エンジン][CPU] `forward/` CPU でのブロック Indexer・Sparse Attention 実装 — 2026-12-06
+    - [x] [T837.2.1](T837.md) [高][エンジン][CPU] 4-token ブロック Indexer スコア計算と top-K ブロック選択の CPU 実装 — 2026-12-06
+    - [x] [T837.2.2](T837.md) [高][エンジン][CPU] 選択ブロック KV 参照 Sparse Attention の CPU 実装と NumPy 突合テスト — 2026-12-06
+  - [x] [T837.3](T837.md) [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Indexer・Sparse Attention 実装 — 2026-12-06
+    - [x] [T837.3.1](T837.md) [高][エンジン][GPU] Indexer スコアリング・ブロック選択 WGSL シェーダ実装 — 2026-12-06
+    - [x] [T837.3.2](T837.md) [高][エンジン][GPU] 選択ブロック Flash Attention WGSL シェーダ・ディスパッチ統合と検証 — 2026-12-06
 - [x] [T840](T840.md) [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 2026-12-06
   - [x] [T840.1](T840.md) [高][メモリ][OPFS] エキスパート単位の OPFS 配置・SyncAccessHandle 読込・LRU キャッシュ実装 — 2026-12-06
     - [x] [T840.1.1](T840.md) [高][変換][OPFS] 変換時のエキスパート単位アライメント配置とオフセット索引テーブル生成 — 2026-12-06

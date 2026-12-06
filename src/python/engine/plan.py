@@ -235,4 +235,5 @@ def forward_plan(dims, dtype, read, settings=None, **said):
             # T612: the attention's scores are capped too (score_softcap * tanh(scores / score_softcap), after the root
             # of a head's size; 0: as they are)
             "score_softcap": float(settings.score_softcap or 0.0),
-            "moe": dims.moe}
+            "moe": dims.moe,
+            "sparse_attn": dims.sparse_attn}

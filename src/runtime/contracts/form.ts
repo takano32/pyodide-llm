@@ -25,6 +25,9 @@ export type Rotated = { block: number; signs: Record<string, unknown> };
 // T836.1: Sparse MoE parameters (layout.py's MOE): routed experts, top_k active, optional shared expert
 export type Moe = { experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean };
 
+// T837.1.1: Qwen Sparse Attention block Indexer parameters (layout.py's SPARSE_ATTN)
+export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number };
+
 // the architecture's name, a key of layout.py's LAYOUTS
 export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";
 
@@ -60,4 +63,6 @@ export type Form = {
   per_layer: number;
   // T836.1: Sparse MoE form parameters; null for dense FFN models
   moe: Moe | null;
+  // T837.1.1: Qwen Sparse Attention block Indexer parameters; null for dense attention
+  sparse_attn: SparseAttn | null;
 };
