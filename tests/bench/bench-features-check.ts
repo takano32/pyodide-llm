@@ -1,7 +1,7 @@
-// tests/bench-features-check.ts (T642.17's review): which shaders /benchmark/'s GPU worker offers a device by the features
+// tests/bench/bench-features-check.ts (T642.17's review): which shaders /benchmark/'s GPU worker offers a device by the features
 // it has, on a WebGPU that writes down what it is asked and computes nothing (tests/fakes/webgpu.ts), in Node:
 //
-//   node tests/bench-features-check.ts
+//   node tests/bench/bench-features-check.ts
 //
 // The worker reads four things of a device once (shared.features, shaders.ts's deviceFeatures()): shader-f16 (half), the
 // device's subgroups (shuffles: the prompt's tiles and the matrix × vector's subgroup forms), subgroups and WGSL's

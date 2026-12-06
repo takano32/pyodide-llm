@@ -1,8 +1,8 @@
-// tests/bench-info-check.ts (T301's review): what /benchmark/'s GPU worker answers its first step, "info" (src/runtime/benchmark/gpu/
+// tests/bench/bench-info-check.ts (T301's review): what /benchmark/'s GPU worker answers its first step, "info" (src/runtime/benchmark/gpu/
 // device.ts), where there is no GPU or a device is refused, on a WebGPU that writes down what it is asked and computes nothing
 // (tests/fakes/webgpu.ts), in Node:
 //
-//   node tests/bench-info-check.ts
+//   node tests/bench/bench-info-check.ts
 //
 // T301 made the section tell "there is none here" from "it failed": no navigator.gpu in the worker and no adapter are answered
 // (the section is "not in this browser"), and what fails past them (an adapter request that throws, a device that is refused)

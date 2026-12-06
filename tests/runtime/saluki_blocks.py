@@ -1,4 +1,4 @@
-# tests/runtime/saluki_blocks.py (T363.1): what tests/saluki-kernel-bench.ts and tests/kernels/blocks-check.ts ask of the converter's
+# tests/runtime/saluki_blocks.py (T363.1): what tests/bench/saluki-kernel-bench.ts and tests/kernels/blocks-check.ts ask of the converter's
 # own readers (T362), so that the kernels they run are held to them and not to a second reading written in JavaScript.
 #
 #   python tests/runtime/saluki_blocks.py <folder>

@@ -1,5 +1,5 @@
-// tests/bench.ts's part (T643.13): the rounds' table, the report a visitor pastes and its link (src/benchmark/tables/rounds.ts, report.ts).
-// tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
+// tests/bench/bench.ts's part (T643.13): the rounds' table, the report a visitor pastes and its link (src/benchmark/tables/rounds.ts, report.ts).
+// tests/bench/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
 import { FULL_ROUNDS, MEMORY_UNSAID, QUESTIONS, REPORT_LIMIT, ROUNDS, TOO_LONG, benchMarkdown, environmentOf, loginUrl, parseReport, reportBody,

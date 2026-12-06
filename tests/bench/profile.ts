@@ -6,7 +6,7 @@
 // numbers are in AGENTS.md and kernels/README.md. Replacing kernels by functions that do nothing, as it did then,
 // leaves NaN in the activations and slows what follows: that is why this one times the calls instead.)
 //
-//   node tests/profile.ts [model id ...] [--positions 64] [--from 16]
+//   node tests/bench/profile.ts [model id ...] [--positions 64] [--from 16]
 //
 // --from: the position the timed tokens start at. The KV cache is filled up to it first (with forwardMany, T108), so
 // that the attention of a long context shows (T109).

@@ -7,10 +7,10 @@
 #   python tests/eval/wllama_compare.py table <results.jsonl …>    # the tables, one per system and CPU
 #
 # run needs a build (npm run build) and Chromium for playwright-core; it fetches the npm package of the version pinned
-# below (held to its sha1, the registry's shasum) into .tmp/, and runs tests/wllama-in-browser.ts once per model.
+# below (held to its sha1, the registry's shasum) into .tmp/, and runs tests/browser/wllama-in-browser.ts once per model.
 # --threads 0: half the logical cores, wllama's own default (src/wllama.ts: floor(hardwareConcurrency / 2)), and the
 # page gets the same with ?threads=. The prompt and the answer are each side's own count and speed: the page's line
-# under the answer, and llama-server's timings (tests/wllama-in-browser.ts says how each is counted).
+# under the answer, and llama-server's timings (tests/browser/wllama-in-browser.ts says how each is counted).
 #
 # The GPU is not compared here: a runner has no GPU, and SwiftShader's speed means nothing (AGENTS.md). wllama puts every
 # layer on WebGPU by default; on the owner's devices, by hand, if ever.

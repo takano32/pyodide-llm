@@ -52,7 +52,7 @@ def main():
     tensors, config = gemma4_model(vocab_size=VOCAB, **shape)
     if dtype == "hub":
         # T329.2.2: the files of a Hugging Face repository of it (<out>/config.json, model.safetensors, tokenizer.json),
-        # for a page to fetch and convert (tests/gemma4-in-browser.ts)
+        # for a page to fetch and convert (tests/browser/gemma4-in-browser.ts)
         folder = Path(out)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "config.json").write_text(json.dumps(config))

@@ -16,7 +16,7 @@
 // long one (about 1000), old and new, the medians of the rounds after a warm-up round, and where the old encode()
 // spends its time (cProfile, tottime a call).
 //
-//   node tests/encode-bench.ts [--ref origin/main] [--rounds 7]
+//   node tests/bench/encode-bench.ts [--ref origin/main] [--rounds 7]
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

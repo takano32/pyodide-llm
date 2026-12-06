@@ -1,7 +1,7 @@
-// tests/ternary-browser-bench.ts (T275): the ternary product without relaxed SIMD (matmul_t2, what Safari runs) against
+// tests/bench/ternary-browser-bench.ts (T275): the ternary product without relaxed SIMD (matmul_t2, what Safari runs) against
 // the forms of tests/kernels/ternary-plain-forms.ts, in a browser's own wasm engine (WebKit's JavaScriptCore above all: Safari
 // has no relaxed SIMD) and in the engine of the runtime that runs this file (Node's V8, or bun's JavaScriptCore).
-// tests/ternary-bench.ts times in Node alone, on threads; this is one thread, in the page as the browser runs it.
+// tests/bench/ternary-bench.ts times in Node alone, on threads; this is one thread, in the page as the browser runs it.
 //
 // One copy of the weights a call, taken in turn from copies past every cache (--megabytes of them, default 128): a
 // model's matrices are read once a token. Every form is called on the same copies, the forms in an order turned back
@@ -20,7 +20,7 @@
 // module exports layout_<form> reads its own copies of the weights, written by that function from the base's; every
 // form's call is given a scratch place (tl's tables) after its usual arguments.
 //
-//   node tests/ternary-browser-bench.ts [here] [chromium webkit firefox] [--turns 15] [--megabytes 128] [--weights 2e9]
+//   node tests/bench/ternary-browser-bench.ts [here] [chromium webkit firefox] [--turns 15] [--megabytes 128] [--weights 2e9]
 //        [--shapes 2048x2048,6144x2048,2048x6144] [--forms t2c,ch,r16,r16s,rt,dt,w2] [--before origin/main] [--relaxed]
 // "here" is the runtime that runs the file (node or bun). Exit 1 where a form's numbers are not its base's.
 // Compiles with AssemblyScript into .tmp/ternary-browser-bench/ (needs `npm ci`); the browsers are playwright-core's.

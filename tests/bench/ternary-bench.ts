@@ -9,7 +9,7 @@
 // to the bit. G weights/s is rows x n a second; GB/s counts what a row reads of the weights (their scales and
 // corrections too).
 //
-//   node tests/ternary-bench.ts [--rounds 2] [--turns 5] [--megabytes 256] [--shapes 2048x2048,17408x5120] [--forms t2r,q8r] [--no-prompt] [--signs]
+//   node tests/bench/ternary-bench.ts [--rounds 2] [--turns 5] [--megabytes 256] [--shapes 2048x2048,17408x5120] [--forms t2r,q8r] [--no-prompt] [--signs]
 //
 // T634: --signs makes every weight -1 or +1 (no 0, as the 1-bit Bonsai's Q1_0 has them), and adds the binary dtype's
 // kernels (b1r: matmul_b1r, b1: matmul_b1, one bit a weight, kernels/binary.ts) and their tile, which are then t2r's

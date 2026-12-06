@@ -17,7 +17,7 @@
 // rounded as the form takes them), the forms that are one arithmetic to one another to the bit on every row, and each
 // to itself on 1 and 4 threads to the bit. A form that differs stops the run.
 //
-//   node tests/saluki-kernel-bench.ts [--rounds 2] [--turns 5] [--megabytes 512] [--shapes 17408x5120,5120x17408]
+//   node tests/bench/saluki-kernel-bench.ts [--rounds 2] [--turns 5] [--megabytes 512] [--shapes 17408x5120,5120x17408]
 //        [--forms p.IQ2_XXS,t2r] [--no-prompt]
 //
 // Then a prompt of 16 tokens through the same matrices: the page's tiles (matmul_sbr_tile, and matmul_sbw_tile where
@@ -28,7 +28,7 @@
 // its FFN 17408). Needs `npm ci` (AssemblyScript; compiles into .tmp/saluki-kernel-bench/) and a python3 with NumPy
 // (PYTHON=<path> for another).
 //
-//   CI: node tests/checks/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && node tests/saluki-kernel-bench.ts" --ref <branch>
+//   CI: node tests/checks/ci.ts run tests.yml only_extra=true extra="pip install numpy && npm ci && node tests/bench/saluki-kernel-bench.ts" --ref <branch>
 //       (and runner=ubuntu-24.04-arm)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";

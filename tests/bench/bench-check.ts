@@ -3,7 +3,7 @@
 // page says so and goes on. The runners are not the owner's devices, so the numbers only show that the page works;
 // Playwright's Firefox runs under a debugger and its numbers are not Firefox's (AGENTS.md). Meant for CI.
 //
-//   node tests/bench-check.ts [url of a site | --dist] [engine ...] [--model id] [--size MiB] [--run sections]
+//   node tests/bench/bench-check.ts [url of a site | --dist] [engine ...] [--model id] [--size MiB] [--run sections]
 //     engines: chromium firefox webkit chrome msedge (default: the first three)
 //     --dist serves dist/ (npm run build) itself, as tests/lib/screenshots.ts does: a branch before it goes out
 //     --run the page's ?run= (default all; "gpu" alone: the GPU section takes minutes on SwiftShader, T146)

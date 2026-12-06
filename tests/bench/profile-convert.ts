@@ -3,9 +3,9 @@
 // cProfile. No download: the files are on disk, so this is the converting alone, and the rest of a load in the browser
 // is the fetching.
 //
-//   node tests/profile-convert.ts <directory with config.json, model.safetensors and the tokenizer> [int8|int6|float32] [--numpy]
-//   node tests/profile-convert.ts <a Q8_0 .gguf file> [int8|int6|float32] [--numpy]
-//   node tests/profile-convert.ts <directory with config.json, the tokenizer and a Q8_0 .gguf> [...]
+//   node tests/bench/profile-convert.ts <directory with config.json, model.safetensors and the tokenizer> [int8|int6|float32] [--numpy]
+//   node tests/bench/profile-convert.ts <a Q8_0 .gguf file> [int8|int6|float32] [--numpy]
+//   node tests/bench/profile-convert.ts <directory with config.json, the tokenizer and a Q8_0 .gguf> [...]
 //       (T145: a GGUF with its original's vocabulary and configuration, T136's second stage; tests/lib/hf_fetch.py makes it)
 //
 // int8 quantizes on the SIMD kernels, as the page does (T89: kernel_quantizer); int6 (T98) as the page does too.

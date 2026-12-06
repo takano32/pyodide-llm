@@ -1,5 +1,5 @@
-// tests/bench.ts's part (T643.13): the sections' results and the whole report (src/benchmark/tables/device.ts, storage.ts, sections.ts, whole.ts).
-// tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
+// tests/bench/bench.ts's part (T643.13): the sections' results and the whole report (src/benchmark/tables/device.ts, storage.ts, sections.ts, whole.ts).
+// tests/bench/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
 import { benchMarkdown, cpuBaseline, cpuSummary, cpuTable, deviceSummary, gpuSummary, lineSummary, shortReport, generateTable, layerStepsTable,
@@ -205,7 +205,7 @@ assert.deepEqual(STATE, { ok: { shown: "done" }, none: { shown: "not in this bro
   assert.ok(named("vite.config.ts", "BENCH_MODEL")?.checkpoint, "vite.config.ts's BENCH_MODEL is a model of the site in the list");
   assert.ok(named("src/benchmark/storage.ts", "LINE_MODEL")?.hf, "src/benchmark/storage.ts's LINE_MODEL is a model on huggingface.co in the list");
 }
-// the page's wiring, which only a browser runs (and no runner makes anything WRONG: the --wrong of tests/bench-check.ts, a
+// the page's wiring, which only a browser runs (and no runner makes anything WRONG: the --wrong of tests/bench/bench-check.ts, a
 // step of preview.yml, does): each section hands its worker's answer to its table, the GPU section is written again
 // after the CPU section, and the report is reportOf()'s
 const benchmarkPage = pageText("benchmark/index.html");

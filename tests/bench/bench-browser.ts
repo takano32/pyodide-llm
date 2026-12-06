@@ -1,7 +1,7 @@
 // ?bench=1 in a real browser (T45): the rows must be there, and the Markdown must be a table. On Playwright's Chromium,
 // in CI and on the development machine (T469: stories260K in about a minute there).
 //
-//   node tests/bench-browser.ts [model id] [url of a deployed site]
+//   node tests/bench/bench-browser.ts [model id] [url of a deployed site]
 import assert from "node:assert/strict";
 import * as playwright from "playwright-core";
 import { MODELS } from "../../src/models.ts";

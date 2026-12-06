@@ -1,9 +1,9 @@
-// tests/bench-modules-check.ts (T353): what the type check does not hold of /benchmark/'s GPU worker
+// tests/bench/bench-modules-check.ts (T353): what the type check does not hold of /benchmark/'s GPU worker
 // (src/runtime/benchmark/gpu.ts) and its modules (src/runtime/benchmark/gpu/*.ts), and the names the modules of
 // src/benchmark/tables/ use. Nothing else reads the worker's lines outside a browser with a GPU: its steps run only there (CI's
 // bench-check.ts and bench-dawn.ts). Node only, under a second:
 //
-//   node tests/bench-modules-check.ts
+//   node tests/bench/bench-modules-check.ts
 //
 // T368.8: the worker is TypeScript, and tsc (tests/types.ts) says what this check said before of a wrong name: a name
 // used and declared nowhere. (A shared.<name> that is misspelt is tsc's too, and still said below: the same line holds

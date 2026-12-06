@@ -4,7 +4,7 @@
 // forward.js once a token (the weights in a WebAssembly memory of forward.js's own, shared as on an isolated page; no
 // software threads) and samples on simdkernel.so. Each side is its tree's Python (llm and engine/) and its
 // tree's forward.js; the built kernels are the working tree's for both (a change of the kernels is not what this
-// measures: tests/q8r-bench.ts and the like do).
+// measures: tests/bench/q8r-bench.ts and the like do).
 //
 // Runs vary by several percent, so the two are measured in the same process (AGENTS.md), and the order is turned
 // around: a round is old new new old, the next new old old new. Each side is measured twice a round, so the two of one
@@ -14,7 +14,7 @@
 // compute other numbers by design (a change of the arithmetic, T314's first position): their texts may part, which is
 // said, and the seed is one from which both write the whole run.
 //
-//   node tests/compare-engines.ts [model ids of src/models.ts = tiny-lm llm-jp-3-150m] [--ref origin/main]
+//   node tests/bench/compare-engines.ts [model ids of src/models.ts = tiny-lm llm-jp-3-150m] [--ref origin/main]
 //                                  [--rounds 5] [--tokens 128] [--greedy] [--bundle [<dist>]] [--bundle-old <dist>] [--changed]
 // --greedy: temperature 0 (the forward pass and the least of a sampler), not the entry's own sampling.
 // T510.1: a model may also be a converted one's <out> of tests/eval/perplexity_prepare.py (<out>.bin, <out>.tokenizer.bin,

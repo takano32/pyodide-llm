@@ -4,7 +4,7 @@
 // slower with four (it was not: 0.99 to 1.01). Rows split evenly, as the static share of the threads. Two threads
 // swing too much on the 4-vCPU runners to read (0.65 to 1.88).
 //
-//   node tests/q8r-bench-threads.ts [--rounds 3] [--turns 7]
+//   node tests/bench/q8r-bench-threads.ts [--rounds 3] [--turns 7]
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

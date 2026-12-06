@@ -1,5 +1,5 @@
 // T219: the GPU's sampling alone, the working tree's shaders against a git ref's (main), in turn in one process, in
-// Node on Dawn (the npm package webgpu: tests/bench-dawn.ts) with Mesa's lavapipe: whether a change to SAMPLE (T151)
+// Node on Dawn (the npm package webgpu: tests/bench/bench-dawn.ts) with Mesa's lavapipe: whether a change to SAMPLE (T151)
 // or to the sampling in chunks (T191's SAMPLER_STAGES) costs time, as /benchmark/'s "the sampling alone" measures
 // them (Llama 3's vocabulary, logits as a model's and flat ones, the penalty 1: T191's review), before and after. The
 // ms of one sampling is T168's difference of a submission of n and one of 2n (n from the working tree's shaders,
@@ -12,7 +12,7 @@
 // ratio to itself is what the method cannot tell apart, and a ratio of the tree to the ref means something only far
 // from it.
 //   VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) \
-//   node tests/sample-gpu-bench.ts <the webgpu package's directory> [--against <ref>] [--rounds 9] [--seed 1]
+//   node tests/bench/sample-gpu-bench.ts <the webgpu package's directory> [--against <ref>] [--rounds 9] [--seed 1]
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

@@ -4,7 +4,7 @@
 // sum of the same integers and scales: the error of each against it, and how far the two are apart. Compiles each
 // form with AssemblyScript into .tmp/q8r-bench/ (needs `npm ci`; `make kernels` not).
 //
-//   node tests/q8r-bench.ts [--rounds 3] [--turns 7]
+//   node tests/bench/q8r-bench.ts [--rounds 3] [--turns 7]
 //
 // Three sizes: 8192 x 8192 (64 MiB of int8, far past the caches), 2048 x 2048 (4 MiB: T167's size "in the caches"
 // of a server's last level) and 256 x 1024 (in the first levels, called over and over). GB/s counts the bytes a row

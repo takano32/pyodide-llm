@@ -1,5 +1,5 @@
-// tests/bench.ts's part (T643.13): the GPU section's steps, asked and kept by their keys (src/benchmark/tables/gpusection.ts).
-// tests/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
+// tests/bench/bench.ts's part (T643.13): the GPU section's steps, asked and kept by their keys (src/benchmark/tables/gpusection.ts).
+// tests/bench/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
 import { gpuPlan, gpuKept } from "../../src/bench.ts";

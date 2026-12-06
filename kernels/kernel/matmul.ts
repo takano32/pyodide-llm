@@ -152,7 +152,7 @@ export function mul_mat_vec_q8_f32(xout: usize, x: usize, wq: usize, ws: usize, 
 // vector, then dwords of two, then qwords of two), and JavaScriptCore's optimizing tier on x86-64 (seen in WebKit on Linux, on
 // AMD EPYCs and an Intel Xeon alike; Safari on an Intel Mac has the same compiler and was not tried), which a function reaches after about 2000
 // calls, folded those three wrongly: three quarters of the bytes
-// came out wrong, and a ternary model wrote nonsense (T230's review; tests/kernels-in-browser.ts finds it). Every piece of
+// came out wrong, and a ternary model wrote nonsense (T230's review; tests/browser/kernels-in-browser.ts finds it). Every piece of
 // it alone and a swizzle in place of the first shuffle were right, and this costs 5 to 8 ns more a block of 64 bytes
 // (V8 on CI's runners: 3.6 to 10.5 on an EPYC 9V74, 4.8 to 9.9 on a 7763, 4.5 to 12.4 on arm64): of the 5,400 blocks of a
 // token of the 1.7B, 0.03 to 0.04 ms (the other threads wait for it), against a token of 30 ms (arm64, 4 threads) to 90 ms (1 thread).
@@ -184,7 +184,7 @@ export function interleave(xq: usize, xs: usize, n: i32): void {
 // (4 x 3 x 128 a lane at most, PQ2_0's fourth code too); then the eight lanes of each of a group's four groups of 32
 // are added in int16 too (at most 8 x 1536), and widened once. T644.7: one kernel for both packings, P (signs.ts).
 // T275 (2026-11-12): the chain and the sums in int16 in place of a tree of adds and four widenings to int32, timed by
-// tests/ternary-browser-bench.ts against the kernels as built before (kernels/README.md has the table): mul_mat_vec_t2 1.08
+// tests/bench/ternary-browser-bench.ts against the kernels as built before (kernels/README.md has the table): mul_mat_vec_t2 1.08
 // times as fast in WebKit's JavaScriptCore on CI's arm64 (Neoverse-N2), 1.16 to 1.17 in V8 there, 1.02 to 1.03 on an
 // EPYC 9V74; mul_mat_vec_b1 alike.
 

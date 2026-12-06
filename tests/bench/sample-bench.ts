@@ -4,8 +4,8 @@
 // every position with several random numbers before anything is timed. Compiles each form's kernel.ts with
 // AssemblyScript into .tmp/sample-bench/ (needs `npm ci` and `make models kernels`).
 //
-//   node tests/sample-bench.ts [model id ...] [--rounds 5] [--tokens 128] [--commits <sha>,<sha>] [--stages]
-//   node tests/sample-bench.ts --edges [--commits <sha>,<sha>]
+//   node tests/bench/sample-bench.ts [model id ...] [--rounds 5] [--tokens 128] [--commits <sha>,<sha>] [--stages]
+//   node tests/bench/sample-bench.ts --edges [--commits <sha>,<sha>]
 //
 // The logits: generate() as tests/lib/overhead.ts runs it, one position after another from BOS with the model's
 // temperature, top-p and repetition penalty (penalized, as sample() gets them), the tokens drawn by the page's kernel.

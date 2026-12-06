@@ -1,7 +1,7 @@
-// tests/bench-nan-check.ts (T263): /benchmark/'s GPU step "nan" (src/runtime/benchmark/gpu/nan.ts) and its reading
+// tests/bench/bench-nan-check.ts (T263): /benchmark/'s GPU step "nan" (src/runtime/benchmark/gpu/nan.ts) and its reading
 // (src/benchmark/tables/nan.ts) on made-up devices, in Node:
 //
-//   node tests/bench-nan-check.ts
+//   node tests/bench/bench-nan-check.ts
 //
 // The device is tests/fakes/webgpu.ts's, whose dispatches compute nothing: here its answer() writes what a device of a
 // kind would make of each case of shaders.ts's NAN_CASES (a model of each case in JavaScript below, by its name). The

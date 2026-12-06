@@ -4,7 +4,7 @@
 // the same corrections: T197 changed them). (The forms T166 measured and dropped are
 // in TASKS.md's T166: put another kernels/six.ts in the tree to compare one.) Compiles each form with AssemblyScript into .tmp/six-bench/ (needs `npm ci`; `make kernels` not).
 //
-//   node tests/six-bench.ts [--rounds 3] [--turns 7]
+//   node tests/bench/six-bench.ts [--rounds 3] [--turns 7]
 //
 // Two sizes: 8192 x 8192 (the weights far past the caches: 48 MiB of int6) and 256 x 1024 (in the caches, called
 // over and over). GB/s counts the bytes a row reads: 24 a group of int6 (32 of int8), and its float32 scale (and the

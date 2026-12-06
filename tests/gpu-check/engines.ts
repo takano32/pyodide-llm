@@ -88,7 +88,7 @@ const left = (minutes: number) => Math.max(1000, minutes * 60000 - (performance.
 
 async function inBrowser({ engine, server, lines, minutes }: { engine: string; server: any; lines: string[]; minutes: number }) {
   const playwright = await import("playwright-core");
-  // Chromium's WebGPU without a GPU: SwiftShader (as tests/bench-check.ts has it)
+  // Chromium's WebGPU without a GPU: SwiftShader (as tests/bench/bench-check.ts has it)
   const WEBGPU = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-webgpu-adapter=swiftshader"];
   const browser = await playwright.chromium.launch({ ...(engine === "chromium" ? {} : { channel: engine }), args: WEBGPU });
   const page = await browser.newPage();
