@@ -1,3 +1,4 @@
+import type { Moe } from "../contracts/form.ts";
 // forward/gpufit.ts (T457.1, from forward/gpuside.ts): what the GPU would hold of one engine's model and why it would not
 // take it (T349), and the types of what createForward() (engine.ts) hands it and gpuside.ts.
 // A module of src/runtime/forward.ts; it reads jobs.ts and its neighbours by static imports.
@@ -60,6 +61,7 @@ export type Shape = {
   // state the GPU's worker goes on from, as it goes up and comes back (an LFM2's convolution layers' rows, T271.2 a
   // Qwen3.5's linear-attention layers' states and rows; 0: none)
   kinds: LayerKind[]; places: number[]; attending: number; stateBytes: number;
+  moe?: Moe | null;
 };
 // T375.4, T375.5: whether the GPU takes a matrix as it is packed: its packing's line of jobs.ts's PACKED says how the GPU
 // holds it (gpu.ts widens int6 to int8, T155, and takes ternary as it is, T232), in the groups that line says. A

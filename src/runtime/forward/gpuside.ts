@@ -194,7 +194,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       kvStart, eps: layerNorm ? 1e-5 : eps, layerNorm, parallel: Boolean(parallel), activation, windows, local: locals, localCos, localSin,
       kinds, places, ...numbers,
       // (T334.1: every layer's heads and places, a Gemma 4's heads of v normed and its inputs of every layer)
-      shapes: layerShapes, blockLayers: lastKept(shape) + 1, valueNorm, perLayer: perLayer && { width: perLayer.width, inputs: gpuInputs },
+      shapes: layerShapes, blockLayers: lastKept(shape) + 1, valueNorm, perLayer: perLayer && { width: perLayer.width, inputs: gpuInputs }, moe: shape.moe ?? null,
       // (T271.1: a rotated basis, which the GPU's worker turns every matrix's input into and an embedded row back from)
       rotated: rotated && signs ? { block: rotated, signs: Object.entries(signs).map(([width, at]) => ({ width: Number(width), at })) } : null,
       batch: GPU_BLOCK,

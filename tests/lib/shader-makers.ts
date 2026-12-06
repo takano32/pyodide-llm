@@ -20,6 +20,7 @@ export const MAKERS_APART = {
   // T263: the cases of NaN and infinities, the float32 ones and the f16 ones
   nanShader: EITHER.map((half) => [half]),
   matvecMlx4: [[64]],
+  moeExpertGateUpShader: [["silu"], ["gelu"], ["relu2"]],
 };
 /** the exports of a shaders module that make WGSL: the functions whose own text holds a shader's entry point */
 export const makersOfWgsl = (module: Record<string, unknown>) => Object.keys(module).filter((name) => typeof module[name] === "function" && String(module[name]).includes("@compute")).sort();

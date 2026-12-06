@@ -247,6 +247,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // (T283: a BitNet's norms in front of wo and w2, which the GPU's layers have not; T334.1: what a Gemma 4 has besides
     // is said below, one fact each)
     extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight") || plan.moe),
+    moe: plan.moe ?? null,
     // T334.1: every layer's heads and its places in its stacks, and the values of a head RoPE turns in it (T255: none
     // where it turns none; GPT-NeoX's first rotary, T154; a Gemma 4's local layers all of theirs, the others a part)
     layerShapes: facts.map(({ head, kv_heads, wide, stack, kept, reads, double, rope, rotary }) => ({ head, kvHeads: kv_heads ?? kvHeads, wide, stack, kept, reads, double,
