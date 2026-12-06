@@ -369,7 +369,14 @@
     "XHToken/Spark-X2.6-1.7B": "Apache License 2.0",
     "XHToken/Spark-X2.6-1.7B-GGUF": "Apache License 2.0",
     "XHToken/Spark-X2.6-4B": "Apache License 2.0",
-    "XHToken/Spark-X2.6-4B-GGUF": "Apache License 2.0"
+    "XHToken/Spark-X2.6-4B-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3.5-27B": "Apache License 2.0",
+    "unsloth/Qwen3.5-27B-GGUF": "Apache License 2.0",
+    "google/gemma-3-27b-it": "Gemma Terms of Use",
+    "unsloth/gemma-3-27b-it": "Gemma Terms of Use",
+    "unsloth/gemma-3-27b-it-GGUF": "Gemma Terms of Use",
+    "Qwen/Qwen3-32B": "Apache License 2.0",
+    "unsloth/Qwen3-32B-GGUF": "Apache License 2.0"
   },
   "notices": {
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -385,7 +392,8 @@
     "pfnet/plamo-3-translate-8b-GGUF": "Built with PLaMo",
     "mmnga-o/plamo-3-nict-2b-base-gguf": "Built with PLaMo",
     "mmnga-o/plamo-3-nict-8b-base-gguf": "Built with PLaMo",
-    "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo"
+    "pfnet/plamo-3-610m-fin-instruct": "Built with PLaMo",
+    "google/gemma-3-27b-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms"
   },
   "licenseTexts": {
     "pfnet/plamo-3-translate-0.8b": "https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/cc8e88169807d5a272e8ff06db12eb0129b67f81/LICENSE/en",
@@ -7132,6 +7140,74 @@
     },
     {
       "group": "hf",
+      "id": "hf-qwen3.5-27b-iq2",
+      "name": "Alibaba Qwen3.5 27B (IQ2_XXS)",
+      "note": "answers at once · 日本語 / English · 2-bit weights · fetches 8.6 GB (GGUF), kept as it is: 9.2 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3.5-27B",
+      "hf": {
+        "repo": "unsloth/Qwen3.5-27B-GGUF",
+        "revision": "3221f178a6b842d04f1fb42f1c413534adcc0a6a",
+        "weights": "Qwen3.5-27B-UD-IQ2_XXS.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3.5-27B",
+          "revision": "81a287ca484a5e71148f5beb7f367bb5286d70f9",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "unsloth/Qwen3.5-27B-GGUF",
+          "revision": "3221f178a6b842d04f1fb42f1c413534adcc0a6a",
+          "file": "mmproj-F16.gguf",
+          "bytes": 927607040
+        }
+      },
+      "download": 8573593504,
+      "loaded": 9200000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true,
+        "longest": 262144
+      },
+      "options": {
+        "bos": 248045,
+        "stop_tokens": [
+          248044,
+          248045,
+          248046
+        ],
+        "specials": [
+          "</tool_response>",
+          "<tool_response>",
+          "<|fim_middle|>",
+          "<|fim_prefix|>",
+          "<|fim_suffix|>",
+          "<|repo_name|>",
+          "</tool_call>",
+          "<|file_sep|>",
+          "<|im_start|>",
+          "<tool_call>",
+          "<|fim_pad|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1,
+        "top_k": 20,
+        "presence_penalty": 1.5
+      },
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
       "id": "hf-lumi-v2-llm-jp-4-8b",
       "name": "SousiOmine Lumi v2 llm-jp-4 8B",
       "note": "thinks before it answers · 日本語 / English · fetches 9.1 GB (GGUF) → int8 9.7 GB · desktop only · Chrome and Firefox",
@@ -7924,6 +8000,48 @@
     },
     {
       "group": "hf",
+      "id": "hf-gemma-3-27b-q2",
+      "name": "Google Gemma 3 27B (Q2_K)",
+      "note": "answers instructions · 日本語 / English · 2-bit weights · fetches 10.5 GB (GGUF), kept as it is: 11.3 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "google/gemma-3-27b-it",
+      "hf": {
+        "repo": "unsloth/gemma-3-27b-it-GGUF",
+        "revision": "7cd0121f2530b00e42c4df952d4cad4418c0b3c1",
+        "weights": "gemma-3-27b-it-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "unsloth/gemma-3-27b-it",
+          "revision": "7a5a3053dbd5d1d58e48159e87b9df2fc545a49a",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 10503720672,
+      "loaded": 11300000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "stop_tokens": [
+          1,
+          2,
+          106
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 1,
+        "topp": 0.95,
+        "top_k": 64,
+        "repetition_penalty": 1
+      },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
       "id": "hf-gemma-3-12b",
       "name": "Google Gemma 3 12B",
       "note": "answers instructions · 日本語 / English · fetches 12.5 GB (GGUF) → int8 13.2 GB · desktop only · Chrome and Firefox",
@@ -7956,6 +8074,49 @@
         "top_k": 64,
         "repetition_penalty": 1
       },
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen3-32b-q2",
+      "name": "Alibaba Qwen3 32B (Q2_K)",
+      "note": "answers at once · 日本語 / English · 2-bit weights · fetches 12.3 GB (GGUF), kept as it is: 13.4 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3-32B",
+      "hf": {
+        "repo": "unsloth/Qwen3-32B-GGUF",
+        "revision": "931c84066f88693a02ab8de820cfcd066d913241",
+        "weights": "Qwen3-32B-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3-32B",
+          "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 12344652448,
+      "loaded": 13400000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151644,
+        "stop_tokens": [
+          151643,
+          151644,
+          151645
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1
+      },
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）"
     },

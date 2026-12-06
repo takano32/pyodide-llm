@@ -19,7 +19,7 @@ Three groups in the model list (`?model=<id>` opens directly; downloads > 500 MB
 
 - **Models of this site**: `tiny-lm`, `llm-jp-3-150m`, TinyStories (`260K`–`42M`).
 - **Unquantized originals**: float16 / float32 baselines.
-- **From Hugging Face, converted in this browser** (217 entries, from 16 MB Pythia to 14B and 1–2 bit 27B models). Fetched from huggingface.co (for 196 of them a GGUF: Q8_0, ternary PQ2_0/PTQ1_0, 1-bit Q1_0, or llama.cpp K/IQ blocks), converted in-browser, and cached locally.
+- **From Hugging Face, converted in this browser** (220 entries, from 16 MB Pythia to 14B and 1–2 bit 27B models). Fetched from huggingface.co (for 199 of them a GGUF: Q8_0, ternary PQ2_0/PTQ1_0, 1-bit Q1_0, or llama.cpp K/IQ blocks), converted in-browser, and cached locally.
 
 ### Custom Models (`?hf=`, `?checkpoint=`, local files)
 

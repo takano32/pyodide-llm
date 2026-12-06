@@ -7,9 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 未着手
-  - [ ] T842.1 [中][カタログ] 20B〜32B 級 Dense 低ビット候補モデルの選定と変換・推論検証 — 未着手
-  - [ ] T842.2 [中][カタログ] `catalog/models.json` 追加・`picker-meta` 更新とコントラクト検証 — 未着手
 - [ ] T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 未着手
   - [ ] T843.1 [中][カタログ] 汎用 Sparse MoE モデル群（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b 等）の検証とカタログ登録 — 未着手
     - [ ] T843.1.1 [中][カタログ] Qwen3-30B-A3B / Qwen3.5 MoE 系の変換・精度突合とカタログ追加 — 未着手
@@ -21,18 +18,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 状態: **未着手**
-- 中身: 既存の `conversion.blocks`（`IQ2_XXS`〜`Q4_K`）および 1-bit / ternary 基盤で即動作する 20B〜32B 級 Dense モデルを増やす。
-
-#### T842.1 [中][カタログ] 20B〜32B 級 Dense 低ビット候補モデルの選定と変換・推論検証 — 状態: **未着手**
-- 中身: Gemma 3/4 27B・Qwen3/3.5 14B〜32B 等の低ビット GGUF / 1-bit・ternary 候補をリストアップし、メモリ収容性（16 GiB 以内）と変換・出力精度を検証する。
-- 検証: `scripts/verify_catalog.ts`・推論スモーク。
-
-#### T842.2 [中][カタログ] `catalog/models.json` 追加・`picker-meta` 更新とコントラクト検証 — 状態: **未着手**
-- 依存: T842.1 完了後。
-- 中身: 検証済みモデルを `catalog/models.json` へ登録し、分割カタログ再生成・制作元／ファミリー分類更新・全コントラクト検証を行う。
-- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 状態: **未着手**
 - 依存: T836・T840・T841 完了後。
