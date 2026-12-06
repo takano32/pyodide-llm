@@ -216,6 +216,33 @@
       "classifier": "lm_head.weight"
     },
     {
+      "title": "Ergo",
+      "primary_model_type": "ergo",
+      "model_types": [
+        "ergo"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "ergo",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
       "title": "Mixtral",
       "primary_model_type": "mixtral",
       "model_types": [

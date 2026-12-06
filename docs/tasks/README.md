@@ -3291,3 +3291,21 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T844](T844.md) [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 2026-12-06
   - [x] [T844.1](T844.md) [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 2026-12-06
   - [x] [T844.2](T844.md) [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 2026-12-06
+- [x] [T845](T845.md) [中][エンジン][アーキテクチャ] Amazon Ergo アーキテクチャ先行対応（Sigmoid MoE・層別 Dense 混在・Per-Dim 残差ゲート・MXFP4・コンバータ） — 2026-12-06
+  - [x] [T845.1](T845.md) [中][エンジン] Ergo 向け MoE 拡張（Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート RMSNorm・第 1 層 Dense 混在） — 2026-12-06
+    - [x] [T845.1.1](T845.md) [中][エンジン] `Moe` 契約・レイアウト拡張（`router`・`router_bias`・`routed_scaling_factor`・`expert_norm`・`dense_layers`） — 2026-12-06
+    - [x] [T845.1.2](T845.md) [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 2026-12-06
+    - [x] [T845.1.3](T845.md) [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 2026-12-06
+    - [x] [T845.1.4](T845.md) [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 2026-12-06
+  - [x] [T845.2](T845.md) [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 2026-12-06
+    - [x] [T845.2.1](T845.md) [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 2026-12-06
+    - [x] [T845.2.2](T845.md) [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 2026-12-06
+    - [x] [T845.2.3](T845.md) [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 2026-12-06
+  - [x] [T845.3](T845.md) [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 2026-12-06
+    - [x] [T845.3.1](T845.md) [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 2026-12-06
+    - [x] [T845.3.2](T845.md) [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 2026-12-06
+    - [x] [T845.3.3](T845.md) [中][変換] MXFP4 → 既存量子化（int8 / float16）ストリーム変換と精度誤差テスト — 2026-12-06
+  - [x] [T845.4](T845.md) [中][変換][検証] `ergo` ファミリー登録（4 層ごと Global NoPE + 512 Local RoPE）と小規模擬似モデル統合検証 — 2026-12-06
+    - [x] [T845.4.1](T845.md) [中][変換] `convert/families/ergo.py` 実装（4 層ごと Global NoPE + 512 Local RoPE・GQA＋QK-Norm・`relu2` MoE） — 2026-12-06
+    - [x] [T845.4.2](T845.md) [中][変換] `families/__init__.py`・`schema/families.json`・`README.md`・`test_families.py` 登録と生成物同期 — 2026-12-06
+    - [x] [T845.4.3](T845.md) [中][検証] 小規模擬似 Ergo モデルの変換〜NumPy／CPU 推論エンドツーエンド突合テスト — 2026-12-06

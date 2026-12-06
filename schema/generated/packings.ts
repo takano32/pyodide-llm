@@ -226,6 +226,7 @@ export const FAMILY_TITLES = [
   "Qwen2",
   "Qwen3",
   "Qwen3 MoE",
+  "Ergo",
   "Mixtral",
   "Qwen3.5",
   "Qwen3.5 MoE",
