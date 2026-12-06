@@ -6,7 +6,7 @@ export const GPT2 = [768, 3072, 12, 12, 12, 50257, 1024];
 export const qwen3 = { ...FORM, qk_norm: true, head_dim: 128 };
 
 export async function run_form() {
-assert.deepEqual(Object.keys(FORM).sort(), ["arch", "bias", "convolution", "double", "gated_residual", "head_dim", "kinds", "kv_shared", "linear", "moe", "per_layer", "qk_norm", "rotated", "sparse_attn", "tiled", "wide"],
+assert.deepEqual(Object.keys(FORM).sort(), ["arch", "bias", "convolution", "double", "gated_residual", "head_dim", "kinds", "kv_shared", "linear", "moe", "ngram_ple", "per_layer", "qk_norm", "rotated", "sparse_attn", "tiled", "wide"],
   "FORM has other keys now: say here which of them footprint() reads");
 
 // T368.2: the type whatever is TypeScript reads a form by (src/runtime/contracts/form.ts) says the same keys, and the

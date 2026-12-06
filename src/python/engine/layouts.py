@@ -33,6 +33,7 @@ from engine.layout import (
     kinds_of,
     linear_widths,
     moe_form,
+    ngram_ple_form,
     shared_form,
     slots_of,
     sparse_attn_form,
@@ -87,6 +88,7 @@ class Dims:
         self.moe = moe_form(form["moe"])
         self.sparse_attn = sparse_attn_form(form["sparse_attn"])
         self.gated_residual = gated_residual_form(form["gated_residual"])
+        self.ngram_ple = ngram_ple_form(form["ngram_ple"])
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
             raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")

@@ -7,11 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 未着手
-  - [ ] T839.1 [高][変換][OPFS] N-gram ルックアップ定義と Q4/Q8 PLE テーブルの変換・OPFS 保存実装 — 未着手
-  - [ ] T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 未着手
-    - [ ] T839.2.1 [高][エンジン][OPFS] `tableInFile`（`direct.rows`）拡張による N-gram 行オンデマンド読込・逆量子化 — 未着手
-    - [ ] T839.2.2 [高][エンジン] CPU / WebGPU の対象層（layer 2 等）への PLE 加算パス実装と NumPy 突合テスト — 未着手
 - [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
   - [ ] T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 未着手
   - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 完了
@@ -35,25 +30,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 状態: **未着手**
-- 中身: 20B 級の N-gram Embedding（PLE）を 16 GiB Wasm メモリ外の OPFS ファイルへ逃がし、トークンごとにオンデマンド参照する。
-
-#### T839.1 [高][変換][OPFS] N-gram ルックアップ定義と Q4/Q8 PLE テーブルの変換・OPFS 保存実装 — 状態: **未着手**
-- 中身: N-gram ハッシュ／インデックス仕様の定義、GGUF からの PLE テンソル抽出（Q4/Q8 量子化保持）、および OPFS ファイルへのストリーム書き出しを実装する。
-- 検証: `pytest -q tests/unit/`・`npm run types`・`npm run contracts`。
-
-#### T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 状態: **未着手**
-- 依存: T839.1 完了後。
-
-##### T839.2.1 [高][エンジン][OPFS] `tableInFile`（`direct.rows`）拡張による N-gram 行オンデマンド読込・逆量子化 — 状態: **未着手**
-- 中身: 既存 Gemma 4 向け `tableInFile` を拡張し、トークン列の N-gram インデックスから OPFS の該当行を都度読み出して逆量子化する処理を追加する。
-- 検証: 擬似小規模 PLE テーブルの読込テスト・`npm run types`。
-
-##### T839.2.2 [高][エンジン] CPU / WebGPU の対象層（layer 2 等）への PLE 加算パス実装と NumPy 突合テスト — 状態: **未着手**
-- 依存: T839.2.1 完了後。
-- 中身: 読み出した PLE ベクトルを CPU / WebGPU の指定層へ加算するパスを実装し、NumPy 参照実装と突合検証する。
-- 検証: 擬似 PLE モデル NumPy 突合テスト・`npm run contracts`。
 
 ### T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 状態: **未着手**
 - 依存: T836・T837・T838・T839 完了後。

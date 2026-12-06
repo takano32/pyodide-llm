@@ -45,6 +45,7 @@ export type Footprint = {
   moe?: Form["moe"];
   sparse_attn?: Form["sparse_attn"];
   gated_residual?: Form["gated_residual"];
+  ngram_ple?: Form["ngram_ple"];
   // T454: the options' RoPE scaling, of which the engine makes a float32 file's tables too where they say one
   rope_scaling?: Record<string, unknown> | null;
 } & Stateful;

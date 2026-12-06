@@ -140,7 +140,9 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const framed = had.map(({ kind }) => kinds[kind].frame(sizes));
   // (xs: the most a group of 32 activations takes there by any packing of the model's)
   // (T331: as wide as the widest FFN, sizes.hidden)
+  const _ngramPle = plan.ngram_ple ?? null;
   const inFrame = frameArrays(dim, sizes.hidden, kvDim, qDim, framed, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined, plan.moe ?? null, plan.sparse_attn ?? null, plan.gated_residual ?? null), S = frameBytes(inFrame);
+  void _ngramPle;
   const named = [...inFrame, ...framed.flatMap(({ apart = [] }) => apart)].map(([name]) => name);
   const twice = named.find((name, i) => named.indexOf(name) !== i);
   if (twice) throw new Error(`Two kinds of this model's layers keep an array called ${JSON.stringify(twice)} for a token.`);

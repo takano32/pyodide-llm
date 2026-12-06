@@ -237,4 +237,5 @@ def forward_plan(dims, dtype, read, settings=None, **said):
             "score_softcap": float(settings.score_softcap or 0.0),
             "moe": dims.moe,
             "sparse_attn": dims.sparse_attn,
-            "gated_residual": dims.gated_residual}
+            "gated_residual": dims.gated_residual,
+            "ngram_ple": dims.ngram_ple}

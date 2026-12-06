@@ -63,7 +63,7 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None}
+        "per_layer": 0, "moe": None, "sparse_attn": None, "gated_residual": None, "ngram_ple": None}
 
 
 def form_of(options=None):
@@ -159,6 +159,25 @@ def gated_residual_form(gated_residual):
     if streams < 2 or rank < 1:
         raise ValueError(f"Invalid gated_residual form parameters: {gated_residual!r}.")
     return {"streams": streams, "rank": rank}
+
+
+# T839.1: N-gram Embedding (PLE) OPFS on-demand table parameters
+NGRAM_PLE = ("n", "buckets", "dim", "target_layer", "quant")
+
+
+def ngram_ple_form(ngram_ple):
+    """T839.1: N-gram PLE parameters as a validated dict, or None where absent."""
+    if ngram_ple is None:
+        return None
+    ngram_ple = plain(ngram_ple)
+    n = int(ngram_ple.get("n", 3))
+    buckets = int(ngram_ple["buckets"])
+    dim = int(ngram_ple["dim"])
+    target_layer = int(ngram_ple.get("target_layer", 2))
+    quant = str(ngram_ple.get("quant", "int8"))
+    if n < 1 or buckets < 1 or dim < 1 or target_layer < 0 or quant not in ("int8", "int4"):
+        raise ValueError(f"Invalid ngram_ple form parameters: {ngram_ple!r}.")
+    return {"n": n, "buckets": buckets, "dim": dim, "target_layer": target_layer, "quant": quant}
 
 
 # (what a convolution layer computes: the comment on LFM2 in engine/layers.py)

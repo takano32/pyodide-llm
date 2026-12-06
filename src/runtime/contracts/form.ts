@@ -31,6 +31,9 @@ export type SparseAttn = { index_heads: number; index_dim: number; block_size: n
 // T838.1: Gated Residuals multi-stream parameters (layout.py's GATED_RESIDUAL)
 export type GatedResidual = { streams: number; rank: number };
 
+// T839.1: N-gram Embedding (PLE) OPFS on-demand table parameters (layout.py's NGRAM_PLE)
+export type NgramPle = { n: number; buckets: number; dim: number; target_layer: number; quant: "int8" | "int4" };
+
 // the architecture's name, a key of layout.py's LAYOUTS
 export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";
 
@@ -70,4 +73,6 @@ export type Form = {
   sparse_attn: SparseAttn | null;
   // T838.1: Gated Residuals multi-stream parameters; null for standard single residual stream
   gated_residual: GatedResidual | null;
+  // T839.1: N-gram Embedding (PLE) parameters; null where none
+  ngram_ple: NgramPle | null;
 };
