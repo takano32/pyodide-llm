@@ -12,7 +12,7 @@
 // The other end is Python, which no compiler reads with this: tests/contracts/contracts-check.ts holds every name of
 // EngineWindow, ConverterWindow and ConductModule to a name of that module's file, and the members of Llama to
 // src/python/engine/. The values (what a call takes and gives) are held by what runs the worker on the real Python:
-// tests/smoke.ts, tests/worker-fetches-check.ts, the browsers.
+// tests/smoke.ts, tests/worker/worker-fetches-check.ts, the browsers.
 import type { Stats } from "./messages.ts";
 import type { Dtype, Form } from "./form.ts";
 import type { Tensor, TensorName } from "./plan.ts";

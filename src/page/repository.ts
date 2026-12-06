@@ -1,6 +1,6 @@
 // src/page/repository.ts (T505.3): what the page makes of a repository of huggingface.co nobody has looked at, before
 // the worker hears of it: which of its files is the model. Nothing of the page is read here (no element, no address):
-// tests/contracts/repository-check.ts imports this file as it is, in Node, and tests/worker-fetches-check.ts makes the models
+// tests/contracts/repository-check.ts imports this file as it is, in Node, and tests/worker/worker-fetches-check.ts makes the models
 // it hands the worker by these very functions.
 //
 // A repository with model.safetensors (or the index of its shards) is opened as it always was. One without is looked

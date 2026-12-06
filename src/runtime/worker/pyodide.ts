@@ -167,7 +167,7 @@ function watchArrivals() {
 // T692: a step that imports a module of Pyodide's (imports: "the loader", pyodide.mjs, and "the runtime", whose
 // loadPyodide() imports pyodide.asm.mjs) ends in the same kind where it rejects with a TypeError: a dynamic import whose
 // file did not come is one ("Failed to fetch dynamically imported module": a slow line whose TLS handshake jsDelivr
-// closed while it waited behind the model, tests/slow_in_browser.sh, T298), where a file that came and does not parse
+// closed while it waited behind the model, tests/browser/slow_in_browser.sh, T298), where a file that came and does not parse
 // is a SyntaxError. Told apart by the step and the error's name, never by its words. (Said as "may not have arrived": a
 // TypeError of loadPyodide() that is no line's, a browser without a feature it uses, is also taken; the page's one try is
 // then the cost, and the sentence does not claim a file.) Not tried again here: the page's one try without the service
@@ -200,7 +200,7 @@ function stepOf(version: string, watch: Watch, said = true) {
 // Loads Pyodide and NumPy of version in named steps. Each step says its name, and ends in an error rather than
 // never: loadPyodide() does not fail when a fetch of its files fails, it waits for ever (AGENTS.md), and a phone that
 // stopped at "Loading Pyodide" said nothing else. It ends when nothing has arrived for QUIET_SECONDS (T118), however
-// long it takes while bytes keep coming. importer(url) imports pyodide.mjs (tests/worker-check.ts gives its own).
+// long it takes while bytes keep coming. importer(url) imports pyodide.mjs (tests/worker/worker-check.ts gives its own).
 // T129 (2), the owner's choice (2026-09-28): loadPackage fetches NumPy's wheel without integrity (checkIntegrity:
 // false). A fetch with integrity settles only once its whole body is in, so watchArrivals() counted none of the wheel
 // until its end, and where the prefetch had not put it in the HTTP cache (no lock, another shape of it, a CDN that said

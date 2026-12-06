@@ -88,7 +88,7 @@ function heardReady(data: Ready) {
   becameReady(data);
   if (aloneOnReady?.load === data.load) rememberAlone(model, aloneOnReady.alone);
   aloneOnReady = undefined;
-  // for tests/e2e.ts: how long each part of the load took, and the WebAssembly memory then (T84). Not shown
+  // for tests/browser/e2e.ts: how long each part of the load took, and the WebAssembly memory then (T84). Not shown
   window.__ready = data;
   // once: every round of the benchmark loads the model again and reports ready too (T96: the second request
   // ended the first round's threads under its coordinator, which then waited for ever)
@@ -162,7 +162,7 @@ function heardError(data: Failed) {
   aloneOnReady = undefined;  // (T156: the load on the CPU did not come to ready)
   // the console keeps where it happened, for a failed run's record (T82's artifacts, T96)
   // (T156's review: the worker's word that it loads a model on the GPU alone again on the CPU is no error of its own,
-  // and has no memory or stack to say: tests/e2e.ts counted it as a console error)
+  // and has no memory or stack to say: tests/browser/e2e.ts counted it as a console error)
   if (data.reloading) console.warn(data.message);
   else console.error(`worker error (weights memory ${data.weights} bytes):`, data.stack);
   // (a round that failed ends the benchmark; T156: a model the worker loads again on the CPU is not ready)

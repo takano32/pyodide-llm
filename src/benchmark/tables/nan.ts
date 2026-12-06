@@ -23,7 +23,7 @@ const KV_READ = "the attention reads the cache's float16 keys and values so";
 const F16 = "llama.cpp's f16 tiles of a prompt and the f16 attention carry a NaN";
 // what is no finite number, either of them
 const NOT_FINITE = ["NaN", "+Inf", "−Inf"];
-// a case by its name (shaders/bench.ts's NAN_CASES has a row of each: tests/bench-nan-check.ts holds the two lists to one
+// a case by its name (shaders/bench.ts's NAN_CASES has a row of each: tests/bench/bench-nan-check.ts holds the two lists to one
 // another): what carries (any of wants, as nanClass() says what a case made), and the mark that stands on it, where one
 // does. A case with no mark is there for what the device does (a NaN from max(), clamp()...): the engine stands on
 // none of it, and it says no warning whatever it made.

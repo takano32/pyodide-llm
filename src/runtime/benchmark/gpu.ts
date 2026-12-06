@@ -67,7 +67,7 @@ import type { Answer, BenchGpuResults, Bridged, ToBenchGpu } from "../contracts/
 import { errorMessage } from "../failure.ts";
 type Result = BenchGpuResults[keyof BenchGpuResults];
 
-// (these are pure: tests/gpu-choice-check.ts holds the rounding of the cache to what a device may choose, and
+// (these are pure: tests/gpu/gpu-choice-check.ts holds the rounding of the cache to what a device may choose, and
 // tests/runtime/layer-check.ts holds the layer check's judgement to devices that are JavaScript too)
 export { toHalf, fromHalf, heldHalves, halvesSaid, farthest, layerCheckData, judgeLayer, layerReference, load };
 
@@ -94,7 +94,7 @@ async function bridge(memory: SharedArrayBuffer, rounds: number): Promise<Bridge
 }
 
 // T643.12: the steps by their name, a row each (tsc holds the table closed to ToBenchGpu's steps, and each row's result
-// to BenchGpuResults; tests/bench-modules-check.ts holds its keys to both): a step is "a row of the table and a file of
+// to BenchGpuResults; tests/bench/bench-modules-check.ts holds its keys to both): a step is "a row of the table and a file of
 // its own". A step that is none of them is answered as failed.
 type Step = ToBenchGpu["step"];
 type Asked<Name extends Step> = Extract<ToBenchGpu, { step: Name }>;

@@ -74,7 +74,7 @@ fn blk_bits(at: u32, shift: u32, mask: u32) -> vec4<u32> {
 // convert/grids.py's codebooks(), a value a byte, each grid's entries one after the other, 8 or 4 values an entry) and the
 // GPU holds as they are, bound where the K types' texts bind nothing (binding 1, a matrix's scales of int8): an entry of
 // 8 is two words of packed int8 (DP4A's). IQ_WORDS: the word each grid begins at (codebooks()' places over 4; a second
-// copy, which tests/gpu-worker-parts-check.ts holds to Python's). Signs: a byte, bit j the minus of the j-th value; of
+// copy, which tests/gpu/gpu-worker-parts-check.ts holds to Python's). Signs: a byte, bit j the minus of the j-th value; of
 // 7 bits, the eighth is their parity (llama.cpp's ksigns_iq2xs, this formula)
 // (of the grids a type the GPU reads reads: every word of these is in a text, and the key's check holds that)
 export const IQ_WORDS = { IQ2XXS: 0, IQ2XS: 512, IQ2S: 1536, IQ3XXS: 3584, IQ3S: 3840, IQ1S: 4352, IQ4NL: 8448 };

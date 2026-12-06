@@ -48,7 +48,7 @@ function partOf(section: HTMLElement): Part {
   section.append(box, out);
   return { section, run, state, progress, out };
 }
-// (every name of SECTIONS has its section: tests/bench.ts holds benchmark.astro's sections to SECTIONS, T643.16)
+// (every name of SECTIONS has its section: tests/bench/bench.ts holds benchmark.astro's sections to SECTIONS, T643.16)
 export const parts: Readonly<Record<Name, Part>> = Object.fromEntries([...document.querySelectorAll<HTMLElement>("section[data-section]")]
   .map((section) => [section.dataset.section as Name, partOf(section)])) as Record<Name, Part>;
 

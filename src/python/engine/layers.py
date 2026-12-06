@@ -114,7 +114,7 @@ def gelu_erf(x):
 #   o[h] = delta_norm * o[h] / sqrt(mean(o[h] * o[h]) + eps) * silu(z[h])      delta_norm: value_dim weights, as stored
 #   the layer's output is wout o
 # transformers runs a prompt through a chunked form of the same rule (torch_chunk_gated_delta_rule); token by token it
-# is this (tests/reference_qwen35.py compares the two on the real model).
+# is this (tests/reference/reference_qwen35.py compares the two on the real model).
 #
 # A full-attention layer is a Qwen3's (heads of head_dim, each head of q and k normalized, grouped keys and values)
 # with two differences. RoPE turns only the first rotary values of every head (64 of 256, theta 1e7: text has the

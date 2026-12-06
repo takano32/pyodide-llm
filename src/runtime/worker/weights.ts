@@ -271,7 +271,7 @@ export function ownStops(options: Options, model: OwnStops): Options {
 // Python buffer on the way would stay: Pyodide's memory never shrinks). sink is what the converter calls
 // (llama2_convert.Writer), weights what sink.open() made (weightsBuffer), bytes its size; release() lets go of it once
 // (T145: a conversion that failed after sink.open() left a Python buffer of the model's size behind with
-// ?without=kernels). Out of convert() so that tests/worker-sink-check.ts can follow sink.open() to footprint().
+// ?without=kernels). Out of convert() so that tests/worker/worker-sink-check.ts can follow sink.open() to footprint().
 // (T681: model, the entry converted, whose own stop tokens win over the converter's: ownStops())
 // (T281: asked, the context the load asked for, kept.ts's contextOf(): where the memory holds fewer positions than the
 // converter's header says, contextFitted(), the header's seq_len is written as that as it passes, here and in the file

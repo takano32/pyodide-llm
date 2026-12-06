@@ -74,7 +74,7 @@ export function translatedSaid({ chunks = 0, retries = 0, cut = 0 }: Pick<Done, 
 
 /** The line under an answer: its summary (the model, the tokens, the speed, the threads where more than one, and the
  * settings this very answer was written with), the breakdown's 3 lines under it, and the seed where it sampled (with
- * the seed the same text can be asked for again). tests/e2e.ts reads "tok/s" in the summary and the lines that begin
+ * the seed the same text can be asked for again). tests/browser/e2e.ts reads "tok/s" in the summary and the lines that begin
  * "prompt <n>" and "generated <n>". */
 export function answerMeta(data: Done, used: Sampled, name: string) {
   const how = used.temperature ? `temp ${used.temperature}` : "greedy";

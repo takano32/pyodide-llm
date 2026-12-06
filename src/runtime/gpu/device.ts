@@ -130,7 +130,7 @@ const widestHead = (plan: Pick<Started, "headSize" | "shapes">) => Math.max(plan
 //   model.tokens   tokenforms.ts  a token's buffers and pipelines (tokens.ts's tokenBuffers() declares them, T466)
 //   model.tokenAttention  tokenattention.ts  the attention of a token chosen here, and what each one tried came to
 //   model.tokenForm  tokenforms.ts  the form of a token's layer chosen here, its ms a step and what each form came to
-// (tests/gpu-modules-check.ts holds every field read to one its owner declares, and every write to its owner)
+// (tests/gpu/gpu-modules-check.ts holds every field read to one its owner declares, and every write to its owner)
 let model: Model | null = null;
 let stopping = false;  // a stop was asked: start() ends at its next step
 let lost: string | null = null;  // why the device was lost, once it is

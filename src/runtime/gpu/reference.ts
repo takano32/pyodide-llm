@@ -1,7 +1,7 @@
 // The first layer and the head of a token in JavaScript, in float64: the reference a token's check holds the GPU's
 // answer to (tokenforms.ts's checkTokens(), T152). Nothing of a device: the shared memory's bytes, the plan, and what
 // the check read back from the GPU are handed in, and what it computes is a number of them alone (T642.11: so that
-// tests/gpu-reference-check.ts holds it to tests/gpu_answers.py's NumPy by itself).
+// tests/gpu/gpu-reference-check.ts holds it to tests/gpu/gpu_answers.py's NumPy by itself).
 // (T642.11: a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 
 import { PACKINGS, packingAt } from "./packings.ts";

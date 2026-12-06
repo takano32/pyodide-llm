@@ -1,5 +1,5 @@
 // The float16 of the cache: a float32 to a half and back in JavaScript, and what a device may round a key or a value to
-// (WGSL leaves the direction to it, T225): pure, and tested in Node (tests/gpu-choice-check.ts, tests/runtime/layer-check.ts).
+// (WGSL leaves the direction to it, T225): pure, and tested in Node (tests/gpu/gpu-choice-check.ts, tests/runtime/layer-check.ts).
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 
 // float32 to float16's bits, rounded to the nearest (ties to even), as a cache holds its keys and values
@@ -24,7 +24,7 @@ function toHalf(value: number): number {
 // float16's bits to the number, exactly (T642.7: ±Infinity and NaN at exponent 31 too, where this read 2^16 × (1 + m/1024)).
 // The engine's is shaders/halves.ts's floatOfHalf, which this worker takes with the shaders, as a chunk fetched when it
 // is used (benchmark/gpu/device.ts): a static import here would put that module in this worker's entry, and the
-// shaders' chunk would import the entry. tests/gpu-choice-check.ts holds the two the same on all 65,536 float16s.
+// shaders' chunk would import the entry. tests/gpu/gpu-choice-check.ts holds the two the same on all 65,536 float16s.
 function fromHalf(h: number): number {
   const exponent = (h >> 10) & 31, mantissa = h & 1023, sign = h & 0x8000 ? -1 : 1;
   if (exponent === 31) return mantissa ? NaN : sign * Infinity;

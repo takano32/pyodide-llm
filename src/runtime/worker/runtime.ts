@@ -90,7 +90,7 @@ function askAdapter(): Promise<void> {
 // them, or with ?kernel=off, NumPy does the math, several times slower. They are read even with ?kernel=off: the
 // switches say what is used (request.ts's switchesNow()), and the benchmark's rounds with the kernels need them there (T119: its
 // "everything" round sampled on NumPy after the page's switch had turned them off, and said nothing).
-// (T463: a function of its own, which tests/worker-parts-check.ts runs on a made-up network)
+// (T463: a function of its own, which tests/worker/worker-parts-check.ts runs on a made-up network)
 async function placeKernels() {
   // (T644.2: the one module; Python's kernels are the sampling's and the converter's, and none of them is relaxed.
   // Also where it is gone, T367.4: NumPy answers, and T439: where the site was updated the page is told why it is
@@ -142,7 +142,7 @@ async function compileKernelsHere() {
 
 // T462: how the runtime's two modules from elsewhere are taken: Pyodide's loader by its URL (pyodide.ts's
 // pyodideSteps()), and forward.ts (its failure told as the site's update where that is why: T439). A check in Node
-// hands its own (tests/worker-init-check.ts: a made-up Pyodide, and forward.ts as Node imports it), where these imports
+// hands its own (tests/worker/worker-init-check.ts: a made-up Pyodide, and forward.ts as Node imports it), where these imports
 // are none a vm runs
 type Starts = { pyodide: (url: string) => Promise<PyodideModule>; forward: () => Promise<typeof Forward> };
 const STARTS: Starts = {

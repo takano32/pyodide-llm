@@ -10,7 +10,7 @@ import type { Name } from "../bench.ts";
 import { results } from "./running.ts";
 // T173: "Run all" and ?run=all leave the page-memory section out (it may end the tab): its button or ?run=memory runs it
 export const ALL = SECTIONS.filter((name) => name !== "memory");
-// T643.14: what the page tells the tools that drive it (tests/bench-check.ts, page-memory-check.ts, updated-in-browser.ts,
+// T643.14: what the page tells the tools that drive it (tests/bench/bench-check.ts, page-memory-check.ts, updated-in-browser.ts,
 // screenshots.ts), told here alone: the sections' results are running.ts's, read as they are now; whether a run is
 // done (a tool sets it false itself before it presses a button), the sections of the run-all, and the report's Markdown
 type Told = { done?: boolean; all?: readonly Name[]; markdown?: string };

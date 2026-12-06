@@ -2,7 +2,7 @@
 // keys and values are rounded) and floatOfHalf (a float16's bits as the number it is). The one copy of each in the GPU's
 // worker (gpu/) and the shaders' parts (the checks' answers of superblocks.ts and attention.ts). Two others stay, each
 // for its chunk: forward/memory.ts's halfToFloat (the forward chunk takes nothing of the shaders) and /benchmark/'s
-// benchmark/gpu/halves.ts's fromHalf (its worker fetches the shaders when it uses them). tests/gpu-choice-check.ts
+// benchmark/gpu/halves.ts's fromHalf (its worker fetches the shaders when it uses them). tests/gpu/gpu-choice-check.ts
 // holds the three the same on all 65,536 float16s.
 // A part of src/runtime/shaders.ts, which is the window. It imports nothing.
 

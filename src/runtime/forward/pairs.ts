@@ -3,7 +3,7 @@
 // (engine.ts), as forward/blocks.ts chooses the blocks' signed tile. A module of src/runtime/forward.ts.
 //
 // The two make the same numbers to the bit; which is faster is the device's: on AMD's Zen 3 and 4 the int16 form is 1.33
-// to 1.36 times as fast in V8, on arm64's Neoverse-N2 0.63 to 0.65 (T288's tests/ternary-browser-bench.ts --relaxed;
+// to 1.36 times as fast in V8, on arm64's Neoverse-N2 0.63 to 0.65 (T288's tests/bench/ternary-browser-bench.ts --relaxed;
 // kernels/README.md). So it is asked of x86's relaxed dot product alone (signed_dots: x86 takes the second operand for
 // unsigned, arm64 for signed: an arm64 engine, the owner's Android's, times nothing), and there timed: the model's own
 // largest ternary matrix (at most MOST_BYTES of its rows) by either kernel in turn, the order turned every round, the

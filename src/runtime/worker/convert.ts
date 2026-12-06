@@ -34,7 +34,7 @@ let llama2_convert: ConverterWindow | undefined, keptModule: typeof Kept | undef
 // What a conversion made is kept for the next visit (kept.ts): in the origin private file system where there is one
 // (T99), else in the Cache API. The original is twice as large, and fetching and converting it again on every visit
 // would be no way to use a model. The page lists what is kept and deletes it.
-// Returns what the page needs of it, or { miss } with why nothing kept could be used (for tests/e2e.ts).
+// Returns what the page needs of it, or { miss } with why nothing kept could be used (for tests/browser/e2e.ts).
 export type PrefetchedKept = {
   started: number;
   kept: Awaited<ReturnType<typeof Kept.openKept>>;

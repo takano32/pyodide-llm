@@ -387,7 +387,7 @@ class Llama(_LlamaForwardMixin):
 
     def file_tensors(self, checkpoint, rows, dtype, shared_weights, external):
         """Takes every row of a file of this dtype as an attribute of its name (engine/tensors.py's read_rows()). A
-        method, for a model that has its rows from somewhere else to put its own here (tests/reference_27b.py's, over
+        method, for a model that has its rows from somewhere else to put its own here (tests/reference/reference_27b.py's, over
         a GGUF)."""
         for name, tensor in read_rows(checkpoint, rows, dtype, shared_weights, external).items():
             setattr(self, name, tensor)

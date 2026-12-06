@@ -97,7 +97,7 @@ export type Tables = { classifier: Table; embedding: Table | null };
 // the words of the control area a request is answered in (jobs.ts's GPU_DONE, GPU_FAILED, GPU_BEAT, GPU_WANTED)
 export type Words = { done: number; failed: number; beat: number; wanted: number };
 
-// What the tests ask for (the page's ?gpuTest=: fallback, always, quick, only; tests/gpu-check.ts: the rest). Nothing
+// What the tests ask for (the page's ?gpuTest=: fallback, always, quick, only; tests/gpu/gpu-check.ts: the rest). Nothing
 // of it is set for a visitor.
 export type Force = {
   fallback?: boolean;
