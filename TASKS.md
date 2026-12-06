@@ -13,8 +13,8 @@
 - [ ] T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 未着手
 - [ ] T836 [高][エンジン][アーキテクチャ] Sparse MoE 基盤（ルーター・Top-K 選択・共有エキスパート）の実装 — 未着手
   - [ ] T836.1 [高][エンジン] MoE フォーム・契約・レイアウト・メモリ見積もり定義 — 完了
-  - [ ] T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 未着手
-    - [ ] T836.2.1 [高][変換] GGUF / safetensors の MoE ルーター・エキスパート重み変換と低ビットブロック保持 — 未着手
+  - [ ] T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 完了
+    - [ ] T836.2.1 [高][変換] GGUF / safetensors の MoE ルーター・エキスパート重み変換と低ビットブロック保持 — 完了
     - [ ] T836.2.2 [高][エンジン] NumPy 参照エンジンでの Top-K ルーティング・正規化・共有エキスパート加算 — 完了
   - [ ] T836.3 [高][エンジン][CPU] `forward/` CPU Wasm SIMD での Sparse MoE 推論実装 — 完了
     - [ ] T836.3.1 [高][エンジン][CPU] ルーター行列積・softmax / Top-K 選択・重み付き合成の CPU 実装 — 完了
@@ -96,10 +96,10 @@
 - 中身: `contracts/form.ts`・`contracts/plan.ts`・`src/python/engine/layout.py`・`src/runtime/forward/sizes.ts`・`memory.ts`（`footprint()`）にルーター重み・エキスパート数・Top-K・共有エキスパート・低ビットブロック配置の定義を追加する。
 - 検証: `python3 scripts/gen_schema.py --check`・`npm run types`・`npm run contracts`。
 
-#### T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 状態: **未着手**
+#### T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 状態: **完了（2026-12-06）**
 - 依存: T836.1 完了後。
 
-##### T836.2.1 [高][変換] GGUF / safetensors の MoE ルーター・エキスパート重み変換と低ビットブロック保持 — 状態: **未着手**
+##### T836.2.1 [高][変換] GGUF / safetensors の MoE ルーター・エキスパート重み変換と低ビットブロック保持 — 状態: **完了（2026-12-06）**
 - 中身: `src/python/convert/` でルーター重み・ルーテッドエキスパート・共有エキスパートを変換し、`conversion.blocks` による低ビットブロック直保持に対応する。
 - 検証: `pytest -q tests/unit/`・`ruff`・`pyright`。
 

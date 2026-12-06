@@ -189,6 +189,60 @@
       "classifier": "lm_head.weight"
     },
     {
+      "title": "Qwen3 MoE",
+      "primary_model_type": "qwen3_moe",
+      "model_types": [
+        "qwen3_moe"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "qwen3moe",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Mixtral",
+      "primary_model_type": "mixtral",
+      "model_types": [
+        "mixtral"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": null,
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
       "title": "Qwen3.5",
       "primary_model_type": "qwen3_5_text",
       "model_types": [
@@ -200,6 +254,32 @@
       ],
       "arch": "qwen35",
       "gguf": "qwen35",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": false,
+      "rope_scalings": [],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": "linear",
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
+      "title": "Qwen3.5 MoE",
+      "primary_model_type": "qwen3_5_moe_text",
+      "model_types": [
+        "qwen3_5_moe_text",
+        "qwen3_5_moe"
+      ],
+      "renamed_model_types": [
+        "qwen3_5_moe"
+      ],
+      "arch": "qwen35",
+      "gguf": "qwen35moe",
       "norm": "rms_norm",
       "activation": "silu",
       "gated_ffn": true,

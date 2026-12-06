@@ -237,7 +237,10 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
             raise ValueError(f"The converter has no source for the row {row.name} of a {arch}'s checkpoint.")
         name, transform = sources[row.name]
         of = transform if callable(transform) else lambda layer, _t=transform: _t
-        plan.append([(name.format(layer), of(layer)) for layer in d.layers(row.per)] if row.per else [(name, transform)])
+        if row.per and name.count("{}") == 2 and d.moe is not None:
+            plan.append([(name.format(layer, e), of(layer)) for layer in d.layers(row.per) for e in range(d.moe["experts"])])
+        else:
+            plan.append([(name.format(layer), of(layer)) for layer in d.layers(row.per)] if row.per else [(name, transform)])
     return plan, [row.shape for row in rows]
 
 

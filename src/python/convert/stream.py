@@ -42,6 +42,15 @@ def convert_weights(source, config, dtype, max_seq_len, out, progress=None, quan
     return checkpoint_header(config, source, max_seq_len)
 
 
+def _part_shape(shape, count):
+    """Shape of one source tensor feeding a row of shape `shape` split into `count` parts."""
+    if count <= 1:
+        return shape
+    if len(shape) > 2 and count == shape[0] * shape[1]:
+        return shape[2:]
+    return shape[1:]
+
+
 def piecewise(transform):
     """Whether a tensor with this transform goes piece by piece, as it comes: one with none, and (T261) one that is
     multiplied by a number and nothing else, whose every row is the same whatever piece it comes in (a Gemma's
@@ -77,7 +86,7 @@ def convert_pieces(source, config, dtype, max_seq_len, out, quantize_rows=None, 
         name = ''
         for name, transform in parts:
             found = source.shape(name) if name in source else None
-            expected = source_shape(shape[1:] if len(parts) > 1 else shape, transform)
+            expected = source_shape(_part_shape(shape, len(parts)), transform)
             if found is None or found != expected:
                 raise ValueError(f"This model cannot be converted: {name} is {found or 'missing'}, not {expected}.")
             rows = found[0] if len(found) > 1 else 1
@@ -159,7 +168,7 @@ class Stream:
             first = 0
             for name, transform in parts:
                 found = tuple(self.tensors[name]["shape"]) if name in self.tensors else None
-                expected = source_shape(shape[1:] if len(parts) > 1 else shape, transform)
+                expected = source_shape(_part_shape(shape, len(parts)), transform)
                 if found != expected:
                     raise ValueError(f"This model cannot be converted: {name} is {found or 'missing'}, not {expected}.")
                 source_of(name, self.tensors[name]["dtype"])
@@ -172,7 +181,7 @@ class Stream:
                     self.factors.setdefault(by, None)
                 # GPT-2's c_attn holds q, k and v in one matrix, so one tensor of the file can feed several
                 wanted.setdefault(name, []).append((index, first, transform))
-                first += math.prod(shape[1:] if len(parts) > 1 else shape)
+                first += math.prod(_part_shape(shape, len(parts)))
         # what to do with each stretch of the file, in the order of the file
         self.steps = []
         for name, info in sorted(self.tensors.items(), key=lambda item: item[1]["data_offsets"][0]):
