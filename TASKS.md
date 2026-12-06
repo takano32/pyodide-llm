@@ -15,9 +15,6 @@
     - [ ] T843.1.1 [中][カタログ] Qwen3-30B-A3B / Qwen3.5 MoE 系の変換・精度突合とカタログ追加 — 未着手
     - [ ] T843.1.2 [中][カタログ] gpt-oss-20b 等その他 MoE モデルの変換・精度突合とカタログ追加 — 未着手
   - [ ] T843.2 [中][カタログ] Qwen4-35B-A3B の変換・精度／メモリ検証とカタログ登録 — 未着手
-- [ ] T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 未着手
-  - [ ] T844.1 [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 未着手
-  - [ ] T844.2 [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -56,20 +53,6 @@
 - 依存: T840・T841 完了後。
 - 中身: Qwen4-35B-A3B（低ビット GGUF＋OPFS オフロード構成）の変換・精度突合・デスクトップ Chrome/Firefox での動作検証を行い、カタログ登録する。
 - 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
-
-### T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 状態: **未着手**
-- 依存: T841 完了後。
-- 中身: Qwen4-35B-A3B のネイティブ画像入力用 `mmproj`（約 890 MB）を既存ビジョンパイプラインへ統合する。
-
-#### T844.1 [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 状態: **未着手**
-- 依存: T841.1 完了後。
-- 中身: Qwen4 向け `mmproj` の取得・キャッシュ・画像エンコード処理を `src/runtime/worker/vision.ts` とコンバータへ組み込む。
-- 検証: `npm run types`・`npm run lint`・`npm run contracts`。
-
-#### T844.2 [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 状態: **未着手**
-- 依存: T844.1・T843.2 完了後。
-- 中身: テキスト＋画像プロンプトでの推論出力検証とコントラクトテストを追加する。
-- 検証: `npm run types`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ## 候補（採否未定）
 

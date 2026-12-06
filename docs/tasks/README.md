@@ -3280,3 +3280,6 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T841.3](T841.md) [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 2026-12-06
     - [x] [T841.3.1](T841.md) [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 2026-12-06
     - [x] [T841.3.2](T841.md) [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 2026-12-06
+- [x] [T844](T844.md) [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 2026-12-06
+  - [x] [T844.1](T844.md) [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 2026-12-06
+  - [x] [T844.2](T844.md) [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 2026-12-06

@@ -59,12 +59,13 @@ def _make_mmproj_gguf(
     merge_size: int = 2,
     proj_dim: int = 16,
     base_grid: int = 4,
+    projector_type: str = "qwen3vl_merger",
 ) -> bytes:
     rng = np.random.default_rng(284)
     kvs = [
         _pack_kv_str("general.architecture", "clip"),
         _pack_kv_str("general.type", "mmproj"),
-        _pack_kv_str("clip.projector_type", "qwen3vl_merger"),
+        _pack_kv_str("clip.projector_type", projector_type),
         _pack_kv_bool("clip.has_vision_encoder", True),
         _pack_kv_bool("clip.use_gelu", True),
         _pack_kv_u32("clip.vision.block_count", n_layers),

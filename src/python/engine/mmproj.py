@@ -82,14 +82,17 @@ def _rotate_half(x: np.ndarray) -> np.ndarray:
     return np.concatenate((-x[..., half:], x[..., :half]), axis=-1)
 
 
+SUPPORTED_PROJECTORS = frozenset({"qwen3vl_merger", "qwen35vl_merger", "qwen4vl_merger", "qwen4exp_merger"})
+
+
 class Qwen3VLVision:
-    """NumPy implementation of the Qwen3-VL / Bonsai 2 27B vision tower (clip.projector_type = qwen3vl_merger)."""
+    """NumPy implementation of the Qwen3-VL / Qwen3.5-VL / Qwen4-VL vision tower (mmproj GGUF)."""
 
     def __init__(self, meta: dict, tensors: dict[str, np.ndarray]):
         self.meta = meta
         self.tensors = tensors
         self.projector_type = str(meta.get("clip.projector_type", "qwen3vl_merger"))
-        if self.projector_type != "qwen3vl_merger":
+        if self.projector_type not in SUPPORTED_PROJECTORS:
             raise ValueError(f"Unsupported clip.projector_type: {self.projector_type}")
         self.n_layers = int(meta["clip.vision.block_count"])
         self.embed_dim = int(meta["clip.vision.embedding_length"])
