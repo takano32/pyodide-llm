@@ -59,10 +59,7 @@ def conv1d_im2col(
             f"Incompatible conv1d shapes: x={x.shape}, weight={weight.shape}, groups={groups}"
         )
 
-    if padding > 0:
-        x_pad = np.pad(x, ((0, 0), (padding, padding)), mode="constant")
-    else:
-        x_pad = x
+    x_pad = np.pad(x, ((0, 0), (padding, padding)), mode="constant") if padding > 0 else x
 
     eff_k = (k - 1) * dilation + 1
     l_pad = x_pad.shape[1]

@@ -21,6 +21,7 @@ export function computeResidualGatesCpu(opts: {
   rank: number;
 }): ResidualGates {
   const { streams, wDown, wRead, wWrite, wMix, numStreams, dim, rank } = opts;
+  if (numStreams < 1) throw new Error("numStreams must be >= 1");
   const mean = new Float32Array(dim);
   const invS = 1 / numStreams;
   for (let s = 0; s < numStreams; s++) {

@@ -37,6 +37,11 @@ const output = (entries: any[], binding: number) => {
   const buffer = resource.buffer ?? resource;
   return new Float32Array(buffer.data.buffer, buffer.data.byteOffset + (resource.offset ?? 0), (resource.size ?? buffer.size) / 4);
 };
+// Deterministic perturbation even when random row value is near 0
+const spoilRow = (entries: any[]) => {
+  const out = output(entries, 3);
+  out[7] = out[7] * 1.01 + (Math.abs(out[7]) < 0.5 ? 0.05 : 0);
+};
 
 for (const features of [[], ["shader-f16", "subgroups"]]) {
   const where = features.length ? "with shader-f16 and subgroups" : "with neither shader-f16 nor subgroups";
@@ -64,7 +69,7 @@ for (const features of [[], ["shader-f16", "subgroups"]]) {
 }
 {
   // a form off in one row of y
-  const { m: spoilt } = await opened({ spoil: { form: (right: any) => off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) } });
+  const { m: spoilt } = await opened({ spoil: { form: (right: any) => off(right, spoilRow) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), /no tiled shader is right on this GPU \(.*: wrong: products .* from JavaScript's/, "a form off in one row");
   // y left as it was: the product never written
@@ -125,7 +130,7 @@ console.log("ok: what is a little off inside its line is taken, and a device's f
   assert.deepEqual(m.forms.tried.filter(({ none }: any) => none), [], "ternary: every form right");
   assert.ok(m.forms.form.ternary);
   // (a ternary form off in one row: wrong)
-  const { m: spoilt } = await opened({ weights: "ternary", spoil: { form: (right: any) => off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) } });
+  const { m: spoilt } = await opened({ weights: "ternary", spoil: { form: (right: any) => off(right, spoilRow) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), /no tiled shader is right on this GPU \(.*, ternary: wrong: products/, "a ternary form off in one row");
   console.log(`ok: ternary: ${made.join(", ")} checked right, ${m.forms.form.name} taken; one off in a row refused`);
@@ -138,7 +143,7 @@ for (const types of PAIRS_OF_TYPES) {
   assert.deepEqual(m.forms.tried.filter(({ none }: any) => none), [], `${types.join(" and ")}: every form right`);
   assert.deepEqual(Object.keys(m.forms.form.blockPipelines).sort(), [...types].sort(), `${types.join(" and ")}: the texts of the model's types alone compiled`);
   // (the second type's text off in one row: the form is wrong, said by that text)
-  const { m: spoilt } = await opened({ weights: types, spoil: { block: (right: any, packing: string) => (packing === types[1] ? off(right, (entries: any[]) => { output(entries, 3)[7] *= 1.01; }) : right) } });
+  const { m: spoilt } = await opened({ weights: types, spoil: { block: (right: any, packing: string) => (packing === types[1] ? off(right, spoilRow) : right) } });
   await forms_.chooseAttention(spoilt);
   await assert.rejects(forms_.chooseMatrices(spoilt), new RegExp(`wrong: its ${types[1]} text: products`), `${types[1]}'s text off in one row`);
 }

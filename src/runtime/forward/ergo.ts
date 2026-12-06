@@ -29,6 +29,8 @@ export function ergoRouteCpu(
 ): ErgoRouteResult {
   const { router = "sigmoid", bias = null, normTopK = true, scalingFactor = 1 } = opts;
   const n = logits.length;
+  const kCount = Math.min(Math.max(0, topK), n);
+  if (n === 0 || kCount === 0) return { indices: new Int32Array(0), weights: new Float32Array(0) };
   const probs = new Float32Array(n);
   if (router === "sigmoid") {
     for (let e = 0; e < n; e++) probs[e] = sigmoid(logits[e]);
@@ -48,10 +50,10 @@ export function ergoRouteCpu(
   const sel = new Float32Array(n);
   for (let e = 0; e < n; e++) sel[e] = bias ? probs[e] + bias[e] : probs[e];
 
-  const indices = new Int32Array(topK);
-  const weights = new Float32Array(topK);
+  const indices = new Int32Array(kCount);
+  const weights = new Float32Array(kCount);
   let wSum = 0;
-  for (let k = 0; k < topK; k++) {
+  for (let k = 0; k < kCount; k++) {
     let bestE = 0;
     let bestS = -Infinity;
     for (let e = 0; e < n; e++) {
@@ -67,10 +69,10 @@ export function ergoRouteCpu(
   }
   if (normTopK && wSum > 0) {
     const inv = 1 / wSum;
-    for (let k = 0; k < topK; k++) weights[k] *= inv;
+    for (let k = 0; k < kCount; k++) weights[k] *= inv;
   }
   if (scalingFactor !== 1) {
-    for (let k = 0; k < topK; k++) weights[k] *= scalingFactor;
+    for (let k = 0; k < kCount; k++) weights[k] *= scalingFactor;
   }
   return { indices, weights };
 }

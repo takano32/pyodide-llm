@@ -18,11 +18,17 @@ export type MoeGpuState = {
   moeOut: GPUBuffer;
 };
 
+function moeScratchSizes(moe: Moe, dim: number, batch: number) {
+  return {
+    topkBytes: Math.max(16, batch * moe.top_k * 4),
+    hiddenBytes: Math.max(16, batch * moe.top_k * moe.expert_dim * 4),
+    outBytes: Math.max(16, batch * dim * 4),
+  };
+}
+
 /** Scratch buffer bytes required for Sparse MoE GPU execution of up to `batch` tokens. */
 export function moeBufferBytes(moe: Moe, dim: number, batch: number): number {
-  const topkBytes = Math.max(16, batch * moe.top_k * 4);
-  const hiddenBytes = Math.max(16, batch * moe.top_k * moe.expert_dim * 4);
-  const outBytes = Math.max(16, batch * dim * 4);
+  const { topkBytes, hiddenBytes, outBytes } = moeScratchSizes(moe, dim, batch);
   return topkBytes * 2 + hiddenBytes + outBytes;
 }
 
@@ -34,9 +40,7 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
     pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })),
     pipelineOf(m, ENGINE.MOE_EXPERT_DOWN_ACCUM),
   ]);
-  const topkBytes = Math.max(16, batch * moe.top_k * 4);
-  const hiddenBytes = Math.max(16, batch * moe.top_k * moe.expert_dim * 4);
-  const outBytes = Math.max(16, batch * dim * 4);
+  const { topkBytes, hiddenBytes, outBytes } = moeScratchSizes(moe, dim, batch);
   return {
     moe,
     dim,
@@ -69,6 +73,7 @@ export function moePasses(
 ): Pass[] {
   const { moe, dim } = state;
   const { layer, tokens, xBuf, routerBuf, w1Buf, w2Buf, w3Buf, outBuf, addResidual } = opts;
+  if (tokens > state.batch) throw new Error(`moePasses tokens (${tokens}) exceeds allocated batch (${state.batch}).`);
   const rp = uniform(m, moeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, layer * moe.experts * dim, dim, tokens));
   const ep = uniform(m, moeExpertParams(dim, moe.expert_dim, moe.experts, moe.top_k, moe.experts * moe.expert_dim * dim, dim, tokens, layer));
   const dp = uniform(m, moeDownParams(dim, moe.expert_dim, moe.experts, moe.top_k, dim, addResidual, tokens, layer));

@@ -56,6 +56,10 @@ All GGUF K-quant and IQ super-blocks hold **256 weights** with embedded scales (
 - **Representation**: Exact binary weights $w \in \{-s, +s\}$ per block of 128 with one float16 scale (16 B data + 2 B scale = 18 B/block).
 - **Execution**: Native CPU 1-bit kernel produces bit-identical logits to the ternary kernel while halving weight memory. On WebGPU, signs are expanded to ternary codes during buffer upload.
 
+### OCP `MXFP4` (`ggml_type = 39`, ingest decoder)
+- **Representation**: Microscaling 4-bit floating point (`E2M1` nibbles + 1-byte `E8M0` shared exponent per block of 32 weights = 17 B/block interleaved, or split `blocks`/`scales` tensors in safetensors).
+- **Ingest**: Decoded via `src/python/convert/mxfp4.py` (`SOURCES["MXFP4"]`) for Amazon Ergo and MXFP4 GGUF/safetensors checkpoints.
+
 ## Activation Quantization and Outlier Protection
 
 Activations entering each matrix product are quantized per group of 32.

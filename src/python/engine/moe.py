@@ -16,7 +16,7 @@ import numpy as np
 
 def silu(x: np.ndarray) -> np.ndarray:
     x = np.asarray(x, dtype=np.float32)
-    return x / (np.float32(1.0) + np.exp(-x))
+    return x / (np.float32(1.0) + np.exp(np.clip(-x, np.float32(-80.0), np.float32(80.0))))
 
 
 def topk_route(
@@ -118,7 +118,7 @@ class MoELayer:
         if self.shared_expert is not None:
             shared_out = self.shared_expert(x)
             if self.shared_gate_weight is not None:
-                gate = np.float32(1.0) / (np.float32(1.0) + np.exp(-np.dot(self.shared_gate_weight, x)))
+                gate = np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-np.dot(self.shared_gate_weight, x), np.float32(-80.0), np.float32(80.0))))
                 shared_out = gate * shared_out
             out += shared_out
         return out

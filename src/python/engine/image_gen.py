@@ -47,10 +47,7 @@ def conv2d_im2col(
     c_out, w_in, kh, kw = weight.shape
     if c_in != w_in:
         raise ValueError(f"Channel mismatch: input {c_in} vs weight {w_in}")
-    if padding > 0:
-        x_pad = np.pad(x, ((0, 0), (padding, padding), (padding, padding)), mode="constant")
-    else:
-        x_pad = x
+    x_pad = np.pad(x, ((0, 0), (padding, padding), (padding, padding)), mode="constant") if padding > 0 else x
     hp, wp = x_pad.shape[1], x_pad.shape[2]
     out_h = (hp - kh) // stride + 1
     out_w = (wp - kw) // stride + 1

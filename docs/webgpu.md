@@ -5,7 +5,7 @@ Active WebGPU execution pipeline, memory-budget rules, shader dispatch constrain
 ## Supported Scope and Exclusions
 
 ### Supported Workload
-- **Model families**: Llama, Qwen2 (biases), Qwen3 (per-head q/k RMSNorm), GPT-2, and GPT-NeoX (LayerNorm, GELU, biases, learned positions, partial RoPE, parallel residual).
+- **Model families**: Llama, Qwen2 (biases), Qwen3 (per-head q/k RMSNorm), Qwen3.5 (Gated DeltaNet linear attention), Gemma 3/4 (sliding windows, GeGLU, per-layer inputs), Spark-X2.5 (per-head gates, exact GeGLU), LFM2 (short-conv), GPT-2, and GPT-NeoX (LayerNorm, GELU, biases, learned positions, partial RoPE, parallel residual), plus Sparse MoE (`gpu/moe.ts`), Sparse Attention, Gated Residuals, and Ergo Sigmoid MoE WGSL kernels.
 - **Prompt prefill**: Batched blocks of up to **64 tokens**.
 - **Decode**: Batched **4 tokens per submission** with on-GPU sampling (repetition penalty, softmax, pivot top-p, argmax/draw, next-token embedding); only sampled token IDs are read back to CPU.
 - **Weight formats** (per [../schema/packings.json](../schema/packings.json)):
@@ -21,7 +21,7 @@ Active WebGPU execution pipeline, memory-budget rules, shader dispatch constrain
 - Page is not cross-origin isolated (no `SharedArrayBuffer` between workers).
 - Model uses `float32` weights.
 - Format requires DP4A (`gpu.dot = true`) on an adapter/browser without WGSL `dot4I8Packed`.
-- Model uses linear-attention layers (Qwen3.5, Bonsai 2 27B) or rotated-basis weights (Walsh-Hadamard).
+- Model uses Gemma 2 capped attention scores (`SOFTCAP` attention) or linear-attention key heads wider than the GPU delta-rule shader supports.
 - **Decode-only exclusions** (prompts may still run on GPU):
   - Matrix slice offsets do not satisfy the device's `minStorageBufferOffsetAlignment`.
   - Browser does not expose `navigator.deviceMemory` (Safari, Firefox): embeddings and classifier are not uploaded because OOM risk cannot be bounded.
@@ -71,6 +71,7 @@ All shaders live under `src/runtime/shaders/` and are assembled by `src/runtime/
 | Attention | `flash_attn_tile` (prefill), `flash_attn_vec_split` + `flash_attn_vec_reduce` (decode, subgroup + 32-lane fallback) |
 | Norms, bias, activations | `rms_norm_mul` (RMSNorm & Qwen3 per-head norm), fused LayerNorm (`row_norm`), `binary` ADD, `unary` GELU, `TOKEN_ROPE` |
 | Weight unpacking | `unpack_pq2_0` signed DP4A (ternary/binary), 6-bit→int8 upload unpacker, native K-quant/IQ super-block DP4A decoders |
+| Hybrid / MoE / Next-gen | `DELTA_NET` / `DELTA_CONV` (Qwen3.5), `SHORT_CONV` (LFM2), `ROTATE_QUANTIZE` / `UNROTATE` (rotated ternary), `MOE_ROUTER_TOPK` / `moeExpertGateUpShader` / `MOE_EXPERT_DOWN_ACCUM` (Sparse MoE), `SPARSE_ATTN`, `GATED_RESIDUAL`, `ERGO_*` |
 | GPU sampling | Repetition penalty, two-stage softmax, pivot top-p without sort (MLC LLM), `argmax`/`cumsum`/`get_rows` (llama.cpp) |
 
 ## Verification and Benchmarking

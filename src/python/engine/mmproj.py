@@ -296,7 +296,7 @@ def _generate_with_vision_embeddings(
     prompt_tokens = pos
     prompt_seconds = max(t_prompt - t0, 1e-9)
 
-    valid_fields = {f for f in Sampling.__dataclass_fields__}
+    valid_fields = set(Sampling.__dataclass_fields__)
     sampling = Sampling(**{k: v for k, v in sampling_kwargs.items() if k in valid_fields and v is not None})
     rng = np.random.default_rng(seed)
     breakers = (

@@ -37,6 +37,8 @@ def select_sparse_blocks(
 ) -> np.ndarray:
     """Score blocks with MQA indexer queries `q_index` (index_heads, index_dim) against shared block keys
     `k_blocks` (num_blocks, index_dim), returning sorted int64 block indices (always keeping the latest block)."""
+    if top_blocks < 1:
+        raise ValueError("top_blocks must be >= 1")
     num_blocks = k_blocks.shape[0]
     if num_blocks <= top_blocks:
         return np.arange(num_blocks, dtype=np.int64)
@@ -92,6 +94,8 @@ def sparse_attention(
         end = min(start + block_size, limit)
         if start < end:
             tok_indices.extend(range(start, end))
+    if not tok_indices:
+        return np.zeros(n_heads * head_size, dtype=np.float32)
     idx = np.asarray(tok_indices, dtype=np.int64)
 
     k_sel = keys[:, idx, :]  # (n_kv_heads, M, head_size)

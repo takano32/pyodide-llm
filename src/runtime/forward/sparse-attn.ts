@@ -34,6 +34,7 @@ export function selectSparseBlocksCpu(
   indexDim: number,
   topBlocks: number,
 ): Int32Array {
+  if (topBlocks < 1) throw new Error("topBlocks must be >= 1");
   if (numBlocks <= topBlocks) {
     const all = new Int32Array(numBlocks);
     for (let b = 0; b < numBlocks; b++) all[b] = b;
@@ -101,8 +102,9 @@ export function sparseAttentionCpu(opts: {
     for (let t = start; t < end; t++) tokIndices.push(t);
   }
   const m = tokIndices.length;
-  const att = new Float32Array(m);
   const out = new Float32Array(nHeads * headSize);
+  if (m === 0) return out;
+  const att = new Float32Array(m);
 
   for (let h = 0; h < nHeads; h++) {
     const kvh = (h / kvMul) | 0;

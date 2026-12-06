@@ -9,6 +9,7 @@ export const DEFAULT_PLE_PRIME = 1_000_003;
 
 /** Deterministic polynomial rolling hash over the last `n` tokens, matching Python `ngram_bucket`. */
 export function ngramBucket(tokens: readonly number[], n: number, buckets: number, prime = DEFAULT_PLE_PRIME): number {
+  if (n < 1 || buckets < 1) throw new Error(`Invalid n-gram parameters: n=${n}, buckets=${buckets}`);
   const bBig = BigInt(buckets);
   const pBig = BigInt(prime);
   const pad = Math.max(0, n - tokens.length);

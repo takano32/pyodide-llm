@@ -71,7 +71,7 @@ class SpeculativeDecoder:
         if max_new_tokens <= 0:
             return []
 
-        stops = set(int(t) for t in stop_tokens)
+        stops = {int(t) for t in stop_tokens}
         gen = rng if rng is not None else np.random.default_rng(0)
 
         # Prefill both models on prompt[:-1]; keep last prompt token as current input.

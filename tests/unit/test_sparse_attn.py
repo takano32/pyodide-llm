@@ -64,3 +64,18 @@ def test_sparse_attention_ignores_unselected_blocks():
             values2[:, b * 4 : (b + 1) * 4, :] = -999.0
     out2 = sparse_attention(q, keys2, values2, selected, pos, block_size=4)
     assert np.allclose(out1, out2, atol=1e-6)
+
+
+def test_sparse_attn_edge_cases():
+    """Guard invalid top_blocks and empty causal block selection cleanly."""
+    import pytest
+    k_blocks = np.zeros((4, 8), dtype=np.float32)
+    q_idx = np.zeros((2, 8), dtype=np.float32)
+    with pytest.raises(ValueError):
+        select_sparse_blocks(q_idx, k_blocks, top_blocks=0)
+    q = np.ones((2, 8), dtype=np.float32)
+    keys = np.ones((2, 16, 8), dtype=np.float32)
+    values = np.ones((2, 16, 8), dtype=np.float32)
+    out = sparse_attention(q, keys, values, np.array([], dtype=np.int64), pos=5, block_size=4)
+    assert out.shape == (16,)
+    assert np.all(out == 0.0)
