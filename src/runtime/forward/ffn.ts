@@ -59,7 +59,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
   if (!Object.hasOwn(GATES, plan.activation)) throw new Error(`This engine has no MoE FFN whose activation is ${JSON.stringify(plan.activation)}.`);
   const gate = k[GATES[plan.activation]];
   const { dim } = plan, { x, xb, xb2, hb, hb2, moeLogits, moeOut } = at, D = dim * 4;
-  const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK } = moe;
+  const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK, router: routerKind = "softmax", routed_scaling_factor: scalingFactor = 1 } = moe;
   const router = floats("moe_router"), post = floats("rms_ffn_post_weight");
   const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
   if (!router || !w1 || !w2 || !w3) throw new Error("moeFfn requires moe_router, moe_w1, moe_w2, and moe_w3.");
@@ -89,19 +89,26 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
       k.mul_mat_vec_f32(logitsT, xbT, routerAt, dim, 0, experts);
 
       const logitsOff = logitsT / 4;
-      let maxLogit = F[logitsOff];
-      for (let e = 1; e < experts; e++) {
-        const v = F[logitsOff + e];
-        if (v > maxLogit) maxLogit = v;
+      if (routerKind === "sigmoid") {
+        for (let e = 0; e < experts; e++) {
+          const c = Math.max(-60, Math.min(60, F[logitsOff + e]));
+          probs[e] = 1 / (1 + Math.exp(-c));
+        }
+      } else {
+        let maxLogit = F[logitsOff];
+        for (let e = 1; e < experts; e++) {
+          const v = F[logitsOff + e];
+          if (v > maxLogit) maxLogit = v;
+        }
+        let sum = 0;
+        for (let e = 0; e < experts; e++) {
+          const p = Math.exp(F[logitsOff + e] - maxLogit);
+          probs[e] = p;
+          sum += p;
+        }
+        const invSum = sum > 0 ? 1 / sum : 0;
+        for (let e = 0; e < experts; e++) probs[e] *= invSum;
       }
-      let sum = 0;
-      for (let e = 0; e < experts; e++) {
-        const p = Math.exp(F[logitsOff + e] - maxLogit);
-        probs[e] = p;
-        sum += p;
-      }
-      const invSum = sum > 0 ? 1 / sum : 0;
-      for (let e = 0; e < experts; e++) probs[e] *= invSum;
 
       // Deterministic Top-K selection (tie-break by lower expert index, matching np.argsort(-probs, kind="stable"))
       for (let i = 0; i < topK; i++) {
@@ -125,6 +132,9 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
         if (denom > 0) {
           for (let i = 0; i < topK; i++) pickedW[i] /= denom;
         }
+      }
+      if (scalingFactor !== 1) {
+        for (let i = 0; i < topK; i++) pickedW[i] *= scalingFactor;
       }
 
       const outOff = outT / 4;

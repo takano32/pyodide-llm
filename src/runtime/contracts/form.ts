@@ -23,7 +23,10 @@ export type Convolution = { layers: string; taps: number };
 export type Rotated = { block: number; signs: Record<string, unknown> };
 
 // T836.1: Sparse MoE parameters (layout.py's MOE): routed experts, top_k active, optional shared expert
-export type Moe = { experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean };
+export type Moe = {
+  experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean;
+  router?: "softmax" | "sigmoid"; routed_scaling_factor?: number; expert_norm?: boolean; dense_layers?: number[];
+};
 
 // T837.1.1: Qwen Sparse Attention block Indexer parameters (layout.py's SPARSE_ATTN)
 export type SparseAttn = { index_heads: number; index_dim: number; block_size: number; top_blocks: number };

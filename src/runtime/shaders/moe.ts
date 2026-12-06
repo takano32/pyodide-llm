@@ -3,6 +3,7 @@
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 export const MOE_ROUTER_TOPK = WGSL_MODULES.moe;
+export const ERGO_MOE_ROUTER_TOPK = WGSL_MODULES.ergo_moe;
 
 /** WGSL shader: active expert SwiGLU/GeGLU gate & up projections for selected Top-K experts. */
 export function moeExpertGateUpShader(activation: "silu" | "gelu" | "gelu_erf" | "relu2" = "silu"): string {
@@ -104,6 +105,16 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 
 export function moeRouterParams(dim: number, experts: number, topK: number, normTopK: boolean, layerOffset: number, xStride: number, tokens: number) {
   return new Uint32Array([dim, experts, topK, normTopK ? 1 : 0, layerOffset, xStride, tokens, 0]);
+}
+
+export function ergoMoeRouterParams(dim: number, experts: number, topK: number, normTopK: boolean, layerOffset: number, xStride: number, tokens: number, hasBias: boolean, scalingFactor: number) {
+  const out = new ArrayBuffer(48);
+  const u32 = new Uint32Array(out);
+  const f32 = new Float32Array(out);
+  u32[0] = dim; u32[1] = experts; u32[2] = topK; u32[3] = normTopK ? 1 : 0;
+  u32[4] = layerOffset; u32[5] = xStride; u32[6] = tokens; u32[7] = hasBias ? 1 : 0;
+  f32[8] = scalingFactor;
+  return new Uint8Array(out);
 }
 
 export function moeExpertParams(dim: number, expertDim: number, experts: number, topK: number, layerStride: number, xStride: number, tokens: number, layer: number) {

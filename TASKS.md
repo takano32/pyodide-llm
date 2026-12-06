@@ -8,11 +8,11 @@
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
 - [ ] T845 [中][エンジン][アーキテクチャ] Amazon Ergo アーキテクチャ先行対応（Sigmoid MoE・層別 Dense 混在・Per-Dim 残差ゲート・MXFP4・コンバータ） — 未着手
-  - [ ] T845.1 [中][エンジン] Ergo 向け MoE 拡張（Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート RMSNorm・第 1 層 Dense 混在） — 未着手
-    - [ ] T845.1.1 [中][エンジン] `Moe` 契約・レイアウト拡張（`router`・`router_bias`・`routed_scaling_factor`・`expert_norm`・`dense_layers`） — 未着手
-    - [ ] T845.1.2 [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 未着手
-    - [ ] T845.1.3 [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 未着手
-    - [ ] T845.1.4 [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 未着手
+  - [ ] T845.1 [中][エンジン] Ergo 向け MoE 拡張（Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート RMSNorm・第 1 層 Dense 混在） — 完了
+    - [ ] T845.1.1 [中][エンジン] `Moe` 契約・レイアウト拡張（`router`・`router_bias`・`routed_scaling_factor`・`expert_norm`・`dense_layers`） — 完了
+    - [ ] T845.1.2 [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 完了
+    - [ ] T845.1.3 [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 完了
+    - [ ] T845.1.4 [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 完了
   - [ ] T845.2 [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 未着手
     - [ ] T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 未着手
     - [ ] T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 未着手
@@ -35,23 +35,23 @@
 ### T845 [中][エンジン][アーキテクチャ] Amazon Ergo アーキテクチャ先行対応（Sigmoid MoE・層別 Dense 混在・Per-Dim 残差ゲート・MXFP4・コンバータ） — 状態: **未着手**
 - 背景: Amazon FMR のオープンウェイトモデル `Amazon-FMR/Ergo`（1.1T / アクティブ 55B）本体はブラウザ実行不可だが、同アーキテクチャの小型派生モデル公開時に即対応できるよう、固有要素を先行実装して小規模擬似モデルで検証する。
 
-#### T845.1 [中][エンジン] Ergo 向け MoE 拡張（Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート RMSNorm・第 1 層 Dense 混在） — 状態: **未着手**
+#### T845.1 [中][エンジン] Ergo 向け MoE 拡張（Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート RMSNorm・第 1 層 Dense 混在） — 状態: **完了（2026-12-06）**
 
-##### T845.1.1 [中][エンジン] `Moe` 契約・レイアウト拡張（`router`・`router_bias`・`routed_scaling_factor`・`expert_norm`・`dense_layers`） — 状態: **未着手**
+##### T845.1.1 [中][エンジン] `Moe` 契約・レイアウト拡張（`router`・`router_bias`・`routed_scaling_factor`・`expert_norm`・`dense_layers`） — 状態: **完了（2026-12-06）**
 - 中身: `contracts/form.ts`・`contracts/plan.ts`・`layout.py`・`layouts.py`・`plan.py` に Sigmoid ルーティング・選択専用バイアス・`routed_scaling_factor`・エキスパート後置 RMSNorm・`dense_layers` を追加し、`python_facts.py` を同期する。
 - 検証: `npm run types`・`npm run contracts`。
 
-##### T845.1.2 [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 状態: **未着手**
+##### T845.1.2 [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 状態: **完了（2026-12-06）**
 - 依存: T845.1.1 完了後。
 - 中身: Sigmoid ルーティング（選択時のみバイアス加算）・`routed_scaling_factor`・エキスパート出力後の個別 RMSNorm・層別 Dense MLP 切替の NumPy 参照実装と単体テストを追加する。
 - 検証: `pytest -q tests/unit/`・`ruff`・`pyright`。
 
-##### T845.1.3 [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 状態: **未着手**
+##### T845.1.3 [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 状態: **完了（2026-12-06）**
 - 依存: T845.1.2 完了後。
 - 中身: CPU MoE パスへ Sigmoid ルーティング・選択バイアス・`routed_scaling_factor`・エキスパート後置 RMSNorm・層別 Dense MLP 切替を組み込み、NumPy と突合検証する。
 - 検証: `tests/runtime/moe-forward-check.ts`・`npm run types`・`npm run contracts`。
 
-##### T845.1.4 [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 状態: **未着手**
+##### T845.1.4 [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 状態: **完了（2026-12-06）**
 - 依存: T845.1.3 完了後。
 - 中身: WGSL ルーターシェーダと GPU ディスパッチを Sigmoid ルーティング＋選択バイアス＋`routed_scaling_factor`＋エキスパート後置 RMSNorm に対応させ検証する。
 - 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/moe-shader-check.ts`・`npm run contracts`。

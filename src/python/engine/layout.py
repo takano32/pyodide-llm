@@ -122,8 +122,23 @@ def moe_form(moe):
         raise ValueError(f"Invalid MoE form parameters: {moe!r}.")
     if (shared > 0) != (shared_dim > 0):
         raise ValueError(f"MoE shared ({shared}) and shared_dim ({shared_dim}) must both be zero or both positive.")
-    return {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
-            "shared_dim": shared_dim, "norm_topk": norm_topk}
+    out = {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
+           "shared_dim": shared_dim, "norm_topk": norm_topk}
+    if "router" in moe and moe["router"] is not None:
+        router = str(moe["router"])
+        if router not in ("softmax", "sigmoid"):
+            raise ValueError(f"Invalid MoE router: {router!r}.")
+        out["router"] = router
+    if "routed_scaling_factor" in moe and moe["routed_scaling_factor"] is not None:
+        scale = float(moe["routed_scaling_factor"])
+        if scale <= 0.0:
+            raise ValueError(f"Invalid MoE routed_scaling_factor: {scale!r}.")
+        out["routed_scaling_factor"] = scale
+    if "expert_norm" in moe and moe["expert_norm"] is not None:
+        out["expert_norm"] = bool(moe["expert_norm"])
+    if "dense_layers" in moe and moe["dense_layers"] is not None:
+        out["dense_layers"] = [int(i) for i in moe["dense_layers"]]
+    return out
 
 
 # T837.1.1: Qwen Sparse Attention block Indexer parameters
