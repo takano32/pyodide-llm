@@ -22,6 +22,9 @@ export type Convolution = { layers: string; taps: number };
 // (bits; the plan carries them as bytes under derived, and of this only the block)
 export type Rotated = { block: number; signs: Record<string, unknown> };
 
+// T836.1: Sparse MoE parameters (layout.py's MOE): routed experts, top_k active, optional shared expert
+export type Moe = { experts: number; top_k: number; shared: number; expert_dim: number; shared_dim: number; norm_topk: boolean };
+
 // the architecture's name, a key of layout.py's LAYOUTS
 export type Arch = "llama" | "gpt2" | "neox" | "qwen35" | "lfm2" | "lfm3" | "gemma3" | "gemma4" | "spark" | "plamo3" | "gemma2" | "bitnet" | "phi3" | "stablelm";
 
@@ -55,4 +58,6 @@ export type Form = {
   kv_shared: { layers: number[]; from: number[] } | null;
   // T329: the width of every layer's input of a table of its own (a Gemma 4's per-layer embedding); 0 where none
   per_layer: number;
+  // T836.1: Sparse MoE form parameters; null for dense FFN models
+  moe: Moe | null;
 };

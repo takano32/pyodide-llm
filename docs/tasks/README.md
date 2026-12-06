@@ -3189,6 +3189,8 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T809.3](T809.md) `README.md`・`docs/README.md`・`docs/architecture.md`・`kernels/README.md` の蒸留
   - [x] [T809.4](T809.md) `docs/performance.md`・`docs/quantization.md`・`docs/webgpu.md` の蒸留
   - [x] [T809.5](T809.md) `docs/tasks/wont-do.md` の蒸留
+- [x] [T811](T811.md) [高][UI] `src/styles/picker.css` のダークモード変数整合とモバイル幅調整 — 2026-12-06
+  - [x] [T811.2](T811.md) [高][UI] `ModelPicker.tsx` のフォーカス復帰・OS 別ショートカット表示・`select.disabled` Signals 同期 — 2026-12-06
 - [x] [T813](T813.md) [中][基盤] 未接続 Signals・未使用エクスポートの整理 — 2026-12-03
 - [x] [T814](T814.md) [CI][テスト] CI テスト・静的検査の回帰解消と GitHub Pages デプロイ復旧 — 2026-12-03
   - [x] [T814.1](T814.md) 旧インポートパス・`sys.path` 順序・静的検査違反の修正

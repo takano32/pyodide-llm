@@ -51,3 +51,18 @@ export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn
     }
   };
 }
+
+/** T836.1: Sparse MoE FFN contract placeholder (CPU execution implemented in T836.3). */
+export function moeFfn({ plan, floats, matrix }: Core): Ffn {
+  const moe = plan.moe;
+  if (!moe) throw new Error("moeFfn requires plan.moe.");
+  const router = floats("moe_router");
+  const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
+  const sharedW1 = moe.shared > 0 ? matrix("moe_shared_w1") : null;
+  const sharedW2 = moe.shared > 0 ? matrix("moe_shared_w2") : null;
+  const sharedW3 = moe.shared > 0 ? matrix("moe_shared_w3") : null;
+  void [router, w1, w2, w3, sharedW1, sharedW2, sharedW3];
+  return () => {
+    throw new Error("Sparse MoE CPU forward is not implemented yet (T836.3).");
+  };
+}

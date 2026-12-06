@@ -40,6 +40,7 @@ export async function runMore() {
     { name: "llama", header: [256, 768, 4, 8, 8, -2048, 320], form: {}, more: { outliers: true, unturned: [1, 3] } },
     { name: "qwen2 and qwen3", header: [256, 768, 4, 4, 2, 2048, 320], form: { bias: true, qk_norm: true, head_dim: 128 }, more: {} },
     { name: "llama, rotated", header: [256, 768, 4, 8, 8, 2048, 320], form: { rotated: true }, more: {} },
+    { name: "llama, moe", header: [256, 768, 4, 8, 8, -2048, 320], form: { moe: { experts: 4, top_k: 2, shared: 1, expert_dim: 128, shared_dim: 128, norm_topk: true } }, more: {} },
     { name: "gpt2", header: [256, 1024, 3, 8, 8, 2048, 320], form: { arch: "gpt2" }, more: {} },
     { name: "neox", header: [256, 1024, 3, 8, 8, -2048, 320], form: { arch: "neox" }, more: { rotary: 8, parallel_residual: true } },
     { name: "qwen35", header: [256, 768, 8, 4, 2, 2048, 320], form: { arch: "qwen35", head_dim: 128, linear: LINEAR, rotated: true }, more: { rotary: 32 } },
@@ -80,7 +81,7 @@ export async function runMore() {
   ];
   // (the facts of these families a second time, below: [RoPE turns its layers, LayerNorms, a gated FFN]; a family that
   // is added without a line here is held to Python's plan alone)
-  const SECOND: Record<string, boolean[]> = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], gpt2: [false, true, false],
+  const SECOND: Record<string, boolean[]> = { llama: [true, false, true], "qwen2 and qwen3": [true, false, true], "llama, rotated": [true, false, true], "llama, moe": [true, false, true], gpt2: [false, true, false],
     neox: [true, true, false], qwen35: [true, false, true], lfm2: [true, false, true], gemma3: [true, false, true], gemma4: [true, false, true],
     spark: [true, false, true], plamo3: [true, false, true], gemma2: [true, false, true], bitnet: [true, false, true], phi3: [true, false, true], stablelm: [true, true, true], lfm3: [true, false, true], "gemma4 unified": [true, false, true], "qwen35, of llama.cpp's blocks": [true, false, true] };
   const cases: any[] = families.flatMap((family) => ["float32", "float16", "int8", "int6", "ternary", "binary"].map((dtype) => ({ ...family, dtype })));

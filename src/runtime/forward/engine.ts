@@ -11,7 +11,7 @@ import { growMemory, PAGE, align, frameArrays, frameBytes } from "./memory.ts";
 import { LAYER_KINDS } from "./kinds.ts";
 import { kindsHad, sizesOfPlan } from "./sizes.ts";
 import { keyValueCache } from "./cache.ts";
-import { gatedFfn, plainFfn } from "./ffn.ts";
+import { gatedFfn, moeFfn, plainFfn } from "./ffn.ts";
 import { perLayer } from "./perlayer.ts";
 import { controlArea } from "./control.ts";
 import { softwareThreads, shortWords } from "./threads.ts";
@@ -140,7 +140,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const framed = had.map(({ kind }) => kinds[kind].frame(sizes));
   // (xs: the most a group of 32 activations takes there by any packing of the model's)
   // (T331: as wide as the widest FFN, sizes.hidden)
-  const inFrame = frameArrays(dim, sizes.hidden, kvDim, qDim, framed, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined), S = frameBytes(inFrame);
+  const inFrame = frameArrays(dim, sizes.hidden, kvDim, qDim, framed, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined, plan.moe ?? null), S = frameBytes(inFrame);
   const named = [...inFrame, ...framed.flatMap(({ apart = [] }) => apart)].map(([name]) => name);
   const twice = named.find((name, i) => named.indexOf(name) !== i);
   if (twice) throw new Error(`Two kinds of this model's layers keep an array called ${JSON.stringify(twice)} for a token.`);
@@ -211,7 +211,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const gpuStates = Object.values(parts).flatMap((part) => (part.staging ? [part.staging] : []));
   const stateBytes = gpuStates.reduce((sum, { bytes }) => sum + bytes, 0);
   const attending = had.filter(({ kind }) => kinds[kind].cached).reduce((sum, { count }) => sum + count, 0);
-  const ffn = (plan.gated_ffn ? gatedFfn : plainFfn)(core);
+  const ffn = (plan.moe ? moeFfn : plan.gated_ffn ? gatedFfn : plainFfn)(core);
   // T329.2: every layer's input of a table of its own (null: the model has none), its rows read by rows, or copied from
   // the checkpoint here
   const perLayered = perLayer(core, rows ?? ((offset, bytes, to) => { U.copyWithin(to, base + offset, base + offset + bytes); }));
@@ -246,7 +246,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     windows: facts.map(({ window }) => window), locals: facts.flatMap(({ local }, l) => (local ? [l] : [])),
     // (T283: a BitNet's norms in front of wo and w2, which the GPU's layers have not; T334.1: what a Gemma 4 has besides
     // is said below, one fact each)
-    extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight")),
+    extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight") || plan.moe),
     // T334.1: every layer's heads and its places in its stacks, and the values of a head RoPE turns in it (T255: none
     // where it turns none; GPT-NeoX's first rotary, T154; a Gemma 4's local layers all of theirs, the others a part)
     layerShapes: facts.map(({ head, kv_heads, wide, stack, kept, reads, double, rope, rotary }) => ({ head, kvHeads: kv_heads ?? kvHeads, wide, stack, kept, reads, double,

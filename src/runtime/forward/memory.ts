@@ -42,6 +42,7 @@ export type Footprint = {
   kv_shared?: Form["kv_shared"];
   // T329.2: the width of every layer's input of a table of its own (0: none)
   per_layer?: Form["per_layer"];
+  moe?: Form["moe"];
   // T454: the options' RoPE scaling, of which the engine makes a float32 file's tables too where they say one
   rope_scaling?: Record<string, unknown> | null;
 } & Stateful;
@@ -90,13 +91,14 @@ export function memory64() {
 // header and the form
 export type Framed = [string, number];
 export type KindFrame = { arrays: Framed[]; widest?: number };
-const frameArrays = (dim: number, hidden: number, kvDim: number, qDim = dim, kinds: KindFrame[] = [], rotated: Rotated | number | null = null, scaleBytes = 4): Framed[] => {
+const frameArrays = (dim: number, hidden: number, kvDim: number, qDim = dim, kinds: KindFrame[] = [], rotated: Rotated | number | null = null, scaleBytes = 4, moe: Form["moe"] = null): Framed[] => {
   const read = Math.max(0, ...kinds.map(({ widest = 0 }) => widest));
   const D = dim * 4, HD = hidden * 4, KF = kvDim * 4, QD = Math.max(dim, qDim, read) * 4, XQ = Math.max(dim, hidden, qDim, read);
   return [["x", D], ["xb", QD], ["xb2", D], ["q", qDim * 4], ["kNow", KF], ["vNow", KF], ["before", D], ["hb", HD],
     ["hb2", HD], ["xq", XQ], ["xs", Math.ceil(XQ / 32) * scaleBytes],
     ...kinds.flatMap(({ arrays }) => arrays),
-    ...(rotated ? [["xr", XQ * 4]] satisfies Framed[] : [])];
+    ...(rotated ? [["xr", XQ * 4]] satisfies Framed[] : []),
+    ...(moe ? [["moeLogits", moe.experts * 4], ["moeOut", D]] satisfies Framed[] : [])];
 };
 const frameBytes = (arrays: Framed[]) => arrays.reduce((size, [, bytes]) => size + align(bytes), 0);
 
@@ -110,7 +112,7 @@ export function frameOf(header: Header, options: Footprint = {}, kinds: Kinds = 
   const packing = packingOf(dtype), own = Object.values(options.kinds ?? {}).flat().map((kind) => packingOf(kind)).filter((one) => one !== null);
   const packings = packing ? [packing, ...own] : own;
   const frames = kindsHad(sizes, kinds).map(({ kind }) => kinds[kind].frame(sizes));
-  return frameArrays(header[0], sizes.hidden, kvDim, qDim, frames, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined);
+  return frameArrays(header[0], sizes.hidden, kvDim, qDim, frames, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined, options.moe ?? null);
 }
 /** T115: the most bytes the forward pass puts after a checkpoint of size bytes: at the end of its whole context,
  * the KV cache grown to it in place (T130). An upper bound, a little above what createForward allocates
@@ -155,7 +157,8 @@ export function footprint(header: Header, size: number, options: Footprint = {},
   // groups of 128): the model's own widths and the widest a kind's matrices read
   // (T329.2: and the width of every layer's input, which a layer's projection of it reads)
   const perLayer = options.per_layer || 0;
-  const onInt8 = int8 && [dim, qDim, kvDim, hidden, ...frames.map(({ widest = 0 }) => widest), ...(perLayer ? [perLayer] : [])].every((width) => width % 32 === 0);
+  const moeWidths = options.moe ? [options.moe.expert_dim, ...(options.moe.shared_dim ? [options.moe.shared_dim] : [])] : [];
+  const onInt8 = int8 && [dim, qDim, kvDim, hidden, ...frames.map(({ widest = 0 }) => widest), ...(perLayer ? [perLayer] : []), ...moeWidths].every((width) => width % 32 === 0);
   let bytes = 0;
   // what the file holds in another form, for its matrices (not the tables that are no matrix multiplied: an
   // embedding apart from the classifier, a table of positions): the corrections of relaxed SIMD where the packing's

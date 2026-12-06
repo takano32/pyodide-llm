@@ -31,6 +31,7 @@ from engine.layout import (
     kinds_form,
     kinds_of,
     linear_widths,
+    moe_form,
     shared_form,
     slots_of,
     wide_form,
@@ -81,6 +82,7 @@ class Dims:
         if self.n_heads % self.wide_kv_heads:
             raise ValueError(f"{self.wide_kv_heads} wide key-value heads do not divide {self.n_heads} heads.")
         # T329: the width of every layer's input of its own table (0: none)
+        self.moe = moe_form(form["moe"])
         self.per_layer = int(form["per_layer"] or 0)
         if self.per_layer < 0 or (self.per_layer and not self.layout.wide):
             raise ValueError(f"The architecture {self.arch!r} has no embedding of every layer of {self.per_layer}.")
@@ -160,7 +162,23 @@ def head_norms(d):
 
 
 def gated_ffn(d):
-    """The norm before the FFN and its three matrices (gate, down, up)."""
+    """The norm before the FFN and its three matrices (gate, down, up), or Sparse MoE router + experts (T836.1)."""
+    if d.moe is not None:
+        m = d.moe
+        rows = [
+            d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim),
+            d.stack("moe_router", VECTOR, EVERY, m["experts"], d.dim),
+            d.stack("moe_w1", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
+            d.stack("moe_w2", MATRIX, EVERY, m["experts"], d.dim, m["expert_dim"]),
+            d.stack("moe_w3", MATRIX, EVERY, m["experts"], m["expert_dim"], d.dim),
+        ]
+        if m["shared"] > 0:
+            rows.extend([
+                d.stack("moe_shared_w1", MATRIX, EVERY, m["shared_dim"], d.dim),
+                d.stack("moe_shared_w2", MATRIX, EVERY, d.dim, m["shared_dim"]),
+                d.stack("moe_shared_w3", MATRIX, EVERY, m["shared_dim"], d.dim),
+            ])
+        return rows
     return [d.stack("rms_ffn_weight", VECTOR, EVERY, d.dim), d.stack("w1", MATRIX, EVERY, d.hidden_dim, d.dim),
             d.stack("w2", MATRIX, EVERY, d.dim, d.hidden_dim), d.stack("w3", MATRIX, EVERY, d.hidden_dim, d.dim)]
 

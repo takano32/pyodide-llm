@@ -144,6 +144,8 @@ def plan_widths(dims):
     # (T331: of the widest heads, where a model's layers differ in theirs)
     # (T331: of the widest heads and the widest FFN, where a model's layers differ in theirs)
     head, hidden = max(dims.head_size, dims.wide_head), 2 * dims.hidden_dim if dims.double else dims.hidden_dim
+    if dims.moe is not None:
+        hidden = max(hidden, dims.moe["expert_dim"], dims.moe["shared_dim"])
     kv = max(dims.n_kv_heads * dims.head_size, dims.wide_kv_heads * dims.wide_head) if dims.wide else dims.n_kv_heads * dims.head_size
     return {"q": dims.n_heads * head, "kv": kv, "linear": linear,
             "rotated": rotated_widths(dims.dim, dims.n_heads * head, hidden, dims.linear)}
@@ -232,4 +234,5 @@ def forward_plan(dims, dtype, read, settings=None, **said):
             "value_norm": bool(dims.layout.value_norm), "softcap": float(settings.softcap or 0.0),
             # T612: the attention's scores are capped too (score_softcap * tanh(scores / score_softcap), after the root
             # of a head's size; 0: as they are)
-            "score_softcap": float(settings.score_softcap or 0.0)}
+            "score_softcap": float(settings.score_softcap or 0.0),
+            "moe": dims.moe}

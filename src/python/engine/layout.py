@@ -63,7 +63,7 @@ from engine.proxy import plain
 # hidden_size_per_layer_input, 256); 0: none.
 FORM = {"bias": False, "arch": "llama", "qk_norm": False, "head_dim": 0, "linear": None, "rotated": None,
         "convolution": None, "kinds": None, "tiled": None, "wide": None, "double": None, "kv_shared": None,
-        "per_layer": 0}
+        "per_layer": 0, "moe": None}
 
 
 def form_of(options=None):
@@ -99,6 +99,31 @@ def linear_widths(linear):
     """(the values the convolution runs over: q, k and v; those of q or of k; those of v) of a linear-attention layer."""
     keys, values = linear["key_heads"] * linear["key_dim"], linear["value_heads"] * linear["value_dim"]
     return 2 * keys + values, keys, values
+
+
+
+
+# T836.1: Sparse MoE parameters: experts (routed), top_k active, shared experts count, expert_dim, shared_dim, norm_topk
+MOE = ("experts", "top_k", "shared", "expert_dim", "shared_dim", "norm_topk")
+
+
+def moe_form(moe):
+    """T836.1: Sparse MoE form parameters as a validated dict, or None for dense FFN models."""
+    if moe is None:
+        return None
+    moe = plain(moe)
+    experts = int(moe["experts"])
+    top_k = int(moe["top_k"])
+    shared = int(moe.get("shared", 0))
+    expert_dim = int(moe["expert_dim"])
+    shared_dim = int(moe.get("shared_dim", 0))
+    norm_topk = bool(moe.get("norm_topk", True))
+    if experts < 2 or top_k < 1 or top_k > experts or shared < 0 or expert_dim < 1 or shared_dim < 0:
+        raise ValueError(f"Invalid MoE form parameters: {moe!r}.")
+    if (shared > 0) != (shared_dim > 0):
+        raise ValueError(f"MoE shared ({shared}) and shared_dim ({shared_dim}) must both be zero or both positive.")
+    return {"experts": experts, "top_k": top_k, "shared": shared, "expert_dim": expert_dim,
+            "shared_dim": shared_dim, "norm_topk": norm_topk}
 
 
 # (what a convolution layer computes: the comment on LFM2 in engine/layers.py)

@@ -7,7 +7,7 @@
 // written here to Python's too (a key added or dropped on one side alone fails the light suite).
 //
 // A key that is added: plan.py's dict, this file, and whatever reads it in forward/ (AGENTS.md, 物を足す手順, "worker の知らせ・計画の鍵・GPU の計画の鍵を足す").
-import type { Arch, Convolution, Linear } from "./form.ts";
+import type { Arch, Convolution, Linear, Moe } from "./form.ts";
 
 // Where a tensor of the checkpoint is (engine/checkpoint.py's Tensor.plan()), counted from the start of the file:
 // kind: how its values are stored (int8, int6 and ternary: values, then a scale a group at scales, a float32 but ternary's,
@@ -49,7 +49,9 @@ export type TensorName =
   // T342: a Spark-X2.5's gate of each head of the attention's output (a value a head)
   | "head_gate"
   // T283: a BitNet b1.58's norms of what wo and w2 read
-  | "rms_att_sub_weight" | "rms_ffn_sub_weight";
+  | "rms_att_sub_weight" | "rms_ffn_sub_weight"
+  // T836.1: Sparse MoE router, routed expert FFN stacks, and optional shared expert FFN stacks
+  | "moe_router" | "moe_w1" | "moe_w2" | "moe_w3" | "moe_shared_w1" | "moe_shared_w2" | "moe_shared_w3";
 
 // the activation of an FFN (engine/layout.py's SILU, GELU and, T342, GELU_ERF: the exact GELU, by erf; T283, RELU2: the
 // square of a ReLU)
@@ -140,4 +142,6 @@ export type Plan = {
   softcap: number;
   // T612: and so are the attention's scores, after the root of a head's size (a Gemma 2's; 0: as they are)
   score_softcap: number;
+  // T836.1: Sparse MoE form parameters (null for dense FFN models)
+  moe: Moe | null;
 };
