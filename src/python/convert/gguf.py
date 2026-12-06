@@ -11,6 +11,7 @@ from engine.layers import rope_frequencies, sign_bits
 from convert.config import head_size, normalize, yarn
 from convert.families import GGUF, family_of, named
 from convert.families.family import f32
+from convert.families.qwen4 import is_mtp_tensor
 from convert.readers import GGUF_TENSORS, SOURCES
 from convert.sources import ROTATED
 
@@ -129,7 +130,7 @@ def gguf_own(name, names):
     return name if name in names else ".".join(name.split(".")[2:])
 
 
-def gguf_model(metadata, tensors, base, rope_freqs=False, table=None):
+def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mtp=False):
     """The safetensors-like header (Hugging Face's names, offsets from base) and the config.json of a GGUF.
     rope_freqs: keep llama.cpp's table of Llama 3's RoPE scaling in the header, to be checked against the original's
     rope_scaling as it streams past (gguf_weights, T136). table (T505.2): that table's values, where the GGUF is
@@ -177,6 +178,8 @@ def gguf_model(metadata, tensors, base, rope_freqs=False, table=None):
     if arch == "gptneox" and metadata.get("_gguf_version") == 2:
         marks = {}
     for name, info in tensors.items():
+        if not include_mtp and is_mtp_tensor(name):
+            continue
         if info["type"] not in GGUF_TENSORS:
             raise ValueError(f"{name} is stored as ggml type {info['type']}, which is not read.")
         parts = name.split(".")

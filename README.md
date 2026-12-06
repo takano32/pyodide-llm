@@ -23,7 +23,7 @@ Three groups in the model list (`?model=<id>` opens directly; downloads > 500 MB
 
 ### Custom Models (`?hf=`, `?checkpoint=`, local files)
 
-- `?hf=<owner>/<repo>` (optional `&revision=`, `&file=`, `&template=`): What it reads: the families Llama, Mistral, Granite, SmolLM3, Qwen, Qwen2, Qwen3, Qwen3 MoE, Mixtral, Qwen3.5, Qwen3.5 MoE, LFM2, LFM3, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, StableLM, GPT-2 and GPT-NeoX (safetensors shards + `tokenizer.json`/`tokenizer.model`/`spiece.model`, or single `.gguf`).
+- `?hf=<owner>/<repo>` (optional `&revision=`, `&file=`, `&template=`): What it reads: the families Llama, Mistral, Granite, SmolLM3, Qwen, Qwen2, Qwen3, Qwen3 MoE, Mixtral, Qwen3.5, Qwen3.5 MoE, Qwen4, LFM2, LFM3, Gemma 2, Gemma 3, Gemma 4, Spark-X2.5, PLaMo 3, BitNet, Phi-3, StableLM, GPT-2 and GPT-NeoX (safetensors shards + `tokenizer.json`/`tokenizer.model`/`spiece.model`, or single `.gguf`).
 - `?checkpoint=<url>&tokenizer=<url>`: llama2.c format over CORS range requests.
 - Local folder/file drop: reads files in place without uploading.
 

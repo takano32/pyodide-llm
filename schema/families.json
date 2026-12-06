@@ -295,6 +295,32 @@
       "classifier": "lm_head.weight"
     },
     {
+      "title": "Qwen4",
+      "primary_model_type": "qwen4exp_text",
+      "model_types": [
+        "qwen4exp_text",
+        "qwen4exp"
+      ],
+      "renamed_model_types": [
+        "qwen4exp"
+      ],
+      "arch": "qwen35",
+      "gguf": "qwen4exp",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "partly",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": false,
+      "rope_scalings": [],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": "linear",
+      "rotatable": true,
+      "classifier": "lm_head.weight"
+    },
+    {
       "title": "LFM2",
       "primary_model_type": "lfm2",
       "model_types": [

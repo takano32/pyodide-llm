@@ -91,6 +91,9 @@ FACTS = {
     "qwen3_5_moe_text": Facts("Qwen3.5 MoE", "qwen35", "qwen35moe", "lm_head.weight", {"free_heads", "rotatable", "rms_norm", "partly"},
                               "model.", set(), QWEN35_MARKS),
     "qwen3_5_moe": Facts("Qwen3.5 MoE", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
+    "qwen4exp_text": Facts("Qwen4", "qwen35", "qwen4exp", "lm_head.weight", {"free_heads", "rotatable", "rms_norm", "partly"},
+                           "model.", set(), QWEN35_MARKS),
+    "qwen4exp": Facts("Qwen4", "qwen35", None, "lm_head.weight", {"renamed", "free_heads", "rotatable", "rms_norm", "partly"}),
     "lfm2": Facts("LFM2", "lfm2", "lfm2", "lm_head.weight", {"rms_norm"}, "", set(), LFM2_MARKS),
     "lfm3": Facts("LFM3", "lfm3", None, "lm_head.weight", {"free_heads", "rms_norm"}),
     "gemma2": Facts("Gemma 2", "gemma2", "gemma2", "lm_head.weight", {"free_heads", "rms_norm"}, "model.", set(), GEMMA2_MARKS),
@@ -228,7 +231,7 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     header, form, rotary = LAYOUTS[family.arch]
     if model_type == "qwen":
         form = {**form, "qk_norm": False}
-    if model_type in ("qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe"):
+    if model_type in ("qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp"):
         shared = 0 if model_type == "mixtral" else 1
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": shared, "expert_dim": 64, "shared_dim": 64 if shared else 0, "norm_topk": True}}
     rows = tensor_rows(header, form)
@@ -238,7 +241,7 @@ def test_a_family_has_a_source_for_every_row_of_its_layout_and_no_other(model_ty
     assert all(isinstance(name, str) and (transform is None or isinstance(transform, tuple) or callable(transform))
                for name, transform in sources.values())
     # and the plan of the layout is made of them: a form says its layout, and the layout's family is this one's
-    if model_type in ("qwen", "qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe"):
+    if model_type in ("qwen", "qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp"):
         return
     assert families.of_layout(family.arch).sources is family.sources
     d = Dims(header, form)
@@ -297,7 +300,7 @@ def test_a_gguf_of_a_family_feeds_every_row_and_names_nothing_the_plan_has_not(m
     assert families.GGUF[family.gguf] == (model_type, family)
     header, form, rotary = LAYOUTS[family.arch]
     form = {**form, **dict.fromkeys(unnamed, False)}
-    if model_type in ("qwen3_moe", "qwen3_5_moe_text"):
+    if model_type in ("qwen3_moe", "qwen3_5_moe_text", "qwen4exp_text"):
         form = {**form, "moe": {"experts": 4, "top_k": 2, "shared": 1, "expert_dim": 64, "shared_dim": 64, "norm_topk": True}}
     rows = tensor_rows(header, form)
     sources = family.sources(Dims(header, form), prefix, rotary)
@@ -401,7 +404,7 @@ def test_what_only_a_family_says_is_asked_of_no_other(model_type):
     expected_form = {"bias"} if model_type == "qwen" else {"qwen35": {"linear"}, "lfm2": {"convolution"}, "lfm3": {"convolution"},
                                 "gemma4": {"wide", "double", "kv_shared", "per_layer"},
                                 "bitnet": {"kinds"}}.get(family.arch, set())
-    if model_type in ("qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe"):
+    if model_type in ("qwen3_moe", "mixtral", "qwen3_5_moe_text", "qwen3_5_moe", "qwen4exp_text", "qwen4exp"):
         expected_form = {*expected_form, "moe"}
     assert set(family.form) == expected_form <= set(FORM)
     assert set(family.options(config)) == {"smollm3": {"unturned"}, "gpt_neox": {"parallel_residual"}, "stablelm": {"parallel_residual"},

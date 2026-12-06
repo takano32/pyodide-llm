@@ -16,13 +16,14 @@ from convert.families.moe import MIXTRAL, QWEN3_MOE, QWEN35_MOE, QWEN35_MOE_WHOL
 from convert.families.phi3 import PHI3
 from convert.families.plamo3 import PLAMO3
 from convert.families.qwen1 import QWEN1
+from convert.families.qwen4 import QWEN4EXP, QWEN4EXP_WHOLE
 from convert.families.qwen35 import QWEN35, QWEN35_WHOLE
 from convert.families.spark import SPARK
 from convert.families.stablelm import STABLELM
 
 # (in the order the refusals name them)
 FAMILIES = {"llama": LLAMA, "mistral": MISTRAL, "granite": GRANITE, "smollm3": SMOLLM3, "qwen": QWEN1, "qwen2": QWEN2, "qwen3": QWEN3, "qwen3_moe": QWEN3_MOE, "mixtral": MIXTRAL,
-            "qwen3_5_text": QWEN35, "qwen3_5": QWEN35_WHOLE, "qwen3_5_moe_text": QWEN35_MOE, "qwen3_5_moe": QWEN35_MOE_WHOLE, "lfm2": LFM2, "lfm3": LFM3, "gemma2": GEMMA2, "gemma3_text": GEMMA3,
+            "qwen3_5_text": QWEN35, "qwen3_5": QWEN35_WHOLE, "qwen3_5_moe_text": QWEN35_MOE, "qwen3_5_moe": QWEN35_MOE_WHOLE, "qwen4exp_text": QWEN4EXP, "qwen4exp": QWEN4EXP_WHOLE, "lfm2": LFM2, "lfm3": LFM3, "gemma2": GEMMA2, "gemma3_text": GEMMA3,
             "gemma3": GEMMA3_WHOLE, "gemma4_text": GEMMA4, "gemma4": GEMMA4_WHOLE,
             "gemma4_unified_text": GEMMA4._replace(gguf=None), "gemma4_unified": GEMMA4_WHOLE, "spark2_5": SPARK, "plamo3": PLAMO3, "bitnet": BITNET,
             "phi3": PHI3, "stablelm": STABLELM, "gpt2": GPT2, "gpt_neox": NEOX}
