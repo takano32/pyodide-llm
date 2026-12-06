@@ -3189,9 +3189,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T809.3](T809.md) `README.md`・`docs/README.md`・`docs/architecture.md`・`kernels/README.md` の蒸留
   - [x] [T809.4](T809.md) `docs/performance.md`・`docs/quantization.md`・`docs/webgpu.md` の蒸留
   - [x] [T809.5](T809.md) `docs/tasks/wont-do.md` の蒸留
+- [x] [T810](T810.md) [最優先][UI] `markdown-enhance.ts` の KaTeX CSS 読込・インライン数式・Shiki 言語/テーマ実装と描画間引き — 2026-12-06
+  - [x] [T810.2](T810.md) [最優先][テスト] `tests/browser/markdown-in-browser.ts` のローカルバンドル対応と KaTeX/Shiki 検証 — 2026-12-06
 - [x] [T811](T811.md) [高][UI] `src/styles/picker.css` のダークモード変数整合とモバイル幅調整 — 2026-12-06
   - [x] [T811.2](T811.md) [高][UI] `ModelPicker.tsx` のフォーカス復帰・OS 別ショートカット表示・`select.disabled` Signals 同期 — 2026-12-06
+- [x] [T812](T812.md) [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 2026-12-06
 - [x] [T813](T813.md) [中][基盤] 未接続 Signals・未使用エクスポートの整理 — 2026-12-03
+  - [x] [T813.1](T813.md) [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 2026-12-06
 - [x] [T814](T814.md) [CI][テスト] CI テスト・静的検査の回帰解消と GitHub Pages デプロイ復旧 — 2026-12-03
   - [x] [T814.1](T814.md) 旧インポートパス・`sys.path` 順序・静的検査違反の修正
   - [x] [T814.2](T814.md) smoke・forward・GPU チェックの残存回帰修正と CI 通過確認

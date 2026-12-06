@@ -1,4 +1,4 @@
-// T795.2: /decide/ page componentized with Preact and @preact/signals.
+// T795.2, T813.1: /decide/ schema validator & uniform-prior preview page (Preact + @preact/signals).
 import { computed, signal } from "@preact/signals";
 import { render } from "preact";
 import * as v from "valibot";
@@ -24,6 +24,11 @@ type EvaluatedQuestion = {
   uniform: number;
 };
 
+type StateSummary = {
+  kind: "empty" | "json" | "text";
+  detail: string;
+};
+
 const DEFAULT_QUESTIONS = JSON.stringify([
   {
     name: "action",
@@ -38,13 +43,33 @@ const stateText = signal("");
 const questionsText = signal(DEFAULT_QUESTIONS);
 const submitted = signal(false);
 const errorText = signal<string | null>(null);
+const stateSummary = signal<StateSummary>({ kind: "empty", detail: "No state provided" });
 const evaluated = signal<EvaluatedQuestion[]>([]);
 
 const openHref = computed(() => `../?hf=${REPOS[selectedModel.value] ?? REPOS["clef-flash-4bit"]}`);
 
+function summarizeState(raw: string): StateSummary {
+  const trimmed = raw.trim();
+  if (!trimmed) return { kind: "empty", detail: "Empty state (add JSON or plain text context above)" };
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const keys = Object.keys(parsed);
+        return { kind: "json", detail: `Valid JSON object (${keys.length} key${keys.length === 1 ? "" : "s"}: ${keys.slice(0, 5).join(", ")}${keys.length > 5 ? "…" : ""})` };
+      }
+      return { kind: "json", detail: `Valid JSON (${Array.isArray(parsed) ? `${parsed.length} items` : typeof parsed})` };
+    } catch {
+      return { kind: "text", detail: `Plain text state (${trimmed.length} chars; not valid JSON)` };
+    }
+  }
+  return { kind: "text", detail: `Plain text state (${trimmed.length} chars)` };
+}
+
 function evaluateQuestions() {
   submitted.value = true;
   errorText.value = null;
+  stateSummary.value = summarizeState(stateText.value);
   try {
     const raw: unknown = JSON.parse(questionsText.value);
     const parsed = v.safeParse(QuestionsSchema, raw);
@@ -76,8 +101,8 @@ function DecideApp() {
   return (
     <>
       <p class="intro">
-        Evaluate typed decision questions (<code>noul</code>, <code>choice</code>, <code>score</code>) against a state
-        in one forward pass using Clef-Flash (MLX 4-bit) or NeoHorse-Jev-4B.
+        Validate typed decision schemas (<code>noul</code>, <code>choice</code>, <code>score</code>) and preview
+        uniform prior slots before running a live forward pass with Clef-Flash (MLX 4-bit) or NeoHorse-Jev-4B.
       </p>
       <form
         id="decide-form"
@@ -124,7 +149,7 @@ function DecideApp() {
         </label>
         <div class="actions">
           <button id="evaluate" type="submit">
-            Preview schema &amp; probabilities
+            Validate schema &amp; preview prior
           </button>
           <a id="open-model" href={openHref.value}>
             Open model in Chat →
@@ -132,7 +157,11 @@ function DecideApp() {
         </div>
       </form>
       <section id="results" hidden={!submitted.value}>
-        <h2>Probabilities</h2>
+        <h2>Schema Preview (Uniform Prior)</h2>
+        <p id="state-summary" class="intro">
+          State: {stateSummary.value.detail}. Live probabilities require loading the selected model in Chat (
+          <a href={openHref.value}>open in Chat</a>).
+        </p>
         <div id="bars">
           {errorText.value ? (
             errorText.value
@@ -163,7 +192,7 @@ function DecideApp() {
   );
 }
 
-const mount = document.getElementById("decide-root");
-if (mount) {
-  render(<DecideApp />, mount);
+const root = document.getElementById("decide-root");
+if (root) {
+  render(<DecideApp />, root);
 }

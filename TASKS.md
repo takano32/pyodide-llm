@@ -7,10 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T810.1 [最優先][UI] `markdown-enhance.ts` の KaTeX CSS 読込・インライン数式・Shiki 言語/テーマ実装と描画間引き — 未着手
-- [ ] T810.2 [最優先][テスト] `tests/browser/markdown-in-browser.ts` のローカルバンドル対応と KaTeX/Shiki 検証 — 未着手
-- [ ] T812 [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 未着手
-- [ ] T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 未着手
 - [ ] T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 未着手
   - [ ] T837.1 [高][エンジン] ブロック Indexer・Sparse Attention の契約定義と NumPy 参照実装 — 未着手
     - [ ] T837.1.1 [高][エンジン] ブロック Indexer・Sparse Attention の契約・レイアウト定義 — 未着手
@@ -59,24 +55,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T810.1 [最優先][UI] `markdown-enhance.ts` の KaTeX CSS 読込・インライン数式・Shiki 言語/テーマ実装と描画間引き — 状態: **未着手**
-- 中身: `katex/dist/katex.min.css` の遅延読込、インライン `$...$` 数式対応、Shiki の主要言語/テーマ読込を実装し、`src/page/draw.ts` で生成中トークン毎ではなく間引きまたは `done` 時に `enhanceRenderedMarkdown()` を実行する。
-- 検証: `npm run types`・`npm run lint`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
-
-### T810.2 [最優先][テスト] `tests/browser/markdown-in-browser.ts` のローカルバンドル対応と KaTeX/Shiki 検証 — 状態: **未着手**
-- 依存: T810.1 完了後。
-- 中身: 旧 jsDelivr（`/+esm$`）待機を削除してローカルバンドル版 `marked` / `DOMPurify` に合わせ、KaTeX 数式と Shiki コードブロック描画をブラウザで検証する。
-- 検証: `node tests/browser/markdown-in-browser.ts`・`npm run contracts`。
-
-### T812 [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 状態: **未着手**
-- 依存: T811.1・T811.2 完了後。
-- 中身: GB 級 DL なしで `#model-picker-trigger` / `Ctrl+K` 開閉・検索・フィルタ・ピン留め・`#cancel-load`・`/decide/` フォーム検証・スマホ幅レイアウトを検証する Playwright スモークを追加する。
-- 検証: `npm run types`・`npm run lint`・`npm run contracts`。
-
-### T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 状態: **未着手**
-- 中身: 現状の均等確率（`1 / options.length`）プレースホルダを Worker の `engine.decide` 実評価へ接続するか、スキーマ検証プレビュー用途として `stateText` と UI 表示を整理する。
-- 検証: `npm run types`・`npm run lint`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 状態: **未着手**
 - 中身: 4-token ブロック Indexer（MQA 4 Q / 1 shared K・head dim 128・top-512 ブロック選択）を用いたスパースアテンションを実装する。

@@ -1,4 +1,4 @@
-// tests/contracts/markdown-enhance-check.ts (T799.2): verifies lazy KaTeX & Shiki detection and rendering.
+// tests/contracts/markdown-enhance-check.ts (T799.2, T810.1): verifies lazy KaTeX & Shiki detection, themes, and languages.
 import assert from "node:assert/strict";
 import { hasFencedCode, hasMath, highlightCodeToHtml, renderMathToHtml } from "../../src/page/markdown-enhance.ts";
 
@@ -10,11 +10,18 @@ assert.equal(hasFencedCode("plain `inline` code"), false);
 assert.equal(hasFencedCode("```ts\nconst x = 1;\n```"), true);
 
 const mathHtml = await renderMathToHtml("E = mc^2", false);
-assert.ok(mathHtml.includes("katex"), "KaTeX renders math HTML");
+assert.ok(mathHtml.includes("katex"), "KaTeX renders inline math HTML");
 
-const codeHtml = await highlightCodeToHtml("const x = 1;", "text");
-const pyCodeHtml = await highlightCodeToHtml("print(1)", "python");
-assert.ok(pyCodeHtml.includes("shiki"), "highlightCodeToHtml should fall back cleanly for unloaded languages");
-assert.ok(codeHtml.includes("const x = 1;"), "Shiki renders highlighted code HTML");
+const blockMathHtml = await renderMathToHtml("\\frac{1}{2}", true);
+assert.ok(blockMathHtml.includes("katex-display"), "KaTeX renders display math HTML");
 
-console.log("markdown-enhance-check: ok (lazy KaTeX + Shiki detection and rendering verified)");
+const tsHtml = await highlightCodeToHtml("const x: number = 1;", "ts");
+assert.ok(tsHtml.includes("shiki") && tsHtml.includes("color:"), "Shiki highlights TypeScript with theme colors");
+
+const pyHtml = await highlightCodeToHtml("def f(x):\n    return x + 1", "python");
+assert.ok(pyHtml.includes("shiki") && pyHtml.includes("color:"), "Shiki highlights Python with theme colors");
+
+const unknownHtml = await highlightCodeToHtml("hello world", "unknownlang");
+assert.ok(unknownHtml.includes("shiki") && unknownHtml.includes("hello world"), "Unknown language falls back cleanly to plain text");
+
+console.log("markdown-enhance-check: ok (lazy KaTeX + Shiki themes & languages verified)");

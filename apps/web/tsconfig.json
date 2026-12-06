@@ -8,14 +8,22 @@
     "rootDir": "../.."
   },
   "references": [
-    { "path": "../../packages/contracts" },
-    { "path": "../../packages/models" },
-    { "path": "../../packages/runtime" }
+    {
+      "path": "../../packages/contracts"
+    },
+    {
+      "path": "../../packages/models"
+    },
+    {
+      "path": "../../packages/runtime"
+    }
   ],
   "include": [
     "src/**/*.ts",
     "../../src/page/store.ts",
     "../../src/page/markdown.ts",
-    "../../src/page/markdown-enhance.ts"
+    "../../src/page/markdown-enhance.ts",
+    "../../src/globals.d.ts",
+    "../../src/page/shiki-langs.ts"
   ]
 }

@@ -251,6 +251,9 @@ console.log("updated-check: the model's worker tells the page the sentence alone
 // that costs nothing says why it is quiet.
 const root = new URL("../../", import.meta.url);
 const LATER: Record<string, [string, string][]> = {
+  "src/page/markdown-enhance.ts": [
+    ['import("./shiki-langs.ts")', "quiet: without Shiki grammars fenced code stays rendered as plain pre/code"],
+  ],
   "src/runtime/worker/runtime.ts": [
     ['import("../shaders/key.ts")', "quiet: without the device's key nothing kept of this device holds, and the GPU is weighed again"],
     ['built("simdkernel.so").then((res) => res.arrayBuffer()).catch((error) => void wentWithout(error));', "slower: without simdkernel.so the sampling runs on NumPy"],

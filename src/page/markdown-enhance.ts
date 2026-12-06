@@ -1,32 +1,89 @@
-// src/page/markdown-enhance.ts (T799.2): Lazy on-demand math (KaTeX) and syntax highlighting (Shiki).
-// Neither library is loaded unless the rendered chat output actually contains math or fenced code.
-import type { HighlighterCore } from "shiki/core";
+// src/page/markdown-enhance.ts (T799.2, T810.1): Lazy on-demand math (KaTeX + CSS) and syntax highlighting (Shiki).
+// Neither library nor any language grammar is loaded unless the rendered chat output actually contains math or fenced code.
+import type { HighlighterCore, LanguageRegistration } from "shiki/core";
 
 const BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
 const INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
 const COMBINED_MATH_RE = /\$\$([\s\S]+?)\$\$|(?<![\\$])\$([^\n$]+?)\$(?!\$)/g;
 const FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
 
-let highlighterPromise: Promise<HighlighterCore> | undefined;
+const LANG_ALIASES: Record<string, string> = {
+  js: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  ts: "typescript",
+  mts: "typescript",
+  py: "python",
+  sh: "bash",
+  shell: "bash",
+  zsh: "bash",
+  rs: "rust",
+  yml: "yaml",
+  md: "markdown",
+};
 
-async function getHighlighter(): Promise<HighlighterCore> {
-  if (!highlighterPromise) {
-    highlighterPromise = (async () => {
-      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
-        import("shiki/core"),
-        import("shiki/engine/javascript"),
-      ]);
-      return createHighlighterCore({
-        themes: [],
-        langs: [],
-        engine: createJavaScriptRegexEngine(),
-      });
-    })().catch((error) => {
-      highlighterPromise = undefined;
+type ShikiBundle = {
+  highlighter: HighlighterCore;
+  langs: Record<string, LanguageRegistration[]>;
+};
+
+let katexCssPromise: Promise<unknown> | undefined;
+let shikiPromise: Promise<ShikiBundle> | undefined;
+const loadedLangs = new Set<string>();
+
+function ensureKatexCss(): Promise<unknown> {
+  if (typeof document === "undefined") return Promise.resolve();
+  if (!katexCssPromise) {
+    katexCssPromise = import("katex/dist/katex.min.css").catch((error) => {
+      katexCssPromise = undefined;
       throw error;
     });
   }
-  return highlighterPromise;
+  return katexCssPromise;
+}
+
+function preferredTheme(): "github-dark" | "github-light" {
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "github-dark" : "github-light";
+  }
+  return "github-light";
+}
+
+async function getShiki(): Promise<ShikiBundle> {
+  if (!shikiPromise) {
+    shikiPromise = (async () => {
+      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { SHIKI_THEMES, SHIKI_LANGS }] = await Promise.all([
+        import("shiki/core"),
+        import("shiki/engine/javascript"),
+        import("./shiki-langs.ts"),
+      ]);
+      const highlighter = await createHighlighterCore({
+        themes: SHIKI_THEMES,
+        langs: [],
+        engine: createJavaScriptRegexEngine(),
+      });
+      return { highlighter, langs: SHIKI_LANGS };
+    })().catch((error) => {
+      shikiPromise = undefined;
+      throw error;
+    });
+  }
+  return shikiPromise;
+}
+
+function canonicalLang(lang: string): string {
+  const normalized = lang.trim().toLowerCase();
+  return LANG_ALIASES[normalized] ?? normalized;
+}
+
+async function ensureLanguage(bundle: ShikiBundle, lang: string): Promise<string> {
+  const canonical = canonicalLang(lang);
+  if (!canonical || !(canonical in bundle.langs)) return "text";
+  if (!loadedLangs.has(canonical)) {
+    await bundle.highlighter.loadLanguage(bundle.langs[canonical]);
+    loadedLangs.add(canonical);
+  }
+  return canonical;
 }
 
 export function hasMath(text: string): boolean {
@@ -38,21 +95,20 @@ export function hasFencedCode(text: string): boolean {
 }
 
 export async function renderMathToHtml(expr: string, displayMode: boolean): Promise<string> {
-  const katex = await import("katex");
+  const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
   return katex.default.renderToString(expr, { displayMode, throwOnError: false });
 }
 
 export async function highlightCodeToHtml(code: string, lang: string): Promise<string> {
-  const highlighter = await getHighlighter();
-  const normalized = lang.trim().toLowerCase();
-  const safeLang = normalized && highlighter.getLoadedLanguages().includes(normalized) ? normalized : "text";
-  return highlighter.codeToHtml(code, { lang: safeLang, theme: "none" });
+  const bundle = await getShiki();
+  const safeLang = await ensureLanguage(bundle, lang);
+  return bundle.highlighter.codeToHtml(code, { lang: safeLang, theme: preferredTheme() });
 }
 
 export async function enhanceRenderedMarkdown(container: ParentNode, rawText: string): Promise<void> {
   if (hasMath(rawText)) {
-    const katex = await import("katex");
-    for (const el of container.querySelectorAll("p, li, td")) {
+    const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
+    for (const el of container.querySelectorAll("p, li, td, th, blockquote")) {
       const text = el.textContent ?? "";
       if (!hasMath(text)) continue;
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
