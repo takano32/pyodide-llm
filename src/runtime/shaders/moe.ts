@@ -6,11 +6,11 @@ export const MOE_ROUTER_TOPK = WGSL_MODULES.moe;
 export const ERGO_MOE_ROUTER_TOPK = WGSL_MODULES.ergo_moe;
 
 /** WGSL shader: active expert SwiGLU/GeGLU gate & up projections for selected Top-K experts. */
-export function moeExpertGateUpShader(activation: "silu" | "gelu" | "gelu_erf" | "relu2" = "silu"): string {
+export function moeExpertGateUpShader({ activation }: { activation: "silu" | "gelu" | "relu2" }): string {
   const actExpr =
     activation === "relu2"
       ? "let r = max(g, 0.0); let act = r * r;"
-      : activation === "gelu" || activation === "gelu_erf"
+      : activation === "gelu"
         ? "let act = 0.5 * g * (1.0 + tanh(0.79788456 * (g + 0.044715 * g * g * g)));"
         : "let act = g / (1.0 + exp(-g));";
   return /* wgsl */ `

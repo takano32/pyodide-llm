@@ -69,10 +69,10 @@ const FIRST: Row[] = [
     "XHToken/Spark-X2.5-4B", "XHToken/Spark-X2.6-1.7B", "XHToken/Spark-X2.6-4B"] },
   // the entry's BOS is the template's first mark, and the format begins after it (T264's form)
   { bos: 151644, text: "<|im_start|>", repos: ["AXCXEPT/Qwen3-EZO-8B-beta", "Aratako/Qwen3-8B-RP-v0.1", "Qwen/Qwen3-14B",
-    "Qwen/Qwen3-1.7B", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "abeja/ABEJA-Qwen3-14B-Agentic-256k-v0.1", "prism-ml/Bonsai-8B-unpacked",
+    "Qwen/Qwen3-1.7B", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-32B", "Qwen/Qwen3-4B", "Qwen/Qwen3-8B", "abeja/ABEJA-Qwen3-14B-Agentic-256k-v0.1", "prism-ml/Bonsai-8B-unpacked",
     "prism-ml/Ternary-Bonsai-8B-unpacked", "shisa-ai/shisa-v2.1-qwen3-8b"] },
   { bos: 248045, text: "<|im_start|>", repos: ["InternScience/Agents-A1-4B", "Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-4B",
-    "Qwen/Qwen3.5-9B", "Qwen/Qwen3.8-27B", "Takenoko12345678/Qwen3.5-0.8B-Japanese-SFT-v2.5", "TokenRhythm/NeoHorse-1-4B",
+    "Qwen/Qwen3.5-27B", "Qwen/Qwen3.5-35B-A3B", "Qwen/Qwen3.5-9B", "Qwen/Qwen3.8-27B", "Qwen/Qwen4-35B-A3B", "Takenoko12345678/Qwen3.5-0.8B-Japanese-SFT-v2.5", "TokenRhythm/NeoHorse-1-4B",
     "TokenRhythm/NeoHorse-1-9B", "prism-ml/Bonsai-27B-unpacked"] },
   { bos: 128011, text: "<|im_start|>", repos: ["HuggingFaceTB/SmolLM3-3B"] },
   { bos: 100256, text: "<|im_start|>", repos: ["ibm-granite/granite-4.2-3b", "ibm-granite/granite-4.2-8b"] },

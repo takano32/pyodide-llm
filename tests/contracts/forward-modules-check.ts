@@ -205,7 +205,7 @@ for (const file of PARTS_OF_CORE) {
     }
   });
 }
-assert.equal(parts, kindFiles.length + 2, "every kind's make() and the two FFNs take core apart");
+assert.equal(parts, kindFiles.length + 3, "every kind's make() and the three FFNs take core apart");
 // (cache: the layers that keep keys and values alone take it; a kind that reads `core.<name>` otherwise is not counted)
 assert.deepEqual(coreMade.filter((name) => !coreTaken.has(name)), [], "createForward() makes core with what no kind and no FFN takes out of it");
 const framedNames = new Set<string>();

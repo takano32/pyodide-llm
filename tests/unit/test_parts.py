@@ -610,5 +610,5 @@ def test_every_option_is_of_one_table():
     from engine.layout import FORM
     from engine.model import OPTIONS, OWN, PLANNED
     from engine.tokenizer import SETTINGS
-    assert len(OPTIONS) == len(set(OPTIONS)) == len(FORM) + len(SETTINGS) + len(PLANNED) + len(OWN) == 45
+    assert len(OPTIONS) == len(set(OPTIONS)) == len(FORM) + len(SETTINGS) + len(PLANNED) + len(OWN) == 48
     assert set(READING) == set(SETTINGS)

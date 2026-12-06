@@ -229,10 +229,10 @@ assert.deepEqual([...new Set(compiled)].sort(), [
   "rowsCode",  // EMBED_ROWS or EMBED_ROWS_TERNARY
   "ENGINE.SAMPLE", "ENGINE.TAKE_OUTLIERS", "ENGINE.TERNARY_COLUMNS", "ENGINE.TOKEN_ROPE", "ENGINE.WIDEN_SIX",
   "gating.code",  // (T271.2: a Qwen3.5's gate of the attention's output, OUTPUT_GATE; T344: a Spark-X2.5's of its heads, HEAD_GATE)
-  "ENGINE.SCALE", "ENGINE.PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
+  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ENGINE.MOE_ROUTER_TOPK", "ENGINE.PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
   "ENGINE.SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
   "ENGINE.flashTile(shape)", "ENGINE.flashVec(sized.shape)", "ENGINE.flashVecReduce(sized.shape)",  // (T334.2: of each size of heads)
-  'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)
+  'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })', 'ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)
 ].sort(), "a place where gpu.js compiles a shader that this check does not know: is every shader it can compile of the catalogue (ENGINE.<name>) or a tile (devicePromptForms)?");
 for (const { n, file } of gpuNodes) {
   const text = n.type === "TemplateElement" ? n.value.raw : n.type === "StringLiteral" ? n.value : "";

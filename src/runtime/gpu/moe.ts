@@ -1,5 +1,6 @@
 // gpu/moe.ts (T836.4.2): WebGPU Sparse MoE buffer allocation, pipeline compilation, and per-layer pass dispatch.
-import { MOE_EXPERT_DOWN_ACCUM, MOE_ROUTER_TOPK, moeDownParams, moeExpertGateUpShader, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
+import { ENGINE } from "../shaders/engine.ts";
+import { moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
 import { STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
 import type { Bound, Model, Pass } from "./device.ts";
 import type { Moe } from "../contracts/form.ts";
@@ -29,9 +30,9 @@ export function moeBufferBytes(moe: Moe, dim: number, batch: number): number {
 export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Promise<MoeGpuState> {
   const { dim, activation } = m.plan;
   const [routerPipe, gateUpPipe, downAccumPipe] = await Promise.all([
-    pipelineOf(m, MOE_ROUTER_TOPK),
-    pipelineOf(m, moeExpertGateUpShader(activation)),
-    pipelineOf(m, MOE_EXPERT_DOWN_ACCUM),
+    pipelineOf(m, ENGINE.MOE_ROUTER_TOPK),
+    pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })),
+    pipelineOf(m, ENGINE.MOE_EXPERT_DOWN_ACCUM),
   ]);
   const topkBytes = Math.max(16, batch * moe.top_k * 4);
   const hiddenBytes = Math.max(16, batch * moe.top_k * moe.expert_dim * 4);

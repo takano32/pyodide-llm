@@ -28,6 +28,7 @@ import { EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, TAKE_OUTLIERS, TE
 import { SAMPLE } from "./sample.ts";
 import { ROTATE_QUANTIZE, UNROTATE } from "./rotate.ts";
 import { BLOCK_PACKINGS } from "./common.ts";
+import { MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, moeExpertGateUpShader } from "./moe.ts";
 
 // rows of texts, each under its own name ({ RMSNORM, ADD }: the names are the object's keys, in its order)
 const texts = <Name extends string>(named: Record<Name, string>) =>
@@ -49,12 +50,13 @@ export const ENGINE_SHADERS = [
   ...texts({ RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE, LAYER_NORM, GELU, EMBED, EMBED_ROWS, SAMPLE, NORM_QUANTIZE, TOKEN_ROPE, WIDEN_SIX, RMSNORM_ADD, GEGLU, SHORT_CONV, CONV_STATE,
     DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP,
     // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head of the attention's output)
-    GEGLU_ERF, HEAD_GATE }),
+    GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM }),
   ...EITHER.flatMap((subgroups) => EITHER.map((half) => made({ flashTile }, { headSize: 64, half, subgroups, wgSize: 32, kvTile: 8, minSubgroup: 4 }))),
   ...EITHER.map((subgroups) => made({ flashVec }, { headSize: 64, subgroups, wgSize: 32, kvTile: 32, dSplit: 16 })),
   ...EITHER.map((subgroups) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32 })),
   ...EITHER.flatMap((subgroups) => FUSED_INPUTS.flatMap((input) => FUSED_OUTPUTS.map((output) => made({ fusedMatVec }, { input, output, subgroups })))),
-  ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "int8" }))];
+  ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "int8" })),
+  ...(["silu", "gelu", "relu2"] as const).map((activation) => made({ moeExpertGateUpShader }, { activation }))];
 /** T232: and those of a model of ternary weights alone, after them (its tiles: devicePromptForms' ternary) */
 export const TERNARY_SHADERS = [
   ...FUSED_OUTPUTS.map((output) => made({ fusedDp4aMatVec }, { output, weights: "ternary" })),

@@ -36,7 +36,7 @@ console.log("ok: a model the GPU does not take never starts the GPU's worker");
   const [{ type, memory, plan }] = beside.posted;
   assert.deepEqual([type, memory], ["start", beside.memory]);
   assert.deepEqual(Object.keys(plan).sort(), ["activation", "batch", "blockLayers", "codebooks", "convolution", "cos", "dim", "direct", "eps", "force", "headSize", "heads", "hidden", "kinds", "kvHeads", "kvStart",
-    "layerNorm", "layers", "linear", "local", "localCos", "localSin", "matrices",
+    "layerNorm", "layers", "linear", "local", "localCos", "localSin", "matrices", "moe",
     "parallel", "perLayer", "places", "remembered", "rotated", "rows", "seqLen", "shapes", "sin", "staging", "tokens", "turned", "valueNorm", "vectors", "windows", "words"], "the plan the GPU's worker is started with");
   // (T334.1: every layer's heads and places, and every layer in a block)
   assert.deepEqual([plan.shapes, plan.blockLayers, plan.valueNorm, plan.perLayer], [SHAPE.layerShapes, 2, false, null]);

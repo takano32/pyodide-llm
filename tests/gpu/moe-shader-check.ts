@@ -10,7 +10,7 @@ assert.ok(MOE_ROUTER_TOPK.includes("@compute @workgroup_size(64)"));
 assert.ok(MOE_ROUTER_TOPK.includes("fn main("));
 assert.ok(MOE_EXPERT_DOWN_ACCUM.includes("fn main("));
 for (const act of ["silu", "gelu", "gelu_erf", "relu2"] as const) {
-  const code = moeExpertGateUpShader(act);
+  const code = moeExpertGateUpShader({ activation: act });
   assert.ok(code.includes("@compute @workgroup_size(64)"), `gateUp(${act}) missing workgroup_size`);
   assert.ok(!code.includes("undefined"), `gateUp(${act}) leaked undefined`);
 }

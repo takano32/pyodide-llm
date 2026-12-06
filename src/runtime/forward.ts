@@ -31,6 +31,7 @@ import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu } from
 import { computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu } from "./forward/gated-residual.ts";
 import { NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow } from "./forward/ngram-ple.ts";
 import { ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu } from "./forward/ergo.ts";
+import { ExpertLruCache } from "./forward/expert-cache.ts";
 import type { Blocks, Compiled, Engine, Made } from "./forward/engine.ts";
 import type { Plan, TensorName } from "./contracts/plan.ts";
 import type { Rows } from "./forward/perlayer.ts";
@@ -46,6 +47,7 @@ export type { GpuOnlyWeights } from "./forward/aloneplan.ts";
 export type { Chosen, GpuWorker, Side } from "./forward/gpuside.ts";
 export type { Spawn, Thread } from "./forward/threads.ts";
 export type { Rows } from "./forward/perlayer.ts";
+export type { CachedExpertAddrs, ExpertCacheStats, ExpertIndexEntry, ExpertReader, ExpertSpan } from "./forward/expert-cache.ts";
 // What Python's Llama(external=) takes (external()): engine is there once Python called start(plan). The plan comes as
 // Python's dict (a PyProxy, which toJs() makes an object of) or, from the tests, as the object
 export type Outside = { size: number; read(offset: number, length: number): Uint8Array; start(plan: Handed): Engine; engine?: Engine };
@@ -55,7 +57,7 @@ type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntrie
 export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf,
   aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
-  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu };
+  createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache };
 // T329.2.2: a model whose table of every layer's inputs is not in the memory (tableHole(): one stretch of the
 // checkpoint), which holds the rest packed without it (stored bytes), a tensor at place(its offset in the checkpoint);
 // rows reads the table's from where the checkpoint is kept (perlayer.ts's Rows)
