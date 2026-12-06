@@ -166,7 +166,7 @@ def plamo(data, vocab_size, said, last):
 # the kind of a tokenizer file -> what reads it: (its bytes, config.json's vocab_size, the tokenizer_config.json read,
 # last) -> a Vocabulary. A GGUF's vocabulary is gguf_vocabulary()'s (its kinds are convert/gguf.py's GGUF_VOCABULARIES)
 
-QWEN_TIKTOKEN_SPECIALS = ("<|endoftext|>", "<|im_start|>", "<|im_end|>") + tuple(f"<|extra_{i}|>" for i in range(205))
+QWEN_TIKTOKEN_SPECIALS = ("<|endoftext|>", "<|im_start|>", "<|im_end|>", *(f"<|extra_{i}|>" for i in range(205)))
 
 
 def qwen_tiktoken(data, vocab_size, said, last):

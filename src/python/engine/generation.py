@@ -189,7 +189,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
         # at a time (T147: as many as the engine takes now), where the engine takes several; the text comes out as it
         # would one by one, only a block at once
         # (T680: a prompt of one token too: a model on the GPU alone has no CPU to run its forced token on)
-        fed = [first] + rest[:-1] if model.forward_many is not None and rest else []
+        fed = [first, *rest[:-1]] if model.forward_many is not None and rest else []
         blocks = len(fed)  # (the position after the blocks, where the steps begin)
         pos = 0
         draw = on_gpu = stops = None

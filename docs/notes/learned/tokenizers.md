@@ -15,7 +15,7 @@
 - **整合検証**: `merged_by_text()`（語片の 2 分割が全て merge に存在）と `read_otherwise()`（同点語片の 3 語片文一致）でエンジンと merges 順位の食い違いを拒否する。
 - **モデル行のない追加トークン**: `with_a_row()` で落とすが、BOS・停止トークン・書式出力トークンなら `beginning_and_stops()` で拒否する。
 - **`tokenizer.model` との優先度**: `marks_past()` により、`model.vocab` 外でモデル行のある added tokens（例: Phi-3 や Llama 派生）を持つ `tokenizer.json` は後回しにせず直接読む。読めない場合は `Only` で他候補へ落とさず拒否する（**`Only` は段取りの外へ出す前に素の `ValueError` へ詰め直す**こと。さもないと Pyodide でトレースバックが露出する）。
-- **変更時の検証**: この読み手に触ったら `python tests/tokenizer_json_check.py <folder> --planes 17` を手動実行する。
+- **変更時の検証**: この読み手に触ったら `python tests/runtime/tokenizer_json_check.py <folder> --planes 17` を手動実行する。
 
 ## 特殊トークナイザ
 

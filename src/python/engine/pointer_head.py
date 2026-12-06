@@ -93,14 +93,14 @@ def encode_decision(tokenizer, rec, max_state=MAX_STATE, max_branch=MAX_BRANCH, 
     state_tokens = user_tokens(tokenizer, rec["state"])
     if strict and len(state_tokens) + 1 > max_state:
         raise ValueError(f"state exceeds {max_state} tokens: {len(state_tokens) + 1}")
-    s_tokens = [state_id] + state_tokens[:max_state - 1]
+    s_tokens = [state_id, *state_tokens[:max_state - 1]]
     ids = list(s_tokens)
     seg = [0] * len(s_tokens)
     pos = list(range(len(s_tokens)))
     decide_idx, opt_idx = [], []
     for k, q in enumerate(rec["questions"], start=1):
-        instr = [q_id] + user_tokens(tokenizer, q["instr"])
-        spans = [[o_id] + user_tokens(tokenizer, o) + [c_id] for o in q["options"]]
+        instr = [q_id, *user_tokens(tokenizer, q["instr"])]
+        spans = [[o_id, *user_tokens(tokenizer, o), c_id] for o in q["options"]]
         br = instr + [t for sp in spans for t in sp] + [d_id]
         if len(br) > max_branch - len(s_tokens):
             raise ValueError(f"branch too long: {len(br)}")

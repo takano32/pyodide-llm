@@ -155,7 +155,7 @@ def lines_after_sentences(text, start, end, separated):
             parts.append((part, line_end, following))
             part = following
         at = max(following, newline + 1)
-    return parts + [(part, end, separated)]
+    return [*parts, (part, end, separated)]
 
 
 def sentences(text, start, end, separated, at_newlines=False):
@@ -204,7 +204,7 @@ def clauses(text, start, end, separated):
         if part_end > part and at < end:
             parts.append((part, part_end, at))
             part = at
-    return parts + [(part, end, separated)]
+    return [*parts, (part, end, separated)]
 
 
 def by_characters(text, start, end, separated, most, count):
@@ -213,7 +213,7 @@ def by_characters(text, start, end, separated, most, count):
     tokens = max(count(text[start:end]), 1)
     each = max((end - start) * most * 7 // 8 // tokens, 1)
     cuts = list(range(start, end, each))[1:]
-    return [(a, b, b) for a, b in zip([start] + cuts, cuts, strict=False)] + [((cuts or [start])[-1], end, separated)]
+    return [(a, b, b) for a, b in zip([start, *cuts], cuts, strict=False)] + [((cuts or [start])[-1], end, separated)]
 
 
 # the ways a paragraph too long is cut, the first first: each part that is still too long is cut the next way

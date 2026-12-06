@@ -269,13 +269,13 @@ def _generate_with_vision_embeddings(
     prefix_ids = _enc(prefix_text)
     suffix_ids = _enc(suffix_text)
     if getattr(model, "bos", None) is not None and (not prefix_ids or prefix_ids[0] != model.bos):
-        prefix_ids = [model.bos] + prefix_ids
+        prefix_ids = [model.bos, *prefix_ids]
     try:
         vs = model.tokenizer.encode("<|vision_start|>", ("<|vision_start|>",))
         ve = model.tokenizer.encode("<|vision_end|>", ("<|vision_end|>",))
         if len(vs) == 1 and len(ve) == 1:
-            prefix_ids = prefix_ids + [int(vs[0])]
-            suffix_ids = [int(ve[0])] + suffix_ids
+            prefix_ids = [*prefix_ids, int(vs[0])]
+            suffix_ids = [int(ve[0]), *suffix_ids]
     except Exception:
         pass  # optional vision boundary tokens absent in this tokenizer
 

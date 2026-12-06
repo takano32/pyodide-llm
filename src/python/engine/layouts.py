@@ -121,7 +121,7 @@ class Dims:
                                  f"{'no stack of layers' if row.per is None else f'a stack of {row.shape[0]}'}.")
         # (T363) the codebooks of llama.cpp's blocks, last, where a row is of such a kind
         blocks = any(kind in BLOCKS for row in rows for kind in kinds_of(row))
-        return rows + [Row("codebooks", CODES, (CODEBOOKS,), kind=BYTES.name)] if blocks else rows
+        return [*rows, Row("codebooks", CODES, (CODEBOOKS,), kind=BYTES.name)] if blocks else rows
 
     def layers(self, per):
         """The layers a stack covers, in the order of the stack."""
@@ -305,9 +305,9 @@ def gemma4(d):
         # (T329: what every layer makes of its input: a gate of its own, the projection back, and its norm)
         rows += [d.stack("ple_gate", MATRIX, EVERY, d.per_layer, d.dim), d.stack("ple_proj", MATRIX, EVERY, d.dim, d.per_layer),
                  d.stack("ple_post", VECTOR, EVERY, d.dim)]
-    return rows + [d.stack("layer_scale", VECTOR, EVERY, 1),
-                   Row("rms_final_weight", VECTOR, (d.dim,)), Row("freq_cis_real", TABLE, (d.seq_len, head // 2)),
-                   Row("freq_cis_imag", TABLE, (d.seq_len, head // 2)), *classifier(d)]
+    return [*rows, d.stack("layer_scale", VECTOR, EVERY, 1),
+            Row("rms_final_weight", VECTOR, (d.dim,)), Row("freq_cis_real", TABLE, (d.seq_len, head // 2)),
+            Row("freq_cis_imag", TABLE, (d.seq_len, head // 2)), *classifier(d)]
 
 
 def spark(d):

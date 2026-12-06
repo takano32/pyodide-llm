@@ -61,7 +61,7 @@ ldd ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell
 
 ```sh
 # 参照書式チェック（transformers + sentencepiece）
-.venv/bin/python tests/format_check.py .tmp/format-check hf-qwen3-0.6b
+.venv/bin/python tests/eval/format_check.py .tmp/format-check hf-qwen3-0.6b
 
 # 最小疎通セット
 .venv/bin/python -m pytest tests -q
