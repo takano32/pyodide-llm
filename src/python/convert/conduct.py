@@ -43,11 +43,12 @@
 # hand end, and joined here; and the tensors that came with a GGUF's head (its first request is 2 MiB, its head often
 # less) are fed to the conversion from here, in a few pieces, before the stream is asked for from where they end.
 import json
+import re
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
 from convert.conversion import Conversion
-from convert.gguf import Incomplete, gguf_weights
+from convert.gguf import Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_weights, rope_freqs_values
 from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes
 from convert.sources import joined_shards
 from convert.tokenizer import Later, Only
@@ -237,14 +238,67 @@ def weights_after_head(name, header, base, data, size, conversion=None):
     return Weights(header, base, [(name, at, max(at, size))], at, max(at, size), conversion, memoryview(data)[base:held])
 
 
+SPLIT_GGUF_RE = re.compile(r"^(.+)-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
+
+
+def split_gguf_names(name):
+    """T841.2: return ordered shard filenames for a split GGUF (*-00001-of-0000N.gguf, N >= 2), else None."""
+    m = SPLIT_GGUF_RE.match(str(name))
+    if not m:
+        return None
+    prefix, _part, total_s = m.group(1), int(m.group(2)), int(m.group(3))
+    if total_s < 2:
+        return None
+    return [f"{prefix}-{i:05d}-of-{total_s:05d}.gguf" for i in range(1, total_s + 1)]
+
+
+def gguf_shards(names, config=None, make=None):
+    """T841.2: read headers of all split GGUF shards, merge their tensor tables with cumulative data offsets,
+    and return a single concatenated Weights stream."""
+    shards = []
+    for shard_name in names:
+        parsed, data, size = yield from gguf_head(shard_name, gguf_read)
+        shards.append((shard_name, parsed, data, size))
+    metadata_0, _tensors_0, base_0 = shards[0][1]
+    data_0, size_0 = shards[0][2], shards[0][3]
+    merged_tensors = {}
+    cursor = 0
+    for _shard_name, (_meta, tensors, shard_base), _data, shard_size in shards:
+        for tname, info in tensors.items():
+            merged_tensors[tname] = {**info, "offset": info["offset"] + cursor}
+        cursor += max(0, shard_size - shard_base)
+
+    held_0 = min(len(data_0), size_0)
+    at_0 = max(held_0, base_0)
+    streams = [(names[0], at_0, max(at_0, size_0))]
+    for shard_name, (_meta, _tensors, shard_base), _data, shard_size in shards[1:]:
+        streams.append((shard_name, shard_base, max(shard_base, shard_size)))
+    ahead = memoryview(data_0)[base_0:held_0]
+    total_bytes = len(ahead) + sum(end - begin for _, begin, end in streams)
+
+    if config is None:
+        table = rope_freqs_values(data_0, merged_tensors, base_0, metadata_0)
+        conversion = Conversion.from_gguf_parts(metadata_0, merged_tensors, 0, **(make or {}), table=table)
+        return Weights(None, 0, streams, len(ahead), total_bytes, conversion, ahead)
+    header, own = gguf_model(metadata_0, merged_tensors, 0, rope_freqs=True)
+    gguf_agrees(own, json.loads(config))
+    return Weights(json.dumps(header), 0, streams, len(ahead), total_bytes, None, ahead)
+
+
 def gguf_alone(hf, config, make):
-    """T74: a GGUF holds the configuration and the vocabulary before its tensors: no config.json and no tokenizer."""
+    """T74/T841.2: a GGUF (single or split shards) holds configuration and vocabulary before its tensors."""
+    shards = split_gguf_names(hf["weights"])
+    if shards:
+        return (yield from gguf_shards(shards, config=None, make=make))
     conversion, data, size = yield from gguf_head(hf["weights"], lambda head: Conversion.from_gguf(head, **make))
     return weights_after_head(hf["weights"], None, conversion.base, data, size, conversion)
 
 
 def gguf_with_vocabulary(hf, config, make):
-    """T136: the GGUF's header as a safetensors one, once the original's config.json agrees with it."""
+    """T136/T841.2: the GGUF's header as a safetensors one, once the original's config.json agrees with it."""
+    shards = split_gguf_names(hf["weights"])
+    if shards:
+        return (yield from gguf_shards(shards, config=config, make=make))
     (header, base), data, size = yield from gguf_head(hf["weights"], lambda head: gguf_weights(head, config))
     return weights_after_head(hf["weights"], header, base, data, size)
 

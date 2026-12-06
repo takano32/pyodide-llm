@@ -70,8 +70,31 @@ const opens = (path: string) => /\.gguf$/.test(path) && !/-\d{5}-of-\d{5}\.gguf$
 /** The GGUF to take of a repository's files: the first in the order of QUANTIZATIONS (of two of one place, the first
  * by its name), or undefined where it has none this page can read. T505.4: of a model too large for a page as int8
  * (tooWide()), the first in that order that fits one with llama.cpp's blocks kept (keptBytes()), where there is one. */
+const SPLIT_GGUF_RE = /^(.+)-(\d{5})-of-(\d{5})\.gguf$/i;
+
+/** T841.2: if `path` is shard 1 of a split GGUF and all N shards exist in `files`, return the combined entry. */
+export function splitGgufGroup(files: Listed[], path: string): Listed | undefined {
+  const m = SPLIT_GGUF_RE.exec(path);
+  if (!m || Number(m[2]) !== 1) return undefined;
+  const prefix = m[1], total = Number(m[3]);
+  if (total < 2 || /mmproj/i.test(path) || /^imatrix/i.test(path)) return undefined;
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  let totalSize = 0, sized = true;
+  for (let i = 1; i <= total; i++) {
+    const shard = byPath.get(`${prefix}-${String(i).padStart(5, "0")}-of-${String(total).padStart(5, "0")}.gguf`);
+    if (!shard) return undefined;
+    if (typeof shard.size === "number") totalSize += shard.size;
+    else sized = false;
+  }
+  return sized ? { path, size: totalSize } : { path };
+}
+
 export function bestGguf(files: Listed[]) {
-  const ranked = files.filter(({ path }) => opens(path)).map((file) => ({ file, place: quantization(file.path) }));
+  const single = files.filter(({ path }) => opens(path));
+  const candidates = single.length > 0
+    ? single
+    : files.flatMap(({ path }) => { const group = splitGgufGroup(files, path); return group ? [group] : []; });
+  const ranked = candidates.map((file) => ({ file, place: quantization(file.path) }));
   ranked.sort((a, b) => a.place - b.place || (a.file.path < b.file.path ? -1 : a.file.path > b.file.path ? 1 : 0));
   const fitting = tooWide(files) ? ranked.find(({ file }) => fitsKept(file)) : undefined;
   return (fitting ?? ranked[0])?.file;

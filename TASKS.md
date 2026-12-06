@@ -34,7 +34,7 @@
   - [ ] T840.2 [高][メモリ][UI] OPFS オフロード込みのメモリ見積もりとデバイス互換性判定更新 — 未着手
 - [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
   - [ ] T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 未着手
-  - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 未着手
+  - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 完了
   - [ ] T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 完了
     - [ ] T841.3.1 [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 完了
     - [ ] T841.3.2 [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 完了
@@ -161,7 +161,7 @@
 - 中身: `src/python/convert/` に `qwen4exp` ファミリーを追加し、Multi-Token Prediction（MTP）テンソルを通常ロード時に安全スキップする処理と単位テストを実装する。
 - 検証: `pytest -q tests/unit/`・`ruff`・`pyright`。
 
-#### T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 状態: **未着手**
+#### T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 状態: **完了（2026-12-06）**
 - 中身: `src/runtime/worker/sources.ts`・`conduct.ts`・`repository.ts` を拡張し、大型モデルの分割 GGUF ファイルを連結ストリームとして透過取得・変換できるようにする。
 - 検証: `tests/worker/` ユニットテスト・`npm run types`・`npm run contracts`。
 

@@ -55,8 +55,16 @@ class Conversion:
         """The same from a GGUF file (T74): head is its beginning, as far as the tensors' data (Incomplete when it
         is not). Then feed() the file from self.base on. No config.json and no tokenizer: the GGUF has both."""
         metadata, tensors, base = gguf_read(head)
-        # (T505.2: llama.cpp's table of a Llama 3's RoPE scaling, which a GGUF alone has in the place of the scaling)
-        header, config = gguf_model(metadata, tensors, base, table=rope_freqs_values(head, tensors, base, metadata))
+        table = rope_freqs_values(head, tensors, base, metadata)
+        return cls.from_gguf_parts(metadata, tensors, base, dtype=dtype, max_seq_len=max_seq_len, sink=sink,
+                                   quantize_rows=quantize_rows, readers=readers, blocks=blocks, piece=piece,
+                                   resume=resume, table=table)
+
+    @classmethod
+    def from_gguf_parts(cls, metadata, tensors, base, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None,
+                        readers=None, blocks=False, piece=PIECE, resume=None, table=None):
+        """T841.2: construct a GGUF Conversion from parsed (metadata, tensors, base), supporting split GGUF shards."""
+        header, config = gguf_model(metadata, tensors, base, table=table)
         # T259: a yarn's attn_factor (llama.cpp's rope.scaling.attn_factor) made the attention_factor the engine reads:
         # the rest of this config stays as the GGUF spells it, which the options carry. One config, not a copy: the
         # BOS nobody named is taken out of it below (the review of T259: a copy kept the guessed 1 as a stop token)
