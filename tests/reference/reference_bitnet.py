@@ -226,7 +226,7 @@ def real(directory):
         return False
     failed = False
     if not SEPARATE:
-        return real_transformers(directory) or any([real_engine(directory, dtype) for dtype in ("float32", "int8")])
+        return real_transformers(directory) or any(real_engine(directory, dtype) for dtype in ("float32", "int8"))
     for phase in ("transformers", "float32", "int8"):
         said = subprocess.run([sys.executable, __file__, str(directory), f"--phase={phase}",
                                f"--positions={option('positions', '96')}"])

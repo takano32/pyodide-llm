@@ -276,11 +276,11 @@ def test_the_gpus_steps_are_told_how_many_of_the_history_were_sampled(prompt):
     llama = Llama(None, tokenizer, backend=outside)
     llama.stop_tokens = {-1}
     # (the next generation's prompt is longer: a first step kept from the one before would be the wrong one)
-    for prompt in (prompt, prompt + " b a"):
-        first = len(llama.tokenizer.encode(prompt, llama.specials)) if prompt else 0
+    for current in (prompt, prompt + " b a"):
+        first = len(llama.tokenizer.encode(current, llama.specials)) if current else 0
         outside.engine.asked.clear()
         outside.engine.asks = 0
-        list(llama.generate(prompt, steps=first + 6, seed=3, temperature=0.8, top_k=3, min_p=0.05, presence_penalty=1.5))
+        list(llama.generate(current, steps=first + 6, seed=3, temperature=0.8, top_k=3, min_p=0.05, presence_penalty=1.5))
         asked = [entry[1:] for entry in outside.engine.asked if entry[0] == "late steps"]
         assert [pos for pos, *_ in asked] == list(range(first + 2, first + 6))
         assert [(length - 1, written, *rest) for pos, length, written, *rest in asked] == [(pos, pos - first, 3, 0.05, 1.5) for pos, *_ in asked]
@@ -472,10 +472,10 @@ def stand_in_model(log, answers, stop_tokens=(0,), **more):
 
         return draw
 
-    return types.SimpleNamespace(**{**{
+    return types.SimpleNamespace(**{
         "tokenizer": Letters(), "specials": (), "bos": 1, "stop_tokens": set(stop_tokens), "seq_len": 64, "vocab_size": 1000, "stats": {}, "_run": 0, "forward": forward,
         "sampler": types.SimpleNamespace(drawing=drawing), "forward_many": None, "prompt_block": lambda: 16, "gpu_steps": None,
-        "token_block": lambda: 0}, **more})
+        "token_block": lambda: 0, **more})
 
 
 def test_a_drawn_unknown_piece_is_counted_and_not_written():

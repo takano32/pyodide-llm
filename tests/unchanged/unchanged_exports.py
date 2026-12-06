@@ -64,7 +64,7 @@ for module_name in ("llama2_convert", "llm"):
                 found[f"{key}.{member}"] = f"{kind}{signature(target)}" if callable(target) else f"{kind} {short(raw)}"
         elif inspect.isfunction(value) and own(value, module_name):
             found[key] = "function" + signature(value)
-        elif not (inspect.isfunction(value) or inspect.isclass(value) or inspect.isbuiltin(value)) and not hasattr(value, "__call__"):
+        elif not (inspect.isfunction(value) or inspect.isclass(value) or inspect.isbuiltin(value)) and not callable(value):
             found[key] = "value " + short(value if not hasattr(value, "tobytes") else value.tobytes())
         else:
             found[key] = "imported " + type(value).__name__ + " " + getattr(value, "__name__", "")

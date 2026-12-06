@@ -115,5 +115,5 @@ if __name__ == "__main__":
             Path(folder, answers[answer]).write_bytes(logits.tobytes())
         Path(folder, f"{index}.bin").write_bytes(checkpoint)
         said.append({"name": name, "plan": plan, "tokens": tokens, "checkpoint": f"{index}.bin", "logits": answers, "whole": whole,
-                     "header": header, "form": {key: value for key, value in form.items()}, "weights": L.dtype_weights(header, "int8", form)})
+                     "header": header, "form": dict(form.items()), "weights": L.dtype_weights(header, "int8", form)})
     print(json.dumps(said))

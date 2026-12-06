@@ -54,7 +54,7 @@ def fetch(url, start, length, tries=5):
     try:
         return ranged(url, start, length, tries=tries, wait=2)  # (tests/lib/fetching.py, T357)
     except OSError as error:
-        raise SystemExit(f"unfold: {url} from {start}: {error}")
+        raise SystemExit(f"unfold: {url} from {start}: {error}") from error
 
 
 class Original:

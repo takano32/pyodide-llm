@@ -21,7 +21,7 @@ class Marked(Letters):
 
 
 def thinker(log, answers, **more):
-    return stand_in_model(log, answers, **{**{"tokenizer": Marked(), "specials": ("<think>", "</think>")}, **more})
+    return stand_in_model(log, answers, **{"tokenizer": Marked(), "specials": ("<think>", "</think>"), **more})
 
 
 X, Y = ord("x"), ord("y")

@@ -30,3 +30,5 @@
   - MiniCPM5: 2 段前分割（数字 3 桁区切り → Llama 3 型）。
 - **Underdog Saluki 27B（llama.cpp 塊保持）**: 10 種の K/i 量子化混在を塊のまま保持（`blocks: true`）。素の `llama.cpp` は Q8_K 丸めで logits が動くため、精密比較は活性値非丸め `llama.cpp` / NumPy を参照とする。
 - **12B 級**: int8 で約 13.2〜13.8 GB、文脈 4096 の `footprint()` が約 15.5 GiB（16 GiB 上限ぎりぎり）。`transformers` の float32（49 GB）は CI ランナーに載らない。
+- **Sparse MoE（Qwen3 MoE / Qwen3.5 MoE / Qwen4 / Mixtral）**: ルータ＋ Top-K エキスパート構成。30B–35B 級は全エキスパートを WASM メモリに常駐させず `forward/expert-cache.ts` の OPFS LRU キャッシュで常駐メモリを上限内に収める（`moeOffloadResidentBytes()`）。Qwen4 の MTP テンソルは `is_mtp_tensor()` で安全スキップし ViT 射影は `engine/mmproj.py` の `SUPPORTED_PROJECTORS` で対応。
+- **Amazon Ergo（`ergo`）**: 4 層ごと全位置 NoPE＋局所窓 512、Sigmoid ルータ＋選択専用バイアス＋`routed_scaling_factor`＋エキスパート別 RMSNorm＋先頭 Dense 層（`dense_layers`）、二重 RMSNorm＋FP32 次元別残差ゲート。重み入力は OCP `MXFP4`（ggml type 39、17 B/32 要素、`convert/mxfp4.py`）で復号。

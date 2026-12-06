@@ -57,7 +57,7 @@ def test_sparse_attention_ignores_unselected_blocks():
 
     out1 = sparse_attention(q, keys, values, selected, pos, block_size=4)
     keys2, values2 = keys.copy(), values.copy()
-    selected_set = set(int(b) for b in selected)
+    selected_set = {int(b) for b in selected}
     for b in range(8):
         if b not in selected_set:
             keys2[:, b * 4 : (b + 1) * 4, :] = 999.0

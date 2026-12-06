@@ -255,7 +255,7 @@ def sample(logits, state, chosen, randoms, settings):
     reals = np.frombuffer(bytes(settings), dtype=np.float32)
     vocab, stops, top_k = int(unit[0]), int(unit[1]), int(unit[2])
     presence, temperature, topp, penalty, min_p = (float(reals[i]) for i in range(3, 8))
-    stop = set(int(t) for t in unit[8: 8 + stops])
+    stop = {int(t) for t in unit[8: 8 + stops]}
     if words[7]:
         return out.tobytes(), words.tobytes(), picks.tobytes()
     history, written = int(words[6]), int(words[2])

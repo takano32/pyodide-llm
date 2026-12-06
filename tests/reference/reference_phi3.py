@@ -210,7 +210,7 @@ def real(directory):
     if RUN["fetch"]:
         return False
     if not SEPARATE:
-        return real_transformers(directory, name) or any([real_engine(directory, name, dtype) for dtype in ("float32", "int8")])
+        return real_transformers(directory, name) or any(real_engine(directory, name, dtype) for dtype in ("float32", "int8"))
     failed = False
     for phase in ("transformers", "float32", "int8"):
         said = subprocess.run([sys.executable, __file__, str(directory), f"--phase={phase}", f"--model={name}",

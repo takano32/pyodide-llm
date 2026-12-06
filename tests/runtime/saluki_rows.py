@@ -87,7 +87,7 @@ class Fetched:
             try:
                 data = ranged(url, start, length, tries=5, wait=2)
             except OSError as error:
-                raise SystemExit(f"saluki-rows: {url} from {start}: {error}")
+                raise SystemExit(f"saluki-rows: {url} from {start}: {error}") from error
             kept.with_suffix(".part").write_bytes(data)
             kept.with_suffix(".part").replace(kept)
             self.asked, self.came = self.asked + 1, self.came + length
@@ -98,7 +98,7 @@ class Fetched:
         try:
             return download(url, self.work / url.rpartition("/")[2]).read_bytes()
         except OSError as error:
-            raise SystemExit(f"saluki-rows: {url}: {error}")
+            raise SystemExit(f"saluki-rows: {url}: {error}") from error
 
 
 class Original:

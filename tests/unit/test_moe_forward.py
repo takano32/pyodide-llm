@@ -137,7 +137,7 @@ def test_numpy_moe_forward_matches_moelayer_and_ignores_inactive_experts(shared,
     shifted = router_logits - np.max(router_logits)
     probs = np.exp(shifted)
     probs /= np.sum(probs)
-    selected = set(int(e) for e in np.argsort(-probs, kind="stable")[: moe["top_k"]])
+    selected = {int(e) for e in np.argsort(-probs, kind="stable")[: moe["top_k"]]}
     unselected = [e for e in range(moe["experts"]) if e not in selected]
     assert unselected
 

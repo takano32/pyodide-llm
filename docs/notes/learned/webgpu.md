@@ -32,6 +32,7 @@ WebGPU パイプライン・シェーダ・計測・モデル配置の現行不�
 
 - **3 値 / 1-bit**: DP4A 経路のみ（シェーダ内で packed int8 へ展開）。外れ値列を持つモデルは別加算。`tiledOff()` 等の比較は NaN を通さないよう「閾値以内なら真」で書く。
 - **llama.cpp 塊（`SUPERBLOCKS`）**: Q4_K / Q2_K / IQ2_* / IQ3_* / IQ1_* / IQ4_XS の 10 種を `shaders/superblocks.ts` の 1 表で管理（WGSL 生成と JS 参照読みを併置）。IQ 型の符号表は `codebooks` を 1 回だけ GPU へ上げ binding 1 に束縛。**活性値和は float16 に丸めない**（`d·s·Σqx - dmin·m·Σx` の桁落ち防止）。束ねるのは同一詰め方の行列のみ（層ごとに型が違う束は別々に dispatch）。
-  - 新しい塊型を追加するとき: `BLOCK_PACKINGS`, `SUPERBLOCKS`, `PACKED.gpu`, `GpuPacking`, `shaders-catalogue-check`, `kernel-registry-check`, `made_up.py` の `VALUED`, および新規 WGSL 定数を `tests/device-key-check.ts` の `Q4K_BRANCHES` へ登録。
+  - 新しい塊型を追加するとき: `BLOCK_PACKINGS`, `SUPERBLOCKS`, `PACKED.gpu`, `GpuPacking`, `shaders-catalogue-check`, `kernel-registry-check`, `made_up.py` の `VALUED`, および新規 WGSL 定数を `tests/contracts/device-key-check.ts` の `Q4K_BRANCHES` へ登録。
 - **状態を持つ層（Qwen3.5 / LFM2）**: linear 層の状態は `m.limit`（端末最大バインドサイズ、例 128 MiB）単位の束バッファに分割配置。単一層の状態で `m.limit` を超えるモデルは GPU に置かない（`REASONS.aloneState`）。
 - **Gemma 3 / 4**: GPU の K/V は全位置保持（CPU 側の窓リングへは 2 箇所書き戻し）。Gemma 4 のプロンプトブロックは自前 K/V を持つ最後の層（`lastKept()`）で止め、共有層は `CachePlace.row` で参照元バッファを読む。層別埋め込み入力は GPU 上（`PER_LAYER_INPUTS`）で計算する（CPU 側 int8 射影渡しは E16 誤差超過）。
+- **Sparse MoE / 次世代 WGSL 層**: `gpu/moe.ts`（`prepareMoe` / `moePasses`）が使う MoE シェーダ（`MOE_ROUTER_TOPK` / `moeExpertGateUpShader` / `MOE_EXPERT_DOWN_ACCUM`）は `ENGINE_SHADERS` に登録し `shaders-catalogue-check` / `device-key-check` と整合させる。Sparse Attention・Gated Residuals・Ergo Sigmoid MoE の WGSL も同様に単体検証とパリティを維持。

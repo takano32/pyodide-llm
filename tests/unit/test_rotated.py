@@ -384,7 +384,7 @@ def test_a_gguf_that_rotates_other_matrices_than_the_engine_does_is_refused():
 
 def prism_metadata(config, block, signs, tensors):
     """The metadata of a rotated Qwen3.5 GGUF as the 27B's has it, for qwen35_gguf(more=)."""
-    names = [gguf for gguf in tensors]
+    names = list(tensors)
     widths = sorted(signs)
     return [("prism.hadamard.version", 4, 1), ("prism.hadamard.block_size", 4, block),
             ("prism.hadamard.transform", 8, "normalized-sylvester-walsh-hadamard"),
@@ -435,7 +435,7 @@ def test_a_rotated_gguf_converts_as_the_safetensors_of_the_same_values_that_says
     types = config["text_config"]["layer_types"]
     names = [f"blk.{layer}.{kind}.weight" for layer in range(layers) for kind in kinds
              if (kind in ("attn_qkv", "attn_gate", "ssm_out")) == (types[layer] == "linear_attention") or kind.startswith("ffn")]
-    more = prism_metadata(config, 16, {width: values for width, values in signs.items()}, names)
+    more = prism_metadata(config, 16, dict(signs.items()), names)
     config_, file, same = qwen35_gguf(more=more, fold=lambda t: folded(t, 16, signs))
     vocabulary = unigram(config["text_config"]["vocab_size"])
     expected = safetensors_conversion(same, config, vocabulary, dtype)

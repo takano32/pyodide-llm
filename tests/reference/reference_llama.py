@@ -350,10 +350,10 @@ def made_up(name, settings, positions=80):
     import torch
     from transformers import GraniteConfig, GraniteForCausalLM
 
-    config = GraniteConfig(**{**{"vocab_size": 320, "hidden_size": 64, "intermediate_size": 96, "num_hidden_layers": 3,
+    config = GraniteConfig(**{"vocab_size": 320, "hidden_size": 64, "intermediate_size": 96, "num_hidden_layers": 3,
                                      "num_attention_heads": 4, "max_position_embeddings": 256, "rms_norm_eps": 1e-5,
                                      "rope_parameters": {"rope_type": "default", "rope_theta": 10000.0},
-                                     "bos_token_id": 1, "eos_token_id": 2}, **settings})
+                                     "bos_token_id": 1, "eos_token_id": 2, **settings})
     torch.manual_seed(253)
     model = GraniteForCausalLM(config).to(torch.float32).eval()
     with torch.no_grad():

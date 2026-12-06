@@ -143,7 +143,7 @@ def main(arguments):
                if not argument.startswith("--") and argument != str(planes)]
     if not folders:
         raise SystemExit(__doc__)
-    return 0 if all([check(folder, files, planes) for folder in folders]) else 1
+    return 0 if all(check(folder, files, planes) for folder in folders) else 1
 
 
 if __name__ == "__main__":

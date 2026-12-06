@@ -409,7 +409,7 @@ def test_leaves_out_the_bytes_the_vocabulary_lacks(name, pattern, digits, ignore
                      kind="bytebpe", pretokenizer=options["pretokenizer"], ignore_merges=options["ignore_merges"])
     # each lacking character alone, between the letters of a word (whose neighbours then merge), at the ends of words
     # and runs of them; U+40000 is 0xF1 0x80 0x80 0x80 (the vocabulary has 0x80), U+0400 is 0xD0 0x80 (it has both)
-    texts = [char for char in LACKING] + ["\U00040000", "\u0400"]
+    texts = list(LACKING) + ["\U00040000", "\u0400"]
     texts += [f"{a}{char}{b}" for char in LACKING + "\U00040000" for a, b in
               (("Th", "e quick"), ("the", " end"), (" ", "dog"), ("1", "23"), ("it", "'s"), ("\n", "\n"), ("", ""))]
     texts += [LACKING * 3, "lazy dog, lazzy, zz z", "The" + LACKING + "quick", "a\x04\x04b\x1d\x1dc"]
