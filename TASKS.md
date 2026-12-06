@@ -13,6 +13,15 @@
 - [ ] T811.2 [高][UI] `ModelPicker.tsx` のフォーカス復帰・OS 別ショートカット表示・`select.disabled` Signals 同期 — 未着手
 - [ ] T812 [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 未着手
 - [ ] T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 未着手
+- [ ] T836 [高][エンジン][アーキテクチャ] Sparse MoE 基盤（ルーター・Top-K 選択・共有エキスパート）の実装 — 未着手
+- [ ] T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 未着手
+- [ ] T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 未着手
+- [ ] T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 未着手
+- [ ] T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 未着手
+- [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
+- [ ] T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 未着手
+- [ ] T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 未着手
+- [ ] T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -45,6 +54,48 @@
 ### T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 状態: **未着手**
 - 中身: 現状の均等確率（`1 / options.length`）プレースホルダを Worker の `engine.decide` 実評価へ接続するか、スキーマ検証プレビュー用途として `stateText` と UI 表示を整理する。
 - 検証: `npm run types`・`npm run lint`・`npm run build && node tests/checks/dist-check.ts`。
+
+### T836 [高][エンジン][アーキテクチャ] Sparse MoE 基盤（ルーター・Top-K 選択・共有エキスパート）の実装 — 状態: **未着手**
+- 中身: GGUF / safetensors の MoE ルーター重み・エキスパート重み変換と低ビットブロック保持（`src/python/convert/`）、`layout.py`・`plan.ts` 拡張、CPU Wasm SIMD（`src/runtime/forward/`）および WebGPU（`src/runtime/gpu/`）での Top-K エキスパート選択・重み付き合成・共有エキスパート加算を実装する。Qwen3-30B-A3B・Qwen3.5 MoE・gpt-oss-20b・Qwen4-35B-A3B の共通土台。
+- 検証: 擬似小規模 MoE モデルでの NumPy 突合テスト・`npm run types`・`npm run lint`・`npm run contracts`。
+
+### T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 状態: **未着手**
+- 依存: T836 と並行可。
+- 中身: 4-token ブロック Indexer（MQA 4 Q / 1 shared K・head dim 128・top-512 ブロック選択）と、選択ブロックのみを評価する Sparse Attention パス（Python 参照実装・CPU Wasm SIMD・WebGPU）およびブロック単位の KV キャッシュ管理を実装する。
+- 検証: 擬似小規模モデルでの NumPy 突合テスト・`npm run types`・`npm run lint`・`npm run contracts`。
+
+### T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 状態: **未着手**
+- 依存: T836 と並行可。
+- 中身: 単一残差ストリームを拡張し、各サブレイヤー前後で 4 ストリームを rank-256 ゲート混合する残差パス（Python 参照実装・`forward/` CPU・`gpu/` WebGPU・トークンフレームと `footprint()` 計算）を実装する。
+- 検証: 擬似小規模モデルでの NumPy 突合テスト・`tests/runtime/frame-check.ts`・`npm run types`・`npm run contracts`。
+
+### T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 状態: **未着手**
+- 中身: 既存の Gemma 4 向け `tableInFile`（`direct.rows`）を拡張し、N-gram ハッシュ／ルックアップと Q4/Q8 量子化 PLE テーブル（11〜22 GB 規模）を 16 GiB Wasm メモリ外の OPFS ファイルから都度読み出して対象層へ加算するパスと変換・保持パイプラインを実装する。
+- 検証: 擬似小規模 PLE テーブルの OPFS 読込・NumPy 突合テスト・`npm run types`・`npm run contracts`。
+
+### T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 状態: **未着手**
+- 依存: T836 完了後。
+- 中身: Chrome/Firefox の Memory64 上限（16 GiB）を超える大型 MoE モデル向けに、非アクティブなエキスパート重みを OPFS ファイルに置き、アクティブになった Top-K エキスパートのみをオンデマンド読込＋LRU キャッシュする仕組みと、メモリ試算・デバイス互換性判定（`memory.ts`・`picker-meta.ts`）の更新を実装する。
+- 検証: `tests/runtime/` メモリ・キャッシュ単体テスト・`npm run types`・`npm run contracts`。
+
+### T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 状態: **未着手**
+- 依存: T836・T837・T838・T839 完了後。
+- 中身: `src/python/convert/` への `qwen4exp` ファミリー追加、分割 GGUF シャードの自動連結取得、MTP テンソルの安全なスキップ（または任意読込）、`reasoning_effort`（`off`/`low`/`high`/`xhigh`）と `preserve_thinking` のテンプレート／UI 制御を実装する。
+- 検証: `pytest -q tests/unit/`・`npm run types`・`npm run lint`・`npm run contracts`。
+
+### T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 状態: **未着手**
+- 中身: 既存の `conversion.blocks`（`IQ2_XXS`〜`Q4_K`）および 1-bit / ternary 基盤で即動作する 20B〜32B 級 Dense モデル群を選定・検証して `catalog/models.json` へ追加し、`picker-meta` とカタログ検証テストを更新する。
+- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
+
+### T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 状態: **未着手**
+- 依存: T836・T840・T841 完了後。
+- 中身: MoE 基盤上で動作する 20B〜35B 級モデル群を変換・精度検証（NumPy / llama.cpp 突合）し、カタログ登録・互換性表示・スモークテストを整備する。
+- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
+
+### T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 状態: **未着手**
+- 依存: T841 完了後。
+- 中身: Qwen4-35B-A3B のネイティブ画像入力用 `mmproj`（約 890 MB）を既存 `src/runtime/worker/vision.ts` パイプラインへ統合し、テキスト＋画像入力での推論を検証する。
+- 検証: `npm run types`・`npm run lint`・`npm run contracts`。
 
 ## 候補（採否未定）
 
