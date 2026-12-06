@@ -376,7 +376,15 @@
     "unsloth/gemma-3-27b-it": "Gemma Terms of Use",
     "unsloth/gemma-3-27b-it-GGUF": "Gemma Terms of Use",
     "Qwen/Qwen3-32B": "Apache License 2.0",
-    "unsloth/Qwen3-32B-GGUF": "Apache License 2.0"
+    "unsloth/Qwen3-32B-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3-30B-A3B": "Apache License 2.0",
+    "unsloth/Qwen3-30B-A3B-GGUF": "Apache License 2.0",
+    "Qwen/Qwen3.5-35B-A3B": "Apache License 2.0",
+    "unsloth/Qwen3.5-35B-A3B-GGUF": "Apache License 2.0",
+    "openai/gpt-oss-20b": "Apache License 2.0",
+    "unsloth/gpt-oss-20b-GGUF": "Apache License 2.0",
+    "Qwen/Qwen4-35B-A3B": "Apache License 2.0",
+    "bartowski/Qwen4-35B-A3B-GGUF": "Apache License 2.0"
   },
   "notices": {
     "google/gemma-3-270m-it": "Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms",
@@ -8042,6 +8050,186 @@
     },
     {
       "group": "hf",
+      "id": "hf-qwen3.5-35b-a3b-iq2",
+      "name": "Alibaba Qwen3.5 35B-A3B MoE (IQ2_XXS)",
+      "note": "answers at once · 日本語 / English · MoE 2-bit weights · fetches 10.7 GB (GGUF), kept as it is: 11.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3.5-35B-A3B",
+      "hf": {
+        "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+        "revision": "bc014a17be43adabd7066b7a86075ff935c6a4e2",
+        "weights": "Qwen3.5-35B-A3B-UD-IQ2_XXS.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3.5-35B-A3B",
+          "revision": "2508b2437e382c605eb0fc52b83f5545960f6b4a",
+          "tokenizer": "tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "unsloth/Qwen3.5-35B-A3B-GGUF",
+          "revision": "bc014a17be43adabd7066b7a86075ff935c6a4e2",
+          "file": "mmproj-F16.gguf",
+          "bytes": 899283648
+        }
+      },
+      "download": 10656955008,
+      "loaded": 11500000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true,
+        "longest": 262144
+      },
+      "options": {
+        "bos": 248045,
+        "stop_tokens": [
+          248044,
+          248045,
+          248046
+        ],
+        "specials": [
+          "</tool_response>",
+          "<tool_response>",
+          "<|fim_middle|>",
+          "<|fim_prefix|>",
+          "<|fim_suffix|>",
+          "<|repo_name|>",
+          "</tool_call>",
+          "<|file_sep|>",
+          "<|im_start|>",
+          "<tool_call>",
+          "<|fim_pad|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1,
+        "top_k": 20,
+        "presence_penalty": 1.5
+      },
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen3-30b-a3b-q2",
+      "name": "Alibaba Qwen3 30B-A3B MoE (Q2_K)",
+      "note": "answers at once · 日本語 / English · MoE 2-bit weights · fetches 11.3 GB (GGUF), kept as it is: 12.1 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen3-30B-A3B",
+      "hf": {
+        "repo": "unsloth/Qwen3-30B-A3B-GGUF",
+        "revision": "d5b1d57bd0b504ac62ae6c725904e96ef228dc74",
+        "weights": "Qwen3-30B-A3B-Q2_K.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen3-30B-A3B",
+          "revision": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11258610240,
+      "loaded": 12100000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {
+        "bos": 151644,
+        "stop_tokens": [
+          151643,
+          151644,
+          151645
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1
+      },
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
+      "id": "hf-qwen4-35b-a3b-iq2",
+      "name": "Alibaba Qwen4 35B-A3B MoE (IQ2_XS)",
+      "note": "answers at once · 日本語 / English · MoE 2-bit weights · fetches 23.6 GB (GGUF), OPFS offload: 12.8 GB in memory · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "japanese": true,
+      "original": "Qwen/Qwen4-35B-A3B",
+      "hf": {
+        "repo": "bartowski/Qwen4-35B-A3B-GGUF",
+        "revision": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
+        "weights": "Qwen4-35B-A3B-IQ2_XS.gguf",
+        "vocabulary": {
+          "repo": "Qwen/Qwen4-35B-A3B",
+          "revision": "849378c8db0d4537b7c6731738147378729d8920",
+          "tokenizer": "tokenizer-compat/tokenizer.json"
+        },
+        "mmproj": {
+          "repo": "bartowski/Qwen4-35B-A3B-GGUF",
+          "revision": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
+          "file": "mmproj-Qwen4-35B-A3B-f16.gguf",
+          "bytes": 899283168
+        }
+      },
+      "download": 23586042144,
+      "loaded": 12800000000,
+      "table": 10786042144,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true,
+        "longest": 262144
+      },
+      "options": {
+        "bos": 248045,
+        "stop_tokens": [
+          248044,
+          248045,
+          248046
+        ],
+        "specials": [
+          "</tool_response>",
+          "<tool_response>",
+          "<|fim_middle|>",
+          "<|fim_prefix|>",
+          "<|fim_suffix|>",
+          "<|repo_name|>",
+          "</tool_call>",
+          "<|file_sep|>",
+          "<|im_start|>",
+          "<tool_call>",
+          "<|fim_pad|>",
+          "<|im_end|>",
+          "</think>",
+          "<think>"
+        ]
+      },
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.8,
+        "repetition_penalty": 1,
+        "top_k": 20,
+        "presence_penalty": 1.5
+      },
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "prompt": "これからの流行りを3つ挙げてください。",
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+    },
+    {
+      "group": "hf",
       "id": "hf-gemma-3-12b",
       "name": "Google Gemma 3 12B",
       "note": "answers instructions · 日本語 / English · fetches 12.5 GB (GGUF) → int8 13.2 GB · desktop only · Chrome and Firefox",
@@ -9478,6 +9666,41 @@
       },
       "prompt": "What is 17 times 24? Think first.",
       "placeholder": "Ask something that needs thinking"
+    },
+    {
+      "group": "hf",
+      "id": "hf-gpt-oss-20b-q4",
+      "name": "OpenAI gpt-oss 20B MoE (Q4_K_M)",
+      "note": "answers instructions · MoE 4-bit weights · fetches 11.6 GB (GGUF), kept as it is: 12.5 GB · desktop only (needs 16 GB of memory) · Chrome and Firefox",
+      "original": "openai/gpt-oss-20b",
+      "hf": {
+        "repo": "unsloth/gpt-oss-20b-GGUF",
+        "revision": "d449b42d93e1c2c7bda5312f5c25c8fb91dfa9b4",
+        "weights": "gpt-oss-20b-Q4_K_M.gguf",
+        "vocabulary": {
+          "repo": "openai/gpt-oss-20b",
+          "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+          "tokenizer": "tokenizer.json"
+        }
+      },
+      "download": 11624759488,
+      "loaded": 12500000000,
+      "rebuilt": true,
+      "needs": 16,
+      "conversion": {
+        "dtype": "int8",
+        "blocks": true
+      },
+      "options": {},
+      "generation": {
+        "steps": 0,
+        "temperature": 0.7,
+        "topp": 0.9,
+        "repetition_penalty": 1
+      },
+      "prompt": "What will be popular next? Name three things.",
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "japanese": false
     }
   ]
 }

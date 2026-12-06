@@ -7,37 +7,12 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 未着手
-  - [ ] T843.1 [中][カタログ] 汎用 Sparse MoE モデル群（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b 等）の検証とカタログ登録 — 未着手
-    - [ ] T843.1.1 [中][カタログ] Qwen3-30B-A3B / Qwen3.5 MoE 系の変換・精度突合とカタログ追加 — 未着手
-    - [ ] T843.1.2 [中][カタログ] gpt-oss-20b 等その他 MoE モデルの変換・精度突合とカタログ追加 — 未着手
-  - [ ] T843.2 [中][カタログ] Qwen4-35B-A3B の変換・精度／メモリ検証とカタログ登録 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
-
-### T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 状態: **未着手**
-- 依存: T836・T840・T841 完了後。
-- 中身: MoE 基盤および Qwen4 拡張の完了後に実モデルをカタログへ追加する。
-
-#### T843.1 [中][カタログ] 汎用 Sparse MoE モデル群（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b 等）の検証とカタログ登録 — 状態: **未着手**
-- 依存: T836・T840 完了後。
-
-##### T843.1.1 [中][カタログ] Qwen3-30B-A3B / Qwen3.5 MoE 系の変換・精度突合とカタログ追加 — 状態: **未着手**
-- 中身: Qwen3-30B-A3B / Qwen3.5 MoE の低ビット GGUF 変換・NumPy / llama.cpp 精度突合・メモリ実測を行い、`catalog/models.json` へ登録する。
-- 検証: `npm run codegen:check`・`npm run contracts`。
-
-##### T843.1.2 [中][カタログ] gpt-oss-20b 等その他 MoE モデルの変換・精度突合とカタログ追加 — 状態: **未着手**
-- 中身: gpt-oss-20b 等の MoE モデルを変換・精度突合・メモリ実測して `catalog/models.json` へ登録し、ビルド検証を通す。
-- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
-
-#### T843.2 [中][カタログ] Qwen4-35B-A3B の変換・精度／メモリ検証とカタログ登録 — 状態: **未着手**
-- 依存: T840・T841 完了後。
-- 中身: Qwen4-35B-A3B（低ビット GGUF＋OPFS オフロード構成）の変換・精度突合・デスクトップ Chrome/Firefox での動作検証を行い、カタログ登録する。
-- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ## 候補（採否未定）
 

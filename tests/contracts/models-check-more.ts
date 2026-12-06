@@ -92,7 +92,7 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
 {
   assert.deepEqual(MODELS.filter((entry) => entry.wide).map(({ id }) => id), ["hf-bonsai-27b-thinking", "hf-bonsai-27b"], "the entries said to pass a 32-bit memory by their forward pass (T634.2)");
   // (T289: "desktop only (needs 16 GB of memory)" where the entry says needs, Ternary Bonsai 2 27B's alone)
-  assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [["hf-ternary-bonsai-2-27b-thinking", 16], ["hf-ternary-bonsai-2-27b", 16], ["hf-qwen3.5-27b-iq2", 16], ["hf-gemma-3-27b-q2", 16], ["hf-qwen3-32b-q2", 16]], "the entries whose note says the memory they need (T289)");
+  assert.deepEqual(MODELS.filter((entry) => entry.needs).map(({ id, needs }) => [id, needs]), [["hf-ternary-bonsai-2-27b-thinking", 16], ["hf-ternary-bonsai-2-27b", 16], ["hf-qwen3.5-27b-iq2", 16], ["hf-gemma-3-27b-q2", 16], ["hf-qwen3.5-35b-a3b-iq2", 16], ["hf-qwen3-30b-a3b-q2", 16], ["hf-qwen4-35b-a3b-iq2", 16], ["hf-qwen3-32b-q2", 16], ["hf-gpt-oss-20b-q4", 16]], "the entries whose note says the memory they need (T289)");
   const DEVICES = /( · desktop only(?: \(needs \d+ GB of memory\))?)?( · Chrome and Firefox)?$/;
   for (const entry of MODELS) {
     const [, desktop, browsers] = DEVICES.exec(entry.note)!;
@@ -120,8 +120,7 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
 // longer than where a ?context= asks past 4096): the three 27Bs, Qwen3.8 27B's and Bonsai 27B's 262,144. No entry asks
 // a context of its own past the page's 4096: only a visit's ?context= does
 assert.deepEqual(MODELS.filter((entry) => entry.conversion?.longest).map(({ id, conversion }) => `${id} ${conversion!.longest}`).sort(),
-  ["hf-bonsai-27b", "hf-bonsai-27b-thinking", "hf-qwen3.5-27b-iq2", "hf-ternary-bonsai-2-27b", "hf-ternary-bonsai-2-27b-thinking", "hf-underdog-saluki-27b",
-    "hf-underdog-saluki-27b-thinking"].map((id) => `${id} 262144`));
+  ["hf-bonsai-27b", "hf-bonsai-27b-thinking", "hf-qwen3.5-27b-iq2", "hf-qwen3.5-35b-a3b-iq2", "hf-qwen4-35b-a3b-iq2", "hf-ternary-bonsai-2-27b", "hf-ternary-bonsai-2-27b-thinking", "hf-underdog-saluki-27b", "hf-underdog-saluki-27b-thinking"].map((id) => `${id} 262144`));
 assert.deepEqual(MODELS.filter((entry) => entry.hf && contextOf(entry) > 4096).map(({ id }) => id), []);
 
 }
