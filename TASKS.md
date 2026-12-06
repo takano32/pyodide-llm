@@ -14,14 +14,36 @@
 - [ ] T812 [高][テスト] `ModelPicker`・`#cancel-load`・`/decide/`・`#settings` のブラウザ E2E スモーク追加 — 未着手
 - [ ] T813.1 [中][UI] `/decide/`（`src/page/decide.tsx`）の Worker `evaluate_decision` 接続または位置づけ明確化 — 未着手
 - [ ] T836 [高][エンジン][アーキテクチャ] Sparse MoE 基盤（ルーター・Top-K 選択・共有エキスパート）の実装 — 未着手
+  - [ ] T836.1 [高][エンジン] MoE フォーム・契約・レイアウト・メモリ見積もり定義 — 未着手
+  - [ ] T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 未着手
+  - [ ] T836.3 [高][エンジン][CPU] `forward/` CPU Wasm SIMD での Sparse MoE 推論実装 — 未着手
+  - [ ] T836.4 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Sparse MoE シェーダ・ディスパッチ実装 — 未着手
 - [ ] T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 未着手
+  - [ ] T837.1 [高][エンジン] ブロック Indexer・Sparse Attention の契約定義と NumPy 参照実装 — 未着手
+  - [ ] T837.2 [高][エンジン][CPU] `forward/` CPU でのブロック Indexer・Sparse Attention 実装 — 未着手
+  - [ ] T837.3 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Indexer・Sparse Attention 実装 — 未着手
 - [ ] T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 未着手
+  - [ ] T838.1 [高][エンジン] 4 ストリーム残差のフレーム定義・`footprint()` 拡張と NumPy 参照実装 — 未着手
+  - [ ] T838.2 [高][エンジン] CPU (`forward/`)・WebGPU (`gpu/`) の Gated Residuals 実装 — 未着手
 - [ ] T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 未着手
+  - [ ] T839.1 [高][変換][OPFS] N-gram ルックアップ定義と Q4/Q8 PLE テーブルの変換・OPFS 保存実装 — 未着手
+  - [ ] T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 未着手
 - [ ] T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 未着手
+  - [ ] T840.1 [高][メモリ][OPFS] エキスパート単位の OPFS 配置・SyncAccessHandle 読込・LRU キャッシュ実装 — 未着手
+  - [ ] T840.2 [高][メモリ][UI] OPFS オフロード込みのメモリ見積もりとデバイス互換性判定更新 — 未着手
 - [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
+  - [ ] T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 未着手
+  - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 未着手
+  - [ ] T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 未着手
 - [ ] T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 未着手
+  - [ ] T842.1 [中][カタログ] 20B〜32B 級 Dense 低ビット候補モデルの選定と変換・推論検証 — 未着手
+  - [ ] T842.2 [中][カタログ] `catalog/models.json` 追加・`picker-meta` 更新とコントラクト検証 — 未着手
 - [ ] T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 未着手
+  - [ ] T843.1 [中][カタログ] 汎用 Sparse MoE モデル群（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b 等）の検証とカタログ登録 — 未着手
+  - [ ] T843.2 [中][カタログ] Qwen4-35B-A3B の変換・精度／メモリ検証とカタログ登録 — 未着手
 - [ ] T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 未着手
+  - [ ] T844.1 [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 未着手
+  - [ ] T844.2 [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -56,46 +78,137 @@
 - 検証: `npm run types`・`npm run lint`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T836 [高][エンジン][アーキテクチャ] Sparse MoE 基盤（ルーター・Top-K 選択・共有エキスパート）の実装 — 状態: **未着手**
-- 中身: GGUF / safetensors の MoE ルーター重み・エキスパート重み変換と低ビットブロック保持（`src/python/convert/`）、`layout.py`・`plan.ts` 拡張、CPU Wasm SIMD（`src/runtime/forward/`）および WebGPU（`src/runtime/gpu/`）での Top-K エキスパート選択・重み付き合成・共有エキスパート加算を実装する。Qwen3-30B-A3B・Qwen3.5 MoE・gpt-oss-20b・Qwen4-35B-A3B の共通土台。
-- 検証: 擬似小規模 MoE モデルでの NumPy 突合テスト・`npm run types`・`npm run lint`・`npm run contracts`。
+- 中身: Qwen3-30B-A3B・Qwen3.5 MoE・gpt-oss-20b・Qwen4-35B-A3B の共通土台として Sparse MoE をエンジン全体へ組み込む。
+
+#### T836.1 [高][エンジン] MoE フォーム・契約・レイアウト・メモリ見積もり定義 — 状態: **未着手**
+- 中身: `contracts/form.ts`・`contracts/plan.ts`・`src/python/engine/layout.py`・`src/runtime/forward/sizes.ts`・`memory.ts`（`footprint()`）にルーター重み・エキスパート数・Top-K・共有エキスパート・低ビットブロック配置の定義を追加する。
+- 検証: `python3 scripts/gen_schema.py --check`・`npm run types`・`npm run contracts`。
+
+#### T836.2 [高][変換][エンジン] MoE の Python コンバータと NumPy 参照推論実装 — 状態: **未着手**
+- 依存: T836.1 完了後。
+- 中身: `src/python/convert/` で GGUF / safetensors の MoE ルーター・エキスパート重みを変換（`conversion.blocks` による低ビット保持を含む）し、NumPy エンジンに Top-K ルーティング・正規化・共有エキスパート加算の参照実装を追加する。
+- 検証: 擬似小規模 MoE モデルの `pytest -q tests/unit/`・`ruff`・`pyright`。
+
+#### T836.3 [高][エンジン][CPU] `forward/` CPU Wasm SIMD での Sparse MoE 推論実装 — 状態: **未着手**
+- 依存: T836.2 完了後。
+- 中身: `src/runtime/forward/` にルーター積・softmax / Top-K 選択・アクティブエキスパートのみの行列積（int8 / blocks / ternary 対応）・共有エキスパート加算を実装する。
+- 検証: 擬似小規模 MoE モデルでの NumPy 突合テスト・`npm run types`・`npm run contracts`。
+
+#### T836.4 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Sparse MoE シェーダ・ディスパッチ実装 — 状態: **未着手**
+- 依存: T836.3 完了後。
+- 中身: ルーター評価・Top-K 選択・選択エキスパートの行列積および共有エキスパート加算の WGSL シェーダと GPU ワーカー統合を実装する。
+- 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/` 検証・`npm run contracts`。
 
 ### T837 [高][エンジン][アーキテクチャ] Qwen Sparse Attention（ブロック Indexer 付きスパースアテンション）の実装 — 状態: **未着手**
-- 依存: T836 と並行可。
-- 中身: 4-token ブロック Indexer（MQA 4 Q / 1 shared K・head dim 128・top-512 ブロック選択）と、選択ブロックのみを評価する Sparse Attention パス（Python 参照実装・CPU Wasm SIMD・WebGPU）およびブロック単位の KV キャッシュ管理を実装する。
-- 検証: 擬似小規模モデルでの NumPy 突合テスト・`npm run types`・`npm run lint`・`npm run contracts`。
+- 中身: 4-token ブロック Indexer（MQA 4 Q / 1 shared K・head dim 128・top-512 ブロック選択）を用いたスパースアテンションを実装する。
+
+#### T837.1 [高][エンジン] ブロック Indexer・Sparse Attention の契約定義と NumPy 参照実装 — 状態: **未着手**
+- 中身: Indexer パラメータの `form.ts` / `plan.ts` / `layout.py` 定義と、4-token ブロック単位のスコア計算・top-K ブロック選択・Sparse Attention の NumPy 参照実装を追加する。
+- 検証: 擬似小規模モデルでの `pytest -q tests/unit/`・`npm run types`・`npm run contracts`。
+
+#### T837.2 [高][エンジン][CPU] `forward/` CPU でのブロック Indexer・Sparse Attention 実装 — 状態: **未着手**
+- 依存: T837.1 完了後。
+- 中身: ブロック単位 KV キャッシュ参照と選択ブロックのみを評価する CPU 推論パスを実装し、長文コンテキスト時の計算量とメモリを削減する。
+- 検証: 擬似小規模モデルでの NumPy 突合テスト・`npm run types`・`npm run contracts`。
+
+#### T837.3 [高][エンジン][GPU] `gpu/`・`shaders/` WebGPU での Indexer・Sparse Attention 実装 — 状態: **未着手**
+- 依存: T837.2 完了後。
+- 中身: Indexer スコアリングと選択ブロック Flash Attention の WGSL シェーダ・GPU ディスパッチを実装する。
+- 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/` 検証・`npm run contracts`。
 
 ### T838 [高][エンジン][アーキテクチャ] Gated Residuals（4 ストリーム・rank-256 残差ミックス）の実装 — 状態: **未着手**
-- 依存: T836 と並行可。
-- 中身: 単一残差ストリームを拡張し、各サブレイヤー前後で 4 ストリームを rank-256 ゲート混合する残差パス（Python 参照実装・`forward/` CPU・`gpu/` WebGPU・トークンフレームと `footprint()` 計算）を実装する。
-- 検証: 擬似小規模モデルでの NumPy 突合テスト・`tests/runtime/frame-check.ts`・`npm run types`・`npm run contracts`。
+- 中身: 各サブレイヤー前後で 4 ストリームを rank-256 ゲート混合する残差パスを実装する。
+
+#### T838.1 [高][エンジン] 4 ストリーム残差のフレーム定義・`footprint()` 拡張と NumPy 参照実装 — 状態: **未着手**
+- 中身: `form.ts` / `plan.ts` / `layout.py` / `memory.ts` にマルチストリーム残差のバッファ定義とメモリ見積もりを追加し、Python NumPy 参照実装を整備する。
+- 検証: `pytest -q tests/unit/`・`tests/runtime/frame-check.ts`・`npm run types`。
+
+#### T838.2 [高][エンジン] CPU (`forward/`)・WebGPU (`gpu/`) の Gated Residuals 実装 — 状態: **未着手**
+- 依存: T838.1 完了後。
+- 中身: CPU エンジンと WebGPU シェーダへ 4 ストリーム rank-256 ゲート混合を組み込み、NumPy 出力と突合検証する。
+- 検証: 擬似小規模モデルでの NumPy 突合テスト・`node scripts/validate_wgsl.ts`・`npm run contracts`。
 
 ### T839 [高][エンジン][アーキテクチャ] N-gram Embedding（PLE / 20B 級ルックアップテーブル）の OPFS オンデマンド参照実装 — 状態: **未着手**
-- 中身: 既存の Gemma 4 向け `tableInFile`（`direct.rows`）を拡張し、N-gram ハッシュ／ルックアップと Q4/Q8 量子化 PLE テーブル（11〜22 GB 規模）を 16 GiB Wasm メモリ外の OPFS ファイルから都度読み出して対象層へ加算するパスと変換・保持パイプラインを実装する。
-- 検証: 擬似小規模 PLE テーブルの OPFS 読込・NumPy 突合テスト・`npm run types`・`npm run contracts`。
+- 中身: 20B 級の N-gram Embedding（PLE）を 16 GiB Wasm メモリ外の OPFS ファイルへ逃がし、トークンごとにオンデマンド参照する。
+
+#### T839.1 [高][変換][OPFS] N-gram ルックアップ定義と Q4/Q8 PLE テーブルの変換・OPFS 保存実装 — 状態: **未着手**
+- 中身: N-gram ハッシュ／インデックス仕様の定義、GGUF からの PLE テンソル抽出（Q4/Q8 量子化保持）、および OPFS ファイルへのストリーム書き出しを実装する。
+- 検証: `pytest -q tests/unit/`・`npm run types`・`npm run contracts`。
+
+#### T839.2 [高][エンジン][OPFS] `tableInFile` 拡張による PLE オンデマンド読込と対象層加算の実装 — 状態: **未着手**
+- 依存: T839.1 完了後。
+- 中身: 既存 Gemma 4 向け `tableInFile`（`direct.rows`）を拡張し、N-gram 行を OPFS から都度読み出して逆量子化・対象層（layer 2 等）へ加算するパスを CPU / WebGPU 両方に実装する。
+- 検証: 擬似小規模 PLE テーブルの OPFS 読込・NumPy 突合テスト・`npm run contracts`。
 
 ### T840 [高][メモリ][OPFS] 16 GiB Wasm メモリ上限を超える大型 MoE エキスパートの OPFS ストリーミング／LRU キャッシュ — 状態: **未着手**
 - 依存: T836 完了後。
-- 中身: Chrome/Firefox の Memory64 上限（16 GiB）を超える大型 MoE モデル向けに、非アクティブなエキスパート重みを OPFS ファイルに置き、アクティブになった Top-K エキスパートのみをオンデマンド読込＋LRU キャッシュする仕組みと、メモリ試算・デバイス互換性判定（`memory.ts`・`picker-meta.ts`）の更新を実装する。
-- 検証: `tests/runtime/` メモリ・キャッシュ単体テスト・`npm run types`・`npm run contracts`。
+- 中身: Memory64 上限（16 GiB）を超える大型 MoE モデルをブラウザで動かすため、非アクティブエキスパートを OPFS へ逃がす。
+
+#### T840.1 [高][メモリ][OPFS] エキスパート単位の OPFS 配置・SyncAccessHandle 読込・LRU キャッシュ実装 — 状態: **未着手**
+- 依存: T836.3 完了後。
+- 中身: エキスパート重みを OPFS ファイル上に整列配置し、アクティブになった Top-K エキスパートのみを `SyncAccessHandle` でオンデマンド読込してメモリ内 LRU キャッシュへ保持する。
+- 検証: `tests/runtime/` 単体テスト・`npm run types`・`npm run contracts`。
+
+#### T840.2 [高][メモリ][UI] OPFS オフロード込みのメモリ見積もりとデバイス互換性判定更新 — 状態: **未着手**
+- 依存: T840.1 完了後。
+- 中身: `src/runtime/forward/memory.ts` と `src/models/picker-meta.ts` で OPFS オフロード前提の常駐メモリ試算と互換性バッジ表示（RAM 要件・OPFS 容量要件）を更新する。
+- 検証: `tests/contracts/picker-meta-check.ts`・`npm run types`・`npm run contracts`。
 
 ### T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 状態: **未着手**
 - 依存: T836・T837・T838・T839 完了後。
-- 中身: `src/python/convert/` への `qwen4exp` ファミリー追加、分割 GGUF シャードの自動連結取得、MTP テンソルの安全なスキップ（または任意読込）、`reasoning_effort`（`off`/`low`/`high`/`xhigh`）と `preserve_thinking` のテンプレート／UI 制御を実装する。
-- 検証: `pytest -q tests/unit/`・`npm run types`・`npm run lint`・`npm run contracts`。
+- 中身: Qwen4-35B-A3B 固有の変換・取得・推論設定周りを整備する。
+
+#### T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 状態: **未着手**
+- 中身: `src/python/convert/` に `qwen4exp` ファミリーを追加し、Multi-Token Prediction（MTP）テンソルを通常ロード時に安全スキップする処理と単位テストを実装する。
+- 検証: `pytest -q tests/unit/`・`ruff`・`pyright`。
+
+#### T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 状態: **未着手**
+- 中身: `src/runtime/worker/sources.ts`・`conduct.ts`・`repository.ts` を拡張し、大型モデルの分割 GGUF ファイルを連結ストリームとして透過取得・変換できるようにする。
+- 検証: `tests/worker/` ユニットテスト・`npm run types`・`npm run contracts`。
+
+#### T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 状態: **未着手**
+- 中身: Qwen4 の `reasoning_effort`（`off`/`low`/`high`/`xhigh`）と `preserve_thinking` をチャットテンプレート展開および `#settings` UI から切り替えられるようにする。
+- 検証: `tests/contracts/jinja-check.ts`・`npm run types`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 状態: **未着手**
-- 中身: 既存の `conversion.blocks`（`IQ2_XXS`〜`Q4_K`）および 1-bit / ternary 基盤で即動作する 20B〜32B 級 Dense モデル群を選定・検証して `catalog/models.json` へ追加し、`picker-meta` とカタログ検証テストを更新する。
+- 中身: 既存の `conversion.blocks`（`IQ2_XXS`〜`Q4_K`）および 1-bit / ternary 基盤で即動作する 20B〜32B 級 Dense モデルを増やす。
+
+#### T842.1 [中][カタログ] 20B〜32B 級 Dense 低ビット候補モデルの選定と変換・推論検証 — 状態: **未着手**
+- 中身: Gemma 3/4 27B・Qwen3/3.5 14B〜32B 等の低ビット GGUF / 1-bit・ternary 候補をリストアップし、メモリ収容性（16 GiB 以内）と変換・出力精度を検証する。
+- 検証: `scripts/verify_catalog.ts`・推論スモーク。
+
+#### T842.2 [中][カタログ] `catalog/models.json` 追加・`picker-meta` 更新とコントラクト検証 — 状態: **未着手**
+- 依存: T842.1 完了後。
+- 中身: 検証済みモデルを `catalog/models.json` へ登録し、分割カタログ再生成・制作元／ファミリー分類更新・全コントラクト検証を行う。
 - 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T843 [中][カタログ] MoE 基盤対応モデル（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b / Qwen4-35B-A3B 等）のカタログ追加と精度検証 — 状態: **未着手**
 - 依存: T836・T840・T841 完了後。
-- 中身: MoE 基盤上で動作する 20B〜35B 級モデル群を変換・精度検証（NumPy / llama.cpp 突合）し、カタログ登録・互換性表示・スモークテストを整備する。
+- 中身: MoE 基盤および Qwen4 拡張の完了後に実モデルをカタログへ追加する。
+
+#### T843.1 [中][カタログ] 汎用 Sparse MoE モデル群（Qwen3-30B-A3B / Qwen3.5 MoE / gpt-oss-20b 等）の検証とカタログ登録 — 状態: **未着手**
+- 依存: T836・T840 完了後。
+- 中身: 各 MoE モデルの GGUF 変換・NumPy / llama.cpp 精度突合・メモリ実測を行い、`catalog/models.json` へ登録する。
+- 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
+
+#### T843.2 [中][カタログ] Qwen4-35B-A3B の変換・精度／メモリ検証とカタログ登録 — 状態: **未着手**
+- 依存: T840・T841 完了後。
+- 中身: Qwen4-35B-A3B（低ビット GGUF＋OPFS オフロード構成）の変換・精度突合・デスクトップ Chrome/Firefox での動作検証を行い、カタログ登録する。
 - 検証: `npm run codegen:check`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ### T844 [中][マルチモーダル] Qwen4-35B-A3B ビジョンエンコーダ（ViT / `mmproj`）対応 — 状態: **未着手**
 - 依存: T841 完了後。
-- 中身: Qwen4-35B-A3B のネイティブ画像入力用 `mmproj`（約 890 MB）を既存 `src/runtime/worker/vision.ts` パイプラインへ統合し、テキスト＋画像入力での推論を検証する。
+- 中身: Qwen4-35B-A3B のネイティブ画像入力用 `mmproj`（約 890 MB）を既存ビジョンパイプラインへ統合する。
+
+#### T844.1 [中][マルチモーダル] Qwen4 ViT (`mmproj`) の `worker/vision.ts` 統合 — 状態: **未着手**
+- 依存: T841.1 完了後。
+- 中身: Qwen4 向け `mmproj` の取得・キャッシュ・画像エンコード処理を `src/runtime/worker/vision.ts` とコンバータへ組み込む。
 - 検証: `npm run types`・`npm run lint`・`npm run contracts`。
+
+#### T844.2 [中][マルチモーダル] Qwen4 テキスト＋画像入力の推論検証とテスト追加 — 状態: **未着手**
+- 依存: T844.1・T843.2 完了後。
+- 中身: テキスト＋画像プロンプトでの推論出力検証とコントラクトテストを追加する。
+- 検証: `npm run types`・`npm run contracts`・`npm run build && node tests/checks/dist-check.ts`。
 
 ## 候補（採否未定）
 
