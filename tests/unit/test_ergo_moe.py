@@ -85,3 +85,19 @@ def test_ergo_moe_layer_dense_vs_sparse_and_expert_norm():
     assert y.shape == (dim,)
     assert np.all(np.isfinite(y))
     assert np.all(relu2(np.array([-2.0, 0.0, 3.0], dtype=np.float32)) == np.array([0.0, 0.0, 9.0], dtype=np.float32))
+
+
+def test_ergo_double_norm_and_per_dim_gate():
+    from engine.ergo_ops import ergo_double_norm_sublayer
+
+    rng = np.random.default_rng(19)
+    dim = 16
+    res = rng.standard_normal((dim,), dtype=np.float32)
+    w = rng.standard_normal((dim, dim), dtype=np.float32) * 0.1
+    n_in = np.ones((dim,), dtype=np.float32)
+    n_out = np.ones((dim,), dtype=np.float32) * 1.2
+    gate = np.zeros((dim,), dtype=np.float32)  # sigmoid(0) = 0.5
+    out = ergo_double_norm_sublayer(res, lambda v: w @ v, n_in, n_out, gate, eps=1e-6, use_sigmoid=True)
+    assert out.shape == (dim,)
+    assert out.dtype == np.float32
+    assert np.all(np.isfinite(out))

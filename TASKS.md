@@ -13,10 +13,10 @@
     - [ ] T845.1.2 [中][エンジン] Sigmoid MoE・エキスパート RMSNorm・第 1 層 Dense の NumPy 参照実装と単体テスト — 完了
     - [ ] T845.1.3 [中][エンジン][CPU] `forward/ffn.ts` の Sigmoid MoE・エキスパート RMSNorm・層別 Dense 実装と NumPy 突合テスト — 完了
     - [ ] T845.1.4 [中][エンジン][GPU] `shaders/wgsl/moe.wgsl`・`gpu/moe.ts` の Sigmoid ルーティング・スケーリング・エキスパート RMSNorm 対応と検証 — 完了
-  - [ ] T845.2 [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 未着手
-    - [ ] T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 未着手
-    - [ ] T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 未着手
-    - [ ] T845.2.3 [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 未着手
+  - [ ] T845.2 [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 完了
+    - [ ] T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 完了
+    - [ ] T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 完了
+    - [ ] T845.2.3 [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 完了
   - [ ] T845.3 [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 未着手
     - [ ] T845.3.1 [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 未着手
     - [ ] T845.3.2 [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 未着手
@@ -56,18 +56,18 @@
 - 中身: WGSL ルーターシェーダと GPU ディスパッチを Sigmoid ルーティング＋選択バイアス＋`routed_scaling_factor`＋エキスパート後置 RMSNorm に対応させ検証する。
 - 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/moe-shader-check.ts`・`npm run contracts`。
 
-#### T845.2 [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 状態: **未着手**
+#### T845.2 [中][エンジン] Per-Dim 学習済み残差ゲートと入出力二重 RMSNorm の実装 — 状態: **完了（2026-12-06）**
 
-##### T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 状態: **未着手**
+##### T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 状態: **完了（2026-12-06）**
 - 中身: Attention / MLP の入出力両方に RMSNorm を掛け、次元ごとの学習済みゲートで FP32 残差ストリームへ加算する仕様を契約と NumPy 参照実装・単体テストに整備する。
 - 検証: `pytest -q tests/unit/`・`npm run types`・`npm run contracts`。
 
-##### T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 状態: **未着手**
+##### T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 状態: **完了（2026-12-06）**
 - 依存: T845.2.1 完了後。
 - 中身: CPU エンジンへ入出力二重 RMSNorm と Per-Dim 残差ゲート加算を実装し、小規模擬似モデルで NumPy と突合検証する。
 - 検証: NumPy 突合テスト・`npm run types`・`npm run contracts`。
 
-##### T845.2.3 [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 状態: **未着手**
+##### T845.2.3 [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 状態: **完了（2026-12-06）**
 - 依存: T845.2.2 完了後。
 - 中身: Per-Dim 残差ゲート加算の WGSL シェーダ・パラメータパッカー・検証テストを追加する。
 - 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/` 検証・`npm run contracts`。

@@ -113,3 +113,34 @@ def ergo_moe_layer(
     if shared_mlp is not None:
         out = out + np.asarray(shared_mlp(xf), dtype=np.float32)
     return out.astype(np.float32)
+
+
+def ergo_per_dim_residual_add(
+    residual: np.ndarray,
+    sublayer_out: np.ndarray,
+    norm_out: np.ndarray,
+    gate: np.ndarray,
+    *,
+    eps: float = 1e-6,
+    use_sigmoid: bool = True,
+) -> np.ndarray:
+    """T845.2.1: Post-sublayer RMSNorm + per-dim learned gate addition to FP32 residual stream."""
+    y_norm = _rms_norm(sublayer_out, norm_out, eps)
+    g = _sigmoid(gate) if use_sigmoid else np.asarray(gate, dtype=np.float32)
+    return (np.asarray(residual, dtype=np.float32) + g * y_norm).astype(np.float32)
+
+
+def ergo_double_norm_sublayer(
+    residual: np.ndarray,
+    sublayer_fn: Callable[[np.ndarray], np.ndarray],
+    norm_in: np.ndarray,
+    norm_out: np.ndarray,
+    gate: np.ndarray,
+    *,
+    eps: float = 1e-6,
+    use_sigmoid: bool = True,
+) -> np.ndarray:
+    """T845.2.1: Pre-RMSNorm -> sublayer -> Post-RMSNorm -> per-dim gated residual add."""
+    x_in = _rms_norm(residual, norm_in, eps)
+    y = sublayer_fn(x_in)
+    return ergo_per_dim_residual_add(residual, y, norm_out, gate, eps=eps, use_sigmoid=use_sigmoid)

@@ -155,3 +155,23 @@ export function ergoMoeLayerCpu(opts: {
   }
   return out;
 }
+
+/** T845.2.2: Post-sublayer RMSNorm + per-dim learned gate addition to FP32 residual stream. */
+export function ergoPerDimResidualAddCpu(
+  residual: Float32Array,
+  sublayerOut: Float32Array,
+  normOut: Float32Array,
+  gate: Float32Array,
+  eps = 1e-6,
+  useSigmoid = true,
+): Float32Array {
+  const dim = residual.length;
+  const yNorm = new Float32Array(sublayerOut);
+  rmsNormInPlace(yNorm, normOut, 0, eps);
+  const out = new Float32Array(dim);
+  for (let i = 0; i < dim; i++) {
+    const g = useSigmoid ? sigmoid(gate[i]) : gate[i];
+    out[i] = Math.fround(residual[i] + Math.fround(g * yNorm[i]));
+  }
+  return out;
+}

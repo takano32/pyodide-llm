@@ -55,7 +55,7 @@ import { deviceFeatures, devicePromptForms, deviceKey } from "./shaders/key.ts";
 import { MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu } from "./shaders/mlx4.ts";
 import { MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu } from "./shaders/moe.ts";
 import { SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams } from "./shaders/sparse-attn.ts";
-import { GATED_RESIDUAL_MIX, gatedResidualParams } from "./shaders/gated-residual.ts";
+import { GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams } from "./shaders/gated-residual.ts";
 export { GROUP, BLOCK_PACKINGS, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE,
   tfjsTile, ternaryValues, SUPERBLOCKS, IQ_WORDS, CODEBOOK_BYTES, dp4a, QUANTIZE, WIDEN_SIX_WORKGROUP, WIDEN_SIX, sixDispatch, sixValues, promptForms,
   quantizedLikeCpu, TILED_LINE, tiledOff, ARGMAX, EMPTY, SMALL, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, FLASH_Q_TILE,
@@ -68,4 +68,4 @@ export { GROUP, BLOCK_PACKINGS, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTile
   SAMPLING_BYTES, samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, OUTLIERS_MOST, TAKE_OUTLIERS,
   TERNARY_COLUMNS, outliersOf, SAMPLE, SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM,
   SAMPLE_GATHER, SAMPLE_PICK, SAMPLER_STAGES, penalizeLikeCpu, dryLikeCpu, sampleLikeCpu, argmaxLikeCpu, finiteLikeCpu, walkLikeCpu,
-  ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, gatedResidualParams };
+  ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams };
