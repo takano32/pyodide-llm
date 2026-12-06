@@ -10,6 +10,7 @@ from engine.kernels import kernel_wideners
 from engine.packing import TERNARY_VALUES
 
 from convert.grids import IQ4NL
+from convert.mxfp4 import dequantize_mxfp4_interleaved
 from convert.superblocks import SUPERBLOCKS, VALUES, WIDENED
 
 
@@ -201,6 +202,8 @@ SOURCES = {source.name: source for source in (
     Source("Q5_0", 6, 32, 22, of_32(22, q5_0)),
     Source("Q5_1", 7, 32, 24, of_32(24, q5_1)),
     Source("IQ4_NL", 20, 32, 18, of_32(18, iq4_nl)),
+    # T845.3: OCP MXFP4 (ggml type 39: 1-byte E8M0 shared exponent + 16-byte FP4 E2M1 nibbles)
+    Source("MXFP4", 39, 32, 17, dequantize_mxfp4_interleaved),
     # T283: a safetensors' bytes, which no GGUF stores a tensor in (ggml has no such type)
     Source("U8", None, 1, 1, bytes_of),
 )}

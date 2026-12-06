@@ -17,10 +17,10 @@
     - [ ] T845.2.1 [中][エンジン] Per-Dim 残差ゲート・二重 RMSNorm の契約定義と NumPy 参照実装・単体テスト — 完了
     - [ ] T845.2.2 [中][エンジン][CPU] `forward/` CPU の二重 RMSNorm＋Per-Dim 残差ゲート実装と NumPy 突合テスト — 完了
     - [ ] T845.2.3 [中][エンジン][GPU] `shaders/wgsl/` WebGPU の二重 RMSNorm＋Per-Dim 残差ゲートシェーダ実装と検証 — 完了
-  - [ ] T845.3 [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 未着手
-    - [ ] T845.3.1 [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 未着手
-    - [ ] T845.3.2 [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 未着手
-    - [ ] T845.3.3 [中][変換] MXFP4 → 既存量子化（int8 / float16）ストリーム変換と精度誤差テスト — 未着手
+  - [ ] T845.3 [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 完了
+    - [ ] T845.3.1 [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 完了
+    - [ ] T845.3.2 [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 完了
+    - [ ] T845.3.3 [中][変換] MXFP4 → 既存量子化（int8 / float16）ストリーム変換と精度誤差テスト — 完了
   - [ ] T845.4 [中][変換][検証] `ergo` ファミリー登録（4 層ごと Global NoPE + 512 Local RoPE）と小規模擬似モデル統合検証 — 未着手
     - [ ] T845.4.1 [中][変換] `convert/families/ergo.py` 実装（4 層ごと Global NoPE + 512 Local RoPE・GQA＋QK-Norm・`relu2` MoE） — 未着手
     - [ ] T845.4.2 [中][変換] `families/__init__.py`・`schema/families.json`・`README.md`・`test_families.py` 登録と生成物同期 — 未着手
@@ -72,18 +72,18 @@
 - 中身: Per-Dim 残差ゲート加算の WGSL シェーダ・パラメータパッカー・検証テストを追加する。
 - 検証: `node scripts/validate_wgsl.ts`・`tests/gpu/` 検証・`npm run contracts`。
 
-#### T845.3 [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 状態: **未着手**
+#### T845.3 [中][変換][量子化] MXFP4（E2M1＋E8M0 ブロック）デコード基盤の実装 — 状態: **完了（2026-12-06）**
 
-##### T845.3.1 [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 状態: **未着手**
+##### T845.3.1 [中][変換] MXFP4（FP4 E2M1＋E8M0 共有指数）ブロック逆量子化モジュールと単体テスト — 状態: **完了（2026-12-06）**
 - 中身: MXFP4（32 要素ブロック、FP4 E2M1 LUT＋E8M0 共有指数スケール）のエンコード／デコード参照実装と境界値単体テストを追加する。
 - 検証: `pytest -q tests/unit/`・`ruff`・`pyright`。
 
-##### T845.3.2 [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 状態: **未着手**
+##### T845.3.2 [中][変換] `convert/readers.py`・safetensors リーダーへの MXFP4 ソース統合 — 状態: **完了（2026-12-06）**
 - 依存: T845.3.1 完了後。
 - 中身: safetensors の MXFP4 テンソル（`blocks` / `scales` ペア）を変換ストリームへ透過供給できるようリーダーを拡張する。
 - 検証: `pytest -q tests/unit/`・`npm run contracts`。
 
-##### T845.3.3 [中][変換] MXFP4 → 既存量子化（int8 / float16）ストリーム変換と精度誤差テスト — 状態: **未着手**
+##### T845.3.3 [中][変換] MXFP4 → 既存量子化（int8 / float16）ストリーム変換と精度誤差テスト — 状態: **完了（2026-12-06）**
 - 依存: T845.3.2 完了後。
 - 中身: MXFP4 ソースからチェックポイント生成までのストリーム変換と逆量子化誤差の境界検証テストを追加する。
 - 検証: `pytest -q tests/unit/`・`npm run contracts`。
