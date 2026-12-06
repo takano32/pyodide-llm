@@ -59,3 +59,18 @@ def test_mxfp4_registered_in_readers_and_stream_to_int8():
     reconstructed = (q_int8.reshape(-1, 32).astype(np.float32) * q_scales.reshape(-1, 1)).reshape(8, 64)
     # Re-quantizing widened MXFP4 into int8 preserves MXFP4 values tightly
     assert np.allclose(reconstructed, widened, atol=0.05)
+
+
+def test_mxfp4_superblocks_fixture_digest():
+    """Verify tests/fixtures/superblocks.json['mxfp4'] matches 64-bit NumPy reader digest for smoke.ts."""
+    import json
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parent.parent / "lib"))
+    import superblock_cases
+
+    fixture = json.loads((Path(__file__).parent.parent / "fixtures" / "superblocks.json").read_text())
+    src = SOURCES["MXFP4"]
+    got = superblock_cases.digest(src.read(superblock_cases.blocks("MXFP4", src.size)))
+    assert fixture["mxfp4"] == {"MXFP4": got}

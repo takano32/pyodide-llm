@@ -44,7 +44,7 @@ import json, superblock_cases
 from convert.superblocks import SUPERBLOCKS
 with open("superblocks.json") as f:
     # (T505.1: "widened", the eight that are read and never kept, blocks of 256 and of 32. T286.1: "signs", Q1_0's)
-    read_natively, widened_natively = (lambda fixture: (fixture["read"], {**fixture["widened"], **fixture["signs"]}))(json.load(f))
+    read_natively, widened_natively = (lambda fixture: (fixture["read"], {**fixture["widened"], **fixture["signs"], **fixture.get("mxfp4", {})}))(json.load(f))
 assert set(read_natively) == set(SUPERBLOCKS) and all(read_natively[k] == widened_natively[k] for k in set(read_natively) & set(widened_natively)), \
     f"the fixture has {sorted(read_natively)}, the readers are {sorted(SUPERBLOCKS)}"
 # (every type of ggml's that has no kernel to read it: F32 and F16 are NumPy's own, BF16 and Q8_0 have kernels; T283: and a

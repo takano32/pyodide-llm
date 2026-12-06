@@ -82,7 +82,8 @@ def dequantize_mxfp4_split(blocks: np.ndarray, scales: np.ndarray) -> np.ndarray
     codes = np.empty((b_flat.shape[0], MXFP4_BLOCK), dtype=np.uint8)
     codes[:, 0::2] = lo
     codes[:, 1::2] = hi
-    vals = FP4_E2M1_LUT[codes] * s_f32
+    with np.errstate(over="ignore"):
+        vals = FP4_E2M1_LUT[codes] * s_f32
     return vals.reshape(*lead, n_blocks * MXFP4_BLOCK).astype(np.float32, copy=False)
 
 
