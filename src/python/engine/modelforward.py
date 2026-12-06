@@ -179,22 +179,47 @@ class _LlamaForwardMixin:
             xb = norm(before if self.parallel_residual else x, self.rms_ffn_weight[l],
                       self.ln_ffn_bias[l] if layer_norm and self.ln_ffn_bias is not None else None)
             xr = turned(xb)
-            # (T331: the FFN of the layer's width, and its place in their stacks)
-            named, at = "_double" if facts["double"] else "", facts["ffn"]
-            w1, w2, w3 = (getattr(self, name + named) for name in ("w1", "w2", "w3")) if named else (self.w1, self.w2, self.w3)
-            hb = w1[at] @ xr
-            if gated_ffn:
-                assert w3 is not None
-                hb = activation(hb) * (w3[at] @ xr)
-                if self.rms_ffn_sub_weight is not None:  # T283: a BitNet normalizes what w2 reads
-                    hb = rmsnorm(hb, self.rms_ffn_sub_weight[l], eps)
-                hb = w2[at] @ turned(hb)
+            if self.moe is not None:
+                # T836.2.2: Sparse Top-K MoE FFN with optional shared expert
+                top_k = self.moe["top_k"]
+                logits_e = self.moe_router[l] @ xb
+                shifted = logits_e - np.max(logits_e)
+                probs = np.exp(shifted)
+                probs /= np.sum(probs)
+                order = np.argsort(-probs, kind="stable")[:top_k]
+                weights = probs[order].astype(np.float32, copy=True)
+                if self.moe["norm_topk"]:
+                    denom = float(np.sum(weights))
+                    if denom > 0.0:
+                        weights /= np.float32(denom)
+                hb_out = np.zeros_like(x, dtype=np.float32)
+                for eid, weight in zip(order, weights, strict=False):
+                    e = int(eid)
+                    eh = activation(self.moe_w1[l, e] @ xr) * (self.moe_w3[l, e] @ xr)
+                    hb_out += np.float32(weight) * (self.moe_w2[l, e] @ turned(eh))
+                if self.moe["shared"] > 0:
+                    sh = activation(self.moe_shared_w1[l] @ xr) * (self.moe_shared_w3[l] @ xr)
+                    hb_out += self.moe_shared_w2[l] @ turned(sh)
                 if self.rms_ffn_post_weight is not None:
-                    hb = rmsnorm(hb, self.rms_ffn_post_weight[l], eps)
-                x = x + hb
+                    hb_out = rmsnorm(hb_out, self.rms_ffn_post_weight[l], eps)
+                x = x + hb_out
             else:
-                assert self.b1 is not None and self.b2 is not None
-                x = x + w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
+                # (T331: the FFN of the layer's width, and its place in their stacks)
+                named, at = "_double" if facts["double"] else "", facts["ffn"]
+                w1, w2, w3 = (getattr(self, name + named) for name in ("w1", "w2", "w3")) if named else (self.w1, self.w2, self.w3)
+                hb = w1[at] @ xr
+                if gated_ffn:
+                    assert w3 is not None
+                    hb = activation(hb) * (w3[at] @ xr)
+                    if self.rms_ffn_sub_weight is not None:  # T283: a BitNet normalizes what w2 reads
+                        hb = rmsnorm(hb, self.rms_ffn_sub_weight[l], eps)
+                    hb = w2[at] @ turned(hb)
+                    if self.rms_ffn_post_weight is not None:
+                        hb = rmsnorm(hb, self.rms_ffn_post_weight[l], eps)
+                    x = x + hb
+                else:
+                    assert self.b1 is not None and self.b2 is not None
+                    x = x + w2[at] @ activation(hb + self.b1[l]) + self.b2[l]
             if inputs is not None:  # T329: what the layer makes of its input joins the stream, normalized
                 x = x + rmsnorm(self.ple_proj[l] @ (activation(self.ple_gate[l] @ x) * inputs[l]), self.ple_post[l], eps)
             if self.layer_scale is not None:  # T331: a Gemma 4's layer ends by scaling the stream

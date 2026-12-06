@@ -101,7 +101,8 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
     const [rows, n] = t.shape.slice(-2);
     // T363.5: a stack with a kind for each layer is its layers, each a matrix of its own (matmuls() takes the layer's)
     if (t.layers) {
-      const layers = t.layers.map((part) => held({ ...part, shape: [rows, n] }, source, rows, n, name));
+      const layerShape = t.shape.slice(1);
+      const layers = t.layers.map((part) => held({ ...part, shape: layerShape }, source, rows, n, name));
       return { rows, n, kind: "layers", layers, layer: () => { throw new Error(`The matrix ${source} is its layers, each of a kind of its own.`); } };
     }
     return held(t, source, rows, n, name);

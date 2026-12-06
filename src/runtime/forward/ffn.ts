@@ -1,8 +1,8 @@
-// forward/ffn.ts (T375.3): the two FFNs a layer ends with, one of which the engine takes as it is made (the plan's
-// gated_ffn, as engine/layout.py's Layout names the fact). Neither keeps a state: each is made of what the engine
-// hands a kind of layer (kinds.ts's Core) and is the function a token's path calls for layer l: count tokens from
-// at.xb (the norm of the stream) through the FFN, added to the stream (at.x). A module of src/runtime/forward.ts.
-import type { Core } from "./kinds.ts";
+// forward/ffn.ts (T375.3): the FFNs a layer ends with, one of which the engine takes as it is made (the plan's
+// gated_ffn, as engine/layout.py's Layout names the fact, or T836's plan.moe). Neither keeps a state: each is made of
+// what the engine hands a kind of layer (kinds.ts's Core) and is the function a token's path calls for layer l: count
+// tokens from at.xb (the norm of the stream) through the FFN, added to the stream (at.x). A module of src/runtime/forward.ts.
+import type { Core, Held } from "./kinds.ts";
 
 export type Ffn = (l: number, count: number) => void;
 
@@ -52,17 +52,110 @@ export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn
   };
 }
 
-/** T836.1: Sparse MoE FFN contract placeholder (CPU execution implemented in T836.3). */
-export function moeFfn({ plan, floats, matrix }: Core): Ffn {
+/** T836.3: Sparse Top-K MoE FFN with optional shared expert. */
+export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: Core): Ffn {
   const moe = plan.moe;
   if (!moe) throw new Error("moeFfn requires plan.moe.");
-  const router = floats("moe_router");
+  if (!Object.hasOwn(GATES, plan.activation)) throw new Error(`This engine has no MoE FFN whose activation is ${JSON.stringify(plan.activation)}.`);
+  const gate = k[GATES[plan.activation]];
+  const { dim } = plan, { x, xb, xb2, hb, hb2, moeLogits, moeOut } = at, D = dim * 4;
+  const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK } = moe;
+  const router = floats("moe_router"), post = floats("rms_ffn_post_weight");
   const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
-  const sharedW1 = moe.shared > 0 ? matrix("moe_shared_w1") : null;
-  const sharedW2 = moe.shared > 0 ? matrix("moe_shared_w2") : null;
-  const sharedW3 = moe.shared > 0 ? matrix("moe_shared_w3") : null;
-  void [router, w1, w2, w3, sharedW1, sharedW2, sharedW3];
-  return () => {
-    throw new Error("Sparse MoE CPU forward is not implemented yet (T836.3).");
+  if (!router || !w1 || !w2 || !w3) throw new Error("moeFfn requires moe_router, moe_w1, moe_w2, and moe_w3.");
+  const sharedW1 = shared > 0 ? matrix("moe_shared_w1") : null;
+  const sharedW2 = shared > 0 ? matrix("moe_shared_w2") : null;
+  const sharedW3 = shared > 0 ? matrix("moe_shared_w3") : null;
+  if (shared > 0 && (!sharedW1 || !sharedW2 || !sharedW3)) throw new Error("moeFfn with shared > 0 requires moe_shared_w1..3.");
+
+  // Scratch buffers for softmax probabilities and selected Top-K indices/weights
+  const probs = new Float32Array(experts);
+  const pickedIdx = new Int32Array(topK);
+  const pickedW = new Float32Array(topK);
+  const routerLayerBytes = experts * D;
+
+  const expertOf = (m: Held, l: number, eid: number): [Held, number] =>
+    m.layers ? [m.layers[l], eid] : [m, l * experts + eid];
+
+  return (l, count) => {
+    const F = room.F;
+    const routerAt = router + l * routerLayerBytes;
+
+    // 1. Router logits + Top-K selection + active expert FFN per token
+    for (let t = 0; t < count; t++) {
+      const xbT = xb + t * S;
+      const logitsT = moeLogits + t * S;
+      const outT = moeOut + t * S;
+      k.mul_mat_vec_f32(logitsT, xbT, routerAt, dim, 0, experts);
+
+      const logitsOff = logitsT / 4;
+      let maxLogit = F[logitsOff];
+      for (let e = 1; e < experts; e++) {
+        const v = F[logitsOff + e];
+        if (v > maxLogit) maxLogit = v;
+      }
+      let sum = 0;
+      for (let e = 0; e < experts; e++) {
+        const p = Math.exp(F[logitsOff + e] - maxLogit);
+        probs[e] = p;
+        sum += p;
+      }
+      const invSum = sum > 0 ? 1 / sum : 0;
+      for (let e = 0; e < experts; e++) probs[e] *= invSum;
+
+      // Deterministic Top-K selection (tie-break by lower expert index, matching np.argsort(-probs, kind="stable"))
+      for (let i = 0; i < topK; i++) {
+        let bestE = -1;
+        let bestP = -1;
+        for (let e = 0; e < experts; e++) {
+          const p = probs[e];
+          if (p > bestP) {
+            bestP = p;
+            bestE = e;
+          }
+        }
+        pickedIdx[i] = bestE;
+        pickedW[i] = bestP;
+        probs[bestE] = -2;
+      }
+
+      if (normTopK) {
+        let denom = 0;
+        for (let i = 0; i < topK; i++) denom += pickedW[i];
+        if (denom > 0) {
+          for (let i = 0; i < topK; i++) pickedW[i] /= denom;
+        }
+      }
+
+      const outOff = outT / 4;
+      F.fill(0, outOff, outOff + dim);
+
+      for (let i = 0; i < topK; i++) {
+        const eid = pickedIdx[i];
+        const w = pickedW[i];
+        const [m1, s1] = expertOf(w1, l, eid);
+        const [m3, s3] = expertOf(w3, l, eid);
+        const [m2, s2] = expertOf(w2, l, eid);
+        matmuls(xbT, 1, [[m1, hb, S, s1], [m3, hb2, S, s3]]);
+        gate(hb, hb, hb2, expertDim);
+        matmuls(hb, 1, [[m2, xb2, S, s2]]);
+        const xb2Off = xb2 / 4;
+        for (let j = 0; j < dim; j++) F[outOff + j] += w * F[xb2Off + j];
+      }
+    }
+
+    // 2. Optional shared expert (batched over all count tokens)
+    if (shared > 0 && sharedW1 && sharedW2 && sharedW3) {
+      matmuls(xb, count, [[sharedW1, hb, S, l], [sharedW3, hb2, S, l]]);
+      for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, sharedDim);
+      matmuls(hb, count, [[sharedW2, xb2, S, l]]);
+      for (let t = 0; t < count; t++) k.add(moeOut + t * S, xb2 + t * S, dim);
+    }
+
+    // 3. Optional post-FFN norm and residual add
+    for (let t = 0; t < count; t++) {
+      if (post) k.rms_norm(moeOut + t * S, moeOut + t * S, post + l * D, dim, eps);
+      k.add(x + t * S, moeOut + t * S, dim);
+    }
   };
 }
