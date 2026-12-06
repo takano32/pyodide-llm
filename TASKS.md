@@ -35,9 +35,9 @@
 - [ ] T841 [高][変換][量子化] Qwen4（`qwen4exp`）GGUF コンバータ・分割 GGUF 取得・`reasoning_effort` 対応 — 未着手
   - [ ] T841.1 [高][変換] `qwen4exp` ファミリー追加と MTP テンソルのスキップ／任意読込 — 未着手
   - [ ] T841.2 [高][Worker] 分割 GGUF シャード（`00001-of-0000N` 等）の自動連結取得対応 — 未着手
-  - [ ] T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 未着手
-    - [ ] T841.3.1 [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 未着手
-    - [ ] T841.3.2 [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 未着手
+  - [ ] T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 完了
+    - [ ] T841.3.1 [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 完了
+    - [ ] T841.3.2 [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 完了
 - [ ] T842 [中][カタログ] 既存エンジン対応済み 20B〜32B 級 Dense 低ビットモデルのカタログ拡充 — 未着手
   - [ ] T842.1 [中][カタログ] 20B〜32B 級 Dense 低ビット候補モデルの選定と変換・推論検証 — 未着手
   - [ ] T842.2 [中][カタログ] `catalog/models.json` 追加・`picker-meta` 更新とコントラクト検証 — 未着手
@@ -165,13 +165,13 @@
 - 中身: `src/runtime/worker/sources.ts`・`conduct.ts`・`repository.ts` を拡張し、大型モデルの分割 GGUF ファイルを連結ストリームとして透過取得・変換できるようにする。
 - 検証: `tests/worker/` ユニットテスト・`npm run types`・`npm run contracts`。
 
-#### T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 状態: **未着手**
+#### T841.3 [中][UI][テンプレート] `reasoning_effort`・`preserve_thinking` のテンプレートと設定 UI 対応 — 状態: **完了（2026-12-06）**
 
-##### T841.3.1 [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 状態: **未着手**
+##### T841.3.1 [中][テンプレート] `reasoning_effort`・`preserve_thinking` のチャットテンプレート展開対応 — 状態: **完了（2026-12-06）**
 - 中身: `worker/template.ts` と Jinja 展開で `reasoning_effort`（`off`/`low`/`high`/`xhigh`）と `preserve_thinking` を渡せるようにし、テストを追加する。
 - 検証: `tests/contracts/jinja-check.ts`・`npm run types`。
 
-##### T841.3.2 [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 状態: **未着手**
+##### T841.3.2 [中][UI] `#settings` UI・URL パラメータ・`composer.ts` からの推論強度切替対応 — 状態: **完了（2026-12-06）**
 - 依存: T841.3.1 完了後。
 - 中身: 対応モデル選択時に `#settings` で `reasoning_effort` を切り替えられるコントロールと URL パラメータ同期を追加する。
 - 検証: `npm run types`・`npm run lint`・`npm run build && node tests/checks/dist-check.ts`。

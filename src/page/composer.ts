@@ -3,7 +3,7 @@ import { filled } from "../models.ts";
 import { $, files, fit, prompt, run, select } from "./dom.ts";
 import { fromTemplate, longest, model, takesPrompts } from "./model.ts";
 import { answer, answerBegan, generating, idle } from "./answer.ts";
-import { settings } from "./settings.ts";
+import { reasoningEffort, settings } from "./settings.ts";
 import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
@@ -48,7 +48,12 @@ $("composer").onsubmit = async (event) => {
   // of the field above (target.ts), and the translation is drawn as plain text
   const translate = model.pfml ? translationAsked() : undefined;
   const template = translate ? undefined : model.template ?? fromTemplate;
-  const sent = template ? filled(template, prompt.value) : prompt.value;
+  const effort = reasoningEffort();
+  let sent = template ? filled(template, prompt.value) : prompt.value;
+  if (effort) {
+    sent = sent.replaceAll("{reasoning_effort}", effort);
+    if (effort === "off" && opensThought(sent) && sent.endsWith("<think>\n")) sent += "</think>\n\n";
+  }
   // T556: the answer of such a model is drawn as Markdown, but for its thinking, where the format leaves it in a thought
   // (<think>, or harmony's analysis channel: T592.1)
   const drawn = { markdown: Boolean(template), thinking: Boolean(template) && opensThought(sent) };

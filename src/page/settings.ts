@@ -8,6 +8,7 @@ import { type Settings, FIELDS, changedFrom, defaults, linkSettings } from "./fi
 import { showTarget } from "./target.ts";
 import { showVision } from "./image.ts";
 import { activeModelId, activeModelName } from "./store.ts";
+import { REASONING_EFFORTS, type ReasoningEffort } from "../runtime/jinja.ts";
 
 // The generation settings. They start as the model's own and go back to them with every change of model, except
 // the seed: "tap the seed of an answer, change the model, send" is how int8 is compared with the original.
@@ -89,6 +90,22 @@ function bindRadioParam(param: "bits" | "activations", allowed: readonly string[
 // T98 & T292: bits (?bits=) and activation rounding mode (?activations=)
 bindRadioParam("bits", ["6", "8"]);
 bindRadioParam("activations", ["7", "7-out", "7-down", "8"]);
+// T841.3.2: reasoning effort (?reasoning=off|low|high|xhigh)
+const reasoningEl = document.getElementById("reasoning-effort");
+const reasoningSelect = reasoningEl instanceof HTMLSelectElement ? reasoningEl : null;
+const parseEffort = (raw: string | null): ReasoningEffort | undefined =>
+  raw ? REASONING_EFFORTS.find((value) => value === raw) : undefined;
+let currentReasoning: ReasoningEffort | undefined = parseEffort(parameters.get("reasoning") ?? parameters.get("reasoning_effort"));
+if (reasoningSelect) {
+  reasoningSelect.value = currentReasoning ?? "";
+  reasoningSelect.onchange = () => {
+    currentReasoning = parseEffort(reasoningSelect.value);
+    history.replaceState(null, "", addressWith(location.href, { reasoning: currentReasoning ?? null, reasoning_effort: null }));
+  };
+}
+export function reasoningEffort(): ReasoningEffort | undefined {
+  return currentReasoning;
+}
 const panel = $("settings");
 panel.addEventListener("beforetoggle", (event) => {
   if ((event as ToggleEvent).newState !== "open") {

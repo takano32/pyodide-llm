@@ -108,6 +108,14 @@
             <input id="seed" type="text" inputmode="numeric" autocomplete="off" placeholder="random" />
             <button id="seed-clear" type="button" aria-label="Random seed" title="Random seed">×</button>
           </span></label>
+        <label id="reasoning-row">Reasoning effort
+          <select id="reasoning-effort" aria-label="Reasoning effort">
+            <option value="">Auto (model default)</option>
+            <option value="off">Off</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+            <option value="xhigh">Extra High</option>
+          </select></label>
         <details>
           <summary>More</summary>
           <label>Top-p <output id="topp-value"></output>
