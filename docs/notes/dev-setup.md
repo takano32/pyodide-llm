@@ -44,7 +44,7 @@ npm install --no-save pyodide@latest
 
 ## 4. Playwright / ブラウザ検証
 
-Ubuntu 26.04 arm64 は Playwright の既定プラットフォーム未対応のため、24.04 のバイナリを指定して Chromium を入れる（実行時 `tests/e2e.ts` には環境変数不要）。
+Ubuntu 26.04 arm64 は Playwright の既定プラットフォーム未対応のため、24.04 のバイナリを指定して Chromium を入れる（実行時 `tests/browser/e2e.ts` には環境変数不要）。
 
 ```sh
 PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-arm64 npx playwright-core install chromium

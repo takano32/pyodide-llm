@@ -21,4 +21,4 @@ Hugging Face からの取得・変換パイプライン・GGUF 単独読み込�
 - **jinja2 専用**: `transformers` の `apply_chat_template` と同じ環境で 1 ターン描画し、`{prompt}` / `{prompt:trim}` / `{date:...}` に戻す。jinja2 が import できない場合は黙って続行せず `ImportError` を投げる。
 - **Worker での取得**: 変換時のみ `loadPackage("jinja2")` を呼ぶ（保存済み読み込み・翻訳・塊展開では不要）。30 秒無通信タイムアウトは NumPy と同じ `runtime` 失敗扱い。
 - **注意点**: 空の `pad_token` は jinja2 へ渡さない（`is defined` 判定が変わる）。`chat_template.jinja` は `tokenizer_config.json` に書式がない場合のみ取得する。
-- **変更時の検証**: 書式読み手に触ったら `tests/template_corpus.py` を回す。
+- **変更時の検証**: 書式読み手に触ったら `tests/runtime/template_corpus.py` を回す。

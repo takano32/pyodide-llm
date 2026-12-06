@@ -15,7 +15,7 @@
 
 - **Pyodide の NumPy 整数は 32 ビット**: 要素数・バイト数の乗算に `np.prod` を使わず Python の `math.prod` を使う（オーバーフロー防止）。
 - **PyProxy リーク防止**: JS 側で受けた PyProxy は使い終わったら `destroy()` する。JS→Python の欠損値は `null` ではなく `undefined` を渡す（`null` は `jsnull` になり `is None` が偽）。
-- **`Llama` 循環参照禁止**: `Llama` の部品に `Llama` を掴む属性やクロージャを持たせない（`tests/test_parts.py` が検出）。解放時は `gc.collect()`。
+- **`Llama` 循環参照禁止**: `Llama` の部品に `Llama` を掴む属性やクロージャを持たせない（`tests/unit/test_parts.py` が検出）。解放時は `gc.collect()`。
 - **モジュール Worker 先頭の `await` 禁止**: `onmessage` 登録前に `await` すると初回メッセージを取りこぼす。
 - **子 Worker を `Atomics.wait` で待たない**: ブラウザで子 Worker が進まずデッドロックする。
 - **OPFS アクセスハンドル**: 1 ファイル 1 ハンドル。別経路が書く前に必ず閉じる。
