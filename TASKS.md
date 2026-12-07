@@ -8,16 +8,56 @@
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
 - [ ] T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 未着手
+  - [ ] T872.1 [高][Worker] `localOptions`（ヘッダ・dtype・語彙検証）の純 TS 化 — 未着手
+    - [ ] T872.1.1 [高][Worker] チェックポイントヘッダ・`checkpoint_dtype` 判定の純 TS 実装 — 未着手
+    - [ ] T872.1.2 [高][Worker] `tokenizer.bin` 語彙検証（`check_tokenizer`）と純 TS トークナイザ初期化 — 未着手
+  - [ ] T872.2 [高][Worker] ネイティブ推論インスタンス構築と Worker 起動経路切替 — 未着手
+    - [ ] T872.2.1 [高][Worker] `native-zero-pyodide` 経路での Pyodide 起動スキップと `forward.ts` 直接構築 — 未着手
+    - [ ] T872.2.2 [高][UI][Worker] `Ready` メッセージの `pyodide` 省略／ネイティブ表記対応と UI 整合 — 未着手
+  - [ ] T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 未着手
+    - [ ] T872.3.1 [高][テスト] Pyodide 未取得状態での OPFS / サイトバイナリ推論契約・ブラウザテスト追加 — 未着手
+    - [ ] T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 未着手
 - [ ] T873 [高][エンジン][Worker] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・N-gram PLE・OPFS Expert LRU・Ergo）の Worker 推論ループ実結線 — 未着手
+  - [ ] T873.1 [高][Worker] チェックポイント／プランからの新層種別（MoE・Sparse Attn・Gated Residuals・Ergo・PLE）復元 — 未着手
+  - [ ] T873.2 [高][OPFS][Worker] `ExpertLruCache`・`NgramPleReader` の実 OPFS ファイルハンドル連携 — 未着手
+    - [ ] T873.2.1 [高][OPFS] `src/runtime/kept/opfs.ts` から Worker へのエキスパート／PLE オンデマンドリーダ接続 — 未着手
+    - [ ] T873.2.2 [高][Worker] モデル切替（`letGo`）・ロードキャンセル時の OPFS ハンドルと LRU キャッシュ解放 — 未着手
+  - [ ] T873.3 [高][エンジン][GPU] CPU・WebGPU 推論ループへのディスパッチ結線と Worker E2E 検証 — 未着手
+    - [ ] T873.3.1 [高][エンジン] CPU 推論ループ（`forward/`）への各新層ディスパッチ結線 — 未着手
+    - [ ] T873.3.2 [高][GPU] WebGPU 推論ループ（`gpu/`）への各新層ディスパッチ結線と Worker E2E パリティテスト — 未着手
 - [ ] T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 未着手
+  - [ ] T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 未着手
+    - [ ] T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 未着手
+    - [ ] T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 未着手
+  - [ ] T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 未着手
 - [ ] T875 [高][CI][カタログ] Hugging Face カタログ 224 件の gated 化・リンク切れ軽量検知チェック追加 — 未着手
+  - [ ] T875.1 [高][カタログ] HF リポジトリ／ファイル HEAD 到達性・gated（401/403/404）一括点検スクリプト作成 — 未着手
+  - [ ] T875.2 [高][CI] 定期／手動実行ワークフローへの軽量リンク健全性チェック編入と異常レポート出力 — 未着手
 - [ ] T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 未着手
+  - [ ] T876.1 [中][実機] `T850` 後の iPhone Safari 実機動作確認と `/benchmark/` 再計測（`Bonsai 1.7B` 等） — 未着手
+  - [ ] T876.2 [中][実機][WebGPU] 保留 GPU 最適化 4 件の実機データに基づく採否判定と台帳反映 — 未着手
+    - [ ] T876.2.1 [中][WebGPU] `T566`（状態層読み戻し費用）と `T551`（1 submit ステップ数・ブロックサイズ）の計測・採否判定 — 未着手
+    - [ ] T876.2.2 [中][WebGPU] `T578`・`T579.2`（Q4_K 対 int8 の実機 tok/s 比較）の計測・採否判定 — 未着手
 - [ ] T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 未着手
+  - [ ] T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 未着手
+  - [ ] T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 未着手
+  - [ ] T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 未着手
 - [ ] T878 [中][カタログ][OPFS] 大型 MoE モデルの実 GGUF 分割取得・OPFS オフロード実測とチューニング — 未着手
+  - [ ] T878.1 [中][カタログ] 分割 GGUF 配列指定（`weights: [...]`）の実モデル検証と再開可能ダウンロード確認 — 未着手
+  - [ ] T878.2 [中][OPFS][性能] `ExpertLruCache` ヒット率・レイヤー先読み・メモリ上限の実測とスロット数調整 — 未着手
 - [ ] T879 [中][マルチモーダル][WebGPU] ビジョンエンコーダ（`mmproj` / Qwen4 ViT）の WebGPU 高速化と UI 体験整備 — 未着手
+  - [ ] T879.1 [中][性能] 現行 `engine/mmproj.py`（CPU）の段階別プロファイル計測とボトルネック特定 — 未着手
+  - [ ] T879.2 [中][WebGPU] ViT パッチ埋め込み・アテンションの WASM SIMD / WebGPU オフロード実装 — 未着手
+  - [ ] T879.3 [中][UI] 画像添付〜エンコード中の進捗表示・キャンセル対応とテスト追加 — 未着手
 - [ ] T880 [低][推論][実験] Speculative Decoding（`engine/speculative.py`）のブラウザ統合採否検証 — 未着手
+  - [ ] T880.1 [低][性能] ドラフト＋ターゲット同時保持メモリ見積りと受理率・tok/s 実測 — 未着手
+  - [ ] T880.2 [低][運用] 採否確定（採用時は Worker/UI 結線タスク起票、見送り時は `wont-do.md` 記録） — 未着手
 - [ ] T881 [低][マルチモーダル][実験] 音声合成（`engine/tts.py`）・画像生成（`engine/image_gen.py`）のブラウザ出力連携の採否検討 — 未着手
+  - [ ] T881.1 [低][調査] 対応モデルのサイズ・メモリ要件・推論時間・ライセンス評価 — 未着手
+  - [ ] T881.2 [低][運用] 採否確定（採用時は Worker 契約と `<audio>`/`<canvas>` UI 起票、見送り時は `wont-do.md` 記録） — 未着手
 - [ ] T882 [低][型安全][整理] TypeScript 非 null アサーション（`!` 315 箇所）と型キャスト（213 箇所）の段階的削減 — 未着手
+  - [ ] T882.1 [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 未着手
+  - [ ] T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -28,53 +68,95 @@
 ### T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 状態: **未着手**
 - 前提: `T794`・`T806`（`selectBootPath`・純 TS Jinja・`fflate` ZIP 展開・純 TS サンプラーは配線済み）。
 - 現状: `src/runtime/worker/load.ts` は起動経路を判定するだけで、実ロード処理（`pyodide.version`・`localOptions`・Python 側 `llama` 構築）は依然として Pyodide 読み込みを前提としている。
-- 中身: OPFS / Cache API に保存済みの変換済みモデル・サイト既成バイナリ・GGUF ブロックモデルについて、Pyodide を一切ロードせず純 TS + WASM/WebGPU だけで推論開始できる実起動パスを完成させ、起動時間とメモリ削減効果を検証する。
+
+#### T872.1 [高][Worker] `localOptions`（ヘッダ・dtype・語彙検証）の純 TS 化 — 状態: **未着手**
+##### T872.1.1 [高][Worker] チェックポイントヘッダ・`checkpoint_dtype` 判定の純 TS 実装 — 状態: **未着手**
+- 中身: `src/runtime/worker/load.ts` の `llm.checkpoint_dtype` 呼出を純 TS 実装へ置き換え、Python なしでヘッダ検証を完結させる。
+##### T872.1.2 [高][Worker] `tokenizer.bin` 語彙検証（`check_tokenizer`）と純 TS トークナイザ初期化 — 状態: **未着手**
+- 中身: `llm.check_tokenizer` 相当の検証とネイティブトークナイザ生成を純 TS で実装し、Pyodide 変換済み／既成バイナリの語彙読込から Python 依存を外す。
+
+#### T872.2 [高][Worker] ネイティブ推論インスタンス構築と Worker 起動経路切替 — 状態: **未着手**
+##### T872.2.1 [高][Worker] `native-zero-pyodide` 経路での Pyodide 起動スキップと `forward.ts` 直接構築 — 状態: **未着手**
+- 中身: OPFS 保存済みモデル・サイト既成バイナリ・GGUF ブロックモデルで Pyodide ダウンロード／起動をスキップし、`forward.ts` + `native-core.ts` で推論開始する。
+##### T872.2.2 [高][UI][Worker] `Ready` メッセージの `pyodide` 省略／ネイティブ表記対応と UI 整合 — 状態: **未着手**
+- 中身: `src/runtime/contracts/messages.ts` と `src/page/` の表示・ログが Pyodide 未起動状態を正しく扱えるよう更新する。
+
+#### T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 状態: **未着手**
+##### T872.3.1 [高][テスト] Pyodide 未取得状態での OPFS / サイトバイナリ推論契約・ブラウザテスト追加 — 状態: **未着手**
+##### T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 状態: **未着手**
 
 ### T873 [高][エンジン][Worker] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・N-gram PLE・OPFS Expert LRU・Ergo）の Worker 推論ループ実結線 — 状態: **未着手**
 - 前提: `T836`〜`T845`（`src/runtime/forward.ts` からの各部品 export および単体テストは完了済み）。
 - 現状: `src/runtime/forward/{sparse-attn,gated-residual,ngram-ple,ergo,expert-cache}.ts` は `src/runtime/worker/` のモデル読込・トークン生成ループや実 OPFS ファイルハンドル連携には未結線。
-- 中身: チェックポイント読込〜ステップ実行〜OPFS エキスパート／PLE オンデマンド読込までを Worker・Forward 本線へ統合し、ブラウザ Worker 経路での E2E 動作を保証する。
+
+#### T873.1 [高][Worker] チェックポイント／プランからの新層種別（MoE・Sparse Attn・Gated Residuals・Ergo・PLE）復元 — 状態: **未着手**
+- 中身: `worker/load.ts`・`worker/weights.ts` で新アーキテクチャ固有のメタデータとオフセット表を復元し、`forward` へ渡す。
+
+#### T873.2 [高][OPFS][Worker] `ExpertLruCache`・`NgramPleReader` の実 OPFS ファイルハンドル連携 — 状態: **未着手**
+##### T873.2.1 [高][OPFS] `src/runtime/kept/opfs.ts` から Worker へのエキスパート／PLE オンデマンドリーダ接続 — 状態: **未着手**
+##### T873.2.2 [高][Worker] モデル切替（`letGo`）・ロードキャンセル時の OPFS ハンドルと LRU キャッシュ解放 — 状態: **未着手**
+
+#### T873.3 [高][エンジン][GPU] CPU・WebGPU 推論ループへのディスパッチ結線と Worker E2E 検証 — 状態: **未着手**
+##### T873.3.1 [高][エンジン] CPU 推論ループ（`forward/`）への各新層ディスパッチ結線 — 状態: **未着手**
+##### T873.3.2 [高][GPU] WebGPU 推論ループ（`gpu/`）への各新層ディスパッチ結線と Worker E2E パリティテスト — 状態: **未着手**
 
 ### T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 状態: **未着手**
 - 前提: `T836`〜`T845`・`T854`・`T857`。
-- 現状: `tests/gpu-check/models.ts` の `made-up` スイートに MoE・Sparse Attention・Gated Residuals・Ergo の擬似モデルが含まれておらず、Dawn CI 上でのシェーダ回帰が自動検知されない。
-- 中身: 各アーキテクチャの最小擬似モデルを `tests/gpu-check/models.ts` に追加し、`gpu-prompt.yml`（Dawn / lavapipe）で NumPy リファレンスと突き合わせる。
+
+#### T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 状態: **未着手**
+##### T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 状態: **未着手**
+##### T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 状態: **未着手**
+
+#### T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 状態: **未着手**
 
 ### T875 [高][CI][カタログ] Hugging Face カタログ 224 件の gated 化・リンク切れ軽量検知チェック追加 — 状態: **未着手**
 - 前提: `T855`（`utter-project/EuroLLM-1.7B-Instruct` の後発 gated 化による `Browsers` CI 失敗）。
-- 現状: `catalog/models.json`（237 モデル、うち `hf.vocabulary` 指定 193 件）の外部リポジトリ到達性や gated 化を短時間で検知する手段がなく、長時間の `Browsers` CI を回すまで気づけない。
-- 中身: HEAD リクエストで 401/403/404 や gated 化を一括点検する軽量検証スクリプトと定期チェックを追加する。
+
+#### T875.1 [高][カタログ] HF リポジトリ／ファイル HEAD 到達性・gated（401/403/404）一括点検スクリプト作成 — 状態: **未着手**
+- 中身: `catalog/models.json` の全 HF エントリ（`weights`・`vocabulary`・`mmproj`）を並列度制限付き HEAD リクエストで短時間点検する。
+
+#### T875.2 [高][CI] 定期／手動実行ワークフローへの軽量リンク健全性チェック編入と異常レポート出力 — 状態: **未着手**
 
 ### T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 状態: **未着手**
-- 前提: `T850`（WebKit / iPhone Safari の `"The model is not ready."` 根治完了）・`docs/tasks/wont-do.md` の実機計測待ち保留群。
-- 中身: iPhone Safari・Android・Chromebook で最新デプロイ（`T850` 以降）を実測し、実機 GPU データ待ちで保留していた `T566`（状態層読み戻し削減）・`T578` / `T579.2`（Q4_K シェーダ高速化）・`T551`（1 submit ステップ数/ブロックサイズ選択）の採用または却下を確定する。
+- 前提: `T850`・`docs/tasks/wont-do.md` の実機計測待ち保留群。
+
+#### T876.1 [中][実機] `T850` 後の iPhone Safari 実機動作確認と `/benchmark/` 再計測（`Bonsai 1.7B` 等） — 状態: **未着手**
+
+#### T876.2 [中][実機][WebGPU] 保留 GPU 最適化 4 件の実機データに基づく採否判定と台帳反映 — 状態: **未着手**
+##### T876.2.1 [中][WebGPU] `T566`（状態層読み戻し費用）と `T551`（1 submit ステップ数・ブロックサイズ）の計測・採否判定 — 状態: **未着手**
+##### T876.2.2 [中][WebGPU] `T578`・`T579.2`（Q4_K 対 int8 の実機 tok/s 比較）の計測・採否判定 — 状態: **未着手**
 
 ### T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 状態: **未着手**
 - 前提: `T845.3`（Python / CPU 側 MXFP4 デコーダおよび `readers.py` 統合完了）。
-- 現状: `src/runtime/shaders/`・`src/runtime/gpu/` に MXFP4 のネイティブ WGSL 展開シェーダが存在しない。
-- 中身: E2M1 ルックアップ＋E8M0 共有指数展開を行う行ベクトル積／タイル行列積 WGSL シェーダを実装し、Dawn CI で NumPy 基準との精度を検証する。
+
+#### T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 状態: **未着手**
+#### T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 状態: **未着手**
+#### T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 状態: **未着手**
 
 ### T878 [中][カタログ][OPFS] 大型 MoE モデルの実 GGUF 分割取得・OPFS オフロード実測とチューニング — 状態: **未着手**
-- 前提: `T840`・`T841`・`T843`（`Qwen3-30B-A3B`・`Qwen3.5-35B-A3B`・`gpt-oss-20b`・`Qwen4-35B-A3B` カタログ登録済み）。
-- 現状: 分割 GGUF 配列指定（`weights: [...]`）の実エントリは 0 件で、実 GGUF での OPFS Expert LRU ヒット率・先読み・メモリ使用量の実測が未完。
-- 中身: 実 GGUF からの取得・変換・OPFS オフロード推論を計測し、LRU スロット数やレイヤー先読み戦略を調整する。
+- 前提: `T840`・`T841`・`T843`。
+
+#### T878.1 [中][カタログ] 分割 GGUF 配列指定（`weights: [...]`）の実モデル検証と再開可能ダウンロード確認 — 状態: **未着手**
+#### T878.2 [中][OPFS][性能] `ExpertLruCache` ヒット率・レイヤー先読み・メモリ上限の実測とスロット数調整 — 状態: **未着手**
 
 ### T879 [中][マルチモーダル][WebGPU] ビジョンエンコーダ（`mmproj` / Qwen4 ViT）の WebGPU 高速化と UI 体験整備 — 状態: **未着手**
-- 前提: `T284`・`T844`（カタログに `mmproj` 対応モデル 5 件登録済み）。
-- 現状: `src/runtime/worker/vision.ts` は Pyodide 上の `engine.mmproj`（CPU）でエンコードしており WebGPU 未対応。
-- 中身: 画像エンコードのボトルネックを計測し、WASM SIMD または WebGPU パスへのオフロードと画像処理中の進捗表示を整備する。
+- 前提: `T284`・`T844`。
+
+#### T879.1 [中][性能] 現行 `engine/mmproj.py`（CPU）の段階別プロファイル計測とボトルネック特定 — 状態: **未着手**
+#### T879.2 [中][WebGPU] ViT パッチ埋め込み・アテンションの WASM SIMD / WebGPU オフロード実装 — 状態: **未着手**
+#### T879.3 [中][UI] 画像添付〜エンコード中の進捗表示・キャンセル対応とテスト追加 — 状態: **未着手**
 
 ### T880 [低][推論][実験] Speculative Decoding（`engine/speculative.py`）のブラウザ統合採否検証 — 状態: **未着手**
-- 現状: `src/python/engine/speculative.py` と単体テストは存在するが、`src/runtime/`・`src/page/` には未接続。
-- 中身: ドラフト＋ターゲットの 2 モデル同時保持メモリ要件と実効速度向上を検証し、Worker/UI 統合を進めるか `wont-do.md` へ見送るかを確定する。
+#### T880.1 [低][性能] ドラフト＋ターゲット同時保持メモリ見積りと受理率・tok/s 実測 — 状態: **未着手**
+#### T880.2 [低][運用] 採否確定（採用時は Worker/UI 結線タスク起票、見送り時は `wont-do.md` 記録） — 状態: **未着手**
 
 ### T881 [低][マルチモーダル][実験] 音声合成（`engine/tts.py`）・画像生成（`engine/image_gen.py`）のブラウザ出力連携の採否検討 — 状態: **未着手**
-- 現状: Python コアと単体テストは存在するが、Worker メッセージ契約および UI 再生／表示（`<audio>`・`<canvas>`）は未接続。
-- 中身: ブラウザ実メモリ枠内での対応モデルと実効速度を評価し、Worker/UI 結線へ進むか実験エンジン留まりとしてスコープ外にするかを確定する。
+#### T881.1 [低][調査] 対応モデルのサイズ・メモリ要件・推論時間・ライセンス評価 — 状態: **未着手**
+#### T881.2 [低][運用] 採否確定（採用時は Worker 契約と `<audio>`/`<canvas>` UI 起票、見送り時は `wont-do.md` 記録） — 状態: **未着手**
 
 ### T882 [低][型安全][整理] TypeScript 非 null アサーション（`!` 315 箇所）と型キャスト（213 箇所）の段階的削減 — 状態: **未着手**
-- 現状: `npm run types` で `any` は 0 件だが、非 null アサーション 315 件・型キャスト 213 件が残存している。
-- 中身: `src/runtime/worker/`・`src/runtime/gpu/`・`src/page/` の主要境界から型ガードへ置き換え、`tests/types.ts` の上限値を段階的に引き下げる。
+#### T882.1 [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 状態: **未着手**
+#### T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 状態: **未着手**
 
 ## 候補（採否未定）
 
