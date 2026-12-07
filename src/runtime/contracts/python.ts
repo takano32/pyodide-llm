@@ -93,7 +93,6 @@ export type EngineWindow = Proxy & {
   // the dtype of a legacy file of so many bytes, by its header and its form; ValueError where it is none
   checkpoint_dtype(header: Proxy, bytes: number, options: Options): Dtype;
   // ValueError where the tokenizer.bin is of another vocabulary than the header's
-  check_tokenizer(pieces: Proxy, header: Proxy): void;
 };
 
 // src/python/llama2_convert.py, the converter's window
