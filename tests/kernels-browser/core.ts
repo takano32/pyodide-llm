@@ -469,8 +469,8 @@ export async function inPage({ plain, relaxed }: { plain: string; relaxed: strin
     F.set(values, vc / 4);
     k.to_f16(kh, kc, count * hs);
     k.to_f16(vh, vc, count * hs);
-    for (const [name, kernel, K, V, read] of [["attention_capped", k.attention_capped, kc, vc, (at: number, i: number) => F[at / 4 + i]],
-      ["attention_f16_capped", k.attention_f16_capped, kh, vh, (at: number, i: number) => half(H[at / 2 + i])]] as Array<[string, (...args: number[]) => number, number, number, (at: number, i: number) => number]>) {
+    for (const [name, kernel, K, V, read] of [["attention_capped", k.flash_attn_capped, kc, vc, (at: number, i: number) => F[at / 4 + i]],
+      ["attention_f16_capped", k.flash_attn_f16_capped, kh, vh, (at: number, i: number) => half(H[at / 2 + i])]] as Array<[string, (...args: number[]) => number, number, number, (at: number, i: number) => number]>) {
       const call = () => { F.set(query, q / 4); kernel(out, q, K, V, att, count - 1, nh, 1, hs, 0, nh, cap); };
       call();
       const first = Uint32Array.from(new Uint32Array(memory.buffer, out, nh * hs));

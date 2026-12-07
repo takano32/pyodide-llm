@@ -5,7 +5,9 @@
 
 import type { Conversion, Found, Keep, Kept, Manifest, PartialProgress, Place, Reader, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
-import { errorMessage, errorName } from "../failure.ts";
+// Local helpers (T850): avoid importing ../failure.ts from this lazy chunk so Vite/Rolldown never links kept.*.js back to worker.*.js (WebKit re-evaluates the worker entry).
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string" ? error.message : String(error));
+const errorName = (error: unknown, fallback = ""): string => (error instanceof Error ? error.name : typeof error === "object" && error !== null && "name" in error && typeof error.name === "string" ? error.name : fallback);
 import { KeptManifestSchema, PartialProgressSchema, parseJson } from "../schemas.ts";
 
 // a file of the origin private file system as a worker has it, and its synchronous access (the page's types know neither)

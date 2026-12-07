@@ -233,6 +233,19 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
     for (const name of [...served].sort()) if (!listed.includes(name)) said.push(`${path.basename(dist)}/models/${name}.000…: no checkpoint of the Makefile's CHECKPOINTS (a part left in public/models/: make models again)`);
     for (const name of listed) if (!served.has(name)) said.push(`${path.basename(dist)}/models/${name}.000 is not there, a checkpoint of the Makefile's CHECKPOINTS`);
   }
+  // 12: (T850) no dynamically imported worker chunk may import from the worker entry chunk itself: in WebKit/Safari,
+  // importing a Module Worker's own entry URL re-evaluates the worker entry and overwrites self.onmessage with empty state.
+  const workerEntries = files.filter((name) => /^worker\.[^.]+\.js$/.test(name));
+  for (const name of workerEntries) {
+    const body = fs.readFileSync(path.join(astro, name), "utf8");
+    if (/^\s*export\b/m.test(body)) said.push(`_astro/${name}: worker entry exports symbols (dynamic worker chunks importing it will re-evaluate the worker in WebKit/Safari)`);
+    for (const other of files) {
+      if (other === name || !other.endsWith(".js")) continue;
+      if (fs.readFileSync(path.join(astro, other), "utf8").includes(`./${name}`)) {
+        said.push(`_astro/${other}: imports worker entry ./${name} (triggers WebKit/Safari module worker re-evaluation)`);
+      }
+    }
+  }
   // 10: the site's size
   const weight = under(dist).reduce((sum, name) => sum + fs.statSync(path.join(dist, name)).size, 0);
   const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;

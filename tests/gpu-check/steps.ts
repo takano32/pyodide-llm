@@ -168,7 +168,8 @@ function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked
   // of NumPy's logits penalized so, or a near tie; 4 steps with all three in one submission and one at a time the same
   if (steps.narrowed) {
     const { topK, minP, presence, together, apart } = steps.narrowed, logits = logitsOf(0);
-    const within = (walked: any, id: number) => walked.tokens.includes(id) || walked.tokens.some((token: number) => near(logits, token, id));
+    const scaled = logits.map((v: number) => v / 2);
+    const within = (walked: any, id: number) => walked.tokens.includes(id) || walked.tokens.some((token: number) => near(scaled, token, id));
     for (const [name, got, walked] of [["a top-k of 3", topK, wgsl.walkLikeCpu(logits, 2, 1, 3)], ["min-p 0.5", minP, wgsl.walkLikeCpu(logits, 2, 1, 0, 0.5)]]) {
       const [a, b] = (got ?? []).map((ids: number[]) => ids?.[0]), single = walked.tokens.length === 1 || walked.cumulative[0] > 0.9 * walked.mass;
       if (!(within(walked, a) && within(walked, b) && (a !== b || single))) {

@@ -2621,12 +2621,7 @@
       "hf": {
         "repo": "mradermacher/EuroLLM-1.7B-Instruct-GGUF",
         "revision": "2951f08f66429c934c8b01a94347161362430808",
-        "weights": "EuroLLM-1.7B-Instruct.Q8_0.gguf",
-        "vocabulary": {
-          "repo": "utter-project/EuroLLM-1.7B-Instruct",
-          "revision": "a25c7fa65fc2a644e6270b8940dbe295b51da681",
-          "tokenizer": "tokenizer.model"
-        }
+        "weights": "EuroLLM-1.7B-Instruct.Q8_0.gguf"
       },
       "download": 1763775712,
       "conversion": {},

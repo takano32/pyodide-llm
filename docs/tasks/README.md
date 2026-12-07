@@ -3317,3 +3317,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T847.4](T847.md) [中][リファクタ] `src/`・`kernels/`・`tests/` コメント内の古いテストファイルパス同期 — 2026-12-06
 - [x] [T848](T848.md) [高][CI][量子化] GitHub Pages デプロイ失敗修正（`superblocks.json` への MXFP4 ダイジェスト追加と `smoke.ts` 整合） — 2026-12-06
 - [x] [T849](T849.md) [高][UI][Worker] ロードキャンセル後の遅延 `ready` 競合と未ロード時 `The model is not ready.` の自動復帰修正 — 2026-12-06
+- [x] [T850](T850.md) [最優先][Worker][WebKit] WebKit / iPhone Safari で `kept.*.js` の逆インポートにより Worker が二重評価され `The model is not ready.` になる不具合の根治 — 2026-12-07
+- [x] [T851](T851.md) [高][テスト][カーネル] `tests/kernels-browser/core.ts` の capped attention カーネル名不整合修正 — 2026-12-07
+- [x] [T852](T852.md) [高][テスト] `fixed_outputs.py`・`reference_qwen35.py` の移動後に残った `fixtures/` 相対パスずれ修正 — 2026-12-07
+- [x] [T853](T853.md) [高][CI][テスト] `tests/` サブディレクトリ配下のシェルスクリプト群のルート移動パス（`cd`）修正 — 2026-12-07
+- [x] [T854](T854.md) [高][CI][GPU] `The prompt on the GPU` 失敗修正（`engines.ts` 構文エラー・温度 2 `min-p` 判定・Step Summary 上限対策） — 2026-12-07
+- [x] [T855](T855.md) [高][カタログ][CI] `hf-eurollm-1.7b-instruct` の gated 元リポジトリ語彙参照を解除し公開 GGUF 内蔵語彙へ切替 — 2026-12-07

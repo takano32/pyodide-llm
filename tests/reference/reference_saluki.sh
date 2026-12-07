@@ -38,7 +38,7 @@
 # runs): no narrow line holds anything to these logits (the notes' section on the reference).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-cd "$here/.."
+cd "$here/../.."
 llama_commit=4413a192410fad1f054e9216114087a3e01527a0
 file=Underdog-Saluki-27B-1.0-IQ2-mix.gguf
 stages=${STAGES:-head fetch llama agree keep}

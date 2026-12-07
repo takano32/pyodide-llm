@@ -50,7 +50,7 @@
 # the same run, or of an earlier run that ran it (REFERENCES=<its id>: tests.yml keeps them a week).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-cd "$here/.."
+cd "$here/../.."
 stages=${STAGES:-reference convert page breaks}
 has() { [[ " $stages " == *" $1 "* ]]; }
 id=hf-ternary-bonsai-2-27b

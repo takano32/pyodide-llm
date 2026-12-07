@@ -3,7 +3,7 @@
 # alone, as an anchor for the browser comparison (llama-bench: prompt processing "pp" and generation "tg", the
 # same lengths as the browser run). Everything goes under .tmp/native/.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 work=.tmp/native
 mkdir -p "$work"
 case "$(uname -m)" in

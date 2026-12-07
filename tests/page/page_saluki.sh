@@ -52,7 +52,7 @@
 # linear-attention matrix read as another type) 5.0, a KL of 0.48 at most and 0.08 on average, 0.48.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-cd "$here/.."
+cd "$here/../.."
 stages=${STAGES:-reference convert pyodide page breaks speed}
 has() { [[ " $stages " == *" $1 "* ]]; }
 lines=${LINES:-0.6,0.2,0.1,0.01}

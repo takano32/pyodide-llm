@@ -623,7 +623,7 @@ def main():
         theirs(directory, directory / "ids.json")
         return
     if only == "fixture":
-        ended(say, fixture(Path(option("out", str(HERE / "fixtures" / "qwen35-logits.json")))))
+        ended(say, fixture(Path(option("out", str(HERE.parent / "fixtures" / "qwen35-logits.json")))))
     if option("model") in OTHERS:
         ended(say, real(directory / option("model"), positions, *OTHERS[option("model")]))
     if option("model") in LARGE:

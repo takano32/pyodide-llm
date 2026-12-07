@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T519 review: wllama under V8 flags (a control: is its wasm stuck in the baseline tier, or slowed by bounds checks?)
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 mkdir -p .tmp/keep
 for flags in "" "--js-flags=--no-liftoff" "--js-flags=--no-wasm-bounds-checks"; do
   echo "#### flags: [$flags]"

@@ -13,7 +13,7 @@
 # articles (the beginning of the first: Mount Fuji, 富士山), a context of 512 begun anew from the entry's BOS. The
 # writing is tests/runtime/write.ts's: greedy, then as the page samples with seeds 1 and 2 (WRITE_TOKENS tokens, 48).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 id="${1:-hf-ternary-bonsai-1.7b}"
 tokens="${2:-1500}"
 languages="${3:-ja en}"

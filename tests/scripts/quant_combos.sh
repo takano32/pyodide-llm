@@ -21,7 +21,7 @@
 #
 # Exit: the number of forms that failed.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 id=$1
 shift
 room=".tmp/quant-combos"

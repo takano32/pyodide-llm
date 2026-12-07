@@ -13,7 +13,7 @@
 # process lost a runner), and what each fetched is gone before the next. ANSWER_TOKENS: answer_check's length (60).
 # A step that fails says so and the rest go on; the exit status is the number that failed.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 room=".tmp/starts"
 if [ -d /mnt ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
   sudo mkdir -p /mnt/starts && sudo chown "$USER" /mnt/starts

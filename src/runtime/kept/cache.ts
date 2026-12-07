@@ -5,7 +5,8 @@
 
 import type { Found, Keep, Kept, Manifest, Place, Slice } from "./place.ts";
 import { PART_BYTES } from "./place.ts";
-import { errorMessage } from "../failure.ts";
+// Local helper (T850): avoid importing ../failure.ts from this lazy chunk so Vite/Rolldown never links kept.*.js back to worker.*.js (WebKit re-evaluates the worker entry).
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string" ? error.message : String(error));
 import { KeptManifestSchema, parseValue } from "../schemas.ts";
 
 const CACHE_NAME = "converted-v1";

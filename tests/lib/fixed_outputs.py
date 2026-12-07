@@ -32,7 +32,7 @@ from conducting import converted as conducted
 from engine.document import page_translation
 from llm import Llama
 
-FIXTURES = HERE / "fixtures" / "fixed-outputs.json"
+FIXTURES = HERE.parent / "fixtures" / "fixed-outputs.json"
 NEW_TOKENS = 16
 # one per architecture and way in: GPT-NeoX, GPT-2, a Llama from a GGUF (T74), a Llama with a Unigram tokenizer.json,
 # and a Qwen3 (T124: the norms of q and k, heads of 128 in a dim of 1024), from its GGUF and from its safetensors

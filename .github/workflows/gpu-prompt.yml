@@ -155,8 +155,10 @@ jobs:
           [ "$SUITE" = full ] && suite=made-up || suite=synthetic
           # (T645 (b): the part only splits the suite's made-up models: models named by models= or real= run in both parts)
           echo "suite: $SUITE, by ${{ github.event_name }}: ${ids:-$suite}${PART:+, part $PART}"
-          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} ${PART:+--part "$PART"} --engine ${{ matrix.engine }} 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "${PIPESTATUS[0]}"
+          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} ${PART:+--part "$PART"} --engine ${{ matrix.engine }} 2>&1 | grep -v "^async function _createPyodideModule" | tee .tmp/gpu-summary.log
+          status="${PIPESTATUS[0]}"
+          head -c 900000 .tmp/gpu-summary.log >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   dawn:
     # T147: shader-f16 and subgroups, which SwiftShader lacks: the npm package webgpu (Dawn, not a dependency of this
@@ -219,8 +221,10 @@ jobs:
           # gpu-check's default)
           [ "$SUITE" = full ] && suite="" || suite=made-up
           echo "suite: $SUITE, by ${{ github.event_name }}: ${ids:-${suite:-made-up and the site models}}"
-          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} --engine dawn --webgpu .tmp/dawn/node_modules/webgpu 2>&1 | grep -v "^async function _createPyodideModule" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "${PIPESTATUS[0]}"
+          node tests/gpu/gpu-check.ts ${ids:-$suite} ${FORMS:+--forms "$FORMS"} ${STEPS:+--steps "$STEPS"} ${NAN:+--nan "$NAN"} ${TEXT:+--text "$TEXT"} --engine dawn --webgpu .tmp/dawn/node_modules/webgpu 2>&1 | grep -v "^async function _createPyodideModule" | tee .tmp/gpu-summary.log
+          status="${PIPESTATUS[0]}"
+          head -c 900000 .tmp/gpu-summary.log >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       # T344: the activations and gates of the small steps, each shader alone against JavaScript (erf's GELU and the
       # tanh form are nearer each other than gpu-check's lines tell apart). A second or two, on every run
       - name: The small steps' activations and gates alone, on Dawn

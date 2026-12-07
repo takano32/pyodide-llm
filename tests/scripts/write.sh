@@ -12,7 +12,7 @@
 # exit status is the number that failed. WRITER=degenerate.ts runs tests/lib/degenerate.ts in its place (how often it comes apart, over
 # many SEEDS and a few PROMPTS: T249's review).
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 room=".tmp/write"
 if [ -d /mnt ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
   sudo mkdir -p /mnt/write && sudo chown "$USER" /mnt/write

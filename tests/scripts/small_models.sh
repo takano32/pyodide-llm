@@ -14,7 +14,7 @@
 # The text is fetched when this runs (nothing of Wikipedia is kept in this repository); its length and sha256 are
 # printed, so that two runs can be seen to have read the same text. Exit: the number of models that failed.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 room=".tmp/small-models"
 if [ -d /mnt ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
   sudo mkdir -p /mnt/small-models && sudo chown "$USER" /mnt/small-models

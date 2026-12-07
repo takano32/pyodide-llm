@@ -274,4 +274,4 @@ async function receive(data: ToWorker) {
     }
   }
 }
-self.onmessage = ({ data }: MessageEvent<ToWorker>) => receive(data);
+self.onmessage ??= ({ data }: MessageEvent<ToWorker>) => receive(data);
