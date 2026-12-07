@@ -578,12 +578,14 @@ export async function inPage({ plain, relaxed }: { plain: string; relaxed: strin
         for (let g = 0; g < ng; g++) {
           let top = 0;
           for (let j = 0; j < 32; j++) top = Math.max(top, Math.abs(v[g * 32 + j]));
-          const scale = f(top / (bias ? 63 : 127));
+          const limit = bias ? 63 : 127;
+          const scale = f(top / limit);
           if (F[s / 4 + g] !== scale) bad++;
           for (let j = 0; j < 32; j++) {
-            const t = f(v[g * 32 + j] * f(1 / scale));
+            const t = f(v[g * 32 + j] / scale);
             let rounded = Math.round(t);
             if (Math.abs(t % 1) === 0.5) rounded = 2 * Math.round(t / 2);  // half to even
+            rounded = Math.max(-limit, Math.min(limit, rounded));
             if (I[q + g * 32 + j] !== rounded + bias) bad++;
           }
         }

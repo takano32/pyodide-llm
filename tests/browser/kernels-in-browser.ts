@@ -35,7 +35,7 @@ import { blocksModel } from "../kernels/blocks-model.ts";
 import { fetched } from "../lib/fetching.ts";
 import { closed, leave } from "../lib/leave.ts";
 import { built, runtimeUrl } from "../tree.ts";
-const { ADDRESSES } = await import(runtimeUrl("jobs.ts"));
+const { ADDRESSES, RELAXED_ADDRESSES } = await import(runtimeUrl("jobs.ts"));
 
 
 const args = process.argv.slice(2);
@@ -64,7 +64,7 @@ async function wasm(name: string) {
   return (await fetched(new URL(hashed ? `_astro/${hashed}` : `${name}.wasm`, site!), undefined)).toString("base64");
 }
 const modules = { plain: await wasm("simdkernel_plain"), relaxed: await wasm("simdkernel_relaxed_plain") };
-const wideModules = { plain: await wasm("simdkernel_plain64"), relaxed: await wasm("simdkernel_relaxed_plain64"), addresses: ADDRESSES };
+const wideModules = { plain: await wasm("simdkernel_plain64"), relaxed: await wasm("simdkernel_relaxed_plain64"), addresses: ADDRESSES, relaxedAddresses: RELAXED_ADDRESSES };
 // (T363.4. A site of before T363.5 serves no kernels of the blocks: they are then not checked there, and that is said)
 const blocks = await (async () => {
   try {

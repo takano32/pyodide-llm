@@ -1,6 +1,6 @@
 // kernels-browser/high.ts (T742): inPageHigh split from tests/browser/kernels-in-browser.ts.
-export async function inPageHigh({ plain, relaxed, addresses }: {
-  plain: string; relaxed: string; addresses: Record<string, number[]>;
+export async function inPageHigh({ plain, relaxed, addresses, relaxedAddresses = {} }: {
+  plain: string; relaxed: string; addresses: Record<string, number[]>; relaxedAddresses?: Record<string, number[]>;
 }) {
   type Kernel64Exports = Record<string, (...args: (number | bigint)[]) => number>;
   const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -12,9 +12,9 @@ export async function inPageHigh({ plain, relaxed, addresses }: {
   } catch (error) {
     try { memory = new WebAssembly.Memory({ initial: pages as unknown as number, index: "i64" } as WebAssembly.MemoryDescriptor); } catch { return { skipped: `no 64-bit memory (${(error as Error).message})` }; }
   }
-  const wrap = (exports: WebAssembly.Exports): Kernel64Exports => {
+  const wrap = (exports: WebAssembly.Exports, table: Record<string, number[]>): Kernel64Exports => {
     const out: Kernel64Exports = { ...(exports as unknown as Kernel64Exports) };
-    for (const [name, at] of Object.entries(addresses)) {
+    for (const [name, at] of Object.entries(table)) {
       const kernel = exports[name] as ((...args: (number | bigint)[]) => number) | undefined;
       if (kernel) out[name] = (...args: (number | bigint)[]) => { for (const i of at) args[i] = BigInt(args[i]); return kernel(...args); };
     }
@@ -22,11 +22,11 @@ export async function inPageHigh({ plain, relaxed, addresses }: {
   };
   let k: Kernel64Exports, r: Kernel64Exports | null = null;
   try {
-    k = wrap(new WebAssembly.Instance(new WebAssembly.Module(bytes(plain)), { env: { memory } }).exports);
+    k = wrap(new WebAssembly.Instance(new WebAssembly.Module(bytes(plain)), { env: { memory } }).exports, addresses);
   } catch (error) {
     return { skipped: `the 64-bit kernels do not instantiate (${(error as Error).message})` };
   }
-  try { r = wrap(new WebAssembly.Instance(new WebAssembly.Module(bytes(relaxed)), { env: { memory } }).exports); } catch (error) { r = null; }
+  try { r = wrap(new WebAssembly.Instance(new WebAssembly.Module(bytes(relaxed)), { env: { memory } }).exports, { ...addresses, ...relaxedAddresses }); } catch (error) { r = null; }
   const U = new Uint8Array(memory.buffer), I = new Int8Array(memory.buffer), F = new Float32Array(memory.buffer), N = new Int32Array(memory.buffer);
   const LOW = 65536, UP = HIGH + 65536, SPREAD = [0, 8192, 16384, 24576, 40960, 49152, 57344];
   // every case: the names of its address arguments, setup(p) writing the inputs at p, call(p), and the result it must give
