@@ -63,7 +63,7 @@ const FIRST: Row[] = [
     "prism-ml/Bonsai-1.7B-unpacked", "prism-ml/Bonsai-4B-unpacked", "prism-ml/Ternary-Bonsai-1.7B-unpacked",
     "prism-ml/Ternary-Bonsai-4B-unpacked", "tokyotech-llm/Medical-Qwen3-Swallow-8B", "tokyotech-llm/Qwen3-Swallow-8B-CPT-v0.2",
     "tokyotech-llm/Qwen3-Swallow-8B-RL-v0.2", "tokyotech-llm/Qwen3-Swallow-8B-SFT-v0.2"] },
-  { bos: 1, text: "<s>", repos: ["utter-project/EuroLLM-1.7B-Instruct"] },
+  { bos: 1, text: "<s>", repos: ["mradermacher/EuroLLM-1.7B-Instruct-GGUF"] },
   { bos: 1, text: "<|startoftext|>", repos: ["llm-jp/llm-jp-4.1-8b-thinking"] },
   { bos: 0, text: "<｜start▁of▁sentence｜>", repos: ["Takenoko12345678/Spark-X2.5-4B-Japanese", "XHToken/Spark-X2.5-1.7B",
     "XHToken/Spark-X2.5-4B", "XHToken/Spark-X2.6-1.7B", "XHToken/Spark-X2.6-4B"] },
