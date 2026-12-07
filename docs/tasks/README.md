@@ -3323,3 +3323,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T853](T853.md) [高][CI][テスト] `tests/` サブディレクトリ配下のシェルスクリプト群のルート移動パス（`cd`）修正 — 2026-12-07
 - [x] [T854](T854.md) [高][CI][GPU] `The prompt on the GPU` 失敗修正（`engines.ts` 構文エラー・温度 2 `min-p` 判定・Step Summary 上限対策） — 2026-12-07
 - [x] [T855](T855.md) [高][カタログ][CI] `hf-eurollm-1.7b-instruct` の gated 元リポジトリ語彙参照を解除し公開 GGUF 内蔵語彙へ切替 — 2026-12-07
+- [x] [T856](T856.md) [高][テスト][CI] `kernels-browser` の `quantize_x (bias 64)` 除算丸めと 64-bit `RELAXED_ADDRESSES` 変換を修正 — 2026-12-07
+- [x] [T857](T857.md) [高][CI] `gpu-prompt.yml` の `.tmp/gpu-summary.log` 書き出し前に `.tmp` ディレクトリ作成を追加 — 2026-12-07
