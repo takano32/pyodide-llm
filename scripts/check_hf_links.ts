@@ -145,6 +145,12 @@ export async function checkHfTargets(targets: HfTarget[], options: CheckOptions 
         await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
         outcome = await probeOnce(target, fetchImpl, timeoutMs);
       }
+      // Sharded safetensors repos expose model.safetensors.index.json instead of a single model.safetensors
+      if (outcome.category === "missing" && target.file === "model.safetensors") {
+        const indexTarget: HfTarget = { ...target, file: "model.safetensors.index.json", url: resolveUrl(target.repo, target.revision, "model.safetensors.index.json") };
+        const fallback = await probeOnce(indexTarget, fetchImpl, timeoutMs);
+        if (fallback.ok) outcome = { ...fallback, target, detail: `${fallback.detail} (via model.safetensors.index.json)` };
+      }
       outcomes[idx] = outcome;
     }
   };

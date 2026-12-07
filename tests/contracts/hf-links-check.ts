@@ -49,6 +49,8 @@ const mockFetch = (async (input: string | URL | Request): Promise<Response> => {
   const url = String(input);
   if (url.includes("a-00001")) return new Response(null, { status: 302 });
   if (url.includes("a-00002")) return new Response(null, { status: 403, headers: { "x-error-code": "GatedRepo" } });
+  if (url.endsWith("/model.safetensors")) return new Response(null, { status: 404 });
+  if (url.endsWith("/model.safetensors.index.json")) return new Response(null, { status: 200 });
   if (url.includes("mmproj")) return new Response(null, { status: 404 });
   if (url.includes("config.json")) {
     flakyCalls++;
