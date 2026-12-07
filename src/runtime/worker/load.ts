@@ -15,6 +15,7 @@ import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
 import { lastLine, told, errorMessage } from "../failure.ts";
 import { selectBootPath } from "../pyodide-optional.ts";
+import { checkTokenizerBin } from "../tokenizer-bin.ts";
 import type { BootDecision, ModelSourceKind } from "../pyodide-optional.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
@@ -22,17 +23,17 @@ import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, 
 // The legacy format carries no metadata, but its header fixes the size of a float32, a float16 and an int8 file.
 // A file that is none of them is refused before it is read, and so is a tokenizer.bin of another vocabulary.
 async function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabulary: Uint8Array, head: Uint8Array): Promise<Options> {
-  const header = pyodide.toPy(headerInts(head));
-  const pieces = pyodide.toPy(vocabulary);
+  const ints = headerInts(head);
+  const header = pyodide.toPy(ints);
   try {
     // what the file cannot say and the settings may: a Qwen2 has biases, a GPT-2 or GPT-NeoX another set of tensors,
     // a Qwen3 the norms of q and k and maybe heads of another size than dim / heads (T124): the form of the options
     const dtype = llm.checkpoint_dtype(header, model.bytes!, model.options ?? {});
-    llm.check_tokenizer(pieces, header);
+    // T872.1.2: validate tokenizer.bin in pure TypeScript without copying vocabulary into Pyodide
+    checkTokenizerBin(vocabulary, ints);
     return { ...model.options, dtype };
   } finally {
     header.destroy();
-    pieces.destroy();
   }
 }
 

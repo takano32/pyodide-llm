@@ -31,6 +31,18 @@ export async function runMore() {
   const forward = await import(runtimeUrl("forward.js"));
   const { context, run, fresh, messages, requests, sleep } = workerHarness({ root: null });
   const HEADER = [64, 128, 2, 4, 4, 512, 256], BYTES = 4096;
+  const VALID_TOKENIZER = (() => {
+    const buf = new Uint8Array(4 + HEADER[5] * 9);
+    const view = new DataView(buf.buffer);
+    view.setInt32(0, 1, true);
+    for (let i = 0; i < HEADER[5]; i++) {
+      const at = 4 + i * 9;
+      view.setFloat32(at, -i, true);
+      view.setInt32(at + 4, 1, true);
+      buf[at + 8] = 65 + (i % 26);
+    }
+    return buf;
+  })();
   const file = new Uint8Array(BYTES);
   file.set(new Uint8Array(new Int32Array(HEADER).buffer));
   const model = (id: string) => ({ id, name: `Small ${id}`, checkpoint: id, tokenizer: `${id}.tokenizer.bin`, bytes: BYTES, options: { dtype: "float32" } });
@@ -186,7 +198,7 @@ export async function runMore() {
     const traceback = (last: string) => `Traceback (most recent call last):\n  File "<exec>", line 3, in load\n${last}\n`;
     context.stand.pyodide.toPy = () => ({ destroy() {} });
     Object.assign(context.stand.numpy, { checkpoint_dtype: () => "float32", check_tokenizer() {} });
-    const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([new Uint8Array(8)], "tok.bin") };
+    const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([VALID_TOKENIZER], "tok.bin") };
     for (const [thrown, reason] of [
       [python("ValueError", traceback("ValueError: The tokenizer has 512 pieces, and the checkpoint 256.")), "ValueError: The tokenizer has 512 pieces, and the checkpoint 256."],
       [python("KeyError", traceback("KeyError: 'dim'")), "KeyError: 'dim'"],
@@ -211,7 +223,7 @@ export async function runMore() {
     const toPy = context.stand.pyodide.toPy, handed: string[] = [];
     context.stand.pyodide.toPy = (value: Iterable<unknown>) => { handed.push(JSON.stringify([...value])); return toPy(value); };
     const headerHanded = () => handed.includes(JSON.stringify(HEADER));
-    const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([new Uint8Array(8)], "tok.bin") };
+    const two = { id: "local", name: "Two files", bytes: BYTES, options: {}, file: new File([file], "model.bin"), tokenizerFile: new File([VALID_TOKENIZER], "tok.bin") };
     await load({ load: 64, model: two });
     assert.deepEqual([of("error"), requests.length, of("status").map((s: any) => s.text), of("ready").map((r: any) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
       [[], 0, ["Reading Two files..."], [[64, false]], "float32", true],
@@ -222,7 +234,7 @@ export async function runMore() {
 
     const CHECKPOINT = "https://elsewhere.test/m.bin", TOKENIZER = "https://elsewhere.test/tok.bin";
     const ranged = (url: string, init: any) => {
-      if (url === TOKENIZER) return new Response(new Uint8Array(8), { status: 200 });
+      if (url === TOKENIZER) return new Response(VALID_TOKENIZER, { status: 200 });
       const [, begin, end] = /bytes=(\d+)-(\d+)/.exec(init.headers.Range)!.map(Number);
       const last = Math.min(end, BYTES - 1);
       return new Response(file.slice(begin, last + 1), { status: 206, headers: { "Content-Range": `bytes ${begin}-${last}/${BYTES}` } });
@@ -243,7 +255,7 @@ export async function runMore() {
     // load hands
     {
       const SITE_TOKENIZER = "https://site.test/app/models/tokenizer.bin";
-      fresh((url: string, init: any) => url === SITE_TOKENIZER ? new Response(new Uint8Array(8), { status: 200 }) : url === TOKENIZER ? new Response(null, { status: 404 }) : ranged(url, init));
+      fresh((url: string, init: any) => url === SITE_TOKENIZER ? new Response(VALID_TOKENIZER, { status: 200 }) : url === TOKENIZER ? new Response(null, { status: 404 }) : ranged(url, init));
       await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 67, model: { id: "stories42M-f32", name: "Listed", options: {}, bytes: BYTES, url: { checkpoint: CHECKPOINT, tokenizer: "tokenizer.bin" } } } });
       await sleep(50);
       assert.deepEqual([of("error"), of("ready").at(-1)?.load, requests.filter((r) => !r.range).map((r) => r.url)], [[], 67, [SITE_TOKENIZER]],

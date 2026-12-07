@@ -2,6 +2,7 @@
 // and pure-TS generation loop control.
 import assert from "node:assert/strict";
 import { createZipArchive, extractZipArchive, runGenerationLoop, sampleNextToken } from "../../src/runtime/native-core.ts";
+import { checkTokenizerBin, parseTokenizerBin } from "../../src/runtime/tokenizer-bin.ts";
 import { extractArchiveFiles, generateTokensNative, inspectZipArchive, normalizeNativeSampleParams, sampleTokenNative } from "../../src/runtime/worker/native.ts";
 
 // 1. fflate ZIP round-trip
@@ -51,5 +52,47 @@ const nativeSteps = await generateTokensNative(
   { temperature: 0, topP: 1, topK: 0, repetitionPenalty: 1, seed: 42 },
 );
 assert.deepEqual(nativeSteps.map((s) => s.token), [2, 3, 4]);
+
+
+// 6. Pure-TS tokenizer.bin parser & validator (T872.1.2)
+{
+  const makeTok = (count: number, charsmap?: Uint8Array) => {
+    const baseLen = 4 + count * 9;
+    const extra = charsmap ? 8 + 4 + charsmap.byteLength : 0;
+    const out = new Uint8Array(baseLen + extra);
+    const view = new DataView(out.buffer);
+    view.setInt32(0, 1, true);
+    for (let i = 0; i < count; i++) {
+      const at = 4 + i * 9;
+      view.setFloat32(at, -i * 0.5, true);
+      view.setInt32(at + 4, 1, true);
+      out[at + 8] = 97 + (i % 26);
+    }
+    if (charsmap) {
+      out.set(new TextEncoder().encode("charsmap"), baseLen);
+      view.setUint32(baseLen + 8, charsmap.byteLength, true);
+      out.set(charsmap, baseLen + 12);
+    }
+    return out;
+  };
+  const header = [64, 128, 2, 4, 4, 16, 256];
+  const valid = makeTok(16);
+  checkTokenizerBin(valid, header);
+  const parsed = parseTokenizerBin(valid, 16);
+  assert.equal(parsed.maxTokenLength, 1);
+  assert.equal(parsed.pieces.length, 16);
+  assert.equal(parsed.charsmap, null);
+
+  // With SentencePiece precompiled charsmap trailer
+  const withMap = makeTok(16, new Uint8Array([1, 2, 3, 4]));
+  checkTokenizerBin(withMap, [64, 128, 2, 4, 4, -16, 256]);
+  assert.deepEqual([...parseTokenizerBin(withMap, 16).charsmap!], [1, 2, 3, 4]);
+
+  // Mismatched vocab size
+  assert.throws(() => checkTokenizerBin(makeTok(12), header), /holds 12 pieces, but the checkpoint has a vocabulary of 16/);
+  // Truncated / garbage bytes
+  assert.throws(() => checkTokenizerBin(valid.subarray(0, valid.byteLength - 1), header), /not a llama2\.c tokenizer\.bin/);
+  assert.throws(() => checkTokenizerBin(new Uint8Array(4), header), /not a llama2\.c tokenizer\.bin/);
+}
 
 console.log("native-core-check: ok (fflate ZIP + deterministic sampler + generation loop + worker bridge verified)");
