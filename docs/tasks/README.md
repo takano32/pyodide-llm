@@ -3325,3 +3325,5 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T855](T855.md) [高][カタログ][CI] `hf-eurollm-1.7b-instruct` の gated 元リポジトリ語彙参照を解除し公開 GGUF 内蔵語彙へ切替 — 2026-12-07
 - [x] [T856](T856.md) [高][テスト][CI] `kernels-browser` の `quantize_x (bias 64)` 除算丸めと 64-bit `RELAXED_ADDRESSES` 変換を修正 — 2026-12-07
 - [x] [T857](T857.md) [高][CI] `gpu-prompt.yml` の `.tmp/gpu-summary.log` 書き出し前に `.tmp` ディレクトリ作成を追加 — 2026-12-07
+- [x] [T858](T858.md) [中][運用][ドキュメント] タスク台帳・`docs/tasks/`・ワークフロー規約の `[ ]` / `[x]` チェックボックス標準化 — 2026-12-02
+- [x] [T859](T859.md) [中][運用][ドキュメント] `AGENTS.md`・`docs/agents/workflow.md` へのコミット同時 push ルール明記 — 2026-12-02
