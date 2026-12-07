@@ -2,7 +2,7 @@
 // threads and the GPU's report that follow it.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, llm, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
+import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
 import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
@@ -15,6 +15,7 @@ import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
 import { lastLine, told, errorMessage } from "../failure.ts";
 import { selectBootPath } from "../pyodide-optional.ts";
+import { checkpointDtype } from "../checkpoint-dtype.ts";
 import { checkTokenizerBin } from "../tokenizer-bin.ts";
 import type { BootDecision, ModelSourceKind } from "../pyodide-optional.ts";
 import type { Options } from "../contracts/python.ts";
@@ -22,19 +23,12 @@ import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, 
 
 // The legacy format carries no metadata, but its header fixes the size of a float32, a float16 and an int8 file.
 // A file that is none of them is refused before it is read, and so is a tokenizer.bin of another vocabulary.
-async function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabulary: Uint8Array, head: Uint8Array): Promise<Options> {
+function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabulary: Uint8Array, head: Uint8Array): Options {
+  // T872.1: validate header/size dtype and tokenizer.bin in pure TypeScript without Pyodide
   const ints = headerInts(head);
-  const header = pyodide.toPy(ints);
-  try {
-    // what the file cannot say and the settings may: a Qwen2 has biases, a GPT-2 or GPT-NeoX another set of tensors,
-    // a Qwen3 the norms of q and k and maybe heads of another size than dim / heads (T124): the form of the options
-    const dtype = llm.checkpoint_dtype(header, model.bytes!, model.options ?? {});
-    // T872.1.2: validate tokenizer.bin in pure TypeScript without copying vocabulary into Pyodide
-    checkTokenizerBin(vocabulary, ints);
-    return { ...model.options, dtype };
-  } finally {
-    header.destroy();
-  }
+  const dtype = checkpointDtype(ints, model.bytes!, model.options ?? {});
+  checkTokenizerBin(vocabulary, ints);
+  return { ...model.options, dtype };
 }
 
 // T806.3: classify the active model source into a Pyodide-optional boot decision
@@ -126,7 +120,7 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
     await runtimeReady();
     signal.throwIfAborted();
     const head = await header();  // the checkpoint's header (T115)
-    options = kind.options ?? await localOptions(model, new Uint8Array(await tokenizerBytes), head);
+    options = kind.options ?? localOptions(model, new Uint8Array(await tokenizerBytes), head);
     signal.throwIfAborted();
     // T363.5: a checkpoint whose options give rows the kinds of llama.cpp's blocks (a visitor's file with its settings)
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's

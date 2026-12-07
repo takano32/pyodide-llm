@@ -91,7 +91,6 @@ export type EngineWindow = Proxy & {
   // T363.5: how many weights of a checkpoint's matrices its dtype itself packs, where its form gives rows kinds of their own
   dtype_weights(header: number[], dtype: Dtype, form: Partial<Form>): number;
   // the dtype of a legacy file of so many bytes, by its header and its form; ValueError where it is none
-  checkpoint_dtype(header: Proxy, bytes: number, options: Options): Dtype;
   // ValueError where the tokenizer.bin is of another vocabulary than the header's
 };
 
