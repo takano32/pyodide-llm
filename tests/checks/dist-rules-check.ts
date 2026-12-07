@@ -65,7 +65,8 @@ const family = familyOf(coi);
   // (T383) Python's bytecode, anywhere under it
   wrong("bytecode", { "models/x/__pycache__/a.cpython-312.pyc": "b" }, /^dist\/models\/x\/__pycache__\/a\.cpython-312\.pyc: Python's bytecode is served$/);
   wrong("a name without a family", { "_astro/helper-CZLQhea1.js": "export const x = 1;\n" }, /^_astro\/helper-CZLQhea1\.js: the Service Worker takes no name and hash apart/);
-  wrong("two of a family", { "_astro/worker.AAAAAAAA.js": "export const another = 1;\n" }, /^_astro\/worker\.AAAAAAAA\.js and _astro\/worker\.DR4U5U7O\.js: one family/);
+  wrong("two of a family", { "_astro/worker.AAAAAAAA.js": "const another = 1;\n" }, /^_astro\/worker\.AAAAAAAA\.js and _astro\/worker\.DR4U5U7O\.js: one family/);
+  wrong("worker entry exports and back-import", { "_astro/worker.DR4U5U7O.js": `${BUNDLED}export const x = 1;\n`, "_astro/kept.BDa9_jbn.js": 'import { x } from "./worker.DR4U5U7O.js";\nexport const k = x;\n' }, /worker entry exports symbols/, /imports worker entry \.\/worker\.DR4U5U7O\.js/);
   wrong("a source as it is", { "_astro/part.B1B1B1B1.js": sources["src/runtime/worker/part.js"] }, /^_astro\/part\.B1B1B1B1\.js is src\/runtime\/worker\/part\.js as it is, not bundled: a URL made with a variable copies its whole folder/);
   wrong("a file as a data: URL", { "_astro/worker.DR4U5U7O.js": `${BUNDLED}const u = "data:application/wasm;base64,AGFzbQ==";` }, /^_astro\/worker\.DR4U5U7O\.js holds a file as a data: URL \(vite\.build\.assetsInlineLimit: 0\)$/);
   wrong("a built file that is not there", { "_astro/engine.D5queIE0.zip": null }, /^src\/runtime\/built\/engine\.zip: no file of _astro\/: every built file is named once/);
