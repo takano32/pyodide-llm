@@ -1,0 +1,40 @@
+# T875.2: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
+# to detect newly gated repositories or missing files before long browser CI runs fail.
+name: Catalog links
+
+on:
+  schedule:
+    # Weekly on Monday at 04:17 JST (Sunday 19:17 UTC)
+    - cron: '17 19 * * 0'
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: 'Concurrent HEAD requests (default: 12)'
+        type: string
+        required: false
+        default: '12'
+
+permissions:
+  contents: read
+
+jobs:
+  hf-links:
+    name: Hugging Face catalog links
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: ./.github/actions/setup
+        with:
+          python: ''
+
+      - name: Check Hugging Face catalog links
+        timeout-minutes: 10
+        shell: bash
+        env:
+          CONCURRENCY: ${{ inputs.concurrency || '12' }}
+        run: |
+          node scripts/check_hf_links.ts --concurrency "$CONCURRENCY" --summary

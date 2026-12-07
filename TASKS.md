@@ -30,9 +30,6 @@
     - [ ] T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 未着手
     - [ ] T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 未着手
   - [ ] T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 未着手
-- [ ] T875 [高][CI][カタログ] Hugging Face カタログ 224 件の gated 化・リンク切れ軽量検知チェック追加 — 未着手
-  - [ ] T875.1 [高][カタログ] HF リポジトリ／ファイル HEAD 到達性・gated（401/403/404）一括点検スクリプト作成 — 未着手
-  - [ ] T875.2 [高][CI] 定期／手動実行ワークフローへの軽量リンク健全性チェック編入と異常レポート出力 — 未着手
 - [ ] T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 未着手
   - [ ] T876.1 [中][実機] `T850` 後の iPhone Safari 実機動作確認と `/benchmark/` 再計測（`Bonsai 1.7B` 等） — 未着手
   - [ ] T876.2 [中][実機][WebGPU] 保留 GPU 最適化 4 件の実機データに基づく採否判定と台帳反映 — 未着手
@@ -108,14 +105,6 @@
 ##### T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 状態: **未着手**
 
 #### T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 状態: **未着手**
-
-### T875 [高][CI][カタログ] Hugging Face カタログ 224 件の gated 化・リンク切れ軽量検知チェック追加 — 状態: **未着手**
-- 前提: `T855`（`utter-project/EuroLLM-1.7B-Instruct` の後発 gated 化による `Browsers` CI 失敗）。
-
-#### T875.1 [高][カタログ] HF リポジトリ／ファイル HEAD 到達性・gated（401/403/404）一括点検スクリプト作成 — 状態: **未着手**
-- 中身: `catalog/models.json` の全 HF エントリ（`weights`・`vocabulary`・`mmproj`）を並列度制限付き HEAD リクエストで短時間点検する。
-
-#### T875.2 [高][CI] 定期／手動実行ワークフローへの軽量リンク健全性チェック編入と異常レポート出力 — 状態: **未着手**
 
 ### T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 状態: **未着手**
 - 前提: `T850`・`docs/tasks/wont-do.md` の実機計測待ち保留群。
