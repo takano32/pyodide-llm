@@ -141,7 +141,7 @@ type Arguments = {
   mul_mat_vec_q8_f32: [xout: number, x: number, wq: number, ws: number, n: number, r0: number, r1: number];
   mul_mat_vec_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
   mul_mat_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
-  mul_mat_vec_mxfp4: [xout: number, x: number, w: number, scales: number, n: number, r0: number, r1: number];
+  mul_mat_vec_mxfp4: [out: number, x: number, w: number, scales: number, n: number, row0: number, row1: number];
   sparse_block_mean: [outBlocks: number, kIndex: number, len: number, indexDim: number, blockSize: number];
   sparse_block_scores: [outScores: number, qIndex: number, kBlocks: number, numBlocks: number, indexHeads: number, indexDim: number];
   gated_residual_mix: [streamsOut: number, streamsIn: number, sublayerOut: number, beta: number, mix: number, numStreams: number, dim: number];
