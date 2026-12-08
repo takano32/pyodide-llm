@@ -75,10 +75,10 @@
   - [x] T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 完了
     - [x] T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 完了
     - [x] T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 完了
-- [ ] T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 未着手
-  - [ ] T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 未着手
-    - [ ] T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 未着手
-    - [ ] T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 未着手
+- [ ] T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 進行中
+  - [x] T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 完了
+    - [x] T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 完了
+    - [x] T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 完了
   - [ ] T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 未着手
     - [ ] T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 未着手
     - [ ] T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 未着手
@@ -295,10 +295,10 @@
 #### T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 状態: **完了（2026-12-08）**
 ##### T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 状態: **完了（2026-12-08）**
 ##### T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 状態: **完了（2026-12-08・run 48057264388）**
-### T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 状態: **未着手**
-#### T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 状態: **未着手**
-##### T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 状態: **未着手**
-##### T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 状態: **未着手**
+### T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 状態: **進行中**
+#### T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 状態: **完了（2026-12-08）**
+##### T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 状態: **完了（2026-12-08）**
+##### T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 状態: **完了（2026-12-08）**
 #### T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 状態: **未着手**
 ##### T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 状態: **未着手**
 ##### T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 状態: **未着手**

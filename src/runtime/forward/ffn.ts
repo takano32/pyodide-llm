@@ -2,6 +2,7 @@
 // gated_ffn, as engine/layout.py's Layout names the fact, or T836's plan.moe). Neither keeps a state: each is made of
 // what the engine hands a kind of layer (kinds.ts's Core) and is the function a token's path calls for layer l: count
 // tokens from at.xb (the norm of the stream) through the FFN, added to the stream (at.x). A module of src/runtime/forward.ts.
+import { KIND, packingOf } from "../jobs.ts";
 import { ergoRouteCpu } from "./ergo.ts";
 import type { Core, Held } from "./kinds.ts";
 
@@ -63,7 +64,8 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
   const { experts, top_k: topK, shared, expert_dim: expertDim, shared_dim: sharedDim, norm_topk: normTopK, router: routerKind = "softmax", routed_scaling_factor: scalingFactor = 1 } = moe;
   const router = floats("moe_router"), post = floats("rms_ffn_post_weight");
   const w1 = matrix("moe_w1"), w2 = matrix("moe_w2"), w3 = matrix("moe_w3");
-  if (!router || !w1 || !w2 || !w3) throw new Error("moeFfn requires moe_router, moe_w1, moe_w2, and moe_w3.");
+  const expertCache = extensions?.expertCache ?? null;
+  if (!router || (!expertCache && (!w1 || !w2 || !w3))) throw new Error("moeFfn requires moe_router and either expertCache or moe_w1..3.");
   const sharedW1 = shared > 0 ? matrix("moe_shared_w1") : null;
   const sharedW2 = shared > 0 ? matrix("moe_shared_w2") : null;
   const sharedW3 = shared > 0 ? matrix("moe_shared_w3") : null;
@@ -72,7 +74,6 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
   const denseW1 = denseSet.size > 0 ? matrix("w1") : null;
   const denseW2 = denseSet.size > 0 ? matrix("w2") : null;
   const denseW3 = denseSet.size > 0 ? matrix("w3") : null;
-  const expertCache = extensions?.expertCache ?? null;
   const ergo = extensions?.ergo ?? null;
 
   // Scratch buffers for softmax/sigmoid probabilities and selected Top-K indices/weights
@@ -83,6 +84,27 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
 
   const expertOf = (m: Held, l: number, eid: number): [Held, number] =>
     m.layers ? [m.layers[l], eid] : [m, l * experts + eid];
+
+  // T885.1.1: lightweight Held adapters backed directly by ExpertLruCache Wasm linear memory addresses
+  const useCacheAddrs = Boolean(expertCache && (!w1 || !w2 || !w3 || expertCache.isBackedBy(room)));
+  const int8Packing = useCacheAddrs ? packingOf("int8") : null;
+  const int8Ready = int8Packing ? int8Packing.ready(k, false) : null;
+  const makeCachedHeld = (rows: number, n: number) => {
+    let wAddr = 0;
+    let sAddr = 0;
+    const f32View: Held = { rows, n, kind: "f32", job: KIND.matmul_f32, ready: null, layer: () => [wAddr] };
+    const q8View: Held | null = int8Packing
+      ? { rows, n, kind: "int8", group: int8Packing.group, job: int8Packing.jobs.plain, ready: int8Ready, layer: () => [wAddr, sAddr, 0] }
+      : null;
+    return (addr: number, scalesAddr: number): Held => {
+      wAddr = addr;
+      sAddr = scalesAddr;
+      return scalesAddr > 0 && q8View ? q8View : f32View;
+    };
+  };
+  const cachedW1 = useCacheAddrs ? makeCachedHeld(expertDim, dim) : null;
+  const cachedW2 = useCacheAddrs ? makeCachedHeld(dim, expertDim) : null;
+  const cachedW3 = useCacheAddrs ? makeCachedHeld(expertDim, dim) : null;
 
   return (l, count) => {
     // T873.3.1: Ergo dense_layers dispatch to dense gated FFN when dense weights exist
@@ -168,13 +190,23 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
       for (let i = 0; i < topK; i++) {
         const eid = pickedIdx[i];
         const w = pickedW[i];
-        if (expertCache) expertCache.get(l, eid);
-        const [m1, s1] = expertOf(w1, l, eid);
-        const [m3, s3] = expertOf(w3, l, eid);
-        const [m2, s2] = expertOf(w2, l, eid);
-        matmuls(xbT, 1, [[m1, hb, S, s1], [m3, hb2, S, s3]]);
-        gate(hb, hb, hb2, expertDim);
-        matmuls(hb, 1, [[m2, xb2, S, s2]]);
+        if (expertCache && useCacheAddrs && cachedW1 && cachedW2 && cachedW3) {
+          const addrs = expertCache.get(l, eid);
+          const m1 = cachedW1(addrs.w1, addrs.w1Scales);
+          const m3 = cachedW3(addrs.w3, addrs.w3Scales);
+          const m2 = cachedW2(addrs.w2, addrs.w2Scales);
+          matmuls(xbT, 1, [[m1, hb, S, 0], [m3, hb2, S, 0]]);
+          gate(hb, hb, hb2, expertDim);
+          matmuls(hb, 1, [[m2, xb2, S, 0]]);
+        } else if (w1 && w2 && w3) {
+          if (expertCache) expertCache.get(l, eid);
+          const [m1, s1] = expertOf(w1, l, eid);
+          const [m3, s3] = expertOf(w3, l, eid);
+          const [m2, s2] = expertOf(w2, l, eid);
+          matmuls(xbT, 1, [[m1, hb, S, s1], [m3, hb2, S, s3]]);
+          gate(hb, hb, hb2, expertDim);
+          matmuls(hb, 1, [[m2, xb2, S, s2]]);
+        }
         const xb2Off = xb2 / 4;
         if (expertNorm) {
           let ss = 0;

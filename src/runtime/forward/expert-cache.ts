@@ -56,6 +56,7 @@ function entrySlotBytes(entry: ExpertIndexEntry): number {
 
 /** Fixed-capacity LRU cache of MoE experts paged synchronously from OPFS into Wasm linear memory. */
 export class ExpertLruCache {
+  private readonly ownerRoom: Room;
   private readonly experts: number;
   private readonly capacity: number;
   private readonly slotBytes: number;
@@ -78,6 +79,7 @@ export class ExpertLruCache {
   }) {
     if (opts.maxSlots < 1) throw new Error("ExpertLruCache requires maxSlots >= 1.");
     if (opts.entries.length === 0) throw new Error("ExpertLruCache requires at least one expert index entry.");
+    this.ownerRoom = opts.room;
     this.experts = opts.experts;
     this.capacity = Math.min(opts.maxSlots, opts.entries.length);
     this.reader = opts.reader;
@@ -92,6 +94,10 @@ export class ExpertLruCache {
     this.slotBytes = align(maxBytes);
     this.poolBase = opts.room.alloc(this.capacity * this.slotBytes);
     for (let s = this.capacity - 1; s >= 0; s--) this.freeSlots.push(s);
+  }
+
+  isBackedBy(room: Room): boolean {
+    return this.ownerRoom === room;
   }
 
   get(layer: number, expert: number): CachedExpertAddrs {

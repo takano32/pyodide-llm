@@ -203,7 +203,10 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // every model before T363, takes the one it always did)
   let loop!: ReturnType<typeof createEngineLoop>;
   const matmuls = (input: number, count: number, list: Product[]) => loop.matmuls(input, count, list);
-  const core: Core = { plan, sizes, eps, k, room, floats, matrix, at, S, matmuls, phase, cache, extensions };
+  const resolvedExtensions = extensions?.expertCacheFactory && !extensions.expertCache
+    ? { ...extensions, expertCache: extensions.expertCacheFactory(room) }
+    : extensions;
+  const core: Core = { plan, sizes, eps, k, room, floats, matrix, at, S, matmuls, phase, cache, extensions: resolvedExtensions };
   const parts = Object.fromEntries(had.map(({ kind, count }) => [kind, kinds[kind].make(core, count, facts.filter((fact) => fact.kind === kind))] as const));
   const steps = facts.map((fact) => parts[fact.kind].layer(fact.place, fact));
   const keeping = Object.values(parts).filter((part) => part.clear);

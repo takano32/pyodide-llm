@@ -6,7 +6,7 @@ import type { Spawn } from "./threads.ts";
 import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
 import type { Plan } from "../contracts/plan.ts";
 import type { Rows } from "./perlayer.ts";
-import type { Kinds } from "./kinds.ts";
+import type { Kinds, Room } from "./kinds.ts";
 import type { NgramPleReader } from "./ngram-ple.ts";
 import type { ExpertLruCache } from "./expert-cache.ts";
 
@@ -33,6 +33,7 @@ export type ErgoWeights = {
 export type ForwardExtensions = {
   ngramPle?: NgramPleReader | null;
   expertCache?: ExpertLruCache | null;
+  expertCacheFactory?: ((room: Room) => ExpertLruCache) | null;
   sparseAttn?: SparseAttnHook | null;
   gatedResidual?: GatedResidualWeights | null;
   ergo?: ErgoWeights | null;
