@@ -1,3 +1,4 @@
+import { errorMessage } from "../failure.ts";
 // worker/sources.ts (T350): where the bytes of a llama2.c checkpoint come from: the parts of this site's models
 // (download(), with the Cache API), a file of the visitor's disk (readFile()) and a URL (readUrl()). Each gives a source
 // whose into(write) writes every byte where it belongs. T641.4: what a load does with each kind is the table SOURCES.
@@ -63,7 +64,9 @@ async function fetchPart(url: string, model: Parts, part: number, signal: AbortS
       },
     });
     const cloneBody = res.clone().body;
-    if (cloneBody) cache.put(key, new Response(cloneBody.pipeThrough(whole))).catch(() => {});
+    if (cloneBody) cache.put(key, new Response(cloneBody.pipeThrough(whole))).catch((error) => {
+        console.warn(`cache.put failed (${errorMessage(error)})`);
+      });
   }
   return res;
 }
@@ -79,7 +82,9 @@ export async function dropStaleParts(model: Parts) {
   for (const request of (await cache?.keys().catch(() => undefined)) ?? []) {
     const url = new URL(request.url);
     if (url.pathname.includes(`/models/${model.checkpoint}.`) && url.searchParams.get("bytes") !== String(model.bytes)) {
-      cache?.delete(request).catch(() => {});
+      cache?.delete(request).catch((error) => {
+        console.warn(`cache.delete failed (${errorMessage(error)})`);
+      });
     }
   }
 }

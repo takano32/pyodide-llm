@@ -1,3 +1,4 @@
+import { errorMessage } from "../runtime/failure.ts";
 // src/page/list.ts (T355): the list of models in the select, and what this browser kept of them.
 import { GROUPS, MODELS, asksBefore, type Remote } from "../models.ts";
 import { $, select } from "./dom.ts";
@@ -63,7 +64,10 @@ export async function showKept() {
   $("kept-clear-all").hidden = !hasKept;
   const totalBytes = models.reduce((sum, one) => sum + one.manifest.bytes, 0) +
     partials.reduce((sum, one) => sum + one.progress.bytes, 0);
-  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+  const estimate = await navigator.storage?.estimate?.().catch((error) => {
+    console.warn(`storage.estimate() unavailable (${errorMessage(error)})`);
+    return undefined;
+  });
   const quotaText = estimate?.quota ? ` / ${(estimate.quota / 1e9).toFixed(1)} GB available` : "";
   $("kept-total").textContent = hasKept ? `Total: ${(totalBytes / 1e6).toFixed(0)} MB${quotaText}` : "";
   $("kept-list").textContent = "";
@@ -105,7 +109,10 @@ export async function showKept() {
 /** T893.2.1: Remove all kept conversions and partial downloads from browser storage. */
 export async function clearAllKept(): Promise<number> {
   const models = await listed();
-  const partials = await listPartials().catch(() => []);
+  const partials = await listPartials().catch((error) => {
+    console.warn(`listPartials() failed (${errorMessage(error)})`);
+    return [];
+  });
   let removed = 0;
   for (const one of models) {
     if (await forgotten(one)) {
@@ -134,7 +141,10 @@ export async function updateStorageBanner(
 ) {
   if (onRetry) retryStorageHandler = onRetry;
   const banner = $("storage-banner");
-  const estimate = cachedEstimate ?? await navigator.storage?.estimate?.().catch(() => undefined);
+  const estimate = cachedEstimate ?? await navigator.storage?.estimate?.().catch((error) => {
+    console.warn(`storage.estimate() unavailable (${errorMessage(error)})`);
+    return undefined;
+  });
   const quota = estimate?.quota ?? 0;
   const usage = estimate?.usage ?? 0;
   const free = quota > 0 ? Math.max(0, quota - usage) : undefined;

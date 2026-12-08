@@ -202,13 +202,10 @@ const SILENT = {
   "src/runtime/worker/sources.ts": [
     ["fetchPart", "globalThis.caches?.open(MODEL_CACHE).catch(() => undefined)", "T117: a Cache API that will not open (some private modes) leaves a plain fetch"],
     ["fetchPart", "cache?.match(key).catch(() => undefined)", "T117: a copy that cannot be read leaves the network to answer"],
-    ["fetchPart", "cache.put(key, new Response(res.clone().body.pipeThrough(whole))).catch(() => {})", "a copy that is not stored (no room, a part that broke off or was cancelled: " +
-      "put() rejects for each, by design for the last two): the next visit fetches the part again"],
     ["forgetPart", "globalThis.caches?.open(MODEL_CACHE).catch(() => undefined)", "T117: no Cache API, so there is no copy to forget"],
     ["forgetPart", "cache?.delete(partKey(url, model)).catch(() => {})", "a broken part's copy that cannot be deleted is read by the next try, which counts its bytes again: three tries, and then the failure is told"],
     ["dropStaleParts", "globalThis.caches?.open(MODEL_CACHE).catch(() => undefined)", "T117: no Cache API, so there are no stale parts"],
     ["dropStaleParts", "cache?.keys().catch(() => undefined)", "the copies cannot be listed: the stale ones stay and take room, and none is read (the size is in the key)"],
-    ["dropStaleParts", "cache.delete(request).catch(() => {})", "a stale copy that cannot be deleted stays and takes room, and is never read (the size is in the key)"],
     ["fetchOnce", "Promise.resolve(reader.cancel?.()).catch(() => {})", "after the read itself failed, which is thrown on the next line: the cancel's own failure adds nothing"],
     ["download", "finished.catch(() => {})", "awaited by into(): a load cancelled while Pyodide still loads never gets there, and that is no unhandled rejection"],
     ["download", "source.header.catch(() => {})", "awaited by the load: one that ends before it leaves no unhandled rejection"],

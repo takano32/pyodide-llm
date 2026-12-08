@@ -130,7 +130,10 @@ $("copy-json").onclick = () => {
     said.hidden = false;
     return;
   }
-  navigator.clipboard.writeText(latestExport.json).catch(() => { said.hidden = false; });
+  navigator.clipboard.writeText(latestExport.json).catch((error) => {
+    console.warn(`clipboard JSON copy failed (${errorMessage(error)})`);
+    said.hidden = false;
+  });
 };
 $("download-json").onclick = () => {
   const blob = new Blob([latestExport.json], { type: "application/json" });

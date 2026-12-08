@@ -156,7 +156,7 @@ try {
   assert.deepEqual(errors, [], `unexpected browser errors: ${errors.join("; ")}`);
   console.log(`vision-cancel-in-browser: ok (${engine})`);
 } finally {
-  await closed(browser);
+  await closed(() => browser.close());
   await site.close();
-  leave();
 }
+await leave(0);

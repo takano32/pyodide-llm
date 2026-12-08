@@ -449,7 +449,10 @@ export async function estimateOpfsSpace(
   if (!estFn) {
     return { available: Infinity, quota: Infinity, usage: 0, sufficient: true, deficit: 0, message: null };
   }
-  const raw = await estFn().catch(() => ({ quota: undefined, usage: undefined }));
+  const raw = await estFn().catch((error) => {
+    console.warn(`estimateOpfsSpace failed (${errorMessage(error)})`);
+    return { quota: undefined, usage: undefined };
+  });
   const quota = typeof raw.quota === "number" && Number.isFinite(raw.quota) ? raw.quota : Infinity;
   const usage = typeof raw.usage === "number" && Number.isFinite(raw.usage) ? raw.usage : 0;
   if (!Number.isFinite(quota)) {
