@@ -34,6 +34,8 @@ export type ExpertCacheStats = {
   hits: number;
   misses: number;
   evictions: number;
+  prefetches: number;
+  hitRate: number;
   resident: number;
   capacity: number;
   budgetBytes: number;
@@ -65,6 +67,7 @@ export class ExpertLruCache {
   private hits = 0;
   private misses = 0;
   private evictions = 0;
+  private prefetches = 0;
 
   constructor(opts: {
     room: Room;
@@ -139,14 +142,73 @@ export class ExpertLruCache {
     return addrs;
   }
 
+  /** T878.2: Prefetch predicted hot experts for `layer` into the LRU cache without counting hits/misses. */
+  prefetchLayer(layer: number, experts: readonly number[]): number {
+    let loaded = 0;
+    const limit = Math.min(experts.length, this.capacity);
+    for (let i = 0; i < limit; i++) {
+      const expert = experts[i];
+      const key = layer * this.experts + expert;
+      if (this.resident.has(key) || !this.index.has(key)) continue;
+      const entry = this.index.get(key);
+      if (!entry) continue;
+      let slot: number;
+      const popped = this.freeSlots.pop();
+      if (popped !== undefined) {
+        slot = popped;
+      } else {
+        const oldestKey = this.resident.keys().next().value;
+        if (oldestKey === undefined) break;
+        const evicted = this.resident.get(oldestKey);
+        if (!evicted) break;
+        this.resident.delete(oldestKey);
+        this.evictions += 1;
+        slot = evicted.slot;
+      }
+      let cursor = this.poolBase + slot * this.slotBytes;
+      const loadSpan = (span: ExpertSpan): [number, number] => {
+        const valAt = cursor;
+        if (span.bytes > 0) this.reader(span.offset, span.bytes, valAt);
+        cursor += align(span.bytes);
+        const scaleAt = span.scalesBytes > 0 ? cursor : 0;
+        if (span.scalesBytes > 0) this.reader(span.scalesOffset, span.scalesBytes, scaleAt);
+        cursor += align(span.scalesBytes);
+        return [valAt, scaleAt];
+      };
+      const [w1, w1Scales] = loadSpan(entry.w1);
+      const [w2, w2Scales] = loadSpan(entry.w2);
+      const [w3, w3Scales] = loadSpan(entry.w3);
+      this.resident.set(key, { slot, addrs: { w1, w1Scales, w2, w2Scales, w3, w3Scales } });
+      this.prefetches += 1;
+      loaded += 1;
+    }
+    return loaded;
+  }
+
   stats(): ExpertCacheStats {
+    const total = this.hits + this.misses;
     return {
       hits: this.hits,
       misses: this.misses,
       evictions: this.evictions,
+      prefetches: this.prefetches,
+      hitRate: total > 0 ? this.hits / total : 0,
       resident: this.resident.size,
       capacity: this.capacity,
       budgetBytes: this.capacity * this.slotBytes,
     };
   }
+}
+
+/** T878.2: Compute recommended ExpertLruCache slot count bounded by memory budget, floored at topK. */
+export function recommendExpertSlots(opts: {
+  budgetBytes: number;
+  slotBytes: number;
+  totalExperts: number;
+  topK: number;
+}): number {
+  const safeSlot = Math.max(1, align(opts.slotBytes));
+  const affordable = Math.floor(Math.max(0, opts.budgetBytes) / safeSlot);
+  const floor = Math.max(1, opts.topK);
+  return Math.max(floor, Math.min(opts.totalExperts, affordable));
 }

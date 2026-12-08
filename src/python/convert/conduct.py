@@ -153,7 +153,10 @@ def place_of(hf):
 
 
 def is_gguf(hf):
-    return str(hf["weights"]).lower().endswith(".gguf")
+    w = hf["weights"]
+    if isinstance(w, (list, tuple)):
+        return len(w) > 0 and all(str(item).lower().endswith(".gguf") for item in w)
+    return str(w).lower().endswith(".gguf")
 
 
 def needed(request):
@@ -242,7 +245,10 @@ SPLIT_GGUF_RE = re.compile(r"^(.+)-(\d{5})-of-(\d{5})\.gguf$", re.IGNORECASE)
 
 
 def split_gguf_names(name):
-    """T841.2: return ordered shard filenames for a split GGUF (*-00001-of-0000N.gguf, N >= 2), else None."""
+    """T841.2/T878.1: return ordered shard filenames for explicit list weights: [...] or *-00001-of-0000N.gguf (N >= 2)."""
+    if isinstance(name, (list, tuple)):
+        items = [str(item) for item in name]
+        return items if len(items) >= 2 else None
     m = SPLIT_GGUF_RE.match(str(name))
     if not m:
         return None
@@ -286,21 +292,23 @@ def gguf_shards(names, config=None, make=None):
 
 
 def gguf_alone(hf, config, make):
-    """T74/T841.2: a GGUF (single or split shards) holds configuration and vocabulary before its tensors."""
+    """T74/T841.2/T878.1: a GGUF (single or split shards) holds configuration and vocabulary before its tensors."""
     shards = split_gguf_names(hf["weights"])
     if shards:
         return (yield from gguf_shards(shards, config=None, make=make))
-    conversion, data, size = yield from gguf_head(hf["weights"], lambda head: Conversion.from_gguf(head, **make))
-    return weights_after_head(hf["weights"], None, conversion.base, data, size, conversion)
+    single = str(hf["weights"][0]) if isinstance(hf["weights"], (list, tuple)) else hf["weights"]
+    conversion, data, size = yield from gguf_head(single, lambda head: Conversion.from_gguf(head, **make))
+    return weights_after_head(single, None, conversion.base, data, size, conversion)
 
 
 def gguf_with_vocabulary(hf, config, make):
-    """T136/T841.2: the GGUF's header as a safetensors one, once the original's config.json agrees with it."""
+    """T136/T841.2/T878.1: the GGUF's header as a safetensors one, once the original's config.json agrees with it."""
     shards = split_gguf_names(hf["weights"])
     if shards:
         return (yield from gguf_shards(shards, config=config, make=make))
-    (header, base), data, size = yield from gguf_head(hf["weights"], lambda head: gguf_weights(head, config))
-    return weights_after_head(hf["weights"], header, base, data, size)
+    single = str(hf["weights"][0]) if isinstance(hf["weights"], (list, tuple)) else hf["weights"]
+    (header, base), data, size = yield from gguf_head(single, lambda head: gguf_weights(head, config))
+    return weights_after_head(single, header, base, data, size)
 
 
 def one_file(hf, config, make):
