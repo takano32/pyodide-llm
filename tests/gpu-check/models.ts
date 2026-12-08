@@ -257,4 +257,12 @@ const partOf = <T>(list: T[], part: string | null | undefined) => {
   return list.filter((_: T, i: number) => i % n === k - 1);
 };
 
-export { NAN_MODELS, NAN_CHOICES, SYNTHETIC, DAWN_ONLY, madeUpOn, partOf };
+// T874.1.1: minimal synthetic specs for next-gen architecture WGSL parity checks on Dawn (tests/kernels/nextgen-gpu-check.ts)
+const NEXTGEN_MODELS = {
+  "sparse-moe": { dim: 64, experts: 8, top_k: 2, expert_dim: 128, norm_topk: true, tokens: 3 },
+  "ergo-moe": { dim: 64, experts: 8, top_k: 2, expert_dim: 128, norm_topk: true, router: "sigmoid" as const, routed_scaling_factor: 1.5, eps: 1e-6, tokens: 3 },
+  "sparse-attn": { n_heads: 4, n_kv_heads: 2, head_size: 16, seq_len: 32, pos: 19, index_heads: 2, index_dim: 16, block_size: 4, top_blocks: 3 },
+  "gated-residual": { dim: 64, streams: 4, rank: 8 },
+} as const;
+
+export { NAN_MODELS, NAN_CHOICES, SYNTHETIC, DAWN_ONLY, NEXTGEN_MODELS, madeUpOn, partOf };

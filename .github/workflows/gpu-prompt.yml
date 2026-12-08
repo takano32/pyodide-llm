@@ -237,6 +237,15 @@ jobs:
           node tests/kernels/activations-check.ts .tmp/dawn/node_modules/webgpu 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           exit "${PIPESTATUS[0]}"
 
+      # T874.2: next-gen architecture WGSL shaders (Sparse MoE, Ergo, Sparse Attention, Gated Residuals) on Dawn
+      - name: Next-gen architecture shaders (MoE, Sparse Attn, Gated Residuals, Ergo), on Dawn
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          node tests/kernels/nextgen-gpu-check.ts .tmp/dawn/node_modules/webgpu 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+
       # T225's review: /benchmark/'s layer and token checks on devices that round a float32 to a float16 the other ways WGSL
       # lets a device (§15.7.6): Direct3D, which Chrome on Windows runs, rounds toward zero, where lavapipe's own is the
       # nearest (tests/runtime/rounding.ts). About half a minute a rounding and subgroup width; with the models of the default only

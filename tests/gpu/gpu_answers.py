@@ -682,3 +682,115 @@ def rope(q, k, v, keys, values, angles, shape, step):
         cache_k[row: row + kv_dim] = key.astype(np.float16)
         cache_v[row: row + kv_dim] = vs[token * kv_dim: (token + 1) * kv_dim].astype(np.float16)
     return qs.tobytes(), cache_k.tobytes(), cache_v.tobytes()
+
+
+# ---- T874.1.2: Next-gen architecture WGSL shader NumPy references (Sparse MoE, Ergo, Sparse Attention, Gated Residuals)
+
+def moe_router_topk(x, router, params):
+    """MOE_ROUTER_TOPK: softmax routing + deterministic Top-K selection -> (topk_idx u32, topk_weight f32) as bytes"""
+    words = u32s(params)
+    dim, experts, top_k, norm_topk, layer_offset, x_stride, tokens = (int(w) for w in words[:7])
+    xv = f32s(x).astype(np.float64)
+    rv = f32s(router).astype(np.float64)
+    idx_out = np.zeros(tokens * top_k, dtype=np.uint32)
+    w_out = np.zeros(tokens * top_k, dtype=np.float32)
+    for t in range(tokens):
+        x_row = xv[t * x_stride: t * x_stride + dim]
+        logits = np.array([float(rv[layer_offset + e * dim: layer_offset + (e + 1) * dim] @ x_row) for e in range(experts)], dtype=np.float64)
+        shifted = logits - logits.max()
+        probs = np.exp(shifted)
+        probs /= probs.sum()
+        work = probs.copy()
+        w_sum = 0.0
+        for k in range(top_k):
+            best = int(np.argmax(work))
+            idx_out[t * top_k + k] = best
+            w_out[t * top_k + k] = probs[best]
+            w_sum += probs[best]
+            work[best] = -np.inf
+        if norm_topk and w_sum > 0.0:
+            w_out[t * top_k: (t + 1) * top_k] = (w_out[t * top_k: (t + 1) * top_k].astype(np.float64) / w_sum).astype(np.float32)
+    return idx_out.tobytes(), w_out.tobytes()
+
+
+def ergo_moe_router_topk(x, router, bias, params):
+    """ERGO_MOE_ROUTER_TOPK: sigmoid routing + selection-only bias + norm_topk + scaling_factor -> (idx, weight) as bytes"""
+    words = u32s(params)
+    dim, experts, top_k, norm_topk, layer_offset, x_stride, tokens, has_bias = (int(w) for w in words[:8])
+    scaling_factor = float(f32s(params)[8])
+    xv = f32s(x).astype(np.float64)
+    rv = f32s(router).astype(np.float64)
+    bv = f32s(bias).astype(np.float64) if has_bias else np.zeros(experts, dtype=np.float64)
+    idx_out = np.zeros(tokens * top_k, dtype=np.uint32)
+    w_out = np.zeros(tokens * top_k, dtype=np.float32)
+    for t in range(tokens):
+        x_row = xv[t * x_stride: t * x_stride + dim]
+        logits = np.array([float(rv[layer_offset + e * dim: layer_offset + (e + 1) * dim] @ x_row) for e in range(experts)], dtype=np.float64)
+        probs = 1.0 / (1.0 + np.exp(-np.clip(logits, -60.0, 60.0)))
+        sel = probs + (bv[:experts] if has_bias else 0.0)
+        w_sum = 0.0
+        for k in range(top_k):
+            best = int(np.argmax(sel))
+            idx_out[t * top_k + k] = best
+            w_out[t * top_k + k] = probs[best]
+            w_sum += probs[best]
+            sel[best] = -np.inf
+        scale = (1.0 / w_sum if norm_topk and w_sum > 0.0 else 1.0) * scaling_factor
+        w_out[t * top_k: (t + 1) * top_k] = (w_out[t * top_k: (t + 1) * top_k].astype(np.float64) * scale).astype(np.float32)
+    return idx_out.tobytes(), w_out.tobytes()
+
+
+def sparse_block_indexer(q_index, k_blocks, params):
+    """SPARSE_BLOCK_INDEXER: 4-token block Indexer scores averaged across index_heads -> block_scores f32 as bytes"""
+    num_blocks, index_heads, index_dim, _ = (int(w) for w in u32s(params)[:4])
+    q = f32s(q_index).astype(np.float64).reshape(index_heads, index_dim)
+    k = f32s(k_blocks).astype(np.float64).reshape(num_blocks, index_dim)
+    scale = 1.0 / math.sqrt(index_dim)
+    scores = ((k @ q.T) * scale).mean(axis=1)
+    return scores.astype(np.float32).tobytes()
+
+
+def sparse_flash_attn(q, k, v, selected, params):
+    """SPARSE_FLASH_ATTN: causal GQA attention over selected blocks -> out f32 [n_heads * head_size] as bytes"""
+    n_heads, n_kv_heads, head_size, seq_len, pos, block_size, num_selected = (int(w) for w in u32s(params)[:7])
+    qv = f32s(q).astype(np.float64).reshape(n_heads, head_size)
+    kv = f32s(k).astype(np.float64).reshape(n_kv_heads, seq_len, head_size)
+    vv = f32s(v).astype(np.float64).reshape(n_kv_heads, seq_len, head_size)
+    sel = u32s(selected)[:num_selected]
+    limit = pos + 1
+    toks = [t for b in sel for t in range(int(b) * block_size, min((int(b) + 1) * block_size, limit))]
+    out = np.zeros((n_heads, head_size), dtype=np.float64)
+    if toks:
+        kv_mul = n_heads // n_kv_heads
+        scale = 1.0 / math.sqrt(head_size)
+        for h in range(n_heads):
+            kvh = h // kv_mul
+            scores = (kv[kvh, toks] @ qv[h]) * scale
+            weights = np.exp(scores - scores.max())
+            out[h] = (weights @ vv[kvh, toks]) / weights.sum()
+    return out.astype(np.float32).tobytes()
+
+
+def gated_residual_mix(streams_in, sublayer_out, beta, mix, params):
+    """GATED_RESIDUAL_MIX: multi-stream residual mixing + gated sublayer add -> streams_out f32 as bytes"""
+    dim, streams = (int(w) for w in u32s(params)[:2])
+    s_in = f32s(streams_in).astype(np.float64).reshape(streams, dim)
+    sub = f32s(sublayer_out).astype(np.float64)[:dim]
+    b = f32s(beta).astype(np.float64)[:streams]
+    m = f32s(mix).astype(np.float64).reshape(streams, streams)
+    out = m @ s_in + b[:, None] * sub[None, :]
+    return out.astype(np.float32).tobytes()
+
+
+def ergo_per_dim_residual(residual, sublayer, norm_out, gate, params):
+    """ERGO_PER_DIM_RESIDUAL: post-sublayer RMSNorm + per-dim learned gate residual add -> residual f32 as bytes"""
+    dim, use_sigmoid = int(u32s(params)[0]), int(u32s(params)[1])
+    eps = float(f32s(params)[2])
+    res = f32s(residual).astype(np.float64)[:dim]
+    sub = f32s(sublayer).astype(np.float64)[:dim]
+    nw = f32s(norm_out).astype(np.float64)[:dim]
+    gw = f32s(gate).astype(np.float64)[:dim]
+    inv = 1.0 / math.sqrt(float(np.mean(sub * sub)) + eps)
+    y_norm = sub * inv * nw
+    g = 1.0 / (1.0 + np.exp(-np.clip(gw, -60.0, 60.0))) if use_sigmoid else gw
+    return (res + g * y_norm).astype(np.float32).tobytes()
