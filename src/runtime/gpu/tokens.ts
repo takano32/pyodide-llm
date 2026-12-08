@@ -171,7 +171,7 @@ function tokenCandidates(m: Model) {
 const GLUS: Record<Gated, FusedOutput> = { silu: "swiglu", gelu: "geglu", gelu_erf: "geglu_erf" };
 const floatHead = (m: Model) => Boolean(m.plan.tokens?.outliers) && PACKINGS[m.plan.tokens?.classifier.packing ?? "int8"].on === "int8";
 // T334.2: each layer's width of the FFN: the model's, or a Gemma 4's wider one's (the rows of its gate's stack _double)
-const hiddensOf = (plan: Model["plan"]) => [...Array(plan.layers).keys()].map((l) => (plan.shapes[l]?.double ? plan.matrices.w1_double!.rows : plan.hidden));
+const hiddensOf = (plan: Model["plan"]) => [...Array(plan.layers).keys()].map((l) => (plan.shapes[l]?.double ? (plan.matrices.w1_double?.rows ?? plan.hidden) : plan.hidden));
 // (T568.2: what the kinds of the model's layers write besides (gpu/kinds.ts's writes()): mix, a matrix of the normed
 // stream written as it is (T545.2: an LFM2's convolution layers' matrix in; T271.3: a Qwen3.5's gate of its attending
 // layers' output); write, a matrix of a vector of the kind's own written as it is (a Qwen3.5's linear-attention layers')
@@ -245,7 +245,11 @@ export const bindAt = (m: Model, pipeline: GPUComputePipeline, entries: Entry[])
 // sets (T466: the attention and the form chosen are records of their own); the functions below read it
 async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   // (T271.4: the state of the layers that keep one comes back where the CPU holds it too: not on the GPU alone)
-  const { plan } = m, planned = plan.tokens!, most = planned.most, vocab = planned.classifier.rows, attending = attendingOf(plan).length, stateBytes = plan.direct ? 0 : m.block.stateBytes;
+  const { plan } = m, planned = plan.tokens;
+  if (!planned) throw new Error("missing tokens plan");
+  const tables = m.weights.tables;
+  if (!tables) throw new Error("missing weight tables");
+  const most = planned.most, vocab = planned.classifier.rows, attending = attendingOf(plan).length, stateBytes = plan.direct ? 0 : m.block.stateBytes;
   // (T568.2: and what a kind's layers quantize besides: T271.3, the read of a Qwen3.5's linear-attention layer, which z's
   // gate leaves for its matrix out)
   // (T334.2: of the widest heads and the widest FFN a layer has, a Gemma 4's; and its inputs of every layer)
@@ -277,21 +281,25 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   const layers = [...Array(plan.layers)].map((_, l) => l * plan.dim);
   // (T334.2: of each width of the FFN, a Gemma 4's two)
   const byHidden = (make: (width: number) => GPUBuffer) => Object.fromEntries([...new Set(hiddens)].map((width) => [width, make(width)] as const));
-  g.u = { embed: m.weights.tables!.embedding.map((piece) => uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))),
+  g.u = { embed: tables.embedding.map((piece) => uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))),
     down: byHidden((width) => params(plan.dim, width)), gateUp: layers.map((at, l) => params(hiddens[l], plan.dim, hiddens[l], at)),
-    norm: layers.map((at) => norm(at)), final: norm(0), classifier: m.weights.tables!.classifier.map((piece) => params(piece.rows, plan.dim)),
+    norm: layers.map((at) => norm(at)), final: norm(0), classifier: tables.classifier.map((piece) => params(piece.rows, plan.dim)),
     // QUANTIZE's (n, xStride): SwiGLU's, the normed stream's
     quantizeGate: byHidden((width) => uniform(m, new Uint32Array([width, width, 0, 0]))), quantizeNormed: uniform(m, new Uint32Array([plan.dim, plan.dim, 0, 0])),
     // (GELU's and GEGLU's size)
     hidden: byHidden((width) => uniform(m, new Uint32Array([width, 0, 0, 0]))) };
   // T568.2: what each kind of the model's layers makes of a token (gpu/kinds.ts: T226 an attending layer's q, k and v
   // and what comes before RoPE; T545.2 an LFM2's convolution layers'; T271.3 a Qwen3.5's linear-attention layers')
-  for (const kind of present) g.kinds[kind] = await m.block.kinds[kind]!.tokens({ params, norm, layers });
+  for (const kind of present) {
+    const kindBlock = m.block.kinds[kind];
+    if (!kindBlock) throw new Error(`missing block kind ${kind}`);
+    g.kinds[kind] = await kindBlock.tokens({ params, norm, layers });
+  }
   // T226, GPT-2's and GPT-NeoX's (T154's dispatches of a prompt's block, on a token's vectors): ADD's shapes of the
   // biases after o, w1 and w2 (a layer's from its place in the vector) and of GPT-2's positions (a row a position), and
   // GELU's size
   const { bo, b1, b2 } = plan.vectors;
-  if (bo) g.u.biases = layers.map((_, l) => Object.fromEntries(([["bo", bo], ["b1", b1!], ["b2", b2!]] satisfies [string, { size: number }][]).map(([name, { size }]): [string, GPUBuffer] =>
+  if (bo && b1 && b2) g.u.biases = layers.map((_, l) => Object.fromEntries(([["bo", bo], ["b1", b1], ["b2", b2]] satisfies [string, { size: number }][]).map(([name, { size }]): [string, GPUBuffer] =>
     [name, uniform(m, new Uint32Array([size, l * size, 0, 0]))])));
   if (m.weights.positions) g.u.positions = uniform(m, new Uint32Array([plan.dim, 0, plan.dim, 0]));
   // T232: a ternary classifier's outlier channels (plan.tokens.channels, T92): the two dispatches around its matrix
@@ -302,7 +310,7 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
     g.columns = await within(validated(m, () => pipelineOf(m, ENGINE.TERNARY_COLUMNS)), "compiling the outlier channels' columns");
     g.picked = buffer(m, OUTLIERS_MOST * 4);
     g.u.take = uniform(m, outliersOf(channels));
-    g.u.columns = m.weights.tables!.classifier.map((piece) => uniform(m, outliersOf(channels, piece.rows, plan.dim)));
+    g.u.columns = tables.classifier.map((piece) => uniform(m, outliersOf(channels, piece.rows, plan.dim)));
   }
   // T334.2: a Gemma 4's logits capped before SAMPLE (SOFTCAP, shaders/steps.ts), its number of every layer (the prompt's
   // SCALE), and its inputs of every layer (the prompt's PER_LAYER_INPUTS, a token's at a stride that GEGLU binds at)
@@ -320,7 +328,8 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
       width, stride, u: { project: params(all, plan.dim), gate: params(width, plan.dim), back: params(plan.dim, width), norm: uniform(m, perLayerParams(width, stride, plan.eps)),
         quantize: uniform(m, new Uint32Array([width, width, 0, 0])), size: uniform(m, new Uint32Array([width, 0, 0, 0])) } };
   }
-  if (plan.rotated) g.u.rotate = Object.fromEntries(plan.rotated.signs.map(({ width }) => [width, uniform(m, new Uint32Array([width, width, plan.rotated!.block, 0]))] as const));
+  const rotated = plan.rotated;
+  if (rotated) g.u.rotate = Object.fromEntries(rotated.signs.map(({ width }) => [width, uniform(m, new Uint32Array([width, width, rotated.block, 0]))] as const));
   return g as TokenBuffers;
 }
 

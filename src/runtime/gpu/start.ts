@@ -36,9 +36,13 @@ function open(plan: Opened, shared: SharedArrayBuffer, now = clock) {
         failure ??= "the GPU's worker was stopped";
         return;
       }
-      openedBytes = await uploadLayers(model!);
+      if (!model) {
+        failure ??= "the GPU's worker was stopped";
+        return;
+      }
+      openedBytes = await uploadLayers(model);
       // T210: the tables too, which nothing holds in the shared memory either (T626: as this plan says, which start()'s has not)
-      openedBytes += tablesOn(model!, plan.tables);
+      openedBytes += tablesOn(model, plan.tables);
       if (stopping) failure ??= "the GPU's worker was stopped";
     } catch (error) {
       failure = whyOf(error);
@@ -64,11 +68,12 @@ function take(data: Stretch) {
     }
   }
   const count = BigInt(bytes.length), done = () => {
-    Atomics.add(flow!, 0, count);
-    Atomics.notify(flow!, 0);
+    if (!flow) return;
+    Atomics.add(flow, 0, count);
+    Atomics.notify(flow, 0);
   };
-  if (failure) done();
-  else model!.device.queue.onSubmittedWorkDone().then(done, done);
+  if (failure || !model) done();
+  else model.device.queue.onSubmittedWorkDone().then(done, done);
 }
 let startAsked = false;
 // (T642.4: now, the clock of its seconds and of the record openDevice() makes here: a check's where one hands it)

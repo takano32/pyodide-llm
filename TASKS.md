@@ -129,10 +129,10 @@
   - [x] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 完了
     - [x] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 完了
     - [x] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 完了
-- [ ] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 未着手
-  - [ ] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 未着手
-    - [ ] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 未着手
-    - [ ] T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 未着手
+- [ ] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 進行中
+  - [x] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 完了
+    - [x] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 完了
+    - [x] T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 完了
   - [ ] T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 未着手
     - [ ] T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 未着手
     - [ ] T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 未着手
@@ -349,10 +349,10 @@
 #### T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 状態: **完了（2026-12-08）**
 ##### T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 状態: **完了（2026-12-08）**
 ##### T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 状態: **完了（2026-12-08）**
-### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **未着手**
-#### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **未着手**
-##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **未着手**
-##### T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 状態: **未着手**
+### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **進行中**
+#### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **完了（2026-12-08）**
+##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **完了（2026-12-08）**
+##### T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 状態: **完了（2026-12-08）**
 #### T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 状態: **未着手**
 ##### T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 状態: **未着手**
 ##### T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 状態: **未着手**

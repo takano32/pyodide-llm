@@ -175,9 +175,19 @@ async function uploadLayers(m: Open) {
     // layer has them: q, k and v the attending layers' alone, where they are theirs: an LFM2's and a Qwen3.5's)
     // (T334.2: and of a stack's layers alone, where it is of some of them: a Gemma 4's narrow and wide q, k and v, its
     // narrower and wider gate and up, each joined apart)
-    const has = (joinedName: string) => named(together!.homes).some(([name, home]) => home.joined === joinedName && (!plan.matrices[name]!.of || plan.matrices[name]!.of === plan.kinds![l]) &&
-      !(plan.matrices[name]!.at && plan.matrices[name]!.at![l] < 0));
-    const packingOf = (joinedName: string) => packingAt(plan.matrices[named(together!.homes).find(([, home]) => home.joined === joinedName)![0]]!, 0);
+    const has = (joinedName: string) => {
+      if (!together) return false;
+      return named(together.homes).some(([name, home]) => {
+        const mSpec = plan.matrices[name];
+        return Boolean(mSpec && home.joined === joinedName && (!mSpec.of || mSpec.of === plan.kinds?.[l]) && !(mSpec.at && mSpec.at[l] < 0));
+      });
+    };
+    const packingOf = (joinedName: string) => {
+      const entry = together && named(together.homes).find(([, home]) => home.joined === joinedName);
+      const mSpec = entry ? plan.matrices[entry[0]] : undefined;
+      if (!mSpec) throw new Error(`missing joined matrix ${joinedName}`);
+      return packingAt(mSpec, 0);
+    };
     const joined = together && Object.fromEntries(Object.entries(together.sizes).filter(([name]) => has(name)).map(([name, [valueBytes, scaleBytes]]): [string, Joined[string]] =>
       [name, [buffer(m, valueBytes, usage), scaleBytes ? buffer(m, scaleBytes, usage) : PACKINGS[packingOf(name)].grid ? grids : null, packingOf(name)]]));
     if (joined) m.weights.joined.push(joined);
@@ -185,18 +195,22 @@ async function uploadLayers(m: Open) {
       // (T545: a matrix of the layers of a kind, an LFM2's attending or convolution layers', at the layer's place among
       // them, and none in a layer of another kind: its pieces' layers are by those places. T626: of is set only for
       // models of mixed kinds, whose plans, start()'s and forward/alone.ts's gpuOnlyPlan()'s, carry kinds and places)
-      if (matrix.of && plan.kinds![l] !== matrix.of) continue;
+      if (matrix.of && plan.kinds?.[l] !== matrix.of) continue;
       // (T334.1: and of a stack of some layers whatever their kinds, at the layer's place in it, none in another layer: a
       // Gemma 4's narrow and wide heads' and its narrower FFN's)
       if (matrix.at && matrix.at[l] < 0) continue;
       // (T547.3.1: held, the layer's rows as its packing holds them, where each layer has a packing of its own)
-      const place = matrix.at ? matrix.at[l] : matrix.of ? plan.places![l] : l, [valuesAt, scalesAt] = matrix.layers[place], held = { n: matrix.n, packing: packingAt(matrix, place) };
+      const place = matrix.at ? matrix.at[l] : matrix.of ? (plan.places?.[l] ?? l) : l, [valuesAt, scalesAt] = matrix.layers[place], held = { n: matrix.n, packing: packingAt(matrix, place) };
       const home = together?.homes[name], row = rowBytes(held), perRow = scalesOf(held);
-      for (const piece of m.weights.matrices[name]!.pieces) {
+      const storedMatrix = m.weights.matrices[name];
+      if (!storedMatrix) continue;
+      for (const piece of storedMatrix.pieces) {
         const valueBytes = piece.rows * row, scaleBytes = piece.rows * perRow * 4;
         // its own buffers, or its range of the layer's joined ones (T547.2.3: no scales where its blocks hold them)
-        const [values, own]: [Bound, Bound | null] = home
-          ? [{ buffer: joined![home.joined][0], offset: home.at[0], size: valueBytes }, perRow ? { buffer: joined![home.joined][1]!, offset: home.at[1], size: scaleBytes } : null]
+        const joinedSlot = home && joined ? joined[home.joined] : undefined;
+        const joinedScale = joinedSlot?.[1];
+        const [values, own]: [Bound, Bound | null] = home && joinedSlot
+          ? [{ buffer: joinedSlot[0], offset: home.at[0], size: valueBytes }, perRow && joinedScale ? { buffer: joinedScale, offset: home.at[1], size: scaleBytes } : null]
           : [buffer(m, valueBytes, usage), perRow ? buffer(m, scaleBytes, usage) : null];
         // (T547.3.4: an IQ type's binds the codebooks in their place)
         const scales = own ?? (PACKINGS[held.packing].grid ? grids : null);
@@ -375,7 +389,8 @@ const WIDER = { qkvWide: ["wq_wide", "wk_wide", "wv_wide"], gateUpDouble: ["w1_d
 // T210: a model on the GPU alone makes them as it opens, their bytes routes of the checkpoint as the layers' are
 // (tablesOn), and only the final norm and RoPE's table come from the shared memory here
 async function uploadTokens(m: Model, widen: Widen | null) {
-  const { plan } = m, planned = plan.tokens!;
+  const { plan } = m, planned = plan.tokens;
+  if (!planned) throw new Error("missing tokens plan");
   let bytes = 0;
   m.weights.tables ??= tablesOf(plan, (spec) => tablePieces(m, spec, (piece, valueBytes, scaleBytes) => {
     const { first, values, scales } = piece, { n, packing, at: [valuesAt, scalesAt] } = spec;
@@ -430,7 +445,7 @@ async function widener(m: Model, tables: Table[] = []): Promise<Widen> {
   // (T152: and the classifier's and the embedding's, one piece each)
   // (T547.3.1: each packing of a matrix whose layers have their own)
   const largest = Math.max(CHECK_GROUPS * 24, ...named(m.plan.matrices).flatMap(([name, matrix]) => packingsOf(matrix).filter((packing) => PACKINGS[packing].up === "widen")
-    .flatMap((packing) => m.weights.matrices[name]!.pieces.map((piece) => PACKINGS[packing].stored(piece.rows * matrix.n)))),
+    .flatMap((packing) => (m.weights.matrices[name]?.pieces ?? []).map((piece) => PACKINGS[packing].stored(piece.rows * matrix.n)))),
   ...tables.filter((table) => PACKINGS[table.packing].up === "widen").map(({ rows, n, packing }) => PACKINGS[packing].stored(rows * n)));
   const packed = buffer(m, largest, STORAGE | COPY_DST, owned);
   const run = (values: Bound, groups: number, most = device.limits.maxComputeWorkgroupsPerDimension) => {

@@ -123,8 +123,12 @@ function paramsOf(m: Model, a: Vec, heads: number, kvHeads: number, owned: GPUBu
   const made = new Map<string, GPUBuffer>();
   return (nwg: number, window: number, head: number, layerKvHeads = kvHeads) => {
     const key = `${nwg} ${window} ${head} ${layerKvHeads}`;
-    if (!made.has(key)) made.set(key, uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window), owned));
-    return made.get(key)!;
+    let buf = made.get(key);
+    if (!buf) {
+      buf = uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window), owned);
+      made.set(key, buf);
+    }
+    return buf;
   };
 }
 // T334.2: the sizes of heads the layers have (a Gemma 4's two; the model's alone where they are all alike, as a layer that
@@ -139,9 +143,11 @@ function attentionPasses(m: Model, a: TokenAttention, io: Io, heads: number, pos
     const pipeline = m.forms.attention.pipelines[io.head] ?? a.pipeline;
     return [[pipeline, bind(m, pipeline, [io.q, io.keys, io.values, io.out, io.flash, io.step]), heads, 1]];
   }
-  const sized = a.sizes[io.head], nwg = flashVecSplits(sized.shape, positions), params = io.params!(nwg, io.window ?? 0, io.head, io.kvHeads);
-  return [[sized.pipeline!, bind(m, sized.pipeline!, [io.q, io.keys, io.values, io.parts!, io.out, params, io.step]), heads * nwg, 1],
-    ...(nwg > 1 ? [[sized.reduce!, bind(m, sized.reduce!, [io.parts!, io.out, params]), heads, 1]] satisfies Pass[] : [])];
+  const sized = a.sizes[io.head];
+  if (!sized.pipeline || !sized.reduce || !io.parts || !io.params) throw new Error("missing vec attention pipeline or io buffers");
+  const nwg = flashVecSplits(sized.shape, positions), params = io.params(nwg, io.window ?? 0, io.head, io.kvHeads);
+  return [[sized.pipeline, bind(m, sized.pipeline, [io.q, io.keys, io.values, io.parts, io.out, params, io.step]), heads * nwg, 1],
+    ...(nwg > 1 ? [[sized.reduce, bind(m, sized.reduce, [io.parts, io.out, params]), heads, 1]] satisfies Pass[] : [])];
 }
 // Made-up buffers of an attention of a token over positions (heads of q on kvHeads of keys and values, the model's
 // headSize; shaders/attention.ts's tokenAttentionData: steep, the heads whose q is steep), the output, the Step of the token at

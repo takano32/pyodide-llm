@@ -131,8 +131,10 @@ async function checkAttention(m: Model, pipeline: GPUComputePipeline, size: numb
 const compiled = async (m: Model, form: PromptForm): Promise<Tiled> => {
   const pipeline = await within(validated(m, () => pipelineOf(m, form.code, form.constants)), `compiling ${form.name}`);
   const blockPipelines: Tiled["blockPipelines"] = {};
-  for (const packing of form.blocks ? blocksOf(m.plan.matrices) : []) {
-    blockPipelines[packing] = await within(validated(m, () => pipelineOf(m, form.blocks![packing])), `compiling ${form.name}'s ${packing} text`);
+  const blocks = form.blocks;
+  for (const packing of blocks ? blocksOf(m.plan.matrices) : []) {
+    if (!blocks) continue;
+    blockPipelines[packing] = await within(validated(m, () => pipelineOf(m, blocks[packing])), `compiling ${form.name}'s ${packing} text`);
   }
   return { ...form, pipeline, blockPipelines };
 };
@@ -189,7 +191,7 @@ async function chooseMatrices(m: Model) {
 }
 // what "ready" says of the forms chosen: the tiled shader and the attention by their names, what each tiled shader
 // tried came to, and whether the one taken is the one the page remembered
-const formsSaid = (m: Model) => ({ form: m.forms.form!.name, attention: m.forms.attention.name, forms: m.forms.tried, remembered: Boolean(m.forms.form!.remembered) });
+const formsSaid = (m: Model) => ({ form: m.forms.form?.name ?? "", attention: m.forms.attention.name, forms: m.forms.tried, remembered: Boolean(m.forms.form?.remembered) });
 // the threads of a workgroup of one dimension this device takes
 const threadsOf = (device: GPUDevice) => Math.min(device.limits.maxComputeInvocationsPerWorkgroup, device.limits.maxComputeWorkgroupSizeX);
 
@@ -198,8 +200,11 @@ const threadsOf = (device: GPUDevice) => Math.min(device.limits.maxComputeInvoca
 // (T547.2.3: by the pipeline of the matrix's packing: a Q4_K matrix's is the form's Q4_K text's, which binds no scales;
 // T547.3.1: the layer's, where each layer of the stack has a packing of its own)
 const productGroups = (m: Model, form: Tiled, name: TensorName, l: number, from: GPUBuffer, to: GPUBuffer, add?: boolean, owned = m.owned) => {
-  const matrix = m.weights.matrices[name]!, { rows, n, pieces } = matrix, { xq, xs, step } = m.block;
-  const packing = packingAt(matrix, l), pipeline = isBlock(packing) ? form.blockPipelines[packing]! : form.pipeline;
+  const matrix = m.weights.matrices[name];
+  if (!matrix) throw new Error(`missing matrix ${name}`);
+  const { rows, n, pieces } = matrix, { xq, xs, step } = m.block;
+  const packing = packingAt(matrix, l), pipeline = isBlock(packing) ? form.blockPipelines[packing] : form.pipeline;
+  if (!pipeline) throw new Error(`missing pipeline for ${name} (${packing})`);
   return pieces.map(({ first, rows: count, layers }) => {
     const out = first ? { buffer: to, offset: first * 4, size: to.size - first * 4 } : to;
     return { rows: count, pipeline, group: bind(m, pipeline, [layers[l][0], layers[l][1], form.packed ? xq : from, out,
@@ -307,7 +312,7 @@ async function timeForms(m: Model, forms: Tiled[]) {
     // (a matrix's input quantized once, before its first piece)
     for (const form of forms) {
       layer.push(await validated(m, () => products.flatMap(([name, from, to, add, quantize]) =>
-        productGroups(m, form, name, 0, from, to!, add, owned).map((piece, i) => ({ ...piece, quantize: i ? null : quantize })))));
+        to ? productGroups(m, form, name, 0, from, to, add, owned).map((piece, i) => ({ ...piece, quantize: i ? null : quantize })) : [])));
     }
     return await pairedMs(m, forms.map((_, i) => i), (i, passes) => {
       const form = forms[i], encoder = device.createCommandEncoder(), pass = encoder.beginComputePass();

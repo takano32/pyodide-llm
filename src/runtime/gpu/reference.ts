@@ -121,24 +121,34 @@ const rowsReadBack = (codebooks?: Uint8Array) => (given: Spec, [values, scales]:
 // stream after the layer); the head: the logits of rows of a stream (logits). And the token whose row the check takes
 // (largestToken)
 function referenceOf({ plan, memory, packed, back = {} }: { plan: Started; memory: () => ArrayBufferLike; packed: boolean; back?: Back }) {
-  const planned = plan.tokens!, dim = plan.dim;
+  const planned = plan.tokens, dim = plan.dim;
+  if (!planned) throw new Error("missing tokens plan");
   const floats = (address: number, n: number) => Float64Array.from(new Float32Array(memory(), address, n));
   const codebooks = plan.codebooks ? new Uint8Array(memory(), plan.codebooks, CODEBOOK_BYTES).slice() : undefined;
   const inMemory = rowsInMemory(memory, codebooks), readBackRows = rowsReadBack(codebooks);
   const tableSpec = (name: "embedding" | "classifier") => (name === "embedding" ? planned.embedding ?? planned.classifier : planned.classifier);
   // (T210: of a table's rows read back, tableRows(); T547.3.7: a table of blocks' one scale of 1, as inMemory's)
-  const tableRow = (name: "embedding" | "classifier") => (back.tableRows ? (r: number): Row => {
-    const [bytes, scales] = back.tableRows![name].get(r)!;
+  const backTableRows = back.tableRows;
+  const tableRow = (name: "embedding" | "classifier") => (backTableRows ? (r: number): Row => {
+    const got = backTableRows[name].get(r);
+    if (!got) throw new Error(`missing table row ${name}[${r}]`);
+    const [bytes, scales] = got;
     return [valuesOf(onGpu(tableSpec(name)), bytes, codebooks), scalesOf(tableSpec(name)) ? scales : ONE];
   } : inMemory(tableSpec(name), tableSpec(name).at));
   // T271.1: a rotated basis's signs of a width (float32, Python's, each times 1 / sqrt(block)), and R x, as the CPU's
   // rotate (the matrices read it)
-  const signsOf = (n: number) => new Float32Array(memory(), plan.rotated!.signs.find(({ width }) => width === n)!.at, n);
+  const signsOf = (n: number) => {
+    const sign = plan.rotated?.signs.find(({ width }) => width === n);
+    if (!sign) throw new Error(`missing rotated signs for width ${n}`);
+    return new Float32Array(memory(), sign.at, n);
+  };
   const turned = (x: ArrayLike<number>, n: number) => (plan.rotated ? rotateLikeCpu(x, signsOf(n), plan.rotated.block) : x);
   const times = (n: number, rowOf: (r: number) => Row, x: ArrayLike<number>, rows: number[], quantized = packed) => product(n, rowOf, turned(x, n), rows, quantized);
   const all = (n: number) => [...Array(n).keys()];
   const matmul = (name: TensorName, x: ArrayLike<number>) => {
-    const matrix = plan.matrices[name]!, first = { ...matrix, packing: packingAt(matrix, 0) };
+    const matrix = plan.matrices[name];
+    if (!matrix) throw new Error(`missing matrix ${name}`);
+    const first = { ...matrix, packing: packingAt(matrix, 0) };
     return times(matrix.n, back.firstLayer ? readBackRows(first, back.firstLayer[name]) : inMemory(first, matrix.layers[0]), x, all(matrix.rows));
   };
   const vectorOf = (name: keyof Vectors) => plan.vectors[name] && floats(plan.vectors[name].at, plan.vectors[name].size);
@@ -149,7 +159,10 @@ function referenceOf({ plan, memory, packed, back = {} }: { plan: Started; memor
   const rmsOf = (x: Float64Array, weights: Float64Array) => rms(x, weights, plan.eps);
   const normOf = (x: Float64Array, weights: Float64Array, bias: Float64Array | 0 | undefined) => norm(x, weights, bias, plan.eps, !!plan.layerNorm);
   // (T261.4.2: a Gemma 3's norm behind the attention and behind the FFN, of what joins the stream)
-  const behind = (x: Float64Array, name: keyof Vectors) => (vectorOf(name) ? rmsOf(x, vectorOf(name)!) : x);
+  const behind = (x: Float64Array, name: keyof Vectors) => {
+    const v = vectorOf(name);
+    return v ? rmsOf(x, v) : x;
+  };
   const embeddingRow = tableRow("embedding");
   return {
     matmul, vectorOf, plus, behind, rms: rmsOf, norm: normOf,
@@ -180,7 +193,9 @@ function referenceOf({ plan, memory, packed, back = {} }: { plan: Started; memor
       const h1 = x0.map((value, i) => value + o[i]);
       // (T154: GPT-NeoX's parallel residual, the FFN's norm of the layer's input; no gate, w1's bias and GELU as
       // the shaders have it)
-      const xn2 = normOf(plan.parallel ? x0 : h1, vectorOf("ffn")!, vectorOf("ffnBias"));
+      const ffnVec = vectorOf("ffn");
+      if (!ffnVec) throw new Error("missing ffn vector");
+      const xn2 = normOf(plan.parallel ? x0 : h1, ffnVec, vectorOf("ffnBias"));
       const gate = plus(matmul("w1", xn2), "b1"), up = plan.matrices.w3 && matmul("w3", xn2);
       // (T261.4.2: GELU in the gate, a Gemma 3's GEGLU; T344: the exact GELU, a Spark-X2.5's)
       const activation = gatedBy(GATES, plan.activation);
@@ -196,9 +211,11 @@ function referenceOf({ plan, memory, packed, back = {} }: { plan: Started; memor
       let out = h;
       if (plan.perLayer) {
         const { width } = plan.perLayer, projected = matmul("per_layer_projection", x0).subarray(0, width);
-        const input = rmsOf(projected, vectorOf("perLayerNorm")!).map((value, i) => value + rows[i]);
+        const pleNorm = vectorOf("perLayerNorm"), plePost = vectorOf("plePost");
+        if (!pleNorm || !plePost) throw new Error("missing perLayerNorm or plePost vector");
+        const input = rmsOf(projected, pleNorm).map((value, i) => value + rows[i]);
         const activated = matmul("ple_gate", h).map((value, i) => gelu(value) * input[i]);
-        const back = rmsOf(matmul("ple_proj", activated), vectorOf("plePost")!);
+        const back = rmsOf(matmul("ple_proj", activated), plePost);
         out = h.map((value, i) => value + back[i]);
       }
       const scale = vectorOf("layerScale")?.[0];
