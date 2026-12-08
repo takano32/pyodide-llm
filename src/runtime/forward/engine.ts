@@ -249,7 +249,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     windows: facts.map(({ window }) => window), locals: facts.flatMap(({ local }, l) => (local ? [l] : [])),
     // (T283: a BitNet's norms in front of wo and w2, which the GPU's layers have not; T334.1: what a Gemma 4 has besides
     // is said below, one fact each)
-    extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight") || plan.moe),
+    extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight")),
     moe: plan.moe ?? null,
     sparseAttn: plan.sparse_attn ?? null,
     gatedResidual: plan.gated_residual ?? null,

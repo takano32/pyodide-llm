@@ -9,7 +9,8 @@ import { productGroups, multiply } from "./forms.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { moePasses, prepareMoe } from "./moe.ts";
 import type { MoeGpuState } from "./moe.ts";
-import { prepareGpuExtensions } from "./extensions.ts";
+import { ergoResidualPass, gatedResidualPass, prepareGpuExtensions, sparseAttnPasses } from "./extensions.ts";
+import { mxfp4MatmulPass } from "./mxfp4.ts";
 import type { GpuExtensionsState } from "./extensions.ts";
 import { GROUP } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
@@ -506,6 +507,24 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
     // T568.2: the layer's kind's step (gpu/kinds.ts), which the last layer ends the block in
     const running = { pass, count, last: l === plan.blockLayers - 1, multiplied, quantized, biased, ffnNorm: () => dispatch(pass, norm, layer.ffnNorm, 1, count) };
     if (layer.step(running)) break;
+    // T884.2.2: Sparse Attention block-level dispatch when bindings are attached
+    if (extensions?.sparseAttn && extensions.bindings?.sparseAttn && m.block.cache && plan.kinds[l] === "attention") {
+      const spPos = pos + count - 1;
+      const numBlocks = Math.max(1, Math.ceil((spPos + 1) / extensions.sparseAttn.spec.block_size));
+      for (const [pipe, group, dx, dy] of sparseAttnPasses(m, extensions.sparseAttn, {
+        qIndexBuf: extensions.bindings.sparseAttn.qIndexBuf,
+        kBlocksBuf: extensions.bindings.sparseAttn.kBlocksBuf,
+        qBuf: m.block.q,
+        kBuf: m.block.cache.keys[plan.places[l]],
+        vBuf: m.block.cache.values[plan.places[l]],
+        outBuf: m.block.xb,
+        pos: spPos,
+        numSelected: Math.min(extensions.sparseAttn.spec.top_blocks, numBlocks),
+        selectedBuf: extensions.bindings.sparseAttn.selectedBuf,
+      })) {
+        dispatch(pass, pipe, group, dx, dy);
+      }
+    }
     if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
     if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
     const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
@@ -538,7 +557,40 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
       multiplied(layer.perLayer.projection);
       dispatch(pass, normAdd, layer.perLayer.post, 1, count);
     }
-    void extensions;
+    // T884.2.2: MXFP4 prefill matmul, Gated Residuals, and Ergo per-dim gated residual dispatches
+    if (extensions?.mxfp4 && extensions.bindings?.mxfp4) {
+      const [pipe, group, dx, dy] = mxfp4MatmulPass(m, extensions.mxfp4, {
+        blocksBuf: extensions.bindings.mxfp4.blocksBuf,
+        scalesBuf: extensions.bindings.mxfp4.scalesBuf,
+        xBuf: m.block.xb,
+        yBuf: x,
+        rows: extensions.bindings.mxfp4.rows,
+        cols: extensions.bindings.mxfp4.cols,
+        tokens: count,
+        addResidual: extensions.bindings.mxfp4.addResidual ?? true,
+      });
+      dispatch(pass, pipe, group, dx, dy);
+    }
+    if (extensions?.gatedResidual && extensions.bindings?.gatedResidual) {
+      const [pipe, group, dx, dy] = gatedResidualPass(m, extensions.gatedResidual, {
+        streamsIn: extensions.bindings.gatedResidual.streamsIn,
+        sublayerOut: m.block.xb,
+        betaBuf: extensions.bindings.gatedResidual.betaBuf,
+        mixBuf: extensions.bindings.gatedResidual.mixBuf,
+        streamsOut: extensions.bindings.gatedResidual.streamsOut,
+      });
+      dispatch(pass, pipe, group, dx, dy);
+    }
+    if (extensions?.ergoResidual && extensions.bindings?.ergoResidual) {
+      const [pipe, group, dx, dy] = ergoResidualPass(m, extensions.ergoResidual, {
+        residualBuf: x,
+        sublayerBuf: m.block.xb,
+        normOutBuf: extensions.bindings.ergoResidual.normOutBuf,
+        gateBuf: extensions.bindings.ergoResidual.gateBuf,
+        useSigmoid: extensions.bindings.ergoResidual.useSigmoid,
+      });
+      dispatch(pass, pipe, group, dx, dy);
+    }
     if (layer.scale && scale) dispatch(pass, scale, layer.scale, Math.ceil(plan.dim / 64), count);
   }
   pass.end();

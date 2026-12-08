@@ -168,6 +168,9 @@ export function gpuFit({ shape, weights, device, direct }:
     // BitNet's squared ReLU), nor norms behind LayerNorms, nor what a Gemma 4 has besides (T261: until T261.4 a Gemma 3
     // was kept off by this line too). An FFN without a gate is GELU's on the GPU, as it was (T154)
     if ((gatedFfn && !isGated(activation)) || extras) return REASONS.pair;
+    // T884.2.1: routed Sparse MoE (including Ergo sigmoid & dense_layers), Sparse Attention, and Gated Residuals fit on GPU;
+    // shared-expert MoE stays on CPU until shared-expert GPU pass is added.
+    if (shape.moe && (shape.moe.shared > 0 || shape.moe.experts < 2 || shape.moe.top_k < 1)) return REASONS.pair;
     if ((attPost || ffnPost) && layerNorm) return REASONS.pair;
     // T334.1: a Gemma 4's layers are on the GPU's blocks (heads of their sizes, keys and values of another layer's, the
     // heads of v normalized, an input of every layer, the layer's number), but for an FFN of its wider ones in a layer a

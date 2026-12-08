@@ -2,6 +2,8 @@
 // Mock-GPU verification that gpu/tokenrun.ts tokenPass() dispatches MoE (with dense_layers fallback),
 // MXFP4 matvec, Sparse Attention, Gated Residuals, and Ergo per-dim residual passes accurately.
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import { runtime } from "../tree.ts";
 import { tokenPass } from "../../src/runtime/gpu/tokenrun.ts";
 import type { Model } from "../../src/runtime/gpu/device.ts";
 import type { TokenForm } from "../../src/runtime/gpu/tokens.ts";
@@ -273,6 +275,19 @@ function labelsOf(passes: ReturnType<typeof tokenPass>): string[] {
   const ergoPass = passes[5];
   assert.equal(ergoPass[2], 1, "ergo_residual dx = 1");
   assert.equal(ergoPass[3], 1, "ergo_residual dy = 1");
+}
+
+
+// 4. T884.2: Verify gpufit.ts / engine.ts allow routed MoE & extensions on GPU, and block.ts dispatches extensions
+{
+  const engineSrc = fs.readFileSync(runtime("forward/engine.ts"), "utf8");
+  assert.ok(!engineSrc.includes("|| plan.moe"), "engine.ts must no longer block all plan.moe via extras");
+  const gpufitSrc = fs.readFileSync(runtime("forward/gpufit.ts"), "utf8");
+  assert.ok(gpufitSrc.includes("shape.moe.shared > 0"), "gpufit.ts must gate only unsupported shared-expert MoE");
+  const blockSrc = fs.readFileSync(runtime("gpu/block.ts"), "utf8");
+  assert.ok(!blockSrc.includes("void extensions"), "block.ts must not contain dead void extensions");
+  assert.ok(blockSrc.includes("sparseAttnPasses(") && blockSrc.includes("gatedResidualPass(") && blockSrc.includes("ergoResidualPass(") && blockSrc.includes("mxfp4MatmulPass("),
+    "block.ts must dispatch sparseAttnPasses, gatedResidualPass, ergoResidualPass, and mxfp4MatmulPass");
 }
 
 console.log("token-extensions-dispatch-check: ok (dense, MoE dense_layers, MXFP4 matvec, Sparse Attn, Gated Residuals, Ergo residual decode dispatches verified)");
