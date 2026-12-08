@@ -35,10 +35,10 @@
   - [ ] T876.2 [中][実機][WebGPU] 保留 GPU 最適化 4 件の実機データに基づく採否判定と台帳反映 — 未着手
     - [ ] T876.2.1 [中][WebGPU] `T566`（状態層読み戻し費用）と `T551`（1 submit ステップ数・ブロックサイズ）の計測・採否判定 — 未着手
     - [ ] T876.2.2 [中][WebGPU] `T578`・`T579.2`（Q4_K 対 int8 の実機 tok/s 比較）の計測・採否判定 — 未着手
-- [ ] T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 未着手
-  - [ ] T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 未着手
-  - [ ] T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 未着手
-  - [ ] T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 未着手
+- [x] T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 完了
+  - [x] T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 完了
+  - [x] T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 完了
+  - [x] T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 完了
 - [ ] T878 [中][カタログ][OPFS] 大型 MoE モデルの実 GGUF 分割取得・OPFS オフロード実測とチューニング — 未着手
   - [ ] T878.1 [中][カタログ] 分割 GGUF 配列指定（`weights: [...]`）の実モデル検証と再開可能ダウンロード確認 — 未着手
   - [ ] T878.2 [中][OPFS][性能] `ExpertLruCache` ヒット率・レイヤー先読み・メモリ上限の実測とスロット数調整 — 未着手
@@ -116,12 +116,12 @@
 ##### T876.2.1 [中][WebGPU] `T566`（状態層読み戻し費用）と `T551`（1 submit ステップ数・ブロックサイズ）の計測・採否判定 — 状態: **未着手**
 ##### T876.2.2 [中][WebGPU] `T578`・`T579.2`（Q4_K 対 int8 の実機 tok/s 比較）の計測・採否判定 — 状態: **未着手**
 
-### T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 状態: **未着手**
+### T877 [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 状態: **完了（2026-12-08）**
 - 前提: `T845.3`（Python / CPU 側 MXFP4 デコーダおよび `readers.py` 統合完了）。
 
-#### T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 状態: **未着手**
-#### T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 状態: **未着手**
-#### T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 状態: **未着手**
+#### T877.1 [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 状態: **完了（2026-12-08）**
+#### T877.2 [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 状態: **完了（2026-12-08）**
+#### T877.3 [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 状態: **完了（2026-12-08、run 48043486597）**
 
 ### T878 [中][カタログ][OPFS] 大型 MoE モデルの実 GGUF 分割取得・OPFS オフロード実測とチューニング — 状態: **未着手**
 - 前提: `T840`・`T841`・`T843`。
