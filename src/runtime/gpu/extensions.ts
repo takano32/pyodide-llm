@@ -1,5 +1,5 @@
-// gpu/extensions.ts (T873.3.2): WebGPU buffer allocation, pipeline compilation, and pass builders
-// for Qwen Sparse Attention, Gated Residuals, and Amazon Ergo per-dim residual add.
+// gpu/extensions.ts (T873.3.2, T884.1): WebGPU buffer allocation, pipeline compilation, and pass builders
+// for Qwen Sparse Attention, Gated Residuals, Amazon Ergo per-dim residual add, and MXFP4 matvec/matmul.
 import { ENGINE } from "../shaders/engine.ts";
 import { sparseAttnParams, sparseIndexerParams } from "../shaders/sparse-attn.ts";
 import { ergoResidualParams, gatedResidualParams } from "../shaders/gated-residual.ts";
@@ -28,11 +28,19 @@ export type ErgoResidualGpuState = {
   residualPipe: GPUComputePipeline;
 };
 
+export type GpuExtensionBindings = {
+  sparseAttn?: { qIndexBuf: Bound; kBlocksBuf: Bound; selectedBuf?: Bound };
+  gatedResidual?: { streamsIn: Bound; betaBuf: Bound; mixBuf: Bound; streamsOut?: GPUBuffer };
+  ergoResidual?: { normOutBuf: Bound; gateBuf: Bound; useSigmoid?: boolean };
+  mxfp4?: { blocksBuf: Bound; scalesBuf: Bound; rows: number; cols: number; addResidual?: boolean };
+};
+
 export type GpuExtensionsState = {
   sparseAttn?: SparseAttnGpuState;
   gatedResidual?: GatedResidualGpuState;
   ergoResidual?: ErgoResidualGpuState;
   mxfp4?: Mxfp4GpuState;
+  bindings?: GpuExtensionBindings;
 };
 
 /** Compile Sparse Attention WGSL pipelines and allocate scratch GPU buffers. */

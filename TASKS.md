@@ -65,10 +65,10 @@
   - [x] T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 完了
     - [x] T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 完了
     - [x] T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 完了
-- [ ] T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 未着手
-  - [ ] T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 未着手
-    - [ ] T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 未着手
-    - [ ] T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 未着手
+- [ ] T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 進行中
+  - [x] T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 完了
+    - [x] T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 完了
+    - [x] T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 完了
   - [ ] T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 未着手
     - [ ] T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 未着手
     - [ ] T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 未着手
@@ -285,10 +285,10 @@
 #### T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 状態: **完了（2026-12-08）**
 ##### T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 状態: **完了（2026-12-08）**
 ##### T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 状態: **完了（2026-12-08）**
-### T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 状態: **未着手**
-#### T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 状態: **未着手**
-##### T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 状態: **未着手**
-##### T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 状態: **未着手**
+### T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 状態: **進行中**
+#### T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 状態: **完了（2026-12-08）**
+##### T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 状態: **完了（2026-12-08）**
+##### T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 状態: **完了（2026-12-08）**
 #### T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 状態: **未着手**
 ##### T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 状態: **未着手**
 ##### T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 状態: **未着手**

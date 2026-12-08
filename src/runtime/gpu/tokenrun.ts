@@ -1,10 +1,13 @@
-// gpu/tokenrun.ts (T740): GPU token dispatch and step execution split from gpu/tokens.ts.
+// gpu/tokenrun.ts (T740, T884.1): GPU token dispatch and step execution split from gpu/tokens.ts.
 import { MAP_READ, bind, dispatch, widestHead } from "./device.ts";
 import { GROUP } from "../shaders/common.ts";
 import { flashVecSplits } from "../shaders/attentionvec.ts";
 import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS } from "../shaders/fused.ts";
 import { STATE_NOT_FINITE, STATE_BYTES } from "../shaders/run.ts";
 import { PACKINGS } from "./packings.ts";
+import { moePasses } from "./moe.ts";
+import { mxfp4MatvecPass } from "./mxfp4.ts";
+import { ergoResidualPass, gatedResidualPass, sparseAttnPasses } from "./extensions.ts";
 import type { Model, Pass } from "./device.ts";
 import type { TablePiece } from "./weights.ts";
 import { attendingOf } from "./kinds.ts";
@@ -92,6 +95,8 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
     if (!mat || !spec) throw new Error(`missing matrix ${name}`);
     return mat.pieces[0].layers[spec.at?.[l] ?? l];
   };
+  const ext = b.extensions;
+  const extBind = ext?.bindings;
   for (let l = from; l < to; l++) {
     // (T545.2: a matrix of the layers of a kind, an LFM2's, at the layer's place among them: an attending layer's keys
     // and values too; every layer's place where there is one kind)
@@ -110,17 +115,85 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
     if (!kind) throw new Error(`missing token kind ${plan.kinds[l]}`);
     list.push(...kind.step({ l, place, matrix, plain, joining, normed: attention, ffnNorm: ffn.norm, biased, positions,
       bindAt: (pipeline, entries) => bindAt(m, pipeline, entries) }));
-    list.push(
-      ...(plan.parallel ? [] : ffn.norm), ...ffn.quantize,
-      // gate and up as one matrix with SwiGLU on its write; or (T154: no gate) w1, its bias and GELU; or (T547.3.2) gate
-      // and up apart, of two packings, each written as it is and joined by the prompt's SWIGLU (GEGLU)
-      ...(g.up ? [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]),
-        matrix("glu", held("w3", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.up]]),
-        [b.activation, bind(m, b.activation, [g.gate, g.up, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]
-      : gated ? [matrix("glu", W.joined[l][double ? "gateUpDouble" : "gateUp"], ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]])]
-        : [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]), ...biased(g.gate, "b1", l),
-          [b.activation, bind(m, b.activation, [g.gate, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]),
-      ...activated.quantize, ...joining(V.ffnPost, held(double ? "w2_double" : "w2", l), activated.input, g.u.down[hidden]), ...biased(g.h, "b2", l));
+    // T884.1.2: Sparse Attention decode dispatch (block indexer -> selected-block flash attention)
+    if (ext?.sparseAttn && extBind?.sparseAttn && b.cache && plan.kinds[l] === "attention") {
+      const pos = Math.max(0, positions - 1);
+      const numBlocks = Math.max(1, Math.ceil((pos + 1) / ext.sparseAttn.spec.block_size));
+      list.push(...sparseAttnPasses(m, ext.sparseAttn, {
+        qIndexBuf: extBind.sparseAttn.qIndexBuf,
+        kBlocksBuf: extBind.sparseAttn.kBlocksBuf,
+        qBuf: g.q,
+        kBuf: b.cache.keys[place],
+        vBuf: b.cache.values[place],
+        outBuf: g.att,
+        pos,
+        numSelected: Math.min(ext.sparseAttn.spec.top_blocks, numBlocks),
+        selectedBuf: extBind.sparseAttn.selectedBuf,
+      }));
+    }
+    // T884.1.1: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)
+    const isDenseLayer = Boolean(b.moe?.moe.dense_layers?.includes(l));
+    if (b.moe && !isDenseLayer && W.matrices.moe_w1 && W.matrices.moe_w2 && W.matrices.moe_w3) {
+      if (!plan.parallel) {
+        list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
+      }
+      list.push(...moePasses(m, b.moe, {
+        layer: l,
+        tokens: 1,
+        xBuf: g.xb,
+        routerBuf: V.ffn,
+        w1Buf: W.matrices.moe_w1.pieces[0].layers[0][0],
+        w2Buf: W.matrices.moe_w2.pieces[0].layers[0][0],
+        w3Buf: W.matrices.moe_w3.pieces[0].layers[0][0],
+        outBuf: g.h,
+        addResidual: true,
+      }));
+    } else if (ext?.mxfp4 && extBind?.mxfp4) {
+      // T884.1.1: MXFP4 row-vector multiply decode dispatch
+      if (!plan.parallel) {
+        list.push([b.norm, bind(m, b.norm, plan.layerNorm && V.ffnBias ? [g.h, V.ffn, V.ffnBias, g.xb, g.u.norm[l], g.step] : [g.h, V.ffn, g.xb, g.u.norm[l], g.step]), 1, 1]);
+      }
+      list.push(mxfp4MatvecPass(m, ext.mxfp4, {
+        blocksBuf: extBind.mxfp4.blocksBuf,
+        scalesBuf: extBind.mxfp4.scalesBuf,
+        xBuf: g.xb,
+        yBuf: g.h,
+        rows: extBind.mxfp4.rows,
+        cols: extBind.mxfp4.cols,
+        addResidual: extBind.mxfp4.addResidual ?? true,
+      }));
+    } else {
+      list.push(
+        ...(plan.parallel ? [] : ffn.norm), ...ffn.quantize,
+        // gate and up as one matrix with SwiGLU on its write; or (T154: no gate) w1, its bias and GELU; or (T547.3.2) gate
+        // and up apart, of two packings, each written as it is and joined by the prompt's SWIGLU (GEGLU)
+        ...(g.up ? [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]),
+          matrix("glu", held("w3", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.up]]),
+          [b.activation, bind(m, b.activation, [g.gate, g.up, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]
+        : gated ? [matrix("glu", W.joined[l][double ? "gateUpDouble" : "gateUp"], ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]])]
+          : [matrix("glu", held("w1", l), ffn.input, g.u.gateUp[l], hidden, [[5, g.gate]]), ...biased(g.gate, "b1", l),
+            [b.activation, bind(m, b.activation, [g.gate, g.u.hidden[hidden], g.step]), Math.ceil(hidden / 64), 1]] satisfies Pass[]),
+        ...activated.quantize, ...joining(V.ffnPost, held(double ? "w2_double" : "w2", l), activated.input, g.u.down[hidden]), ...biased(g.h, "b2", l));
+    }
+    // T884.1.2: Gated Residuals & Ergo per-dim gated residual decode dispatch
+    if (ext?.gatedResidual && extBind?.gatedResidual) {
+      list.push(gatedResidualPass(m, ext.gatedResidual, {
+        streamsIn: extBind.gatedResidual.streamsIn,
+        sublayerOut: g.xb,
+        betaBuf: extBind.gatedResidual.betaBuf,
+        mixBuf: extBind.gatedResidual.mixBuf,
+        streamsOut: extBind.gatedResidual.streamsOut,
+      }));
+    }
+    if (ext?.ergoResidual && extBind?.ergoResidual) {
+      list.push(ergoResidualPass(m, ext.ergoResidual, {
+        residualBuf: g.h,
+        sublayerBuf: g.xb,
+        normOutBuf: extBind.ergoResidual.normOutBuf,
+        gateBuf: extBind.ergoResidual.gateBuf,
+        useSigmoid: extBind.ergoResidual.useSigmoid,
+      }));
+    }
     // T334.2: a Gemma 4's input of the layer, after the FFN as a block's (block.ts) and the CPU's (forward/perlayer.ts):
     // gelu(gate · the stream) times the layer's slice of the inputs (the prompt's GEGLU), projected back into xb and its
     // norm added to the stream (RMSNORM_ADD); then its number of the layer (the prompt's SCALE)
@@ -245,4 +318,3 @@ export async function runTokens(m: Model, dispatches: Pass[], { count, pos, stat
     g.readback.unmap();
   }
 }
-
