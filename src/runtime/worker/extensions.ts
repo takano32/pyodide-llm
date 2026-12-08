@@ -114,10 +114,44 @@ export function attachOpfsExperts(
 }
 
 /** T873.2.2: Release all OPFS extension handles, LRU caches, and metadata on letGo() or load cancel. */
+
+export type MoeOffloadPlan = {
+  offload: boolean;
+  maxSlots: number;
+  budgetBytes: number;
+};
+
+let activeMoePlan: MoeOffloadPlan | null = null;
+export const moeOffloadPlanNow = () => activeMoePlan;
+
+/** T885.2.1: Decide whether a Sparse MoE checkpoint should offload experts to OPFS and compute recommended LRU slots. */
+export function planMoeOffload(opts: {
+  checkpointBytes: number;
+  deviceMemoryGiB?: number;
+  moe: Moe;
+  layers: number;
+  slotBytes: number;
+  recommendSlots?: (p: { budgetBytes: number; slotBytes: number; totalExperts: number; topK: number }) => number;
+}): MoeOffloadPlan {
+  const gib = typeof opts.deviceMemoryGiB === "number" && opts.deviceMemoryGiB > 0 ? opts.deviceMemoryGiB : 4;
+  const memBytes = gib * 1024 * 1024 * 1024;
+  const offload = opts.checkpointBytes > memBytes * 0.45;
+  const totalExperts = Math.max(opts.moe.experts, opts.layers * opts.moe.experts);
+  const slotBytes = Math.max(1, opts.slotBytes);
+  const budgetBytes = Math.max(slotBytes * opts.moe.top_k, Math.floor(memBytes * 0.25));
+  const maxSlots = opts.recommendSlots
+    ? opts.recommendSlots({ budgetBytes, slotBytes, totalExperts, topK: opts.moe.top_k })
+    : Math.min(totalExperts, Math.max(opts.moe.top_k, Math.floor(budgetBytes / slotBytes)));
+  const plan: MoeOffloadPlan = { offload, maxSlots, budgetBytes };
+  activeMoePlan = plan;
+  return plan;
+}
+
 export async function releaseExtensions(): Promise<void> {
   const readers = ownedReaders.splice(0, ownedReaders.length);
   activePleReader = null;
   activeExpertCache = null;
+  activeMoePlan = null;
   activeMeta = { moe: null, sparseAttn: null, gatedResidual: null, ngramPle: null, ergo: false };
   for (const reader of readers) {
     await reader.close();

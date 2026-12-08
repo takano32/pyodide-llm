@@ -65,6 +65,7 @@ export class ExpertLruCache {
   private readonly index = new Map<number, ExpertIndexEntry>();
   private readonly resident = new Map<number, SlotRecord>();
   private readonly freeSlots: number[] = [];
+  private readonly lastPicked = new Map<number, number[]>();
   private hits = 0;
   private misses = 0;
   private evictions = 0;
@@ -146,6 +147,18 @@ export class ExpertLruCache {
     const addrs: CachedExpertAddrs = { w1, w1Scales, w2, w2Scales, w3, w3Scales };
     this.resident.set(key, { slot, addrs });
     return addrs;
+  }
+
+  /** T885.2.2: Record the active Top-K experts chosen for `layer` to guide next-layer prefetching. */
+  recordPicked(layer: number, picked: ArrayLike<number>): void {
+    const copy: number[] = [];
+    for (let i = 0; i < picked.length; i++) copy.push(picked[i]);
+    this.lastPicked.set(layer, copy);
+  }
+
+  /** T885.2.2: Return the last active experts for `layer` (used as hot-expert prefetch candidates). */
+  hotExperts(layer: number): number[] {
+    return this.lastPicked.get(layer) ?? [];
   }
 
   /** T878.2: Prefetch predicted hot experts for `layer` into the LRU cache without counting hits/misses. */

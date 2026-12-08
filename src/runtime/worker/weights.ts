@@ -9,7 +9,7 @@ import { pyodide, llm, forwardModule, jsKernels, sharedKernels, wideKernels, wid
 import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from "./request.ts";
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
-import { detectArchitectureExtensions, expertCacheNow, pleReaderNow } from "./extensions.ts";
+import { detectArchitectureExtensions, expertCacheNow, planMoeOffload, pleReaderNow } from "./extensions.ts";
 import { createNativeLlama } from "../native-llama.ts";
 import type { GpuOnly, Placed, TableApart } from "./alone.ts";
 import type { keeper, Reader } from "../kept.ts";
@@ -220,6 +220,21 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       if (end > hole[1]) new Uint8Array(memory.buffer, base + place(Math.max(offset, hole[1])), end - Math.max(offset, hole[1])).set(chunk.subarray(Math.max(offset, hole[1]) - offset));
       if (keeps) keep.write(offset, chunk);
     };
+    // T885.2.1: Compute OPFS MoE expert offload decision & recommended LRU slots from checkpoint size and deviceMemory
+    if (options.moe) {
+      const moe = options.moe;
+      const bytesPerVal = options.dtype === "float32" ? 4 : options.dtype === "float16" ? 2 : 1;
+      const slotBytes = Math.max(4096, 3 * header[0] * moe.expert_dim * bytesPerVal);
+      const navMem = typeof navigator !== "undefined" && "deviceMemory" in navigator ? Number(navigator.deviceMemory) : 4;
+      planMoeOffload({
+        checkpointBytes: size,
+        deviceMemoryGiB: Number.isFinite(navMem) && navMem > 0 ? navMem : 4,
+        moe,
+        layers: header[2],
+        slotBytes,
+        recommendSlots: forward.recommendExpertSlots,
+      });
+    }
     const apart: Apart | undefined = table ? { place, stored: held, rows: table.rows(memory) } : undefined;
     return {
       hole,

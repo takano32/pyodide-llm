@@ -215,6 +215,11 @@ export function createEngineLoop(p: EngineLoopInput) {
         norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
       }
       ffn(l, count);
+      // T885.2.2: Prefetch next layer's hot experts into ExpertLruCache while stepping through layers
+      if (extensions?.expertCache && l + 1 < stop) {
+        const hot = extensions.expertCache.hotExperts(l + 1);
+        if (hot.length > 0) extensions.expertCache.prefetchLayer(l + 1, hot);
+      }
       if (layerGates && savedX && grSpec) {
         const subOut = new Float32Array(dim);
         for (let t = 0; t < count; t++) {

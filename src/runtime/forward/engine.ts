@@ -332,7 +332,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     notHere: () => onGpu.notHere(),
     gatedResidual: plan.gated_residual ?? null,
     residualStreams: at.residualStreams ?? 0,
-    extensions,
+    extensions: resolvedExtensions,
   });
   const { embed, run, through } = loop;
 

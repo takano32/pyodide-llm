@@ -4,7 +4,8 @@
 // matching the in-memory MoE baseline within 1e-5 for both single-token and batched forward passes.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createForward, ExpertLruCache } from "../../src/runtime/forward.ts";
+import { createForward, ExpertLruCache, recommendExpertSlots } from "../../src/runtime/forward.ts";
+import { planMoeOffload } from "../../src/runtime/worker/extensions.ts";
 import type { ExpertIndexEntry } from "../../src/runtime/forward.ts";
 import { built } from "../tree.ts";
 import type { Plan, Tensor } from "../../src/runtime/contracts/plan.ts";
@@ -187,7 +188,7 @@ function makePlan(tensors: Record<string, Tensor>): Plan {
   };
 }
 
-function runModel(ckpt: Uint8Array, plan: Plan, tokens: number[], batched: boolean, useOpfsCache: boolean) {
+function runModel(ckpt: Uint8Array, plan: Plan, tokens: number[], batched: boolean, useOpfsCache: boolean, maxSlots = 2) {
   const base = 16384;
   const pages = Math.ceil((base + ckpt.length + 2 * 1024 * 1024) / 65536);
   const memory = new WebAssembly.Memory({ initial: pages, maximum: pages + 32 });
@@ -210,7 +211,7 @@ function runModel(ckpt: Uint8Array, plan: Plan, tokens: number[], batched: boole
               },
               experts,
               entries: opfsEntries,
-              maxSlots: 2,
+              maxSlots,
             });
             return cacheRef;
           },
@@ -248,6 +249,38 @@ assert.equal(stats.capacity, 2, "LRU cache capacity must be 2 slots");
 assert.equal(stats.resident, 2, "LRU cache must hold 2 resident experts");
 assert.ok(stats.misses > 0, `expected cache misses > 0, got ${stats.misses}`);
 assert.ok(stats.evictions > 0, `expected cache evictions > 0 across 2 layers x 4 experts, got ${stats.evictions}`);
+
+
+// T885.2.2: With 4 slots (>= topK * 2 layers), next-layer prefetchLayer() hook fires and boosts cache hits
+const opfsPrefetch = runModel(ckptSlim, makePlan(baseTensors), TOKENS, false, true, 3);
+const diffPrefetch = maxDiff(inMemSingle.logits, opfsPrefetch.logits);
+assert.ok(diffPrefetch < 1e-5, `OPFS prefetch vs in-memory diff=${diffPrefetch}`);
+assert.ok(opfsPrefetch.cache !== null);
+const pStats = opfsPrefetch.cache.stats();
+assert.ok(pStats.prefetches > 0, `expected next-layer prefetches > 0, got ${JSON.stringify(pStats)}`);
+assert.ok(pStats.hits > 0, `expected hits > 0 with next-layer prefetching, got ${JSON.stringify(pStats)}`);
+
+// T885.2.1: planMoeOffload() auto-detects offload need & bounded slot recommendation
+const largePlan = planMoeOffload({
+  checkpointBytes: 12 * 1024 ** 3,
+  deviceMemoryGiB: 8,
+  moe: { experts: 64, top_k: 4, shared: 0, expert_dim: 1024, shared_dim: 0, norm_topk: true },
+  layers: 32,
+  slotBytes: 12 * 1024 * 1024,
+  recommendSlots: recommendExpertSlots,
+});
+assert.equal(largePlan.offload, true, "12 GiB MoE on 8 GiB device must enable OPFS offload");
+assert.ok(largePlan.maxSlots >= 4 && largePlan.maxSlots <= 2048, `recommended slots out of range: ${largePlan.maxSlots}`);
+
+const smallPlan = planMoeOffload({
+  checkpointBytes: 512 * 1024 ** 2,
+  deviceMemoryGiB: 8,
+  moe: { experts: 8, top_k: 2, shared: 0, expert_dim: 512, shared_dim: 0, norm_topk: true },
+  layers: 12,
+  slotBytes: 2 * 1024 * 1024,
+  recommendSlots: recommendExpertSlots,
+});
+assert.equal(smallPlan.offload, false, "512 MiB MoE on 8 GiB device fits in RAM without OPFS offload");
 
 console.log(
   `opfs-moe-offload-check: ok (ckptSlim=${ckptSlim.byteLength}B vs ckptFull=${ckptFull.byteLength}B, singleDiff=${diffSingle.toExponential(2)}, batchedDiff=${diffBatched.toExponential(2)}, cache=${JSON.stringify(stats)})`,

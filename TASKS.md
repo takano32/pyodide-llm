@@ -79,9 +79,9 @@
   - [x] T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 完了
     - [x] T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 完了
     - [x] T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 完了
-  - [ ] T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 未着手
-    - [ ] T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 未着手
-    - [ ] T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 未着手
+  - [x] T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 完了
+    - [x] T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 完了
+    - [x] T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 完了
   - [ ] T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 未着手
     - [ ] T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 未着手
     - [ ] T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 未着手
@@ -299,9 +299,9 @@
 #### T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 状態: **完了（2026-12-08）**
 ##### T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 状態: **完了（2026-12-08）**
 ##### T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 状態: **完了（2026-12-08）**
-#### T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 状態: **未着手**
-##### T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 状態: **未着手**
-##### T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 状態: **未着手**
+#### T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 状態: **完了（2026-12-08）**
+##### T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 状態: **完了（2026-12-08）**
+##### T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 状態: **完了（2026-12-08）**
 #### T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 状態: **未着手**
 ##### T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 状態: **未着手**
 ##### T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 状態: **未着手**

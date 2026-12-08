@@ -184,6 +184,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, ext
         }
       }
 
+      if (expertCache) expertCache.recordPicked(l, pickedIdx);
       const outOff = outT / 4;
       F.fill(0, outOff, outOff + dim);
 
