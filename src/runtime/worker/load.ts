@@ -117,10 +117,11 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
   tokenizerBytes.catch(() => {});
   let options, weights;
   try {
-    await runtimeReady();
-    signal.throwIfAborted();
+    // T872.2.1: validate header, dtype, and tokenizer.bin in pure TS before waiting on Pyodide
     const head = await header();  // the checkpoint's header (T115)
     options = kind.options ?? localOptions(model, new Uint8Array(await tokenizerBytes), head);
+    signal.throwIfAborted();
+    await runtimeReady();
     signal.throwIfAborted();
     // T363.5: a checkpoint whose options give rows the kinds of llama.cpp's blocks (a visitor's file with its settings)
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's

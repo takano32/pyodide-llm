@@ -185,6 +185,9 @@ async function init(search: string, starts: Starts) {
   // (T156: ?gpuTest=only, the tests' too: a model the GPU can take on the GPU alone, whatever its size)
   gpuForce = (["on", "only"] as (string | null)[]).includes(asked.get("gpuTest")) ? { fallback: true, always: true, quick: true, only: asked.get("gpuTest") === "only" } : {};
   benchPage = asked.has("bench");
+  // T872.2.1: start forward.ts + WASM kernel compilation in parallel with Pyodide startup
+  // so native WASM kernels are ready independently without blocking on Pyodide.
+  const nativeForward = forwardReady(starts);
   // T367.2: the engine's Python (a window and its parts, T348) is one archive, engine.zip, of this worker's
   // build (built.ts). It is small and of this site, so it is asked for now, beside Pyodide, and is there when that is ready.
   const engine = built("engine.zip").then((res) => res.arrayBuffer());
@@ -195,18 +198,7 @@ async function init(search: string, starts: Starts) {
   await placePython(pyodide, engine, "engine.zip");
   llm = pyodide.pyimport("llm");
 
-  await placeKernels();
-  // T93: the forward pass runs in forward.ts, on the plain build of the same kernels (simdkernel.so stays for the
-  // sampling, which works on Python's logits). Without them (no WebAssembly SIMD) the engine runs NumPy.
-  try {
-    // (T439: a module's failure has no status: this module's own address is asked for, and nothing waits for it)
-    forwardModule = await starts.forward();
-    await compileKernelsHere();
-  } catch (error) {
-    // (T380.2: said, whatever it was: no WebAssembly SIMD here, a kernel that did not compile, forward.ts that did not come)
-    console.warn(`kernels: forward.js and its kernels did not start (${told(error)}): the engine runs NumPy`);
-    jsKernels = null;
-  }
+  await Promise.all([placeKernels(), nativeForward]);
   took("pyodide", since(started));
   pyodideAt = performance.now();
 }
@@ -235,6 +227,20 @@ export function runtimeAsked(search: string, starts = STARTS) {
   pyodideGate ??= createLazyPyodideGate(() => init(search, starts));
   initialized ??= pyodideGate.load();
   return initialized;
+}
+let forwardInitialized: Promise<void> | undefined;
+/** T872.2.1: load forward.ts and compile WASM kernels independently of Pyodide. */
+export function forwardReady(starts = STARTS) {
+  forwardInitialized ??= (async () => {
+    try {
+      forwardModule = await starts.forward();
+      await compileKernelsHere();
+    } catch (error) {
+      console.warn(`kernels: forward.js and its kernels did not start (${told(error)}): the engine runs NumPy`);
+      jsKernels = null;
+    }
+  })();
+  return forwardInitialized;
 }
 /** The runtime as a promise, which a load waits for (undefined before any was asked for) */
 export const runtimeReady = () => initialized;
