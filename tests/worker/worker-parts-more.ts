@@ -31,15 +31,16 @@ export async function runMore() {
   const forward = await import(runtimeUrl("forward.js"));
   const { context, run, fresh, messages, requests, sleep } = workerHarness({ root: null });
   const HEADER = [64, 128, 2, 4, 4, 512, 256], BYTES = 4096;
-  // Exact float32 llama checkpoint size for HEADER (28 + 4 * 119104)
-  const LOCAL_BYTES = 476444;
+  // Compact valid float32 llama checkpoint (dim=4, hidden=4, layers=1, heads=2, kv=2, vocab=4, seq=4 => 620 bytes)
+  const LOCAL_HEADER = [4, 4, 1, 2, 2, 4, 4];
+  const LOCAL_BYTES = 620;
   const localFile = new Uint8Array(LOCAL_BYTES);
-  localFile.set(new Uint8Array(new Int32Array(HEADER).buffer));
+  localFile.set(new Uint8Array(new Int32Array(LOCAL_HEADER).buffer));
   const VALID_TOKENIZER = (() => {
-    const buf = new Uint8Array(4 + HEADER[5] * 9);
+    const buf = new Uint8Array(4 + LOCAL_HEADER[5] * 9);
     const view = new DataView(buf.buffer);
     view.setInt32(0, 1, true);
-    for (let i = 0; i < HEADER[5]; i++) {
+    for (let i = 0; i < LOCAL_HEADER[5]; i++) {
       const at = 4 + i * 9;
       view.setFloat32(at, -i, true);
       view.setInt32(at + 4, 1, true);
@@ -223,10 +224,6 @@ export async function runMore() {
   // (localOptions(): the dtype the header and the size give), the status line says what is done with them
   {
     const kept = said.length;
-    // (what localOptions() hands Python: the checkpoint's header among them, read where each kind has it)
-    const toPy = context.stand.pyodide.toPy, handed: string[] = [];
-    context.stand.pyodide.toPy = (value: Iterable<unknown>) => { handed.push(JSON.stringify([...value])); return toPy(value); };
-    const headerHanded = () => handed.includes(JSON.stringify(HEADER));
     const two = { id: "local", name: "Two files", bytes: LOCAL_BYTES, options: {}, file: new File([localFile], "model.bin"), tokenizerFile: new File([VALID_TOKENIZER], "tok.bin") };
     await load({ load: 64, model: two });
     assert.deepEqual([of("error"), requests.length, of("status").map((s: any) => s.text), of("ready").map((r: any) => [r.load, r.overlapped]), built.at(-1).options.dtype, run("llama") === built.at(-1)],
@@ -234,7 +231,6 @@ export async function runMore() {
       "two files of the visitor's: read without a request, said as read, ready, built with the dtype of their own");
     assert.deepEqual(of("progress").at(-1), { type: "progress", load: 64, received: LOCAL_BYTES, total: LOCAL_BYTES }, "the reading of two files tells its progress to the end");
     assert.equal(built.at(-1).options.dtype, "float32", "pure-TS checkpointDtype read the header and determined float32");
-    handed.length = 0;
 
     const CHECKPOINT = "https://elsewhere.test/m.bin", TOKENIZER = "https://elsewhere.test/tok.bin";
     const ranged = (url: string, init: any) => {
@@ -273,7 +269,6 @@ export async function runMore() {
       [`${CHECKPOINT} does not answer range requests, so its size is unknown.`, [], false], "a checkpoint at a URL of no size fails before its tokenizer is asked for");
     messages.splice(0, messages.length, ...messages.filter((message) => message.type !== "error"));
     assert.deepEqual(said.slice(kept).filter((line) => !/answered a range request with the whole file/.test(line)), [], "the two kinds said nothing on the console");
-    context.stand.pyodide.toPy = toPy;
 
     // T648.4: a translation model of the site: its model's parts and its vocabularies under models/translations/, the
     // converter's archive placed (the vocabularies' reader), and Python's translation() of their bytes, into the

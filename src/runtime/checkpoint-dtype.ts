@@ -1,6 +1,7 @@
 // src/runtime/checkpoint-dtype.ts (T872.1.1): Zero-dependency pure-TS implementation of
 // checkpoint_dtype() (mirrors src/python/engine/checkpoint.py, layout.py, layouts.py, dtypes.py).
-import type { Dtype, Options } from "./contracts/python.ts";
+import type { Dtype } from "./contracts/form.ts";
+import type { Options } from "./contracts/python.ts";
 
 type Role = "matrix" | "embedding" | "classifier" | "positions" | "vector" | "table" | "codes" | "rows";
 type Per = "every" | "attending" | "stateful" | "narrow" | "wide" | "single" | "double" | "narrow kept" | "wide kept";
@@ -21,8 +22,8 @@ type Row = {
   kind?: string | string[];
 };
 
-const CODEBOOKS = 33808;
-const BLOCK = 256;
+const CKPT_CODEBOOKS_BYTES = 33808;
+const CKPT_BLOCK_LEN = 256;
 
 function group32(length: number): number {
   let size = 32;
@@ -30,11 +31,11 @@ function group32(length: number): number {
   return size;
 }
 
-const DTYPE_NAMES: readonly Dtype[] = ["float32", "float16", "int8", "int6", "ternary", "binary"];
-const QUANTIZED = new Set<string>(["int8", "int6", "ternary", "binary"]);
-const PACKED: readonly Dtype[] = ["int6", "ternary", "binary"];
+const CKPT_DTYPE_NAMES: readonly Dtype[] = ["float32", "float16", "int8", "int6", "ternary", "binary"];
+const CKPT_QUANTIZED = new Set<string>(["int8", "int6", "ternary", "binary"]);
+const CKPT_PACKED: readonly Dtype[] = ["int6", "ternary", "binary"];
 
-const DTYPES: Record<string, KindSpec> = {
+const CKPT_DTYPES: Record<string, KindSpec> = {
   float32: { itemsize: 4, bits: 0, block: 0, scale: 4 },
   float16: { itemsize: 2, bits: 0, block: 0, scale: 4 },
   int8: { itemsize: 0, bits: 8, group: group32, block: 0, scale: 4 },
@@ -43,14 +44,14 @@ const DTYPES: Record<string, KindSpec> = {
   binary: { itemsize: 0, bits: 1, group: () => 128, block: 0, scale: 2 },
 };
 
-const BLOCK_SIZES: Record<string, number> = {
+const CKPT_BLOCK_SIZES: Record<string, number> = {
   Q2_K: 84, Q3_K: 110, Q4_K: 144, Q5_K: 176, Q6_K: 210,
   IQ2_XXS: 66, IQ2_XS: 74, IQ3_XXS: 98, IQ1_S: 50, IQ3_S: 110, IQ2_S: 82, IQ4_XS: 136, IQ1_M: 56,
 };
 
-const KINDS: Record<string, KindSpec> = { ...DTYPES, uint8: { itemsize: 1, bits: 0, block: 0, scale: 4 } };
-for (const [name, size] of Object.entries(BLOCK_SIZES)) {
-  KINDS[name] = { itemsize: 0, bits: 0, group: () => BLOCK, block: size, scale: 0 };
+const CKPT_KINDS: Record<string, KindSpec> = { ...CKPT_DTYPES, uint8: { itemsize: 1, bits: 0, block: 0, scale: 4 } };
+for (const [name, size] of Object.entries(CKPT_BLOCK_SIZES)) {
+  CKPT_KINDS[name] = { itemsize: 0, bits: 0, group: () => CKPT_BLOCK_LEN, block: size, scale: 0 };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -124,7 +125,7 @@ function moeForm(raw: unknown): MoeForm | null {
 
 function rowKind(row: string, kind: unknown): string {
   const name = String(kind);
-  if (name in BLOCK_SIZES || name in DTYPES) return name;
+  if (name in CKPT_BLOCK_SIZES || name in CKPT_DTYPES) return name;
   throw new Error(`The form gives ${row} the kind ${name}: a row of a kind of its own is one of llama.cpp's blocks, int8, int6, ternary, binary, float16 or float32.`);
 }
 
@@ -440,7 +441,7 @@ function gpt2Rows(d: Dims): Row[] {
   const vec = (name: string, width = d.dim): Row => d.stack(name, "vector", "every", width);
   const [q, k, v, o] = attention(d, d.dim, d.dim);
   return [
-    ...embedding(d), ...(d.layout.rope ? ropeTables(d) : [{ name: "positions", role: "positions" as Role, shape: [d.seq_len, d.dim] }]),
+    ...embedding(d), ...(d.layout.rope ? ropeTables(d) : [{ name: "positions", role: "positions", shape: [d.seq_len, d.dim] } satisfies Row]),
     vec("rms_att_weight"), vec("ln_att_bias"), q, k, v, vec("bq"), vec("bk"), vec("bv"),
     o, vec("bo"),
     vec("rms_ffn_weight"), vec("ln_ffn_bias"),
@@ -452,7 +453,7 @@ function gpt2Rows(d: Dims): Row[] {
   ];
 }
 
-const LAYOUTS: Record<string, LayoutMeta> = {
+const CKPT_LAYOUTS: Record<string, LayoutMeta> = {
   llama: { rows: llamaRows, rope: true },
   gpt2: { rows: gpt2Rows, rope: false },
   neox: { rows: gpt2Rows, rope: true },
@@ -470,8 +471,8 @@ const LAYOUTS: Record<string, LayoutMeta> = {
 };
 
 function layoutOf(arch: unknown): LayoutMeta {
-  if (typeof arch === "string" && arch in LAYOUTS) return LAYOUTS[arch];
-  throw new Error(`There is no architecture called '${String(arch)}': ${Object.keys(LAYOUTS).join(", ")}.`);
+  if (typeof arch === "string" && arch in CKPT_LAYOUTS) return CKPT_LAYOUTS[arch];
+  throw new Error(`There is no architecture called '${String(arch)}': ${Object.keys(CKPT_LAYOUTS).join(", ")}.`);
 }
 
 function buildRows(header: readonly number[], options: Record<string, unknown>): Row[] {
@@ -584,21 +585,21 @@ function buildRows(header: readonly number[], options: Record<string, unknown>):
     }
     const hasBlocks = rows.some((r) => {
       const ks = Array.isArray(r.kind) ? r.kind : r.kind ? [r.kind] : [];
-      return ks.some((k) => k in BLOCK_SIZES);
+      return ks.some((k) => k in CKPT_BLOCK_SIZES);
     });
-    if (hasBlocks) rows = [...rows, { name: "codebooks", role: "codes", shape: [CODEBOOKS], kind: "uint8" }];
+    if (hasBlocks) rows = [...rows, { name: "codebooks", role: "codes", shape: [CKPT_CODEBOOKS_BYTES], kind: "uint8" }];
   }
   return rows;
 }
 
-function kindOf(row: Row, dtype: Dtype): string | string[] | null {
+function ckptKindOf(row: Row, dtype: Dtype): string | string[] | null {
   if (row.kind !== undefined) return row.kind;
-  if (!QUANTIZED.has(dtype)) return dtype;
+  if (!CKPT_QUANTIZED.has(dtype)) return dtype;
   return row.role === "vector" ? "float32" : row.role === "table" ? null : dtype;
 }
 
 function partMetrics(shape: number[], kindName: string): { size: number; suited: boolean } {
-  const spec = KINDS[kindName];
+  const spec = CKPT_KINDS[kindName];
   const count = prod(shape);
   const length = shape[shape.length - 1];
   if (!spec.group) {
@@ -617,7 +618,7 @@ function fileMetrics(rows: Row[], dtype: Dtype): { size: number; suited: boolean
   let size = 28;
   let allSuited = true;
   for (const row of rows) {
-    const kind = kindOf(row, dtype);
+    const kind = ckptKindOf(row, dtype);
     if (kind === null) continue;
     if (Array.isArray(kind)) {
       const subShape = row.shape.slice(1);
@@ -650,11 +651,11 @@ export function checkpointDtype(header: readonly number[], size: number, options
 
   const rows = buildRows(header, opts);
   const sizes = new Map<number, Dtype>();
-  for (const name of DTYPE_NAMES) {
-    if (PACKED.includes(name)) continue;
+  for (const name of CKPT_DTYPE_NAMES) {
+    if (CKPT_PACKED.includes(name)) continue;
     sizes.set(fileMetrics(rows, name).size, name);
   }
-  for (const name of PACKED) {
+  for (const name of CKPT_PACKED) {
     const m = fileMetrics(rows, name);
     if (m.suited && !sizes.has(m.size)) sizes.set(m.size, name);
   }
