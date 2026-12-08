@@ -9,6 +9,7 @@ import { pyodide, llm, forwardModule, jsKernels, sharedKernels, wideKernels, wid
 import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from "./request.ts";
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
+import { detectArchitectureExtensions } from "./extensions.ts";
 import type { GpuOnly, Placed, TableApart } from "./alone.ts";
 import type { keeper, Reader } from "../kept.ts";
 import type { Form } from "../contracts/form.ts";
@@ -49,6 +50,7 @@ const tableInMemory = new Set<string | undefined>();
  * (T156) and the GPU's worker of a model on the GPU alone that was let go before it was built has ended (its review) */
 export async function loadBegan(model: Listed) {
   aloneBegan(model);
+  detectArchitectureExtensions(model.options);
   blocksWidened = false;  // (T503's review: a load that converts nothing does not say it: not the last load's)
   await adapterAsked;
   await gpuOnlyEnding;
