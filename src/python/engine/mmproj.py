@@ -105,6 +105,16 @@ class Qwen3VLVision:
         self.image_size = int(meta.get("clip.vision.image_size", 768))
         self.image_mean = np.asarray(meta.get("clip.vision.image_mean", [0.5, 0.5, 0.5]), dtype=np.float32)
         self.image_std = np.asarray(meta.get("clip.vision.image_std", [0.5, 0.5, 0.5]), dtype=np.float32)
+        self.last_profile: dict[str, float] = {}
+        self._wt_cache: dict[str, np.ndarray] = {}
+
+    def _wt(self, name: str) -> np.ndarray:
+        """Return cached C-contiguous transposed 2D weight matrix to avoid per-call transpose copies."""
+        cached = self._wt_cache.get(name)
+        if cached is None:
+            cached = np.ascontiguousarray(self.tensors[name].T)
+            self._wt_cache[name] = cached
+        return cached
 
     def preprocess(self, rgb: np.ndarray, max_size: int | None = None) -> tuple[np.ndarray, int, int]:
         """Resize RGB (H, W, 3) to multiples of patch_size * merge_size, normalize, and extract merged-order patches.
@@ -163,26 +173,52 @@ class Qwen3VLVision:
         emb = np.concatenate([freqs, freqs], axis=-1).astype(np.float32)
         return np.cos(emb), np.sin(emb)
 
-    def encode(self, rgb: np.ndarray, max_size: int | None = None) -> np.ndarray:
+    def encode(
+        self,
+        rgb: np.ndarray,
+        max_size: int | None = None,
+        *,
+        on_progress=None,
+        should_cancel=None,
+    ) -> np.ndarray:
         """Encode an RGB image (H, W, 3) into projected vision embeddings of shape (num_tokens, projection_dim)."""
+        import time
+
+        t_start = time.perf_counter()
+        if should_cancel is not None and should_cancel():
+            raise InterruptedError("Vision encoding cancelled.")
         patches, gh, gw = self.preprocess(rgb, max_size=max_size)
+        t_pre = time.perf_counter()
+
         t = self.tensors
-        pw = t["v.patch_embd.weight"]
-        if "v.patch_embd.weight.1" in t:
-            pw = pw + t["v.patch_embd.weight.1"]
-        x = patches @ pw.reshape(self.embed_dim, -1).T + t["v.patch_embd.bias"]
+        pw_t = self._wt_cache.get("__patch_embd__")
+        if pw_t is None:
+            pw = t["v.patch_embd.weight"]
+            if "v.patch_embd.weight.1" in t:
+                pw = pw + t["v.patch_embd.weight.1"]
+            pw_t = np.ascontiguousarray(pw.reshape(self.embed_dim, -1).T)
+            self._wt_cache["__patch_embd__"] = pw_t
+        x = patches @ pw_t + t["v.patch_embd.bias"]
         x = x + self._interpolate_pos_embed(gh, gw)
+        t_patch = time.perf_counter()
 
         cos, sin = self._rope_2d(gh, gw)
         cos = cos[None, :, :]  # (1, N, head_dim)
         sin = sin[None, :, :]
+        t_rope = time.perf_counter()
+
         n = x.shape[0]
         scale = np.float32(1.0 / math.sqrt(self.head_dim))
+        attn_sec = 0.0
+        ffn_sec = 0.0
 
         for i in range(self.n_layers):
+            if should_cancel is not None and should_cancel():
+                raise InterruptedError("Vision encoding cancelled.")
             p = f"v.blk.{i}"
+            ta0 = time.perf_counter()
             h = _layer_norm(x, t[f"{p}.ln1.weight"], t[f"{p}.ln1.bias"], self.eps)
-            qkv = h @ t[f"{p}.attn_qkv.weight"].T + t[f"{p}.attn_qkv.bias"]
+            qkv = h @ self._wt(f"{p}.attn_qkv.weight") + t[f"{p}.attn_qkv.bias"]
             qkv = qkv.reshape(n, 3, self.n_heads, self.head_dim).transpose(1, 2, 0, 3)
             q, k, v = qkv[0], qkv[1], qkv[2]  # (heads, N, head_dim)
             q = q * cos + _rotate_half(q) * sin
@@ -191,16 +227,33 @@ class Qwen3VLVision:
             att = np.exp(att - att.max(axis=-1, keepdims=True))
             att = att / att.sum(axis=-1, keepdims=True)
             out = (att @ v).transpose(1, 0, 2).reshape(n, self.embed_dim)
-            x = x + (out @ t[f"{p}.attn_out.weight"].T + t[f"{p}.attn_out.bias"])
+            x = x + (out @ self._wt(f"{p}.attn_out.weight") + t[f"{p}.attn_out.bias"])
+            ta1 = time.perf_counter()
+            attn_sec += ta1 - ta0
 
             h2 = _layer_norm(x, t[f"{p}.ln2.weight"], t[f"{p}.ln2.bias"], self.eps)
-            ffn = _gelu(h2 @ t[f"{p}.ffn_up.weight"].T + t[f"{p}.ffn_up.bias"])
-            x = x + (ffn @ t[f"{p}.ffn_down.weight"].T + t[f"{p}.ffn_down.bias"])
+            ffn = _gelu(h2 @ self._wt(f"{p}.ffn_up.weight") + t[f"{p}.ffn_up.bias"])
+            x = x + (ffn @ self._wt(f"{p}.ffn_down.weight") + t[f"{p}.ffn_down.bias"])
+            ffn_sec += time.perf_counter() - ta1
+            if on_progress is not None:
+                on_progress(i + 1, self.n_layers)
 
+        tm0 = time.perf_counter()
         x = _layer_norm(x, t["v.post_ln.weight"], t["v.post_ln.bias"], self.eps)
         merged = x.reshape(n // (self.merge_size * self.merge_size), -1)
-        hidden = _gelu(merged @ t["mm.0.weight"].T + t["mm.0.bias"])
-        return (hidden @ t["mm.2.weight"].T + t["mm.2.bias"]).astype(np.float32, copy=False)
+        hidden = _gelu(merged @ self._wt("mm.0.weight") + t["mm.0.bias"])
+        result = (hidden @ self._wt("mm.2.weight") + t["mm.2.bias"]).astype(np.float32, copy=False)
+        t_end = time.perf_counter()
+        self.last_profile = {
+            "preprocess_ms": (t_pre - t_start) * 1000.0,
+            "patch_embed_ms": (t_patch - t_pre) * 1000.0,
+            "rope_ms": (t_rope - t_patch) * 1000.0,
+            "attention_ms": attn_sec * 1000.0,
+            "ffn_ms": ffn_sec * 1000.0,
+            "merger_ms": (t_end - tm0) * 1000.0,
+            "total_ms": (t_end - t_start) * 1000.0,
+        }
+        return result
 
 
 def load_mmproj(source: str | Path | bytes | bytearray | memoryview) -> Qwen3VLVision:
@@ -364,15 +417,17 @@ def generate_with_image(
     echo: bool = False,
     seed=None,
     thinking: int = 0,
+    on_progress=None,
+    should_cancel=None,
     **sampling_kwargs,
 ):
-    """T284: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
+    """T284/T879: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
     import time
 
     t0 = time.perf_counter()
     vision = _cached_mmproj(mmproj_bytes)
     rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
-    vis_embs = vision.encode(rgba[:, :, :3])
+    vis_embs = vision.encode(rgba[:, :, :3], on_progress=on_progress, should_cancel=should_cancel)
     yield from _generate_with_vision_embeddings(
         model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
     )

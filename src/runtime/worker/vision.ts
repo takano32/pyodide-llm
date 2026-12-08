@@ -78,7 +78,9 @@ async function fetchMmproj(spec: Mmproj, signal?: AbortSignal): Promise<Uint8Arr
 
 /** T284: encode an attached image with the model's mmproj vision tower and stream the answer from Python. */
 export async function visionGenerate(model: Answering, prompt: string, image: ImageInput, settings: Sampled & { echo?: boolean }, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const mmprojRaw = await fetchMmproj(image.mmproj, signal);
+  signal?.throwIfAborted();
   postMessage({ type: "status", text: "Encoding image..." } satisfies Status);
   const proxies: Proxy[] = [];
   try {
@@ -94,7 +96,15 @@ export async function visionGenerate(model: Answering, prompt: string, image: Im
 
     const mod = pyodide.pyimport("engine.mmproj");
     proxies.push(mod);
-    return mod.generate_with_image.callKwargs(model, prompt, rgbaBuf.buffer, image.width, image.height, mmprojBuf.buffer, settings);
+    const onProgress = (done: number, total: number) => {
+      postMessage({ type: "status", text: `Encoding image (layer ${done}/${total})...` } satisfies Status);
+    };
+    const shouldCancel = () => Boolean(signal?.aborted);
+    return mod.generate_with_image.callKwargs(model, prompt, rgbaBuf.buffer, image.width, image.height, mmprojBuf.buffer, {
+      ...settings,
+      on_progress: onProgress,
+      should_cancel: shouldCancel,
+    });
   } finally {
     for (const proxy of proxies) proxy.destroy();
   }
