@@ -668,3 +668,81 @@ export function checkpointDtype(header: readonly number[], size: number, options
   }
   return found;
 }
+
+export type PlacedPart = {
+  kind: string;
+  offset: number;
+  size: number;
+  group: number;
+  scales: number;
+};
+
+export type PlacedTensor = {
+  name: string;
+  role: Role;
+  shape: number[];
+  kind: string | string[] | null;
+  offset: number;
+  size: number;
+  group: number;
+  scales: number;
+  layers: PlacedPart[];
+};
+
+/** T872.2.1: Compute exact checkpoint tensor offsets, sizes, groups, and scale offsets in pure TS
+ * (mirrors src/python/engine/layout.py placed(tensor_rows(header, options), dtype)). */
+export function placedCheckpoint(header: readonly number[], dtype: Dtype, options?: Options | Record<string, unknown>, startOffset = 28): PlacedTensor[] {
+  const opts: Record<string, unknown> = options ? { ...options } : {};
+  const rows = buildRows(header, opts);
+  const out: PlacedTensor[] = [];
+  let offset = startOffset;
+  for (const row of rows) {
+    const kind = ckptKindOf(row, dtype);
+    if (kind === null) {
+      out.push({ name: row.name, role: row.role, shape: row.shape, kind: null, offset, size: 0, group: 0, scales: 0, layers: [] });
+      continue;
+    }
+    if (Array.isArray(kind)) {
+      const subShape = row.shape.slice(1);
+      const layers: PlacedPart[] = [];
+      let subOffset = offset;
+      for (const one of kind) {
+        const spec = CKPT_KINDS[one];
+        const count = prod(subShape);
+        const length = subShape[subShape.length - 1];
+        if (spec.group) {
+          const group = spec.group(length);
+          const groups = Math.floor(count / group);
+          const values = groups * (spec.block || Math.floor((group * spec.bits) / 8));
+          const scales = spec.scale * groups;
+          layers.push({ kind: one, offset: subOffset, size: values + scales, group, scales: subOffset + values });
+          subOffset += values + scales;
+        } else {
+          const sz = count * spec.itemsize;
+          layers.push({ kind: one, offset: subOffset, size: sz, group: 0, scales: 0 });
+          subOffset += sz;
+        }
+      }
+      const totalSize = subOffset - offset;
+      out.push({ name: row.name, role: row.role, shape: row.shape, kind, offset, size: totalSize, group: 0, scales: 0, layers });
+      offset = subOffset;
+      continue;
+    }
+    const spec = CKPT_KINDS[kind];
+    const count = prod(row.shape);
+    const length = row.shape[row.shape.length - 1];
+    if (spec.group) {
+      const group = spec.group(length);
+      const groups = Math.floor(count / group);
+      const values = groups * (spec.block || Math.floor((group * spec.bits) / 8));
+      const scales = spec.scale * groups;
+      out.push({ name: row.name, role: row.role, shape: row.shape, kind, offset, size: values + scales, group, scales: offset + values, layers: [] });
+      offset += values + scales;
+    } else {
+      const sz = count * spec.itemsize;
+      out.push({ name: row.name, role: row.role, shape: row.shape, kind, offset, size: sz, group: 0, scales: 0, layers: [] });
+      offset += sz;
+    }
+  }
+  return out;
+}

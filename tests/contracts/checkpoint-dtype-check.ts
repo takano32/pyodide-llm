@@ -5,7 +5,8 @@
 //   node tests/contracts/checkpoint-dtype-check.ts
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { checkpointDtype } from "../../src/runtime/checkpoint-dtype.ts";
+import { checkpointDtype, placedCheckpoint } from "../../src/runtime/checkpoint-dtype.ts";
+import type { Dtype } from "../../src/runtime/contracts/form.ts";
 
 type Case = { name: string; header: number[]; options?: Record<string, unknown> };
 
@@ -34,7 +35,7 @@ import json, sys
 sys.path.insert(0, "src/python")
 from engine.checkpoint import checkpoint_dtype
 from engine.dtypes import DTYPES
-from engine.layout import file_size, suited, tensor_rows
+from engine.layout import file_size, placed, suited, tensor_rows
 
 cases = json.loads(sys.stdin.read())
 out = []
@@ -46,7 +47,8 @@ for c in cases:
             continue
         sz = file_size(rows, dt)
         got = checkpoint_dtype(c["header"], sz, c.get("options"))
-        entries.append({"dtype": dt, "size": sz, "got": got})
+        pl = [{"name": p.row.name, "offset": p.offset, "size": p.size, "group": p.group, "scales": p.scales} for p in placed(rows, dt)]
+        entries.append({"dtype": dt, "size": sz, "got": got, "placed": pl})
     out.append({"name": c["name"], "entries": entries})
 print(json.dumps(out))
 `;
@@ -57,13 +59,15 @@ const py = spawnSync(process.env.PYTHON || "python3", ["-c", pyScript], {
 });
 assert.equal(py.status, 0, `Python reference failed: ${py.stderr}`);
 
-const expected = JSON.parse(py.stdout) as Array<{ name: string; entries: Array<{ dtype: string; size: number; got: string }> }>;
+const expected = JSON.parse(py.stdout) as Array<{ name: string; entries: Array<{ dtype: string; size: number; got: string; placed: Array<{ name: string; offset: number; size: number; group: number; scales: number }> }> }>;
 let checked = 0;
 for (let i = 0; i < CASES.length; i++) {
   const c = CASES[i];
   for (const entry of expected[i].entries) {
     const tsGot = checkpointDtype(c.header, entry.size, c.options);
     assert.equal(tsGot, entry.got, `${c.name} (${entry.dtype}, size=${entry.size}): TS=${tsGot} != Python=${entry.got}`);
+    const tsPlaced = placedCheckpoint(c.header, entry.dtype as Dtype, c.options).map((p) => ({ name: p.name, offset: p.offset, size: p.size, group: p.group, scales: p.scales }));
+    assert.deepEqual(tsPlaced, entry.placed, `${c.name} (${entry.dtype}): placedCheckpoint mismatch`);
     checked++;
   }
 }
