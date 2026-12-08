@@ -66,8 +66,8 @@ let pathingRun: Promise<void> | undefined;
 function translationSaid(said: List<Translated>) {
   const [kind, first, second] = said.toJs();
   said.destroy();
-  if (kind === "chunk") postMessage({ type: "chunk", index: first as number, count: second as number } satisfies Chunk);
-  else if (kind === "withdrawn") postMessage({ type: "withdrawn", characters: first as number } satisfies Withdrawn);
+  if (kind === "chunk" && typeof first === "number" && typeof second === "number") postMessage({ type: "chunk", index: first, count: second } satisfies Chunk);
+  else if (kind === "withdrawn" && typeof first === "number") postMessage({ type: "withdrawn", characters: first } satisfies Withdrawn);
   else postMessage({ type: "cut" } satisfies CutHere);
 }
 
@@ -175,8 +175,9 @@ const REPLIES: Replying = {
         const started = performance.now();
         await startLoad(data.model, data.load, heard);
         const ready = since(started);
-        const { tokens, speed } = timedGeneration(llama!, data.prompt, data.steps);
-        rows.push({ name: round.name, without: round.without, tokens, speed, backend: llama!.backend, seconds: ready });
+        if (!llama) throw new Error("model not loaded");
+        const { tokens, speed } = timedGeneration(llama, data.prompt, data.steps);
+        rows.push({ name: round.name, without: round.without, tokens, speed, backend: llama.backend, seconds: ready });
       }
     } finally {
       // also when a round failed or a change of model cancelled it (the review of T76): the next model must not

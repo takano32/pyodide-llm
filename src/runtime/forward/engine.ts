@@ -77,11 +77,11 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // rows of such a type; nowhere else
   const blocked = packings.find(({ tabled }) => tabled !== undefined);
   if (blocked && !kernels.blocks) throw new Error("This engine was made without the kernels of llama.cpp's blocks, and the model has rows of them.");
-  const blocks = blocked ? kernels.blocks! : null;
+  const blocks = blocked ? (kernels.blocks ?? null) : null;
   const instance = (module: WebAssembly.Module) => new WebAssembly.Instance(module, imports).exports;
   const k = wrap(addressed(blocks ? { ...instance(kernels.plain), ...instance(blocks.plain) } : instance(kernels.plain), wide));
   const runsRelaxed = plan.int8 && plan.relaxed && kernels.relaxed;
-  const relaxed = runsRelaxed ? wrap(addressed(blocks?.relaxed ? { ...instance(kernels.relaxed!), ...instance(blocks.relaxed) } : instance(kernels.relaxed!), wide, true)) : null;
+  const relaxed = runsRelaxed && kernels.relaxed ? wrap(addressed(blocks?.relaxed ? { ...instance(kernels.relaxed), ...instance(blocks.relaxed) } : instance(kernels.relaxed), wide, true)) : null;
 
   // ---- memory: the checkpoint at base, everything else after it; views are made again after the memory grows
   let top = align(base + size);
@@ -168,7 +168,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const layerScale = floats("layer_scale"), softcap = plan.softcap;
   const cosTable = floats("freq_cis_real"), sinTable = floats("freq_cis_imag");
   const positions = floats("positions");  // GPT-2's learned table of positions (0: the model has none)
-  const embedding = T.token_embedding_table!;
+  const embedding = T.token_embedding_table;
+  if (!embedding) throw new Error("missing token_embedding_table");
   // a token's row of the embedding table, written as float32 (tensors.ts: T641.2)
   const embedRow = embedder();
   // T375.3: the norm of a layer's input, of the FFN's and the last one, chosen once: LayerNorms (GPT-2, GPT-NeoX; b:
@@ -285,11 +286,11 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     sized: {
       // (T334.2: and its wider FFN's, which a token's steps read)
       matrices: Object.fromEntries((["wq_wide", "wk_wide", "wv_wide", "wo_wide", "per_layer_projection", "ple_gate", "ple_proj", "w1_double", "w2_double", "w3_double"] satisfies TensorName[])
-        .flatMap((name) => (matrix(name) ? [[name, matrix(name)!] as const] : []))),
+        .flatMap((name) => { const m = matrix(name); return m ? [[name, m] as const] : []; })),
       qNormWide: floats("q_norm_wide"), kNormWide: floats("k_norm_wide"), perLayerNorm: floats("per_layer_norm"), plePost: floats("ple_post"),
     },
     own: {
-      matrices: Object.fromEntries(had.flatMap(({ kind }) => kinds[kind].gpu?.matrices ?? []).flatMap((name) => (matrix(name) ? [[name, matrix(name)!] as const] : []))),
+      matrices: Object.fromEntries(had.flatMap(({ kind }) => kinds[kind].gpu?.matrices ?? []).flatMap((name) => { const m = matrix(name); return m ? [[name, m] as const] : []; })),
       vectors: Object.fromEntries(had.flatMap(({ kind }) => Object.entries(kinds[kind].gpu?.vectors?.(sizes) ?? {}))
         .flatMap(([name, [tensor, size]]) => (floats(tensor) ? [[name, { at: floats(tensor), size }] as const] : []))),
     } };
@@ -343,7 +344,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // T334.1: a Gemma 4's rows of the table of every layer's inputs of a block's tokens, where the GPU's worker reads them
     // (it projects the embedded rows itself, norms them and adds these, as perLayer.ts's inputs())
     layersInputs(tokens: number[]) {
-      perLayered!.rowsOf(tokens, tokens.length, gpuInputs);
+      perLayered?.rowsOf(tokens, tokens.length, gpuInputs);
     },
     // T545: whether a block at pos may go on from the state the layers that keep one have (follow()'s rule: position 0,
     // or the one that comes next), and that state taken from what the GPU's worker left of a block after its keys and
@@ -471,7 +472,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     /** T284: feed precomputed float32 embeddings (N * dim) at positions pos .. pos + N - 1 through the WASM layers. */
     forwardEmbeddings(embeddings: Float32Array | { toJs?(): Float32Array }, pos = 0, needLogits = false) {
       if (direct) throw onGpu.notHere();
-      const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs!();
+      const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs?.() ?? new Float32Array(0);
       const total = flat.length / dim;
       for (let at = 0; at < total; at += BATCH) {
         const take = Math.min(BATCH, total - at);

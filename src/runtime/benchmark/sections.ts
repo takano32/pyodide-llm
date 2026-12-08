@@ -205,7 +205,7 @@ async function cpu(counts = [1, 2, 4]): Promise<CpuFound> {
     unlessUpdated(error);
     kernelsFound = { rows: [], error: failed(error) };
   }
-  const { read, dot, dotRegisters, fma } = (ceilings ?? {}) as Partial<Ceilings>;
+  const { read, dot, dotRegisters, fma }: Partial<Ceilings> = ceilings ?? {};
   return { backend: engine.backend, shared, megabytes: model.size / 1e6, tokenMegabytes: tokenBytes(model, kernels) / 1e6,
            layerWeights: layerWeights(model), rows, ceilings: ceilings ? { read, dot, dotRegisters, fma } : { error: ceilingsFailed }, kernels: kernelsFound };
 }
@@ -284,10 +284,20 @@ async function ceilingsOf(memory: WebAssembly.Memory, base: number, size: number
   const [plain, relaxed] = await Promise.all(([`ceilings_${kind}.wasm`, `ceilings_relaxed_${kind}.wasm`] satisfies Built[]).map((name) =>
     built(name).then((res) => res.arrayBuffer())));
   const module = new WebAssembly.Module(plain);
-  const loops = new WebAssembly.Instance(module, { env: { memory } }).exports as { read: Loop; fma: Loop };
+  const loopFn = (exp: WebAssembly.Exports, name: string): Loop => {
+    const fn = exp[name];
+    if (typeof fn !== "function") throw new Error(`missing ceiling loop ${name}`);
+    return (...args: number[]) => Number(fn(...args));
+  };
+  const plainExp = new WebAssembly.Instance(module, { env: { memory } }).exports;
+  const loops = { read: loopFn(plainExp, "read"), fma: loopFn(plainExp, "fma") };
   let dot: Loop | null = null, dotRegisters: Loop | null = null;
   try {
-    if (relaxed) ({ dot, dotRegisters } = new WebAssembly.Instance(new WebAssembly.Module(relaxed), { env: { memory } }).exports as { dot: Loop; dotRegisters: Loop });
+    if (relaxed) {
+      const relaxedExp = new WebAssembly.Instance(new WebAssembly.Module(relaxed), { env: { memory } }).exports;
+      dot = loopFn(relaxedExp, "dot");
+      dotRegisters = loopFn(relaxedExp, "dotRegisters");
+    }
   } catch {
     // no relaxed SIMD here (Safari): the row says so
   }
@@ -422,8 +432,11 @@ const ROTATED: [width: number, block: number][] = [[5120, 1024], [17408, 1024]];
 type Exports = Record<string, (...numbers: number[]) => number | void>;
 async function kernelRows(memory: WebAssembly.Memory, base: number, size: number, kernels: Compiled): Promise<CpuKernels> {
   const [rows, n] = KERNEL_SHAPE, groups = (rows * n) / GROUP;
-  const plain = new WebAssembly.Instance(kernels.plain, { env: { memory } }).exports as Exports;
-  const relaxed = kernels.relaxed ? new WebAssembly.Instance(kernels.relaxed, { env: { memory } }).exports as Exports : null;
+  const callOf = (exp: WebAssembly.Exports): Exports => Object.fromEntries(
+    Object.entries(exp).flatMap(([k, v]) => (typeof v === "function" ? [[k, (...args: number[]) => v(...args)]] : [])),
+  );
+  const plain = callOf(new WebAssembly.Instance(kernels.plain, { env: { memory } }).exports);
+  const relaxed = kernels.relaxed ? callOf(new WebAssembly.Instance(kernels.relaxed, { env: { memory } }).exports) : null;
   const U = new Uint8Array(memory.buffer), F = new Float32Array(memory.buffer), H = new Uint16Array(memory.buffer);
   const align = (at: number) => Math.ceil(at / 64) * 64;
   let top = align(base);

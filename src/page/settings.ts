@@ -1,6 +1,6 @@
 // src/page/settings.ts (T355): the generation settings and their sheet, the engine's switches and bits in it, and
 // what the page shows of a model as it is chosen.
-import { $, fit, prompt, select } from "./dom.ts";
+import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { addressWith } from "./parameters.ts";
 import { type Model, longest, model } from "./model.ts";
@@ -16,7 +16,7 @@ import { REASONING_EFFORTS, type ReasoningEffort } from "../runtime/jinja.ts";
 const fromLink = linkSettings(parameters);
 const defaultsWithLink = (current: Model): Settings => ({ ...defaults(current), ...fromLink });
 export let settings = defaultsWithLink(model);
-const field = (id: string) => $(id) as HTMLInputElement;
+const field = (id: string) => $el(id, HTMLInputElement);
 export function showSettings() {
   field("steps").max = String(longest);
   for (const { id, key, said, shown } of FIELDS) {
@@ -65,13 +65,14 @@ if (parameters.get("kernel") === "off") {
 const namedModel = () => (model.id !== "local" ? { model: model.id } : {});
 const switches = [...document.querySelectorAll<HTMLInputElement>("#engine input[data-switch]")];
 for (const box of switches) {
-  const name = box.dataset.switch!;
+  const name = box.dataset.switch;
+  if (!name) continue;
   box.checked = !without.has(name);
   box.disabled = name !== "kernels" && without.has("kernels");  // the other three are ways of using the kernels
   box.onchange = () => {
     box.checked ? without.delete(name) : without.add(name);
     // the panel's four first, in their order, then whatever else the URL had (kv16, for measuring)
-    const names = [...switches.map((each) => each.dataset.switch!).filter((each) => without.has(each)),
+    const names = [...switches.map((each) => each.dataset.switch).filter((each): each is string => typeof each === "string" && without.has(each)),
                    ...[...without].filter((each) => !switches.some((box) => box.dataset.switch === each))];
     // (T119: the reload is to run with the switches, not to measure again)
     location.assign(addressWith(location.href, { kernel: null, without: names.length ? names.join(",") : null, bench: null, ...namedModel() }));
@@ -108,7 +109,7 @@ export function reasoningEffort(): ReasoningEffort | undefined {
 }
 const panel = $("settings");
 panel.addEventListener("beforetoggle", (event) => {
-  if ((event as ToggleEvent).newState !== "open") {
+  if ("newState" in event && event.newState !== "open") {
     return;
   }
   // a phone would keep its keyboard up, over the sheet

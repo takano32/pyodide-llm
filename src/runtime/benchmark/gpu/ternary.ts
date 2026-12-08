@@ -20,7 +20,8 @@ import { shared, MODELS, gpu, matrixBytes, ternaryBytes, TERNARY_GROUP, buffer, 
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
 import { LAYER_POS, LAYER_MOST, LAYER_KINDS, layerShape, layerPipes, layerParts, compiled } from "./layerparts.ts";
 import type { Dispatch, Kind, MatVecShader, Owned, Placed, PromptShader, Shape, Submission, Vectors } from "./device.ts";
-import type { Form, MatrixKey, Matrices } from "./layerparts.ts";
+import { MATRIX_KEYS } from "./layerparts-types.ts";
+import type { Form, Matrices } from "./layerparts.ts";
 import type { Alive, TernaryFound, TernaryRow, Verdicts } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
 // a form of a table: what it is called, whether its weights are ternary, the shader (kindOf's) or why it cannot run;
@@ -253,7 +254,7 @@ async function layers(): Promise<TernaryRow[]> {
   const shape = layerShape(MODELS["Llama 3.2 1B"]);
   const form: Form = { ...LAYER_KINDS.find((kind) => kind.name === "DP4A, fused (T175)")!, subgroups: false };
   const label = "Llama 3.2 1B, a layer";
-  const keys = Object.keys(shape.matrices) as MatrixKey[];
+  const keys = MATRIX_KEYS;
   const sized = (ternary: boolean) => keys.reduce((sum, key) => sum + (ternary ? ternaryBytes : matrixBytes)(shape.matrices[key]), 0);
   const rowOf = (ternary: boolean): TernaryRow => ({ what: "layer", form: `DP4A, fused (T175), ${ternary ? "ternary (engine)" : "int8 (engine)"}`, ternary, shape: label,
     tokens: 1, bytes: sized(ternary), weights: keys.reduce((sum, key) => sum + shape.matrices[key][0] * shape.matrices[key][1], 0) });

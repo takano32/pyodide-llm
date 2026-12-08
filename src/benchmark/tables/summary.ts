@@ -8,7 +8,7 @@ import { ternaryForms, TERNARY_OTHERS } from "./ternary.ts";
 import { nanSummary } from "./nan.ts";
 import type { GpuFound } from "./gpusection.ts";
 import type { Baseline, CpuMeasured } from "./cpu.ts";
-import type { DeviceFound, GpuAbout, LayerFound, LayerRow, LineFound, PromptFound, PromptRow, StorageRun, TokenFound } from "../../runtime/contracts/benchmark.ts";
+import type { DeviceFound, GpuAbout, LayerFound, LayerRow, LineFound, PromptFound, PromptRow, StorageRun } from "../../runtime/contracts/benchmark.ts";
 
 // a layer's and a prompt's rows as the GPU's lines read them: the times of a row that ran (one that did not has none,
 // and is left out by them)
@@ -39,7 +39,7 @@ export function cpuSummary(r: CpuMeasured): string[] {
   const parts = [`${number(token.msPerToken)} ms a token with ${threadsOf({ threads: token.threads, isolated })}, ${number(token.GBps)} GB/s` +
     (readAlone ? ` (${number((100 * tokenReads(r, token)) / readAlone, 0)}% of reading alone)` : "")];
   if (prompt) parts.push(`a prompt ${number(promptGMACsOf(r, prompt))} G MAC/s with ${prompt.threads}`);
-  const reads = (c.read ?? []).map((one) => steadyCeiling(one, "GBps")).filter(Boolean) as number[];
+  const reads = (c.read ?? []).map((one) => steadyCeiling(one, "GBps")).filter((v): v is number => typeof v === "number" && v > 0);
   const dotG = steadyCeiling(c.dot, "GMACs"), fmaG = steadyCeiling(c.fma, "GMACs");
   const ceilings = [reads.length && `reading alone ${number(Math.max(...reads))} GB/s`,
     dotG && `relaxed_dot ${number(dotG)} G MAC/s`,
@@ -72,10 +72,12 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
   // a token of each model, widened and its id read back (the table's first row of each): its tok/s and the CPU's
   // estimate beside it
   const cpu = baseline.token;
-  const tokens = found.token.filter((s) => s.result?.kind !== "packed" && !s.result?.sample && (s.result?.tokPerSecond ?? 0) > 0).map((s) => {
-    const t = s.result as Required<TokenFound>, cpuTok = cpu && t.GB > 0 ? cpu.GBps / t.GB : undefined;
+  const tokens = found.token.flatMap((s) => {
+    const t = s.result;
+    if (!t || t.kind === "packed" || t.sample || !t.tokPerSecond || t.tokPerSecond <= 0) return [];
+    const gb = t.GB ?? 0, cpuTok = cpu && gb > 0 ? cpu.GBps / gb : undefined;
     const ratio = none || tokenWrong(t, check) || !cpuTok ? "" : ` (${times(t.tokPerSecond / cpuTok)} the CPU)`;
-    return `${s.name.replace(/^a token of /, "")} ${number(t.tokPerSecond)} tok/s${ratio}`;
+    return [`${s.name.replace(/^a token of /, "")} ${number(t.tokPerSecond)} tok/s${ratio}`];
   });
   const widest = found.bandwidth.at(-1);
   const best = widest && fastestMatVec(widest, check);

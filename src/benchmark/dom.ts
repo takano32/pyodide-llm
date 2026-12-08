@@ -20,9 +20,12 @@ Object.assign(window, { __benchmark: benchmark });
 export const told = (fields: Told) => { Object.assign(benchmark, fields); };
 
 for (const [name, value] of [["model", parameters.get("model")], ["size", parameters.get("size")]] as const) {
-  const select = $(name) as HTMLSelectElement;
+  const select = $(name);
+  if (!(select instanceof HTMLSelectElement)) continue;
   if (value && [...select.options].some((option) => option.value === value)) select.value = value;
   else if (name === "size" && value && Number(value) > 0) { select.add(new Option(`${value} MB`, value)); select.value = value; }
 }
-if (parameters.has("large")) ($("large") as HTMLInputElement).checked = true;
-if (parameters.has("full")) ($("full") as HTMLInputElement).checked = true;
+const largeBox = $("large");
+if (parameters.has("large") && largeBox instanceof HTMLInputElement) largeBox.checked = true;
+const fullBox = $("full");
+if (parameters.has("full") && fullBox instanceof HTMLInputElement) fullBox.checked = true;

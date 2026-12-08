@@ -129,16 +129,16 @@
   - [x] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 完了
     - [x] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 完了
     - [x] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 完了
-- [ ] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 進行中
+- [x] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 完了
   - [x] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 完了
     - [x] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 完了
     - [x] T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 完了
   - [x] T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 完了
     - [x] T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 完了
     - [x] T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 完了
-  - [ ] T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 未着手
-    - [ ] T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 未着手
-    - [ ] T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 未着手
+  - [x] T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 完了
+    - [x] T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 完了
+    - [x] T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 完了
 - [ ] T892 [中][CI][品質] CI の WGSL 実コンパイラ検証（`naga` CLI）導入とネイティブ起動・画像エンコードのブラウザ E2E 追加 — 未着手
   - [ ] T892.1 [中][CI] `tests.yml` の高速契約ジョブで `naga` CLI による全 18 `.wgsl`＋351 生成シェーダの厳密構文・型検証を有効化 — 未着手
     - [ ] T892.1.1 [中][CI] `.github/workflows/tests.yml` で `naga-cli` をキャッシュ導入し `scripts/validate_wgsl.ts` を実コンパイラモードで実行 — 未着手
@@ -349,16 +349,16 @@
 #### T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 状態: **完了（2026-12-08）**
 ##### T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 状態: **完了（2026-12-08）**
 ##### T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 状態: **完了（2026-12-08）**
-### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **進行中**
+### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **完了（2026-12-08：`SURE_MOST` 283→141、`CAST_MOST` 202→118）**
 #### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **完了（2026-12-08）**
 ##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **完了（2026-12-08）**
 ##### T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 状態: **完了（2026-12-08）**
 #### T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 状態: **完了（2026-12-08）**
 ##### T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 状態: **完了（2026-12-08）**
 ##### T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 状態: **完了（2026-12-08）**
-#### T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 状態: **未着手**
-##### T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 状態: **未着手**
-##### T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 状態: **未着手**
+#### T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 状態: **完了（2026-12-08）**
+##### T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 状態: **完了（2026-12-08）**
+##### T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 状態: **完了（2026-12-08：`SURE_MOST=141`・`CAST_MOST=118`）**
 ### T892 [中][CI][品質] CI の WGSL 実コンパイラ検証（`naga` CLI）導入とネイティブ起動・画像エンコードのブラウザ E2E 追加 — 状態: **未着手**
 #### T892.1 [中][CI] `tests.yml` の高速契約ジョブで `naga` CLI による全 18 `.wgsl`＋351 生成シェーダの厳密構文・型検証を有効化 — 状態: **未着手**
 ##### T892.1.1 [中][CI] `.github/workflows/tests.yml` で `naga-cli` をキャッシュ導入し `scripts/validate_wgsl.ts` を実コンパイラモードで実行 — 状態: **未着手**

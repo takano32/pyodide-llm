@@ -13,7 +13,6 @@ import type { Control } from "./control.ts";
 import type { Direct } from "./alone.ts";
 import type { Force, KindNumbers, Matrix, Remembered, ToGpu, Tokens } from "../contracts/gpu/protocol.ts";
 import type { Shape, Placed, Taken } from "./gpufit.ts";
-import type { TensorName } from "../contracts/plan.ts";
 
 import { GPU_QUIET_MS, triedSaid } from "./gpusidehelpers.ts";
 import type { Chosen, CpuSide, GpuWorker, Listed, Side } from "./gpusidehelpers.ts";
@@ -95,7 +94,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // T152: what gpu.ts takes for a generation's steps: the classifier and (where it is another table) the embedding,
   function gpuTokensPlan(): Tokens {
     if (!wcls) throw new Error("missing classifier matrix");
-    return { classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: wcls.layer(0).slice(0, 2) as [number, number] },
+    return { classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: [wcls.layer(0)[0], wcls.layer(0)[1]] },
       embedding: sharedClassifier ? null
         : { rows: vocab, n: dim, packing: gpuPacking(embedding.kind), at: [base + embedding.offset, base + embedding.scales] },
       final: finalW, finalBias: finalB, positions, outliers: channels.length > 0, channels, ids: gpuIds, most: tokensMost, softcap };
@@ -106,14 +105,14 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     // (T547.1: packing, the checkpoint's: int6, T155, as llm.pack6 packs them; ternary, T232, two bits a
     const matrices = Object.fromEntries(Object.entries(gpuMatrices(!tokensWhyNot)).map(([name, m]): [string, Matrix] => {
       // (T334.1: of the layers of its stack, where those are some of the layers whatever their kinds: a Gemma 4's)
-      const of = kindOf(name, shape), count = counts[name as TensorName] ?? (of ? kinds.filter((kind) => kind === of).length : layers);
-      const at = (l: number) => (m.layers ? m.layers[l].layer(0) : m.layer(l)).slice(0, 2) as [number, number];
+      const of = kindOf(name, shape), count = Object.entries(counts).find(([k]) => k === name)?.[1] ?? (of ? kinds.filter((kind) => kind === of).length : layers);
+      const at = (l: number): [number, number] => { const row = m.layers ? m.layers[l].layer(0) : m.layer(l); return [row[0], row[1]]; };
       // (T547.3.1's review: a packing a layer, said here where a short list would be an undefined packing on the GPU)
       if (m.layers && m.layers.length !== count) throw new Error(`The matrix ${name} has ${m.layers.length} layers of their own kinds, and the GPU's plan ${count}.`);
       return [name, { rows: m.rows, n: m.n, ...(m.layers ? { packing: "layers", packings: m.layers.map((layer) => gpuPacking(layer.kind)) } : { packing: gpuPacking(m.kind) }),
         layers: Array.from({ length: count }, (_, l) => at(l)), ...(of ? { of } : {}),
         // (T334.1: and every layer's place in it, where it is of some layers whatever their kinds: a Gemma 4's)
-        ...(stackPlaces[name as TensorName] ? { at: stackPlaces[name as TensorName] } : {}) }];
+        ...(() => { const at = Object.entries(stackPlaces).find(([k]) => k === name)?.[1]; return at ? { at } : {}; })() }];
     }));
     const listen = () => {
       clearTimeout(quietTimer);
@@ -539,7 +538,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     /** T148: what the status line says of the GPU now (it changes with the times of the prompts) */
     // (T368.4: a line or, where the engine has no GPU, undefined: null, nothing to say yet, is only while this function
     // runs, which starts the GPU's worker or refuses it before it returns)
-    get status() { return statusNow() as string | undefined; },
+    get status() { return statusNow() ?? undefined; },
     /** what the GPU chose as it started ({ matrices, attention, key, remembered, seconds, ... }: the page shows it and
      * remembers it): once it did, and while it is on */
     get chosen() { return gpuChosen; },

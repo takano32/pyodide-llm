@@ -33,7 +33,7 @@ import { NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow } from "./f
 import { ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu } from "./forward/ergo.ts";
 import { ExpertLruCache, recommendExpertSlots } from "./forward/expert-cache.ts";
 import type { Blocks, Compiled, Engine, Made } from "./forward/engine.ts";
-import type { Plan, TensorName } from "./contracts/plan.ts";
+import type { Plan } from "./contracts/plan.ts";
 import type { Rows } from "./forward/perlayer.ts";
 // (T368.4) the types of what this window hands out, for the worker, which reads the module's own through
 // `import type * as Forward from "../forward.ts"`
@@ -102,7 +102,8 @@ export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, gpu
         // (T477: the entries `as const`, tuples, which Object.fromEntries types; an array of two it reads as any)
         // (T334.3: and the table of every layer's inputs where it stays in the file, whose rows direct.rows reads by their
         // offsets there, as apart.rows does below)
-        const kept = (name: string) => GPU_ALONE.includes(name as TensorName) || (Boolean(direct.rows) && name === "per_layer_table");
+        const GPU_ALONE_SET = new Set<string>(GPU_ALONE);
+        const kept = (name: string) => GPU_ALONE_SET.has(name) || (Boolean(direct.rows) && name === "per_layer_table");
         plan.tensors = Object.fromEntries(Object.entries(plan.tensors).map(([name, t]) => [name, kept(name) ? t
           : { ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}) }] as const)) as Plan["tensors"];
       }

@@ -10,19 +10,19 @@ export const since = (started: number) => (performance.now() - started) / 1000;
 // of this site runs while Pyodide loads and usually ends first, so its seconds are counted until the last byte
 // arrives (not until the bytes reach Python, which has to wait for Pyodide). The page says that the two overlap
 // instead of adding them up, but only for the model that was loaded while Pyodide was still coming.
-const seconds = {} as LoadSeconds;
+const seconds: Partial<LoadSeconds> = {};
 /** A part of the load (pyodide, download, convert, construct) took so many seconds */
 export function took(part: keyof LoadSeconds, spent: number) {
   seconds[part] = spent;
 }
 /** A load begins: the parts of the one before are not its own (Pyodide's, once a session, stays) */
 export function loadStarted() {
-  delete (seconds as Partial<LoadSeconds>).download;
-  delete (seconds as Partial<LoadSeconds>).construct;
+  delete seconds.download;
+  delete seconds.construct;
   delete seconds.convert;
 }
 /** The seconds of the load's parts as they stand, for the ready a load reports */
-export const secondsSoFar = () => ({ ...seconds });
+export const secondsSoFar = (): LoadSeconds => ({ pyodide: 0, download: 0, construct: 0, ...seconds });
 
 // Hand the event loop a turn, so that a message sent meanwhile is delivered. setTimeout would cost 4ms per
 // call (the browsers clamp it), a MessageChannel comes back in the same millisecond.

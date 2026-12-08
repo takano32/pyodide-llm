@@ -5,15 +5,15 @@
 // T670: and, folded below them, a context and a glossary (translating.ts's glossaryOf() reads it). The glossary is kept
 // as it was typed (under "glossary"), the context is not (it is about the text of now, as tanakh's); neither is in the
 // address (long texts). What they say is asked with the next translation: one going on is not translated again.
-import { $ } from "./dom.ts";
+import { $, $el } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { keep, recall } from "./remembered.ts";
 import { FORMS, TARGETS, extrasAsked, formable, glossaryOf, glossaryWarning, moreSaid, translateAsked, unreadSaid } from "./translating.ts";
 import type { Model } from "./model.ts";
 import type { Translate } from "../runtime/contracts/messages.ts";
 
-const fields = $("translate"), target = $("target") as HTMLSelectElement, form = $("form") as HTMLSelectElement;
-const more = $("translate-more"), context = $("context") as HTMLTextAreaElement, glossary = $("glossary") as HTMLTextAreaElement;
+const fields = $("translate"), target = $el("target", HTMLSelectElement), form = $el("form", HTMLSelectElement);
+const more = $("translate-more"), context = $el("context", HTMLTextAreaElement), glossary = $el("glossary", HTMLTextAreaElement);
 const unread = $("glossary-unread");
 for (const { code, said } of TARGETS) target.add(new Option(said, code));
 for (const { code, said } of FORMS) form.add(new Option(said, code));

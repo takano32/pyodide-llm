@@ -125,7 +125,7 @@ export function gpuFit({ shape, weights, device, direct }:
   const wideHead = Math.max(headSize, ...layerShapes.map(({ head }) => head));
   // T545: how many layers a matrix or a vector of that name is of (every layer, or those of its kind: kindOf()); T334.1:
   // a matrix's stack says it (a Gemma 4's narrow and wide ones are each of some of its layers)
-  const countOf = (name: string) => counts[name as TensorName] ?? (kindOf(name, shape) ? kinds.filter((kind) => kind === kindOf(name, shape)).length : layers);
+  const countOf = (name: string) => Object.entries(counts).find(([k]) => k === name)?.[1] ?? (kindOf(name, shape) ? kinds.filter((kind) => kind === kindOf(name, shape)).length : layers);
   const { gpuRoom, sharedMemory, oneThread } = device;
   // why this model's prompt stays on the CPU, or null: the first stage (T135) takes Llama's layers of int8 weights
   // (T153: with Qwen2's biases, Qwen3's norms of the heads and heads of another size than dim / heads as well; T154:
@@ -136,7 +136,7 @@ export function gpuFit({ shape, weights, device, direct }:
   // the GPU only where the steps do (E2B's are some 1.1 GB, which a device of 8 GB's room for the prompts' layers
   // had not, models.yml's run 44647159901)
   function gpuMatrices(steps = false) {
-    const block = lastKept(shape) + 1, blockless = (name: string) => stackPlaces[name as TensorName]?.slice(0, block).every((place) => place < 0) ?? false;
+    const block = lastKept(shape) + 1, blockless = (name: string) => Object.entries(stackPlaces).find(([k]) => k === name)?.[1]?.slice(0, block).every((place) => place < 0) ?? false;
     // (T568.4: and the kinds' own, after every model's)
     // (T334.1: and a Gemma 4's own)
     return Object.fromEntries(Object.entries({ wq, wk, wv, wo, w1, w2, w3, ...own.matrices, ...sized.matrices }).filter(([name, m]) => m && (steps || !blockless(name)))) as Record<string, Held>;
@@ -233,9 +233,10 @@ export function gpuFit({ shape, weights, device, direct }:
     // (T334.2's review: and the matrices of the steps' alone as they are packed, as gpuUnfit() asks of the prompts': a
     // Gemma 4's wider FFN, which no layer of a block has)
     if (!Object.values(gpuMatrices(true)).every(onGpuAs)) return REASONS.floats;
-    const held = wcls && onGpuAs(wcls) ? packingOf(wcls.kind)!.gpu!.as : null;
-    const embedded = packingOf(embedding.kind)?.gpu && embedding.group === packingOf(embedding.kind)!.group ? packingOf(embedding.kind)!.gpu!.as : null;
-    const blocks = Boolean(held && embedded) && (!PACKED[held!].scale || !PACKED[embedded!].scale);
+    const held = wcls && onGpuAs(wcls) ? packingOf(wcls.kind)?.gpu?.as ?? null : null;
+    const embPacking = packingOf(embedding.kind);
+    const embedded = embPacking?.gpu && embedding.group === embPacking.group ? embPacking.gpu.as : null;
+    const blocks = Boolean(held && embedded && (!PACKED[held].scale || !PACKED[embedded].scale));
     if (!wcls || !held || !embedded || (blocks ? channels.length > 0 : !PACKED[held].scale || embedded !== held)) {
       const isFloat = (kind: string) => kind === "f32" || kind === "f16" || kind === "float32" || kind === "float16";
       const floats = !wcls || isFloat(wcls.kind) || isFloat(embedding.kind);

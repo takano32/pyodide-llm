@@ -75,7 +75,7 @@ export const gpuWeightBytes = (stored: string | undefined) => {
 // with the number of its layers: none of a kind that it may not (an LFM2's convolution layers: gpuOnlyUnfit() keeps
 // such a model off it, and gpuBytes() counts no matrix of theirs, as before)
 const aloneKinds = (sizes: Sizes) => kindsHad(sizes, LAYER_KINDS).flatMap(({ kind, count }) => {
-  const alone = LAYER_KINDS[kind as LayerKind].gpu?.alone;
+  const alone = kindEntry(kind)?.gpu?.alone;
   return alone ? [{ alone, count }] : [];
 });
 /** the weights of the layers' matrices, all of them: those of each kind's layers (kinds.ts's gpu.alone: an attending
@@ -95,7 +95,7 @@ const layersOf = (header: Header, form: LayersForm) => {
   const add = (name: string, weights: number) => (roles[name] ??= []).push(weights);
   // (a kind the GPU alone may not hold has no matrices here, as before: aloneKinds())
   sizes.kinds.forEach((kind, l) => {
-    for (const [name, weights] of Object.entries(LAYER_KINDS[kind as LayerKind].gpu?.alone?.matrices(sizes, form, l) ?? {})) add(name, weights!);
+    for (const [name, weights] of Object.entries(kindEntry(kind)?.gpu?.alone?.matrices(sizes, form, l) ?? {})) add(name, weights!);
   });
   const gated = architectureOf(form.arch ?? "llama").gatedFfn;
   for (let l = 0; l < layers; l++) {
@@ -109,7 +109,7 @@ const layersOf = (header: Header, form: LayersForm) => {
     add("ple_proj", dim * perLayer);
   }
   const keptWidths = kindsHad(sizes, LAYER_KINDS).flatMap(({ kind }) =>
-    LAYER_KINDS[kind as LayerKind].cached?.(sizes, form, sizes.kinds.flatMap((had, l) => (had === kind ? [l] : []))).widths ?? []);
+    kindEntry(kind)?.cached?.(sizes, form, sizes.kinds.flatMap((had, l) => (had === kind ? [l] : []))).widths ?? []);
   const held = kinds.reduce((sum, { alone, count }) => sum + count * (alone.held?.(sizes) ?? 0), 0);
   return { weights: Object.values(roles).flat().reduce((sum, weights) => sum + weights, 0), keptWidths, held, roles };
 };
@@ -126,7 +126,7 @@ export function gpuBytes(header: Header, { dtype = "int8", ...form }: GpuForm & 
   // (each layer's as the form's kind of the row, or of that layer where it gives a list, else as the file's dtype)
   const ofKind = (name: string, weights: number[]) => {
     const kind = kinds[name];
-    return weights.reduce((sum, one, i) => sum + one * gpuWeightBytes(Array.isArray(kind) ? (kind as string[])[i] : typeof kind === "string" ? kind : dtype), 0);
+    return weights.reduce((sum, one, i) => sum + one * gpuWeightBytes(Array.isArray(kind) ? String(kind[i]) : typeof kind === "string" ? kind : dtype), 0);
   };
   const matrices = Object.entries(roles).reduce((sum, [name, weights]) => sum + ofKind(name, weights), 0);
   const layerBytes = matrices + layers * 2 * dim * 4 + 2 * keptWidths.reduce((sum, width) => sum + width, 0) * seqLen * 2 + held;
@@ -147,19 +147,22 @@ export const LAYER_MATRICES: TensorName[] = ["wq", "wk", "wv", "wo", "w1", "w2",
   "wq_wide", "wk_wide", "wv_wide", "wo_wide", "per_layer_projection", "ple_gate", "ple_proj", "w1_double", "w2_double", "w3_double"];
 // T210: and its tables, the embedding and a classifier of its own (wcls is the embedding's tensor where it is shared):
 // the GPU embeds a prompt's rows too (shaders.ts's EMBED_ROWS), and nothing of them is here
+const kindEntry = (k: string) => Object.entries(LAYER_KINDS).find(([name]) => name === k)?.[1];
 const GPU_ALONE: TensorName[] = [...LAYER_MATRICES, "token_embedding_table", "wcls"];
 /** T156: the stretches of the checkpoint the GPU alone holds, the layers' matrices and (T210) the tables ([start, end)
  * of each, in file order: every one is its values and then its scales, llm's Tensor), from the tensors
  * llm.external_tensors() places */
 // (T547.3.7: a stack whose layers are each of a kind of their own from its first layer's values to its last's end)
 export function gpuHoles(tensors: Tensors) {
-  const holes = new Map(GPU_ALONE.filter((name) => tensors[name]).map((name): [number, Hole] => {
-    const t = tensors[name]!, values = t.shape.reduce((a, b) => a * b, 1);
+  const holes = new Map(GPU_ALONE.flatMap((name): Array<[number, Hole]> => {
+    const t = tensors[name];
+    if (!t) return [];
+    const values = t.shape.reduce((a, b) => a * b, 1);
     if (t.layers) {
       const last = t.layers[t.layers.length - 1];
-      return [t.offset, [t.offset, last.scales + (values / t.layers.length / last.group) * packingOf(last.kind)!.scale]];
+      return [[t.offset, [t.offset, last.scales + (values / t.layers.length / last.group) * (packingOf(last.kind)?.scale ?? 0)]]];
     }
-    return [t.offset, [t.offset, t.scales + (values / t.group) * packingOf(t.kind)!.scale]];
+    return [[t.offset, [t.offset, t.scales + (values / t.group) * (packingOf(t.kind)?.scale ?? 0)]]];
   }));
   return [...holes.values()].sort((a, b) => a[0] - b[0]);
 }
@@ -271,7 +274,8 @@ export const OUTSIDE_VOCABULARY = "The model computed logits on the GPU that are
 // SwiGLU's)
 export const GATED = ["silu", "gelu", "gelu_erf"] as const satisfies readonly Activation[];
 export type Gated = (typeof GATED)[number];
-export const isGated = (activation: Activation): activation is Gated => (GATED as readonly Activation[]).includes(activation);
+const GATED_SET = new Set<string>(GATED);
+export const isGated = (activation: Activation): activation is Gated => GATED_SET.has(activation);
 /** T382: why a model of these facts cannot go on the GPU alone, or null: the first fact that keeps it off, each by its
  * own reason (stateful: it has a layer that keeps a state the GPU alone does not hold, T271.4: an LFM2's convolution
  * layers; the rest are its architecture's line). Apart from gpuOnlyUnfit() so that a set of facts no architecture of
@@ -297,7 +301,8 @@ export const rotatedBlockUnfit = (block: number) => Boolean(block) && ((block & 
 /** T547.3.7: the kinds a form's rows have of their own (Saluki's types of llama.cpp's blocks, by row and by layer), and
  * whether the model is one of llama.cpp's blocks (its GPU's shaders and key are a model of blocks': the GPU's worker's
  * ownOf() says so of its plan, the worker of its form) */
-export const kindsOfForm = (form: { kinds?: Record<string, unknown> | null }) => Object.values(form.kinds ?? {}).flat() as string[];
+export const kindsOfForm = (form: { kinds?: Record<string, unknown> | null }) =>
+  Object.values(form.kinds ?? {}).flat().filter((k): k is string => typeof k === "string");
 export const blocksForm = (form: { kinds?: Record<string, unknown> | null }) => kindsOfForm(form).some((kind) => packingOf(kind)?.tabled !== undefined);
 export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   form: GpuForm & { rotated?: Rotated | null; kinds?: Record<string, unknown> | null; stop_tokens?: readonly number[] } = {},
@@ -311,7 +316,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   const sizes = sizesOfForm(header, form, LAYER_KINDS), { q: qDim, kv: kvDim } = sizes.widths;
   // (T382: the architecture's line as it is, so that no fact of it is handed on by hand, and the one the sizes say.
   // T641.3: a layer of a kind the GPU alone may not hold, kinds.ts's gpu.alone)
-  const facts = aloneFactsUnfit({ ...architectureOf(form.arch ?? "llama"), stateful: sizes.kinds.some((kind) => !LAYER_KINDS[kind as LayerKind].gpu?.alone) });
+  const facts = aloneFactsUnfit({ ...architectureOf(form.arch ?? "llama"), stateful: sizes.kinds.some((kind) => !kindEntry(kind)?.gpu?.alone) });
   if (facts) return facts;
   // T334.3's review: nor attention whose scores are capped (a Gemma 2's: its GELU gate and windows pass the facts above
   // since T334.3), which no shader has: refused here, before its bytes go to the GPU's worker, and not by the engine
@@ -330,7 +335,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   // them (tokensLayout()), so the starts below are not asked of it
   const own = kindsOfForm(form);
   if (own.some((kind) => !packingOf(kind)?.gpu)) return REASONS.aloneDtype("rows of kinds of their own: such");
-  if (own.length && !adapter.packed) return REASONS.packed(String(own.find((kind) => packingOf(kind)!.gpu!.dot) ?? dtype));
+  if (own.length && !adapter.packed) return REASONS.packed(String(own.find((kind) => packingOf(kind)?.gpu?.dot) ?? dtype));
   // (the packing's line of jobs.ts's PACKED: whether a model of it may be on the GPU alone, and what its shaders need)
   const packing = packingOf(dtype), held = packing?.gpu;
   if (!packing || !held?.alone) return REASONS.aloneDtype(dtype);
@@ -348,7 +353,7 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   // T641.3: every matrix of the kinds' own, kinds.ts's gpu.alone: an attending layer's are within the joined ones above)
   // (T547.3.7's review: of rows of kinds of their own, by the widest of them: Saluki's are no wider than Q4_K's, 0.56 of a
   // byte a weight, and int8's count would keep it off a device that binds 128 MiB)
-  const widest = own.length ? Math.max(...own.map((kind) => packingOf(kind)!.rowBytes(BLOCK) / BLOCK)) : 0;
+  const widest = own.length ? Math.max(...own.map((kind) => (packingOf(kind)?.rowBytes(BLOCK) ?? 0) / BLOCK)) : 0;
   const rowBytes = (weights: number) => (own.length ? Math.ceil(weights * widest) : heldOnGpu.rowBytes(weights));
   const kinds = aloneKinds(sizes);
   // (T334.4: each layer's of its own sizes)

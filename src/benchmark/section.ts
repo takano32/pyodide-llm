@@ -181,4 +181,4 @@ export function stalled(): { promise: Promise<Result>; stop: () => void } {
   });
   return { promise, stop: () => clearInterval(timer) };
 }
-export const model = () => MODELS.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === ($("model") as HTMLSelectElement).value)!;
+export const model = () => MODELS.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === (() => { const el = $("model"); return el instanceof HTMLSelectElement ? el.value : ""; })())!;

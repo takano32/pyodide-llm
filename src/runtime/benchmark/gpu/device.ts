@@ -28,7 +28,6 @@ type Shared = { WGSL: typeof Shaders; GROUP: number; TILE: number; device: GPUDe
   layerVerdicts: Record<string, Verdict> | undefined; layerTimes: LayerRow[] | undefined };
 type Unset = { [Field in keyof Shared]: Shared[Field] extends boolean ? boolean : undefined };
 // (an adapter of before GPUAdapterInfo said whether it is a fallback said so itself)
-type Older = GPUAdapter & { isFallbackAdapter?: boolean };
 // a model's shape (gpu/models.ts's); a matrix's [rows, n]; its weights where a check gives them
 export type { ModelShape };
 export type Shape = [rows: number, n: number];
@@ -97,14 +96,14 @@ const matrixBytes = ([rows, n]: Shape) => rows * n + (rows * n / shared.GROUP) *
 
 // the adapter, asked for once (null: navigator.gpu gave none, which is no GPU here and no failure: T301)
 async function adapterHere(): Promise<GPUAdapter | null> {
-  shared.adapter ??= await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }) as GPUAdapter;
+  if (!shared.adapter) { const got = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); if (got) shared.adapter = got; }
   return shared.adapter ?? null;
 }
 async function gpu(): Promise<GPUDevice> {
   if (shared.device) return shared.device;
   if (!self.navigator?.gpu) throw new Error("no navigator.gpu in a worker here");
   if (!(await adapterHere())) throw new Error("navigator.gpu gave no adapter");
-  shared.fallback = Boolean(shared.adapter.info?.isFallbackAdapter ?? (shared.adapter as Older).isFallbackAdapter);
+  shared.fallback = Boolean(shared.adapter.info?.isFallbackAdapter ?? ("isFallbackAdapter" in shared.adapter ? shared.adapter.isFallbackAdapter : undefined));
   // as much of a buffer and of a binding as the adapter allows: the weights are the point. T146's tiled shaders use
   // shader-f16 and subgroups where the adapter has them (asked for only then: a device refuses a feature it lacks)
   shared.device = await shared.adapter.requestDevice({
@@ -128,7 +127,7 @@ async function info(): Promise<GpuInfo> {
   const about = shared.adapter.info ?? {};
   Object.assign(found, {
     adapter: [about.vendor, about.architecture, about.device, about.description].filter(Boolean).join(" · ") || "(not told)",
-    fallback: shared.adapter.info?.isFallbackAdapter ?? (shared.adapter as Older).isFallbackAdapter ?? null,
+    fallback: shared.adapter.info?.isFallbackAdapter ?? ("isFallbackAdapter" in shared.adapter ? shared.adapter.isFallbackAdapter : undefined) ?? null,
     maxStorageBufferBindingSize: shared.adapter.limits.maxStorageBufferBindingSize,
     maxBufferSize: shared.adapter.limits.maxBufferSize,
     maxComputeWorkgroupsPerDimension: shared.adapter.limits.maxComputeWorkgroupsPerDimension,

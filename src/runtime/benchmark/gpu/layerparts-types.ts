@@ -5,6 +5,7 @@ import type { Dispatch, Shape, Weights } from "./device.ts";
 import type { FlashVecShape } from "../../shaders/attention.ts";
 
 export type MatrixKey = "qkv" | "o" | "gateUp" | "down";
+export const matrixEntries = (matrices: Record<MatrixKey, Shape>): [MatrixKey, Shape][] => MATRIX_KEYS.map((key) => [key, matrices[key]]);
 export type LayerShape = { dim: number; hidden: number; heads: number; kvHeads: number; headSize: number; kvDim: number; matrices: Record<MatrixKey, Shape> };
 // a kind of layer (LAYER_KINDS), and a form of it that is run: with subgroups or not, its attention (the prompt's
 // tiles unless "vec"), and why it cannot run here (none)

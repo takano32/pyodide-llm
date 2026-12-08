@@ -1,6 +1,6 @@
 // src/page/image.ts (T284, T887.3.1): optional image/video attachment bar above the composer for multimodal models
 // (entries whose hf.mmproj names a vision tower GGUF, e.g. Ternary Bonsai 2 27B). Hidden for text-only models.
-import { $ } from "./dom.ts";
+import { $, $el } from "./dom.ts";
 import type { Model } from "./model.ts";
 import type { ImageInput, VideoInput } from "../runtime/contracts/messages.ts";
 
@@ -8,9 +8,9 @@ const MAX_IMAGE_SIDE = 768;
 export const DEFAULT_MAX_VIDEO_FRAMES = 8;
 
 const bar = $("vision");
-const input = $("image-file") as HTMLInputElement;
+const input = $el("image-file", HTMLInputElement);
 const label = $("image-name");
-const clear = $("image-clear") as HTMLButtonElement;
+const clear = $el("image-clear", HTMLButtonElement);
 let pending: File | null = null;
 
 function renderAttachment() {

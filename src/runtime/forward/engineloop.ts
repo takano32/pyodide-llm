@@ -81,12 +81,13 @@ export function createEngineLoop(p: EngineLoopInput) {
   const jobOf = (m: Held, out: number, outStride: number, input: number, l: number, count: number) => {
     const [w, s, c, last = 0] = m.layer(l);
     if (unrounding && m.unrounded !== undefined) return [m.unrounded, out, input, 0, w, s, 0, m.n, 0, m.rows, count, outStride, S, 0];
-    return m.ready ? [m.job!, out, xq, xs, w, s, c, m.n, last, m.rows, count, outStride, S, S] : [m.job!, out, input, 0, w, 0, 0, m.n, 0, m.rows, count, outStride, S, 0];
+    if (m.job === undefined) throw new Error("missing kernel job");
+    return m.ready ? [m.job, out, xq, xs, w, s, c, m.n, last, m.rows, count, outStride, S, S] : [m.job, out, input, 0, w, 0, 0, m.n, 0, m.rows, count, outStride, S, 0];
   };
   const readyOf = (m: Held) => (unrounding && m.unrounded !== undefined ? null : m.ready ?? null);
 
   function matmulsByKind(input: number, count: number, list: Product[]) {
-    const helds = list.map(([m, out, outStride, l]): [Held, number, number, number] => (m!.layers ? [m!.layers[l], out, outStride, 0] : [m!, out, outStride, l]));
+    const helds = list.map(([m, out, outStride, l]): [Held, number, number, number] => { if (!m) throw new Error("missing matrix"); return m.layers ? [m.layers[l], out, outStride, 0] : [m, out, outStride, l]; });
     const { n } = helds[0][0];
     if (rotated) {
       if (signs) for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs[n], n, rotated);
@@ -101,13 +102,15 @@ export function createEngineLoop(p: EngineLoopInput) {
   }
 
   function matmulsAlike(input: number, count: number, list: Product[]) {
-    const { n } = list[0][0]!, ready = readyOf(list[0][0]!);
+    const first = list[0][0];
+    if (!first) throw new Error("missing first matrix");
+    const { n } = first, ready = readyOf(first);
     if (rotated) {
       if (signs) for (let t = 0; t < count; t++) k.rotate(xr + t * S, input + t * S, signs[n], n, rotated);
       input = xr;
     }
     if (ready) for (let t = 0; t < count; t++) ready(xq + t * S, xs + t * S, input + t * S, n);
-    phase(list.map(([m, out, outStride, l]) => jobOf(m!, out, outStride, input, l, count)));
+    phase(list.map(([m, out, outStride, l]) => { if (!m) throw new Error("missing matrix"); return jobOf(m, out, outStride, input, l, count); }));
   }
 
   function embed(tokens: number[], pos0: number, rows = x, stride = S) {

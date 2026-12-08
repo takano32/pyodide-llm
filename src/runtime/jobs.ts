@@ -156,9 +156,9 @@ export function addressed(exports: WebAssembly.Exports, wide: boolean, relaxed =
   if (!wide) return exports as Kernels;
   const out = { ...exports } as Record<string, Kernel>;
   for (const [name, plainAt] of Object.entries(ADDRESSES)) {
-    const kernel = exports[name] as Kernel | undefined;
-    if (kernel) {
-      const relaxedAt = RELAXED_ADDRESSES[name as keyof typeof ADDRESSES];
+    const kernel = exports[name];
+    if (typeof kernel === "function") {
+      const relaxedAt = Object.entries(RELAXED_ADDRESSES).find(([k]) => k === name)?.[1];
       const at = relaxedAt && (relaxed || kernel.length === 9) ? relaxedAt : plainAt;
       out[name] = (...args) => {
         for (const i of at) args[i] = BigInt(args[i]);
@@ -480,7 +480,7 @@ export const PACKED = packings({
 });
 export type Packed = keyof typeof PACKED;
 /** the packing of a tensor stored as stored, or null: float32 and float16 are not packed */
-export const packingOf = (stored: string | undefined): Packing<Packed> | null => (stored !== undefined && Object.hasOwn(PACKED, stored) ? PACKED[stored as Packed] : null);
+export const packingOf = (stored: string | undefined): Packing<Packed> | null => (stored !== undefined ? Object.entries(PACKED).find(([k]) => k === stored)?.[1] ?? null : null);
 /** (T375.5) the bytes a weight takes in a checkpoint so packed: a group's values and its scale, over the
  * group's weights (int8 1.125, int6 0.875, ternary 0.265625; T363.5: a block's bytes over its 256) */
 export const weightBytes = ({ rowBytes, scale, group }: Packing) => (rowBytes(group) + scale) / group;
@@ -504,7 +504,8 @@ export function runner(k: Kernels, r: Kernels | null, thread = 0) {
     if (count === 1) return one(out, a, b, a4, a5, a6, a7, a8, rows, r0, r1, os);
     const tile = tiles[kind];
     if (tile) return tile(out, a, b, a4, a5, a6, a7, r0, r1, count, os, as, a8);
-    const step = Math.max(1, Math.floor(CHUNK_BYTES / bytes[kind]!(a7, a6)));
+    const byteFn = bytes[kind];
+    const step = Math.max(1, Math.floor(CHUNK_BYTES / (byteFn ? byteFn(a7, a6) : 1)));
     for (let r = r0; r < r1; r += step) {
       const end = Math.min(r + step, r1);
       for (let t = 0; t < count; t++) one(out + t * os, a + t * as, b + t * bs, a4, a5, a6, a7, a8, rows, r, end, 0);
@@ -516,7 +517,7 @@ export function runner(k: Kernels, r: Kernels | null, thread = 0) {
  * speed of the count (T93). Tiny calls on the scratch, many times; what they compute is thrown away. */
 export function warmUp(k: Kernels, r: Kernels | null) {
   const at = { xq: SCRATCH, xs: SCRATCH + 64, w: SCRATCH + 128, s: SCRATCH + 192, c: SCRATCH + 256, out: SCRATCH + 320 };
-  const warms = (Object.values(WORK) as Work[]).flatMap(({ from, warm }) => {
+  const warms = Object.values(WORK).flatMap(({ from, warm }) => {
     const kernels = from === "plain" ? k : r;
     return kernels ? [() => warm(kernels, at)] : [];
   });

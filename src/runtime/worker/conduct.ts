@@ -18,7 +18,7 @@ import { weightsRoom } from "./alone.ts";
 import { failureOf } from "../failure.ts";
 import type { Hf } from "../contracts/messages.ts";
 import type { Answerer, Feed, Progress, Request, Where } from "../contracts/conduct.ts";
-import type { Conduct, Conversion, Proxy } from "../contracts/python.ts";
+import type { Conduct, Conversion } from "../contracts/python.ts";
 
 // The conduct of the conversion of a model as it is listed: the generator, not yet asked anything.
 // hf: the item's (weights, config, tokenizer, vocabulary: names, wherever the files are); make: what the converter
@@ -77,7 +77,7 @@ export async function answered(steps: Conduct, { answers, missing }: Answerer, s
       answer = await (answers as Record<string, (...asked: unknown[]) => unknown>)[kind](...asked);
     } finally {
       for (const brought of asked) {
-        if (typeof (brought as Partial<Proxy> | undefined)?.destroy === "function") (brought as Proxy).destroy();
+        if (brought && typeof brought === "object" && "destroy" in brought && typeof brought.destroy === "function") brought.destroy();
       }
     }
     // (a load cancelled while its answer came converts nothing more)

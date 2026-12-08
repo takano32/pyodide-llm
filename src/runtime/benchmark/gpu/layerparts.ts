@@ -8,6 +8,7 @@ import type { FlashShape } from "../../shaders/attention.ts";
 // T368.7: the types of a layer's things, for the steps that build on them.
 // a layer's four matrices by their keys, and its shape
 import { MATRIX_KEYS, MATRIX_NAMES, layerAngles, ropeTable, layerState } from "./layerparts-types.ts";
+import { matrixEntries } from "./layerparts-types.ts";
 import type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Held, Range } from "./layerparts-types.ts";
 export type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Range };
 // steps a range of rows of them each. Timed as the matrix × vector is (T149), n layers a submission, each on the next
@@ -209,7 +210,7 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   };
   const copiesOf: Record<MatrixKey, Held>[] = [];
   for (let c = 0; c < copies; c++) {
-    copiesOf.push(Object.fromEntries((Object.entries(shape.matrices) as [MatrixKey, Shape][]).map(([key, size]) => [key, matrixOf(key, size, data?.[key])] as const)) as Record<MatrixKey, Held>);
+    copiesOf.push(Object.fromEntries(matrixEntries(shape.matrices).map(([key, size]) => [key, matrixOf(key, size, data?.[key])] as const)) as Record<MatrixKey, Held>);
   }
   const cacheBytes = (pos + 1) * kvDim * 2;
   const v = { h: make(dim * 4), xb: make(dim * 4), q: make(dim * 4), k: make(kvDim * 4), v: make(kvDim * 4), att: make(dim * 4),
@@ -245,7 +246,14 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   // T224: flash_attn_vec's Params a count of parts, made as the forms ask for them
   const vecParams = new Map<number, GPUBuffer>();
   const u = { step, positions: pos + 1, attentionNorm: normParams(0), ffnNorm: normParams(dim), rope: uniform(new Uint32Array([heads, kvHeads, headSize, headSize])),
-    vecParams: (nwg: number) => vecParams.get(nwg) ?? vecParams.set(nwg, uniform(shared.WGSL.flashVecParams({ headSize }, heads, kvHeads, nwg))).get(nwg)!,
+    vecParams: (nwg: number) => {
+      let buf = vecParams.get(nwg);
+      if (!buf) {
+        buf = uniform(shared.WGSL.flashVecParams({ headSize }, heads, kvHeads, nwg));
+        vecParams.set(nwg, buf);
+      }
+      return buf;
+    },
     flash: uniform(shared.WGSL.flashParams(heads, kvHeads, headSize)), swiglu: uniform(new Uint32Array([hidden, 0, 0, 0])),
     qkv: fusedParams(dim + 2 * kvDim, dim), o: fusedParams(dim, dim), gateUp: fusedParams(hidden, dim, hidden, dim), down: fusedParams(dim, hidden),
     // QUANTIZE's (n, xStride) of dim and of hidden
@@ -255,11 +263,15 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   const shapes = new Map<string, GPUBuffer>();
   const shapeOf = (rows: number, n: number) => {
     const key = `${rows},${n}`;
-    if (!shapes.has(key)) shapes.set(key, uniform(new Uint32Array([rows, n / 4, n / shared.GROUP, 0, 0, 0, 0, 0, 0, 0, 0, 0])));
-    return shapes.get(key)!;
+    let buf = shapes.get(key);
+    if (!buf) {
+      buf = uniform(new Uint32Array([rows, n / 4, n / shared.GROUP, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      shapes.set(key, buf);
+    }
+    return buf;
   };
   const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-    entries: entries.map(([binding, resource]) => ({ binding, resource: "offset" in resource ? resource : { buffer: resource as GPUBuffer } })) });
+    entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
   // over (T202's review): a fused form's matrices bound elsewhere, { key: a range of ranges(key) }
   const dispatches = (form: Form, pipes: Pipes, copy: number, over: Partial<Matrices> = {}): (Dispatch | Step)[] => {
     const m = copiesOf[copy];
@@ -298,8 +310,8 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
       [...Array(Math.floor((matrix.rows * matrix.n) / bytes))].map((_, k) => k * bytes).filter((at) => at % 2048 === 0)
         .map((at) => ({ w: { buffer: matrix.w, offset: at, size: bytes }, s: { buffer: matrix.s, offset: at / 8, size: bytes / 8 }, rows, n })));
   };
-  const largest = (Object.entries(shape.matrices) as [MatrixKey, Shape][]).sort(([, a], [, b]) => b[0] * b[1] - a[0] * a[1])[0];
-  while ((Object.entries(shape.matrices) as [MatrixKey, Shape][]).some(([key, size]) => ranges(key).length * matrixBytes(size) < reach)) spares.push(matrixOf(...largest));
+  const largest = matrixEntries(shape.matrices).sort(([, a], [, b]) => b[0] * b[1] - a[0] * a[1])[0];
+  while (matrixEntries(shape.matrices).some(([key, size]) => ranges(key).length * matrixBytes(size) < reach)) spares.push(matrixOf(...largest));
   // T208: the attention's caches for the step timed alone, each a copy of the cache the layer starts from, in one
   // buffer (a cache's keys, then its values, each on a binding's alignment), as many as make reach bytes: T202 read the
   // one cache of 256 KB again and again, from the GPU's caches, where a token's 16 layers each read their own after

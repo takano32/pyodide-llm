@@ -207,7 +207,7 @@ export function footprint(header: Header, size: number, options: Footprint = {},
   // scratch a thread spreads a row into (as wide as the widest input: an upper bound, taken where the engine's relaxed
   // SIMD multiplies signed bytes)
   if (own.some(({ tabled }) => tabled !== undefined) && onInt8) {
-    bytes += align(BLOCK_TABLES) + (relaxed ? 64 + SPREAD_THREADS * spreadBytes(inFrame.find(([name]) => name === "xq")![1]) : 0);
+    bytes += align(BLOCK_TABLES) + (relaxed ? 64 + SPREAD_THREADS * spreadBytes((inFrame.find(([name]) => name === "xq")?.[1] ?? 0)) : 0);
   }
   // T237: the signs of a rotated basis, a float32 for every value of every width
   if (rotated) bytes += sizes.widths.rotated.reduce((sum, width) => sum + align(width * 4), 0);

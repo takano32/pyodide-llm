@@ -1,6 +1,6 @@
 // src/page/composer.ts (T355): the text field and the round button: what is sent to the worker, and the stop.
 import { filled } from "../models.ts";
-import { $, files, fit, prompt, run, select } from "./dom.ts";
+import { $, $el, files, fit, prompt, run, select } from "./dom.ts";
 import { fromTemplate, longest, model, takesPrompts } from "./model.ts";
 import { answer, answerBegan, generating, idle } from "./answer.ts";
 import { reasoningEffort, settings } from "./settings.ts";
@@ -16,7 +16,7 @@ import { errorMessage } from "../runtime/failure.ts";
 prompt.onkeydown = (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
     event.preventDefault();
-    ($("composer") as HTMLFormElement).requestSubmit();
+    $el("composer", HTMLFormElement).requestSubmit();
   }
 };
 prompt.oninput = fit;

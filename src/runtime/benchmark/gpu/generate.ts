@@ -5,6 +5,7 @@ import { shared, MODELS, PROMPT_MODEL, matrixBytes, gpu, STORAGE, COPY_DST, COPY
   floats, run, middle, interleaved, scoped } from "./device.ts";
 import { EPS, layerShape, tokenForm, layerCodes, fusedLayer, compiled, ropeTable } from "./layerparts.ts";
 import type * as Shaders from "../../shaders.ts";
+import { matrixEntries } from "./layerparts-types.ts";
 import type { Dispatch, ModelShape, Owned, Shape, Weights } from "./device.ts";
 import type { Form, Grouping, MatrixKey, PipeKey, Pipes } from "./layerparts.ts";
 import type { Alive, GenerateFound, SamplingAlone, SamplingTimed, TokenWork } from "../../contracts/benchmark.ts";
@@ -108,7 +109,7 @@ function generationParts(model: GenerateModel, form: Form, pipes: GenerationPipe
   };
   const cacheBytes = positions * kvDim * 2;
   const stack = [...Array(layers)].map((_, l) => {
-    const m = Object.fromEntries((Object.entries(shape.matrices) as [MatrixKey, Shape][]).map(([key, matrix]) => [key, weights(matrix, data?.layers[l][key])] as const)) as Record<MatrixKey, ReturnType<typeof weights>>;
+    const m = Object.fromEntries(matrixEntries(shape.matrices).map(([key, matrix]) => [key, weights(matrix, data?.layers[l][key])] as const)) as Record<MatrixKey, ReturnType<typeof weights>>;
     const keys = make(cacheBytes), values = make(cacheBytes);
     if (data) {
       shared.device.queue.writeBuffer(keys, 0, data.keys[l]);
@@ -142,7 +143,7 @@ function generationParts(model: GenerateModel, form: Form, pipes: GenerationPipe
     layers: stack.map((_, l) => ({ ...common, qkv: params(dim + 2 * kvDim, dim, 0, 2 * l * dim), gateUp: params(hidden, dim, hidden, (2 * l + 1) * dim),
       attentionNorm: normParams(2 * l * dim), ffnNorm: normParams((2 * l + 1) * dim) })) };
   const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-    entries: entries.map(([binding, resource]) => ({ binding, resource: { buffer: resource as GPUBuffer } })) });
+    entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
   const dispatches: Dispatch[] = [[pipes.embed, group(pipes.embed, [[0, classifier.w], [1, classifier.s], [2, v.state], [3, v.h], [4, u.embed]]), 1, 1]];
   stack.forEach((m, l) => dispatches.push(...fusedLayer(form, pipes, shape, m, m, { ...v, quantized: quantizedAll.slice(4 * l, 4 * l + 4) }, u.layers[l], group)));
   const quantized = quantizedAll[4 * layers];
@@ -156,7 +157,7 @@ function generationParts(model: GenerateModel, form: Form, pipes: GenerationPipe
   }
   // the token's sampling: SAMPLE's one workgroup, or in chunks (T191), as use() says
   const samplerBuffers = { 0: v.logits, 1: v.probs, 2: v.order, 3: v.state, 4: v.chosen, 5: v.randoms, 6: v.settings, 7: v.parts };
-  const samplers = Object.fromEntries(SAMPLERS.map((kind) => [kind, samplerDispatches(kind, pipes.sampler, samplerBuffers, vocab)] as const)) as Record<Sampler, Dispatch[]>;
+  const samplers: Record<Sampler, Dispatch[]> = { one: samplerDispatches("one", pipes.sampler, samplerBuffers, vocab), chunks: samplerDispatches("chunks", pipes.sampler, samplerBuffers, vocab) };
   let sampling = samplers.one;
   const use = (kind: Sampler) => (sampling = samplers[kind]);
   // the check's record of the quantized vectors: a token's are perToken bytes, each xq then its xs

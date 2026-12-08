@@ -55,9 +55,9 @@ function named(): Model | undefined {
   }
   const cp = checkpoint ? URL.parse(checkpoint) : null;
   const tok = tokenizer ? URL.parse(tokenizer) : null;
-  if (cp?.protocol === "https:" && tok?.protocol === "https:") {
+  if (checkpoint && tokenizer && cp?.protocol === "https:" && tok?.protocol === "https:") {
     return { ...common, name: cp.pathname.split("/").pop() || cp.hostname, note: cp.hostname,
-      url: { checkpoint: checkpoint!, tokenizer: tokenizer! }, generation: { steps: 0, temperature: 0.0 }, prompt: parameters.get("prompt") ?? "Once upon a time" };
+      url: { checkpoint, tokenizer }, generation: { steps: 0, temperature: 0.0 }, prompt: parameters.get("prompt") ?? "Once upon a time" };
   }
 }
 export const fromUrl = named();

@@ -14,7 +14,7 @@ import type { Held, Room } from "./kinds.ts";
 import type { Derived, Part, Plan, Tensor, TensorName } from "../contracts/plan.ts";
 
 // a tensor's parts: a stack whose layers are each of a kind of their own is its layers (T363.5), any other is itself
-export const partsOf = (t: Tensor): Part[] => t.layers ?? [t as Part];
+export const partsOf = (t: Tensor): Part[] => t.layers ?? (t.kind === "layers" ? [] : [{ kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, offset: t.offset, group: t.group, scales: t.scales }]);
 
 // What the readers are made with: the plan, the checkpoint's address in the memory, the memory (room), the kernels
 // (relaxed: null where the engine runs without relaxed SIMD), direct (T156: the layers on the GPU alone), and the tables
@@ -60,18 +60,23 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   // the address of a float32 tensor, widened once if the file does not hold float32
   function floats(name: TensorName | keyof Derived) {
     if (name in derived) {
-      if (!widened.has(name)) {
-        const bytes = derived[name as keyof Derived]!, at = alloc(bytes.length);
-        room.U.set(bytes, at);
-        widened.set(name, at);
-      }
-      return widened.get(name)!;
+      const cached = widened.get(name);
+      if (cached !== undefined) return cached;
+      const bytes = Object.entries(derived).find(([k]) => k === name)?.[1];
+      if (!bytes) return 0;
+      const at = alloc(bytes.length);
+      room.U.set(bytes, at);
+      widened.set(name, at);
+      return at;
     }
     const t = T[name as TensorName];
     if (!t) return 0;
     if (t.kind === "f32") return base + t.offset;
-    if (!widened.has(name)) widened.set(name, widen(t));
-    return widened.get(name)!;
+    const cached = widened.get(name);
+    if (cached !== undefined) return cached;
+    const at = widen(t);
+    widened.set(name, at);
+    return at;
   }
   // a matrix: packed (values, scales, and the corrections of relaxed SIMD where its packing has them) when plan.int8,
   // else float32. T375.4: how a packing is multiplied is its line of jobs.ts's PACKED, read here once: the matrix keeps
@@ -80,8 +85,11 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   // layer takes for itself are the same thing
   const matrices = new Map<TensorName, Held | null>();
   function matrix(name: TensorName): Held | null {
-    if (!matrices.has(name)) matrices.set(name, made(name));
-    return matrices.get(name)!;
+    const cached = matrices.get(name);
+    if (cached !== undefined) return cached;
+    const built = made(name);
+    matrices.set(name, built);
+    return built;
   }
   // (the activations as a packing's kernels take them: one function for a name, so that matrices packed alike in that
   // are told by it)
@@ -91,8 +99,12 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   const readies = new Map<string, Ready>();
   const readyOf = (packing: NonNullable<ReturnType<typeof packingOf>>, useRelaxed = Boolean(relaxed)) => {
     const key = `${packing.takes}:${useRelaxed ? 1 : 0}`;
-    if (!readies.has(key)) readies.set(key, packing.ready(k, useRelaxed));
-    return readies.get(key)!;
+    let fn = readies.get(key);
+    if (!fn) {
+      fn = packing.ready(k, useRelaxed);
+      readies.set(key, fn);
+    }
+    return fn;
   };
   function made(name: TensorName): Held | null {
     const source: TensorName = plan.shared_classifier && name === "wcls" ? "token_embedding_table" : name;
@@ -117,7 +129,7 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       // that came here anyway is said so, not read as a packing it has not)
       if (!packing) throw new Error(`The matrix ${source} is of ${t.kind}, which is not on the GPU alone.`);
       const rowBytes = packing.rowBytes(n);
-      return { rows, n, kind: t.kind as Packed, group: t.group, onGpu: true, layer: (l) => [t.offset + l * rows * rowBytes, t.scales + l * scaled] };
+      return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, onGpu: true, layer: (l) => [t.offset + l * rows * rowBytes, t.scales + l * scaled] };
     }
     if (packing && plan.int8) {
       const rowBytes = packing.rowBytes(n), values = base + t.offset, scales = base + t.scales, groups = count(t) / t.group;
@@ -126,7 +138,7 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       if (packing.tabled !== undefined) {
         const type = packing.tabled, { jobs } = packing;
         const job = !relaxed?.mul_mat_vec_sb ? jobs.plain : spread && jobs.signed !== undefined ? jobs.signed : jobs.relaxed;
-        return { rows, n, kind: t.kind as Packed, group: t.group, layer: (l) => [values + l * rows * rowBytes, tables, type, spread], job, ready: readyOf(packing) };
+        return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, layer: (l) => [values + l * rows * rowBytes, tables, type, spread], job, ready: readyOf(packing) };
       }
       const useRelaxed = Boolean(relaxed) && !(packing.sums && plainActivations(role));
       let corrections = 0;
@@ -156,14 +168,15 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   // copied from its widened copy, which this takes of the memory as it is made (the engine makes it once, where it
   // always asked for that copy)
   function embedder() {
-    const { dim } = plan, embedding = T.token_embedding_table!;
+    const { dim } = plan, embedding = T.token_embedding_table;
+    if (!embedding) throw new Error("missing token_embedding_table");
     const embeddingRows = embedding.kind === "f16" ? floats("token_embedding_table") : 0;
     const embeddingPacked = packingOf(embedding.kind), embeddingRow = embeddingPacked?.row?.(k, tables), embeddingBytes = embeddingPacked?.rowBytes(dim) ?? 0;
     const embeddingValue = embeddingPacked?.value;
     return (token: number, at: number) => {
       const row = token * dim, to = at / 4;
-      if (embeddingValue) {
-        const { F, U } = room, g = embedding.group, values = base + embedding.offset, scaleAt = scaleOf(embeddingPacked!, base + embedding.scales);
+      if (embeddingValue && embeddingPacked) {
+        const { F, U } = room, g = embedding.group, values = base + embedding.offset, scaleAt = scaleOf(embeddingPacked, base + embedding.scales);
         for (let i = 0; i < dim; i++) {
           F[to + i] = Math.fround(embeddingValue(U, values, row + i) * scaleAt(((row + i) / g) | 0));
         }
@@ -182,10 +195,12 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
   // alone and needs no columns)
   function outlierColumns(channels: number[]) {
     if (!channels.length || direct) return { columns: 0, picked: 0 };
-    const { dim, vocab_size: vocab } = plan, t = (plan.shared_classifier ? T.token_embedding_table : T.wcls)!;
+    const { dim, vocab_size: vocab } = plan, t = plan.shared_classifier ? T.token_embedding_table : T.wcls;
+    if (!t) throw new Error("missing classifier tensor");
     const columns = alloc(channels.length * vocab * 4);
     const picked = alloc(channels.length * 4);
-    const groups = dim / t.group, values = base + t.offset, packing = packingOf(t.kind)!, value = packing.value!;
+    const groups = dim / t.group, values = base + t.offset, packing = packingOf(t.kind), value = packing?.value;
+    if (!packing || !value) throw new Error(`missing packing value reader for ${t.kind}`);
     const scaleAt = scaleOf(packing, base + t.scales), { F, U } = room;
     channels.forEach((c, i) => {
       for (let v = 0; v < vocab; v++) {

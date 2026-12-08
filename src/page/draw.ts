@@ -55,7 +55,8 @@ export function drawAnswer(bubble: Element, text: string, shape?: { markdown: bo
 /** `text` as the one text node of `element` (what it held before is taken away where it was something else), the new
  * part added to it where the text before it is the same. */
 function plainly(element: Element, text: string) {
-  let node = element.firstChild as CharacterData | null;
+  const first = element.firstChild;
+  let node = first instanceof CharacterData ? first : null;
   if (node?.nodeType !== 3 || element.childNodes.length > 1) {  // (3: a text node)
     element.textContent = "";
     element.append(node = document.createTextNode(""));
@@ -71,8 +72,10 @@ const enhanced = new WeakMap<Element, string>();
  * it answers (unless the reader opened or closed it), and the answer itself, as Markdown where the libraries came. */
 function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: Markdown, enhance = true) {
   const { thought, closed, answer } = thoughtOf(text, opened);
-  let fold = bubble.querySelector(":scope > details.thought") as HTMLDetailsElement | null;
-  let said = bubble.querySelector(":scope > div.answer") as HTMLElement | null;
+  const rawFold = bubble.querySelector(":scope > details.thought");
+  let fold = rawFold instanceof HTMLDetailsElement ? rawFold : null;
+  const rawSaid = bubble.querySelector(":scope > div.answer");
+  let said = rawSaid instanceof HTMLElement ? rawSaid : null;
   if (!said) {
     bubble.textContent = "";
     bubble.append(said = document.createElement("div"));

@@ -53,8 +53,9 @@ export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUND
 export function timedCell(runs: Run[], count: number): PathCell {
   const sorted = [...runs].sort((a, b) => a.ms - b.ms), middle = sorted[(sorted.length - 1) >> 1];
   const speed = (run: Run) => count / (run.ms / 1000);
-  return { speed: speed(middle), low: speed(sorted.at(-1)!), high: speed(sorted[0]), gpuTokens: middle.gpuTokens,
-           unsteady: sorted.at(-1)!.ms * BETTER > sorted[0].ms };
+  const slowest = sorted[sorted.length - 1];
+  return { speed: speed(middle), low: speed(slowest), high: speed(sorted[0]), gpuTokens: middle.gpuTokens,
+           unsteady: slowest.ms * BETTER > sorted[0].ms };
 }
 
 // T190: the number of threads the page path is timed on is the model page's own. findThreads() started from the count

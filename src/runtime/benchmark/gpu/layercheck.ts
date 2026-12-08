@@ -1,11 +1,12 @@
+import { matrixEntries } from "./layerparts-types.ts";
 // The check of a layer (T175, T187, T225): the layer in JavaScript, what a form's keys, values and stream are held to, and
 // the attention of a token at several sizes and positions (T224).
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, STORAGE, COPY_DST, COPY_SRC, UNIFORM, buffer, floats, run, readBack, scoped } from "./device.ts";
 import { toHalf, fromHalf, heldHalves, halvesSaid, farthest } from "./halves.ts";
-import { layerShape, layerForms, hasSubgroupId, engineTiles, vecAttention, attentionSteps, layerCheck, compiled,
+import { layerForms, layerShape, hasSubgroupId, engineTiles, vecAttention, attentionSteps, layerCheck, compiled,
   layerPipes, layerParts, layerAngles, layerState } from "./layerparts.ts";
-import type { Shape, Weights } from "./device.ts";
+import type { Weights } from "./device.ts";
 import type { AttentionPipes, Form, Grouping, LayerShape, LayerState, MatrixKey, Tried } from "./layerparts.ts";
 import type { Alive, Verdict, Verdicts } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
@@ -152,7 +153,7 @@ function layerCheckData() {
     data.h[Math.floor((i + 0.5) * shape.dim / LAYER_CHECK_OUTLIERS)] = LAYER_CHECK_OUTLIER * (i % 2 ? -1 : 1);
   }
   data.h.fill(0, 0, shared.GROUP);
-  for (const [key, [rows, n]] of Object.entries(shape.matrices) as [MatrixKey, Shape][]) {
+  for (const [key, [rows, n]] of matrixEntries(shape.matrices)) {
     data[key] = { w: new Uint8Array(rows * n).map(() => (Math.random() * 256) | 0), s: floats(rows * n / shared.GROUP, 0.01 * Math.sqrt(256 / n)) };
   }
   return { shape, pos, data };
@@ -344,7 +345,7 @@ async function checkTokenAttentions() {
             const v = { q: put(data.q), att: make(heads * size * 4), parts: make(pipes.vecShape ? shared.WGSL.flashVecPartsBytes(pipes.vecShape, heads) : 16) };
             const cache = { keys: put(data.keys), values: put(data.values) };
             const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-              entries: entries.map(([binding, resource]) => ({ binding, resource: { buffer: resource as GPUBuffer } })) });
+              entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
             const encoder = shared.device.createCommandEncoder(), pass = encoder.beginComputePass();
             attentionSteps(form, pipes, heads, cache, v, u, group).forEach((d) => run(pass, d));
             pass.end();

@@ -100,7 +100,7 @@ function nameInUrl(current: Model) {
 // T88: the last entry of the Hugging Face group asks which repository, in a sheet like the settings'
 const repositorySheet = $("repository");
 repositorySheet.addEventListener("beforetoggle", (event) => {
-  if ((event as ToggleEvent).newState !== "open") {
+  if ("newState" in event && event.newState !== "open") {
     return;
   }
   const anchor = (document.getElementById("model-picker-trigger") ?? select).getBoundingClientRect();
@@ -109,7 +109,7 @@ repositorySheet.addEventListener("beforetoggle", (event) => {
   repositorySheet.style.maxHeight = `${innerHeight - anchor.bottom - 24}px`;
 });
 repositorySheet.addEventListener("toggle", (event) => {
-  if ((event as ToggleEvent).newState === "open") {
+  if ("newState" in event && event.newState === "open") {
     $el("repository-name", HTMLInputElement).focus();
   }
 });

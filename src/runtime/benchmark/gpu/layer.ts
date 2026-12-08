@@ -311,7 +311,7 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
         const u = { step: uniform(new Uint32Array([1, positions - 1, 0, 0])), positions, flash: uniform(shared.WGSL.flashParams(heads, kvHeads, headSize)),
           vecParams: (nwg: number) => vecParams.get(nwg) ?? vecParams.set(nwg, uniform(shared.WGSL.flashVecParams({ headSize }, heads, kvHeads, nwg))).get(nwg)! };
         const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-          entries: entries.map(([binding, resource]) => ({ binding, resource: "offset" in resource ? resource : { buffer: resource as GPUBuffer } })) });
+          entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
         const timing = (units: Dispatch[][]) => {
           let next = 0;
           return async (n: number) => {
@@ -326,7 +326,7 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
         };
         const running = forms.map((form, i) => (pipes[i].none ? null
           : timing(caches.map((cache) => attentionSteps(form, pipes[i] as AttentionPipes, heads, cache, v, u, group)))));
-        const results = await validated(() => interleaved(running.filter(Boolean) as Submission[], MATVEC_MOST));
+        const results = await validated(() => interleaved(running.filter((one): one is Submission => Boolean(one)), MATVEC_MOST));
         let k = 0;
         running.forEach((submission, i) => {
           if (!submission) return rows[i].times.push({ none: pipes[i].none });
