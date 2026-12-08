@@ -1,7 +1,8 @@
-// src/runtime/native-llama.ts (T872.2.1): Pure-TS Answering engine backed directly by forward.ts
-// (WASM SIMD / WebGPU) and BpeTokenizer — zero Pyodide required for standard Llama checkpoints.
+// src/runtime/native-llama.ts (T872.2.1, T883.2): Pure-TS Answering engine backed directly by forward.ts
+// (WASM SIMD / WebGPU) and BpeTokenizer / ByteBpeTokenizer — zero Pyodide required for eligible checkpoints.
 import { externalTensors } from "./checkpoint-dtype.ts";
 import { BpeTokenizer } from "./tokenizer-bin.ts";
+import { ByteBpeTokenizer, decodeUtf8Streaming, isSupportedByteBpePretokenizer } from "./tokenizer-bytebpe.ts";
 import type { Dtype } from "./contracts/form.ts";
 import type { Stats } from "./contracts/messages.ts";
 import type { Derived, Layer, Plan } from "./contracts/plan.ts";
@@ -22,8 +23,13 @@ export function canBootNativeLlama(options?: Options): boolean {
   if (options.moe || options.sparse_attn || options.gated_residual || options.ngram_ple) return false;
   if (options.rotated || options.rope_scaling || options.unturned || options.linear || options.convolution) return false;
   const tokKind = options.tokenizer_kind;
-  if (tokKind !== undefined && tokKind !== "bpe") return false;
-  return true;
+  if (tokKind === undefined || tokKind === "bpe") return true;
+  if (tokKind === "bytebpe") {
+    if (options.pretokenizer !== undefined && !isSupportedByteBpePretokenizer(options.pretokenizer)) return false;
+    if (options.replaced || options.stripped || options.breaks) return false;
+    return true;
+  }
+  return false;
 }
 
 function buildRopeTables(seqLen: number, headSize: number, theta: number): { real: Uint8Array; imag: Uint8Array } {
@@ -189,7 +195,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Create a Pyodide-free Answering instance backed directly by forward.ts and BpeTokenizer. */
+/** Create a Pyodide-free Answering instance backed directly by forward.ts and BpeTokenizer / ByteBpeTokenizer. */
 export function createNativeLlama(
   outside: Outside,
   header: readonly number[],
@@ -200,8 +206,20 @@ export function createNativeLlama(
 ): Llama {
   const plan = buildNativeLlamaPlan(header, dtype, options, runtimeOpts);
   const engine: Engine = outside.start(plan);
-  const tokenizer = new BpeTokenizer(vocabulary, plan.vocab_size);
+  const byteBpe =
+    options.tokenizer_kind === "bytebpe"
+      ? new ByteBpeTokenizer(vocabulary, plan.vocab_size, {
+          pretokenizer: isSupportedByteBpePretokenizer(options.pretokenizer) ? options.pretokenizer : "gpt2",
+          ignoreMerges: Boolean(options.ignore_merges),
+          nfc: Boolean(options.nfc),
+          nfkc: Boolean(options.nfkc),
+          lowercase: Boolean(options.lowercase),
+        })
+      : null;
+  const spBpe = byteBpe ? null : new BpeTokenizer(vocabulary, plan.vocab_size);
+  const encodeText = (text: string): number[] => (byteBpe ? byteBpe.encode(text) : spBpe ? spBpe.encode(text) : []);
   const bos = typeof options.bos === "number" ? Math.trunc(options.bos) : 1;
+  const prependBos = options.bos !== null && options.add_bos !== false;
   const eos = typeof options.eos === "number" ? Math.trunc(options.eos) : 2;
   const stops = new Set<number>([eos]);
   if (Array.isArray(options.stop_tokens)) {
@@ -232,7 +250,9 @@ export function createNativeLlama(
     const seed = typeof settings.seed === "number" ? Math.trunc(settings.seed) : 42;
     const rand = mulberry32(seed);
 
-    const promptIds = [bos, ...tokenizer.encode(prompt)].slice(0, Math.max(1, plan.seq_len - 1));
+    const encodedPrompt = encodeText(prompt);
+    const rawPromptIds = prependBos || encodedPrompt.length === 0 ? [bos, ...encodedPrompt] : encodedPrompt;
+    const promptIds = rawPromptIds.slice(0, Math.max(1, plan.seq_len - 1));
     const maxSteps = Math.min(steps, Math.max(0, plan.seq_len - promptIds.length));
 
     const promptStarted = performance.now();
@@ -242,6 +262,7 @@ export function createNativeLlama(
     let pos = promptIds.length - 1;
     let current = promptIds[pos];
     let prev = current;
+    let pendingUtf8: number[] = [];
     let generated = 0;
     let genStarted = 0;
     let finished = false;
@@ -283,7 +304,14 @@ export function createNativeLlama(
           finish();
           return { done: true, value: "" };
         }
-        const piece = tokenizer.decodeText([nextId], prev === bos ? bos : -1);
+        let piece = "";
+        if (byteBpe) {
+          const decoded = decodeUtf8Streaming(pendingUtf8, byteBpe.decodeBytes(nextId));
+          piece = decoded.text;
+          pendingUtf8 = decoded.pending;
+        } else if (spBpe) {
+          piece = spBpe.decodeText([nextId], prev === bos ? bos : -1);
+        }
         prev = nextId;
         current = nextId;
         generated += 1;
@@ -305,7 +333,7 @@ export function createNativeLlama(
     bos,
     tokenizer: {
       encode(text: string) {
-        const ids = tokenizer.encode(text);
+        const ids = encodeText(text);
         return { toJs: () => ids, destroy() {} };
       },
     },

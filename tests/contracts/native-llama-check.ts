@@ -1,4 +1,4 @@
-// tests/contracts/native-llama-check.ts (T872.2.1, T872.3.1): End-to-end Pyodide-zero inference test
+// tests/contracts/native-llama-check.ts (T872.2.1, T872.3.1, T883.2): End-to-end Pyodide-zero inference test
 // running createNativeLlama() directly on forward.ts + compiled simdkernel_plain.wasm.
 //
 //   node tests/contracts/native-llama-check.ts
@@ -11,8 +11,10 @@ import { canBootNativeLlama, createNativeLlama } from "../../src/runtime/native-
 // 1. Native eligibility gating
 assert.equal(canBootNativeLlama({}), true);
 assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bpe" }), true);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "llama3" }), true);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "tekken" }), false);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "unigram" }), false);
 assert.equal(canBootNativeLlama({ arch: "qwen35" }), false);
-assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe" }), false);
 assert.equal(canBootNativeLlama({ arch: "llama", moe: { experts: 4, top_k: 2, shared: 0, expert_dim: 64, shared_dim: 0, norm_topk: true } }), false);
 
 // 2. Build a real 748-byte float32 Llama checkpoint (dim=4, hidden=4, layers=1, heads=2, kv=2, vocab=6, seq=16)
@@ -24,7 +26,7 @@ new Int32Array(ckpt.buffer, 0, 7).set(HEADER);
 const floats = new Float32Array(ckpt.buffer, 28);
 for (let i = 0; i < floats.length; i++) floats[i] = ((i % 7) - 3) * 0.05;
 
-// Build a matching 4-piece tokenizer.bin (0=<unk>, 1=<s>, 2=</s>, 3=" a")
+// Build a matching 6-piece tokenizer.bin (0=<unk>, 1=<s>, 2=</s>, 3=" ", 4="a", 5=" a")
 const pieces: Array<[number, string]> = [[0, "<unk>"], [0, "<s>"], [0, "</s>"], [-1.0, " "], [-1.0, "a"], [-0.1, " a"]];
 const enc = new TextEncoder();
 const encoded = pieces.map(([s, t]) => [s, enc.encode(t)] as const);
