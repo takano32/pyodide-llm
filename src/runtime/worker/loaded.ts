@@ -33,7 +33,7 @@ export async function letGo(signal?: AbortSignal) {
     llama = undefined;
     outside = undefined;  // the engine goes; the memory stays for the next model (T96)
     // the engine's closures and the model refer to each other, so only the cycle collector frees the weights
-    pyodide.runPython("import gc; gc.collect()");
+    pyodide?.runPython("import gc; gc.collect()");
     await released;
     clearMmprojCache();
     await rowsLetGo();

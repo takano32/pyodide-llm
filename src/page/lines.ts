@@ -13,10 +13,11 @@ export const seconds = (value: number) => `${value.toFixed(value < 10 ? 2 : 1)} 
  * ?gpuTest=on said where the tests' flag is on), Pyodide's version, and last (T439) that a reload would make it faster
  * where it runs slower for a file of this page's build that is gone */
 export function readyStatus({ name, backend, threads, pyodide, gpuNote, gpuTest, outdated }:
-  { name: string; backend: string; threads: number; pyodide: string; gpuNote?: string; gpuTest: boolean; outdated: boolean }) {
+  { name: string; backend: string; threads: number; pyodide?: string; gpuNote?: string; gpuTest: boolean; outdated: boolean }) {
   // (?gpuTest=on, the tests' flag, says so as ?without= does)
   const tested = gpuNote && gpuTest ? " (gpuTest)" : "";
-  return `${name} · ${backend}${threads > 1 ? `, ${threads} threads` : ""}${gpuNote ? `, ${gpuNote}${tested}` : ""} · Pyodide ${pyodide}${outdated ? ` · ${SLOWER}` : ""}`;
+  const runtimeLabel = pyodide ? `Pyodide ${pyodide}` : "Native WASM";
+  return `${name} · ${backend}${threads > 1 ? `, ${threads} threads` : ""}${gpuNote ? `, ${gpuNote}${tested}` : ""} · ${runtimeLabel}${outdated ? ` · ${SLOWER}` : ""}`;
 }
 
 /** A load's line as it fetches and converts: what has arrived of how much, how fast, and the share converted. T119:
@@ -40,7 +41,7 @@ const loadedHow = (data: Ready, model: Pick<Model, "hf" | "file">) => (model.hf 
  * translation(), a translation model's: src/python/engine/translating.py) */
 export function loadLines(data: Ready, model: Pick<Model, "hf" | "file" | "translation">) {
   return [
-    `Pyodide ${seconds(data.seconds.pyodide)} · ${loadedHow(data, model)} ${seconds(data.seconds.download)}${data.overlapped ? " (at the same time)" : ""}`,
+    `${!data.pyodide && data.seconds.pyodide === 0 ? "Native WASM" : `Pyodide ${seconds(data.seconds.pyodide)}`} · ${loadedHow(data, model)} ${seconds(data.seconds.download)}${data.overlapped ? " (at the same time)" : ""}`,
     ...(data.notKept ? [`not kept for the next visit: ${data.notKept}`] : []),
     `${model.translation ? "translation()" : "Llama()"} ${seconds(data.seconds.construct)}`,
   ];

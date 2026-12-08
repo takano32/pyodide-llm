@@ -91,7 +91,7 @@ export async function modelSection(): Promise<Result<"model">> {
     const answer = await request({ type: "bench", model: entry, load: 1, rounds: asked, prompt, steps: 64 });
     if ("error" in answer) return { status: "error", markdown: answer.error };
     if (siteUpdated) return { status: "error", markdown: UPDATED };
-    const made = modelResult(entry.name, answer.pyodide, answer.rows, paths);
+    const made = modelResult(entry.name, answer.pyodide ?? "native", answer.rows, paths);
     measured = made.measured;
     return made.result;
   } finally {

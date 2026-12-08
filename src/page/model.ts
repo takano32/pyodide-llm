@@ -38,7 +38,7 @@ export let longest = 256; // the context of the model, known once it is ready
 // the format of one turn the conversion read from the model's own chat_template, when there was one
 export let fromTemplate: string | undefined = undefined;
 // the status line of a ready model: how it runs, and (T148) what the GPU takes of its prompts now
-export let readyLine: { backend: string; threads: number; pyodide: string } | undefined = undefined;
+export let readyLine: { backend: string; threads: number; pyodide?: string } | undefined = undefined;
 export let gpuNote: string | undefined = undefined;
 export let benchmarking = false;  // the rounds are running: the run button stays off (the worker is busy loading)
 // T439: the worker runs on a slower path because a file of this page's build is gone from the site (it was deployed
@@ -68,7 +68,7 @@ export function chose(entry: Model) {
   return loads;
 }
 /** The worker's ready: the model takes prompts, as long as its context, in its own format, and runs like this. */
-export function becameReady({ seq_len, template, backend, threads, pyodide }: { seq_len: number; template?: unknown; backend: string; threads: number; pyodide: string }) {
+export function becameReady({ seq_len, template, backend, threads, pyodide }: { seq_len: number; template?: unknown; backend: string; threads: number; pyodide?: string }) {
   ready = true;
   longest = seq_len;
   fromTemplate = typeof template === "string" ? template : undefined;

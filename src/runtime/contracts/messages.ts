@@ -171,7 +171,7 @@ export type Progress = { type: "progress"; load: number; received: number; total
 export type Ready = {
   type: "ready";
   load: number;
-  pyodide: string;
+  pyodide?: string;
   backend: string;
   seq_len: number;
   seconds: LoadSeconds;
@@ -196,7 +196,7 @@ export type Withdrawn = { type: "withdrawn"; load?: undefined; characters: numbe
 export type CutHere = { type: "cut"; load?: undefined };
 // an answer ended (also one stopped): the threads in use, the prompt's tokens and the steps the GPU took, its note
 export type Done = { type: "done"; load?: undefined; threads: number; gpuTokens: number; gpuSampled: number; gpu: string | undefined } & Stats;
-export type Bench = { type: "bench"; load: number; rows: BenchRow[]; pyodide: string };
+export type Bench = { type: "bench"; load: number; rows: BenchRow[]; pyodide?: string };
 // T184: either error, or the rest (worker/timing.ts's timedPaths())
 export type Paths = {
   type: "paths";

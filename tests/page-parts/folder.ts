@@ -90,6 +90,7 @@ export async function run_folder() {
   const { SLOWER } = await fresh("runtime/updated.ts");
   const ready = { name: "Tiny", backend: "SIMD kernels, int8, relaxed SIMD", threads: 1, pyodide: "314.0.7", gpuTest: false, outdated: false };
   assert.equal(readyStatus(ready), "Tiny · SIMD kernels, int8, relaxed SIMD · Pyodide 314.0.7", "one thread, no GPU, a page of this build");
+  assert.equal(readyStatus({ ...ready, pyodide: undefined }), "Tiny · SIMD kernels, int8, relaxed SIMD · Native WASM", "T872.2.2: native boot omits Pyodide version");
   assert.equal(readyStatus({ ...ready, threads: 4, gpuNote: "prompts on WebGPU" }), "Tiny · SIMD kernels, int8, relaxed SIMD, 4 threads, prompts on WebGPU · Pyodide 314.0.7",
     "the threads where more than one, then what the GPU takes");
   assert.equal(readyStatus({ ...ready, gpuTest: true }), readyStatus(ready), "?gpuTest=on says nothing where the GPU says nothing");
@@ -116,6 +117,7 @@ export async function run_folder() {
   assert.deepEqual(loadLines({ ...ready, notKept: "no room" }, { hf: {} }), ["Pyodide 1.50 s · fetch and conversion 2.25 s", "not kept for the next visit: no room", "Llama() 0.50 s"],
     "a model of Hugging Face, and why it is not kept");
   assert.equal(loadLines({ ...ready, fromCache: true }, { hf: {} })[0], "Pyodide 1.50 s · from the cache of this browser 2.25 s", "a model of Hugging Face kept from a visit before");
+  assert.equal(loadLines({ ...ready, pyodide: undefined, fromCache: true, seconds: { pyodide: 0, download: 0.4, construct: 0.1 } }, { hf: {} })[0], "Native WASM · from the cache of this browser 0.40 s", "T872.2.2: native boot load line");
   const gpu = { seconds: 3, matrices: "DP4A", remembered: false, attention: "flash attention tiles" };
   assert.equal(gpuLine(gpu), "WebGPU 3.00 s · DP4A · flash attention tiles", "the GPU's forms, timed now");
   assert.equal(gpuLine({ ...gpu, remembered: true, tokens: "fused" }), "WebGPU 3.00 s · DP4A (remembered) · flash attention tiles · a token by fused", "remembered, and a token's form");

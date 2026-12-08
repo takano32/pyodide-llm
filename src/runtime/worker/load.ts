@@ -86,7 +86,7 @@ export async function load(model: Listed, signal: AbortSignal, id: number): Prom
   await startThreads(model);
   await abortIfCancelled();
   postMessage({
-    type: "ready", load: id, pyodide: pyodide.version, backend: llama!.backend, seq_len: llama!.seq_len,
+    type: "ready", load: id, pyodide: pyodide?.version, backend: llama!.backend, seq_len: llama!.seq_len,
     seconds: secondsSoFar(), heap: heapBytes(), threads: threadsNow(), gpu: watchGpu(id), ...said,
   } satisfies Ready);
   kind?.ready?.();
@@ -213,5 +213,6 @@ function watchGpu(id: number) {
 export function heapBytes() {
   const python = pyodide?._module?.HEAPU8?.length;
   // T93: the weights and the forward pass have a memory of their own, outside Pyodide's
-  return python === undefined ? undefined : python + weightsBytes();
+  const weights = weightsBytes();
+  return python === undefined ? (weights > 0 ? weights : undefined) : python + weights;
 }
