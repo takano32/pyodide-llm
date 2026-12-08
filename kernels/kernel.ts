@@ -43,3 +43,4 @@ export { binary_x } from "./kernel/quantize";
 export { affine_q8 } from "./kernel/matmul";
 export { reglu2 } from "./kernel/activations";
 export { mul_mat_vec_q8_f32 } from "./kernel/matmul";
+export { sparse_block_mean, sparse_block_scores, gated_residual_mix, ergo_sigmoid_probs } from "./kernel/nextgen";

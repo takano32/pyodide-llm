@@ -85,13 +85,13 @@
   - [x] T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 完了
     - [x] T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 完了
     - [x] T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 完了
-- [ ] T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 進行中
+- [x] T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 完了
   - [x] T886.1 [中][CPU] `kernels/blocks/` へ `MXFP4`（32 要素・E8M0 共有指数＋E2M1 LUT）WASM SIMD / Relaxed SIMD 行列ベクトル積カーネル実装と `jobs.ts` 登録 — 完了
     - [x] T886.1.1 [中][CPU] `kernels/blocks/` に E2M1 16 要素 SIMD シャッフル展開＋E8M0 ビットシフトスケーリングの `matmul_mxfp4` を実装し `build.py` へ編入 — 完了
     - [x] T886.1.2 [中][テスト] `jobs.ts` 登録・`tests/kernels/` パリティ検証（NumPy `convert/mxfp4.py` 対比 `1e-5` 以内）と `kernel-registry-check` 通過 — 完了
-  - [ ] T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 未着手
-    - [ ] T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 未着手
-    - [ ] T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 未着手
+  - [x] T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 完了
+    - [x] T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 完了
+    - [x] T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 完了
 - [ ] T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 未着手
   - [ ] T887.1 [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 未着手
     - [ ] T887.1.1 [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 未着手
@@ -305,13 +305,13 @@
 #### T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 状態: **完了（2026-12-08）**
 ##### T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 状態: **完了（2026-12-08）**
 ##### T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 状態: **完了（2026-12-08）**
-### T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 状態: **進行中**
+### T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 状態: **完了（2026-12-08）**
 #### T886.1 [中][CPU] `kernels/blocks/` へ `MXFP4`（32 要素・E8M0 共有指数＋E2M1 LUT）WASM SIMD / Relaxed SIMD 行列ベクトル積カーネル実装と `jobs.ts` 登録 — 状態: **完了（2026-12-08）**
 ##### T886.1.1 [中][CPU] `kernels/blocks/` に E2M1 16 要素 SIMD シャッフル展開＋E8M0 ビットシフトスケーリングの `matmul_mxfp4` を実装し `build.py` へ編入 — 状態: **完了（2026-12-08）**
 ##### T886.1.2 [中][テスト] `jobs.ts` 登録・`tests/kernels/` パリティ検証（NumPy `convert/mxfp4.py` 対比 `1e-5` 以内）と `kernel-registry-check` 通過 — 状態: **完了（2026-12-08）**
-#### T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 状態: **未着手**
-##### T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 状態: **未着手**
-##### T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 状態: **未着手**
+#### T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 状態: **完了（2026-12-08）**
+##### T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 状態: **完了（2026-12-08）**
+##### T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 状態: **完了（2026-12-08）**
 ### T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 状態: **未着手**
 #### T887.1 [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 状態: **未着手**
 ##### T887.1.1 [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 状態: **未着手**

@@ -53,6 +53,7 @@ const CONTRACT_SCRIPTS = [
   "tests/runtime/opfs-moe-offload-check.ts",
   "tests/runtime/opfs-quota-eviction-check.ts",
   "tests/kernels/mxfp4-wasm-check.ts",
+  "tests/kernels/nextgen-simd-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {

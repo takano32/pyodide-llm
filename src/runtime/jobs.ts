@@ -69,6 +69,7 @@ export const ADDRESSES = {
   mul_mat_vec_q8_f32: [0, 1, 2, 3],
   mul_mat_vec_t2_i16: [0, 1, 2, 3, 4], mul_mat_t2_i16: [0, 1, 2, 3, 4],
   mul_mat_vec_mxfp4: [0, 1, 2, 3],
+  sparse_block_mean: [0, 1], sparse_block_scores: [0, 1, 2], gated_residual_mix: [0, 1, 2, 3, 4], ergo_sigmoid_probs: [0, 1],
 };
 // T170: relaxed-module exports that share a ggml name with plain but take a 6th address (wc corrections)
 export const RELAXED_ADDRESSES: Partial<Record<keyof typeof ADDRESSES, number[]>> = {
@@ -141,6 +142,10 @@ type Arguments = {
   mul_mat_vec_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
   mul_mat_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
   mul_mat_vec_mxfp4: [xout: number, x: number, w: number, scales: number, n: number, r0: number, r1: number];
+  sparse_block_mean: [outBlocks: number, kIndex: number, len: number, indexDim: number, blockSize: number];
+  sparse_block_scores: [outScores: number, qIndex: number, kBlocks: number, numBlocks: number, indexHeads: number, indexDim: number];
+  gated_residual_mix: [streamsOut: number, streamsIn: number, sublayerOut: number, beta: number, mix: number, numStreams: number, dim: number];
+  ergo_sigmoid_probs: [outProbs: number, logits: number, n: number];
 };
 export type Kernels = { [name in keyof typeof ADDRESSES]: (...args: Arguments[name]) => unknown };
 // a job as it is run: an array, or its view of the control area's table
