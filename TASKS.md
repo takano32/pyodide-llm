@@ -55,16 +55,16 @@
 - [x] T882 [低][型安全][整理] TypeScript 非 null アサーション（`!` 315 箇所）と型キャスト（213 箇所）の段階的削減 — 完了
   - [x] T882.1 [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 完了
   - [x] T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 完了
-- [ ] T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 進行中
+- [x] T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 完了
   - [x] T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 完了
     - [x] T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 完了
     - [x] T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 完了
   - [x] T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 完了
     - [x] T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 完了
     - [x] T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 完了
-  - [ ] T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 未着手
-    - [ ] T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 未着手
-    - [ ] T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 未着手
+  - [x] T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 完了
+    - [x] T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 完了
+    - [x] T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 完了
 - [ ] T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 未着手
   - [ ] T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 未着手
     - [ ] T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 未着手
@@ -275,16 +275,16 @@
 #### T882.1 [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 状態: **完了（2026-12-08）**
 #### T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 状態: **完了（2026-12-08：`SURE_MOST` 315→286、`CAST_MOST` 213→202）**
 
-### T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 状態: **進行中**
+### T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 状態: **完了（2026-12-08）**
 #### T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 状態: **完了（2026-12-08）**
 ##### T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 状態: **完了（2026-12-08）**
 ##### T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 状態: **完了（2026-12-08）**
 #### T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 状態: **完了（2026-12-08）**
 ##### T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 状態: **完了（2026-12-08）**
 ##### T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 状態: **完了（2026-12-08）**
-#### T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 状態: **未着手**
-##### T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 状態: **未着手**
-##### T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 状態: **未着手**
+#### T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 状態: **完了（2026-12-08）**
+##### T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 状態: **完了（2026-12-08）**
+##### T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 状態: **完了（2026-12-08）**
 ### T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 状態: **未着手**
 #### T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 状態: **未着手**
 ##### T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 状態: **未着手**
