@@ -18,6 +18,7 @@ import { built } from "../built.ts";
 import { named } from "../updated.ts";
 // (the kept models' module as a type; it is imported when a conversion first needs it, in convert())
 import type * as Kept from "../kept.ts";
+import type * as NativeConverter from "../convert/native-converter.ts";
 import type { Keeper, Weights } from "./weights.ts";
 import { told, errorMessage } from "../failure.ts";
 import type { Hf, OfHuggingFace, Progress, Status } from "../contracts/messages.ts";
@@ -29,7 +30,7 @@ type Remote = OfHuggingFace & { hf: Hf & { repo: string; revision: string } };
 
 // What this file alone holds (T378.3): the converter's window, imported when the first conversion comes (the function of that name below),
 // and the models kept from earlier conversions (kept.ts, T99), imported then too
-let llama2_convert: ConverterWindow | undefined, keptModule: typeof Kept | undefined;
+let llama2_convert: ConverterWindow | undefined, keptModule: typeof Kept | undefined, nativeConverterModule: typeof NativeConverter | undefined;
 
 // What a conversion made is kept for the next visit (kept.ts): in the origin private file system where there is one
 // (T99), else in the Cache API. The original is twice as large, and fetching and converting it again on every visit
@@ -208,6 +209,35 @@ export async function converter(signal?: AbortSignal, templates = false) {
 async function loadKept() {
   keptModule ??= await named(import.meta.url, () => import("../kept.ts"));
   return keptModule;
+}
+
+/** T888.3.1: lazily load the pure-TS GGUF converter (zero Pyodide startup when a GGUF route qualifies). */
+export async function loadNativeConverter(): Promise<typeof NativeConverter | undefined> {
+  if (nativeConverterModule) return nativeConverterModule;
+  try {
+    nativeConverterModule = await import("../convert/native-converter.ts");
+    return nativeConverterModule;
+  } catch (error) {
+    console.warn(`convert: pure-TS converter unavailable (${told(error)}), falling back to Pyodide`);
+    return undefined;
+  }
+}
+
+/** T888.3.1: run a pure-TS GGUF streaming conversion with OPFS resume when the plan qualifies, or return null to fall back. */
+export async function tryNativeGgufConvert(
+  candidate: NativeConverter.NativeConverterCandidate,
+  plan: NativeConverter.NativeGgufConvertPlan,
+  fetchRange: NativeConverter.StreamRangeFetcher,
+): Promise<NativeConverter.NativeGgufConvertOutcome | null> {
+  const mod = await loadNativeConverter();
+  if (!mod || !mod.canUseNativeTsConverter(candidate)) return null;
+  try {
+    return await mod.convertGgufStreamNative(plan, fetchRange);
+  } catch (error) {
+    if (plan.signal?.aborted) throw error;
+    console.warn(`convert: pure-TS GGUF conversion failed (${told(error)}), falling back to Pyodide`);
+    return null;
+  }
 }
 
 // T697: resolve an unpinned HF revision (e.g. "main") to its current 40-hex commit SHA so partial resume stays safe

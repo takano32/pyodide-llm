@@ -267,6 +267,7 @@ const LATER: Record<string, [string, string][]> = {
   "src/runtime/worker/convert.ts": [
     ["built(archive, signal).then((res) => res.arrayBuffer()), archive)]);", "said"],
     ['named(import.meta.url, () => import("../kept.ts"))', "said"],
+    ['import("../convert/native-converter.ts")', "quiet: optional pure-TS GGUF converter; falls back to Pyodide converter.zip"],
   ],
   "src/runtime/worker/native.ts": [
     ['import("../native-core.ts")', "quiet: optional native TS core; falls back to existing Python/WASM path"],

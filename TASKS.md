@@ -102,16 +102,16 @@
   - [x] T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 完了
     - [x] T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 完了
     - [x] T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 完了
-- [ ] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 進行中
+- [x] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 完了
   - [x] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 完了
     - [x] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 完了
     - [x] T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 完了
   - [x] T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 完了
     - [x] T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 完了
     - [x] T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 完了
-  - [ ] T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 未着手
-    - [ ] T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 未着手
-    - [ ] T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録 — 未着手
+  - [x] T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 完了
+    - [x] T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 完了
+    - [x] T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録（2 シャード合成 GGUF: 純 TS 2.51 ms / ソース 40.0 KiB 対 Python 91.6 ms / `converter.zip` 155.1 KiB + `engine.zip` 177.9 KiB + Pyodide WASM/NumPy） — 完了
 - [ ] T889 [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 未着手
   - [ ] T889.1 [中][翻訳] `engine/translating.py`・`engine/document.py` の段落分割・翻訳プロンプト組立・ストリーミング復元を純 TS 化し PLaMo 3 Translate を Pyodide ゼロ化 — 未着手
     - [ ] T889.1.1 [中][翻訳] `src/runtime/translate-native.ts` に段落チャンク分割・PLaMo 3 翻訳テンプレート・出力ストリーム結合を実装 — 未着手
