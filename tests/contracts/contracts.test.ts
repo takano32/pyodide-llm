@@ -60,6 +60,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/gguf-reader-check.ts",
   "tests/contracts/stream-writer-check.ts",
   "tests/contracts/native-converter-check.ts",
+  "tests/contracts/translate-native-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {
