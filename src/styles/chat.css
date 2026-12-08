@@ -179,3 +179,22 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .image-btn:hover { border-color: var(--accent); }
 #image-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 #image-clear { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; padding: 0 7px; line-height: 1.5; }
+
+/* T893.2 & T893.3: OPFS storage management, low-space banner, and error recovery actions */
+#kept-total { font-size: 0.9em; opacity: 0.85; margin-left: 0.35em; }
+#kept-clear-all { margin-left: 0.5em; font-size: 0.85em; }
+#storage-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  padding: 0.45rem 0.75rem; margin-bottom: 0.4rem;
+  border: 1px solid #d97706; border-radius: 0.5rem;
+  background: rgba(217, 119, 6, 0.12); font-size: 0.85rem;
+}
+#storage-banner[hidden] { display: none; }
+#storage-banner-text { flex: 1 1 auto; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.recovery-btn {
+  padding: 0.25rem 0.65rem; border-radius: 0.4rem;
+  border: 1px solid currentColor; background: transparent;
+  color: inherit; font-size: 0.85em; cursor: pointer;
+}
+.recovery-btn:hover { background: rgba(127, 127, 127, 0.15); }

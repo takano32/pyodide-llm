@@ -5,6 +5,7 @@ import { wakeKeeper } from "../benchmark/wake.ts";
 import { memoryFailure } from "../models.ts";
 import { FULL_ROUNDS, ROUNDS, benchMarkdown, environmentOf, roundsHere } from "../bench.ts";
 import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
+import { addressWith } from "./parameters.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
 import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
@@ -12,9 +13,10 @@ import { STILL_MS, advanced, leftSaid, secondsLeft } from "./remaining.ts";
 import { answer, drew, generating, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
 import { withoutLast } from "./translating.ts";
 import { markdownCame, markdownWanted } from "./markdown.ts";
-import { showKept } from "./list.ts";
+import { clearAllKept, showKept, updateStorageBanner } from "./list.ts";
 import { showSettings } from "./settings.ts";
-import { drawAnswer, message, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
+import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
+import { classifyError, recoveryActionsFor } from "./recovery.ts";
 import { isolating, unregistered } from "./isolation.ts";
 import { endsWork, ofThisLoad } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
@@ -181,7 +183,28 @@ function heardError(data: Failed) {
     if (navigator.serviceWorker) void unregistered().catch((error) => { console.warn(`service worker unregister failed (${told(error)})`); }).finally(() => location.reload());
     return "away";
   }
-  message("model error", data.memory ? memoryFailure(model, data.heap, data.message) : data.message);
+  const errorText = data.memory ? memoryFailure(model, data.heap, data.message) : data.message;
+  const retryLoad = () => select.dispatchEvent(new Event("change", { bubbles: true }));
+  if (data.reloading) {
+    message("model error", errorText);
+  } else {
+    const actions = recoveryActionsFor(errorText, { memory: Boolean(data.memory) });
+    if (classifyError(errorText, { memory: Boolean(data.memory) }) === "storage") {
+      void updateStorageBanner(true, retryLoad);
+    }
+    messageWithActions("model error", errorText, actions, async (action) => {
+      if (action === "reload-6bit") {
+        location.assign(addressWith(location.href, { bits: "6" }));
+      } else if (action === "fallback-cpu") {
+        location.assign(addressWith(location.href, { without: "gpu" }));
+      } else if (action === "clear-cache") {
+        await clearAllKept();
+        retryLoad();
+      } else {
+        retryLoad();
+      }
+    });
+  }
   statusText.textContent = data.reloading ? `${model.name}: loading again on the CPU...` : notReady ? `${model.name} is not loaded — reload the model` : ready ? `${model.name}` : `Could not load ${model.name}`;
 }
 

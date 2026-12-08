@@ -14,6 +14,7 @@ import { enhanceRenderedMarkdown, hasFencedCode, hasMath } from "./markdown-enha
 import { fixSeed } from "./settings.ts";
 import { readyStatus } from "./lines.ts";
 import type { BenchRow } from "../runtime/contracts/messages.ts";
+import type { RecoveryAction, RecoveryActionKind } from "./recovery.ts";
 import { told } from "../runtime/failure.ts";
 
 // The round button is the only control: an arrow that sends, a square that stops the run that is going on.
@@ -35,6 +36,32 @@ export function message(kind: string, text = "") {
   bubble.textContent = text;
   element.append(bubble);
   chat.append(element);
+  chat.scrollTop = chat.scrollHeight;
+  return element;
+}
+
+/** T893.3.1: Render an error message bubble with cause-specific recovery action buttons. */
+export function messageWithActions(
+  kind: string,
+  text: string,
+  actions: readonly RecoveryAction[],
+  onAction: (action: RecoveryActionKind) => void,
+) {
+  const element = message(kind, text);
+  if (actions.length > 0) {
+    const bar = document.createElement("div");
+    bar.className = "error-actions";
+    for (const action of actions) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "recovery-btn";
+      btn.dataset.recoveryAction = action.kind;
+      btn.textContent = action.label;
+      btn.onclick = () => onAction(action.kind);
+      bar.append(btn);
+    }
+    element.querySelector(".bubble")?.append(bar);
+  }
   chat.scrollTop = chat.scrollHeight;
   return element;
 }

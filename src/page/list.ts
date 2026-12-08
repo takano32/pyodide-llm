@@ -58,13 +58,22 @@ export async function showKept() {
     console.warn(`kept: partial conversions could not be listed (${String(error)}): shown as none`);
     return [];
   });
-  $("kept").hidden = models.length === 0 && partials.length === 0;
+  const hasKept = models.length > 0 || partials.length > 0;
+  $("kept").hidden = !hasKept;
+  $("kept-clear-all").hidden = !hasKept;
+  const totalBytes = models.reduce((sum, one) => sum + one.manifest.bytes, 0) +
+    partials.reduce((sum, one) => sum + one.progress.bytes, 0);
+  const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+  const quotaText = estimate?.quota ? ` / ${(estimate.quota / 1e9).toFixed(1)} GB available` : "";
+  $("kept-total").textContent = hasKept ? `Total: ${(totalBytes / 1e6).toFixed(0)} MB${quotaText}` : "";
   $("kept-list").textContent = "";
   for (const one of models) {
+    const label = keptLabel(one);
     const item = document.createElement("li");
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "delete";
+    remove.setAttribute("aria-label", `Delete ${label}`);
     remove.onclick = async () => {
       // (its review: where it is still kept, the model is not remembered as one kept no more. T649.5: nor where
       // the model open is the other entry of the same conversion, shares: either form's conversion is both's)
@@ -73,7 +82,7 @@ export async function showKept() {
       }
       showKept();
     };
-    item.append(`${keptLabel(one)} (${(one.manifest.bytes / 1e6).toFixed(0)} MB) `, remove);
+    item.append(`${label} (${(one.manifest.bytes / 1e6).toFixed(0)} MB) `, remove);
     $("kept-list").append(item);
   }
   for (const one of partials) {
@@ -82,6 +91,7 @@ export async function showKept() {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "delete";
+    remove.setAttribute("aria-label", `Delete partial ${one.progress.name}`);
     remove.onclick = async () => {
       await forgotten({ name: one.name, where: one.where });
       showKept();
@@ -89,7 +99,64 @@ export async function showKept() {
     item.append(`${one.progress.name} (partial, ${pct}% · ${(one.progress.bytes / 1e6).toFixed(0)} MB) `, remove);
     $("kept-list").append(item);
   }
+  void updateStorageBanner(false, undefined, estimate, hasKept);
 }
+
+/** T893.2.1: Remove all kept conversions and partial downloads from browser storage. */
+export async function clearAllKept(): Promise<number> {
+  const models = await listed();
+  const partials = await listPartials().catch(() => []);
+  let removed = 0;
+  for (const one of models) {
+    if (await forgotten(one)) {
+      removed += 1;
+      if ((("shares" in model ? model.shares : undefined) ?? [model.id]).includes(one.manifest.id)) {
+        remember(model, false);
+      }
+    }
+  }
+  for (const one of partials) {
+    if (await forgotten({ name: one.name, where: one.where })) removed += 1;
+  }
+  await showKept();
+  return removed;
+}
+
+const LOW_SPACE_BYTES = 512 * 1024 * 1024;
+let retryStorageHandler: (() => void) | undefined;
+
+/** T893.2.2: Show inline OPFS/storage pressure banner with cache cleanup and retry actions. */
+export async function updateStorageBanner(
+  forceLowSpace = false,
+  onRetry?: () => void,
+  cachedEstimate?: StorageEstimate,
+  hasKeptOverride?: boolean,
+) {
+  if (onRetry) retryStorageHandler = onRetry;
+  const banner = $("storage-banner");
+  const estimate = cachedEstimate ?? await navigator.storage?.estimate?.().catch(() => undefined);
+  const quota = estimate?.quota ?? 0;
+  const usage = estimate?.usage ?? 0;
+  const free = quota > 0 ? Math.max(0, quota - usage) : undefined;
+  const lowSpace = forceLowSpace || (free !== undefined && (free < LOW_SPACE_BYTES || usage / quota >= 0.9) && (hasKeptOverride ?? keptEntries.size > 0));
+  banner.hidden = !lowSpace;
+  if (!lowSpace) return;
+  const freeMb = free !== undefined ? `${Math.round(free / 1e6)} MB` : "unknown";
+  $("storage-banner-text").textContent = `ストレージ空き容量が不足しています（残り約 ${freeMb}）。不要な保存済みモデルを削除してから再試行してください。`;
+}
+
+$("kept-clear-all").onclick = async () => {
+  if (!globalThis.confirm?.("保存済みのモデルをすべて削除しますか？")) return;
+  await clearAllKept();
+};
+$("storage-banner-clear").onclick = async () => {
+  await clearAllKept();
+  $("storage-banner").hidden = true;
+};
+$("storage-banner-retry").onclick = () => {
+  $("storage-banner").hidden = true;
+  retryStorageHandler?.();
+};
 // T116: a remembered model that would be fetched anew starts unasked only because it was kept (remembered()): it
 // must still be kept as it would be loaded now (its bits, this converter), or the default starts instead
 export async function deleteKeptModel(entry: Remote | Unlisted): Promise<boolean> {

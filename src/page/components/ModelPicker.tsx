@@ -346,6 +346,19 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
       }
     }
     if (event.target instanceof HTMLSelectElement) return;
+    if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && event.target instanceof HTMLButtonElement) {
+      const group = event.target.closest(".picker-filter-chips, .picker-shelf-chips");
+      if (group) {
+        const items = [...group.querySelectorAll<HTMLButtonElement>("button:not([disabled])")];
+        const idx = items.indexOf(event.target);
+        if (idx >= 0 && items.length > 1) {
+          event.preventDefault();
+          const step = event.key === "ArrowRight" ? 1 : -1;
+          items[(idx + step + items.length) % items.length].focus();
+          return;
+        }
+      }
+    }
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && visibleOrder.length > 0) {
       event.preventDefault();
       const idx = visibleOrder.findIndex((m) => m.id === previewMeta?.id);
