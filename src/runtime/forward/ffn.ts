@@ -2,6 +2,7 @@
 // gated_ffn, as engine/layout.py's Layout names the fact, or T836's plan.moe). Neither keeps a state: each is made of
 // what the engine hands a kind of layer (kinds.ts's Core) and is the function a token's path calls for layer l: count
 // tokens from at.xb (the norm of the stream) through the FFN, added to the stream (at.x). A module of src/runtime/forward.ts.
+import { ergoRouteCpu } from "./ergo.ts";
 import type { Core, Held } from "./kinds.ts";
 
 export type Ffn = (l: number, count: number) => void;
@@ -53,7 +54,7 @@ export function plainFfn({ plan, k, floats, matrix, at, S, matmuls }: Core): Ffn
 }
 
 /** T836.3: Sparse Top-K MoE FFN with optional shared expert. */
-export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: Core): Ffn {
+export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls, extensions }: Core): Ffn {
   const moe = plan.moe;
   if (!moe) throw new Error("moeFfn requires plan.moe.");
   if (!Object.hasOwn(GATES, plan.activation)) throw new Error(`This engine has no MoE FFN whose activation is ${JSON.stringify(plan.activation)}.`);
@@ -67,8 +68,14 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
   const sharedW2 = shared > 0 ? matrix("moe_shared_w2") : null;
   const sharedW3 = shared > 0 ? matrix("moe_shared_w3") : null;
   if (shared > 0 && (!sharedW1 || !sharedW2 || !sharedW3)) throw new Error("moeFfn with shared > 0 requires moe_shared_w1..3.");
+  const denseSet = new Set(moe.dense_layers ?? []);
+  const denseW1 = denseSet.size > 0 ? matrix("w1") : null;
+  const denseW2 = denseSet.size > 0 ? matrix("w2") : null;
+  const denseW3 = denseSet.size > 0 ? matrix("w3") : null;
+  const expertCache = extensions?.expertCache ?? null;
+  const ergo = extensions?.ergo ?? null;
 
-  // Scratch buffers for softmax probabilities and selected Top-K indices/weights
+  // Scratch buffers for softmax/sigmoid probabilities and selected Top-K indices/weights
   const probs = new Float32Array(experts);
   const pickedIdx = new Int32Array(topK);
   const pickedW = new Float32Array(topK);
@@ -78,8 +85,22 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
     m.layers ? [m.layers[l], eid] : [m, l * experts + eid];
 
   return (l, count) => {
+    // T873.3.1: Ergo dense_layers dispatch to dense gated FFN when dense weights exist
+    if (denseSet.has(l) && denseW1 && denseW2 && denseW3) {
+      matmuls(xb, count, [[denseW1, hb, S, l], [denseW3, hb2, S, l]]);
+      for (let t = 0; t < count; t++) gate(hb + t * S, hb + t * S, hb2 + t * S, plan.hidden_dim);
+      matmuls(hb, count, [[denseW2, xb2, S, l]]);
+      for (let t = 0; t < count; t++) {
+        if (post) k.rms_norm(xb2 + t * S, xb2 + t * S, post + l * D, dim, eps);
+        k.add(x + t * S, xb2 + t * S, dim);
+      }
+      return;
+    }
+
     const F = room.F;
     const routerAt = router + l * routerLayerBytes;
+    const routerBias = ergo?.routerBias?.[l] ?? null;
+    const expertNorm = moe.expert_norm ? (ergo?.expertNorms?.[l] ?? null) : null;
 
     // 1. Router logits + Top-K selection + active expert FFN per token
     for (let t = 0; t < count; t++) {
@@ -89,11 +110,15 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
       k.mul_mat_vec_f32(logitsT, xbT, routerAt, dim, 0, experts);
 
       const logitsOff = logitsT / 4;
-      if (routerKind === "sigmoid") {
-        for (let e = 0; e < experts; e++) {
-          const c = Math.max(-60, Math.min(60, F[logitsOff + e]));
-          probs[e] = 1 / (1 + Math.exp(-c));
-        }
+      if (routerKind === "sigmoid" || routerBias) {
+        const routed = ergoRouteCpu(F.subarray(logitsOff, logitsOff + experts), topK, {
+          router: routerKind,
+          bias: routerBias,
+          normTopK,
+          scalingFactor,
+        });
+        pickedIdx.set(routed.indices);
+        pickedW.set(routed.weights);
       } else {
         let maxLogit = F[logitsOff];
         for (let e = 1; e < experts; e++) {
@@ -108,33 +133,33 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
         }
         const invSum = sum > 0 ? 1 / sum : 0;
         for (let e = 0; e < experts; e++) probs[e] *= invSum;
-      }
 
-      // Deterministic Top-K selection (tie-break by lower expert index, matching np.argsort(-probs, kind="stable"))
-      for (let i = 0; i < topK; i++) {
-        let bestE = -1;
-        let bestP = -1;
-        for (let e = 0; e < experts; e++) {
-          const p = probs[e];
-          if (p > bestP) {
-            bestP = p;
-            bestE = e;
+        // Deterministic Top-K selection (tie-break by lower expert index, matching np.argsort(-probs, kind="stable"))
+        for (let i = 0; i < topK; i++) {
+          let bestE = -1;
+          let bestP = -1;
+          for (let e = 0; e < experts; e++) {
+            const p = probs[e];
+            if (p > bestP) {
+              bestP = p;
+              bestE = e;
+            }
+          }
+          pickedIdx[i] = bestE;
+          pickedW[i] = bestP;
+          probs[bestE] = -2;
+        }
+
+        if (normTopK) {
+          let denom = 0;
+          for (let i = 0; i < topK; i++) denom += pickedW[i];
+          if (denom > 0) {
+            for (let i = 0; i < topK; i++) pickedW[i] /= denom;
           }
         }
-        pickedIdx[i] = bestE;
-        pickedW[i] = bestP;
-        probs[bestE] = -2;
-      }
-
-      if (normTopK) {
-        let denom = 0;
-        for (let i = 0; i < topK; i++) denom += pickedW[i];
-        if (denom > 0) {
-          for (let i = 0; i < topK; i++) pickedW[i] /= denom;
+        if (scalingFactor !== 1) {
+          for (let i = 0; i < topK; i++) pickedW[i] *= scalingFactor;
         }
-      }
-      if (scalingFactor !== 1) {
-        for (let i = 0; i < topK; i++) pickedW[i] *= scalingFactor;
       }
 
       const outOff = outT / 4;
@@ -143,6 +168,7 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
       for (let i = 0; i < topK; i++) {
         const eid = pickedIdx[i];
         const w = pickedW[i];
+        if (expertCache) expertCache.get(l, eid);
         const [m1, s1] = expertOf(w1, l, eid);
         const [m3, s3] = expertOf(w3, l, eid);
         const [m2, s2] = expertOf(w2, l, eid);
@@ -150,7 +176,18 @@ export function moeFfn({ plan, eps, k, room, floats, matrix, at, S, matmuls }: C
         gate(hb, hb, hb2, expertDim);
         matmuls(hb, 1, [[m2, xb2, S, s2]]);
         const xb2Off = xb2 / 4;
-        for (let j = 0; j < dim; j++) F[outOff + j] += w * F[xb2Off + j];
+        if (expertNorm) {
+          let ss = 0;
+          for (let j = 0; j < dim; j++) {
+            const v = F[xb2Off + j];
+            ss += v * v;
+          }
+          const inv = 1 / Math.sqrt(ss / dim + eps);
+          const nOff = eid * dim;
+          for (let j = 0; j < dim; j++) F[outOff + j] += w * Math.fround(F[xb2Off + j] * inv * expertNorm[nOff + j]);
+        } else {
+          for (let j = 0; j < dim; j++) F[outOff + j] += w * F[xb2Off + j];
+        }
       }
     }
 

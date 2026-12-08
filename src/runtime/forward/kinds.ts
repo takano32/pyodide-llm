@@ -19,6 +19,7 @@ import type { Sizes } from "./sizes.ts";
 import type { Stateful } from "../contracts/form.ts";
 import type { Derived, Layer, LayerKind, Plan, TensorName, Widths } from "../contracts/plan.ts";
 import type { KindNumbers } from "../contracts/gpu/protocol.ts";
+import type { ForwardExtensions } from "./engine-types.ts";
 
 // A matrix as createForward()'s matrix() made it: kind, how it is multiplied: packed (the name of its line of jobs.ts's
 // PACKED, in groups of group) or float32; and for a layer the addresses of its values and, where it is packed, of its
@@ -53,6 +54,7 @@ export type Core = {
   at: Record<string, number>; S: number;
   matmuls(input: number, count: number, list: Product[]): void; phase(jobs: number[][]): void;
   cache: Cache;
+  extensions?: ForwardExtensions;
 };
 // A layer's step: count tokens of a run that began at position pos0 (one, or a prompt's block), from the norm of the
 // residual stream in at.xb into at.xb2, which the engine adds to the stream

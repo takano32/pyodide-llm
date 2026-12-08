@@ -9,6 +9,8 @@ import { productGroups, multiply } from "./forms.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { moePasses, prepareMoe } from "./moe.ts";
 import type { MoeGpuState } from "./moe.ts";
+import { prepareGpuExtensions } from "./extensions.ts";
+import type { GpuExtensionsState } from "./extensions.ts";
 import { GROUP } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { flashParams } from "../shaders/attention.ts";
@@ -121,6 +123,7 @@ type Block = {
   // first to read it: forms.ts's timeForms() multiplies them so on the first layer, knowing none of the buffers
   products: Timed[];
   moe?: MoeGpuState;
+  extensions?: GpuExtensionsState;
 };
 // a matrix of the layer as products holds it
 type Timed = [TensorName, GPUBuffer, GPUBuffer | null, boolean?, Quantizing?];
@@ -257,7 +260,8 @@ async function prepare(m: Model) {
   }
   const scale = plan.vectors.layerScale ? await within(pipelineOf(m, ENGINE.SCALE), "the layers' number") : null;
   const moeState = plan.moe ? await prepareMoe(m, plan.moe, B) : undefined;
-  m.block = { moe: moeState, norm, headNorm, add, rope, activation, quantize, normAdd: normAdd ?? null, x, xb, q, k, v, gate, up, ffnInput, xq, xs, angles, anglesLocal, step,
+  const extensionsState = await prepareGpuExtensions(m);
+  m.block = { moe: moeState, extensions: extensionsState, norm, headNorm, add, rope, activation, quantize, normAdd: normAdd ?? null, x, xb, q, k, v, gate, up, ffnInput, xq, xs, angles, anglesLocal, step,
     readback, rows, turns, turnsLocal, angleHeads, ropeOf, activationGroup, quantizeXb, quantizeHeads, quantizeFfn, quantizeGate, quantizing, rotate, unrotateRows,
     ones, perLayer, scale,
     embedRows, ids, embedGroups, positionsBias,
@@ -438,7 +442,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   const { device, plan } = m;
   // (T378.4: this module's record taken apart once: the layers' loop below reads locals. The cache after grow())
   const { norm, add, activation, normAdd, x, angles, anglesLocal, step, rows, turns, turnsLocal, ids, activationGroup, quantizeXb,
-    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, angleHeads, perLayer, scale, moe } = m.block;
+    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, angleHeads, perLayer, scale, moe, extensions } = m.block;
   // (T334.1: a token's angles of a table are as many as its layers' heads have)
   const [head, headLocal] = angleHeads, half = head / 2, halfLocal = headLocal / 2;
   // the rows forward.ts embedded (dense), and the angles of their positions (the tables forward.ts has); views of just
@@ -504,7 +508,8 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
     if (layer.step(running)) break;
     if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
     if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
-    if (moe && m.weights.matrices.moe_w1 && m.weights.matrices.moe_w2 && m.weights.matrices.moe_w3 && m.weights.vectors?.ffn) {
+    const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
+    if (moe && !isDenseLayer && m.weights.matrices.moe_w1 && m.weights.matrices.moe_w2 && m.weights.matrices.moe_w3 && m.weights.vectors?.ffn) {
       const mw1 = m.weights.matrices.moe_w1.pieces[0].layers[0][0];
       const mw2 = m.weights.matrices.moe_w2.pieces[0].layers[0][0];
       const mw3 = m.weights.matrices.moe_w3.pieces[0].layers[0][0];
@@ -533,6 +538,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
       multiplied(layer.perLayer.projection);
       dispatch(pass, normAdd, layer.perLayer.post, 1, count);
     }
+    void extensions;
     if (layer.scale && scale) dispatch(pass, scale, layer.scale, Math.ceil(plan.dim / 64), count);
   }
   pass.end();

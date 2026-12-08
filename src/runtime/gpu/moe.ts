@@ -1,6 +1,6 @@
 // gpu/moe.ts (T836.4.2): WebGPU Sparse MoE buffer allocation, pipeline compilation, and per-layer pass dispatch.
 import { ENGINE } from "../shaders/engine.ts";
-import { moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
+import { ergoMoeRouterParams, moeDownParams, moeExpertParams, moeRouterParams } from "../shaders/moe.ts";
 import { STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
 import type { Bound, Model, Pass } from "./device.ts";
 import type { Moe } from "../contracts/form.ts";
@@ -10,6 +10,8 @@ export type MoeGpuState = {
   dim: number;
   batch: number;
   routerPipe: GPUComputePipeline;
+  ergoRouter: boolean;
+  emptyBias: GPUBuffer | null;
   gateUpPipe: GPUComputePipeline;
   downAccumPipe: GPUComputePipeline;
   topkIdx: GPUBuffer;
@@ -35,8 +37,9 @@ export function moeBufferBytes(moe: Moe, dim: number, batch: number): number {
 /** Compile Sparse MoE WGSL pipelines and allocate scratch GPU buffers for a model. */
 export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Promise<MoeGpuState> {
   const { dim, activation } = m.plan;
+  const ergoRouter = moe.router === "sigmoid";
   const [routerPipe, gateUpPipe, downAccumPipe] = await Promise.all([
-    pipelineOf(m, ENGINE.MOE_ROUTER_TOPK),
+    pipelineOf(m, ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK),
     pipelineOf(m, ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })),
     pipelineOf(m, ENGINE.MOE_EXPERT_DOWN_ACCUM),
   ]);
@@ -46,6 +49,8 @@ export async function prepareMoe(m: Model, moe: Moe, batch = m.plan.batch): Prom
     dim,
     batch,
     routerPipe,
+    ergoRouter,
+    emptyBias: ergoRouter ? buffer(m, Math.max(16, moe.experts * 4), STORAGE) : null,
     gateUpPipe,
     downAccumPipe,
     topkIdx: buffer(m, topkBytes, STORAGE),
@@ -64,6 +69,7 @@ export function moePasses(
     tokens: number;
     xBuf: GPUBuffer;
     routerBuf: GPUBuffer;
+    biasBuf?: GPUBuffer;
     w1Buf: Bound;
     w2Buf: Bound;
     w3Buf: Bound;
@@ -72,15 +78,20 @@ export function moePasses(
   },
 ): Pass[] {
   const { moe, dim } = state;
-  const { layer, tokens, xBuf, routerBuf, w1Buf, w2Buf, w3Buf, outBuf, addResidual } = opts;
+  const { layer, tokens, xBuf, routerBuf, biasBuf, w1Buf, w2Buf, w3Buf, outBuf, addResidual } = opts;
   if (tokens > state.batch) throw new Error(`moePasses tokens (${tokens}) exceeds allocated batch (${state.batch}).`);
-  const rp = uniform(m, moeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, layer * moe.experts * dim, dim, tokens));
+  const rp = state.ergoRouter
+    ? uniform(m, ergoMoeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, layer * moe.experts * dim, dim, tokens, Boolean(biasBuf), moe.routed_scaling_factor ?? 1))
+    : uniform(m, moeRouterParams(dim, moe.experts, moe.top_k, moe.norm_topk, layer * moe.experts * dim, dim, tokens));
   const ep = uniform(m, moeExpertParams(dim, moe.expert_dim, moe.experts, moe.top_k, moe.experts * moe.expert_dim * dim, dim, tokens, layer));
   const dp = uniform(m, moeDownParams(dim, moe.expert_dim, moe.experts, moe.top_k, dim, addResidual, tokens, layer));
 
   const routerPass: Pass = [
     state.routerPipe,
-    bind(m, state.routerPipe, [xBuf, routerBuf, state.topkIdx, state.topkWeight, rp]),
+    bind(m, state.routerPipe, (() => {
+      const bias = biasBuf ?? state.emptyBias;
+      return state.ergoRouter && bias ? [xBuf, routerBuf, bias, state.topkIdx, state.topkWeight, rp] : [xBuf, routerBuf, state.topkIdx, state.topkWeight, rp];
+    })()),
     tokens,
     1,
   ];

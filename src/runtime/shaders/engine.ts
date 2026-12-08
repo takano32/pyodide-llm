@@ -28,7 +28,9 @@ import { EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, TAKE_OUTLIERS, TE
 import { SAMPLE } from "./sample.ts";
 import { ROTATE_QUANTIZE, UNROTATE } from "./rotate.ts";
 import { BLOCK_PACKINGS } from "./common.ts";
-import { MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, moeExpertGateUpShader } from "./moe.ts";
+import { MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, moeExpertGateUpShader } from "./moe.ts";
+import { SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN } from "./sparse-attn.ts";
+import { GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL } from "./gated-residual.ts";
 
 // rows of texts, each under its own name ({ RMSNORM, ADD }: the names are the object's keys, in its order)
 const texts = <Name extends string>(named: Record<Name, string>) =>
@@ -50,7 +52,7 @@ export const ENGINE_SHADERS = [
   ...texts({ RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE, LAYER_NORM, GELU, EMBED, EMBED_ROWS, SAMPLE, NORM_QUANTIZE, TOKEN_ROPE, WIDEN_SIX, RMSNORM_ADD, GEGLU, SHORT_CONV, CONV_STATE,
     DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP,
     // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head of the attention's output)
-    GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM }),
+    GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL }),
   ...EITHER.flatMap((subgroups) => EITHER.map((half) => made({ flashTile }, { headSize: 64, half, subgroups, wgSize: 32, kvTile: 8, minSubgroup: 4 }))),
   ...EITHER.map((subgroups) => made({ flashVec }, { headSize: 64, subgroups, wgSize: 32, kvTile: 32, dSplit: 16 })),
   ...EITHER.map((subgroups) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32 })),

@@ -188,7 +188,7 @@ for (const { n, file, text } of gpuNodes) {
   const asked = n.type === "ImportDeclaration" ? n.source.value : n.type === "ImportExpression" ? text.slice(n.source.start, n.source.end)
     : n.type === "CallExpression" && n.callee.type === "Import" ? text.slice(n.arguments[0].start, n.arguments[0].end) : null;
   if (asked === null || !/shaders/.test(asked)) continue;
-  assert.ok(n.type === "ImportDeclaration" && /^\.\.?\/shaders\/\w+\.[jt]s$/.test(asked), `${file} asks for ${asked}: a module of the GPU's worker takes the shaders it uses by name, from the parts of shaders/ (import { NAME } from "../../shaders/<part>.js")`);
+  assert.ok(n.type === "ImportDeclaration" && /^\.\.?\/shaders\/[\w-]+\.[jt]s$/.test(asked), `${file} asks for ${asked}: a module of the GPU's worker takes the shaders it uses by name, from the parts of shaders/ (import { NAME } from "../../shaders/<part>.js")`);
   for (const specifier of n.specifiers) {
     assert.ok(specifier.type === "ImportSpecifier" && specifier.imported.name === specifier.local.name, `${file} takes ${text.slice(specifier.start, specifier.end)} of ${asked}: a plain name, under its own (a namespace would hand shaders round unseen)`);
     assert.ok(specifier.imported.name in real, `${file} takes ${specifier.imported.name} of ${asked}, which shaders.js (the window) does not export`);
@@ -229,7 +229,7 @@ assert.deepEqual([...new Set(compiled)].sort(), [
   "rowsCode",  // EMBED_ROWS or EMBED_ROWS_TERNARY
   "ENGINE.SAMPLE", "ENGINE.TAKE_OUTLIERS", "ENGINE.TERNARY_COLUMNS", "ENGINE.TOKEN_ROPE", "ENGINE.WIDEN_SIX",
   "gating.code",  // (T271.2: a Qwen3.5's gate of the attention's output, OUTPUT_GATE; T344: a Spark-X2.5's of its heads, HEAD_GATE)
-  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ENGINE.MOE_ROUTER_TOPK", "ENGINE.PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
+  "ENGINE.SCALE", "ENGINE.MOE_EXPERT_DOWN_ACCUM", "ergoRouter ? ENGINE.ERGO_MOE_ROUTER_TOPK : ENGINE.MOE_ROUTER_TOPK", "ENGINE.SPARSE_BLOCK_INDEXER", "ENGINE.SPARSE_FLASH_ATTN", "ENGINE.GATED_RESIDUAL_MIX", "ENGINE.ERGO_PER_DIM_RESIDUAL", "ENGINE.PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
   "ENGINE.SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
   "ENGINE.flashTile(shape)", "ENGINE.flashVec(sized.shape)", "ENGINE.flashVecReduce(sized.shape)",  // (T334.2: of each size of heads)
   'ENGINE.fusedDp4aMatVec({ output: "write", weights: type })', 'ENGINE.moeExpertGateUpShader({ activation: activation === "gelu_erf" ? "gelu" : activation })',  // (T547.3.6) a token's matrix of a type of blocks, checked on its own (tokenforms.ts's checkTokenBlocks)

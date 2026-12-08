@@ -23,6 +23,7 @@
 // output value by value then gates every value of a head by the same one.
 // T283: what wo reads may be normalized first (a BitNet b1.58's rms_att_sub_weight, of the attention's width).
 import { BATCH, KIND } from "../jobs.ts";
+import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu } from "./sparse-attn.ts";
 import type { Core, Kind, Layers, Product } from "./kinds.ts";
 import type { Footprint } from "./memory.ts";
 import type { Sizes } from "./sizes.ts";
@@ -64,10 +65,10 @@ export const attention: Kind = {
     const places = layers.map((l) => placeOf(factOf(form, sizes, l)));
     return { widths: places.map(({ width }) => width), windows: places.map(({ window }) => window) };
   },
-  make({ plan, eps, k, room, floats, matrix, at, S, matmuls, phase, cache }: Core, count: number, facts: Layer[] = []): Layers {
+  make({ plan, eps, k, room, floats, matrix, at, S, matmuls, phase, cache, extensions }: Core, count: number, facts: Layer[] = []): Layers {
     const { n_heads: heads, n_kv_heads: defaultKvHeads, seq_len: seqLen } = plan, { q: qDim, kv: kvDim } = plan.widths;
     // kNow, vNow: this token's key and value in float32, before they go into the cache
-    const { xb, xb2, q, kNow, vNow, gate, att } = at;
+    const { xb, xb2, q, kNow, vNow, gate, att, sparseQIndex, sparseSelected } = at;
     const A = seqLen * heads * 4, KF = kvDim * 4, QF = qDim * 4;
     // (T331: the tensors of the layers of the narrower heads, and of the wider, by the names of their stacks)
     // (T124: Qwen3 normalizes every head of q and k)
@@ -184,13 +185,61 @@ export const attention: Kind = {
           // the keys and values of positions up to each token's are all there now: its own and the ones before it (a
           // ring's: every token's window, from where its first position is). The heads of every token go out as one
           // phase (T109).
-          const jobs = [];
-          for (let t = 0; t < count; t++) {
-            // (the first position this token attends: 0, or where its window begins; a ring's layers have a window)
-            const from = window ? Math.max(0, pos0 + t + 1 - window) : 0, slot = slotOf(from);
-            jobs.push([scores, xb + t * S, q + t * S, keys + slot, values + slot, att + t * A, pos0 + t - from, kvHeads, headSize, heads, 1, cap, 0, 0]);
+          const sa = plan.sparse_attn;
+          const saHook = extensions?.sparseAttn ?? null;
+          if (sa && saHook && !cache.half && !ring) {
+            const F = room.F;
+            const totalLen = pos0 + count;
+            const kHeadMajor = new Float32Array(kvHeads * totalLen * headSize);
+            const vHeadMajor = new Float32Array(kvHeads * totalLen * headSize);
+            for (let p = 0; p < totalLen; p++) {
+              const kBase = (keys + p * KV) / 4;
+              const vBase = (values + p * KV) / 4;
+              for (let kvh = 0; kvh < kvHeads; kvh++) {
+                const dstOff = kvh * totalLen * headSize + p * headSize;
+                const srcOff = kvh * headSize;
+                for (let d = 0; d < headSize; d++) {
+                  kHeadMajor[dstOff + d] = F[kBase + srcOff + d];
+                  vHeadMajor[dstOff + d] = F[vBase + srcOff + d];
+                }
+              }
+            }
+            for (let t = 0; t < count; t++) {
+              const pos = pos0 + t;
+              const qIdx = saHook.qIndex(a, F.subarray((xb + t * S) / 4, (xb + t * S) / 4 + plan.dim));
+              if (sparseQIndex) F.set(qIdx, (sparseQIndex + t * S) / 4);
+              const kIdx = saHook.kIndex(a, pos);
+              const kBlocks = aggregateKeyBlocksCpu(kIdx, pos, sa.index_dim, sa.block_size);
+              const numBlocks = Math.ceil((pos + 1) / sa.block_size);
+              const selected = selectSparseBlocksCpu(qIdx, kBlocks, numBlocks, sa.index_heads, sa.index_dim, sa.top_blocks);
+              if (sparseSelected) {
+                const selView = new Int32Array(room.U.buffer, sparseSelected + t * S, selected.length);
+                selView.set(selected);
+              }
+              const qSlice = F.subarray((q + t * S) / 4, (q + t * S) / 4 + heads * headSize);
+              const spOut = sparseAttentionCpu({
+                q: qSlice,
+                keys: kHeadMajor,
+                values: vHeadMajor,
+                selectedBlocks: selected,
+                pos,
+                seqLen: totalLen,
+                nHeads: heads,
+                nKvHeads: kvHeads,
+                headSize,
+                blockSize: sa.block_size,
+              });
+              F.set(spOut, (xb + t * S) / 4);
+            }
+          } else {
+            const jobs = [];
+            for (let t = 0; t < count; t++) {
+              // (the first position this token attends: 0, or where its window begins; a ring's layers have a window)
+              const from = window ? Math.max(0, pos0 + t + 1 - window) : 0, slot = slotOf(from);
+              jobs.push([scores, xb + t * S, q + t * S, keys + slot, values + slot, att + t * A, pos0 + t - from, kvHeads, headSize, heads, 1, cap, 0, 0]);
+            }
+            phase(jobs);
           }
-          phase(jobs);
           if (wg) for (let t = 0; t < count; t++) k.gate(xb + t * S, xb + t * S, gate + t * S, qDim);
           if (headGate) gateHeads(count);
           if (sub) for (let t = 0; t < count; t++) k.rms_norm(xb + t * S, xb + t * S, sub + a * QF, qDim, eps);

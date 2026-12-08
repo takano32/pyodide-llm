@@ -37,7 +37,7 @@ import type { Plan, TensorName } from "./contracts/plan.ts";
 import type { Rows } from "./forward/perlayer.ts";
 // (T368.4) the types of what this window hands out, for the worker, which reads the module's own through
 // `import type * as Forward from "../forward.ts"`
-export type { Blocks, Compiled, Engine, Made, Trying } from "./forward/engine.ts";
+export type { Blocks, Compiled, Engine, ErgoWeights, ForwardExtensions, GatedResidualWeights, Made, SparseAttnHook, Trying } from "./forward/engine.ts";
 export type { Bound, CacheView, ForwardBackend, Ids } from "./forward/backend.ts";
 export type { Core, Kind, Kinds, Layers, Room, Step } from "./forward/kinds.ts";
 export type { Cache } from "./forward/cache.ts";
@@ -88,7 +88,7 @@ export function compileBlocks(plain: BufferSource, relaxed?: BufferSource | null
 /** T156 direct ({ place, stored, onLost }, gpuOnlyWeights()): the layers' matrices are on the GPU alone, memory holds
  * the rest of the checkpoint (stored bytes) packed without them, a tensor at place(its offset in the checkpoint);
  * onLost(why) is told where the GPU stops (the model has to be loaded again on the CPU). */
-export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, gpuRemembered, gpuForce, halfKeys, direct, trying, apart, oneThread }:
+export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, gpuRemembered, gpuForce, halfKeys, direct, trying, apart, oneThread, extensions }:
   Omit<Made, "plan" | "wrap" | "stalledMs" | "clock" | "kinds" | "rows"> & { apart?: Apart }) {
   const place = direct?.place ?? apart?.place ?? ((offset: number) => offset);
   const outside: Outside = {
@@ -113,7 +113,7 @@ export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, gpu
           ...(t.layers ? { layers: t.layers.map((part) => ({ ...part, offset: place(part.offset), ...(part.scales ? { scales: place(part.scales) } : {}) })) } : {}) }] as const)) as Plan["tensors"];
       }
       outside.engine = createForward({ memory, base, size: direct ? direct.stored : apart ? apart.stored : size, kernels, spawn, gpu, gpuRoom,
-        gpuRemembered, gpuForce, halfKeys, direct, trying, plan, rows: apart?.rows ?? direct?.rows, oneThread });
+        gpuRemembered, gpuForce, halfKeys, direct, trying, plan, rows: apart?.rows ?? direct?.rows, oneThread, extensions });
       return outside.engine;
     },
   };

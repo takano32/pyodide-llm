@@ -2,7 +2,11 @@
 
 import type { Kernels } from "../jobs.ts";
 import type { Product, Room } from "./kinds.ts";
+import { computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu } from "./gated-residual.ts";
+import { ergoPerDimResidualAddCpu } from "./ergo.ts";
 import type { keyValueCache } from "./cache.ts";
+import type { GatedResidual } from "../contracts/form.ts";
+import type { ForwardExtensions } from "./engine-types.ts";
 
 type Held = NonNullable<Product[0]>;
 type KeyValueCache = ReturnType<typeof keyValueCache>;
@@ -56,6 +60,9 @@ export type EngineLoopInput = {
   picked: number;
   ownKinds: boolean;
   notHere: () => Error;
+  gatedResidual?: GatedResidual | null;
+  residualStreams?: number;
+  extensions?: ForwardExtensions;
 };
 
 export function createEngineLoop(p: EngineLoopInput) {
@@ -63,12 +70,13 @@ export function createEngineLoop(p: EngineLoopInput) {
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct,
     x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
-    layerScale, softcap, channels, columns, picked, ownKinds, notHere,
+    layerScale, softcap, channels, columns, picked, ownKinds, notHere, gatedResidual, residualStreams = 0, extensions,
   } = p;
 
   let unrounding = false;
   let stateAt = -1;
   let onCpuWrite: ((pos0: number) => void) | null = null;
+  const tokenHistory: number[] = [];
 
   const jobOf = (m: Held, out: number, outStride: number, input: number, l: number, count: number) => {
     const [w, s, c, last = 0] = m.layer(l);
@@ -136,22 +144,109 @@ export function createEngineLoop(p: EngineLoopInput) {
     } else {
       embed(tokens, pos0);
     }
+    if (pos0 === 0) tokenHistory.length = 0;
+    else if (tokenHistory.length > pos0) tokenHistory.length = pos0;
+    for (let t = 0; t < count; t++) tokenHistory.push(embeds ? 0 : tokens[t]);
+    const ple = extensions?.ngramPle ?? null;
+    const grSpec = gatedResidual ?? null;
+    const grW = extensions?.gatedResidual ?? null;
+    const ergo = extensions?.ergo ?? null;
+    const useGatedResidual = Boolean(grSpec && grW && residualStreams);
+    if (useGatedResidual && grSpec) {
+      for (let t = 0; t < count; t++) {
+        const xOff = (x + t * S) / 4;
+        const sOff = (residualStreams + t * S) / 4;
+        for (let s = 0; s < grSpec.streams; s++) {
+          F.copyWithin(sOff + s * dim, xOff, xOff + dim);
+        }
+      }
+    }
     if (perLayered) perLayered.inputs(embeds ? new Array(count).fill(0) : tokens, count);
     for (let l = 0, stop = needLogits || hiddenOut ? layers : promptLayers; l < stop; l++) {
+      const layerGates = useGatedResidual && grSpec && grW && grW.wDown[l] ? new Array<ReturnType<typeof computeResidualGatesCpu>>(count) : null;
+      const savedX = layerGates ? new Array<Float32Array>(count) : null;
+      if (layerGates && savedX && grSpec && grW) {
+        for (let t = 0; t < count; t++) {
+          const sOff = (residualStreams + t * S) / 4;
+          const streamsView = F.subarray(sOff, sOff + grSpec.streams * dim);
+          const gates = computeResidualGatesCpu({
+            streams: streamsView,
+            wDown: grW.wDown[l],
+            wRead: grW.wRead[l],
+            wWrite: grW.wWrite[l],
+            wMix: grW.wMix[l],
+            numStreams: grSpec.streams,
+            dim,
+            rank: grSpec.rank,
+          });
+          layerGates[t] = gates;
+          const collapsed = gatedResidualReadCpu(streamsView, gates.alpha, grSpec.streams, dim);
+          F.set(collapsed, (x + t * S) / 4);
+          savedX[t] = collapsed;
+        }
+      }
       for (let t = 0; t < count; t++) {
         norm(xb + t * S, x + t * S, attW + l * D, attB + l * D);
         if (parallel) F.copyWithin((before + t * S) / 4, (x + t * S) / 4, (x + t * S) / 4 + dim);
       }
       steps[l](count, pos0);
+      const ergoNorm = ergo?.residualNorms?.[l] ?? null;
+      const ergoGate = ergo?.residualGates?.[l] ?? null;
       for (let t = 0; t < count; t++) {
-        if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
-        k.add(x + t * S, xb2 + t * S, dim);
+        if (ergoNorm && ergoGate) {
+          const xOff = (x + t * S) / 4;
+          const xb2Off = (xb2 + t * S) / 4;
+          const updated = ergoPerDimResidualAddCpu(
+            F.subarray(xOff, xOff + dim),
+            F.subarray(xb2Off, xb2Off + dim),
+            ergoNorm,
+            ergoGate,
+            eps,
+            ergo?.useSigmoid ?? true,
+          );
+          F.set(updated, xOff);
+        } else {
+          if (attPost) k.rms_norm(xb2 + t * S, xb2 + t * S, attPost + l * D, dim, eps);
+          k.add(x + t * S, xb2 + t * S, dim);
+        }
       }
       for (let t = 0; t < count; t++) {
         if (bo) k.add(x + t * S, bo + l * D, dim);
         norm(xb + t * S, (parallel ? before : x) + t * S, ffnW + l * D, ffnB + l * D);
       }
       ffn(l, count);
+      if (layerGates && savedX && grSpec) {
+        const subOut = new Float32Array(dim);
+        for (let t = 0; t < count; t++) {
+          const xOff = (x + t * S) / 4;
+          const sOff = (residualStreams + t * S) / 4;
+          const prev = savedX[t];
+          for (let d = 0; d < dim; d++) subOut[d] = F[xOff + d] - prev[d];
+          const nextStreams = gatedResidualWriteCpu(
+            F.subarray(sOff, sOff + grSpec.streams * dim),
+            subOut,
+            layerGates[t].beta,
+            layerGates[t].mix,
+            grSpec.streams,
+            dim,
+          );
+          F.set(nextStreams, sOff);
+          const invS = 1 / grSpec.streams;
+          for (let d = 0; d < dim; d++) {
+            let acc = 0;
+            for (let s = 0; s < grSpec.streams; s++) acc += nextStreams[s * dim + d];
+            F[xOff + d] = acc * invS;
+          }
+        }
+      }
+      if (ple && l === ple.targetLayer) {
+        for (let t = 0; t < count; t++) {
+          const end = pos0 + t + 1;
+          const start = Math.max(0, end - ple.n);
+          const xOff = (x + t * S) / 4;
+          ple.addToLayer(F.subarray(xOff, xOff + dim), tokenHistory.slice(start, end), l);
+        }
+      }
       if (perLayered) perLayered.layer(l, count);
       if (layerScale) {
         const scale = F[layerScale / 4 + l];

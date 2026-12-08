@@ -9,7 +9,7 @@ import { pyodide, llm, forwardModule, jsKernels, sharedKernels, wideKernels, wid
 import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from "./request.ts";
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
-import { detectArchitectureExtensions } from "./extensions.ts";
+import { detectArchitectureExtensions, expertCacheNow, pleReaderNow } from "./extensions.ts";
 import type { GpuOnly, Placed, TableApart } from "./alone.ts";
 import type { keeper, Reader } from "../kept.ts";
 import type { Form } from "../contracts/form.ts";
@@ -232,7 +232,8 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
         // (nor under the rounds of /benchmark/'s model section, T184: the same; its page path, timed on the first load
         // before the rounds, has the GPU, and T205: the rounds' loads wait for that GPU to let go of its device)
         const outside = forward.external({ memory, base, size, kernels, spawn, gpu: hasWebGpu && !benchPage && !benching ? openGpu : undefined, gpuRoom,
-          gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1 });
+          gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1,
+          extensions: { ngramPle: pleReaderNow(), expertCache: expertCacheNow() } });
         return { llama: builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...options, backend: outside })), outside };
       },
       destroy() {},

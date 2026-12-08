@@ -1,4 +1,4 @@
-import type { Moe } from "../form.ts";
+import type { GatedResidual, Moe, SparseAttn } from "../form.ts";
 // contracts/gpu/protocol.ts (T368.2): what forward.ts and the model's GPU worker say to one another. Types alone:
 // nothing of this file is in what a browser gets (it is read with `import type`).
 //
@@ -195,6 +195,8 @@ export type Started = KindNumbers & {
   direct: boolean;
   words: Words;
   moe?: Moe | null;
+  sparseAttn?: SparseAttn | null;
+  gatedResidual?: GatedResidual | null;
 };
 
 // The plan of { type: "open" } (gpuOnlyPlan()): the layers and their matrices by where they are in the checkpoint

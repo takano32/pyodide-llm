@@ -33,11 +33,11 @@ import type { Derived, LayerKind, TensorName } from "../contracts/plan.ts";
 // T334.1: the norms of the heads whose stacks are of some of the layers alone (a Gemma 4's narrow and wide ones), whose
 // layers the GPU's plan counts as it counts a stack of matrices
 import { STACKED_VECTORS, STALLED_MS } from "./engine-types.ts";
-export type { Compiled, Blocks, Trying, Made } from "./engine-types.ts";
+export type { Compiled, Blocks, Trying, Made, ErgoWeights, ForwardExtensions, GatedResidualWeights, SparseAttnHook } from "./engine-types.ts";
 import type { Made } from "./engine-types.ts";
 
 export function createForward({ memory, base, size, kernels, plan, spawn, gpu, gpuRoom, gpuRemembered, gpuForce = {},
-  halfKeys, direct, rows, oneThread = false, wrap = (exports) => exports, stalledMs = STALLED_MS, clock = () => performance.now(), kinds = LAYER_KINDS, trying = {} }: Made) {
+  halfKeys, direct, rows, oneThread = false, wrap = (exports) => exports, stalledMs = STALLED_MS, clock = () => performance.now(), kinds = LAYER_KINDS, trying = {}, extensions }: Made) {
   const { dim, n_layers: layers, n_heads: heads, n_kv_heads: kvHeads, head_size: headSize, vocab_size: vocab,
     seq_len: seqLen } = plan;
   // T375.2: what the layers of one architecture differ from another's by is read here once, as the facts Python's plan
@@ -140,9 +140,10 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const framed = had.map(({ kind }) => kinds[kind].frame(sizes));
   // (xs: the most a group of 32 activations takes there by any packing of the model's)
   // (T331: as wide as the widest FFN, sizes.hidden)
-  const _ngramPle = plan.ngram_ple ?? null;
+  if (plan.ngram_ple && extensions?.ngramPle && extensions.ngramPle.dim !== plan.ngram_ple.dim) {
+    throw new Error(`N-gram PLE dim mismatch: plan expects ${plan.ngram_ple.dim}, reader has ${extensions.ngramPle.dim}.`);
+  }
   const inFrame = frameArrays(dim, sizes.hidden, kvDim, qDim, framed, rotated, packings.length ? Math.max(...packings.map(({ xs }) => xs)) : undefined, plan.moe ?? null, plan.sparse_attn ?? null, plan.gated_residual ?? null), S = frameBytes(inFrame);
-  void _ngramPle;
   const named = [...inFrame, ...framed.flatMap(({ apart = [] }) => apart)].map(([name]) => name);
   const twice = named.find((name, i) => named.indexOf(name) !== i);
   if (twice) throw new Error(`Two kinds of this model's layers keep an array called ${JSON.stringify(twice)} for a token.`);
@@ -202,7 +203,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // every model before T363, takes the one it always did)
   let loop!: ReturnType<typeof createEngineLoop>;
   const matmuls = (input: number, count: number, list: Product[]) => loop.matmuls(input, count, list);
-  const core: Core = { plan, sizes, eps, k, room, floats, matrix, at, S, matmuls, phase, cache };
+  const core: Core = { plan, sizes, eps, k, room, floats, matrix, at, S, matmuls, phase, cache, extensions };
   const parts = Object.fromEntries(had.map(({ kind, count }) => [kind, kinds[kind].make(core, count, facts.filter((fact) => fact.kind === kind))] as const));
   const steps = facts.map((fact) => parts[fact.kind].layer(fact.place, fact));
   const keeping = Object.values(parts).filter((part) => part.clear);
@@ -250,6 +251,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // is said below, one fact each)
     extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight") || plan.moe),
     moe: plan.moe ?? null,
+    sparseAttn: plan.sparse_attn ?? null,
+    gatedResidual: plan.gated_residual ?? null,
     // T334.1: every layer's heads and its places in its stacks, and the values of a head RoPE turns in it (T255: none
     // where it turns none; GPT-NeoX's first rotary, T154; a Gemma 4's local layers all of theirs, the others a part)
     layerShapes: facts.map(({ head, kv_heads, wide, stack, kept, reads, double, rope, rotary }) => ({ head, kvHeads: kv_heads ?? kvHeads, wide, stack, kept, reads, double,
@@ -324,6 +327,9 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
     layerScale, softcap, channels, columns, picked, ownKinds: Boolean(plan.own_kinds),
     notHere: () => onGpu.notHere(),
+    gatedResidual: plan.gated_residual ?? null,
+    residualStreams: at.residualStreams ?? 0,
+    extensions,
   });
   const { embed, run, through } = loop;
 

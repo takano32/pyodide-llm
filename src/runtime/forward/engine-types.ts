@@ -7,6 +7,36 @@ import type { Force, Remembered } from "../contracts/gpu/protocol.ts";
 import type { Plan } from "../contracts/plan.ts";
 import type { Rows } from "./perlayer.ts";
 import type { Kinds } from "./kinds.ts";
+import type { NgramPleReader } from "./ngram-ple.ts";
+import type { ExpertLruCache } from "./expert-cache.ts";
+
+export type SparseAttnHook = {
+  qIndex: (layer: number, xb: Float32Array) => Float32Array;
+  kIndex: (layer: number, pos: number) => Float32Array;
+};
+
+export type GatedResidualWeights = {
+  wDown: Float32Array[];
+  wRead: Float32Array[];
+  wWrite: Float32Array[];
+  wMix: Float32Array[];
+};
+
+export type ErgoWeights = {
+  routerBias?: (Float32Array | null)[];
+  expertNorms?: (Float32Array | null)[];
+  residualNorms?: (Float32Array | null)[];
+  residualGates?: (Float32Array | null)[];
+  useSigmoid?: boolean;
+};
+
+export type ForwardExtensions = {
+  ngramPle?: NgramPleReader | null;
+  expertCache?: ExpertLruCache | null;
+  sparseAttn?: SparseAttnHook | null;
+  gatedResidual?: GatedResidualWeights | null;
+  ergo?: ErgoWeights | null;
+};
 
 export const STACKED_VECTORS = ["q_norm", "k_norm", "q_norm_wide", "k_norm_wide"] as const;
 
@@ -27,6 +57,7 @@ export type Made = {
   spawn?: Spawn | null; gpu?: () => GpuWorker; gpuRoom?: number; gpuRemembered?: Remembered; gpuForce?: Force;
   halfKeys?: boolean; direct?: Direct; rows?: Rows; oneThread?: boolean;
   wrap?: (exports: Kernels) => Kernels; stalledMs?: number; clock?: () => number; kinds?: Kinds; trying?: Trying;
+  extensions?: ForwardExtensions;
 };
 
 // T120: no phase comes near this without progress (the longest token measured, Qwen2.5 7B's on CI, took 286 ms in
