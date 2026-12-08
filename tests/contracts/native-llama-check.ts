@@ -12,8 +12,9 @@ import { canBootNativeLlama, createNativeLlama } from "../../src/runtime/native-
 assert.equal(canBootNativeLlama({}), true);
 assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bpe" }), true);
 assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "llama3" }), true);
-assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "tekken" }), false);
-assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "unigram" }), false);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "tekken" }), true);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "unigram" }), true);
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "unknown-pretok" }), false);
 assert.equal(canBootNativeLlama({ arch: "qwen35" }), false);
 assert.equal(canBootNativeLlama({ arch: "llama", moe: { experts: 4, top_k: 2, shared: 0, expert_dim: 64, shared_dim: 0, norm_topk: true } }), false);
 

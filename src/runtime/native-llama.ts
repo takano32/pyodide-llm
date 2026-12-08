@@ -5,6 +5,7 @@
 import { externalTensors } from "./checkpoint-dtype.ts";
 import { BpeTokenizer } from "./tokenizer-bin.ts";
 import { ByteBpeTokenizer, decodeUtf8Streaming, isSupportedByteBpePretokenizer } from "./tokenizer-bytebpe.ts";
+import { UnigramTokenizer } from "./tokenizer-unigram.ts";
 import type { Arch, Convolution, Dtype } from "./contracts/form.ts";
 import type { Stats } from "./contracts/messages.ts";
 import type { Activation, Derived, Layer, Plan } from "./contracts/plan.ts";
@@ -122,6 +123,10 @@ export function canBootNativeLlama(options?: Options): boolean {
   }
   const tokKind = options.tokenizer_kind;
   if (tokKind === undefined || tokKind === "bpe") return true;
+  if (tokKind === "unigram" || tokKind === "plamo") {
+    if (options.replaced || options.stripped) return false;
+    return true;
+  }
   if (tokKind === "bytebpe") {
     if (options.pretokenizer !== undefined && !isSupportedByteBpePretokenizer(options.pretokenizer)) return false;
     if (options.replaced || options.stripped || options.breaks) return false;
@@ -546,8 +551,25 @@ export function createNativeLlama(
           lowercase: Boolean(options.lowercase),
         })
       : null;
-  const spBpe = byteBpe ? null : new BpeTokenizer(vocabulary, plan.vocab_size);
-  const encodeText = (text: string): number[] => (byteBpe ? byteBpe.encode(text) : spBpe ? spBpe.encode(text) : []);
+  const unigramTok =
+    !byteBpe && (options.tokenizer_kind === "unigram" || options.tokenizer_kind === "plamo")
+      ? new UnigramTokenizer(vocabulary, plan.vocab_size, {
+          kind: options.tokenizer_kind,
+          nfkc: Boolean(options.nfkc),
+          nfc: Boolean(options.nfc),
+          collapse: Boolean(options.collapse),
+          lowercase: Boolean(options.lowercase),
+          prefixed:
+            options.prefixed === "every" || options.prefixed === "wanting" || options.prefixed === "never"
+              ? options.prefixed
+              : false,
+          spaced: Boolean(options.spaced),
+          unknown: typeof options.unknown === "number" ? options.unknown : null,
+        })
+      : null;
+  const spBpe = byteBpe || unigramTok ? null : new BpeTokenizer(vocabulary, plan.vocab_size);
+  const encodeText = (text: string): number[] =>
+    byteBpe ? byteBpe.encode(text) : unigramTok ? unigramTok.encode(text) : spBpe ? spBpe.encode(text) : [];
   const bos = typeof options.bos === "number" ? Math.trunc(options.bos) : 1;
   const prependBos = options.bos !== null && options.add_bos !== false;
   const eos = typeof options.eos === "number" ? Math.trunc(options.eos) : 2;
@@ -637,6 +659,10 @@ export function createNativeLlama(
         let piece = "";
         if (byteBpe) {
           const decoded = decodeUtf8Streaming(pendingUtf8, byteBpe.decodeBytes(nextId));
+          piece = decoded.text;
+          pendingUtf8 = decoded.pending;
+        } else if (unigramTok) {
+          const decoded = decodeUtf8Streaming(pendingUtf8, unigramTok.decodeBytes(prev, nextId, bos));
           piece = decoded.text;
           pendingUtf8 = decoded.pending;
         } else if (spBpe) {

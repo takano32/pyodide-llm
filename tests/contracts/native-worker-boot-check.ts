@@ -26,8 +26,9 @@ assert.equal(canBootNativeLlama({ arch: "gemma3", local: { layers: [0], window: 
 assert.equal(canBootNativeLlama({ arch: "gemma4", local: { layers: [0], window: 512, rope_theta: 10000 } }), true, "Gemma4 boots natively (T883.3)");
 assert.equal(canBootNativeLlama({ arch: "lfm2", convolution: { layers: "ca", taps: 3 } }), true, "LFM2 boots natively (T883.3)");
 assert.equal(canBootNativeLlama({ arch: "llama", rope_scaling: { rope_type: "yarn", factor: 4, original_max_position_embeddings: 8192 } }), true, "YaRN boots natively (T883.3)");
-assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "tekken" }), false, "unsupported pretokenizer falls back to Pyodide");
-assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "unigram" }), false, "unigram falls back to Pyodide");
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "tekken" }), true, "Tekken boots natively (T889.2)");
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "unigram" }), true, "Unigram boots natively (T889.2)");
+assert.equal(canBootNativeLlama({ arch: "llama", tokenizer_kind: "bytebpe", pretokenizer: "unknown-pretok" }), false, "unsupported pretokenizer falls back to Pyodide");
 assert.equal(canBootNativeLlama({ arch: "qwen35" }), false, "Qwen3.5 linear attention falls back to Pyodide");
 
 console.log("native-worker-boot-check: ok (Pyodide bypass wiring + multi-arch fallback gating verified)");

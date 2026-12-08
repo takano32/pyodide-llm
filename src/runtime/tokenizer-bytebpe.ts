@@ -2,10 +2,11 @@
 // (GPT-2 / Qwen2 / Qwen3 / Qwen3.5 / Llama 3 / SmolLM2) matching src/python/engine/tokenizer.py.
 // Zero ambient DataView/TextEncoder/TextDecoder/RegExp usage (compatible with tests/types.ts AMBIENT).
 import { parseTokenizerBin } from "./tokenizer-bin.ts";
+import { isExtendedPretokenizer, pretokenizeExtended } from "./tokenizer-unigram.ts";
 
 const UNMATCHABLE = -1e8;
 
-export type ByteBpePretokenizer = "gpt2" | "gpt2-digits" | "qwen" | "qwen35" | "llama3" | "minicpm5";
+export type ByteBpePretokenizer = "gpt2" | "gpt2-digits" | "qwen" | "qwen35" | "llama3" | "minicpm5" | "spark2_5" | "tekken" | "gpt4o";
 
 export type ByteBpeOptions = {
   pretokenizer?: ByteBpePretokenizer;
@@ -132,6 +133,7 @@ function matchAllStrings(text: string, re: typeof GPT2_RE): string[] {
 /** Pre-tokenize text according to GPT-2 / Qwen2 / Qwen3 / Qwen3.5 / Llama 3 / SmolLM2 rules. */
 export function pretokenizeByteBpe(text: string, pattern: ByteBpePretokenizer = "gpt2"): string[] {
   if (!text) return [];
+  if (isExtendedPretokenizer(pattern)) return pretokenizeExtended(text, pattern);
   if (pattern === "gpt2-digits") {
     const out: string[] = [];
     for (const chunk of matchAllStrings(text, DIGIT_SPLIT_RE)) {
@@ -187,6 +189,9 @@ export const SUPPORTED_BYTEBPE_PRETOKENIZERS: readonly ByteBpePretokenizer[] = [
   "qwen35",
   "llama3",
   "minicpm5",
+  "spark2_5",
+  "tekken",
+  "gpt4o",
 ];
 
 export function isSupportedByteBpePretokenizer(value: unknown): value is ByteBpePretokenizer {

@@ -61,6 +61,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/stream-writer-check.ts",
   "tests/contracts/native-converter-check.ts",
   "tests/contracts/translate-native-check.ts",
+  "tests/contracts/unigram-tokenizer-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {

@@ -112,13 +112,13 @@
   - [x] T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 完了
     - [x] T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 完了
     - [x] T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録（2 シャード合成 GGUF: 純 TS 2.51 ms / ソース 40.0 KiB 対 Python 91.6 ms / `converter.zip` 155.1 KiB + `engine.zip` 177.9 KiB + Pyodide WASM/NumPy） — 完了
-- [ ] T889 [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 進行中
+- [x] T889 [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 完了
   - [x] T889.1 [中][翻訳] `engine/translating.py`・`engine/document.py` の段落分割・翻訳プロンプト組立・ストリーミング復元を純 TS 化し PLaMo 3 Translate を Pyodide ゼロ化 — 完了
     - [x] T889.1.1 [中][翻訳] `src/runtime/translate-native.ts` に段落チャンク分割・PLaMo 3 翻訳テンプレート・出力ストリーム結合を実装 — 完了
     - [x] T889.1.2 [中][テスト] Python `engine/translating.py`・`document.py` の既存テストケース全件に対する TS パリティテストを追加 — 完了
-  - [ ] T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 未着手
-    - [ ] T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 未着手
-    - [ ] T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 未着手
+  - [x] T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 完了
+    - [x] T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 完了
+    - [x] T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 完了
 - [ ] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 未着手
   - [ ] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 未着手
     - [ ] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 未着手
