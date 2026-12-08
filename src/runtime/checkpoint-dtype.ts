@@ -1,6 +1,7 @@
 // src/runtime/checkpoint-dtype.ts (T872.1.1): Zero-dependency pure-TS implementation of
 // checkpoint_dtype() (mirrors src/python/engine/checkpoint.py, layout.py, layouts.py, dtypes.py).
-import type { Dtype } from "./contracts/form.ts";
+import type { Dtype, Form } from "./contracts/form.ts";
+import type { Part, Stored, Tensor, Tensors } from "./contracts/plan.ts";
 import type { Options } from "./contracts/python.ts";
 
 type Role = "matrix" | "embedding" | "classifier" | "positions" | "vector" | "table" | "codes" | "rows";
@@ -745,4 +746,52 @@ export function placedCheckpoint(header: readonly number[], dtype: Dtype, option
     }
   }
   return out;
+}
+
+/** T92: max outlier channels kept as float32 in classifier input (mirrors engine/checkpoint.py OUTLIER_CHANNELS). */
+export const OUTLIER_CHANNELS = 8;
+
+const SHORT_KIND: Record<string, Stored> = {
+  float32: "f32", float16: "f16", int8: "int8", int6: "int6", ternary: "ternary", binary: "binary", uint8: "u8",
+  Q2_K: "Q2_K", Q3_K: "Q3_K", Q4_K: "Q4_K", Q5_K: "Q5_K", Q6_K: "Q6_K",
+  IQ2_XXS: "IQ2_XXS", IQ2_XS: "IQ2_XS", IQ3_XXS: "IQ3_XXS", IQ1_S: "IQ1_S", IQ3_S: "IQ3_S", IQ2_S: "IQ2_S", IQ4_XS: "IQ4_XS", IQ1_M: "IQ1_M",
+};
+
+/** T872.2.1: Pure-TS external_tensors() (mirrors src/python/engine/checkpoint.py external_tensors()). */
+export function externalTensors(header: readonly number[], dtype: Dtype, form?: Partial<Form> | Record<string, unknown>): Tensors {
+  const placed = placedCheckpoint(header, dtype, form);
+  const out: Record<string, Tensor> = {};
+  for (const p of placed) {
+    if (p.kind === null || (p.role === "table" && dtype !== "float32")) continue;
+    if (Array.isArray(p.kind)) {
+      const layers: Part[] = p.layers.map((l) => ({ kind: SHORT_KIND[l.kind], offset: l.offset, group: l.group, scales: l.scales }));
+      out[p.name] = { kind: "layers", offset: p.offset, shape: p.shape, group: 0, scales: 0, layers };
+    } else {
+      out[p.name] = { kind: SHORT_KIND[p.kind], offset: p.offset, shape: p.shape, group: p.group, scales: p.scales };
+    }
+  }
+  if (!("wcls" in out) && "token_embedding_table" in out) {
+    out.wcls = out.token_embedding_table;
+  }
+  const typed: Tensors = out;
+  return typed;
+}
+
+/** T872.2.1: Pure-TS dtype_weights() (mirrors src/python/engine/checkpoint.py dtype_weights()). */
+export function dtypeWeights(header: readonly number[], dtype: Dtype, form?: Partial<Form> | Record<string, unknown>): number {
+  const shared = Math.trunc(header[5]) > 0;
+  const placed = placedCheckpoint(header, dtype, form);
+  let total = 0;
+  for (const p of placed) {
+    if (p.role !== "matrix" && p.role !== "classifier" && !(shared && p.role === "embedding")) continue;
+    if (Array.isArray(p.kind)) {
+      const subCount = prod(p.shape.slice(1));
+      for (const l of p.layers) {
+        if (l.kind === dtype) total += subCount;
+      }
+    } else if (p.kind === dtype) {
+      total += prod(p.shape);
+    }
+  }
+  return total;
 }

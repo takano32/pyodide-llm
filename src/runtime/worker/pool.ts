@@ -3,7 +3,8 @@
 // loaded now is in; the others say where a model went (pooled, weightsInPython) and ask (weightsBytes, memoryShared).
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { llm, forwardModule, jsKernels, sharedKernels, hasWebGpu } from "./runtime.ts";
+import { forwardModule, jsKernels, sharedKernels, hasWebGpu } from "./runtime.ts";
+import { dtypeWeights, externalTensors, OUTLIER_CHANNELS } from "../checkpoint-dtype.ts";
 import { threadsRequest, switchesNow } from "./request.ts";
 import { told } from "../failure.ts";
 import type { Dtype, Form } from "../contracts/form.ts";
@@ -97,10 +98,10 @@ export function forwardOptions(header: Header, options: Options, shared: boolean
   const int8 = !without.includes("int8");
   return {
     ...options, dtype, int8, relaxed: Boolean(jsKernels?.relaxed) && !without.includes("relaxed"),
-    ...(options.kinds ? { weights: llm.dtype_weights(header, dtype, options) } : {}),
+    ...(options.kinds ? { weights: dtypeWeights(header, dtype, options) } : {}),
     // (T375.5: of packed weights only, which footprint() knows by the dtype)
     halfKV: int8 && !without.includes("kv16"), shared,
-    outliers: llm.OUTLIER_CHANNELS, gpu: hasWebGpu,
+    outliers: OUTLIER_CHANNELS, gpu: hasWebGpu,
   };
 }
 export const afterCheckpoint = (header: Header, size: number, options: Options, shared: boolean, without?: string[]) => forwardModule!.footprint(header, size, forwardOptions(header, options, shared, without));
@@ -108,12 +109,7 @@ export const afterCheckpoint = (header: Header, size: number, options: Options, 
 export const sharedWanted = () => Boolean(sharedKernels && self.crossOriginIsolated && threadsRequest?.fixed !== 1);
 // llm.external_tensors(): where every tensor of the checkpoint is, from its header alone
 export function placesOf(header: Header, dtype: Dtype, form: Partial<Form>) {
-  const proxy = llm.external_tensors(header, dtype, form);
-  try {
-    return proxy.toJs({ dict_converter: Object.fromEntries });
-  } finally {
-    proxy.destroy();
-  }
+  return externalTensors(header, dtype, form);
 }
 /** The bytes of forward.ts's memory of the model loaded now (0 where Python holds the weights, or nothing is loaded) */
 export const weightsBytes = () => weightsNow?.buffer.byteLength ?? 0;

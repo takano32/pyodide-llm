@@ -15,7 +15,6 @@
 // tests/smoke.ts, tests/worker/worker-fetches-check.ts, the browsers.
 import type { Stats } from "./messages.ts";
 import type { Dtype, Form } from "./form.ts";
-import type { Tensor, TensorName } from "./plan.ts";
 import type { Request } from "./conduct.ts";
 
 // what keeps a Python object alive until it is let go of
@@ -80,16 +79,11 @@ export type VisionModule = Proxy & {
 
 // src/python/llm.py, the engine's window
 export type EngineWindow = Proxy & {
-  // T92: how many channels of the classifier's input go as float32 at most
-  OUTLIER_CHANNELS: number;
   // Llama(checkpoint, tokenizer, **options): checkpoint is None where the weights are outside Python (external=)
   Llama: { callKwargs(checkpoint: Bytes | null, tokenizer: Bytes, options: Options & { external?: unknown; kernels?: string; disable?: string[] }): Llama };
   // T89: the quantizer on the SIMD kernels (a callable the converter takes as quantize_rows)
   kernel_quantizer(kernels: string): Proxy;
-  // where every tensor of a checkpoint is, from its header (the 7 ints), dtype and form alone (T156)
-  external_tensors(header: number[], dtype: Dtype, form: Partial<Form>): Dict<Partial<Record<TensorName, Tensor>>>;
   // T363.5: how many weights of a checkpoint's matrices its dtype itself packs, where its form gives rows kinds of their own
-  dtype_weights(header: number[], dtype: Dtype, form: Partial<Form>): number;
   // the dtype of a legacy file of so many bytes, by its header and its form; ValueError where it is none
   // ValueError where the tokenizer.bin is of another vocabulary than the header's
 };

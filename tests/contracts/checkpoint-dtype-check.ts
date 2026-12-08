@@ -5,7 +5,7 @@
 //   node tests/contracts/checkpoint-dtype-check.ts
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { checkpointDtype, placedCheckpoint } from "../../src/runtime/checkpoint-dtype.ts";
+import { checkpointDtype, dtypeWeights, externalTensors, placedCheckpoint } from "../../src/runtime/checkpoint-dtype.ts";
 import type { Dtype } from "../../src/runtime/contracts/form.ts";
 
 type Case = { name: string; header: number[]; options?: Record<string, unknown> };
@@ -33,7 +33,7 @@ const CASES: Case[] = [
 const pyScript = `
 import json, sys
 sys.path.insert(0, "src/python")
-from engine.checkpoint import checkpoint_dtype
+from engine.checkpoint import checkpoint_dtype, dtype_weights, external_tensors
 from engine.dtypes import DTYPES
 from engine.layout import file_size, placed, suited, tensor_rows
 
@@ -48,7 +48,7 @@ for c in cases:
         sz = file_size(rows, dt)
         got = checkpoint_dtype(c["header"], sz, c.get("options"))
         pl = [{"name": p.row.name, "offset": p.offset, "size": p.size, "group": p.group, "scales": p.scales} for p in placed(rows, dt)]
-        entries.append({"dtype": dt, "size": sz, "got": got, "placed": pl})
+        entries.append({"dtype": dt, "size": sz, "got": got, "placed": pl, "ext": external_tensors(c["header"], dt, c.get("options")), "dw": dtype_weights(c["header"], dt, c.get("options"))})
     out.append({"name": c["name"], "entries": entries})
 print(json.dumps(out))
 `;
@@ -59,7 +59,7 @@ const py = spawnSync(process.env.PYTHON || "python3", ["-c", pyScript], {
 });
 assert.equal(py.status, 0, `Python reference failed: ${py.stderr}`);
 
-const expected = JSON.parse(py.stdout) as Array<{ name: string; entries: Array<{ dtype: string; size: number; got: string; placed: Array<{ name: string; offset: number; size: number; group: number; scales: number }> }> }>;
+const expected = JSON.parse(py.stdout) as Array<{ name: string; entries: Array<{ dtype: string; size: number; got: string; placed: Array<{ name: string; offset: number; size: number; group: number; scales: number }>; ext: Record<string, unknown>; dw: number }> }>;
 let checked = 0;
 for (let i = 0; i < CASES.length; i++) {
   const c = CASES[i];
@@ -68,6 +68,8 @@ for (let i = 0; i < CASES.length; i++) {
     assert.equal(tsGot, entry.got, `${c.name} (${entry.dtype}, size=${entry.size}): TS=${tsGot} != Python=${entry.got}`);
     const tsPlaced = placedCheckpoint(c.header, entry.dtype as Dtype, c.options).map((p) => ({ name: p.name, offset: p.offset, size: p.size, group: p.group, scales: p.scales }));
     assert.deepEqual(tsPlaced, entry.placed, `${c.name} (${entry.dtype}): placedCheckpoint mismatch`);
+    assert.deepEqual(externalTensors(c.header, entry.dtype as Dtype, c.options), entry.ext, `${c.name} (${entry.dtype}): externalTensors mismatch`);
+    assert.equal(dtypeWeights(c.header, entry.dtype as Dtype, c.options), entry.dw, `${c.name} (${entry.dtype}): dtypeWeights mismatch`);
     checked++;
   }
 }
