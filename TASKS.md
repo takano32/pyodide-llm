@@ -57,55 +57,129 @@
   - [x] T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 完了
 - [ ] T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 未着手
   - [ ] T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 未着手
+    - [ ] T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 未着手
+    - [ ] T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 未着手
   - [ ] T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 未着手
+    - [ ] T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 未着手
+    - [ ] T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 未着手
   - [ ] T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 未着手
+    - [ ] T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 未着手
+    - [ ] T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 未着手
 - [ ] T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 未着手
   - [ ] T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 未着手
+    - [ ] T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 未着手
+    - [ ] T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 未着手
   - [ ] T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 未着手
+    - [ ] T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 未着手
+    - [ ] T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 未着手
   - [ ] T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 未着手
+    - [ ] T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 未着手
+    - [ ] T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 未着手
 - [ ] T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 未着手
   - [ ] T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 未着手
+    - [ ] T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 未着手
+    - [ ] T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 未着手
   - [ ] T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 未着手
+    - [ ] T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 未着手
+    - [ ] T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 未着手
   - [ ] T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 未着手
+    - [ ] T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 未着手
+    - [ ] T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 未着手
 - [ ] T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 未着手
   - [ ] T886.1 [中][CPU] `kernels/blocks/` へ `MXFP4`（32 要素・E8M0 共有指数＋E2M1 LUT）WASM SIMD / Relaxed SIMD 行列ベクトル積カーネル実装と `jobs.ts` 登録 — 未着手
+    - [ ] T886.1.1 [中][CPU] `kernels/blocks/` に E2M1 16 要素 SIMD シャッフル展開＋E8M0 ビットシフトスケーリングの `matmul_mxfp4` を実装し `build.py` へ編入 — 未着手
+    - [ ] T886.1.2 [中][テスト] `jobs.ts` 登録・`tests/kernels/` パリティ検証（NumPy `convert/mxfp4.py` 対比 `1e-5` 以内）と `kernel-registry-check` 通過 — 未着手
   - [ ] T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 未着手
+    - [ ] T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 未着手
+    - [ ] T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 未着手
 - [ ] T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 未着手
   - [ ] T887.1 [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 未着手
+    - [ ] T887.1.1 [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 未着手
+    - [ ] T887.1.2 [中][GPU] 2x2 Spatial Merger MLP 出力読み戻しと層別進捗コールバック・`AbortSignal` キャンセル対応を実装 — 未着手
   - [ ] T887.2 [中][Worker] `worker/vision.ts` で WebGPU 利用可能時に `gpu/vision.ts` を自動選択し非対応端末は `engine/mmproj.py` へフォールバック＋パリティテスト — 未着手
+    - [ ] T887.2.1 [中][Worker] `worker/vision.ts` に WebGPU ViT 優先分岐とデバイスロスト／未対応時の `mmproj.py` フォールバックを結線 — 未着手
+    - [ ] T887.2.2 [中][テスト] 合成 ViT で WebGPU（モック／Dawn）対 `mmproj.py` の埋め込みパリティテストを追加 — 未着手
   - [ ] T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 未着手
+    - [ ] T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 未着手
+    - [ ] T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 未着手
 - [ ] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 未着手
   - [ ] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 未着手
+    - [ ] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 未着手
+    - [ ] T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 未着手
   - [ ] T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 未着手
+    - [ ] T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 未着手
+    - [ ] T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 未着手
   - [ ] T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 未着手
+    - [ ] T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 未着手
+    - [ ] T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録 — 未着手
 - [ ] T889 [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 未着手
   - [ ] T889.1 [中][翻訳] `engine/translating.py`・`engine/document.py` の段落分割・翻訳プロンプト組立・ストリーミング復元を純 TS 化し PLaMo 3 Translate を Pyodide ゼロ化 — 未着手
+    - [ ] T889.1.1 [中][翻訳] `src/runtime/translate-native.ts` に段落チャンク分割・PLaMo 3 翻訳テンプレート・出力ストリーム結合を実装 — 未着手
+    - [ ] T889.1.2 [中][テスト] Python `engine/translating.py`・`document.py` の既存テストケース全件に対する TS パリティテストを追加 — 未着手
   - [ ] T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 未着手
+    - [ ] T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 未着手
+    - [ ] T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 未着手
 - [ ] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 未着手
   - [ ] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 未着手
+    - [ ] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 未着手
+    - [ ] T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 未着手
   - [ ] T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 未着手
+    - [ ] T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 未着手
+    - [ ] T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 未着手
   - [ ] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 未着手
+    - [ ] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 未着手
+    - [ ] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 未着手
 - [ ] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 未着手
   - [ ] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 未着手
+    - [ ] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 未着手
+    - [ ] T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 未着手
   - [ ] T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 未着手
+    - [ ] T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 未着手
+    - [ ] T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 未着手
   - [ ] T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 未着手
+    - [ ] T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 未着手
+    - [ ] T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 未着手
 - [ ] T892 [中][CI][品質] CI の WGSL 実コンパイラ検証（`naga` CLI）導入とネイティブ起動・画像エンコードのブラウザ E2E 追加 — 未着手
   - [ ] T892.1 [中][CI] `tests.yml` の高速契約ジョブで `naga` CLI による全 18 `.wgsl`＋351 生成シェーダの厳密構文・型検証を有効化 — 未着手
+    - [ ] T892.1.1 [中][CI] `.github/workflows/tests.yml` で `naga-cli` をキャッシュ導入し `scripts/validate_wgsl.ts` を実コンパイラモードで実行 — 未着手
+    - [ ] T892.1.2 [中][テスト] `validate_wgsl.ts` に `--strict-naga` オプションを追加し CI でのフォールバック見逃しを防止 — 未着手
   - [ ] T892.2 [中][テスト] `tests/browser/` へ Pyodide ゼロネイティブ起動と画像エンコード進捗・キャンセルの Playwright E2E テストを追加 — 未着手
+    - [ ] T892.2.1 [中][テスト] ネットワークで Pyodide URL を遮断した状態で既成バイナリ推論が完走するブラウザ E2E テストを追加 — 未着手
+    - [ ] T892.2.2 [中][テスト] 画像添付→層別進捗表示→途中キャンセル→再実行が破綻しないブラウザ E2E テストを追加 — 未着手
   - [ ] T892.3 [中][CI] `browsers.yml`・`gpu-prompt.yml` の実行時間・フレーク監視と失敗時アーティファクト（ログ／スクリーンショット）保全強化 — 未着手
+    - [ ] T892.3.1 [中][CI] 失敗時に Playwright トレース・コンソールログ・スクリーンショットを自動アップロードする設定を `browsers.yml` へ追加 — 未着手
+    - [ ] T892.3.2 [中][CI] `gpu-prompt.yml` のステップ別所要時間サマリーを `$GITHUB_STEP_SUMMARY` へ表形式で出力 — 未着手
 - [ ] T893 [中][UI][UX] モデルピッカー・会話画面のアクセシビリティ強化・OPFS ストレージ管理 UI・エラー復旧導線改善 — 未着手
   - [ ] T893.1 [中][UI] `ModelPicker`・コンポーザ・ステータス領域のキーボード操作・ARIA 属性・フォーカス管理の整備とテスト追加 — 未着手
+    - [ ] T893.1.1 [中][UI] モデル検索・フィルタ・一覧選択の矢印キー操作・`aria-live` ステータス通知・モーダル閉時のフォーカス復帰を実装 — 未着手
+    - [ ] T893.1.2 [中][テスト] キーボードナビゲーションと主要 ARIA 属性を検証する UI 契約テストを追加 — 未着手
   - [ ] T893.2 [中][UI][OPFS] 保存済みモデル一覧の個別削除・総使用量表示・OPFS 容量逼迫警告 UI の整備 — 未着手
+    - [ ] T893.2.1 [中][UI] OPFS 保存済みモデルの容量内訳表示・個別削除ボタン・一括クリア確認ダイアログを実装 — 未着手
+    - [ ] T893.2.2 [中][UI] 空き容量不足時に不要キャッシュ削除を促すインラインバナーと再試行導線を実装 — 未着手
   - [ ] T893.3 [中][UI] ネットワーク断・OOM・WebGPU デバイスロスト時のワンクリック再試行／CPU 自動フォールバック導線の洗練 — 未着手
+    - [ ] T893.3.1 [中][UI] 失敗メッセージに原因別の回復アクション（「再試行」「6-bit で再読込」「CPU で続行」）ボタンを表示 — 未着手
+    - [ ] T893.3.2 [中][テスト] 各種エラー種別に対する回復ボタン表示と動作のユニットテストを追加 — 未着手
 - [ ] T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 未着手
   - [ ] T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 未着手
+    - [ ] T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 未着手
+    - [ ] T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 未着手
   - [ ] T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 未着手
+    - [ ] T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 未着手
+    - [ ] T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 未着手
 - [ ] T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 未着手
   - [ ] T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 未着手
+    - [ ] T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 未着手
+    - [ ] T895.1.2 [低][テスト] `bench-modules-check` とモック GPU での完走テストを追加 — 未着手
   - [ ] T895.2 [低][UI] `/benchmark/` 結果 JSON エクスポートへ新アーキテクチャ計測値とデバイスキーを含める — 未着手
+    - [ ] T895.2.1 [低][UI] ベンチマーク結果スキーマへ `nextgen` セクションと `deviceKey`・WebGPU adapter 情報を追加 — 未着手
+    - [ ] T895.2.2 [低][UI] 結果コピー／JSON ダウンロードで実機データ（`T876` 連携用）を 1 クリック取得可能にする — 未着手
 - [ ] T896 [低][運用][整理] 完了済みタスク `T872`〜`T882` の `docs/tasks/` 個別アーカイブと台帳整合チェック常設化 — 未着手
   - [ ] T896.1 [低][運用] `T872`〜`T874`・`T877`〜`T882` を `docs/tasks/Txxx.md` へアーカイブし `docs/tasks/README.md` 索引と `TASKS.md` を整理 — 未着手
+    - [ ] T896.1.1 [低][運用] `T872`・`T873`・`T874`・`T877`〜`T882` の詳細・コミット SHA・CI Run URL を `docs/tasks/Txxx.md` へ切り出し — 未着手
+    - [ ] T896.1.2 [低][運用] `docs/tasks/README.md` を再生成し `TASKS.md` から完了済み本文を削除して未着手タスク中心へ整理 — 未着手
   - [ ] T896.2 [低][CI] `tests/contracts/` へ未採番コミット・完了タスクアーカイブ漏れを検出する台帳自動検証を追加 — 未着手
+    - [ ] T896.2.1 [低][CI] `tests/contracts/task-ledger-check.ts` を実装し `TASKS.md`・`docs/tasks/`・直近コミットの採番整合性を自動検証 — 未着手
+    - [ ] T896.2.2 [低][CI] `tests/contracts/contracts.test.ts` へ登録し毎回の `npm run contracts` で台帳ドリフトを防止 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -202,83 +276,130 @@
 #### T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 状態: **完了（2026-12-08：`SURE_MOST` 315→286、`CAST_MOST` 213→202）**
 
 ### T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 状態: **未着手**
-- 全履歴傾向（`T93`→`T350`→`T794`→`T806`→`T872`）: 純 TS 推論は起動 1.39 ms（Python 比約 47x 高速）を達成したが、`canBootNativeLlama()` は `arch === "llama"` かつ `bpe` に限定され、`worker/load.ts` の実ロード経路も未切替。カタログ 237 モデルの大多数をカバーする `ByteBpeTokenizer` と主要アーキテクチャ拡張で脱 Pyodide を本番化する。
 #### T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 状態: **未着手**
+##### T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 状態: **未着手**
+##### T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 状態: **未着手**
 #### T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 状態: **未着手**
+##### T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 状態: **未着手**
+##### T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 状態: **未着手**
 #### T883.3 [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 状態: **未着手**
-
+##### T883.3.1 [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 状態: **未着手**
+##### T883.3.2 [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 状態: **未着手**
 ### T884 [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 状態: **未着手**
-- 全履歴傾向（`T94`→`T152`→`T232`→`T547`→`T836`〜`T845`→`T873`→`T874`→`T877`）: Prefill（`gpu/block.ts`）と 9 本の WGSL シェーダの Dawn CI 検証は完了したが、Decode（`gpu/tokens.ts`）側ディスパッチ・`gpufit.ts` の `extras` 解除・`VIT_PATCH_EMBED`/`VIT_ATTN` の Dawn 実機検証が未接続。
 #### T884.1 [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 状態: **未着手**
+##### T884.1.1 [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 状態: **未着手**
+##### T884.1.2 [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 状態: **未着手**
 #### T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 状態: **未着手**
+##### T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 状態: **未着手**
+##### T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 状態: **未着手**
 #### T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 状態: **未着手**
-
+##### T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 状態: **未着手**
+##### T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 状態: **未着手**
 ### T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 状態: **未着手**
-- 全履歴傾向（`T329`→`T840`→`T841`→`T843`→`T873.2`→`T878`）: `ExpertLruCache`・先読み・スロット推奨は実装済みだが、`moeFfn` は依然インメモリ `w1/w2/w3` を参照している。`CachedExpertAddrs` からの直接 `matmuls` 実行と OPFS 空き容量監視・LRU 退避まで繋いで 20B〜60B MoE の実用化を完結させる。
 #### T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 状態: **未着手**
+##### T885.1.1 [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 状態: **未着手**
+##### T885.1.2 [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 状態: **未着手**
 #### T885.2 [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 状態: **未着手**
+##### T885.2.1 [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 状態: **未着手**
+##### T885.2.2 [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 状態: **未着手**
 #### T885.3 [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 状態: **未着手**
-
+##### T885.3.1 [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 状態: **未着手**
+##### T885.3.2 [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 状態: **未着手**
 ### T886 [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 状態: **未着手**
-- 全履歴傾向（`T62`→`T98`→`T197`→`T231`→`T363`→`T845.3`→`T877`）: WebGPU 側には `MXFP4` ネイティブ展開シェーダが入ったが、CPU / WASM SIMD 側（`kernels/`）は未対応。非 WebGPU 環境（Firefox / モバイル / Safari 制限端末）でも MXFP4・Sparse Attn・Gated Residuals を高速化する。
 #### T886.1 [中][CPU] `kernels/blocks/` へ `MXFP4`（32 要素・E8M0 共有指数＋E2M1 LUT）WASM SIMD / Relaxed SIMD 行列ベクトル積カーネル実装と `jobs.ts` 登録 — 状態: **未着手**
+##### T886.1.1 [中][CPU] `kernels/blocks/` に E2M1 16 要素 SIMD シャッフル展開＋E8M0 ビットシフトスケーリングの `matmul_mxfp4` を実装し `build.py` へ編入 — 状態: **未着手**
+##### T886.1.2 [中][テスト] `jobs.ts` 登録・`tests/kernels/` パリティ検証（NumPy `convert/mxfp4.py` 対比 `1e-5` 以内）と `kernel-registry-check` 通過 — 状態: **未着手**
 #### T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 状態: **未着手**
-
+##### T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 状態: **未着手**
+##### T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 状態: **未着手**
 ### T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 状態: **未着手**
-- 全履歴傾向（`T284`→`T324`→`T698`→`T844`→`T879`）: `T879.1` で ViT エンコードの 89.5% が FFN＋Attention と特定され、`T879.2` で ViT WGSL シェーダ 2 本を整備済み。WebGPU ランナー化と既存の `engine/video.py` の UI 結線を進める。
 #### T887.1 [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 状態: **未着手**
+##### T887.1.1 [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 状態: **未着手**
+##### T887.1.2 [中][GPU] 2x2 Spatial Merger MLP 出力読み戻しと層別進捗コールバック・`AbortSignal` キャンセル対応を実装 — 状態: **未着手**
 #### T887.2 [中][Worker] `worker/vision.ts` で WebGPU 利用可能時に `gpu/vision.ts` を自動選択し非対応端末は `engine/mmproj.py` へフォールバック＋パリティテスト — 状態: **未着手**
+##### T887.2.1 [中][Worker] `worker/vision.ts` に WebGPU ViT 優先分岐とデバイスロスト／未対応時の `mmproj.py` フォールバックを結線 — 状態: **未着手**
+##### T887.2.2 [中][テスト] 合成 ViT で WebGPU（モック／Dawn）対 `mmproj.py` の埋め込みパリティテストを追加 — 状態: **未着手**
 #### T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 状態: **未着手**
-
+##### T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 状態: **未着手**
+##### T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 状態: **未着手**
 ### T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 状態: **未着手**
-- 全履歴傾向（`T74`→`T105`→`T136`→`T363`→`T872`）: キャッシュ済みモデルの推論に続き、初回変換パス（`converter.zip` 159 KB＋Pyodide 読込）も純 TS 化することで、初回アクセスから完全 Pyodide ゼロ動作を実現する。
 #### T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 状態: **未着手**
+##### T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 状態: **未着手**
+##### T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 状態: **未着手**
 #### T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 状態: **未着手**
+##### T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 状態: **未着手**
+##### T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 状態: **未着手**
 #### T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 状態: **未着手**
-
+##### T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 状態: **未着手**
+##### T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録 — 状態: **未着手**
 ### T889 [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 状態: **未着手**
-- 全履歴傾向（`T671`→`T794`→`T872`）: PLaMo 3 Translate 等の翻訳モデル群と Unigram / Tekken / Spark 系プリトークナイザを純 TS 化し、カタログ 237 モデル全件を Pyodide ゼロ対象へ引き上げる。
 #### T889.1 [中][翻訳] `engine/translating.py`・`engine/document.py` の段落分割・翻訳プロンプト組立・ストリーミング復元を純 TS 化し PLaMo 3 Translate を Pyodide ゼロ化 — 状態: **未着手**
+##### T889.1.1 [中][翻訳] `src/runtime/translate-native.ts` に段落チャンク分割・PLaMo 3 翻訳テンプレート・出力ストリーム結合を実装 — 状態: **未着手**
+##### T889.1.2 [中][テスト] Python `engine/translating.py`・`document.py` の既存テストケース全件に対する TS パリティテストを追加 — 状態: **未着手**
 #### T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 状態: **未着手**
-
+##### T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 状態: **未着手**
+##### T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 状態: **未着手**
 ### T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 状態: **未着手**
-- 全履歴傾向（`[整理]` 139 件・`[解析分割]` 19 件・`T759`・`T774`・`T775`・`T790`）: `dist/_astro/shiki-langs.js`（833.59 kB、Vite 500 kB 超警告源）と言語チャンク肥大、および 500 行超の最大ファイル群（`ModelPicker.tsx` 945 行・`checkpoint-dtype.ts` 797 行・`gpu/block.ts` 590 行・`forward/engine.ts` 569 行）を継続分割する。
 #### T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 状態: **未着手**
+##### T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 状態: **未着手**
+##### T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 状態: **未着手**
 #### T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 状態: **未着手**
+##### T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 状態: **未着手**
+##### T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 状態: **未着手**
 #### T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 状態: **未着手**
-
+##### T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 状態: **未着手**
+##### T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 状態: **未着手**
 ### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **未着手**
-- 全履歴傾向（`T368`→`T882`）: `T882` で `!` 315→286・`as` 213→202 に削減し `src/models/` を 0 化した。残存密集箇所の `src/runtime/gpu/`・`src/runtime/worker/`・`src/runtime/forward/`・`src/page/` を段階的に削減し `tests/types.ts` 上限をさらに引き下げる。
 #### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **未着手**
+##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **未着手**
+##### T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 状態: **未着手**
 #### T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 状態: **未着手**
+##### T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 状態: **未着手**
+##### T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 状態: **未着手**
 #### T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 状態: **未着手**
-
+##### T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 状態: **未着手**
+##### T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 状態: **未着手**
 ### T892 [中][CI][品質] CI の WGSL 実コンパイラ検証（`naga` CLI）導入とネイティブ起動・画像エンコードのブラウザ E2E 追加 — 状態: **未着手**
-- 全履歴傾向（`[遠隔試験]` 90 件・`[試験]` 32 件・`[CI]` 19 件・`T856`・`T857`・`T874`・`T875`）: `validate_wgsl.ts` は `naga` 不在時に簡易チェックへフォールバックしており、また新設した Pyodide ゼロ起動と画像エンコード進捗・キャンセルの Playwright ブラウザ E2E が未追加。
 #### T892.1 [中][CI] `tests.yml` の高速契約ジョブで `naga` CLI による全 18 `.wgsl`＋351 生成シェーダの厳密構文・型検証を有効化 — 状態: **未着手**
+##### T892.1.1 [中][CI] `.github/workflows/tests.yml` で `naga-cli` をキャッシュ導入し `scripts/validate_wgsl.ts` を実コンパイラモードで実行 — 状態: **未着手**
+##### T892.1.2 [中][テスト] `validate_wgsl.ts` に `--strict-naga` オプションを追加し CI でのフォールバック見逃しを防止 — 状態: **未着手**
 #### T892.2 [中][テスト] `tests/browser/` へ Pyodide ゼロネイティブ起動と画像エンコード進捗・キャンセルの Playwright E2E テストを追加 — 状態: **未着手**
+##### T892.2.1 [中][テスト] ネットワークで Pyodide URL を遮断した状態で既成バイナリ推論が完走するブラウザ E2E テストを追加 — 状態: **未着手**
+##### T892.2.2 [中][テスト] 画像添付→層別進捗表示→途中キャンセル→再実行が破綻しないブラウザ E2E テストを追加 — 状態: **未着手**
 #### T892.3 [中][CI] `browsers.yml`・`gpu-prompt.yml` の実行時間・フレーク監視と失敗時アーティファクト（ログ／スクリーンショット）保全強化 — 状態: **未着手**
-
+##### T892.3.1 [中][CI] 失敗時に Playwright トレース・コンソールログ・スクリーンショットを自動アップロードする設定を `browsers.yml` へ追加 — 状態: **未着手**
+##### T892.3.2 [中][CI] `gpu-prompt.yml` のステップ別所要時間サマリーを `$GITHUB_STEP_SUMMARY` へ表形式で出力 — 状態: **未着手**
 ### T893 [中][UI][UX] モデルピッカー・会話画面のアクセシビリティ強化・OPFS ストレージ管理 UI・エラー復旧導線改善 — 状態: **未着手**
-- 全履歴傾向（`[描画]` 30 件・`[UI]` 15 件・`src/page/` 383 回変更）: 237 モデルの探索性・キーボード操作・OPFS 保存容量の可視化と個別削除、およびネットワーク断／OOM／WebGPU ロスト時の復帰体験を底上げする。
 #### T893.1 [中][UI] `ModelPicker`・コンポーザ・ステータス領域のキーボード操作・ARIA 属性・フォーカス管理の整備とテスト追加 — 状態: **未着手**
+##### T893.1.1 [中][UI] モデル検索・フィルタ・一覧選択の矢印キー操作・`aria-live` ステータス通知・モーダル閉時のフォーカス復帰を実装 — 状態: **未着手**
+##### T893.1.2 [中][テスト] キーボードナビゲーションと主要 ARIA 属性を検証する UI 契約テストを追加 — 状態: **未着手**
 #### T893.2 [中][UI][OPFS] 保存済みモデル一覧の個別削除・総使用量表示・OPFS 容量逼迫警告 UI の整備 — 状態: **未着手**
+##### T893.2.1 [中][UI] OPFS 保存済みモデルの容量内訳表示・個別削除ボタン・一括クリア確認ダイアログを実装 — 状態: **未着手**
+##### T893.2.2 [中][UI] 空き容量不足時に不要キャッシュ削除を促すインラインバナーと再試行導線を実装 — 状態: **未着手**
 #### T893.3 [中][UI] ネットワーク断・OOM・WebGPU デバイスロスト時のワンクリック再試行／CPU 自動フォールバック導線の洗練 — 状態: **未着手**
-
+##### T893.3.1 [中][UI] 失敗メッセージに原因別の回復アクション（「再試行」「6-bit で再読込」「CPU で続行」）ボタンを表示 — 状態: **未着手**
+##### T893.3.2 [中][テスト] 各種エラー種別に対する回復ボタン表示と動作のユニットテストを追加 — 状態: **未着手**
 ### T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 状態: **未着手**
-- 全履歴傾向（`[モデル]` 71 件・`[運用]` 85 件・`T855`・`T875`）: 週次 395 URL 死活監視は稼働済み。異常検出時の自動 Issue 起票とリビジョンピン留め更新スクリプトを整備し保守負荷を下げる。
 #### T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 状態: **未着手**
+##### T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 状態: **未着手**
+##### T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 状態: **未着手**
 #### T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 状態: **未着手**
-
+##### T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 状態: **未着手**
+##### T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 状態: **未着手**
 ### T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 状態: **未着手**
-- 全履歴傾向（`[計測]` 26 件・`[計測実行]` 27 件・`src/benchmark/` 203 回変更）: 実機ベンチマーク基盤へ新世代シェーダ群を追加し、iPhone Safari / Mac / Windows 実機での最適化判断（`T876` 連携）に使えるデータを取れるようにする。
 #### T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 状態: **未着手**
+##### T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 状態: **未着手**
+##### T895.1.2 [低][テスト] `bench-modules-check` とモック GPU での完走テストを追加 — 状態: **未着手**
 #### T895.2 [低][UI] `/benchmark/` 結果 JSON エクスポートへ新アーキテクチャ計測値とデバイスキーを含める — 状態: **未着手**
-
+##### T895.2.1 [低][UI] ベンチマーク結果スキーマへ `nextgen` セクションと `deviceKey`・WebGPU adapter 情報を追加 — 状態: **未着手**
+##### T895.2.2 [低][UI] 結果コピー／JSON ダウンロードで実機データ（`T876` 連携用）を 1 クリック取得可能にする — 状態: **未着手**
 ### T896 [低][運用][整理] 完了済みタスク `T872`〜`T882` の `docs/tasks/` 個別アーカイブと台帳整合チェック常設化 — 状態: **未着手**
-- 全履歴傾向（`docs/tasks/` 3,999 回変更・`TASKS.md` 1,200 回変更・`T858`〜`T871`）: 全履歴 100% 採番の運用規律を維持するため、完了済みタスク群の個別アーカイブと未採番・アーカイブ漏れの自動検知を常設化する。
 #### T896.1 [低][運用] `T872`〜`T874`・`T877`〜`T882` を `docs/tasks/Txxx.md` へアーカイブし `docs/tasks/README.md` 索引と `TASKS.md` を整理 — 状態: **未着手**
+##### T896.1.1 [低][運用] `T872`・`T873`・`T874`・`T877`〜`T882` の詳細・コミット SHA・CI Run URL を `docs/tasks/Txxx.md` へ切り出し — 状態: **未着手**
+##### T896.1.2 [低][運用] `docs/tasks/README.md` を再生成し `TASKS.md` から完了済み本文を削除して未着手タスク中心へ整理 — 状態: **未着手**
 #### T896.2 [低][CI] `tests/contracts/` へ未採番コミット・完了タスクアーカイブ漏れを検出する台帳自動検証を追加 — 状態: **未着手**
+##### T896.2.1 [低][CI] `tests/contracts/task-ledger-check.ts` を実装し `TASKS.md`・`docs/tasks/`・直近コミットの採番整合性を自動検証 — 状態: **未着手**
+##### T896.2.2 [低][CI] `tests/contracts/contracts.test.ts` へ登録し毎回の `npm run contracts` で台帳ドリフトを防止 — 状態: **未着手**
 
 ## 候補（採否未定）
 
