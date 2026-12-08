@@ -7,16 +7,16 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 未着手
+- [x] T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 完了
   - [ ] T872.1 [高][Worker] `localOptions`（ヘッダ・dtype・語彙検証）の純 TS 化 — 完了
     - [ ] T872.1.1 [高][Worker] チェックポイントヘッダ・`checkpoint_dtype` 判定の純 TS 実装 — 完了
     - [ ] T872.1.2 [高][Worker] `tokenizer.bin` 語彙検証（`check_tokenizer`）と純 TS トークナイザ初期化 — 完了
   - [ ] T872.2 [高][Worker] ネイティブ推論インスタンス構築と Worker 起動経路切替 — 完了
     - [ ] T872.2.1 [高][Worker] `native-zero-pyodide` 経路での Pyodide 起動スキップと `forward.ts` 直接構築 — 完了
     - [ ] T872.2.2 [高][UI][Worker] `Ready` メッセージの `pyodide` 省略／ネイティブ表記対応と UI 整合 — 完了
-  - [ ] T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 未着手
+  - [x] T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 完了
     - [ ] T872.3.1 [高][テスト] Pyodide 未取得状態での OPFS / サイトバイナリ推論契約・ブラウザテスト追加 — 完了
-    - [ ] T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 未着手
+    - [x] T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 完了
 - [x] T873 [高][エンジン][Worker] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・N-gram PLE・OPFS Expert LRU・Ergo）の Worker 推論ループ実結線 — 完了
   - [x] T873.1 [高][Worker] チェックポイント／プランからの新層種別（MoE・Sparse Attn・Gated Residuals・Ergo・PLE）復元 — 完了
   - [x] T873.2 [高][OPFS][Worker] `ExpertLruCache`・`NgramPleReader` の実 OPFS ファイルハンドル連携 — 完了
@@ -62,7 +62,7 @@
 
 着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
 
-### T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 状態: **未着手**
+### T872 [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 状態: **完了（2026-12-08）**
 - 前提: `T794`・`T806`（`selectBootPath`・純 TS Jinja・`fflate` ZIP 展開・純 TS サンプラーは配線済み）。
 - 現状: `src/runtime/worker/load.ts` は起動経路を判定するだけで、実ロード処理（`pyodide.version`・`localOptions`・Python 側 `llama` 構築）は依然として Pyodide 読み込みを前提としている。
 
@@ -78,9 +78,10 @@
 ##### T872.2.2 [高][UI][Worker] `Ready` メッセージの `pyodide` 省略／ネイティブ表記対応と UI 整合 — 状態: **完了（2026-12-08）**
 - 中身: `src/runtime/contracts/messages.ts` と `src/page/` の表示・ログが Pyodide 未起動状態を正しく扱えるよう更新する。
 
-#### T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 状態: **未着手**
+#### T872.3 [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 状態: **完了（2026-12-08）**
 ##### T872.3.1 [高][テスト] Pyodide 未取得状態での OPFS / サイトバイナリ推論契約・ブラウザテスト追加 — 状態: **完了（2026-12-08）**
-##### T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 状態: **未着手**
+##### T872.3.2 [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 状態: **完了（2026-12-08）**
+- 計測結果（357 KB float32 チェックポイント・中央値）: 純 TS `createNativeLlama` 起動 **1.39 ms** / 初回トークン **1.61 ms**（Wasm メモリ 4.0 MB・Pyodide/NumPy 読込ゼロ）対 Python `llm.Llama` 起動 **66.42 ms** / 初回トークン **75.56 ms**（import 62.95 ms・追加 RSS 32.87 MB、約 47x 差）。
 
 ### T873 [高][エンジン][Worker] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・N-gram PLE・OPFS Expert LRU・Ergo）の Worker 推論ループ実結線 — 状態: **完了（2026-12-08）**
 - 前提: `T836`〜`T845`（`src/runtime/forward.ts` からの各部品 export および単体テストは完了済み）。
