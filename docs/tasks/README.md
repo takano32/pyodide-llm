@@ -3339,6 +3339,174 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T869](T869.md) [中][ドキュメント][運用] タスク個別ファイル化（`docs/tasks/Txx.md`）と `AGENTS.md`・`docs/` 大規模再編 — 2026-11-29
 - [x] [T870](T870.md) [中][UI][ベンチマーク] Benchmark UX 改善（固定プログレスバー・自動スクロール・quick GPU 既定化）と Chromebook 実測記録 — 2026-11-29
 - [x] [T871](T871.md) [高][CI][基盤] Node.js 26 移行と CI ライトスイート・GPU/Forward 契約修正 — 2026-11-30
+- [x] [T872](T872.md) [高][Worker][性能] キャッシュ済みモデルの完全 Pyodide ゼロ起動の完遂 — 2026-12-08
+  - [x] [T872.1](T872.md) [高][Worker] `localOptions`（ヘッダ・dtype・語彙検証）の純 TS 化 — 2026-12-08
+    - [x] [T872.1.1](T872.md) [高][Worker] チェックポイントヘッダ・`checkpoint_dtype` 判定の純 TS 実装 — 2026-12-08
+    - [x] [T872.1.2](T872.md) [高][Worker] `tokenizer.bin` 語彙検証（`check_tokenizer`）と純 TS トークナイザ初期化 — 2026-12-08
+  - [x] [T872.2](T872.md) [高][Worker] ネイティブ推論インスタンス構築と Worker 起動経路切替 — 2026-12-08
+    - [x] [T872.2.1](T872.md) [高][Worker] `native-zero-pyodide` 経路での Pyodide 起動スキップと `forward.ts` 直接構築 — 2026-12-08
+    - [x] [T872.2.2](T872.md) [高][UI][Worker] `Ready` メッセージの `pyodide` 省略／ネイティブ表記対応と UI 整合 — 2026-12-08
+  - [x] [T872.3](T872.md) [高][テスト][性能] Pyodide ゼロ起動の E2E 検証と起動時間・メモリ実測 — 2026-12-08
+    - [x] [T872.3.1](T872.md) [高][テスト] Pyodide 未取得状態での OPFS / サイトバイナリ推論契約・ブラウザテスト追加 — 2026-12-08
+    - [x] [T872.3.2](T872.md) [中][性能] 初回 vs 2 回目の起動時間・メモリ消費比較の計測と記録 — 2026-12-08
+- [x] [T873](T873.md) [高][エンジン][Worker] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・N-gram PLE・OPFS Expert LRU・Ergo）の Worker 推論ループ実結線 — 2026-12-08
+  - [x] [T873.1](T873.md) [高][Worker] チェックポイント／プランからの新層種別（MoE・Sparse Attn・Gated Residuals・Ergo・PLE）復元 — 2026-12-08
+  - [x] [T873.2](T873.md) [高][OPFS][Worker] `ExpertLruCache`・`NgramPleReader` の実 OPFS ファイルハンドル連携 — 2026-12-08
+    - [x] [T873.2.1](T873.md) [高][OPFS] `src/runtime/kept/opfs.ts` から Worker へのエキスパート／PLE オンデマンドリーダ接続 — 2026-12-08
+    - [x] [T873.2.2](T873.md) [高][Worker] モデル切替（`letGo`）・ロードキャンセル時の OPFS ハンドルと LRU キャッシュ解放 — 2026-12-08
+  - [x] [T873.3](T873.md) [高][エンジン][GPU] CPU・WebGPU 推論ループへのディスパッチ結線と Worker E2E 検証 — 2026-12-08
+    - [x] [T873.3.1](T873.md) [高][エンジン] CPU 推論ループ（`forward/`）への各新層ディスパッチ結線 — 2026-12-08
+    - [x] [T873.3.2](T873.md) [高][GPU] WebGPU 推論ループ（`gpu/`）への各新層ディスパッチ結線と Worker E2E パリティテスト — 2026-12-08
+- [x] [T874](T874.md) [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 2026-12-08
+  - [x] [T874.1](T874.md) [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 2026-12-08
+    - [x] [T874.1.1](T874.md) [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 2026-12-08
+    - [x] [T874.1.2](T874.md) [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 2026-12-08
+  - [x] [T874.2](T874.md) [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 2026-12-08
 - [x] [T875](T875.md) [高][CI][カタログ] Hugging Face カタログ 224 件の gated 化・リンク切れ軽量検知チェック追加 — 2026-12-08
   - [x] [T875.1](T875.md) [高][カタログ] HF リポジトリ／ファイル HEAD 到達性・gated（401/403/404）一括点検スクリプト作成 — 2026-12-08
   - [x] [T875.2](T875.md) [高][CI] 定期／手動実行ワークフローへの軽量リンク健全性チェック編入と異常レポート出力 — 2026-12-08
+- [x] [T877](T877.md) [中][WebGPU][量子化] `MXFP4`（OCP FP4 E2M1 + E8M0）の WebGPU ネイティブ展開シェーダ実装 — 2026-12-08
+  - [x] [T877.1](T877.md) [中][WebGPU] WGSL E2M1 テーブル＋E8M0 共有指数デコーダと行ベクトル積（decode）シェーダ実装 — 2026-12-08
+  - [x] [T877.2](T877.md) [中][WebGPU] タイル行列積（prefill）WGSL シェーダと `src/runtime/gpu/` プラン・ディスパッチ統合 — 2026-12-08
+  - [x] [T877.3](T877.md) [中][CI][GPU] `validate_wgsl.ts`・Dawn 単体精度検証・`gpu-prompt.yml` 編入 — 2026-12-08
+- [x] [T878](T878.md) [中][カタログ][OPFS] 大型 MoE モデルの実 GGUF 分割取得・OPFS オフロード実測とチューニング — 2026-12-08
+  - [x] [T878.1](T878.md) [中][カタログ] 分割 GGUF 配列指定（`weights: [...]`）の実モデル検証と再開可能ダウンロード確認 — 2026-12-08
+  - [x] [T878.2](T878.md) [中][OPFS][性能] `ExpertLruCache` ヒット率・レイヤー先読み・メモリ上限の実測とスロット数調整 — 2026-12-08
+- [x] [T879](T879.md) [中][マルチモーダル][WebGPU] ビジョンエンコーダ（`mmproj` / Qwen4 ViT）の WebGPU 高速化と UI 体験整備 — 2026-12-08
+  - [x] [T879.1](T879.md) [中][性能] 現行 `engine/mmproj.py`（CPU）の段階別プロファイル計測とボトルネック特定 — 2026-12-08
+  - [x] [T879.2](T879.md) [中][WebGPU] ViT パッチ埋め込み・アテンションの WASM SIMD / WebGPU オフロード実装 — 2026-12-08
+  - [x] [T879.3](T879.md) [中][UI] 画像添付〜エンコード中の進捗表示・キャンセル対応とテスト追加 — 2026-12-08
+- [x] [T880](T880.md) [低][推論][実験] Speculative Decoding（`engine/speculative.py`）のブラウザ統合採否検証 — 2026-12-08
+  - [x] [T880.1](T880.md) [低][性能] ドラフト＋ターゲット同時保持メモリ見積りと受理率・tok/s 実測 — 2026-12-08
+  - [x] [T880.2](T880.md) [低][運用] 採否確定（採用時は Worker/UI 結線タスク起票、見送り時は `wont-do.md` 記録） — 2026-12-08
+- [x] [T881](T881.md) [低][マルチモーダル][実験] 音声合成（`engine/tts.py`）・画像生成（`engine/image_gen.py`）のブラウザ出力連携の採否検討 — 2026-12-08
+  - [x] [T881.1](T881.md) [低][調査] 対応モデルのサイズ・メモリ要件・推論時間・ライセンス評価 — 2026-12-08
+  - [x] [T881.2](T881.md) [低][運用] 採否確定（採用時は Worker 契約と `<audio>`/`<canvas>` UI 起票、見送り時は `wont-do.md` 記録） — 2026-12-08
+- [x] [T882](T882.md) [低][型安全][整理] TypeScript 非 null アサーション（`!` 315 箇所）と型キャスト（213 箇所）の段階的削減 — 2026-12-08
+  - [x] [T882.1](T882.md) [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 2026-12-08
+  - [x] [T882.2](T882.md) [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 2026-12-08
+- [x] [T883](T883.md) [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 2026-12-08
+  - [x] [T883.1](T883.md) [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 2026-12-08
+    - [x] [T883.1.1](T883.md) [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 2026-12-08
+    - [x] [T883.1.2](T883.md) [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 2026-12-08
+  - [x] [T883.2](T883.md) [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 2026-12-08
+    - [x] [T883.2.1](T883.md) [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 2026-12-08
+    - [x] [T883.2.2](T883.md) [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 2026-12-08
+  - [x] [T883.3](T883.md) [高][エンジン] `native-llama.ts` の対応アーキテクチャ拡張（Qwen2 bias・Qwen3 qk_norm/head_dim・Gemma3/4 local RoPE & GEGLU・LFM2・YaRN） — 2026-12-08
+    - [x] [T883.3.1](T883.md) [高][エンジン] `buildNativeLlamaPlan()` に Qwen2/3・Gemma3/4・LFM2 の層メタデータ・局所 RoPE テーブル・YaRN スケーリング生成を追加 — 2026-12-08
+    - [x] [T883.3.2](T883.md) [高][テスト] Qwen2・Qwen3・Gemma3・LFM2 合成チェックポイントで Python `forward_plan()` との完全キー／値パリティ検証 — 2026-12-08
+- [x] [T884](T884.md) [高][WebGPU][推論] `gpu/tokens.ts`（decode）と `gpufit.ts` への新アーキテクチャ群・MXFP4 実結線と ViT Dawn CI 編入 — 2026-12-08
+  - [x] [T884.1](T884.md) [高][GPU] `gpu/tokens.ts` のトークン生成ステップへ `moePasses`・`mxfp4MatvecPass`・`sparseAttnPasses`・`gatedResidualPass`・`ergoResidualPass` をディスパッチ結線 — 2026-12-08
+    - [x] [T884.1.1](T884.md) [高][GPU] `gpu/tokens.ts` の層ループへ MoE（`dense_layers` 分岐含む）と MXFP4 行ベクトル積のトークンステップディスパッチを結線 — 2026-12-08
+    - [x] [T884.1.2](T884.md) [高][GPU] `gpu/tokens.ts` へ Sparse Attention・Gated Residuals・Ergo per-dim residual のトークンステップディスパッチを結線＋モック GPU テスト — 2026-12-08
+  - [x] [T884.2](T884.md) [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 2026-12-08
+    - [x] [T884.2.1](T884.md) [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 2026-12-08
+    - [x] [T884.2.2](T884.md) [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 2026-12-08
+  - [x] [T884.3](T884.md) [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 2026-12-08
+    - [x] [T884.3.1](T884.md) [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 2026-12-08
+    - [x] [T884.3.2](T884.md) [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 2026-12-08
+- [x] [T885](T885.md) [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 2026-12-08
+  - [x] [T885.1](T885.md) [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 2026-12-08
+    - [x] [T885.1.1](T885.md) [高][エンジン] `forward/ffn.ts` に `CachedExpertAddrs`（`w1/w2/w3`＋scales）を `Held` 互換ビューとして渡す軽量アダプタを実装し直接 `matmuls` 実行 — 2026-12-08
+    - [x] [T885.1.2](T885.md) [高][テスト] 重み本体を Wasm メモリに置かず OPFS 模擬リーダのみから推論しインメモリ版と `1e-5` 以内一致する E2E テストを追加 — 2026-12-08
+  - [x] [T885.2](T885.md) [高][Worker][OPFS] `worker/weights.ts` で大型 MoE ロード時に `recommendExpertSlots()`・`attachOpfsExperts()`・`prefetchLayer()` を自動有効化＋E2E 検証 — 2026-12-08
+    - [x] [T885.2.1](T885.md) [高][Worker] `worker/weights.ts` でチェックポイントサイズと `deviceMemory` からオンデマンド MoE オフロード要否と推奨スロット数を自動算出 — 2026-12-08
+    - [x] [T885.2.2](T885.md) [高][エンジン] `engineloop.ts` の層 `l` 実行中に層 `l+1` のホットエキスパートを `prefetchLayer()` で先読みするフックを結線 — 2026-12-08
+  - [x] [T885.3](T885.md) [高][OPFS] `navigator.storage.estimate()` 連動の OPFS 空き容量事前チェックと古いキャッシュモデルの LRU 自動退避導線 — 2026-12-08
+    - [x] [T885.3.1](T885.md) [高][OPFS] `src/runtime/kept/opfs.ts` に空き容量見積り・不足時エラーメッセージ整形・最終利用時刻ベースの退避候補算出を追加 — 2026-12-08
+    - [x] [T885.3.2](T885.md) [高][テスト] 容量不足・自動退避・退避後リトライの単体コントラクトテストを追加 — 2026-12-08
+- [x] [T886](T886.md) [中][CPU][WASM] `MXFP4`（OCP FP4 E2M1 + E8M0）および新アーキテクチャ演算の WASM SIMD カーネル実装 — 2026-12-08
+  - [x] [T886.1](T886.md) [中][CPU] `kernels/blocks/` へ `MXFP4`（32 要素・E8M0 共有指数＋E2M1 LUT）WASM SIMD / Relaxed SIMD 行列ベクトル積カーネル実装と `jobs.ts` 登録 — 2026-12-08
+    - [x] [T886.1.1](T886.md) [中][CPU] `kernels/blocks/` に E2M1 16 要素 SIMD シャッフル展開＋E8M0 ビットシフトスケーリングの `matmul_mxfp4` を実装し `build.py` へ編入 — 2026-12-08
+    - [x] [T886.1.2](T886.md) [中][テスト] `jobs.ts` 登録・`tests/kernels/` パリティ検証（NumPy `convert/mxfp4.py` 対比 `1e-5` 以内）と `kernel-registry-check` 通過 — 2026-12-08
+  - [x] [T886.2](T886.md) [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 2026-12-08
+    - [x] [T886.2.1](T886.md) [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 2026-12-08
+    - [x] [T886.2.2](T886.md) [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 2026-12-08
+- [x] [T887](T887.md) [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 2026-12-08
+  - [x] [T887.1](T887.md) [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 2026-12-08
+    - [x] [T887.1.1](T887.md) [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 2026-12-08
+    - [x] [T887.1.2](T887.md) [中][GPU] 2x2 Spatial Merger MLP 出力読み戻しと層別進捗コールバック・`AbortSignal` キャンセル対応を実装 — 2026-12-08
+  - [x] [T887.2](T887.md) [中][Worker] `worker/vision.ts` で WebGPU 利用可能時に `gpu/vision.ts` を自動選択し非対応端末は `engine/mmproj.py` へフォールバック＋パリティテスト — 2026-12-08
+    - [x] [T887.2.1](T887.md) [中][Worker] `worker/vision.ts` に WebGPU ViT 優先分岐とデバイスロスト／未対応時の `mmproj.py` フォールバックを結線 — 2026-12-08
+    - [x] [T887.2.2](T887.md) [中][テスト] 合成 ViT で WebGPU（モック／Dawn）対 `mmproj.py` の埋め込みパリティテストを追加 — 2026-12-08
+  - [x] [T887.3](T887.md) [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 2026-12-08
+    - [x] [T887.3.1](T887.md) [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 2026-12-08
+    - [x] [T887.3.2](T887.md) [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 2026-12-08
+- [x] [T888](T888.md) [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 2026-12-08
+  - [x] [T888.1](T888.md) [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 2026-12-08
+    - [x] [T888.1.1](T888.md) [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 2026-12-08
+    - [x] [T888.1.2](T888.md) [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 2026-12-08
+  - [x] [T888.2](T888.md) [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 2026-12-08
+    - [x] [T888.2.1](T888.md) [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 2026-12-08
+    - [x] [T888.2.2](T888.md) [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 2026-12-08
+  - [x] [T888.3](T888.md) [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 2026-12-08
+    - [x] [T888.3.1](T888.md) [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 2026-12-08
+    - [x] [T888.3.2](T888.md) [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録 — 2026-12-08
+- [x] [T889](T889.md) [中][脱Pyodide][翻訳] 翻訳・文書処理パイプライン（`translating.py`・`document.py`・`pretokenize.py`）の純 TS 化 — 2026-12-08
+  - [x] [T889.1](T889.md) [中][翻訳] `engine/translating.py`・`engine/document.py` の段落分割・翻訳プロンプト組立・ストリーミング復元を純 TS 化し PLaMo 3 Translate を Pyodide ゼロ化 — 2026-12-08
+    - [x] [T889.1.1](T889.md) [中][翻訳] `src/runtime/translate-native.ts` に段落チャンク分割・PLaMo 3 翻訳テンプレート・出力ストリーム結合を実装 — 2026-12-08
+    - [x] [T889.1.2](T889.md) [中][テスト] Python `engine/translating.py`・`document.py` の既存テストケース全件に対する TS パリティテストを追加 — 2026-12-08
+  - [x] [T889.2](T889.md) [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 2026-12-08
+    - [x] [T889.2.1](T889.md) [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 2026-12-08
+    - [x] [T889.2.2](T889.md) [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 2026-12-08
+- [x] [T890](T890.md) [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 2026-12-08
+  - [x] [T890.1](T890.md) [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 2026-12-08
+    - [x] [T890.1.1](T890.md) [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 2026-12-08
+    - [x] [T890.1.2](T890.md) [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 2026-12-08
+  - [x] [T890.2](T890.md) [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 2026-12-08
+    - [x] [T890.2.1](T890.md) [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 2026-12-08
+    - [x] [T890.2.2](T890.md) [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 2026-12-08
+  - [x] [T890.3](T890.md) [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 2026-12-08
+    - [x] [T890.3.1](T890.md) [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 2026-12-08
+    - [x] [T890.3.2](T890.md) [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 2026-12-08
+- [x] [T891](T891.md) [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 2026-12-08
+  - [x] [T891.1](T891.md) [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 2026-12-08
+    - [x] [T891.1.1](T891.md) [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 2026-12-08
+    - [x] [T891.1.2](T891.md) [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 2026-12-08
+  - [x] [T891.2](T891.md) [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 2026-12-08
+    - [x] [T891.2.1](T891.md) [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 2026-12-08
+    - [x] [T891.2.2](T891.md) [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 2026-12-08
+  - [x] [T891.3](T891.md) [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 2026-12-08
+    - [x] [T891.3.1](T891.md) [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 2026-12-08
+    - [x] [T891.3.2](T891.md) [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 2026-12-08
+- [x] [T892](T892.md) [中][CI][品質] CI の WGSL 実コンパイラ検証（`naga` CLI）導入とネイティブ起動・画像エンコードのブラウザ E2E 追加 — 2026-12-08
+  - [x] [T892.1](T892.md) [中][CI] `tests.yml` の高速契約ジョブで `naga` CLI による全 18 `.wgsl`＋351 生成シェーダの厳密構文・型検証を有効化 — 2026-12-08
+    - [x] [T892.1.1](T892.md) [中][CI] `.github/workflows/tests.yml` で `naga-cli` をキャッシュ導入し `scripts/validate_wgsl.ts` を実コンパイラモードで実行 — 2026-12-08
+    - [x] [T892.1.2](T892.md) [中][テスト] `validate_wgsl.ts` に `--strict-naga` オプションを追加し CI でのフォールバック見逃しを防止 — 2026-12-08
+  - [x] [T892.2](T892.md) [中][テスト] `tests/browser/` へ Pyodide ゼロネイティブ起動と画像エンコード進捗・キャンセルの Playwright E2E テストを追加 — 2026-12-08
+    - [x] [T892.2.1](T892.md) [中][テスト] ネットワークで Pyodide URL を遮断した状態で既成バイナリ推論が完走するブラウザ E2E テストを追加 — 2026-12-08
+    - [x] [T892.2.2](T892.md) [中][テスト] 画像添付→層別進捗表示→途中キャンセル→再実行が破綻しないブラウザ E2E テストを追加 — 2026-12-08
+  - [x] [T892.3](T892.md) [中][CI] `browsers.yml`・`gpu-prompt.yml` の実行時間・フレーク監視と失敗時アーティファクト（ログ／スクリーンショット）保全強化 — 2026-12-08
+    - [x] [T892.3.1](T892.md) [中][CI] 失敗時に Playwright トレース・コンソールログ・スクリーンショットを自動アップロードする設定を `browsers.yml` へ追加 — 2026-12-08
+    - [x] [T892.3.2](T892.md) [中][CI] `gpu-prompt.yml` のステップ別所要時間サマリーを `$GITHUB_STEP_SUMMARY` へ表形式で出力 — 2026-12-08
+- [x] [T893](T893.md) [中][UI][UX] モデルピッカー・会話画面のアクセシビリティ強化・OPFS ストレージ管理 UI・エラー復旧導線改善 — 2026-12-08
+  - [x] [T893.1](T893.md) [中][UI] `ModelPicker`・コンポーザ・ステータス領域のキーボード操作・ARIA 属性・フォーカス管理の整備とテスト追加 — 2026-12-08
+    - [x] [T893.1.1](T893.md) [中][UI] モデル検索・フィルタ・一覧選択の矢印キー操作・`aria-live` ステータス通知・モーダル閉時のフォーカス復帰を実装 — 2026-12-08
+    - [x] [T893.1.2](T893.md) [中][テスト] キーボードナビゲーションと主要 ARIA 属性を検証する UI 契約テストを追加 — 2026-12-08
+  - [x] [T893.2](T893.md) [中][UI][OPFS] 保存済みモデル一覧の個別削除・総使用量表示・OPFS 容量逼迫警告 UI の整備 — 2026-12-08
+    - [x] [T893.2.1](T893.md) [中][UI] OPFS 保存済みモデルの容量内訳表示・個別削除ボタン・一括クリア確認ダイアログを実装 — 2026-12-08
+    - [x] [T893.2.2](T893.md) [中][UI] 空き容量不足時に不要キャッシュ削除を促すインラインバナーと再試行導線を実装 — 2026-12-08
+  - [x] [T893.3](T893.md) [中][UI] ネットワーク断・OOM・WebGPU デバイスロスト時のワンクリック再試行／CPU 自動フォールバック導線の洗練 — 2026-12-08
+    - [x] [T893.3.1](T893.md) [中][UI] 失敗メッセージに原因別の回復アクション（「再試行」「6-bit で再読込」「CPU で続行」）ボタンを表示 — 2026-12-08
+    - [x] [T893.3.2](T893.md) [中][テスト] 各種エラー種別に対する回復ボタン表示と動作のユニットテストを追加 — 2026-12-08
+- [x] [T894](T894.md) [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 2026-12-08
+  - [x] [T894.1](T894.md) [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 2026-12-08
+    - [x] [T894.1.1](T894.md) [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 2026-12-08
+    - [x] [T894.1.2](T894.md) [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 2026-12-08
+  - [x] [T894.2](T894.md) [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 2026-12-08
+    - [x] [T894.2.1](T894.md) [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 2026-12-08
+    - [x] [T894.2.2](T894.md) [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 2026-12-08
+- [x] [T895](T895.md) [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 2026-12-08
+  - [x] [T895.1](T895.md) [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 2026-12-08
+    - [x] [T895.1.1](T895.md) [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 2026-12-08
+    - [x] [T895.1.2](T895.md) [低][テスト] `bench-modules-check` とモック GPU での完走テストを追加 — 2026-12-08
+  - [x] [T895.2](T895.md) [低][UI] `/benchmark/` 結果 JSON エクスポートへ新アーキテクチャ計測値とデバイスキーを含める — 2026-12-08
+    - [x] [T895.2.1](T895.md) [低][UI] ベンチマーク結果スキーマへ `nextgen` セクションと `deviceKey`・WebGPU adapter 情報を追加 — 2026-12-08
+    - [x] [T895.2.2](T895.md) [低][UI] 結果コピー／JSON ダウンロードで実機データ（`T876` 連携用）を 1 クリック取得可能にする — 2026-12-08
+- [x] [T896](T896.md) [低][運用][整理] 完了済みタスク `T872`〜`T882` の `docs/tasks/` 個別アーカイブと台帳整合チェック常設化 — 2026-12-08
+  - [x] [T896.1](T896.md) [低][運用] `T872`〜`T874`・`T877`〜`T882` を `docs/tasks/Txxx.md` へアーカイブし `docs/tasks/README.md` 索引と `TASKS.md` を整理 — 2026-12-08
+    - [x] [T896.1.1](T896.md) [低][運用] `T872`・`T873`・`T874`・`T877`〜`T882` の詳細・コミット SHA・CI Run URL を `docs/tasks/Txxx.md` へ切り出し — 2026-12-08
+    - [x] [T896.1.2](T896.md) [低][運用] `docs/tasks/README.md` を再生成し `TASKS.md` から完了済み本文を削除して未着手タスク中心へ整理 — 2026-12-08
+  - [x] [T896.2](T896.md) [低][CI] `tests/contracts/` へ未採番コミット・完了タスクアーカイブ漏れを検出する台帳自動検証を追加 — 2026-12-08
+    - [x] [T896.2.1](T896.md) [低][CI] `tests/contracts/task-ledger-check.ts` を実装し `TASKS.md`・`docs/tasks/`・直近コミットの採番整合性を自動検証 — 2026-12-08
+    - [x] [T896.2.2](T896.md) [低][CI] `tests/contracts/contracts.test.ts` へ登録し毎回の `npm run contracts` で台帳ドリフトを防止 — 2026-12-08
