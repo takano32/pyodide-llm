@@ -188,6 +188,7 @@ async function main() {
   const timeoutMs = Number(readFlag("--timeout") ?? "15000");
   const limitRaw = readFlag("--limit");
   const asJson = args.includes("--json");
+  const jsonOut = readFlag("--json-out");
   const writeSummary = args.includes("--summary");
 
   const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, "utf8")) as { models: CatalogEntry[] };
@@ -205,8 +206,13 @@ async function main() {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatMarkdownSummary(outcomes));
   }
 
+  const report = { checked: outcomes.length, ok: outcomes.length - failed.length, failed: failed.length, seconds: Number(seconds), problems: failed };
+  if (jsonOut) {
+    fs.mkdirSync(path.dirname(jsonOut), { recursive: true });
+    fs.writeFileSync(jsonOut, JSON.stringify(report, null, 2));
+  }
   if (asJson) {
-    console.log(JSON.stringify({ checked: outcomes.length, ok: outcomes.length - failed.length, failed: failed.length, seconds: Number(seconds), problems: failed }, null, 2));
+    console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(`check_hf_links: ${outcomes.length - failed.length}/${outcomes.length} reachable (${failed.length} problems) in ${seconds}s`);
     for (const item of failed) {

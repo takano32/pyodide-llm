@@ -159,13 +159,13 @@
   - [x] T893.3 [中][UI] ネットワーク断・OOM・WebGPU デバイスロスト時のワンクリック再試行／CPU 自動フォールバック導線の洗練 — 完了
     - [x] T893.3.1 [中][UI] 失敗メッセージに原因別の回復アクション（「再試行」「6-bit で再読込」「CPU で続行」）ボタンを表示 — 完了
     - [x] T893.3.2 [中][テスト] 各種エラー種別に対する回復ボタン表示と動作のユニットテストを追加 — 完了
-- [ ] T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 未着手
-  - [ ] T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 未着手
-    - [ ] T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 未着手
-    - [ ] T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 未着手
-  - [ ] T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 未着手
-    - [ ] T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 未着手
-    - [ ] T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 未着手
+- [x] T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 完了
+  - [x] T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 完了
+    - [x] T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 完了
+    - [x] T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 完了
+  - [x] T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 完了
+    - [x] T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 完了
+    - [x] T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 完了
 - [ ] T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 未着手
   - [ ] T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 未着手
     - [ ] T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 未着手
@@ -379,13 +379,13 @@
 #### T893.3 [中][UI] ネットワーク断・OOM・WebGPU デバイスロスト時のワンクリック再試行／CPU 自動フォールバック導線の洗練 — 状態: **完了（2026-12-08）**
 ##### T893.3.1 [中][UI] 失敗メッセージに原因別の回復アクション（「再試行」「6-bit で再読込」「CPU で続行」）ボタンを表示 — 状態: **完了（2026-12-08）**
 ##### T893.3.2 [中][テスト] 各種エラー種別に対する回復ボタン表示と動作のユニットテストを追加 — 状態: **完了（2026-12-08）**
-### T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 状態: **未着手**
-#### T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 状態: **未着手**
-##### T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 状態: **未着手**
-##### T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 状態: **未着手**
-#### T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 状態: **未着手**
-##### T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 状態: **未着手**
-##### T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 状態: **未着手**
+### T894 [低][カタログ][運用] `catalog-links.yml` 死活異常の自動 Issue 起票・リビジョン更新支援と新世代モデル追従パイプライン整備 — 状態: **完了（2026-12-08）**
+#### T894.1 [低][CI] `catalog-links.yml` で 404 / gated 化を検出した際に重複防止付きで GitHub Issue を自動起票するステップ追加 — 状態: **完了（2026-12-08）**
+##### T894.1.1 [低][CI] `scripts/check_hf_links.ts` に `--json` 構造化出力を追加し異常 URL 一覧を抽出可能にする — 状態: **完了（2026-12-08）**
+##### T894.1.2 [低][CI] `.github/workflows/catalog-links.yml` に既存オープン Issue 確認＋新規 Issue 起票／復旧時クローズを追加 — 状態: **完了（2026-12-08）**
+#### T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 状態: **完了（2026-12-08）**
+##### T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 状態: **完了（2026-12-08）**
+##### T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 状態: **完了（2026-12-08）**
 ### T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 状態: **未着手**
 #### T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 状態: **未着手**
 ##### T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 状態: **未着手**

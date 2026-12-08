@@ -1,5 +1,5 @@
-# T875.2: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
-# to detect newly gated repositories or missing files before long browser CI runs fail.
+# T875.2, T894.1.2: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
+# to detect newly gated repositories or missing files and auto-manage GitHub Issues with deduplication.
 name: Catalog links
 
 on:
@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   hf-links:
@@ -32,9 +33,44 @@ jobs:
           python: ''
 
       - name: Check Hugging Face catalog links
+        id: link-check
         timeout-minutes: 10
         shell: bash
         env:
           CONCURRENCY: ${{ inputs.concurrency || '12' }}
         run: |
-          node scripts/check_hf_links.ts --concurrency "$CONCURRENCY" --summary
+          mkdir -p .tmp
+          status=0
+          node scripts/check_hf_links.ts --concurrency "$CONCURRENCY" --summary --json-out .tmp/hf-links.json || status=$?
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Open or close catalog link GitHub Issue
+        if: always() && hashFiles('.tmp/hf-links.json') != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execFileSync } = require("node:child_process");
+            const report = JSON.parse(fs.readFileSync(".tmp/hf-links.json", "utf8"));
+            const title = "[catalog-links] Broken or gated Hugging Face URLs detected";
+            const openIssues = JSON.parse(execFileSync("gh", ["issue", "list", "--state", "open", "--search", `"${title}" in:title`, "--json", "number,title"], { encoding: "utf8" }));
+            const existing = openIssues.find((i) => i.title === title);
+            if (report.failed > 0) {
+              const rows = report.problems.slice(0, 30).map((p) => `- [${p.category}] HTTP ${p.status}: \`${p.target.repo}\` / \`${p.target.file}\` (models: ${p.target.modelIds.join(", ")}) — ${p.detail}`);
+              const body = `Detected **${report.failed}** unreachable/gated Hugging Face URL(s) out of ${report.checked} checked.\n\n${rows.join("\n")}`;
+              if (existing) {
+                execFileSync("gh", ["issue", "comment", String(existing.number), "--body", body], { stdio: "inherit" });
+              } else {
+                execFileSync("gh", ["issue", "create", "--title", title, "--body", body], { stdio: "inherit" });
+              }
+            } else if (existing) {
+              execFileSync("gh", ["issue", "close", String(existing.number), "--comment", `All ${report.checked} Hugging Face catalog links are reachable again.`], { stdio: "inherit" });
+            }
+          '
+
+      - name: Fail if broken links were detected
+        if: steps.link-check.outputs.exit_code != '0'
+        shell: bash
+        run: exit "${{ steps.link-check.outputs.exit_code }}"
