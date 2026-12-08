@@ -123,9 +123,9 @@
   - [x] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 完了
     - [x] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 完了
     - [x] T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 完了
-  - [ ] T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 未着手
-    - [ ] T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 未着手
-    - [ ] T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 未着手
+  - [x] T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 完了
+    - [x] T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 完了
+    - [x] T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 完了
   - [ ] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 未着手
     - [ ] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 未着手
     - [ ] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 未着手

@@ -98,7 +98,9 @@ assert.ok(filterAndSortModels(PICKER_MODELS, { worksOnly: false, tags: ["vision"
 const byName = groupByFamily(allUnfiltered, "name");
 assert.ok(byName.length > 1 && byName[0].familyLabel.localeCompare(byName[1].familyLabel) <= 0, "groupByFamily(name) must sort by familyLabel");
 assert.match(pickerCss, /prefers-reduced-motion/, "picker.css must respect prefers-reduced-motion");
-const pickerTsx = fs.readFileSync(fileURLToPath(new URL("../../src/page/components/ModelPicker.tsx", import.meta.url)), "utf8");
+const pickerTsx = ["ModelPicker.tsx", "ModelPickerFilters.tsx", "ModelCard.tsx", "ModelDetails.tsx"]
+  .map((f) => fs.readFileSync(fileURLToPath(new URL(`../../src/page/components/${f}`, import.meta.url)), "utf8"))
+  .join("\n");
 assert.match(pickerTsx, /role="switch"/, "ModelPicker must render boolean filters as accessible toggle switches");
 assert.match(pickerTsx, /id="picker-filter-panel"/, "ModelPicker must always render the filter panel");
 assert.doesNotMatch(pickerTsx, /filtersOpen/, "ModelPicker filter panel must always be visible without a collapse gate");
