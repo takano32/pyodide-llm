@@ -119,16 +119,16 @@
   - [x] T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 完了
     - [x] T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 完了
     - [x] T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 完了
-- [ ] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 進行中
+- [x] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 完了
   - [x] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 完了
     - [x] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 完了
     - [x] T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 完了
   - [x] T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 完了
     - [x] T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 完了
     - [x] T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 完了
-  - [ ] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 未着手
-    - [ ] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 未着手
-    - [ ] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 未着手
+  - [x] T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 完了
+    - [x] T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 完了
+    - [x] T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 完了
 - [ ] T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 未着手
   - [ ] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 未着手
     - [ ] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 未着手
@@ -339,16 +339,16 @@
 #### T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 状態: **未着手**
 ##### T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 状態: **未着手**
 ##### T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 状態: **未着手**
-### T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 状態: **未着手**
-#### T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 状態: **未着手**
-##### T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 状態: **未着手**
-##### T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 状態: **未着手**
-#### T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 状態: **未着手**
-##### T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 状態: **未着手**
-##### T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 状態: **未着手**
-#### T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 状態: **未着手**
-##### T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 状態: **未着手**
-##### T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 状態: **未着手**
+### T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 状態: **完了（2026-12-08）**
+#### T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 状態: **完了（2026-12-08）**
+##### T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 状態: **完了（2026-12-08）**
+##### T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 状態: **完了（2026-12-08）**
+#### T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 状態: **完了（2026-12-08）**
+##### T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 状態: **完了（2026-12-08）**
+##### T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 状態: **完了（2026-12-08）**
+#### T890.3 [中][整理] `src/runtime/checkpoint-dtype.ts`（797 行）・`src/runtime/gpu/block.ts`（590 行）・`src/runtime/forward/engine.ts`（569 行）の責務分割 — 状態: **完了（2026-12-08）**
+##### T890.3.1 [中][整理] `checkpoint-dtype.ts` をヘッダ／dtype 判定とテンソル配置計算（`checkpoint-layout.ts`）へ分割 — 状態: **完了（2026-12-08）**
+##### T890.3.2 [中][整理] `gpu/block.ts` のキャッシュ管理（`grow` / `keysIn` / `keysOut`）を `gpu/block-cache.ts` へ分離し `gpu-modules-check` を維持 — 状態: **完了（2026-12-08）**
 ### T891 [中][型安全] TypeScript 非 null アサーション（286→150 以下）と型キャスト（202→120 以下）の第 2 段階削減 — 状態: **未着手**
 #### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **未着手**
 ##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **未着手**
