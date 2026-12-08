@@ -92,16 +92,16 @@
   - [x] T886.2 [中][CPU] Sparse Attention インデクサ・Gated Residuals・Ergo Sigmoid Router のホットループ WASM SIMD 化と CPU パリティ・速度計測 — 完了
     - [x] T886.2.1 [中][CPU] `kernels/kernel/` にブロック平均・スコア内積・4 ストリーム混合の SIMD ヘルパを追加 — 完了
     - [x] T886.2.2 [中][性能] JS ループ版対 WASM SIMD 版のマイクロベンチマーク比較と回帰テスト追加 — 完了
-- [ ] T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 進行中
+- [x] T887 [中][WebGPU][マルチモーダル] `worker/vision.ts` の ViT エンコード WebGPU オフロード実装と動画フレーム入力（`engine/video.py`）のブラウザ結線 — 完了
   - [x] T887.1 [中][GPU] `src/runtime/gpu/vision.ts`（スタンドアロン WebGPU ViT ランナー: パッチ投影・2D RoPE・双方向アテンション・FFN・Merger）実装 — 完了
     - [x] T887.1.1 [中][GPU] `src/runtime/gpu/vision.ts` に mmproj テンソル転送・`VIT_PATCH_EMBED`・`VIT_ATTN`・LayerNorm/GELU/FFN パイプライン実行を実装 — 完了
     - [x] T887.1.2 [中][GPU] 2x2 Spatial Merger MLP 出力読み戻しと層別進捗コールバック・`AbortSignal` キャンセル対応を実装 — 完了
   - [x] T887.2 [中][Worker] `worker/vision.ts` で WebGPU 利用可能時に `gpu/vision.ts` を自動選択し非対応端末は `engine/mmproj.py` へフォールバック＋パリティテスト — 完了
     - [x] T887.2.1 [中][Worker] `worker/vision.ts` に WebGPU ViT 優先分岐とデバイスロスト／未対応時の `mmproj.py` フォールバックを結線 — 完了
     - [x] T887.2.2 [中][テスト] 合成 ViT で WebGPU（モック／Dawn）対 `mmproj.py` の埋め込みパリティテストを追加 — 完了
-  - [ ] T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 未着手
-    - [ ] T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 未着手
-    - [ ] T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 未着手
+  - [x] T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 完了
+    - [x] T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 完了
+    - [x] T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 完了
 - [ ] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 未着手
   - [ ] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 未着手
     - [ ] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 未着手

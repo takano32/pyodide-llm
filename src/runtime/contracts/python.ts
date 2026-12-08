@@ -77,6 +77,7 @@ export type VisionModule = Proxy & {
   prepare_vision_inputs(rgba: Bytes, width: number, height: number, mmproj: Bytes): Dict<Record<string, unknown>>;
   generate_with_embeddings: { callKwargs(model: Answering, prompt: string, embeddings: Bytes, numTokens: number, projectionDim: number, settings: object): Generator<string> };
   generate_with_image: { callKwargs(model: Answering, prompt: string, rgba: Bytes, width: number, height: number, mmproj: Bytes, settings: object): Generator<string> };
+  generate_with_video: { callKwargs(model: Answering, prompt: string, frames: Bytes[], width: number, height: number, mmproj: Bytes, settings: object): Generator<string> };
 };
 
 // src/python/llm.py, the engine's window

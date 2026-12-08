@@ -48,7 +48,7 @@ import { since, breathe } from "./worker/clock.ts";
 import { load, threadsNow, heapBytes } from "./worker/load.ts";
 import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
-import { visionGenerate } from "./worker/vision.ts";
+import { videoGenerate, visionGenerate } from "./worker/vision.ts";
 import { normalizeNativeSampleParams } from "./worker/native.ts";
 import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Status, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
@@ -57,7 +57,7 @@ import type { List, Translated } from "./contracts/python.ts";
 // the AbortController of the load that is going on, and a promise that settles once it has cleaned up
 let loading: AbortController | undefined, unloaded = Promise.resolve();
 // the run that is going on, and whether the page asked it to stop
-let generating: Promise<void> | undefined, stopped = false;
+let generating: Promise<void> | undefined, stopped = false, genAbort: AbortController | undefined;
 let lastLoad: Extract<ToWorker, { type: "init" | "load" }> | undefined;  // the load message of the model now (T156)
 let pathing = false;  // T184: the benchmark's page path is being timed; see the paths message
 let pathingRun: Promise<void> | undefined;
@@ -71,16 +71,19 @@ function translationSaid(said: List<Translated>) {
   else postMessage({ type: "cut" } satisfies CutHere);
 }
 
-async function generate({ type, prompt, translate, image, ...options }: Extract<ToWorker, { type: "generate" }>) {
+async function generate({ type, prompt, translate, image, video, ...options }: Extract<ToWorker, { type: "generate" }>, signal?: AbortSignal) {
   // T806.2: keep normalized native-core sampling parameters aligned with the active generation request
   const nativeSampling = normalizeNativeSampleParams(options);
   void nativeSampling;
   engineNow()?.newGeneration?.();  // now and then the remembered number of threads is checked again
   // a Python generator: every step of the iteration runs one forward pass and hands over one piece of text (T669: or,
   // of a translation, what it tells besides; T284: or multimodal generation with an attached image)
-  const pieces = image ? await visionGenerate(llama!, prompt, image, options)
-    : translate ? translating(llama!, prompt, translate, options)
-    : llama!.generate.callKwargs(prompt, options);
+  const activeModel = llama;
+  if (!activeModel) throw new Error("The model is not ready.");
+  const pieces = video ? await videoGenerate(activeModel, prompt, video, options, signal)
+    : image ? await visionGenerate(activeModel, prompt, image, options, signal)
+    : translate ? translating(activeModel, prompt, translate, options)
+    : activeModel.generate.callKwargs(prompt, options);
   try {
     let breathed = performance.now();
     while (!stopped) {
@@ -217,7 +220,10 @@ const REPLIES: Replying = {
     // messages keep arriving while this runs, hence the promise the other rows look at
     const activeLoad = lastLoad;
     stopped = false;
-    const run = generate(data);
+    const controller = new AbortController();
+    genAbort = controller;
+    heard.signal = controller.signal;
+    const run = generate(data, controller.signal);
     generating = run;
     try {
       await run;
@@ -232,12 +238,16 @@ const REPLIES: Replying = {
       if (generating === run) generating = undefined;
       void receive(activeLoad);
     } finally {
-      if (generating === run) generating = undefined;
+      if (generating === run) {
+        generating = undefined;
+        genAbort = undefined;
+      }
     }
   },
   stop() {
     // a stop that arrives before a run starts, or after it ended, must not cut the next one short
     stopped = generating !== undefined;
+    if (stopped) genAbort?.abort();
   },
   async cancel() {
     if (!loading) return;

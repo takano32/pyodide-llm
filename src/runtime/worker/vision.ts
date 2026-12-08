@@ -4,8 +4,8 @@
 import { hasWebGpu, pyodide } from "./runtime.ts";
 import { pythonBuffer } from "./weights.ts";
 import type { VitConfig, VitLayerWeights, VitRunOptions, VitWeights } from "../gpu/vision.ts";
-import type { ImageInput, Mmproj, Sampled, Status } from "../contracts/messages.ts";
-import type { Answering, Proxy } from "../contracts/python.ts";
+import type { ImageInput, Mmproj, Sampled, Status, VideoInput } from "../contracts/messages.ts";
+import type { Answering, Bytes, Proxy } from "../contracts/python.ts";
 
 const MMPROJ_CACHE = "pyodide-llm-mmproj";
 let cachedMmprojUrl = "";
@@ -340,6 +340,64 @@ export async function visionGenerate(model: Answering, prompt: string, image: Im
       on_progress: onProgress,
       should_cancel: shouldCancel,
     });
+  } finally {
+    for (const proxy of proxies) proxy.destroy();
+  }
+}
+
+
+/** T887.3.2: encode sampled RGBA video frames via engine.mmproj.generate_with_video with per-pair progress & cancel. */
+export async function videoGenerate(
+  model: Answering,
+  prompt: string,
+  video: VideoInput,
+  settings: Sampled & { echo?: boolean },
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
+  if (video.frames.length === 0) {
+    throw new Error("Expected at least one video frame.");
+  }
+  const mmprojRaw = await fetchMmproj(video.mmproj, signal);
+  signal?.throwIfAborted();
+  postMessage({ type: "status", text: `Encoding video (${video.frames.length} frames)...` } satisfies Status);
+  const proxies: Proxy[] = [];
+  try {
+    const mmprojBuf = pythonBuffer(mmprojRaw.byteLength);
+    mmprojBuf.write(0, mmprojRaw);
+    proxies.push(mmprojBuf.buffer);
+
+    const frameBuffers: Bytes[] = [];
+    for (const frame of video.frames) {
+      signal?.throwIfAborted();
+      const copy = new Uint8Array(new ArrayBuffer(frame.byteLength));
+      copy.set(frame);
+      const buf = pythonBuffer(copy.byteLength);
+      buf.write(0, copy);
+      proxies.push(buf.buffer);
+      frameBuffers.push(buf.buffer);
+    }
+
+    const mod = pyodide.pyimport("engine.mmproj");
+    proxies.push(mod);
+    const onProgress = (done: number, total: number) => {
+      postMessage({ type: "status", text: `Encoding video (pair ${done}/${total})...` } satisfies Status);
+    };
+    const shouldCancel = () => Boolean(signal?.aborted);
+    return mod.generate_with_video.callKwargs(
+      model,
+      prompt,
+      frameBuffers,
+      video.width,
+      video.height,
+      mmprojBuf.buffer,
+      {
+        ...settings,
+        max_frames: video.maxFrames ?? 8,
+        on_progress: onProgress,
+        should_cancel: shouldCancel,
+      },
+    );
   } finally {
     for (const proxy of proxies) proxy.destroy();
   }

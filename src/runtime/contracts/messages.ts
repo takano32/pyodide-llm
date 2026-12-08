@@ -44,6 +44,7 @@ export type OfTwoUrls = Named & { url: { checkpoint: string; tokenizer: string }
 // those of Python's table (convert/conduct.py's OVERRIDES, which refuses any other by its name), each of its kind
 export type Mmproj = { repo: string; revision: string; file: string; bytes: number };
 export type ImageInput = { rgba: Uint8ClampedArray | Uint8Array; width: number; height: number; mmproj: Mmproj };
+export type VideoInput = { frames: Array<Uint8ClampedArray | Uint8Array>; width: number; height: number; mmproj: Mmproj; maxFrames?: number };
 export type Hf = {
   repo?: string;
   revision?: string;
@@ -118,7 +119,7 @@ export type ToWorker =
   | ({ type: "load" } & Asked)
   // (load: neither is of a load; the worker's receiver reads data.load of whatever failed)
   // (T669: translate, the prompt is a text to translate with PFML3, a chunk at a time)
-  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput } & Sampled)
+  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput; video?: VideoInput } & Sampled)
   | { type: "stop"; load?: undefined }
   | { type: "cancel"; load?: undefined }
   | { type: "bench"; model: Listed; load: number; rounds: Round[]; prompt: string; steps: number }

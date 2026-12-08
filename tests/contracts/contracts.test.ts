@@ -56,6 +56,7 @@ const CONTRACT_SCRIPTS = [
   "tests/kernels/nextgen-simd-check.ts",
   "tests/gpu/gpu-vision-runner-check.ts",
   "tests/gpu/worker-vision-webgpu-check.ts",
+  "tests/gpu/video-vision-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {

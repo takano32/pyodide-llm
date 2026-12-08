@@ -7,7 +7,7 @@ import { reasoningEffort, settings } from "./settings.ts";
 import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
-import { imageAsked } from "./image.ts";
+import { mediaAsked } from "./image.ts";
 import { worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 
@@ -67,9 +67,9 @@ $("composer").onsubmit = async (event) => {
     run.disabled = !takesPrompts();
     select.disabled = files.disabled = false;
   };
-  let image;
+  let media: Awaited<ReturnType<typeof mediaAsked>>;
   try {
-    image = await imageAsked(model);
+    media = await mediaAsked(model);
   } catch (error) {
     abortSend();
     message("model error", errorMessage(error));
@@ -79,5 +79,13 @@ $("composer").onsubmit = async (event) => {
     abortSend();
     return;
   }
-  worker.postMessage({ type: "generate", prompt: sent, echo: !template && !translate, ...how, ...(translate && { translate }), ...(image && { image }) });
+  worker.postMessage({
+    type: "generate",
+    prompt: sent,
+    echo: !template && !translate,
+    ...how,
+    ...(translate && { translate }),
+    ...(media.image && { image: media.image }),
+    ...(media.video && { video: media.video }),
+  });
 };

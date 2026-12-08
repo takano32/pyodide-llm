@@ -548,9 +548,11 @@ def generate_with_video(
     echo: bool = False,
     seed=None,
     thinking: int = 0,
+    on_progress=None,
+    should_cancel=None,
     **sampling_kwargs,
 ):
-    """T698/T324: sample & encode RGBA video frames via engine.video.encode_video and yield generated text."""
+    """T698/T324/T887.3: sample & encode RGBA video frames via engine.video.encode_video and yield generated text."""
     import time
 
     from engine.video import encode_video
@@ -561,7 +563,14 @@ def generate_with_video(
         np.frombuffer(raw, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)[:, :, :3]
         for raw in frames_rgba
     ]
-    vis_embs, _pos_ids = encode_video(vision, rgb_frames, max_frames=max_frames, max_size=max_size)
+    vis_embs, _pos_ids = encode_video(
+        vision,
+        rgb_frames,
+        max_frames=max_frames,
+        max_size=max_size,
+        on_progress=on_progress,
+        should_cancel=should_cancel,
+    )
     yield from _generate_with_vision_embeddings(
         model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
     )
