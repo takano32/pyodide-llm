@@ -11,3 +11,4 @@
 export { sb_tables } from "./blocks/types";
 export { sums_x, mul_mat_vec_sb } from "./blocks/token";
 export { sb_row } from "./blocks/row";
+export { mul_mat_vec_mxfp4 } from "./blocks/mxfp4";

@@ -68,6 +68,7 @@ export const ADDRESSES = {
   affine_q8: [0, 1, 2, 5, 8, 10],
   mul_mat_vec_q8_f32: [0, 1, 2, 3],
   mul_mat_vec_t2_i16: [0, 1, 2, 3, 4], mul_mat_t2_i16: [0, 1, 2, 3, 4],
+  mul_mat_vec_mxfp4: [0, 1, 2, 3],
 };
 // T170: relaxed-module exports that share a ggml name with plain but take a 6th address (wc corrections)
 export const RELAXED_ADDRESSES: Partial<Record<keyof typeof ADDRESSES, number[]>> = {
@@ -139,6 +140,7 @@ type Arguments = {
   mul_mat_vec_q8_f32: [xout: number, x: number, wq: number, ws: number, n: number, r0: number, r1: number];
   mul_mat_vec_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, three: number];
   mul_mat_t2_i16: [xout: number, xq: number, xs: number, wq: number, ws: number, n: number, r0: number, r1: number, count: number, os: number, frame: number, three: number];
+  mul_mat_vec_mxfp4: [xout: number, x: number, w: number, scales: number, n: number, r0: number, r1: number];
 };
 export type Kernels = { [name in keyof typeof ADDRESSES]: (...args: Arguments[name]) => unknown };
 // a job as it is run: an array, or its view of the control area's table
@@ -349,6 +351,12 @@ export const WORK = kinds({
       k.mul_mat_vec_t2_i16(out, xq, xs, w, s, 128, 0, 1, THREE);
       k.mul_mat_t2_i16(out, xq, xs, w, s, 128, 0, 1, 4, 0, 0, THREE);
     },
+  },
+  // T886.1: OCP MXFP4 (FP4 E2M1 + E8M0 shared exponent, block size 32) by float32 activations
+  matmul_mxfp4: {
+    from: "plain", rowBytes: (n) => n / 2,
+    one: (k) => (out, a, b, a4, a5, a6, a7, a8, rows, r0, r1) => k.mul_mat_vec_mxfp4(out, a, a4, a5, a7, r0, r1),
+    warm: unwarmed,
   },
 });
 export type Kind = keyof typeof WORK;
