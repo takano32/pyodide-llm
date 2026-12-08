@@ -11,15 +11,16 @@ import { parts, rendered, clock, staged, ticked, endWorkers, stalled } from "./s
 import { device, cpu } from "./cpu.ts";
 import { modelSection } from "./model.ts";
 import { gpu } from "./gpu.ts";
+import { nextgen } from "./nextgen.ts";
 import { storage, line } from "./storage.ts";
 import { tabStorage, pageMemory } from "./memory.ts";
-import { report, awake } from "./report.ts";
+import { report, awake, latestExport } from "./report.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { activeSection, completedSections, totalSections } from "./store.ts";
 
 for (const name of SECTIONS) parts[name].run.onclick = () => runSections([name]);
 
-const RUN: { [Section in Name]: () => Promise<Result<Section>> } = { device, cpu, model: modelSection, gpu, storage, line, memory: pageMemory };
+const RUN: { [Section in Name]: () => Promise<Result<Section>> } = { device, cpu, model: modelSection, gpu, nextgen, storage, line, memory: pageMemory };
 async function runSections(names: readonly Name[]) {
   if (!runBegan(names, performance.now())) return;
   activeSection.value = null;
@@ -122,6 +123,24 @@ function toClipboard() {
   }
 }
 $("copy").onclick = toClipboard;
+$("copy-json").onclick = () => {
+  const said = $("clipboard");
+  said.hidden = true;
+  if (!navigator.clipboard?.writeText) {
+    said.hidden = false;
+    return;
+  }
+  navigator.clipboard.writeText(latestExport.json).catch(() => { said.hidden = false; });
+};
+$("download-json").onclick = () => {
+  const blob = new Blob([latestExport.json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pyodide-llm-benchmark-${latestExport.deviceKey}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
 // a report too long for the link goes by the clipboard, in the click itself (Safari writes only there)
 $("issue").addEventListener("click", () => {
   if (!$("long").hidden || !$("longer").hidden) toClipboard();

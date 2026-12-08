@@ -10,6 +10,7 @@ import { warnings, warningsBlock } from "./warnings.ts";
 import { shortReport, reportUrl, reportTooLong } from "./report.ts";
 import { SECTIONS, STATE, TITLES } from "./sections.ts";
 import { memorySummary } from "./memory.ts";
+import { nextgenSummary } from "./nextgen.ts";
 import type { Name, Result, Results, SectionData } from "./sections.ts";
 import type { Environment } from "./rounds.ts";
 import type { BenchRow } from "../../runtime/contracts/messages.ts";
@@ -25,6 +26,7 @@ export type Whole = { markdown: string; summary: string; href: string; long: boo
 const SUMMARIES: { [Section in Name]?: (data: SectionData[Section], results: Results) => string[] } = {
   device: deviceSummary, cpu: cpuSummary, storage: storageSummary, line: lineSummary, memory: memorySummary,
   gpu: (data, results) => gpuSummary(data.found, cpuBaseline(results.cpu), { lost: data.lost }),
+  nextgen: nextgenSummary,
 };
 function summaryOf<Section extends Name>(name: Section, result: Result<Section>, results: Results): string[] {
   const summary = SUMMARIES[name];

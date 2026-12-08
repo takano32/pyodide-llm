@@ -13,7 +13,7 @@ export const ALL = SECTIONS.filter((name) => name !== "memory");
 // T643.14: what the page tells the tools that drive it (tests/bench/bench-check.ts, page-memory-check.ts, updated-in-browser.ts,
 // screenshots.ts), told here alone: the sections' results are running.ts's, read as they are now; whether a run is
 // done (a tool sets it false itself before it presses a button), the sections of the run-all, and the report's Markdown
-type Told = { done?: boolean; all?: readonly Name[]; markdown?: string };
+type Told = { done?: boolean; all?: readonly Name[]; markdown?: string; json?: string };
 const benchmark: Told & { readonly results: typeof results } = { get results() { return results; }, done: false };
 Object.assign(window, { __benchmark: benchmark });
 /** Tell the tools these. */

@@ -178,7 +178,7 @@ const padded = (pad: number) => reportOf({ results: { gpu: { status: "none", mar
 const edge = Array.from({ length: 4000 }, (_, i) => 4000 + i).filter((pad) => { const w = padded(pad); return !reportTooLong(w.markdown, android) && reportTooLong(w.summary, android); });
 assert.ok(edge.length > 10, "there is a report that fits the link with a summary that does not");
 for (const pad of edge) assert.deepEqual([padded(pad).long, padded(pad).longer], [false, false], `a report that fits (padded by ${pad})`);
-assert.deepEqual(SECTIONS, ["device", "cpu", "model", "gpu", "storage", "line", "memory"]);
+assert.deepEqual(SECTIONS, ["device", "cpu", "model", "gpu", "nextgen", "storage", "line", "memory"]);
 // T643.16: the sections' elements are written by hand in benchmark/index.html, and nothing else says they match SECTIONS and
 // TITLES: run.ts makes a section's parts from each <section data-section> (a name of SECTIONS with no element is a
 // section whose parts[name] is missing when it runs), the page's progress reads the element's <h2>, and the report reads
@@ -217,7 +217,7 @@ for (const [what, pattern] of [
   ["the GPU section's steps go to gpuResult() with the CPU section's result", /return gpuResult\(found, bridge, lost, results\.cpu\);/],
   // (T643.14: as a new result, which running.ts holds in its place)
   ["and are written again after the CPU section", /const rewritten = \{ \.\.\.g, \.\.\.gpuMarkdown\(g\.data\.found, g\.data\.bridge, g\.data\.lost, results\.cpu\) \};\s*gpuRewritten\(rewritten\);/],
-  ["the model section's result and what it hands over are modelResult()'s", /const made = modelResult\(entry\.name, answer\.pyodide, answer\.rows, paths\);\s*measured = made\.measured;\s*return made\.result;/],
+  ["the model section's result and what it hands over are modelResult()'s", /const made = modelResult\(entry\.name, answer\.pyodide(?:\s*\?\?\s*\"native\")?, answer\.rows, paths\);\s*measured = made\.measured;\s*return made\.result;/],
   ["the report is reportOf()'s", /reportOf\(\{ results, measured, environment, hidden: hiddenLine\(awake\.hidden\(\)\) \}\)/],
   // T242's review: the worker makes its shared memory for the loads it is told follow, without a gigabyte for a next model
   // (the Windows WebKit of bench.yml went down in that gigabyte, one run in four), and only this page's init says them

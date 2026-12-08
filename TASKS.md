@@ -166,13 +166,13 @@
   - [x] T894.2 [低][運用] HF リポジトリのリビジョン更新・SHA ピン留め・サイズ再計算を半自動化する `scripts/update_catalog_entry.ts` 整備 — 完了
     - [x] T894.2.1 [低][運用] HF API から最新コミット SHA とファイルバイト数を取得し `catalog/models.json` を更新する CLI を実装 — 完了
     - [x] T894.2.2 [低][テスト] `scripts/build_catalog_split.ts`・`verify_catalog.ts` と連携した dry-run テストを追加 — 完了
-- [ ] T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 未着手
-  - [ ] T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 未着手
-    - [ ] T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 未着手
-    - [ ] T895.1.2 [低][テスト] `bench-modules-check` とモック GPU での完走テストを追加 — 未着手
-  - [ ] T895.2 [低][UI] `/benchmark/` 結果 JSON エクスポートへ新アーキテクチャ計測値とデバイスキーを含める — 未着手
-    - [ ] T895.2.1 [低][UI] ベンチマーク結果スキーマへ `nextgen` セクションと `deviceKey`・WebGPU adapter 情報を追加 — 未着手
-    - [ ] T895.2.2 [低][UI] 結果コピー／JSON ダウンロードで実機データ（`T876` 連携用）を 1 クリック取得可能にする — 未着手
+- [x] T895 [低][計測][WebGPU] `/benchmark/` ページへの新アーキテクチャ（MoE・MXFP4・Sparse Attn・ViT）計測セクション追加 — 完了（2026-12-08）
+  - [x] T895.1 [低][計測] `src/runtime/benchmark/` へ MXFP4・Sparse MoE・Sparse Attention・ViT の WebGPU vs CPU マイクロベンチマーク追加 — 完了（2026-12-08）
+    - [x] T895.1.1 [低][計測] `src/runtime/benchmark/nextgen.ts` に MXFP4・Ergo MoE・Sparse Attn・ViT の tok/s & GFLOP/s 計測セクションを実装 — 完了（2026-12-08）
+    - [x] T895.1.2 [低][テスト] `bench-modules-check` とモック GPU での完走テストを追加 — 完了（2026-12-08）
+  - [x] T895.2 [低][UI] `/benchmark/` 結果 JSON エクスポートへ新アーキテクチャ計測値とデバイスキーを含める — 完了（2026-12-08）
+    - [x] T895.2.1 [低][UI] ベンチマーク結果スキーマへ `nextgen` セクションと `deviceKey`・WebGPU adapter 情報を追加 — 完了（2026-12-08）
+    - [x] T895.2.2 [低][UI] 結果コピー／JSON ダウンロードで実機データ（`T876` 連携用）を 1 クリック取得可能にする — 完了（2026-12-08）
 - [ ] T896 [低][運用][整理] 完了済みタスク `T872`〜`T882` の `docs/tasks/` 個別アーカイブと台帳整合チェック常設化 — 未着手
   - [ ] T896.1 [低][運用] `T872`〜`T874`・`T877`〜`T882` を `docs/tasks/Txxx.md` へアーカイブし `docs/tasks/README.md` 索引と `TASKS.md` を整理 — 未着手
     - [ ] T896.1.1 [低][運用] `T872`・`T873`・`T874`・`T877`〜`T882` の詳細・コミット SHA・CI Run URL を `docs/tasks/Txxx.md` へ切り出し — 未着手

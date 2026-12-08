@@ -303,6 +303,7 @@ const LATER: Record<string, [string, string][]> = {
     ['new Worker(new URL("../runtime/worker.ts", import.meta.url)', "said"],
     ['new Worker(new URL("../runtime/benchmark/gpu.ts", import.meta.url)', "said"],
     ['new Worker(new URL("../runtime/benchmark/memory.ts", import.meta.url)', "said"],
+    ['new Worker(new URL("../runtime/benchmark/nextgen.ts", import.meta.url)', "said"],
     ['new Worker(new URL("../runtime/benchmark/sections.ts", import.meta.url)', "said"],
     ['new Worker(new URL("../runtime/benchmark/storage.ts", import.meta.url)', "said"],
     ['new Worker(new URL("../runtime/benchmark/waiter.ts", import.meta.url)', "said"],

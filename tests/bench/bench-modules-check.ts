@@ -110,7 +110,7 @@ console.log(`bench-modules-check: ${asked} calls of fusedDp4aMatVec, each for in
 // section's worker: it answers the CPU section's worker, with one word.
 if (END === ".ts") {
   const types = new Set(contract("benchmark.ts").names);
-  const posting = [...[...linked.files.keys()].filter((name) => name.startsWith(at(""))), ...["sections", "storage", "memory", "waiter"].map((name) => at(`${name}${END}`))];
+  const posting = [...[...linked.files.keys()].filter((name) => name.startsWith(at(""))), ...["sections", "storage", "memory", "nextgen", "waiter"].map((name) => at(`${name}${END}`))];
   let posts = 0;
   for (const name of posting) {
     walk(parse(fs.readFileSync(tree.runtime(name), "utf8"), { sourceType: "module", plugins: ["typescript"] }).program, (node: any) => {
@@ -153,7 +153,7 @@ console.log(`bench-modules-check: ${WINDOW} links (${Object.keys(window_).length
 
 // ---- src/benchmark/tables/: the tables' modules use what they declare or import
 const TABLES = new URL("../../src/benchmark/tables/", import.meta.url);
-const TABLE_GLOBALS = new Set("Boolean Float32Array Map Math NaN Number Object Set String Uint32Array URLSearchParams encodeURIComponent globalThis undefined".split(" "));
+const TABLE_GLOBALS = new Set("Date Boolean Float32Array Map Math NaN Number Object Set String Uint32Array URLSearchParams encodeURIComponent globalThis undefined".split(" "));
 // (T368.7: either ending, a .ts file with its types blanked: a module made TypeScript is still read here)
 const tables = fs.readdirSync(TABLES).filter((name: string) => name.endsWith(".js") || typed(name));
 for (const name of tables) {

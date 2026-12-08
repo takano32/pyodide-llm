@@ -31,3 +31,6 @@ export type { Bridge, GpuFound, GpuStepKey } from "./benchmark/tables/gpusection
 export type { Step } from "./benchmark/tables/cells.ts";
 export { reportOf } from "./benchmark/tables/whole.ts";
 export type { Measured, Whole } from "./benchmark/tables/whole.ts";
+export { nextgenResult, nextgenSummary } from "./benchmark/tables/nextgen.ts";
+export { deviceKeyOf, benchmarkJsonOf } from "./benchmark/tables/export.ts";
+export type { BenchmarkExport } from "./benchmark/tables/export.ts";

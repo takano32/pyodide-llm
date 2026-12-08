@@ -2,7 +2,7 @@
 // section (T185), the warnings at its head (T227), the link to the issue), and the screen kept on while sections run (T194).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 declare const __BUILD__: string;
-import { environmentOf, reportOf } from "../bench.ts";
+import { benchmarkJsonOf, environmentOf, reportOf } from "../bench.ts";
 import { hiddenLine, wakeKeeper } from "./wake.ts";
 import { $, told } from "./dom.ts";
 import { results } from "./running.ts";
@@ -19,8 +19,13 @@ export function report() {
   $("long").hidden = !whole.long || whole.longer;
   $("longer").hidden = !whole.longer;
   (document.querySelector(".report") as HTMLElement).hidden = false;
-  told({ markdown: whole.markdown });
+  const exported = benchmarkJsonOf({ results, measured, environment });
+  const jsonText = JSON.stringify(exported, null, 2);
+  latestExport = { json: jsonText, deviceKey: exported.deviceKey };
+  told({ markdown: whole.markdown, json: jsonText });
 }
 
 // T194: the screen kept on while sections run, and the seconds the page was hidden counted
 export const awake = wakeKeeper({ document, navigator });
+
+export let latestExport: { json: string; deviceKey: string } = { json: "{}", deviceKey: "device" };

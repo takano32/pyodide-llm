@@ -144,6 +144,7 @@ const WORKERS = {
   "worker.js": () => new Worker(new URL("../runtime/worker.ts", import.meta.url), { type: "module" }),
   "benchmark/gpu.js": () => new Worker(new URL("../runtime/benchmark/gpu.ts", import.meta.url), { type: "module" }),
   "benchmark/memory.js": () => new Worker(new URL("../runtime/benchmark/memory.ts", import.meta.url), { type: "module" }),
+  "benchmark/nextgen.js": () => new Worker(new URL("../runtime/benchmark/nextgen.ts", import.meta.url), { type: "module" }),
   "benchmark/sections.js": () => new Worker(new URL("../runtime/benchmark/sections.ts", import.meta.url), { type: "module" }),
   "benchmark/storage.js": () => new Worker(new URL("../runtime/benchmark/storage.ts", import.meta.url), { type: "module" }),
   "benchmark/waiter.js": () => new Worker(new URL("../runtime/benchmark/waiter.ts", import.meta.url), { type: "module" }),

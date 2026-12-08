@@ -160,6 +160,34 @@ export type NanFound = { cases: NanGot[] };
 export type Bridged = { waitAsync: boolean };
 export type BenchGpuResults = { info: GpuInfo; check: Verdicts; bandwidth: Bandwidth; token: TokenFound; layer: LayerFound; "layer steps": LayerStepsFound;
   generate: GenerateFound; overhead: Overhead; prompt: PromptFound; ceilings: GpuCeilings; ternary: TernaryFound; nan: NanFound; bridge: Bridged };
+
+// ---- nextgen.ts: MXFP4, Ergo MoE, Sparse Attention, and ViT WebGPU vs CPU micro-benchmarks (T895)
+export type ToNextgen = { step: "nextgen"; rounds?: number };
+export type NextgenKernel = "mxfp4" | "ergo-moe" | "sparse-attn" | "vit";
+export type NextgenRow = {
+  kernel: NextgenKernel;
+  label: string;
+  shape: string;
+  cpuMs?: number;
+  cpuTokPerSec?: number;
+  cpuGflops?: number;
+  cpuError?: string;
+  gpuMs?: number;
+  gpuTokPerSec?: number;
+  gpuGflops?: number;
+  gpuNone?: string;
+  gpuError?: string;
+  speedup?: number;
+};
+export type NextgenFound = {
+  adapter?: string;
+  fallback?: boolean | null;
+  webgpu: boolean;
+  rows: NextgenRow[];
+};
+export type NextgenResults = { nextgen: NextgenFound };
+
 // what a worker's steps are asked and answer, by the worker: for the page's ask()
 export type Asked = { "benchmark/sections.js": { to: ToSections; results: SectionsResults }; "benchmark/storage.js": { to: ToStorage; results: StorageResults };
-  "benchmark/memory.js": { to: ToMemory; results: MemoryResults }; "benchmark/gpu.js": { to: ToBenchGpu; results: BenchGpuResults } };
+  "benchmark/memory.js": { to: ToMemory; results: MemoryResults }; "benchmark/gpu.js": { to: ToBenchGpu; results: BenchGpuResults };
+  "benchmark/nextgen.js": { to: ToNextgen; results: NextgenResults } };

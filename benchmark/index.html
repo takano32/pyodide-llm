@@ -63,6 +63,12 @@
           weights, the device's ceilings (loops of multiply-adds, int8 dots or reads alone), and a prompt's tokens all
           at once, with the share of its ceiling each shader reaches. The weights are random bytes.</p>
       </section>
+      <section data-section="nextgen">
+        <h2>Next-gen kernels</h2>
+        <p class="about">WebGPU vs CPU micro-benchmarks for new architectures: MXFP4 E2M1/E8M0 decode matvec, Ergo
+          Sigmoid Sparse MoE, Sparse Attention (block indexer + selected Flash Attention), and ViT patch embedding +
+          bidirectional attention (tok/s &amp; GFLOP/s).</p>
+      </section>
       <section data-section="storage">
         <h2>Storage</h2>
         <p class="about">The browser's private file system: a file written 8 MB at a time, in order and far apart, then
@@ -83,7 +89,7 @@
       </section>
       <div class="report" hidden>
         <h2>Results</h2>
-        <p><button id="copy" type="button">Copy the results</button> <a id="issue" target="_blank" rel="noopener">Report them as an issue</a>
+        <p><button id="copy" type="button">Copy the results</button> <button id="copy-json" type="button">Copy JSON</button> <button id="download-json" type="button">Download JSON</button> <a id="issue" target="_blank" rel="noopener">Report them as an issue</a>
           <span id="long" class="about" hidden>(long: the issue gets a summary, and the whole results go to your clipboard: paste them into the issue)</span>
           <span id="longer" class="about" hidden>(too long even for a summary: the issue gets only a request for the results, and the whole results go to your clipboard: paste them into the issue)</span></p>
         <p id="clipboard" role="status" hidden>This browser did not let the page write to your clipboard. The whole
