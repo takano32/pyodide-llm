@@ -10,6 +10,7 @@ import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from ".
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
 import { detectArchitectureExtensions, expertCacheNow, pleReaderNow } from "./extensions.ts";
+import { createNativeLlama } from "../native-llama.ts";
 import type { GpuOnly, Placed, TableApart } from "./alone.ts";
 import type { keeper, Reader } from "../kept.ts";
 import type { Form } from "../contracts/form.ts";
@@ -32,9 +33,10 @@ export type Keeper = NonNullable<Awaited<ReturnType<typeof keeper>>>;
 // where the checkpoint is kept: the first visit's file as it comes (the keeper), or, handed in by attach() before
 // llama(), a kept one's; null where the memory holds all of it)
 export type Weights =
-  | { write: Write; slice(begin: number, end: number): Uint8Array<ArrayBuffer>; llama(tokenizer: Bytes, options: EngineOptions): Made; destroy(): void; direct?: undefined;
+  | { write: Write; slice(begin: number, end: number): Uint8Array<ArrayBuffer>; llama(tokenizer: Bytes, options: EngineOptions): Made;
+    llamaNative?(vocabulary: Uint8Array, options: Options): Made; destroy(): void; direct?: undefined;
     hole: [number, number] | null; attach(reader: Reader): void }
-  | { write: Write; llama(tokenizer: Bytes, options: EngineOptions): Made; destroy(): void; direct: GpuOnly; room: GpuOnlyWeights["room"]; drained: GpuOnlyWeights["drained"];
+  | { write: Write; llama(tokenizer: Bytes, options: EngineOptions): Made; llamaNative?: undefined; destroy(): void; direct: GpuOnly; room: GpuOnlyWeights["room"]; drained: GpuOnlyWeights["drained"];
     hole: [number, number] | null; attach(reader: Reader): void };
 
 // T329.2.2: what the engine of the model loaded now reads its table of every layer's inputs from (a sync access handle
@@ -235,6 +237,16 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
           gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1,
           extensions: { ngramPle: pleReaderNow(), expertCache: expertCacheNow() } });
         return { llama: builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...options, backend: outside })), outside };
+      },
+      // T883.1.1: Pyodide-zero native Llama instantiation directly on forward.external() + WASM SIMD
+      llamaNative: (vocabulary, opts) => {
+        table?.built();
+        const outside = forward.external({ memory, base, size, kernels, spawn, gpu: hasWebGpu && !benchPage && !benching ? openGpu : undefined, gpuRoom,
+          gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1,
+          extensions: { ngramPle: pleReaderNow(), expertCache: expertCacheNow() } });
+        const nativeDtype = opts.dtype ?? options.dtype ?? "float32";
+        const nativeOpts = { int8: runsPacked(), relaxed: Boolean(kernels.relaxed) && !switchesNow().includes("relaxed"), halfKv: halfKeys };
+        return { llama: builtOrLetGo(outside, () => createNativeLlama(outside, header, nativeDtype, vocabulary, opts, nativeOpts)), outside };
       },
       destroy() {},
     };

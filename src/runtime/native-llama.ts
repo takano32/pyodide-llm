@@ -5,7 +5,7 @@ import { BpeTokenizer } from "./tokenizer-bin.ts";
 import type { Dtype } from "./contracts/form.ts";
 import type { Stats } from "./contracts/messages.ts";
 import type { Derived, Layer, Plan } from "./contracts/plan.ts";
-import type { Answering, Generator, Options } from "./contracts/python.ts";
+import type { Generator, Llama, Options } from "./contracts/python.ts";
 import type { Engine, Outside } from "./forward.ts";
 
 export type NativePlanOpts = {
@@ -197,7 +197,7 @@ export function createNativeLlama(
   vocabulary: Uint8Array,
   options: Options,
   runtimeOpts: NativePlanOpts,
-): Answering {
+): Llama {
   const plan = buildNativeLlamaPlan(header, dtype, options, runtimeOpts);
   const engine: Engine = outside.start(plan);
   const tokenizer = new BpeTokenizer(vocabulary, plan.vocab_size);
@@ -302,6 +302,13 @@ export function createNativeLlama(
   return {
     backend: engine.backend,
     seq_len: plan.seq_len,
+    bos,
+    tokenizer: {
+      encode(text: string) {
+        const ids = tokenizer.encode(text);
+        return { toJs: () => ids, destroy() {} };
+      },
+    },
     generate: {
       callKwargs(prompt: string, settings: object) {
         return runGenerate(prompt, settings);

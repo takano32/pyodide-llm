@@ -56,9 +56,9 @@
   - [x] T882.1 [低][型安全] `src/runtime/worker/`・`src/runtime/gpu/` の非 null アサーションとキャスト削減 — 完了
   - [x] T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 完了
 - [ ] T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 未着手
-  - [ ] T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 未着手
-    - [ ] T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 未着手
-    - [ ] T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 未着手
+  - [x] T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 完了
+    - [x] T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 完了
+    - [x] T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 完了
   - [ ] T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 未着手
     - [ ] T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 未着手
     - [ ] T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 未着手
@@ -276,9 +276,9 @@
 #### T882.2 [低][型安全] `src/page/`・`src/models/` の削減と `tests/types.ts` 上限値引き下げ — 状態: **完了（2026-12-08：`SURE_MOST` 315→286、`CAST_MOST` 213→202）**
 
 ### T883 [高][Worker][脱Pyodide] `createNativeLlama` 本番経路結線と主要アーキテクチャ・`ByteBpeTokenizer` の純 TS 化 — 状態: **未着手**
-#### T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 状態: **未着手**
-##### T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 状態: **未着手**
-##### T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 状態: **未着手**
+#### T883.1 [高][Worker] `worker/load.ts`・`worker/weights.ts` で `canBootNativeLlama()` 適合時に `pyodideReady()` をバイパスして本番起動＋フォールバック検証 — 状態: **完了（2026-12-08）**
+##### T883.1.1 [高][Worker] `worker/load.ts` のキャッシュ済みモデル・既成バイナリ経路で `canBootNativeLlama()` 適合時に `pyodideReady()` を呼ばず `createNativeLlama()` を起動する分岐結線 — 状態: **完了（2026-12-08）**
+##### T883.1.2 [高][テスト] Pyodide 未初期化状態で `load`→`generate`→`letGo` と非対応モデル時の Pyodide 自動フォールバックを検証する契約テスト追加 — 状態: **完了（2026-12-08）**
 #### T883.2 [高][Worker] 純 TS `ByteBpeTokenizer`（GPT-2 / Qwen2 / Qwen3 / Llama 3 バイトレベル BPE＋プリトークナイザ）実装と Python 100% パリティ検証 — 状態: **未着手**
 ##### T883.2.1 [高][Worker] `src/runtime/tokenizer-bytebpe.ts` に GPT-2 バイト表・マージ優先度・特殊トークン分割・正規表現プリトークナイザを実装 — 状態: **未着手**
 ##### T883.2.2 [高][テスト] 日本語・絵文字・コード片を含むコーパスで Python `engine/tokenizer.py` との 100% トークン ID 一致テストを追加 — 状態: **未着手**

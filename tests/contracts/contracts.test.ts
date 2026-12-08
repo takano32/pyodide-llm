@@ -46,6 +46,7 @@ const CONTRACT_SCRIPTS = [
   "tests/runtime/extensions-dispatch-check.ts",
   "tests/runtime/expert-cache-tuning-check.ts",
   "tests/gpu/vit-shader-check.ts",
+  "tests/contracts/native-worker-boot-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {

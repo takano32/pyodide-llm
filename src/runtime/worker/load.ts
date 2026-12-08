@@ -2,7 +2,7 @@
 // threads and the GPU's report that follow it.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
+import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardReady, forwardModule, blockKernels } from "./runtime.ts";
 import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
@@ -17,6 +17,7 @@ import { lastLine, told, errorMessage } from "../failure.ts";
 import { selectBootPath } from "../pyodide-optional.ts";
 import { checkpointDtype } from "../checkpoint-dtype.ts";
 import { checkTokenizerBin } from "../tokenizer-bin.ts";
+import { canBootNativeLlama } from "../native-llama.ts";
 import type { BootDecision, ModelSourceKind } from "../pyodide-optional.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
@@ -115,18 +116,25 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
   const downloadStarted = performance.now();
   const { checkpoint, tokenizer: tokenizerBytes, header } = await kind.opened(signal, id);
   tokenizerBytes.catch(() => {});
-  let options, weights;
+  let options, weights, useNative = false;
   try {
-    // T872.2.1: validate header, dtype, and tokenizer.bin in pure TS before waiting on Pyodide
+    // T872.2.1/T883.1.1: validate header, dtype, and tokenizer.bin in pure TS before waiting on Pyodide
     const head = await header();  // the checkpoint's header (T115)
-    options = kind.options ?? localOptions(model, new Uint8Array(await tokenizerBytes), head);
+    const vocabulary0 = new Uint8Array(await tokenizerBytes);
+    options = kind.options ?? localOptions(model, vocabulary0, head);
     signal.throwIfAborted();
-    await runtimeReady();
+    useNative = canBootNativeLlama(options) && !activationsNow() && !switchesNow().includes("kernels");
+    await (useNative ? forwardReady() : runtimeReady());
     signal.throwIfAborted();
     // T363.5: a checkpoint whose options give rows the kinds of llama.cpp's blocks (a visitor's file with its settings)
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's
     if (forwardModule?.takesBlocks(options?.kinds)) await (runsPacked() ? blockKernels() : converter(signal));
     weights = weightsBuffer(model.bytes!, headerInts(head), options);
+    if (useNative && !weights.llamaNative) {
+      useNative = false;
+      await runtimeReady();
+      signal.throwIfAborted();
+    }
   } catch (error) {
     // T129 (3): a load that ends before its weights have a place (the runtime never came, the file is none the engine
     // takes, the memory said no) fetches no more of the model, as a part that failed for good stops the others. What
@@ -145,10 +153,14 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
 
     // from here to the end nothing waits, so no other message gets in between
     const constructStarted = performance.now();
-    tokenizer = pythonBuffer(vocabulary.length);
-    tokenizer.write(0, vocabulary);
     try {
-      adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
+      if (useNative && weights.llamaNative) {
+        adopted(weights.llamaNative(vocabulary, options));
+      } else {
+        tokenizer = pythonBuffer(vocabulary.length);
+        tokenizer.write(0, vocabulary);
+        adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
+      }
     } catch (err) {
       if (!kind.misread) {
         throw err;
