@@ -274,6 +274,9 @@ const LATER: Record<string, [string, string][]> = {
   "src/runtime/worker/template.ts": [
     ['import("../jinja.ts")', "quiet: optional native TS Jinja renderer; falls back to existing template path"],
   ],
+  "src/runtime/worker/vision.ts": [
+    ['import("../gpu/vision.ts")', "quiet: optional WebGPU ViT runner; falls back to CPU engine/mmproj.py"],
+  ],
   "src/runtime/worker/alone.ts": [
     ['new Worker(new URL("../helper.ts", import.meta.url)', "slower: a software thread that does not start leaves fewer threads"],
     ['new Worker(new URL("../gpu.ts", import.meta.url)', "slower: a GPU worker that does not start leaves the model on the CPU (forward/gpuside.js)"],

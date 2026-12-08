@@ -72,8 +72,10 @@ export type DocumentModule = Proxy & {
   page_translation: { callKwargs(model: Answering, text: string, asked: object): Generator<string | List<Translated>> };
 };
 
-// T284: src/python/engine/mmproj.py: generate_with_image(model, prompt, rgba, width, height, mmproj, **settings)
+// T284/T887.2: src/python/engine/mmproj.py: prepare_vision_inputs, generate_with_embeddings, generate_with_image
 export type VisionModule = Proxy & {
+  prepare_vision_inputs(rgba: Bytes, width: number, height: number, mmproj: Bytes): Dict<Record<string, unknown>>;
+  generate_with_embeddings: { callKwargs(model: Answering, prompt: string, embeddings: Bytes, numTokens: number, projectionDim: number, settings: object): Generator<string> };
   generate_with_image: { callKwargs(model: Answering, prompt: string, rgba: Bytes, width: number, height: number, mmproj: Bytes, settings: object): Generator<string> };
 };
 

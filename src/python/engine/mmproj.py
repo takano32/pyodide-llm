@@ -406,6 +406,107 @@ def _generate_with_vision_embeddings(
         }
 
 
+def _f32_bytes(arr: np.ndarray) -> bytes:
+    return np.ascontiguousarray(arr, dtype=np.float32).tobytes()
+
+
+def prepare_vision_inputs(
+    rgba_bytes,
+    width: int,
+    height: int,
+    mmproj_bytes,
+    max_size: int | None = None,
+) -> dict:
+    """T887.2: preprocess RGBA image and pack mmproj ViT float32 weights for WebGpuVisionRunner."""
+    vision = _cached_mmproj(mmproj_bytes)
+    rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(
+        int(height), int(width), 4
+    )
+    patches, gh, gw = vision.preprocess(rgba[:, :, :3], max_size=max_size)
+    pos_embed = vision._interpolate_pos_embed(gh, gw)
+    t = vision.tensors
+    pw = t["v.patch_embd.weight"]
+    if "v.patch_embd.weight.1" in t:
+        pw = pw + t["v.patch_embd.weight.1"]
+    pw = pw.reshape(vision.embed_dim, -1)
+    ffn_dim = int(t["v.blk.0.ffn_up.weight"].shape[0])
+    merger_hidden_dim = int(t["mm.0.weight"].shape[0])
+    layers = []
+    for i in range(vision.n_layers):
+        p = f"v.blk.{i}"
+        layers.append(
+            {
+                "ln1W": _f32_bytes(t[f"{p}.ln1.weight"]),
+                "ln1B": _f32_bytes(t[f"{p}.ln1.bias"]),
+                "qkvW": _f32_bytes(t[f"{p}.attn_qkv.weight"]),
+                "qkvB": _f32_bytes(t[f"{p}.attn_qkv.bias"]),
+                "outW": _f32_bytes(t[f"{p}.attn_out.weight"]),
+                "outB": _f32_bytes(t[f"{p}.attn_out.bias"]),
+                "ln2W": _f32_bytes(t[f"{p}.ln2.weight"]),
+                "ln2B": _f32_bytes(t[f"{p}.ln2.bias"]),
+                "ffnUpW": _f32_bytes(t[f"{p}.ffn_up.weight"]),
+                "ffnUpB": _f32_bytes(t[f"{p}.ffn_up.bias"]),
+                "ffnDownW": _f32_bytes(t[f"{p}.ffn_down.weight"]),
+                "ffnDownB": _f32_bytes(t[f"{p}.ffn_down.bias"]),
+            }
+        )
+    return {
+        "config": {
+            "nLayers": vision.n_layers,
+            "embedDim": vision.embed_dim,
+            "nHeads": vision.n_heads,
+            "headDim": vision.head_dim,
+            "ffnDim": ffn_dim,
+            "eps": vision.eps,
+            "mergeSize": vision.merge_size,
+            "projectionDim": vision.projection_dim,
+            "patchDim": int(patches.shape[1]),
+            "mergerHiddenDim": merger_hidden_dim,
+        },
+        "gh": int(gh),
+        "gw": int(gw),
+        "patches": _f32_bytes(patches),
+        "posEmbed": _f32_bytes(pos_embed),
+        "patchW": _f32_bytes(pw),
+        "patchB": _f32_bytes(t["v.patch_embd.bias"]),
+        "layers": layers,
+        "postLnW": _f32_bytes(t["v.post_ln.weight"]),
+        "postLnB": _f32_bytes(t["v.post_ln.bias"]),
+        "mm0W": _f32_bytes(t["mm.0.weight"]),
+        "mm0B": _f32_bytes(t["mm.0.bias"]),
+        "mm2W": _f32_bytes(t["mm.2.weight"]),
+        "mm2B": _f32_bytes(t["mm.2.bias"]),
+    }
+
+
+def generate_with_embeddings(
+    model,
+    prompt: str,
+    emb_bytes,
+    num_tokens: int,
+    projection_dim: int,
+    steps: int = 0,
+    echo: bool = False,
+    seed=None,
+    thinking: int = 0,
+    **sampling_kwargs,
+):
+    """T887.2: inject precomputed float32 vision embeddings (e.g. from WebGpuVisionRunner) and yield text."""
+    import time
+
+    t0 = time.perf_counter()
+    n_tok = int(num_tokens)
+    p_dim = int(projection_dim)
+    vis_embs = (
+        np.frombuffer(emb_bytes, dtype=np.float32, count=n_tok * p_dim)
+        .reshape(n_tok, p_dim)
+        .copy()
+    )
+    yield from _generate_with_vision_embeddings(
+        model, prompt, vis_embs, t0, steps=steps, echo=echo, seed=seed, thinking=thinking, **sampling_kwargs
+    )
+
+
 def generate_with_image(
     model,
     prompt: str,

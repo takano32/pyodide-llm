@@ -1,7 +1,9 @@
-// worker/vision.ts (T284): lazy fetch + Cache API caching of a model's mmproj GGUF vision tower (e.g. Bonsai 2 27B's
-// 0.63 GB Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf) and multimodal generation through engine/mmproj.py.
-import { pyodide } from "./runtime.ts";
+// worker/vision.ts (T284, T887.2): lazy fetch + Cache API caching of a model's mmproj GGUF vision tower (e.g. Bonsai 2 27B's
+// 0.63 GB Ternary-Bonsai-2-27B-mmproj-Q8_0.gguf), WebGPU ViT encoding via gpu/vision.ts when available,
+// and automatic fallback to CPU engine/mmproj.py on unsupported devices or WebGPU device loss.
+import { hasWebGpu, pyodide } from "./runtime.ts";
 import { pythonBuffer } from "./weights.ts";
+import type { VitConfig, VitLayerWeights, VitRunOptions, VitWeights } from "../gpu/vision.ts";
 import type { ImageInput, Mmproj, Sampled, Status } from "../contracts/messages.ts";
 import type { Answering, Proxy } from "../contracts/python.ts";
 
@@ -12,6 +14,204 @@ let cachedMmprojBytes: Uint8Array<ArrayBuffer> | null = null;
 export function clearMmprojCache() {
   cachedMmprojUrl = "";
   cachedMmprojBytes = null;
+}
+
+export type PreparedVision = {
+  patches: Float32Array;
+  weights: VitWeights;
+  gh: number;
+  gw: number;
+};
+
+export type VisionGpuDevice = GPUDevice & {
+  lost?: Promise<{ reason?: string; message?: string }>;
+  destroy?: () => void;
+};
+
+export type VisionRunnerLike = {
+  encodePatches(patches: Float32Array, opts: VitRunOptions): Promise<Float32Array>;
+  destroy(): void;
+};
+
+export type WebGpuVisionProvider = {
+  requestDevice: () => Promise<VisionGpuDevice | null>;
+  createRunner?: (device: VisionGpuDevice, weights: VitWeights) => Promise<VisionRunnerLike> | VisionRunnerLike;
+};
+
+export type WebGpuVisionOutcome = {
+  embeddings: Float32Array;
+  numTokens: number;
+  projectionDim: number;
+  backend: "webgpu";
+};
+
+function isVisionRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function readNum(obj: Record<string, unknown>, key: string): number {
+  const v = obj[key];
+  if (typeof v !== "number") throw new Error(`vision: missing numeric field ${key}`);
+  return v;
+}
+
+function toFloat32(value: unknown, key: string): Float32Array {
+  if (value instanceof Float32Array) return value;
+  if (value instanceof Uint8Array) {
+    if (value.byteOffset % 4 === 0) {
+      return new Float32Array(value.buffer, value.byteOffset, value.byteLength >>> 2);
+    }
+    const copy = value.slice();
+    return new Float32Array(copy.buffer, 0, copy.byteLength >>> 2);
+  }
+  if (value instanceof ArrayBuffer) {
+    return new Float32Array(value);
+  }
+  throw new Error(`vision: expected float32 bytes for ${key}`);
+}
+
+/** Decode the plain JS object produced by engine.mmproj.prepare_vision_inputs().toJs(). */
+export function decodePreparedVision(raw: Record<string, unknown>): PreparedVision {
+  const cfgObj = raw.config;
+  if (!isVisionRecord(cfgObj)) throw new Error("vision: missing prepared config");
+  const config: VitConfig = {
+    nLayers: readNum(cfgObj, "nLayers"),
+    embedDim: readNum(cfgObj, "embedDim"),
+    nHeads: readNum(cfgObj, "nHeads"),
+    headDim: readNum(cfgObj, "headDim"),
+    ffnDim: readNum(cfgObj, "ffnDim"),
+    eps: readNum(cfgObj, "eps"),
+    mergeSize: readNum(cfgObj, "mergeSize"),
+    projectionDim: readNum(cfgObj, "projectionDim"),
+    patchDim: readNum(cfgObj, "patchDim"),
+    mergerHiddenDim: readNum(cfgObj, "mergerHiddenDim"),
+  };
+  const rawLayers = raw.layers;
+  if (!Array.isArray(rawLayers)) throw new Error("vision: missing prepared layers");
+  const layers: VitLayerWeights[] = [];
+  for (let i = 0; i < rawLayers.length; i++) {
+    const item = rawLayers[i];
+    if (!isVisionRecord(item)) throw new Error(`vision: invalid layer ${i}`);
+    layers.push({
+      ln1W: toFloat32(item.ln1W, `layers[${i}].ln1W`),
+      ln1B: toFloat32(item.ln1B, `layers[${i}].ln1B`),
+      qkvW: toFloat32(item.qkvW, `layers[${i}].qkvW`),
+      qkvB: toFloat32(item.qkvB, `layers[${i}].qkvB`),
+      outW: toFloat32(item.outW, `layers[${i}].outW`),
+      outB: toFloat32(item.outB, `layers[${i}].outB`),
+      ln2W: toFloat32(item.ln2W, `layers[${i}].ln2W`),
+      ln2B: toFloat32(item.ln2B, `layers[${i}].ln2B`),
+      ffnUpW: toFloat32(item.ffnUpW, `layers[${i}].ffnUpW`),
+      ffnUpB: toFloat32(item.ffnUpB, `layers[${i}].ffnUpB`),
+      ffnDownW: toFloat32(item.ffnDownW, `layers[${i}].ffnDownW`),
+      ffnDownB: toFloat32(item.ffnDownB, `layers[${i}].ffnDownB`),
+    });
+  }
+  const weights: VitWeights = {
+    config,
+    patchW: toFloat32(raw.patchW, "patchW"),
+    patchB: toFloat32(raw.patchB, "patchB"),
+    posEmbed: raw.posEmbed != null ? toFloat32(raw.posEmbed, "posEmbed") : null,
+    layers,
+    postLnW: toFloat32(raw.postLnW, "postLnW"),
+    postLnB: toFloat32(raw.postLnB, "postLnB"),
+    mm0W: toFloat32(raw.mm0W, "mm0W"),
+    mm0B: toFloat32(raw.mm0B, "mm0B"),
+    mm2W: toFloat32(raw.mm2W, "mm2W"),
+    mm2B: toFloat32(raw.mm2B, "mm2B"),
+  };
+  return {
+    patches: toFloat32(raw.patches, "patches"),
+    weights,
+    gh: readNum(raw, "gh"),
+    gw: readNum(raw, "gw"),
+  };
+}
+
+function isAbortError(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return error instanceof Error && error.name === "AbortError";
+}
+
+async function createDefaultRunner(device: VisionGpuDevice, weights: VitWeights): Promise<VisionRunnerLike> {
+  const { WebGpuVisionRunner } = await import("../gpu/vision.ts");
+  return new WebGpuVisionRunner(device, weights);
+}
+
+const defaultWebGpuVisionProvider: WebGpuVisionProvider = {
+  async requestDevice(): Promise<VisionGpuDevice | null> {
+    if (!hasWebGpu || !self.navigator?.gpu) return null;
+    try {
+      const adapter = await self.navigator.gpu.requestAdapter();
+      if (!adapter) return null;
+      return await adapter.requestDevice();
+    } catch (error) {
+      console.warn(`vision: WebGPU device unavailable (${String(error)}), falling back to CPU mmproj.py`);
+      return null;
+    }
+  },
+  createRunner: createDefaultRunner,
+};
+
+/**
+ * T887.2.1: Run ViT encoding on WebGPU when available, watching for device loss.
+ * Returns null (after warning) when WebGPU is unavailable or fails so the caller falls back to engine/mmproj.py.
+ * Rethrows AbortError when cancelled via AbortSignal.
+ */
+export async function encodeVisionPreferWebGpu(
+  prepared: PreparedVision,
+  opts: {
+    onProgress?: (done: number, total: number) => void;
+    signal?: AbortSignal;
+    provider?: WebGpuVisionProvider;
+  } = {},
+): Promise<WebGpuVisionOutcome | null> {
+  opts.signal?.throwIfAborted();
+  const provider = opts.provider ?? defaultWebGpuVisionProvider;
+  const device = await provider.requestDevice();
+  if (!device) return null;
+
+  let runner: VisionRunnerLike | null = null;
+  let encodeSettled = false;
+  try {
+    const activeRunner = await (provider.createRunner ?? createDefaultRunner)(device, prepared.weights);
+    runner = activeRunner;
+    const encodePromise = activeRunner.encodePatches(prepared.patches, {
+      gh: prepared.gh,
+      gw: prepared.gw,
+      onProgress: opts.onProgress,
+      signal: opts.signal,
+    });
+    const embeddings = device.lost
+      ? await Promise.race([
+          encodePromise,
+          device.lost.then((info) => {
+            if (encodeSettled) return new Float32Array(0);
+            const reason = info?.reason ?? "unknown";
+            const msg = info?.message ?? "";
+            throw new Error(`WebGPU device lost (${reason}${msg ? `: ${msg}` : ""})`);
+          }),
+        ])
+      : await encodePromise;
+    encodeSettled = true;
+    const mergeFactor = prepared.weights.config.mergeSize * prepared.weights.config.mergeSize;
+    const numTokens = Math.floor((prepared.gh * prepared.gw) / mergeFactor);
+    return {
+      embeddings,
+      numTokens,
+      projectionDim: prepared.weights.config.projectionDim,
+      backend: "webgpu",
+    };
+  } catch (error) {
+    encodeSettled = true;
+    if (isAbortError(error, opts.signal)) throw error;
+    console.warn(`vision: WebGPU ViT failed (${String(error)}), falling back to CPU mmproj.py`);
+    return null;
+  } finally {
+    encodeSettled = true;
+    runner?.destroy();
+    device.destroy?.();
+  }
 }
 
 async function fetchMmproj(spec: Mmproj, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
@@ -76,7 +276,7 @@ async function fetchMmproj(spec: Mmproj, signal?: AbortSignal): Promise<Uint8Arr
   return bytes;
 }
 
-/** T284: encode an attached image with the model's mmproj vision tower and stream the answer from Python. */
+/** T284/T887.2: encode an attached image (preferring WebGPU ViT, falling back to CPU mmproj.py) and stream the answer. */
 export async function visionGenerate(model: Answering, prompt: string, image: ImageInput, settings: Sampled & { echo?: boolean }, signal?: AbortSignal) {
   signal?.throwIfAborted();
   const mmprojRaw = await fetchMmproj(image.mmproj, signal);
@@ -99,6 +299,41 @@ export async function visionGenerate(model: Answering, prompt: string, image: Im
     const onProgress = (done: number, total: number) => {
       postMessage({ type: "status", text: `Encoding image (layer ${done}/${total})...` } satisfies Status);
     };
+
+    if (hasWebGpu) {
+      let prepared: PreparedVision | null = null;
+      try {
+        const rawProxy = mod.prepare_vision_inputs(rgbaBuf.buffer, image.width, image.height, mmprojBuf.buffer);
+        try {
+          prepared = decodePreparedVision(rawProxy.toJs({ dict_converter: Object.fromEntries }));
+        } finally {
+          rawProxy.destroy();
+        }
+      } catch (error) {
+        console.warn(`vision: prepare_vision_inputs failed (${String(error)}), falling back to CPU mmproj.py`);
+      }
+      if (prepared) {
+        postMessage({ type: "status", text: "Encoding image on WebGPU..." } satisfies Status);
+        const gpuOut = await encodeVisionPreferWebGpu(prepared, { onProgress, signal });
+        if (gpuOut) {
+          const embCopy = new Uint8Array(new ArrayBuffer(gpuOut.embeddings.byteLength));
+          embCopy.set(new Uint8Array(gpuOut.embeddings.buffer, gpuOut.embeddings.byteOffset, gpuOut.embeddings.byteLength));
+          const embBuf = pythonBuffer(embCopy.byteLength);
+          embBuf.write(0, embCopy);
+          proxies.push(embBuf.buffer);
+          return mod.generate_with_embeddings.callKwargs(
+            model,
+            prompt,
+            embBuf.buffer,
+            gpuOut.numTokens,
+            gpuOut.projectionDim,
+            settings,
+          );
+        }
+        postMessage({ type: "status", text: "Encoding image..." } satisfies Status);
+      }
+    }
+
     const shouldCancel = () => Boolean(signal?.aborted);
     return mod.generate_with_image.callKwargs(model, prompt, rgbaBuf.buffer, image.width, image.height, mmprojBuf.buffer, {
       ...settings,
