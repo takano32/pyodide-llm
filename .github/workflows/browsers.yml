@@ -95,7 +95,9 @@ jobs:
           E2E_TIMEOUT: 600
           E2E_RESULTS: results.jsonl
           E2E_ARTIFACTS: artifacts
+          E2E_CONSOLE: artifacts/console.log
         run: |
+          mkdir -p artifacts
           node -e 'const os = require("os"); console.log(`${os.cpus()[0].model}, ${os.cpus().length} threads, ${os.arch()}, ${os.platform()}`)' | tee -a "$GITHUB_STEP_SUMMARY"
           failed=0
           for browser in ${{ matrix.browsers }}; do
@@ -132,6 +134,19 @@ jobs:
           path: |
             results.jsonl
             artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload failure traces, console logs, and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browsers-failures-${{ matrix.os }}
+          path: |
+            artifacts/
+            playwright-report/
+            test-results/
+            results.jsonl
           if-no-files-found: ignore
           retention-days: 14
 
@@ -296,7 +311,9 @@ jobs:
           E2E_TIMEOUT: ${{ matrix.timeout }}
           E2E_RESULTS: results.jsonl
           E2E_ARTIFACTS: artifacts
+          E2E_CONSOLE: artifacts/console.log
         run: |
+          mkdir -p artifacts
           node -e 'const os = require("os"); console.log(`${os.cpus()[0].model}, ${os.cpus().length} threads, ${Math.round(os.totalmem() / 1e9)} GB, ${os.arch()}`)' | tee -a "$GITHUB_STEP_SUMMARY"
           failed=0
           for model in ${{ matrix.models }}; do
@@ -318,6 +335,7 @@ jobs:
           E2E_TIMEOUT: ${{ matrix.timeout }}
           E2E_RESULTS: results.jsonl
           E2E_ARTIFACTS: artifacts
+          E2E_CONSOLE: artifacts/console.log
         run: |
           failed=0
           for model in hf-llm-jp-3-150m-instruct3 hf-smollm2-135m-instruct hf-qwen2.5-0.5b-instruct; do
@@ -370,5 +388,18 @@ jobs:
           path: |
             results.jsonl
             artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload failure traces, console logs, and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: huggingface-failures-${{ matrix.size }}
+          path: |
+            artifacts/
+            playwright-report/
+            test-results/
+            results.jsonl
           if-no-files-found: ignore
           retention-days: 14

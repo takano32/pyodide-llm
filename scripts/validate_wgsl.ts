@@ -327,10 +327,13 @@ function main() {
     allErrors.push(...validateStatic(item));
   }
 
+  const strictNaga = process.argv.includes("--strict-naga");
   const naga = detectNaga();
   if (naga) {
     console.log(`validate_wgsl: found ${naga.bin} (${naga.version}); running naga on ${items.length} WGSL inputs`);
     allErrors.push(...validateWithNaga(naga.bin, items));
+  } else if (strictNaga) {
+    allErrors.push({ name: "naga", message: "--strict-naga set, but naga CLI was not found on PATH or NAGA_BIN" });
   } else {
     console.log("validate_wgsl: naga CLI not found on PATH; running built-in static structural WGSL validation");
   }

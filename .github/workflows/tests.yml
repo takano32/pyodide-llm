@@ -97,6 +97,24 @@ jobs:
           pip install transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
           pip install --target .tmp/numba-site --no-deps numba llvmlite
 
+      - name: Cache naga-cli
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        id: naga-cache
+        uses: actions/cache@v4
+        with:
+          path: .tmp/naga
+          key: naga-cli-${{ runner.os }}-24.0.0
+
+      - name: Install and run naga WGSL validator
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        timeout-minutes: 10
+        run: |
+          if [ ! -x .tmp/naga/bin/naga ]; then
+            cargo install naga-cli --version 24.0.0 --locked --root .tmp/naga
+          fi
+          echo "$PWD/.tmp/naga/bin" >> "$GITHUB_PATH"
+          NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
+
       - name: Tests (tests/suite.sh)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         env:
