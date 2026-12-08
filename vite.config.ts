@@ -136,7 +136,10 @@ export default defineConfig({
       },
       output: {
         entryFileNames: "_astro/[name].[hash].js",
-        chunkFileNames: "_astro/[name].[hash].js",
+        chunkFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes("@shikijs/langs/")
+            ? "_astro/shiki-[name].[hash].js"
+            : "_astro/[name].[hash].js",
         assetFileNames: "_astro/[name].[hash][extname]",
       },
     },

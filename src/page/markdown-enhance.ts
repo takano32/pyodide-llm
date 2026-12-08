@@ -1,6 +1,7 @@
 // src/page/markdown-enhance.ts (T799.2, T810.1): Lazy on-demand math (KaTeX + CSS) and syntax highlighting (Shiki).
 // Neither library nor any language grammar is loaded unless the rendered chat output actually contains math or fenced code.
-import type { HighlighterCore, LanguageRegistration } from "shiki/core";
+import type { HighlighterCore } from "shiki/core";
+import type { ShikiLangLoader } from "./shiki-langs.ts";
 
 const BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
 const INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
@@ -24,7 +25,7 @@ const LANG_ALIASES: Record<string, string> = {
 
 type ShikiBundle = {
   highlighter: HighlighterCore;
-  langs: Record<string, LanguageRegistration[]>;
+  loaders: Record<string, ShikiLangLoader>;
 };
 
 let katexCssPromise: Promise<unknown> | undefined;
@@ -52,7 +53,7 @@ function preferredTheme(): "github-dark" | "github-light" {
 async function getShiki(): Promise<ShikiBundle> {
   if (!shikiPromise) {
     shikiPromise = (async () => {
-      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { SHIKI_THEMES, SHIKI_LANGS }] = await Promise.all([
+      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { SHIKI_THEMES, SHIKI_LANG_LOADERS }] = await Promise.all([
         import("shiki/core"),
         import("shiki/engine/javascript"),
         import("./shiki-langs.ts"),
@@ -62,7 +63,7 @@ async function getShiki(): Promise<ShikiBundle> {
         langs: [],
         engine: createJavaScriptRegexEngine(),
       });
-      return { highlighter, langs: SHIKI_LANGS };
+      return { highlighter, loaders: SHIKI_LANG_LOADERS };
     })().catch((error) => {
       shikiPromise = undefined;
       throw error;
@@ -78,9 +79,10 @@ function canonicalLang(lang: string): string {
 
 async function ensureLanguage(bundle: ShikiBundle, lang: string): Promise<string> {
   const canonical = canonicalLang(lang);
-  if (!canonical || !(canonical in bundle.langs)) return "text";
+  if (!canonical || !(canonical in bundle.loaders)) return "text";
   if (!loadedLangs.has(canonical)) {
-    await bundle.highlighter.loadLanguage(bundle.langs[canonical]);
+    const mod = await bundle.loaders[canonical]();
+    await bundle.highlighter.loadLanguage(mod.default);
     loadedLangs.add(canonical);
   }
   return canonical;

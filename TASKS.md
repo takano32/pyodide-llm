@@ -119,10 +119,10 @@
   - [x] T889.2 [中][トークナイザ] `engine/pretokenize.py` の `Charsmap` / `Unigram` / `SparkClasses` / `TekkenClasses` を純 TS 化し全カタログ 237 モデルのトークナイザをカバー — 完了
     - [x] T889.2.1 [中][トークナイザ] `src/runtime/tokenizer-unigram.ts` に Viterbi 最適分割・Charsmap 正規化・Spark/Tekken 文字クラス分割を実装 — 完了
     - [x] T889.2.2 [中][テスト] Unigram 3 モデル＋Tekken/Spark モデルで Python トークナイザとの一致率 100% 検証を追加 — 完了
-- [ ] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 未着手
-  - [ ] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 未着手
-    - [ ] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 未着手
-    - [ ] T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 未着手
+- [ ] T890 [中][UI][性能] バンドルサイズ削減（`shiki-langs` 834 kB 動的分割）と肥大モジュール分割 — 進行中
+  - [x] T890.1 [中][性能] `shiki-langs`（834 kB）の言語別オンデマンド動的 import 化（Vite 500 kB 超チャンク警告の解消と初期ロード短縮） — 完了
+    - [x] T890.1.1 [中][性能] `src/page/shiki-langs.ts` を言語名ごとの遅延 `import()` マップへ書き換え主要チャンクから分離 — 完了
+    - [x] T890.1.2 [中][テスト] `npm run build && dist-check` で 500 kB 超警告ゼロ化とコードハイライト回帰なしを確認 — 完了
   - [ ] T890.2 [中][整理] `src/page/components/ModelPicker.tsx`（945 行）をフィルタ／カード／詳細パネルへ分割 — 未着手
     - [ ] T890.2.1 [中][整理] `ModelPickerFilters.tsx`・`ModelCard.tsx`・`ModelDetails.tsx` へ責務分割し各ファイル 300 行以下へ整理 — 未着手
     - [ ] T890.2.2 [中][テスト] `picker-ui-check`・`picker-meta-check`・`page-modules-check` 全通過を確認 — 未着手
