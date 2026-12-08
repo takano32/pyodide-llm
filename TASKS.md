@@ -102,10 +102,10 @@
   - [x] T887.3 [中][UI][Worker] 動画ファイル添付（フレームサンプリング＋`generate_with_video` 結線）と進捗・キャンセル対応 — 完了
     - [x] T887.3.1 [中][UI] `src/page/image.ts` を動画ファイル（MP4/WebM）対応へ拡張し `<video>`＋`<canvas>` で最大 `max_frames` 枚の RGBA フレームを抽出 — 完了
     - [x] T887.3.2 [中][Worker] `worker/vision.ts` に `videoGenerate()`（`engine.mmproj.generate_with_video` 呼出＋フレーム別進捗・キャンセル）を追加 — 完了
-- [ ] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 未着手
-  - [ ] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 未着手
-    - [ ] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 未着手
-    - [ ] T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 未着手
+- [ ] T888 [中][脱Pyodide][変換] ブラウザ内 GGUF / safetensors コンバータ（`convert/gguf.py`・`convert/stream.py`）の純 TS 化による完全 Pyodide ゼロ化 — 進行中
+  - [x] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 完了
+    - [x] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 完了
+    - [x] T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 完了
   - [ ] T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 未着手
     - [ ] T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 未着手
     - [ ] T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 未着手
