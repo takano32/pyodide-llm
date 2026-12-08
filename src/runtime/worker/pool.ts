@@ -42,7 +42,7 @@ let weightsPool: Pool | undefined, weightsNow: WebAssembly.Memory | undefined;
 // section alone ends it. undefined on the model page: any model may follow.
 // ahead: what the forward pass of the largest of loadsAhead puts after the checkpoint, or undefined
 export function pooledWeights(size: number, after: number, shared: boolean, wide: boolean, ahead?: number) {
-  const forward = forwardModule!;  // (T476: the forward module, which a load that places weights has: taken once)
+  const forward = forwardModule; if (!forward) throw new Error("forwardModule not initialized");
   const pages = (bytes: number) => Math.ceil(bytes / 65536);
   const needs = (base: number) => pages(base + size + (weightsPool?.limited ? 0 : after)) + 1;
   // what a memory made now is for: the load going on, and the largest of those that follow it where the page said which do
@@ -51,7 +51,7 @@ export function pooledWeights(size: number, after: number, shared: boolean, wide
   if (!fits) {
     // nothing may hold the old memory while the new one is made (T96: Chromium refused a page's third)
     weightsPool = weightsNow = undefined;
-    let memory: Memory | undefined, base!: number;
+    let memory: Memory | undefined, base = 0;
     if (shared) {
       try {
         // (a page more where nothing follows, as needs() counts one past what the model takes)
@@ -66,8 +66,8 @@ export function pooledWeights(size: number, after: number, shared: boolean, wide
       // the cache grows, or at once where the corrections do not fit, after the whole checkpoint was read: a plain memory
       // grows as far as the browser allows. One thread, but the model reaches the end of its context. (T242's review: for the
       // loads that follow as well, where the page said which: a round of /benchmark/ that widens int8 needs the most)
-      if (memory?.limited && memory.maximum! < pages(base + size + largest) + 1) {
-        console.info(`memory: the browser gave a shared memory of ${Math.round(memory.maximum! * 65536 / 2 ** 20)} MiB, and this model needs ` +
+      if (memory?.limited && memory.maximum !== undefined && memory.maximum < pages(base + size + largest) + 1) {
+        console.info(`memory: the browser gave a shared memory of ${Math.round(memory.maximum * 65536 / 2 ** 20)} MiB, and this model needs ` +
           `${Math.round(pages(base + size + largest) * 65536 / 2 ** 20)} MiB: a memory that is not shared, and one thread`);
         memory = undefined;
       }
@@ -79,10 +79,12 @@ export function pooledWeights(size: number, after: number, shared: boolean, wide
     weightsPool = { memory, base, wide, asked: shared, shared: isShared, maximum: isShared ? memory.maximum ?? most : most,
                     limited: !isShared || Boolean(memory.limited) };
   }
-  const { memory, base } = weightsPool!;
+  const pool = weightsPool;
+  if (!pool) throw new Error("weightsPool not initialized");
+  const { memory, base } = pool;
   const more = pages(base + size) + 1 - memory.buffer.byteLength / 65536;
   if (more > 0) forward.growMemory(memory, more, wide);
-  return weightsPool!;
+  return pool;
 }
 
 // T115: what the forward pass of a checkpoint of size bytes puts after it, at most (forward.ts's footprint()): from

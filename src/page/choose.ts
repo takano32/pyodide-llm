@@ -2,7 +2,7 @@
 // for a repository of Hugging Face, the buttons of the intro. Each sets the select and ends in chooseSelected(), which
 // asks what is to be asked and tells the worker (T643.10: what is decided is choosing.ts's, which Node imports).
 import { asksBefore } from "../models.ts";
-import { $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
+import { $el, $, cancelLoad, files, progress, run, select, statusText } from "./dom.ts";
 import { FILE, fromUrl, hfEntry, weighed } from "./address.ts";
 import { looked, unlisted, unnamed } from "./repository.ts";
 import { addressOf } from "./parameters.ts";
@@ -83,8 +83,9 @@ document.ondrop = (event) => {
 
 for (const button of document.querySelectorAll<HTMLButtonElement>(".intro .choose")) {
   button.onclick = () => {
-    if (!select.disabled && select.value !== button.dataset.model) {
-      select.value = button.dataset.model!;
+    const modelId = button.dataset.model;
+    if (!select.disabled && modelId && select.value !== modelId) {
+      select.value = modelId;
       select.dispatchEvent(new Event("change", { bubbles: true }));
     }
   };
@@ -109,16 +110,16 @@ repositorySheet.addEventListener("beforetoggle", (event) => {
 });
 repositorySheet.addEventListener("toggle", (event) => {
   if ((event as ToggleEvent).newState === "open") {
-    ($("repository-name") as HTMLInputElement).focus();
+    $el("repository-name", HTMLInputElement).focus();
   }
 });
 // T505.3: the third field names the file that is the model, a GGUF; empty, the repository is looked at for one. What
 // the field takes is what an address takes (the browser says so of anything else, in its own words)
-const fileField = $("repository-file") as HTMLInputElement;
+const fileField = $el("repository-file", HTMLInputElement);
 fileField.pattern = FILE.source;
-($("repository-form") as HTMLFormElement).onsubmit = async (event) => {
+$el("repository-form", HTMLFormElement).onsubmit = async (event) => {
   event.preventDefault();
-  const field = $("repository-name") as HTMLInputElement, revisionField = $("repository-revision") as HTMLInputElement;
+  const field = $el("repository-name", HTMLInputElement), revisionField = $el("repository-revision", HTMLInputElement);
   const says = sheetSays(field.value, revisionField.value, fileField.value);
   // T119: the message goes on the field that is wrong, and goes away as that field is edited (on the name alone,
   // a wrong revision put right left the name marked, and the form would not open)
@@ -174,7 +175,7 @@ export async function urlLooked() {
   }
   if (entry === named || !opensWith(entry)) return true;
   local = entry;
-  select.querySelector('option[value="local"]')!.textContent = `${entry.name} — ${entry.note}`;
+  const localOpt = select.querySelector('option[value="local"]'); if (localOpt) localOpt.textContent = `${entry.name} — ${entry.note}`;
   nameInUrl(entry);
   show(entry);
   return true;
@@ -208,7 +209,7 @@ function chooseModel(chosen: Model, kept: boolean): boolean {
   cancelLoad.hidden = true;
   // the timings of the previous load
   $("load").classList.remove("measured");
-  ($("load") as HTMLDetailsElement).open = false;
+  $el("load", HTMLDetailsElement).open = false;
   // search: this may reach the worker before init does, while the page looks at what is kept (T116)
   loadingAwake.start();
   worker.postMessage({ type: "load", root, search: location.search, model: weighed(model), load, threads: threadsFor(model), gpu: gpuFor(model) } satisfies ToWorker);

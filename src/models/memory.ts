@@ -36,7 +36,7 @@ export function modelBytes(entry: Weighed, keeps = true): number | undefined {
   if (entry.loaded) return entry.loaded + (keeps ? 0 : entry.table ?? 0);
   const said = entry.converted, asked = entry.conversion?.dtype;
   if (!said) return undefined;
-  if (entry.weights && !["int8", "int6"].includes(asked!)) return said;
+  if (entry.weights && (!asked || !["int8", "int6"].includes(asked))) return said;
   // (T634.2: a binary model's, as int8 that over BINARY_OF_EIGHT)
   const int8 = entry.weights === "ternary" ? said / TERNARY_OF_EIGHT : entry.weights === "binary" ? said / BINARY_OF_EIGHT : said;
   return asked === "int6" ? int8 * SIX_OF_EIGHT : int8;
@@ -88,9 +88,9 @@ export function fits(entry: Weighed, deviceMemory: number | undefined, keeps = t
  * has 8 GB or more, so it is warned only of a model that needs more than 8 GB (T133). T525 (the owner's choice of
  * 2026-11-26): keeps false, a visit that can keep nothing, counts what modelBytes() counts then, in the same words. */
 export function memoryWarning(entry: Weighed, deviceMemory: number | undefined, keeps = true): string {
-  if (fits(entry, deviceMemory, keeps)) return "";
-  const bytes = modelBytes(entry, keeps)!;
-  const capped = deviceMemory! >= DEVICE_MEMORY_CAP;
+  const bytes = modelBytes(entry, keeps);
+  if (fits(entry, deviceMemory, keeps) || !bytes || !deviceMemory) return "";
+  const capped = deviceMemory >= DEVICE_MEMORY_CAP;
   return `${entry.name} needs about ${megabytes(bytes + PAGE_MEMORY)} of memory, and this device has ` +
     `${capped ? `${DEVICE_MEMORY_CAP} GB or more` : `${deviceMemory} GB`}: it may run out of memory.`;
 }
@@ -108,7 +108,7 @@ export function devicesOf(entry: Weighed) {
   // (T634.2: or an entry whose forward pass at the context passes it, its weights alone within: wide)
   const words: string[] = [];
   if (!fits(entry, 4)) words.push(entry.needs ? `desktop only (needs ${entry.needs} GB of memory)` : "desktop only");
-  if (entry.wide || bytes! > 2 ** 32) words.push("Chrome and Firefox");
+  if (entry.wide || (bytes !== undefined && bytes > 2 ** 32)) words.push("Chrome and Firefox");
   return words;
 }
 /** What the page says when the worker ran out of memory (heap: the size of its WebAssembly memory then). */

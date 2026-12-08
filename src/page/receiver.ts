@@ -36,8 +36,8 @@ let drawTimer: ReturnType<typeof setTimeout> | undefined;
 function drawNow(final = false) {
   clearTimeout(drawTimer);
   drawTimer = undefined;
-  if (!answer) return;
-  drawAnswer(answer.firstElementChild!, written, shape, markdownCame, final ? true : undefined);
+  if (!answer?.firstElementChild) return;
+  drawAnswer(answer.firstElementChild, written, shape, markdownCame, final ? true : undefined);
   drew(performance.now());
 }
 if (await isolating({ off: parameters.get("coi") === "off", fallback: "unregisters", offline: offlineKept })) {
@@ -144,7 +144,7 @@ function heardThreads(data: Threads) {
 }
 function heardDone(data: Done) {
   if (undrawn || (shape.markdown && markdownCame)) drawNow(true);  // (T554: the last tokens and final math/code enhancement)
-  thoughtSaid(answer!.firstElementChild!, data);  // (T520: how long its thought was, where it had one)
+  if (answer?.firstElementChild) thoughtSaid(answer.firstElementChild, data);  // (T520: how long its thought was, where it had one)
   // (T223's review: the search checks the count remembered from an earlier visit on the first generation and may change
   // it, 4 to 2 on the owner's Android: the line says the count in use as the answer's line below does)
   threadsNow(data.threads);
@@ -155,7 +155,7 @@ function heardDone(data: Done) {
   // T648.4: a translation model translates greedily whatever the settings say (the owner, 2026-11-05: its line says
   // greedy)
   const { summary, breakdown, seed } = answerMeta(data, model.translation ? { ...used, temperature: 0 } : used, model.name);
-  meta(answer!, summary, breakdown, seed);
+  if (answer) meta(answer, summary, breakdown, seed);
 }
 function heardError(data: Failed) {
   if (answer && !written) answer.remove();  // drop empty "..." placeholder bubble when generation fails before first token

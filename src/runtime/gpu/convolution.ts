@@ -12,7 +12,7 @@ import type { Pass } from "./device.ts";
 export const convolution: GpuKind = {
   matrices: () => ({ mix: ["win"], join: ["wout"] }),
   async block(m) {
-    const { plan } = m, B = plan.batch, { dim } = plan, { taps } = plan.convolution!, groups = Math.ceil(dim / 64);
+    const { plan } = m, B = plan.batch, { dim } = plan, convSpec = plan.convolution; if (!convSpec) throw new Error("missing convolution plan"); const { taps } = convSpec, groups = Math.ceil(dim / 64);
     const [short, state] = await within(Promise.all([ENGINE.SHORT_CONV, ENGINE.CONV_STATE].map((code) => pipelineOf(m, code))), "the convolution's shaders");
     const bytes = plan.kinds.filter((kind) => kind === "convolution").length * taps * dim * 4;
     const mixed = buffer(m, B * 3 * dim * 4), rows = buffer(m, bytes, STORAGE | COPY_DST | COPY_SRC);
@@ -20,8 +20,8 @@ export const convolution: GpuKind = {
       states: [{ buffer: rows, bytes }],
       // a layer's matrix in, its two shaders on the layer's taps and rows (at its place), its matrix out
       layer({ place, product, out }) {
-        const b = m.block, V = m.weights.vectors!, shape = uniform(m, new Uint32Array([dim, taps, place * taps * dim, 0]));
-        const into = product("win", b.xb, mixed), convolved = bind(m, short, [mixed, V.conv!, rows, b.xb, shape, b.step]);
+        const b = m.block, V = m.weights.vectors; if (!V?.conv) throw new Error("missing convolution vectors"); const shape = uniform(m, new Uint32Array([dim, taps, place * taps * dim, 0]));
+        const into = product("win", b.xb, mixed), convolved = bind(m, short, [mixed, V.conv, rows, b.xb, shape, b.step]);
         const moved = bind(m, state, [mixed, rows, shape, b.step]), wout = out("wout", b.xb);
         // (the last layer leaves the convolution alone: the rows are all a prompt's token leaves there)
         return ({ pass, count, last, multiplied, quantized }) => {
@@ -42,12 +42,14 @@ export const convolution: GpuKind = {
         const conv = [...Array(places)].map((_, p) => uniform(m, new Uint32Array([dim, taps, p * taps * dim, 0])));
         return {
           step({ l, place, matrix, plain, joining, normed }) {
-            const g = m.tokens!, W = m.weights, V = W.vectors!, convolved = plain(g.xb, g.u.quantizeNormed, dim);
+            const g = m.tokens, W = m.weights, V = W.vectors, win = W.matrices.win, woutM = W.matrices.wout;
+            if (!g || !V?.conv || !win || !woutM) throw new Error("missing convolution token state");
+            const convolved = plain(g.xb, g.u.quantizeNormed, dim);
             return [...normed.norm, ...normed.quantize,
-              matrix("mix", W.matrices.win!.pieces[0].layers[place], normed.input, mix[l], 3 * dim, [[5, token]]),
-              [short, bind(m, short, [token, V.conv!, rows, g.xb, conv[place], g.step]), groups, 1],
+              matrix("mix", win.pieces[0].layers[place], normed.input, mix[l], 3 * dim, [[5, token]]),
+              [short, bind(m, short, [token, V.conv, rows, g.xb, conv[place], g.step]), groups, 1],
               [state, bind(m, state, [token, rows, conv[place], g.step]), groups, 1],
-              ...convolved.quantize, ...joining(V.attentionPost, W.matrices.wout!.pieces[0].layers[place], convolved.input, wout)] satisfies Pass[];
+              ...convolved.quantize, ...joining(V.attentionPost, woutM.pieces[0].layers[place], convolved.input, wout)] satisfies Pass[];
           },
         };
       },
@@ -65,7 +67,7 @@ export const convolution: GpuKind = {
             await read.mapAsync(MAP_READ);
             const after = new Float32Array(read.getMappedRange().slice(0));
             read.unmap();
-            const mixedOut = matmul("win", xn), weights = vectorOf("conv")!, now = new Float64Array(dim), out = new Float64Array(dim);
+            const mixedOut = matmul("win", xn), weights = vectorOf("conv"); if (!weights) throw new Error("missing conv weights"); const now = new Float64Array(dim), out = new Float64Array(dim);
             for (let c = 0; c < dim; c++) {
               now[c] = mixedOut[c] * mixedOut[2 * dim + c];
               let sum = 0;

@@ -37,9 +37,13 @@ export function sources(models = MODELS): Source[] {
   for (const entry of models) {
     const own = sourceOf(entry);
     for (const repo of new Set([entry.original, entry.hf?.vocabulary?.repo, own].filter((repo): repo is string => Boolean(repo)))) {
-      if (!bySource.has(repo)) bySource.set(repo, { repo, license: CATALOG_LICENSES[repo], notice: CATALOG_NOTICES[repo], names: [] });
+      let group = bySource.get(repo);
+      if (!group) {
+        group = { repo, license: CATALOG_LICENSES[repo], notice: CATALOG_NOTICES[repo], names: [] };
+        bySource.set(repo, group);
+      }
       const kind = repo === own && entry.hf?.weights?.endsWith(".gguf") ? "GGUF" : "copy";
-      bySource.get(repo)!.names.push(entry.original && repo !== entry.original ? `${entry.name} (${kind})` : entry.name);
+      group.names.push(entry.original && repo !== entry.original ? `${entry.name} (${kind})` : entry.name);
     }
   }
   return [...bySource.values()];
