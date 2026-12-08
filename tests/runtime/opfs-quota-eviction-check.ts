@@ -1,0 +1,105 @@
+// tests/runtime/opfs-quota-eviction-check.ts (T885.3.2):
+// Unit contract test for OPFS quota preflight estimate, shortage formatting, LRU auto-eviction,
+// protected active-model preservation, and post-eviction retry.
+import assert from "node:assert/strict";
+import { ensureOpfsSpace, estimateOpfsSpace, selectLruEvictions } from "../../src/runtime/kept/opfs.ts";
+import type { EvictionCandidate } from "../../src/runtime/kept/opfs.ts";
+
+const GiB = 1024 * 1024 * 1024;
+const MiB = 1024 * 1024;
+
+// 1. Sufficient quota -> no eviction, no error message
+{
+  const est = await estimateOpfsSpace(2 * GiB, {
+    headroomBytes: 64 * MiB,
+    estimate: async () => ({ quota: 10 * GiB, usage: 3 * GiB }),
+  });
+  assert.equal(est.sufficient, true);
+  assert.equal(est.deficit, 0);
+  assert.equal(est.message, null);
+}
+
+// 2. Shortage detection + human-readable message formatting
+{
+  const est = await estimateOpfsSpace(4 * GiB, {
+    headroomBytes: 64 * MiB,
+    estimate: async () => ({ quota: 6 * GiB, usage: 3 * GiB }),
+  });
+  assert.equal(est.sufficient, false);
+  assert.equal(est.deficit, 1 * GiB + 64 * MiB);
+  assert.ok(est.message && est.message.includes("OPFS storage short by"), `unexpected message: ${est.message}`);
+}
+
+// 3. LRU candidate ordering: oldest saved first, tie-break larger bytes first, respect protect list
+{
+  const candidates: EvictionCandidate[] = [
+    { name: "active-oldest", bytes: 2 * GiB, saved: 100 },
+    { name: "old-small", bytes: 512 * MiB, saved: 200 },
+    { name: "old-large", bytes: 1536 * MiB, saved: 200 },
+    { name: "recent-model", bytes: 2 * GiB, saved: 500 },
+  ];
+  const plan = selectLruEvictions(candidates, 1.5 * GiB, { protect: ["active-oldest"] });
+  assert.deepEqual(
+    plan.evict.map((c) => c.name),
+    ["old-large"],
+    "must skip protected active-oldest and tie-break equal timestamp by larger bytes first",
+  );
+  assert.equal(plan.reclaimedBytes, 1536 * MiB);
+  assert.equal(plan.sufficientAfterEviction, true);
+}
+
+// 4. ensureOpfsSpace(): shortage -> LRU eviction -> re-estimate retry succeeds
+{
+  const store = new Map<string, EvictionCandidate>([
+    ["active-model", { name: "active-model", bytes: 1 * GiB, saved: 50 }],
+    ["stale-a", { name: "stale-a", bytes: 1 * GiB, saved: 100 }],
+    ["stale-b", { name: "stale-b", bytes: 1 * GiB, saved: 200 }],
+    ["fresh-c", { name: "fresh-c", bytes: 1 * GiB, saved: 900 }],
+  ]);
+  const quota = 5 * GiB;
+  const currentUsage = () => [...store.values()].reduce((sum, item) => sum + item.bytes, 0);
+
+  const res = await ensureOpfsSpace(2 * GiB, {
+    protect: ["active-model"],
+    headroomBytes: 0,
+    estimate: async () => ({ quota, usage: currentUsage() }),
+    listKept: async () => [...store.values()],
+    removeEntry: async (name) => {
+      store.delete(name);
+    },
+  });
+
+  assert.equal(res.ok, true, "retry after LRU eviction must succeed");
+  assert.deepEqual(res.evicted, ["stale-a"], "only oldest non-protected model needed to free 1 GiB");
+  assert.equal(res.reclaimedBytes, 1 * GiB);
+  assert.equal(res.estimate.sufficient, true);
+  assert.ok(store.has("active-model"), "protected active model must never be evicted");
+  assert.ok(store.has("fresh-c"), "fresh model must remain cached");
+}
+
+// 5. Still insufficient even after evicting all non-protected models -> ok: false with clear message
+{
+  const store = new Map<string, EvictionCandidate>([
+    ["active-model", { name: "active-model", bytes: 4 * GiB, saved: 10 }],
+    ["stale-a", { name: "stale-a", bytes: 512 * MiB, saved: 20 }],
+  ]);
+  const quota = 5 * GiB;
+  const currentUsage = () => [...store.values()].reduce((sum, item) => sum + item.bytes, 0);
+
+  const res = await ensureOpfsSpace(3 * GiB, {
+    protect: ["active-model"],
+    headroomBytes: 0,
+    estimate: async () => ({ quota, usage: currentUsage() }),
+    listKept: async () => [...store.values()],
+    removeEntry: async (name) => {
+      store.delete(name);
+    },
+  });
+
+  assert.equal(res.ok, false, "must report insufficient when quota still short after evicting all non-protected models");
+  assert.deepEqual(res.evicted, ["stale-a"]);
+  assert.ok(res.estimate.deficit > 0 && res.estimate.message !== null);
+  assert.ok(store.has("active-model"), "protected model still intact");
+}
+
+console.log("opfs-quota-eviction-check: ok (preflight estimate, shortage message, LRU eviction + protect + retry verified)");

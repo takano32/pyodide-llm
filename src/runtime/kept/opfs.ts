@@ -403,3 +403,125 @@ export async function listPartials(now = Date.now()): Promise<{ name: string; wh
   }
   return found;
 }
+
+// ---- T885.3.1: OPFS free-space preflight estimate & LRU auto-eviction for cached models ----
+
+export type OpfsQuotaEstimate = {
+  available: number;
+  quota: number;
+  usage: number;
+  sufficient: boolean;
+  deficit: number;
+  message: string | null;
+};
+
+export type EvictionCandidate = {
+  name: string;
+  bytes: number;
+  saved: number;
+};
+
+export type EvictionPlan = {
+  evict: EvictionCandidate[];
+  reclaimedBytes: number;
+  remainingDeficit: number;
+  sufficientAfterEviction: boolean;
+};
+
+const DEFAULT_OPFS_HEADROOM_BYTES = 64 * 1024 * 1024;
+
+function formatBytesHuman(bytes: number): string {
+  const gib = 1024 * 1024 * 1024;
+  const mib = 1024 * 1024;
+  if (bytes >= gib) return `${(bytes / gib).toFixed(2)} GiB`;
+  return `${Math.ceil(bytes / mib)} MiB`;
+}
+
+/** T885.3.1: Estimate OPFS free space via navigator.storage.estimate() and compute deficit/message. */
+export async function estimateOpfsSpace(
+  neededBytes: number,
+  opts: {
+    headroomBytes?: number;
+    estimate?: () => Promise<{ quota?: number; usage?: number }>;
+  } = {},
+): Promise<OpfsQuotaEstimate> {
+  const estFn = opts.estimate ?? (typeof navigator !== "undefined" && navigator.storage?.estimate ? () => navigator.storage.estimate() : null);
+  if (!estFn) {
+    return { available: Infinity, quota: Infinity, usage: 0, sufficient: true, deficit: 0, message: null };
+  }
+  const raw = await estFn().catch(() => ({ quota: undefined, usage: undefined }));
+  const quota = typeof raw.quota === "number" && Number.isFinite(raw.quota) ? raw.quota : Infinity;
+  const usage = typeof raw.usage === "number" && Number.isFinite(raw.usage) ? raw.usage : 0;
+  if (!Number.isFinite(quota)) {
+    return { available: Infinity, quota: Infinity, usage, sufficient: true, deficit: 0, message: null };
+  }
+  const headroom = Math.max(0, opts.headroomBytes ?? DEFAULT_OPFS_HEADROOM_BYTES);
+  const available = Math.max(0, quota - usage);
+  const required = Math.max(0, neededBytes) + headroom;
+  const deficit = Math.max(0, required - available);
+  const sufficient = deficit === 0;
+  const message = sufficient
+    ? null
+    : `OPFS storage short by ${formatBytesHuman(deficit)} (need ${formatBytesHuman(required)}, available ${formatBytesHuman(available)}).`;
+  return { available, quota, usage, sufficient, deficit, message };
+}
+
+/** T885.3.1: Pick least-recently-saved cached models to evict until deficitBytes is covered. */
+export function selectLruEvictions(
+  candidates: readonly EvictionCandidate[],
+  deficitBytes: number,
+  opts: { protect?: readonly string[] } = {},
+): EvictionPlan {
+  if (deficitBytes <= 0) {
+    return { evict: [], reclaimedBytes: 0, remainingDeficit: 0, sufficientAfterEviction: true };
+  }
+  const protectedSet = new Set<string>(opts.protect ?? []);
+  const eligible = candidates
+    .filter((c) => !protectedSet.has(c.name) && c.bytes > 0)
+    .sort((a, b) => a.saved - b.saved || b.bytes - a.bytes);
+  const evict: EvictionCandidate[] = [];
+  let reclaimedBytes = 0;
+  for (const item of eligible) {
+    if (reclaimedBytes >= deficitBytes) break;
+    evict.push(item);
+    reclaimedBytes += item.bytes;
+  }
+  const remainingDeficit = Math.max(0, deficitBytes - reclaimedBytes);
+  return {
+    evict,
+    reclaimedBytes,
+    remainingDeficit,
+    sufficientAfterEviction: remainingDeficit === 0,
+  };
+}
+
+/** T885.3.1: Preflight OPFS quota, evict oldest cached models on shortage, and re-check free space. */
+export async function ensureOpfsSpace(
+  neededBytes: number,
+  opts: {
+    protect?: readonly string[];
+    headroomBytes?: number;
+    estimate?: () => Promise<{ quota?: number; usage?: number }>;
+    listKept?: () => Promise<readonly EvictionCandidate[]>;
+    removeEntry?: (name: string) => Promise<void>;
+  } = {},
+): Promise<{ ok: boolean; evicted: string[]; reclaimedBytes: number; estimate: OpfsQuotaEstimate }> {
+  const initial = await estimateOpfsSpace(neededBytes, opts);
+  if (initial.sufficient) {
+    return { ok: true, evicted: [], reclaimedBytes: 0, estimate: initial };
+  }
+  const candidates = opts.listKept
+    ? await opts.listKept()
+    : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  const plan = selectLruEvictions(candidates, initial.deficit, { protect: opts.protect });
+  const remove = opts.removeEntry ?? forget;
+  const evicted: string[] = [];
+  let reclaimedBytes = 0;
+  for (const item of plan.evict) {
+    await remove(item.name);
+    evicted.push(item.name);
+    reclaimedBytes += item.bytes;
+  }
+  const after = await estimateOpfsSpace(neededBytes, opts);
+  return { ok: after.sufficient, evicted, reclaimedBytes, estimate: after };
+}

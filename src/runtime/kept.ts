@@ -15,11 +15,13 @@ import { PYTHON_CONVERTER } from "./built/facts/converter.ts";
 import { PYTHON_QUANTIZED } from "./built/facts/quantized.ts";
 import type { ConfigOverrides } from "./contracts/messages.ts";
 import { cache } from "./kept/cache.ts";
-import { findPartial, isPinnedRevision, keeper as keeperIn, listPartials, opfs, opfsOpens, openRows, pruneExpiredPartials, RESUME_MAX_AGE_MS, storageRefusedMessage, writePartialProgress } from "./kept/opfs.ts";
+import { ensureOpfsSpace, estimateOpfsSpace, findPartial, isPinnedRevision, keeper as keeperIn, listPartials, opfs, opfsOpens, openRows, pruneExpiredPartials, RESUME_MAX_AGE_MS, selectLruEvictions, storageRefusedMessage, writePartialProgress } from "./kept/opfs.ts";
+import type { EvictionCandidate, EvictionPlan, OpfsQuotaEstimate } from "./kept/opfs.ts";
 import type { Conversion, Kept, Manifest, PartialProgress, Slice } from "./kept/place.ts";
 
 export type { Conversion, Kept, KeptHead, Manifest, PartialProgress, Reader } from "./kept/place.ts";
-export { findPartial, isPinnedRevision, listPartials, openRows, opfsOpens, pruneExpiredPartials, RESUME_MAX_AGE_MS, storageRefusedMessage, writePartialProgress };  // (T525: opfsOpens() for the page, src/models/memory.ts's modelBytes())
+export type { EvictionCandidate, EvictionPlan, OpfsQuotaEstimate };
+export { ensureOpfsSpace, estimateOpfsSpace, findPartial, isPinnedRevision, listPartials, openRows, opfsOpens, pruneExpiredPartials, RESUME_MAX_AGE_MS, selectLruEvictions, storageRefusedMessage, writePartialProgress };  // (T525: opfsOpens() for the page, src/models/memory.ts's modelBytes())
 // (T368.1, the types. What is read here of a model of the list: where its weights come from and how they are converted.)
 // (T281: conversion.longest, the model's own context where the entry says it: its config.json's max_position_embeddings)
 export type Converted = { id?: string; shares?: string[]; conversion?: { dtype?: string; max_seq_len?: number; blocks?: boolean; longest?: number };

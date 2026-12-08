@@ -51,6 +51,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/native-plan-parity-check.ts",
   "tests/gpu/token-extensions-dispatch-check.ts",
   "tests/runtime/opfs-moe-offload-check.ts",
+  "tests/runtime/opfs-quota-eviction-check.ts",
 ] as const;
 
 describe("pure Node/TS contract checks", () => {
