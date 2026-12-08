@@ -72,8 +72,8 @@
   - [x] T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 完了
     - [x] T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 完了
     - [x] T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 完了
-  - [ ] T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 未着手
-    - [ ] T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 未着手
+  - [ ] T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 進行中（`run 48057264388` 実行中）
+    - [x] T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 完了
     - [ ] T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 未着手
 - [ ] T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 未着手
   - [ ] T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 未着手
@@ -292,8 +292,8 @@
 #### T884.2 [高][GPU] `forward/gpufit.ts` の `extras` 判定から対応済み MoE を解除し `gpu/block.ts` の `extensions` 実ディスパッチを有効化 — 状態: **完了（2026-12-08）**
 ##### T884.2.1 [高][GPU] `forward/gpufit.ts` で対応済み MoE・Sparse Attn・Gated Residuals の GPU 適合条件を精査し `extras` 除外を段階解除 — 状態: **完了（2026-12-08）**
 ##### T884.2.2 [高][GPU] `gpu/block.ts` の `void extensions` を実バッファ存在時の `sparseAttnPasses` / `gatedResidualPass` / `ergoResidualPass` ディスパッチへ置換 — 状態: **完了（2026-12-08）**
-#### T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 状態: **未着手**
-##### T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 状態: **未着手**
+#### T884.3 [高][CI][GPU] `tests/kernels/nextgen-gpu-check.ts` へ `VIT_PATCH_EMBED`・`VIT_ATTN` の Dawn 実機パリティを追加し全 11 シェーダ自動検証化 — 状態: **進行中**
+##### T884.3.1 [高][テスト] `tests/gpu/gpu_answers.py` に `vit_patch_embed`・`vit_attn` の NumPy リファレンスを追加し `nextgen-gpu-check.ts` へ統合 — 状態: **完了（2026-12-08）**
 ##### T884.3.2 [高][CI] `gpu-prompt.yml` の Dawn ジョブで全 11 シェーダ（MoE・Ergo・Sparse Attn・Gated Residuals・MXFP4・ViT）の通過を確認 — 状態: **未着手**
 ### T885 [高][OPFS][MoE] `ExpertLruCache` 返却アドレス（`CachedExpertAddrs`）による実 OPFS オンデマンド MoE 推論の完全統合と OPFS クォータ管理 — 状態: **未着手**
 #### T885.1 [高][エンジン] `forward/ffn.ts` の `moeFfn` を `expertCache.get(l, eid)` が返す Wasm 線形メモリアドレスから直接 `matmuls` 実行するよう結線 — 状態: **未着手**
