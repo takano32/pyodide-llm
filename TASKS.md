@@ -106,9 +106,9 @@
   - [x] T888.1 [中][変換] 純 TS GGUF v3 ヘッダ／メタデータ／テンソル表パーサ（単一・分割シャード両対応）実装と Python `gguf.py` パリティ検証 — 完了
     - [x] T888.1.1 [中][変換] `src/runtime/convert/gguf-reader.ts` に GGUF v2/v3 バイナリヘッダ・KV メタデータ・テンソル情報・分割シャード結合を実装 — 完了
     - [x] T888.1.2 [中][テスト] 実 GGUF フィクスチャと分割 GGUF で Python `convert/gguf.py` との 100% パリティテストを追加 — 完了
-  - [ ] T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 未着手
-    - [ ] T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 未着手
-    - [ ] T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 未着手
+  - [x] T888.2 [中][変換] 純 TS ストリーミング量子化・チェックポイント書き出し（int8 / int6 / ternary / binary / llama.cpp blocks 透過配置）実装 — 完了
+    - [x] T888.2.1 [中][変換] `src/runtime/convert/stream-writer.ts` にチャンク単位の int8/int6 量子化と llama.cpp ブロック透過コピーを実装 — 完了
+    - [x] T888.2.2 [中][テスト] 合成モデルで Python `convert/stream.py` 出力との bit-for-bit 比較テストを追加 — 完了
   - [ ] T888.3 [中][Worker] `worker/convert.ts` で純 TS コンバータを既定経路へ切替し Pyodide を任意フォールバック（未対応形式専用）へ縮退 — 未着手
     - [ ] T888.3.1 [中][Worker] `worker/convert.ts` へ純 TS 変換優先ルート＋OPFS 途中再開対応を結線 — 未着手
     - [ ] T888.3.2 [中][性能] 初回アクセス（未キャッシュ GGUF）の Pyodide あり対ゼロ起動時間・転送量比較を計測・記録 — 未着手
