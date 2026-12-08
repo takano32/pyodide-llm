@@ -47,12 +47,14 @@ export type PrefetchedKept = {
 };
 
 /** T396: open a kept conversion and start reading its first 8 MiB part + tokenizer in parallel with Pyodide startup. */
+const isRemote = (model: OfHuggingFace): model is Remote => typeof model.hf.repo === "string";
+
 export async function prefetchKept(model: OfHuggingFace): Promise<PrefetchedKept | undefined> {
-  if (typeof model.hf.repo !== "string") return undefined;
+  if (!isRemote(model)) return undefined;
   const started = performance.now();
   try {
     const keptMod = await loadKept();
-    const kept = await keptMod.openKept(model as Remote);
+    const kept = await keptMod.openKept(model);
     if (!kept) return { started, kept: undefined, skipping: {} };
     const skipping: { range?: [number, number] } = {};
     const parts = kept.parts(skipping)[Symbol.asyncIterator]();
@@ -254,7 +256,7 @@ async function resolveHubRevision(repo: string, revision: string, signal: AbortS
 }
 
 export async function convert(model: OfHuggingFace, signal: AbortSignal, id: number, prefetched?: PrefetchedKept) {
-  const remote = typeof model.hf.repo === "string";
+  const remoteModel = isRemote(model) ? model : undefined;
   // T363.5: a model whose conversion keeps its GGUF's blocks as they are (conversion.blocks) runs on the kernels of
   // those, fetched here for it before anything of it is placed (the memory is chosen in the middle of the conversion).
   // A load that does not run on the int8 kernels gets the blocks widened, as a model without the word: another
@@ -268,7 +270,7 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   // there because the site was updated since this page was opened, that is what is said)
   const keptMod = await loadKept();
   void keptMod.pruneExpiredPartials?.().catch((error) => { console.warn(`kept: prune expired partials failed (${String(error)})`); });
-  const kept = remote ? await loadConverted(model as Remote, signal, id, prefetched) : undefined;
+  const kept = remoteModel ? await loadConverted(remoteModel, signal, id, prefetched) : undefined;
   if (kept && !kept.miss) {
     return { fromCache: true, keptIn: kept.keptIn, template: kept.template };
   }
@@ -281,8 +283,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
   const keptDtype = model.conversion?.dtype ?? "int8";
   // (T329.2.2: and on the kernels of forward.ts, where a table of every layer's inputs stays in that file, which the
   // engine reads its rows from: whether the model has one is known once its header is)
-  const mayKeep = remote && (gpuOnlyPossible(keptDtype) || runsPacked());
-  const keptModel = remote ? { ...(model as Remote), conversion: { ...model.conversion, dtype: keptDtype } } : undefined;
+  const mayKeep = Boolean(remoteModel) && (gpuOnlyPossible(keptDtype) || runsPacked());
+  const keptModel = remoteModel ? { ...remoteModel, conversion: { ...remoteModel.conversion, dtype: keptDtype } } : undefined;
   // T697: for unpinned revisions (e.g. "main"), resolve the immutable commit SHA once so resume stays corruption-free
   const pinnedRevision = keptModel && mayKeep
     ? (keptMod.isPinnedRevision?.(keptModel.hf.revision)
@@ -335,9 +337,9 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // readers of the types a file stores its tensors in, the same float32 several times faster: whichever of them has
     // a kernel, by the type's name (the converter's table of them says which. T123: bfloat16; T136: GGUF's Q8_0;
     // T273: the two ternary types, PQ2_0 and PTQ1_0)
-    const onKernels = pythonKernels && !switchesNow().includes("kernels");
-    quantizeRows = onKernels ? llm.kernel_quantizer(pythonKernels!) : undefined;
-    readers = onKernels ? llama2_convert!.kernel_readers(pythonKernels!) : undefined;
+    const onKernels = pythonKernels && !switchesNow().includes("kernels") ? pythonKernels : undefined;
+    quantizeRows = onKernels ? llm.kernel_quantizer(onKernels) : undefined;
+    readers = onKernels && llama2_convert ? llama2_convert.kernel_readers(onKernels) : undefined;
     if (partial && keep) {
       const { step, begin, done, total } = partial.progress;
       resumeProxy = pyodide.toPy({ step, begin, done, total });
@@ -388,7 +390,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     // (T374.2.2) from the Files of a folder of the visitor's disk, which the model has beside the names of its files
     const { files, ...listed } = model.hf;
     steps = conductOf(listed, make);
-    conversion = await answered(steps, remote ? fromHub(model.hf, signal, progress) : fromFolder(files!, signal, progress), signal);
+    const hubOrFolder = remoteModel ? fromHub(remoteModel.hf, signal, progress) : files ? fromFolder(files, signal, progress) : (() => { throw new Error("missing local model files"); })();
+    conversion = await answered(steps, hubOrFolder, signal);
     took("download", since(started));
     took("convert", spent / 1000);
 
@@ -408,7 +411,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
       await weightsDrained();  // (T156)
       signal.throwIfAborted();
       // (T476: what the conversion's sink placed the weights in, which a conversion that came this far has: taken once)
-      const placed = into.weights!;
+      const placed = into.weights;
+      if (!placed) throw new Error("conversion sink produced no weights");
       adopted(placed.llama(proxies[1], { kernels: pythonKernels, disable: switchesNow(), ...engineOptions, ...model.options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
       took("construct", since(constructStarted));
       // (the review of T156: a model not on the GPU alone is kept from its memory, as before (keep()): the file opened
@@ -419,10 +423,10 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
         await keep.drop();
         keep = undefined;
       }
-      if (remote) {
-        postMessage({ type: "status", load: id, text: `${model.name}: keeping the converted model...` } satisfies Status);
+      if (remoteModel) {
+        postMessage({ type: "status", load: id, text: `${remoteModel.name}: keeping the converted model...` } satisfies Status);
         keptAsItCame = keepAsIs;
-        kept = await keepConverted(model as Remote, placed, into.bytes, proxies[1], options, conversion.longest, signal, keepAsIs ? keep : undefined);
+        kept = await keepConverted(remoteModel, placed, into.bytes, proxies[1], options, conversion.longest, signal, keepAsIs ? keep : undefined);
       }
     } finally {
       proxies.forEach((proxy) => proxy.destroy());

@@ -47,16 +47,17 @@ function warmUp(python: Answering, prompt: string) {
 const GPU_WAIT_S = 240, WRITING_RUNS = 3;
 export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, { type: "paths" }>): Promise<Omit<Paths, "type" | "load">> {
   // (T476: the model loaded now and the forward module, which a load that made an engine has: taken once here)
-  const answering = llama!, forward = forwardModule!;
+  const answering = llama, forward = forwardModule;
+  if (!answering || !forward) throw new Error("runtime not ready");
   const engine = engineNow();
   if (!engine) return { error: `${answering.backend} runs this model here: the page's path is the NumPy engine's` };
   // (T648.4: forward.ts's engine is a Llama's: a translator has none)
   const python = answering as Llama;
   if (engine.gpu && !engine.gpuReady) {
     postMessage({ type: "status", text: "the GPU gets ready" } satisfies Status);
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([engine.gpu, new Promise((resolve) => (timer = setTimeout(resolve, GPU_WAIT_S * 1000)))]);
-    clearTimeout(timer!);
+    clearTimeout(timer);
   }
   const chosen = engine.gpuReady;
   const gpu: NonNullable<Paths["gpu"]> = chosen ? { seconds: chosen.seconds, matrices: chosen.matrices, attention: chosen.attention }
@@ -132,7 +133,7 @@ export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, 
           continue;
         }
         warmUp(python, prompt);  // the helpers a switch wakes, out of the time
-        byCount.get(n)!.push(written("cpu"));  // (T152: the CPU's steps, whichever side the page chooses)
+        byCount.get(n)?.push(written("cpu"));  // (T152: the CPU's steps, whichever side the page chooses)
       }
     }
     await engine.setThreads(threads);

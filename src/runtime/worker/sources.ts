@@ -9,7 +9,6 @@ import { since } from "./clock.ts";
 import { weightsRoom } from "./alone.ts";
 import { modelPartArrived } from "./pyodide.ts";
 import { innerAbort, worthRetrying, inOrder, fetchRange, sized } from "./ranges.ts";
-import type { Thrown } from "../failure.ts";
 import type { Write } from "./weights.ts";
 import type { OfThisSite, OfTwoFiles, OfTwoUrls, Progress } from "../contracts/messages.ts";
 import type { Options } from "../contracts/python.ts";
@@ -63,7 +62,8 @@ async function fetchPart(url: string, model: Parts, part: number, signal: AbortS
         if (count !== expected) throw new Error(`part ${part}: ${count} of ${expected} bytes`);
       },
     });
-    cache.put(key, new Response(res.clone().body!.pipeThrough(whole))).catch(() => {});
+    const cloneBody = res.clone().body;
+    if (cloneBody) cache.put(key, new Response(cloneBody.pipeThrough(whole))).catch(() => {});
   }
   return res;
 }
@@ -79,7 +79,7 @@ export async function dropStaleParts(model: Parts) {
   for (const request of (await cache?.keys().catch(() => undefined)) ?? []) {
     const url = new URL(request.url);
     if (url.pathname.includes(`/models/${model.checkpoint}.`) && url.searchParams.get("bytes") !== String(model.bytes)) {
-      cache!.delete(request).catch(() => {});
+      cache?.delete(request).catch(() => {});
     }
   }
 }
@@ -104,7 +104,9 @@ export function download(model: Parts, signal: AbortSignal, load: number, shown 
     if (!res.ok) {
       throw new Failure("refused", `Could not fetch part ${part} of ${model.checkpoint}: ${res.status}`, { status: res.status, again: worthRetrying(res.status) });
     }
-    const reader = res.body!.getReader();
+    const body = res.body;
+    if (!body) throw new Error(`empty response body for part ${part}`);
+    const reader = body.getReader();
     let got = 0;
     try {
       for (let offset = part * PART_BYTES; ;) {
@@ -166,11 +168,12 @@ export function download(model: Parts, signal: AbortSignal, load: number, shown 
           if (inner.signal.aborted || failureOf(error).again === false) {
             throw error;
           }
+          const detail = error instanceof Error ? error.message : told(error);
           if (attempt === 2) {
             // T129 (4): which part, where the browser's words do not say ("TypeError: Error in input stream")
-            throw new Error(`Part ${part} of ${model.checkpoint} failed three times: ${(error as Thrown)?.message ?? told(error)}`, { cause: error });
+            throw new Error(`Part ${part} of ${model.checkpoint} failed three times: ${detail}`, { cause: error });
           }
-          console.warn(`part ${part} of ${model.checkpoint} broke off (${(error as Thrown)?.message ?? told(error)}): fetched again`);
+          console.warn(`part ${part} of ${model.checkpoint} broke off (${detail}): fetched again`);
           await forgetPart(partUrl(part), model);  // it may have come from the cache: the next try is the network's
         }
       }
@@ -325,7 +328,8 @@ export const SOURCES = {
       }
       // (T653: a tokenizer that is a name and no address, an entry of the list's, is the one of this site's models/)
       const tokenizer = new URL(model.url.tokenizer, new URL("models/", root));
-      return { checkpoint: readUrl(model as Sized, signal, load), tokenizer: tokenizerAt(tokenizer, model.url.tokenizer, signal), header: async () => first.bytes };
+      const sizedModel: Sized = { ...model, bytes: model.bytes };
+      return { checkpoint: readUrl(sizedModel, signal, load), tokenizer: tokenizerAt(tokenizer, model.url.tokenizer, signal), header: async () => first.bytes };
     },
   }),
 };

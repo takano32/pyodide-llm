@@ -110,13 +110,14 @@ const gpuOnlyAllowed = () => hasWebGpu && self.navigator?.deviceMemory !== undef
 // (dtype, T232: the key is the one gpu.ts gave the verdict, a ternary model's its own)
 // (T547.3.7: a model whose rows have kinds of their own, Saluki's blocks, by the key of a model of blocks; T634.3: a
 // binary model's the ternary one's, whose shaders multiply its weights; T641.9: forward.ts's keyKindOf, by PACKED's gpu.as)
-const aloneKept = (dtype: Dtype, blocks = false) => Boolean(gpuAdapter) &&
-  forwardModule!.aloneHolds(gpuRequest?.remembered?.alone, gpuAdapter!.keys?.[forwardModule!.keyKindOf(dtype, blocks)], gpuRequest?.cpu);
+const aloneKept = (dtype: Dtype, blocks = false) => Boolean(gpuAdapter &&
+  forwardModule?.aloneHolds(gpuRequest?.remembered?.alone, gpuAdapter.keys?.[forwardModule.keyKindOf(dtype, blocks)], gpuRequest?.cpu));
 // T156: where a model goes ({ mode: "both" | "gpu" | "cpu", gpuRoom }, forward.ts's weightsPlace): the GPU alone only
 // for a Llama of int8 (T232: or of ternary weights) the GPU's steps take (gpuOnlyUnfit), where the page and the device
 // may (gpuOnlyPossible)
 export function gpuOnlyWeightsFor(size: number, header: Header, options: Options, after: number, deviceMemory: number): Placed {
-  const forward = forwardModule!;  // (T476: the forward module, which a load that places weights has: taken once)
+  const forward = forwardModule;
+  if (!forward) throw new Error("forward module not ready");
   const { dtype = "float32" } = options;
   const cpu = size + after, gpu = forward.gpuBytes(header, { ...options, dtype });
   // (T232: with the form's rotated basis, which the GPU does not turn the inputs for (T237): the worker did not hand it
@@ -136,7 +137,7 @@ export function gpuOnlyWeightsFor(size: number, header: Header, options: Options
     // (T334.2's review: where the GPU would take the model but not both copies, the numbers the room was weighed by,
     // a line then alone: the status line says the GPU's bytes where they do not fit, not the room. Normal visits of
     // a model held twice, or of a page with no GPU, say nothing)
-    if (place.mode === "cpu" && gpuAdapter && !benchPage && place.gpuRoom !== undefined) said(cpu, gpu, place.gpuRoom, deviceMemory, `the GPU's room beside the CPU's is ${mb(place.gpuRoom!)} MB`);
+    if (place.mode === "cpu" && gpuAdapter && !benchPage && place.gpuRoom !== undefined) said(cpu, gpu, place.gpuRoom, deviceMemory, `the GPU's room beside the CPU's is ${mb(place.gpuRoom)} MB`);
     if (place.mode === "cpu" && unfit && gpuAdapter && !benchPage) console.info(`gpu: ${unfit}: the model stays on the CPU alone`);
     return place;
   }
@@ -161,7 +162,8 @@ const said = (cpu: number, gpu: number, gpuRoom: number, deviceMemory: number, t
 // (T334.3, table: a table of every layer's inputs that stays where the model is kept, neither in the memory nor on the
 // GPU: its stretch is apart from both, and the engine reads its rows from there)
 export function gpuOnlyBuffer(size: number, header: Header, options: Options, { tensors, stored, gpuOnly }: Required<Placed>, keep?: Keeper, table?: TableApart): Weights {
-  const forward = forwardModule!;  // (T476: the forward module, which a load that places weights has: taken once)
+  const forward = forwardModule;
+  if (!forward) throw new Error("forward module not ready");
   // (T576: the GPU's plan first: what makes it may throw (gpuPacking()), before a memory is taken or a worker opened)
   const plan = forward.gpuOnlyPlan(header, tensors, gpuForce, gpuRequest?.remembered, options);
   // (T581: and what else is reckoned of the header alone, which may throw as well)
@@ -215,7 +217,8 @@ export function gpuOnlyBuffer(size: number, header: Header, options: Options, { 
     layerWeights, cpu: gpuRequest?.cpu, usage: gpuRequest?.usage ?? forward.USAGE_UNKNOWN,
     room: weights.room, drained: weights.drained, onLost: (why) => { direct.lost = why; }, end, gone: () => (built ? undefined : weights.lost()) };
   pooled(memory);
-  const kernels = (wide ? wideKernels!.shared : sharedKernels)!;
+  const kernels = wide ? wideKernels?.shared : sharedKernels;
+  if (!kernels) throw new Error("shared kernels not ready");
   return {
     direct,
     hole: table?.hole ?? null,

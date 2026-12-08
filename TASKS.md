@@ -133,9 +133,9 @@
   - [x] T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 完了
     - [x] T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 完了
     - [x] T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 完了
-  - [ ] T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 未着手
-    - [ ] T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 未着手
-    - [ ] T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 未着手
+  - [x] T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 完了
+    - [x] T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 完了
+    - [x] T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 完了
   - [ ] T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 未着手
     - [ ] T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 未着手
     - [ ] T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 未着手
@@ -353,9 +353,9 @@
 #### T891.1 [中][型安全] `src/runtime/gpu/{weights,reference,tokens,tokenattention,forms,start}.ts` の `!` 削減（約 55 箇所） — 状態: **完了（2026-12-08）**
 ##### T891.1.1 [中][型安全] `gpu/weights.ts`（18）・`gpu/reference.ts`（10）・`gpu/start.ts`（5）の `!` を明示的ガードへ置換 — 状態: **完了（2026-12-08）**
 ##### T891.1.2 [中][型安全] `gpu/tokens.ts`（9）・`gpu/tokenattention.ts`（8）・`gpu/forms.ts`（6）の `!` を型絞り込みへ置換 — 状態: **完了（2026-12-08）**
-#### T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 状態: **未着手**
-##### T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 状態: **未着手**
-##### T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 状態: **未着手**
+#### T891.2 [中][型安全] `src/runtime/worker/{alone,convert,conduct,sources,load,runtime,timing}.ts` の `!`・`as` 削減（約 40 箇所） — 状態: **完了（2026-12-08）**
+##### T891.2.1 [中][型安全] `worker/alone.ts`（8）・`worker/load.ts`（5）・`worker/runtime.ts`（4）・`worker/timing.ts`（4）の `!` を削減 — 状態: **完了（2026-12-08）**
+##### T891.2.2 [中][型安全] `worker/convert.ts`（! 5 / as 6）・`worker/conduct.ts`（! 2 / as 6）・`worker/sources.ts`（! 3 / as 4）の型絞り込み化 — 状態: **完了（2026-12-08）**
 #### T891.3 [中][型安全] `src/runtime/forward/`・`src/page/` の残存 `!`・`as` 削減と `tests/types.ts` 上限（`SURE_MOST` / `CAST_MOST`）再引き下げ — 状態: **未着手**
 ##### T891.3.1 [中][型安全] `src/page/{settings,target,draw,translating,address}.ts` へ `$el()` 適用と型ガード導入でキャスト削減 — 状態: **未着手**
 ##### T891.3.2 [中][型安全] `tests/types.ts` の `SURE_MOST`（286→150 以下）・`CAST_MOST`（202→120 以下）を引き下げ全契約テスト通過確認 — 状態: **未着手**

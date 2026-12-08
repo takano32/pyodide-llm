@@ -27,7 +27,8 @@ import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, 
 function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabulary: Uint8Array, head: Uint8Array): Options {
   // T872.1: validate header/size dtype and tokenizer.bin in pure TypeScript without Pyodide
   const ints = headerInts(head);
-  const dtype = checkpointDtype(ints, model.bytes!, model.options ?? {});
+  if (model.bytes == null) throw new Error("missing model byte size");
+  const dtype = checkpointDtype(ints, model.bytes, model.options ?? {});
   checkTokenizerBin(vocabulary, ints);
   return { ...model.options, dtype };
 }
@@ -86,8 +87,10 @@ export async function load(model: Listed, signal: AbortSignal, id: number): Prom
   if (!rowsReady(model)) return load(model, signal, id);
   await startThreads(model);
   await abortIfCancelled();
+  const loaded = llama;
+  if (!loaded) throw new Error("model not loaded");
   postMessage({
-    type: "ready", load: id, pyodide: pyodide?.version, backend: llama!.backend, seq_len: llama!.seq_len,
+    type: "ready", load: id, pyodide: pyodide?.version, backend: loaded.backend, seq_len: loaded.seq_len,
     seconds: secondsSoFar(), heap: heapBytes(), threads: threadsNow(), gpu: watchGpu(id), ...said,
   } satisfies Ready);
   kind?.ready?.();
@@ -129,7 +132,8 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
     // T363.5: a checkpoint whose options give rows the kinds of llama.cpp's blocks (a visitor's file with its settings)
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's
     if (forwardModule?.takesBlocks(options?.kinds)) await (runsPacked() ? blockKernels() : converter(signal));
-    weights = weightsBuffer(model.bytes!, headerInts(head), options);
+    if (model.bytes == null) throw new Error("missing model byte size");
+    weights = weightsBuffer(model.bytes, headerInts(head), options);
     if (useNative && !weights.llamaNative) {
       useNative = false;
       await runtimeReady();
@@ -219,7 +223,7 @@ function watchGpu(id: number) {
   // (the words of an engine without a GPU's side are the engine's: forward/reasons.ts, which this file cannot read)
   if (!engine.gpu) return `prompts on the CPU (${benchPage ? "the benchmark times the CPU" : engine.gpuWhyNot})`;
   engine.gpu.then((note) => engineNow() === engine && postMessage({ type: "gpu", load: id, note, ...(engine.gpuReady ?? {}) } as GpuChose | GpuSaid));
-  return engine.gpuStatus!;  // (a line wherever the engine has a GPU: engine.gpu, above)
+  return engine.gpuStatus ?? "prompts on the GPU";
 }
 
 /** The size of Pyodide's WebAssembly memory, which only grows; undefined before Pyodide is there. */

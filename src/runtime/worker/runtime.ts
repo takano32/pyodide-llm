@@ -116,7 +116,7 @@ async function compileKernelsHere() {
         else if (kindOf(error) === "updated") wideUpdated ??= error;
         return null;
       })));
-    return plain ? forwardModule!.compileKernels(plain, relaxed, wide) : null;
+    return plain && forwardModule ? forwardModule.compileKernels(plain, relaxed, wide) : null;
   };
   jsKernels = await build("plain");
   // (T490: on their own as well: a shared build that does not compile leaves the plain one, one thread on a memory that
@@ -131,7 +131,7 @@ async function compileKernelsHere() {
   }
   // T101: on their own, so that a browser that says it makes 64-bit memories and then cannot compile their kernels
   // (Playwright's WebKit did, 2026-09-25) keeps the 32-bit ones: in the same try it lost every kernel and ran NumPy
-  if (jsKernels && forwardModule!.memory64()) {
+  if (jsKernels && forwardModule?.memory64()) {
     try {
       wideKernels = { plain: await build("plain64", true), shared: self.crossOriginIsolated ? await build("shared64", true) : null };
     } catch {
@@ -214,7 +214,7 @@ export function blockKernels() {
     if (!compiled || compiled.blocks) return;
     const [plain, relaxed] = await Promise.all(([`blockkernel_${kind}.wasm`, `blockkernel_relaxed_${kind}.wasm`] satisfies Built[]).map((name, i) =>
       (i && !compiled.relaxed ? null : built(name).then((res) => res.arrayBuffer()))));
-    compiled.blocks = forwardModule!.compileBlocks(plain!, relaxed);
+    if (plain && forwardModule) compiled.blocks = forwardModule.compileBlocks(plain, relaxed);
   })).then(() => {}).finally(() => {
     blocksAsked = undefined;  // (a build that has them is not asked again; one that failed is, by the next load of such a model)
   });

@@ -98,7 +98,11 @@ export async function answered(steps: Conduct, { answers, missing }: Answerer, s
 // steps made for a part, and nothing more.
 export function fromHub(hf: Hf, signal: AbortSignal, progress: Progress): Answerer {
   const places = { weights: hf, vocabulary: hf.vocabulary };
-  const at = (where: Where, name: string) => `https://huggingface.co/${places[where]!.repo}/resolve/${places[where]!.revision}/${name}`;
+  const at = (where: Where, name: string) => {
+    const place = places[where];
+    if (!place) throw new Error(`missing ${where} repository`);
+    return `https://huggingface.co/${place.repo}/resolve/${place.revision}/${name}`;
+  };
   const notThere = new Map<string, Error>();  // by URL, the error of each 404 answered with undefined
   const orNot = async <T>(url: string, fetched: () => Promise<T>) => {
     try {
@@ -107,7 +111,7 @@ export function fromHub(hf: Hf, signal: AbortSignal, progress: Progress): Answer
       if (failureOf(error).status !== 404) {
         throw error;
       }
-      notThere.set(url, error as Error);
+      if (error instanceof Error) notThere.set(url, error);
       return undefined;
     }
   };
