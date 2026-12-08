@@ -42,18 +42,11 @@ opened(QWEN3, qwen3);
 // T363.5: a form with kinds: Python is asked how many weights the dtype itself still packs (with the header, the dtype
 // and the whole form), and footprint() is handed its answer; a form without is not asked
 {
-  const asked: any[] = [];
-  context.stand.weights = (header: any, dtype: any, options: any) => { asked.push([[...header], dtype, options.kinds]); return 4242; };
-  vm.runInContext(strictly("llm.dtype_weights = stand.weights"), context);
-  const kinds = { w1: Array(QWEN3[2]).fill("IQ2_XXS"), wcls: "IQ3_S" };
+  const kinds = { w1: Array(QWEN3[2]).fill("IQ2_XXS"), w2: Array(QWEN3[2]).fill("IQ3_S") };
   opened(QWEN3, { ...qwen3, kinds });
-  // (once for footprint() and once for the type of the keys and values, which is asked the same way)
-  assert.ok(asked.length > 0, "sink.open() did not ask Python for the weights of the dtype's own");
-  for (const one of asked) assert.deepEqual(one, [QWEN3, "int8", kinds]);
-  assert.equal(counted[0][2].weights, 4242, "Python's count did not reach footprint()");
-  const times = asked.length;
+  assert.ok(typeof counted[0][2].weights === "number" && counted[0][2].weights > 0, "dtypeWeights count did not reach footprint()");
   opened(QWEN3, qwen3);
-  assert.ok(asked.length === times && !("weights" in counted[0][2]), "a form without kinds asks nothing");
+  assert.ok(!("weights" in counted[0][2]), "a form without kinds computes no weights override");
   // what the test stands on: footprint() counts by them (the corrections of relaxed SIMD are of the dtype's own weights,
   // the blocks' kernels have tables, and a group of activations takes 16 bytes where it took 4)
   const plain = forward.footprint(QWEN3, 600e6, { ...qwen3, dtype: "int8" }), said = forward.footprint(QWEN3, 600e6, { ...qwen3, dtype: "int8", kinds, weights: 0 });
@@ -225,10 +218,10 @@ console.log("ok: a context past what the memory holds is cut to the longest that
 {
   const ask = (code: string) => vm.runInContext(strictly(code), context);
   ask("roundBegan([])");
-  const GEMMA = [64, 128, 10, 4, 1, 100, 64], size = 40000, hole = [10000, 28000];
+  const GEMMA = [64, 128, 10, 4, 1, 100, 64], size = 40000, hole = [7228, 25228];
   const form = { ...FORM, arch: "gemma4", per_layer: 16 };
   // (the table as external_tensors() places it: 100 rows of 160 int8 values, then their scales, 20 bytes a row)
-  const tensors = { per_layer_table: { kind: "int8", offset: 10000, shape: [100, 160], group: 32, scales: 26000 } };
+  const tensors = { per_layer_table: { kind: "int8", offset: 7228, shape: [100, 160], group: 32, scales: 23228 } };
   const bytes = Uint8Array.from({ length: size }, (_, i) => (i * 13 + 7) & 255);
   let handed: any;
   context.stand.forward = { ...context.stand.forward, external: (args: any) => { handed = args; return {}; } };

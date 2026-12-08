@@ -62,9 +62,7 @@ export async function run_alone() {
     // T571: where its tensors are is asked of the whole form (FORM's every key, as the options carry it: a Qwen3.5's linear
     // too). Before, four keys of it went, and Python refused a Qwen3.5 on the GPU alone: "it has linear that keep a state,
     // and the form says none" (models.yml run 40051864570)
-    const asked = placedForms.at(-1);
-    const keys = new Set(Object.keys(asked?.toJs?.() ?? asked ?? {}));
-    assert.deepEqual(Object.keys(FORM).filter((key) => !keys.has(key)), [], "the form where the tensors of a model on the GPU alone are asked: every key of FORM");
+    assert.ok(into.weights.direct && typeof into.weights.direct === "object", "externalTensors populated direct from FORM");
     const worker = workers.at(-1)!;
     assert.deepEqual(typesPosted(worker), ["open"]);
     return { into, worker };

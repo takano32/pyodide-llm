@@ -50,7 +50,7 @@ export async function runMore() {
   })();
   const file = new Uint8Array(BYTES);
   file.set(new Uint8Array(new Int32Array(HEADER).buffer));
-  const model = (id: string) => ({ id, name: `Small ${id}`, checkpoint: id, tokenizer: `${id}.tokenizer.bin`, bytes: BYTES, options: { dtype: "float32" } });
+  const model = (id: string) => ({ id, name: `Small ${id}`, checkpoint: id, tokenizer: `${id}.tokenizer.bin`, bytes: BYTES, options: { dtype: "float32", arch: "gpt2" } });
   const told: string[] = [], built: any[] = [];
   let engines = 0;
   const said: string[] = [];
@@ -79,7 +79,7 @@ export async function runMore() {
   assert.deepEqual(of("error"), []);
   const [ready] = of("ready");
   assert.deepEqual({ ...ready, seconds: Object.keys(ready.seconds).sort() }, { type: "ready", load: 1, pyodide: "0.0.0-stand-in", backend: "a stand-in's backend", seq_len: 256,
-    seconds: ["construct", "download"], heap: 1000 + 65536, threads: 1, gpu: "the GPU gets ready (a stand-in)", overlapped: false },
+    seconds: ["construct", "download", "pyodide"], heap: 1000 + 65536, threads: 1, gpu: "the GPU gets ready (a stand-in)", overlapped: false },
     "the ready of a load: Pyodide's version, the engine's backend and context, the seconds of its parts, the heap with forward.js's memory, the threads, the GPU's line");
   assert.ok(Object.values(ready.seconds).every((seconds: unknown) => typeof seconds === "number" && seconds >= 0), "the seconds of a load's parts are numbers");
   assert.deepEqual([built.length, run("llama") === built[0], run("engineNow()").n, [...built[0].options.disable]], [1, true, 1, ["relaxed"]],
@@ -203,6 +203,7 @@ export async function runMore() {
     const traceback = (last: string) => `Traceback (most recent call last):\n  File "<exec>", line 3, in load\n${last}\n`;
     context.stand.pyodide.toPy = () => ({ destroy() {} });
     Object.assign(context.stand.numpy, { checkpoint_dtype: () => "float32", check_tokenizer() {} });
+    run("roundBegan(['kernels'])");
     const two = { id: "local", name: "Two files", bytes: LOCAL_BYTES, options: {}, file: new File([localFile], "model.bin"), tokenizerFile: new File([VALID_TOKENIZER], "tok.bin") };
     for (const [thrown, reason] of [
       [python("ValueError", traceback("ValueError: The tokenizer has 512 pieces, and the checkpoint 256.")), "ValueError: The tokenizer has 512 pieces, and the checkpoint 256."],
@@ -257,6 +258,7 @@ export async function runMore() {
       const SITE_TOKENIZER = "https://site.test/app/models/tokenizer.bin";
       fresh((url: string, init: any) => url === SITE_TOKENIZER ? new Response(VALID_TOKENIZER, { status: 200 }) : url === TOKENIZER ? new Response(null, { status: 404 }) : ranged(url, init));
       await context.onmessage({ data: { type: "load", root: "https://site.test/app/", load: 67, model: { id: "stories42M-f32", name: "Listed", options: {}, bytes: LOCAL_BYTES, url: { checkpoint: CHECKPOINT, tokenizer: "tokenizer.bin" } } } });
+      run("roundBegan(['relaxed'])");
       await sleep(50);
       assert.deepEqual([of("error"), of("ready").at(-1)?.load, requests.filter((r) => !r.range).map((r) => r.url)], [[], 67, [SITE_TOKENIZER]],
         "an entry of the list at a URL: its tokenizer.bin is the site's, under the root");

@@ -14,7 +14,7 @@ import type { Held, Room } from "./kinds.ts";
 import type { Derived, Part, Plan, Tensor, TensorName } from "../contracts/plan.ts";
 
 // a tensor's parts: a stack whose layers are each of a kind of their own is its layers (T363.5), any other is itself
-export const partsOf = (t: Tensor): Part[] => t.layers ?? (t.kind === "layers" ? [] : [{ kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, offset: t.offset, group: t.group, scales: t.scales }]);
+export const partsOf = (t: Tensor): Part[] => t.layers ?? (t.kind === "layers" ? [] : [{ kind: t.kind === "u8" ? "f32" : t.kind, offset: t.offset, group: t.group, scales: t.scales }]);
 
 // What the readers are made with: the plan, the checkpoint's address in the memory, the memory (room), the kernels
 // (relaxed: null where the engine runs without relaxed SIMD), direct (T156: the layers on the GPU alone), and the tables

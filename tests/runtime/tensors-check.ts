@@ -66,7 +66,7 @@ const planOf = (tensors: Record<string, unknown>, more: Record<string, unknown> 
   const t = { kind: "int8", offset: 0, shape: [2, 4, 32], group: 32, scales: 0, layers: [{ kind: "int8", offset: 0, group: 32, scales: 0 }, { kind: "f32", offset: 64, group: 32, scales: 0 }] };
   assert.equal(partsOf(t), t.layers);
   const one = { kind: "f32", offset: 0, shape: [4], group: 32, scales: 0 };
-  assert.deepEqual(partsOf(one), [one]);
+  assert.deepEqual(partsOf(one), [{ kind: "f32", offset: 0, group: 32, scales: 0 }]);
 }
 
 // ---- floats(): the address of float32 values, each kind of the file's widened once

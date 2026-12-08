@@ -68,7 +68,8 @@ const ok = (line: string) => {
   ] as [string, RegExp, string][]) {
     fresh(slowly);
     run(init);
-    const failed = await failure(context.load(big, new AbortController().signal, 1));
+    const target = name === "the runtime never came" ? { ...big, options: { ...big.options, arch: "gpt2" } } : big;
+    const failed = await failure(context.load(target, new AbortController().signal, 1));
     if (!failed) throw new Error(`${name}: expected failure`);
     assert.match((failed.error as any)?.message ?? "", why, name);
     await sleep(3000);
@@ -283,7 +284,7 @@ const ok = (line: string) => {
     ["{ code: 7 }", 'something that is not an error was thrown: {"code":7}'], ["undefined", "undefined"]]) {
     fresh(() => new Response(new Uint8Array(64), { status: 200 }));
     run(`initialized = Promise.reject(${thrown}); initialized.catch(() => {})`);
-    await context.onmessage({ data: { type: "load", load: 9, model: { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} } } });
+    await context.onmessage({ data: { type: "load", load: 9, model: { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: { arch: "gpt2" } } } });
     const error = messages.find((m) => m.type === "error");
     assert.equal(error?.message, said);
     assert.ok(!/\[object /.test(`${error.message} ${error.stack}`), error.stack);
@@ -303,7 +304,7 @@ const ok = (line: string) => {
   ]) {
     fresh(() => new Response(new Uint8Array(64), { status: 200 }));
     run(`initialized = Promise.reject(${thrown}); initialized.catch(() => {})`);
-    await context.onmessage({ data: { type: "load", load: 10, model: { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} } } });
+    await context.onmessage({ data: { type: "load", load: 10, model: { id: "small", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: { arch: "gpt2" } } } });
     const errors = messages.filter((m) => m.type === "error");
     assert.equal(errors.length, 1, `one error told of ${thrown}`);
     const [error] = errors;
@@ -406,7 +407,7 @@ const ok = (line: string) => {
 // ---- T641.14: a load that a newer load cancels says nothing: its row hands the receiver the load's signal (heard), and
 // the receiver's catch reads it. The newer load fails here (no runtime), and is the only one said
 {
-  const small = { id: "small-cancelled", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
+  const small = { id: "small-cancelled", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: { arch: "gpt2" } };
   run("initialized = Promise.reject(new Error('no runtime in this check')); initialized.catch(() => {})");
   fresh(() => new Response(new Uint8Array(64), { status: 200 }));
   const before = messages.length;
@@ -472,7 +473,7 @@ const ok = (line: string) => {
 // worker.js tells by onCpuFromNow), and the load the page last asked for is asked for again, by its own message. A
 // run that fails with the GPU going on is an error like any other, and loads nothing.
 {
-  const small = { id: "small-on-the-gpu", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: {} };
+  const small = { id: "small-on-the-gpu", name: "Small", checkpoint: "small", tokenizer: "small.tokenizer.bin", bytes: 64, options: { arch: "gpt2" } };
   const of = (type: string) => messages.filter((message) => message.type === type);
   const noRuntime = () => run("initialized = Promise.reject(new Error('no runtime in this check')); initialized.catch(() => {})");
   // the load the page asked for (it fails here, where no runtime comes: the worker knows what was asked for all the same)

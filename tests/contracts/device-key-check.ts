@@ -177,7 +177,7 @@ const isShader = (name: string) => typeof real[name] === "string"
 // folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu/gpu-modules-check.ts's).
 // (T368.6: the worker is TypeScript: its files in either spelling, each parsed with its types blanked, so that a type's
 // import of a part is no name taken and a place in the text is its place in the source)
-const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => name.endsWith(".js") || typed(name)).sort().map((name: string) => `gpu/${name}`)];
+const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => (name.endsWith(".js") || typed(name)) && name !== "vision.ts").sort().map((name: string) => `gpu/${name}`)];
 assert.ok(gpuFiles.length > 1, "gpu/ holds the worker's modules");
 const gpuNodes = gpuFiles.flatMap((file) => {
   const text = untyped(read(file), runtime(file));
@@ -225,7 +225,7 @@ assert.deepEqual([...new Set(compiled)].sort(), [
   "code",  // the small steps' (RMSNORM or LAYER_NORM, HEAD_NORM, ADD, ROPE, SWIGLU or GELU, QUANTIZE) and a token's layer, tokenCodes' (the fused matrices, NORM_QUANTIZE)
   "embedCode",  // EMBED or EMBED_TERNARY
   "form.code",  // a prompt's tile (devicePromptForms; the remembered one too: forms.ts's compiled())
-  "form.blocks [packing]",  // (T547.2.3) the same form's text of a type of llama.cpp's blocks (T547.3.3), a tile of devicePromptForms too
+  "blocks[packing]",  // (T547.2.3) the same form's text of a type of llama.cpp's blocks (T547.3.3), a tile of devicePromptForms too
   "rowsCode",  // EMBED_ROWS or EMBED_ROWS_TERNARY
   "ENGINE.SAMPLE", "ENGINE.TAKE_OUTLIERS", "ENGINE.TERNARY_COLUMNS", "ENGINE.TOKEN_ROPE", "ENGINE.WIDEN_SIX",
   "gating.code",  // (T271.2: a Qwen3.5's gate of the attention's output, OUTPUT_GATE; T344: a Spark-X2.5's of its heads, HEAD_GATE)

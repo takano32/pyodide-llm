@@ -87,7 +87,7 @@ const ok = (line: string) => {
   fresh((url: string, init: any) => new Response(body(...whole(partOf(url)), { signal: init.signal, breakAt: partOf(url) === 0 ? 3 * MiB : undefined }), { status: 200 }));
   {
     const failed = await failure(download().into(written().write));
-    assert.match(failed?.error.message ?? "", /Part 0 of m failed three times: Error in input stream/);
+    assert.match(failed?.error.message ?? "", /Part 0 of m failed three times: (?:TypeError: )?Error in input stream/);
   }
   ok("the third failure of a part says which part");
 

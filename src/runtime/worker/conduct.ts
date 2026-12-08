@@ -77,7 +77,7 @@ export async function answered(steps: Conduct, { answers, missing }: Answerer, s
       answer = await (answers as Record<string, (...asked: unknown[]) => unknown>)[kind](...asked);
     } finally {
       for (const brought of asked) {
-        if (brought && typeof brought === "object" && "destroy" in brought && typeof brought.destroy === "function") brought.destroy();
+        if (brought && (typeof brought === "object" || typeof brought === "function") && "destroy" in brought && typeof brought.destroy === "function") brought.destroy();
       }
     }
     // (a load cancelled while its answer came converts nothing more)
