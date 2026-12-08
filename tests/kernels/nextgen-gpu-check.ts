@@ -23,6 +23,14 @@ import {
   sparseIndexerParams,
 } from "../../src/runtime/shaders.ts";
 import {
+  VIT_ATTN,
+  VIT_PATCH_EMBED,
+  vitAttnLikeCpu,
+  vitAttnParams,
+  vitPatchEmbedLikeCpu,
+  vitPatchParams,
+} from "../../src/runtime/shaders/vit.ts";
+import {
   ergoPerDimResidualAddCpu,
   ergoRouteCpu,
   gatedResidualWriteCpu,
@@ -227,6 +235,26 @@ const uSpAttn = sparseAttnParams(spSpec.n_heads, spSpec.n_kv_heads, spSpec.head_
 const uGr = gatedResidualParams(grSpec.dim, grSpec.streams);
 const uEr = ergoResidualParams(ergoSpec.dim, ergoSpec.eps, true);
 
+
+// 7. ViT patch embedding + bidirectional attention (T879.2, T884.3)
+const vitNumPatches = 16;
+const vitPatchDim = 48;
+const vitEmbedDim = 64;
+const vitHeads = 4;
+const vitHeadDim = 16;
+const vitPatches = mkF32(vitNumPatches * vitPatchDim, 701, 0.3);
+const vitWeight = mkF32(vitEmbedDim * vitPatchDim, 702, 0.2);
+const vitBias = mkF32(vitEmbedDim, 703, 0.1);
+const vitPosEmbed = mkF32(vitNumPatches * vitEmbedDim, 704, 0.15);
+const uVitPatch = vitPatchParams(vitNumPatches, vitPatchDim, vitEmbedDim, true);
+const vitPatchRef = vitPatchEmbedLikeCpu(vitPatches, vitWeight, vitBias, vitPosEmbed, vitNumPatches, vitPatchDim, vitEmbedDim);
+
+const vitQ = mkF32(vitHeads * vitNumPatches * vitHeadDim, 711, 0.35);
+const vitK = mkF32(vitHeads * vitNumPatches * vitHeadDim, 712, 0.35);
+const vitV = mkF32(vitHeads * vitNumPatches * vitHeadDim, 713, 0.35);
+const uVitAttn = vitAttnParams(vitNumPatches, vitHeads, vitHeadDim);
+const vitAttnRef = vitAttnLikeCpu(vitQ, vitK, vitV, vitNumPatches, vitHeads, vitHeadDim);
+
 // Cross-check TS CPU references against tests/gpu/gpu_answers.py (T874.1.2)
 const toB64 = (v: ArrayBufferView) => Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString("base64");
 const pyCheck = `
@@ -246,6 +274,8 @@ gr_out = ga.gated_residual_mix(b("grStreamsIn"), b("grSubOut"), b("grBeta"), b("
 er_out = ga.ergo_per_dim_residual(b("erResidual"), b("erSublayer"), b("erNormOut"), b("erGate"), b("uEr"))
 mx_vec = ga.mxfp4_matvec(b("mxBlocks"), b("mxScales"), b("mxX0"), b("mxY0"), b("uMxVec"))
 mx_mat = ga.mxfp4_matmul(b("mxBlocks"), b("mxScales"), b("mxX"), b("mxY"), b("uMxMat"))
+vit_patch = ga.vit_patch_embed(b("vitPatches"), b("vitWeight"), b("vitBias"), b("vitPosEmbed"), b("uVitPatch"))
+vit_attn_out = ga.vit_attn(b("vitQ"), b("vitK"), b("vitV"), b("uVitAttn"))
 print(json.dumps({
   "m_idx": base64.b64encode(m_idx).decode(),
   "m_w": base64.b64encode(m_w).decode(),
@@ -257,6 +287,8 @@ print(json.dumps({
   "er_out": base64.b64encode(er_out).decode(),
   "mx_vec": base64.b64encode(mx_vec).decode(),
   "mx_mat": base64.b64encode(mx_mat).decode(),
+  "vit_patch": base64.b64encode(vit_patch).decode(),
+  "vit_attn": base64.b64encode(vit_attn_out).decode(),
 }))
 `;
 const pyRaw = execFileSync("python3", ["-c", pyCheck], {
@@ -292,6 +324,15 @@ const pyRaw = execFileSync("python3", ["-c", pyCheck], {
     mxY: toB64(mxInitY),
     uMxVec: toB64(uMxVec),
     uMxMat: toB64(uMxMat),
+    vitPatches: toB64(vitPatches),
+    vitWeight: toB64(vitWeight),
+    vitBias: toB64(vitBias),
+    vitPosEmbed: toB64(vitPosEmbed),
+    uVitPatch: toB64(uVitPatch),
+    vitQ: toB64(vitQ),
+    vitK: toB64(vitK),
+    vitV: toB64(vitV),
+    uVitAttn: toB64(uVitAttn),
   }),
   encoding: "utf8",
 });
@@ -317,9 +358,11 @@ assert.ok(apart(fromB64F32("gr_out"), grRef) <= LINE, "NumPy vs TS gated_residua
 assert.ok(apart(fromB64F32("er_out"), erRef) <= LINE, "NumPy vs TS ergo_per_dim_residual");
 assert.ok(apart(fromB64F32("mx_vec"), mxVecRef) <= LINE, "NumPy vs TS mxfp4_matvec");
 assert.ok(apart(fromB64F32("mx_mat"), mxMatRef) <= LINE, "NumPy vs TS mxfp4_matmul");
+assert.ok(apart(fromB64F32("vit_patch"), vitPatchRef) <= LINE, "NumPy vs TS vit_patch_embed");
+assert.ok(apart(fromB64F32("vit_attn"), vitAttnRef) <= LINE, "NumPy vs TS vit_attn");
 
 if (arg === "--numpy-only") {
-  console.log("nextgen-gpu-check (--numpy-only): ok (8 NumPy gpu_answers.py references incl. MXFP4 match TS CPU within 1e-5)");
+  console.log("nextgen-gpu-check (--numpy-only): ok (10 NumPy gpu_answers.py references incl. MXFP4 & ViT match TS CPU within 1e-5)");
   process.exit(0);
 }
 
@@ -353,7 +396,7 @@ async function readBack(buf: GPUBuffer, byteLength: number): Promise<ArrayBuffer
   return copy;
 }
 
-async function runPass(code: string, buffers: GPUBuffer[], dx: number, dy = 1) {
+async function runPass(code: string, buffers: GPUBuffer[], dx: number, dy = 1, dz = 1) {
   const pipeline = device.createComputePipeline({
     layout: "auto",
     compute: { module: device.createShaderModule({ code }), entryPoint: "main" },
@@ -366,7 +409,7 @@ async function runPass(code: string, buffers: GPUBuffer[], dx: number, dy = 1) {
   const pass = enc.beginComputePass();
   pass.setPipeline(pipeline);
   pass.setBindGroup(0, group);
-  pass.dispatchWorkgroups(dx, dy);
+  pass.dispatchWorkgroups(dx, dy, dz);
   pass.end();
   device.queue.submit([enc.finish()]);
 }
@@ -507,10 +550,37 @@ const failures: string[] = [];
   if (!(matOff <= LINE)) failures.push(`MXFP4_MATMUL diff ${matOff.toExponential(2)} > ${LINE}`);
 }
 
+
+// 7. ViT patch embedding + bidirectional attention (T879.2, T884.3)
+{
+  const bP = made(vitPatches);
+  const bW = made(vitWeight);
+  const bB = made(vitBias);
+  const bPos = made(vitPosEmbed);
+  const bOut = empty(vitPatchRef.byteLength);
+  const bU = made(uVitPatch, UNIFORM | COPY_DST);
+  await runPass(VIT_PATCH_EMBED, [bP, bW, bB, bPos, bOut, bU], Math.ceil(vitEmbedDim / 64), vitNumPatches);
+  const gotPatch = new Float32Array(await readBack(bOut, vitPatchRef.byteLength));
+  const pOff = apart(gotPatch, vitPatchRef);
+  console.log(`VIT_PATCH_EMBED: diff=${pOff.toExponential(2)} (line ${LINE})`);
+  if (!(pOff <= LINE)) failures.push(`VIT_PATCH_EMBED diff ${pOff.toExponential(2)} > ${LINE}`);
+
+  const bQ = made(vitQ);
+  const bK = made(vitK);
+  const bV = made(vitV);
+  const bAOut = empty(vitAttnRef.byteLength);
+  const bAU = made(uVitAttn, UNIFORM | COPY_DST);
+  await runPass(VIT_ATTN, [bQ, bK, bV, bAOut, bAU], Math.ceil(vitHeadDim / 64), vitNumPatches, vitHeads);
+  const gotAttn = new Float32Array(await readBack(bAOut, vitAttnRef.byteLength));
+  const aOff = apart(gotAttn, vitAttnRef);
+  console.log(`VIT_ATTN: diff=${aOff.toExponential(2)} (line ${LINE})`);
+  if (!(aOff <= LINE)) failures.push(`VIT_ATTN diff ${aOff.toExponential(2)} > ${LINE}`);
+}
+
 device.destroy();
 if (failures.length) {
   console.log(`nextgen-gpu-check: FAILED\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log("nextgen-gpu-check: ok (9 WGSL shaders incl. MXFP4 on Dawn match CPU + NumPy references)");
+console.log("nextgen-gpu-check: ok (11 WGSL shaders incl. MXFP4 & ViT on Dawn match CPU + NumPy references)");
 process.exit(0);

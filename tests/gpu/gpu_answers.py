@@ -822,3 +822,29 @@ def mxfp4_matmul(blocks, scales, x, y, params):
     if add_residual:
         out = f32s(y).astype(np.float64)[: tokens * rows].reshape(tokens, rows) + out
     return out.reshape(-1).astype(np.float32).tobytes()
+
+
+def vit_patch_embed(patches, weight, bias, pos_embed, params):
+    """(T884.3.1) VIT_PATCH_EMBED: patch projection + bias + optional pos_embed add -> [num_patches, embed_dim] f32 bytes"""
+    num_patches, patch_dim, embed_dim, has_pos = (int(w) for w in u32s(params)[:4])
+    p = f32s(patches).astype(np.float64)[: num_patches * patch_dim].reshape(num_patches, patch_dim)
+    w = f32s(weight).astype(np.float64)[: embed_dim * patch_dim].reshape(embed_dim, patch_dim)
+    b = f32s(bias).astype(np.float64)[:embed_dim]
+    out = p @ w.T + b
+    if has_pos:
+        out = out + f32s(pos_embed).astype(np.float64)[: num_patches * embed_dim].reshape(num_patches, embed_dim)
+    return out.reshape(-1).astype(np.float32).tobytes()
+
+
+def vit_attn(q, k, v, params):
+    """(T884.3.1) VIT_ATTN: bidirectional multi-head scaled dot-product attention -> [n_heads, num_patches, head_dim] f32 bytes"""
+    num_patches, n_heads, head_dim = (int(w) for w in u32s(params)[:3])
+    qf = f32s(q).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
+    kf = f32s(k).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
+    vf = f32s(v).astype(np.float64)[: n_heads * num_patches * head_dim].reshape(n_heads, num_patches, head_dim)
+    scores = np.matmul(qf, kf.transpose(0, 2, 1)) / math.sqrt(head_dim)
+    scores -= scores.max(axis=-1, keepdims=True)
+    weights = np.exp(scores)
+    weights /= weights.sum(axis=-1, keepdims=True)
+    out = np.matmul(weights, vf)
+    return out.reshape(-1).astype(np.float32).tobytes()
