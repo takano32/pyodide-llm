@@ -794,3 +794,31 @@ def ergo_per_dim_residual(residual, sublayer, norm_out, gate, params):
     y_norm = sub * inv * nw
     g = 1.0 / (1.0 + np.exp(-np.clip(gw, -60.0, 60.0))) if use_sigmoid else gw
     return (res + g * y_norm).astype(np.float32).tobytes()
+
+
+def mxfp4_matvec(blocks, scales, x, y, params):
+    """(T877.1) MXFP4_MATVEC: OCP FP4 E2M1 + E8M0 decode row-vector multiply -> y f32 as bytes"""
+    from convert.mxfp4 import dequantize_mxfp4_split
+    rows, cols, _, add_residual = (int(w) for w in u32s(params)[:4])
+    b_u8 = np.frombuffer(bytes(blocks), dtype=np.uint8)[: rows * (cols // 2)].reshape(rows, cols // 2)
+    s_u8 = np.frombuffer(bytes(scales), dtype=np.uint8)[: rows * (cols // 32)].reshape(rows, cols // 32)
+    w = dequantize_mxfp4_split(b_u8, s_u8).astype(np.float64)
+    xv = f32s(x).astype(np.float64)[:cols]
+    out = w @ xv
+    if add_residual:
+        out = f32s(y).astype(np.float64)[:rows] + out
+    return out.astype(np.float32).tobytes()
+
+
+def mxfp4_matmul(blocks, scales, x, y, params):
+    """(T877.2) MXFP4_MATMUL: OCP FP4 E2M1 + E8M0 batched prefill matmul -> y f32 [tokens, rows] as bytes"""
+    from convert.mxfp4 import dequantize_mxfp4_split
+    rows, cols, tokens, add_residual = (int(w) for w in u32s(params)[:4])
+    b_u8 = np.frombuffer(bytes(blocks), dtype=np.uint8)[: rows * (cols // 2)].reshape(rows, cols // 2)
+    s_u8 = np.frombuffer(bytes(scales), dtype=np.uint8)[: rows * (cols // 32)].reshape(rows, cols // 32)
+    w = dequantize_mxfp4_split(b_u8, s_u8).astype(np.float64)
+    xv = f32s(x).astype(np.float64)[: tokens * cols].reshape(tokens, cols)
+    out = xv @ w.T
+    if add_residual:
+        out = f32s(y).astype(np.float64)[: tokens * rows].reshape(tokens, rows) + out
+    return out.reshape(-1).astype(np.float32).tobytes()

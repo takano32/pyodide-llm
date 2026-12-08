@@ -10,6 +10,9 @@ import { pathToFileURL } from "node:url";
 import { NEXTGEN_MODELS } from "../gpu-check/models.ts";
 import {
   ergoMoeRouterParams,
+  matmulMxfp4LikeCpu,
+  matvecMxfp4LikeCpu,
+  mxfp4Params,
   ergoResidualParams,
   gatedResidualParams,
   moeDownParams,
@@ -92,6 +95,35 @@ const erResidual = mkF32(ergoSpec.dim, 401, 0.5);
 const erSublayer = mkF32(ergoSpec.dim, 402, 0.5);
 const erNormOut = mkF32(ergoSpec.dim, 403, 0.5).map((v) => 1.0 + v * 0.2);
 const erGate = mkF32(ergoSpec.dim, 404, 1.0);
+
+// MXFP4 (T877.3): 64x64 quantized matrix (rows=64, cols=64, 2 blocks/row = 128 blocks total)
+const mxRows = 64;
+const mxCols = 64;
+const mxTokens = 3;
+const mxBlocksU32 = new Uint32Array((mxRows * mxCols) / 8);
+const mxScalesU32 = new Uint32Array(Math.ceil((mxRows * (mxCols / 32)) / 4));
+{
+  const r = detRand(501);
+  for (let i = 0; i < mxBlocksU32.length; i++) {
+    let w = 0;
+    for (let k = 0; k < 8; k++) {
+      const code = Math.floor((r() + 1) * 8) & 0xf;
+      w |= code << (k * 4);
+    }
+    mxBlocksU32[i] = w >>> 0;
+  }
+  const sBytes = new Uint8Array(mxScalesU32.buffer);
+  for (let i = 0; i < mxRows * (mxCols / 32); i++) {
+    // Mix normal E8M0 exponents (124..130) + edge cases 0 (2^-127) and 255 (0.0)
+    sBytes[i] = i === 1 ? 255 : i === 2 ? 0 : 124 + (i % 7);
+  }
+}
+const mxX = mkF32(mxTokens * mxCols, 502, 0.5);
+const mxInitY = mkF32(mxTokens * mxRows, 503, 0.5);
+const mxVecRef = matvecMxfp4LikeCpu(mxBlocksU32, mxScalesU32, mxX.subarray(0, mxCols), mxRows, mxCols, mxInitY.subarray(0, mxRows));
+const mxMatRef = matmulMxfp4LikeCpu(mxBlocksU32, mxScalesU32, mxX, mxRows, mxCols, mxTokens, mxInitY);
+const uMxVec = mxfp4Params(mxRows, mxCols, 1, true);
+const uMxMat = mxfp4Params(mxRows, mxCols, mxTokens, true);
 
 // CPU references (TS)
 const moeRefIdx = new Uint32Array(moeSpec.tokens * moeSpec.top_k);
@@ -212,6 +244,8 @@ sp_scores = ga.sparse_block_indexer(b("spQIndex"), b("spKBlocks"), b("uSpIndexer
 sp_out = ga.sparse_flash_attn(b("spQ"), b("spK"), b("spV"), b("spSelected"), b("uSpAttn"))
 gr_out = ga.gated_residual_mix(b("grStreamsIn"), b("grSubOut"), b("grBeta"), b("grMix"), b("uGr"))
 er_out = ga.ergo_per_dim_residual(b("erResidual"), b("erSublayer"), b("erNormOut"), b("erGate"), b("uEr"))
+mx_vec = ga.mxfp4_matvec(b("mxBlocks"), b("mxScales"), b("mxX0"), b("mxY0"), b("uMxVec"))
+mx_mat = ga.mxfp4_matmul(b("mxBlocks"), b("mxScales"), b("mxX"), b("mxY"), b("uMxMat"))
 print(json.dumps({
   "m_idx": base64.b64encode(m_idx).decode(),
   "m_w": base64.b64encode(m_w).decode(),
@@ -221,6 +255,8 @@ print(json.dumps({
   "sp_out": base64.b64encode(sp_out).decode(),
   "gr_out": base64.b64encode(gr_out).decode(),
   "er_out": base64.b64encode(er_out).decode(),
+  "mx_vec": base64.b64encode(mx_vec).decode(),
+  "mx_mat": base64.b64encode(mx_mat).decode(),
 }))
 `;
 const pyRaw = execFileSync("python3", ["-c", pyCheck], {
@@ -248,6 +284,14 @@ const pyRaw = execFileSync("python3", ["-c", pyCheck], {
     erNormOut: toB64(erNormOut),
     erGate: toB64(erGate),
     uEr: toB64(uEr),
+    mxBlocks: toB64(mxBlocksU32),
+    mxScales: toB64(mxScalesU32),
+    mxX0: toB64(mxX.subarray(0, mxCols)),
+    mxY0: toB64(mxInitY.subarray(0, mxRows)),
+    mxX: toB64(mxX),
+    mxY: toB64(mxInitY),
+    uMxVec: toB64(uMxVec),
+    uMxMat: toB64(uMxMat),
   }),
   encoding: "utf8",
 });
@@ -271,9 +315,11 @@ assert.ok(apart(fromB64F32("sp_scores"), spBlockScoresRef) <= LINE, "NumPy vs TS
 assert.ok(apart(fromB64F32("sp_out"), spAttnRef) <= LINE, "NumPy vs TS sparse_flash_attn");
 assert.ok(apart(fromB64F32("gr_out"), grRef) <= LINE, "NumPy vs TS gated_residual_mix");
 assert.ok(apart(fromB64F32("er_out"), erRef) <= LINE, "NumPy vs TS ergo_per_dim_residual");
+assert.ok(apart(fromB64F32("mx_vec"), mxVecRef) <= LINE, "NumPy vs TS mxfp4_matvec");
+assert.ok(apart(fromB64F32("mx_mat"), mxMatRef) <= LINE, "NumPy vs TS mxfp4_matmul");
 
 if (arg === "--numpy-only") {
-  console.log("nextgen-gpu-check (--numpy-only): ok (6 NumPy gpu_answers.py references match TS CPU within 1e-5)");
+  console.log("nextgen-gpu-check (--numpy-only): ok (8 NumPy gpu_answers.py references incl. MXFP4 match TS CPU within 1e-5)");
   process.exit(0);
 }
 
@@ -438,10 +484,33 @@ const failures: string[] = [];
   if (!(eOff <= LINE)) failures.push(`ERGO_PER_DIM_RESIDUAL diff ${eOff.toExponential(2)} > ${LINE}`);
 }
 
+// 6. MXFP4 decode matvec + prefill matmul (T877.1, T877.2, T877.3)
+{
+  const bBlocks = made(mxBlocksU32);
+  const bScales = made(mxScalesU32);
+  const bX0 = made(mxX.subarray(0, mxCols));
+  const bY0 = made(mxInitY.subarray(0, mxRows));
+  const bPV = made(uMxVec, UNIFORM | COPY_DST);
+  await runPass(ENGINE.MXFP4_MATVEC, [bBlocks, bScales, bX0, bY0, bPV], Math.ceil(mxRows / 64));
+  const gotVec = new Float32Array(await readBack(bY0, mxVecRef.byteLength));
+  const vecOff = apart(gotVec, mxVecRef);
+  console.log(`MXFP4_MATVEC: diff=${vecOff.toExponential(2)} (line ${LINE})`);
+  if (!(vecOff <= LINE)) failures.push(`MXFP4_MATVEC diff ${vecOff.toExponential(2)} > ${LINE}`);
+
+  const bX = made(mxX);
+  const bY = made(mxInitY);
+  const bPM = made(uMxMat, UNIFORM | COPY_DST);
+  await runPass(ENGINE.MXFP4_MATMUL, [bBlocks, bScales, bX, bY, bPM], Math.ceil(mxRows / 64), mxTokens);
+  const gotMat = new Float32Array(await readBack(bY, mxMatRef.byteLength));
+  const matOff = apart(gotMat, mxMatRef);
+  console.log(`MXFP4_MATMUL: diff=${matOff.toExponential(2)} (line ${LINE})`);
+  if (!(matOff <= LINE)) failures.push(`MXFP4_MATMUL diff ${matOff.toExponential(2)} > ${LINE}`);
+}
+
 device.destroy();
 if (failures.length) {
   console.log(`nextgen-gpu-check: FAILED\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log("nextgen-gpu-check: ok (7 WGSL shaders on Dawn match CPU + NumPy references)");
+console.log("nextgen-gpu-check: ok (9 WGSL shaders incl. MXFP4 on Dawn match CPU + NumPy references)");
 process.exit(0);

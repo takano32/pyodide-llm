@@ -422,7 +422,7 @@ const TOKENS = [1, 4, 7, 4, 7];
     gateBuf: mockBuf(),
   });
   assert.equal(erPass[2], 1);
-  assert.ok(createdShaders.length === 7, `expected 7 compiled WGSL shaders (3 Ergo MoE + 2 Sparse Attn + 1 Gated Residual + 1 Ergo Residual), got ${createdShaders.length}`);
+  assert.ok(createdShaders.length === 9, `expected 9 compiled WGSL shaders (3 Ergo MoE + 2 Sparse Attn + 1 Gated Residual + 1 Ergo Residual + 2 MXFP4), got ${createdShaders.length}`);
 }
 
 console.log("extensions-dispatch-check: ok (CPU N-gram PLE, Sparse Attn, Gated Residuals, Ergo MoE+LRU, and WebGPU extension passes verified)");

@@ -4,6 +4,8 @@ import { ENGINE } from "../shaders/engine.ts";
 import { sparseAttnParams, sparseIndexerParams } from "../shaders/sparse-attn.ts";
 import { ergoResidualParams, gatedResidualParams } from "../shaders/gated-residual.ts";
 import { STORAGE, bind, buffer, pipelineOf, uniform } from "./device.ts";
+import { prepareMxfp4 } from "./mxfp4.ts";
+import type { Mxfp4GpuState } from "./mxfp4.ts";
 import type { Bound, Model, Pass } from "./device.ts";
 import type { GatedResidual, SparseAttn } from "../contracts/form.ts";
 
@@ -30,6 +32,7 @@ export type GpuExtensionsState = {
   sparseAttn?: SparseAttnGpuState;
   gatedResidual?: GatedResidualGpuState;
   ergoResidual?: ErgoResidualGpuState;
+  mxfp4?: Mxfp4GpuState;
 };
 
 /** Compile Sparse Attention WGSL pipelines and allocate scratch GPU buffers. */
@@ -147,10 +150,11 @@ export async function prepareGpuExtensions(m: Model): Promise<GpuExtensionsState
   const { plan } = m;
   const wantErgo = Boolean(plan.moe && (plan.moe.router === "sigmoid" || plan.moe.expert_norm));
   if (!plan.sparseAttn && !plan.gatedResidual && !wantErgo) return undefined;
-  const [sparseAttn, gatedResidual, ergoResidual] = await Promise.all([
+  const [sparseAttn, gatedResidual, ergoResidual, mxfp4] = await Promise.all([
     plan.sparseAttn ? prepareSparseAttn(m, plan.sparseAttn) : Promise.resolve(undefined),
     plan.gatedResidual ? prepareGatedResidual(m, plan.gatedResidual) : Promise.resolve(undefined),
     wantErgo ? prepareErgoResidual(m) : Promise.resolve(undefined),
+    wantErgo ? prepareMxfp4(m) : Promise.resolve(undefined),
   ]);
-  return { sparseAttn, gatedResidual, ergoResidual };
+  return { sparseAttn, gatedResidual, ergoResidual, mxfp4 };
 }
