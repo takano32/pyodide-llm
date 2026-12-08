@@ -25,11 +25,11 @@
   - [x] T873.3 [高][エンジン][GPU] CPU・WebGPU 推論ループへのディスパッチ結線と Worker E2E 検証 — 完了
     - [x] T873.3.1 [高][エンジン] CPU 推論ループ（`forward/`）への各新層ディスパッチ結線 — 完了
     - [x] T873.3.2 [高][GPU] WebGPU 推論ループ（`gpu/`）への各新層ディスパッチ結線と Worker E2E パリティテスト — 完了
-- [ ] T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 未着手
-  - [ ] T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 未着手
-    - [ ] T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 未着手
-    - [ ] T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 未着手
-  - [ ] T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 未着手
+- [x] T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 完了
+  - [x] T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 完了
+    - [x] T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 完了
+    - [x] T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 完了
+  - [x] T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 完了
 - [ ] T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 未着手
   - [ ] T876.1 [中][実機] `T850` 後の iPhone Safari 実機動作確認と `/benchmark/` 再計測（`Bonsai 1.7B` 等） — 未着手
   - [ ] T876.2 [中][実機][WebGPU] 保留 GPU 最適化 4 件の実機データに基づく採否判定と台帳反映 — 未着手
@@ -97,14 +97,14 @@
 ##### T873.3.1 [高][エンジン] CPU 推論ループ（`forward/`）への各新層ディスパッチ結線 — 状態: **完了（2026-12-08）**
 ##### T873.3.2 [高][GPU] WebGPU 推論ループ（`gpu/`）への各新層ディスパッチ結線と Worker E2E パリティテスト — 状態: **完了（2026-12-08）**
 
-### T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 状態: **未着手**
+### T874 [高][CI][GPU] 新アーキテクチャ群（Sparse MoE・Sparse Attention・Gated Residuals・Ergo）の `gpu-prompt.yml`（Dawn）自動検証編入 — 状態: **完了（2026-12-08）**
 - 前提: `T836`〜`T845`・`T854`・`T857`。
 
-#### T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 状態: **未着手**
-##### T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 状態: **未着手**
-##### T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 状態: **未着手**
+#### T874.1 [高][テスト][GPU] 4 アーキテクチャの最小擬似モデル生成と NumPy 基準出力整備 — 状態: **完了（2026-12-08）**
+##### T874.1.1 [高][テスト] `tests/gpu-check/models.ts`・擬似モデル生成へ Sparse MoE・Sparse Attn・Gated Residuals・Ergo を追加 — 状態: **完了（2026-12-08）**
+##### T874.1.2 [高][テスト] `tests/gpu/gpu_answers.py` の NumPy リファレンス側で 4 擬似モデルの期待出力を整合 — 状態: **完了（2026-12-08）**
 
-#### T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 状態: **未着手**
+#### T874.2 [高][CI][GPU] Dawn（lavapipe）CI 許容誤差ライン設定と `gpu-prompt.yml` 全通過確認 — 状態: **完了（2026-12-08、run 48041888804）**
 
 ### T876 [中][実機][WebGPU] iPhone Safari 実機確認と実機計測待ち WebGPU 最適化（`T566`・`T578`・`T579.2`・`T551`）の採否判定 — 状態: **未着手**
 - 前提: `T850`・`docs/tasks/wont-do.md` の実機計測待ち保留群。
