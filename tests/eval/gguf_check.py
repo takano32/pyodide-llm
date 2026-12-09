@@ -493,6 +493,8 @@ def rope_factors(config, width):
 
 
 
+if __name__ == "__main__":
+    sys.modules.setdefault("gguf_check", sys.modules[__name__])
 from gguf_check_tensors import check_logits, check_tensors
 
 if __name__ == "__main__":
