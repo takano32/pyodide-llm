@@ -636,6 +636,20 @@
   - [ ] T991.2 [終盤][Python] 許容範囲内の層ディスパッチ統合と重複 TS 削減 — 未着手
     - [ ] T991.2.1 [終盤][Python] 速度劣化が許容範囲の非マルチスレッド／状態層／拡張層ディスパッチを `modelforward.py` 正本へ統合 — 未着手
     - [ ] T991.2.2 [終盤][テスト] 統合後の全モデル家族参照一致と `/benchmark/` 実測回帰ゼロを検証 — 未着手
+- [ ] T992 [終盤][Python][WebGPU] WebGPU 層別コマンド発行ロジック（`gpu/` 8 本計 1,609 行）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 未着手
+  - [ ] T992.1 [終盤][Python] Python ディスパッチテープ生成器（`src/python/gpu/dispatch_plan.py`）の実装 — 未着手
+    - [ ] T992.1.1 [終盤][Python] Decode（1 トークン）・Prefill（ブロック）・Attention・MoE・Convolution・MXFP4 の層別ディスパッチ列と uniform 更新オフセットを Python で生成 — 未着手
+    - [ ] T992.1.2 [終盤][WebGPU] 生成されたフラット命令列を `GPUComputePassEncoder` へ流し込む極薄 TS リプレイ層（約 80 行）を実装 — 未着手
+  - [ ] T992.2 [終盤][テスト][性能] 既存 8 ファイルの縮退と速度・数値完全一致検証 — 未着手
+    - [ ] T992.2.1 [終盤][整理] `gpu/{tokens,tokenrun,attention,tokenattention,linear,moe,convolution,mxfp4}.ts` の分岐・組立コードを撤去しリプレイ層へ統合 — 未着手
+    - [ ] T992.2.2 [終盤][ベンチマーク] Dawn CI・iPhone Safari・Android 実機で出力ロジット一致と decode / prefill 速度非劣化を確認 — 未着手
+- [ ] T993 [終盤][Python][Worker] `src/runtime/worker.ts`（288 行）のメッセージルータ・`loadOf`/`generate` 制御の Python RPC コントローラ集約 — 未着手
+  - [ ] T993.1 [終盤][Python] Python Worker RPC コントローラ（`src/python/engine/worker_rpc.py`）の実装 — 未着手
+    - [ ] T993.1.1 [終盤][Python] `init`・`load`・`generate`・`translate`・`cancel`・進捗イベント送出の状態遷移を `worker_rpc.py` へ集約 — 未着手
+    - [ ] T993.1.2 [終盤][整理] `src/runtime/worker.ts` をブートストラップ後の `onmessage` → Python 委譲と `postMessage` 転送のみの極薄グルーへ縮小 — 未着手
+  - [ ] T993.2 [終盤][テスト] Worker RPC 契約と中断・エラー復帰の検証 — 未着手
+    - [ ] T993.2.1 [終盤][テスト] `pytest` で全メッセージ種別・途中中断・例外通知の単体テストを網羅 — 未着手
+    - [ ] T993.2.2 [終盤][テスト] ブラウザ E2E でチャット生成・翻訳・モデル切替・キャンセルの回帰ゼロを確認 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1616,6 +1630,28 @@
 #### T991.2 [終盤][Python] 許容範囲内の層ディスパッチ統合と重複 TS 削減 — 状態: **未着手**
 ##### T991.2.1 [終盤][Python] 速度劣化が許容範囲の非マルチスレッド／状態層／拡張層ディスパッチを `modelforward.py` 正本へ統合 — 状態: **未着手**
 ##### T991.2.2 [終盤][テスト] 統合後の全モデル家族参照一致と `/benchmark/` 実測回帰ゼロを検証 — 状態: **未着手**
+
+### T992 [終盤][Python][WebGPU] WebGPU 層別コマンド発行ロジック（`gpu/` 8 本計 1,609 行）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 状態: **未着手**
+- 背景: `src/runtime/gpu/{tokens,tokenrun,attention,tokenattention,linear,moe,convolution,mxfp4}.ts`（計 1,609 行）は層種別・量子化種別ごとの条件分岐と `dispatchWorkgroups` 組立を TS で手書きしている。モデルロード時に Python（`src/python/gpu/dispatch_plan.py`）がフラットなディスパッチ命令列（パイプライン ID・バインド群 ID・`gx/gy/gz`）を生成し、TS 側は数十行のテープ再生ループのみとすることで、速度劣化ゼロで WebGPU 層制御を Python 正本化できる。
+
+#### T992.1 [終盤][Python] Python ディスパッチテープ生成器（`src/python/gpu/dispatch_plan.py`）の実装 — 状態: **未着手**
+##### T992.1.1 [終盤][Python] Decode（1 トークン）・Prefill（ブロック）・Attention・MoE・Convolution・MXFP4 の層別ディスパッチ列と uniform 更新オフセットを Python で生成 — 状態: **未着手**
+##### T992.1.2 [終盤][WebGPU] 生成されたフラット命令列を `GPUComputePassEncoder` へ流し込む極薄 TS リプレイ層（約 80 行）を実装 — 状態: **未着手**
+
+#### T992.2 [終盤][テスト][性能] 既存 8 ファイルの縮退と速度・数値完全一致検証 — 状態: **未着手**
+##### T992.2.1 [終盤][整理] `gpu/{tokens,tokenrun,attention,tokenattention,linear,moe,convolution,mxfp4}.ts` の分岐・組立コードを撤去しリプレイ層へ統合 — 状態: **未着手**
+##### T992.2.2 [終盤][ベンチマーク] Dawn CI・iPhone Safari・Android 実機で出力ロジット一致と decode / prefill 速度非劣化を確認 — 状態: **未着手**
+
+### T993 [終盤][Python][Worker] `src/runtime/worker.ts`（288 行）のメッセージルータ・`loadOf`/`generate` 制御の Python RPC コントローラ集約 — 状態: **未着手**
+- 背景: `src/runtime/worker.ts`（288 行）は `loadOf`（122 行）・`generate`（53 行）・`translationSaid`・`receive` の Worker 側ビジネスフローを TS で保持している。Pyodide 起動後は Python 側 RPC コントローラ（`src/python/engine/worker_rpc.py`）へ全コマンドを委譲し、`worker.ts` を約 40 行の `onmessage`/`postMessage` 橋渡しのみへ縮退する。
+
+#### T993.1 [終盤][Python] Python Worker RPC コントローラ（`src/python/engine/worker_rpc.py`）の実装 — 状態: **未着手**
+##### T993.1.1 [終盤][Python] `init`・`load`・`generate`・`translate`・`cancel`・進捗イベント送出の状態遷移を `worker_rpc.py` へ集約 — 状態: **未着手**
+##### T993.1.2 [終盤][整理] `src/runtime/worker.ts` をブートストラップ後の `onmessage` → Python 委譲と `postMessage` 転送のみの極薄グルーへ縮小 — 状態: **未着手**
+
+#### T993.2 [終盤][テスト] Worker RPC 契約と中断・エラー復帰の検証 — 状態: **未着手**
+##### T993.2.1 [終盤][テスト] `pytest` で全メッセージ種別・途中中断・例外通知の単体テストを網羅 — 状態: **未着手**
+##### T993.2.2 [終盤][テスト] ブラウザ E2E でチャット生成・翻訳・モデル切替・キャンセルの回帰ゼロを確認 — 状態: **未着手**
 
 ## 候補（採否未定）
 
