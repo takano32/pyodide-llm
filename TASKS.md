@@ -7,18 +7,14 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T901 [最優先][脱Pyodide][変換] `hf-safetensors` 初回変換の純 TypeScript 化による完全 Pyodide ゼロ化の完遂 — 未着手
-  - [ ] T901.1 [最優先][変換] 純 TS `safetensors` ストリーミングリーダーと量子化器の実装 — 未着手
-    - [ ] T901.1.1 [最優先][変換] `src/runtime/convert/safetensors-reader.ts` で 8 バイトヘッダ長＋JSON メタデータ解析と Range 分割取得を実装 — 未着手
-    - [ ] T901.1.2 [最優先][変換] F32・F16・BF16 テンソルから Q8_0・Q4_0・F16 へのブロック量子化変換を純 TS で実装 — 未着手
-    - [ ] T901.1.3 [高][テスト] `tests/contracts/safetensors-reader-check.ts` を追加し単一・複数シャードの変換一致を検証 — 未着手
-  - [ ] T901.2 [高][変換] `native-converter.ts`・`worker/load.ts` への `hf-safetensors` 結線と Pyodide ゼロ起動化 — 未着手
-    - [ ] T901.2.1 [高][変換] `src/runtime/convert/native-converter.ts` に `convertSafetensorsStreamNative()` と OPFS テンソル境界レジュームを実装 — 未着手
-    - [ ] T901.2.2 [高][Worker] `src/runtime/pyodide-optional.ts` の `selectBootPath("hf-safetensors")` を `native-zero-pyodide` へ切り替え `worker/load.ts` に結線 — 未着手
-    - [ ] T901.2.3 [高][テスト] `tests/contracts/pyodide-optional-check.ts`・`native-converter-check.ts` を更新し safetensors 初回変換の Pyodide ゼロ起動を検証 — 未着手
-  - [ ] T901.3 [中][整理] ブラウザ本番経路からの Pyodide 依存撤廃と軽量化 — 未着手
-    - [ ] T901.3.1 [中][ビルド] `dist/` の `engine.zip`・`converter.zip`・Pyodide CDN ロードを任意フォールバック化または撤去 — 未着手
-    - [ ] T901.3.2 [中][テスト] `tests/checks/dist-check.ts`・`tests/browser/native-zero-pyodide-in-browser.ts` を更新し本番バンドルと実ブラウザ動作を検証 — 未着手
+- [ ] T901 [最優先][Python優先][整理] 速度を少し犠牲にできる領域の Python 正本化と重複 TypeScript 実装の棚卸し — 未着手
+  - [ ] T901.1 [最優先][監査] 非ホットパス TypeScript 実装と Python 実装の重複棚卸しと方針策定 — 未着手
+    - [ ] T901.1.1 [最優先][監査] `src/runtime/convert/`・`src/runtime/translate-native.ts`・`src/runtime/native-llama.ts` 等の Python（`src/python/`）との重複箇所・速度差を一覧化 — 未着手
+    - [ ] T901.1.2 [最優先][設計] 「Python へ戻す領域（変換・翻訳・文書処理・トークナイザ・制御）」と「WASM/WebGPU/TS に残すホットパス（行列積・Attention・シェーダ・Worker 接着）」の境界を `AGENTS.md` / `docs/architecture.md` へ明文化 — 未着手
+  - [ ] T901.2 [高][Python] 非ホットパスの Python 正本への一本化 — 未着手
+    - [ ] T901.2.1 [高][Python] 変換（`convert/gguf.py`・`convert/stream.py`）および翻訳・文書処理（`translating.py`・`document.py`）の呼び出し経路を Pyodide Python 正本へ統一 — 未着手
+    - [ ] T901.2.2 [高][整理] Python へ一本化した重複 TS モジュールを縮退・削除し単一ソース（Single Source of Truth）へ整理 — 未着手
+    - [ ] T901.2.3 [高][テスト] `npm run lint`・`npm run types`・`npm run contracts`・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -77,24 +73,19 @@
 
 ## これからのタスク
 
-着手順は「最優先（土台と衝突源の解消）」→「高（基盤刷新・独立領域を並列実行）」→「中（UI 刷新）」→「終盤（モノレポ統合・脱 Pyodide）」の順で進める。
+着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
 
-### T901 [最優先][脱Pyodide][変換] `hf-safetensors` 初回変換の純 TypeScript 化による完全 Pyodide ゼロ化の完遂 — 状態: **未着手**
-- 背景: `T883`・`T888`・`T889` により推論・翻訳・GGUF 変換は純 TS 化済みで、ブラウザ経路で Pyodide を起動するのは `selectBootPath("hf-safetensors")` の初回変換のみとなった。
+### T901 [最優先][Python優先][整理] 速度を少し犠牲にできる領域の Python 正本化と重複 TypeScript 実装の棚卸し — 状態: **未着手**
+- 背景: 本リポジトリ（`pyodide-llm`）は「なるべく Python（速度を少し犠牲にできる部分はすべて Python）、ホットパス（WASM SIMD・WebGPU/WGSL）と最小限のブラウザ／Worker 接着のみ TypeScript」が基本方針（`AGENTS.md`）。`T883`・`T888`・`T889` 等で増加した TS 側重複実装（変換・翻訳・文書処理・トークナイザ・オーケストレーション等）を棚卸しし Python 正本へ寄せる。
 
-#### T901.1 [最優先][変換] 純 TS `safetensors` ストリーミングリーダーと量子化器の実装 — 状態: **未着手**
-##### T901.1.1 [最優先][変換] `src/runtime/convert/safetensors-reader.ts` で 8 バイトヘッダ長＋JSON メタデータ解析と Range 分割取得を実装 — 状態: **未着手**
-##### T901.1.2 [最優先][変換] F32・F16・BF16 テンソルから Q8_0・Q4_0・F16 へのブロック量子化変換を純 TS で実装 — 状態: **未着手**
-##### T901.1.3 [高][テスト] `tests/contracts/safetensors-reader-check.ts` を追加し単一・複数シャードの変換一致を検証 — 状態: **未着手**
+#### T901.1 [最優先][監査] 非ホットパス TypeScript 実装と Python 実装の重複棚卸しと方針策定 — 状態: **未着手**
+##### T901.1.1 [最優先][監査] `src/runtime/convert/`・`src/runtime/translate-native.ts`・`src/runtime/native-llama.ts` 等の Python（`src/python/`）との重複箇所・速度差を一覧化 — 状態: **未着手**
+##### T901.1.2 [最優先][設計] 「Python へ戻す領域（変換・翻訳・文書処理・トークナイザ・制御）」と「WASM/WebGPU/TS に残すホットパス（行列積・Attention・シェーダ・Worker 接着）」の境界を `AGENTS.md` / `docs/architecture.md` へ明文化 — 状態: **未着手**
 
-#### T901.2 [高][変換] `native-converter.ts`・`worker/load.ts` への `hf-safetensors` 結線と Pyodide ゼロ起動化 — 状態: **未着手**
-##### T901.2.1 [高][変換] `src/runtime/convert/native-converter.ts` に `convertSafetensorsStreamNative()` と OPFS テンソル境界レジュームを実装 — 状態: **未着手**
-##### T901.2.2 [高][Worker] `src/runtime/pyodide-optional.ts` の `selectBootPath("hf-safetensors")` を `native-zero-pyodide` へ切り替え `worker/load.ts` に結線 — 状態: **未着手**
-##### T901.2.3 [高][テスト] `tests/contracts/pyodide-optional-check.ts`・`native-converter-check.ts` を更新し safetensors 初回変換の Pyodide ゼロ起動を検証 — 状態: **未着手**
-
-#### T901.3 [中][整理] ブラウザ本番経路からの Pyodide 依存撤廃と軽量化 — 状態: **未着手**
-##### T901.3.1 [中][ビルド] `dist/` の `engine.zip`・`converter.zip`・Pyodide CDN ロードを任意フォールバック化または撤去 — 状態: **未着手**
-##### T901.3.2 [中][テスト] `tests/checks/dist-check.ts`・`tests/browser/native-zero-pyodide-in-browser.ts` を更新し本番バンドルと実ブラウザ動作を検証 — 状態: **未着手**
+#### T901.2 [高][Python] 非ホットパスの Python 正本への一本化 — 状態: **未着手**
+##### T901.2.1 [高][Python] 変換（`convert/gguf.py`・`convert/stream.py`）および翻訳・文書処理（`translating.py`・`document.py`）の呼び出し経路を Pyodide Python 正本へ統一 — 状態: **未着手**
+##### T901.2.2 [高][整理] Python へ一本化した重複 TS モジュールを縮退・削除し単一ソース（Single Source of Truth）へ整理 — 状態: **未着手**
+##### T901.2.3 [高][テスト] `npm run lint`・`npm run types`・`npm run contracts`・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 状態: **未着手**
 
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
