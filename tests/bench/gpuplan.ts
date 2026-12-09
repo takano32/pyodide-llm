@@ -2,7 +2,7 @@
 // tests/bench/bench.ts runs the parts in their order, and a part reads by name what an earlier part made.
 
 import assert from "node:assert/strict";
-import { gpuPlan, gpuKept } from "../../src/bench.ts";
+import { gpuPlan, gpuKept, quickThreadCounts } from "../../src/bench.ts";
 
 // T643.12: the steps the page asks after the adapter's, counted before the first (T192: by hand, the last two read "N / N"):
 // the check alone on a fallback adapter (T182; T263: and the NaN step, which says what a software adapter does), and otherwise every step, a token of each model twice where the packed
@@ -10,6 +10,12 @@ import { gpuPlan, gpuKept } from "../../src/bench.ts";
 const MODELS2: ("llm-jp-3 150M" | "Llama 3.2 1B")[] = ["llm-jp-3 150M", "Llama 3.2 1B"];
 assert.deepEqual(gpuPlan({ packed: true, fallback: true }, MODELS2), [{ name: "the shaders against JavaScript", message: { step: "check" } },
   { name: "NaN and infinities", message: { step: "nan" } }]);
+const quickModePlan = gpuPlan({ packed: true, fallback: false }, MODELS2, "quick");
+assert.deepEqual(quickModePlan.map(({ message }) => message.step), ["check", "layer", "prompt"]);
+assert.deepEqual(quickModePlan.at(-1)!.message, { step: "prompt", counts: [16] });
+assert.deepEqual(quickThreadCounts(1), [1]);
+assert.deepEqual(quickThreadCounts(6), [1, 6]);
+assert.deepEqual(quickThreadCounts(8), [1, 8]);
 const quick = gpuPlan({ packed: true, fallback: false }, MODELS2);
 assert.deepEqual(quick.map(({ message }) => message.step), ["check", "nan", "layer", "ceilings", "prompt"]);
 assert.deepEqual(quick.at(-1)!.message, { step: "prompt", counts: [16, 64] });

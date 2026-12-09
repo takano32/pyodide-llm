@@ -3,7 +3,7 @@
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 import { forgetMark, readMark } from "./page-memory.ts";
 import { cpuSpeed, CPU_SPEED_KEY, gpuMarkdown, memoryResult, STATE } from "../bench.ts";
-import { $, parameters, ALL, told } from "./dom.ts";
+import { $, parameters, ALL, QUICK, setQuickMode, told } from "./dom.ts";
 import { SECTIONS } from "../bench.ts";
 import type { Name, Result } from "../bench.ts";
 import { current, gpuRewritten, results, runAt, runBegan, runEnded, sectionAt, sectionBegan, sectionEnded } from "./running.ts";
@@ -21,12 +21,13 @@ import { activeSection, completedSections, totalSections } from "./store.ts";
 for (const name of SECTIONS) parts[name].run.onclick = () => runSections([name]);
 
 const RUN: { [Section in Name]: () => Promise<Result<Section>> } = { device, cpu, model: modelSection, gpu, nextgen, storage, line, memory: pageMemory };
-async function runSections(names: readonly Name[]) {
+async function runSections(names: readonly Name[], options: { quick?: boolean } = {}) {
   if (!runBegan(names, performance.now())) return;
+  setQuickMode(Boolean(options.quick));
   activeSection.value = null;
   completedSections.value = 0;
   totalSections.value = names.length;
-  const buttons = [$("run-all"), ...Object.values(parts).map((p) => p.run)] as HTMLButtonElement[];
+  const buttons = [$("run-quick"), $("run-all"), ...Object.values(parts).map((p) => p.run)].filter(Boolean) as HTMLButtonElement[];
   buttons.forEach((b) => (b.disabled = true));
   told({ done: false });
   const multi = names.length > 1;
@@ -95,11 +96,13 @@ async function runSections(names: readonly Name[]) {
     document.querySelector(".report")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   buttons.forEach((b) => (b.disabled = false));
+  setQuickMode(false);
   runEnded();
   activeSection.value = null;
   told({ done: true });
 }
-$("run-all").onclick = () => runSections(ALL);
+$("run-quick").onclick = () => runSections(QUICK, { quick: true });
+$("run-all").onclick = () => runSections(ALL, { quick: false });
 $("overall-jump").onclick = () => {
   if (current) parts[current].section.scrollIntoView({ behavior: "smooth", block: "start" });
 };
@@ -160,6 +163,7 @@ if (ended) {
   report();
 }
 told({ all: ALL });
-// ?run=all runs every section at once but the page memory, ?run=cpu,line those (tests/bench/bench-check.ts)
+// ?run=quick runs the fast mobile-safe subset (T900); ?run=all runs every section at once but the page memory; ?run=cpu,line those (tests/bench/bench-check.ts)
 const asked = parameters.get("run");
-if (asked) runSections((asked === "all" ? ALL : SECTIONS.filter((name) => asked.split(",").includes(name))).filter((name) => !(ended && name === "memory")));
+if (asked === "quick") runSections(QUICK, { quick: true });
+else if (asked) runSections((asked === "all" ? ALL : SECTIONS.filter((name) => asked.split(",").includes(name))).filter((name) => !(ended && name === "memory")));

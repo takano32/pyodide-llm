@@ -7,7 +7,7 @@
 // tables; T270: ternary.js, the GPU's ternary weights; T263: nan.js, the GPU's NaN and infinities), path.js (the page's own path), model.js and memory.js (T301: the model's and the page memory's sections), summary.js (a line a section) and cells.js (what the tables share).
 export { threadsOf, times, timesFaster, noRatios, tableCell, cellsOf, unmeasured } from "./benchmark/tables/cells.ts";
 export { ROUNDS, FULL_ROUNDS, MEMORY_UNSAID, DRIFT_LINE, roundsHere, environmentOf, benchMarkdown, roundsTable, drift } from "./benchmark/tables/rounds.ts";
-export { threadCounts, cpuTable, kernelsTable, cpuResult, CPU_SPEED_KEY, USAGE_KEY, USAGE_DECAY, usedAfter, cpuBaseline, cpuSpeed } from "./benchmark/tables/cpu.ts";
+export { threadCounts, quickThreadCounts, cpuTable, kernelsTable, cpuResult, CPU_SPEED_KEY, USAGE_KEY, USAGE_DECAY, usedAfter, cpuBaseline, cpuSpeed } from "./benchmark/tables/cpu.ts";
 export type { CpuMeasured, Baseline } from "./benchmark/tables/cpu.ts";
 export { warnings, warningsBlock } from "./benchmark/tables/warnings.ts";
 export { REPOSITORY, QUESTIONS, reportBody, REPORT_LIMIT, TOO_LONG, PASTE, reportTooLong, reportUrl, loginUrl,
@@ -27,7 +27,7 @@ export { memoryResult, memorySummary } from "./benchmark/tables/memory.ts";
 export { DOWNLOAD_MBPS, storageNone, storageResult, lineResult } from "./benchmark/tables/storage.ts";
 export { overheadMarkdown, ceilingsMarkdown, promptMarkdown } from "./benchmark/tables/prompt.ts";
 export { BRIDGE_ROUNDS, gpuPlan, gpuKept, gpuNone, gpuResult, gpuMarkdown } from "./benchmark/tables/gpusection.ts";
-export type { Bridge, GpuFound, GpuStepKey } from "./benchmark/tables/gpusection.ts";
+export type { Bridge, GpuFound, GpuMode, GpuStepKey } from "./benchmark/tables/gpusection.ts";
 export type { Step } from "./benchmark/tables/cells.ts";
 export { reportOf } from "./benchmark/tables/whole.ts";
 export type { Measured, Whole } from "./benchmark/tables/whole.ts";

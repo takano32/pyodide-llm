@@ -2,8 +2,8 @@
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 // (T643.11: the section's Markdown and its state are src/benchmark/tables/gpusection.ts's gpuResult(), from the steps kept here)
 import { BRIDGE_ROUNDS, gpuKept, gpuNone, gpuPlan, gpuResult } from "../bench.ts";
-import type { Bridge, GpuFound, GpuStepKey, Step } from "../bench.ts";
-import { $, parameters } from "./dom.ts";
+import type { Bridge, GpuFound, GpuMode, GpuStepKey, Step } from "../bench.ts";
+import { $, parameters, quickMode } from "./dom.ts";
 import { results } from "./running.ts";
 import type { Result } from "../bench.ts";
 import { staged, ask, worker } from "./section.ts";
@@ -31,8 +31,8 @@ export async function gpu(): Promise<Result<"gpu">> {
     const none = gpuNone(adapter);
     if (none) return none;
     // (gpuNone() answers undefined only where the adapter's step gave a worker and an adapter)
-    const full = ($("gpu-full") as HTMLInputElement).checked || parameters.get("gpuFull") === "1";
-    const plan = gpuPlan(adapter.result!, models, full);
+    const mode: GpuMode = quickMode() ? "quick" : (($("gpu-full") as HTMLInputElement).checked || parameters.get("gpuFull") === "1") ? "full" : "standard";
+    const plan = gpuPlan(adapter.result!, models, mode);
     // the adapter, the plan's steps and the bridge
     const of = plan.length + 2;
     for (const [i, { name, message }] of plan.entries()) await step(name, message, i + 2, of);

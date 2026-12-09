@@ -29,6 +29,12 @@ export function threadCounts(cores: number): number[] {
   return counts;
 }
 
+/** T900: lightweight thread sweep for quick mode — 1 thread and max logical cores only. */
+export function quickThreadCounts(cores: number): number[] {
+  const most = Number.isInteger(cores) && cores > 0 ? cores : 4;
+  return most > 1 ? [1, most] : [1];
+}
+
 /** A CPU ceiling's value, where it was measured and steady (T163) */
 const steadyCeiling = (ceiling: Ceiling | undefined, key: "GBps" | "GMACs"): number | undefined => {
   const value = ceiling?.[key];

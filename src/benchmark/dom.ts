@@ -10,6 +10,11 @@ import type { Name } from "../bench.ts";
 import { results } from "./running.ts";
 // T173: "Run all" and ?run=all leave the page-memory section out (it may end the tab): its button or ?run=memory runs it
 export const ALL = SECTIONS.filter((name) => name !== "memory");
+// T900: "Run quick" and ?run=quick run a fast, mobile-safe sufficient subset (no heavy model download, 256 MB OPFS write, or 32 MB HF line test)
+export const QUICK: readonly Name[] = ["device", "cpu", "gpu", "nextgen"];
+let quickActive = false;
+export const quickMode = () => quickActive;
+export const setQuickMode = (value: boolean) => { quickActive = value; };
 // T643.14: what the page tells the tools that drive it (tests/bench/bench-check.ts, page-memory-check.ts, updated-in-browser.ts,
 // screenshots.ts), told here alone: the sections' results are running.ts's, read as they are now; whether a run is
 // done (a tool sets it false itself before it presses a button), the sections of the run-all, and the report's Markdown
@@ -29,3 +34,5 @@ const largeBox = $("large");
 if (parameters.has("large") && largeBox instanceof HTMLInputElement) largeBox.checked = true;
 const fullBox = $("full");
 if (parameters.has("full") && fullBox instanceof HTMLInputElement) fullBox.checked = true;
+const gpuFullBox = $("gpu-full");
+if (parameters.get("gpuFull") === "1" && gpuFullBox instanceof HTMLInputElement) gpuFullBox.checked = true;

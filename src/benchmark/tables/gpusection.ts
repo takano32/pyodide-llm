@@ -39,17 +39,26 @@ const PROMPT_COUNTS = [1, 16, 64];
  * place) checks the shaders against JavaScript and times nothing: its times are no GPU's, and they took about 4
  * minutes a browser (the owner, 2026-09-27: what CI needs to know is that the GPU's path works). The timings are for a
  * real GPU, on the owner's devices. */
+export type GpuMode = "quick" | "standard" | "full";
 const QUICK_PROMPT_COUNTS = [16, 64];
+const MOBILE_PROMPT_COUNTS = [16];
 
-export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback">, models: GpuModel[], full = false): GpuPlanned[] {
+export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback">, models: GpuModel[], modeOrFull: boolean | GpuMode = false): GpuPlanned[] {
+  const mode: GpuMode = typeof modeOrFull === "string" ? modeOrFull : modeOrFull ? "full" : "standard";
   const check: GpuPlanned = { name: "the shaders against JavaScript", message: { step: "check" } };
   // T263: a NaN and infinities through this device's arithmetic, stores and conversions to float16 (a dispatch or two:
   // on a fallback adapter too, which says what CI's software adapters do)
   const nan: GpuPlanned = { name: "NaN and infinities", message: { step: "nan" } };
   if (fallback) return [check, nan];
-  // Quick default: correctness + NaN/Inf + layer decode + device ceilings + prompt prefill (16 & 64 tokens).
+  // T900: lightweight mobile-safe quick mode — shader check + 1-layer decode + 16-token prefill only (~15 MB GPU RAM).
+  if (mode === "quick") {
+    return [check,
+      { name: "a layer of a token", message: { step: "layer" } },
+      { name: "a prompt all at once", message: { step: "prompt", counts: MOBILE_PROMPT_COUNTS } }];
+  }
+  // Standard default: correctness + NaN/Inf + layer decode + device ceilings + prompt prefill (16 & 64 tokens).
   // Check "GPU: full breakdown (slower)" (or ?gpuFull=1) for all micro-benchmarks (bandwidth, token, layer steps, generate, overhead, ternary).
-  if (!full) {
+  if (mode === "standard") {
     return [check, nan,
       { name: "a layer of a token", message: { step: "layer" } },
       { name: "the device's ceilings", message: { step: "ceilings" } },
