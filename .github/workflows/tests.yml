@@ -103,14 +103,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .tmp/naga
-          key: naga-cli-${{ runner.os }}-24.0.0
+          key: naga-cli-${{ runner.os }}-31.0.1
 
       - name: Install and run naga WGSL validator
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         timeout-minutes: 10
         run: |
           if [ ! -x .tmp/naga/bin/naga ]; then
-            cargo install naga-cli --version 24.0.0 --locked --root .tmp/naga
+            cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga
           fi
           echo "$PWD/.tmp/naga/bin" >> "$GITHUB_PATH"
           NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
