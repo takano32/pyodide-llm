@@ -299,6 +299,7 @@ function detectNaga(): { bin: string; version: string } | null {
 /** Validate items with naga CLI when available. */
 function validateWithNaga(bin: string, items: ShaderItem[]): ValidationError[] {
   const errors: ValidationError[] = [];
+  let skippedSubgroups = 0;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "validate-wgsl-"));
   try {
     let idx = 0;
@@ -308,8 +309,15 @@ function validateWithNaga(bin: string, items: ShaderItem[]): ValidationError[] {
       const res = spawnSync(bin, [tmpFile], { encoding: "utf8" });
       if (res.status !== 0) {
         const detail = `${res.stderr}${res.stdout}`.trim() || `naga exited with status ${res.status}`;
+        if (detail.includes("the `subgroups` enable-extension is not yet supported")) {
+          skippedSubgroups += 1;
+          continue;
+        }
         errors.push({ name: item.name, message: `naga: ${detail}` });
       }
+    }
+    if (skippedSubgroups > 0) {
+      console.log(`validate_wgsl: skipped ${skippedSubgroups} shader(s) using 'enable subgroups;' (unsupported by naga)`);
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
