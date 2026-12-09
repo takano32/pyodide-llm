@@ -258,6 +258,7 @@ class Mapped:
 
     def open(self, size, header, dtype, form):
         self.size, self.header, self.dtype = size, list(header), dtype
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.data = np.memmap(self.path, dtype=np.uint8, mode="w+", shape=(size,))
 
     def write(self, offset, raw):
