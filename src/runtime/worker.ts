@@ -184,7 +184,7 @@ const REPLIES: Replying = {
       // load with a round's switches off while the panel shows them on (the page's again: request.ts)
       roundsEnded();
     }
-    postMessage({ type: "bench", load: data.load, rows, pyodide: pyodide.version } satisfies Bench);
+    postMessage({ type: "bench", load: data.load, rows, pyodide: pyodide?.version } satisfies Bench);
   },
   async paths(data) {
     // T184: the model page's own path, on the model as the first load left it (the GPU too), before the rounds:
