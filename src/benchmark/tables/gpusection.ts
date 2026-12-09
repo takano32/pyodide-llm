@@ -23,7 +23,8 @@ export type Bridge = { error?: string; microseconds?: number };
 // the page shows as it runs. The steps asked once are kept in their place; bandwidth (once a shape) and token (once a
 // model and a way) in lists, in the order asked. The bridge is the section's own (Bridge).
 type Once = Exclude<keyof BenchGpuResults, "bandwidth" | "token" | "bridge">;
-export type GpuFound = { [Key in Once]?: Step<BenchGpuResults[Key]> } & { bandwidth: Step<Bandwidth>[]; token: Step<TokenFound>[] };
+export type GpuSkipped = { reason: string; steps: string[] };
+export type GpuFound = { [Key in Once]?: Step<BenchGpuResults[Key]> } & { bandwidth: Step<Bandwidth>[]; token: Step<TokenFound>[]; skipped?: GpuSkipped };
 // a step's key (the bridge is asked on its own, by the page's gpuBridge())
 export type GpuStepKey = Exclude<keyof BenchGpuResults, "bridge">;
 // a step as the plan asks it: the name the page shows, and the message
@@ -40,10 +41,64 @@ const PROMPT_COUNTS = [1, 16, 64];
  * minutes a browser (the owner, 2026-09-27: what CI needs to know is that the GPU's path works). The timings are for a
  * real GPU, on the owner's devices. */
 export type GpuMode = "quick" | "standard" | "full";
+export type GpuPlanOptions = { deviceMemory?: number | null };
+// T907: iPhone Safari exposes maxBufferSize = 683 MiB and hides navigator.deviceMemory;
+// full-model GPU allocation steps (~1.24 GB for Llama 3.2 1B) trigger WebKit Jetsam OOM tab reloads.
+export const MOBILE_GUARD_MAX_BUFFER_BYTES = 1024 * 2 ** 20;
 const QUICK_PROMPT_COUNTS = [16, 64];
 const MOBILE_PROMPT_COUNTS = [16];
 
-export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback">, models: GpuModel[], modeOrFull: boolean | GpuMode = false): GpuPlanned[] {
+/** T907: Returns a human-readable skip reason when full-model GPU allocations (~1.24 GB for Llama 3.2 1B)
+ * risk mobile Jetsam OOM reloads (low maxBufferSize < 1024 MiB, Safari/unknown deviceMemory without a
+ * desktop-class buffer limit, or deviceMemory < 4 GB). Returns undefined when unrestricted. */
+export function gpuMobileGuardReason(info: Pick<GpuInfo, "maxBufferSize">, options?: GpuPlanOptions): string | undefined {
+  const maxBuffer = info.maxBufferSize;
+  const lowBuffer = maxBuffer !== undefined && maxBuffer < MOBILE_GUARD_MAX_BUFFER_BYTES;
+  const unknownMemory = options?.deviceMemory === null;
+  const lowMemory = typeof options?.deviceMemory === "number" && options.deviceMemory < 4;
+  if (lowBuffer && unknownMemory) {
+    return `skipped full-model GPU allocations (~1.24 GB) to avoid mobile OOM (max buffer ${fixed(maxBuffer / 2 ** 20, 0)} MiB, device memory not disclosed)`;
+  }
+  if (lowBuffer) {
+    return `skipped full-model GPU allocations (~1.24 GB) to avoid OOM (max buffer ${fixed(maxBuffer / 2 ** 20, 0)} MiB < 1024 MiB)`;
+  }
+  if (unknownMemory && maxBuffer === undefined) {
+    return "skipped full-model GPU allocations (~1.24 GB) to avoid mobile OOM (device memory and max buffer size not disclosed)";
+  }
+  if (lowMemory) {
+    return `skipped full-model GPU allocations (~1.24 GB) to avoid OOM (device memory ${options.deviceMemory} GB < 4 GB)`;
+  }
+  return undefined;
+}
+
+function isFullModelGpuStep({ message }: GpuPlanned): boolean {
+  if (message.step === "generate") return true;
+  return message.step === "token" && message.model !== "llm-jp-3 150M";
+}
+
+function fullGpuSteps(packed: boolean | undefined, models: GpuModel[], check: GpuPlanned, nan: GpuPlanned): GpuPlanned[] {
+  return [check, nan,
+    // the GPU section of T94's stage 0, step by step as /gpu-test/ ran it
+    ...BANDWIDTHS.map(([model, matrix]): GpuPlanned => ({ name: bandwidthName(model, matrix), message: { step: "bandwidth", shape: matrixOf(model, matrix) } })),
+    ...models.flatMap((model): GpuPlanned[] => [{ name: `a token of ${model}`, message: { step: "token", model, kind: "widen" } },
+      ...(packed ? [{ name: `a token of ${model}, packed int8`, message: { step: "token", model, kind: "packed" } } satisfies GpuPlanned] : [])]),
+    // T135's candidate on Llama 3.2 1B: the token chosen on the GPU
+    ...GPU_WAYS.map(([label, how]): GpuPlanned => ({ name: `a token of Llama 3.2 1B, ${label}`, message: { step: "token", model: "Llama 3.2 1B", kind: "widen", ...how } })),
+    // T150: a layer of a token as separate steps and fused into fewer dispatches
+    { name: "a layer of a token", message: { step: "layer" } },
+    // T202: where a layer's time goes, step by step
+    { name: "the steps of a layer", message: { step: "layer steps" } },
+    // T151: tokens generated on the GPU, each read back as it comes against several a submission read back once
+    { name: "tokens generated on the GPU", message: { step: "generate" } },
+    { name: "what a token costs besides the weights", message: { step: "overhead" } },
+    // T168: the ceilings just before the prompt, so that both are measured as warm as each other
+    { name: "the device's ceilings", message: { step: "ceilings" } },
+    { name: "a prompt all at once", message: { step: "prompt", counts: PROMPT_COUNTS } },
+    // T270: ternary weights beside int8's (after the ceilings, which its table holds its reads against)
+    { name: "ternary weights", message: { step: "ternary" } }];
+}
+
+export function gpuPlan({ packed, fallback, maxBufferSize }: Pick<GpuInfo, "packed" | "fallback" | "maxBufferSize">, models: GpuModel[], modeOrFull: boolean | GpuMode = false, options?: GpuPlanOptions): GpuPlanned[] {
   const mode: GpuMode = typeof modeOrFull === "string" ? modeOrFull : modeOrFull ? "full" : "standard";
   const check: GpuPlanned = { name: "the shaders against JavaScript", message: { step: "check" } };
   // T263: a NaN and infinities through this device's arithmetic, stores and conversions to float16 (a dispatch or two:
@@ -64,25 +119,21 @@ export function gpuPlan({ packed, fallback }: Pick<GpuInfo, "packed" | "fallback
       { name: "the device's ceilings", message: { step: "ceilings" } },
       { name: "a prompt all at once", message: { step: "prompt", counts: QUICK_PROMPT_COUNTS } }];
   }
-  return [check, nan,
-    // the GPU section of T94's stage 0, step by step as /gpu-test/ ran it
-    ...BANDWIDTHS.map(([model, matrix]): GpuPlanned => ({ name: bandwidthName(model, matrix), message: { step: "bandwidth", shape: matrixOf(model, matrix) } })),
-    ...models.flatMap((model): GpuPlanned[] => [{ name: `a token of ${model}`, message: { step: "token", model, kind: "widen" } },
-      ...(packed ? [{ name: `a token of ${model}, packed int8`, message: { step: "token", model, kind: "packed" } } satisfies GpuPlanned] : [])]),
-    // T135's candidate on Llama 3.2 1B: the token chosen on the GPU
-    ...GPU_WAYS.map(([label, how]): GpuPlanned => ({ name: `a token of Llama 3.2 1B, ${label}`, message: { step: "token", model: "Llama 3.2 1B", kind: "widen", ...how } })),
-    // T150: a layer of a token as separate steps and fused into fewer dispatches
-    { name: "a layer of a token", message: { step: "layer" } },
-    // T202: where a layer's time goes, step by step
-    { name: "the steps of a layer", message: { step: "layer steps" } },
-    // T151: tokens generated on the GPU, each read back as it comes against several a submission read back once
-    { name: "tokens generated on the GPU", message: { step: "generate" } },
-    { name: "what a token costs besides the weights", message: { step: "overhead" } },
-    // T168: the ceilings just before the prompt, so that both are measured as warm as each other
-    { name: "the device's ceilings", message: { step: "ceilings" } },
-    { name: "a prompt all at once", message: { step: "prompt", counts: PROMPT_COUNTS } },
-    // T270: ternary weights beside int8's (after the ceilings, which its table holds its reads against)
-    { name: "ternary weights", message: { step: "ternary" } }];
+  const allSteps = fullGpuSteps(packed, models, check, nan);
+  if (gpuMobileGuardReason({ maxBufferSize }, options)) return allSteps.filter((s) => !isFullModelGpuStep(s));
+  return allSteps;
+}
+
+/** T907: Returns the steps excluded by the mobile memory guard in full mode and the skip reason, or undefined if none. */
+export function gpuSkippedSteps({ packed, fallback, maxBufferSize }: Pick<GpuInfo, "packed" | "fallback" | "maxBufferSize">, models: GpuModel[], modeOrFull: boolean | GpuMode = false, options?: GpuPlanOptions): GpuSkipped | undefined {
+  const mode: GpuMode = typeof modeOrFull === "string" ? modeOrFull : modeOrFull ? "full" : "standard";
+  if (fallback || mode !== "full") return undefined;
+  const reason = gpuMobileGuardReason({ maxBufferSize }, options);
+  if (!reason) return undefined;
+  const check: GpuPlanned = { name: "the shaders against JavaScript", message: { step: "check" } };
+  const nan: GpuPlanned = { name: "NaN and infinities", message: { step: "nan" } };
+  const steps = fullGpuSteps(packed, models, check, nan).filter(isFullModelGpuStep).map((s) => s.name);
+  return steps.length ? { reason, steps } : undefined;
 }
 
 /** found with a step kept under its key: bandwidth and token at the end of their lists, the others in their place */
@@ -126,6 +177,9 @@ export function gpuMarkdown(found: GpuFound, bridge: Bridge, lost: string | unde
   lines.push(...said.flatMap((line) => [line, ""]));
   // every verdict of the check in one line (checkVerdict()); those not ok are the section's own warnings
   const verdicts = Object.entries(check?.result ?? {});
+  if (found.skipped?.steps.length) {
+    lines.push(`**Skipped (mobile memory guard)**: ${found.skipped.reason} (${found.skipped.steps.join(", ")})`, "");
+  }
   if (check?.result) lines.push(`**Shaders against JavaScript**: ${verdicts.map(checkVerdict).join(", ")}`, "");
   said.push(...verdicts.filter(([, v]) => v.error || !v.ok).map(checkVerdict));
   const push = (block: string[]) => { if (block.length) lines.push("", ...block); };

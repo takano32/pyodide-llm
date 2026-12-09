@@ -113,6 +113,12 @@ assert.deepEqual(gpuLost.said, ["**The device was lost** (the device went away: 
 // written again after the CPU section: the same Markdown and said as the section's own, with that CPU
 assert.deepEqual(gpuMarkdown(gpuFound, noBridge, undefined, cpuRight), { markdown: gpuRight.markdown, said: gpuRight.said });
 assert.notEqual(gpuMarkdown(gpuFound, noBridge, undefined, undefined).markdown, gpuRight.markdown);
+// T907: skipped full-model steps on constrained mobile GPUs are recorded in Markdown without failing the section
+const gpuSkippedNote = { reason: "skipped full-model GPU allocations (~1.24 GB) to avoid mobile OOM (max buffer 683 MiB, device memory not disclosed)", steps: ["a token of Llama 3.2 1B", "tokens generated on the GPU"] };
+const gpuGuarded = gpuResult({ ...gpuFound, skipped: gpuSkippedNote }, noBridge, undefined, cpuRight);
+assert.equal(gpuGuarded.status, "ok");
+assert.deepEqual(gpuGuarded.said, []);
+assert.ok(gpuGuarded.markdown.includes(`**Skipped (mobile memory guard)**: ${gpuSkippedNote.reason} (a token of Llama 3.2 1B, tokens generated on the GPU)`));
 // no GPU here: why, in the words the page says
 assert.deepEqual(gpuNone({ name: "the adapter", result: { worker: false } }), { status: "none", markdown: "no WebGPU in a worker here" });
 assert.deepEqual(gpuNone({ name: "the adapter", result: { worker: true } }), { status: "none", markdown: "navigator.gpu gave no adapter" });

@@ -26,7 +26,7 @@
           <option value="256" selected>256 MB</option>
           <option value="1024">1 GB</option>
         </select></label>
-        <label><input id="gpu-full" type="checkbox" /> GPU: full breakdown (slower)</label>
+        <label title="Allocates full Llama 3.2 1B weights (~1.24 GB); on mobile / low maxBufferSize browsers those steps are automatically skipped — use Run quick on iPhone"><input id="gpu-full" type="checkbox" /> GPU: full breakdown (desktop; mobile auto-guards ~1.24 GB steps)</label>
         <label><input id="large" type="checkbox" /> GPU: also Llama 3.2 3B (3.2 GB)</label>
         <label><input id="full" type="checkbox" /> model: every step (slower)</label>
       </div>
@@ -62,7 +62,10 @@
           by step, tokens generated on the GPU (the
           sampling too) each read back as it comes or several at once, what a token costs besides its
           weights, the device's ceilings (loops of multiply-adds, int8 dots or reads alone), and a prompt's tokens all
-          at once, with the share of its ceiling each shader reaches. The weights are random bytes.</p>
+          at once, with the share of its ceiling each shader reaches. The weights are random bytes. On mobile browsers
+          with low <code>maxBufferSize</code> or undisclosed device memory (such as iPhone Safari, 683 MiB), use
+          <strong>Run quick (mobile-safe)</strong>; full-model allocations (~1.24 GB) are automatically skipped in full
+          breakdown mode to prevent tab OOM reloads.</p>
       </section>
       <section data-section="nextgen">
         <h2>Next-gen kernels</h2>

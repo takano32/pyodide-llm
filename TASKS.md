@@ -7,21 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T907 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
-  - [ ] T907.1 [高][ベンチマーク] `gpuPlan()`・`src/benchmark/gpu.ts` の `maxBufferSize` / モバイルメモリ上限ガード実装 — 未着手
-    - [ ] T907.1.1 [高][ベンチマーク] `gpuPlan()` へ `maxBufferSize` 閾値と `deviceMemory` 不明（Safari）時のモバイル安全判定ロジックを追加 — 未着手
-    - [ ] T907.1.2 [高][ベンチマーク] `gpuPlan()` の `full` モードで `Llama 3.2 1B` フル確保ステップを自動除外するフィルタを実装 — 未着手
-    - [ ] T907.1.3 [中][ベンチマーク] `src/benchmark/gpu.ts` と `gpusection.ts` で除外ステップ一覧とスキップ理由を Markdown 出力へ記録 — 未着手
-  - [ ] T907.2 [中][UI][テスト] `benchmark/index.html` 保護表示とガード回帰テスト — 未着手
-    - [ ] T907.2.1 [中][UI] `benchmark/index.html` の `GPU: full breakdown` 周辺にモバイル OOM 警告文を追加 — 未着手
-    - [ ] T907.2.2 [中][UI] `benchmark/index.html` に `Run quick` 推奨ガイドと自動ガード動作説明を追記 — 未着手
-    - [ ] T907.2.3 [中][テスト] `tests/bench/gpuplan.ts` に低 `maxBufferSize`（683 MiB）・`deviceMemory` 不明条件での除外テストを追加 — 未着手
-    - [ ] T907.2.4 [中][テスト] `tests/bench/sections.ts` にスキップ理由 Markdown 出力の契約テストを追加 — 未着手
-  - [ ] T907.3 [中][記録] 2026-12-10 iPhone Safari 実測レポートのアーカイブと実機記録更新 — 未着手
-    - [ ] T907.3.1 [中][記録] `docs/notes/benchmarks/2026-12-10-iphone-safari.md` に環境メタデータと `Run quick`（`9edd852`）全計測表を保存 — 未着手
-    - [ ] T907.3.2 [低][記録] `2026-12-03-iphone-safari.md` との比較差分（`matmul_t2` 修正・`Next-gen kernels` 実測値）を追記 — 未着手
-    - [ ] T907.3.3 [低][記録] `T551`・`T566`・`T578`・`T579.2` の見送り確定根拠を実測値ベースで整理し記録 — 未着手
-    - [ ] T907.3.4 [低][記録] `docs/notes/owner-devices.md` の iPhone Safari 実機情報（`max buffer 683 MiB` 等）を最新化 — 未着手
 - [ ] T908 [高][WebGPU][性能] iPhone Safari 実測に基づく `Sparse Attention`（0.10×）・`ViT`（0.50×）の CPU/GPU 自動ルーティングとシェーダ最適化 — 未着手
   - [ ] T908.1 [高][WebGPU] 方針 9 準拠の `Sparse Attention`・`ViT` 実測ベース CPU/GPU 自動ルーティング — 未着手
     - [ ] T908.1.1 [高][WebGPU] `Sparse Attention` の小規模コンテキスト長・選択ブロック数閾値テーブルを定義 — 未着手
@@ -1195,26 +1180,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T907 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
-- 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
-
-#### T907.1 [高][ベンチマーク] `gpuPlan()`・`src/benchmark/gpu.ts` の `maxBufferSize` / モバイルメモリ上限ガード実装 — 状態: **未着手**
-##### T907.1.1 [高][ベンチマーク] `gpuPlan()` へ `maxBufferSize` 閾値と `deviceMemory` 不明（Safari）時のモバイル安全判定ロジックを追加 — 状態: **未着手**
-##### T907.1.2 [高][ベンチマーク] `gpuPlan()` の `full` モードで `Llama 3.2 1B` フル確保ステップを自動除外するフィルタを実装 — 状態: **未着手**
-##### T907.1.3 [中][ベンチマーク] `src/benchmark/gpu.ts` と `gpusection.ts` で除外ステップ一覧とスキップ理由を Markdown 出力へ記録 — 状態: **未着手**
-
-#### T907.2 [中][UI][テスト] `benchmark/index.html` 保護表示とガード回帰テスト — 状態: **未着手**
-##### T907.2.1 [中][UI] `benchmark/index.html` の `GPU: full breakdown` 周辺にモバイル OOM 警告文を追加 — 状態: **未着手**
-##### T907.2.2 [中][UI] `benchmark/index.html` に `Run quick` 推奨ガイドと自動ガード動作説明を追記 — 状態: **未着手**
-##### T907.2.3 [中][テスト] `tests/bench/gpuplan.ts` に低 `maxBufferSize`（683 MiB）・`deviceMemory` 不明条件での除外テストを追加 — 状態: **未着手**
-##### T907.2.4 [中][テスト] `tests/bench/sections.ts` にスキップ理由 Markdown 出力の契約テストを追加 — 状態: **未着手**
-
-#### T907.3 [中][記録] 2026-12-10 iPhone Safari 実測レポートのアーカイブと実機記録更新 — 状態: **未着手**
-##### T907.3.1 [中][記録] `docs/notes/benchmarks/2026-12-10-iphone-safari.md` に環境メタデータと `Run quick`（`9edd852`）全計測表を保存 — 状態: **未着手**
-##### T907.3.2 [低][記録] `2026-12-03-iphone-safari.md` との比較差分（`matmul_t2` 修正・`Next-gen kernels` 実測値）を追記 — 状態: **未着手**
-##### T907.3.3 [低][記録] `T551`・`T566`・`T578`・`T579.2` の見送り確定根拠を実測値ベースで整理し記録 — 状態: **未着手**
-##### T907.3.4 [低][記録] `docs/notes/owner-devices.md` の iPhone Safari 実機情報（`max buffer 683 MiB` 等）を最新化 — 状態: **未着手**
 
 ### T908 [高][WebGPU][性能] iPhone Safari 実測に基づく `Sparse Attention`（0.10×）・`ViT`（0.50×）の CPU/GPU 自動ルーティングとシェーダ最適化 — 状態: **未着手**
 - 背景: `T876` 実機計測で `MXFP4`（1.71×）・`Ergo Sparse MoE`（1.30×）は GPU 優位だが、`Sparse Attention`（0.10×）と `ViT patch + attn`（0.50×）は Apple GPU で CPU より低速だった。
