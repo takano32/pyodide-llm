@@ -261,7 +261,7 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
         (v.at ? `, worst ${v.worstRelative.toExponential(1)} at a head of ${v.at.headSize}, ${v.at.positions} positions` : ""));
     }
     // T157: after the CPU section, the GPU section's token table holds the GPU against it (and not the old estimate)
-    if (results.cpu?.status === "ok" && results.gpu?.data && !results.gpu.markdown.includes("The CPU (an estimate): each model's weights at the CPU section's fastest")) {
+    if (results.cpu?.status === "ok" && results.gpu?.data?.found?.token?.length && !results.gpu.markdown.includes("The CPU (an estimate): each model's weights at the CPU section's fastest")) {
       console.log("the GPU section's token table does not hold the GPU against the CPU section");
       failed = true;
     }
