@@ -22,14 +22,16 @@
     - [ ] T908.1.3 [中][テスト] `worker-vision-webgpu-check.ts`・`extensions-dispatch-check.ts` に閾値ルーティング検証を追加 — 未着手
   - [ ] T908.2 [中][WebGPU] `ViT`・`Sparse Attention` のマルチステップ dispatch 統合とバッファ再利用 — 未着手
     - [ ] T908.2.1 [中][WebGPU] `src/runtime/gpu/vit.ts` のパッチ埋め込み・LayerNorm・双方向 Attention の単一 submit 化とバッファ再利用 — 未着手
-    - [ ] T908.2.2 [中][WebGPU] `Sparse Attention` ブロックインデクサ＋選択 Flash Attention の 1 エンコーダ統合と `benchmark/nextgen.ts` 再計測 — 未着手
+    - [ ] T908.2.2 [中][WebGPU] `Sparse Attention` ブロックインデクサ＋選択 Flash Attention の 1 エンコーダ統合を実装 — 未着手
+    - [ ] T908.2.3 [中][ベンチマーク] `benchmark/nextgen.ts` で統合前後の速度比を再計測し改善を確認 — 未着手
 - [ ] T909 [高][メモリ][推論] KV キャッシュ Q8_0 量子化による長文メモリ半減（iPhone Safari・低 RAM 端末向け） — 未着手
   - [ ] T909.1 [高][Python] Python 正本での Q8_0 KV キャッシュ設計と品質検証 — 未着手
     - [ ] T909.1.1 [高][Python] `src/python/engine/` にブロック単位 Q8_0 KV キャッシュ量子化・逆量子化のリファレンス実装を追加 — 未着手
     - [ ] T909.1.2 [高][評価] 主要モデル（Llama 3.2・Qwen3・Gemma 3）で FP16 KV 対 Q8_0 KV の perplexity 差分とメモリ削減量を実測 — 未着手
   - [ ] T909.2 [中][カーネル][WebGPU] WASM SIMD・WebGPU Attention の Q8_0 KV 対応と自動切替 — 未着手
-    - [ ] T909.2.1 [中][CPU] `kernels/` の `flash_attn` へ Q8_0 KV 読み書き経路を追加し `pytest` で数値一致を検証 — 未着手
-    - [ ] T909.2.2 [中][WebGPU] WebGPU Attention シェーダの Q8_0 KV 対応と低メモリ端末／長文コンテキストでの自動有効化 — 未着手
+    - [ ] T909.2.1 [中][CPU] `kernels/` の `flash_attn` へ Q8_0 KV 読み書き経路を実装 — 未着手
+    - [ ] T909.2.2 [中][テスト] `pytest`・カーネル試験で CPU Q8_0 KV の FP16 対比数値一致を検証 — 未着手
+    - [ ] T909.2.3 [中][WebGPU] WebGPU Attention シェーダの Q8_0 KV 対応と低メモリ端末／長文コンテキストでの自動有効化 — 未着手
 - [ ] T910 [高][性能][Python] マルチターン Prefix KV キャッシュ再利用とシステムプロンプト KV の OPFS 永続化 — 未着手
   - [ ] T910.1 [高][Python] 共通プレフィックス一致判定と KV 位置巻き戻し再利用 — 未着手
     - [ ] T910.1.1 [高][Python] `src/python/engine/model.py`・`generation.py` に前回トークン列との最長共通プレフィックス検出と KV 位置巻き戻しを実装 — 未着手
@@ -40,7 +42,8 @@
 - [ ] T911 [中][WebGPU][推論] WebGPU 全位置ロジット一括出力（`forward_many_logits`）の実装と Speculative Decoding（`T880`）再評価基盤 — 未着手
   - [ ] T911.1 [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装と Dawn CI 検証 — 未着手
     - [ ] T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state に対する一括 classifier 投影・ロジット読み戻し経路を実装 — 未着手
-    - [ ] T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を追加し CPU フォールバックと数値一致を確認 — 未着手
+    - [ ] T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を実装 — 未着手
+    - [ ] T911.1.3 [中][テスト] WebGPU 一括ロジット出力と CPU フォールバックの全位置数値一致テストを追加 — 未着手
     - [ ] T911.1.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 未着手
   - [ ] T911.2 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 未着手
     - [ ] T911.2.1 [低][推論] `k=4` ドラフト一括検証プロトタイプで受理率 α 別（0.5 / 0.7 / 0.85）の実効 tok/s を実測 — 未着手
@@ -51,11 +54,17 @@
     - [ ] T912.1.2 [中][UI] `wake.js`（345 kB）の肥大要因を分析し初期表示不要モジュールを遅延インポートへ分離 — 未着手
   - [ ] T912.2 [中][Worker] `gpu.js`・`shaders.js` の標準量子化チャンクと新世代拡張チャンクの動的分割 — 未着手
     - [ ] T912.2.1 [中][Worker] `shaders.js`（279 kB）から MXFP4・ViT・MoE・3 値専用シェーダを動的チャンクへ分離 — 未着手
-    - [ ] T912.2.2 [中][Worker] `gpu.js`（392 kB）の拡張カーネル群をモデル特性に応じた遅延ロードへ変更し `dist-check.ts` ルール 12 を維持 — 未着手
+    - [ ] T912.2.2 [中][Worker] `gpu.js`（392 kB）の拡張カーネル群をモデル特性に応じた遅延ロードへ変更 — 未着手
+  - [ ] T912.3 [中][テスト] バンドルサイズ予算・`dist-check.ts` ルール 12・初回起動回帰検証 — 未着手
+    - [ ] T912.3.1 [中][テスト] `dist-check.ts` ルール 12 の通過と分割前後（`gpu.js`・`wake.js`・`shaders.js`・`katex.js`）のサイズ削減量を計測 — 未着手
+    - [ ] T912.3.2 [中][テスト] 動的チャンク読込（数式表示・拡張モデル切替）とモバイル初回ロード時間の Playwright E2E を追加 — 未着手
 - [ ] T913 [中][CI][WGSL] `naga-cli` の `enable subgroups;` 対応追従と `validate_wgsl.ts` スキップ分岐の撤廃 — 未着手
-  - [ ] T913.1 [中][CI] 上流 `wgpu` / `naga-cli` の `subgroups` 対応版への更新 — 未着手
+  - [ ] T913.1 [中][CI] 上流 `wgpu` / `naga-cli` の `subgroups` 対応版更新 — 未着手
     - [ ] T913.1.1 [中][CI] `.github/workflows/tests.yml` の `naga-cli` バージョンを `subgroups` 対応リリースへ更新 — 未着手
-    - [ ] T913.1.2 [中][WGSL] `validate_wgsl` の `subgroups` スキップ分岐を撤去し全 351 生成シェーダ＋18 `.wgsl` を `naga` 完全検証化 — 未着手
+    - [ ] T913.1.2 [中][テスト] `naga-cli` 単体で `enable subgroups;` を含む代表 WGSL シェーダの検証通過を確認 — 未着手
+  - [ ] T913.2 [中][WGSL] `validate_wgsl` スキップ分岐撤廃と全シェーダ検証化 — 未着手
+    - [ ] T913.2.1 [中][WGSL] `validate_wgsl` から `subgroups` スキップ分岐を撤去し全 351 生成シェーダ＋18 `.wgsl` を検証対象化 — 未着手
+    - [ ] T913.2.2 [中][CI] CI（`tests.yml`）で全 WGSL 検証エラー 0 件の通過と今後の `subgroups` 構文回帰ブロックを確認 — 未着手
 - [ ] T914 [中][UX][オフライン] 完全オフライン動作（PWA・Service Worker アプリシェル／Pyodide ランタイムキャッシュ） — 未着手
   - [ ] T914.1 [中][オフライン] Web App Manifest と `public/coi.js` によるアプリシェル・WASM・Pyodide キャッシュ — 未着手
     - [ ] T914.1.1 [中][オフライン] `manifest.webmanifest` 追加と `public/coi.js` でのアプリシェル（HTML・JS・CSS・WASM）事前キャッシュ実装 — 未着手
@@ -74,7 +83,8 @@
 - [ ] T916 [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化 — 未着手
   - [ ] T916.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 未着手
     - [ ] T916.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械と許可トークンマスク生成を `src/python/engine/grammar.py` に実装 — 未着手
-    - [ ] T916.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線し 1 トークンあたりのオーバーヘッドを計測 — 未着手
+    - [ ] T916.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線 — 未着手
+    - [ ] T916.1.3 [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測・検証 — 未着手
   - [ ] T916.2 [中][UI] `/decide/` への構造化出力強制モード統合と検証 — 未着手
     - [ ] T916.2.1 [中][Python] `src/python/engine/decide.py`・`decide.tsx` へ JSON Schema 強制オプションを結線 — 未着手
     - [ ] T916.2.2 [中][テスト] `pytest` で複雑 JSON Schema に対する 100% パース成功を自動検証 — 未着手
@@ -107,9 +117,12 @@
     - [ ] T920.2.1 [低][UI] `ModelPicker.tsx` で端末メモリ／`maxBufferSize` 超過モデルに事前注意バッジと軽量代替案内を表示 — 未着手
     - [ ] T920.2.2 [低][テスト] `tests/contracts/picker-ui-check.ts` へ互換バッジ表示の契約検証を追加 — 未着手
 - [ ] T921 [低][CI][ベンチマーク] `Run quick`（`?run=quick`・`T900`）の `bench-check.ts` ブラウザ E2E 編入 — 未着手
-  - [ ] T921.1 [低][CI] `tests/bench/bench-check.ts` への `?run=quick` 実行モード追加 — 未着手
-    - [ ] T921.1.1 [低][CI] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走と 5 段階 GPU 計画を検証 — 未着手
-    - [ ] T921.1.2 [低][CI] `?run=quick` 終了後の Markdown・JSON エクスポート整合検証と `.github/workflows/benchmark.yml` 編入 — 未着手
+  - [ ] T921.1 [低][テスト] `tests/bench/bench-check.ts` への `?run=quick` 実行検証追加 — 未着手
+    - [ ] T921.1.1 [低][テスト] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走を検証 — 未着手
+    - [ ] T921.1.2 [低][テスト] 5 段階 GPU 計画および終了後の Markdown・JSON エクスポート構造の整合を検証 — 未着手
+  - [ ] T921.2 [低][CI] CI ワークフロー編入とモバイル軽量モード回帰監視 — 未着手
+    - [ ] T921.2.1 [低][CI] `.github/workflows/bench.yml` へ `?run=quick` E2E 検証ジョブを編入 — 未着手
+    - [ ] T921.2.2 [低][CI] `?run=quick` 完走時間・メモリ上限の回帰チェックを CI で常時監視 — 未着手
 - [ ] T922 [低][マルチモーダル][UX] マルチモーダル添付 UX 拡充（貼付・複数画像・パッチ予算表示・モバイル軽量リサイズ） — 未着手
   - [ ] T922.1 [低][UI] 画像添付導線とパッチトークン予算表示の強化 — 未着手
     - [ ] T922.1.1 [低][UI] `src/page/image.ts` へクリップボード貼付（Ctrl+V）・ドラッグ＆ドロップ・複数画像プレビューを追加 — 未着手
@@ -363,7 +376,8 @@
 - [ ] T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 未着手
   - [ ] T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 未着手
     - [ ] T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 未着手
-    - [ ] T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に追加し小規模ダミーモデルで数値検証 — 未着手
+    - [ ] T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に実装 — 未着手
+    - [ ] T957.1.3 [低][テスト] 小規模ダミー MLA モデルでの参照数値一致 `pytest` を追加 — 未着手
   - [ ] T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合とメモリ削減効果計測 — 未着手
     - [ ] T957.2.1 [低][WASM][WebGPU] 既存の GEMV / FlashAttention カーネルへ MLA 投影・圧縮 KV 読み出しを接続 — 未着手
     - [ ] T957.2.2 [低][テスト] GQA 対比の KV メモリ削減率と参照数値一致を自動検証 — 未着手
@@ -391,7 +405,8 @@
 - [ ] T961 [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応 — 未着手
   - [ ] T961.1 [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装 — 未着手
     - [ ] T961.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加 — 未着手
-    - [ ] T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装し参照一致を確認 — 未着手
+    - [ ] T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装 — 未着手
+    - [ ] T961.1.3 [低][テスト] 小規模ダミー RWKV-7 モデルの参照数値一致 `pytest` を追加 — 未着手
   - [ ] T961.2 [低][WASM][テスト] 状態更新カーネル統合と長文メモリ一定性検証 — 未着手
     - [ ] T961.2.1 [低][WASM] `kernels/kernel/stateful.ts` の状態更新カーネルへ RWKV-7 ステップを統合 — 未着手
     - [ ] T961.2.2 [低][テスト] 4,096 トークン超の連続生成で追加メモリ増加が 0 であることを自動検証 — 未着手
@@ -527,7 +542,8 @@
 - [ ] T976 [終盤][Python][テスト] ランタイム・GPU・Worker・Fakes テスト群（`tests/runtime/`・`tests/gpu/`・`tests/worker/`・`tests/fakes/`・`tests/unchanged/` 等 116 本約 22,746 行）の `pytest` 移行 — 未着手
   - [ ] T976.1 [終盤][Python] `tests/fakes/`（1,094 行）・`tests/runtime/`（7,257 行）・`tests/worker/`（4,005 行）・`tests/worker-sink/`（925 行）の `pytest` 化 — 未着手
     - [ ] T976.1.1 [終盤][Python] `tests/fakes/`（`gpu-answers`・`gpu-model`・`gpu-plans`・`webgpu`）のフェイク定義を Python フィクスチャへ移行 — 未着手
-    - [ ] T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行し重複 TS テストを削除 — 未着手
+    - [ ] T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行 — 未着手
+    - [ ] T976.1.3 [終盤][整理] 移行完了した重複 TS テストを削除し `pytest` 全通過を確認 — 未着手
   - [ ] T976.2 [終盤][Python] `tests/gpu/`（5,094 行）・`tests/gpu-part/`・`tests/gpu-worker-parts/`・`tests/gpu-default/`・`tests/unchanged/`・`tests/page-parts/`（計 4,371 行）の整理と `pytest` 化 — 未着手
     - [ ] T976.2.1 [終盤][Python] 適合判定・選択・トークン計画・回帰不変（`unchanged/`）テストを Python へ移行 — 未着手
     - [ ] T976.2.2 [終盤][テスト] WebGPU コマンドエンコード直結の最小 TS テストのみ残し、テスト実行時間と重複を削減 — 未着手
@@ -586,7 +602,8 @@
     - [ ] T984.1.2 [終盤][テスト] 自動生成前後でコンパイル済み `.wasm` のバイナリ一致・全カーネルテスト通過を確認 — 未着手
   - [ ] T984.2 [終盤][Python] `kernels/wasm64.ts` 後段パッチの `kernels/build.py` 集約可否検証 — 未着手
     - [ ] T984.2.1 [終盤][評価] `afterCompile` の 64-bit メモリ宣言書換を `kernels/build.py` 内の純 Python WASM セクション書換へ寄せられるか検証 — 未着手
-    - [ ] T984.2.2 [終盤][Python] 可能な範囲を `kernels/build.py` へ統合し、`wasm64` 回帰テスト（`T947`）で完全一致を確認 — 未着手
+    - [ ] T984.2.2 [終盤][Python] 可能な 64-bit メモリ宣言書換を `kernels/build.py` へ統合 — 未着手
+    - [ ] T984.2.3 [終盤][テスト] `wasm64` 回帰テスト（`T947`）で変換前後バイナリと実行結果の一致を確認 — 未着手
 - [ ] T985 [終盤][Python][UI] `src/page/` 末尾非 DOM 設定・モデル解決・入力整形ヘルパ（8 本計 600 行）の Python 正本化 — 未着手
   - [ ] T985.1 [終盤][Python] 設定既定値・モデル解決・プロンプト整形ルールの Python 集約 — 未着手
     - [ ] T985.1.1 [終盤][Python] `settings.ts`・`model.ts`・`target.ts`・`choosing.ts`・`folder.ts` の解決・検証ルールを `src/python/ui/config.py` へ移行 — 未着手
@@ -700,7 +717,8 @@
 
 #### T908.2 [中][WebGPU] `ViT`・`Sparse Attention` のマルチステップ dispatch 統合とバッファ再利用 — 状態: **未着手**
 ##### T908.2.1 [中][WebGPU] `src/runtime/gpu/vit.ts` のパッチ埋め込み・LayerNorm・双方向 Attention の単一 submit 化とバッファ再利用 — 状態: **未着手**
-##### T908.2.2 [中][WebGPU] `Sparse Attention` ブロックインデクサ＋選択 Flash Attention の 1 エンコーダ統合と `benchmark/nextgen.ts` 再計測 — 状態: **未着手**
+##### T908.2.2 [中][WebGPU] `Sparse Attention` ブロックインデクサ＋選択 Flash Attention の 1 エンコーダ統合を実装 — 状態: **未着手**
+##### T908.2.3 [中][ベンチマーク] `benchmark/nextgen.ts` で統合前後の速度比を再計測し改善を確認 — 状態: **未着手**
 
 ### T909 [高][メモリ][推論] KV キャッシュ Q8_0 量子化による長文メモリ半減（iPhone Safari・低 RAM 端末向け） — 状態: **未着手**
 - 背景: 現行の KV キャッシュは FP16 固定。iPhone Safari（`max buffer 683 MiB`・タブ上限 2〜3 GB）で長文コンテキストを安全に伸ばすため Q8_0 KV 量子化を導入する。
@@ -710,8 +728,9 @@
 ##### T909.1.2 [高][評価] 主要モデル（Llama 3.2・Qwen3・Gemma 3）で FP16 KV 対 Q8_0 KV の perplexity 差分とメモリ削減量を実測 — 状態: **未着手**
 
 #### T909.2 [中][カーネル][WebGPU] WASM SIMD・WebGPU Attention の Q8_0 KV 対応と自動切替 — 状態: **未着手**
-##### T909.2.1 [中][CPU] `kernels/` の `flash_attn` へ Q8_0 KV 読み書き経路を追加し `pytest` で数値一致を検証 — 状態: **未着手**
-##### T909.2.2 [中][WebGPU] WebGPU Attention シェーダの Q8_0 KV 対応と低メモリ端末／長文コンテキストでの自動有効化 — 状態: **未着手**
+##### T909.2.1 [中][CPU] `kernels/` の `flash_attn` へ Q8_0 KV 読み書き経路を実装 — 状態: **未着手**
+##### T909.2.2 [中][テスト] `pytest`・カーネル試験で CPU Q8_0 KV の FP16 対比数値一致を検証 — 状態: **未着手**
+##### T909.2.3 [中][WebGPU] WebGPU Attention シェーダの Q8_0 KV 対応と低メモリ端末／長文コンテキストでの自動有効化 — 状態: **未着手**
 
 ### T910 [高][性能][Python] マルチターン Prefix KV キャッシュ再利用とシステムプロンプト KV の OPFS 永続化 — 状態: **未着手**
 - 背景: 複数ターンの会話や固定システムプロンプト・翻訳プロンプトで先頭共通トークンを毎回再 prefill しないことで、特に iPhone の初回応答時間（TTFT）を大幅に短縮する。
@@ -729,7 +748,8 @@
 
 #### T911.1 [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装と Dawn CI 検証 — 状態: **未着手**
 ##### T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state に対する一括 classifier 投影・ロジット読み戻し経路を実装 — 状態: **未着手**
-##### T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を追加し CPU フォールバックと数値一致を確認 — 状態: **未着手**
+##### T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を実装 — 状態: **未着手**
+##### T911.1.3 [中][テスト] WebGPU 一括ロジット出力と CPU フォールバックの全位置数値一致テストを追加 — 状態: **未着手**
 ##### T911.1.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 状態: **未着手**
 
 #### T911.2 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 状態: **未着手**
@@ -745,14 +765,22 @@
 
 #### T912.2 [中][Worker] `gpu.js`・`shaders.js` の標準量子化チャンクと新世代拡張チャンクの動的分割 — 状態: **未着手**
 ##### T912.2.1 [中][Worker] `shaders.js`（279 kB）から MXFP4・ViT・MoE・3 値専用シェーダを動的チャンクへ分離 — 状態: **未着手**
-##### T912.2.2 [中][Worker] `gpu.js`（392 kB）の拡張カーネル群をモデル特性に応じた遅延ロードへ変更し `dist-check.ts` ルール 12 を維持 — 状態: **未着手**
+##### T912.2.2 [中][Worker] `gpu.js`（392 kB）の拡張カーネル群をモデル特性に応じた遅延ロードへ変更 — 状態: **未着手**
+
+#### T912.3 [中][テスト] バンドルサイズ予算・`dist-check.ts` ルール 12・初回起動回帰検証 — 状態: **未着手**
+##### T912.3.1 [中][テスト] `dist-check.ts` ルール 12 の通過と分割前後（`gpu.js`・`wake.js`・`shaders.js`・`katex.js`）のサイズ削減量を計測 — 状態: **未着手**
+##### T912.3.2 [中][テスト] 動的チャンク読込（数式表示・拡張モデル切替）とモバイル初回ロード時間の Playwright E2E を追加 — 状態: **未着手**
 
 ### T913 [中][CI][WGSL] `naga-cli` の `enable subgroups;` 対応追従と `validate_wgsl.ts` スキップ分岐の撤廃 — 状態: **未着手**
 - 背景: `T898.1.2`（`71a10dba`）で `naga-cli 31.0.1` 未対応の `enable subgroups;` を一時スキップしている。
 
-#### T913.1 [中][CI] 上流 `wgpu` / `naga-cli` の `subgroups` 対応版への更新 — 状態: **未着手**
+#### T913.1 [中][CI] 上流 `wgpu` / `naga-cli` の `subgroups` 対応版更新 — 状態: **未着手**
 ##### T913.1.1 [中][CI] `.github/workflows/tests.yml` の `naga-cli` バージョンを `subgroups` 対応リリースへ更新 — 状態: **未着手**
-##### T913.1.2 [中][WGSL] `validate_wgsl` の `subgroups` スキップ分岐を撤去し全 351 生成シェーダ＋18 `.wgsl` を `naga` 完全検証化 — 状態: **未着手**
+##### T913.1.2 [中][テスト] `naga-cli` 単体で `enable subgroups;` を含む代表 WGSL シェーダの検証通過を確認 — 状態: **未着手**
+
+#### T913.2 [中][WGSL] `validate_wgsl` スキップ分岐撤廃と全シェーダ検証化 — 状態: **未着手**
+##### T913.2.1 [中][WGSL] `validate_wgsl` から `subgroups` スキップ分岐を撤去し全 351 生成シェーダ＋18 `.wgsl` を検証対象化 — 状態: **未着手**
+##### T913.2.2 [中][CI] CI（`tests.yml`）で全 WGSL 検証エラー 0 件の通過と今後の `subgroups` 構文回帰ブロックを確認 — 状態: **未着手**
 
 ### T914 [中][UX][オフライン] 完全オフライン動作（PWA・Service Worker アプリシェル／Pyodide ランタイムキャッシュ） — 状態: **未着手**
 - 背景: 変換済みモデルは OPFS に保存されるが、アプリ本体や Pyodide ランタイムはオンライン前提のまま。機内モードでもキャッシュ済みモデルをそのまま推論できるようにする。
@@ -782,7 +810,8 @@
 
 #### T916.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 状態: **未着手**
 ##### T916.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械と許可トークンマスク生成を `src/python/engine/grammar.py` に実装 — 状態: **未着手**
-##### T916.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線し 1 トークンあたりのオーバーヘッドを計測 — 状態: **未着手**
+##### T916.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線 — 状態: **未着手**
+##### T916.1.3 [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測・検証 — 状態: **未着手**
 
 #### T916.2 [中][UI] `/decide/` への構造化出力強制モード統合と検証 — 状態: **未着手**
 ##### T916.2.1 [中][Python] `src/python/engine/decide.py`・`decide.tsx` へ JSON Schema 強制オプションを結線 — 状態: **未着手**
@@ -835,9 +864,13 @@
 ### T921 [低][CI][ベンチマーク] `Run quick`（`?run=quick`・`T900`）の `bench-check.ts` ブラウザ E2E 編入 — 状態: **未着手**
 - 背景: `T900` で追加した軽量・モバイル安全モードの回帰を防止するため CI で自動検証する。
 
-#### T921.1 [低][CI] `tests/bench/bench-check.ts` への `?run=quick` 実行モード追加 — 状態: **未着手**
-##### T921.1.1 [低][CI] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走と 5 段階 GPU 計画を検証 — 状態: **未着手**
-##### T921.1.2 [低][CI] `?run=quick` 終了後の Markdown・JSON エクスポート整合検証と `.github/workflows/benchmark.yml` 編入 — 状態: **未着手**
+#### T921.1 [低][テスト] `tests/bench/bench-check.ts` への `?run=quick` 実行検証追加 — 状態: **未着手**
+##### T921.1.1 [低][テスト] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走を検証 — 状態: **未着手**
+##### T921.1.2 [低][テスト] 5 段階 GPU 計画および終了後の Markdown・JSON エクスポート構造の整合を検証 — 状態: **未着手**
+
+#### T921.2 [低][CI] CI ワークフロー編入とモバイル軽量モード回帰監視 — 状態: **未着手**
+##### T921.2.1 [低][CI] `.github/workflows/bench.yml` へ `?run=quick` E2E 検証ジョブを編入 — 状態: **未着手**
+##### T921.2.2 [低][CI] `?run=quick` 完走時間・メモリ上限の回帰チェックを CI で常時監視 — 状態: **未着手**
 
 ### T922 [低][マルチモーダル][UX] マルチモーダル添付 UX 拡充（貼付・複数画像・パッチ予算表示・モバイル軽量リサイズ） — 状態: **未着手**
 - 背景: `T887` で画像・動画フレーム入力は動作するが、クリップボード貼付・複数画像・パッチ消費トークン可視化・iPhone 高解像度写真の軽量リサイズを整備して実用性を高める。
@@ -1235,7 +1268,8 @@
 
 #### T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 状態: **未着手**
 ##### T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 状態: **未着手**
-##### T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に追加し小規模ダミーモデルで数値検証 — 状態: **未着手**
+##### T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に実装 — 状態: **未着手**
+##### T957.1.3 [低][テスト] 小規模ダミー MLA モデルでの参照数値一致 `pytest` を追加 — 状態: **未着手**
 
 #### T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合とメモリ削減効果計測 — 状態: **未着手**
 ##### T957.2.1 [低][WASM][WebGPU] 既存の GEMV / FlashAttention カーネルへ MLA 投影・圧縮 KV 読み出しを接続 — 状態: **未着手**
@@ -1279,7 +1313,8 @@
 
 #### T961.1 [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装 — 状態: **未着手**
 ##### T961.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加 — 状態: **未着手**
-##### T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装し参照一致を確認 — 状態: **未着手**
+##### T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装 — 状態: **未着手**
+##### T961.1.3 [低][テスト] 小規模ダミー RWKV-7 モデルの参照数値一致 `pytest` を追加 — 状態: **未着手**
 
 #### T961.2 [低][WASM][テスト] 状態更新カーネル統合と長文メモリ一定性検証 — 状態: **未着手**
 ##### T961.2.1 [低][WASM] `kernels/kernel/stateful.ts` の状態更新カーネルへ RWKV-7 ステップを統合 — 状態: **未着手**
@@ -1481,7 +1516,8 @@
 
 #### T976.1 [終盤][Python] `tests/fakes/`（1,094 行）・`tests/runtime/`（7,257 行）・`tests/worker/`（4,005 行）・`tests/worker-sink/`（925 行）の `pytest` 化 — 状態: **未着手**
 ##### T976.1.1 [終盤][Python] `tests/fakes/`（`gpu-answers`・`gpu-model`・`gpu-plans`・`webgpu`）のフェイク定義を Python フィクスチャへ移行 — 状態: **未着手**
-##### T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行し重複 TS テストを削除 — 状態: **未着手**
+##### T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行 — 状態: **未着手**
+##### T976.1.3 [終盤][整理] 移行完了した重複 TS テストを削除し `pytest` 全通過を確認 — 状態: **未着手**
 
 #### T976.2 [終盤][Python] `tests/gpu/`（5,094 行）・`tests/gpu-part/`・`tests/gpu-worker-parts/`・`tests/gpu-default/`・`tests/unchanged/`・`tests/page-parts/`（計 4,371 行）の整理と `pytest` 化 — 状態: **未着手**
 ##### T976.2.1 [終盤][Python] 適合判定・選択・トークン計画・回帰不変（`unchanged/`）テストを Python へ移行 — 状態: **未着手**
@@ -1573,7 +1609,8 @@
 
 #### T984.2 [終盤][Python] `kernels/wasm64.ts` 後段パッチの `kernels/build.py` 集約可否検証 — 状態: **未着手**
 ##### T984.2.1 [終盤][評価] `afterCompile` の 64-bit メモリ宣言書換を `kernels/build.py` 内の純 Python WASM セクション書換へ寄せられるか検証 — 状態: **未着手**
-##### T984.2.2 [終盤][Python] 可能な範囲を `kernels/build.py` へ統合し、`wasm64` 回帰テスト（`T947`）で完全一致を確認 — 状態: **未着手**
+##### T984.2.2 [終盤][Python] 可能な 64-bit メモリ宣言書換を `kernels/build.py` へ統合 — 状態: **未着手**
+##### T984.2.3 [終盤][テスト] `wasm64` 回帰テスト（`T947`）で変換前後バイナリと実行結果の一致を確認 — 状態: **未着手**
 
 ### T985 [終盤][Python][UI] `src/page/` 末尾非 DOM 設定・モデル解決・入力整形ヘルパ（8 本計 600 行）の Python 正本化 — 状態: **未着手**
 - 背景: `T971.2.1`・`T978` の外側に残る `settings.ts`（136 行）・`model.ts`（113 行）・`composer.ts`（91 行）・`folder.ts`（75 行）・`answer.ts`（60 行）・`target.ts`（55 行）・`choosing.ts`（43 行）・`shiki-langs.ts`（27 行）の非 DOM ルール（設定既定値・モデル解決・プロンプト整形・言語エイリアス表）を Python 正本へ集約する。
