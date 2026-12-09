@@ -40,6 +40,22 @@
     - [ ] T901.8.1 [低][テスト] `tests/checks/`（19 ファイル 2,846 行）のうちファイル・JSON・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 未着手
     - [ ] T901.8.2 [低][テスト] `tests/contracts/`（67 ファイル 10,757 行）のうち非ブラウザ・非 JS 固有のカタログ・スキーマ・台帳契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 未着手
     - [ ] T901.8.3 [低][CI] `package.json` の `contracts` スクリプトと `.github/workflows/tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 未着手
+  - [ ] T901.9 [高][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 未着手
+    - [ ] T901.9.1 [高][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts` 465 行・`conduct.ts` 200 行・`extensions.ts` 159 行・`alone.ts` 302 行・`weights.ts` 389 行）の判断ロジックを `src/python/` へ集約 — 未着手
+    - [ ] T901.9.2 [中][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `src/python/engine/mmproj.py`・`video.py` へ寄せ、Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 未着手
+    - [ ] T901.9.3 [中][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 未着手
+  - [ ] T901.10 [中][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 未着手
+    - [ ] T901.10.1 [中][Python] `scripts/gen_schema.py` を拡張し Python 正本定義から `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を自動生成 — 未着手
+    - [ ] T901.10.2 [中][Python] `src/runtime/schemas.ts` の Valibot 検証定義を Python スキーマ正本から自動生成し手書き二重管理を解消 — 未着手
+    - [ ] T901.10.3 [中][CI] `python3 scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 未着手
+  - [ ] T901.11 [低][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 未着手
+    - [ ] T901.11.1 [低][評価] `check.ts`（236 行）・`layercheck.ts`（370 行）・`generatecheck.ts`（425 行）・`gpu/reference.ts`（246 行）・`halves.ts`（87 行）の検算ロジックと `src/python/engine/` の重複を整理 — 未着手
+    - [ ] T901.11.2 [低][Python] 非ホットパスの CPU リファレンス検算を Python（Pyodide / pytest）正本へ集約し、TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 未着手
+    - [ ] T901.11.3 [低][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 未着手
+  - [ ] T901.12 [低][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 未着手
+    - [ ] T901.12.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts` 240 行・`translating.ts` 94 行・`lines.ts` 91 行・`parameters.ts` 80 行・`address.ts` 63 行・`fields.ts` 60 行・`thought.ts` 54 行・`recovery.ts` 47 行・`remaining.ts` 42 行）のうち Python 側へ寄せられる範囲を判定 — 未着手
+    - [ ] T901.12.2 [低][Python] `tests/browser/*.sh`・`tests/page/*.sh`・`tests/reference/*.sh`・`tests/scripts/*.sh`・`tests/suite/*.sh`（41 本 3,086 行）のテストランナー・ハーネスを Python（`pytest` / `tests/lib/`）へ段階統合 — 未着手
+    - [ ] T901.12.3 [低][CI] `.github/workflows/` と `Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -142,6 +158,26 @@
 ##### T901.8.1 [低][テスト] `tests/checks/`（19 ファイル 2,846 行）のうちファイル・JSON・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 状態: **未着手**
 ##### T901.8.2 [低][テスト] `tests/contracts/`（67 ファイル 10,757 行）のうち非ブラウザ・非 JS 固有のカタログ・スキーマ・台帳契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 状態: **未着手**
 ##### T901.8.3 [低][CI] `package.json` の `contracts` スクリプトと `.github/workflows/tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 状態: **未着手**
+
+#### T901.9 [高][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 状態: **未着手**
+##### T901.9.1 [高][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts` 465 行・`conduct.ts` 200 行・`extensions.ts` 159 行・`alone.ts` 302 行・`weights.ts` 389 行）の判断ロジックを `src/python/` へ集約 — 状態: **未着手**
+##### T901.9.2 [中][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `src/python/engine/mmproj.py`・`video.py` へ寄せ、Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 状態: **未着手**
+##### T901.9.3 [中][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 状態: **未着手**
+
+#### T901.10 [中][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 状態: **未着手**
+##### T901.10.1 [中][Python] `scripts/gen_schema.py` を拡張し Python 正本定義から `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を自動生成 — 状態: **未着手**
+##### T901.10.2 [中][Python] `src/runtime/schemas.ts` の Valibot 検証定義を Python スキーマ正本から自動生成し手書き二重管理を解消 — 状態: **未着手**
+##### T901.10.3 [中][CI] `python3 scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 状態: **未着手**
+
+#### T901.11 [低][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 状態: **未着手**
+##### T901.11.1 [低][評価] `check.ts`（236 行）・`layercheck.ts`（370 行）・`generatecheck.ts`（425 行）・`gpu/reference.ts`（246 行）・`halves.ts`（87 行）の検算ロジックと `src/python/engine/` の重複を整理 — 状態: **未着手**
+##### T901.11.2 [低][Python] 非ホットパスの CPU リファレンス検算を Python（Pyodide / pytest）正本へ集約し、TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 状態: **未着手**
+##### T901.11.3 [低][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 状態: **未着手**
+
+#### T901.12 [低][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 状態: **未着手**
+##### T901.12.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts` 240 行・`translating.ts` 94 行・`lines.ts` 91 行・`parameters.ts` 80 行・`address.ts` 63 行・`fields.ts` 60 行・`thought.ts` 54 行・`recovery.ts` 47 行・`remaining.ts` 42 行）のうち Python 側へ寄せられる範囲を判定 — 状態: **未着手**
+##### T901.12.2 [低][Python] `tests/browser/*.sh`・`tests/page/*.sh`・`tests/reference/*.sh`・`tests/scripts/*.sh`・`tests/suite/*.sh`（41 本 3,086 行）のテストランナー・ハーネスを Python（`pytest` / `tests/lib/`）へ段階統合 — 状態: **未着手**
+##### T901.12.3 [低][CI] `.github/workflows/` と `Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 状態: **未着手**
 
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
