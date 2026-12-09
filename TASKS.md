@@ -447,6 +447,55 @@
   - [ ] T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 未着手
     - [ ] T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行し、タイムスタンプ付きテキストと `.srt`/`.vtt` 書き出しを行う UI を追加 — 未着手
     - [ ] T958.2.2 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へそのまま引き渡せる連携導線を整備 — 未着手
+- [ ] T959 [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC） — 未着手
+  - [ ] T959.1 [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加 — 未着手
+    - [ ] T959.1.1 [中][Python] `logit_bias`（トークン ID 指定加減算）・`frequency_penalty`・マルチトークン停止文字列（`stop`）のストリーミング安全判定を実装 — 未着手
+    - [ ] T959.1.2 [低][Python] Mirostat v2（適応ターゲットエントロピー制御）と XTC（Exclude Top Choices）サンプラを追加 — 未着手
+  - [ ] T959.2 [低][UI][テスト] 詳細設定 UI・API パラメータ接続と決定論的テスト — 未着手
+    - [ ] T959.2.1 [低][UI] チャット設定欄および URL／API オプションへ停止文字列・`frequency_penalty`・Mirostat v2 指定を追加 — 未着手
+    - [ ] T959.2.2 [低][テスト] 固定ロジット入力での全サンプラ挙動・停止文字列バッファ境界の `pytest` 網羅テストを追加 — 未着手
+- [ ] T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 未着手
+  - [ ] T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 未着手
+    - [ ] T960.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/llama4.py` に iRoPE（NoPE 層フラグ）・Chunked Attention・Shared Expert 重み変換を追加 — 未着手
+    - [ ] T960.1.2 [低][Python] `engine/layers.py` へ NoPE 層・温度スケーリング Attention・Shared+Routed MoE 合算経路を実装 — 未着手
+  - [ ] T960.2 [低][テスト] 小規模合成 Llama 4 チェックポイントによる参照一致検証 — 未着手
+    - [ ] T960.2.1 [低][テスト] 変換→NumPy 推論→WASM/WebGPU 推論の数値一致 `pytest`・契約テストを追加 — 未着手
+    - [ ] T960.2.2 [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を更新 — 未着手
+- [ ] T961 [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応 — 未着手
+  - [ ] T961.1 [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装 — 未着手
+    - [ ] T961.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加 — 未着手
+    - [ ] T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装し参照一致を確認 — 未着手
+  - [ ] T961.2 [低][WASM][テスト] 状態更新カーネル統合と長文メモリ一定性検証 — 未着手
+    - [ ] T961.2.1 [低][WASM] `kernels/kernel/stateful.ts` の状態更新カーネルへ RWKV-7 ステップを統合 — 未着手
+    - [ ] T961.2.2 [低][テスト] 4,096 トークン超の連続生成で追加メモリ増加が 0 であることを自動検証 — 未着手
+- [ ] T962 [低][Python][量子化] Python 正本による重要度行列（`imatrix`）キャリブレーション量子化 — 未着手
+  - [ ] T962.1 [低][Python] キャリブレーション活性統計収集と `imatrix` 保存形式 — 未着手
+    - [ ] T962.1.1 [低][Python] 任意のキャリブレーションコーパスを流して各線形層入力の二乗平均（$E[x^2]$）を集計・保存する `scripts/calc_imatrix.py` を実装 — 未着手
+    - [ ] T962.1.2 [低][Python] `llama.cpp` 互換 `.imatrix` バイナリの読み込みサポートを追加 — 未着手
+  - [ ] T962.2 [低][Python][評価] `imatrix` 重み付き量子化の組み込みと品質改善計測 — 未着手
+    - [ ] T962.2.1 [低][Python] `scripts/quantize.py`・`src/python/convert/superblocks.py` に重要度重み付きスケール最適化オプションを追加 — 未着手
+    - [ ] T962.2.2 [低][評価] `T923` 品質回帰ベンチで `imatrix` 有無の Perplexity・日本語タスク改善幅を計測・記録 — 未着手
+- [ ] T963 [低][Python][検索] ローカル RAG 精度向上（Python BM25＋ベクトル Hybrid 検索 RRF と軽量 Cross-Encoder Reranker） — 未着手
+  - [ ] T963.1 [低][Python] Python BM25 インデックスと Reciprocal Rank Fusion（RRF） — 未着手
+    - [ ] T963.1.1 [低][Python] 文字 N-gram／空白トークン対応の軽量 BM25 検索器と RRF スコア統合を `src/python/engine/rag_hybrid.py` に実装 — 未着手
+    - [ ] T963.1.2 [低][テスト] 日本語・英語混在文書セットで単一ベクトル検索対比の MRR / Recall@5 を検証 — 未着手
+  - [ ] T963.2 [低][Python] 軽量 Cross-Encoder Reranker（`bge-reranker` / `jina-reranker` 系）対応 — 未着手
+    - [ ] T963.2.1 [低][Python] Encoder 分類ヘッドのスコア算出による上位 K 件再順位付けを Python 正本で実装 — 未着手
+    - [ ] T963.2.2 [低][UI] RAG 設定で「ベクトルのみ / Hybrid (BM25+Vector) / Reranker 有効」を切替可能にする — 未着手
+- [ ] T964 [低][Python][エコシステム] Model Context Protocol（MCP）連携（ローカル推論・翻訳の MCP サーバ公開と CLI 側 MCP ツール接続） — 未着手
+  - [ ] T964.1 [低][Python] `pyodide-llm` ローカル MCP サーバ（stdio）実装 — 未着手
+    - [ ] T964.1.1 [低][Python] `generate`・`translate`・`embed`・`decide` を MCP ツールとして公開する軽量 stdio JSON-RPC サーバ（`python -m pyodide_llm.mcp`）を実装 — 未着手
+    - [ ] T964.1.2 [低][テスト] MCP `initialize` / `tools/list` / `tools/call` 往復の `pytest` 契約テストを追加 — 未着手
+  - [ ] T964.2 [低][Python] CLI 側からの外部 MCP ツールサーバ接続 — 未着手
+    - [ ] T964.2.1 [低][Python] 外部 MCP サーバのツール一覧を `T944`（Tool Calling）スキーマへ自動変換して呼び出すクライアントを実装 — 未着手
+    - [ ] T964.2.2 [低][ドキュメント] MCP 連携設定例とセキュリティ境界（許可ツール明示）をドキュメント化 — 未着手
+- [ ] T965 [低][信頼性][サポート] プライバシー保護付き 1 クリック診断レポート（端末・WebGPU・OPFS・エラーログ JSON）書き出し — 未着手
+  - [ ] T965.1 [低][Python][ランタイム] 匿名化診断スキーマ定義とリングバッファ収集 — 未着手
+    - [ ] T965.1.1 [低][Python] 診断 JSON スキーマ（UA・COI・WASM 機能・WebGPU adapter/limits・OPFS 使用量・モデル ID・直近エラー 50 件、プロンプト本文除外保証）を Python 正本で定義 — 未着手
+    - [ ] T965.1.2 [低][ランタイム] Worker／UI の非致命エラーと初期化タイムラインを軽量リングバッファへ記録 — 未着手
+  - [ ] T965.2 [低][UI][テスト] 1 クリックコピー／JSON ダウンロード UI と個人情報混入防止テスト — 未着手
+    - [ ] T965.2.1 [低][UI] 設定パネルおよびエラーバナーに「診断レポートをコピー／保存」ボタンを追加 — 未着手
+    - [ ] T965.2.2 [低][テスト] 出力 JSON にユーザー発話・HF トークン・ローカルパスが絶対に含まれないことを検証する回帰テストを追加 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1130,6 +1179,83 @@
 #### T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 状態: **未着手**
 ##### T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行し、タイムスタンプ付きテキストと `.srt`/`.vtt` 書き出しを行う UI を追加 — 状態: **未着手**
 ##### T958.2.2 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へそのまま引き渡せる連携導線を整備 — 状態: **未着手**
+
+### T959 [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC） — 状態: **未着手**
+- 背景: 現行 `src/python/engine/sampler.py` は `temperature`・`top_k`・`min_p`・`repetition`・`presence`・`DRY` に対応しているが、`logit_bias`・`frequency_penalty`・複数停止文字列（`stop`）・Mirostat v2・XTC が未実装であり、`T930`（OpenAI 互換 API）や翻訳・創作用途での制御幅が不足している。
+
+#### T959.1 [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加 — 状態: **未着手**
+##### T959.1.1 [中][Python] `logit_bias`（トークン ID 指定加減算）・`frequency_penalty`・マルチトークン停止文字列（`stop`）のストリーミング安全判定を実装 — 状態: **未着手**
+##### T959.1.2 [低][Python] Mirostat v2（適応ターゲットエントロピー制御）と XTC（Exclude Top Choices）サンプラを追加 — 状態: **未着手**
+
+#### T959.2 [低][UI][テスト] 詳細設定 UI・API パラメータ接続と決定論的テスト — 状態: **未着手**
+##### T959.2.1 [低][UI] チャット設定欄および URL／API オプションへ停止文字列・`frequency_penalty`・Mirostat v2 指定を追加 — 状態: **未着手**
+##### T959.2.2 [低][テスト] 固定ロジット入力での全サンプラ挙動・停止文字列バッファ境界の `pytest` 網羅テストを追加 — 状態: **未着手**
+
+### T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 状態: **未着手**
+- 背景: `schema/families.json` 現行 25 家族に Llama 4（`llama4_text`: Interleaved RoPE / NoPE 層・Chunked Local Attention・Shared + Routed MoE）が未収録であり、将来の中・小型派生モデル受け入れ準備を整える。
+
+#### T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 状態: **未着手**
+##### T960.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/llama4.py` に iRoPE（NoPE 層フラグ）・Chunked Attention・Shared Expert 重み変換を追加 — 状態: **未着手**
+##### T960.1.2 [低][Python] `engine/layers.py` へ NoPE 層・温度スケーリング Attention・Shared+Routed MoE 合算経路を実装 — 状態: **未着手**
+
+#### T960.2 [低][テスト] 小規模合成 Llama 4 チェックポイントによる参照一致検証 — 状態: **未着手**
+##### T960.2.1 [低][テスト] 変換→NumPy 推論→WASM/WebGPU 推論の数値一致 `pytest`・契約テストを追加 — 状態: **未着手**
+##### T960.2.2 [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を更新 — 状態: **未着手**
+
+### T961 [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応 — 状態: **未着手**
+- 背景: RWKV-7（Goose）は KV キャッシュを持たず状態サイズがコンテキスト長に依存しない（$O(1)$ メモリ）ため、iPhone Safari や 4 GB Chromebook の長文処理と相性が良い。
+
+#### T961.1 [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装 — 状態: **未着手**
+##### T961.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加 — 状態: **未着手**
+##### T961.1.2 [低][Python] 時間混合（Generalized Delta Rule 状態更新）とチャネル混合を `src/python/engine/rwkv7.py` に実装し参照一致を確認 — 状態: **未着手**
+
+#### T961.2 [低][WASM][テスト] 状態更新カーネル統合と長文メモリ一定性検証 — 状態: **未着手**
+##### T961.2.1 [低][WASM] `kernels/kernel/stateful.ts` の状態更新カーネルへ RWKV-7 ステップを統合 — 状態: **未着手**
+##### T961.2.2 [低][テスト] 4,096 トークン超の連続生成で追加メモリ増加が 0 であることを自動検証 — 状態: **未着手**
+
+### T962 [低][Python][量子化] Python 正本による重要度行列（`imatrix`）キャリブレーション量子化 — 状態: **未着手**
+- 背景: 現行 `scripts/quantize.py` および `src/python/convert/` は一様な行単位最大値量子化のみを行っており、低ビット（Q4_K・int6・3 値・1-bit）での活性分布を考慮した重要度重み付き量子化（`imatrix`）が未実装である。
+
+#### T962.1 [低][Python] キャリブレーション活性統計収集と `imatrix` 保存形式 — 状態: **未着手**
+##### T962.1.1 [低][Python] 任意のキャリブレーションコーパスを流して各線形層入力の二乗平均（$E[x^2]$）を集計・保存する `scripts/calc_imatrix.py` を実装 — 状態: **未着手**
+##### T962.1.2 [低][Python] `llama.cpp` 互換 `.imatrix` バイナリの読み込みサポートを追加 — 状態: **未着手**
+
+#### T962.2 [低][Python][評価] `imatrix` 重み付き量子化の組み込みと品質改善計測 — 状態: **未着手**
+##### T962.2.1 [低][Python] `scripts/quantize.py`・`src/python/convert/superblocks.py` に重要度重み付きスケール最適化オプションを追加 — 状態: **未着手**
+##### T962.2.2 [低][評価] `T923` 品質回帰ベンチで `imatrix` 有無の Perplexity・日本語タスク改善幅を計測・記録 — 状態: **未着手**
+
+### T963 [低][Python][検索] ローカル RAG 精度向上（Python BM25＋ベクトル Hybrid 検索 RRF と軽量 Cross-Encoder Reranker） — 状態: **未着手**
+- 背景: `T928`（埋め込み＋コサイン類似度 RAG）だけでは固有名詞・型番・日本語複合語の完全一致検索や上位候補の精密再順位付けに限界がある。
+
+#### T963.1 [低][Python] Python BM25 インデックスと Reciprocal Rank Fusion（RRF） — 状態: **未着手**
+##### T963.1.1 [低][Python] 文字 N-gram／空白トークン対応の軽量 BM25 検索器と RRF スコア統合を `src/python/engine/rag_hybrid.py` に実装 — 状態: **未着手**
+##### T963.1.2 [低][テスト] 日本語・英語混在文書セットで単一ベクトル検索対比の MRR / Recall@5 を検証 — 状態: **未着手**
+
+#### T963.2 [低][Python] 軽量 Cross-Encoder Reranker（`bge-reranker` / `jina-reranker` 系）対応 — 状態: **未着手**
+##### T963.2.1 [低][Python] Encoder 分類ヘッドのスコア算出による上位 K 件再順位付けを Python 正本で実装 — 状態: **未着手**
+##### T963.2.2 [低][UI] RAG 設定で「ベクトルのみ / Hybrid (BM25+Vector) / Reranker 有効」を切替可能にする — 状態: **未着手**
+
+### T964 [低][Python][エコシステム] Model Context Protocol（MCP）連携（ローカル推論・翻訳の MCP サーバ公開と CLI 側 MCP ツール接続） — 状態: **未着手**
+- 背景: `T935`（`python -m pyodide_llm` CLI）や `T944`（汎用 Tool Calling）を外部エージェント環境と疎結合に連携できるよう、標準 JSON-RPC ベースの MCP（stdio）入出力を Python で整備する。
+
+#### T964.1 [低][Python] `pyodide-llm` ローカル MCP サーバ（stdio）実装 — 状態: **未着手**
+##### T964.1.1 [低][Python] `generate`・`translate`・`embed`・`decide` を MCP ツールとして公開する軽量 stdio JSON-RPC サーバ（`python -m pyodide_llm.mcp`）を実装 — 状態: **未着手**
+##### T964.1.2 [低][テスト] MCP `initialize` / `tools/list` / `tools/call` 往復の `pytest` 契約テストを追加 — 状態: **未着手**
+
+#### T964.2 [低][Python] CLI 側からの外部 MCP ツールサーバ接続 — 状態: **未着手**
+##### T964.2.1 [低][Python] 外部 MCP サーバのツール一覧を `T944`（Tool Calling）スキーマへ自動変換して呼び出すクライアントを実装 — 状態: **未着手**
+##### T964.2.2 [低][ドキュメント] MCP 連携設定例とセキュリティ境界（許可ツール明示）をドキュメント化 — 状態: **未着手**
+
+### T965 [低][信頼性][サポート] プライバシー保護付き 1 クリック診断レポート（端末・WebGPU・OPFS・エラーログ JSON）書き出し — 状態: **未着手**
+- 背景: 実機不具合報告（iPhone Safari・Android Chrome・Chromebook）時にユーザーが手作業でコンソールログやアダプタ上限を収集している。会話本文を一切含めない安全な診断 JSON を 1 クリックで出力できるようにする。
+
+#### T965.1 [低][Python][ランタイム] 匿名化診断スキーマ定義とリングバッファ収集 — 状態: **未着手**
+##### T965.1.1 [低][Python] 診断 JSON スキーマ（UA・COI・WASM 機能・WebGPU adapter/limits・OPFS 使用量・モデル ID・直近エラー 50 件、プロンプト本文除外保証）を Python 正本で定義 — 状態: **未着手**
+##### T965.1.2 [低][ランタイム] Worker／UI の非致命エラーと初期化タイムラインを軽量リングバッファへ記録 — 状態: **未着手**
+
+#### T965.2 [低][UI][テスト] 1 クリックコピー／JSON ダウンロード UI と個人情報混入防止テスト — 状態: **未着手**
+##### T965.2.1 [低][UI] 設定パネルおよびエラーバナーに「診断レポートをコピー／保存」ボタンを追加 — 状態: **未着手**
+##### T965.2.2 [低][テスト] 出力 JSON にユーザー発話・HF トークン・ローカルパスが絶対に含まれないことを検証する回帰テストを追加 — 状態: **未着手**
 
 ## 候補（採否未定）
 
