@@ -559,6 +559,41 @@
   - [ ] T980.2 [終盤][Python][CI] 開発・検証タスクランナーの Python 統一 — 未着手
     - [ ] T980.2.1 [終盤][Python] `codegen`・`lint`・`types`・`contracts`・`build` を一括実行・部分実行できる Python CLI（`scripts/dev.py`）を整備 — 未着手
     - [ ] T980.2.2 [終盤][テスト] `npm run build`・`dist-check`・全 CI ワークフローでの再現性を検証 — 未着手
+- [ ] T981 [終盤][Python][Worker] ダウンロードジョブ計画・Range 分割・Worker ロード状態機械・計測集計（`jobs.ts` 525 行・`worker/` 残余 8 本約 900 行）の Python 正本化 — 未着手
+  - [ ] T981.1 [終盤][Python] `src/runtime/jobs.ts`（525 行）・`worker/ranges.ts`（198 行）のダウンロード計画 Python 化 — 未着手
+    - [ ] T981.1.1 [終盤][Python] Range チャンク分割・並列度決定・リトライバックオフ・進捗集計ロジックを `src/python/engine/download_plan.py` へ移行 — 未着手
+    - [ ] T981.1.2 [終盤][整理] TS 側 `jobs.ts`・`ranges.ts` を `fetch` 実行とストリーム転送のみの薄いランナーへ縮小 — 未着手
+  - [ ] T981.2 [終盤][Python] Worker ロード状態機械・計測・鮮度判定（`load.ts`・`timing.ts`・`translate.ts`・`request.ts`・`loaded.ts`・`head.ts`・`outdated.ts`）の Python 化 — 未着手
+    - [ ] T981.2.1 [終盤][Python] モデルロード遷移・キャッシュ鮮度（`head.ts` / `outdated.ts`）・区間計測集計（`timing.ts`）を Python 正本へ集約 — 未着手
+    - [ ] T981.2.2 [終盤][テスト] `worker-check`・`worker-memory-check` を Python 状態機械正本構成へ整合化 — 未着手
+- [ ] T982 [終盤][Python][WebGPU] WebGPU パイプライン形態選定・バインド構成記述・起動グラフ組立（`gpu/{forms,tokenforms,start,block-cache,extensions}.ts` 計 1,117 行）の Python 計画正本化 — 未着手
+  - [ ] T982.1 [終盤][Python] `gpu/forms.ts`・`tokenforms.ts`・`extensions.ts` のパイプライン選定 Python 化 — 未着手
+    - [ ] T982.1.1 [終盤][Python] 層種別・量子化形式・拡張機能に応じた WebGPU パイプライン形態・ワークグループ寸法選定を Python 計画器へ移行 — 未着手
+    - [ ] T982.1.2 [終盤][整理] TS 側は Python が返したパイプライン記述表から `createComputePipelineAsync` を発行するのみへ縮退 — 未着手
+  - [ ] T982.2 [終盤][Python] `gpu/start.ts`・`block-cache.ts` の起動計画とキャッシュ鍵管理の Python 化 — 未着手
+    - [ ] T982.2.1 [終盤][Python] 初期化順序・ブロックキャッシュ鍵設計を Python 正本へ集約 — 未着手
+    - [ ] T982.2.2 [終盤][テスト] Dawn CI・`tests/gpu/` でパイプライン選定結果の一致を検証 — 未着手
+- [ ] T983 [終盤][Python][ランタイム] `src/runtime/forward/` 残余セットアップ・KV/ステージング計画・型定義（`forward/{alone,cache,gpusidehelpers,engine-types,staging,control}.ts` 計 877 行）の Python 正本化 — 未着手
+  - [ ] T983.1 [終盤][Python] KV/ステージング配置計算と制御ビット定義の Python 化 — 未着手
+    - [ ] T983.1.1 [終盤][Python] `cache.ts`・`staging.ts`・`control.ts` のバッファオフセット・制御フラグ定義を `src/python/engine/plan.py` へ統合 — 未着手
+    - [ ] T983.1.2 [終盤][Python] `engine-types.ts` を `scripts/gen_schema.py` による Python 正本からの自動生成へ移行 — 未着手
+  - [ ] T983.2 [終盤][Python] `alone.ts`・`gpusidehelpers.ts` のロード時計画分離 — 未着手
+    - [ ] T983.2.1 [終盤][Python] GPU 単独配置の初期化パラメータ計算を Python へ寄せ、TS は実行ループ呼び出しのみへ簡素化 — 未着手
+    - [ ] T983.2.2 [終盤][テスト] `tests/gpu-part/`・`tests/runtime/` で初期化計画と推論結果の一致を検証 — 未着手
+- [ ] T984 [終盤][Python][WASM] `kernels/` メタ定義生成（`blocks/types.ts` 378 行の Python 自動生成化）と `wasm64` 変換の `kernels/build.py` 集約検証 — 未着手
+  - [ ] T984.1 [終盤][Python] `kernels/blocks/types.ts` の `schema/packings.json` Python 自動生成化 — 未着手
+    - [ ] T984.1.1 [終盤][Python] `scripts/gen_schema.py` を拡張し、スーパーブロック／IQ の定数・オフセット定義を `schema/packings.json` から自動生成 — 未着手
+    - [ ] T984.1.2 [終盤][テスト] 自動生成前後でコンパイル済み `.wasm` のバイナリ一致・全カーネルテスト通過を確認 — 未着手
+  - [ ] T984.2 [終盤][Python] `kernels/wasm64.ts` 後段パッチの `kernels/build.py` 集約可否検証 — 未着手
+    - [ ] T984.2.1 [終盤][評価] `afterCompile` の 64-bit メモリ宣言書換を `kernels/build.py` 内の純 Python WASM セクション書換へ寄せられるか検証 — 未着手
+    - [ ] T984.2.2 [終盤][Python] 可能な範囲を `kernels/build.py` へ統合し、`wasm64` 回帰テスト（`T947`）で完全一致を確認 — 未着手
+- [ ] T985 [終盤][Python][UI] `src/page/` 末尾非 DOM 設定・モデル解決・入力整形ヘルパ（8 本計 600 行）の Python 正本化 — 未着手
+  - [ ] T985.1 [終盤][Python] 設定既定値・モデル解決・プロンプト整形ルールの Python 集約 — 未着手
+    - [ ] T985.1.1 [終盤][Python] `settings.ts`・`model.ts`・`target.ts`・`choosing.ts`・`folder.ts` の解決・検証ルールを `src/python/ui/config.py` へ移行 — 未着手
+    - [ ] T985.1.2 [終盤][Python] `composer.ts`・`answer.ts`・`shiki-langs.ts` の文字列整形・言語エイリアス定義を Python 正本へ移行 — 未着手
+  - [ ] T985.2 [終盤][テスト] 最小 DOM 接着化と `pytest`・UI 回帰検証 — 未着手
+    - [ ] T985.2.1 [終盤][整理] 上記 8 ファイルを DOM イベント配線のみの極薄グルーへ整理 — 未着手
+    - [ ] T985.2.2 [終盤][テスト] `pytest` およびブラウザ E2E で設定復元・モデル切替・コードハイライトの回帰ゼロを確認 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1418,6 +1453,61 @@
 #### T980.2 [終盤][Python][CI] 開発・検証タスクランナーの Python 統一 — 状態: **未着手**
 ##### T980.2.1 [終盤][Python] `codegen`・`lint`・`types`・`contracts`・`build` を一括実行・部分実行できる Python CLI（`scripts/dev.py`）を整備 — 状態: **未着手**
 ##### T980.2.2 [終盤][テスト] `npm run build`・`dist-check`・全 CI ワークフローでの再現性を検証 — 状態: **未着手**
+
+### T981 [終盤][Python][Worker] ダウンロードジョブ計画・Range 分割・Worker ロード状態機械・計測集計（`jobs.ts` 525 行・`worker/` 残余 8 本約 900 行）の Python 正本化 — 状態: **未着手**
+- 背景: `src/runtime/jobs.ts`（525 行）のチャンク分割・再試行・進捗計算、および `src/runtime/worker/` の残余非ホットパス群（`load.ts` 240 行・`ranges.ts` 198 行・`timing.ts` 149 行・`translate.ts` 101 行・`request.ts` 74 行・`loaded.ts` 51 行・`head.ts` 45 行・`outdated.ts` 42 行）はすべてロード／通信制御であり、Python 正本へ集約できる。
+
+#### T981.1 [終盤][Python] `src/runtime/jobs.ts`（525 行）・`worker/ranges.ts`（198 行）のダウンロード計画 Python 化 — 状態: **未着手**
+##### T981.1.1 [終盤][Python] Range チャンク分割・並列度決定・リトライバックオフ・進捗集計ロジックを `src/python/engine/download_plan.py` へ移行 — 状態: **未着手**
+##### T981.1.2 [終盤][整理] TS 側 `jobs.ts`・`ranges.ts` を `fetch` 実行とストリーム転送のみの薄いランナーへ縮小 — 状態: **未着手**
+
+#### T981.2 [終盤][Python] Worker ロード状態機械・計測・鮮度判定（`load.ts`・`timing.ts`・`translate.ts`・`request.ts`・`loaded.ts`・`head.ts`・`outdated.ts`）の Python 化 — 状態: **未着手**
+##### T981.2.1 [終盤][Python] モデルロード遷移・キャッシュ鮮度（`head.ts` / `outdated.ts`）・区間計測集計（`timing.ts`）を Python 正本へ集約 — 状態: **未着手**
+##### T981.2.2 [終盤][テスト] `worker-check`・`worker-memory-check` を Python 状態機械正本構成へ整合化 — 状態: **未着手**
+
+### T982 [終盤][Python][WebGPU] WebGPU パイプライン形態選定・バインド構成記述・起動グラフ組立（`gpu/{forms,tokenforms,start,block-cache,extensions}.ts` 計 1,117 行）の Python 計画正本化 — 状態: **未着手**
+- 背景: `src/runtime/gpu/` のうち `forms.ts`（335 行）・`tokenforms.ts`（340 行）・`extensions.ts`（168 行）・`start.ts`（147 行）・`block-cache.ts`（127 行）はモデル起動時にパイプライン種別とバインド構成を決める非ホットパス処理であり、Python で決定論的な実行計画 JSON を生成する形へ寄せられる。
+
+#### T982.1 [終盤][Python] `gpu/forms.ts`・`tokenforms.ts`・`extensions.ts` のパイプライン選定 Python 化 — 状態: **未着手**
+##### T982.1.1 [終盤][Python] 層種別・量子化形式・拡張機能に応じた WebGPU パイプライン形態・ワークグループ寸法選定を Python 計画器へ移行 — 状態: **未着手**
+##### T982.1.2 [終盤][整理] TS 側は Python が返したパイプライン記述表から `createComputePipelineAsync` を発行するのみへ縮退 — 状態: **未着手**
+
+#### T982.2 [終盤][Python] `gpu/start.ts`・`block-cache.ts` の起動計画とキャッシュ鍵管理の Python 化 — 状態: **未着手**
+##### T982.2.1 [終盤][Python] 初期化順序・ブロックキャッシュ鍵設計を Python 正本へ集約 — 状態: **未着手**
+##### T982.2.2 [終盤][テスト] Dawn CI・`tests/gpu/` でパイプライン選定結果の一致を検証 — 状態: **未着手**
+
+### T983 [終盤][Python][ランタイム] `src/runtime/forward/` 残余セットアップ・KV/ステージング計画・型定義（`forward/{alone,cache,gpusidehelpers,engine-types,staging,control}.ts` 計 877 行）の Python 正本化 — 状態: **未着手**
+- 背景: `T968.2`・`T968.3` の外側に残る `forward/` のロード時セットアップ（`alone.ts` 389 行・`cache.ts` 169 行・`gpusidehelpers.ts` 115 行・`engine-types.ts` 102 行・`staging.ts` 61 行・`control.ts` 41 行）のうち、オフセット計算・制御ビットレイアウト・型定義を Python 正本＋自動生成へ統一する。
+
+#### T983.1 [終盤][Python] KV/ステージング配置計算と制御ビット定義の Python 化 — 状態: **未着手**
+##### T983.1.1 [終盤][Python] `cache.ts`・`staging.ts`・`control.ts` のバッファオフセット・制御フラグ定義を `src/python/engine/plan.py` へ統合 — 状態: **未着手**
+##### T983.1.2 [終盤][Python] `engine-types.ts` を `scripts/gen_schema.py` による Python 正本からの自動生成へ移行 — 状態: **未着手**
+
+#### T983.2 [終盤][Python] `alone.ts`・`gpusidehelpers.ts` のロード時計画分離 — 状態: **未着手**
+##### T983.2.1 [終盤][Python] GPU 単独配置の初期化パラメータ計算を Python へ寄せ、TS は実行ループ呼び出しのみへ簡素化 — 状態: **未着手**
+##### T983.2.2 [終盤][テスト] `tests/gpu-part/`・`tests/runtime/` で初期化計画と推論結果の一致を検証 — 状態: **未着手**
+
+### T984 [終盤][Python][WASM] `kernels/` メタ定義生成（`blocks/types.ts` 378 行の Python 自動生成化）と `wasm64` 変換の `kernels/build.py` 集約検証 — 状態: **未着手**
+- 背景: WASM SIMD 計算本体（AssemblyScript）はホットパスとして残すが、`kernels/blocks/types.ts`（378 行）のブロック定数・型定義や `kernels/wasm64.ts` の後段パッチ処理はビルド時生成であり、Python（`scripts/gen_schema.py`・`kernels/build.py`）へ集約可能か検証・統合する。
+
+#### T984.1 [終盤][Python] `kernels/blocks/types.ts` の `schema/packings.json` Python 自動生成化 — 状態: **未着手**
+##### T984.1.1 [終盤][Python] `scripts/gen_schema.py` を拡張し、スーパーブロック／IQ の定数・オフセット定義を `schema/packings.json` から自動生成 — 状態: **未着手**
+##### T984.1.2 [終盤][テスト] 自動生成前後でコンパイル済み `.wasm` のバイナリ一致・全カーネルテスト通過を確認 — 状態: **未着手**
+
+#### T984.2 [終盤][Python] `kernels/wasm64.ts` 後段パッチの `kernels/build.py` 集約可否検証 — 状態: **未着手**
+##### T984.2.1 [終盤][評価] `afterCompile` の 64-bit メモリ宣言書換を `kernels/build.py` 内の純 Python WASM セクション書換へ寄せられるか検証 — 状態: **未着手**
+##### T984.2.2 [終盤][Python] 可能な範囲を `kernels/build.py` へ統合し、`wasm64` 回帰テスト（`T947`）で完全一致を確認 — 状態: **未着手**
+
+### T985 [終盤][Python][UI] `src/page/` 末尾非 DOM 設定・モデル解決・入力整形ヘルパ（8 本計 600 行）の Python 正本化 — 状態: **未着手**
+- 背景: `T971.2.1`・`T978` の外側に残る `settings.ts`（136 行）・`model.ts`（113 行）・`composer.ts`（91 行）・`folder.ts`（75 行）・`answer.ts`（60 行）・`target.ts`（55 行）・`choosing.ts`（43 行）・`shiki-langs.ts`（27 行）の非 DOM ルール（設定既定値・モデル解決・プロンプト整形・言語エイリアス表）を Python 正本へ集約する。
+
+#### T985.1 [終盤][Python] 設定既定値・モデル解決・プロンプト整形ルールの Python 集約 — 状態: **未着手**
+##### T985.1.1 [終盤][Python] `settings.ts`・`model.ts`・`target.ts`・`choosing.ts`・`folder.ts` の解決・検証ルールを `src/python/ui/config.py` へ移行 — 状態: **未着手**
+##### T985.1.2 [終盤][Python] `composer.ts`・`answer.ts`・`shiki-langs.ts` の文字列整形・言語エイリアス定義を Python 正本へ移行 — 状態: **未着手**
+
+#### T985.2 [終盤][テスト] 最小 DOM 接着化と `pytest`・UI 回帰検証 — 状態: **未着手**
+##### T985.2.1 [終盤][整理] 上記 8 ファイルを DOM イベント配線のみの極薄グルーへ整理 — 状態: **未着手**
+##### T985.2.2 [終盤][テスト] `pytest` およびブラウザ E2E で設定復元・モデル切替・コードハイライトの回帰ゼロを確認 — 状態: **未着手**
 
 ## 候補（採否未定）
 
