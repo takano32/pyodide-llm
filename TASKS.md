@@ -309,6 +309,20 @@
   - [ ] T939.2 [低][ドキュメント] `docs/notes/adding/` の Python 正本対応とリンク切れ自動検査 — 未着手
     - [ ] T939.2.1 [低][ドキュメント] `docs/notes/adding/`（モデル家族・量子化・カーネル追加ガイド）を Python 正本構成へ最新化 — 未着手
     - [ ] T939.2.2 [低][テスト] `docs/` 全体の内部相対リンク切れを検出する `pytest` 検査を追加 — 未着手
+- [ ] T940 [低][コンテナ][Python] `Dockerfile` マルチステージ軽量化・`.dockerignore` 追加・COI 対応 Python 静的サーバ化 — 未着手
+  - [ ] T940.1 [低][コンテナ] `.dockerignore` 追加と `Dockerfile` マルチステージビルド化 — 未着手
+    - [ ] T940.1.1 [低][コンテナ] `.dockerignore` を追加し `.git/`・`node_modules/`・`.tmp/`・`.venv/`・ローカルチェックポイントのコンテキスト混入を排除 — 未着手
+    - [ ] T940.1.2 [低][コンテナ] `Dockerfile` をビルド段（Node＋Python）と軽量実行段（Python slim＋`dist/` のみ）のマルチステージへ分割 — 未着手
+  - [ ] T940.2 [低][Python] COI ヘッダ付与 Python 静的サーバ（`scripts/serve_dist.py`） — 未着手
+    - [ ] T940.2.1 [低][Python] `COOP: same-origin`・`COEP: require-corp`・MIME 型（`.wasm`/`.js`）を正しく返す軽量 Python 静的サーバ `scripts/serve_dist.py` を実装 — 未着手
+    - [ ] T940.2.2 [低][テスト] `pytest` でヘッダ付与・404・パストラバーサル拒否を検証 — 未着手
+- [ ] T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 未着手
+  - [ ] T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 未着手
+    - [ ] T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 経路を追加 — 未着手
+    - [ ] T941.1.2 [低][CI] Dawn CI（`gpu-prompt.yml`）で Gemma 2 `SOFTCAP` Attention の CPU 対比数値一致を検証 — 未着手
+  - [ ] T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 未着手
+    - [ ] T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全な余裕率で小モデルの埋め込み／分類器 GPU 配置を許可する判定を実装 — 未着手
+    - [ ] T941.2.2 [低][テスト] `gpufit` 単体テストと Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）での動作を検証 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -777,6 +791,28 @@
 #### T939.2 [低][ドキュメント] `docs/notes/adding/` の Python 正本対応とリンク切れ自動検査 — 状態: **未着手**
 ##### T939.2.1 [低][ドキュメント] `docs/notes/adding/`（モデル家族・量子化・カーネル追加ガイド）を Python 正本構成へ最新化 — 状態: **未着手**
 ##### T939.2.2 [低][テスト] `docs/` 全体の内部相対リンク切れを検出する `pytest` 検査を追加 — 状態: **未着手**
+
+### T940 [低][コンテナ][Python] `Dockerfile` マルチステージ軽量化・`.dockerignore` 追加・COI 対応 Python 静的サーバ化 — 状態: **未着手**
+- 背景: 現行 `Dockerfile` は `.dockerignore` がなく `.git/` や `node_modules/` を含む単一 `node:26` イメージ上で `npm run preview` を起動している。セルフホスト配信を軽量・安全にする。
+
+#### T940.1 [低][コンテナ] `.dockerignore` 追加と `Dockerfile` マルチステージビルド化 — 状態: **未着手**
+##### T940.1.1 [低][コンテナ] `.dockerignore` を追加し `.git/`・`node_modules/`・`.tmp/`・`.venv/`・ローカルチェックポイントのコンテキスト混入を排除 — 状態: **未着手**
+##### T940.1.2 [低][コンテナ] `Dockerfile` をビルド段（Node＋Python）と軽量実行段（Python slim＋`dist/` のみ）のマルチステージへ分割 — 状態: **未着手**
+
+#### T940.2 [低][Python] COI ヘッダ付与 Python 静的サーバ（`scripts/serve_dist.py`） — 状態: **未着手**
+##### T940.2.1 [低][Python] `COOP: same-origin`・`COEP: require-corp`・MIME 型（`.wasm`/`.js`）を正しく返す軽量 Python 静的サーバ `scripts/serve_dist.py` を実装 — 状態: **未着手**
+##### T940.2.2 [低][テスト] `pytest` でヘッダ付与・404・パストラバーサル拒否を検証 — 状態: **未着手**
+
+### T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 状態: **未着手**
+- 背景: `docs/webgpu.md` の除外条件のうち、Gemma 2 `SOFTCAP` Attention は CPU 固定のままであり、また Safari は `navigator.deviceMemory` 不明のため `maxBufferSize`（683 MiB）に余裕で収まる小モデルでも埋め込み／分類器が GPU へ乗らない。
+
+#### T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 状態: **未着手**
+##### T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 経路を追加 — 状態: **未着手**
+##### T941.1.2 [低][CI] Dawn CI（`gpu-prompt.yml`）で Gemma 2 `SOFTCAP` Attention の CPU 対比数値一致を検証 — 状態: **未着手**
+
+#### T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 状態: **未着手**
+##### T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全な余裕率で小モデルの埋め込み／分類器 GPU 配置を許可する判定を実装 — 状態: **未着手**
+##### T941.2.2 [低][テスト] `gpufit` 単体テストと Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）での動作を検証 — 状態: **未着手**
 
 ## 候補（採否未定）
 
