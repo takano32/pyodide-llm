@@ -56,6 +56,18 @@
     - [ ] T901.12.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts` 240 行・`translating.ts` 94 行・`lines.ts` 91 行・`parameters.ts` 80 行・`address.ts` 63 行・`fields.ts` 60 行・`thought.ts` 54 行・`recovery.ts` 47 行・`remaining.ts` 42 行）のうち Python 側へ寄せられる範囲を判定 — 未着手
     - [ ] T901.12.2 [低][Python] `tests/browser/*.sh`・`tests/page/*.sh`・`tests/reference/*.sh`・`tests/scripts/*.sh`・`tests/suite/*.sh`（41 本 3,086 行）のテストランナー・ハーネスを Python（`pytest` / `tests/lib/`）へ段階統合 — 未着手
     - [ ] T901.12.3 [低][CI] `.github/workflows/` と `Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 未着手
+  - [ ] T901.13 [中][Python][ランタイム] `src/runtime/forward/` の新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 未着手
+    - [ ] T901.13.1 [中][Python] `ergo.ts`（179 行）・`gated-residual.ts`（111 行）・`ngram-ple.ts`（126 行）・`sparse-attn.ts`（140 行）の純 JS フォールバックを `src/python/engine/`（`ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py`）正本へ統一 — 未着手
+    - [ ] T901.13.2 [中][Python] `expert-cache.ts`（233 行）・`tensors.ts`（219 行）のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ、TS 側は OPFS バイナリ読み出しと WASM/WebGPU 渡しのみへ簡素化 — 未着手
+    - [ ] T901.13.3 [中][テスト] `tests/runtime/extensions-dispatch-check.ts`・`expert-cache-tuning-check.ts`・`opfs-moe-offload-check.ts`・`tensors-check.ts` を Python 正本構成へ整合化 — 未着手
+  - [ ] T901.14 [低][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 未着手
+    - [ ] T901.14.1 [低][Python] `gpu/weights-route.ts`（116 行）・`packings.ts`（83 行）・`kinds.ts`（147 行）・`activations.ts`（12 行）の静的定義を `src/python/engine/`（`packing.py`・`dtypes.py`・`layers.py`）から `scripts/gen_schema.py` で自動生成 — 未着手
+    - [ ] T901.14.2 [低][Python] `gpu/requests.ts`（119 行）・`timing.ts`（64 行）の集計・要求構築のうち非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 未着手
+    - [ ] T901.14.3 [低][テスト] `tests/gpu/`・`tests/contracts/plan-keys-check.ts` で自動生成表の整合を検証 — 未着手
+  - [ ] T901.15 [低][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の Python 中心構成への整理 — 未着手
+    - [ ] T901.15.1 [低][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し、Python 中心構成と矛盾する未使用 TS スタブを整理 — 未着手
+    - [ ] T901.15.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `tests/contracts/webnn-check.ts` と整合化 — 未着手
+    - [ ] T901.15.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心アーキテクチャへ更新 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -178,6 +190,21 @@
 ##### T901.12.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts` 240 行・`translating.ts` 94 行・`lines.ts` 91 行・`parameters.ts` 80 行・`address.ts` 63 行・`fields.ts` 60 行・`thought.ts` 54 行・`recovery.ts` 47 行・`remaining.ts` 42 行）のうち Python 側へ寄せられる範囲を判定 — 状態: **未着手**
 ##### T901.12.2 [低][Python] `tests/browser/*.sh`・`tests/page/*.sh`・`tests/reference/*.sh`・`tests/scripts/*.sh`・`tests/suite/*.sh`（41 本 3,086 行）のテストランナー・ハーネスを Python（`pytest` / `tests/lib/`）へ段階統合 — 状態: **未着手**
 ##### T901.12.3 [低][CI] `.github/workflows/` と `Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 状態: **未着手**
+
+#### T901.13 [中][Python][ランタイム] `src/runtime/forward/` の新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 状態: **未着手**
+##### T901.13.1 [中][Python] `ergo.ts`（179 行）・`gated-residual.ts`（111 行）・`ngram-ple.ts`（126 行）・`sparse-attn.ts`（140 行）の純 JS フォールバックを `src/python/engine/`（`ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py`）正本へ統一 — 状態: **未着手**
+##### T901.13.2 [中][Python] `expert-cache.ts`（233 行）・`tensors.ts`（219 行）のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ、TS 側は OPFS バイナリ読み出しと WASM/WebGPU 渡しのみへ簡素化 — 状態: **未着手**
+##### T901.13.3 [中][テスト] `tests/runtime/extensions-dispatch-check.ts`・`expert-cache-tuning-check.ts`・`opfs-moe-offload-check.ts`・`tensors-check.ts` を Python 正本構成へ整合化 — 状態: **未着手**
+
+#### T901.14 [低][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 状態: **未着手**
+##### T901.14.1 [低][Python] `gpu/weights-route.ts`（116 行）・`packings.ts`（83 行）・`kinds.ts`（147 行）・`activations.ts`（12 行）の静的定義を `src/python/engine/`（`packing.py`・`dtypes.py`・`layers.py`）から `scripts/gen_schema.py` で自動生成 — 状態: **未着手**
+##### T901.14.2 [低][Python] `gpu/requests.ts`（119 行）・`timing.ts`（64 行）の集計・要求構築のうち非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 状態: **未着手**
+##### T901.14.3 [低][テスト] `tests/gpu/`・`tests/contracts/plan-keys-check.ts` で自動生成表の整合を検証 — 状態: **未着手**
+
+#### T901.15 [低][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の Python 中心構成への整理 — 状態: **未着手**
+##### T901.15.1 [低][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し、Python 中心構成と矛盾する未使用 TS スタブを整理 — 状態: **未着手**
+##### T901.15.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `tests/contracts/webnn-check.ts` と整合化 — 状態: **未着手**
+##### T901.15.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心アーキテクチャへ更新 — 状態: **未着手**
 
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
