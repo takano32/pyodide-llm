@@ -405,6 +405,48 @@
   - [ ] T952.2 [低][テスト] モバイル画面幅（375px / 390px）の横スクロール・はみ出し自動検査 — 未着手
     - [ ] T952.2.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px 幅表示で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 未着手
     - [ ] T952.2.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト・視認性回帰チェックを追加 — 未着手
+- [ ] T953 [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰） — 未着手
+  - [ ] T953.1 [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護 — 未着手
+    - [ ] T953.1.1 [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し、永続化可否と残容量をストレージ UI に表示 — 未着手
+    - [ ] T953.1.2 [高][モバイル] チャット画面のダウンロード・変換・長文生成中に Screen Wake Lock（`navigator.wakeLock`）を保持し、`visibilitychange` 復帰時に再取得 — 未着手
+  - [ ] T953.2 [高][WebGPU] バックグラウンド遷移・WebGPU `device.lost` からの自動復帰 — 未着手
+    - [ ] T953.2.1 [高][WebGPU] `device.lost` 発火時に Worker 側で WebGPU デバイスを再取得し、モデルバッファ再構築または CPU 推論へ安全フォールバックする経路を実装 — 未着手
+    - [ ] T953.2.2 [高][テスト] `device.lost` 擬似発火・復帰と Wake Lock 解放を検証する単体／Playwright テストを追加 — 未着手
+- [ ] T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 未着手
+  - [ ] T954.1 [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続 — 未着手
+    - [ ] T954.1.1 [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出し、各選択肢の確率分布・信頼度・推論時間を返す契約を整備 — 未着手
+    - [ ] T954.1.2 [中][UI] `/decide/` ページにモデル読込状態・選択肢確率バー・温度調整・実推論結果表示を組み込み — 未着手
+  - [ ] T954.2 [低][Python][UX] JSONL 一括評価と CSV / JSON 書き出し — 未着手
+    - [ ] T954.2.1 [低][Python] 複数レコードを含む JSONL を連続評価して集計（分布・平均確信度・レイテンシ）する処理を Python 正本で実装 — 未着手
+    - [ ] T954.2.2 [低][テスト] CSV / JSON 書き出し機能と `/decide/` 実推論フローの契約・E2E テストを追加 — 未着手
+- [ ] T955 [中][Python][翻訳] 構造化ドキュメント翻訳（Markdown 構造保護・`.srt`/`.vtt` 字幕・`.json`/`.po` i18n・用語集適用） — 未着手
+  - [ ] T955.1 [中][Python] 構造保護パーサ＆再構成器（`src/python/engine/structured_doc.py`） — 未着手
+    - [ ] T955.1.1 [中][Python] Markdown（コードブロック・インラインコード・フロントマター・リンク URL 保護）と `.srt`/`.vtt` タイムコード保持の抽出・再構成を Python で実装 — 未着手
+    - [ ] T955.1.2 [中][Python] `.json` / `.po` i18n ファイルのキー・プレースホルダ（`{name}`・`%s`）を壊さず値のみ翻訳する処理と用語集（CSV/TSV）適用を実装 — 未着手
+  - [ ] T955.2 [低][UI][テスト] 構造化ファイル翻訳 UI とラウンドトリップ検証 — 未着手
+    - [ ] T955.2.1 [低][UI] 構造化ファイルのドロップ読込・原文／訳文対比プレビュー・翻訳済みファイルダウンロード導線を追加 — 未着手
+    - [ ] T955.2.2 [低][テスト] Markdown・`.srt`・`.vtt`・`.json`・`.po` の構造破壊ゼロを検証する `pytest` スイートを追加 — 未着手
+- [ ] T956 [中][Python][量子化] 汎用 FP8（E4M3 ブロック量子化）・AWQ / GPTQ 4-bit `safetensors` チェックポイントの Python 変換対応 — 未着手
+  - [ ] T956.1 [中][Python] 汎用 FP8 E4M3 ブロック量子化ローダの実装 — 未着手
+    - [ ] T956.1.1 [中][Python] `weight_scale_inv` を伴う FP8 E4M3（per-tensor / 128×128 ブロック）の NumPy 逆量子化＆再パック変換を `src/python/convert/fp8.py` に実装 — 未着手
+    - [ ] T956.1.2 [中][テスト] 小規模 FP8 テストテンソルによる数値一致・ストリーミング変換 `pytest` を追加 — 未着手
+  - [ ] T956.2 [中][Python] AWQ / GPTQ 4-bit `safetensors` 変換対応 — 未着手
+    - [ ] T956.2.1 [中][Python] `qweight`・`qzeros`・`scales`（AWQ / GPTQ 4-bit int32 パック）のアンパックと Q4_K / int8 / MXFP4 変換を `src/python/convert/awq_gptq.py` に実装 — 未着手
+    - [ ] T956.2.2 [中][テスト] 合成 AWQ / GPTQ チェックポイントに対する変換・推論一致 `pytest` を追加 — 未着手
+- [ ] T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 未着手
+  - [ ] T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 未着手
+    - [ ] T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 未着手
+    - [ ] T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に追加し小規模ダミーモデルで数値検証 — 未着手
+  - [ ] T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合とメモリ削減効果計測 — 未着手
+    - [ ] T957.2.1 [低][WASM][WebGPU] 既存の GEMV / FlashAttention カーネルへ MLA 投影・圧縮 KV 読み出しを接続 — 未着手
+    - [ ] T957.2.2 [低][テスト] GQA 対比の KV メモリ削減率と参照数値一致を自動検証 — 未着手
+- [ ] T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 未着手
+  - [ ] T958.1 [低][Python] Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — 未着手
+    - [ ] T958.1.1 [低][Python] 対数メル特徴量入力・Audio Encoder・Cross-Attention Decoder・タイムスタンプトークン復号を `src/python/engine/asr.py` と `convert/families/whisper.py` に実装 — 未着手
+    - [ ] T958.1.2 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ精度を `pytest` で検証 — 未着手
+  - [ ] T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 未着手
+    - [ ] T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行し、タイムスタンプ付きテキストと `.srt`/`.vtt` 書き出しを行う UI を追加 — 未着手
+    - [ ] T958.2.2 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へそのまま引き渡せる連携導線を整備 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1022,6 +1064,72 @@
 #### T952.2 [低][テスト] モバイル画面幅（375px / 390px）の横スクロール・はみ出し自動検査 — 状態: **未着手**
 ##### T952.2.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px 幅表示で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 状態: **未着手**
 ##### T952.2.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト・視認性回帰チェックを追加 — 状態: **未着手**
+
+### T953 [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰） — 状態: **未着手**
+- 背景: `navigator.storage.persist()` が未要求のため iOS Safari で 7 日未訪問の OPFS モデルが自動削除され得る。また `wakeLock`・`visibilitychange` は `/benchmark/` にしか無く、チャット画面での長時間ダウンロード／変換中の画面スリープ中断やバックグラウンド復帰時の WebGPU `device.lost` から自動復旧できない。
+
+#### T953.1 [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護 — 状態: **未着手**
+##### T953.1.1 [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し、永続化可否と残容量をストレージ UI に表示 — 状態: **未着手**
+##### T953.1.2 [高][モバイル] チャット画面のダウンロード・変換・長文生成中に Screen Wake Lock（`navigator.wakeLock`）を保持し、`visibilitychange` 復帰時に再取得 — 状態: **未着手**
+
+#### T953.2 [高][WebGPU] バックグラウンド遷移・WebGPU `device.lost` からの自動復帰 — 状態: **未着手**
+##### T953.2.1 [高][WebGPU] `device.lost` 発火時に Worker 側で WebGPU デバイスを再取得し、モデルバッファ再構築または CPU 推論へ安全フォールバックする経路を実装 — 状態: **未着手**
+##### T953.2.2 [高][テスト] `device.lost` 擬似発火・復帰と Wake Lock 解放を検証する単体／Playwright テストを追加 — 状態: **未着手**
+
+### T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 状態: **未着手**
+- 背景: 現行 `src/page/decide.tsx` はスキーマ検証と一様事前分布（`uniform`）プレビューに留まっており、`src/python/engine/decide.py`（`JointSchemaHead` / `PointerHead`）を使った実モデル推論・一括評価・結果出力に繋がっていない。
+
+#### T954.1 [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続 — 状態: **未着手**
+##### T954.1.1 [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出し、各選択肢の確率分布・信頼度・推論時間を返す契約を整備 — 状態: **未着手**
+##### T954.1.2 [中][UI] `/decide/` ページにモデル読込状態・選択肢確率バー・温度調整・実推論結果表示を組み込み — 状態: **未着手**
+
+#### T954.2 [低][Python][UX] JSONL 一括評価と CSV / JSON 書き出し — 状態: **未着手**
+##### T954.2.1 [低][Python] 複数レコードを含む JSONL を連続評価して集計（分布・平均確信度・レイテンシ）する処理を Python 正本で実装 — 状態: **未着手**
+##### T954.2.2 [低][テスト] CSV / JSON 書き出し機能と `/decide/` 実推論フローの契約・E2E テストを追加 — 状態: **未着手**
+
+### T955 [中][Python][翻訳] 構造化ドキュメント翻訳（Markdown 構造保護・`.srt`/`.vtt` 字幕・`.json`/`.po` i18n・用語集適用） — 状態: **未着手**
+- 背景: 現行 `src/python/engine/document.py` はプレーンテキスト段落分割のみを対象としており、Markdown コードブロック／URL 保護、字幕ファイル（`.srt`/`.vtt`）、多言語リソース（`.json`/`.po`）、用語集（Glossary）の一貫適用に対応していない。
+
+#### T955.1 [中][Python] 構造保護パーサ＆再構成器（`src/python/engine/structured_doc.py`） — 状態: **未着手**
+##### T955.1.1 [中][Python] Markdown（コードブロック・インラインコード・フロントマター・リンク URL 保護）と `.srt`/`.vtt` タイムコード保持の抽出・再構成を Python で実装 — 状態: **未着手**
+##### T955.1.2 [中][Python] `.json` / `.po` i18n ファイルのキー・プレースホルダ（`{name}`・`%s`）を壊さず値のみ翻訳する処理と用語集（CSV/TSV）適用を実装 — 状態: **未着手**
+
+#### T955.2 [低][UI][テスト] 構造化ファイル翻訳 UI とラウンドトリップ検証 — 状態: **未着手**
+##### T955.2.1 [低][UI] 構造化ファイルのドロップ読込・原文／訳文対比プレビュー・翻訳済みファイルダウンロード導線を追加 — 状態: **未着手**
+##### T955.2.2 [低][テスト] Markdown・`.srt`・`.vtt`・`.json`・`.po` の構造破壊ゼロを検証する `pytest` スイートを追加 — 状態: **未着手**
+
+### T956 [中][Python][量子化] 汎用 FP8（E4M3 ブロック量子化）・AWQ / GPTQ 4-bit `safetensors` チェックポイントの Python 変換対応 — 状態: **未着手**
+- 背景: 現行変換器では FP8 は `plamo3.py` 個別対応のみで、汎用 FP8 E4M3 ブロック量子化や Hugging Face 上で広く流通する AWQ / GPTQ 4-bit `safetensors` の直接変換経路が未整備である。
+
+#### T956.1 [中][Python] 汎用 FP8 E4M3 ブロック量子化ローダの実装 — 状態: **未着手**
+##### T956.1.1 [中][Python] `weight_scale_inv` を伴う FP8 E4M3（per-tensor / 128×128 ブロック）の NumPy 逆量子化＆再パック変換を `src/python/convert/fp8.py` に実装 — 状態: **未着手**
+##### T956.1.2 [中][テスト] 小規模 FP8 テストテンソルによる数値一致・ストリーミング変換 `pytest` を追加 — 状態: **未着手**
+
+#### T956.2 [中][Python] AWQ / GPTQ 4-bit `safetensors` 変換対応 — 状態: **未着手**
+##### T956.2.1 [中][Python] `qweight`・`qzeros`・`scales`（AWQ / GPTQ 4-bit int32 パック）のアンパックと Q4_K / int8 / MXFP4 変換を `src/python/convert/awq_gptq.py` に実装 — 状態: **未着手**
+##### T956.2.2 [中][テスト] 合成 AWQ / GPTQ チェックポイントに対する変換・推論一致 `pytest` を追加 — 状態: **未着手**
+
+### T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 状態: **未着手**
+- 背景: DeepSeek-V2 / V3 / R1 系の Multi-Head Latent Attention（MLA）は KV キャッシュを低ランク潜在ベクトルへ圧縮するためブラウザの RAM 制約と相性が極めて良いが、現状変換・推論とも未対応である。
+
+#### T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 状態: **未着手**
+##### T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 状態: **未着手**
+##### T957.1.2 [低][Python] 圧縮潜在 KV キャッシュを用いた MLA 推論参照実装を `src/python/engine/mla.py` に追加し小規模ダミーモデルで数値検証 — 状態: **未着手**
+
+#### T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合とメモリ削減効果計測 — 状態: **未着手**
+##### T957.2.1 [低][WASM][WebGPU] 既存の GEMV / FlashAttention カーネルへ MLA 投影・圧縮 KV 読み出しを接続 — 状態: **未着手**
+##### T957.2.2 [低][テスト] GQA 対比の KV メモリ削減率と参照数値一致を自動検証 — 状態: **未着手**
+
+### T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 状態: **未着手**
+- 背景: `T934`（Web Speech API）はブラウザのクラウド音声認識に依存し、`T945` は Gemma 4 マルチモーダル入力向けである。音声データを端末外へ一切送らずに文字起こし・字幕（`.srt`/`.vtt`）生成できる軽量 ASR（Whisper tiny/base・Moonshine）経路を整備する。
+
+#### T958.1 [低][Python] Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — 状態: **未着手**
+##### T958.1.1 [低][Python] 対数メル特徴量入力・Audio Encoder・Cross-Attention Decoder・タイムスタンプトークン復号を `src/python/engine/asr.py` と `convert/families/whisper.py` に実装 — 状態: **未着手**
+##### T958.1.2 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ精度を `pytest` で検証 — 状態: **未着手**
+
+#### T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 状態: **未着手**
+##### T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行し、タイムスタンプ付きテキストと `.srt`/`.vtt` 書き出しを行う UI を追加 — 状態: **未着手**
+##### T958.2.2 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へそのまま引き渡せる連携導線を整備 — 状態: **未着手**
 
 ## 候補（採否未定）
 
