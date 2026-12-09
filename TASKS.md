@@ -615,6 +615,13 @@
   - [ ] T988.2 [終盤][ベンチマーク] 推論速度非劣化と数値一致の検証 — 未着手
     - [ ] T988.2.1 [終盤][テスト] 全モデル家族（Llama・Qwen3.5・Gemma 3/4・MoE・3 値・MXFP4）で分離前後のビット／許容誤差一致を確認 — 未着手
     - [ ] T988.2.2 [終盤][ベンチマーク] CPU・WebGPU の decode tok/s および prefill ms/tok に劣化がないことを計測確認 — 未着手
+- [ ] T989 [終盤][Python][ランタイム] `gpu/block.ts` 初期化計画・`forward/threads.ts` スレッド分割計画の Python 分離と TS 設定ファイル整理 — 未着手
+  - [ ] T989.1 [終盤][Python] `gpu/block.ts`・`forward/threads.ts` の計画ロジック Python 分離 — 未着手
+    - [ ] T989.1.1 [終盤][Python] `gpu/block.ts` のブロック容量算出（`roomFor`）・バインド記述生成、および `forward/threads.ts` のスレッド数・行チャンク分割計画・`shortWords` 文言を Python 計画器へ移行 — 未着手
+    - [ ] T989.1.2 [終盤][整理] TS 側 `block.ts`・`threads.ts` をコマンド発行と `Atomics` 同期実行のみへ純化し、`tests/runtime/`・Dawn CI で一致を確認 — 未着手
+  - [ ] T989.2 [終盤][整理] Python 化完了後の TS 設定ファイル最小化 — 未着手
+    - [ ] T989.2.1 [終盤][整理] `T974`〜`T986` 完了後に不要となった `tsconfig.tests.json`・`vitest.config.ts`・`bunfig.toml` を整理・撤去し、残存 TS（ホットパス＋最小ブラウザ接着）用の最小 `tsconfig` へ集約 — 未着手
+    - [ ] T989.2.2 [終盤][テスト] `npm run types`・`npm run lint`・`npm run build`・全 `pytest` の通過を確認 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1562,6 +1569,17 @@
 #### T988.2 [終盤][ベンチマーク] 推論速度非劣化と数値一致の検証 — 状態: **未着手**
 ##### T988.2.1 [終盤][テスト] 全モデル家族（Llama・Qwen3.5・Gemma 3/4・MoE・3 値・MXFP4）で分離前後のビット／許容誤差一致を確認 — 状態: **未着手**
 ##### T988.2.2 [終盤][ベンチマーク] CPU・WebGPU の decode tok/s および prefill ms/tok に劣化がないことを計測確認 — 状態: **未着手**
+
+### T989 [終盤][Python][ランタイム] `gpu/block.ts` 初期化計画・`forward/threads.ts` スレッド分割計画の Python 分離と TS 設定ファイル整理 — 状態: **未着手**
+- 背景: `gpu/block.ts`（538 行）のロード時ブロック容量計算（`prepare`・`roomFor`）と `forward/threads.ts`（374 行）のスレッド数／行分割計画・理由文言は非ホットパスであり Python 計画器へ切り出せる。また全 Python 化完了後に不要となる TS テスト設定（`tsconfig.tests.json`・`vitest.config.ts`・`bunfig.toml`）を最終整理する。
+
+#### T989.1 [終盤][Python] `gpu/block.ts`・`forward/threads.ts` の計画ロジック Python 分離 — 状態: **未着手**
+##### T989.1.1 [終盤][Python] `gpu/block.ts` のブロック容量算出（`roomFor`）・バインド記述生成、および `forward/threads.ts` のスレッド数・行チャンク分割計画・`shortWords` 文言を Python 計画器へ移行 — 状態: **未着手**
+##### T989.1.2 [終盤][整理] TS 側 `block.ts`・`threads.ts` をコマンド発行と `Atomics` 同期実行のみへ純化し、`tests/runtime/`・Dawn CI で一致を確認 — 状態: **未着手**
+
+#### T989.2 [終盤][整理] Python 化完了後の TS 設定ファイル最小化 — 状態: **未着手**
+##### T989.2.1 [終盤][整理] `T974`〜`T986` 完了後に不要となった `tsconfig.tests.json`・`vitest.config.ts`・`bunfig.toml` を整理・撤去し、残存 TS（ホットパス＋最小ブラウザ接着）用の最小 `tsconfig` へ集約 — 状態: **未着手**
+##### T989.2.2 [終盤][テスト] `npm run types`・`npm run lint`・`npm run build`・全 `pytest` の通過を確認 — 状態: **未着手**
 
 ## 候補（採否未定）
 
