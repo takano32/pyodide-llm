@@ -323,6 +323,88 @@
   - [ ] T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 未着手
     - [ ] T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全な余裕率で小モデルの埋め込み／分類器 GPU 配置を許可する判定を実装 — 未着手
     - [ ] T941.2.2 [低][テスト] `gpufit` 単体テストと Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）での動作を検証 — 未着手
+- [ ] T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 未着手
+  - [ ] T942.1 [高][実機] Android（Xiaomi 13T Pro / Chrome）最優先ターゲットの最新実測と `deviceMemory=8` 境界検証 — 未着手
+    - [ ] T942.1.1 [高][実機] `?run=standard`・`?run=quick` を Xiaomi 13T Pro Chrome で実行し USB `chrome://inspect` ログと計測 JSON を採取 — 未着手
+    - [ ] T942.1.2 [高][実機] 2B 以下 2 重配置 vs 3B 以上 GPU 単独配置（6.5 GiB 閾値）の実機メモリ挙動を確認し `docs/notes/benchmarks/` へ記録 — 未着手
+  - [ ] T942.2 [中][実機] デスクトップ環境（Windows NVIDIA Chrome・Firefox・Edge）の大型モデル＆クロスブラウザ検証 — 未着手
+    - [ ] T942.2.1 [中][実機] Windows NVIDIA Chrome で 7B〜27B 動作・Direct3D f32→f16 0 方向丸め検算・`timestamp-query` 65.5 µs 計測を確認 — 未着手
+    - [ ] T942.2.2 [中][実機] Windows Firefox / Edge で 64-bit WASM・`Atomics.wait` 同期・OPFS 独立保存の回帰を検証 — 未着手
+  - [ ] T942.3 [中][実機] macOS Safari（64-bit WASM）・ARM Chromebook（`deviceMemory=4`）の実機検証 — 未着手
+    - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
+    - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証し結果をアーカイブ — 未着手
+- [ ] T943 [中][信頼性][マルチタブ] Web Locks API・`BroadcastChannel` によるマルチタブ排他制御と OPFS・メモリ競合防止 — 未着手
+  - [ ] T943.1 [中][Python][OPFS] ロック契約の Python 正本定義と OPFS 書き込み排他（Web Locks API） — 未着手
+    - [ ] T943.1.1 [中][Python] ロック種別（`opfs-write:<model_id>`・`opfs-gc`・`active-inference`）とタブ間イベント契約を Python 正本で定義 — 未着手
+    - [ ] T943.1.2 [中][ランタイム] ダウンロード・変換・キャッシュ削除・GC 処理へ `navigator.locks.request()` 排他制御を薄い JS グルーで組み込み — 未着手
+  - [ ] T943.2 [中][UI][テスト] `BroadcastChannel` タブ間同期と二重ロード OOM 防止 — 未着手
+    - [ ] T943.2.1 [中][UI] 別タブでのモデル保存・削除・会話更新をリアルタイム反映する `BroadcastChannel` 通知を実装 — 未着手
+    - [ ] T943.2.2 [中][UI] 他タブで大型モデル推論中（アクティブリース保持中）の警告表示と安全アンロード誘導を実装 — 未着手
+    - [ ] T943.2.3 [中][テスト] 2 コンテキスト同時書き込み・同時ロードを模擬した Playwright E2E テストを追加 — 未着手
+- [ ] T944 [中][Python][エージェント] 汎用 Tool Calling / Function Calling プロトコルとマルチターンツール実行ループの Python 正本実装 — 未着手
+  - [ ] T944.1 [中][Python] モデル系列別ツール呼び出しパーサ＆フォーマッタ（`src/python/engine/tool_calling.py`） — 未着手
+    - [ ] T944.1.1 [中][Python] Qwen2.5/Qwen3（`<tool_call>`）・Llama 3.2/3.3（`<|python_tag|>`）・Gemma/Phi 系のツール定義フォーマットと出力パーサを実装 — 未着手
+    - [ ] T944.1.2 [中][Python] `T916` と連携したツール引数 JSON Schema 検証・自動リトライ制御を実装 — 未着手
+  - [ ] T944.2 [中][Python][UI] ローカルツールレジストリ・安全実行ループ・UI 統合 — 未着手
+    - [ ] T944.2.1 [中][Python] OpenAI `tools` / `tool_choice` 互換スキーマで Python／JS ツールを登録・ディスパッチするマルチターン実行ループを実装 — 未着手
+    - [ ] T944.2.2 [中][UI] 組み込み安全ツール（計算・日時・OPFS 文書検索）とチャット UI でのツール呼び出し引数／結果の折りたたみ表示を追加 — 未着手
+- [ ] T945 [低][マルチモーダル][Python] Gemma 4 Audio Tower 等に向けたブラウザ音声入力（PCM／メルスペクトログラム）パイプライン — 未着手
+  - [ ] T945.1 [低][Python] Python 音声前処理とモデル変換対応 — 未着手
+    - [ ] T945.1.1 [低][Python] 16 kHz モノラル PCM リサンプリングと対数メルスペクトログラム変換を NumPy（`src/python/engine/audio.py`）に実装 — 未着手
+    - [ ] T945.1.2 [低][Python] `convert/families/gemma4.py` の Audio Tower 重み変換・メタデータ出力と参照一致テストを追加 — 未着手
+  - [ ] T945.2 [低][UI][テスト] ブラウザ音声取り込み（ファイル・マイク）と推論接続 — 未着手
+    - [ ] T945.2.1 [低][UI] Web Audio API（`AudioContext.decodeAudioData`・マイク録音）で `.wav`/`.mp3`/`.webm` を Float32 PCM 化し Worker へ転送する薄いグルーを実装 — 未着手
+    - [ ] T945.2.2 [低][テスト] 音声長さ上限ガード・プレビュー UI・単体／統合テストを追加 — 未着手
+- [ ] T946 [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入 — 未着手
+  - [ ] T946.1 [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し — 未着手
+    - [ ] T946.1.1 [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加し `src/python/` の行・分岐カバレッジ現状を自動算出 — 未着手
+    - [ ] T946.1.2 [中][Python] 直接テスト欠落 33 モジュール（`convert/` 12 本・`engine/` 21 本）の優先順位と目標カバレッジ表を策定 — 未着手
+  - [ ] T946.2 [中][テスト][CI] 欠落テストの段階追加と CI ラチェットゲート導入 — 未着手
+    - [ ] T946.2.1 [中][テスト] `convert/` 未網羅モジュール（`config`/`family`/`gguf_tokenizer`/`grids`/`mlx`/`readers`/`stream`/`vocabulary` 等）の境界値・異常系 `pytest` を追加 — 未着手
+    - [ ] T946.2.2 [中][テスト] `engine/` 未網羅モジュール（`decide`/`generation`/`layers`/`layouts`/`model`/`modelforward`/`packing`/`sampler`/`video` 等）の決定論的検証 `pytest` を追加 — 未着手
+    - [ ] T946.2.3 [中][CI] 最小カバレッジ下限（ラチェット方式）チェックを CI へ組み込み — 未着手
+- [ ] T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 未着手
+  - [ ] T947.1 [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証 — 未着手
+    - [ ] T947.1.1 [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加 — 未着手
+    - [ ] T947.1.2 [低][WASM] `wasm-opt`（SIMD / relaxed SIMD / memory64 フラグ付き）の速度・サイズ効果ベンチと安全適用（`dylink.0` 非破壊・data セクション不在維持）を実施 — 未着手
+  - [ ] T947.2 [低][WASM][テスト] `wasm64` 境界回帰と AssemblyScript パッチ契約テスト — 未着手
+    - [ ] T947.2.1 [低][テスト] `>4 GiB` 仮想オフセット（`BigInt` ポインタ演算）での `mul_mat_vec`・`flash_attn`・`blocks` のアドレス計算回帰テストを追加 — 未着手
+    - [ ] T947.2.2 [低][テスト] AssemblyScript 更新時に `kernels/wasm64.ts` の `afterParse` / `afterCompile` パッチ破損を即検知する契約テストを追加 — 未着手
+- [ ] T948 [中][UX][Python] ローカル `.gguf`／HF モデルフォルダのブラウザ直接読込（File System Access API）とカスタム HF ミラー対応 — 未着手
+  - [ ] T948.1 [中][Python][UI] ローカル `.gguf` 単体／モデルフォルダ直接読込パイプライン — 未着手
+    - [ ] T948.1.1 [中][UI] ファイルドロップ・`showDirectoryPicker`・`<input webkitdirectory>` フォールバックでローカル重みファイル群をストリーム参照する薄いグルーを実装 — 未着手
+    - [ ] T948.1.2 [中][Python] `src/python/convert/sources.py` へローカル File/Blob ストリームソースを追加し OPFS へ直接変換・保存する経路を実装 — 未着手
+  - [ ] T948.2 [低][Python][設定] カスタム HF ミラー（`?hf_endpoint=` / 設定欄）と安全検証 — 未着手
+    - [ ] T948.2.1 [低][Python] 許可スキーム（`https://`・`http://localhost`）検証付きのミラー URL 解決ロジックを Python 正本で実装 — 未着手
+    - [ ] T948.2.2 [低][テスト] ローカル `.gguf`・フォルダ読込およびミラー URL 解決の単体・E2E テストを追加 — 未着手
+- [ ] T949 [低][UX][Python] チャットメッセージの編集・再生成・会話分岐（ブランチ切替）とシステムプロンプトテンプレート集 — 未着手
+  - [ ] T949.1 [低][Python] 会話ツリー（ブランチ）モデルとシリアライズの Python 正本実装 — 未着手
+    - [ ] T949.1.1 [低][Python] 親子ノード ID を持つ会話分岐データ構造・アクティブパス復元・Prefix KV 整合ロジックを Python 正本で実装 — 未着手
+    - [ ] T949.1.2 [低][テスト] 分岐追加・編集・切替・JSON 往復の `pytest` 単体テストを追加 — 未着手
+  - [ ] T949.2 [低][UI] 編集・再生成・ブランチ切替 UI とシステムプロンプトテンプレート管理 — 未着手
+    - [ ] T949.2.1 [低][UI] メッセージ単位の編集・再生成・ブランチ切替コントロールをチャット UI へ追加 — 未着手
+    - [ ] T949.2.2 [低][UI] 翻訳・要約・コードレビュー等のシステムプロンプトテンプレート保存・切替 UI を追加 — 未着手
+- [ ] T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 未着手
+  - [ ] T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 未着手
+    - [ ] T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element を実装 — 未着手
+    - [ ] T950.1.2 [低][ビルド] 単一 ESM バンドル出力と埋め込みサンプルページ・ドキュメントを整備 — 未着手
+  - [ ] T950.2 [低][セキュリティ] `iframe` + `postMessage` オリジン検証付き通信ブリッジ — 未着手
+    - [ ] T950.2.1 [低][セキュリティ] 親ページが COI 非対応でも分離動作できるよう、厳格な `event.origin` 検証と構造化メッセージ契約（Python 正本）を持つ `postMessage` ブリッジを実装 — 未着手
+    - [ ] T950.2.2 [低][テスト] 許可外オリジン拒否・ストリーミング応答・中断の Playwright E2E テストを追加 — 未着手
+- [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 未着手
+  - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 未着手
+    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T904` 連携）で整理 — 未着手
+    - [ ] T951.1.2 [低][WebGPU] `device.createPipelineLayout` 共有と `createComputePipelineAsync` 並列コンパイルを `src/runtime/gpu/` へ導入 — 未着手
+  - [ ] T951.2 [低][ベンチマーク][実機] パイプライン初期化時間の計測追加と回帰検証 — 未着手
+    - [ ] T951.2.1 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 未着手
+    - [ ] T951.2.2 [低][CI] Dawn CI および iPhone Safari / Android 実機で数値一致とコールドスタート短縮効果を確認 — 未着手
+- [ ] T952 [低][UI][品質] `src/styles/`（1,166 行・`picker.css` 893 行）の責務分割・Biome CSS リント編入・モバイル幅はみ出し回帰検証 — 未着手
+  - [ ] T952.1 [低][UI][整理] `picker.css` のコンポーネント別分割と Biome CSS リント有効化 — 未着手
+    - [ ] T952.1.1 [低][UI] `src/styles/picker.css` をカード・フィルタ・詳細・モーダル・共通トークン（CSS カスタムプロパティ）へ分割し重複ルールを削減 — 未着手
+    - [ ] T952.1.2 [低][CI] `biome.json` に `src/styles/**/*.css` を追加し構文・重複プロパティ・未知単位を CI で自動検査 — 未着手
+  - [ ] T952.2 [低][テスト] モバイル画面幅（375px / 390px）の横スクロール・はみ出し自動検査 — 未着手
+    - [ ] T952.2.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px 幅表示で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 未着手
+    - [ ] T952.2.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト・視認性回帰チェックを追加 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -760,7 +842,7 @@
 ##### T936.2.2 [低][テスト] ゲージ更新と圧縮イベント表示の契約テストを追加 — 状態: **未着手**
 
 ### T937 [低][推論][Python] ローカル LoRA アダプタ（`.safetensors`）の変換時マージ（Python 正本） — 状態: **未着手**
-- 背景: 10〜50 MB 程度の軽量 LoRA アダプタをベースモデルへ Python 変換時にマージ（$W' = W + (lpha / r) B A$）できるようにし、特化型日本語・コードモデルの導入コストを下げる。
+- 背景: 10〜50 MB 程度の軽量 LoRA アダプタをベースモデルへ Python 変換時にマージ（$W' = W + (\alpha / r) B A$）できるようにし、特化型日本語・コードモデルの導入コストを下げる。
 
 #### T937.1 [低][Python] LoRA メタ解析と変換時マージ（`src/python/convert/lora.py`） — 状態: **未着手**
 ##### T937.1.1 [低][Python] `adapter_config.json`・`lora_A`/`lora_B` 読み込みと対象テンソルへのスケーリング加算マージを `src/python/convert/lora.py` に実装 — 状態: **未着手**
@@ -813,6 +895,133 @@
 #### T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 状態: **未着手**
 ##### T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全な余裕率で小モデルの埋め込み／分類器 GPU 配置を許可する判定を実装 — 状態: **未着手**
 ##### T941.2.2 [低][テスト] `gpufit` 単体テストと Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）での動作を検証 — 状態: **未着手**
+
+### T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 状態: **未着手**
+- 背景: `docs/notes/owner-devices.md` のターゲット 6 端末のうち最新実機確認を終えたのは iPhone Safari（`T876`）のみ。最優先ターゲットの Android（Xiaomi 13T Pro）を含む残 5 環境の最新実測と固有制約の回帰確認を計画的に進める。
+
+#### T942.1 [高][実機] Android（Xiaomi 13T Pro / Chrome）最優先ターゲットの最新実測と `deviceMemory=8` 境界検証 — 状態: **未着手**
+##### T942.1.1 [高][実機] `?run=standard`・`?run=quick` を Xiaomi 13T Pro Chrome で実行し USB `chrome://inspect` ログと計測 JSON を採取 — 状態: **未着手**
+##### T942.1.2 [高][実機] 2B 以下 2 重配置 vs 3B 以上 GPU 単独配置（6.5 GiB 閾値）の実機メモリ挙動を確認し `docs/notes/benchmarks/` へ記録 — 状態: **未着手**
+
+#### T942.2 [中][実機] デスクトップ環境（Windows NVIDIA Chrome・Firefox・Edge）の大型モデル＆クロスブラウザ検証 — 状態: **未着手**
+##### T942.2.1 [中][実機] Windows NVIDIA Chrome で 7B〜27B 動作・Direct3D f32→f16 0 方向丸め検算・`timestamp-query` 65.5 µs 計測を確認 — 状態: **未着手**
+##### T942.2.2 [中][実機] Windows Firefox / Edge で 64-bit WASM・`Atomics.wait` 同期・OPFS 独立保存の回帰を検証 — 状態: **未着手**
+
+#### T942.3 [中][実機] macOS Safari（64-bit WASM）・ARM Chromebook（`deviceMemory=4`）の実機検証 — 状態: **未着手**
+##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
+##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証し結果をアーカイブ — 状態: **未着手**
+
+### T943 [中][信頼性][マルチタブ] Web Locks API・`BroadcastChannel` によるマルチタブ排他制御と OPFS・メモリ競合防止 — 状態: **未着手**
+- 背景: 現在 `navigator.locks`・`BroadcastChannel` が未導入のため、複数タブを同時に開くと OPFS 書き込み破損や大型モデル二重ロードによる OOM / Jetsam クラッシュが起こり得る。
+
+#### T943.1 [中][Python][OPFS] ロック契約の Python 正本定義と OPFS 書き込み排他（Web Locks API） — 状態: **未着手**
+##### T943.1.1 [中][Python] ロック種別（`opfs-write:<model_id>`・`opfs-gc`・`active-inference`）とタブ間イベント契約を Python 正本で定義 — 状態: **未着手**
+##### T943.1.2 [中][ランタイム] ダウンロード・変換・キャッシュ削除・GC 処理へ `navigator.locks.request()` 排他制御を薄い JS グルーで組み込み — 状態: **未着手**
+
+#### T943.2 [中][UI][テスト] `BroadcastChannel` タブ間同期と二重ロード OOM 防止 — 状態: **未着手**
+##### T943.2.1 [中][UI] 別タブでのモデル保存・削除・会話更新をリアルタイム反映する `BroadcastChannel` 通知を実装 — 状態: **未着手**
+##### T943.2.2 [中][UI] 他タブで大型モデル推論中（アクティブリース保持中）の警告表示と安全アンロード誘導を実装 — 状態: **未着手**
+##### T943.2.3 [中][テスト] 2 コンテキスト同時書き込み・同時ロードを模擬した Playwright E2E テストを追加 — 状態: **未着手**
+
+### T944 [中][Python][エージェント] 汎用 Tool Calling / Function Calling プロトコルとマルチターンツール実行ループの Python 正本実装 — 状態: **未着手**
+- 背景: `T916`（文法制約サンプリング）・`T929`（Pyodide Code Interpreter）とは独立に、複数モデル系列のツール呼び出し書式を統一的に解析・実行する汎用 Function Calling 基盤が未整備である。
+
+#### T944.1 [中][Python] モデル系列別ツール呼び出しパーサ＆フォーマッタ（`src/python/engine/tool_calling.py`） — 状態: **未着手**
+##### T944.1.1 [中][Python] Qwen2.5/Qwen3（`<tool_call>`）・Llama 3.2/3.3（`<|python_tag|>`）・Gemma/Phi 系のツール定義フォーマットと出力パーサを実装 — 状態: **未着手**
+##### T944.1.2 [中][Python] `T916` と連携したツール引数 JSON Schema 検証・自動リトライ制御を実装 — 状態: **未着手**
+
+#### T944.2 [中][Python][UI] ローカルツールレジストリ・安全実行ループ・UI 統合 — 状態: **未着手**
+##### T944.2.1 [中][Python] OpenAI `tools` / `tool_choice` 互換スキーマで Python／JS ツールを登録・ディスパッチするマルチターン実行ループを実装 — 状態: **未着手**
+##### T944.2.2 [中][UI] 組み込み安全ツール（計算・日時・OPFS 文書検索）とチャット UI でのツール呼び出し引数／結果の折りたたみ表示を追加 — 状態: **未着手**
+
+### T945 [低][マルチモーダル][Python] Gemma 4 Audio Tower 等に向けたブラウザ音声入力（PCM／メルスペクトログラム）パイプライン — 状態: **未着手**
+- 背景: `T934`（Web Speech API によるテキスト音声入出力）とは別に、Gemma 4 の Audio Tower 等へ音声テンソルを直接渡すネイティブ音声マルチモーダル入力経路が未実装である。
+
+#### T945.1 [低][Python] Python 音声前処理とモデル変換対応 — 状態: **未着手**
+##### T945.1.1 [低][Python] 16 kHz モノラル PCM リサンプリングと対数メルスペクトログラム変換を NumPy（`src/python/engine/audio.py`）に実装 — 状態: **未着手**
+##### T945.1.2 [低][Python] `convert/families/gemma4.py` の Audio Tower 重み変換・メタデータ出力と参照一致テストを追加 — 状態: **未着手**
+
+#### T945.2 [低][UI][テスト] ブラウザ音声取り込み（ファイル・マイク）と推論接続 — 状態: **未着手**
+##### T945.2.1 [低][UI] Web Audio API（`AudioContext.decodeAudioData`・マイク録音）で `.wav`/`.mp3`/`.webm` を Float32 PCM 化し Worker へ転送する薄いグルーを実装 — 状態: **未着手**
+##### T945.2.2 [低][テスト] 音声長さ上限ガード・プレビュー UI・単体／統合テストを追加 — 状態: **未着手**
+
+### T946 [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入 — 状態: **未着手**
+- 背景: `src/python/` のうち 33 モジュールに直接対応する単体テストファイルが無く、`pyproject.toml` にカバレッジ計測設定も未導入である。Python 正本化（`T901`〜`T906`）の安全網としてテスト網羅率を引き上げる。
+
+#### T946.1 [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し — 状態: **未着手**
+##### T946.1.1 [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加し `src/python/` の行・分岐カバレッジ現状を自動算出 — 状態: **未着手**
+##### T946.1.2 [中][Python] 直接テスト欠落 33 モジュール（`convert/` 12 本・`engine/` 21 本）の優先順位と目標カバレッジ表を策定 — 状態: **未着手**
+
+#### T946.2 [中][テスト][CI] 欠落テストの段階追加と CI ラチェットゲート導入 — 状態: **未着手**
+##### T946.2.1 [中][テスト] `convert/` 未網羅モジュール（`config`/`family`/`gguf_tokenizer`/`grids`/`mlx`/`readers`/`stream`/`vocabulary` 等）の境界値・異常系 `pytest` を追加 — 状態: **未着手**
+##### T946.2.2 [中][テスト] `engine/` 未網羅モジュール（`decide`/`generation`/`layers`/`layouts`/`model`/`modelforward`/`packing`/`sampler`/`video` 等）の決定論的検証 `pytest` を追加 — 状態: **未着手**
+##### T946.2.3 [中][CI] 最小カバレッジ下限（ラチェット方式）チェックを CI へ組み込み — 状態: **未着手**
+
+### T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 状態: **未着手**
+- 背景: `kernels/build.py` は `asc -O3` のみで後段 `wasm-opt` やバイナリサイズ予算チェックを持たず、`kernels/wasm64.ts` の AssemblyScript パッチもバージョン更新時の破損検知が薄い。
+
+#### T947.1 [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証 — 状態: **未着手**
+##### T947.1.1 [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加 — 状態: **未着手**
+##### T947.1.2 [低][WASM] `wasm-opt`（SIMD / relaxed SIMD / memory64 フラグ付き）の速度・サイズ効果ベンチと安全適用（`dylink.0` 非破壊・data セクション不在維持）を実施 — 状態: **未着手**
+
+#### T947.2 [低][WASM][テスト] `wasm64` 境界回帰と AssemblyScript パッチ契約テスト — 状態: **未着手**
+##### T947.2.1 [低][テスト] `>4 GiB` 仮想オフセット（`BigInt` ポインタ演算）での `mul_mat_vec`・`flash_attn`・`blocks` のアドレス計算回帰テストを追加 — 状態: **未着手**
+##### T947.2.2 [低][テスト] AssemblyScript 更新時に `kernels/wasm64.ts` の `afterParse` / `afterCompile` パッチ破損を即検知する契約テストを追加 — 状態: **未着手**
+
+### T948 [中][UX][Python] ローカル `.gguf`／HF モデルフォルダのブラウザ直接読込（File System Access API）とカスタム HF ミラー対応 — 状態: **未着手**
+- 背景: 外部ネットワークを介さず手元の `.gguf` ファイルやダウンロード済み Hugging Face モデルフォルダをブラウザへ直接読み込む経路（`showDirectoryPicker` / `webkitdirectory`）およびカスタム HF ミラー（`?hf_endpoint=`）指定が未実装である。
+
+#### T948.1 [中][Python][UI] ローカル `.gguf` 単体／モデルフォルダ直接読込パイプライン — 状態: **未着手**
+##### T948.1.1 [中][UI] ファイルドロップ・`showDirectoryPicker`・`<input webkitdirectory>` フォールバックでローカル重みファイル群をストリーム参照する薄いグルーを実装 — 状態: **未着手**
+##### T948.1.2 [中][Python] `src/python/convert/sources.py` へローカル File/Blob ストリームソースを追加し OPFS へ直接変換・保存する経路を実装 — 状態: **未着手**
+
+#### T948.2 [低][Python][設定] カスタム HF ミラー（`?hf_endpoint=` / 設定欄）と安全検証 — 状態: **未着手**
+##### T948.2.1 [低][Python] 許可スキーム（`https://`・`http://localhost`）検証付きのミラー URL 解決ロジックを Python 正本で実装 — 状態: **未着手**
+##### T948.2.2 [低][テスト] ローカル `.gguf`・フォルダ読込およびミラー URL 解決の単体・E2E テストを追加 — 状態: **未着手**
+
+### T949 [低][UX][Python] チャットメッセージの編集・再生成・会話分岐（ブランチ切替）とシステムプロンプトテンプレート集 — 状態: **未着手**
+- 背景: `T915`（会話永続化・マルチスレッド）とは別に、単一会話内でのユーザー発話編集・応答再生成・分岐比較（`< 1/2 >`）および用途別システムプロンプトテンプレート管理が未実装である。
+
+#### T949.1 [低][Python] 会話ツリー（ブランチ）モデルとシリアライズの Python 正本実装 — 状態: **未着手**
+##### T949.1.1 [低][Python] 親子ノード ID を持つ会話分岐データ構造・アクティブパス復元・Prefix KV 整合ロジックを Python 正本で実装 — 状態: **未着手**
+##### T949.1.2 [低][テスト] 分岐追加・編集・切替・JSON 往復の `pytest` 単体テストを追加 — 状態: **未着手**
+
+#### T949.2 [低][UI] 編集・再生成・ブランチ切替 UI とシステムプロンプトテンプレート管理 — 状態: **未着手**
+##### T949.2.1 [低][UI] メッセージ単位の編集・再生成・ブランチ切替コントロールをチャット UI へ追加 — 状態: **未着手**
+##### T949.2.2 [低][UI] 翻訳・要約・コードレビュー等のシステムプロンプトテンプレート保存・切替 UI を追加 — 状態: **未着手**
+
+### T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 状態: **未着手**
+- 背景: `T930`（OpenAI 互換 JS/Python API）に加え、ブログやドキュメント等の外部静的サイトへ 1 タグでローカル LLM チャットを埋め込める Web Component と COI 境界対応 `postMessage` ブリッジを整備する。
+
+#### T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 状態: **未着手**
+##### T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element を実装 — 状態: **未着手**
+##### T950.1.2 [低][ビルド] 単一 ESM バンドル出力と埋め込みサンプルページ・ドキュメントを整備 — 状態: **未着手**
+
+#### T950.2 [低][セキュリティ] `iframe` + `postMessage` オリジン検証付き通信ブリッジ — 状態: **未着手**
+##### T950.2.1 [低][セキュリティ] 親ページが COI 非対応でも分離動作できるよう、厳格な `event.origin` 検証と構造化メッセージ契約（Python 正本）を持つ `postMessage` ブリッジを実装 — 状態: **未着手**
+##### T950.2.2 [低][テスト] 許可外オリジン拒否・ストリーミング応答・中断の Playwright E2E テストを追加 — 状態: **未着手**
+
+### T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 状態: **未着手**
+- 背景: 現行の WebGPU パイプライン生成は個別に `layout: "auto"` を用いており、`createPipelineLayout` の共有や `createComputePipelineAsync` の並列化による初回モデル起動・シェーダコンパイル時間短縮の余地がある。
+
+#### T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 状態: **未着手**
+##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T904` 連携）で整理 — 状態: **未着手**
+##### T951.1.2 [低][WebGPU] `device.createPipelineLayout` 共有と `createComputePipelineAsync` 並列コンパイルを `src/runtime/gpu/` へ導入 — 状態: **未着手**
+
+#### T951.2 [低][ベンチマーク][実機] パイプライン初期化時間の計測追加と回帰検証 — 状態: **未着手**
+##### T951.2.1 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 状態: **未着手**
+##### T951.2.2 [低][CI] Dawn CI および iPhone Safari / Android 実機で数値一致とコールドスタート短縮効果を確認 — 状態: **未着手**
+
+### T952 [低][UI][品質] `src/styles/`（1,166 行・`picker.css` 893 行）の責務分割・Biome CSS リント編入・モバイル幅はみ出し回帰検証 — 状態: **未着手**
+- 背景: `src/styles/picker.css` が 893 行に肥大化しており、`biome.json` の検査対象にも `src/styles/*.css` が含まれていない。スタイル保守性とモバイル実機（375px / 390px 幅）の表示品質を底上げする。
+
+#### T952.1 [低][UI][整理] `picker.css` のコンポーネント別分割と Biome CSS リント有効化 — 状態: **未着手**
+##### T952.1.1 [低][UI] `src/styles/picker.css` をカード・フィルタ・詳細・モーダル・共通トークン（CSS カスタムプロパティ）へ分割し重複ルールを削減 — 状態: **未着手**
+##### T952.1.2 [低][CI] `biome.json` に `src/styles/**/*.css` を追加し構文・重複プロパティ・未知単位を CI で自動検査 — 状態: **未着手**
+
+#### T952.2 [低][テスト] モバイル画面幅（375px / 390px）の横スクロール・はみ出し自動検査 — 状態: **未着手**
+##### T952.2.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px 幅表示で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 状態: **未着手**
+##### T952.2.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト・視認性回帰チェックを追加 — 状態: **未着手**
 
 ## 候補（採否未定）
 
