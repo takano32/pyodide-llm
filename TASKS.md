@@ -44,7 +44,7 @@
     - [ ] T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state に対する一括 classifier 投影・ロジット読み戻し経路を実装 — 未着手
     - [ ] T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を実装 — 未着手
     - [ ] T911.1.3 [中][テスト] WebGPU 一括ロジット出力と CPU フォールバックの全位置数値一致テストを追加 — 未着手
-    - [ ] T911.1.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 未着手
+    - [ ] T911.1.4 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 未着手
   - [ ] T911.2 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 未着手
     - [ ] T911.2.1 [低][推論] `k=4` ドラフト一括検証プロトタイプで受理率 α 別（0.5 / 0.7 / 0.85）の実効 tok/s を実測 — 未着手
     - [ ] T911.2.2 [低][運用] 実測結果に基づき `T880` のブラウザ統合採否を再判定し台帳へ反映 — 未着手
@@ -750,7 +750,7 @@
 ##### T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state に対する一括 classifier 投影・ロジット読み戻し経路を実装 — 状態: **未着手**
 ##### T911.1.2 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` API を実装 — 状態: **未着手**
 ##### T911.1.3 [中][テスト] WebGPU 一括ロジット出力と CPU フォールバックの全位置数値一致テストを追加 — 状態: **未着手**
-##### T911.1.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 状態: **未着手**
+##### T911.1.4 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 状態: **未着手**
 
 #### T911.2 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 状態: **未着手**
 ##### T911.2.1 [低][推論] `k=4` ドラフト一括検証プロトタイプで受理率 α 別（0.5 / 0.7 / 0.85）の実効 tok/s を実測 — 状態: **未着手**
