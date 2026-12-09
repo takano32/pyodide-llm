@@ -28,6 +28,18 @@
     - [ ] T901.5.1 [中][Python] `src/models/`（`builders.ts`・`formats.ts`・`picker-meta.ts`・`memory.ts` 等 1,572 行）のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 未着手
     - [ ] T901.5.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Markdown/JSON 整形を Pyodide Python 側へ移す場合の `/benchmark/` 起動コストとメリットを検証し採否を確定 — 未着手
     - [ ] T901.5.3 [低][Python] 採択した範囲の移行と `tests/bench/`・`tests/contracts/models-check.ts`・`picker-meta-check.ts` の整合化 — 未着手
+  - [ ] T901.6 [高][Python][ランタイム] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 未着手
+    - [ ] T901.6.1 [高][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts` 401 行・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `src/python/engine/`（`plan.py`・`layout.py`・`modelsetup.py`）へ統合 — 未着手
+    - [ ] T901.6.2 [高][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts` 290 行・`aloneplan.ts` 151 行・`choice.ts` 142 行・`backend.ts` 143 行・`reasons.ts` 89 行・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合し、`forward/` は 1 トークン実行ホットループのみへ縮退 — 未着手
+    - [ ] T901.6.3 [中][テスト] `tests/runtime/`・`tests/contracts/plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 未着手
+  - [ ] T901.7 [中][Python][WGSL] `src/runtime/shaders/` の WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 未着手
+    - [ ] T901.7.1 [中][Python] `src/runtime/shaders/*.ts`（静的・パラメータ化 WGSL 文字列生成）の生成方式を棚卸しし、ビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 未着手
+    - [ ] T901.7.2 [中][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python へ移行し `shaders.js`（279 kB）を大幅削減 — 未着手
+    - [ ] T901.7.3 [中][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python へ移行し `naga` 検証・Dawn CI 一致を確認 — 未着手
+  - [ ] T901.8 [低][Python][テスト] `tests/checks/`・`tests/contracts/` の静的検査・台帳・カタログ検証の `pytest`（Python）統合 — 未着手
+    - [ ] T901.8.1 [低][テスト] `tests/checks/`（19 ファイル 2,846 行）のうちファイル・JSON・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 未着手
+    - [ ] T901.8.2 [低][テスト] `tests/contracts/`（67 ファイル 10,757 行）のうち非ブラウザ・非 JS 固有のカタログ・スキーマ・台帳契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 未着手
+    - [ ] T901.8.3 [低][CI] `package.json` の `contracts` スクリプトと `.github/workflows/tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -89,7 +101,7 @@
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
 
 ### T901 [最優先][Python優先][整理] 速度を少し犠牲にできる全領域の Python 正本化と重複・非ホットパス TypeScript の徹底整理 — 状態: **未着手**
-- 背景: 本リポジトリ（`pyodide-llm`）は「なるべく Python（速度を少し犠牲にできる部分はすべて Python）、真の計算ホットパス（WASM SIMD・WebGPU/WGSL・トークン実行ループ）と最小限のブラウザ／Worker／UI 接着のみ TypeScript」が基本方針（`AGENTS.md`）。全ファイル棚卸しの結果、`src/runtime/` の重複 TS（約 5,110 行）・`scripts/*.ts`（1,442 行）・`src/models/`（1,572 行）・`src/benchmark/tables/`（2,098 行）の最大約 10,200 行が Python 集約対象と判明した。
+- 背景: 本リポジトリ（`pyodide-llm`）は「なるべく Python（速度を少し犠牲にできる部分はすべて Python）、真の計算ホットパス（WASM SIMD・WebGPU/WGSL・トークン実行ループ）と最小限のブラウザ／Worker／UI 接着のみ TypeScript」が基本方針（`AGENTS.md`）。全ファイル棚卸しの結果、`src/runtime/` の重複 TS（約 5,110 行）・`scripts/*.ts`（1,442 行）・`src/models/`（1,572 行）・`src/benchmark/tables/`（2,098 行）に加え、`src/runtime/forward/` のロード時プランニング群（1,724 行）・`src/runtime/shaders/` の WGSL コード生成器（6,980 行）・`tests/checks/` と `tests/contracts/` の静的検査群（約 13,600 行の一部）まで Python 集約範囲が広がることが判明した。
 
 #### T901.1 [最優先][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 状態: **未着手**
 ##### T901.1.1 [最優先][監査] `src/runtime/`・`scripts/`・`src/models/`・`src/benchmark/tables/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 状態: **未着手**
@@ -115,6 +127,21 @@
 ##### T901.5.1 [中][Python] `src/models/`（`builders.ts`・`formats.ts`・`picker-meta.ts`・`memory.ts` 等 1,572 行）のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 状態: **未着手**
 ##### T901.5.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Markdown/JSON 整形を Pyodide Python 側へ移す場合の `/benchmark/` 起動コストとメリットを検証し採否を確定 — 状態: **未着手**
 ##### T901.5.3 [低][Python] 採択した範囲の移行と `tests/bench/`・`tests/contracts/models-check.ts`・`picker-meta-check.ts` の整合化 — 状態: **未着手**
+
+#### T901.6 [高][Python][ランタイム] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 状態: **未着手**
+##### T901.6.1 [高][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts` 401 行・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `src/python/engine/`（`plan.py`・`layout.py`・`modelsetup.py`）へ統合 — 状態: **未着手**
+##### T901.6.2 [高][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts` 290 行・`aloneplan.ts` 151 行・`choice.ts` 142 行・`backend.ts` 143 行・`reasons.ts` 89 行・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合し、`forward/` は 1 トークン実行ホットループのみへ縮退 — 状態: **未着手**
+##### T901.6.3 [中][テスト] `tests/runtime/`・`tests/contracts/plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 状態: **未着手**
+
+#### T901.7 [中][Python][WGSL] `src/runtime/shaders/` の WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 状態: **未着手**
+##### T901.7.1 [中][Python] `src/runtime/shaders/*.ts`（静的・パラメータ化 WGSL 文字列生成）の生成方式を棚卸しし、ビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 状態: **未着手**
+##### T901.7.2 [中][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python へ移行し `shaders.js`（279 kB）を大幅削減 — 状態: **未着手**
+##### T901.7.3 [中][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python へ移行し `naga` 検証・Dawn CI 一致を確認 — 状態: **未着手**
+
+#### T901.8 [低][Python][テスト] `tests/checks/`・`tests/contracts/` の静的検査・台帳・カタログ検証の `pytest`（Python）統合 — 状態: **未着手**
+##### T901.8.1 [低][テスト] `tests/checks/`（19 ファイル 2,846 行）のうちファイル・JSON・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 状態: **未着手**
+##### T901.8.2 [低][テスト] `tests/contracts/`（67 ファイル 10,757 行）のうち非ブラウザ・非 JS 固有のカタログ・スキーマ・台帳契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 状態: **未着手**
+##### T901.8.3 [低][CI] `package.json` の `contracts` スクリプトと `.github/workflows/tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 状態: **未着手**
 
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
