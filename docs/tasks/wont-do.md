@@ -19,10 +19,10 @@
 - **T506 WebKit 27.2 で 4 GB 超モデルが黙って止まる** — 調査完了・製品変更は見送り（実機 Safari の確認待ち）。原因は WebKit の `MemoryPressureHandler::shrinkOrDie()`（16 GB 以下端末で 1 タブ 8 GB 超、16 GB 超で 16 GB 超を強制終了し Playwright は `crash` を出さない）。試験側（`tests/e2e.mjs` の無応答打ち切り・`tests/wide-in-browser.mjs`）のみ修正済み。
 - **T549 WebGPU プロンプト行列積に subgroup matrix を追加** — 候補のまま見送り。Chrome の `chromium-experimental-subgroup-matrix` がフラグなしで一般提供されているか・実機 Android（Arm Valhall）で使えるか未確認で、フラグ裏のみなら訪問者に効かないため採らない。
 - **T550 int6 重みを GPU に詰めたまま置く（GPU のみ配置）** — 候補のまま見送り。対象が `deviceMemory < 8` の Chromium での 2B〜3B 級に限られ（64-bit メモリ環境は int8、Safari は `deviceMemory` 非公開で対象外）、恩恵端末が少ない。
-- **T551 1 submit のステップ数とプロンプトブロック大きさを端末計測で選択** — 候補のまま見送り。現在は `GPU_TOKENS=4` / `GPU_BLOCK=64` 固定で乱数先引きや `STOPS_MOST` と密結合しており効果も未計測。実機計測なしに既定値変更や動的選択を入れない。
-- **T566 状態を持つ層の GPU→CPU 読み戻しを必要なときだけにする** — 実機計測待ちで保留。現状ブロック毎・4 ステップ毎に状態全体（Qwen3.5 0.8B で約 20 MiB）を読み戻しており、実機で費用を測ってから着手判断する。
-- **T578 Q4_K プロンプトのタイルの高速化** — 実機計測待ちで保留。CI はソフトウェア WebGPU（SwiftShader/lavapipe）のみで実機 GPU の int8 比が測れず、ソフトウェア速度でシェーダ最適化を決めない方針のため未実装（実機で int8 の 0.9 倍未満なら `sum_A` 共有メモリ化を再検討）。
-- **T579 Q4_K 答えステップの高速化とコンパイル数削減** — T579.1（使うパイプラインだけ生成）は完了。T579.2（Q4_K ステップの ggml-webgpu 流への組み直し）は実機 GPU での 4-bit 対 int8 の tok/s 比較待ちで保留（ソフトウェアアダプタでは判断しない）。
+- **T551 1 submit のステップ数とプロンプトブロック大きさを端末計測で選択** — 2026-12-10 見送り確定（`T876.2.1`）。iPhone Safari 実機計測で dispatch 増分費用がほぼ 0（`+2` dispatch で `+0.03 ms`）・Bridge 往復 `0.615 ms`（`GPU_TOKENS=4` で `0.15 ms/tok` = 16 層 `51.1 ms` の `0.3%`）と確認され、`GPU_TOKENS=4` / `GPU_BLOCK=64` 固定を維持する。
+- **T566 状態を持つ層の GPU→CPU 読み戻しを必要なときだけにする** — 2026-12-10 見送り確定（`T876.2.1`）。iPhone Safari 実機（Apple Silicon ユニファイドメモリ・帯域 `21.4〜32.8 GB/s`）では 20 MiB 読み戻しが 4 ステップ毎でも `0.15〜0.23 ms/tok`（デコード費用の `0.5%` 未満）であり、状態整合の複雑化に見合わない。
+- **T578 Q4_K プロンプトのタイルの高速化** — 2026-12-10 見送り確定（`T876.2.2`）。iPhone Safari（`subgroups: none`）では全タイル系シェーダ（`0.075×`〜`0.54×`）および `batched`（`0.71×`）がいずれも 4 スレッド CPU（`2.45 ms/tok`）を下回り、方針 9 で CPU prefill が選ばれるため見送り。
+- **T579 Q4_K 答えステップの高速化とコンパイル数削減** — T579.1（使うパイプラインだけ生成）は完了。T579.2（Q4_K ステップの ggml-webgpu 流への組み直し）は 2026-12-10 見送り確定（`T876.2.2`）。iPhone Safari は `subgroups: none` のため subgroup 削減型への組み直しが活かせず、現行 `DP4A` int8（`21.4 GB/s`）と `MXFP4`（CPU 比 `1.71×`）で十分な実機性能を得ている（`subgroups` がモバイル主要ブラウザで標準化された際に再検討）。
 - **T585 bun の未対応を上流（oven-sh/bun）に PR で出す** — 保留。手元ビルドは clang LLVM 22 と rustc LLVM 23 の不一致で断念（LLVM 23 は未導入）。`file:` URL クエリ違い動的 import は oven-sh/bun#46900 で起票済み；残る候補は WASM `memory.grow` 約 1 秒の最小再現＋issue 下書きのみ（`stripTypeScriptTypes`・`onmessage`・64-bit 共有メモリは既報のため出さない）。
 - **T615 Mamba2 の層（PLaMo 2・Nemotron-Nano-9B-v2-Japanese）** — 後回し・保留。大規模な新状態層の追加が必要で、PLaMo 2 Translate には T614 のトークナイザも要るため優先順の後ろに置いた。
 - **T664 plamo-translate-desktop からの取り込み洗い出し（T665〜T672）** — 調査完了・実装は後回し（2026-11-13 持ち主判断）。デスクトップアプリ・拡張・PDF・一覧自動更新は取り込まない方針で確定し、採用候補は T665・T666・T667・T668・T669・T670・T671・T672 に分割済み（詳細: `docs/notes/t664-plamo-translate-desktop-2026-11-13.md`）。
