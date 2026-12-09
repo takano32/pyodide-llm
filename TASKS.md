@@ -68,6 +68,9 @@
     - [ ] T901.15.1 [低][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し、Python 中心構成と矛盾する未使用 TS スタブを整理 — 未着手
     - [ ] T901.15.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `tests/contracts/webnn-check.ts` と整合化 — 未着手
     - [ ] T901.15.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心アーキテクチャへ更新 — 未着手
+  - [ ] T901.16 [中][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント（`README.md`・`docs/`）の Python 優先整合 — 未着手
+    - [ ] T901.16.1 [中][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 未着手
+    - [ ] T901.16.2 [中][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -121,6 +124,35 @@
   - [ ] T909.1 [低][CI] `tests/bench/bench-check.ts` への `?run=quick` 実行モード追加 — 未着手
     - [ ] T909.1.1 [低][CI] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走と 5 段階 GPU 計画を検証 — 未着手
     - [ ] T909.1.2 [低][CI] `?run=quick` 終了後の Markdown・JSON エクスポート整合検証と `.github/workflows/benchmark.yml` 編入 — 未着手
+- [ ] T910 [中][UX][オフライン] 完全オフライン動作（PWA・Service Worker アプリシェル／Pyodide ランタイムキャッシュ） — 未着手
+  - [ ] T910.1 [中][オフライン] Web App Manifest と `public/coi.js` によるアプリシェル・WASM・Pyodide キャッシュ — 未着手
+    - [ ] T910.1.1 [中][オフライン] `manifest.webmanifest` 追加と `public/coi.js` でのアプリシェル（HTML・JS・CSS・WASM）事前キャッシュ実装 — 未着手
+    - [ ] T910.1.2 [中][オフライン] Pyodide ランタイム（WASM・stdlib・wheel）の Cache API 永続キャッシュとバージョン更新時の安全な入れ替え — 未着手
+    - [ ] T910.1.3 [中][テスト] `tests/contracts/coi-js-check.ts` へオフラインキャッシュ契約テストを追加 — 未着手
+  - [ ] T910.2 [低][UX] オフライン状態検知とキャッシュ済みモデル自動フィルタ — 未着手
+    - [ ] T910.2.1 [低][UX] `navigator.onLine` 変化検知バナーとオフライン時の OPFS 保存済みモデル自動絞り込み表示 — 未着手
+    - [ ] T910.2.2 [低][テスト] オフライン状態でのキャッシュ済みモデル起動 E2E 検証 — 未着手
+- [ ] T911 [中][UX][永続化] 会話履歴のローカル永続化（リロード復元・マルチスレッド）と Python シリアライズ書き出し — 未着手
+  - [ ] T911.1 [中][UX] ローカル会話履歴の永続化とスレッド切替 — 未着手
+    - [ ] T911.1.1 [中][UX] IndexedDB / OPFS による会話スレッド保存・リロード時自動復元・スレッド新規作成／削除 — 未着手
+    - [ ] T911.1.2 [低][UI] サイドバー／ドロワーによるスレッド一覧切替とモバイル操作性対応 — 未着手
+  - [ ] T911.2 [低][Python] 会話履歴の Markdown / JSON エクスポート・インポート — 未着手
+    - [ ] T911.2.1 [低][Python] Python 側での会話履歴 Markdown / JSON シリアライズ・デシリアライズ実装 — 未着手
+    - [ ] T911.2.2 [低][テスト] 永続化・書き出し・読み込みラウンドトリップの単体テスト追加 — 未着手
+- [ ] T912 [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化 — 未着手
+  - [ ] T912.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 未着手
+    - [ ] T912.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械と許可トークンマスク生成を `src/python/engine/grammar.py` に実装 — 未着手
+    - [ ] T912.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線し 1 トークンあたりのオーバーヘッドを計測 — 未着手
+  - [ ] T912.2 [中][UI] `/decide/` への構造化出力強制モード統合と検証 — 未着手
+    - [ ] T912.2.1 [中][Python] `src/python/engine/decide.py`・`decide.tsx` へ JSON Schema 強制オプションを結線 — 未着手
+    - [ ] T912.2.2 [中][テスト] `pytest` で複雑 JSON Schema に対する 100% パース成功を自動検証 — 未着手
+- [ ] T913 [低][マルチモーダル][UX] マルチモーダル添付 UX 拡充（貼付・複数画像・パッチ予算表示・モバイル軽量リサイズ） — 未着手
+  - [ ] T913.1 [低][UI] 画像添付導線とパッチトークン予算表示の強化 — 未着手
+    - [ ] T913.1.1 [低][UI] `src/page/image.ts` へクリップボード貼付（Ctrl+V）・ドラッグ＆ドロップ・複数画像プレビューを追加 — 未着手
+    - [ ] T913.1.2 [低][Python] Python 側 `mmproj.py` のパッチ計算と連動した想定消費トークン数・メモリ目安表示 — 未着手
+  - [ ] T913.2 [低][実機] モバイル高解像度画像の自動軽量リサイズと E2E 検証 — 未着手
+    - [ ] T913.2.1 [低][実機] iPhone カメラ／写真ライブラリ由来の高解像度画像をモデル上限解像度へ事前縮小しメモリ消費を抑制 — 未着手
+    - [ ] T913.2.2 [低][テスト] `tests/browser/` の画像添付・リサイズ・キャンセル E2E 検証を拡充 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -206,6 +238,10 @@
 ##### T901.15.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `tests/contracts/webnn-check.ts` と整合化 — 状態: **未着手**
 ##### T901.15.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心アーキテクチャへ更新 — 状態: **未着手**
 
+#### T901.16 [中][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント（`README.md`・`docs/`）の Python 優先整合 — 状態: **未着手**
+##### T901.16.1 [中][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 状態: **未着手**
+##### T901.16.2 [中][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 状態: **未着手**
+
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
 
@@ -288,6 +324,51 @@
 #### T909.1 [低][CI] `tests/bench/bench-check.ts` への `?run=quick` 実行モード追加 — 状態: **未着手**
 ##### T909.1.1 [低][CI] `tests/bench/bench-check.ts` で `?run=quick` を実行し `device`・`cpu`・`gpu`・`nextgen` の 4 セクション完走と 5 段階 GPU 計画を検証 — 状態: **未着手**
 ##### T909.1.2 [低][CI] `?run=quick` 終了後の Markdown・JSON エクスポート整合検証と `.github/workflows/benchmark.yml` 編入 — 状態: **未着手**
+
+### T910 [中][UX][オフライン] 完全オフライン動作（PWA・Service Worker アプリシェル／Pyodide ランタイムキャッシュ） — 状態: **未着手**
+- 背景: 変換済みモデルは OPFS に保存されるが、アプリ本体や Pyodide ランタイムはオンライン前提のまま。機内モードでもキャッシュ済みモデルをそのまま推論できるようにする。
+
+#### T910.1 [中][オフライン] Web App Manifest と `public/coi.js` によるアプリシェル・WASM・Pyodide キャッシュ — 状態: **未着手**
+##### T910.1.1 [中][オフライン] `manifest.webmanifest` 追加と `public/coi.js` でのアプリシェル（HTML・JS・CSS・WASM）事前キャッシュ実装 — 状態: **未着手**
+##### T910.1.2 [中][オフライン] Pyodide ランタイム（WASM・stdlib・wheel）の Cache API 永続キャッシュとバージョン更新時の安全な入れ替え — 状態: **未着手**
+##### T910.1.3 [中][テスト] `tests/contracts/coi-js-check.ts` へオフラインキャッシュ契約テストを追加 — 状態: **未着手**
+
+#### T910.2 [低][UX] オフライン状態検知とキャッシュ済みモデル自動フィルタ — 状態: **未着手**
+##### T910.2.1 [低][UX] `navigator.onLine` 変化検知バナーとオフライン時の OPFS 保存済みモデル自動絞り込み表示 — 状態: **未着手**
+##### T910.2.2 [低][テスト] オフライン状態でのキャッシュ済みモデル起動 E2E 検証 — 状態: **未着手**
+
+### T911 [中][UX][永続化] 会話履歴のローカル永続化（リロード復元・マルチスレッド）と Python シリアライズ書き出し — 状態: **未着手**
+- 背景: iPhone Safari のタブ再読み込み等で会話履歴が消えてしまうため、ブラウザローカル完結の永続化とエクスポート機能を整備する。
+
+#### T911.1 [中][UX] ローカル会話履歴の永続化とスレッド切替 — 状態: **未着手**
+##### T911.1.1 [中][UX] IndexedDB / OPFS による会話スレッド保存・リロード時自動復元・スレッド新規作成／削除 — 状態: **未着手**
+##### T911.1.2 [低][UI] サイドバー／ドロワーによるスレッド一覧切替とモバイル操作性対応 — 状態: **未着手**
+
+#### T911.2 [低][Python] 会話履歴の Markdown / JSON エクスポート・インポート — 状態: **未着手**
+##### T911.2.1 [低][Python] Python 側での会話履歴 Markdown / JSON シリアライズ・デシリアライズ実装 — 状態: **未着手**
+##### T911.2.2 [低][テスト] 永続化・書き出し・読み込みラウンドトリップの単体テスト追加 — 状態: **未着手**
+
+### T912 [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化 — 状態: **未着手**
+- 背景: `/decide/` の構造化判定はプロンプト指示のみに依存しており出力崩れが起こりうる。Python 側ロジットマスクで 100% 妥当な JSON 出力を保証する。
+
+#### T912.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 状態: **未着手**
+##### T912.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械と許可トークンマスク生成を `src/python/engine/grammar.py` に実装 — 状態: **未着手**
+##### T912.1.2 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線し 1 トークンあたりのオーバーヘッドを計測 — 状態: **未着手**
+
+#### T912.2 [中][UI] `/decide/` への構造化出力強制モード統合と検証 — 状態: **未着手**
+##### T912.2.1 [中][Python] `src/python/engine/decide.py`・`decide.tsx` へ JSON Schema 強制オプションを結線 — 状態: **未着手**
+##### T912.2.2 [中][テスト] `pytest` で複雑 JSON Schema に対する 100% パース成功を自動検証 — 状態: **未着手**
+
+### T913 [低][マルチモーダル][UX] マルチモーダル添付 UX 拡充（貼付・複数画像・パッチ予算表示・モバイル軽量リサイズ） — 状態: **未着手**
+- 背景: `T887` で画像・動画フレーム入力は動作するが、クリップボード貼付・複数画像・パッチ消費トークン可視化・iPhone 高解像度写真の軽量リサイズを整備して実用性を高める。
+
+#### T913.1 [低][UI] 画像添付導線とパッチトークン予算表示の強化 — 状態: **未着手**
+##### T913.1.1 [低][UI] `src/page/image.ts` へクリップボード貼付（Ctrl+V）・ドラッグ＆ドロップ・複数画像プレビューを追加 — 状態: **未着手**
+##### T913.1.2 [低][Python] Python 側 `mmproj.py` のパッチ計算と連動した想定消費トークン数・メモリ目安表示 — 状態: **未着手**
+
+#### T913.2 [低][実機] モバイル高解像度画像の自動軽量リサイズと E2E 検証 — 状態: **未着手**
+##### T913.2.1 [低][実機] iPhone カメラ／写真ライブラリ由来の高解像度画像をモデル上限解像度へ事前縮小しメモリ消費を抑制 — 状態: **未着手**
+##### T913.2.2 [低][テスト] `tests/browser/` の画像添付・リサイズ・キャンセル E2E 検証を拡充 — 状態: **未着手**
 
 ## 候補（採否未定）
 
