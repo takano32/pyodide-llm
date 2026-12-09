@@ -622,6 +622,20 @@
   - [ ] T989.2 [終盤][整理] Python 化完了後の TS 設定ファイル最小化 — 未着手
     - [ ] T989.2.1 [終盤][整理] `T974`〜`T986` 完了後に不要となった `tsconfig.tests.json`・`vitest.config.ts`・`bunfig.toml` を整理・撤去し、残存 TS（ホットパス＋最小ブラウザ接着）用の最小 `tsconfig` へ集約 — 未着手
     - [ ] T989.2.2 [終盤][テスト] `npm run types`・`npm run lint`・`npm run build`・全 `pytest` の通過を確認 — 未着手
+- [ ] T990 [終盤][Python][推論] サンプリング処理（`kernels/kernel/sample.ts` 337 行の重複除去）の `engine/sampler.py` 単一正本化 — 未着手
+  - [ ] T990.1 [終盤][Python] `engine/sampler.py` への全バックエンド共通サンプリング統合 — 未着手
+    - [ ] T990.1.1 [終盤][Python] CPU・WebGPU 共通でロジット（または Top-K 候補）を `engine/sampler.py` へ渡し、`DRY`・`presence`・`frequency`・`logit_bias`・文法制約（`T916`）・Mirostat（`T959`）を一元実行する経路を実装 — 未着手
+    - [ ] T990.1.2 [終盤][整理] `kernels/kernel/sample.ts` から重複サンプリング関数を撤去し、高速 `argmax` / Top-K 抽出のみへ縮小 — 未着手
+  - [ ] T990.2 [終盤][ベンチマーク] 1 トークンあたりオーバーヘッド計測と決定論的一致検証 — 未着手
+    - [ ] T990.2.1 [終盤][ベンチマーク] 語彙 32k / 128k / 256k での Python サンプラ呼出オーバーヘッド（ms/tok）を計測し 1% 未満であることを確認 — 未着手
+    - [ ] T990.2.2 [終盤][テスト] 固定シードでの CPU・WebGPU・Python 単体の出力トークン完全一致を `pytest` で検証 — 未着手
+- [ ] T991 [終盤][Python][評価] `forward/{engineloop,attention,ffn,linear,convolution}.ts`（1,048 行）の Python 層駆動（`modelforward.py`）移行可否ベンチと段階統合 — 未着手
+  - [ ] T991.1 [終盤][評価] Python 外側ループ駆動（`ctypes.CDLL` / WebGPU バッチ送信）のオーバーヘッド実測 — 未着手
+    - [ ] T991.1.1 [終盤][ベンチマーク] 1 層ごとの Python→WASM / Python→WebGPU 呼出コストと現行 TS `engineloop.ts` の tok/s 差を PC・iPhone Safari・Android 実機で計測 — 未着手
+    - [ ] T991.1.2 [終盤][設計] 実測に基づき「Python 駆動へ統合する層制御」と「TS ホットループに据え置く層制御」の最終境界を確定 — 未着手
+  - [ ] T991.2 [終盤][Python] 許容範囲内の層ディスパッチ統合と重複 TS 削減 — 未着手
+    - [ ] T991.2.1 [終盤][Python] 速度劣化が許容範囲の非マルチスレッド／状態層／拡張層ディスパッチを `modelforward.py` 正本へ統合 — 未着手
+    - [ ] T991.2.2 [終盤][テスト] 統合後の全モデル家族参照一致と `/benchmark/` 実測回帰ゼロを検証 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1580,6 +1594,28 @@
 #### T989.2 [終盤][整理] Python 化完了後の TS 設定ファイル最小化 — 状態: **未着手**
 ##### T989.2.1 [終盤][整理] `T974`〜`T986` 完了後に不要となった `tsconfig.tests.json`・`vitest.config.ts`・`bunfig.toml` を整理・撤去し、残存 TS（ホットパス＋最小ブラウザ接着）用の最小 `tsconfig` へ集約 — 状態: **未着手**
 ##### T989.2.2 [終盤][テスト] `npm run types`・`npm run lint`・`npm run build`・全 `pytest` の通過を確認 — 状態: **未着手**
+
+### T990 [終盤][Python][推論] サンプリング処理（`kernels/kernel/sample.ts` 337 行の重複除去）の `engine/sampler.py` 単一正本化 — 状態: **未着手**
+- 背景: `kernels/kernel/sample.ts`（337 行）は `argmax` 以外に `penalize`・`DRY`・`temperature`・`top-k`・`min-p`・`top-p` を AssemblyScript で再実装しており `src/python/engine/sampler.py` と二重管理になっている。サンプリングは 1 トークンあたり 1 回しか走らないため、`argmax`（および大語彙 Top-K 事前抽出）のみ WASM/WGSL に残し、本体を `engine/sampler.py` 単一正本へ統合する。
+
+#### T990.1 [終盤][Python] `engine/sampler.py` への全バックエンド共通サンプリング統合 — 状態: **未着手**
+##### T990.1.1 [終盤][Python] CPU・WebGPU 共通でロジット（または Top-K 候補）を `engine/sampler.py` へ渡し、`DRY`・`presence`・`frequency`・`logit_bias`・文法制約（`T916`）・Mirostat（`T959`）を一元実行する経路を実装 — 状態: **未着手**
+##### T990.1.2 [終盤][整理] `kernels/kernel/sample.ts` から重複サンプリング関数を撤去し、高速 `argmax` / Top-K 抽出のみへ縮小 — 状態: **未着手**
+
+#### T990.2 [終盤][ベンチマーク] 1 トークンあたりオーバーヘッド計測と決定論的一致検証 — 状態: **未着手**
+##### T990.2.1 [終盤][ベンチマーク] 語彙 32k / 128k / 256k での Python サンプラ呼出オーバーヘッド（ms/tok）を計測し 1% 未満であることを確認 — 状態: **未着手**
+##### T990.2.2 [終盤][テスト] 固定シードでの CPU・WebGPU・Python 単体の出力トークン完全一致を `pytest` で検証 — 状態: **未着手**
+
+### T991 [終盤][Python][評価] `forward/{engineloop,attention,ffn,linear,convolution}.ts`（1,048 行）の Python 層駆動（`modelforward.py`）移行可否ベンチと段階統合 — 状態: **未着手**
+- 背景: `src/python/engine/modelforward.py`（307 行）＋`engine/kernels.py`（`ctypes.CDLL`）が既に Python 側順伝播を持つ一方、`src/runtime/forward/{engineloop,attention,ffn,linear,convolution}.ts`（1,048 行）に層ディスパッチが重複している。1 層・1 トークン単位の Python 外側ループ駆動で速度劣化が許容範囲（数%以内）に収まるかを実測し、可能な範囲を Python 正本へ統合する。
+
+#### T991.1 [終盤][評価] Python 外側ループ駆動（`ctypes.CDLL` / WebGPU バッチ送信）のオーバーヘッド実測 — 状態: **未着手**
+##### T991.1.1 [終盤][ベンチマーク] 1 層ごとの Python→WASM / Python→WebGPU 呼出コストと現行 TS `engineloop.ts` の tok/s 差を PC・iPhone Safari・Android 実機で計測 — 状態: **未着手**
+##### T991.1.2 [終盤][設計] 実測に基づき「Python 駆動へ統合する層制御」と「TS ホットループに据え置く層制御」の最終境界を確定 — 状態: **未着手**
+
+#### T991.2 [終盤][Python] 許容範囲内の層ディスパッチ統合と重複 TS 削減 — 状態: **未着手**
+##### T991.2.1 [終盤][Python] 速度劣化が許容範囲の非マルチスレッド／状態層／拡張層ディスパッチを `modelforward.py` 正本へ統合 — 状態: **未着手**
+##### T991.2.2 [終盤][テスト] 統合後の全モデル家族参照一致と `/benchmark/` 実測回帰ゼロを検証 — 状態: **未着手**
 
 ## 候補（採否未定）
 
