@@ -231,6 +231,7 @@ export function runtimeAsked(search: string, starts = STARTS) {
 let forwardInitialized: Promise<void> | undefined;
 /** T872.2.1: load forward.ts and compile WASM kernels independently of Pyodide. */
 export function forwardReady(starts = STARTS) {
+  if (forwardModule && jsKernels !== undefined) return Promise.resolve();
   forwardInitialized ??= (async () => {
     try {
       forwardModule = await starts.forward();
