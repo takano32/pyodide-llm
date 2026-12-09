@@ -56,7 +56,7 @@ assert.ok(llama.backend.includes("SIMD kernels"), `unexpected backend: ${llama.b
 assert.equal(llama.seq_len, 16);
 
 // 4. Generate 4 tokens greedily — zero Pyodide involved!
-const gen = llama.generate.callKwargs("a", { steps: 4, temperature: 0 });
+const gen = llama.generate.callKwargs("a", { steps: 4, temperature: 0, echo: false });
 const out: string[] = [];
 while (true) {
   const { done, value } = gen.next();

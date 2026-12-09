@@ -596,6 +596,7 @@ export function createNativeLlama(
   function runGenerate(prompt: string, settingsObj: object): Generator<string> {
     const settings: Record<string, unknown> = Object.fromEntries(Object.entries(settingsObj));
     const steps = typeof settings.steps === "number" ? Math.max(0, Math.trunc(settings.steps)) : 64;
+    const echo = settings.echo !== false;
     const temperature = typeof settings.temperature === "number" ? settings.temperature : 0;
     const topp = typeof settings.topp === "number" ? settings.topp : 0.9;
     const topk = typeof settings.topk === "number" ? Math.trunc(settings.topk) : 0;
@@ -615,6 +616,7 @@ export function createNativeLlama(
     let current = promptIds[pos];
     let prev = current;
     let pendingUtf8: number[] = [];
+    let echoed = !echo || prompt.length === 0;
     let generated = 0;
     let genStarted = 0;
     let finished = false;
@@ -640,6 +642,10 @@ export function createNativeLlama(
 
     return {
       next() {
+        if (!echoed) {
+          echoed = true;
+          return { done: false, value: prompt };
+        }
         if (finished || generated >= maxSteps) {
           finish();
           return { done: true, value: "" };
