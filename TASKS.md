@@ -7,14 +7,27 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T901 [最優先][Python優先][整理] 速度を少し犠牲にできる領域の Python 正本化と重複 TypeScript 実装の棚卸し — 未着手
-  - [ ] T901.1 [最優先][監査] 非ホットパス TypeScript 実装と Python 実装の重複棚卸しと方針策定 — 未着手
-    - [ ] T901.1.1 [最優先][監査] `src/runtime/convert/`・`src/runtime/translate-native.ts`・`src/runtime/native-llama.ts` 等の Python（`src/python/`）との重複箇所・速度差を一覧化 — 未着手
-    - [ ] T901.1.2 [最優先][設計] 「Python へ戻す領域（変換・翻訳・文書処理・トークナイザ・制御）」と「WASM/WebGPU/TS に残すホットパス（行列積・Attention・シェーダ・Worker 接着）」の境界を `AGENTS.md` / `docs/architecture.md` へ明文化 — 未着手
-  - [ ] T901.2 [高][Python] 非ホットパスの Python 正本への一本化 — 未着手
-    - [ ] T901.2.1 [高][Python] 変換（`convert/gguf.py`・`convert/stream.py`）および翻訳・文書処理（`translating.py`・`document.py`）の呼び出し経路を Pyodide Python 正本へ統一 — 未着手
-    - [ ] T901.2.2 [高][整理] Python へ一本化した重複 TS モジュールを縮退・削除し単一ソース（Single Source of Truth）へ整理 — 未着手
-    - [ ] T901.2.3 [高][テスト] `npm run lint`・`npm run types`・`npm run contracts`・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 未着手
+- [ ] T901 [最優先][Python優先][整理] 速度を少し犠牲にできる全領域の Python 正本化と重複・非ホットパス TypeScript の徹底整理 — 未着手
+  - [ ] T901.1 [最優先][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 未着手
+    - [ ] T901.1.1 [最優先][監査] `src/runtime/`・`scripts/`・`src/models/`・`src/benchmark/tables/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 未着手
+    - [ ] T901.1.2 [最優先][設計] 「Python 正本（変換・翻訳・文書処理・トークナイザ・チェックポイント解析・制御・ビルド/検証スクリプト・カタログ生成）」と「WASM/WGSL/最小 TS（行列積・Attention・シェーダ・forward ループ・DOM/Worker/OPFS 接着）」の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 未着手
+  - [ ] T901.2 [最優先][Python] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 未着手
+    - [ ] T901.2.1 [最優先][Python] 変換器（`src/runtime/convert/` 3 ファイル 1,224 行: `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts`）を `src/python/convert/` 正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T901.2.2 [最優先][Python] 翻訳・文書処理（`src/runtime/translate-native.ts` 785 行）を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T901.2.3 [高][Python] トークナイザ群（`src/runtime/tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` 計 1,249 行）を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T901.2.4 [高][テスト] 変換・翻訳・トークナイザの契約テスト・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 未着手
+  - [ ] T901.3 [高][Python] チェックポイント解析・モデル起動制御・Jinja テンプレートの Python 正本一本化（約 1,852 行の重複 TS 削減） — 未着手
+    - [ ] T901.3.1 [高][Python] チェックポイント解析（`checkpoint-dtype.ts` 213 行・`checkpoint-layout.ts` 598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 未着手
+    - [ ] T901.3.2 [高][Python] モデル起動・サンプリング制御・テンプレート（`native-llama.ts` 720 行・`native-core.ts` 143 行・`pyodide-optional.ts` 39 行・`jinja.ts` 43 行・`worker/native.ts` 67 行・`worker/template.ts` 60 行）を `src/python/engine/`（`model.py`・`generation.py`・`sampler.py`・`convert/template.py`）正本へ統一し計算ホットパスのみ `forward.ts` / `gpu/` を呼ぶ構造へ整理 — 未着手
+    - [ ] T901.3.3 [高][テスト] `worker`・`native-*`・`pyodide-optional` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 未着手
+  - [ ] T901.4 [中][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 未着手
+    - [ ] T901.4.1 [中][Python] WGSL ツール 2 本（`build_wgsl.ts` 71 行・`validate_wgsl.ts` 360 行）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 未着手
+    - [ ] T901.4.2 [中][Python] カタログ検証・分割・更新ツール 5 本（`build_catalog_split.ts` 254 行・`verify_catalog.ts` 276 行・`check_hf_links.ts` 228 行・`update_catalog_entry.ts` 180 行・`export_catalog.ts` 73 行）を Python へ移行 — 未着手
+    - [ ] T901.4.3 [中][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を新 Python スクリプトへ切替え旧 `.ts` を削除 — 未着手
+  - [ ] T901.5 [中][Python][整理] カタログ定義生成（`src/models/` 1,572 行）とベンチマーク表整形（`src/benchmark/tables/` 2,098 行）の Python 化範囲確定と移行 — 未着手
+    - [ ] T901.5.1 [中][Python] `src/models/`（`builders.ts`・`formats.ts`・`picker-meta.ts`・`memory.ts` 等 1,572 行）のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 未着手
+    - [ ] T901.5.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Markdown/JSON 整形を Pyodide Python 側へ移す場合の `/benchmark/` 起動コストとメリットを検証し採否を確定 — 未着手
+    - [ ] T901.5.3 [低][Python] 採択した範囲の移行と `tests/bench/`・`tests/contracts/models-check.ts`・`picker-meta-check.ts` の整合化 — 未着手
 - [ ] T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T902.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T902.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -75,17 +88,33 @@
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
 
-### T901 [最優先][Python優先][整理] 速度を少し犠牲にできる領域の Python 正本化と重複 TypeScript 実装の棚卸し — 状態: **未着手**
-- 背景: 本リポジトリ（`pyodide-llm`）は「なるべく Python（速度を少し犠牲にできる部分はすべて Python）、ホットパス（WASM SIMD・WebGPU/WGSL）と最小限のブラウザ／Worker 接着のみ TypeScript」が基本方針（`AGENTS.md`）。`T883`・`T888`・`T889` 等で増加した TS 側重複実装（変換・翻訳・文書処理・トークナイザ・オーケストレーション等）を棚卸しし Python 正本へ寄せる。
+### T901 [最優先][Python優先][整理] 速度を少し犠牲にできる全領域の Python 正本化と重複・非ホットパス TypeScript の徹底整理 — 状態: **未着手**
+- 背景: 本リポジトリ（`pyodide-llm`）は「なるべく Python（速度を少し犠牲にできる部分はすべて Python）、真の計算ホットパス（WASM SIMD・WebGPU/WGSL・トークン実行ループ）と最小限のブラウザ／Worker／UI 接着のみ TypeScript」が基本方針（`AGENTS.md`）。全ファイル棚卸しの結果、`src/runtime/` の重複 TS（約 5,110 行）・`scripts/*.ts`（1,442 行）・`src/models/`（1,572 行）・`src/benchmark/tables/`（2,098 行）の最大約 10,200 行が Python 集約対象と判明した。
 
-#### T901.1 [最優先][監査] 非ホットパス TypeScript 実装と Python 実装の重複棚卸しと方針策定 — 状態: **未着手**
-##### T901.1.1 [最優先][監査] `src/runtime/convert/`・`src/runtime/translate-native.ts`・`src/runtime/native-llama.ts` 等の Python（`src/python/`）との重複箇所・速度差を一覧化 — 状態: **未着手**
-##### T901.1.2 [最優先][設計] 「Python へ戻す領域（変換・翻訳・文書処理・トークナイザ・制御）」と「WASM/WebGPU/TS に残すホットパス（行列積・Attention・シェーダ・Worker 接着）」の境界を `AGENTS.md` / `docs/architecture.md` へ明文化 — 状態: **未着手**
+#### T901.1 [最優先][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 状態: **未着手**
+##### T901.1.1 [最優先][監査] `src/runtime/`・`scripts/`・`src/models/`・`src/benchmark/tables/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 状態: **未着手**
+##### T901.1.2 [最優先][設計] 「Python 正本（変換・翻訳・文書処理・トークナイザ・チェックポイント解析・制御・ビルド/検証スクリプト・カタログ生成）」と「WASM/WGSL/最小 TS（行列積・Attention・シェーダ・forward ループ・DOM/Worker/OPFS 接着）」の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 状態: **未着手**
 
-#### T901.2 [高][Python] 非ホットパスの Python 正本への一本化 — 状態: **未着手**
-##### T901.2.1 [高][Python] 変換（`convert/gguf.py`・`convert/stream.py`）および翻訳・文書処理（`translating.py`・`document.py`）の呼び出し経路を Pyodide Python 正本へ統一 — 状態: **未着手**
-##### T901.2.2 [高][整理] Python へ一本化した重複 TS モジュールを縮退・削除し単一ソース（Single Source of Truth）へ整理 — 状態: **未着手**
-##### T901.2.3 [高][テスト] `npm run lint`・`npm run types`・`npm run contracts`・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 状態: **未着手**
+#### T901.2 [最優先][Python] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 状態: **未着手**
+##### T901.2.1 [最優先][Python] 変換器（`src/runtime/convert/` 3 ファイル 1,224 行: `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts`）を `src/python/convert/` 正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T901.2.2 [最優先][Python] 翻訳・文書処理（`src/runtime/translate-native.ts` 785 行）を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T901.2.3 [高][Python] トークナイザ群（`src/runtime/tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` 計 1,249 行）を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T901.2.4 [高][テスト] 変換・翻訳・トークナイザの契約テスト・pytest・ブラウザ E2E を Python 正本構成へ整合化 — 状態: **未着手**
+
+#### T901.3 [高][Python] チェックポイント解析・モデル起動制御・Jinja テンプレートの Python 正本一本化（約 1,852 行の重複 TS 削減） — 状態: **未着手**
+##### T901.3.1 [高][Python] チェックポイント解析（`checkpoint-dtype.ts` 213 行・`checkpoint-layout.ts` 598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 状態: **未着手**
+##### T901.3.2 [高][Python] モデル起動・サンプリング制御・テンプレート（`native-llama.ts` 720 行・`native-core.ts` 143 行・`pyodide-optional.ts` 39 行・`jinja.ts` 43 行・`worker/native.ts` 67 行・`worker/template.ts` 60 行）を `src/python/engine/`（`model.py`・`generation.py`・`sampler.py`・`convert/template.py`）正本へ統一し計算ホットパスのみ `forward.ts` / `gpu/` を呼ぶ構造へ整理 — 状態: **未着手**
+##### T901.3.3 [高][テスト] `worker`・`native-*`・`pyodide-optional` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 状態: **未着手**
+
+#### T901.4 [中][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 状態: **未着手**
+##### T901.4.1 [中][Python] WGSL ツール 2 本（`build_wgsl.ts` 71 行・`validate_wgsl.ts` 360 行）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 状態: **未着手**
+##### T901.4.2 [中][Python] カタログ検証・分割・更新ツール 5 本（`build_catalog_split.ts` 254 行・`verify_catalog.ts` 276 行・`check_hf_links.ts` 228 行・`update_catalog_entry.ts` 180 行・`export_catalog.ts` 73 行）を Python へ移行 — 状態: **未着手**
+##### T901.4.3 [中][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を新 Python スクリプトへ切替え旧 `.ts` を削除 — 状態: **未着手**
+
+#### T901.5 [中][Python][整理] カタログ定義生成（`src/models/` 1,572 行）とベンチマーク表整形（`src/benchmark/tables/` 2,098 行）の Python 化範囲確定と移行 — 状態: **未着手**
+##### T901.5.1 [中][Python] `src/models/`（`builders.ts`・`formats.ts`・`picker-meta.ts`・`memory.ts` 等 1,572 行）のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 状態: **未着手**
+##### T901.5.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Markdown/JSON 整形を Pyodide Python 側へ移す場合の `/benchmark/` 起動コストとメリットを検証し採否を確定 — 状態: **未着手**
+##### T901.5.3 [低][Python] 採択した範囲の移行と `tests/bench/`・`tests/contracts/models-check.ts`・`picker-meta-check.ts` の整合化 — 状態: **未着手**
 
 ### T902 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
