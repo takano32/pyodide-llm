@@ -496,6 +496,69 @@
     - [ ] T971.3.1 [終盤][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 未着手
     - [ ] T971.3.2 [終盤][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 未着手
     - [ ] T971.3.3 [終盤][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 未着手
+- [ ] T972 [終盤][Python][ベンチマーク] ベンチマーク実行計画・セクション制御・結果集計（`src/runtime/benchmark/` 非 GPU 実行部約 4,032 行・`src/benchmark/` 979 行）の Python 正本化 — 未着手
+  - [ ] T972.1 [終盤][Python] `src/runtime/benchmark/` のセクション計画・端末能力分類・結果集計の Python 化 — 未着手
+    - [ ] T972.1.1 [終盤][Python] `sections.ts`・`device.ts`・`layerparts.ts`・`nextgen.ts` から計画生成・端末属性分類・指標集計・判定ロジックを `src/python/benchmark/` へ移行 — 未着手
+    - [ ] T972.1.2 [終盤][整理] TS 側 `src/runtime/benchmark/` は WASM/WebGPU の純粋な計測ループ実行と生時間（ms）返却のみへ縮退 — 未着手
+  - [ ] T972.2 [終盤][Python] `src/benchmark/` ページ制御・実行オプション解析の Python 集約 — 未着手
+    - [ ] T972.2.1 [終盤][Python] `run.ts`・`section.ts`・`model.ts`・`page-memory.ts` の URL パラメータ解釈・実行スケジュール・メモリ集計を Python へ移行 — 未着手
+    - [ ] T972.2.2 [終盤][テスト] `/benchmark/?run=quick`・`standard`・`full` の出力 JSON 一致と E2E 通過を検証 — 未着手
+- [ ] T973 [終盤][Python][ストレージ] OPFS/Cache メタ管理・配置戦略・ソース解決・エラー分類（`src/runtime/kept/` 666 行・`worker/sources.ts` 342 行・`failure.ts` 等）の Python 正本化 — 未着手
+  - [ ] T973.1 [終盤][Python] OPFS / CacheStorage メタデータ・配置・失効判定の Python 化 — 未着手
+    - [ ] T973.1.1 [終盤][Python] マニフェスト索引・キャッシュ鍵・容量配分・GC 候補選定ロジックを `src/python/engine/storage_plan.py` へ集約 — 未着手
+    - [ ] T973.1.2 [終盤][整理] `src/runtime/kept/*.ts` を OPFS / CacheStorage ブラウザハンドル I/O のみの薄いグルーへ縮小 — 未着手
+  - [ ] T973.2 [終盤][Python] ソース URL 解決・エラー分類（`worker/sources.ts`・`failure.ts`・`updated.ts`）の Python 化 — 未着手
+    - [ ] T973.2.1 [終盤][Python] HF リポジトリ解決・ファイルリスト生成・HTTP エラー／OOM 原因分類メッセージを Python 正本へ移行 — 未着手
+    - [ ] T973.2.2 [終盤][テスト] `kept-check`・`updated-check`・`sources` 契約テストを Python 構成へ整合化 — 未着手
+- [ ] T974 [終盤][Python][テスト] ベンチマーク・評価テストハーネス（`tests/bench/` 36 本 5,368 行・`tests/eval/` TS/SH 183 行）の `pytest` 統一 — 未着手
+  - [ ] T974.1 [終盤][Python] `tests/bench/`（36 本 5,368 行）の段階的 `pytest` 移行 — 未着手
+    - [ ] T974.1.1 [終盤][Python] テーブル整形・デバイス計画・GPU プラン検証系（`gpuplan`・`tables` 系）を `pytest` へ移行 — 未着手
+    - [ ] T974.1.2 [終盤][Python] カーネル計測ラッパ（`saluki-kernel-bench`・`ternary-bench`・`sample-bench` 等）の集計・判定を Python へ移行 — 未着手
+  - [ ] T974.2 [終盤][Python] `tests/eval/` 残余 TS/SH の Python 一本化 — 未着手
+    - [ ] T974.2.1 [終盤][Python] `perplexity.ts`・`document_measure.ts`・`wllama_native.sh`・`wllama_flags.sh` を Python 評価モジュールへ統合 — 未着手
+    - [ ] T974.2.2 [終盤][CI] 移行完了した旧 TS/SH を削除し `Makefile`・CI ワークフローを `pytest` 呼び出しへ切替 — 未着手
+- [ ] T975 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス・共通テストライブラリ（`tests/browser/`・`tests/page/`・`tests/gpu-check/`・`tests/lib/` 計 66 本 9,497 行）の Python 移行 — 未着手
+  - [ ] T975.1 [終盤][Python] `tests/lib/`（27 本 1,971 行）と `tests/gpu-check/`（11 本 2,517 行）の Python 統一 — 未着手
+    - [ ] T975.1.1 [終盤][Python] `tests/lib/` の静的サーバ・スクリーンショット・待機・進行監視ヘルパを既存の `tests/lib/*.py` へ統合 — 未着手
+    - [ ] T975.1.2 [終盤][Python] `tests/gpu-check/` の参照モデル・合否判定（`reference.ts`・`verdicts.ts`・`models.ts`）を Python へ移行 — 未着手
+  - [ ] T975.2 [終盤][Python] `tests/browser/`（17 本 2,902 行）と `tests/page/`（11 本 2,107 行）の Playwright Python 化 — 未着手
+    - [ ] T975.2.1 [終盤][Python] `e2e.ts`・`updated-in-browser.ts`・`page-27b*.ts` を `pytest` + Playwright Python へ段階移行 — 未着手
+    - [ ] T975.2.2 [終盤][CI] ブラウザ E2E ワークフローを Python ランナーへ切替え旧 TS/SH テストを削除 — 未着手
+- [ ] T976 [終盤][Python][テスト] ランタイム・GPU・Worker・Fakes テスト群（`tests/runtime/`・`tests/gpu/`・`tests/worker/`・`tests/fakes/`・`tests/unchanged/` 等 116 本約 22,746 行）の `pytest` 移行 — 未着手
+  - [ ] T976.1 [終盤][Python] `tests/fakes/`（1,094 行）・`tests/runtime/`（7,257 行）・`tests/worker/`（4,005 行）・`tests/worker-sink/`（925 行）の `pytest` 化 — 未着手
+    - [ ] T976.1.1 [終盤][Python] `tests/fakes/`（`gpu-answers`・`gpu-model`・`gpu-plans`・`webgpu`）のフェイク定義を Python フィクスチャへ移行 — 未着手
+    - [ ] T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行し重複 TS テストを削除 — 未着手
+  - [ ] T976.2 [終盤][Python] `tests/gpu/`（5,094 行）・`tests/gpu-part/`・`tests/gpu-worker-parts/`・`tests/gpu-default/`・`tests/unchanged/`・`tests/page-parts/`（計 4,371 行）の整理と `pytest` 化 — 未着手
+    - [ ] T976.2.1 [終盤][Python] 適合判定・選択・トークン計画・回帰不変（`unchanged/`）テストを Python へ移行 — 未着手
+    - [ ] T976.2.2 [終盤][テスト] WebGPU コマンドエンコード直結の最小 TS テストのみ残し、テスト実行時間と重複を削減 — 未着手
+- [ ] T977 [終盤][Python][テスト] スモーク・カーネル参照検証・ツリー検査（`tests/smoke/`・`tests/kernels/`・`tests/kernels-browser/`・`tests/tree.ts` 計 33 本約 7,951 行）の Python 参照正本化 — 未着手
+  - [ ] T977.1 [終盤][Python] `tests/tree.ts`・`tests/types.ts`・`tests/smoke/` の Python 統一 — 未着手
+    - [ ] T977.1.1 [終盤][Python] `tests/tree.ts` を `tests/tree.py` へ一本化し、重複ツリー検査コードを削除 — 未着手
+    - [ ] T977.1.2 [終盤][Python] `tests/smoke/`（`core.ts`・`options.ts`・`kernels.ts` 1,433 行）の期待値・シナリオ検証を Python スモークテストへ移行 — 未着手
+  - [ ] T977.2 [終盤][Python] `tests/kernels/`（5,194 行）・`tests/kernels-browser/`（1,003 行）の参照計算 Python 正本化 — 未着手
+    - [ ] T977.2.1 [終盤][Python] `ternary-forms.ts`・`nextgen-gpu-check.ts` 等の参照数学・テストベクタ生成を Python（NumPy）へ集約 — 未着手
+    - [ ] T977.2.2 [終盤][テスト] WASM バイナリ実行のみ薄いランナーで行い、数値照合とレポートを `pytest` で完結させる — 未着手
+- [ ] T978 [終盤][Python][UI] UI 状態・ピッカー検索フィルタ・ストリーム状態還元・Markdown 前処理（`src/page/` 残余非描画ロジック約 1,426 行）の Python 正本化 — 未着手
+  - [ ] T978.1 [終盤][Python] モデルピッカー検索・フィルタ・互換スコア計算の Python 化 — 未着手
+    - [ ] T978.1.1 [終盤][Python] 237 モデルの検索・絞り込み・ソート・互換判定ロジックを `src/python/ui/picker.py` へ移行 — 未着手
+    - [ ] T978.1.2 [終盤][整理] `ModelPicker.tsx`・`ModelPickerFilters.tsx`・`choose.ts`・`list.ts` を Python 計算結果の描画のみへ簡素化 — 未着手
+  - [ ] T978.2 [終盤][Python] ストリームイベント還元・Markdown/数式前処理の Python 化 — 未着手
+    - [ ] T978.2.1 [終盤][Python] `receiver.ts`・`remembered.ts` のメッセージ状態遷移と `markdown.ts`・`markdown-enhance.ts` のコードブロック／数式前処理を Python へ移行 — 未着手
+    - [ ] T978.2.2 [終盤][テスト] `pytest` でピッカー絞り込み・状態遷移・Markdown 前処理の単体テストを網羅 — 未着手
+- [ ] T979 [終盤][Python][WebGPU] `src/runtime/gpu/` ロード時バッファ配置・Vision パッチ計画・アダプタ能力判定（非実行部約 1,410 行）の Python 計画正本化 — 未着手
+  - [ ] T979.1 [終盤][Python] GPU 重みバッファレイアウトとアダプタ能力判定の Python 化 — 未着手
+    - [ ] T979.1.1 [終盤][Python] `gpu/weights.ts` のバッファ分割・256B アラインメント・オフセット表生成と `gpu/device.ts` の能力／上限分類を Python へ移行 — 未着手
+    - [ ] T979.1.2 [終盤][整理] TS 側 `gpu/weights.ts`・`gpu/device.ts` は Python 計画表に従う `createBuffer` / `writeBuffer` 実行のみへ縮退 — 未着手
+  - [ ] T979.2 [終盤][Python] `gpu/vision.ts` の Vision パッチ計画・タイル配置計算の Python 化 — 未着手
+    - [ ] T979.2.1 [終盤][Python] 画像グリッド分割・パッチ位置埋め込み計画を `src/python/engine/mmproj.py` へ集約 — 未着手
+    - [ ] T979.2.2 [終盤][テスト] Dawn CI および `pytest` で GPU 計画表と出力ロジットの完全一致を確認 — 未着手
+- [ ] T980 [終盤][Python][ビルド] ビルド前処理・資産マニフェスト・タスクランナー（`vite.config.ts` 170 行内生成部・`Makefile`・`package.json`）の Python 統合オーケストレータ化 — 未着手
+  - [ ] T980.1 [終盤][Python] `vite.config.ts` 前処理ロジックの Python 抽出 — 未着手
+    - [ ] T980.1.1 [終盤][Python] `python_archive`・カタログ分割・WGSL バンドル・ライセンス／トークナイザ資産マニフェスト生成を `scripts/build_assets.py` へ統合 — 未着手
+    - [ ] T980.1.2 [終盤][整理] `vite.config.ts` から `./src/models.ts`・`./src/page/folder.ts` 直接参照を排し、Python 生成マニフェスト読込＋監視フックのみへ簡素化 — 未着手
+  - [ ] T980.2 [終盤][Python][CI] 開発・検証タスクランナーの Python 統一 — 未着手
+    - [ ] T980.2.1 [終盤][Python] `codegen`・`lint`・`types`・`contracts`・`build` を一括実行・部分実行できる Python CLI（`scripts/dev.py`）を整備 — 未着手
+    - [ ] T980.2.2 [終盤][テスト] `npm run build`・`dist-check`・全 CI ワークフローでの再現性を検証 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
@@ -1256,6 +1319,105 @@
 ##### T971.3.1 [終盤][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 状態: **未着手**
 ##### T971.3.2 [終盤][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 状態: **未着手**
 ##### T971.3.3 [終盤][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 状態: **未着手**
+
+### T972 [終盤][Python][ベンチマーク] ベンチマーク実行計画・セクション制御・結果集計（`src/runtime/benchmark/` 非 GPU 実行部約 4,032 行・`src/benchmark/` 979 行）の Python 正本化 — 状態: **未着手**
+- 背景: `T969.3`（GPU CPU 検算 1,364 行）・`T970.3.2`（`benchmark/tables/` 2,098 行）の外側に残る `src/runtime/benchmark/`（`sections.ts` 605 行・`nextgen.ts` 595 行・`device.ts` 492 行・`layerparts.ts` 430 行等）および `src/benchmark/`（`section.ts`・`run.ts`・`page-memory.ts`・`model.ts` 等 979 行）の非ホットパス制御・集計ロジックを Python へ集約する。
+
+#### T972.1 [終盤][Python] `src/runtime/benchmark/` のセクション計画・端末能力分類・結果集計の Python 化 — 状態: **未着手**
+##### T972.1.1 [終盤][Python] `sections.ts`・`device.ts`・`layerparts.ts`・`nextgen.ts` から計画生成・端末属性分類・指標集計・判定ロジックを `src/python/benchmark/` へ移行 — 状態: **未着手**
+##### T972.1.2 [終盤][整理] TS 側 `src/runtime/benchmark/` は WASM/WebGPU の純粋な計測ループ実行と生時間（ms）返却のみへ縮退 — 状態: **未着手**
+
+#### T972.2 [終盤][Python] `src/benchmark/` ページ制御・実行オプション解析の Python 集約 — 状態: **未着手**
+##### T972.2.1 [終盤][Python] `run.ts`・`section.ts`・`model.ts`・`page-memory.ts` の URL パラメータ解釈・実行スケジュール・メモリ集計を Python へ移行 — 状態: **未着手**
+##### T972.2.2 [終盤][テスト] `/benchmark/?run=quick`・`standard`・`full` の出力 JSON 一致と E2E 通過を検証 — 状態: **未着手**
+
+### T973 [終盤][Python][ストレージ] OPFS/Cache メタ管理・配置戦略・ソース解決・エラー分類（`src/runtime/kept/` 666 行・`worker/sources.ts` 342 行・`failure.ts` 等）の Python 正本化 — 状態: **未着手**
+- 背景: `src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行）・`worker/sources.ts`（342 行）・`failure.ts`・`updated.ts` に含まれるキャッシュ鍵設計・バージョン失効・配置計画・HF Range URL 解決・エラー分類はすべて非ホットパスであり Python 正本化できる。
+
+#### T973.1 [終盤][Python] OPFS / CacheStorage メタデータ・配置・失効判定の Python 化 — 状態: **未着手**
+##### T973.1.1 [終盤][Python] マニフェスト索引・キャッシュ鍵・容量配分・GC 候補選定ロジックを `src/python/engine/storage_plan.py` へ集約 — 状態: **未着手**
+##### T973.1.2 [終盤][整理] `src/runtime/kept/*.ts` を OPFS / CacheStorage ブラウザハンドル I/O のみの薄いグルーへ縮小 — 状態: **未着手**
+
+#### T973.2 [終盤][Python] ソース URL 解決・エラー分類（`worker/sources.ts`・`failure.ts`・`updated.ts`）の Python 化 — 状態: **未着手**
+##### T973.2.1 [終盤][Python] HF リポジトリ解決・ファイルリスト生成・HTTP エラー／OOM 原因分類メッセージを Python 正本へ移行 — 状態: **未着手**
+##### T973.2.2 [終盤][テスト] `kept-check`・`updated-check`・`sources` 契約テストを Python 構成へ整合化 — 状態: **未着手**
+
+### T974 [終盤][Python][テスト] ベンチマーク・評価テストハーネス（`tests/bench/` 36 本 5,368 行・`tests/eval/` TS/SH 183 行）の `pytest` 統一 — 状態: **未着手**
+- 背景: `tests/bench/`（36 ファイル 5,368 行）と `tests/eval/`（`perplexity.ts`・`document_measure.ts`・`wllama_*.sh` 計 183 行）は実行オーケストレーション・数値比較・表フォーマット検証が中心であり、Python（`pytest`）へ統一することで評価基盤を一本化できる。
+
+#### T974.1 [終盤][Python] `tests/bench/`（36 本 5,368 行）の段階的 `pytest` 移行 — 状態: **未着手**
+##### T974.1.1 [終盤][Python] テーブル整形・デバイス計画・GPU プラン検証系（`gpuplan`・`tables` 系）を `pytest` へ移行 — 状態: **未着手**
+##### T974.1.2 [終盤][Python] カーネル計測ラッパ（`saluki-kernel-bench`・`ternary-bench`・`sample-bench` 等）の集計・判定を Python へ移行 — 状態: **未着手**
+
+#### T974.2 [終盤][Python] `tests/eval/` 残余 TS/SH の Python 一本化 — 状態: **未着手**
+##### T974.2.1 [終盤][Python] `perplexity.ts`・`document_measure.ts`・`wllama_native.sh`・`wllama_flags.sh` を Python 評価モジュールへ統合 — 状態: **未着手**
+##### T974.2.2 [終盤][CI] 移行完了した旧 TS/SH を削除し `Makefile`・CI ワークフローを `pytest` 呼び出しへ切替 — 状態: **未着手**
+
+### T975 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス・共通テストライブラリ（`tests/browser/`・`tests/page/`・`tests/gpu-check/`・`tests/lib/` 計 66 本 9,497 行）の Python 移行 — 状態: **未着手**
+- 背景: Playwright Python（`pytest-playwright`）を活用すれば、`tests/browser/`（2,902 行）・`tests/page/`（2,107 行）・`tests/gpu-check/`（2,517 行）・`tests/lib/`（1,971 行）の計 9,497 行を Python テスト基盤へ統一できる。
+
+#### T975.1 [終盤][Python] `tests/lib/`（27 本 1,971 行）と `tests/gpu-check/`（11 本 2,517 行）の Python 統一 — 状態: **未着手**
+##### T975.1.1 [終盤][Python] `tests/lib/` の静的サーバ・スクリーンショット・待機・進行監視ヘルパを既存の `tests/lib/*.py` へ統合 — 状態: **未着手**
+##### T975.1.2 [終盤][Python] `tests/gpu-check/` の参照モデル・合否判定（`reference.ts`・`verdicts.ts`・`models.ts`）を Python へ移行 — 状態: **未着手**
+
+#### T975.2 [終盤][Python] `tests/browser/`（17 本 2,902 行）と `tests/page/`（11 本 2,107 行）の Playwright Python 化 — 状態: **未着手**
+##### T975.2.1 [終盤][Python] `e2e.ts`・`updated-in-browser.ts`・`page-27b*.ts` を `pytest` + Playwright Python へ段階移行 — 状態: **未着手**
+##### T975.2.2 [終盤][CI] ブラウザ E2E ワークフローを Python ランナーへ切替え旧 TS/SH テストを削除 — 状態: **未着手**
+
+### T976 [終盤][Python][テスト] ランタイム・GPU・Worker・Fakes テスト群（`tests/runtime/`・`tests/gpu/`・`tests/worker/`・`tests/fakes/`・`tests/unchanged/` 等 116 本約 22,746 行）の `pytest` 移行 — 状態: **未着手**
+- 背景: `T967`〜`T973` でランタイム・Worker・GPU 計画の正本が Python へ移るのに伴い、対応する 22,746 行の TS テスト・フェイク群も `pytest` へ移行し、TS 側は最小限のブラウザグルー試験のみ残す。
+
+#### T976.1 [終盤][Python] `tests/fakes/`（1,094 行）・`tests/runtime/`（7,257 行）・`tests/worker/`（4,005 行）・`tests/worker-sink/`（925 行）の `pytest` 化 — 状態: **未着手**
+##### T976.1.1 [終盤][Python] `tests/fakes/`（`gpu-answers`・`gpu-model`・`gpu-plans`・`webgpu`）のフェイク定義を Python フィクスチャへ移行 — 状態: **未着手**
+##### T976.1.2 [終盤][Python] `tests/runtime/`・`tests/worker/`・`tests/worker-sink/` のうち Python 化済みロジック検証を `pytest` へ移行し重複 TS テストを削除 — 状態: **未着手**
+
+#### T976.2 [終盤][Python] `tests/gpu/`（5,094 行）・`tests/gpu-part/`・`tests/gpu-worker-parts/`・`tests/gpu-default/`・`tests/unchanged/`・`tests/page-parts/`（計 4,371 行）の整理と `pytest` 化 — 状態: **未着手**
+##### T976.2.1 [終盤][Python] 適合判定・選択・トークン計画・回帰不変（`unchanged/`）テストを Python へ移行 — 状態: **未着手**
+##### T976.2.2 [終盤][テスト] WebGPU コマンドエンコード直結の最小 TS テストのみ残し、テスト実行時間と重複を削減 — 状態: **未着手**
+
+### T977 [終盤][Python][テスト] スモーク・カーネル参照検証・ツリー検査（`tests/smoke/`・`tests/kernels/`・`tests/kernels-browser/`・`tests/tree.ts` 計 33 本約 7,951 行）の Python 参照正本化 — 状態: **未着手**
+- 背景: `tests/tree.ts`（168 行）は `tests/tree.py` と重複しており、`tests/kernels/`（5,194 行）・`tests/smoke/`（1,433 行）の参照計算・期待値生成も Python 正本と重複している。
+
+#### T977.1 [終盤][Python] `tests/tree.ts`・`tests/types.ts`・`tests/smoke/` の Python 統一 — 状態: **未着手**
+##### T977.1.1 [終盤][Python] `tests/tree.ts` を `tests/tree.py` へ一本化し、重複ツリー検査コードを削除 — 状態: **未着手**
+##### T977.1.2 [終盤][Python] `tests/smoke/`（`core.ts`・`options.ts`・`kernels.ts` 1,433 行）の期待値・シナリオ検証を Python スモークテストへ移行 — 状態: **未着手**
+
+#### T977.2 [終盤][Python] `tests/kernels/`（5,194 行）・`tests/kernels-browser/`（1,003 行）の参照計算 Python 正本化 — 状態: **未着手**
+##### T977.2.1 [終盤][Python] `ternary-forms.ts`・`nextgen-gpu-check.ts` 等の参照数学・テストベクタ生成を Python（NumPy）へ集約 — 状態: **未着手**
+##### T977.2.2 [終盤][テスト] WASM バイナリ実行のみ薄いランナーで行い、数値照合とレポートを `pytest` で完結させる — 状態: **未着手**
+
+### T978 [終盤][Python][UI] UI 状態・ピッカー検索フィルタ・ストリーム状態還元・Markdown 前処理（`src/page/` 残余非描画ロジック約 1,426 行）の Python 正本化 — 状態: **未着手**
+- 背景: `T971.2.1`（9 本約 814 行）の外側に残る `ModelPickerFilters.tsx`（264 行）・`picker-state.ts`（86 行）・`choose.ts`（218 行）・`list.ts`（216 行）・`receiver.ts`（291 行）・`remembered.ts`（110 行）・`markdown-enhance.ts`（167 行）・`markdown.ts`（74 行）の非 DOM 状態計算を Python へ寄せ、Preact 側を純粋描画層とする。
+
+#### T978.1 [終盤][Python] モデルピッカー検索・フィルタ・互換スコア計算の Python 化 — 状態: **未着手**
+##### T978.1.1 [終盤][Python] 237 モデルの検索・絞り込み・ソート・互換判定ロジックを `src/python/ui/picker.py` へ移行 — 状態: **未着手**
+##### T978.1.2 [終盤][整理] `ModelPicker.tsx`・`ModelPickerFilters.tsx`・`choose.ts`・`list.ts` を Python 計算結果の描画のみへ簡素化 — 状態: **未着手**
+
+#### T978.2 [終盤][Python] ストリームイベント還元・Markdown/数式前処理の Python 化 — 状態: **未着手**
+##### T978.2.1 [終盤][Python] `receiver.ts`・`remembered.ts` のメッセージ状態遷移と `markdown.ts`・`markdown-enhance.ts` のコードブロック／数式前処理を Python へ移行 — 状態: **未着手**
+##### T978.2.2 [終盤][テスト] `pytest` でピッカー絞り込み・状態遷移・Markdown 前処理の単体テストを網羅 — 状態: **未着手**
+
+### T979 [終盤][Python][WebGPU] `src/runtime/gpu/` ロード時バッファ配置・Vision パッチ計画・アダプタ能力判定（非実行部約 1,410 行）の Python 計画正本化 — 状態: **未着手**
+- 背景: `T969.2`（静的メタ表 541 行）の外側に残る `gpu/weights.ts`（496 行）・`gpu/vision.ts`（557 行）・`gpu/device.ts`（357 行）のうち、ロード時や画像 1 枚ごとに行うバッファオフセット計算・パッチ分割計画・アダプタ上限判定はホットパスではなく Python 正本で決定論的に計算できる。
+
+#### T979.1 [終盤][Python] GPU 重みバッファレイアウトとアダプタ能力判定の Python 化 — 状態: **未着手**
+##### T979.1.1 [終盤][Python] `gpu/weights.ts` のバッファ分割・256B アラインメント・オフセット表生成と `gpu/device.ts` の能力／上限分類を Python へ移行 — 状態: **未着手**
+##### T979.1.2 [終盤][整理] TS 側 `gpu/weights.ts`・`gpu/device.ts` は Python 計画表に従う `createBuffer` / `writeBuffer` 実行のみへ縮退 — 状態: **未着手**
+
+#### T979.2 [終盤][Python] `gpu/vision.ts` の Vision パッチ計画・タイル配置計算の Python 化 — 状態: **未着手**
+##### T979.2.1 [終盤][Python] 画像グリッド分割・パッチ位置埋め込み計画を `src/python/engine/mmproj.py` へ集約 — 状態: **未着手**
+##### T979.2.2 [終盤][テスト] Dawn CI および `pytest` で GPU 計画表と出力ロジットの完全一致を確認 — 状態: **未着手**
+
+### T980 [終盤][Python][ビルド] ビルド前処理・資産マニフェスト・タスクランナー（`vite.config.ts` 170 行内生成部・`Makefile`・`package.json`）の Python 統合オーケストレータ化 — 状態: **未着手**
+- 背景: `vite.config.ts` 内に散在するコード生成・モデル／トークナイザ一覧解決と、`Makefile`・`package.json` に分散したビルド／検査コマンドを単一の Python タスクランナー（`scripts/build_all.py`）へ集約し、Vite は純粋な JS/CSS バンドルのみに徹する。
+
+#### T980.1 [終盤][Python] `vite.config.ts` 前処理ロジックの Python 抽出 — 状態: **未着手**
+##### T980.1.1 [終盤][Python] `python_archive`・カタログ分割・WGSL バンドル・ライセンス／トークナイザ資産マニフェスト生成を `scripts/build_assets.py` へ統合 — 状態: **未着手**
+##### T980.1.2 [終盤][整理] `vite.config.ts` から `./src/models.ts`・`./src/page/folder.ts` 直接参照を排し、Python 生成マニフェスト読込＋監視フックのみへ簡素化 — 状態: **未着手**
+
+#### T980.2 [終盤][Python][CI] 開発・検証タスクランナーの Python 統一 — 状態: **未着手**
+##### T980.2.1 [終盤][Python] `codegen`・`lint`・`types`・`contracts`・`build` を一括実行・部分実行できる Python CLI（`scripts/dev.py`）を整備 — 状態: **未着手**
+##### T980.2.2 [終盤][テスト] `npm run build`・`dist-check`・全 CI ワークフローでの再現性を検証 — 状態: **未着手**
 
 ## 候補（採否未定）
 
