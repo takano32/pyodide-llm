@@ -175,7 +175,7 @@ jobs:
               echo "### Step Timing Summary"
               echo "| Step | Duration (s) |"
               echo "| --- | ---: |"
-              awk -F '\t' '{ printf \"| %s | %s |\\n\", $1, $2 }' .tmp/step-timings.tsv
+              awk -F '\t' '{ printf "| %s | %s |\n", $1, $2 }' .tmp/step-timings.tsv
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
