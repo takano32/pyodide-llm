@@ -3510,3 +3510,30 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T896.2](T896.md) [低][CI] `tests/contracts/` へ未採番コミット・完了タスクアーカイブ漏れを検出する台帳自動検証を追加 — 2026-12-08
     - [x] [T896.2.1](T896.md) [低][CI] `tests/contracts/task-ledger-check.ts` を実装し `TASKS.md`・`docs/tasks/`・直近コミットの採番整合性を自動検証 — 2026-12-08
     - [x] [T896.2.2](T896.md) [低][CI] `tests/contracts/contracts.test.ts` へ登録し毎回の `npm run contracts` で台帳ドリフトを防止 — 2026-12-08
+- [x] [T897](T897.md) [高][ネイティブ推論][Worker] `T896` 以降のネイティブ推論・Worker・カーネル契約回帰修正 — 2026-12-09
+  - [x] [T897.1](T897.md) [高][ネイティブ推論] `tensors.ts` f16 拡張・`conduct` プロキシ破棄・MXFP4 カーネル引数名・light-suite 契約修正 — 2026-12-08
+    - [x] [T897.1.1](T897.md) [高][ランタイム] `tensors.ts` の f16 widening と `conduct.ts` プロキシ破棄および light-suite 契約テスト修正 — 2026-12-08
+    - [x] [T897.1.2](T897.md) [高][カーネル] `forward-check.ts` の末尾カンマ付きカーネル構文解析と `jobs.ts` の `mul_mat_vec_mxfp4` パラメータ名修正 — 2026-12-08
+  - [x] [T897.2](T897.md) [高][Worker] `forwardReady` カーネルコンパイル競合と `jsKernels` フォールバック経路の修正 — 2026-12-09
+    - [x] [T897.2.1](T897.md) [高][Worker] `forwardReady` コンパイル競合・`jsKernels` フォールバックガード・`spBpe` トークン空白処理の修正 — 2026-12-09
+    - [x] [T897.2.2](T897.md) [高][Worker] `forwardModule` と `jsKernels` 併用時の `forwardReady` 高速経路維持 — 2026-12-09
+  - [x] [T897.3](T897.md) [中][ネイティブ推論] `native-llama.ts` の `echo=true` 既定挙動と `worker.ts` の `pyodide?.version` ガード — 2026-12-09
+    - [x] [T897.3.1](T897.md) [中][ネイティブ推論] `native-llama.ts` `generate()` の既定 `echo=true` 遵守 — 2026-12-09
+    - [x] [T897.3.2](T897.md) [中][Worker] `worker.ts` `bench()` 応答の `pyodide?.version` ガード — 2026-12-09
+- [x] [T898](T898.md) [最優先][CI] 全 14 GitHub Actions ワークフローの完全グリーン化と CI 回帰修正 — 2026-12-09
+  - [x] [T898.1](T898.md) [高][CI] サービング／モジュール／サイレント検証と `naga-cli`・WGSL・`gpu-prompt.yml` の修正 — 2026-12-09
+    - [x] [T898.1.1](T898.md) [高][CI] `serving-check`・`page-modules-check`・`silent-check` とブラウザ試験の CI 回帰修正 — 2026-12-08
+    - [x] [T898.1.2](T898.md) [中][CI] `naga-cli 31.0.1` 更新と `validate_wgsl.ts` での `enable subgroups;` 除外 — 2026-12-09
+    - [x] [T898.1.3](T898.md) [中][CI] `gpu-prompt.yml` の `awk` ステップ所要時間集計クォート修正 — 2026-12-09
+  - [x] [T898.2](T898.md) [高][CI] `bench-check.ts`・`gguf_check.py`・`conducting.py` の個別ワークフロー失敗解消 — 2026-12-09
+    - [x] [T898.2.1](T898.md) [高][ベンチマーク] `bench-check.ts` の GPU `tokenTable` CPU ベースライン比較条件修正 — 2026-12-09
+    - [x] [T898.2.2](T898.md) [高][評価] `tests/eval/gguf_check.py` の `__main__` 実行時循環インポート解消 — 2026-12-09
+    - [x] [T898.2.3](T898.md) [高][テスト基盤] `tests/lib/conducting.py` `Mapped.open()` の親ディレクトリ自動作成 — 2026-12-09
+  - [x] [T898.3](T898.md) [最優先][CI] 全 14 GitHub Actions ワークフロー正常終了の最終確認 — 2026-12-09
+- [x] [T899](T899.md) [中][運用][監査] 全コミット履歴（5,082 件）の徹底監査と未記録・未採番履歴の完全台帳化 — 2026-12-09
+  - [x] [T899.1](T899.md) [中][監査] 全 5,082 コミットの `Txxx` 接頭辞・SHA 参照・欠番 24 件の網羅調査 — 2026-12-09
+    - [x] [T899.1.1](T899.md) [中][監査] `T1`〜`T896` の欠番 24 件と既存台帳の実在確認 — 2026-12-09
+    - [x] [T899.1.2](T899.md) [中][監査] `T896` 以降の未台帳化コミット 13 件の分離採番 — 2026-12-09
+  - [x] [T899.2](T899.md) [中][運用] 過去の未記録コミット 19 件と worktree マージ 2 件の台帳補完 — 2026-12-09
+    - [x] [T899.2.1](T899.md) [中][運用] `T867.md`・`T868.md` への補完漏れ運用コミット 5 件の追記 — 2026-12-09
+    - [x] [T899.2.2](T899.md) [中][運用] 初期 14 コミット（2026-09-19〜09-20）と worktree マージ 2 件（2026-09-26）の 1 対 1 対応記録 — 2026-12-09
