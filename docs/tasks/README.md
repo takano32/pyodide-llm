@@ -3546,3 +3546,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T900.1](T900.md) [高][ベンチマーク] `gpuPlan` の `"quick"` モードと `quickThreadCounts` の追加 — 2026-12-09
   - [x] [T900.2](T900.md) [高][UI] `/benchmark/` へ `Run quick (mobile-safe)` ボタンと `?run=quick` を追加 — 2026-12-09
   - [x] [T900.3](T900.md) [中][テスト] `tests/bench/gpuplan.ts` へ `"quick"` 計画・`quickThreadCounts` の単体検証を追加 — 2026-12-09
+- [x] [T901](T901.md) [廃番] [最優先][Python優先][設計] 全コードベース棚卸し・Python／WASM・WGSL・TS 境界明文化とドキュメント整合 — 2026-12-10
+- [x] [T902](T902.md) [廃番] [最優先][Python][変換・翻訳・トークナイザ] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 2026-12-10
+- [x] [T903](T903.md) [廃番] [高][Python][ランタイム] チェックポイント解析・起動制御・`forward/` プランニング＆純 JS フォールバック・`worker/` 制御の Python 正本化（約 6,584 行） — 2026-12-10
+- [x] [T904](T904.md) [廃番] [中][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 2026-12-10
+- [x] [T905](T905.md) [廃番] [中][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 2026-12-10
+- [x] [T906](T906.md) [廃番] [低][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 2026-12-10

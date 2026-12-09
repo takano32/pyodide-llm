@@ -7,79 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T901 [最優先][Python優先][設計] 全コードベース棚卸し・Python／WASM・WGSL・TS 境界明文化とドキュメント整合 — 未着手
-  - [ ] T901.1 [最優先][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 未着手
-    - [ ] T901.1.1 [最優先][監査] `src/`・`scripts/`・`tests/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 未着手
-    - [ ] T901.1.2 [最優先][設計] Python 正本領域と WASM/WGSL/最小 TS 領域の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 未着手
-  - [ ] T901.2 [中][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント整合 — 未着手
-    - [ ] T901.2.1 [中][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 未着手
-    - [ ] T901.2.2 [中][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 未着手
-- [ ] T902 [最優先][Python][変換・翻訳・トークナイザ] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 未着手
-  - [ ] T902.1 [最優先][Python] 変換器（`src/runtime/convert/` 1,224 行）の Python 正本一本化 — 未着手
-    - [ ] T902.1.1 [最優先][Python] `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts` を `src/python/convert/`（`gguf.py`・`stream.py`・`conduct.py`）正本へ一本化し重複 TS を撤去 — 未着手
-    - [ ] T902.1.2 [高][テスト] `native-converter-check.ts`・`gguf-reader-check.ts`・`stream-writer-check.ts` と `pytest` を Python 正本構成へ整合化 — 未着手
-  - [ ] T902.2 [最優先][Python] 翻訳・文書処理（`translate-native.ts` 785 行）の Python 正本一本化 — 未着手
-    - [ ] T902.2.1 [最優先][Python] `src/runtime/translate-native.ts` を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 未着手
-    - [ ] T902.2.2 [高][テスト] `translate-native-check.ts` と翻訳 E2E・`pytest` を Python 正本構成へ整合化 — 未着手
-  - [ ] T902.3 [高][Python] トークナイザ群（`tokenizer-*.ts` 1,249 行）の Python 正本一本化 — 未着手
-    - [ ] T902.3.1 [高][Python] `tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 未着手
-    - [ ] T902.3.2 [高][テスト] `bytebpe-tokenizer-check.ts`・`unigram-tokenizer-check.ts` と `pytest` を Python 正本構成へ整合化 — 未着手
-- [ ] T903 [高][Python][ランタイム] チェックポイント解析・起動制御・`forward/` プランニング＆純 JS フォールバック・`worker/` 制御の Python 正本化（約 6,584 行） — 未着手
-  - [ ] T903.1 [高][Python] チェックポイント解析・モデル起動制御・Jinja テンプレート（1,852 行）の Python 正本一本化 — 未着手
-    - [ ] T903.1.1 [高][Python] `checkpoint-dtype.ts`（213 行）・`checkpoint-layout.ts`（598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 未着手
-    - [ ] T903.1.2 [高][Python] `native-llama.ts`・`native-core.ts`・`pyodide-optional.ts`・`jinja.ts`・`worker/native.ts`・`worker/template.ts`（1,041 行）を `model.py`・`generation.py`・`sampler.py`・`convert/template.py` 正本へ統一 — 未着手
-    - [ ] T903.1.3 [高][テスト] `native-*`・`pyodide-optional`・`jinja` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 未着手
-  - [ ] T903.2 [高][Python] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 未着手
-    - [ ] T903.2.1 [高][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts`・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `plan.py`・`layout.py`・`modelsetup.py` へ統合 — 未着手
-    - [ ] T903.2.2 [高][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts`・`aloneplan.ts`・`choice.ts`・`backend.ts`・`reasons.ts`・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合 — 未着手
-    - [ ] T903.2.3 [中][テスト] `tests/runtime/`・`plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 未着手
-  - [ ] T903.3 [中][Python] `src/runtime/forward/` 新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 未着手
-    - [ ] T903.3.1 [中][Python] `ergo.ts`・`gated-residual.ts`・`ngram-ple.ts`・`sparse-attn.ts` の純 JS フォールバックを `ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py` 正本へ統一 — 未着手
-    - [ ] T903.3.2 [中][Python] `expert-cache.ts`・`tensors.ts` のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ TS 側は OPFS 読出と WASM/WebGPU 渡しのみへ簡素化 — 未着手
-    - [ ] T903.3.3 [中][テスト] `extensions-dispatch-check`・`expert-cache-tuning-check`・`opfs-moe-offload-check`・`tensors-check` を整合化 — 未着手
-  - [ ] T903.4 [高][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 未着手
-    - [ ] T903.4.1 [高][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts`・`conduct.ts`・`extensions.ts`・`alone.ts`・`weights.ts`）の判断ロジックを `src/python/` へ集約 — 未着手
-    - [ ] T903.4.2 [中][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `mmproj.py`・`video.py` へ寄せ Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 未着手
-    - [ ] T903.4.3 [中][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 未着手
-- [ ] T904 [中][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 未着手
-  - [ ] T904.1 [中][Python][WGSL] `src/runtime/shaders/` WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 未着手
-    - [ ] T904.1.1 [中][Python] `src/runtime/shaders/*.ts` をビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 未着手
-    - [ ] T904.1.2 [中][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python 化し `shaders.js` を大幅削減 — 未着手
-    - [ ] T904.1.3 [中][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python 化し `naga`・Dawn CI 一致を確認 — 未着手
-  - [ ] T904.2 [低][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 未着手
-    - [ ] T904.2.1 [低][Python] `weights-route.ts`・`packings.ts`・`kinds.ts`・`activations.ts` を `scripts/gen_schema.py` で Python 正本から自動生成 — 未着手
-    - [ ] T904.2.2 [低][Python] `gpu/requests.ts`・`timing.ts` の非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 未着手
-    - [ ] T904.2.3 [低][テスト] `tests/gpu/`・`plan-keys-check.ts` で自動生成表の整合を検証 — 未着手
-  - [ ] T904.3 [低][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 未着手
-    - [ ] T904.3.1 [低][評価] `check.ts`・`layercheck.ts`・`generatecheck.ts`・`gpu/reference.ts`・`halves.ts` と `src/python/engine/` の重複を整理 — 未着手
-    - [ ] T904.3.2 [低][Python] 非ホットパスの CPU リファレンス検算を Python 正本へ集約し TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 未着手
-    - [ ] T904.3.3 [低][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 未着手
-- [ ] T905 [中][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 未着手
-  - [ ] T905.1 [中][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 未着手
-    - [ ] T905.1.1 [中][Python] WGSL ツール 2 本（`build_wgsl.ts`・`validate_wgsl.ts`）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 未着手
-    - [ ] T905.1.2 [中][Python] カタログツール 5 本（`build_catalog_split.ts`・`verify_catalog.ts`・`check_hf_links.ts`・`update_catalog_entry.ts`・`export_catalog.ts`）を Python へ移行 — 未着手
-    - [ ] T905.1.3 [中][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を Python スクリプトへ切替え旧 `.ts` を削除 — 未着手
-  - [ ] T905.2 [中][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 未着手
-    - [ ] T905.2.1 [中][Python] `scripts/gen_schema.py` を拡張し `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を Python 正本から自動生成 — 未着手
-    - [ ] T905.2.2 [中][Python] `src/runtime/schemas.ts`（Valibot）を Python スキーマ正本から自動生成し手書き二重管理を解消 — 未着手
-    - [ ] T905.2.3 [中][CI] `scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 未着手
-  - [ ] T905.3 [中][Python][カタログ] `src/models/`（1,572 行）と `src/benchmark/tables/`（2,098 行）の Python 移行 — 未着手
-    - [ ] T905.3.1 [中][Python] `src/models/` のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 未着手
-    - [ ] T905.3.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Pyodide Python 側移行に伴う `/benchmark/` 起動コストとメリットを検証し採否を確定 — 未着手
-    - [ ] T905.3.3 [低][Python] 採択範囲の移行と `tests/bench/`・`models-check.ts`・`picker-meta-check.ts` の整合化 — 未着手
-- [ ] T906 [低][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 未着手
-  - [ ] T906.1 [低][Python][テスト] `tests/checks/`（2,846 行）・`tests/contracts/`（10,757 行）の静的検査の `pytest` 統合 — 未着手
-    - [ ] T906.1.1 [低][テスト] `tests/checks/` のファイル・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 未着手
-    - [ ] T906.1.2 [低][テスト] `tests/contracts/` の非ブラウザ・非 JS 固有の契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 未着手
-    - [ ] T906.1.3 [低][CI] `package.json` の `contracts` と `tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 未着手
-  - [ ] T906.2 [低][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 未着手
-    - [ ] T906.2.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts`・`translating.ts`・`lines.ts`・`parameters.ts`・`address.ts`・`fields.ts`・`thought.ts`・`recovery.ts`・`remaining.ts`）の Python 移行範囲を判定 — 未着手
-    - [ ] T906.2.2 [低][Python] `tests/browser/*.sh`・`page/*.sh`・`reference/*.sh`・`scripts/*.sh`・`suite/*.sh`（41 本）を Python（`pytest` / `tests/lib/`）へ段階統合 — 未着手
-    - [ ] T906.2.3 [低][CI] `.github/workflows/`・`Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 未着手
-  - [ ] T906.3 [低][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の整理 — 未着手
-    - [ ] T906.3.1 [低][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 未着手
-    - [ ] T906.3.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 未着手
-    - [ ] T906.3.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 未着手
 - [ ] T907 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 未着手
   - [ ] T907.1 [高][ベンチマーク] `gpuPlan`・`src/benchmark/gpu.ts` への `maxBufferSize`・モバイルメモリ上限ガード追加 — 未着手
     - [ ] T907.1.1 [高][ベンチマーク] `gpuPlan()` で `adapter.maxBufferSize` と `deviceMemory` 不明（Safari）時に `Llama 3.2 1B` フル確保ステップを自動除外・スキップ理由記録 — 未着手
@@ -162,7 +89,7 @@
   - [ ] T918.1 [中][CI] ビルド・`naga`・WASM・Pyodide キャッシュ効率化とパスフィルタ最適化 — 未着手
     - [ ] T918.1.1 [中][CI] `deploy.yml`・`tests.yml`・`browsers.yml` のボトルネック工程を計測しキャッシュ鍵と並列ジョブ分割を最適化 — 未着手
     - [ ] T918.1.2 [中][CI] ドキュメント／台帳のみ変更時の不要ビルド・不要テストを安全にスキップするパス条件を整備 — 未着手
-  - [ ] T918.2 [低][CI] `T902`〜`T906` 進行に連動した重複 TS 契約ジョブの `pytest` 集約 — 未着手
+  - [ ] T918.2 [低][CI] `T967`〜`T971` 進行に連動した重複 TS 契約ジョブの `pytest` 集約 — 未着手
     - [ ] T918.2.1 [低][CI] Python へ移行完了した静的検査を `pytest` 単一ジョブへ統合し Node/Vitest 起動コストを削減 — 未着手
     - [ ] T918.2.2 [低][CI] 各ワークフローの実行時間サマリ出力を統一し遅延回帰を早期検知 — 未着手
 - [ ] T919 [低][型安全][整理] TypeScript 非 null アサーション（`!` 141→80 以下）と型キャスト（118→60 以下）の第 3 段階削減 — 未着手
@@ -393,7 +320,7 @@
     - [ ] T950.2.2 [低][テスト] 許可外オリジン拒否・ストリーミング応答・中断の Playwright E2E テストを追加 — 未着手
 - [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 未着手
   - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 未着手
-    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T904` 連携）で整理 — 未着手
+    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T969` 連携）で整理 — 未着手
     - [ ] T951.1.2 [低][WebGPU] `device.createPipelineLayout` 共有と `createComputePipelineAsync` 並列コンパイルを `src/runtime/gpu/` へ導入 — 未着手
   - [ ] T951.2 [低][ベンチマーク][実機] パイプライン初期化時間の計測追加と回帰検証 — 未着手
     - [ ] T951.2.1 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 未着手
@@ -496,115 +423,85 @@
   - [ ] T965.2 [低][UI][テスト] 1 クリックコピー／JSON ダウンロード UI と個人情報混入防止テスト — 未着手
     - [ ] T965.2.1 [低][UI] 設定パネルおよびエラーバナーに「診断レポートをコピー／保存」ボタンを追加 — 未着手
     - [ ] T965.2.2 [低][テスト] 出力 JSON にユーザー発話・HF トークン・ローカルパスが絶対に含まれないことを検証する回帰テストを追加 — 未着手
+- [ ] T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／WASM・WGSL・TS 境界明文化とドキュメント整合 — 未着手
+  - [ ] T966.1 [終盤][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 未着手
+    - [ ] T966.1.1 [終盤][監査] `src/`・`scripts/`・`tests/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 未着手
+    - [ ] T966.1.2 [終盤][設計] Python 正本領域と WASM/WGSL/最小 TS 領域の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 未着手
+  - [ ] T966.2 [終盤][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント整合 — 未着手
+    - [ ] T966.2.1 [終盤][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 未着手
+    - [ ] T966.2.2 [終盤][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 未着手
+- [ ] T967 [終盤][Python][変換・翻訳・トークナイザ] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 未着手
+  - [ ] T967.1 [終盤][Python] 変換器（`src/runtime/convert/` 1,224 行）の Python 正本一本化 — 未着手
+    - [ ] T967.1.1 [終盤][Python] `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts` を `src/python/convert/`（`gguf.py`・`stream.py`・`conduct.py`）正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T967.1.2 [終盤][テスト] `native-converter-check.ts`・`gguf-reader-check.ts`・`stream-writer-check.ts` と `pytest` を Python 正本構成へ整合化 — 未着手
+  - [ ] T967.2 [終盤][Python] 翻訳・文書処理（`translate-native.ts` 785 行）の Python 正本一本化 — 未着手
+    - [ ] T967.2.1 [終盤][Python] `src/runtime/translate-native.ts` を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T967.2.2 [終盤][テスト] `translate-native-check.ts` と翻訳 E2E・`pytest` を Python 正本構成へ整合化 — 未着手
+  - [ ] T967.3 [終盤][Python] トークナイザ群（`tokenizer-*.ts` 1,249 行）の Python 正本一本化 — 未着手
+    - [ ] T967.3.1 [終盤][Python] `tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 未着手
+    - [ ] T967.3.2 [終盤][テスト] `bytebpe-tokenizer-check.ts`・`unigram-tokenizer-check.ts` と `pytest` を Python 正本構成へ整合化 — 未着手
+- [ ] T968 [終盤][Python][ランタイム] チェックポイント解析・起動制御・`forward/` プランニング＆純 JS フォールバック・`worker/` 制御の Python 正本化（約 6,584 行） — 未着手
+  - [ ] T968.1 [終盤][Python] チェックポイント解析・モデル起動制御・Jinja テンプレート（1,852 行）の Python 正本一本化 — 未着手
+    - [ ] T968.1.1 [終盤][Python] `checkpoint-dtype.ts`（213 行）・`checkpoint-layout.ts`（598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 未着手
+    - [ ] T968.1.2 [終盤][Python] `native-llama.ts`・`native-core.ts`・`pyodide-optional.ts`・`jinja.ts`・`worker/native.ts`・`worker/template.ts`（1,041 行）を `model.py`・`generation.py`・`sampler.py`・`convert/template.py` 正本へ統一 — 未着手
+    - [ ] T968.1.3 [終盤][テスト] `native-*`・`pyodide-optional`・`jinja` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 未着手
+  - [ ] T968.2 [終盤][Python] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 未着手
+    - [ ] T968.2.1 [終盤][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts`・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `plan.py`・`layout.py`・`modelsetup.py` へ統合 — 未着手
+    - [ ] T968.2.2 [終盤][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts`・`aloneplan.ts`・`choice.ts`・`backend.ts`・`reasons.ts`・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合 — 未着手
+    - [ ] T968.2.3 [終盤][テスト] `tests/runtime/`・`plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 未着手
+  - [ ] T968.3 [終盤][Python] `src/runtime/forward/` 新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 未着手
+    - [ ] T968.3.1 [終盤][Python] `ergo.ts`・`gated-residual.ts`・`ngram-ple.ts`・`sparse-attn.ts` の純 JS フォールバックを `ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py` 正本へ統一 — 未着手
+    - [ ] T968.3.2 [終盤][Python] `expert-cache.ts`・`tensors.ts` のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ TS 側は OPFS 読出と WASM/WebGPU 渡しのみへ簡素化 — 未着手
+    - [ ] T968.3.3 [終盤][テスト] `extensions-dispatch-check`・`expert-cache-tuning-check`・`opfs-moe-offload-check`・`tensors-check` を整合化 — 未着手
+  - [ ] T968.4 [終盤][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 未着手
+    - [ ] T968.4.1 [終盤][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts`・`conduct.ts`・`extensions.ts`・`alone.ts`・`weights.ts`）の判断ロジックを `src/python/` へ集約 — 未着手
+    - [ ] T968.4.2 [終盤][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `mmproj.py`・`video.py` へ寄せ Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 未着手
+    - [ ] T968.4.3 [終盤][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 未着手
+- [ ] T969 [終盤][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 未着手
+  - [ ] T969.1 [終盤][Python][WGSL] `src/runtime/shaders/` WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 未着手
+    - [ ] T969.1.1 [終盤][Python] `src/runtime/shaders/*.ts` をビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 未着手
+    - [ ] T969.1.2 [終盤][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python 化し `shaders.js` を大幅削減 — 未着手
+    - [ ] T969.1.3 [終盤][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python 化し `naga`・Dawn CI 一致を確認 — 未着手
+  - [ ] T969.2 [終盤][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 未着手
+    - [ ] T969.2.1 [終盤][Python] `weights-route.ts`・`packings.ts`・`kinds.ts`・`activations.ts` を `scripts/gen_schema.py` で Python 正本から自動生成 — 未着手
+    - [ ] T969.2.2 [終盤][Python] `gpu/requests.ts`・`timing.ts` の非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 未着手
+    - [ ] T969.2.3 [終盤][テスト] `tests/gpu/`・`plan-keys-check.ts` で自動生成表の整合を検証 — 未着手
+  - [ ] T969.3 [終盤][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 未着手
+    - [ ] T969.3.1 [終盤][評価] `check.ts`・`layercheck.ts`・`generatecheck.ts`・`gpu/reference.ts`・`halves.ts` と `src/python/engine/` の重複を整理 — 未着手
+    - [ ] T969.3.2 [終盤][Python] 非ホットパスの CPU リファレンス検算を Python 正本へ集約し TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 未着手
+    - [ ] T969.3.3 [終盤][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 未着手
+- [ ] T970 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 未着手
+  - [ ] T970.1 [終盤][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 未着手
+    - [ ] T970.1.1 [終盤][Python] WGSL ツール 2 本（`build_wgsl.ts`・`validate_wgsl.ts`）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 未着手
+    - [ ] T970.1.2 [終盤][Python] カタログツール 5 本（`build_catalog_split.ts`・`verify_catalog.ts`・`check_hf_links.ts`・`update_catalog_entry.ts`・`export_catalog.ts`）を Python へ移行 — 未着手
+    - [ ] T970.1.3 [終盤][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を Python スクリプトへ切替え旧 `.ts` を削除 — 未着手
+  - [ ] T970.2 [終盤][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 未着手
+    - [ ] T970.2.1 [終盤][Python] `scripts/gen_schema.py` を拡張し `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を Python 正本から自動生成 — 未着手
+    - [ ] T970.2.2 [終盤][Python] `src/runtime/schemas.ts`（Valibot）を Python スキーマ正本から自動生成し手書き二重管理を解消 — 未着手
+    - [ ] T970.2.3 [終盤][CI] `scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 未着手
+  - [ ] T970.3 [終盤][Python][カタログ] `src/models/`（1,572 行）と `src/benchmark/tables/`（2,098 行）の Python 移行 — 未着手
+    - [ ] T970.3.1 [終盤][Python] `src/models/` のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 未着手
+    - [ ] T970.3.2 [終盤][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Pyodide Python 側移行に伴う `/benchmark/` 起動コストとメリットを検証し採否を確定 — 未着手
+    - [ ] T970.3.3 [終盤][Python] 採択範囲の移行と `tests/bench/`・`models-check.ts`・`picker-meta-check.ts` の整合化 — 未着手
+- [ ] T971 [終盤][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 未着手
+  - [ ] T971.1 [終盤][Python][テスト] `tests/checks/`（2,846 行）・`tests/contracts/`（10,757 行）の静的検査の `pytest` 統合 — 未着手
+    - [ ] T971.1.1 [終盤][テスト] `tests/checks/` のファイル・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 未着手
+    - [ ] T971.1.2 [終盤][テスト] `tests/contracts/` の非ブラウザ・非 JS 固有の契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 未着手
+    - [ ] T971.1.3 [終盤][CI] `package.json` の `contracts` と `tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 未着手
+  - [ ] T971.2 [終盤][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 未着手
+    - [ ] T971.2.1 [終盤][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts`・`translating.ts`・`lines.ts`・`parameters.ts`・`address.ts`・`fields.ts`・`thought.ts`・`recovery.ts`・`remaining.ts`）の Python 移行範囲を判定 — 未着手
+    - [ ] T971.2.2 [終盤][Python] `tests/browser/*.sh`・`page/*.sh`・`reference/*.sh`・`scripts/*.sh`・`suite/*.sh`（41 本）を Python（`pytest` / `tests/lib/`）へ段階統合 — 未着手
+    - [ ] T971.2.3 [終盤][CI] `.github/workflows/`・`Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 未着手
+  - [ ] T971.3 [終盤][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の整理 — 未着手
+    - [ ] T971.3.1 [終盤][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 未着手
+    - [ ] T971.3.2 [終盤][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 未着手
+    - [ ] T971.3.3 [終盤][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
 <!-- 目次ここまで -->
 
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T901 [最優先][Python優先][設計] 全コードベース棚卸し・Python／WASM・WGSL・TS 境界明文化とドキュメント整合 — 状態: **未着手**
-- 背景: 本リポジトリ（`pyodide-llm`）は「速度を少し犠牲にできる部分はすべて Python、真の計算ホットパス（WASM SIMD・WebGPU/WGSL・1 トークン実行ループ）と最小限のブラウザ／Worker／UI 接着のみ TypeScript」が基本方針（`AGENTS.md`）。後続の `T902`〜`T906` の基準となる分類と境界を最初に確定する。
-
-#### T901.1 [最優先][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 状態: **未着手**
-##### T901.1.1 [最優先][監査] `src/`・`scripts/`・`tests/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 状態: **未着手**
-##### T901.1.2 [最優先][設計] Python 正本領域と WASM/WGSL/最小 TS 領域の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 状態: **未着手**
-
-#### T901.2 [中][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント整合 — 状態: **未着手**
-##### T901.2.1 [中][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 状態: **未着手**
-##### T901.2.2 [中][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 状態: **未着手**
-
-### T902 [最優先][Python][変換・翻訳・トークナイザ] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 状態: **未着手**
-- 背景: 変換・翻訳・文書処理・トークナイザは非ホットパスであり `src/python/` に正本が存在する。重複する TS 実装を撤去して単一ソースへ統一する。
-
-#### T902.1 [最優先][Python] 変換器（`src/runtime/convert/` 1,224 行）の Python 正本一本化 — 状態: **未着手**
-##### T902.1.1 [最優先][Python] `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts` を `src/python/convert/`（`gguf.py`・`stream.py`・`conduct.py`）正本へ一本化し重複 TS を撤去 — 状態: **未着手**
-##### T902.1.2 [高][テスト] `native-converter-check.ts`・`gguf-reader-check.ts`・`stream-writer-check.ts` と `pytest` を Python 正本構成へ整合化 — 状態: **未着手**
-
-#### T902.2 [最優先][Python] 翻訳・文書処理（`translate-native.ts` 785 行）の Python 正本一本化 — 状態: **未着手**
-##### T902.2.1 [最優先][Python] `src/runtime/translate-native.ts` を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 状態: **未着手**
-##### T902.2.2 [高][テスト] `translate-native-check.ts` と翻訳 E2E・`pytest` を Python 正本構成へ整合化 — 状態: **未着手**
-
-#### T902.3 [高][Python] トークナイザ群（`tokenizer-*.ts` 1,249 行）の Python 正本一本化 — 状態: **未着手**
-##### T902.3.1 [高][Python] `tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 状態: **未着手**
-##### T902.3.2 [高][テスト] `bytebpe-tokenizer-check.ts`・`unigram-tokenizer-check.ts` と `pytest` を Python 正本構成へ整合化 — 状態: **未着手**
-
-### T903 [高][Python][ランタイム] チェックポイント解析・起動制御・`forward/` プランニング＆純 JS フォールバック・`worker/` 制御の Python 正本化（約 6,584 行） — 状態: **未着手**
-- 背景: モデルロード時に 1 回だけ走るチェックポイント解析・起動制御・メモリ見積り・GPU 適合判定・Worker 制御・新アーキテクチャ純 JS フォールバックを Python 正本へ寄せ、TS 側は 1 トークン実行ホットループと薄い I/O 接着のみへ縮退させる。
-
-#### T903.1 [高][Python] チェックポイント解析・モデル起動制御・Jinja テンプレート（1,852 行）の Python 正本一本化 — 状態: **未着手**
-##### T903.1.1 [高][Python] `checkpoint-dtype.ts`（213 行）・`checkpoint-layout.ts`（598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 状態: **未着手**
-##### T903.1.2 [高][Python] `native-llama.ts`・`native-core.ts`・`pyodide-optional.ts`・`jinja.ts`・`worker/native.ts`・`worker/template.ts`（1,041 行）を `model.py`・`generation.py`・`sampler.py`・`convert/template.py` 正本へ統一 — 状態: **未着手**
-##### T903.1.3 [高][テスト] `native-*`・`pyodide-optional`・`jinja` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 状態: **未着手**
-
-#### T903.2 [高][Python] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 状態: **未着手**
-##### T903.2.1 [高][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts`・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `plan.py`・`layout.py`・`modelsetup.py` へ統合 — 状態: **未着手**
-##### T903.2.2 [高][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts`・`aloneplan.ts`・`choice.ts`・`backend.ts`・`reasons.ts`・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合 — 状態: **未着手**
-##### T903.2.3 [中][テスト] `tests/runtime/`・`plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 状態: **未着手**
-
-#### T903.3 [中][Python] `src/runtime/forward/` 新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 状態: **未着手**
-##### T903.3.1 [中][Python] `ergo.ts`・`gated-residual.ts`・`ngram-ple.ts`・`sparse-attn.ts` の純 JS フォールバックを `ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py` 正本へ統一 — 状態: **未着手**
-##### T903.3.2 [中][Python] `expert-cache.ts`・`tensors.ts` のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ TS 側は OPFS 読出と WASM/WebGPU 渡しのみへ簡素化 — 状態: **未着手**
-##### T903.3.3 [中][テスト] `extensions-dispatch-check`・`expert-cache-tuning-check`・`opfs-moe-offload-check`・`tensors-check` を整合化 — 状態: **未着手**
-
-#### T903.4 [高][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 状態: **未着手**
-##### T903.4.1 [高][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts`・`conduct.ts`・`extensions.ts`・`alone.ts`・`weights.ts`）の判断ロジックを `src/python/` へ集約 — 状態: **未着手**
-##### T903.4.2 [中][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `mmproj.py`・`video.py` へ寄せ Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 状態: **未着手**
-##### T903.4.3 [中][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 状態: **未着手**
-
-### T904 [中][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 状態: **未着手**
-- 背景: WGSL 文字列生成・静的パッキング表・ベンチマーク CPU リファレンス検算はいずれもロード時／ビルド時／検算時のみの非ホットパスであり、Python 化で `shaders.js`（279 kB）削減と単一正本化を両立できる。
-
-#### T904.1 [中][Python][WGSL] `src/runtime/shaders/` WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 状態: **未着手**
-##### T904.1.1 [中][Python] `src/runtime/shaders/*.ts` をビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 状態: **未着手**
-##### T904.1.2 [中][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python 化し `shaders.js` を大幅削減 — 状態: **未着手**
-##### T904.1.3 [中][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python 化し `naga`・Dawn CI 一致を確認 — 状態: **未着手**
-
-#### T904.2 [低][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 状態: **未着手**
-##### T904.2.1 [低][Python] `weights-route.ts`・`packings.ts`・`kinds.ts`・`activations.ts` を `scripts/gen_schema.py` で Python 正本から自動生成 — 状態: **未着手**
-##### T904.2.2 [低][Python] `gpu/requests.ts`・`timing.ts` の非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 状態: **未着手**
-##### T904.2.3 [低][テスト] `tests/gpu/`・`plan-keys-check.ts` で自動生成表の整合を検証 — 状態: **未着手**
-
-#### T904.3 [低][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 状態: **未着手**
-##### T904.3.1 [低][評価] `check.ts`・`layercheck.ts`・`generatecheck.ts`・`gpu/reference.ts`・`halves.ts` と `src/python/engine/` の重複を整理 — 状態: **未着手**
-##### T904.3.2 [低][Python] 非ホットパスの CPU リファレンス検算を Python 正本へ集約し TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 状態: **未着手**
-##### T904.3.3 [低][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 状態: **未着手**
-
-### T905 [中][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 状態: **未着手**
-- 背景: ビルド・検証スクリプト、Python/TS 間の契約型・スキーマ、カタログ生成、ベンチマーク表整形は完全に非ホットパスであり Python 単一正本化の効果が高い。
-
-#### T905.1 [中][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 状態: **未着手**
-##### T905.1.1 [中][Python] WGSL ツール 2 本（`build_wgsl.ts`・`validate_wgsl.ts`）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 状態: **未着手**
-##### T905.1.2 [中][Python] カタログツール 5 本（`build_catalog_split.ts`・`verify_catalog.ts`・`check_hf_links.ts`・`update_catalog_entry.ts`・`export_catalog.ts`）を Python へ移行 — 状態: **未着手**
-##### T905.1.3 [中][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を Python スクリプトへ切替え旧 `.ts` を削除 — 状態: **未着手**
-
-#### T905.2 [中][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 状態: **未着手**
-##### T905.2.1 [中][Python] `scripts/gen_schema.py` を拡張し `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を Python 正本から自動生成 — 状態: **未着手**
-##### T905.2.2 [中][Python] `src/runtime/schemas.ts`（Valibot）を Python スキーマ正本から自動生成し手書き二重管理を解消 — 状態: **未着手**
-##### T905.2.3 [中][CI] `scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 状態: **未着手**
-
-#### T905.3 [中][Python][カタログ] `src/models/`（1,572 行）と `src/benchmark/tables/`（2,098 行）の Python 移行 — 状態: **未着手**
-##### T905.3.1 [中][Python] `src/models/` のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 状態: **未着手**
-##### T905.3.2 [低][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Pyodide Python 側移行に伴う `/benchmark/` 起動コストとメリットを検証し採否を確定 — 状態: **未着手**
-##### T905.3.3 [低][Python] 採択範囲の移行と `tests/bench/`・`models-check.ts`・`picker-meta-check.ts` の整合化 — 状態: **未着手**
-
-### T906 [低][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 状態: **未着手**
-- 背景: 非ブラウザ静的検査・テスト用 `.sh` ハーネス・UI 非 DOM 純粋ロジック・モノレポ TS スタブを Python 中心構成へ整理し保守コストを下げる。
-
-#### T906.1 [低][Python][テスト] `tests/checks/`（2,846 行）・`tests/contracts/`（10,757 行）の静的検査の `pytest` 統合 — 状態: **未着手**
-##### T906.1.1 [低][テスト] `tests/checks/` のファイル・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 状態: **未着手**
-##### T906.1.2 [低][テスト] `tests/contracts/` の非ブラウザ・非 JS 固有の契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 状態: **未着手**
-##### T906.1.3 [低][CI] `package.json` の `contracts` と `tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 状態: **未着手**
-
-#### T906.2 [低][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 状態: **未着手**
-##### T906.2.1 [低][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts`・`translating.ts`・`lines.ts`・`parameters.ts`・`address.ts`・`fields.ts`・`thought.ts`・`recovery.ts`・`remaining.ts`）の Python 移行範囲を判定 — 状態: **未着手**
-##### T906.2.2 [低][Python] `tests/browser/*.sh`・`page/*.sh`・`reference/*.sh`・`scripts/*.sh`・`suite/*.sh`（41 本）を Python（`pytest` / `tests/lib/`）へ段階統合 — 状態: **未着手**
-##### T906.2.3 [低][CI] `.github/workflows/`・`Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 状態: **未着手**
-
-#### T906.3 [低][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の整理 — 状態: **未着手**
-##### T906.3.1 [低][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 状態: **未着手**
-##### T906.3.2 [低][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 状態: **未着手**
-##### T906.3.3 [低][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 状態: **未着手**
 
 ### T907 [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 状態: **未着手**
 - 背景: `T876` 実機計測で iPhone Safari の `max buffer 683 MiB`・タブメモリ上限（2〜3 GB）により `GPU: full breakdown`（19 段階・`Llama 3.2 1B` 約 1.24 GB）が強制リロードされることが判明した。
@@ -734,7 +631,7 @@
 ##### T918.1.1 [中][CI] `deploy.yml`・`tests.yml`・`browsers.yml` のボトルネック工程を計測しキャッシュ鍵と並列ジョブ分割を最適化 — 状態: **未着手**
 ##### T918.1.2 [中][CI] ドキュメント／台帳のみ変更時の不要ビルド・不要テストを安全にスキップするパス条件を整備 — 状態: **未着手**
 
-#### T918.2 [低][CI] `T902`〜`T906` 進行に連動した重複 TS 契約ジョブの `pytest` 集約 — 状態: **未着手**
+#### T918.2 [低][CI] `T967`〜`T971` 進行に連動した重複 TS 契約ジョブの `pytest` 集約 — 状態: **未着手**
 ##### T918.2.1 [低][CI] Python へ移行完了した静的検査を `pytest` 単一ジョブへ統合し Node/Vitest 起動コストを削減 — 状態: **未着手**
 ##### T918.2.2 [低][CI] 各ワークフローの実行時間サマリ出力を統一し遅延回帰を早期検知 — 状態: **未着手**
 
@@ -944,7 +841,7 @@
 ##### T937.2.2 [低][テスト] LoRA 指定時のキャッシュ鍵分離（ベースモデルと衝突しないこと）を検証 — 状態: **未着手**
 
 ### T938 [低][品質][Python] Python コードベース厳格化（`pyright` strict 化・`ruff` 拡充・500 行超モジュール分割） — 状態: **未着手**
-- 背景: `T901`〜`T906` で Python をプロジェクトの単一正本とするのに合わせ、`src/python/` 自体の型安全性とモジュール粒度を引き上げる。
+- 背景: `T966`〜`T971` で Python をプロジェクトの単一正本とするのに合わせ、`src/python/` 自体の型安全性とモジュール粒度を引き上げる。
 
 #### T938.1 [低][Python] `pyright`・`ruff` ルール強化と型注釈補完 — 状態: **未着手**
 ##### T938.1.1 [低][Python] `pyproject.toml` の `pyright` 厳格度・`ruff` ルールを段階引き上げし `src/python/` の未注釈関数・暗黙 `Any` を解消 — 状態: **未着手**
@@ -1037,7 +934,7 @@
 ##### T945.2.2 [低][テスト] 音声長さ上限ガード・プレビュー UI・単体／統合テストを追加 — 状態: **未着手**
 
 ### T946 [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入 — 状態: **未着手**
-- 背景: `src/python/` のうち 33 モジュールに直接対応する単体テストファイルが無く、`pyproject.toml` にカバレッジ計測設定も未導入である。Python 正本化（`T901`〜`T906`）の安全網としてテスト網羅率を引き上げる。
+- 背景: `src/python/` のうち 33 モジュールに直接対応する単体テストファイルが無く、`pyproject.toml` にカバレッジ計測設定も未導入である。Python 正本化（`T966`〜`T971`）の安全網としてテスト網羅率を引き上げる。
 
 #### T946.1 [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し — 状態: **未着手**
 ##### T946.1.1 [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加し `src/python/` の行・分岐カバレッジ現状を自動算出 — 状態: **未着手**
@@ -1096,7 +993,7 @@
 - 背景: 現行の WebGPU パイプライン生成は個別に `layout: "auto"` を用いており、`createPipelineLayout` の共有や `createComputePipelineAsync` の並列化による初回モデル起動・シェーダコンパイル時間短縮の余地がある。
 
 #### T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 状態: **未着手**
-##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T904` 連携）で整理 — 状態: **未着手**
+##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T969` 連携）で整理 — 状態: **未着手**
 ##### T951.1.2 [低][WebGPU] `device.createPipelineLayout` 共有と `createComputePipelineAsync` 並列コンパイルを `src/runtime/gpu/` へ導入 — 状態: **未着手**
 
 #### T951.2 [低][ベンチマーク][実機] パイプライン初期化時間の計測追加と回帰検証 — 状態: **未着手**
@@ -1256,6 +1153,109 @@
 #### T965.2 [低][UI][テスト] 1 クリックコピー／JSON ダウンロード UI と個人情報混入防止テスト — 状態: **未着手**
 ##### T965.2.1 [低][UI] 設定パネルおよびエラーバナーに「診断レポートをコピー／保存」ボタンを追加 — 状態: **未着手**
 ##### T965.2.2 [低][テスト] 出力 JSON にユーザー発話・HF トークン・ローカルパスが絶対に含まれないことを検証する回帰テストを追加 — 状態: **未着手**
+
+### T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／WASM・WGSL・TS 境界明文化とドキュメント整合 — 状態: **未着手**
+- 背景: 本リポジトリ（`pyodide-llm`）は「速度を少し犠牲にできる部分はすべて Python、真の計算ホットパス（WASM SIMD・WebGPU/WGSL・1 トークン実行ループ）と最小限のブラウザ／Worker／UI 接着のみ TypeScript」が基本方針（`AGENTS.md`）。後続の `T967`〜`T971` の基準となる分類と境界を最初に確定する。
+
+#### T966.1 [終盤][監査] 全 TS ファイルのホットパス／非ホットパス分類と境界明文化 — 状態: **未着手**
+##### T966.1.1 [終盤][監査] `src/`・`scripts/`・`tests/` の全 TS ファイルと `src/python/` の重複・速度影響一覧を作成 — 状態: **未着手**
+##### T966.1.2 [終盤][設計] Python 正本領域と WASM/WGSL/最小 TS 領域の境界を `AGENTS.md`・`docs/architecture.md` へ明文化 — 状態: **未着手**
+
+#### T966.2 [終盤][Python][整合] `/decide/` ロジックの `decide.py` 正本化とドキュメント整合 — 状態: **未着手**
+##### T966.2.1 [終盤][Python] `src/page/decide.tsx`（198 行）のプロンプト構築・結果パース・検証ロジックを `src/python/engine/decide.py` 正本へ寄せ UI を描画専用へ縮退 — 状態: **未着手**
+##### T966.2.2 [終盤][ドキュメント] `README.md`・`docs/architecture.md`・`docs/performance.md`・`docs/webgpu.md` の「Pyodide-zero」前提表現を Python 優先方針へ整合更新 — 状態: **未着手**
+
+### T967 [終盤][Python][変換・翻訳・トークナイザ] 変換・翻訳・文書処理・トークナイザの Python 正本一本化（約 3,258 行の重複 TS 削減） — 状態: **未着手**
+- 背景: 変換・翻訳・文書処理・トークナイザは非ホットパスであり `src/python/` に正本が存在する。重複する TS 実装を撤去して単一ソースへ統一する。
+
+#### T967.1 [終盤][Python] 変換器（`src/runtime/convert/` 1,224 行）の Python 正本一本化 — 状態: **未着手**
+##### T967.1.1 [終盤][Python] `gguf-reader.ts`・`native-converter.ts`・`stream-writer.ts` を `src/python/convert/`（`gguf.py`・`stream.py`・`conduct.py`）正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T967.1.2 [終盤][テスト] `native-converter-check.ts`・`gguf-reader-check.ts`・`stream-writer-check.ts` と `pytest` を Python 正本構成へ整合化 — 状態: **未着手**
+
+#### T967.2 [終盤][Python] 翻訳・文書処理（`translate-native.ts` 785 行）の Python 正本一本化 — 状態: **未着手**
+##### T967.2.1 [終盤][Python] `src/runtime/translate-native.ts` を `src/python/engine/`（`translating.py`・`document.py`・`pretokenize.py`・`pfml.py`）正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T967.2.2 [終盤][テスト] `translate-native-check.ts` と翻訳 E2E・`pytest` を Python 正本構成へ整合化 — 状態: **未着手**
+
+#### T967.3 [終盤][Python] トークナイザ群（`tokenizer-*.ts` 1,249 行）の Python 正本一本化 — 状態: **未着手**
+##### T967.3.1 [終盤][Python] `tokenizer-bin.ts`・`tokenizer-bytebpe.ts`・`tokenizer-unigram.ts` を `src/python/engine/tokenizer.py` 正本へ一本化し重複 TS を撤去 — 状態: **未着手**
+##### T967.3.2 [終盤][テスト] `bytebpe-tokenizer-check.ts`・`unigram-tokenizer-check.ts` と `pytest` を Python 正本構成へ整合化 — 状態: **未着手**
+
+### T968 [終盤][Python][ランタイム] チェックポイント解析・起動制御・`forward/` プランニング＆純 JS フォールバック・`worker/` 制御の Python 正本化（約 6,584 行） — 状態: **未着手**
+- 背景: モデルロード時に 1 回だけ走るチェックポイント解析・起動制御・メモリ見積り・GPU 適合判定・Worker 制御・新アーキテクチャ純 JS フォールバックを Python 正本へ寄せ、TS 側は 1 トークン実行ホットループと薄い I/O 接着のみへ縮退させる。
+
+#### T968.1 [終盤][Python] チェックポイント解析・モデル起動制御・Jinja テンプレート（1,852 行）の Python 正本一本化 — 状態: **未着手**
+##### T968.1.1 [終盤][Python] `checkpoint-dtype.ts`（213 行）・`checkpoint-layout.ts`（598 行）を `src/python/engine/`（`checkpoint.py`・`dtypes.py`・`layout.py`・`layouts.py`）正本へ統一 — 状態: **未着手**
+##### T968.1.2 [終盤][Python] `native-llama.ts`・`native-core.ts`・`pyodide-optional.ts`・`jinja.ts`・`worker/native.ts`・`worker/template.ts`（1,041 行）を `model.py`・`generation.py`・`sampler.py`・`convert/template.py` 正本へ統一 — 状態: **未着手**
+##### T968.1.3 [終盤][テスト] `native-*`・`pyodide-optional`・`jinja` 契約テストとブラウザ E2E を Python 正本構成へ更新 — 状態: **未着手**
+
+#### T968.2 [終盤][Python] `src/runtime/forward/` ロード時プランニング・メモリ計算・GPU 適合判定（13 ファイル 1,724 行）の Python 正本化 — 状態: **未着手**
+##### T968.2.1 [終盤][Python] メモリ見積り・アーキテクチャ定義・サイズ計算（`memory.ts`・`architectures.ts`・`sizes.ts`・`kinds.ts`・`perlayer.ts`）を `plan.py`・`layout.py`・`modelsetup.py` へ統合 — 状態: **未着手**
+##### T968.2.2 [終盤][Python] GPU 適合判定・経路選択・スキップ理由生成（`gpufit.ts`・`aloneplan.ts`・`choice.ts`・`backend.ts`・`reasons.ts`・`paths.ts`・`pairs.ts`・`blocks.ts`）を Python 正本へ統合 — 状態: **未着手**
+##### T968.2.3 [終盤][テスト] `tests/runtime/`・`plan-keys-check.ts`・`reasons-check.ts` を Python プラン正本構成へ整合化 — 状態: **未着手**
+
+#### T968.3 [終盤][Python] `src/runtime/forward/` 新アーキテクチャ純 JS フォールバック群（1,008 行）の Python 正本統一 — 状態: **未着手**
+##### T968.3.1 [終盤][Python] `ergo.ts`・`gated-residual.ts`・`ngram-ple.ts`・`sparse-attn.ts` の純 JS フォールバックを `ergo_ops.py`・`gated_residual.py`・`ngram_ple.py`・`sparse_attn.py` 正本へ統一 — 状態: **未着手**
+##### T968.3.2 [終盤][Python] `expert-cache.ts`・`tensors.ts` のインデックス・レイアウト管理を `expert_index.py`・`tensors.py` へ寄せ TS 側は OPFS 読出と WASM/WebGPU 渡しのみへ簡素化 — 状態: **未着手**
+##### T968.3.3 [終盤][テスト] `extensions-dispatch-check`・`expert-cache-tuning-check`・`opfs-moe-offload-check`・`tensors-check` を整合化 — 状態: **未着手**
+
+#### T968.4 [終盤][Python][Worker] `src/runtime/worker/` の非ホットパス制御・オーケストレーション（約 2,000 行）の Python 側寄せ — 状態: **未着手**
+##### T968.4.1 [終盤][Python] 変換進行・拡張メタ復元・重み配置判断（`convert.ts`・`conduct.ts`・`extensions.ts`・`alone.ts`・`weights.ts`）の判断ロジックを `src/python/` へ集約 — 状態: **未着手**
+##### T968.4.2 [終盤][Python] `worker/vision.ts`（404 行）の `mmproj` メタ解析・前処理制御を `mmproj.py`・`video.py` へ寄せ Worker TS は fetch/Cache/WebGPU 接着のみへ縮退 — 状態: **未着手**
+##### T968.4.3 [終盤][テスト] `tests/worker/`・`tests/worker-sink/` の契約テストを薄い Worker 接着構成へ更新 — 状態: **未着手**
+
+### T969 [終盤][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 状態: **未着手**
+- 背景: WGSL 文字列生成・静的パッキング表・ベンチマーク CPU リファレンス検算はいずれもロード時／ビルド時／検算時のみの非ホットパスであり、Python 化で `shaders.js`（279 kB）削減と単一正本化を両立できる。
+
+#### T969.1 [終盤][Python][WGSL] `src/runtime/shaders/` WGSL コード生成器（27 ファイル 6,980 行）の Python 化 — 状態: **未着手**
+##### T969.1.1 [終盤][Python] `src/runtime/shaders/*.ts` をビルド時 Python 生成（`.wgsl` / バンドル）と Pyodide ロード時 Python 生成に分類 — 状態: **未着手**
+##### T969.1.2 [終盤][Python] 標準カーネル群（`matvec`・`attention`・`fused`・`prompt`・`sample` 等）の WGSL 生成器を Python 化し `shaders.js` を大幅削減 — 状態: **未着手**
+##### T969.1.3 [終盤][Python] 拡張カーネル群（`moe`・`mxfp4`・`sparse-attn`・`vit`・`superblocks`・`stateful` 等）の WGSL 生成器を Python 化し `naga`・Dawn CI 一致を確認 — 状態: **未着手**
+
+#### T969.2 [終盤][Python][GPU] `src/runtime/gpu/` のロード時静的メタ・ルーティング表（541 行）の Python 自動生成化 — 状態: **未着手**
+##### T969.2.1 [終盤][Python] `weights-route.ts`・`packings.ts`・`kinds.ts`・`activations.ts` を `scripts/gen_schema.py` で Python 正本から自動生成 — 状態: **未着手**
+##### T969.2.2 [終盤][Python] `gpu/requests.ts`・`timing.ts` の非ホットパスを整理し `gpu/` を純粋な WebGPU コマンド実行層へ集約 — 状態: **未着手**
+##### T969.2.3 [終盤][テスト] `tests/gpu/`・`plan-keys-check.ts` で自動生成表の整合を検証 — 状態: **未着手**
+
+#### T969.3 [終盤][Python][ベンチマーク] `src/runtime/benchmark/gpu/` の CPU リファレンス検算群（1,364 行）の Python 集約 — 状態: **未着手**
+##### T969.3.1 [終盤][評価] `check.ts`・`layercheck.ts`・`generatecheck.ts`・`gpu/reference.ts`・`halves.ts` と `src/python/engine/` の重複を整理 — 状態: **未着手**
+##### T969.3.2 [終盤][Python] 非ホットパスの CPU リファレンス検算を Python 正本へ集約し TS 側は GPU 実行結果の受け渡しのみへ簡素化 — 状態: **未着手**
+##### T969.3.3 [終盤][テスト] `tests/bench/`・`tests/gpu-check/` を Python 検算正本へ整合化 — 状態: **未着手**
+
+### T970 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 状態: **未着手**
+- 背景: ビルド・検証スクリプト、Python/TS 間の契約型・スキーマ、カタログ生成、ベンチマーク表整形は完全に非ホットパスであり Python 単一正本化の効果が高い。
+
+#### T970.1 [終盤][Python][ビルド] `scripts/` の非ホットパス TS ツール 7 本（1,442 行）の Python 統一 — 状態: **未着手**
+##### T970.1.1 [終盤][Python] WGSL ツール 2 本（`build_wgsl.ts`・`validate_wgsl.ts`）を `scripts/build_wgsl.py`・`scripts/validate_wgsl.py` へ移行 — 状態: **未着手**
+##### T970.1.2 [終盤][Python] カタログツール 5 本（`build_catalog_split.ts`・`verify_catalog.ts`・`check_hf_links.ts`・`update_catalog_entry.ts`・`export_catalog.ts`）を Python へ移行 — 状態: **未着手**
+##### T970.1.3 [終盤][CI] `package.json`・`Makefile`・`.github/workflows/` の呼び出し先を Python スクリプトへ切替え旧 `.ts` を削除 — 状態: **未着手**
+
+#### T970.2 [終盤][Python][スキーマ] `src/runtime/contracts/`（1,121 行）・`schemas.ts`（219 行）の Python 単一正本自動生成化 — 状態: **未着手**
+##### T970.2.1 [終盤][Python] `scripts/gen_schema.py` を拡張し `contracts/form.ts`・`plan.ts`・`conduct.ts`・`messages.ts`・`gpu/protocol.ts` を Python 正本から自動生成 — 状態: **未着手**
+##### T970.2.2 [終盤][Python] `src/runtime/schemas.ts`（Valibot）を Python スキーマ正本から自動生成し手書き二重管理を解消 — 状態: **未着手**
+##### T970.2.3 [終盤][CI] `scripts/gen_schema.py --check` で全契約型・スキーマのドリフト 0 を CI 常時保証 — 状態: **未着手**
+
+#### T970.3 [終盤][Python][カタログ] `src/models/`（1,572 行）と `src/benchmark/tables/`（2,098 行）の Python 移行 — 状態: **未着手**
+##### T970.3.1 [終盤][Python] `src/models/` のカタログ・メタデータ・メモリ計算生成を Python ビルド時生成へ移行しブラウザ側は静的 JSON 読込＋薄い型定義へ縮小 — 状態: **未着手**
+##### T970.3.2 [終盤][評価] `src/benchmark/tables/`（22 ファイル 2,098 行）の Pyodide Python 側移行に伴う `/benchmark/` 起動コストとメリットを検証し採否を確定 — 状態: **未着手**
+##### T970.3.3 [終盤][Python] 採択範囲の移行と `tests/bench/`・`models-check.ts`・`picker-meta-check.ts` の整合化 — 状態: **未着手**
+
+### T971 [終盤][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 状態: **未着手**
+- 背景: 非ブラウザ静的検査・テスト用 `.sh` ハーネス・UI 非 DOM 純粋ロジック・モノレポ TS スタブを Python 中心構成へ整理し保守コストを下げる。
+
+#### T971.1 [終盤][Python][テスト] `tests/checks/`（2,846 行）・`tests/contracts/`（10,757 行）の静的検査の `pytest` 統合 — 状態: **未着手**
+##### T971.1.1 [終盤][テスト] `tests/checks/` のファイル・YAML・ドキュメント・台帳検査（`workflows-check`・`docs-check`・`dist-check` 等）を `pytest` へ移行 — 状態: **未着手**
+##### T971.1.2 [終盤][テスト] `tests/contracts/` の非ブラウザ・非 JS 固有の契約検査（`task-ledger-check`・`catalog-check`・`models-check`・`hf-links-check` 等）を `pytest` へ移行 — 状態: **未着手**
+##### T971.1.3 [終盤][CI] `package.json` の `contracts` と `tests.yml` を Python 静的検査＋最小 TS/ブラウザ検査構成へ整理 — 状態: **未着手**
+
+#### T971.2 [終盤][Python][整理] `src/page/` 非 DOM ロジック（約 814 行）と `tests/**/*.sh` ハーネス（41 本 3,086 行）の Python 統一 — 状態: **未着手**
+##### T971.2.1 [終盤][評価] `src/page/` の非 DOM 純粋ロジック（`repository.ts`・`translating.ts`・`lines.ts`・`parameters.ts`・`address.ts`・`fields.ts`・`thought.ts`・`recovery.ts`・`remaining.ts`）の Python 移行範囲を判定 — 状態: **未着手**
+##### T971.2.2 [終盤][Python] `tests/browser/*.sh`・`page/*.sh`・`reference/*.sh`・`scripts/*.sh`・`suite/*.sh`（41 本）を Python（`pytest` / `tests/lib/`）へ段階統合 — 状態: **未着手**
+##### T971.2.3 [終盤][CI] `.github/workflows/`・`Makefile` から旧シェルスクリプト呼び出しを整理し Python ランナーへ統一 — 状態: **未着手**
+
+#### T971.3 [終盤][整理][構成] `apps/`・`packages/` モノレポ骨格と実験プロトタイプ（`webnn.ts` 等）の整理 — 状態: **未着手**
+##### T971.3.1 [終盤][監査] `apps/web/`・`packages/{contracts,kernels,models,runtime,python}/` の実参照有無を調査し不要 TS スタブを整理 — 状態: **未着手**
+##### T971.3.2 [終盤][整理] `src/runtime/webnn.ts`（72 行）等の未使用実験プロトタイプの存廃・配置を整理し `webnn-check.ts` と整合化 — 状態: **未着手**
+##### T971.3.3 [終盤][ドキュメント] `README.md`・`docs/architecture.md` のディレクトリ構成図を整理後の Python 中心構成へ更新 — 状態: **未着手**
 
 ## 候補（採否未定）
 
