@@ -666,7 +666,9 @@ export function createNativeLlama(
           piece = decoded.text;
           pendingUtf8 = decoded.pending;
         } else if (spBpe) {
-          piece = spBpe.decodeText([nextId], prev === bos ? bos : -1);
+          const decoded = decodeUtf8Streaming(pendingUtf8, spBpe.decodeBytes(prev, nextId, bos));
+          piece = decoded.text;
+          pendingUtf8 = decoded.pending;
         }
         prev = nextId;
         current = nextId;

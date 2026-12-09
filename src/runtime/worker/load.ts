@@ -2,7 +2,7 @@
 // threads and the GPU's report that follow it.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardReady, forwardModule, blockKernels } from "./runtime.ts";
+import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardReady, forwardModule, jsKernels, blockKernels } from "./runtime.ts";
 import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
@@ -133,6 +133,11 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's
     if (forwardModule?.takesBlocks(options?.kinds)) await (runsPacked() ? blockKernels() : converter(signal));
     if (model.bytes == null) throw new Error("missing model byte size");
+    if (useNative && (!jsKernels || switchesNow().includes("kernels"))) {
+      useNative = false;
+      await runtimeReady();
+      signal.throwIfAborted();
+    }
     weights = weightsBuffer(model.bytes, headerInts(head), options);
     if (useNative && !weights.llamaNative) {
       useNative = false;
