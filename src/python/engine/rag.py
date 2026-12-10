@@ -1,0 +1,313 @@
+"""engine/rag.py (T928.1.2 - T928.1.4): Lightweight NumPy local document RAG.
+
+Provides:
+- Overlapping boundary-aware document chunking (chunk_text)
+- Pure-NumPy vector index & cosine top-k search (VectorIndex)
+- Context-budget-enforced RAG prompt assembly with inline citations (build_rag_prompt)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from engine.embeddings import cosine_similarity, hash_embed, l2_normalize
+
+
+@dataclass(frozen=True)
+class DocumentChunk:
+    """A single chunk extracted from a local document."""
+
+    doc_id: str
+    filename: str
+    chunk_index: int
+    text: str
+    start_char: int
+    end_char: int
+
+
+@dataclass(frozen=True)
+class SearchHit:
+    """A retrieved chunk paired with its cosine similarity score and 1-based rank."""
+
+    chunk: DocumentChunk
+    score: float
+    rank: int
+
+
+@dataclass(frozen=True)
+class RagPrompt:
+    """Assembled RAG prompt with citation metadata and token budget accounting."""
+
+    prompt: str
+    citations: list[dict[str, Any]]
+    used_tokens: int
+    budget_tokens: int
+    truncated: bool
+
+
+def estimate_tokens(text: str) -> int:
+    """Conservative mixed-language (Japanese/English/code) token count estimator."""
+    if not text:
+        return 0
+    return max(1, (len(text) + 2) // 3)
+
+
+def _find_split_point(text: str, start: int, target_end: int) -> int:
+    """Prefer splitting on paragraph, newline, sentence, or space near target_end."""
+    if target_end >= len(text):
+        return len(text)
+    min_cut = start + max(1, (target_end - start) // 2)
+    window = text[min_cut:target_end]
+    for sep in ("\n\n", "\n", "。", ". ", "! ", "? ", " "):
+        pos = window.rfind(sep)
+        if pos >= 0:
+            return min_cut + pos + len(sep)
+    return target_end
+
+
+def chunk_text(
+    text: str,
+    *,
+    chunk_size: int = 400,
+    overlap: int = 80,
+    doc_id: str = "doc",
+    filename: str = "document.txt",
+) -> list[DocumentChunk]:
+    """Split text into overlapping chunks while respecting natural boundaries when possible."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("overlap must satisfy 0 <= overlap < chunk_size")
+    if not text or not text.strip():
+        return []
+
+    chunks: list[DocumentChunk] = []
+    n = len(text)
+    start = 0
+    idx = 0
+
+    while start < n:
+        raw_end = min(n, start + chunk_size)
+        end = _find_split_point(text, start, raw_end) if raw_end < n else n
+        piece = text[start:end].strip()
+        if piece:
+            chunks.append(
+                DocumentChunk(
+                    doc_id=doc_id,
+                    filename=filename,
+                    chunk_index=idx,
+                    text=piece,
+                    start_char=start,
+                    end_char=end,
+                )
+            )
+            idx += 1
+        if end >= n:
+            break
+        next_start = max(start + 1, end - overlap)
+        start = next_start
+
+    return chunks
+
+
+class VectorIndex:
+    """In-memory NumPy vector index for local document chunks."""
+
+    def __init__(
+        self,
+        *,
+        embed_fn: Callable[[str], np.ndarray] | None = None,
+        dim: int = 256,
+    ) -> None:
+        self._dim = dim
+        self._embed_fn: Callable[[str], np.ndarray] = (
+            embed_fn if embed_fn is not None else (lambda s: hash_embed(s, dim=dim))
+        )
+        self._chunks: list[DocumentChunk] = []
+        self._vectors: np.ndarray | None = None
+
+    @property
+    def chunks(self) -> list[DocumentChunk]:
+        return list(self._chunks)
+
+    def __len__(self) -> int:
+        return len(self._chunks)
+
+    def add_document(
+        self,
+        text: str,
+        *,
+        doc_id: str,
+        filename: str,
+        chunk_size: int = 400,
+        overlap: int = 80,
+        on_progress: Callable[[int, int], None] | None = None,
+    ) -> list[DocumentChunk]:
+        """Chunk a document, compute normalized embeddings, and append to the NumPy index."""
+        # Replace existing chunks if the same doc_id is re-added
+        self.remove_document(doc_id)
+        new_chunks = chunk_text(
+            text,
+            chunk_size=chunk_size,
+            overlap=overlap,
+            doc_id=doc_id,
+            filename=filename,
+        )
+        if not new_chunks:
+            return []
+
+        vecs: list[np.ndarray] = []
+        total = len(new_chunks)
+        for i, chunk in enumerate(new_chunks):
+            vec = l2_normalize(np.asarray(self._embed_fn(chunk.text), dtype=np.float32).reshape(-1))
+            vecs.append(vec)
+            if on_progress is not None:
+                on_progress(i + 1, total)
+
+        mat = np.stack(vecs, axis=0).astype(np.float32)
+        if self._vectors is None or self._vectors.shape[0] == 0:
+            self._vectors = mat
+        else:
+            if mat.shape[1] != self._vectors.shape[1]:
+                raise ValueError(
+                    f"Embedding dimension mismatch: {mat.shape[1]} != {self._vectors.shape[1]}"
+                )
+            self._vectors = np.concatenate([self._vectors, mat], axis=0)
+        self._chunks.extend(new_chunks)
+        return new_chunks
+
+    def remove_document(self, doc_id: str) -> int:
+        """Remove all chunks belonging to doc_id and return count removed."""
+        if not self._chunks:
+            return 0
+        keep_indices = [i for i, c in enumerate(self._chunks) if c.doc_id != doc_id]
+        removed = len(self._chunks) - len(keep_indices)
+        if removed == 0:
+            return 0
+        self._chunks = [self._chunks[i] for i in keep_indices]
+        if self._vectors is not None:
+            if keep_indices:
+                self._vectors = self._vectors[keep_indices]
+            else:
+                self._vectors = None
+        return removed
+
+    def list_documents(self) -> list[dict[str, Any]]:
+        """Return summary metadata for all indexed documents."""
+        counts: dict[str, dict[str, Any]] = {}
+        for chunk in self._chunks:
+            if chunk.doc_id not in counts:
+                counts[chunk.doc_id] = {
+                    "doc_id": chunk.doc_id,
+                    "filename": chunk.filename,
+                    "chunk_count": 0,
+                }
+            counts[chunk.doc_id]["chunk_count"] += 1
+        return list(counts.values())
+
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 4,
+        min_score: float = -1.0,
+    ) -> list[SearchHit]:
+        """Return top-k chunks ranked by cosine similarity."""
+        if top_k <= 0 or not self._chunks or self._vectors is None:
+            return []
+        q_vec = l2_normalize(np.asarray(self._embed_fn(query), dtype=np.float32).reshape(-1))
+        scores = cosine_similarity(q_vec, self._vectors)
+        k = min(top_k, len(self._chunks))
+        order = np.argsort(-scores, kind="stable")[:k]
+        hits: list[SearchHit] = []
+        for rank, idx in enumerate(order, start=1):
+            score = float(scores[int(idx)])
+            if score < min_score:
+                continue
+            hits.append(SearchHit(chunk=self._chunks[int(idx)], score=score, rank=rank))
+        return hits
+
+
+def build_rag_prompt(
+    query: str,
+    hits: Sequence[SearchHit],
+    *,
+    max_context_tokens: int = 1024,
+    count_tokens: Callable[[str], int] | None = None,
+) -> RagPrompt:
+    """Assemble a citation-grounded RAG prompt strictly within max_context_tokens."""
+    if max_context_tokens <= 0:
+        raise ValueError("max_context_tokens must be positive")
+
+    counter = count_tokens if count_tokens is not None else estimate_tokens
+    header = (
+        "Answer the question using the local reference excerpts below. "
+        "Cite sources inline as [1], [2], etc.\n\nReferences:\n"
+    )
+    footer = f"\nQuestion: {query}\nAnswer:"
+    base_tokens = counter(header + footer)
+    remaining = max(0, max_context_tokens - base_tokens)
+
+    selected_blocks: list[str] = []
+    citations: list[dict[str, Any]] = []
+    used_for_refs = 0
+    truncated = False
+
+    for cite_num, hit in enumerate(hits, start=1):
+        prefix = f"[{cite_num}] {hit.chunk.filename} (chars {hit.chunk.start_char}-{hit.chunk.end_char}, score={hit.score:.2f}):\n"
+        block = f"{prefix}{hit.chunk.text}\n"
+        cost = counter(block)
+        if used_for_refs + cost <= remaining:
+            selected_blocks.append(block)
+            used_for_refs += cost
+            citations.append(
+                {
+                    "index": cite_num,
+                    "doc_id": hit.chunk.doc_id,
+                    "filename": hit.chunk.filename,
+                    "chunk_index": hit.chunk.chunk_index,
+                    "score": round(hit.score, 4),
+                    "snippet": hit.chunk.text,
+                }
+            )
+            continue
+
+        # Try fitting a truncated prefix of this chunk if room remains
+        left = remaining - used_for_refs
+        prefix_cost = counter(prefix) + 2
+        if left > prefix_cost + 4:
+            # Conservative character budget based on remaining tokens
+            max_chars = max(12, (left - prefix_cost) * 3)
+            clipped = hit.chunk.text[:max_chars].rstrip() + "..."
+            clipped_block = f"{prefix}{clipped}\n"
+            while counter(clipped_block) > left and len(clipped) > 16:
+                clipped = clipped[:-12].rstrip() + "..."
+                clipped_block = f"{prefix}{clipped}\n"
+            if counter(clipped_block) <= left:
+                selected_blocks.append(clipped_block)
+                used_for_refs += counter(clipped_block)
+                citations.append(
+                    {
+                        "index": cite_num,
+                        "doc_id": hit.chunk.doc_id,
+                        "filename": hit.chunk.filename,
+                        "chunk_index": hit.chunk.chunk_index,
+                        "score": round(hit.score, 4),
+                        "snippet": clipped,
+                    }
+                )
+        truncated = True
+        break
+
+    full_prompt = header + "".join(selected_blocks) + footer
+    return RagPrompt(
+        prompt=full_prompt,
+        citations=citations,
+        used_tokens=counter(full_prompt),
+        budget_tokens=max_context_tokens,
+        truncated=truncated,
+    )

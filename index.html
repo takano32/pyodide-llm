@@ -208,6 +208,13 @@
         <span id="image-name" aria-live="polite"></span>
         <button id="image-clear" type="button" hidden aria-label="Remove image" title="Remove image">×</button>
       </div>
+      <!-- T928.2: local document RAG attachment bar, indexing progress, document chips, and citation card -->
+      <div id="rag-bar">
+        <label id="rag-attach" class="rag-attach-btn">Attach docs (.md / .txt / code)<input id="rag-file" type="file" multiple accept=".md,.markdown,.txt,.py,.ts,.tsx,.js,.jsx,.json,.rs,.go,.c,.h,.cpp,.wgsl,.css,.html,.sh,.yaml,.yml" hidden /></label>
+        <span id="rag-progress" class="hint" hidden aria-live="polite"></span>
+        <div id="rag-doc-list" class="rag-doc-list" hidden></div>
+        <div id="rag-citations" hidden></div>
+      </div>
       <form id="composer" aria-label="Prompt composer">
         <button id="settings-open" type="button" popovertarget="settings" aria-controls="settings" aria-label="Generation settings" title="Generation settings">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>

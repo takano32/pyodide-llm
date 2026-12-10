@@ -71,6 +71,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/tool-calling-check.ts",
   "tests/contracts/structured-doc-check.ts",
   "tests/contracts/code-interpreter-check.ts",
+  "tests/contracts/rag-panel-check.ts",
   "tests/contracts/catalog-update-check.ts",
   "tests/bench/nextgen-check.ts",
   "tests/contracts/task-ledger-check.ts",

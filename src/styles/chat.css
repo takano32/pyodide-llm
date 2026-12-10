@@ -380,3 +380,22 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .code-card-section h4 { margin: 8px 0 3px; font-size: 0.72rem; color: var(--muted); }
 .code-card-section pre { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.74rem; }
 .code-trunc-badge { font-size: 0.68rem; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; }
+
+/* T928.2: local document RAG attachment bar, document chips, and collapsible citation cards */
+#rag-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 6px 6px; font-size: 0.78rem; }
+.rag-attach-btn { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); cursor: pointer; }
+.rag-attach-btn:hover { color: var(--text); border-color: var(--accent); }
+#rag-progress[hidden], #rag-doc-list[hidden], #rag-citations[hidden] { display: none; }
+.rag-doc-list { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.rag-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 0.74rem; color: var(--text); }
+.rag-chip-count { color: var(--muted); font-size: 0.7rem; }
+.rag-chip-remove { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0 2px; }
+.rag-chip-remove:hover { color: var(--text); }
+#rag-citations { flex-basis: 100%; }
+.rag-citations-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); font-size: 0.76rem; }
+.rag-citations-card > summary { cursor: pointer; color: var(--muted); }
+.rag-citations-list { margin: 6px 0 0; padding-left: 18px; }
+.rag-citation-item { margin-bottom: 6px; }
+.rag-citation-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.rag-score { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rag-snippet { margin: 3px 0 0; max-height: 90px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; }

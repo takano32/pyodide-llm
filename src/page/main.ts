@@ -20,6 +20,7 @@ import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
 import { mountStructuredDocUI } from "./structured-doc.ts";
 import { mountCodeInterpreterUI } from "./code-interpreter.ts";
+import { mountRagPanelUI } from "./rag-panel.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -28,3 +29,4 @@ mountOfflineBanner(document.querySelector("header"));
 mountHistoryDrawer(document.querySelector("header"));
 mountStructuredDocUI();
 mountCodeInterpreterUI();
+mountRagPanelUI();

@@ -3644,6 +3644,20 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T924.3.1](T924.md) [中][テスト] `tests/unit/` に破損 GGUF・悪意あるメタデータの境界ファズ `pytest` を追加
     - [x] [T924.3.2](T924.md) [中][テスト] `tests/unit/` に異常 Jinja テンプレート・破損語彙の DoS 耐性 `pytest` を追加
     - [x] [T924.3.3](T924.md) [中][テスト] `tests/contracts/markdown-check.ts` に SVG・数式・コードブロック・リンク経由の XSS 回帰テストを拡充
+- [x] [T928](T928.md) [中][Python][機能] ブラウザ内ローカル Embeddings 抽出と Python（NumPy）軽量文書 RAG
+  - [x] [T928.1](T928.md) [中][Python] Python 正本での Embeddings 抽出・チャンク分割・ベクトル索引
+    - [x] [T928.1.1](T928.md) [中][Python] `src/python/engine/embeddings.py` で hidden state の mean pooling・L2 正規化による埋め込み抽出を実装
+    - [x] [T928.1.2](T928.md) [中][Python] `src/python/engine/rag.py` にオーバーラップ付き文書チャンク分割を実装
+    - [x] [T928.1.3](T928.md) [中][Python] NumPy ベクトル索引構築・コサイン類似度 top-k 検索を実装
+    - [x] [T928.1.4](T928.md) [中][Python] コンテキスト長予算内に収める引用付き RAG プロンプト組立を実装
+  - [x] [T928.2](T928.md) [低][UI] ローカル文書ドロップ・検索ヒット表示 UI
+    - [x] [T928.2.1](T928.md) [低][UI] チャット画面への `.md` / `.txt` / コードファイル添付導線を実装
+    - [x] [T928.2.2](T928.md) [低][UI] チャンク分割・埋め込み計算の進捗インジケータと添付文書削除 UI を実装
+    - [x] [T928.2.3](T928.md) [低][UI] 回答下部への引用チャンク・類似度スコア折りたたみ表示を追加
+  - [x] [T928.3](T928.md) [低][テスト] RAG 精度・予算遵守の単体・E2E 検証
+    - [x] [T928.3.1](T928.md) [低][テスト] `pytest` でチャンク分割境界・オーバーラップ・L2 正規化精度を検証
+    - [x] [T928.3.2](T928.md) [低][テスト] `pytest` でコサイン top-k 検索再現率とプロンプト長上限遵守を検証
+    - [x] [T928.3.3](T928.md) [低][テスト] 文書添付→質問→引用カード表示の E2E フローを検証
 - [x] [T929](T929.md) [中][Python][エージェント] 既存 Pyodide サンドボックスを活用したローカル Code Interpreter（Python ツール呼び出し）
   - [x] [T929.1](T929.md) [中][Python] Python ツール呼び出しプロトコルと安全サンドボックス実行ラッパ
     - [x] [T929.1.1](T929.md) [中][Python] `src/python/engine/tools.py` で Python コード実行要求の抽出・結果再注入ループを実装
