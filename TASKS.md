@@ -51,16 +51,16 @@
   - [ ] T969.3 [終盤][Python] JS 重複サンプリング（`src/runtime/shaders/likecpu.ts` 184 行）とゼロ Pyodide 分岐（`src/runtime/pyodide-optional.ts` 39 行・`tests/contracts/pyodide-optional-check.ts` 更新）を撤去し WASM `kernels/kernel/sample.ts`＋`engine/sampler.py` 正本へ統一 — 未着手
 - [ ] T970 [終盤][Python][ランタイム] `src/runtime/forward/`（37 本 7,503 行）とチェックポイント解析の非ホットパス Python 化・ホットループ純化 — 未着手
   - [ ] T970.1 [終盤][Python] チェックポイント解析・ゼロ Pyodide 推論器（`src/runtime/checkpoint-layout.ts` 598 行・`src/runtime/checkpoint-dtype.ts` 213 行・`src/runtime/native-llama.ts` 720 行・`src/runtime/native-core.ts` 143 行 = 1,674 行）の Python 正本化 — 未着手
-  - [ ] T970.2 [終盤][Python] `src/runtime/forward/` ロード時計画（`alone`・`gpufit`・`memory`・`cache`・`sizes`・`kinds`・`reasons`・`staging`・`control`・`threads` および `engine.ts`/`gpuside.ts` の初期化部）の Worker Pyodide 計画器分離 — 未着手
+  - [ ] T970.2 [終盤][Python] `src/runtime/forward/` ロード時計画（`alone`・`aloneplan`・`architectures`・`choice`・`gpufit`・`memory`・`sizes`・`kinds`・`pairs`・`paths`・`reasons`・`gpu-recovery`・`threads.ts` 初期分割計算および `engine.ts`/`gpuside.ts` の初期化部）の Worker Pyodide 計画器分離（`cache`/`staging`/`control`/`threads` 実行部はホットパスとして TS 残留） — 未着手
   - [ ] T970.3 [終盤][Python] 新アーキテクチャ純 JS フォールバック群（`mla.ts` 247 行・`llama4.ts` 354 行・`rwkv7.ts` 391 行・`ergo.ts` 179 行・`sparse-attn.ts` 216 行・`gated-residual.ts` 111 行・`ngram-ple.ts` 126 行 = 1,624 行）の非ホットパス Python 正本統一（`rwkv7_wkv` 等ホット演算は WASM SIMD128／`engineloop.ts` 維持し `T967.2` ゼロコピー下で速度回帰なしを検証） — 未着手
-- [ ] T971 [終盤][Python][Worker・ストレージ] `src/runtime/worker/`（22 本 4,443 行）・`src/runtime/kept/`（3 本 666 行）の制御ロジック Python 集約 — 未着手
-  - [ ] T971.1 [終盤][Python] `src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行 = 666 行）の配置・失効計画と `src/runtime/worker/sources.ts`（342 行）・`src/runtime/worker/outdated.ts`（42 行）・`src/runtime/failure.ts`（121 行）・`src/runtime/updated.ts`（89 行）の Python 化 — 未着手
-  - [ ] T971.2 [終盤][Python] `src/runtime/worker/{ranges,load,convert,kv-snapshot,timing,weights}.ts`（計 1,803 行）の計画・状態機械を Worker Pyodide 化（`src/runtime/jobs.ts` は SAB ホットパス表として TS 残留） — 未着手
+- [ ] T971 [終盤][Python][Worker・ストレージ] `src/runtime/worker/`（22 本 4,443 行）・`src/runtime/kept.ts`＋`src/runtime/kept/`（866 行）の制御ロジック Python 集約 — 未着手
+  - [ ] T971.1 [終盤][Python] `src/runtime/kept.ts`（200 行）＋`src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行 = 計 866 行）の配置・失効計画と `src/runtime/worker/sources.ts`（342 行）・`src/runtime/worker/outdated.ts`（42 行）・`src/runtime/failure.ts`（121 行）・`src/runtime/updated.ts`（89 行）の Python 化 — 未着手
+  - [ ] T971.2 [終盤][Python] `src/runtime/worker/` 計画・調整群（`ranges`・`load`・`convert`・`kv-snapshot`・`timing`・`weights`・`alone`・`conduct`・`extensions`・`runtime`・`vision`・`translate`・`template`・`native` = 14 本 3,442 行）の非 I/O 状態機械を Worker Pyodide 化（`jobs.ts`・`worker/pyodide.ts`・`worker/pool.ts` は TS 残留） — 未着手
   - [ ] T971.3 [終盤][Python] `src/runtime/worker.ts`（292 行）の Python RPC コントローラ（`engine/worker_rpc.py`）化と極薄グルー縮退 — 未着手
-- [ ] T972 [終盤][Python][WGSL・WebGPU] `src/runtime/shaders/` WGSL 生成器（24 本 6,806 行）と `src/runtime/gpu/` 計画・ディスパッチテープの Python 正本化 — 未着手
-  - [ ] T972.1 [終盤][Python] `src/runtime/shaders/` WGSL 文字列生成器（24 本 6,806 行、`engine.ts`/`key.ts`/`wgsl-bundle.ts` 除く）のビルド時 Python 生成正本化（静的 `.wgsl` 21 本 995 行保持・`tests/contracts/device-key-check.ts` バイト一致厳守）と `shaders.js` 削減 — 未着手
-  - [ ] T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・Vision パッチ・パイプライン選定・静的メタ表（`weights`・`vision`・`device`・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings`・`reference` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 計画正本化 — 未着手
-  - [ ] T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 未着手
+- [ ] T972 [終盤][Python][WGSL・WebGPU] `src/runtime/shaders/` WGSL 生成器（18 本 6,373 行）と `src/runtime/gpu/` 計画・検算・ディスパッチテープの Python 正本化 — 未着手
+  - [ ] T972.1 [終盤][Python] `src/runtime/shaders/` WGSL 文字列生成器（18 本 6,373 行）および `kv-q8-0.ts`・`mlx4.ts` の CPU 参照部のビルド時 Python 生成正本化（静的 `.wgsl` 21 本 995 行保持・`tests/contracts/device-key-check.ts` バイト一致厳守）と WebGPU ワーカーバンドル削減 — 未着手
+  - [ ] T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・JS float64 参照（`reference.ts` 245 行）・パイプライン選定・静的メタ表（`weights`・`weights-route`・`vision.ts` パッチ計画部・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 正本化（`device.ts`・`requests.ts`・`vision.ts` 実行部は TS 残留） — 未着手
+  - [ ] T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`block`・`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 未着手
 - [ ] T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 未着手
   - [ ] T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`・`device`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約 — 未着手
   - [ ] T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 未着手
@@ -69,16 +69,16 @@
   - [ ] T974.1 [終盤][Python] メインスレッド同期 UI 補助（`repository`・`fields`・`model`・`lines`・`parameters`・`folder`・`thought`・`choosing`・`remaining`・`markdown`・`shiki-langs`・`picker-state`・`receiver`・`settings` 等）の静的テーブル・規則をビルド時 Python 生成 JSON 化し同期 TS を極薄化 — 未着手
   - [ ] T974.2 [終盤][Python] 非同期機能パネルの重複ビジネスロジック（`asr-panel.ts`→`engine/asr.py`、`rag-panel.ts`→`engine/rag_hybrid.py`、`structured-doc.ts`→`engine/structured_doc.py`、`support-report.ts`・`checkpoint-transfer.ts`・`openai-client.ts` および `presets.ts`/`history.ts`/`branches.ts` の入出力整形）を Worker Pyodide へ委譲 — 未着手
   - [ ] T974.3 [終盤][テスト] 極薄 DOM 接着化後の UI 回帰・キー入力レイテンシ・XSS 境界検証 — 未着手
-- [ ] T975 [終盤][Python][テスト] 非ブラウザ静的検査・契約・ランタイム／カーネル参照テスト（288 本 49,694 行）・`.sh`（41 本 3,086 行）の `pytest` 統一 — 未着手
-  - [ ] T975.1 [終盤][Python] `tests/checks/`（20 本 2,978 行）・`tests/contracts/`（99 本 14,820 行）・`tests/tree.ts`・`tests/types.ts`・`tests/**/*.sh`（41 本 3,086 行）の `pytest` 統合 — 未着手
-  - [ ] T975.2 [終盤][Python] `tests/runtime/`（44 本）・`tests/worker/`（15 本）・`tests/gpu/`（28 本）・`tests/fakes/`（9 本）・`tests/unchanged/`（5 本）の `pytest` 移行 — 未着手
-  - [ ] T975.3 [終盤][Python] `tests/bench/`（35 本 5,408 行）・`tests/kernels/`（27 本 5,762 行）・`tests/smoke.ts`＋`tests/smoke/`（3 本 1,433 行）の参照計算 Python 一本化 — 未着手
-- [ ] T976 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス（`tests/browser/`・`tests/page/`・`tests/gpu-check/`・`tests/lib/`）の Playwright Python 統一 — 未着手
-  - [ ] T976.1 [終盤][Python] `tests/lib/`（27 本 1,971 行）と `tests/gpu-check/`（11 本 2,517 行）の Python 統一 — 未着手
-  - [ ] T976.2 [終盤][Python] `tests/browser/`（23 本 3,567 行）と `tests/page/`（3 本 1,086 行）の Playwright Python 化 — 未着手
+- [ ] T975 [終盤][Python][テスト] 非ブラウザ静的検査・契約・ランタイム／カーネル参照テスト（304 本 53,508 行）・`.sh`（41 本 3,086 行）の `pytest` 統一 — 未着手
+  - [ ] T975.1 [終盤][Python] `tests/checks/`（20 本）・`tests/contracts/`（99 本）・`tests/tree.ts`・`tests/types.ts`（計 121 本 18,119 行）と `tests/**/*.sh`（41 本 3,086 行）の `pytest` 統合 — 未着手
+  - [ ] T975.2 [終盤][Python] `tests/runtime/`（44 本）・`tests/worker/`（15 本）・`tests/worker-sink/`（3 本）・`tests/gpu/`（28 本）・`tests/gpu-default/`（3 本）・`tests/gpu-part/`（4 本）・`tests/gpu-worker-parts/`（4 本）・`tests/fakes/`（9 本）・`tests/unchanged/`（5 本）（計 115 本 22,617 行）の `pytest` 移行 — 未着手
+  - [ ] T975.3 [終盤][Python] `tests/bench/`（35 本）・`tests/kernels/`（27 本）・`tests/smoke.ts`＋`tests/smoke/`（4 本）・`tests/eval/`（2 本）（計 68 本 12,772 行）の参照計算 Python 一本化 — 未着手
+- [ ] T976 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス（71 本 11,033 行）の Playwright Python 統一 — 未着手
+  - [ ] T976.1 [終盤][Python] `tests/lib/`（27 本）・`tests/gpu-check/`（11 本）（計 38 本 4,488 行）の Python 統一 — 未着手
+  - [ ] T976.2 [終盤][Python] `tests/browser/`（23 本）・`tests/kernels-browser/`（3 本）・`tests/page/`（3 本）・`tests/page-parts/`（4 本）（計 33 本 6,545 行）の Playwright Python 化 — 未着手
   - [ ] T976.3 [終盤][CI] Playwright Python CI 切替と 3 ブラウザ回帰確認 — 未着手
 - [ ] T977 [終盤][整理][依存] 不要 npm 依存・TypeScript ワークスペース参照・実験プロトタイプ・旧 TS テスト設定の最終整理 — 未着手
-  - [ ] T977.1 [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存の撤去・バンドル軽量化計測 — 未着手
+  - [ ] T977.1 [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存（`@babel/parser`・`amaro`・`playwright-core`・`selenium-webdriver`・`vitest` 等）の撤去・バンドル軽量化計測 — 未着手
   - [ ] T977.2 [終盤][整理] `apps/`・`packages/` の `tsconfig*.json` プロジェクト参照（`@pyodide-llm/*`）最小化またはフラット化・`src/runtime/webnn.ts` 整理・旧 TS テスト設定（`vitest.config.ts` 等）撤去 — 未着手
   - [ ] T977.3 [終盤][検証] 最終ビルド・サイズ予算・全 CI 通過確認 — 未着手
 - [ ] T104 [性能][CPU] WebAssembly の FP16（f16x8）で活性値を半精度にする — 保留
@@ -149,22 +149,22 @@
 #### T969.3 [終盤][Python] JS 重複サンプリング（`src/runtime/shaders/likecpu.ts` 184 行）とゼロ Pyodide 分岐（`src/runtime/pyodide-optional.ts` 39 行・`tests/contracts/pyodide-optional-check.ts` 更新）を撤去し WASM `kernels/kernel/sample.ts`＋`engine/sampler.py` 正本へ統一 — 状態: **未着手**
 
 ### T970 [終盤][Python][ランタイム] `src/runtime/forward/`（37 本 7,503 行）とチェックポイント解析の非ホットパス Python 化・ホットループ純化 — 状態: **未着手**
-- 背景: チェックポイント解析・ロード時メモリ／GPU 適合／スレッド分割計画・新アーキテクチャの非ホットパスセットアップを Worker Pyodide 正本へ寄せ、TS 側は 1 トークン実行ホットループ（`engineloop.ts` 等）と WASM SIMD128 カーネル呼び出しへ純化する（`T970.1` の `native-llama.ts`・`native-core.ts` 撤去は `T967` 完了後、旧 `T968.1`〜`3`・`T983`・`T988`・`T989`・`T991` を統合）。
+- 背景: チェックポイント解析・ロード時メモリ／GPU 適合／経路選択計画・新アーキテクチャの非ホットパスセットアップを Worker Pyodide 正本へ寄せ、TS 側は 1 トークン実行ホットループ（`engineloop.ts`・`cache.ts`・`staging.ts`・`control.ts`・`threads.ts` の `Atomics` 同期）と WASM SIMD128 カーネル呼び出しへ純化する（`T970.1` の `native-llama.ts`・`native-core.ts` 撤去は `T967` 完了後、旧 `T968.1`〜`3`・`T983`・`T988`・`T989`・`T991` を統合）。
 #### T970.1 [終盤][Python] チェックポイント解析・ゼロ Pyodide 推論器（`src/runtime/checkpoint-layout.ts` 598 行・`src/runtime/checkpoint-dtype.ts` 213 行・`src/runtime/native-llama.ts` 720 行・`src/runtime/native-core.ts` 143 行 = 1,674 行）の Python 正本化 — 状態: **未着手**
-#### T970.2 [終盤][Python] `src/runtime/forward/` ロード時計画（`alone`・`gpufit`・`memory`・`cache`・`sizes`・`kinds`・`reasons`・`staging`・`control`・`threads` および `engine.ts`/`gpuside.ts` の初期化部）の Worker Pyodide 計画器分離 — 状態: **未着手**
+#### T970.2 [終盤][Python] `src/runtime/forward/` ロード時計画（`alone`・`aloneplan`・`architectures`・`choice`・`gpufit`・`memory`・`sizes`・`kinds`・`pairs`・`paths`・`reasons`・`gpu-recovery`・`threads.ts` 初期分割計算および `engine.ts`/`gpuside.ts` の初期化部）の Worker Pyodide 計画器分離（`cache`/`staging`/`control`/`threads` 実行部はホットパスとして TS 残留） — 状態: **未着手**
 #### T970.3 [終盤][Python] 新アーキテクチャ純 JS フォールバック群（`mla.ts` 247 行・`llama4.ts` 354 行・`rwkv7.ts` 391 行・`ergo.ts` 179 行・`sparse-attn.ts` 216 行・`gated-residual.ts` 111 行・`ngram-ple.ts` 126 行 = 1,624 行）の非ホットパス Python 正本統一（`rwkv7_wkv` 等ホット演算は WASM SIMD128／`engineloop.ts` 維持し `T967.2` ゼロコピー下で速度回帰なしを検証） — 状態: **未着手**
 
-### T971 [終盤][Python][Worker・ストレージ] `src/runtime/worker/`（22 本 4,443 行）・`src/runtime/kept/`（3 本 666 行）の制御ロジック Python 集約 — 状態: **未着手**
-- 背景: OPFS/Cache のメタ管理・失効判定・HF Range 分割・Worker ロード状態機械はすべて非ホットパスであり、Worker Pyodide RPC コントローラへ集約して TS 側は薄い `onmessage`/`postMessage`・OPFS/Fetch I/O 接着のみ残す。なお `src/runtime/jobs.ts`（525 行）は `forward.ts`／`helper.ts` が共有する `SharedArrayBuffer` スレッドジョブ表でありホットパス接着のため TS 残留とする（旧 `T968.4`・`T973`・`T981`・`T993` を統合）。
-#### T971.1 [終盤][Python] `src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行 = 666 行）の配置・失効計画と `src/runtime/worker/sources.ts`（342 行）・`src/runtime/worker/outdated.ts`（42 行）・`src/runtime/failure.ts`（121 行）・`src/runtime/updated.ts`（89 行）の Python 化 — 状態: **未着手**
-#### T971.2 [終盤][Python] `src/runtime/worker/{ranges,load,convert,kv-snapshot,timing,weights}.ts`（計 1,803 行）の計画・状態機械を Worker Pyodide 化（`src/runtime/jobs.ts` は SAB ホットパス表として TS 残留） — 状態: **未着手**
+### T971 [終盤][Python][Worker・ストレージ] `src/runtime/worker/`（22 本 4,443 行）・`src/runtime/kept.ts`＋`src/runtime/kept/`（866 行）の制御ロジック Python 集約 — 状態: **未着手**
+- 背景: OPFS/Cache のメタ管理・失効判定・HF Range 分割・Worker ロード／変換／Vision 調整状態機械はすべて非ホットパスであり、Worker Pyodide RPC コントローラへ集約して TS 側は薄い `onmessage`/`postMessage`・OPFS/Fetch I/O・Pyodide/スレッド起動接着のみ残す。なお `src/runtime/jobs.ts`（525 行）・`worker/pyodide.ts`（284 行）・`worker/pool.ts`（127 行）は SAB スレッド表および Worker 起動基盤のため TS 残留とする（旧 `T968.4`・`T973`・`T981`・`T993` を統合）。
+#### T971.1 [終盤][Python] `src/runtime/kept.ts`（200 行）＋`src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行 = 計 866 行）の配置・失効計画と `src/runtime/worker/sources.ts`（342 行）・`src/runtime/worker/outdated.ts`（42 行）・`src/runtime/failure.ts`（121 行）・`src/runtime/updated.ts`（89 行）の Python 化 — 状態: **未着手**
+#### T971.2 [終盤][Python] `src/runtime/worker/` 計画・調整群（`ranges`・`load`・`convert`・`kv-snapshot`・`timing`・`weights`・`alone`・`conduct`・`extensions`・`runtime`・`vision`・`translate`・`template`・`native` = 14 本 3,442 行）の非 I/O 状態機械を Worker Pyodide 化（`jobs.ts`・`worker/pyodide.ts`・`worker/pool.ts` は TS 残留） — 状態: **未着手**
 #### T971.3 [終盤][Python] `src/runtime/worker.ts`（292 行）の Python RPC コントローラ（`engine/worker_rpc.py`）化と極薄グルー縮退 — 状態: **未着手**
 
-### T972 [終盤][Python][WGSL・WebGPU] `src/runtime/shaders/` WGSL 生成器（24 本 6,806 行）と `src/runtime/gpu/` 計画・ディスパッチテープの Python 正本化 — 状態: **未着手**
-- 背景: WGSL 文字列生成・ロード時バッファ配置・Vision パッチ計画・パイプライン選定・層別ディスパッチ組立はいずれも非ホットパスであり、Python で決定論的な WGSL とディスパッチテープを生成し、TS 側は WebGPU API 呼び出しと極薄リプレイ層のみ残す。`src/runtime/shaders/engine.ts` の `"THE ORDER IS THE KEY'S"` 不変条件に従い、WGSL 文字列と配列順序はバイト単位で完全一致させて既存デバイスキャッシュ鍵を破壊しない（旧 `T969.1`〜`2`・`T979`・`T982`・`T992` を統合）。
-#### T972.1 [終盤][Python] `src/runtime/shaders/` WGSL 文字列生成器（24 本 6,806 行、`engine.ts`/`key.ts`/`wgsl-bundle.ts` 除く）のビルド時 Python 生成正本化（静的 `.wgsl` 21 本 995 行保持・`tests/contracts/device-key-check.ts` バイト一致厳守）と `shaders.js` 削減 — 状態: **未着手**
-#### T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・Vision パッチ・パイプライン選定・静的メタ表（`weights`・`vision`・`device`・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings`・`reference` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 計画正本化 — 状態: **未着手**
-#### T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 状態: **未着手**
+### T972 [終盤][Python][WGSL・WebGPU] `src/runtime/shaders/` WGSL 生成器（18 本 6,373 行）と `src/runtime/gpu/` 計画・検算・ディスパッチテープの Python 正本化 — 状態: **未着手**
+- 背景: WGSL 文字列生成・ロード時バッファ配置・float64 JS 検算（`reference.ts`）・パイプライン選定・層別ディスパッチ組立はいずれも非ホットパスであり、Python で決定論的な WGSL とディスパッチテープを生成し、TS 側は WebGPU API 呼び出し（`device.ts`・`requests.ts`・`vision.ts` 実行部等）と極薄リプレイ層のみ残す。`src/runtime/shaders/engine.ts` の `"THE ORDER IS THE KEY'S"` 不変条件に従い、WGSL 文字列と配列順序はバイト単位で完全一致させて既存デバイスキャッシュ鍵を破壊しない（旧 `T969.1`〜`2`・`T979`・`T982`・`T992` を統合）。
+#### T972.1 [終盤][Python] `src/runtime/shaders/` WGSL 文字列生成器（18 本 6,373 行）および `kv-q8-0.ts`・`mlx4.ts` の CPU 参照部のビルド時 Python 生成正本化（静的 `.wgsl` 21 本 995 行保持・`tests/contracts/device-key-check.ts` バイト一致厳守）と WebGPU ワーカーバンドル削減 — 状態: **未着手**
+#### T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・JS float64 参照（`reference.ts` 245 行）・パイプライン選定・静的メタ表（`weights`・`weights-route`・`vision.ts` パッチ計画部・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 正本化（`device.ts`・`requests.ts`・`vision.ts` 実行部は TS 残留） — 状態: **未着手**
+#### T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`block`・`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 状態: **未着手**
 
 ### T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 状態: **未着手**
 - 背景: GPU/CPU ベンチマークのセクション計画・CPU リファレンス検算・結果集計・表フォーマット（`src/benchmark/tables/` 22 本 2,155 行）はすべて非ホットパスであり Worker Pyodide 正本へ統一する（旧 `T969.3`・`T970.3.2`・`T972` を統合）。
@@ -178,21 +178,21 @@
 #### T974.2 [終盤][Python] 非同期機能パネルの重複ビジネスロジック（`asr-panel.ts`→`engine/asr.py`、`rag-panel.ts`→`engine/rag_hybrid.py`、`structured-doc.ts`→`engine/structured_doc.py`、`support-report.ts`・`checkpoint-transfer.ts`・`openai-client.ts` および `presets.ts`/`history.ts`/`branches.ts` の入出力整形）を Worker Pyodide へ委譲 — 状態: **未着手**
 #### T974.3 [終盤][テスト] 極薄 DOM 接着化後の UI 回帰・キー入力レイテンシ・XSS 境界検証 — 状態: **未着手**
 
-### T975 [終盤][Python][テスト] 非ブラウザ静的検査・契約・ランタイム／カーネル参照テスト（288 本 49,694 行）・`.sh`（41 本 3,086 行）の `pytest` 統一 — 状態: **未着手**
-- 背景: `tests/` 内の非ブラウザ TS テスト（288 本 49,694 行）と `.sh` ハーネス 41 本を `pytest` 基盤へ段階移行（`T968`〜`T974` と並行実施可）し、TS テストは最小限の WASM/ブラウザ接着試験のみ残す（旧 `T971.1`・`T971.2.2`・`T974`・`T976`・`T977` を統合）。
-#### T975.1 [終盤][Python] `tests/checks/`（20 本 2,978 行）・`tests/contracts/`（99 本 14,820 行）・`tests/tree.ts`・`tests/types.ts`・`tests/**/*.sh`（41 本 3,086 行）の `pytest` 統合 — 状態: **未着手**
-#### T975.2 [終盤][Python] `tests/runtime/`（44 本）・`tests/worker/`（15 本）・`tests/gpu/`（28 本）・`tests/fakes/`（9 本）・`tests/unchanged/`（5 本）の `pytest` 移行 — 状態: **未着手**
-#### T975.3 [終盤][Python] `tests/bench/`（35 本 5,408 行）・`tests/kernels/`（27 本 5,762 行）・`tests/smoke.ts`＋`tests/smoke/`（3 本 1,433 行）の参照計算 Python 一本化 — 状態: **未着手**
+### T975 [終盤][Python][テスト] 非ブラウザ静的検査・契約・ランタイム／カーネル参照テスト（304 本 53,508 行）・`.sh`（41 本 3,086 行）の `pytest` 統一 — 状態: **未着手**
+- 背景: `tests/` 内の非ブラウザ TS テスト全 304 本（53,508 行）と `.sh` ハーネス 41 本を `pytest` 基盤へ段階移行（`T968`〜`T974` と並行実施可）し、TS テストは最小限の WASM/ブラウザ接着試験のみ残す（旧 `T971.1`・`T971.2.2`・`T974`・`T976`・`T977` を統合）。
+#### T975.1 [終盤][Python] `tests/checks/`（20 本）・`tests/contracts/`（99 本）・`tests/tree.ts`・`tests/types.ts`（計 121 本 18,119 行）と `tests/**/*.sh`（41 本 3,086 行）の `pytest` 統合 — 状態: **未着手**
+#### T975.2 [終盤][Python] `tests/runtime/`（44 本）・`tests/worker/`（15 本）・`tests/worker-sink/`（3 本）・`tests/gpu/`（28 本）・`tests/gpu-default/`（3 本）・`tests/gpu-part/`（4 本）・`tests/gpu-worker-parts/`（4 本）・`tests/fakes/`（9 本）・`tests/unchanged/`（5 本）（計 115 本 22,617 行）の `pytest` 移行 — 状態: **未着手**
+#### T975.3 [終盤][Python] `tests/bench/`（35 本）・`tests/kernels/`（27 本）・`tests/smoke.ts`＋`tests/smoke/`（4 本）・`tests/eval/`（2 本）（計 68 本 12,772 行）の参照計算 Python 一本化 — 状態: **未着手**
 
-### T976 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス（`tests/browser/`・`tests/page/`・`tests/gpu-check/`・`tests/lib/`）の Playwright Python 統一 — 状態: **未着手**
-- 背景: ブラウザ E2E と GPU 検算ハーネスを Playwright Python（`pytest-playwright`）へ統一し、テスト基盤全体を Python へ集約する（旧 `T975`）。
-#### T976.1 [終盤][Python] `tests/lib/`（27 本 1,971 行）と `tests/gpu-check/`（11 本 2,517 行）の Python 統一 — 状態: **未着手**
-#### T976.2 [終盤][Python] `tests/browser/`（23 本 3,567 行）と `tests/page/`（3 本 1,086 行）の Playwright Python 化 — 状態: **未着手**
+### T976 [終盤][Python][E2E] ブラウザ E2E・GPU 検算ハーネス（71 本 11,033 行）の Playwright Python 統一 — 状態: **未着手**
+- 背景: ブラウザ E2E と GPU 検算ハーネス全 71 本（11,033 行、`T975` と合わせて `tests/**/*.ts` 全 375 本＋型定義 `tests.d.ts` 1 本を 100% 網羅）を Playwright Python（`pytest-playwright`）へ統一する（旧 `T975`）。
+#### T976.1 [終盤][Python] `tests/lib/`（27 本）・`tests/gpu-check/`（11 本）（計 38 本 4,488 行）の Python 統一 — 状態: **未着手**
+#### T976.2 [終盤][Python] `tests/browser/`（23 本）・`tests/kernels-browser/`（3 本）・`tests/page/`（3 本）・`tests/page-parts/`（4 本）（計 33 本 6,545 行）の Playwright Python 化 — 状態: **未着手**
 #### T976.3 [終盤][CI] Playwright Python CI 切替と 3 ブラウザ回帰確認 — 状態: **未着手**
 
 ### T977 [終盤][整理][依存] 不要 npm 依存・TypeScript ワークスペース参照・実験プロトタイプ・旧 TS テスト設定の最終整理 — 状態: **未着手**
-- 背景: Python 正本化完了後に不要となったランタイム／開発 npm 依存（`@huggingface/jinja`・`fflate`・`valibot`・旧 TS テスト依存等）、`tsconfig*.json` の `composite: true` プロジェクト参照（`apps/`・`packages/`）、`src/runtime/webnn.ts`（78 行）実験コード、旧 TS 設定ファイルを最終整理する（旧 `T971.3`・`T986`・`T989.2` を統合）。
-#### T977.1 [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存の撤去・バンドル軽量化計測 — 状態: **未着手**
+- 背景: Python 正本化完了後に不要となったランタイム／開発 npm 依存（`@huggingface/jinja`・`fflate`・`valibot`・`@babel/parser`・`amaro`・`playwright-core`・`selenium-webdriver`・`vitest` 等）、`tsconfig*.json` の `composite: true` プロジェクト参照（`apps/`・`packages/`）、`src/runtime/webnn.ts`（78 行）実験コード、旧 TS 設定ファイルを最終整理する（旧 `T971.3`・`T986`・`T989.2` を統合）。
+#### T977.1 [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存（`@babel/parser`・`amaro`・`playwright-core`・`selenium-webdriver`・`vitest` 等）の撤去・バンドル軽量化計測 — 状態: **未着手**
 #### T977.2 [終盤][整理] `apps/`・`packages/` の `tsconfig*.json` プロジェクト参照（`@pyodide-llm/*`）最小化またはフラット化・`src/runtime/webnn.ts` 整理・旧 TS テスト設定（`vitest.config.ts` 等）撤去 — 状態: **未着手**
 #### T977.3 [終盤][検証] 最終ビルド・サイズ予算・全 CI 通過確認 — 状態: **未着手**
 
