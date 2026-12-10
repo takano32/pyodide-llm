@@ -42,8 +42,8 @@
   - [ ] T967.2 [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知 — 未着手
   - [ ] T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 未着手
 - [ ] T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 未着手
-  - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
-  - [ ] T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 未着手
+  - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
+  - [ ] T968.2 [終盤][Python] 既存 `scripts/gen_schema.py` を拡張し `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）の Python 単一正本ビルド時自動生成化（`kernels/blocks/types.ts` は SIMD128 カーネル実装のため AssemblyScript 残留） — 未着手
   - [ ] T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 未着手
 - [ ] T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 未着手
   - [ ] T969.1 [終盤][Python] `src/runtime/convert/`（`gguf-reader.ts` 426 行・`stream-writer.ts` 635 行・`native-converter.ts` 163 行 = 1,224 行）の `src/python/convert/` 一本化 — 未着手
@@ -61,7 +61,7 @@
   - [ ] T972.1 [終盤][Python] `src/runtime/shaders/` WGSL 文字列生成器（18 本 6,373 行）および `kv-q8-0.ts`・`mlx4.ts` の CPU 参照部のビルド時 Python 生成正本化（静的 `.wgsl` 21 本 995 行保持・`tests/contracts/device-key-check.ts` バイト一致厳守）と WebGPU ワーカーバンドル削減 — 未着手
   - [ ] T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・JS float64 参照（`reference.ts` 245 行）・パイプライン選定・静的メタ表（`weights`・`weights-route`・`vision.ts` パッチ計画部・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 正本化（`device.ts`・`requests.ts`・`vision.ts` 実行部は TS 残留） — 未着手
   - [ ] T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`block`・`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 未着手
-- [ ] T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 未着手
+- [ ] T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（`.ts` 38 本 3,155 行＋`.tsx` 1 本 20 行）の計画・検算・表整形の Python 統一 — 未着手
   - [ ] T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約（`gpu/device.ts`・実測ランナーは WebGPU 実行接着として TS 残留） — 未着手
   - [ ] T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 未着手
   - [ ] T973.3 [終盤][テスト] 3 モードベンチマーク出力一致・回帰検証 — 未着手
@@ -137,9 +137,9 @@
 #### T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 状態: **未着手**
 
 ### T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 状態: **未着手**
-- 背景: ビルドツール・契約型・モデルカタログ・WASM メタ定義・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。
-#### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
-#### T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 状態: **未着手**
+- 背景: ビルドツール・契約スキーマ（既存 `scripts/gen_schema.py` 拡張）・モデルカタログ・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。
+#### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
+#### T968.2 [終盤][Python] 既存 `scripts/gen_schema.py` を拡張し `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）の Python 単一正本ビルド時自動生成化（`kernels/blocks/types.ts` は SIMD128 カーネル実装のため AssemblyScript 残留） — 状態: **未着手**
 #### T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 状態: **未着手**
 
 ### T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 状態: **未着手**
@@ -166,7 +166,7 @@
 #### T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・JS float64 参照（`reference.ts` 245 行）・パイプライン選定・静的メタ表（`weights`・`weights-route`・`vision.ts` パッチ計画部・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 正本化（`device.ts`・`requests.ts`・`vision.ts` 実行部は TS 残留） — 状態: **未着手**
 #### T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`block`・`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 状態: **未着手**
 
-### T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 状態: **未着手**
+### T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（`.ts` 38 本 3,155 行＋`.tsx` 1 本 20 行）の計画・検算・表整形の Python 統一 — 状態: **未着手**
 - 背景: GPU/CPU ベンチマークのセクション計画・CPU リファレンス検算・結果集計・表フォーマット（`src/benchmark/tables/` 22 本 2,155 行）はすべて非ホットパスであり Worker Pyodide 正本へ統一する（旧 `T969.3`・`T970.3.2`・`T972` を統合）。
 #### T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約（`gpu/device.ts`・実測ランナーは WebGPU 実行接着として TS 残留） — 状態: **未着手**
 #### T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 状態: **未着手**
