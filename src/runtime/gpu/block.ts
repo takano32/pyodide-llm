@@ -448,6 +448,10 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
         pos: spPos,
         numSelected: Math.min(extensions.sparseAttn.spec.top_blocks, numBlocks),
         selectedBuf: extensions.bindings.sparseAttn.selectedBuf,
+        autoRoute: extensions.bindings.sparseAttn.autoRoute,
+        measuredGpuToCpuRatio: extensions.bindings.sparseAttn.measuredGpuToCpuRatio,
+        forceBackend: extensions.bindings.sparseAttn.forceBackend,
+        thresholds: extensions.bindings.sparseAttn.thresholds,
       })) {
         dispatch(pass, pipe, group, dx, dy);
       }

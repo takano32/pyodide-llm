@@ -129,6 +129,10 @@ export function tokenPass(m: Model, form: TokenForm, { from = 0, to = m.plan.lay
         pos,
         numSelected: Math.min(ext.sparseAttn.spec.top_blocks, numBlocks),
         selectedBuf: extBind.sparseAttn.selectedBuf,
+        autoRoute: extBind.sparseAttn.autoRoute,
+        measuredGpuToCpuRatio: extBind.sparseAttn.measuredGpuToCpuRatio,
+        forceBackend: extBind.sparseAttn.forceBackend,
+        thresholds: extBind.sparseAttn.thresholds,
       }));
     }
     // T884.1.1: Sparse MoE FFN decode dispatch (with dense_layers fallback to standard FFN)

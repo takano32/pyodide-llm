@@ -95,13 +95,13 @@ async function runGpuDispatches(
     }
     const submitOnce = async () => {
       const encoder = device.createCommandEncoder();
-      const pass = encoder.beginComputePass();
       for (const p of passes) {
+        const pass = encoder.beginComputePass();
         pass.setPipeline(p.pipeline);
         pass.setBindGroup(0, p.bindGroup);
         pass.dispatchWorkgroups(p.workgroups[0], p.workgroups[1], p.workgroups[2]);
+        pass.end();
       }
-      pass.end();
       device.queue.submit([encoder.finish()]);
       await device.queue.onSubmittedWorkDone();
     };

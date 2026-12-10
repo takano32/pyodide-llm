@@ -3,9 +3,18 @@
 // Ergo per-dim residual, Ergo MoE + dense_layers + ExpertLruCache) and WebGPU extension pass builders.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createForward, ExpertLruCache, NgramPleReader, pleRowStride } from "../../src/runtime/forward.ts";
+import {
+  createForward,
+  ExpertLruCache,
+  NgramPleReader,
+  pleRowStride,
+  shouldUseSparseAttnGpu,
+  SPARSE_ATTN_GPU_THRESHOLDS,
+} from "../../src/runtime/forward.ts";
 import { prepareMoe, moePasses } from "../../src/runtime/gpu/moe.ts";
 import {
+  dispatchSparseAttnAuto,
+  encodeSparseAttnSingleSubmit,
   ergoResidualPass,
   gatedResidualPass,
   prepareGpuExtensions,
@@ -347,7 +356,16 @@ const TOKENS = [1, 4, 7, 4, 7];
       },
       createComputePipelineAsync: async () => mockPipe(),
       createBindGroup: () => ({}),
-      queue: { writeBuffer() {} },
+      createCommandEncoder: () => ({
+        beginComputePass: () => ({
+          setPipeline() {},
+          setBindGroup() {},
+          dispatchWorkgroups() {},
+          end() {},
+        }),
+        finish: () => ({}),
+      }),
+      queue: { writeBuffer() {}, submit() {} },
     },
     owned: [] as GPUBuffer[],
     plan: {
@@ -425,4 +443,144 @@ const TOKENS = [1, 4, 7, 4, 7];
   assert.ok(createdShaders.length === 9, `expected 9 compiled WGSL shaders (3 Ergo MoE + 2 Sparse Attn + 1 Gated Residual + 1 Ergo Residual + 2 MXFP4), got ${createdShaders.length}`);
 }
 
-console.log("extensions-dispatch-check: ok (CPU N-gram PLE, Sparse Attn, Gated Residuals, Ergo MoE+LRU, and WebGPU extension passes verified)");
+// 6. T908.3.2: Sparse Attention Policy-9 threshold routing & single-encoder submit
+{
+  assert.equal(SPARSE_ATTN_GPU_THRESHOLDS.minContextLen, 1024);
+  assert.equal(SPARSE_ATTN_GPU_THRESHOLDS.minSelectedBlocks, 16);
+  assert.equal(SPARSE_ATTN_GPU_THRESHOLDS.minGpuSpeedupRatio, 1.0);
+
+  // iPhone Safari baseline (256 ctx · top-8×4 -> 0.10x) must route to CPU
+  const baseline = shouldUseSparseAttnGpu({ pos: 255, numSelected: 8, blockSize: 4 });
+  assert.equal(baseline.useGpu, false, "256 ctx · top-8x4 must route to CPU");
+  assert.ok(baseline.reason.includes("context-below-threshold"));
+
+  const smallBlocks = shouldUseSparseAttnGpu({ pos: 2047, numSelected: 8, blockSize: 4 });
+  assert.equal(smallBlocks.useGpu, false, "large ctx with too few selected blocks must route to CPU");
+  assert.ok(smallBlocks.reason.includes("selected-blocks-below-threshold"));
+
+  const slowRatio = shouldUseSparseAttnGpu({ pos: 2047, numSelected: 32, blockSize: 4, measuredGpuToCpuRatio: 0.10 });
+  assert.equal(slowRatio.useGpu, false, "measured GPU/CPU ratio 0.10x must route to CPU");
+  assert.ok(slowRatio.reason.includes("measured-ratio-below-threshold"));
+
+  const aboveThreshold = shouldUseSparseAttnGpu({ pos: 2047, numSelected: 32, blockSize: 4, measuredGpuToCpuRatio: 1.5 });
+  assert.equal(aboveThreshold.useGpu, true, "large ctx + blocks + >=1.0x ratio must route to GPU");
+
+  let encoderCount = 0;
+  let computePassCount = 0;
+  let submitCount = 0;
+  const mockBuf2 = () => ({ destroy() {} }) as unknown as GPUBuffer;
+  const mockPipe2 = () => ({ getBindGroupLayout: () => ({}) }) as unknown as GPUComputePipeline;
+  const routeModel = {
+    device: {
+      createBuffer: () => mockBuf2(),
+      createShaderModule: () => ({}),
+      createComputePipelineAsync: async () => mockPipe2(),
+      createBindGroup: () => ({}),
+      createCommandEncoder: () => {
+        encoderCount += 1;
+        return {
+          beginComputePass: () => {
+            computePassCount += 1;
+            return { setPipeline() {}, setBindGroup() {}, dispatchWorkgroups() {}, end() {} };
+          },
+          finish: () => ({}),
+        };
+      },
+      queue: {
+        writeBuffer() {},
+        submit() {
+          submitCount += 1;
+        },
+      },
+    },
+    owned: [] as GPUBuffer[],
+    plan: {
+      dim: 64,
+      batch: 4,
+      seqLen: 2048,
+      heads: 4,
+      kvHeads: 2,
+      headSize: 16,
+      eps: 1e-6,
+      activation: "relu2" as const,
+      sparseAttn: { index_heads: 2, index_dim: 16, block_size: 4, top_blocks: 32 },
+    },
+  } as unknown as Model;
+
+  const spExt = await prepareGpuExtensions(routeModel);
+  assert.ok(spExt?.sparseAttn);
+  const spState = spExt.sparseAttn;
+
+  // Below threshold with autoRoute=true -> CPU fallback (0 GPU passes, valid CPU output)
+  const cpuAuto = dispatchSparseAttnAuto(routeModel, spState, {
+    qIndexBuf: mockBuf2(),
+    kBlocksBuf: mockBuf2(),
+    qBuf: mockBuf2(),
+    kBuf: mockBuf2(),
+    vBuf: mockBuf2(),
+    outBuf: mockBuf2(),
+    pos: 255,
+    numSelected: 8,
+    autoRoute: true,
+    cpuInput: {
+      qIndex: new Float32Array(2 * 16).fill(0.1),
+      kIndex: new Float32Array(256 * 16).fill(0.05),
+      q: new Float32Array(4 * 16).fill(0.2),
+      keys: new Float32Array(2 * 2048 * 16).fill(0.05),
+      values: new Float32Array(2 * 2048 * 16).fill(0.1),
+    },
+  });
+  assert.equal(cpuAuto.backend, "cpu");
+  assert.equal(cpuAuto.passes.length, 0);
+  assert.ok(cpuAuto.output && cpuAuto.output.length === 4 * 16 && cpuAuto.output.every(Number.isFinite));
+
+  // sparseAttnPasses with autoRoute=true below threshold returns []
+  const skippedPasses = sparseAttnPasses(routeModel, spState, {
+    qIndexBuf: mockBuf2(),
+    kBlocksBuf: mockBuf2(),
+    qBuf: mockBuf2(),
+    kBuf: mockBuf2(),
+    vBuf: mockBuf2(),
+    outBuf: mockBuf2(),
+    pos: 255,
+    numSelected: 8,
+    autoRoute: true,
+  });
+  assert.equal(skippedPasses.length, 0);
+
+  // Above threshold -> single-encoder submit (1 encoder, 2 compute passes, 1 queue.submit)
+  const gpuSubmitted = encodeSparseAttnSingleSubmit(routeModel, spState, {
+    qIndexBuf: mockBuf2(),
+    kBlocksBuf: mockBuf2(),
+    qBuf: mockBuf2(),
+    kBuf: mockBuf2(),
+    vBuf: mockBuf2(),
+    outBuf: mockBuf2(),
+    pos: 2047,
+    numSelected: 32,
+    autoRoute: true,
+  });
+  assert.equal(gpuSubmitted.submitted, true);
+  assert.equal(gpuSubmitted.passes, 2);
+  assert.equal(encoderCount, 1, "Sparse Attention indexer + flash attn must share 1 command encoder");
+  assert.equal(computePassCount, 2, "each dependent step must run in its own compute pass for barrier safety");
+  assert.equal(submitCount, 1, "Sparse Attention must submit in 1 queue.submit()");
+
+  // Slow ratio with autoRoute=true -> skipped (0 extra submits)
+  const slowSkip = encodeSparseAttnSingleSubmit(routeModel, spState, {
+    qIndexBuf: mockBuf2(),
+    kBlocksBuf: mockBuf2(),
+    qBuf: mockBuf2(),
+    kBuf: mockBuf2(),
+    vBuf: mockBuf2(),
+    outBuf: mockBuf2(),
+    pos: 2047,
+    numSelected: 32,
+    autoRoute: true,
+    measuredGpuToCpuRatio: 0.10,
+  });
+  assert.equal(slowSkip.submitted, false);
+  assert.equal(submitCount, 1);
+}
+
+console.log("extensions-dispatch-check: ok (CPU N-gram PLE, Sparse Attn + Policy-9 routing & 1-submit, Gated Residuals, Ergo MoE+LRU, and WebGPU extension passes verified)");

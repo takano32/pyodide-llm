@@ -9,7 +9,7 @@ import type { VisionGpuDevice, WebGpuVisionProvider } from "../../src/runtime/wo
 if (typeof (globalThis as { self?: unknown }).self === "undefined") {
   Object.defineProperty(globalThis, "self", { value: globalThis, configurable: true });
 }
-const { decodePreparedVision, encodeVisionPreferWebGpu } = await import("../../src/runtime/worker/vision.ts");
+const { decodePreparedVision, encodeVisionPreferWebGpu, shouldUseVisionWebGpu, VIT_GPU_THRESHOLDS } = await import("../../src/runtime/worker/vision.ts");
 
 // 1. Run Python engine/mmproj.py on a synthetic mmproj GGUF to produce:
 //    - prepare_vision_inputs() payload (base64-encoded float32 blobs)
@@ -287,6 +287,59 @@ await assert.rejects(
   "AbortSignal must cancel instead of falling back to CPU",
 );
 
+// 7. T908.3.1: Policy-9 ViT CPU/GPU auto-routing by patch count & measured speed ratio
+assert.equal(VIT_GPU_THRESHOLDS.minPatches, 128);
+assert.equal(VIT_GPU_THRESHOLDS.minGpuSpeedupRatio, 1.0);
+// iPhone Safari baseline (64 patches · 256d -> 0.50x) must route to CPU
+const smallRoute = shouldUseVisionWebGpu({ numPatches: 64, embedDim: 256 });
+assert.equal(smallRoute.useGpu, false, "64 patches (iPhone Safari 0.50x baseline) must route to CPU");
+assert.ok(smallRoute.reason.includes("patches-below-threshold"));
+
+const slowRatioRoute = shouldUseVisionWebGpu({ numPatches: 256, embedDim: 512, measuredGpuToCpuRatio: 0.50 });
+assert.equal(slowRatioRoute.useGpu, false, "measured ratio < 1.0 must route to CPU even for large patch count");
+assert.ok(slowRatioRoute.reason.includes("measured-ratio-below-threshold"));
+
+const largeFastRoute = shouldUseVisionWebGpu({ numPatches: 256, embedDim: 512, measuredGpuToCpuRatio: 1.45 });
+assert.equal(largeFastRoute.useGpu, true, "large patch count with >= 1.0x ratio must route to WebGPU");
+
+let deviceRequestedOnCpuRoute = false;
+const spyProvider: WebGpuVisionProvider = {
+  async requestDevice() {
+    deviceRequestedOnCpuRoute = true;
+    return mockOk.device;
+  },
+};
+const autoCpuOutcome = await encodeVisionPreferWebGpu(prepared, {
+  provider: spyProvider,
+  autoRoute: true,
+});
+assert.equal(autoCpuOutcome, null, "autoRoute on small synthetic patches must return null for CPU fallback");
+assert.equal(deviceRequestedOnCpuRoute, false, "requestDevice() must NOT be called when routed to CPU");
+
+const slowRatioOutcome = await encodeVisionPreferWebGpu(prepared, {
+  provider: spyProvider,
+  measuredGpuToCpuRatio: 0.50,
+  thresholds: { minPatches: 1, minPatchElements: 1 },
+});
+assert.equal(slowRatioOutcome, null, "measuredGpuToCpuRatio=0.50 must route to CPU");
+assert.equal(deviceRequestedOnCpuRoute, false, "requestDevice() must NOT be called when ratio < 1.0");
+
+const forcedGpuMock = makeMockGpuDevice(tsEmbs);
+const forcedGpuOutcome = await encodeVisionPreferWebGpu(prepared, {
+  provider: {
+    async requestDevice() {
+      return forcedGpuMock.device;
+    },
+    createRunner(device, weights) {
+      return new WebGpuVisionRunner(device, weights);
+    },
+  },
+  autoRoute: true,
+  forceBackend: "gpu",
+});
+assert.ok(forcedGpuOutcome !== null && forcedGpuOutcome.backend === "webgpu", "forceBackend='gpu' must override thresholds");
+assert.equal(forcedGpuMock.stats().liveBuffers, 0, "forced GPU encode must leave 0 leaked buffers");
+
 console.log(
-  `worker-vision-webgpu-check: ok (synthetic mmproj GGUF parity maxDiff=${maxDiff.toExponential(2)}, dispatches=${mockOk.stats().dispatches}, fallback on unavailable & device-lost, AbortSignal respected, 0 leaks)`,
+  `worker-vision-webgpu-check: ok (synthetic mmproj GGUF parity maxDiff=${maxDiff.toExponential(2)}, dispatches=${mockOk.stats().dispatches}, Policy-9 ViT CPU/GPU routing, fallback on unavailable & device-lost, AbortSignal respected, 0 leaks)`,
 );

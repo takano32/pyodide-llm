@@ -256,7 +256,22 @@ try {
 }
 assert.equal(aborted, true, "encodePatches must abort cleanly when AbortSignal fires");
 
+// 3. T908.2.1 & T908.2.2: Single-command-encoder submit + GPU scratch buffer reuse pool
+const beforeReuseAlive = aliveBufs;
+const submitsBeforeSingle = submits;
+const dispatchesBeforeSingle = dispatches;
+const singleRes = await runner.encodePatches(patches, { gh, gw });
+assert.equal(singleRes.length, (n / (mergeSize * mergeSize)) * projectionDim);
+assert.equal(submits - submitsBeforeSingle, 1, "omitting onProgress must consolidate ViT into 1 command encoder submit");
+assert.equal(dispatches - dispatchesBeforeSingle, 22, "single-submit ViT must still dispatch all 22 passes");
+assert.equal(aliveBufs, beforeReuseAlive, "reusing scratch pool for same (gh, gw) must allocate 0 new GPU buffers");
+const stats = runner.poolStats();
+assert.equal(stats.allocations, 1, `expected 1 scratch pool allocation, got ${stats.allocations}`);
+assert.ok(stats.hits >= 2, `expected >= 2 scratch pool hits across repeated calls, got ${stats.hits}`);
+assert.ok(stats.pooledBuffers > 0, "pooledBuffers must be tracked while runner is alive");
+
 runner.destroy();
 assert.equal(aliveBufs, 0, `all GPU buffers must be destroyed (leaked=${aliveBufs})`);
+assert.equal(runner.poolStats().pooledBuffers, 0, "destroy() must release pooled scratch buffers");
 
-console.log(`gpu-vision-runner-check: ok (TS vs Python mmproj.py maxDiff=${maxDiff.toExponential(2)}; 22 GPU dispatches, progress, abort, 0 leaked buffers)`);
+console.log(`gpu-vision-runner-check: ok (TS vs Python mmproj.py maxDiff=${maxDiff.toExponential(2)}; 22 GPU dispatches, 1-submit mode, pool hits=${stats.hits}, progress, abort, 0 leaked buffers)`);

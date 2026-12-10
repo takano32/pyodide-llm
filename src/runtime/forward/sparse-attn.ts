@@ -138,3 +138,79 @@ export function sparseAttentionCpu(opts: {
   }
   return out;
 }
+
+/**
+ * T908.1.1: Policy-9 CPU/GPU auto-routing thresholds for Sparse Attention.
+ * Grounded in real iPhone Safari measurement (T876 / 2026-12-10-iphone-safari.md):
+ * Sparse Attention measured 0.10x (GPU ÷ CPU) at 256 ctx · top-8×4 because WebGPU
+ * dispatch overhead dominates at small context lengths and small selected-block counts.
+ */
+export type SparseAttnGpuThresholds = {
+  /** Minimum context length (`pos + 1`) required before routing Sparse Attention to WebGPU. */
+  readonly minContextLen: number;
+  /** Minimum selected block count required before routing Sparse Attention to WebGPU. */
+  readonly minSelectedBlocks: number;
+  /** Minimum attended tokens (`numSelected * blockSize`) required before routing to WebGPU. */
+  readonly minAttendedTokens: number;
+  /** Minimum measured GPU/CPU speedup ratio required to keep WebGPU routing enabled. */
+  readonly minGpuSpeedupRatio: number;
+};
+
+export const SPARSE_ATTN_GPU_THRESHOLDS: SparseAttnGpuThresholds = {
+  minContextLen: 1024,
+  minSelectedBlocks: 16,
+  minAttendedTokens: 64,
+  minGpuSpeedupRatio: 1.0,
+};
+
+export type SparseAttnRouteOptions = {
+  pos: number;
+  numSelected: number;
+  blockSize?: number;
+  measuredGpuToCpuRatio?: number | null;
+  forceBackend?: "cpu" | "gpu";
+  thresholds?: Partial<SparseAttnGpuThresholds>;
+};
+
+export type SparseAttnRouteDecision = {
+  useGpu: boolean;
+  reason: string;
+};
+
+/** Decide whether Sparse Attention should execute on WebGPU or fall back to CPU (Policy 9). */
+export function shouldUseSparseAttnGpu(opts: SparseAttnRouteOptions): SparseAttnRouteDecision {
+  if (opts.forceBackend === "gpu") return { useGpu: true, reason: "forced-gpu" };
+  if (opts.forceBackend === "cpu") return { useGpu: false, reason: "forced-cpu" };
+
+  const minContextLen = opts.thresholds?.minContextLen ?? SPARSE_ATTN_GPU_THRESHOLDS.minContextLen;
+  const minSelectedBlocks = opts.thresholds?.minSelectedBlocks ?? SPARSE_ATTN_GPU_THRESHOLDS.minSelectedBlocks;
+  const minAttendedTokens = opts.thresholds?.minAttendedTokens ?? SPARSE_ATTN_GPU_THRESHOLDS.minAttendedTokens;
+  const minGpuSpeedupRatio = opts.thresholds?.minGpuSpeedupRatio ?? SPARSE_ATTN_GPU_THRESHOLDS.minGpuSpeedupRatio;
+
+  const ratio = opts.measuredGpuToCpuRatio;
+  if (typeof ratio === "number" && Number.isFinite(ratio) && ratio < minGpuSpeedupRatio) {
+    return {
+      useGpu: false,
+      reason: `measured-ratio-below-threshold (${ratio.toFixed(2)}x < ${minGpuSpeedupRatio.toFixed(2)}x)`,
+    };
+  }
+
+  const contextLen = Math.max(0, opts.pos + 1);
+  if (contextLen < minContextLen) {
+    return {
+      useGpu: false,
+      reason: `context-below-threshold (${contextLen} < ${minContextLen})`,
+    };
+  }
+
+  const blockSize = Math.max(1, opts.blockSize ?? 4);
+  const attendedTokens = Math.max(0, opts.numSelected) * blockSize;
+  if (opts.numSelected < minSelectedBlocks || attendedTokens < minAttendedTokens) {
+    return {
+      useGpu: false,
+      reason: `selected-blocks-below-threshold (${opts.numSelected}x${blockSize}=${attendedTokens} < ${minSelectedBlocks} blocks / ${minAttendedTokens} tokens)`,
+    };
+  }
+
+  return { useGpu: true, reason: "above-gpu-threshold" };
+}

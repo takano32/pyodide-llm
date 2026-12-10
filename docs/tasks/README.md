@@ -3556,3 +3556,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T907.1](T907.md) [高][ベンチマーク] `gpuPlan()`・`src/benchmark/gpu.ts` の `maxBufferSize` / モバイルメモリ上限ガード実装 — 2026-12-10
   - [x] [T907.2](T907.md) [中][UI][テスト] `benchmark/index.html` 保護表示とガード回帰テスト — 2026-12-10
   - [x] [T907.3](T907.md) [中][記録] 2026-12-10 iPhone Safari 実測レポートのアーカイブと実機記録更新 — 2026-12-10
+- [x] [T908](T908.md) [高][WebGPU][性能] iPhone Safari 実測に基づく `Sparse Attention`（0.10×）・`ViT`（0.50×）の CPU/GPU 自動ルーティングとシェーダ最適化 — 2026-12-10
+  - [x] [T908.1](T908.md) [高][WebGPU] 方針 9 準拠の `Sparse Attention`・`ViT` 実測ベース CPU/GPU 自動ルーティング — 2026-12-10
+  - [x] [T908.2](T908.md) [中][WebGPU] `ViT`・`Sparse Attention` のマルチステップ dispatch 統合とバッファ再利用 — 2026-12-10
+  - [x] [T908.3](T908.md) [中][テスト][ベンチマーク] 自動ルーティング契約検証と統合前後ベンチマーク比較 — 2026-12-10

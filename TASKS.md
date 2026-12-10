@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T908 [高][WebGPU][性能] iPhone Safari 実測に基づく `Sparse Attention`（0.10×）・`ViT`（0.50×）の CPU/GPU 自動ルーティングとシェーダ最適化 — 未着手
-  - [ ] T908.1 [高][WebGPU] 方針 9 準拠の `Sparse Attention`・`ViT` 実測ベース CPU/GPU 自動ルーティング — 未着手
-    - [ ] T908.1.1 [高][WebGPU] `Sparse Attention` の小規模コンテキスト長・選択ブロック数閾値テーブルを定義 — 未着手
-    - [ ] T908.1.2 [高][WebGPU] `Sparse Attention` ディスパッチ層へ閾値未満時の CPU 経路自動選択を実装 — 未着手
-    - [ ] T908.1.3 [高][WebGPU] `src/runtime/worker/vision.ts` へパッチ数・実測速度比に基づく `ViT` CPU/GPU 自動振り分けを実装 — 未着手
-  - [ ] T908.2 [中][WebGPU] `ViT`・`Sparse Attention` のマルチステップ dispatch 統合とバッファ再利用 — 未着手
-    - [ ] T908.2.1 [中][WebGPU] `src/runtime/gpu/vit.ts` のパッチ埋め込み・LayerNorm・双方向 Attention を単一コマンドエンコーダへ統合 — 未着手
-    - [ ] T908.2.2 [中][WebGPU] `src/runtime/gpu/vit.ts` の中間テンソル用 GPU バッファ再利用プールを実装 — 未着手
-    - [ ] T908.2.3 [中][WebGPU] `Sparse Attention` のブロックインデクサ＋選択 Flash Attention を 1 エンコーダ submit へ統合 — 未着手
-  - [ ] T908.3 [中][テスト][ベンチマーク] 自動ルーティング契約検証と統合前後ベンチマーク比較 — 未着手
-    - [ ] T908.3.1 [中][テスト] `worker-vision-webgpu-check.ts` に `ViT` CPU/GPU 閾値振り分けテストを追加 — 未着手
-    - [ ] T908.3.2 [中][テスト] `extensions-dispatch-check.ts` に `Sparse Attention` 閾値ルーティングテストを追加 — 未着手
-    - [ ] T908.3.3 [中][ベンチマーク] `benchmark/nextgen.ts` で統合前後の速度比を再計測し結果を記録 — 未着手
 - [ ] T909 [高][メモリ][推論] KV キャッシュ Q8_0 量子化による長文メモリ半減（iPhone Safari・低 RAM 端末向け） — 未着手
   - [ ] T909.1 [高][Python] Python 正本での Q8_0 KV キャッシュ実装とデータ構造定義 — 未着手
     - [ ] T909.1.1 [高][Python] `src/python/engine/` にブロックサイズ 32 の Q8_0 量子化関数を実装 — 未着手
@@ -1180,24 +1167,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T908 [高][WebGPU][性能] iPhone Safari 実測に基づく `Sparse Attention`（0.10×）・`ViT`（0.50×）の CPU/GPU 自動ルーティングとシェーダ最適化 — 状態: **未着手**
-- 背景: `T876` 実機計測で `MXFP4`（1.71×）・`Ergo Sparse MoE`（1.30×）は GPU 優位だが、`Sparse Attention`（0.10×）と `ViT patch + attn`（0.50×）は Apple GPU で CPU より低速だった。
-
-#### T908.1 [高][WebGPU] 方針 9 準拠の `Sparse Attention`・`ViT` 実測ベース CPU/GPU 自動ルーティング — 状態: **未着手**
-##### T908.1.1 [高][WebGPU] `Sparse Attention` の小規模コンテキスト長・選択ブロック数閾値テーブルを定義 — 状態: **未着手**
-##### T908.1.2 [高][WebGPU] `Sparse Attention` ディスパッチ層へ閾値未満時の CPU 経路自動選択を実装 — 状態: **未着手**
-##### T908.1.3 [高][WebGPU] `src/runtime/worker/vision.ts` へパッチ数・実測速度比に基づく `ViT` CPU/GPU 自動振り分けを実装 — 状態: **未着手**
-
-#### T908.2 [中][WebGPU] `ViT`・`Sparse Attention` のマルチステップ dispatch 統合とバッファ再利用 — 状態: **未着手**
-##### T908.2.1 [中][WebGPU] `src/runtime/gpu/vit.ts` のパッチ埋め込み・LayerNorm・双方向 Attention を単一コマンドエンコーダへ統合 — 状態: **未着手**
-##### T908.2.2 [中][WebGPU] `src/runtime/gpu/vit.ts` の中間テンソル用 GPU バッファ再利用プールを実装 — 状態: **未着手**
-##### T908.2.3 [中][WebGPU] `Sparse Attention` のブロックインデクサ＋選択 Flash Attention を 1 エンコーダ submit へ統合 — 状態: **未着手**
-
-#### T908.3 [中][テスト][ベンチマーク] 自動ルーティング契約検証と統合前後ベンチマーク比較 — 状態: **未着手**
-##### T908.3.1 [中][テスト] `worker-vision-webgpu-check.ts` に `ViT` CPU/GPU 閾値振り分けテストを追加 — 状態: **未着手**
-##### T908.3.2 [中][テスト] `extensions-dispatch-check.ts` に `Sparse Attention` 閾値ルーティングテストを追加 — 状態: **未着手**
-##### T908.3.3 [中][ベンチマーク] `benchmark/nextgen.ts` で統合前後の速度比を再計測し結果を記録 — 状態: **未着手**
 
 ### T909 [高][メモリ][推論] KV キャッシュ Q8_0 量子化による長文メモリ半減（iPhone Safari・低 RAM 端末向け） — 状態: **未着手**
 - 背景: 現行の KV キャッシュは FP16 固定。iPhone Safari（`max buffer 683 MiB`・タブ上限 2〜3 GB）で長文コンテキストを安全に伸ばすため Q8_0 KV 量子化を導入する。

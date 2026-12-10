@@ -52,6 +52,11 @@ export type VitRunOptions = {
   ropeTheta?: number;
   onProgress?: (done: number, total: number) => void;
   signal?: AbortSignal;
+  /**
+   * T908.2.1: Encode patch embed, all ViT blocks, post-LN, and 2x2 Spatial Merger into one
+   * GPUCommandEncoder submit. Defaults to true when `onProgress` is omitted.
+   */
+  singleSubmit?: boolean;
 };
 
 const VIT_LAYER_NORM_WGSL = /* wgsl */ `
@@ -238,11 +243,46 @@ type GpuLayerBufs = {
   ffnDownB: GPUBuffer;
 };
 
+type VitScratchPool = {
+  n: number;
+  numTokens: number;
+  outBytes: number;
+  all: GPUBuffer[];
+  bPatches: GPUBuffer;
+  bCos: GPUBuffer;
+  bSin: GPUBuffer;
+  bX: GPUBuffer;
+  bH: GPUBuffer;
+  bQkv: GPUBuffer;
+  bQ: GPUBuffer;
+  bK: GPUBuffer;
+  bV: GPUBuffer;
+  bAtt: GPUBuffer;
+  bAttFlat: GPUBuffer;
+  bFfn: GPUBuffer;
+  bMm0: GPUBuffer;
+  bOut: GPUBuffer;
+  bRead: GPUBuffer;
+  uPatch: GPUBuffer;
+  uLn: GPUBuffer;
+  uQkv: GPUBuffer;
+  uRope: GPUBuffer;
+  uAttn: GPUBuffer;
+  uOutRes: GPUBuffer;
+  uFfnUp: GPUBuffer;
+  uFfnDown: GPUBuffer;
+  uMm0: GPUBuffer;
+  uMm2: GPUBuffer;
+};
+
 /** Standalone WebGPU ViT encoder runner (patch embed -> N blocks -> post LN -> 2x2 Spatial Merger MLP). */
 export class WebGpuVisionRunner {
   readonly config: VitConfig;
   private readonly device: GPUDevice;
   private readonly owned: GPUBuffer[] = [];
+  private scratch: VitScratchPool | null = null;
+  private scratchAllocations = 0;
+  private scratchHits = 0;
   private readonly patchPipe: GPUComputePipeline;
   private readonly lnPipe: GPUComputePipeline;
   private readonly linearPipe: GPUComputePipeline;
@@ -347,94 +387,177 @@ export class WebGpuVisionRunner {
     pass.end();
   }
 
+  private writeF32(buf: GPUBuffer, data: Float32Array): void {
+    const copy = new Float32Array(data.length);
+    copy.set(data);
+    this.device.queue.writeBuffer(buf, 0, copy);
+  }
+
+  private releaseScratch(): void {
+    if (!this.scratch) return;
+    for (const buf of this.scratch.all) buf.destroy();
+    this.scratch = null;
+  }
+
+  /** T908.2.2: Acquire or reuse intermediate tensor GPU scratch buffers keyed by (n, numTokens). */
+  private acquireScratch(n: number, numTokens: number, outBytes: number): VitScratchPool {
+    if (this.scratch && this.scratch.n === n && this.scratch.numTokens === numTokens && this.scratch.outBytes === outBytes) {
+      this.scratchHits += 1;
+      return this.scratch;
+    }
+    this.releaseScratch();
+    const { embedDim, nHeads, headDim, ffnDim, eps, mergeSize, projectionDim, patchDim, mergerHiddenDim } = this.config;
+    const mergedDim = mergeSize * mergeSize * embedDim;
+    const all: GPUBuffer[] = [];
+    const bPatches = this.allocStorage(n * patchDim * 4, all);
+    const bCos = this.allocStorage(n * headDim * 4, all);
+    const bSin = this.allocStorage(n * headDim * 4, all);
+    const bX = this.allocStorage(n * embedDim * 4, all);
+    const bH = this.allocStorage(n * embedDim * 4, all);
+    const bQkv = this.allocStorage(n * 3 * embedDim * 4, all);
+    const bQ = this.allocStorage(n * embedDim * 4, all);
+    const bK = this.allocStorage(n * embedDim * 4, all);
+    const bV = this.allocStorage(n * embedDim * 4, all);
+    const bAtt = this.allocStorage(n * embedDim * 4, all);
+    const bAttFlat = this.allocStorage(n * embedDim * 4, all);
+    const bFfn = this.allocStorage(n * ffnDim * 4, all);
+    const bMm0 = this.allocStorage(numTokens * mergerHiddenDim * 4, all);
+    const bOut = this.allocStorage(outBytes, all, 0x04); // COPY_SRC
+    const bRead = this.device.createBuffer({ size: Math.max(16, Math.ceil(outBytes / 16) * 16), usage: 0x01 | 0x08 }); // MAP_READ | COPY_DST
+    all.push(bRead);
+
+    const uPatch = this.uploadUniform(vitPatchParams(n, patchDim, embedDim, this.hasPosEmbed), all);
+    const uLn = this.uploadUniform(new Uint32Array([n, embedDim, f32Bits(eps), 0]), all);
+    const uQkv = this.uploadUniform(new Uint32Array([n, embedDim, 3 * embedDim, 0]), all);
+    const uRope = this.uploadUniform(new Uint32Array([n, nHeads, headDim, 0]), all);
+    const uAttn = this.uploadUniform(vitAttnParams(n, nHeads, headDim), all);
+    const uOutRes = this.uploadUniform(new Uint32Array([n, embedDim, embedDim, 2]), all);
+    const uFfnUp = this.uploadUniform(new Uint32Array([n, embedDim, ffnDim, 1]), all);
+    const uFfnDown = this.uploadUniform(new Uint32Array([n, ffnDim, embedDim, 2]), all);
+    const uMm0 = this.uploadUniform(new Uint32Array([numTokens, mergedDim, mergerHiddenDim, 1]), all);
+    const uMm2 = this.uploadUniform(new Uint32Array([numTokens, mergerHiddenDim, projectionDim, 0]), all);
+
+    this.scratchAllocations += 1;
+    this.scratch = {
+      n,
+      numTokens,
+      outBytes,
+      all,
+      bPatches,
+      bCos,
+      bSin,
+      bX,
+      bH,
+      bQkv,
+      bQ,
+      bK,
+      bV,
+      bAtt,
+      bAttFlat,
+      bFfn,
+      bMm0,
+      bOut,
+      bRead,
+      uPatch,
+      uLn,
+      uQkv,
+      uRope,
+      uAttn,
+      uOutRes,
+      uFfnUp,
+      uFfnDown,
+      uMm0,
+      uMm2,
+    };
+    return this.scratch;
+  }
+
+  /** Inspect GPU scratch pool reuse statistics (T908.2.2). */
+  poolStats(): { allocations: number; hits: number; pooledBuffers: number } {
+    return {
+      allocations: this.scratchAllocations,
+      hits: this.scratchHits,
+      pooledBuffers: this.scratch ? this.scratch.all.length : 0,
+    };
+  }
+
+  private encodeLayer(enc: GPUCommandEncoder, lw: GpuLayerBufs, s: VitScratchPool, n: number): void {
+    const { embedDim, nHeads, headDim, ffnDim } = this.config;
+    this.dispatchPass(enc, this.lnPipe, [s.bX, lw.ln1W, lw.ln1B, s.bH, s.uLn], Math.ceil(n / 64));
+    this.dispatchPass(enc, this.linearPipe, [s.bH, lw.qkvW, lw.qkvB, s.bQkv, s.uQkv], Math.ceil((3 * embedDim) / 64), n);
+    this.dispatchPass(enc, this.ropeSplitPipe, [s.bQkv, s.bCos, s.bSin, s.bQ, s.bK, s.bV, s.uRope], Math.ceil(headDim / 64), n, nHeads);
+    this.dispatchPass(enc, this.attnPipe, [s.bQ, s.bK, s.bV, s.bAtt, s.uAttn], Math.ceil(headDim / 64), n, nHeads);
+    this.dispatchPass(enc, this.mergePipe, [s.bAtt, s.bAttFlat, s.uRope], Math.ceil(headDim / 64), n, nHeads);
+    this.dispatchPass(enc, this.linearPipe, [s.bAttFlat, lw.outW, lw.outB, s.bX, s.uOutRes], Math.ceil(embedDim / 64), n);
+    this.dispatchPass(enc, this.lnPipe, [s.bX, lw.ln2W, lw.ln2B, s.bH, s.uLn], Math.ceil(n / 64));
+    this.dispatchPass(enc, this.linearPipe, [s.bH, lw.ffnUpW, lw.ffnUpB, s.bFfn, s.uFfnUp], Math.ceil(ffnDim / 64), n);
+    this.dispatchPass(enc, this.linearPipe, [s.bFfn, lw.ffnDownW, lw.ffnDownB, s.bX, s.uFfnDown], Math.ceil(embedDim / 64), n);
+  }
+
   /** Run the full ViT + 2x2 Spatial Merger forward pass on WebGPU and read back [numTokens, projectionDim] f32. */
   async encodePatches(patches: Float32Array, opts: VitRunOptions): Promise<Float32Array> {
     opts.signal?.throwIfAborted();
-    const { nLayers, embedDim, nHeads, headDim, ffnDim, eps, mergeSize, projectionDim, patchDim, mergerHiddenDim } = this.config;
+    const { nLayers, embedDim, headDim, mergeSize, projectionDim, mergerHiddenDim } = this.config;
     const n = opts.gh * opts.gw;
     const mergeFactor = mergeSize * mergeSize;
     const numTokens = Math.floor(n / mergeFactor);
-    const mergedDim = mergeFactor * embedDim;
+    const outBytes = numTokens * projectionDim * 4;
     const { cos, sin } = buildVitRope2D(opts.gh, opts.gw, mergeSize, headDim, opts.ropeTheta ?? 10000);
 
-    const ephemeral: GPUBuffer[] = [];
-    try {
-      const bPatches = this.uploadF32(patches, ephemeral);
-      const bCos = this.uploadF32(cos, ephemeral);
-      const bSin = this.uploadF32(sin, ephemeral);
-      const bX = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bH = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bQkv = this.allocStorage(n * 3 * embedDim * 4, ephemeral);
-      const bQ = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bK = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bV = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bAtt = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bAttFlat = this.allocStorage(n * embedDim * 4, ephemeral);
-      const bFfn = this.allocStorage(n * ffnDim * 4, ephemeral);
-      const bMm0 = this.allocStorage(numTokens * mergerHiddenDim * 4, ephemeral);
-      const outBytes = numTokens * projectionDim * 4;
-      const bOut = this.allocStorage(outBytes, ephemeral, 0x04); // COPY_SRC
-      const bRead = this.device.createBuffer({ size: Math.max(16, Math.ceil(outBytes / 16) * 16), usage: 0x01 | 0x08 }); // MAP_READ | COPY_DST
-      ephemeral.push(bRead);
+    const s = this.acquireScratch(n, numTokens, outBytes);
+    this.writeF32(s.bPatches, patches);
+    this.writeF32(s.bCos, cos);
+    this.writeF32(s.bSin, sin);
 
-      const uPatch = this.uploadUniform(vitPatchParams(n, patchDim, embedDim, this.hasPosEmbed), ephemeral);
-      const uLn = this.uploadUniform(new Uint32Array([n, embedDim, f32Bits(eps), 0]), ephemeral);
-      const uQkv = this.uploadUniform(new Uint32Array([n, embedDim, 3 * embedDim, 0]), ephemeral);
-      const uRope = this.uploadUniform(new Uint32Array([n, nHeads, headDim, 0]), ephemeral);
-      const uAttn = this.uploadUniform(vitAttnParams(n, nHeads, headDim), ephemeral);
-      const uOutRes = this.uploadUniform(new Uint32Array([n, embedDim, embedDim, 2]), ephemeral);
-      const uFfnUp = this.uploadUniform(new Uint32Array([n, embedDim, ffnDim, 1]), ephemeral);
-      const uFfnDown = this.uploadUniform(new Uint32Array([n, ffnDim, embedDim, 2]), ephemeral);
-      const uMm0 = this.uploadUniform(new Uint32Array([numTokens, mergedDim, mergerHiddenDim, 1]), ephemeral);
-      const uMm2 = this.uploadUniform(new Uint32Array([numTokens, mergerHiddenDim, projectionDim, 0]), ephemeral);
-
-      // Patch embedding submission
+    // T908.2.1: Consolidate patch embed + all ViT blocks + post-LN + 2x2 Spatial Merger into
+    // a single command encoder submit by default when per-layer progress is not requested.
+    const useSingleSubmit = opts.singleSubmit ?? !opts.onProgress;
+    if (useSingleSubmit) {
+      const enc = this.device.createCommandEncoder();
+      this.dispatchPass(enc, this.patchPipe, [s.bPatches, this.patchW, this.patchB, this.posEmbed, s.bX, s.uPatch], Math.ceil(embedDim / 64), n);
+      for (let i = 0; i < nLayers; i++) {
+        this.encodeLayer(enc, this.layers[i], s, n);
+      }
+      this.dispatchPass(enc, this.lnPipe, [s.bX, this.postLnW, this.postLnB, s.bH, s.uLn], Math.ceil(n / 64));
+      this.dispatchPass(enc, this.linearPipe, [s.bH, this.mm0W, this.mm0B, s.bMm0, s.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
+      this.dispatchPass(enc, this.linearPipe, [s.bMm0, this.mm2W, this.mm2B, s.bOut, s.uMm2], Math.ceil(projectionDim / 64), numTokens);
+      enc.copyBufferToBuffer(s.bOut, 0, s.bRead, 0, outBytes);
+      this.device.queue.submit([enc.finish()]);
+      opts.onProgress?.(nLayers, nLayers);
+    } else {
+      // Per-layer submissions (enables responsive progress reporting & AbortSignal cancellation)
       {
         const enc = this.device.createCommandEncoder();
-        this.dispatchPass(enc, this.patchPipe, [bPatches, this.patchW, this.patchB, this.posEmbed, bX, uPatch], Math.ceil(embedDim / 64), n);
+        this.dispatchPass(enc, this.patchPipe, [s.bPatches, this.patchW, this.patchB, this.posEmbed, s.bX, s.uPatch], Math.ceil(embedDim / 64), n);
         this.device.queue.submit([enc.finish()]);
       }
-
-      // Per-layer submissions (enables responsive progress reporting & AbortSignal cancellation)
       for (let i = 0; i < nLayers; i++) {
         opts.signal?.throwIfAborted();
-        const lw = this.layers[i];
         const enc = this.device.createCommandEncoder();
-        this.dispatchPass(enc, this.lnPipe, [bX, lw.ln1W, lw.ln1B, bH, uLn], Math.ceil(n / 64));
-        this.dispatchPass(enc, this.linearPipe, [bH, lw.qkvW, lw.qkvB, bQkv, uQkv], Math.ceil((3 * embedDim) / 64), n);
-        this.dispatchPass(enc, this.ropeSplitPipe, [bQkv, bCos, bSin, bQ, bK, bV, uRope], Math.ceil(headDim / 64), n, nHeads);
-        this.dispatchPass(enc, this.attnPipe, [bQ, bK, bV, bAtt, uAttn], Math.ceil(headDim / 64), n, nHeads);
-        this.dispatchPass(enc, this.mergePipe, [bAtt, bAttFlat, uRope], Math.ceil(headDim / 64), n, nHeads);
-        this.dispatchPass(enc, this.linearPipe, [bAttFlat, lw.outW, lw.outB, bX, uOutRes], Math.ceil(embedDim / 64), n);
-        this.dispatchPass(enc, this.lnPipe, [bX, lw.ln2W, lw.ln2B, bH, uLn], Math.ceil(n / 64));
-        this.dispatchPass(enc, this.linearPipe, [bH, lw.ffnUpW, lw.ffnUpB, bFfn, uFfnUp], Math.ceil(ffnDim / 64), n);
-        this.dispatchPass(enc, this.linearPipe, [bFfn, lw.ffnDownW, lw.ffnDownB, bX, uFfnDown], Math.ceil(embedDim / 64), n);
+        this.encodeLayer(enc, this.layers[i], s, n);
         this.device.queue.submit([enc.finish()]);
         opts.onProgress?.(i + 1, nLayers);
       }
-
       opts.signal?.throwIfAborted();
-      // Post LayerNorm + 2x2 Spatial Merger MLP + readback
       {
         const enc = this.device.createCommandEncoder();
-        this.dispatchPass(enc, this.lnPipe, [bX, this.postLnW, this.postLnB, bH, uLn], Math.ceil(n / 64));
-        this.dispatchPass(enc, this.linearPipe, [bH, this.mm0W, this.mm0B, bMm0, uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
-        this.dispatchPass(enc, this.linearPipe, [bMm0, this.mm2W, this.mm2B, bOut, uMm2], Math.ceil(projectionDim / 64), numTokens);
-        enc.copyBufferToBuffer(bOut, 0, bRead, 0, outBytes);
+        this.dispatchPass(enc, this.lnPipe, [s.bX, this.postLnW, this.postLnB, s.bH, s.uLn], Math.ceil(n / 64));
+        this.dispatchPass(enc, this.linearPipe, [s.bH, this.mm0W, this.mm0B, s.bMm0, s.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
+        this.dispatchPass(enc, this.linearPipe, [s.bMm0, this.mm2W, this.mm2B, s.bOut, s.uMm2], Math.ceil(projectionDim / 64), numTokens);
+        enc.copyBufferToBuffer(s.bOut, 0, s.bRead, 0, outBytes);
         this.device.queue.submit([enc.finish()]);
       }
-
-      await bRead.mapAsync(1); // GPUMapMode.READ
-      const result = new Float32Array(bRead.getMappedRange(0, outBytes).slice(0));
-      bRead.unmap();
-      return result;
-    } finally {
-      for (const buf of ephemeral) buf.destroy();
     }
+
+    await s.bRead.mapAsync(1); // GPUMapMode.READ
+    const result = new Float32Array(s.bRead.getMappedRange(0, outBytes).slice(0));
+    s.bRead.unmap();
+    return result;
   }
 
-  /** Destroy all persistent GPU weight buffers owned by this runner. */
+  /** Destroy all persistent GPU weight buffers and pooled scratch buffers owned by this runner. */
   destroy(): void {
+    this.releaseScratch();
     for (const buf of this.owned) buf.destroy();
     this.owned.length = 0;
   }

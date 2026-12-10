@@ -45,6 +45,76 @@ export type WebGpuVisionOutcome = {
   backend: "webgpu";
 };
 
+/**
+ * T908.1.3: Policy-9 CPU/GPU auto-routing thresholds for ViT vision encoding.
+ * Grounded in real iPhone Safari measurement (T876 / 2026-12-10-iphone-safari.md):
+ * ViT patch + attn measured 0.50x (GPU ÷ CPU) at 64 patches · 256d because WebGPU
+ * setup and buffer transfer overhead outweigh compute on small patch counts.
+ */
+export type VitGpuThresholds = {
+  /** Minimum patch count (`gh * gw`) required before routing ViT encoding to WebGPU. */
+  readonly minPatches: number;
+  /** Minimum patch-embedding elements (`numPatches * embedDim`) required before routing to WebGPU. */
+  readonly minPatchElements: number;
+  /** Minimum measured GPU/CPU speedup ratio required to keep WebGPU routing enabled. */
+  readonly minGpuSpeedupRatio: number;
+};
+
+export const VIT_GPU_THRESHOLDS: VitGpuThresholds = {
+  minPatches: 128,
+  minPatchElements: 65536,
+  minGpuSpeedupRatio: 1.0,
+};
+
+export type VitRouteOptions = {
+  numPatches: number;
+  embedDim: number;
+  measuredGpuToCpuRatio?: number | null;
+  forceBackend?: "cpu" | "gpu";
+  thresholds?: Partial<VitGpuThresholds>;
+};
+
+export type VitRouteDecision = {
+  useGpu: boolean;
+  reason: string;
+};
+
+/** Decide whether ViT encoding should run on WebGPU or stay on CPU mmproj.py (Policy 9). */
+export function shouldUseVisionWebGpu(opts: VitRouteOptions): VitRouteDecision {
+  if (opts.forceBackend === "gpu") return { useGpu: true, reason: "forced-gpu" };
+  if (opts.forceBackend === "cpu") return { useGpu: false, reason: "forced-cpu" };
+
+  const minPatches = opts.thresholds?.minPatches ?? VIT_GPU_THRESHOLDS.minPatches;
+  const minPatchElements = opts.thresholds?.minPatchElements ?? VIT_GPU_THRESHOLDS.minPatchElements;
+  const minGpuSpeedupRatio = opts.thresholds?.minGpuSpeedupRatio ?? VIT_GPU_THRESHOLDS.minGpuSpeedupRatio;
+
+  const ratio = opts.measuredGpuToCpuRatio;
+  if (typeof ratio === "number" && Number.isFinite(ratio) && ratio < minGpuSpeedupRatio) {
+    return {
+      useGpu: false,
+      reason: `measured-ratio-below-threshold (${ratio.toFixed(2)}x < ${minGpuSpeedupRatio.toFixed(2)}x)`,
+    };
+  }
+
+  const numPatches = Math.max(0, opts.numPatches);
+  if (numPatches < minPatches) {
+    return {
+      useGpu: false,
+      reason: `patches-below-threshold (${numPatches} < ${minPatches})`,
+    };
+  }
+
+  const elements = numPatches * Math.max(0, opts.embedDim);
+  if (elements < minPatchElements) {
+    return {
+      useGpu: false,
+      reason: `patch-elements-below-threshold (${elements} < ${minPatchElements})`,
+    };
+  }
+
+  return { useGpu: true, reason: "above-gpu-threshold" };
+}
+
 function isVisionRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -164,9 +234,26 @@ export async function encodeVisionPreferWebGpu(
     onProgress?: (done: number, total: number) => void;
     signal?: AbortSignal;
     provider?: WebGpuVisionProvider;
+    autoRoute?: boolean;
+    measuredGpuToCpuRatio?: number | null;
+    forceBackend?: "cpu" | "gpu";
+    thresholds?: Partial<VitGpuThresholds>;
+    singleSubmit?: boolean;
   } = {},
 ): Promise<WebGpuVisionOutcome | null> {
   opts.signal?.throwIfAborted();
+  const routingActive =
+    opts.autoRoute ?? (opts.provider === undefined || opts.measuredGpuToCpuRatio !== undefined || opts.forceBackend !== undefined);
+  if (routingActive) {
+    const decision = shouldUseVisionWebGpu({
+      numPatches: prepared.gh * prepared.gw,
+      embedDim: prepared.weights.config.embedDim,
+      measuredGpuToCpuRatio: opts.measuredGpuToCpuRatio,
+      forceBackend: opts.forceBackend,
+      thresholds: opts.thresholds,
+    });
+    if (!decision.useGpu) return null;
+  }
   const provider = opts.provider ?? defaultWebGpuVisionProvider;
   const device = await provider.requestDevice();
   if (!device) return null;
@@ -181,6 +268,7 @@ export async function encodeVisionPreferWebGpu(
       gw: prepared.gw,
       onProgress: opts.onProgress,
       signal: opts.signal,
+      singleSubmit: opts.singleSubmit,
     });
     const embeddings = device.lost
       ? await Promise.race([
@@ -313,8 +401,14 @@ export async function visionGenerate(model: Answering, prompt: string, image: Im
         console.warn(`vision: prepare_vision_inputs failed (${String(error)}), falling back to CPU mmproj.py`);
       }
       if (prepared) {
-        postMessage({ type: "status", text: "Encoding image on WebGPU..." } satisfies Status);
-        const gpuOut = await encodeVisionPreferWebGpu(prepared, { onProgress, signal });
+        const route = shouldUseVisionWebGpu({
+          numPatches: prepared.gh * prepared.gw,
+          embedDim: prepared.weights.config.embedDim,
+        });
+        const gpuOut = route.useGpu
+          ? (postMessage({ type: "status", text: "Encoding image on WebGPU..." } satisfies Status),
+            await encodeVisionPreferWebGpu(prepared, { onProgress, signal, autoRoute: true }))
+          : null;
         if (gpuOut) {
           const embCopy = new Uint8Array(new ArrayBuffer(gpuOut.embeddings.byteLength));
           embCopy.set(new Uint8Array(gpuOut.embeddings.buffer, gpuOut.embeddings.byteOffset, gpuOut.embeddings.byteLength));
