@@ -49,7 +49,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import math
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -73,7 +73,7 @@ CAPPED_BASE = float(np.float32(1.000001))
 @dataclass(frozen=True)
 class Sampling:
     if TYPE_CHECKING:
-        dry: bool
+        dry: bool = field(init=False)
     """How a token is drawn from the logits: the settings of one generation, checked here and nowhere else. The names
     are the page's (generate()'s keywords, the URL's). A sampler reads them once, when a generation starts
     (drawing()), and not at every token.
@@ -224,11 +224,33 @@ def greedy(logits):
     return token
 
 
+def apply_logit_mask(logits, mask):
+    """Apply a grammar/constraint logit mask in-place (T916).
+
+    Accepts either a boolean array (True = allowed, False = disallowed -> -inf)
+    or a float additive mask (0.0 = allowed, -inf = disallowed).
+    Raises ValueError if the mask disallows every token.
+    """
+    arr = np.asarray(mask)
+    if arr.shape != logits.shape:
+        raise ValueError(f"logit mask shape {arr.shape} does not match logits shape {logits.shape}")
+    if arr.dtype == np.bool_:
+        if not np.any(arr):
+            raise ValueError("logit mask disallowed all tokens")
+        logits[~arr] = -np.inf
+    else:
+        allowed = np.isfinite(arr)
+        if not np.any(allowed):
+            raise ValueError("logit mask disallowed all tokens")
+        logits += arr.astype(logits.dtype, copy=False)
+    return logits
+
+
 class NumpySampler:
     """Draws in NumPy: the reference, and what draws where there are no kernels (or without them, T52's "sampler").
     It keeps nothing from step to step."""
 
-    def drawing(self, sampling, rng, breaking=frozenset()):
+    def drawing(self, sampling, rng, breaking=frozenset(), logit_mask=None):
         """draw(logits, history, written) for one generation: the token of a step, by sampling (a Sampling) and the
         random numbers of rng. history is every token so far and written the sampled ones of them, both growing by
         the token drawn; the penalties are written into logits. breaking (T668): the tokens that are DRY's sequence
@@ -258,6 +280,10 @@ class NumpySampler:
                 if penalties:
                     tokens = np.fromiter(penalties, dtype=np.int64, count=len(penalties))
                     logits[tokens] -= np.fromiter(penalties.values(), dtype=np.float32, count=len(penalties))
+            if logit_mask is not None:
+                mask = logit_mask(history, written)
+                if mask is not None:
+                    apply_logit_mask(logits, mask)
             if temperature == 0.0:
                 return greedy(logits)
             # max() keeps a NaN (T195)
@@ -385,7 +411,7 @@ class KernelSampler:
                 dry[breaking][[token for token in breaking if 0 <= token < vocab_size]] = 1
             return dry["longest"].ctypes.data, dry[breaking].ctypes.data
 
-        def drawing(sampling, rng, breaking=frozenset()):
+        def drawing(sampling, rng, breaking=frozenset(), logit_mask=None):
             """NumpySampler.drawing()'s, on the kernels. A closure of a closure, and no method: a step reads the
             settings, the buffers, their addresses and the kernels as local names (it is on the path of every token
             the page writes)."""
@@ -407,6 +433,10 @@ class KernelSampler:
                 if drying and kernel_dry is not None:
                     tokens_p, count, repeats_p = window(written, last)
                     kernel_dry(address(logits), tokens_p, count, breakers_p, multiplier, base, allowed, most, repeats_p, longest_p)
+                if logit_mask is not None:
+                    mask = logit_mask(history, written)
+                    if mask is not None:
+                        apply_logit_mask(logits, mask)
                 if temperature == 0.0:
                     return greedy(logits)
                 # the random number is drawn here, so that a seed gives the same text again

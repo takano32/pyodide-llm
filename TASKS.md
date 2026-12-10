@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T916 [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化 — 未着手
-  - [ ] T916.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 未着手
-    - [ ] T916.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械パーサを `src/python/engine/grammar.py` に実装 — 未着手
-    - [ ] T916.1.2 [中][Python] 語彙テーブルから現在状態での許可トークンマスクを生成する関数を実装 — 未着手
-    - [ ] T916.1.3 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線 — 未着手
-  - [ ] T916.2 [中][UI] `/decide/` への構造化出力強制モード統合 — 未着手
-    - [ ] T916.2.1 [中][Python] `src/python/engine/decide.py` へ JSON Schema 制約付きサンプリングモードを結線 — 未着手
-    - [ ] T916.2.2 [中][UI] `/decide/` ページへスキーマ強制トグル UI を追加 — 未着手
-    - [ ] T916.2.3 [中][UI] 制約適用状態・出力検証ステータス表示を `/decide/` 結果パネルへ追加 — 未着手
-  - [ ] T916.3 [中][テスト][ベンチマーク] 複雑 JSON Schema 検証とマスク生成性能計測 — 未着手
-    - [ ] T916.3.1 [中][テスト] ネストオブジェクト・配列・enum・nullable を含む JSON Schema の 100% パース成功を `pytest` で検証 — 未着手
-    - [ ] T916.3.2 [中][テスト] 不正スキーマ入力時の明示エラーとフォールバック挙動を `pytest` で検証 — 未着手
-    - [ ] T916.3.3 [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測し許容範囲を確認 — 未着手
 - [ ] T917 [中][Python][エコシステム] `pyodide-llm` Python パッケージ公開 API（Pure Python Wheel・JupyterLite / Pyodide 3 行利用） — 未着手
   - [ ] T917.1 [中][Python] 公開 Python API ファサードと `pyproject.toml` パッケージ化 — 未着手
     - [ ] T917.1.1 [中][Python] `pyodide_llm` 公開 API のコア操作（`load()`・`generate()`・ストリーミングイテレータ）を実装 — 未着手
@@ -1074,24 +1061,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T916 [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化 — 状態: **未着手**
-- 背景: `/decide/` の構造化判定はプロンプト指示のみに依存しており出力崩れが起こりうる。Python 側ロジットマスクで 100% 妥当な JSON 出力を保証する。
-
-#### T916.1 [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装 — 状態: **未着手**
-##### T916.1.1 [中][Python] 軽量 JSON / JSON Schema 状態機械パーサを `src/python/engine/grammar.py` に実装 — 状態: **未着手**
-##### T916.1.2 [中][Python] 語彙テーブルから現在状態での許可トークンマスクを生成する関数を実装 — 状態: **未着手**
-##### T916.1.3 [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線 — 状態: **未着手**
-
-#### T916.2 [中][UI] `/decide/` への構造化出力強制モード統合 — 状態: **未着手**
-##### T916.2.1 [中][Python] `src/python/engine/decide.py` へ JSON Schema 制約付きサンプリングモードを結線 — 状態: **未着手**
-##### T916.2.2 [中][UI] `/decide/` ページへスキーマ強制トグル UI を追加 — 状態: **未着手**
-##### T916.2.3 [中][UI] 制約適用状態・出力検証ステータス表示を `/decide/` 結果パネルへ追加 — 状態: **未着手**
-
-#### T916.3 [中][テスト][ベンチマーク] 複雑 JSON Schema 検証とマスク生成性能計測 — 状態: **未着手**
-##### T916.3.1 [中][テスト] ネストオブジェクト・配列・enum・nullable を含む JSON Schema の 100% パース成功を `pytest` で検証 — 状態: **未着手**
-##### T916.3.2 [中][テスト] 不正スキーマ入力時の明示エラーとフォールバック挙動を `pytest` で検証 — 状態: **未着手**
-##### T916.3.3 [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測し許容範囲を確認 — 状態: **未着手**
 
 ### T917 [中][Python][エコシステム] `pyodide-llm` Python パッケージ公開 API（Pure Python Wheel・JupyterLite / Pyodide 3 行利用） — 状態: **未着手**
 - 背景: プロジェクト名通り Pyodide 上の Python ライブラリとして再利用しやすくし、デモページ以外（JupyterLite・独立 HTML・ローカル Python）からも統一 API で呼べるようにする。

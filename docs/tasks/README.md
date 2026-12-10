@@ -3579,3 +3579,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T913](T913.md)
 - [x] [T914](T914.md)
 - [x] [T915](T915.md)
+- [x] [T916](T916.md) [中][推論][Python] JSON Schema / 文法制約付きサンプリングの Python 正本実装と `/decide/` 強化
+  - [x] [T916.1](T916.md) [中][Python] Python 文法ベースロジットマスク（`src/python/engine/grammar.py`）の実装
+    - [x] [T916.1.1](T916.md) [中][Python] 軽量 JSON / JSON Schema 状態機械パーサを `src/python/engine/grammar.py` に実装
+    - [x] [T916.1.2](T916.md) [中][Python] 語彙テーブルから現在状態での許可トークンマスクを生成する関数を実装
+    - [x] [T916.1.3](T916.md) [中][Python] `src/python/engine/sampler.py` へロジットマスクフックを結線
+  - [x] [T916.2](T916.md) [中][UI] `/decide/` への構造化出力強制モード統合
+    - [x] [T916.2.1](T916.md) [中][Python] `src/python/engine/decide.py` へ JSON Schema 制約付きサンプリングモードを結線
+    - [x] [T916.2.2](T916.md) [中][UI] `/decide/` ページへスキーマ強制トグル UI を追加
+    - [x] [T916.2.3](T916.md) [中][UI] 制約適用状態・出力検証ステータス表示を `/decide/` 結果パネルへ追加
+  - [x] [T916.3](T916.md) [中][テスト][ベンチマーク] 複雑 JSON Schema 検証とマスク生成性能計測
+    - [x] [T916.3.1](T916.md) [中][テスト] ネストオブジェクト・配列・enum・nullable を含む JSON Schema の 100% パース成功を `pytest` で検証
+    - [x] [T916.3.2](T916.md) [中][テスト] 不正スキーマ入力時の明示エラーとフォールバック挙動を `pytest` で検証
+    - [x] [T916.3.3](T916.md) [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測し許容範囲を確認
