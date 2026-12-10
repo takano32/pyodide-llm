@@ -22,6 +22,7 @@ import { mountStructuredDocUI } from "./structured-doc.ts";
 import { mountCodeInterpreterUI } from "./code-interpreter.ts";
 import { mountRagPanelUI } from "./rag-panel.ts";
 import { mountMultiTabBannerUI } from "./multitab-sync.ts";
+import { mountOpfsRepairUI } from "./opfs-repair.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -32,3 +33,4 @@ mountStructuredDocUI();
 mountCodeInterpreterUI();
 mountRagPanelUI();
 mountMultiTabBannerUI();
+mountOpfsRepairUI();
