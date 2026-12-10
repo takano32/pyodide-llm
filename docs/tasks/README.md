@@ -3671,6 +3671,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T953.3.1](T953.md) [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証
     - [x] [T953.3.2](T953.md) [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証
     - [x] [T953.3.3](T953.md) [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを契約テストで検証
+- [x] [T956](T956.md) [中][Python][量子化] 汎用 FP8（E4M3 ブロック量子化）・AWQ / GPTQ 4-bit `safetensors` チェックポイントの Python 変換対応
+  - [x] [T956.1](T956.md) [中][Python] 汎用 FP8 E4M3 ブロック量子化ローダの実装
+    - [x] [T956.1.1](T956.md) [中][Python] `weight_scale_inv` を伴う FP8 E4M3（per-tensor / 128×128 ブロック）の NumPy 逆量子化を `src/python/convert/fp8.py` に実装
+    - [x] [T956.1.2](T956.md) [中][Python] FP8 チェックポイントから Q4_K / int8 / MXFP4 へのストリーミング再パック変換を実装
+    - [x] [T956.1.3](T956.md) [中][Python] `convert/readers.py` への FP8 `quantization_config` 自動判別フックを結線
+  - [x] [T956.2](T956.md) [中][Python] AWQ / GPTQ 4-bit `safetensors` 変換対応
+    - [x] [T956.2.1](T956.md) [中][Python] AWQ / GPTQ 4-bit int32 パック（`qweight`・`qzeros`・`scales`）のアンパックを `src/python/convert/awq_gptq.py` に実装
+    - [x] [T956.2.2](T956.md) [中][Python] グループサイズ別（g128 / g64）・`desc_act`（`g_idx` 並べ替え）対応の逆量子化と再パックを実装
+    - [x] [T956.2.3](T956.md) [中][Python] `convert/readers.py` への AWQ / GPTQ 自動判別フックを結線
+  - [x] [T956.3](T956.md) [中][テスト] FP8・AWQ / GPTQ 変換数値一致の `pytest` 検証
+    - [x] [T956.3.1](T956.md) [中][テスト] 小規模 FP8 テストテンソルによる per-tensor / 128×128 ブロック数値一致を `pytest` で検証
+    - [x] [T956.3.2](T956.md) [中][テスト] 合成 AWQ / GPTQ（g128・g64・`desc_act` あり）の変換・推論一致を `pytest` で検証
+    - [x] [T956.3.3](T956.md) [中][テスト] 非対応ビット幅・欠損スケール時の明示エラーを `pytest` で検証
 - [x] [T959](T959.md) [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC）
   - [x] [T959.1](T959.md) [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加
     - [x] [T959.1.1](T959.md) [中][Python] `logit_bias`（トークン ID 指定加減算）と `frequency_penalty` を `src/python/engine/sampler.py` に実装

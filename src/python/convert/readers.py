@@ -9,6 +9,8 @@ import numpy as np
 from engine.kernels import kernel_wideners
 from engine.packing import TERNARY_VALUES
 
+from convert.awq_gptq import dequantize_awq_4bit, dequantize_gptq_4bit
+from convert.fp8 import decode_fp8_e4m3, dequantize_fp8_e4m3
 from convert.grids import IQ4NL
 from convert.mxfp4 import dequantize_mxfp4_interleaved
 from convert.superblocks import SUPERBLOCKS, VALUES, WIDENED
@@ -205,6 +207,8 @@ SOURCES = {source.name: source for source in (
     # T845.3: OCP MXFP4 (ggml type 39: 1-byte E8M0 shared exponent + 16-byte FP4 E2M1 nibbles)
     Source("MXFP4", 39, 32, 17, dequantize_mxfp4_interleaved),
     # T283: a safetensors' bytes, which no GGUF stores a tensor in (ggml has no such type)
+    # T956.1: OCP FP8 E4M3FN safetensors weights
+    Source("F8_E4M3", None, 1, 1, decode_fp8_e4m3),
     Source("U8", None, 1, 1, bytes_of),
 )}
 # a GGUF's type id -> the name
@@ -269,3 +273,75 @@ def kernel_readers(path):
     read}, the same float32 several times faster, for Stream's readers. None where the kernels cannot be loaded."""
     return kernel_wideners(path, [(name, source.kernel, source.values, source.size) for name, source in SOURCES.items()
                                   if source.kernel])
+
+
+# T956.1.3 & T956.2.3: automatic quantization_config detection and dispatch hooks (FP8 / AWQ / GPTQ)
+def detect_quantization_config(config: dict) -> dict | None:
+    """Detect FP8, AWQ, or GPTQ quantization settings from a Hugging Face config.json dict.
+
+    Returns a normalized descriptor dict (`method` in {"fp8", "awq", "gptq"}) or None when unquantized.
+    Raises ValueError for unsupported bit widths or malformed quantization_config.
+    """
+    if not isinstance(config, dict):
+        return None
+    qcfg = config.get("quantization_config")
+    if not qcfg:
+        return None
+    if not isinstance(qcfg, dict):
+        raise ValueError("quantization_config must be a JSON object.")
+    method = str(qcfg.get("quant_method", "")).strip().lower()
+    if method == "fp8" or str(qcfg.get("fmt", "")).strip().lower() == "e4m3":
+        raw_bs = qcfg.get("weight_block_size")
+        if raw_bs is None:
+            block_size = (128, 128)
+        elif isinstance(raw_bs, (list, tuple)) and len(raw_bs) == 2 and all(isinstance(v, int) and v > 0 for v in raw_bs):
+            block_size = (int(raw_bs[0]), int(raw_bs[1]))
+        else:
+            raise ValueError(f"Invalid FP8 weight_block_size: {raw_bs!r}.")
+        return {"method": "fp8", "fmt": "e4m3", "block_size": block_size}
+    if method in ("awq", "gptq"):
+        bits = qcfg.get("bits", 4)
+        if isinstance(bits, bool) or bits != 4:
+            raise ValueError(f"Unsupported {method.upper()} bit width {bits!r}; only 4-bit is supported.")
+        group_size = qcfg.get("group_size", 128)
+        if isinstance(group_size, bool) or not isinstance(group_size, int) or group_size <= 0:
+            raise ValueError(f"Invalid {method.upper()} group_size: {group_size!r}.")
+        return {
+            "method": method,
+            "bits": 4,
+            "group_size": group_size,
+            "desc_act": bool(qcfg.get("desc_act", False)),
+            "zero_point": bool(qcfg.get("zero_point", True)),
+        }
+    return None
+
+
+def dequantize_quantized_tensor(prefix: str, tensors: dict[str, np.ndarray], quant_info: dict) -> np.ndarray:
+    """Dequantize a linear layer tensor prefix from a safetensors dict using detected quant_info."""
+    method = quant_info.get("method")
+    if method == "fp8":
+        w_key = f"{prefix}.weight" if f"{prefix}.weight" in tensors else prefix
+        s_key = f"{prefix}.weight_scale_inv" if f"{prefix}.weight_scale_inv" in tensors else f"{prefix}_scale_inv"
+        if w_key not in tensors:
+            raise ValueError(f"Missing FP8 weight tensor {w_key!r}.")
+        if s_key not in tensors:
+            raise ValueError(f"Missing FP8 weight_scale_inv tensor {s_key!r}.")
+        return dequantize_fp8_e4m3(tensors[w_key], tensors[s_key], block_size=quant_info.get("block_size", (128, 128)))
+    if method == "awq":
+        return dequantize_awq_4bit(
+            tensors.get(f"{prefix}.qweight"),
+            tensors.get(f"{prefix}.qzeros"),
+            tensors.get(f"{prefix}.scales"),
+            group_size=int(quant_info.get("group_size", 128)),
+            bits=int(quant_info.get("bits", 4)),
+        )
+    if method == "gptq":
+        return dequantize_gptq_4bit(
+            tensors.get(f"{prefix}.qweight"),
+            tensors.get(f"{prefix}.qzeros"),
+            tensors.get(f"{prefix}.scales"),
+            group_size=int(quant_info.get("group_size", 128)),
+            g_idx=tensors.get(f"{prefix}.g_idx") if quant_info.get("desc_act") else None,
+            bits=int(quant_info.get("bits", 4)),
+        )
+    raise ValueError(f"Unsupported quantization method {method!r}.")

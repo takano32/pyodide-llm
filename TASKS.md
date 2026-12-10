@@ -438,19 +438,6 @@
     - [ ] T955.3.1 [低][テスト] Markdown のコードブロック・URL・フロントマター無破壊を `pytest` で検証 — 未着手
     - [ ] T955.3.2 [低][テスト] `.srt`・`.vtt`・`.json`・`.po` のタイムコード／キー／プレースホルダ保持を `pytest` で検証 — 未着手
     - [ ] T955.3.3 [低][テスト] 用語集適用による訳語統一と UI ダウンロードの統合テストを追加 — 未着手
-- [ ] T956 [中][Python][量子化] 汎用 FP8（E4M3 ブロック量子化）・AWQ / GPTQ 4-bit `safetensors` チェックポイントの Python 変換対応 — 未着手
-  - [ ] T956.1 [中][Python] 汎用 FP8 E4M3 ブロック量子化ローダの実装 — 未着手
-    - [ ] T956.1.1 [中][Python] `weight_scale_inv` を伴う FP8 E4M3（per-tensor / 128×128 ブロック）の NumPy 逆量子化を `src/python/convert/fp8.py` に実装 — 未着手
-    - [ ] T956.1.2 [中][Python] FP8 チェックポイントから Q4_K / int8 / MXFP4 へのストリーミング再パック変換を実装 — 未着手
-    - [ ] T956.1.3 [中][Python] `convert/readers.py` への FP8 `quantization_config` 自動判別フックを結線 — 未着手
-  - [ ] T956.2 [中][Python] AWQ / GPTQ 4-bit `safetensors` 変換対応 — 未着手
-    - [ ] T956.2.1 [中][Python] AWQ / GPTQ 4-bit int32 パック（`qweight`・`qzeros`・`scales`）のアンパックを `src/python/convert/awq_gptq.py` に実装 — 未着手
-    - [ ] T956.2.2 [中][Python] グループサイズ別（g128 / g64）・`desc_act`（`g_idx` 並べ替え）対応の逆量子化と再パックを実装 — 未着手
-    - [ ] T956.2.3 [中][Python] `convert/readers.py` への AWQ / GPTQ 自動判別フックを結線 — 未着手
-  - [ ] T956.3 [中][テスト] FP8・AWQ / GPTQ 変換数値一致の `pytest` 検証 — 未着手
-    - [ ] T956.3.1 [中][テスト] 小規模 FP8 テストテンソルによる per-tensor / 128×128 ブロック数値一致を `pytest` で検証 — 未着手
-    - [ ] T956.3.2 [中][テスト] 合成 AWQ / GPTQ（g128・g64・`desc_act` あり）の変換・推論一致を `pytest` で検証 — 未着手
-    - [ ] T956.3.3 [中][テスト] 非対応ビット幅・欠損スケール時の明示エラーを `pytest` で検証 — 未着手
 - [ ] T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 未着手
   - [ ] T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 未着手
     - [ ] T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 未着手
@@ -1564,24 +1551,6 @@
 ##### T955.3.1 [低][テスト] Markdown のコードブロック・URL・フロントマター無破壊を `pytest` で検証 — 状態: **未着手**
 ##### T955.3.2 [低][テスト] `.srt`・`.vtt`・`.json`・`.po` のタイムコード／キー／プレースホルダ保持を `pytest` で検証 — 状態: **未着手**
 ##### T955.3.3 [低][テスト] 用語集適用による訳語統一と UI ダウンロードの統合テストを追加 — 状態: **未着手**
-
-### T956 [中][Python][量子化] 汎用 FP8（E4M3 ブロック量子化）・AWQ / GPTQ 4-bit `safetensors` チェックポイントの Python 変換対応 — 状態: **未着手**
-- 背景: 現行変換器では FP8 は `plamo3.py` 個別対応のみで、汎用 FP8 E4M3 ブロック量子化や Hugging Face 上で広く流通する AWQ / GPTQ 4-bit `safetensors` の直接変換経路が未整備である。
-
-#### T956.1 [中][Python] 汎用 FP8 E4M3 ブロック量子化ローダの実装 — 状態: **未着手**
-##### T956.1.1 [中][Python] `weight_scale_inv` を伴う FP8 E4M3（per-tensor / 128×128 ブロック）の NumPy 逆量子化を `src/python/convert/fp8.py` に実装 — 状態: **未着手**
-##### T956.1.2 [中][Python] FP8 チェックポイントから Q4_K / int8 / MXFP4 へのストリーミング再パック変換を実装 — 状態: **未着手**
-##### T956.1.3 [中][Python] `convert/readers.py` への FP8 `quantization_config` 自動判別フックを結線 — 状態: **未着手**
-
-#### T956.2 [中][Python] AWQ / GPTQ 4-bit `safetensors` 変換対応 — 状態: **未着手**
-##### T956.2.1 [中][Python] AWQ / GPTQ 4-bit int32 パック（`qweight`・`qzeros`・`scales`）のアンパックを `src/python/convert/awq_gptq.py` に実装 — 状態: **未着手**
-##### T956.2.2 [中][Python] グループサイズ別（g128 / g64）・`desc_act`（`g_idx` 並べ替え）対応の逆量子化と再パックを実装 — 状態: **未着手**
-##### T956.2.3 [中][Python] `convert/readers.py` への AWQ / GPTQ 自動判別フックを結線 — 状態: **未着手**
-
-#### T956.3 [中][テスト] FP8・AWQ / GPTQ 変換数値一致の `pytest` 検証 — 状態: **未着手**
-##### T956.3.1 [中][テスト] 小規模 FP8 テストテンソルによる per-tensor / 128×128 ブロック数値一致を `pytest` で検証 — 状態: **未着手**
-##### T956.3.2 [中][テスト] 合成 AWQ / GPTQ（g128・g64・`desc_act` あり）の変換・推論一致を `pytest` で検証 — 状態: **未着手**
-##### T956.3.3 [中][テスト] 非対応ビット幅・欠損スケール時の明示エラーを `pytest` で検証 — 状態: **未着手**
 
 ### T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 状態: **未着手**
 - 背景: DeepSeek-V2 / V3 / R1 系の Multi-Head Latent Attention（MLA）は KV キャッシュを低ランク潜在ベクトルへ圧縮するためブラウザの RAM 制約と相性が極めて良いが、現状変換・推論とも未対応である。
