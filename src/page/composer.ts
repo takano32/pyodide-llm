@@ -8,6 +8,7 @@ import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
 import { mediaAsked } from "./image.ts";
+import { clearAttachedAudio, getAttachedAudio } from "./audio.ts";
 import { loadingAwake, worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
@@ -83,6 +84,8 @@ $("composer").onsubmit = async (event) => {
     abortSend();
     return;
   }
+  const audio = getAttachedAudio();
+  if (audio) clearAttachedAudio();
   loadingAwake.acquire("generate");
   worker.postMessage({
     type: "generate",
@@ -92,5 +95,6 @@ $("composer").onsubmit = async (event) => {
     ...(translate && { translate }),
     ...(media.image && { image: media.image }),
     ...(media.video && { video: media.video }),
+    ...(audio && { audio }),
   });
 };

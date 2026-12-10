@@ -595,3 +595,16 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   font-size: 0.82em;
   margin-bottom: 0.25rem;
 }
+
+/* T945.2.3: Audio attachment, waveform preview, and remove UI */
+.audio-attach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 0; max-width: 792px; margin-inline: auto; width: 100%; }
+.audio-attach-btn { font: inherit; font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+.audio-attach-btn[aria-pressed="true"] { border-color: var(--bad); color: var(--bad); }
+.audio-preview { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); max-width: 100%; }
+.audio-preview[hidden] { display: none; }
+.audio-wave { display: inline-flex; align-items: center; gap: 2px; height: 22px; }
+.audio-wave-bar { width: 2px; min-height: 2px; border-radius: 1px; background: var(--accent); display: inline-block; }
+.audio-meta { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.audio-remove-btn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 0 4px; }
+.audio-error { font-size: 0.78rem; color: var(--bad); }
+.audio-error[hidden] { display: none; }

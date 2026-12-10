@@ -347,3 +347,95 @@ GEMMA4 = Family("Gemma 4", "gemma4", gemma4_sources, gemma4_check, before=gemma4
 # text_config is the Gemma 4 above. (Its GGUF says gemma4 too, and is the one above's: the converter's model_type of it
 # is gemma4_text)
 GEMMA4_WHOLE = GEMMA4._replace(renamed=True, before=lambda config: gemma4_config(language_model(config)), gguf=None)
+
+
+# T945.1.3: Gemma 4 Audio Tower config extraction and weight conversion helpers.
+AUDIO_TOWER_PREFIXES = (
+    "model.audio_tower.",
+    "audio_tower.",
+    "model.embed_audio.",
+    "embed_audio.",
+    "model.audio_projector.",
+    "audio_projector.",
+)
+
+AUDIO_TOWER_CANONICAL_MAP = {
+    "input_proj.weight": (
+        "model.audio_tower.input_proj.weight",
+        "audio_tower.input_proj.weight",
+        "model.audio_tower.subsample_conv_projection.input_proj.weight",
+    ),
+    "input_proj.bias": (
+        "model.audio_tower.input_proj.bias",
+        "audio_tower.input_proj.bias",
+        "model.audio_tower.subsample_conv_projection.input_proj.bias",
+    ),
+    "norm.weight": (
+        "model.audio_tower.norm.weight",
+        "audio_tower.norm.weight",
+        "model.audio_tower.output_norm.weight",
+    ),
+    "audio_projector.weight": (
+        "model.embed_audio.embedding_projection.weight",
+        "model.audio_projector.weight",
+        "audio_projector.weight",
+    ),
+    "audio_projector.bias": (
+        "model.embed_audio.embedding_projection.bias",
+        "model.audio_projector.bias",
+        "audio_projector.bias",
+    ),
+}
+
+
+def gemma4_audio_config(config):
+    """Extract normalized Audio Tower metadata from a whole-model Gemma 4 config.json.
+
+    Returns ``None`` if the config has no ``audio_config`` section.
+    """
+    audio = config.get("audio_config")
+    if not isinstance(audio, dict):
+        return None
+    text = config.get("text_config") if isinstance(config.get("text_config"), dict) else config
+    return {
+        "model_type": audio.get("model_type", "gemma4_audio"),
+        "sample_rate": int(audio.get("sample_rate", 16_000)),
+        "n_mels": int(audio.get("num_mel_bins", audio.get("n_mels", audio.get("input_feat_size", 128)))),
+        "n_fft": int(audio.get("n_fft", 400)),
+        "hop_length": int(audio.get("hop_length", 160)),
+        "hidden_size": int(audio.get("hidden_size", 1024)),
+        "num_hidden_layers": int(audio.get("num_hidden_layers", 12)),
+        "subsampling_factor": int(audio.get("subsampling_factor", 4)),
+        "text_hidden_size": int(text.get("hidden_size", audio.get("output_proj_dims", 2048))),
+        "rms_norm_eps": float(audio.get("rms_norm_eps", 1e-6)),
+    }
+
+
+def extract_gemma4_audio_tower(config, tensors):
+    """T945.1.3: Convert Gemma 4 Audio Tower weights into canonical float32 tensors and metadata.
+
+    Accepts a raw HF tensor mapping (name -> np.ndarray) and returns
+    ``{"metadata": <audio_config>, "weights": {canonical_name: float32_ndarray}}``.
+    """
+    meta = gemma4_audio_config(config)
+    if meta is None:
+        return None
+    weights = {}
+    for canonical, candidates in AUDIO_TOWER_CANONICAL_MAP.items():
+        for src_name in candidates:
+            if src_name in tensors:
+                weights[canonical] = np.ascontiguousarray(tensors[src_name], dtype=np.float32)
+                break
+    # Preserve any additional conformer / encoder layer tensors under normalized short keys
+    for name, arr in tensors.items():
+        if any(name.startswith(pref) for pref in AUDIO_TOWER_PREFIXES):
+            short = name
+            for pref in AUDIO_TOWER_PREFIXES:
+                if short.startswith(pref):
+                    short = short[len(pref):]
+                    break
+            if short not in weights:
+                weights[short] = np.ascontiguousarray(arr, dtype=np.float32)
+    meta["tensor_count"] = len(weights)
+    meta["tensor_names"] = sorted(weights.keys())
+    return {"metadata": meta, "weights": weights}

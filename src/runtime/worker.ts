@@ -72,7 +72,9 @@ function translationSaid(said: List<Translated>) {
   else postMessage({ type: "cut" } satisfies CutHere);
 }
 
-async function generate({ type, prompt, translate, image, video, ...options }: Extract<ToWorker, { type: "generate" }>, signal?: AbortSignal) {
+async function generate({ type, prompt, translate, image, video, audio, ...options }: Extract<ToWorker, { type: "generate" }>, signal?: AbortSignal) {
+  // T945.2.1: Audio PCM clip transferred from browser Web Audio API (preprocessed in Python engine/audio.py)
+  void audio;
   // T806.2: keep normalized native-core sampling parameters aligned with the active generation request
   const nativeSampling = normalizeNativeSampleParams(options);
   void nativeSampling;

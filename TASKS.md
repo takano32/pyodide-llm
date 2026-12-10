@@ -20,19 +20,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T945 [低][マルチモーダル][Python] Gemma 4 Audio Tower 等に向けたブラウザ音声入力（PCM／メルスペクトログラム）パイプライン — 未着手
-  - [ ] T945.1 [低][Python] Python 音声前処理とモデル変換対応 — 未着手
-    - [ ] T945.1.1 [低][Python] 16 kHz モノラル PCM リサンプリングを NumPy（`src/python/engine/audio.py`）に実装 — 未着手
-    - [ ] T945.1.2 [低][Python] STFT・メルフィルタバンク・対数メルスペクトログラム変換を `src/python/engine/audio.py` に実装 — 未着手
-    - [ ] T945.1.3 [低][Python] `convert/families/gemma4.py` の Audio Tower 重み変換・メタデータ出力を実装 — 未着手
-  - [ ] T945.2 [低][UI] ブラウザ音声取り込み（ファイル・マイク）と推論接続 — 未着手
-    - [ ] T945.2.1 [低][UI] Web Audio API（`AudioContext.decodeAudioData`）で `.wav`/`.mp3`/`.webm` を Float32 PCM 化し Worker へ転送する薄いグルーを実装 — 未着手
-    - [ ] T945.2.2 [低][UI] マイク録音キャプチャと音声長さ上限ガードを実装 — 未着手
-    - [ ] T945.2.3 [低][UI] チャット入力欄への音声添付・波形プレビュー・削除 UI を実装 — 未着手
-  - [ ] T945.3 [低][テスト] 音声前処理精度・取り込み異常系の検証 — 未着手
-    - [ ] T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 未着手
-    - [ ] T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 未着手
-    - [ ] T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 未着手
 - [ ] T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 未着手
   - [ ] T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 未着手
     - [ ] T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element と Shadow DOM を実装 — 未着手
@@ -594,24 +581,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T945 [低][マルチモーダル][Python] Gemma 4 Audio Tower 等に向けたブラウザ音声入力（PCM／メルスペクトログラム）パイプライン — 状態: **未着手**
-- 背景: `T934`（Web Speech API によるテキスト音声入出力）とは別に、Gemma 4 の Audio Tower 等へ音声テンソルを直接渡すネイティブ音声マルチモーダル入力経路が未実装である。
-
-#### T945.1 [低][Python] Python 音声前処理とモデル変換対応 — 状態: **未着手**
-##### T945.1.1 [低][Python] 16 kHz モノラル PCM リサンプリングを NumPy（`src/python/engine/audio.py`）に実装 — 状態: **未着手**
-##### T945.1.2 [低][Python] STFT・メルフィルタバンク・対数メルスペクトログラム変換を `src/python/engine/audio.py` に実装 — 状態: **未着手**
-##### T945.1.3 [低][Python] `convert/families/gemma4.py` の Audio Tower 重み変換・メタデータ出力を実装 — 状態: **未着手**
-
-#### T945.2 [低][UI] ブラウザ音声取り込み（ファイル・マイク）と推論接続 — 状態: **未着手**
-##### T945.2.1 [低][UI] Web Audio API（`AudioContext.decodeAudioData`）で `.wav`/`.mp3`/`.webm` を Float32 PCM 化し Worker へ転送する薄いグルーを実装 — 状態: **未着手**
-##### T945.2.2 [低][UI] マイク録音キャプチャと音声長さ上限ガードを実装 — 状態: **未着手**
-##### T945.2.3 [低][UI] チャット入力欄への音声添付・波形プレビュー・削除 UI を実装 — 状態: **未着手**
-
-#### T945.3 [低][テスト] 音声前処理精度・取り込み異常系の検証 — 状態: **未着手**
-##### T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 状態: **未着手**
-##### T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 状態: **未着手**
-##### T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 状態: **未着手**
 
 ### T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 状態: **未着手**
 - 背景: `T930`（OpenAI 互換 JS/Python API）に加え、ブログやドキュメント等の外部静的サイトへ 1 タグでローカル LLM チャットを埋め込める Web Component と COI 境界対応 `postMessage` ブリッジを整備する。

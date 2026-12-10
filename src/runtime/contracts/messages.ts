@@ -122,13 +122,16 @@ export type Translate = { target: string; form?: string; context?: string; gloss
 // device does not run it (T214)
 export type Round = { name: string; without: string[]; skip?: string };
 
+// T945.2.1: Decoded mono Float32 PCM audio clip transferred to the worker.
+export type AudioInput = { pcm: Float32Array; sampleRate: number; duration: number; name: string };
+
 export type ToWorker =
   // the first load of a worker, and every load after it
   | ({ type: "init" } & Asked)
   | ({ type: "load" } & Asked)
   // (load: neither is of a load; the worker's receiver reads data.load of whatever failed)
   // (T669: translate, the prompt is a text to translate with PFML3, a chunk at a time)
-  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput; video?: VideoInput } & Sampled)
+  | ({ type: "generate"; load?: undefined; prompt: string; echo: boolean; translate?: Translate; image?: ImageInput; video?: VideoInput; audio?: AudioInput } & Sampled)
   | { type: "stop"; load?: undefined }
   | { type: "cancel"; load?: undefined }
   | { type: "bench"; model: Listed; load: number; rounds: Round[]; prompt: string; steps: number }
