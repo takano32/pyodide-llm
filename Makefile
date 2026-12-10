@@ -76,13 +76,13 @@ codegen:	catalog wgsl
 
 catalog:	catalog/generated/index.json catalog/generated/recipes.json
 
-catalog/generated/index.json catalog/generated/recipes.json &:	catalog/models.json scripts/build_catalog_split.ts
-	node scripts/build_catalog_split.ts
+catalog/generated/index.json catalog/generated/recipes.json &:	catalog/models.json scripts/build_catalog_split.py
+	python3 scripts/build_catalog_split.py
 
 wgsl:	src/runtime/shaders/wgsl-bundle.ts
 
-src/runtime/shaders/wgsl-bundle.ts:	$(wildcard src/runtime/shaders/wgsl/*.wgsl) scripts/build_wgsl.ts
-	node scripts/build_wgsl.ts
+src/runtime/shaders/wgsl-bundle.ts:	$(wildcard src/runtime/shaders/wgsl/*.wgsl) scripts/build_wgsl.py
+	python3 scripts/build_wgsl.py
 
 # int8, 3.5x smaller than float32 (quantize.py)
 %.bin:	%.f32 scripts/quantize.py $(MODEL_PYTHON)

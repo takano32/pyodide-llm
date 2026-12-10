@@ -15,6 +15,7 @@
 // tests/smoke.ts, tests/worker/worker-fetches-check.ts, the browsers.
 import type { Stats } from "./messages.ts";
 import type { Dtype, Form } from "./form.ts";
+import type { Tensors } from "./plan.ts";
 import type { Request } from "./conduct.ts";
 
 // what keeps a Python object alive until it is let go of
@@ -86,9 +87,12 @@ export type EngineWindow = Proxy & {
   Llama: { callKwargs(checkpoint: Bytes | null, tokenizer: Bytes, options: Options & { external?: unknown; kernels?: string; disable?: string[] }): Llama };
   // T89: the quantizer on the SIMD kernels (a callable the converter takes as quantize_rows)
   kernel_quantizer(kernels: string): Proxy;
+  OUTLIER_CHANNELS: number;
+  external_tensors(header: readonly number[], dtype: Dtype, form?: Partial<Form> & Record<string, unknown>): Dict<Tensors>;
   // T363.5: how many weights of a checkpoint's matrices its dtype itself packs, where its form gives rows kinds of their own
+  dtype_weights(header: readonly number[], dtype: Dtype, form?: Partial<Form> & Record<string, unknown>): number;
   // the dtype of a legacy file of so many bytes, by its header and its form; ValueError where it is none
-  // ValueError where the tokenizer.bin is of another vocabulary than the header's
+  checkpoint_dtype(header: readonly number[], size: number, form?: Partial<Form> & Record<string, unknown>): Dtype;
 };
 
 // src/python/llama2_convert.py, the converter's window

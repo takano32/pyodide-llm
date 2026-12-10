@@ -16,7 +16,61 @@ import { CODEBOOK_BYTES, SUPERBLOCKS } from "../shaders/superblocks.ts";
 import { ORT_DP4A_MATVEC_ROWS, fusedParams } from "../shaders/fused.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { samplingState, samplingSettings } from "../shaders/run.ts";
-import { penalizeLikeCpu, argmaxLikeCpu, walkLikeCpu } from "../shaders/likecpu.ts";
+// T969.3: minimal local GPU-head sanity check (Python SSOT is src/python/engine/sampler.py)
+function gpuCheckArgmax(logits: ArrayLike<number>): number {
+  let best = -Infinity, first = 0;
+  for (let i = 0; i < logits.length; i++) if (logits[i] > best) [best, first] = [logits[i], i];
+  return first;
+}
+function gpuCheckFinite<L extends ArrayLike<number>>(logits: L): L {
+  let best = -Infinity;
+  for (let i = 0; i < logits.length; i++) {
+    if (Number.isNaN(logits[i])) best = NaN;
+    else if (logits[i] > best) best = logits[i];
+  }
+  if (!Number.isFinite(best)) throw new Error(`the largest logit is ${best}: non-finite logits (T195)`);
+  return logits;
+}
+function gpuCheckPenalize(logits: Float32Array, history: readonly number[], penalty: number, presence = 0, written = Infinity): void {
+  if (penalty === 1 && !(presence > 0)) return;
+  const f = Math.fround, p = f(penalty), less = presence > 0 ? f(presence) : 0;
+  const win = history.slice(-64), sampled = new Set(written > 0 ? win.slice(-Math.min(written, 64)) : []);
+  for (const token of new Set(win)) {
+    const v = logits[token];
+    logits[token] = f((penalty === 1 ? v : v > 0 ? f(v / p) : f(v * p)) - (sampled.has(token) ? less : 0));
+  }
+}
+function gpuCheckWalk(logits: ArrayLike<number>, temperature: number, topp: number, topk = 0, minp = 0) {
+  const f = Math.fround, best = logits[gpuCheckArgmax(gpuCheckFinite(logits))];
+  const nucleus = topp > 0 && topp < 1, lowest = nucleus ? f(best - f(f(temperature) * f(16.118095))) : -3.4028234663852886e38, inv = f(1 / f(temperature));
+  const probs: number[] = [], index: number[] = [];
+  for (let i = 0; i < logits.length; i++) if (logits[i] >= lowest) { probs.push(f(f(logits[i] - best) * inv)); index.push(i); }
+  const simd = probs.length - (probs.length % 4);
+  for (let k = 0; k < probs.length; k++) probs[k] = probs[k] < -87 ? (k < simd ? f(Math.exp(-87)) : 0) : f(Math.exp(probs[k]));
+  let total = 0, top = 0;
+  for (const p of probs) { total += p; top = Math.max(top, p); }
+  const cmp = (a: number, b: number) => probs[b] - probs[a] || index[a] - index[b];
+  let order = probs.map((_, k) => k);
+  const narrowed = topk > 0 && topk < probs.length;
+  if (narrowed) { order = order.sort(cmp).slice(0, topk); total = order.reduce((s, k) => s + probs[k], 0); }
+  const least = minp > 0 ? f(Math.min(f(minp), 1) * top) : 0;
+  let last = order.length - 1;
+  if (nucleus || narrowed) {
+    const cutoff = nucleus ? Math.min(((1 - f(topp)) / (order.length > 1 ? order.length - 1 : 1)) * total, top) : 0;
+    order = order.filter((k) => probs[k] >= cutoff && probs[k] >= least).sort(cmp);
+    const limit = nucleus ? f(topp) * total : Infinity;
+    let s = 0;
+    last = order.length - 1;
+    for (let k = 0; k < order.length; k++) { s += probs[order[k]]; if (s >= limit) { last = k; break; } }
+  } else if (minp > 0) {
+    order = order.filter((k) => probs[k] >= least);
+    last = order.length - 1;
+  }
+  const tokens: number[] = [], cumulative: number[] = [];
+  let s = 0;
+  for (let k = 0; k <= last; k++) { s += probs[order[k]]; tokens.push(index[order[k]]); cumulative.push(s); }
+  return { tokens, cumulative, mass: s };
+}
 import { referenceOf, heldFloats, largest, off, checkCandidates, checkRows } from "./reference.ts";
 import type { Model } from "./device.ts";
 import type { TablePiece } from "./weights.ts";
@@ -320,14 +374,14 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
     const want = reference.logits(stream2, rows, packedHead, !!g.take);
     const logitsOff = off(rows.map((r) => greedy.logits[r]), want) / largest(want), logitsLine = packedHead ? DP4A_LINE : LOGITS_LINE;
     if (!(logitsOff <= logitsLine)) return `the logits are ${logitsOff.toExponential(2)} of their largest from JavaScript's (line ${logitsLine})`;
-    if (greedy.id !== argmaxLikeCpu(greedy.logits)) return `the greedy token is ${greedy.id}, the largest logit's ${argmaxLikeCpu(greedy.logits)}`;
+    if (greedy.id !== gpuCheckArgmax(greedy.logits)) return `the greedy token is ${greedy.id}, the largest logit's ${gpuCheckArgmax(greedy.logits)}`;
     const sampled = { temperature: 0.8, topp: 0.9, penalty: 1.3 }, history = [token, greedy.id, 0, 1];
     const drawn = await run(samplingSettings({ vocab, ...sampled }), history, 0.7);
     const penalized = greedy.logits.slice();
-    penalizeLikeCpu(penalized, history, sampled.penalty);
+    gpuCheckPenalize(penalized, history, sampled.penalty);
     const penaltyOff = off(history.map((t) => drawn.logits[t]), history.map((t) => penalized[t])) / Math.max(largest(history.map((t) => penalized[t])), 1e-30);
     if (!(penaltyOff <= 1e-6)) return `the penalized logits are ${penaltyOff.toExponential(2)} from JavaScript's`;
-    const walk = walkLikeCpu(drawn.logits, sampled.temperature, sampled.topp), goal = 0.7 * walk.mass, band = 1e-4 * walk.mass;
+    const walk = gpuCheckWalk(drawn.logits, sampled.temperature, sampled.topp), goal = 0.7 * walk.mass, band = 1e-4 * walk.mass;
     const reached = walk.tokens.filter((_, j) => walk.cumulative[j] > goal - band && (j ? walk.cumulative[j - 1] : 0) <= goal + band);
     if (!reached.includes(drawn.id)) return `the sampled token is ${drawn.id}, the CPU's walk reaches ${reached.join(" or ")}`;
     return null;

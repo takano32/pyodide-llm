@@ -49,7 +49,6 @@ import { SAMPLE } from "./shaders/sample.ts";
 import { ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups } from "./shaders/rotate.ts";
 import { SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM, SAMPLE_GATHER, SAMPLE_PICK,
   SAMPLER_STAGES } from "./shaders/stages.ts";
-import { penalizeLikeCpu, dryLikeCpu, sampleLikeCpu, argmaxLikeCpu, finiteLikeCpu, walkLikeCpu } from "./shaders/likecpu.ts";
 import { ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE } from "./shaders/engine.ts";
 import { deviceFeatures, devicePromptForms, deviceKey } from "./shaders/key.ts";
 import { MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu } from "./shaders/mlx4.ts";
@@ -70,5 +69,5 @@ export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, TILE, WIDEN, P
   fusedDp4aMatVec, fusedParams, REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, halvesOf, floatOfHalf, samplingState,
   SAMPLING_BYTES, samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, OUTLIERS_MOST, TAKE_OUTLIERS,
   TERNARY_COLUMNS, outliersOf, SAMPLE, SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM,
-  SAMPLE_GATHER, SAMPLE_PICK, SAMPLER_STAGES, penalizeLikeCpu, dryLikeCpu, sampleLikeCpu, argmaxLikeCpu, finiteLikeCpu, walkLikeCpu,
+  SAMPLE_GATHER, SAMPLE_PICK, SAMPLER_STAGES,
   ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams, MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu, VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu, KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu };

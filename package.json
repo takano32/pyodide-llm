@@ -7,8 +7,8 @@
     "build": "vite build",
     "build:embed": "vite build --config vite.embed.config.ts",
     "preview": "vite preview --host 0.0.0.0 --port 8080",
-    "codegen": "node scripts/build_catalog_split.ts && node scripts/build_wgsl.ts",
-    "codegen:check": "node scripts/build_catalog_split.ts --check && node scripts/build_wgsl.ts --check",
+    "codegen": "python3 scripts/build_catalog_split.py && python3 scripts/build_wgsl.py",
+    "codegen:check": "python3 scripts/build_catalog_split.py --check && python3 scripts/build_wgsl.py --check",
     "types": "node tests/types.ts && tsc -b",
     "lint": "biome lint && ruff check src/pyodide_llm src/python scripts tests kernels/build.py && pyright",
     "test": "python3 -m pytest tests -q && python3 tests/ledger.py --check",
@@ -17,15 +17,12 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
-    "valibot": "latest",
     "preact": "latest",
     "@preact/signals": "latest",
     "marked": "latest",
     "dompurify": "latest",
     "katex": "latest",
-    "shiki": "latest",
-    "@huggingface/jinja": "latest",
-    "fflate": "latest"
+    "shiki": "latest"
   },
   "engines": {
     "node": ">=26"

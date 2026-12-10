@@ -36,9 +36,71 @@ type Held = ReturnType<typeof heldHalves>;
 // takes in no set order); temperature 0 (the most likely token): the first index of the largest logit and, where
 // logits come from the GPU's own forward pass, any within `band` of it (and of a token acceptable otherwise). The
 // count of tokens that passed by an edge only is in the verdict.
+// T969.3: minimal local GPU-head sanity check (Python SSOT is src/python/engine/sampler.py)
+function gpuCheckArgmax(logits: ArrayLike<number>): number {
+  let best = -Infinity, first = 0;
+  for (let i = 0; i < logits.length; i++) if (logits[i] > best) [best, first] = [logits[i], i];
+  return first;
+}
+function gpuCheckFinite<L extends ArrayLike<number>>(logits: L): L {
+  let best = -Infinity;
+  for (let i = 0; i < logits.length; i++) {
+    if (Number.isNaN(logits[i])) best = NaN;
+    else if (logits[i] > best) best = logits[i];
+  }
+  if (!Number.isFinite(best)) throw new Error(`the largest logit is ${best}: non-finite logits (T195)`);
+  return logits;
+}
+function gpuCheckPenalize(logits: Float32Array, history: readonly number[], penalty: number, presence = 0, written = Infinity): void {
+  if (penalty === 1 && !(presence > 0)) return;
+  const f = Math.fround, p = f(penalty), less = presence > 0 ? f(presence) : 0;
+  const win = history.slice(-64), sampled = new Set(written > 0 ? win.slice(-Math.min(written, 64)) : []);
+  for (const token of new Set(win)) {
+    const v = logits[token];
+    logits[token] = f((penalty === 1 ? v : v > 0 ? f(v / p) : f(v * p)) - (sampled.has(token) ? less : 0));
+  }
+}
+function gpuCheckWalk(logits: ArrayLike<number>, temperature: number, topp: number, topk = 0, minp = 0) {
+  const f = Math.fround, best = logits[gpuCheckArgmax(gpuCheckFinite(logits))];
+  const nucleus = topp > 0 && topp < 1, lowest = nucleus ? f(best - f(f(temperature) * f(16.118095))) : -3.4028234663852886e38, inv = f(1 / f(temperature));
+  const probs: number[] = [], index: number[] = [];
+  for (let i = 0; i < logits.length; i++) if (logits[i] >= lowest) { probs.push(f(f(logits[i] - best) * inv)); index.push(i); }
+  const simd = probs.length - (probs.length % 4);
+  for (let k = 0; k < probs.length; k++) probs[k] = probs[k] < -87 ? (k < simd ? f(Math.exp(-87)) : 0) : f(Math.exp(probs[k]));
+  let total = 0, top = 0;
+  for (const p of probs) { total += p; top = Math.max(top, p); }
+  const cmp = (a: number, b: number) => probs[b] - probs[a] || index[a] - index[b];
+  let order = probs.map((_, k) => k);
+  const narrowed = topk > 0 && topk < probs.length;
+  if (narrowed) { order = order.sort(cmp).slice(0, topk); total = order.reduce((s, k) => s + probs[k], 0); }
+  const least = minp > 0 ? f(Math.min(f(minp), 1) * top) : 0;
+  let last = order.length - 1;
+  if (nucleus || narrowed) {
+    const cutoff = nucleus ? Math.min(((1 - f(topp)) / (order.length > 1 ? order.length - 1 : 1)) * total, top) : 0;
+    order = order.filter((k) => probs[k] >= cutoff && probs[k] >= least).sort(cmp);
+    const limit = nucleus ? f(topp) * total : Infinity;
+    let s = 0;
+    last = order.length - 1;
+    for (let k = 0; k < order.length; k++) { s += probs[order[k]]; if (s >= limit) { last = k; break; } }
+  } else if (minp > 0) {
+    order = order.filter((k) => probs[k] >= least);
+    last = order.length - 1;
+  }
+  const tokens: number[] = [], cumulative: number[] = [];
+  let s = 0;
+  for (let k = 0; k <= last; k++) { s += probs[order[k]]; tokens.push(index[order[k]]); cumulative.push(s); }
+  return { tokens, cumulative, mass: s };
+}
+function gpuCheckSample(logits: ArrayLike<number>, temperature: number, topp: number, random: number, topk = 0, minp = 0): number {
+  if (temperature === 0) return gpuCheckArgmax(gpuCheckFinite(logits));
+  const { tokens, cumulative, mass } = gpuCheckWalk(logits, temperature, topp, topk, minp);
+  const goal = random * mass;
+  for (let k = 0; k < tokens.length; k++) if (cumulative[k] > goal) return tokens[k];
+  return tokens[tokens.length - 1];
+}
 const EDGE = 1e-4;
 function acceptable(logits: Float32Array, { temperature, topp, topK = 0, minP = 0 }: Pick<Case, "temperature" | "topp" | "topK" | "minP">, random: number, band = 0) {
-  const picks = new Set([shared.WGSL.sampleLikeCpu(logits, temperature, topp, random, topK, minP)]), [first] = picks;
+  const picks = new Set([gpuCheckSample(logits, temperature, topp, random, topK, minP)]), [first] = picks;
   const near = (token: number) => band > 0 ? logits.forEach((value, i) => Math.abs(value - logits[token]) <= band && picks.add(i)) : picks.add(token);
   // the most likely token: NumPy's first index of the largest logit, exactly where the logits are the same
   if (temperature === 0) {
@@ -47,7 +109,7 @@ function acceptable(logits: Float32Array, { temperature, topp, topK = 0, minP = 
   }
   const nucleus = topp > 0 && topp < 1;
   for (const p of nucleus ? [topp, topp * (1 - EDGE), topp * (1 + EDGE)] : [topp]) {
-    const { tokens, cumulative, mass } = shared.WGSL.walkLikeCpu(logits, temperature, p, topK, minP);
+    const { tokens, cumulative, mass } = gpuCheckWalk(logits, temperature, p, topK, minP);
     const low = (random - EDGE) * mass, high = (random + EDGE) * mass;
     tokens.forEach((token, k) => (k ? cumulative[k - 1] : 0) <= high && cumulative[k] >= low && near(token));
   }
@@ -184,7 +246,7 @@ async function checkSampling(kind: Sampler = "one"): Promise<Verdict> {
         const cpu = Float32Array.from(logits), seen = [...history];
         let k = 0;
         for (; k < draws.length; k++) {
-          shared.WGSL.penalizeLikeCpu(cpu, seen, c.penalty, c.presence, (c.written ?? 0) + k);
+          gpuCheckPenalize(cpu, seen, c.penalty, c.presence, (c.written ?? 0) + k);
           const { first, picks } = acceptable(cpu, c, draws[k]);
           checked++;
           // the ties case holds SAMPLE to the token itself: equal probabilities in the order of their index, the
@@ -229,7 +291,7 @@ async function checkSampling(kind: Sampler = "one"): Promise<Verdict> {
         let random = c.random;
         if (random === "fifth" || random === "eighth") {
           // the middle of the fifth (eighth) tied token's share in the CPU's walk (the ties in the order of their index)
-          const walk = shared.WGSL.walkLikeCpu(logits, c.temperature, c.topp, c.topK, c.minP);
+          const walk = gpuCheckWalk(logits, c.temperature, c.topp, c.topK, c.minP);
           const k = walk.tokens.map((token, at) => [token, at]).filter(([token]) => logits[token] === TIED_RUN)[random === "fifth" ? 4 : 7][1];
           random = (walk.cumulative[k - 1] + walk.cumulative[k]) / 2 / walk.mass;
         }
@@ -379,7 +441,7 @@ async function checkGeneration(): Promise<Verdicts> {
         let stopped = false;
         for (let k = 0; k < sampled; k++) {
           const cpu = logits[k];
-          shared.WGSL.penalizeLikeCpu(cpu, seen, settings.penalty);
+          gpuCheckPenalize(cpu, seen, settings.penalty);
           let largest = 0;
           for (const value of cpu) largest = Math.max(largest, Math.abs(value));
           // T225: the step's logits on the GPU (after the penalty, as the reference's) against the reference's

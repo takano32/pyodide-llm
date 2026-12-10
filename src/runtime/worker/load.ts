@@ -2,7 +2,7 @@
 // threads and the GPU's report that follow it.
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
-import { pyodide, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardReady, forwardModule, jsKernels, blockKernels } from "./runtime.ts";
+import { pyodide, llm, pythonKernels, pyodideAt, benchPage, runtimeReady, forwardModule, blockKernels } from "./runtime.ts";
 import { threadsRequest, switchesNow, activationsNow } from "./request.ts";
 import { llama, engineNow, adopted, letGo } from "./loaded.ts";
 import { since, took, secondsSoFar, loadStarted } from "./clock.ts";
@@ -14,45 +14,21 @@ import type { SourceKind } from "./sources.ts";
 import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
 import { lastLine, told, errorMessage } from "../failure.ts";
-import { selectBootPath } from "../pyodide-optional.ts";
-import { checkpointDtype } from "../checkpoint-dtype.ts";
-import { checkTokenizerBin } from "../tokenizer-bin.ts";
-import { canBootNativeLlama } from "../native-llama.ts";
-import type { BootDecision, ModelSourceKind } from "../pyodide-optional.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
 
 // The legacy format carries no metadata, but its header fixes the size of a float32, a float16 and an int8 file.
 // A file that is none of them is refused before it is read, and so is a tokenizer.bin of another vocabulary.
-function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, vocabulary: Uint8Array, head: Uint8Array): Options {
-  // T872.1: validate header/size dtype and tokenizer.bin in pure TypeScript without Pyodide
+function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, head: Uint8Array): Options {
   const ints = headerInts(head);
   if (model.bytes == null) throw new Error("missing model byte size");
-  const dtype = checkpointDtype(ints, model.bytes, model.options ?? {});
-  checkTokenizerBin(vocabulary, ints);
+  const dtype = llm.checkpoint_dtype(ints, model.bytes, model.options ?? {});
   return { ...model.options, dtype };
 }
-
-// T806.3: classify the active model source into a Pyodide-optional boot decision
-let lastBootDecision: BootDecision | undefined;
-
-export function classifyModelSource(model: Listed, opfsCached = false): ModelSourceKind {
-  if (opfsCached) return "opfs-cached";
-  if (model.hf) {
-    const ggufWeight = typeof model.hf.weights === "string" && model.hf.weights.toLowerCase().endsWith(".gguf");
-    const ggufFile = Boolean(model.hf.files?.some((file) => file.name.toLowerCase().endsWith(".gguf")));
-    if (model.conversion?.blocks || ggufWeight || ggufFile) return "gguf-direct";
-    return "hf-safetensors";
-  }
-  return "site-binary";
-}
-
-export const bootDecisionNow = () => lastBootDecision;
 
 export async function load(model: Listed, signal: AbortSignal, id: number): Promise<void> {
   signal.throwIfAborted();
   loadStarted();  // (T460)
-  lastBootDecision = selectBootPath(classifyModelSource(model));
   // (T156: the adapter before any weights are placed, and the GPU's worker of a model on the GPU alone let go before it
   // was built: weights.ts)
   await loadBegan(model);
@@ -106,9 +82,7 @@ async function converted(model: OfHuggingFace, signal: AbortSignal, id: number) 
   signal.throwIfAborted();
   const prefetched = await prefetchedPromise;
   signal.throwIfAborted();
-  if (prefetched?.kept?.where === "opfs") lastBootDecision = selectBootPath(classifyModelSource(model, true));
   const result = await convert(model, signal, id, prefetched);
-  if (result.fromCache && result.keptIn === "opfs") lastBootDecision = selectBootPath("opfs-cached");
   return { ...result, ...(result.fromCache ? { overlapped: pyodideAt > started } : {}) };
 }
 
@@ -119,31 +93,16 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
   const downloadStarted = performance.now();
   const { checkpoint, tokenizer: tokenizerBytes, header } = await kind.opened(signal, id);
   tokenizerBytes.catch(() => {});
-  let options, weights, useNative = false;
+  let options, weights;
   try {
-    // T872.2.1/T883.1.1: validate header, dtype, and tokenizer.bin in pure TS before waiting on Pyodide
-    const head = await header();  // the checkpoint's header (T115)
-    const vocabulary0 = new Uint8Array(await tokenizerBytes);
-    options = kind.options ?? localOptions(model, vocabulary0, head);
+    const [head] = await Promise.all([header(), runtimeReady()]);  // the checkpoint's header (T115)
     signal.throwIfAborted();
-    useNative = canBootNativeLlama(options) && !activationsNow() && !switchesNow().includes("kernels");
-    await (useNative ? forwardReady() : runtimeReady());
-    signal.throwIfAborted();
+    options = kind.options ?? localOptions(model, head);
     // T363.5: a checkpoint whose options give rows the kinds of llama.cpp's blocks (a visitor's file with its settings)
     // runs on the kernels of those, fetched for it; where NumPy computes, the readers of the blocks are the converter's
     if (forwardModule?.takesBlocks(options?.kinds)) await (runsPacked() ? blockKernels() : converter(signal));
     if (model.bytes == null) throw new Error("missing model byte size");
-    if (useNative && (!jsKernels || switchesNow().includes("kernels"))) {
-      useNative = false;
-      await runtimeReady();
-      signal.throwIfAborted();
-    }
     weights = weightsBuffer(model.bytes, headerInts(head), options);
-    if (useNative && !weights.llamaNative) {
-      useNative = false;
-      await runtimeReady();
-      signal.throwIfAborted();
-    }
   } catch (error) {
     // T129 (3): a load that ends before its weights have a place (the runtime never came, the file is none the engine
     // takes, the memory said no) fetches no more of the model, as a part that failed for good stops the others. What
@@ -163,13 +122,9 @@ async function checkpointLoaded(model: OfThisSite | OfTwoFiles | OfTwoUrls, kind
     // from here to the end nothing waits, so no other message gets in between
     const constructStarted = performance.now();
     try {
-      if (useNative && weights.llamaNative) {
-        adopted(weights.llamaNative(vocabulary, options));
-      } else {
-        tokenizer = pythonBuffer(vocabulary.length);
-        tokenizer.write(0, vocabulary);
-        adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
-      }
+      tokenizer = pythonBuffer(vocabulary.length);
+      tokenizer.write(0, vocabulary);
+      adopted(weights.llama(tokenizer.buffer, { kernels: pythonKernels, disable: switchesNow(), ...options, ...(activationsNow() ? { activations: activationsNow() } : {}) }));
     } catch (err) {
       if (!kind.misread) {
         throw err;

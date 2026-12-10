@@ -8,7 +8,8 @@ import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopSt
 import { showTarget } from "./target.ts";
 import { showVision } from "./image.ts";
 import { activeModelId, activeModelName } from "./store.ts";
-import { REASONING_EFFORTS, type ReasoningEffort } from "../runtime/jinja.ts";
+export const REASONING_EFFORTS = ["off", "low", "medium", "high"] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 // The generation settings. They start as the model's own and go back to them with every change of model, except
 // the seed: "tap the seed of an answer, change the model, send" is how int8 is compared with the original.
