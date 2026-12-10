@@ -98,19 +98,6 @@
     - [ ] T939.3.1 [低][テスト] `pytest` で `gen_changelog.py` の決定論的出力と `--check` 失敗検知を検証 — 未着手
     - [ ] T939.3.2 [低][テスト] `docs/` 全体の内部相対リンク切れ・孤立ページを検出する `pytest` 検査を追加 — 未着手
     - [ ] T939.3.3 [低][CI] リンク切れ・`CHANGELOG.md` 鮮度チェックを `tests.yml` へ編入 — 未着手
-- [ ] T940 [低][コンテナ][Python] `Dockerfile` マルチステージ軽量化・`.dockerignore` 追加・COI 対応 Python 静的サーバ化 — 未着手
-  - [ ] T940.1 [低][コンテナ] `.dockerignore` 追加と `Dockerfile` マルチステージビルド化 — 未着手
-    - [ ] T940.1.1 [低][コンテナ] `.dockerignore` を追加し `.git/`・`node_modules/`・`.tmp/`・`.venv/`・ローカルチェックポイントの混入を排除 — 未着手
-    - [ ] T940.1.2 [低][コンテナ] `Dockerfile` をビルド段（Node＋Python）と軽量実行段（Python slim＋`dist/` のみ）のマルチステージへ分割 — 未着手
-    - [ ] T940.1.3 [低][コンテナ] 非 root ユーザ実行と `HEALTHCHECK` 命令を `Dockerfile` へ追加 — 未着手
-  - [ ] T940.2 [低][Python] COI ヘッダ付与 Python 静的サーバ（`scripts/serve_dist.py`） — 未着手
-    - [ ] T940.2.1 [低][Python] `COOP: same-origin`・`COEP: require-corp` と厳密 MIME 型（`.wasm`/`.js`/`.mjs`）を返す `scripts/serve_dist.py` を実装 — 未着手
-    - [ ] T940.2.2 [低][セキュリティ] パストラバーサル拒否・ディレクトリ一覧無効化を実装 — 未着手
-    - [ ] T940.2.3 [低][Python] 環境変数／CLI 引数でのポート・バインドアドレス・配信ルート指定を実装 — 未着手
-  - [ ] T940.3 [低][テスト] 静的サーバ・コンテナイメージの回帰検証 — 未着手
-    - [ ] T940.3.1 [低][テスト] `pytest` で `serve_dist.py` の COI ヘッダ付与・MIME 型・404 応答を検証 — 未着手
-    - [ ] T940.3.2 [低][テスト] `pytest` で `../` パストラバーサルとディレクトリ列挙の拒否を検証 — 未着手
-    - [ ] T940.3.3 [低][テスト] マルチステージビルド後のイメージサイズ削減量と非 root 起動・ヘルスチェックを検証 — 未着手
 - [ ] T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 未着手
   - [ ] T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 未着手
     - [ ] T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加 — 未着手
@@ -858,24 +845,6 @@
 ##### T939.3.1 [低][テスト] `pytest` で `gen_changelog.py` の決定論的出力と `--check` 失敗検知を検証 — 状態: **未着手**
 ##### T939.3.2 [低][テスト] `docs/` 全体の内部相対リンク切れ・孤立ページを検出する `pytest` 検査を追加 — 状態: **未着手**
 ##### T939.3.3 [低][CI] リンク切れ・`CHANGELOG.md` 鮮度チェックを `tests.yml` へ編入 — 状態: **未着手**
-
-### T940 [低][コンテナ][Python] `Dockerfile` マルチステージ軽量化・`.dockerignore` 追加・COI 対応 Python 静的サーバ化 — 状態: **未着手**
-- 背景: 現行 `Dockerfile` は `.dockerignore` がなく `.git/` や `node_modules/` を含む単一 `node:26` イメージ上で `npm run preview` を起動している。セルフホスト配信を軽量・安全にする。
-
-#### T940.1 [低][コンテナ] `.dockerignore` 追加と `Dockerfile` マルチステージビルド化 — 状態: **未着手**
-##### T940.1.1 [低][コンテナ] `.dockerignore` を追加し `.git/`・`node_modules/`・`.tmp/`・`.venv/`・ローカルチェックポイントの混入を排除 — 状態: **未着手**
-##### T940.1.2 [低][コンテナ] `Dockerfile` をビルド段（Node＋Python）と軽量実行段（Python slim＋`dist/` のみ）のマルチステージへ分割 — 状態: **未着手**
-##### T940.1.3 [低][コンテナ] 非 root ユーザ実行と `HEALTHCHECK` 命令を `Dockerfile` へ追加 — 状態: **未着手**
-
-#### T940.2 [低][Python] COI ヘッダ付与 Python 静的サーバ（`scripts/serve_dist.py`） — 状態: **未着手**
-##### T940.2.1 [低][Python] `COOP: same-origin`・`COEP: require-corp` と厳密 MIME 型（`.wasm`/`.js`/`.mjs`）を返す `scripts/serve_dist.py` を実装 — 状態: **未着手**
-##### T940.2.2 [低][セキュリティ] パストラバーサル拒否・ディレクトリ一覧無効化を実装 — 状態: **未着手**
-##### T940.2.3 [低][Python] 環境変数／CLI 引数でのポート・バインドアドレス・配信ルート指定を実装 — 状態: **未着手**
-
-#### T940.3 [低][テスト] 静的サーバ・コンテナイメージの回帰検証 — 状態: **未着手**
-##### T940.3.1 [低][テスト] `pytest` で `serve_dist.py` の COI ヘッダ付与・MIME 型・404 応答を検証 — 状態: **未着手**
-##### T940.3.2 [低][テスト] `pytest` で `../` パストラバーサルとディレクトリ列挙の拒否を検証 — 状態: **未着手**
-##### T940.3.3 [低][テスト] マルチステージビルド後のイメージサイズ削減量と非 root 起動・ヘルスチェックを検証 — 状態: **未着手**
 
 ### T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 状態: **未着手**
 - 背景: `docs/webgpu.md` の除外条件のうち、Gemma 2 `SOFTCAP` Attention は CPU 固定のままであり、また Safari は `navigator.deviceMemory` 不明のため `maxBufferSize`（683 MiB）に余裕で収まる小モデルでも埋め込み／分類器が GPU へ乗らない。

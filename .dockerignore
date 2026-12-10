@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+.tmp
+.venv
+dist
+dist-wheel
+public/models
+__pycache__
+.pytest_cache
+.ruff_cache
+*.pyc
+*.bin
+*.gguf
+*.safetensors
+*.wasm.map
