@@ -1,6 +1,6 @@
 # TASKS
 
-このプロジェクトの作業台帳。ルール・方針・検証手順は [AGENTS.md](AGENTS.md)、台帳運用ルールは [docs/agents/workflow.md](docs/agents/workflow.md)、過去の再開メモと進行ログは [docs/notes/archive/sessions.md](docs/notes/archive/sessions.md)、完了済みタスクは [docs/tasks/README.md](docs/tasks/README.md) にある。
+このプロジェクトの作業台帳。ルール・方針・検証手順は [AGENTS.md](AGENTS.md)、台帳運用ルールは [docs/agents/workflow.md](docs/agents/workflow.md)、完了済みタスクは [docs/tasks/README.md](docs/tasks/README.md) と [CHANGELOG.md](CHANGELOG.md) にある。
 
 <!-- 目次: tests/ledger.py index が見出しから作る。手で書かない -->
 ## 目次（動いているタスク）
@@ -72,19 +72,6 @@
     - [ ] T938.3.1 [低][CI] `npm run lint`（`ruff`＋`pyright`）のゼロエラー通過と CI ゲート適用を確認 — 未着手
     - [ ] T938.3.2 [低][テスト] `scripts/python_archive.py` の再生成と全 `pytest` 通過を確認 — 未着手
     - [ ] T938.3.3 [低][テスト] ブラウザ E2E で分割後のインポート・推論回帰がないことを確認 — 未着手
-- [ ] T939 [低][ドキュメント][運用] `CHANGELOG.md` 自動生成（Python）とコントリビュータ向けドキュメント最新化 — 未着手
-  - [ ] T939.1 [低][Python] `docs/tasks/T*.md` からの `CHANGELOG.md` 自動生成 — 未着手
-    - [ ] T939.1.1 [低][Python] `docs/tasks/T*.md` から日付・タグ・要約を抽出するパーサを `scripts/gen_changelog.py` に実装 — 未着手
-    - [ ] T939.1.2 [低][Python] 日付・領域別の決定論的 `CHANGELOG.md` フォーマッタを実装 — 未着手
-    - [ ] T939.1.3 [低][Python] `scripts/gen_changelog.py --check` による鮮度・差分検査モードを実装 — 未着手
-  - [ ] T939.2 [低][ドキュメント] `docs/notes/adding/` の Python 正本対応と開発ガイド最新化 — 未着手
-    - [ ] T939.2.1 [低][ドキュメント] `docs/notes/adding/` のモデル家族追加ガイドを最新 Python 正本構成へ更新 — 未着手
-    - [ ] T939.2.2 [低][ドキュメント] 量子化方式・カーネル追加ガイドを最新構成へ更新 — 未着手
-    - [ ] T939.2.3 [低][ドキュメント] コントリビュータ向け手順・参照パス一覧の古記述を一掃 — 未着手
-  - [ ] T939.3 [低][テスト][CI] 決定論性・リンク切れ検査と CI 編入 — 未着手
-    - [ ] T939.3.1 [低][テスト] `pytest` で `gen_changelog.py` の決定論的出力と `--check` 失敗検知を検証 — 未着手
-    - [ ] T939.3.2 [低][テスト] `docs/` 全体の内部相対リンク切れ・孤立ページを検出する `pytest` 検査を追加 — 未着手
-    - [ ] T939.3.3 [低][CI] リンク切れ・`CHANGELOG.md` 鮮度チェックを `tests.yml` へ編入 — 未着手
 - [ ] T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 未着手
   - [ ] T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 未着手
     - [ ] T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加 — 未着手
@@ -796,24 +783,6 @@
 ##### T938.3.1 [低][CI] `npm run lint`（`ruff`＋`pyright`）のゼロエラー通過と CI ゲート適用を確認 — 状態: **未着手**
 ##### T938.3.2 [低][テスト] `scripts/python_archive.py` の再生成と全 `pytest` 通過を確認 — 状態: **未着手**
 ##### T938.3.3 [低][テスト] ブラウザ E2E で分割後のインポート・推論回帰がないことを確認 — 状態: **未着手**
-
-### T939 [低][ドキュメント][運用] `CHANGELOG.md` 自動生成（Python）とコントリビュータ向けドキュメント最新化 — 状態: **未着手**
-- 背景: 875 件超の完了アーカイブ（`docs/tasks/T*.md`）から主要マイルストーンを自動要約し、Python 正本構成に合わせた開発ガイドを最新維持する。
-
-#### T939.1 [低][Python] `docs/tasks/T*.md` からの `CHANGELOG.md` 自動生成 — 状態: **未着手**
-##### T939.1.1 [低][Python] `docs/tasks/T*.md` から日付・タグ・要約を抽出するパーサを `scripts/gen_changelog.py` に実装 — 状態: **未着手**
-##### T939.1.2 [低][Python] 日付・領域別の決定論的 `CHANGELOG.md` フォーマッタを実装 — 状態: **未着手**
-##### T939.1.3 [低][Python] `scripts/gen_changelog.py --check` による鮮度・差分検査モードを実装 — 状態: **未着手**
-
-#### T939.2 [低][ドキュメント] `docs/notes/adding/` の Python 正本対応と開発ガイド最新化 — 状態: **未着手**
-##### T939.2.1 [低][ドキュメント] `docs/notes/adding/` のモデル家族追加ガイドを最新 Python 正本構成へ更新 — 状態: **未着手**
-##### T939.2.2 [低][ドキュメント] 量子化方式・カーネル追加ガイドを最新構成へ更新 — 状態: **未着手**
-##### T939.2.3 [低][ドキュメント] コントリビュータ向け手順・参照パス一覧の古記述を一掃 — 状態: **未着手**
-
-#### T939.3 [低][テスト][CI] 決定論性・リンク切れ検査と CI 編入 — 状態: **未着手**
-##### T939.3.1 [低][テスト] `pytest` で `gen_changelog.py` の決定論的出力と `--check` 失敗検知を検証 — 状態: **未着手**
-##### T939.3.2 [低][テスト] `docs/` 全体の内部相対リンク切れ・孤立ページを検出する `pytest` 検査を追加 — 状態: **未着手**
-##### T939.3.3 [低][CI] リンク切れ・`CHANGELOG.md` 鮮度チェックを `tests.yml` へ編入 — 状態: **未着手**
 
 ### T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 状態: **未着手**
 - 背景: `docs/webgpu.md` の除外条件のうち、Gemma 2 `SOFTCAP` Attention は CPU 固定のままであり、また Safari は `navigator.deviceMemory` 不明のため `maxBufferSize`（683 MiB）に余裕で収まる小モデルでも埋め込み／分類器が GPU へ乗らない。

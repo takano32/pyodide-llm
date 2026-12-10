@@ -2,6 +2,8 @@
 
 AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）。要点は AGENTS.md に。
 
+> **Python 正本構成（最新）**: 量子化パッキングと型表は `src/python/engine/packing.py`・`src/python/engine/dtypes.py`（および `MXFP4` 変換 `src/python/convert/mxfp4.py`）が正本。概要は [quantization.md](../../quantization.md) を参照し、変更後は `PYTHONPATH=src:src/python pytest -q tests/unit/test_dtypes.py` と `npm run contracts` で検証する。
+
 どの手順も「触る所」と「忘れると誰が教えるか」まで書く。**教えないと書いてある所は、黙って別の動きになる**。試験の側の 2 つ目の写し（`FACTS`・`ORDER`・`KINDS` など）はわざと 2 回書いてあるもので、足したら一緒に直す。
 
 ### dtype（詰め方）を足す

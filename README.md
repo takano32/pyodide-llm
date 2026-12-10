@@ -73,7 +73,7 @@ npm run contracts  # workflows, docs, schema/codegen drift, WGSL validation, Vit
 python -m pytest tests -q --ignore=tests/browser
 ```
 
-Agent rules and task ledger: [AGENTS.md](AGENTS.md), [docs/agents/](docs/agents/README.md), [TASKS.md](TASKS.md).
+Documentation, changelog, and task ledger: [docs/](docs/README.md), [CHANGELOG.md](CHANGELOG.md), [AGENTS.md](AGENTS.md), [docs/agents/](docs/agents/README.md), [TASKS.md](TASKS.md).
 
 ## Kernel Naming (ggml-style)
 

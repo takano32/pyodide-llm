@@ -162,6 +162,10 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: python3 scripts/summarize_benchmarks.py --check
 
+      - name: CHANGELOG.md freshness check (T939)
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        run: python3 scripts/gen_changelog.py --check
+
       - name: Build the site
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         # (and what was built, as the deploy holds it: tests/checks/dist-check.ts)

@@ -6,4 +6,7 @@
 - [webgpu.md](webgpu.md) — WebGPU worker, shader catalog, verification, and dispatch rules
 - [agents/README.md](agents/README.md) — contributor & agent rules, architecture invariants, pitfalls, verification
 - [notes/README.md](notes/README.md) — dev setup, owner target devices, and distilled technical cheat sheets
-- [tasks/README.md](tasks/README.md) — completed task archive (`[x]`) and rejected ideas ([wont-do.md](tasks/wont-do.md))
+- [cli.md](cli.md) — standalone Python CLI subcommands, pipe usage, and JSON output
+- [python-api.md](python-api.md) — Python-first inference engine API and module map
+- [openai-api.md](openai-api.md) — OpenAI-compatible `chat.completions` facade and streaming client
+- [tasks/README.md](tasks/README.md) — completed task archive (`[x]`), rejected ideas ([wont-do.md](tasks/wont-do.md)), and auto-generated [CHANGELOG.md](../CHANGELOG.md)

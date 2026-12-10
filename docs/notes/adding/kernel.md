@@ -2,6 +2,8 @@
 
 AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）。要点は AGENTS.md に。
 
+> **最新ビルド・検証導線**: `kernels/` を編集したら `make kernels` で `src/runtime/built/` を再生成し、`src/python/engine/kernels.py` の ctypes 署名と `npm run contracts`・`npm run types` を通す。
+
 どの手順も「触る所」と「忘れると誰が教えるか」まで書く。**教えないと書いてある所は、黙って別の動きになる**。試験の側の 2 つ目の写し（`FACTS`・`ORDER`・`KINDS` など）はわざと 2 回書いてあるもので、足したら一緒に直す。
 
 ### カーネル・仕事の種類を足す
