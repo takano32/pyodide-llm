@@ -1,0 +1,172 @@
+// src/page/hf-mirror.ts (T948.2.1, T948.2.2, T948.2.3):
+// Custom Hugging Face mirror (?hf_endpoint= & settings input) with strict scheme validation,
+// source badge display, and one-click reset back to default huggingface.co.
+
+export const DEFAULT_HF_ENDPOINT = "https://huggingface.co";
+const STORAGE_KEY = "pyodide-llm:hf-endpoint";
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/** Validate and normalize a custom HF mirror base URL (https:// or http://localhost only) */
+export function validateHfEndpoint(raw: string | null | undefined): string {
+  if (!raw) return DEFAULT_HF_ENDPOINT;
+  const cleaned = raw.trim();
+  if (!cleaned) return DEFAULT_HF_ENDPOINT;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    throw new Error(`Invalid HF mirror endpoint: ${raw}`);
+  }
+
+  const scheme = parsed.protocol.toLowerCase();
+  const host = parsed.hostname.toLowerCase();
+  if (!host) {
+    throw new Error(`Invalid HF mirror endpoint (missing host): ${raw}`);
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error("HF mirror endpoint must not contain embedded credentials");
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error("HF mirror endpoint must not contain query parameters or fragments");
+  }
+
+  const allowed = scheme === "https:" || (scheme === "http:" && LOCAL_HOSTS.has(host));
+  if (!allowed) {
+    throw new Error(
+      `Disallowed HF mirror scheme/host ${scheme}//${host}: only https:// or http://localhost is permitted`,
+    );
+  }
+
+  const path = parsed.pathname.replace(/\/+$/, "");
+  return `${parsed.origin}${path}`;
+}
+
+export function isCustomMirror(endpoint: string | null | undefined): boolean {
+  return validateHfEndpoint(endpoint) !== DEFAULT_HF_ENDPOINT;
+}
+
+function checkSegment(value: string, label: string): string {
+  const cleaned = value.trim().replace(/^\/+|\/+$/g, "");
+  if (!cleaned || cleaned.split("/").includes("..") || cleaned.includes("\\")) {
+    throw new Error(`Invalid ${label}: ${value}`);
+  }
+  return cleaned;
+}
+
+export function resolveHfUrl(
+  repoId: string,
+  filename: string,
+  revision = "main",
+  endpoint?: string | null,
+): string {
+  const base = validateHfEndpoint(endpoint);
+  const repo = checkSegment(repoId, "repoId");
+  const rev = checkSegment(revision, "revision");
+  const file = checkSegment(filename, "filename");
+  return `${base}/${repo}/resolve/${rev}/${file}`;
+}
+
+export function readMirrorFromUrl(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const raw = params.get("hf_endpoint");
+  if (!raw) return null;
+  return validateHfEndpoint(raw);
+}
+
+export function mirrorBadgeText(endpoint: string): string {
+  if (!isCustomMirror(endpoint)) return "";
+  const parsed = new URL(endpoint);
+  return `HF Mirror: ${parsed.host}`;
+}
+
+function safeReadStorage(): string | null {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteStorage(value: string | null): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    if (value) localStorage.setItem(STORAGE_KEY, value);
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
+/** T948.2.2 & T948.2.3: Mount custom HF mirror input, source badge, and reset button */
+export function mountHfMirrorUI(): { getEndpoint: () => string } {
+  let current = DEFAULT_HF_ENDPOINT;
+  if (typeof window !== "undefined") {
+    try {
+      const fromUrl = readMirrorFromUrl(window.location.search);
+      if (fromUrl) {
+        current = fromUrl;
+        safeWriteStorage(isCustomMirror(fromUrl) ? fromUrl : null);
+      } else {
+        const stored = safeReadStorage();
+        if (stored) current = validateHfEndpoint(stored);
+      }
+    } catch {
+      current = DEFAULT_HF_ENDPOINT;
+    }
+  }
+
+  if (typeof document === "undefined") {
+    return { getEndpoint: () => current };
+  }
+
+  const input = document.getElementById("hf-endpoint");
+  const badge = document.getElementById("hf-mirror-badge");
+  const resetBtn = document.getElementById("hf-mirror-reset");
+  const errEl = document.getElementById("hf-mirror-error");
+
+  const render = (): void => {
+    const custom = isCustomMirror(current);
+    if (input instanceof HTMLInputElement) {
+      input.value = custom ? current : "";
+    }
+    if (badge) {
+      const text = mirrorBadgeText(current);
+      badge.textContent = text;
+      badge.hidden = !text;
+    }
+    if (resetBtn instanceof HTMLButtonElement) {
+      resetBtn.hidden = !custom;
+    }
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.hidden = true;
+    }
+  };
+
+  if (input instanceof HTMLInputElement) {
+    input.addEventListener("change", () => {
+      try {
+        current = validateHfEndpoint(input.value);
+        safeWriteStorage(isCustomMirror(current) ? current : null);
+        render();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err instanceof Error ? err.message : String(err);
+          errEl.hidden = false;
+        }
+      }
+    });
+  }
+
+  if (resetBtn instanceof HTMLButtonElement) {
+    resetBtn.addEventListener("click", () => {
+      current = DEFAULT_HF_ENDPOINT;
+      safeWriteStorage(null);
+      render();
+    });
+  }
+
+  render();
+  return { getEndpoint: () => current };
+}

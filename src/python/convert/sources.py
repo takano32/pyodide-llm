@@ -116,3 +116,94 @@ class Arrays:
 
     def rows(self, name, start, stop):
         return self.tensors[name][start:stop]
+
+
+class BlobStreamSource:
+    """T948.1.2: Local File/Blob streaming source exposing read(offset, length) and chunk iteration.
+
+    Accepts raw bytes/bytearray/memoryview, a file-like object with seek/read, or a browser File/Blob
+    proxy exposing `.size` and `.slice(start, end)` / `.read(offset, length)`.
+    """
+
+    def __init__(self, source, name: str = "", *, chunk_size: int = 1024 * 1024):
+        self._source = source
+        self.name = name
+        self.chunk_size = max(1, int(chunk_size))
+        if isinstance(source, (bytes, bytearray, memoryview)):
+            self._size = len(source)
+        elif hasattr(source, "size"):
+            self._size = int(source.size)
+        elif hasattr(source, "seek") and hasattr(source, "tell"):
+            pos = source.tell()
+            source.seek(0, 2)
+            self._size = int(source.tell())
+            source.seek(pos)
+        else:
+            raise TypeError("Unsupported local blob/stream source")
+
+    @property
+    def size(self) -> int:
+        return self._size
+
+    def read(self, offset: int, length: int) -> bytes:
+        start = max(0, int(offset))
+        end = min(self._size, start + max(0, int(length)))
+        if start >= end:
+            return b""
+        if isinstance(self._source, (bytes, bytearray, memoryview)):
+            return bytes(self._source[start:end])
+        if hasattr(self._source, "slice"):
+            sliced = self._source.slice(start, end)
+            if hasattr(sliced, "to_bytes"):
+                return bytes(sliced.to_bytes())
+            if hasattr(sliced, "read"):
+                return bytes(sliced.read())
+            return bytes(sliced)
+        self._source.seek(start)
+        return bytes(self._source.read(end - start))
+
+    def iter_chunks(self, chunk_size: int | None = None):
+        step = max(1, int(chunk_size or self.chunk_size))
+        offset = 0
+        while offset < self._size:
+            data = self.read(offset, step)
+            if not data:
+                break
+            yield offset, data
+            offset += len(data)
+
+
+class LocalFolderSource:
+    """T948.1.2: Classifies a local .gguf file or HF model folder into a streamable conversion source."""
+
+    def __init__(self, files_by_name: dict[str, BlobStreamSource]):
+        self.files = dict(files_by_name)
+        names = sorted(self.files.keys())
+        gguf_files = [n for n in names if n.lower().endswith(".gguf")]
+        st_files = [n for n in names if n.lower().endswith(".safetensors")]
+
+        if gguf_files:
+            self.mode = "gguf"
+            self.primary_files = [gguf_files[0]]
+            self.config_file = None
+            self.tokenizer_file = None
+        elif st_files:
+            self.mode = "hf_safetensors"
+            self.primary_files = st_files
+            self.config_file = next((n for n in names if n.endswith("config.json")), None)
+            self.tokenizer_file = next((n for n in names if n.endswith("tokenizer.json")), None)
+            if self.config_file is None:
+                raise ValueError("HF model folder is missing config.json")
+        else:
+            raise ValueError("No .gguf or .safetensors model files found in local selection")
+
+    @property
+    def total_bytes(self) -> int:
+        return sum(self.files[name].size for name in self.primary_files)
+
+    def open_safetensors(self):
+        if self.mode != "hf_safetensors":
+            raise ValueError("open_safetensors() is only valid for HF safetensors folders")
+        if len(self.primary_files) == 1:
+            return Safetensors(self.files[self.primary_files[0]].read)
+        return Shards([Safetensors(self.files[name].read) for name in self.primary_files])

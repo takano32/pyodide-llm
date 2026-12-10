@@ -3724,6 +3724,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T944.3.1](T944.md) [中][テスト] 全対応モデル系列のツール書式パース・フォーマット往復を `pytest` で検証
     - [x] [T944.3.2](T944.md) [中][テスト] 引数スキーマ違反時の自動リトライ・最大反復上限到達時の安全停止を `pytest` で検証
     - [x] [T944.3.3](T944.md) [中][テスト] マルチターンツール呼び出しとエラー復帰の Playwright E2E テストを追加
+- [x] [T948](T948.md) [中][UX][Python] ローカル `.gguf`／HF モデルフォルダのブラウザ直接読込（File System Access API）とカスタム HF ミラー対応
+  - [x] [T948.1](T948.md) [中][Python][UI] ローカル `.gguf` 単体／モデルフォルダ直接読込パイプライン
+    - [x] [T948.1.1](T948.md) [中][UI] ファイルドロップ・`showDirectoryPicker`・`<input webkitdirectory>` フォールバックのローカル選択 UI を実装
+    - [x] [T948.1.2](T948.md) [中][Python] `src/python/convert/sources.py` へローカル File/Blob ストリームソースを追加
+    - [x] [T948.1.3](T948.md) [中][Worker] ローカル `.gguf`・HF フォルダを OPFS へ直接変換・保存する経路と進捗表示を実装
+  - [x] [T948.2](T948.md) [低][Python][設定] カスタム HF ミラー（`?hf_endpoint=` / 設定欄）と安全検証
+    - [x] [T948.2.1](T948.md) [低][Python] 許可スキーム（`https://`・`http://localhost`）検証付きのミラー URL 解決ロジックを Python 正本で実装
+    - [x] [T948.2.2](T948.md) [低][UI] `?hf_endpoint=` URL パラメータおよび設定欄のミラー指定 UI を追加
+    - [x] [T948.2.3](T948.md) [低][UI] ミラー利用中の出典バッジ表示と既定 HF へ戻すリセットボタンを追加
+  - [x] [T948.3](T948.md) [中][テスト] ローカル読込・ミラー URL 解決の回帰テスト
+    - [x] [T948.3.1](T948.md) [中][テスト] ローカル `.gguf` 単体・分割 HF フォルダのストリーム変換を `pytest` で検証
+    - [x] [T948.3.2](T948.md) [低][テスト] ミラー URL 解決と不正スキーム（`javascript:`・`file:` 等）拒否を `pytest` で検証
+    - [x] [T948.3.3](T948.md) [中][テスト] ファイル選択→OPFS 変換→推論開始までの Playwright E2E テストを追加
 - [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
   - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
     - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示

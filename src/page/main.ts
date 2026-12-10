@@ -23,6 +23,8 @@ import { mountCodeInterpreterUI } from "./code-interpreter.ts";
 import { mountRagPanelUI } from "./rag-panel.ts";
 import { mountMultiTabBannerUI } from "./multitab-sync.ts";
 import { mountOpfsRepairUI } from "./opfs-repair.ts";
+import { mountLocalLoaderUI } from "./local-loader.ts";
+import { mountHfMirrorUI } from "./hf-mirror.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -34,3 +36,5 @@ mountCodeInterpreterUI();
 mountRagPanelUI();
 mountMultiTabBannerUI();
 mountOpfsRepairUI();
+mountLocalLoaderUI();
+mountHfMirrorUI();

@@ -413,3 +413,11 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .thermal-badge[data-thermal-state="recovering"] { border-color: var(--accent); color: var(--accent); }
 #opfs-repair-btn, #opfs-refetch-btn { font: inherit; font-size: 0.74rem; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
 #opfs-refetch-btn[hidden] { display: none; }
+
+/* T948: local folder picker, OPFS progress, and custom HF mirror badge/reset */
+.open-folder-btn { font: inherit; font-size: 0.74rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.open-folder-btn:hover { color: var(--text); border-color: var(--accent); }
+.hf-mirror-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--accent); background: var(--panel); color: var(--accent); white-space: nowrap; }
+.hf-mirror-badge[hidden], #hf-mirror-reset[hidden], #hf-mirror-error[hidden], #local-convert-progress[hidden] { display: none; }
+.hf-mirror-error { color: #ef4444; }
+.repo-actions { display: flex; gap: 8px; align-items: center; }
