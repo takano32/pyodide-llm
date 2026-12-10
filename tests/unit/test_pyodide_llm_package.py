@@ -1,6 +1,7 @@
 """T917.2.2 & T917.2.3: Pure Python Wheel build, isolated CPython install E2E, and __all__ export contract tests."""
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -16,7 +17,7 @@ def _build_wheel(out_dir: Path) -> Path:
         "-m",
         "pip",
         "wheel",
-        "--no-build-isolation",
+        *(["--no-build-isolation"] if importlib.util.find_spec("setuptools") is not None else []),
         "--no-deps",
         "--no-cache-dir",
         str(ROOT),

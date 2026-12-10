@@ -66,7 +66,7 @@ jobs:
       - name: Download and convert the models, compile the kernels
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
+          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ]; then
             make models
