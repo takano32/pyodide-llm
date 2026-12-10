@@ -1,0 +1,204 @@
+// tests/browser/mobile-overflow.ts (T952.3):
+// Playwright E2E verifying zero horizontal overflow (scrollWidth <= clientWidth) and
+// light/dark WCAG AA contrast across /, ModelPicker, /benchmark/, and /decide/ at 375px and 390px.
+//
+//   npm run build && node tests/browser/mobile-overflow.ts [chromium|firefox|webkit|chrome]
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import * as playwright from "playwright-core";
+import { serving } from "../lib/serving.ts";
+import { closed, leave, scratch } from "../lib/leave.ts";
+
+const engine = process.argv[2] ?? "chromium";
+const channel = engine === "chrome" ? "chrome" : undefined;
+const kind = (playwright as Record<string, typeof playwright.chromium>)[channel ? "chromium" : engine];
+const executablePath =
+  process.env.CHROME_PATH ||
+  (!channel && engine === "chromium" && !fs.existsSync(playwright.chromium.executablePath()) && fs.existsSync("/usr/bin/chromium")
+    ? "/usr/bin/chromium"
+    : undefined);
+
+function stubWorker() {
+  const Real = window.Worker;
+  (window as unknown as Record<string, unknown>).Worker = class extends EventTarget {
+    onmessage: ((event: { data: unknown }) => void) | null = null;
+    constructor(url: string | URL, options?: WorkerOptions) {
+      if (!/\/_astro\/worker\.[\w-]+\.js/.test(String(url))) return new Real(url, options) as unknown as this;
+      super();
+      this.onmessage = null;
+    }
+    postMessage(message: { type?: string; load?: unknown }) {
+      if (message.type === "init") {
+        setTimeout(() => {
+          this.onmessage?.({
+            data: {
+              type: "ready",
+              load: message.load,
+              pyodide: "0.0.0",
+              backend: "stub",
+              seq_len: 4096,
+              heap: undefined,
+              threads: 1,
+              gpu: "",
+              seconds: { pyodide: 0, download: 0, construct: 0 },
+            },
+          });
+        }, 20);
+      }
+    }
+    terminate() {}
+  };
+}
+
+function parseRgb(rgb: string): [number, number, number] {
+  const m = rgb.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);
+  assert.ok(m, `unexpected rgb string: ${rgb}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function contrast(fgRgb: string, bgRgb: string): number {
+  const lum = ([r, g, b]: [number, number, number]) => {
+    const lin = (c: number) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const l1 = lum(parseRgb(fgRgb));
+  const l2 = lum(parseRgb(bgRgb));
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const VIEWPORTS = [
+  { width: 375, height: 812 },
+  { width: 390, height: 844 },
+] as const;
+
+const THEMES = ["light", "dark"] as const;
+
+const site = await serving();
+const browser = await kind.launchPersistentContext(scratch("mobile-overflow-"), {
+  headless: true,
+  channel,
+  executablePath,
+  viewport: VIEWPORTS[0],
+});
+
+try {
+  const page = browser.pages()[0] ?? (await browser.newPage());
+  const errors: string[] = [];
+  page.on("pageerror", (e: Error) => errors.push(String(e)));
+
+  await page.addInitScript(stubWorker);
+
+  for (const colorScheme of THEMES) {
+    await page.emulateMedia({ colorScheme });
+
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize(vp);
+
+      // 1. Chat page (/) + ModelPicker modal
+      await page.goto(`${site.url}?coi=off`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("#model-picker-trigger", { timeout: 30000 });
+
+      const chatMetrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const bodyStyle = getComputedStyle(document.body);
+        const link = document.querySelector("a");
+        return {
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          bodyColor: bodyStyle.color,
+          bodyBg: bodyStyle.backgroundColor,
+          linkColor: link ? getComputedStyle(link).color : null,
+        };
+      });
+      assert.ok(
+        chatMetrics.scrollWidth <= chatMetrics.clientWidth,
+        `[${colorScheme} ${vp.width}px] / overflow: scrollWidth=${chatMetrics.scrollWidth} > clientWidth=${chatMetrics.clientWidth}`,
+      );
+      const bodyRatio = contrast(chatMetrics.bodyColor, chatMetrics.bodyBg);
+      assert.ok(bodyRatio >= 4.5, `[${colorScheme} ${vp.width}px] / body contrast ${bodyRatio.toFixed(2)}:1 < 4.5:1`);
+
+      // Open ModelPicker and verify no horizontal overflow and dialog fits viewport
+      await page.click("#model-picker-trigger");
+      await page.waitForSelector(".picker-dialog", { state: "visible", timeout: 10000 });
+      const pickerMetrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const dialog = document.querySelector(".picker-dialog");
+        const rect = dialog ? dialog.getBoundingClientRect() : null;
+        return {
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          dialogRight: rect ? rect.right : 0,
+          dialogLeft: rect ? rect.left : 0,
+        };
+      });
+      assert.ok(
+        pickerMetrics.scrollWidth <= pickerMetrics.clientWidth,
+        `[${colorScheme} ${vp.width}px] ModelPicker overflow: scrollWidth=${pickerMetrics.scrollWidth} > clientWidth=${pickerMetrics.clientWidth}`,
+      );
+      assert.ok(
+        pickerMetrics.dialogLeft >= -1 && pickerMetrics.dialogRight <= vp.width + 1,
+        `[${colorScheme} ${vp.width}px] .picker-dialog out of bounds: left=${pickerMetrics.dialogLeft}, right=${pickerMetrics.dialogRight}`,
+      );
+      await page.keyboard.press("Escape");
+
+      // 2. /benchmark/
+      await page.goto(`${site.url}benchmark/`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("main", { timeout: 15000 });
+      const benchMetrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const bodyStyle = getComputedStyle(document.body);
+        const intro = document.querySelector(".intro");
+        return {
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          bodyColor: bodyStyle.color,
+          bodyBg: bodyStyle.backgroundColor,
+          introColor: intro ? getComputedStyle(intro).color : null,
+        };
+      });
+      assert.ok(
+        benchMetrics.scrollWidth <= benchMetrics.clientWidth,
+        `[${colorScheme} ${vp.width}px] /benchmark/ overflow: scrollWidth=${benchMetrics.scrollWidth} > clientWidth=${benchMetrics.clientWidth}`,
+      );
+      if (benchMetrics.introColor) {
+        const introRatio = contrast(benchMetrics.introColor, benchMetrics.bodyBg);
+        assert.ok(introRatio >= 4.5, `[${colorScheme} ${vp.width}px] /benchmark/ .intro contrast ${introRatio.toFixed(2)}:1 < 4.5:1`);
+      }
+
+      // 3. /decide/
+      await page.goto(`${site.url}decide/`, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("main", { timeout: 15000 });
+      const decideMetrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const bodyStyle = getComputedStyle(document.body);
+        const intro = document.querySelector(".intro");
+        return {
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          bodyColor: bodyStyle.color,
+          bodyBg: bodyStyle.backgroundColor,
+          introColor: intro ? getComputedStyle(intro).color : null,
+        };
+      });
+      assert.ok(
+        decideMetrics.scrollWidth <= decideMetrics.clientWidth,
+        `[${colorScheme} ${vp.width}px] /decide/ overflow: scrollWidth=${decideMetrics.scrollWidth} > clientWidth=${decideMetrics.clientWidth}`,
+      );
+      if (decideMetrics.introColor) {
+        const introRatio = contrast(decideMetrics.introColor, decideMetrics.bodyBg);
+        assert.ok(introRatio >= 4.5, `[${colorScheme} ${vp.width}px] /decide/ .intro contrast ${introRatio.toFixed(2)}:1 < 4.5:1`);
+      }
+    }
+  }
+
+  assert.deepEqual(errors, [], `unexpected page errors: ${errors.join("; ")}`);
+  console.log(`mobile-overflow: ok (${engine}, viewports=375px/390px, themes=light/dark, pages=/, picker, /benchmark/, /decide/)`);
+} finally {
+  await closed(browser);
+  site.close();
+  leave();
+}

@@ -1,0 +1,171 @@
+/* src/styles/picker/detail.css (T952.1): Model detail preview pane, sticky header, specs, and action buttons */
+
+.picker-preview {
+  min-height: 0;
+  border-left: 1px solid var(--line, #e4e4e7);
+  padding: 0 1rem 0.9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.picker-preview-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg, #ffffff);
+  margin-inline: -1rem;
+  padding: 0.85rem 1rem 0.55rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  border-bottom: 1px solid transparent;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.picker-preview-sticky[data-scrolled="true"] {
+  border-bottom-color: var(--line, #e4e4e7);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  .picker-preview-sticky[data-scrolled="true"] {
+    box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.picker-preview-title {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.picker-preview-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted, #52525b);
+}
+
+.picker-specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.picker-specs dt {
+  color: var(--muted, #52525b);
+  white-space: nowrap;
+}
+
+.picker-specs dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.picker-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.picker-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.picker-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.picker-load-btn {
+  flex: 1;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--picker-accent-fill);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.picker-pin-btn,
+.picker-other-btn {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--picker-line-strong);
+  border-radius: 0.5rem;
+  background: var(--panel, #f4f4f5);
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .picker-pin-btn:hover,
+  .picker-other-btn:hover {
+    border-color: var(--accent, #2563eb);
+  }
+}
+
+.picker-delete-btn {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, #dc2626 45%, var(--picker-line-strong));
+  background: var(--panel, #f4f4f5);
+  color: var(--bad, #dc2626);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .picker-delete-btn:hover:not(:disabled) {
+    border-color: var(--bad, #dc2626);
+    background: color-mix(in srgb, #dc2626 10%, var(--panel, #f4f4f5));
+  }
+}
+
+.picker-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.picker-preview-alt {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted, #52525b);
+}
+
+.picker-alt-link {
+  font: inherit;
+  color: var(--accent, #2563eb);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 820px) {
+  .picker-preview {
+    border-left: 0;
+    border-top: 1px solid var(--line, #e4e4e7);
+    max-height: 34dvh;
+    padding: 0 0.75rem 0.75rem;
+  }
+  .picker-preview-sticky {
+    margin-inline: -0.75rem;
+    padding: 0.6rem 0.75rem 0.45rem;
+  }
+}

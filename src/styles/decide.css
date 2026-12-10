@@ -1,9 +1,11 @@
-/* /decide/ styles extracted from src/pages/decide.astro (T763, T916). */
-:root { --bg: #fff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7; --accent: #2563eb; --ok: #15803d; --warn: #b45309; --err: #b91c1c; font-family: system-ui, -apple-system, sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --bg: #0f0f11; --panel: #1c1c1f; --text: #ededf0; --muted: #9a9aa3; --line: #2c2c31; --accent: #3b82f6; --ok: #4ade80; --warn: #fbbf24; --err: #f87171; } }
+/* /decide/ styles extracted from src/pages/decide.astro (T763, T916, T952). */
+@import "./tokens.css";
+
+:root { font-family: system-ui, -apple-system, sans-serif; }
+* { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
 header, main { max-width: 792px; margin-inline: auto; padding: 12px 16px; }
-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 h1 { font-size: 1.05rem; margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 .intro { color: var(--muted); font-size: 0.88rem; }
@@ -11,9 +13,9 @@ form { display: grid; gap: 12px; }
 label { display: grid; gap: 4px; font-size: 0.85rem; }
 .toggle-row { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.88rem; }
 .toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); }
-select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
-.actions { display: flex; gap: 12px; align-items: center; }
-button { justify-self: start; background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+select, textarea, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; max-width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+button { justify-self: start; background: var(--accent); color: var(--accent-text); border-color: var(--accent); cursor: pointer; }
 .status-panel { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; margin: 10px 0; display: grid; gap: 6px; }
 .status-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .badge { font-size: 0.78rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
@@ -26,8 +28,12 @@ button { justify-self: start; background: var(--accent); color: #fff; border-col
 .schema-details pre { margin: 6px 0 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 0.78rem; overflow-x: auto; }
 .q-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .opt-row { display: grid; grid-template-columns: 160px 1fr 56px; gap: 8px; align-items: center; font-size: 0.85rem; margin: 4px 0; }
+.opt-row > * { min-width: 0; }
 .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .fill { height: 100%; background: var(--accent); }
+@media (max-width: 480px) {
+  .opt-row { grid-template-columns: minmax(0, 110px) 1fr 48px; gap: 6px; }
+}
 
 /* T927: Focus-visible ring & i18n toggle */
 :focus-visible {

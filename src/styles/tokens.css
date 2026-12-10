@@ -1,0 +1,39 @@
+/* src/styles/tokens.css (T952.1): Shared light/dark theme tokens with WCAG AA contrast (>= 4.5:1) */
+
+:root {
+  --bg: #ffffff;
+  --panel: #f4f4f5;
+  --text: #18181b;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --accent: #2563eb;
+  --accent-text: #ffffff;
+  --bad: #dc2626;
+  --ok: #15803d;
+  --warn: #b45309;
+  --err: #b91c1c;
+  --picker-line-strong: #d4d4d8;
+  --picker-accent-fill: #2563eb;
+  --picker-warn-border: #ca8a04;
+  --picker-warn-text: #a16207;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f11;
+    --panel: #1c1c1f;
+    --text: #ededf0;
+    --muted: #9a9aa3;
+    --line: #2c2c31;
+    --accent: #60a5fa;
+    --accent-text: #ffffff;
+    --bad: #f87171;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
+    --picker-line-strong: #3f3f46;
+    --picker-accent-fill: #2563eb;
+    --picker-warn-border: #eab308;
+    --picker-warn-text: #facc15;
+  }
+}

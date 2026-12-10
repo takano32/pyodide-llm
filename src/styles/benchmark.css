@@ -1,10 +1,7 @@
+@import "./tokens.css";
+
 :root {
-  --bg: #ffffff; --panel: #f4f4f5; --text: #18181b; --muted: #71717a; --line: #e4e4e7;
-  --accent: #2563eb; --accent-text: #ffffff; --bad: #dc2626;
   font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0f0f11; --panel: #1c1c1f; --text: #ededf0; --muted: #9a9aa3; --line: #2c2c31; --accent: #3b82f6; --bad: #f87171; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -16,7 +13,7 @@ h2 { font-size: 0.95rem; margin: 0; }
 a { color: var(--accent); }
 .intro, .about { color: var(--muted); font-size: 0.85rem; margin: 4px 0 8px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.85rem; margin: 8px 0 16px; }
-button, select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+button, select { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; max-width: 100%; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top: 72px; }

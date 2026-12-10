@@ -3817,6 +3817,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T948.3.2](T948.md) [低][テスト] ミラー URL 解決と不正スキーム（`javascript:`・`file:` 等）拒否を `pytest` で検証
     - [x] [T948.3.3](T948.md) [中][テスト] ファイル選択→OPFS 変換→推論開始までの Playwright E2E テストを追加
 - [x] [T949](T949.md)
+- [x] [T952](T952.md) `picker.css` の責務別分割と重複セレクタ整理 — **完了**
+  - [x] [T952.2](T952.md) Biome CSS リント編入とテーマ整合整備 — **完了**
+  - [x] [T952.3](T952.md) モバイル画面幅（375px / 390px）はみ出し・視認性回帰検証 — **完了**
 - [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
   - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
     - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示

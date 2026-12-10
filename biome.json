@@ -5,6 +5,7 @@
       "src/**/*.ts",
       "src/**/*.tsx",
       "src/**/*.js",
+      "src/styles/**/*.css",
       "public/**/*.js",
       "tests/**/*.ts",
       "scripts/**/*.ts",
@@ -32,7 +33,15 @@
         "noSelfAssign": "error",
         "noGlobalObjectCalls": "error",
         "noInvalidConstructorSuper": "error",
-        "useIsNan": "error"
+        "useIsNan": "error",
+        "noInvalidDirectionInLinearGradient": "error",
+        "noInvalidPositionAtImportRule": "error",
+        "noMissingVarFunction": "error",
+        "noUnknownFunction": "error",
+        "noUnknownMediaFeatureName": "error",
+        "noUnknownProperty": "error",
+        "noUnknownUnit": "error",
+        "noUnmatchableAnbSelector": "error"
       },
       "suspicious": {
         "noDebugger": "error",
@@ -44,7 +53,12 @@
         "noCompareNegZero": "error",
         "noRedeclare": "error",
         "noWith": "error",
-        "noVar": "error"
+        "noVar": "error",
+        "noDuplicateAtImportRules": "error",
+        "noDuplicateFontNames": "error",
+        "noDuplicateProperties": "error",
+        "noDuplicateSelectorsKeyframeBlock": "error",
+        "noEmptyBlock": "error"
       },
       "style": {
         "useImportType": "error"
