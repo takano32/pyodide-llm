@@ -136,6 +136,7 @@
           <label class="switch"><input id="code-interpreter-toggle" type="checkbox" /> Python Code Interpreter (local sandbox)</label>
           <label class="switch"><input id="diagnostics-toggle" type="checkbox" /> Diagnostics mode (Top-5 logprobs &amp; layers)</label>
           <label id="voice-tts-row" class="switch" hidden><input id="voice-tts-toggle" type="checkbox" /> Auto-read responses (Web Speech)</label>
+          <label class="switch"><input id="compare-toggle" type="checkbox" /> 2-model comparison mode</label>
           <label>Mirostat tau <output id="mirostat-tau-value"></output>
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
@@ -248,6 +249,19 @@
         <div id="rag-doc-list" class="rag-doc-list" hidden></div>
         <div id="rag-citations" hidden></div>
       </div>
+      <section id="compare-panel" class="compare-panel" hidden aria-label="2-model comparison">
+        <div class="compare-header">
+          <span id="compare-badge" class="hint"></span>
+          <div class="compare-actions">
+            <button id="compare-copy-md" type="button">Copy Markdown</button>
+            <button id="compare-cancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="compare-panes">
+          <div id="compare-pane-a" class="compare-pane"></div>
+          <div id="compare-pane-b" class="compare-pane"></div>
+        </div>
+      </section>
       <div id="context-meter" class="context-meter" hidden>
         <div class="context-meter-track"><div id="context-meter-bar" class="context-meter-bar" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="4096"></div></div>
         <span id="context-meter-label" class="hint"></span>

@@ -28,6 +28,7 @@ import { mountHfMirrorUI } from "./hf-mirror.ts";
 import { mountDiagnosticsUI } from "./diagnostics.ts";
 import { mountVoiceUI } from "./voice.ts";
 import { mountContextMeterUI } from "./context-meter.ts";
+import { mountCompareUI } from "./compare.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -44,3 +45,4 @@ mountHfMirrorUI();
 mountDiagnosticsUI();
 mountVoiceUI();
 mountContextMeterUI();
+mountCompareUI();
