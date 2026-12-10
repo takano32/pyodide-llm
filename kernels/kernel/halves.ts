@@ -92,3 +92,33 @@ export function finite_f16(x: usize, n: i32): i32 {
 }
 
 export { halves4, half, halfOf };
+
+// T909.2.1: single float32 -> IEEE float16 bits (round-to-nearest-even) for Q8_0 KV block scales.
+// @ts-ignore: decorator
+@inline export function f32ToF16(v: f32): u16 {
+  const bits = reinterpret<u32>(v);
+  const sign = (bits >> 16) & 0x8000;
+  const exponent = <i32>((bits >> 23) & 0xff) - 112;
+  let mantissa = bits & 0x7fffff;
+  let result: u32;
+  if (exponent >= 31) {
+    result = sign | 0x7c00;
+  } else if (exponent <= 0) {
+    if (exponent < -10) {
+      result = sign;
+    } else {
+      mantissa |= 0x800000;
+      const shift = <u32>(14 - exponent);
+      const rest = mantissa & ((1 << shift) - 1), middle = <u32>1 << (shift - 1);
+      let value = mantissa >> shift;
+      if (rest > middle || (rest == middle && (value & 1))) value++;
+      result = sign | value;
+    }
+  } else {
+    const rest = mantissa & 0x1fff;
+    let value = (<u32>exponent << 10) | (mantissa >> 13);
+    if (rest > 0x1000 || (rest == 0x1000 && (value & 1))) value++;
+    result = sign | value;
+  }
+  return <u16>result;
+}

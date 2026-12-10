@@ -399,3 +399,124 @@ export function moeOffloadResidentBytes(totalBytes: number, expertBytes: number,
   const clampedExpert = Math.max(0, Math.min(expertBytes, totalBytes));
   return Math.max(0, totalBytes - clampedExpert) + Math.max(0, cacheBudgetBytes);
 }
+
+/**
+ * T909.2.3: Low-memory device & long-context automatic Q8_0 KV cache enablement policy.
+ * Grounded in iPhone Safari constraints (maxBufferSize 683 MiB, 2-3 GB tab limit) where
+ * Q8_0 KV (34 B / 32 elems = 1.0625 B/elem) cuts KV memory by 46.875% vs FP16 (2 B/elem).
+ */
+export type KvCacheMode = "fp32" | "fp16" | "q8_0";
+
+export type KvQ8Thresholds = {
+  /** WebGPU maxBufferSize below this (1024 MiB) triggers low-memory Q8_0 KV preference. */
+  readonly lowMaxBufferBytes: number;
+  /** navigator.deviceMemory (GiB) at or below this triggers low-memory Q8_0 KV preference. */
+  readonly lowDeviceMemoryGiB: number;
+  /** Context length at or above this triggers long-context Q8_0 KV preference. */
+  readonly longContextSeqLen: number;
+  /** Projected FP16 KV cache bytes at or above this (128 MiB) triggers Q8_0 KV preference. */
+  readonly highFp16KvBytes: number;
+};
+
+export const KV_Q8_THRESHOLDS: KvQ8Thresholds = {
+  lowMaxBufferBytes: 1024 * 1024 * 1024,
+  lowDeviceMemoryGiB: 4,
+  longContextSeqLen: 4096,
+  highFp16KvBytes: 128 * 1024 * 1024,
+};
+
+export type KvQ8PolicyInput = {
+  nLayers: number;
+  nKvHeads: number;
+  headSize: number;
+  seqLen: number;
+  maxBufferSize?: number | null;
+  deviceMemoryGiB?: number | null;
+  forceKvMode?: KvCacheMode;
+  thresholds?: Partial<KvQ8Thresholds>;
+};
+
+export type KvQ8Decision = {
+  useQ8: boolean;
+  mode: KvCacheMode;
+  reason: string;
+  fp16Bytes: number;
+  q8Bytes: number;
+  savedBytes: number;
+};
+
+/** Exact K+V bytes for a model configuration under FP32, FP16, or block-32 Q8_0. */
+export function kvBytesForMode(
+  nLayers: number,
+  nKvHeads: number,
+  headSize: number,
+  seqLen: number,
+  mode: KvCacheMode,
+): number {
+  const perVec = mode === "fp32" ? headSize * 4 : mode === "fp16" ? headSize * 2 : Math.ceil(headSize / 32) * 34;
+  return 2 * nLayers * nKvHeads * seqLen * perVec;
+}
+
+/** Decide whether to automatically enable Q8_0 KV cache for low-memory devices or long contexts. */
+export function shouldUseKvQ8_0(opts: KvQ8PolicyInput): KvQ8Decision {
+  const fp16Bytes = kvBytesForMode(opts.nLayers, opts.nKvHeads, opts.headSize, opts.seqLen, "fp16");
+  const q8Bytes = kvBytesForMode(opts.nLayers, opts.nKvHeads, opts.headSize, opts.seqLen, "q8_0");
+  const savedBytes = Math.max(0, fp16Bytes - q8Bytes);
+
+  if (opts.forceKvMode === "q8_0") {
+    return { useQ8: true, mode: "q8_0", reason: "forced-q8_0", fp16Bytes, q8Bytes, savedBytes };
+  }
+  if (opts.forceKvMode === "fp16" || opts.forceKvMode === "fp32") {
+    return { useQ8: false, mode: opts.forceKvMode, reason: `forced-${opts.forceKvMode}`, fp16Bytes, q8Bytes, savedBytes };
+  }
+
+  const lowMaxBufferBytes = opts.thresholds?.lowMaxBufferBytes ?? KV_Q8_THRESHOLDS.lowMaxBufferBytes;
+  const lowDeviceMemoryGiB = opts.thresholds?.lowDeviceMemoryGiB ?? KV_Q8_THRESHOLDS.lowDeviceMemoryGiB;
+  const longContextSeqLen = opts.thresholds?.longContextSeqLen ?? KV_Q8_THRESHOLDS.longContextSeqLen;
+  const highFp16KvBytes = opts.thresholds?.highFp16KvBytes ?? KV_Q8_THRESHOLDS.highFp16KvBytes;
+
+  if (opts.headSize < 32 || opts.headSize % 32 !== 0) {
+    return { useQ8: false, mode: "fp16", reason: `head-size-not-block32 (${opts.headSize})`, fp16Bytes, q8Bytes, savedBytes };
+  }
+  if (typeof opts.maxBufferSize === "number" && opts.maxBufferSize > 0 && opts.maxBufferSize < lowMaxBufferBytes) {
+    return {
+      useQ8: true,
+      mode: "q8_0",
+      reason: `low-max-buffer (${Math.round(opts.maxBufferSize / (1024 * 1024))} MiB < ${Math.round(lowMaxBufferBytes / (1024 * 1024))} MiB)`,
+      fp16Bytes,
+      q8Bytes,
+      savedBytes,
+    };
+  }
+  if (typeof opts.deviceMemoryGiB === "number" && opts.deviceMemoryGiB > 0 && opts.deviceMemoryGiB <= lowDeviceMemoryGiB) {
+    return {
+      useQ8: true,
+      mode: "q8_0",
+      reason: `low-device-memory (${opts.deviceMemoryGiB} GiB <= ${lowDeviceMemoryGiB} GiB)`,
+      fp16Bytes,
+      q8Bytes,
+      savedBytes,
+    };
+  }
+  if (opts.seqLen >= longContextSeqLen) {
+    return {
+      useQ8: true,
+      mode: "q8_0",
+      reason: `long-context (${opts.seqLen} >= ${longContextSeqLen})`,
+      fp16Bytes,
+      q8Bytes,
+      savedBytes,
+    };
+  }
+  if (fp16Bytes >= highFp16KvBytes) {
+    return {
+      useQ8: true,
+      mode: "q8_0",
+      reason: `high-kv-footprint (${Math.round(fp16Bytes / (1024 * 1024))} MiB >= ${Math.round(highFp16KvBytes / (1024 * 1024))} MiB)`,
+      fp16Bytes,
+      q8Bytes,
+      savedBytes,
+    };
+  }
+  return { useQ8: false, mode: "fp16", reason: "within-fp16-budget", fp16Bytes, q8Bytes, savedBytes };
+}

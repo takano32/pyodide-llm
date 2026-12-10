@@ -3,6 +3,7 @@
 // Gated Residuals, Amazon Ergo per-dim residual add, and MXFP4 matvec/matmul.
 import { ENGINE } from "../shaders/engine.ts";
 import { sparseAttnParams, sparseIndexerParams } from "../shaders/sparse-attn.ts";
+import { kvQ8_0AttnParams } from "../shaders/kv-q8-0.ts";
 import { ergoResidualParams, gatedResidualParams } from "../shaders/gated-residual.ts";
 import {
   aggregateKeyBlocksCpu,
@@ -302,4 +303,49 @@ export async function prepareGpuExtensions(m: Model): Promise<GpuExtensionsState
     wantErgo ? prepareMxfp4(m) : Promise.resolve(undefined),
   ]);
   return { sparseAttn, gatedResidual, ergoResidual, mxfp4 };
+}
+
+export type KvQ8AttnGpuState = {
+  attnPipe: GPUComputePipeline;
+  paramsBuf: GPUBuffer;
+};
+
+/** T909.2.2: Compile WebGPU Q8_0 KV decode attention pipeline and allocate reusable uniform buffer. */
+export async function prepareKvQ8Attn(m: Model): Promise<KvQ8AttnGpuState> {
+  const attnPipe = await pipelineOf(m, ENGINE.KV_Q8_0_ATTN);
+  const paramsBuf = buffer(m, 32, UNIFORM | COPY_DST);
+  return { attnPipe, paramsBuf };
+}
+
+/** T909.2.2: Build WebGPU compute pass for single-token Q8_0 KV decode attention. */
+export function kvQ8AttnPass(
+  m: Model,
+  state: KvQ8AttnGpuState,
+  opts: {
+    qBuf: Bound;
+    kQuantsBuf: Bound;
+    kScalesBuf: Bound;
+    vQuantsBuf: Bound;
+    vScalesBuf: Bound;
+    outBuf: GPUBuffer;
+    pos: number;
+  },
+): Pass {
+  const { plan } = m;
+  const words = kvQ8_0AttnParams(plan.heads, plan.kvHeads, plan.headSize, opts.pos);
+  m.device.queue.writeBuffer(state.paramsBuf, 0, words);
+  return [
+    state.attnPipe,
+    bind(m, state.attnPipe, [
+      opts.qBuf,
+      opts.kQuantsBuf,
+      opts.kScalesBuf,
+      opts.vQuantsBuf,
+      opts.vScalesBuf,
+      opts.outBuf,
+      state.paramsBuf,
+    ]),
+    Math.ceil(plan.headSize / 64),
+    plan.heads,
+  ];
 }

@@ -32,6 +32,7 @@ import { MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, moeExpert
 import { SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN } from "./sparse-attn.ts";
 import { GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL } from "./gated-residual.ts";
 import { MXFP4_MATVEC, MXFP4_MATMUL } from "./mxfp4.ts";
+import { KV_Q8_0_ATTN } from "./kv-q8-0.ts";
 
 // rows of texts, each under its own name ({ RMSNORM, ADD }: the names are the object's keys, in its order)
 const texts = <Name extends string>(named: Record<Name, string>) =>
@@ -53,7 +54,7 @@ export const ENGINE_SHADERS = [
   ...texts({ RMSNORM, HEAD_NORM, ADD, ROPE, SWIGLU, QUANTIZE, LAYER_NORM, GELU, EMBED, EMBED_ROWS, SAMPLE, NORM_QUANTIZE, TOKEN_ROPE, WIDEN_SIX, RMSNORM_ADD, GEGLU, SHORT_CONV, CONV_STATE,
     DELTA_GATES, DELTA_CONV, DELTA_CONV_STATE, DELTA_NET, OUTPUT_GATE, SCALE, PER_LAYER_INPUTS, SOFTCAP,
     // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head of the attention's output)
-    GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, MXFP4_MATVEC, MXFP4_MATMUL }),
+    GEGLU_ERF, HEAD_GATE, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, MOE_EXPERT_DOWN_ACCUM, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, MXFP4_MATVEC, MXFP4_MATMUL, KV_Q8_0_ATTN }),
   ...EITHER.flatMap((subgroups) => EITHER.map((half) => made({ flashTile }, { headSize: 64, half, subgroups, wgSize: 32, kvTile: 8, minSubgroup: 4 }))),
   ...EITHER.map((subgroups) => made({ flashVec }, { headSize: 64, subgroups, wgSize: 32, kvTile: 32, dSplit: 16 })),
   ...EITHER.map((subgroups) => made({ flashVecReduce }, { headSize: 64, subgroups, reduceSize: 32 })),

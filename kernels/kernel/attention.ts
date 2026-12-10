@@ -2,7 +2,7 @@
 // of float32 keys and values or of float16 ones (kernel/halves.ts widens them); T612: and with its scores capped.
 
 import { hsum, fexp, vexp, largest } from "./math";
-import { halves4, half } from "./halves";
+import { halves4, half, f32ToF16 } from "./halves";
 
 export function rope(v: usize, fcr: usize, fci: usize, nh: i32, hs: i32, rot: i32): void {
   // rot: how many values of each head to turn (GPT-NeoX turns only the first ones, everyone else all of them)
@@ -205,6 +205,154 @@ type Capped = f32;
       for (; j < hs; j++) {
         const o = <usize>j << 2;
         store<f32>(oh + o, load<f32>(oh + o) + weight * kv<T>(vt + <usize>j * E));
+      }
+    }
+  }
+}
+
+// T909.2.1: Block-32 Q8_0 KV cache quantization, dequantization, and Flash Attention (WASM SIMD128).
+// Each 32-element block occupies 34 bytes: [f16 scale (2B) | 32 x i8 quants (32B)].
+const Q8_KV_BLOCK: i32 = 32;
+const Q8_KV_BLOCK_BYTES: usize = 34;
+
+export function to_q8_0_kv(dst: usize, src: usize, n: i32): void {
+  const blocks = n / Q8_KV_BLOCK;
+  for (let b = 0; b < blocks; b++) {
+    const sOff = src + (<usize>(b * Q8_KV_BLOCK) << 2);
+    let amax: f32 = 0.0;
+    for (let i = 0; i < Q8_KV_BLOCK; i++) {
+      const a = Mathf.abs(load<f32>(sOff + (<usize>i << 2)));
+      if (a > amax) amax = a;
+    }
+    const f16 = f32ToF16(amax / <f32>127.0);
+    const dOff = dst + <usize>b * Q8_KV_BLOCK_BYTES;
+    store<u16>(dOff, f16);
+    const sc = half(dOff);
+    const inv: f32 = sc > <f32>0.0 ? <f32>1.0 / sc : <f32>0.0;
+    const qOff = dOff + 2;
+    for (let i = 0; i < Q8_KV_BLOCK; i++) {
+      const scaled = load<f32>(sOff + (<usize>i << 2)) * inv;
+      let q = <i32>Mathf.round(scaled);
+      if (q > 127) q = 127;
+      else if (q < -127) q = -127;
+      store<i8>(qOff + <usize>i, <i8>q);
+    }
+  }
+}
+
+export function from_q8_0_kv(dst: usize, src: usize, n: i32): void {
+  const blocks = n / Q8_KV_BLOCK;
+  for (let b = 0; b < blocks; b++) {
+    const sOff = src + <usize>b * Q8_KV_BLOCK_BYTES;
+    const vSc = f32x4.splat(half(sOff));
+    const qOff = sOff + 2;
+    const dOff = dst + (<usize>(b * Q8_KV_BLOCK) << 2);
+    for (let c = 0; c < 2; c++) {
+      const q16 = v128.load(qOff + <usize>(c * 16));
+      const lo16 = i16x8.extend_low_i8x16_s(q16);
+      const hi16 = i16x8.extend_high_i8x16_s(q16);
+      const base = dOff + (<usize>(c * 16) << 2);
+      v128.store(base + 0, f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(lo16)), vSc));
+      v128.store(base + 16, f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(lo16)), vSc));
+      v128.store(base + 32, f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(hi16)), vSc));
+      v128.store(base + 48, f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(hi16)), vSc));
+    }
+  }
+}
+
+// @ts-ignore: decorator
+@inline function dotQ8Block(qPtr: usize, blkPtr: usize): f32 {
+  const sc = half(blkPtr);
+  const qOff = blkPtr + 2;
+  let acc = f32x4.splat(0.0);
+  for (let c = 0; c < 2; c++) {
+    const q16 = v128.load(qOff + <usize>(c * 16));
+    const lo16 = i16x8.extend_low_i8x16_s(q16);
+    const hi16 = i16x8.extend_high_i8x16_s(q16);
+    const qp = qPtr + (<usize>(c * 16) << 2);
+    acc = f32x4.add(acc, f32x4.mul(v128.load(qp + 0), f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(lo16))));
+    acc = f32x4.add(acc, f32x4.mul(v128.load(qp + 16), f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(lo16))));
+    acc = f32x4.add(acc, f32x4.mul(v128.load(qp + 32), f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(hi16))));
+    acc = f32x4.add(acc, f32x4.mul(v128.load(qp + 48), f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(hi16))));
+  }
+  return hsum(acc) * sc;
+}
+
+/** Single-token multi-head / GQA Flash Attention directly reading block-32 Q8_0 KV caches (WASM SIMD128). */
+export function flash_attn_q8_0(
+  out: usize,
+  q: usize,
+  kc: usize,
+  vc: usize,
+  att: usize,
+  pos: i32,
+  nh: i32,
+  nkv: i32,
+  hs: i32,
+  h0: i32,
+  h1: i32,
+): void {
+  const kvMul = nh / nkv;
+  const count = pos + 1;
+  const blocksPerHead = hs / Q8_KV_BLOCK;
+  const headBytes: usize = <usize>blocksPerHead * Q8_KV_BLOCK_BYTES;
+  const rowBytes: usize = <usize>nkv * headBytes;
+  const isq: f32 = <f32>1.0 / sqrt<f32>(<f32>hs);
+
+  for (let h = h0; h < h1; h++) {
+    const kvh = h / kvMul;
+    const qh = q + (<usize>(h * hs) << 2);
+    const ah = att + (<usize>(h * count) << 2);
+    const kHeadOff = <usize>kvh * headBytes;
+
+    // 1. Q @ K^T scores
+    let maxS: f32 = -3.4028234e38;
+    for (let t = 0; t < count; t++) {
+      const kBase = kc + <usize>t * rowBytes + kHeadOff;
+      let dot: f32 = 0.0;
+      for (let b = 0; b < blocksPerHead; b++) {
+        dot += dotQ8Block(qh + (<usize>(b * Q8_KV_BLOCK) << 2), kBase + <usize>b * Q8_KV_BLOCK_BYTES);
+      }
+      const s = dot * isq;
+      store<f32>(ah + (<usize>t << 2), s);
+      if (s > maxS) maxS = s;
+    }
+
+    // 2. Softmax
+    let sum: f32 = 0.0;
+    for (let t = 0; t < count; t++) {
+      const p = fexp(load<f32>(ah + (<usize>t << 2)) - maxS);
+      store<f32>(ah + (<usize>t << 2), p);
+      sum += p;
+    }
+    const invSum: f32 = sum > <f32>0.0 ? <f32>1.0 / sum : <f32>0.0;
+    for (let t = 0; t < count; t++) {
+      store<f32>(ah + (<usize>t << 2), load<f32>(ah + (<usize>t << 2)) * invSum);
+    }
+
+    // 3. Weighted sum of Q8_0 V blocks
+    const oh = out + (<usize>(h * hs) << 2);
+    for (let i = 0; i < hs; i += 4) {
+      v128.store(oh + (<usize>i << 2), f32x4.splat(0.0));
+    }
+    for (let t = 0; t < count; t++) {
+      const w = load<f32>(ah + (<usize>t << 2));
+      const vBase = vc + <usize>t * rowBytes + kHeadOff;
+      for (let b = 0; b < blocksPerHead; b++) {
+        const blk = vBase + <usize>b * Q8_KV_BLOCK_BYTES;
+        const vWSc = f32x4.splat(w * half(blk));
+        const qOff = blk + 2;
+        const oOff = oh + (<usize>(b * Q8_KV_BLOCK) << 2);
+        for (let c = 0; c < 2; c++) {
+          const q16 = v128.load(qOff + <usize>(c * 16));
+          const lo16 = i16x8.extend_low_i8x16_s(q16);
+          const hi16 = i16x8.extend_high_i8x16_s(q16);
+          const dst4 = oOff + (<usize>(c * 16) << 2);
+          v128.store(dst4 + 0, f32x4.add(v128.load(dst4 + 0), f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(lo16)), vWSc)));
+          v128.store(dst4 + 16, f32x4.add(v128.load(dst4 + 16), f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(lo16)), vWSc)));
+          v128.store(dst4 + 32, f32x4.add(v128.load(dst4 + 32), f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_low_i16x8_s(hi16)), vWSc)));
+          v128.store(dst4 + 48, f32x4.add(v128.load(dst4 + 48), f32x4.mul(f32x4.convert_i32x4_s(i32x4.extend_high_i16x8_s(hi16)), vWSc)));
+        }
       }
     }
   }
