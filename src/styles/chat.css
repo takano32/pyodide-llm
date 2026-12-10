@@ -608,3 +608,10 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .audio-remove-btn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 0 4px; }
 .audio-error { font-size: 0.78rem; color: var(--bad); }
 .audio-error[hidden] { display: none; }
+
+/* T965.2: Privacy-preserving 1-click diagnostic report UI */
+.support-report-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.support-report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.support-report-actions button { font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+.support-report-dialog { max-width: min(640px, 92vw); width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); padding: 16px; }
+.support-report-dialog pre { max-height: 55vh; overflow: auto; font-size: 0.76rem; background: var(--panel); padding: 10px; border-radius: 8px; }
