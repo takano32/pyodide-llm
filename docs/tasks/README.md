@@ -3572,3 +3572,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T911.1](T911.md) [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装 — 2026-12-10
   - [x] [T911.2](T911.md) [中][テスト][CI] `forward_many_logits` の数値一致テストと Dawn CI 編入 — 2026-12-10
   - [x] [T911.3](T911.md) [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 2026-12-10
+- [x] [T912](T912.md) [中][UI][性能] 初期バンドル軽量化（`gpu.js` 392 kB・`wake.js` 345 kB・`shaders.js` 279 kB・`katex.js` 259 kB の遅延分割） — 2026-12-10
+  - [x] [T912.1](T912.md) [中][UI] `katex`・`wake.js` のオンデマンド動的インポート化 — 2026-12-10
+  - [x] [T912.2](T912.md) [中][Worker] `gpu.js`・`shaders.js` の標準量子化チャンクと新世代拡張チャンクの動的分割 — 2026-12-10
+  - [x] [T912.3](T912.md) [中][テスト] バンドルサイズ予算・`dist-check.ts` ルール 12・初回起動回帰検証 — 2026-12-10

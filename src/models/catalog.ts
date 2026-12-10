@@ -1,7 +1,6 @@
 // Data-driven model catalog loader (T790.3): reads the build-time split artifacts
 // catalog/generated/index.json (lightweight list index) and catalog/generated/recipes.json
 // (full model recipes, licenses, notices, and license texts).
-import * as v from "valibot";
 import rawIndex from "../../catalog/generated/index.json" with { type: "json" };
 import rawRecipes from "../../catalog/generated/recipes.json" with { type: "json" };
 import type { Entry } from "./builders.ts";
@@ -29,7 +28,9 @@ export const CATALOG_NOTICES: Record<string, string> = rawRecipes.notices;
 export const CATALOG_LICENSE_TEXTS: Record<string, string> = rawRecipes.licenseTexts;
 
 const RECIPES_BY_ID: Record<string, Record<string, unknown>> = rawRecipes.recipes;
-const EntrySchema = v.custom<Entry>((val) => typeof val === "object" && val !== null && "id" in val);
+function isEntry(val: unknown): val is Entry {
+  return typeof val === "object" && val !== null && "id" in val && typeof val.id === "string";
+}
 
 export function loadModelEntry(id: string): Entry | undefined {
   const item = rawIndex.models.find((m) => m.id === id);
@@ -55,7 +56,8 @@ function assembleEntry(item: (typeof rawIndex.models)[number]): Entry {
   if ("hf" in recipe && !("download" in recipe)) {
     entry.download = item.download;
   }
-  return v.parse(EntrySchema, entry);
+  if (!isEntry(entry)) throw new Error(`Invalid catalog entry: ${item.id}`);
+  return entry;
 }
 
 export function loadCatalogEntries(): Entry[] {

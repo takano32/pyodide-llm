@@ -10,7 +10,10 @@ import { activeModelId, isGenerating, streamedTokens } from "./store.ts";
 import { thoughtLine, thoughtOf } from "./thought.ts";
 import { markdownBroke } from "./markdown.ts";
 import type { Markdown } from "./markdown.ts";
-import { enhanceRenderedMarkdown, hasFencedCode, hasMath } from "./markdown-enhance.ts";
+const BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
+const INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
+const FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
+const needsMarkdownEnhancement = (text: string) => BLOCK_MATH_RE.test(text) || INLINE_MATH_RE.test(text) || FENCED_CODE_RE.test(text);
 import { fixSeed } from "./settings.ts";
 import { readyStatus } from "./lines.ts";
 import type { BenchRow } from "../runtime/contracts/messages.ts";
@@ -139,9 +142,11 @@ function drawShaped(bubble: Element, text: string, opened: boolean, markdown?: M
   if (!drawn) {
     said.classList.remove("markdown");
     plainly(said, answer);
-  } else if (enhance && (hasMath(answer) || hasFencedCode(answer)) && enhanced.get(said) !== answer) {
+  } else if (enhance && needsMarkdownEnhancement(answer) && enhanced.get(said) !== answer) {
     enhanced.set(said, answer);
-    void enhanceRenderedMarkdown(said, answer).catch((error) => { console.warn(`markdown enhancement skipped (${told(error)})`); });
+    void import("./markdown-enhance.ts")
+      .then(({ enhanceRenderedMarkdown }) => enhanceRenderedMarkdown(said, answer))
+      .catch((error) => { console.warn(`markdown enhancement skipped (${told(error)})`); });
   }
 }
 /** T520: the line of an answer's fold, at its end: how long the thought was, by the engine's count. */

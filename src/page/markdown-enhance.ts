@@ -29,6 +29,8 @@ type ShikiBundle = {
 };
 
 let katexCssPromise: Promise<unknown> | undefined;
+let katexLoaded = false;
+export const isKatexLoaded = (): boolean => katexLoaded;
 let shikiPromise: Promise<ShikiBundle> | undefined;
 const loadedLangs = new Set<string>();
 
@@ -98,6 +100,7 @@ export function hasFencedCode(text: string): boolean {
 
 export async function renderMathToHtml(expr: string, displayMode: boolean): Promise<string> {
   const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
+  katexLoaded = true;
   return katex.default.renderToString(expr, { displayMode, throwOnError: false });
 }
 
@@ -109,8 +112,16 @@ export async function highlightCodeToHtml(code: string, lang: string): Promise<s
 
 export async function enhanceRenderedMarkdown(container: ParentNode, rawText: string): Promise<void> {
   if (hasMath(rawText)) {
-    const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
-    for (const el of container.querySelectorAll("p, li, td, th, blockquote")) {
+    const loaded = await Promise.all([import("katex"), ensureKatexCss()])
+      .then(([mod]) => {
+        katexLoaded = true;
+        return mod;
+      })
+      .catch((error) => {
+        console.warn(`katex chunk unavailable (${String(error)}): keeping raw math text`);
+        return undefined;
+      });
+    if (loaded) for (const el of container.querySelectorAll("p, li, td, th, blockquote")) {
       const text = el.textContent ?? "";
       if (!hasMath(text)) continue;
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -133,7 +144,7 @@ export async function enhanceRenderedMarkdown(container: ParentNode, rawText: st
           const expr = (match[1] ?? match[2] ?? "").trim();
           const span = document.createElement("span");
           span.className = isBlock ? "katex-block" : "katex-inline";
-          span.innerHTML = katex.default.renderToString(expr, { displayMode: isBlock, throwOnError: false });
+          span.innerHTML = loaded.default.renderToString(expr, { displayMode: isBlock, throwOnError: false });
           fragment.append(span);
           lastIndex = match.index + match[0].length;
           match = COMBINED_MATH_RE.exec(value);
