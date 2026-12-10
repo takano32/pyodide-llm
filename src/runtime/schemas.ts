@@ -152,6 +152,14 @@ export const SampledSettingsSchema = v.object({
   min_p: v.optional(finiteIn(0, 1)),
   presence_penalty: v.optional(finiteIn(0, 2)),
   thinking: v.optional(wholeIn(0, 1 << 20)),
+  frequency_penalty: v.optional(finiteIn(0, 2)),
+  mirostat_mode: v.optional(v.pipe(wholeIn(0, 2), v.check((n) => n === 0 || n === 2))),
+  mirostat_tau: v.optional(finiteIn(0.1, 20)),
+  mirostat_eta: v.optional(finiteIn(0.001, 1)),
+  xtc_probability: v.optional(finiteIn(0, 1)),
+  xtc_threshold: v.optional(finiteIn(0.001, 0.5)),
+  stop: v.optional(v.array(v.pipe(v.string(), v.minLength(1), v.maxLength(256)))),
+  logit_bias: v.optional(v.record(v.string(), finiteIn(-100, 100))),
 });
 
 /** localStorage remembered state schemas (src/page/remembered.ts). */

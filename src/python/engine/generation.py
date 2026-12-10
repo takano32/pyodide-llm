@@ -32,7 +32,7 @@ import numpy as np
 
 from engine.kv_cache import can_reuse_prefix, longest_common_prefix, truncate_kv_cache
 from engine.repetition import MAX_PERIOD, MIN_REPEATS, kept, least_span
-from engine.sampler import Sampling
+from engine.sampler import Sampling, StopStringMatcher
 from engine.tokenizer import Unreplaced
 
 # T520: the marks of a thought, in the formats of the list that think (Qwen3, Qwen3.5, DeepSeek-R1's distills, Granite
@@ -107,7 +107,7 @@ def thought_marks(model, prompt):
     return None, None, False
 
 
-def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, **settings):
+def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, stop=None, **settings):
     """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
     BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
     wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
@@ -158,6 +158,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
     utf8 = codecs.getincrementaldecoder("utf-8")(errors="replace")
     # T617: the replacements of the model's tokenizer turned back in what is written (none: nothing is called for it)
     unreplaced = Unreplaced(model.tokenizer.replaced) if model.tokenizer.replaced else None
+    stop_matcher = StopStringMatcher(stop)
     # T667: where loops are told: the shortest loop, the run of each period (runs[period - 1]: how many tokens at the
     # end of what was drawn are each the one a period before), the characters of text written after each drawn token,
     # and the loop found (its period and where it begins) and the characters of it worth keeping
@@ -307,7 +308,15 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 if unreplaced is not None and (echo or drawn):
                     text = unreplaced(text)
                 if text and (echo or drawn):
-                    yield text
+                    if drawn and stop_matcher.active:
+                        emit, hit_stop = stop_matcher.feed(text)
+                        if emit:
+                            yield emit
+                        if hit_stop:
+                            ended = True
+                            break
+                    else:
+                        yield text
                 pos += 1
                 if loops and drawn:
                     # T667: each period's run a step on (a step for each period: the token is the one a period before
@@ -331,7 +340,20 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
         text = utf8.decode(b"", final=True)
         if unreplaced is not None:
             text = unreplaced(text, final=True)
-        if text:
+        if stop_matcher.active and stop_matcher.matched is None:
+            if text:
+                emit, hit_stop = stop_matcher.feed(text)
+                if emit:
+                    yield emit
+                if not hit_stop:
+                    rem = stop_matcher.flush()
+                    if rem:
+                        yield rem
+            else:
+                rem = stop_matcher.flush()
+                if rem:
+                    yield rem
+        elif text:
             yield text
     finally:
         # an abandoned generator that is finalized late must not overwrite the stats of a newer run

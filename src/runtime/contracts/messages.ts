@@ -100,6 +100,15 @@ export type Sampled = {
   presence_penalty?: number;
   // T520: the budget of a thought, in tokens (generate()'s thinking: 0 or none, no budget)
   thinking?: number;
+  // T959: extended sampling controls (frequency_penalty, logit_bias, stop strings, Mirostat v2, XTC)
+  frequency_penalty?: number;
+  mirostat_mode?: number;
+  mirostat_tau?: number;
+  mirostat_eta?: number;
+  xtc_probability?: number;
+  xtc_threshold?: number;
+  stop?: string[];
+  logit_bias?: Record<string, number>;
 };
 
 // T669: what a translation by PLaMo 3 Translate is asked with (engine/document.py's page_translation()): the language to

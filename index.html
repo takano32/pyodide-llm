@@ -125,6 +125,13 @@
             <input id="topp" type="range" min="0.05" max="1" step="0.05" /></label>
           <label>Repetition penalty <output id="penalty-value"></output>
             <input id="penalty" type="range" min="1" max="2" step="0.05" /></label>
+          <label>Frequency penalty <output id="frequency-penalty-value"></output>
+            <input id="frequency-penalty" type="range" min="0" max="2" step="0.05" /></label>
+          <label class="switch"><input id="mirostat-mode" type="checkbox" /> Mirostat v2</label>
+          <label>Mirostat tau <output id="mirostat-tau-value"></output>
+            <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
+          <label>Stop strings
+            <input id="stop-strings" type="text" autocomplete="off" placeholder="e.g. END, ###" /></label>
         </details>
         <!-- T75: what the computation runs on, one switch each (T52's ?without=). The URL is the state: a change
              rewrites it and reloads the page, so a link says what ran. -->

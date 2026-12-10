@@ -122,7 +122,16 @@ from engine.packing import (
                               unpack_ternary,
 )
 from engine.plan import Settings, forward_plan, layer_facts, plan_widths
-from engine.sampler import NOT_FINITE, REPETITION_WINDOW, KernelSampler, NumpySampler, Sampling, greedy
+from engine.sampler import (
+                              NOT_FINITE,
+                              REPETITION_WINDOW,
+                              KernelSampler,
+                              NumpySampler,
+                              Sampling,
+                              StopStringMatcher,
+                              greedy,
+                              normalize_sampling_params,
+)
 from engine.tokenizer import (
                               BOS,
                               BYTE_CHARS,
@@ -241,7 +250,9 @@ __all__ = [
     "KernelSampler",
     "NumpySampler",
     "Sampling",
+    "StopStringMatcher",
     "greedy",
+    "normalize_sampling_params",
     "ExternalForward",
     "Settings",
     "forward_plan",

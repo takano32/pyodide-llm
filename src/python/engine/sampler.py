@@ -68,6 +68,16 @@ DRY_REFUSAL = ("dry_multiplier is 0 or more, dry_base 1 or more, dry_allowed_len
 # llama.cpp's FLOAT_MAX_LOG (a float32), and the base past which DRY's exponent is capped by it
 F32_MAX_LOG = float(np.float32(88.7228391))
 CAPPED_BASE = float(np.float32(1.000001))
+# T959: Mirostat v2 & XTC settings that stay idle when their mode/probability is off
+MIROSTAT = ("mirostat_tau", "mirostat_eta")
+XTC = ("xtc_threshold",)
+EXTRA_REFUSAL = (
+    "frequency_penalty is 0 or more, logit_bias maps non-negative token ids to finite numbers, "
+    "mirostat_mode is 0 or 2 with positive mirostat_tau and mirostat_eta, "
+    "xtc_probability is from 0 to 1, and xtc_threshold is from 0 (exclusive) to 0.5."
+)
+MAX_STOP_STRINGS = 16
+MAX_STOP_STRING_CHARS = 256
 
 
 @dataclass(frozen=True)
@@ -100,6 +110,14 @@ class Sampling:
     dry_allowed_length: int = 2
     dry_penalty_last_n: int = 64
     dry_sequence_breakers: tuple = ("\n", ":", "\"", "*")
+    # T959: frequency_penalty, logit_bias, Mirostat v2, and XTC
+    frequency_penalty: float = 0.0
+    logit_bias: tuple = ()
+    mirostat_mode: int = 0
+    mirostat_tau: float = 5.0
+    mirostat_eta: float = 0.1
+    xtc_probability: float = 0.0
+    xtc_threshold: float = 0.1
 
     def __post_init__(self):
         object.__setattr__(self, "top_k", int(self.top_k))
@@ -124,12 +142,81 @@ class Sampling:
         # T668: whether DRY's penalty is on (a multiplier, and tokens to look at). No setting, and no property: an
         # attribute, which generate() reads with no call (T359: generate()'s frame calls the parts and no more)
         object.__setattr__(self, "dry", self.dry_multiplier != 0.0 and self.dry_penalty_last_n != 0)
+        # T959: validate and normalize frequency_penalty, logit_bias, Mirostat v2, XTC
+        if not (
+            not isinstance(self.frequency_penalty, bool)
+            and self.frequency_penalty >= 0.0
+            and math.isfinite(self.frequency_penalty)
+            and isinstance(self.mirostat_mode, whole)
+            and not isinstance(self.mirostat_mode, bool)
+            and int(self.mirostat_mode) in (0, 2)
+            and not isinstance(self.mirostat_tau, bool)
+            and self.mirostat_tau > 0.0
+            and math.isfinite(self.mirostat_tau)
+            and not isinstance(self.mirostat_eta, bool)
+            and self.mirostat_eta > 0.0
+            and math.isfinite(self.mirostat_eta)
+            and not isinstance(self.xtc_probability, bool)
+            and 0.0 <= self.xtc_probability <= 1.0
+            and math.isfinite(self.xtc_probability)
+            and not isinstance(self.xtc_threshold, bool)
+            and 0.0 < self.xtc_threshold <= 0.5
+            and math.isfinite(self.xtc_threshold)
+        ):
+            raise ValueError(EXTRA_REFUSAL)
+        object.__setattr__(self, "frequency_penalty", float(self.frequency_penalty))
+        object.__setattr__(self, "mirostat_mode", int(self.mirostat_mode))
+        object.__setattr__(self, "mirostat_tau", float(self.mirostat_tau))
+        object.__setattr__(self, "mirostat_eta", float(self.mirostat_eta))
+        object.__setattr__(self, "xtc_probability", float(self.xtc_probability))
+        object.__setattr__(self, "xtc_threshold", float(self.xtc_threshold))
+        raw_bias = self.logit_bias
+        if raw_bias is None:
+            normalized_bias = ()
+        else:
+            if isinstance(raw_bias, dict):
+                pairs = list(raw_bias.items())
+            elif isinstance(raw_bias, (list, tuple)):
+                pairs = list(raw_bias)
+            else:
+                raise ValueError(EXTRA_REFUSAL)
+            bias_map: dict[int, float] = {}
+            for entry in pairs:
+                if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+                    raise ValueError(EXTRA_REFUSAL)
+                raw_tid, raw_val = entry
+                if isinstance(raw_tid, bool) or isinstance(raw_val, bool):
+                    raise ValueError(EXTRA_REFUSAL)
+                if isinstance(raw_tid, str):
+                    if not raw_tid.strip().isdigit():
+                        raise ValueError(EXTRA_REFUSAL)
+                    tid = int(raw_tid.strip())
+                elif isinstance(raw_tid, whole):
+                    tid = int(raw_tid)
+                else:
+                    raise ValueError(EXTRA_REFUSAL)
+                if tid < 0:
+                    raise ValueError(EXTRA_REFUSAL)
+                try:
+                    val = float(raw_val)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(EXTRA_REFUSAL) from exc
+                if not math.isfinite(val):
+                    raise ValueError(EXTRA_REFUSAL)
+                bias_map[tid] = val
+            normalized_bias = tuple(sorted(bias_map.items()))
+        object.__setattr__(self, "logit_bias", normalized_bias)
 
     def beyond(self, known):
         """The settings a sampler that knows only those named would have to know as well, to draw as these say: the
         ones that are not at their defaults (greedy: but for NARROWING). The GPU's sampler asks (engine/external.py),
         and a setting it was never told of keeps the steps from it."""
-        idle = (NARROWING if self.temperature == 0.0 else ()) + (() if self.dry else DRY)
+        idle = (
+            ((*NARROWING, "mirostat_mode", "xtc_probability") if self.temperature == 0.0 else ())
+            + (() if self.dry else DRY)
+            + (() if self.mirostat_mode == 2 else MIROSTAT)
+            + (() if self.xtc_probability > 0.0 else XTC)
+        )
         return [field.name for field in fields(self)
                 if field.name not in known and field.name not in idle and getattr(self, field.name) != field.default]
 
@@ -246,6 +333,228 @@ def apply_logit_mask(logits, mask):
     return logits
 
 
+def apply_frequency_penalty(logits, written, penalty):
+    """T959.1.1: subtract frequency_penalty * count(token in recent written) from logits in-place."""
+    if penalty == 0.0 or not written:
+        return logits
+    recent = written[-REPETITION_WINDOW:]
+    tokens, counts = np.unique(recent, return_counts=True)
+    logits[tokens] -= np.float32(penalty) * counts.astype(np.float32)
+    return logits
+
+
+def apply_logit_bias(logits, logit_bias):
+    """T959.1.1: add per-token additive bias to logits in-place, ignoring out-of-vocabulary ids."""
+    if not logit_bias:
+        return logits
+    vocab = logits.size
+    for tid, bias in logit_bias:
+        if 0 <= tid < vocab:
+            logits[tid] += np.float32(bias)
+    return logits
+
+
+def apply_xtc(candidates, probabilities, xtc_probability, xtc_threshold, rng):
+    """T959.1.4: Exclude Top Choices (XTC) sampler step.
+
+    With probability xtc_probability, excludes all candidates whose probability is at least xtc_threshold
+    except the lowest-probability one among them, then renormalizes.
+    """
+    if xtc_probability <= 0.0 or probabilities.size < 2:
+        return candidates, probabilities
+    if rng.random() >= xtc_probability:
+        return candidates, probabilities
+    above = np.flatnonzero(probabilities >= xtc_threshold)
+    if above.size < 2:
+        return candidates, probabilities
+    # Keep the lowest-probability token among those >= threshold (ties: keep the last one)
+    min_prob = probabilities[above].min()
+    keep_among_above = int(above[np.flatnonzero(probabilities[above] == min_prob)[-1]])
+    keep_mask = np.ones(probabilities.size, dtype=np.bool_)
+    keep_mask[above] = False
+    keep_mask[keep_among_above] = True
+    kept_candidates = candidates[keep_mask]
+    kept_probs = probabilities[keep_mask]
+    total = float(kept_probs.sum())
+    if total > 0.0 and math.isfinite(total):
+        kept_probs = kept_probs / total
+    return kept_candidates, kept_probs
+
+
+def sample_mirostat_v2(logits, temperature, tau, eta, mu_state, rng):
+    """T959.1.3: Mirostat v2 adaptive target-entropy sampler (Basu et al. 2021 / llama.cpp)."""
+    best = logits.max()
+    if not math.isfinite(best):
+        raise ValueError(NOT_FINITE)
+    probs = np.exp((logits - best) / temperature).astype(np.float64)
+    probs /= probs.sum()
+    order = np.argsort(-probs, kind="stable")
+    sorted_probs = probs[order]
+    surprisals = -np.log2(np.maximum(sorted_probs, 1e-12))
+    keep = max(int(np.count_nonzero(surprisals <= mu_state[0])), 1)
+    kept_tokens = order[:keep]
+    kept_probs = sorted_probs[:keep]
+    kept_probs = kept_probs / kept_probs.sum()
+    cumulative = np.cumsum(kept_probs)
+    chosen_idx = min(int(np.searchsorted(cumulative, rng.random() * cumulative[-1], side="right")), keep - 1)
+    observed = -math.log2(max(float(kept_probs[chosen_idx]), 1e-12))
+    mu_state[0] = max(0.0, mu_state[0] - eta * (observed - tau))
+    return int(kept_tokens[chosen_idx])
+
+
+class StopStringMatcher:
+    """T959.1.2: streaming multi-token stop string detector with minimal safe holdback buffer.
+
+    Holds back only the longest trailing suffix that could still complete one of the stop strings,
+    emitting all earlier characters immediately and stopping cleanly on the earliest match.
+    """
+
+    def __init__(self, stops=None):
+        cleaned: list[str] = []
+        if isinstance(stops, str):
+            raw_list = [stops]
+        elif stops is None:
+            raw_list = []
+        else:
+            raw_list = list(stops)
+        for item in raw_list:
+            if isinstance(item, str) and item and item not in cleaned:
+                cleaned.append(item[:MAX_STOP_STRING_CHARS])
+                if len(cleaned) >= MAX_STOP_STRINGS:
+                    break
+        self.stops: tuple[str, ...] = tuple(cleaned)
+        self.max_len = max((len(s) for s in self.stops), default=0)
+        self._buf = ""
+        self.matched: str | None = None
+
+    @property
+    def active(self) -> bool:
+        return bool(self.stops)
+
+    def feed(self, piece: str) -> tuple[str, bool]:
+        if not self.stops:
+            return piece, False
+        self._buf += piece
+        earliest = -1
+        hit: str | None = None
+        for stop in self.stops:
+            idx = self._buf.find(stop)
+            if idx != -1 and (earliest == -1 or idx < earliest):
+                earliest = idx
+                hit = stop
+        if earliest != -1:
+            emit = self._buf[:earliest]
+            self._buf = ""
+            self.matched = hit
+            return emit, True
+        hold = 0
+        limit = min(len(self._buf), self.max_len - 1)
+        for length in range(limit, 0, -1):
+            suffix = self._buf[-length:]
+            if any(stop.startswith(suffix) for stop in self.stops):
+                hold = length
+                break
+        safe_end = len(self._buf) - hold
+        emit = self._buf[:safe_end]
+        self._buf = self._buf[safe_end:]
+        return emit, False
+
+    def flush(self) -> str:
+        rem = self._buf
+        self._buf = ""
+        return rem
+
+
+def normalize_sampling_params(raw: dict, vocab_size: int | None = None) -> dict:
+    """T959.2.3: safely normalize untrusted sampling parameters (URL / OpenAI-compatible API).
+
+    Clamps out-of-range numeric values, drops negative or out-of-vocabulary logit_bias ids,
+    sanitizes stop strings, and preserves valid keys for Sampling / generate().
+    """
+    if not isinstance(raw, dict):
+        return {}
+
+    def _finite_float(val, low: float, high: float, default: float) -> float:
+        if isinstance(val, bool):
+            return default
+        try:
+            num = float(val)
+        except (TypeError, ValueError):
+            return default
+        if not math.isfinite(num):
+            return default
+        return min(max(num, low), high)
+
+    def _int_range(val, low: int, high: int, default: int) -> int:
+        if isinstance(val, bool):
+            return default
+        try:
+            num = float(val)
+        except (TypeError, ValueError):
+            return default
+        if not math.isfinite(num):
+            return default
+        return min(max(int(round(num)), low), high)
+
+    out: dict = {}
+    if "temperature" in raw:
+        out["temperature"] = _finite_float(raw["temperature"], 0.0, 2.0, 0.0)
+    if "topp" in raw:
+        out["topp"] = _finite_float(raw["topp"], 0.0, 1.0, 0.9)
+    if "repetition_penalty" in raw:
+        val = raw["repetition_penalty"]
+        out["repetition_penalty"] = _finite_float(val, 0.1, 10.0, 1.0) if not isinstance(val, bool) else 1.0
+    if "top_k" in raw:
+        out["top_k"] = _int_range(raw["top_k"], 0, 1 << 20, 0)
+    if "min_p" in raw:
+        out["min_p"] = _finite_float(raw["min_p"], 0.0, 1.0, 0.0)
+    if "presence_penalty" in raw:
+        out["presence_penalty"] = _finite_float(raw["presence_penalty"], 0.0, 2.0, 0.0)
+    if "frequency_penalty" in raw:
+        out["frequency_penalty"] = _finite_float(raw["frequency_penalty"], 0.0, 2.0, 0.0)
+    if "mirostat_mode" in raw:
+        mode = _int_range(raw["mirostat_mode"], 0, 2, 0)
+        out["mirostat_mode"] = 2 if mode == 2 else 0
+    if "mirostat_tau" in raw:
+        out["mirostat_tau"] = _finite_float(raw["mirostat_tau"], 0.1, 20.0, 5.0)
+    if "mirostat_eta" in raw:
+        out["mirostat_eta"] = _finite_float(raw["mirostat_eta"], 0.001, 1.0, 0.1)
+    if "xtc_probability" in raw:
+        out["xtc_probability"] = _finite_float(raw["xtc_probability"], 0.0, 1.0, 0.0)
+    if "xtc_threshold" in raw:
+        out["xtc_threshold"] = _finite_float(raw["xtc_threshold"], 0.001, 0.5, 0.1)
+    if "logit_bias" in raw:
+        rb = raw["logit_bias"]
+        pairs = list(rb.items()) if isinstance(rb, dict) else (list(rb) if isinstance(rb, (list, tuple)) else [])
+        clean_bias: dict[int, float] = {}
+        for entry in pairs:
+            if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+                continue
+            raw_tid, raw_val = entry
+            if isinstance(raw_tid, bool) or isinstance(raw_val, bool):
+                continue
+            try:
+                tid = int(raw_tid.strip()) if isinstance(raw_tid, str) else int(raw_tid)
+                val = float(raw_val)
+            except (TypeError, ValueError):
+                continue
+            if tid < 0 or (vocab_size is not None and tid >= vocab_size) or not math.isfinite(val):
+                continue
+            clean_bias[tid] = min(max(val, -100.0), 100.0)
+        out["logit_bias"] = tuple(sorted(clean_bias.items()))
+    if "stop" in raw:
+        rs = raw["stop"]
+        raw_stops = [rs] if isinstance(rs, str) else (list(rs) if isinstance(rs, (list, tuple)) else [])
+        clean_stops: list[str] = []
+        for s in raw_stops:
+            if isinstance(s, str) and s and s not in clean_stops:
+                clean_stops.append(s[:MAX_STOP_STRING_CHARS])
+                if len(clean_stops) >= MAX_STOP_STRINGS:
+                    break
+        out["stop"] = clean_stops
+    return out
+
+
 class NumpySampler:
     """Draws in NumPy: the reference, and what draws where there are no kernels (or without them, T52's "sampler").
     It keeps nothing from step to step."""
@@ -266,6 +575,10 @@ class NumpySampler:
         said, base = sampling.dry_multiplier, float(np.float32(sampling.dry_base))
         last, allowed, breaking = sampling.dry_penalty_last_n, sampling.dry_allowed_length, frozenset(breaking)
         dry, multiplier = said != 0.0 and last != 0, float(np.float32(said))
+        freq_penalty, logit_bias = sampling.frequency_penalty, sampling.logit_bias
+        mirostat_mode, mirostat_tau, mirostat_eta = sampling.mirostat_mode, sampling.mirostat_tau, sampling.mirostat_eta
+        mirostat_mu = [2.0 * mirostat_tau]
+        xtc_prob, xtc_thresh = sampling.xtc_probability, sampling.xtc_threshold
 
         def draw(logits, history, written):
             if penalty != 1.0:
@@ -274,18 +587,24 @@ class NumpySampler:
                 logits[recent] = np.where(logits[recent] > 0, logits[recent] / penalty, logits[recent] * penalty)
             if presence != 0.0 and written:
                 logits[np.unique(written[-REPETITION_WINDOW:])] -= less
+            if freq_penalty != 0.0 and written:
+                apply_frequency_penalty(logits, written, freq_penalty)
             if dry:
                 # T668: after the two penalties, as llama.cpp's chain has it
                 penalties = dry_penalties(dry_window(written, last), breaking, multiplier, base, allowed)
                 if penalties:
                     tokens = np.fromiter(penalties, dtype=np.int64, count=len(penalties))
                     logits[tokens] -= np.fromiter(penalties.values(), dtype=np.float32, count=len(penalties))
+            if logit_bias:
+                apply_logit_bias(logits, logit_bias)
             if logit_mask is not None:
                 mask = logit_mask(history, written)
                 if mask is not None:
                     apply_logit_mask(logits, mask)
             if temperature == 0.0:
                 return greedy(logits)
+            if mirostat_mode == 2:
+                return sample_mirostat_v2(logits, temperature, mirostat_tau, mirostat_eta, mirostat_mu, rng)
             # max() keeps a NaN (T195)
             best = logits.max()
             if not math.isfinite(best):
@@ -323,10 +642,19 @@ class NumpySampler:
                 cumulative = cumulative[:np.searchsorted(cumulative, topp) + 1]
                 if least:
                     cumulative = cumulative[:max(int(np.count_nonzero(probabilities[:cumulative.size] >= least)), 1)]
+                if xtc_prob > 0.0:
+                    kept = cumulative.size
+                    candidates, probabilities = candidates[:kept], probabilities[:kept]
+                    probabilities = probabilities / probabilities.sum()
+                    candidates, probabilities = apply_xtc(candidates, probabilities, xtc_prob, xtc_thresh, rng)
+                    cumulative = np.cumsum(probabilities)
             else:
                 if least:
                     stay = np.flatnonzero(probabilities >= least)
                     candidates, probabilities = candidates[stay], probabilities[stay]
+                if xtc_prob > 0.0:
+                    probabilities = probabilities / probabilities.sum()
+                    candidates, probabilities = apply_xtc(candidates, probabilities, xtc_prob, xtc_thresh, rng)
                 cumulative = np.cumsum(probabilities)
             # one random number on the cumulative distribution; Generator.choice() would cost a third of a millisecond
             chosen = np.searchsorted(cumulative, rng.random() * cumulative[-1], side="right")
@@ -420,6 +748,11 @@ class KernelSampler:
             multiplier, base, last, allowed = sampling.dry_multiplier, sampling.dry_base, sampling.dry_penalty_last_n, sampling.dry_allowed_length
             drying = multiplier != 0.0 and last != 0  # (Sampling.dry)
             kernel_dry = longest_p = breakers_p = most = None
+            freq_penalty, logit_bias = sampling.frequency_penalty, sampling.logit_bias
+            mirostat_mode, _mirostat_tau, _mirostat_eta = sampling.mirostat_mode, sampling.mirostat_tau, sampling.mirostat_eta
+            xtc_prob, _xtc_thresh = sampling.xtc_probability, sampling.xtc_threshold
+            if mirostat_mode == 2 or xtc_prob > 0.0:
+                return NumpySampler().drawing(sampling, rng, breaking, logit_mask=logit_mask)
             if drying:
                 kernel_dry = kernels["dry"]  # (asked for where DRY is on: a stand-in of the two others needs none)
                 longest_p, breakers_p = dry_addresses(frozenset(breaking))
@@ -430,9 +763,13 @@ class KernelSampler:
                     kernel_penalize(address(logits), history_p, history_latest(history), penalty, 0.0)
                 if presence != 0.0 and written:
                     kernel_penalize(address(logits), written_p, written_latest(written), 1.0, presence)
+                if freq_penalty != 0.0 and written:
+                    apply_frequency_penalty(logits, written, freq_penalty)
                 if drying and kernel_dry is not None:
                     tokens_p, count, repeats_p = window(written, last)
                     kernel_dry(address(logits), tokens_p, count, breakers_p, multiplier, base, allowed, most, repeats_p, longest_p)
+                if logit_bias:
+                    apply_logit_bias(logits, logit_bias)
                 if logit_mask is not None:
                     mask = logit_mask(history, written)
                     if mask is not None:

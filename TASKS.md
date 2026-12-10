@@ -491,20 +491,6 @@
     - [ ] T958.3.1 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ復号を `pytest` で検証 — 未着手
     - [ ] T958.3.2 [低][テスト] 生成された `.srt`/`.vtt` 形式の構文妥当性と時間単調増加を `pytest` で検証 — 未着手
     - [ ] T958.3.3 [低][テスト] 音声投入→字幕生成→`T955` 引き渡しフローの統合テストを追加 — 未着手
-- [ ] T959 [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC） — 未着手
-  - [ ] T959.1 [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加 — 未着手
-    - [ ] T959.1.1 [中][Python] `logit_bias`（トークン ID 指定加減算）と `frequency_penalty` を `src/python/engine/sampler.py` に実装 — 未着手
-    - [ ] T959.1.2 [中][Python] マルチトークン停止文字列（`stop`）のストリーミング安全バッファ判定を実装 — 未着手
-    - [ ] T959.1.3 [低][Python] Mirostat v2（適応ターゲットエントロピー制御）サンプラを実装 — 未着手
-    - [ ] T959.1.4 [低][Python] XTC（Exclude Top Choices）サンプラを実装 — 未着手
-  - [ ] T959.2 [低][UI][API] 詳細設定 UI と API パラメータ接続 — 未着手
-    - [ ] T959.2.1 [低][UI] チャット設定欄へ複数停止文字列・`frequency_penalty`・Mirostat v2 指定を追加 — 未着手
-    - [ ] T959.2.2 [低][API] URL パラメータおよび `T930` OpenAI 互換リクエストから新サンプラ引数を受け渡す結線を実装 — 未着手
-    - [ ] T959.2.3 [低][Python] 不正範囲パラメータ（負のペナルティ・無効トークン ID 等）の安全正規化を実装 — 未着手
-  - [ ] T959.3 [低][テスト] 全サンプラ挙動・停止文字列境界の決定論的検証 — 未着手
-    - [ ] T959.3.1 [低][テスト] 固定ロジット入力での `logit_bias`・`frequency_penalty` の `pytest` 単体テストを追加 — 未着手
-    - [ ] T959.3.2 [低][テスト] Mirostat v2・XTC の確率分布変化と決定論的再現性を `pytest` で検証 — 未着手
-    - [ ] T959.3.3 [低][テスト] ストリーミング停止文字列のトークン分割境界・誤検出ゼロを `pytest` で検証 — 未着手
 - [ ] T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 未着手
   - [ ] T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 未着手
     - [ ] T960.1.1 [低][Python] `schema/families.json` に `llama4_text` 家族定義と iRoPE / Chunked Attention メタ項目を追加 — 未着手
@@ -1665,25 +1651,6 @@
 ##### T958.3.1 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ復号を `pytest` で検証 — 状態: **未着手**
 ##### T958.3.2 [低][テスト] 生成された `.srt`/`.vtt` 形式の構文妥当性と時間単調増加を `pytest` で検証 — 状態: **未着手**
 ##### T958.3.3 [低][テスト] 音声投入→字幕生成→`T955` 引き渡しフローの統合テストを追加 — 状態: **未着手**
-
-### T959 [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC） — 状態: **未着手**
-- 背景: 現行 `src/python/engine/sampler.py` は `temperature`・`top_k`・`min_p`・`repetition`・`presence`・`DRY` に対応しているが、`logit_bias`・`frequency_penalty`・複数停止文字列（`stop`）・Mirostat v2・XTC が未実装であり、`T930`（OpenAI 互換 API）や翻訳・創作用途での制御幅が不足している。
-
-#### T959.1 [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加 — 状態: **未着手**
-##### T959.1.1 [中][Python] `logit_bias`（トークン ID 指定加減算）と `frequency_penalty` を `src/python/engine/sampler.py` に実装 — 状態: **未着手**
-##### T959.1.2 [中][Python] マルチトークン停止文字列（`stop`）のストリーミング安全バッファ判定を実装 — 状態: **未着手**
-##### T959.1.3 [低][Python] Mirostat v2（適応ターゲットエントロピー制御）サンプラを実装 — 状態: **未着手**
-##### T959.1.4 [低][Python] XTC（Exclude Top Choices）サンプラを実装 — 状態: **未着手**
-
-#### T959.2 [低][UI][API] 詳細設定 UI と API パラメータ接続 — 状態: **未着手**
-##### T959.2.1 [低][UI] チャット設定欄へ複数停止文字列・`frequency_penalty`・Mirostat v2 指定を追加 — 状態: **未着手**
-##### T959.2.2 [低][API] URL パラメータおよび `T930` OpenAI 互換リクエストから新サンプラ引数を受け渡す結線を実装 — 状態: **未着手**
-##### T959.2.3 [低][Python] 不正範囲パラメータ（負のペナルティ・無効トークン ID 等）の安全正規化を実装 — 状態: **未着手**
-
-#### T959.3 [低][テスト] 全サンプラ挙動・停止文字列境界の決定論的検証 — 状態: **未着手**
-##### T959.3.1 [低][テスト] 固定ロジット入力での `logit_bias`・`frequency_penalty` の `pytest` 単体テストを追加 — 状態: **未着手**
-##### T959.3.2 [低][テスト] Mirostat v2・XTC の確率分布変化と決定論的再現性を `pytest` で検証 — 状態: **未着手**
-##### T959.3.3 [低][テスト] ストリーミング停止文字列のトークン分割境界・誤検出ゼロを `pytest` で検証 — 状態: **未着手**
 
 ### T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 状態: **未着手**
 - 背景: `schema/families.json` 現行 25 家族に Llama 4（`llama4_text`: Interleaved RoPE / NoPE 層・Chunked Local Attention・Shared + Routed MoE）が未収録であり、将来の中・小型派生モデル受け入れ準備を整える。

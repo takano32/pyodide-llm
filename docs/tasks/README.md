@@ -3657,3 +3657,17 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T953.3.1](T953.md) [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証
     - [x] [T953.3.2](T953.md) [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証
     - [x] [T953.3.3](T953.md) [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを契約テストで検証
+- [x] [T959](T959.md) [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC）
+  - [x] [T959.1](T959.md) [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加
+    - [x] [T959.1.1](T959.md) [中][Python] `logit_bias`（トークン ID 指定加減算）と `frequency_penalty` を `src/python/engine/sampler.py` に実装
+    - [x] [T959.1.2](T959.md) [中][Python] マルチトークン停止文字列（`stop`）のストリーミング安全バッファ判定を実装
+    - [x] [T959.1.3](T959.md) [低][Python] Mirostat v2（適応ターゲットエントロピー制御）サンプラを実装
+    - [x] [T959.1.4](T959.md) [低][Python] XTC（Exclude Top Choices）サンプラを実装
+  - [x] [T959.2](T959.md) [低][UI][API] 詳細設定 UI と API パラメータ接続
+    - [x] [T959.2.1](T959.md) [低][UI] チャット設定欄へ複数停止文字列・`frequency_penalty`・Mirostat v2 指定を追加
+    - [x] [T959.2.2](T959.md) [低][API] URL パラメータおよび `T930` OpenAI 互換リクエストから新サンプラ引数を受け渡す結線を実装
+    - [x] [T959.2.3](T959.md) [低][Python] 不正範囲パラメータ（負のペナルティ・無効トークン ID 等）の安全正規化を実装
+  - [x] [T959.3](T959.md) [低][テスト] 全サンプラ挙動・停止文字列境界の決定論的検証
+    - [x] [T959.3.1](T959.md) [低][テスト] 固定ロジット入力での `logit_bias`・`frequency_penalty` の `pytest` 単体テストを追加
+    - [x] [T959.3.2](T959.md) [低][テスト] Mirostat v2・XTC の確率分布変化と決定論的再現性を `pytest` で検証
+    - [x] [T959.3.3](T959.md) [低][テスト] ストリーミング停止文字列のトークン分割境界・誤検出ゼロを `pytest` で検証

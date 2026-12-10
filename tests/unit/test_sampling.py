@@ -16,7 +16,10 @@ from test_parts import VOCAB, Numbers, kernels_in_numpy, some_logits
 DEFAULTS = {"temperature": 0.0, "topp": 0.9, "repetition_penalty": 1.0, "top_k": 0, "min_p": 0.0, "presence_penalty": 0.0,
                 # T668: DRY's (off: a multiplier of 0; the rest llama.cpp's defaults. No URL's yet: TASKS.md's T669)
                 "dry_multiplier": 0.0, "dry_base": 1.75, "dry_allowed_length": 2, "dry_penalty_last_n": 64,
-                "dry_sequence_breakers": ("\n", ":", '"', "*")}
+                "dry_sequence_breakers": ("\n", ":", '"', "*"),
+                # T959: frequency_penalty, logit_bias, Mirostat v2, XTC
+                "frequency_penalty": 0.0, "logit_bias": (), "mirostat_mode": 0,
+                "mirostat_tau": 5.0, "mirostat_eta": 0.1, "xtc_probability": 0.0, "xtc_threshold": 0.1}
 REFUSAL = ("temperature, top_k and presence_penalty are 0 or more, repetition_penalty is more than 0, "
            "and topp and min_p are from 0 to 1.")
 

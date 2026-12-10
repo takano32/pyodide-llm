@@ -4,7 +4,7 @@ import { $, $el, fit, prompt, select } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { addressWith } from "./parameters.ts";
 import { type Model, longest, model } from "./model.ts";
-import { type Settings, FIELDS, changedFrom, defaults, linkSettings } from "./fields.ts";
+import { type Settings, FIELDS, changedFrom, defaults, linkSettings, parseStopStrings } from "./fields.ts";
 import { showTarget } from "./target.ts";
 import { showVision } from "./image.ts";
 import { activeModelId, activeModelName } from "./store.ts";
@@ -26,6 +26,14 @@ export function showSettings() {
   }
   if (document.activeElement !== field("seed")) {
     field("seed").value = settings.seed === undefined ? "" : String(settings.seed);
+  }
+  const mirostatBox = document.getElementById("mirostat-mode");
+  if (mirostatBox instanceof HTMLInputElement) {
+    mirostatBox.checked = settings.mirostat_mode === 2;
+  }
+  const stopInput = document.getElementById("stop-strings");
+  if (stopInput instanceof HTMLInputElement && document.activeElement !== stopInput) {
+    stopInput.value = settings.stop?.join(", ") ?? "";
   }
   $("settings-open").classList.toggle("changed", changedFrom(settings, defaults(model), longest));
 }
@@ -51,6 +59,22 @@ $("seed-clear").onclick = () => {
   settings.seed = undefined;
   showSettings();
 };
+const mirostatEl = document.getElementById("mirostat-mode");
+if (mirostatEl instanceof HTMLInputElement) {
+  mirostatEl.onchange = () => {
+    settings.mirostat_mode = mirostatEl.checked ? 2 : undefined;
+    showSettings();
+  };
+}
+const stopEl = document.getElementById("stop-strings");
+if (stopEl instanceof HTMLInputElement) {
+  stopEl.oninput = () => {
+    const parsed = parseStopStrings(stopEl.value);
+    settings.stop = parsed.length > 0 ? parsed : undefined;
+    showSettings();
+  };
+  stopEl.onblur = showSettings;
+}
 $("settings-reset").onclick = () => {
   settings = defaults(model);
   showSettings();
