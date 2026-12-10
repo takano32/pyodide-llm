@@ -141,6 +141,16 @@
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
             <input id="stop-strings" type="text" autocomplete="off" placeholder="e.g. END, ###" /></label>
+          <div id="system-template-bar" class="preset-transfer-box">
+            <label>System prompt template
+              <select id="template-select"><option value="">System prompt templates...</option></select>
+            </label>
+            <div class="preset-row">
+              <input id="template-name" type="text" autocomplete="off" placeholder="Template name" />
+              <button id="template-save" type="button">Save template</button>
+              <button id="template-delete" type="button" disabled>Delete</button>
+            </div>
+          </div>
           <div class="preset-transfer-box">
             <label>Preset
               <select id="preset-select"><option value="">No saved presets</option></select>
@@ -247,6 +257,13 @@
         <button id="opfs-repair-btn" type="button">破損キャッシュを修復</button>
         <button id="opfs-refetch-btn" type="button" hidden>再取得</button>
         <button id="storage-banner-retry" type="button">再試行</button>
+      </div>
+      <div id="branch-bar" class="branch-bar" aria-label="Message branch controls">
+        <button id="branch-edit-btn" type="button">Edit &amp; branch</button>
+        <button id="branch-regen-btn" type="button">Regenerate</button>
+        <button id="branch-prev-btn" type="button" disabled aria-label="Previous branch">&lt;</button>
+        <span id="branch-counter" aria-live="polite">1 / 1</span>
+        <button id="branch-next-btn" type="button" disabled aria-label="Next branch">&gt;</button>
       </div>
       <div id="vision" hidden>
         <label id="image-attach" class="image-btn">Attach image / video (paste or drop supported)<input id="image-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden /></label>

@@ -587,3 +587,13 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   border-radius: 4px;
   font-size: 0.85em;
 }
+
+/* T949: Branch navigation bar */
+.branch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82em;
+  margin-bottom: 0.25rem;
+}
