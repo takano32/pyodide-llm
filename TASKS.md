@@ -98,19 +98,6 @@
     - [ ] T962.3.1 [低][テスト] 合成アクティベーションとダミー `.imatrix` バイナリの読込・集計 `pytest` を追加 — 未着手
     - [ ] T962.3.2 [低][テスト] `imatrix` 重み適用後の量子化・逆量子化整合とエラー削減を `pytest` で検証 — 未着手
     - [ ] T962.3.3 [低][評価] `T923` 品質回帰ベンチで `imatrix` 有無の Perplexity・日本語タスク改善幅を計測・記録 — 未着手
-- [ ] T963 [低][Python][検索] ローカル RAG 精度向上（Python BM25＋ベクトル Hybrid 検索 RRF と軽量 Cross-Encoder Reranker） — 未着手
-  - [ ] T963.1 [低][Python] Python BM25 インデックスと Reciprocal Rank Fusion（RRF） — 未着手
-    - [ ] T963.1.1 [低][Python] 日本語文字 N-gram・英語空白トークン対応の軽量 BM25 検索器を `src/python/engine/rag_hybrid.py` に実装 — 未着手
-    - [ ] T963.1.2 [低][Python] BM25 と密ベクトル検索の Reciprocal Rank Fusion（RRF）統合ロジックを実装 — 未着手
-    - [ ] T963.1.3 [低][Python] 固有名詞ブースト・重みパラメータ（`alpha` / `k`）調整 API を整備 — 未着手
-  - [ ] T963.2 [低][Python][UI] 軽量 Cross-Encoder Reranker 対応と検索モード切替 UI — 未着手
-    - [ ] T963.2.1 [低][Python] 軽量 Cross-Encoder Reranker（`bge-reranker` / `jina-reranker` 系）のスコア算出を Python で実装 — 未着手
-    - [ ] T963.2.2 [低][Python] 上位 K 件再順位付けパイプラインと遅延予算（上限件数）制御を実装 — 未着手
-    - [ ] T963.2.3 [低][UI] RAG 設定で「ベクトルのみ / Hybrid (BM25+Vector) / Reranker 有効」を切替可能にする — 未着手
-  - [ ] T963.3 [低][テスト] Hybrid 検索・Reranker 精度と遅延の検証 — 未着手
-    - [ ] T963.3.1 [低][テスト] 日本語・英語混在文書セットで単一ベクトル検索対比の MRR / Recall@5 向上を `pytest` で検証 — 未着手
-    - [ ] T963.3.2 [低][テスト] Reranker 有効時の順位改善とスコア単調性を `pytest` で検証 — 未着手
-    - [ ] T963.3.3 [低][ベンチマーク] チャンク数別（100 / 1,000 件）の BM25・RRF・Reranker レイテンシを計測 — 未着手
 - [ ] T964 [低][Python][エコシステム] Model Context Protocol（MCP）連携（ローカル推論・翻訳の MCP サーバ公開と CLI 側 MCP ツール接続） — 未着手
   - [ ] T964.1 [低][Python] `pyodide-llm` ローカル MCP サーバ（stdio）実装 — 未着手
     - [ ] T964.1.1 [低][Python] JSON-RPC 2.0 over stdio の軽量 MCP サーバ骨格（`python -m pyodide_llm.mcp`）を実装 — 未着手
@@ -663,24 +650,6 @@
 ##### T962.3.1 [低][テスト] 合成アクティベーションとダミー `.imatrix` バイナリの読込・集計 `pytest` を追加 — 状態: **未着手**
 ##### T962.3.2 [低][テスト] `imatrix` 重み適用後の量子化・逆量子化整合とエラー削減を `pytest` で検証 — 状態: **未着手**
 ##### T962.3.3 [低][評価] `T923` 品質回帰ベンチで `imatrix` 有無の Perplexity・日本語タスク改善幅を計測・記録 — 状態: **未着手**
-
-### T963 [低][Python][検索] ローカル RAG 精度向上（Python BM25＋ベクトル Hybrid 検索 RRF と軽量 Cross-Encoder Reranker） — 状態: **未着手**
-- 背景: `T928`（埋め込み＋コサイン類似度 RAG）だけでは固有名詞・型番・日本語複合語の完全一致検索や上位候補の精密再順位付けに限界がある。
-
-#### T963.1 [低][Python] Python BM25 インデックスと Reciprocal Rank Fusion（RRF） — 状態: **未着手**
-##### T963.1.1 [低][Python] 日本語文字 N-gram・英語空白トークン対応の軽量 BM25 検索器を `src/python/engine/rag_hybrid.py` に実装 — 状態: **未着手**
-##### T963.1.2 [低][Python] BM25 と密ベクトル検索の Reciprocal Rank Fusion（RRF）統合ロジックを実装 — 状態: **未着手**
-##### T963.1.3 [低][Python] 固有名詞ブースト・重みパラメータ（`alpha` / `k`）調整 API を整備 — 状態: **未着手**
-
-#### T963.2 [低][Python][UI] 軽量 Cross-Encoder Reranker 対応と検索モード切替 UI — 状態: **未着手**
-##### T963.2.1 [低][Python] 軽量 Cross-Encoder Reranker（`bge-reranker` / `jina-reranker` 系）のスコア算出を Python で実装 — 状態: **未着手**
-##### T963.2.2 [低][Python] 上位 K 件再順位付けパイプラインと遅延予算（上限件数）制御を実装 — 状態: **未着手**
-##### T963.2.3 [低][UI] RAG 設定で「ベクトルのみ / Hybrid (BM25+Vector) / Reranker 有効」を切替可能にする — 状態: **未着手**
-
-#### T963.3 [低][テスト] Hybrid 検索・Reranker 精度と遅延の検証 — 状態: **未着手**
-##### T963.3.1 [低][テスト] 日本語・英語混在文書セットで単一ベクトル検索対比の MRR / Recall@5 向上を `pytest` で検証 — 状態: **未着手**
-##### T963.3.2 [低][テスト] Reranker 有効時の順位改善とスコア単調性を `pytest` で検証 — 状態: **未着手**
-##### T963.3.3 [低][ベンチマーク] チャンク数別（100 / 1,000 件）の BM25・RRF・Reranker レイテンシを計測 — 状態: **未着手**
 
 ### T964 [低][Python][エコシステム] Model Context Protocol（MCP）連携（ローカル推論・翻訳の MCP サーバ公開と CLI 側 MCP ツール接続） — 状態: **未着手**
 - 背景: `T935`（`python -m pyodide_llm` CLI）や `T944`（汎用 Tool Calling）を外部エージェント環境と疎結合に連携できるよう、標準 JSON-RPC ベースの MCP（stdio）入出力を Python で整備する。

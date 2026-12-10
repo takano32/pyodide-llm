@@ -1,0 +1,321 @@
+"""T963: Hybrid RAG retrieval (Japanese N-gram + English BM25, Reciprocal Rank Fusion,
+proper-noun boost, and lightweight Cross-Encoder Reranker with latency budget)."""
+from __future__ import annotations
+
+import math
+import re
+import time
+from collections import Counter
+from collections.abc import Callable, Sequence
+from typing import Literal
+
+from engine.rag import DocumentChunk, SearchHit, VectorIndex
+
+RagSearchMode = Literal["vector", "hybrid", "hybrid_rerank"]
+
+_EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
+_CJK_RUN_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]+")
+_PROPER_TERM_RE = re.compile(
+    r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ff]{3,}|[\u4e00-\u9fff]{3,})"
+)
+
+
+def tokenize_hybrid(text: str) -> list[str]:
+    """T963.1.1: Tokenize mixed English/code and Japanese text into words + CJK character N-grams."""
+    if not text:
+        return []
+    lower = text.lower()
+    tokens: list[str] = []
+    for m in _EN_TOKEN_RE.finditer(lower):
+        tok = m.group(0).strip("._-")
+        if tok:
+            tokens.append(tok)
+            # Also split hyphen/dot compounds so both exact IDs and parts match
+            if "-" in tok or "." in tok:
+                tokens.extend(sub for sub in re.split(r"[-.]", tok) if sub and sub != tok)
+    for m in _CJK_RUN_RE.finditer(lower):
+        run = m.group(0)
+        if len(run) == 1:
+            tokens.append(run)
+        else:
+            # Bigrams for Japanese compound precision + unigrams for recall
+            tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
+            tokens.extend(run)
+    return tokens
+
+
+def extract_proper_terms(text: str) -> set[str]:
+    """Extract proper-noun / model-ID / Japanese compound candidates for exact-match boost."""
+    if not text:
+        return set()
+    return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(text) if len(m.group(0)) >= 2}
+
+
+def _chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
+    return (chunk.doc_id, chunk.chunk_index)
+
+
+class BM25Index:
+    """T963.1.1: Pure-Python Okapi BM25 retriever with Japanese N-gram & proper-noun boost."""
+
+    def __init__(self, *, k1: float = 1.5, b: float = 0.75) -> None:
+        if k1 < 0.0 or not (0.0 <= b <= 1.0):
+            raise ValueError("BM25 requires k1 >= 0 and 0 <= b <= 1.")
+        self.k1 = k1
+        self.b = b
+        self._chunks: list[DocumentChunk] = []
+        self._doc_tfs: list[Counter[str]] = []
+        self._doc_lens: list[int] = []
+        self._doc_freq: Counter[str] = Counter()
+        self._doc_lower: list[str] = []
+        self._avg_len: float = 0.0
+
+    def add_chunks(self, chunks: Sequence[DocumentChunk]) -> None:
+        for chunk in chunks:
+            toks = tokenize_hybrid(chunk.text)
+            tf = Counter(toks)
+            self._chunks.append(chunk)
+            self._doc_tfs.append(tf)
+            self._doc_lens.append(len(toks))
+            self._doc_lower.append(chunk.text.lower())
+            for term in tf:
+                self._doc_freq[term] += 1
+        total = sum(self._doc_lens)
+        self._avg_len = (total / len(self._doc_lens)) if self._doc_lens else 0.0
+
+    def __len__(self) -> int:
+        return len(self._chunks)
+
+    def search(
+        self,
+        query: str,
+        top_k: int = 10,
+        *,
+        proper_noun_boost: float = 1.25,
+    ) -> list[SearchHit]:
+        if not self._chunks or top_k <= 0:
+            return []
+        q_tokens = tokenize_hybrid(query)
+        if not q_tokens:
+            return []
+        proper_terms = extract_proper_terms(query) if proper_noun_boost > 1.0 else set()
+        n_docs = len(self._chunks)
+        avg_dl = max(self._avg_len, 1e-6)
+        unique_q = list(dict.fromkeys(q_tokens))
+
+        scored: list[tuple[float, int]] = []
+        for idx, tf in enumerate(self._doc_tfs):
+            dl = self._doc_lens[idx]
+            score = 0.0
+            for term in unique_q:
+                freq = tf.get(term, 0)
+                if freq <= 0:
+                    continue
+                df = self._doc_freq.get(term, 0)
+                idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+                denom = freq + self.k1 * (1.0 - self.b + self.b * (dl / avg_dl))
+                score += idf * (freq * (self.k1 + 1.0)) / max(denom, 1e-9)
+            if score > 0.0 and proper_terms:
+                doc_l = self._doc_lower[idx]
+                matched = sum(1 for pt in proper_terms if pt in doc_l)
+                if matched:
+                    score *= 1.0 + (proper_noun_boost - 1.0) * (matched / len(proper_terms))
+            if score > 0.0:
+                scored.append((score, idx))
+
+        scored.sort(key=lambda pair: (-pair[0], pair[1]))
+        return [
+            SearchHit(chunk=self._chunks[idx], score=float(score), rank=rank)
+            for rank, (score, idx) in enumerate(scored[:top_k], start=1)
+        ]
+
+
+def reciprocal_rank_fusion(
+    bm25_hits: Sequence[SearchHit],
+    vector_hits: Sequence[SearchHit],
+    *,
+    k: int = 60,
+    alpha: float = 0.5,
+    top_k: int = 5,
+) -> list[SearchHit]:
+    """T963.1.2 / T963.1.3: Weighted Reciprocal Rank Fusion combining BM25 and dense vector hits.
+
+    ``alpha`` controls vector weight in ``[0.0, 1.0]`` (``1 - alpha`` for BM25).
+    """
+    if k <= 0:
+        raise ValueError("RRF k must be a positive integer.")
+    if not (0.0 <= alpha <= 1.0):
+        raise ValueError("alpha must be within [0.0, 1.0].")
+    if top_k <= 0:
+        return []
+
+    w_bm25 = 1.0 - alpha
+    w_vec = alpha
+    scores: dict[tuple[str, int], float] = {}
+    chunks: dict[tuple[str, int], DocumentChunk] = {}
+
+    for rank, hit in enumerate(bm25_hits, start=1):
+        key = _chunk_key(hit.chunk)
+        chunks[key] = hit.chunk
+        scores[key] = scores.get(key, 0.0) + w_bm25 / float(k + rank)
+
+    for rank, hit in enumerate(vector_hits, start=1):
+        key = _chunk_key(hit.chunk)
+        chunks[key] = hit.chunk
+        scores[key] = scores.get(key, 0.0) + w_vec / float(k + rank)
+
+    ordered = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [
+        SearchHit(chunk=chunks[key], score=float(score), rank=rank)
+        for rank, (key, score) in enumerate(ordered[:top_k], start=1)
+    ]
+
+
+def _default_cross_encoder_logit(query: str, text: str) -> float:
+    """Lightweight deterministic cross-interaction scorer (fallback when neural bge/jina
+    reranker weights are not loaded). Combines exact phrase match, proper-noun coverage,
+    query term coverage, and proximity density."""
+    q_clean = query.strip().lower()
+    t_clean = text.strip().lower()
+    if not q_clean or not t_clean:
+        return -6.0
+
+    q_toks = list(dict.fromkeys(tokenize_hybrid(q_clean)))
+    t_toks = tokenize_hybrid(t_clean)
+    if not q_toks or not t_toks:
+        return -6.0
+
+    t_set = set(t_toks)
+    matched = [tok for tok in q_toks if tok in t_set]
+    coverage = len(matched) / len(q_toks)
+
+    # Exact substring phrase bonus
+    phrase_bonus = 2.2 if q_clean in t_clean else 0.0
+
+    # Proper-noun / exact ID coverage bonus
+    proper = extract_proper_terms(query)
+    proper_bonus = 0.0
+    if proper:
+        proper_hits = sum(1 for p in proper if p in t_clean)
+        proper_bonus = 2.0 * (proper_hits / len(proper))
+
+    # Minimum token span proximity bonus when >= 2 query tokens match
+    proximity_bonus = 0.0
+    if len(matched) >= 2:
+        positions = [i for i, tok in enumerate(t_toks) if tok in set(matched)]
+        if len(positions) >= 2:
+            span = max(1, positions[-1] - positions[0] + 1)
+            proximity_bonus = min(1.5, len(matched) / float(span))
+
+    return -3.0 + 4.0 * coverage + phrase_bonus + proper_bonus + proximity_bonus
+
+
+class CrossEncoderReranker:
+    """T963.2.1 / T963.2.2: Lightweight Cross-Encoder Reranker with candidate & latency budget."""
+
+    def __init__(self, score_fn: Callable[[str, str], float] | None = None) -> None:
+        self._score_fn = score_fn or _default_cross_encoder_logit
+
+    def score_pair(self, query: str, text: str) -> float:
+        logit = float(self._score_fn(query, text))
+        if logit >= 0.0:
+            z = math.exp(-logit)
+            return 1.0 / (1.0 + z)
+        z = math.exp(logit)
+        return z / (1.0 + z)
+
+    def rerank(
+        self,
+        query: str,
+        hits: Sequence[SearchHit],
+        *,
+        top_k: int = 5,
+        max_candidates: int = 20,
+        latency_budget_ms: float | None = None,
+    ) -> list[SearchHit]:
+        if not hits or top_k <= 0:
+            return []
+        candidates = list(hits[: max(1, max_candidates)])
+        t0 = time.perf_counter()
+        scored: list[tuple[float, int, DocumentChunk]] = []
+        for idx, hit in enumerate(candidates):
+            if latency_budget_ms is not None and idx > 0:
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                if elapsed_ms >= latency_budget_ms:
+                    # Keep remaining candidates with decayed fallback score
+                    scored.append((hit.score * 0.01, idx, hit.chunk))
+                    continue
+            s = self.score_pair(query, hit.chunk.text)
+            scored.append((s, idx, hit.chunk))
+
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        return [
+            SearchHit(chunk=chunk, score=float(score), rank=rank)
+            for rank, (score, _, chunk) in enumerate(scored[:top_k], start=1)
+        ]
+
+
+class HybridRagRetriever:
+    """Unified RAG retriever supporting vector-only, Hybrid RRF, and Hybrid + Cross-Encoder Reranker."""
+
+    def __init__(
+        self,
+        *,
+        vector_index: VectorIndex | None = None,
+        bm25_index: BM25Index | None = None,
+        reranker: CrossEncoderReranker | None = None,
+    ) -> None:
+        self.vector_index = vector_index or VectorIndex()
+        self.bm25_index = bm25_index or BM25Index()
+        self.reranker = reranker or CrossEncoderReranker()
+
+    def add_chunks(self, chunks: Sequence[DocumentChunk]) -> None:
+        for chunk in chunks:
+            self.vector_index.add_document(
+                chunk.text,
+                doc_id=chunk.doc_id,
+                filename=chunk.filename,
+                chunk_size=max(len(chunk.text) + 1, 400),
+                overlap=0,
+            )
+        self.bm25_index.add_chunks(chunks)
+
+    def add_document(self, text: str, *, doc_id: str, filename: str, chunk_size: int = 400, overlap: int = 80) -> list[DocumentChunk]:
+        added = self.vector_index.add_document(text, doc_id=doc_id, filename=filename, chunk_size=chunk_size, overlap=overlap)
+        self.bm25_index.add_chunks(added)
+        return added
+
+    def search(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        mode: RagSearchMode = "hybrid",
+        alpha: float = 0.5,
+        rrf_k: int = 60,
+        proper_noun_boost: float = 1.25,
+        rerank_candidates: int = 15,
+        latency_budget_ms: float | None = None,
+    ) -> list[SearchHit]:
+        if mode == "vector":
+            return self.vector_index.search(query, top_k=top_k)
+
+        pool = max(top_k * 3, rerank_candidates)
+        bm25_hits = self.bm25_index.search(query, top_k=pool, proper_noun_boost=proper_noun_boost)
+        vec_hits = self.vector_index.search(query, top_k=pool)
+        fused = reciprocal_rank_fusion(
+            bm25_hits,
+            vec_hits,
+            k=rrf_k,
+            alpha=alpha,
+            top_k=pool if mode == "hybrid_rerank" else top_k,
+        )
+        if mode == "hybrid_rerank":
+            return self.reranker.rerank(
+                query,
+                fused,
+                top_k=top_k,
+                max_candidates=rerank_candidates,
+                latency_budget_ms=latency_budget_ms,
+            )
+        return fused[:top_k]

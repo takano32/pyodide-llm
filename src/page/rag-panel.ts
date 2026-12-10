@@ -1,6 +1,8 @@
 // src/page/rag-panel.ts (T928.2): local document attachment (.md/.txt/code), chunking & embedding
 // progress indicator, document removal chips, and collapsible RAG citation card renderer.
 
+export type RagSearchMode = "vector" | "hybrid" | "hybrid_rerank";
+
 export interface RagChunk {
   docId: string;
   filename: string;
@@ -95,9 +97,37 @@ export function splitChunks(text: string, chunkSize = 400, overlap = 80): string
 }
 
 /** In-browser local document RAG store for UI attachment, indexing progress, and citation preview */
+function tokenizeHybridJs(text: string): string[] {
+  const lower = text.toLowerCase();
+  const out: string[] = [];
+  for (const m of lower.matchAll(/[a-z0-9][a-z0-9_.-]*/g)) {
+    const tok = m[0].replace(/^[._-]+|[._-]+$/g, "");
+    if (tok) out.push(tok);
+  }
+  for (const m of lower.matchAll(/[\u3040-\u30ff\u3400-\u9fff]+/g)) {
+    const run = m[0];
+    if (run.length === 1) {
+      out.push(run);
+    } else {
+      for (let i = 0; i < run.length - 1; i += 1) out.push(run.slice(i, i + 2));
+      for (const ch of run) out.push(ch);
+    }
+  }
+  return out;
+}
+
 export class LocalRagStore {
   private chunks: RagChunk[] = [];
   private seq = 0;
+  private mode: RagSearchMode = "hybrid";
+
+  setMode(mode: RagSearchMode): void {
+    this.mode = mode;
+  }
+
+  getMode(): RagSearchMode {
+    return this.mode;
+  }
 
   addDocument(
     filename: string,
@@ -139,12 +169,76 @@ export class LocalRagStore {
     return [...map.values()];
   }
 
-  search(query: string, topK = 3): RagCitation[] {
+  search(query: string, topK = 3, modeOverride?: RagSearchMode): RagCitation[] {
     if (!this.chunks.length || !query.trim() || topK <= 0) return [];
+    const activeMode = modeOverride ?? this.mode;
     const qVec = embedLightweight(query);
-    const scored = this.chunks.map((chunk) => ({ chunk, score: dot(qVec, chunk.vector) }));
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, topK).map((item, idx) => ({
+    const vecRanked = this.chunks
+      .map((chunk, idx) => ({ idx, chunk, score: dot(qVec, chunk.vector) }))
+      .sort((a, b) => b.score - a.score);
+
+    let ordered: Array<{ chunk: RagChunk; score: number }>;
+    if (activeMode === "vector") {
+      ordered = vecRanked;
+    } else {
+      const qToks = [...new Set(tokenizeHybridJs(query))];
+      const docToks = this.chunks.map((c) => tokenizeHybridJs(c.text));
+      const df = new Map<string, number>();
+      let totalLen = 0;
+      for (const toks of docToks) {
+        totalLen += toks.length;
+        for (const t of new Set(toks)) df.set(t, (df.get(t) ?? 0) + 1);
+      }
+      const avgDl = Math.max(totalLen / Math.max(1, docToks.length), 1);
+      const nDocs = this.chunks.length;
+      const bm25Ranked = this.chunks
+        .map((chunk, idx) => {
+          const toks = docToks[idx] ?? [];
+          const tf = new Map<string, number>();
+          for (const t of toks) tf.set(t, (tf.get(t) ?? 0) + 1);
+          let score = 0;
+          for (const qt of qToks) {
+            const f = tf.get(qt) ?? 0;
+            if (f <= 0) continue;
+            const d = df.get(qt) ?? 0;
+            const idf = Math.log(1 + (nDocs - d + 0.5) / (d + 0.5));
+            const denom = f + 1.5 * (1 - 0.75 + 0.75 * (toks.length / avgDl));
+            score += (idf * f * 2.5) / Math.max(denom, 1e-9);
+          }
+          return { idx, chunk, score };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      const rrfScores = new Map<number, number>();
+      const k = 60;
+      bm25Ranked.forEach((item, rank) => {
+        if (item.score > 0) rrfScores.set(item.idx, (rrfScores.get(item.idx) ?? 0) + 0.5 / (k + rank + 1));
+      });
+      vecRanked.forEach((item, rank) => {
+        rrfScores.set(item.idx, (rrfScores.get(item.idx) ?? 0) + 0.5 / (k + rank + 1));
+      });
+      ordered = this.chunks
+        .map((chunk, idx) => ({ chunk, score: rrfScores.get(idx) ?? 0 }))
+        .sort((a, b) => b.score - a.score);
+
+      if (activeMode === "hybrid_rerank") {
+        const qLower = query.trim().toLowerCase();
+        const pool = ordered.slice(0, Math.max(topK * 3, 10));
+        ordered = pool
+          .map(({ chunk }) => {
+            const cLower = chunk.text.toLowerCase();
+            const cSet = new Set(tokenizeHybridJs(cLower));
+            const cov = qToks.length ? qToks.filter((t) => cSet.has(t)).length / qToks.length : 0;
+            const phrase = cLower.includes(qLower) ? 2.0 : 0;
+            const logit = -2.5 + 4.0 * cov + phrase;
+            const prob = 1 / (1 + Math.exp(-logit));
+            return { chunk, score: prob };
+          })
+          .sort((a, b) => b.score - a.score);
+      }
+    }
+
+    return ordered.slice(0, topK).map((item, idx) => ({
       index: idx + 1,
       docId: item.chunk.docId,
       filename: item.chunk.filename,
@@ -203,6 +297,34 @@ export function mountRagPanelUI(): void {
 
   if (!(fileInput instanceof HTMLInputElement) || !progressEl || !listEl || !citationsEl) {
     return;
+  }
+
+  // T963.2.3: Search mode switcher (Vector only / Hybrid BM25+Vector / Hybrid + Reranker)
+  const ragBar = document.getElementById("rag-bar");
+  if (ragBar && !document.getElementById("rag-search-mode")) {
+    const modeSelect = document.createElement("select");
+    modeSelect.id = "rag-search-mode";
+    modeSelect.className = "rag-search-mode";
+    modeSelect.setAttribute("aria-label", "RAG search mode");
+    const opts: ReadonlyArray<[RagSearchMode, string]> = [
+      ["vector", "Vector only"],
+      ["hybrid", "Hybrid (BM25+Vector)"],
+      ["hybrid_rerank", "Hybrid + Reranker"],
+    ];
+    for (const [val, label] of opts) {
+      const o = document.createElement("option");
+      o.value = val;
+      o.textContent = label;
+      if (val === localRagStore.getMode()) o.selected = true;
+      modeSelect.appendChild(o);
+    }
+    modeSelect.addEventListener("change", () => {
+      const v = modeSelect.value;
+      if (v === "vector" || v === "hybrid" || v === "hybrid_rerank") {
+        localRagStore.setMode(v);
+      }
+    });
+    ragBar.appendChild(modeSelect);
   }
 
   const refreshList = () => {

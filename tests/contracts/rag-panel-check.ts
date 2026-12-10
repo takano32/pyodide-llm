@@ -72,4 +72,13 @@ for (const hook of [
   assert.ok(html.includes(hook), `index.html missing ${hook}`);
 }
 
+// 6. T963.2.3: Verify vector, hybrid, and hybrid_rerank search modes
+store.addDocument("gpu.md", "WebGPU maxBufferSize 683 MiB on mobile Safari with Qwen3-1.7B.");
+for (const mode of ["vector", "hybrid", "hybrid_rerank"] as const) {
+  store.setMode(mode);
+  assert.equal(store.getMode(), mode);
+  const modeHits = store.search("Qwen3-1.7B maxBufferSize", 2);
+  assert.equal(modeHits[0].filename, "gpu.md", `mode ${mode} must rank gpu.md first`);
+}
+
 console.log("rag-panel-check OK");
