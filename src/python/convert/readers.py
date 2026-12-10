@@ -218,6 +218,52 @@ def source_of(name, dtype):
     return SOURCES[dtype]
 
 
+# T924.1.1: boundary limits for untrusted safetensors headers (header length, rank, dimension, negative/reversed offsets)
+MAX_SAFETENSORS_HEADER_BYTES = 100 * 1024 * 1024
+MAX_TENSOR_DIMS = 8
+MAX_TENSOR_DIM = 1 << 30
+MAX_TENSOR_ELEMENTS = 1 << 38
+
+
+def validate_safetensors_header(header_len, header, file_size=None):
+    """Validate safetensors header length, tensor shapes, and data_offsets against overflow/OOM/negative offsets."""
+    if not isinstance(header_len, int) or isinstance(header_len, bool) or header_len < 0 or header_len > MAX_SAFETENSORS_HEADER_BYTES:
+        raise ValueError(f"safetensors header length {header_len!r} is out of bounds (max {MAX_SAFETENSORS_HEADER_BYTES}).")
+    if not isinstance(header, dict):
+        raise ValueError("safetensors header must be a JSON object.")
+    data_limit = None if file_size is None else file_size - 8 - header_len
+    if data_limit is not None and data_limit < 0:
+        raise ValueError(f"safetensors header length {header_len} exceeds file size {file_size}.")
+    for name, info in header.items():
+        if name == "__metadata__":
+            continue
+        if not isinstance(info, dict):
+            raise ValueError(f"safetensors entry {name!r} must be an object.")
+        shape = info.get("shape")
+        if not isinstance(shape, list) or len(shape) > MAX_TENSOR_DIMS:
+            raise ValueError(f"safetensors tensor {name!r} has invalid shape {shape!r}.")
+        elements = 1
+        for dim in shape:
+            if not isinstance(dim, int) or isinstance(dim, bool) or dim < 0 or dim > MAX_TENSOR_DIM:
+                raise ValueError(f"safetensors tensor {name!r} has invalid dimension {dim!r}.")
+            elements *= dim
+            if elements > MAX_TENSOR_ELEMENTS:
+                raise ValueError(f"safetensors tensor {name!r} element count exceeds limit {MAX_TENSOR_ELEMENTS}.")
+        offsets = info.get("data_offsets")
+        if not isinstance(offsets, (list, tuple)) or len(offsets) != 2:
+            raise ValueError(f"safetensors tensor {name!r} has invalid data_offsets {offsets!r}.")
+        start, end = offsets
+        if (
+            not isinstance(start, int) or isinstance(start, bool)
+            or not isinstance(end, int) or isinstance(end, bool)
+            or start < 0 or end < start
+        ):
+            raise ValueError(f"safetensors tensor {name!r} has invalid data_offsets [{start!r}, {end!r}].")
+        if data_limit is not None and end > data_limit:
+            raise ValueError(f"safetensors tensor {name!r} end offset {end} exceeds payload size {data_limit}.")
+    return header
+
+
 def kernel_readers(path):
     """The readers of SOURCES that have a kernel, on the SIMD kernels at path (simdkernel.so): {the type's name:
     read}, the same float32 several times faster, for Stream's readers. None where the kernels cannot be loaded."""

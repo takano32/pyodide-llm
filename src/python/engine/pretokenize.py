@@ -332,6 +332,11 @@ def pretokenize(text, pattern):
 CHARSMAP = b"charsmap"
 
 
+# T924.1.3: tokenizer binary boundary limits against malformed / adversarial vocabularies
+MAX_VOCAB_SIZE = 1_000_000
+MAX_TOKEN_BYTES = 65_536
+
+
 def pieces_of(data):
     """The pieces of a tokenizer.bin, one (score, piece, end) at a time: its score, its bytes and where it ends, after
     the 4 bytes of max_token_length; as far as the file holds whole pieces (T639.7: the one walk Tokenizer and
@@ -341,6 +346,8 @@ def pieces_of(data):
     while offset + 8 <= len(data):
         score, length = struct.unpack_from("<fi", data, offset)
         end = offset + 8 + length
+        if length > MAX_TOKEN_BYTES:
+            raise ValueError(f"tokenizer piece length {length} exceeds limit {MAX_TOKEN_BYTES}.")
         if length < 0 or end > len(data):
             return
         yield score, bytes(data[offset + 8:end]), end

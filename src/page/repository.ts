@@ -28,7 +28,7 @@ export const OTHER_REPOSITORY = `Other repository… — any ${anyOf(PYTHON_FAMI
 /** The file the conversion of a repository asks for where nobody named one, and the index that stands for its shards. */
 export const SAFETENSORS = "model.safetensors";
 // what names a repository and its revision, in an address (?hf=, ?revision=) and in the sheet (T88)
-export const REPOSITORY = /^[\w.-]+\/[\w.-]+$/, REVISION = /^[\w.-]+$/;
+export const REPOSITORY = /^(?=.{3,192}$)(?!\.+\/)[\w.-]+\/(?!\.+$)[\w.-]+$/, REVISION = /^(?=.{1,128}$)(?!\.+$)[\w.-]+$/;
 const INDEX = `${SAFETENSORS}.index.json`;
 
 // The quantizations a GGUF's name may say, the best to take first (the owner, 2026-10-13: quality first, Q8_0 where

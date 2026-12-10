@@ -16,6 +16,8 @@ from engine.pretokenize import (  # noqa: F401
     GPT4O_CLASSES,
     GPT4O_LETTERS,
     KANJI_KANA,
+    MAX_TOKEN_BYTES,
+    MAX_VOCAB_SIZE,
     PATTERNS,
     PLAMO_CONTROL,
     PLAMO_CUT,
@@ -118,6 +120,8 @@ class Tokenizer:
         # of them as one; the others spell it in bytes
         self.unknown = unknown
         self.ignore_merges = ignore_merges
+        if not isinstance(vocab_size, int) or isinstance(vocab_size, bool) or vocab_size <= 0 or vocab_size > MAX_VOCAB_SIZE:
+            raise ValueError(f"Invalid vocab_size {vocab_size!r}: must be between 1 and {MAX_VOCAB_SIZE}.")
         self.vocab, self.scores, offset = [], [], 4
         for _, (score, piece, offset) in zip(range(vocab_size), pieces_of(data), strict=False):  # noqa: B007
             self.vocab.append(piece)

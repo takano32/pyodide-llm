@@ -15,6 +15,39 @@ class Unsupported(Exception):
     """A date format the page's filled() cannot write (date_format())."""
 
 
+# T924.1.2: DoS & sandbox escape guards for untrusted chat_template.jinja inputs
+MAX_TEMPLATE_CHARS = 131_072
+MAX_TEMPLATE_DEPTH = 32
+MAX_LOOP_STEPS = 10_000
+_FORBIDDEN_ATTRS = frozenset({
+    "__class__", "__mro__", "__subclasses__", "__globals__", "__builtins__", "__import__",
+    "__code__", "__closure__", "__dict__", "__init__", "__new__", "__reduce__", "__reduce_ex__",
+    "func_globals", "func_code", "gi_frame", "gi_code", "cr_frame", "ag_frame", "f_globals", "f_locals", "f_builtins",
+})
+_BLOCK_TAG_RE = re.compile(r"\{%-?\s*(if|for|macro|call|filter|with|block|generation|endif|endfor|endmacro|endcall|endfilter|endwith|endblock|endgeneration)\b")
+_FORBIDDEN_SOURCE_RE = re.compile(r"\b(?:" + "|".join(sorted(_FORBIDDEN_ATTRS)) + r")\b")
+
+
+def validate_template_source(template):
+    """Reject oversized, overly nested, or introspection-probing Jinja templates before parsing."""
+    if not isinstance(template, str):
+        raise ValueError("chat template must be a string.")
+    if len(template) > MAX_TEMPLATE_CHARS:
+        raise ValueError(f"chat template length {len(template)} exceeds limit {MAX_TEMPLATE_CHARS}.")
+    forbidden = _FORBIDDEN_SOURCE_RE.search(template)
+    if forbidden:
+        raise ValueError(f"chat template references forbidden attribute {forbidden.group(0)!r}.")
+    depth = 0
+    for match in _BLOCK_TAG_RE.finditer(template):
+        tag = match.group(1)
+        if tag.startswith("end"):
+            depth = max(0, depth - 1)
+        else:
+            depth += 1
+            if depth > MAX_TEMPLATE_DEPTH:
+                raise ValueError(f"chat template nesting depth exceeds limit {MAX_TEMPLATE_DEPTH}.")
+
+
 DAY = "\x00day"  # in the scope: the day strftime_now() writes, instead of {date:format} (see one_turn())
 # two days that differ in every field strftime_now() may write, the first and the last of a year
 CHECK_DAYS = [time.strptime(day, "%Y-%m-%d %H:%M:%S") for day in ("2025-01-01 00:00:00", "2026-12-31 23:59:59")]
@@ -59,9 +92,22 @@ def jinja_environment():
         def _body(self, caller):
             return caller()
 
-    environment = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[loopcontrols, Generation])
+    class _SafeSandboxedEnvironment(ImmutableSandboxedEnvironment):
+        def is_safe_attribute(self, obj, attr, value):
+            if attr in _FORBIDDEN_ATTRS or (isinstance(attr, str) and attr.startswith("_")):
+                return False
+            return super().is_safe_attribute(obj, attr, value)
+
+    def bounded_range(*args):
+        r = range(*args)
+        if len(r) > MAX_LOOP_STEPS:
+            raise jinja2.exceptions.TemplateError(f"range() size {len(r)} exceeds loop step limit {MAX_LOOP_STEPS}.")
+        return r
+
+    environment = _SafeSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[loopcontrols, Generation])
     environment.filters["tojson"] = tojson
     environment.globals["raise_exception"] = raise_exception
+    environment.globals["range"] = bounded_range
     return environment
 
 
@@ -69,6 +115,7 @@ def rendered(template, scope):
     """The template with the names of scope, by jinja2. scope is one_turn()'s: the tokens the tokenizer does not name
     are left out, as transformers passes only those it has (special_tokens_map), and strftime_now() writes
     {date:format} or the day under DAY."""
+    validate_template_source(template)
     environment = jinja_environment()
     day = scope.get(DAY)
     names = {name: value for name, value in scope.items()

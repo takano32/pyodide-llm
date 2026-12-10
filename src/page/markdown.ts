@@ -45,6 +45,8 @@ export function markdownOf(marked: MarkedModule, purify: Purify): Markdown {
       purify.sanitize(reader.parser(Object.assign([block], { links })), {
         ALLOWED_TAGS: ELEMENTS,
         ALLOWED_ATTR: ATTRIBUTES,
+        FORBID_TAGS: ["svg", "math", "script", "style", "iframe", "object", "embed", "form", "input"],
+        FORBID_ATTR: ["onerror", "onload", "onclick", "style", "href", "src", "xlink:href"],
         ALLOW_DATA_ATTR: false,
         ALLOW_ARIA_ATTR: false,
         RETURN_DOM_FRAGMENT: true,

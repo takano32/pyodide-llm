@@ -25,3 +25,9 @@ const unknownHtml = await highlightCodeToHtml("hello world", "unknownlang");
 assert.ok(unknownHtml.includes("shiki") && unknownHtml.includes("hello world"), "Unknown language falls back cleanly to plain text");
 
 console.log("markdown-enhance-check: ok (lazy KaTeX + Shiki themes & languages verified)");
+
+// T924.3.3: KaTeX trust:false blocks \href{javascript:...} and \htmlClass injection
+const katexXss = await renderMathToHtml("\\href{javascript:alert(1)}{click} + \\htmlClass{evil}{x}", false);
+assert.ok(!katexXss.includes("<a "), `KaTeX trust:false must not emit anchor tags: ${katexXss}`);
+assert.ok(!katexXss.includes('href="'), `KaTeX trust:false must not emit href attributes: ${katexXss}`);
+assert.ok(!katexXss.includes('class="evil'), `KaTeX trust:false must block \\htmlClass: ${katexXss}`);

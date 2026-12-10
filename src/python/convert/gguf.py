@@ -24,6 +24,16 @@ class Incomplete(Exception):
 
 
 GGUF_VALUES = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10: "<Q", 11: "<q", 12: "<d"}
+# T924.1.1: explicit boundary limits against malformed / adversarial GGUF headers (DoS / OOM prevention)
+MAX_GGUF_STRING_BYTES = 16 * 1024 * 1024
+MAX_GGUF_METADATA_ENTRIES = 65_536
+MAX_GGUF_TENSORS = 100_000
+MAX_GGUF_ARRAY_LEN = 2_000_000
+MAX_GGUF_ARRAY_DEPTH = 4
+MAX_GGUF_DIMS = 8
+MAX_GGUF_DIM = 1 << 30
+MAX_GGUF_OFFSET = 1 << 53
+MAX_GGUF_ALIGNMENT = 1 << 20
 # (ggml's types of tensors, and which of them are read: convert/readers.py's SOURCES)
 # llama.cpp's names of the pre-tokenizers, as the engine knows them (llm.pretokenize)
 # (granite-docling, T253: what llama.cpp calls a Granite 4.2's ByteLevel with its regex, and splits by GPT-2's pattern.
@@ -71,17 +81,23 @@ def gguf_read(data):
     def string():
         nonlocal at
         size = take("<Q")
+        if size > MAX_GGUF_STRING_BYTES:
+            raise ValueError(f"GGUF string length {size} exceeds limit {MAX_GGUF_STRING_BYTES}.")
         if at + size > len(data):
             raise Incomplete()
         at += size
         return bytes(data[at - size:at]).decode("utf-8", errors="replace")
 
-    def value(kind):
+    def value(kind, depth=0):
         if kind == 8:
             return string()
         if kind == 9:
-            item, count = take("<I"), take("<Q")
-            return [value(item) for _ in range(count)]
+            if depth >= MAX_GGUF_ARRAY_DEPTH:
+                raise ValueError(f"GGUF nested array depth exceeds limit {MAX_GGUF_ARRAY_DEPTH}.")
+            item, arr_count = take("<I"), take("<Q")
+            if arr_count > MAX_GGUF_ARRAY_LEN:
+                raise ValueError(f"GGUF array length {arr_count} exceeds limit {MAX_GGUF_ARRAY_LEN}.")
+            return [value(item, depth + 1) for _ in range(arr_count)]
         if kind not in GGUF_VALUES:
             raise ValueError(f"This GGUF file has a value of type {kind}, which is not in the format.")
         return take(GGUF_VALUES[kind])
@@ -93,6 +109,10 @@ def gguf_read(data):
     if version not in (2, 3):
         raise ValueError(f"This GGUF file is of version {version}; only 2 and 3 are supported.")
     count, entries = take("<Q"), take("<Q")
+    if count > MAX_GGUF_TENSORS:
+        raise ValueError(f"GGUF tensor count {count} exceeds limit {MAX_GGUF_TENSORS}.")
+    if entries > MAX_GGUF_METADATA_ENTRIES:
+        raise ValueError(f"GGUF metadata entry count {entries} exceeds limit {MAX_GGUF_METADATA_ENTRIES}.")
     metadata = {"_gguf_version": version}
     for _ in range(entries):
         key = string()
@@ -100,10 +120,22 @@ def gguf_read(data):
     tensors = {}
     for _ in range(count):
         name = string()
-        dims = [take("<Q") for _ in range(take("<I"))]
-        tensors[name] = {"type": take("<I"), "shape": list(reversed(dims)), "offset": take("<Q")}
+        ndim = take("<I")
+        if ndim > MAX_GGUF_DIMS:
+            raise ValueError(f"GGUF tensor {name!r} rank {ndim} exceeds limit {MAX_GGUF_DIMS}.")
+        dims = []
+        for _ in range(ndim):
+            dim = take("<Q")
+            if dim == 0 or dim > MAX_GGUF_DIM:
+                raise ValueError(f"GGUF tensor {name!r} has invalid dimension {dim}.")
+            dims.append(dim)
+        ggml_type = take("<I")
+        offset = take("<Q")
+        if offset > MAX_GGUF_OFFSET:
+            raise ValueError(f"GGUF tensor {name!r} offset {offset} exceeds limit {MAX_GGUF_OFFSET}.")
+        tensors[name] = {"type": ggml_type, "shape": list(reversed(dims)), "offset": offset}
     alignment = metadata.get("general.alignment", 32)
-    if not isinstance(alignment, int) or isinstance(alignment, bool) or alignment <= 0:
+    if not isinstance(alignment, int) or isinstance(alignment, bool) or alignment <= 0 or alignment > MAX_GGUF_ALIGNMENT:
         raise ValueError(f"invalid general.alignment: {alignment!r}")
     return metadata, tensors, (at + alignment - 1) // alignment * alignment
 

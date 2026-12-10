@@ -101,7 +101,7 @@ export function hasFencedCode(text: string): boolean {
 export async function renderMathToHtml(expr: string, displayMode: boolean): Promise<string> {
   const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
   katexLoaded = true;
-  return katex.default.renderToString(expr, { displayMode, throwOnError: false });
+  return katex.default.renderToString(expr, { displayMode, throwOnError: false, trust: false, maxExpand: 200, maxSize: 50 });
 }
 
 export async function highlightCodeToHtml(code: string, lang: string): Promise<string> {
@@ -144,7 +144,7 @@ export async function enhanceRenderedMarkdown(container: ParentNode, rawText: st
           const expr = (match[1] ?? match[2] ?? "").trim();
           const span = document.createElement("span");
           span.className = isBlock ? "katex-block" : "katex-inline";
-          span.innerHTML = loaded.default.renderToString(expr, { displayMode: isBlock, throwOnError: false });
+          span.innerHTML = loaded.default.renderToString(expr, { displayMode: isBlock, throwOnError: false, trust: false, maxExpand: 200, maxSize: 50 });
           fragment.append(span);
           lastIndex = match.index + match[0].length;
           match = COMBINED_MATH_RE.exec(value);

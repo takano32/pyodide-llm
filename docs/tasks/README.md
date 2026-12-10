@@ -3631,6 +3631,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T919.3.1](T919.md) [低][CI] `tests/types.ts` の `SURE_MOST` を 80 以下へ引き下げ
     - [x] [T919.3.2](T919.md) [低][CI] `tests/types.ts` の `CAST_MOST` を 60 以下へ引き下げ
     - [x] [T919.3.3](T919.md) [低][テスト] `npm run types` と全 TS 契約テストのエラー 0 件通過を確認
+- [x] [T924](T924.md) [中][セキュリティ][Python] 外部モデル入力（`?hf=`・GGUF・safetensors・Jinja テンプレート・Markdown 出力）の防御強化と Python 境界ファズテスト
+  - [x] [T924.1](T924.md) [中][Python] 外部チェックポイント・テンプレートパーサの境界上限ガード実装
+    - [x] [T924.1.1](T924.md) [中][Python] `gguf.py`・`readers.py` に異常ヘッダ長・巨大テンソル次元・負オフセットの境界ガードを追加
+    - [x] [T924.1.2](T924.md) [中][Python] `template.py` に過深ネスト・ループステップ上限・禁止属性アクセスガードを追加
+    - [x] [T924.1.3](T924.md) [中][Python] `tokenizer.py` に破損 UTF-8・語彙サイズ上限・異常トークン長ガードを追加
+  - [x] [T924.2](T924.md) [中][UI][セキュリティ] CSP 厳格化と `?hf=` / Markdown 入力サニタイズ強化
+    - [x] [T924.2.1](T924.md) [中][UI] `index.html`・`benchmark/index.html`・`decide/index.html` の CSP を整理し不要な権限・インラインスクリプトを排除
+    - [x] [T924.2.2](T924.md) [中][UI] `?hf=` リポジトリ名・ブランチ名の厳格バリデーション（パストラバーサル・プロトコル混入拒否）を強化
+    - [x] [T924.2.3](T924.md) [中][UI] 生成 Markdown 描画のリンクスキーム・SVG・数式サニタイズ境界を監査し抜け漏れを塞ぐ
+  - [x] [T924.3](T924.md) [中][テスト] Python 境界ファズテストと XSS 回帰テスト拡充
+    - [x] [T924.3.1](T924.md) [中][テスト] `tests/unit/` に破損 GGUF・悪意あるメタデータの境界ファズ `pytest` を追加
+    - [x] [T924.3.2](T924.md) [中][テスト] `tests/unit/` に異常 Jinja テンプレート・破損語彙の DoS 耐性 `pytest` を追加
+    - [x] [T924.3.3](T924.md) [中][テスト] `tests/contracts/markdown-check.ts` に SVG・数式・コードブロック・リンク経由の XSS 回帰テストを拡充
 - [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
   - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
     - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示
