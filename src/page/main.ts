@@ -19,6 +19,7 @@ import { mountHistoryDrawer } from "./components/HistoryDrawer.tsx";
 import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
 import { mountStructuredDocUI } from "./structured-doc.ts";
+import { mountCodeInterpreterUI } from "./code-interpreter.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -26,3 +27,4 @@ mountStatusIndicator(document.getElementById("status"));
 mountOfflineBanner(document.querySelector("header"));
 mountHistoryDrawer(document.querySelector("header"));
 mountStructuredDocUI();
+mountCodeInterpreterUI();

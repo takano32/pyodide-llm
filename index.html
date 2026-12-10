@@ -128,6 +128,7 @@
           <label>Frequency penalty <output id="frequency-penalty-value"></output>
             <input id="frequency-penalty" type="range" min="0" max="2" step="0.05" /></label>
           <label class="switch"><input id="mirostat-mode" type="checkbox" /> Mirostat v2</label>
+          <label class="switch"><input id="code-interpreter-toggle" type="checkbox" /> Python Code Interpreter (local sandbox)</label>
           <label>Mirostat tau <output id="mirostat-tau-value"></output>
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
@@ -222,6 +223,16 @@
         </button>
       </form>
     </footer>
+    <!-- T929.2.2: manual approval/rejection dialog before running model-generated Python code -->
+    <dialog id="code-approval-dialog" class="code-approval-dialog" aria-labelledby="code-approval-title">
+      <h3 id="code-approval-title">Approve local Python execution?</h3>
+      <p class="hint">Review the code before running it in the local Pyodide sandbox.</p>
+      <pre id="code-approval-code"></pre>
+      <div class="code-approval-actions">
+        <button id="code-approval-deny" type="button">Reject</button>
+        <button id="code-approval-allow" type="button">Run in sandbox</button>
+      </div>
+    </dialog>
   </body>
 </html>
 

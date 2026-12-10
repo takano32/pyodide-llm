@@ -362,3 +362,21 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   font-size: 0.8rem;
   opacity: 0.85;
 }
+
+/* T929.2: local Python Code Interpreter approval dialog & collapsible result cards */
+.code-approval-dialog { width: min(520px, calc(100vw - 32px)); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.code-approval-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.code-approval-dialog h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.code-approval-dialog pre { max-height: 240px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 0.78rem; }
+.code-approval-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.code-approval-actions button { font: inherit; font-size: 0.8rem; border-radius: 8px; padding: 5px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+#code-approval-allow { border-color: var(--accent); }
+.code-result-card { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); font-size: 0.8rem; }
+.code-result-card > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.code-status { padding: 1px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 600; }
+.code-status-ok { background: rgb(34 197 94 / 0.16); color: #22c55e; }
+.code-status-error { background: rgb(239 68 68 / 0.16); color: #ef4444; }
+.code-status-rejected { background: rgb(234 179 8 / 0.16); color: #eab308; }
+.code-card-section h4 { margin: 8px 0 3px; font-size: 0.72rem; color: var(--muted); }
+.code-card-section pre { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.74rem; }
+.code-trunc-badge { font-size: 0.68rem; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; }
