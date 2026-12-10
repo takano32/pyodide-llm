@@ -33,19 +33,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 未着手
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 未着手
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
-- [ ] T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 未着手
-  - [ ] T958.1 [低][Python] Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — 未着手
-    - [ ] T958.1.1 [低][Python] Whisper / Moonshine 重み変換器（`convert/families/whisper.py`）と対数メル入力前処理を実装 — 未着手
-    - [ ] T958.1.2 [低][Python] Audio Encoder と Cross-Attention Decoder の推論本体を `src/python/engine/asr.py` に実装 — 未着手
-    - [ ] T958.1.3 [低][Python] タイムスタンプトークン復号と `.srt`/`.vtt` セグメント整形を実装 — 未着手
-  - [ ] T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 未着手
-    - [ ] T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行する UI を実装 — 未着手
-    - [ ] T958.2.2 [低][UI] タイムスタンプ付きテキスト表示と `.srt`/`.vtt` 字幕ダウンロードを実装 — 未着手
-    - [ ] T958.2.3 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へ直接引き渡す連携導線を追加 — 未着手
-  - [ ] T958.3 [低][テスト] ASR 変換・タイムスタンプ精度・字幕連携の検証 — 未着手
-    - [ ] T958.3.1 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ復号を `pytest` で検証 — 未着手
-    - [ ] T958.3.2 [低][テスト] 生成された `.srt`/`.vtt` 形式の構文妥当性と時間単調増加を `pytest` で検証 — 未着手
-    - [ ] T958.3.3 [低][テスト] 音声投入→字幕生成→`T955` 引き渡しフローの統合テストを追加 — 未着手
 - [ ] T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 未着手
   - [ ] T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 未着手
     - [ ] T960.1.1 [低][Python] `schema/families.json` に `llama4_text` 家族定義と iRoPE / Chunked Attention メタ項目を追加 — 未着手
@@ -521,24 +508,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **未着手**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **未着手**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **未着手**
-
-### T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 状態: **未着手**
-- 背景: `T934`（Web Speech API）はブラウザのクラウド音声認識に依存し、`T945` は Gemma 4 マルチモーダル入力向けである。音声データを端末外へ一切送らずに文字起こし・字幕（`.srt`/`.vtt`）生成できる軽量 ASR（Whisper tiny/base・Moonshine）経路を整備する。
-
-#### T958.1 [低][Python] Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — 状態: **未着手**
-##### T958.1.1 [低][Python] Whisper / Moonshine 重み変換器（`convert/families/whisper.py`）と対数メル入力前処理を実装 — 状態: **未着手**
-##### T958.1.2 [低][Python] Audio Encoder と Cross-Attention Decoder の推論本体を `src/python/engine/asr.py` に実装 — 状態: **未着手**
-##### T958.1.3 [低][Python] タイムスタンプトークン復号と `.srt`/`.vtt` セグメント整形を実装 — 状態: **未着手**
-
-#### T958.2 [低][UX] ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — 状態: **未着手**
-##### T958.2.1 [低][UI] 音声ファイルドロップ／マイク録音からオフライン文字起こしを実行する UI を実装 — 状態: **未着手**
-##### T958.2.2 [低][UI] タイムスタンプ付きテキスト表示と `.srt`/`.vtt` 字幕ダウンロードを実装 — 状態: **未着手**
-##### T958.2.3 [低][連携] 生成した `.srt`/`.vtt` を `T955`（構造化ドキュメント翻訳）へ直接引き渡す連携導線を追加 — 状態: **未着手**
-
-#### T958.3 [低][テスト] ASR 変換・タイムスタンプ精度・字幕連携の検証 — 状態: **未着手**
-##### T958.3.1 [低][テスト] 合成音声／短尺フィクスチャでの文字起こし・タイムスタンプ復号を `pytest` で検証 — 状態: **未着手**
-##### T958.3.2 [低][テスト] 生成された `.srt`/`.vtt` 形式の構文妥当性と時間単調増加を `pytest` で検証 — 状態: **未着手**
-##### T958.3.3 [低][テスト] 音声投入→字幕生成→`T955` 引き渡しフローの統合テストを追加 — 状態: **未着手**
 
 ### T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 状態: **未着手**
 - 背景: `schema/families.json` 現行 25 家族に Llama 4（`llama4_text`: Interleaved RoPE / NoPE 層・Chunked Local Attention・Shared + Routed MoE）が未収録であり、将来の中・小型派生モデル受け入れ準備を整える。

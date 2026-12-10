@@ -3882,6 +3882,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T957](T957.md) MLA 層定義・変換・NumPy 参照実装 — **完了**
   - [x] [T957.2](T957.md) MLA 推論カーネル統合（WASM / WebGPU） — **完了**
   - [x] [T957.3](T957.md) MLA 数値一致と KV メモリ削減効果検証 — **完了**
+- [x] [T958](T958.md) Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — **完了**
+  - [x] [T958.2](T958.md) ブラウザ録音・音声ファイル文字起こしと `.srt`/`.vtt` 書き出し — **完了**
+  - [x] [T958.3](T958.md) ASR 変換・タイムスタンプ精度・字幕連携の検証 — **完了**
 - [x] [T959](T959.md) [中][Python][推論] Python サンプラ拡充（`logit_bias`・`frequency_penalty`・複数停止文字列 `stop`・Mirostat v2・XTC）
   - [x] [T959.1](T959.md) [中][Python] `src/python/engine/sampler.py` への新サンプリング制御追加
     - [x] [T959.1.1](T959.md) [中][Python] `logit_bias`（トークン ID 指定加減算）と `frequency_penalty` を `src/python/engine/sampler.py` に実装
