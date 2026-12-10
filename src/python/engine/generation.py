@@ -107,7 +107,7 @@ def thought_marks(model, prompt):
     return None, None, False
 
 
-def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, stop=None, **settings):
+def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, stop=None, diagnostics=None, **settings):
     """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
     BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
     wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
@@ -274,7 +274,22 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 # (T390: no tokens are no answer either: the loop would ask for the same step for ever)
                 if not chosen:
                     assert draw is not None
-                    chosen = [draw(model.forward(token, pos), history, written)]
+                    if diagnostics is None:
+                        chosen = [draw(model.forward(token, pos), history, written)]
+                    else:
+                        step_t0 = time.perf_counter()
+                        step_logits = model.forward(token, pos)
+                        chosen = [draw(step_logits, history, written)]
+                        step_ms = (time.perf_counter() - step_t0) * 1000.0
+                        tok_id = chosen[0]
+                        tok_text = bytes(model.tokenizer.decode(token, tok_id, model.bos)).decode("utf-8", "replace")
+                        diagnostics.record_token(
+                            step_logits,
+                            tok_id,
+                            step_ms=step_ms,
+                            text=tok_text,
+                            token_text_fn=lambda tid, _prev=token: bytes(model.tokenizer.decode(_prev, tid, model.bos)).decode("utf-8", "replace"),
+                        )
                     kv_len = pos + 1
             # T639.12: the ledger of the run, in one place for the prompt's tokens (a block of them or one) and the
             # drawn ones: the text of each, the history, and the counts of the stats

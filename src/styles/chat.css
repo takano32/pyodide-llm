@@ -421,3 +421,15 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .hf-mirror-badge[hidden], #hf-mirror-reset[hidden], #hf-mirror-error[hidden], #local-convert-progress[hidden] { display: none; }
 .hf-mirror-error { color: #ef4444; }
 .repo-actions { display: flex; gap: 8px; align-items: center; }
+
+/* T925.2: model diagnostics inspector panel & anomaly highlights */
+.diagnostics-panel { margin: 0 6px 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 0.76rem; }
+.diagnostics-panel[hidden], #diagnostics-popover[hidden] { display: none; }
+.diag-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.diag-actions { display: flex; gap: 6px; }
+.diag-actions button { font: inherit; font-size: 0.72rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; background: transparent; color: var(--text); cursor: pointer; }
+.diag-tokens { display: flex; flex-wrap: wrap; gap: 4px; }
+.diag-token-chip { font: inherit; font-size: 0.72rem; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); cursor: pointer; }
+.diag-popover { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); font-size: 0.72rem; white-space: pre-wrap; }
+.diag-layers { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 0.72rem; color: var(--muted); }
+.diag-layer-anomaly { color: #ef4444; font-weight: 600; }

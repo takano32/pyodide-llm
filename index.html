@@ -134,6 +134,7 @@
             <input id="frequency-penalty" type="range" min="0" max="2" step="0.05" /></label>
           <label class="switch"><input id="mirostat-mode" type="checkbox" /> Mirostat v2</label>
           <label class="switch"><input id="code-interpreter-toggle" type="checkbox" /> Python Code Interpreter (local sandbox)</label>
+          <label class="switch"><input id="diagnostics-toggle" type="checkbox" /> Diagnostics mode (Top-5 logprobs &amp; layers)</label>
           <label>Mirostat tau <output id="mirostat-tau-value"></output>
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
@@ -226,6 +227,19 @@
         <span id="image-name" aria-live="polite"></span>
         <button id="image-clear" type="button" hidden aria-label="Remove image" title="Remove image">×</button>
       </div>
+      <!-- T925.2: model diagnostics inspector (Top-5 token logprobs, layer anomalies, JSON/MD export) -->
+      <section id="diagnostics-panel" class="diagnostics-panel" hidden aria-label="Model diagnostics">
+        <div class="diag-header">
+          <span>Diagnostics (Top-5 / Layers)</span>
+          <div class="diag-actions">
+            <button id="diagnostics-copy-json" type="button">Copy JSON</button>
+            <button id="diagnostics-copy-md" type="button">Copy Markdown</button>
+          </div>
+        </div>
+        <div id="diagnostics-tokens" class="diag-tokens"></div>
+        <pre id="diagnostics-popover" class="diag-popover" hidden></pre>
+        <div id="diagnostics-layers" class="diag-layers"></div>
+      </section>
       <!-- T928.2: local document RAG attachment bar, indexing progress, document chips, and citation card -->
       <div id="rag-bar">
         <label id="rag-attach" class="rag-attach-btn">Attach docs (.md / .txt / code)<input id="rag-file" type="file" multiple accept=".md,.markdown,.txt,.py,.ts,.tsx,.js,.jsx,.json,.rs,.go,.c,.h,.cpp,.wgsl,.css,.html,.sh,.yaml,.yml" hidden /></label>
