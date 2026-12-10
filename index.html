@@ -135,6 +135,7 @@
           <label class="switch"><input id="mirostat-mode" type="checkbox" /> Mirostat v2</label>
           <label class="switch"><input id="code-interpreter-toggle" type="checkbox" /> Python Code Interpreter (local sandbox)</label>
           <label class="switch"><input id="diagnostics-toggle" type="checkbox" /> Diagnostics mode (Top-5 logprobs &amp; layers)</label>
+          <label id="voice-tts-row" class="switch" hidden><input id="voice-tts-toggle" type="checkbox" /> Auto-read responses (Web Speech)</label>
           <label>Mirostat tau <output id="mirostat-tau-value"></output>
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
@@ -254,7 +255,9 @@
         <!-- Enter breaks the line, as it must while Japanese text is being converted; Ctrl or Cmd + Enter sends.
              One row looks like a field of one line, so the keys that send are written next to the button: whoever
              reads them knows what Enter alone does. A touch screen has no such keys, and no hint. -->
+        <button id="voice-mic" type="button" hidden aria-label="Voice input" aria-pressed="false" title="Voice input">🎤</button>
         <textarea id="prompt" rows="1" autocomplete="off" enterkeyhint="enter" aria-label="Prompt"></textarea>
+        <span id="voice-status" class="hint" hidden aria-live="polite"></span>
         <kbd id="send-hint" aria-hidden="true">Ctrl ⏎</kbd>
         <!-- the same button stops the run that is going on; the script swaps the arrow for a square -->
         <button id="run" disabled aria-label="Run" title="Ctrl + Enter">

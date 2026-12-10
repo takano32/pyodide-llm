@@ -26,6 +26,7 @@ import { mountOpfsRepairUI } from "./opfs-repair.ts";
 import { mountLocalLoaderUI } from "./local-loader.ts";
 import { mountHfMirrorUI } from "./hf-mirror.ts";
 import { mountDiagnosticsUI } from "./diagnostics.ts";
+import { mountVoiceUI } from "./voice.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -40,3 +41,4 @@ mountOpfsRepairUI();
 mountLocalLoaderUI();
 mountHfMirrorUI();
 mountDiagnosticsUI();
+mountVoiceUI();
