@@ -138,6 +138,20 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 #translate-extras textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; resize: vertical; }
 #glossary-unread { margin: 4px 0 0; font-size: 0.75rem; }
 #glossary-unread[hidden] { display: none; }
+/* T955.2: structured document drop zone, side-by-side preview, and format-preserving download */
+#structured-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; font-size: 0.78rem; }
+.structured-drop { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; }
+.structured-drop.drag-over, .structured-drop:hover { border-color: var(--accent); color: var(--text); }
+.structured-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); font-size: 0.74rem; color: var(--text); }
+.structured-badge[hidden], #structured-download[hidden], #structured-preview[hidden] { display: none; }
+#structured-download { font: inherit; font-size: 0.76rem; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+#structured-download:disabled { opacity: 0.5; cursor: not-allowed; }
+.structured-preview { flex-basis: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); font-size: 0.76rem; }
+.structured-preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.structured-col h4 { margin: 0 0 4px; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.structured-col pre { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; line-height: 1.35; }
+.structured-empty { color: var(--muted); font-style: italic; }
+.structured-glossary-import input[type="file"] { display: block; margin-top: 3px; font-size: 0.74rem; }
 #composer { display: flex; gap: 6px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 6px; }
 #settings-open { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
 #settings-open:hover { color: var(--text); }

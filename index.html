@@ -184,8 +184,17 @@
             <textarea id="context" rows="2" autocomplete="off" placeholder="What the text is about, e.g. a camera's manual (not kept)"></textarea></label>
           <label>Glossary
             <textarea id="glossary" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="One term a line: term = its translation&#10;e.g. PLaMo = プラモ (kept in this browser)"></textarea></label>
+          <label class="structured-glossary-import">Import glossary (CSV/TSV)
+            <input id="glossary-file" type="file" accept=".csv,.tsv,.txt" /></label>
           <p id="glossary-unread" class="hint" hidden></p>
         </details>
+        <!-- T955.2: structured document drop zone, auto format badge, comparison preview, and download -->
+        <div id="structured-tools">
+          <label id="structured-drop" class="structured-drop">Drop .md / .srt / .vtt / .json / .po or browse<input id="structured-file" type="file" accept=".md,.markdown,.mdx,.srt,.vtt,.json,.po,.pot,.txt" hidden /></label>
+          <span id="structured-format" class="structured-badge" hidden aria-live="polite"></span>
+          <button id="structured-download" type="button" hidden disabled>Download translated file</button>
+        </div>
+        <div id="structured-preview" class="structured-preview" hidden></div>
       </div>
       <!-- T284: optional image attachment for multimodal models (e.g. Bonsai 2 27B); hidden for text-only models -->
       <div id="storage-banner" role="alert" hidden>
