@@ -277,3 +277,260 @@ def evaluate_decision(
         output_emb = model if (hasattr(model, "embedding") and hasattr(model, "wcls")) else model.weights.token_embedding_table
     lexical = option_rows(output_emb, encoded)
     return joint_head.probabilities(hidden_states, encoded, lexical)
+
+
+def _extract_question_summaries(
+    record: dict[str, Any],
+    raw_result: dict[str, Any],
+) -> tuple[list[dict[str, Any]], float]:
+    """Normalize evaluate_decision() output into per-question probabilities and mean confidence."""
+    raw_q_field = record.get("questions", [])
+    if isinstance(raw_q_field, dict):
+        questions = [{"name": k, **v} for k, v in raw_q_field.items() if isinstance(v, dict)]
+    else:
+        questions = list(raw_q_field)
+    summaries: list[dict[str, Any]] = []
+    confidences: list[float] = []
+
+    raw_questions = raw_result.get("questions") if isinstance(raw_result, dict) else None
+    raw_probs_map = raw_result.get("probabilities") if isinstance(raw_result, dict) else None
+
+    for idx, q in enumerate(questions):
+        name = str(q.get("name", f"q{idx}"))
+        q_type = str(q.get("type", "choice"))
+        raw_opts = q.get("options")
+        if not raw_opts and isinstance(q.get("criteria"), dict):
+            raw_opts = sorted(str(k) for k in q["criteria"])
+        options = [str(o) for o in (raw_opts or (["yes", "no"] if q_type == "noul" else ["0", "1"]))]
+
+        probs: list[float] | None = None
+        if isinstance(raw_questions, list) and idx < len(raw_questions):
+            item = raw_questions[idx]
+            if isinstance(item, dict) and isinstance(item.get("probabilities"), (list, tuple)):
+                probs = [float(x) for x in item["probabilities"]]
+        elif isinstance(raw_probs_map, dict) and name in raw_probs_map:
+            val = raw_probs_map[name]
+            if isinstance(val, dict):
+                probs = [float(val.get(opt, 0.0)) for opt in options]
+            elif isinstance(val, (list, tuple)):
+                probs = [float(x) for x in val]
+        elif isinstance(raw_result, dict) and name in raw_result:
+            val = raw_result[name]
+            if isinstance(val, dict) and isinstance(val.get("probabilities"), (list, tuple)):
+                probs = [float(x) for x in val["probabilities"]]
+            elif isinstance(val, dict):
+                probs = [float(val.get(opt, 0.0)) for opt in options]
+            elif isinstance(val, (list, tuple)):
+                probs = [float(x) for x in val]
+
+        if not probs or len(probs) != len(options):
+            # Fallback to grammar parsed answer or uniform
+            parsed = raw_result.get("parsed") if isinstance(raw_result, dict) else None
+            if isinstance(parsed, dict) and name in parsed:
+                chosen = str(parsed[name])
+                probs = [1.0 if opt == chosen else 0.0 for opt in options]
+            else:
+                u = 1.0 / max(1, len(options))
+                probs = [u for _ in options]
+
+        total = sum(max(0.0, p) for p in probs)
+        if total > 0.0:
+            probs = [max(0.0, p) / total for p in probs]
+
+        best_idx = int(np.argmax(np.asarray(probs, dtype=np.float32))) if probs else 0
+        top_choice = options[best_idx] if options else ""
+        confidence = float(probs[best_idx]) if probs else 0.0
+        confidences.append(confidence)
+        summaries.append(
+            {
+                "name": name,
+                "type": q_type,
+                "options": options,
+                "probabilities": probs,
+                "top_choice": top_choice,
+                "confidence": round(confidence, 6),
+            }
+        )
+
+    mean_conf = float(sum(confidences) / len(confidences)) if confidences else 0.0
+    return summaries, round(mean_conf, 6)
+
+
+def evaluate_decision_with_metrics(
+    model: Any,
+    record: dict[str, Any],
+    *,
+    head_kind: str = "joint",
+    head: Any = None,
+    head_bytes: bytes | bytearray | memoryview | None = None,
+    head_config: dict[str, Any] | None = None,
+    temperature: float = 1.0,
+    enforce_schema: bool = False,
+    json_schema: dict[str, Any] | None = None,
+    sampling: Sampling | None = None,
+    rng: np.random.Generator | None = None,
+    max_tokens: int = 256,
+    fallback_unconstrained: bool = False,
+) -> dict[str, Any]:
+    """T954.1.1: Run evaluate_decision() and attach latency_ms, confidence, and normalized distributions."""
+    t0 = time.perf_counter()
+    raw = evaluate_decision(
+        model,
+        record,
+        head_kind=head_kind,
+        head=head,
+        head_bytes=head_bytes,
+        head_config=head_config,
+        temperature=temperature,
+        enforce_schema=enforce_schema,
+        json_schema=json_schema,
+        sampling=sampling,
+        rng=rng,
+        max_tokens=max_tokens,
+        fallback_unconstrained=fallback_unconstrained,
+    )
+    latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+    questions, confidence = _extract_question_summaries(record, raw)
+    return {
+        "head_kind": head_kind,
+        "temperature": float(temperature),
+        "latency_ms": latency_ms,
+        "confidence": confidence,
+        "questions": questions,
+        "raw": raw,
+    }
+
+
+def evaluate_jsonl_batch(
+    model: Any,
+    jsonl_text: str,
+    *,
+    head_kind: str = "joint",
+    head: Any = None,
+    head_bytes: bytes | bytearray | memoryview | None = None,
+    head_config: dict[str, Any] | None = None,
+    temperature: float = 1.0,
+    enforce_schema: bool = False,
+    on_progress: Any = None,
+    cancel_check: Any = None,
+    eval_fn: Any = None,
+) -> dict[str, Any]:
+    """T954.2.1: Evaluate a JSONL batch with malformed-line resilience, cancellation, and summary stats."""
+    non_empty = [
+        (lineno, line.strip())
+        for lineno, line in enumerate(jsonl_text.splitlines(), start=1)
+        if line.strip()
+    ]
+    total = len(non_empty)
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    choice_distribution: dict[str, dict[str, int]] = {}
+    cancelled = False
+
+    for idx, (lineno, raw_line) in enumerate(non_empty):
+        if cancel_check is not None and cancel_check():
+            cancelled = True
+            break
+        try:
+            record = json.loads(raw_line)
+            if not isinstance(record, dict):
+                raise ValueError("JSONL line must decode to a JSON object")
+        except Exception as exc:
+            errors.append({"line": lineno, "error": str(exc), "raw": raw_line})
+            if on_progress is not None:
+                on_progress(idx + 1, total)
+            continue
+
+        try:
+            if eval_fn is not None:
+                t0 = time.perf_counter()
+                raw_out = eval_fn(record, temperature)
+                latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+                questions, confidence = _extract_question_summaries(record, raw_out)
+                item = {
+                    "line": lineno,
+                    "head_kind": head_kind,
+                    "temperature": float(temperature),
+                    "latency_ms": latency_ms,
+                    "confidence": confidence,
+                    "questions": questions,
+                }
+            else:
+                evaluated = evaluate_decision_with_metrics(
+                    model,
+                    record,
+                    head_kind=head_kind,
+                    head=head,
+                    head_bytes=head_bytes,
+                    head_config=head_config,
+                    temperature=temperature,
+                    enforce_schema=enforce_schema,
+                )
+                item = {"line": lineno, **evaluated}
+            results.append(item)
+            for q in item["questions"]:
+                q_name = str(q["name"])
+                choice = str(q["top_choice"])
+                dist = choice_distribution.setdefault(q_name, {})
+                dist[choice] = dist.get(choice, 0) + 1
+        except Exception as exc:
+            errors.append({"line": lineno, "error": str(exc), "raw": raw_line})
+
+        if on_progress is not None:
+            on_progress(idx + 1, total)
+
+    avg_confidence = (
+        round(sum(float(r["confidence"]) for r in results) / len(results), 6)
+        if results
+        else 0.0
+    )
+    total_latency_ms = round(sum(float(r["latency_ms"]) for r in results), 3)
+    avg_latency_ms = (
+        round(total_latency_ms / len(results), 3) if results else 0.0
+    )
+
+    return {
+        "total_lines": total,
+        "evaluated_count": len(results),
+        "error_count": len(errors),
+        "cancelled": cancelled,
+        "avg_confidence": avg_confidence,
+        "avg_latency_ms": avg_latency_ms,
+        "total_latency_ms": total_latency_ms,
+        "choice_distribution": choice_distribution,
+        "results": results,
+        "errors": errors,
+    }
+
+
+def export_batch_csv(batch_result: dict[str, Any]) -> str:
+    """T954.2.3: Export batch evaluation results as RFC 4180 CSV."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(
+        ["line", "question", "top_choice", "confidence", "latency_ms", "probabilities_json"]
+    )
+    for row in batch_result.get("results", []):
+        line_no = row.get("line", "")
+        latency = row.get("latency_ms", 0.0)
+        for q in row.get("questions", []):
+            prob_map = dict(zip(q.get("options", []), q.get("probabilities", []), strict=False))
+            writer.writerow(
+                [
+                    line_no,
+                    q.get("name", ""),
+                    q.get("top_choice", ""),
+                    q.get("confidence", 0.0),
+                    latency,
+                    json.dumps(prob_map, ensure_ascii=False),
+                ]
+            )
+    return buf.getvalue()
+
+
+def export_batch_json(batch_result: dict[str, Any]) -> str:
+    """T954.2.3: Export batch evaluation results as formatted JSON."""
+    return json.dumps(batch_result, ensure_ascii=False, indent=2) + "\n"

@@ -371,19 +371,6 @@
     - [ ] T952.3.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px / 390px 幅で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 未着手
     - [ ] T952.3.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト比・視認性回帰チェックを追加 — 未着手
     - [ ] T952.3.3 [低][CI] モバイル幅はみ出し検証をブラウザ CI へ編入 — 未着手
-- [ ] T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 未着手
-  - [ ] T954.1 [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続 — 未着手
-    - [ ] T954.1.1 [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出すメッセージ契約を整備 — 未着手
-    - [ ] T954.1.2 [中][UI] `/decide/` ページへモデル読込状態・温度調整・実推論トリガを実装 — 未着手
-    - [ ] T954.1.3 [中][UI] 各選択肢の確率分布バー・確信度・推論レイテンシ表示を実装 — 未着手
-  - [ ] T954.2 [低][Python][UX] JSONL 一括評価と CSV / JSON 書き出し — 未着手
-    - [ ] T954.2.1 [低][Python] 複数レコードを含む JSONL を連続評価して集計（分布・平均確信度・レイテンシ）する処理を Python 正本で実装 — 未着手
-    - [ ] T954.2.2 [低][UI] JSONL アップロード進捗表示・途中キャンセル制御を `/decide/` へ実装 — 未着手
-    - [ ] T954.2.3 [低][UI] 評価結果の CSV / JSON ダウンロード出力機能を実装 — 未着手
-  - [ ] T954.3 [低][テスト] `/decide/` 実推論・JSONL 一括評価の契約・E2E テスト — 未着手
-    - [ ] T954.3.1 [低][テスト] `evaluate_decision()` と JSONL 一括集計（破損行ハンドリング含む）を `pytest` で検証 — 未着手
-    - [ ] T954.3.2 [低][テスト] `/decide/` の確率分布バー更新と CSV/JSON 書き出し形式を契約テストで検証 — 未着手
-    - [ ] T954.3.3 [低][テスト] モデル読込→単発評価→JSONL 一括評価の Playwright E2E テストを追加 — 未着手
 - [ ] T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 未着手
   - [ ] T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 未着手
     - [ ] T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 未着手
@@ -1405,24 +1392,6 @@
 ##### T952.3.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px / 390px 幅で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 状態: **未着手**
 ##### T952.3.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト比・視認性回帰チェックを追加 — 状態: **未着手**
 ##### T952.3.3 [低][CI] モバイル幅はみ出し検証をブラウザ CI へ編入 — 状態: **未着手**
-
-### T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 状態: **未着手**
-- 背景: 現行 `src/page/decide.tsx` はスキーマ検証と一様事前分布（`uniform`）プレビューに留まっており、`src/python/engine/decide.py`（`JointSchemaHead` / `PointerHead`）を使った実モデル推論・一括評価・結果出力に繋がっていない。
-
-#### T954.1 [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続 — 状態: **未着手**
-##### T954.1.1 [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出すメッセージ契約を整備 — 状態: **未着手**
-##### T954.1.2 [中][UI] `/decide/` ページへモデル読込状態・温度調整・実推論トリガを実装 — 状態: **未着手**
-##### T954.1.3 [中][UI] 各選択肢の確率分布バー・確信度・推論レイテンシ表示を実装 — 状態: **未着手**
-
-#### T954.2 [低][Python][UX] JSONL 一括評価と CSV / JSON 書き出し — 状態: **未着手**
-##### T954.2.1 [低][Python] 複数レコードを含む JSONL を連続評価して集計（分布・平均確信度・レイテンシ）する処理を Python 正本で実装 — 状態: **未着手**
-##### T954.2.2 [低][UI] JSONL アップロード進捗表示・途中キャンセル制御を `/decide/` へ実装 — 状態: **未着手**
-##### T954.2.3 [低][UI] 評価結果の CSV / JSON ダウンロード出力機能を実装 — 状態: **未着手**
-
-#### T954.3 [低][テスト] `/decide/` 実推論・JSONL 一括評価の契約・E2E テスト — 状態: **未着手**
-##### T954.3.1 [低][テスト] `evaluate_decision()` と JSONL 一括集計（破損行ハンドリング含む）を `pytest` で検証 — 状態: **未着手**
-##### T954.3.2 [低][テスト] `/decide/` の確率分布バー更新と CSV/JSON 書き出し形式を契約テストで検証 — 状態: **未着手**
-##### T954.3.3 [低][テスト] モデル読込→単発評価→JSONL 一括評価の Playwright E2E テストを追加 — 状態: **未着手**
 
 ### T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 状態: **未着手**
 - 背景: DeepSeek-V2 / V3 / R1 系の Multi-Head Latent Attention（MLA）は KV キャッシュを低ランク潜在ベクトルへ圧縮するためブラウザの RAM 制約と相性が極めて良いが、現状変換・推論とも未対応である。

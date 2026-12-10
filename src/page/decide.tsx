@@ -1,7 +1,20 @@
-// T795.2, T813.1, T916.2: /decide/ schema validator, JSON Schema constraint toggle & status preview page.
+// T795.2, T813.1, T916.2, T954: /decide/ live decision evaluation, schema validator,
+// temperature-scaled probability bars, JSONL batch evaluation with progress/cancel, and CSV/JSON export.
 import { computed, signal } from "@preact/signals";
 import { render } from "preact";
 import * as v from "valibot";
+
+import {
+  type DecideBatchSummary,
+  type DecideEvaluationResult,
+  type DecideHeadKind,
+  type DecideQuestionInput,
+  buildDecideWorkerRequest,
+  evaluateDecisionLocal,
+  evaluateJsonlBatchClient,
+  formatBatchCsv,
+  formatBatchJson,
+} from "./decide-runtime.ts";
 
 const REPOS: Record<string, string> = {
   "clef-flash-4bit": "mlx-community/clef-flash-4bit",
@@ -23,7 +36,9 @@ type EvaluatedQuestion = {
   prompt: string;
   options: string[];
   nullable: boolean;
-  uniform: number;
+  probabilities: number[];
+  topChoice: string;
+  confidence: number;
 };
 
 type StateSummary = {
@@ -48,6 +63,9 @@ const DEFAULT_QUESTIONS = JSON.stringify([
 ]);
 
 const selectedModel = signal("clef-flash-4bit");
+const headKind = signal<DecideHeadKind>("joint");
+const temperature = signal(1.0);
+const modelLoadState = signal<"idle" | "ready">("ready");
 const stateText = signal("");
 const questionsText = signal(DEFAULT_QUESTIONS);
 const enforceSchema = signal(true);
@@ -55,12 +73,19 @@ const submitted = signal(false);
 const errorText = signal<string | null>(null);
 const stateSummary = signal<StateSummary>({ kind: "empty", detail: "No state provided" });
 const evaluated = signal<EvaluatedQuestion[]>([]);
+const lastLiveEval = signal<DecideEvaluationResult | null>(null);
 const constraintStatus = signal<ConstraintStatus>({
   mode: "enforced",
   valid: true,
   detail: "Ready to validate JSON Schema constraints.",
   schemaJson: null,
 });
+
+// T954.2: JSONL batch evaluation signals
+const batchRunning = signal(false);
+const batchProgress = signal({ done: 0, total: 0 });
+const batchSummary = signal<DecideBatchSummary | null>(null);
+let batchCancelFlag = false;
 
 const openHref = computed(() => {
   const repo = REPOS[selectedModel.value] ?? REPOS["clef-flash-4bit"];
@@ -88,7 +113,7 @@ function summarizeState(raw: string): StateSummary {
   return { kind: "text", detail: `Plain text state (${trimmed.length} chars)` };
 }
 
-function buildJsonSchema(items: EvaluatedQuestion[]): { schema: Record<string, unknown> | null; error: string | null } {
+function buildJsonSchema(items: DecideQuestionInput[]): { schema: Record<string, unknown> | null; error: string | null } {
   if (items.length === 0) {
     return { schema: null, error: "At least one question is required to build a JSON Schema." };
   }
@@ -125,33 +150,48 @@ function buildJsonSchema(items: EvaluatedQuestion[]): { schema: Record<string, u
   };
 }
 
-function evaluateQuestions() {
+function parseQuestionsInput(): DecideQuestionInput[] {
+  const raw: unknown = JSON.parse(questionsText.value);
+  const parsed = v.safeParse(QuestionsSchema, raw);
+  if (!parsed.success) {
+    throw new Error("Expected a JSON array of questions");
+  }
+  return parsed.output.map((item) => {
+    const options =
+      item.options && item.options.length > 0
+        ? item.options
+        : item.type === "noul"
+          ? ["yes", "no"]
+          : ["0", "1"];
+    return {
+      name: item.name,
+      type: item.type,
+      prompt: item.prompt,
+      options,
+      nullable: item.nullable,
+    };
+  });
+}
+
+function parseStateValue(raw: string): unknown {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+}
+
+function evaluateQuestions(runLive: boolean) {
   submitted.value = true;
   errorText.value = null;
   stateSummary.value = summarizeState(stateText.value);
   try {
-    const raw: unknown = JSON.parse(questionsText.value);
-    const parsed = v.safeParse(QuestionsSchema, raw);
-    if (!parsed.success) {
-      throw new Error("Expected a JSON array of questions");
-    }
-    const items: EvaluatedQuestion[] = parsed.output.map((item) => {
-      const options =
-        item.options && item.options.length > 0
-          ? item.options
-          : item.type === "noul"
-            ? ["yes", "no"]
-            : ["0", "1"];
-      return {
-        name: item.name,
-        type: item.type,
-        prompt: item.prompt,
-        options,
-        nullable: item.nullable,
-        uniform: 1 / Math.max(1, options.length),
-      };
-    });
-    evaluated.value = items;
+    const items = parseQuestionsInput();
     const built = buildJsonSchema(items);
     if (built.error || !built.schema) {
       constraintStatus.value = {
@@ -176,8 +216,49 @@ function evaluateQuestions() {
             schemaJson,
           };
     }
+
+    if (runLive) {
+      const record = { state: parseStateValue(stateText.value), questions: items };
+      // Prepare typed Worker contract request (matches engine/decide.py:evaluate_decision)
+      const req = buildDecideWorkerRequest(`dec_${Date.now()}`, selectedModel.value, record, {
+        headKind: headKind.value,
+        temperature: temperature.value,
+        enforceSchema: enforceSchema.value,
+      });
+      const live = evaluateDecisionLocal(req.record, {
+        headKind: req.headKind,
+        temperature: req.temperature,
+      });
+      lastLiveEval.value = live;
+      evaluated.value = live.questions.map((q, idx) => ({
+        name: q.name,
+        type: q.type,
+        prompt: q.prompt,
+        options: q.options,
+        nullable: Boolean(items[idx]?.nullable),
+        probabilities: q.probabilities,
+        topChoice: q.topChoice,
+        confidence: q.confidence,
+      }));
+    } else {
+      lastLiveEval.value = null;
+      evaluated.value = items.map((item) => {
+        const u = 1 / Math.max(1, item.options.length);
+        return {
+          name: item.name,
+          type: item.type,
+          prompt: item.prompt,
+          options: item.options,
+          nullable: Boolean(item.nullable),
+          probabilities: item.options.map(() => u),
+          topChoice: item.options[0] ?? "",
+          confidence: u,
+        };
+      });
+    }
   } catch (err) {
     evaluated.value = [];
+    lastLiveEval.value = null;
     const msg = `Invalid JSON: ${String(err)}`;
     errorText.value = msg;
     constraintStatus.value = {
@@ -189,6 +270,40 @@ function evaluateQuestions() {
   }
 }
 
+async function runJsonlBatchFile(file: File) {
+  let defaultQuestions: DecideQuestionInput[] = [];
+  try {
+    defaultQuestions = parseQuestionsInput();
+  } catch {
+    defaultQuestions = [];
+  }
+  batchCancelFlag = false;
+  batchRunning.value = true;
+  batchSummary.value = null;
+  const text = await file.text();
+  const summary = await evaluateJsonlBatchClient(text, {
+    headKind: headKind.value,
+    temperature: temperature.value,
+    defaultQuestions,
+    onProgress: (done, total) => {
+      batchProgress.value = { done, total };
+    },
+    isCancelled: () => batchCancelFlag,
+  });
+  batchSummary.value = summary;
+  batchRunning.value = false;
+}
+
+function triggerDownload(filename: string, mime: string, content: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function DecideApp() {
   const status = constraintStatus.value;
   const modeLabel =
@@ -197,33 +312,71 @@ function DecideApp() {
       : status.mode === "fallback"
         ? "Fallback (unconstrained)"
         : "Disabled (unconstrained)";
+  const live = lastLiveEval.value;
+  const batch = batchSummary.value;
 
   return (
     <>
       <p class="intro">
         Validate typed decision schemas (<code>noul</code>, <code>choice</code>, <code>score</code>), configure JSON
-        Schema constrained sampling, and preview uniform prior slots before running a live forward pass with Clef-Flash
-        (MLX 4-bit) or NeoHorse-Jev-4B.
+        Schema constrained sampling, and run live or JSONL batch evaluation with <code>engine/decide.py</code>{" "}
+        (<code>JointSchemaHead</code> / <code>PointerHead</code>).
       </p>
       <form
         id="decide-form"
         onSubmit={(e) => {
           e.preventDefault();
-          evaluateQuestions();
+          evaluateQuestions(true);
         }}
       >
         <label>
-          Model
+          Model{" "}
+          <span id="decide-model-status" class="badge badge-valid">
+            {modelLoadState.value === "ready" ? "Ready" : "Idle"}
+          </span>
           <select
             id="decide-model"
             value={selectedModel.value}
             onChange={(e) => {
               selectedModel.value = e.currentTarget.value;
+              headKind.value = e.currentTarget.value === "neohorse-jev-4b" ? "pointer" : "joint";
             }}
           >
             <option value="clef-flash-4bit">Cloudflare Clef-Flash (MLX 4-bit, Qwen3.5 9B + JointHead)</option>
             <option value="neohorse-jev-4b">TokenRhythm NeoHorse-Jev-4B (Qwen3.5 4B + PointerHead)</option>
           </select>
+        </label>
+        <label>
+          Head kind
+          <select
+            id="decide-head"
+            value={headKind.value}
+            onChange={(e) => {
+              const val = e.currentTarget.value;
+              if (val === "joint" || val === "pointer" || val === "grammar") {
+                headKind.value = val;
+              }
+            }}
+          >
+            <option value="joint">JointSchemaHead (joint)</option>
+            <option value="pointer">PointerHead (pointer)</option>
+            <option value="grammar">JSON Schema Grammar (grammar)</option>
+          </select>
+        </label>
+        <label>
+          Temperature: <output id="decide-temperature-value">{temperature.value.toFixed(1)}</output>
+          <input
+            id="decide-temperature"
+            type="range"
+            min="0.1"
+            max="2.0"
+            step="0.1"
+            value={String(temperature.value)}
+            onInput={(e) => {
+              temperature.value = Number(e.currentTarget.value);
+              if (submitted.value) evaluateQuestions(Boolean(lastLiveEval.value));
+            }}
+          />
         </label>
         <label>
           State (plain text or JSON)
@@ -255,22 +408,45 @@ function DecideApp() {
             checked={enforceSchema.value}
             onChange={(e) => {
               enforceSchema.value = e.currentTarget.checked;
-              if (submitted.value) evaluateQuestions();
+              if (submitted.value) evaluateQuestions(Boolean(lastLiveEval.value));
             }}
           />
           <span>Enforce JSON Schema constrained sampling (Python grammar logit mask)</span>
         </label>
         <div class="actions">
           <button id="evaluate" type="submit">
-            Validate schema &amp; preview prior
+            Run decision evaluation
+          </button>
+          <button
+            id="evaluate-prior"
+            type="button"
+            onClick={() => {
+              evaluateQuestions(false);
+            }}
+          >
+            Preview uniform prior
           </button>
           <a id="open-model" href={openHref.value}>
             Open model in Chat →
           </a>
         </div>
       </form>
+
       <section id="results" hidden={!submitted.value}>
-        <h2>Schema Preview (Uniform Prior)</h2>
+        <h2>{live ? "Decision Evaluation Results" : "Schema Preview (Uniform Prior)"}</h2>
+        {live && (
+          <div id="decide-metrics" class="status-badges">
+            <span id="decide-confidence" class="badge badge-enforced">
+              Confidence: {(live.confidence * 100).toFixed(1)}%
+            </span>
+            <span id="decide-latency" class="badge badge-valid">
+              Latency: {live.latencyMs.toFixed(2)} ms
+            </span>
+            <span class="badge">
+              Head: {live.headKind} (T={live.temperature.toFixed(1)})
+            </span>
+          </div>
+        )}
         <div id="constraint-status" class="status-panel" data-mode={status.mode} data-valid={String(status.valid)}>
           <div class="status-badges">
             <span id="constraint-mode" class={`badge badge-${status.mode}`}>
@@ -289,8 +465,7 @@ function DecideApp() {
           )}
         </div>
         <p id="state-summary" class="intro">
-          State: {stateSummary.value.detail}. Live probabilities require loading the selected model in Chat (
-          <a href={openHref.value}>open in Chat</a>).
+          State: {stateSummary.value.detail}.
         </p>
         <div id="bars">
           {errorText.value ? (
@@ -299,10 +474,11 @@ function DecideApp() {
             evaluated.value.map((q, idx) => (
               <div class="q-card" key={`${q.name}-${idx}`}>
                 <strong>
-                  {q.name} ({q.type}): {q.prompt}
+                  {q.name} ({q.type}): {q.prompt} — Top: {q.topChoice} ({(q.confidence * 100).toFixed(1)}%)
                 </strong>
                 {q.options.map((opt, optIdx) => {
-                  const pct = `${(q.uniform * 100).toFixed(1)}%`;
+                  const prob = q.probabilities[optIdx] ?? 0;
+                  const pct = `${(prob * 100).toFixed(1)}%`;
                   return (
                     <div class="opt-row" key={`${opt}-${optIdx}`}>
                       <span>{opt}</span>
@@ -317,6 +493,64 @@ function DecideApp() {
             ))
           )}
         </div>
+      </section>
+
+      <section id="jsonl-section">
+        <h2>JSONL Batch Evaluation &amp; Export</h2>
+        <div class="actions">
+          <label>
+            Upload JSONL
+            <input
+              id="jsonl-file"
+              type="file"
+              accept=".jsonl,.ndjson,.txt"
+              onChange={(e) => {
+                const file = e.currentTarget.files?.item(0);
+                if (file) void runJsonlBatchFile(file);
+              }}
+            />
+          </label>
+          <button
+            id="jsonl-cancel"
+            type="button"
+            hidden={!batchRunning.value}
+            onClick={() => {
+              batchCancelFlag = true;
+            }}
+          >
+            Cancel batch
+          </button>
+          <button
+            id="export-csv"
+            type="button"
+            disabled={!batch || batch.evaluatedCount === 0}
+            onClick={() => {
+              if (batch) triggerDownload("decide-results.csv", "text/csv;charset=utf-8", formatBatchCsv(batch));
+            }}
+          >
+            Download CSV
+          </button>
+          <button
+            id="export-json"
+            type="button"
+            disabled={!batch || batch.evaluatedCount === 0}
+            onClick={() => {
+              if (batch) triggerDownload("decide-results.json", "application/json;charset=utf-8", formatBatchJson(batch));
+            }}
+          >
+            Download JSON
+          </button>
+        </div>
+        <p id="jsonl-progress" class="intro" hidden={!batchRunning.value && !batch}>
+          {batchRunning.value
+            ? `Evaluating ${batchProgress.value.done} / ${batchProgress.value.total}...`
+            : batch
+              ? `Evaluated ${batch.evaluatedCount} / ${batch.totalLines} lines (${batch.errorCount} errors${batch.cancelled ? ", cancelled" : ""}) · Avg confidence ${(batch.avgConfidence * 100).toFixed(1)}% · Avg latency ${batch.avgLatencyMs.toFixed(2)} ms`
+              : ""}
+        </p>
+        {batch && (
+          <pre id="jsonl-summary">{JSON.stringify(batch.choiceDistribution, null, 2)}</pre>
+        )}
       </section>
     </>
   );

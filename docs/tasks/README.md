@@ -3711,6 +3711,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T953.3.1](T953.md) [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証
     - [x] [T953.3.2](T953.md) [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証
     - [x] [T953.3.3](T953.md) [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを契約テストで検証
+- [x] [T954](T954.md) [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し）
+  - [x] [T954.1](T954.md) [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続
+    - [x] [T954.1.1](T954.md) [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出すメッセージ契約を整備
+    - [x] [T954.1.2](T954.md) [中][UI] `/decide/` ページへモデル読込状態・温度調整・実推論トリガを実装
+    - [x] [T954.1.3](T954.md) [中][UI] 各選択肢の確率分布バー・確信度・推論レイテンシ表示を実装
+  - [x] [T954.2](T954.md) [低][Python][UX] JSONL 一括評価と CSV / JSON 書き出し
+    - [x] [T954.2.1](T954.md) [低][Python] 複数レコードを含む JSONL を連続評価して集計（分布・平均確信度・レイテンシ）する処理を Python 正本で実装
+    - [x] [T954.2.2](T954.md) [低][UI] JSONL アップロード進捗表示・途中キャンセル制御を `/decide/` へ実装
+    - [x] [T954.2.3](T954.md) [低][UI] 評価結果の CSV / JSON ダウンロード出力機能を実装
+  - [x] [T954.3](T954.md) [低][テスト] `/decide/` 実推論・JSONL 一括評価の契約・E2E テスト
+    - [x] [T954.3.1](T954.md) [低][テスト] `evaluate_decision()` と JSONL 一括集計（破損行ハンドリング含む）を `pytest` で検証
+    - [x] [T954.3.2](T954.md) [低][テスト] `/decide/` の確率分布バー更新と CSV/JSON 書き出し形式を契約テストで検証
+    - [x] [T954.3.3](T954.md) [低][テスト] モデル読込→単発評価→JSONL 一括評価の Playwright E2E テストを追加
 - [x] [T955](T955.md) [中][Python][翻訳] 構造化ドキュメント翻訳（Markdown 構造保護・`.srt`/`.vtt` 字幕・`.json`/`.po` i18n・用語集適用）
   - [x] [T955.1](T955.md) [中][Python] 構造保護パーサ＆再構成器（`src/python/engine/structured_doc.py`）
     - [x] [T955.1.1](T955.md) [中][Python] Markdown（コードブロック・インラインコード・フロントマター・リンク URL 保護）の抽出・再構成を `src/python/engine/structured_doc.py` に実装
