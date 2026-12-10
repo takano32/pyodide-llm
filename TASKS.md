@@ -33,19 +33,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 未着手
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 未着手
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
-- [ ] T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 未着手
-  - [ ] T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 未着手
-    - [ ] T960.1.1 [低][Python] `schema/families.json` に `llama4_text` 家族定義と iRoPE / Chunked Attention メタ項目を追加 — 未着手
-    - [ ] T960.1.2 [低][Python] `src/python/convert/families/llama4.py` に NoPE 層フラグ・Chunked Local Attention 重み変換を実装 — 未着手
-    - [ ] T960.1.3 [低][Python] Shared Expert + Routed MoE 重み変換とテンソル配置を実装 — 未着手
-  - [ ] T960.2 [低][Python] Llama 4 推論経路（NoPE・温度スケーリング・Shared MoE）実装 — 未着手
-    - [ ] T960.2.1 [低][Python] `engine/layers.py` へ NoPE 層（RoPE バイパス）と長文温度スケーリング Attention を実装 — 未着手
-    - [ ] T960.2.2 [低][Python] Chunked Local Attention マスク処理を `engine/layers.py` へ実装 — 未着手
-    - [ ] T960.2.3 [低][Python] Shared Expert と Routed MoE 出力の合算経路を実装 — 未着手
-  - [ ] T960.3 [低][テスト][ドキュメント] 合成 Llama 4 チェックポイント検証と対応表更新 — 未着手
-    - [ ] T960.3.1 [低][テスト] 小規模合成 Llama 4 チェックポイントによる変換→NumPy 推論 `pytest` を追加 — 未着手
-    - [ ] T960.3.2 [低][テスト] WASM / WebGPU 推論の数値一致契約テストを追加 — 未着手
-    - [ ] T960.3.3 [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を最新化 — 未着手
 - [ ] T961 [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応 — 未着手
   - [ ] T961.1 [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装 — 未着手
     - [ ] T961.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加 — 未着手
@@ -508,24 +495,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **未着手**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **未着手**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **未着手**
-
-### T960 [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応 — 状態: **未着手**
-- 背景: `schema/families.json` 現行 25 家族に Llama 4（`llama4_text`: Interleaved RoPE / NoPE 層・Chunked Local Attention・Shared + Routed MoE）が未収録であり、将来の中・小型派生モデル受け入れ準備を整える。
-
-#### T960.1 [低][Python] Llama 4 スキーマ登録と変換器実装 — 状態: **未着手**
-##### T960.1.1 [低][Python] `schema/families.json` に `llama4_text` 家族定義と iRoPE / Chunked Attention メタ項目を追加 — 状態: **未着手**
-##### T960.1.2 [低][Python] `src/python/convert/families/llama4.py` に NoPE 層フラグ・Chunked Local Attention 重み変換を実装 — 状態: **未着手**
-##### T960.1.3 [低][Python] Shared Expert + Routed MoE 重み変換とテンソル配置を実装 — 状態: **未着手**
-
-#### T960.2 [低][Python] Llama 4 推論経路（NoPE・温度スケーリング・Shared MoE）実装 — 状態: **未着手**
-##### T960.2.1 [低][Python] `engine/layers.py` へ NoPE 層（RoPE バイパス）と長文温度スケーリング Attention を実装 — 状態: **未着手**
-##### T960.2.2 [低][Python] Chunked Local Attention マスク処理を `engine/layers.py` へ実装 — 状態: **未着手**
-##### T960.2.3 [低][Python] Shared Expert と Routed MoE 出力の合算経路を実装 — 状態: **未着手**
-
-#### T960.3 [低][テスト][ドキュメント] 合成 Llama 4 チェックポイント検証と対応表更新 — 状態: **未着手**
-##### T960.3.1 [低][テスト] 小規模合成 Llama 4 チェックポイントによる変換→NumPy 推論 `pytest` を追加 — 状態: **未着手**
-##### T960.3.2 [低][テスト] WASM / WebGPU 推論の数値一致契約テストを追加 — 状態: **未着手**
-##### T960.3.3 [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を最新化 — 状態: **未着手**
 
 ### T961 [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応 — 状態: **未着手**
 - 背景: RWKV-7（Goose）は KV キャッシュを持たず状態サイズがコンテキスト長に依存しない（$O(1)$ メモリ）ため、iPhone Safari や 4 GB Chromebook の長文処理と相性が良い。

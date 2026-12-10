@@ -95,6 +95,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/embed-component-check.ts",
   "tests/contracts/support-report-check.ts",
   "tests/contracts/mla-check.ts",
+  "tests/contracts/llama4-check.ts",
   "tests/contracts/asr-panel-check.ts",
   "tests/contracts/task-ledger-check.ts",
 ] as const;

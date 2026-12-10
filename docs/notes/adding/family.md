@@ -16,3 +16,37 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）�
 5. forward の計算が違うなら次の「アーキテクチャ」、前分割が違うなら `src/python/convert/tokenizer.py` とエンジンの `pretokenize()`（本物の `tokenizers` と全符号位置で: `EVERY_CODE_POINT=1`、実物は `tests/runtime/tokenizer_json_check.py <フォルダ> --planes 17`）。`CharClasses` で書けない型は字の種類の表（`SparkClasses`・`TekkenClasses` の形）と、`STAGES` に「表と段の並び」の 1 行（段が 1 つの型も: T611 の `tekken`、T256 の `gpt4o`）を足し（**類の 1 字は、型が字として名指す字（`(?i)` の縮約の s・t・l など）と違う字に**）、変換器の `STAGED_PRETOKENIZERS` に 1 行（Split の後ろの段の種類も見る: 後ろの ByteLevel が切り直さないこと）。GGUF の前分割の名前は、実物の GGUF の語彙と merges を原本と突き合わせてから `GGUF_PRETOKENIZERS` に。
 6. 今あるモデルの変換が変わらないことを `tests/runtime/conversions_compare.py` で（変わるなら `CONVERTER` の回に）。**options に載せるのは既定と違うときだけ**。実物は `reference_llama.py` の形で transformers と比べ、通してはいけない壊し方を同じ道で入れる。
 7. **家族の `title` は訪問者に見える**（T309）: `python_facts.py` の `families`（`titles(FAMILIES.values())`、各 1 回・表の順）が書き出し、ページの一覧の最後の項目「Other repository… — any …」（`src/page/repository.ts` の `OTHER_REPOSITORY`）が組む。README の `?hf=` の「What it reads: the families …」は手で書いた文で、`tests/checks/docs-check.ts` が断りの文と同じ「A, B and C」の形で表と突き合わせて落とす: 家族を足したら README にも足す。
+
+8. **スキーマ正本同期（`schema/families.json`）**: 新しい家族を追加したら `schema/families.json` にもエントリを追加し `python3 scripts/gen_schema.py && python3 scripts/gen_schema.py --check && python3 scripts/python_facts.py` で Python/TS 定数を再生成する。Llama 4（`llama4_text`）のように iRoPE・Chunked Attention・Shared+Routed MoE を持つ場合はメタ項目（`irope`, `chunked_attention`, `moe_shared_expert`）も記録する。
+
+### 対応家族一覧（全 27 家族・`schema/families.json` 正本）
+
+| 家族名 | `model_type` | `arch` | GGUF | 主な特徴 |
+| :--- | :--- | :--- | :--- | :--- |
+| Llama | `llama` | `llama` | `llama` | — |
+| Mistral | `mistral` | `llama` | — | — |
+| Granite | `granite` | `llama` | `granite` | — |
+| SmolLM3 | `smollm3` | `llama` | `smollm3` | — |
+| Qwen | `qwen` | `llama` | `qwen` | — |
+| Qwen2 | `qwen2` | `llama` | `qwen2` | — |
+| Qwen3 | `qwen3` | `llama` | `qwen3` | — |
+| Qwen3 MoE | `qwen3_moe` | `llama` | `qwen3moe` | — |
+| Ergo | `ergo` | `llama` | `ergo` | — |
+| Mixtral | `mixtral` | `llama` | — | — |
+| Qwen3.5 | `qwen3_5_text`, `qwen3_5` | `qwen35` | `qwen35` | stateful:linear |
+| Qwen3.5 MoE | `qwen3_5_moe_text`, `qwen3_5_moe` | `qwen35` | `qwen35moe` | stateful:linear |
+| Qwen4 | `qwen4exp_text`, `qwen4exp` | `qwen35` | `qwen4exp` | stateful:linear |
+| LFM2 | `lfm2` | `lfm2` | `lfm2` | stateful:convolution |
+| LFM3 | `lfm3` | `lfm3` | — | stateful:convolution, local_attention |
+| Gemma 2 | `gemma2` | `gemma2` | `gemma2` | local_attention |
+| Gemma 3 | `gemma3_text`, `gemma3` | `gemma3` | `gemma3` | local_attention |
+| Gemma 4 | `gemma4_text`, `gemma4`, `gemma4_unified_text`, `gemma4_unified` | `gemma4` | `gemma4` | local_attention |
+| Spark-X2.5 | `spark2_5` | `spark` | `spark2_5` | local_attention |
+| PLaMo 3 | `plamo3` | `plamo3` | `plamo3` | local_attention |
+| BitNet | `bitnet` | `bitnet` | — | — |
+| Phi-3 | `phi3` | `phi3` | — | — |
+| StableLM | `stablelm` | `stablelm` | `stablelm` | — |
+| GPT-2 | `gpt2` | `gpt2` | `gpt2` | — |
+| GPT-NeoX | `gpt_neox` | `neox` | `gptneox` | — |
+| DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | MLA |
+| Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE, Chunked Attention, Shared+Routed MoE |

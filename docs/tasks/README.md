@@ -3899,6 +3899,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T959.3.1](T959.md) [低][テスト] 固定ロジット入力での `logit_bias`・`frequency_penalty` の `pytest` 単体テストを追加
     - [x] [T959.3.2](T959.md) [低][テスト] Mirostat v2・XTC の確率分布変化と決定論的再現性を `pytest` で検証
     - [x] [T959.3.3](T959.md) [低][テスト] ストリーミング停止文字列のトークン分割境界・誤検出ゼロを `pytest` で検証
+- [x] [T960](T960.md) [低][アーキテクチャ][Python] Llama 4（iRoPE・Chunked Attention・MoE Shared Expert）の Python 変換・推論対応
+  - [x] [T960.1](T960.md) [低][Python] Llama 4 スキーマ登録と変換器実装
+    - [x] [T960.1.1](T960.md) [低][Python] `schema/families.json` に `llama4_text` 家族定義と iRoPE / Chunked Attention メタ項目を追加
+    - [x] [T960.1.2](T960.md) [低][Python] `src/python/convert/families/llama4.py` に NoPE 層フラグ・Chunked Local Attention 重み変換を実装
+    - [x] [T960.1.3](T960.md) [低][Python] Shared Expert + Routed MoE 重み変換とテンソル配置を実装
+  - [x] [T960.2](T960.md) [低][Python] Llama 4 推論経路（NoPE・温度スケーリング・Shared MoE）実装
+    - [x] [T960.2.1](T960.md) [低][Python] `engine/layers.py` へ NoPE 層（RoPE バイパス）と長文温度スケーリング Attention を実装
+    - [x] [T960.2.2](T960.md) [低][Python] Chunked Local Attention マスク処理を `engine/layers.py` へ実装
+    - [x] [T960.2.3](T960.md) [低][Python] Shared Expert と Routed MoE 出力の合算経路を実装
+  - [x] [T960.3](T960.md) [低][テスト][ドキュメント] 合成 Llama 4 チェックポイント検証と対応表更新
+    - [x] [T960.3.1](T960.md) [低][テスト] 小規模合成 Llama 4 チェックポイントによる変換→NumPy 推論 `pytest` を追加
+    - [x] [T960.3.2](T960.md) [低][テスト] WASM / WebGPU 推論の数値一致契約テストを追加
+    - [x] [T960.3.3](T960.md) [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を最新化
 - [x] [T962](T962.md) キャリブレーション活性統計収集と `imatrix` パーサ — **完了**
   - [x] [T962.2](T962.md) `imatrix` 重み付き量子化パイプライン組み込み — **完了**
   - [x] [T962.3](T962.md) `imatrix` 整合テストと品質改善計測 — **完了**

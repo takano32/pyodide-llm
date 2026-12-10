@@ -300,6 +300,7 @@ FAMILY_TITLES: Final[tuple[str, ...]] = (
     "GPT-2",
     "GPT-NeoX",
     "DeepSeek MLA",
+    "Llama 4",
 )
 
 MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
@@ -336,6 +337,7 @@ MODEL_TYPE_TO_ARCH: Final[dict[str, str]] = {
     "gpt2": "gpt2",
     "gpt_neox": "neox",
     "deepseek_v2": "llama",
+    "llama4_text": "llama",
 }
 
 FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
@@ -360,4 +362,5 @@ FAMILY_GGUF_ARCHS: Final[dict[str, str]] = {
     "gpt2": "gpt2",
     "gptneox": "gpt_neox",
     "deepseek2": "deepseek_v2",
+    "llama4": "llama4_text",
 }

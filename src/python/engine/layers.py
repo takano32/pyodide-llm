@@ -444,3 +444,82 @@ def rope_magnitude(scaling=None):
     if scaling.get("mscale") and scaling.get("mscale_all_dim"):
         return grown(float(scaling["mscale"])) / grown(float(scaling["mscale_all_dim"]))
     return grown(1.0)
+
+
+# T960.2: Meta's Llama 4 (llama4_text) iRoPE (NoPE global layers with long-context query temperature scaling)
+# and Chunked Local Attention on RoPE layers.
+def nope_temperature_scale(pos, floor_scale=8192.0, attn_scale=0.1):
+    """Long-context query temperature scaling applied on Llama 4 NoPE global attention layers:
+    log(floor((pos + 1) / floor_scale) + 1) * attn_scale + 1.0."""
+    return math.log(math.floor((float(pos) + 1.0) / float(floor_scale)) + 1.0) * float(attn_scale) + 1.0
+
+
+def apply_irope(x, cos, sin, is_nope=False):
+    """Apply RoPE on RoPE layers or bypass rotary embedding on NoPE layers (Llama 4 iRoPE)."""
+    if is_nope:
+        return np.asarray(x, dtype=np.float32)
+    return rope(np.asarray(x, dtype=np.float32), cos, sin)
+
+
+def chunked_attention_bounds(pos, chunk_size):
+    """Causal non-overlapping chunk bounds `[start, end)` for Llama 4 Chunked Local Attention."""
+    c = int(chunk_size)
+    if c <= 0:
+        raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+    p = int(pos)
+    start = (p // c) * c
+    return start, p + 1
+
+
+def chunked_attention_mask(seq_len, chunk_size):
+    """Boolean causal Chunked Local Attention mask `(seq_len, seq_len)` where `mask[q, k]` is True iff
+    `k <= q` and `q // chunk_size == k // chunk_size`."""
+    c = int(chunk_size)
+    if c <= 0:
+        raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+    idx = np.arange(int(seq_len))
+    q_idx = idx[:, None]
+    k_idx = idx[None, :]
+    return (k_idx <= q_idx) & ((q_idx // c) == (k_idx // c))
+
+
+def llama4_attention_step(
+    q,
+    k_cache,
+    v_cache,
+    pos,
+    *,
+    is_nope=False,
+    chunk_size=8192,
+    use_temperature_tuning=True,
+    floor_scale=8192.0,
+    attn_scale=0.1,
+):
+    """Single-token Llama 4 GQA attention step.
+
+    - NoPE layers (`is_nope=True`): attend globally over `[0, pos]` with optional query temperature scaling.
+    - RoPE layers (`is_nope=False`): attend strictly within the local chunk `[chunk_start, pos]`.
+    """
+    q_arr = np.asarray(q, dtype=np.float32)
+    n_heads, head_dim = q_arr.shape
+    n_kv_heads = k_cache.shape[1]
+    group = n_heads // n_kv_heads
+
+    if is_nope and use_temperature_tuning:
+        temp = np.float32(nope_temperature_scale(pos, floor_scale=floor_scale, attn_scale=attn_scale))
+        q_arr = q_arr * temp
+
+    start, end = (0, int(pos) + 1) if is_nope else chunked_attention_bounds(pos, chunk_size)
+    scale = np.float32(1.0 / math.sqrt(head_dim))
+    out = np.empty((n_heads, head_dim), dtype=np.float32)
+
+    for h in range(n_heads):
+        kv_h = h // group
+        keys = k_cache[start:end, kv_h, :]
+        vals = v_cache[start:end, kv_h, :]
+        scores = (keys @ q_arr[h]) * scale
+        scores = scores - np.max(scores)
+        probs = np.exp(scores)
+        probs = probs / np.sum(probs)
+        out[h] = probs @ vals
+    return out
