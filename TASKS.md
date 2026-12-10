@@ -42,7 +42,7 @@
   - [ ] T967.2 [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知 — 未着手
   - [ ] T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 未着手
 - [ ] T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 未着手
-  - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
+  - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行、うち `validate_wgsl.ts` 501 行は `T972.1` の Python 生成出力へ直結）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
   - [ ] T968.2 [終盤][Python] 既存 `scripts/gen_schema.py` を拡張し `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）の Python 単一正本ビルド時自動生成化（`kernels/blocks/types.ts` は SIMD128 カーネル実装のため AssemblyScript 残留） — 未着手
   - [ ] T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 未着手
 - [ ] T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 未着手
@@ -138,7 +138,7 @@
 
 ### T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 状態: **未着手**
 - 背景: ビルドツール・契約スキーマ（既存 `scripts/gen_schema.py` 拡張）・モデルカタログ・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。
-#### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
+#### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行、うち `validate_wgsl.ts` 501 行は `T972.1` の Python 生成出力へ直結）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
 #### T968.2 [終盤][Python] 既存 `scripts/gen_schema.py` を拡張し `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）の Python 単一正本ビルド時自動生成化（`kernels/blocks/types.ts` は SIMD128 カーネル実装のため AssemblyScript 残留） — 状態: **未着手**
 #### T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 状態: **未着手**
 
