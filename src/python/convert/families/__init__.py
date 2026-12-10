@@ -5,6 +5,7 @@
 from engine.layout import layout_of
 
 from convert.families.bitnet import BITNET
+from convert.families.deepseek_mla import DEEPSEEK_MLA
 from convert.families.ergo import ERGO
 from convert.families.gemma2 import GEMMA2
 from convert.families.gemma3 import GEMMA3, GEMMA3_WHOLE
@@ -27,7 +28,7 @@ FAMILIES = {"llama": LLAMA, "mistral": MISTRAL, "granite": GRANITE, "smollm3": S
             "qwen3_5_text": QWEN35, "qwen3_5": QWEN35_WHOLE, "qwen3_5_moe_text": QWEN35_MOE, "qwen3_5_moe": QWEN35_MOE_WHOLE, "qwen4exp_text": QWEN4EXP, "qwen4exp": QWEN4EXP_WHOLE, "lfm2": LFM2, "lfm3": LFM3, "gemma2": GEMMA2, "gemma3_text": GEMMA3,
             "gemma3": GEMMA3_WHOLE, "gemma4_text": GEMMA4, "gemma4": GEMMA4_WHOLE,
             "gemma4_unified_text": GEMMA4._replace(gguf=None), "gemma4_unified": GEMMA4_WHOLE, "spark2_5": SPARK, "plamo3": PLAMO3, "bitnet": BITNET,
-            "phi3": PHI3, "stablelm": STABLELM, "gpt2": GPT2, "gpt_neox": NEOX}
+            "phi3": PHI3, "stablelm": STABLELM, "gpt2": GPT2, "gpt_neox": NEOX, "deepseek_v2": DEEPSEEK_MLA}
 
 
 def by_gguf(families):

@@ -645,6 +645,33 @@
       "stateful": null,
       "rotatable": false,
       "classifier": "embed_out.weight"
+    },
+    {
+      "title": "DeepSeek MLA",
+      "primary_model_type": "deepseek_v2",
+      "model_types": [
+        "deepseek_v2"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "deepseek2",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight"
     }
   ]
 }

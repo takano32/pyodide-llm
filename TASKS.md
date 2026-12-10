@@ -33,19 +33,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 未着手
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 未着手
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
-- [ ] T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 未着手
-  - [ ] T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 未着手
-    - [ ] T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 未着手
-    - [ ] T957.1.2 [低][Python] 圧縮潜在 KV キャッシュのメモリレイアウトと更新規則を `src/python/engine/mla.py` に定義 — 未着手
-    - [ ] T957.1.3 [低][Python] decoupled RoPE＋潜在ベクトル展開による MLA 推論 NumPy 参照実装を完成 — 未着手
-  - [ ] T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合 — 未着手
-    - [ ] T957.2.1 [低][WASM] 既存 WASM SIMD GEMV / FlashAttention カーネルへ MLA 低ランク投影経路を接続 — 未着手
-    - [ ] T957.2.2 [低][WASM] WASM 側の圧縮潜在 KV 読み出し・展開パスを実装 — 未着手
-    - [ ] T957.2.3 [低][WebGPU] WebGPU Attention パスへ MLA 圧縮 KV 読み出し対応を追加 — 未着手
-  - [ ] T957.3 [低][テスト][ベンチマーク] MLA 数値一致と KV メモリ削減効果検証 — 未着手
-    - [ ] T957.3.1 [低][テスト] 小規模ダミー MLA モデルでの変換→NumPy 参照数値一致 `pytest` を追加 — 未着手
-    - [ ] T957.3.2 [低][テスト] WASM / WebGPU 経路の NumPy 参照対比数値一致テストを追加 — 未着手
-    - [ ] T957.3.3 [低][ベンチマーク] 標準 GQA 対比の KV メモリ削減率を自動計測し記録 — 未着手
 - [ ] T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 未着手
   - [ ] T958.1 [低][Python] Whisper / Moonshine 変換器と Encoder-Decoder ASR 推論エンジン — 未着手
     - [ ] T958.1.1 [低][Python] Whisper / Moonshine 重み変換器（`convert/families/whisper.py`）と対数メル入力前処理を実装 — 未着手
@@ -534,24 +521,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **未着手**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **未着手**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **未着手**
-
-### T957 [低][アーキテクチャ][推論] DeepSeek 系 Multi-Head Latent Attention（MLA）層の Python 変換・推論・圧縮 KV キャッシュ対応 — 状態: **未着手**
-- 背景: DeepSeek-V2 / V3 / R1 系の Multi-Head Latent Attention（MLA）は KV キャッシュを低ランク潜在ベクトルへ圧縮するためブラウザの RAM 制約と相性が極めて良いが、現状変換・推論とも未対応である。
-
-#### T957.1 [低][Python] MLA 層定義・変換・NumPy 参照実装 — 状態: **未着手**
-##### T957.1.1 [低][Python] `schema/families.json` と `src/python/convert/families/deepseek_mla.py` に `kv_a_proj_with_mqa`・`kv_b_proj`・decoupled RoPE の変換を追加 — 状態: **未着手**
-##### T957.1.2 [低][Python] 圧縮潜在 KV キャッシュのメモリレイアウトと更新規則を `src/python/engine/mla.py` に定義 — 状態: **未着手**
-##### T957.1.3 [低][Python] decoupled RoPE＋潜在ベクトル展開による MLA 推論 NumPy 参照実装を完成 — 状態: **未着手**
-
-#### T957.2 [低][WASM][WebGPU] MLA 推論カーネル統合 — 状態: **未着手**
-##### T957.2.1 [低][WASM] 既存 WASM SIMD GEMV / FlashAttention カーネルへ MLA 低ランク投影経路を接続 — 状態: **未着手**
-##### T957.2.2 [低][WASM] WASM 側の圧縮潜在 KV 読み出し・展開パスを実装 — 状態: **未着手**
-##### T957.2.3 [低][WebGPU] WebGPU Attention パスへ MLA 圧縮 KV 読み出し対応を追加 — 状態: **未着手**
-
-#### T957.3 [低][テスト][ベンチマーク] MLA 数値一致と KV メモリ削減効果検証 — 状態: **未着手**
-##### T957.3.1 [低][テスト] 小規模ダミー MLA モデルでの変換→NumPy 参照数値一致 `pytest` を追加 — 状態: **未着手**
-##### T957.3.2 [低][テスト] WASM / WebGPU 経路の NumPy 参照対比数値一致テストを追加 — 状態: **未着手**
-##### T957.3.3 [低][ベンチマーク] 標準 GQA 対比の KV メモリ削減率を自動計測し記録 — 状態: **未着手**
 
 ### T958 [低][音声][Python] 完全オフライン音声文字起こし（Whisper / Moonshine Encoder-Decoder ASR）の Python 変換・推論・字幕生成対応 — 状態: **未着手**
 - 背景: `T934`（Web Speech API）はブラウザのクラウド音声認識に依存し、`T945` は Gemma 4 マルチモーダル入力向けである。音声データを端末外へ一切送らずに文字起こし・字幕（`.srt`/`.vtt`）生成できる軽量 ASR（Whisper tiny/base・Moonshine）経路を整備する。
