@@ -36,14 +36,14 @@
 - [ ] T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 未着手
   - [ ] T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 未着手
   - [ ] T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 未着手
-  - [ ] T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `tests/checks/` へ導入 — 未着手
+  - [ ] T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 未着手
 - [ ] T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 未着手
   - [ ] T967.1 [終盤][Python] `scripts/python_archive.py` の機能別再現可能 ZIP 分割（`core` / `converter` / `gpu` / `benchmark` / `ui`）と Pyodide オンデマンド展開 — 未着手
   - [ ] T967.2 [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知 — 未着手
   - [ ] T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 未着手
 - [ ] T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 未着手
   - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
-  - [ ] T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 未着手
+  - [ ] T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 未着手
   - [ ] T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 未着手
 - [ ] T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 未着手
   - [ ] T969.1 [終盤][Python] `src/runtime/convert/`（`gguf-reader.ts` 426 行・`stream-writer.ts` 635 行・`native-converter.ts` 163 行 = 1,224 行）の `src/python/convert/` 一本化 — 未着手
@@ -62,7 +62,7 @@
   - [ ] T972.2 [終盤][Python] `src/runtime/gpu/` ロード時配置・JS float64 参照（`reference.ts` 245 行）・パイプライン選定・静的メタ表（`weights`・`weights-route`・`vision.ts` パッチ計画部・`forms`・`tokenforms`・`start`・`block-cache`・`extensions`・`packings` の非実行部、`T951.1.1` バインドグループ定義連携）の Python 正本化（`device.ts`・`requests.ts`・`vision.ts` 実行部は TS 残留） — 未着手
   - [ ] T972.3 [終盤][Python][WebGPU] 層別コマンド発行（`block`・`tokens`・`tokenrun`・`attention`・`tokenattention`・`linear`・`moe`・`convolution`・`mxfp4`）の Python ディスパッチテープ生成＋極薄 TS リプレイ層化 — 未着手
 - [ ] T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 未着手
-  - [ ] T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`・`device`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約 — 未着手
+  - [ ] T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約（`gpu/device.ts`・実測ランナーは WebGPU 実行接着として TS 残留） — 未着手
   - [ ] T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 未着手
   - [ ] T973.3 [終盤][テスト] 3 モードベンチマーク出力一致・回帰検証 — 未着手
 - [ ] T974 [終盤][Python][UI] `src/page/`（`.ts` 64 本 11,678 行＋`.tsx` 8 本 1,997 行）のビルド時静的データ化と非同期パネルロジックの Worker Pyodide 委譲 — 未着手
@@ -128,7 +128,7 @@
 - 背景: 2026-12-11 時点の全リポジトリ棚卸し結果（`.py` 398 本 91,441 行／`.ts` 711 本 126,482 行＋`.tsx` 9 本 2,017 行＝計 720 本 128,499 行／`.wgsl` 21 本 995 行／`.sh` 41 本 3,086 行）に基づき、実行層を「(1) ビルド時 Python コード生成（ランタイム Pyodide コスト 0）・(2) Worker 常駐 Pyodide（非ホットパスの変換・計画・検算・RPC・非同期パネル処理）・(3) 極薄 TS／AssemblyScript／WGSL（WASM SIMD128・WebGPU 実行・1 トークンループ・`SharedArrayBuffer` スレッド表 `jobs.ts`・メインスレッド同期 DOM／Preact 描画）」の 3 層へ明文化する。あわせてゼロ Pyodide 起動経路（`pyodide-optional.ts` 等）の撤去は `T967` の高速起動・分割配信達成を前提条件として確定する。
 #### T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 状態: **未着手**
 #### T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 状態: **未着手**
-#### T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `tests/checks/` へ導入 — 状態: **未着手**
+#### T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 状態: **未着手**
 
 ### T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 状態: **未着手**
 - 背景: 大規模な Python 正本化およびゼロ Pyodide 重複経路撤去（`T968`〜`T976`）の前提として、モバイル初回起動時間と低 RAM 安定性を守る機能別 ZIP 分割・`PyProxy` リーク防止・循環依存禁止ゲートを先行整備する（旧 `T994`〜`T996` を統合）。
@@ -139,7 +139,7 @@
 ### T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 状態: **未着手**
 - 背景: ビルドツール・契約型・モデルカタログ・WASM メタ定義・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。
 #### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
-#### T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 状態: **未着手**
+#### T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 状態: **未着手**
 #### T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 状態: **未着手**
 
 ### T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 状態: **未着手**
@@ -168,7 +168,7 @@
 
 ### T973 [終盤][Python][ベンチマーク] `src/runtime/benchmark/`（23 本 5,410 行）と `src/benchmark/`（38 本 3,155 行）の計画・検算・表整形の Python 統一 — 状態: **未着手**
 - 背景: GPU/CPU ベンチマークのセクション計画・CPU リファレンス検算・結果集計・表フォーマット（`src/benchmark/tables/` 22 本 2,155 行）はすべて非ホットパスであり Worker Pyodide 正本へ統一する（旧 `T969.3`・`T970.3.2`・`T972` を統合）。
-#### T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`・`device`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約 — 状態: **未着手**
+#### T973.1 [終盤][Python] `src/runtime/benchmark/gpu/` CPU 検算群（`check`・`layercheck`・`generatecheck`・`ternary`・`halves`）と `src/runtime/benchmark/{sections,nextgen}.ts`（計 1,202 行）の Python 集約（`gpu/device.ts`・実測ランナーは WebGPU 実行接着として TS 残留） — 状態: **未着手**
 #### T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 状態: **未着手**
 #### T973.3 [終盤][テスト] 3 モードベンチマーク出力一致・回帰検証 — 状態: **未着手**
 
