@@ -70,7 +70,7 @@ context.stand = {
   pyodide: { globals: { get: () => () => ({ destroy: () => destroyed++, getBuffer: () => ({ data: new Uint8Array(8), release() {} }) }) } },
 };
 vm.runInContext(strictly("forwardModule = stand.forward; pyodide = stand.pyodide; jsKernels = { relaxed: true }; " +
-  "llm = { KV_START: 256, OUTLIER_CHANNELS: 8 }; roundBegan([]);"), context);
+  "llm = { KV_START: 256, OUTLIER_CHANNELS: 8, dtype_weights: () => 123456 }; roundBegan([]);"), context);
 export const proxy = (value: any) => ({ toJs: () => value, destroy() {} });
 export const opened = (header: number[], form: any, dtype = "int8") => {
   counted.length = 0;

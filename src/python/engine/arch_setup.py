@@ -8,7 +8,8 @@ Zero-copy buffer interop integrates with engine.ffi_bridge.
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 

@@ -3,10 +3,10 @@
 import type { HighlighterCore } from "shiki/core";
 import type { ShikiLangLoader } from "./shiki-langs.ts";
 
-const BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
-const INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
+const ENHANCE_BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
+const ENHANCE_INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
 const COMBINED_MATH_RE = /\$\$([\s\S]+?)\$\$|(?<![\\$])\$([^\n$]+?)\$(?!\$)/g;
-const FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
+const ENHANCE_FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
 
 const LANG_ALIASES: Record<string, string> = {
   js: "javascript",
@@ -91,11 +91,11 @@ async function ensureLanguage(bundle: ShikiBundle, lang: string): Promise<string
 }
 
 export function hasMath(text: string): boolean {
-  return BLOCK_MATH_RE.test(text) || INLINE_MATH_RE.test(text);
+  return ENHANCE_BLOCK_MATH_RE.test(text) || ENHANCE_INLINE_MATH_RE.test(text);
 }
 
 export function hasFencedCode(text: string): boolean {
-  return FENCED_CODE_RE.test(text);
+  return ENHANCE_FENCED_CODE_RE.test(text);
 }
 
 export async function renderMathToHtml(expr: string, displayMode: boolean): Promise<string> {

@@ -10,3 +10,5 @@
 - [python-api.md](python-api.md) — Python-first inference engine API and module map
 - [openai-api.md](openai-api.md) — OpenAI-compatible `chat.completions` facade and streaming client
 - [tasks/README.md](tasks/README.md) — completed task archive (`[x]`), rejected ideas ([wont-do.md](tasks/wont-do.md)), and auto-generated [CHANGELOG.md](../CHANGELOG.md)
+- [embed.md](embed.md) — `<pyodide-llm-chat>` 埋め込み Web Component ガイド
+- [mcp.md](mcp.md) — Model Context Protocol (MCP) サーバ・CLI 連携ガイド

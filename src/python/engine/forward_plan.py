@@ -7,9 +7,9 @@ GPU device-loss recovery state transitions. Hot-path 1-token execution
 """
 from __future__ import annotations
 
-import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 from engine.layout import LAYOUTS
 

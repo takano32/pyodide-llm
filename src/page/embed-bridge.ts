@@ -67,7 +67,7 @@ export function isOriginAllowed(origin: string, allowedOrigins: readonly string[
   return false;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isBridgeRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -80,7 +80,7 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 export function validateEmbedMessage(payload: unknown): MessageValidationResult {
-  if (!isRecord(payload)) {
+  if (!isBridgeRecord(payload)) {
     return { ok: false, code: "not_object", error: "Message payload must be an object." };
   }
   if (payload.protocol !== EMBED_PROTOCOL) {

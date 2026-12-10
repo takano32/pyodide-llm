@@ -297,17 +297,17 @@ def test_the_stored_types_and_what_comes_from_their_table():
     widened = {"Q4_0": (2, 32, 18),
                "Q4_1": (3, 32, 20), "Q5_0": (6, 32, 22), "Q5_1": (7, 32, 24), "IQ4_NL": (20, 32, 18), "MXFP4": (39, 32, 17)}
     # (T283: and a safetensors' U8, bytes as they are, which no GGUF stores: no ggml id)
-    assert list(SOURCES) == ["F32", "F16", "BF16", "Q8_0", "PQ2_0", "PTQ1_0", "Q1_0", *blocks_of_256, *widened, "U8"]
+    assert list(SOURCES) == ["F32", "F16", "BF16", "Q8_0", "PQ2_0", "PTQ1_0", "Q1_0", *blocks_of_256, *widened, "F8_E4M3", "U8"]
     assert SOURCES["U8"].ggml is None and SOURCES["U8"].read(b"\x00\x05\xff").tolist() == [0, 5, 255]
     assert GGUF_TENSORS == {0: "F32", 1: "F16", 30: "BF16", 8: "Q8_0", 142: "PQ2_0", 143: "PTQ1_0", 41: "Q1_0",
                             **{ggml: name for name, (ggml, _) in blocks_of_256.items()},
                             **{ggml: name for name, (ggml, _, _) in widened.items()}}
     assert [(source.values, source.size) for source in SOURCES.values()] == [
         (1, 4), (1, 2), (1, 2), (32, 34), (128, 34), (128, 28), (128, 18), *[(256, size) for _, size in blocks_of_256.values()],
-        *[(values, size) for _, values, size in widened.values()], (1, 1)]
+        *[(values, size) for _, values, size in widened.values()], (1, 1), (1, 1)]
     assert {name: source.kernel for name, source in SOURCES.items()} == {
         "F32": None, "F16": None, "BF16": "widen_bf16", "Q8_0": "widen_q8_0", "PQ2_0": "widen_pq2_0", "PTQ1_0": "widen_ptq1_0", "Q1_0": None,
-        **dict.fromkeys(blocks_of_256), **dict.fromkeys(widened), "U8": None}
+        **dict.fromkeys(blocks_of_256), **dict.fromkeys(widened), "F8_E4M3": None, "U8": None}
     assert source_of("a", "Q8_0") is SOURCES["Q8_0"]
     # (T501: the refusal names the type, and no list of the ones that are read)
     with pytest.raises(ValueError, match=r"^w is stored as I64, which is not read\.$"):

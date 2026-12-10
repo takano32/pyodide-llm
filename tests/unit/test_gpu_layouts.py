@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 from engine.gpu_layouts import (
     LAYOUT_BY_SIGNATURE,

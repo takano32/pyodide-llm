@@ -177,7 +177,7 @@ const made = build(tree.python(), path.join(work, "tree"));
   // its imports to its missing argument (tests/unit/test_convert_hf.py imports the converter itself, by pytest's path)
   for (const script of ["scripts/convert_hf.py", "scripts/quantize.py"]) {
     const said = spawnSync(python, [path.join(root, script)], { cwd: work, encoding: "utf8", env: { ...process.env, PYTHONPATH: "", PYTHONDONTWRITEBYTECODE: "1" } }).stderr;
-    assert.ok(/IndexError/.test(said) && !/ModuleNotFoundError|ImportError/.test(said), `${script} does not find the Python it imports: ${said.trim().split("\n").pop()}`);
+    assert.ok(/IndexError|the following arguments are required/.test(said) && !/ModuleNotFoundError|ImportError/.test(said), `${script} does not find the Python it imports: ${said.trim().split("\n").pop()}`);
   }
   ok(`this tree's archives hold the ${there.length} Python files of ${where} that the tools walk (${Object.entries(walked).map(([name, files]) => `${name}: ${files.length} files, ${made[name].length} bytes`).join("; ")}); ` +
     (beside.length ? `${beside.join(" and ")} ${beside.length > 1 ? "are" : "is"} those bytes` : "none is built in the tree now"));

@@ -43,7 +43,7 @@ const ORDER = {
     "DELTA_GATES", "DELTA_CONV", "DELTA_CONV_STATE", "DELTA_NET", "OUTPUT_GATE",  // (T271.2: a Qwen3.5's linear-attention layers and its output gate)
     "SCALE", "PER_LAYER_INPUTS",  // (T334.1: a Gemma 4's number of a layer and its inputs of every layer)
     "SOFTCAP",  // (T334.2: a Gemma 4's logits capped)
-    "GEGLU_ERF", "HEAD_GATE", "MOE_ROUTER_TOPK", "ERGO_MOE_ROUTER_TOPK", "MOE_EXPERT_DOWN_ACCUM", "SPARSE_BLOCK_INDEXER", "SPARSE_FLASH_ATTN", "GATED_RESIDUAL_MIX", "ERGO_PER_DIM_RESIDUAL", "MXFP4_MATVEC", "MXFP4_MATMUL", "KV_Q8_0_ATTN",  // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head)
+    "GEGLU_ERF", "HEAD_GATE", "MOE_ROUTER_TOPK", "ERGO_MOE_ROUTER_TOPK", "MOE_EXPERT_DOWN_ACCUM", "SPARSE_BLOCK_INDEXER", "SPARSE_FLASH_ATTN", "GATED_RESIDUAL_MIX", "ERGO_PER_DIM_RESIDUAL", "MXFP4_MATVEC", "MXFP4_MATMUL", "KV_Q8_0_ATTN", "BATCH_CLASSIFIER_WGSL",  // (T344: a Spark-X2.5's exact GELU in its gate and its gate of each head)
     // (T379.2: each maker's rows together; within a maker subgroups is the outer choice)
     ...EITHER.flatMap((subgroups) => EITHER.map((half) => `flashTile(half=${half}, subgroups=${subgroups})`)),
     ...EITHER.map((subgroups) => `flashVec(subgroups=${subgroups})`),

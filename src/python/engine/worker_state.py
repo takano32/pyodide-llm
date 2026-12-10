@@ -8,7 +8,6 @@ pooling (worker/pool.ts) stay in TS.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 
 HF_PART_BYTES = 16 * 1024 * 1024
 HF_SMALL_PART_BYTES = 8 * 1024 * 1024

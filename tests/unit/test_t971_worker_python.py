@@ -9,6 +9,7 @@ from engine.storage_plan import (
     is_of_this_build,
     plan_kept_placement,
 )
+from engine.worker_rpc import WorkerRpcController
 from engine.worker_state import (
     HF_PART_BYTES,
     HF_SMALL_PART_BYTES,
@@ -17,7 +18,6 @@ from engine.worker_state import (
     plan_range_chunks,
     worth_retrying_status,
 )
-from engine.worker_rpc import WorkerRpcController
 
 
 def test_t971_1_storage_placement_expiry_and_failure() -> None:

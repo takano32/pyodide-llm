@@ -5,7 +5,7 @@
 
 export type Locale = "ja" | "en";
 
-const STORAGE_KEY = "pyodide-llm:locale";
+const I18N_STORAGE_KEY = "pyodide-llm:locale";
 
 export const MESSAGES = {
   en: {
@@ -81,7 +81,7 @@ export const MESSAGES = {
 export type MessageKey = keyof typeof MESSAGES.en;
 
 type LocaleListener = (locale: Locale) => void;
-const listeners = new Set<LocaleListener>();
+const localeListeners = new Set<LocaleListener>();
 
 export function detectInitialLocale(
   saved?: string | null,
@@ -95,7 +95,7 @@ export function detectInitialLocale(
 function readStoredLocale(): string | null {
   try {
     if (typeof localStorage !== "undefined") {
-      return localStorage.getItem(STORAGE_KEY);
+      return localStorage.getItem(I18N_STORAGE_KEY);
     }
   } catch {
     // storage unavailable
@@ -161,7 +161,7 @@ export function setLocale(next: Locale): void {
   currentLocale = next;
   try {
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(I18N_STORAGE_KEY, next);
     }
   } catch {
     // storage unavailable
@@ -169,7 +169,7 @@ export function setLocale(next: Locale): void {
   if (typeof document !== "undefined") {
     applyTranslations(document);
   }
-  for (const listener of listeners) {
+  for (const listener of localeListeners) {
     listener(next);
   }
 }
@@ -181,9 +181,9 @@ export function toggleLocale(): Locale {
 }
 
 export function onLocaleChange(listener: LocaleListener): () => void {
-  listeners.add(listener);
+  localeListeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    localeListeners.delete(listener);
   };
 }
 

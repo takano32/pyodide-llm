@@ -1,13 +1,13 @@
 """T973 verification: 3-mode benchmark parity, CPU verification, and report formatting."""
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
-import json
 from pathlib import Path
+
 import numpy as np
 import pytest
-
 from engine.benchmark_check import (
     BENCHMARK_MODES,
     plan_benchmark_sections,

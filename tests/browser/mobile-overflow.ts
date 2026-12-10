@@ -78,6 +78,7 @@ const VIEWPORTS = [
 const THEMES = ["light", "dark"] as const;
 
 const site = await serving();
+let code = 0;
 const browser = await kind.launchPersistentContext(scratch("mobile-overflow-"), {
   headless: true,
   channel,
@@ -197,8 +198,11 @@ try {
 
   assert.deepEqual(errors, [], `unexpected page errors: ${errors.join("; ")}`);
   console.log(`mobile-overflow: ok (${engine}, viewports=375px/390px, themes=light/dark, pages=/, picker, /benchmark/, /decide/)`);
+} catch (err) {
+  console.error(err);
+  code = 1;
 } finally {
-  await closed(browser);
-  site.close();
-  leave();
+  await closed(() => browser.close());
+  await site.close();
 }
+await leave(code);

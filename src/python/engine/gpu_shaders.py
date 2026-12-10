@@ -7,8 +7,8 @@ quantization/dequantization without touching shaders/engine.ts key order.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 
@@ -18,10 +18,7 @@ MLX4_DEFAULT_GROUP = 64
 
 def load_static_wgsl_catalog(wgsl_dir: Path) -> list[tuple[str, str]]:
     """Load all static .wgsl files in deterministic sorted order."""
-    entries: list[tuple[str, str]] = []
-    for path in sorted(wgsl_dir.glob("*.wgsl")):
-        entries.append((path.stem, path.read_text(encoding="utf-8")))
-    return entries
+    return [(path.stem, path.read_text(encoding="utf-8")) for path in sorted(wgsl_dir.glob("*.wgsl"))]
 
 
 def wgsl_catalog_digest(entries: Sequence[tuple[str, str]]) -> str:

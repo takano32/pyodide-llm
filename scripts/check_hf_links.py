@@ -4,12 +4,12 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,9 +46,7 @@ def collect_hf_targets(catalog_path: Path = CATALOG_PATH) -> list[HfTarget]:
             if isinstance(val, str) and val:
                 targets.append(HfTarget(entry["id"], repo, rev, val))
             elif isinstance(val, list):
-                for item in val:
-                    if isinstance(item, str) and item:
-                        targets.append(HfTarget(entry["id"], repo, rev, item))
+                targets.extend(HfTarget(entry["id"], repo, rev, item) for item in val if isinstance(item, str) and item)
     return targets
 
 

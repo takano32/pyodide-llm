@@ -5,32 +5,19 @@
 //   npm run build:embed && node tests/browser/embed-e2e.ts [chromium|firefox|webkit|chrome]
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright-core";
 import { closed, leave, scratch } from "../lib/leave.ts";
+import { serving } from "../lib/serving.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BUNDLE_PATH = path.join(ROOT, "dist-embed", "pyodide-llm-chat.js");
 assert.ok(fs.existsSync(BUNDLE_PATH), "dist-embed/pyodide-llm-chat.js missing; run npm run build:embed first");
 const bundleJs = fs.readFileSync(BUNDLE_PATH, "utf8");
 
-function startServer(handler: http.RequestListener): Promise<{ server: http.Server; origin: string }> {
-  return new Promise((resolve) => {
-    const server = http.createServer(handler);
-    server.listen(0, "127.0.0.1", () => {
-      const addr = server.address();
-      if (!addr || typeof addr === "string") throw new Error("unexpected server address");
-      resolve({ server, origin: `http://127.0.0.1:${addr.port}` });
-    });
-  });
-}
-
 // Cross-origin frame server simulating the COI runtime iframe
-const frameSrv = await startServer((_req, res) => {
-  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(`<!doctype html><script>
+const frameHtml = `<!doctype html><script>
     const PROTOCOL = "pyodide-llm-embed";
     const VERSION = 1;
     let activeTimer = null;
@@ -57,22 +44,21 @@ const frameSrv = await startServer((_req, res) => {
       }
     });
     window.parent.postMessage({ protocol: PROTOCOL, version: VERSION, type: "ready" }, "*");
-  </script>`);
-});
+  </script>`;
+const frameSrv = await serving("dist-embed", () => ({ body: frameHtml, type: "text/html; charset=utf-8" }));
+const frameOrigin = new URL(frameSrv.url).origin;
 
 // Parent static site server on a different port (distinct origin!)
-const hostSrv = await startServer((req, res) => {
-  if (req.url === "/pyodide-llm-chat.js") {
-    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
-    res.end(bundleJs);
-    return;
-  }
-  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  res.end(`<!doctype html>
+const hostHtml = `<!doctype html>
   <style>button { background: rgb(255, 0, 0) !important; font-size: 40px !important; }</style>
-  <pyodide-llm-chat id="chat" model="tiny-lm" theme="light" max-tokens="128" src="${frameSrv.origin}/" allowed-origins="${frameSrv.origin}"></pyodide-llm-chat>
-  <script type="module" src="/pyodide-llm-chat.js"></script>`);
-});
+  <pyodide-llm-chat id="chat" model="tiny-lm" theme="light" max-tokens="128" src="${frameOrigin}/" allowed-origins="${frameOrigin}"></pyodide-llm-chat>
+  <script type="module" src="/pyodide-llm-chat.js"></script>`;
+const hostSrv = await serving("dist-embed", (name) =>
+  name === "pyodide-llm-chat.js"
+    ? { body: bundleJs, type: "text/javascript; charset=utf-8" }
+    : { body: hostHtml, type: "text/html; charset=utf-8" },
+);
+const hostOrigin = new URL(hostSrv.url).origin;
 
 const engine = process.argv[2] ?? "chromium";
 const channel = engine === "chrome" ? "chrome" : undefined;
@@ -83,6 +69,7 @@ const executablePath =
     ? "/usr/bin/chromium"
     : undefined);
 
+let code = 0;
 const browser = await kind.launchPersistentContext(scratch("embed-e2e-"), {
   headless: true,
   channel,
@@ -92,7 +79,7 @@ const browser = await kind.launchPersistentContext(scratch("embed-e2e-"), {
 
 try {
   const page = browser.pages()[0] ?? (await browser.newPage());
-  await page.goto(`${hostSrv.origin}/`, { waitUntil: "networkidle" });
+  await page.goto(`${hostOrigin}/`, { waitUntil: "networkidle" });
 
   // T950.3.1: Shadow DOM style isolation & reactive attributes
   const isolation = await page.evaluate(() => {
@@ -151,9 +138,12 @@ try {
   assert.equal(streamed.status, "Stopped");
 
   console.log(`embed-e2e: ok (${engine}, Shadow DOM isolation, reactive attrs, origin rejection, cross-origin streaming & abort)`);
+} catch (err) {
+  console.error(err);
+  code = 1;
 } finally {
-  await closed(browser);
-  hostSrv.server.close();
-  frameSrv.server.close();
-  leave();
+  await closed(() => browser.close());
+  await hostSrv.close();
+  await frameSrv.close();
 }
+await leave(code);

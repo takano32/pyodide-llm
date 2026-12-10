@@ -63,7 +63,7 @@ const GLOSSARY_HEADER_PAIRS = new Set([
   "用語:訳語",
 ]);
 
-function escapeHtml(text: string): string {
+function escapeStructuredHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -213,10 +213,10 @@ export function renderComparisonPreview(
   translated: string,
   fmt: StructuredFormat,
 ): string {
-  const badge = escapeHtml(formatBadgeLabel(fmt));
-  const srcHtml = escapeHtml(source);
+  const badge = escapeStructuredHtml(formatBadgeLabel(fmt));
+  const srcHtml = escapeStructuredHtml(source);
   const tgtHtml = translated
-    ? escapeHtml(translated)
+    ? escapeStructuredHtml(translated)
     : '<span class="structured-empty">Translation will appear here after running.</span>';
   return [
     `<div class="structured-preview-head"><span class="structured-badge">${badge}</span></div>`,

@@ -1,3 +1,4 @@
+import { argmaxLikeCpu, penalizeLikeCpu, walkLikeCpu } from "../lib/likecpu.ts";
 // T357.3: the steps of tests/gpu/gpu-check.ts, a part of that tool: a generation's steps on the GPU against NumPy's
 // greedy continuation, said in one line of the log, and whether it is right. A function of what it is given (the
 // CPU's sampler in JavaScript is the runtime's, shaders/likecpu.ts).
@@ -29,10 +30,8 @@
 // and GPT-NeoX (LayerNorm, the biases, GELU, the positions added to a step's embedding, RoPE on a part of a head, the
 // parallel residual); the made-up GPT-2's final norm has eight weights of 12 (GPT-2's outlier channels, T92: the
 // engine takes their columns of the classifier apart on the CPU, and the GPU's classifier multiplies floats).
-import { runtimeUrl } from "../tree.ts";
 import { floats, worstRow, worstAt, argmax, logSoftmax, padded } from "./measures.ts";
 import { GEN, NOT_FINITE_STATUS, GPU_LINE, K, K_PACKED_STEPS, TIE } from "./lines.ts";
-const wgsl = await import(runtimeUrl("shaders.js"));
 
 // T213: the first matrix a token's layer would bind inside a joined buffer (q, k and v as one, gate and up as one,
 // in gpu.js's tokensLayout's order; each after the ones before it) whose values or scales would not start where a device binds a buffer, or null where every
@@ -148,8 +147,8 @@ function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked
   said.push(`a stop token after ${steps.stopped?.length} steps`);
   // the penalty (100 on NumPy's first id, greedy): the largest of NumPy's logits penalized so, or a near tie
   const penalized = logitsOf(0).slice();
-  wgsl.penalizeLikeCpu(penalized, steps.penaltyHistory ?? [], 100);
-  const wantPenalized = wgsl.argmaxLikeCpu(penalized), gotPenalized = steps.penalized?.[0];
+  penalizeLikeCpu(penalized, steps.penaltyHistory ?? [], 100);
+  const wantPenalized = argmaxLikeCpu(penalized), gotPenalized = steps.penalized?.[0];
   if (!near(penalized, wantPenalized, gotPenalized)) failures.push(`with a penalty of 100 the step is ${gotPenalized}, NumPy's ${wantPenalized}, and not a near tie`);
   said.push(`penalized ${gotPenalized}${gotPenalized === wantPenalized ? " as NumPy's" : ` (NumPy's ${wantPenalized})`}`);
   // sampled at temperature 2 with a random number of 0.02 and one of 0.98: two tokens of NumPy's nucleus, and not
@@ -157,7 +156,7 @@ function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked
   // (T226: they need not differ where NumPy's most likely token alone has more than 0.9 of the nucleus: the made-up
   // GPT-NeoX with heads of 256 gave 282 and 63 on five runs and 282 twice on one whose prompt went through other
   // shaders, run 36868289185: its first token's share is about 0.98, and 0.98 lands on either side of its border)
-  const walk = wgsl.walkLikeCpu(logitsOf(0), 2, 0.999), [low, high] = steps.sampled ?? [], peaked = walk.cumulative[0] > 0.9 * walk.mass;
+  const walk = walkLikeCpu(logitsOf(0), 2, 0.999), [low, high] = steps.sampled ?? [], peaked = walk.cumulative[0] > 0.9 * walk.mass;
   if (!(walk.tokens.includes(low?.[0]) && walk.tokens.includes(high?.[0]) && (low[0] !== high[0] || peaked))) {
     failures.push(`sampled at 0.02 and 0.98: ${low?.[0]} and ${high?.[0]}, of NumPy's nucleus of ${walk.tokens.length}, which are to differ`);
   }
@@ -170,7 +169,7 @@ function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked
     const { topK, minP, presence, together, apart } = steps.narrowed, logits = logitsOf(0);
     const scaled = logits.map((v: number) => v / 2);
     const within = (walked: any, id: number) => walked.tokens.includes(id) || walked.tokens.some((token: number) => near(scaled, token, id));
-    for (const [name, got, walked] of [["a top-k of 3", topK, wgsl.walkLikeCpu(logits, 2, 1, 3)], ["min-p 0.5", minP, wgsl.walkLikeCpu(logits, 2, 1, 0, 0.5)]]) {
+    for (const [name, got, walked] of [["a top-k of 3", topK, walkLikeCpu(logits, 2, 1, 3)], ["min-p 0.5", minP, walkLikeCpu(logits, 2, 1, 0, 0.5)]]) {
       const [a, b] = (got ?? []).map((ids: number[]) => ids?.[0]), single = walked.tokens.length === 1 || walked.cumulative[0] > 0.9 * walked.mass;
       if (!(within(walked, a) && within(walked, b) && (a !== b || single))) {
         failures.push(`${name} sampled at 0.02 and 0.98: ${a} and ${b}, of NumPy's ${JSON.stringify(walked.tokens)}${single ? "" : ", which are to differ"}`);
@@ -180,8 +179,8 @@ function stepsRight(c: any, steps: any, { e16s, q8s, kvDim, prompt, promptPacked
     const presenceSaid: string[] = [];
     [1, 2].forEach((written, i) => {
       const penalized = logits.slice();
-      wgsl.penalizeLikeCpu(penalized, steps.penaltyHistory ?? [], 1, 100, written);
-      const want = wgsl.argmaxLikeCpu(penalized), got = presence?.[i]?.[0];
+      penalizeLikeCpu(penalized, steps.penaltyHistory ?? [], 1, 100, written);
+      const want = argmaxLikeCpu(penalized), got = presence?.[i]?.[0];
       if (!near(penalized, want, got)) failures.push(`with a presence penalty of 100 on the latest ${written} the step is ${got}, NumPy's ${want}, and not a near tie`);
       presenceSaid.push(`${got}${got === want ? "" : ` (NumPy's ${want})`}`);
     });

@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
-
 from engine.arch_setup import estimate_rwkv7_memory, nope_temperature_scale, plan_mla_cache
-from engine.benchmark_check import verify_float16_roundtrip, verify_layer_output, verify_sampler_step, verify_ternary_packing
+from engine.benchmark_check import (
+    verify_float16_roundtrip,
+    verify_layer_output,
+    verify_sampler_step,
+    verify_ternary_packing,
+)
 from engine.gpu_shaders import dequantize_kv_q8_0_cpu, quantize_kv_q8_0_cpu
 from engine.sampler import penalize_like_cpu, sample_like_cpu
 

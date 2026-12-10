@@ -1,7 +1,6 @@
 // Options, tokenizer, jinja2, blocks, and translation smoke checks split from tests/smoke.ts (T741).
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { runtimeUrl } from "../tree.ts";
 
 export async function runOptionsSmoke(pyodide: any, root: string, report: string) {
 // T144: a file opened from a folder: the worker hands checkpoint_dtype() the model's options as they are, a JavaScript
@@ -27,7 +26,7 @@ llama2_convert.checkpoint_size([64, 96, 2, 4, 2, 320, 24], "int8", {"qk_norm": T
 // same token (or, as above, a neighbour of about the same logit where rounding moves a border: the kernel's exp() is a
 // polynomial, JavaScript's is not)
 {
-  const { penalizeLikeCpu, sampleLikeCpu } = await import(runtimeUrl("shaders.js"));
+  const { penalizeLikeCpu, sampleLikeCpu } = await import("../lib/likecpu.ts");
   pyodide.runPython(`
 def kernel_dried(buffer, written, breakers, multiplier, base, allowed, last):
     """T668: the logits after DRY on the kernels"""
@@ -53,7 +52,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
             const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
             // the window: 64 of the most likely (a repeated one among them) and older tokens that must not count
             const ranked = [...logits.keys()].sort((a, b) => logits[b] - logits[a]);
-            const history = [...ranked.slice(0, 10), ...ranked.slice(10, 70), ranked[12], ranked.at(-1), ranked.at(-2)];
+            const history = [...ranked.slice(0, 10), ...ranked.slice(10, 70), ranked[12], ranked[ranked.length - 1], ranked[ranked.length - 2]];
             const result = pick(new Uint8Array(logits.buffer), temperature, topp, value, history, penalty);
             const [theirs, penalized] = result.toJs();
             result.destroy();
@@ -87,7 +86,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
             for (const value of [0, Math.random(), 1 - 1e-12]) {
               const logits = new Float32Array(vocab).map(() => spread * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
               const ranked = [...logits.keys()].sort((a, b) => logits[b] - logits[a]);
-              const history = [...ranked.slice(0, 40), ranked[3], ranked.at(-1)];
+              const history = [...ranked.slice(0, 40), ranked[3], ranked[ranked.length - 1]];
               const result = pick(new Uint8Array(logits.buffer), 0.7, topp, value, history, repetition, topk, minp, presence, written);
               const [theirs, penalized] = result.toJs();
               result.destroy();
@@ -111,7 +110,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
   if (narrowedSame < 0.95 * narrowedCases) throw new Error(`T274: sampleLikeCpu picked the kernel's token in ${narrowedSame} of ${narrowedCases} cases only`);
   // T668: DRY's penalty in JavaScript (shaders/likecpu.ts's dryLikeCpu(), no shader's) is the kernel's, bit for bit
   {
-    const { dryLikeCpu } = await import(runtimeUrl("shaders.js"));
+    const { dryLikeCpu } = await import("../lib/likecpu.ts");
     const dried = pyodide.globals.get("kernel_dried");
     let changed = 0;
     for (let round = 0; round < 60; round++) {
@@ -152,7 +151,7 @@ def kernel_pick(buffer, temperature, topp, value, history, penalty, top_k=0, min
   }
   // T195: the logits the kernel and NumPy stop on (a NaN or +inf anywhere, all -inf), sampleLikeCpu stops on too; some
   // -inf among finite logits it draws from as the kernel does
-  const spoilt = [];
+  const spoilt: [string, Float32Array][] = [];
   for (const bad of [NaN, Infinity]) {
     for (const where of [0, 5, vocab - 1]) {
       const logits = new Float32Array(vocab).map(() => 4 * Math.random());

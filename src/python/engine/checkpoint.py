@@ -195,9 +195,9 @@ def check_tokenizer(tokenizer, header):
     vocab_size = abs(int(list(header)[5]))
     offset, pieces = 4, 0
     for _, _, end in pieces_of(tokenizer):
+        offset, pieces = end, pieces + 1
         if pieces == vocab_size and charsmap_after(tokenizer, offset)[0] is not None:
             break
-        offset, pieces = end, pieces + 1
     if pieces == vocab_size:
         offset = charsmap_after(tokenizer, offset)[1]  # T216: a sentencepiece model's normalizer after the pieces, to the end
     if offset != len(tokenizer) or pieces == 0:

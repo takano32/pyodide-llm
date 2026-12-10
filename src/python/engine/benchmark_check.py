@@ -7,7 +7,8 @@ from src/runtime/benchmark/{sections,nextgen}.ts.
 from __future__ import annotations
 
 import math
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
@@ -55,8 +56,7 @@ def verify_ternary_packing(trits: Sequence[int]) -> dict[str, Any]:
         packed.append(b)
     unpacked: list[int] = []
     for b in packed:
-        for shift in (0, 2, 4, 6):
-            unpacked.append(dec_map[(b >> shift) & 0x3])
+        unpacked.extend(dec_map[(b >> shift) & 0x3] for shift in (0, 2, 4, 6))
     unpacked = unpacked[: len(vals)]
     return {"ok": unpacked == vals, "packed_bytes": len(packed), "count": len(vals)}
 

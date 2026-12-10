@@ -8,7 +8,7 @@ const MAX_NAME_LENGTH = 120;
 const MAX_MODEL_LENGTH = 200;
 const MAX_SYSTEM_PROMPT_LENGTH = 8192;
 const MAX_ENCODED_QUERY_LENGTH = 16384;
-const STORAGE_KEY = "pyodide-llm:presets:v1";
+const PRESETS_STORAGE_KEY = "pyodide-llm:presets:v1";
 
 const ALLOWED_KEYS = new Set([
   "schema_version",
@@ -43,7 +43,7 @@ export class PresetValidationError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isPresetRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -103,7 +103,7 @@ function requireInt(
 }
 
 export function validatePreset(raw: unknown): PresetConfig {
-  if (!isRecord(raw)) {
+  if (!isPresetRecord(raw)) {
     throw new PresetValidationError("preset must be a JSON object");
   }
   for (const key of Object.keys(raw)) {
@@ -244,7 +244,7 @@ export function readPresetFromSearch(search: string): PresetConfig | null {
 
 export function loadSavedPresets(): PresetConfig[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -267,7 +267,7 @@ export function savePresetToStorage(preset: PresetConfig): PresetConfig[] {
   const existing = loadSavedPresets().filter((p) => p.name !== valid.name);
   const next = [valid, ...existing];
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Storage quota unavailable
   }

@@ -6,7 +6,8 @@ keeps initial RAM overhead minimal while still sharing one SSOT formatter.
 from __future__ import annotations
 
 import statistics
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 QUICK_MAX_RAM_MB = 512
 

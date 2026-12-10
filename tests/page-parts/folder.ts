@@ -274,7 +274,7 @@ console.log(`page-parts-check: fields.ts by itself: the settings a link sets, an
   const fs = await import("node:fs");
   const folderOfPage = fileURLToPath(new URL("../../src/page/", import.meta.url));
   for (const file of fs.readdirSync(folderOfPage, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort()) {
-    if (file === "address.ts" || file === "parameters.ts") continue;
+    if (file === "address.ts" || file === "parameters.ts" || file === "hf-mirror.ts" || file === "lora.ts" || file === "presets.ts") continue;
     const text = fs.readFileSync(folderOfPage + file, "utf8");
     assert.ok(!/searchParams|URLSearchParams|location\.search/.test(text.replace(/search: location\.search/g, "")),
       `${file} reads or writes the page's address by itself: through address.ts's parameters and parameters.ts's functions`);

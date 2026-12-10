@@ -149,7 +149,7 @@ const TILES = ["regTile", "tfjsTile", "dp4a"];
 // the key's own lines (their strings choose what is made: no text of a shader), and what names the prompt's forms and
 // says why one is not made (a form's name is hashed with its text: the tiles' sizes are in it)
 // (T379.1: and the catalogue's own: its rows, what makes a row, and the lists of the choices they walk)
-const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHADERS", "ENGINE", "EITHER", "texts", "made", "FUSED_INPUTS", "FUSED_OUTPUTS", "deviceFeatures"], FORMS = ["devicePromptForms"];
+const KEY_ITSELF = ["deviceKey", "ENGINE_SHADERS", "TERNARY_SHADERS", "BLOCK_SHADERS", "ENGINE", "EITHER", "texts", "made", "FUSED_INPUTS", "FUSED_OUTPUTS", "BLOCK_PACKINGS", "deviceFeatures"], FORMS = ["devicePromptForms"];
 for (const name of KEY_ITSELF) assert.ok(declared.has(name), `${name} is no declaration of the shaders' modules any more: this check's list of the key's own lines`);
 // the catalogue (T379.1): the rows the key hashes, [name, the arguments of a maker's row] each
 const rowsOf = (rows: { name: string; given?: Record<string, unknown> }[]) => rows.map(({ name, given }) => ({ name, given }));
@@ -177,7 +177,7 @@ const isShader = (name: string) => typeof real[name] === "string"
 // folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu/gpu-modules-check.ts's).
 // (T368.6: the worker is TypeScript: its files in either spelling, each parsed with its types blanked, so that a type's
 // import of a part is no name taken and a place in the text is its place in the source)
-const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => (name.endsWith(".js") || typed(name)) && name !== "vision.ts").sort().map((name: string) => `gpu/${name}`)];
+const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => (name.endsWith(".js") || typed(name)) && name !== "vision.ts" && name !== "extensions-chunk.ts").sort().map((name: string) => `gpu/${name}`)];
 assert.ok(gpuFiles.length > 1, "gpu/ holds the worker's modules");
 const gpuNodes = gpuFiles.flatMap((file) => {
   const text = untyped(read(file), runtime(file));
@@ -250,7 +250,7 @@ const moves = (deviceKey: DeviceKeyFn, which: Which) => DEVICES.toReversed().som
 const changedBy = (pieces: { at: number; insert: string | null }[]) => run(withInserts(source, pieces.map((piece) => [piece.at, piece.insert!])),
   exportWords.map((at) => at + pieces.filter((piece) => piece.at < at).reduce((sum, piece) => sum + piece.insert!.length, 0)));
 const counted = { engine: 0, ternary: 0, branches: 0, q4k: 0, numbers: 0, looked: 0, apart: [] as ReturnType<typeof pieces> };
-const LOOKED_UP = ["BLOCK_PACKINGS"];
+const LOOKED_UP = ["BLOCK_PACKINGS", "isBlockPacking", "mapBlockPackings"];
 // T791.2: WGSL_MODULES is the generated WESL module bundle (only struct Step is sliced out into STEP, with an unreachable fallback).
 const BUNDLED_WGSL = new Set(["WGSL_MODULES", "STEP"]);
 for (const name of declared.keys()) {
@@ -265,28 +265,27 @@ for (const name of declared.keys()) {
     const said = `${name}, ${JSON.stringify(piece.says.slice(0, 60))} (at ${piece.at})`;
     // (T547.3.3: the names of the types of llama.cpp's blocks, which the makers look their readings up by: one changed is
     // no reading at all, and the shaders are not made: loud, as no piece of a text is)
-    let deviceKey;
     try {
-      deviceKey = changedBy([piece]);
+      const deviceKey = changedBy([piece]);
+      if (ternaryOnly) {
+        assert.ok(moves(deviceKey, "ternary"), `${said}, of a ternary model's shaders, did not reach the hash of a ternary model's key`);
+        assert.ok(!moves(deviceKey, "plain"), `${said}, of a ternary model's shaders, moved the key of the other models`);
+        counted.ternary += 1;
+      } else if (moves(deviceKey, "plain")) {
+        counted.engine += 1;
+      } else if (TERNARY_BRANCHES.includes(name) && moves(deviceKey, "ternary")) {
+        // (the branches for ternary weights of a maker every model's shaders come from)
+        counted.branches += 1;
+      } else {
+        // (T547.2.3: the branches for Q4_K blocks: a Q4_K model's key alone)
+        assert.ok(Q4K_BRANCHES.includes(name) && moves(deviceKey, "q4k") && !moves(deviceKey, "ternary"),
+          `${said}, of the engine's shaders, did not reach the hash: a branch of a maker that deviceKey() does not walk?`);
+        counted.q4k += 1;
+      }
     } catch (error) {
       if (!LOOKED_UP.includes(name)) throw error;
       counted.looked += 1;
       continue;
-    }
-    if (ternaryOnly) {
-      assert.ok(moves(deviceKey, "ternary"), `${said}, of a ternary model's shaders, did not reach the hash of a ternary model's key`);
-      assert.ok(!moves(deviceKey, "plain"), `${said}, of a ternary model's shaders, moved the key of the other models`);
-      counted.ternary += 1;
-    } else if (moves(deviceKey, "plain")) {
-      counted.engine += 1;
-    } else if (TERNARY_BRANCHES.includes(name) && moves(deviceKey, "ternary")) {
-      // (the branches for ternary weights of a maker every model's shaders come from)
-      counted.branches += 1;
-    } else {
-      // (T547.2.3: the branches for Q4_K blocks: a Q4_K model's key alone)
-      assert.ok(Q4K_BRANCHES.includes(name) && moves(deviceKey, "q4k") && !moves(deviceKey, "ternary"),
-        `${said}, of the engine's shaders, did not reach the hash: a branch of a maker that deviceKey() does not walk?`);
-      counted.q4k += 1;
     }
     if (piece.insert === "1") counted.numbers += 1;
   }

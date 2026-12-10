@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 for sub in (ROOT / "scripts", ROOT / "scripts" / "ci"):
     if str(sub) not in sys.path:
         sys.path.insert(0, str(sub))
 
-import build_catalog_split  # noqa: E402
-import build_wgsl  # noqa: E402
-import check_workflows  # noqa: E402
+import build_catalog_split
+import build_wgsl
+import check_workflows
 
 
 def test_python_build_wgsl_has_zero_drift() -> None:

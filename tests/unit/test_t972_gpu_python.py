@@ -2,16 +2,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 import numpy as np
 import pytest
-
-from engine.gpu_shaders import (
-    dequantize_kv_q8_0_cpu,
-    dequantize_mlx4_cpu,
-    load_static_wgsl_catalog,
-    quantize_kv_q8_0_cpu,
-    wgsl_catalog_digest,
-)
 from engine.gpu_plan import (
     plan_vision_patches,
     reference_layer_norm_f64,
@@ -19,6 +12,13 @@ from engine.gpu_plan import (
     reference_rms_norm_f64,
     reference_softmax_f64,
     select_gpu_pipelines,
+)
+from engine.gpu_shaders import (
+    dequantize_kv_q8_0_cpu,
+    dequantize_mlx4_cpu,
+    load_static_wgsl_catalog,
+    quantize_kv_q8_0_cpu,
+    wgsl_catalog_digest,
 )
 from engine.gpu_tape import build_token_step_tape
 

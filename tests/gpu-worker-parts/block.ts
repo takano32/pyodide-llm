@@ -288,7 +288,7 @@ console.log("gpu-worker-parts-check: a block writes its rows, Step and angles, d
   (now.device as any).onSubmit = () => { (now.device as any).onSubmit = null; now.lose({ reason: "unknown", message: "" }); };
   assert.equal(device_.lost, null);
   assert.deepEqual(await asked(4), { done: 4, failed: 1 }, "a device lost during the work fails the request");
-  assert.deepEqual(posted, [{ type: "failed", reason: "the GPU was lost (unknown)" }], "and says why");
+  assert.deepEqual(posted, [{ type: "lost", reason: "the GPU was lost (unknown)" }, { type: "failed", reason: "the GPU was lost (unknown)" }], "and says why");
   // and before it: nothing is asked of the device
   now.calls.length = 0;
   assert.deepEqual(await asked(5), { done: 5, failed: 1 }, "a request after the loss fails at once");

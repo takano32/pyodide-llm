@@ -207,12 +207,12 @@ export async function exportCheckpointArchive(
   return { manifest, bytes: output };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isTransferRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseManifest(raw: unknown): CheckpointArchiveManifest {
-  if (!isRecord(raw)) {
+  if (!isTransferRecord(raw)) {
     throw new CheckpointTransferError("INVALID_MANIFEST", "Manifest must be a JSON object");
   }
   const version = raw.version;
@@ -240,7 +240,7 @@ function parseManifest(raw: unknown): CheckpointArchiveManifest {
   const seen = new Set<string>();
   const files: ArchiveFileEntry[] = [];
   for (const item of filesRaw) {
-    if (!isRecord(item)) {
+    if (!isTransferRecord(item)) {
       throw new CheckpointTransferError("INVALID_MANIFEST", "File entry must be an object");
     }
     const name = item.name;
@@ -434,7 +434,7 @@ export function createOpfsAdapter(): CheckpointStorageAdapter {
           if (typeof nextFn === "function") {
             for (;;) {
               const step: unknown = await Reflect.apply(nextFn, iter, []);
-              if (!isRecord(step) || step.done === true) break;
+              if (!isTransferRecord(step) || step.done === true) break;
               const pair = step.value;
               if (Array.isArray(pair) && typeof pair[0] === "string") {
                 const handle = pair[1];

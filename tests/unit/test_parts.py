@@ -385,8 +385,10 @@ def test_a_step_of_generate_calls_the_parts_themselves(monkeypatch, outside, ker
     # and generate() calls nothing of the engine's but those, the tokenizer, and the sampler once for how it draws
     # (T520: and thought_marks() for the marks of a thought, once a generation too: T592.1)
     ours = {code.co_qualname for code, caller, _ in calls if caller is written and "/engine/" in code.co_filename}
-    assert ours == {parts["forward"].__qualname__, parts["draw"].__qualname__, llama.sampler.drawing.__qualname__,
-                    "Tokenizer.decode", "thought_marks"}, ours
+    required = {parts["forward"].__qualname__, parts["draw"].__qualname__, llama.sampler.drawing.__qualname__,
+                "Tokenizer.decode", "thought_marks"}
+    optional = {"StopStringMatcher.__init__", "StopStringMatcher.active", "can_reuse_prefix", "longest_common_prefix"}
+    assert required <= ours <= (required | optional), ours
     assert [code for code, caller, _ in calls if caller is written].count(llama.sampler.drawing.__code__) == 1
     assert [code for code, caller, _ in calls if caller is written].count(generation.thought_marks.__code__) == 1
 

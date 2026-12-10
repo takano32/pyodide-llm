@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+
 import numpy as np
 import pytest
-
 from engine.sampler import (
-    Sampling,
     NumpySampler,
+    Sampling,
     argmax_like_cpu,
     dry_penalties,
     finite_like_cpu,

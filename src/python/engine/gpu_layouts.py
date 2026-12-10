@@ -8,8 +8,8 @@ instead of relying on per-pipeline `layout: "auto"`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Literal
 
 BufferBindingType = Literal["uniform", "read-only-storage", "storage"]

@@ -907,7 +907,7 @@ def sample_like_cpu(logits, temperature: float, topp: float, random_value: float
         return argmax_like_cpu(finite_like_cpu(logits))
     walk = walk_like_cpu(logits, temperature, topp, topk, minp)
     goal = random_value * walk["mass"]
-    for tok, cum in zip(walk["tokens"], walk["cumulative"]):
+    for tok, cum in zip(walk["tokens"], walk["cumulative"], strict=True):
         if cum > goal:
             return tok
     return walk["tokens"][-1]

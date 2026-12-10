@@ -9,12 +9,12 @@ from __future__ import annotations
 import functools
 import http.server
 import threading
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Mapping, Sequence
+from typing import Any
 
 import numpy as np
-
 from engine.benchmark_check import max_relative_error
 
 BROWSERS = ("chromium", "firefox", "webkit")
@@ -32,7 +32,7 @@ class _CoiHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header(k, v)
         super().end_headers()
 
-    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+    def log_message(self, format: str, *args: object) -> None:
         return
 
 
@@ -74,6 +74,6 @@ def verify_gpu_check_steps(
     """Verify layer-by-layer GPU outputs against CPU references (tests/gpu-check/steps.ts)."""
     if len(gpu_outputs) != len(cpu_refs):
         raise ValueError(f"Step count mismatch: {len(gpu_outputs)} vs {len(cpu_refs)}")
-    errors = [max_relative_error(g, c) for g, c in zip(gpu_outputs, cpu_refs)]
+    errors = [max_relative_error(g, c) for g, c in zip(gpu_outputs, cpu_refs, strict=True)]
     worst = max(errors, default=0.0)
     return {"ok": worst <= tolerance, "steps": len(errors), "worst_rel_error": worst, "errors": errors}

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as playwright from "playwright-core";
 import { serving } from "../lib/serving.ts";
+import { closed, leave } from "../lib/leave.ts";
 
 const executablePath =
   process.env.CHROME_PATH ||
@@ -15,6 +16,7 @@ const executablePath =
 
 const site = await serving("dist");
 const browser = await playwright.chromium.launch({ headless: true, executablePath });
+let code = 0;
 
 try {
   const page = await browser.newPage();
@@ -48,7 +50,11 @@ try {
   assert.equal(await page.isDisabled("#export-json"), false);
 
   console.log("decide-e2e: ok");
+} catch (err) {
+  console.error(err);
+  code = 1;
 } finally {
-  await browser.close();
-  site.close();
+  await closed(() => browser.close());
+  await site.close();
 }
+await leave(code);

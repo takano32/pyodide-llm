@@ -387,7 +387,8 @@ def test_mcp_tool_adapter_bridges_into_t944_tool_registry_and_loop(tmp_path: Pat
         assert loop_out["trace"][0]["ok"] is True
 
 
-def test_python_m_pyodide_llm_mcp_live_subprocess_and_cli_integration() -> None:
+def test_python_m_pyodide_llm_mcp_live_subprocess_and_cli_integration(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONPATH", _python_env()["PYTHONPATH"])
     # Connect McpStdioClient directly to `python -m pyodide_llm.mcp`
     policy = McpSecurityPolicy.from_names(["embed", "generate"])
     with McpStdioClient(

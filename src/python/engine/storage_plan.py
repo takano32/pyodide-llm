@@ -7,8 +7,9 @@ OPFS/Cache/Fetch I/O stays in thin TS glue.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 from urllib.parse import urlparse
 
 UPDATED_MESSAGE = "The site was updated while this page was open. Reload the page to go on."

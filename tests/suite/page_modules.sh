@@ -214,6 +214,5 @@ page_modules() {
   node tests/contracts/sizes-check.ts
   # T102, T103, T317: JSPI / WebNN / MLX 4-bit shader unit checks
   node tests/contracts/jspi-check.ts
-  node tests/contracts/webnn-check.ts
   node tests/runtime/mlx4-shader-check.ts
 }

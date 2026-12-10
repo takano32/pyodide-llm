@@ -162,8 +162,8 @@ export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, s
 // T329.2.2, later: the checkpoint is read from where it is kept, which can be read from at once once it is all read
 // (attach()): a table of every layer's inputs may stay there. keep: the file of the first visit, to read from as it comes
 export function weightsBuffer(size: number, header: Header, options: Options, keep?: Keeper, later = false): Weights {
-  const forward = forwardModule; if (!forward) throw new Error("forward module not loaded");  // (T476: the forward module, which a load that places weights has: taken once)
   if (jsKernels && !switchesNow().includes("kernels")) {
+    const forward = forwardModule; if (!forward) throw new Error("forward module not loaded");  // (T476: the forward module, which a load that places weights has: taken once)
     // a shared memory where the page is cross-origin isolated (stage 3), unless ?threads=1; else one thread
     const wanted = sharedWanted();
     // T101: a model past 4 GiB with its forward pass goes on a 64-bit memory (about a tenth slower: only when it has

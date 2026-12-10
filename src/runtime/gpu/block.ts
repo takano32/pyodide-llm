@@ -541,37 +541,7 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
 
 
 // T911.1.1 & T911.1.2: Batch all-position hidden state buffer + WGSL classifier projection & readback
-export const BATCH_CLASSIFIER_WGSL = /* wgsl */ `
-struct BatchClassifierParams {
-  count: u32,
-  dim: u32,
-  vocab: u32,
-  softcap_bits: u32,
-}
-
-@group(0) @binding(0) var<storage, read> hidden_in: array<f32>;
-@group(0) @binding(1) var<storage, read> classifier_w: array<f32>;
-@group(0) @binding(2) var<storage, read_write> logits_out: array<f32>;
-@group(0) @binding(3) var<uniform> params: BatchClassifierParams;
-
-@compute @workgroup_size(64, 1, 1)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let v = gid.x;
-  let b = gid.y;
-  if (v >= params.vocab || b >= params.count) { return; }
-  let h_base = b * params.dim;
-  let w_base = v * params.dim;
-  var acc: f32 = 0.0;
-  for (var i: u32 = 0u; i < params.dim; i = i + 1u) {
-    acc = fma(hidden_in[h_base + i], classifier_w[w_base + i], acc);
-  }
-  let softcap = bitcast<f32>(params.softcap_bits);
-  if (softcap > 0.0) {
-    acc = softcap * tanh(acc / softcap);
-  }
-  logits_out[b * params.vocab + v] = acc;
-}
-`;
+export const BATCH_CLASSIFIER_WGSL = ENGINE.BATCH_CLASSIFIER_WGSL;
 
 export type BatchLogitsState = {
   maxBatch: number;

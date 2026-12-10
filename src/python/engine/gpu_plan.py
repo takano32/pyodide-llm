@@ -83,7 +83,7 @@ def select_gpu_pipelines(
     mxfp4: bool = False,
 ) -> dict[str, Any]:
     """Select canonical pipeline families and bind-group layout keys from T951.1.1 SSOT."""
-    layouts = {entry["name"]: entry for entry in layout_catalog_json()}
+    layouts = {str(entry["name"]): entry for entry in layout_catalog_json()}
     selected = ["rmsnorm", "rope", "flash_vec", "sample"]
     selected.append("fused_dp4a_matvec" if dp4a else "fused_matvec")
     if moe:

@@ -28,7 +28,7 @@ export interface RagCitation {
 
 const DEFAULT_DIM = 128;
 
-function escapeHtml(text: string): string {
+function escapeRagHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -256,10 +256,10 @@ export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
   return docs
     .map(
       (doc) =>
-        `<span class="rag-chip" data-doc-id="${escapeHtml(doc.docId)}">` +
-        `<span class="rag-chip-name">${escapeHtml(doc.filename)}</span>` +
+        `<span class="rag-chip" data-doc-id="${escapeRagHtml(doc.docId)}">` +
+        `<span class="rag-chip-name">${escapeRagHtml(doc.filename)}</span>` +
         `<span class="rag-chip-count">${doc.chunkCount} chunks</span>` +
-        `<button type="button" class="rag-chip-remove" data-rag-remove="${escapeHtml(doc.docId)}" aria-label="Remove ${escapeHtml(doc.filename)}">×</button>` +
+        `<button type="button" class="rag-chip-remove" data-rag-remove="${escapeRagHtml(doc.docId)}" aria-label="Remove ${escapeRagHtml(doc.filename)}">×</button>` +
         "</span>",
     )
     .join("");
@@ -272,9 +272,9 @@ export function renderRagCitationsCard(citations: readonly RagCitation[]): strin
     .map(
       (cite) =>
         `<li class="rag-citation-item">` +
-        `<div class="rag-citation-head"><strong>[${cite.index}] ${escapeHtml(cite.filename)}</strong>` +
+        `<div class="rag-citation-head"><strong>[${cite.index}] ${escapeRagHtml(cite.filename)}</strong>` +
         `<span class="rag-score">score ${cite.score.toFixed(2)}</span></div>` +
-        `<pre class="rag-snippet">${escapeHtml(cite.snippet)}</pre>` +
+        `<pre class="rag-snippet">${escapeRagHtml(cite.snippet)}</pre>` +
         "</li>",
     )
     .join("");

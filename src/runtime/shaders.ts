@@ -42,7 +42,7 @@ import { MUL_MAT_VEC_ROWS, ORT_DP4A_MATVEC_ROWS, TOKEN_ROPE, fusedMatVec,
 import { NORM_QUANTIZE, fusedDp4aMatVec } from "./shaders/fuseddp4a.ts";
 import { ORT_MATVEC_ROWS, mulMatVec, ortMatVec, TERNARY_SUMS_MATVEC, TERNARY_TABLE_MATVEC } from "./shaders/matvec.ts";
 import { REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, samplingState, SAMPLING_BYTES,
-  samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, OUTLIERS_MOST, TAKE_OUTLIERS, TERNARY_COLUMNS,
+  samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, BATCH_CLASSIFIER_WGSL, OUTLIERS_MOST, TAKE_OUTLIERS, TERNARY_COLUMNS,
   outliersOf } from "./shaders/run.ts";
 import { halvesOf, floatOfHalf } from "./shaders/halves.ts";
 import { SAMPLE } from "./shaders/sample.ts";
@@ -67,7 +67,7 @@ export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, TILE, WIDEN, P
   GLOBAL_PER_THREAD, FMA_SHAPES, fmaCeiling, DOT4_CEILING, SHARED_CEILING, GLOBAL_CEILING, NAN_CASES, NAN_WORKGROUP, nanShader, MUL_MAT_VEC_ROWS,
   ORT_MATVEC_ROWS, ORT_DP4A_MATVEC_ROWS, mulMatVec, ortMatVec, TERNARY_SUMS_MATVEC, TERNARY_TABLE_MATVEC, TOKEN_ROPE, fusedMatVec, NORM_QUANTIZE,
   fusedDp4aMatVec, fusedParams, REPETITION_WINDOW, STOPS_MOST, STATE_NOT_FINITE, STATE_BYTES, halvesOf, floatOfHalf, samplingState,
-  SAMPLING_BYTES, samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, OUTLIERS_MOST, TAKE_OUTLIERS,
+  SAMPLING_BYTES, samplingSettings, EMBED, EMBED_ROWS, EMBED_TERNARY, EMBED_ROWS_TERNARY, embedBlocks, BATCH_CLASSIFIER_WGSL, OUTLIERS_MOST, TAKE_OUTLIERS,
   TERNARY_COLUMNS, outliersOf, SAMPLE, SAMPLE_CHUNK, sampleChunks, samplePartsBytes, SAMPLE_MAX, SAMPLE_SUM,
   SAMPLE_GATHER, SAMPLE_PICK, SAMPLER_STAGES,
   ROTATE_MOST, ROTATE_QUANTIZE, UNROTATE, rotateLikeCpu, unrotateLikeCpu, rotateGroups, ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS, ENGINE, deviceFeatures, devicePromptForms, deviceKey , MLX4_GROUP, MLX4_PER_WORD, matvecMlx4, matvecMlx4LikeCpu, MOE_ROUTER_TOPK, ERGO_MOE_ROUTER_TOPK, moeExpertGateUpShader, MOE_EXPERT_DOWN_ACCUM, moeRouterParams, ergoMoeRouterParams, moeExpertParams, moeDownParams, moeRouteLikeCpu, SPARSE_BLOCK_INDEXER, SPARSE_FLASH_ATTN, sparseIndexerParams, sparseAttnParams, GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoResidualParams, MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu, VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu, KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu };

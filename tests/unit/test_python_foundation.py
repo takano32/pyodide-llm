@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 import sys
 import zipfile
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -14,9 +15,8 @@ SCRIPTS_DIR = ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-import python_archive  # noqa: E402
-from engine.ffi_bridge import ProxyScope, as_zero_copy_array, proxy_scope  # noqa: E402
-
+import python_archive
+from engine.ffi_bridge import ProxyScope, as_zero_copy_array, proxy_scope
 
 # --- T967.1: 5-way reproducible functional archive split ---
 
@@ -127,16 +127,22 @@ def test_no_top_level_circular_imports_in_python_packages() -> None:
         state: dict[str, int] = {}  # 0=unvisited, 1=visiting, 2=done
         cycles: list[list[str]] = []
 
-        def dfs(u: str, stack: list[str]) -> None:
-            state[u] = 1
-            for v in sorted(graph.get(u, ())):
-                st = state.get(v, 0)
+        def dfs(
+            u: str,
+            stack: list[str],
+            _state: dict[str, int] = state,
+            _graph: dict[str, set[str]] = graph,
+            _cycles: list[list[str]] = cycles,
+        ) -> None:
+            _state[u] = 1
+            for v in sorted(_graph.get(u, ())):
+                st = _state.get(v, 0)
                 if st == 1:
                     idx = stack.index(v)
-                    cycles.append(stack[idx:] + [v])
+                    _cycles.append(stack[idx:] + [v])
                 elif st == 0:
-                    dfs(v, stack + [v])
-            state[u] = 2
+                    dfs(v, stack + [v], _state, _graph, _cycles)
+            _state[u] = 2
 
         for mod in sorted(modules):
             if state.get(mod, 0) == 0:

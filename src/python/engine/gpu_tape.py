@@ -6,8 +6,7 @@ bind-group layout key, workgroup dimensions) so TS only replays WebGPU
 """
 from __future__ import annotations
 
-import math
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 

@@ -55,6 +55,14 @@ const walk = (node: unknown, visit: (node: AstNode) => void) => {
 const membersOf = (object: AstNode) => {
   const members = new Map<string, Set<string>>();
   for (const property of object.properties) {
+    if (property.type === "SpreadElement" && property.argument?.type === "ConditionalExpression") {
+      for (const branch of [property.argument.consequent, property.argument.alternate]) {
+        if (branch?.type === "ObjectExpression") {
+          for (const [k, v] of membersOf(branch)) members.set(k, v);
+        }
+      }
+      continue;
+    }
     assert.ok(!property.computed && property.key.type === "Identifier", "a part's object: plain names");
     const kinds = members.get(property.key.name) ?? new Set();
     kinds.add(property.type === "ObjectMethod" && property.kind !== "method" ? property.kind : "value");

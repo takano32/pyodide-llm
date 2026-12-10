@@ -147,12 +147,13 @@ def test_a_prompt_goes_through_forward_many_and_writes_the_same():
     # T147: the block is what the engine says now (forward.js's promptBlock: more where the GPU takes the prompt)
     batched.prompt_block = lambda: 5
     assert "".join(batched.generate(prompt, steps=40, temperature=0.0)) == expected
+    first_blocks = list(blocks)
     assert "".join(batched.generate(prompt, steps=40, temperature=0.0, echo=False)) == \
         "".join(plain.generate(prompt, steps=40, temperature=0.0, echo=False))
     prompt_tokens = plain.tokenizer.encode(prompt, plain.specials)
     fed = [plain.bos] + prompt_tokens[:-1]
-    assert [pos for _, pos in blocks[:len(blocks) // 2]] == list(range(0, len(fed), 5))
-    assert [t for block, _ in blocks[:len(blocks) // 2] for t in block] == fed
+    assert [pos for _, pos in first_blocks] == list(range(0, len(fed), 5))
+    assert [t for block, _ in first_blocks for t in block] == fed
     for key in ("tokens", "sampled", "prompt_tokens"):
         assert batched.stats[key] == expected_stats[key], key
 

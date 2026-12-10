@@ -30,7 +30,7 @@ export async function checkFromWorkerContracts() {
   const e2e = fs.readFileSync(fileURLToPath(new URL("../browser/e2e.ts", import.meta.url)), "utf8");
   const ELSEWHERE: Record<string, Record<string, string>> = {
     ready: Object.fromEntries(["heap", "keptIn", "keptMiss", "widened"].map((key) => [key, "tests/browser/e2e.ts reads it off window.__ready"])),
-    done: { prompt_seconds: "Python's generate() says it (Stats are its stats: worker-modules-check); the page says the prompt's tok/s" },
+    done: { prompt_seconds: "Python's generate() says it (Stats are its stats: worker-modules-check); the page says the prompt's tok/s", prefix_reused_tokens: "Python's generate() reports KV prefix reuse count (T928); stats contract carries it for diagnostics" },
     gpu: { tablePieces: "forward/gpuside.ts says it (T209): tests/gpu-check/harness.js reads it off engine.gpuReady, nothing off the page" },
     "threads-compared": { model: "the page reads the verdicts of the model it loads, and threads' model alone" },
   };

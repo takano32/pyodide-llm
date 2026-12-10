@@ -61,8 +61,8 @@ export function loadSystemTemplates(): SystemPromptTemplate[] {
         }
       }
     }
-  } catch {
-    // storage unavailable
+  } catch (error) {
+    console.warn(`branches: storage unavailable (${String(error)})`);
   }
   return [...DEFAULT_SYSTEM_TEMPLATES, ...custom];
 }
@@ -81,8 +81,8 @@ export function saveCustomTemplate(name: string, prompt: string): SystemPromptTe
   const nextCustom = [created, ...custom];
   try {
     localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(nextCustom));
-  } catch {
-    // storage unavailable
+  } catch (error) {
+    console.warn(`branches: storage unavailable (${String(error)})`);
   }
   return [...DEFAULT_SYSTEM_TEMPLATES, ...nextCustom];
 }
@@ -91,8 +91,8 @@ export function deleteCustomTemplate(id: string): SystemPromptTemplate[] {
   const custom = loadSystemTemplates().filter((t) => !t.id.startsWith("builtin-") && t.id !== id);
   try {
     localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(custom));
-  } catch {
-    // storage unavailable
+  } catch (error) {
+    console.warn(`branches: storage unavailable (${String(error)})`);
   }
   return [...DEFAULT_SYSTEM_TEMPLATES, ...custom];
 }

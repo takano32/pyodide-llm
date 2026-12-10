@@ -25,6 +25,7 @@ for _sub in (Path(__file__).resolve().parent / "reference", Path(__file__).resol
     if str(_sub) not in sys.path:
         sys.path.insert(0, str(_sub))
 sys.path.insert(0, str(ROOT / "scripts"))  # scripts/convert_hf.py, scripts/python_facts.py, scripts/quantize.py
+sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
 # tmp_path lives under the system's temporary directory, which on the development machine is a tmpfs, that is memory

@@ -3,18 +3,9 @@ from __future__ import annotations
 
 import struct
 from pathlib import Path
+
 import numpy as np
 import pytest
-
-from engine.forward_plan import (
-    GPU_RECOVERY_MAX_RETRIES,
-    GpuRecoveryPlanner,
-    architecture_of,
-    plan_gpu_fit,
-    plan_memory_footprint,
-    plan_thread_splits,
-    sizes_of_form,
-)
 from engine.arch_setup import (
     can_rewind_rwkv7_position,
     chunked_attention_start,
@@ -27,6 +18,15 @@ from engine.arch_setup import (
     plan_mla_cache,
     ple_row_stride,
     should_use_sparse_attn_gpu,
+)
+from engine.forward_plan import (
+    GPU_RECOVERY_MAX_RETRIES,
+    GpuRecoveryPlanner,
+    architecture_of,
+    plan_gpu_fit,
+    plan_memory_footprint,
+    plan_thread_splits,
+    sizes_of_form,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

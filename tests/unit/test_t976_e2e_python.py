@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import urllib.request
 from pathlib import Path
+
 import numpy as np
 
 from tests.e2e.harness import BROWSERS, browser_launch_options, serve_coi_directory, verify_gpu_check_steps

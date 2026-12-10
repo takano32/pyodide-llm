@@ -40,13 +40,13 @@ import { treeOf } from "../tree.ts";
 const tree = treeOf();
 // (T368.6: the window by the name the tree has for it, gpu.ts: windowed() blanks a file's types by the name it is given)
 const WINDOW = path.basename(tree.runtime("gpu.js")), END = path.extname(WINDOW);
-const linked = windowed(WINDOW, { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)).filter((f) => !(folder === "gpu" && f === `vision${END}`)), outside: true });
+const linked = windowed(WINDOW, { read: (name: string) => fs.readFileSync(tree.runtime(name), "utf8"), list: (folder: string) => fs.readdirSync(tree.runtime(folder)).filter((f) => !(folder === "gpu" && (f === `vision${END}` || f === `extensions-chunk${END}` || f === `lazy-extensions${END}`))), outside: true });
 const own = (name: string) => name === WINDOW || name.startsWith("gpu/");
 const programs = new Map([...linked.files].filter(([name]) => own(name)).map(([name, { program }]) => [name, program]));
 const top = (node: any) => (node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node);
 
 // ---- a module of the worker takes of the worker's modules and of the shaders' parts
-const ALSO = ["failure.ts", "forward/reasons.ts"];
+const ALSO = ["failure.ts", "forward/reasons.ts", "forward/sparse-attn.ts"];
 for (const [name] of programs) {
   for (const { from } of linked.files.get(name)!.takes) {
     // (T380.1: and of failure.ts, how a failure is carried, and forward/reasons.ts, the words of why a model is not on the

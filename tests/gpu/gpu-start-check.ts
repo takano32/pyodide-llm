@@ -130,7 +130,8 @@ async function started(options: Record<string, any> = {}, on: (device: any, lose
 }
 {
   // the device lost as it starts (last: device.ts keeps that it was lost): unusable, with why
-  const [said] = await started({}, (device, lose) => { lose({ reason: "unknown", message: "gone" }); });
+  const messages = await started({}, (device, lose) => { lose({ reason: "unknown", message: "gone" }); });
+  const said = messages.find((m) => m.type === "unusable");
   assert.equal(said?.type, "unusable");
   assert.match(JSON.stringify(said), /the GPU was lost \(unknown: gone\)/, "the device lost");
   console.log("ok: the layers out of memory, and the device lost: unusable, with why");

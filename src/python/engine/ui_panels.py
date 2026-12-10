@@ -9,7 +9,8 @@ from __future__ import annotations
 import html
 import json
 import re
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 _DANGEROUS_URI_RE = re.compile(r"^\s*(?:javascript\s*:|vbscript\s*:|data\s*:\s*text/html)", re.IGNORECASE)
 

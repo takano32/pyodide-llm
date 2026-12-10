@@ -166,7 +166,7 @@ export function evaluateDecisionLocal(
   };
 }
 
-function isPlainRecord(val: unknown): val is Record<string, unknown> {
+function isDecideRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === "object" && val !== null && !Array.isArray(val);
 }
 
@@ -174,7 +174,7 @@ function parseRecordQuestions(raw: unknown, fallback: readonly DecideQuestionInp
   if (!Array.isArray(raw)) return [...fallback];
   const out: DecideQuestionInput[] = [];
   for (const item of raw) {
-    if (!isPlainRecord(item)) continue;
+    if (!isDecideRecord(item)) continue;
     const name = typeof item.name === "string" ? item.name : `q${out.length}`;
     const type = typeof item.type === "string" ? item.type : "choice";
     const prompt = typeof item.prompt === "string" ? item.prompt : "";
@@ -221,7 +221,7 @@ export async function evaluateJsonlBatchClient(
     let parsed: unknown;
     try {
       parsed = JSON.parse(entry.raw);
-      if (!isPlainRecord(parsed)) {
+      if (!isDecideRecord(parsed)) {
         throw new Error("JSONL line must decode to a JSON object");
       }
     } catch (err) {
