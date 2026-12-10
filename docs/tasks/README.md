@@ -3552,3 +3552,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T904](T904.md) [廃番] [中][Python][WGSL・GPU] `src/runtime/shaders/` WGSL コード生成器（6,980 行）・`gpu/` 静的メタ表（541 行）・CPU 検算群（1,364 行）の Python 化 — 2026-12-10
 - [x] [T905](T905.md) [廃番] [中][Python][ビルド・スキーマ・カタログ] `scripts/` ツール 7 本（1,442 行）・契約スキーマ（1,340 行）・`src/models/`（1,572 行）・`benchmark/tables/`（2,098 行）の Python 統一 — 2026-12-10
 - [x] [T906](T906.md) [廃番] [低][Python][テスト・整理] 静的検査（`checks/`・`contracts/`）・シェルスクリプト 41 本・`page/` 非 DOM・モノレポ骨格の Python 統一と整理 — 2026-12-10
+- [x] [T907](T907.md) [高][実機][ベンチマーク] iPhone Safari 実機保護（`maxBufferSize` / Jetsam OOM ガード）と 2026-12-10 実測記録アーカイブ — 2026-12-10
+  - [x] [T907.1](T907.md) [高][ベンチマーク] `gpuPlan()`・`src/benchmark/gpu.ts` の `maxBufferSize` / モバイルメモリ上限ガード実装 — 2026-12-10
+  - [x] [T907.2](T907.md) [中][UI][テスト] `benchmark/index.html` 保護表示とガード回帰テスト — 2026-12-10
+  - [x] [T907.3](T907.md) [中][記録] 2026-12-10 iPhone Safari 実測レポートのアーカイブと実機記録更新 — 2026-12-10
