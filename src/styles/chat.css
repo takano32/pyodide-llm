@@ -448,3 +448,33 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .compare-actions { display: flex; gap: 0.4rem; }
 .compare-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .compare-pane { padding: 0.5rem; border: 1px solid var(--line, #333); border-radius: 4px; white-space: pre-wrap; font-size: 0.85rem; }
+
+/* T932: Presets & OPFS checkpoint transfer controls */
+.preset-transfer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border, #333);
+}
+.preset-row,
+.transfer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.transfer-import-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border, #555);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+.transfer-status {
+  font-size: 0.82em;
+  opacity: 0.85;
+}

@@ -141,6 +141,25 @@
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
             <input id="stop-strings" type="text" autocomplete="off" placeholder="e.g. END, ###" /></label>
+          <div class="preset-transfer-box">
+            <label>Preset
+              <select id="preset-select"><option value="">No saved presets</option></select>
+            </label>
+            <div class="preset-row">
+              <input id="preset-name" type="text" autocomplete="off" placeholder="Preset name" />
+              <button id="preset-save" type="button">Save</button>
+              <button id="preset-copy-url" type="button">Copy URL</button>
+              <button id="preset-import-json" type="button">Import JSON</button>
+            </div>
+            <div id="preset-status" class="transfer-status" role="status" aria-live="polite"></div>
+            <div class="transfer-row">
+              <button id="opfs-export-btn" type="button">Export OPFS checkpoint (.pllmx)</button>
+              <label class="transfer-import-label">Import .pllmx<input id="opfs-import-file" type="file" accept=".pllmx,application/octet-stream" hidden /></label>
+              <button id="opfs-transfer-cancel" type="button" hidden>Cancel</button>
+            </div>
+            <progress id="opfs-transfer-progress" value="0" max="100" hidden></progress>
+            <div id="opfs-transfer-status" class="transfer-status" role="status" aria-live="polite"></div>
+          </div>
         </details>
         <!-- T75: what the computation runs on, one switch each (T52's ?without=). The URL is the state: a change
              rewrites it and reloads the page, so a link says what ran. -->
