@@ -1,0 +1,18 @@
+{
+  "name": "Pyodide LLM",
+  "short_name": "Pyodide LLM",
+  "description": "Run language models locally in the browser with WebAssembly Python (Pyodide), WASM SIMD, and WebGPU.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

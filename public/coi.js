@@ -18,8 +18,10 @@
 // one. Registered with offline=0, it throws the copies away.
 // T367.6: and when a new build's Service Worker takes over, the copies of this site's files with another build's ?v=
 // go (forgotten(), below): nobody asks for them again.
+// T914: app-shell precaching via message ("precache-shell") and automatic purge of superseded versioned offline caches.
 const OFFLINE = new URL(self.location.href).searchParams.get("offline") !== "0";
 const KEPT = "offline-v1";
+const OLD_CACHE_PREFIXES = ["offline-v", "pyodide-llm-shell-"];
 
 /** Whether offline mode keeps a copy of this file. */
 /** @param {Request} request */
@@ -86,6 +88,31 @@ async function forget() {
     if (forgotten(old.url)) await quietly((async () => cache.delete(old))());
   }
 }
+/** T914.1.4: Purge any superseded versioned offline/app-shell caches while leaving KEPT and converted model caches intact. */
+async function purgeOldCaches() {
+  if (typeof caches.keys !== "function") return;
+  for (const name of await caches.keys()) {
+    if (name !== KEPT && OLD_CACHE_PREFIXES.some((prefix) => name.startsWith(prefix))) {
+      await quietly((async () => caches.delete(name))());
+    }
+  }
+}
+/** T914.1.2/T914.1.3: Proactively cache app-shell and Pyodide runtime URLs requested by the page. */
+/** @param {readonly string[]} urls */
+async function precacheShell(urls) {
+  if (!OFFLINE || !Array.isArray(urls) || urls.length === 0) return;
+  const cache = await caches.open(KEPT);
+  for (const raw of urls) {
+    if (typeof raw !== "string" || !raw) continue;
+    const resolved = new URL(raw, self.location.href).href;
+    const req = /** @type {Request} */ ({ url: resolved, method: "GET", headers: new Headers(), mode: "cors", cache: "default" });
+    if (!kept(req)) continue;
+    const existing = await cache.match(resolved);
+    if (existing) continue;
+    const res = await quietly(fetch(resolved));
+    if (res && res.status === 200) await quietly(keep(req, res.clone()));
+  }
+}
 /** @param {Response} response */
 function isolated(response) {
   if (response.status === 0) return response;  // opaque: nothing to add, and nothing may be read
@@ -101,8 +128,18 @@ self.addEventListener("activate", (event) => event.waitUntil((async () => {
   if (!OFFLINE) await quietly(caches.delete(KEPT));
   await self.clients.claim();
   // T367.6: after the claim, which does not wait for it; and whatever fails in it, the activation ends
-  if (OFFLINE) await quietly(forget());
+  if (OFFLINE) {
+    await quietly(forget());
+    await quietly(purgeOldCaches());
+  }
 })()));
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (OFFLINE && data && typeof data === "object" && data.type === "precache-shell" && Array.isArray(data.urls)) {
+    const task = quietly(precacheShell(data.urls));
+    if (typeof event.waitUntil === "function") event.waitUntil(task);
+  }
+});
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.cache === "only-if-cached" && request.mode !== "same-origin") return;

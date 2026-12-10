@@ -23,7 +23,7 @@ import {
   recordRecentModel,
   togglePinnedModel,
 } from "../picker-state.ts";
-import { activeModelId, activeModelName, isGenerating, keptModelIds } from "../store.ts";
+import { activeModelId, activeModelName, isGenerating, isOffline, keptModelIds } from "../store.ts";
 import { ModelFamilyList, optionIdFor } from "./ModelCard.tsx";
 import { ModelDetails } from "./ModelDetails.tsx";
 import {
@@ -80,6 +80,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const keptIds = keptModelIds.value;
+  const offline = isOffline.value;
   const disabled = isGenerating.value || selectEl.disabled;
   const effectiveSelectedId = activeModelId.value || selectedId;
 
@@ -96,7 +97,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     setTags([]);
     setSizeBands([]);
     setMaker("");
-    setKeptOnly(false);
+    setKeptOnly(offline && keptIds.size > 0);
   };
 
   const openModal = () => {
@@ -120,8 +121,10 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   };
 
   useEffect(() => {
-    if (keptOnly && keptIds.size === 0) setKeptOnly(false);
-  }, [keptOnly, keptIds.size]);
+    if (offline && keptIds.size > 0) setKeptOnly(true);
+    else if (!offline && keptOnly && keptIds.size === 0) setKeptOnly(false);
+    else if (keptOnly && keptIds.size === 0) setKeptOnly(false);
+  }, [offline, keptOnly, keptIds.size]);
 
   useEffect(() => {
     setPreviewScrolled(false);

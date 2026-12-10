@@ -16,7 +16,8 @@ import { isLocalConverted, openHuggingFace, openLegacy } from "./folder.ts";
 import { OTHER, askedFirst, chosenOf, sheetSays, shownForOther } from "./choosing.ts";
 import type { ToWorker } from "../runtime/contracts/messages.ts";
 import { errorMessage } from "../runtime/failure.ts";
-import { activeModelId } from "./store.ts";
+import { offlineUncachedMessage } from "./offline.ts";
+import { activeModelId, isOffline } from "./store.ts";
 
 // A model of the visitor's own disk, from the folder button or dropped on the page (folder.ts makes it: what Hugging
 // Face publishes, or a checkpoint of llama2.c's format and its tokenizer.bin).
@@ -194,6 +195,12 @@ function chooseSelected() {
 /** A model chosen (`kept`: the browser kept it, and nothing is fetched): asked for first where choosing.ts says so,
  * then the page's model, its address, its settings, and the worker's load. */
 function chooseModel(chosen: Model, kept: boolean): boolean {
+  if (isOffline.value && !kept && chosen.id !== "local") {
+    message("model error", offlineUncachedMessage(chosen.name, keptEntries.size));
+    statusText.textContent = `Offline — ${chosen.name} is not cached`;
+    select.value = model.id;
+    return false;
+  }
   const asked = askedFirst(weighed(chosen), kept, navigator.deviceMemory, keepsHere);
   if (asked && !confirm(asked)) {
     select.value = model.id;

@@ -33,6 +33,25 @@ export async function unregistered(): Promise<void> {
 // is still not isolated after the reload, the model runs on one thread as before. ?coi=off unregisters it (and stays
 // on one thread).
 /** Whether the page reloads (nothing else may start then) */
+/** T914.1.2: Ask the controlling Service Worker to proactively cache the current app shell. */
+function precacheAppShell(): void {
+  const controller = navigator.serviceWorker.controller;
+  if (!controller) return;
+  const base = import.meta.env.BASE_URL;
+  const urls = new Set<string>([
+    location.pathname || base,
+    `${base}manifest.webmanifest`,
+    `${base}icon.svg`,
+  ]);
+  for (const el of document.querySelectorAll<HTMLScriptElement>("script[src]")) {
+    if (el.src) urls.add(el.src);
+  }
+  for (const el of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href], link[rel="modulepreload"][href]')) {
+    if (el.href) urls.add(el.href);
+  }
+  controller.postMessage({ type: "precache-shell", urls: [...urls] });
+}
+
 export async function isolating(how: Isolating): Promise<boolean> {
   if (!("serviceWorker" in navigator)) {
     return false;
@@ -65,6 +84,7 @@ export async function isolating(how: Isolating): Promise<boolean> {
     await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}coi.js?v=${__BUILD__}${offline ? "" : "&offline=0"}`,
       { scope: import.meta.env.BASE_URL });
     if (self.crossOriginIsolated) {
+      if (offline) precacheAppShell();
       return false;
     }
     await navigator.serviceWorker.ready;

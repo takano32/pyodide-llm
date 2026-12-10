@@ -76,6 +76,23 @@ function worker({ caches, online, registered = "?v=new", said = [] }: { caches: 
     assert.equal(waited.length, 1, "the activation is waited for");
     return waited[0].then(() => undefined, (error: unknown) => error);
   };
+  ask.response = async (url: string, mode = "cors"): Promise<Response> => {
+    let answer: Promise<Response> | undefined;
+    const waited: Promise<unknown>[] = [];
+    listeners.fetch({
+      request: { url, method: "GET", headers: new Headers(), mode, cache: "default" },
+      respondWith: (promise: Promise<Response>) => { answer = promise; },
+      waitUntil: (promise: Promise<unknown>) => waited.push(promise),
+    });
+    const res = await answer!;
+    await Promise.all(waited);
+    return res;
+  };
+  ask.message = async (data: unknown) => {
+    const waited: Promise<unknown>[] = [];
+    listeners.message?.({ data, waitUntil: (promise: Promise<unknown>) => waited.push(promise) });
+    await Promise.all(waited);
+  };
   return ask;
 }
 
@@ -220,5 +237,60 @@ for (const [what, options] of [["a list of the copies that cannot be read", { un
   assert.equal(hash, HELD,
     "public/coi.js: how it treats another site's response, the isolation headers or the fetch listener changed. That is not a change to make on CI's word " +
     "(AGENTS.md, the pitfall of the Service Worker): the owner's devices first, and then the hash in tests/contracts/coi-js-check.ts");
+}
+// 8. T914.3.1: Offline app-shell precache + Pyodide runtime caching + COI header coexistence
+{
+  const { caches, map } = cacheStorage();
+  const online = worker({ caches, online: true });
+  const shellUrls = [
+    `${SITE}`,
+    `${SITE}manifest.webmanifest`,
+    `${SITE}icon.svg`,
+    `${SITE}_astro/main.abc12345.js`,
+    `${SITE}_astro/simdkernel_plain.def67890.wasm`,
+    `${JSDELIVR}pyodide.asm.wasm`,
+    `${JSDELIVR}python_stdlib.zip`,
+    `${JSDELIVR}numpy-2.2.5-cp314-cp314-pyodide_2025_0_wasm32.whl`,
+  ];
+  await online.message({ type: "precache-shell", urls: shellUrls });
+  for (const url of shellUrls) {
+    assert.ok(map.has(url), `precache-shell must cache ${url}`);
+  }
+  const offline = worker({ caches, online: false });
+  for (const [url, mode] of [
+    [`${SITE}?model=stories260K`, "navigate"],
+    [`${SITE}manifest.webmanifest`, "cors"],
+    [`${SITE}_astro/main.abc12345.js`, "cors"],
+    [`${SITE}_astro/simdkernel_plain.def67890.wasm`, "cors"],
+    [`${JSDELIVR}pyodide.asm.wasm`, "cors"],
+    [`${JSDELIVR}python_stdlib.zip`, "cors"],
+    [`${JSDELIVR}numpy-2.2.5-cp314-cp314-pyodide_2025_0_wasm32.whl`, "cors"],
+  ] as const) {
+    const res = await offline.response(url, mode);
+    assert.equal(res.status, 200, `offline cached response status for ${url}`);
+    assert.equal(res.headers.get("Cross-Origin-Opener-Policy"), "same-origin", `COOP header offline for ${url}`);
+    assert.equal(res.headers.get("Cross-Origin-Embedder-Policy"), "require-corp", `COEP header offline for ${url}`);
+  }
+}
+// 9. T914.3.2: New deployment activation auto-purges superseded versioned offline/shell caches
+{
+  const { caches, said } = cacheStorage();
+  const cacheNames = new Set(["offline-v0", "offline-v1", "pyodide-llm-shell-v0", "converted-v1"]);
+  const versionedCaches = {
+    ...caches,
+    async keys() {
+      return [...cacheNames];
+    },
+    async delete(name: string) {
+      said.push(`delete the cache ${name}`);
+      return cacheNames.delete(name);
+    },
+  };
+  const ask = worker({ caches: versionedCaches, online: true, said });
+  assert.equal(await ask.activate(), undefined, "activation with versioned caches ends cleanly");
+  assert.equal(cacheNames.has("offline-v0"), false, "superseded offline-v0 cache must be purged");
+  assert.equal(cacheNames.has("pyodide-llm-shell-v0"), false, "superseded pyodide-llm-shell-v0 cache must be purged");
+  assert.equal(cacheNames.has("offline-v1"), true, "current offline-v1 cache must stay");
+  assert.equal(cacheNames.has("converted-v1"), true, "unrelated converted-v1 model cache must stay");
 }
 console.log("ok");

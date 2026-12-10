@@ -15,8 +15,10 @@ import "./composer.ts";
 import "./first.ts";
 
 import { mountModelPicker } from "./components/ModelPicker.tsx";
+import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
 mountStatusIndicator(document.getElementById("status"));
+mountOfflineBanner(document.querySelector("header"));

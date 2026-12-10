@@ -6,3 +6,4 @@ export const activeModelName = signal<string>("");
 export const isGenerating = signal<boolean>(false);
 export const streamedTokens = signal<number>(0);
 export const keptModelIds = signal<ReadonlySet<string>>(new Set());
+export const isOffline = signal<boolean>(typeof navigator !== "undefined" && navigator.onLine === false);
