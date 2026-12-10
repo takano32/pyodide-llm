@@ -162,6 +162,12 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: python3 scripts/summarize_benchmarks.py --check
 
+      - name: WASM kernel size budget & wasm64 regression check (T947)
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        run: |
+          python3 kernels/build.py src/runtime/built --check-budget
+          node tests/kernels/wasm64-regression-check.ts
+
       - name: CHANGELOG.md freshness check (T939)
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: python3 scripts/gen_changelog.py --check

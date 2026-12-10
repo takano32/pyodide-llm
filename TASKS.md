@@ -33,19 +33,6 @@
     - [ ] T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 未着手
     - [ ] T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 未着手
     - [ ] T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 未着手
-- [ ] T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 未着手
-  - [ ] T947.1 [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証 — 未着手
-    - [ ] T947.1.1 [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加 — 未着手
-    - [ ] T947.1.2 [低][WASM] `wasm-opt`（SIMD / relaxed SIMD / memory64 フラグ付き）の速度・サイズ効果ベンチを実施 — 未着手
-    - [ ] T947.1.3 [低][WASM] `dylink.0` 非破壊・data セクション不在を維持した `wasm-opt` 安全適用を `kernels/build.py` へ組み込み — 未着手
-  - [ ] T947.2 [低][WASM][テスト] `wasm64` 境界回帰と AssemblyScript パッチ契約テスト — 未着手
-    - [ ] T947.2.1 [低][テスト] `>4 GiB` 仮想オフセット（`BigInt` ポインタ演算）での `mul_mat_vec` アドレス計算回帰テストを追加 — 未着手
-    - [ ] T947.2.2 [低][テスト] `>4 GiB` 仮想オフセットでの `flash_attn`・`blocks` アドレス計算回帰テストを追加 — 未着手
-    - [ ] T947.2.3 [低][テスト] AssemblyScript 更新時に `kernels/wasm64.ts` の `afterParse` / `afterCompile` パッチ破損を即検知する契約テストを追加 — 未着手
-  - [ ] T947.3 [低][CI] ビルドサイズ予算・`wasm64` 回帰の CI 編入 — 未着手
-    - [ ] T947.3.1 [低][CI] バイナリサイズ予算チェックを `tests.yml` へ編入 — 未着手
-    - [ ] T947.3.2 [低][CI] `wasm64` 境界回帰・パッチ契約テストを `tests.yml` へ編入 — 未着手
-    - [ ] T947.3.3 [低][記録] `wasm-opt` 適用前後のサイズ・主要カーネル速度比を記録 — 未着手
 - [ ] T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 未着手
   - [ ] T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 未着手
     - [ ] T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element と Shadow DOM を実装 — 未着手
@@ -638,24 +625,6 @@
 ##### T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 状態: **未着手**
 ##### T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 状態: **未着手**
 ##### T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 状態: **未着手**
-
-### T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 状態: **未着手**
-- 背景: `kernels/build.py` は `asc -O3` のみで後段 `wasm-opt` やバイナリサイズ予算チェックを持たず、`kernels/wasm64.ts` の AssemblyScript パッチもバージョン更新時の破損検知が薄い。
-
-#### T947.1 [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証 — 状態: **未着手**
-##### T947.1.1 [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加 — 状態: **未着手**
-##### T947.1.2 [低][WASM] `wasm-opt`（SIMD / relaxed SIMD / memory64 フラグ付き）の速度・サイズ効果ベンチを実施 — 状態: **未着手**
-##### T947.1.3 [低][WASM] `dylink.0` 非破壊・data セクション不在を維持した `wasm-opt` 安全適用を `kernels/build.py` へ組み込み — 状態: **未着手**
-
-#### T947.2 [低][WASM][テスト] `wasm64` 境界回帰と AssemblyScript パッチ契約テスト — 状態: **未着手**
-##### T947.2.1 [低][テスト] `>4 GiB` 仮想オフセット（`BigInt` ポインタ演算）での `mul_mat_vec` アドレス計算回帰テストを追加 — 状態: **未着手**
-##### T947.2.2 [低][テスト] `>4 GiB` 仮想オフセットでの `flash_attn`・`blocks` アドレス計算回帰テストを追加 — 状態: **未着手**
-##### T947.2.3 [低][テスト] AssemblyScript 更新時に `kernels/wasm64.ts` の `afterParse` / `afterCompile` パッチ破損を即検知する契約テストを追加 — 状態: **未着手**
-
-#### T947.3 [低][CI] ビルドサイズ予算・`wasm64` 回帰の CI 編入 — 状態: **未着手**
-##### T947.3.1 [低][CI] バイナリサイズ予算チェックを `tests.yml` へ編入 — 状態: **未着手**
-##### T947.3.2 [低][CI] `wasm64` 境界回帰・パッチ契約テストを `tests.yml` へ編入 — 状態: **未着手**
-##### T947.3.3 [低][記録] `wasm-opt` 適用前後のサイズ・主要カーネル速度比を記録 — 状態: **未着手**
 
 ### T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 状態: **未着手**
 - 背景: `T930`（OpenAI 互換 JS/Python API）に加え、ブログやドキュメント等の外部静的サイトへ 1 タグでローカル LLM チャットを埋め込める Web Component と COI 境界対応 `postMessage` ブリッジを整備する。

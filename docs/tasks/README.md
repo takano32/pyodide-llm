@@ -3790,6 +3790,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T946.3.1](T946.md) [中][CI] `pytest --cov` の最小カバレッジ下限（ラチェット方式）チェックを `tests.yml` へ組み込み
     - [x] [T946.3.2](T946.md) [中][CI] PR ごとの行・分岐カバレッジ要約を `GITHUB_STEP_SUMMARY` へ出力
     - [x] [T946.3.3](T946.md) [中][ドキュメント] ローカルでのカバレッジ計測・HTML レポート確認手順を `docs/agents/verification.md` へ追記
+- [x] [T947](T947.md) [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充
+  - [x] [T947.1](T947.md) [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証
+    - [x] [T947.1.1](T947.md) [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加
+    - [x] [T947.1.2](T947.md) [低][WASM] `wasm-opt`（SIMD / relaxed SIMD / memory64 フラグ付き）の速度・サイズ効果ベンチを実施
+    - [x] [T947.1.3](T947.md) [低][WASM] `dylink.0` 非破壊・data セクション不在を維持した `wasm-opt` 安全適用を `kernels/build.py` へ組み込み
+  - [x] [T947.2](T947.md) [低][WASM][テスト] `wasm64` 境界回帰と AssemblyScript パッチ契約テスト
+    - [x] [T947.2.1](T947.md) [低][テスト] `>4 GiB` 仮想オフセット（`BigInt` ポインタ演算）での `mul_mat_vec` アドレス計算回帰テストを追加
+    - [x] [T947.2.2](T947.md) [低][テスト] `>4 GiB` 仮想オフセットでの `flash_attn`・`blocks` アドレス計算回帰テストを追加
+    - [x] [T947.2.3](T947.md) [低][テスト] AssemblyScript 更新時に `kernels/wasm64.ts` の `afterParse` / `afterCompile` パッチ破損を即検知する契約テストを追加
+  - [x] [T947.3](T947.md) [低][CI] ビルドサイズ予算・`wasm64` 回帰の CI 編入
+    - [x] [T947.3.1](T947.md) [低][CI] バイナリサイズ予算チェックを `tests.yml` へ編入
+    - [x] [T947.3.2](T947.md) [低][CI] `wasm64` 境界回帰・パッチ契約テストを `tests.yml` へ編入
+    - [x] [T947.3.3](T947.md) [低][記録] `wasm-opt` 適用前後のサイズ・主要カーネル速度比を記録
 - [x] [T948](T948.md) [中][UX][Python] ローカル `.gguf`／HF モデルフォルダのブラウザ直接読込（File System Access API）とカスタム HF ミラー対応
   - [x] [T948.1](T948.md) [中][Python][UI] ローカル `.gguf` 単体／モデルフォルダ直接読込パイプライン
     - [x] [T948.1.1](T948.md) [中][UI] ファイルドロップ・`showDirectoryPicker`・`<input webkitdirectory>` フォールバックのローカル選択 UI を実装

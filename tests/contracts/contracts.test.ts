@@ -57,6 +57,7 @@ const CONTRACT_SCRIPTS = [
   "tests/runtime/opfs-quota-eviction-check.ts",
   "tests/kernels/mxfp4-wasm-check.ts",
   "tests/kernels/nextgen-simd-check.ts",
+  "tests/kernels/wasm64-regression-check.ts",
   "tests/gpu/gpu-vision-runner-check.ts",
   "tests/gpu/worker-vision-webgpu-check.ts",
   "tests/gpu/video-vision-check.ts",

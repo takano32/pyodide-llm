@@ -57,6 +57,7 @@ strict = [
   "src/python/engine/sentence_stream.py",
   "scripts/gen_changelog.py",
   "scripts/serve_dist.py",
+  "kernels/build.py",
 ]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
