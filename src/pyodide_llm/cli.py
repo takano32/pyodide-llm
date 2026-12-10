@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -18,6 +19,7 @@ from typing import IO, Any
 
 from engine.decide import evaluate_decision
 from engine.kernels import load_kernels
+from engine.mcp_client import McpSecurityPolicy, McpStdioClient
 from engine.sampler import Sampling, normalize_sampling_params
 
 from pyodide_llm.api import Model, TranslatorSession, load, load_translator
@@ -158,6 +160,39 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--head", choices=("grammar", "joint", "pointer"), default="grammar", help="Evaluation head kind")
     p_ev.add_argument("--schema", default=None, help="Optional JSON Schema file path")
     p_ev.add_argument("--max-tokens", type=int, default=64, help="Max tokens per record")
+
+    # --- mcp (T964.2) ---
+    p_mcp = sub.add_parser("mcp", help="Connect to an external stdio MCP server (list-tools / call)")
+    _add_common_flags(p_mcp)
+    p_mcp.add_argument(
+        "mcp_action",
+        choices=("list-tools", "call"),
+        help="MCP client action: list-tools or call",
+    )
+    p_mcp.add_argument(
+        "--server",
+        required=True,
+        help="Command line to launch the external stdio MCP server (quoted string)",
+    )
+    p_mcp.add_argument("--tool", default=None, help="Tool name to invoke when mcp_action=call")
+    p_mcp.add_argument("--args", default="{}", help="JSON object string of arguments for --tool")
+    p_mcp.add_argument(
+        "--allow-tool",
+        action="append",
+        default=[],
+        help="Explicitly whitelisted MCP tool name (repeatable; default denies all)",
+    )
+    p_mcp.add_argument(
+        "--allow-all-tools",
+        action="store_true",
+        help="Allow calling any tool exposed by the MCP server (opt-in override)",
+    )
+    p_mcp.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Prompt for interactive confirmation before executing an external MCP tool",
+    )
+    p_mcp.add_argument("--timeout", type=float, default=15.0, help="Per-request timeout in seconds")
 
     return parser
 
@@ -484,6 +519,71 @@ def _cmd_eval(
     return EXIT_OK
 
 
+def _cmd_mcp(
+    args: argparse.Namespace,
+    kernel_info: dict[str, Any],
+    *,
+    stdin: IO[str],
+    stdout: IO[str],
+    stderr: IO[str],
+) -> int:
+    server_cmd = shlex.split(args.server)
+    if not server_cmd:
+        raise ValueError("--server command must not be empty")
+
+    def _confirm(tool_name: str, tool_args: dict[str, Any]) -> bool:
+        stderr.write(
+            f"Allow MCP tool '{tool_name}' with arguments {json.dumps(tool_args, ensure_ascii=False)}? [y/N]: "
+        )
+        stderr.flush()
+        answer = stdin.readline().strip().lower()
+        return answer in ("y", "yes")
+
+    policy = McpSecurityPolicy.from_names(
+        args.allow_tool,
+        allow_all=bool(args.allow_all_tools),
+        confirm_before_call=bool(args.confirm),
+        confirm_callback=_confirm if args.confirm else None,
+    )
+
+    with McpStdioClient(server_cmd, timeout_sec=args.timeout, policy=policy) as client:
+        if args.mcp_action == "list-tools":
+            tools = client.list_tools(filter_by_policy=bool(args.allow_tool and not args.allow_all_tools))
+            payload = {
+                "ok": True,
+                "command": "mcp",
+                "action": "list-tools",
+                "backend": kernel_info["backend"],
+                "tools": tools,
+            }
+            if args.as_json:
+                _emit_json(payload, stdout)
+            else:
+                for tool in tools:
+                    stdout.write(f"{tool['name']}: {tool.get('description', '')}\n")
+            return EXIT_OK
+
+        if not args.tool:
+            raise ValueError("--tool is required when mcp_action is 'call'")
+        parsed_args = json.loads(args.args)
+        if not isinstance(parsed_args, dict):
+            raise ValueError("--args must decode to a JSON object")
+        result = client.call_tool(args.tool, parsed_args, timeout_sec=args.timeout)
+        payload = {
+            "ok": True,
+            "command": "mcp",
+            "action": "call",
+            "backend": kernel_info["backend"],
+            "tool": args.tool,
+            "result": result,
+        }
+        if args.as_json:
+            _emit_json(payload, stdout)
+        else:
+            stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+        return EXIT_OK
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -514,6 +614,8 @@ def main(
             return _cmd_convert(args, kernel_info, stdout=out_stream)
         if args.command == "eval":
             return _cmd_eval(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
+        if args.command == "mcp":
+            return _cmd_mcp(args, kernel_info, stdin=in_stream, stdout=out_stream, stderr=err_stream)
         raise ValueError(f"Unknown command: {args.command}")
     except FileNotFoundError as exc:
         if args.as_json:
