@@ -159,6 +159,11 @@
             </div>
             <progress id="opfs-transfer-progress" value="0" max="100" hidden></progress>
             <div id="opfs-transfer-status" class="transfer-status" role="status" aria-live="polite"></div>
+            <div class="transfer-row">
+              <label class="transfer-import-label">LoRA adapter (.safetensors)<input id="lora-file" type="file" accept=".safetensors" hidden /></label>
+              <button id="lora-clear" type="button" hidden>Clear LoRA</button>
+            </div>
+            <div id="lora-status" class="transfer-status" role="status" aria-live="polite"></div>
           </div>
         </details>
         <!-- T75: what the computation runs on, one switch each (T52's ?without=). The URL is the state: a change
