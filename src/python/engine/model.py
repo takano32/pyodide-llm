@@ -31,6 +31,14 @@ from engine import generation
 from engine.dtypes import QUANTIZED, dtype_of
 from engine.external import STEPS, ExternalForward
 from engine.kernels import load_kernels
+from engine.kv_cache import (
+    KvMode,
+    can_reuse_prefix,
+    deserialize_kv_snapshot,
+    non_rewindable_reason,
+    serialize_kv_snapshot,
+    truncate_kv_cache,
+)
 from engine.layers import (
     gelu,
     gelu_erf,
@@ -376,6 +384,7 @@ class Llama(_LlamaForwardMixin):
         self.specials = tuple(str(special) for special in specials)  # see Tokenizer.encode()
         self.stats = {}
         self._run = 0
+        self._kv_tokens: list[int] = []
 
     def embedding(self, token, table=None):
         """A token's row of the embedding (or of another table read a row at a time: T329's), in float32."""
@@ -397,9 +406,105 @@ class Llama(_LlamaForwardMixin):
         The worker calls it before it drops a model (T93). T205: what forward.ts answers (a promise, settled once the
         GPU's worker let go of the device), for the worker to wait on before it reads the next model; else None."""
         self._external = None
+        self._kv_tokens = []
         for name in STEPS:
             self.__dict__.pop(name, None)
         return None if self.external_forward is None else self.external_forward.release()
+
+    def can_reuse_prefix(self) -> bool:
+        """T910.1.3: whether this model can safely reuse/rewind its KV cache across turns."""
+        return can_reuse_prefix(self)
+
+    def non_rewindable_reason(self) -> str | None:
+        """T910.1.3: reason string if prefix KV reuse is unsafe on this model, else None."""
+        return non_rewindable_reason(self)
+
+    def truncate_kv(self, pos: int) -> int:
+        """T910.1.2: rewind KV cache to `pos`, zeroing positions >= pos."""
+        return truncate_kv_cache(self, pos)
+
+    def export_kv_snapshot(
+        self,
+        *,
+        model_version: str,
+        tokenizer_hash: str,
+        mode: KvMode = "fp16",
+        n_tokens: int | None = None,
+    ) -> bytes:
+        """T910.2.1: serialize the active KV prefix `[0, n_tokens)` for OPFS persistence."""
+        reason = self.non_rewindable_reason()
+        if reason is not None:
+            raise ValueError(f"KV snapshot export unsupported for this model: {reason}")
+        tokens = self._kv_tokens if n_tokens is None else self._kv_tokens[:n_tokens]
+        return serialize_kv_snapshot(
+            self.key_cache,
+            self.value_cache,
+            tokens,
+            model_version=model_version,
+            tokenizer_hash=tokenizer_hash,
+            mode=mode,
+        )
+
+    def load_kv_snapshot(
+        self,
+        raw: bytes | bytearray | memoryview,
+        *,
+        expected_model_version: str | None = None,
+        expected_tokenizer_hash: str | None = None,
+    ) -> list[int]:
+        """T910.2.1: validate and restore a serialized KV snapshot into this model's KV cache."""
+        reason = self.non_rewindable_reason()
+        if reason is not None:
+            raise ValueError(f"KV snapshot restore unsupported for this model: {reason}")
+        header, keys, values = deserialize_kv_snapshot(
+            raw,
+            expected_model_version=expected_model_version,
+            expected_tokenizer_hash=expected_tokenizer_hash,
+        )
+        tokens = [int(t) for t in header["tokens"]]
+        n_tokens = len(tokens)
+        if n_tokens > self.seq_len:
+            raise ValueError(f"snapshot n_tokens={n_tokens} exceeds model seq_len={self.seq_len}")
+        if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
+            if len(keys) != self.key_cache.shape[0]:
+                raise ValueError(f"snapshot layer count {len(keys)} != model {self.key_cache.shape[0]}")
+            if n_tokens > self.key_cache.shape[2]:
+                add = n_tokens - self.key_cache.shape[2]
+                pad_shape = (*self.key_cache.shape[:2], add, self.key_cache.shape[3])
+                self.key_cache = np.concatenate([self.key_cache, np.zeros(pad_shape, dtype=self.key_cache.dtype)], axis=2)
+                self.value_cache = np.concatenate([self.value_cache, np.zeros(pad_shape, dtype=self.value_cache.dtype)], axis=2)
+            self.key_cache.fill(0)
+            self.value_cache.fill(0)
+            for idx, (k_layer, v_layer) in enumerate(zip(keys, values, strict=True)):
+                if k_layer is None or v_layer is None:
+                    raise ValueError(f"unexpected empty layer {idx} in dense KV cache snapshot")
+                if n_tokens > 0:
+                    self.key_cache[idx, :, :n_tokens, :] = k_layer
+                    self.value_cache[idx, :, :n_tokens, :] = v_layer
+        elif isinstance(self.key_cache, list) and isinstance(self.value_cache, list):
+            if len(keys) != len(self.key_cache):
+                raise ValueError(f"snapshot layer count {len(keys)} != model {len(self.key_cache)}")
+            for idx, (k_layer, v_layer) in enumerate(zip(keys, values, strict=True)):
+                cur_k = self.key_cache[idx]
+                cur_v = self.value_cache[idx]
+                if cur_k is None or cur_v is None:
+                    continue
+                if k_layer is None or v_layer is None:
+                    raise ValueError(f"missing KV data for attending layer {idx}")
+                if n_tokens > cur_k.shape[1]:
+                    add = n_tokens - cur_k.shape[1]
+                    pad = (cur_k.shape[0], add, cur_k.shape[2])
+                    cur_k = np.concatenate([cur_k, np.zeros(pad, dtype=cur_k.dtype)], axis=1)
+                    cur_v = np.concatenate([cur_v, np.zeros(pad, dtype=cur_v.dtype)], axis=1)
+                    self.key_cache[idx] = cur_k
+                    self.value_cache[idx] = cur_v
+                cur_k.fill(0)
+                cur_v.fill(0)
+                if n_tokens > 0:
+                    cur_k[:, :n_tokens, :] = k_layer
+                    cur_v[:, :n_tokens, :] = v_layer
+        self._kv_tokens = tokens
+        return list(tokens)
 
     def decide(self, record: dict, *, head_kind: str = "joint", head=None, head_bytes=None, head_config=None, temperature: float = 1.0) -> dict:
         """T698: evaluate a typed decision record via engine.decide (JointSchemaHead or PointerHead)."""

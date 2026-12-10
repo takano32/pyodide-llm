@@ -30,6 +30,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from engine.kv_cache import can_reuse_prefix, longest_common_prefix, truncate_kv_cache
 from engine.repetition import MAX_PERIOD, MIN_REPEATS, kept, least_span
 from engine.sampler import Sampling
 from engine.tokenizer import Unreplaced
@@ -106,7 +107,7 @@ def thought_marks(model, prompt):
     return None, None, False
 
 
-def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, **settings):
+def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo=True, thinking=0, loops=False, prefix_cache=True, **settings):
     """Yield the text piece by piece, as it is generated. prompt: a text, or (T666) the ids of a request after the
     BOS (engine/pfml.py's), which go to the model as they are. echo=False leaves the prompt out of it (an instruction
     wrapped in a template, which nobody wants to read back). settings: how the tokens are drawn, Sampling's by their
@@ -175,6 +176,8 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
     written = []  # what was sampled: the presence penalty counts these, not the prompt's (T274)
     start = sampling_start = time.perf_counter()
     first_token = None
+    reused = 0
+    kv_len = 0
     try:
         if not prepend:
             forced += 1
@@ -189,12 +192,37 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
         # at a time (T147: as many as the engine takes now), where the engine takes several; the text comes out as it
         # would one by one, only a block at once
         # (T680: a prompt of one token too: a model on the GPU alone has no CPU to run its forced token on)
+        # T910.1: reuse longest common prefix KV entries when the model supports safe rewind.
+        # Non-rewindable models (stateful / Delta Rule / sliding window) automatically fall back to full prefill.
+        prompt_full = [first, *rest]
+        reusable = bool(prefix_cache) and can_reuse_prefix(model)
+        prev_tokens = list(getattr(model, "_kv_tokens", ())) if reusable else []
+        reused = longest_common_prefix(prev_tokens, prompt_full, max_reuse=len(rest)) if reusable else 0
+        if reusable and len(prev_tokens) > reused:
+            truncate_kv_cache(model, reused)
+        elif not reusable and getattr(model, "_kv_tokens", None):
+            model._kv_tokens = []
         fed = [first, *rest[:-1]] if model.forward_many is not None and rest else []
         blocks = len(fed)  # (the position after the blocks, where the steps begin)
         pos = 0
+        kv_len = reused
+        if reused > 0:
+            for p in range(reused):
+                next_token = rest[p]
+                text = utf8.decode(model.tokenizer.decode(token, next_token, model.bos))
+                token = next_token
+                history.append(token)
+                forced += 1
+                count += 1
+                if unreplaced is not None and echo:
+                    text = unreplaced(text)
+                if text and echo:
+                    yield text
+            pos = reused
+            sampling_start = time.perf_counter()
         draw = on_gpu = stops = None
         while pos < steps:
-            if pos == blocks:
+            if draw is None and pos >= blocks:
                 if blocks:
                     sampling_start = time.perf_counter()  # (the prompt's blocks are through, their text out)
                 # T152: a step on the GPU (gpu_steps()'s) samples there with the random numbers drawn here, several at
@@ -211,10 +239,12 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 block = fed[pos:pos + model.prompt_block()]
                 assert model.forward_many is not None
                 model.forward_many(block, pos)
+                kv_len = pos + len(block)
                 chosen = rest[pos:pos + len(block)]
             elif pos < len(rest):
                 # Still processing the prompt: force the next token, and the logits are not needed
                 model.forward(token, pos, need_logits=False)
+                kv_len = pos + 1
                 chosen = [rest[pos]]
                 sampling_start = time.perf_counter()
             elif closing_queue or (thinking and inside and thought is not None and thought >= thinking):
@@ -228,6 +258,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                     model.forward_many([token], pos)
                 else:
                     model.forward(token, pos, need_logits=False)
+                kv_len = pos + 1
                 chosen = [closing_queue.pop(0)]
             else:
                 chosen = None
@@ -237,10 +268,13 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                         many = min(many, thinking - thought)  # (no step past the budget: the GPU draws several at once)
                     if many > 0:
                         chosen = on_gpu(token, pos, history, many, stops)
+                        if chosen:
+                            kv_len = pos + len(chosen)
                 # (T390: no tokens are no answer either: the loop would ask for the same step for ever)
                 if not chosen:
                     assert draw is not None
                     chosen = [draw(model.forward(token, pos), history, written)]
+                    kv_len = pos + 1
             # T639.12: the ledger of the run, in one place for the prompt's tokens (a block of them or one) and the
             # drawn ones: the text of each, the history, and the counts of the stats
             ended = False
@@ -302,6 +336,8 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
     finally:
         # an abandoned generator that is finalized late must not overwrite the stats of a newer run
         if run == model._run:
+            if can_reuse_prefix(model):
+                model._kv_tokens = history[:kv_len]
             now = time.perf_counter()
             model.stats = {
                 "tokens": count,
@@ -312,6 +348,7 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                 # sampled counts the sampling steps, one more than "tokens" shows when a stop token ended it.
                 "sampled": sampled,
                 "prompt_tokens": forced,
+                "prefix_reused_tokens": reused,
                 "prompt_seconds": sampling_start - start,
                 "prompt_tokens_per_second": forced / (sampling_start - start) if sampling_start > start else 0.0,
                 "first_token_seconds": first_token - start if first_token is not None else 0.0,
