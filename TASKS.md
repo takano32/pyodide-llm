@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T911 [中][WebGPU][推論] WebGPU 全位置ロジット一括出力（`forward_many_logits`）の実装と Speculative Decoding（`T880`）再評価基盤 — 未着手
-  - [ ] T911.1 [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装 — 未着手
-    - [ ] T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state を保持するバッチ出力バッファを確保 — 未着手
-    - [ ] T911.1.2 [中][WebGPU] `src/runtime/gpu/block.ts` に全位置一括 classifier 投影・ロジット読み戻し経路を実装 — 未着手
-    - [ ] T911.1.3 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` 公開 API と CPU フォールバックを実装 — 未着手
-  - [ ] T911.2 [中][テスト][CI] `forward_many_logits` の数値一致テストと Dawn CI 編入 — 未着手
-    - [ ] T911.2.1 [中][テスト] WebGPU 一括ロジット出力と CPU リファレンスの全位置数値一致テストを追加 — 未着手
-    - [ ] T911.2.2 [中][テスト] バッチ長 `1`・`4`・`16` の境界条件とバッファ解放リーク検査テストを追加 — 未着手
-    - [ ] T911.2.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 未着手
-  - [ ] T911.3 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 未着手
-    - [ ] T911.3.1 [低][推論] `engine/speculative.py` を `forwardManyLogits()` へ接続する `k=4` ドラフト一括検証プロトタイプを実装 — 未着手
-    - [ ] T911.3.2 [低][ベンチマーク] 受理率 α 別（0.5 / 0.7 / 0.85）およびドラフト／ターゲット組別の実効 tok/s とメモリ増分を実測 — 未着手
-    - [ ] T911.3.3 [低][運用] 実測結果に基づき `T880` のブラウザ統合採否を再判定し台帳・`docs/tasks/wont-do.md` へ反映 — 未着手
 - [ ] T912 [中][UI][性能] 初期バンドル軽量化（`gpu.js` 392 kB・`wake.js` 345 kB・`shaders.js` 279 kB・`katex.js` 259 kB の遅延分割） — 未着手
   - [ ] T912.1 [中][UI] `katex`・`wake.js` のオンデマンド動的インポート化 — 未着手
     - [ ] T912.1.1 [中][UI] 数式デリミタ（`$...$` / `$$...$$`）検出時のみ `katex`（259 kB＋フォント群）を動的読み込みするよう Markdown 描画を改修 — 未着手
@@ -1141,24 +1128,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T911 [中][WebGPU][推論] WebGPU 全位置ロジット一括出力（`forward_many_logits`）の実装と Speculative Decoding（`T880`）再評価基盤 — 状態: **未着手**
-- 背景: `T880` 見送りの主因だったバッチ全位置ロジット未対応を解消し、一括検証・perplexity 計測・Speculative Decoding 再評価の土台を整える。
-
-#### T911.1 [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装 — 状態: **未着手**
-##### T911.1.1 [中][WebGPU] `src/runtime/gpu/block.ts` で全位置 hidden state を保持するバッチ出力バッファを確保 — 状態: **未着手**
-##### T911.1.2 [中][WebGPU] `src/runtime/gpu/block.ts` に全位置一括 classifier 投影・ロジット読み戻し経路を実装 — 状態: **未着手**
-##### T911.1.3 [中][ランタイム] `src/runtime/forward.ts` へ `forwardManyLogits()` 公開 API と CPU フォールバックを実装 — 状態: **未着手**
-
-#### T911.2 [中][テスト][CI] `forward_many_logits` の数値一致テストと Dawn CI 編入 — 状態: **未着手**
-##### T911.2.1 [中][テスト] WebGPU 一括ロジット出力と CPU リファレンスの全位置数値一致テストを追加 — 状態: **未着手**
-##### T911.2.2 [中][テスト] バッチ長 `1`・`4`・`16` の境界条件とバッファ解放リーク検査テストを追加 — 状態: **未着手**
-##### T911.2.3 [中][CI] `gpu-prompt.yml`（Dawn）へ `forward_many_logits` 数値一致検証を編入 — 状態: **未着手**
-
-#### T911.3 [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 状態: **未着手**
-##### T911.3.1 [低][推論] `engine/speculative.py` を `forwardManyLogits()` へ接続する `k=4` ドラフト一括検証プロトタイプを実装 — 状態: **未着手**
-##### T911.3.2 [低][ベンチマーク] 受理率 α 別（0.5 / 0.7 / 0.85）およびドラフト／ターゲット組別の実効 tok/s とメモリ増分を実測 — 状態: **未着手**
-##### T911.3.3 [低][運用] 実測結果に基づき `T880` のブラウザ統合採否を再判定し台帳・`docs/tasks/wont-do.md` へ反映 — 状態: **未着手**
 
 ### T912 [中][UI][性能] 初期バンドル軽量化（`gpu.js` 392 kB・`wake.js` 345 kB・`shaders.js` 279 kB・`katex.js` 259 kB の遅延分割） — 状態: **未着手**
 - 背景: `T890` の `shiki-langs` 分割後も `gpu.js`・`wake.js`・`shaders.js`・`katex.js` が大きくモバイル初回起動とメモリ使用量を圧迫している。

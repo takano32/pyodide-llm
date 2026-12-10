@@ -2,7 +2,7 @@
 // and values, the block itself as one submission with its keys and values read back, and what a whole block takes (T148).
 // (T352: a module of the model's GPU worker, gpu.ts, which a bundler links it into: T367.3)
 
-import { STORAGE, COPY_DST, MAP_READ, UNIFORM, stopping, within, buffer, uniform, copyIn, validated, pipelineOf, bind,
+import { STORAGE, COPY_SRC, COPY_DST, MAP_READ, UNIFORM, stopping, within, buffer, uniform, copyIn, validated, pipelineOf, bind,
   dispatch, normShape, angleHeadsOf, widestHead } from "./device.ts";
 import { tablesOf } from "./weights.ts";
 import { productGroups, multiply } from "./forms.ts";
@@ -124,6 +124,7 @@ type Block = {
   products: Timed[];
   moe?: MoeGpuState;
   extensions?: GpuExtensionsState;
+  batchLogits?: BatchLogitsState;
 };
 // a matrix of the layer as products holds it
 type Timed = [TensorName, GPUBuffer, GPUBuffer | null, boolean?, Quantizing?];
@@ -535,6 +536,179 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   if (error) throw new Error(`the GPU refused a block (${error.message})`);
   if (plan.direct) await device.queue.onSubmittedWorkDone();
   else await keysBack(m, () => !timing && wanted());
+}
+
+
+// T911.1.1 & T911.1.2: Batch all-position hidden state buffer + WGSL classifier projection & readback
+export const BATCH_CLASSIFIER_WGSL = /* wgsl */ `
+struct BatchClassifierParams {
+  count: u32,
+  dim: u32,
+  vocab: u32,
+  softcap_bits: u32,
+}
+
+@group(0) @binding(0) var<storage, read> hidden_in: array<f32>;
+@group(0) @binding(1) var<storage, read> classifier_w: array<f32>;
+@group(0) @binding(2) var<storage, read_write> logits_out: array<f32>;
+@group(0) @binding(3) var<uniform> params: BatchClassifierParams;
+
+@compute @workgroup_size(64, 1, 1)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let v = gid.x;
+  let b = gid.y;
+  if (v >= params.vocab || b >= params.count) { return; }
+  let h_base = b * params.dim;
+  let w_base = v * params.dim;
+  var acc: f32 = 0.0;
+  for (var i: u32 = 0u; i < params.dim; i = i + 1u) {
+    acc = fma(hidden_in[h_base + i], classifier_w[w_base + i], acc);
+  }
+  let softcap = bitcast<f32>(params.softcap_bits);
+  if (softcap > 0.0) {
+    acc = softcap * tanh(acc / softcap);
+  }
+  logits_out[b * params.vocab + v] = acc;
+}
+`;
+
+export type BatchLogitsState = {
+  maxBatch: number;
+  dim: number;
+  vocab: number;
+  hiddenOut: GPUBuffer;
+  classifierW: GPUBuffer;
+  logitsOut: GPUBuffer;
+  logitsReadback: GPUBuffer;
+  paramsBuf: GPUBuffer;
+  pipeline: GPUComputePipeline;
+  bindGroup: GPUBindGroup;
+};
+
+/** T911.1.1: allocate GPU batch hidden-state, classifier, logits, and staging readback buffers. */
+export async function prepareBatchLogits(
+  device: GPUDevice,
+  maxBatch: number,
+  dim: number,
+  vocab: number,
+): Promise<BatchLogitsState> {
+  if (maxBatch < 1 || dim < 1 || vocab < 1) {
+    throw new Error(`invalid batch logits dimensions: maxBatch=${maxBatch}, dim=${dim}, vocab=${vocab}`);
+  }
+  const hiddenOut = device.createBuffer({
+    size: maxBatch * dim * 4,
+    usage: STORAGE | COPY_SRC | COPY_DST,
+  });
+  const classifierW = device.createBuffer({
+    size: vocab * dim * 4,
+    usage: STORAGE | COPY_DST,
+  });
+  const logitsOut = device.createBuffer({
+    size: maxBatch * vocab * 4,
+    usage: STORAGE | COPY_SRC,
+  });
+  const logitsReadback = device.createBuffer({
+    size: maxBatch * vocab * 4,
+    usage: MAP_READ | COPY_DST,
+  });
+  const paramsBuf = device.createBuffer({
+    size: 16,
+    usage: UNIFORM | COPY_DST,
+  });
+  const module = device.createShaderModule({ code: BATCH_CLASSIFIER_WGSL });
+  const pipeline = await device.createComputePipelineAsync({
+    layout: "auto",
+    compute: { module, entryPoint: "main" },
+  });
+  const bindGroup = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: hiddenOut } },
+      { binding: 1, resource: { buffer: classifierW } },
+      { binding: 2, resource: { buffer: logitsOut } },
+      { binding: 3, resource: { buffer: paramsBuf } },
+    ],
+  });
+  return { maxBatch, dim, vocab, hiddenOut, classifierW, logitsOut, logitsReadback, paramsBuf, pipeline, bindGroup };
+}
+
+/** T911.1.2: run all-position batch classifier projection on GPU and read back `[count, vocab]` float32 logits. */
+export async function runBatchClassifier(
+  device: GPUDevice,
+  state: BatchLogitsState,
+  hidden: Float32Array<ArrayBuffer>,
+  classifier: Float32Array<ArrayBuffer>,
+  count: number,
+  softcap = 0,
+): Promise<Float32Array<ArrayBuffer>> {
+  if (count < 1 || count > state.maxBatch) {
+    throw new Error(`batch count ${count} out of range [1, ${state.maxBatch}]`);
+  }
+  if (hidden.length < count * state.dim) {
+    throw new Error(`hidden length ${hidden.length} < count * dim (${count * state.dim})`);
+  }
+  if (classifier.length < state.vocab * state.dim) {
+    throw new Error(`classifier length ${classifier.length} < vocab * dim (${state.vocab * state.dim})`);
+  }
+  const softcapArr = new Float32Array([softcap > 0 ? softcap : 0]);
+  const softcapBits = new Uint32Array(softcapArr.buffer)[0] ?? 0;
+  const params = new Uint32Array([count, state.dim, state.vocab, softcapBits]);
+  device.queue.writeBuffer(state.hiddenOut, 0, hidden, 0, count * state.dim);
+  device.queue.writeBuffer(state.classifierW, 0, classifier, 0, state.vocab * state.dim);
+  device.queue.writeBuffer(state.paramsBuf, 0, params);
+
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  pass.setPipeline(state.pipeline);
+  pass.setBindGroup(0, state.bindGroup);
+  pass.dispatchWorkgroups(Math.ceil(state.vocab / 64), count, 1);
+  pass.end();
+  const byteLength = count * state.vocab * 4;
+  encoder.copyBufferToBuffer(state.logitsOut, 0, state.logitsReadback, 0, byteLength);
+  device.queue.submit([encoder.finish()]);
+
+  await state.logitsReadback.mapAsync(MAP_READ, 0, byteLength);
+  try {
+    const mapped = new Float32Array(state.logitsReadback.getMappedRange(0, byteLength));
+    return new Float32Array(mapped);
+  } finally {
+    state.logitsReadback.unmap();
+  }
+}
+
+/** T911.2.2: release all GPU buffers allocated by `prepareBatchLogits`. */
+export function destroyBatchLogits(state: BatchLogitsState): void {
+  state.hiddenOut.destroy();
+  state.classifierW.destroy();
+  state.logitsOut.destroy();
+  state.logitsReadback.destroy();
+  state.paramsBuf.destroy();
+}
+
+/** T911.1.3: exact CPU reference for all-position batch classifier projection `[count, dim] x [vocab, dim]^T`. */
+export function computeBatchLogitsCpu(
+  hidden: Float32Array,
+  classifier: Float32Array,
+  count: number,
+  dim: number,
+  vocab: number,
+  softcap = 0,
+): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(count * vocab);
+  for (let b = 0; b < count; b++) {
+    const hBase = b * dim;
+    const oBase = b * vocab;
+    for (let v = 0; v < vocab; v++) {
+      const wBase = v * dim;
+      let acc = 0;
+      for (let i = 0; i < dim; i++) {
+        acc += (hidden[hBase + i] ?? 0) * (classifier[wBase + i] ?? 0);
+      }
+      if (softcap > 0) acc = softcap * Math.tanh(acc / softcap);
+      out[oBase + v] = acc;
+    }
+  }
+  return out;
 }
 
 export { prepare, bindLayers, grow, roomFor, keysIn, timeBlocks, block, keysOut, keysBack, stateIn };

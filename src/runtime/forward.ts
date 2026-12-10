@@ -122,3 +122,17 @@ export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, gpu
   };
   return outside;
 }
+
+/** T911.1.3: public helper invoking `engine.forwardManyLogits()` with CPU fallback when unavailable. */
+export function forwardManyLogits(engine: Pick<Engine, "forward" | "logits"> & Partial<Pick<Engine, "forwardManyLogits">>, tokens: readonly number[] | Int32Array | Uint32Array, pos = 0, out?: Float32Array): Float32Array {
+  if (typeof engine.forwardManyLogits === "function") {
+    return engine.forwardManyLogits(tokens, pos, out);
+  }
+  const vocab = engine.logits().length;
+  const dest = out ?? new Float32Array(tokens.length * vocab);
+  for (let i = 0; i < tokens.length; i++) {
+    engine.forward(tokens[i] ?? 0, pos + i, true);
+    dest.set(engine.logits(), i * vocab);
+  }
+  return dest;
+}

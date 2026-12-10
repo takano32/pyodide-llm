@@ -263,6 +263,18 @@ jobs:
           printf 'Activations & gates (Dawn)\t%s\n' "$(( $(date +%s) - t0 ))" >> .tmp/step-timings.tsv
           exit "$status"
 
+      # T911.2.3: batch all-position logits (forward_many_logits) numerical parity and buffer-leak check on Dawn
+      - name: Batch all-position logits (forward_many_logits), on Dawn
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          t0=$(date +%s)
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          node tests/gpu/forward-many-logits-check.ts .tmp/dawn/node_modules/webgpu 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          status="${PIPESTATUS[0]}"
+          printf 'forward_many_logits (Dawn)\t%s\n' "$(( $(date +%s) - t0 ))" >> .tmp/step-timings.tsv
+          exit "$status"
+
       # T874.2: next-gen architecture WGSL shaders (Sparse MoE, Ergo, Sparse Attention, Gated Residuals) on Dawn
       - name: Next-gen architecture shaders (MoE, Sparse Attn, Gated Residuals, Ergo), on Dawn
         timeout-minutes: 10

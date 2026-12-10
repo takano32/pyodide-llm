@@ -513,6 +513,19 @@ class Llama(_LlamaForwardMixin):
             self, record, head_kind=head_kind, head=head, head_bytes=head_bytes, head_config=head_config, temperature=temperature
         )
 
+    def forward_many_logits(self, tokens, pos: int) -> np.ndarray:
+        """T911.1.3/T911.3.1: forward a batch of tokens at `pos..pos+len-1` and return `(len(tokens), vocab_size)` logits."""
+        seq = [int(t) for t in tokens]
+        if not seq:
+            return np.zeros((0, self.vocab_size), dtype=np.float32)
+        ext = self.external_forward
+        ext_engine = ext.engine if ext is not None else None
+        if ext_engine is not None and hasattr(ext_engine, "forwardManyLogits"):
+            raw = np.asarray(ext_engine.forwardManyLogits(seq, int(pos)), dtype=np.float32)
+            return raw.reshape(len(seq), self.vocab_size)
+        rows = [np.asarray(self.forward(tok, int(pos) + i), dtype=np.float32).copy() for i, tok in enumerate(seq)]
+        return np.stack(rows, axis=0)
+
     def speculative_generate(self, *args, **kwargs):
         """T699/T100: speculative decoding using engine.speculative.SpeculativeDecoder."""
         from engine.speculative import SpeculativeDecoder

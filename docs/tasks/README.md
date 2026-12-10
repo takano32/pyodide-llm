@@ -3568,3 +3568,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T910.1](T910.md) [高][Python] 共通プレフィックス一致判定と KV 位置巻き戻し再利用 — 2026-12-10
   - [x] [T910.2](T910.md) [中][ストレージ][Worker] 固定システムプロンプト／翻訳テンプレート KV の OPFS 保存・復元 — 2026-12-10
   - [x] [T910.3](T910.md) [高][テスト][ベンチマーク] Prefix 再利用と OPFS KV 復元の正確性・TTFT 短縮検証 — 2026-12-10
+- [x] [T911](T911.md) [中][WebGPU][推論] WebGPU 全位置ロジット一括出力（`forward_many_logits`）の実装と Speculative Decoding（`T880`）再評価基盤 — 2026-12-10
+  - [x] [T911.1](T911.md) [中][WebGPU] `gpu/block.ts`・`forward.ts` への `forward_many_logits` 実装 — 2026-12-10
+  - [x] [T911.2](T911.md) [中][テスト][CI] `forward_many_logits` の数値一致テストと Dawn CI 編入 — 2026-12-10
+  - [x] [T911.3](T911.md) [低][推論] `forward_many_logits` 上での Speculative Decoding（`k=4` 一括検証）実測評価 — 2026-12-10

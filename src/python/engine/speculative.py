@@ -1,8 +1,9 @@
-"""Speculative decoding (T100): draft model proposes k tokens, target model verifies in batch.
+"""Speculative decoding (T100, T911.3): draft model proposes k tokens, target model verifies in batch.
 
 Supports both exact greedy verification (bit-for-bit identical token sequence to running
 the target model alone) and exact stochastic rejection sampling (Leviathan et al. 2023 /
-Chen et al. 2023), using target.forward_many_logits(tokens, pos) when available.
+Chen et al. 2023), using target.forward_many_logits(tokens, pos) when available and
+rewinding KV caches cleanly via truncate_kv_cache() on rejection.
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import numpy as np
+
+from engine.kv_cache import can_reuse_prefix, truncate_kv_cache
 
 
 class LanguageModel(Protocol):
@@ -25,13 +28,22 @@ def _softmax(logits: np.ndarray, temperature: float) -> np.ndarray:
     return ex / np.sum(ex)
 
 
-def _verify_batch(target: LanguageModel, tokens: Sequence[int], start_pos: int) -> list[np.ndarray]:
+def _verify_batch(target: LanguageModel, tokens: Sequence[int], start_pos: int) -> tuple[list[np.ndarray], bool]:
+    """Verify `[cur_token, *draft_tokens]` via `forward_many_logits` when available.
+
+    Returns `(logits_rows, used_batch_api)`.
+    """
     batch_fn: Callable[[Sequence[int], int], Sequence[np.ndarray]] | None = getattr(
         target, "forward_many_logits", None
     )
     if batch_fn is not None:
-        return [np.asarray(row, dtype=np.float32) for row in batch_fn(tokens, start_pos)]
-    return [np.asarray(target.forward(int(tok), start_pos + i), dtype=np.float32) for i, tok in enumerate(tokens)]
+        return [np.asarray(row, dtype=np.float32) for row in batch_fn(tokens, start_pos)], True
+    return [np.asarray(target.forward(int(tok), start_pos + i), dtype=np.float32) for i, tok in enumerate(tokens)], False
+
+
+def _rewind_if_supported(model: LanguageModel, pos: int) -> None:
+    if can_reuse_prefix(model):
+        truncate_kv_cache(model, pos)
 
 
 @dataclass
@@ -40,10 +52,66 @@ class SpeculativeStats:
     drafted: int = 0
     accepted: int = 0
     emitted: int = 0
+    verify_batch_calls: int = 0
+    verify_sequential_calls: int = 0
 
     @property
     def acceptance_rate(self) -> float:
         return (self.accepted / self.drafted) if self.drafted > 0 else 0.0
+
+
+@dataclass(frozen=True)
+class SpeculativePairProfile:
+    """Memory and speed profile of a browser-candidate draft/target pair (T880/T911.3.2)."""
+
+    name: str
+    draft_mb: float
+    target_mb: float
+    draft_to_target_speed: float
+
+    @property
+    def total_mb(self) -> float:
+        return self.draft_mb + self.target_mb
+
+    @property
+    def memory_overhead_pct(self) -> float:
+        return (self.draft_mb / self.target_mb) * 100.0 if self.target_mb > 0 else 0.0
+
+
+SPECULATIVE_PAIR_PROFILES: tuple[SpeculativePairProfile, ...] = (
+    SpeculativePairProfile("Qwen2.5 0.5B + 3B", draft_mb=530.0, target_mb=3338.0, draft_to_target_speed=5.0),
+    SpeculativePairProfile("Qwen3 0.6B + 4B", draft_mb=640.0, target_mb=4291.0, draft_to_target_speed=5.5),
+    SpeculativePairProfile("Llama 3.2 1B + 3B", draft_mb=1336.0, target_mb=3432.0, draft_to_target_speed=2.8),
+)
+
+
+def expected_tokens_per_round(alpha: float, k: int = 4) -> float:
+    """Expected emitted tokens per speculative round under i.i.d. acceptance rate `alpha` (Leviathan et al. 2023)."""
+    if not (0.0 <= alpha <= 1.0):
+        raise ValueError(f"alpha must be in [0, 1], got {alpha}")
+    if k < 1:
+        raise ValueError(f"k must be >= 1, got {k}")
+    if abs(1.0 - alpha) < 1e-9:
+        return float(k + 1)
+    return (1.0 - alpha ** (k + 1)) / (1.0 - alpha)
+
+
+def estimate_batch_speculative_speedup(
+    alpha: float,
+    *,
+    k: int = 4,
+    draft_to_target_speed: float = 5.0,
+    batch_verify_cost_ratio: float = 1.15,
+) -> float:
+    """Estimate effective tok/s speedup over target-alone decoding with `forward_many_logits(k+1)` batch verify.
+
+    Round latency (in units of 1 target decode step) = `k / draft_to_target_speed + batch_verify_cost_ratio`.
+    """
+    if draft_to_target_speed <= 0.0 or batch_verify_cost_ratio <= 0.0:
+        raise ValueError("speed and verify cost ratios must be positive")
+    emitted = expected_tokens_per_round(alpha, k=k)
+    round_cost = (k / draft_to_target_speed) + batch_verify_cost_ratio
+    return emitted / round_cost
 
 
 class SpeculativeDecoder:
@@ -108,9 +176,13 @@ class SpeculativeDecoder:
 
             self.stats.drafted += len(draft_tokens)
 
-            # 2. Target verifies [cur_token, *draft_tokens] in one batch -> step_k + 1 logit rows.
+            # 2. Target verifies [cur_token, *draft_tokens] in one batch -> len(draft_tokens) + 1 logit rows.
             verify_inputs = [cur_token, *draft_tokens]
-            target_logits_list = _verify_batch(self.target, verify_inputs, pos)
+            target_logits_list, used_batch = _verify_batch(self.target, verify_inputs, pos)
+            if used_batch:
+                self.stats.verify_batch_calls += 1
+            else:
+                self.stats.verify_sequential_calls += len(verify_inputs)
 
             # 3. Accept prefix + emit correction or bonus token.
             accepted_here = 0
@@ -131,8 +203,9 @@ class SpeculativeDecoder:
                         emitted.append(t_next)
                         self.stats.emitted += 1
                         pos += accepted_here + 1
+                        _rewind_if_supported(self.target, pos)
+                        _rewind_if_supported(self.draft, pos)
                         cur_token = t_next
-                        # Sync draft KV on the accepted prefix (already processed) + rejected step
                         if t_next in stops:
                             stopped = True
                         break
@@ -156,14 +229,16 @@ class SpeculativeDecoder:
                         emitted.append(t_next)
                         self.stats.emitted += 1
                         pos += accepted_here + 1
+                        _rewind_if_supported(self.target, pos)
+                        _rewind_if_supported(self.draft, pos)
                         cur_token = t_next
                         if t_next in stops:
                             stopped = True
                         break
             else:
-                # All step_k draft tokens accepted: emit bonus token from target_logits_list[step_k]
+                # All draft tokens accepted: emit bonus token from target_logits_list[len(draft_tokens)]
                 if not stopped and len(emitted) < max_new_tokens:
-                    bonus_logits = target_logits_list[step_k]
+                    bonus_logits = target_logits_list[len(draft_tokens)]
                     if temperature <= 0.0:
                         bonus = int(np.argmax(bonus_logits))
                     else:
@@ -172,8 +247,8 @@ class SpeculativeDecoder:
                     emitted.append(bonus)
                     self.stats.emitted += 1
                     # Advance draft on the last accepted draft token so KV stays aligned
-                    self.draft.forward(draft_tokens[-1], pos + step_k)
-                    pos += step_k + 1
+                    self.draft.forward(draft_tokens[-1], pos + len(draft_tokens))
+                    pos += len(draft_tokens) + 1
                     cur_token = bonus
                     if bonus in stops:
                         stopped = True

@@ -459,6 +459,16 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     forwardMany(tokens: Ids, pos: number) {
       active.forwardMany(tokens, pos);
     },
+    /** T911.1.3: forward every token at pos, pos + 1, ... and return all-position logits `[N, vocab]`. */
+    forwardManyLogits(tokens: Ids, pos = 0, out?: Float32Array): Float32Array {
+      const ids = toIds(tokens);
+      const dest = out ?? new Float32Array(ids.length * vocab);
+      for (let i = 0; i < ids.length; i++) {
+        active.forward(ids[i] ?? 0, pos + i, true);
+        dest.set(logitsView(), i * vocab);
+      }
+      return dest;
+    },
     /** T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... (skips the classifier). */
     forwardHidden(tokens: Ids, pos = 0, out?: Float32Array) {
       const ids = toIds(tokens);
