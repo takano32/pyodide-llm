@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pyodide-llm-chat Embed Demo</title>
+  <style>
+    /* Intentionally aggressive host styles to verify Shadow DOM isolation */
+    body { font-family: Georgia, serif; margin: 24px auto; max-width: 680px; padding: 0 16px; color: #111; }
+    button { background: #ef4444; color: #fff; font-size: 24px; }
+    .msg { color: #ef4444; }
+  </style>
+</head>
+<body>
+  <h1>&lt;pyodide-llm-chat&gt; Embed Demo</h1>
+  <p>This parent page does not require COOP/COEP headers. The widget below isolates its styles in Shadow DOM and communicates with the COI runtime iframe over an origin-checked <code>postMessage</code> bridge.</p>
+
+  <pyodide-llm-chat
+    id="demo-chat"
+    model="tiny-lm"
+    system-prompt="You are a concise assistant."
+    theme="auto"
+    max-tokens="256"
+    src="https://takano32.github.io/pyodide-llm/"
+    allowed-origins="https://takano32.github.io"
+  ></pyodide-llm-chat>
+
+  <script type="module" src="../../dist-embed/pyodide-llm-chat.js"></script>
+</body>
+</html>

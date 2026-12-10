@@ -3820,6 +3820,9 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T948.3.2](T948.md) [低][テスト] ミラー URL 解決と不正スキーム（`javascript:`・`file:` 等）拒否を `pytest` で検証
     - [x] [T948.3.3](T948.md) [中][テスト] ファイル選択→OPFS 変換→推論開始までの Playwright E2E テストを追加
 - [x] [T949](T949.md)
+- [x] [T950](T950.md) `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — **完了**
+  - [x] [T950.2](T950.md) `iframe` + `postMessage` オリジン検証付き通信ブリッジ — **完了**
+  - [x] [T950.3](T950.md) 埋め込み Web Component・オリジン検証の E2E 検証 — **完了**
 - [x] [T952](T952.md) `picker.css` の責務別分割と重複セレクタ整理 — **完了**
   - [x] [T952.2](T952.md) Biome CSS リント編入とテーマ整合整備 — **完了**
   - [x] [T952.3](T952.md) モバイル画面幅（375px / 390px）はみ出し・視認性回帰検証 — **完了**

@@ -20,19 +20,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 未着手
-  - [ ] T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 未着手
-    - [ ] T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element と Shadow DOM を実装 — 未着手
-    - [ ] T950.1.2 [低][ビルド] 外部サイト向けの単一 ESM バンドル出力設定を整備 — 未着手
-    - [ ] T950.1.3 [低][ドキュメント] 埋め込みサンプルページと導入ガイドを整備 — 未着手
-  - [ ] T950.2 [低][セキュリティ] `iframe` + `postMessage` オリジン検証付き通信ブリッジ — 未着手
-    - [ ] T950.2.1 [低][Python] `postMessage` の構造化メッセージ契約（要求・ストリーミング・中断・エラー）を Python 正本で定義 — 未着手
-    - [ ] T950.2.2 [低][セキュリティ] 親ページが COI 非対応でも分離動作できるよう厳格な `event.origin` 検証付き `postMessage` ブリッジを実装 — 未着手
-    - [ ] T950.2.3 [低][セキュリティ] 許可オリジンホワイトリスト設定と不正メッセージ破棄ハンドラを実装 — 未着手
-  - [ ] T950.3 [低][テスト] 埋め込み Web Component・オリジン検証の E2E 検証 — 未着手
-    - [ ] T950.3.1 [低][テスト] Shadow DOM 内のスタイル隔離と属性変更リアクティブ反映をテストで検証 — 未着手
-    - [ ] T950.3.2 [低][テスト] 許可外オリジンからの `postMessage` 拒否を Playwright E2E で検証 — 未着手
-    - [ ] T950.3.3 [低][テスト] クロスオリジン `iframe` 経由のストリーミング応答・中断を Playwright E2E で検証 — 未着手
 - [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 未着手
   - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 未着手
     - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T969` 連携）で整理 — 未着手
@@ -581,24 +568,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T950 [低][API][埋め込み] 外部静的サイト埋め込み用 Web Component（`<pyodide-llm-chat>`）と `iframe` / `postMessage` 安全ブリッジ — 状態: **未着手**
-- 背景: `T930`（OpenAI 互換 JS/Python API）に加え、ブログやドキュメント等の外部静的サイトへ 1 タグでローカル LLM チャットを埋め込める Web Component と COI 境界対応 `postMessage` ブリッジを整備する。
-
-#### T950.1 [低][API] `<pyodide-llm-chat>` Web Component と Shadow DOM スタイル隔離 — 状態: **未着手**
-##### T950.1.1 [低][UI] 属性（`model`・`system-prompt`・`theme`・`max-tokens`）で設定できる軽量 `<pyodide-llm-chat>` Custom Element と Shadow DOM を実装 — 状態: **未着手**
-##### T950.1.2 [低][ビルド] 外部サイト向けの単一 ESM バンドル出力設定を整備 — 状態: **未着手**
-##### T950.1.3 [低][ドキュメント] 埋め込みサンプルページと導入ガイドを整備 — 状態: **未着手**
-
-#### T950.2 [低][セキュリティ] `iframe` + `postMessage` オリジン検証付き通信ブリッジ — 状態: **未着手**
-##### T950.2.1 [低][Python] `postMessage` の構造化メッセージ契約（要求・ストリーミング・中断・エラー）を Python 正本で定義 — 状態: **未着手**
-##### T950.2.2 [低][セキュリティ] 親ページが COI 非対応でも分離動作できるよう厳格な `event.origin` 検証付き `postMessage` ブリッジを実装 — 状態: **未着手**
-##### T950.2.3 [低][セキュリティ] 許可オリジンホワイトリスト設定と不正メッセージ破棄ハンドラを実装 — 状態: **未着手**
-
-#### T950.3 [低][テスト] 埋め込み Web Component・オリジン検証の E2E 検証 — 状態: **未着手**
-##### T950.3.1 [低][テスト] Shadow DOM 内のスタイル隔離と属性変更リアクティブ反映をテストで検証 — 状態: **未着手**
-##### T950.3.2 [低][テスト] 許可外オリジンからの `postMessage` 拒否を Playwright E2E で検証 — 状態: **未着手**
-##### T950.3.3 [低][テスト] クロスオリジン `iframe` 経由のストリーミング応答・中断を Playwright E2E で検証 — 状態: **未着手**
 
 ### T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 状態: **未着手**
 - 背景: 現行の WebGPU パイプライン生成は個別に `layout: "auto"` を用いており、`createPipelineLayout` の共有や `createComputePipelineAsync` の並列化による初回モデル起動・シェーダコンパイル時間短縮の余地がある。
