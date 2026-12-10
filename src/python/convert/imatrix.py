@@ -1,0 +1,431 @@
+"""T962: Importance matrix (`imatrix`) calibration statistics, llama.cpp parser, and low-bit quantizers.
+
+Provides:
+- `ImatrixCollector`: accumulates activation second moments E[x^2] per linear layer.
+- `read_imatrix` / `write_imatrix`: reads and writes llama.cpp-compatible `.imatrix` binary files.
+- `resolve_importance`: maps layer names across HF / GGUF / pyodide-llm legacy checkpoints with safe
+  uniform fallback for missing or shape-mismatched layers.
+- `quantize_ternary_imatrix` / `quantize_binary_imatrix`: importance-weighted threshold & scale
+  optimization for ternary (PQ2_0) and 1-bit (Q1_0) packed weights.
+"""
+from __future__ import annotations
+
+import re
+import struct
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from engine.packing import BINARY_GROUP, TERNARY_GROUP, pack_binary, pack_ternary
+
+_HF_LAYER_RE = re.compile(
+    r"^(?:model\.)?layers\.(\d+)\.(?:self_attn|attention|mlp|feed_forward)\.([a-z0-9_]+)(?:\.weight)?$"
+)
+_GGUF_LAYER_RE = re.compile(r"^blk\.(\d+)\.([a-z0-9_]+)(?:\.weight)?$")
+_LEGACY_LAYER_RE = re.compile(r"^(wq|wk|wv|wo|w1|w2|w3)\.(\d+)$")
+
+_ROLE_TO_GGUF: dict[str, str] = {
+    "q_proj": "attn_q",
+    "k_proj": "attn_k",
+    "v_proj": "attn_v",
+    "o_proj": "attn_output",
+    "gate_proj": "ffn_gate",
+    "up_proj": "ffn_up",
+    "down_proj": "ffn_down",
+    "wq": "attn_q",
+    "wk": "attn_k",
+    "wv": "attn_v",
+    "wo": "attn_output",
+    "w1": "ffn_gate",
+    "w2": "ffn_down",
+    "w3": "ffn_up",
+    "attn_q": "attn_q",
+    "attn_k": "attn_k",
+    "attn_v": "attn_v",
+    "attn_output": "attn_output",
+    "ffn_gate": "ffn_gate",
+    "ffn_up": "ffn_up",
+    "ffn_down": "ffn_down",
+}
+
+
+@dataclass(frozen=True)
+class ImatrixEntry:
+    """Importance statistics for a single linear layer."""
+
+    name: str
+    ncall: int
+    values: np.ndarray  # float32 1D sum(x^2) as stored in llama.cpp .imatrix
+
+    @property
+    def mean_sq(self) -> np.ndarray:
+        """Return E[x^2] = sum(x^2) / max(ncall, 1) as non-negative float32."""
+        denom = np.float32(max(int(self.ncall), 1))
+        arr = np.asarray(self.values, dtype=np.float32)
+        return np.maximum(arr / denom, np.float32(0.0)).astype(np.float32, copy=False)
+
+
+@dataclass
+class ImatrixData:
+    """Parsed or collected collection of per-layer importance vectors."""
+
+    entries: dict[str, ImatrixEntry] = field(default_factory=dict)
+    last_call: int = 0
+    dataset_name: str = ""
+
+    def __len__(self) -> int:
+        return len(self.entries)
+
+    def get(self, name: str) -> ImatrixEntry | None:
+        return self.entries.get(name)
+
+    def canonical_index(self) -> dict[str, ImatrixEntry]:
+        out: dict[str, ImatrixEntry] = {}
+        for name, entry in self.entries.items():
+            out[name] = entry
+            canon = canonicalize_layer_name(name)
+            out.setdefault(canon, entry)
+        return out
+
+
+class ImatrixCollector:
+    """Streaming accumulator computing per-channel activation E[x^2] (T962.1.1)."""
+
+    def __init__(self, *, dataset_name: str = "") -> None:
+        self.dataset_name = dataset_name
+        self._sums: dict[str, np.ndarray] = {}
+        self._counts: dict[str, int] = {}
+
+    def observe(self, layer_name: str, activations: np.ndarray) -> None:
+        """Accumulate squared activations over all leading batch/token dimensions."""
+        arr = np.asarray(activations, dtype=np.float64)
+        if arr.ndim == 0:
+            raise ValueError(f"Activations for {layer_name!r} must be at least 1D.")
+        if arr.ndim == 1:
+            arr = arr[None, :]
+        else:
+            arr = arr.reshape(-1, arr.shape[-1])
+        if arr.shape[0] == 0:
+            return
+        sq_sum = np.sum(arr * arr, axis=0, dtype=np.float64)
+        n_rows = int(arr.shape[0])
+        if layer_name not in self._sums:
+            self._sums[layer_name] = sq_sum
+            self._counts[layer_name] = n_rows
+        else:
+            if self._sums[layer_name].shape != sq_sum.shape:
+                raise ValueError(
+                    f"Channel count mismatch for {layer_name!r}: "
+                    f"expected {self._sums[layer_name].shape[0]}, got {sq_sum.shape[0]}"
+                )
+            self._sums[layer_name] += sq_sum
+            self._counts[layer_name] += n_rows
+
+    def build(self) -> ImatrixData:
+        entries: dict[str, ImatrixEntry] = {}
+        max_calls = 0
+        for name, sq_sum in self._sums.items():
+            ncall = self._counts[name]
+            max_calls = max(max_calls, ncall)
+            entries[name] = ImatrixEntry(
+                name=name,
+                ncall=ncall,
+                values=sq_sum.astype(np.float32),
+            )
+        return ImatrixData(entries=entries, last_call=max_calls, dataset_name=self.dataset_name)
+
+
+# ------------------------------------------------------------------ llama.cpp .imatrix binary I/O (T962.1.2)
+
+
+def write_imatrix(path: str | Path, data: ImatrixData) -> int:
+    """Write an `ImatrixData` table in llama.cpp-compatible binary `.imatrix` format.
+
+    Layout (little-endian):
+      int32 n_entries
+      repeat n_entries:
+        int32 name_len, bytes[name_len] name (UTF-8)
+        int32 ncall
+        int32 nval
+        float32[nval] values  (sum of squared activations)
+      int32 m_last_call
+      int32 fname_len, bytes[fname_len] dataset_name (UTF-8)
+    """
+    out_path = Path(path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    buf = bytearray()
+    buf.extend(struct.pack("<i", len(data.entries)))
+    for name, entry in data.entries.items():
+        name_bytes = name.encode("utf-8")
+        vals = np.ascontiguousarray(entry.values, dtype="<f4").reshape(-1)
+        buf.extend(struct.pack("<i", len(name_bytes)))
+        buf.extend(name_bytes)
+        buf.extend(struct.pack("<ii", int(entry.ncall), int(vals.size)))
+        buf.extend(vals.tobytes())
+    ds_bytes = data.dataset_name.encode("utf-8")
+    buf.extend(struct.pack("<ii", int(data.last_call), len(ds_bytes)))
+    buf.extend(ds_bytes)
+    out_path.write_bytes(bytes(buf))
+    return len(buf)
+
+
+def read_imatrix(source: str | Path | bytes | bytearray | memoryview) -> ImatrixData:
+    """Parse a llama.cpp-compatible `.imatrix` binary file or byte buffer."""
+    if isinstance(source, (str, Path)):
+        raw = Path(source).read_bytes()
+    else:
+        raw = bytes(source)
+    if len(raw) < 4:
+        raise ValueError("Invalid .imatrix binary: too short to contain entry count.")
+
+    off = 0
+    (n_entries,) = struct.unpack_from("<i", raw, off)
+    off += 4
+    if n_entries < 0 or n_entries > 1_000_000:
+        raise ValueError(f"Invalid .imatrix entry count: {n_entries}")
+
+    entries: dict[str, ImatrixEntry] = {}
+    for _ in range(n_entries):
+        if off + 4 > len(raw):
+            raise ValueError("Truncated .imatrix binary while reading tensor name length.")
+        (name_len,) = struct.unpack_from("<i", raw, off)
+        off += 4
+        if name_len <= 0 or off + name_len > len(raw):
+            raise ValueError(f"Invalid .imatrix tensor name length: {name_len}")
+        name = raw[off : off + name_len].decode("utf-8", errors="replace")
+        off += name_len
+
+        if off + 8 > len(raw):
+            raise ValueError(f"Truncated .imatrix header for tensor {name!r}.")
+        ncall, nval = struct.unpack_from("<ii", raw, off)
+        off += 8
+        if ncall < 0 or nval < 0 or off + nval * 4 > len(raw):
+            raise ValueError(f"Invalid .imatrix payload for tensor {name!r} (ncall={ncall}, nval={nval}).")
+        values = np.frombuffer(raw, dtype="<f4", count=nval, offset=off).astype(np.float32, copy=True)
+        off += nval * 4
+        entries[name] = ImatrixEntry(name=name, ncall=int(ncall), values=values)
+
+    last_call = 0
+    dataset_name = ""
+    if off + 8 <= len(raw):
+        last_call, fname_len = struct.unpack_from("<ii", raw, off)
+        off += 8
+        if 0 <= fname_len <= len(raw) - off:
+            dataset_name = raw[off : off + fname_len].decode("utf-8", errors="replace")
+
+    return ImatrixData(entries=entries, last_call=int(last_call), dataset_name=dataset_name)
+
+
+# ------------------------------------------------------------------ Layer name mapping & fallback (T962.1.3)
+
+
+def canonicalize_layer_name(name: str) -> str:
+    """Normalize HF, GGUF/llama.cpp, and pyodide-llm legacy layer names to canonical GGUF style."""
+    clean = name.strip()
+    if clean in ("token_embedding_table", "tok_embeddings.weight", "model.embed_tokens.weight", "token_embd.weight"):
+        return "token_embd.weight"
+    if clean in ("wcls", "lm_head.weight", "output.weight"):
+        return "output.weight"
+
+    m = _HF_LAYER_RE.match(clean)
+    if m:
+        layer_idx, role = m.group(1), m.group(2)
+        mapped = _ROLE_TO_GGUF.get(role, role)
+        return f"blk.{layer_idx}.{mapped}.weight"
+
+    m = _GGUF_LAYER_RE.match(clean)
+    if m:
+        layer_idx, role = m.group(1), m.group(2)
+        mapped = _ROLE_TO_GGUF.get(role, role)
+        return f"blk.{layer_idx}.{mapped}.weight"
+
+    m = _LEGACY_LAYER_RE.match(clean)
+    if m:
+        role, layer_idx = m.group(1), m.group(2)
+        mapped = _ROLE_TO_GGUF.get(role, role)
+        return f"blk.{layer_idx}.{mapped}.weight"
+
+    return clean
+
+
+def resolve_importance(
+    imatrix: ImatrixData | Mapping[str, np.ndarray] | None,
+    tensor_name: str,
+    in_features: int,
+    *,
+    eps: float = 1e-6,
+    fallback_weight: float = 1.0,
+) -> tuple[np.ndarray, bool]:
+    """Resolve a 1D positive float32 importance vector for `tensor_name` of length `in_features`.
+
+    Returns `(weights, matched)` where `matched=False` indicates a safe uniform fallback was used
+    (missing imatrix, missing layer, non-finite values, or channel-length mismatch).
+    """
+    uniform = np.full((in_features,), np.float32(fallback_weight), dtype=np.float32)
+    if imatrix is None or in_features <= 0:
+        return uniform, False
+
+    raw_vec: np.ndarray | None = None
+    if isinstance(imatrix, ImatrixData):
+        idx = imatrix.canonical_index()
+        entry = idx.get(tensor_name) or idx.get(canonicalize_layer_name(tensor_name))
+        if entry is not None:
+            raw_vec = entry.mean_sq
+    else:
+        canon = canonicalize_layer_name(tensor_name)
+        if tensor_name in imatrix:
+            raw_vec = np.asarray(imatrix[tensor_name], dtype=np.float32)
+        else:
+            for k, v in imatrix.items():
+                if canonicalize_layer_name(k) == canon:
+                    raw_vec = np.asarray(v, dtype=np.float32)
+                    break
+
+    if raw_vec is None:
+        return uniform, False
+
+    vec = np.asarray(raw_vec, dtype=np.float32).reshape(-1)
+    if vec.size != in_features:
+        return uniform, False
+    if not np.all(np.isfinite(vec)):
+        return uniform, False
+    if float(np.max(vec)) <= 0.0:
+        return uniform, False
+
+    # Add a small floor proportional to mean importance so zero-activation channels remain stable
+    floor = np.float32(max(eps, float(np.mean(vec)) * 1e-4))
+    return np.maximum(vec, floor).astype(np.float32, copy=False), True
+
+
+def _broadcast_importance(values: np.ndarray, importance: np.ndarray | None, group_size: int) -> np.ndarray:
+    """Broadcast a 1D (K,) or full-shape importance array to match `(n_groups, group_size)`."""
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % group_size != 0:
+        raise ValueError(f"Last dimension {arr.shape[-1]} must be a multiple of {group_size}.")
+    if importance is None:
+        return np.ones((arr.size // group_size, group_size), dtype=np.float32)
+    imp = np.asarray(importance, dtype=np.float32)
+    if imp.ndim == 1 and imp.size == arr.shape[-1]:
+        imp = np.broadcast_to(imp, arr.shape)
+    elif imp.shape != arr.shape:
+        raise ValueError(f"importance shape {imp.shape} incompatible with values shape {arr.shape}")
+    return np.maximum(imp.reshape(-1, group_size), np.float32(1e-8)).astype(np.float32, copy=False)
+
+
+# ------------------------------------------------------------------ Ternary & 1-bit imatrix quantizers (T962.2.2)
+
+
+def quantize_ternary_imatrix(
+    values: np.ndarray,
+    importance: np.ndarray | None = None,
+    *,
+    group_size: int = TERNARY_GROUP,
+    threshold_factors: Iterable[float] = (0.25, 0.35, 0.45, 0.55, 0.65, 0.75),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Quantize float32 weights into packed ternary (PQ2_0) + float16 scales with imatrix threshold search.
+
+    For each group of `group_size` (default 128) weights, searches deadzone thresholds `tau = factor * scale0`
+    and computes the importance-weighted optimal float16 scale:
+      alpha* = sum(I_j * w_j * q_j) / sum(I_j * q_j^2)
+    minimizing weighted MSE sum(I_j * (w_j - alpha * q_j)^2).
+    """
+    arr = np.asarray(values, dtype=np.float32)
+    groups = arr.reshape(-1, group_size)
+    imp = _broadcast_importance(arr, importance, group_size)
+    n_groups = groups.shape[0]
+
+    abs_g = np.abs(groups)
+    # Initial reference scale: weighted mean absolute value per group
+    imp_sum = np.sum(imp, axis=1, keepdims=True)
+    ref_scale = np.sum(imp * abs_g, axis=1, keepdims=True) / np.maximum(imp_sum, np.float32(1e-8))
+
+    best_err = np.full((n_groups,), np.inf, dtype=np.float64)
+    best_q = np.zeros((n_groups, group_size), dtype=np.int8)
+    best_scale = np.zeros((n_groups,), dtype=np.float16)
+
+    for factor in threshold_factors:
+        thresh = ref_scale * np.float32(factor)
+        q = np.where(abs_g > thresh, np.where(groups >= 0, np.int8(1), np.int8(-1)), np.int8(0)).astype(np.int8)
+        qf = q.astype(np.float32)
+        num = np.sum(imp * groups * qf, axis=1)
+        den = np.sum(imp * (qf * qf), axis=1)
+        scale_f32 = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+        scale_f32 = np.maximum(scale_f32, np.float32(0.0))
+        scale_f16 = np.clip(scale_f32, 0.0, 65504.0).astype(np.float16)
+        recon = qf * scale_f16.astype(np.float32)[:, None]
+        err = np.sum(imp.astype(np.float64) * (groups.astype(np.float64) - recon.astype(np.float64)) ** 2, axis=1)
+        better = err < best_err
+        if np.any(better):
+            best_err[better] = err[better]
+            best_q[better] = q[better]
+            best_scale[better] = scale_f16[better]
+
+    packed = pack_ternary(best_q).reshape(n_groups, group_size // 4)
+    return packed, best_scale
+
+
+def quantize_binary_imatrix(
+    values: np.ndarray,
+    importance: np.ndarray | None = None,
+    *,
+    group_size: int = BINARY_GROUP,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Quantize float32 weights into packed 1-bit binary (Q1_0) + float16 scales using imatrix weights.
+
+    Optimal binary signs are s_j = +1 if w_j >= 0 else -1, and the importance-weighted optimal
+    group scale minimizing sum(I_j * (w_j - alpha * s_j)^2) is:
+      alpha* = sum(I_j * |w_j|) / sum(I_j).
+    """
+    arr = np.asarray(values, dtype=np.float32)
+    groups = arr.reshape(-1, group_size)
+    imp = _broadcast_importance(arr, importance, group_size)
+
+    signs = np.where(groups < 0, np.int8(-1), np.int8(1)).astype(np.int8)
+    num = np.sum(imp * np.abs(groups), axis=1)
+    den = np.sum(imp, axis=1)
+    scale_f32 = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+    scale_f16 = np.clip(scale_f32, 0.0, 65504.0).astype(np.float16)
+    packed = pack_binary(signs).reshape(-1, group_size // 8)
+    return packed, scale_f16
+
+
+def weighted_quantization_mse(
+    original: np.ndarray,
+    reconstructed: np.ndarray,
+    importance: np.ndarray | None = None,
+) -> float:
+    """Compute importance-weighted MSE sum(I_j * (w_j - w_hat_j)^2) / sum(I_j)."""
+    orig = np.asarray(original, dtype=np.float64)
+    rec = np.asarray(reconstructed, dtype=np.float64)
+    diff2 = (orig - rec) ** 2
+    if importance is None:
+        return float(np.mean(diff2))
+    imp = np.asarray(importance, dtype=np.float64)
+    if imp.ndim == 1 and orig.ndim >= 2 and imp.size == orig.shape[-1]:
+        imp = np.broadcast_to(imp, orig.shape)
+    denom = float(np.sum(imp))
+    if denom <= 0.0:
+        return float(np.mean(diff2))
+    return float(np.sum(imp * diff2) / denom)
+
+
+def summarize_imatrix(data: ImatrixData) -> dict[str, Any]:
+    """Return a compact JSON-serializable summary of an `ImatrixData` object."""
+    return {
+        "entry_count": len(data.entries),
+        "last_call": data.last_call,
+        "dataset_name": data.dataset_name,
+        "layers": [
+            {
+                "name": e.name,
+                "canonical": canonicalize_layer_name(e.name),
+                "ncall": e.ncall,
+                "channels": int(e.values.size),
+                "mean_e_x2": float(np.mean(e.mean_sq)) if e.values.size else 0.0,
+                "max_e_x2": float(np.max(e.mean_sq)) if e.values.size else 0.0,
+            }
+            for e in data.entries.values()
+        ],
+    }

@@ -269,3 +269,208 @@ SUPERBLOCKS = {name: (ggml, BLOCKS[name].block, reader(BLOCKS[name].block, read)
 # T693.2: Q3_K, Q5_K and Q6_K moved into SUPERBLOCKS (and engine/dtypes.py's BLOCKS) now that the kernels and GPU
 # shaders multiply their blocks directly. WIDENED stays empty for callers that union the two tables.
 WIDENED = {}
+
+
+# ------------------------------------------------------------------ T962.2.1: imatrix-weighted quantization
+
+
+def _broadcast_imatrix_groups(values: np.ndarray, importance: np.ndarray | None, group_size: int) -> np.ndarray:
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % group_size != 0:
+        raise ValueError(f"Last dimension {arr.shape[-1]} must be a multiple of {group_size}.")
+    if importance is None:
+        return np.ones((arr.size // group_size, group_size), dtype=np.float32)
+    imp = np.asarray(importance, dtype=np.float32)
+    if imp.ndim == 1 and imp.size == arr.shape[-1]:
+        imp = np.broadcast_to(imp, arr.shape)
+    elif imp.shape != arr.shape:
+        raise ValueError(f"importance shape {imp.shape} incompatible with values shape {arr.shape}")
+    return np.maximum(imp.reshape(-1, group_size), np.float32(1e-8)).astype(np.float32, copy=False)
+
+
+def pack_six_bit_scales(sc: np.ndarray, m: np.ndarray) -> np.ndarray:
+    """Inverse of `six_bit_scales`: pack eight 6-bit (sc, m) pairs into 12 bytes per superblock."""
+    sc_u = np.clip(np.asarray(sc, dtype=np.int32), 0, 63).astype(np.uint8)
+    m_u = np.clip(np.asarray(m, dtype=np.int32), 0, 63).astype(np.uint8)
+    n = sc_u.shape[0]
+    out = np.empty((n, 12), dtype=np.uint8)
+    out[:, :4] = (sc_u[:, :4] & 63) | ((sc_u[:, 4:] >> 4) << 6)
+    out[:, 4:8] = (m_u[:, :4] & 63) | ((m_u[:, 4:] >> 4) << 6)
+    out[:, 8:12] = (sc_u[:, 4:] & 15) | ((m_u[:, 4:] & 15) << 4)
+    return out
+
+
+def quantize_q4_k_imatrix(
+    values: np.ndarray,
+    importance: np.ndarray | None = None,
+    *,
+    scale_factors: tuple[float, ...] = (0.65, 0.75, 0.85, 0.92, 1.0, 1.08),
+) -> np.ndarray:
+    """Quantize float32 weights (multiples of 256) to llama.cpp Q4_K blocks (144 B/block) using imatrix weights.
+
+    Minimizes importance-weighted MSE sum(I_j * (w_j - (scale * q_j - min))^2) per 32-weight subgroup
+    and packs exact Q4_K blocks readable by `q4_k(blocks)`.
+    """
+    arr = np.asarray(values, dtype=np.float32)
+    if arr.shape[-1] % VALUES != 0:
+        raise ValueError(f"Q4_K requires last dimension to be a multiple of {VALUES}, got {arr.shape[-1]}")
+    groups = arr.reshape(-1, 32)
+    imp = _broadcast_imatrix_groups(arr, importance, 32).astype(np.float64)
+    g64 = groups.astype(np.float64)
+    n_groups = groups.shape[0]
+
+    w_min = np.minimum(np.min(g64, axis=1), 0.0)
+    w_max = np.maximum(np.max(g64, axis=1), 0.0)
+    base_scale = np.maximum((w_max - w_min) / 15.0, 1e-12)
+    base_min = -w_min
+
+    best_err = np.full((n_groups,), np.inf, dtype=np.float64)
+    best_scale = base_scale.copy()
+    best_min = base_min.copy()
+
+    sum_i = np.sum(imp, axis=1)
+    sum_iw = np.sum(imp * g64, axis=1)
+
+    for factor in scale_factors:
+        cand_s = base_scale * factor
+        # Shift center around weighted mean for tighter clipping on high-importance channels
+        w_center = sum_iw / np.maximum(sum_i, 1e-12)
+        cand_m = np.maximum(-(w_center - 7.5 * cand_s), 0.0) if factor < 1.0 else base_min
+        inv_s = 1.0 / np.maximum(cand_s, 1e-12)
+        q = np.clip(np.rint((g64 + cand_m[:, None]) * inv_s[:, None]), 0.0, 15.0)
+
+        # Weighted least-squares refinement for (a, b) in w ≈ a*q + b (with b = -min <= 0, a >= 0)
+        sum_iq = np.sum(imp * q, axis=1)
+        sum_iq2 = np.sum(imp * q * q, axis=1)
+        sum_iwq = np.sum(imp * g64 * q, axis=1)
+        det = sum_i * sum_iq2 - sum_iq * sum_iq
+        safe = det > 1e-12
+        a = np.where(safe, (sum_i * sum_iwq - sum_iq * sum_iw) / np.where(safe, det, 1.0), cand_s)
+        b = np.where(safe, (sum_iq2 * sum_iw - sum_iq * sum_iwq) / np.where(safe, det, 1.0), -cand_m)
+        a = np.maximum(a, 0.0)
+        m_val = np.maximum(-b, 0.0)
+
+        recon = a[:, None] * q - m_val[:, None]
+        err = np.sum(imp * (g64 - recon) ** 2, axis=1)
+        better = err < best_err
+        if np.any(better):
+            best_err[better] = err[better]
+            best_scale[better] = a[better]
+            best_min[better] = m_val[better]
+
+    # Pack into 256-weight superblocks (8 groups of 32)
+    n_blocks = n_groups // 8
+    scales_blk = best_scale.reshape(n_blocks, 8).astype(np.float32)
+    mins_blk = best_min.reshape(n_blocks, 8).astype(np.float32)
+
+    d_f16 = np.clip(np.max(scales_blk, axis=1) / np.float32(63.0), 0.0, 65504.0).astype(np.float16)
+    dmin_f16 = np.clip(np.max(mins_blk, axis=1) / np.float32(63.0), 0.0, 65504.0).astype(np.float16)
+    d_f32 = d_f16.astype(np.float32)[:, None]
+    dmin_f32 = dmin_f16.astype(np.float32)[:, None]
+
+    sc = np.where(d_f32 > 0, np.clip(np.rint(scales_blk / np.where(d_f32 > 0, d_f32, 1.0)), 0, 63), 0).astype(np.uint8)
+    m_q = np.where(dmin_f32 > 0, np.clip(np.rint(mins_blk / np.where(dmin_f32 > 0, dmin_f32, 1.0)), 0, 63), 0).astype(np.uint8)
+
+    eff_scale = (d_f32 * sc.astype(np.float32))[:, :, None]
+    eff_min = (dmin_f32 * m_q.astype(np.float32))[:, :, None]
+    blk_w = arr.reshape(n_blocks, 8, 32)
+    q_final = np.where(
+        eff_scale > 0,
+        np.clip(np.rint((blk_w + eff_min) / np.where(eff_scale > 0, eff_scale, 1.0)), 0, 15),
+        0,
+    ).astype(np.uint8)
+
+    qs = np.empty((n_blocks, 4, 32), dtype=np.uint8)
+    for k in range(4):
+        qs[:, k, :] = (q_final[:, 2 * k, :] & 15) | ((q_final[:, 2 * k + 1, :] & 15) << 4)
+
+    out = np.empty((n_blocks, 144), dtype=np.uint8)
+    out[:, 0:2] = np.ascontiguousarray(d_f16).view(np.uint8).reshape(n_blocks, 2)
+    out[:, 2:4] = np.ascontiguousarray(dmin_f16).view(np.uint8).reshape(n_blocks, 2)
+    out[:, 4:16] = pack_six_bit_scales(sc, m_q)
+    out[:, 16:144] = qs.reshape(n_blocks, 128)
+    return out
+
+
+def quantize_int6_imatrix(
+    values: np.ndarray,
+    importance: np.ndarray | None = None,
+    *,
+    scale_factors: tuple[float, ...] = (0.60, 0.70, 0.80, 0.88, 0.94, 1.0, 1.06),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Importance-weighted int6 quantization (32 values -> 24 packed bytes + float32 scale).
+
+    Returns `(packed_uint8, scales_f32)` compatible with `engine.packing.unpack6`.
+    """
+    from engine.packing import pack6
+
+    arr = np.asarray(values, dtype=np.float32)
+    groups = arr.reshape(-1, 32)
+    imp = _broadcast_imatrix_groups(arr, importance, 32).astype(np.float64)
+    g64 = groups.astype(np.float64)
+    n_groups = groups.shape[0]
+
+    base_scale = np.max(np.abs(g64), axis=1) / 31.0
+    best_err = np.full((n_groups,), np.inf, dtype=np.float64)
+    best_six = np.zeros((n_groups, 32), dtype=np.int8)
+    best_scale = base_scale.astype(np.float32)
+
+    for factor in scale_factors:
+        cand_s = base_scale * factor
+        inv_s = np.where(cand_s > 1e-12, 1.0 / np.where(cand_s > 1e-12, cand_s, 1.0), 0.0)
+        q = np.clip(np.rint(g64 * inv_s[:, None]), -32, 31)
+        # Closed-form weighted optimal scale s* = sum(I * w * q) / sum(I * q^2)
+        num = np.sum(imp * g64 * q, axis=1)
+        den = np.sum(imp * q * q, axis=1)
+        opt_s = np.where(den > 1e-12, num / np.where(den > 1e-12, den, 1.0), cand_s)
+        opt_s = np.maximum(opt_s, 0.0)
+        recon = opt_s[:, None] * q
+        err = np.sum(imp * (g64 - recon) ** 2, axis=1)
+        better = err < best_err
+        if np.any(better):
+            best_err[better] = err[better]
+            best_six[better] = q[better].astype(np.int8)
+            best_scale[better] = opt_s[better].astype(np.float32)
+
+    packed = pack6((best_six * 4).astype(np.int8))
+    return packed, (best_scale / np.float32(4.0)).astype(np.float32)
+
+
+def quantize_int8_imatrix(
+    values: np.ndarray,
+    importance: np.ndarray | None = None,
+    *,
+    scale_factors: tuple[float, ...] = (0.75, 0.85, 0.92, 1.0, 1.05),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Importance-weighted int8 quantization (group32 -> int8 values + float32 scales)."""
+    from engine.packing import group32
+
+    arr = np.asarray(values, dtype=np.float32)
+    gsize = group32(arr.shape[-1])
+    groups = arr.reshape(-1, gsize)
+    imp = _broadcast_imatrix_groups(arr, importance, gsize).astype(np.float64)
+    g64 = groups.astype(np.float64)
+    n_groups = groups.shape[0]
+
+    base_scale = np.max(np.abs(g64), axis=1) / 127.0
+    best_err = np.full((n_groups,), np.inf, dtype=np.float64)
+    best_q = np.zeros((n_groups, gsize), dtype=np.int8)
+    best_scale = base_scale.astype(np.float32)
+
+    for factor in scale_factors:
+        cand_s = base_scale * factor
+        inv_s = np.where(cand_s > 1e-12, 1.0 / np.where(cand_s > 1e-12, cand_s, 1.0), 0.0)
+        q = np.clip(np.rint(g64 * inv_s[:, None]), -127, 127)
+        num = np.sum(imp * g64 * q, axis=1)
+        den = np.sum(imp * q * q, axis=1)
+        opt_s = np.where(den > 1e-12, num / np.where(den > 1e-12, den, 1.0), cand_s)
+        opt_s = np.maximum(opt_s, 0.0)
+        recon = opt_s[:, None] * q
+        err = np.sum(imp * (g64 - recon) ** 2, axis=1)
+        better = err < best_err
+        if np.any(better):
+            best_err[better] = err[better]
+            best_q[better] = q[better].astype(np.int8)
+            best_scale[better] = opt_s[better].astype(np.float32)
+
+    return best_q, best_scale
