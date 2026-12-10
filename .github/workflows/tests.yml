@@ -158,6 +158,10 @@ jobs:
           PYTHONPATH=src:src/python pytest -q tests/unit --cov=src/python --cov-branch --cov-report=json:.tmp/coverage.json
           python3 scripts/coverage_report.py .tmp/coverage.json --min-total 70.0 --summary-out "$GITHUB_STEP_SUMMARY"
 
+      - name: Benchmark archive & performance.md sync check (T926)
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        run: python3 scripts/summarize_benchmarks.py --check
+
       - name: Build the site
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         # (and what was built, as the deploy holds it: tests/checks/dist-check.ts)

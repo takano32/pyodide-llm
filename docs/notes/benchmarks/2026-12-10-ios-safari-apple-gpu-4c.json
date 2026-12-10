@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "deviceKey": "ios-safari-apple-gpu-4c",
+  "deviceLabel": "iPhone Safari 27.2 (iOS 18.7, Apple GPU)",
+  "mode": "quick",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+    "threads": 4,
+    "memory": null,
+    "build": "9edd852",
+    "site": "https://takano32.github.io/pyodide-llm/benchmark/?run=quick",
+    "mode": "quick"
+  },
+  "adapter": {
+    "adapter": "Apple GPU",
+    "maxBufferSize": 716177408,
+    "maxBufferMiB": 683,
+    "f16": true,
+    "subgroups": false,
+    "dp4a": true
+  },
+  "nextgen": {
+    "adapter": "Apple GPU",
+    "ratios": {
+      "mxfp4": 1.71,
+      "moe": 1.3,
+      "sparse": 0.1,
+      "vit": 0.5
+    }
+  },
+  "results": {
+    "cpu": {
+      "data": {
+        "threads": [
+          { "threads": 1, "ms_tok": 8.4, "gb_s": 25.1, "tok_s": 119.3 },
+          { "threads": 4, "ms_tok": 7.9, "gb_s": 26.5, "tok_s": 125.9, "prefill_ms_tok": 2.45 }
+        ]
+      }
+    },
+    "gpu": {
+      "data": {
+        "layerDecodeMs": 3.19,
+        "layerDecodeGbPerSec": 21.4,
+        "prefillMsPerTok": 3.45,
+        "bridgeRoundTripUs": 615.1
+      }
+    }
+  }
+}

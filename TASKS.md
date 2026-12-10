@@ -33,19 +33,6 @@
     - [ ] T922.3.1 [低][テスト] パッチ消費トークン算出と EXIF 回転補正リサイズの単体テストを追加 — 未着手
     - [ ] T922.3.2 [低][テスト] `tests/browser/` に複数画像貼付・並び替え・削除の E2E テストを追加 — 未着手
     - [ ] T922.3.3 [低][テスト] サイズ超過・非対応形式添付時のエラー表示と復帰を E2E で検証 — 未着手
-- [ ] T926 [低][実機][Python] マルチ端末ベンチマーク JSON 集約（Python）と `docs/performance.md` 実測比較表の自動生成 — 未着手
-  - [ ] T926.1 [低][Python] `/benchmark/` JSON 集約・比較表生成スクリプトの実装 — 未着手
-    - [ ] T926.1.1 [低][Python] `docs/notes/benchmarks/*.json` の共通スキーマ検証と正規化ローダを実装 — 未着手
-    - [ ] T926.1.2 [低][Python] `scripts/summarize_benchmarks.py` で端末横断 Markdown 比較表の生成ロジックを実装 — 未着手
-    - [ ] T926.1.3 [低][Python] `scripts/summarize_benchmarks.py` に `--check` 差分検知モードを追加 — 未着手
-  - [ ] T926.2 [低][ドキュメント] 実測アーカイブ拡充と `docs/performance.md` 同期 — 未着手
-    - [ ] T926.2.1 [低][記録] iPhone Safari（2026-12-10）をはじめ手元実機の JSON アーカイブを `docs/notes/benchmarks/` へ統一形式で保存 — 未着手
-    - [ ] T926.2.2 [低][ドキュメント] `docs/performance.md` に自動生成マーカー区間を配置し実測比較表を同期 — 未着手
-    - [ ] T926.2.3 [低][ドキュメント] 新規端末 JSON 追加手順を `docs/notes/benchmarks/README.md` に記載 — 未着手
-  - [ ] T926.3 [低][テスト][CI] 集計単体テストとドリフト防止 CI 組み込み — 未着手
-    - [ ] T926.3.1 [低][テスト] `pytest` で複数端末 JSON（`Run quick`・`Run all` 混在）の集計と欠損フィールド処理を検証 — 未着手
-    - [ ] T926.3.2 [低][テスト] `--check` が意図的な表ドリフトを非ゼロ終了で検出することを `pytest` で検証 — 未着手
-    - [ ] T926.3.3 [低][CI] `tests.yml` へ `summarize_benchmarks.py --check` を編入 — 未着手
 - [ ] T927 [低][UI][i18n] 3 ページ（チャット・`/benchmark/`・`/decide/`）の日英自動切替（i18n）とキーボード操作・a11y 完全対応 — 未着手
   - [ ] T927.1 [低][UI] 日英メッセージカタログ整備と自動・手動言語切替 — 未着手
     - [ ] T927.1.1 [低][UI] チャット・`/benchmark/`・`/decide/` の全固定文言を抽出し日英メッセージ辞書（`ja`/`en`）を整備 — 未着手
@@ -833,24 +820,6 @@
 ##### T922.3.1 [低][テスト] パッチ消費トークン算出と EXIF 回転補正リサイズの単体テストを追加 — 状態: **未着手**
 ##### T922.3.2 [低][テスト] `tests/browser/` に複数画像貼付・並び替え・削除の E2E テストを追加 — 状態: **未着手**
 ##### T922.3.3 [低][テスト] サイズ超過・非対応形式添付時のエラー表示と復帰を E2E で検証 — 状態: **未着手**
-
-### T926 [低][実機][Python] マルチ端末ベンチマーク JSON 集約（Python）と `docs/performance.md` 実測比較表の自動生成 — 状態: **未着手**
-- 背景: `/benchmark/` の JSON エクスポート（`T895`）を Python で集約し、iPhone Safari・macOS・Chromebook・Linux・Windows の実測比較表を再現可能に維持する。
-
-#### T926.1 [低][Python] `/benchmark/` JSON 集約・比較表生成スクリプトの実装 — 状態: **未着手**
-##### T926.1.1 [低][Python] `docs/notes/benchmarks/*.json` の共通スキーマ検証と正規化ローダを実装 — 状態: **未着手**
-##### T926.1.2 [低][Python] `scripts/summarize_benchmarks.py` で端末横断 Markdown 比較表の生成ロジックを実装 — 状態: **未着手**
-##### T926.1.3 [低][Python] `scripts/summarize_benchmarks.py` に `--check` 差分検知モードを追加 — 状態: **未着手**
-
-#### T926.2 [低][ドキュメント] 実測アーカイブ拡充と `docs/performance.md` 同期 — 状態: **未着手**
-##### T926.2.1 [低][記録] iPhone Safari（2026-12-10）をはじめ手元実機の JSON アーカイブを `docs/notes/benchmarks/` へ統一形式で保存 — 状態: **未着手**
-##### T926.2.2 [低][ドキュメント] `docs/performance.md` に自動生成マーカー区間を配置し実測比較表を同期 — 状態: **未着手**
-##### T926.2.3 [低][ドキュメント] 新規端末 JSON 追加手順を `docs/notes/benchmarks/README.md` に記載 — 状態: **未着手**
-
-#### T926.3 [低][テスト][CI] 集計単体テストとドリフト防止 CI 組み込み — 状態: **未着手**
-##### T926.3.1 [低][テスト] `pytest` で複数端末 JSON（`Run quick`・`Run all` 混在）の集計と欠損フィールド処理を検証 — 状態: **未着手**
-##### T926.3.2 [低][テスト] `--check` が意図的な表ドリフトを非ゼロ終了で検出することを `pytest` で検証 — 状態: **未着手**
-##### T926.3.3 [低][CI] `tests.yml` へ `summarize_benchmarks.py --check` を編入 — 状態: **未着手**
 
 ### T927 [低][UI][i18n] 3 ページ（チャット・`/benchmark/`・`/decide/`）の日英自動切替（i18n）とキーボード操作・a11y 完全対応 — 状態: **未着手**
 - 背景: 画面文言に英語と日本語が混在しているため、ブラウザ言語に応じた日英切替とキーボード操作性を 3 ページ全体で統一する。

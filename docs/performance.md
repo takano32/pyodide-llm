@@ -59,3 +59,14 @@ Active performance model, CPU/WASM SIMD kernel rules, KV cache policies, and ben
   - `node tests/bench/profile.ts` — per-operator forward-pass timing breakdown.
   - `node tests/bench/encode-bench.ts` — tokenizer encoding benchmark.
   - `/benchmark/` — in-browser CPU/GPU bandwidth, GOPS, and end-to-end model timing suite.
+
+## Measured Device Comparison
+
+Auto-generated from `docs/notes/benchmarks/*.json` via `python3 scripts/summarize_benchmarks.py --write` (see [docs/notes/benchmarks/README.md](notes/benchmarks/README.md)).
+
+<!-- BENCHMARK_TABLE_START -->
+| Date | Device | Mode | CPU Decode | CPU Prefill | GPU 1L Decode | GPU Prefill | Next-gen (GPU÷CPU) | Archive |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | iPhone Safari 27.2 (iOS 18.7, Apple GPU) | `quick` | 125.9 tok/s / 26.5 GB/s | 2.45 ms/tok | 3.19 ms / 21.4 GB/s | 3.45 ms/tok | MXFP4 1.71×, MoE 1.30×, Sparse 0.10×, ViT 0.50× | [2026-12-10-ios-safari-apple-gpu-4c.json](notes/benchmarks/2026-12-10-ios-safari-apple-gpu-4c.json) |
+| 2026-12-03 | iPhone Safari 27.2 (iOS 18.7, Apple GPU) | `all` | 80.8 tok/s / 17.0 GB/s | 6.00 ms/tok | 4.50 ms / 15.2 GB/s | 4.10 ms/tok | — | [2026-12-03-ios-safari-apple-gpu-4c.json](notes/benchmarks/2026-12-03-ios-safari-apple-gpu-4c.json) |
+<!-- BENCHMARK_TABLE_END -->

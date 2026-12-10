@@ -3671,6 +3671,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T924.3.2](T924.md) [中][テスト] `tests/unit/` に異常 Jinja テンプレート・破損語彙の DoS 耐性 `pytest` を追加
     - [x] [T924.3.3](T924.md) [中][テスト] `tests/contracts/markdown-check.ts` に SVG・数式・コードブロック・リンク経由の XSS 回帰テストを拡充
 - [x] [T925](T925.md)
+- [x] [T926](T926.md)
 - [x] [T928](T928.md) [中][Python][機能] ブラウザ内ローカル Embeddings 抽出と Python（NumPy）軽量文書 RAG
   - [x] [T928.1](T928.md) [中][Python] Python 正本での Embeddings 抽出・チャンク分割・ベクトル索引
     - [x] [T928.1.1](T928.md) [中][Python] `src/python/engine/embeddings.py` で hidden state の mean pooling・L2 正規化による埋め込み抽出を実装
