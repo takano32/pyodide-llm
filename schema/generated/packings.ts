@@ -245,6 +245,7 @@ export const FAMILY_TITLES = [
   "GPT-NeoX",
   "DeepSeek MLA",
   "Llama 4",
+  "RWKV-7",
 ] as const;
 
 export type FamilyTitle = (typeof FAMILY_TITLES)[number];

@@ -19,7 +19,7 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）�
 
 8. **スキーマ正本同期（`schema/families.json`）**: 新しい家族を追加したら `schema/families.json` にもエントリを追加し `python3 scripts/gen_schema.py && python3 scripts/gen_schema.py --check && python3 scripts/python_facts.py` で Python/TS 定数を再生成する。Llama 4（`llama4_text`）のように iRoPE・Chunked Attention・Shared+Routed MoE を持つ場合はメタ項目（`irope`, `chunked_attention`, `moe_shared_expert`）も記録する。
 
-### 対応家族一覧（全 27 家族・`schema/families.json` 正本）
+### 対応家族一覧（全 28 家族・`schema/families.json` 正本）
 
 | 家族名 | `model_type` | `arch` | GGUF | 主な特徴 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -50,3 +50,4 @@ AGENTS.md の「物を足す手順」節から移した（T658、2026-11-12）�
 | GPT-NeoX | `gpt_neox` | `neox` | `gptneox` | — |
 | DeepSeek MLA | `deepseek_v2` | `llama` | `deepseek2` | MLA |
 | Llama 4 | `llama4_text` | `llama` | `llama4` | iRoPE, Chunked Attention, Shared+Routed MoE |
+| RWKV-7 | `rwkv7` | `llama` | `rwkv7` | O(1) RNN, KV-cache-free |

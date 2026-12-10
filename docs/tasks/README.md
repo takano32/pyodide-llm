@@ -3912,6 +3912,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T960.3.1](T960.md) [低][テスト] 小規模合成 Llama 4 チェックポイントによる変換→NumPy 推論 `pytest` を追加
     - [x] [T960.3.2](T960.md) [低][テスト] WASM / WebGPU 推論の数値一致契約テストを追加
     - [x] [T960.3.3](T960.md) [低][ドキュメント] `docs/notes/adding/family.md` と対応家族表を最新化
+- [x] [T961](T961.md) [低][アーキテクチャ][Python] 定数メモリ RNN アーキテクチャ（RWKV-7 Goose）の Python 変換・推論対応
+  - [x] [T961.1](T961.md) [低][Python] RWKV-7 変換器と状態遷移 NumPy 参照実装
+    - [x] [T961.1.1](T961.md) [低][Python] `schema/families.json` と `src/python/convert/families/rwkv7.py` に RWKV-7 重み変換・状態レイアウト定義を追加
+    - [x] [T961.1.2](T961.md) [低][Python] 時間混合（Generalized Delta Rule 状態更新）を `src/python/engine/rwkv7.py` に実装
+    - [x] [T961.1.3](T961.md) [低][Python] チャネル混合と定数サイズ状態保持クラスを `src/python/engine/rwkv7.py` に実装
+  - [x] [T961.2](T961.md) [低][WASM] 状態更新カーネル統合とランタイム接続
+    - [x] [T961.2.1](T961.md) [低][WASM] `kernels/kernel/stateful.ts` の状態更新カーネルへ RWKV-7 時間混合ステップを統合
+    - [x] [T961.2.2](T961.md) [低][ランタイム] 状態サイズ $O(1)$ モデル向けのメモリ見積もりと非巻き戻し判定をランタイムへ結線
+    - [x] [T961.2.3](T961.md) [低][Python] RWKV-7 状態スナップショットの保存・復元フックを整備
+  - [x] [T961.3](T961.md) [低][テスト][ベンチマーク] 数値一致・長文定数メモリ検証と計測
+    - [x] [T961.3.1](T961.md) [低][テスト] 小規模ダミー RWKV-7 モデルの変換→NumPy / WASM 参照数値一致 `pytest` を追加
+    - [x] [T961.3.2](T961.md) [低][テスト] 4,096 トークン超の連続生成で追加 KV メモリ増加が 0 であることを自動検証
+    - [x] [T961.3.3](T961.md) [低][ベンチマーク] 長文生成時の定数メモリ・tok/s 推移を計測し Transformer 系と比較記録
 - [x] [T962](T962.md) キャリブレーション活性統計収集と `imatrix` パーサ — **完了**
   - [x] [T962.2](T962.md) `imatrix` 重み付き量子化パイプライン組み込み — **完了**
   - [x] [T962.3](T962.md) `imatrix` 整合テストと品質改善計測 — **完了**

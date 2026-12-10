@@ -149,3 +149,81 @@ export function delta_rule(out: usize, state: usize, next: usize, c: usize, work
     }
   }
 }
+
+// T961.2.1: One token of RWKV-7 (Goose) Generalized Delta Rule Time-Mixing per head:
+//   sa[i] = sum_j S[i, j] * kk[j]
+//   next[i, j] = S[i, j] * w[j] - sa[i] * (kk[j] * a[j]) + v[i] * k[j]
+//   out[i] = sum_j next[i, j] * r[j]
+// state, next: (n_heads, head_dim, head_dim) row-major float32; r, w, k, v, kk, a, out: (n_heads, head_dim) float32.
+export function rwkv7_wkv(
+  out: usize,
+  state: usize,
+  next: usize,
+  r: usize,
+  w: usize,
+  k: usize,
+  v: usize,
+  kk: usize,
+  a: usize,
+  n_heads: i32,
+  head_dim: i32,
+): void {
+  const hd4 = head_dim & ~3;
+  const rowBytes = <usize>head_dim << 2;
+  const headBytes = <usize>head_dim * rowBytes;
+  for (let h = 0; h < n_heads; h++) {
+    const vecOff = <usize>h * rowBytes;
+    const matOff = <usize>h * headBytes;
+    const rH = r + vecOff, wH = w + vecOff, kH = k + vecOff, vH = v + vecOff;
+    const kkH = kk + vecOff, aH = a + vecOff, outH = out + vecOff;
+    for (let i = 0; i < head_dim; i++) {
+      const rowFrom = state + matOff + <usize>i * rowBytes;
+      const rowTo = next + matOff + <usize>i * rowBytes;
+      // sa = sum_j S[i, j] * kk[j]
+      let saVec = f32x4.splat(0.0);
+      let j = 0;
+      for (; j < hd4; j += 4) {
+        const p = <usize>j << 2;
+        saVec = f32x4.add(saVec, f32x4.mul(v128.load(rowFrom + p), v128.load(kkH + p)));
+      }
+      let sa: f32 = f32x4.extract_lane(saVec, 0) + f32x4.extract_lane(saVec, 1)
+                  + f32x4.extract_lane(saVec, 2) + f32x4.extract_lane(saVec, 3);
+      for (; j < head_dim; j++) {
+        const p = <usize>j << 2;
+        sa += load<f32>(rowFrom + p) * load<f32>(kkH + p);
+      }
+
+      const vi = load<f32>(vH + (<usize>i << 2));
+      const saSplat = f32x4.splat(sa);
+      const viSplat = f32x4.splat(vi);
+      let yVec = f32x4.splat(0.0);
+      j = 0;
+      for (; j < hd4; j += 4) {
+        const p = <usize>j << 2;
+        const sPrev = v128.load(rowFrom + p);
+        const wVec = v128.load(wH + p);
+        const kkVec = v128.load(kkH + p);
+        const aVec = v128.load(aH + p);
+        const kVec = v128.load(kH + p);
+        const rVec = v128.load(rH + p);
+        const sNew = f32x4.add(
+          f32x4.sub(f32x4.mul(sPrev, wVec), f32x4.mul(saSplat, f32x4.mul(kkVec, aVec))),
+          f32x4.mul(viSplat, kVec),
+        );
+        v128.store(rowTo + p, sNew);
+        yVec = f32x4.add(yVec, f32x4.mul(sNew, rVec));
+      }
+      let yi: f32 = f32x4.extract_lane(yVec, 0) + f32x4.extract_lane(yVec, 1)
+                  + f32x4.extract_lane(yVec, 2) + f32x4.extract_lane(yVec, 3);
+      for (; j < head_dim; j++) {
+        const p = <usize>j << 2;
+        const sNew = load<f32>(rowFrom + p) * load<f32>(wH + p)
+                   - sa * (load<f32>(kkH + p) * load<f32>(aH + p))
+                   + vi * load<f32>(kH + p);
+        store<f32>(rowTo + p, sNew);
+        yi += sNew * load<f32>(rH + p);
+      }
+      store<f32>(outH + (<usize>i << 2), yi);
+    }
+  }
+}

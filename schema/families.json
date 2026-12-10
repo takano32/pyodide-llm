@@ -702,6 +702,35 @@
       "irope": true,
       "chunked_attention": true,
       "moe_shared_expert": true
+    },
+    {
+      "title": "RWKV-7",
+      "primary_model_type": "rwkv7",
+      "model_types": [
+        "rwkv7"
+      ],
+      "renamed_model_types": [],
+      "arch": "llama",
+      "gguf": "rwkv7",
+      "norm": "rms_norm",
+      "activation": "silu",
+      "gated_ffn": true,
+      "rope": "whole",
+      "fixed_context": false,
+      "free_heads": true,
+      "scaled_rope": true,
+      "rope_scalings": [
+        "llama3",
+        "linear",
+        "yarn"
+      ],
+      "per_layer_rotary": false,
+      "local_attention": false,
+      "stateful": null,
+      "rotatable": true,
+      "classifier": "lm_head.weight",
+      "constant_memory_rnn": true,
+      "kv_cache_free": true
     }
   ]
 }

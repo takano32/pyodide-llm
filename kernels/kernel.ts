@@ -33,7 +33,7 @@ export { norm, gelu, swiglu } from "./kernel/activations";
 export { add_columns } from "./kernel/matmul";
 export { add } from "./kernel/activations";
 export { argmax } from "./kernel/sample";
-export { gate, convolve, short_conv, delta_rule } from "./kernel/stateful";
+export { gate, convolve, short_conv, delta_rule, rwkv7_wkv } from "./kernel/stateful";
 export { penalize, dry, sample } from "./kernel/sample";
 export { rotate, unrotate } from "./kernel/activations";
 export { geglu } from "./kernel/activations";

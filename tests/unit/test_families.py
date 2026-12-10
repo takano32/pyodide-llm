@@ -115,6 +115,7 @@ FACTS = {
     "gpt_neox": Facts("GPT-NeoX", "neox", "gptneox", "embed_out.weight", {"partly"}, "", set(), NEOX_MARKS),
     "deepseek_v2": Facts("DeepSeek MLA", "llama", "deepseek2", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
     "llama4_text": Facts("Llama 4", "llama", "llama4", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
+    "rwkv7": Facts("RWKV-7", "llama", "rwkv7", "lm_head.weight", LLAMAS, "", {"qk_norm"}, TURNED),
 }
 
 
