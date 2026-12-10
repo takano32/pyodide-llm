@@ -3592,3 +3592,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T916.3.1](T916.md) [中][テスト] ネストオブジェクト・配列・enum・nullable を含む JSON Schema の 100% パース成功を `pytest` で検証
     - [x] [T916.3.2](T916.md) [中][テスト] 不正スキーマ入力時の明示エラーとフォールバック挙動を `pytest` で検証
     - [x] [T916.3.3](T916.md) [中][ベンチマーク] 1 トークンあたりのマスク生成オーバーヘッド（ms/tok）を計測し許容範囲を確認
+- [x] [T917](T917.md) [中][Python][エコシステム] `pyodide-llm` Python パッケージ公開 API（Pure Python Wheel・JupyterLite / Pyodide 3 行利用）
+  - [x] [T917.1](T917.md) [中][Python] 公開 Python API ファサードと `pyproject.toml` パッケージ化
+    - [x] [T917.1.1](T917.md) [中][Python] `pyodide_llm` 公開 API のコア操作（`load()`・`generate()`・ストリーミングイテレータ）を実装
+    - [x] [T917.1.2](T917.md) [中][Python] 翻訳・判定 API（`translate()`・`decide()`）と型スタブ（`py.typed`）を整備
+    - [x] [T917.1.3](T917.md) [中][ビルド] `pyproject.toml` で Pure Python Wheel（`.whl`）をビルド可能にし収録ファイル・依存関係を検証
+  - [x] [T917.2](T917.md) [低][テスト] Pyodide・CPython 両環境での Wheel 導入 E2E 検証
+    - [x] [T917.2.1](T917.md) [低][テスト] 独立した Pyodide 環境で `micropip` / `.whl` 読み込み→推論実行の最小 E2E を検証
+    - [x] [T917.2.2](T917.md) [低][テスト] ローカル CPython 環境で `.whl` インストール→`generate()`・`translate()`・`decide()` の `pytest` 検証を追加
+    - [x] [T917.2.3](T917.md) [低][テスト] 公開 API の型検査（`pyright`）と `__all__` エクスポート契約テストを追加
+  - [x] [T917.3](T917.md) [低][ドキュメント] JupyterLite / 汎用 Pyodide 向けドキュメント整備
+    - [x] [T917.3.1](T917.md) [低][ドキュメント] `README.md` に 3 行クイックスタートとインストール手順を追記
+    - [x] [T917.3.2](T917.md) [低][ドキュメント] `docs/` に `pyodide_llm` 公開 API リファレンスを作成
+    - [x] [T917.3.3](T917.md) [低][ドキュメント] JupyterLite ノートブック実行例とトラブルシューティングを追記

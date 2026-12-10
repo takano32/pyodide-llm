@@ -27,6 +27,25 @@ Three groups in the model list (`?model=<id>` opens directly; downloads > 500 MB
 - `?checkpoint=<url>&tokenizer=<url>`: llama2.c format over CORS range requests.
 - Local folder/file drop: reads files in place without uploading.
 
+## Python Package Quickstart (`pyodide_llm`)
+
+Build or install the Pure Python Wheel (`numpy>=1.24` only) for CPython, Pyodide, or JupyterLite:
+
+```bash
+pip install .
+# or build a .whl for micropip / JupyterLite:
+pip wheel --no-build-isolation --no-deps . -w dist-wheel/
+```
+
+```python
+import pyodide_llm
+
+model = pyodide_llm.load("model.bin", "tokenizer.bin")
+print(model.generate("Once upon a time", max_tokens=64))
+```
+
+See [docs/python-api.md](docs/python-api.md) for streaming (`stream()`), translation (`translate()`), structured JSON Schema decisions (`decide()`), and JupyterLite notebook examples.
+
 ## Development
 
 Requirements: Node.js 26+ (`.nvmrc`) and Python 3 with NumPy.

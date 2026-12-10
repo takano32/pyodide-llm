@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T917 [中][Python][エコシステム] `pyodide-llm` Python パッケージ公開 API（Pure Python Wheel・JupyterLite / Pyodide 3 行利用） — 未着手
-  - [ ] T917.1 [中][Python] 公開 Python API ファサードと `pyproject.toml` パッケージ化 — 未着手
-    - [ ] T917.1.1 [中][Python] `pyodide_llm` 公開 API のコア操作（`load()`・`generate()`・ストリーミングイテレータ）を実装 — 未着手
-    - [ ] T917.1.2 [中][Python] 翻訳・判定 API（`translate()`・`decide()`）と型スタブ（`py.typed`）を整備 — 未着手
-    - [ ] T917.1.3 [中][ビルド] `pyproject.toml` で Pure Python Wheel（`.whl`）をビルド可能にし収録ファイル・依存関係を検証 — 未着手
-  - [ ] T917.2 [低][テスト] Pyodide・CPython 両環境での Wheel 導入 E2E 検証 — 未着手
-    - [ ] T917.2.1 [低][テスト] 独立した Pyodide 環境で `micropip` / `.whl` 読み込み→推論実行の最小 E2E を検証 — 未着手
-    - [ ] T917.2.2 [低][テスト] ローカル CPython 環境で `.whl` インストール→`generate()`・`translate()`・`decide()` の `pytest` 検証を追加 — 未着手
-    - [ ] T917.2.3 [低][テスト] 公開 API の型検査（`pyright`）と `__all__` エクスポート契約テストを追加 — 未着手
-  - [ ] T917.3 [低][ドキュメント] JupyterLite / 汎用 Pyodide 向けドキュメント整備 — 未着手
-    - [ ] T917.3.1 [低][ドキュメント] `README.md` に 3 行クイックスタートとインストール手順を追記 — 未着手
-    - [ ] T917.3.2 [低][ドキュメント] `docs/` に `pyodide_llm` 公開 API リファレンスを作成 — 未着手
-    - [ ] T917.3.3 [低][ドキュメント] JupyterLite ノートブック実行例とトラブルシューティングを追記 — 未着手
 - [ ] T918 [中][CI][運用] 14 GitHub Actions ワークフローの実行時間・キャッシュ最適化とパイプライン簡素化 — 未着手
   - [ ] T918.1 [中][CI] ビルド・`naga`・WASM・Pyodide キャッシュ効率化とパスフィルタ最適化 — 未着手
     - [ ] T918.1.1 [中][CI] `deploy.yml`・`tests.yml`・`browsers.yml` の工程別所要時間を計測しボトルネック一覧を作成 — 未着手
@@ -1061,24 +1048,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T917 [中][Python][エコシステム] `pyodide-llm` Python パッケージ公開 API（Pure Python Wheel・JupyterLite / Pyodide 3 行利用） — 状態: **未着手**
-- 背景: プロジェクト名通り Pyodide 上の Python ライブラリとして再利用しやすくし、デモページ以外（JupyterLite・独立 HTML・ローカル Python）からも統一 API で呼べるようにする。
-
-#### T917.1 [中][Python] 公開 Python API ファサードと `pyproject.toml` パッケージ化 — 状態: **未着手**
-##### T917.1.1 [中][Python] `pyodide_llm` 公開 API のコア操作（`load()`・`generate()`・ストリーミングイテレータ）を実装 — 状態: **未着手**
-##### T917.1.2 [中][Python] 翻訳・判定 API（`translate()`・`decide()`）と型スタブ（`py.typed`）を整備 — 状態: **未着手**
-##### T917.1.3 [中][ビルド] `pyproject.toml` で Pure Python Wheel（`.whl`）をビルド可能にし収録ファイル・依存関係を検証 — 状態: **未着手**
-
-#### T917.2 [低][テスト] Pyodide・CPython 両環境での Wheel 導入 E2E 検証 — 状態: **未着手**
-##### T917.2.1 [低][テスト] 独立した Pyodide 環境で `micropip` / `.whl` 読み込み→推論実行の最小 E2E を検証 — 状態: **未着手**
-##### T917.2.2 [低][テスト] ローカル CPython 環境で `.whl` インストール→`generate()`・`translate()`・`decide()` の `pytest` 検証を追加 — 状態: **未着手**
-##### T917.2.3 [低][テスト] 公開 API の型検査（`pyright`）と `__all__` エクスポート契約テストを追加 — 状態: **未着手**
-
-#### T917.3 [低][ドキュメント] JupyterLite / 汎用 Pyodide 向けドキュメント整備 — 状態: **未着手**
-##### T917.3.1 [低][ドキュメント] `README.md` に 3 行クイックスタートとインストール手順を追記 — 状態: **未着手**
-##### T917.3.2 [低][ドキュメント] `docs/` に `pyodide_llm` 公開 API リファレンスを作成 — 状態: **未着手**
-##### T917.3.3 [低][ドキュメント] JupyterLite ノートブック実行例とトラブルシューティングを追記 — 状態: **未着手**
 
 ### T918 [中][CI][運用] 14 GitHub Actions ワークフローの実行時間・キャッシュ最適化とパイプライン簡素化 — 状態: **未着手**
 - 背景: `Deploy to GitHub Pages` が約 5 分かかるなど 14 ワークフロー全体の所要時間と重複実行が大きい。キャッシュ効率化と Python 統合後の構成整理で回転速度を上げる。

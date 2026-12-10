@@ -1,3 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyodide-llm"
+version = "0.1.0"
+description = "Pure-Python LLM inference, translation, and structured decision engine for Pyodide, JupyterLite, and CPython."
+readme = "README.md"
+license = { text = "MPL-2.0" }
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24"]
+
+[project.urls]
+Homepage = "https://takano32.github.io/pyodide-llm/"
+Repository = "https://github.com/takano32/pyodide-llm"
+
+[tool.setuptools]
+packages = ["pyodide_llm", "engine", "convert", "convert.families"]
+py-modules = ["llm", "llama2_convert"]
+include-package-data = true
+
+[tool.setuptools.package-dir]
+pyodide_llm = "src/pyodide_llm"
+"" = "src/python"
+
+[tool.setuptools.package-data]
+pyodide_llm = ["py.typed"]
+
 [tool.ruff]
 target-version = "py311"
 line-length = 120
@@ -12,9 +41,14 @@ select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B007", "B0
 "tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
 
 [tool.pyright]
-include = ["src/python", "scripts", "kernels/build.py", "tests"]
+include = ["src/pyodide_llm", "src/python", "scripts", "kernels/build.py", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
+reportMissingImports = false
+
+[[tool.pyright.executionEnvironments]]
+root = "src/pyodide_llm"
+extraPaths = ["src/pyodide_llm", "src/python"]
 reportMissingImports = false
 
 [[tool.pyright.executionEnvironments]]
