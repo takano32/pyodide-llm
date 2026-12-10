@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": "pyodide-llm-quant-mini-eval",
+  "items": [
+    {
+      "id": "ja-01",
+      "task": "ja",
+      "prompt": "日本の首都はどこですか？",
+      "reference": "東京です。",
+      "target_ids": [1, 2, 3, 4]
+    },
+    {
+      "id": "ja-02",
+      "task": "ja",
+      "prompt": "WebAssembly の主な利点を一言で述べてください。",
+      "reference": "ブラウザ上で高速かつ安全に動作します。",
+      "target_ids": [2, 3, 4, 5]
+    },
+    {
+      "id": "en-01",
+      "task": "en",
+      "prompt": "What is the boiling point of water at sea level?",
+      "reference": "100 degrees Celsius.",
+      "target_ids": [3, 4, 5, 6]
+    },
+    {
+      "id": "en-02",
+      "task": "en",
+      "prompt": "Name the data structure that follows LIFO order.",
+      "reference": "Stack.",
+      "target_ids": [4, 5, 6, 7]
+    },
+    {
+      "id": "code-01",
+      "task": "code",
+      "prompt": "Write a Python one-liner to reverse a string s.",
+      "reference": "s[::-1]",
+      "target_ids": [5, 6, 7, 1]
+    },
+    {
+      "id": "code-02",
+      "task": "code",
+      "prompt": "Return the sum of even numbers in xs in Python.",
+      "reference": "sum(x for x in xs if x % 2 == 0)",
+      "target_ids": [6, 7, 1, 2]
+    },
+    {
+      "id": "trans-01",
+      "task": "translation",
+      "prompt": "Translate to Japanese: Good morning.",
+      "reference": "おはようございます。",
+      "target_ids": [7, 1, 2, 3]
+    },
+    {
+      "id": "trans-02",
+      "task": "translation",
+      "prompt": "Translate to English: 今日は晴れです。",
+      "reference": "It is sunny today.",
+      "target_ids": [1, 3, 5, 7]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "dataset": "pyodide-llm-quant-mini-eval",
+  "formats": {
+    "Q8_0": {
+      "format": "Q8_0",
+      "perplexity": 1.5095,
+      "exact_match": 1.0,
+      "chrf": 100.0,
+      "bleu": 100.0,
+      "num_items": 8
+    },
+    "Q4_K": {
+      "format": "Q4_K",
+      "perplexity": 1.6221,
+      "exact_match": 1.0,
+      "chrf": 100.0,
+      "bleu": 100.0,
+      "num_items": 8
+    },
+    "MXFP4": {
+      "format": "MXFP4",
+      "perplexity": 1.7312,
+      "exact_match": 1.0,
+      "chrf": 100.0,
+      "bleu": 100.0,
+      "num_items": 8
+    },
+    "ternary": {
+      "format": "ternary",
+      "perplexity": 2.1434,
+      "exact_match": 1.0,
+      "chrf": 100.0,
+      "bleu": 100.0,
+      "num_items": 8
+    },
+    "1-bit": {
+      "format": "1-bit",
+      "perplexity": 2.5038,
+      "exact_match": 0.875,
+      "chrf": 95.35,
+      "bleu": 93.75,
+      "num_items": 8
+    }
+  }
+}
