@@ -27,6 +27,7 @@ import { mountLocalLoaderUI } from "./local-loader.ts";
 import { mountHfMirrorUI } from "./hf-mirror.ts";
 import { mountDiagnosticsUI } from "./diagnostics.ts";
 import { mountVoiceUI } from "./voice.ts";
+import { mountContextMeterUI } from "./context-meter.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -42,3 +43,4 @@ mountLocalLoaderUI();
 mountHfMirrorUI();
 mountDiagnosticsUI();
 mountVoiceUI();
+mountContextMeterUI();

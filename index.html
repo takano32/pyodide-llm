@@ -248,6 +248,11 @@
         <div id="rag-doc-list" class="rag-doc-list" hidden></div>
         <div id="rag-citations" hidden></div>
       </div>
+      <div id="context-meter" class="context-meter" hidden>
+        <div class="context-meter-track"><div id="context-meter-bar" class="context-meter-bar" role="progressbar" aria-valuemin="0" aria-valuenow="0" aria-valuemax="4096"></div></div>
+        <span id="context-meter-label" class="hint"></span>
+      </div>
+      <div id="context-toast" class="context-toast hint" hidden role="status" aria-live="polite"></div>
       <form id="composer" aria-label="Prompt composer">
         <button id="settings-open" type="button" popovertarget="settings" aria-controls="settings" aria-label="Generation settings" title="Generation settings">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>

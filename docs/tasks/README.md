@@ -3729,6 +3729,7 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T935.3.1](T935.md) [低][テスト] `tests/unit/` に `chat`・`translate`・`convert`・`eval` の `pytest` 検証を追加
     - [x] [T935.3.2](T935.md) [低][テスト] 標準入力パイプ処理と `--json` 出力スキーマ一致を `pytest` で検証
     - [x] [T935.3.3](T935.md) [低][テスト] 不正引数・存在しないモデル指定時の非ゼロ終了コードとエラー文言を `pytest` で検証
+- [x] [T936](T936.md)
 - [x] [T943](T943.md) [中][信頼性][マルチタブ] Web Locks API・`BroadcastChannel` によるマルチタブ排他制御と OPFS・メモリ競合防止
   - [x] [T943.1](T943.md) [中][Python][OPFS] ロック契約の Python 正本定義と OPFS 書き込み排他（Web Locks API）
     - [x] [T943.1.1](T943.md) [中][Python] ロック種別（`opfs-write:<model_id>`・`opfs-gc`・`active-inference`）とタブ間イベント契約を Python 正本で定義
