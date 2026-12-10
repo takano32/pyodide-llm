@@ -53,3 +53,12 @@
   python3 scripts/coverage_report.py .tmp/coverage.json --min-total 70.0
   ```
 - HTML レポートは `.tmp/htmlcov/index.html` をブラウザで開いてモジュール別の未網羅行・分岐を確認する。
+
+## `/benchmark/?run=quick` 回帰確認（T921）
+
+- ローカル検証: `npm run build && node tests/bench/bench-check.ts --dist chromium --quick --max-seconds 240 --artifact-dir .tmp/bench-quick-artifacts`
+- 確認項目:
+  1. 実行セクションが `device`・`cpu`・`gpu`・`nextgen` の 4 つに限定され `model`・`storage`・`line`・`memory` が走らないこと
+  2. GPU 計画に重い full 専用ステップ（`bandwidth`・`token`・`generate`・`overhead`・`layerSteps`・`ternary`）が混入しないこと
+  3. 終了後の Markdown・JSON エクスポート（`schemaVersion: 1`・`exportedAt`・`deviceKey`・`environment`・`results`）が整合すること
+  4. CI（`.github/workflows/bench.yml` の `bench-quick` ジョブ）で 240 秒上限と失敗時アーティファクト保存が有効であること

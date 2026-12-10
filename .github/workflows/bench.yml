@@ -140,3 +140,53 @@ jobs:
           done
           echo "=== $failed of $TIMES tries failed"
           [ "$failed" = 0 ]
+
+  # T921: fast mobile-safe ?run=quick E2E regression gate with duration threshold and failure artifacts
+  bench-quick:
+    name: quick-e2e (ubuntu-latest)
+    needs: site
+    if: ${{ always() && (needs.site.result == 'success' || needs.site.result == 'skipped') && (inputs.run == 'quick' || inputs.run == 'all' || inputs.run == '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: ./.github/actions/setup
+        with:
+          python: ''
+
+      - name: Install test tools and Chromium
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          bash tests/scripts/apt-timeouts.sh
+          npm ci
+          npx playwright-core install --with-deps chromium
+
+      - name: Take the built site
+        if: ${{ inputs.build != '' }}
+        uses: actions/download-artifact@v7
+        with:
+          name: site
+          path: dist/
+
+      - name: Run ?run=quick E2E with duration threshold
+        shell: bash
+        env:
+          SITE: ${{ inputs.url || 'https://takano32.github.io/pyodide-llm/' }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          set -o pipefail
+          if [ -n "$BUILD" ]; then where=(--dist); else where=("$SITE"); fi
+          node tests/bench/bench-check.ts "${where[@]}" chromium --quick --max-seconds 240 --artifact-dir .tmp/bench-quick-artifacts | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload failure screenshot and console logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench-quick-failure
+          path: .tmp/bench-quick-artifacts/
+          retention-days: 7
+          if-no-files-found: ignore

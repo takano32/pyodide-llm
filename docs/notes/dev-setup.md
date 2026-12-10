@@ -79,3 +79,14 @@ Chrome DevTools MCP をヘッドレス環境で使う場合:
 ```sh
 claude mcp add chrome-devtools -s local -- bunx -y chrome-devtools-mcp@latest --headless --isolated
 ```
+
+## ローカル `?run=quick` ベンチマーク E2E 実行（T921）
+
+モバイル安全モード（`?run=quick`: `device`・`cpu`・`gpu`・`nextgen` の 4 セクションのみ）をローカルのビルド済み `dist/` に対して確認する手順:
+
+```bash
+npm run build
+node tests/bench/bench-check.ts --dist chromium --quick --max-seconds 240 --artifact-dir .tmp/bench-quick-artifacts
+```
+
+失敗時は `.tmp/bench-quick-artifacts/` に失敗時スクリーンショット（`*-failure.png`）とコンソールログ（`*-console.log`）が保存される。

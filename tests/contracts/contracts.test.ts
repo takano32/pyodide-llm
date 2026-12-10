@@ -77,6 +77,7 @@ const CONTRACT_SCRIPTS = [
   "tests/contracts/opfs-thermal-check.ts",
   "tests/contracts/local-mirror-check.ts",
   "tests/contracts/diagnostics-check.ts",
+  "tests/contracts/bench-quick-check.ts",
   "tests/contracts/catalog-update-check.ts",
   "tests/bench/nextgen-check.ts",
   "tests/contracts/task-ledger-check.ts",

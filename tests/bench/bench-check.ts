@@ -30,7 +30,13 @@ const option = (name: string, value: string) => {
   const at = args.indexOf(name);
   return at >= 0 ? args.splice(at, 2)[1] : value;
 };
-const model = option("--model", "tiny-lm"), size = option("--size", "256"), sections = option("--run", "all");
+const quickFlag = args.includes("--quick") ? args.splice(args.indexOf("--quick"), 1) : null;
+const maxSeconds = Number(option("--max-seconds", "0")) || 0;
+const artifactDir = option("--artifact-dir", "");
+const model = option("--model", "tiny-lm"), size = option("--size", "256"), sections = quickFlag ? "quick" : option("--run", "all");
+const isQuick = sections === "quick";
+const QUICK_SECTIONS = ["device", "cpu", "gpu", "nextgen"] as const;
+const HEAVY_FULL_GPU_KEYS = ["bandwidth", "token", "generate", "overhead", "layerSteps", "ternary"] as const;
 // T184: more of the page's query, e.g. --query gpuTest=on (CI's fallback adapter taken as a GPU in the model section)
 const query = option("--query", "");
 // T214: --unsaid hides navigator.deviceMemory from the page (as Safari and Firefox do not say it): the model section's
@@ -154,7 +160,49 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
       }
     }
     console.log(`${await page.evaluate(() => navigator.userAgent)}\n`);
-    const { results, markdown } = await page.evaluate(() => (window as any).__benchmark);
+    const { results, markdown, json } = await page.evaluate(() => (window as any).__benchmark);
+    const elapsedSec = (Date.now() - opened) / 1000;
+    if (maxSeconds > 0 && elapsedSec > maxSeconds) {
+      console.log(`quick threshold: FAILED, elapsed ${elapsedSec.toFixed(1)} s exceeded --max-seconds ${maxSeconds}`);
+      failed = wentWrong = true;
+    }
+    if (isQuick) {
+      const ranNames = Object.keys(results as Record<string, any>).sort();
+      const expectedQuick = [...QUICK_SECTIONS].sort();
+      if (JSON.stringify(ranNames) !== JSON.stringify(expectedQuick)) {
+        console.log(`quick sections: FAILED, expected ${expectedQuick.join(",")}, got ${ranNames.join(",")}`);
+        failed = wentWrong = true;
+      }
+      const gpuFound = (results as Record<string, any>).gpu?.data?.found ?? {};
+      const heavyPresent = HEAVY_FULL_GPU_KEYS.filter((k) => gpuFound[k] !== undefined);
+      if (heavyPresent.length > 0) {
+        console.log(`quick gpu plan: FAILED, heavy full-only steps ran in quick mode: ${heavyPresent.join(", ")}`);
+        failed = wentWrong = true;
+      }
+      if (typeof markdown !== "string" || !markdown.includes("This browser") || !markdown.includes("CPU")) {
+        console.log("quick markdown export: FAILED, missing expected section headings");
+        failed = wentWrong = true;
+      }
+      try {
+        const parsed = JSON.parse(typeof json === "string" ? json : "");
+        const hasKeys =
+          parsed &&
+          parsed.schemaVersion === 1 &&
+          typeof parsed.exportedAt === "string" &&
+          typeof parsed.deviceKey === "string" &&
+          parsed.deviceKey.length > 0 &&
+          typeof parsed.environment === "object" &&
+          typeof parsed.results === "object" &&
+          QUICK_SECTIONS.every((k) => k in parsed.results);
+        if (!hasKeys) {
+          console.log("quick json export: FAILED, missing required schemaVersion/exportedAt/deviceKey/environment/results keys");
+          failed = wentWrong = true;
+        }
+      } catch (err) {
+        console.log(`quick json export: FAILED, invalid JSON (${String((err as Error).message)})`);
+        failed = wentWrong = true;
+      }
+    }
     console.log(markdown, "\n");
     const statuses = Object.entries(results as Record<string, any>).map(([name, result]) => `${name} ${result.status}`);
     console.log(`sections: ${statuses.join(", ")}`);
@@ -274,6 +322,15 @@ for (const engine of engines.length ? engines : ["chromium", "firefox", "webkit"
   if (wentWrong || errors.length) {
     const from = heard.length - 40;
     for (const [at, line] of heard.entries()) if (at >= from || !line.includes(" console info: ")) console.log(`heard: ${line}`);
+    if (artifactDir) {
+      fs.mkdirSync(artifactDir, { recursive: true });
+      fs.writeFileSync(path.join(artifactDir, `${engine}-console.log`), [...errors.map((e) => `pageerror: ${e}`), ...heard].join("\n") + "\n", "utf8");
+      try {
+        await page.screenshot({ path: path.join(artifactDir, `${engine}-failure.png`), fullPage: true });
+      } catch {
+        // page may already be closed/crashed
+      }
+    }
   }
   console.log("");
   // T141: Windows' WebKit sometimes never returns from close(), and each browser waits for the one before it (bench.yml's
