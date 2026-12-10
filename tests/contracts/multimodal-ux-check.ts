@@ -1,0 +1,178 @@
+/**
+ * Contract tests for multimodal attachment UX (T922.3):
+ * - multi-image queue add / reorder / delete / clear
+ * - patch token budget estimation (matching Python engine/mmproj.py)
+ * - JPEG EXIF orientation parsing & downscale dimensions
+ * - invalid MIME & oversized file rejection and safe recovery
+ */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Minimal DOM mock so src/page/image.ts can be imported in Node.
+class MockEl {
+  hidden = true;
+  value = "";
+  files: unknown = null;
+  textContent = "";
+  innerHTML = "";
+  className = "";
+  onchange: unknown = null;
+  onclick: unknown = null;
+  children: MockEl[] = [];
+  classList = {
+    add() {},
+    remove() {},
+  };
+  addEventListener() {}
+  appendChild(child: MockEl) {
+    this.children.push(child);
+    return child;
+  }
+}
+
+for (const name of [
+  "HTMLButtonElement",
+  "HTMLElement",
+  "HTMLInputElement",
+  "HTMLProgressElement",
+  "HTMLSelectElement",
+  "HTMLTextAreaElement",
+]) {
+  (globalThis as Record<string, unknown>)[name] = MockEl;
+}
+
+const byId: Record<string, MockEl> = {};
+(globalThis as Record<string, unknown>).document = {
+  getElementById(id: string) {
+    if (!byId[id]) byId[id] = new MockEl();
+    return byId[id];
+  },
+  querySelector() {
+    return null;
+  },
+  createElement() {
+    return new MockEl();
+  },
+  addEventListener() {},
+};
+
+const {
+  MAX_ATTACHMENTS,
+  MAX_IMAGE_FILE_BYTES,
+  addAttachmentFiles,
+  clearImage,
+  computeExifResizeDimensions,
+  estimateImagePatchBudget,
+  getLastAttachmentError,
+  getPendingAttachments,
+  moveAttachment,
+  parseJpegExifOrientation,
+  removeAttachmentAt,
+  validateAttachmentFile,
+} = await import("../../src/page/image.ts");
+
+function makeMockFile(name: string, type: string, size: number): File {
+  const f = new File([new Uint8Array(Math.min(size, 16))], name, { type });
+  if (size > 16) {
+    Object.defineProperty(f, "size", { value: size });
+  }
+  return f;
+}
+
+// 1. Patch budget matches Python engine/mmproj.py
+const b768 = estimateImagePatchBudget(768, 768);
+assert.equal(b768.resizedWidth, 768);
+assert.equal(b768.resizedHeight, 768);
+assert.equal(b768.gridH, 48);
+assert.equal(b768.gridW, 48);
+assert.equal(b768.tokens, 576);
+
+const iphone = estimateImagePatchBudget(4032, 3024, { maxSize: 768 });
+assert.equal(iphone.resizedWidth, 768);
+assert.equal(iphone.resizedHeight, 576);
+assert.equal(iphone.tokens, (768 / 32) * (576 / 32));
+
+// 2. EXIF orientation parser & resize dimensions
+const exif6 = new Uint8Array([
+  0xff, 0xd8, // SOI
+  0xff, 0xe1, 0x00, 0x22, // APP1 length 34
+  0x45, 0x78, 0x69, 0x66, 0x00, 0x00, // Exif\0\0
+  0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, // II, 42, IFD offset 8
+  0x01, 0x00, // 1 entry
+  0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, // Orientation = 6
+  0x00, 0x00, 0x00, 0x00,
+  0xff, 0xd9,
+]);
+assert.equal(parseJpegExifOrientation(exif6), 6);
+assert.equal(parseJpegExifOrientation(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), 1);
+
+const dims = computeExifResizeDimensions(4032, 3024, 6, 768);
+assert.equal(dims.swapped, true);
+assert.equal(dims.height, 768);
+assert.equal(dims.width, 576);
+
+// 3. Multi-image add, reorder, delete, and clear (T922.1.3)
+clearImage();
+const f1 = makeMockFile("first.png", "image/png", 1024);
+const f2 = makeMockFile("second.jpg", "image/jpeg", 2048);
+const f3 = makeMockFile("third.webp", "image/webp", 3072);
+
+const resAdd = addAttachmentFiles([f1, f2, f3]);
+assert.equal(resAdd.added, 3);
+assert.deepEqual(resAdd.errors, []);
+assert.deepEqual(
+  getPendingAttachments().map((f) => f.name),
+  ["first.png", "second.jpg", "third.webp"],
+);
+
+moveAttachment(2, 0);
+assert.deepEqual(
+  getPendingAttachments().map((f) => f.name),
+  ["third.webp", "first.png", "second.jpg"],
+);
+
+removeAttachmentAt(1);
+assert.deepEqual(
+  getPendingAttachments().map((f) => f.name),
+  ["third.webp", "second.jpg"],
+);
+
+// 4. Unsupported format, oversized file, and max attachment limit rejection + recovery (T922.2.3)
+assert.equal(validateAttachmentFile({ name: "doc.pdf", type: "application/pdf", size: 100 }).ok, false);
+assert.equal(
+  validateAttachmentFile({ name: "huge.png", type: "image/png", size: MAX_IMAGE_FILE_BYTES + 1 }).ok,
+  false,
+);
+
+const badRes = addAttachmentFiles([
+  makeMockFile("bad.exe", "application/octet-stream", 500),
+  makeMockFile("huge.jpg", "image/jpeg", MAX_IMAGE_FILE_BYTES + 1024),
+]);
+assert.equal(badRes.added, 0);
+assert.equal(badRes.errors.length, 2);
+assert.ok(getLastAttachmentError().includes("Unsupported file format"));
+// Existing valid attachments remain intact
+assert.equal(getPendingAttachments().length, 2);
+
+// Clear recovers cleanly
+clearImage();
+assert.equal(getPendingAttachments().length, 0);
+assert.equal(getLastAttachmentError(), "");
+
+// Max attachment ceiling enforced
+const many = Array.from({ length: MAX_ATTACHMENTS + 2 }, (_, i) =>
+  makeMockFile(`img${i}.png`, "image/png", 100),
+);
+const maxRes = addAttachmentFiles(many);
+assert.equal(maxRes.added, MAX_ATTACHMENTS);
+assert.equal(maxRes.errors.length, 1);
+
+// 5. Required DOM hooks in index.html
+const html = readFileSync("index.html", "utf-8");
+for (const id of ["vision", "image-file", "image-budget", "image-error", "image-previews"]) {
+  assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
+}
+assert.ok(html.includes('id="image-file"') && html.includes("multiple"), "#image-file must support multiple");
+
+console.log("multimodal-ux-check: ok");

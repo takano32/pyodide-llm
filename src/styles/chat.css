@@ -478,3 +478,56 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   font-size: 0.82em;
   opacity: 0.85;
 }
+
+/* T922: Multimodal attachment previews, patch budget, error alert, drop highlight */
+.image-budget {
+  font-size: 0.8em;
+  opacity: 0.85;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.15);
+}
+.image-error {
+  width: 100%;
+  font-size: 0.82em;
+  color: #e5534b;
+  margin-top: 0.2rem;
+}
+.image-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+.image-thumb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border, #444);
+  border-radius: 6px;
+  max-width: 96px;
+}
+.image-thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.image-thumb-name {
+  font-size: 0.72em;
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.image-thumb-actions {
+  display: flex;
+  gap: 0.2rem;
+}
+.drop-active {
+  outline: 2px dashed #4c9aff;
+  outline-offset: 2px;
+}
