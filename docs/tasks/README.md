@@ -3658,6 +3658,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T935.3.1](T935.md) [低][テスト] `tests/unit/` に `chat`・`translate`・`convert`・`eval` の `pytest` 検証を追加
     - [x] [T935.3.2](T935.md) [低][テスト] 標準入力パイプ処理と `--json` 出力スキーマ一致を `pytest` で検証
     - [x] [T935.3.3](T935.md) [低][テスト] 不正引数・存在しないモデル指定時の非ゼロ終了コードとエラー文言を `pytest` で検証
+- [x] [T944](T944.md) [中][Python][エージェント] 汎用 Tool Calling / Function Calling プロトコルとマルチターンツール実行ループの Python 正本実装
+  - [x] [T944.1](T944.md) [中][Python] モデル系列別ツール呼び出しパーサ＆フォーマッタ（`src/python/engine/tool_calling.py`）
+    - [x] [T944.1.1](T944.md) [中][Python] Qwen2.5/Qwen3（`<tool_call>`）・Llama 3.2/3.3（`<|python_tag|>`）・Gemma/Phi 系のツール定義フォーマットを `src/python/engine/tool_calling.py` に実装
+    - [x] [T944.1.2](T944.md) [中][Python] ストリーミング／完了出力からの構造化ツール呼び出しパーサを実装
+    - [x] [T944.1.3](T944.md) [中][Python] `T916` と連携したツール引数 JSON Schema 検証と自動リトライ制御を実装
+  - [x] [T944.2](T944.md) [中][Python][UI] ローカルツールレジストリ・実行ループ・UI 統合
+    - [x] [T944.2.1](T944.md) [中][Python] OpenAI `tools` / `tool_choice` 互換スキーマで Python／JS ツールを登録・ディスパッチするマルチターン実行ループを実装
+    - [x] [T944.2.2](T944.md) [中][Python] 組み込み安全ツール（計算・日時・OPFS 文書検索）を標準レジストリへ実装
+    - [x] [T944.2.3](T944.md) [中][UI] チャット UI でのツール呼び出し引数・実行結果の折りたたみカード表示を追加
+  - [x] [T944.3](T944.md) [中][テスト] ツール呼び出し系列互換・ループ安全性の検証
+    - [x] [T944.3.1](T944.md) [中][テスト] 全対応モデル系列のツール書式パース・フォーマット往復を `pytest` で検証
+    - [x] [T944.3.2](T944.md) [中][テスト] 引数スキーマ違反時の自動リトライ・最大反復上限到達時の安全停止を `pytest` で検証
+    - [x] [T944.3.3](T944.md) [中][テスト] マルチターンツール呼び出しとエラー復帰の Playwright E2E テストを追加
 - [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
   - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
     - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示
