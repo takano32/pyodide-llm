@@ -534,3 +534,37 @@ def export_batch_csv(batch_result: dict[str, Any]) -> str:
 def export_batch_json(batch_result: dict[str, Any]) -> str:
     """T954.2.3: Export batch evaluation results as formatted JSON."""
     return json.dumps(batch_result, ensure_ascii=False, indent=2) + "\n"
+
+
+def validate_questions_payload(raw: Any) -> list[dict[str, Any]]:
+    """Validate and normalize a JSON array of `/decide/` questions (T966.2).
+
+    Replaces the client-side `valibot` schema in `src/page/decide.tsx` with a
+    Python SSOT contract.
+    """
+    if not isinstance(raw, list):
+        raise ValueError("Expected a JSON array of questions")
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("Expected each question item to be an object")
+        name = item.get("name", "")
+        qtype = item.get("type", "")
+        prompt = item.get("prompt", "")
+        options = item.get("options")
+        nullable = item.get("nullable", False)
+        if not isinstance(name, str) or not isinstance(qtype, str) or not isinstance(prompt, str):
+            raise ValueError("Question fields name/type/prompt must be strings")
+        if options is not None and (not isinstance(options, list) or not all(isinstance(o, str) for o in options)):
+            raise ValueError("Question field options must be a list of strings")
+        if not isinstance(nullable, bool):
+            raise ValueError("Question field nullable must be a boolean")
+        normalized = dict(item)
+        normalized["name"] = name
+        normalized["type"] = qtype
+        normalized["prompt"] = prompt
+        normalized["nullable"] = nullable
+        if options is not None:
+            normalized["options"] = list(options)
+        out.append(normalized)
+    return out

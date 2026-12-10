@@ -15,6 +15,8 @@ import { deviceKey, deviceFeatures } from "../shaders/key.ts";
 import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
+import { layoutCacheFor, compilePipelinesParallel } from "./pipeline-cache.ts";
+import type { PipelineCompileStats } from "./pipeline-cache.ts";
 import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
 import type { Own } from "../shaders/prompt.ts";
 import type { Features } from "../shaders/key.ts";
@@ -338,8 +340,9 @@ async function validated<T>(m: Model, fn: () => T): Promise<Awaited<T>> {
   if (invalid) throw new Error(invalid.message);
   return result;
 }
-const pipelineOf = (m: Model, code: string, constants?: Record<string, number>) => m.device.createComputePipelineAsync({ layout: "auto",
-  compute: { module: m.device.createShaderModule({ code }), entryPoint: "main", constants } });
+const pipelineOf = (m: Model, code: string, constants?: Record<string, number>) =>
+  layoutCacheFor(m.device).createPipelineAsync(code, constants);
+const pipelineCompileStatsOf = (m: Model): PipelineCompileStats => layoutCacheFor(m.device).getStats();
 // RMSNORM's, HEAD_NORM's and NORM_QUANTIZE's Norm: the size of what it norms, at (of its weights), eps, and first (HEAD_NORM's:
 // the rows before its first)
 function normShape(m: Model, size: number, at: number, eps: number, first = 0) {
@@ -356,5 +359,5 @@ function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, gro
 }
 
 export { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, CHUNK, rowBytes, angleHeadsOf, widestHead, model, stopping, lost, stopAsked, handed, held, within, isLate, clock, openDevice,
-  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, bind, dispatch };
+  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, compilePipelinesParallel, bind, dispatch };
 export type { Model, Open, Bound, Whole, Pass, Opening };

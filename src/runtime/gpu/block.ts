@@ -18,6 +18,7 @@ import { GROUP } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { perLayerParams } from "../shaders/steps.ts";
 import { isBlock, asTernary } from "./packings.ts";
+import { layoutCacheFor } from "./pipeline-cache.ts";
 import { roundsMs } from "./timing.ts";
 import { gatedBy } from "./activations.ts";
 import type { Model } from "./device.ts";
@@ -615,11 +616,7 @@ export async function prepareBatchLogits(
     size: 16,
     usage: UNIFORM | COPY_DST,
   });
-  const module = device.createShaderModule({ code: BATCH_CLASSIFIER_WGSL });
-  const pipeline = await device.createComputePipelineAsync({
-    layout: "auto",
-    compute: { module, entryPoint: "main" },
-  });
+  const pipeline = await layoutCacheFor(device).createPipelineAsync(BATCH_CLASSIFIER_WGSL);
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [

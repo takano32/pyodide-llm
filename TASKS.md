@@ -20,27 +20,19 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 未着手
-  - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 未着手
-    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 未着手
-    - [ ] T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 未着手
-    - [ ] T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 未着手
-  - [ ] T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 未着手
-    - [ ] T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 未着手
-    - [ ] T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 未着手
-    - [ ] T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 未着手
-  - [ ] T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 未着手
+- [ ] T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 進行中
+  - [ ] T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 完了
+    - [ ] T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 完了
+    - [ ] T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 完了
+    - [ ] T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 完了
+  - [ ] T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 完了
+    - [ ] T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 完了
+    - [ ] T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 完了
+    - [ ] T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 完了
+  - [ ] T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 進行中
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 未着手
-    - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 未着手
+    - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
-- [ ] T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 未着手
-  - [ ] T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 未着手
-  - [ ] T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力および `src/page/decide.tsx` の `valibot` 検証）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 未着手
-  - [ ] T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 未着手
-- [ ] T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 未着手
-  - [ ] T967.1 [終盤][Python] `scripts/python_archive.py` の現行 2 分割（`engine.zip`/`converter.zip`）を機能別 5 分割（`core`/`converter`/`gpu`/`benchmark`/`ui`）へ拡張し Pyodide オンデマンド展開 — 未着手
-  - [ ] T967.2 [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知 — 未着手
-  - [ ] T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 未着手
 - [ ] T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 未着手
   - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行、うち `validate_wgsl.ts` 501 行は `T972.1` の Python 生成出力へ直結）と `vite.config.ts`／`vite.embed.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
   - [ ] T968.2 [終盤][Python] 既存 `scripts/gen_schema.py` を拡張し `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行、`valibot` 依存解消）の Python 単一正本ビルド時自動生成化（`kernels/blocks/types.ts` は SIMD128 カーネル実装のため AssemblyScript 残留） — 未着手
@@ -106,35 +98,23 @@
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
 
-### T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 状態: **未着手**
+### T951 [低][WebGPU][性能] WebGPU 共通 `GPUPipelineLayout` 共有と初回起動パイプライン並列コンパイル最適化（モバイルコールドスタート短縮） — 状態: **進行中**
 - 背景: 現行の WebGPU パイプライン生成は個別に `layout: "auto"` を用いており、`createPipelineLayout` の共有や `createComputePipelineAsync` の並列化による初回モデル起動・シェーダコンパイル時間短縮の余地がある。
 
-#### T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 状態: **未着手**
-##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 状態: **未着手**
-##### T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 状態: **未着手**
-##### T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 状態: **未着手**
+#### T951.1 [低][WebGPU] バインドグループレイアウト整理と共通 `GPUPipelineLayout` 導入 — 状態: **完了**
+##### T951.1.1 [低][Python] 共通バインドグループ構成（重み・活性・uniform・KV）のレイアウト定義を Python 静的メタ表（`T972.2` 連携）で整理 — 状態: **完了**
+##### T951.1.2 [低][WebGPU] `device.createPipelineLayout` の共有化を `src/runtime/gpu/` へ導入 — 状態: **完了**
+##### T951.1.3 [低][WebGPU] 個別シェーダのバインドグループ番号整合と `layout: "auto"` 残存箇所の棚卸しを完了 — 状態: **完了**
 
-#### T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 状態: **未着手**
-##### T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 状態: **未着手**
-##### T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 状態: **未着手**
-##### T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 状態: **未着手**
+#### T951.2 [低][WebGPU] `createComputePipelineAsync` 並列コンパイルと初期化時間計測 — 状態: **完了**
+##### T951.2.1 [低][WebGPU] モデル起動時の `createComputePipelineAsync` 並列コンパイルキュー（同時実行数上限付き）を実装 — 状態: **完了**
+##### T951.2.2 [低][WebGPU] コンパイル失敗時の部分エラー報告と CPU フォールバック整合を実装 — 状態: **完了**
+##### T951.2.3 [低][ベンチマーク] GPU モデル起動時のシェーダコンパイル・パイプライン生成時間（ms）を計測・出力する指標を追加 — 状態: **完了**
 
-#### T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 状態: **未着手**
+#### T951.3 [低][CI][実機] パイプライン共有の数値一致とコールドスタート短縮実測 — 状態: **進行中**
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **未着手**
-##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **未着手**
+##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **未着手**
-
-### T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 状態: **未着手**
-- 背景: 2026-12-11 時点の全リポジトリ棚卸し結果（`.py` 398 本 91,441 行／`.ts` 711 本 126,482 行＋`.tsx` 9 本 2,017 行＝計 720 本 128,499 行／`.wgsl` 21 本 995 行／`.sh` 41 本 3,086 行）に基づき、実行層を「(1) ビルド時 Python コード生成（ランタイム Pyodide コスト 0）・(2) Worker 常駐 Pyodide（非ホットパスの変換・計画・検算・RPC・非同期パネル処理）・(3) 極薄 TS／AssemblyScript／WGSL（WASM SIMD128・WebGPU 実行・1 トークンループ・`SharedArrayBuffer` スレッド表 `jobs.ts`・メインスレッド同期 DOM／Preact 描画）」の 3 層へ明文化する。あわせてゼロ Pyodide 起動経路（`pyodide-optional.ts` 等）の撤去は `T967` の高速起動・分割配信達成を前提条件として確定する。
-#### T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 状態: **未着手**
-#### T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力および `src/page/decide.tsx` の `valibot` 検証）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 状態: **未着手**
-#### T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 状態: **未着手**
-
-### T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 状態: **未着手**
-- 背景: 大規模な Python 正本化およびゼロ Pyodide 重複経路撤去（`T968`〜`T976`）の前提として、モバイル初回起動時間と低 RAM 安定性を守る機能別 ZIP 分割・`PyProxy` リーク防止・循環依存禁止ゲートを先行整備する（旧 `T994`〜`T996` を統合）。
-#### T967.1 [終盤][Python] `scripts/python_archive.py` の現行 2 分割（`engine.zip`/`converter.zip`）を機能別 5 分割（`core`/`converter`/`gpu`/`benchmark`/`ui`）へ拡張し Pyodide オンデマンド展開 — 状態: **未着手**
-#### T967.2 [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知 — 状態: **未着手**
-#### T967.3 [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化 — 状態: **未着手**
 
 ### T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 状態: **未着手**
 - 背景: ビルドツール・契約スキーマ（既存 `scripts/gen_schema.py` 拡張）・モデルカタログ・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。

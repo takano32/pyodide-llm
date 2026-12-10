@@ -3937,3 +3937,11 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T965](T965.md) 匿名化診断スキーマ定義とリングバッファ収集 — **完了**
   - [x] [T965.2](T965.md) 1 クリックコピー／JSON ダウンロード UI 実装 — **完了**
   - [x] [T965.3](T965.md) 個人情報非混入と採取フローの回帰検証 — **完了**
+- [x] [T966](T966.md) [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入
+  - [x] [T966.1](T966.md) [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定
+  - [x] [T966.2](T966.md) [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力および `src/page/decide.tsx` の `valibot` 検証）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留
+  - [x] [T966.3](T966.md) [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入
+- [x] [T967](T967.md) [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備
+  - [x] [T967.1](T967.md) [終盤][Python] `scripts/python_archive.py` の現行 2 分割（`engine.zip`/`converter.zip`）を機能別 5 分割（`core`/`converter`/`gpu`/`benchmark`/`ui`）へ拡張し Pyodide オンデマンド展開
+  - [x] [T967.2](T967.md) [終盤][Python] JS↔Python ゼロコピー `memoryview` / `TypedArray` 橋渡しと `PyProxy` 自動解放・リーク自動検知
+  - [x] [T967.3](T967.md) [終盤][Python] `src/python/` 遅延 import 最適化・循環依存禁止ゲート・`scripts/python_facts.py` 生成物最小化

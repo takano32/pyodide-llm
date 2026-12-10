@@ -61,6 +61,69 @@ def main(sources="src/python", out="src/runtime/built"):
     print(f"facts: {python_facts.write(out)}")
 
 
+# T967.1: 5-way functional reproducible ZIP split (core / converter / gpu / benchmark / ui)
+# for on-demand Pyodide unpacking without bloating mobile cold start.
+FEATURE_BUCKETS: tuple[str, ...] = ("core", "converter", "gpu", "benchmark", "ui")
+
+_GPU_STEMS = {"gpu_layouts", "mmproj", "vit_preprocess"}
+_BENCHMARK_STEMS = {"benchmark", "bench", "metrics", "calibration", "perplexity"}
+_UI_STEMS = {"asr", "decide", "rag_hybrid", "rag", "structured_doc", "pfml", "translate", "markdown", "support_report"}
+
+
+def classify_feature_bucket(rel_path: str) -> str:
+    """Assign each `src/python/**/*.py` file to one of the 5 functional archives."""
+    if rel_path == "llama2_convert.py" or rel_path.startswith("convert/"):
+        return "converter"
+    stem = Path(rel_path).stem
+    if stem in _GPU_STEMS or "gpu" in stem or "wgsl" in stem:
+        return "gpu"
+    if stem in _BENCHMARK_STEMS or "bench" in stem:
+        return "benchmark"
+    if stem in _UI_STEMS or "panel" in stem:
+        return "ui"
+    return "core"
+
+
+def feature_names(sources: str | Path) -> dict[str, list[str]]:
+    """Partition all `.py` files under `sources` into the 5 functional buckets deterministically."""
+    root = Path(sources)
+    buckets: dict[str, list[str]] = {b: [] for b in FEATURE_BUCKETS}
+    for path in sorted(root.rglob("*.py")):
+        if "__pycache__" in path.parts or not path.is_file():
+            continue
+        rel = path.relative_to(root).as_posix()
+        buckets[classify_feature_bucket(rel)].append(rel)
+    return {b: sorted(files) for b, files in buckets.items()}
+
+
+def archive_files(sources: str | Path, rel_paths: list[str]) -> bytes:
+    """Build a reproducible deflate-9 ZIP containing `rel_paths` from `sources`."""
+    root = Path(sources)
+    held = io.BytesIO()
+    with zipfile.ZipFile(held, "w") as zf:
+        for name in sorted(rel_paths):
+            entry = zipfile.ZipInfo(name, date_time=DATE)
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            zf.writestr(entry, (root / name).read_bytes(), compresslevel=9)
+    return held.getvalue()
+
+
+def build_feature_archives(sources: str | Path = "src/python", out: str | Path = "src/runtime/built/features") -> dict[str, bytes]:
+    """Write reproducible 5-way functional ZIPs (`core.zip`..`ui.zip`) into `out`."""
+    here = Path(__file__).resolve().parent.parent
+    src_dir = (here / sources).resolve() if not Path(sources).is_absolute() else Path(sources).resolve()
+    out_dir = (here / out).resolve() if not Path(out).is_absolute() else Path(out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    result: dict[str, bytes] = {}
+    for bucket, files in feature_names(src_dir).items():
+        data = archive_files(src_dir, files)
+        (out_dir / f"{bucket}.zip").write_bytes(data)
+        result[f"{bucket}.zip"] = data
+    return result
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 3:
         sys.exit(__doc__)
