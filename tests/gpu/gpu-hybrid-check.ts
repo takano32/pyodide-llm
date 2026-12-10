@@ -55,7 +55,7 @@ const REASONS = { qwen35: ["a Qwen3.5", "linear", null],
   lfm2: ["an LFM2", "convolution", null],
   gemma3: ["a Gemma 3", "local", null],
   spark: ["a Spark-X2.5", "local", null],
-  gemma2: ["a Gemma 2", "local", /attention whose scores are capped is not on the GPU yet/] };
+  gemma2: ["a Gemma 2", "local", null] };
 assert.ok(options.arch in REASONS, `${prefix} is no Qwen3.5, no LFM2, no Gemma 3, no Spark-X2.5 and no Gemma 2`);
 const [model, layers, reasonOfArch] = (REASONS as unknown as Record<string, [string, string, RegExp | null]>)[options.arch];
 // (T568.4: a Qwen3.5 whose key heads are wider than the GPU's delta rule takes, which its kind says, forward/linear.ts's
@@ -131,7 +131,7 @@ if (!reason && options.arch === "lfm2") {
       posts: spark ? [] : ["attentionPost", "ffnPost"], tables: true, tokens: true, gate: spark ? [plan.heads, count] : null };
     const gate = plan.matrices.head_gate;
     const got = { activation: plan.activation, windows: plan.windows, local: plan.local, posts: Object.keys(plan.vectors).filter((name) => name.endsWith("Post")),
-      tables: plan.localCos > 0 && plan.localSin > 0 && plan.localCos !== plan.cos, tokens: Boolean(plan.tokens), gate: gate ? [gate.rows, gate.layers.length] : null };
+      tables: options.arch === "gemma2" ? plan.scoreSoftcap === options.score_softcap : (plan.localCos > 0 && plan.localSin > 0 && plan.localCos !== plan.cos), tokens: Boolean(plan.tokens), gate: gate ? [gate.rows, gate.layers.length] : null };
     if (JSON.stringify(got) !== JSON.stringify(wanted)) failures.push(`the plan says ${JSON.stringify(got)}, where ${JSON.stringify(wanted)} is to be`);
   }
 } else {
