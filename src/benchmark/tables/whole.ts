@@ -42,17 +42,20 @@ function summaryOf<Section extends Name>(name: Section, result: Result<Section>,
 export function reportOf({ results, measured, environment, hidden }:
   { results: Results; measured?: Measured; environment: Environment; hidden: string }): Whole {
   // the model section's table is the one on top; the section itself only where it did not measure
-  const shown = SECTIONS.filter((name) => results[name] && (name !== "model" || results[name]!.status !== "ok"));
-  const sections = shown.map((name) => `#### ${TITLES[name]}${results[name]!.status === "ok" ? "" : ` (${STATE[results[name]!.status].shown})`}\n\n${results[name]!.markdown}`);
+  const shown = SECTIONS.flatMap((name) => {
+    const res = results[name];
+    return res && (name !== "model" || res.status !== "ok") ? [[name, res] as const] : [];
+  });
+  const sections = shown.map(([name, res]) => `#### ${TITLES[name]}${res.status === "ok" ? "" : ` (${STATE[res.status].shown})`}\n\n${res.markdown}`);
   // T184: the model page's own path right under the rounds' table (a table of its own: parseReport() reads the first)
   // T194: the seconds the page was hidden while it ran, right under the machine (no line when it never was)
   const head = [benchMarkdown(measured?.rows ?? [], environment), ...(hidden ? [hidden] : []), ...(measured?.paths ? [measured.paths] : [])].join("\n\n");
   // T227: all that came out WRONG, failed, unsteady or skipped, in one place under the top (parseReport() reads the
   // rounds' table above it), from the Markdown of the top and of the sections, in the page's own words
-  const warned = warnings([{ title: TITLES.model, markdown: head, said: measured?.said }, ...shown.map((name) => ({ title: TITLES[name], ...results[name]! }))]);
+  const warned = warnings([{ title: TITLES.model, markdown: head, said: measured?.said }, ...shown.map(([name, res]) => ({ title: TITLES[name], ...res }))]);
   const markdown = [head, warningsBlock(warned), ...sections].filter(Boolean).join("\n\n");
   // T185: where the whole is too long for the link, the link holds the head, the warnings and a line a section
-  const summary = shortReport(head, shown.flatMap((name) => summaryOf(name, results[name]!, results)), warned, environment);
+  const summary = shortReport(head, shown.flatMap(([name, res]) => summaryOf(name, res, results)), warned, environment);
   // T192: where the summary is too long as well, the link holds only the request to paste (TOO_LONG)
   const long = reportTooLong(markdown, environment), longer = long && reportTooLong(summary, environment);
   return { markdown, summary, href: reportUrl(markdown, environment, summary), long, longer };

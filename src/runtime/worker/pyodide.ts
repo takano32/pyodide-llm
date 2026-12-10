@@ -52,8 +52,8 @@ function silence(seconds: number, count: () => number) {
 // 0.8 s with the line shared by turns), so the model's bytes that come meanwhile are a sign of life (T298: modelBytes).
 export async function resolvePyodideVersion(search: string) {
   const forced = new URLSearchParams(search).get("pyodide");
-  if (PYODIDE_VERSION_PATTERN.test(forced!)) {  // (none: null, which is read as "null" and is no version)
-    return forced!;
+  if (forced && PYODIDE_VERSION_PATTERN.test(forced)) {  // (none: null, which is read as "null" and is no version)
+    return forced;
   }
   const given = new AbortController();
   const silent = silence(QUIET_SECONDS, () => modelBytes);
@@ -270,7 +270,7 @@ export function templatePackage(pyodide: Pyodide) {
       throw error;
     }));
   }
-  return templatePackages.get(pyodide)!;
+  const pkg = templatePackages.get(pyodide); if (!pkg) throw new Error("template packages missing"); return pkg;
 }
 
 async function loadTemplatePackage(pyodide: Pyodide) {

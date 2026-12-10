@@ -30,7 +30,7 @@ export function ternaryForms(r: TernaryFound | undefined, other: string = SUMS):
     const form = (name: string) => measured(rowOf(rows, { what: "matrix", shape }, (one) => one === name));
     const signed = form(SIGNED), theirs = form(other), again = form(AGAIN);
     if (!signed || !theirs || signed.unsteady || theirs.unsteady) return [];
-    return [`${times((signed.ms ?? 0) / (theirs.ms ?? 1))} on ${shape}${again && !again.unsteady ? ` (the engine's form against itself ${times(signed.ms! / again.ms!)})` : ""}`];
+    return [`${times((signed.ms ?? 0) / (theirs.ms ?? 1))} on ${shape}${again && !again.unsteady ? ` (the engine's form against itself ${times((signed.ms ?? 0) / (again.ms ?? 1))})` : ""}`];
   });
 }
 /** T313: the forms ternaryForms() holds against the engine's, with what the page calls each */

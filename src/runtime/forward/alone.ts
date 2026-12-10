@@ -357,7 +357,8 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   const rowBytes = (weights: number) => (own.length ? Math.ceil(weights * widest) : heldOnGpu.rowBytes(weights));
   const kinds = aloneKinds(sizes);
   // (T334.4: each layer's of its own sizes)
-  const layerMatrices = sizes.kinds.flatMap((kind, l) => Object.values(LAYER_KINDS[kind as LayerKind].gpu?.alone?.matrices(sizes, form, l) ?? {}) as number[]);
+  const isLayerKind = (k: string): k is LayerKind => k in LAYER_KINDS;
+  const layerMatrices = sizes.kinds.flatMap((kind, l) => { const spec = isLayerKind(kind) ? LAYER_KINDS[kind].gpu?.alone?.matrices(sizes, form, l) : undefined; return spec ? Object.values(spec) : []; });
   if ([(qDim + 2 * kvDim) * dim, (gated ? 2 : 1) * hidden * dim, dim * Math.max(qDim, hidden), ...layerMatrices]
     .some((weights) => rowBytes(weights) > binds)) return REASONS.alonePast;
   // (T573: nor a linear-attention layer whose state alone is past a buffer: the GPU binds a place's state whole)
@@ -370,8 +371,10 @@ export const aloneTakes = (dtype: string) => Boolean(packingOf(dtype)?.gpu?.alon
 /** T547.1: the packing of a matrix or a table of the GPU's plan: a stored kind the GPU takes, its line of PACKED having
  * a gpu (what gpuFit() and gpuOnlyUnfit() have let through: one it does not take is a mistake of theirs). GpuPacking is
  * those names, which kernel-registry-check holds to PACKED */
+const GPU_PACKINGS: readonly GpuPacking[] = ["int8", "int6", "ternary", "binary", "Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"];
 export function gpuPacking(kind: string): GpuPacking {
-  if (packingOf(kind)?.gpu) return kind as GpuPacking;
+  const found = GPU_PACKINGS.find((p) => p === kind);
+  if (found && packingOf(found)?.gpu) return found;
   throw new Error(`the GPU takes no matrix of ${kind}`);
 }
 

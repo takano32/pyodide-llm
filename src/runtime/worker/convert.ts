@@ -247,8 +247,8 @@ async function resolveHubRevision(repo: string, revision: string, signal: AbortS
   try {
     const res = await fetch(`https://huggingface.co/api/models/${repo}/revision/${encodeURIComponent(revision)}`, { signal });
     if (!res.ok) return undefined;
-    const data = (await res.json()) as { sha?: unknown };
-    return typeof data?.sha === "string" ? data.sha : undefined;
+    const data: unknown = await res.json();
+    return typeof data === "object" && data !== null && "sha" in data && typeof data.sha === "string" ? data.sha : undefined;
   } catch (error) {
     console.warn(`kept: could not resolve ${repo}@${revision} commit (${told(error)}): resume disabled for this run`);
     return undefined;

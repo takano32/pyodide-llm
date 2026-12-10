@@ -29,4 +29,4 @@ export const ARCHITECTURES: Record<Arch, Architecture> = PYTHON_ARCHITECTURES;
 const LLAMA = ARCHITECTURES.llama;
 /** An architecture's line. A name that is none of the table's is sized as a Llama, as it always was: Python refuses it
  * by its own words once the model is built (layout_of()), and those are the words a visitor is to read. */
-export const architectureOf = (arch: string): Architecture => (Object.hasOwn(ARCHITECTURES, arch) ? ARCHITECTURES[arch as Arch] : LLAMA);
+export const architectureOf = (arch: string): Architecture => Object.entries(ARCHITECTURES).find(([k]) => k === arch)?.[1] ?? LLAMA;

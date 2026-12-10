@@ -168,8 +168,8 @@ export function gpuResult(found: GpuFound, bridge: Bridge, lost: string | undefi
 export function gpuMarkdown(found: GpuFound, bridge: Bridge, lost: string | undefined, cpu: Result<"cpu"> | undefined) {
   const lines: string[] = [], said: string[] = [];
   const r: GpuInfo = found.info?.result ?? { worker: false };
-  lines.push(`**Adapter**: ${r.adapter}${r.fallback ? " (a fallback adapter: the CPU in a GPU's place, each measured once, its speed no GPU's)" : ""}; max binding ${fixed(r.maxStorageBufferBindingSize! / 2 ** 20, 0)} MiB, ` +
-    `max buffer ${fixed(r.maxBufferSize! / 2 ** 20, 0)} MiB, workgroup memory ${fixed(r.maxComputeWorkgroupStorageSize! / 1024, 0)} KiB, ${r.maxComputeInvocationsPerWorkgroup} threads a workgroup, ` +
+  lines.push(`**Adapter**: ${r.adapter}${r.fallback ? " (a fallback adapter: the CPU in a GPU's place, each measured once, its speed no GPU's)" : ""}; max binding ${fixed((r.maxStorageBufferBindingSize ?? 0) / 2 ** 20, 0)} MiB, ` +
+    `max buffer ${fixed((r.maxBufferSize ?? 0) / 2 ** 20, 0)} MiB, workgroup memory ${fixed((r.maxComputeWorkgroupStorageSize ?? 0) / 1024, 0)} KiB, ${r.maxComputeInvocationsPerWorkgroup} threads a workgroup, ` +
     `packed int8 dot ${yes(r.packed)}, shader-f16 ${yes(r.features?.includes("shader-f16"))}, subgroups ${yes(r.features?.includes("subgroups"))}${r.subgroupSizes ? ` (${r.subgroupSizes[0] === r.subgroupSizes[1] ? r.subgroupSizes[0] : r.subgroupSizes.join(" to ")} wide)` : ""}`, "");
   if (lost) said.push(`**The device was lost** (${lost}): the times measured after it are not the GPU's.`);
   const check: Step<Verdicts> | undefined = found.check;

@@ -52,10 +52,10 @@ export const attention: GpuKind = {
         const headNorm = (of: GPUBuffer, name: keyof Vectors, heads: number, at: number) =>
           (V[name] ? { group: bind(m, b.headNorm, [of, V[name], normShape(m, head, at * head, plan.eps), b.step]), heads } : null);
         const q = product(named("wq"), b.xb, b.q, false, stack), k = product(named("wk"), b.xb, b.k, false, kept), v = product(named("wv"), b.xb, b.v, false, kept);
-        const biases = [added(b.q, "bq"), added(b.k, "bk"), added(b.v, "bv")].filter(Boolean) as Added[];
+        const biases = [added(b.q, "bq"), added(b.k, "bk"), added(b.v, "bv")].filter((x): x is Added => Boolean(x));
         // (T334.1: and a Gemma 4's norm of v's heads, by weights of ones)
         const headNorms = [headNorm(b.q, wide ? "qNormWide" : "qNorm", plan.heads, stack), headNorm(b.k, wide ? "kNormWide" : "kNorm", kvHeads, kept),
-          b.ones && { group: bind(m, b.headNorm, [b.v, b.ones, normShape(m, head, 0, plan.eps), b.step]), heads: kvHeads }].filter(Boolean) as HeadNorm[];
+          b.ones && { group: bind(m, b.headNorm, [b.v, b.ones, normShape(m, head, 0, plan.eps), b.step]), heads: kvHeads }].filter((x): x is HeadNorm => Boolean(x));
         const gate = outputGate ? { into: product(outputGate.name, b.xb, outputGate.gated),
           group: bind(m, outputGate.pipeline, [b.xb, outputGate.gated, uniform(m, new Uint32Array(outputGate.size)), b.step]) } : null;
         const o = out(named("wo"), b.xb, stack), oBias = added(b.x, "bo"), flash = m.forms.attention.pipelines[head], quantizeAttention = b.quantizeHeads[head];

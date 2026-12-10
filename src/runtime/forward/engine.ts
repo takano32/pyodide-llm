@@ -242,7 +242,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     local: facts.some(({ window, local }) => window > 0 || local), parallel,
     // T568.4: what the GPU's side reads of each kind of the model's layers that the GPU's worker has a step for (kinds.ts's
     // gpu: the names of its tensors, why the GPU would not take its layers, its numbers in the GPU's plan)
-    gpuKinds: had.flatMap(({ kind }) => { const gpu = kinds[kind].gpu; return gpu ? [{ kind: kind as LayerKind, names: gpu.names, unfit: gpu.unfit?.(sizes) ?? null, plan: gpu.plan?.(sizes) ?? {} }] : []; }),
+    gpuKinds: had.flatMap(({ kind }) => { const gpu = kinds[kind].gpu; const isLayerKind = (k: string): k is LayerKind => k in kinds; return gpu && isLayerKind(kind) ? [{ kind, names: gpu.names, unfit: gpu.unfit?.(sizes) ?? null, plan: gpu.plan?.(sizes) ?? {} }] : []; }),
     // (T545: a kind that keeps a state the GPU's worker has no step for; T568.4: or that says nothing of the GPU's side)
     stateful: had.some(({ kind }) => parts[kind].clear && (!parts[kind].staging || !kinds[kind].gpu)), rotated, sharedClassifier: plan.shared_classifier,
     // T545: every layer's kind and its place among the layers of its kind, the layers that keep keys and values in the
@@ -268,7 +268,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     stackPlaces: stackPlacesOf(facts, Boolean(perLayered)),
     // (the layers of every stack of matrices, and of the norms of the heads: a Gemma 4's are some of its layers)
     counts: { ...Object.fromEntries(Object.entries(T).flatMap(([name, t]) =>
-      (t && (t.shape.length === 3 || (STACKED_VECTORS as readonly string[]).includes(name)) ? [[name, t.shape[0]] as const] : []))),
+      (t && (t.shape.length === 3 || STACKED_VECTORS.some((v) => v === name)) ? [[name, t.shape[0]] as const] : []))),
       ...(perLayered ? { per_layer_projection: 1 } : {}) },
     // T612: a Gemma 2's cap of the scores
     scoresCapped: Boolean(plan.score_softcap) };

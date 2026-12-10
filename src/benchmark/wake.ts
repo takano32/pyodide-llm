@@ -24,7 +24,7 @@ export function wakeKeeper({ document, navigator, now = () => performance.now() 
     if (!running || asking || lock || document.visibilityState !== "visible" || !navigator?.wakeLock?.request) return;
     asking = true;
     try {
-      const got = await navigator!.wakeLock!.request("screen");
+      const wl = navigator?.wakeLock; if (!wl) return; const got = await wl.request("screen");
       // a run that ended while the browser answered: let the lock go at once
       if (!running) got.release?.().catch?.(() => {});
       else {

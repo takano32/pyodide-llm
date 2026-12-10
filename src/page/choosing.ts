@@ -11,7 +11,11 @@ export const OTHER = "hf-other";
  * disk whose entry is gone */
 export const shownForOther = (current: Model, localListed: boolean) => (current.id === "local" && !localListed ? DEFAULT_MODEL.id : current.id);
 /** the model an entry of the select names: "local" is the one of the disk or of a repository, the others the list's */
-export const chosenOf = (value: string, local: Model | undefined): Model => (value === "local" ? local! : MODELS.find(({ id }) => id === value)!);
+export const chosenOf = (value: string, local: Model | undefined): Model => {
+  const found = value === "local" ? local : MODELS.find(({ id }) => id === value);
+  if (!found) throw new Error(`Unknown model: ${value}`);
+  return found;
+};
 
 /** T643.5: the ids of the entries (weighed as they would be loaded now: their bits) that one of the kept conversions
  * serves (under this converter). The select says so in its words, and choosing such an entry asks for no download:

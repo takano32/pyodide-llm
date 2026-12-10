@@ -25,7 +25,6 @@ type Numbers = ArrayLike<number> & { reduce(step: (sum: number, value: number) =
 // layer's matrices by name, and the rows of the tables it holds by row
 type Back = { firstLayer?: { [name: string]: Held }; tableRows?: { embedding: Map<number, Held>; classifier: Map<number, Held> } };
 // (Math.f16round is newer than the lib this is checked against, and than some browsers: heldFloats() asks)
-type Rounding = Math & { f16round?: (value: number) => number };
 
 // T225's review: WGSL leaves it to the device which of its two float16 neighbours a float32 becomes (§15.7.6 Floating
 // Point Conversion: "WGSL does not specify whether the higher or lower representable value is chosen, and different
@@ -41,7 +40,7 @@ type Rounding = Math & { f16round?: (value: number) => number };
 // or value is as far from the line as before, and the keys' and values' lines below are unchanged.
 const HALF_SLACK = 1e-5;
 function heldFloats(x: Float64Array, got: ArrayLike<number>) {
-  const round16 = (Math as Rounding).f16round ?? ((value: number) => value), slack = HALF_SLACK * x.reduce((top, value) => Math.max(top, Math.abs(value)), 0);
+  const round16 = "f16round" in Math && typeof Math.f16round === "function" ? Math.f16round.bind(Math) : ((value: number) => value), slack = HALF_SLACK * x.reduce((top, value) => Math.max(top, Math.abs(value)), 0);
   return x.map((value, i) => (Math.abs(got[i] - value) <= 2 ** (Math.max(Math.floor(Math.log2(Math.abs(value))), -14) - 10) + slack ? got[i] : round16(value)));
 }
 
@@ -74,7 +73,7 @@ const norm = (x: Float64Array, weights: ArrayLike<number>, bias: ArrayLike<numbe
   if (!layerNorm) return rms(x, weights, eps);
   const mean = x.reduce((sum, v) => sum + v, 0) / x.length;
   const s = 1 / Math.sqrt(x.reduce((sum, v) => sum + (v - mean) ** 2, 0) / x.length + eps);
-  return x.map((v, i) => weights[i] * (s * (v - mean)) + (bias as ArrayLike<number>)[i]);
+  return x.map((v, i) => weights[i] * (s * (v - mean)) + (bias ? bias[i] : 0));
 };
 // a matrix's rows (n weights each, rowOf(r): [values, scales]) times x, the rows given (packed: x quantized first, as
 // the CPU quantizes it). The vector's groups are of 32; a row's scales cover as many of them each as they are fewer

@@ -5,7 +5,7 @@ import { shared, MODELS, PROMPT_MODEL, matrixBytes, gpu, STORAGE, COPY_DST, COPY
   floats, run, middle, interleaved, scoped } from "./device.ts";
 import { EPS, layerShape, tokenForm, layerCodes, fusedLayer, compiled, ropeTable } from "./layerparts.ts";
 import type * as Shaders from "../../shaders.ts";
-import { matrixEntries } from "./layerparts-types.ts";
+import { mapMatrices } from "./layerparts-types.ts";
 import type { Dispatch, ModelShape, Owned, Shape, Weights } from "./device.ts";
 import type { Form, Grouping, MatrixKey, PipeKey, Pipes } from "./layerparts.ts";
 import type { Alive, GenerateFound, SamplingAlone, SamplingTimed, TokenWork } from "../../contracts/benchmark.ts";
@@ -109,7 +109,7 @@ function generationParts(model: GenerateModel, form: Form, pipes: GenerationPipe
   };
   const cacheBytes = positions * kvDim * 2;
   const stack = [...Array(layers)].map((_, l) => {
-    const m = Object.fromEntries(matrixEntries(shape.matrices).map(([key, matrix]) => [key, weights(matrix, data?.layers[l][key])] as const)) as Record<MatrixKey, ReturnType<typeof weights>>;
+    const m = mapMatrices(shape.matrices, (key, matrix) => weights(matrix, data?.layers[l][key]));
     const keys = make(cacheBytes), values = make(cacheBytes);
     if (data) {
       shared.device.queue.writeBuffer(keys, 0, data.keys[l]);
@@ -268,7 +268,7 @@ async function generate(): Promise<GenerateFound> {
       }), GENERATE_MOST);
       SAMPLERS.forEach((kind, k) => {
         const r = found[k];
-        if (!r.error) works[kind] = { ms: r.ms! / r.dispatches!, tokens: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) };
+        if (!r.error && r.ms !== undefined && r.dispatches) works[kind] = { ms: r.ms / r.dispatches, tokens: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) };
       });
     }
     postMessage({ alive: true } satisfies Alive);
@@ -340,7 +340,7 @@ async function samplingAlone() {
         await shared.device.queue.onSubmittedWorkDone();
         return performance.now() - began;
       }), GENERATE_MOST);
-      const [once, inChunks, pick] = found.map((r): SamplingTimed => (r.error ? { error: r.error } : { msEach: r.ms! / r.dispatches!, ...(r.unsteady ? { unsteady: true } : {}) }));
+      const [once, inChunks, pick] = found.map((r): SamplingTimed => (r.error || r.ms === undefined || !r.dispatches ? { error: r.error ?? "missing timing" } : { msEach: r.ms / r.dispatches, ...(r.unsteady ? { unsteady: true } : {}) }));
       return { ...once, over: overTheFloor(values, GENERATE_SETTINGS.temperature), chunks: { ...inChunks, pick } };
     };
     const peaked = await timed(madeUpLogits(vocab, 2)), flat = await timed(madeUpLogits(vocab, 1, 0));

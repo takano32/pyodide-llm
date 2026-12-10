@@ -35,7 +35,7 @@ export function threadsHow(how: PathThreads | undefined): string {
  * marked; "" where there is one count or none. perCount: [{ threads, speed, low, high, unsteady }] */
 export function threadsLine(perCount: PathsFound["perCount"] = [], page?: number): string {
   if (perCount.length < 2) return "";
-  const rate = (value: number | undefined) => number(value, value! >= 100 ? 0 : 1);
+  const rate = (value: number | undefined) => number(value, typeof value === "number" && value >= 100 ? 0 : 1);
   const cells = perCount.map((c) => `${c.threads}${c.threads === page ? " (the page's)" : ""}: ${rate(c.speed)} tok/s` +
     ` (${rate(c.low)}–${rate(c.high)}${c.unsteady ? ", unsteady" : ""})`);
   return `Writing on each number of software threads (CPU only): ${cells.join(" · ")}`;
@@ -77,7 +77,7 @@ export function pathTable(paths: PathsFound | undefined, name = ""): string {
   }
   // a cell the GPU did not run: the few words of gpuSkipped(), or "not used" where the line above has the reason
   const skipped = (why: string) => (why === gpu.why && gpuSkipped(why) === why ? "not used" : tableCell(gpuSkipped(why)));
-  const rate = (value: number | undefined) => number(value, value! >= 100 ? 0 : 1);
+  const rate = (value: number | undefined) => number(value, typeof value === "number" && value >= 100 ? 0 : 1);
   const speed = (cell: PathCell | undefined) => {
     if (!cell) return "?";
     if (cell.skip !== undefined) return skipped(cell.skip);
@@ -112,5 +112,5 @@ export function pathWarnings(paths: PathsFound | undefined): string[] {
   const { gpu = {}, how = {} } = paths;
   // (as threadsHow() and pathTable() write them: alone says why the count is one, and nothing else of the threads)
   const threads = how.alone ? [how.alone !== NO_SHARED_MEMORY && how.alone] : [how.unfinished && searchNotEnded(how), how.stopped && STOPPED_WHILE_TIMED];
-  return [gpu.why === undefined && gpu.lost && gpuStopped(gpu), ...threads].filter(Boolean) as string[];
+  return [gpu.why === undefined && gpu.lost ? gpuStopped(gpu) : undefined, ...threads].filter((line): line is string => typeof line === "string" && line.length > 0);
 }

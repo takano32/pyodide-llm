@@ -28,7 +28,7 @@ export const formable = (target: string) => target === formed || target === auto
  * has, else the automatic one, and a form only where the target may have one and it is one of FORMS */
 export function translateAsked(target: string | null | undefined, form: string | null | undefined): Translate {
   const code = TARGETS.find((one) => one.code === target)?.code ?? automatic;
-  return formable(code) && form && (forms as readonly string[]).includes(form) ? { target: code, form } : { target: code };
+  return formable(code) && form && forms.some((f) => f === form) ? { target: code, form } : { target: code };
 }
 /** The text without its last `characters` characters, counted as Python counts them (code points: a Withdrawn's; a
  * character past U+FFFF is two units of a JavaScript string, a surrogate pair, taken back whole) */

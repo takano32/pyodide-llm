@@ -111,7 +111,7 @@ const ownOf = (plan: { matrices: Matrices; tokens?: TokensPlan | null | true; ta
 // the first, its narrow by the local), which a position's angles of that table are as many as (a block's, block.ts; a
 // token's table of every position, weights.ts). T334.2: here, where both read it
 const angleHeadsOf = (plan: Pick<Started, "shapes" | "local" | "headSize">) =>
-  ([false, true] as const).map((local) => plan.shapes.find((_, l) => plan.local.includes(l) === local)?.head ?? plan.headSize) as [number, number];
+  ((headFor: (local: boolean) => number): [number, number] => [headFor(false), headFor(true)])((local) => plan.shapes.find((_, l) => plan.local.includes(l) === local)?.head ?? plan.headSize);
 // T334.1: the size of the widest heads of the layers (a Gemma 4's wide ones'; the model's heads where they are all alike),
 // which the buffers of a block's or a token's q, k and v and a position of the keys and values in the staging place are
 // sized by (T334.2: here, where block.ts and tokens.ts read it)

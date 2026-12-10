@@ -196,7 +196,7 @@ ${GELU_ERF_FN}`, write: rowWrite(`
             let up = totals[OUTPUTS_PER_WG + thread_id] * scale;
             dst[row] = gelu_erf(value) * up;`), matrices: 2 },
 };
-const FUSED_OUTPUTS = Object.keys(FUSED_WRITES) as FusedOutput[];
+const FUSED_OUTPUTS: readonly FusedOutput[] = ["rope", "add", "swiglu", "write", "geglu", "geglu_erf"];
 // T226: RoPE and the cache of a generated token whose q, k and v cannot be turned on their matrix's write: Qwen2's
 // biases (ADD) and Qwen3's norms of the heads (HEAD_NORM) come between, as on the CPU and in a prompt's block (T153:
 // the biases, the norms of the heads, RoPE). The matrix then writes q, k and v as they are into one buffer (output

@@ -27,7 +27,7 @@ async function runSections(names: readonly Name[], options: { quick?: boolean } 
   activeSection.value = null;
   completedSections.value = 0;
   totalSections.value = names.length;
-  const buttons = [$("run-quick"), $("run-all"), ...Object.values(parts).map((p) => p.run)].filter(Boolean) as HTMLButtonElement[];
+  const buttons = [$("run-quick"), $("run-all"), ...Object.values(parts).map((p) => p.run)].filter((el): el is HTMLButtonElement => el instanceof HTMLButtonElement);
   buttons.forEach((b) => (b.disabled = true));
   told({ done: false });
   const multi = names.length > 1;

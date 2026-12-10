@@ -4,7 +4,7 @@
 import { MODELS } from "../models.ts";
 import type { Remote } from "../models.ts";
 import { storageNone, storageResult, lineResult } from "../bench.ts";
-import { BASE, $ } from "./dom.ts";
+import { BASE, selectValue } from "./dom.ts";
 import type { Result } from "../bench.ts";
 import { ask, worker, model } from "./section.ts";
 
@@ -13,7 +13,7 @@ export async function storage(): Promise<Result<"storage">> {
   try {
     const none = storageNone(await ask(w, { step: "info" }));
     if (none) return none;
-    return storageResult(await ask(w, { step: "run", mib: Number(($("size") as HTMLSelectElement).value) }));
+    return storageResult(await ask(w, { step: "run", mib: Number(selectValue("size")) }));
   } finally {
     w.terminate();
   }

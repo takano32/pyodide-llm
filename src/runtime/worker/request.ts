@@ -39,7 +39,7 @@ export function loadAsked(data: Asked) {
   if (pageSwitches === undefined) {
     pageSwitches = switchesOf(data.search);
     const act = new URLSearchParams(data.search).get("activations");
-    if (act && (ACTIVATION_MODES as readonly string[]).includes(act)) pageActivations = act as ActivationMode;
+    const matchedAct = ACTIVATION_MODES.find((m) => m === act); if (matchedAct) pageActivations = matchedAct;
   }
   threadsRequest = data.threads;
   gpuRequest = data.gpu;

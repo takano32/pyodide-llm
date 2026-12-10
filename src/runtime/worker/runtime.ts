@@ -68,7 +68,7 @@ function askAdapter(): Promise<void> {
     if (!adapter) return;
     const { maxStorageBufferBindingSize, maxBufferSize } = adapter.limits;
     // (T232, packed: WGSL's packed int8 dot, which ternary weights are multiplied with on the GPU)
-    gpuAdapter = { fallback: Boolean(adapter.info?.isFallbackAdapter ?? (adapter as GPUAdapter & { isFallbackAdapter?: boolean }).isFallbackAdapter),
+    gpuAdapter = { fallback: Boolean(adapter.info?.isFallbackAdapter ?? ("isFallbackAdapter" in adapter && adapter.isFallbackAdapter)),
       limits: { maxStorageBufferBindingSize, maxBufferSize },
       packed: Boolean(navigator.gpu.wgslLanguageFeatures?.has("packed_4x8_integer_dot_product")) };
     try {
@@ -183,7 +183,7 @@ async function init(search: string, starts: Starts) {
   if (connections >= 1 && connections <= 32) hfConnections = Math.floor(connections);
   forceWide = asked.get("wide") === "on";
   // (T156: ?gpuTest=only, the tests' too: a model the GPU can take on the GPU alone, whatever its size)
-  gpuForce = (["on", "only"] as (string | null)[]).includes(asked.get("gpuTest")) ? { fallback: true, always: true, quick: true, only: asked.get("gpuTest") === "only" } : {};
+  const gpuTestParam = asked.get("gpuTest"); gpuForce = gpuTestParam === "on" || gpuTestParam === "only" ? { fallback: true, always: true, quick: true, only: gpuTestParam === "only" } : {};
   benchPage = asked.has("bench");
   // T872.2.1: start forward.ts + WASM kernel compilation in parallel with Pyodide startup
   // so native WASM kernels are ready independently without blocking on Pyodide.

@@ -3,7 +3,7 @@
 // (T643.11: the section's Markdown and its state are src/benchmark/tables/gpusection.ts's gpuResult(), from the steps kept here)
 import { BRIDGE_ROUNDS, gpuKept, gpuNone, gpuPlan, gpuResult, gpuSkippedSteps } from "../bench.ts";
 import type { Bridge, GpuFound, GpuMode, GpuStepKey, Step } from "../bench.ts";
-import { $, parameters, quickMode } from "./dom.ts";
+import { isChecked, parameters, quickMode } from "./dom.ts";
 import { results } from "./running.ts";
 import type { Result } from "../bench.ts";
 import { staged, ask, worker } from "./section.ts";
@@ -17,7 +17,7 @@ export async function gpu(): Promise<Result<"gpu">> {
   const found: GpuFound = { bandwidth: [], token: [] };
   let lost: string | undefined;
   // T177: the steps are this page's, counted once the adapter says whether it has the packed int8 dot
-  const models: GpuModel[] = ["llm-jp-3 150M", "Llama 3.2 1B", ...(($("large") as HTMLInputElement).checked ? ["Llama 3.2 3B"] satisfies GpuModel[] : [])];
+  const models: GpuModel[] = ["llm-jp-3 150M", "Llama 3.2 1B", ...(isChecked("large") ? ["Llama 3.2 3B"] satisfies GpuModel[] : [])];
   const step = async <Message extends ToBenchGpu & { step: GpuStepKey }>(name: string, message: Message, at?: number, of?: number) => {
     staged("gpu", { stage: name, at, of });
     const answer = await ask(w, message);
@@ -31,7 +31,7 @@ export async function gpu(): Promise<Result<"gpu">> {
     const none = gpuNone(adapter);
     if (none) return none;
     // (gpuNone() answers undefined only where the adapter's step gave a worker and an adapter)
-    const mode: GpuMode = quickMode() ? "quick" : (($("gpu-full") as HTMLInputElement).checked || parameters.get("gpuFull") === "1") ? "full" : "standard";
+    const mode: GpuMode = quickMode() ? "quick" : (isChecked("gpu-full") || parameters.get("gpuFull") === "1") ? "full" : "standard";
     const info = adapter.result;
     if (!info) return { status: "none", markdown: "navigator.gpu gave no adapter" };
     const planOptions = { deviceMemory: navigator.deviceMemory ?? null };

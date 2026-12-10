@@ -23,20 +23,26 @@ export type WebNNProbe = {
   devices: WebNNDeviceType[];
 };
 
+function isNavigatorML(nav: unknown): nav is Required<NavigatorML> {
+  return typeof nav === "object" && nav !== null && "ml" in nav
+    && typeof nav.ml === "object" && nav.ml !== null && "createContext" in nav.ml
+    && typeof nav.ml.createContext === "function";
+}
+
 /** True when navigator.ml.createContext is present. */
-export function hasWebNN(nav: (Navigator & NavigatorML) | NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as Navigator & NavigatorML) : undefined): boolean {
-  return typeof nav?.ml?.createContext === "function";
+export function hasWebNN(nav: object | undefined = typeof navigator !== "undefined" ? navigator : undefined): boolean {
+  return isNavigatorML(nav);
 }
 
 /** Probe which WebNN device types (npu, gpu, cpu) can open a context in this browser. */
 export async function probeWebNN(
-  nav: (Navigator & NavigatorML) | NavigatorML | undefined = typeof navigator !== "undefined" ? (navigator as Navigator & NavigatorML) : undefined,
+  nav: object | undefined = typeof navigator !== "undefined" ? navigator : undefined,
 ): Promise<WebNNProbe> {
-  if (!hasWebNN(nav)) return { available: false, devices: [] };
+  if (!isNavigatorML(nav)) return { available: false, devices: [] };
   const devices: WebNNDeviceType[] = [];
   for (const deviceType of ["npu", "gpu", "cpu"] as const) {
     try {
-      const ctx = await nav!.ml!.createContext({ deviceType });
+      const ctx = await nav.ml.createContext({ deviceType });
       if (ctx) devices.push(deviceType);
     } catch (error) {
       console.warn(`webnn: ${deviceType} context unavailable (${String(error)})`);

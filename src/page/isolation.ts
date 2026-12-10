@@ -65,7 +65,8 @@ export async function isolating(how: Isolating): Promise<boolean> {
       // (T507, T522, T582: a page that came through the worker has its headers, isolated, and the model's worker did
       // not start under them: it loads again without them. Not a page that is that load itself, where a browser still
       // gave it the headers. No mark in sessionStorage: the isolated page and the one without them do not share it)
-      const loaded = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const navEntry = performance.getEntriesByType("navigation")[0];
+      const loaded = navEntry instanceof PerformanceNavigationTiming ? navEntry : undefined;
       if (self.crossOriginIsolated && loaded?.type !== "reload") {
         location.reload();
         return true;

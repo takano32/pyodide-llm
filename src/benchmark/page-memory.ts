@@ -70,9 +70,11 @@ export async function holdMemory({ ask, storage, limit = MEMORY_MOST, stage = ()
       const answer = await or(ask({ step: "grow", to, limit }));
       if (answer === HIDDEN) return data({ stop: "hidden", trying: to });
       if (answer.error) return data({ stop: "error", trying: to, why: answer.error });
-      if (answer.result!.maximum !== undefined) maximum = answer.result!.maximum;
-      if (answer.result!.refused) return data({ stop: "refused", held: answer.result!.held, trying: to, why: answer.result!.refused });
-      held = answer.result!.held;
+      const res = answer.result;
+      if (!res) throw new Error("page-memory worker returned no result");
+      if (res.maximum !== undefined) maximum = res.maximum;
+      if (res.refused) return data({ stop: "refused", held: res.held, trying: to, why: res.refused });
+      held = res.held;
       if ((await or(sleep(pause))) === HIDDEN) return data({ stop: "hidden", trying: held + MEMORY_STEP });
     }
     return data({ stop: "limit" });

@@ -254,10 +254,11 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   // worker said why in the console). What follows each is the caller's
   function asked(request: (serial: number) => ToGpu): "done" | "stalled" | "failed" {
     const serial = ++gpuRequests;
-    Atomics.store(ctl!, GPU_WANTED, serial);
-    gpuWorker!.postMessage(request(serial));
+    const words = ctl, gw = gpuWorker; if (!words || !gw) return "failed";
+  Atomics.store(words, GPU_WANTED, serial);
+    gw.postMessage(request(serial));
     if (!waitUntil(GPU_DONE, (seen) => seen === serial, GPU_BEAT)) return "stalled";
-    return Atomics.load(ctl!, GPU_FAILED) ? "failed" : "done";
+    return Atomics.load(words, GPU_FAILED) ? "failed" : "done";
   }
   // A block of a prompt (up to GPU_BLOCK tokens at pos0, pos0 + 1, ...) through the layers on the GPU: false where it
   // must go to the CPU instead (no GPU, keys and values the GPU does not have, a failure)

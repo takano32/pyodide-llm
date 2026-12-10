@@ -69,7 +69,8 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       widened.set(name, at);
       return at;
     }
-    const t = T[name as TensorName];
+    const isTensorName = (k: string): k is TensorName => k in T;
+    const t = isTensorName(name) ? T[name] : undefined;
     if (!t) return 0;
     if (t.kind === "f32") return base + t.offset;
     const cached = widened.get(name);

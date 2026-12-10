@@ -1,7 +1,7 @@
 // The section "Model": the model page's worker itself, the page's path timed and the rounds (T184, T190).
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 import { roundsHere, FULL_ROUNDS, ROUNDS, threadsKey, PATH_PROMPTS, PATH_WRITES, modelResult } from "../bench.ts";
-import { BASE, $, parameters } from "./dom.ts";
+import { BASE, isChecked, parameters } from "./dom.ts";
 import type { Measured, Result } from "../bench.ts";
 import { staged, worker, model, workerFailed } from "./section.ts";
 import { UPDATED } from "../runtime/updated.ts";
@@ -21,7 +21,7 @@ export async function modelSection(): Promise<Result<"model">> {
   const entry = model();
   const w: ModelWorker = worker("worker.js");
   // T214: where the browser does not say its memory, the round without the kernels is a row that says why
-  const asked: Round[] = roundsHere(($("full") as HTMLInputElement).checked ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory);
+  const asked: Round[] = roundsHere(isChecked("full") ? FULL_ROUNDS : ROUNDS, navigator.deviceMemory);
   // T177: the load, the page's path (the worker's words as the stage), then each round that runs (loaded again and
   // run: the worker says ready at the end of each round's load; a skipped round loads nothing)
   const rounds = asked.filter((round) => round.skip === undefined);

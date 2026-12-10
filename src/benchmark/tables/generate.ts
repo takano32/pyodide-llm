@@ -30,7 +30,7 @@ export function generateTable(step: Step<GenerateFound> | undefined, check: Verd
   const derived = !none && !wrong;
   const one = r.rows.find((row) => row.perSubmission === 1);
   // a submission's cost besides its tokens, or its share a token (what N tokens a submission leave of it: F / N)
-  const fixed = (row: GenerateFound["rows"][number], ms: number | undefined) => (derived && Number.isFinite(ms) ? (ms! < 0 ? "under the noise" : number(ms, 2)) : "");
+  const fixed = (_row: GenerateFound["rows"][number], ms: number | undefined) => (derived && typeof ms === "number" && Number.isFinite(ms) ? (ms < 0 ? "under the noise" : number(ms, 2)) : "");
   const s: Partial<GenerateFound["settings"]> = r.settings ?? {};
   return [`**Tokens generated on the GPU** (${tableCell(r.model)}: ${r.layers} layers, a vocabulary of ${r.vocab}, ${number(r.GB, 2)} GB of weights a token; ` +
     `a token is ${r.dispatches} dispatches: its row of the embedding, the layers as ${r.layer ? `the layer table's "${tableCell(r.layer)}"` : "T150's fused"}, the classifier, and the sampling on the GPU in one workgroup (T151), ` +
@@ -44,7 +44,7 @@ export function generateTable(step: Step<GenerateFound> | undefined, check: Verd
     "|---|---:|---:|---:|---:|---:|",
     ...r.rows.map((row) => `| ${row.perSubmission === 1 ? "1, each read back as it comes" : `${row.perSubmission}, read back once`}${wrong ? " (WRONG in the check)" : ""} | ` +
       `${number(row.msPerToken, 2)} | ${Number.isFinite(row.chunks) ? `${number(row.chunks, 2)}${chunksWrong ? " (WRONG in the check)" : ""}` : ""} | ` +
-      `${fixed(row, row.fixedMs)} | ${fixed(row, row.fixedMs! / row.perSubmission)} | ` +
+      `${fixed(row, row.fixedMs)} | ${fixed(row, row.fixedMs !== undefined ? row.fixedMs / row.perSubmission : undefined)} | ` +
       `${derived && row !== one && one ? times(one.msPerToken / row.msPerToken) : ""} |`),
     "", `A token's work: ${r.work ? `${r.work.unsteady ? "unsteady: " : ""}${number(r.work.ms, 2)} ms` : "not measured here"}` +
     `${r.chunkWork ? ` (with the sampling in chunks ${r.chunkWork.unsteady ? "unsteady: " : ""}${number(r.chunkWork.ms, 2)} ms)` : ""}; ` +

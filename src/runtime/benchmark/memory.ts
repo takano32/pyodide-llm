@@ -24,7 +24,7 @@ let memory: WebAssembly.Memory | undefined, maximum!: number | null, filled = 0,
 onmessage = ({ data }: MessageEvent<ToMemory>) => {
   try {
     if (data.step === "grow") postMessage({ result: grow(data.to, data.limit) } satisfies Answer<MemoryGrown>);
-    else postMessage({ error: `no step ${(data as { step: string }).step} here` } satisfies Answer<MemoryGrown>);
+    else postMessage({ error: `no step ${"step" in data ? String(data.step) : "?"} here` } satisfies Answer<MemoryGrown>);
   } catch (error) {
     postMessage({ error: `${errorName(error)}: ${errorMessage(error)}` } satisfies Answer<MemoryGrown>);
   }

@@ -24,10 +24,11 @@ export function controlArea({ memory, sharedMemory, stalledMs }: { memory: WebAs
   // one up while it works, and answers only at the end)
   const waitUntil = (index: number, done: (seen: number) => boolean, alive = index) => {
     const tick = Math.min(1000, stalledMs);
-    let moved = performance.now(), last = moved, beat = Atomics.load(ctl!, alive);
-    for (let seen = Atomics.load(ctl!, index); !done(seen);) {
-      Atomics.wait(ctl!, index, seen, tick);
-      const now = Atomics.load(ctl!, index), beatNow = Atomics.load(ctl!, alive), at = performance.now();
+    const words = ctl; if (!words) throw new Error("control buffer not initialized");
+  let moved = performance.now(), last = moved, beat = Atomics.load(words, alive);
+    for (let seen = Atomics.load(words, index); !done(seen);) {
+      Atomics.wait(words, index, seen, tick);
+      const now = Atomics.load(words, index), beatNow = Atomics.load(words, alive), at = performance.now();
       if (at - last > 2 * tick) moved = at;
       last = at;
       if (now !== seen || beatNow !== beat) [seen, beat, moved] = [now, beatNow, at];

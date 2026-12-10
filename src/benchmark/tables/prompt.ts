@@ -65,13 +65,13 @@ export function promptMarkdown(s?: Step<PromptFound>, check?: Verdicts, ceilings
   if (!r) return [];
   const cpuPrompt = baseline?.prompt, none = noRatios(gpu);
   const cpuRows = (cpu?.data?.rows ?? []).filter((row: CpuRow) => row.promptMsPerToken);
-  const cpuTimes = cpuRows.length ? cpuRows.map((row: CpuRow) => `${fixed(row.promptMsPerToken, 2)} ms with ${row.threads} (${fixed((2 * r.weights) / (row.promptMsPerToken! / 1000) / 1e9, 0)} GOPS)`).join(", ")
+  const cpuTimes = cpuRows.length ? cpuRows.map((row: CpuRow) => `${fixed(row.promptMsPerToken, 2)} ms with ${row.threads} (${fixed((2 * r.weights) / ((row.promptMsPerToken ?? 1) / 1000) / 1e9, 0)} GOPS)`).join(", ")
     : "run the CPU section for it";
   // a shader the check found WRONG (or could not check) says so on its rows, and is never the fastest (T146's review)
   const verdict = (row: PromptRow): Verdict | undefined => check?.[row.shader.replace(/, again at the end$/, "")];
   const wrong = (row: PromptRow) => { const v = verdict(row); return v !== undefined && !v.ok; };
   const fastest = (tokens: number) => {
-    const best = r.rows.filter((row) => row.tokens === tokens && !row.again && !wrong(row) && typeof row.msPerToken === "number" && Number.isFinite(row.msPerToken) && row.msPerToken > 0).sort((a, b) => a.msPerToken! - b.msPerToken!)[0];
+    const best = r.rows.filter((row) => row.tokens === tokens && !row.again && !wrong(row) && typeof row.msPerToken === "number" && Number.isFinite(row.msPerToken) && row.msPerToken > 0).sort((a, b) => (a.msPerToken ?? 0) - (b.msPerToken ?? 0))[0];
     return best ? `at ${tokens} tokens ${best.shader}, ${fixed(best.msPerToken, 2)} ms a token (${fixed(best.GFLOPS, 0)} GFLOPS)` : "";
   };
   const name = (row: PromptRow) => (wrong(row) ? `${row.shader} (WRONG in the check)` : row.shader);

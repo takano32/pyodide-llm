@@ -11,12 +11,11 @@ import { Failure, failureOf } from "../failure.ts";
 // A part that failed for good ends the download: the other connections stop with it rather than fetching the rest of
 // the model until the next load cancels this one (the review of T97). done() lets go of the load's signal.
 export function innerAbort(signal: AbortSignal) {
-  const inner = new AbortController() as AbortController & { done(): void };
-  const outer = () => inner.abort(signal.reason);
+  const controller = new AbortController();
+  const outer = () => controller.abort(signal.reason);
   if (signal.aborted) outer();
   else signal.addEventListener("abort", outer, { once: true });
-  inner.done = () => signal.removeEventListener("abort", outer);
-  return inner;
+  return Object.assign(controller, { done() { signal.removeEventListener("abort", outer); } });
 }
 // T129 (4, 5): the statuses another try may cure: the server's own failures (5xx) and 408 (it gave up waiting). The
 // rest of 4xx is answered the same the next time; 429 is huggingface.co's limit on the requests of an address, which
@@ -60,7 +59,8 @@ export const sized = async (url: string, result: { bytes: Uint8Array; total: num
 async function bodyBetween(res: Response, from: number, to: number, arriving?: (count: number) => void) {
   const bytes = new Uint8Array(to - from);
   let at = 0, kept = 0;  // at: where in the body the next chunk begins
-  const reader = res.body!.getReader();
+  if (!res.body) throw new Error("response has no body");
+    const reader = res.body.getReader();
   try {
     while (at < to) {
       const { done, value } = await reader.read();
@@ -121,7 +121,7 @@ export async function fetchRange(url: string, begin: number, end: number, signal
       const total = Number(whole ? res.headers.get("Content-Length") : (res.headers.get("Content-Range") ?? "").split("/")[1]);
       return { bytes, total };
     } catch (error) {
-      if (counted) arriving!(-counted);
+      if (counted && arriving) arriving(-counted);
       // (a refusal that says another try is answered the same: refused())
       if (signal.aborted || attempt === 2 || failureOf(error).again === false) {
         throw error;
@@ -172,7 +172,7 @@ export async function inOrder(url: string, start: number, size: number, feed: (b
       while (arrived.has(fed)) {
         signal.throwIfAborted();
         try {
-          feed(arrived.get(fed)!);
+          const chunk = arrived.get(fed); if (chunk) feed(chunk);
         } catch (error) {
           // T404: the others stop now, before one of them hands the converter the part it refused once more. The
           // reason is the feed's own error, which they throw as it is; the catch below aborts again, to no effect

@@ -8,5 +8,5 @@ import type { Activation } from "../contracts/plan.ts";
 
 export function gatedBy<T>(table: Record<Gated, T>, activation: Activation): T {
   if (!Object.hasOwn(table, activation)) throw new Error(`The GPU has no gated FFN whose activation is ${JSON.stringify(activation)}.`);
-  return table[activation as Gated];
+  return Object.entries(table).find(([k]) => k === activation)?.[1] ?? table.silu;
 }

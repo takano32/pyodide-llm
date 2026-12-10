@@ -2,7 +2,7 @@
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, layerMatrices, SMALL_PER_LAYER, PROMPT_MODEL, matrixBytes, gpu, buffer, pipelinesFor, promptShaders,
   kindOf, quantizer, matrix, vectors, destroyVectors, run, median, validated } from "./device.ts";
-import type { Kind, Own, Owned } from "./device.ts";
+import type { Kind, Owned } from "./device.ts";
 import type { Alive, PromptFound, PromptRow } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
 
@@ -29,7 +29,7 @@ async function prompt(counts = [1, 16, 64]): Promise<PromptFound> {
       return await validated(async () => {
         const made = shapes.map((shape) => matrix(shape, io, kind));
         // one quantizer a width (q, k, v and gate, up read the same width: one each, not one a matrix left unowned)
-        const quantize = (kind as Own).packed ? new Map([...new Set(perLayer.map(([, n]) => n))].map((n) => [n, quantizer(io, n)])) : null;
+        const quantize = typeof kind === "object" && kind !== null && "packed" in kind && kind.packed ? new Map([...new Set(perLayer.map(([, n]) => n))].map((n) => [n, quantizer(io, n)])) : null;
         owned.push(...made.flatMap((m) => m.owned), ...[...(quantize?.values() ?? [])].flatMap((q) => q.owned));
         await shared.device.queue.onSubmittedWorkDone();
         const once = async () => {

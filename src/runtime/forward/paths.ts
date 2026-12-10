@@ -11,7 +11,6 @@ import type { PathCell, PathRow } from "../contracts/messages.ts";
 // (T368.4, the types) a run of one side: its ms, and the tokens of it the GPU took
 type Run = { ms: number; gpuTokens: number };
 // a row as it is filled: every side's cell comes after the row is made
-type Row = Omit<PathRow, "cpu" | "gpu"> & Partial<Pick<PathRow, "cpu" | "gpu">>;
 
 // T184: the model page's own path on /benchmark/ (worker/timing.ts's timedPaths, src/bench.ts's pathTable): prompts of counts
 // tokens through forwardMany() at position 0 as the page chooses (T148), on the CPU only and on the GPU only
@@ -28,7 +27,8 @@ export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUND
   try {
     for (const count of counts) {
       const tokens = Array.from({ length: count }, (_, i) => words[i % words.length]);
-      const runs: Record<string, Run[]> = Object.fromEntries(Object.keys(sides).map((name) => [name, [] as Run[]] as const));
+      const runs: Record<string, Run[]> = {};
+      for (const name of Object.keys(sides)) runs[name] = [];
       for (let round = 0; round <= rounds; round++) {
         for (const [name, side] of Object.entries(sides)) {
           engine.gpuSide = side;
@@ -37,11 +37,18 @@ export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUND
           if (round) runs[name].push({ ms: performance.now() - began, gpuTokens: engine.gpuTokens - before });
         }
       }
-      const row: Row = { what: "prompt", tokens: count, chosen: { same: "cpu" } };
-      for (const [name, list] of Object.entries(runs)) row[name as "chosen" | "cpu" | "gpu"] = timedCell(list, count);
-      if (!gpu) row.gpu = { skip: engine.gpuWhyNot ?? REASONS.notReady };
-      else if (runs.gpu.some((run) => run.gpuTokens < count)) row.gpu = { skip: engine.gpuWhyNot ?? REASONS.notEveryBlock };
-      rows.push(row as PathRow);  // (every side's cell is in it now)
+      const gpuCell = !gpu
+        ? { skip: engine.gpuWhyNot ?? REASONS.notReady }
+        : runs.gpu.some((run) => run.gpuTokens < count)
+          ? { skip: engine.gpuWhyNot ?? REASONS.notEveryBlock }
+          : timedCell(runs.gpu, count);
+      rows.push({
+        what: "prompt",
+        tokens: count,
+        chosen: runs.chosen ? timedCell(runs.chosen, count) : { same: "cpu" },
+        cpu: timedCell(runs.cpu, count),
+        gpu: gpuCell,
+      });
     }
   } finally {
     engine.gpuSide = null;

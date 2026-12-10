@@ -62,7 +62,7 @@ export function deviceKey(adapter: Adapter, device: Made = adapter, own: Own = n
   const named = [info.vendor, info.architecture, info.device, info.description, globalThis.navigator?.userAgent,
     language?.has("packed_4x8_integer_dot_product") ? "packed" : "", language?.has("subgroup_id") ? "subgroup_id" : ""].map((part) => part ?? "").join("|");
   // (T547.3.3: a form's texts of the blocks in BLOCK_PACKINGS' order)
-  const tiles = (forms: PromptForm[]) => forms.flatMap((form) => [form.name, form.code, ...(form.blocks ? BLOCK_PACKINGS.map((packing) => form.blocks![packing]) : [])]);
+  const tiles = (forms: PromptForm[]) => forms.flatMap((form) => { const b = form.blocks; return [form.name, form.code, ...(b ? BLOCK_PACKINGS.map((packing) => b[packing]) : [])]; });
   const features = deviceFeatures(device), forms = (own: Own) => devicePromptForms(features, device.limits, own);
   let hash = 0x811c9dc5;
   const written = (rows: { text: () => string }[]) => rows.map((row) => row.text());

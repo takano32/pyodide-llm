@@ -8,7 +8,7 @@ import type { FlashShape } from "../../shaders/attention.ts";
 // T368.7: the types of a layer's things, for the steps that build on them.
 // a layer's four matrices by their keys, and its shape
 import { MATRIX_KEYS, MATRIX_NAMES, layerAngles, ropeTable, layerState } from "./layerparts-types.ts";
-import { matrixEntries } from "./layerparts-types.ts";
+import { mapMatrices, matrixEntries } from "./layerparts-types.ts";
 import type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Held, Range } from "./layerparts-types.ts";
 export type { MatrixKey, LayerShape, LayerKind, Form, Attending, Tried, PipeKey, Pipes, AttentionPipes, Bindable, Entry, Grouping, Quantized, Matrices, Cache, LayerVectors, AttentionVectors, AttentionUniforms, LayerUniforms, Step, LayerState, LayerData, Range };
 // steps a range of rows of them each. Timed as the matrix × vector is (T149), n layers a submission, each on the next
@@ -210,7 +210,7 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
   };
   const copiesOf: Record<MatrixKey, Held>[] = [];
   for (let c = 0; c < copies; c++) {
-    copiesOf.push(Object.fromEntries(matrixEntries(shape.matrices).map(([key, size]) => [key, matrixOf(key, size, data?.[key])] as const)) as Record<MatrixKey, Held>);
+    copiesOf.push(mapMatrices(shape.matrices, (key, size) => matrixOf(key, size, data?.[key])));
   }
   const cacheBytes = (pos + 1) * kvDim * 2;
   const v = { h: make(dim * 4), xb: make(dim * 4), q: make(dim * 4), k: make(kvDim * 4), v: make(kvDim * 4), att: make(dim * 4),

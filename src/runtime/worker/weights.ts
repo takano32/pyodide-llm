@@ -163,7 +163,7 @@ export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, s
 // T329.2.2, later: the checkpoint is read from where it is kept, which can be read from at once once it is all read
 // (attach()): a table of every layer's inputs may stay there. keep: the file of the first visit, to read from as it comes
 export function weightsBuffer(size: number, header: Header, options: Options, keep?: Keeper, later = false): Weights {
-  const forward = forwardModule!;  // (T476: the forward module, which a load that places weights has: taken once)
+  const forward = forwardModule; if (!forward) throw new Error("forward module not loaded");  // (T476: the forward module, which a load that places weights has: taken once)
   if (jsKernels && !switchesNow().includes("kernels")) {
     // a shared memory where the page is cross-origin isolated (stage 3), unless ?threads=1; else one thread
     const wanted = sharedWanted();
@@ -208,7 +208,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
     const { memory, base, shared } = pooledWeights(held, after, wanted && (!wide || Boolean(wideKernels?.shared)), wide, ahead);
     // T160: the type of the keys and values that after counts, T130: on the memory the browser gave
     const halfKeys = forward.keysInHalf(header, size, forwardOptions(header, options, shared));
-    const kernels = (wide ? (shared ? wideKernels!.shared : wideKernels!.plain) : (shared ? sharedKernels : jsKernels))!;
+    const kernels = wide ? (shared ? wideKernels?.shared : wideKernels?.plain) : (shared ? sharedKernels : jsKernels); if (!kernels) throw new Error("kernels not loaded");
     const spawn = shared ? spawnThread : undefined;
     pooled(memory);
     // T329.2.2: where the table is apart, every byte to the file as it comes, and what is not the table to the memory

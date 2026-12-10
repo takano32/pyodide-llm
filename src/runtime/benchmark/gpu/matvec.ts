@@ -147,7 +147,7 @@ async function token(name: GpuModel, kind: "widen" | "packed" = "widen", { sampl
     await shared.device.popErrorScope();
     made.forEach((m) => m.owned.forEach((b) => b.destroy()));
     destroyVectors(io);
-    return { model: name, error: `could not hold the weights (${(bytes / 1e9).toFixed(2)} GB made): ${(error as Error).message}` };
+    return { model: name, error: `could not hold the weights (${(bytes / 1e9).toFixed(2)} GB made): ${error instanceof Error ? error.message : String(error)}` };
   }
   const smallPipeline = pipelinesFor().small;
   const a = buffer(model.dim * 4), b = buffer(model.dim * 4);

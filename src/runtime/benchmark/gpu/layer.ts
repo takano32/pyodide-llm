@@ -355,8 +355,8 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
 // still be the partner.
 function stepForms(): { forms: Form[]; chosen: LayerStepsFound["chosen"] } {
   const fused = layerForms().filter((form) => form.fused && !form.none), engine = fused.filter((form) => !form.withoutDp4a);
-  const fastest = (shared.layerTimes ?? []).filter((row) => row.fused && row.msPerLayer! > 0 && shared.layerVerdicts?.[row.check]?.ok === true)
-    .sort((a, b) => a.msPerLayer! - b.msPerLayer!).map((row) => engine.find((form) => form.name === row.form)).find(Boolean);
+  const fastest = (shared.layerTimes ?? []).filter((row) => row.fused && typeof row.msPerLayer === "number" && row.msPerLayer > 0 && shared.layerVerdicts?.[row.check]?.ok === true)
+    .sort((a, b) => (a.msPerLayer ?? 0) - (b.msPerLayer ?? 0)).map((row) => engine.find((form) => form.name === row.form)).find(Boolean);
   if (!fastest) {
     const forms = LAYER_KINDS.filter((kind) => kind.fused && Boolean(kind.dp4a) === shared.features.packed).map((kind) => ({ ...kind, subgroups: false }));
     return { forms, chosen: { by: "packed", why: shared.layerTimes ? "the layer table has no fused layer timed and found right" : "no layer table was timed before" } };

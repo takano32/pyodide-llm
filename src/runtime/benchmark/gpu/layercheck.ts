@@ -1,4 +1,4 @@
-import { matrixEntries } from "./layerparts-types.ts";
+import { mapMatrices } from "./layerparts-types.ts";
 // The check of a layer (T175, T187, T225): the layer in JavaScript, what a form's keys, values and stream are held to, and
 // the attention of a token at several sizes and positions (T224).
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
@@ -148,14 +148,19 @@ const LAYER_CHECK_OUTLIERS = Math.round((3 * LAYER_CHECK.dim) / 256), LAYER_CHEC
 // weights, the cache before the position, the angles and eps (judgeLayer() and the tests take them as they are)
 function layerCheckData() {
   const shape = layerShape(LAYER_CHECK), pos = LAYER_CHECK_POS;
-  const data = { ...layerState(shape, pos), angles: layerAngles(shape.headSize, pos), eps: LAYER_CHECK_EPS } as CheckData;
+  const data: CheckData = {
+    ...layerState(shape, pos),
+    ...mapMatrices(shape.matrices, (_key, [rows, n]) => ({
+      w: new Uint8Array(rows * n).map(() => (Math.random() * 256) | 0),
+      s: floats(rows * n / shared.GROUP, 0.01 * Math.sqrt(256 / n)),
+    })),
+    angles: layerAngles(shape.headSize, pos),
+    eps: LAYER_CHECK_EPS,
+  };
   for (let i = 0; i < LAYER_CHECK_OUTLIERS; i++) {
     data.h[Math.floor((i + 0.5) * shape.dim / LAYER_CHECK_OUTLIERS)] = LAYER_CHECK_OUTLIER * (i % 2 ? -1 : 1);
   }
   data.h.fill(0, 0, shared.GROUP);
-  for (const [key, [rows, n]] of matrixEntries(shape.matrices)) {
-    data[key] = { w: new Uint8Array(rows * n).map(() => (Math.random() * 256) | 0), s: floats(rows * n / shared.GROUP, 0.01 * Math.sqrt(256 / n)) };
-  }
   return { shape, pos, data };
 }
 const sameBytes = (a: ArrayBufferView, b: ArrayBufferView) => {

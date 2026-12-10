@@ -363,14 +363,16 @@ async function ceilingsOf(memory: WebAssembly.Memory, base: number, size: number
         for (let i = 0; i < x.length; i++) x[i] &= 0x7f;
         const sums = [0, 0, 0, 0];
         for (let i = 0; i < w.length; i++) sums[(i >> 2) & 3] += w[i] * x[i];
-        const { rate: GMACs, ...rest } = rate(4096, paired(timed((n) => dot!(base, n)), (n) => dot!(base, n) === xorOf(sums, n)));
+        const dotFn = dot; if (!dotFn) throw new Error("dot kernel missing");
+  const { rate: GMACs, ...rest } = rate(4096, paired(timed((n) => dotFn(base, n)), (n) => dotFn(base, n) === xorOf(sums, n)));
         return { GMACs, ...rest };
       } finally {
         x.set(kept);
       }
     },
     dottingRegisters() {
-      const loop = (n: number) => dotRegisters!(n, 3, 5, 1);
+      const dotReg = dotRegisters; if (!dotReg) throw new Error("dotRegisters kernel missing");
+  const loop = (n: number) => dotReg(n, 3, 5, 1);
       const { rate: GMACs, ...rest } = rate(128, paired(timed(loop), (n) => loop(n) === dotRegistersSum(n)));
       return { GMACs, ...rest };
     },
@@ -568,7 +570,7 @@ async function measure(url: string, { bytes, rate, range = true }: { bytes: numb
   }
   const ended = performance.now();
   const elapsed = (ended - (first ?? began)) / 1000;
-  return { status: res!.status, headersMs: headers!, firstByteMs: (first ?? ended) - began, bytes: Math.min(got, bytes),
+  return { status: res?.status ?? 0, headersMs: headers ?? 0, firstByteMs: (first ?? ended) - began, bytes: Math.min(got, bytes),
            MBps: elapsed > 0 ? Math.min(got, bytes) / 1e6 / elapsed : 0 };
 }
 

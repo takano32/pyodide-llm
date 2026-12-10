@@ -5,7 +5,7 @@
 // A part of src/runtime/shaders.ts, which is the window: everything outside src/runtime/shaders/ imports that file and no part.
 // The statements are those of the one file shaders.js was, as they were. A part takes its neighbours' names by static imports (T367.3:
 // a bundler links them).
-import { BLOCK_PACKINGS, GROUP, STEP } from "./common.ts";
+import { GROUP, isBlockPacking, mapBlockPackings, STEP } from "./common.ts";
 import type { BlockPacking, Packing } from "./common.ts";
 import { BLOCK_COMMON, SUPERBLOCKS } from "./superblocks.ts";
 
@@ -161,8 +161,8 @@ const tileBlocks = (blocks: (typeof SUPERBLOCKS)[BlockPacking]): TileWeights => 
   laneScales: "      let own_s_b: vec4<f32> = blocks_B[base_B + sg_id];\n",
   lines: blockLines,
 });
-const tileWeights = (weights: Packing): TileWeights => Object.hasOwn(SUPERBLOCKS, weights)
-  ? tileBlocks(SUPERBLOCKS[weights as BlockPacking]) : TILE_WEIGHTS[weights as Exclude<Packing, BlockPacking>];
+const tileWeights = (weights: Packing): TileWeights => isBlockPacking(weights)
+  ? tileBlocks(SUPERBLOCKS[weights]) : TILE_WEIGHTS[weights];
 export const dp4a = ({ subgroups, weights }: { subgroups: boolean; weights: Packing }): string => {
   const w = tileWeights(weights);
   return /* wgsl */ `requires packed_4x8_integer_dot_product;
@@ -294,7 +294,7 @@ export const promptForms = ({ half, subgroups, packed, memory, threads, own = nu
     const none = packed ? past(DP4A_SHAPE, 5376) : "no packed int8 dot here";
     return [false, ...(subgroups ? [true] : [])].map((lanes) => ({ name: `ORT DP4A 64×64${lanes ? ", subgroups" : ""}, blocks`,
       tile: DP4A_SHAPE, packed: true, half: false, code: dp4a({ subgroups: lanes, weights: "int8" }),
-      blocks: Object.fromEntries(BLOCK_PACKINGS.map((packing) => [packing, dp4a({ subgroups: lanes, weights: packing })] as const)) as Record<BlockPacking, string>, none }));
+      blocks: mapBlockPackings((packing) => dp4a({ subgroups: lanes, weights: packing })), none }));
   }
   if (own === "ternary") {
     const none = packed ? past(DP4A_SHAPE, 4608) : "no packed int8 dot here";

@@ -15,10 +15,10 @@ export function report() {
   const environment = environmentOf(navigator, { model: measured?.name, pyodide: measured?.pyodide, build: __BUILD__, site: location.origin + location.pathname });
   const whole = reportOf({ results, measured, environment, hidden: hiddenLine(awake.hidden()) });
   $("markdown").textContent = whole.markdown;
-  ($("issue") as HTMLAnchorElement).href = whole.href;
+  const issueEl = $("issue"); if (issueEl instanceof HTMLAnchorElement) issueEl.href = whole.href;
   $("long").hidden = !whole.long || whole.longer;
   $("longer").hidden = !whole.longer;
-  (document.querySelector(".report") as HTMLElement).hidden = false;
+  const reportEl = document.querySelector(".report"); if (reportEl instanceof HTMLElement) reportEl.hidden = false;
   const exported = benchmarkJsonOf({ results, measured, environment });
   const jsonText = JSON.stringify(exported, null, 2);
   latestExport = { json: jsonText, deviceKey: exported.deviceKey };

@@ -23,7 +23,7 @@
 // not: its modules take the shaders they run from the catalogue (shaders/engine.ts's ENGINE, T379.1) and the other
 // names they use from the parts (gpu/*.ts), linked into the worker's own file without /benchmark/'s shaders, and the
 // model's worker takes the device's key from shaders/key.ts.
-import { GROUP, BLOCK_PACKINGS } from "./shaders/common.ts";
+import { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings } from "./shaders/common.ts";
 import { TILE, WIDEN, PACKED, BATCHED, ARGMAX, EMPTY, SMALL, CEILING_WORKGROUP, FMA_PER_LOOP, DOT4_PER_LOOP,
   SHARED_PER_LOOP, GLOBAL_PER_THREAD, FMA_SHAPES, fmaCeiling, DOT4_CEILING, SHARED_CEILING,
   GLOBAL_CEILING, NAN_CASES, NAN_WORKGROUP, nanShader } from "./shaders/bench.ts";
@@ -59,7 +59,7 @@ import { GATED_RESIDUAL_MIX, ERGO_PER_DIM_RESIDUAL, gatedResidualParams, ergoRes
 import { MXFP4_BLOCK, MXFP4_PER_WORD, MXFP4_LUT, MXFP4_MATVEC, MXFP4_MATMUL, mxfp4Params, e8m0ToFloat32, matvecMxfp4LikeCpu, matmulMxfp4LikeCpu } from "./shaders/mxfp4.ts";
 import { VIT_PATCH_EMBED, VIT_ATTN, vitPatchParams, vitAttnParams, vitPatchEmbedLikeCpu, vitAttnLikeCpu } from "./shaders/vit.ts";
 import { KV_Q8_0_ATTN, kvQ8_0AttnParams, packKvQ8_0ForWgsl, kvQ8_0AttnLikeCpu } from "./shaders/kv-q8-0.ts";
-export { GROUP, BLOCK_PACKINGS, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE,
+export { GROUP, BLOCK_PACKINGS, isBlockPacking, mapBlockPackings, TILE, WIDEN, PACKED, BATCHED, REG_TILES, regTileShape, regTileBytes, DP4A_SHAPE, regTile, TFJS_SHAPE,
   tfjsTile, ternaryValues, SUPERBLOCKS, IQ_WORDS, CODEBOOK_BYTES, dp4a, QUANTIZE, WIDEN_SIX_WORKGROUP, WIDEN_SIX, sixDispatch, sixValues, promptForms,
   quantizedLikeCpu, TILED_LINE, tiledOff, ARGMAX, EMPTY, SMALL, RMSNORM, HEAD_NORM, LAYER_NORM, ADD, ROPE, FLASH_Q_TILE,
   flashShape, flashParams, flashTile, FLASH_VEC_KV_TILE, FLASH_VEC_LANES, flashVecShape, flashVecSplits, flashVecPartsBytes,

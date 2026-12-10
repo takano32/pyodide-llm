@@ -19,8 +19,8 @@ import { shared, MODELS, gpu, matrixBytes, ternaryBytes, TERNARY_GROUP, buffer, 
   vectors, destroyVectors, run, readBack, validated, interleaved, scoped, quantizer, STORAGE, COPY_DST, COPY_SRC } from "./device.ts";
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
 import { LAYER_POS, LAYER_MOST, LAYER_KINDS, layerShape, layerPipes, layerParts, compiled } from "./layerparts.ts";
-import type { Dispatch, Kind, MatVecShader, Owned, Placed, PromptShader, Shape, Submission, Vectors } from "./device.ts";
-import { MATRIX_KEYS } from "./layerparts-types.ts";
+import type { Dispatch, MatVecShader, Owned, Placed, PromptShader, Shape, Submission, Vectors } from "./device.ts";
+import { mapMatrices, MATRIX_KEYS } from "./layerparts-types.ts";
 import type { Form, Matrices } from "./layerparts.ts";
 import type { Alive, TernaryFound, TernaryRow, Verdicts } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
@@ -187,10 +187,10 @@ const submitting = (units: Dispatch[][]): Submission => {
 async function timeRows(timed: { row: TernaryRow; submission?: Submission }[], most: number): Promise<TernaryRow[]> {
   const running = timed.filter((t) => t.submission);
   try {
-    const results = await validated(() => interleaved(running.map((t) => t.submission!), most));
+    const results = await validated(() => interleaved(running.flatMap((t) => (t.submission ? [t.submission] : [])), most));
     running.forEach((t, i) => {
       const r = results[i];
-      Object.assign(t.row, r.error ? { error: r.error } : { ms: r.ms! / r.dispatches!, dispatches: r.dispatches, ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) });
+      Object.assign(t.row, r.error || r.ms === undefined || !r.dispatches ? { error: r.error ?? "missing timing" } : { ms: r.ms / r.dispatches, dispatches: r.dispatches, ...(r.ratio ? { ratio: r.ratio } : {}), ...(r.unsteady ? { unsteady: true } : {}) });
     });
   } catch (error) {
     running.forEach((t) => (t.row.error = errorMessage(error)));
@@ -221,7 +221,7 @@ async function matrices(what: "matrix" | "tile", forms: Candidate[], [label, [ro
           return one;
         }));
       }
-      return held.get(ternary)!;
+      const hit = held.get(ternary); if (!hit) throw new Error("missing ternary matrices"); return hit;
     };
     const timed: { row: TernaryRow; submission?: Submission }[] = [];
     for (const form of forms) {
@@ -233,7 +233,8 @@ async function matrices(what: "matrix" | "tile", forms: Candidate[], [label, [ro
         continue;
       }
       try {
-        const kind = await kindOf(form.shader) as Kind;
+        const kind = await kindOf(form.shader);
+        if (!kind) throw new Error(`shader ${form.name} unavailable`);
         const copies = weightsOf(form.ternary);
         await shared.device.queue.onSubmittedWorkDone();
         timed.push({ row: { ...row, copies: copies.length }, submission: submitting(await validated(() => copies.map((one) => bound(one, io, kind).dispatches))) });
@@ -269,13 +270,13 @@ async function layers(): Promise<TernaryRow[]> {
       return b;
     };
     // a copy of the layer's four matrices, random (codes 0 to 3 where ternary: the time is the same)
-    const copyOf = (ternary: boolean): Matrices => Object.fromEntries(keys.map((key) => {
-      const [rows, n] = shape.matrices[key], w = make(ternary ? rows * n / 4 : rows * n), scales = rows * n / (ternary ? TERNARY_GROUP : shared.GROUP);
+    const copyOf = (ternary: boolean): Matrices => mapMatrices(shape.matrices, (_key, [rows, n]) => {
+      const w = make(ternary ? rows * n / 4 : rows * n), scales = rows * n / (ternary ? TERNARY_GROUP : shared.GROUP);
       fill(w, ternary ? rows * n / 4 : rows * n);
       const s = make(scales * 4);
       shared.device.queue.writeBuffer(s, 0, floats(scales, 0.002));
-      return [key, { w, s, rows }];
-    })) as Matrices;
+      return { w, s, rows };
+    });
     const int8Pipes = await layerPipes(shape, form);
     const timed: { row: TernaryRow; submission?: Submission }[] = [];
     for (const ternary of [false, true]) {
@@ -289,7 +290,7 @@ async function layers(): Promise<TernaryRow[]> {
         const pipes = ternary ? { ...int8Pipes, qkv: await compiled(shared.WGSL.fusedDp4aMatVec({ output: "rope", weights: "ternary" })),
           add: await compiled(shared.WGSL.fusedDp4aMatVec({ output: "add", weights: "ternary" })),
           glu: await compiled(shared.WGSL.fusedDp4aMatVec({ output: "swiglu", weights: "ternary" })) } : int8Pipes;
-        const copies = shared.fallback ? 1 : Math.ceil(MATVEC_BYTES / row.bytes!);
+        const copies = shared.fallback ? 1 : Math.ceil(MATVEC_BYTES / (row.bytes ?? 1));
         const each = await validated(async () => [...Array(copies)].map(() => parts.dispatches(form, pipes, 0, copyOf(ternary))));
         await shared.device.queue.onSubmittedWorkDone();
         timed.push({ row: { ...row, copies, layerDispatches: each[0].length }, submission: submitting(each) });

@@ -22,7 +22,7 @@ function layerSplit(r: LayerStepsFound, form: StepsForm) {
       return total === undefined || ms === undefined ? undefined : total + count * ms;
     }, 0);
   const aloneRows = r.steps.filter((one) => one.kind === "alone");
-  const alone = aloneRows.length && aloneRows.every((one) => stepMs(one) !== undefined) ? aloneRows.reduce((total, one) => total + one.ms!, 0) : undefined;
+  const alone = aloneRows.length && aloneRows.every((one) => stepMs(one) !== undefined) ? aloneRows.reduce((total, one) => total + (one.ms ?? 0), 0) : undefined;
   const layer = stepMs(form), steps = sum(["matrix", "attention", "small"]);
   return { layer, steps, matrices: sum(["matrix"]), attention: sum(["attention"]), small: sum(["small"]), alone, chain: less(layer, steps) };
 }

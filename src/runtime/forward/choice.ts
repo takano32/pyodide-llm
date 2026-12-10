@@ -52,7 +52,7 @@ function lastKept(list: number[], value: number) {
 export function promptTimes() {
   const cpu = new Map<number, number[]>(), ratios: number[] = [];
   let line: { fixed: number; perToken: number } | null = null;
-  const onLine = (count: number) => line!.fixed + line!.perToken * count;
+  const onLine = (count: number) => (line ? line.fixed + line.perToken * count : 0);
   return {
     /** gpu/start.ts's blocks timed as it started: [{ count, ms }], the smaller first */
     started(blocks: Block[]) {
@@ -63,7 +63,7 @@ export function promptTimes() {
     /** a block of BATCH the CPU ran on threads threads: ms a token */
     cpu(threads: number, msPerToken: number) {
       if (!cpu.has(threads)) cpu.set(threads, []);
-      lastKept(cpu.get(threads)!, msPerToken);
+      const bucket = cpu.get(threads); if (bucket) lastKept(bucket, msPerToken);
     },
     /** a block of count tokens the GPU ran, in ms */
     gpu(count: number, ms: number) {
@@ -80,7 +80,7 @@ export function promptTimes() {
     /** the fewest tokens of a block (up to most) the GPU takes, most + 1 where none; null where of() is */
     threshold(most: number, threads: number) {
       if (!this.of(most, threads)) return null;
-      for (let count = 1; count <= most; count++) if (this.of(count, threads)!.faster) return count;
+      for (let count = 1; count <= most; count++) if (this.of(count, threads)?.faster) return count;
       return most + 1;
     },
   };
@@ -101,7 +101,7 @@ export function tokenTimes() {
     /** a token's forward pass on the CPU on threads threads, in ms */
     cpu(threads: number, ms: number) {
       if (!cpu.has(threads)) cpu.set(threads, []);
-      lastKept(cpu.get(threads)!, ms);
+      const bucket = cpu.get(threads); if (bucket) lastKept(bucket, ms);
     },
     /** ms a step of a run on the GPU */
     gpu(ms: number) {

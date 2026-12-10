@@ -35,7 +35,8 @@ export async function fetchHead(
     if (!cfgRes.ok) {
       throw new Error(`Fetching head config ${head.config} failed (${cfgRes.status})`);
     }
-    config = (await cfgRes.json()) as Record<string, unknown>;
+    const raw: unknown = await cfgRes.json();
+    if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) config = Object.fromEntries(Object.entries(raw));
   }
 
   return {

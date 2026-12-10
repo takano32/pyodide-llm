@@ -123,7 +123,8 @@ function stackFactsOf(kinds: LayerKind[], { wide, kv_shared, double: doubled }: 
 // of the layers of their kind alone: the plan says every layer's kind and its place among the layers of its kind then,
 // and those matrices' kind (of), as the plan of { type: "start" } does
 export function gpuOnlyPlan(header: Header, tensors: Tensors, force: Force = {}, remembered?: Remembered, form: GpuForm = {}): Opened {
-  const layers = header[2], kinds = sizesOfForm(header, form, LAYER_KINDS).kinds as LayerKind[], mixed = kinds.some((kind) => kind !== ATTENTION);
+  const isLayerKind = (k: string): k is LayerKind => k in LAYER_KINDS;
+  const layers = header[2], kinds = sizesOfForm(header, form, LAYER_KINDS).kinds.filter(isLayerKind), mixed = kinds.some((kind) => kind !== ATTENTION);
   const places = kinds.map((kind, l) => kinds.slice(0, l).filter((other) => other === kind).length);
   // (T334.3: every layer's place in a Gemma 4's stacks of some of its layers, as the GPU's plan has them when it starts:
   // stackPlacesOf(), of the form's layers as Python's layer_facts() makes them of its plan)

@@ -16,8 +16,8 @@ export function times(value: number): string {
 
 /** How many times faster the GPU is than the CPU on the same work ("0.50×": the CPU is faster); "" where either is
  * missing. */
-export const timesFaster = (cpuMs: number | undefined, gpuMs: number | undefined): string => (Number.isFinite(cpuMs) && Number.isFinite(gpuMs) && cpuMs! > 0 && gpuMs! > 0
-  ? times(cpuMs! / gpuMs!) : "");
+export const timesFaster = (cpuMs: number | undefined, gpuMs: number | undefined): string => (typeof cpuMs === "number" && typeof gpuMs === "number" && Number.isFinite(cpuMs) && Number.isFinite(gpuMs) && cpuMs > 0 && gpuMs > 0
+  ? times(cpuMs / gpuMs) : "");
 
 // a step of the GPU section as the page keeps it (src/benchmark/gpu.ts): its name, and its result or why it has none
 export type Step<Result> = { name: string; result?: Result; error?: string };

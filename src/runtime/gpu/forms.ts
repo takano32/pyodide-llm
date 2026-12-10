@@ -4,7 +4,7 @@
 
 import { STORAGE, COPY_DST, COPY_SRC, stopping, within, isLate, buffer, uniform, readBack, validated, pipelineOf, bind, dispatch, whyOf } from "./device.ts";
 import { pairedMs } from "./timing.ts";
-import { GROUP } from "../shaders/common.ts";
+import { BLOCK_PACKINGS, GROUP } from "../shaders/common.ts";
 import { tiledOff } from "../shaders/prompt.ts";
 import { ternaryValues } from "../shaders/prompttiles.ts";
 import { SUPERBLOCKS, CODEBOOK_BYTES } from "../shaders/superblocks.ts";
@@ -235,7 +235,9 @@ async function checkForm(m: Model, form: Tiled) {
   const wrong = await checkWith(m, form, form.pipeline, form.ternary ? "ternary" : "int8");
   if (wrong) return wrong;
   // (T547.3.3: each type's text the model compiled)
-  for (const [packing, pipeline] of Object.entries(form.blockPipelines) as [BlockPacking, GPUComputePipeline][]) {
+  for (const packing of BLOCK_PACKINGS) {
+    const pipeline = form.blockPipelines[packing];
+    if (!pipeline) continue;
     const blocks = await checkWith(m, form, pipeline, packing);
     if (blocks) return `its ${packing} text: ${blocks}`;
   }
@@ -259,7 +261,7 @@ function checkWeights(rows: number, packing: "int8" | "ternary" | BlockPacking, 
   const ternary = packing === "ternary", n = ternary ? 640 : 544, scaled = ternary ? 4 * GROUP : GROUP;  // the weights a scale
   const stored = ternary ? random((rows * n) / 4) : new Int8Array(random(rows * n).buffer);
   const s = new Float32Array((rows * n) / scaled).map(() => Math.random() * 0.01);
-  return { n, stored, w: ternary ? ternaryValues(stored as Uint8Array) : stored, s, scaled, scales: s, grids: null };
+  return { n, stored, w: ternary && stored instanceof Uint8Array ? ternaryValues(stored) : stored, s, scaled, scales: s, grids: null };
 }
 // (T547.2.3's review: and Q4_K's on activations of one sign mostly, +0.5 on each: the sums of the groups that take the
 // blocks' dmin m are large then, as a stream after SiLU's are)

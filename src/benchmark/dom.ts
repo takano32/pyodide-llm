@@ -3,7 +3,19 @@
 // (T353: a part of /benchmark/'s script; src/pages/benchmark.astro imports the parts in the order they ran as one script)
 
 export const BASE = import.meta.env.BASE_URL;
-export const $ = (id: string) => document.getElementById(id)!;
+export const $ = (id: string): HTMLElement => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing element #${id}`);
+  return el;
+};
+export const isChecked = (id: string): boolean => {
+  const el = document.getElementById(id);
+  return el instanceof HTMLInputElement && el.checked;
+};
+export const selectValue = (id: string): string => {
+  const el = document.getElementById(id);
+  return el instanceof HTMLSelectElement ? el.value : "";
+};
 export const parameters = new URLSearchParams(location.search);
 import { SECTIONS } from "../bench.ts";
 import type { Name } from "../bench.ts";

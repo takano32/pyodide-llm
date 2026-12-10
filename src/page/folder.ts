@@ -30,7 +30,7 @@ export async function openHuggingFace(chosen: File[]) {
   // the tokenizers the folder has, of those the conversion tries (T138: a folder with both, as RakutenAI 2.0 mini
   // publishes, stopped at the tokenizer.json the converter refuses). The page asks for one of them, and reads none
   const config = named("config.json"), tokenizers = TOKENIZERS.map((name) => named(name)).filter(Boolean);
-  const settings = chosen.find(({ name }) => name.toLowerCase().endsWith(".json") && name !== config?.name && !tokenizers.some((file) => file!.name === name) && !HF_IGNORED.includes(name.toLowerCase()));
+  const settings = chosen.find(({ name }) => name.toLowerCase().endsWith(".json") && name !== config?.name && !tokenizers.some((file) => file?.name === name) && !HF_IGNORED.includes(name.toLowerCase()));
   const singleGguf = weights.length === 0 && ggufs.length === 1 && chosen.every((file) => file === ggufs[0] || file === settings);
   if (!singleGguf && (weights.length !== 1 || !config || !tokenizers.length)) {
     throw new Error(`A Hugging Face model needs three files together: one .safetensors file (a model in several shards is not supported), config.json, and ${TOKENIZERS.slice(0, -1).join(", ")} or ${TOKENIZERS[TOKENIZERS.length - 1]}.`);

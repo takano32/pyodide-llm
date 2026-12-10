@@ -53,7 +53,7 @@ export function contextAsked(said: string | null | undefined) {
   return context <= CONTEXT_MOST ? context : undefined;
 }
 // the dtypes of a file that holds no table as long as the context (Python's QUANTIZED: the engine makes the RoPE tables)
-const quantized = (dtype: string) => (PYTHON_QUANTIZED as readonly string[]).includes(dtype);
+const quantized = (dtype: string) => PYTHON_QUANTIZED.some((q) => q === dtype);
 
 // the name of a model's conversion: its repository, revision and dtype, as the Cache API key has it, and where the
 // vocabulary and config.json come from another repository than the weights (T136), that one too.
@@ -196,5 +196,5 @@ export const savePartial = (
 
 /** Delete a kept model (one of keptModels()). */
 export async function forget({ name, where }: Pick<Kept, "name" | "where">) {
-  await PLACES.find((place) => place.where === where)!.forget(name);
+  await PLACES.find((place) => place.where === where)?.forget(name);
 }

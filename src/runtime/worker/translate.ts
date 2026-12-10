@@ -57,7 +57,7 @@ export async function translated(model: OfTranslation, signal: AbortSignal, id: 
     const lex = shortlist && pythonBuffer(shortlist.bytes);
     if (lex) {
       proxies.push(lex.buffer);
-      await listed!.into(lex.write);
+      if (listed) await listed.into(lex.write);
     }
     const [sourceBytes, targetBytes] = await vocabularies;
     signal.throwIfAborted();

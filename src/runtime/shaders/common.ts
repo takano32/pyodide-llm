@@ -13,6 +13,12 @@ export const GROUP = 32;
 export const BLOCK_PACKINGS = ["Q4_K", "Q2_K", "Q3_K", "Q5_K", "Q6_K", "IQ2_XXS", "IQ2_XS", "IQ2_S", "IQ3_XXS", "IQ3_S", "IQ1_S", "IQ1_M", "IQ4_XS"] as const;
 export type BlockPacking = (typeof BLOCK_PACKINGS)[number];
 export type Packing = "int8" | "ternary" | BlockPacking;
+export const isBlockPacking = (weights: Packing): weights is BlockPacking => weights !== "int8" && weights !== "ternary";
+export const mapBlockPackings = <V>(fn: (packing: BlockPacking) => V): Record<BlockPacking, V> => ({
+  Q4_K: fn("Q4_K"), Q2_K: fn("Q2_K"), Q3_K: fn("Q3_K"), Q5_K: fn("Q5_K"), Q6_K: fn("Q6_K"),
+  IQ2_XXS: fn("IQ2_XXS"), IQ2_XS: fn("IQ2_XS"), IQ2_S: fn("IQ2_S"),
+  IQ3_XXS: fn("IQ3_XXS"), IQ3_S: fn("IQ3_S"), IQ1_S: fn("IQ1_S"), IQ1_M: fn("IQ1_M"), IQ4_XS: fn("IQ4_XS"),
+});
 
 // the tokens of a request and the position of the first, written once per request: every step of a layer reads it
 import { WGSL_MODULES } from "./wgsl-bundle.ts";

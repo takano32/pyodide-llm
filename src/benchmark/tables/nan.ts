@@ -126,7 +126,7 @@ export function nanTable(s: Step<NanFound> | undefined): string[] {
   for (const { name, error } of s.result.cases) if (error) failed.set(error, [...(failed.get(error) ?? []), name]);
   for (const read of s.result.cases.map(readOf)) {
     const { got, made, stored, carries, wants, relied } = read;
-    const shared = got.error !== undefined && failed.get(got.error)!.length > 1;
+    const shared = got.error !== undefined && (failed.get(got.error)?.length ?? 0) > 1;
     const cell = got.none ?? (got.error ? (shared ? "not run (below)" : `failed: ${got.error}`) : `${made}${stored ? ` (stored as ${stored})` : ""}`);
     const mark = made === undefined ? (relied ?? "") : relied ? (carries ? relied : `failed: ${relied} does not hold here`) : carries ? "nothing: as IEEE 754 has it" : "nothing";
     lines.push(`| ${tableCell(got.name)} | ${wants.join(" or ")} | ${tableCell(cell)} | ${tableCell(mark)} |`);

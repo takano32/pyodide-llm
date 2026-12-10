@@ -8,12 +8,10 @@ import { ternaryForms, TERNARY_OTHERS } from "./ternary.ts";
 import { nanSummary } from "./nan.ts";
 import type { GpuFound } from "./gpusection.ts";
 import type { Baseline, CpuMeasured } from "./cpu.ts";
-import type { DeviceFound, GpuAbout, LayerFound, LayerRow, LineFound, PromptFound, PromptRow, StorageRun } from "../../runtime/contracts/benchmark.ts";
+import type { DeviceFound, GpuAbout, LineFound, StorageRun } from "../../runtime/contracts/benchmark.ts";
 
 // a layer's and a prompt's rows as the GPU's lines read them: the times of a row that ran (one that did not has none,
 // and is left out by them)
-type LayerTimed = Omit<LayerFound, "rows"> & { rows: (LayerRow & { msPerLayer: number; dispatches: number })[] };
-type PromptTimed = Omit<PromptFound, "rows"> & { rows: (PromptRow & { tokens: number; msPerToken: number; GFLOPS: number })[] };
 
 // ---- T185: a line of the summary for each section (shortReport()), from the data the section's tables are made of.
 // Each says the fastest and the ceilings; the tables with every row are in the whole report.
@@ -86,8 +84,9 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
   if (tokens.length || best) {
     lines.push(`GPU, a token: ${[...tokens, widest && best && `the fastest matrix × vector of ${widest.name.replace(/^bandwidth: /, "")} ${best.shader}, ${number(best.GBps)} GB/s${share}`].filter(Boolean).join("; ")}`);
   }
-  const layer = found.layer?.result as LayerTimed | undefined;
-  const fastestLayer = (layer?.rows ?? []).filter((row) => row.msPerLayer > 0 && !row.unsteady && !(check?.[row.check] && !check[row.check].ok))
+  const layer = found.layer?.result;
+  const fastestLayer = (layer?.rows ?? [])
+    .filter((row): row is typeof row & { msPerLayer: number } => typeof row.msPerLayer === "number" && row.msPerLayer > 0 && !row.unsteady && !(check?.[row.check] && !check[row.check].ok))
     .sort((x, y) => x.msPerLayer - y.msPerLayer)[0];
   const generated = found.generate?.result;
   const one = generated?.rows?.find((row) => row.perSubmission === 1);
@@ -106,9 +105,10 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
     lines.push(`GPU, where the time of a layer ${splitForm.form} goes: ${two(parts.layer)} ms, the matrices alone ${two(parts.alone)}, fusing adds ${two(less(parts.matrices, parts.alone))}, ` +
       `the attention ${two(parts.attention)}, the norms and quantizing ${two(parts.small)}, the chain ${two(parts.chain)}`);
   }
-  const prompt = found.prompt?.result as PromptTimed | undefined;
-  const promptTokens = Math.max(0, ...(prompt?.rows ?? []).filter((row) => row.tokens).map((row) => row.tokens));
-  const fastestPrompt = (prompt?.rows ?? []).filter((row) => row.tokens === promptTokens && !row.again && row.msPerToken > 0 && !(check?.[row.shader] && !check[row.shader].ok))
+  const prompt = found.prompt?.result;
+  const promptTokens = Math.max(0, ...(prompt?.rows ?? []).map((row) => row.tokens ?? 0).filter((tokens) => tokens > 0));
+  const fastestPrompt = (prompt?.rows ?? [])
+    .filter((row): row is typeof row & { tokens: number; msPerToken: number } => row.tokens === promptTokens && !row.again && typeof row.msPerToken === "number" && row.msPerToken > 0 && !(check?.[row.shader] && !check[row.shader].ok))
     .sort((x, y) => x.msPerToken - y.msPerToken)[0];
   if (fastestPrompt) {
     const ratio = none ? "" : timesFaster(baseline.prompt?.msPerToken, fastestPrompt.msPerToken);

@@ -93,7 +93,7 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
     };
     if (threads <= 1) return alone();
     // (more threads than one: a shared memory, whose words and table of the jobs there are)
-    const words = ctl!, list = table!;
+    const words = ctl, list = table; if (!words || !list) throw new Error("thread pool not initialized");
     // close the previous phase (odd), let every helper still awake leave it, then rewrite the jobs
     Atomics.store(words, GEN, gen + 1);
     if (!waitUntil(ACTIVE, (seen) => seen === 0)) {
@@ -250,7 +250,7 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
   let stops = 0;  // stopHelpers() counts them: a helper whose start began before one is not kept
   function stopHelpers() {
     // (a shared memory's: stop() asks for it there alone, and giveUp() where a helper ran)
-    const words = ctl!;
+    const words = ctl; if (!words) throw new Error("thread pool control not initialized");
     stops += 1;
     Atomics.store(words, QUIT, 1);
     for (let h = 1; h <= helpers.length; h++) {
@@ -272,9 +272,10 @@ export function softwareThreads({ memory, wide, kernels, spawn, control, runRows
     const since = stops;
     const run = async (): Promise<Short | null> => {
       if (lost || stops !== since) return lost ? "lost" : "letGo";  // T120: none again after a helper stopped under this engine
-      if (helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl!, QUIT, 0);  // after stopThreads(): a fresh start
+      if (ctl && helpers.length < n - 1 && helpers.length === 0) Atomics.store(ctl, QUIT, 0);  // after stopThreads(): a fresh start
       while (helpers.length < n - 1) {
-        const helper = await spawn!({ memory, wide, plain: kernels.plain, relaxed: kernels.relaxed, blocks: kernels.blocks ?? null, share: helpers.length + 1 });
+        if (!spawn) throw new Error("thread spawn callback missing");
+    const helper = await spawn({ memory, wide, plain: kernels.plain, relaxed: kernels.relaxed, blocks: kernels.blocks ?? null, share: helpers.length + 1 });
         if (lost || stops !== since) {
           helper.terminate?.();
           return lost ? "lost" : "letGo";

@@ -6,7 +6,7 @@ import { GROUP } from "../shaders/common.ts";
 import { sixValues } from "../shaders/steps.ts";
 import { ternaryValues } from "../shaders/prompttiles.ts";
 import { SUPERBLOCKS } from "../shaders/superblocks.ts";
-import { BLOCK_PACKINGS } from "../shaders/common.ts";
+import { BLOCK_PACKINGS, mapBlockPackings } from "../shaders/common.ts";
 import type { BlockPacking } from "../shaders/common.ts";
 import type { GpuPacking, Matrix } from "../contracts/gpu/protocol.ts";
 
@@ -67,17 +67,17 @@ export const PACKINGS: Record<GpuPacking, HeldAs> = {
   int6: { row: (n) => n, scales: (n) => n / GROUP, stored: (n) => (n * 3) / 4, scale: 4, dot: false, grid: false, values: sixValues, on: "int8", up: "widen", scaleUp: "copy" },
   ternary: { row: (n) => n / 4, scales: (n) => n / 4 / GROUP, stored: (n) => n / 4, scale: 2, dot: true, grid: false, values: ternaryValues, on: "ternary", up: "copy", scaleUp: "halves" },
   binary: { row: (n) => n / 4, scales: (n) => n / 4 / GROUP, stored: (n) => n / 8, scale: 2, dot: true, grid: false, values: binaryValues, on: "ternary", up: "spread", scaleUp: "halves" },
-  ...(Object.fromEntries(BLOCK_PACKINGS.map((packing) => [packing, blocks(packing)] as const)) as Record<BlockPacking, HeldAs>),
+  ...mapBlockPackings((packing) => blocks(packing)),
 };
 // T547.3.1: the packing of a matrix's layer by its place (a stack whose layers are each of a packing of its own, packing
 // "layers": its packings'), and the packings a matrix has
 type Packed = Pick<Matrix, "packing" | "packings">;
-export const packingAt = ({ packing, packings }: Packed, place: number): GpuPacking => (packing === "layers" ? packings![place] : packing);
-export const packingsOf = ({ packing, packings }: Packed): GpuPacking[] => (packing === "layers" ? [...new Set(packings!)] : [packing]);
+export const packingAt = ({ packing, packings }: Packed, place: number): GpuPacking => (packing === "layers" && packings ? packings[place] : packing === "layers" ? "int8" : packing);
+export const packingsOf = ({ packing, packings }: Packed): GpuPacking[] => (packing === "layers" && packings ? [...new Set(packings)] : packing === "layers" ? [] : [packing]);
 // T634.3: whether a packing is multiplied by ternary's shaders on the GPU (ternary, and binary as its codes)
 export const asTernary = (packing: GpuPacking) => PACKINGS[packing].on === "ternary";
 // T547.3.3: whether a packing is one of llama.cpp's blocks the GPU reads (a type of SUPERBLOCKS)
-export const isBlock = (packing: GpuPacking): packing is BlockPacking => (BLOCK_PACKINGS as readonly string[]).includes(packing);
+export const isBlock = (packing: GpuPacking): packing is BlockPacking => BLOCK_PACKINGS.some((b) => b === packing);
 // T547.3.3: the types of llama.cpp's blocks the matrices have, in BLOCK_PACKINGS' order (the texts a model compiles)
 export const blocksOf = (matrices: Record<string, Packed>): BlockPacking[] =>
   BLOCK_PACKINGS.filter((packing) => Object.values(matrices).some((matrix) => packingsOf(matrix).includes(packing)));
