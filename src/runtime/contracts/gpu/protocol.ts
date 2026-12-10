@@ -241,4 +241,5 @@ export type FromGpu =
       remembered: boolean; blocks: { count: number; ms: number }[]; tokens: TokensChosen | null; tokensWhy: string | null | undefined }
   | { type: "unusable"; reason: string }
   | { type: "failed"; reason: string }
+  | { type: "lost"; reason: string }
   | { type: "ended" };

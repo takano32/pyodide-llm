@@ -438,19 +438,6 @@
     - [ ] T952.3.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px / 390px 幅で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 未着手
     - [ ] T952.3.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト比・視認性回帰チェックを追加 — 未着手
     - [ ] T952.3.3 [低][CI] モバイル幅はみ出し検証をブラウザ CI へ編入 — 未着手
-- [ ] T953 [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰） — 未着手
-  - [ ] T953.1 [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護 — 未着手
-    - [ ] T953.1.1 [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示 — 未着手
-    - [ ] T953.1.2 [高][モバイル] チャット画面のダウンロード・変換・長文生成中に Screen Wake Lock（`navigator.wakeLock`）を保持する管理ラッパを実装 — 未着手
-    - [ ] T953.1.3 [高][モバイル] `visibilitychange` 復帰時の Wake Lock 自動再取得と非対応ブラウザ安全フォールバックを実装 — 未着手
-  - [ ] T953.2 [高][WebGPU] バックグラウンド遷移・WebGPU `device.lost` からの自動復帰 — 未着手
-    - [ ] T953.2.1 [高][WebGPU] `device.lost` 発火を監視し復帰リトライ上限付きで WebGPU デバイスを再取得するハンドラを実装 — 未着手
-    - [ ] T953.2.2 [高][WebGPU] 再取得後にモデル重み・KV バッファを再構築する安全リストア経路を実装 — 未着手
-    - [ ] T953.2.3 [高][WebGPU] 再取得不能時に CPU 推論へ安全フォールバックしユーザーへ通知する経路を実装 — 未着手
-  - [ ] T953.3 [高][テスト] 永続化・Wake Lock・`device.lost` 復帰の回帰テスト — 未着手
-    - [ ] T953.3.1 [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証 — 未着手
-    - [ ] T953.3.2 [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証 — 未着手
-    - [ ] T953.3.3 [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを Playwright テストで検証 — 未着手
 - [ ] T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 未着手
   - [ ] T954.1 [中][Python][Worker] `/decide/` から `engine/decide.py` への実推論パイプライン接続 — 未着手
     - [ ] T954.1.1 [中][Python] Worker 経由で `evaluate_decision()`（`JointSchemaHead` / `PointerHead`）を呼び出すメッセージ契約を整備 — 未着手
@@ -1618,24 +1605,6 @@
 ##### T952.3.1 [低][テスト] チャット・モデルピッカー・`/benchmark/`・`/decide/` の 375px / 390px 幅で `scrollWidth <= clientWidth` を検証する Playwright テストを追加 — 状態: **未着手**
 ##### T952.3.2 [低][テスト] ダークモード／ライトモード切替時のコントラスト比・視認性回帰チェックを追加 — 状態: **未着手**
 ##### T952.3.3 [低][CI] モバイル幅はみ出し検証をブラウザ CI へ編入 — 状態: **未着手**
-
-### T953 [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰） — 状態: **未着手**
-- 背景: `navigator.storage.persist()` が未要求のため iOS Safari で 7 日未訪問の OPFS モデルが自動削除され得る。また `wakeLock`・`visibilitychange` は `/benchmark/` にしか無く、チャット画面での長時間ダウンロード／変換中の画面スリープ中断やバックグラウンド復帰時の WebGPU `device.lost` から自動復旧できない。
-
-#### T953.1 [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護 — 状態: **未着手**
-##### T953.1.1 [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示 — 状態: **未着手**
-##### T953.1.2 [高][モバイル] チャット画面のダウンロード・変換・長文生成中に Screen Wake Lock（`navigator.wakeLock`）を保持する管理ラッパを実装 — 状態: **未着手**
-##### T953.1.3 [高][モバイル] `visibilitychange` 復帰時の Wake Lock 自動再取得と非対応ブラウザ安全フォールバックを実装 — 状態: **未着手**
-
-#### T953.2 [高][WebGPU] バックグラウンド遷移・WebGPU `device.lost` からの自動復帰 — 状態: **未着手**
-##### T953.2.1 [高][WebGPU] `device.lost` 発火を監視し復帰リトライ上限付きで WebGPU デバイスを再取得するハンドラを実装 — 状態: **未着手**
-##### T953.2.2 [高][WebGPU] 再取得後にモデル重み・KV バッファを再構築する安全リストア経路を実装 — 状態: **未着手**
-##### T953.2.3 [高][WebGPU] 再取得不能時に CPU 推論へ安全フォールバックしユーザーへ通知する経路を実装 — 状態: **未着手**
-
-#### T953.3 [高][テスト] 永続化・Wake Lock・`device.lost` 復帰の回帰テスト — 状態: **未着手**
-##### T953.3.1 [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証 — 状態: **未着手**
-##### T953.3.2 [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証 — 状態: **未着手**
-##### T953.3.3 [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを Playwright テストで検証 — 状態: **未着手**
 
 ### T954 [中][Python][機能] `/decide/` ページの実推論接続（`engine/decide.py` 実評価・JSONL 一括評価・CSV/JSON 書き出し） — 状態: **未着手**
 - 背景: 現行 `src/page/decide.tsx` はスキーマ検証と一様事前分布（`uniform`）プレビューに留まっており、`src/python/engine/decide.py`（`JointSchemaHead` / `PointerHead`）を使った実モデル推論・一括評価・結果出力に繋がっていない。

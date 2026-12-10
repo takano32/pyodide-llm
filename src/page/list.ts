@@ -1,4 +1,5 @@
 import { errorMessage } from "../runtime/failure.ts";
+import { inspectStorage } from "./persistence.ts";
 // src/page/list.ts (T355): the list of models in the select, and what this browser kept of them.
 import { GROUPS, MODELS, asksBefore, type Remote } from "../models.ts";
 import { $, select } from "./dom.ts";
@@ -68,8 +69,8 @@ export async function showKept() {
     console.warn(`storage.estimate() unavailable (${errorMessage(error)})`);
     return undefined;
   });
-  const quotaText = estimate?.quota ? ` / ${(estimate.quota / 1e9).toFixed(1)} GB available` : "";
-  $("kept-total").textContent = hasKept ? `Total: ${(totalBytes / 1e6).toFixed(0)} MB${quotaText}` : "";
+  const summary = hasKept ? await inspectStorage(totalBytes, navigator.storage, estimate) : undefined;
+  $("kept-total").textContent = summary ? summary.label : "";
   $("kept-list").textContent = "";
   for (const one of models) {
     const label = keptLabel(one);

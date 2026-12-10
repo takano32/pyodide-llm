@@ -206,7 +206,10 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
       requiredFeatures: (["shader-f16", "subgroups"] satisfies GPUFeatureName[]).filter((name) => adapter.features.has(name)),
       requiredLimits: { maxStorageBufferBindingSize, maxBufferSize, maxComputeWorkgroupStorageSize, maxComputeInvocationsPerWorkgroup,
         maxComputeWorkgroupSizeX } });
-    device.lost.then((info) => { lost = `the GPU was lost (${info.reason}${info.message ? `: ${info.message}` : ""})`; });
+    device.lost.then((info) => {
+      lost = `the GPU was lost (${info.reason}${info.message ? `: ${info.message}` : ""})`;
+      if (!stopping && info.reason !== "destroyed") postMessage({ type: "lost", reason: lost } satisfies FromGpu);
+    });
     // T148: what the page keeps of an earlier visit counts only for the same adapter and browser
     // (and the shaders of this deployment: a site whose shaders changed chooses anew, the review of T148)
     // (T232: a ternary model's key holds its own shaders too; T547.2.3: and a model of Q4_K blocks its own)

@@ -15,6 +15,7 @@ import type { Force, KindNumbers, Matrix, Remembered, ToGpu, Tokens } from "../c
 import type { Shape, Placed, Taken } from "./gpufit.ts";
 
 import { GPU_QUIET_MS, triedSaid } from "./gpusidehelpers.ts";
+import { createGpuRecovery } from "./gpu-recovery.ts";
 import type { Chosen, CpuSide, GpuWorker, Listed, Side } from "./gpusidehelpers.ts";
 export type { Chosen, CpuSide, GpuWorker, Side };
 let gpuRequests = 0;
@@ -178,6 +179,13 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
         settleGpu?.(always ? PROMPTS_GPU : PROMPTS_UNTIMED);
       } else if (data.type === "unusable") {
         stopGpu(data.reason);
+      } else if (data.type === "lost") {
+        // T953.2: unexpected WebGPU device.lost (e.g. mobile background resume)
+        if (direct) {
+          stopGpu(data.reason);
+        } else {
+          void handleGpuLost(data.reason);
+        }
       } else if (data.type === "failed") {
         console.warn(`gpu: ${data.reason}`);
       }
@@ -201,6 +209,39 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       vectors: gpuVectors(), rows: gpuRows, tokens: gpuIds ? gpuTokensPlan() : null,
       cos: cosTable, sin: sinTable, staging, force: gpuForce, remembered: gpuRemembered, direct: Boolean(direct),
       words: { done: GPU_DONE, failed: GPU_FAILED, beat: GPU_BEAT, wanted: GPU_WANTED } } });
+  }
+  // T953.2: bounded WebGPU device.lost recovery (re-acquires device and rebuilds weight/KV buffers from CPU memory,
+  // or falls back safely to CPU inference after exhausting retries)
+  const recovery = createGpuRecovery({
+    rebuild: async (attempt, reason) => {
+      console.warn(`gpu: ${reason}; attempting WebGPU recovery (${attempt})...`);
+      gpuOn = false;
+      tokensOn = false;
+      gpuEnd = 0;
+      gpuStateAt = -1;
+      if (ctl) Atomics.store(ctl, GPU_WANTED, 0);
+      gpuWorker?.postMessage({ type: "stop" });
+      gpuWorker = null;
+      const prevSettle = settleGpu;
+      const rebuilt = new Promise<boolean>((resolve) => {
+        settleGpu = (note) => {
+          settleGpu = prevSettle;
+          gpuStatus = note;
+          resolve(gpuOn);
+        };
+      });
+      startGpu();
+      return rebuilt;
+    },
+    onFallback: (reason, attempts) => {
+      stopGpu(`WebGPU recovery failed after ${attempts} attempts (${reason}); continuing on CPU`);
+    },
+  });
+  async function handleGpuLost(reason: string) {
+    const outcome = await recovery.handleDeviceLost(reason);
+    if (outcome.recovered) {
+      console.info(`gpu: recovered WebGPU device and rebuilt buffers on attempt ${outcome.attempt}`);
+    }
   }
   // the prompt stays on the CPU from here on (why: what the console says, where it was on the GPU); the GPU's worker
   // lets go of the device and ends

@@ -3631,3 +3631,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T919.3.1](T919.md) [低][CI] `tests/types.ts` の `SURE_MOST` を 80 以下へ引き下げ
     - [x] [T919.3.2](T919.md) [低][CI] `tests/types.ts` の `CAST_MOST` を 60 以下へ引き下げ
     - [x] [T919.3.3](T919.md) [低][テスト] `npm run types` と全 TS 契約テストのエラー 0 件通過を確認
+- [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
+  - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
+    - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示
+    - [x] [T953.1.2](T953.md) [高][モバイル] チャット画面のダウンロード・変換・長文生成中に Screen Wake Lock（`navigator.wakeLock`）を保持する管理ラッパを実装
+    - [x] [T953.1.3](T953.md) [高][モバイル] `visibilitychange` 復帰時の Wake Lock 自動再取得と非対応ブラウザ安全フォールバックを実装
+  - [x] [T953.2](T953.md) [高][WebGPU] バックグラウンド遷移・WebGPU `device.lost` からの自動復帰
+    - [x] [T953.2.1](T953.md) [高][WebGPU] `device.lost` 発火を監視し復帰リトライ上限付きで WebGPU デバイスを再取得するハンドラを実装
+    - [x] [T953.2.2](T953.md) [高][WebGPU] 再取得後にモデル重み・KV バッファを再構築する安全リストア経路を実装
+    - [x] [T953.2.3](T953.md) [高][WebGPU] 再取得不能時に CPU 推論へ安全フォールバックしユーザーへ通知する経路を実装
+  - [x] [T953.3](T953.md) [高][テスト] 永続化・Wake Lock・`device.lost` 復帰の回帰テスト
+    - [x] [T953.3.1](T953.md) [高][テスト] `storage.persist()` 許可／拒否・非対応環境でのストレージ表示を契約テストで検証
+    - [x] [T953.3.2](T953.md) [高][テスト] 変換終了・中断・`visibilitychange` 時の Wake Lock 取得／解放リークなしを単体テストで検証
+    - [x] [T953.3.3](T953.md) [高][テスト] `device.lost` 擬似発火からの再構築復帰および CPU フォールバックを契約テストで検証

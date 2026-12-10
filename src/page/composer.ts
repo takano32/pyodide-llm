@@ -8,7 +8,7 @@ import { message, showRun } from "./draw.ts";
 import { opensThought } from "./thought.ts";
 import { translationAsked } from "./target.ts";
 import { mediaAsked } from "./image.ts";
-import { worker } from "./receiver.ts";
+import { loadingAwake, worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
 
@@ -31,6 +31,7 @@ run.onclick = (event) => {
   // implicitly, so nothing but a press of the button itself arrives here.
   if (generating) {
     event.preventDefault();
+    loadingAwake.release("generate");
     worker.postMessage({ type: "stop" });
   }
 };
@@ -63,6 +64,7 @@ $("composer").onsubmit = async (event) => {
   if (!how) return;  // (T468.3: one is being written: the guard above keeps from here)
   showRun();
   const abortSend = () => {
+    loadingAwake.release("generate");
     answer?.remove();
     idle();
     showRun();
@@ -81,6 +83,7 @@ $("composer").onsubmit = async (event) => {
     abortSend();
     return;
   }
+  loadingAwake.acquire("generate");
   worker.postMessage({
     type: "generate",
     prompt: sent,

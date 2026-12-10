@@ -1,5 +1,6 @@
 // src/page/receiver.ts (T355): the worker, once the page is isolated or will not be, and what the page does with each
-import { wakeKeeper } from "../benchmark/wake.ts";
+import { createChatWakeGuard } from "./wake-guard.ts";
+import { requestStoragePersistence } from "./persistence.ts";
 // of its reports. This module waits at its top level: whatever imports it runs after that wait, and the parts that
 // must not start before the worker (choose.ts, composer.ts and the script in index.astro) all import it.
 import { memoryFailure } from "../models.ts";
@@ -84,7 +85,7 @@ function heardBench(data: Bench) {
   statusText.textContent = `${model.name} · benchmark done`;
   run.disabled = false;
 }
-export const loadingAwake = wakeKeeper({ document, navigator });
+export const loadingAwake = createChatWakeGuard({ document, navigator });
 
 function heardReady(data: Ready) {
   if (cancelledLoad === data.load) return;
@@ -108,8 +109,8 @@ function heardReady(data: Ready) {
   // T556: a model that answers in a format has its answers drawn as Markdown: its libraries are taken now (once a visit),
   // and an answer that was drawn as plain text meanwhile is drawn again once they come
   if (model.template ?? fromTemplate) void markdownWanted().then((came) => came && answer && shape.markdown && drawNow());
-  // the model is in the Cache API now: ask the browser not to evict it (only a page may ask, not a worker)
-  navigator.storage?.persist?.();
+  // T953.1.1: ask the browser for persistent OPFS storage on save and refresh the storage UI
+  void requestStoragePersistence().then(() => showKept());
   // T135, T148: whether the prompts go through the GPU, or why not (and the same line in the console); it changes
   // as the GPU gets ready and as the prompts are timed (the "gpu" and "done" messages)
   showStatus(data.gpu);
@@ -146,6 +147,7 @@ function heardThreads(data: Threads) {
   rememberThreads(model, data.model, data.count);
 }
 function heardDone(data: Done) {
+  loadingAwake.release("generate");
   if (undrawn || (shape.markdown && markdownCame)) drawNow(true);  // (T554: the last tokens and final math/code enhancement)
   if (answer?.firstElementChild) thoughtSaid(answer.firstElementChild, data);  // (T520: how long its thought was, where it had one)
   // (T223's review: the search checks the count remembered from an earlier visit on the first generation and may change
@@ -177,6 +179,7 @@ function heardError(data: Failed) {
   if (data.reloading) console.warn(data.message);
   else console.error(`worker error (weights memory ${data.weights} bytes):`, data.stack);
   // (a round that failed ends the benchmark; T156: a model the worker loads again on the CPU is not ready)
+  loadingAwake.release("generate");
   if (data.reloading) loadingAwake.start();
   else loadingAwake.stop();
   const notReady = data.message === "The model is not ready.";
@@ -281,7 +284,7 @@ worker.onmessage = ({ data }) => {
 };
 cancelLoad.onclick = () => {
   cancelledLoad = loads;
-  loadingAwake.stop();
+  loadingAwake.releaseAll();
   clearTimeout(stillTimer);
   cancelLoad.hidden = true;
   if ("disabled" in cancelLoad) cancelLoad.disabled = true;
