@@ -41,7 +41,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
   shape: Shape; weights: Placed; taken: Taken; cpuSide: CpuSide; control: Control; threads: { readonly count: number; readonly searching: boolean };
   options: { gpu: (() => GpuWorker) | undefined; remembered: Remembered | undefined; force?: Force; direct: Direct | undefined; stalledMs: number; now: () => number } }) {
   const { dim, hidden, layers, heads, kvHeads, headSize, kvDim, vocab, seqLen, D, halfKV, eps, rotary, kvStart, turning, layerNorm, parallel,
-    sharedClassifier, activation, windows, locals, gpuKinds, kinds, places, attending, stateBytes, rotated, layerShapes, valueNorm, softcap, perLayer, counts, stackPlaces } = shape;
+    sharedClassifier, activation, windows, locals, gpuKinds, kinds, places, attending, stateBytes, rotated, layerShapes, valueNorm, softcap, scoreSoftcap, perLayer, counts, stackPlaces } = shape;
   const { base, embedding, wo, wcls, finalW, finalB, cosTable, sinTable, positions, channels, localCos, localSin, signs, codebooks } = weights;
   const { matrices: gpuMatrices, vectors: gpuVectors, whyNot: gpuWhyNot, tokensWhyNot, staging, rows: gpuRows, ids: gpuIds, inputs: gpuInputs } = taken;
   const { memory, views, grow, embed, layersInputs, fromStaging, stagingFinite, run, unfiniteBy, follows, stateToStaging, stateFromStaging } = cpuSide;
@@ -198,7 +198,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     // T154: LayerNorm's epsilon is the CPU's layernorm kernel's and NumPy's, 1e-5 (GPT-2's and GPT-NeoX's
     const numbers = gpuKinds.reduce<KindNumbers>((all, { plan }) => ({ ...all, ...plan }), NO_KIND_NUMBERS);
     worker.postMessage({ type: "start", memory, plan: { dim, hidden, layers, heads, kvHeads, headSize, turned, seqLen,
-      kvStart, eps: layerNorm ? 1e-5 : eps, layerNorm, parallel: Boolean(parallel), activation, windows, local: locals, localCos, localSin,
+      kvStart, eps: layerNorm ? 1e-5 : eps, layerNorm, parallel: Boolean(parallel), activation, windows, scoreSoftcap, local: locals, localCos, localSin,
       kinds, places, ...numbers,
       // (T334.1: every layer's heads and places, a Gemma 4's heads of v normed and its inputs of every layer)
       shapes: layerShapes, blockLayers: lastKept(shape) + 1, valueNorm, perLayer: perLayer && { width: perLayer.width, inputs: gpuInputs }, moe: shape.moe ?? null, sparseAttn: shape.sparseAttn ?? null, gatedResidual: shape.gatedResidual ?? null,

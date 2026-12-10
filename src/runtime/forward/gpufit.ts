@@ -45,8 +45,8 @@ export type Shape = {
   // T334.1: every layer's place in the stacks of a Gemma 4's that are of some of its layers (-1: none of it), by the
   // tensor's name (none: a model whose stacks are every layer's or its kind's)
   stackPlaces: Partial<Record<TensorName, number[]>>;
-  // T612: the attention's scores are capped (a Gemma 2's), which the GPU's attention has not
-  scoresCapped: boolean;
+  // T941.1: Gemma 2 attention score softcap (0: none); supported in flashTile & flashVec shaders
+  scoreSoftcap: number;
   // T568.4: what the GPU's side reads of each kind of the model's layers that the GPU's worker has a step for, in the table's
   // order (forward/kinds.ts's gpu): the names of the tensors of its layers alone, why the GPU would not take them (null:
   // it would), its numbers in the GPU's plan
@@ -115,9 +115,27 @@ export type Taken = { matrices(steps?: boolean): Record<string, Held>; vectors()
  * T378.2: shape, the model's facts, and weights, where its tensors are in the memory (createForward() makes both once,
  * for this and for gpuSide()); device: { gpuRoom, sharedMemory, oneThread }, what the device and the page give;
  * direct: the model is on the GPU alone (T156). */
+// T941.2: Safari (navigator.deviceMemory === undefined) bounds small-model GPU table placement by adapter.limits.maxBufferSize.
+// Canonical policy mirrors src/python/engine/gpufit.py.
+export const SAFARI_GPU_TABLE_BUDGET_RATIO = 0.65;
+export const SAFARI_SINGLE_BUFFER_RATIO = 0.5;
+export function safariTablesFit({ totalGpuBytes, tableBytes, embeddingBytes = 0, maxBufferSize, deviceMemory, sharedClassifier = true,
+  safetyRatio = SAFARI_GPU_TABLE_BUDGET_RATIO, singleBufferRatio = SAFARI_SINGLE_BUFFER_RATIO }: {
+  totalGpuBytes: number; tableBytes: number; embeddingBytes?: number; maxBufferSize: number | undefined;
+  deviceMemory?: number; sharedClassifier?: boolean; safetyRatio?: number; singleBufferRatio?: number;
+}): boolean {
+  if (deviceMemory !== undefined) return true;
+  if (maxBufferSize === undefined || maxBufferSize <= 0) return false;
+  if (totalGpuBytes < 0 || tableBytes < 0 || embeddingBytes < 0) return false;
+  const budget = Math.floor(maxBufferSize * safetyRatio);
+  const singleLimit = Math.floor(maxBufferSize * singleBufferRatio);
+  if (totalGpuBytes > budget || tableBytes > singleLimit) return false;
+  return sharedClassifier || embeddingBytes <= singleLimit;
+}
+
 export function gpuFit({ shape, weights, device, direct }:
-  { shape: Shape; weights: Placed; device: { gpuRoom: number | undefined; sharedMemory: boolean; oneThread?: boolean }; direct: Direct | undefined }) {
-  const { dim, layers, headSize, vocab, seqLen, hidden, kvDim, qDim, D, layerNorm, gatedFfn, activation, local, extras, scoresCapped, gpuKinds, stateful,
+  { shape: Shape; weights: Placed; device: { gpuRoom: number | undefined; sharedMemory: boolean; oneThread?: boolean; deviceMemory?: number; maxBufferSize?: number }; direct: Direct | undefined }) {
+  const { dim, layers, headSize, vocab, seqLen, hidden, kvDim, qDim, D, layerNorm, gatedFfn, activation, local, extras, gpuKinds, stateful,
     rotated, sharedClassifier, kinds, stateBytes, layerShapes, perLayer, counts, stackPlaces } = shape;
   const { embedding, wq, wk, wv, wo, w1, w2, w3, wcls, attW, ffnW, attB, ffnB, bo, b1, b2, bq, bk, bv, qNorm, kNorm, positions, attPost, ffnPost, own, sized,
     layerScale, channels } = weights;
@@ -159,8 +177,6 @@ export function gpuFit({ shape, weights, device, direct }:
     // GPT-2's FFN (T154); gpu.ts picks between them by the norms and by whether there is a third matrix. An
     // architecture of another pair, which the CPU's engine runs by its facts (T375.2), stays there
     if (layerNorm === gatedFfn) return REASONS.pair;
-    // T612: nor attention whose scores are capped (a Gemma 2's: the flash tiles and the steps' attention have no cap)
-    if (scoresCapped) return REASONS.scoresCapped;
     // T261.4: and what a Gemma 3 has besides, which the GPU's layers have now: a GELU in the gate of its FFN (GEGLU), a
     // norm behind the attention and behind the FFN (RMSNORM_ADD), layers that attend a window (the flash tiles' window)
     // or are turned by tables of their own (a second table of angles); T344: the exact GELU in the gate (GEGLU_ERF, a
@@ -253,6 +269,12 @@ export function gpuFit({ shape, weights, device, direct }:
     const onGpu = layersOnGpu(true) + table + (sharedClassifier ? 0 : embeddingBytes) + (wideHead + (local ? headSize : 0)) * seqLen * 4 + 3 * vocab * 4 + (positions ? seqLen * D : 0) +
       stateBytes;
     if (gpuRoom !== undefined && onGpu > gpuRoom) return REASONS.classifierRoom(onGpu);
+    // T941.2: when navigator.deviceMemory is hidden (Safari), bound small-model embedding/classifier GPU placement
+    // using adapter.limits.maxBufferSize with a safety margin so small models run on GPU without iOS Jetsam OOM.
+    if ("deviceMemory" in device && device.deviceMemory === undefined && !safariTablesFit({
+      totalGpuBytes: onGpu, tableBytes: table, embeddingBytes, maxBufferSize: device.maxBufferSize,
+      deviceMemory: device.deviceMemory, sharedClassifier,
+    })) return REASONS.classifierRoom(onGpu);
     return null;
   }
   // the vectors of every layer the GPU reads (gpu.ts's plan.vectors): the norms' weights; T153: Qwen2's biases of q,

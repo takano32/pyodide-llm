@@ -50,7 +50,7 @@ function buildBlockCache(m: Model, needed: number): Kept {
     const key = `${window} ${head} ${kvHeads}`;
     let got = windows.get(key);
     if (!got) {
-      got = uniform(m, flashParams(plan.heads, kvHeads, head, window), cache.owned);
+      got = uniform(m, flashParams(plan.heads, kvHeads, head, window, plan.scoreSoftcap ?? 0), cache.owned);
       windows.set(key, got);
     }
     return got;

@@ -125,7 +125,7 @@ function paramsOf(m: Model, a: Vec, heads: number, kvHeads: number, owned: GPUBu
     const key = `${nwg} ${window} ${head} ${layerKvHeads}`;
     let buf = made.get(key);
     if (!buf) {
-      buf = uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window), owned);
+      buf = uniform(m, flashVecParams(a.sizes[head].shape, heads, layerKvHeads, nwg, window, m.plan.scoreSoftcap ?? 0), owned);
       made.set(key, buf);
     }
     return buf;
@@ -162,7 +162,7 @@ function attentionIo(m: Model, a: TokenAttention, { heads, kvHeads, positions, s
     return made;
   };
   return { data: { q, keys, values }, window, head: size, q: make(q), keys: make(keys), values: make(values), out: buffer(m, heads * size * 4, STORAGE | COPY_SRC, owned),
-    step: uniform(m, new Uint32Array([1, positions - 1, 0, 0]), owned), flash: uniform(m, flashParams(heads, kvHeads, size, window), owned),
+    step: uniform(m, new Uint32Array([1, positions - 1, 0, 0]), owned), flash: uniform(m, flashParams(heads, kvHeads, size, window, m.plan.scoreSoftcap ?? 0), owned),
     ...(a.tiles ? {} : { parts: buffer(m, flashVecPartsBytes(a.sizes[size].shape, heads), STORAGE, owned), params: paramsOf(m, a, heads, kvHeads, owned) }) };
 }
 // The check of an attention of a token, on made-up numbers against JavaScript's (shaders/attention.ts's tokenAttentionData and
@@ -189,7 +189,7 @@ async function checkTokenAttention(m: Model, a: TokenAttention) {
       pass.end();
       m.device.queue.submit([encoder.finish()]);
       const got = new Float32Array(await readBack(m, io.out, heads * size * 4));
-      const worst = tokenAttentionOff(got, io.data, { heads, kvHeads, size, positions, window });
+      const worst = tokenAttentionOff(got, io.data, { heads, kvHeads, size, positions, window, softcap: m.plan.scoreSoftcap ?? 0 });
       if (!(worst <= LINE)) {
         return `its output is ${worst.toExponential(2)} of the largest value from JavaScript's at ${positions} positions${window ? ` through a window of ${window}` : ""}${headsOf(m).length > 1 ? ` with heads of ${size}` : ""} (line ${LINE})`;
       }

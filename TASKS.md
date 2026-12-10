@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 未着手
-  - [ ] T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 未着手
-    - [ ] T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加 — 未着手
-    - [ ] T941.1.2 [低][WebGPU] uniform 構造体へ `softcap` パラメータを追加し `0` 時のゼロオーバーヘッド分岐を実装 — 未着手
-    - [ ] T941.1.3 [低][WebGPU] `docs/webgpu.md` 準拠の除外判定から Gemma 2 `SOFTCAP` を解除し GPU ルーティングを有効化 — 未着手
-  - [ ] T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 未着手
-    - [ ] T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全余裕率から小モデル埋め込み／分類器の GPU 配置可否を判定するロジックを実装 — 未着手
-    - [ ] T941.2.2 [低][ランタイム] `gpufit` 判定へ Safari 模擬条件（`deviceMemory=undefined`）時の小モデル許可経路を結線 — 未着手
-    - [ ] T941.2.3 [低][ドキュメント] `docs/webgpu.md` の除外条件一覧を最新挙動へ更新 — 未着手
-  - [ ] T941.3 [低][CI][テスト] `SOFTCAP` 数値一致と Safari `gpufit` 検証 — 未着手
-    - [ ] T941.3.1 [低][CI] Dawn CI（`gpu-prompt.yml`）で Gemma 2 `SOFTCAP` Attention の CPU 対比数値一致を検証 — 未着手
-    - [ ] T941.3.2 [低][テスト] `gpufit` 単体テストで Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）の許可／拒否境界を検証 — 未着手
-    - [ ] T941.3.3 [低][テスト] 既存モデル（`softcap=0`）の数値・性能回帰がないことを確認 — 未着手
 - [ ] T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 未着手
   - [ ] T942.1 [高][実機] Android（Xiaomi 13T Pro / Chrome）最優先ターゲットの最新実測と `deviceMemory=8` 境界検証 — 未着手
     - [ ] T942.1.1 [高][実機] `?run=standard`・`?run=quick` を Xiaomi 13T Pro Chrome で実行し USB `chrome://inspect` ログと計測 JSON を採取 — 未着手
@@ -615,24 +602,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 状態: **未着手**
-- 背景: `docs/webgpu.md` の除外条件のうち、Gemma 2 `SOFTCAP` Attention は CPU 固定のままであり、また Safari は `navigator.deviceMemory` 不明のため `maxBufferSize`（683 MiB）に余裕で収まる小モデルでも埋め込み／分類器が GPU へ乗らない。
-
-#### T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 状態: **未着手**
-##### T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加 — 状態: **未着手**
-##### T941.1.2 [低][WebGPU] uniform 構造体へ `softcap` パラメータを追加し `0` 時のゼロオーバーヘッド分岐を実装 — 状態: **未着手**
-##### T941.1.3 [低][WebGPU] `docs/webgpu.md` 準拠の除外判定から Gemma 2 `SOFTCAP` を解除し GPU ルーティングを有効化 — 状態: **未着手**
-
-#### T941.2 [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置 — 状態: **未着手**
-##### T941.2.1 [低][Python] `adapter.limits.maxBufferSize` に対する安全余裕率から小モデル埋め込み／分類器の GPU 配置可否を判定するロジックを実装 — 状態: **未着手**
-##### T941.2.2 [低][ランタイム] `gpufit` 判定へ Safari 模擬条件（`deviceMemory=undefined`）時の小モデル許可経路を結線 — 状態: **未着手**
-##### T941.2.3 [低][ドキュメント] `docs/webgpu.md` の除外条件一覧を最新挙動へ更新 — 状態: **未着手**
-
-#### T941.3 [低][CI][テスト] `SOFTCAP` 数値一致と Safari `gpufit` 検証 — 状態: **未着手**
-##### T941.3.1 [低][CI] Dawn CI（`gpu-prompt.yml`）で Gemma 2 `SOFTCAP` Attention の CPU 対比数値一致を検証 — 状態: **未着手**
-##### T941.3.2 [低][テスト] `gpufit` 単体テストで Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）の許可／拒否境界を検証 — 状態: **未着手**
-##### T941.3.3 [低][テスト] 既存モデル（`softcap=0`）の数値・性能回帰がないことを確認 — 状態: **未着手**
 
 ### T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 状態: **未着手**
 - 背景: `docs/notes/owner-devices.md` のターゲット 6 端末のうち最新実機確認を終えたのは iPhone Safari（`T876`）のみ。最優先ターゲットの Android（Xiaomi 13T Pro）を含む残 5 環境の最新実測と固有制約の回帰確認を計画的に進める。

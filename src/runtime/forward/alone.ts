@@ -318,10 +318,6 @@ export function gpuOnlyUnfit(header: Header, dtype: Dtype,
   // T641.3: a layer of a kind the GPU alone may not hold, kinds.ts's gpu.alone)
   const facts = aloneFactsUnfit({ ...architectureOf(form.arch ?? "llama"), stateful: sizes.kinds.some((kind) => !kindEntry(kind)?.gpu?.alone) });
   if (facts) return facts;
-  // T334.3's review: nor attention whose scores are capped (a Gemma 2's: its GELU gate and windows pass the facts above
-  // since T334.3), which no shader has: refused here, before its bytes go to the GPU's worker, and not by the engine
-  // once built (gpufit.ts's scoresCapped), which would load it again on the CPU
-  if (form.score_softcap) return REASONS.scoresCapped;
   // T681: nor a model of more stop tokens than the GPU's sampling holds (SAMPLE's uniform, shaders/run.ts's STOPS_MOST),
   // whose steps generateMany() leaves to the CPU: on the GPU alone there is none, and the model was loaded again on the
   // CPU at its first answer. Distinct ones, as generate() hands them on (Python's set). Where the form says none (a

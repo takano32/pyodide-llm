@@ -50,6 +50,7 @@ strict = [
   "src/python/engine/compare.py",
   "src/python/engine/context_window.py",
   "src/python/engine/diagnostics.py",
+  "src/python/engine/gpufit.py",
   "src/python/engine/mmproj_budget.py",
   "src/python/engine/openai_compat.py",
   "src/python/engine/presets.py",

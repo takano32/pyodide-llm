@@ -55,7 +55,7 @@ export type Trying = { signed?: boolean; pairs?: boolean };
 // What an engine is made of (the comments above createForward() say each)
 export type Made = {
   memory: WebAssembly.Memory; base: number; size: number; kernels: Compiled; plan: Plan;
-  spawn?: Spawn | null; gpu?: () => GpuWorker; gpuRoom?: number; gpuRemembered?: Remembered; gpuForce?: Force;
+  spawn?: Spawn | null; gpu?: () => GpuWorker; gpuRoom?: number; deviceMemory?: number; maxBufferSize?: number; gpuRemembered?: Remembered; gpuForce?: Force;
   halfKeys?: boolean; direct?: Direct; rows?: Rows; oneThread?: boolean;
   wrap?: (exports: Kernels) => Kernels; stalledMs?: number; clock?: () => number; kinds?: Kinds; trying?: Trying;
   extensions?: ForwardExtensions;

@@ -57,10 +57,11 @@ export function flashVecSplits({ splits, kvTile }: Pick<FlashVecShape, "splits" 
 export const flashVecPartsBytes = ({ splits, headSize }: Pick<FlashVecShape, "splits" | "headSize">, heads: number) => heads * splits * (headSize + 2) * 4;
 // the Params both dispatches read: heads, kvHeads, the scale of a score, nwg, where the sums and largests start; T261.4.2:
 // the window the layer attends (0: every position)
-export function flashVecParams({ headSize }: Pick<FlashVecShape, "headSize">, heads: number, kvHeads: number, nwg: number, window = 0) {
+export function flashVecParams({ headSize }: Pick<FlashVecShape, "headSize">, heads: number, kvHeads: number, nwg: number, window = 0, softcap = 0) {
   const bytes = new ArrayBuffer(32);
   new Uint32Array(bytes).set([heads, kvHeads, 0, nwg, heads * nwg * headSize, window, 0, 0]);
   new Float32Array(bytes, 8, 1)[0] = 1 / Math.sqrt(headSize);
+  new Float32Array(bytes, 24, 1)[0] = softcap;
   return new Uint8Array(bytes);
 }
 // the WGSL head and helpers both take: a subgroup's shuffles, largest and sum, the subgroup's or (none) the workgroup's
@@ -96,7 +97,7 @@ fn lanes_add4(value: vec4<f32>) -> vec4<f32> {
   return v;
 }
 fn lanes_add(value: f32) -> f32 { return lanes_add4(vec4<f32>(value)).x; }`);
-const FLASH_VEC_PARAMS = /* wgsl */ `struct Params { heads: u32, kvHeads: u32, scale: f32, nwg: u32, stats: u32, window: u32, unused1: u32, unused2: u32 }`;
+const FLASH_VEC_PARAMS = /* wgsl */ `struct Params { heads: u32, kvHeads: u32, scale: f32, nwg: u32, stats: u32, window: u32, softcap: f32, unused2: u32 }`;
 const flashVecHead = (subgroups: boolean) => (subgroups ? "diagnostic(off, subgroup_uniformity);\nenable subgroups;\nrequires subgroup_id;\n" : "");
 
 // Adapted from llama.cpp, ggml/src/ggml-webgpu/wgsl-shaders/flash_attn_vec_split.wgsl and flash_attn_vec_reduce.wgsl
@@ -154,7 +155,14 @@ ${flashVecLanes(subgroups, wgSize)}
 
 ${HALVES}
 fn calc_softmax_term(kv_idx: u32) -> f32 {
-    return select(FLOAT_MIN, inter_shmem[min(kv_idx, KV_TILE - 1u)] * params.scale, kv_idx < KV_TILE);
+    if (kv_idx >= KV_TILE) {
+        return FLOAT_MIN;
+    }
+    var score = inter_shmem[kv_idx] * params.scale;
+    if (params.softcap > 0.0) {
+        score = tanh(score / params.softcap) * params.softcap;
+    }
+    return score;
 }
 
 @compute @workgroup_size(WG_SIZE)

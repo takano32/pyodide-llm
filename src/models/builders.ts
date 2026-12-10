@@ -230,7 +230,7 @@ export const gemma3 = (size: string, revisions: Revisions, download: number, siz
  * Japanese alone (T537). The BOS (<bos>) and the format (<start_of_turn>user … <start_of_turn>model) are the
  * converter's, read from the template, and so are the stops (<eos>, <bos> and <end_of_turn>: generation_config.json's
  * eos_token_id is <eos>). generation_config.json names no sampling: Gemma 3's of the list (a choice of the
- * coordinator, T612.2). On the CPU alone (REASONS.scoresCapped: no shader caps the scores yet). The notice the Gemma Terms of Use ask for is
+ * coordinator, T612.2). WebGPU SOFTCAP attention enabled since T941. The notice the Gemma Terms of Use ask for is
  * in About, on the line of the original, as Gemma 3's */
 export const gemma2Jpn = (revisions: Revisions, download: number, sizes: string, converted: number): Entry => ({
   group: "hf", id: "hf-gemma-2-2b-jpn", name: "Google Gemma 2 2B JPN",

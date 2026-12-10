@@ -5,7 +5,7 @@ Active WebGPU execution pipeline, memory-budget rules, shader dispatch constrain
 ## Supported Scope and Exclusions
 
 ### Supported Workload
-- **Model families**: Llama, Qwen2 (biases), Qwen3 (per-head q/k RMSNorm), Qwen3.5 (Gated DeltaNet linear attention), Gemma 3/4 (sliding windows, GeGLU, per-layer inputs), Spark-X2.5 (per-head gates, exact GeGLU), LFM2 (short-conv), GPT-2, and GPT-NeoX (LayerNorm, GELU, biases, learned positions, partial RoPE, parallel residual), plus Sparse MoE (`gpu/moe.ts`), Sparse Attention, Gated Residuals, and Ergo Sigmoid MoE WGSL kernels.
+- **Model families**: Llama, Qwen2 (biases), Qwen3 (per-head q/k RMSNorm), Qwen3.5 (Gated DeltaNet linear attention), Gemma 2 (`SOFTCAP` attention, sliding windows, GeGLU), Gemma 3/4 (sliding windows, GeGLU, per-layer inputs), Spark-X2.5 (per-head gates, exact GeGLU), LFM2 (short-conv), GPT-2, and GPT-NeoX (LayerNorm, GELU, biases, learned positions, partial RoPE, parallel residual), plus Sparse MoE (`gpu/moe.ts`), Sparse Attention, Gated Residuals, and Ergo Sigmoid MoE WGSL kernels.
 - **Prompt prefill**: Batched blocks of up to **64 tokens**.
 - **Decode**: Batched **4 tokens per submission** with on-GPU sampling (repetition penalty, softmax, pivot top-p, argmax/draw, next-token embedding); only sampled token IDs are read back to CPU.
 - **Weight formats** (per [../schema/packings.json](../schema/packings.json)):
@@ -21,10 +21,10 @@ Active WebGPU execution pipeline, memory-budget rules, shader dispatch constrain
 - Page is not cross-origin isolated (no `SharedArrayBuffer` between workers).
 - Model uses `float32` weights.
 - Format requires DP4A (`gpu.dot = true`) on an adapter/browser without WGSL `dot4I8Packed`.
-- Model uses Gemma 2 capped attention scores (`SOFTCAP` attention) or linear-attention key heads wider than the GPU delta-rule shader supports.
+- Model uses linear-attention key heads wider than the GPU delta-rule shader supports.
 - **Decode-only exclusions** (prompts may still run on GPU):
   - Matrix slice offsets do not satisfy the device's `minStorageBufferOffsetAlignment`.
-  - Browser does not expose `navigator.deviceMemory` (Safari, Firefox): embeddings and classifier are not uploaded because OOM risk cannot be bounded.
+  - Browser does not expose `navigator.deviceMemory` (Safari, Firefox): embeddings and classifier are uploaded only for small models fitting within the `adapter.limits.maxBufferSize` safety budget (65% total GPU footprint, 50% per-table single-buffer cap; see `src/python/engine/gpufit.py` and `src/runtime/forward/gpufit.ts`); larger models keep embeddings/classifier on CPU to prevent iOS Jetsam OOM.
 
 ## Execution Pipeline and Routing (`src/runtime/gpu.ts`, `src/runtime/forward.ts`)
 

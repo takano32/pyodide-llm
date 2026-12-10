@@ -103,7 +103,8 @@ const LINE = 4e-3, WINDOW = 13;
 async function checkAttention(m: Model, pipeline: GPUComputePipeline, size: number) {
   const { plan } = m, heads = 4, kvHeads = 2, tokens = 9, pos = 61;
   const window = plan.windows?.some((w) => w > 0) ? WINDOW : 0;
-  const sizes = { heads, kvHeads, size, tokens, pos, window }, qDim = heads * size;
+  const softcap = plan.scoreSoftcap ?? 0;
+  const sizes = { heads, kvHeads, size, tokens, pos, window, softcap }, qDim = heads * size;
   const data = promptAttentionData(sizes);
   const owned: GPUBuffer[] = [];
   const make = (bytes: GPUAllowSharedBufferSource, usage = STORAGE | COPY_DST) => {
@@ -113,7 +114,7 @@ async function checkAttention(m: Model, pipeline: GPUComputePipeline, size: numb
   };
   try {
     const out = buffer(m, tokens * qDim * 4, STORAGE | COPY_SRC, owned);
-    const group = bind(m, pipeline, [make(data.q), make(data.keys), make(data.values), out, uniform(m, flashParams(heads, kvHeads, size, window), owned),
+    const group = bind(m, pipeline, [make(data.q), make(data.keys), make(data.values), out, uniform(m, flashParams(heads, kvHeads, size, window, softcap), owned),
       uniform(m, new Uint32Array([tokens, pos, 0, 0]), owned)]);
     const encoder = m.device.createCommandEncoder(), pass = encoder.beginComputePass();
     dispatch(pass, pipeline, group, heads * Math.ceil(tokens / FLASH_Q_TILE));

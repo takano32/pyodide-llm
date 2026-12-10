@@ -217,12 +217,9 @@ const KINDS = { attention: plain, echo };
   // (T294: GPT-2 and GPT-NeoX are on the GPU alone too; T334.3: Gemma 3/4 and PLaMo 3; T344: Spark-X2.5; BitNet's squared ReLU is not)
   assert.deepEqual(["llama", "gpt2", "neox", "qwen35", "lfm2", "gemma3", "gemma4", "plamo3", "spark", "bitnet"].map((arch) => gpuOnlyUnfit(header, "int8", { arch }, adapter)),
     [null, null, null, null, null, null, null, null, null, ACTIVATION]);
-  // (T334.3's review: a Gemma 2 passes by its architecture's facts, as the line above says, but not by its form: the cap
-  // of its scores, which the converter writes, keeps it off the GPU alone before it is loaded; the name alone decides
-  // nothing of it)
-  const CAPPED = "attention whose scores are capped is not on the GPU yet";
+  // (T941.1: Gemma 2 SOFTCAP attention is now supported in flashTile and flashVec shaders, so score_softcap passes GPU routing)
   assert.equal(gpuOnlyUnfit(header, "int8", { arch: "gemma2" }, adapter), null);
-  assert.equal(gpuOnlyUnfit(header, "int8", { arch: "gemma2", score_softcap: 50 }, adapter), CAPPED, "a Gemma 2 whose scores are capped went on the GPU alone");
+  assert.equal(gpuOnlyUnfit(header, "int8", { arch: "gemma2", score_softcap: 50 }, adapter), null, "T941.1: Gemma 2 with score_softcap=50 fits on GPU alone");
   // (T682: and a table of every layer's inputs, a Gemma 4's, with no test asking for it: the owner's choice, 2026-11-26.
   // Its rows stay where the model is kept, or in the memory where nothing keeps it: worker/weights.ts's tableInFile())
   assert.equal(gpuOnlyUnfit(header, "int8", { arch: "gemma4", per_layer: 32 }, adapter), null, "a Gemma 4 with its table of every layer's inputs was kept off the GPU alone");

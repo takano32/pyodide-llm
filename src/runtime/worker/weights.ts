@@ -5,7 +5,7 @@
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
 
 import { pyodide, llm, forwardModule, jsKernels, sharedKernels, wideKernels, wideUpdated, forceWide, gpuForce, benchPage, hasWebGpu,
-  adapterAsked } from "./runtime.ts";
+  adapterAsked, gpuAdapter } from "./runtime.ts";
 import { threadsRequest, gpuRequest, loadsAhead, benching, switchesNow } from "./request.ts";
 import { pooledWeights, forwardOptions, afterCheckpoint, sharedWanted, placesOf, pooled, weightsInPython } from "./pool.ts";
 import { gpuOnlyEnding, builtOrLetGo, loadingKey, modelKey, aloneBegan, spawnThread, openGpu, gpuOnlyWeightsFor, gpuOnlyBuffer } from "./alone.ts";
@@ -249,6 +249,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
         // (nor under the rounds of /benchmark/'s model section, T184: the same; its page path, timed on the first load
         // before the rounds, has the GPU, and T205: the rounds' loads wait for that GPU to let go of its device)
         const outside = forward.external({ memory, base, size, kernels, spawn, gpu: hasWebGpu && !benchPage && !benching ? openGpu : undefined, gpuRoom,
+          deviceMemory: self.navigator?.deviceMemory, maxBufferSize: gpuAdapter?.limits?.maxBufferSize,
           gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1,
           extensions: { ngramPle: pleReaderNow(), expertCache: expertCacheNow() } });
         return { llama: builtOrLetGo(outside, () => llm.Llama.callKwargs(null, tokenizer, { ...options, backend: outside })), outside };
@@ -257,6 +258,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       llamaNative: (vocabulary, opts) => {
         table?.built();
         const outside = forward.external({ memory, base, size, kernels, spawn, gpu: hasWebGpu && !benchPage && !benching ? openGpu : undefined, gpuRoom,
+          deviceMemory: self.navigator?.deviceMemory, maxBufferSize: gpuAdapter?.limits?.maxBufferSize,
           gpuRemembered: gpuRequest?.remembered, gpuForce, halfKeys, apart, oneThread: threadsRequest?.fixed === 1,
           extensions: { ngramPle: pleReaderNow(), expertCache: expertCacheNow() } });
         const nativeDtype = opts.dtype ?? options.dtype ?? "float32";

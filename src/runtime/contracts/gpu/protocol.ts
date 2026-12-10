@@ -149,6 +149,7 @@ export type Started = KindNumbers & {
   // positions it attends (0: every one); the layers RoPE turns by the local tables, and where those are (0: none)
   activation: Activation;
   windows: number[];
+  scoreSoftcap?: number;
   local: number[];
   localCos: number;
   localSin: number;

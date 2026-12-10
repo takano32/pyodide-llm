@@ -104,7 +104,7 @@ export const attention: GpuKind = {
           const key = `${window} ${head} ${kvHeads}`;
           let got = flashes.get(key);
           if (!got) {
-            got = uniform(m, flashParams(plan.heads, kvHeads, head, window));
+            got = uniform(m, flashParams(plan.heads, kvHeads, head, window, plan.scoreSoftcap ?? 0));
             flashes.set(key, got);
           }
           return got;

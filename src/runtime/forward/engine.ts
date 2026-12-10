@@ -36,7 +36,7 @@ import { STACKED_VECTORS, STALLED_MS } from "./engine-types.ts";
 export type { Compiled, Blocks, Trying, Made, ErgoWeights, ForwardExtensions, GatedResidualWeights, SparseAttnHook } from "./engine-types.ts";
 import type { Made } from "./engine-types.ts";
 
-export function createForward({ memory, base, size, kernels, plan, spawn, gpu, gpuRoom, gpuRemembered, gpuForce = {},
+export function createForward({ memory, base, size, kernels, plan, spawn, gpu, gpuRoom, deviceMemory, maxBufferSize, gpuRemembered, gpuForce = {},
   halfKeys, direct, rows, oneThread = false, wrap = (exports) => exports, stalledMs = STALLED_MS, clock = () => performance.now(), kinds = LAYER_KINDS, trying = {}, extensions }: Made) {
   const { dim, n_layers: layers, n_heads: heads, n_kv_heads: kvHeads, head_size: headSize, vocab_size: vocab,
     seq_len: seqLen } = plan;
@@ -270,8 +270,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     counts: { ...Object.fromEntries(Object.entries(T).flatMap(([name, t]) =>
       (t && (t.shape.length === 3 || STACKED_VECTORS.some((v) => v === name)) ? [[name, t.shape[0]] as const] : []))),
       ...(perLayered ? { per_layer_projection: 1 } : {}) },
-    // T612: a Gemma 2's cap of the scores
-    scoresCapped: Boolean(plan.score_softcap) };
+    // T941.1: a Gemma 2's cap of the attention scores
+    scoreSoftcap: Number(plan.score_softcap || 0) };
   // (T547.3.4: and the codebooks of llama.cpp's blocks, which the GPU reads its IQ types by)
   const weights: Placed = { base, embedding, wq, wk, wv, wo, w1, w2, w3, wcls, attW, ffnW, attB, ffnB, finalW, finalB, bo, b1, b2, bq, bk, bv, qNorm, kNorm, signs,
     codebooks: T.codebooks ? base + T.codebooks.offset : 0,
@@ -299,7 +299,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // and values and leave nothing a later position reads; every other model's last layer keeps its own
   const promptLayers = lastKept(shape) + 1;
   // T349: what the GPU would hold of this model, and why it would not take it
-  const fit = gpuFit({ shape, weights, device: { gpuRoom, sharedMemory, oneThread }, direct });
+  const fit = gpuFit({ shape, weights, device: { gpuRoom, sharedMemory, oneThread, ...(maxBufferSize !== undefined ? { deviceMemory, maxBufferSize } : {}) }, direct });
 
   // T135: where the GPU's worker puts the keys and values of a prompt's block (float16, T147: the keys
   // [layers][GPU_BLOCK][kvDim], then the values the same), for the cache below, and where it reads the block's rows

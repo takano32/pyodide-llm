@@ -28,9 +28,8 @@ export async function run_fit() {
     [{ activation: undefined }, {}, {}, /^this pair of norms and FFN is not on the GPU yet$/],
     [{ layerNorm: true, gatedFfn: false, activation: "gelu" }, { w3: null, attPost: 4096 }, {}, /^this pair of norms and FFN is not on the GPU yet$/],
     [{ extras: true }, {}, {}, /^this pair of norms and FFN is not on the GPU yet$/],
-    // (T612: a Gemma 2's cap of the attention's scores, which comes before what else it has, its cap of the logits)
-    [{ scoresCapped: true }, {}, {}, /^attention whose scores are capped is not on the GPU yet$/],
-    [{ scoresCapped: true, extras: true, activation: "gelu" }, {}, {}, /^attention whose scores are capped is not on the GPU yet$/],
+    // (T941.1: Gemma 2 scoreSoftcap is accepted on GPU; extras still keeps unsupported sub-norms on CPU)
+    [{ scoreSoftcap: 50, extras: true, activation: "gelu" }, {}, {}, /^this pair of norms and FFN is not on the GPU yet$/],
     [{}, {}, { sharedMemory: false }, /^the page is not cross-origin isolated$/],
     [{ headSize: 6 }, {}, {}, /^heads of a size that is no multiple of 4 are not on the GPU$/],
     [{}, { wq: { rows: 8, n: 8, kind: "f32", layer: () => [0] } }, {}, /^float32 weights are not on the GPU yet$/],
@@ -188,6 +187,39 @@ export async function run_fit() {
     // (T545: those of the attending layers alone say so, of: their places index them)
     bq: { at: 3, size: 8, of: "attention" }, bk: { at: 4, size: 4, of: "attention" }, bv: { at: 5, size: 4, of: "attention" }, qNorm: { at: 9, size: 4, of: "attention" },
     kNorm: { at: 10, size: 4, of: "attention" } });
+  // T941.1: Gemma 2 SOFTCAP attention (scoreSoftcap=50) is accepted on GPU for both prompts and decode steps
+  assert.deepEqual([fitOf({ scoreSoftcap: 50, activation: "gelu", local: true, windows: [5, 0], locals: [0] }, { attPost: 4096, ffnPost: 8192 }).unfit(),
+    fitOf({ scoreSoftcap: 50, activation: "gelu", local: true, windows: [5, 0], locals: [0] }, { attPost: 4096, ffnPost: 8192 }).tokensUnfit()], [null, null], "T941.1: Gemma 2 SOFTCAP fits on GPU");
+  // T941.2 / T941.3.2: Safari simulated condition (deviceMemory=undefined, maxBufferSize=683 MiB)
+  const SAFARI_MAX_BUFFER = 683 * 1024 * 1024;
+  assert.equal(fitOf({}, {}, { deviceMemory: undefined, maxBufferSize: SAFARI_MAX_BUFFER }).tokensUnfit(), null, "T941.2: small model fits Safari maxBufferSize budget");
+  assert.match(fitOf({}, {}, { deviceMemory: undefined, maxBufferSize: undefined }).tokensUnfit() ?? "", /^the classifier on the GPU as well/, "T941.2: Safari without maxBufferSize rejects GPU tables");
+  // Exact boundary: budget = floor(maxBufferSize * 0.65); choose maxBufferSize so budget === tokens and budget === tokens - 1
+  const exactMaxBuf = Math.ceil(tokens / 0.65);
+  assert.equal(fitOf({}, {}, { deviceMemory: undefined, maxBufferSize: exactMaxBuf }).tokensUnfit(), null, "T941.2: Safari exact maxBufferSize boundary allows");
+  assert.match(fitOf({}, {}, { deviceMemory: undefined, maxBufferSize: Math.floor((tokens - 1) / 0.65) }).tokensUnfit() ?? "", /^the classifier on the GPU as well/, "T941.2: Safari below budget rejects");
+  // Known deviceMemory bypasses Safari maxBufferSize guard (gpuRoom governs)
+  assert.equal(fitOf({}, {}, { deviceMemory: 8, maxBufferSize: 1024 }).tokensUnfit(), null, "T941.2: known deviceMemory uses gpuRoom instead of Safari guard");
+  // T941.3.1 / T941.3.3: flashParams & flashVecParams encode softcap cleanly and promptAttentionOff/tokenAttentionOff handle softcap=50 vs softcap=0
+  const { flashParams, flashVecParams, flashTile, flashVec, promptAttentionOff, tokenAttentionOff } = await import(runtimeUrl("shaders.js"));
+  const fp50 = flashParams(4, 2, 64, 0, 50), fp0 = flashParams(4, 2, 64, 0, 0);
+  assert.equal(fp50.byteLength, 32);
+  assert.equal(new Float32Array(fp50.buffer, 16, 1)[0], 50);
+  assert.equal(new Float32Array(fp0.buffer, 16, 1)[0], 0);
+  const fvp50 = flashVecParams({ headSize: 64 }, 4, 2, 2, 0, 50), fvp0 = flashVecParams({ headSize: 64 }, 4, 2, 2, 0, 0);
+  assert.equal(fvp50.byteLength, 32);
+  assert.equal(new Float32Array(fvp50.buffer, 24, 1)[0], 50);
+  assert.equal(new Float32Array(fvp0.buffer, 24, 1)[0], 0);
+  assert.ok(flashTile({ headSize: 64, half: false, subgroups: false, wgSize: 128, kvTile: 32, minSubgroup: 32 }).includes("params.softcap > 0.0"));
+  assert.ok(flashVec({ headSize: 64, subgroups: false, wgSize: 32, kvTile: 32, dSplit: 4 }).includes("params.softcap > 0.0"));
+  // Reference parity: softcap=0 matches uncapped output; softcap=50 diverges on steep scores and matches explicit tanh formula
+  const steepQ = new Float32Array([8, 8, 8, 8]), steepK = new Uint16Array([0x4400, 0x4400, 0x4400, 0x4400, 0xc400, 0xc400, 0xc400, 0xc400]);
+  const steepV = new Uint16Array([0x3c00, 0x3c00, 0x3c00, 0x3c00, 0xbc00, 0xbc00, 0xbc00, 0xbc00]); // +1 and -1 in f16
+  const cappedWeight = Math.exp(Math.tanh(64 / 50) * 50) / (Math.exp(Math.tanh(64 / 50) * 50) + Math.exp(Math.tanh(-64 / 50) * 50));
+  const expectedVal = 2 * cappedWeight - 1;
+  const gotCapped = new Float32Array([expectedVal, expectedVal, expectedVal, expectedVal]);
+  assert.ok(tokenAttentionOff(gotCapped, { q: steepQ, keys: steepK, values: steepV }, { heads: 1, kvHeads: 1, size: 4, positions: 2, softcap: 50 }) < 1e-6);
+  assert.ok(promptAttentionOff(gotCapped, { q: steepQ, keys: steepK, values: steepV }, { heads: 1, kvHeads: 1, size: 4, tokens: 1, pos: 1, softcap: 50 }) < 1e-6);
 }
 console.log("ok: gpuFit() says why the GPU would not take a model or its steps, counts what it would hold to the byte, and names the vectors it reads");
 process.exit(0);

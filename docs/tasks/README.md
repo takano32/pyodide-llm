@@ -3738,6 +3738,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
 - [x] [T938](T938.md)
 - [x] [T939](T939.md)
 - [x] [T940](T940.md)
+- [x] [T941](T941.md) [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置）
+  - [x] [T941.1](T941.md) [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応
+    - [x] [T941.1.1](T941.md) [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加
+    - [x] [T941.1.2](T941.md) [低][WebGPU] uniform 構造体へ `softcap` パラメータを追加し `0` 時のゼロオーバーヘッド分岐を実装
+    - [x] [T941.1.3](T941.md) [低][WebGPU] `docs/webgpu.md` 準拠の除外判定から Gemma 2 `SOFTCAP` を解除し GPU ルーティングを有効化
+  - [x] [T941.2](T941.md) [低][WebGPU][実機] Safari（`deviceMemory` 不明）での `maxBufferSize` 基準による小モデル埋め込み／分類器 GPU 配置
+    - [x] [T941.2.1](T941.md) [低][Python] `adapter.limits.maxBufferSize` に対する安全余裕率から小モデル埋め込み／分類器の GPU 配置可否を判定するロジックを実装
+    - [x] [T941.2.2](T941.md) [低][ランタイム] `gpufit` 判定へ Safari 模擬条件（`deviceMemory=undefined`）時の小モデル許可経路を結線
+    - [x] [T941.2.3](T941.md) [低][ドキュメント] `docs/webgpu.md` の除外条件一覧を最新挙動へ更新
+  - [x] [T941.3](T941.md) [低][CI][テスト] `SOFTCAP` 数値一致と Safari `gpufit` 検証
+    - [x] [T941.3.1](T941.md) [低][CI] Dawn CI（`gpu-prompt.yml`）で Gemma 2 `SOFTCAP` Attention の CPU 対比数値一致を検証
+    - [x] [T941.3.2](T941.md) [低][テスト] `gpufit` 単体テストで Safari 模擬条件（`deviceMemory=undefined`, `maxBufferSize=683 MiB`）の許可／拒否境界を検証
+    - [x] [T941.3.3](T941.md) [低][テスト] 既存モデル（`softcap=0`）の数値・性能回帰がないことを確認
 - [x] [T943](T943.md) [中][信頼性][マルチタブ] Web Locks API・`BroadcastChannel` によるマルチタブ排他制御と OPFS・メモリ競合防止
   - [x] [T943.1](T943.md) [中][Python][OPFS] ロック契約の Python 正本定義と OPFS 書き込み排他（Web Locks API）
     - [x] [T943.1.1](T943.md) [中][Python] ロック種別（`opfs-write:<model_id>`・`opfs-gc`・`active-inference`）とタブ間イベント契約を Python 正本で定義
