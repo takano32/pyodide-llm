@@ -63,7 +63,7 @@ export type OpfsDirectoryLike = {
   keys?(): AsyncIterableIterator<string>;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+const isSnapshotRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const sanitizeSegment = (raw: string): string =>
@@ -100,7 +100,7 @@ export function parseKvSnapshotHeader(bytes: Uint8Array): KvSnapshotHeader | nul
   } catch {
     return null;
   }
-  if (!isRecord(parsed)) return null;
+  if (!isSnapshotRecord(parsed)) return null;
   if (
     typeof parsed.format_version !== "number" ||
     typeof parsed.model_version !== "string" ||

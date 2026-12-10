@@ -293,8 +293,15 @@ const LATER: Record<string, [string, string][]> = {
   "src/runtime/benchmark/gpu/device.ts": [
     ['named(import.meta.url, () => import("../../shaders.ts"))', "said"],
   ],
+  "src/runtime/gpu/lazy-extensions.ts": [
+    ['import("./extensions-chunk.ts"))', "quiet: lazy extension chunk returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("./vision.ts"))', "quiet: lazy vision runner returns { ok: false, fallback: 'cpu' } on fetch failure"],
+  ],
   "src/runtime/benchmark/gpu/matvec.ts": [
     ['built("simdkernel_plain.wasm")).arrayBuffer());', "said"],
+  ],
+  "src/page/draw.ts": [
+    ['import("./markdown-enhance.ts")', "quiet: lazy markdown/math enhancement falls back to plain markdown rendering on fetch failure"],
   ],
   "src/page/receiver.ts": [
     ['new Worker(new URL("../runtime/worker.ts", import.meta.url)', "said"],

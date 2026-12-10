@@ -31,7 +31,7 @@ export async function loadExtensionChunk<T>(
 }
 
 export const loadExtensionShaders = () =>
-  loadExtensionChunk("extension-shaders", () => import("../shaders/extensions-chunk.ts"));
+  loadExtensionChunk("extension-shaders", () => import("./extensions-chunk.ts"));
 
 export const loadVisionExtension = () =>
   loadExtensionChunk("vision", () => import("./vision.ts"));

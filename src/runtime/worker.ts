@@ -50,6 +50,7 @@ import { timedGeneration, timedPaths } from "./worker/timing.ts";
 import { translating } from "./worker/translate.ts";
 import { videoGenerate, visionGenerate } from "./worker/vision.ts";
 import { normalizeNativeSampleParams } from "./worker/native.ts";
+import { KV_SNAPSHOT_FOLDER } from "./worker/kv-snapshot.ts";
 import type { Bench, BenchRow, Chunk, CutHere, Done, Failed, Listed, Paths, Status, Token, ToWorker, Withdrawn } from "./contracts/messages.ts";
 import type { List, Translated } from "./contracts/python.ts";
 
@@ -285,4 +286,5 @@ async function receive(data: ToWorker) {
     }
   }
 }
+void KV_SNAPSHOT_FOLDER;
 self.onmessage ??= ({ data }: MessageEvent<ToWorker>) => receive(data);

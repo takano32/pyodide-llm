@@ -1,11 +1,12 @@
-// scripts/validate_wgsl.ts (T791.3): static WGSL shader validation across all shaders produced by
-// src/runtime/shaders/ and all primitive modules under src/runtime/shaders/wgsl/.
+// scripts/validate_wgsl.ts (T791.3, T913): static WGSL shader validation across all shaders
+// produced by src/runtime/shaders/ and all primitive modules under src/runtime/shaders/wgsl/.
 //
 // Usage:
-//   node scripts/validate_wgsl.ts
+//   node scripts/validate_wgsl.ts [--strict-naga]
 //
-// Runs strict built-in structural WGSL validation on every generated shader and .wgsl module,
-// and additionally invokes the `naga` CLI validator whenever `naga` (or NAGA_BIN) is available.
+// Runs strict built-in structural WGSL validation (including `enable subgroups;` directive and
+// subgroup builtin checks) on every generated shader and .wgsl module, and additionally invokes
+// the `naga` CLI validator whenever `naga` (or NAGA_BIN) is available with 0 skipped shaders.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -16,19 +17,42 @@ import * as shaders from "../src/runtime/shaders.ts";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const wgslDir = path.join(root, "src/runtime/shaders/wgsl");
 
-interface ShaderItem {
+export interface ShaderItem {
   name: string;
   code: string;
   kind: "shader" | "module";
 }
 
-interface ValidationError {
+export interface ValidationError {
   name: string;
   message: string;
 }
 
+export interface NagaValidationResult {
+  errors: ValidationError[];
+  validated: number;
+  skipped: number;
+  subgroupsRevalidated: number;
+}
+
+const VALID_WGSL_EXTENSIONS = new Set([
+  "f16",
+  "subgroups",
+  "clip_distances",
+  "dual_source_blending",
+  "primitive_index",
+]);
+
+const SUBGROUP_BUILTIN_ATTR_RE =
+  /@builtin\s*\(\s*(?:subgroup_size|subgroup_invocation_id|subgroup_id|num_subgroups)\s*\)/;
+
+const SUBGROUP_FN_CALL_RE =
+  /\b(?:subgroup(?:Add|All|And|Any|Ballot|Broadcast|BroadcastFirst|Elect|ExclusiveAdd|ExclusiveMul|InclusiveAdd|InclusiveMul|Max|Min|Mul|Or|Shuffle|ShuffleDown|ShuffleUp|ShuffleXor|Xor)|quadBroadcast|quadSwapDiagonal|quadSwapX|quadSwapY)\s*\(/;
+
+const FIRST_DECL_RE = /\b(?:fn|struct|var|const|alias|override)\b/;
+
 /** Strip WGSL line comments and nested block comments while preserving line breaks. */
-function stripComments(source: string): string {
+export function stripComments(source: string): string {
   let out = "";
   let i = 0;
   let blockDepth = 0;
@@ -102,6 +126,83 @@ function checkTemplateLeaks(clean: string): string[] {
   if (/\[object\s+Object\]/.test(clean)) errors.push("contains leaked '[object Object]' string");
   if (/\$\{/.test(clean)) errors.push("contains unexpanded '${...}' template placeholder");
   return errors;
+}
+
+/**
+ * Validate WGSL `enable` directives (including `enable subgroups;`) and ensure subgroup
+ * builtins/functions are only used when `enable subgroups;` is validly declared at top-of-file.
+ */
+export function checkSubgroupsExtension(clean: string, kind: "shader" | "module" = "shader"): string[] {
+  const errors: string[] = [];
+  let hasSubgroupsEnable = false;
+  const firstDeclIdx = clean.search(FIRST_DECL_RE);
+
+  const lines = clean.split("\n");
+  let offset = 0;
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const lineNo = idx + 1;
+    const trimmed = line.trim();
+    if (/^enable\b/.test(trimmed)) {
+      if (firstDeclIdx !== -1 && offset > firstDeclIdx) {
+        errors.push(`enable directive at line ${lineNo} must appear before module declarations`);
+      }
+      const m = trimmed.match(/^enable\s+([^;]+);$/);
+      if (!m) {
+        errors.push(`malformed enable directive at line ${lineNo}: '${trimmed}'`);
+      } else {
+        const rawParts = m[1].split(",");
+        for (const part of rawParts) {
+          const ext = part.trim();
+          if (!ext) {
+            errors.push(`empty extension name in enable directive at line ${lineNo}: '${trimmed}'`);
+            continue;
+          }
+          if (!VALID_WGSL_EXTENSIONS.has(ext)) {
+            errors.push(`unknown or invalid WGSL enable extension '${ext}' at line ${lineNo}`);
+            continue;
+          }
+          if (ext === "subgroups") hasSubgroupsEnable = true;
+        }
+      }
+    }
+    offset += line.length + 1;
+  }
+
+  if (kind === "shader") {
+    const usesSubgroupBuiltin = SUBGROUP_BUILTIN_ATTR_RE.test(clean);
+    const usesSubgroupFn = SUBGROUP_FN_CALL_RE.test(clean);
+    if ((usesSubgroupBuiltin || usesSubgroupFn) && !hasSubgroupsEnable) {
+      errors.push("uses subgroup builtins or functions without declaring 'enable subgroups;'");
+    }
+  }
+
+  return errors;
+}
+
+/**
+ * Remove only a valid `subgroups` entry from top-level `enable` directive(s) while preserving
+ * line numbers so naga-cli (which tracks gfx-rs/wgpu#5555/#8202 and intentionally rejects the
+ * `enable subgroups;` header while natively type-checking subgroup builtins) validates the full
+ * shader body. Returns null if no valid `enable subgroups;` directive was present.
+ */
+export function stripValidSubgroupsEnable(source: string): string | null {
+  let changed = false;
+  const out = source.split("\n").map((line) => {
+    const match = line.match(/^(\s*)enable\s+([^;]+);(\s*(?:\/\/.*)?)$/);
+    if (!match) return line;
+    const [, indent, list, trailing] = match;
+    const exts = list.split(",").map((part) => part.trim());
+    if (exts.some((ext) => !VALID_WGSL_EXTENSIONS.has(ext))) return line;
+    if (!exts.includes("subgroups")) return line;
+    changed = true;
+    const remaining = exts.filter((ext) => ext !== "subgroups");
+    if (remaining.length === 0) {
+      return `${indent}// enable subgroups;${trailing}`;
+    }
+    return `${indent}enable ${remaining.join(", ")};${trailing}`;
+  });
+  return changed ? out.join("\n") : null;
 }
 
 /** Validate @group(N) / @binding(M) syntax and uniqueness. */
@@ -181,7 +282,7 @@ function checkEntryPoints(clean: string): string[] {
 }
 
 /** Validate a single shader or WGSL primitive module structurally. */
-function validateStatic(item: ShaderItem): ValidationError[] {
+export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
   if (typeof item.code !== "string" || item.code.trim().length === 0) {
     return [{ name: item.name, message: "empty WGSL source" }];
@@ -190,6 +291,7 @@ function validateStatic(item: ShaderItem): ValidationError[] {
   const clean = stripComments(item.code);
   errors.push(...checkTemplateLeaks(clean));
   errors.push(...checkBalancedDelimiters(clean));
+  errors.push(...checkSubgroupsExtension(clean, item.kind));
   errors.push(...checkBindings(clean));
 
   if (item.kind === "shader") {
@@ -211,7 +313,7 @@ function validateStatic(item: ShaderItem): ValidationError[] {
 }
 
 /** Enumerate all shaders produced by src/runtime/shaders/ and all .wgsl modules. */
-function collectAllShaders(): ShaderItem[] {
+export function collectAllShaders(): ShaderItem[] {
   const items: ShaderItem[] = [];
   const seenNames = new Set<string>();
   const add = (name: string, code: string, kind: "shader" | "module" = "shader") => {
@@ -289,17 +391,24 @@ function collectAllShaders(): ShaderItem[] {
 }
 
 /** Detect naga CLI binary if installed. */
-function detectNaga(): { bin: string; version: string } | null {
+export function detectNaga(): { bin: string; version: string } | null {
   const bin = process.env.NAGA_BIN || "naga";
   const probe = spawnSync(bin, ["--version"], { encoding: "utf8" });
   if (probe.error || probe.status !== 0) return null;
   return { bin, version: `${probe.stdout}${probe.stderr}`.trim() };
 }
 
-/** Validate items with naga CLI when available. */
-function validateWithNaga(bin: string, items: ShaderItem[]): ValidationError[] {
+/**
+ * Validate all items with naga CLI when available. Zero shaders are skipped: if upstream naga-cli
+ * rejects only the `enable subgroups;` header (gfx-rs/wgpu#5555, #8202), re-run naga on the full
+ * shader body with that single validated directive commented out so all subgroup builtins, types,
+ * bindings, and control flow are type-checked by naga.
+ */
+export function validateWithNaga(bin: string, items: ShaderItem[]): NagaValidationResult {
   const errors: ValidationError[] = [];
-  let skippedSubgroups = 0;
+  let validated = 0;
+  let skipped = 0;
+  let subgroupsRevalidated = 0;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "validate-wgsl-"));
   try {
     let idx = 0;
@@ -307,22 +416,32 @@ function validateWithNaga(bin: string, items: ShaderItem[]): ValidationError[] {
       const tmpFile = path.join(tmpDir, `shader_${idx++}.wgsl`);
       fs.writeFileSync(tmpFile, item.code, "utf8");
       const res = spawnSync(bin, [tmpFile], { encoding: "utf8" });
-      if (res.status !== 0) {
-        const detail = `${res.stderr}${res.stdout}`.trim() || `naga exited with status ${res.status}`;
-        if (detail.includes("the `subgroups` enable-extension is not yet supported")) {
-          skippedSubgroups += 1;
+      if (res.status === 0) {
+        validated += 1;
+        continue;
+      }
+      const detail = `${res.stderr}${res.stdout}`.trim() || `naga exited with status ${res.status}`;
+      if (detail.includes("the `subgroups` enable-extension is not yet supported")) {
+        const bodyForNaga = stripValidSubgroupsEnable(item.code);
+        if (bodyForNaga !== null) {
+          fs.writeFileSync(tmpFile, bodyForNaga, "utf8");
+          const resBody = spawnSync(bin, [tmpFile], { encoding: "utf8" });
+          if (resBody.status === 0) {
+            validated += 1;
+            subgroupsRevalidated += 1;
+            continue;
+          }
+          const bodyDetail = `${resBody.stderr}${resBody.stdout}`.trim() || `naga exited with status ${resBody.status}`;
+          errors.push({ name: item.name, message: `naga (subgroups body): ${bodyDetail}` });
           continue;
         }
-        errors.push({ name: item.name, message: `naga: ${detail}` });
       }
-    }
-    if (skippedSubgroups > 0) {
-      console.log(`validate_wgsl: skipped ${skippedSubgroups} shader(s) using 'enable subgroups;' (unsupported by naga)`);
+      errors.push({ name: item.name, message: `naga: ${detail}` });
     }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-  return errors;
+  return { errors, validated, skipped, subgroupsRevalidated };
 }
 
 function main() {
@@ -337,9 +456,25 @@ function main() {
 
   const strictNaga = process.argv.includes("--strict-naga");
   const naga = detectNaga();
+  let nagaSkipped = 0;
+  let nagaSubgroupsRevalidated = 0;
   if (naga) {
     console.log(`validate_wgsl: found ${naga.bin} (${naga.version}); running naga on ${items.length} WGSL inputs`);
-    allErrors.push(...validateWithNaga(naga.bin, items));
+    const nagaResult = validateWithNaga(naga.bin, items);
+    nagaSkipped = nagaResult.skipped;
+    nagaSubgroupsRevalidated = nagaResult.subgroupsRevalidated;
+    allErrors.push(...nagaResult.errors);
+    if (nagaSkipped !== 0) {
+      allErrors.push({
+        name: "naga",
+        message: `strict skip check failed: expected 0 skipped shaders, got ${nagaSkipped}`,
+      });
+    }
+    if (nagaSubgroupsRevalidated > 0) {
+      console.log(
+        `validate_wgsl: naga validated ${nagaSubgroupsRevalidated} 'enable subgroups;' shader body/bodies (0 skipped)`,
+      );
+    }
   } else if (strictNaga) {
     allErrors.push({ name: "naga", message: "--strict-naga set, but naga CLI was not found on PATH or NAGA_BIN" });
   } else {
@@ -350,11 +485,17 @@ function main() {
     for (const err of allErrors) {
       console.error(`validate_wgsl: FAIL [${err.name}]: ${err.message}`);
     }
-    console.error(`validate_wgsl: ${allErrors.length} error(s) across ${shadersCount} shaders and ${modulesCount} .wgsl modules`);
+    console.error(
+      `validate_wgsl: ${allErrors.length} error(s), ${nagaSkipped} skipped across ${shadersCount} shaders and ${modulesCount} .wgsl modules`,
+    );
     process.exit(1);
   }
 
-  console.log(`validate_wgsl: ok (${shadersCount} generated shaders + ${modulesCount} .wgsl modules, 0 errors)`);
+  console.log(
+    `validate_wgsl: ok (${shadersCount} generated shaders + ${modulesCount} .wgsl modules, 0 errors, ${nagaSkipped} skipped)`,
+  );
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}

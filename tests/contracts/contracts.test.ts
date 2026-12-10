@@ -27,6 +27,7 @@ const CONTRACT_SCRIPTS = [
   "tests/worker/worker-modules-check.ts",
   "scripts/verify_catalog.ts",
   "scripts/validate_wgsl.ts",
+  "tests/contracts/validate-wgsl-check.ts",
   "scripts/build_wgsl.ts",
   "tests/contracts/ssot-check.ts",
   "tests/contracts/workspaces-check.ts",

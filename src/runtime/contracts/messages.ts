@@ -148,6 +148,8 @@ export type Stats = {
   chunks?: number;
   retries?: number;
   cut?: number;
+  // T910: prefix KV cache tokens reused across multi-turn prompts
+  prefix_reused_tokens?: number;
 };
 
 // a row of the rounds: one that ran (its tokens, tok/s, the engine's word of how it ran, the seconds of its load), or

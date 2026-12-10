@@ -9,6 +9,12 @@
 - **Python 3（3.14 確認済み）**: `numpy`, `pytest`, `tokenizers`, `regex`, `sentencepiece`, `jinja2`。
   - `npm run build` / `npm run dev` は `scripts/python_facts.py` 実行のため system の `python3`（または `PATH` 先頭の `python3`）に `numpy` を要求する。
 - **wget**: `make models` でモデルを取得する。
+- **naga-cli（任意・WGSL 型検証用）**: CI（`.github/workflows/tests.yml`）では `naga-cli 31.0.1` を使用している。Rust / `cargo` がある環境でローカルに導入する場合はリポジトリ配下 `.tmp/naga` へ入れる（`$HOME` へは入れない）。
+  ```sh
+  cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga
+  NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga
+  ```
+  - 上流 `wgpu` / `naga-cli 31.0.1` は `enable subgroups;` 宣言行を未対応として拒否する仕様（`gfx-rs/wgpu#5555`・`#8202`）だが、宣言行を除いた本体では subgroup 組み込み関数を通常通り型検証できる。`scripts/validate_wgsl.ts` は `enable subgroups;` 構文を静的検証した上で全シェーダ本体を `naga` へ通し、スキップ件数 0 件を厳格検証する。
 
 ## 2. Ubuntu 26.04 LTS（arm64 / OCI Ampere A1）での Python `.venv`
 

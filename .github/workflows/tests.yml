@@ -97,6 +97,10 @@ jobs:
           pip install transformers==5.16.1 protobuf "tokenizers==$(python -c 'import tokenizers; print(tokenizers.__version__)')"
           pip install --target .tmp/numba-site --no-deps numba llvmlite
 
+      # T913: naga-cli 31.0.1 is the latest crates.io release (2026-12-05); upstream wgpu#5555/#8202
+      # still rejects the `enable subgroups;` header while natively type-checking subgroup builtins,
+      # so validate_wgsl.ts --strict-naga validates the directive statically and checks 100% of shader
+      # bodies in naga with 0 skipped.
       - name: Cache naga-cli
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         id: naga-cache
