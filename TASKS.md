@@ -35,7 +35,7 @@
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
 - [ ] T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 未着手
   - [ ] T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 未着手
-  - [ ] T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 未着手
+  - [ ] T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力および `src/page/decide.tsx` の `valibot` 検証）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 未着手
   - [ ] T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 未着手
 - [ ] T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 未着手
   - [ ] T967.1 [終盤][Python] `scripts/python_archive.py` の現行 2 分割（`engine.zip`/`converter.zip`）を機能別 5 分割（`core`/`converter`/`gpu`/`benchmark`/`ui`）へ拡張し Pyodide オンデマンド展開 — 未着手
@@ -127,7 +127,7 @@
 ### T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 状態: **未着手**
 - 背景: 2026-12-11 時点の全リポジトリ棚卸し結果（`.py` 398 本 91,441 行／`.ts` 711 本 126,482 行＋`.tsx` 9 本 2,017 行＝計 720 本 128,499 行／`.wgsl` 21 本 995 行／`.sh` 41 本 3,086 行）に基づき、実行層を「(1) ビルド時 Python コード生成（ランタイム Pyodide コスト 0）・(2) Worker 常駐 Pyodide（非ホットパスの変換・計画・検算・RPC・非同期パネル処理）・(3) 極薄 TS／AssemblyScript／WGSL（WASM SIMD128・WebGPU 実行・1 トークンループ・`SharedArrayBuffer` スレッド表 `jobs.ts`・メインスレッド同期 DOM／Preact 描画）」の 3 層へ明文化する。あわせてゼロ Pyodide 起動経路（`pyodide-optional.ts` 等）の撤去は `T967` の高速起動・分割配信達成を前提条件として確定する。
 #### T966.1 [終盤][監査] 全 TS／TSX 720 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 状態: **未着手**
-#### T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 状態: **未着手**
+#### T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力および `src/page/decide.tsx` の `valibot` 検証）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 状態: **未着手**
 #### T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `pytest`（`tests/unit/`）へ Python 実装で導入 — 状態: **未着手**
 
 ### T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 状態: **未着手**
@@ -155,7 +155,7 @@
 #### T970.3 [終盤][Python] 新アーキテクチャ純 JS フォールバック群（`mla.ts` 247 行・`llama4.ts` 354 行・`rwkv7.ts` 391 行・`ergo.ts` 179 行・`sparse-attn.ts` 216 行・`gated-residual.ts` 111 行・`ngram-ple.ts` 126 行 = 1,624 行）の非ホットパス Python 正本統一（`rwkv7_wkv` 等ホット演算は WASM SIMD128／`engineloop.ts` 維持し `T967.2` ゼロコピー下で速度回帰なしを検証） — 状態: **未着手**
 
 ### T971 [終盤][Python][Worker・ストレージ] `src/runtime/worker/`（22 本 4,443 行）・`src/runtime/kept.ts`＋`src/runtime/kept/`（866 行）の制御ロジック Python 集約 — 状態: **未着手**
-- 背景: OPFS/Cache のメタ管理・失効判定・HF Range 分割・Worker ロード／変換／Vision 調整状態機械はすべて非ホットパスであり、Worker Pyodide RPC コントローラへ集約して TS 側は薄い `onmessage`/`postMessage`・OPFS/Fetch I/O・Pyodide/スレッド起動接着のみ残す。なお `src/runtime/jobs.ts`（525 行）・`worker/pyodide.ts`（284 行）・`worker/pool.ts`（127 行）は SAB スレッド表および Worker 起動基盤のため TS 残留とする（旧 `T968.4`・`T973`・`T981`・`T993` を統合）。
+- 背景: OPFS/Cache のメタ管理・失効判定・HF Range 分割・Worker ロード／変換／Vision 調整状態機械はすべて非ホットパスであり、Worker Pyodide RPC コントローラへ集約して TS 側は薄い `onmessage`/`postMessage`・OPFS/Fetch I/O・Pyodide/スレッド起動接着のみ残す。なお `src/runtime/jobs.ts`（525 行）・`worker/pyodide.ts`（284 行）・`worker/pool.ts`（127 行）は SAB スレッド表・Pyodide 起動・WASM メモリ再利用基盤のため TS 残留とする（旧 `T968.4`・`T973`・`T981`・`T993` を統合）。
 #### T971.1 [終盤][Python] `src/runtime/kept.ts`（200 行）＋`src/runtime/kept/`（`opfs.ts` 530 行・`cache.ts` 85 行・`place.ts` 51 行 = 計 866 行）の配置・失効計画と `src/runtime/worker/sources.ts`（342 行）・`src/runtime/worker/outdated.ts`（42 行）・`src/runtime/failure.ts`（121 行）・`src/runtime/updated.ts`（89 行）の Python 化 — 状態: **未着手**
 #### T971.2 [終盤][Python] `src/runtime/worker/` 計画・調整群（`ranges`・`load`・`convert`・`kv-snapshot`・`timing`・`weights`・`alone`・`conduct`・`extensions`・`runtime`・`vision`・`translate`・`template`・`native` = 14 本 3,442 行）の非 I/O 状態機械を Worker Pyodide 化（`jobs.ts`・`worker/pyodide.ts`・`worker/pool.ts` は TS 残留） — 状態: **未着手**
 #### T971.3 [終盤][Python] `src/runtime/worker.ts`（292 行）の Python RPC コントローラ（`engine/worker_rpc.py`）化と極薄グルー縮退 — 状態: **未着手**
