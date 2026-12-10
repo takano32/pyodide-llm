@@ -11,6 +11,9 @@ license = { text = "MPL-2.0" }
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.24"]
 
+[project.scripts]
+pyodide-llm = "pyodide_llm.cli:main"
+
 [project.urls]
 Homepage = "https://takano32.github.io/pyodide-llm/"
 Repository = "https://github.com/takano32/pyodide-llm"

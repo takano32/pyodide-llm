@@ -46,6 +46,19 @@ print(model.generate("Once upon a time", max_tokens=64))
 
 See [docs/python-api.md](docs/python-api.md) for streaming (`stream()`), translation (`translate()`), structured JSON Schema decisions (`decide()`), and JupyterLite notebook examples.
 
+### Unified CLI (`python -m pyodide_llm`)
+
+Run chat, batch translation, checkpoint conversion, and structured evaluation directly from CPython (auto-detecting local `simdkernel.so` with pure-NumPy fallback):
+
+```bash
+python -m pyodide_llm chat -m model.bin -t tokenizer.bin -p "Hello"
+printf "Hello\nWorld\n" | python -m pyodide_llm translate -m en-ja.bin --src-vocab spm.model --batch --json
+python -m pyodide_llm convert -i ./hf-model -o ./out/model --dtype int8
+cat cases.jsonl | python -m pyodide_llm eval -m model.bin -t tokenizer.bin -i - --json
+```
+
+See [docs/cli.md](docs/cli.md) for all subcommands, pipe usage, `--json` output, and exit codes.
+
 ## Development
 
 Requirements: Node.js 26+ (`.nvmrc`) and Python 3 with NumPy.

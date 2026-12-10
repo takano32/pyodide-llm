@@ -3644,6 +3644,20 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T924.3.1](T924.md) [中][テスト] `tests/unit/` に破損 GGUF・悪意あるメタデータの境界ファズ `pytest` を追加
     - [x] [T924.3.2](T924.md) [中][テスト] `tests/unit/` に異常 Jinja テンプレート・破損語彙の DoS 耐性 `pytest` を追加
     - [x] [T924.3.3](T924.md) [中][テスト] `tests/contracts/markdown-check.ts` に SVG・数式・コードブロック・リンク経由の XSS 回帰テストを拡充
+- [x] [T935](T935.md) [中][Python][CLI] `python -m pyodide_llm` 統合 CLI（対話・一括翻訳・変換・評価）の整備
+  - [x] [T935.1](T935.md) [中][Python] サブコマンド CLI 実装とネイティブカーネル自動検出
+    - [x] [T935.1.1](T935.md) [中][Python] `python -m pyodide_llm` の引数解析基盤と共通モデル解決オプションを実装
+    - [x] [T935.1.2](T935.md) [中][Python] `chat`・`translate` サブコマンドと対話ストリーミング出力を実装
+    - [x] [T935.1.3](T935.md) [中][Python] `convert`・`eval` サブコマンドを既存 Python 変換・評価モジュールへ結線
+    - [x] [T935.1.4](T935.md) [中][Python] ローカルビルド済み `simdkernel.so` の自動検出と純 NumPy フォールバック切替を整備
+  - [x] [T935.2](T935.md) [低][Python] パイプ入出力・JSON 出力・終了コード整備
+    - [x] [T935.2.1](T935.md) [低][Python] 標準入力パイプからの一括翻訳・バッチ処理モードを実装
+    - [x] [T935.2.2](T935.md) [低][Python] `--json` 機械可読出力フォーマットと終了コード規約を実装
+    - [x] [T935.2.3](T935.md) [低][ドキュメント] `README.md`・`docs/` に CLI サブコマンド一覧とパイプ利用例を追記
+  - [x] [T935.3](T935.md) [低][テスト] CLI 全サブコマンド・異常系の `pytest` 検証
+    - [x] [T935.3.1](T935.md) [低][テスト] `tests/unit/` に `chat`・`translate`・`convert`・`eval` の `pytest` 検証を追加
+    - [x] [T935.3.2](T935.md) [低][テスト] 標準入力パイプ処理と `--json` 出力スキーマ一致を `pytest` で検証
+    - [x] [T935.3.3](T935.md) [低][テスト] 不正引数・存在しないモデル指定時の非ゼロ終了コードとエラー文言を `pytest` で検証
 - [x] [T953](T953.md) [高][信頼性][モバイル] モバイル実用耐障害性強化（`navigator.storage.persist()`・変換中 Wake Lock・`device.lost` 自動復帰）
   - [x] [T953.1](T953.md) [高][OPFS][モバイル] OPFS 永続化要求とダウンロード／変換中 Wake Lock 保護
     - [x] [T953.1.1](T953.md) [高][OPFS] 初回モデル保存時に `navigator.storage.persist()` を要求し永続化状態と残容量をストレージ UI に表示
