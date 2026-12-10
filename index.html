@@ -198,6 +198,11 @@
         <div id="structured-preview" class="structured-preview" hidden></div>
       </div>
       <!-- T284: optional image attachment for multimodal models (e.g. Bonsai 2 27B); hidden for text-only models -->
+      <!-- T943.2.2: multi-tab active inference warning banner & unload handshake -->
+      <div id="multitab-banner" role="status" aria-live="polite" hidden>
+        <span id="multitab-banner-text"></span>
+        <button id="multitab-unload-btn" type="button">Unload other tab</button>
+      </div>
       <div id="storage-banner" role="alert" hidden>
         <span id="storage-banner-text"></span>
         <button id="storage-banner-clear" type="button">キャッシュを整理</button>

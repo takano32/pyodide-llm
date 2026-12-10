@@ -399,3 +399,9 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .rag-citation-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .rag-score { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rag-snippet { margin: 3px 0 0; max-height: 90px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; }
+
+/* T943.2.2: multi-tab active inference warning banner */
+#multitab-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 6px 6px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); font-size: 0.78rem; color: var(--text); }
+#multitab-banner[hidden] { display: none; }
+#multitab-unload-btn { font: inherit; font-size: 0.74rem; color: var(--text); background: transparent; border: 1px solid var(--accent); border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+#multitab-unload-btn:disabled { opacity: 0.5; cursor: not-allowed; }

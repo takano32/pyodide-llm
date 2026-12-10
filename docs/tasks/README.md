@@ -3685,6 +3685,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T935.3.1](T935.md) [低][テスト] `tests/unit/` に `chat`・`translate`・`convert`・`eval` の `pytest` 検証を追加
     - [x] [T935.3.2](T935.md) [低][テスト] 標準入力パイプ処理と `--json` 出力スキーマ一致を `pytest` で検証
     - [x] [T935.3.3](T935.md) [低][テスト] 不正引数・存在しないモデル指定時の非ゼロ終了コードとエラー文言を `pytest` で検証
+- [x] [T943](T943.md) [中][信頼性][マルチタブ] Web Locks API・`BroadcastChannel` によるマルチタブ排他制御と OPFS・メモリ競合防止
+  - [x] [T943.1](T943.md) [中][Python][OPFS] ロック契約の Python 正本定義と OPFS 書き込み排他（Web Locks API）
+    - [x] [T943.1.1](T943.md) [中][Python] ロック種別（`opfs-write:<model_id>`・`opfs-gc`・`active-inference`）とタブ間イベント契約を Python 正本で定義
+    - [x] [T943.1.2](T943.md) [中][ランタイム] ダウンロード・変換・キャッシュ削除・GC 処理へ `navigator.locks.request()` 排他制御を薄い JS グルーで組み込み
+    - [x] [T943.1.3](T943.md) [中][ランタイム] Web Locks 非対応ブラウザ向けのタイムアウト付き安全フォールバックを実装
+  - [x] [T943.2](T943.md) [中][UI] `BroadcastChannel` タブ間同期と二重ロード OOM 防止
+    - [x] [T943.2.1](T943.md) [中][UI] 別タブでのモデル保存・削除・会話更新をリアルタイム反映する `BroadcastChannel` 通知を実装
+    - [x] [T943.2.2](T943.md) [中][UI] 他タブで大型モデル推論中（アクティブリース保持中）の警告バナーを実装
+    - [x] [T943.2.3](T943.md) [中][UI] 他タブのメモリを安全に解放して切り替えるアンロード要求ハンドシェイクを実装
+  - [x] [T943.3](T943.md) [中][テスト] マルチタブ排他・競合回避の単体・E2E 検証
+    - [x] [T943.3.1](T943.md) [中][テスト] ロック競合時の待機・タイムアウト・非対応フォールバックの単体テストを追加
+    - [x] [T943.3.2](T943.md) [中][テスト] `BroadcastChannel` 経由の状態同期とアンロード要求応答の契約テストを追加
+    - [x] [T943.3.3](T943.md) [中][テスト] 2 コンテキスト同時書き込み・同時ロードを模擬した Playwright E2E テストを追加
 - [x] [T944](T944.md) [中][Python][エージェント] 汎用 Tool Calling / Function Calling プロトコルとマルチターンツール実行ループの Python 正本実装
   - [x] [T944.1](T944.md) [中][Python] モデル系列別ツール呼び出しパーサ＆フォーマッタ（`src/python/engine/tool_calling.py`）
     - [x] [T944.1.1](T944.md) [中][Python] Qwen2.5/Qwen3（`<tool_call>`）・Llama 3.2/3.3（`<|python_tag|>`）・Gemma/Phi 系のツール定義フォーマットを `src/python/engine/tool_calling.py` に実装
