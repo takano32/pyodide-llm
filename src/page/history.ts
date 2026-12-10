@@ -1,0 +1,496 @@
+// src/page/history.ts (T915.1, T915.2): Local multi-thread conversation persistence (IndexedDB with
+// localStorage fallback), reload restoration, keyword search, and schema-versioned JSON / Markdown
+// export-import matching src/python/engine/history.py 1-to-1.
+import { signal } from "@preact/signals";
+import { told } from "../runtime/failure.ts";
+
+export const HISTORY_SCHEMA_VERSION = 1;
+export const HISTORY_DB_NAME = "pyodide-llm-history";
+export const HISTORY_DB_VERSION = 1;
+export const HISTORY_LS_KEY = "pyodide-llm:history-v1";
+const DEFAULT_TITLE = "New chat";
+const IDB_STORE = "bundles";
+const IDB_KEY = "current";
+
+export type PersistedRole = "user" | "assistant" | "system";
+
+export interface PersistedMessage {
+  readonly role: PersistedRole;
+  readonly content: string;
+  readonly timestamp: string;
+  readonly model_id?: string;
+  readonly meta?: Record<string, unknown>;
+}
+
+export interface PersistedThread {
+  readonly id: string;
+  readonly title: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly model_id?: string;
+  readonly messages: readonly PersistedMessage[];
+}
+
+export interface PersistedHistoryBundle {
+  readonly schema_version: number;
+  readonly exported_at: string;
+  readonly active_thread_id: string | null;
+  readonly threads: readonly PersistedThread[];
+}
+
+export interface HistoryStorageBackend {
+  read(): Promise<PersistedHistoryBundle | null>;
+  write(bundle: PersistedHistoryBundle): Promise<void>;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidRole(value: unknown): value is PersistedRole {
+  return value === "user" || value === "assistant" || value === "system";
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function newThreadId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `t-${crypto.randomUUID()}`;
+  }
+  return `t-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function titleFromPrompt(text: string): string {
+  const firstLine = text.trim().split(/\r?\n/)[0] ?? "";
+  const compact = firstLine.replace(/\s+/g, " ").trim();
+  if (!compact) return DEFAULT_TITLE;
+  return compact.length > 48 ? `${compact.slice(0, 48)}…` : compact;
+}
+
+/** Serialize threads into the shared v1 JSON schema (identical to src/python/engine/history.py). */
+export function serializeHistoryJson(
+  threads: readonly PersistedThread[],
+  activeThreadId: string | null,
+  exportedAt = nowIso(),
+): string {
+  const payload: PersistedHistoryBundle = {
+    schema_version: HISTORY_SCHEMA_VERSION,
+    exported_at: exportedAt,
+    active_thread_id: activeThreadId,
+    threads,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+/** Validate, migrate, and parse a schema-versioned conversation history JSON string. */
+export function parseHistoryJson(raw: string): PersistedHistoryBundle {
+  if (typeof raw !== "string" || !raw.trim()) {
+    throw new Error("history JSON must be a non-empty string");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`invalid history JSON: ${told(error)}`);
+  }
+  if (!isPlainRecord(parsed)) {
+    throw new Error("history JSON root must be an object");
+  }
+  const version = parsed.schema_version;
+  if (typeof version !== "number" || !Number.isInteger(version) || version < 1 || version > HISTORY_SCHEMA_VERSION) {
+    throw new Error(`unsupported schema_version: ${String(version)}`);
+  }
+  const exportedAt = parsed.exported_at;
+  if (typeof exportedAt !== "string" || !exportedAt.trim()) {
+    throw new Error("exported_at must be a non-empty string");
+  }
+  if (!Array.isArray(parsed.threads)) {
+    throw new Error("threads must be an array");
+  }
+
+  const seenIds = new Set<string>();
+  const threads: PersistedThread[] = [];
+  for (let i = 0; i < parsed.threads.length; i++) {
+    const item = parsed.threads[i];
+    if (!isPlainRecord(item)) throw new Error(`threads[${i}] must be an object`);
+    if (typeof item.id !== "string" || !item.id.trim()) throw new Error(`threads[${i}].id must be non-empty`);
+    if (seenIds.has(item.id)) throw new Error(`duplicate thread id: ${item.id}`);
+    seenIds.add(item.id);
+    if (typeof item.title !== "string" || !item.title.trim()) throw new Error(`threads[${i}].title must be non-empty`);
+    if (typeof item.created_at !== "string" || !item.created_at.trim()) throw new Error(`threads[${i}].created_at invalid`);
+    if (typeof item.updated_at !== "string" || !item.updated_at.trim()) throw new Error(`threads[${i}].updated_at invalid`);
+    if (item.model_id !== undefined && item.model_id !== null && typeof item.model_id !== "string") {
+      throw new Error(`threads[${i}].model_id must be a string`);
+    }
+    if (!Array.isArray(item.messages)) throw new Error(`threads[${i}].messages must be an array`);
+
+    const messages: PersistedMessage[] = [];
+    for (let j = 0; j < item.messages.length; j++) {
+      const m = item.messages[j];
+      if (!isPlainRecord(m)) throw new Error(`threads[${i}].messages[${j}] must be an object`);
+      if (!isValidRole(m.role)) throw new Error(`threads[${i}].messages[${j}] has invalid role`);
+      if (typeof m.content !== "string") throw new Error(`threads[${i}].messages[${j}].content must be a string`);
+      if (typeof m.timestamp !== "string" || !m.timestamp.trim()) {
+        throw new Error(`threads[${i}].messages[${j}].timestamp must be non-empty`);
+      }
+      if (m.model_id !== undefined && m.model_id !== null && typeof m.model_id !== "string") {
+        throw new Error(`threads[${i}].messages[${j}].model_id must be a string`);
+      }
+      if (m.meta !== undefined && m.meta !== null && !isPlainRecord(m.meta)) {
+        throw new Error(`threads[${i}].messages[${j}].meta must be an object`);
+      }
+      messages.push({
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        ...(typeof m.model_id === "string" ? { model_id: m.model_id } : {}),
+        ...(isPlainRecord(m.meta) ? { meta: m.meta } : {}),
+      });
+    }
+
+    threads.push({
+      id: item.id,
+      title: item.title,
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+      ...(typeof item.model_id === "string" ? { model_id: item.model_id } : {}),
+      messages,
+    });
+  }
+
+  const rawActive = parsed.active_thread_id;
+  let activeThreadId: string | null = null;
+  if (rawActive !== undefined && rawActive !== null) {
+    if (typeof rawActive !== "string") throw new Error("active_thread_id must be a string or null");
+    if (!seenIds.has(rawActive)) throw new Error(`active_thread_id '${rawActive}' not found in threads`);
+    activeThreadId = rawActive;
+  }
+
+  return {
+    schema_version: version,
+    exported_at: exportedAt,
+    active_thread_id: activeThreadId,
+    threads,
+  };
+}
+
+const ROLE_LABELS: Record<PersistedRole, string> = {
+  user: "User",
+  assistant: "Assistant",
+  system: "System",
+};
+
+/** Format a single thread as Markdown (matching src/python/engine/history.py). */
+export function formatThreadMarkdown(thread: PersistedThread): string {
+  const lines: string[] = [`# ${thread.title}`, ""];
+  lines.push(`- Created: \`${thread.created_at}\``);
+  lines.push(`- Updated: \`${thread.updated_at}\``);
+  if (thread.model_id) lines.push(`- Model: \`${thread.model_id}\``);
+  lines.push(`- Messages: ${thread.messages.length}`);
+  lines.push("");
+
+  for (const msg of thread.messages) {
+    const label = ROLE_LABELS[msg.role];
+    const heading = msg.model_id && msg.role === "assistant" ? `## ${label} (${msg.model_id})` : `## ${label}`;
+    lines.push(heading);
+    lines.push(`*${msg.timestamp}*`);
+    lines.push("");
+    lines.push(msg.content);
+    lines.push("");
+  }
+  return `${lines.join("\n").trimEnd()}\n`;
+}
+
+/** Format multiple threads as Markdown. */
+export function formatHistoryMarkdown(threads: readonly PersistedThread[]): string {
+  if (threads.length === 0) return "# Conversation History\n\n_No conversations recorded._\n";
+  return `${threads.map((t) => formatThreadMarkdown(t).trimEnd()).join("\n\n")}\n`;
+}
+
+/** In-memory storage backend for deterministic tests. */
+export function createMemoryHistoryBackend(): HistoryStorageBackend {
+  let saved: string | null = null;
+  return {
+    async read() {
+      return saved ? parseHistoryJson(saved) : null;
+    },
+    async write(bundle) {
+      saved = serializeHistoryJson(bundle.threads, bundle.active_thread_id, bundle.exported_at);
+    },
+  };
+}
+
+function openHistoryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HISTORY_DB_NAME, HISTORY_DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB open failed"));
+  });
+}
+
+function idbRead(): Promise<string | null> {
+  return openHistoryDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => {
+          db.close();
+          resolve(typeof req.result === "string" ? req.result : null);
+        };
+        req.onerror = () => {
+          db.close();
+          reject(req.error ?? new Error("IndexedDB read failed"));
+        };
+      }),
+  );
+}
+
+function idbWrite(raw: string): Promise<void> {
+  return openHistoryDb().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(raw, IDB_KEY);
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error ?? new Error("IndexedDB write failed"));
+        };
+      }),
+  );
+}
+
+/** Browser persistence backend: IndexedDB primary with localStorage fallback. */
+export function createBrowserHistoryBackend(): HistoryStorageBackend {
+  return {
+    async read() {
+      let raw: string | null = null;
+      if (typeof indexedDB !== "undefined") {
+        try {
+          raw = await idbRead();
+        } catch (error) {
+          console.warn(`history: IndexedDB read fallback to localStorage (${told(error)})`);
+        }
+      }
+      if (!raw && typeof localStorage !== "undefined") {
+        try {
+          raw = localStorage.getItem(HISTORY_LS_KEY);
+        } catch (error) {
+          console.warn(`history: localStorage read failed (${told(error)})`);
+        }
+      }
+      if (!raw) return null;
+      try {
+        return parseHistoryJson(raw);
+      } catch (error) {
+        console.warn(`history: stored data ignored (${told(error)})`);
+        return null;
+      }
+    },
+    async write(bundle) {
+      const raw = serializeHistoryJson(bundle.threads, bundle.active_thread_id, bundle.exported_at);
+      if (typeof localStorage !== "undefined") {
+        try {
+          localStorage.setItem(HISTORY_LS_KEY, raw);
+        } catch (error) {
+          console.warn(`history: localStorage write failed (${told(error)})`);
+        }
+      }
+      if (typeof indexedDB !== "undefined") {
+        try {
+          await idbWrite(raw);
+        } catch (error) {
+          console.warn(`history: IndexedDB write failed (${told(error)})`);
+        }
+      }
+    },
+  };
+}
+
+export class ThreadStore {
+  readonly threads = signal<readonly PersistedThread[]>([]);
+  readonly activeThreadId = signal<string | null>(null);
+  readonly loaded = signal<boolean>(false);
+  private readonly backend: HistoryStorageBackend;
+  private initPromise: Promise<void> | null = null;
+
+  constructor(backend: HistoryStorageBackend = createBrowserHistoryBackend()) {
+    this.backend = backend;
+  }
+
+  init(): Promise<void> {
+    if (!this.initPromise) {
+      this.initPromise = this.loadInternal();
+    }
+    return this.initPromise;
+  }
+
+  private async loadInternal(): Promise<void> {
+    const bundle = await this.backend.read();
+    if (bundle && bundle.threads.length > 0) {
+      this.threads.value = bundle.threads;
+      this.activeThreadId.value = bundle.active_thread_id ?? bundle.threads[0].id;
+    } else {
+      const fresh = this.makeThread(DEFAULT_TITLE);
+      this.threads.value = [fresh];
+      this.activeThreadId.value = fresh.id;
+    }
+    this.loaded.value = true;
+  }
+
+  private makeThread(title: string, modelId?: string): PersistedThread {
+    const ts = nowIso();
+    return {
+      id: newThreadId(),
+      title: title.trim() || DEFAULT_TITLE,
+      created_at: ts,
+      updated_at: ts,
+      ...(modelId ? { model_id: modelId } : {}),
+      messages: [],
+    };
+  }
+
+  private async persist(): Promise<void> {
+    await this.backend.write({
+      schema_version: HISTORY_SCHEMA_VERSION,
+      exported_at: nowIso(),
+      active_thread_id: this.activeThreadId.value,
+      threads: this.threads.value,
+    });
+  }
+
+  activeThread(): PersistedThread | undefined {
+    const id = this.activeThreadId.value;
+    return this.threads.value.find((t) => t.id === id) ?? this.threads.value[0];
+  }
+
+  async createThread(title = DEFAULT_TITLE, modelId?: string): Promise<PersistedThread> {
+    await this.init();
+    const fresh = this.makeThread(title, modelId);
+    this.threads.value = [fresh, ...this.threads.value];
+    this.activeThreadId.value = fresh.id;
+    await this.persist();
+    return fresh;
+  }
+
+  async selectThread(id: string): Promise<PersistedThread | undefined> {
+    await this.init();
+    const found = this.threads.value.find((t) => t.id === id);
+    if (!found) return undefined;
+    this.activeThreadId.value = found.id;
+    await this.persist();
+    return found;
+  }
+
+  async renameThread(id: string, title: string): Promise<PersistedThread | undefined> {
+    await this.init();
+    const clean = title.trim();
+    if (!clean) return undefined;
+    let updated: PersistedThread | undefined;
+    this.threads.value = this.threads.value.map((t) => {
+      if (t.id !== id) return t;
+      updated = { ...t, title: clean, updated_at: nowIso() };
+      return updated;
+    });
+    if (updated) await this.persist();
+    return updated;
+  }
+
+  async deleteThread(id: string): Promise<void> {
+    await this.init();
+    const remaining = this.threads.value.filter((t) => t.id !== id);
+    if (remaining.length === 0) {
+      const fresh = this.makeThread(DEFAULT_TITLE);
+      this.threads.value = [fresh];
+      this.activeThreadId.value = fresh.id;
+    } else {
+      this.threads.value = remaining;
+      if (this.activeThreadId.value === id) {
+        this.activeThreadId.value = remaining[0].id;
+      }
+    }
+    await this.persist();
+  }
+
+  async appendMessage(
+    role: PersistedRole,
+    content: string,
+    modelId?: string,
+    meta?: Record<string, unknown>,
+  ): Promise<PersistedThread> {
+    await this.init();
+    const current = this.activeThread() ?? (await this.createThread(DEFAULT_TITLE, modelId));
+    const ts = nowIso();
+    const nextMsg: PersistedMessage = {
+      role,
+      content,
+      timestamp: ts,
+      ...(modelId ? { model_id: modelId } : {}),
+      ...(meta ? { meta } : {}),
+    };
+    const nextTitle =
+      current.title === DEFAULT_TITLE && role === "user" && current.messages.length === 0
+        ? titleFromPrompt(content)
+        : current.title;
+    const nextThread: PersistedThread = {
+      ...current,
+      title: nextTitle,
+      updated_at: ts,
+      ...(modelId ? { model_id: modelId } : {}),
+      messages: [...current.messages, nextMsg],
+    };
+    const others = this.threads.value.filter((t) => t.id !== current.id);
+    this.threads.value = [nextThread, ...others];
+    this.activeThreadId.value = nextThread.id;
+    await this.persist();
+    return nextThread;
+  }
+
+  search(query: string): readonly PersistedThread[] {
+    const q = query.trim().toLowerCase();
+    if (!q) return this.threads.value;
+    return this.threads.value.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.messages.some((m) => m.content.toLowerCase().includes(q)),
+    );
+  }
+
+  exportJson(): string {
+    return serializeHistoryJson(this.threads.value, this.activeThreadId.value);
+  }
+
+  exportMarkdown(threadId?: string): string {
+    if (threadId) {
+      const found = this.threads.value.find((t) => t.id === threadId);
+      if (found) return formatThreadMarkdown(found);
+    }
+    return formatHistoryMarkdown(this.threads.value);
+  }
+
+  async importJson(raw: string): Promise<PersistedHistoryBundle> {
+    await this.init();
+    const bundle = parseHistoryJson(raw);
+    if (bundle.threads.length === 0) {
+      throw new Error("imported history contains no threads");
+    }
+    this.threads.value = bundle.threads;
+    this.activeThreadId.value = bundle.active_thread_id ?? bundle.threads[0].id;
+    await this.persist();
+    return bundle;
+  }
+}
+
+export const historyStore = new ThreadStore();

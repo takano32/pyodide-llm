@@ -21,6 +21,7 @@ import { isolating, unregistered } from "./isolation.ts";
 import { endsWork, ofThisLoad } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
 import { told } from "../runtime/failure.ts";
+import { historyStore } from "./history.ts";
 import { unstarted } from "../runtime/updated.ts";
 import type { Alone, Bench, Done, Failed, FromWorker, GpuChose, GpuSaid, ModelWorker, Progress, Ready, Threads, ThreadsCompared, ToWorker } from "../runtime/contracts/messages.ts";
 
@@ -158,6 +159,13 @@ function heardDone(data: Done) {
   // greedy)
   const { summary, breakdown, seed } = answerMeta(data, model.translation ? { ...used, temperature: 0 } : used, model.name);
   if (answer) meta(answer, summary, breakdown, seed);
+  if (written) {
+    void historyStore.appendMessage("assistant", written, model.id, {
+      tokens: data.tokens,
+      tokens_per_second: data.tokens_per_second,
+      prompt_tokens: data.prompt_tokens,
+    });
+  }
 }
 function heardError(data: Failed) {
   if (answer && !written) answer.remove();  // drop empty "..." placeholder bubble when generation fails before first token

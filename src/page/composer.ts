@@ -10,6 +10,7 @@ import { translationAsked } from "./target.ts";
 import { mediaAsked } from "./image.ts";
 import { worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
+import { historyStore } from "./history.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
 // and sends with the button.
@@ -42,6 +43,7 @@ $("composer").onsubmit = async (event) => {
   }
   select.disabled = files.disabled = true;
   message("user", prompt.value);
+  void historyStore.appendMessage("user", prompt.value, model.id);
   // an instruction-tuned model gets what was typed inside the form it was trained on; the bubble shows what was typed
   // what src/models.ts says for this model, or what its own chat_template gave (T73). T669: a model that translates
   // with PLaMo 3 Translate's request has none: the engine puts the request together of what was typed, in the language
