@@ -28,3 +28,19 @@ button { justify-self: start; background: var(--accent); color: #fff; border-col
 .opt-row { display: grid; grid-template-columns: 160px 1fr 56px; gap: 8px; align-items: center; font-size: 0.85rem; margin: 4px 0; }
 .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
 .fill { height: 100%; background: var(--accent); }
+
+/* T927: Focus-visible ring & i18n toggle */
+:focus-visible {
+  outline: 2px solid #4c9aff;
+  outline-offset: 2px;
+}
+.lang-toggle {
+  margin-left: auto;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border, #555);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.85em;
+}

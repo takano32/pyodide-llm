@@ -48,4 +48,23 @@ assert.ok(listSrc.includes("clearAllKept"), "list.ts must export clearAllKept");
 assert.ok(listSrc.includes("updateStorageBanner"), "list.ts must export updateStorageBanner");
 assert.ok(listSrc.includes("navigator.storage?.estimate"), "list.ts must query navigator.storage.estimate");
 
+
+// 4. T927.3.2: 3-page landmarks (/benchmark/, /decide/), focus-visible rings, and shortcuts dialog
+const benchHtml = read("benchmark/index.html");
+assert.match(benchHtml, /<header>/, "benchmark/index.html must include <header>");
+assert.match(benchHtml, /<main[^>]*aria-label=/, "benchmark/index.html <main> must have aria-label");
+
+const decideHtml = read("decide/index.html");
+assert.match(decideHtml, /<header>/, "decide/index.html must include <header>");
+assert.match(decideHtml, /<nav[^>]*aria-label=/, "decide/index.html <nav> must have aria-label");
+assert.match(decideHtml, /<main id="decide-root"[^>]*aria-label=/, "decide/index.html <main> must have aria-label");
+
+const shortcutsSrc = read("src/page/shortcuts.ts");
+for (const token of ['role", "dialog"', 'aria-modal", "true"', 'aria-labelledby", "shortcuts-title"', "previousFocus", '"Escape"', '"Tab"']) {
+  assert.ok(shortcutsSrc.includes(token), `shortcuts.ts must include ${token}`);
+}
+for (const cssRel of ["src/styles/chat.css", "src/styles/benchmark.css", "src/styles/decide.css"]) {
+  assert.ok(read(cssRel).includes(":focus-visible"), `${cssRel} must define :focus-visible styling`);
+}
+
 console.log("ui-a11y-check: ok (ARIA roles, aria-live regions, keyboard nav, focus restore, and OPFS storage UI verified)");

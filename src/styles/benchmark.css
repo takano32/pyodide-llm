@@ -53,3 +53,19 @@ section { border-top: 1px solid var(--line); padding: 12px 0; scroll-margin-top:
 .out th { font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
 .out p { font-size: 0.8rem; margin: 4px 0; overflow-wrap: anywhere; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; background: var(--panel); border-radius: 10px; padding: 10px; }
+
+/* T927: Focus-visible ring & i18n toggle */
+:focus-visible {
+  outline: 2px solid #4c9aff;
+  outline-offset: 2px;
+}
+.lang-toggle {
+  margin-left: auto;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border, #555);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.85em;
+}

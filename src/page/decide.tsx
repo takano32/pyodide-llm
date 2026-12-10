@@ -1,4 +1,5 @@
 // T795.2, T813.1, T916.2, T954: /decide/ live decision evaluation, schema validator,
+import { mountLocaleToggle } from "./i18n.ts";
 // temperature-scaled probability bars, JSONL batch evaluation with progress/cancel, and CSV/JSON export.
 import { computed, signal } from "@preact/signals";
 import { render } from "preact";
@@ -556,7 +557,9 @@ function DecideApp() {
   );
 }
 
+
 const root = document.getElementById("decide-root");
 if (root) {
   render(<DecideApp />, root);
 }
+mountLocaleToggle(document.querySelector("header"));

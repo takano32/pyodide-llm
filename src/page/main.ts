@@ -31,6 +31,8 @@ import { mountContextMeterUI } from "./context-meter.ts";
 import { mountCompareUI } from "./compare.ts";
 import { mountPresetsUI } from "./presets.ts";
 import { mountCheckpointTransferUI } from "./checkpoint-transfer.ts";
+import { mountLocaleToggle } from "./i18n.ts";
+import { mountKeyboardShortcuts } from "./shortcuts.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -50,3 +52,5 @@ mountContextMeterUI();
 mountCompareUI();
 mountPresetsUI();
 mountCheckpointTransferUI();
+mountLocaleToggle(document.querySelector("header"));
+mountKeyboardShortcuts();

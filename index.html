@@ -297,11 +297,11 @@
              One row looks like a field of one line, so the keys that send are written next to the button: whoever
              reads them knows what Enter alone does. A touch screen has no such keys, and no hint. -->
         <button id="voice-mic" type="button" hidden aria-label="Voice input" aria-pressed="false" title="Voice input">🎤</button>
-        <textarea id="prompt" rows="1" autocomplete="off" enterkeyhint="enter" aria-label="Prompt"></textarea>
+        <textarea id="prompt" rows="1" autocomplete="off" enterkeyhint="enter" aria-label="Prompt" data-i18n-placeholder="chat.promptPlaceholder"></textarea>
         <span id="voice-status" class="hint" hidden aria-live="polite"></span>
         <kbd id="send-hint" aria-hidden="true">Ctrl ⏎</kbd>
         <!-- the same button stops the run that is going on; the script swaps the arrow for a square -->
-        <button id="run" disabled aria-label="Run" title="Ctrl + Enter">
+        <button id="run" disabled aria-label="Run" data-i18n-aria="chat.send" title="Ctrl + Enter">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z" fill="currentColor" /></svg>
         </button>
       </form>

@@ -14,13 +14,13 @@
     <header>
       <h1><a href="../">Pyodide LLM</a> · Benchmark</h1>
     </header>
-    <main>
+    <main aria-label="Benchmark">
       <p class="intro">What this device and this browser do for the models of this site, measured in one run: the
         browser's features, the CPU, a model, the GPU, the storage and the line. Nothing is sent anywhere; at the end
         you can copy the results or open an issue with them yourself.</p>
       <div class="controls">
-        <button id="run-quick" type="button" class="primary">Run quick (mobile-safe)</button>
-        <button id="run-all" type="button">Run all</button>
+        <button id="run-quick" type="button" class="primary" data-i18n="bench.runQuick">Run quick (mobile-safe)</button>
+        <button id="run-all" type="button" data-i18n="bench.runAll">Run all</button>
         <label>model <select id="model">
           <!-- __BENCH_MODELS__ -->
         </select></label>
