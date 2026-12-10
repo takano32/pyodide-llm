@@ -3631,6 +3631,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T919.3.1](T919.md) [低][CI] `tests/types.ts` の `SURE_MOST` を 80 以下へ引き下げ
     - [x] [T919.3.2](T919.md) [低][CI] `tests/types.ts` の `CAST_MOST` を 60 以下へ引き下げ
     - [x] [T919.3.3](T919.md) [低][テスト] `npm run types` と全 TS 契約テストのエラー 0 件通過を確認
+- [x] [T920](T920.md) [低][カタログ][UX] 大型・3 値モデルのメモリ警告閾値統一（`T691` 残課題）と `maxBufferSize` 連動互換ガイド
+  - [x] [T920.1](T920.md) [低][カタログ] 4 GB / 8 GB / 16 GB 警告閾値と文面の統一（`T691` 残課題解消）
+    - [x] [T920.1.1](T920.md) [低][設計] Ternary Bonsai 4B（4 GB 端末）・Saluki 27B（8 GB 端末）・約 8,000 MB 対 16 GB 表記の統一閾値仕様を確定
+    - [x] [T920.1.2](T920.md) [低][カタログ] `src/models/memory.ts` の警告判定ロジックを新閾値仕様へ更新
+    - [x] [T920.1.3](T920.md) [低][カタログ] `catalog/models.json` のメモリ警告文面を全モデル一括統一
+  - [x] [T920.2](T920.md) [低][UI] WebGPU `maxBufferSize`・モバイル上限に連動した `ModelPicker` 互換バッジ表示
+    - [x] [T920.2.1](T920.md) [低][UI] 端末メモリおよび `adapter.limits.maxBufferSize` とモデル要件を照合する適合判定関数を実装
+    - [x] [T920.2.2](T920.md) [低][UI] `ModelPicker.tsx` に超過モデルの事前注意バッジを表示
+    - [x] [T920.2.3](T920.md) [低][UI] 超過モデル選択時に軽量代替モデルへの案内リンクを表示
+  - [x] [T920.3](T920.md) [低][テスト] カタログ整合性と `ModelPicker` 互換バッジの契約テスト
+    - [x] [T920.3.1](T920.md) [低][テスト] `tests/contracts/models-check.ts` を新閾値に合わせて更新し全 237 モデルの整合を検証
+    - [x] [T920.3.2](T920.md) [低][テスト] `tests/contracts/picker-ui-check.ts` へ低 `maxBufferSize`（683 MiB）時のバッジ表示テストを追加
+    - [x] [T920.3.3](T920.md) [低][テスト] 高メモリ端末条件で不要な警告バッジが出ないことを回帰テストで確認
 - [x] [T924](T924.md) [中][セキュリティ][Python] 外部モデル入力（`?hf=`・GGUF・safetensors・Jinja テンプレート・Markdown 出力）の防御強化と Python 境界ファズテスト
   - [x] [T924.1](T924.md) [中][Python] 外部チェックポイント・テンプレートパーサの境界上限ガード実装
     - [x] [T924.1.1](T924.md) [中][Python] `gguf.py`・`readers.py` に異常ヘッダ長・巨大テンソル次元・負オフセットの境界ガードを追加

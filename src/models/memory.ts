@@ -119,3 +119,34 @@ export function memoryFailure(entry: Weighed, heap: number | undefined, detail: 
     (heap ? `; the page was using ${megabytes(heap)} when it happened` : "") +
     `. A smaller model may fit, or closing other tabs may help.` + (detail ? ` (${detail})` : "");
 }
+
+// T920.1: Unified 4 / 8 / 16 GB memory tiers & WebGPU maxBufferSize compatibility helper.
+export const MEMORY_TIERS_GB = [4, 8, 16] as const;
+export type MemoryTierGb = (typeof MEMORY_TIERS_GB)[number];
+/** iPhone Safari WebGPU maxBufferSize ceiling (683 MiB). */
+export const MOBILE_MAX_BUFFER_BYTES = 683 * 1024 * 1024;
+
+/** Unified minimum device memory tier (4 / 8 / 16 GB) for a catalog entry. */
+export function requiredMemoryGb(entry: Weighed, keeps = true): MemoryTierGb {
+  if (entry.needs !== undefined) {
+    if (entry.needs >= 16) return 16;
+    if (entry.needs >= 8) return 8;
+    return 4;
+  }
+  const bytes = modelBytes(entry, keeps);
+  if (bytes === undefined) return 4;
+  if (bytes + PAGE_MEMORY > 8 * 2 ** 30) return 16;
+  if (!fits(entry, 4, keeps)) return 8;
+  return 4;
+}
+
+/** Whether a model's weight footprint exceeds a WebGPU adapter's maxBufferSize. */
+export function exceedsMaxBuffer(
+  entry: Weighed,
+  maxBufferSize: number | undefined,
+  keeps = true,
+): boolean {
+  if (maxBufferSize === undefined || maxBufferSize <= 0) return false;
+  const bytes = modelBytes(entry, keeps);
+  return bytes !== undefined && bytes > maxBufferSize;
+}

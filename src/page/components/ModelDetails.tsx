@@ -82,6 +82,9 @@ export function ModelDetails({
             <span class="picker-badge" data-level={previewCompat.level}>
               {previewCompat.label}
             </span>
+            {previewCompat.bufferWarning && (
+              <span class="picker-badge picker-badge-buffer">GPU buffer limit</span>
+            )}
             {isKept && <span class="picker-badge">Saved in OPFS</span>}
             {previewMeta.tags.map((tag) => (
               <span key={tag} class="picker-badge">
@@ -120,6 +123,18 @@ export function ModelDetails({
             )}
           </dl>
           <p class="picker-preview-note">{previewCompat.reason}</p>
+          {previewCompat.alternativeId && previewCompat.alternativeName && (
+            <p class="picker-preview-alt">
+              Lightweight alternative:{" "}
+              <button
+                type="button"
+                class="picker-alt-link"
+                onClick={() => onChooseModel(previewCompat.alternativeId ?? "")}
+              >
+                {previewCompat.alternativeName}
+              </button>
+            </p>
+          )}
         </>
       ) : (
         <p class="picker-preview-note">No model selected.</p>

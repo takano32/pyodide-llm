@@ -4,6 +4,7 @@
 //   node tests/contracts/models-check.ts
 import assert from "node:assert/strict";
 import { DEFAULT_MODEL, GROUPS, LICENSES, MODELS, UNASKED_BYTES, asksBefore, filled, writesJapanese, memoryWarning, modelBytes, weightsFor } from "../../src/models.ts";
+import { MOBILE_MAX_BUFFER_BYTES, exceedsMaxBuffer, requiredMemoryGb } from "../../src/models/memory.ts";
 import { contextOf } from "../../src/runtime/kept.ts";
 import { listed, byId, seven, three } from "./models-shared.ts";
 
@@ -122,5 +123,18 @@ for (const id of ["hf-smollm3-3b-thinking", "hf-smollm3-3b"]) {
 assert.deepEqual(MODELS.filter((entry) => entry.conversion?.longest).map(({ id, conversion }) => `${id} ${conversion!.longest}`).sort(),
   ["hf-bonsai-27b", "hf-bonsai-27b-thinking", "hf-qwen3.5-27b-iq2", "hf-qwen3.5-35b-a3b-iq2", "hf-qwen4-35b-a3b-iq2", "hf-ternary-bonsai-2-27b", "hf-ternary-bonsai-2-27b-thinking", "hf-underdog-saluki-27b", "hf-underdog-saluki-27b-thinking"].map((id) => `${id} 262144`));
 assert.deepEqual(MODELS.filter((entry) => entry.hf && contextOf(entry) > 4096).map(({ id }) => id), []);
+
+
+// T920.3.1: Unified 4/8/16 GB memory tiers across all catalog models
+for (const entry of MODELS) {
+  const tier = requiredMemoryGb(entry);
+  assert.ok(tier === 4 || tier === 8 || tier === 16, `${entry.id}: invalid tier ${tier}`);
+  if (entry.needs && entry.needs >= 16) {
+    assert.equal(tier, 16, `${entry.id}: needs >= 16 must map to 16 GB tier`);
+  }
+  assert.equal(tier === 4, memoryWarning(entry, 4) === "", `${entry.id}: 4 GB tier must match fits(4)`);
+}
+assert.equal(exceedsMaxBuffer(byId("tiny-lm"), MOBILE_MAX_BUFFER_BYTES), false, "tiny-lm fits 683 MiB buffer");
+assert.equal(exceedsMaxBuffer(byId("hf-ternary-bonsai-2-27b"), MOBILE_MAX_BUFFER_BYTES), true, "27B exceeds 683 MiB buffer");
 
 }

@@ -7,9 +7,11 @@ import {
   DEVICE_MEMORY_CAP,
   PAGE_MEMORY,
   asksBefore,
+  exceedsMaxBuffer,
   fits,
   memoryWarning,
   modelBytes,
+  requiredMemoryGb,
 } from "./memory.ts";
 
 export type PickerTag = "japanese" | "thinking" | "vision" | "translation" | "judge" | "site";
@@ -28,6 +30,7 @@ export interface DeviceEnv {
   readonly deviceMemory?: number;
   readonly hasWebGpu?: boolean;
   readonly keeps?: boolean;
+  readonly maxBufferSize?: number;
 }
 
 export interface CompatibilityAssessment {
@@ -38,6 +41,10 @@ export interface CompatibilityAssessment {
   readonly backendHint: string;
   readonly opfsBytes?: number;
   readonly offload?: boolean;
+  readonly requiredMemoryGb?: 4 | 8 | 16;
+  readonly bufferWarning?: string;
+  readonly alternativeId?: string;
+  readonly alternativeName?: string;
 }
 
 export interface PickerModelMeta {
@@ -332,13 +339,41 @@ export function assessCompatibility(entry: Entry, env: DeviceEnv = {}): Compatib
   const backendHint = env.hasWebGpu ? "WebGPU + CPU" : "CPU (WASM SIMD)";
   const deviceMemory = env.deviceMemory;
 
-  const result = (level: CompatibilityLevel, label: string, reason: string): CompatibilityAssessment => ({
-    level,
-    label,
-    reason,
-    estimatedMemoryBytes,
-    backendHint,
-  });
+  const reqGb = requiredMemoryGb(entry, keeps);
+  const bufferExceeded = exceedsMaxBuffer(entry, env.maxBufferSize, keeps);
+  const bufferWarning = bufferExceeded && env.maxBufferSize
+    ? `Exceeds GPU maxBufferSize (${Math.round(env.maxBufferSize / (1024 * 1024))} MiB); CPU fallback or smaller model recommended.`
+    : undefined;
+
+  const findAlternative = (): { readonly id: string; readonly name: string } | undefined => {
+    const candidates = ["hf-shisa-v2.1c-lfm2-350m-q4", "tiny-lm"];
+    for (const cid of candidates) {
+      if (cid === entry.id) continue;
+      const alt = MODELS.find((m) => m.id === cid);
+      if (alt && !exceedsMaxBuffer(alt, env.maxBufferSize, keeps) && fits(alt, deviceMemory, keeps)) {
+        return { id: alt.id, name: alt.name };
+      }
+    }
+    return undefined;
+  };
+
+  const result = (level: CompatibilityLevel, label: string, reason: string): CompatibilityAssessment => {
+    const effLevel: CompatibilityLevel = level === "comfortable" && bufferExceeded ? "heavy" : level;
+    const effLabel = level === "comfortable" && bufferExceeded ? "GPU buffer limit" : label;
+    const effReason = bufferWarning && !reason.includes("maxBufferSize") ? `${reason} ${bufferWarning}` : reason;
+    const alt = effLevel === "exceeds" || bufferExceeded ? findAlternative() : undefined;
+    return {
+      level: effLevel,
+      label: effLabel,
+      reason: effReason,
+      estimatedMemoryBytes,
+      backendHint,
+      requiredMemoryGb: reqGb,
+      bufferWarning,
+      alternativeId: alt?.id,
+      alternativeName: alt?.name,
+    };
+  };
 
   if (deviceMemory !== undefined && deviceMemory > 0) {
     const limitBytes = deviceMemory * 2 ** 30;

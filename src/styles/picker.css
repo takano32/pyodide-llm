@@ -891,3 +891,8 @@
     transition: none;
   }
 }
+
+/* T920.2: WebGPU maxBufferSize caution badge & lightweight alternative link */
+.picker-badge-buffer { border-color: #eab308; color: #eab308; }
+.picker-preview-alt { margin: 6px 0 0; font-size: 0.78rem; color: var(--muted); }
+.picker-alt-link { font: inherit; color: var(--accent); background: transparent; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }

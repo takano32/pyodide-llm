@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 import { FORMER_IDS, MODELS, entryOf } from "../../src/models.ts";
 import {
   PICKER_MODELS,
+  assessCompatibility,
   filterAndSortModels,
   groupByFamily,
 } from "../../src/models/picker-meta.ts";
+import { MOBILE_MAX_BUFFER_BYTES } from "../../src/models/memory.ts";
 import {
   MAX_RECENT_MODELS,
   type StorageLike,
@@ -112,6 +114,32 @@ assert.match(pickerCss, /\.picker-maker\b/, "picker.css must style .picker-maker
 assert.match(pickerTsx, /class="picker-delete-btn"/, "ModelPicker must render Delete button in preview card for kept models");
 assert.match(pickerTsx, /deleteKeptModel/, "ModelPicker Delete button must invoke deleteKeptModel");
 assert.match(pickerCss, /\.picker-delete-btn\b/, "picker.css must style .picker-delete-btn");
+
+
+// 7. T920.3.2 & T920.3.3: maxBufferSize (683 MiB) caution badge, lightweight alternative, and high-RAM clean pass
+const largeModel = entryOf("hf-qwen3-1.7b") ?? MODELS.find((m) => (m.converted ?? 0) > MOBILE_MAX_BUFFER_BYTES);
+assert.ok(largeModel, "must have a >683 MiB model for buffer check");
+const mobileCompat = assessCompatibility(largeModel, {
+  deviceMemory: 4,
+  hasWebGpu: true,
+  maxBufferSize: MOBILE_MAX_BUFFER_BYTES,
+});
+assert.ok(mobileCompat.bufferWarning, "low maxBufferSize (683 MiB) must emit bufferWarning");
+assert.ok(mobileCompat.alternativeId, "exceeded buffer/memory model must offer lightweight alternative");
+
+const tinyModel = entryOf("tiny-lm");
+assert.ok(tinyModel, "tiny-lm must exist");
+const desktopCompat = assessCompatibility(tinyModel, {
+  deviceMemory: 8,
+  hasWebGpu: true,
+  maxBufferSize: 4 * 2 ** 30,
+});
+assert.equal(desktopCompat.level, "comfortable", "high-memory desktop must mark tiny-lm comfortable");
+assert.equal(desktopCompat.bufferWarning, undefined, "high-memory desktop must not emit bufferWarning");
+assert.equal(desktopCompat.alternativeId, undefined, "comfortable model must not show alternative link");
+
+assert.match(pickerTsx, /picker-badge-buffer/, "ModelDetails must render .picker-badge-buffer");
+assert.match(pickerTsx, /picker-alt-link/, "ModelDetails must render .picker-alt-link");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,
