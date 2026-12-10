@@ -3724,6 +3724,19 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
     - [x] [T944.3.1](T944.md) [中][テスト] 全対応モデル系列のツール書式パース・フォーマット往復を `pytest` で検証
     - [x] [T944.3.2](T944.md) [中][テスト] 引数スキーマ違反時の自動リトライ・最大反復上限到達時の安全停止を `pytest` で検証
     - [x] [T944.3.3](T944.md) [中][テスト] マルチターンツール呼び出しとエラー復帰の Playwright E2E テストを追加
+- [x] [T946](T946.md) [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入
+  - [x] [T946.1](T946.md) [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し
+    - [x] [T946.1.1](T946.md) [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加
+    - [x] [T946.1.2](T946.md) [中][Python] `src/python/` 全体の行・分岐カバレッジ現状レポートを自動算出し未網羅箇所を可視化
+    - [x] [T946.1.3](T946.md) [中][Python] 直接テスト欠落 33 モジュール（`convert/` 12 本・`engine/` 21 本）の優先順位と目標カバレッジ表を策定
+  - [x] [T946.2](T946.md) [中][テスト] `convert/`・`engine/` 欠落単体テストの段階追加
+    - [x] [T946.2.1](T946.md) [中][テスト] `convert/` 未網羅モジュール（`mlx`・`sources` 等）の境界値・異常系 `pytest` を追加
+    - [x] [T946.2.2](T946.md) [中][テスト] `engine/` コア未網羅モジュール（`video`・`sparse_attn`・`image_gen`・`pointer_head` 等）の決定論的検証 `pytest` を追加
+    - [x] [T946.2.3](T946.md) [中][テスト] `engine/` 補助未網羅モジュール（`tts`・`packing` 等）の `pytest` を追加
+  - [x] [T946.3](T946.md) [中][CI] カバレッジ下限ラチェットゲート導入と可視化
+    - [x] [T946.3.1](T946.md) [中][CI] `pytest --cov` の最小カバレッジ下限（ラチェット方式）チェックを `tests.yml` へ組み込み
+    - [x] [T946.3.2](T946.md) [中][CI] PR ごとの行・分岐カバレッジ要約を `GITHUB_STEP_SUMMARY` へ出力
+    - [x] [T946.3.3](T946.md) [中][ドキュメント] ローカルでのカバレッジ計測・HTML レポート確認手順を `docs/agents/verification.md` へ追記
 - [x] [T948](T948.md) [中][UX][Python] ローカル `.gguf`／HF モデルフォルダのブラウザ直接読込（File System Access API）とカスタム HF ミラー対応
   - [x] [T948.1](T948.md) [中][Python][UI] ローカル `.gguf` 単体／モデルフォルダ直接読込パイプライン
     - [x] [T948.1.1](T948.md) [中][UI] ファイルドロップ・`showDirectoryPicker`・`<input webkitdirectory>` フォールバックのローカル選択 UI を実装

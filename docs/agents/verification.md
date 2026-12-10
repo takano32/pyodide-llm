@@ -43,3 +43,13 @@
 - **変換器出力（`options`・`tokenizer.bin`）・モデル一覧の `bos`/書式/`specials`**:
   - 手元: `.venv/bin/python tests/runtime/conversions_compare.py <dir>` と `tests/eval/format_check.py <dir>`（書式変更時は `tests/runtime/template_corpus.py`）。
   - CI: `node tests/checks/ci.ts run tests.yml extra="bash tests/reference/reference_qwen35.sh --only=real" --ref <branch>`
+
+## 3. Python カバレッジ計測・HTML レポート確認（T946）
+
+- 行・分岐カバレッジ計測とラチェット閾値（70.0%）検証:
+  ```sh
+  PYTHONPATH=src:src/python .venv/bin/python -m pytest -q tests/unit \
+    --cov=src/python --cov-branch --cov-report=json:.tmp/coverage.json --cov-report=html:.tmp/htmlcov
+  python3 scripts/coverage_report.py .tmp/coverage.json --min-total 70.0
+  ```
+- HTML レポートは `.tmp/htmlcov/index.html` をブラウザで開いてモジュール別の未網羅行・分岐を確認する。

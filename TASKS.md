@@ -254,19 +254,6 @@
     - [ ] T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 未着手
     - [ ] T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 未着手
     - [ ] T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 未着手
-- [ ] T946 [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入 — 未着手
-  - [ ] T946.1 [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し — 未着手
-    - [ ] T946.1.1 [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加 — 未着手
-    - [ ] T946.1.2 [中][Python] `src/python/` 全体の行・分岐カバレッジ現状レポートを自動算出し未網羅箇所を可視化 — 未着手
-    - [ ] T946.1.3 [中][Python] 直接テスト欠落 33 モジュール（`convert/` 12 本・`engine/` 21 本）の優先順位と目標カバレッジ表を策定 — 未着手
-  - [ ] T946.2 [中][テスト] `convert/`・`engine/` 欠落単体テストの段階追加 — 未着手
-    - [ ] T946.2.1 [中][テスト] `convert/` 未網羅モジュール（`config`/`family`/`gguf_tokenizer`/`grids`/`mlx`/`readers`/`stream`/`vocabulary` 等）の境界値・異常系 `pytest` を追加 — 未着手
-    - [ ] T946.2.2 [中][テスト] `engine/` コア未網羅モジュール（`decide`/`generation`/`layers`/`layouts`/`model`/`modelforward` 等）の決定論的検証 `pytest` を追加 — 未着手
-    - [ ] T946.2.3 [中][テスト] `engine/` 補助未網羅モジュール（`packing`/`sampler`/`video` 等）の `pytest` を追加 — 未着手
-  - [ ] T946.3 [中][CI] カバレッジ下限ラチェットゲート導入と可視化 — 未着手
-    - [ ] T946.3.1 [中][CI] `pytest --cov` の最小カバレッジ下限（ラチェット方式）チェックを `tests.yml` へ組み込み — 未着手
-    - [ ] T946.3.2 [中][CI] PR ごとの行・分岐カバレッジ要約を `GITHUB_STEP_SUMMARY` へ出力 — 未着手
-    - [ ] T946.3.3 [中][ドキュメント] ローカルでのカバレッジ計測・HTML レポート確認手順を `docs/agents/verification.md` へ追記 — 未着手
 - [ ] T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 未着手
   - [ ] T947.1 [低][WASM] `kernels/build.py` のサイズ計測と `wasm-opt` 適用検証 — 未着手
     - [ ] T947.1.1 [低][Python] 全出力 `.wasm` / `.so`（標準・relaxed・shared・wasm64）のサイズとセクション構成を出力・予算検査する機能を `kernels/build.py` へ追加 — 未着手
@@ -1191,24 +1178,6 @@
 ##### T945.3.1 [低][テスト] 合成正弦波・音声フィクスチャによるメル特徴量の参照一致を `pytest` で検証 — 状態: **未着手**
 ##### T945.3.2 [低][テスト] Gemma 4 Audio Tower 重み変換と推論前段接続の `pytest` 検証を追加 — 状態: **未着手**
 ##### T945.3.3 [低][テスト] 音声添付・長さ超過拒否・非対応フォーマット時のエラー表示を単体／統合テストで検証 — 状態: **未着手**
-
-### T946 [中][品質][Python] Python 単体テスト未網羅モジュール（33 本）のカバレッジ補完とブランチカバレッジ閾値ゲート導入 — 状態: **未着手**
-- 背景: `src/python/` のうち 33 モジュールに直接対応する単体テストファイルが無く、`pyproject.toml` にカバレッジ計測設定も未導入である。Python 正本化（`T966`〜`T971`）の安全網としてテスト網羅率を引き上げる。
-
-#### T946.1 [中][Python] `coverage.py` 計測基盤と未網羅モジュールの棚卸し — 状態: **未着手**
-##### T946.1.1 [中][Python] `pyproject.toml` に `[tool.coverage.run]` / `[tool.coverage.report]` 設定を追加 — 状態: **未着手**
-##### T946.1.2 [中][Python] `src/python/` 全体の行・分岐カバレッジ現状レポートを自動算出し未網羅箇所を可視化 — 状態: **未着手**
-##### T946.1.3 [中][Python] 直接テスト欠落 33 モジュール（`convert/` 12 本・`engine/` 21 本）の優先順位と目標カバレッジ表を策定 — 状態: **未着手**
-
-#### T946.2 [中][テスト] `convert/`・`engine/` 欠落単体テストの段階追加 — 状態: **未着手**
-##### T946.2.1 [中][テスト] `convert/` 未網羅モジュール（`config`/`family`/`gguf_tokenizer`/`grids`/`mlx`/`readers`/`stream`/`vocabulary` 等）の境界値・異常系 `pytest` を追加 — 状態: **未着手**
-##### T946.2.2 [中][テスト] `engine/` コア未網羅モジュール（`decide`/`generation`/`layers`/`layouts`/`model`/`modelforward` 等）の決定論的検証 `pytest` を追加 — 状態: **未着手**
-##### T946.2.3 [中][テスト] `engine/` 補助未網羅モジュール（`packing`/`sampler`/`video` 等）の `pytest` を追加 — 状態: **未着手**
-
-#### T946.3 [中][CI] カバレッジ下限ラチェットゲート導入と可視化 — 状態: **未着手**
-##### T946.3.1 [中][CI] `pytest --cov` の最小カバレッジ下限（ラチェット方式）チェックを `tests.yml` へ組み込み — 状態: **未着手**
-##### T946.3.2 [中][CI] PR ごとの行・分岐カバレッジ要約を `GITHUB_STEP_SUMMARY` へ出力 — 状態: **未着手**
-##### T946.3.3 [中][ドキュメント] ローカルでのカバレッジ計測・HTML レポート確認手順を `docs/agents/verification.md` へ追記 — 状態: **未着手**
 
 ### T947 [低][WASM][性能] `kernels/` ビルド最適化（`wasm-opt`・サイズ予算）と `wasm64`（4 GiB 超アドレス空間）自動回帰ハーネス拡充 — 状態: **未着手**
 - 背景: `kernels/build.py` は `asc -O3` のみで後段 `wasm-opt` やバイナリサイズ予算チェックを持たず、`kernels/wasm64.ts` の AssemblyScript パッチもバージョン更新時の破損検知が薄い。

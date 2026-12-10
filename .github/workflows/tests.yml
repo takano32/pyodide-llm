@@ -96,7 +96,7 @@ jobs:
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
           t0=$(date +%s)
-          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
+          pip install --quiet numpy pytest pytest-cov tokenizers regex sentencepiece jinja2 ruff pyright
           npm ci
           if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ]; then
             make models
@@ -150,6 +150,13 @@ jobs:
         run: |
           echo "suite: $SUITE, by $WHY, $(node -p 'require("os").cpus()[0].model')"
           bash tests/suite.sh "$SUITE"
+
+      - name: Python coverage ratchet & summary (T946)
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        run: |
+          mkdir -p .tmp
+          PYTHONPATH=src:src/python pytest -q tests/unit --cov=src/python --cov-branch --cov-report=json:.tmp/coverage.json
+          python3 scripts/coverage_report.py .tmp/coverage.json --min-total 70.0 --summary-out "$GITHUB_STEP_SUMMARY"
 
       - name: Build the site
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}

@@ -82,3 +82,22 @@ reportOperatorIssue = false
 reportOptionalIterable = false
 reportOptionalMemberAccess = false
 reportOptionalSubscript = false
+
+[tool.coverage.run]
+source = ["src/python"]
+branch = true
+omit = [
+    "src/python/convert/families/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+precision = 1
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
