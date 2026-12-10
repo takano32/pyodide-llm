@@ -21,3 +21,4 @@
 [docs/agents/adding.md](../agents/adding.md) から参照される手順全文:
 
 - [adding/architecture.md](adding/architecture.md) / [adding/dtype.md](adding/dtype.md) / [adding/failures.md](adding/failures.md) / [adding/family.md](adding/family.md) / [adding/file-format.md](adding/file-format.md) / [adding/gguf-sources-tokenizers.md](adding/gguf-sources-tokenizers.md) / [adding/kernel.md](adding/kernel.md) / [adding/layer-kind.md](adding/layer-kind.md) / [adding/messages-plan-keys.md](adding/messages-plan-keys.md) / [adding/models-list.md](adding/models-list.md) / [adding/runtime-python-page-parts.md](adding/runtime-python-page-parts.md) / [adding/sampling.md](adding/sampling.md) / [adding/shaders.md](adding/shaders.md) / [adding/test-fixtures.md](adding/test-fixtures.md)
+- [ci-optimization-t918.md](ci-optimization-t918.md) — CI workflow bottleneck audit, shared cache keys, and timing baselines (T918).

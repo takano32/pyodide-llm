@@ -64,26 +64,49 @@ jobs:
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ fromJSON(inputs.minutes || '90') }}
     steps:
+      - name: Record job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Python
+      - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:
-          node: 'false'
           python: '3.14'
+          node: 'true'
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
+      - name: Cache WASM kernels
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        id: kernels-cache
+        uses: actions/cache@v4
         with:
-          python: ''
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
+
+      - name: Cache test models
+        if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: public/models
+          key: models-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
       - name: Download and convert the models, compile the kernels
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
         run: |
-          pip install numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
+          t0=$(date +%s)
+          pip install --quiet numpy pytest tokenizers regex sentencepiece jinja2 ruff pyright
           npm ci
-          make models kernels
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ]; then
+            make models
+          fi
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_archive.py
+          fi
+          echo "STEP_PREP_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
       # T266: the full suite's tests/eval/format_check.py reads the real apply_chat_template (tests/requirements-reference.txt's
       # transformers and protobuf; tokenizers stays the one above, which the every-code-point tests are held to), and
@@ -169,3 +192,15 @@ jobs:
           path: .tmp/keep/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Write job timing summary
+        if: always()
+        run: |
+          total=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
+          {
+            echo "## Tests job timing (T918)"
+            echo "| Stage | Duration (s) | Cache hit |"
+            echo "|---|---:|---|"
+            echo "| Models & kernels prep | ${STEP_PREP_S:--} | models=${{ steps.models-cache.outputs.cache-hit || 'false' }}, kernels=${{ steps.kernels-cache.outputs.cache-hit || 'false' }}, naga=${{ steps.naga-cache.outputs.cache-hit || 'false' }} |"
+            echo "| **Total** | **${total}** | - |"
+          } >> "$GITHUB_STEP_SUMMARY"

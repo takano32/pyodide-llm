@@ -1,4 +1,4 @@
-# T875.2, T894.1.2: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
+# T875.2, T894.1.2, T918.2.3: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
 # to detect newly gated repositories or missing files and auto-manage GitHub Issues with deduplication.
 name: Catalog links
 
@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Record job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -69,6 +72,13 @@ jobs:
               execFileSync("gh", ["issue", "close", String(existing.number), "--comment", `All ${report.checked} Hugging Face catalog links are reachable again.`], { stdio: "inherit" });
             }
           '
+
+      - name: Write job timing summary
+        if: always()
+        shell: bash
+        run: |
+          total=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
+          echo "## Catalog links timing (T918): ${total}s (exit=${{ steps.link-check.outputs.exit_code || '0' }})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fail if broken links were detected
         if: steps.link-check.outputs.exit_code != '0'

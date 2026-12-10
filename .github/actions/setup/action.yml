@@ -1,5 +1,5 @@
 name: Set up Node and Python
-description: Common Node.js (.nvmrc), Python, npm ci, and optional pip packages setup for pyodide-llm workflows (T702).
+description: Common Node.js (.nvmrc), Python (with pip cache), npm ci, and optional pip packages setup for pyodide-llm workflows (T702, T918).
 inputs:
   python:
     description: 'Python version to install (empty to skip setup-python)'
@@ -25,6 +25,8 @@ runs:
       uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python }}
+        cache: pip
+        cache-dependency-path: pyproject.toml
     - name: Set up Node
       if: inputs.node == 'true'
       uses: actions/setup-node@v7

@@ -161,4 +161,41 @@ const refused = ymls.flatMap((file: string) => shellProblems(file, fs.readFileSy
 assert.deepEqual(refused, [], `bash -n refuses:\n${refused.join("\n")}`);
 const missingPerms = ymls.filter((file: string) => !/^permissions:/m.test(fs.readFileSync(new URL(file, directory), "utf8")));
 assert.deepEqual(missingPerms, [], `workflows missing top-level permissions: ${missingPerms.join(", ")}`);
+
+// T918.2.3 & T918.3.1: every workflow reports to GITHUB_STEP_SUMMARY, and deploy.yml/tests.yml keep full test & cache coverage
+const missingSummary = ymls.filter((file: string) => !fs.readFileSync(new URL(file, directory), "utf8").includes("GITHUB_STEP_SUMMARY"));
+assert.deepEqual(missingSummary, [], `workflows missing GITHUB_STEP_SUMMARY output: ${missingSummary.join(", ")}`);
+const testsYml = fs.readFileSync(new URL("tests.yml", directory), "utf8");
+for (const [name, content] of [["deploy.yml", deploy], ["tests.yml", testsYml]] as const) {
+  for (const required of ["tests/suite.sh", "npm run build", "dist-check.ts", "actions/cache@v4", "src/runtime/built", "public/models"]) {
+    assert.ok(content.includes(required), `${name} is missing required coverage/cache entry: ${required}`);
+  }
+}
+assert.ok(testsYml.includes("--strict-naga"), "tests.yml is missing strict naga WGSL validation");
+
+// T918.3.2: verify deploy.yml paths-ignore skips docs/ledger-only pushes and triggers on src/kernels/workflow edits
+const ignoreMatch = deploy.match(/paths-ignore:\n((?:\s+-\s+.*\n)+)/);
+assert.ok(ignoreMatch, "deploy.yml must define push paths-ignore");
+const ignorePatterns = ignoreMatch[1]
+  .split("\n")
+  .map((line) => line.trim())
+  .filter((line) => line.startsWith("- "))
+  .map((line) => line.slice(2).trim().replace(/^['"]|['"]$/g, ""));
+
+const globToRegExp = (pattern: string): RegExp => {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "::DOUBLESTAR::").replace(/\*/g, "[^/]*").replace(/::DOUBLESTAR::/g, ".*");
+  return new RegExp(`^${escaped}$`);
+};
+const ignoreRegexes = ignorePatterns.map(globToRegExp);
+const shouldTriggerDeploy = (changedFiles: string[]) => changedFiles.some((f) => !ignoreRegexes.some((re) => re.test(f)));
+
+assert.equal(shouldTriggerDeploy(["README.md"]), false, "root markdown change should be ignored by deploy.yml");
+assert.equal(shouldTriggerDeploy(["TASKS.md", "docs/tasks/T918.md"]), false, "docs/ledger-only push should be ignored by deploy.yml");
+assert.equal(shouldTriggerDeploy(["docs/python-api.md", "LICENSE", ".gitignore"]), false, "docs/meta-only push should be ignored by deploy.yml");
+assert.equal(shouldTriggerDeploy(["src/page/main.ts"]), true, "src change must trigger deploy.yml");
+assert.equal(shouldTriggerDeploy(["src/python/engine/grammar.py"]), true, "Python engine change must trigger deploy.yml");
+assert.equal(shouldTriggerDeploy(["kernels/simdkernel.ts"]), true, "kernel change must trigger deploy.yml");
+assert.equal(shouldTriggerDeploy([".github/workflows/deploy.yml"]), true, "workflow change must trigger deploy.yml");
+assert.equal(shouldTriggerDeploy(["README.md", "src/page/decide.tsx"]), true, "mixed docs+src push must trigger deploy.yml");
+
 console.log(`ok (${ymls.length} workflows)`);

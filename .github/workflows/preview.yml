@@ -31,16 +31,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Node
+      - name: Set up Python and Node
         uses: ./.github/actions/setup
         with:
-          python: ''
-
-      - name: Set up Python
-        uses: ./.github/actions/setup
-        with:
-          node: 'false'
           python: '3.14'
+          node: 'true'
+
+      - name: Cache WASM kernels
+        id: kernels-cache
+        uses: actions/cache@v4
+        with:
+          path: src/runtime/built
+          key: kernels-${{ runner.os }}-${{ hashFiles('Makefile', 'kernels/**', 'schema/**', 'scripts/gen_schema.py', 'scripts/python_archive.py') }}
 
       # T262: the step has a limit and apt its time-outs (tests/scripts/apt-timeouts.sh), so that a stuck download fails in minutes
       - name: Build the site with its smallest model
@@ -50,7 +52,12 @@ jobs:
           bash tests/scripts/apt-timeouts.sh
           npm ci
           python3 -m pip install --quiet numpy
-          make kernels stories260K.bin tok512.bin
+          if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
+            make kernels
+          else
+            python3 scripts/python_archive.py
+          fi
+          make stories260K.bin tok512.bin
           mkdir -p public/models
           split -b 8388608 -d -a 3 stories260K.bin public/models/stories260K.bin.
           cp tok512.bin public/models/
