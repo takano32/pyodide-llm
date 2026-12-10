@@ -34,7 +34,7 @@
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 未着手
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 未着手
 - [ ] T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 未着手
-  - [ ] T966.1 [終盤][監査] 全 TS／TSX 709 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 未着手
+  - [ ] T966.1 [終盤][監査] 全 TS／TSX 710 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 未着手
   - [ ] T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 未着手
   - [ ] T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `tests/checks/` へ導入 — 未着手
 - [ ] T967 [終盤][Python][基盤] Pyodide 機能別アーカイブ分割・FFI ゼロコピー／リーク検知・遅延 import 予算の前提整備 — 未着手
@@ -44,7 +44,7 @@
 - [ ] T968 [終盤][Python][ビルド・スキーマ・カタログ] `scripts/`（7 本 1,583 行）・契約スキーマ（1,364 行）・`src/models/`（1,640 行）・ビルド／CI 群のビルド時 Python 統一 — 未着手
   - [ ] T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 未着手
   - [ ] T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 未着手
-  - [ ] T968.3 [終盤][Python] `src/models/`（9 本 1,640 行）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 未着手
+  - [ ] T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 未着手
 - [ ] T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 未着手
   - [ ] T969.1 [終盤][Python] `src/runtime/convert/`（`gguf-reader.ts` 426 行・`stream-writer.ts` 635 行・`native-converter.ts` 163 行 = 1,224 行）の `src/python/convert/` 一本化 — 未着手
   - [ ] T969.2 [終盤][Python] 翻訳・トークナイザ（`src/runtime/translate-native.ts` 785 行・`src/runtime/tokenizer-{bin,bytebpe,unigram}.ts` 1,249 行・`src/runtime/jinja.ts` 43 行 = 2,077 行）の `src/python/engine/` 一本化 — 未着手
@@ -66,7 +66,7 @@
   - [ ] T973.2 [終盤][Python] `src/benchmark/tables/`（22 本 2,155 行）とページ制御非 DOM ロジックの Python 正本化 — 未着手
   - [ ] T973.3 [終盤][テスト] 3 モードベンチマーク出力一致・回帰検証 — 未着手
 - [ ] T974 [終盤][Python][UI] `src/page/`（`.ts` 64 本 11,678 行＋`.tsx` 8 本 1,997 行）のビルド時静的データ化と非同期パネルロジックの Worker Pyodide 委譲 — 未着手
-  - [ ] T974.1 [終盤][Python] メインスレッド同期 UI 補助（`repository`・`fields`・`model`・`lines`・`parameters`・`folder`・`thought`・`choosing`・`remaining`・`markdown`・`shiki-langs`・`picker-state`・`receiver`・`settings` 等）の静的テーブル・規則をビルド時 Python 生成 JSON 化し同期 TS を極薄化 — 未着手
+  - [ ] T974.1 [終盤][Python] メインスレッド同期 UI 補助（`fields`・`parameters`・`i18n`・`recovery`・`choosing`・`lines`・`folder`・`thought`・`remaining`・`repository`・`picker-state` の静的テーブル・分類規則）をビルド時 Python 生成 JSON 化し同期 TS を極薄化（`markdown`/`shiki-langs`/`receiver`/`settings`/`model` 等 DOM・動的 import・Worker 接着は TS 残留） — 未着手
   - [ ] T974.2 [終盤][Python] 非同期機能パネルの重複ビジネスロジック（`asr-panel.ts`→`engine/asr.py`、`rag-panel.ts`→`engine/rag_hybrid.py`、`structured-doc.ts`→`engine/structured_doc.py`、`support-report.ts`・`checkpoint-transfer.ts`・`openai-client.ts` および `presets.ts`/`history.ts`/`branches.ts` の入出力整形）を Worker Pyodide へ委譲 — 未着手
   - [ ] T974.3 [終盤][テスト] 極薄 DOM 接着化後の UI 回帰・キー入力レイテンシ・XSS 境界検証 — 未着手
 - [ ] T975 [終盤][Python][テスト] 非ブラウザ静的検査・契約・ランタイム／カーネル参照テスト（304 本 53,508 行）・`.sh`（41 本 3,086 行）の `pytest` 統一 — 未着手
@@ -86,7 +86,7 @@
 
 ## これからのタスク
 
-着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
+着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」→「終盤（Python 正本化・TS 縮退・最終整理）」の順で進める。
 
 ### T942 [高][実機][検証] ターゲット全実機マトリクス検証（Android Xiaomi 13T Pro・Windows NVIDIA・Firefox/Edge・macOS Safari・ARM Chromebook） — 状態: **未着手**
 - 背景: `docs/notes/owner-devices.md` のターゲット 6 端末のうち最新実機確認を終えたのは iPhone Safari（`T876`）のみ。最優先ターゲットの Android（Xiaomi 13T Pro）を含む残 5 環境の最新実測と固有制約の回帰確認を計画的に進める。
@@ -125,8 +125,8 @@
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **未着手**
 
 ### T966 [終盤][Python優先][設計] 全コードベース棚卸し・Python／TS・WASM・WGSL 3 層境界明文化と自動ゲート導入 — 状態: **未着手**
-- 背景: 2026-12-11 時点の全リポジトリ棚卸し結果（`.py` 398 本 91,442 行／`.ts` 701 本 124,840 行＋`.tsx` 8 本 1,997 行＝計 709 本 126,837 行／`.wgsl` 21 本 995 行／`.sh` 41 本 3,086 行）に基づき、実行層を「(1) ビルド時 Python コード生成（ランタイム Pyodide コスト 0）・(2) Worker 常駐 Pyodide（非ホットパスの変換・計画・検算・RPC・非同期パネル処理）・(3) 極薄 TS／AssemblyScript／WGSL（WASM SIMD128・WebGPU 実行・1 トークンループ・`SharedArrayBuffer` スレッド表 `jobs.ts`・メインスレッド同期 DOM／Preact 描画）」の 3 層へ明文化する。あわせてゼロ Pyodide 起動経路（`pyodide-optional.ts` 等）の撤去は `T967` の高速起動・分割配信達成を前提条件として確定する。
-#### T966.1 [終盤][監査] 全 TS／TSX 709 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 状態: **未着手**
+- 背景: 2026-12-11 時点の全リポジトリ棚卸し結果（`.py` 398 本 91,442 行／`.ts` 701 本 124,840 行＋`.tsx` 9 本 2,017 行＝計 710 本 126,857 行／`.wgsl` 21 本 995 行／`.sh` 41 本 3,086 行）に基づき、実行層を「(1) ビルド時 Python コード生成（ランタイム Pyodide コスト 0）・(2) Worker 常駐 Pyodide（非ホットパスの変換・計画・検算・RPC・非同期パネル処理）・(3) 極薄 TS／AssemblyScript／WGSL（WASM SIMD128・WebGPU 実行・1 トークンループ・`SharedArrayBuffer` スレッド表 `jobs.ts`・メインスレッド同期 DOM／Preact 描画）」の 3 層へ明文化する。あわせてゼロ Pyodide 起動経路（`pyodide-optional.ts` 等）の撤去は `T967` の高速起動・分割配信達成を前提条件として確定する。
+#### T966.1 [終盤][監査] 全 TS／TSX 710 本の 3 層分類表（ビルド時 Python 生成／Worker Pyodide／TS・WASM・WGSL 残留）とゼロ Pyodide 経路撤去条件を `docs/notes/python-ts-boundary.md` に確定 — 状態: **未着手**
 #### T966.2 [終盤][Python] `/decide/` 評価ロジック（`src/page/decide-runtime.ts` 315 行のスコア計算・JSONL バッチ・CSV/JSON 出力）を Worker 側 `src/python/engine/decide.py` へ正本化し TS 側は薄い Worker RPC 接着のみ残留 — 状態: **未着手**
 #### T966.3 [終盤][CI] 純粋ロジック TS の新規追加を抑止する境界チェックを `tests/checks/` へ導入 — 状態: **未着手**
 
@@ -140,7 +140,7 @@
 - 背景: ビルドツール・契約型・モデルカタログ・WASM メタ定義・CI ワークフロー（15 本）内のスクリプトは 100% ビルド時非ホットパス（ランタイム Pyodide コスト 0）であり、最初に Python 単一正本へ統一して後続タスクの保守コストを下げる（旧 `T970`・`T980`・`T984`・`T987` を統合）。
 #### T968.1 [終盤][Python] `scripts/*.ts` 7 本（1,583 行）と `vite.config.ts` 前処理・タスクランナーの Python 統一 — 状態: **未着手**
 #### T968.2 [終盤][Python] `src/runtime/contracts/`（7 本 1,137 行）・`src/runtime/schemas.ts`（227 行）・`kernels/blocks/types.ts`（378 行）の Python 単一正本ビルド時自動生成化 — 状態: **未着手**
-#### T968.3 [終盤][Python] `src/models/`（9 本 1,640 行）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 状態: **未着手**
+#### T968.3 [終盤][Python] `src/models/` 非生成部（`picker-meta`・`builders`・`formats`・`memory`・`sampling`・`filled` = 6 本 1,519 行、`catalog`/`listed`/`licenses` 3 本は薄い JSON 読込として残留）のビルド時 Python 生成正本化と `.github/workflows/`（15 本）インラインスクリプトの `scripts/ci/` 抽出 — 状態: **未着手**
 
 ### T969 [終盤][Python][重複撤去] 変換器・翻訳・トークナイザ・JS 重複サンプリング・ゼロ Pyodide 分岐の撤去（計 3,524 行、`T967` 完了後） — 状態: **未着手**
 - 背景: 変換・翻訳・トークナイザ・JS 側サンプリング検算は既に `src/python/` に正本がある。`T967` で Pyodide 初回起動予算を満たしたうえでゼロ Pyodide 経路（`pyodide-optional.ts` 等）と重複 TS 実装を一括撤去する。なお `kernels/kernel/sample.ts`（337 行）は `src/python/engine/sampler.py` 自身が `kernels["penalize"]` / `kernels["sample"]` / `kernels["dry"]` として呼ぶ WASM SIMD128 ホットパスであるため残留させる（旧 `T967`・`T990` を統合）。
@@ -174,7 +174,7 @@
 
 ### T974 [終盤][Python][UI] `src/page/`（`.ts` 64 本 11,678 行＋`.tsx` 8 本 1,997 行）のビルド時静的データ化と非同期パネルロジックの Worker Pyodide 委譲 — 状態: **未着手**
 - 背景: Pyodide は Web Worker（`worker/pyodide.ts`）常駐でありメインスレッドでは動かない。そのためキー入力・描画ごとに同期実行される UI 補助は Worker RPC にせず「ビルド時 Python 生成 JSON／静的定義＋極薄同期 TS」へ分離し、非同期・バッチ実行される機能パネルのビジネスロジックのみ Worker Pyodide へ委譲する。Preact 描画コンポーネント（`src/page/*.tsx`・`src/page/components/*.tsx` 8 本 1,997 行）と純 DOM 接着は TS/TSX に残留する（旧 `T971.2.1`・`T978`・`T985` と新規パネル分を統合）。
-#### T974.1 [終盤][Python] メインスレッド同期 UI 補助（`repository`・`fields`・`model`・`lines`・`parameters`・`folder`・`thought`・`choosing`・`remaining`・`markdown`・`shiki-langs`・`picker-state`・`receiver`・`settings` 等）の静的テーブル・規則をビルド時 Python 生成 JSON 化し同期 TS を極薄化 — 状態: **未着手**
+#### T974.1 [終盤][Python] メインスレッド同期 UI 補助（`fields`・`parameters`・`i18n`・`recovery`・`choosing`・`lines`・`folder`・`thought`・`remaining`・`repository`・`picker-state` の静的テーブル・分類規則）をビルド時 Python 生成 JSON 化し同期 TS を極薄化（`markdown`/`shiki-langs`/`receiver`/`settings`/`model` 等 DOM・動的 import・Worker 接着は TS 残留） — 状態: **未着手**
 #### T974.2 [終盤][Python] 非同期機能パネルの重複ビジネスロジック（`asr-panel.ts`→`engine/asr.py`、`rag-panel.ts`→`engine/rag_hybrid.py`、`structured-doc.ts`→`engine/structured_doc.py`、`support-report.ts`・`checkpoint-transfer.ts`・`openai-client.ts` および `presets.ts`/`history.ts`/`branches.ts` の入出力整形）を Worker Pyodide へ委譲 — 状態: **未着手**
 #### T974.3 [終盤][テスト] 極薄 DOM 接着化後の UI 回帰・キー入力レイテンシ・XSS 境界検証 — 状態: **未着手**
 
