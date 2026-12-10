@@ -240,9 +240,9 @@ class TranslatorSession:
         sl = read_shortlist(_read_bytes(shortlist, label="shortlist")) if shortlist is not None else None
         return cls(_EngineTranslator(marian, src_tok, tgt_tok, kernels=kernels, shortlist=sl))
 
-    def translate(self, text: str) -> str:
+    def translate(self, text: str, **kwargs: Any) -> str:
         """Translate text using the underlying translator."""
-        return str(self._inner.translate(text))
+        return str(self._inner.translate(text, **kwargs) if kwargs else self._inner.translate(text))
 
 
 def load(

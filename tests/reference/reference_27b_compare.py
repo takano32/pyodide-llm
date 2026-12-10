@@ -116,9 +116,7 @@ class Streamed(Llama):
             change = None
             if broken == "output normalized twice" and name == "attn_output":
                 change = lambda x: x * np.float32(1.0 / math.sqrt(self.rotated["block"]))
-            elif broken == "classifier in the model's own basis" and name == "output":
-                change = turned_back
-            elif broken in LAYERS and LAYERS[broken][0] == layer and name in LAYERS[broken][1]:
+            elif broken == "classifier in the model's own basis" and name == "output" or broken in LAYERS and LAYERS[broken][0] == layer and name in LAYERS[broken][1]:
                 change = turned_back
             if change is None:
                 return rounding

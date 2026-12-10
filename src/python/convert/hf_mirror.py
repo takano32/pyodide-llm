@@ -32,9 +32,7 @@ def validate_hf_endpoint(raw: str | None) -> str:
     if parsed.query or parsed.fragment:
         raise ValueError("HF mirror endpoint must not contain query parameters or fragments")
 
-    if scheme == "https":
-        pass
-    elif scheme == "http" and host in _LOCAL_HOSTS:
+    if scheme == "https" or scheme == "http" and host in _LOCAL_HOSTS:
         pass
     else:
         raise ValueError(

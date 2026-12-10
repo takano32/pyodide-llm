@@ -962,9 +962,7 @@ def allowed_token_mask(
                 if after_first.is_dead():
                     continue
                 for tid, text in bucket:
-                    if len(text) == 1:
-                        mask[tid] = True
-                    elif not grammar.advance_text(after_first, text[1:]).is_dead():
+                    if len(text) == 1 or not grammar.advance_text(after_first, text[1:]).is_dead():
                         mask[tid] = True
 
     if as_additive:

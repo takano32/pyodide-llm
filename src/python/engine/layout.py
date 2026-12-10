@@ -32,9 +32,9 @@
 # SOFTWARE.
 import math
 from collections.abc import Callable
-from typing import NamedTuple, Optional
+from typing import NamedTuple
 
-from engine.dtypes import BLOCKS, BYTES, CODEBOOKS, DTYPES, KINDS, QUANTIZED
+from engine.dtypes import BLOCKS, DTYPES, KINDS, QUANTIZED
 from engine.proxy import plain
 
 # ---- the form
@@ -363,42 +363,112 @@ def kinds_of(row):
 
 
 from engine.layouts import (
-    GELU,
-    GELU_ERF,
-    LAYOUTS,
-    LOCAL,
-    PARTLY,
-    PROPORTIONAL,
-    RELU2,
-    SILU,
-    WHOLE,
-    Dims,
-    Layout,
-    Row,
-    after,
-    attention,
-    bitnet,
-    classifier,
-    embedding,
-    gated_ffn,
-    gemma2,
-    gemma3,
-    gemma4,
-    gpt2,
-    head_norms,
-    layout_of,
-    lfm2,
-    lfm3,
-    llama,
-    local_layers,
-    qwen35,
-    rope_tables,
-    spark,
-    stablelm,
-    stateful_form,
-    stateful_kinds,
-    tensor_rows,
-    unturned_layers,
+    GELU as GELU,
+)
+from engine.layouts import (
+    GELU_ERF as GELU_ERF,
+)
+from engine.layouts import (
+    LAYOUTS as LAYOUTS,
+)
+from engine.layouts import (
+    LOCAL as LOCAL,
+)
+from engine.layouts import (
+    PARTLY as PARTLY,
+)
+from engine.layouts import (
+    PROPORTIONAL as PROPORTIONAL,
+)
+from engine.layouts import (
+    RELU2 as RELU2,
+)
+from engine.layouts import (
+    SILU as SILU,
+)
+from engine.layouts import (
+    WHOLE as WHOLE,
+)
+from engine.layouts import (
+    Dims as Dims,
+)
+from engine.layouts import (
+    Layout as Layout,
+)
+from engine.layouts import (
+    Row as Row,
+)
+from engine.layouts import (
+    after as after,
+)
+from engine.layouts import (
+    attention as attention,
+)
+from engine.layouts import (
+    bitnet as bitnet,
+)
+from engine.layouts import (
+    classifier as classifier,
+)
+from engine.layouts import (
+    embedding as embedding,
+)
+from engine.layouts import (
+    gated_ffn as gated_ffn,
+)
+from engine.layouts import (
+    gemma2 as gemma2,
+)
+from engine.layouts import (
+    gemma3 as gemma3,
+)
+from engine.layouts import (
+    gemma4 as gemma4,
+)
+from engine.layouts import (
+    gpt2 as gpt2,
+)
+from engine.layouts import (
+    head_norms as head_norms,
+)
+from engine.layouts import (
+    layout_of as layout_of,
+)
+from engine.layouts import (
+    lfm2 as lfm2,
+)
+from engine.layouts import (
+    lfm3 as lfm3,
+)
+from engine.layouts import (
+    llama as llama,
+)
+from engine.layouts import (
+    local_layers as local_layers,
+)
+from engine.layouts import (
+    qwen35 as qwen35,
+)
+from engine.layouts import (
+    rope_tables as rope_tables,
+)
+from engine.layouts import (
+    spark as spark,
+)
+from engine.layouts import (
+    stablelm as stablelm,
+)
+from engine.layouts import (
+    stateful_form as stateful_form,
+)
+from engine.layouts import (
+    stateful_kinds as stateful_kinds,
+)
+from engine.layouts import (
+    tensor_rows as tensor_rows,
+)
+from engine.layouts import (
+    unturned_layers as unturned_layers,
 )
 
 

@@ -447,9 +447,7 @@ def main():
             exact += page == real
             if matches(real):
                 same += 1
-            elif "text" in known and matches(encoded(known["text"](text, prompt))):
-                explained += 1
-            elif known.get("first_piece") and first_piece(reference.convert_ids_to_tokens(page[1:]),
+            elif "text" in known and matches(encoded(known["text"](text, prompt))) or known.get("first_piece") and first_piece(reference.convert_ids_to_tokens(page[1:]),
                                                           reference.convert_ids_to_tokens(real)):
                 explained += 1
             else:

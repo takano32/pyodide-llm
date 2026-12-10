@@ -6,7 +6,7 @@ import time
 import uuid
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 VALID_ROLES = frozenset({"system", "user", "assistant", "tool"})
 VALID_FINISH_REASONS = frozenset({"stop", "length", "content_filter", "tool_calls"})
@@ -61,7 +61,7 @@ class ChatCompletionRequest:
     seed: int | None = None
     presence_penalty: float = 0.0
     frequency_penalty: float = 0.0
-    logit_bias: dict[str, float] = field(default_factory=dict)
+    logit_bias: dict[str, float] = field(default_factory=lambda: dict[str, float]())
 
     def to_generate_kwargs(self) -> dict[str, Any]:
         kwargs: dict[str, Any] = {
@@ -85,12 +85,13 @@ def _extract_text_content(raw: Any, *, index: int) -> str:
         return raw
     if isinstance(raw, list):
         parts: list[str] = []
-        for item in raw:
-            if not isinstance(item, dict):
+        for raw_item in cast(list[object], raw):
+            if not isinstance(raw_item, dict):
                 raise OpenAICompatError(
                     f"messages[{index}].content array items must be objects",
                     param="messages",
                 )
+            item = cast(dict[str, object], raw_item)
             part_type = item.get("type")
             if part_type == "text":
                 text = item.get("text")
@@ -137,7 +138,7 @@ def _as_float_in_range(
 
 def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     """Validate and normalize an OpenAI chat.completions.create() payload."""
-    if not isinstance(payload, dict):
+    if not isinstance(cast(object, payload), dict):
         raise OpenAICompatError("Request payload must be a JSON object")
 
     raw_messages = payload.get("messages")
@@ -145,9 +146,10 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
         raise OpenAICompatError("'messages' must be a non-empty list", param="messages")
 
     messages: list[ChatMessage] = []
-    for idx, msg in enumerate(raw_messages):
-        if not isinstance(msg, dict):
+    for idx, raw_msg in enumerate(cast(list[object], raw_messages)):
+        if not isinstance(raw_msg, dict):
             raise OpenAICompatError(f"messages[{idx}] must be an object", param="messages")
+        msg = cast(dict[str, object], raw_msg)
         role = msg.get("role")
         if not isinstance(role, str) or role not in VALID_ROLES:
             raise OpenAICompatError(
@@ -202,7 +204,7 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
         if stop_raw:
             stop_list.append(stop_raw)
     elif isinstance(stop_raw, list):
-        for s in stop_raw:
+        for s in cast(list[object], stop_raw):
             if not isinstance(s, str):
                 raise OpenAICompatError("'stop' items must be strings", param="stop")
             if s:
@@ -219,7 +221,7 @@ def normalize_chat_request(payload: dict[str, Any]) -> ChatCompletionRequest:
     if logit_bias_raw is not None:
         if not isinstance(logit_bias_raw, dict):
             raise OpenAICompatError("'logit_bias' must be an object", param="logit_bias")
-        for k, v in logit_bias_raw.items():
+        for k, v in cast(dict[object, object], logit_bias_raw).items():
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 raise OpenAICompatError("'logit_bias' values must be numbers", param="logit_bias")
             logit_bias[str(k)] = float(v)

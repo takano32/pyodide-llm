@@ -35,23 +35,36 @@ target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B007", "B008", "B023", "B905", "C408", "C420", "PERF401", "PIE810", "RUF100", "SIM115", "SIM118", "UP031", "UP035", "UP045"]
+select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B006", "B007", "B008", "B011", "B023", "B905", "C408", "C420", "PERF401", "PIE790", "PIE810", "RUF013", "RUF100", "SIM114", "SIM115", "SIM118", "UP017", "UP031", "UP035", "UP045"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/python/engine/layout.py" = ["F401"]
 "tests/unit/test_document.py" = ["F811"]
 "tests/unit/test_gguf.py" = ["F401"]
 "tests/unit/test_*_extra.py" = ["F401", "F403", "F405"]
 
 [tool.pyright]
 include = ["src/pyodide_llm", "src/python", "scripts", "kernels/build.py", "tests"]
+strict = [
+  "src/python/convert/lora.py",
+  "src/python/engine/branches.py",
+  "src/python/engine/compare.py",
+  "src/python/engine/context_window.py",
+  "src/python/engine/diagnostics.py",
+  "src/python/engine/mmproj_budget.py",
+  "src/python/engine/openai_compat.py",
+  "src/python/engine/presets.py",
+  "src/python/engine/sentence_stream.py",
+  "scripts/gen_changelog.py",
+  "scripts/serve_dist.py",
+]
 pythonVersion = "3.11"
 typeCheckingMode = "standard"
 reportMissingImports = false
+reportDuplicateImport = true
 
 [[tool.pyright.executionEnvironments]]
 root = "src/pyodide_llm"
-extraPaths = ["src/pyodide_llm", "src/python"]
+extraPaths = ["src", "src/python"]
 reportMissingImports = false
 
 [[tool.pyright.executionEnvironments]]

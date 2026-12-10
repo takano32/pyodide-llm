@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class TokenDiagnostic:
     logprob: float
     entropy: float
     step_ms: float
-    top_k: list[TopKCandidate] = field(default_factory=list)
+    top_k: list[TopKCandidate] = field(default_factory=lambda: list[TopKCandidate]())
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -74,7 +75,7 @@ class LayerDiagnostic:
 
 
 def compute_token_diagnostics(
-    logits: np.ndarray,
+    logits: NDArray[Any],
     chosen_id: int,
     *,
     top_k: int = 5,
@@ -134,7 +135,7 @@ def compute_token_diagnostics(
     )
 
 
-def summarize_layer_activations(layer_tensors: Mapping[str, np.ndarray]) -> dict[str, Any]:
+def summarize_layer_activations(layer_tensors: Mapping[str, NDArray[Any]]) -> dict[str, Any]:
     """Summarize min/max/L2-norm and detect NaN/Inf anomalies across layer activations."""
     layers: list[LayerDiagnostic] = []
     anomaly_layers: list[str] = []
@@ -185,7 +186,7 @@ class DiagnosticsCollector:
 
     def record_token(
         self,
-        logits: np.ndarray,
+        logits: NDArray[Any],
         chosen_id: int,
         *,
         step_ms: float = 0.0,
@@ -203,7 +204,7 @@ class DiagnosticsCollector:
         self.tokens.append(entry)
         return entry
 
-    def record_layers(self, layer_tensors: Mapping[str, np.ndarray]) -> dict[str, Any]:
+    def record_layers(self, layer_tensors: Mapping[str, NDArray[Any]]) -> dict[str, Any]:
         self.layer_summary = summarize_layer_activations(layer_tensors)
         return self.layer_summary
 

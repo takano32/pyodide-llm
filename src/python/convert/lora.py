@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any, cast
 
 import numpy as np
-from engine.packing import quantize, quantize6, ternary
+from engine.packing import quantize, quantize6, ternary  # type: ignore[reportUnknownVariableType]
+from numpy.typing import NDArray
 
 from convert.sources import Safetensors
 
@@ -40,12 +42,13 @@ def parse_adapter_config(raw: str | bytes | bytearray | Mapping[str, object]) ->
 
     if not isinstance(parsed, Mapping):
         raise LoraError("adapter_config.json must be a JSON object")
+    cfg = cast(Mapping[str, object], parsed)
 
-    r_raw = parsed.get("r")
+    r_raw = cfg.get("r")
     if isinstance(r_raw, bool) or not isinstance(r_raw, int) or r_raw <= 0:
         raise LoraError(f"Invalid LoRA rank r={r_raw!r}: must be a positive integer")
 
-    alpha_raw = parsed.get("lora_alpha")
+    alpha_raw = cfg.get("lora_alpha")
     if (
         isinstance(alpha_raw, bool)
         or not isinstance(alpha_raw, (int, float))
@@ -54,20 +57,20 @@ def parse_adapter_config(raw: str | bytes | bytearray | Mapping[str, object]) ->
     ):
         raise LoraError(f"Invalid lora_alpha={alpha_raw!r}: must be a finite positive number")
 
-    targets_raw = parsed.get("target_modules")
-    if not isinstance(targets_raw, (list, tuple)) or len(targets_raw) == 0:
+    targets_raw = cfg.get("target_modules")
+    if not isinstance(targets_raw, (list, tuple)) or len(cast(Sequence[object], targets_raw)) == 0:
         raise LoraError("target_modules must be a non-empty list of module names")
     targets: list[str] = []
-    for item in targets_raw:
+    for item in cast(Sequence[object], targets_raw):
         if not isinstance(item, str) or not item.strip():
             raise LoraError(f"Invalid target_modules entry: {item!r}")
         targets.append(item.strip())
 
-    bias = parsed.get("bias", "none")
+    bias = cfg.get("bias", "none")
     if not isinstance(bias, str) or bias not in ("none", "all", "lora_only"):
         raise LoraError(f"Unsupported LoRA bias mode: {bias!r}")
 
-    fan_in_fan_out = parsed.get("fan_in_fan_out", False)
+    fan_in_fan_out = cfg.get("fan_in_fan_out", False)
     if not isinstance(fan_in_fan_out, bool):
         raise LoraError("fan_in_fan_out must be a boolean")
 
@@ -87,7 +90,7 @@ def _normalize_module_prefix(tensor_name: str, suffix: str) -> str:
     return stem
 
 
-def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict[str, tuple[NDArray[Any], NDArray[Any]]]:
     """Read paired (lora_A, lora_B) FP32 arrays keyed by normalized base module path."""
     buf = memoryview(safetensors_bytes)
 
@@ -95,19 +98,19 @@ def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict
         return bytes(buf[offset : offset + length])
 
     st = Safetensors(_read)
-    a_map: dict[str, np.ndarray] = {}
-    b_map: dict[str, np.ndarray] = {}
+    a_map: dict[str, NDArray[Any]] = {}
+    b_map: dict[str, NDArray[Any]] = {}
 
     for name in sorted(st.tensors.keys()):
-        shape = st.shape(name)
+        shape: tuple[int, ...] = st.shape(name)  # type: ignore[reportUnknownMemberType]
         if len(shape) != 2:
             continue
         if name.endswith(".lora_A.weight"):
             mod = _normalize_module_prefix(name, ".lora_A.weight")
-            a_map[mod] = st.rows(name, 0, shape[0]).astype(np.float32, copy=False)
+            a_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)  # type: ignore[reportUnknownMemberType]
         elif name.endswith(".lora_B.weight"):
             mod = _normalize_module_prefix(name, ".lora_B.weight")
-            b_map[mod] = st.rows(name, 0, shape[0]).astype(np.float32, copy=False)
+            b_map[mod] = np.asarray(st.rows(name, 0, shape[0]), dtype=np.float32)  # type: ignore[reportUnknownMemberType]
 
     if not a_map and not b_map:
         raise LoraError("No lora_A.weight / lora_B.weight tensors found in safetensors")
@@ -121,14 +124,14 @@ def read_lora_tensors(safetensors_bytes: bytes | bytearray | memoryview) -> dict
 
 
 def merge_lora_weight(
-    base_weight: np.ndarray,
-    lora_a: np.ndarray,
-    lora_b: np.ndarray,
+    base_weight: NDArray[Any],
+    lora_a: NDArray[Any],
+    lora_b: NDArray[Any],
     *,
     r: int,
     lora_alpha: float,
     fan_in_fan_out: bool = False,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Compute W' = W + (lora_alpha / r) * (B @ A) in FP32 with strict shape checks."""
     if r <= 0:
         raise LoraError(f"Invalid rank r={r}: must be positive")
@@ -162,13 +165,13 @@ def _matches_target_module(module_path: str, target_modules: tuple[str, ...]) ->
 
 
 def merge_lora_weights(
-    base_weights: Mapping[str, np.ndarray],
+    base_weights: Mapping[str, NDArray[Any]],
     lora_bytes: bytes | bytearray | memoryview,
     config: LoraConfig,
-) -> dict[str, np.ndarray]:
+) -> dict[str, NDArray[Any]]:
     """Merge all LoRA adapter pairs into base_weights and return updated weight dict."""
     pairs = read_lora_tensors(lora_bytes)
-    merged: dict[str, np.ndarray] = {
+    merged: dict[str, NDArray[Any]] = {
         k: np.asarray(v, dtype=np.float32) for k, v in base_weights.items()
     }
 
@@ -192,17 +195,17 @@ def merge_lora_weights(
     return merged
 
 
-def quantize_merged_weight(weight: np.ndarray, dtype: str = "int8") -> tuple[np.ndarray, np.ndarray]:
+def quantize_merged_weight(weight: NDArray[Any], dtype: str = "int8") -> tuple[NDArray[Any], NDArray[Any]]:
     """Re-quantize a merged 2D FP32 weight matrix via engine.packing (int8/int6/ternary)."""
     w = np.asarray(weight, dtype=np.float32)
     if dtype in ("int8", "q8_0"):
-        return quantize(w)
+        return cast(tuple[NDArray[Any], NDArray[Any]], quantize(w))
     if dtype in ("int6", "q6"):
-        return quantize6(w)
+        return cast(tuple[NDArray[Any], NDArray[Any]], quantize6(w))
     if dtype in ("ternary", "t2"):
         groups = w.reshape(-1, 128)
         abs_mean = np.abs(groups).mean(axis=1, keepdims=True)
         scales = np.where(abs_mean > 0.0, abs_mean, np.float32(1.0)).astype(np.float16).astype(np.float32)
         signs = np.where(groups >= 0.5 * scales, np.float32(1.0), np.where(groups <= -0.5 * scales, np.float32(-1.0), np.float32(0.0)))
-        return ternary((signs * scales).reshape(w.shape))
+        return cast(tuple[NDArray[Any], NDArray[Any]], ternary((signs * scales).reshape(w.shape)))
     raise LoraError(f"Unsupported re-quantization dtype: {dtype!r}")

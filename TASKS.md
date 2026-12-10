@@ -7,19 +7,6 @@
 
 済んだタスクは [docs/tasks/](docs/tasks/README.md) に 1 つずつのファイルで。
 
-- [ ] T938 [低][品質][Python] Python コードベース厳格化（`pyright` strict 化・`ruff` 拡充・500 行超モジュール分割） — 未着手
-  - [ ] T938.1 [低][Python] `pyright`・`ruff` ルール強化と型注釈補完 — 未着手
-    - [ ] T938.1.1 [低][Python] `pyproject.toml` の `pyright` 厳格度と `ruff` 検査ルール段階引き上げ設定を整備 — 未着手
-    - [ ] T938.1.2 [低][Python] `src/python/convert/` の未注釈関数・暗黙 `Any`・`per-file-ignores` を解消 — 未着手
-    - [ ] T938.1.3 [低][Python] `src/python/engine/` の未注釈関数・暗黙 `Any`・`per-file-ignores` を解消 — 未着手
-  - [ ] T938.2 [低][整理] 500 行超の `src/python/` 肥大モジュール分割 — 未着手
-    - [ ] T938.2.1 [低][整理] `mmproj.py`（576 行）を前処理・モデル変換・検証サブモジュールへ分割 — 未着手
-    - [ ] T938.2.2 [低][整理] `document.py`（560 行）をパーサ・チャンク分割・再構築サブモジュールへ分割 — 未着手
-    - [ ] T938.2.3 [低][整理] `conduct.py`（524 行）・`layouts.py`（506 行）を責務別サブモジュールへ分割 — 未着手
-  - [ ] T938.3 [低][CI][テスト] 厳格化・分割後の全テスト・アーカイブ整合検証 — 未着手
-    - [ ] T938.3.1 [低][CI] `npm run lint`（`ruff`＋`pyright`）のゼロエラー通過と CI ゲート適用を確認 — 未着手
-    - [ ] T938.3.2 [低][テスト] `scripts/python_archive.py` の再生成と全 `pytest` 通過を確認 — 未着手
-    - [ ] T938.3.3 [低][テスト] ブラウザ E2E で分割後のインポート・推論回帰がないことを確認 — 未着手
 - [ ] T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 未着手
   - [ ] T941.1 [低][WebGPU] Gemma 2 `SOFTCAP` Attention の WebGPU シェーダ対応 — 未着手
     - [ ] T941.1.1 [低][WebGPU] Attention シェーダへ `tanh(score / cap) * cap` の `SOFTCAP` 計算経路を追加 — 未着手
@@ -628,24 +615,6 @@
 ## これからのタスク
 
 着手順は「最優先（土台と衝突源の解消・Python 優先方針の徹底）」→「高（実機安定化・WebGPU 性能）」→「中（推論基盤・軽量化・CI）」→「低（型安全・UX・整理）」の順で進める。
-
-### T938 [低][品質][Python] Python コードベース厳格化（`pyright` strict 化・`ruff` 拡充・500 行超モジュール分割） — 状態: **未着手**
-- 背景: `T966`〜`T971` で Python をプロジェクトの単一正本とするのに合わせ、`src/python/` 自体の型安全性とモジュール粒度を引き上げる。
-
-#### T938.1 [低][Python] `pyright`・`ruff` ルール強化と型注釈補完 — 状態: **未着手**
-##### T938.1.1 [低][Python] `pyproject.toml` の `pyright` 厳格度と `ruff` 検査ルール段階引き上げ設定を整備 — 状態: **未着手**
-##### T938.1.2 [低][Python] `src/python/convert/` の未注釈関数・暗黙 `Any`・`per-file-ignores` を解消 — 状態: **未着手**
-##### T938.1.3 [低][Python] `src/python/engine/` の未注釈関数・暗黙 `Any`・`per-file-ignores` を解消 — 状態: **未着手**
-
-#### T938.2 [低][整理] 500 行超の `src/python/` 肥大モジュール分割 — 状態: **未着手**
-##### T938.2.1 [低][整理] `mmproj.py`（576 行）を前処理・モデル変換・検証サブモジュールへ分割 — 状態: **未着手**
-##### T938.2.2 [低][整理] `document.py`（560 行）をパーサ・チャンク分割・再構築サブモジュールへ分割 — 状態: **未着手**
-##### T938.2.3 [低][整理] `conduct.py`（524 行）・`layouts.py`（506 行）を責務別サブモジュールへ分割 — 状態: **未着手**
-
-#### T938.3 [低][CI][テスト] 厳格化・分割後の全テスト・アーカイブ整合検証 — 状態: **未着手**
-##### T938.3.1 [低][CI] `npm run lint`（`ruff`＋`pyright`）のゼロエラー通過と CI ゲート適用を確認 — 状態: **未着手**
-##### T938.3.2 [低][テスト] `scripts/python_archive.py` の再生成と全 `pytest` 通過を確認 — 状態: **未着手**
-##### T938.3.3 [低][テスト] ブラウザ E2E で分割後のインポート・推論回帰がないことを確認 — 状態: **未着手**
 
 ### T941 [低][WebGPU][推論] `docs/webgpu.md` 除外条件の段階解消（Gemma 2 `SOFTCAP` Attention と Safari 小モデル GPU 配置） — 状態: **未着手**
 - 背景: `docs/webgpu.md` の除外条件のうち、Gemma 2 `SOFTCAP` Attention は CPU 固定のままであり、また Safari は `navigator.deviceMemory` 不明のため `maxBufferSize`（683 MiB）に余裕で収まる小モデルでも埋め込み／分類器が GPU へ乗らない。

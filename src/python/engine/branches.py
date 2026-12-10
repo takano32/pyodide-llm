@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import cast
 
 TREE_SCHEMA_VERSION = 1
 VALID_ROLES = frozenset({"user", "assistant", "system"})
@@ -23,7 +24,7 @@ class BranchNode:
     content: str
     timestamp: str
     token_count: int = 0
-    children_ids: list[str] = field(default_factory=list)
+    children_ids: list[str] = field(default_factory=lambda: list[str]())
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -64,7 +65,7 @@ class ConversationTree:
     ) -> BranchNode:
         if role not in VALID_ROLES:
             raise BranchError(f"Invalid role: {role!r}")
-        if not isinstance(content, str):
+        if not isinstance(cast(object, content), str):
             raise BranchError("content must be a string")
         if token_count < 0:
             raise BranchError("token_count must be non-negative")
@@ -74,7 +75,7 @@ class ConversationTree:
         nid = node_id if node_id else self._next_id()
         if nid in self.nodes:
             raise BranchError(f"Duplicate node_id: {nid!r}")
-        ts = timestamp or datetime.now(timezone.utc).isoformat()
+        ts = timestamp or datetime.now(UTC).isoformat()
         node = BranchNode(
             id=nid,
             parent_id=parent_id,
@@ -229,9 +230,10 @@ class ConversationTree:
             raise BranchError("nodes must be a list")
 
         tree = cls()
-        for item in nodes_raw:
-            if not isinstance(item, Mapping):
+        for raw_item in cast(list[object], nodes_raw):
+            if not isinstance(raw_item, Mapping):
                 raise BranchError("node entry must be an object")
+            item = cast(Mapping[str, object], raw_item)
             nid = item.get("id")
             parent_id = item.get("parent_id")
             role = item.get("role")
@@ -251,8 +253,13 @@ class ConversationTree:
                 raise BranchError("timestamp must be a non-empty string")
             if isinstance(token_count, bool) or not isinstance(token_count, int) or token_count < 0:
                 raise BranchError("token_count must be a non-negative integer")
-            if not isinstance(children_ids, list) or not all(isinstance(c, str) for c in children_ids):
+            if not isinstance(children_ids, list):
                 raise BranchError("children_ids must be a list of strings")
+            children_list: list[str] = []
+            for c in cast(list[object], children_ids):
+                if not isinstance(c, str):
+                    raise BranchError("children_ids must be a list of strings")
+                children_list.append(c)
 
             tree.nodes[nid] = BranchNode(
                 id=nid,
@@ -261,17 +268,22 @@ class ConversationTree:
                 content=content,
                 timestamp=timestamp,
                 token_count=token_count,
-                children_ids=list(children_ids),
+                children_ids=children_list,
             )
 
         root_ids = raw.get("root_ids", [])
-        if not isinstance(root_ids, list) or not all(isinstance(r, str) and r in tree.nodes for r in root_ids):
+        if not isinstance(root_ids, list):
             raise BranchError("invalid root_ids")
-        tree.root_ids = list(root_ids)
+        roots_list: list[str] = []
+        for r in cast(list[object], root_ids):
+            if not isinstance(r, str) or r not in tree.nodes:
+                raise BranchError("invalid root_ids")
+            roots_list.append(r)
+        tree.root_ids = roots_list
 
         ac_raw = raw.get("active_child_by_parent", {})
         if isinstance(ac_raw, Mapping):
-            for k, v in ac_raw.items():
+            for k, v in cast(Mapping[object, object], ac_raw).items():
                 if isinstance(k, str) and isinstance(v, str) and v in tree.nodes:
                     key = None if k == "__root__" else k
                     tree.active_child_by_parent[key] = v
@@ -295,10 +307,12 @@ def deserialize_tree_json(text: str) -> ConversationTree:
         raise BranchError(f"Invalid tree JSON: {exc.msg}") from exc
     if not isinstance(raw, Mapping):
         raise BranchError("Tree JSON must be an object")
-    if "nodes" in raw and "schema_version" in raw:
-        return ConversationTree.from_dict(raw)
-    if "messages" in raw and isinstance(raw["messages"], list):
-        return migrate_flat_messages(raw["messages"])
+    raw_map = cast(Mapping[str, object], raw)
+    if "nodes" in raw_map and "schema_version" in raw_map:
+        return ConversationTree.from_dict(raw_map)
+    msgs = raw_map.get("messages")
+    if isinstance(msgs, list):
+        return migrate_flat_messages(cast(Sequence[Mapping[str, object]], msgs))
     raise BranchError("Unrecognized conversation payload")
 
 
@@ -313,7 +327,7 @@ def migrate_flat_messages(messages: Sequence[Mapping[str, object]]) -> Conversat
         toks = msg.get("token_count", 0)
         if not isinstance(role, str) or not isinstance(content, str):
             raise BranchError("Flat message must have string role and content")
-        ts_str = ts if isinstance(ts, str) and ts else datetime.now(timezone.utc).isoformat()
+        ts_str = ts if isinstance(ts, str) and ts else datetime.now(UTC).isoformat()
         tok_int = toks if isinstance(toks, int) and not isinstance(toks, bool) and toks >= 0 else 0
         node = tree.add_message(parent_id=parent_id, role=role, content=content, timestamp=ts_str, token_count=tok_int)
         parent_id = node.id

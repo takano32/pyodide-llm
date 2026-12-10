@@ -7,6 +7,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 
 PRESET_SCHEMA_VERSION = 1
 MAX_NAME_LENGTH = 120
@@ -116,28 +117,29 @@ def validate_preset(raw: object) -> PresetConfig:
     """Validate an untrusted dict and return a normalized PresetConfig."""
     if not isinstance(raw, Mapping):
         raise PresetError("preset must be a JSON object")
+    raw_map = cast(Mapping[str, object], raw)
 
-    unknown = set(raw.keys()) - ALLOWED_KEYS
+    unknown = set(raw_map.keys()) - ALLOWED_KEYS
     if unknown:
         raise PresetError(f"unknown preset keys: {', '.join(sorted(str(k) for k in unknown))}")
 
     schema_version = _require_int(
-        raw, "schema_version", default=PRESET_SCHEMA_VERSION, lo=1, hi=PRESET_SCHEMA_VERSION
+        raw_map, "schema_version", default=PRESET_SCHEMA_VERSION, lo=1, hi=PRESET_SCHEMA_VERSION
     )
-    name = _require_str(raw, "name", max_len=MAX_NAME_LENGTH, allow_empty=False)
-    model = _require_str(raw, "model", max_len=MAX_MODEL_LENGTH, allow_empty=False)
+    name = _require_str(raw_map, "name", max_len=MAX_NAME_LENGTH, allow_empty=False)
+    model = _require_str(raw_map, "model", max_len=MAX_MODEL_LENGTH, allow_empty=False)
     system_prompt = (
-        _require_str(raw, "system_prompt", max_len=MAX_SYSTEM_PROMPT_LENGTH, allow_empty=True)
-        if "system_prompt" in raw
+        _require_str(raw_map, "system_prompt", max_len=MAX_SYSTEM_PROMPT_LENGTH, allow_empty=True)
+        if "system_prompt" in raw_map
         else ""
     )
-    temperature = _require_float(raw, "temperature", default=0.7, lo=0.0, hi=5.0)
-    top_p = _require_float(raw, "top_p", default=0.9, lo=0.0, hi=1.0, lo_inclusive=False)
-    top_k = _require_int(raw, "top_k", default=40, lo=0, hi=10000)
-    max_tokens = _require_int(raw, "max_tokens", default=512, lo=1, hi=65536)
-    repeat_penalty = _require_float(raw, "repeat_penalty", default=1.1, lo=0.5, hi=3.0)
+    temperature = _require_float(raw_map, "temperature", default=0.7, lo=0.0, hi=5.0)
+    top_p = _require_float(raw_map, "top_p", default=0.9, lo=0.0, hi=1.0, lo_inclusive=False)
+    top_k = _require_int(raw_map, "top_k", default=40, lo=0, hi=10000)
+    max_tokens = _require_int(raw_map, "max_tokens", default=512, lo=1, hi=65536)
+    repeat_penalty = _require_float(raw_map, "repeat_penalty", default=1.1, lo=0.5, hi=3.0)
 
-    seed_raw = raw.get("seed")
+    seed_raw = raw_map.get("seed")
     seed: int | None
     if seed_raw is None:
         seed = None
@@ -170,7 +172,7 @@ def serialize_preset_json(preset: PresetConfig) -> str:
 
 def deserialize_preset_json(text: str) -> PresetConfig:
     """Parse and validate a JSON string into a PresetConfig."""
-    if not isinstance(text, str) or not text.strip():
+    if not isinstance(cast(object, text), str) or not text.strip():
         raise PresetError("preset JSON must be a non-empty string")
     if len(text) > MAX_ENCODED_QUERY_LENGTH:
         raise PresetError("preset JSON exceeds maximum allowed size")
@@ -192,7 +194,7 @@ def encode_preset_query(preset: PresetConfig) -> str:
 
 def decode_preset_query(token: str) -> PresetConfig:
     """Decode and validate a URL-safe Base64 preset query token."""
-    if not isinstance(token, str) or not token.strip():
+    if not isinstance(cast(object, token), str) or not token.strip():
         raise PresetError("preset query token must not be empty")
     cleaned = token.strip()
     if len(cleaned) > MAX_ENCODED_QUERY_LENGTH:

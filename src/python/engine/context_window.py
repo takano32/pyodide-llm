@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -60,12 +61,12 @@ def compute_sink_window(
 
 
 def apply_rope_phase_shift(
-    keys: np.ndarray,
+    keys: NDArray[Any],
     pos_delta: int,
     *,
     head_dim: int | None = None,
     rope_theta: float = 10000.0,
-) -> np.ndarray:
+) -> NDArray[Any]:
     """Apply a uniform RoPE relative position shift `pos_delta` to cached key vectors.
 
     `keys` has shape `(..., seq_len, kv_dim)`. When `pos_delta` is negative (e.g. `-dropped`),
@@ -97,15 +98,15 @@ def apply_rope_phase_shift(
 
 
 def slide_kv_cache(
-    k_cache: np.ndarray,
-    v_cache: np.ndarray,
+    k_cache: NDArray[Any],
+    v_cache: NDArray[Any],
     *,
     max_seq_len: int,
     sink_tokens: int = 4,
     reserve_tokens: int = 0,
     head_dim: int | None = None,
     rope_theta: float = 10000.0,
-) -> tuple[np.ndarray, np.ndarray, AttentionSinkPlan]:
+) -> tuple[NDArray[Any], NDArray[Any], AttentionSinkPlan]:
     """Compact `(K, V)` caches along axis `-2` keeping `[0:sink]` + shifted recent tail."""
     k_arr = np.asarray(k_cache, dtype=np.float32)
     v_arr = np.asarray(v_cache, dtype=np.float32)
@@ -131,7 +132,7 @@ def slide_kv_cache(
     v_tail = v_arr[..., tail_start:, :]
 
     # Shift RoPE phase of the retained tail by -dropped_tokens so its positions match [sink .. new_len-1]
-    k_tail_shifted = apply_rope_phase_shift(
+    k_tail_shifted: NDArray[Any] = apply_rope_phase_shift(
         k_tail,
         -plan.dropped_tokens,
         head_dim=head_dim,

@@ -320,7 +320,7 @@ def safe_calculate(expression: str) -> float:
 
 
 def _builtin_current_datetime(tz: str = "UTC") -> str:
-    now = _dt.datetime.now(_dt.timezone.utc)
+    now = _dt.datetime.now(_dt.UTC)
     if tz.upper() in ("UTC", "Z"):
         return now.isoformat()
     if tz.upper() in ("JST", "ASIA/TOKYO"):
