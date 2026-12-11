@@ -154,6 +154,7 @@ part "f16 clamp & f32 RMSNorm audit (T1054)" node tests/contracts/f16-clamp-audi
 part "all .wgsl modules Dawn smoke contract" node tests/gpu/dawn-wgsl-smoke-check.ts --static-only
 part "kv_q8_0_attn online softmax parity (64/128/256)" node tests/gpu/kv-q8-0-dawn-check.ts --cpu-only
 part "SIMD plain vs relaxed unified parity (T1088)" node tests/kernels/simd-relaxed-parity-check.ts
+part "SharedArrayBuffer Atomics.wait/notify deadlock recovery (T1089)" node tests/runtime/atomics-recovery-check.ts
 # T1012: enforce bundle gzip budget & lazy-chunk isolation whenever dist/ is built
 if [ -d dist/_astro ]; then part "bundle size and lazy-chunk budget (T1012)" node tests/checks/bundle-budget-check.ts; fi
 
