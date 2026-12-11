@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1262 [高][RAG][Python] `src/python/engine/rag_hybrid.py` の BM25 + ベクトル検索 RRF（Reciprocal Rank Fusion）重み・日本語形態素/N-gram 分割精度のベンチマークとテスト拡充 — 未着手
-  - [ ] T1262.1 [高][RAG] `src/python/engine/rag_hybrid.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1262.1.1 [高][分析] `src/python/engine/rag_hybrid.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1262.1.2 [高][設計] `src/python/engine/rag_hybrid.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1262.2 [高][RAG] `src/python/engine/rag_hybrid.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1262.2.1 [高][実装] `src/python/engine/rag_hybrid.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1262.2.2 [高][整合] `src/python/engine/rag_hybrid.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1262.3 [中][検証] `src/python/engine/rag_hybrid.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1262.3.1 [中][テスト] `src/python/engine/rag_hybrid.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1262.3.2 [中][CI] `src/python/engine/rag_hybrid.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1263 [高][RAG][Python] `src/python/engine/document_chunker.py` のコードファイル（Python/TS/Rust/Markdown 見出し）構造認識チャンキングとオーバーラップ境界テスト — 未着手
   - [ ] T1263.1 [高][RAG] `src/python/engine/document_chunker.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1263.1.1 [高][分析] `src/python/engine/document_chunker.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19590,21 +19580,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1262 [高][RAG][Python] `src/python/engine/rag_hybrid.py` の BM25 + ベクトル検索 RRF（Reciprocal Rank Fusion）重み・日本語形態素/N-gram 分割精度のベンチマークとテスト拡充 — 状態: **未着手**
-- 背景: 英語スペース区切り前提の BM25 だと日本語ドキュメント検索再現率が落ちるため、日本語 CJK バイグラム/文字 N-gram 処理精度を検証する。
-
-#### T1262.1 [高][RAG] `src/python/engine/rag_hybrid.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1262.1.1 [高][分析] `src/python/engine/rag_hybrid.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1262.1.2 [高][設計] `src/python/engine/rag_hybrid.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1262.2 [高][RAG] `src/python/engine/rag_hybrid.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1262.2.1 [高][実装] `src/python/engine/rag_hybrid.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1262.2.2 [高][整合] `src/python/engine/rag_hybrid.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1262.3 [中][検証] `src/python/engine/rag_hybrid.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1262.3.1 [中][テスト] `src/python/engine/rag_hybrid.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1262.3.2 [中][CI] `src/python/engine/rag_hybrid.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1263 [高][RAG][Python] `src/python/engine/document_chunker.py` のコードファイル（Python/TS/Rust/Markdown 見出し）構造認識チャンキングとオーバーラップ境界テスト — 状態: **未着手**
 - 背景: 関数定義やコードブロックの途中で不自然に分割されて RAG 回答精度が下がるのを防ぐ。

@@ -1,14 +1,19 @@
-"""T963.3: Unit tests and latency benchmark for Hybrid RAG (BM25 + Vector RRF + Cross-Encoder Reranker)."""
+"""T963.3 & T1262: Unit tests and latency/accuracy benchmarks for Hybrid RAG
+(Japanese script-boundary/N-gram BM25 + Vector RRF weights + Cross-Encoder Reranker)."""
 from __future__ import annotations
 
 import time
 
+import pytest
 from engine.rag import DocumentChunk
 from engine.rag_hybrid import (
     BM25Index,
     CrossEncoderReranker,
     HybridRagRetriever,
+    evaluate_rrf_weights,
+    normalize_rag_text,
     reciprocal_rank_fusion,
+    tokenize_hybrid,
 )
 
 
@@ -120,3 +125,55 @@ def test_hybrid_latency_benchmark_100_and_1000_chunks():
         assert t_bm25 < 1000.0
         assert t_rrf < 1500.0
         assert t_rerank < 500.0
+
+
+def test_japanese_nfkc_script_boundary_tokenization_and_rrf_weight_sweep():
+    """T1262: Verify NFKC normalization, Japanese script-boundary tokens, particle filtering, and RRF alpha sweep."""
+    assert normalize_rag_text("Ｑｗｅｎ３－１．７Ｂ ﾊｲﾌﾞﾘｯﾄﾞ") == "Qwen3-1.7B ハイブリッド"
+    toks = tokenize_hybrid("ブラウザの圧縮キャッシュを永続保存します")
+    # Script-boundary compounds preserved without cross-particle bigrams
+    assert "ブラウザ" in toks
+    assert "圧縮" in toks
+    assert "キャッシュ" in toks
+    assert "永続保存" in toks
+    assert "ザの" not in toks
+    assert "の圧" not in toks
+    assert "の" not in toks
+
+    # Full-width / half-width query matches canonical Japanese/English corpus
+    corpus = _make_chunks(
+        [
+            "量子化パラメータとブロックサイズの設定一覧。",
+            "Qwen3-1.7Bのハイブリッド検索はBM25とベクトル検索をRRFで統合します。",
+            "モバイルSafariのWebGPUバッファ上限は683MiBです。",
+            "オフライン音声認識は16kHzモノラルPCMから対数メル特徴量を抽出します。",
+            "構造化出力はJSON SchemaからGBNF文法を生成してトークンマスクを適用します。",
+            "PyodideワーカーはOPFSにキャッシュされた量子化重みをストリーミング読込します。",
+        ]
+    )
+    retriever = HybridRagRetriever()
+    retriever.add_chunks(corpus)
+
+    queries_and_gold = [
+        ("Ｑｗｅｎ３ ﾊｲﾌﾞﾘｯﾄﾞ検索 RRF", "doc-1"),
+        ("モバイルSafari バッファ上限 683MiB", "doc-2"),
+        ("16kHz 対数メル特徴量 音声認識", "doc-3"),
+        ("JSON Schema GBNF トークンマスク", "doc-4"),
+        ("OPFS 量子化重み ストリーミング読込", "doc-5"),
+    ]
+    sweep = evaluate_rrf_weights(retriever, queries_and_gold, alphas=(0.0, 0.25, 0.5, 0.75, 1.0), rrf_k=60, top_k=5)
+    assert set(sweep.keys()) == {0.0, 0.25, 0.5, 0.75, 1.0}
+    assert sweep[0.5]["mrr"] >= 0.95
+    assert sweep[0.5]["recall_at_k"] == 1.0
+    assert sweep[0.5]["ndcg_at_k"] >= 0.95
+    assert sweep[0.5]["mrr"] >= sweep[1.0]["mrr"]
+
+    # Boundary & error validation
+    assert retriever.bm25_index.search("   ", top_k=5) == []
+    assert retriever.bm25_index.search("テスト", top_k=0) == []
+    with pytest.raises(ValueError):
+        reciprocal_rank_fusion([], [], k=0)
+    with pytest.raises(ValueError):
+        reciprocal_rank_fusion([], [], alpha=1.5)
+    with pytest.raises(ValueError):
+        BM25Index(k1=-1.0)

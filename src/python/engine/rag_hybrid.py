@@ -1,10 +1,11 @@
-"""T963: Hybrid RAG retrieval (Japanese N-gram + English BM25, Reciprocal Rank Fusion,
-proper-noun boost, and lightweight Cross-Encoder Reranker with latency budget)."""
+"""T963 & T1262: Hybrid RAG retrieval (NFKC-normalized Japanese script-boundary + N-gram + English BM25,
+Reciprocal Rank Fusion weight evaluation, proper-noun boost, and lightweight Cross-Encoder Reranker)."""
 from __future__ import annotations
 
 import math
 import re
 import time
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
 from typing import Literal
@@ -14,17 +15,27 @@ from engine.rag import DocumentChunk, SearchHit, VectorIndex
 RagSearchMode = Literal["vector", "hybrid", "hybrid_rerank"]
 
 _EN_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_.\-]*")
-_CJK_RUN_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]+")
+_JP_SEGMENT_RE = re.compile(r"[\u4e00-\u9fff々〆ヵヶ]+|[\u30a0-\u30ffー]+|[\u3040-\u309f]+")
 _PROPER_TERM_RE = re.compile(
-    r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ff]{3,}|[\u4e00-\u9fff]{3,})"
+    r"(?:[A-Z][A-Za-z0-9]*(?:[-_.][A-Za-z0-9]+)+|[A-Z]{2,}[0-9]*|[a-zA-Z]+-\d+[a-zA-Z0-9.]*|[\u30a0-\u30ffー]{3,}|[\u4e00-\u9fff]{3,})"
 )
+_JP_PARTICLES = frozenset({"の", "は", "が", "を", "に", "で", "と", "も", "へ", "や", "か", "ね", "よ"})
+
+
+def normalize_rag_text(text: str) -> str:
+    """Apply NFKC normalization so full-width ASCII and half-width katakana match canonical forms."""
+    if not text:
+        return ""
+    return unicodedata.normalize("NFKC", text)
 
 
 def tokenize_hybrid(text: str) -> list[str]:
-    """T963.1.1: Tokenize mixed English/code and Japanese text into words + CJK character N-grams."""
+    """T963.1.1 / T1262: Tokenize mixed English/code and Japanese text using NFKC normalization,
+    script-boundary segmentation (Kanji/Katakana/Hiragana), compound terms, and CJK N-grams."""
     if not text:
         return []
-    lower = text.lower()
+    norm = normalize_rag_text(text)
+    lower = norm.lower()
     tokens: list[str] = []
     for m in _EN_TOKEN_RE.finditer(lower):
         tok = m.group(0).strip("._-")
@@ -33,14 +44,21 @@ def tokenize_hybrid(text: str) -> list[str]:
             # Also split hyphen/dot compounds so both exact IDs and parts match
             if "-" in tok or "." in tok:
                 tokens.extend(sub for sub in re.split(r"[-.]", tok) if sub and sub != tok)
-    for m in _CJK_RUN_RE.finditer(lower):
-        run = m.group(0)
-        if len(run) == 1:
-            tokens.append(run)
-        else:
-            # Bigrams for Japanese compound precision + unigrams for recall
-            tokens.extend(run[i : i + 2] for i in range(len(run) - 1))
-            tokens.extend(run)
+    for m in _JP_SEGMENT_RE.finditer(lower):
+        seg = m.group(0)
+        if len(seg) == 1:
+            if seg not in _JP_PARTICLES:
+                tokens.append(seg)
+            continue
+        is_hiragana = "\u3040" <= seg[0] <= "\u309f"
+        # Whole compound token for Kanji / Katakana runs (2..16 chars)
+        if not is_hiragana and 2 <= len(seg) <= 16:
+            tokens.append(seg)
+        # Bigrams for Japanese compound precision
+        tokens.extend(seg[i : i + 2] for i in range(len(seg) - 1))
+        # Unigrams for Kanji/Katakana recall (skip Hiragana unigram noise)
+        if not is_hiragana:
+            tokens.extend(seg)
     return tokens
 
 
@@ -48,7 +66,8 @@ def extract_proper_terms(text: str) -> set[str]:
     """Extract proper-noun / model-ID / Japanese compound candidates for exact-match boost."""
     if not text:
         return set()
-    return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(text) if len(m.group(0)) >= 2}
+    norm = normalize_rag_text(text)
+    return {m.group(0).lower() for m in _PROPER_TERM_RE.finditer(norm) if len(m.group(0)) >= 2}
 
 
 def _chunk_key(chunk: DocumentChunk) -> tuple[str, int]:
@@ -77,7 +96,7 @@ class BM25Index:
             self._chunks.append(chunk)
             self._doc_tfs.append(tf)
             self._doc_lens.append(len(toks))
-            self._doc_lower.append(chunk.text.lower())
+            self._doc_lower.append(normalize_rag_text(chunk.text).lower())
             for term in tf:
                 self._doc_freq[term] += 1
         total = sum(self._doc_lens)
@@ -175,8 +194,8 @@ def _default_cross_encoder_logit(query: str, text: str) -> float:
     """Lightweight deterministic cross-interaction scorer (fallback when neural bge/jina
     reranker weights are not loaded). Combines exact phrase match, proper-noun coverage,
     query term coverage, and proximity density."""
-    q_clean = query.strip().lower()
-    t_clean = text.strip().lower()
+    q_clean = normalize_rag_text(query).strip().lower()
+    t_clean = normalize_rag_text(text).strip().lower()
     if not q_clean or not t_clean:
         return -6.0
 
@@ -202,7 +221,8 @@ def _default_cross_encoder_logit(query: str, text: str) -> float:
     # Minimum token span proximity bonus when >= 2 query tokens match
     proximity_bonus = 0.0
     if len(matched) >= 2:
-        positions = [i for i, tok in enumerate(t_toks) if tok in set(matched)]
+        matched_set = set(matched)
+        positions = [i for i, tok in enumerate(t_toks) if tok in matched_set]
         if len(positions) >= 2:
             span = max(1, positions[-1] - positions[0] + 1)
             proximity_bonus = min(1.5, len(matched) / float(span))
@@ -319,3 +339,36 @@ class HybridRagRetriever:
                 latency_budget_ms=latency_budget_ms,
             )
         return fused[:top_k]
+
+
+def evaluate_rrf_weights(
+    retriever: HybridRagRetriever,
+    queries_and_gold: Sequence[tuple[str, str]],
+    *,
+    alphas: Sequence[float] = (0.0, 0.25, 0.5, 0.75, 1.0),
+    rrf_k: int = 60,
+    top_k: int = 5,
+) -> dict[float, dict[str, float]]:
+    """T1262: Benchmark RRF alpha weights (0.0=BM25-only .. 1.0=vector-only) on MRR, Recall@k, and NDCG@k."""
+    if not queries_and_gold:
+        return {float(a): {"mrr": 0.0, "recall_at_k": 0.0, "ndcg_at_k": 0.0} for a in alphas}
+    report: dict[float, dict[str, float]] = {}
+    n = float(len(queries_and_gold))
+    for alpha in alphas:
+        rr_sum = 0.0
+        recall_hits = 0
+        ndcg_sum = 0.0
+        for query, gold_id in queries_and_gold:
+            hits = retriever.search(query, top_k=top_k, mode="hybrid", alpha=alpha, rrf_k=rrf_k)
+            ids = [h.chunk.doc_id for h in hits]
+            if gold_id in ids:
+                rank = ids.index(gold_id) + 1
+                recall_hits += 1
+                rr_sum += 1.0 / rank
+                ndcg_sum += 1.0 / math.log2(rank + 1)
+        report[float(alpha)] = {
+            "mrr": round(rr_sum / n, 4),
+            "recall_at_k": round(recall_hits / n, 4),
+            "ndcg_at_k": round(ndcg_sum / n, 4),
+        }
+    return report
