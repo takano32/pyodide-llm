@@ -4,20 +4,19 @@ import { BATCH, GPU_DONE, GPU_FAILED, GPU_BEAT, GPU_WANTED } from "../jobs.ts";
 import { GPU_END_MS, GPU_BLOCK, GPU_TOKENS, GPU_RECHECK, TOKEN_RECHECK, promptTimes, tokenTimes, PROMPTS_UNTIMED, PROMPTS_GPU, PROMPTS_CPU, gpuLine, STOPS_MOST } from "./choice.ts";
 import { cpuReadBytes, cpuOf, aloneVerdict, OUTSIDE_VOCABULARY } from "./alone.ts";
 import { REASONS } from "./reasons.ts";
-import { gpuPacking } from "./alone.ts";
 import { halfToFloat } from "./memory.ts";
-import { kindOf, lastKept } from "./gpufit.ts";
+import { lastKept } from "./gpufit.ts";
 import { NO_KIND_NUMBERS } from "./kinds.ts";
 import type { Answers } from "./choice.ts";
 import type { Control } from "./control.ts";
 import type { Direct } from "./alone.ts";
-import type { Force, KindNumbers, Matrix, Remembered, ToGpu, Tokens } from "../contracts/gpu/protocol.ts";
+import type { Force, KindNumbers, Remembered, ToGpu } from "../contracts/gpu/protocol.ts";
 import type { Shape, Placed, Taken } from "./gpufit.ts";
 
-import { GPU_QUIET_MS, triedSaid } from "./gpusidehelpers.ts";
+import { GPU_QUIET_MS, buildGpuMatricesPlan, buildGpuTokensPlan, nextRecheckSide, resolveNoGpuReason, triedSaid } from "./gpusidehelpers.ts";
 import { createGpuRecovery } from "./gpu-recovery.ts";
-import type { Chosen, CpuSide, GpuWorker, Listed, Side } from "./gpusidehelpers.ts";
-export type { Chosen, CpuSide, GpuWorker, Side };
+import type { Chosen, CpuSide, GpuSideController, GpuWorker, Listed, Side } from "./gpusidehelpers.ts";
+export type { Chosen, CpuSide, GpuSideController, GpuWorker, Side };
 let gpuRequests = 0;
 
 /** T349: the GPU's side of one engine (createForward(), which hands in what it reads of it): the GPU's worker started
@@ -39,10 +38,10 @@ let gpuRequests = 0;
 
 export function gpuSide({ shape, weights, taken, cpuSide, control, threads, options }: {
   shape: Shape; weights: Placed; taken: Taken; cpuSide: CpuSide; control: Control; threads: { readonly count: number; readonly searching: boolean };
-  options: { gpu: (() => GpuWorker) | undefined; remembered: Remembered | undefined; force?: Force; direct: Direct | undefined; stalledMs: number; now: () => number } }) {
+  options: { gpu: (() => GpuWorker) | undefined; remembered: Remembered | undefined; force?: Force; direct: Direct | undefined; stalledMs: number; now: () => number } }): GpuSideController {
   const { dim, hidden, layers, heads, kvHeads, headSize, kvDim, vocab, seqLen, D, halfKV, eps, rotary, kvStart, turning, layerNorm, parallel,
-    sharedClassifier, activation, windows, locals, gpuKinds, kinds, places, attending, stateBytes, rotated, layerShapes, valueNorm, softcap, scoreSoftcap, perLayer, counts, stackPlaces } = shape;
-  const { base, embedding, wo, wcls, finalW, finalB, cosTable, sinTable, positions, channels, localCos, localSin, signs, codebooks } = weights;
+    activation, windows, locals, gpuKinds, kinds, places, attending, stateBytes, rotated, layerShapes, valueNorm, scoreSoftcap, perLayer } = shape;
+  const { wo, cosTable, sinTable, localCos, localSin, signs, codebooks } = weights;
   const { matrices: gpuMatrices, vectors: gpuVectors, whyNot: gpuWhyNot, tokensWhyNot, staging, rows: gpuRows, ids: gpuIds, inputs: gpuInputs } = taken;
   const { memory, views, grow, embed, layersInputs, fromStaging, stagingFinite, run, unfiniteBy, follows, stateToStaging, stateFromStaging } = cpuSide;
   const { ctl, waitUntil } = control;
@@ -92,29 +91,11 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     if (why) stopGpu(why);
     else startGpu();
   });
-  // T152: what gpu.ts takes for a generation's steps: the classifier and (where it is another table) the embedding,
-  function gpuTokensPlan(): Tokens {
-    if (!wcls) throw new Error("missing classifier matrix");
-    return { classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: [wcls.layer(0)[0], wcls.layer(0)[1]] },
-      embedding: sharedClassifier ? null
-        : { rows: vocab, n: dim, packing: gpuPacking(embedding.kind), at: [base + embedding.offset, base + embedding.scales] },
-      final: finalW, finalBias: finalB, positions, outliers: channels.length > 0, channels, ids: gpuIds, most: tokensMost, softcap };
-  }
+  const gpuTokensPlan = () => buildGpuTokensPlan(shape, weights, gpuIds, tokensMost);
   function startGpu() {
     // the values of a head RoPE turns: all of them, GPT-NeoX's first rotary (T154), none of GPT-2's
     const turned = !turning ? 0 : rotary > 0 && rotary < headSize ? rotary : headSize;
-    // (T547.1: packing, the checkpoint's: int6, T155, as llm.pack6 packs them; ternary, T232, two bits a
-    const matrices = Object.fromEntries(Object.entries(gpuMatrices(!tokensWhyNot)).map(([name, m]): [string, Matrix] => {
-      // (T334.1: of the layers of its stack, where those are some of the layers whatever their kinds: a Gemma 4's)
-      const of = kindOf(name, shape), count = Object.entries(counts).find(([k]) => k === name)?.[1] ?? (of ? kinds.filter((kind) => kind === of).length : layers);
-      const at = (l: number): [number, number] => { const row = m.layers ? m.layers[l].layer(0) : m.layer(l); return [row[0], row[1]]; };
-      // (T547.3.1's review: a packing a layer, said here where a short list would be an undefined packing on the GPU)
-      if (m.layers && m.layers.length !== count) throw new Error(`The matrix ${name} has ${m.layers.length} layers of their own kinds, and the GPU's plan ${count}.`);
-      return [name, { rows: m.rows, n: m.n, ...(m.layers ? { packing: "layers", packings: m.layers.map((layer) => gpuPacking(layer.kind)) } : { packing: gpuPacking(m.kind) }),
-        layers: Array.from({ length: count }, (_, l) => at(l)), ...(of ? { of } : {}),
-        // (T334.1: and every layer's place in it, where it is of some layers whatever their kinds: a Gemma 4's)
-        ...(() => { const at = Object.entries(stackPlaces).find(([k]) => k === name)?.[1]; return at ? { at } : {}; })() }];
-    }));
+    const matrices = buildGpuMatricesPlan(shape, gpuMatrices, !tokensWhyNot);
     const listen = () => {
       clearTimeout(quietTimer);
       quietTimer = setTimeout(() => stopGpu(REASONS.quiet(GPU_QUIET_MS)), GPU_QUIET_MS);
@@ -473,18 +454,20 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     // today's (a device that heats up, a GPU timed while the CPU was busy)
     written = 0;
     const whole = gpuOn && !always ? times.of(GPU_BLOCK, threads.count) : null;
-    if (whole && ++sinceCheck >= GPU_RECHECK && !recheck && !threads.searching) {
-      recheck = whole.faster ? "cpu" : "gpu";
-      sinceCheck = 0;
+    const promptCheck = nextRecheckSide(gpuOn, always, whole ? whole.faster : null, sinceCheck, GPU_RECHECK, recheck, threads.searching);
+    recheck = promptCheck.recheck;
+    sinceCheck = promptCheck.since;
+    if (promptCheck.triggered) {
       console.info(`gpu: the ${recheck === "cpu" ? "CPU on the end" : "GPU on the beginning"} of the next long prompt, to time it again`);
     }
     // T152: the same for the steps of a generation, the side not chosen taking its first ones
     gpuSampled = 0;
     const stepsNow = tokensOn && !always ? steps.of(threads.count) : null;
-    if (stepsNow && ++sinceTokens >= GPU_RECHECK && !tokenRecheck && !threads.searching) {
-      tokenRecheck = stepsNow.faster ? "cpu" : "gpu";
+    const stepCheck = nextRecheckSide(tokensOn, always, stepsNow ? stepsNow.faster : null, sinceTokens, GPU_RECHECK, tokenRecheck, threads.searching);
+    tokenRecheck = stepCheck.recheck;
+    sinceTokens = stepCheck.since;
+    if (stepCheck.triggered) {
       cpuRecheck = TOKEN_RECHECK;
-      sinceTokens = 0;
       console.info(`gpu: the ${tokenRecheck === "cpu" ? `CPU on the first ${TOKEN_RECHECK} steps` : "GPU on the first steps"} of the next generation, to time it again`);
     }
     tokenVerdict();
@@ -587,8 +570,8 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     get ready() { return gpuOn ? gpuChosen : undefined; },
     /** T184: why the prompts stay on the CPU (no WebGPU, a fallback adapter, a model the GPU does not take yet, a
      * failure), or null while none is known; T152: and why a generation's steps do */
-    get whyNot() { return gpu ? gpuReason : (typeof self !== "undefined" && self.navigator?.gpu ? REASONS.notUsedInRound : REASONS.noWebGpu); },
-    get stepsWhyNot() { return gpu ? gpuReason ?? tokensReason : (typeof self !== "undefined" && self.navigator?.gpu ? REASONS.notUsedInRound : REASONS.noWebGpu); },
+    get whyNot() { return gpu ? gpuReason : resolveNoGpuReason(typeof self !== "undefined" && Boolean(self.navigator?.gpu)); },
+    get stepsWhyNot() { return gpu ? gpuReason ?? tokensReason : resolveNoGpuReason(typeof self !== "undefined" && Boolean(self.navigator?.gpu)); },
     /** T135, T152: the tokens of a prompt and the steps that went through the GPU since the generation began */
     get promptTokens() { return gpuTokens; },
     get sampled() { return gpuSampled; },

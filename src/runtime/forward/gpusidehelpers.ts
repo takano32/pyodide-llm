@@ -66,7 +66,11 @@
     // written, none of its ids taken): the CPU takes the step, from keys and values that are its own
 
 // forward/gpusidehelpers.ts (T739): types and formatting helpers split from forward/gpuside.ts.
-import type { CachePlace, FromGpu, ToGpu, Tried } from "../contracts/gpu/protocol.ts";
+import { gpuPacking } from "./alone.ts";
+import { kindOf } from "./gpufit.ts";
+import { REASONS } from "./reasons.ts";
+import type { CachePlace, FromGpu, Matrix, ToGpu, Tokens, Tried } from "../contracts/gpu/protocol.ts";
+import type { Placed, Shape, Taken } from "./gpufit.ts";
 import type { GpuChose } from "../contracts/messages.ts";
 
 /** T456: the side the benchmark puts every block of a prompt and every step on, or null: the page's choice */
@@ -112,4 +116,111 @@ export function triedSaid(forms: Tried[], digits: number) {
   return forms.map((f) => `${f.name} ${f.none ?? (f.remembered ? "remembered" : f.ms ? `${f.ms.toFixed(digits)} ms` : "untimed")}`).join("; ");
 }
 
+/** T1322: Shared contract between forward/gpuside.ts, forward/alone.ts, and forward/engine-facade.ts. */
+export interface GpuSideController {
+  generationBegan(): void;
+  prompt(list: number[], pos: number): void;
+  cpuWrote(pos: number): void;
+  cpuStepBegan(needLogits: boolean): boolean;
+  cpuStepEnded(milliseconds: number): void;
+  generateMany(token: number, pos: number, history: Listed, length: number, count: number, temperature: number, topp: number, penalty: number, randoms: Listed, stops: Listed, topK?: number, minP?: number, presence?: number, written?: number): number[] | undefined;
+  put(side: Side): void;
+  notHere(): Error;
+  release(): Promise<boolean>;
+  gettingReady(): boolean;
+  promptBlock(): number;
+  tokenBlock(): number;
+  keysAndValues(from: number, count: number): { keys: Float32Array; values: Float32Array };
+  readonly note: Promise<string> | undefined;
+  readonly status: string | undefined;
+  readonly chosen: Chosen | null;
+  readonly ready: Chosen | null | undefined;
+  readonly whyNot: string | null;
+  readonly stepsWhyNot: string | null | undefined;
+  readonly promptTokens: number;
+  readonly sampled: number;
+}
 
+/** T1322: Unified reason when GPU worker is inactive or unavailable. */
+export function resolveNoGpuReason(hasNavigatorGpu: boolean): string {
+  return hasNavigatorGpu ? REASONS.notUsedInRound : REASONS.noWebGpu;
+}
+
+/** T1322: Shared recheck scheduler for both prompt blocks and generation steps. */
+export function nextRecheckSide(
+  enabled: boolean,
+  always: boolean,
+  faster: boolean | null,
+  since: number,
+  threshold: number,
+  activeRecheck: "cpu" | "gpu" | null,
+  searching: boolean,
+): { recheck: "cpu" | "gpu" | null; since: number; triggered: boolean } {
+  if (!enabled || always || faster === null) {
+    return { recheck: activeRecheck, since, triggered: false };
+  }
+  const nextSince = since + 1;
+  if (nextSince >= threshold && !activeRecheck && !searching) {
+    return { recheck: faster ? "cpu" : "gpu", since: 0, triggered: true };
+  }
+  return { recheck: activeRecheck, since: nextSince, triggered: false };
+}
+
+/** T1322: Build GPU tokens plan using alone.ts gpuPacking contract. */
+export function buildGpuTokensPlan(
+  shape: Pick<Shape, "dim" | "vocab" | "sharedClassifier" | "softcap">,
+  weights: Pick<Placed, "base" | "embedding" | "wcls" | "finalW" | "finalB" | "positions" | "channels">,
+  gpuIds: number,
+  tokensMost: number,
+): Tokens {
+  const { wcls, embedding, base, finalW, finalB, positions, channels } = weights;
+  if (!wcls) throw new Error("missing classifier matrix");
+  return {
+    classifier: { rows: wcls.rows, n: wcls.n, packing: gpuPacking(wcls.kind), at: [wcls.layer(0)[0], wcls.layer(0)[1]] },
+    embedding: shape.sharedClassifier
+      ? null
+      : { rows: shape.vocab, n: shape.dim, packing: gpuPacking(embedding.kind), at: [base + embedding.offset, base + embedding.scales] },
+    final: finalW,
+    finalBias: finalB,
+    positions,
+    outliers: channels.length > 0,
+    channels,
+    ids: gpuIds,
+    most: tokensMost,
+    softcap: shape.softcap,
+  };
+}
+
+/** T1322: Build GPU matrices plan shared across standard and GPU-alone execution paths. */
+export function buildGpuMatricesPlan(
+  shape: Shape,
+  gpuMatrices: Taken["matrices"],
+  includeTokens: boolean,
+): Record<string, Matrix> {
+  const { layers, kinds, counts, stackPlaces } = shape;
+  return Object.fromEntries(
+    Object.entries(gpuMatrices(includeTokens)).map(([name, m]): [string, Matrix] => {
+      const of = kindOf(name, shape);
+      const count = Object.entries(counts).find(([k]) => k === name)?.[1] ?? (of ? kinds.filter((kind) => kind === of).length : layers);
+      const at = (l: number): [number, number] => {
+        const row = m.layers ? m.layers[l].layer(0) : m.layer(l);
+        return [row[0], row[1]];
+      };
+      if (m.layers && m.layers.length !== count) {
+        throw new Error(`The matrix ${name} has ${m.layers.length} layers of their own kinds, and the GPU's plan ${count}.`);
+      }
+      const stackAt = Object.entries(stackPlaces).find(([k]) => k === name)?.[1];
+      return [
+        name,
+        {
+          rows: m.rows,
+          n: m.n,
+          ...(m.layers ? { packing: "layers", packings: m.layers.map((layer) => gpuPacking(layer.kind)) } : { packing: gpuPacking(m.kind) }),
+          layers: Array.from({ length: count }, (_, l) => at(l)),
+          ...(of ? { of } : {}),
+          ...(stackAt ? { at: stackAt } : {}),
+        },
+      ];
+    }),
+  );
+}

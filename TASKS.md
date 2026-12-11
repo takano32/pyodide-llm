@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1322 [最優先][ランタイム][保守] 68 コミット・596 行の `src/runtime/forward/gpuside.ts` と 57 コミットの `alone.ts` の重複制御ロジック整理と共通契約抽出 — 未着手
-  - [ ] T1322.1 [最優先][ランタイム] `src/runtime/forward/gpuside.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1322.1.1 [最優先][分析] `src/runtime/forward/gpuside.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1322.1.2 [最優先][設計] `src/runtime/forward/gpuside.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1322.2 [最優先][ランタイム] `src/runtime/forward/gpuside.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1322.2.1 [最優先][実装] `src/runtime/forward/gpuside.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1322.2.2 [最優先][整合] `src/runtime/forward/gpuside.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1322.3 [高][検証] `src/runtime/forward/gpuside.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1322.3.1 [高][テスト] `src/runtime/forward/gpuside.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1322.3.2 [高][CI] `src/runtime/forward/gpuside.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1381 [最優先][CI][検証] デプロイ済み最新サイトに対して `Browsers`（`.github/workflows/browsers.yml`）5 OS マトリクスを実行し `T978` モバイル UI・`mobile-overflow.ts` の全ブラウザ通過を確認 — 未着手
   - [ ] T1381.1 [最優先][CI] `Browsers` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T1381.1.1 [最優先][分析] `Browsers` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -20207,21 +20197,6 @@
 #### T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T1322 [最優先][ランタイム][保守] 68 コミット・596 行の `src/runtime/forward/gpuside.ts` と 57 コミットの `alone.ts` の重複制御ロジック整理と共通契約抽出 — 状態: **未着手**
-- 背景: GPU 側実行と単独実行の微妙な差異がバグの温床になっているため共通インターフェースを整理する。
-
-#### T1322.1 [最優先][ランタイム] `src/runtime/forward/gpuside.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1322.1.1 [最優先][分析] `src/runtime/forward/gpuside.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1322.1.2 [最優先][設計] `src/runtime/forward/gpuside.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1322.2 [最優先][ランタイム] `src/runtime/forward/gpuside.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1322.2.1 [最優先][実装] `src/runtime/forward/gpuside.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1322.2.2 [最優先][整合] `src/runtime/forward/gpuside.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1322.3 [高][検証] `src/runtime/forward/gpuside.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1322.3.1 [高][テスト] `src/runtime/forward/gpuside.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1322.3.2 [高][CI] `src/runtime/forward/gpuside.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1381 [最優先][CI][検証] デプロイ済み最新サイトに対して `Browsers`（`.github/workflows/browsers.yml`）5 OS マトリクスを実行し `T978` モバイル UI・`mobile-overflow.ts` の全ブラウザ通過を確認 — 状態: **未着手**
 - 背景: 前回実行は `a9305943` 時点であり、`T978` および `dbe7c86b` 反映後の Chromium / Firefox / WebKit / Chrome / Edge 横断確認を行う。
