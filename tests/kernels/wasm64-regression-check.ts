@@ -207,7 +207,7 @@ function inspectWasm64Binary(buf: Uint8Array): WasmInspection {
   type Simd64 = {
     mul_mat_vec_f32: (xout: bigint, x: bigint, w: bigint, n: number, r0: number, r1: number) => void;
     quantize_x: (xq: bigint, xs: bigint, x: bigint, n: number, bias: number) => void;
-    mul_mat_vec_q8: (xout: bigint, xq: bigint, xs: bigint, wq: bigint, ws: bigint, n: number, r0: number, r1: number) => void;
+    mul_mat_vec_q8: (xout: bigint, xq: bigint, xs: bigint, wq: bigint, ws: bigint, wc: bigint, n: number, r0: number, r1: number) => void;
     flash_attn: (out: bigint, q: bigint, kc: bigint, vc: bigint, att: bigint, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number) => void;
     flash_attn_capped: (out: bigint, q: bigint, kc: bigint, vc: bigint, att: bigint, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number, cap: number) => void;
   };
@@ -340,6 +340,159 @@ function inspectWasm64Binary(buf: Uint8Array): WasmInspection {
     block.mul_mat_vec_mxfp4(outOff, xOff, wOff, sOff, n, 0, rows);
     assert.ok(Math.abs(out[0] - 32.0) < 1e-4, `mul_mat_vec_mxfp4 >4GiB row 0: got ${out[0]}, want 32.0`);
     assert.ok(Math.abs(out[1] - 64.0) < 1e-4, `mul_mat_vec_mxfp4 >4GiB row 1: got ${out[1]}, want 64.0`);
+  }
+
+  // T1087: 4 GiB boundary-straddling (0x1_0000_0000 crossing) pointer arithmetic & overflow regressions.
+  // Place a second sentinel at low-memory 0x200 (512 B) to catch (0xFFFF_FE00 + delta) 32-bit wraparound.
+  const lowSentinel = new Float32Array(mem.buffer, 512, 16);
+  lowSentinel.fill(-9876.25);
+
+  const relaxedBytes = fs.readFileSync(path.join(builtDir, "simdkernel_relaxed_plain64.wasm"));
+  const { instance: relaxedInst } = await WebAssembly.instantiate(relaxedBytes, { env: { memory: mem } });
+  const relaxed = relaxedInst.exports as unknown as {
+    mul_mat_vec_q8: (xout: bigint, xq: bigint, xs: bigint, wq: bigint, ws: bigint, n: number, r0: number, r1: number) => void;
+  };
+
+  // T1087.1: mul_mat_vec_f32 weight matrix straddling 0x1_0000_0000 (starts at 4GiB - 256B, spans 1024B)
+  {
+    const n = 32;
+    const rows = 8;
+    const wOff = ABOVE_4G - 256n; // rows 0..1 below 4GiB, rows 2..7 above 4GiB
+    const xOff = ABOVE_4G + 65536n;
+    const outOff = ABOVE_4G + 66048n;
+    const w = new Float32Array(mem.buffer, Number(wOff), rows * n);
+    const x = new Float32Array(mem.buffer, Number(xOff), n);
+    const out = new Float32Array(mem.buffer, Number(outOff), rows);
+    for (let i = 0; i < n; i++) x[i] = Math.cos(i * 0.2);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < n; c++) w[r * n + c] = ((r * 3 + c) % 11 - 5) * 0.15;
+    }
+    simd.mul_mat_vec_f32(outOff, xOff, wOff, n, 0, rows);
+    for (let r = 0; r < rows; r++) {
+      let want = 0;
+      for (let c = 0; c < n; c++) want += w[r * n + c] * x[c];
+      assert.ok(Math.abs(out[r] - want) < 1e-4, `T1087 mul_mat_vec_f32 straddle 4GiB row ${r}: got ${out[r]}, want ${want}`);
+    }
+  }
+
+  // T1087.2: mul_mat_vec_q8 (plain64 + relaxed64) weight matrix straddling 0x1_0000_0000
+  {
+    const n = 64;
+    const rows = 8;
+    const groups = n / 32;
+    const wqOff = ABOVE_4G - 128n; // rows 0..1 below 4GiB, rows 2..7 above 4GiB
+    const wsOff = ABOVE_4G + 69632n;
+    const xOff = ABOVE_4G + 70000n;
+    const xqOff = ABOVE_4G + 70512n;
+    const xsOff = ABOVE_4G + 71024n;
+    const outPlainOff = ABOVE_4G + 71536n;
+    const outRelaxOff = ABOVE_4G + 72048n;
+    const x = new Float32Array(mem.buffer, Number(xOff), n);
+    const wq = new Int8Array(mem.buffer, Number(wqOff), rows * n);
+    const ws = new Float32Array(mem.buffer, Number(wsOff), rows * groups);
+    const outPlain = new Float32Array(mem.buffer, Number(outPlainOff), rows);
+    const outRelax = new Float32Array(mem.buffer, Number(outRelaxOff), rows);
+    for (let i = 0; i < n; i++) x[i] = Math.sin(i * 0.4) * 1.5;
+    for (let r = 0; r < rows; r++) {
+      for (let g = 0; g < groups; g++) ws[r * groups + g] = 0.015 * (r + 1);
+      for (let c = 0; c < n; c++) wq[r * n + c] = ((r * 13 + c * 5) % 25) - 12;
+    }
+    const wcOff = ABOVE_4G + 72560n;
+    const xq64Off = ABOVE_4G + 73072n;
+    const xs64Off = ABOVE_4G + 73584n;
+    const wc = new Int32Array(mem.buffer, Number(wcOff), rows * groups);
+    for (let r = 0; r < rows; r++) {
+      for (let g = 0; g < groups; g++) {
+        let s = 0;
+        for (let c = 0; c < 32; c++) s += wq[r * n + g * 32 + c];
+        wc[r * groups + g] = -64 * s;
+      }
+    }
+    simd.quantize_x(xqOff, xsOff, xOff, n, 0);
+    simd.mul_mat_vec_q8(outPlainOff, xqOff, xsOff, wqOff, wsOff, n, 0, rows);
+    simd.quantize_x(xq64Off, xs64Off, xOff, n, 64);
+    relaxed.mul_mat_vec_q8(outRelaxOff, xq64Off, xs64Off, wqOff, wsOff, wcOff, n, 0, rows);
+    for (let r = 0; r < rows; r++) {
+      let want = 0;
+      for (let g = 0; g < groups; g++) {
+        for (let c = 0; c < 32; c++) want += wq[r * n + g * 32 + c] * ws[r * groups + g] * x[g * 32 + c];
+      }
+      assert.ok(Math.abs(outPlain[r] - want) < 0.08, `T1087 plain64 q8 straddle row ${r}: got ${outPlain[r]}, want ${want}`);
+      assert.ok(Math.abs(outRelax[r] - want) < 0.08, `T1087 relaxed64 q8 straddle row ${r}: got ${outRelax[r]}, want ${want}`);
+    }
+  }
+
+  // T1087.3: flash_attn KV cache straddling 0x1_0000_0000 (positions 0..1 below 4GiB, 2..7 above 4GiB)
+  {
+    const nh = 2;
+    const nkv = 2;
+    const hs = 16;
+    const pos = 7; // 8 positions * 2 kv * 16 * 4B = 1024B
+    const kOff = ABOVE_4G - 256n;
+    const vOff = ABOVE_4G + 80000n;
+    const qOff = ABOVE_4G + 82048n;
+    const attOff = ABOVE_4G + 83072n;
+    const outOff = ABOVE_4G + 84096n;
+    const q = new Float32Array(mem.buffer, Number(qOff), nh * hs);
+    const k = new Float32Array(mem.buffer, Number(kOff), (pos + 1) * nkv * hs);
+    const v = new Float32Array(mem.buffer, Number(vOff), (pos + 1) * nkv * hs);
+    const out = new Float32Array(mem.buffer, Number(outOff), nh * hs);
+    for (let i = 0; i < q.length; i++) q[i] = ((i % 7) - 3) * 0.35;
+    for (let i = 0; i < k.length; i++) {
+      k[i] = ((i % 11) - 5) * 0.2;
+      v[i] = ((i % 9) - 4) * 0.3;
+    }
+    simd.flash_attn(outOff, qOff, kOff, vOff, attOff, pos, nh, nkv, hs, 0, nh);
+    const scale = 1 / Math.sqrt(hs);
+    for (let h = 0; h < nh; h++) {
+      const scores: number[] = [];
+      for (let p = 0; p <= pos; p++) {
+        let s = 0;
+        for (let d = 0; d < hs; d++) s += q[h * hs + d] * k[(p * nkv + h) * hs + d] * scale;
+        scores.push(s);
+      }
+      const maxS = Math.max(...scores);
+      const exps = scores.map((s) => Math.exp(s - maxS));
+      const sumE = exps.reduce((a, b) => a + b, 0);
+      for (let d = 0; d < hs; d++) {
+        let want = 0;
+        for (let p = 0; p <= pos; p++) want += (exps[p] / sumE) * v[(p * nkv + h) * hs + d];
+        assert.ok(Math.abs(out[h * hs + d] - want) < 1e-4, `T1087 flash_attn straddle 4GiB h=${h} d=${d}: got ${out[h * hs + d]}, want ${want}`);
+      }
+    }
+  }
+
+  // T1087.4: blockkernel_plain64.wasm mul_mat_vec_mxfp4 straddling 0x1_0000_0000
+  {
+    const n = 32;
+    const rows = 8;
+    const wOff = ABOVE_4G - 32n; // rows 0..1 below 4GiB, rows 2..7 above 4GiB
+    const sOff = ABOVE_4G + 89600n;
+    const xOff = ABOVE_4G + 90112n;
+    const outOff = ABOVE_4G + 90624n;
+    const x = new Float32Array(mem.buffer, Number(xOff), n);
+    const w = new Uint8Array(mem.buffer, Number(wOff), rows * (n / 2));
+    const scales = new Uint8Array(mem.buffer, Number(sOff), rows * (n / 32));
+    const out = new Float32Array(mem.buffer, Number(outOff), rows);
+    x.fill(1.0);
+    w.fill(0x22);
+    for (let r = 0; r < rows; r++) scales[r] = 127 + (r % 2); // 1.0 or 2.0
+    block.mul_mat_vec_mxfp4(outOff, xOff, wOff, sOff, n, 0, rows);
+    for (let r = 0; r < rows; r++) {
+      const want = r % 2 === 0 ? 32.0 : 64.0;
+      assert.ok(Math.abs(out[r] - want) < 1e-4, `T1087 mxfp4 straddle 4GiB row ${r}: got ${out[r]}, want ${want}`);
+    }
+  }
+
+  // T1087.5: out-of-bounds 64-bit pointer must trap with WebAssembly.RuntimeError (no silent wraparound)
+  assert.throws(
+    () => simd.mul_mat_vec_f32(BigInt(mem.buffer.byteLength) + 1024n, ABOVE_4G, ABOVE_4G, 32, 0, 1),
+    WebAssembly.RuntimeError,
+    "OOB memory64 pointer must trap with WebAssembly.RuntimeError",
+  );
+
+  for (let i = 0; i < lowSentinel.length; i++) {
+    assert.equal(lowSentinel[i], -9876.25, `low-memory sentinel[${i}] corrupted (32-bit pointer wrap!)`);
   }
 
   // Verify address 0 sentinel was never corrupted by any 32-bit truncation
