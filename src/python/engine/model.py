@@ -419,6 +419,56 @@ class Llama(_LlamaForwardMixin):
         """T910.1.3: reason string if prefix KV reuse is unsafe on this model, else None."""
         return non_rewindable_reason(self)
 
+    def snapshot_state(self) -> dict[str, Any]:
+        """T1165: deep-copy attention KV cache and any recurrent hybrid states (`delta_state`, `conv_state`)."""
+        if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
+            kc: Any = self.key_cache.copy()
+            vc: Any = self.value_cache.copy()
+        elif isinstance(self.key_cache, list) and isinstance(self.value_cache, list):
+            kc = [None if arr is None else arr.copy() for arr in self.key_cache]
+            vc = [None if arr is None else arr.copy() for arr in self.value_cache]
+        else:
+            kc = None
+            vc = None
+        recurrent = {name: getattr(self, name).copy() for name in self.states}
+        return {
+            "state_at": int(self.state_at),
+            "kv_tokens": list(self._kv_tokens),
+            "key_cache": kc,
+            "value_cache": vc,
+            "recurrent": recurrent,
+        }
+
+    def restore_state(self, snapshot: dict[str, Any]) -> int:
+        """T1165: atomically restore attention KV cache and recurrent hybrid states from `snapshot_state()`."""
+        recurrent = snapshot.get("recurrent")
+        if not isinstance(recurrent, dict) or set(recurrent.keys()) != set(self.states):
+            raise ValueError(f"hybrid state snapshot keys mismatch: expected {tuple(self.states)}")
+        for name in self.states:
+            cur = getattr(self, name)
+            src = recurrent[name]
+            if not isinstance(src, np.ndarray) or src.shape != cur.shape:
+                raise ValueError(f"hybrid state snapshot shape mismatch for {name}")
+        kc = snapshot.get("key_cache")
+        vc = snapshot.get("value_cache")
+        if isinstance(self.key_cache, np.ndarray) and isinstance(self.value_cache, np.ndarray):
+            if not isinstance(kc, np.ndarray) or not isinstance(vc, np.ndarray):
+                raise ValueError("hybrid state snapshot missing dense key/value cache")
+            if kc.shape[:2] != self.key_cache.shape[:2] or kc.shape[3:] != self.key_cache.shape[3:]:
+                raise ValueError("hybrid state snapshot key_cache shape mismatch")
+            self.key_cache = kc.copy()
+            self.value_cache = vc.copy()
+        elif isinstance(self.key_cache, list) and isinstance(self.value_cache, list):
+            if not isinstance(kc, list) or not isinstance(vc, list) or len(kc) != len(self.key_cache):
+                raise ValueError("hybrid state snapshot per-layer KV cache mismatch")
+            self.key_cache = [None if arr is None else arr.copy() for arr in kc]
+            self.value_cache = [None if arr is None else arr.copy() for arr in vc]
+        for name in self.states:
+            getattr(self, name)[...] = recurrent[name]
+        self.state_at = int(snapshot["state_at"])
+        self._kv_tokens = [int(t) for t in snapshot.get("kv_tokens", [])]
+        return self.state_at
+
     def truncate_kv(self, pos: int) -> int:
         """T910.1.2: rewind KV cache to `pos`, zeroing positions >= pos."""
         return truncate_kv_cache(self, pos)

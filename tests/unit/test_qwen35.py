@@ -419,3 +419,57 @@ def test_the_transforms_of_a_qwen35():
     for wrong in (("heads", 3, 0, 2, 0), ("heads", 2, 0, 2, 6)):
         with pytest.raises(ValueError, match="rows are not"):
             transformed(rows, wrong, 0)
+
+
+def test_qwen35_hybrid_multiturn_edit_branch_and_regenerate_state_restore() -> None:
+    """T1165: Verify hybrid Gated DeltaNet + full-attention snapshot/restore across Edit & branch and Regenerate."""
+    tensors, config = qwen35_model(n_layers=4, every=2)
+    llama = engine(tensors, config)[0]
+    assert llama.non_rewindable_reason() is not None
+
+    turn1 = TOKENS[:3]
+    turn2 = TOKENS[3:6]
+    turn3 = TOKENS[6:9]
+    branch_a = [4, 11, 2, 7]
+    branch_b = [9, 3, 12]
+
+    # Turn 1 -> snapshot S1
+    for pos, tok in enumerate(turn1):
+        llama.forward(tok, pos)
+    snap1 = llama.snapshot_state()
+    assert snap1["state_at"] == len(turn1)
+
+    # Turn 2 -> snapshot S2
+    for offset, tok in enumerate(turn2):
+        llama.forward(tok, len(turn1) + offset)
+    snap2 = llama.snapshot_state()
+    assert snap2["state_at"] == len(turn1) + len(turn2)
+
+    # Turn 3
+    orig_turn3 = [llama.forward(tok, len(turn1) + len(turn2) + i).copy() for i, tok in enumerate(turn3)]
+
+    # Regenerate Turn 3 from S2 -> bit-exact match
+    assert llama.restore_state(snap2) == len(turn1) + len(turn2)
+    regen_turn3 = [llama.forward(tok, len(turn1) + len(turn2) + i).copy() for i, tok in enumerate(turn3)]
+    for exp, got in zip(orig_turn3, regen_turn3, strict=True):
+        np.testing.assert_array_equal(got, exp)
+
+    # Edit & branch A from S1 -> exact match vs fresh reference [turn1 + branch_a]
+    assert llama.restore_state(snap1) == len(turn1)
+    branch_a_got = [llama.forward(tok, len(turn1) + i).copy() for i, tok in enumerate(branch_a)]
+    branch_a_want = naive_qwen35_logits(tensors, config, turn1 + branch_a)[len(turn1):]
+    for exp, got in zip(branch_a_want, branch_a_got, strict=True):
+        assert np.allclose(got, exp, rtol=2e-4, atol=2e-4)
+
+    # Restore S1 a second time (snapshot isolation) -> branch B matches fresh reference
+    assert llama.restore_state(snap1) == len(turn1)
+    branch_b_got = [llama.forward(tok, len(turn1) + i).copy() for i, tok in enumerate(branch_b)]
+    branch_b_want = naive_qwen35_logits(tensors, config, turn1 + branch_b)[len(turn1):]
+    for exp, got in zip(branch_b_want, branch_b_got, strict=True):
+        assert np.allclose(got, exp, rtol=2e-4, atol=2e-4)
+
+    # Mismatched snapshot must raise ValueError without corrupting state_at
+    prev_at = llama.state_at
+    with pytest.raises(ValueError, match="mismatch"):
+        llama.restore_state({"state_at": 0, "recurrent": {}, "key_cache": None, "value_cache": None})
+    assert llama.state_at == prev_at
