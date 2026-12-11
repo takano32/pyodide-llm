@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1092 [高][WASM][精度] `kernels/kernel/stateful.ts`（RWKV-7 WKV / Gated DeltaNet / Conv1d）の長時間シーケンス（2048 ステップ）における状態発散・ドリフト検証 — 未着手
-  - [ ] T1092.1 [高][WASM] `kernels/kernel/stateful.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1092.1.1 [高][WASM] `kernels/kernel/stateful.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1092.1.2 [高][性能] `kernels/kernel/stateful.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1092.2 [高][WASM] `kernels/kernel/stateful.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1092.2.1 [高][WASM] `kernels/kernel/stateful.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1092.2.2 [高][性能] `kernels/kernel/stateful.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1092.3 [中][検証] `kernels/kernel/stateful.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1092.3.1 [中][テスト] `kernels/kernel/stateful.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1092.3.2 [中][ベンチマーク] `kernels/kernel/stateful.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1122 [高][Python][変換] `src/python/convert/gguf.py`（523 行）のヘッダ解析・メタデータ検証・テンソルマッピングを責務別サブモジュールへ分割 — 未着手
   - [ ] T1122.1 [高][Python] `src/python/convert/gguf.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1122.1.1 [高][分析] `src/python/convert/gguf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19920,21 +19910,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1092 [高][WASM][精度] `kernels/kernel/stateful.ts`（RWKV-7 WKV / Gated DeltaNet / Conv1d）の長時間シーケンス（2048 ステップ）における状態発散・ドリフト検証 — 状態: **未着手**
-- 背景: 定数メモリ RNN/ハイブリッド層での累積数値誤差を Python リファレンスと比較検証する。
-
-#### T1092.1 [高][WASM] `kernels/kernel/stateful.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1092.1.1 [高][WASM] `kernels/kernel/stateful.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1092.1.2 [高][性能] `kernels/kernel/stateful.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1092.2 [高][WASM] `kernels/kernel/stateful.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1092.2.1 [高][WASM] `kernels/kernel/stateful.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1092.2.2 [高][性能] `kernels/kernel/stateful.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1092.3 [中][検証] `kernels/kernel/stateful.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1092.3.1 [中][テスト] `kernels/kernel/stateful.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1092.3.2 [中][ベンチマーク] `kernels/kernel/stateful.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1122 [高][Python][変換] `src/python/convert/gguf.py`（523 行）のヘッダ解析・メタデータ検証・テンソルマッピングを責務別サブモジュールへ分割 — 状態: **未着手**
 - 背景: GGUF 対応拡張に伴い肥大化した単一ファイルを整理し、新アーキテクチャ追加時の影響範囲を局所化する。

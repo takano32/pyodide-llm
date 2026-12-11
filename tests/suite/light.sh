@@ -156,6 +156,7 @@ part "kv_q8_0_attn online softmax parity (64/128/256)" node tests/gpu/kv-q8-0-da
 part "SIMD plain vs relaxed unified parity (T1088)" node tests/kernels/simd-relaxed-parity-check.ts
 part "SharedArrayBuffer Atomics.wait/notify deadlock recovery (T1089)" node tests/runtime/atomics-recovery-check.ts
 part "WASM kernel exports & forward signature parity gate (T1090)" node tests/contracts/kernel-exports-parity-check.ts
+part "stateful kernels 2048-step drift & 32/64-bit parity (T1092)" node tests/kernels/stateful-drift-check.ts
 # T1012: enforce bundle gzip budget & lazy-chunk isolation whenever dist/ is built
 if [ -d dist/_astro ]; then part "bundle size and lazy-chunk budget (T1012)" node tests/checks/bundle-budget-check.ts; fi
 
