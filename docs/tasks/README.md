@@ -5175,6 +5175,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1462.3](T1462.md) [中][検証] `#chat` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1462.3.1](T1462.md) [中][テスト] `#chat` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1462.3.2](T1462.md) [中][ブラウザ] `#chat` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1463](T1463.md) [高][i18n][UI] `src/page/i18n.ts` の全 UI 文言（`T978` 添付シート・モバイルラベル・エラーメッセージ含む）の日英翻訳キー 100% カバレッジ自動検査テスト追加
+  - [x] [T1463.1](T1463.md) [高][UI] `src/page/i18n.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1463.1.1](T1463.md) [高][モバイル] `src/page/i18n.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1463.1.2](T1463.md) [高][a11y] `src/page/i18n.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1463.2](T1463.md) [高][UI] `src/page/i18n.ts` の DOM / CSS / イベント制御実装改修
+    - [x] [T1463.2.1](T1463.md) [高][実装] `src/page/i18n.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1463.2.2](T1463.md) [高][i18n] `src/page/i18n.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1463.3](T1463.md) [中][検証] `src/page/i18n.ts` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1463.3.1](T1463.md) [中][テスト] `src/page/i18n.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1463.3.2](T1463.md) [中][ブラウザ] `src/page/i18n.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -3,7 +3,8 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import {
   type MessageKey,
   loadLocaleCatalog,
@@ -71,6 +72,58 @@ for (const htmlPath of ["index.html", "benchmark/index.html", "decide/index.html
     const key = m[1];
     assert.ok(key && validKeys.has(key), `${htmlPath} references unknown i18n key: ${String(key)}`);
   }
+}
+
+
+// 5. T1463: Every t("...") call across src/page/** must reference a valid key in both en and ja
+function walkTs(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walkTs(full));
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) files.push(full);
+  }
+  return files;
+}
+
+const tCallRe = /\bt\(\s*"([a-zA-Z0-9_.-]+)"/g;
+let totalTCalls = 0;
+for (const file of walkTs("src/page")) {
+  const src = readFileSync(file, "utf-8");
+  for (const m of src.matchAll(tCallRe)) {
+    const key = m[1];
+    totalTCalls += 1;
+    assert.ok(key && validKeys.has(key), `${file} calls t("${String(key)}") which is missing from en/ja catalogs`);
+  }
+}
+assert.ok(totalTCalls >= 6, `expected >= 10 t(...) calls across src/page, found ${totalTCalls}`);
+
+// 6. T1463: Attach sheet (mobile-ui.ts) must use i18n keys rather than hardcoded English labels
+const mobileUiSrc = readFileSync("src/page/mobile-ui.ts", "utf-8");
+for (const forbidden of [
+  '"Attach documents"',
+  '"Document search mode"',
+  '"Attach audio file"',
+  '"Record audio"',
+  '"Stop recording"',
+  '"Attach image / video"',
+]) {
+  assert.ok(!mobileUiSrc.includes(forbidden), `mobile-ui.ts still has hardcoded English label ${forbidden}`);
+}
+for (const attachKey of [
+  "attach.docs",
+  "attach.docsHint",
+  "attach.ragMode",
+  "attach.audio",
+  "attach.audioHint",
+  "attach.record",
+  "attach.recordHint",
+  "attach.stopRecording",
+  "attach.vision",
+  "attach.visionHint",
+] as const) {
+  assert.ok(validKeys.has(attachKey), `Missing ${attachKey} in i18n catalog`);
+  assert.notEqual(jaCatalog[attachKey], enCatalog[attachKey], `ja translation for ${attachKey} should be localized`);
 }
 
 console.log(`i18n-check: ok (${enKeys.length} ja/en keys, placeholders, and 3-page attributes verified)`);

@@ -1,3 +1,4 @@
+import { type MessageKey, onLocaleChange, t } from "./i18n.ts";
 import { told } from "../runtime/failure.ts";
 // src/page/mobile-ui.ts (T978.2, T978.3, T981):
 // Unified "+" attachment popover/bottom-sheet for RAG docs, audio, and vision media,
@@ -152,17 +153,19 @@ export function mountAttachSheetUI(): void {
   const trigger = document.getElementById("attach-open");
   if (!sheet || !body || !(trigger instanceof HTMLButtonElement)) return;
 
-  const makeAction = (id: string, label: string, hint: string, onClick: () => void): HTMLButtonElement => {
+  const makeAction = (id: string, labelKey: MessageKey, hintKey: MessageKey, onClick: () => void): HTMLButtonElement => {
     const btn = document.createElement("button");
     btn.id = id;
     btn.type = "button";
     btn.className = "attach-action-btn";
     const titleSpan = document.createElement("span");
     titleSpan.className = "attach-action-label";
-    titleSpan.textContent = label;
+    titleSpan.dataset.i18n = labelKey;
+    titleSpan.textContent = t(labelKey);
     const hintSpan = document.createElement("span");
     hintSpan.className = "attach-action-hint";
-    hintSpan.textContent = hint;
+    hintSpan.dataset.i18n = hintKey;
+    hintSpan.textContent = t(hintKey);
     btn.append(titleSpan, hintSpan);
     btn.addEventListener("click", onClick);
     return btn;
@@ -170,7 +173,7 @@ export function mountAttachSheetUI(): void {
 
   body.replaceChildren();
 
-  const docsBtn = makeAction("attach-action-docs", "Attach documents", ".md / .txt / code (RAG)", () => {
+  const docsBtn = makeAction("attach-action-docs", "attach.docs", "attach.docsHint", () => {
     closeAttachPopover(sheet);
     const ragFile = document.getElementById("rag-file");
     if (ragFile instanceof HTMLInputElement) ragFile.click();
@@ -178,10 +181,14 @@ export function mountAttachSheetUI(): void {
 
   const ragModeWrap = document.createElement("label");
   ragModeWrap.className = "attach-mode-row";
-  ragModeWrap.textContent = "Document search mode";
+  const ragModeText = document.createElement("span");
+  ragModeText.dataset.i18n = "attach.ragMode";
+  ragModeText.textContent = t("attach.ragMode");
+  ragModeWrap.appendChild(ragModeText);
   const ragModeMirror = document.createElement("select");
   ragModeMirror.id = "attach-rag-mode";
-  ragModeMirror.setAttribute("aria-label", "Document search mode");
+  ragModeMirror.dataset.i18nAria = "attach.ragMode";
+  ragModeMirror.setAttribute("aria-label", t("attach.ragMode"));
   const srcMode = document.getElementById("rag-search-mode");
   if (srcMode instanceof HTMLSelectElement) {
     for (const opt of Array.from(srcMode.options)) {
@@ -201,19 +208,19 @@ export function mountAttachSheetUI(): void {
   }
   ragModeWrap.appendChild(ragModeMirror);
 
-  const audioBtn = makeAction("attach-action-audio", "Attach audio file", ".wav / .mp3 / .webm (max 30s)", () => {
+  const audioBtn = makeAction("attach-action-audio", "attach.audio", "attach.audioHint", () => {
     closeAttachPopover(sheet);
     const pick = document.getElementById("audio-pick-btn");
     if (pick instanceof HTMLButtonElement) pick.click();
   });
 
-  const recBtn = makeAction("attach-action-record", "Record audio", "Microphone clip (max 30s)", () => {
+  const recBtn = makeAction("attach-action-record", "attach.record", "attach.recordHint", () => {
     closeAttachPopover(sheet);
     const rec = document.getElementById("audio-rec-btn");
     if (rec instanceof HTMLButtonElement) rec.click();
   });
 
-  const imageBtn = makeAction("attach-action-vision", "Attach image / video", "Multimodal input", () => {
+  const imageBtn = makeAction("attach-action-vision", "attach.vision", "attach.visionHint", () => {
     closeAttachPopover(sheet);
     const imgFile = document.getElementById("image-file");
     if (imgFile instanceof HTMLInputElement) imgFile.click();
@@ -234,7 +241,7 @@ export function mountAttachSheetUI(): void {
       const rec = document.getElementById("audio-rec-btn");
       const recording = rec?.getAttribute("aria-pressed") === "true";
       const labelEl = recBtn.querySelector(".attach-action-label");
-      const nextLabel = recording ? "Stop recording" : "Record audio";
+      const nextLabel = recording ? t("attach.stopRecording") : t("attach.record");
       if (labelEl && labelEl.textContent !== nextLabel) {
         labelEl.textContent = nextLabel;
       }
@@ -281,6 +288,7 @@ export function mountAttachSheetUI(): void {
     const promptEl = document.getElementById("prompt");
     if (promptEl instanceof HTMLTextAreaElement) promptEl.blur();
     syncSheetContents();
+  onLocaleChange(() => { syncSheetContents(); });
     repositionAttachSheet();
   });
 
