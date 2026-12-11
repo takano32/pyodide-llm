@@ -47,7 +47,7 @@ function madeUpPyodide() {
 }
 
 // a worker on the made-up network: the version, and the built files from the disk
-function started(gpu = false) {
+function started(gpu: boolean | Record<string, unknown> = false) {
   const harness = workerHarness({ gpu });
   harness.fresh((url: string) => {
     if (url === "https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest") return Response.json({ version: VERSION });
@@ -155,3 +155,69 @@ console.log("worker-init-check: where forward.ts does not come, the engine runs 
   assert.equal(fallback.adapter.fallback, true, "a fallback adapter is taken for one");
 }
 console.log("worker-init-check: init() asks for the adapter and deletes the old Cache API before it awaits anything (none as the modules are imported); an adapter that cannot be asked for and a device without a key are said on the console");
+
+// ---- T1324: runtimeAsked() transient failure clears cached promise and recovers on retry
+{
+  const { run } = started();
+  const { importer } = madeUpPyodide();
+  let attempts = 0;
+  const flakyImporter = async (url: string) => {
+    attempts += 1;
+    if (attempts === 1) throw new Error("transient network drop");
+    return importer(url);
+  };
+  const starts = { pyodide: flakyImporter, forward: async () => forward };
+  const p1 = run("runtimeAsked")("", starts);
+  const p2 = run("runtimeAsked")("", starts);
+  assert.equal(p1, p2, "concurrent callers during a failing init share the same in-flight promise");
+  await assert.rejects(p1, /transient network drop/);
+  assert.equal(run("runtimeReady")(), undefined, "failed runtimeAsked() clears cached promise so retry can recover");
+  assert.equal(run("pyodideGateLoaded")(), false, "pyodideGateLoaded remains false after failed init");
+
+  const retry = run("runtimeAsked")("", starts);
+  assert.notEqual(retry, p1, "retry creates a fresh init promise");
+  await retry;
+  assert.equal(attempts, 2, "flaky importer was called twice (fail then succeed)");
+  assert.equal(run("pyodideGateLoaded")(), true, "pyodideGateLoaded becomes true after recovery");
+  assert.equal(run("runtimeAsked")("", starts), retry, "subsequent callers coalesce onto the succeeded init promise");
+}
+console.log("worker-init-check: T1324 runtimeAsked() recovers cleanly from transient init failure");
+
+// ---- T1324: rapid concurrent loadBegan() switches and rowsLetGo() idempotency state machine
+{
+  let releaseAdapter: (() => void) | undefined;
+  const adapterGate = new Promise<null>((resolve) => {
+    releaseAdapter = () => resolve(null);
+  });
+  const { run } = started({ requestAdapter: () => adapterGate });
+  const { importer } = madeUpPyodide();
+  await run("runtimeAsked")("", { pyodide: importer, forward: async () => forward });
+
+  const modelA = { id: "model-a", label: "A", url: "https://example.test/a.gguf" };
+  const modelB = { id: "model-b", label: "B", url: "https://example.test/b.gguf" };
+  const modelC = { id: "model-c", label: "C", url: "https://example.test/c.gguf" };
+
+  assert.equal(run("currentLoadGeneration")(), 0);
+  const loadA = run("loadBegan")(modelA);
+  const loadB = run("loadBegan")(modelB);
+  const loadC = run("loadBegan")(modelC);
+  assert.equal(run("currentLoadGeneration")(), 3, "rapid interleaved loadBegan() increments monotonic generation");
+
+  if (releaseAdapter) releaseAdapter();
+  const [genA, genB, genC] = await Promise.all([loadA, loadB, loadC]);
+  assert.deepEqual([genA, genB, genC], [1, 2, 3]);
+  assert.equal(run("isLoadCurrent")(genA), false, "superseded load A is not current");
+  assert.equal(run("isLoadCurrent")(genB), false, "superseded load B is not current");
+  assert.equal(run("isLoadCurrent")(genC), true, "latest load C is current");
+
+  // tableInMemoryFromNow + tableApart transitions across rapid switches
+  assert.equal(run("tableApart")(), true, "model C initially allows tableApart");
+  run("tableInMemoryFromNow")(modelC);
+  assert.equal(run("tableApart")(), false, "model C marked in-memory disables tableApart");
+  await run("loadBegan")(modelA);
+  assert.equal(run("tableApart")(), true, "switching back to model A restores tableApart");
+
+  // concurrent rowsLetGo() calls are idempotent and never throw
+  await Promise.all([run("rowsLetGo")(), run("rowsLetGo")(), run("rowsLetGo")()]);
+}
+console.log("worker-init-check: T1324 rapid loadBegan() state machine and rowsLetGo() idempotency verified");

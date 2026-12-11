@@ -4875,6 +4875,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1323.3](T1323.md) [中][検証] `worker.onerror` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1323.3.1](T1323.md) [中][テスト] `worker.onerror` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1323.3.2](T1323.md) [中][CI] `worker.onerror` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1324](T1324.md) [高][ランタイム][安定性] `src/runtime/worker/weights.ts`（55 コミット）と `runtime.ts`（44 コミット）の初期化競合（`T883` 同種レース）に対する並行ステートマシンテスト拡充
+  - [x] [T1324.1](T1324.md) [高][ランタイム] `src/runtime/worker/weights.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1324.1.1](T1324.md) [高][分析] `src/runtime/worker/weights.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1324.1.2](T1324.md) [高][設計] `src/runtime/worker/weights.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1324.2](T1324.md) [高][ランタイム] `src/runtime/worker/weights.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1324.2.1](T1324.md) [高][実装] `src/runtime/worker/weights.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1324.2.2](T1324.md) [高][整合] `src/runtime/worker/weights.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1324.3](T1324.md) [中][検証] `src/runtime/worker/weights.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1324.3.1](T1324.md) [中][テスト] `src/runtime/worker/weights.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1324.3.2](T1324.md) [中][CI] `src/runtime/worker/weights.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

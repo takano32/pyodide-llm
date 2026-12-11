@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1324 [高][ランタイム][安定性] `src/runtime/worker/weights.ts`（55 コミット）と `runtime.ts`（44 コミット）の初期化競合（`T883` 同種レース）に対する並行ステートマシンテスト拡充 — 未着手
-  - [ ] T1324.1 [高][ランタイム] `src/runtime/worker/weights.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1324.1.1 [高][分析] `src/runtime/worker/weights.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1324.1.2 [高][設計] `src/runtime/worker/weights.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1324.2 [高][ランタイム] `src/runtime/worker/weights.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1324.2.1 [高][実装] `src/runtime/worker/weights.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1324.2.2 [高][整合] `src/runtime/worker/weights.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1324.3 [中][検証] `src/runtime/worker/weights.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1324.3.1 [中][テスト] `src/runtime/worker/weights.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1324.3.2 [中][CI] `src/runtime/worker/weights.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1325 [高][ランタイム][メモリ] `src/runtime/forward/memory.ts`（41 コミット・522 行）のメモリ確保計画と解放シーケンスのリーク検査（連続モデル切替 10 回）テスト追加 — 未着手
   - [ ] T1325.1 [高][ランタイム] `src/runtime/forward/memory.ts` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1325.1.1 [高][分析] `src/runtime/forward/memory.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19450,21 +19440,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1324 [高][ランタイム][安定性] `src/runtime/worker/weights.ts`（55 コミット）と `runtime.ts`（44 コミット）の初期化競合（`T883` 同種レース）に対する並行ステートマシンテスト拡充 — 状態: **未着手**
-- 背景: 高速連打によるモデル切替・キャンセル・再送信時のレースコンディションを自動テストで封じ込める。
-
-#### T1324.1 [高][ランタイム] `src/runtime/worker/weights.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1324.1.1 [高][分析] `src/runtime/worker/weights.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1324.1.2 [高][設計] `src/runtime/worker/weights.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1324.2 [高][ランタイム] `src/runtime/worker/weights.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1324.2.1 [高][実装] `src/runtime/worker/weights.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1324.2.2 [高][整合] `src/runtime/worker/weights.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1324.3 [中][検証] `src/runtime/worker/weights.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1324.3.1 [中][テスト] `src/runtime/worker/weights.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1324.3.2 [中][CI] `src/runtime/worker/weights.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1325 [高][ランタイム][メモリ] `src/runtime/forward/memory.ts`（41 コミット・522 行）のメモリ確保計画と解放シーケンスのリーク検査（連続モデル切替 10 回）テスト追加 — 状態: **未着手**
 - 背景: WASM ヒープ・SharedArrayBuffer・GPU バッファの解放順序ミスによる累積メモリ増加を防ぐ。

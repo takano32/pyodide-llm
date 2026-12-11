@@ -223,7 +223,18 @@ export function blockKernels() {
 /** A load was asked for: the runtime starts with the first one (the model downloads while Pyodide loads), from what
  * the page's URL said, and is the same promise for every later one */
 export function runtimeAsked(search: string, starts = STARTS) {
-  initialized ??= init(search, starts).then(() => { pyodideLoaded = true; });
+  if (!initialized) {
+    // T1324: clear cached initialization promise on rejection so a subsequent retry can recover
+    // cleanly while still coalescing concurrent callers during an in-flight or succeeded init.
+    const attempt: Promise<void> = init(search, starts).then(
+      () => { pyodideLoaded = true; },
+      (error) => {
+        if (initialized === attempt) initialized = undefined;
+        throw error;
+      },
+    );
+    initialized = attempt;
+  }
   return initialized;
 }
 let forwardInitialized: Promise<void> | undefined;

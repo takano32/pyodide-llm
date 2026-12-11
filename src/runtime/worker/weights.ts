@@ -45,16 +45,25 @@ let rowsNow: Reader | undefined, rowsWhole: (() => boolean) | undefined;
 // T503: the load now is of a model whose entry keeps llama.cpp's blocks, which this load widens (it does not run on
 // the int8 kernels: convert.ts)
 let blocksWidened = false;
+// T1324: monotonic generation counter to detect superseded concurrent loadBegan() calls during rapid switches.
+let loadGeneration = 0;
 const tableInMemory = new Set<string | undefined>();
+
+/** T1324: current monotonic model-load generation counter. */
+export const currentLoadGeneration = () => loadGeneration;
+/** T1324: whether the given load generation is still the active one (not superseded by a rapid switch). */
+export const isLoadCurrent = (generation: number) => generation === loadGeneration;
 
 /** A load begins: no model is on the GPU alone yet, and nothing of its weights is placed before the adapter is known
  * (T156) and the GPU's worker of a model on the GPU alone that was let go before it was built has ended (its review) */
-export async function loadBegan(model: Listed) {
+export async function loadBegan(model: Listed): Promise<number> {
+  const generation = ++loadGeneration;
   aloneBegan(model);
   detectArchitectureExtensions(model.options);
   blocksWidened = false;  // (T503's review: a load that converts nothing does not say it: not the last load's)
   await adapterAsked;
   await gpuOnlyEnding;
+  return generation;
 }
 /** T329.2.2: the model let go of: the file its table of every layer's inputs was read from too (loaded.ts's letGo()) */
 export async function rowsLetGo() {
