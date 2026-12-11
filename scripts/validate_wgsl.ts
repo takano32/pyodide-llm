@@ -232,6 +232,28 @@ export function checkRequiresDirectives(clean: string): string[] {
   return errors;
 }
 
+/**
+ * Reject `ptr<storage, ...>` function parameters unless `unrestricted_pointer_parameters` is
+ * explicitly required (T1048 / kv_q8_0_attn.wgsl naga regression guard).
+ */
+export function checkStoragePointerParams(clean: string): string[] {
+  if (/^\s*requires\b[^;]*\bunrestricted_pointer_parameters\b[^;]*;/m.test(clean)) {
+    return [];
+  }
+  const errors: string[] = [];
+  const fnRe = /\bfn\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g;
+  for (const m of clean.matchAll(fnRe)) {
+    const fnName = m[1];
+    const params = m[2];
+    if (/\bptr\s*<\s*storage\b/.test(params)) {
+      errors.push(
+        `function '${fnName}' passes ptr<storage, ...> parameter without 'requires unrestricted_pointer_parameters;'`,
+      );
+    }
+  }
+  return errors;
+}
+
 export function stripValidSubgroupsEnable(source: string): string | null {
   let changed = false;
   const out = source.split("\n").map((line) => {
@@ -353,6 +375,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
   errors.push(...checkBalancedDelimiters(clean));
   errors.push(...checkSubgroupsExtension(clean, item.kind));
   errors.push(...checkRequiresDirectives(clean));
+  errors.push(...checkStoragePointerParams(clean));
   errors.push(...checkBindings(clean));
 
   if (item.kind === "shader") {

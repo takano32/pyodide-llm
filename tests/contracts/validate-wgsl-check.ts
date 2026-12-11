@@ -91,6 +91,11 @@ const negativeCases: { label: string; code: string; expectMatch: RegExp }[] = [
     code: `struct S { x: f32 };\nrequires subgroup_id;\n@compute @workgroup_size(1) fn main() {}`,
     expectMatch: /requires directive at line 2 must appear before module declarations/,
   },
+  {
+    label: "storage_ptr_function_param",
+    code: `fn read_scale(scales: ptr<storage, array<u32>, read>, idx: u32) -> f32 { return f32((*scales)[idx]); }\n@compute @workgroup_size(1) fn main() {}`,
+    expectMatch: /passes ptr<storage, \.\.\.> parameter/,
+  },
 ];
 
 for (const tc of negativeCases) {

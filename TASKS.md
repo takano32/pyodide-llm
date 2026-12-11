@@ -66,16 +66,6 @@
   - [ ] T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
     - [ ] T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
     - [ ] T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
-- [ ] T1048 [最優先][WebGPU][CI] `tests/contracts/validate-wgsl-check.ts` に `ptr<storage, ...>` 関数引数禁止（`kv_q8_0_attn.wgsl` 回帰）の静的ルールとテストを追加 — 未着手
-  - [ ] T1048.1 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1048.1.1 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1048.1.2 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1048.2 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1048.2.1 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1048.2.2 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1048.3 [高][検証] `tests/contracts/validate-wgsl-check.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1048.3.1 [高][テスト] `tests/contracts/validate-wgsl-check.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1048.3.2 [高][CI] `tests/contracts/validate-wgsl-check.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1121 [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化 — 未着手
   - [ ] T1121.1 [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T1121.1.1 [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -20352,21 +20342,6 @@
 #### T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
 ##### T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
 ##### T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
-
-### T1048 [最優先][WebGPU][CI] `tests/contracts/validate-wgsl-check.ts` に `ptr<storage, ...>` 関数引数禁止（`kv_q8_0_attn.wgsl` 回帰）の静的ルールとテストを追加 — 状態: **未着手**
-- 背景: `naga` 未導入のローカル環境でもストレージポインタ引数違反を即座に検出できるようにする。
-
-#### T1048.1 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1048.1.1 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1048.1.2 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1048.2 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1048.2.1 [最優先][WGSL] `tests/contracts/validate-wgsl-check.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1048.2.2 [最優先][WebGPU] `tests/contracts/validate-wgsl-check.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1048.3 [高][検証] `tests/contracts/validate-wgsl-check.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1048.3.1 [高][テスト] `tests/contracts/validate-wgsl-check.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1048.3.2 [高][CI] `tests/contracts/validate-wgsl-check.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1121 [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化 — 状態: **未着手**
 - 背景: 全 16 ワークフロー中唯一実行履歴がゼロのまま放置されている。`T923` で導入した量子化品質回帰ベンチを実走させ安定化させる。
