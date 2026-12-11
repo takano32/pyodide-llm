@@ -281,3 +281,63 @@ def test_t1555_q4_0_and_q4_1_ieee_f16_scale_sweep_and_truncation():
         SOURCES["Q4_0"].read(bytes(17))
     with pytest.raises(ValueError):
         SOURCES["Q4_1"].read(bytes(19))
+
+
+# ---------------------------------------------------------------------------
+# T1556: Q5_0 / Q5_1 5th-bit pack restoration & non-32-multiple guard
+# ---------------------------------------------------------------------------
+
+
+def test_t1556_q5_0_and_q5_1_fifth_bit_restoration_all_32_positions():
+    # Encode weights 0..31 (low 4 bits in qs, 5th bit in qh bit j)
+    qs = bytes((i | ((i & 0x0F) << 4)) for i in range(16))
+    # Weights 0..15 have 5th bit 0; weights 16..31 have 5th bit 1 -> qh = 0xFFFF0000
+    qh = struct.pack("<I", 0xFFFF0000)
+    d = np.float16(0.5)
+    m = np.float16(-2.0)
+
+    out_q5_0 = SOURCES["Q5_0"].read(struct.pack("<e", float(d)) + qh + qs)
+    ref_q5_0 = np.float32(d) * (np.arange(32, dtype=np.float32) - np.float32(16.0))
+    np.testing.assert_array_equal(out_q5_0, ref_q5_0)
+
+    out_q5_1 = SOURCES["Q5_1"].read(struct.pack("<ee", float(d), float(m)) + qh + qs)
+    ref_q5_1 = np.float32(d) * np.arange(32, dtype=np.float32) + np.float32(m)
+    np.testing.assert_array_equal(out_q5_1, ref_q5_1)
+
+    # Single-bit sweep across all 32 bits of qh
+    zero_qs = bytes(16)
+    for j in range(32):
+        qh_j = struct.pack("<I", 1 << j)
+        got0 = SOURCES["Q5_0"].read(struct.pack("<e", 1.0) + qh_j + zero_qs)
+        expected0 = np.full(32, -16.0, dtype=np.float32)
+        expected0[j] = 0.0
+        np.testing.assert_array_equal(got0, expected0)
+
+        got1 = SOURCES["Q5_1"].read(struct.pack("<ee", 1.0, 0.25) + qh_j + zero_qs)
+        expected1 = np.full(32, 0.25, dtype=np.float32)
+        expected1[j] = 16.25
+        np.testing.assert_array_equal(got1, expected1)
+
+
+def test_t1556_q5_0_and_q5_1_reject_non_32_multiple_and_truncated_blocks():
+    from convert.gguf import gguf_model
+
+    meta = {
+        "general.architecture": "llama",
+        "llama.block_count": 1,
+        "llama.embedding_length": 30,
+        "llama.feed_forward_length": 64,
+        "llama.attention.head_count": 2,
+        "llama.attention.head_count_kv": 2,
+        "llama.context_length": 128,
+        "llama.attention.layer_norm_rms_epsilon": 1e-5,
+    }
+    for ggml_type, name in ((6, "Q5_0"), (7, "Q5_1")):
+        tensors = {"token_embd.weight": {"type": ggml_type, "shape": [8, 30], "offset": 0}}
+        with pytest.raises(ValueError, match=f"{name}.*not a multiple of 32"):
+            gguf_model(meta, tensors, base=64)
+
+    with pytest.raises(ValueError):
+        SOURCES["Q5_0"].read(bytes(21))
+    with pytest.raises(ValueError):
+        SOURCES["Q5_1"].read(bytes(23))
