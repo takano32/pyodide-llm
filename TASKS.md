@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1235 [高][マルチモーダル][Audio] `src/page/audio.ts` のマイク録音（`MediaRecorder`）における Safari（`audio/mp4`）vs Chrome/Android（`audio/webm;codecs=opus`）MIME 交渉と 16kHz PCM デコード検証 — 未着手
-  - [ ] T1235.1 [高][マルチモーダル] `src/page/audio.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1235.1.1 [高][分析] `src/page/audio.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1235.1.2 [高][設計] `src/page/audio.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1235.2 [高][マルチモーダル] `src/page/audio.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1235.2.1 [高][実装] `src/page/audio.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1235.2.2 [高][整合] `src/page/audio.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1235.3 [中][検証] `src/page/audio.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1235.3.1 [中][テスト] `src/page/audio.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1235.3.2 [中][CI] `src/page/audio.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1236 [高][マルチモーダル][Audio] マイク権限拒否・デバイス未接続・バックグラウンド移行時の録音自動停止と `MediaStreamTrack.stop()` 確実解放テスト — 未着手
   - [ ] T1236.1 [高][マルチモーダル] `MediaStreamTrack.stop()` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1236.1.1 [高][分析] `MediaStreamTrack.stop()` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19620,21 +19610,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1235 [高][マルチモーダル][Audio] `src/page/audio.ts` のマイク録音（`MediaRecorder`）における Safari（`audio/mp4`）vs Chrome/Android（`audio/webm;codecs=opus`）MIME 交渉と 16kHz PCM デコード検証 — 状態: **未着手**
-- 背景: ブラウザごとの録音フォーマット差異で音声入力が失敗する問題を防ぐ。
-
-#### T1235.1 [高][マルチモーダル] `src/page/audio.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1235.1.1 [高][分析] `src/page/audio.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1235.1.2 [高][設計] `src/page/audio.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1235.2 [高][マルチモーダル] `src/page/audio.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1235.2.1 [高][実装] `src/page/audio.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1235.2.2 [高][整合] `src/page/audio.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1235.3 [中][検証] `src/page/audio.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1235.3.1 [中][テスト] `src/page/audio.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1235.3.2 [中][CI] `src/page/audio.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1236 [高][マルチモーダル][Audio] マイク権限拒否・デバイス未接続・バックグラウンド移行時の録音自動停止と `MediaStreamTrack.stop()` 確実解放テスト — 状態: **未着手**
 - 背景: 録音終了後もブラウザタブにマイク使用中インジケータが残り続けるリークを防ぐ。

@@ -1,8 +1,15 @@
-// src/page/audio.ts (T945.2): Thin Web Audio API + MediaRecorder glue for native audio input
-// (Float32 PCM decoding, 30s duration cap, waveform preview, and remove UI).
+// src/page/audio.ts (T945.2, T1235): Thin Web Audio API + MediaRecorder glue for native audio input
+// (Safari/Chrome MIME negotiation, 16kHz Float32 PCM decoding, 30s duration cap, waveform preview, and remove UI).
 import type { AudioInput } from "../runtime/contracts/messages.ts";
 
 export const MAX_AUDIO_SECONDS = 30;
+export const TARGET_AUDIO_SAMPLE_RATE = 16_000;
+export const PREFERRED_RECORDER_MIMES = [
+  "audio/webm;codecs=opus",
+  "audio/webm",
+  "audio/mp4",
+  "audio/ogg;codecs=opus",
+] as const;
 export const ALLOWED_AUDIO_EXTENSIONS = [".wav", ".mp3", ".webm", ".ogg", ".flac", ".m4a"] as const;
 export const ALLOWED_AUDIO_MIME_PREFIXES = [
   "audio/wav",
@@ -16,6 +23,47 @@ export const ALLOWED_AUDIO_MIME_PREFIXES = [
   "audio/mp4",
   "audio/x-m4a",
 ] as const;
+
+export interface NegotiatedRecorderFormat {
+  mimeType: string;
+  extension: string;
+  filename: string;
+}
+
+export function extensionForAudioMime(mimeType: string): string {
+  const base = (mimeType.split(";")[0] ?? "").trim().toLowerCase();
+  if (base === "audio/mp4" || base === "audio/x-m4a") return ".m4a";
+  if (base === "audio/ogg") return ".ogg";
+  if (base === "audio/wav" || base === "audio/x-wav" || base === "audio/wave") return ".wav";
+  if (base === "audio/mpeg" || base === "audio/mp3") return ".mp3";
+  if (base === "audio/flac") return ".flac";
+  return ".webm";
+}
+
+export function negotiateRecorderFormat(
+  isTypeSupported?: (mimeType: string) => boolean,
+): NegotiatedRecorderFormat {
+  const checker =
+    isTypeSupported ??
+    (typeof MediaRecorder === "function" && typeof MediaRecorder.isTypeSupported === "function"
+      ? (mime: string) => MediaRecorder.isTypeSupported(mime)
+      : () => false);
+  for (const candidate of PREFERRED_RECORDER_MIMES) {
+    if (checker(candidate)) {
+      const extension = extensionForAudioMime(candidate);
+      return {
+        mimeType: candidate,
+        extension,
+        filename: `recording${extension}`,
+      };
+    }
+  }
+  return {
+    mimeType: "",
+    extension: ".webm",
+    filename: "recording.webm",
+  };
+}
 
 export type AudioValidationResult =
   | { ok: true }
@@ -76,6 +124,31 @@ export function mixToMonoFloat32(channels: readonly Float32Array[]): Float32Arra
   return out;
 }
 
+export function resamplePcmFloat32(
+  pcm: Float32Array,
+  fromRate: number,
+  toRate: number = TARGET_AUDIO_SAMPLE_RATE,
+): Float32Array {
+  if (!Number.isFinite(fromRate) || fromRate <= 0 || !Number.isFinite(toRate) || toRate <= 0) {
+    throw new Error(`Invalid audio sample rate: from=${fromRate}, to=${toRate}`);
+  }
+  if (pcm.length === 0) return new Float32Array(0);
+  if (fromRate === toRate) return new Float32Array(pcm);
+  const ratio = fromRate / toRate;
+  const outLength = Math.max(1, Math.round(pcm.length / ratio));
+  const out = new Float32Array(outLength);
+  const lastIdx = pcm.length - 1;
+  for (let i = 0; i < outLength; i += 1) {
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const s0 = pcm[Math.min(idx, lastIdx)] ?? 0;
+    const s1 = pcm[Math.min(idx + 1, lastIdx)] ?? s0;
+    out[i] = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+  }
+  return out;
+}
+
 export function computeWaveformPeaks(pcm: Float32Array, bars: number = 36): number[] {
   if (pcm.length === 0 || bars <= 0) return [];
   const step = Math.max(1, Math.floor(pcm.length / bars));
@@ -104,12 +177,13 @@ export async function decodeAudioBlobToPcm(
   blob: Blob,
   filename: string,
   maxSeconds: number = MAX_AUDIO_SECONDS,
+  targetSampleRate: number = TARGET_AUDIO_SAMPLE_RATE,
 ): Promise<DecodedAudioAttachment> {
   const preCheck = validateAudioFile(filename, blob.type, undefined, maxSeconds);
   if (!preCheck.ok) {
     throw new Error(preCheck.error);
   }
-  const AudioCtx = window.AudioContext;
+  const AudioCtx = globalThis.AudioContext;
   if (typeof AudioCtx !== "function") {
     throw new Error("Web Audio API (AudioContext) is not available in this browser.");
   }
@@ -126,10 +200,11 @@ export async function decodeAudioBlobToPcm(
     for (let c = 0; c < audioBuffer.numberOfChannels; c += 1) {
       channels.push(audioBuffer.getChannelData(c));
     }
-    const pcm = mixToMonoFloat32(channels);
+    const mono = mixToMonoFloat32(channels);
+    const pcm = resamplePcmFloat32(mono, audioBuffer.sampleRate, targetSampleRate);
     return {
       pcm,
-      sampleRate: audioBuffer.sampleRate,
+      sampleRate: targetSampleRate,
       duration,
       name: filename,
       peaks: computeWaveformPeaks(pcm),
@@ -304,17 +379,21 @@ export function mountAudioInputUI(): void {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       activeStream = stream;
       const chunks: Blob[] = [];
-      const recorder = new MediaRecorder(stream);
+      const negotiated = negotiateRecorderFormat();
+      const recorder = negotiated.mimeType
+        ? new MediaRecorder(stream, { mimeType: negotiated.mimeType })
+        : new MediaRecorder(stream);
       activeRecorder = recorder;
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) chunks.push(ev.data);
       };
       recorder.onstop = async () => {
         activeRecorder = null;
-        const mime = recorder.mimeType || "audio/webm";
+        const mime = recorder.mimeType || negotiated.mimeType || "audio/webm";
+        const filename = `recording${extensionForAudioMime(mime)}`;
         const blob = new Blob(chunks, { type: mime });
         try {
-          attachedAudio = await decodeAudioBlobToPcm(blob, "recording.webm", MAX_AUDIO_SECONDS);
+          attachedAudio = await decodeAudioBlobToPcm(blob, filename, MAX_AUDIO_SECONDS);
           notifyListeners();
         } catch (error) {
           showError(error instanceof Error ? error.message : String(error));
