@@ -99,6 +99,62 @@ def dequantize_fp8_e4m3(
     return (decoded * scale).astype(np.float32, copy=False)
 
 
+def _build_fp8_e5m2_lut() -> np.ndarray:
+    """Build exact 256-entry float32 lookup table for OCP FP8 E5M2 (1 sign, 5 exp bias=15, 2 mantissa)."""
+    lut = np.empty(256, dtype=np.float32)
+    for code in range(256):
+        sign = -1.0 if (code & 0x80) else 1.0
+        exp = (code >> 2) & 0x1F
+        mant = code & 0x03
+        if exp == 0x1F:
+            lut[code] = np.float32(sign * np.inf if mant == 0 else np.nan)
+        elif exp == 0:
+            lut[code] = np.float32(sign * (2.0**-14) * (mant / 4.0))
+        else:
+            lut[code] = np.float32(sign * (2.0 ** (exp - 15)) * (1.0 + mant / 4.0))
+    return lut
+
+
+FP8_E5M2_LUT = _build_fp8_e5m2_lut()
+_E5M2_FINITE_CODES = np.array([c for c in range(256) if np.isfinite(FP8_E5M2_LUT[c])], dtype=np.uint8)
+_E5M2_FINITE_VALS = FP8_E5M2_LUT[_E5M2_FINITE_CODES]
+
+
+def decode_fp8_e5m2(raw: bytes | bytearray | memoryview | np.ndarray) -> np.ndarray:
+    """Decode raw FP8 E5M2 bytes or uint8 array into float32 via lookup table."""
+    if isinstance(raw, np.ndarray):
+        u8 = raw.view(np.uint8) if raw.dtype != np.uint8 else raw
+    else:
+        u8 = np.frombuffer(raw, dtype=np.uint8)
+    return FP8_E5M2_LUT[u8]
+
+
+def encode_fp8_e5m2(arr: np.ndarray) -> np.ndarray:
+    """Quantize a finite float32 array to nearest OCP FP8 E5M2 uint8 codes."""
+    xf = np.asarray(arr, dtype=np.float32)
+    flat = np.clip(xf.reshape(-1), -57344.0, 57344.0)
+    diffs = np.abs(flat[:, None] - _E5M2_FINITE_VALS[None, :])
+    idx = np.argmin(diffs, axis=1)
+    return _E5M2_FINITE_CODES[idx].reshape(xf.shape)
+
+
+def dequantize_fp8_e5m2(
+    weight_u8: np.ndarray,
+    scale_inv: np.ndarray | float | None,
+    *,
+    block_size: tuple[int, int] = (128, 128),
+) -> np.ndarray:
+    """Dequantize an FP8 E5M2 weight tensor using per-tensor, per-row, or 2D block `weight_scale_inv`."""
+    if scale_inv is None:
+        raise ValueError("FP8 weight_scale_inv is missing.")
+    wu = np.asarray(weight_u8, dtype=np.uint8)
+    decoded = decode_fp8_e5m2(wu)
+    if not np.all(np.isfinite(decoded)):
+        raise ValueError("FP8 E5M2 weight contains non-finite codes (Inf/NaN).")
+    scale = _expand_fp8_scale(np.asarray(scale_inv, dtype=np.float32), wu.shape, block_size)
+    return (decoded * scale).astype(np.float32, copy=False)
+
+
 def pack_q4_0_blocks(arr: np.ndarray) -> bytes:
     """Pack float32 array (last dim multiple of 32) into ggml Q4_0 18-byte blocks (f16 scale + 16 nibble bytes)."""
     xf = np.asarray(arr, dtype=np.float32)
