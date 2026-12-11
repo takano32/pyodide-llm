@@ -382,9 +382,12 @@ def execute_python_sandbox(
     eval_code = compile(last_expr, "<sandbox>", "eval") if last_expr is not None else None
 
     deadline = time.monotonic() + max(0.01, timeout_sec)
+    in_sandbox = False
 
     def _trace_timeout(frame: Any, event: str, _arg: Any) -> Any:
+        nonlocal in_sandbox
         if time.monotonic() > deadline:
+            in_sandbox = False
             raise SandboxTimeoutError(
                 f"Execution timed out after {timeout_sec:.2f}s"
             )
@@ -398,6 +401,10 @@ def execute_python_sandbox(
     prev_handler: Any = None
 
     def _alarm_handler(_signum: int, _frame: Any) -> None:
+        nonlocal in_sandbox
+        if not in_sandbox:
+            return
+        in_sandbox = False
         raise SandboxTimeoutError(f"Execution timed out after {timeout_sec:.2f}s")
 
     prev_trace = sys.gettrace()
@@ -407,6 +414,7 @@ def execute_python_sandbox(
     ok = True
 
     try:
+        in_sandbox = True
         if use_alarm:
             prev_handler = signal.signal(signal.SIGALRM, _alarm_handler)
             signal.setitimer(signal.ITIMER_REAL, max(0.05, timeout_sec))
@@ -422,24 +430,28 @@ def execute_python_sandbox(
                     stdout_buf.truncated = True
                 else:
                     result_repr = raw_repr
+        in_sandbox = False
     except SandboxTimeoutError as exc:
-        sys.settrace(prev_trace)
+        in_sandbox = False
         if use_alarm:
             signal.setitimer(signal.ITIMER_REAL, 0.0)
+        sys.settrace(prev_trace)
         ok = False
         timed_out = True
         error = _format_exception(exc)
     except Exception as exc:
-        sys.settrace(prev_trace)
+        in_sandbox = False
         if use_alarm:
             signal.setitimer(signal.ITIMER_REAL, 0.0)
+        sys.settrace(prev_trace)
         ok = False
         error = _format_exception(exc)
     finally:
-        sys.settrace(prev_trace)
+        in_sandbox = False
         if use_alarm:
             signal.setitimer(signal.ITIMER_REAL, 0.0)
             signal.signal(signal.SIGALRM, prev_handler)
+        sys.settrace(prev_trace)
 
     elapsed = (time.monotonic() - start) * 1000.0
     return ExecutionResult(
