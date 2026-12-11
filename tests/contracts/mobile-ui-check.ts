@@ -123,4 +123,26 @@ assert.match(composerTs, /shouldSubmitOnPromptKeydown/, "composer.ts must use sh
 assert.match(composerTs, /compositionstart/, "composer.ts must track compositionstart");
 assert.match(composerTs, /compositionend/, "composer.ts must track compositionend");
 
-console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard sync + IME guard verified)`);
+// T985: Landscape compact layout (667x375 & 568x320) without false keyboard-open
+const landscapeIdleSE = computeViewportKeyboardState({
+  innerWidth: 667, innerHeight: 375, visualWidth: 667, visualHeight: 375, visualScale: 1, promptFocused: false,
+});
+assert.equal(landscapeIdleSE.landscapeCompact, true);
+assert.equal(landscapeIdleSE.keyboardOpen, false);
+
+const landscapeIdleNarrow = computeViewportKeyboardState({
+  innerWidth: 568, innerHeight: 320, visualWidth: 568, visualHeight: 320, visualScale: 1, promptFocused: false,
+});
+assert.equal(landscapeIdleNarrow.landscapeCompact, true);
+assert.equal(landscapeIdleNarrow.keyboardOpen, false);
+
+const landscapeTyping = computeViewportKeyboardState({
+  innerWidth: 667, innerHeight: 220, visualWidth: 667, visualHeight: 220, visualScale: 1, promptFocused: true,
+});
+assert.equal(landscapeTyping.landscapeCompact, true);
+assert.equal(landscapeTyping.keyboardOpen, true);
+
+assert.match(chatCss, /body\.landscape-compact/, "chat.css must define body.landscape-compact rules");
+assert.match(chatCss, /orientation:\s*landscape/, "chat.css must include landscape media query");
+
+console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard/landscape sync + IME guard verified)`);

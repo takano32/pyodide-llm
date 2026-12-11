@@ -983,3 +983,34 @@ body.keyboard-open #prompt {
     max-height: 52px;
   }
 }
+
+/* T985: Compact header/footer on short landscape viewports (e.g. 667x375, 568x320) without false keyboard-open */
+body.landscape-compact header {
+  padding: calc(4px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 4px calc(12px + env(safe-area-inset-left));
+  gap: 8px;
+}
+body.landscape-compact footer {
+  padding: 4px calc(12px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+body.landscape-compact #composer {
+  padding: 4px 6px;
+}
+body.landscape-compact #prompt {
+  min-height: 32px;
+  max-height: 48px;
+  padding: 4px 4px;
+}
+@media (orientation: landscape) and (max-height: 440px) {
+  header {
+    padding-top: calc(4px + env(safe-area-inset-top));
+    padding-bottom: 4px;
+  }
+  footer {
+    padding-top: 4px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  }
+  #prompt {
+    min-height: 32px;
+    max-height: 48px;
+  }
+}

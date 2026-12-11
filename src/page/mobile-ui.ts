@@ -382,12 +382,14 @@ export interface ViewportMetrics {
 export interface ViewportKeyboardState {
   readonly appHeightPx: number;
   readonly keyboardOpen: boolean;
+  readonly landscapeCompact: boolean;
   readonly isPinchZoomed: boolean;
 }
 
 /**
  * Reconcile Android Chrome (`interactive-widget=resizes-content`) and iOS Safari (`visualViewport`)
- * height signals without double-shrinking or false keyboard triggers during pinch-zoom.
+ * height signals without double-shrinking, false keyboard triggers during pinch-zoom, or
+ * false `keyboard-open` classification on idle landscape mobile screens (e.g. 667x375 / 568x320).
  */
 export function computeViewportKeyboardState(metrics: ViewportMetrics): ViewportKeyboardState {
   const scale = metrics.visualScale ?? 1;
@@ -402,10 +404,16 @@ export function computeViewportKeyboardState(metrics: ViewportMetrics): Viewport
       ? Math.min(metrics.innerHeight, rawVisualHeight)
       : Math.max(metrics.innerHeight, rawVisualHeight));
   const appHeightPx = vh > 0 ? Math.round(vh) : 0;
+  const isLandscape = vw > appHeightPx && appHeightPx > 0;
   const narrow = vw <= MOBILE_MAX_WIDTH;
   const shortViewport = appHeightPx > 0 && appHeightPx < KEYBOARD_COMPACT_MAX_HEIGHT;
-  const keyboardOpen = !isPinchZoomed && narrow && (shortViewport || metrics.promptFocused);
-  return { appHeightPx, keyboardOpen, isPinchZoomed };
+  const landscapeCompact = !isPinchZoomed && isLandscape && appHeightPx > 0 && appHeightPx <= KEYBOARD_COMPACT_MAX_HEIGHT;
+  const keyboardOpen = !isPinchZoomed && (
+    isLandscape
+      ? (appHeightPx > 0 && appHeightPx <= 480 && metrics.promptFocused)
+      : (narrow && (shortViewport || metrics.promptFocused))
+  );
+  return { appHeightPx, keyboardOpen, landscapeCompact, isPinchZoomed };
 }
 
 export function mountViewportKeyboardUI(): void {
@@ -430,6 +438,7 @@ export function mountViewportKeyboardUI(): void {
       lastAppliedHeight = state.appHeightPx;
     }
     document.body.classList.toggle("keyboard-open", state.keyboardOpen);
+    document.body.classList.toggle("landscape-compact", state.landscapeCompact);
 
     if (state.keyboardOpen) {
       if (window.scrollY !== 0) {
