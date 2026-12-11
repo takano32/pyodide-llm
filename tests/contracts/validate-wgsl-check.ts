@@ -102,6 +102,10 @@ assert.equal(
 assert.ok(strippedSingle.startsWith("// enable subgroups;"));
 
 const strippedCombined = stripValidSubgroupsEnable("enable f16, subgroups;\n@compute @workgroup_size(1) fn main() {}");
+assert.equal(
+  stripValidSubgroupsEnable("enable subgroups;\nrequires subgroup_id;\n@compute @workgroup_size(1) fn main() {}"),
+  "// enable subgroups;\n// requires subgroup_id;\n@compute @workgroup_size(1) fn main() {}",
+);
 assert.equal(strippedCombined, "enable f16;\n@compute @workgroup_size(1) fn main() {}");
 
 assert.equal(

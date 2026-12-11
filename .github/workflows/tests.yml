@@ -91,15 +91,21 @@ jobs:
         with:
           path: |
             public/models
-            stories260K.bin
-            tok512.bin
-            stories3_5M-v4k.bin
-            tok4096.bin
-            stories15M.f32
-            tokenizer.bin
+            translations
+            llm-jp-3-150m.bin
+            llm-jp-3-150m.tokenizer.bin
             tiny-lm.bin
+            tiny-lm.f16
             tiny-lm.tokenizer.bin
-          key: models-v2-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
+            stories15M.bin
+            stories15M.f32
+            stories42M.bin
+            stories3_5M-v4k.bin
+            stories260K.bin
+            tokenizer.bin
+            tok4096.bin
+            tok512.bin
+          key: models-v3-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
       - name: Download and convert the models, compile the kernels
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -107,7 +113,7 @@ jobs:
           t0=$(date +%s)
           pip install --quiet numpy pytest pytest-cov tokenizers regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
-          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ]; then
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ] || [ ! -f llm-jp-3-150m.bin ]; then
             make models
           fi
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then

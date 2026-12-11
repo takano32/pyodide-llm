@@ -189,18 +189,32 @@ export function checkSubgroupsExtension(clean: string, kind: "shader" | "module"
 export function stripValidSubgroupsEnable(source: string): string | null {
   let changed = false;
   const out = source.split("\n").map((line) => {
-    const match = line.match(/^(\s*)enable\s+([^;]+);(\s*(?:\/\/.*)?)$/);
-    if (!match) return line;
-    const [, indent, list, trailing] = match;
-    const exts = list.split(",").map((part) => part.trim());
-    if (exts.some((ext) => !VALID_WGSL_EXTENSIONS.has(ext))) return line;
-    if (!exts.includes("subgroups")) return line;
-    changed = true;
-    const remaining = exts.filter((ext) => ext !== "subgroups");
-    if (remaining.length === 0) {
-      return `${indent}// enable subgroups;${trailing}`;
+    const enableMatch = line.match(/^(\s*)enable\s+([^;]+);(\s*(?:\/\/.*)?)$/);
+    if (enableMatch) {
+      const [, indent, list, trailing] = enableMatch;
+      const exts = list.split(",").map((part) => part.trim());
+      if (exts.some((ext) => !VALID_WGSL_EXTENSIONS.has(ext))) return line;
+      if (!exts.includes("subgroups")) return line;
+      changed = true;
+      const remaining = exts.filter((ext) => ext !== "subgroups");
+      if (remaining.length === 0) {
+        return `${indent}// enable subgroups;${trailing}`;
+      }
+      return `${indent}enable ${remaining.join(", ")};${trailing}`;
     }
-    return `${indent}enable ${remaining.join(", ")};${trailing}`;
+    const reqMatch = line.match(/^(\s*)requires\s+([^;]+);(\s*(?:\/\/.*)?)$/);
+    if (reqMatch) {
+      const [, indent, list, trailing] = reqMatch;
+      const exts = list.split(",").map((part) => part.trim());
+      if (!exts.includes("subgroup_id")) return line;
+      changed = true;
+      const remaining = exts.filter((ext) => ext !== "subgroup_id");
+      if (remaining.length === 0) {
+        return `${indent}// requires subgroup_id;${trailing}`;
+      }
+      return `${indent}requires ${remaining.join(", ")};${trailing}`;
+    }
+    return line;
   });
   return changed ? out.join("\n") : null;
 }
@@ -421,7 +435,10 @@ export function validateWithNaga(bin: string, items: ShaderItem[]): NagaValidati
         continue;
       }
       const detail = `${res.stderr}${res.stdout}`.trim() || `naga exited with status ${res.status}`;
-      if (detail.includes("the `subgroups` enable-extension is not yet supported")) {
+      if (
+        detail.includes("the `subgroups` enable-extension is not yet supported") ||
+        detail.includes("unknown language extension `subgroup_id`")
+      ) {
         const bodyForNaga = stripValidSubgroupsEnable(item.code);
         if (bodyForNaga !== null) {
           fs.writeFileSync(tmpFile, bodyForNaga, "utf8");

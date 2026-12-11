@@ -26,8 +26,8 @@ fn unpack_i8(word: u32, lane: u32) -> f32 {
   return f32(shifted);
 }
 
-fn read_f16_scale(scales: ptr<storage, array<u32>, read>, idx: u32) -> f32 {
-  let pair = unpack2x16float((*scales)[idx >> 1u]);
+fn read_f16_scale(packed: u32, idx: u32) -> f32 {
+  let pair = unpack2x16float(packed);
   if ((idx & 1u) == 0u) {
     return pair.x;
   }
@@ -60,7 +60,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let k_blk_base = t * q8_p.kv_dim_blocks + kvh * head_blocks;
     var dot = 0.0;
     for (var b = 0u; b < head_blocks; b++) {
-      let sc = read_f16_scale(&q8_k_scales, k_blk_base + b);
+      let k_blk_idx = k_blk_base + b;
+      let sc = read_f16_scale(q8_k_scales[k_blk_idx >> 1u], k_blk_idx);
       var b_dot = 0.0;
       let w0 = b * 8u;
       let elem0 = b * 32u;
@@ -77,7 +78,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let score = dot * scale_inv;
 
     let v_word = q8_v_quants[k_word_base + d_word];
-    let v_sc = read_f16_scale(&q8_v_scales, k_blk_base + d_block);
+    let v_blk_idx = k_blk_base + d_block;
+    let v_sc = read_f16_scale(q8_v_scales[v_blk_idx >> 1u], v_blk_idx);
     let v_val = unpack_i8(v_word, d_lane) * v_sc;
 
     if (score > max_score) {
