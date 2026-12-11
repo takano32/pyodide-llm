@@ -303,6 +303,8 @@ def hadamard(x, block):
     """The normalized Walsh-Hadamard transform of every block values of x in turn (its last axis, a multiple of block
     long; block a power of two): x / sqrt(block), then sums and differences of values 1, 2, 4, ... apart, the order
     the kernel and the fork compute in. Its own inverse."""
+    if block < 1 or block & (block - 1):
+        raise ValueError(f"hadamard block must be a positive power of two, got {block}")
     y = (np.asarray(x, dtype=np.float32) * np.float32(1.0 / math.sqrt(block))).reshape(-1, block)
     half = 1
     while half < block:
@@ -467,6 +469,8 @@ def chunked_attention_bounds(pos, chunk_size):
     if c <= 0:
         raise ValueError(f"chunk_size must be positive, got {chunk_size}")
     p = int(pos)
+    if p < 0:
+        raise ValueError(f"pos must be non-negative, got {pos}")
     start = (p // c) * c
     return start, p + 1
 
