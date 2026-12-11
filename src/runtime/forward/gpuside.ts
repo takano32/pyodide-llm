@@ -91,7 +91,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     if (why) stopGpu(why);
     else startGpu();
   });
-  const gpuTokensPlan = () => buildGpuTokensPlan(shape, weights, gpuIds, tokensMost);
+  function gpuTokensPlan() { return buildGpuTokensPlan(shape, weights, gpuIds, tokensMost); }
   function startGpu() {
     // the values of a head RoPE turns: all of them, GPT-NeoX's first rotary (T154), none of GPT-2's
     const turned = !turning ? 0 : rotary > 0 && rotary < headSize ? rotary : headSize;

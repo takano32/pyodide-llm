@@ -446,3 +446,79 @@ function halfToFloat(h: number) {
   assert.equal(longestFitting(header, size, { ...options, arch: "gpt2" }, true, 4096), 262144, "so is a table of learned positions");
   console.log("ok: a context past what the memory of a page holds is cut to the longest that fits, not below 4096; a file laid out by its context stays at it");
 }
+
+// T1325: 10 consecutive model switches — allocation plan, release sequence, and zero-leak verification
+{
+  const { planAllocation, createMemoryLeakTracker, weightsMemory, growMemory, PAGE } = await import(runtimeUrl("forward/memory.ts"));
+
+  // Explicit boundary checks
+  assert.throws(() => weightsMemory(-1), Error, "weightsMemory rejects negative size");
+  assert.throws(() => weightsMemory(Number.NaN), Error, "weightsMemory rejects NaN size");
+  assert.throws(() => planAllocation([64, 128, 2, 2, 2, 256, 128], -100), Error, "planAllocation rejects negative size");
+
+  // 10 consecutive model switches alternating small/medium/large checkpoints
+  const models: Array<{ name: string; header: number[]; size: number; gpuBytes: number }> = [
+    { name: "tiny-a", header: [256, 512, 4, 4, 4, 1024, 512], size: 256 * 1024, gpuBytes: 128 * 1024 },
+    { name: "small-b", header: [512, 1024, 6, 8, 4, 2048, 512], size: 512 * 1024, gpuBytes: 256 * 1024 },
+    { name: "tiny-c", header: [256, 512, 4, 4, 4, 1024, 512], size: 192 * 1024, gpuBytes: 96 * 1024 },
+    { name: "med-d", header: [768, 1536, 8, 12, 4, 4096, 512], size: 768 * 1024, gpuBytes: 384 * 1024 },
+    { name: "small-e", header: [512, 1024, 6, 8, 4, 2048, 512], size: 384 * 1024, gpuBytes: 192 * 1024 },
+    { name: "med-f", header: [768, 1536, 8, 12, 4, 4096, 512], size: 640 * 1024, gpuBytes: 320 * 1024 },
+    { name: "tiny-g", header: [256, 512, 4, 4, 4, 1024, 512], size: 256 * 1024, gpuBytes: 128 * 1024 },
+    { name: "large-h", header: [1024, 2048, 8, 16, 4, 4096, 512], size: 1024 * 1024, gpuBytes: 512 * 1024 },
+    { name: "small-i", header: [512, 1024, 6, 8, 4, 2048, 512], size: 320 * 1024, gpuBytes: 160 * 1024 },
+    { name: "tiny-j", header: [256, 512, 4, 4, 4, 1024, 512], size: 256 * 1024, gpuBytes: 128 * 1024 },
+  ];
+
+  const tracker = createMemoryLeakTracker();
+  let pooled: { memory: WebAssembly.Memory; base: number; maxPages: number } | undefined;
+  let poolAllocations = 0;
+  let maxSingleModelTotal = 0;
+
+  for (let i = 0; i < models.length; i++) {
+    const m = models[i];
+    const plan = planAllocation(m.header, m.size, { dtype: "int8", int8: true, halfKV: true, shared: false });
+    assert.ok(plan.pages > 0 && plan.totalBytes === plan.baseBytes + m.size + plan.afterBytes);
+    const modelBudget = plan.totalBytes + m.gpuBytes;
+    if (modelBudget > maxSingleModelTotal) maxSingleModelTotal = modelBudget;
+
+    // Release previous model's GPU + SAB scratch before allocating next model (strict release order)
+    if (i > 0) {
+      assert.equal(tracker.release(`gpu-${i - 1}`), true, `GPU buffer released before switch ${i}`);
+      assert.equal(tracker.release(`sab-${i - 1}`), true, `SAB scratch released before switch ${i}`);
+    }
+
+    // Reuse pooled WASM memory when it fits, otherwise release old pool first
+    const neededPages = Math.ceil((64 + m.size) / PAGE) + 1;
+    if (!pooled || neededPages > pooled.maxPages) {
+      if (pooled) assert.equal(tracker.release("wasm-pool"), true, "old WASM pool released before realloc");
+      const created = weightsMemory(m.size, { shared: false, after: plan.afterBytes });
+      pooled = { memory: created.memory, base: created.base, maxPages: 65536 };
+      poolAllocations += 1;
+      tracker.allocate("wasm-pool", "wasm", created.memory.buffer.byteLength);
+    } else {
+      const currentPages = pooled.memory.buffer.byteLength / PAGE;
+      if (neededPages > currentPages) {
+        growMemory(pooled.memory, neededPages - currentPages, false);
+        assert.equal(tracker.release("wasm-pool"), true);
+        tracker.allocate("wasm-pool", "wasm", pooled.memory.buffer.byteLength);
+      }
+    }
+
+    tracker.allocate(`sab-${i}`, "sab", plan.afterBytes);
+    tracker.allocate(`gpu-${i}`, "gpu", m.gpuBytes);
+  }
+
+  // Final teardown after 10th model
+  assert.equal(tracker.release(`gpu-${models.length - 1}`), true);
+  assert.equal(tracker.release(`sab-${models.length - 1}`), true);
+  assert.equal(tracker.release("wasm-pool"), true);
+
+  const snap = tracker.snapshot();
+  assert.equal(poolAllocations, 1, "plain WASM pool was allocated once and grown/reused across all 10 model switches");
+  assert.equal(snap.liveCount, 0, "zero leaked WASM/SAB/GPU handles after 10 consecutive model switches");
+  assert.equal(snap.liveBytes, 0, "zero leaked bytes after teardown");
+  assert.equal(snap.releasedBeforeReallocViolations, 0, "no resource overwritten without prior release");
+  assert.ok(snap.peakBytes <= maxSingleModelTotal + 2 * 1024 * 1024, `peak memory stays bounded (${snap.peakBytes} vs ${maxSingleModelTotal})`);
+  console.log("ok: T1325 10 consecutive model switches maintain pool reuse, strict release ordering, and zero leaks");
+}

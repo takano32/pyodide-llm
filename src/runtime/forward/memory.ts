@@ -341,6 +341,7 @@ export function checkHighSplats(memory: WebAssembly.Memory, shared: boolean, pro
  * the model, the gigabyte for the next one unless it is said (T242: no model follows in /benchmark/'s worker). */
 export function weightsMemory(size: number, { shared = false, maximum, wide = false, after = 3 * size, spare = 2 ** 30 }:
   { shared?: boolean; maximum?: number; wide?: boolean; after?: number; spare?: number } = {}): { memory: Memory; base: number } {
+  if (!Number.isFinite(size) || size < 0) throw new Error(`weightsMemory: invalid checkpoint size (${size})`);
   const base = shared ? CONTROL_BYTES : 64;
   const initial = Math.ceil((base + size) / PAGE) + 1;
   // a 64-bit memory (T101) says its sizes in BigInt
@@ -519,4 +520,87 @@ export function shouldUseKvQ8_0(opts: KvQ8PolicyInput): KvQ8Decision {
     };
   }
   return { useQ8: false, mode: "fp16", reason: "within-fp16-budget", fp16Bytes, q8Bytes, savedBytes };
+}
+
+/** T1325: Deterministic memory allocation plan for a checkpoint + forward-pass footprint. */
+export type AllocationPlan = {
+  baseBytes: number;
+  checkpointBytes: number;
+  afterBytes: number;
+  totalBytes: number;
+  pages: number;
+  needsWide: boolean;
+  pastWide: boolean;
+};
+
+/** T1325: Compute a validated memory allocation plan for a model checkpoint and forward pass. */
+export function planAllocation(header: Header, size: number, options: Footprint = {}): AllocationPlan {
+  if (!Number.isFinite(size) || size < 0) throw new Error(`planAllocation: invalid checkpoint size (${size})`);
+  const baseBytes = options.shared ? CONTROL_BYTES : 64;
+  const afterBytes = footprint(header, size, options);
+  const totalBytes = baseBytes + size + afterBytes;
+  return {
+    baseBytes,
+    checkpointBytes: size,
+    afterBytes,
+    totalBytes,
+    pages: Math.ceil(totalBytes / PAGE) + 1,
+    needsWide: needsWide(size, afterBytes),
+    pastWide: pastWide(size, afterBytes),
+  };
+}
+
+/** T1325: Resource kind tracked during model-switch allocation/release leak checks. */
+export type MemoryResourceKind = "wasm" | "sab" | "gpu";
+
+export type ResourceLeakSnapshot = {
+  liveCount: number;
+  liveBytes: number;
+  peakBytes: number;
+  peakLiveCount: number;
+  releasedBeforeReallocViolations: number;
+  byKind: Record<MemoryResourceKind, number>;
+};
+
+/**
+ * T1325: Deterministic allocation & release sequence tracker for verifying zero resource leaks
+ * and bounded peak memory across repeated model switches (e.g. 10 consecutive switches).
+ */
+export function createMemoryLeakTracker() {
+  const live = new Map<string, { kind: MemoryResourceKind; bytes: number }>();
+  let liveBytes = 0;
+  let peakBytes = 0;
+  let peakLiveCount = 0;
+  let releasedBeforeReallocViolations = 0;
+
+  return {
+    allocate(id: string, kind: MemoryResourceKind, bytes: number) {
+      if (!Number.isFinite(bytes) || bytes < 0) throw new Error(`allocate: invalid bytes (${bytes})`);
+      if (live.has(id)) releasedBeforeReallocViolations += 1;
+      live.set(id, { kind, bytes });
+      liveBytes = 0;
+      for (const entry of live.values()) liveBytes += entry.bytes;
+      if (liveBytes > peakBytes) peakBytes = liveBytes;
+      if (live.size > peakLiveCount) peakLiveCount = live.size;
+    },
+    release(id: string): boolean {
+      const existing = live.get(id);
+      if (!existing) return false;
+      live.delete(id);
+      liveBytes -= existing.bytes;
+      return true;
+    },
+    snapshot(): ResourceLeakSnapshot {
+      const byKind: Record<MemoryResourceKind, number> = { wasm: 0, sab: 0, gpu: 0 };
+      for (const entry of live.values()) byKind[entry.kind] += 1;
+      return {
+        liveCount: live.size,
+        liveBytes,
+        peakBytes,
+        peakLiveCount,
+        releasedBeforeReallocViolations,
+        byKind,
+      };
+    },
+  };
 }
