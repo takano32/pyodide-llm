@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1019 [高][性能][バンドル] `dist/index.html`（120 kB / gzip 18.77 kB）のインライン静的カタログ・プリレンダ要素の肥大化要因を分析しスリム化 — 未着手
-  - [ ] T1019.1 [高][分析] `dist/index.html` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1019.1.1 [高][性能] `dist/index.html` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1019.1.2 [高][設計] `dist/index.html` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1019.2 [高][実装] `dist/index.html` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1019.2.1 [高][実装] `dist/index.html` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1019.2.2 [高][ビルド] `dist/index.html` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1019.3 [中][検証] `dist/index.html` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1019.3.1 [中][テスト] `dist/index.html` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1019.3.2 [中][CI] `dist/index.html` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1049 [高][WebGPU][WGSL] `src/runtime/shaders/superblocks.ts`（578 行）のインライン WGSL 文字列を `src/runtime/shaders/wgsl/` モジュールへ抽出整理 — 未着手
   - [ ] T1049.1 [高][WebGPU] `src/runtime/shaders/superblocks.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1049.1.1 [高][WGSL] `src/runtime/shaders/superblocks.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -20100,21 +20090,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1019 [高][性能][バンドル] `dist/index.html`（120 kB / gzip 18.77 kB）のインライン静的カタログ・プリレンダ要素の肥大化要因を分析しスリム化 — 状態: **未着手**
-- 背景: `index.html` が 120 kB に達しておりモバイル Slow 4G での FCP に影響する。初期必須 DOM と遅延ハイドレーション要素を整理する。
-
-#### T1019.1 [高][分析] `dist/index.html` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1019.1.1 [高][性能] `dist/index.html` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1019.1.2 [高][設計] `dist/index.html` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1019.2 [高][実装] `dist/index.html` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1019.2.1 [高][実装] `dist/index.html` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1019.2.2 [高][ビルド] `dist/index.html` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1019.3 [中][検証] `dist/index.html` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1019.3.1 [中][テスト] `dist/index.html` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1019.3.2 [中][CI] `dist/index.html` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1049 [高][WebGPU][WGSL] `src/runtime/shaders/superblocks.ts`（578 行）のインライン WGSL 文字列を `src/runtime/shaders/wgsl/` モジュールへ抽出整理 — 状態: **未着手**
 - 背景: 巨大なテンプレートリテラル管理を脱却し、`.wgsl` ファイルとして `naga`・構文ハイライト・差分レビューを容易にする。
