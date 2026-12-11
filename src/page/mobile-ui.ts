@@ -65,6 +65,12 @@ export function computeAttachSheetPosition(
   return { left, bottom, maxHeight };
 }
 
+export function supportsPopoverApi(
+  el: { readonly showPopover?: unknown; readonly hidePopover?: unknown },
+): boolean {
+  return typeof el.showPopover === "function" && typeof el.hidePopover === "function";
+}
+
 function isAttachSheetOpen(sheet: HTMLElement): boolean {
   if (sheet.dataset.open === "true") return true;
   try {
@@ -123,6 +129,12 @@ function syncAttachmentFlags(): void {
 }
 
 function closeAttachPopover(sheet: HTMLElement): void {
+  if (sheet.dataset.popoverFallback === "true") {
+    sheet.dataset.open = "false";
+    const trigger = document.getElementById("attach-open");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    return;
+  }
   if (typeof sheet.hidePopover !== "function") return;
   try {
     if (sheet.matches(":popover-open")) {
@@ -274,12 +286,62 @@ export function mountAttachSheetUI(): void {
 
   sheet.addEventListener("toggle", (event) => {
     if ("newState" in event && event.newState === "open") {
+      trigger.setAttribute("aria-expanded", "true");
       window.requestAnimationFrame(repositionIfOpen);
       docsBtn.focus({ preventScroll: true });
     } else {
+      trigger.setAttribute("aria-expanded", "false");
       trigger.focus({ preventScroll: true });
     }
   });
+
+  if (!supportsPopoverApi(sheet)) {
+    sheet.dataset.popoverFallback = "true";
+    sheet.dataset.open = "false";
+    trigger.setAttribute("aria-expanded", "false");
+
+    const closeFallback = (restoreFocus: boolean): void => {
+      if (sheet.dataset.open !== "true") return;
+      sheet.dataset.open = "false";
+      trigger.setAttribute("aria-expanded", "false");
+      if (restoreFocus) trigger.focus({ preventScroll: true });
+    };
+
+    const openFallback = (): void => {
+      const promptEl = document.getElementById("prompt");
+      if (promptEl instanceof HTMLTextAreaElement) promptEl.blur();
+      syncSheetContents();
+      sheet.dataset.open = "true";
+      trigger.setAttribute("aria-expanded", "true");
+      repositionAttachSheet();
+      window.requestAnimationFrame(repositionIfOpen);
+      docsBtn.focus({ preventScroll: true });
+    };
+
+    trigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (sheet.dataset.open === "true") {
+        closeFallback(true);
+      } else {
+        openFallback();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sheet.dataset.open === "true") {
+        event.preventDefault();
+        closeFallback(true);
+      }
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (sheet.dataset.open !== "true") return;
+      const target = event.target;
+      if (target instanceof HTMLElement && !sheet.contains(target) && !trigger.contains(target)) {
+        closeFallback(false);
+      }
+    });
+  }
 
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", repositionIfOpen, { passive: true });

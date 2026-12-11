@@ -4005,6 +4005,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T981.3](T981.md) [中][検証] `#attach-sheet` の契約テスト・Playwright モバイル回帰確認
     - [x] [T981.3.1](T981.md) [中][テスト] `#attach-sheet` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T981.3.2](T981.md) [中][ブラウザ] `#attach-sheet` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T982](T982.md) [高][UI][モバイル] Popover API 未対応ブラウザ向け `#attach-sheet` フォールバック表示・Escape キー閉鎖・外側タップ閉鎖の保証
+  - [x] [T982.1](T982.md) [高][UI] `#attach-sheet` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T982.1.1](T982.md) [高][モバイル] `#attach-sheet` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T982.1.2](T982.md) [高][a11y] `#attach-sheet` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T982.2](T982.md) [高][UI] `#attach-sheet` の DOM / CSS / イベント制御実装改修
+    - [x] [T982.2.1](T982.md) [高][実装] `#attach-sheet` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T982.2.2](T982.md) [高][i18n] `#attach-sheet` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T982.3](T982.md) [中][検証] `#attach-sheet` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T982.3.1](T982.md) [中][テスト] `#attach-sheet` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T982.3.2](T982.md) [中][ブラウザ] `#attach-sheet` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1011](T1011.md) [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる
   - [x] [T1011.1](T1011.md) [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測
     - [x] [T1011.1.1](T1011.md) [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定

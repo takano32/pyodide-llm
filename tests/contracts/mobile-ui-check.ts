@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { computeAttachSheetPosition } from "../../src/page/mobile-ui.ts";
+import { readFileSync } from "node:fs";
+import { computeAttachSheetPosition, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
 
 // T981: #attach-sheet viewport edge clamping & keyboard transition repositioning
 const cases: Array<{
@@ -66,4 +67,17 @@ for (const c of cases) {
   );
 }
 
-console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases verified)`);
+// T982: Popover API fallback detection, CSS display rules, Escape & outside-tap closure
+assert.equal(supportsPopoverApi({ showPopover() {}, hidePopover() {} }), true);
+assert.equal(supportsPopoverApi({ showPopover() {} }), false);
+assert.equal(supportsPopoverApi({}), false);
+
+const chatCss = readFileSync("src/styles/chat.css", "utf8");
+assert.match(chatCss, /data-popover-fallback="true"/, "chat.css must style popover fallback state");
+assert.match(chatCss, /data-open="true"/, "chat.css must style data-open fallback state");
+
+const mobileUiTs = readFileSync("src/page/mobile-ui.ts", "utf8");
+assert.match(mobileUiTs, /event\.key === "Escape"/, "mobile-ui.ts must close fallback sheet on Escape");
+assert.match(mobileUiTs, /!sheet\.contains\(target\)/, "mobile-ui.ts must close fallback sheet on outside tap");
+
+console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback verified)`);

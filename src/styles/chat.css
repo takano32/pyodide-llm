@@ -708,6 +708,15 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   border-radius: 50%;
   background: var(--accent);
 }
+
+/* T982: Fallback display for browsers without native Popover API */
+.sheet[data-popover-fallback="true"]:not([data-open="true"]) {
+  display: none;
+}
+.sheet[data-popover-fallback="true"][data-open="true"] {
+  display: block;
+  z-index: 60;
+}
 .attach-sheet-title {
   font-size: 0.88rem;
   font-weight: 600;
