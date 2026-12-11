@@ -160,6 +160,7 @@
 | `src/page/local-loader.ts` | 178 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/lora.ts` | 147 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/main.ts` | 64 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/mobile-ui.ts` | 219 | Layer 3: TS/AS/WGSL 残留 | T978 モバイル統合 `+` 添付シート・`visualViewport` キーボード退避 DOM 接着 |
 | `src/page/markdown-enhance.ts` | 178 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/markdown.ts` | 76 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/model.ts` | 113 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
