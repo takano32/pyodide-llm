@@ -80,8 +80,14 @@ assert.match(enhanceSrc, /maxExpand:\s*\d+/, "KaTeX renderToString must bound ma
         "ul", "ol", "li", "code", "pre", "table", "thead", "tbody", "tr", "th", "td",
       ],
       ALLOWED_ATTR: ["align", "start", "class"],
-      FORBID_TAGS: ["svg", "math", "script", "style", "iframe", "object", "embed", "form", "input"],
-      FORBID_ATTR: ["onerror", "onload", "onclick", "style", "href", "src", "xlink:href"],
+      FORBID_TAGS: [
+        "svg", "math", "script", "style", "iframe", "object", "embed", "form", "input",
+        "template", "noscript", "base", "meta", "link", "audio", "video", "source",
+      ],
+      FORBID_ATTR: [
+        "onerror", "onload", "onclick", "onfocus", "onmouseover", "onanimationstart",
+        "ontoggle", "style", "href", "src", "srcdoc", "formaction", "xlink:href",
+      ],
       ALLOW_DATA_ATTR: false,
       ALLOW_ARIA_ATTR: false,
     }],

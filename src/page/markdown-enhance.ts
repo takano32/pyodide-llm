@@ -8,6 +8,17 @@ const ENHANCE_INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
 const COMBINED_MATH_RE = /\$\$([\s\S]+?)\$\$|(?<![\\$])\$([^\n$]+?)\$(?!\$)/g;
 const ENHANCE_FENCED_CODE_RE = /```[a-zA-Z0-9_+-]*\n[\s\S]+?```/;
 
+/** T1464: Safe KaTeX rendering bounds and DoS input limits. */
+export const MAX_ENHANCE_EXPR_CHARS = 4096;
+export const MAX_HIGHLIGHT_CODE_CHARS = 100_000;
+const KATEX_SAFE_OPTIONS = {
+  throwOnError: false,
+  trust: false,
+  strict: "ignore" as const,
+  maxExpand: 200,
+  maxSize: 50,
+};
+
 const LANG_ALIASES: Record<string, string> = {
   js: "javascript",
   mjs: "javascript",
@@ -101,13 +112,15 @@ export function hasFencedCode(text: string): boolean {
 export async function renderMathToHtml(expr: string, displayMode: boolean): Promise<string> {
   const [katex] = await Promise.all([import("katex"), ensureKatexCss()]);
   katexLoaded = true;
-  return katex.default.renderToString(expr, { displayMode, throwOnError: false, trust: false, maxExpand: 200, maxSize: 50 });
+  const bounded = expr.length > MAX_ENHANCE_EXPR_CHARS ? expr.slice(0, MAX_ENHANCE_EXPR_CHARS) : expr;
+  return katex.default.renderToString(bounded, { ...KATEX_SAFE_OPTIONS, displayMode });
 }
 
 export async function highlightCodeToHtml(code: string, lang: string): Promise<string> {
   const bundle = await getShiki();
   const safeLang = await ensureLanguage(bundle, lang);
-  return bundle.highlighter.codeToHtml(code, { lang: safeLang, theme: preferredTheme() });
+  const bounded = code.length > MAX_HIGHLIGHT_CODE_CHARS ? code.slice(0, MAX_HIGHLIGHT_CODE_CHARS) : code;
+  return bundle.highlighter.codeToHtml(bounded, { lang: safeLang, theme: preferredTheme() });
 }
 
 export async function enhanceRenderedMarkdown(container: ParentNode, rawText: string): Promise<void> {
@@ -144,7 +157,8 @@ export async function enhanceRenderedMarkdown(container: ParentNode, rawText: st
           const expr = (match[1] ?? match[2] ?? "").trim();
           const span = document.createElement("span");
           span.className = isBlock ? "katex-block" : "katex-inline";
-          span.innerHTML = loaded.default.renderToString(expr, { displayMode: isBlock, throwOnError: false, trust: false, maxExpand: 200, maxSize: 50 });
+          const bounded = expr.length > MAX_ENHANCE_EXPR_CHARS ? expr.slice(0, MAX_ENHANCE_EXPR_CHARS) : expr;
+          span.innerHTML = loaded.default.renderToString(bounded, { ...KATEX_SAFE_OPTIONS, displayMode: isBlock });
           fragment.append(span);
           lastIndex = match.index + match[0].length;
           match = COMBINED_MATH_RE.exec(value);

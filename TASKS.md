@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1464 [高][セキュリティ][Markdown] `src/page/markdown.ts` / `markdown-enhance.ts` の DOMPurify 設定と KaTeX / Shiki レンダリング出力に対する XSS ペイロード回帰テスト拡充 — 未着手
-  - [ ] T1464.1 [高][セキュリティ] `src/page/markdown.ts` の脅威モデル・攻撃ベクトル・境界監査 — 未着手
-    - [ ] T1464.1.1 [高][分析] `src/page/markdown.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 未着手
-    - [ ] T1464.1.2 [高][設計] `src/page/markdown.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 未着手
-  - [ ] T1464.2 [高][セキュリティ] `src/page/markdown.ts` の防御実装強化と最小権限徹底 — 未着手
-    - [ ] T1464.2.1 [高][実装] `src/page/markdown.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 未着手
-    - [ ] T1464.2.2 [高][検証] `src/page/markdown.ts` の正常ユースケースへの副作用ゼロ確認 — 未着手
-  - [ ] T1464.3 [中][テスト] `src/page/markdown.ts` のセキュリティ回帰テスト固定と CI 組み込み — 未着手
-    - [ ] T1464.3.1 [中][テスト] `src/page/markdown.ts` の攻撃ペイロード自動テスト追加および全通過確認 — 未着手
-    - [ ] T1464.3.2 [中][記録] `src/page/markdown.ts` のセキュリティ前提・制限事項をドキュメントへ明記 — 未着手
 - [ ] T1481 [高][CLI][Python] 637 行に肥大化した `src/pyodide_llm/cli.py` をサブコマンド別（`run` / `convert` / `serve` / `bench` / `catalog`）モジュールへ分割し CLI 結合テスト拡充 — 未着手
   - [ ] T1481.1 [高][CLI] `src/pyodide_llm/cli.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1481.1.1 [高][分析] `src/pyodide_llm/cli.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19150,21 +19140,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1464 [高][セキュリティ][Markdown] `src/page/markdown.ts` / `markdown-enhance.ts` の DOMPurify 設定と KaTeX / Shiki レンダリング出力に対する XSS ペイロード回帰テスト拡充 — 状態: **未着手**
-- 背景: モデル出力に悪意ある HTML / SVG / `javascript:` URL が含まれても完全に無害化されることを保証する。
-
-#### T1464.1 [高][セキュリティ] `src/page/markdown.ts` の脅威モデル・攻撃ベクトル・境界監査 — 状態: **未着手**
-##### T1464.1.1 [高][分析] `src/page/markdown.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 状態: **未着手**
-##### T1464.1.2 [高][設計] `src/page/markdown.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 状態: **未着手**
-
-#### T1464.2 [高][セキュリティ] `src/page/markdown.ts` の防御実装強化と最小権限徹底 — 状態: **未着手**
-##### T1464.2.1 [高][実装] `src/page/markdown.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 状態: **未着手**
-##### T1464.2.2 [高][検証] `src/page/markdown.ts` の正常ユースケースへの副作用ゼロ確認 — 状態: **未着手**
-
-#### T1464.3 [中][テスト] `src/page/markdown.ts` のセキュリティ回帰テスト固定と CI 組み込み — 状態: **未着手**
-##### T1464.3.1 [中][テスト] `src/page/markdown.ts` の攻撃ペイロード自動テスト追加および全通過確認 — 状態: **未着手**
-##### T1464.3.2 [中][記録] `src/page/markdown.ts` のセキュリティ前提・制限事項をドキュメントへ明記 — 状態: **未着手**
 
 ### T1481 [高][CLI][Python] 637 行に肥大化した `src/pyodide_llm/cli.py` をサブコマンド別（`run` / `convert` / `serve` / `bench` / `catalog`）モジュールへ分割し CLI 結合テスト拡充 — 状態: **未着手**
 - 背景: CLI エントリポイントの保守性とエラーメッセージ品質を高める。

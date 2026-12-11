@@ -17,6 +17,23 @@ const ELEMENTS = [
 ];
 const ATTRIBUTES = ["align", "start", "class"];
 
+/** T1464: Strict DOMPurify allowlist/denylist policy shared by runtime and security tests. */
+export const MARKDOWN_PURIFY_CONFIG = {
+  ALLOWED_TAGS: ELEMENTS,
+  ALLOWED_ATTR: ATTRIBUTES,
+  FORBID_TAGS: [
+    "svg", "math", "script", "style", "iframe", "object", "embed", "form", "input",
+    "template", "noscript", "base", "meta", "link", "audio", "video", "source",
+  ],
+  FORBID_ATTR: [
+    "onerror", "onload", "onclick", "onfocus", "onmouseover", "onanimationstart",
+    "ontoggle", "style", "href", "src", "srcdoc", "formaction", "xlink:href",
+  ],
+  ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+};
+
 const escaped = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function markedFor(marked: MarkedModule) {
@@ -43,12 +60,7 @@ export function markdownOf(marked: MarkedModule, purify: Purify): Markdown {
     blocks: (text) => reader.lexer(text),
     html: (block, links) =>
       purify.sanitize(reader.parser(Object.assign([block], { links })), {
-        ALLOWED_TAGS: ELEMENTS,
-        ALLOWED_ATTR: ATTRIBUTES,
-        FORBID_TAGS: ["svg", "math", "script", "style", "iframe", "object", "embed", "form", "input"],
-        FORBID_ATTR: ["onerror", "onload", "onclick", "style", "href", "src", "xlink:href"],
-        ALLOW_DATA_ATTR: false,
-        ALLOW_ARIA_ATTR: false,
+        ...MARKDOWN_PURIFY_CONFIG,
         RETURN_DOM_FRAGMENT: true,
       }),
   };

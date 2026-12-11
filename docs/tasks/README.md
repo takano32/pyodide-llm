@@ -5185,6 +5185,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1463.3](T1463.md) [中][検証] `src/page/i18n.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1463.3.1](T1463.md) [中][テスト] `src/page/i18n.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1463.3.2](T1463.md) [中][ブラウザ] `src/page/i18n.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1464](T1464.md) [高][セキュリティ][Markdown] `src/page/markdown.ts` / `markdown-enhance.ts` の DOMPurify 設定と KaTeX / Shiki レンダリング出力に対する XSS ペイロード回帰テスト拡充
+  - [x] [T1464.1](T1464.md) [高][セキュリティ] `src/page/markdown.ts` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1464.1.1](T1464.md) [高][分析] `src/page/markdown.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1464.1.2](T1464.md) [高][設計] `src/page/markdown.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1464.2](T1464.md) [高][セキュリティ] `src/page/markdown.ts` の防御実装強化と最小権限徹底
+    - [x] [T1464.2.1](T1464.md) [高][実装] `src/page/markdown.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1464.2.2](T1464.md) [高][検証] `src/page/markdown.ts` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1464.3](T1464.md) [中][テスト] `src/page/markdown.ts` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1464.3.1](T1464.md) [中][テスト] `src/page/markdown.ts` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1464.3.2](T1464.md) [中][記録] `src/page/markdown.ts` のセキュリティ前提・制限事項をドキュメントへ明記
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
