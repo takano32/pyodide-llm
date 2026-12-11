@@ -18,13 +18,13 @@ from engine.tool_calling import (
     parse_tool_calls,
 )
 from engine.tools_sandbox import (
-    BLOCKED_ATTRS,
-    BLOCKED_CALLS,
     DEFAULT_ALLOWED_MODULES,
     DEFAULT_MAX_OUTPUT_BYTES,
+    DEFAULT_MAX_RECURSION_DEPTH,
     DEFAULT_TIMEOUT_SEC,
+    FORBIDDEN_NAMES,
+    MAX_LITERAL_EXPONENT,
     PYTHON_TOOL_NAMES,
-    SAFE_BUILTINS_NAMES,
     CodeRequest,
     ExecutionResult,
     SandboxSecurityError,
@@ -37,14 +37,14 @@ from engine.tools_sandbox import (
 )
 
 __all__ = [
-    "BLOCKED_ATTRS",
-    "BLOCKED_CALLS",
+    "DEFAULT_MAX_RECURSION_DEPTH",
+    "FORBIDDEN_NAMES",
+    "MAX_LITERAL_EXPONENT",
     "CodeRequest",
     "DEFAULT_ALLOWED_MODULES",
     "DEFAULT_MAX_OUTPUT_BYTES",
     "DEFAULT_TIMEOUT_SEC",
     "ExecutionResult",
-    "SAFE_BUILTINS_NAMES",
     "SandboxSecurityError",
     "SandboxTimeoutError",
     "_LimitedTextIO",
