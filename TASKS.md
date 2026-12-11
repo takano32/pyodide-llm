@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1411 [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下） — 未着手
-  - [ ] T1411.1 [高][監査] `npm run types` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1411.1.1 [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1411.1.2 [高][設計] `npm run types` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1411.2 [高][実装] `npm run types` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1411.2.1 [高][実装] `npm run types` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1411.2.2 [高][ゲート] `npm run types` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1411.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1411.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1411.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1414 [高][Python優先][整理] `scripts/` に残存する Python/TS 重複スクリプト群（`build_wgsl.{py,ts}`, `build_catalog_split.{py,ts}`, `check_hf_links.{py,ts}`, `verify_catalog.{py,ts}`）の完全一本化完了と TS 側削除 — 未着手
   - [ ] T1414.1 [高][Python優先] `scripts/` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1414.1.1 [高][分析] `scripts/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19250,21 +19240,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1411 [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下） — 状態: **未着手**
-- 背景: 現在 281 TS ファイルに 59 箇所の `as T` キャストが残存している。安全でない型アサーションを型述語へ置き換える。
-
-#### T1411.1 [高][監査] `npm run types` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1411.1.1 [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1411.1.2 [高][設計] `npm run types` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1411.2 [高][実装] `npm run types` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1411.2.1 [高][実装] `npm run types` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1411.2.2 [高][ゲート] `npm run types` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1411.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1411.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1411.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1414 [高][Python優先][整理] `scripts/` に残存する Python/TS 重複スクリプト群（`build_wgsl.{py,ts}`, `build_catalog_split.{py,ts}`, `check_hf_links.{py,ts}`, `verify_catalog.{py,ts}`）の完全一本化完了と TS 側削除 — 状態: **未着手**
 - 背景: Python 優先方針に基づきツール群を Python 1 本に集約し、二重保守と仕様乖離を根絶する。

@@ -5065,6 +5065,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1389.3](T1389.md) [中][CI] `T652` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1389.3.1](T1389.md) [中][CI] `T652` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1389.3.2](T1389.md) [中][記録] `T652` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1411](T1411.md) [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下）
+  - [x] [T1411.1](T1411.md) [高][監査] `npm run types` の該当箇所全数抽出とリスク分類
+    - [x] [T1411.1.1](T1411.md) [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1411.1.2](T1411.md) [高][設計] `npm run types` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1411.2](T1411.md) [高][実装] `npm run types` のリファクタリング適用とラチェット更新
+    - [x] [T1411.2.1](T1411.md) [高][実装] `npm run types` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1411.2.2](T1411.md) [高][ゲート] `npm run types` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1411.3](T1411.md) [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1411.3.1](T1411.md) [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1411.3.2](T1411.md) [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1412](T1412.md) [高][品質][型安全] `npm run types` の非 null アサーション（`!`）47 箇所を棚卸しし、DOM 要素や配列アクセスでの実行時 `TypeError` リスクを解消（目標 25 以下）
   - [x] [T1412.1](T1412.md) [高][監査] `npm run types` の該当箇所全数抽出とリスク分類
     - [x] [T1412.1.1](T1412.md) [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
