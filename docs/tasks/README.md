@@ -4075,6 +4075,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1261.3](T1261.md) [高][テスト] `tools.py` のセキュリティ回帰テスト固定と CI 組み込み
     - [x] [T1261.3.1](T1261.md) [高][テスト] `tools.py` の攻撃ペイロード自動テスト追加および全通過確認
     - [x] [T1261.3.2](T1261.md) [高][記録] `tools.py` のセキュリティ前提・制限事項をドキュメントへ明記
+- [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
+  - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1291.1.2](T1291.md) [最優先][設計] `src/runtime/kept/opfs.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1291.2](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1291.2.1](T1291.md) [最優先][実装] `src/runtime/kept/opfs.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1291.2.2](T1291.md) [最優先][整合] `src/runtime/kept/opfs.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1291.3](T1291.md) [高][検証] `src/runtime/kept/opfs.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1291.3.1](T1291.md) [高][テスト] `src/runtime/kept/opfs.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1291.3.2](T1291.md) [高][CI] `src/runtime/kept/opfs.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

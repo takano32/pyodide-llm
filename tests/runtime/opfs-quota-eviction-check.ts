@@ -2,7 +2,7 @@
 // Unit contract test for OPFS quota preflight estimate, shortage formatting, LRU auto-eviction,
 // protected active-model preservation, and post-eviction retry.
 import assert from "node:assert/strict";
-import { ensureOpfsSpace, estimateOpfsSpace, selectLruEvictions } from "../../src/runtime/kept/opfs.ts";
+import { ensureOpfsSpace, estimateOpfsSpace, formatQuotaEvictionSuggestion, isQuotaExceededError, rollbackOnQuotaExceeded, selectLruEvictions, storageRefusedMessage } from "../../src/runtime/kept/opfs.ts";
 import type { EvictionCandidate } from "../../src/runtime/kept/opfs.ts";
 
 const GiB = 1024 * 1024 * 1024;
@@ -100,6 +100,38 @@ const MiB = 1024 * 1024;
   assert.deepEqual(res.evicted, ["stale-a"]);
   assert.ok(res.estimate.deficit > 0 && res.estimate.message !== null);
   assert.ok(store.has("active-model"), "protected model still intact");
+}
+
+// 6. T1291: QuotaExceededError detection, LRU eviction suggestion, and partial rollback
+{
+  const quotaErr = Object.assign(new Error("The quota has been exceeded."), { name: "QuotaExceededError" });
+  const shortWriteErr = new Error("the origin private file system took only part of a write");
+  const otherErr = new Error("network reset");
+  assert.equal(isQuotaExceededError(quotaErr), true);
+  assert.equal(isQuotaExceededError(shortWriteErr), true);
+  assert.equal(isQuotaExceededError(otherErr), false);
+
+  const candidates: EvictionCandidate[] = [
+    { name: "partial-target", bytes: 500 * MiB, saved: 999 },
+    { name: "oldest-model", bytes: 1 * GiB, saved: 10 },
+    { name: "mid-model", bytes: 2 * GiB, saved: 20 },
+  ];
+  const hint = formatQuotaEvictionSuggestion(candidates, 1.5 * GiB, ["partial-target"]);
+  assert.ok(hint && hint.includes("oldest-model") && hint.includes("mid-model"), `unexpected hint: ${hint}`);
+
+  const msg = storageRefusedMessage(quotaErr, 2 * GiB, candidates.filter((c) => c.name !== "partial-target"));
+  assert.ok(msg.includes("not enough browser storage") && msg.includes("oldest-model"), `unexpected msg: ${msg}`);
+
+  const removed: string[] = [];
+  const rb = await rollbackOnQuotaExceeded("partial-target", 2 * GiB, quotaErr, {
+    removePartial: async (n) => { removed.push(n); },
+    listKept: async () => candidates,
+  });
+  assert.equal(rb.isQuota, true);
+  assert.equal(rb.rolledBack, true);
+  assert.deepEqual(removed, ["partial-target"]);
+  assert.deepEqual(rb.suggestedEvictions.map((c) => c.name), ["oldest-model", "mid-model"]);
+  assert.ok(rb.message.includes("oldest-model"), `rollback message must include LRU suggestion: ${rb.message}`);
 }
 
 console.log("opfs-quota-eviction-check: ok (preflight estimate, shortage message, LRU eviction + protect + retry verified)");

@@ -148,7 +148,17 @@ async function keep(directory: FileSystemDirectoryHandle, name: string, manifest
   } catch (error) {
     await directory.removeEntry(name, { recursive: true }).catch(() => {});
     if (signal?.aborted) throw error;
-    return storageRefusedMessage(error, manifest.bytes);
+    let suggestions: EvictionCandidate[] | undefined;
+    if (isQuotaExceededError(error)) {
+      const kept = await list().catch((err) => {
+        console.warn(`opfs: list kept for LRU suggestion failed (${errorMessage(err)})`);
+        const empty: Kept[] = []; return empty;
+      });
+      suggestions = kept
+        .filter((k) => k.name !== name)
+        .map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+    }
+    return storageRefusedMessage(error, manifest.bytes, suggestions);
   }
 }
 
@@ -202,6 +212,17 @@ export async function keeper(name: string, dtype: string, converter: number, res
         held += within(offset, bytes.length);
       } catch (error) {
         failed = errorMessage(error);  // (the model goes on; it is not kept)
+        if (isQuotaExceededError(error) && (!hold || !whole())) {
+          try {
+            handle.truncate(0);
+          } catch (truncErr) {
+            console.warn(`opfs: quota rollback truncate(${name}) failed (${errorMessage(truncErr)})`);
+          }
+          close();
+          void directory.removeEntry(name, { recursive: true }).catch((rmErr) => {
+            console.warn(`opfs: quota rollback removeEntry(${name}) failed (${errorMessage(rmErr)})`);
+          });
+        }
       }
     },
     async finish(kept: Conversion, tokenizer: Uint8Array, head?: Uint8Array) {
@@ -227,6 +248,16 @@ export async function keeper(name: string, dtype: string, converter: number, res
           await directory.removeEntry(name, { recursive: true }).catch(() => {});
         } else {
           await drop();
+        }
+        if (isQuotaExceededError(error)) {
+          const kept = await list().catch((err) => {
+            console.warn(`opfs: list kept for LRU suggestion failed (${errorMessage(err)})`);
+            const empty: Kept[] = []; return empty;
+          });
+          const suggestions = kept
+            .filter((k) => k.name !== name)
+            .map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+          return storageRefusedMessage(error, manifest.bytes, suggestions);
         }
         return errorMessage(error);
       }
@@ -268,14 +299,38 @@ export async function openRows(name: string): Promise<Reader | undefined> {
   }
 }
 
-// T280: clear user-facing explanation when the browser refuses storage (e.g. 7.7 GB Bonsai 2 27B on a 10 GB quota)
-export function storageRefusedMessage(error: unknown, bytes: number): string {
+// T1291: unified QuotaExceededError / short-write / disk-full classifier
+export function isQuotaExceededError(error: unknown): boolean {
   const raw = errorMessage(error);
   const name = errorName(error, "");
-  const isQuota = name === "QuotaExceededError" || /quota|space|only part of a write|disk full/i.test(raw);
-  if (!isQuota) return raw;
+  return name === "QuotaExceededError" || /quota|space|only part of a write|disk full/i.test(raw);
+}
+
+// T1291: format oldest cached models to evict so the user can reclaim space after QuotaExceededError
+export function formatQuotaEvictionSuggestion(
+  candidates: readonly EvictionCandidate[],
+  neededBytes: number,
+  protect: readonly string[] = [],
+): string | null {
+  const plan = selectLruEvictions(candidates, Math.max(1, neededBytes), { protect });
+  if (plan.evict.length === 0) return null;
+  const labels = plan.evict.slice(0, 3).map((c) => `${c.name} (${formatBytesHuman(c.bytes)})`);
+  const extra = plan.evict.length > 3 ? ` +${plan.evict.length - 3} more` : "";
+  return `free space by removing older cached models: ${labels.join(", ")}${extra}`;
+}
+
+// T280, T1291: clear user-facing explanation when the browser refuses storage (with optional LRU eviction hint)
+export function storageRefusedMessage(
+  error: unknown,
+  bytes: number,
+  candidates?: readonly EvictionCandidate[],
+): string {
+  const raw = errorMessage(error);
+  if (!isQuotaExceededError(error)) return raw;
   const gb = (bytes / 1e9).toFixed(1);
-  return `not enough browser storage to keep this ${gb} GB model (${raw}); it runs now, and will be fetched again next visit`;
+  const hint = candidates && candidates.length > 0 ? formatQuotaEvictionSuggestion(candidates, bytes) : null;
+  const suffix = hint ? `; ${hint}` : "";
+  return `not enough browser storage to keep this ${gb} GB model (${raw}); it runs now, and will be fetched again next visit${suffix}`;
 }
 
 // T137: partial conversion resume journal in OPFS (progress.json beside model.bin; auto-expired after 30 days)
@@ -353,7 +408,18 @@ export async function writePartialProgress(name: string, progress: PartialProgre
   if (!directory) return;
   const folder = await directory.getDirectoryHandle(name, { create: true });
   const encoded = new TextEncoder().encode(JSON.stringify(progress));
-  await written(folder, "progress.json", (handle) => put(handle, encoded, 0));
+  try {
+    await written(folder, "progress.json", (handle) => put(handle, encoded, 0));
+  } catch (error) {
+    if (isQuotaExceededError(error)) {
+      console.warn(`opfs: writePartialProgress(${name}) quota exceeded; removing partial progress.json (${errorMessage(error)})`);
+      await folder.removeEntry("progress.json").catch((rmErr) => {
+        console.warn(`opfs: remove partial progress.json(${name}) failed (${errorMessage(rmErr)})`);
+      });
+      return;
+    }
+    throw error;
+  }
 }
 
 export async function pruneExpiredPartials(now = Date.now()): Promise<number> {
@@ -527,4 +593,43 @@ export async function ensureOpfsSpace(
   }
   const after = await estimateOpfsSpace(neededBytes, opts);
   return { ok: after.sufficient, evicted, reclaimedBytes, estimate: after };
+}
+
+/** T1291: Cleanly roll back a partial OPFS entry after QuotaExceededError and return LRU eviction suggestions. */
+export async function rollbackOnQuotaExceeded(
+  name: string,
+  neededBytes: number,
+  error: unknown,
+  opts: {
+    removePartial?: (entryName: string) => Promise<void>;
+    listKept?: () => Promise<readonly EvictionCandidate[]>;
+    protect?: readonly string[];
+  } = {},
+): Promise<{
+  isQuota: boolean;
+  rolledBack: boolean;
+  suggestedEvictions: EvictionCandidate[];
+  message: string;
+}> {
+  const isQuota = isQuotaExceededError(error);
+  const removePartial = opts.removePartial ?? forget;
+  let rolledBack = false;
+  try {
+    await removePartial(name);
+    rolledBack = true;
+  } catch (rmErr) {
+    console.warn(`opfs: rollbackOnQuotaExceeded(${name}) cleanup failed (${errorMessage(rmErr)})`);
+  }
+  const candidates = opts.listKept
+    ? await opts.listKept()
+    : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  const protect = [...(opts.protect ?? []), name];
+  const plan = isQuota ? selectLruEvictions(candidates, Math.max(1, neededBytes), { protect }) : { evict: [] };
+  const message = storageRefusedMessage(error, neededBytes, isQuota ? candidates.filter((c) => !protect.includes(c.name)) : undefined);
+  return {
+    isQuota,
+    rolledBack,
+    suggestedEvictions: plan.evict,
+    message,
+  };
 }
