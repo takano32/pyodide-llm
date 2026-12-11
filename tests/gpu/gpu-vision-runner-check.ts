@@ -270,6 +270,13 @@ assert.equal(stats.allocations, 1, `expected 1 scratch pool allocation, got ${st
 assert.ok(stats.hits >= 2, `expected >= 2 scratch pool hits across repeated calls, got ${stats.hits}`);
 assert.ok(stats.pooledBuffers > 0, "pooledBuffers must be tracked while runner is alive");
 
+// 4. T1057: Explicit scratch VRAM release between multimodal turns (releaseScratchAfter & releaseScratch)
+const releasedRes = await runner.encodePatches(patches, { gh, gw, releaseScratchAfter: true });
+assert.equal(releasedRes.length, (n / (mergeSize * mergeSize)) * projectionDim);
+assert.equal(runner.poolStats().pooledBuffers, 0, "releaseScratchAfter must destroy all scratch buffers immediately after readback");
+const weightsOnlyAlive = aliveBufs;
+assert.ok(weightsOnlyAlive > 0 && weightsOnlyAlive < beforeReuseAlive, "persistent ViT weights must stay alive after scratch release");
+
 runner.destroy();
 assert.equal(aliveBufs, 0, `all GPU buffers must be destroyed (leaked=${aliveBufs})`);
 assert.equal(runner.poolStats().pooledBuffers, 0, "destroy() must release pooled scratch buffers");
