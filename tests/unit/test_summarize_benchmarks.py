@@ -123,3 +123,82 @@ def test_repo_benchmarks_and_performance_doc_in_sync() -> None:
     summaries = sb.load_benchmarks(sb.DEFAULT_BENCH_DIR)
     assert len(summaries) >= 2
     assert sb.main(["--check"]) == 0
+
+
+def test_xiaomi_13t_pro_windows_macos_cross_platform_comparison(tmp_path: Path) -> None:
+    """T1438: Auto-detect Android Xiaomi 13T Pro, Windows, and macOS archives and render comparison."""
+    from scripts import build_benchmark_tables as bbt
+
+    xiaomi = {
+        "schemaVersion": 1,
+        "exportedAt": "2026-12-11T09:00:00Z",
+        "deviceKey": "android-chrome-immortalis-g715-8c-12gb",
+        "mode": "quick",
+        "environment": {
+            "userAgent": "Mozilla/5.0 (Linux; Android 15; 23078PND5G) AppleWebKit/537.36 Chrome/135.0.0.0 Mobile Safari/537.36",
+            "threads": 8,
+            "memory": 12,
+        },
+        "adapter": {"adapter": "ARM Immortalis-G715 MC11", "maxBufferSize": 536870912},
+        "nextgen": {
+            "rows": [
+                {"kernel": "mxfp4", "cpuMs": 20.0, "gpuMs": 10.0},
+                {"kernel": "ergo-moe", "cpuMs": 15.0, "gpuMs": 10.0},
+                {"kernel": "sparse-attn", "cpuMs": 8.0, "gpuMs": 16.0},
+                {"kernel": "vit", "cpuMs": 12.0, "gpuMs": 6.0},
+            ]
+        },
+        "results": {
+            "cpu": {"data": {"rows": [{"threads": 8, "msPerToken": 12.5, "GBps": 16.8, "promptMsPerToken": 3.2}]}},
+            "gpu": {"data": {"layerDecodeMs": 4.2, "layerDecodeGbPerSec": 18.5}},
+        },
+    }
+    windows = {
+        "schemaVersion": 1,
+        "exportedAt": "2026-12-11T08:00:00Z",
+        "deviceKey": "windows-chrome-rtx-4070-16c-32gb",
+        "deviceLabel": "Windows 11 RTX 4070",
+        "mode": "all",
+        "environment": {"userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/135.0", "threads": 16, "memory": 32},
+        "adapter": {"adapter": "NVIDIA GeForce RTX 4070", "maxBufferSize": 4294967296},
+        "nextgen": {"ratios": {"mxfp4": 6.2, "moe": 4.1, "sparse": 2.4, "vit": 5.0}},
+        "results": {
+            "cpu": {"data": {"decodeTokPerSec": 95.0, "decodeGbPerSec": 20.1}},
+            "gpu": {"data": {"layerDecodeMs": 0.45, "layerDecodeGbPerSec": 220.0}},
+        },
+    }
+    macos = {
+        "schemaVersion": 1,
+        "exportedAt": "2026-12-11T07:00:00Z",
+        "deviceKey": "macos-safari-apple-m3-max-14c-36gb",
+        "deviceLabel": "macOS M3 Max Safari",
+        "mode": "all",
+        "environment": {"userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_2) Safari/605.1", "threads": 14, "memory": 36},
+        "adapter": {"adapter": "Apple M3 Max", "maxBufferSize": 4294967296},
+        "nextgen": {"ratios": {"mxfp4": 4.8, "moe": 3.5, "sparse": 1.9, "vit": 3.2}},
+        "results": {
+            "cpu": {"data": {"decodeTokPerSec": 140.0, "decodeGbPerSec": 32.0}},
+            "gpu": {"data": {"layerDecodeMs": 0.62, "layerDecodeGbPerSec": 180.0}},
+        },
+    }
+    (tmp_path / "2026-12-11-xiaomi-13t-pro.json").write_text(json.dumps(xiaomi), encoding="utf-8")
+    (tmp_path / "2026-12-11-windows-rtx4070.json").write_text(json.dumps(windows), encoding="utf-8")
+    (tmp_path / "2026-12-11-macos-m3max.json").write_text(json.dumps(macos), encoding="utf-8")
+
+    summaries = sb.load_benchmarks(tmp_path)
+    by_platform = {s.platform: s for s in summaries}
+    assert set(by_platform.keys()) == {"Android", "Windows", "macOS"}
+    assert by_platform["Android"].device_label == "Android Xiaomi 13T Pro"
+    assert by_platform["Android"].cpu_decode_tok_s == pytest.approx(80.0)
+    assert by_platform["Android"].nextgen_mxfp4_ratio == pytest.approx(2.0)
+    assert by_platform["Android"].nextgen_vit_ratio == pytest.approx(2.0)
+
+    comp_md = sb.render_platform_comparison(summaries)
+    assert "| Android | Android Xiaomi 13T Pro |" in comp_md
+    assert "| Windows | Windows 11 RTX 4070 |" in comp_md
+    assert "| macOS | macOS M3 Max Safari |" in comp_md
+
+    payload = bbt.build_platform_comparison_table(tmp_path)
+    assert payload["archiveCount"] == 3
+    assert set(payload["platforms"].keys()) == {"Android", "Windows", "macOS"}
+    assert "Android Xiaomi 13T Pro" in str(payload["comparisonMarkdown"])

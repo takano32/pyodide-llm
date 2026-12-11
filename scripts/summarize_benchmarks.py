@@ -38,6 +38,7 @@ class BenchmarkSummary:
     nextgen_moe_ratio: float | None
     nextgen_sparse_ratio: float | None
     nextgen_vit_ratio: float | None
+    platform: str = "Other"
 
 
 def _as_dict(val: Any) -> dict[str, Any] | None:
@@ -60,6 +61,58 @@ def _as_int(val: Any) -> int | None:
     if isinstance(val, float) and val.is_integer():
         return int(val)
     return None
+
+
+
+
+PLATFORM_ORDER: tuple[str, ...] = (
+    "Android",
+    "iOS",
+    "Windows",
+    "macOS",
+    "ChromeOS",
+    "Linux",
+    "Other",
+)
+
+
+def infer_platform(
+    device_key: str,
+    user_agent: str = "",
+    adapter_name: str = "",
+) -> str:
+    """Classify a benchmark archive into a canonical OS platform (T1438)."""
+    key = device_key.lower()
+    ua = user_agent.lower()
+    adapter = adapter_name.lower()
+    if key.startswith("android-") or "android" in ua or "23078pnd5g" in ua or "immortalis-g715" in adapter:
+        return "Android"
+    if key.startswith("ios-") or "iphone" in ua or "ipad" in ua:
+        return "iOS"
+    if key.startswith("windows-") or "windows nt" in ua:
+        return "Windows"
+    if key.startswith("macos-") or "mac os x" in ua or "macintosh" in ua:
+        return "macOS"
+    if key.startswith("chromeos-") or "cros" in ua:
+        return "ChromeOS"
+    if key.startswith("linux-") or "linux" in ua:
+        return "Linux"
+    return "Other"
+
+
+def infer_device_label(
+    device_key: str,
+    user_agent: str = "",
+    adapter_name: str = "",
+    explicit_label: str | None = None,
+) -> str:
+    """Return a human-readable device label, recognizing Xiaomi 13T Pro / Windows / macOS."""
+    if explicit_label and explicit_label.strip():
+        return explicit_label.strip()
+    haystack = f"{device_key} {user_agent} {adapter_name}".lower()
+    if any(tok in haystack for tok in ("23078pnd5g", "xiaomi 13t pro", "xiaomi-13t-pro", "dimensity 9200", "immortalis-g715")):
+        return "Android Xiaomi 13T Pro"
+    return device_key
 
 
 def validate_benchmark_payload(data: Any, *, source: str = "<input>") -> dict[str, Any]:
@@ -100,8 +153,16 @@ def _extract_cpu_metrics(
             if not isinstance(row, dict):
                 continue
             tok_s = _as_float(row.get("tok_s") or row.get("tokPerSec") or row.get("toks"))
-            gb_s = _as_float(row.get("gb_s") or row.get("gbPerSec"))
-            prefill = _as_float(row.get("prefill_ms_tok") or row.get("prefillMsPerTok"))
+            if tok_s is None:
+                ms_per_tok = _as_float(row.get("msPerToken"))
+                if ms_per_tok is not None and ms_per_tok > 0:
+                    tok_s = round(1000.0 / ms_per_tok, 2)
+            gb_s = _as_float(row.get("gb_s") or row.get("gbPerSec") or row.get("GBps"))
+            prefill = _as_float(
+                row.get("prefill_ms_tok")
+                or row.get("prefillMsPerTok")
+                or row.get("promptMsPerToken")
+            )
             if tok_s is not None and (best_tok_s is None or tok_s > best_tok_s):
                 best_tok_s = tok_s
                 best_gb_s = gb_s
@@ -141,12 +202,33 @@ def _extract_nextgen_ratios(
     if not isinstance(ng, dict):
         return None, None, None, None
     ratios = _as_dict(ng.get("ratios")) or ng
-    return (
-        _as_float(ratios.get("mxfp4")),
-        _as_float(ratios.get("moe") or ratios.get("ergoMoe")),
-        _as_float(ratios.get("sparse") or ratios.get("sparseAttention")),
-        _as_float(ratios.get("vit")),
-    )
+    mxfp4 = _as_float(ratios.get("mxfp4"))
+    moe = _as_float(ratios.get("moe") or ratios.get("ergoMoe"))
+    sparse = _as_float(ratios.get("sparse") or ratios.get("sparseAttention"))
+    vit = _as_float(ratios.get("vit"))
+    rows = ng.get("rows")
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            kernel = str(row.get("kernel") or "").lower()
+            ratio = _as_float(row.get("speedup"))
+            if ratio is None:
+                cpu_ms = _as_float(row.get("cpuMs"))
+                gpu_ms = _as_float(row.get("gpuMs"))
+                if cpu_ms is not None and gpu_ms is not None and gpu_ms > 0:
+                    ratio = round(cpu_ms / gpu_ms, 2)
+            if ratio is None:
+                continue
+            if kernel == "mxfp4" and mxfp4 is None:
+                mxfp4 = ratio
+            elif kernel in ("ergo-moe", "moe") and moe is None:
+                moe = ratio
+            elif kernel in ("sparse-attn", "sparse") and sparse is None:
+                sparse = ratio
+            elif kernel == "vit" and vit is None:
+                vit = ratio
+    return mxfp4, moe, sparse, vit
 
 
 def normalize_benchmark(data: dict[str, Any], *, file_name: str) -> BenchmarkSummary:
@@ -158,10 +240,19 @@ def normalize_benchmark(data: dict[str, Any], *, file_name: str) -> BenchmarkSum
 
     date = str(validated["exportedAt"])[:10]
     device_key = str(validated["deviceKey"])
-    device_label = str(
-        validated.get("deviceLabel")
-        or env.get("label")
-        or device_key
+    user_agent = str(env.get("userAgent") or "")
+    adapter_raw = str(adapter.get("adapter") or "")
+    explicit_label = validated.get("deviceLabel") or env.get("label")
+    device_label = infer_device_label(
+        device_key,
+        user_agent=user_agent,
+        adapter_name=adapter_raw,
+        explicit_label=str(explicit_label) if explicit_label else None,
+    )
+    platform = infer_platform(
+        device_key,
+        user_agent=user_agent,
+        adapter_name=adapter_raw,
     )
     mode = str(validated.get("mode") or env.get("mode") or "all")
     threads = _as_int(env.get("threads"))
@@ -198,6 +289,7 @@ def normalize_benchmark(data: dict[str, Any], *, file_name: str) -> BenchmarkSum
         nextgen_moe_ratio=moe_r,
         nextgen_sparse_ratio=sparse_r,
         nextgen_vit_ratio=vit_r,
+        platform=platform,
     )
 
 
@@ -268,6 +360,43 @@ def render_markdown(summaries: list[BenchmarkSummary]) -> str:
     return "\n".join(lines)
 
 
+
+
+def render_platform_comparison(summaries: list[BenchmarkSummary]) -> str:
+    """Render a cross-platform comparison table (latest run per deviceKey, grouped by platform; T1438)."""
+    latest_by_device: dict[str, BenchmarkSummary] = {}
+    for s in summaries:
+        if s.device_key not in latest_by_device:
+            latest_by_device[s.device_key] = s
+
+    rank = {p: i for i, p in enumerate(PLATFORM_ORDER)}
+    ordered = sorted(
+        latest_by_device.values(),
+        key=lambda s: (rank.get(s.platform, len(PLATFORM_ORDER)), s.device_label.lower(), s.device_key),
+    )
+
+    lines = [
+        "| Platform | Device | GPU Adapter | Threads / RAM | CPU Decode | GPU 1L Decode | Next-gen (GPU÷CPU) | Date |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for s in ordered:
+        hw_parts: list[str] = []
+        if s.threads is not None:
+            hw_parts.append(f"{s.threads}c")
+        if s.memory_gb is not None:
+            hw_parts.append(f"{s.memory_gb:g} GB")
+        hw = " / ".join(hw_parts) if hw_parts else "—"
+        cpu_dec = _fmt_pair(s.cpu_decode_tok_s, "tok/s", s.cpu_decode_gb_s, "GB/s", digits=1)
+        gpu_dec = _fmt_pair(s.gpu_decode_ms, "ms", s.gpu_decode_gb_s, "GB/s", digits=2)
+        ng = _fmt_nextgen(s)
+        lines.append(
+            f"| {s.platform} | {s.device_label} | {s.adapter_name} | {hw} | {cpu_dec} | {gpu_dec} | {ng} | {s.date} |"
+        )
+    if not ordered:
+        lines.append("| — | (no device archives) | — | — | — | — | — | — |")
+    return "\n".join(lines)
+
+
 def sync_markdown_file(doc_path: Path, table_md: str, *, check: bool) -> bool:
     """Update or check the auto-generated marker block inside doc_path.
 
@@ -315,6 +444,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Write the generated comparison table into --doc",
     )
     parser.add_argument(
+        "--platform-comparison",
+        action="store_true",
+        help="Print cross-platform (Android Xiaomi 13T Pro / Windows / macOS / iOS) comparison table",
+    )
+    parser.add_argument(
         "--stdout",
         action="store_true",
         help="Print generated Markdown table to stdout",
@@ -323,6 +457,11 @@ def main(argv: list[str] | None = None) -> int:
 
     summaries = load_benchmarks(args.bench_dir)
     table_md = render_markdown(summaries)
+
+    if args.platform_comparison:
+        print(render_platform_comparison(summaries))
+        if not args.write and not args.check:
+            return 0
 
     if args.stdout:
         print(table_md)

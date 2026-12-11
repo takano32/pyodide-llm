@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1438 [高][ベンチマーク][Python] `scripts/summarize_benchmarks.py` および `scripts/build_benchmark_tables.py` に Android Xiaomi 13T Pro・Windows・macOS 実測 JSON の自動比較表生成を追加 — 未着手
-  - [ ] T1438.1 [高][ベンチマーク] `scripts/summarize_benchmarks.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1438.1.1 [高][分析] `scripts/summarize_benchmarks.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1438.1.2 [高][設計] `scripts/summarize_benchmarks.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1438.2 [高][ベンチマーク] `scripts/summarize_benchmarks.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1438.2.1 [高][実装] `scripts/summarize_benchmarks.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1438.2.2 [高][整合] `scripts/summarize_benchmarks.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1438.3 [中][検証] `scripts/summarize_benchmarks.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1438.3.1 [中][テスト] `scripts/summarize_benchmarks.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1438.3.2 [中][CI] `scripts/summarize_benchmarks.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1439 [高][診断][UI] `src/page/diagnostics.ts` の診断パネルに「WebGPU 機能一覧・WASM64/Relaxed SIMD 判定・OPFS 容量・COI 状態・直近エラー履歴」のワンクリックコピー機能強化 — 未着手
   - [ ] T1439.1 [高][UI] `src/page/diagnostics.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1439.1.1 [高][モバイル] `src/page/diagnostics.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -19200,21 +19190,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1438 [高][ベンチマーク][Python] `scripts/summarize_benchmarks.py` および `scripts/build_benchmark_tables.py` に Android Xiaomi 13T Pro・Windows・macOS 実測 JSON の自動比較表生成を追加 — 状態: **未着手**
-- 背景: 複数実機アーカイブ（`docs/notes/benchmarks/`）を横断比較する表を自動生成できるようにする。
-
-#### T1438.1 [高][ベンチマーク] `scripts/summarize_benchmarks.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1438.1.1 [高][分析] `scripts/summarize_benchmarks.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1438.1.2 [高][設計] `scripts/summarize_benchmarks.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1438.2 [高][ベンチマーク] `scripts/summarize_benchmarks.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1438.2.1 [高][実装] `scripts/summarize_benchmarks.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1438.2.2 [高][整合] `scripts/summarize_benchmarks.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1438.3 [中][検証] `scripts/summarize_benchmarks.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1438.3.1 [中][テスト] `scripts/summarize_benchmarks.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1438.3.2 [中][CI] `scripts/summarize_benchmarks.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1439 [高][診断][UI] `src/page/diagnostics.ts` の診断パネルに「WebGPU 機能一覧・WASM64/Relaxed SIMD 判定・OPFS 容量・COI 状態・直近エラー履歴」のワンクリックコピー機能強化 — 状態: **未着手**
 - 背景: 実機不具合（Android/iOS）報告時に必要な環境情報を 1 タップで取得できるようにする。
