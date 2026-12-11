@@ -422,3 +422,59 @@ def test_t1557_q5_k_six_bit_scales_roundtrip_and_llama_cpp_parity():
 
     with pytest.raises(ValueError):
         SOURCES["Q5_K"].read(bytes(175))
+
+
+# ---------------------------------------------------------------------------
+# T1558: Q8_0 / Q8_1 symmetric rounding, max clipping & unsupported Q8_1 guard
+# ---------------------------------------------------------------------------
+
+
+def test_t1558_q8_0_decode_roundtrip_clipping_and_q8_1_refusal():
+    from convert.gguf import gguf_model
+    from convert.superblocks import quantize_int8_imatrix
+    from engine.packing import quantize
+
+    # 1. Q8_0 exact decode across full int8 range (-128..127) and multiple scales
+    vals_a = np.arange(-128, -96, dtype=np.int8)
+    vals_b = np.arange(96, 128, dtype=np.int8)
+    d_a, d_b = np.float16(0.03125), np.float16(0.25)
+    raw = struct.pack("<e", float(d_a)) + vals_a.tobytes() + struct.pack("<e", float(d_b)) + vals_b.tobytes()
+    got = SOURCES["Q8_0"].read(raw)
+    ref = np.concatenate([vals_a.astype(np.float32) * np.float32(d_a), vals_b.astype(np.float32) * np.float32(d_b)])
+    assert got.dtype == np.float32
+    np.testing.assert_array_equal(got, ref)
+
+    # 2. Symmetric quantization rounding & [-127, 127] max clipping (never emits -128)
+    w = np.linspace(-10.0, 10.0, 32, dtype=np.float32).reshape(1, 32)
+    q, s = quantize(w)
+    assert q.dtype == np.int8
+    assert int(q.min()) >= -127 and int(q.max()) <= 127
+    # Symmetric: q[i] == -q[31 - i]
+    np.testing.assert_array_equal(q[0], -q[0, ::-1])
+    # All-zero group produces zero scale and zero int8 (no NaN)
+    q0, s0 = quantize(np.zeros((1, 32), dtype=np.float32))
+    assert float(s0[0]) == 0.0 and np.all(q0 == 0)
+
+    # 3. Asymmetric-outlier input with imatrix-weighted int8 clips strictly within [-127, 127]
+    asym = np.concatenate([np.full(31, 0.1, dtype=np.float32), np.array([-50.0], dtype=np.float32)]).reshape(1, 32)
+    imp = np.concatenate([np.full(31, 100.0, dtype=np.float32), np.array([1.0], dtype=np.float32)])
+    q_im, s_im = quantize_int8_imatrix(asym, imp)
+    assert int(q_im.min()) >= -127 and int(q_im.max()) <= 127
+    assert np.all(np.isfinite(s_im))
+
+    # 4. Q8_1 (ggml type 9, activation-only in llama.cpp) is explicitly refused as weight tensor
+    meta = {
+        "general.architecture": "llama",
+        "llama.block_count": 1,
+        "llama.embedding_length": 32,
+        "llama.feed_forward_length": 64,
+        "llama.attention.head_count": 4,
+        "llama.attention.head_count_kv": 4,
+        "llama.context_length": 128,
+        "llama.attention.layer_norm_rms_epsilon": 1e-5,
+    }
+    with pytest.raises(ValueError, match="ggml type 9, which is not read"):
+        gguf_model(meta, {"token_embd.weight": {"type": 9, "shape": [8, 32], "offset": 0}}, base=64)
+
+    with pytest.raises(ValueError):
+        SOURCES["Q8_0"].read(bytes(33))
