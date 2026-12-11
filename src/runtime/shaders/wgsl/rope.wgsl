@@ -10,5 +10,5 @@ fn rope_pair(v0: f32, v1: f32, c: f32, s: f32) -> vec2<f32> {
 }
 
 fn pack_kv_pair(v0: f32, v1: f32) -> u32 {
-  return pack2x16float(vec2<f32>(v0, v1));
+  return pack2x16float(clamp(vec2<f32>(v0, v1), vec2<f32>(-65504.0), vec2<f32>(65504.0)));
 }

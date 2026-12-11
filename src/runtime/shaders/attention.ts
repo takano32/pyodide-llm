@@ -123,7 +123,7 @@ fn load_k_tile_block(local_x: u32, kv_count: u32, kv_tile: u32, k_head_offset: u
         let chunk = vec_idx_local % Q_CHUNKS;
         let global_k_row = kv_tile + kv_local;
         let k_vec_index = (k_head_offset + global_k_row * stride_k1 + chunk * 4u) >> 2u;
-        let k4 = halves(K[k_vec_index]);
+        let k4 = ${half ? "clamp(halves(K[k_vec_index]), vec4<f32>(-65504.0), vec4<f32>(65504.0))" : "halves(K[k_vec_index])"};
         let kv_off = kv_local * HEAD_DIM_QK + chunk * 4u;
         kv_shmem[kv_off + 0u] = shmem_t(k4.x);
         kv_shmem[kv_off + 1u] = shmem_t(k4.y);
@@ -138,7 +138,7 @@ fn load_v_tile_block(local_x: u32, kv_count: u32, kv_tile: u32, v_head_offset: u
         let chunk = vec_idx_local % V_CHUNKS;
         let global_v_row = kv_tile + kv_local;
         let v_vec_index = (v_head_offset + global_v_row * stride_v1 + chunk * 4u) >> 2u;
-        let v4 = halves(V[v_vec_index]);
+        let v4 = ${half ? "clamp(halves(V[v_vec_index]), vec4<f32>(-65504.0), vec4<f32>(65504.0))" : "halves(V[v_vec_index])"};
         let kv_off = kv_local * HEAD_DIM_V + chunk * 4u;
         kv_shmem[kv_off + 0u] = shmem_t(v4.x);
         kv_shmem[kv_off + 1u] = shmem_t(v4.y);

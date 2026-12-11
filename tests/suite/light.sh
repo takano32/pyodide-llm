@@ -150,6 +150,7 @@ part "what the engine tells the GPU's side" node tests/gpu/gpu-default-check.ts 
 # T483: the three windows of a worker (the model's, its GPU's, /benchmark/'s GPU's) await nothing before their receiver
 # is set: a module worker's first message is lost where they do (under a second)
 part "the workers' receivers come first" node tests/contracts/receivers-check.ts
+part "f16 clamp & f32 RMSNorm audit (T1054)" node tests/contracts/f16-clamp-audit-check.ts
 # T1012: enforce bundle gzip budget & lazy-chunk isolation whenever dist/ is built
 if [ -d dist/_astro ]; then part "bundle size and lazy-chunk budget (T1012)" node tests/checks/bundle-budget-check.ts; fi
 

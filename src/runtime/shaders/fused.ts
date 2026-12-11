@@ -147,10 +147,10 @@ fn write_pair(row: u32, v0: f32, v1: f32) {
             let s = angles[at + half + in_head / 2u];
             key = vec2<f32>(key.x * c - key.y * s, key.x * s + key.y * c);
         }
-        keys[step.pos * params.kvRows / 2u + j / 2u] = pack2x16float(key);
+        keys[step.pos * params.kvRows / 2u + j / 2u] = pack2x16float(clamp(key, vec2<f32>(-65504.0), vec2<f32>(65504.0)));
     } else {
         let j = row - params.qRows - params.kvRows;
-        values[step.pos * params.kvRows / 2u + j / 2u] = pack2x16float(vec2<f32>(v0, v1));
+        values[step.pos * params.kvRows / 2u + j / 2u] = pack2x16float(clamp(vec2<f32>(v0, v1), vec2<f32>(-65504.0), vec2<f32>(65504.0)));
     }
 }`;
 const DST_OUTPUT = "@group(0) @binding(5) var<storage, read_write> dst: array<f32>;";

@@ -454,8 +454,8 @@ fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u3
       let s = angles[angle + half + inHead / 2u];
       key = vec2<f32>(key.x * c - key.y * s, key.x * s + key.y * c);
     }
-    keys[row + j] = pack2x16float(key);
-    values[row + j] = pack2x16float(vec2<f32>(v[at], v[at + 1u]));
+    keys[row + j] = pack2x16float(clamp(key, vec2<f32>(-65504.0), vec2<f32>(65504.0)));
+    values[row + j] = pack2x16float(clamp(vec2<f32>(v[at], v[at + 1u]), vec2<f32>(-65504.0), vec2<f32>(65504.0)));
   }
 }`;
 
