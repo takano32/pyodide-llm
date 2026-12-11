@@ -66,16 +66,6 @@
   - [ ] T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
     - [ ] T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
     - [ ] T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
-- [ ] T1121 [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化 — 未着手
-  - [ ] T1121.1 [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T1121.1.1 [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T1121.1.2 [最優先][設計] `Quantization Quality Regression` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T1121.2 [最優先][実装] `Quantization Quality Regression` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T1121.2.1 [最優先][実装] `Quantization Quality Regression` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T1121.2.2 [最優先][検証] `Quantization Quality Regression` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T1121.3 [高][CI] `Quantization Quality Regression` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T1121.3.1 [高][CI] `Quantization Quality Regression` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T1121.3.2 [高][記録] `Quantization Quality Regression` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 未着手
   - [ ] T1196.1 [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1196.1.1 [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -20342,21 +20332,6 @@
 #### T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
 ##### T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
 ##### T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
-
-### T1121 [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化 — 状態: **未着手**
-- 背景: 全 16 ワークフロー中唯一実行履歴がゼロのまま放置されている。`T923` で導入した量子化品質回帰ベンチを実走させ安定化させる。
-
-#### T1121.1 [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T1121.1.1 [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T1121.1.2 [最優先][設計] `Quantization Quality Regression` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T1121.2 [最優先][実装] `Quantization Quality Regression` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T1121.2.1 [最優先][実装] `Quantization Quality Regression` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T1121.2.2 [最優先][検証] `Quantization Quality Regression` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T1121.3 [高][CI] `Quantization Quality Regression` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T1121.3.1 [高][CI] `Quantization Quality Regression` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T1121.3.2 [高][記録] `Quantization Quality Regression` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 状態: **未着手**
 - 背景: リポジトリ内最大のソースファイル（1,089 行）であり変更影響が広すぎる。機能単位へ分割し単体テストを充実させる。
