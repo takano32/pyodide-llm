@@ -1,11 +1,12 @@
 // A block of a prompt: the small steps' pipelines and a block's buffers, every layer's bind groups, the GPU's own keys
 // and values, the block itself as one submission with its keys and values read back, and what a whole block takes (T148).
 // (T352: a module of the model's GPU worker, gpu.ts, which a bundler links it into: T367.3)
+// (T1056: per-layer bind-group assembly & input staging live in block-layers.ts; batch classifier logits live in block-logits.ts.)
 
-import { STORAGE, COPY_SRC, COPY_DST, MAP_READ, UNIFORM, stopping, within, buffer, uniform, copyIn, validated, pipelineOf, bind,
-  dispatch, normShape, angleHeadsOf, widestHead } from "./device.ts";
+import { STORAGE, COPY_DST, MAP_READ, UNIFORM, stopping, within, buffer, uniform, validated, pipelineOf, bind,
+  dispatch, angleHeadsOf, widestHead } from "./device.ts";
 import { tablesOf } from "./weights.ts";
-import { productGroups, multiply } from "./forms.ts";
+import { multiply } from "./forms.ts";
 import { GPU_KINDS, kindsOf, attendingOf } from "./kinds.ts";
 import { moePasses, prepareMoe } from "./moe.ts";
 import type { MoeGpuState } from "./moe.ts";
@@ -14,46 +15,24 @@ import { mxfp4MatmulPass } from "./mxfp4.ts";
 import type { GpuExtensionsState } from "./extensions.ts";
 import { buildBlockCache, keysIn, keysOut, keysBack } from "./block-cache.ts";
 import type { Kept } from "./block-cache.ts";
+import { buildLayerBindings, stageBlockInputs, stateIn } from "./block-layers.ts";
+import type { Layer } from "./block-layers.ts";
+import { BATCH_CLASSIFIER_WGSL, prepareBatchLogits, runBatchClassifier, destroyBatchLogits, computeBatchLogitsCpu } from "./block-logits.ts";
+import type { BatchLogitsState } from "./block-logits.ts";
 import { GROUP } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { perLayerParams } from "../shaders/steps.ts";
 import { isBlock, asTernary } from "./packings.ts";
-import { layoutCacheFor, formatGpuScopeError } from "./pipeline-cache.ts";
+import { formatGpuScopeError } from "./pipeline-cache.ts";
 import { roundsMs } from "./timing.ts";
 import { gatedBy } from "./activations.ts";
 import type { Model } from "./device.ts";
-import type { Added, BlockStep, KindBlock, Product, Quantizing, State } from "./kinds.ts";
+import type { Added, KindBlock, Product, Quantizing, State } from "./kinds.ts";
 import type { LayerKind, TensorName } from "../contracts/plan.ts";
 import type { Gated } from "../forward/alone.ts";
-import type { Vectors } from "../contracts/gpu/protocol.ts";
 
 // T368.6: this module's record, m.block, as prepare() makes it (the layers' bind groups and the keys and values come
 // later, bindLayers() and grow(): null until then, and read with a ! after).
-// (a matrix's product, an input's quantization and a bias added are gpu/kinds.ts's types, which the kinds' layers bind too)
-// a layer's bind groups: its kind's step (T568.2: gpu/kinds.ts's table; T545: an LFM2's convolution layers, T271.2 a
-// Qwen3.5's linear-attention layers, besides the attending ones), and what every layer has around it: the norm before,
-// T261.4 a Gemma 3's norms behind the step and the FFN, each added to the stream (null: none), the FFN (a bias only where
-// the model has it; up where the FFN has a gate)
-type Layer = {
-  step: BlockStep;
-  attentionNorm: GPUBindGroup;
-  attentionPost: GPUBindGroup | null;
-  ffnNorm: GPUBindGroup;
-  gate: Product;
-  gateBias: Added | undefined;
-  up: Product | null;
-  down: Product;
-  downBias: Added | undefined;
-  ffnPost: GPUBindGroup | null;
-  // T334.1: what the layer makes of its input of a table of its own (a Gemma 4's: null where the model has none), and the
-  // number it ends by multiplying the stream by (null: none)
-  perLayer: PerLayerStep | null;
-  moe?: MoeGpuState;
-  scale: GPUBindGroup | null;
-};
-// T334.1: the stream quantized for the gate, the gate, gelu(gate) times the layer's input (GEGLU of the layer's slice of
-// the inputs), the gate quantized, the projection back into xb, and its norm added to the stream (RMSNORM_ADD)
-type PerLayerStep = { gate: Product; activation: GPUBindGroup; projection: Product; post: GPUBindGroup };
 type Block = {
   norm: GPUComputePipeline;
   headNorm: GPUComputePipeline;
@@ -121,7 +100,6 @@ type Block = {
   // T466: the matrices of a layer the model has, each with what it reads and writes (up is null where the FFN has no
   // gate, and then no w3 is there to multiply), whether it adds, and the quantization of its input where it is the
   // first to read it: forms.ts's timeForms() multiplies them so on the first layer, knowing none of the buffers
-  // products: Timed[];
   products: Timed[];
   moe?: MoeGpuState;
   extensions?: GpuExtensionsState;
@@ -136,6 +114,7 @@ type Timed = [TensorName, GPUBuffer, GPUBuffer | null, boolean?, Quantizing?];
 // the shader of a gated FFN's activation, by its name (forward/gpufit.ts takes no other to the GPU: a BitNet's squared
 // ReLU stays on the CPU; T344 review: gatedBy() refuses one outside forward/alone.ts's GATED)
 const GATE_SHADERS: Record<Gated, string> = { silu: ENGINE.SWIGLU, gelu: ENGINE.GEGLU, gelu_erf: ENGINE.GEGLU_ERF };
+
 async function prepare(m: Model) {
   const { plan, device } = m, B = plan.batch, gated = Boolean(plan.matrices.w3);
   // (T568.2: and what a kind's layers quantize besides: T271.2 a Qwen3.5's linear-attention layers' read, which z's gate
@@ -274,61 +253,9 @@ async function prepare(m: Model) {
       .filter(([name]) => m.weights.matrices[name]) };
 }
 
-// every layer's bind groups but those of the cache, with the form chosen. T153: a bias (Qwen2's) added to q, k and
-// v, or (Qwen3's) the norm of every head of q and of k, where the model has them. T154: LayerNorm with its bias, and a
-// bias after o, w1 and w2 (GPT-2's, GPT-NeoX's)
 function bindLayers(m: Model) {
-  const { plan } = m, form = m.forms.form, V = m.weights.vectors, b = m.block;
-  if (!form || !V) throw new Error("GPU block form or vectors are not initialized");
-  const layers: Layer[] = [];
-  // (T334.1: a Gemma 4's projection of a block's embedded rows into the inputs of every layer, the model's matrix)
-  if (b.perLayer) b.perLayer.project = productGroups(m, form, "per_layer_projection", 0, b.x, b.perLayer.projected);
-  // (T334.1: those a block runs: the layers after the last that keeps keys and values of its own or a state, a Gemma 4's
-  // that read another's, have none of their matrices here, or not in the stacks this binds)
-  for (let l = 0; l < plan.blockLayers; l++) {
-    // T545: a matrix or a vector of the layers of a kind (an LFM2's attending or convolution layers': of) is read at the
-    // layer's place among them, every layer's at the layer
-    const place = plan.places?.[l] ?? l;
-    const index = (of: string | undefined) => (of ? place : l);
-    // (a piece each, T155)
-    // (T334.1: or at its place in the matrix's stack, where the caller says it)
-    const product = (name: TensorName, from: GPUBuffer, to: GPUBuffer, add = false, at = plan.matrices[name]?.at?.[l] ?? index(plan.matrices[name]?.of)) => productGroups(m, form, name, at, from, to, add);
-    const normBound = normShape(m, plan.dim, l * plan.dim, plan.eps);
-    const added = (to: GPUBuffer, name: keyof Vectors) => {
-      const vec = V[name], spec = plan.vectors[name];
-      return vec && spec ? { group: bind(m, b.add, [to, vec, uniform(m, new Uint32Array([spec.size, index(spec.of) * spec.size, 0, 0])), b.step]), x: Math.ceil(spec.size / 64) } : undefined;
-    };
-    // T154: LayerNorm reads its bias from the same place in its own buffer
-    const normed = (weight: "attention" | "ffn", bias: "attentionBias" | "ffnBias", out: GPUBuffer) => {
-      const bVec = V[bias];
-      return bind(m, b.norm, plan.layerNorm && bVec ? [b.x, V[weight], bVec, out, normBound, b.step] : [b.x, V[weight], out, normBound, b.step]);
-    };
-    // T261.4: the norm of what joins the stream (from), added to it (a Gemma 3's: the output of the step's matrix out,
-    // and of w2, written apart into gate and xb, which nothing reads by then)
-    const post = (name: keyof Vectors, from: GPUBuffer) => (V[name] && b.normAdd ? bind(m, b.normAdd, [from, V[name], b.x, normBound, b.step]) : null);
-    // (the step's matrix out: added to the stream, or written into gate for the norm behind it)
-    const out = (name: TensorName, from: GPUBuffer, at?: number) => (V.attentionPost ? product(name, from, b.gate, false, at) : product(name, from, b.x, true, at));
-    const kind = b.kinds[plan.kinds[l]];
-    if (!kind) throw new Error(`missing block kind ${plan.kinds[l]}`);
-    const perLayerPlan = plan.perLayer, plePost = b.perLayer ? post("plePost", b.xb) : null;
-    layers.push({
-      // T568.2: the layer's kind's step (gpu/kinds.ts)
-      step: kind.layer({ l, place, product, out, added }),
-      attentionNorm: normed("attention", "attentionBias", b.xb), attentionPost: post("attentionPost", b.gate),
-      ffnNorm: normed("ffn", "ffnBias", b.ffnInput),
-      gate: product("w1", b.ffnInput, b.gate), gateBias: added(b.gate, "b1"),
-      up: m.weights.matrices.w3 && b.up ? product("w3", b.ffnInput, b.up) : null,
-      down: V.ffnPost ? product("w2", b.gate, b.xb) : product("w2", b.gate, b.x, true), downBias: added(b.x, "b2"), ffnPost: post("ffnPost", b.xb),
-      // T334.1: a Gemma 4's input of the layer: gelu(gate · the stream) times its slice of the inputs, projected back into
-      // xb and its norm added to the stream; and its number of the layer
-      perLayer: b.perLayer && perLayerPlan && plePost ? {
-        gate: product("ple_gate", b.x, b.perLayer.gate),
-        activation: bind(m, b.activation, [b.perLayer.gate, { buffer: b.perLayer.inputs, offset: l * plan.batch * perLayerPlan.width * 4, size: plan.batch * perLayerPlan.width * 4 },
-          uniform(m, new Uint32Array([perLayerPlan.width, 0, 0, 0])), b.step]),
-        projection: product("ple_proj", b.perLayer.gate, b.xb), post: plePost } : null,
-      scale: b.scale && V.layerScale ? bind(m, b.scale, [b.x, V.layerScale, uniform(m, new Uint32Array([plan.dim, l, 0, 0])), b.step]) : null,
-    });
-  }
+  const { layers, perLayerProject } = buildLayerBindings(m);
+  if (m.block.perLayer && perLayerProject) m.block.perLayer.project = perLayerProject;
   m.block.layers = layers;
 }
 
@@ -352,53 +279,16 @@ async function timeBlocks(m: Model) {
   return stopping ? [] : counts.map((count, i) => ({ count, ms: ms[i] }));
 }
 
-// T545, T271.2: the state of the layers that keep one, as a request goes on from it: none at position 0 (the CPU clears
-// its own there), its own where the request says so (fresh: the CPU's is the GPU's then), else the CPU's, which it put
-// after the keys and values of plan.staging and holds while it waits (the kinds' order: forward/engine.ts's
-// stateToStaging)
-function stateIn(m: Model, encoder: GPUCommandEncoder, pos: number, fresh: boolean) {
-  const { plan } = m, { states } = m.block;
-  let at = plan.staging + 2 * attendingOf(plan).length * plan.batch * plan.kvHeads * widestHead(plan) * 2;
-  for (const { buffer: target, bytes } of states) {
-    if (pos === 0) encoder.clearBuffer(target);
-    else if (!fresh) copyIn(m, target, at, bytes);
-    at += bytes;
-  }
-}
 // A block of count tokens at pos through the layers, its keys and values into plan.staging where wanted() still says
 // so. timing (T148, timeBlocks): rows and angles of zeros instead of forward.ts's, and nothing written back. fresh
 // (T271.2): the block goes on from the GPU's own state of the layers that keep one (stateIn)
 async function block(m: Model, count: number, pos: number, wanted: () => boolean, timing = false, tokens?: number[], fresh = false) {
   const { device, plan } = m;
   // (T378.4: this module's record taken apart once: the layers' loop below reads locals. The cache after grow())
-  const { norm, add, activation, normAdd, x, angles, anglesLocal, step, rows, turns, turnsLocal, ids, activationGroup, quantizeXb,
-    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, angleHeads, perLayer, scale, moe, extensions } = m.block;
-  // (T334.1: a token's angles of a table are as many as its layers' heads have)
-  const [head, headLocal] = angleHeads, half = head / 2, halfLocal = headLocal / 2;
-  // the rows forward.ts embedded (dense), and the angles of their positions (the tables forward.ts has); views of just
-  // those floats (T155: not a view of the whole of a 64-bit memory of some GB for every block)
-  const floats = (address: number, n: number) => new Float32Array(m.memory.buffer, address, n);
-  // (T210: on the GPU alone, the tokens themselves, embedded here; token 0 where it is timed)
-  if (plan.direct && ids) device.queue.writeBuffer(ids, 0, Uint32Array.from({ length: count }, (_, t) => (timing ? 0 : (tokens?.[t] ?? 0))));
-  else if (timing) rows.fill(0);
-  else rows.set(floats(plan.rows, count * plan.dim));
-  // (T154: GPT-2 turns nothing and has no tables)
-  if (timing || !plan.turned) {
-    turns.fill(0);
-    turnsLocal?.fill(0);
-  } else {
-    for (let t = 0; t < count; t++) {
-      turns.set(floats(plan.cos + (pos + t) * half * 4, half), t * head);
-      turns.set(floats(plan.sin + (pos + t) * half * 4, half), t * head + half);
-      // (T261.4: the local layers' tables, laid out as the others)
-      turnsLocal?.set(floats(plan.localCos + (pos + t) * halfLocal * 4, halfLocal), t * headLocal);
-      turnsLocal?.set(floats(plan.localSin + (pos + t) * halfLocal * 4, halfLocal), t * headLocal + halfLocal);
-    }
-  }
-  // (T334.1: a Gemma 4's rows of the table of every layer's inputs, as the CPU read them for the block's tokens; zeros
-  // where it is timed)
+  const { norm, add, activation, normAdd, x, angles, anglesLocal, step, rows, turns, turnsLocal, activationGroup, quantizeXb,
+    quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, perLayer, scale, moe, extensions } = m.block;
   const perLayerPlan = plan.perLayer;
-  const tableRows = perLayer && perLayerPlan ? (timing ? new Float32Array(count * plan.layers * perLayerPlan.width) : floats(perLayerPlan.inputs, count * plan.layers * perLayerPlan.width)) : null;
+  const { head, headLocal, tableRows } = stageBlockInputs(m, count, pos, timing, tokens);
   const form = m.forms.form;
   if (!form || !layers) throw new Error("block form or layers not initialized");
   roomFor(m, pos + count);
@@ -412,122 +302,122 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
     if (perLayer && tableRows) device.queue.writeBuffer(perLayer.rows, 0, tableRows);
     device.queue.writeBuffer(step, 0, new Uint32Array([count, pos, 0, 0]));
     const encoder = device.createCommandEncoder();
-  // T545: the rows the convolution layers go on from (T271.2: and the linear-attention layers' states and rows)
-  stateIn(m, encoder, pos, fresh);
-  const pass = encoder.beginComputePass();
-  const multiplied = (pieces: Product) => pieces.forEach((piece) => multiply(m, pass, form, piece.pipeline, piece.group, piece.rows, count));
-  // a packed form reads its input quantized: once for the matrices that read the same one
-  const quantized = (input: Quantizing) => form.packed && dispatch(pass, input.pipeline, input.group, input.x, count);
-  // a bias added to a matrix's output (T153: Qwen2's q, k and v; T154: GPT-2's and GPT-NeoX's every matrix's)
-  const biased = (bias: Added | undefined) => bias && dispatch(pass, add, bias.group, bias.x, count);
-  if (embedRows) embedGroups?.forEach((group) => dispatch(pass, embedRows, group, 1, count));
-  biased(positionsBias);
-  if (unrotateRows) dispatch(pass, unrotateRows.pipeline, unrotateRows.group, unrotateRows.x, count);
-  // (T334.1: a Gemma 4's inputs of every layer, of the embedded rows and the table's)
-  if (perLayer && perLayer.project) {
-    quantized(perLayer.quantizeStream);
-    multiplied(perLayer.project);
-    dispatch(pass, perLayer.pipeline, perLayer.group, plan.layers, count);
-  }
-  for (let l = 0; l < plan.blockLayers; l++) {
-    const layer = layers[l];
-    dispatch(pass, norm, layer.attentionNorm, 1, count);
-    quantized(quantizeXb);
-    // T568.2: the layer's kind's step (gpu/kinds.ts), which the last layer ends the block in
-    const running = { pass, count, last: l === plan.blockLayers - 1, multiplied, quantized, biased, ffnNorm: () => dispatch(pass, norm, layer.ffnNorm, 1, count) };
-    if (layer.step(running)) break;
-    // T884.2.2: Sparse Attention block-level dispatch when bindings are attached
-    if (extensions?.sparseAttn && extensions.bindings?.sparseAttn && m.block.cache && plan.kinds[l] === "attention") {
-      const spPos = pos + count - 1;
-      const numBlocks = Math.max(1, Math.ceil((spPos + 1) / extensions.sparseAttn.spec.block_size));
-      for (const [pipe, group, dx, dy] of sparseAttnPasses(m, extensions.sparseAttn, {
-        qIndexBuf: extensions.bindings.sparseAttn.qIndexBuf,
-        kBlocksBuf: extensions.bindings.sparseAttn.kBlocksBuf,
-        qBuf: m.block.q,
-        kBuf: m.block.cache.keys[plan.places[l]],
-        vBuf: m.block.cache.values[plan.places[l]],
-        outBuf: m.block.xb,
-        pos: spPos,
-        numSelected: Math.min(extensions.sparseAttn.spec.top_blocks, numBlocks),
-        selectedBuf: extensions.bindings.sparseAttn.selectedBuf,
-        autoRoute: extensions.bindings.sparseAttn.autoRoute,
-        measuredGpuToCpuRatio: extensions.bindings.sparseAttn.measuredGpuToCpuRatio,
-        forceBackend: extensions.bindings.sparseAttn.forceBackend,
-        thresholds: extensions.bindings.sparseAttn.thresholds,
-      })) {
-        dispatch(pass, pipe, group, dx, dy);
-      }
-    }
-    if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
-    if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
-    const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
-    if (moe && !isDenseLayer && m.weights.matrices.moe_w1 && m.weights.matrices.moe_w2 && m.weights.matrices.moe_w3 && m.weights.vectors?.ffn) {
-      const mw1 = m.weights.matrices.moe_w1.pieces[0].layers[0][0];
-      const mw2 = m.weights.matrices.moe_w2.pieces[0].layers[0][0];
-      const mw3 = m.weights.matrices.moe_w3.pieces[0].layers[0][0];
-      for (const [pipe, group, dx, dy] of moePasses(m, moe, {
-        layer: l, tokens: count, xBuf: m.block.xb, routerBuf: m.weights.vectors.ffn, w1Buf: mw1, w2Buf: mw2, w3Buf: mw3, outBuf: x, addResidual: true,
-      })) {
-        dispatch(pass, pipe, group, dx, dy);
-      }
-      continue;
-    }
-    quantized(quantizeFfn);
-    multiplied(layer.gate);
-    if (layer.up) multiplied(layer.up);
-    biased(layer.gateBias);
-    dispatch(pass, activation, activationGroup, Math.ceil(plan.hidden / 64), count);
-    quantized(quantizeGate);
-    multiplied(layer.down);
-    biased(layer.downBias);
-    if (layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
-    // T334.1: a Gemma 4's input of the layer (after the FFN, as the CPU's perLayer.ts), then its number
-    if (layer.perLayer && perLayer && perLayerPlan && normAdd) {
+    // T545: the rows the convolution layers go on from (T271.2: and the linear-attention layers' states and rows)
+    stateIn(m, encoder, pos, fresh);
+    const pass = encoder.beginComputePass();
+    const multiplied = (pieces: Product) => pieces.forEach((piece) => multiply(m, pass, form, piece.pipeline, piece.group, piece.rows, count));
+    // a packed form reads its input quantized: once for the matrices that read the same one
+    const quantized = (input: Quantizing) => form.packed && dispatch(pass, input.pipeline, input.group, input.x, count);
+    // a bias added to a matrix's output (T153: Qwen2's q, k and v; T154: GPT-2's and GPT-NeoX's every matrix's)
+    const biased = (bias: Added | undefined) => bias && dispatch(pass, add, bias.group, bias.x, count);
+    if (embedRows) embedGroups?.forEach((group) => dispatch(pass, embedRows, group, 1, count));
+    biased(positionsBias);
+    if (unrotateRows) dispatch(pass, unrotateRows.pipeline, unrotateRows.group, unrotateRows.x, count);
+    // (T334.1: a Gemma 4's inputs of every layer, of the embedded rows and the table's)
+    if (perLayer && perLayer.project) {
       quantized(perLayer.quantizeStream);
-      multiplied(layer.perLayer.gate);
-      dispatch(pass, activation, layer.perLayer.activation, Math.ceil(perLayerPlan.width / 64), count);
-      quantized(perLayer.quantizeGate);
-      multiplied(layer.perLayer.projection);
-      dispatch(pass, normAdd, layer.perLayer.post, 1, count);
+      multiplied(perLayer.project);
+      dispatch(pass, perLayer.pipeline, perLayer.group, plan.layers, count);
     }
-    // T884.2.2: MXFP4 prefill matmul, Gated Residuals, and Ergo per-dim gated residual dispatches
-    if (extensions?.mxfp4 && extensions.bindings?.mxfp4) {
-      const [pipe, group, dx, dy] = mxfp4MatmulPass(m, extensions.mxfp4, {
-        blocksBuf: extensions.bindings.mxfp4.blocksBuf,
-        scalesBuf: extensions.bindings.mxfp4.scalesBuf,
-        xBuf: m.block.xb,
-        yBuf: x,
-        rows: extensions.bindings.mxfp4.rows,
-        cols: extensions.bindings.mxfp4.cols,
-        tokens: count,
-        addResidual: extensions.bindings.mxfp4.addResidual ?? true,
-      });
-      dispatch(pass, pipe, group, dx, dy);
+    for (let l = 0; l < plan.blockLayers; l++) {
+      const layer = layers[l];
+      dispatch(pass, norm, layer.attentionNorm, 1, count);
+      quantized(quantizeXb);
+      // T568.2: the layer's kind's step (gpu/kinds.ts), which the last layer ends the block in
+      const running = { pass, count, last: l === plan.blockLayers - 1, multiplied, quantized, biased, ffnNorm: () => dispatch(pass, norm, layer.ffnNorm, 1, count) };
+      if (layer.step(running)) break;
+      // T884.2.2: Sparse Attention block-level dispatch when bindings are attached
+      if (extensions?.sparseAttn && extensions.bindings?.sparseAttn && m.block.cache && plan.kinds[l] === "attention") {
+        const spPos = pos + count - 1;
+        const numBlocks = Math.max(1, Math.ceil((spPos + 1) / extensions.sparseAttn.spec.block_size));
+        for (const [pipe, group, dx, dy] of sparseAttnPasses(m, extensions.sparseAttn, {
+          qIndexBuf: extensions.bindings.sparseAttn.qIndexBuf,
+          kBlocksBuf: extensions.bindings.sparseAttn.kBlocksBuf,
+          qBuf: m.block.q,
+          kBuf: m.block.cache.keys[plan.places[l]],
+          vBuf: m.block.cache.values[plan.places[l]],
+          outBuf: m.block.xb,
+          pos: spPos,
+          numSelected: Math.min(extensions.sparseAttn.spec.top_blocks, numBlocks),
+          selectedBuf: extensions.bindings.sparseAttn.selectedBuf,
+          autoRoute: extensions.bindings.sparseAttn.autoRoute,
+          measuredGpuToCpuRatio: extensions.bindings.sparseAttn.measuredGpuToCpuRatio,
+          forceBackend: extensions.bindings.sparseAttn.forceBackend,
+          thresholds: extensions.bindings.sparseAttn.thresholds,
+        })) {
+          dispatch(pass, pipe, group, dx, dy);
+        }
+      }
+      if (layer.attentionPost && normAdd) dispatch(pass, normAdd, layer.attentionPost, 1, count);
+      if (!plan.parallel) dispatch(pass, norm, layer.ffnNorm, 1, count);
+      const isDenseLayer = Boolean(moe?.moe.dense_layers?.includes(l));
+      if (moe && !isDenseLayer && m.weights.matrices.moe_w1 && m.weights.matrices.moe_w2 && m.weights.matrices.moe_w3 && m.weights.vectors?.ffn) {
+        const mw1 = m.weights.matrices.moe_w1.pieces[0].layers[0][0];
+        const mw2 = m.weights.matrices.moe_w2.pieces[0].layers[0][0];
+        const mw3 = m.weights.matrices.moe_w3.pieces[0].layers[0][0];
+        for (const [pipe, group, dx, dy] of moePasses(m, moe, {
+          layer: l, tokens: count, xBuf: m.block.xb, routerBuf: m.weights.vectors.ffn, w1Buf: mw1, w2Buf: mw2, w3Buf: mw3, outBuf: x, addResidual: true,
+        })) {
+          dispatch(pass, pipe, group, dx, dy);
+        }
+        continue;
+      }
+      quantized(quantizeFfn);
+      multiplied(layer.gate);
+      if (layer.up) multiplied(layer.up);
+      biased(layer.gateBias);
+      dispatch(pass, activation, activationGroup, Math.ceil(plan.hidden / 64), count);
+      quantized(quantizeGate);
+      multiplied(layer.down);
+      biased(layer.downBias);
+      if (layer.ffnPost && normAdd) dispatch(pass, normAdd, layer.ffnPost, 1, count);
+      // T334.1: a Gemma 4's input of the layer (after the FFN, as the CPU's perLayer.ts), then its number
+      if (layer.perLayer && perLayer && perLayerPlan && normAdd) {
+        quantized(perLayer.quantizeStream);
+        multiplied(layer.perLayer.gate);
+        dispatch(pass, activation, layer.perLayer.activation, Math.ceil(perLayerPlan.width / 64), count);
+        quantized(perLayer.quantizeGate);
+        multiplied(layer.perLayer.projection);
+        dispatch(pass, normAdd, layer.perLayer.post, 1, count);
+      }
+      // T884.2.2: MXFP4 prefill matmul, Gated Residuals, and Ergo per-dim gated residual dispatches
+      if (extensions?.mxfp4 && extensions.bindings?.mxfp4) {
+        const [pipe, group, dx, dy] = mxfp4MatmulPass(m, extensions.mxfp4, {
+          blocksBuf: extensions.bindings.mxfp4.blocksBuf,
+          scalesBuf: extensions.bindings.mxfp4.scalesBuf,
+          xBuf: m.block.xb,
+          yBuf: x,
+          rows: extensions.bindings.mxfp4.rows,
+          cols: extensions.bindings.mxfp4.cols,
+          tokens: count,
+          addResidual: extensions.bindings.mxfp4.addResidual ?? true,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.gatedResidual && extensions.bindings?.gatedResidual) {
+        const [pipe, group, dx, dy] = gatedResidualPass(m, extensions.gatedResidual, {
+          streamsIn: extensions.bindings.gatedResidual.streamsIn,
+          sublayerOut: m.block.xb,
+          betaBuf: extensions.bindings.gatedResidual.betaBuf,
+          mixBuf: extensions.bindings.gatedResidual.mixBuf,
+          streamsOut: extensions.bindings.gatedResidual.streamsOut,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (extensions?.ergoResidual && extensions.bindings?.ergoResidual) {
+        const [pipe, group, dx, dy] = ergoResidualPass(m, extensions.ergoResidual, {
+          residualBuf: x,
+          sublayerBuf: m.block.xb,
+          normOutBuf: extensions.bindings.ergoResidual.normOutBuf,
+          gateBuf: extensions.bindings.ergoResidual.gateBuf,
+          useSigmoid: extensions.bindings.ergoResidual.useSigmoid,
+        });
+        dispatch(pass, pipe, group, dx, dy);
+      }
+      if (layer.scale && scale) dispatch(pass, scale, layer.scale, Math.ceil(plan.dim / 64), count);
     }
-    if (extensions?.gatedResidual && extensions.bindings?.gatedResidual) {
-      const [pipe, group, dx, dy] = gatedResidualPass(m, extensions.gatedResidual, {
-        streamsIn: extensions.bindings.gatedResidual.streamsIn,
-        sublayerOut: m.block.xb,
-        betaBuf: extensions.bindings.gatedResidual.betaBuf,
-        mixBuf: extensions.bindings.gatedResidual.mixBuf,
-        streamsOut: extensions.bindings.gatedResidual.streamsOut,
-      });
-      dispatch(pass, pipe, group, dx, dy);
-    }
-    if (extensions?.ergoResidual && extensions.bindings?.ergoResidual) {
-      const [pipe, group, dx, dy] = ergoResidualPass(m, extensions.ergoResidual, {
-        residualBuf: x,
-        sublayerBuf: m.block.xb,
-        normOutBuf: extensions.bindings.ergoResidual.normOutBuf,
-        gateBuf: extensions.bindings.ergoResidual.gateBuf,
-        useSigmoid: extensions.bindings.ergoResidual.useSigmoid,
-      });
-      dispatch(pass, pipe, group, dx, dy);
-    }
-    if (layer.scale && scale) dispatch(pass, scale, layer.scale, Math.ceil(plan.dim / 64), count);
-  }
-  pass.end();
-  // (T210: a model on the GPU alone keeps them there: nothing comes back)
+    pass.end();
+    // (T210: a model on the GPU alone keeps them there: nothing comes back)
     if (!plan.direct) keysOut(m, encoder, pos, count);
     device.queue.submit([encoder.finish()]);
   } finally {
@@ -539,145 +429,9 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   else await keysBack(m, () => !timing && wanted());
 }
 
-
-// T911.1.1 & T911.1.2: Batch all-position hidden state buffer + WGSL classifier projection & readback
-export const BATCH_CLASSIFIER_WGSL = ENGINE.BATCH_CLASSIFIER_WGSL;
-
-export type BatchLogitsState = {
-  maxBatch: number;
-  dim: number;
-  vocab: number;
-  hiddenOut: GPUBuffer;
-  classifierW: GPUBuffer;
-  logitsOut: GPUBuffer;
-  logitsReadback: GPUBuffer;
-  paramsBuf: GPUBuffer;
-  pipeline: GPUComputePipeline;
-  bindGroup: GPUBindGroup;
+export {
+  prepare, bindLayers, grow, roomFor, keysIn, timeBlocks, block, keysOut, keysBack, stateIn,
+  BATCH_CLASSIFIER_WGSL, prepareBatchLogits, runBatchClassifier, destroyBatchLogits, computeBatchLogitsCpu,
 };
 
-/** T911.1.1: allocate GPU batch hidden-state, classifier, logits, and staging readback buffers. */
-export async function prepareBatchLogits(
-  device: GPUDevice,
-  maxBatch: number,
-  dim: number,
-  vocab: number,
-): Promise<BatchLogitsState> {
-  if (maxBatch < 1 || dim < 1 || vocab < 1) {
-    throw new Error(`invalid batch logits dimensions: maxBatch=${maxBatch}, dim=${dim}, vocab=${vocab}`);
-  }
-  const hiddenOut = device.createBuffer({
-    size: maxBatch * dim * 4,
-    usage: STORAGE | COPY_SRC | COPY_DST,
-  });
-  const classifierW = device.createBuffer({
-    size: vocab * dim * 4,
-    usage: STORAGE | COPY_DST,
-  });
-  const logitsOut = device.createBuffer({
-    size: maxBatch * vocab * 4,
-    usage: STORAGE | COPY_SRC,
-  });
-  const logitsReadback = device.createBuffer({
-    size: maxBatch * vocab * 4,
-    usage: MAP_READ | COPY_DST,
-  });
-  const paramsBuf = device.createBuffer({
-    size: 16,
-    usage: UNIFORM | COPY_DST,
-  });
-  const pipeline = await layoutCacheFor(device).createPipelineAsync(BATCH_CLASSIFIER_WGSL);
-  const bindGroup = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: hiddenOut } },
-      { binding: 1, resource: { buffer: classifierW } },
-      { binding: 2, resource: { buffer: logitsOut } },
-      { binding: 3, resource: { buffer: paramsBuf } },
-    ],
-  });
-  return { maxBatch, dim, vocab, hiddenOut, classifierW, logitsOut, logitsReadback, paramsBuf, pipeline, bindGroup };
-}
-
-/** T911.1.2: run all-position batch classifier projection on GPU and read back `[count, vocab]` float32 logits. */
-export async function runBatchClassifier(
-  device: GPUDevice,
-  state: BatchLogitsState,
-  hidden: Float32Array<ArrayBuffer>,
-  classifier: Float32Array<ArrayBuffer>,
-  count: number,
-  softcap = 0,
-): Promise<Float32Array<ArrayBuffer>> {
-  if (count < 1 || count > state.maxBatch) {
-    throw new Error(`batch count ${count} out of range [1, ${state.maxBatch}]`);
-  }
-  if (hidden.length < count * state.dim) {
-    throw new Error(`hidden length ${hidden.length} < count * dim (${count * state.dim})`);
-  }
-  if (classifier.length < state.vocab * state.dim) {
-    throw new Error(`classifier length ${classifier.length} < vocab * dim (${state.vocab * state.dim})`);
-  }
-  const softcapArr = new Float32Array([softcap > 0 ? softcap : 0]);
-  const softcapBits = new Uint32Array(softcapArr.buffer)[0] ?? 0;
-  const params = new Uint32Array([count, state.dim, state.vocab, softcapBits]);
-  device.queue.writeBuffer(state.hiddenOut, 0, hidden, 0, count * state.dim);
-  device.queue.writeBuffer(state.classifierW, 0, classifier, 0, state.vocab * state.dim);
-  device.queue.writeBuffer(state.paramsBuf, 0, params);
-
-  const encoder = device.createCommandEncoder();
-  const pass = encoder.beginComputePass();
-  pass.setPipeline(state.pipeline);
-  pass.setBindGroup(0, state.bindGroup);
-  pass.dispatchWorkgroups(Math.ceil(state.vocab / 64), count, 1);
-  pass.end();
-  const byteLength = count * state.vocab * 4;
-  encoder.copyBufferToBuffer(state.logitsOut, 0, state.logitsReadback, 0, byteLength);
-  device.queue.submit([encoder.finish()]);
-
-  await state.logitsReadback.mapAsync(MAP_READ, 0, byteLength);
-  try {
-    const mapped = new Float32Array(state.logitsReadback.getMappedRange(0, byteLength));
-    return new Float32Array(mapped);
-  } finally {
-    state.logitsReadback.unmap();
-  }
-}
-
-/** T911.2.2: release all GPU buffers allocated by `prepareBatchLogits`. */
-export function destroyBatchLogits(state: BatchLogitsState): void {
-  state.hiddenOut.destroy();
-  state.classifierW.destroy();
-  state.logitsOut.destroy();
-  state.logitsReadback.destroy();
-  state.paramsBuf.destroy();
-}
-
-/** T911.1.3: exact CPU reference for all-position batch classifier projection `[count, dim] x [vocab, dim]^T`. */
-export function computeBatchLogitsCpu(
-  hidden: Float32Array,
-  classifier: Float32Array,
-  count: number,
-  dim: number,
-  vocab: number,
-  softcap = 0,
-): Float32Array<ArrayBuffer> {
-  const out = new Float32Array(count * vocab);
-  for (let b = 0; b < count; b++) {
-    const hBase = b * dim;
-    const oBase = b * vocab;
-    for (let v = 0; v < vocab; v++) {
-      const wBase = v * dim;
-      let acc = 0;
-      for (let i = 0; i < dim; i++) {
-        acc += (hidden[hBase + i] ?? 0) * (classifier[wBase + i] ?? 0);
-      }
-      if (softcap > 0) acc = softcap * Math.tanh(acc / softcap);
-      out[oBase + v] = acc;
-    }
-  }
-  return out;
-}
-
-export { prepare, bindLayers, grow, roomFor, keysIn, timeBlocks, block, keysOut, keysBack, stateIn };
-
-export type { Block, Quantizing, Kept };
+export type { Block, Quantizing, Kept, BatchLogitsState };

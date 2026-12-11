@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1056 [高][WebGPU][性能] `src/runtime/gpu/block.ts`（683 行）の責務分割（ブロック重みアップロード・ディスパッチ・フォーム選択の分離） — 未着手
-  - [ ] T1056.1 [高][WebGPU] `src/runtime/gpu/block.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1056.1.1 [高][WGSL] `src/runtime/gpu/block.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1056.1.2 [高][WebGPU] `src/runtime/gpu/block.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1056.2 [高][WGSL] `src/runtime/gpu/block.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1056.2.1 [高][WGSL] `src/runtime/gpu/block.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1056.2.2 [高][WebGPU] `src/runtime/gpu/block.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1056.3 [中][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1056.3.1 [中][テスト] `src/runtime/gpu/block.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1056.3.2 [中][CI] `src/runtime/gpu/block.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1057 [高][WebGPU][性能] `src/runtime/gpu/vision.ts`（680 行）の ViT パッチ埋め込み・アテンション・プロジェクタ実行のモジュール分割とメモリ解放徹底 — 未着手
   - [ ] T1057.1 [高][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1057.1.1 [高][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -20020,21 +20010,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1056 [高][WebGPU][性能] `src/runtime/gpu/block.ts`（683 行）の責務分割（ブロック重みアップロード・ディスパッチ・フォーム選択の分離） — 状態: **未着手**
-- 背景: 44 コミット・683 行の高変更集中ファイルを分割し変更リスクを下げる。
-
-#### T1056.1 [高][WebGPU] `src/runtime/gpu/block.ts` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1056.1.1 [高][WGSL] `src/runtime/gpu/block.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1056.1.2 [高][WebGPU] `src/runtime/gpu/block.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1056.2 [高][WGSL] `src/runtime/gpu/block.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1056.2.1 [高][WGSL] `src/runtime/gpu/block.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1056.2.2 [高][WebGPU] `src/runtime/gpu/block.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1056.3 [中][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1056.3.1 [中][テスト] `src/runtime/gpu/block.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1056.3.2 [中][CI] `src/runtime/gpu/block.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1057 [高][WebGPU][性能] `src/runtime/gpu/vision.ts`（680 行）の ViT パッチ埋め込み・アテンション・プロジェクタ実行のモジュール分割とメモリ解放徹底 — 状態: **未着手**
 - 背景: 画像推論後の GPU バッファ解放漏れを防ぎ、連続マルチモーダル対話での VRAM 圧迫を解消する。

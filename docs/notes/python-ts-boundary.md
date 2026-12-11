@@ -302,6 +302,8 @@
 | `src/runtime/gpu/activations.ts` | 12 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
 | `src/runtime/gpu/attention.ts` | 255 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/block-cache.ts` | 127 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
+| `src/runtime/gpu/block-layers.ts` | 145 | Layer 2: Worker Pyodide | T1056 ブロック層バインド・入力ステージング分離 |
+| `src/runtime/gpu/block-logits.ts` | 130 | Layer 2: Worker Pyodide | T1056 バッチ分類ロジット GPU/CPU 実行分離 |
 | `src/runtime/gpu/block.ts` | 713 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/convolution.ts` | 86 | Layer 2: Worker Pyodide | T972.2/3 ロード時配置・float64 検算・ディスパッチテープ生成 |
 | `src/runtime/gpu/device.ts` | 363 | Layer 3: TS/AS/WGSL 残留 | WebGPU API・パイプラインキャッシュ・SAB 要求接着 |
