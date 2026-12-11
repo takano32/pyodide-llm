@@ -37,16 +37,34 @@ void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStruc
 void import("./code-interpreter.ts").then(({ mountCodeInterpreterUI }) => mountCodeInterpreterUI());
 void import("./rag-panel.ts").then(({ mountRagPanelUI }) => mountRagPanelUI());
 void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
-void import("./opfs-repair.ts").then(({ mountOpfsRepairUI }) => mountOpfsRepairUI());
 void import("./local-loader.ts").then(({ mountLocalLoaderUI }) => mountLocalLoaderUI());
 void import("./hf-mirror.ts").then(({ mountHfMirrorUI }) => mountHfMirrorUI());
 void import("./diagnostics.ts").then(({ mountDiagnosticsUI }) => mountDiagnosticsUI());
 void import("./support-report.ts").then(({ mountSupportReportUI }) => mountSupportReportUI());
 void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());
 void import("./context-meter.ts").then(({ mountContextMeterUI }) => mountContextMeterUI());
-void import("./compare.ts").then(({ mountCompareUI }) => mountCompareUI());
 void import("./presets.ts").then(({ mountPresetsUI }) => mountPresetsUI());
-void import("./checkpoint-transfer.ts").then(({ mountCheckpointTransferUI }) => mountCheckpointTransferUI());
 void import("./shortcuts.ts").then(({ mountKeyboardShortcuts }) => mountKeyboardShortcuts());
-void import("./lora.ts").then(({ mountLoraUI }) => mountLoraUI());
 void import("./branches.ts").then(({ mountBranchesAndTemplatesUI }) => mountBranchesAndTemplatesUI());
+
+// T1014: Load settings-only management modules on first #settings open / trigger click.
+let managementPanelsLoaded = false;
+const loadManagementPanels = (): void => {
+  if (managementPanelsLoaded) return;
+  managementPanelsLoaded = true;
+  void import("./checkpoint-transfer.ts").then(({ mountCheckpointTransferUI }) => mountCheckpointTransferUI());
+  void import("./opfs-repair.ts").then(({ mountOpfsRepairUI }) => mountOpfsRepairUI());
+  void import("./compare.ts").then(({ mountCompareUI }) => mountCompareUI());
+  void import("./lora.ts").then(({ mountLoraUI }) => mountLoraUI());
+};
+const settingsEl = document.getElementById("settings");
+const settingsOpenBtn = document.getElementById("settings-open");
+if (settingsEl) {
+  settingsEl.addEventListener("beforetoggle", loadManagementPanels, { once: true });
+}
+if (settingsOpenBtn) {
+  settingsOpenBtn.addEventListener("click", loadManagementPanels, { once: true });
+}
+if (!settingsEl && !settingsOpenBtn) {
+  loadManagementPanels();
+}

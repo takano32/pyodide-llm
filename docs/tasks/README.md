@@ -4085,6 +4085,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1013.3](T1013.md) [中][検証] `i18n` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1013.3.1](T1013.md) [中][テスト] `i18n` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1013.3.2](T1013.md) [中][CI] `i18n` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1014](T1014.md) [高][性能][バンドル] 初期表示に不要な `checkpoint-transfer.ts`（581 行）・`opfs-repair.ts`・`compare.ts`・`lora.ts` をボタン押下時の動的 `import()` へ移行
+  - [x] [T1014.1](T1014.md) [高][分析] `checkpoint-transfer.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1014.1.1](T1014.md) [高][性能] `checkpoint-transfer.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1014.1.2](T1014.md) [高][設計] `checkpoint-transfer.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1014.2](T1014.md) [高][実装] `checkpoint-transfer.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1014.2.1](T1014.md) [高][実装] `checkpoint-transfer.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1014.2.2](T1014.md) [高][ビルド] `checkpoint-transfer.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1014.3](T1014.md) [中][検証] `checkpoint-transfer.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1014.3.1](T1014.md) [中][テスト] `checkpoint-transfer.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1014.3.2](T1014.md) [中][CI] `checkpoint-transfer.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
