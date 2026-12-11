@@ -35,13 +35,8 @@ const header = document.querySelector("header");
 void import("./components/HistoryDrawer.tsx").then(({ mountHistoryDrawer }) => mountHistoryDrawer(header));
 void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
 void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
-void import("./local-loader.ts").then(({ mountLocalLoaderUI }) => mountLocalLoaderUI());
-void import("./hf-mirror.ts").then(({ mountHfMirrorUI }) => mountHfMirrorUI());
-void import("./diagnostics.ts").then(({ mountDiagnosticsUI }) => mountDiagnosticsUI());
-void import("./support-report.ts").then(({ mountSupportReportUI }) => mountSupportReportUI());
 void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());
 void import("./context-meter.ts").then(({ mountContextMeterUI }) => mountContextMeterUI());
-void import("./presets.ts").then(({ mountPresetsUI }) => mountPresetsUI());
 void import("./shortcuts.ts").then(({ mountKeyboardShortcuts }) => mountKeyboardShortcuts());
 void import("./branches.ts").then(({ mountBranchesAndTemplatesUI }) => mountBranchesAndTemplatesUI());
 
@@ -55,6 +50,11 @@ const loadManagementPanels = (): void => {
   void import("./compare.ts").then(({ mountCompareUI }) => mountCompareUI());
   void import("./lora.ts").then(({ mountLoraUI }) => mountLoraUI());
   void import("./code-interpreter.ts").then(({ mountCodeInterpreterUI }) => mountCodeInterpreterUI());
+  void import("./diagnostics.ts").then(({ mountDiagnosticsUI }) => mountDiagnosticsUI());
+  void import("./support-report.ts").then(({ mountSupportReportUI }) => mountSupportReportUI());
+  void import("./local-loader.ts").then(({ mountLocalLoaderUI }) => mountLocalLoaderUI());
+  void import("./hf-mirror.ts").then(({ mountHfMirrorUI }) => mountHfMirrorUI());
+  void import("./presets.ts").then(({ mountPresetsUI }) => mountPresetsUI());
 };
 const settingsEl = document.getElementById("settings");
 const settingsOpenBtn = document.getElementById("settings-open");
