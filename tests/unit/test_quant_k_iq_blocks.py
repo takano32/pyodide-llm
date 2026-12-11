@@ -126,3 +126,106 @@ def test_t1553_q2_k_chunk_boundary_empty_and_truncated_input():
     # Direct q2_k helper matches reader wrapper
     assert SUPERBLOCKS["Q2_K"][1] == 84
     np.testing.assert_array_equal(q2_k(np.frombuffer(bytes(blk), dtype=np.uint8).reshape(1, 84)).reshape(-1), ref_one)
+
+
+# ---------------------------------------------------------------------------
+# T1554: Q3_K sign-bit expansion & hmask / 6-bit scale Python reference parity
+# ---------------------------------------------------------------------------
+
+
+def _ref_q3_k_block(block: bytes) -> np.ndarray:
+    """Independent scalar reference matching llama.cpp `dequantize_row_q3_K`."""
+    assert len(block) == 110
+    hmask = block[0:32]
+    qs = block[32:96]
+    raw_scales = block[96:108]
+    d = np.float32(np.frombuffer(block[108:110], dtype="<f2")[0])
+
+    scales = [0] * 16
+    for j in range(8):
+        scales[j] = raw_scales[j] & 0x0F
+        scales[j + 8] = (raw_scales[j] >> 4) & 0x0F
+    for k in range(4):
+        for j in range(4):
+            scales[4 * k + j] |= ((raw_scales[8 + j] >> (2 * k)) & 0x03) << 4
+
+    out = np.empty(256, dtype=np.float32)
+    is_idx = 0
+    out_idx = 0
+    for half in range(2):
+        q_off = half * 32
+        for j in range(4):
+            shift = 2 * j
+            m_bit = 1 << (4 * half + j)
+            for l_grp in range(2):
+                dl = d * np.float32(scales[is_idx] - 32)
+                is_idx += 1
+                base = l_grp * 16
+                for i in range(16):
+                    q_val = (qs[q_off + base + i] >> shift) & 0x03
+                    if not (hmask[base + i] & m_bit):
+                        q_val -= 4
+                    out[out_idx] = dl * np.float32(q_val)
+                    out_idx += 1
+    return out
+
+
+def test_t1554_q3_k_matches_scalar_reference_and_scale_sign_boundaries():
+    rng = np.random.default_rng(1554)
+    n_blocks = 6
+    raw = bytearray()
+    expected = []
+    for _ in range(n_blocks):
+        blk = bytearray(rng.integers(0, 256, size=110, dtype=np.uint8).tobytes())
+        blk[108:110] = struct.pack("<e", float(rng.uniform(-1.5, 1.5)))
+        raw.extend(blk)
+        expected.append(_ref_q3_k_block(bytes(blk)))
+
+    got = SOURCES["Q3_K"].read(bytes(raw))
+    ref = np.concatenate(expected)
+    assert got.dtype == np.float32
+    assert got.shape == (n_blocks * 256,)
+    np.testing.assert_array_equal(got, ref)
+
+    # Boundary scales: s=0 (-32), s=32 (0), s=63 (+31) with d=1.0
+    blk = bytearray(110)
+    blk[0:32] = bytes([0xFF] * 32)  # all hmask bits set -> q in 0..3
+    blk[32:96] = bytes([0x55] * 64)  # every 2-bit q == 1
+    # Group 0: s=0, Group 1: s=32 (low=0, high=2), Group 2: s=63 (low=15, high=3)
+    blk[96 + 0] = 0x00
+    blk[96 + 1] = 0x00
+    blk[96 + 2] = 0x0F
+    blk[96 + 8 + 1] = 0x02  # group 1 high bits = 2 -> 32
+    blk[96 + 8 + 2] = 0x03  # group 2 high bits = 3 -> 48 + 15 = 63
+    blk[108:110] = struct.pack("<e", 1.0)
+    out = SOURCES["Q3_K"].read(bytes(blk))
+    np.testing.assert_allclose(out[0:16], -32.0)
+    np.testing.assert_allclose(out[16:32], 0.0)
+    np.testing.assert_allclose(out[32:48], 31.0)
+
+
+def test_t1554_q3_k_hmask_single_bit_toggle_targets_exact_weight():
+    base_blk = bytearray(110)
+    # Set all 16 group scales to s = 33 (so s - 32 = +1): low=1 in both nibbles, high=2 in all 2-bit slots
+    base_blk[96:104] = bytes([0x11] * 8)
+    base_blk[104:108] = bytes([0xAA] * 4)
+    base_blk[108:110] = struct.pack("<e", 1.0)
+    base_out = SOURCES["Q3_K"].read(bytes(base_blk))
+    # With hmask=0 and qs=0, every weight is 1.0 * (0 - 4) = -4.0
+    np.testing.assert_array_equal(base_out, np.full(256, -4.0, dtype=np.float32))
+
+    # Flip a sample of (byte_idx, bit_idx) in hmask and verify exact single-weight delta (+4.0)
+    for byte_idx in (0, 15, 16, 31):
+        for bit_idx in range(8):
+            mod = bytearray(base_blk)
+            mod[byte_idx] = 1 << bit_idx
+            mod_out = SOURCES["Q3_K"].read(bytes(mod))
+            diff = mod_out - base_out
+            changed = np.flatnonzero(diff != 0.0)
+            expected_pos = bit_idx * 32 + byte_idx
+            assert list(changed) == [expected_pos]
+            assert diff[expected_pos] == 4.0
+
+    # Non-multiple of 110 bytes raises ValueError
+    with pytest.raises(ValueError):
+        SOURCES["Q3_K"].read(bytes(109))
