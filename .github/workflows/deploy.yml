@@ -115,6 +115,7 @@ jobs:
           t0=$(date +%s)
           npm run build
           node tests/checks/dist-check.ts
+          node tests/checks/bundle-budget-check.ts
           echo "STEP_BUILD_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
       - name: Write job timing summary

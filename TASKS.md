@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1012 [最優先][性能][CI] `tests/checks/bundle-budget-check.ts` を `tests/suite/light.sh` の必須ゲートへ復帰させバンドル肥大化の再発を防止 — 未着手
-  - [ ] T1012.1 [最優先][CI] `tests/checks/bundle-budget-check.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T1012.1.1 [最優先][分析] `tests/checks/bundle-budget-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T1012.1.2 [最優先][設計] `tests/checks/bundle-budget-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T1012.2 [最優先][実装] `tests/checks/bundle-budget-check.ts` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T1012.2.1 [最優先][実装] `tests/checks/bundle-budget-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T1012.2.2 [最優先][検証] `tests/checks/bundle-budget-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T1012.3 [高][CI] `tests/checks/bundle-budget-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T1012.3.1 [高][CI] `tests/checks/bundle-budget-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T1012.3.2 [高][記録] `tests/checks/bundle-budget-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 未着手
   - [ ] T1196.1 [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1196.1.1 [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -20257,21 +20247,6 @@
 #### T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T1012 [最優先][性能][CI] `tests/checks/bundle-budget-check.ts` を `tests/suite/light.sh` の必須ゲートへ復帰させバンドル肥大化の再発を防止 — 状態: **未着手**
-- 背景: `T1011` で予算内に収めた後、デプロイ前テストで常時チャンクサイズを監視する。
-
-#### T1012.1 [最優先][CI] `tests/checks/bundle-budget-check.ts` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T1012.1.1 [最優先][分析] `tests/checks/bundle-budget-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T1012.1.2 [最優先][設計] `tests/checks/bundle-budget-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T1012.2 [最優先][実装] `tests/checks/bundle-budget-check.ts` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T1012.2.1 [最優先][実装] `tests/checks/bundle-budget-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T1012.2.2 [最優先][検証] `tests/checks/bundle-budget-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T1012.3 [高][CI] `tests/checks/bundle-budget-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T1012.3.1 [高][CI] `tests/checks/bundle-budget-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T1012.3.2 [高][記録] `tests/checks/bundle-budget-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 状態: **未着手**
 - 背景: リポジトリ内最大のソースファイル（1,089 行）であり変更影響が広すぎる。機能単位へ分割し単体テストを充実させる。

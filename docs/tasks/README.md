@@ -4005,6 +4005,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1011.3](T1011.md) [高][検証] `main.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1011.3.1](T1011.md) [高][テスト] `main.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1011.3.2](T1011.md) [高][CI] `main.js` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1012](T1012.md) [最優先][性能][CI] `tests/checks/bundle-budget-check.ts` を `tests/suite/light.sh` の必須ゲートへ復帰させバンドル肥大化の再発を防止
+  - [x] [T1012.1](T1012.md) [最優先][CI] `tests/checks/bundle-budget-check.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1012.1.1](T1012.md) [最優先][分析] `tests/checks/bundle-budget-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1012.1.2](T1012.md) [最優先][設計] `tests/checks/bundle-budget-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1012.2](T1012.md) [最優先][実装] `tests/checks/bundle-budget-check.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1012.2.1](T1012.md) [最優先][実装] `tests/checks/bundle-budget-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1012.2.2](T1012.md) [最優先][検証] `tests/checks/bundle-budget-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1012.3](T1012.md) [高][CI] `tests/checks/bundle-budget-check.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1012.3.1](T1012.md) [高][CI] `tests/checks/bundle-budget-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1012.3.2](T1012.md) [高][記録] `tests/checks/bundle-budget-check.ts` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

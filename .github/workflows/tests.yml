@@ -194,6 +194,7 @@ jobs:
         run: |
           npm run build
           node tests/checks/dist-check.ts
+          node tests/checks/bundle-budget-check.ts
 
       # T441: a page left open across a deployment (tests/browser/updated-in-browser.ts: 41 cases, the model page's and
       # /benchmark/'s), in the three engines, on the site just built: nightly, as nothing else runs it on a schedule
