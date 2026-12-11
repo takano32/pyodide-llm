@@ -327,5 +327,248 @@ def applied(pieces, mark=""):
         else:
             text += mark if isinstance(piece, Cut) else piece
     return text
+# ---------------------------------------------------------------------------
+# T1263: Structure-aware code (Python / TypeScript / Rust) & Markdown chunking
+# ---------------------------------------------------------------------------
+
+import re as _re
+from dataclasses import dataclass as _dataclass
+
+_PY_BOUNDARY_RE = _re.compile(r"^(?:(?:async\s+)?def\s+([A-Za-z_]\w*)|class\s+([A-Za-z_]\w*))")
+_TS_BOUNDARY_RE = _re.compile(
+    r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)"
+    r"|^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\("
+)
+_RS_BOUNDARY_RE = _re.compile(
+    r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(?:fn|struct|enum|trait|impl|mod)\s+([A-Za-z_]\w*)"
+)
+_MD_HEADING_RE = _re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+_MD_FENCE_RE = _re.compile(r"^\s*(```|~~~)")
 
 
+@_dataclass(frozen=True)
+class CodeChunk:
+    """Structure-aware source/Markdown chunk with character offsets and 1-based line numbers."""
+
+    text: str
+    start_char: int
+    end_char: int
+    start_line: int
+    end_line: int
+    kind: str
+    symbol: str
+
+
+def detect_source_kind(filename: str) -> str:
+    """Detect structural chunking language from filename extension."""
+    lower = filename.strip().lower()
+    if lower.endswith((".py", ".pyi")):
+        return "python"
+    if lower.endswith((".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs")):
+        return "typescript"
+    if lower.endswith(".rs"):
+        return "rust"
+    if lower.endswith((".md", ".markdown")):
+        return "markdown"
+    return "plain"
+
+
+def _line_starts(text: str) -> list[int]:
+    starts = [0]
+    pos = 0
+    while (nl := text.find("\n", pos)) >= 0:
+        pos = nl + 1
+        starts.append(pos)
+    return starts
+
+
+def _char_to_line(line_starts: list[int], offset: int) -> int:
+    lo, hi = 0, len(line_starts) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if line_starts[mid] <= offset:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return max(1, hi + 1)
+
+
+def find_structural_boundaries(text: str, kind: str) -> list[tuple[int, str]]:
+    """Return sorted `(char_offset, symbol_name)` structural boundaries for Python/TS/Rust/Markdown."""
+    if not text:
+        return []
+    boundaries: list[tuple[int, str]] = []
+    in_fence = False
+    fence_marker = ""
+    pending_decorator_offset: int | None = None
+    offset = 0
+
+    for line in text.splitlines(keepends=True):
+        stripped = line.rstrip("\r\n")
+        if kind == "markdown":
+            fence_m = _MD_FENCE_RE.match(stripped)
+            if fence_m:
+                marker = fence_m.group(1)
+                if not in_fence:
+                    in_fence = True
+                    fence_marker = marker
+                elif marker == fence_marker:
+                    in_fence = False
+                    fence_marker = ""
+                offset += len(line)
+                continue
+            if not in_fence:
+                hm = _MD_HEADING_RE.match(stripped)
+                if hm:
+                    boundaries.append((offset, hm.group(2).strip()))
+        elif kind == "python":
+            if stripped.startswith("@") and pending_decorator_offset is None:
+                pending_decorator_offset = offset
+            else:
+                pm = _PY_BOUNDARY_RE.match(stripped)
+                if pm:
+                    sym = pm.group(1) or pm.group(2) or ""
+                    start_at = pending_decorator_offset if pending_decorator_offset is not None else offset
+                    boundaries.append((start_at, sym))
+                    pending_decorator_offset = None
+                elif stripped.strip() and not stripped.startswith("#"):
+                    pending_decorator_offset = None
+        elif kind == "typescript":
+            tm = _TS_BOUNDARY_RE.match(stripped)
+            if tm:
+                sym = tm.group(1) or tm.group(2) or ""
+                boundaries.append((offset, sym))
+        elif kind == "rust":
+            rm = _RS_BOUNDARY_RE.match(stripped)
+            if rm:
+                boundaries.append((offset, rm.group(1) or ""))
+        offset += len(line)
+
+    return boundaries
+
+
+def _split_oversized_span(
+    text: str,
+    start: int,
+    end: int,
+    chunk_size: int,
+    overlap: int,
+    symbol: str,
+) -> list[tuple[int, int, str]]:
+    spans: list[tuple[int, int, str]] = []
+    cur = start
+    while cur < end:
+        raw_end = min(end, cur + chunk_size)
+        if raw_end < end:
+            nl = text.rfind("\n", cur + max(1, chunk_size // 2), raw_end)
+            cut = nl + 1 if nl >= 0 else raw_end
+        else:
+            cut = end
+        if cut <= cur:
+            cut = min(end, cur + chunk_size)
+        spans.append((cur, cut, symbol))
+        if cut >= end:
+            break
+        if overlap > 0:
+            back_target = max(cur + 1, cut - overlap)
+            nl_back = text.find("\n", back_target, cut)
+            next_cur = nl_back + 1 if (nl_back >= 0 and nl_back + 1 < cut) else back_target
+            cur = max(cur + 1, next_cur)
+        else:
+            cur = cut
+    return spans
+
+
+def chunk_structured_code(
+    text: str,
+    *,
+    filename: str = "",
+    kind: str | None = None,
+    chunk_size: int = 800,
+    overlap: int = 120,
+) -> list[CodeChunk]:
+    """T1263: Split Python/TypeScript/Rust/Markdown text on structural boundaries with bounded overlap."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("overlap must satisfy 0 <= overlap < chunk_size")
+    if not text or not text.strip():
+        return []
+
+    resolved_kind = kind if kind is not None else detect_source_kind(filename)
+    boundaries = find_structural_boundaries(text, resolved_kind)
+    n = len(text)
+
+    # Build atomic structural units (start, end, symbol)
+    units: list[tuple[int, int, str]] = []
+    if not boundaries:
+        units.append((0, n, ""))
+    else:
+        if boundaries[0][0] > 0:
+            units.append((0, boundaries[0][0], ""))
+        for i, (b_start, sym) in enumerate(boundaries):
+            b_end = boundaries[i + 1][0] if i + 1 < len(boundaries) else n
+            if b_end > b_start:
+                units.append((b_start, b_end, sym))
+
+    # Pack adjacent units up to chunk_size; subdivide oversized units on line boundaries.
+    raw_spans: list[tuple[int, int, str]] = []
+    cur_start: int | None = None
+    cur_end = 0
+    cur_sym = ""
+
+    for u_start, u_end, u_sym in units:
+        u_len = u_end - u_start
+        if u_len > chunk_size:
+            if cur_start is not None:
+                raw_spans.append((cur_start, cur_end, cur_sym))
+                cur_start = None
+            raw_spans.extend(_split_oversized_span(text, u_start, u_end, chunk_size, overlap, u_sym))
+            continue
+
+        if cur_start is None:
+            cur_start, cur_end, cur_sym = u_start, u_end, u_sym
+        elif (u_end - cur_start) <= chunk_size:
+            cur_end = u_end
+            if not cur_sym and u_sym:
+                cur_sym = u_sym
+        else:
+            raw_spans.append((cur_start, cur_end, cur_sym))
+            cur_start, cur_end, cur_sym = u_start, u_end, u_sym
+
+    if cur_start is not None:
+        raw_spans.append((cur_start, cur_end, cur_sym))
+
+    # Apply bounded overlap between consecutive structural spans when requested and non-overlapping.
+    final_spans: list[tuple[int, int, str]] = []
+    for idx, (s, e, sym) in enumerate(raw_spans):
+        if idx > 0 and overlap > 0:
+            prev_s, prev_e, _ = final_spans[-1]
+            if s >= prev_e:
+                back = max(prev_s + 1, prev_e - overlap)
+                nl = text.find("\n", back, prev_e)
+                ov_start = nl + 1 if (nl >= 0 and nl + 1 < prev_e) else back
+                if ov_start < prev_e and (e - ov_start) <= chunk_size + overlap:
+                    s = ov_start
+        final_spans.append((s, e, sym))
+
+    starts = _line_starts(text)
+    chunks: list[CodeChunk] = []
+    for s, e, sym in final_spans:
+        piece = text[s:e].strip()
+        if not piece:
+            continue
+        start_line = _char_to_line(starts, s)
+        end_line = _char_to_line(starts, max(s, e - 1))
+        chunks.append(
+            CodeChunk(
+                text=piece,
+                start_char=s,
+                end_char=e,
+                start_line=start_line,
+                end_line=end_line,
+                kind=resolved_kind,
+                symbol=sym,
+            )
+        )
+    return chunks
