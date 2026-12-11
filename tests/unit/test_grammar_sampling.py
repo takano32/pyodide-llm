@@ -462,3 +462,78 @@ def test_recursive_ref_linked_list_and_adversarial_schema_guards() -> None:
         deep = {"type": "array", "items": deep}
     with pytest.raises(SchemaError, match="depth"):
         JsonSchemaGrammar(deep)
+# ---------------------------------------------------------------------------
+# T1267: 150K-256K vocabulary mask generation latency & bit-exactness
+# ---------------------------------------------------------------------------
+
+
+def test_mask_generation_150k_vocab_latency_and_exactness() -> None:
+    """T1267: Verify 2-level prefix pruning + LRU cache stays fast on 151,936-token (Qwen3-scale) vocab."""
+    base_vocab, _ = _build_json_vocab()
+    vocab = list(base_vocab)
+    prefixes = list('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-":,{}[]\n\t')
+    n_pref = len(prefixes)
+    target_vocab = 151_936
+    idx = 0
+    while len(vocab) < target_vocab - 1:
+        p0 = prefixes[idx % n_pref]
+        p1 = prefixes[(idx // n_pref) % n_pref]
+        vocab.append(f"{p0}{p1}t{idx}")
+        idx += 1
+    eos_id = len(vocab)
+    vocab.append("")
+    assert len(vocab) == target_vocab
+
+    schema = {
+        "type": "object",
+        "required": ["action", "score"],
+        "additionalProperties": False,
+        "properties": {
+            "action": {"type": "string", "enum": ["Approve refund", "Escalate"]},
+            "score": {"type": "number"},
+        },
+    }
+    grammar = JsonSchemaGrammar(schema)
+    index = VocabIndex(vocab, eos_token_id=eos_id)
+
+    sample_tokens = ['{"', "action", '": ', '"', "Approve", " refund", '", "', "score", '": ', "0.5", "}"]
+
+    # Cold-cache latency (use_cache=False)
+    state = grammar.initial_state()
+    cold_ns = 0
+    for piece in sample_tokens:
+        t0 = time.perf_counter_ns()
+        mask = allowed_token_mask(grammar, state, index, eos_token_id=eos_id, use_cache=False)
+        cold_ns += time.perf_counter_ns() - t0
+        assert mask.any()
+        # Bit-exact check on a sample of tokens
+        for tid in range(0, min(64, len(vocab))):
+            tok = vocab[tid]
+            expected = (tid == eos_id and state.is_complete()) or (
+                bool(tok) and not grammar.advance_text(state, tok).is_dead()
+            )
+            assert bool(mask[tid]) == expected
+        state = grammar.advance_text(state, piece)
+        assert not state.is_dead()
+
+    cold_ms = (cold_ns / 1_000_000.0) / len(sample_tokens)
+
+    # Warm-cache latency
+    state = grammar.initial_state()
+    for piece in sample_tokens:
+        allowed_token_mask(grammar, state, index, eos_token_id=eos_id, use_cache=True)
+        state = grammar.advance_text(state, piece)
+
+    warm_ns = 0
+    state = grammar.initial_state()
+    for piece in sample_tokens:
+        t0 = time.perf_counter_ns()
+        mask = allowed_token_mask(grammar, state, index, eos_token_id=eos_id, use_cache=True)
+        warm_ns += time.perf_counter_ns() - t0
+        assert mask.any()
+        state = grammar.advance_text(state, piece)
+
+    warm_ms = (warm_ns / 1_000_000.0) / len(sample_tokens)
+    print(f"[T1267] vocab={target_vocab} cold={cold_ms:.3f} ms/tok warm={warm_ms:.4f} ms/tok")
+    assert cold_ms < 25.0, f"Cold 150K mask overhead too high: {cold_ms:.3f} ms/tok"
+    assert warm_ms < 1.0, f"Warm 150K mask overhead too high: {warm_ms:.4f} ms/tok"
