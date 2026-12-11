@@ -89,8 +89,17 @@ jobs:
         id: models-cache
         uses: actions/cache@v4
         with:
-          path: public/models
-          key: models-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
+          path: |
+            public/models
+            stories260K.bin
+            tok512.bin
+            stories3_5M-v4k.bin
+            tok4096.bin
+            stories15M.f32
+            tokenizer.bin
+            tiny-lm.bin
+            tiny-lm.tokenizer.bin
+          key: models-v2-${{ runner.os }}-${{ hashFiles('Makefile', 'scripts/quantize.py', 'scripts/convert_hf.py') }}
 
       - name: Download and convert the models, compile the kernels
         if: ${{ !(inputs.only_extra == true || inputs.only_extra == 'true') }}
@@ -98,7 +107,7 @@ jobs:
           t0=$(date +%s)
           pip install --quiet numpy pytest pytest-cov tokenizers regex sentencepiece jinja2 setuptools ruff pyright
           npm ci
-          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ]; then
+          if [ "${{ steps.models-cache.outputs.cache-hit }}" != "true" ] || [ ! -f stories260K.bin ]; then
             make models
           fi
           if [ "${{ steps.kernels-cache.outputs.cache-hit }}" != "true" ]; then
@@ -137,6 +146,7 @@ jobs:
         timeout-minutes: 10
         run: |
           if [ ! -x .tmp/naga/bin/naga ]; then
+            rustup update stable --no-self-update
             cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga
           fi
           echo "$PWD/.tmp/naga/bin" >> "$GITHUB_PATH"

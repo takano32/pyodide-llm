@@ -150,6 +150,8 @@ assert.match(indexHtml, /id="attach-sheet"/, "index.html must include #attach-sh
 
 assert.match(mobileTest, /667/, "mobile-overflow.ts must verify iPhone SE 375x667 idle layout");
 assert.match(mobileTest, /300/, "mobile-overflow.ts must verify iPhone SE 375x300 keyboard-open layout");
+const mobileUiTs = read("src/page/mobile-ui.ts");
+assert.match(mobileUiTs, /attributeFilter:\s*\["hidden",\s*"aria-pressed"\]/, "mobile-ui.ts MutationObserver must filter attributes to avoid self-trigger loops");
 
 console.log(
   `styles-responsive-check: ok (5 picker partials, ${pairs.length * 2} WCAG AA light/dark contrast pairs, Biome CSS lint, mobile overflow CI wired)`,

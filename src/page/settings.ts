@@ -147,7 +147,7 @@ panel.addEventListener("beforetoggle", (event) => {
 });
 panel.addEventListener("toggle", (event) => {
   if ("newState" in event && event.newState === "closed") {
-    $("settings-open").focus();
+    $("settings-open").focus({ preventScroll: true });
   }
 });
 

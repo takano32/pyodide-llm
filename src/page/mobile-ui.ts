@@ -3,6 +3,14 @@ import { told } from "../runtime/failure.ts";
 // Unified "+" attachment popover/bottom-sheet for RAG docs, audio, and vision media,
 // active-attachment state tracking, and mobile viewport/keyboard ergonomics.
 
+function setHasItemsFlag(el: HTMLElement | null, value: boolean): void {
+  if (!el) return;
+  const next = value ? "true" : "false";
+  if (el.dataset.hasItems !== next) {
+    el.dataset.hasItems = next;
+  }
+}
+
 function syncAttachmentFlags(): void {
   const ragBar = document.getElementById("rag-bar");
   const ragList = document.getElementById("rag-doc-list");
@@ -12,7 +20,7 @@ function syncAttachmentFlags(): void {
     Boolean(ragList && !ragList.hidden) ||
     Boolean(ragProg && !ragProg.hidden) ||
     Boolean(ragCite && !ragCite.hidden);
-  if (ragBar) ragBar.dataset.hasItems = hasRag ? "true" : "false";
+  setHasItemsFlag(ragBar, hasRag);
 
   const audioBar = document.getElementById("audio-attach-bar");
   const audioPrev = document.getElementById("audio-preview");
@@ -23,7 +31,7 @@ function syncAttachmentFlags(): void {
     Boolean(audioPrev && !audioPrev.hidden) ||
     Boolean(audioErr && !audioErr.hidden) ||
     isRecording;
-  if (audioBar) audioBar.dataset.hasItems = hasAudio ? "true" : "false";
+  setHasItemsFlag(audioBar, hasAudio);
 
   const visionBar = document.getElementById("vision");
   const imagePrev = document.getElementById("image-previews");
@@ -34,7 +42,7 @@ function syncAttachmentFlags(): void {
     (Boolean(imagePrev && !imagePrev.hidden) ||
       Boolean(imageErr && !imageErr.hidden) ||
       Boolean(imageName && imageName.textContent && imageName.textContent.trim().length > 0));
-  if (visionBar) visionBar.dataset.hasItems = hasVision ? "true" : "false";
+  setHasItemsFlag(visionBar, hasVision);
 
   const attachBtn = document.getElementById("attach-open");
   if (attachBtn) {
@@ -129,17 +137,31 @@ export function mountAttachSheetUI(): void {
 
   body.append(docsBtn, ragModeWrap, audioBtn, recBtn, imageBtn);
 
+  let syncing = false;
   const syncSheetContents = (): void => {
-    const visionBar = document.getElementById("vision");
-    imageBtn.hidden = !visionBar || visionBar.hidden;
-    const rec = document.getElementById("audio-rec-btn");
-    const recording = rec?.getAttribute("aria-pressed") === "true";
-    const labelEl = recBtn.querySelector(".attach-action-label");
-    if (labelEl) {
-      labelEl.textContent = recording ? "Stop recording" : "Record audio";
+    if (syncing) return;
+    syncing = true;
+    try {
+      const visionBar = document.getElementById("vision");
+      const nextVisionHidden = !visionBar || visionBar.hidden;
+      if (imageBtn.hidden !== nextVisionHidden) {
+        imageBtn.hidden = nextVisionHidden;
+      }
+      const rec = document.getElementById("audio-rec-btn");
+      const recording = rec?.getAttribute("aria-pressed") === "true";
+      const labelEl = recBtn.querySelector(".attach-action-label");
+      const nextLabel = recording ? "Stop recording" : "Record audio";
+      if (labelEl && labelEl.textContent !== nextLabel) {
+        labelEl.textContent = nextLabel;
+      }
+      const nextPressed = recording ? "true" : "false";
+      if (recBtn.getAttribute("aria-pressed") !== nextPressed) {
+        recBtn.setAttribute("aria-pressed", nextPressed);
+      }
+      syncAttachmentFlags();
+    } finally {
+      syncing = false;
     }
-    recBtn.setAttribute("aria-pressed", recording ? "true" : "false");
-    syncAttachmentFlags();
   };
 
   sheet.addEventListener("beforetoggle", (event) => {
@@ -155,9 +177,9 @@ export function mountAttachSheetUI(): void {
 
   sheet.addEventListener("toggle", (event) => {
     if ("newState" in event && event.newState === "open") {
-      docsBtn.focus();
+      docsBtn.focus({ preventScroll: true });
     } else {
-      trigger.focus();
+      trigger.focus({ preventScroll: true });
     }
   });
 
@@ -167,7 +189,12 @@ export function mountAttachSheetUI(): void {
   for (const id of ["rag-bar", "audio-attach-bar", "vision"]) {
     const target = document.getElementById(id);
     if (target) {
-      observer.observe(target, { attributes: true, childList: true, subtree: true });
+      observer.observe(target, {
+        attributes: true,
+        attributeFilter: ["hidden", "aria-pressed"],
+        childList: true,
+        subtree: true,
+      });
     }
   }
   syncSheetContents();
