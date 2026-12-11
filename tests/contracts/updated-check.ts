@@ -280,6 +280,8 @@ const LATER: Record<string, [string, string][]> = {
     ['named(import.meta.url, () => import("../forward.ts"))', "said"],
     ['new Worker(new URL("../helper.ts", import.meta.url)', "said"],
     ['named(import.meta.url, () => import("../forward.ts"))', "said"],
+  ],
+  "src/runtime/benchmark/sections-ceilings.ts": [
     ["built(name).then((res) => res.arrayBuffer())));", "said"],  // (T440: thrown as it failed)
     ['new Worker(new URL("../benchmark/reader.ts", import.meta.url)', "said"],
   ],

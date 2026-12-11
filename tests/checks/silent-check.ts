@@ -119,7 +119,11 @@ const SILENT = {
   "src/runtime/benchmark/sections.ts": [
     ["kernelsOf", "catch { return null; }", "the kernels came and do not compile (no WebAssembly SIMD here): null is the answer, which the section says in its own row. A file that did not come is thrown, not caught here (T440)"],
     ["device", "catch {}", "no navigator.storage here: the features' row of OPFS says it"],
+  ],
+  "src/runtime/benchmark/sections-ceilings.ts": [
     ["ceilingsOf", "catch {}", "no relaxed SIMD here (Safari): the ceilings' row says so"],
+  ],
+  "src/runtime/benchmark/sections-line.ts": [
     ["measure", "Promise.resolve(reader.cancel?.()).catch(() => {})", "a body that is read no further: whether the cancel took is nothing the measurement reads"],
   ],
   "src/runtime/benchmark/storage.ts": [

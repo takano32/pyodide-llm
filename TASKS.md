@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1436 [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割 — 未着手
-  - [ ] T1436.1 [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1436.1.1 [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1436.1.2 [高][設計] `src/runtime/benchmark/sections.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1436.2 [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1436.2.1 [高][実装] `src/runtime/benchmark/sections.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1436.2.2 [高][整合] `src/runtime/benchmark/sections.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1436.3 [中][検証] `src/runtime/benchmark/sections.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1436.3.1 [中][テスト] `src/runtime/benchmark/sections.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1436.3.2 [中][CI] `src/runtime/benchmark/sections.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1437 [高][ベンチマーク][品質] `/benchmark/?run=quick` の低 RAM モバイル端末（iPhone SE / Android 8GB / Chromebook 4GB）における完走率・ピークメモリ検証 — 未着手
   - [ ] T1437.1 [高][監査] `/benchmark/?run=quick` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1437.1.1 [高][分析] `/benchmark/?run=quick` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -19220,21 +19210,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1436 [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割 — 状態: **未着手**
-- 背景: 肥大化したベンチマーク定義ファイルを分割し新計測項目の追加を容易にする。
-
-#### T1436.1 [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1436.1.1 [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1436.1.2 [高][設計] `src/runtime/benchmark/sections.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1436.2 [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1436.2.1 [高][実装] `src/runtime/benchmark/sections.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1436.2.2 [高][整合] `src/runtime/benchmark/sections.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1436.3 [中][検証] `src/runtime/benchmark/sections.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1436.3.1 [中][テスト] `src/runtime/benchmark/sections.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1436.3.2 [中][CI] `src/runtime/benchmark/sections.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1437 [高][ベンチマーク][品質] `/benchmark/?run=quick` の低 RAM モバイル端末（iPhone SE / Android 8GB / Chromebook 4GB）における完走率・ピークメモリ検証 — 状態: **未着手**
 - 背景: 軽量ベンチモードがモバイル実機で OOM せず確実に JSON を出力できることを保証する。

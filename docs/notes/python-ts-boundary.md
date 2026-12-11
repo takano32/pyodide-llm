@@ -32,11 +32,11 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 |---|---:|---:|
 | Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,154 |
 | Layer 1: ビルド時 Python 生成 | 47 | 11,302 |
-| Layer 2: Python テスト統一 | 386 | 67,708 |
-| Layer 2: Worker Pyodide | 91 | 22,426 |
+| Layer 2: Python テスト統一 | 386 | 67,714 |
+| Layer 2: Worker Pyodide | 96 | 22,494 |
 | Layer 3: TS/AS/WGSL 残留 | 171 | 24,830 |
 | 整理対象 (T977.2) | 6 | 24 |
-| **合計** | **723** | **128,444** |
+| **合計** | **728** | **128,518** |
 
 ## 全ファイル分類表
 
@@ -232,9 +232,14 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/benchmark/gpu/ternary.ts` | 327 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/madeup.ts` | 33 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/memory.ts` | 61 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/nextgen.ts` | 596 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/nextgen-cases.ts` | 409 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
+| `src/runtime/benchmark/nextgen-format.ts` | 147 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 結果整形・GPUディスパッチ共通ヘルパ |
+| `src/runtime/benchmark/nextgen.ts` | 84 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/reader.ts` | 26 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/sections.ts` | 607 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
+| `src/runtime/benchmark/sections-ceilings.ts` | 207 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: CPU 上限計測ランナー |
+| `src/runtime/benchmark/sections-kernels.ts` | 103 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: カーネル行計測ランナー |
+| `src/runtime/benchmark/sections-line.ts` | 96 | Layer 2: Worker Pyodide | T1436 sections.ts 分割: 回線・ペース読込計測ランナー |
+| `src/runtime/benchmark/sections.ts` | 225 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/storage.ts` | 179 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/waiter.ts` | 15 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/built.ts` | 54 | Layer 3: TS/AS/WGSL 残留 | SAB スレッド表・Worker エントリ・WASM 接着 |
@@ -453,7 +458,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/checks/names.ts` | 147 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/same-syntax-check.ts` | 55 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/same-syntax.ts` | 93 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/checks/silent-check.ts` | 370 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/checks/silent-check.ts` | 374 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/silent.ts` | 114 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/tree-check.ts` | 258 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/checks/workflows-check.ts` | 249 | Layer 2: Python テスト統一 | T975 pytest 統一 |
@@ -547,7 +552,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/contracts/task-ledger-check.ts` | 68 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/tool-calling-check.ts` | 65 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/ui-a11y-check.ts` | 70 | Layer 2: Python テスト統一 | T975 pytest 統一 |
-| `tests/contracts/updated-check.ts` | 465 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/contracts/updated-check.ts` | 467 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/validate-wgsl-check.ts` | 204 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/voice-check.ts` | 138 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/contracts/worker-extensions-check.ts` | 104 | Layer 2: Python テスト統一 | T975 pytest 統一 |
