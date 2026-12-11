@@ -231,7 +231,7 @@ const SILENT = {
     ["readStoredLocale", "catch {}", `${STORAGE}the browser locale or English default stands in`],
     ["setLocale", "catch {}", `${STORAGE}the selected locale applies to the current visit only`],
   ],
-  "src/page/image.ts": [
+  "src/page/image-decode.ts": [
     ["decodeImage", "catch { orientation = 1; }", "an image without readable EXIF orientation data is decoded with default upright orientation"],
   ],
   "src/page/multitab-sync.ts": [
