@@ -152,6 +152,8 @@
 | `src/page/heard.ts` | 14 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/hf-mirror.ts` | 172 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/history.ts` | 496 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/locales/en.ts` | TS (UI) | English i18n dictionary (T1013) |
+| `src/page/locales/ja.ts` | TS (UI) | Lazy-loaded Japanese i18n dictionary (T1013) |
 | `src/page/i18n.ts` | 219 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/image.ts` | 666 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/isolation.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |

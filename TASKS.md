@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1013 [高][性能][バンドル] 372 kB（gzip 75 kB）に膨らんだ `i18n` バンドルをロケール別動的 import（`ja.json` / `en.json` 等）へ分割 — 未着手
-  - [ ] T1013.1 [高][分析] `i18n` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1013.1.1 [高][性能] `i18n` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1013.1.2 [高][設計] `i18n` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1013.2 [高][実装] `i18n` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1013.2.1 [高][実装] `i18n` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1013.2.2 [高][ビルド] `i18n` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1013.3 [中][検証] `i18n` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1013.3.1 [中][テスト] `i18n` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1013.3.2 [中][CI] `i18n` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1014 [高][性能][バンドル] 初期表示に不要な `checkpoint-transfer.ts`（581 行）・`opfs-repair.ts`・`compare.ts`・`lora.ts` をボタン押下時の動的 `import()` へ移行 — 未着手
   - [ ] T1014.1 [高][分析] `checkpoint-transfer.ts` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1014.1.1 [高][性能] `checkpoint-transfer.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -20160,21 +20150,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1013 [高][性能][バンドル] 372 kB（gzip 75 kB）に膨らんだ `i18n` バンドルをロケール別動的 import（`ja.json` / `en.json` 等）へ分割 — 状態: **未着手**
-- 背景: ビルド成果物で `dist/_astro/i18n.*.js` が全 JS 最大（372.46 kB）となっている。初回は選択中ロケールのみ読み込む構造に変更する。
-
-#### T1013.1 [高][分析] `i18n` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1013.1.1 [高][性能] `i18n` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1013.1.2 [高][設計] `i18n` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1013.2 [高][実装] `i18n` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1013.2.1 [高][実装] `i18n` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1013.2.2 [高][ビルド] `i18n` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1013.3 [中][検証] `i18n` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1013.3.1 [中][テスト] `i18n` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1013.3.2 [中][CI] `i18n` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1014 [高][性能][バンドル] 初期表示に不要な `checkpoint-transfer.ts`（581 行）・`opfs-repair.ts`・`compare.ts`・`lora.ts` をボタン押下時の動的 `import()` へ移行 — 状態: **未着手**
 - 背景: 初回ページロードで一切使われない管理系モジュールが `main.js` に静的に取り込まれている。

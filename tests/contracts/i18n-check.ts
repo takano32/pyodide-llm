@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  MESSAGES,
   type MessageKey,
+  loadLocaleCatalog,
   detectInitialLocale,
   getLocale,
   setLocale,
@@ -14,8 +14,10 @@ import {
   toggleLocale,
 } from "../../src/page/i18n.ts";
 
-const enKeys = Object.keys(MESSAGES.en).sort();
-const jaKeys = Object.keys(MESSAGES.ja).sort();
+const enCatalog = await loadLocaleCatalog("en");
+const jaCatalog = await loadLocaleCatalog("ja");
+const enKeys = Object.keys(enCatalog).sort();
+const jaKeys = Object.keys(jaCatalog).sort();
 
 // 1. Exact key parity between en and ja
 assert.deepEqual(jaKeys, enKeys, "ja and en message catalogs must have identical keys");
@@ -32,8 +34,8 @@ function extractPlaceholders(text: string): string[] {
 
 for (const key of enKeys) {
   const k = key as MessageKey;
-  const enVal = MESSAGES.en[k];
-  const jaVal = MESSAGES.ja[k];
+  const enVal = enCatalog[k];
+  const jaVal = jaCatalog[k];
   assert.ok(enVal.trim().length > 0, `Empty en translation for ${k}`);
   assert.ok(jaVal.trim().length > 0, `Empty ja translation for ${k}`);
   assert.deepEqual(
