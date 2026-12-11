@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1437 [高][ベンチマーク][品質] `/benchmark/?run=quick` の低 RAM モバイル端末（iPhone SE / Android 8GB / Chromebook 4GB）における完走率・ピークメモリ検証 — 未着手
-  - [ ] T1437.1 [高][監査] `/benchmark/?run=quick` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1437.1.1 [高][分析] `/benchmark/?run=quick` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1437.1.2 [高][設計] `/benchmark/?run=quick` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1437.2 [高][実装] `/benchmark/?run=quick` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1437.2.1 [高][実装] `/benchmark/?run=quick` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1437.2.2 [高][ゲート] `/benchmark/?run=quick` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1437.3 [中][検証] `/benchmark/?run=quick` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1437.3.1 [中][テスト] `/benchmark/?run=quick` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1437.3.2 [中][ビルド] `/benchmark/?run=quick` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1438 [高][ベンチマーク][Python] `scripts/summarize_benchmarks.py` および `scripts/build_benchmark_tables.py` に Android Xiaomi 13T Pro・Windows・macOS 実測 JSON の自動比較表生成を追加 — 未着手
   - [ ] T1438.1 [高][ベンチマーク] `scripts/summarize_benchmarks.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1438.1.1 [高][分析] `scripts/summarize_benchmarks.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19210,21 +19200,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1437 [高][ベンチマーク][品質] `/benchmark/?run=quick` の低 RAM モバイル端末（iPhone SE / Android 8GB / Chromebook 4GB）における完走率・ピークメモリ検証 — 状態: **未着手**
-- 背景: 軽量ベンチモードがモバイル実機で OOM せず確実に JSON を出力できることを保証する。
-
-#### T1437.1 [高][監査] `/benchmark/?run=quick` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1437.1.1 [高][分析] `/benchmark/?run=quick` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1437.1.2 [高][設計] `/benchmark/?run=quick` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1437.2 [高][実装] `/benchmark/?run=quick` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1437.2.1 [高][実装] `/benchmark/?run=quick` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1437.2.2 [高][ゲート] `/benchmark/?run=quick` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1437.3 [中][検証] `/benchmark/?run=quick` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1437.3.1 [中][テスト] `/benchmark/?run=quick` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1437.3.2 [中][ビルド] `/benchmark/?run=quick` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1438 [高][ベンチマーク][Python] `scripts/summarize_benchmarks.py` および `scripts/build_benchmark_tables.py` に Android Xiaomi 13T Pro・Windows・macOS 実測 JSON の自動比較表生成を追加 — 状態: **未着手**
 - 背景: 複数実機アーカイブ（`docs/notes/benchmarks/`）を横断比較する表を自動生成できるようにする。

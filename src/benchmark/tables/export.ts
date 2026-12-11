@@ -31,13 +31,15 @@ export function deviceKeyOf(environment: Environment, adapter?: Partial<GpuAbout
     ? "ios"
     : /android/i.test(ua)
       ? "android"
-      : /mac os x|macintosh/i.test(ua)
-        ? "macos"
-        : /windows/i.test(ua)
-          ? "windows"
-          : /linux/i.test(ua)
-            ? "linux"
-            : "unknown-os";
+      : /cros/i.test(ua)
+        ? "chromeos"
+        : /mac os x|macintosh/i.test(ua)
+          ? "macos"
+          : /windows/i.test(ua)
+            ? "windows"
+            : /linux/i.test(ua)
+              ? "linux"
+              : "unknown-os";
   const browserPart = /edg\//i.test(ua)
     ? "edge"
     : /chrome\//i.test(ua)

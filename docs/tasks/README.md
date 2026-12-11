@@ -5125,6 +5125,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1436.3](T1436.md) [中][検証] `src/runtime/benchmark/sections.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1436.3.1](T1436.md) [中][テスト] `src/runtime/benchmark/sections.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1436.3.2](T1436.md) [中][CI] `src/runtime/benchmark/sections.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1437](T1437.md) [高][ベンチマーク][品質] `/benchmark/?run=quick` の低 RAM モバイル端末（iPhone SE / Android 8GB / Chromebook 4GB）における完走率・ピークメモリ検証
+  - [x] [T1437.1](T1437.md) [高][監査] `/benchmark/?run=quick` の該当箇所全数抽出とリスク分類
+    - [x] [T1437.1.1](T1437.md) [高][分析] `/benchmark/?run=quick` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1437.1.2](T1437.md) [高][設計] `/benchmark/?run=quick` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1437.2](T1437.md) [高][実装] `/benchmark/?run=quick` のリファクタリング適用とラチェット更新
+    - [x] [T1437.2.1](T1437.md) [高][実装] `/benchmark/?run=quick` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1437.2.2](T1437.md) [高][ゲート] `/benchmark/?run=quick` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1437.3](T1437.md) [中][検証] `/benchmark/?run=quick` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1437.3.1](T1437.md) [中][テスト] `/benchmark/?run=quick` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1437.3.2](T1437.md) [中][ビルド] `/benchmark/?run=quick` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

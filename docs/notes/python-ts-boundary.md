@@ -30,13 +30,13 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 
 | 層 | ファイル数 | 行数 |
 |---|---:|---:|
-| Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,154 |
+| Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,156 |
 | Layer 1: ビルド時 Python 生成 | 47 | 11,302 |
-| Layer 2: Python テスト統一 | 386 | 67,714 |
-| Layer 2: Worker Pyodide | 96 | 22,494 |
-| Layer 3: TS/AS/WGSL 残留 | 171 | 24,830 |
+| Layer 2: Python テスト統一 | 387 | 67,840 |
+| Layer 2: Worker Pyodide | 96 | 22,487 |
+| Layer 3: TS/AS/WGSL 残留 | 171 | 24,834 |
 | 整理対象 (T977.2) | 6 | 24 |
-| **合計** | **728** | **128,518** |
+| **合計** | **729** | **128,643** |
 
 ## 全ファイル分類表
 
@@ -91,7 +91,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/benchmark/main.ts` | 17 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/memory.ts` | 45 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/model.ts` | 100 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
-| `src/benchmark/nextgen.ts` | 13 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
+| `src/benchmark/nextgen.ts` | 17 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/page-memory.ts` | 106 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/report.ts` | 31 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
 | `src/benchmark/run.ts` | 169 | Layer 3: TS/AS/WGSL 残留 | DOM・Worker 呼び出し接着 |
@@ -102,7 +102,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/benchmark/tables/cells.ts` | 52 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/cpu.ts` | 210 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/device.ts` | 24 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
-| `src/benchmark/tables/export.ts` | 84 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
+| `src/benchmark/tables/export.ts` | 86 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/generate.ts` | 62 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/gpu.ts` | 203 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
 | `src/benchmark/tables/gpusection.ts` | 202 | Layer 1+2: 静的JSON+オンデマンドPyodide | T973.2 静的定義生成＋benchmark.zip 集計整形 |
@@ -232,7 +232,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/benchmark/gpu/ternary.ts` | 327 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/madeup.ts` | 33 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/memory.ts` | 61 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
-| `src/runtime/benchmark/nextgen-cases.ts` | 409 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
+| `src/runtime/benchmark/nextgen-cases.ts` | 402 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 次世代カーネル計測ケース定義 |
 | `src/runtime/benchmark/nextgen-format.ts` | 147 | Layer 2: Worker Pyodide | T1436 nextgen.ts 分割: 結果整形・GPUディスパッチ共通ヘルパ |
 | `src/runtime/benchmark/nextgen.ts` | 84 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
 | `src/runtime/benchmark/reader.ts` | 26 | Layer 2: Worker Pyodide | T973.1 benchmark.zip オンデマンド検算・計画 |
@@ -405,6 +405,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `tests/bench/profile.ts` | 76 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/q8r-bench-threads.ts` | 101 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/q8r-bench.ts` | 132 | Layer 2: Python テスト統一 | T975 pytest 統一 |
+| `tests/bench/quick-mobile-check.ts` | 126 | Layer 2: Python テスト統一 | T1437 低RAMモバイル quick ベンチ完走・メモリ・JSON出力契約テスト |
 | `tests/bench/rounds.ts` | 159 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/saluki-kernel-bench.ts` | 483 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/sample-bench.ts` | 285 | Layer 2: Python テスト統一 | T975 pytest 統一 |
