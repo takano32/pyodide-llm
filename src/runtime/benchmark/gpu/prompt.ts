@@ -35,7 +35,8 @@ async function prompt(counts = [1, 16, 64]): Promise<PromptFound> {
         const once = async () => {
           const encoder = shared.device.createCommandEncoder(), pass = encoder.beginComputePass();
           made.forEach((m, i) => {
-            if (quantize && NEW_INPUT.has(i % perLayer.length)) run(pass, quantize.get(shapes[i][1])!.dispatch);
+            const q = quantize?.get(shapes[i][1]);
+    if (q && NEW_INPUT.has(i % perLayer.length)) run(pass, q.dispatch);
             m.dispatches.forEach((d) => run(pass, d));
             if (i % perLayer.length === perLayer.length - 1) for (let j = 0; j < SMALL_PER_LAYER; j++) run(pass, [smallPipeline, smallGroup, 1, 1]);
           });

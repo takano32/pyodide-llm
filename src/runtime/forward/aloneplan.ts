@@ -130,21 +130,28 @@ export function gpuOnlyPlan(header: Header, tensors: Tensors, force: Force = {},
   // stackPlacesOf(), of the form's layers as Python's layer_facts() makes them of its plan)
   const stacks = stackPlacesOf(stackFactsOf(kinds, form), Boolean(form.per_layer));
   // (T232: the bytes of a layer's values are its packing's, jobs.ts's PACKED; T547.1: its name is what the GPU's worker is told)
-  const matrices = Object.fromEntries(LAYER_MATRICES.filter((name) => tensors[name]).map((name): [string, Matrix] => {
+  const matrices = Object.fromEntries(LAYER_MATRICES.flatMap((name): [string, Matrix][] => {
+    const t = tensors[name];
+    if (!t) return [];
     // (T334.3: a matrix of the model's, not a layer's, is one layer of a stack: a Gemma 4's projection of its embedded rows)
-    const t = tensors[name]!, [rows, n] = t.shape.slice(-2), perLayer = rows * n, layerBytes = t.layers ? 0 : packingOf(t.kind)!.rowBytes(perLayer);
+    const [rows, n] = t.shape.slice(-2), perLayer = rows * n;
     const at = stacks[name], of = mixed ? kinds.find((kind) => LAYER_KINDS[kind].gpu?.names.includes(name)) : undefined;
     const count = at ? (t.shape.length === 3 ? t.shape[0] : 1) : of ? kinds.filter((kind) => kind === of).length : layers;
     // (T547.3.7: a stack whose layers are each of a kind of their own, each layer where its own part is)
     if (t.layers) {
-      return [name, { rows, n, packing: "layers", packings: t.layers.map((part) => gpuPacking(part.kind)), layers: t.layers.map((part): [number, number] => [part.offset, part.scales]),
-        ...(of ? { of } : {}) }];
+      return [[name, { rows, n, packing: "layers", packings: t.layers.map((part) => gpuPacking(part.kind)), layers: t.layers.map((part): [number, number] => [part.offset, part.scales]),
+        ...(of ? { of } : {}) }]];
     }
-    return [name, { rows, n, packing: gpuPacking(t.kind), layers: Array.from({ length: count }, (_, l) =>
-      [t.offset + l * layerBytes, t.scales + (l * perLayer / t.group) * packingOf(t.kind)!.scale]), ...(of ? { of } : {}), ...(at ? { at } : {}) }];  // (T533: ternary's scales float16s)
+    const packing = packingOf(t.kind);
+    if (!packing) throw new Error(`unpacked matrix kind on GPU alone: ${t.kind}`);
+    const layerBytes = packing.rowBytes(perLayer);
+    return [[name, { rows, n, packing: gpuPacking(t.kind), layers: Array.from({ length: count }, (_, l) =>
+      [t.offset + l * layerBytes, t.scales + (l * perLayer / t.group) * packing.scale]), ...(of ? { of } : {}), ...(at ? { at } : {}) }]];  // (T533: ternary's scales float16s)
   }));
   const table = (t: Tensor): Table => ({ rows: t.shape[0], n: t.shape[1], packing: gpuPacking(t.kind), at: [t.offset, t.scales] });
-  const embedding = tensors.token_embedding_table!, classifier = tensors.wcls ?? embedding;
+  const embedding = tensors.token_embedding_table;
+  if (!embedding) throw new Error("missing token_embedding_table");
+  const classifier = tensors.wcls ?? embedding;
   const tables = { classifier: table(classifier), embedding: classifier.offset === embedding.offset ? null : table(embedding) };
   return { layers, matrices, tables, force, remembered, ...(mixed ? { kinds, places } : {}) };
 }

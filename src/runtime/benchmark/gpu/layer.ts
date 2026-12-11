@@ -268,7 +268,9 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
     // (one at a time: each in an error scope of its own)
     const pipes: Made[] = [];
     for (const form of forms) {
-      const made: Made = { flash: await compiled(shared.WGSL.flashTile(form.engine ? engine!.shape : flash)) };
+      const tileShape = form.engine ? engine?.shape : flash;
+        if (!tileShape) throw new Error("missing flash tile shape");
+        const made: Made = { flash: await compiled(shared.WGSL.flashTile(tileShape)) };
       if (form.attention === "vec") {
         made.vecShape = vecAttention(form.vecSubgroups).shape(headSize);
         if (made.vecShape.none) {
@@ -309,7 +311,11 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
         shared.device.queue.writeBuffer(v.q, 0, floats(heads * headSize, 2));
         const vecParams = new Map<number, GPUBuffer>();
         const u = { step: uniform(new Uint32Array([1, positions - 1, 0, 0])), positions, flash: uniform(shared.WGSL.flashParams(heads, kvHeads, headSize)),
-          vecParams: (nwg: number) => vecParams.get(nwg) ?? vecParams.set(nwg, uniform(shared.WGSL.flashVecParams({ headSize }, heads, kvHeads, nwg))).get(nwg)! };
+          vecParams: (nwg: number) => {
+            let buf = vecParams.get(nwg);
+            if (!buf) { buf = uniform(shared.WGSL.flashVecParams({ headSize }, heads, kvHeads, nwg)); vecParams.set(nwg, buf); }
+            return buf;
+          } };
         const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
           entries: entries.map(([binding, resource]) => ({ binding, resource: "buffer" in resource ? resource : { buffer: resource } })) });
         const timing = (units: Dispatch[][]) => {

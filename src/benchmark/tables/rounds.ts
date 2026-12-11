@@ -94,9 +94,9 @@ export function roundsTable(rows: BenchRow[]): string[] {
  * second: the device's drift over the rounds (heat, other work), "" where there is no such pair. Below DRIFT_LINE the
  * word "unsteady" makes it a warning of the report (warnings()). */
 export function drift(rows: { without: string[]; speed?: number }[]): string {
-  const [first, before] = rows, after = rows.at(-1)!;
+  const [first, before] = rows, after = rows.at(-1);
   const same = (row: { without: string[] } | undefined) => row?.without.join() === first?.without.join();
-  if (rows.length < 3 || !same(before) || !same(after) || !before.speed || !after.speed) return "";
+  if (rows.length < 3 || !after || !same(before) || !same(after) || !before.speed || !after.speed) return "";
   const share = after.speed / before.speed;
   return `The last round ran the first one's switches again at ${Math.round(share * 100)}% of the speed of the second` +
     (share < DRIFT_LINE ? ": unsteady, the device was slower after the rounds between them (heat, or other work)." : ".");

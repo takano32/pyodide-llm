@@ -69,16 +69,6 @@
   - [ ] T1411.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 未着手
     - [ ] T1411.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
     - [ ] T1411.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
-- [ ] T1412 [高][品質][型安全] `npm run types` の非 null アサーション（`!`）47 箇所を棚卸しし、DOM 要素や配列アクセスでの実行時 `TypeError` リスクを解消（目標 25 以下） — 未着手
-  - [ ] T1412.1 [高][監査] `npm run types` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1412.1.1 [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1412.1.2 [高][設計] `npm run types` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1412.2 [高][実装] `npm run types` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1412.2.1 [高][実装] `npm run types` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1412.2.2 [高][ゲート] `npm run types` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1412.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1412.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1412.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1413 [高][品質][例外] `tests/checks/silent-check.ts` の `SILENT` 許容表に登録されている 45 ファイル 106 箇所のサイレント `catch` を監査し、不要な握りつぶしを構造化警告（`told(error)`）へ移行 — 未着手
   - [ ] T1413.1 [高][監査] `tests/checks/silent-check.ts` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1413.1.1 [高][分析] `tests/checks/silent-check.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -19285,21 +19275,6 @@
 #### T1411.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
 ##### T1411.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
 ##### T1411.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
-
-### T1412 [高][品質][型安全] `npm run types` の非 null アサーション（`!`）47 箇所を棚卸しし、DOM 要素や配列アクセスでの実行時 `TypeError` リスクを解消（目標 25 以下） — 状態: **未着手**
-- 背景: 存在仮定が崩れた際に無防備にクラッシュする `!` を明示的チェックへ置き換える。
-
-#### T1412.1 [高][監査] `npm run types` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1412.1.1 [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1412.1.2 [高][設計] `npm run types` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1412.2 [高][実装] `npm run types` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1412.2.1 [高][実装] `npm run types` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1412.2.2 [高][ゲート] `npm run types` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1412.3 [中][検証] `npm run types` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1412.3.1 [中][テスト] `npm run types` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1412.3.2 [中][ビルド] `npm run types` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1413 [高][品質][例外] `tests/checks/silent-check.ts` の `SILENT` 許容表に登録されている 45 ファイル 106 箇所のサイレント `catch` を監査し、不要な握りつぶしを構造化警告（`told(error)`）へ移行 — 状態: **未着手**
 - 背景: 106 箇所のサイレント `catch` は実機での原因不明トラブルを隠蔽するリスクが高い。本当に無視すべき箇所のみへ絞り込む。

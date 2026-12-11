@@ -30,7 +30,8 @@ export function perLayer({ plan, eps, k, room, floats, matrix, at, S, matmuls }:
   if (!t) return null;
   const { dim, n_layers: layers } = plan, norm = floats("per_layer_norm");
   // the width of a layer's input (P): the norm of the projection is that wide, one for every layer's
-  const width = T.per_layer_norm!.shape[0], values = layers * width, W = width * 4, D = dim * 4;
+  if (!T.per_layer_norm) throw new Error("missing per_layer_norm");
+  const width = T.per_layer_norm.shape[0], values = layers * width, W = width * 4, D = dim * 4;
   const projection = matrix("per_layer_projection"), gates = matrix("ple_gate"), projections = matrix("ple_proj"), post = floats("ple_post");
   if (plan.activation !== "gelu" && plan.activation !== "silu") throw new Error(`This engine has no gate whose activation is ${JSON.stringify(plan.activation)}.`);
   const gate = k[plan.activation === "gelu" ? "geglu" : "swiglu"];

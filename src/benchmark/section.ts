@@ -20,7 +20,8 @@ type Part = { section: HTMLElement; run: HTMLButtonElement; state: HTMLElement; 
 function partOf(section: HTMLElement): Part {
   const head = document.createElement("div");
   head.className = "head";
-  const title = section.querySelector("h2")!;
+  const title = section.querySelector("h2");
+  if (!title) throw new Error(`missing heading in section #${section.id}`);
   const run = document.createElement("button");
   run.type = "button";
   run.textContent = "Run";
@@ -182,4 +183,10 @@ export function stalled(): { promise: Promise<Result>; stop: () => void } {
   });
   return { promise, stop: () => clearInterval(timer) };
 }
-export const model = () => MODELS.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === (() => { const el = $("model"); return el instanceof HTMLSelectElement ? el.value : ""; })())!;
+export const model = () => {
+  const el = $("model");
+  const selected = el instanceof HTMLSelectElement ? el.value : "";
+  const found = MODELS.find((entry): entry is Site => entry.checkpoint !== undefined && entry.id === selected);
+  if (!found) throw new Error(`unknown benchmark model: ${selected}`);
+  return found;
+};

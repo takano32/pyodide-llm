@@ -73,7 +73,7 @@ async function ceilings(): Promise<GpuCeilings> {
     }
     const r = await paired(submission, MOST_DISPATCHES, true);
     if (r.short) throw new Error(`${MOST_DISPATCHES} dispatches took less than ${SUBMISSION_MS} ms: the loop did no work`);
-    const work = r.dispatches * (perLoop ? threads * loops * perLoop : perDispatch!);
+    const work = r.dispatches * (perLoop ? threads * loops * perLoop : (perDispatch ?? 0));
     return { rate: work / (r.ms / 1000), loops, dispatches: r.dispatches, ratio: r.ratio, ...(r.unsteady ? { unsteady: true } : {}) };
   });
   const empty: GpuCeiling = { none: "" };

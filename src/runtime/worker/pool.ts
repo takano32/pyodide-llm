@@ -105,7 +105,10 @@ export function forwardOptions(header: Header, options: Options, shared: boolean
     outliers: llm.OUTLIER_CHANNELS, gpu: hasWebGpu,
   };
 }
-export const afterCheckpoint = (header: Header, size: number, options: Options, shared: boolean, without?: string[]) => forwardModule!.footprint(header, size, forwardOptions(header, options, shared, without));
+export const afterCheckpoint = (header: Header, size: number, options: Options, shared: boolean, without?: string[]) => {
+  if (!forwardModule) throw new Error("forward module not loaded");
+  return forwardModule.footprint(header, size, forwardOptions(header, options, shared, without));
+};
 // the page cross-origin isolated (stage 3), shared memories to be had, and not ?threads=1: the memory is shared
 export const sharedWanted = () => Boolean(sharedKernels && self.crossOriginIsolated && threadsRequest?.fixed !== 1);
 // llm.external_tensors(): where every tensor of the checkpoint is, from its header alone

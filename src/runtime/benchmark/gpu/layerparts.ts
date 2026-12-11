@@ -72,7 +72,9 @@ const vecAttention = (subgroups = hasSubgroupId()) => ({ subgroups, name: `flash
 const DP4A_TOKEN = "DP4A, fused (T175)";
 const tokenForm = (): Form => {
   const dp4a = shared.features.packed && shared.layerVerdicts?.[`a layer, ${DP4A_TOKEN}`]?.ok === true;
-  return { ...LAYER_KINDS.find((kind) => (dp4a ? kind.name === DP4A_TOKEN : kind.name === "llama.cpp, fused (T150)"))!, subgroups: false };
+  const base = LAYER_KINDS.find((kind) => (dp4a ? kind.name === DP4A_TOKEN : kind.name === "llama.cpp, fused (T150)"));
+  if (!base) throw new Error("missing layer kind");
+  return { ...base, subgroups: false };
 };
 // T624.2: a plain matrix × vector (the separate steps' products and a matrix alone): the engine's text of a token's
 // matrix that writes its rows as they are (the classifier's: fusedMatVec, or on DP4A fusedDp4aMatVec, with the output
@@ -105,11 +107,12 @@ function fusedLayer(form: Form, pipes: Pipes, { dim, hidden, heads }: Pick<Layer
   const attention = attentionSteps(form, pipes, heads, cache, v, u, group);
   const rope: Entry[] = [[5, v.q], [6, cache.keys], [7, cache.values], [8, v.angles], [9, u.step]];
   // RMSNORM of the stream into xb (the forms with the norms apart)
-  const norm = (params: GPUBuffer) => named("the norm (RMSNORM)", "small", [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, v.xb!], [3, params], [4, u.step]]), 1, 1]);
+  const xb = (): GPUBuffer => { if (!v.xb) throw new Error("missing xb buffer"); return v.xb; };
+  const norm = (params: GPUBuffer) => named("the norm (RMSNORM)", "small", [pipes.norm, group(pipes.norm, [[0, v.h], [1, v.norms], [2, xb()], [3, params], [4, u.step]]), 1, 1]);
   if (!form.dp4a) {
     const groups = (rows: number) => Math.ceil(rows / shared.WGSL.MUL_MAT_VEC_ROWS);
     // the matrices read the stream and norm it, or (the norms apart) read xb
-    const input: Entry[] = form.normApart ? [[2, v.xb!]] : [[2, v.h], [4, v.norms]];
+    const input: Entry[] = form.normApart ? [[2, xb()]] : [[2, v.h], [4, v.norms]];
     const withNorm = form.normApart ? "" : " the norm,";
     return [...(form.normApart ? [norm(u.attentionNorm)] : []),
       named(`q, k and v with${withNorm} RoPE and the cache`, "matrix", [pipes.qkv, group(pipes.qkv, [[0, m.qkv.w], [1, m.qkv.s], ...input, [3, u.qkv], ...rope]), groups(m.qkv.rows), 1], "qkv"),
@@ -122,7 +125,7 @@ function fusedLayer(form: Form, pipes: Pipes, { dim, hidden, heads }: Pick<Layer
   const [qkvIn, oIn, gluIn, downIn] = v.quantized;
   const quantized = (x: GPUBuffer, into: Quantized, params: GPUBuffer, n: number) => named(`a vector of ${n} quantized (QUANTIZE)`, "small", quantizing(pipes, group, x, into, params, n, u.step));
   const normed = (params: GPUBuffer, into: Quantized) => (form.normApart
-    ? [norm(params), quantized(v.xb!, into, u.quantize[0], dim)]
+    ? [norm(params), quantized(xb(), into, u.quantize[0], dim)]
     : [named("the norm with its quantizing (NORM_QUANTIZE)", "small", [pipes.normQuantize, group(pipes.normQuantize, [[0, v.h], [1, v.norms], [2, into.xq], [3, into.xs], [4, params], [5, u.step]]), 1, 1])]);
   // a matrix by its quantized input: rows its workgroups take (gate's, where up's go beside them)
   const product = (step: string, matrix: MatrixKey, pipeline: GPUComputePipeline, { w, s }: Matrices[MatrixKey], into: Quantized, params: GPUBuffer, rows: number, output: Entry[]) => named(step, "matrix", [pipeline, group(pipeline, [[0, w], [1, s], [2, into.xq], [3, params], [4, into.xs], ...output]),
@@ -141,7 +144,8 @@ function attentionSteps(form: Attending, pipes: AttentionPipes, heads: number, c
     return [named("the attention (flash attention's tile)", "attention", [pipes.flash, group(pipes.flash, [[0, v.q], [1, cache.keys], [2, cache.values], [3, v.att], [4, u.flash], [5, u.step]]), heads, 1])];
   }
   if (!pipes.vecShape || !pipes.vec || !pipes.vecReduce) throw new Error("missing vec attention pipelines");
-  const nwg = shared.WGSL.flashVecSplits(pipes.vecShape, u.positions!), params = u.vecParams!(nwg), which = form.vecSubgroups ? ", subgroups" : "";
+  if (u.positions === undefined || !u.vecParams) throw new Error("missing vec attention uniforms");
+  const nwg = shared.WGSL.flashVecSplits(pipes.vecShape, u.positions), params = u.vecParams(nwg), which = form.vecSubgroups ? ", subgroups" : "";
   return [named(`the attention (flash_attn_vec${which}: ${nwg} parts of the positions a head)`, "attention",
     [pipes.vec, group(pipes.vec, [[0, v.q], [1, cache.keys], [2, cache.values], [3, v.parts], [4, v.att], [5, params], [6, u.step]]), heads * nwg, 1]),
   ...(nwg > 1 ? [named(`the attention's parts reduced (flash_attn_vec${which})`, "attention", [pipes.vecReduce, group(pipes.vecReduce, [[0, v.parts], [1, v.att], [2, params]]), heads, 1])] : [])];
@@ -157,11 +161,13 @@ const layerCheck = (form: Pick<Form, "name">) => `a layer, ${form.name}`;
 // a pipeline of its WGSL, made once (in a validation scope: a shader this device refuses rejects there)
 const layerPipelines = new Map<string, Promise<GPUComputePipeline>>();
 async function compiled(code: string): Promise<GPUComputePipeline> {
-  if (!layerPipelines.has(code)) {
-    layerPipelines.set(code, validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
-      compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } })));
+  let pending = layerPipelines.get(code);
+  if (!pending) {
+    pending = validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
+      compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } }));
+    layerPipelines.set(code, pending);
   }
-  return layerPipelines.get(code)!;
+  return pending;
 }
 // the pipelines a form of the layer runs (what layerCodes() says, the attention, and SMALL for the separate steps' adds)
 async function layerPipes(shape: Pick<LayerShape, "headSize">, form: Form): Promise<Pipes> {

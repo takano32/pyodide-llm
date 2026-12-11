@@ -253,7 +253,9 @@ async function matrices(what: "matrix" | "tile", forms: Candidate[], [label, [ro
 // SwiGLU), each on copies of its own that make MATVEC_BYTES, the attention the prompt's tiles at LAYER_POS as in layer()
 async function layers(): Promise<TernaryRow[]> {
   const shape = layerShape(MODELS["Llama 3.2 1B"]);
-  const form: Form = { ...LAYER_KINDS.find((kind) => kind.name === "DP4A, fused (T175)")!, subgroups: false };
+  const dp4aKind = LAYER_KINDS.find((kind) => kind.name === "DP4A, fused (T175)");
+  if (!dp4aKind) throw new Error("missing DP4A fused layer kind");
+  const form: Form = { ...dp4aKind, subgroups: false };
   const label = "Llama 3.2 1B, a layer";
   const keys = MATRIX_KEYS;
   const sized = (ternary: boolean) => keys.reduce((sum, key) => sum + (ternary ? ternaryBytes : matrixBytes)(shape.matrices[key]), 0);

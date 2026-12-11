@@ -220,7 +220,9 @@ async function kindOf(shader: PromptShader | MatVecShader): Promise<Kind | undef
     tiledPipelines.set(shader.name, validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
       compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main", constants: shader.constants } })));
   }
-  return { pipeline: await tiledPipelines.get(shader.name)!, tile: shader.tile, rows: shader.rows, packed: shader.packed, engine: shader.engine };
+  const pending = tiledPipelines.get(shader.name);
+  if (!pending) throw new Error(`missing tiled pipeline: ${shader.name}`);
+  return { pipeline: await pending, tile: shader.tile, rows: shader.rows, packed: shader.packed, engine: shader.engine };
 }
 // the activations of the packed tiled shaders, quantized on the GPU (shaders/steps.ts's QUANTIZE): the first n values of
 // each of io's tokens, from io.x into io.xq and io.xs. One thread a group of 32, the tokens along y
@@ -279,7 +281,8 @@ function placed([rows, n]: Shape, io: Vectors, data?: Weights, { add = false, ch
 function bound({ chunks }: Pick<Placed, "chunks">, io: Vectors, kind: Kind = "widen"): { dispatches: Dispatch[] } {
   const own = typeof kind === "object", tiled = own && Boolean(kind.tile), matVec = own && Boolean(kind.rows), engine = own && Boolean(kind.engine);
   const { widen, packed: packedPipeline, batched } = pipelinesFor();
-  const pipeline = (own ? kind.pipeline : { widen, packed: packedPipeline, batched }[kind])!;
+  const pipeline = own ? kind.pipeline : { widen, packed: packedPipeline, batched }[kind];
+  if (!pipeline) throw new Error("missing GPU pipeline");
   const quantized = own ? kind.packed : kind === "packed";
   const dispatches: Dispatch[] = [];
   for (const { w, s, shape, first, count } of chunks) {

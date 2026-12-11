@@ -38,7 +38,9 @@ export function pairsChosen({ relaxed, memory, alloc, base, tensors, direct, clo
   if (pairs !== undefined) return pairs;
   if (!unsignedSecond(memory, relaxed, alloc(48))) return false;
   const widest = ternary.reduce((a, b) => (count(b) > count(a) ? b : a));
-  const [rows, n] = widest.shape.slice(-2), rowBytes = packingOf(widest.kind)!.rowBytes(n);
+  const packing = packingOf(widest.kind);
+  if (!packing) throw new Error(`unpacked matrix kind: ${widest.kind}`);
+  const [rows, n] = widest.shape.slice(-2), rowBytes = packing.rowBytes(n);
   const taken = Math.max(1, Math.min(rows, Math.floor(MOST_BYTES / rowBytes)));
   // the activations (their codes, and after them their scales and sums: what interleave() leaves) and the outputs: zero,
   // which the kernels take as fast as any

@@ -219,7 +219,11 @@ async function checkSampling(kind: Sampler = "one"): Promise<Verdict> {
       const b = { 0: logitsBuffer, 1: probs, 2: order, 3: state, 4: chosen, 5: randoms, 6: settings, 7: parts };
       // the sampler's dispatches for a vocabulary (the chunks' count is the vocabulary's)
       const lists = new Map<number, Dispatch[]>();
-      const listOf = (vocab: number) => lists.get(vocab) ?? lists.set(vocab, samplerDispatches(kind, pipes, b, vocab)).get(vocab)!;
+      const listOf = (vocab: number) => {
+    let list = lists.get(vocab);
+    if (!list) { list = samplerDispatches(kind, pipes, b, vocab); lists.set(vocab, list); }
+    return list;
+  };
       const back = make(16 * 4 + shared.WGSL.STATE_BYTES, MAP_READ | COPY_DST);
       // steps SAMPLE dispatches in one submission, from the case's history; the ids and the state back
       const sampled = async (c: Running, logits: Float32Array<ArrayBuffer>, history: number[], draws: number[], steps: number, stops: number[] = []): Promise<Sampled> => {
@@ -275,8 +279,8 @@ async function checkSampling(kind: Sampler = "one"): Promise<Verdict> {
         }
       };
       for (const c of cases) {
-        const logits = c.ties ? tiedLogits(c.vocab) : c.sparse ? sparseLogits(c.vocab) : madeUpLogits(c.vocab, c.spread!, c.peaks);
-        if (c.unfinite) unfiniteLogits(logits, c.unfinite, c.at!);
+        const logits = c.ties ? tiedLogits(c.vocab) : c.sparse ? sparseLogits(c.vocab) : madeUpLogits(c.vocab, c.spread ?? 0, c.peaks);
+        if (c.unfinite && c.at !== undefined) unfiniteLogits(logits, c.unfinite, c.at);
         const ranked = [...logits.keys()].sort((a, b) => logits[b] - logits[a]);
         // 70 tokens: the 6 before the window two of the most likely (3rd and 4th, which must not be penalized), then the
         // window: the three most likely twice each (a repeat is penalized once), early and late in it (both halves of
@@ -430,7 +434,8 @@ async function checkGeneration(): Promise<Verdicts> {
         };
         const got = await runOnce();
         const sampled = Math.min(got.state[5], count), fed = sampled ? [history[pos], ...got.ids.subarray(0, sampled - 1)] : [];
-        const { vectors, logits: gpuLogits } = parts.recorded!(await readBack(shared.device.createCommandEncoder(), parts.record!, parts.recording!), sampled);
+        if (!parts.recorded || !parts.record || !parts.recording) throw new Error("missing recorder in generatecheck");
+  const { vectors, logits: gpuLogits } = parts.recorded(await readBack(shared.device.createCommandEncoder(), parts.record, parts.recording), sampled);
         // T225: the GPU's keys and values of the positions before the run and of those it wrote
         const caches: Caches = [], cached = async (source: GPUBuffer) => new Uint16Array(await readBack(shared.device.createCommandEncoder(), source, (pos + sampled) * kvDim * 2));
         for (const { keys, values } of parts.caches) caches.push({ keys: await cached(keys), values: await cached(values) });

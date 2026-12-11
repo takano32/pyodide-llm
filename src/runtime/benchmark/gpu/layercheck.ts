@@ -346,7 +346,11 @@ async function checkTokenAttentions() {
             const uniform = (values: Uint32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>) => put(values, UNIFORM | COPY_DST);
             const vecParams = new Map<number, GPUBuffer>();
             const u = { step: uniform(new Uint32Array([1, positions - 1, 0, 0])), positions, flash: uniform(shared.WGSL.flashParams(heads, kvHeads, size)),
-              vecParams: (nwg: number) => vecParams.get(nwg) ?? vecParams.set(nwg, uniform(shared.WGSL.flashVecParams({ headSize: size }, heads, kvHeads, nwg))).get(nwg)! };
+              vecParams: (nwg: number) => {
+                let buf = vecParams.get(nwg);
+                if (!buf) { buf = uniform(shared.WGSL.flashVecParams({ headSize: size }, heads, kvHeads, nwg)); vecParams.set(nwg, buf); }
+                return buf;
+              } };
             const v = { q: put(data.q), att: make(heads * size * 4), parts: make(pipes.vecShape ? shared.WGSL.flashVecPartsBytes(pipes.vecShape, heads) : 16) };
             const cache = { keys: put(data.keys), values: put(data.values) };
             const group: Grouping = (pipeline, entries) => shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),

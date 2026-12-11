@@ -95,7 +95,7 @@ const layersOf = (header: Header, form: LayersForm) => {
   const add = (name: string, weights: number) => (roles[name] ??= []).push(weights);
   // (a kind the GPU alone may not hold has no matrices here, as before: aloneKinds())
   sizes.kinds.forEach((kind, l) => {
-    for (const [name, weights] of Object.entries(kindEntry(kind)?.gpu?.alone?.matrices(sizes, form, l) ?? {})) add(name, weights!);
+    for (const [name, weights] of Object.entries(kindEntry(kind)?.gpu?.alone?.matrices(sizes, form, l) ?? {})) if (weights) add(name, weights);
   });
   const gated = architectureOf(form.arch ?? "llama").gatedFfn;
   for (let l = 0; l < layers; l++) {

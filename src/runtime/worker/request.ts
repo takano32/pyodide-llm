@@ -68,7 +68,7 @@ export function roundsEnded() {
 
 /** The optimizations the load going on leaves out (T52): a round's own, else the page's (?without=relaxed,sampler,
  * and ?kernel=off as it always was) */
-export const switchesNow = () => round ?? pageSwitches!;
+export const switchesNow = () => round ?? pageSwitches ?? [];
 
 /** T292: the activation rounding mode asked by ?activations=, if any (overrides an entry's default). */
 export const activationsNow = () => pageActivations;

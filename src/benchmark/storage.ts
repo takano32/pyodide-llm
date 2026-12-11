@@ -24,7 +24,8 @@ export async function storage(): Promise<Result<"storage">> {
 const LINE_MODEL = "hf-qwen2.5-0.5b-instruct", RATES = [1, 4, 8], PACED_SECONDS = 4;
 export async function line(): Promise<Result<"line">> {
   const entry = model();
-  const remote = MODELS.find((m): m is Remote => m.hf !== undefined && m.id === LINE_MODEL) ?? MODELS.find((m): m is Remote => m.hf !== undefined && m.download > 64e6)!;
+  const remote = MODELS.find((m): m is Remote => m.hf !== undefined && m.id === LINE_MODEL) ?? MODELS.find((m): m is Remote => m.hf !== undefined && m.download > 64e6);
+  if (!remote) throw new Error("no remote benchmark model available");
   const w = worker("benchmark/sections.js");
   try {
     return lineResult(await ask(w, { step: "line", rates: RATES, seconds: PACED_SECONDS,
