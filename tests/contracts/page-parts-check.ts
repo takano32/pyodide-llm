@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 // tests/contracts/page-parts-check.ts (T378.5): the parts of the two pages' scripts that hold something, each by itself.
 //
 // What the model page's script keeps has two owners, and /benchmark/'s one. The other parts say what happened, to a
@@ -31,3 +32,32 @@ import { run_folder } from "../page-parts/folder.ts";
 await run_model();
 await run_opening();
 await run_folder();
+
+// ---- T1327: domain-grouped worker message dispatcher & unhandled message detection
+{
+  const { WORKER_MESSAGE_DOMAINS, composeWorkerHandlers, dispatchWorkerMessage } = await import("../../src/page/heard.ts");
+  const domains = new Set(Object.values(WORKER_MESSAGE_DOMAINS));
+  assert.deepEqual([...domains].sort(), ["benchmark", "generation", "hardware", "lifecycle"], "all 4 handler domains are populated");
+  assert.equal(Object.keys(WORKER_MESSAGE_DOMAINS).length, 16, "all 16 FromWorker message types are assigned to a domain");
+
+  const seen: string[] = [];
+  const noop = (name: string) => () => { seen.push(name); };
+  const hearing = composeWorkerHandlers({
+    lifecycle: { status: noop("status"), progress: noop("progress"), ready: noop("ready"), updated: noop("updated"), error: () => { seen.push("error"); return "away"; } },
+    hardware: { gpu: noop("gpu"), "gpu-alone": noop("gpu-alone"), threads: noop("threads"), "threads-compared": noop("threads-compared") },
+    generation: { token: noop("token"), chunk: noop("chunk"), withdrawn: noop("withdrawn"), cut: noop("cut"), done: noop("done") },
+    benchmark: { bench: noop("bench"), paths: noop("paths") },
+  });
+
+  assert.equal(dispatchWorkerMessage(hearing, { type: "status", text: "ok" }), undefined);
+  assert.equal(dispatchWorkerMessage(hearing, { type: "token", text: "hi" }), undefined);
+  assert.equal(dispatchWorkerMessage(hearing, { type: "error", load: undefined, message: "boom" }), "away");
+  assert.deepEqual(seen, ["status", "token", "error"], "domain-composed dispatcher routes messages accurately");
+
+  const unhandled: string[] = [];
+  const unknownPayload = JSON.parse('{"type":"future-experimental-event","value":42}');
+  const res = dispatchWorkerMessage(hearing, unknownPayload, (type) => unhandled.push(type));
+  assert.equal(res, "unhandled", "unknown message type returns unhandled instead of throwing");
+  assert.deepEqual(unhandled, ["future-experimental-event"], "unhandled callback receives the unknown message type");
+  console.log("page-parts-check: T1327 domain-grouped worker dispatcher and unhandled-message detection verified");
+}

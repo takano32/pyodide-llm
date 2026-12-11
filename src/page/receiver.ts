@@ -19,7 +19,7 @@ import { showSettings } from "./settings.ts";
 import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
 import { classifyError, recoveryActionsFor, WorkerCrashSupervisor } from "./recovery.ts";
 import { isolating, unregistered } from "./isolation.ts";
-import { endsWork, ofThisLoad } from "./heard.ts";
+import { dispatchWorkerMessage, endsWork, ofThisLoad, WORKER_MESSAGE_DOMAINS } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
 import { told } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
@@ -219,48 +219,73 @@ function heardError(data: Failed) {
   statusText.textContent = data.reloading ? `${model.name}: loading again on the CPU...` : notReady ? `${model.name} is not loaded — reload the model` : ready ? `${model.name}` : `Could not load ${model.name}`;
 }
 
+// T1327: Domain-grouped worker event handlers (lifecycle / hardware / generation / benchmark)
+// with runtime unhandled-message detection via heard.ts.
+// --- lifecycle domain ---
+function heardStatus(data: Reports["status"]) {
+  if (data.load !== undefined && cancelledLoad === data.load) return;
+  if (data.load === undefined && data.text.startsWith("Cancelled") && cancelledLoad !== loads) return;
+  statusText.textContent = data.text;
+  if (data.text.startsWith("Cancelled")) void showKept();
+}
+// --- hardware domain ---
+// T156: the CPU is faster here than the GPU for this model on the GPU alone
+function heardGpuAlone(data: Reports["gpu-alone"]) {
+  aloneOnReady = { load: data.load, alone: data.alone };
+}
+// --- generation domain ---
+function heardToken(data: Reports["token"]) {
+  if (wrote(data.text, performance.now())) drawNow();
+  else drawTimer ??= setTimeout(drawNow, 32);
+}
+// T669: of a translation, as it goes
+function heardChunk(data: Reports["chunk"]) {
+  if (data.count > 1) statusText.textContent = partLine(data.index, data.count);
+}
+function heardWithdrawn(data: Reports["withdrawn"]) {
+  rewrote(withoutLast(written, data.characters));
+  drawNow();
+}
+function heardCut() {
+  wrote(CUT_MARK, performance.now());
+  drawNow();
+}
+// --- benchmark domain ---
+// (the page's paths are /benchmark/'s: this page never asks for them, and reads none)
+function heardPaths() {}
+
 const HEARD: Hearing = {
-  status: (data) => {
-    if (data.load !== undefined && cancelledLoad === data.load) return;
-    if (data.load === undefined && data.text.startsWith("Cancelled") && cancelledLoad !== loads) return;
-    statusText.textContent = data.text;
-    if (data.text.startsWith("Cancelled")) void showKept();
-  },
+  // lifecycle domain
+  status: heardStatus,
   progress: heardProgress,
-  bench: heardBench,
-  // (the page's paths are /benchmark/'s: this page never asks for them, and reads none)
-  paths: () => {},
   ready: heardReady,
-  gpu: heardGpu,
-  // T439: the worker went on without a file of this page's build, which the site no longer serves: the status line of
-  // a ready model says so from now on (the model answers meanwhile, and nothing else changes)
+  // T439: the worker went on without a file of this page's build, which the site no longer serves
   updated: () => { siteUpdated(); showStatus(); },
-  // T156: the CPU is faster here than the GPU for this model on the GPU alone: kept once the load on the CPU is
-  // ready (the second review of T156: a CPU that cannot hold the model must not keep the next visits from the GPU),
-  // and the next load goes on the CPU at once (forward.ts's aloneHolds says when it no longer holds)
-  "gpu-alone": (data) => { aloneOnReady = { load: data.load, alone: data.alone }; },
-  "threads-compared": heardThreadsCompared,
-  threads: heardThreads,
-  token: (data) => {
-    if (wrote(data.text, performance.now())) drawNow();
-    else drawTimer ??= setTimeout(drawNow, 32);
-  },
-  // T669: of a translation, as it goes: the status line says which part of how many (nothing where there is one), what
-  // ran away is taken back (code points: translating.ts) and drawn at once, and a cut is marked in the text
-  chunk: (data) => { if (data.count > 1) statusText.textContent = partLine(data.index, data.count); },
-  withdrawn: (data) => {
-    rewrote(withoutLast(written, data.characters));
-    drawNow();
-  },
-  cut: () => {
-    wrote(CUT_MARK, performance.now());
-    drawNow();
-  },
-  done: heardDone,
   error: heardError,
+  // hardware domain
+  gpu: heardGpu,
+  "gpu-alone": heardGpuAlone,
+  threads: heardThreads,
+  "threads-compared": heardThreadsCompared,
+  // generation domain
+  token: heardToken,
+  chunk: heardChunk,
+  withdrawn: heardWithdrawn,
+  cut: heardCut,
+  done: heardDone,
+  // benchmark domain
+  bench: heardBench,
+  paths: heardPaths,
 };
-/** The row of a report's type, given the report (one function for every type: tsc pairs the two by the type's name) */
-const hear = <Type extends keyof Reports>(type: Type, data: Reports[Type]) => HEARD[type](data);
+
+/** Dispatch a worker report through the domain-grouped HEARD table with unhandled-message detection (T1327). */
+const hear = <Type extends keyof Reports>(_type: Type, data: Reports[Type]) => {
+  const outcome = dispatchWorkerMessage(HEARD, data, (unknownType) => {
+    const known = Object.keys(WORKER_MESSAGE_DOMAINS).length;
+    console.warn(`receiver: unhandled worker message type (${unknownType}; ${known} known types)`);
+  });
+  return outcome === "unhandled" ? "away" : outcome;
+};
 
 worker.onmessage = ({ data }) => {
   // a late report about a load that another choice of model has cancelled (heard.ts)
