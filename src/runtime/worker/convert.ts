@@ -183,7 +183,15 @@ async function keepConverted(model: Remote, checkpoint: Weights, bytes: number, 
   // T136: what this model was kept as before its source changed is never used again, and takes the room it needs
   const km = keptModule;
   if (!km) return "kept module not loaded";
-  for (const old of await km.replaced(model).catch(() => [])) await km.forget(old).catch(() => {});
+  const replaced = await km.replaced(model).catch((error) => {
+    console.warn(`kept: could not list replaced model copies (${told(error)}): leaving old copies in place`);
+    return [];
+  });
+  for (const old of replaced) {
+    await km.forget(old).catch((error) => {
+      console.warn(`kept: could not delete replaced model copy (${told(error)}): old copy remains`);
+    });
+  }
   // slice() copies: the memory it comes from may grow (and so move) while an await waits
   if (checkpoint.direct) return kept ? kept.finish(manifest, vocabulary) : "the weights went to the GPU alone, and there is no file system here to keep them in as they came";
   // (T329.2.2: table of every layer's inputs; T137: mirrored OPFS conversion finished directly without rewriting)

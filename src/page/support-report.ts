@@ -192,8 +192,8 @@ async function collectBrowserReport(): Promise<SupportReport> {
       const est = await storage.estimate();
       usageBytes = typeof est.usage === "number" ? est.usage : null;
       quotaBytes = typeof est.quota === "number" ? est.quota : null;
-    } catch {
-      // Ignore storage estimate failure
+    } catch (error) {
+      console.warn(`support-report: browser storage estimate unavailable (${String(error)}): omitted from report`);
     }
   }
   const gpuAvailable = typeof nav !== "undefined" && "gpu" in nav;

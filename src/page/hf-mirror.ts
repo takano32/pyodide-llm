@@ -111,7 +111,8 @@ export function mountHfMirrorUI(): { getEndpoint: () => string } {
         const stored = safeReadStorage();
         if (stored) current = validateHfEndpoint(stored);
       }
-    } catch {
+    } catch (error) {
+      console.warn(`hf-mirror: saved mirror URL invalid (${String(error)}): using default Hugging Face endpoint`);
       current = DEFAULT_HF_ENDPOINT;
     }
   }

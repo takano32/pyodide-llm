@@ -224,7 +224,8 @@ export class SharedPipelineLayoutCache {
       this.layouts.set(parsed.signature, pl);
       this.stats.sharedLayoutMisses += 1;
       return pl;
-    } catch {
+    } catch (error) {
+      console.warn(`gpu: explicit bind group layout failed (${String(error)}): falling back to auto layout`);
       this.stats.autoFallbacks += 1;
       return "auto";
     }

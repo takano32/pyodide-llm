@@ -257,7 +257,8 @@ export function loadSavedPresets(): PresetConfig[] {
       }
     }
     return list;
-  } catch {
+  } catch (error) {
+    console.warn(`presets: saved presets JSON invalid (${String(error)}): using built-in presets only`);
     return [];
   }
 }

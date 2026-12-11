@@ -21,7 +21,10 @@ async function list() {
   for (const request of (await cache?.keys()) ?? []) {
     const match = request.url.match(/\/converted\/([^/]+)\/manifest\.json$/);
     if (!match) continue;
-    const raw: unknown = await (await cache?.match(request))?.json().catch(() => undefined);
+    const raw: unknown = await (await cache?.match(request))?.json().catch((error) => {
+      console.warn(`kept-cache: corrupt manifest skipped (${String(error)}): entry omitted from kept list`);
+      return undefined;
+    });
     const manifest = parseValue(KeptManifestSchema, raw);
     if (manifest) found.push({ name: match[1], where: "cache", manifest });
   }
@@ -30,7 +33,10 @@ async function list() {
 
 async function open(name: string): Promise<Found | undefined> {
   const cache = await openCache();
-  const raw: unknown = await (await cache?.match(cacheKey(name, "manifest.json")))?.json().catch(() => undefined);
+  const raw: unknown = await (await cache?.match(cacheKey(name, "manifest.json")))?.json().catch((error) => {
+    console.warn(`kept-cache: corrupt manifest unreadable (${String(error)}): model will be fetched again`);
+    return undefined;
+  });
   const manifest = parseValue(KeptManifestSchema, raw);
   if (!manifest) return undefined;
   const headStored = manifest.head ? await cache?.match(cacheKey(name, "head.bin")) : undefined;

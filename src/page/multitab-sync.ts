@@ -243,7 +243,8 @@ export class TabSyncClient {
       let ok = true;
       try {
         await this.onUnloadRequested?.();
-      } catch {
+      } catch (error) {
+        console.warn(`multitab: remote unload handler failed (${String(error)}): reporting unload refusal`);
         ok = false;
       }
       this.emit({

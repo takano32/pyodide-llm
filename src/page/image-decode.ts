@@ -283,7 +283,8 @@ export async function decodeImage(
       const head = new Uint8Array(await file.slice(0, 131072).arrayBuffer());
       orientation = parseJpegExifOrientation(head);
     }
-  } catch {
+  } catch (error) {
+    console.warn(`image: EXIF orientation read failed (${String(error)}): using default upright orientation`);
     orientation = 1;
   }
 

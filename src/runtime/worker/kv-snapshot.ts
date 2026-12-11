@@ -246,7 +246,8 @@ export class KvSnapshotStore {
     let bytes: Uint8Array;
     try {
       bytes = await readFileBytes(handle);
-    } catch {
+    } catch (error) {
+      console.warn(`kv-snapshot: corrupt snapshot read failed (${String(error)}): discarding snapshot`);
       await dir.removeEntry(fileName).catch(() => undefined);
       return null;
     }
@@ -281,7 +282,8 @@ export class KvSnapshotStore {
           header === null ||
           header.model_version !== active.modelVersion ||
           header.tokenizer_hash !== active.tokenizerHash;
-      } catch {
+      } catch (error) {
+        console.warn(`kv-snapshot: unreadable snapshot header (${String(error)}): marking snapshot stale`);
         stale = true;
       }
       if (stale) {
@@ -320,8 +322,8 @@ export class KvSnapshotStore {
           bytes: bytes.byteLength,
           fileName,
         });
-      } catch {
-        // Ignore unreadable or concurrently deleted entries
+      } catch (error) {
+        console.warn(`kv-snapshot: skipped unreadable snapshot entry (${String(error)}): continuing list`);
       }
     }
     return out;

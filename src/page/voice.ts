@@ -186,7 +186,8 @@ export class VoiceInputController {
     try {
       rec.start();
       return true;
-    } catch {
+    } catch (error) {
+      console.warn(`voice: speech recognition start failed (${String(error)}): microphone input unavailable`);
       this.listening = false;
       this.active = null;
       callbacks.onError("Could not start voice input.");

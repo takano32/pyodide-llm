@@ -138,8 +138,6 @@ const SILENT = {
   // (T641.7: the two places a conversion is kept in, kept.ts's PLACES)
   "src/runtime/kept/cache.ts": [
     ["openCache", "globalThis.caches?.open(CACHE_NAME).catch(() => undefined)", "a Cache API that will not open (storage turned off, a private window): as none, and keep() says why nothing was kept"],
-    ["list", "(await cache?.match(request))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as undefined and skipped from the kept list"],
-    ["open", "(await cache?.match(cacheKey(name, \"manifest.json\")))?.json().catch(() => undefined)", "a corrupt or partial manifest in the Cache API: treated as absent so the model is fetched and converted again"],
   ],
   "src/runtime/forward/threads.ts": [
     ["ensureHelpers", "spawning.catch(() => null)", "serializes concurrent helper spawns: the prior spawn's own failure is handled by its caller"],
@@ -170,10 +168,6 @@ const SILENT = {
     ["startLoad", "generating?.catch(() => {})", "only waited for here: the generation's own failure is posted by the message that started it"],
     ["startLoad", "pathingRun?.catch(() => {})", "only waited for here: the pathing run's own failure is posted by the message that started it"],
     ["startLoad", "current.catch(() => {})", "unloaded is what the next load waits for: this load's failure is thrown where the load is awaited (startLoad returns it)"],
-  ],
-  "src/runtime/worker/convert.ts": [
-    ["keepConverted", "km.replaced(model).catch(() => [])", "T136: what was kept of the model's old source could not be listed: it stays and takes room, and the new one is kept or keep() says why not"],
-    ["keepConverted", "km.forget(old).catch(() => {})", "T136: an old copy that could not be deleted stays and takes room: keep() says so if the new one then does not fit"],
   ],
   "src/runtime/worker/translate.ts": [
     ["translated", "vocabularies.catch(() => {})", "T648.4: awaited below: a load that ends before that (cancelled, the runtime never came) leaves no unhandled rejection"],
@@ -225,34 +219,22 @@ const SILENT = {
   "src/page/hf-mirror.ts": [
     ["safeReadStorage", "catch { return null; }", `${STORAGE}the default Hugging Face endpoint stands in`],
     ["safeWriteStorage", "catch {}", `${STORAGE}the chosen mirror endpoint applies only to the current visit`],
-    ["mountHfMirrorUI", "catch { current = DEFAULT_HF_ENDPOINT; }", "an invalid saved mirror URL falls back to the default Hugging Face endpoint"],
   ],
   "src/page/i18n.ts": [
     ["readStoredLocale", "catch {}", `${STORAGE}the browser locale or English default stands in`],
     ["setLocale", "catch {}", `${STORAGE}the selected locale applies to the current visit only`],
   ],
-  "src/page/image-decode.ts": [
-    ["decodeImage", "catch { orientation = 1; }", "an image without readable EXIF orientation data is decoded with default upright orientation"],
-  ],
-  "src/page/multitab-sync.ts": [
-    ["handleRemoteEvent", "catch { ok = false; }", "a malformed or incompatible BroadcastChannel payload from another tab is ignored safely"],
-  ],
   "src/page/presets.ts": [
     ["loadSavedPresets", "catch {}", `${STORAGE}built-in presets still load without user-saved presets`],
-    ["loadSavedPresets", "catch { return []; }", "corrupt JSON in saved presets storage is treated as an empty list of custom presets"],
     ["savePresetToStorage", "catch {}", `${STORAGE}or quota exceeded: the preset remains active in memory for this visit`],
   ],
   "src/page/structured-doc.ts": [
     ["detectStructuredFormat", "catch {}", "input that fails JSON parsing is simply not JSON and continues format detection"],
   ],
-  "src/page/support-report.ts": [
-    ["collectBrowserReport", "catch {}", "optional storage estimate or browser API unavailable in this environment is omitted from the report"],
-  ],
   "src/page/tool-card.ts": [
     ["formatToolPayload", "catch { return String(value); }", "a circular or non-serializable tool payload falls back to String(value) for display"],
   ],
   "src/page/voice.ts": [
-    ["start", "catch { this.listening = false; this.active = null; callbacks.onError(\"Could not start voice input.\"); return false; }", "SpeechRecognition.start throws when permission or audio hardware is unavailable; onError informs the user"],
     ["stop", "catch {}", "stopping an already ended SpeechRecognition session throws harmlessly and needs no reporting"],
   ],
   "src/page/wake-guard.ts": [
@@ -260,20 +242,14 @@ const SILENT = {
     ["requestLock", "catch {}", "wake lock refusal under battery saver or hidden tab leaves generation running normally"],
     ["dropLock", "heldLock?.release?.().catch?.(() => {})", "releasing a wake lock the browser already reclaimed needs no error reporting"],
   ],
-  "src/runtime/gpu/pipeline-cache.ts": [
-    ["resolveLayout", "catch { this.stats.autoFallbacks += 1; return \"auto\"; }", "explicit bind group layout creation failed so pipeline compilation safely falls back to auto layout"],
-  ],
   "src/runtime/worker/kv-snapshot.ts": [
     ["parseKvSnapshotHeader", "catch { return null; }", "a truncated or corrupt KV snapshot header is treated as unreadable so callers discard it"],
     ["defaultRoot", "catch { return undefined; }", `${STORAGE}OPFS is unavailable so KV snapshots are skipped without affecting generation`],
     ["folder", "catch { return undefined; }", `${STORAGE}the KV snapshot directory cannot be opened so snapshot persistence is skipped`],
     ["load", "catch { return null; }", "opening a missing KV snapshot file throws NotFoundError and returns null as cache miss"],
-    ["load", "catch { await dir.removeEntry(fileName).catch(() => undefined); return null; }", "a corrupt KV snapshot file is deleted and treated as a cache miss for fresh prefill"],
     ["load", "dir.removeEntry(fileName).catch(() => undefined)", "removing a corrupt KV snapshot file that is already gone or locked needs no reporting"],
     ["load", "dir.removeEntry(fileName).catch(() => undefined)", "removing an incompatible KV snapshot file that is already gone or locked needs no reporting"],
-    ["invalidateStale", "catch { stale = true; }", "an unreadable KV snapshot file is treated as stale and scheduled for removal"],
     ["invalidateStale", "dir.removeEntry(fileName).catch(() => undefined)", "removing a stale KV snapshot file that is already gone or locked needs no reporting"],
-    ["list", "catch {}", "an unreadable KV snapshot entry is skipped while listing valid snapshots"],
     ["remove", "catch { return false; }", "removing a KV snapshot file that does not exist returns false as expected"],
     ["clear", "catch {}", "clearing a KV snapshot directory that does not exist needs no reporting"],
   ],
@@ -288,7 +264,41 @@ const THEN = {
   "console.warn(`kept: what this browser kept could not be listed (${String(error)}): shown as nothing kept`);": "return [];",
 };
 const SAID = {
-  "src/runtime/worker/convert.ts": ["console.warn(`kept: no file to keep this model in as it comes (${told(error)}): it is not kept, and a model's table of every layer's inputs is held in the memory`);"],
+  "src/runtime/worker/convert.ts": [
+    "console.warn(`kept: no file to keep this model in as it comes (${told(error)}): it is not kept, and a model's table of every layer's inputs is held in the memory`);",
+    "console.warn(`kept: could not list replaced model copies (${told(error)}): leaving old copies in place`);",
+    "console.warn(`kept: could not delete replaced model copy (${told(error)}): old copy remains`);",
+  ],
+  "src/runtime/gpu/pipeline-cache.ts": [
+    "console.warn(`gpu: explicit bind group layout failed (${String(error)}): falling back to auto layout`);",
+  ],
+  "src/runtime/kept/cache.ts": [
+    "console.warn(`kept-cache: corrupt manifest skipped (${String(error)}): entry omitted from kept list`);",
+    "console.warn(`kept-cache: corrupt manifest unreadable (${String(error)}): model will be fetched again`);",
+  ],
+  "src/runtime/worker/kv-snapshot.ts": [
+    "console.warn(`kv-snapshot: corrupt snapshot read failed (${String(error)}): discarding snapshot`);",
+    "console.warn(`kv-snapshot: unreadable snapshot header (${String(error)}): marking snapshot stale`);",
+    "console.warn(`kv-snapshot: skipped unreadable snapshot entry (${String(error)}): continuing list`);",
+  ],
+  "src/page/voice.ts": [
+    "console.warn(`voice: speech recognition start failed (${String(error)}): microphone input unavailable`);",
+  ],
+  "src/page/multitab-sync.ts": [
+    "console.warn(`multitab: remote unload handler failed (${String(error)}): reporting unload refusal`);",
+  ],
+  "src/page/image-decode.ts": [
+    "console.warn(`image: EXIF orientation read failed (${String(error)}): using default upright orientation`);",
+  ],
+  "src/page/hf-mirror.ts": [
+    "console.warn(`hf-mirror: saved mirror URL invalid (${String(error)}): using default Hugging Face endpoint`);",
+  ],
+  "src/page/presets.ts": [
+    "console.warn(`presets: saved presets JSON invalid (${String(error)}): using built-in presets only`);",
+  ],
+  "src/page/support-report.ts": [
+    "console.warn(`support-report: browser storage estimate unavailable (${String(error)}): omitted from report`);",
+  ],
   "src/runtime/worker/runtime.ts": [
     "console.warn(`gpu: no key of this device (${told(error)}): what the page kept of it is not used`);",
     "console.warn(`gpu: the adapter could not be asked for (${told(error)}): no GPU on this visit`);",
@@ -333,6 +343,8 @@ for (const file of new Set([...found.keys(), ...Object.keys(SILENT)])) {
   assert.deepEqual(listed.map(key), here.map(key), `${file}: the rows of the table are not in the order of the file`);
 }
 assert.equal(SILENT["public/coi.js"].length, 1, "public/coi.js is counted and not changed for this table");
+const SILENT_MOST = 92;
+assert.ok(rows <= SILENT_MOST, `silent-check: ${rows} silent catches exceeds SILENT_MOST (${SILENT_MOST}): migrate to console.warn or update ratchet intentionally`);
 const files = Object.keys(SILENT).length;
 console.log(`silent-check: ${rows} catches in ${files} files tell nobody, each with a row that says why it may (${sourcesOf(root).length} sources read)`);
 
