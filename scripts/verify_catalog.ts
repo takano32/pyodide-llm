@@ -1,6 +1,6 @@
-// scripts/verify_catalog.ts (T790.1): validates catalog/models.json against catalog/schema.json
-// and asserts exact 1-to-1 parity with src/models.ts's MODELS, GROUPS, LICENSES, NOTICES, LICENSE_TEXTS,
-// DEFAULT_MODEL, and FORMER_IDS.
+// scripts/verify_catalog.ts (T790.1, T1130): validates catalog/models.json against catalog/schema.json,
+// enforces semantic invariants (license coverage, shares referential integrity, quantization/size bounds,
+// optional family/arch metadata), and asserts exact 1-to-1 parity with src/models.ts.
 //
 //   node scripts/verify_catalog.ts
 import assert from "node:assert/strict";
@@ -21,7 +21,20 @@ import { CATALOG_PATH, stripUndefined } from "./export_catalog.ts";
 const root = fileURLToPath(new URL("..", import.meta.url));
 export const SCHEMA_PATH = path.join(root, "catalog", "schema.json");
 
-type JsonSchema = {
+const VALID_DTYPES = new Set(["float32", "float16", "int8", "int6", "ternary", "binary"]);
+
+export type CatalogData = {
+  version: number;
+  defaultModel: string;
+  groups: Record<string, string>;
+  formerIds: Record<string, string>;
+  licenses: Record<string, string>;
+  notices: Record<string, string>;
+  licenseTexts: Record<string, string>;
+  models: Array<Record<string, unknown>>;
+};
+
+export type JsonSchema = {
   $defs?: Record<string, JsonSchema>;
   $ref?: string;
   type?: string;
@@ -211,18 +224,122 @@ export function validateAgainstSchema(
   return { errors, evaluatedProps };
 }
 
+function checkPositiveSize(
+  errors: string[],
+  modelId: string,
+  field: string,
+  value: unknown,
+): void {
+  if (value === undefined) return;
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    errors.push(`${modelId}.${field}: expected positive finite number, got ${JSON.stringify(value)}`);
+  }
+}
+
+function checkLicenseRepo(
+  errors: string[],
+  licenses: Record<string, string>,
+  modelId: string,
+  field: string,
+  repo: unknown,
+): void {
+  if (typeof repo !== "string" || repo.length === 0) return;
+  const license = licenses[repo];
+  if (typeof license !== "string" || license.trim().length === 0) {
+    errors.push(`${modelId}.${field}: repo "${repo}" missing from catalog.licenses`);
+  }
+}
+
+export function validateCatalogSemantics(catalog: CatalogData): string[] {
+  const errors: string[] = [];
+  const idSet = new Set<string>();
+
+  for (const entry of catalog.models) {
+    const id = String(entry.id);
+    if (idSet.has(id)) {
+      errors.push(`duplicate model id "${id}"`);
+    }
+    idSet.add(id);
+  }
+
+  if (!idSet.has(catalog.defaultModel)) {
+    errors.push(`defaultModel "${catalog.defaultModel}" not found in catalog.models`);
+  }
+  for (const [oldId, targetId] of Object.entries(catalog.formerIds)) {
+    if (!idSet.has(targetId)) {
+      errors.push(`formerIds["${oldId}"] -> "${targetId}" not found in catalog.models`);
+    }
+  }
+
+  for (const entry of catalog.models) {
+    const id = String(entry.id);
+
+    // Optional family / arch metadata must be non-empty trimmed strings when present
+    for (const metaKey of ["family", "arch"]) {
+      if (metaKey in entry) {
+        const val = entry[metaKey];
+        if (typeof val !== "string" || val.trim().length === 0) {
+          errors.push(`${id}.${metaKey}: must be a non-empty string`);
+        }
+      }
+    }
+
+    // License coverage for all referenced repositories
+    checkLicenseRepo(errors, catalog.licenses, id, "source", entry.source);
+    checkLicenseRepo(errors, catalog.licenses, id, "original", entry.original);
+    if (isRecord(entry.hf)) {
+      checkLicenseRepo(errors, catalog.licenses, id, "hf.repo", entry.hf.repo);
+      if (isRecord(entry.hf.vocabulary)) {
+        checkLicenseRepo(errors, catalog.licenses, id, "hf.vocabulary.repo", entry.hf.vocabulary.repo);
+      }
+      if (isRecord(entry.hf.mmproj)) {
+        checkLicenseRepo(errors, catalog.licenses, id, "hf.mmproj.repo", entry.hf.mmproj.repo);
+        checkPositiveSize(errors, id, "hf.mmproj.bytes", entry.hf.mmproj.bytes);
+      }
+    }
+
+    // shares referential integrity (must be a group of existing model ids including itself)
+    if (Array.isArray(entry.shares)) {
+      const seen = new Set<string>();
+      for (const target of entry.shares) {
+        if (typeof target !== "string" || !idSet.has(target)) {
+          errors.push(`${id}.shares: target "${String(target)}" not found in catalog.models`);
+        } else if (seen.has(target)) {
+          errors.push(`${id}.shares: duplicate target "${target}"`);
+        } else {
+          seen.add(target);
+        }
+      }
+      if (entry.shares.length < 2) {
+        errors.push(`${id}.shares: shared group must contain at least 2 model ids`);
+      }
+    }
+
+    // Quantization dtype & size consistency
+    for (const sizeKey of ["bytes", "download", "converted", "loaded", "table", "needs"]) {
+      checkPositiveSize(errors, id, sizeKey, entry[sizeKey]);
+    }
+    if (isRecord(entry.translation) && isRecord(entry.translation.shortlist)) {
+      checkPositiveSize(errors, id, "translation.shortlist.bytes", entry.translation.shortlist.bytes);
+    }
+    if (isRecord(entry.options) && entry.options.dtype !== undefined) {
+      if (typeof entry.options.dtype !== "string" || !VALID_DTYPES.has(entry.options.dtype)) {
+        errors.push(`${id}.options.dtype: unsupported dtype ${JSON.stringify(entry.options.dtype)}`);
+      }
+    }
+    if (isRecord(entry.conversion) && entry.conversion.dtype !== undefined) {
+      if (typeof entry.conversion.dtype !== "string" || !VALID_DTYPES.has(entry.conversion.dtype)) {
+        errors.push(`${id}.conversion.dtype: unsupported dtype ${JSON.stringify(entry.conversion.dtype)}`);
+      }
+    }
+  }
+
+  return errors;
+}
+
 export function verifyCatalog(catalogPath = CATALOG_PATH, schemaPath = SCHEMA_PATH) {
   const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8")) as JsonSchema;
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8")) as {
-    version: number;
-    defaultModel: string;
-    groups: Record<string, string>;
-    formerIds: Record<string, string>;
-    licenses: Record<string, string>;
-    notices: Record<string, string>;
-    licenseTexts: Record<string, string>;
-    models: Array<Record<string, unknown>>;
-  };
+  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8")) as CatalogData;
 
   // 1. JSON Schema validation
   const validation = validateAgainstSchema(schema, schema, catalog);
@@ -232,13 +349,13 @@ export function verifyCatalog(catalogPath = CATALOG_PATH, schemaPath = SCHEMA_PA
     `catalog/models.json failed schema validation:\n${validation.errors.slice(0, 20).join("\n")}`,
   );
 
-  // 2. Referential integrity
-  const ids = catalog.models.map((entry) => String(entry.id));
-  assert.equal(new Set(ids).size, ids.length, "catalog/models.json contains duplicate model ids");
-  assert.ok(ids.includes(catalog.defaultModel), `defaultModel "${catalog.defaultModel}" not found in catalog.models`);
-  for (const [oldId, targetId] of Object.entries(catalog.formerIds)) {
-    assert.ok(ids.includes(targetId), `formerIds["${oldId}"] -> "${targetId}" not found in catalog.models`);
-  }
+  // 2. Semantic integrity (ids, formerIds, licenses, shares, quantization/size, family/arch)
+  const semanticErrors = validateCatalogSemantics(catalog);
+  assert.deepEqual(
+    semanticErrors,
+    [],
+    `catalog/models.json failed semantic validation:\n${semanticErrors.slice(0, 20).join("\n")}`,
+  );
 
   // 3. Exact 1-to-1 parity with src/models.ts exports
   const expectedModels = stripUndefined(MODELS);
@@ -271,6 +388,6 @@ export function verifyCatalog(catalogPath = CATALOG_PATH, schemaPath = SCHEMA_PA
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = verifyCatalog();
   console.log(
-    `verify_catalog: ok (${result.totalModels} models, ${result.groups} groups, ${result.licenses} licenses; schema valid + 1-to-1 parity with src/models.ts)`,
+    `verify_catalog: ok (${result.totalModels} models, ${result.groups} groups, ${result.licenses} licenses; schema + semantics valid + 1-to-1 parity with src/models.ts)`,
   );
 }

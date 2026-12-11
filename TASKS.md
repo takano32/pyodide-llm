@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1130 [高][Python][カタログ] 237 エントリに達した `catalog/models.json` のスキーマ検証（`catalog/schema.json`）に `family` / `arch` / 必須ライセンス・量子化サイズ整合チェックを強化 — 未着手
-  - [ ] T1130.1 [高][カタログ] `catalog/models.json` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T1130.1.1 [高][検証] `catalog/models.json` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T1130.1.2 [高][ライセンス] `catalog/models.json` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T1130.2 [高][カタログ] `catalog/models.json` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T1130.2.1 [高][Python] `catalog/models.json` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T1130.2.2 [高][UI] `catalog/models.json` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T1130.3 [中][検証] `catalog/models.json` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T1130.3.1 [中][テスト] `catalog/models.json` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T1130.3.2 [中][CI] `catalog/models.json` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T1161 [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充 — 未着手
   - [ ] T1161.1 [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1161.1.1 [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19830,21 +19820,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1130 [高][Python][カタログ] 237 エントリに達した `catalog/models.json` のスキーマ検証（`catalog/schema.json`）に `family` / `arch` / 必須ライセンス・量子化サイズ整合チェックを強化 — 状態: **未着手**
-- 背景: カタログ棚卸しで `family`/`arch` フィールド未統一が判明。検索・フィルタ精度向上のためメタデータ整合性を引き上げる。
-
-#### T1130.1 [高][カタログ] `catalog/models.json` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T1130.1.1 [高][検証] `catalog/models.json` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T1130.1.2 [高][ライセンス] `catalog/models.json` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T1130.2 [高][カタログ] `catalog/models.json` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T1130.2.1 [高][Python] `catalog/models.json` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T1130.2.2 [高][UI] `catalog/models.json` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T1130.3 [中][検証] `catalog/models.json` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T1130.3.1 [中][テスト] `catalog/models.json` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T1130.3.2 [中][CI] `catalog/models.json` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T1161 [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充 — 状態: **未着手**
 - 背景: `f18b404e` で導入した Llama 4 経路の CPU/GPU 出力誤差上限を `reference_dry`・Dawn 双方で保証する。

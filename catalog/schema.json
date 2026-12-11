@@ -30,12 +30,25 @@
     },
     "groups": {
       "type": "object",
-      "required": ["site", "original", "hf"],
+      "required": [
+        "site",
+        "original",
+        "hf"
+      ],
       "additionalProperties": false,
       "properties": {
-        "site": { "type": "string", "minLength": 1 },
-        "original": { "type": "string", "minLength": 1 },
-        "hf": { "type": "string", "minLength": 1 }
+        "site": {
+          "type": "string",
+          "minLength": 1
+        },
+        "original": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hf": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "formerIds": {
@@ -77,11 +90,22 @@
   "$defs": {
     "GroupId": {
       "type": "string",
-      "enum": ["site", "original", "hf"]
+      "enum": [
+        "site",
+        "original",
+        "hf"
+      ]
     },
     "Dtype": {
       "type": "string",
-      "enum": ["float32", "float16", "int8", "int6", "ternary", "binary"]
+      "enum": [
+        "float32",
+        "float16",
+        "int8",
+        "int6",
+        "ternary",
+        "binary"
+      ]
     },
     "ConfigOverrides": {
       "type": "object",
@@ -97,11 +121,17 @@
         },
         "eos_token_id": {
           "oneOf": [
-            { "type": "integer", "minimum": 0 },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
             {
               "type": "array",
               "minItems": 1,
-              "items": { "type": "integer", "minimum": 0 }
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
             }
           ]
         }
@@ -109,57 +139,129 @@
     },
     "Mmproj": {
       "type": "object",
-      "required": ["repo", "revision", "file", "bytes"],
+      "required": [
+        "repo",
+        "revision",
+        "file",
+        "bytes"
+      ],
       "additionalProperties": false,
       "properties": {
-        "repo": { "type": "string", "minLength": 1 },
-        "revision": { "type": "string", "minLength": 1 },
-        "file": { "type": "string", "minLength": 1 },
-        "bytes": { "type": "integer", "minimum": 1 }
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "Vocabulary": {
       "type": "object",
-      "required": ["repo", "revision"],
+      "required": [
+        "repo",
+        "revision"
+      ],
       "additionalProperties": false,
       "properties": {
-        "repo": { "type": "string", "minLength": 1 },
-        "revision": { "type": "string", "minLength": 1 },
-        "config": { "type": "string", "minLength": 1 },
-        "tokenizer": { "type": "string", "minLength": 1 },
-        "overrides": { "$ref": "#/$defs/ConfigOverrides" }
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenizer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "overrides": {
+          "$ref": "#/$defs/ConfigOverrides"
+        }
       }
     },
     "Hf": {
       "type": "object",
-      "required": ["repo", "revision", "weights"],
+      "required": [
+        "repo",
+        "revision",
+        "weights"
+      ],
       "additionalProperties": false,
       "properties": {
-        "repo": { "type": "string", "minLength": 1 },
-        "revision": { "type": "string", "minLength": 1 },
-        "weights": { "type": "string", "minLength": 1 },
-        "config": { "type": "string", "minLength": 1 },
-        "tokenizer": { "type": "string", "minLength": 1 },
-        "vocabulary": { "$ref": "#/$defs/Vocabulary" },
-        "mmproj": { "$ref": "#/$defs/Mmproj" }
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weights": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenizer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vocabulary": {
+          "$ref": "#/$defs/Vocabulary"
+        },
+        "mmproj": {
+          "$ref": "#/$defs/Mmproj"
+        }
       }
     },
     "Conversion": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "dtype": { "$ref": "#/$defs/Dtype" },
-        "max_seq_len": { "type": "integer", "minimum": 1 },
-        "blocks": { "type": "boolean" },
-        "longest": { "type": "integer", "minimum": 1 }
+        "dtype": {
+          "$ref": "#/$defs/Dtype"
+        },
+        "max_seq_len": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "blocks": {
+          "type": "boolean"
+        },
+        "longest": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "ListOptions": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "bos": { "type": "integer", "minimum": 0 },
-        "dtype": { "$ref": "#/$defs/Dtype" },
+        "bos": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dtype": {
+          "$ref": "#/$defs/Dtype"
+        },
         "rope_scaling": {
           "type": "object",
           "maxProperties": 0,
@@ -167,11 +269,17 @@
         },
         "specials": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 }
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "stop_tokens": {
           "type": "array",
-          "items": { "type": "integer", "minimum": 0 }
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
         },
         "tokenizer_kind": {
           "type": "string",
@@ -182,8 +290,12 @@
           "items": {
             "type": "array",
             "prefixItems": [
-              { "type": "string" },
-              { "type": "string" }
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
             ],
             "minItems": 2,
             "maxItems": 2,
@@ -194,50 +306,125 @@
     },
     "Generation": {
       "type": "object",
-      "required": ["steps", "temperature"],
+      "required": [
+        "steps",
+        "temperature"
+      ],
       "additionalProperties": false,
       "properties": {
-        "steps": { "type": "integer", "minimum": 0 },
-        "temperature": { "type": "number", "minimum": 0 },
-        "topp": { "type": "number", "minimum": 0, "maximum": 1 },
-        "repetition_penalty": { "type": "number", "exclusiveMinimum": 0 },
-        "seed": { "type": "integer" },
-        "top_k": { "type": "integer", "minimum": 0 },
-        "min_p": { "type": "number", "minimum": 0, "maximum": 1 },
-        "presence_penalty": { "type": "number" },
-        "thinking": { "type": "integer", "minimum": 0 }
+        "steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0
+        },
+        "topp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "repetition_penalty": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "presence_penalty": {
+          "type": "number"
+        },
+        "thinking": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "TranslationShortlist": {
       "type": "object",
-      "required": ["file", "bytes"],
+      "required": [
+        "file",
+        "bytes"
+      ],
       "additionalProperties": false,
       "properties": {
-        "file": { "type": "string", "minLength": 1 },
-        "bytes": { "type": "integer", "minimum": 1 }
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "Translation": {
       "type": "object",
-      "required": ["folder", "model", "source", "target", "from", "to"],
+      "required": [
+        "folder",
+        "model",
+        "source",
+        "target",
+        "from",
+        "to"
+      ],
       "additionalProperties": false,
       "properties": {
-        "folder": { "type": "string", "minLength": 1 },
-        "model": { "type": "string", "minLength": 1 },
-        "source": { "type": "string", "minLength": 1 },
-        "target": { "type": "string", "minLength": 1 },
-        "from": { "type": "string", "minLength": 1 },
-        "to": { "type": "string", "minLength": 1 },
-        "shortlist": { "$ref": "#/$defs/TranslationShortlist" }
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shortlist": {
+          "$ref": "#/$defs/TranslationShortlist"
+        }
       }
     },
     "LinkedUrl": {
       "type": "object",
-      "required": ["checkpoint", "tokenizer"],
+      "required": [
+        "checkpoint",
+        "tokenizer"
+      ],
       "additionalProperties": false,
       "properties": {
-        "checkpoint": { "type": "string", "minLength": 1 },
-        "tokenizer": { "type": "string", "minLength": 1 }
+        "checkpoint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenizer": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "SharedEntry": {
@@ -253,33 +440,93 @@
         "placeholder"
       ],
       "properties": {
-        "group": { "$ref": "#/$defs/GroupId" },
-        "id": { "type": "string", "minLength": 1 },
-        "name": { "type": "string", "minLength": 1 },
-        "note": { "type": "string", "minLength": 1 },
-        "japanese": { "type": "boolean" },
-        "thinks": { "type": "boolean" },
-        "pfml": { "type": "boolean", "const": true },
-        "wide": { "type": "boolean" },
-        "needs": { "type": "number", "exclusiveMinimum": 0 },
-        "options": { "$ref": "#/$defs/ListOptions" },
-        "template": { "type": "string" },
-        "generation": { "$ref": "#/$defs/Generation" },
-        "prompt": { "type": "string" },
-        "placeholder": { "type": "string" }
+        "group": {
+          "$ref": "#/$defs/GroupId"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "japanese": {
+          "type": "boolean"
+        },
+        "thinks": {
+          "type": "boolean"
+        },
+        "pfml": {
+          "type": "boolean",
+          "const": true
+        },
+        "wide": {
+          "type": "boolean"
+        },
+        "needs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "options": {
+          "$ref": "#/$defs/ListOptions"
+        },
+        "template": {
+          "type": "string"
+        },
+        "generation": {
+          "$ref": "#/$defs/Generation"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string"
+        }
       }
     },
     "SiteEntry": {
       "allOf": [
-        { "$ref": "#/$defs/SharedEntry" },
+        {
+          "$ref": "#/$defs/SharedEntry"
+        },
         {
           "type": "object",
-          "required": ["source", "checkpoint", "tokenizer", "bytes"],
+          "required": [
+            "source",
+            "checkpoint",
+            "tokenizer",
+            "bytes"
+          ],
           "properties": {
-            "source": { "type": "string", "minLength": 1 },
-            "checkpoint": { "type": "string", "minLength": 1 },
-            "tokenizer": { "type": "string", "minLength": 1 },
-            "bytes": { "type": "integer", "minimum": 1 }
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "checkpoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tokenizer": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         }
       ],
@@ -287,25 +534,56 @@
     },
     "RemoteEntry": {
       "allOf": [
-        { "$ref": "#/$defs/SharedEntry" },
+        {
+          "$ref": "#/$defs/SharedEntry"
+        },
         {
           "type": "object",
-          "required": ["hf", "download"],
+          "required": [
+            "hf",
+            "download"
+          ],
           "properties": {
-            "hf": { "$ref": "#/$defs/Hf" },
-            "original": { "type": "string", "minLength": 1 },
-            "download": { "type": "integer", "minimum": 1 },
-            "conversion": { "$ref": "#/$defs/Conversion" },
+            "hf": {
+              "$ref": "#/$defs/Hf"
+            },
+            "original": {
+              "type": "string",
+              "minLength": 1
+            },
+            "download": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "conversion": {
+              "$ref": "#/$defs/Conversion"
+            },
             "shares": {
               "type": "array",
               "minItems": 1,
-              "items": { "type": "string", "minLength": 1 }
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             },
-            "weights": { "$ref": "#/$defs/Dtype" },
-            "converted": { "type": "integer", "minimum": 1 },
-            "loaded": { "type": "integer", "minimum": 1 },
-            "table": { "type": "integer", "minimum": 1 },
-            "rebuilt": { "type": "boolean" }
+            "weights": {
+              "$ref": "#/$defs/Dtype"
+            },
+            "converted": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "loaded": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "table": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "rebuilt": {
+              "type": "boolean"
+            }
           }
         }
       ],
@@ -313,14 +591,28 @@
     },
     "TranslatingEntry": {
       "allOf": [
-        { "$ref": "#/$defs/SharedEntry" },
+        {
+          "$ref": "#/$defs/SharedEntry"
+        },
         {
           "type": "object",
-          "required": ["source", "translation", "bytes"],
+          "required": [
+            "source",
+            "translation",
+            "bytes"
+          ],
           "properties": {
-            "source": { "type": "string", "minLength": 1 },
-            "translation": { "$ref": "#/$defs/Translation" },
-            "bytes": { "type": "integer", "minimum": 1 }
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "translation": {
+              "$ref": "#/$defs/Translation"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         }
       ],
@@ -328,14 +620,28 @@
     },
     "LinkedEntry": {
       "allOf": [
-        { "$ref": "#/$defs/SharedEntry" },
+        {
+          "$ref": "#/$defs/SharedEntry"
+        },
         {
           "type": "object",
-          "required": ["source", "url", "bytes"],
+          "required": [
+            "source",
+            "url",
+            "bytes"
+          ],
           "properties": {
-            "source": { "type": "string", "minLength": 1 },
-            "url": { "$ref": "#/$defs/LinkedUrl" },
-            "bytes": { "type": "integer", "minimum": 1 }
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "$ref": "#/$defs/LinkedUrl"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         }
       ],
@@ -343,10 +649,18 @@
     },
     "Entry": {
       "oneOf": [
-        { "$ref": "#/$defs/SiteEntry" },
-        { "$ref": "#/$defs/RemoteEntry" },
-        { "$ref": "#/$defs/TranslatingEntry" },
-        { "$ref": "#/$defs/LinkedEntry" }
+        {
+          "$ref": "#/$defs/SiteEntry"
+        },
+        {
+          "$ref": "#/$defs/RemoteEntry"
+        },
+        {
+          "$ref": "#/$defs/TranslatingEntry"
+        },
+        {
+          "$ref": "#/$defs/LinkedEntry"
+        }
       ]
     }
   }
