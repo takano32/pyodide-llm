@@ -317,7 +317,7 @@ async function checkTokenAttentions() {
     const verdict: Verdict = { ok: true, worstRelative: 0 };
     try {
       for (const size of TOKEN_ATTENTION_SIZES) {
-        const pipes = {} as AttentionPipes;
+        const pipes: AttentionPipes = {};
         if (form.attention === "vec") {
           pipes.vecShape = vecAttention(form.vecSubgroups).shape(size);
           if (pipes.vecShape.none) throw new Error(pipes.vecShape.none);

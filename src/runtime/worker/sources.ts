@@ -186,7 +186,6 @@ export function download(model: Parts, signal: AbortSignal, load: number, shown 
   };
   // The download runs while Pyodide loads, so it usually ends long before into() can write anything into Python.
   // Its own seconds are the time until the last byte arrived, not the time until the waiting was over as well.
-  const source = { overlapped: true } as Required<Source>;
   const finished = Promise.all(Array.from({ length: Math.min(CONNECTIONS, parts) }, connection))
     .then(() => { source.seconds = since(started); }, (error) => {
       inner.abort(error);  // T129 (3): the other connections stop with the part that failed for good
@@ -196,25 +195,29 @@ export function download(model: Parts, signal: AbortSignal, load: number, shown 
   // a load that is cancelled while Pyodide still loads never gets to into(): that is no unhandled rejection
   finished.catch(() => {});
   // a download that fails before the header came fails the wait for it
-  source.header = Promise.race([header, finished.then(() => head)]);
-  source.header.catch(() => {});
-  // write(offset, chunk) receives everything queued so far, and every later chunk
-  // T129 (3): the load stops the download where it failed without it (the memory refused the queued chunks, or the
-  // checkpoint before into(): weightsBuffer() said no)
-  source.stop = (why) => inner.abort(why);
-  source.into = async (write) => {
-    sink = write;
-    try {
-      queue.splice(0).forEach(([offset, chunk]) => write(offset, chunk));
-    } catch (error) {
-      source.stop(error);
-      throw error;
-    }
-    await finished;
-    if (received !== model.bytes) {
-      throw new Error(`${model.checkpoint}: got ${received} bytes instead of ${model.bytes}`);
-    }
+  const source: Required<Source> = {
+    overlapped: true,
+    seconds: 0,
+    header: Promise.race([header, finished.then(() => head)]),
+    // write(offset, chunk) receives everything queued so far, and every later chunk
+    // T129 (3): the load stops the download where it failed without it (the memory refused the queued chunks, or the
+    // checkpoint before into(): weightsBuffer() said no)
+    stop: (why) => inner.abort(why),
+    into: async (write) => {
+      sink = write;
+      try {
+        queue.splice(0).forEach(([offset, chunk]) => write(offset, chunk));
+      } catch (error) {
+        source.stop(error);
+        throw error;
+      }
+      await finished;
+      if (received !== model.bytes) {
+        throw new Error(`${model.checkpoint}: got ${received} bytes instead of ${model.bytes}`);
+      }
+    },
   };
+  source.header.catch(() => {});
   return source;
 }
 

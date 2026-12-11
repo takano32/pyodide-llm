@@ -137,8 +137,10 @@ function fusedLayer(form: Form, pipes: Pipes, { dim, hidden, heads }: Pick<Layer
 // head, and where there is more than one their reduce (pipes.vecShape: its shape; v.parts, u.vecParams(nwg))
 function attentionSteps(form: Attending, pipes: AttentionPipes, heads: number, cache: Cache, v: AttentionVectors, u: AttentionUniforms, group: Grouping): Step[] {
   if (form.attention !== "vec") {
+    if (!pipes.flash) throw new Error("missing flash attention pipeline");
     return [named("the attention (flash attention's tile)", "attention", [pipes.flash, group(pipes.flash, [[0, v.q], [1, cache.keys], [2, cache.values], [3, v.att], [4, u.flash], [5, u.step]]), heads, 1])];
   }
+  if (!pipes.vecShape || !pipes.vec || !pipes.vecReduce) throw new Error("missing vec attention pipelines");
   const nwg = shared.WGSL.flashVecSplits(pipes.vecShape, u.positions!), params = u.vecParams!(nwg), which = form.vecSubgroups ? ", subgroups" : "";
   return [named(`the attention (flash_attn_vec${which}: ${nwg} parts of the positions a head)`, "attention",
     [pipes.vec, group(pipes.vec, [[0, v.q], [1, cache.keys], [2, cache.values], [3, v.parts], [4, v.att], [5, params], [6, u.step]]), heads * nwg, 1]),

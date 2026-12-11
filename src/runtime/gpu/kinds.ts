@@ -141,7 +141,8 @@ export type GpuKind = {
 // (the order is the CPU's, forward/kinds.ts's: the order the state of the layers that keep one is staged in)
 export const GPU_KINDS: Record<LayerKind, GpuKind> = { attention, linear, convolution };
 // the kinds a model's layers are of, in the table's order
-export const kindsOf = (plan: Pick<Started, "kinds">) => (Object.keys(GPU_KINDS) as LayerKind[]).filter((kind) => plan.kinds.includes(kind));
+const GPU_KIND_ORDER: readonly LayerKind[] = ["attention", "linear", "convolution"];
+export const kindsOf = (plan: Pick<Started, "kinds">) => GPU_KIND_ORDER.filter((kind) => plan.kinds.includes(kind));
 // the layers that keep keys and values here (every one, but an LFM2's convolution layers and a Qwen3.5's linear-attention
 // layers), in order: an attending layer's place among them is its index here
 export const attendingOf = (plan: Pick<Started, "kinds">) => plan.kinds.flatMap((kind, l) => (GPU_KINDS[kind].cached ? [l] : []));

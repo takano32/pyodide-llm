@@ -306,14 +306,7 @@ export function ownStops(options: Options, model: OwnStops): Options {
 // converter's header says, contextFitted(), the header's seq_len is written as that as it passes, here and in the file
 // kept as it comes. The converter's own header stays: a quantized file is the same at any context but for it)
 export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: number, { resuming = false, mirror = false } = {}) {
-  const into = {
-    weights: undefined, bytes: 0,
-    release() {
-      into.weights?.destroy();
-      into.weights = undefined;
-    },
-  } as { weights: Weights | undefined; bytes: number; release(): void; sink: Sink; context?: number };
-  into.sink = {
+  const sink: Sink = {
     // form: what lays out the checkpoint and sizes the forward pass besides the header (llm.FORM, T115, T144)
     open(bytes, header, dtype, form) {
       into.release();  // an earlier try (another tokenizer) that got this far
@@ -359,6 +352,14 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
         view.release();
       }
     },
+  };
+  const into: { weights: Weights | undefined; bytes: number; release(): void; sink: Sink; context?: number } = {
+    weights: undefined, bytes: 0,
+    release() {
+      into.weights?.destroy();
+      into.weights = undefined;
+    },
+    sink,
   };
   return into;
 }

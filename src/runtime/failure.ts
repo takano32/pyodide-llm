@@ -109,9 +109,17 @@ export const lastLine = (text: unknown) => String(text).trim().split("\n").pop()
  *   V8 also raises RangeError for a stack overflow, which is not this): kind "memory", and the error's last line;
  * - anything else by its name and words (told(): "TypeError: Load failed", and never "[object Object]").
  * Where it happened (stack) stays the caught value's. */
+function isFailure(caught: unknown): caught is Failure {
+  return Boolean(kindOf(caught));
+}
+
+function isThrown(caught: unknown): caught is Thrown {
+  return typeof caught === "object" && caught !== null;
+}
+
 export function failureOf(caught: unknown): Failure {
-  if (kindOf(caught)) return caught as Failure;
-  const thrown = caught as Thrown | null | undefined;
+  if (isFailure(caught)) return caught;
+  const thrown = isThrown(caught) ? caught : undefined;
   const [, name = thrown?.name, text = thrown?.message] = thrown?.type === "JsException" ? JS_EXCEPTION.exec(lastLine(thrown.message)) ?? [] : [];
   const memory = thrown?.type === "MemoryError" || name === "InternalError" || (name === "RangeError" && !/call stack/i.test(text ?? ""));
   const message = memory ? lastLine(text ?? caught)

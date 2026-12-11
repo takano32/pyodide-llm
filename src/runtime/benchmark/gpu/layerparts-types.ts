@@ -26,7 +26,7 @@ export type Tried = Attending & { name: string; tiles?: boolean; engine?: boolea
 // form that put them
 export type PipeKey = "small" | "flash" | "norm" | "rope" | "swiglu" | "product" | "qkv" | "add" | "glu" | "quantize" | "normQuantize" | "vec" | "vecReduce";
 export type Pipes = Record<PipeKey, GPUComputePipeline> & { vecShape: FlashVecShape };
-export type AttentionPipes = Pick<Pipes, "flash" | "vec" | "vecReduce" | "vecShape">;
+export type AttentionPipes = Partial<Pick<Pipes, "flash" | "vec" | "vecReduce" | "vecShape">>;
 // what a binding takes: a buffer, or a range of one
 export type Bindable = GPUBuffer | GPUBufferBinding;
 export type Entry = [binding: number, resource: Bindable];

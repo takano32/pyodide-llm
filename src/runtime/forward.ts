@@ -109,14 +109,27 @@ export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, dev
         // offsets there, as apart.rows does below)
         const GPU_ALONE_SET = new Set<string>(GPU_ALONE);
         const kept = (name: string) => GPU_ALONE_SET.has(name) || (Boolean(direct.rows) && name === "per_layer_table");
-        plan.tensors = Object.fromEntries(Object.entries(plan.tensors).map(([name, t]) => [name, kept(name) ? t
-          : { ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}) }] as const)) as Plan["tensors"];
+        const isTensorKey = (k: string): k is keyof Plan["tensors"] => k in plan.tensors;
+        const next: Plan["tensors"] = {};
+        for (const [name, t] of Object.entries(plan.tensors)) {
+          if (isTensorKey(name)) {
+            next[name] = kept(name) ? t : { ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}) };
+          }
+        }
+        plan.tensors = next;
       }
       // (T329.2.2: every tensor where it is in memory; the table of every layer's inputs is the hole, whose offsets
       // place() leaves as they are in the checkpoint, which only apart.rows reads)
       if (apart) {
-        plan.tensors = Object.fromEntries(Object.entries(plan.tensors).map(([name, t]) => [name, { ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}),
-          ...(t.layers ? { layers: t.layers.map((part) => ({ ...part, offset: place(part.offset), ...(part.scales ? { scales: place(part.scales) } : {}) })) } : {}) }] as const)) as Plan["tensors"];
+        const isTensorKey = (k: string): k is keyof Plan["tensors"] => k in plan.tensors;
+        const next: Plan["tensors"] = {};
+        for (const [name, t] of Object.entries(plan.tensors)) {
+          if (isTensorKey(name)) {
+            next[name] = { ...t, offset: place(t.offset), ...(t.scales ? { scales: place(t.scales) } : {}),
+              ...(t.layers ? { layers: t.layers.map((part) => ({ ...part, offset: place(part.offset), ...(part.scales ? { scales: place(part.scales) } : {}) })) } : {}) };
+          }
+        }
+        plan.tensors = next;
       }
       outside.engine = createForward({ memory, base, size: direct ? direct.stored : apart ? apart.stored : size, kernels, spawn, gpu, gpuRoom,
         deviceMemory, maxBufferSize, gpuRemembered, gpuForce, halfKeys, direct, trying, plan, rows: apart?.rows ?? direct?.rows, oneThread, extensions });

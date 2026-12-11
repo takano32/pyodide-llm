@@ -8,7 +8,7 @@
 import { KIND, packingOf } from "../jobs.ts";
 import { halfToFloat } from "./memory.ts";
 import { GPU_ALONE } from "./alone.ts";
-import type { Kernels, Packed, Packing, Ready } from "../jobs.ts";
+import type { Kernels, Packing, Ready } from "../jobs.ts";
 import type { Direct } from "./alone.ts";
 import type { Held, Room } from "./kinds.ts";
 import type { Derived, Part, Plan, Tensor, TensorName } from "../contracts/plan.ts";
@@ -155,7 +155,7 @@ export function tensorsOf({ plan, base, room, k, relaxed, direct, tables, spread
       // (a layer's values, scales and corrections: 0 where the packing has none)
       const layer = (l: number) => [values + l * rows * rowBytes, scales + l * scaled, corrections && corrections + l * corrected];
       const job = !useRelaxed ? packing.jobs.plain : pairs && packing.jobs.pairs !== undefined ? packing.jobs.pairs : packing.jobs.relaxed;
-      return { rows, n, kind: t.kind as Packed, group: t.group, layer, job, ready: readyOf(packing, useRelaxed),
+      return { rows, n, kind: t.kind === "f16" || t.kind === "u8" ? "f32" : t.kind, group: t.group, layer, job, ready: readyOf(packing, useRelaxed),
         unrounded: packing.jobs.unrounded };
     }
     // (a layer of a stack that is float32 by itself: widened or taken as it is, where it is)

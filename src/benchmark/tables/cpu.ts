@@ -141,14 +141,13 @@ export function kernelsTable(kernels: CpuKernels, read?: number): string[] {
 export function cpuResult(answer: Answer<CpuFound>): Result<"cpu"> {
   if (answer.error || !answer.result) return { status: "error", markdown: answer.error ?? "no result" };
   const r = answer.result;
-  if (r.none) return { status: "none", markdown: r.none };
+  if (r.none !== undefined) return { status: "none", markdown: r.none };
   const c: CpuCeilings = r.ceilings ?? {};
   const cutShort = [...(c.read ?? []), c.dot, c.dotRegisters, c.fma].some((one) => one?.cutShort);
   const notFinite = (r.rows ?? []).some((row) => row.finite === false);
   const said = [...(notFinite ? ["**The logits were not finite numbers: the forward pass computed something wrong.**"] : []),
     ...(cutShort ? ["**A ceiling's loop did not do its work (its checksum or its time): the compiler cut it short, and its number is no ceiling.**"] : [])];
-  // (r.none was ruled out above, which TypeScript does not narrow on: a string's truth)
-  const measured = r as CpuMeasured;
+  const measured: CpuMeasured = r;
   const lines = [...cpuTable(measured), ...said.flatMap((line) => ["", line])];
   return { status: said.length ? "wrong" : "ok", data: measured, markdown: lines.join("\n"), said };
 }

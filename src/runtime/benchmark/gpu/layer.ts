@@ -325,7 +325,7 @@ async function attentionLengths(shape: LayerShape): Promise<AttentionLengths> {
           };
         };
         const running = forms.map((form, i) => (pipes[i].none ? null
-          : timing(caches.map((cache) => attentionSteps(form, pipes[i] as AttentionPipes, heads, cache, v, u, group)))));
+          : timing(caches.map((cache) => attentionSteps(form, pipes[i], heads, cache, v, u, group)))));
         const results = await validated(() => interleaved(running.filter((one): one is Submission => Boolean(one)), MATVEC_MOST));
         let k = 0;
         running.forEach((submission, i) => {

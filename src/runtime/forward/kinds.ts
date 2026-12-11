@@ -124,4 +124,4 @@ export const LAYER_KINDS: Record<LayerKind, Kind> = { attention, linear, convolu
 
 // T641.3: the GPU's plan's numbers of every kind of the table that has some (gpu.plan()), each null where a model has
 // no layer of that kind (gpuside.ts starts from these, and the kinds the model has write theirs over them)
-export const NO_KIND_NUMBERS = Object.fromEntries(Object.entries(LAYER_KINDS).flatMap(([name, { gpu }]) => (gpu?.plan ? [[name, null]] : []))) as KindNumbers;
+export const NO_KIND_NUMBERS: KindNumbers = { convolution: null, linear: null };

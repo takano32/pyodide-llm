@@ -157,7 +157,11 @@ export function gpuFit({ shape, weights, device, direct }:
     const block = lastKept(shape) + 1, blockless = (name: string) => Object.entries(stackPlaces).find(([k]) => k === name)?.[1]?.slice(0, block).every((place) => place < 0) ?? false;
     // (T568.4: and the kinds' own, after every model's)
     // (T334.1: and a Gemma 4's own)
-    return Object.fromEntries(Object.entries({ wq, wk, wv, wo, w1, w2, w3, ...own.matrices, ...sized.matrices }).filter(([name, m]) => m && (steps || !blockless(name)))) as Record<string, Held>;
+    const out: Record<string, Held> = {};
+    for (const [name, m] of Object.entries({ wq, wk, wv, wo, w1, w2, w3, ...own.matrices, ...sized.matrices })) {
+      if (m && (steps || !blockless(name))) out[name] = m;
+    }
+    return out;
   }
   // (T155: int6 weights too, widened to int8 on the GPU, and a model in a 64-bit memory: gpu.ts; T232: ternary weights
   // as they are, in their groups of 128. The 27B, T233, is ternary in a rotated basis with linear-attention layers: the
@@ -305,7 +309,14 @@ export function gpuFit({ shape, weights, device, direct }:
   }
   // T545: the same, each with the kind of the layers it is of where it is not every layer's (kindOf()), for the plan
   function gpuVectorsOf(): Vectors {
-    return Object.fromEntries(Object.entries(gpuVectors()).map(([name, vector]) => [name, kindOf(name, shape) ? { ...vector, of: kindOf(name, shape) } : vector] as const)) as Vectors;
+    const base = gpuVectors();
+    const isVectorKey = (k: string): k is keyof Vectors => k in base;
+    const out: Vectors = { ...base };
+    for (const [name, vector] of Object.entries(base)) {
+      const of = kindOf(name, shape);
+      if (of && isVectorKey(name)) out[name] = { ...vector, of };
+    }
+    return out;
   }
   return { matrices: gpuMatrices, vectors: gpuVectorsOf, unfit: gpuUnfit, tokensUnfit };
 

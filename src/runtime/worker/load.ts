@@ -182,7 +182,11 @@ function watchGpu(id: number) {
   if (!engine) return "prompts on the CPU (the NumPy engine runs this model)";
   // (the words of an engine without a GPU's side are the engine's: forward/reasons.ts, which this file cannot read)
   if (!engine.gpu) return `prompts on the CPU (${benchPage ? "the benchmark times the CPU" : engine.gpuWhyNot})`;
-  engine.gpu.then((note) => engineNow() === engine && postMessage({ type: "gpu", load: id, note, ...(engine.gpuReady ?? {}) } as GpuChose | GpuSaid));
+  engine.gpu.then((note) => {
+    if (engineNow() !== engine) return;
+    if (engine.gpuReady) postMessage({ type: "gpu", load: id, note, ...engine.gpuReady } satisfies GpuChose);
+    else postMessage({ type: "gpu", load: id, note } satisfies GpuSaid);
+  });
   return engine.gpuStatus ?? "prompts on the GPU";
 }
 

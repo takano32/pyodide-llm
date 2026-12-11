@@ -114,7 +114,7 @@ const STEPS: { [Name in Step]: (message: Asked<Name>) => Promise<BenchGpuResults
   bridge: ({ memory, rounds }) => bridge(memory, rounds),
 };
 function stepOf<Name extends Step>(message: Asked<Name>): Promise<BenchGpuResults[Name]> | undefined {
-  return Object.hasOwn(STEPS, message.step) ? STEPS[message.step as Name](message) : undefined;
+  return Object.hasOwn(STEPS, message.step) ? STEPS[message.step](message) : undefined;
 }
 
 onmessage = async ({ data }: MessageEvent<ToBenchGpu>) => {

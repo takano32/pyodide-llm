@@ -190,7 +190,9 @@ export async function stillKept(entry: Model) {
   if (!asksBefore(entry)) return true;
   const models = await listed();
   // (T643.1: a model of more than UNASKED_BYTES to fetch is one of Hugging Face: of the list, or of a repository nobody listed)
-  return models.some((one) => serves(one, weighed(entry as Remote | Unlisted)));
+  const isDownloadable = (m: Model): m is Remote | Unlisted => asksBefore(m);
+  if (!isDownloadable(entry)) return true;
+  return models.some((one) => serves(one, weighed(entry)));
 }
 
 /** T505.4's review: a model of an address whose repository could not be listed, as this browser kept it (repository.ts's

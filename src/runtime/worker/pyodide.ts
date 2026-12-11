@@ -116,8 +116,18 @@ const QUIET_SECONDS = 30;
 // (T368.3) what watches a load's arrivals: the count, stop() (the fetch as it was), quiet(seconds) (below)
 type Watch = { arrived: number; stop(): void; quiet(seconds: number): { promise: Promise<void>; cancel(): void } };
 function watchArrivals() {
-  const watch = { arrived: 0 } as Watch;
   const plain = self.fetch;
+  let observer: PerformanceObserver | undefined;
+  const watch: Watch = {
+    arrived: 0,
+    stop() {
+      self.fetch = plain;
+      observer?.disconnect();
+    },
+    quiet(seconds) {
+      return silence(seconds, () => watch.arrived + modelBytes);
+    },
+  };
   // T129 (6): a browser that would not make a Response of a stream piped through a TransformStream gets its responses
   // as they came, each counted once as it arrives (the three engines of the CI make them; a throw in the wrapper
   // failed every fetch of the load). Tried once on an empty stream, before a response's body is touched
@@ -143,20 +153,12 @@ function watchArrivals() {
     }));
     return new Response(counted, { status: res.status, statusText: res.statusText, headers: res.headers });
   };
-  let observer: PerformanceObserver | undefined;
   try {
     observer = new PerformanceObserver((list) => { watch.arrived += list.getEntries().length; });
     observer.observe({ type: "resource" });
   } catch {
     observer = undefined;  // no PerformanceObserver here: the fetches alone
   }
-  watch.stop = () => {
-    self.fetch = plain;
-    observer?.disconnect();
-  };
-  /** { promise, cancel }: the promise settles once nothing has arrived for seconds: neither what this watch counts
-   * nor the model's parts (T298: modelBytes). silence() counts it in the ticks that ran */
-  watch.quiet = (seconds) => silence(seconds, () => watch.arrived + modelBytes);
   return watch;
 }
 

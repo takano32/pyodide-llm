@@ -165,8 +165,11 @@ const fitsKept = (file: Listed) => {
 type Entry = { name: string; note?: string; download?: number; hf: { repo?: string; revision?: string; weights?: string };
   conversion?: { dtype?: Dtype; blocks?: boolean } };
 /** A model as one of a repository nobody listed, where it is one (and not a file of the disk, or of the list). */
+function isUnlisted(entry: Model | undefined): entry is Unlisted {
+  return Boolean(entry && entry.id === "local" && "hf" in entry && typeof entry.hf?.repo === "string");
+}
 export const unlisted = (entry: Model | undefined): Unlisted | undefined =>
-  entry && entry.id === "local" && "hf" in entry && typeof entry.hf?.repo === "string" ? (entry as Unlisted) : undefined;
+  isUnlisted(entry) ? entry : undefined;
 /** Whether a model is one nobody named a file of: its conversion asks for model.safetensors. */
 export const unnamed = (entry: Entry) => entry.hf.weights === SAFETENSORS;
 /** What the page says of a model of a repository beside its name: where it is from, the revision that is not main,
