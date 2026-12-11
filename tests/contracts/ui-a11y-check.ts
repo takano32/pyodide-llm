@@ -67,4 +67,65 @@ for (const cssRel of ["src/styles/chat.css", "src/styles/benchmark.css", "src/st
   assert.ok(read(cssRel).includes(":focus-visible"), `${cssRel} must define :focus-visible styling`);
 }
 
+
+// 5. T1461: WCAG 2.1 AA contrast ratio audit (>= 4.5:1) for light & dark themes in tokens.css
+function relativeLuminance(hex: string): number {
+  const clean = hex.replace("#", "");
+  const rgb = [0, 2, 4].map((i) => Number.parseInt(clean.slice(i, i + 2), 16) / 255);
+  const lin = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function contrastRatio(fg: string, bg: string): number {
+  const l1 = relativeLuminance(fg);
+  const l2 = relativeLuminance(bg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function parseTokens(cssBlock: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of cssBlock.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+    out[m[1]] = m[2];
+  }
+  return out;
+}
+
+const tokensCss = read("src/styles/tokens.css");
+const darkIdx = tokensCss.indexOf("prefers-color-scheme: dark");
+assert.ok(darkIdx > 0, "tokens.css must define dark theme block");
+const lightTokens = parseTokens(tokensCss.slice(0, darkIdx));
+const darkTokens = parseTokens(tokensCss.slice(darkIdx));
+
+const contrastPairs: Array<[string, string]> = [
+  ["text", "bg"],
+  ["text", "panel"],
+  ["muted", "bg"],
+  ["muted", "panel"],
+  ["accent", "bg"],
+  ["accent", "panel"],
+  ["accent-text", "accent"],
+  ["bad", "bg"],
+  ["bad", "panel"],
+  ["ok", "bg"],
+  ["ok", "panel"],
+  ["warn", "bg"],
+  ["warn", "panel"],
+  ["err", "bg"],
+  ["picker-warn-text", "panel"],
+];
+for (const [themeName, tokens] of [["light", lightTokens], ["dark", darkTokens]] as const) {
+  for (const [fg, bg] of contrastPairs) {
+    assert.ok(tokens[fg] && tokens[bg], `tokens.css (${themeName}) missing --${fg} or --${bg}`);
+    const ratio = contrastRatio(tokens[fg], tokens[bg]);
+    assert.ok(
+      ratio >= 4.5,
+      `WCAG 2.1 AA contrast failure in ${themeName} theme: --${fg} (${tokens[fg]}) on --${bg} (${tokens[bg]}) = ${ratio.toFixed(2)}:1 (< 4.5:1)`,
+    );
+  }
+}
+
+// HistoryDrawer Escape key dismissal + focus restoration + modal.css focus-visible
+const historyDrawerSrc = read("src/page/components/HistoryDrawer.tsx");
+assert.ok(historyDrawerSrc.includes('"Escape"'), "HistoryDrawer.tsx must support Escape key dismissal");
+assert.ok(historyDrawerSrc.includes("toggleRef.current?.focus()"), "HistoryDrawer.tsx must restore focus to toggle button on close");
+assert.ok(read("src/styles/picker/modal.css").includes(":focus-visible"), "picker/modal.css must define :focus-visible styling");
+
 console.log("ui-a11y-check: ok (ARIA roles, aria-live regions, keyboard nav, focus restore, and OPFS storage UI verified)");

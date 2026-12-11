@@ -8,14 +8,14 @@
   --line: #e4e4e7;
   --accent: #2563eb;
   --accent-text: #ffffff;
-  --bad: #dc2626;
+  --bad: #b91c1c;
   --ok: #15803d;
   --warn: #b45309;
   --err: #b91c1c;
   --picker-line-strong: #d4d4d8;
   --picker-accent-fill: #2563eb;
   --picker-warn-border: #ca8a04;
-  --picker-warn-text: #a16207;
+  --picker-warn-text: #854d0e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,13 +26,13 @@
     --muted: #9a9aa3;
     --line: #2c2c31;
     --accent: #60a5fa;
-    --accent-text: #ffffff;
+    --accent-text: #09090b;
     --bad: #f87171;
     --ok: #4ade80;
     --warn: #fbbf24;
     --err: #f87171;
     --picker-line-strong: #3f3f46;
-    --picker-accent-fill: #2563eb;
+    --picker-accent-fill: #60a5fa;
     --picker-warn-border: #eab308;
     --picker-warn-text: #facc15;
   }

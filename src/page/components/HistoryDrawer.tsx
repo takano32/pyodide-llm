@@ -41,6 +41,11 @@ export function HistoryDrawer(props: { readonly initialOpen?: boolean } = {}) {
   const [notice, setNotice] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const closeDrawer = () => {
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
 
   useEffect(() => {
     document.body.classList.toggle("drawer-scroll-lock", open);
@@ -126,6 +131,7 @@ export function HistoryDrawer(props: { readonly initialOpen?: boolean } = {}) {
   return (
     <>
       <button
+        ref={toggleRef}
         id="history-toggle"
         type="button"
         class="history-toggle"
@@ -141,6 +147,7 @@ export function HistoryDrawer(props: { readonly initialOpen?: boolean } = {}) {
           id="history-drawer"
           class="history-drawer"
           aria-label="会話履歴"
+          onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); closeDrawer(); } }}
           onTouchStart={(e) => {
             if (e.touches.length === 1 && e.touches[0]) {
               swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -172,7 +179,7 @@ export function HistoryDrawer(props: { readonly initialOpen?: boolean } = {}) {
               type="button"
               class="history-close"
               aria-label="閉じる"
-              onClick={() => setOpen(false)}
+              onClick={closeDrawer}
             >
               ✕
             </button>
