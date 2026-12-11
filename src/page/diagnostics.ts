@@ -1,5 +1,34 @@
-// src/page/diagnostics.ts (T925.2): Token probability inspector popover,
-// layer diagnostics panel with anomaly highlight, and JSON/Markdown copy UI.
+// src/page/diagnostics.ts (T925.2, T1439): Token probability inspector popover,
+// layer diagnostics panel with anomaly highlight, JSON/Markdown copy UI, and
+// one-click environment diagnostic summary (WebGPU features, WASM64/Relaxed SIMD,
+// OPFS quota, COI status, and recent error history).
+
+export interface DiagnosticErrorEvent {
+  ts: string;
+  level: string;
+  source: string;
+  detail: string;
+}
+
+const ERROR_RING_READER_KEY = Symbol.for("pyodide-llm.errorRingEntries");
+
+function isDiagnosticErrorEvent(value: unknown): value is DiagnosticErrorEvent {
+  if (typeof value !== "object" || value === null) return false;
+  return (
+    "ts" in value && typeof value.ts === "string"
+    && "level" in value && typeof value.level === "string"
+    && "source" in value && typeof value.source === "string"
+    && "detail" in value && typeof value.detail === "string"
+  );
+}
+
+function readGlobalErrorRing(): DiagnosticErrorEvent[] {
+  const reader: unknown = Reflect.get(globalThis, ERROR_RING_READER_KEY);
+  if (typeof reader !== "function") return [];
+  const raw: unknown = reader();
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isDiagnosticErrorEvent);
+}
 
 export interface TopKCandidateEntry {
   token_id: number;
@@ -35,6 +64,192 @@ export interface DiagnosticsReport {
     anomaly_layers: string[];
     layers: LayerDiagEntry[];
   };
+}
+
+export interface EnvironmentDiagnosticsSummary {
+  capturedAt: string;
+  userAgent: string;
+  coi: {
+    crossOriginIsolated: boolean;
+    sharedArrayBuffer: boolean;
+  };
+  wasm: {
+    wasm64: boolean;
+    relaxedSimd: boolean;
+  };
+  webgpu: {
+    available: boolean;
+    adapter: string | null;
+    features: string[];
+    maxBufferSizeMiB: number | null;
+    error: string | null;
+  };
+  opfs: {
+    available: boolean;
+    usageMiB: number | null;
+    quotaMiB: number | null;
+    error: string | null;
+  };
+  recentErrors: Array<{
+    timestamp: string;
+    level: string;
+    source: string;
+    detail: string;
+  }>;
+}
+
+// Minimal valid WebAssembly module containing a single f32x4.relaxed_madd instruction (0xfd 0x85 0x02).
+const RELAXED_SIMD_PROBE = new Uint8Array([
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+  0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+  0x03, 0x02, 0x01, 0x00,
+  0x0a, 0x3b, 0x01, 0x39, 0x00,
+  0xfd, 0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0xfd, 0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0xfd, 0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0xfd, 0x85, 0x02,
+  0x1a, 0x0b,
+]);
+
+export function probeWasm64(): boolean {
+  if (typeof WebAssembly === "undefined" || typeof WebAssembly.Memory !== "function") return false;
+  try {
+    const desc: WebAssembly.MemoryDescriptor & { index?: string } = { initial: 1, index: "i64" };
+    const mem = new WebAssembly.Memory(desc);
+    return mem.buffer.byteLength >= 65536;
+  } catch (error) {
+    return error instanceof Error ? false : false;
+  }
+}
+
+export function probeRelaxedSimd(): boolean {
+  if (typeof WebAssembly === "undefined" || typeof WebAssembly.validate !== "function") return false;
+  try {
+    return WebAssembly.validate(RELAXED_SIMD_PROBE);
+  } catch (error) {
+    return error instanceof Error ? false : false;
+  }
+}
+
+export interface EnvironmentProbeOverrides {
+  capturedAt?: string;
+  userAgent?: string;
+  crossOriginIsolated?: boolean;
+  sharedArrayBuffer?: boolean;
+  wasm64?: boolean;
+  relaxedSimd?: boolean;
+  gpu?: GPU | null;
+  storage?: Pick<StorageManager, "estimate" | "getDirectory"> | null;
+  recentErrors?: readonly DiagnosticErrorEvent[];
+}
+
+/** T1439: Collect WebGPU features, WASM64/Relaxed SIMD, OPFS quota, COI, and recent errors. */
+export async function collectEnvironmentDiagnostics(
+  overrides: EnvironmentProbeOverrides = {},
+): Promise<EnvironmentDiagnosticsSummary> {
+  const capturedAt = overrides.capturedAt ?? new Date().toISOString();
+  const userAgent = overrides.userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  const coi = overrides.crossOriginIsolated ?? Boolean(globalThis.crossOriginIsolated);
+  const sab = overrides.sharedArrayBuffer ?? typeof SharedArrayBuffer === "function";
+  const wasm64 = overrides.wasm64 ?? probeWasm64();
+  const relaxedSimd = overrides.relaxedSimd ?? probeRelaxedSimd();
+
+  const gpuApi = overrides.gpu !== undefined
+    ? overrides.gpu
+    : (typeof navigator !== "undefined" ? navigator.gpu ?? null : null);
+  const webgpu: EnvironmentDiagnosticsSummary["webgpu"] = {
+    available: Boolean(gpuApi),
+    adapter: null,
+    features: [],
+    maxBufferSizeMiB: null,
+    error: null,
+  };
+  if (gpuApi) {
+    try {
+      const adapter = await gpuApi.requestAdapter();
+      if (!adapter) {
+        webgpu.error = "No WebGPU adapter returned";
+      } else {
+        const info = adapter.info;
+        const label = [info?.vendor, info?.architecture, info?.device]
+          .filter((part): part is string => typeof part === "string" && part.length > 0)
+          .join(" / ");
+        webgpu.adapter = label || "WebGPU adapter";
+        webgpu.features = [...adapter.features].sort();
+        const maxBuf = adapter.limits?.maxBufferSize;
+        webgpu.maxBufferSizeMiB = typeof maxBuf === "number" ? Math.round(maxBuf / (1024 * 1024)) : null;
+      }
+    } catch (error) {
+      webgpu.error = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  const storageApi = overrides.storage !== undefined
+    ? overrides.storage
+    : (typeof navigator !== "undefined" ? navigator.storage ?? null : null);
+  const opfs: EnvironmentDiagnosticsSummary["opfs"] = {
+    available: Boolean(storageApi && typeof storageApi.getDirectory === "function"),
+    usageMiB: null,
+    quotaMiB: null,
+    error: null,
+  };
+  if (storageApi && typeof storageApi.estimate === "function") {
+    try {
+      const est = await storageApi.estimate();
+      opfs.usageMiB = typeof est.usage === "number" ? Number((est.usage / (1024 * 1024)).toFixed(1)) : null;
+      opfs.quotaMiB = typeof est.quota === "number" ? Number((est.quota / (1024 * 1024)).toFixed(1)) : null;
+    } catch (error) {
+      opfs.error = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  const rawErrors = overrides.recentErrors ?? readGlobalErrorRing();
+  const recentErrors = rawErrors.slice(-10).map((e) => ({
+    timestamp: e.ts,
+    level: e.level,
+    source: e.source,
+    detail: e.detail,
+  }));
+
+  return {
+    capturedAt,
+    userAgent,
+    coi: { crossOriginIsolated: coi, sharedArrayBuffer: sab },
+    wasm: { wasm64, relaxedSimd },
+    webgpu,
+    opfs,
+    recentErrors,
+  };
+}
+
+/** T1439: Format environment diagnostic summary as copy-ready Markdown for bug reports. */
+export function formatEnvironmentDiagnostics(summary: EnvironmentDiagnosticsSummary): string {
+  const lines = [
+    "## pyodide-llm Environment Diagnostics",
+    "",
+    `- Captured: ${summary.capturedAt}`,
+    `- User-Agent: ${summary.userAgent || "unknown"}`,
+    `- COI / SharedArrayBuffer: crossOriginIsolated=${summary.coi.crossOriginIsolated ? "yes" : "no"}, SharedArrayBuffer=${summary.coi.sharedArrayBuffer ? "yes" : "no"}`,
+    `- WASM64 / Relaxed SIMD: WASM64=${summary.wasm.wasm64 ? "yes" : "no"}, Relaxed SIMD=${summary.wasm.relaxedSimd ? "yes" : "no"}`,
+    `- WebGPU: ${
+      !summary.webgpu.available
+        ? "unavailable"
+        : summary.webgpu.error
+          ? `error (${summary.webgpu.error})`
+          : `${summary.webgpu.adapter ?? "adapter"} (maxBufferSize=${summary.webgpu.maxBufferSizeMiB ?? "?"} MiB, features=${summary.webgpu.features.length > 0 ? summary.webgpu.features.join(", ") : "none"})`
+    }`,
+    `- OPFS / Storage Quota: opfs=${summary.opfs.available ? "yes" : "no"}, usage=${summary.opfs.usageMiB ?? "?"} MiB / quota=${summary.opfs.quotaMiB ?? "?"} MiB${summary.opfs.error ? ` (error: ${summary.opfs.error})` : ""}`,
+  ];
+  lines.push("");
+  lines.push(`### Recent Errors (${summary.recentErrors.length})`);
+  if (summary.recentErrors.length === 0) {
+    lines.push("- (none)");
+  } else {
+    for (const err of summary.recentErrors) {
+      lines.push(`- [${err.timestamp}] (${err.level}) ${err.source}: ${err.detail}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 /** T925.2.1: Format Top-5 candidates, probability, entropy, and latency for hover/tap popover */
@@ -91,6 +306,8 @@ export function mountDiagnosticsUI(): {
   const layersEl = document.getElementById("diagnostics-layers");
   const copyJsonBtn = document.getElementById("diagnostics-copy-json");
   const copyMdBtn = document.getElementById("diagnostics-copy-md");
+  const copyEnvBtn = document.getElementById("diagnostics-copy-env");
+  const envStatusEl = document.getElementById("diagnostics-env-status");
 
   const renderReport = (report: DiagnosticsReport): void => {
     lastReport = report;
@@ -133,20 +350,38 @@ export function mountDiagnosticsUI(): {
     });
   }
 
-  const copyText = (text: string): void => {
+  const copyText = async (text: string): Promise<boolean> => {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text);
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        console.warn(`[diagnostics] clipboard write failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
+    return false;
   };
 
   if (copyJsonBtn instanceof HTMLButtonElement) {
     copyJsonBtn.addEventListener("click", () => {
-      if (lastReport) copyText(formatDiagnosticsJson(lastReport));
+      if (lastReport) void copyText(formatDiagnosticsJson(lastReport));
     });
   }
   if (copyMdBtn instanceof HTMLButtonElement) {
     copyMdBtn.addEventListener("click", () => {
-      if (lastReport) copyText(formatDiagnosticsMarkdown(lastReport));
+      if (lastReport) void copyText(formatDiagnosticsMarkdown(lastReport));
+    });
+  }
+  if (copyEnvBtn instanceof HTMLButtonElement) {
+    copyEnvBtn.addEventListener("click", () => {
+      void (async () => {
+        const summary = await collectEnvironmentDiagnostics();
+        const copied = await copyText(formatEnvironmentDiagnostics(summary));
+        if (envStatusEl) {
+          envStatusEl.textContent = copied ? "Copied" : "Copy unavailable";
+          envStatusEl.hidden = false;
+        }
+      })();
     });
   }
 

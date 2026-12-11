@@ -284,8 +284,10 @@
         <div class="diag-header">
           <span>Diagnostics (Top-5 / Layers)</span>
           <div class="diag-actions">
+            <button id="diagnostics-copy-env" type="button" data-i18n="chat.diagnosticsCopyEnv">Copy Env Summary</button>
             <button id="diagnostics-copy-json" type="button">Copy JSON</button>
             <button id="diagnostics-copy-md" type="button">Copy Markdown</button>
+            <span id="diagnostics-env-status" class="diag-env-status" aria-live="polite" hidden></span>
           </div>
         </div>
         <div id="diagnostics-tokens" class="diag-tokens"></div>

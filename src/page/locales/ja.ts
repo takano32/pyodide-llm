@@ -13,6 +13,7 @@ export const ja: Record<MessageKey, string> = {
   "chat.settings": "設定",
   "chat.compareToggle": "2 モデル比較モード",
   "chat.diagnosticsToggle": "診断モード（Top-5 確率・層統計）",
+  "chat.diagnosticsCopyEnv": "環境診断をコピー",
   "chat.attachMedia": "画像・動画を添付（貼付・ドロップ対応）",
   "bench.title": "Pyodide LLM · ベンチマーク",
   "bench.runQuick": "クイック計測（モバイル安全）",

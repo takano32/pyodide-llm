@@ -5,13 +5,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  collectEnvironmentDiagnostics,
   type DiagnosticsReport,
+  formatEnvironmentDiagnostics,
   formatDiagnosticsJson,
   formatDiagnosticsMarkdown,
   formatTokenInspector,
 } from "../../src/page/diagnostics.ts";
 
-function main(): void {
+async function main(): Promise<void> {
   const report: DiagnosticsReport = {
     tokens: [
       {
@@ -78,6 +80,8 @@ function main(): void {
     "diagnostics-tokens",
     "diagnostics-popover",
     "diagnostics-layers",
+    "diagnostics-copy-env",
+    "diagnostics-env-status",
     "diagnostics-copy-json",
     "diagnostics-copy-md",
   ]) {
@@ -87,7 +91,60 @@ function main(): void {
   assert.ok(css.includes(".diagnostics-panel"), "chat.css missing .diagnostics-panel");
   assert.ok(css.includes(".diag-layer-anomaly"), "chat.css missing .diag-layer-anomaly");
 
+
+  // 5. T1439: One-click environment diagnostics summary (WebGPU, WASM64/Relaxed SIMD, OPFS, COI, recent errors)
+  const mockGpu = {
+    requestAdapter: async () => ({
+      info: { vendor: "arm", architecture: "valhall", device: "Immortalis-G715" },
+      features: new Set(["shader-f16", "subgroups"]),
+      limits: { maxBufferSize: 512 * 1024 * 1024 },
+    }),
+  } as unknown as GPU;
+  const mockStorage = {
+    estimate: async () => ({ usage: 120 * 1024 * 1024, quota: 2048 * 1024 * 1024 }),
+    getDirectory: async () => ({}) as FileSystemDirectoryHandle,
+  };
+  const envSummary = await collectEnvironmentDiagnostics({
+    capturedAt: "2026-12-11T00:00:00.000Z",
+    userAgent: "Android 15 Xiaomi 13T Pro",
+    crossOriginIsolated: true,
+    sharedArrayBuffer: true,
+    wasm64: true,
+    relaxedSimd: true,
+    gpu: mockGpu,
+    storage: mockStorage,
+    recentErrors: [
+      {
+        ts: "2026-12-11T00:00:00.000Z",
+        level: "error",
+        source: "gpu",
+        detail: "out of memory on layer 12",
+      },
+    ],
+  });
+  assert.equal(envSummary.webgpu.available, true);
+  assert.deepEqual(envSummary.webgpu.features, ["shader-f16", "subgroups"]);
+  assert.equal(envSummary.webgpu.maxBufferSizeMiB, 512);
+  assert.equal(envSummary.opfs.available, true);
+  assert.equal(envSummary.opfs.usageMiB, 120);
+  assert.equal(envSummary.opfs.quotaMiB, 2048);
+  assert.equal(envSummary.coi.crossOriginIsolated, true);
+  assert.equal(envSummary.recentErrors.length, 1);
+
+  const envMd = formatEnvironmentDiagnostics(envSummary);
+  for (const needle of [
+    "WebGPU:",
+    "shader-f16, subgroups",
+    "WASM64=yes, Relaxed SIMD=yes",
+    "OPFS / Storage Quota: opfs=yes, usage=120 MiB / quota=2048 MiB",
+    "crossOriginIsolated=yes",
+    "Recent Errors (1)",
+    "out of memory on layer 12",
+  ]) {
+    assert.ok(envMd.includes(needle), `formatEnvironmentDiagnostics missing: ${needle}`);
+  }
+
   console.log("diagnostics-check: OK (Top-5 inspector, JSON/MD export, layer anomaly, DOM hooks)");
 }
 
-main();
+await main();

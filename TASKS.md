@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1439 [高][診断][UI] `src/page/diagnostics.ts` の診断パネルに「WebGPU 機能一覧・WASM64/Relaxed SIMD 判定・OPFS 容量・COI 状態・直近エラー履歴」のワンクリックコピー機能強化 — 未着手
-  - [ ] T1439.1 [高][UI] `src/page/diagnostics.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T1439.1.1 [高][モバイル] `src/page/diagnostics.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T1439.1.2 [高][a11y] `src/page/diagnostics.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T1439.2 [高][UI] `src/page/diagnostics.ts` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T1439.2.1 [高][実装] `src/page/diagnostics.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T1439.2.2 [高][i18n] `src/page/diagnostics.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T1439.3 [中][検証] `src/page/diagnostics.ts` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T1439.3.1 [中][テスト] `src/page/diagnostics.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T1439.3.2 [中][ブラウザ] `src/page/diagnostics.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査（コントラスト比・フォーカスリング視認性・キーボードのみで全操作完結）をライト/ダーク両テーマとモバイル/デスクトップ双方で実施・自動テスト強化 — 未着手
   - [ ] T1461.1 [高][UI] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1461.1.1 [高][モバイル] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -19190,21 +19180,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1439 [高][診断][UI] `src/page/diagnostics.ts` の診断パネルに「WebGPU 機能一覧・WASM64/Relaxed SIMD 判定・OPFS 容量・COI 状態・直近エラー履歴」のワンクリックコピー機能強化 — 状態: **未着手**
-- 背景: 実機不具合（Android/iOS）報告時に必要な環境情報を 1 タップで取得できるようにする。
-
-#### T1439.1 [高][UI] `src/page/diagnostics.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T1439.1.1 [高][モバイル] `src/page/diagnostics.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T1439.1.2 [高][a11y] `src/page/diagnostics.ts` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T1439.2 [高][UI] `src/page/diagnostics.ts` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T1439.2.1 [高][実装] `src/page/diagnostics.ts` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T1439.2.2 [高][i18n] `src/page/diagnostics.ts` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T1439.3 [中][検証] `src/page/diagnostics.ts` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T1439.3.1 [中][テスト] `src/page/diagnostics.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T1439.3.2 [中][ブラウザ] `src/page/diagnostics.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査（コントラスト比・フォーカスリング視認性・キーボードのみで全操作完結）をライト/ダーク両テーマとモバイル/デスクトップ双方で実施・自動テスト強化 — 状態: **未着手**
 - 背景: `ui-a11y-check` を拡張し、全ボタン・ドロワー・ポップオーバー・モデルピッカーのキーボード導線を保証する。

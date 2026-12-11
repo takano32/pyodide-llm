@@ -11,6 +11,7 @@ export const en = {
   "chat.settings": "Settings",
   "chat.compareToggle": "2-model comparison mode",
   "chat.diagnosticsToggle": "Diagnostics mode (Top-5 logprobs & layers)",
+  "chat.diagnosticsCopyEnv": "Copy Env Summary",
   "chat.attachMedia": "Attach image / video (paste or drop supported)",
   "bench.title": "Pyodide LLM · Benchmark",
   "bench.runQuick": "Run quick (mobile-safe)",
