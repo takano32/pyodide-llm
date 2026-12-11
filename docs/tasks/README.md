@@ -4765,6 +4765,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1267.3](T1267.md) [中][検証] 「### T1267 [高][構造化出力][性能] GBNF / JSON Sch…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1267.3.1](T1267.md) [中][テスト] 「### T1267 [高][構造化出力][性能] GBNF / JSON Sch…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1267.3.2](T1267.md) [中][CI] 「### T1267 [高][構造化出力][性能] GBNF / JSON Sch…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1268](T1268.md) [高][ツール][Python] `src/python/engine/tool_calling.py` のマルチターンツール実行ループにおける無限呼び出し防止（最大ステップ数・同一引数ループ検知）
+  - [x] [T1268.1](T1268.md) [高][CI] `src/python/engine/tool_calling.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1268.1.1](T1268.md) [高][分析] `src/python/engine/tool_calling.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1268.1.2](T1268.md) [高][設計] `src/python/engine/tool_calling.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1268.2](T1268.md) [高][実装] `src/python/engine/tool_calling.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1268.2.1](T1268.md) [高][実装] `src/python/engine/tool_calling.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1268.2.2](T1268.md) [高][検証] `src/python/engine/tool_calling.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1268.3](T1268.md) [中][CI] `src/python/engine/tool_calling.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1268.3.1](T1268.md) [中][CI] `src/python/engine/tool_calling.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1268.3.2](T1268.md) [中][記録] `src/python/engine/tool_calling.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
   - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

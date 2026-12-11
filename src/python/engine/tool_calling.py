@@ -456,6 +456,23 @@ def default_tool_registry(documents: Sequence[dict[str, str]] = ()) -> ToolRegis
     return reg
 
 
+def tool_call_signature(call: ToolCall) -> str:
+    """Return a canonical signature for identical-argument loop detection (T1268)."""
+    try:
+        canonical_args = json.dumps(call.arguments, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    except TypeError:
+        canonical_args = repr(call.arguments)
+    return f"{call.name}:{canonical_args}"
+
+
+def _is_alternating_cycle(history: Sequence[str], next_sig: str) -> bool:
+    """Detect A -> B -> A -> B -> A alternating 2-step tool-call cycles."""
+    if len(history) < 4:
+        return False
+    a, b, c, d = history[-4], history[-3], history[-2], history[-1]
+    return a != b and a == c and b == d and next_sig == a
+
+
 def run_tool_loop(
     generate_fn: Callable[[list[dict[str, str]]], str],
     messages: Sequence[dict[str, str]],
@@ -465,14 +482,29 @@ def run_tool_loop(
     tool_choice: str | dict[str, Any] = "auto",
     max_iterations: int = 5,
     max_schema_retries: int = 2,
+    max_total_calls: int = 16,
+    max_identical_calls: int = 3,
+    max_consecutive_errors: int = 3,
 ) -> dict[str, Any]:
-    """Execute a multi-turn tool-calling loop with schema validation auto-retry and iteration cap (T944.1.3 / T944.2.1).
+    """Execute a multi-turn tool-calling loop with safety guards (T944.1.3 / T944.2.1 / T1268).
 
-    `generate_fn(conversation_messages) -> assistant_text` is called each turn so callers can plug in
-    either a real `Model.generate`, a streaming wrapper, or a deterministic mock in tests.
+    Guards enforced:
+    - `max_iterations`: maximum assistant generation turns.
+    - `max_total_calls`: maximum total tool invocations across all turns (0 disables).
+    - `max_identical_calls`: maximum executions of the exact same (tool, canonical_args)
+      before blocking with `stopped_reason="repeated_tool_call"` (0 disables; also guards
+      against 2-step alternating A->B->A->B->A cycles).
+    - `max_consecutive_errors`: maximum consecutive runtime tool failures before stopping
+      with `stopped_reason="max_consecutive_errors"` (0 disables).
     """
     if max_iterations < 1:
         raise ValueError("max_iterations must be at least 1.")
+    if max_total_calls < 0:
+        raise ValueError("max_total_calls must be >= 0.")
+    if max_identical_calls < 0:
+        raise ValueError("max_identical_calls must be >= 0.")
+    if max_consecutive_errors < 0:
+        raise ValueError("max_consecutive_errors must be >= 0.")
     fam = _normalize_family(family)
     convo = [dict(m) for m in messages]
     active_tools = registry.list_tools()
@@ -491,10 +523,15 @@ def run_tool_loop(
             convo.insert(0, {"role": "system", "content": tools_prompt})
 
     trace: list[dict[str, Any]] = []
+    signature_counts: dict[str, int] = {}
+    signature_history: list[str] = []
     schema_retries = 0
     iterations = 0
+    total_calls = 0
+    consecutive_errors = 0
     final_text = ""
     stopped_reason = "completed"
+    loop_detected: dict[str, Any] | None = None
 
     while iterations < max_iterations:
         iterations += 1
@@ -517,8 +554,66 @@ def run_tool_loop(
             break
 
         retry_needed = False
-        turn_results: list[ToolExecutionResult] = []
+        halted = False
         for call in calls:
+            if max_total_calls > 0 and total_calls >= max_total_calls:
+                stopped_reason = "max_total_calls"
+                loop_detected = {
+                    "kind": "max_total_calls",
+                    "name": call.name,
+                    "arguments": call.arguments,
+                    "limit": max_total_calls,
+                }
+                convo.append(
+                    {
+                        "role": "user",
+                        "content": f"Stopped tool execution: reached max_total_calls ({max_total_calls}).",
+                    }
+                )
+                halted = True
+                break
+
+            sig = tool_call_signature(call)
+            prev_count = signature_counts.get(sig, 0)
+            if max_identical_calls > 0 and prev_count >= max_identical_calls:
+                stopped_reason = "repeated_tool_call"
+                loop_detected = {
+                    "kind": "identical_call",
+                    "name": call.name,
+                    "arguments": call.arguments,
+                    "count": prev_count + 1,
+                    "limit": max_identical_calls,
+                }
+                convo.append(
+                    {
+                        "role": "user",
+                        "content": f"Stopped tool loop: '{call.name}' was already called {prev_count} times with identical arguments.",
+                    }
+                )
+                halted = True
+                break
+
+            if max_identical_calls > 0 and _is_alternating_cycle(signature_history, sig):
+                stopped_reason = "repeated_tool_call"
+                loop_detected = {
+                    "kind": "alternating_cycle",
+                    "name": call.name,
+                    "arguments": call.arguments,
+                    "cycle": [signature_history[-2], signature_history[-1]],
+                }
+                convo.append(
+                    {
+                        "role": "user",
+                        "content": f"Stopped tool loop: alternating cycle detected on '{call.name}'.",
+                    }
+                )
+                halted = True
+                break
+
+            signature_counts[sig] = prev_count + 1
+            signature_history.append(sig)
+            total_calls += 1
+
             if required_name is not None and call.name != required_name:
                 res = ToolExecutionResult(
                     call.id,
@@ -529,7 +624,6 @@ def run_tool_loop(
                 )
             else:
                 res = registry.execute(call)
-            turn_results.append(res)
             trace.append(
                 {
                     "iteration": iterations,
@@ -542,8 +636,26 @@ def run_tool_loop(
                 }
             )
             convo.append({"role": "tool", "content": format_tool_result(res, family=fam)})
-            if not res.ok and res.error and res.error.startswith("Schema validation failed"):
+            if res.ok:
+                consecutive_errors = 0
+            elif res.error and res.error.startswith("Schema validation failed"):
                 retry_needed = True
+                consecutive_errors = 0
+            else:
+                consecutive_errors += 1
+                if max_consecutive_errors > 0 and consecutive_errors >= max_consecutive_errors:
+                    stopped_reason = "max_consecutive_errors"
+                    loop_detected = {
+                        "kind": "consecutive_errors",
+                        "name": call.name,
+                        "count": consecutive_errors,
+                        "limit": max_consecutive_errors,
+                    }
+                    halted = True
+                    break
+
+        if halted:
+            break
 
         if retry_needed:
             schema_retries += 1
@@ -564,6 +676,8 @@ def run_tool_loop(
         "messages": convo,
         "trace": trace,
         "iterations": iterations,
+        "total_calls": total_calls,
         "schema_retries": schema_retries,
         "stopped_reason": stopped_reason,
+        "loop_detected": loop_detected,
     }

@@ -20,6 +20,7 @@ from engine.tool_calling import (
     parse_tool_calls,
     run_tool_loop,
     safe_calculate,
+    tool_call_signature,
 )
 
 
@@ -154,3 +155,122 @@ def test_tool_loop_recovers_from_tool_exception_and_respects_tool_choice_none():
     res_none = run_tool_loop(lambda _c: turns[0], [{"role": "user", "content": "run"}], reg, tool_choice="none")
     assert res_none["stopped_reason"] == "completed"
     assert res_none["trace"] == []
+
+
+# ------------------------------------------------------------------ T1268: Infinite-loop & identical-argument guards
+def test_tool_call_signature_canonicalizes_key_order():
+    c1 = ToolCall(id="a", name="search", arguments={"query": "webgpu", "top_k": 3})
+    c2 = ToolCall(id="b", name="search", arguments={"top_k": 3, "query": "webgpu"})
+    c3 = ToolCall(id="c", name="search", arguments={"query": "webgpu", "top_k": 5})
+    assert tool_call_signature(c1) == tool_call_signature(c2)
+    assert tool_call_signature(c1) != tool_call_signature(c3)
+
+
+def test_tool_loop_blocks_identical_repeated_calls_without_reexecuting():
+    reg = ToolRegistry()
+    invocations = {"count": 0}
+
+    def echo(a: str, b: int) -> str:
+        invocations["count"] += 1
+        return f"{a}:{b}"
+
+    reg.register(
+        ToolDefinition(
+            name="echo",
+            description="Echo args",
+            parameters={
+                "type": "object",
+                "properties": {"a": {"type": "string"}, "b": {"type": "integer"}},
+                "required": ["a", "b"],
+            },
+            handler=echo,
+        )
+    )
+
+    # Alternate JSON key order to ensure canonicalization catches semantic duplicates
+    turns = [
+        '<tool_call>{"name": "echo", "arguments": {"a": "hi", "b": 1}}</tool_call>',
+        '<tool_call>{"name": "echo", "arguments": {"b": 1, "a": "hi"}}</tool_call>',
+        '<tool_call>{"name": "echo", "arguments": {"a": "hi", "b": 1}}</tool_call>',
+    ]
+    idx = {"n": 0}
+
+    def gen(_c):
+        out = turns[idx["n"] % len(turns)]
+        idx["n"] += 1
+        return out
+
+    res = run_tool_loop(gen, [{"role": "user", "content": "repeat"}], reg, max_iterations=10, max_identical_calls=2)
+    assert res["stopped_reason"] == "repeated_tool_call"
+    assert res["total_calls"] == 2
+    assert invocations["count"] == 2
+    assert res["loop_detected"] is not None
+    assert res["loop_detected"]["kind"] == "identical_call"
+    assert res["loop_detected"]["name"] == "echo"
+
+
+def test_tool_loop_detects_alternating_ab_cycle():
+    reg = default_tool_registry()
+    turns = [
+        '<tool_call>{"name": "calculate", "arguments": {"expression": "1 + 1"}}</tool_call>',
+        '<tool_call>{"name": "calculate", "arguments": {"expression": "2 + 2"}}</tool_call>',
+    ]
+    idx = {"n": 0}
+
+    def gen(_c):
+        out = turns[idx["n"] % 2]
+        idx["n"] += 1
+        return out
+
+    res = run_tool_loop(gen, [{"role": "user", "content": "pingpong"}], reg, max_iterations=10, max_identical_calls=5)
+    assert res["stopped_reason"] == "repeated_tool_call"
+    assert res["total_calls"] == 4
+    assert res["loop_detected"] is not None
+    assert res["loop_detected"]["kind"] == "alternating_cycle"
+
+
+def test_tool_loop_enforces_max_total_calls_cap():
+    reg = default_tool_registry()
+    burst = "\n".join(
+        f'<tool_call>{{"name": "calculate", "arguments": {{"expression": "{i} + 1"}}}}</tool_call>'
+        for i in range(6)
+    )
+    res = run_tool_loop(lambda _c: burst, [{"role": "user", "content": "burst"}], reg, max_iterations=5, max_total_calls=3)
+    assert res["stopped_reason"] == "max_total_calls"
+    assert res["total_calls"] == 3
+    assert len(res["trace"]) == 3
+    assert res["loop_detected"] is not None
+    assert res["loop_detected"]["kind"] == "max_total_calls"
+
+
+def test_tool_loop_enforces_max_consecutive_errors_and_validates_bounds():
+    reg = ToolRegistry()
+
+    def boom(x: str) -> str:
+        raise RuntimeError(f"fail:{x}")
+
+    reg.register(
+        ToolDefinition(
+            name="boom",
+            description="Always fails",
+            parameters={"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]},
+            handler=boom,
+        )
+    )
+    n = {"i": 0}
+
+    def gen(_c):
+        n["i"] += 1
+        return f'<tool_call>{{"name": "boom", "arguments": {{"x": "step{n["i"]}"}}}}</tool_call>'
+
+    res = run_tool_loop(gen, [{"role": "user", "content": "err"}], reg, max_iterations=10, max_consecutive_errors=2)
+    assert res["stopped_reason"] == "max_consecutive_errors"
+    assert res["total_calls"] == 2
+    assert res["loop_detected"]["kind"] == "consecutive_errors"
+
+    with pytest.raises(ValueError):
+        run_tool_loop(gen, [], reg, max_total_calls=-1)
+    with pytest.raises(ValueError):
+        run_tool_loop(gen, [], reg, max_identical_calls=-1)
+    with pytest.raises(ValueError):
+        run_tool_loop(gen, [], reg, max_consecutive_errors=-1)
