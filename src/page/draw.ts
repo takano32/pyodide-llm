@@ -2,7 +2,7 @@
 // status line, the round button.
 import { reportUrl } from "../bench.ts";
 import type { environmentOf } from "../bench.ts";
-import { chat, run, statusText } from "./dom.ts";
+import { chat, run, status, statusText } from "./dom.ts";
 import { parameters } from "./address.ts";
 import { benchmarking, gpuNote, gpuSaid, model, outdated, readyLine } from "./model.ts";
 import { generating, undrawn } from "./answer.ts";
@@ -29,6 +29,10 @@ export function showRun() {
   if (current && !wasGenerating) streamedTokens.value = 0;
   run.querySelector("path")?.setAttribute("d", current ? STOP_ICON : RUN_ICON);
   run.setAttribute("aria-label", current ? "Stop" : "Run");
+  // T1462: Suppress per-token screen-reader interruptions during streaming; announce cleanly on completion.
+  const busyAttr = current ? "true" : "false";
+  chat.setAttribute("aria-busy", busyAttr);
+  status.setAttribute("aria-busy", busyAttr);
 }
 
 export function message(kind: string, text = "") {
@@ -266,6 +270,6 @@ export function showStatus(note?: string) {
   if (!readyLine || benchmarking) return;
   // (lines.ts: the words)
   const line = readyStatus({ name: model.name, ...readyLine, gpuNote, gpuTest: parameters.get("gpuTest") === "on", outdated });
-  statusText.textContent = line;
+  if (statusText.textContent !== line) statusText.textContent = line;
   activeModelId.value = model.id;
 }

@@ -39,7 +39,7 @@
       </div>
     </header>
 
-    <main id="chat" aria-live="polite" aria-label="Conversation">
+    <main id="chat" aria-live="polite" aria-relevant="additions text" aria-busy="false" aria-label="Conversation">
       <section class="intro">
         <!-- one of the two, by the language of the browser (the script decides; without it both show) -->
         <p class="ja">
@@ -92,7 +92,7 @@
     </main>
 
     <footer>
-      <div id="status" role="status" aria-live="polite" aria-atomic="true">
+      <div id="status" role="status" aria-live="polite" aria-atomic="true" aria-busy="false">
         <!-- the same line as before; once the model is ready it opens into how long each part of the load took -->
         <details id="load">
           <summary id="status-text">Initializing...</summary>

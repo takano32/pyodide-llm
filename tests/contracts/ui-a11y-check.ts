@@ -128,4 +128,13 @@ assert.ok(historyDrawerSrc.includes('"Escape"'), "HistoryDrawer.tsx must support
 assert.ok(historyDrawerSrc.includes("toggleRef.current?.focus()"), "HistoryDrawer.tsx must restore focus to toggle button on close");
 assert.ok(read("src/styles/picker/modal.css").includes(":focus-visible"), "picker/modal.css must define :focus-visible styling");
 
+
+// 6. T1462: Streaming #chat and #status aria-live / aria-busy optimization (prevent per-token SR flooding)
+assert.match(html, /<main id="chat"[^>]*aria-busy="false"/, "#chat must initialize aria-busy=\"false\"");
+assert.match(html, /<div id="status"[^>]*aria-busy="false"/, "#status must initialize aria-busy=\"false\"");
+const drawSrc = read("src/page/draw.ts");
+assert.ok(drawSrc.includes('chat.setAttribute("aria-busy", busyAttr)'), "draw.ts must toggle aria-busy on #chat during streaming");
+assert.ok(drawSrc.includes('status.setAttribute("aria-busy", busyAttr)'), "draw.ts must toggle aria-busy on #status during streaming");
+assert.ok(drawSrc.includes("if (statusText.textContent !== line) statusText.textContent = line;"), "draw.ts must deduplicate unchanged #status-text writes");
+
 console.log("ui-a11y-check: ok (ARIA roles, aria-live regions, keyboard nav, focus restore, and OPFS storage UI verified)");

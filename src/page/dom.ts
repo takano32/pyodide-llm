@@ -12,7 +12,7 @@ export function $el<T extends HTMLElement>(id: string, kind: { new (): T }): T {
   return el;
 }
 export const chat = $("chat"), select = $el("model", HTMLSelectElement), prompt = $el("prompt", HTMLTextAreaElement);
-export const run = $el("run", HTMLButtonElement), statusText = $("status-text"), progress = $el("progress", HTMLProgressElement);
+export const run = $el("run", HTMLButtonElement), status = $("status"), statusText = $("status-text"), progress = $el("progress", HTMLProgressElement);
 export const files = $el("files", HTMLInputElement);
 export const cancelLoad = $("cancel-load");
 
