@@ -74,3 +74,60 @@ def test_mxfp4_superblocks_fixture_digest():
     src = SOURCES["MXFP4"]
     got = superblock_cases.digest(src.read(superblock_cases.blocks("MXFP4", src.size)))
     assert fixture["mxfp4"] == {"MXFP4": got}
+
+
+def test_mxfp4_all_256_e8m0_exponents_and_all_16_e2m1_levels():
+    import pytest
+
+    all_e = np.arange(256, dtype=np.uint8)
+    decoded = e8m0_to_float32(all_e)
+    assert decoded[0] == np.float32(2.0**-127)
+    assert decoded[255] == np.float32(0.0)
+    for e in range(1, 255):
+        assert decoded[e] == np.float32(2.0 ** (e - 127))
+
+    # All 16 E2M1 levels in a single 32-element block (repeated twice) round-trip exactly at scale=1.0
+    block = np.tile(FP4_E2M1_LUT, 2).reshape(1, 32)
+    b, s = quantize_mxfp4(block)
+    assert s[0, 0] == 127
+    got = dequantize_mxfp4_split(b, s)
+    np.testing.assert_array_equal(got, block)
+
+    # Error guards for non-finite inputs and non-multiple-of-32 shapes
+    with pytest.raises(ValueError, match="multiple of 32"):
+        quantize_mxfp4(np.zeros((1, 30), dtype=np.float32))
+    bad = np.zeros((1, 32), dtype=np.float32)
+    bad[0, 5] = np.nan
+    with pytest.raises(ValueError, match="non-finite"):
+        quantize_mxfp4(bad)
+
+
+def test_mxfp4_zero_blocks_subnormals_and_clipping_boundaries():
+    # Zero blocks (+0.0, -0.0) and e8m0=255 sentinel decode cleanly to 0.0 without NaN
+    zeros = np.zeros((3, 32), dtype=np.float32)
+    zeros[1] = -0.0
+    b, s = quantize_mxfp4(zeros)
+    assert np.all(s == 0)
+    assert np.all(dequantize_mxfp4_split(b, s) == 0.0)
+
+    sentinel_dec = dequantize_mxfp4_split(np.full((1, 16), 0x7F, dtype=np.uint8), np.array([[255]], dtype=np.uint8))
+    assert np.all(sentinel_dec == 0.0) and np.all(np.isfinite(sentinel_dec))
+
+    # Ultra-small subnormal block stays finite with e8m0=0
+    tiny = np.full((1, 32), 2.0**-127, dtype=np.float32)
+    b_t, s_t = quantize_mxfp4(tiny)
+    assert s_t[0, 0] == 0
+    dec_t = dequantize_mxfp4_split(b_t, s_t)
+    assert np.all(np.isfinite(dec_t))
+    np.testing.assert_allclose(dec_t, tiny, rtol=1e-6)
+
+    # Large finite block near upper E8M0 range stays finite and preserves sign + clipping ceiling
+    big = np.zeros((1, 32), dtype=np.float32)
+    big[0, 0] = 1.0e37
+    big[0, 1] = -1.0e37
+    big[0, 2] = 5.0e36
+    b_big, s_big = quantize_mxfp4(big)
+    dec_big = dequantize_mxfp4_split(b_big, s_big)
+    assert np.all(np.isfinite(dec_big))
+    assert dec_big[0, 0] > 0 and dec_big[0, 1] < 0
+    assert np.isclose(dec_big[0, 0], -dec_big[0, 1])

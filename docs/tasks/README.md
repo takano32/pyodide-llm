@@ -4415,6 +4415,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1126.3](T1126.md) [中][検証] `src/python/convert/fp8.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1126.3.1](T1126.md) [中][テスト] `src/python/convert/fp8.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1126.3.2](T1126.md) [中][CI] `src/python/convert/fp8.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1127](T1127.md) [高][Python][量子化] MXFP4（`src/python/convert/mxfp4.py`）の E8M0 共有指数と E2M1 量子化におけるクリッピング・ゼロブロック処理の境界検証
+  - [x] [T1127.1](T1127.md) [高][Python] `src/python/convert/mxfp4.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1127.1.1](T1127.md) [高][分析] `src/python/convert/mxfp4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1127.1.2](T1127.md) [高][設計] `src/python/convert/mxfp4.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1127.2](T1127.md) [高][Python] `src/python/convert/mxfp4.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1127.2.1](T1127.md) [高][実装] `src/python/convert/mxfp4.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1127.2.2](T1127.md) [高][整合] `src/python/convert/mxfp4.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1127.3](T1127.md) [中][検証] `src/python/convert/mxfp4.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1127.3.1](T1127.md) [中][テスト] `src/python/convert/mxfp4.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1127.3.2](T1127.md) [中][CI] `src/python/convert/mxfp4.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
   - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

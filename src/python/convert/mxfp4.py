@@ -33,6 +33,8 @@ def quantize_mxfp4(arr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     xf = np.asarray(arr, dtype=np.float32)
     if xf.shape[-1] % MXFP4_BLOCK != 0:
         raise ValueError(f"MXFP4 last dimension must be a multiple of 32, got {xf.shape[-1]}")
+    if not np.all(np.isfinite(xf)):
+        raise ValueError("MXFP4 input contains non-finite values.")
     lead = xf.shape[:-1]
     n_blocks = xf.shape[-1] // MXFP4_BLOCK
     flat = xf.reshape(-1, MXFP4_BLOCK)
