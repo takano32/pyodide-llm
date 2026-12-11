@@ -478,3 +478,114 @@ def test_t1558_q8_0_decode_roundtrip_clipping_and_q8_1_refusal():
 
     with pytest.raises(ValueError):
         SOURCES["Q8_0"].read(bytes(33))
+
+
+# ---------------------------------------------------------------------------
+# T1559: IQ2_XS / IQ2_S codebook index bounds & reference table parity
+# ---------------------------------------------------------------------------
+
+
+def _ref_iq2_xs_block(block: bytes, iq2xs_grid: np.ndarray) -> np.ndarray:
+    """Independent scalar reference matching llama.cpp `dequantize_row_iq2_xs`."""
+    assert len(block) == 74
+    d = np.float32(np.frombuffer(block[0:2], dtype="<f2")[0])
+    qs = np.frombuffer(block[2:66], dtype="<u2")
+    scales = block[66:74]
+    out = np.empty(256, dtype=np.float32)
+    for ib32 in range(8):
+        s_lo = np.float32(0.5 + (scales[ib32] & 0x0F)) * np.float32(0.25) * d
+        s_hi = np.float32(0.5 + (scales[ib32] >> 4)) * np.float32(0.25) * d
+        for l_idx in range(4):
+            w = int(qs[ib32 * 4 + l_idx])
+            g_idx = w & 511
+            sign7 = w >> 9
+            sign8 = sign7 | ((bin(sign7).count("1") & 1) << 7)
+            sc = s_lo if l_idx < 2 else s_hi
+            base = ib32 * 32 + l_idx * 8
+            for j in range(8):
+                sgn = np.float32(-1.0) if (sign8 & (1 << j)) else np.float32(1.0)
+                out[base + j] = sc * np.float32(iq2xs_grid[g_idx, j]) * sgn
+    return out
+
+
+def _ref_iq2_s_block(block: bytes, iq2s_grid: np.ndarray) -> np.ndarray:
+    """Independent scalar reference matching llama.cpp `dequantize_row_iq2_s`."""
+    assert len(block) == 82
+    d = np.float32(np.frombuffer(block[0:2], dtype="<f2")[0])
+    qs = block[2:34]
+    sign_bytes = block[34:66]
+    qh = block[66:74]
+    scales = block[74:82]
+    out = np.empty(256, dtype=np.float32)
+    for ib32 in range(8):
+        s_lo = np.float32(0.5 + (scales[ib32] & 0x0F)) * np.float32(0.25) * d
+        s_hi = np.float32(0.5 + (scales[ib32] >> 4)) * np.float32(0.25) * d
+        for l_idx in range(4):
+            g_idx = qs[ib32 * 4 + l_idx] | (((qh[ib32] >> (2 * l_idx)) & 0x03) << 8)
+            sgn_byte = sign_bytes[ib32 * 4 + l_idx]
+            sc = s_lo if l_idx < 2 else s_hi
+            base = ib32 * 32 + l_idx * 8
+            for j in range(8):
+                sgn = np.float32(-1.0) if (sgn_byte & (1 << j)) else np.float32(1.0)
+                out[base + j] = sc * np.float32(iq2s_grid[g_idx, j]) * sgn
+    return out
+
+
+def test_t1559_iq2_xs_and_iq2_s_codebook_bounds_and_reference_parity():
+    from convert.grids import grid
+    from convert.superblocks import SEVEN
+
+    g_xs = grid("IQ2XS")
+    g_s = grid("IQ2S")
+    assert g_xs.shape == (512, 8)
+    assert g_s.shape == (1024, 8)
+    # SEVEN parity table must have even number of set bits for all 128 entries
+    assert len(SEVEN) == 128
+    assert all(bin(int(v)).count("1") % 2 == 0 for v in SEVEN)
+
+    rng = np.random.default_rng(1559)
+
+    # IQ2_XS: boundary indices (0, 511) + random superblocks
+    xs_blocks = bytearray()
+    xs_expected = []
+    # Boundary block: alternating min index 0 and max index 511 with extreme sign7 (0 and 127)
+    b_xs = bytearray(74)
+    b_xs[0:2] = struct.pack("<e", 0.5)
+    words_xs = [((0 if i % 2 == 0 else 127) << 9) | (0 if i % 2 == 0 else 511) for i in range(32)]
+    b_xs[2:66] = struct.pack("<32H", *words_xs)
+    b_xs[66:74] = bytes([0xF0, 0x0F] * 4)
+    xs_blocks.extend(b_xs)
+    xs_expected.append(_ref_iq2_xs_block(bytes(b_xs), g_xs))
+    for _ in range(4):
+        blk = bytearray(rng.integers(0, 256, size=74, dtype=np.uint8).tobytes())
+        blk[0:2] = struct.pack("<e", float(rng.uniform(-2.0, 2.0)))
+        xs_blocks.extend(blk)
+        xs_expected.append(_ref_iq2_xs_block(bytes(blk), g_xs))
+    got_xs = SOURCES["IQ2_XS"].read(bytes(xs_blocks))
+    np.testing.assert_allclose(got_xs, np.concatenate(xs_expected), rtol=0.0, atol=1e-6)
+
+    # IQ2_S: boundary 10-bit indices (0, 255, 256, 511, 512, 1023) + random superblocks
+    s_blocks = bytearray()
+    s_expected = []
+    b_s = bytearray(82)
+    b_s[0:2] = struct.pack("<e", 0.25)
+    boundary_indices = [0, 255, 256, 511, 512, 767, 768, 1023] * 4
+    for i, idx_val in enumerate(boundary_indices):
+        b_s[2 + i] = idx_val & 0xFF
+        b_s[66 + (i // 4)] |= ((idx_val >> 8) & 0x03) << (2 * (i % 4))
+    b_s[34:66] = bytes([0xAA, 0x55] * 16)
+    b_s[74:82] = bytes([0xF0, 0x0F] * 4)
+    s_blocks.extend(b_s)
+    s_expected.append(_ref_iq2_s_block(bytes(b_s), g_s))
+    for _ in range(4):
+        blk = bytearray(rng.integers(0, 256, size=82, dtype=np.uint8).tobytes())
+        blk[0:2] = struct.pack("<e", float(rng.uniform(-2.0, 2.0)))
+        s_blocks.extend(blk)
+        s_expected.append(_ref_iq2_s_block(bytes(blk), g_s))
+    got_s = SOURCES["IQ2_S"].read(bytes(s_blocks))
+    np.testing.assert_allclose(got_s, np.concatenate(s_expected), rtol=0.0, atol=1e-6)
+
+    with pytest.raises(ValueError):
+        SOURCES["IQ2_XS"].read(bytes(73))
+    with pytest.raises(ValueError):
+        SOURCES["IQ2_S"].read(bytes(81))
