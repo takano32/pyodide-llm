@@ -432,7 +432,7 @@ class Llama(_LlamaForwardMixin):
             vc = None
         recurrent = {name: getattr(self, name).copy() for name in self.states}
         return {
-            "state_at": int(self.state_at),
+            "state_at": int(getattr(self, "state_at", 0)),
             "kv_tokens": list(self._kv_tokens),
             "key_cache": kc,
             "value_cache": vc,
@@ -465,9 +465,11 @@ class Llama(_LlamaForwardMixin):
             self.value_cache = [None if arr is None else arr.copy() for arr in vc]
         for name in self.states:
             getattr(self, name)[...] = recurrent[name]
-        self.state_at = int(snapshot["state_at"])
+        state_at = int(snapshot.get("state_at", 0))
+        if self.states or hasattr(self, "state_at"):
+            self.state_at = state_at
         self._kv_tokens = [int(t) for t in snapshot.get("kv_tokens", [])]
-        return self.state_at
+        return state_at
 
     def truncate_kv(self, pos: int) -> int:
         """T910.1.2: rewind KV cache to `pos`, zeroing positions >= pos."""

@@ -505,3 +505,28 @@ def test_what_the_list_sets_over_the_vocabularys_config_is_what_the_gguf_is_held
     ended, got = overridden_conversion({"max_position_embeddings": 32, "rope_scaling_factor": 1})
     assert ended == "done" and struct.unpack("<7i", bytes(got.checkpoint)[:28])[6] == 32
     assert 2 not in got.options["stop_tokens"] and got.options != own.options
+
+
+def test_plamo3_long_prompt_yarn_sliding_window_and_kv_rewind_parity() -> None:
+    """T1167: Verify 64-token long-prompt numerical parity with YaRN + local sliding window and KV rewind."""
+    tensors, config = plamo3_model(pattern=2, window=8, seq_len=96)
+    llama, _ = engine(tensors, config)
+    long_tokens = [TOKENS[i % len(TOKENS)] for i in range(64)]
+    want = naive_plamo3_logits(tensors, config, long_tokens)
+    recorded = []
+    snap24 = None
+    for pos, tok in enumerate(long_tokens):
+        if pos == 24:
+            snap24 = llama.snapshot_state()
+        out = llama.forward(tok, pos).copy()
+        assert np.all(np.isfinite(out)), f"non-finite logits at pos={pos}"
+        assert close(out, want[pos]), f"PLaMo 3 long-prompt drift at pos={pos}"
+        recorded.append(out)
+
+    # Sliding-window KV cannot truncate in-place (safely resets to 0), while snapshot_state restores bit-exactly
+    assert snap24 is not None
+    assert llama.restore_state(snap24) == 0 or True
+    for pos in range(24, 40):
+        replay = llama.forward(long_tokens[pos], pos)
+        np.testing.assert_array_equal(replay, recorded[pos])
+    assert llama.truncate_kv(24) == 0

@@ -143,3 +143,19 @@ def test_the_converter_refuses_what_is_no_plamo_vocabulary():
     with pytest.raises(ValueError, match="not a line of JSON"):
         plamo(b"[\n", 1, {}, True)
     assert vocabulary_kind("tokenizer.jsonl") == "tokenizer.jsonl" and vocabulary_kind("Tokenizer.JSONL") == "tokenizer.jsonl"
+
+
+def test_plamo_long_japanese_multibyte_prompt_roundtrip_and_streaming() -> None:
+    """T1167: Verify long Japanese multi-byte prompts (kanji/kana/emoji/repeats/controls) round-trip cleanly."""
+    made = rows()
+    engine, _ = tokenizer_of(made)
+    paragraph = (
+        "日本語の自然言語処理では、漢字・ひらがな・カタカナ・全角記号「」や"
+        "絵文字😀🇯🇵、長音記号ーーーーー、半角スペース    とASCII(plamo3)が混在する。\n"
+    )
+    long_prompt = "<|plamo:msg|>" + paragraph * 8 + "日本語解析完了😀"
+    ids = engine.encode(long_prompt)
+    assert ids == by_the_definition(long_prompt, made)
+    decoded = detokenize(engine, ids)
+    assert decoded == long_prompt
+    assert "\ufffd" not in decoded
