@@ -1,7 +1,79 @@
 import { told } from "../runtime/failure.ts";
-// src/page/mobile-ui.ts (T978.2, T978.3):
+// src/page/mobile-ui.ts (T978.2, T978.3, T981):
 // Unified "+" attachment popover/bottom-sheet for RAG docs, audio, and vision media,
 // active-attachment state tracking, and mobile viewport/keyboard ergonomics.
+
+export interface AttachSheetRect {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+export interface AttachSheetViewport {
+  readonly width: number;
+  readonly height: number;
+  readonly offsetLeft?: number;
+  readonly offsetTop?: number;
+}
+
+export interface AttachSheetPosition {
+  readonly left: number;
+  readonly bottom: number;
+  readonly maxHeight: number;
+}
+
+const SHEET_EDGE_MARGIN = 16;
+const SHEET_DEFAULT_WIDTH = 320;
+const SHEET_TRIGGER_GAP = 10;
+const SHEET_MIN_HEIGHT = 160;
+
+/**
+ * Compute clamped `#attach-sheet` coordinates within the active visual viewport.
+ * Prevents right-edge clipping on narrow screens, RTL layouts, and landscape mode,
+ * and keeps the sheet anchored above the trigger during Android Chrome soft-keyboard transitions.
+ */
+export function computeAttachSheetPosition(
+  triggerRect: AttachSheetRect,
+  viewport: AttachSheetViewport,
+  sheetWidth: number = SHEET_DEFAULT_WIDTH,
+  dir: string = "ltr",
+): AttachSheetPosition {
+  const vw = Math.max(240, viewport.width);
+  const vh = Math.max(200, viewport.height);
+  const offsetLeft = viewport.offsetLeft ?? 0;
+  const offsetTop = viewport.offsetTop ?? 0;
+
+  const effectiveWidth = Math.min(
+    sheetWidth > 0 ? sheetWidth : SHEET_DEFAULT_WIDTH,
+    Math.max(200, vw - SHEET_EDGE_MARGIN * 2),
+  );
+  const minLeft = offsetLeft + SHEET_EDGE_MARGIN;
+  const maxLeft = Math.max(minLeft, offsetLeft + vw - effectiveWidth - SHEET_EDGE_MARGIN);
+  const preferredLeft = dir === "rtl" ? triggerRect.right - effectiveWidth : triggerRect.left;
+  const left = Math.round(Math.min(maxLeft, Math.max(minLeft, preferredLeft)));
+
+  const visibleBottom = offsetTop + vh;
+  const rawBottom = visibleBottom - triggerRect.top + SHEET_TRIGGER_GAP;
+  const maxBottom = Math.max(SHEET_EDGE_MARGIN, vh - SHEET_MIN_HEIGHT - SHEET_EDGE_MARGIN);
+  const bottom = Math.round(Math.min(maxBottom, Math.max(SHEET_EDGE_MARGIN, rawBottom)));
+
+  const availableAbove = triggerRect.top - offsetTop - SHEET_EDGE_MARGIN - SHEET_TRIGGER_GAP;
+  const maxAllowedHeight = Math.max(SHEET_MIN_HEIGHT, vh - SHEET_EDGE_MARGIN * 2);
+  const maxHeight = Math.round(Math.min(maxAllowedHeight, Math.max(SHEET_MIN_HEIGHT, availableAbove)));
+
+  return { left, bottom, maxHeight };
+}
+
+function isAttachSheetOpen(sheet: HTMLElement): boolean {
+  if (sheet.dataset.open === "true") return true;
+  try {
+    return sheet.matches(":popover-open");
+  } catch (error) {
+    console.warn(`isAttachSheetOpen check skipped (${told(error)}): popover pseudo-class unsupported`);
+    return false;
+  }
+}
 
 function setHasItemsFlag(el: HTMLElement | null, value: boolean): void {
   if (!el) return;
@@ -164,24 +236,56 @@ export function mountAttachSheetUI(): void {
     }
   };
 
+  const repositionAttachSheet = (): void => {
+    const rect = trigger.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const viewport: AttachSheetViewport = {
+      width: vv ? vv.width : window.innerWidth,
+      height: vv ? vv.height : window.innerHeight,
+      offsetLeft: vv ? vv.offsetLeft : 0,
+      offsetTop: vv ? vv.offsetTop : 0,
+    };
+    const measuredWidth = sheet.getBoundingClientRect().width;
+    const dir = document.documentElement.dir || window.getComputedStyle(document.documentElement).direction || "ltr";
+    const pos = computeAttachSheetPosition(
+      rect,
+      viewport,
+      measuredWidth > 0 ? measuredWidth : SHEET_DEFAULT_WIDTH,
+      dir,
+    );
+    sheet.style.left = `${pos.left}px`;
+    sheet.style.bottom = `${pos.bottom}px`;
+    sheet.style.maxHeight = `${pos.maxHeight}px`;
+  };
+
+  const repositionIfOpen = (): void => {
+    if (isAttachSheetOpen(sheet)) {
+      repositionAttachSheet();
+    }
+  };
+
   sheet.addEventListener("beforetoggle", (event) => {
     if ("newState" in event && event.newState !== "open") return;
     const promptEl = document.getElementById("prompt");
     if (promptEl instanceof HTMLTextAreaElement) promptEl.blur();
     syncSheetContents();
-    const rect = trigger.getBoundingClientRect();
-    sheet.style.left = `${rect.left}px`;
-    sheet.style.bottom = `${window.innerHeight - rect.top + 10}px`;
-    sheet.style.maxHeight = `${Math.max(180, rect.top - 26)}px`;
+    repositionAttachSheet();
   });
 
   sheet.addEventListener("toggle", (event) => {
     if ("newState" in event && event.newState === "open") {
+      window.requestAnimationFrame(repositionIfOpen);
       docsBtn.focus({ preventScroll: true });
     } else {
       trigger.focus({ preventScroll: true });
     }
   });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", repositionIfOpen, { passive: true });
+    window.visualViewport.addEventListener("scroll", repositionIfOpen, { passive: true });
+  }
+  window.addEventListener("resize", repositionIfOpen, { passive: true });
 
   const observer = new MutationObserver(() => {
     syncSheetContents();
