@@ -366,3 +366,99 @@ def test_mask_generation_overhead_ms_per_tok() -> None:
     ms_per_tok = (total_ns / 1_000_000.0) / total_steps
     print(f"[T916.3.3] vocab=8192 steps={total_steps} overhead={ms_per_tok:.3f} ms/tok")
     assert ms_per_tok < 5.0, f"Mask overhead too high: {ms_per_tok:.3f} ms/tok"
+# ---------------------------------------------------------------------------
+# T1266: oneOf, recursive $ref, minLength, pattern, and adversarial schema guards
+# ---------------------------------------------------------------------------
+
+
+def test_oneof_minlength_and_pattern_grammar_and_validation() -> None:
+    schema = {
+        "type": "object",
+        "required": ["code", "payload"],
+        "additionalProperties": False,
+        "properties": {
+            "code": {"type": "string", "minLength": 4, "maxLength": 8, "pattern": r"^[A-Z]{2}-\d{2,4}$"},
+            "payload": {
+                "oneOf": [
+                    {"type": "integer"},
+                    {"type": "string", "minLength": 2, "maxLength": 10},
+                ]
+            },
+        },
+    }
+    grammar = JsonSchemaGrammar(schema)
+
+    # Valid code + integer payload
+    st_ok = grammar.advance_text(grammar.initial_state(), '{"code":"AB-12","payload":42}')
+    assert st_ok.is_complete()
+    ok, errs = validate_json_value({"code": "AB-12", "payload": 42}, schema)
+    assert ok, errs
+
+    # Valid code + string payload
+    st_ok2 = grammar.advance_text(grammar.initial_state(), '{"code":"XY-999","payload":"ok"}')
+    assert st_ok2.is_complete()
+
+    # Too short for minLength -> closing quote rejected
+    st_short = grammar.advance_text(grammar.initial_state(), '{"code":"AB"')
+    assert st_short.is_dead()
+
+    # Pattern mismatch -> closing quote rejected
+    st_bad_pat = grammar.advance_text(grammar.initial_state(), '{"code":"ab-12"')
+    assert st_bad_pat.is_dead()
+
+    # oneOf ambiguity check in validate_json_value (matches 2 branches -> rejected)
+    ambiguous = {"oneOf": [{"type": "integer"}, {"type": "number"}]}
+    ok_amb, errs_amb = validate_json_value(5, ambiguous)
+    assert not ok_amb
+    assert any("expected exactly 1" in e for e in errs_amb)
+
+
+def test_recursive_ref_linked_list_and_adversarial_schema_guards() -> None:
+    # Productive recursive $ref (Node -> optional nullable next: $ref Node)
+    recursive_schema = {
+        "$defs": {
+            "Node": {
+                "type": "object",
+                "required": ["val"],
+                "additionalProperties": False,
+                "properties": {
+                    "val": {"type": "integer"},
+                    "next": {"$ref": "#/$defs/Node", "nullable": True},
+                },
+            }
+        },
+        "$ref": "#/$defs/Node",
+    }
+    grammar = JsonSchemaGrammar(recursive_schema)
+    nested_json = '{"val":1,"next":{"val":2,"next":{"val":3,"next":null}}}'
+    st = grammar.advance_text(grammar.initial_state(), nested_json)
+    assert st.is_complete()
+    ok, errs = validate_json_value({"val": 1, "next": {"val": 2, "next": None}}, recursive_schema)
+    assert ok, errs
+
+    # Direct non-productive circular $ref must raise SchemaError (no RecursionError)
+    with pytest.raises(SchemaError, match="circular"):
+        JsonSchemaGrammar({"$defs": {"A": {"$ref": "#/$defs/A"}}, "$ref": "#/$defs/A"})
+
+    # External $ref URL must be rejected
+    with pytest.raises(SchemaError, match="local '#'"):
+        JsonSchemaGrammar({"$ref": "https://example.com/evil.json"})
+
+    # Unresolved $ref must be rejected
+    with pytest.raises(SchemaError, match="unresolved"):
+        JsonSchemaGrammar({"$ref": "#/$defs/Missing"})
+
+    # ReDoS nested quantifier regex must be rejected
+    with pytest.raises(SchemaError, match="ReDoS"):
+        JsonSchemaGrammar({"type": "string", "pattern": "^(a+)+$"})
+
+    # minLength > maxLength must be rejected
+    with pytest.raises(SchemaError, match="minLength"):
+        JsonSchemaGrammar({"type": "string", "minLength": 10, "maxLength": 5})
+
+    # Excessive nesting depth (> 32) must be rejected cleanly
+    deep: dict = {"type": "integer"}
+    for _ in range(40):
+        deep = {"type": "array", "items": deep}
+    with pytest.raises(SchemaError, match="depth"):
+        JsonSchemaGrammar(deep)

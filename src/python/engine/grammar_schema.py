@@ -1,8 +1,10 @@
-"""T1197: JSON Schema validation, value validation, and question-list schema builder."""
+"""T1197 & T1266: JSON Schema validation, value validation, $ref/oneOf/minLength/pattern support,
+malformed/adversarial schema guards, and question-list schema builder."""
 from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -12,25 +14,112 @@ class SchemaError(ValueError):
 
 
 _PRIMITIVE_TYPES = frozenset({"object", "array", "string", "integer", "number", "boolean", "null"})
+MAX_SCHEMA_DEPTH = 32
+MAX_UNION_BRANCHES = 64
+MAX_PATTERN_LENGTH = 256
+# Guard against catastrophic backtracking / ReDoS nested quantifiers like (a+)+, (.*)*, (\w+){2,}
+_REDOS_NESTED_QUANTIFIER_RE = re.compile(r"\([^()]*[+*][^()]*\)\s*(?:[+*]|\{\d+,\d*\})")
 
 
-def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
-    """Validate a JSON Schema dict and raise SchemaError on invalid definitions."""
+def resolve_local_ref(ref: str, root: dict[str, Any], *, path: str = "$") -> dict[str, Any]:
+    """Resolve a local JSON Pointer `$ref` (e.g. `#/$defs/Node`) against `root`."""
+    if not isinstance(ref, str) or not ref.startswith("#"):
+        raise SchemaError(f"{path}.$ref: only local '#' JSON Pointer references are supported, got {ref!r}")
+    if ref == "#":
+        return root
+    if not ref.startswith("#/"):
+        raise SchemaError(f"{path}.$ref: invalid JSON Pointer {ref!r}")
+    parts = ref[2:].split("/")
+    cur: Any = root
+    for raw_part in parts:
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            raise SchemaError(f"{path}.$ref: unresolved reference target {ref!r}")
+    if not isinstance(cur, dict):
+        raise SchemaError(f"{path}.$ref: target {ref!r} is not a schema object")
+    return cur
+
+
+def _validate_pattern_string(pattern: Any, *, path: str) -> None:
+    if not isinstance(pattern, str):
+        raise SchemaError(f"{path}.pattern: must be a string")
+    if len(pattern) > MAX_PATTERN_LENGTH:
+        raise SchemaError(f"{path}.pattern: exceeds max length {MAX_PATTERN_LENGTH}")
+    if _REDOS_NESTED_QUANTIFIER_RE.search(pattern):
+        raise SchemaError(f"{path}.pattern: rejected unsafe nested quantifier regex (ReDoS guard)")
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise SchemaError(f"{path}.pattern: invalid regular expression: {exc}") from exc
+
+
+def validate_schema(
+    schema: Any,
+    *,
+    path: str = "$",
+    _root: dict[str, Any] | None = None,
+    _depth: int = 0,
+    _active_refs: frozenset[str] = frozenset(),
+    _validated_refs: set[str] | None = None,
+) -> dict[str, Any]:
+    """Validate a JSON Schema dict and raise SchemaError on invalid or unsafe definitions."""
+    if _depth > MAX_SCHEMA_DEPTH:
+        raise SchemaError(f"{path}: schema nesting depth exceeds limit ({MAX_SCHEMA_DEPTH})")
     if not isinstance(schema, dict):
         raise SchemaError(f"{path}: schema must be a JSON object (dict), got {type(schema).__name__}")
     if not schema:
         raise SchemaError(f"{path}: schema must not be empty")
 
+    root = schema if _root is None else _root
+    validated_refs = set() if _validated_refs is None else _validated_refs
+
     if "nullable" in schema and not isinstance(schema["nullable"], bool):
         raise SchemaError(f"{path}.nullable: must be a boolean")
 
-    if "anyOf" in schema:
-        branches = schema["anyOf"]
-        if not isinstance(branches, list) or len(branches) == 0:
-            raise SchemaError(f"{path}.anyOf: must be a non-empty list of schemas")
-        for idx, sub in enumerate(branches):
-            validate_schema(sub, path=f"{path}.anyOf[{idx}]")
+    # Validate local $defs / definitions when declared at root or sub-schema
+    for defs_key in ("$defs", "definitions"):
+        if defs_key in schema:
+            defs = schema[defs_key]
+            if not isinstance(defs, dict):
+                raise SchemaError(f"{path}.{defs_key}: must be a dict")
+
+    if "$ref" in schema:
+        ref = schema["$ref"]
+        target = resolve_local_ref(ref, root, path=path)
+        if ref in _active_refs:
+            # Direct non-productive cycle (e.g. A -> A without passing through object/array)
+            raise SchemaError(f"{path}.$ref: direct circular reference cycle detected for {ref!r}")
+        if ref not in validated_refs:
+            validated_refs.add(ref)
+            validate_schema(
+                target,
+                path=f"{path}({ref})",
+                _root=root,
+                _depth=_depth + 1,
+                _active_refs=_active_refs | {ref},
+                _validated_refs=validated_refs,
+            )
         return schema
+
+    for union_key in ("anyOf", "oneOf"):
+        if union_key in schema:
+            branches = schema[union_key]
+            if not isinstance(branches, list) or len(branches) == 0:
+                raise SchemaError(f"{path}.{union_key}: must be a non-empty list of schemas")
+            if len(branches) > MAX_UNION_BRANCHES:
+                raise SchemaError(f"{path}.{union_key}: branch count {len(branches)} exceeds limit ({MAX_UNION_BRANCHES})")
+            for idx, sub in enumerate(branches):
+                validate_schema(
+                    sub,
+                    path=f"{path}.{union_key}[{idx}]",
+                    _root=root,
+                    _depth=_depth + 1,
+                    _active_refs=_active_refs,
+                    _validated_refs=validated_refs,
+                )
+            return schema
 
     if "enum" in schema:
         enum_vals = schema["enum"]
@@ -46,7 +135,7 @@ def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
         return schema
 
     if "type" not in schema:
-        raise SchemaError(f"{path}: schema must specify 'type', 'enum', or 'anyOf'")
+        raise SchemaError(f"{path}: schema must specify 'type', 'enum', 'anyOf', 'oneOf', or '$ref'")
 
     types = _validate_type_field(schema["type"], path=path)
 
@@ -58,7 +147,15 @@ def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
             for key, prop_schema in props.items():
                 if not isinstance(key, str):
                     raise SchemaError(f"{path}.properties: property name must be str, got {type(key).__name__}")
-                validate_schema(prop_schema, path=f"{path}.properties.{key}")
+                # Entering a property breaks direct self-ref cycles (productive recursion allowed)
+                validate_schema(
+                    prop_schema,
+                    path=f"{path}.properties.{key}",
+                    _root=root,
+                    _depth=_depth + 1,
+                    _active_refs=frozenset(),
+                    _validated_refs=validated_refs,
+                )
         req = schema.get("required")
         if req is not None:
             if not isinstance(req, list) or not all(isinstance(k, str) for k in req):
@@ -74,7 +171,14 @@ def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
         items = schema.get("items")
         if items is None:
             raise SchemaError(f"{path}: array schema must define 'items'")
-        validate_schema(items, path=f"{path}.items")
+        validate_schema(
+            items,
+            path=f"{path}.items",
+            _root=root,
+            _depth=_depth + 1,
+            _active_refs=frozenset(),
+            _validated_refs=validated_refs,
+        )
         for bound in ("minItems", "maxItems"):
             if bound in schema:
                 val = schema[bound]
@@ -83,10 +187,16 @@ def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
         if "minItems" in schema and "maxItems" in schema and schema["minItems"] > schema["maxItems"]:
             raise SchemaError(f"{path}: minItems ({schema['minItems']}) > maxItems ({schema['maxItems']})")
 
-    if "string" in types and "maxLength" in schema:
-        ml = schema["maxLength"]
-        if not isinstance(ml, int) or isinstance(ml, bool) or ml < 0:
-            raise SchemaError(f"{path}.maxLength: must be a non-negative integer")
+    if "string" in types:
+        for bound in ("minLength", "maxLength"):
+            if bound in schema:
+                val = schema[bound]
+                if not isinstance(val, int) or isinstance(val, bool) or val < 0:
+                    raise SchemaError(f"{path}.{bound}: must be a non-negative integer")
+        if "minLength" in schema and "maxLength" in schema and schema["minLength"] > schema["maxLength"]:
+            raise SchemaError(f"{path}: minLength ({schema['minLength']}) > maxLength ({schema['maxLength']})")
+        if "pattern" in schema:
+            _validate_pattern_string(schema["pattern"], path=path)
 
     return schema
 
@@ -108,21 +218,51 @@ def _validate_type_field(raw_type: Any, *, path: str) -> list[str]:
     raise SchemaError(f"{path}.type: must be string or list of strings, got {type(raw_type).__name__}")
 
 
-def validate_json_value(value: Any, schema: dict[str, Any], *, path: str = "$") -> tuple[bool, list[str]]:
+def validate_json_value(
+    value: Any,
+    schema: dict[str, Any],
+    *,
+    path: str = "$",
+    _root: dict[str, Any] | None = None,
+    _depth: int = 0,
+) -> tuple[bool, list[str]]:
     """Validate a parsed Python JSON value against a validated JSON Schema."""
+    if _depth > MAX_SCHEMA_DEPTH:
+        return False, [f"{path}: value nesting depth exceeds limit ({MAX_SCHEMA_DEPTH})"]
+
+    root = schema if _root is None else _root
     errors: list[str] = []
 
     if schema.get("nullable") is True and value is None:
         return True, []
 
+    if "$ref" in schema:
+        target = resolve_local_ref(schema["$ref"], root, path=path)
+        return validate_json_value(value, target, path=path, _root=root, _depth=_depth + 1)
+
     if "anyOf" in schema:
         branch_errors: list[str] = []
         for sub in schema["anyOf"]:
-            ok, errs = validate_json_value(value, sub, path=path)
+            ok, errs = validate_json_value(value, sub, path=path, _root=root, _depth=_depth + 1)
             if ok:
                 return True, []
             branch_errors.extend(errs)
         return False, [f"{path}: value did not match anyOf branches ({'; '.join(branch_errors[:3])})"]
+
+    if "oneOf" in schema:
+        matched_count = 0
+        branch_errors = []
+        for sub in schema["oneOf"]:
+            ok, errs = validate_json_value(value, sub, path=path, _root=root, _depth=_depth + 1)
+            if ok:
+                matched_count += 1
+            else:
+                branch_errors.extend(errs)
+        if matched_count == 1:
+            return True, []
+        if matched_count == 0:
+            return False, [f"{path}: value did not match any oneOf branch ({'; '.join(branch_errors[:3])})"]
+        return False, [f"{path}: value matched {matched_count} oneOf branches (expected exactly 1)"]
 
     if "enum" in schema:
         matched = any(type(value) is type(opt) and value == opt for opt in schema["enum"])
@@ -155,9 +295,15 @@ def validate_json_value(value: Any, schema: dict[str, Any], *, path: str = "$") 
 
     if isinstance(value, str):
         if "string" in types:
+            min_len = schema.get("minLength")
+            if min_len is not None and len(value) < min_len:
+                return False, [f"{path}: string length {len(value)} < minLength {min_len}"]
             max_len = schema.get("maxLength")
             if max_len is not None and len(value) > max_len:
                 return False, [f"{path}: string length {len(value)} exceeds maxLength {max_len}"]
+            pattern = schema.get("pattern")
+            if pattern is not None and re.search(pattern, value) is None:
+                return False, [f"{path}: string {value!r} does not match pattern {pattern!r}"]
             return True, []
         return False, [f"{path}: expected {types}, got string"]
 
@@ -172,7 +318,7 @@ def validate_json_value(value: Any, schema: dict[str, Any], *, path: str = "$") 
             errors.append(f"{path}: array length {len(value)} > maxItems {max_items}")
         item_schema = schema["items"]
         for idx, item in enumerate(value):
-            ok, item_errs = validate_json_value(item, item_schema, path=f"{path}[{idx}]")
+            ok, item_errs = validate_json_value(item, item_schema, path=f"{path}[{idx}]", _root=root, _depth=_depth + 1)
             if not ok:
                 errors.extend(item_errs)
         return len(errors) == 0, errors
@@ -186,7 +332,7 @@ def validate_json_value(value: Any, schema: dict[str, Any], *, path: str = "$") 
         errors.extend(f"{path}: missing required property {key!r}" for key in req if key not in value)
         for key, prop_val in value.items():
             if key in props:
-                ok, prop_errs = validate_json_value(prop_val, props[key], path=f"{path}.{key}")
+                ok, prop_errs = validate_json_value(prop_val, props[key], path=f"{path}.{key}", _root=root, _depth=_depth + 1)
                 if not ok:
                     errors.extend(prop_errs)
             elif not additional:
@@ -233,4 +379,3 @@ def schema_from_questions(questions: Sequence[dict[str, Any]]) -> dict[str, Any]
         "additionalProperties": False,
     }
     return validate_schema(schema)
-

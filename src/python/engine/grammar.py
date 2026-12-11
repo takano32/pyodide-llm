@@ -8,12 +8,14 @@ Split into:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
 from engine.grammar_mask import VocabIndex, allowed_token_mask
 from engine.grammar_schema import (
     SchemaError,
+    resolve_local_ref,
     schema_from_questions,
     validate_json_value,
     validate_schema,
@@ -37,6 +39,8 @@ _HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 _ESCAPE_CHARS = frozenset('"\\/bfnrtu')
 _MAX_CONSECUTIVE_WS = 4
 _MAX_NUMBER_DIGITS = 24
+_MAX_STACK_DEPTH = 48
+_MAX_SCHEMA_NODES = 1024
 
 
 
@@ -61,7 +65,9 @@ class _CompiledArray:
 
 @dataclass(frozen=True)
 class _CompiledString:
-    max_length: int | None
+    min_length: int = 0
+    max_length: int | None = None
+    pattern: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -127,23 +133,50 @@ class JsonSchemaGrammar:
     def __init__(self, schema: dict[str, Any], *, max_string_length: int | None = None) -> None:
         self.schema = validate_schema(schema)
         self._default_max_str = max_string_length
-        self._nodes: list[_CompiledNode] = []
+        self._nodes: list[_CompiledNode | None] = []
+        self._ref_nodes: dict[str, int] = {}
         self._root_id = self._compile(self.schema)
         self._initial_state = GrammarState(frozenset({((("val", self._root_id),), 0)}))
         self._char_cache: dict[tuple[GrammarState, str], GrammarState] = {}
         self._first_chars_cache: dict[GrammarState, frozenset[str]] = {}
 
     def _add_node(self, node: _CompiledNode) -> int:
+        if len(self._nodes) >= _MAX_SCHEMA_NODES:
+            raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
         idx = len(self._nodes)
         self._nodes.append(node)
         return idx
 
     def _compile(self, schema: dict[str, Any]) -> int:
-        if "anyOf" in schema:
-            member_ids = [self._compile(sub) for sub in schema["anyOf"]]
+        if "$ref" in schema:
+            ref = schema["$ref"]
+            existing = self._ref_nodes.get(ref)
+            if existing is not None:
+                if schema.get("nullable") is True:
+                    null_id = self._add_node(_CompiledLiterals(("null",)))
+                    return self._add_node(_CompiledUnion((existing, null_id)))
+                return existing
+            if len(self._nodes) >= _MAX_SCHEMA_NODES:
+                raise SchemaError(f"Compiled schema node limit exceeded ({_MAX_SCHEMA_NODES})")
+            slot = len(self._nodes)
+            self._nodes.append(None)
+            self._ref_nodes[ref] = slot
+            target = resolve_local_ref(ref, self.schema)
+            target_id = self._compile(target)
+            target_node = self._nodes[target_id]
+            assert target_node is not None
+            self._nodes[slot] = target_node
             if schema.get("nullable") is True:
-                member_ids.append(self._add_node(_CompiledLiterals(("null",))))
-            return self._add_node(_CompiledUnion(tuple(member_ids)))
+                null_id = self._add_node(_CompiledLiterals(("null",)))
+                return self._add_node(_CompiledUnion((slot, null_id)))
+            return slot
+
+        for union_key in ("anyOf", "oneOf"):
+            if union_key in schema:
+                member_ids = [self._compile(sub) for sub in schema[union_key]]
+                if schema.get("nullable") is True:
+                    member_ids.append(self._add_node(_CompiledLiterals(("null",))))
+                return self._add_node(_CompiledUnion(tuple(member_ids)))
 
         if "enum" in schema:
             lits = [json.dumps(val, ensure_ascii=False) for val in schema["enum"]]
@@ -175,8 +208,11 @@ class JsonSchemaGrammar:
         if t == "number":
             return self._add_node(_CompiledNumber(is_float=True))
         if t == "string":
+            min_len = int(schema.get("minLength", 0))
             max_len = schema.get("maxLength", self._default_max_str)
-            return self._add_node(_CompiledString(max_length=max_len))
+            raw_pat = schema.get("pattern")
+            compiled_pat = re.compile(raw_pat) if isinstance(raw_pat, str) else None
+            return self._add_node(_CompiledString(min_length=min_len, max_length=max_len, pattern=compiled_pat))
         if t == "array":
             item_id = self._compile(schema["items"])
             return self._add_node(
@@ -206,7 +242,11 @@ class JsonSchemaGrammar:
         return self._initial_state
 
     def _expand_val(self, schema_id: int, rest: tuple[_Frame, ...], ws: int) -> list[_Branch]:
+        if len(rest) >= _MAX_STACK_DEPTH:
+            return []
         node = self._nodes[schema_id]
+        if node is None:
+            return []
         if isinstance(node, _CompiledUnion):
             out: list[_Branch] = []
             for mid in node.member_ids:
@@ -215,7 +255,7 @@ class JsonSchemaGrammar:
         if isinstance(node, _CompiledLiterals):
             return [((("lits", node.literals, 0),) + rest, ws)]
         if isinstance(node, _CompiledString):
-            return [((("str", "open", 0, node.max_length),) + rest, ws)]
+            return [((("str", "open", 0, schema_id, ""),) + rest, ws)]
         if isinstance(node, _CompiledNumber):
             return [((("num", node.is_float, "start", 0),) + rest, ws)]
         if isinstance(node, _CompiledObject):
@@ -264,33 +304,46 @@ class JsonSchemaGrammar:
         if kind == "str":
             phase: str = top[1]
             count: int = top[2]
-            max_len: int | None = top[3]
+            str_schema_id: int = top[3]
+            buf: str = top[4]
+            snode = self._nodes[str_schema_id]
+            assert isinstance(snode, _CompiledString)
+            min_len = snode.min_length
+            max_len = snode.max_length
+            pat = snode.pattern
             if phase == "open":
                 if ch in _WHITESPACE:
                     return [(stack, ws + 1)] if ws < _MAX_CONSECUTIVE_WS else []
                 if ch == '"':
-                    return [((("str", "body", 0, max_len),) + rest, 0)]
+                    return [((("str", "body", 0, str_schema_id, ""),) + rest, 0)]
                 return []
             if phase == "body":
                 if ch == '"':
+                    if count < min_len:
+                        return []
+                    if pat is not None and pat.search(buf) is None:
+                        return []
                     return [(rest, 0)]
                 if max_len is not None and count >= max_len:
                     return []
                 if ch == "\\":
-                    return [((("str", "esc", count + 1, max_len),) + rest, 0)]
+                    return [((("str", "esc", count + 1, str_schema_id, buf),) + rest, 0)]
                 if ord(ch) >= 0x20:
-                    return [((("str", "body", count + 1, max_len),) + rest, 0)]
+                    next_buf = (buf + ch) if pat is not None else ""
+                    return [((("str", "body", count + 1, str_schema_id, next_buf),) + rest, 0)]
                 return []
             if phase == "esc":
                 if ch == "u":
-                    return [((("str", "u1", count, max_len),) + rest, 0)]
+                    return [((("str", "u1", count, str_schema_id, buf),) + rest, 0)]
                 if ch in _ESCAPE_CHARS:
-                    return [((("str", "body", count, max_len),) + rest, 0)]
+                    esc_map = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
+                    next_buf = (buf + esc_map.get(ch, ch)) if pat is not None else ""
+                    return [((("str", "body", count, str_schema_id, next_buf),) + rest, 0)]
                 return []
             if phase in ("u1", "u2", "u3", "u4"):
                 if ch in _HEX_DIGITS:
                     nxt = {"u1": "u2", "u2": "u3", "u3": "u4", "u4": "body"}[phase]
-                    return [((("str", nxt, count, max_len),) + rest, 0)]
+                    return [((("str", nxt, count, str_schema_id, buf),) + rest, 0)]
                 return []
             return []
 
@@ -497,7 +550,11 @@ class JsonSchemaGrammar:
         if not stack or stack[0][0] != "str" or stack[0][1] != "body":
             return None
         count: int = stack[0][2]
-        max_len: int | None = stack[0][3]
+        snode = self._nodes[stack[0][3]]
+        assert isinstance(snode, _CompiledString)
+        if snode.pattern is not None:
+            return None
+        max_len = snode.max_length
         if max_len is None:
             return -1
         return max(0, max_len - count)

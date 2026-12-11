@@ -4745,6 +4745,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1265.3](T1265.md) [中][検証] `#rag-citations` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1265.3.1](T1265.md) [中][テスト] `#rag-citations` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1265.3.2](T1265.md) [中][ブラウザ] `#rag-citations` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1266](T1266.md) [高][構造化出力][Python] `src/python/engine/grammar.py` の JSON Schema 制約（`anyOf` / `oneOf` / `$ref` 再帰定義 / `minLength` / `pattern`）カバレッジ拡充と不正スキーマ防御
+  - [x] [T1266.1](T1266.md) [高][構造化出力] `src/python/engine/grammar.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1266.1.1](T1266.md) [高][分析] `src/python/engine/grammar.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1266.1.2](T1266.md) [高][設計] `src/python/engine/grammar.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1266.2](T1266.md) [高][構造化出力] `src/python/engine/grammar.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1266.2.1](T1266.md) [高][実装] `src/python/engine/grammar.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1266.2.2](T1266.md) [高][整合] `src/python/engine/grammar.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1266.3](T1266.md) [中][検証] `src/python/engine/grammar.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1266.3.1](T1266.md) [中][テスト] `src/python/engine/grammar.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1266.3.2](T1266.md) [中][CI] `src/python/engine/grammar.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
   - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
