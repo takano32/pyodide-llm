@@ -589,3 +589,90 @@ def test_t1559_iq2_xs_and_iq2_s_codebook_bounds_and_reference_parity():
         SOURCES["IQ2_XS"].read(bytes(73))
     with pytest.raises(ValueError):
         SOURCES["IQ2_S"].read(bytes(81))
+
+
+# ---------------------------------------------------------------------------
+# T1560: IQ3_S sign grid & superblock compound scale parity
+# ---------------------------------------------------------------------------
+
+
+def _ref_iq3_s_block(block: bytes, iq3s_grid: np.ndarray) -> np.ndarray:
+    """Independent scalar reference matching llama.cpp `dequantize_row_iq3_s`."""
+    assert len(block) == 110
+    d = np.float32(np.frombuffer(block[0:2], dtype="<f2")[0])
+    qs = block[2:66]
+    qh = block[66:74]
+    sign_bytes = block[74:106]
+    scales = block[106:110]
+    out = np.empty(256, dtype=np.float32)
+    for ib32 in range(8):
+        s_byte = scales[ib32 // 2]
+        s_nib = (s_byte & 0x0F) if (ib32 % 2 == 0) else (s_byte >> 4)
+        sc = d * np.float32(2 * s_nib + 1)
+        for l_idx in range(4):
+            idx0 = qs[ib32 * 8 + 2 * l_idx] | (((qh[ib32] >> (2 * l_idx)) & 1) << 8)
+            idx1 = qs[ib32 * 8 + 2 * l_idx + 1] | (((qh[ib32] >> (2 * l_idx + 1)) & 1) << 8)
+            g8 = np.concatenate([iq3s_grid[idx0], iq3s_grid[idx1]]).astype(np.float32)
+            sgn_byte = sign_bytes[ib32 * 4 + l_idx]
+            base = ib32 * 32 + l_idx * 8
+            for j in range(8):
+                sgn = np.float32(-1.0) if (sgn_byte & (1 << j)) else np.float32(1.0)
+                out[base + j] = sc * g8[j] * sgn
+    return out
+
+
+def test_t1560_iq3_s_sign_grid_compound_scale_and_reference_parity():
+    from convert.grids import grid
+
+    g_3s = grid("IQ3S")
+    assert g_3s.shape == (512, 4)
+
+    rng = np.random.default_rng(1560)
+    raw = bytearray()
+    expected = []
+
+    # Boundary block: 9-bit indices (0, 255, 256, 511), all scale nibbles 0..15 across 2 blocks
+    for blk_idx in range(2):
+        blk = bytearray(110)
+        blk[0:2] = struct.pack("<e", 0.125 * (blk_idx + 1))
+        idxs = [0, 255, 256, 511] * 16
+        for k, idx_val in enumerate(idxs):
+            blk[2 + k] = idx_val & 0xFF
+            if idx_val & 0x100:
+                blk[66 + (k // 8)] |= 1 << (k % 8)
+        blk[74:106] = bytes([(i * 37 + blk_idx) & 0xFF for i in range(32)])
+        # Scales cover nibbles 0..7 in blk 0 and 8..15 in blk 1
+        base_nib = blk_idx * 8
+        blk[106:110] = bytes([(base_nib + 2 * i) | ((base_nib + 2 * i + 1) << 4) for i in range(4)])
+        raw.extend(blk)
+        expected.append(_ref_iq3_s_block(bytes(blk), g_3s))
+
+    for _ in range(4):
+        blk = bytearray(rng.integers(0, 256, size=110, dtype=np.uint8).tobytes())
+        blk[0:2] = struct.pack("<e", float(rng.uniform(-1.5, 1.5)))
+        raw.extend(blk)
+        expected.append(_ref_iq3_s_block(bytes(blk), g_3s))
+
+    got = SOURCES["IQ3_S"].read(bytes(raw))
+    ref = np.concatenate(expected)
+    assert got.dtype == np.float32
+    np.testing.assert_array_equal(got, ref)
+
+    # Sign-grid single-bit flip negates exact target weight and preserves all others
+    pos_blk = bytearray(110)
+    pos_blk[0:2] = struct.pack("<e", 1.0)
+    pos_blk[2:66] = bytes([1] * 64)  # non-zero grid entry
+    pos_out = SOURCES["IQ3_S"].read(bytes(pos_blk))
+    for s_byte_idx in (0, 15, 31):
+        for bit in (0, 3, 7):
+            mod = bytearray(pos_blk)
+            mod[74 + s_byte_idx] = 1 << bit
+            mod_out = SOURCES["IQ3_S"].read(bytes(mod))
+            target = s_byte_idx * 8 + bit
+            assert mod_out[target] == -pos_out[target]
+            mask = np.ones(256, dtype=bool)
+            mask[target] = False
+            np.testing.assert_array_equal(mod_out[mask], pos_out[mask])
+
+    with pytest.raises(ValueError):
+        SOURCES["IQ3_S"].read(bytes(109))
