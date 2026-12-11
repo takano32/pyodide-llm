@@ -71,6 +71,15 @@ class KVCache:
     ) -> None:
         if mode not in ("fp32", "fp16", "q8_0"):
             raise ValueError(f"unsupported KV cache mode: {mode!r}")
+        for name, val in (
+            ("n_layers", n_layers),
+            ("n_kv_heads", n_kv_heads),
+            ("head_size", head_size),
+            ("seq_len", seq_len),
+            ("block_size", block_size),
+        ):
+            if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+                raise ValueError(f"{name} must be a positive integer, got {val!r}")
         self.n_layers = n_layers
         self.n_kv_heads = n_kv_heads
         self.head_size = head_size
@@ -126,6 +135,10 @@ class KVCache:
 
     def write(self, layer: int, pos: int, k: np.ndarray, v: np.ndarray) -> None:
         """Write one position's K and V of shape `(n_kv_heads, head_size)` into `layer` at `pos`."""
+        if layer < 0 or layer >= self.n_layers:
+            raise IndexError(f"layer {layer} out of range [0, {self.n_layers})")
+        if pos < 0:
+            raise IndexError(f"position {pos} must be non-negative")
         if pos >= self.capacity:
             self._grow(pos)
         if self.mode == "q8_0":
@@ -144,6 +157,10 @@ class KVCache:
 
     def read(self, layer: int, first: int, end: int) -> tuple[np.ndarray, np.ndarray]:
         """Read `[first, end)` positions for `layer` as float32 arrays `(n_kv_heads, end - first, head_size)`."""
+        if layer < 0 or layer >= self.n_layers:
+            raise IndexError(f"layer {layer} out of range [0, {self.n_layers})")
+        if first < 0 or end < first or end > self.capacity:
+            raise IndexError(f"read range [{first}, {end}) out of bounds [0, {self.capacity}]")
         if self.mode == "q8_0":
             assert self._k_q is not None and self._k_s is not None and self._v_q is not None and self._v_s is not None
             keys = dequantize_q8_0(self._k_q[layer, :, first:end], self._k_s[layer, :, first:end], out_dim=self.head_size)
