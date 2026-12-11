@@ -4975,6 +4975,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1354.3](T1354.md) [中][検証] `U+FFFD` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1354.3.1](T1354.md) [中][テスト] `U+FFFD` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1354.3.2](T1354.md) [中][CI] `U+FFFD` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1355](T1355.md) [高][テンプレート][Python] `src/python/convert/template.py` の Jinja2 チャットテンプレート描画における主要 15 モデル族（Llama3/4, Qwen2.5/3/3.5, Gemma2/3/4, Phi3/4, Mistral, DeepSeek, LFM, PLaMo 等）のスナップショット回帰テスト拡充
+  - [x] [T1355.1](T1355.md) [高][テンプレート] `src/python/convert/template.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1355.1.1](T1355.md) [高][分析] `src/python/convert/template.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1355.1.2](T1355.md) [高][設計] `src/python/convert/template.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1355.2](T1355.md) [高][テンプレート] `src/python/convert/template.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1355.2.1](T1355.md) [高][実装] `src/python/convert/template.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1355.2.2](T1355.md) [高][整合] `src/python/convert/template.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1355.3](T1355.md) [中][検証] `src/python/convert/template.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1355.3.1](T1355.md) [中][テスト] `src/python/convert/template.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1355.3.2](T1355.md) [中][CI] `src/python/convert/template.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

@@ -220,3 +220,300 @@ def test_a_sentencepiece_model_names_its_control_pieces_for_the_template():
                                            tokenizer_config=json.dumps({"chat_template": template}))
     assert conversion.options["template"] == "<|user|>{prompt}</s><|assistant|>"
     assert conversion.options["specials"] == ["<|assistant|>", "<|user|>", "</s>"]
+
+
+# T1355: 15 major model families Jinja2 chat template snapshot regression suite
+FAMILY_TEMPLATES_15 = {
+    "llama3": {
+        "bos_token": "<|begin_of_text|>",
+        "eos_token": "<|eot_id|>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "<|start_header_id|>{{ m['role'] }}<|end_header_id|>\n\n{{ m['content'] | trim }}<|eot_id|>"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|start_header_id|>assistant<|end_header_id|>\n\n{% endif %}"
+        ),
+        "expected_one_turn": (
+            "<|start_header_id|>user<|end_header_id|>\n\n{prompt:trim}<|eot_id|>"
+            "<|start_header_id|>assistant<|end_header_id|>\n\n"
+        ),
+        "expected_answer_end": "<|eot_id|>",
+    },
+    "llama4": {
+        "bos_token": "<|begin_of_text|>",
+        "eos_token": "<|eot|>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "<|header_start|>{{ m['role'] }}<|header_end|>\n\n{{ m['content'] }}<|eot|>"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|header_start|>assistant<|header_end|>\n\n{% endif %}"
+        ),
+        "expected_one_turn": (
+            "<|header_start|>user<|header_end|>\n\n{prompt}<|eot|>"
+            "<|header_start|>assistant<|header_end|>\n\n"
+        ),
+        "expected_answer_end": "<|eot|>",
+    },
+    "qwen2.5": {
+        "bos_token": "",
+        "eos_token": "<|im_end|>",
+        "chat_template": (
+            "{% if messages[0]['role'] != 'system' %}"
+            "<|im_start|>system\nYou are Qwen.<|im_end|>\n{% endif %}"
+            "{% for m in messages %}"
+            "<|im_start|>{{ m['role'] }}\n{{ m['content'] }}<|im_end|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"
+        ),
+        "expected_one_turn": (
+            "<|im_start|>system\nYou are Qwen.<|im_end|>\n"
+            "<|im_start|>user\n{prompt}<|im_end|>\n"
+            "<|im_start|>assistant\n"
+        ),
+        "expected_answer_end": "<|im_end|>\n",
+    },
+    "qwen3": {
+        "bos_token": "",
+        "eos_token": "<|im_end|>",
+        "chat_template": (
+            "{% for m in messages %}"
+            "<|im_start|>{{ m['role'] }}\n{{ m['content'] }}<|im_end|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n<think>\n\n</think>\n\n{% endif %}"
+        ),
+        "expected_one_turn": (
+            "<|im_start|>user\n{prompt}<|im_end|>\n"
+            "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        ),
+        "expected_answer_end": "<|im_end|>\n",
+    },
+    "qwen3.5": {
+        "bos_token": "",
+        "eos_token": "<|im_end|>",
+        "chat_template": (
+            "{% for m in messages %}"
+            "<|im_start|>{{ m['role'] }}\n"
+            "{% if m['content'] is string %}{{ m['content'] }}"
+            "{% else %}{% for item in m['content'] %}"
+            "{% if item['type'] == 'image' %}<|vision_start|><|image_pad|><|vision_end|>"
+            "{% else %}{{ item['text'] }}{% endif %}{% endfor %}{% endif %}"
+            "<|im_end|>\n{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"
+        ),
+        "expected_one_turn": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+        "expected_answer_end": "<|im_end|>\n",
+    },
+    "gemma2": {
+        "bos_token": "<bos>",
+        "eos_token": "<eos>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% set role = 'model' if m['role'] == 'assistant' else m['role'] %}"
+            "<start_of_turn>{{ role }}\n{{ m['content'] | trim }}<end_of_turn>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<start_of_turn>model\n{% endif %}"
+        ),
+        "expected_one_turn": "<start_of_turn>user\n{prompt:trim}<end_of_turn>\n<start_of_turn>model\n",
+        "expected_answer_end": "<end_of_turn>\n",
+    },
+    "gemma3": {
+        "bos_token": "<bos>",
+        "eos_token": "<eos>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% set role = 'model' if m['role'] == 'assistant' else m['role'] %}"
+            "<start_of_turn>{{ role }}\n"
+            "{% if m['content'] is string %}{{ m['content'] | trim }}"
+            "{% else %}{% for item in m['content'] %}"
+            "{% if item['type'] == 'image' %}<start_of_image>{% else %}{{ item['text'] | trim }}{% endif %}"
+            "{% endfor %}{% endif %}<end_of_turn>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<start_of_turn>model\n{% endif %}"
+        ),
+        "expected_one_turn": "<start_of_turn>user\n{prompt:trim}<end_of_turn>\n<start_of_turn>model\n",
+        "expected_answer_end": "<end_of_turn>\n",
+    },
+    "gemma4": {
+        "bos_token": "<bos>",
+        "eos_token": "<eos>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% set role = 'model' if m['role'] == 'assistant' else m['role'] %}"
+            "<|turn>{{ role }}\n{{ m['content'] | trim }}<turn|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|turn>model\n{% endif %}"
+        ),
+        "expected_one_turn": "<|turn>user\n{prompt:trim}<turn|>\n<|turn>model\n",
+        "expected_answer_end": "<turn|>\n",
+    },
+    "phi3": {
+        "bos_token": "<s>",
+        "eos_token": "<|endoftext|>",
+        "chat_template": (
+            "{% for m in messages %}"
+            "<|{{ m['role'] }}|>\n{{ m['content'] }}<|end|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|assistant|>\n{% endif %}"
+        ),
+        "expected_one_turn": "<|user|>\n{prompt}<|end|>\n<|assistant|>\n",
+        "expected_answer_end": "<|end|>\n",
+    },
+    "phi4": {
+        "bos_token": "",
+        "eos_token": "<|im_end|>",
+        "chat_template": (
+            "{% for m in messages %}"
+            "<|im_start|>{{ m['role'] }}<|im_sep|>{{ m['content'] }}<|im_end|>"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant<|im_sep|>{% endif %}"
+        ),
+        "expected_one_turn": "<|im_start|>user<|im_sep|>{prompt}<|im_end|><|im_start|>assistant<|im_sep|>",
+        "expected_answer_end": "<|im_end|>",
+    },
+    "mistral": {
+        "bos_token": "<s>",
+        "eos_token": "</s>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% if m['role'] == 'user' %}[INST] {{ m['content'] }} [/INST]"
+            "{% elif m['role'] == 'assistant' %} {{ m['content'] }}</s>{% endif %}"
+            "{% endfor %}"
+        ),
+        "expected_one_turn": "[INST] {prompt} [/INST]",
+        "expected_answer_end": "</s>",
+    },
+    "deepseek": {
+        "bos_token": "<｜begin▁of▁sentence｜>",
+        "eos_token": "<｜end▁of▁sentence｜>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% if m['role'] == 'system' %}{{ m['content'] }}\n\n"
+            "{% elif m['role'] == 'user' %}<｜User｜>{{ m['content'] }}"
+            "{% elif m['role'] == 'assistant' %}<｜Assistant｜>{{ m['content'] }}{{ eos_token }}{% endif %}"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<｜Assistant｜>{% endif %}"
+        ),
+        "expected_one_turn": "<｜User｜>{prompt}<｜Assistant｜>",
+        "expected_answer_end": "<｜end▁of▁sentence｜>",
+    },
+    "lfm2": {
+        "bos_token": "<|startoftext|>",
+        "eos_token": "<|im_end|>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "<|im_start|>{{ m['role'] }}\n{{ m['content'] }}<|im_end|>\n"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}"
+        ),
+        "expected_one_turn": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+        "expected_answer_end": "<|im_end|>\n",
+    },
+    "plamo": {
+        "bos_token": "<|plamo:bos|>",
+        "eos_token": "<|plamo:eos|>",
+        "chat_template": (
+            "{{ bos_token }}"
+            "{% for m in messages %}"
+            "{% if m['role'] == 'user' %}<|plamo:op|>input\n{{ m['content'] }}\n"
+            "{% elif m['role'] == 'assistant' %}<|plamo:op|>output\n{{ m['content'] }}{{ eos_token }}{% endif %}"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|plamo:op|>output\n{% endif %}"
+        ),
+        "expected_one_turn": "<|plamo:op|>input\n{prompt}\n<|plamo:op|>output\n",
+        "expected_answer_end": "<|plamo:eos|>",
+    },
+    "harmony": {
+        "bos_token": "",
+        "eos_token": "<|return|>",
+        "chat_template": (
+            "{% for m in messages %}"
+            "<|start|>{{ m['role'] }}<|message|>{{ m['content'] }}"
+            "{% if m['role'] == 'assistant' and loop.last and not add_generation_prompt %}<|return|>"
+            "{% else %}<|end|>{% endif %}"
+            "{% endfor %}"
+            "{% if add_generation_prompt %}<|start|>assistant{% endif %}"
+        ),
+        "expected_one_turn": "<|start|>user<|message|>{prompt}<|end|><|start|>assistant",
+        "expected_answer_end": "<|return|>",
+    },
+}
+
+
+def test_t1355_15_model_families_one_turn_and_answer_end_snapshots():
+    """T1355: verify one_turn_template and model_answer_end snapshots across 15 major model families."""
+    from convert.template import model_answer_end, one_turn_template
+
+    assert len(FAMILY_TEMPLATES_15) == 15
+    for family, spec in FAMILY_TEMPLATES_15.items():
+        cfg = {
+            "bos_token": spec["bos_token"],
+            "eos_token": spec["eos_token"],
+            "chat_template": spec["chat_template"],
+        }
+        assert one_turn_template(cfg) == spec["expected_one_turn"], f"{family}: one_turn mismatch"
+        assert model_answer_end(cfg) == spec["expected_answer_end"], f"{family}: answer_end mismatch"
+
+
+def test_t1355_multiturn_system_tools_and_vision_placeholder_rendering():
+    """T1355: verify system prompt, multi-turn conversation, tool call JSON, and vision image placeholders."""
+    from convert.template import rendered, scope_of
+
+    # Multi-turn + system prompt on Llama3
+    llama3 = FAMILY_TEMPLATES_15["llama3"]
+    msgs = [
+        {"role": "system", "content": "Be concise."},
+        {"role": "user", "content": "Hi"},
+        {"role": "assistant", "content": "Hello!"},
+        {"role": "user", "content": "2+2?"},
+    ]
+    out = rendered(llama3["chat_template"], scope_of(llama3, msgs, True))
+    assert out == (
+        "<|begin_of_text|>"
+        "<|start_header_id|>system<|end_header_id|>\n\nBe concise.<|eot_id|>"
+        "<|start_header_id|>user<|end_header_id|>\n\nHi<|eot_id|>"
+        "<|start_header_id|>assistant<|end_header_id|>\n\nHello!<|eot_id|>"
+        "<|start_header_id|>user<|end_header_id|>\n\n2+2?<|eot_id|>"
+        "<|start_header_id|>assistant<|end_header_id|>\n\n"
+    )
+
+    # Vision image placeholders on Qwen3.5 and Gemma3
+    vision_msgs = [
+        {"role": "user", "content": [{"type": "image"}, {"type": "text", "text": "Describe this."}]},
+    ]
+    qwen35_out = rendered(FAMILY_TEMPLATES_15["qwen3.5"]["chat_template"], scope_of(FAMILY_TEMPLATES_15["qwen3.5"], vision_msgs, True))
+    assert "<|vision_start|><|image_pad|><|vision_end|>Describe this." in qwen35_out
+    gemma3_out = rendered(FAMILY_TEMPLATES_15["gemma3"]["chat_template"], scope_of(FAMILY_TEMPLATES_15["gemma3"], vision_msgs, True))
+    assert "<start_of_image>Describe this." in gemma3_out
+
+    # Tool-calling template with tojson filter
+    tool_tpl = (
+        "{% if tools %}<tools>{{ tools | tojson }}</tools>\n{% endif %}"
+        "{% for m in messages %}<{{ m['role'] }}>{{ m['content'] }}</{{ m['role'] }}>{% endfor %}"
+    )
+    tool_scope = scope_of({}, [{"role": "user", "content": "Weather in Tokyo"}], False)
+    tool_scope["tools"] = [{"name": "get_weather", "parameters": {"city": "Tokyo"}}]
+    tool_out = rendered(tool_tpl, tool_scope)
+    assert '<tools>[{"name": "get_weather", "parameters": {"city": "Tokyo"}}]</tools>' in tool_out
+    assert "<user>Weather in Tokyo</user>" in tool_out
+
+
+def test_t1355_template_sandbox_and_dos_guards():
+    """T1355: verify validate_template_source and bounded_range reject unsafe/DoS templates."""
+    import jinja2
+    import pytest
+    from convert.template import MAX_LOOP_STEPS, MAX_TEMPLATE_DEPTH, rendered, validate_template_source
+
+    with pytest.raises(ValueError, match="forbidden attribute"):
+        validate_template_source("{{ ''.__class__.__mro__ }}")
+    with pytest.raises(ValueError, match="nesting depth"):
+        validate_template_source("{% if true %}" * (MAX_TEMPLATE_DEPTH + 1) + "{% endif %}" * (MAX_TEMPLATE_DEPTH + 1))
+    with pytest.raises(jinja2.exceptions.TemplateError, match="loop step limit"):
+        rendered("{% for i in range(" + str(MAX_LOOP_STEPS + 1) + ") %}{{ i }}{% endfor %}", {})
