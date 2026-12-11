@@ -45,6 +45,7 @@
  * specific language governing permissions and limitations under the License.
  */
 import { REPETITION_WINDOW, STATE, SAMPLING } from "./run.ts";
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 // What SAMPLE and the stages of the sampling in chunks (T191, stages.ts) share: the constants, the workgroup's memory of
 // the reductions, and cumsum.wgsl's scan.
@@ -65,115 +66,8 @@ import { REPETITION_WINDOW, STATE, SAMPLING } from "./run.ts";
 const SAMPLER_COMMON = /* wgsl */ `
 ${STATE}
 ${SAMPLING}
-const WG_SIZE = 256u;
 const WINDOW = ${REPETITION_WINDOW}u;
-// MLC's num_pivots: three pivots a round, the fourth lane of the sums unused
-const PIVOTS = 3u;
-// the bits of 1.0: the most probable token's probability is exp(0), and none is larger
-const ONE_BITS = 0x3F800000u;
-// the floor of the nucleus, the CPU's sample kernel's: ln 1e7
-const NUCLEUS_FLOOR = 16.118095;
-// the largest float below 1: a random number of 1.0 (a float64 just under 1 rounded) would pass every sum
-const BELOW_ONE = 0.99999994;
-const NONE = 0xFFFFFFFFu;
-
-var<workgroup> best_value: array<f32, WG_SIZE>;
-var<workgroup> best_index: array<u32, WG_SIZE>;
-var<workgroup> shared_sum: array<f32, WG_SIZE>;
-var<workgroup> uniform_word: u32;
-var<workgroup> any_word: atomic<u32>;
-
-// T219: the logits the engine draws no token from (T195's rule: the largest logit is no finite number), by their bits.
-// WGSL lets an implementation assume that no NaN nor infinity occurs (§15.7), so 'x != x' and comparisons with an
-// infinity may be folded away (lavapipe folds 'x != x': the broken copy of T219); the bits of a u32 are not. isnan's
-// form is TensorFlow.js's: the magnitude (the bits without the sign) over 0x7f800000, the exponent all ones and a
-// fraction. Here over the largest magnitude a thread saw (an AND and a max a logit, no branch): it is over 0x7f800000
-// iff some logit's is. +inf is caught apart, as the largest logit (its bits INFINITY_BITS); -inf (the sign set) is
-// left alone, as the CPU's sampler leaves it (a token it never draws is no error)
-const FLOAT_MAGNITUDE = 0x7fffffffu;
-const INFINITY_BITS = 0x7f800000u;
-fn is_nan_magnitude(largest_magnitude: u32) -> bool {
-    return largest_magnitude > INFINITY_BITS;
-}
-// whether any thread's flag is set, to every thread as a uniform value (a barrier; through workgroupUniformLoad, so
-// that a branch on it may hold the barriers of the reductions after: an atomicLoad's value is not uniform to WGSL)
-fn any_of(flag: bool, t: u32) -> bool {
-    if (t == 0u) {
-        atomicStore(&any_word, 0u);
-    }
-    workgroupBarrier();
-    if (flag) {
-        atomicStore(&any_word, 1u);
-    }
-    workgroupBarrier();
-    if (t == 0u) {
-        uniform_word = atomicLoad(&any_word);
-    }
-    return workgroupUniformLoad(&uniform_word) != 0u;
-}
-
-// cumsum.wgsl's scan: (the sum of the values of the threads before t, the sum of all), in the same order every run
-fn scan(value: f32, t: u32) -> vec2<f32> {
-    shared_sum[t] = value;
-    workgroupBarrier();
-    // upsweep
-    var offset = 1u;
-    while (offset < WG_SIZE) {
-        let idx = (t + 1u) * offset * 2u - 1u;
-        if (idx < WG_SIZE) {
-            shared_sum[idx] = shared_sum[idx] + shared_sum[idx - offset];
-        }
-        workgroupBarrier();
-        offset <<= 1u;
-    }
-    let all = shared_sum[WG_SIZE - 1u];
-    workgroupBarrier();
-    // set last to 0 for exclusive sum
-    if (t == 0u) {
-        shared_sum[WG_SIZE - 1u] = 0.0;
-    }
-    workgroupBarrier();
-    // downsweep
-    offset = WG_SIZE >> 1u;
-    while (offset > 0u) {
-        let idx = (t + 1u) * offset * 2u - 1u;
-        if (idx < WG_SIZE) {
-            let x = shared_sum[idx - offset];
-            shared_sum[idx - offset] = shared_sum[idx];
-            shared_sum[idx] = shared_sum[idx] + x;
-        }
-        workgroupBarrier();
-        offset >>= 1u;
-    }
-    let before = shared_sum[t];
-    workgroupBarrier();
-    return vec2<f32>(before, all);
-}
-
-// argmax.wgsl's pairs, reduced in the workgroup's memory: the largest value and its first index (of two equal, the
-// smaller index)
-struct Best { value: f32, at: u32 }
-fn best_of(value: f32, at: u32, t: u32) -> Best {
-    best_value[t] = value;
-    best_index[t] = at;
-    workgroupBarrier();
-    var offset = WG_SIZE / 2u;
-    while (offset > 0u) {
-        if (t < offset) {
-            let b = best_value[t + offset];
-            let bi = best_index[t + offset];
-            if (b > best_value[t] || (b == best_value[t] && bi < best_index[t])) {
-                best_value[t] = b;
-                best_index[t] = bi;
-            }
-        }
-        workgroupBarrier();
-        offset >>= 1u;
-    }
-    let best = Best(best_value[0], best_index[0]);
-    workgroupBarrier();
-    return best;
-}
+${WGSL_MODULES.sampling_primitives}
 `;
 
 // The nucleus and the draw from the probabilities gathered over the floor (probs[0 .. count), their tokens in order[]
