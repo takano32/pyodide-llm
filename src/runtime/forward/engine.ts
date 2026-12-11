@@ -14,25 +14,25 @@ import { keyValueCache } from "./cache.ts";
 import { gatedFfn, moeFfn, plainFfn } from "./ffn.ts";
 import { perLayer } from "./perlayer.ts";
 import { controlArea } from "./control.ts";
-import { softwareThreads, shortWords } from "./threads.ts";
+import { softwareThreads } from "./threads.ts";
 import { gpuFit, lastKept } from "./gpufit.ts";
 import { createEngineLoop } from "./engineloop.ts";
-import { stackPlacesOf } from "./aloneplan.ts";
+import { buildGpuModelDescriptor } from "./engine-descriptor.ts";
+import { createEngineFacade } from "./engine-facade.ts";
 import { gpuSide } from "./gpuside.ts";
-import { cpuBackend, firstTimer, gpuBackend, toIds } from "./backend.ts";
-import type { Bound, Ids } from "./backend.ts";
+import { cpuBackend, firstTimer, gpuBackend } from "./backend.ts";
 import { blockTables } from "./blocks.ts";
 import { pairsChosen } from "./pairs.ts";
 import { stagingReader } from "./staging.ts";
 import { partsOf, tensorsOf } from "./tensors.ts";
-import type { Placed, Shape, Taken } from "./gpufit.ts";
-import type { CpuSide, Side } from "./gpuside.ts";
+import type { Taken } from "./gpufit.ts";
+import type { CpuSide } from "./gpuside.ts";
 import type { Core, Product, Room } from "./kinds.ts";
-import type { Derived, LayerKind, TensorName } from "../contracts/plan.ts";
+import type { Derived } from "../contracts/plan.ts";
 
 // T334.1: the norms of the heads whose stacks are of some of the layers alone (a Gemma 4's narrow and wide ones), whose
 // layers the GPU's plan counts as it counts a stack of matrices
-import { STACKED_VECTORS, STALLED_MS } from "./engine-types.ts";
+import { STALLED_MS } from "./engine-types.ts";
 export type { Compiled, Blocks, Trying, Made, ErgoWeights, ForwardExtensions, GatedResidualWeights, SparseAttnHook } from "./engine-types.ts";
 import type { Made } from "./engine-types.ts";
 
@@ -191,7 +191,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     spawn: direct ? null : spawn, control, runRows,
     // (a function: the GPU's side is made after the threads, which it reads)
     gpuGettingReady: () => onGpu.gettingReady() });
-  const { phase, searchLog, use, find, generationBegan, tokenBegan, tokenEnded, stop } = threads;
+  const { phase, tokenBegan, tokenEnded, stop } = threads;
 
   // T375.3: the cache of the keys and values (forward/cache.ts): the layers that keep theirs there say so as they are
   // made, and it takes its room last, below. T210: none on the GPU alone, whose keys and values are the GPU's alone
@@ -235,65 +235,15 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // the outlier channels of the classifier's input (T92): their columns in float32, multiplied apart (tensors.ts)
   const channels = plan.outliers ?? [];
   const { columns, picked } = outlierColumns(channels);
-  // T378.2: what the GPU's side (forward/gpuside.ts) reads of this model, as two things made once: the model's facts,
-  // and where its tensors are in the memory (addresses, and the matrices as matrix() made them)
-  const shape: Shape = { dim, hidden, layers, heads, kvHeads, headSize, kvDim, qDim, vocab, seqLen, D, halfKV, eps, rotary: plan.rotary, kvStart: plan.kv_start,
-    turning: facts.some(({ rope }) => rope), layerNorm, gatedFfn: plan.gated_ffn, activation: plan.activation,
-    local: facts.some(({ window, local }) => window > 0 || local), parallel,
-    // T568.4: what the GPU's side reads of each kind of the model's layers that the GPU's worker has a step for (kinds.ts's
-    // gpu: the names of its tensors, why the GPU would not take its layers, its numbers in the GPU's plan)
-    gpuKinds: had.flatMap(({ kind }) => { const gpu = kinds[kind].gpu; const isLayerKind = (k: string): k is LayerKind => k in kinds; return gpu && isLayerKind(kind) ? [{ kind, names: gpu.names, unfit: gpu.unfit?.(sizes) ?? null, plan: gpu.plan?.(sizes) ?? {} }] : []; }),
-    // (T545: a kind that keeps a state the GPU's worker has no step for; T568.4: or that says nothing of the GPU's side)
-    stateful: had.some(({ kind }) => parts[kind].clear && (!parts[kind].staging || !kinds[kind].gpu)), rotated, sharedClassifier: plan.shared_classifier,
-    // T545: every layer's kind and its place among the layers of its kind, the layers that keep keys and values in the
-    // cache, and the state the GPU's worker goes on from
-    kinds: facts.map(({ kind }) => kind), places: facts.map(({ place }) => place), attending, stateBytes,
-    // T261.4: every layer's window and the layers the local tables turn (the GPU's plan has them), and what a Gemma 4's
-    // layers have besides, which the GPU's have not
-    windows: facts.map(({ window }) => window), locals: facts.flatMap(({ local }, l) => (local ? [l] : [])),
-    // (T283: a BitNet's norms in front of wo and w2, which the GPU's layers have not; T334.1: what a Gemma 4 has besides
-    // is said below, one fact each)
-    extras: Boolean(floats("rms_att_sub_weight") || floats("rms_ffn_sub_weight")),
-    moe: plan.moe ?? null,
-    sparseAttn: plan.sparse_attn ?? null,
-    gatedResidual: plan.gated_residual ?? null,
-    // T334.1: every layer's heads and its places in its stacks, and the values of a head RoPE turns in it (T255: none
-    // where it turns none; GPT-NeoX's first rotary, T154; a Gemma 4's local layers all of theirs, the others a part)
-    layerShapes: facts.map(({ head, kv_heads, wide, stack, kept, reads, double, rope, rotary }) => ({ head, kvHeads: kv_heads ?? kvHeads, wide, stack, kept, reads, double,
-      turned: !rope ? 0 : rotary > 0 && rotary < head ? rotary : head })),
-    valueNorm: Boolean(plan.value_norm), softcap: softcap || 0,
-    perLayer: perLayered ? { width: perLayered.width } : null,
-    // (T334.1: every layer's place in a Gemma 4's stacks of its narrow and wide heads and of its narrower and wider FFN,
-    // and of the projection of its embedded rows into the inputs of every layer: alone.ts's stackPlacesOf())
-    stackPlaces: stackPlacesOf(facts, Boolean(perLayered)),
-    // (the layers of every stack of matrices, and of the norms of the heads: a Gemma 4's are some of its layers)
-    counts: { ...Object.fromEntries(Object.entries(T).flatMap(([name, t]) =>
-      (t && (t.shape.length === 3 || STACKED_VECTORS.some((v) => v === name)) ? [[name, t.shape[0]] as const] : []))),
-      ...(perLayered ? { per_layer_projection: 1 } : {}) },
-    // T941.1: a Gemma 2's cap of the attention scores
-    scoreSoftcap: Number(plan.score_softcap || 0) };
-  // (T547.3.4: and the codebooks of llama.cpp's blocks, which the GPU reads its IQ types by)
-  const weights: Placed = { base, embedding, wq, wk, wv, wo, w1, w2, w3, wcls, attW, ffnW, attB, ffnB, finalW, finalB, bo, b1, b2, bq, bk, bv, qNorm, kNorm, signs,
-    codebooks: T.codebooks ? base + T.codebooks.offset : 0,
-    cosTable, sinTable, positions, channels, attPost, ffnPost, localCos: floats("local_cis_real"), localSin: floats("local_cis_imag"),
-    // T568.4: the matrices and vectors the kinds of its layers have of their own on the GPU (kinds.ts's gpu, in the
-    // table's order: T545 an LFM2's matrices in and out and its taps; T271.2 a Qwen3.5's linear-attention layers' matrices
-    // and their gates' vectors, and its attending layers' gate of the output), where the model has them
-    // T334.1: the number every layer ends by multiplying the stream by (0: none), and the tensors of a Gemma 4's that no
-    // other model has: the attention of its layers of wide heads (the stacks named _wide), and what every layer makes of
-    // its input of a table of its own (perLayer.ts: the gate, the projection back and its norm), where it has them
-    layerScale,
-    sized: {
-      // (T334.2: and its wider FFN's, which a token's steps read)
-      matrices: Object.fromEntries((["wq_wide", "wk_wide", "wv_wide", "wo_wide", "per_layer_projection", "ple_gate", "ple_proj", "w1_double", "w2_double", "w3_double"] satisfies TensorName[])
-        .flatMap((name) => { const m = matrix(name); return m ? [[name, m] as const] : []; })),
-      qNormWide: floats("q_norm_wide"), kNormWide: floats("k_norm_wide"), perLayerNorm: floats("per_layer_norm"), plePost: floats("ple_post"),
-    },
-    own: {
-      matrices: Object.fromEntries(had.flatMap(({ kind }) => kinds[kind].gpu?.matrices ?? []).flatMap((name) => { const m = matrix(name); return m ? [[name, m] as const] : []; })),
-      vectors: Object.fromEntries(had.flatMap(({ kind }) => Object.entries(kinds[kind].gpu?.vectors?.(sizes) ?? {}))
-        .flatMap(([name, [tensor, size]]) => (floats(tensor) ? [[name, { at: floats(tensor), size }] as const] : []))),
-    } };
+  // T378.2, T1321: GPU model descriptor (Shape + Placed tensor map) built in engine-descriptor.ts
+  const { shape, weights } = buildGpuModelDescriptor({
+    plan, facts, sizes, had, kinds, parts, T, base,
+    dim, hidden, layers, heads, kvHeads, headSize, kvDim, qDim, vocab, seqLen, D,
+    halfKV, eps, layerNorm, parallel, rotated, softcap, attending, stateBytes, perLayered,
+    floats, matrix, embedding, wq, wk, wv, wo, w1, w2, w3, wcls,
+    attW, ffnW, attB, ffnB, finalW, finalB, bo, b1, b2, bq, bk, bv, qNorm, kNorm,
+    signs, cosTable, sinTable, positions, channels, attPost, ffnPost, layerScale,
+  });
   // T673: the layers a token without logits runs: up to the last that keeps keys and values of its own or a state
   // (gpufit.ts's lastKept(), where the GPU's block stops too). A Gemma 4's layers after it read another layer's keys
   // and values and leave nothing a later position reads; every other model's last layer keeps its own
@@ -388,7 +338,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // told through those functions, and what the page is shown of it is read (onGpu.status, .ready, ...)
   const onGpu = gpuSide({ shape, weights, taken, cpuSide, control, threads,
     options: { gpu, remembered: gpuRemembered, force: gpuForce, direct, stalledMs, now: clock } });
-  const { cpuWrote, cpuStepBegan, cpuStepEnded, generateMany, promptBlock, tokenBlock } = onGpu;
+  const { cpuWrote, cpuStepBegan, cpuStepEnded } = onGpu;
   loop.setOnCpuWrite(cpuWrote);
 
   const logitsView = () => new Float32Array(memory.buffer, logits, vocab);
@@ -415,169 +365,10 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const said = blocked ? "llama.cpp's blocks" : wo && !wo.layers && wo.kind !== "f32" ? wo.kind : "int8";
   const backend = (plan.int8 ? `SIMD kernels, ${said}${relaxed ? ", relaxed SIMD" : ""}` : "SIMD kernels, float32") +
     (wide ? ", 64-bit memory" : "");  // T101: the status line says so, as it says every other way the model runs
-  return {
-    backend,
-    /** Use n threads from the next token on (stage 2): starts the helpers that are missing. 1 on a memory that is
-     * not shared. Resolves to the number in use. */
-    setThreads: use,
-    /** Find the number of threads while generating (see threads.ts): from a hint, or from a count remembered from an
-     * earlier visit, which is then only checked against its neighbours now and then (every recheck generations).
-     * chose(count) is told the answer, compared(verdict) every comparison on the way. The helpers of the starting count are started (and warmed) before this
-     * resolves, so the first tokens do not wait for them. */
-    findThreads: find,
-    /** the page starts a generation: now and then the remembered count is checked against its neighbours again (T223:
-     * and first on the first generation of a load with no GPU getting ready, where the count in use is remembered from
-     * an earlier visit or was found while the GPU got ready) */
-    newGeneration() {
-      generationBegan();
-      onGpu.generationBegan();
-    },
-    get searching() {
-      return threads.searching;
-    },
-    searchLog,
-    get threads() {
-      return threads.count;
-    },
-    /** the helper threads end; this engine runs on its own again */
-    stopThreads: stop,
-    /** T120: whether a software thread stopped under this engine, which then went on with one */
-    get lostThreads() {
-      return threads.lost;
-    },
-    /** T661: why the count setThreads() or findThreads() was last asked for is not the count in use, or null
-     * (threads.ts's Short), in words (shortWords) */
-    get threadsShort() {
-      return shortWords(threads.short);
-    },
-    /** the float32 array of Python's that forward() fills with the logits */
-    bind(array: Bound) {
-      active.bind(array);
-    },
-    /** T108: tokens of a prompt at positions pos, pos + 1, ...: the same as forward() for each of them in turn without
-     * logits, BATCH at a time through the layers. T135: on the GPU where it is on (see gpuside.ts), GPU_BLOCK at a time */
-    forwardMany(tokens: Ids, pos: number) {
-      active.forwardMany(tokens, pos);
-    },
-    /** T911.1.3: forward every token at pos, pos + 1, ... and return all-position logits `[N, vocab]`. */
-    forwardManyLogits(tokens: Ids, pos = 0, out?: Float32Array): Float32Array {
-      const ids = toIds(tokens);
-      const dest = out ?? new Float32Array(ids.length * vocab);
-      for (let i = 0; i < ids.length; i++) {
-        active.forward(ids[i] ?? 0, pos + i, true);
-        dest.set(logitsView(), i * vocab);
-      }
-      return dest;
-    },
-    /** T318: final-normed hidden states for every token in tokens at pos, pos + 1, ... (skips the classifier). */
-    forwardHidden(tokens: Ids, pos = 0, out?: Float32Array) {
-      const ids = toIds(tokens);
-      const dest = out ?? new Float32Array(ids.length * dim);
-      for (let at = 0; at < ids.length; at += BATCH) {
-        const chunk = ids.slice(at, at + BATCH);
-        run(chunk, pos + at, false, dest.subarray(at * dim, (at + chunk.length) * dim));
-      }
-      return dest;
-    },
-    /** T284: feed precomputed float32 embeddings (N * dim) at positions pos .. pos + N - 1 through the WASM layers. */
-    forwardEmbeddings(embeddings: Float32Array | { toJs?(): Float32Array }, pos = 0, needLogits = false) {
-      if (direct) throw onGpu.notHere();
-      const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs?.() ?? new Float32Array(0);
-      const total = flat.length / dim;
-      for (let at = 0; at < total; at += BATCH) {
-        const take = Math.min(BATCH, total - at);
-        const lastChunk = needLogits && at + take === total;
-        through([], pos + at, lastChunk, undefined, flat.subarray(at * dim, (at + take) * dim));
-      }
-    },
-    /** T147: how many tokens of a prompt Python hands forwardMany() at once: GPU_BLOCK where the GPU takes a whole
-     * block (T148: where it is faster), else BATCH (a longer call keeps the worker from answering for longer, and the
-     * CPU gains nothing from it) */
-    get promptBlock() {
-      return promptBlock();
-    },
-    /** T622: a token's frame as this engine laid it out (frameArrays(): each array's name and bytes; tests: memory.ts's
-     * frameOf() counts the same from the header and the form) */
-    get frame() {
-      return inFrame;
-    },
-    /** T147: the shaders the GPU multiplies a prompt's matrices and runs its attention with (tests) */
-    get gpuForm() {
-      return onGpu.chosen?.matrices;
-    },
-    get gpuAttention() {
-      return onGpu.chosen?.attention;
-    },
-    /** T135: where the worker has WebGPU, a promise of what the status line says of the GPU (gpuLine: "WebGPU where it
-     * is faster than the CPU", or on the CPU and why), settled once the layers are on the GPU or it is known that they
-     * will not be. T148: nothing waits for it */
-    gpu: onGpu.note,
-    /** T148: what the status line says of the GPU now (it changes with the times of the prompts), and what the GPU
-     * chose as it started ({ matrices, attention, key, remembered, seconds }: the page shows it and remembers it) */
-    get gpuStatus() {
-      return onGpu.status;
-    },
-    get gpuReady() {
-      return onGpu.ready;
-    },
-    /** T184: why the prompts stay on the CPU (no WebGPU, a fallback adapter, a model the GPU does not take yet, a
-     * failure), or null while none is known */
-    get gpuWhyNot() {
-      return onGpu.whyNot;
-    },
-    /** T184 (the benchmark's page path): every block of a prompt on "cpu" or on "gpu" (where the GPU is on and holds
-     * the keys and values before it, as gpuForce.always), or null: each where it is faster (promptTimes) */
-    set gpuSide(side: Side) {
-      onGpu.put(side);
-    },
-    /** T135: the tokens of a prompt that went through the GPU since the generation began */
-    get gpuTokens() {
-      return onGpu.promptTokens;
-    },
-    /** T152: the steps of a generation the GPU took since it began */
-    get gpuSampled() {
-      return onGpu.sampled;
-    },
-    /** T152: why a generation's steps stay on the CPU (as gpuWhyNot, and the model's layer of a token, or the device's
-     * memory for the classifier), or null */
-    get gpuTokensWhyNot() {
-      return onGpu.stepsWhyNot;
-    },
-    /** T152: whether this model's steps were asked of the GPU (the model and the memory allow them: tests) */
-    get gpuTokensPlanned() {
-      return Boolean(gpuIds);
-    },
-    /** T152: how many steps of a generation Python hands generateMany() at once now: GPU_TOKENS where the GPU takes
-     * them (it is faster, or it is timed again), 0 where the CPU takes the step (the forward pass, and the sampling in
-     * Python). Not while the threads are searched: that times the CPU's tokens */
-    get tokenBlock() {
-      return tokenBlock();
-    },
-    /** T152: count steps of generate() on the GPU, or undefined where it did not take them (gpuside.ts's generateMany) */
-    generateMany,
-    forward(token: number, pos: number, needLogits = true): number | undefined {
-      return active.forward(token, pos, needLogits);
-    },
-    /** Python's array goes back (Llama.release()), the helper threads end, and the GPU's worker (T135). T205: resolves
-     * once the GPU's worker has let go of its buffers and its device, or after GPU_END_MS (the worker is terminated
-     * then), true where it said so: the next model is read after it (an iPhone's tab went down where the GPU of the
-     * one before still held up to 189 MB as the next came from the cache) */
-    release() {
-      return active.release();
-    },
-    /** the logits in this memory, for callers without Python (tests) */
-    logits: logitsView,
-    /** the keys and values in the cache at positions from .. from + count - 1, in float32, [layers][count][kvDim] each
-     * (T229: the layers that attend)
-     * (tests: T135 holds what the GPU wrote back to what the CPU computes). T210: on the GPU alone, the GPU's own, read
-     * back from it (GPU_BLOCK positions a request) */
-    keysAndValues(from: number, count: number) {
-      return active.keysAndValues(from, count);
-    },
-    memoryBytes: () => memory.buffer.byteLength,
-    /** T686: whether the ternary matrices multiply with the sums in int16 (matmul_t2x: pairs.ts chose it) */
-    pairs,
-  };
+  return createEngineFacade({
+    memory, dim, vocab, direct: Boolean(direct), backend, inFrame, gpuIds, pairs,
+    threads, onGpu, active, logitsView, run, through,
+  });
 }
 // (T368.4) the engine of one model, as Python and the worker call it
 export type Engine = ReturnType<typeof createForward>;

@@ -268,6 +268,8 @@
 | `src/runtime/forward/control.ts` | 42 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/convolution.ts` | 64 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/engine-types.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
+| `src/runtime/forward/engine-descriptor.ts` | 125 | Layer 3: TS/AS/WGSL 残留 | T1321 GPU モデル記述子（Shape/Placed）純粋構築 |
+| `src/runtime/forward/engine-facade.ts` | 150 | Layer 3: TS/AS/WGSL 残留 | T1321 Engine ライフサイクル・外部推論 API ファサード |
 | `src/runtime/forward/engine.ts` | 583 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
 | `src/runtime/forward/engineloop.ts` | 307 | Layer 3: TS/AS/WGSL 残留 | 1 トークン実行ホットループ・SAB 同期・WASM 接着 |
 | `src/runtime/forward/ergo.ts` | 179 | Layer 2: Worker Pyodide | T970.2/3 ロード時計画・非ホットパス Python 化 |
