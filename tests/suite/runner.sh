@@ -34,7 +34,22 @@ part() {
   local name=$1 began=$SECONDS
   shift
   echo "--- $name"
-  "$@"
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    local log=".tmp/part-last.log" rc=0
+    mkdir -p .tmp
+    set +e
+    ( set -e; "$@" ) 2>&1 | tee "$log"
+    rc=${PIPESTATUS[0]}
+    set -e
+    if [ "$rc" -ne 0 ]; then
+      local tail_msg
+      tail_msg=$(tail -n 25 "$log" | tr '\n' '|' | sed 's/%/%25/g; s/\r//g')
+      echo "::error title=Failed part: $name::$tail_msg"
+      return "$rc"
+    fi
+  else
+    "$@"
+  fi
   echo "--- $name: $((SECONDS - began)) s"
 }
 

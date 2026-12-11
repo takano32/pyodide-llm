@@ -27,6 +27,7 @@ def test_playwright_smoke_page_if_installed(tmp_path: Path) -> None:
                 browser = p.chromium.launch(**browser_launch_options("chromium"))
             except Exception as exc:  # pragma: no cover - headless sandbox without browser binary
                 pytest.skip(f"Playwright chromium binary unavailable: {exc}")
+                return
             try:
                 page = browser.new_page()
                 page.goto(base_url)
