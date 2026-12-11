@@ -59,7 +59,7 @@ strict = [
   "scripts/serve_dist.py",
   "kernels/build.py",
 ]
-pythonVersion = "3.11"
+pythonVersion = "3.12"
 typeCheckingMode = "standard"
 reportMissingImports = false
 reportDuplicateImport = true
