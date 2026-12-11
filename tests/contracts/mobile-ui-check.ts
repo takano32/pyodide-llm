@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { computeAttachSheetPosition, computeViewportKeyboardState, shouldSubmitOnPromptKeydown, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
+import { computeAttachSheetPosition, computeViewportKeyboardState, shouldSubmitOnPromptKeydown, shouldSwipeDismiss, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
 
 // T981: #attach-sheet viewport edge clamping & keyboard transition repositioning
 const cases: Array<{
@@ -145,4 +145,20 @@ assert.equal(landscapeTyping.keyboardOpen, true);
 assert.match(chatCss, /body\.landscape-compact/, "chat.css must define body.landscape-compact rules");
 assert.match(chatCss, /orientation:\s*landscape/, "chat.css must include landscape media query");
 
-console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard/landscape sync + IME guard verified)`);
+// T986: Drawer/sheet background scroll lock & swipe-to-dismiss
+assert.equal(shouldSwipeDismiss(90, 12, "right"), true);
+assert.equal(shouldSwipeDismiss(40, 5, "right"), false);
+assert.equal(shouldSwipeDismiss(80, 75, "right"), false);
+assert.equal(shouldSwipeDismiss(-90, 0, "right"), false);
+assert.equal(shouldSwipeDismiss(10, 96, "down"), true);
+assert.equal(shouldSwipeDismiss(5, 40, "down"), false);
+assert.equal(shouldSwipeDismiss(70, 80, "down"), false);
+assert.equal(shouldSwipeDismiss(0, -90, "down"), false);
+
+assert.match(chatCss, /\.history-drawer[\s\S]*?overscroll-behavior:\s*contain/, "chat.css .history-drawer must contain overscroll");
+assert.match(chatCss, /body\.drawer-scroll-lock\s+#chat/, "chat.css must lock #chat scroll when drawer is open");
+const historyDrawerTsx = readFileSync("src/page/components/HistoryDrawer.tsx", "utf8");
+assert.match(historyDrawerTsx, /drawer-scroll-lock/, "HistoryDrawer.tsx must toggle drawer-scroll-lock");
+assert.match(historyDrawerTsx, /shouldSwipeDismiss/, "HistoryDrawer.tsx must support swipe-right dismiss");
+
+console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport/landscape + IME + drawer swipe/scroll-lock verified)`);

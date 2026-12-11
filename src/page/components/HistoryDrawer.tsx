@@ -9,6 +9,7 @@ import { message } from "../draw.ts";
 import { historyStore, type PersistedThread } from "../history.ts";
 import { model } from "../model.ts";
 import { isGenerating } from "../store.ts";
+import { shouldSwipeDismiss } from "../mobile-ui.ts";
 
 /** Replace rendered chat bubbles with the given thread's persisted messages. */
 export function renderThreadToChat(thread: PersistedThread | undefined): void {
@@ -39,6 +40,14 @@ export function HistoryDrawer() {
   const [editTitle, setEditTitle] = useState("");
   const [notice, setNotice] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    document.body.classList.toggle("drawer-scroll-lock", open);
+    return () => {
+      document.body.classList.remove("drawer-scroll-lock");
+    };
+  }, [open]);
 
   const threads = historyStore.search(query);
   const activeId = historyStore.activeThreadId.value;
@@ -128,7 +137,26 @@ export function HistoryDrawer() {
       </button>
 
       {open && (
-        <aside id="history-drawer" class="history-drawer" aria-label="会話履歴">
+        <aside
+          id="history-drawer"
+          class="history-drawer"
+          aria-label="会話履歴"
+          onTouchStart={(e) => {
+            if (e.touches.length === 1 && e.touches[0]) {
+              swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else {
+              swipeStart.current = null;
+            }
+          }}
+          onTouchEnd={(e) => {
+            const start = swipeStart.current;
+            swipeStart.current = null;
+            const touch = e.changedTouches[0];
+            if (start && touch && shouldSwipeDismiss(touch.clientX - start.x, touch.clientY - start.y, "right")) {
+              setOpen(false);
+            }
+          }}
+        >
           <div class="history-drawer-head">
             <h2>会話履歴</h2>
             <button

@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T986 [高][UI][モバイル] モバイル版 `#settings` シートおよび `#history-drawer` の背面スクロールロック（`overscroll-behavior: contain`）とスワイプ閉じ対応 — 未着手
-  - [ ] T986.1 [高][UI] `#settings` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T986.1.1 [高][モバイル] `#settings` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T986.1.2 [高][a11y] `#settings` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T986.2 [高][UI] `#settings` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T986.2.1 [高][実装] `#settings` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T986.2.2 [高][i18n] `#settings` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T986.3 [中][検証] `#settings` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T986.3.1 [中][テスト] `#settings` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T986.3.2 [中][ブラウザ] `#settings` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1013 [高][性能][バンドル] 372 kB（gzip 75 kB）に膨らんだ `i18n` バンドルをロケール別動的 import（`ja.json` / `en.json` 等）へ分割 — 未着手
   - [ ] T1013.1 [高][分析] `i18n` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1013.1.1 [高][性能] `i18n` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -20170,21 +20160,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T986 [高][UI][モバイル] モバイル版 `#settings` シートおよび `#history-drawer` の背面スクロールロック（`overscroll-behavior: contain`）とスワイプ閉じ対応 — 状態: **未着手**
-- 背景: iOS Safari / Android Chrome でドロワー展開中に背面の `#chat` がスクロールしてしまうラバーバンド現象を防ぐ。
-
-#### T986.1 [高][UI] `#settings` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T986.1.1 [高][モバイル] `#settings` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T986.1.2 [高][a11y] `#settings` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T986.2 [高][UI] `#settings` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T986.2.1 [高][実装] `#settings` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T986.2.2 [高][i18n] `#settings` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T986.3 [中][検証] `#settings` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T986.3.1 [中][テスト] `#settings` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T986.3.2 [中][ブラウザ] `#settings` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1013 [高][性能][バンドル] 372 kB（gzip 75 kB）に膨らんだ `i18n` バンドルをロケール別動的 import（`ja.json` / `en.json` 等）へ分割 — 状態: **未着手**
 - 背景: ビルド成果物で `dist/_astro/i18n.*.js` が全 JS 最大（372.46 kB）となっている。初回は選択中ロケールのみ読み込む構造に変更する。

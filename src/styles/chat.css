@@ -255,6 +255,8 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 }
 .history-drawer {
   position: fixed;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   top: 0;
   right: 0;
   bottom: 0;
@@ -293,6 +295,7 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   padding: 0;
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -1013,4 +1016,10 @@ body.landscape-compact #prompt {
     min-height: 32px;
     max-height: 48px;
   }
+}
+
+/* T986: Prevent background #chat rubber-band scroll while #settings or #history-drawer is open */
+body.drawer-scroll-lock #chat {
+  overflow: hidden;
+  touch-action: none;
 }

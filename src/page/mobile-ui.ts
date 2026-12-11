@@ -463,6 +463,44 @@ export function mountViewportKeyboardUI(): void {
     });
   }
   syncViewport();
+
+  // T986: Lock background #chat scroll and enable swipe-down dismiss on #settings sheet
+  const settingsSheet = document.getElementById("settings");
+  if (settingsSheet) {
+    settingsSheet.addEventListener("toggle", (event) => {
+      const opened = "newState" in event && event.newState === "open";
+      document.body.classList.toggle("drawer-scroll-lock", opened);
+    });
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let trackingSwipe = false;
+    settingsSheet.addEventListener("touchstart", (event) => {
+      if (event.touches.length !== 1 || settingsSheet.scrollTop > 0) {
+        trackingSwipe = false;
+        return;
+      }
+      const touch = event.touches[0];
+      if (!touch) return;
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      trackingSwipe = true;
+    }, { passive: true });
+    settingsSheet.addEventListener("touchend", (event) => {
+      if (!trackingSwipe) return;
+      trackingSwipe = false;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      if (shouldSwipeDismiss(touch.clientX - touchStartX, touch.clientY - touchStartY, "down")) {
+        if (typeof settingsSheet.hidePopover === "function") {
+          try {
+            if (settingsSheet.matches(":popover-open")) settingsSheet.hidePopover();
+          } catch (error) {
+            console.warn(`settings swipe-dismiss skipped (${told(error)}): popover already closed`);
+          }
+        }
+      }
+    }, { passive: true });
+  }
 }
 
 export interface PromptKeyEventLike {
@@ -486,4 +524,20 @@ export function shouldSubmitOnPromptKeydown(
   if (event.isComposing) return false;
   if (event.keyCode === 229 || event.key === "Process") return false;
   return event.key === "Enter" && (event.ctrlKey || event.metaKey);
+}
+
+/**
+ * T986: Determine whether a touch gesture is a clear swipe-to-dismiss gesture
+ * (`"right"` for `#history-drawer`, `"down"` for `#settings` at `scrollTop === 0`).
+ */
+export function shouldSwipeDismiss(
+  deltaX: number,
+  deltaY: number,
+  direction: "right" | "down",
+  thresholdPx: number = 72,
+): boolean {
+  if (direction === "right") {
+    return deltaX >= thresholdPx && Math.abs(deltaX) > Math.abs(deltaY) * 1.4;
+  }
+  return deltaY >= thresholdPx && Math.abs(deltaY) > Math.abs(deltaX) * 1.4;
 }

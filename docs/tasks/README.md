@@ -4045,6 +4045,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T985.3](T985.md) [中][検証] `667×375` の契約テスト・Playwright モバイル回帰確認
     - [x] [T985.3.1](T985.md) [中][テスト] `667×375` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T985.3.2](T985.md) [中][ブラウザ] `667×375` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T986](T986.md) [高][UI][モバイル] モバイル版 `#settings` シートおよび `#history-drawer` の背面スクロールロック（`overscroll-behavior: contain`）とスワイプ閉じ対応
+  - [x] [T986.1](T986.md) [高][UI] `#settings` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T986.1.1](T986.md) [高][モバイル] `#settings` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T986.1.2](T986.md) [高][a11y] `#settings` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T986.2](T986.md) [高][UI] `#settings` の DOM / CSS / イベント制御実装改修
+    - [x] [T986.2.1](T986.md) [高][実装] `#settings` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T986.2.2](T986.md) [高][i18n] `#settings` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T986.3](T986.md) [中][検証] `#settings` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T986.3.1](T986.md) [中][テスト] `#settings` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T986.3.2](T986.md) [中][ブラウザ] `#settings` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1011](T1011.md) [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる
   - [x] [T1011.1](T1011.md) [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測
     - [x] [T1011.1.1](T1011.md) [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
