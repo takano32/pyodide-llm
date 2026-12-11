@@ -152,6 +152,7 @@ part "what the engine tells the GPU's side" node tests/gpu/gpu-default-check.ts 
 part "the workers' receivers come first" node tests/contracts/receivers-check.ts
 part "f16 clamp & f32 RMSNorm audit (T1054)" node tests/contracts/f16-clamp-audit-check.ts
 part "all .wgsl modules Dawn smoke contract" node tests/gpu/dawn-wgsl-smoke-check.ts --static-only
+part "kv_q8_0_attn online softmax parity (64/128/256)" node tests/gpu/kv-q8-0-dawn-check.ts --cpu-only
 # T1012: enforce bundle gzip budget & lazy-chunk isolation whenever dist/ is built
 if [ -d dist/_astro ]; then part "bundle size and lazy-chunk budget (T1012)" node tests/checks/bundle-budget-check.ts; fi
 
