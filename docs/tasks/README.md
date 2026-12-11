@@ -4865,6 +4865,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1322.3](T1322.md) [高][検証] `src/runtime/forward/gpuside.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1322.3.1](T1322.md) [高][テスト] `src/runtime/forward/gpuside.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1322.3.2](T1322.md) [高][CI] `src/runtime/forward/gpuside.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1323](T1323.md) [高][ランタイム][安定性] Worker 予期せぬ終了（`worker.onerror` / OOM kill）検知時の自動再起動・直前モデル設定復元・ユーザー通知リカバリ（`src/page/recovery.ts` 連携）強化
+  - [x] [T1323.1](T1323.md) [高][ランタイム] `worker.onerror` の現状分析・境界条件洗い出しと設計
+    - [x] [T1323.1.1](T1323.md) [高][分析] `worker.onerror` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1323.1.2](T1323.md) [高][設計] `worker.onerror` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1323.2](T1323.md) [高][ランタイム] `worker.onerror` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1323.2.1](T1323.md) [高][実装] `worker.onerror` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1323.2.2](T1323.md) [高][整合] `worker.onerror` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1323.3](T1323.md) [中][検証] `worker.onerror` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1323.3.1](T1323.md) [中][テスト] `worker.onerror` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1323.3.2](T1323.md) [中][CI] `worker.onerror` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

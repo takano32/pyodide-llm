@@ -17,7 +17,7 @@ import { markdownCame, markdownWanted } from "./markdown.ts";
 import { clearAllKept, showKept, updateStorageBanner } from "./list.ts";
 import { showSettings } from "./settings.ts";
 import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
-import { classifyError, recoveryActionsFor } from "./recovery.ts";
+import { classifyError, recoveryActionsFor, WorkerCrashSupervisor } from "./recovery.ts";
 import { isolating, unregistered } from "./isolation.ts";
 import { endsWork, ofThisLoad } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
@@ -296,7 +296,37 @@ cancelLoad.onclick = () => {
   worker.postMessage({ type: "cancel" } satisfies ToWorker);
   void showKept();
 };
-// (T367.4: a worker that did not load because the site was updated since this page came says that, and that alone)
+const workerCrashSupervisor = new WorkerCrashSupervisor();
+
+// (T367.4 / T1323: a worker that did not load because the site was updated says that alone;
+// unexpected worker crashes / OOM kills always unstick loading UI and offer recovery actions)
 worker.onerror = async (event) => {
-  message("model error", (await unstarted(event, import.meta.url, `Failed to start the worker: ${event.message}`)).message);
+  const err = await unstarted(event, import.meta.url, `Failed to start the worker: ${event.message}`);
+  loadingAwake.releaseAll();
+  clearTimeout(stillTimer);
+  progress.hidden = true;
+  cancelLoad.hidden = true;
+  failed(true);
+  idle();
+  showRun();
+  select.disabled = files.disabled = false;
+  run.disabled = !takesPrompts();
+
+  const currentModelId = select.value;
+  if (currentModelId) workerCrashSupervisor.recordModelConfig({ modelId: currentModelId });
+  const plan = workerCrashSupervisor.handleCrash(err.message);
+  statusText.textContent = plan.userNotice;
+  const retryLoad = () => select.dispatchEvent(new Event("change", { bubbles: true }));
+  messageWithActions("model error", err.message, plan.actions, async (action) => {
+    if (action === "reload-6bit") {
+      location.assign(addressWith(location.href, { bits: "6" }));
+    } else if (action === "fallback-cpu") {
+      location.assign(addressWith(location.href, { without: "gpu" }));
+    } else if (action === "clear-cache") {
+      await clearAllKept();
+      retryLoad();
+    } else {
+      retryLoad();
+    }
+  });
 };
