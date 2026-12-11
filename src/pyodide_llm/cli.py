@@ -10,6 +10,8 @@ Dispatches subcommands to focused modules under `pyodide_llm.commands`:
 from __future__ import annotations
 
 import argparse
+import contextlib
+import math
 import sys
 from collections.abc import Callable, Sequence
 from typing import IO
@@ -146,6 +148,42 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 
+def _validate_args(args: argparse.Namespace) -> None:
+    """Validate numeric and finite CLI flag bounds before loading models or running commands."""
+    cmd = getattr(args, "command", None)
+    if cmd == "chat":
+        if args.max_tokens <= 0:
+            raise ValueError("--max-tokens must be a positive integer.")
+        if not math.isfinite(args.temperature) or args.temperature < 0.0:
+            raise ValueError("--temperature must be a finite number >= 0.")
+        if not math.isfinite(args.topp) or not (0.0 <= args.topp <= 1.0):
+            raise ValueError("--top-p must be between 0 and 1.")
+        if args.top_k < 0:
+            raise ValueError("--top-k must be >= 0.")
+        if not math.isfinite(args.min_p) or not (0.0 <= args.min_p <= 1.0):
+            raise ValueError("--min-p must be between 0 and 1.")
+        if not math.isfinite(args.repetition_penalty) or args.repetition_penalty <= 0.0:
+            raise ValueError("--repetition-penalty must be a finite number > 0.")
+        if not math.isfinite(args.presence_penalty) or args.presence_penalty < 0.0:
+            raise ValueError("--presence-penalty must be a finite number >= 0.")
+        if not math.isfinite(args.frequency_penalty) or args.frequency_penalty < 0.0:
+            raise ValueError("--frequency-penalty must be a finite number >= 0.")
+    elif cmd == "translate":
+        if args.beam_size <= 0:
+            raise ValueError("--beam-size must be a positive integer.")
+        if args.max_length is not None and args.max_length <= 0:
+            raise ValueError("--max-length must be a positive integer.")
+    elif cmd == "convert":
+        if args.max_seq_len is not None and args.max_seq_len <= 0:
+            raise ValueError("--max-seq-len must be a positive integer.")
+    elif cmd == "eval":
+        if args.max_tokens <= 0:
+            raise ValueError("--max-tokens must be a positive integer.")
+    elif cmd == "mcp":
+        if not math.isfinite(args.timeout) or args.timeout <= 0.0:
+            raise ValueError("--timeout must be a positive finite number.")
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -161,13 +199,15 @@ def main(
 
     parser = build_parser()
     try:
-        args = parser.parse_args(list(argv) if argv is not None else None)
+        with contextlib.redirect_stdout(out_stream), contextlib.redirect_stderr(err_stream):
+            args = parser.parse_args(list(argv) if argv is not None else None)
     except SystemExit as exc:
         code = exc.code if isinstance(exc.code, int) else EXIT_USAGE_ERROR
         return code
 
     kernel_info = detect_simdkernel(args.kernel, disable=args.no_kernel)
     try:
+        _validate_args(args)
         if args.command == "chat":
             return _cmd_chat(args, kernel_info, stdin=in_stream, stdout=out_stream, model_loader=model_loader)
         if args.command == "translate":
