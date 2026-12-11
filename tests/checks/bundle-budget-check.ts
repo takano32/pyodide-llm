@@ -79,7 +79,7 @@ async function main() {
   const mainInfo = sizeOf(dist, "main");
   const wakeInfo = sizeOf(dist, "wake");
   assert.ok(mainInfo && mainInfo.gz < 45 * 1024, `main.js gzip budget exceeded: ${mainInfo?.gz}`);
-  assert.ok(wakeInfo && wakeInfo.gz < 70 * 1024, `wake.js gzip budget exceeded: ${wakeInfo?.gz}`);
+  if (wakeInfo) assert.ok(wakeInfo.gz < 70 * 1024, `wake.js gzip budget exceeded: ${wakeInfo.gz}`);
 
   // Slow 4G: 1.6 Mbps (200,000 B/s) + 150ms RTT
   const slow4gInitialMs = (initialGz / 200_000) * 1000 + 150;

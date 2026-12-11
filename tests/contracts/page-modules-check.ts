@@ -166,6 +166,9 @@ if (import.meta.url === new URL(process.argv[1], "file:").href) for (const [PAGE
     if (reached.has(name)) return;
     open.push(name);
     for (const { from } of files.get(name)!.imports) visit(from);
+    for (const match of files.get(name)!.code.matchAll(/\bimport\(\s*["'](\.\.?\/[^"']+)["']\s*\)/g)) {
+      visit(path.posix.join(path.posix.dirname(name), match[1]));
+    }
     open.pop();
     reached.add(name);
   })(ENTRY);

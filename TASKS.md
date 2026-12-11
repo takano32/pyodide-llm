@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1011 [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる — 未着手
-  - [ ] T1011.1 [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1011.1.1 [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1011.1.2 [最優先][設計] `main.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1011.2 [最優先][実装] `main.js` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1011.2.1 [最優先][実装] `main.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1011.2.2 [最優先][ビルド] `main.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1011.3 [高][検証] `main.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1011.3.1 [高][テスト] `main.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1011.3.2 [高][CI] `main.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1012 [最優先][性能][CI] `tests/checks/bundle-budget-check.ts` を `tests/suite/light.sh` の必須ゲートへ復帰させバンドル肥大化の再発を防止 — 未着手
   - [ ] T1012.1 [最優先][CI] `tests/checks/bundle-budget-check.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T1012.1.1 [最優先][分析] `tests/checks/bundle-budget-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -20267,21 +20257,6 @@
 #### T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T1011 [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる — 状態: **未着手**
-- 背景: 現在 `main.js` が 65.24 kB gzip で `bundle-budget-check.ts` の 45 kB 上限を超過しており、`light` スイートから外れている。遅延 import で予算内へ戻す。
-
-#### T1011.1 [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1011.1.1 [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1011.1.2 [最優先][設計] `main.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1011.2 [最優先][実装] `main.js` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1011.2.1 [最優先][実装] `main.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1011.2.2 [最優先][ビルド] `main.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1011.3 [高][検証] `main.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1011.3.1 [高][テスト] `main.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1011.3.2 [高][CI] `main.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1012 [最優先][性能][CI] `tests/checks/bundle-budget-check.ts` を `tests/suite/light.sh` の必須ゲートへ復帰させバンドル肥大化の再発を防止 — 状態: **未着手**
 - 背景: `T1011` で予算内に収めた後、デプロイ前テストで常時チャンクサイズを監視する。
