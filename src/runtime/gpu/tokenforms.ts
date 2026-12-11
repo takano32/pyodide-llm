@@ -1,3 +1,4 @@
+import { stagingPoolFor } from "./pipeline-cache.ts";
 // The forms of a token's layer checked on the model's own weights against JavaScript (T152), timed and chosen.
 // (T352: a module of the model's GPU worker, gpu.ts, which a bundler links it into: T367.3)
 
@@ -222,7 +223,10 @@ async function tableRows(m: Model) {
     // (T547.3.7: a row of llama.cpp's blocks need not be whole words, which a copy moves: the words around it, a slot
     // each, and the row where it starts in them)
     const n = rowBytes(spec), perRow = PACKINGS[spec.packing].scales(spec.n) * 4, slot = Math.ceil(n / 4) * 4 + 4;
-    const target = m.device.createBuffer({ size: rows.length * (slot + perRow), usage: MAP_READ | COPY_DST });
+    const totalBytes = rows.length * (slot + perRow);
+    const pool = stagingPoolFor(m.device);
+    const { buffer: target, capacity } = pool.acquire(totalBytes);
+    let reusable = false;
     try {
       const encoder = m.device.createCommandEncoder(), within: number[] = [];
       rows.forEach((r, j) => {
@@ -235,11 +239,16 @@ async function tableRows(m: Model) {
       });
       m.device.queue.submit([encoder.finish()]);
       await target.mapAsync(MAP_READ);
-      const bytes = target.getMappedRange().slice(0);
-      return new Map(rows.map((r, j): [number, [Uint8Array<ArrayBuffer>, Float32Array<ArrayBuffer>]] =>
-        [r, [new Uint8Array(bytes, j * slot + within[j], n), new Float32Array(bytes, rows.length * slot + j * perRow, perRow / 4)]]));
+      try {
+        const bytes = target.getMappedRange(0, totalBytes).slice(0);
+        reusable = true;
+        return new Map(rows.map((r, j): [number, [Uint8Array<ArrayBuffer>, Float32Array<ArrayBuffer>]] =>
+          [r, [new Uint8Array(bytes, j * slot + within[j], n), new Float32Array(bytes, rows.length * slot + j * perRow, perRow / 4)]]));
+      } finally {
+        target.unmap();
+      }
     } finally {
-      target.destroy();
+      pool.release(target, capacity, reusable);
     }
   };
   return { embedding: await read(tables.embedding, specs.embedding, checkCandidates(vocab)),

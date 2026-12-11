@@ -6,11 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  GpuStagingBufferPool,
   SharedPipelineLayoutCache,
   attachUncapturedErrorLogger,
   compilePipelinesParallel,
   extractGroup0Bindings,
   formatGpuScopeError,
+  stagingBucketSize,
+  stagingPoolFor,
   withGpuErrorScope,
 } from "../../src/runtime/gpu/pipeline-cache.ts";
 
@@ -313,5 +316,90 @@ describe("T1053 WebGPU error scope capture & diagnostics", () => {
     expect(read("src/runtime/gpu/block.ts")).toContain("formatGpuScopeError");
     expect(read("src/runtime/gpu/tokenrun.ts")).toContain("formatGpuScopeError");
     expect(read("src/runtime/gpu/start.ts")).toContain("formatGpuScopeError");
+  });
+});
+
+describe("T1055 GpuStagingBufferPool reuse hit-rate & staging allocation reduction", () => {
+  it("rounds requested sizes to 256B-aligned power-of-2 buckets", () => {
+    expect(stagingBucketSize(1)).toBe(256);
+    expect(stagingBucketSize(256)).toBe(256);
+    expect(stagingBucketSize(257)).toBe(512);
+    expect(stagingBucketSize(1024)).toBe(1024);
+    expect(stagingBucketSize(1500)).toBe(2048);
+  });
+
+  it("reuses pooled staging buffers across repeated readbacks and tracks hit rate", () => {
+    let created = 0;
+    let destroyed = 0;
+    const mockDevice = {
+      createBuffer: ({ size }: { size: number }) => {
+        created += 1;
+        return {
+          id: created,
+          size,
+          destroy: () => {
+            destroyed += 1;
+          },
+        };
+      },
+    } as unknown as GPUDevice;
+
+    const pool = new GpuStagingBufferPool(mockDevice, { maxPerBucket: 2, maxTotalBytes: 8192 });
+    const a1 = pool.acquire(1000);
+    expect(a1.hit).toBe(false);
+    expect(a1.capacity).toBe(1024);
+    pool.release(a1.buffer, a1.capacity);
+
+    // Next 3 acquires in the same 1024B bucket should all be hits (0 new allocations)
+    for (let i = 0; i < 3; i++) {
+      const a = pool.acquire(900 + i * 20);
+      expect(a.hit).toBe(true);
+      expect(a.buffer).toBe(a1.buffer);
+      pool.release(a.buffer, a.capacity);
+    }
+
+    const s = pool.stats();
+    expect(created).toBe(1);
+    expect(destroyed).toBe(0);
+    expect(s.hits).toBe(3);
+    expect(s.misses).toBe(1);
+    expect(s.hitRate).toBeCloseTo(0.75, 5);
+    expect(s.allocations).toBe(1);
+    expect(s.bytesReused).toBe(3072);
+    expect(s.pooledCount).toBe(1);
+    expect(s.pooledBytes).toBe(1024);
+
+    // Failed/non-reusable release destroys buffer immediately instead of pooling
+    const aFail = pool.acquire(1000);
+    pool.release(aFail.buffer, aFail.capacity, false);
+    expect(destroyed).toBe(1);
+    expect(pool.stats().evictions).toBe(1);
+    expect(pool.stats().pooledCount).toBe(0);
+
+    // Oversized buffer beyond maxTotalBytes is destroyed on release
+    const big = pool.acquire(16384);
+    pool.release(big.buffer, big.capacity);
+    expect(destroyed).toBe(2);
+
+    // destroyAll releases all remaining pooled buffers cleanly
+    const b1 = pool.acquire(512);
+    const b2 = pool.acquire(512);
+    pool.release(b1.buffer, b1.capacity);
+    pool.release(b2.buffer, b2.capacity);
+    expect(pool.stats().pooledCount).toBe(2);
+    pool.destroyAll();
+    expect(destroyed).toBe(4);
+    expect(pool.stats().pooledCount).toBe(0);
+    expect(pool.stats().pooledBytes).toBe(0);
+  });
+
+  it("caches per-device staging pool via stagingPoolFor and wires device.ts & tokenforms.ts", () => {
+    const dev = { createBuffer: () => ({ destroy: () => {} }) } as unknown as GPUDevice;
+    expect(stagingPoolFor(dev)).toBe(stagingPoolFor(dev));
+    const deviceSrc = fs.readFileSync(path.resolve(process.cwd(), "src/runtime/gpu/device.ts"), "utf8");
+    const tokenformsSrc = fs.readFileSync(path.resolve(process.cwd(), "src/runtime/gpu/tokenforms.ts"), "utf8");
+    expect(deviceSrc).toContain("stagingPoolFor(m.device)");
+    expect(deviceSrc).toContain("stagingPoolFor(model.device).destroyAll()");
+    expect(tokenformsSrc).toContain("stagingPoolFor(m.device)");
   });
 });

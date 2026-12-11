@@ -15,8 +15,8 @@ import { deviceKey, deviceFeatures } from "../shaders/key.ts";
 import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
-import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger } from "./pipeline-cache.ts";
-import type { PipelineCompileStats } from "./pipeline-cache.ts";
+import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger, stagingPoolFor } from "./pipeline-cache.ts";
+import type { PipelineCompileStats, GpuBufferPoolStats } from "./pipeline-cache.ts";
 import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
 import type { Own } from "../shaders/prompt.ts";
 import type { Features } from "../shaders/key.ts";
@@ -244,6 +244,7 @@ function unusable(reason: string) {
 function end() {
   if (model) {
     try {
+      stagingPoolFor(model.device).destroyAll();
       model.owned.forEach((buffer) => buffer.destroy());
       model.held?.forEach((buffer) => buffer.destroy());
       model.device.destroy();
@@ -316,17 +317,27 @@ function widenedHalves(halves: Uint16Array, out: Float32Array) {
   return out;
 }
 async function readBack(m: Model, source: GPUBuffer, bytes: number, from = 0) {
-  const target = m.device.createBuffer({ size: Math.ceil(bytes / 4) * 4, usage: MAP_READ | COPY_DST });
+  const copyBytes = Math.ceil(bytes / 4) * 4;
+  const pool = stagingPoolFor(m.device);
+  const { buffer: target, capacity } = pool.acquire(copyBytes);
+  let reusable = false;
   try {
     const encoder = m.device.createCommandEncoder();
-    encoder.copyBufferToBuffer(source, from, target, 0, Math.ceil(bytes / 4) * 4);
+    encoder.copyBufferToBuffer(source, from, target, 0, copyBytes);
     m.device.queue.submit([encoder.finish()]);
     await target.mapAsync(MAP_READ);
-    return target.getMappedRange().slice(0, bytes);
+    try {
+      const out = target.getMappedRange(0, copyBytes).slice(0, bytes);
+      reusable = true;
+      return out;
+    } finally {
+      target.unmap();
+    }
   } finally {
-    target.destroy();
+    pool.release(target, capacity, reusable);
   }
 }
+const stagingPoolStatsOf = (m: Model): GpuBufferPoolStats => stagingPoolFor(m.device).stats();
 // what fn does on the GPU, validation and out-of-memory errors thrown with diagnostics (T1053)
 function validated<T>(m: Model, fn: () => T, label = "GPU pipeline/dispatch"): Promise<Awaited<T>> {
   return withGpuErrorScope(m.device, label, fn);
@@ -350,5 +361,5 @@ function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, gro
 }
 
 export { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, CHUNK, rowBytes, angleHeadsOf, widestHead, model, stopping, lost, stopAsked, handed, held, within, isLate, clock, openDevice,
-  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, compilePipelinesParallel, bind, dispatch };
+  describe, unusable, end, whyOf, buffer, uniform, normShape, copyIn, spreadIn, narrowIn, widenIn, widenedHalves, readBack, validated, pipelineOf, pipelineCompileStatsOf, stagingPoolStatsOf, compilePipelinesParallel, bind, dispatch };
 export type { Model, Open, Bound, Whole, Pass, Opening };

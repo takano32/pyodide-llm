@@ -335,3 +335,122 @@ export async function compilePipelinesParallel(
     shouldFallbackToCpu: failures.length > 0,
   };
 }
+
+export interface GpuBufferPoolStats {
+  hits: number;
+  misses: number;
+  hitRate: number;
+  allocations: number;
+  evictions: number;
+  pooledCount: number;
+  pooledBytes: number;
+  bytesAllocated: number;
+  bytesReused: number;
+}
+
+const STAGING_USAGE = 0x01 | 0x08; // GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+
+/** Compute a 256-byte-aligned power-of-2 bucket size (min 256 B) for staging buffer reuse (T1055). */
+export function stagingBucketSize(bytes: number): number {
+  const minBytes = Math.max(256, Math.ceil(bytes / 256) * 256);
+  let cap = 256;
+  while (cap < minBytes && cap < 0x40000000) cap *= 2;
+  return cap >= minBytes ? cap : minBytes;
+}
+
+/**
+ * Reusable power-of-2 bucketed WebGPU MAP_READ staging buffer pool with hit-rate telemetry (T1055).
+ * Eliminates repeated createBuffer/destroy churn across readBack and startup verification passes.
+ */
+export class GpuStagingBufferPool {
+  private readonly device: GPUDevice;
+  private readonly maxPerBucket: number;
+  private readonly maxTotalBytes: number;
+  private readonly buckets = new Map<number, GPUBuffer[]>();
+  private hits = 0;
+  private misses = 0;
+  private allocations = 0;
+  private evictions = 0;
+  private pooledCount = 0;
+  private pooledBytes = 0;
+  private bytesAllocated = 0;
+  private bytesReused = 0;
+
+  constructor(device: GPUDevice, options: { maxPerBucket?: number; maxTotalBytes?: number } = {}) {
+    this.device = device;
+    this.maxPerBucket = Math.max(1, options.maxPerBucket ?? 2);
+    this.maxTotalBytes = Math.max(256, options.maxTotalBytes ?? 32 * 1024 * 1024);
+  }
+
+  acquire(bytes: number): { buffer: GPUBuffer; capacity: number; hit: boolean } {
+    const capacity = stagingBucketSize(bytes);
+    const list = this.buckets.get(capacity);
+    const reused = list && list.length > 0 ? list.pop() : undefined;
+    if (reused) {
+      this.hits += 1;
+      this.pooledCount -= 1;
+      this.pooledBytes -= capacity;
+      this.bytesReused += capacity;
+      return { buffer: reused, capacity, hit: true };
+    }
+    this.misses += 1;
+    this.allocations += 1;
+    this.bytesAllocated += capacity;
+    const buffer = this.device.createBuffer({ size: capacity, usage: STAGING_USAGE });
+    return { buffer, capacity, hit: false };
+  }
+
+  release(buffer: GPUBuffer, capacity: number, reusable = true): void {
+    if (!reusable || capacity > this.maxTotalBytes) {
+      buffer.destroy();
+      this.evictions += 1;
+      return;
+    }
+    const list = this.buckets.get(capacity) ?? [];
+    if (list.length >= this.maxPerBucket || this.pooledBytes + capacity > this.maxTotalBytes) {
+      buffer.destroy();
+      this.evictions += 1;
+      return;
+    }
+    list.push(buffer);
+    this.buckets.set(capacity, list);
+    this.pooledCount += 1;
+    this.pooledBytes += capacity;
+  }
+
+  destroyAll(): void {
+    for (const list of this.buckets.values()) {
+      for (const buf of list) buf.destroy();
+    }
+    this.buckets.clear();
+    this.pooledCount = 0;
+    this.pooledBytes = 0;
+  }
+
+  stats(): GpuBufferPoolStats {
+    const total = this.hits + this.misses;
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      hitRate: total > 0 ? this.hits / total : 0,
+      allocations: this.allocations,
+      evictions: this.evictions,
+      pooledCount: this.pooledCount,
+      pooledBytes: this.pooledBytes,
+      bytesAllocated: this.bytesAllocated,
+      bytesReused: this.bytesReused,
+    };
+  }
+}
+
+const deviceStagingPools = new WeakMap<GPUDevice, GpuStagingBufferPool>();
+
+/** Return the per-device reusable MAP_READ staging buffer pool (T1055). */
+export function stagingPoolFor(device: GPUDevice): GpuStagingBufferPool {
+  let pool = deviceStagingPools.get(device);
+  if (!pool) {
+    pool = new GpuStagingBufferPool(device);
+    deviceStagingPools.set(device, pool);
+  }
+  return pool;
+}
