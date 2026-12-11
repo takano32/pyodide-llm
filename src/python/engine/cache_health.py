@@ -6,8 +6,10 @@ computes safe garbage-collection plans for incomplete, corrupt, or orphaned OPFS
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 CURRENT_MANIFEST_VERSION = 1
@@ -123,6 +125,38 @@ def validate_checkpoint_manifest(
             reason=f"Missing {len(missing)} of {len(expected_names)} chunks",
         )
 
+    zero_chunks = [name for name in expected_names if int(files_by_name[name]) <= 0]
+    if zero_chunks:
+        return ManifestCheckResult(
+            model_id=model_id,
+            status="corrupt",
+            expected_chunks=len(expected_names),
+            actual_chunks=actual_expected_count,
+            expected_bytes=expected_bytes,
+            actual_bytes=present_expected_bytes,
+            orphan_files=orphans,
+            reason=f"Zero-byte chunk(s) detected: {', '.join(zero_chunks)}",
+        )
+
+    file_sizes = manifest.get("file_sizes")
+    if isinstance(file_sizes, Mapping):
+        mismatched = [
+            name
+            for name in expected_names
+            if name in file_sizes and int(files_by_name[name]) != int(file_sizes[name])
+        ]
+        if mismatched:
+            return ManifestCheckResult(
+                model_id=model_id,
+                status="corrupt",
+                expected_chunks=len(expected_names),
+                actual_chunks=actual_expected_count,
+                expected_bytes=expected_bytes,
+                actual_bytes=present_expected_bytes,
+                orphan_files=orphans,
+                reason=f"Chunk size mismatch for: {', '.join(mismatched)}",
+            )
+
     if expected_bytes > 0 and present_expected_bytes != expected_bytes:
         return ManifestCheckResult(
             model_id=model_id,
@@ -195,4 +229,80 @@ def plan_opfs_gc(
         "broken_models": broken,
         "delete_paths": delete_paths,
         "reclaimable_bytes": reclaimable_bytes,
+    }
+
+
+def scan_checkpoint_store(root_dir: str | Path) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Scan a local checkpoint cache directory mirroring OPFS layout (T1293).
+
+    Returns `(model_dirs, root_files)` ready for `plan_opfs_gc`.
+    Corrupted/unreadable `manifest.json` files are normalized to `manifest=None`.
+    """
+    root = Path(root_dir)
+    model_dirs: dict[str, dict[str, Any]] = {}
+    root_files: dict[str, int] = {}
+    if not root.exists():
+        return model_dirs, root_files
+
+    for entry in sorted(root.iterdir(), key=lambda p: p.name):
+        if entry.is_file():
+            root_files[entry.name] = entry.stat().st_size
+        elif entry.is_dir():
+            files: dict[str, int] = {}
+            for child in sorted(entry.iterdir(), key=lambda p: p.name):
+                if child.is_file():
+                    files[child.name] = child.stat().st_size
+            manifest: dict[str, Any] | None = None
+            manifest_path = entry / "manifest.json"
+            if manifest_path.is_file():
+                try:
+                    loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict):
+                        manifest = loaded
+                except (OSError, ValueError):
+                    manifest = None
+            model_dirs[entry.name] = {"manifest": manifest, "files": files}
+    return model_dirs, root_files
+
+
+def repair_checkpoint_store(
+    root_dir: str | Path,
+    *,
+    expected_version: int = CURRENT_MANIFEST_VERSION,
+) -> dict[str, Any]:
+    """Detect broken checkpoints & orphan temp files under `root_dir` and remove them safely (T1293)."""
+    root = Path(root_dir)
+    model_dirs, root_files = scan_checkpoint_store(root)
+    plan = plan_opfs_gc(model_dirs, root_files=root_files, expected_version=expected_version)
+    deleted: list[str] = []
+    failed: list[dict[str, str]] = []
+    reclaimed = 0
+
+    for rel_path in plan["delete_paths"]:
+        target = root / rel_path
+        size = target.stat().st_size if target.is_file() else 0
+        try:
+            if target.is_file():
+                target.unlink()
+                deleted.append(rel_path)
+                reclaimed += size
+        except OSError as exc:
+            failed.append({"path": rel_path, "error": str(exc)})
+
+    # Remove now-empty broken model directories
+    for broken in plan["broken_models"]:
+        model_dir = root / broken["model_id"]
+        if model_dir.is_dir():
+            try:
+                if not any(model_dir.iterdir()):
+                    model_dir.rmdir()
+            except OSError:
+                pass
+
+    return {
+        "healthy_models": plan["healthy_models"],
+        "broken_models": plan["broken_models"],
+        "deleted_paths": deleted,
+        "failed_deletes": failed,
+        "reclaimed_bytes": reclaimed,
     }

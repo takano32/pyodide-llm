@@ -4805,6 +4805,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1292.3](T1292.md) [中][検証] `src/page/multitab-locks.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1292.3.1](T1292.md) [中][テスト] `src/page/multitab-locks.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1292.3.2](T1292.md) [中][CI] `src/page/multitab-locks.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1293](T1293.md) [高][ストレージ][安定性] `src/page/opfs-repair.ts` および `src/python/engine/cache_health.py` の破損チェックポイント自動検出・修復・孤児一時ファイル掃除の結合テスト拡充
+  - [x] [T1293.1](T1293.md) [高][ストレージ] `src/page/opfs-repair.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1293.1.1](T1293.md) [高][分析] `src/page/opfs-repair.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1293.1.2](T1293.md) [高][設計] `src/page/opfs-repair.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1293.2](T1293.md) [高][ストレージ] `src/page/opfs-repair.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1293.2.1](T1293.md) [高][実装] `src/page/opfs-repair.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1293.2.2](T1293.md) [高][整合] `src/page/opfs-repair.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1293.3](T1293.md) [中][検証] `src/page/opfs-repair.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1293.3.1](T1293.md) [中][テスト] `src/page/opfs-repair.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1293.3.2](T1293.md) [中][CI] `src/page/opfs-repair.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1321](T1321.md) [最優先][ランタイム][保守] 86 コミット・583 行の最頻変更ファイル `src/runtime/forward/engine.ts` のライフサイクル・状態遷移・推論ループを明確に責務分離
   - [x] [T1321.1](T1321.md) [最優先][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1321.1.1](T1321.md) [最優先][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

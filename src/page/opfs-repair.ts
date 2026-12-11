@@ -12,6 +12,7 @@ export interface OpfsManifest {
   total_bytes: number;
   prefix?: string;
   files?: string[];
+  file_sizes?: Record<string, number>;
 }
 
 export interface OpfsModelEntry {
@@ -42,8 +43,14 @@ export interface OpfsGcStore {
   deletePath(path: string): Promise<void>;
 }
 
+export interface OpfsGcDeleteFailure {
+  path: string;
+  error: string;
+}
+
 export interface OpfsGcOutcome {
   deletedPaths: string[];
+  failedDeletes: OpfsGcDeleteFailure[];
   reclaimedBytes: number;
   healthyModels: string[];
   brokenModels: BrokenModelReport[];
@@ -147,6 +154,43 @@ export function planOpfsGcClient(
       continue;
     }
 
+    const zeroChunks = expectedNames.filter((name) => (files[name] ?? 0) <= 0);
+    if (zeroChunks.length > 0) {
+      brokenModels.push({
+        modelId,
+        status: "corrupt",
+        missingChunks: [],
+        orphanFiles,
+        reason: `Zero-byte chunk(s) detected: ${zeroChunks.join(", ")}`,
+      });
+      for (const [fname, fsize] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+        deletePaths.push(`${modelId}/${fname}`);
+        reclaimableBytes += Math.max(0, fsize);
+      }
+      continue;
+    }
+
+    if (manifest.file_sizes) {
+      const fileSizes = manifest.file_sizes;
+      const mismatched = expectedNames.filter(
+        (name) => name in fileSizes && files[name] !== fileSizes[name],
+      );
+      if (mismatched.length > 0) {
+        brokenModels.push({
+          modelId,
+          status: "corrupt",
+          missingChunks: [],
+          orphanFiles,
+          reason: `Chunk size mismatch for: ${mismatched.join(", ")}`,
+        });
+        for (const [fname, fsize] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+          deletePaths.push(`${modelId}/${fname}`);
+          reclaimableBytes += Math.max(0, fsize);
+        }
+        continue;
+      }
+    }
+
     if (manifest.total_bytes > 0 && presentBytes !== manifest.total_bytes) {
       brokenModels.push({
         modelId,
@@ -180,21 +224,45 @@ export function planOpfsGcClient(
 }
 
 /** T931.1.2: Execute safe OPFS GC under OPFS_GC_LOCK */
+function lookupPathBytes(
+  path: string,
+  modelDirs: Record<string, OpfsModelEntry>,
+  rootFiles: Record<string, number>,
+): number {
+  const slash = path.indexOf("/");
+  if (slash < 0) return Math.max(0, rootFiles[path] ?? 0);
+  const modelId = path.slice(0, slash);
+  const fname = path.slice(slash + 1);
+  return Math.max(0, modelDirs[modelId]?.files[fname] ?? 0);
+}
+
 export function runSafeOpfsGc(
   store: OpfsGcStore,
   lockOptions?: LockOptions,
 ): Promise<OpfsGcOutcome> {
   return withOpfsGcLock(async () => {
     const { modelDirs, rootFiles } = await store.listEntries();
-    const plan = planOpfsGcClient(modelDirs, rootFiles ?? {});
+    const roots = rootFiles ?? {};
+    const plan = planOpfsGcClient(modelDirs, roots);
     const deletedPaths: string[] = [];
+    const failedDeletes: OpfsGcDeleteFailure[] = [];
+    let reclaimedBytes = 0;
     for (const path of plan.deletePaths) {
-      await store.deletePath(path);
-      deletedPaths.push(path);
+      try {
+        await store.deletePath(path);
+        deletedPaths.push(path);
+        reclaimedBytes += lookupPathBytes(path, modelDirs, roots);
+      } catch (err) {
+        failedDeletes.push({
+          path,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
     return {
       deletedPaths,
-      reclaimedBytes: plan.reclaimableBytes,
+      failedDeletes,
+      reclaimedBytes,
       healthyModels: plan.healthyModels,
       brokenModels: plan.brokenModels,
     };
@@ -219,11 +287,13 @@ export class OpfsRepairController {
     refetchFn: (modelId: string) => Promise<void> | void,
   ): Promise<string[]> {
     const targets = this.lastBroken.map((item) => item.modelId);
+    const completed: string[] = [];
     for (const id of targets) {
       await refetchFn(id);
+      completed.push(id);
+      this.lastBroken = this.lastBroken.filter((item) => item.modelId !== id);
     }
-    this.lastBroken = [];
-    return targets;
+    return completed;
   }
 }
 

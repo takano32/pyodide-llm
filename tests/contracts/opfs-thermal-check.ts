@@ -148,6 +148,78 @@ async function main(): Promise<void> {
   assert.ok(css.includes(".thermal-badge"), "chat.css missing .thermal-badge");
   assert.ok(css.includes("#opfs-repair-btn"), "chat.css missing #opfs-repair-btn");
 
+
+  // 5. T1293: Zero-byte chunk, per-file size mismatch, partial delete failure & partial refetch recovery
+  const edgePlan = planOpfsGcClient({
+    "zero-chunk": {
+      manifest: { version: 1, chunks: 2, total_bytes: 100 },
+      files: { "chunk.000": 0, "chunk.001": 100 },
+    },
+    "swapped-sizes": {
+      manifest: {
+        version: 1,
+        files: ["a.bin", "b.bin"],
+        total_bytes: 300,
+        file_sizes: { "a.bin": 150, "b.bin": 150 },
+      },
+      files: { "a.bin": 100, "b.bin": 200 },
+    },
+  });
+  assert.deepEqual(edgePlan.healthyModels, []);
+  assert.deepEqual(
+    edgePlan.brokenModels.map((b) => [b.modelId, b.status]),
+    [
+      ["swapped-sizes", "corrupt"],
+      ["zero-chunk", "corrupt"],
+    ],
+  );
+
+  // Partial delete failure continues cleaning remaining orphans & accurately counts reclaimedBytes
+  const partialDeleted: string[] = [];
+  const flakyStore: OpfsGcStore = {
+    async listEntries() {
+      return {
+        modelDirs: {},
+        rootFiles: { "locked.part": 500, "clean.tmp": 200 },
+      };
+    },
+    async deletePath(path: string) {
+      if (path === "locked.part") throw new Error("NoModificationAllowedError");
+      partialDeleted.push(path);
+    },
+  };
+  const partialOutcome = await runSafeOpfsGc(flakyStore);
+  assert.deepEqual(partialDeleted, ["clean.tmp"]);
+  assert.equal(partialOutcome.reclaimedBytes, 200);
+  assert.equal(partialOutcome.failedDeletes.length, 1);
+  assert.equal(partialOutcome.failedDeletes[0].path, "locked.part");
+
+  // Partial refetch failure keeps only un-refetched models for retry
+  const retryCtrl = new OpfsRepairController();
+  await retryCtrl.repair(store);
+  const attempts: string[] = [];
+  let failOnce = true;
+  await assert.rejects(
+    retryCtrl.refetchBroken((id) => {
+      attempts.push(id);
+      if (id === "interrupted-model" && failOnce) {
+        failOnce = false;
+        throw new Error("network dropped");
+      }
+    }),
+    /network dropped/,
+  );
+  // First model succeeded and was removed; remaining two stay queued
+  assert.deepEqual(
+    retryCtrl.getBrokenModels().map((b) => b.modelId),
+    ["interrupted-model", "stale-version"],
+  );
+  const resumed = await retryCtrl.refetchBroken((id) => {
+    attempts.push(`retry:${id}`);
+  });
+  assert.deepEqual(resumed, ["interrupted-model", "stale-version"]);
+  assert.equal(retryCtrl.getBrokenModels().length, 0);
+
   console.log("opfs-thermal-check: OK (GC plan, repair->refetch, thermal badge, DOM hooks)");
 }
 

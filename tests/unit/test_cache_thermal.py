@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from engine.cache_health import (
     CURRENT_MANIFEST_VERSION,
     plan_opfs_gc,
+    repair_checkpoint_store,
+    scan_checkpoint_store,
     validate_checkpoint_manifest,
 )
 from engine.thermal import ThermalController
@@ -97,6 +102,86 @@ class TestCacheHealth:
         assert "download.tmp" in plan["delete_paths"]
         assert "keep.json" not in plan["delete_paths"]
         assert plan["reclaimable_bytes"] == 30 + 50 + 100 + 40 + 70
+
+    def test_zero_byte_chunk_and_per_file_size_mismatch(self) -> None:
+        r_zero = validate_checkpoint_manifest(
+            "m-zero",
+            {"version": CURRENT_MANIFEST_VERSION, "chunks": 2, "total_bytes": 100},
+            {"chunk.000": 0, "chunk.001": 100},
+        )
+        assert r_zero.status == "corrupt"
+        assert "Zero-byte" in r_zero.reason
+
+        r_size = validate_checkpoint_manifest(
+            "m-size",
+            {
+                "version": CURRENT_MANIFEST_VERSION,
+                "files": ["a.bin", "b.bin"],
+                "total_bytes": 300,
+                "file_sizes": {"a.bin": 150, "b.bin": 150},
+            },
+            {"a.bin": 100, "b.bin": 200},
+        )
+        assert r_size.status == "corrupt"
+        assert "Chunk size mismatch" in r_size.reason
+
+    def test_filesystem_checkpoint_repair_integration(self, tmp_path: Path) -> None:
+        # Healthy model with stray temp file
+        good = tmp_path / "healthy-qwen"
+        good.mkdir()
+        (good / "manifest.json").write_text(
+            json.dumps({"version": 1, "chunks": 2, "total_bytes": 10, "file_sizes": {"chunk.000": 4, "chunk.001": 6}}),
+            encoding="utf-8",
+        )
+        (good / "chunk.000").write_bytes(b"1234")
+        (good / "chunk.001").write_bytes(b"567890")
+        (good / "chunk.001.tmp").write_bytes(b"orphan")
+
+        # Corrupt JSON manifest
+        bad_json = tmp_path / "corrupt-manifest"
+        bad_json.mkdir()
+        (bad_json / "manifest.json").write_text("{broken json", encoding="utf-8")
+        (bad_json / "chunk.000").write_bytes(b"abc")
+
+        # Truncated zero-byte chunk
+        zero_model = tmp_path / "zero-chunk"
+        zero_model.mkdir()
+        (zero_model / "manifest.json").write_text(
+            json.dumps({"version": 1, "chunks": 1, "total_bytes": 0}),
+            encoding="utf-8",
+        )
+        (zero_model / "chunk.000").write_bytes(b"")
+
+        # Root stray temp/lock files and an unrelated file to preserve
+        (tmp_path / "aborted.part").write_bytes(b"12345")
+        (tmp_path / "stale.lock").write_bytes(b"1")
+        (tmp_path / "keep.txt").write_bytes(b"keep")
+
+        dirs, roots = scan_checkpoint_store(tmp_path)
+        assert set(dirs.keys()) == {"healthy-qwen", "corrupt-manifest", "zero-chunk"}
+        assert dirs["corrupt-manifest"]["manifest"] is None
+        assert "aborted.part" in roots
+
+        outcome = repair_checkpoint_store(tmp_path)
+        assert outcome["healthy_models"] == ["healthy-qwen"]
+        assert [b["model_id"] for b in outcome["broken_models"]] == ["corrupt-manifest", "zero-chunk"]
+        assert outcome["failed_deletes"] == []
+        assert outcome["reclaimed_bytes"] > 0
+
+        # Healthy chunks & unrelated root file remain; orphans and broken dirs are gone
+        assert (good / "chunk.000").exists()
+        assert (good / "chunk.001").exists()
+        assert not (good / "chunk.001.tmp").exists()
+        assert not bad_json.exists()
+        assert not zero_model.exists()
+        assert not (tmp_path / "aborted.part").exists()
+        assert not (tmp_path / "stale.lock").exists()
+        assert (tmp_path / "keep.txt").exists()
+
+        # Second repair pass is idempotent
+        second = repair_checkpoint_store(tmp_path)
+        assert second["deleted_paths"] == []
+        assert second["broken_models"] == []
 
 
 class TestThermalController:
