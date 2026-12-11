@@ -1,3 +1,4 @@
+import { told } from "../runtime/failure.ts";
 // src/page/mobile-ui.ts (T978.2, T978.3):
 // Unified "+" attachment popover/bottom-sheet for RAG docs, audio, and vision media,
 // active-attachment state tracking, and mobile viewport/keyboard ergonomics.
@@ -42,12 +43,13 @@ function syncAttachmentFlags(): void {
 }
 
 function closeAttachPopover(sheet: HTMLElement): void {
-  if (typeof sheet.hidePopover === "function") {
-    try {
+  if (typeof sheet.hidePopover !== "function") return;
+  try {
+    if (sheet.matches(":popover-open")) {
       sheet.hidePopover();
-    } catch {
-      // popover already closed
     }
+  } catch (error) {
+    console.warn(`closeAttachPopover skipped (${told(error)}): popover already closed`);
   }
 }
 
