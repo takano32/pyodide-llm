@@ -601,3 +601,72 @@ def test_a_convolution_stored_another_way_is_refused():
     config, file, _ = lfm2_gguf(change=turned)
     with pytest.raises(ValueError, match=r"conv.conv.weight is \(3, 1, 64\), not \(64, 1, 3\)"):
         with_original(file, config, unigram(config["vocab_size"]), "tokenizer.json", "int8")
+
+
+def test_lfm2_shortconv_kv_sync_snapshot_branch_and_reset() -> None:
+    """T1166: Verify ShortConv ring buffer + Attention KV cache sync across snapshot/branch/regenerate/reset."""
+    tensors, config = lfm2_model(kinds="ccacca", taps=3)
+    llama = engine(tensors, config)[0]
+    assert llama.non_rewindable_reason() is not None
+
+    turn1 = TOKENS[:3]
+    turn2 = TOKENS[3:6]
+    turn3 = TOKENS[6:9]
+    branch_alt = [4, 9, 2, 11]
+
+    # Turn 1 -> snapshot S1
+    first_pass_t1 = [llama.forward(tok, pos).copy() for pos, tok in enumerate(turn1)]
+    snap1 = llama.snapshot_state()
+    assert snap1["state_at"] == len(turn1)
+
+    # Turn 2 -> snapshot S2
+    for offset, tok in enumerate(turn2):
+        llama.forward(tok, len(turn1) + offset)
+    snap2 = llama.snapshot_state()
+    assert snap2["state_at"] == len(turn1) + len(turn2)
+
+    # Turn 3
+    orig_turn3 = [llama.forward(tok, len(turn1) + len(turn2) + i).copy() for i, tok in enumerate(turn3)]
+
+    # Regenerate Turn 3 from S2 -> bit-exact match
+    assert llama.restore_state(snap2) == len(turn1) + len(turn2)
+    regen_turn3 = [llama.forward(tok, len(turn1) + len(turn2) + i).copy() for i, tok in enumerate(turn3)]
+    for exp, got in zip(orig_turn3, regen_turn3, strict=True):
+        np.testing.assert_array_equal(got, exp)
+
+    # Edit & branch from S1 -> matches fresh reference [turn1 + branch_alt]
+    assert llama.restore_state(snap1) == len(turn1)
+    branch_got = [llama.forward(tok, len(turn1) + i).copy() for i, tok in enumerate(branch_alt)]
+    branch_want = naive_lfm2_logits(tensors, config, turn1 + branch_alt)[len(turn1):]
+    for exp, got in zip(branch_want, branch_got, strict=True):
+        assert np.allclose(got, exp, rtol=2e-4, atol=2e-4)
+
+    # Out-of-order position must raise ValueError without corrupting conv_state
+    saved_conv = llama.conv_state.copy()
+    saved_at = llama.state_at
+    with pytest.raises(ValueError, match="comes next"):
+        llama.forward(1, saved_at + 2)
+    assert llama.state_at == saved_at
+    np.testing.assert_array_equal(llama.conv_state, saved_conv)
+
+    # Full reset at pos=0 reproduces Turn 1 bit-exactly
+    reset_t1 = [llama.forward(tok, pos).copy() for pos, tok in enumerate(turn1)]
+    for exp, got in zip(first_pass_t1, reset_t1, strict=True):
+        np.testing.assert_array_equal(got, exp)
+
+
+def test_lfm2_long_generation_stability_over_kv_growth() -> None:
+    """T1166: Verify 320-step continuous generation crosses KV_START=256 with constant ShortConv state and finite logits."""
+    tensors, config = lfm2_model(kinds="ccacca", taps=3, seq_len=384)
+    llama = engine(tensors, config)[0]
+    conv_shape = llama.conv_state.shape
+    first_logit = llama.forward(TOKENS[0], 0).copy()
+    for pos in range(1, 320):
+        tok = TOKENS[pos % len(TOKENS)]
+        out = llama.forward(tok, pos, need_logits=(pos % 64 == 0 or pos == 319))
+        if out is not None:
+            assert np.all(np.isfinite(out)), f"non-finite logits at pos={pos}"
+    assert llama.conv_state.shape == conv_shape
+    assert llama.key_cache.shape[2] > 256
+    # Reset at pos=0 after 320 steps still matches initial step bit-exactly
+    np.testing.assert_array_equal(llama.forward(TOKENS[0], 0), first_logit)
