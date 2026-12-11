@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 import {
   FallbackLockCoordinator,
+  isLocksRestrictionError,
+  type LockFallbackReason,
   LockTimeoutError,
   OPFS_GC_LOCK,
   opfsWriteLockName,
@@ -173,5 +175,78 @@ for (const hook of [
 ]) {
   assert.ok(html.includes(hook), `index.html missing ${hook}`);
 }
+
+
+// 6. T1292: Safari private browsing / restricted Web Locks fallback
+assert.equal(isLocksRestrictionError(Object.assign(new Error("opaque"), { name: "SecurityError" })), true);
+assert.equal(isLocksRestrictionError(Object.assign(new Error("no locks"), { name: "NotSupportedError" })), true);
+assert.equal(isLocksRestrictionError(new Error("generic")), false);
+
+const restrictedLocks = {
+  async request<T>(): Promise<T> {
+    throw Object.assign(new Error("Web Locks disabled in private browsing"), { name: "SecurityError" });
+  },
+};
+const fallbackReasons: LockFallbackReason[] = [];
+const privateResult = await withExclusiveLock(
+  "pyodide-llm:opfs-write:private-test",
+  () => "ran-via-fallback",
+  {
+    locksApi: restrictedLocks,
+    fallbackCoordinator: new FallbackLockCoordinator(),
+    timeoutMs: 500,
+    onFallback: (reason) => fallbackReasons.push(reason),
+  },
+);
+assert.equal(privateResult, "ran-via-fallback");
+assert.deepEqual(fallbackReasons, ["locks-restricted"]);
+
+// Task's own SecurityError after acquiring lock must NOT trigger fallback retry
+let taskRuns = 0;
+await assert.rejects(
+  withExclusiveLock(
+    OPFS_GC_LOCK,
+    () => {
+      taskRuns += 1;
+      throw Object.assign(new Error("task-owned security error"), { name: "SecurityError" });
+    },
+    { locksApi: mockLocks, timeoutMs: 500 },
+  ),
+  /task-owned security error/,
+);
+assert.equal(taskRuns, 1);
+
+// 7. T1292: TabSyncClient graceful degradation when BroadcastChannel throws or fails mid-flight
+const degradedMessages: string[] = [];
+const restrictedTab = new TabSyncClient({
+  tabId: "private-tab",
+  channelFactory: () => {
+    throw Object.assign(new Error("BroadcastChannel blocked"), { name: "SecurityError" });
+  },
+  onDegraded: (msg) => degradedMessages.push(msg),
+});
+assert.equal(restrictedTab.isSyncAvailable(), false);
+assert.ok(restrictedTab.getDegradedReason()?.includes("SecurityError"));
+assert.equal(degradedMessages.length, 1);
+assert.equal(restrictedTab.notifyModelSaved("gemma-3-1b").type, "model-saved");
+assert.equal(await restrictedTab.requestRemoteUnload("other-tab", 50), false);
+restrictedTab.close();
+restrictedTab.close(); // idempotent
+
+// Mid-flight postMessage failure degrades cleanly instead of throwing
+const flakyChannel: MinimalBroadcastChannel = {
+  postMessage() {
+    throw Object.assign(new Error("Channel is closed"), { name: "InvalidStateError" });
+  },
+  addEventListener() {},
+  removeEventListener() {},
+  close() {},
+};
+const flakyTab = new TabSyncClient({ tabId: "flaky-tab", channel: flakyChannel });
+assert.equal(flakyTab.isSyncAvailable(), true);
+flakyTab.notifyHistoryUpdated("conv-1");
+assert.equal(flakyTab.isSyncAvailable(), false);
+assert.ok(flakyTab.getDegradedReason()?.includes("InvalidStateError"));
+flakyTab.close();
 
 console.log("multitab-check OK");

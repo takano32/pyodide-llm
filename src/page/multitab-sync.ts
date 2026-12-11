@@ -94,7 +94,10 @@ function makeTabId(): string {
 /** T943.2.1 - T943.2.3: Cross-tab event sync, active lease tracker, and unload handshake */
 export class TabSyncClient {
   readonly tabId: string;
-  private readonly channel: MinimalBroadcastChannel | null;
+  private channel: MinimalBroadcastChannel | null;
+  private degradedReason: string | null = null;
+  private closed = false;
+  private readonly onDegraded: ((reason: string) => void) | null;
   private readonly listeners = new Set<(event: TabEvent) => void>();
   private readonly remoteLeases = new Map<string, RemoteInferenceLease>();
   private readonly pendingUnloads = new Map<
@@ -104,14 +107,36 @@ export class TabSyncClient {
   private onUnloadRequested: (() => Promise<void> | void) | null = null;
   private readonly boundMessage: (ev: { data: unknown }) => void;
 
-  constructor(options?: { tabId?: string; channel?: MinimalBroadcastChannel | null }) {
+  constructor(options?: {
+    tabId?: string;
+    channel?: MinimalBroadcastChannel | null;
+    channelFactory?: () => MinimalBroadcastChannel;
+    onDegraded?: (reason: string) => void;
+  }) {
     this.tabId = options?.tabId ?? makeTabId();
+    this.onDegraded = options?.onDegraded ?? null;
     if (options && "channel" in options) {
       this.channel = options.channel ?? null;
+      if (!this.channel) {
+        this.degradedReason = "BroadcastChannel disabled";
+      }
+    } else if (options?.channelFactory) {
+      try {
+        this.channel = options.channelFactory();
+      } catch (err) {
+        this.channel = null;
+        this.markDegraded(err);
+      }
     } else if (typeof BroadcastChannel !== "undefined") {
-      this.channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+      try {
+        this.channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+      } catch (err) {
+        this.channel = null;
+        this.markDegraded(err);
+      }
     } else {
       this.channel = null;
+      this.degradedReason = "BroadcastChannel unavailable";
     }
 
     this.boundMessage = (ev: { data: unknown }) => {
@@ -120,6 +145,20 @@ export class TabSyncClient {
       void this.handleRemoteEvent(parsed);
     };
     this.channel?.addEventListener("message", this.boundMessage);
+  }
+
+  private markDegraded(err: unknown): void {
+    const msg = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    this.degradedReason = msg;
+    this.onDegraded?.(msg);
+  }
+
+  isSyncAvailable(): boolean {
+    return !this.closed && this.channel !== null;
+  }
+
+  getDegradedReason(): string | null {
+    return this.degradedReason;
   }
 
   setUnloadHandler(handler: () => Promise<void> | void): void {
@@ -143,7 +182,13 @@ export class TabSyncClient {
       tabId: this.tabId,
       ts: Date.now(),
     };
-    this.channel?.postMessage(event);
+    if (this.closed || !this.channel) return event;
+    try {
+      this.channel.postMessage(event);
+    } catch (err) {
+      this.markDegraded(err);
+      this.channel = null;
+    }
     return event;
   }
 
@@ -223,13 +268,23 @@ export class TabSyncClient {
   }
 
   close(): void {
+    if (this.closed) return;
+    this.closed = true;
     for (const pending of this.pendingUnloads.values()) {
       clearTimeout(pending.timer);
       pending.resolve(false);
     }
     this.pendingUnloads.clear();
-    this.channel?.removeEventListener("message", this.boundMessage);
-    this.channel?.close();
+    const ch = this.channel;
+    this.channel = null;
+    if (ch) {
+      ch.removeEventListener("message", this.boundMessage);
+      try {
+        ch.close();
+      } catch (err) {
+        this.markDegraded(err);
+      }
+    }
   }
 }
 

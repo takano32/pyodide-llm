@@ -15,10 +15,13 @@ export interface MinimalLockManager {
   ): Promise<T>;
 }
 
+export type LockFallbackReason = "locks-unavailable" | "locks-restricted";
+
 export interface LockOptions {
   timeoutMs?: number;
   locksApi?: MinimalLockManager | null;
   fallbackCoordinator?: FallbackLockCoordinator;
+  onFallback?: (reason: LockFallbackReason, error?: unknown) => void;
 }
 
 export class LockTimeoutError extends Error {
@@ -98,31 +101,61 @@ export class FallbackLockCoordinator {
 
 const defaultFallback = new FallbackLockCoordinator();
 
-function getBrowserLocks(): MinimalLockManager | null {
-  if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
-    return navigator.locks;
+const RESTRICTED_LOCK_ERROR_NAMES = new Set([
+  "SecurityError",
+  "NotSupportedError",
+  "InvalidStateError",
+]);
+
+/** T1292: Detect Web Locks restriction errors (e.g., Safari Private Browsing or opaque origins). */
+export function isLocksRestrictionError(err: unknown): boolean {
+  if (err && typeof err === "object" && "name" in err) {
+    const name = String(err.name);
+    if (RESTRICTED_LOCK_ERROR_NAMES.has(name)) return true;
+  }
+  return false;
+}
+
+function getBrowserLocks(onRestricted?: (err: unknown) => void): MinimalLockManager | null {
+  try {
+    if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
+      return navigator.locks;
+    }
+  } catch (err) {
+    onRestricted?.(err);
+    return null;
   }
   return null;
 }
 
-/** T943.1.2 & T943.1.3: Execute `task` under an exclusive lock via Web Locks API or timeout fallback */
+/** T943.1.2, T943.1.3 & T1292: Execute `task` under an exclusive lock via Web Locks API or timeout fallback */
 export async function withExclusiveLock<T>(
   lockName: string,
   task: () => Promise<T> | T,
   options: LockOptions = {},
 ): Promise<T> {
   const timeoutMs = options.timeoutMs ?? 15_000;
-  const locksApi = options.locksApi === undefined ? getBrowserLocks() : options.locksApi;
+  let restrictedErr: unknown = undefined;
+  let restricted = false;
+  const locksApi =
+    options.locksApi === undefined
+      ? getBrowserLocks((err) => {
+          restricted = true;
+          restrictedErr = err;
+        })
+      : options.locksApi;
 
   if (locksApi) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+    let taskStarted = false;
     try {
       return await locksApi.request(
         lockName,
         { mode: "exclusive", signal: controller.signal },
         async () => {
           clearTimeout(timer);
+          taskStarted = true;
           return await task();
         },
       );
@@ -131,8 +164,14 @@ export async function withExclusiveLock<T>(
       if (controller.signal.aborted) {
         throw new LockTimeoutError(lockName, timeoutMs);
       }
-      throw err;
+      if (!taskStarted && isLocksRestrictionError(err)) {
+        options.onFallback?.("locks-restricted", err);
+      } else {
+        throw err;
+      }
     }
+  } else {
+    options.onFallback?.(restricted ? "locks-restricted" : "locks-unavailable", restrictedErr);
   }
 
   const fallback = options.fallbackCoordinator ?? defaultFallback;
