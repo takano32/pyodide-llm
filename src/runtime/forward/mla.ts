@@ -151,7 +151,7 @@ export function mlaForwardStepCpu(
 
   // 1. Query projection
   const qFull = new Float32Array(cfg.nHeads * qkHeadDim);
-  if (cfg.qLoraRank !== undefined) {
+  if (cfg.qLoraRank !== undefined && cfg.qLoraRank !== null) {
     if (!weights.wDq || !weights.qANorm || !weights.wUq) {
       throw new Error("Low-rank Q weights (wDq, qANorm, wUq) are required when qLoraRank is set");
     }
