@@ -1,9 +1,11 @@
-"""T958.1.2 & T958.1.3: Pure-NumPy offline Whisper / Moonshine Encoder-Decoder ASR engine,
+"""T958.1.2, T958.1.3 & T1237: Pure-NumPy offline Whisper / Moonshine Encoder-Decoder ASR engine,
+silence/noise VAD gating, >30s chunking & repetition hallucination suppression,
 timestamp token decoding, `.srt` / `.vtt` subtitle formatting, and T955 translation handoff."""
 from __future__ import annotations
 
 import math
 import re
+import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -11,6 +13,13 @@ import numpy as np
 from convert.families.whisper import whisper_log_mel_spectrogram
 
 from engine.structured_doc import TranslationResult, translate_structured
+
+MAX_CHUNK_SECONDS: float = 30.0
+DEFAULT_CHUNK_OVERLAP_SECONDS: float = 1.0
+DEFAULT_SILENCE_RMS_THRESHOLD: float = 0.008
+DEFAULT_NOISE_FLATNESS_THRESHOLD: float = 0.50
+DEFAULT_NOISE_CV_THRESHOLD: float = 0.25
+DEFAULT_COMPRESSION_RATIO_THRESHOLD: float = 2.4
 
 
 @dataclass(frozen=True)
@@ -51,6 +60,178 @@ class AsrTranscript:
     token_ids: tuple[int, ...]
     srt: str
     vtt: str
+
+
+# ------------------------------------------------------------------ Silence / Noise VAD & Hallucination Guards (T1237)
+
+
+def is_silent_or_noise(
+    samples: np.ndarray,
+    sample_rate: int,
+    *,
+    silence_rms_threshold: float = DEFAULT_SILENCE_RMS_THRESHOLD,
+    noise_flatness_threshold: float = DEFAULT_NOISE_FLATNESS_THRESHOLD,
+    noise_cv_threshold: float = DEFAULT_NOISE_CV_THRESHOLD,
+    min_active_ratio: float = 0.05,
+) -> tuple[bool, str]:
+    """Detect pure silence or stationary broadband noise to prevent Whisper hallucination loops (T1237)."""
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if arr.size == 0 or sample_rate <= 0:
+        return True, "empty"
+    if not np.all(np.isfinite(arr)):
+        arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+    rms = float(np.sqrt(np.mean(arr * arr)))
+    if rms < silence_rms_threshold:
+        return True, "silence"
+
+    frame_len = max(1, int(round(sample_rate * 0.02)))
+    n_frames = max(1, arr.size // frame_len)
+    trimmed = arr[: n_frames * frame_len].reshape(n_frames, frame_len)
+    frame_rms = np.sqrt(np.mean(trimmed * trimmed, axis=1))
+    active_ratio = float(np.mean(frame_rms >= silence_rms_threshold))
+    if active_ratio < min_active_ratio:
+        return True, "silence"
+
+    if n_frames >= 4:
+        mean_frms = float(np.mean(frame_rms))
+        cv = float(np.std(frame_rms)) / max(mean_frms, 1e-8)
+        n_fft = min(2048, arr.size)
+        power = np.abs(np.fft.rfft(arr[:n_fft])) ** 2 + 1e-12
+        flatness = float(np.exp(np.mean(np.log(power))) / np.mean(power))
+        if flatness >= noise_flatness_threshold and cv <= noise_cv_threshold:
+            return True, "broadband_noise"
+
+    return False, "speech"
+
+
+def chunk_audio_samples(
+    samples: np.ndarray,
+    sample_rate: int,
+    *,
+    chunk_seconds: float = MAX_CHUNK_SECONDS,
+    overlap_seconds: float = DEFAULT_CHUNK_OVERLAP_SECONDS,
+) -> list[tuple[float, np.ndarray]]:
+    """Split >30s audio into overlapping `(offset_sec, chunk_pcm)` windows (T1237)."""
+    if sample_rate <= 0:
+        raise ValueError(f"sample_rate must be positive, got {sample_rate}")
+    if chunk_seconds <= 0:
+        raise ValueError(f"chunk_seconds must be positive, got {chunk_seconds}")
+    if overlap_seconds < 0 or overlap_seconds >= chunk_seconds:
+        raise ValueError(f"overlap_seconds ({overlap_seconds}) must be in [0, chunk_seconds={chunk_seconds})")
+
+    arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if arr.size == 0:
+        return []
+    chunk_len = max(1, int(round(chunk_seconds * sample_rate)))
+    if arr.size <= chunk_len:
+        return [(0.0, arr)]
+
+    step_len = max(1, int(round((chunk_seconds - overlap_seconds) * sample_rate)))
+    chunks: list[tuple[float, np.ndarray]] = []
+    pos = 0
+    while pos < arr.size:
+        end = min(arr.size, pos + chunk_len)
+        chunks.append((round(pos / float(sample_rate), 3), arr[pos:end]))
+        if end >= arr.size:
+            break
+        pos += step_len
+    return chunks
+
+
+def detect_token_repetition_loop(
+    token_ids: Sequence[int],
+    *,
+    timestamp_begin_id: int | None = None,
+    max_ngram: int = 8,
+    max_repeats: int = 3,
+) -> int | None:
+    """Return repeated n-gram length when trailing non-timestamp tokens repeat >= `max_repeats` times."""
+    if max_repeats < 2 or max_ngram < 1:
+        return None
+    content = [int(t) for t in token_ids if timestamp_begin_id is None or int(t) < timestamp_begin_id]
+    n = len(content)
+    if n < max_repeats:
+        return None
+    upper = min(max_ngram, n // max_repeats)
+    for k in range(1, upper + 1):
+        pattern = content[n - k : n]
+        matched = True
+        for r in range(2, max_repeats + 1):
+            if content[n - r * k : n - (r - 1) * k] != pattern:
+                matched = False
+                break
+        if matched:
+            return k
+    return None
+
+
+def text_compression_ratio(text: str) -> float:
+    """Compute Whisper-style zlib compression ratio to spot runaway repetitive hallucinations."""
+    raw = text.encode("utf-8")
+    if not raw:
+        return 1.0
+    compressed = zlib.compress(raw)
+    return len(raw) / float(max(1, len(compressed)))
+
+
+def suppress_hallucinated_text(
+    text: str,
+    *,
+    max_phrase_repeats: int = 3,
+    compression_ratio_threshold: float = DEFAULT_COMPRESSION_RATIO_THRESHOLD,
+) -> str:
+    """Trim or reject repetitive Whisper hallucination text (T1237)."""
+    cleaned = re.sub(r"\s+", " ", text).strip()
+    if not cleaned:
+        return ""
+
+    # Collapse repeated word/phrase n-grams (1..6 words) occurring >= max_phrase_repeats times in a row.
+    words = cleaned.split(" ")
+    i = 0
+    out_words: list[str] = []
+    while i < len(words):
+        collapsed = False
+        for k in range(1, min(7, (len(words) - i) // max_phrase_repeats + 1)):
+            phrase = words[i : i + k]
+            reps = 1
+            while i + (reps + 1) * k <= len(words) and words[i + reps * k : i + (reps + 1) * k] == phrase:
+                reps += 1
+            if reps >= max_phrase_repeats:
+                out_words.extend(phrase)
+                i += reps * k
+                collapsed = True
+                break
+        if not collapsed:
+            out_words.append(words[i])
+            i += 1
+    cleaned = " ".join(out_words).strip()
+
+    # If the original text was long and overwhelmingly repetitive (high zlib ratio), drop it as hallucination.
+    if len(text.encode("utf-8")) >= 40 and text_compression_ratio(text) > compression_ratio_threshold:
+        if len(cleaned) * 2 <= len(text.strip()):
+            return ""
+    return cleaned
+
+
+def deduplicate_overlap_segments(segments: Sequence[AsrSegment]) -> list[AsrSegment]:
+    """Enforce strictly monotonic timestamps and drop duplicate text at chunk overlap boundaries."""
+    out: list[AsrSegment] = []
+    last_end = 0.0
+    for seg in segments:
+        cleaned = suppress_hallucinated_text(seg.text)
+        if not cleaned:
+            continue
+        if out and out[-1].text.strip().lower() == cleaned.lower() and seg.start_sec <= out[-1].end_sec + 1.5:
+            # Overlap duplicate cue: extend end_sec slightly if needed and skip duplicate text.
+            merged_end = max(out[-1].end_sec, seg.end_sec)
+            out[-1] = AsrSegment(start_sec=out[-1].start_sec, end_sec=round(merged_end, 3), text=out[-1].text)
+            last_end = out[-1].end_sec
+            continue
+        start = max(last_end, round(seg.start_sec, 3))
+        end = max(start + 0.02, round(seg.end_sec, 3))
+        out.append(AsrSegment(start_sec=start, end_sec=end, text=cleaned))
+        last_end = end
+    return out
 
 
 def _layer_norm(x: np.ndarray, weight: np.ndarray, bias: np.ndarray | None = None, eps: float = 1e-5) -> np.ndarray:
@@ -139,7 +320,7 @@ def _sinusoidal_positions(length: int, d_model: int) -> np.ndarray:
 
 
 class AsrModel:
-    """Pure-NumPy Whisper / Moonshine Encoder-Decoder ASR model (T958.1.2)."""
+    """Pure-NumPy Whisper / Moonshine Encoder-Decoder ASR model (T958.1.2, T1237)."""
 
     def __init__(self, cfg: AsrConfig, weights: Mapping[str, np.ndarray]) -> None:
         self.cfg = cfg
@@ -226,17 +407,29 @@ class AsrModel:
         h_final = _layer_norm(x, self.weights["decoder.layer_norm.weight"], self.weights.get("decoder.layer_norm.bias"))
         return _linear(h_final[-1], self.weights["proj_out.weight"])
 
-    def transcribe(
+    def _transcribe_single_chunk(
         self,
         samples: np.ndarray,
         sample_rate: int,
         token_to_text: Callable[[int], str],
         *,
-        max_tokens: int = 128,
-        initial_tokens: Sequence[int] | None = None,
-        timestamp_resolution_sec: float = 0.02,
-    ) -> AsrTranscript:
-        """Run complete offline audio -> log-Mel -> Encoder -> greedy Decoder -> SRT/VTT pipeline."""
+        max_tokens: int,
+        initial_tokens: Sequence[int] | None,
+        timestamp_resolution_sec: float,
+        suppress_silence: bool,
+        silence_rms_threshold: float,
+        max_repeat_ngram: int,
+        max_repeats: int,
+    ) -> tuple[list[AsrSegment], list[int]]:
+        if suppress_silence:
+            silent, _reason = is_silent_or_noise(
+                samples,
+                sample_rate,
+                silence_rms_threshold=silence_rms_threshold,
+            )
+            if silent:
+                return [], []
+
         mel = whisper_log_mel_spectrogram(samples, sample_rate, n_mels=self.cfg.num_mel_bins)
         enc = self.encode(mel)
 
@@ -249,6 +442,21 @@ class AsrModel:
                 break
             seq.append(next_id)
             generated.append(next_id)
+            loop_k = detect_token_repetition_loop(
+                generated,
+                timestamp_begin_id=self.cfg.timestamp_begin_id,
+                max_ngram=max_repeat_ngram,
+                max_repeats=max_repeats,
+            )
+            if loop_k is not None:
+                # Trim the redundant trailing repetition while keeping the first occurrence.
+                trim_count = loop_k * (max_repeats - 1)
+                removed = 0
+                while generated and removed < trim_count:
+                    tok = generated.pop()
+                    if tok < self.cfg.timestamp_begin_id:
+                        removed += 1
+                break
 
         segments = decode_timestamp_segments(
             generated,
@@ -258,13 +466,67 @@ class AsrModel:
             eos_token_id=self.cfg.eos_token_id,
             fallback_duration_sec=max(0.5, len(samples) / float(max(sample_rate, 1))),
         )
-        plain_text = " ".join(seg.text for seg in segments).strip()
+        return deduplicate_overlap_segments(segments), generated
+
+    def transcribe(
+        self,
+        samples: np.ndarray,
+        sample_rate: int,
+        token_to_text: Callable[[int], str],
+        *,
+        max_tokens: int = 128,
+        initial_tokens: Sequence[int] | None = None,
+        timestamp_resolution_sec: float = 0.02,
+        chunk_seconds: float = MAX_CHUNK_SECONDS,
+        overlap_seconds: float = DEFAULT_CHUNK_OVERLAP_SECONDS,
+        suppress_silence: bool = True,
+        silence_rms_threshold: float = DEFAULT_SILENCE_RMS_THRESHOLD,
+        max_repeat_ngram: int = 8,
+        max_repeats: int = 3,
+    ) -> AsrTranscript:
+        """Run offline audio -> VAD -> >30s chunking -> log-Mel -> Encoder -> guarded Decoder -> SRT/VTT."""
+        chunks = chunk_audio_samples(
+            samples,
+            sample_rate,
+            chunk_seconds=chunk_seconds,
+            overlap_seconds=overlap_seconds,
+        )
+        if not chunks:
+            return AsrTranscript(text="", segments=(), token_ids=(), srt="", vtt=format_vtt(()))
+
+        all_segments: list[AsrSegment] = []
+        all_tokens: list[int] = []
+        for offset_sec, chunk_pcm in chunks:
+            segs, toks = self._transcribe_single_chunk(
+                chunk_pcm,
+                sample_rate,
+                token_to_text,
+                max_tokens=max_tokens,
+                initial_tokens=initial_tokens,
+                timestamp_resolution_sec=timestamp_resolution_sec,
+                suppress_silence=suppress_silence,
+                silence_rms_threshold=silence_rms_threshold,
+                max_repeat_ngram=max_repeat_ngram,
+                max_repeats=max_repeats,
+            )
+            all_tokens.extend(toks)
+            all_segments.extend(
+                AsrSegment(
+                    start_sec=round(seg.start_sec + offset_sec, 3),
+                    end_sec=round(seg.end_sec + offset_sec, 3),
+                    text=seg.text,
+                )
+                for seg in segs
+            )
+
+        merged_segments = deduplicate_overlap_segments(all_segments)
+        plain_text = " ".join(seg.text for seg in merged_segments).strip()
         return AsrTranscript(
             text=plain_text,
-            segments=tuple(segments),
-            token_ids=tuple(generated),
-            srt=format_srt(segments),
-            vtt=format_vtt(segments),
+            segments=tuple(merged_segments),
+            token_ids=tuple(all_tokens),
+            srt=format_srt(merged_segments),
+            vtt=format_vtt(merged_segments),
         )
 
 

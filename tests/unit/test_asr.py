@@ -1,7 +1,9 @@
-"""T958.3: Tests for offline Whisper/Moonshine ASR conversion, inference, SRT/VTT validation, and T955 handoff."""
+"""T958.3 & T1237: Tests for offline Whisper/Moonshine ASR conversion, inference,
+silence/noise/30s+ chunk hallucination suppression, SRT/VTT validation, and T955 handoff."""
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from convert.families.whisper import (
     convert_asr_weights,
     extract_asr_config,
@@ -11,10 +13,16 @@ from engine.asr import (
     AsrConfig,
     AsrModel,
     AsrSegment,
+    chunk_audio_samples,
     decode_timestamp_segments,
+    deduplicate_overlap_segments,
+    detect_token_repetition_loop,
     format_srt,
     format_vtt,
     handoff_to_structured_translation,
+    is_silent_or_noise,
+    suppress_hallucinated_text,
+    text_compression_ratio,
     validate_subtitles,
 )
 
@@ -190,3 +198,111 @@ def test_audio_to_subtitle_to_t955_structured_translation_handoff() -> None:
         sep = "," if fmt == "srt" else "."
         assert f"00:00:00{sep}000 --> 00:00:02{sep}000" in res.output
         assert f"00:00:02{sep}200 --> 00:00:04{sep}500" in res.output
+
+
+# ------------------------------------------------------------------ T1237: Silence / Noise / >30s Chunking & Hallucination Suppression
+
+
+def test_silence_and_broadband_noise_detection_skips_decoder() -> None:
+    # Pure silence -> suppressed
+    silence = np.zeros(16_000, dtype=np.float32)
+    assert is_silent_or_noise(silence, 16_000) == (True, "silence")
+
+    # Near-zero floor noise -> suppressed
+    quiet = np.full(16_000, 1e-4, dtype=np.float32)
+    assert is_silent_or_noise(quiet, 16_000) == (True, "silence")
+
+    # Stationary broadband white noise -> suppressed
+    rng = np.random.default_rng(1237)
+    white_noise = rng.normal(0.0, 0.05, size=16_000).astype(np.float32)
+    flagged, reason = is_silent_or_noise(white_noise, 16_000)
+    assert flagged is True
+    assert reason == "broadband_noise"
+
+    # Speech-like modulated harmonic tone -> NOT suppressed
+    t = np.linspace(0.0, 1.0, 16_000, endpoint=False, dtype=np.float32)
+    envelope = (0.5 + 0.5 * np.sin(2.0 * np.pi * 3.0 * t)).astype(np.float32)
+    speech_like = (0.4 * envelope * np.sin(2.0 * np.pi * 300.0 * t)).astype(np.float32)
+    assert is_silent_or_noise(speech_like, 16_000) == (False, "speech")
+
+
+def test_repetition_loop_and_hallucination_suppression() -> None:
+    # Token-level 1-gram and 2-gram repetition loop detection
+    assert detect_token_repetition_loop([10, 11, 12], max_repeats=3) is None
+    assert detect_token_repetition_loop([10, 10, 10], max_repeats=3) == 1
+    assert detect_token_repetition_loop([10, 11, 10, 11, 10, 11], max_repeats=3) == 2
+    # Timestamp tokens (>= 50364) do not hide underlying token loops
+    assert detect_token_repetition_loop([50364, 10, 11, 50400, 10, 11, 50440, 10, 11], timestamp_begin_id=50364, max_repeats=3) == 2
+
+    # Text-level hallucination suppression & compression ratio
+    hallucinated = " ".join(["Thank you."] * 12)
+    assert text_compression_ratio(hallucinated) > 2.4
+    assert suppress_hallucinated_text(hallucinated) == ""
+    assert suppress_hallucinated_text("Hello world.") == "Hello world."
+    assert suppress_hallucinated_text("yes yes yes yes") == "yes"
+
+
+def test_long_audio_over_30s_chunking_and_hallucination_guard() -> None:
+    sr = 16_000
+    # 65 seconds: 0-20s tone, 20-45s pure silence, 45-65s tone
+    total = np.zeros(65 * sr, dtype=np.float32)
+    t20 = np.linspace(0.0, 20.0, 20 * sr, endpoint=False, dtype=np.float32)
+    tone = (0.4 * np.sin(2.0 * np.pi * 330.0 * t20)).astype(np.float32)
+    total[: 20 * sr] = tone
+    total[45 * sr :] = tone
+
+    chunks = chunk_audio_samples(total, sr, chunk_seconds=30.0, overlap_seconds=1.0)
+    assert len(chunks) == 3
+    assert chunks[0][0] == 0.0
+    assert chunks[1][0] == 29.0
+    assert chunks[2][0] == 58.0
+
+    with pytest.raises(ValueError):
+        chunk_audio_samples(total, sr, chunk_seconds=30.0, overlap_seconds=30.0)
+
+    # Stubbed AsrModel that would hallucinate a 2-token loop forever if unguarded
+    cfg = AsrConfig(d_model=8, encoder_layers=1, decoder_layers=1, encoder_attention_heads=1, decoder_attention_heads=1, vocab_size=64, num_mel_bins=16, bos_token_id=1, eos_token_id=2, timestamp_begin_id=40)
+
+    class _LoopingAsrModel(AsrModel):
+        def __init__(self) -> None:
+            super().__init__(cfg, {})
+            self.encode_calls = 0
+
+        def encode(self, features: np.ndarray) -> np.ndarray:
+            self.encode_calls += 1
+            return np.zeros((4, 8), dtype=np.float32)
+
+        def decode_logits(self, token_ids, encoder_hidden: np.ndarray) -> np.ndarray:
+            logits = np.full((cfg.vocab_size,), -10.0, dtype=np.float32)
+            # Alternates tokens 10, 11 indefinitely -> must be stopped by repetition guard
+            next_tok = 10 if (len(token_ids) % 2 == 1) else 11
+            logits[next_tok] = 10.0
+            return logits
+
+    model = _LoopingAsrModel()
+    vocab = {10: "Hello ", 11: "world "}
+
+    # Pure silence -> 0 encode calls, empty transcript
+    silent_res = model.transcribe(np.zeros(sr * 2, dtype=np.float32), sr, lambda tid: vocab.get(tid, ""), max_tokens=64)
+    assert silent_res.text == ""
+    assert silent_res.segments == ()
+    assert model.encode_calls == 0
+
+    # 65s audio -> 3 chunks, chunk 1 (29..59s) has tone at 45..59s; decoder stops early on repetition loop
+    res = model.transcribe(total, sr, lambda tid: vocab.get(tid, ""), max_tokens=64, chunk_seconds=30.0, overlap_seconds=1.0)
+    assert len(res.token_ids) < 64 * 3, "Repetition guard must halt runaway decoding before max_tokens"
+    assert res.segments, "Non-silent chunks must still produce valid segments"
+    ok_srt, errs_srt = validate_subtitles(res.srt, "srt")
+    assert ok_srt, errs_srt
+    ok_vtt, errs_vtt = validate_subtitles(res.vtt, "vtt")
+    assert ok_vtt, errs_vtt
+
+    # Overlap deduplication merges identical boundary cues and preserves monotonicity
+    deduped = deduplicate_overlap_segments([
+        AsrSegment(start_sec=0.0, end_sec=29.5, text="Hello world"),
+        AsrSegment(start_sec=29.0, end_sec=30.2, text="Hello world"),
+        AsrSegment(start_sec=30.0, end_sec=35.0, text="Next sentence"),
+    ])
+    assert len(deduped) == 2
+    assert deduped[0].end_sec == 30.2
+    assert deduped[1].start_sec >= deduped[0].end_sec
