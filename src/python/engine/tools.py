@@ -85,6 +85,8 @@ PYTHON_TOOL_NAMES: frozenset[str] = frozenset(
 
 DEFAULT_TIMEOUT_SEC = 2.0
 DEFAULT_MAX_OUTPUT_BYTES = 8192
+DEFAULT_MAX_RECURSION_DEPTH = 200
+MAX_LITERAL_EXPONENT = 10_000
 
 _FENCED_PY_RE = re.compile(
     r"```(?:python_exec|python|py)[ \t]*\r?\n(.*?)```",
@@ -191,6 +193,26 @@ def validate_python_ast(
                 and len(node.args) >= 3
             ):
                 violations.append("Dynamic class creation via 3-arg type() is forbidden")
+            elif isinstance(node.func, ast.Attribute) and node.func.attr == "format_map":
+                violations.append("format_map() is forbidden in sandbox")
+            elif (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "format"
+                and isinstance(node.func.value, ast.Constant)
+                and isinstance(node.func.value.value, str)
+                and "__" in node.func.value.value
+            ):
+                violations.append("Forbidden dunder traversal inside str.format() template")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Pow, ast.LShift)):
+            if (
+                isinstance(node.right, ast.Constant)
+                and isinstance(node.right.value, (int, float))
+                and not isinstance(node.right.value, bool)
+                and abs(node.right.value) > MAX_LITERAL_EXPONENT
+            ):
+                violations.append(
+                    f"Exponent/shift exceeds sandbox limit ({MAX_LITERAL_EXPONENT})"
+                )
 
     return violations
 
@@ -344,6 +366,7 @@ def execute_python_sandbox(
     timeout_sec: float = DEFAULT_TIMEOUT_SEC,
     max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
     allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES,
+    max_recursion_depth: int = DEFAULT_MAX_RECURSION_DEPTH,
 ) -> ExecutionResult:
     """Execute Python code in a restricted sandbox with AST guard, timeout, and output cap."""
     start = time.monotonic()
@@ -408,6 +431,8 @@ def execute_python_sandbox(
         raise SandboxTimeoutError(f"Execution timed out after {timeout_sec:.2f}s")
 
     prev_trace = sys.gettrace()
+    prev_recursion_limit = sys.getrecursionlimit()
+    effective_recursion_limit = max(64, min(prev_recursion_limit, max_recursion_depth))
     result_repr = ""
     error = ""
     timed_out = False
@@ -418,6 +443,7 @@ def execute_python_sandbox(
         if use_alarm:
             prev_handler = signal.signal(signal.SIGALRM, _alarm_handler)
             signal.setitimer(signal.ITIMER_REAL, max(0.05, timeout_sec))
+        sys.setrecursionlimit(effective_recursion_limit)
         sys.settrace(_trace_timeout)
         exec(exec_code, env, env)
         if eval_code is not None:
@@ -452,6 +478,7 @@ def execute_python_sandbox(
             signal.setitimer(signal.ITIMER_REAL, 0.0)
             signal.signal(signal.SIGALRM, prev_handler)
         sys.settrace(prev_trace)
+        sys.setrecursionlimit(prev_recursion_limit)
 
     elapsed = (time.monotonic() - start) * 1000.0
     return ExecutionResult(

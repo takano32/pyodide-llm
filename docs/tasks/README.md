@@ -4065,6 +4065,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1196.3](T1196.md) [高][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1196.3.1](T1196.md) [高][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1196.3.2](T1196.md) [高][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1261](T1261.md) [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化
+  - [x] [T1261.1](T1261.md) [最優先][セキュリティ] `tools.py` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1261.1.1](T1261.md) [最優先][分析] `tools.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1261.1.2](T1261.md) [最優先][設計] `tools.py` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1261.2](T1261.md) [最優先][セキュリティ] `tools.py` の防御実装強化と最小権限徹底
+    - [x] [T1261.2.1](T1261.md) [最優先][実装] `tools.py` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1261.2.2](T1261.md) [最優先][検証] `tools.py` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1261.3](T1261.md) [高][テスト] `tools.py` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1261.3.1](T1261.md) [高][テスト] `tools.py` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1261.3.2](T1261.md) [高][記録] `tools.py` のセキュリティ前提・制限事項をドキュメントへ明記
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

@@ -165,3 +165,85 @@ def test_manual_approval_rejection_stops_safely():
     assert out["executions"][0].rejected is True
     assert out["executions"][0].ok is False
     assert out["executions"][0].stdout == ""
+
+
+# ---------------------------------------------------------------------------
+# T1261: SIGALRM race regression, recursion cap, DoS guards, file/OS isolation
+# ---------------------------------------------------------------------------
+
+
+def test_sigalrm_post_timeout_no_race_t1261():
+    """Repeated timeouts must never leak SIGALRM into subsequent healthy executions."""
+    for _ in range(3):
+        timed = execute_python_sandbox("while True:\n    pass\n", timeout_sec=0.06)
+        assert timed.ok is False
+        assert timed.timed_out is True
+        assert "SandboxTimeoutError" in timed.error
+
+        healthy = execute_python_sandbox("sum(range(100))", timeout_sec=1.0)
+        assert healthy.ok is True
+        assert healthy.timed_out is False
+        assert healthy.result_repr == "4950"
+
+
+def test_infinite_recursion_capped_and_limit_restored_t1261():
+    prev = sys.getrecursionlimit()
+    res = execute_python_sandbox(
+        "def f(n):\n    return f(n + 1)\nf(0)\n",
+        max_recursion_depth=120,
+    )
+    assert res.ok is False
+    assert res.timed_out is False
+    assert res.error.startswith("RecursionError:")
+    assert sys.getrecursionlimit() == prev
+
+
+def test_worker_thread_timeout_without_sigalrm_t1261():
+    """Timeout trace guard must still enforce limits off the main thread (no SIGALRM)."""
+    import threading
+
+    out: list[object] = []
+
+    def runner() -> None:
+        out.append(execute_python_sandbox("while True:\n    x = 1\n", timeout_sec=0.08))
+
+    t = threading.Thread(target=runner)
+    t.start()
+    t.join(timeout=3.0)
+    assert not t.is_alive()
+    assert len(out) == 1
+    res = out[0]
+    assert getattr(res, "ok") is False
+    assert getattr(res, "timed_out") is True
+
+
+def test_format_dunder_and_dos_and_file_access_blocked_t1261():
+    blocked = [
+        '"{0.__class__.__mro__}".format(1)',
+        '"{x}".format_map({"x": 1})',
+        "10 ** 100000",
+        "1 << 100000",
+        "import pathlib\npathlib.Path('/etc/passwd').read_text()",
+        "import io\nio.open('/etc/passwd')",
+        "import socket\nsocket.socket()",
+        "import urllib.request",
+        "import ctypes",
+        "from os import environ",
+        "from . import tools",
+    ]
+    for snippet in blocked:
+        res = execute_python_sandbox(snippet)
+        assert res.ok is False, f"Expected rejection for: {snippet}"
+        assert "SandboxSecurityError" in res.error, f"Unexpected error for {snippet}: {res.error}"
+
+    redir = execute_python_sandbox("print('leak', file=object())")
+    assert redir.ok is False
+    assert "SandboxSecurityError" in redir.error or "NameError" in redir.error
+
+
+def test_large_result_repr_truncated_t1261():
+    res = execute_python_sandbox("'x' * 2000", max_output_bytes=128)
+    assert res.ok is True
+    assert res.truncated is True
+    assert res.result_repr.endswith("...(truncated)")
+    assert len(res.result_repr.encode("utf-8")) <= 160
