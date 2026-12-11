@@ -341,3 +341,84 @@ def test_t1556_q5_0_and_q5_1_reject_non_32_multiple_and_truncated_blocks():
         SOURCES["Q5_0"].read(bytes(21))
     with pytest.raises(ValueError):
         SOURCES["Q5_1"].read(bytes(23))
+
+
+# ---------------------------------------------------------------------------
+# T1557: Q5_K 6-bit scale expansion & llama.cpp reference parity (err < 1e-4)
+# ---------------------------------------------------------------------------
+
+
+def _ref_get_scale_min_k4(j: int, q: bytes) -> tuple[int, int]:
+    """Exact mirror of llama.cpp `get_scale_min_k4`."""
+    if j < 4:
+        return q[j] & 63, q[j + 4] & 63
+    return (q[j + 4] & 0x0F) | ((q[j - 4] >> 6) << 4), (q[j + 4] >> 4) | ((q[j] >> 6) << 4)
+
+
+def _ref_q5_k_block(block: bytes) -> np.ndarray:
+    """Independent scalar reference matching llama.cpp `dequantize_row_q5_K`."""
+    assert len(block) == 176
+    d = np.float32(np.frombuffer(block[0:2], dtype="<f2")[0])
+    dmin = np.float32(np.frombuffer(block[2:4], dtype="<f2")[0])
+    scales = block[4:16]
+    qh = block[16:48]
+    qs = block[48:176]
+
+    out = np.empty(256, dtype=np.float32)
+    is_idx = 0
+    u1, u2 = 1, 2
+    out_idx = 0
+    for chunk in range(4):
+        sc1, m1 = _ref_get_scale_min_k4(is_idx, scales)
+        sc2, m2 = _ref_get_scale_min_k4(is_idx + 1, scales)
+        is_idx += 2
+        d1, min1 = d * np.float32(sc1), dmin * np.float32(m1)
+        d2, min2 = d * np.float32(sc2), dmin * np.float32(m2)
+        q_off = chunk * 32
+        for l_idx in range(32):
+            hi1 = 16 if (qh[l_idx] & u1) else 0
+            out[out_idx + l_idx] = d1 * np.float32((qs[q_off + l_idx] & 0x0F) + hi1) - min1
+        for l_idx in range(32):
+            hi2 = 16 if (qh[l_idx] & u2) else 0
+            out[out_idx + 32 + l_idx] = d2 * np.float32((qs[q_off + l_idx] >> 4) + hi2) - min2
+        out_idx += 64
+        u1 <<= 2
+        u2 <<= 2
+    return out
+
+
+def test_t1557_q5_k_six_bit_scales_roundtrip_and_llama_cpp_parity():
+    from convert.superblocks import pack_six_bit_scales, six_bit_scales
+
+    # Exhaustive 6-bit (0..63) roundtrip across all 8 (sc, m) slots
+    rng = np.random.default_rng(1557)
+    sc_in = rng.integers(0, 64, size=(64, 8), dtype=np.uint8)
+    m_in = rng.integers(0, 64, size=(64, 8), dtype=np.uint8)
+    sc_in[0] = np.array([0, 1, 15, 16, 31, 32, 48, 63], dtype=np.uint8)
+    m_in[0] = np.array([63, 48, 32, 31, 16, 15, 1, 0], dtype=np.uint8)
+    packed = pack_six_bit_scales(sc_in, m_in)
+    sc_out, m_out = six_bit_scales(packed)
+    np.testing.assert_array_equal(sc_out, sc_in)
+    np.testing.assert_array_equal(m_out, m_in)
+
+    # Multi-superblock parity against independent llama.cpp scalar reference (< 1e-4; exact float32)
+    n_blocks = 8
+    raw = bytearray()
+    expected = []
+    for _ in range(n_blocks):
+        blk = bytearray(rng.integers(0, 256, size=176, dtype=np.uint8).tobytes())
+        blk[0:2] = struct.pack("<e", float(rng.uniform(-1.0, 1.0)))
+        blk[2:4] = struct.pack("<e", float(rng.uniform(0.0, 1.0)))
+        raw.extend(blk)
+        expected.append(_ref_q5_k_block(bytes(blk)))
+
+    got = SOURCES["Q5_K"].read(bytes(raw))
+    ref = np.concatenate(expected)
+    assert got.dtype == np.float32
+    assert got.shape == (n_blocks * 256,)
+    max_err = float(np.max(np.abs(got - ref)))
+    assert max_err < 1e-4
+    np.testing.assert_array_equal(got, ref)
+
+    with pytest.raises(ValueError):
+        SOURCES["Q5_K"].read(bytes(175))
