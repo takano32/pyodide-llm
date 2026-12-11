@@ -12,11 +12,19 @@ import { clearAttachedAudio, getAttachedAudio } from "./audio.ts";
 import { loadingAwake, worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
+import { shouldSubmitOnPromptKeydown } from "./mobile-ui.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
 // and sends with the button.
+let imeComposing = false;
+prompt.addEventListener("compositionstart", () => {
+  imeComposing = true;
+});
+prompt.addEventListener("compositionend", () => {
+  imeComposing = false;
+});
 prompt.onkeydown = (event) => {
-  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+  if (shouldSubmitOnPromptKeydown(event, imeComposing)) {
     event.preventDefault();
     $el("composer", HTMLFormElement).requestSubmit();
   }

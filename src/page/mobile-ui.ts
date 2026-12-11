@@ -455,3 +455,26 @@ export function mountViewportKeyboardUI(): void {
   }
   syncViewport();
 }
+
+export interface PromptKeyEventLike {
+  readonly key: string;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly isComposing?: boolean;
+  readonly keyCode?: number;
+}
+
+/**
+ * T984: Guard against accidental submit during Japanese/CJK IME composition
+ * on iOS Safari, Android Chrome, and WebKit (`isComposing`, `keyCode === 229`,
+ * `key === "Process"`, or active `compositionstart`..`compositionend` window).
+ */
+export function shouldSubmitOnPromptKeydown(
+  event: PromptKeyEventLike,
+  compositionActive: boolean = false,
+): boolean {
+  if (compositionActive) return false;
+  if (event.isComposing) return false;
+  if (event.keyCode === 229 || event.key === "Process") return false;
+  return event.key === "Enter" && (event.ctrlKey || event.metaKey);
+}

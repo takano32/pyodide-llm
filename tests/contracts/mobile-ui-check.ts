@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { computeAttachSheetPosition, computeViewportKeyboardState, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
+import { computeAttachSheetPosition, computeViewportKeyboardState, shouldSubmitOnPromptKeydown, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
 
 // T981: #attach-sheet viewport edge clamping & keyboard transition repositioning
 const cases: Array<{
@@ -109,4 +109,18 @@ const desktopState = computeViewportKeyboardState({
 });
 assert.equal(desktopState.keyboardOpen, false);
 
-console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard sync verified)`);
+// T984: Japanese IME composition Enter guard (isComposing / keyCode 229 / Process / compositionstart)
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: true, metaKey: false, isComposing: true, keyCode: 13 }, false), false);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: false, metaKey: true, isComposing: false, keyCode: 229 }, false), false);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Process", ctrlKey: true, metaKey: false, isComposing: false, keyCode: 229 }, false), false);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: false, metaKey: true, isComposing: false, keyCode: 13 }, true), false);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: false, metaKey: false, isComposing: false, keyCode: 13 }, false), false);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: true, metaKey: false, isComposing: false, keyCode: 13 }, false), true);
+assert.equal(shouldSubmitOnPromptKeydown({ key: "Enter", ctrlKey: false, metaKey: true, isComposing: false, keyCode: 13 }, false), true);
+
+const composerTs = readFileSync("src/page/composer.ts", "utf8");
+assert.match(composerTs, /shouldSubmitOnPromptKeydown/, "composer.ts must use shouldSubmitOnPromptKeydown");
+assert.match(composerTs, /compositionstart/, "composer.ts must track compositionstart");
+assert.match(composerTs, /compositionend/, "composer.ts must track compositionend");
+
+console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard sync + IME guard verified)`);

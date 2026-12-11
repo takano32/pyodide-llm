@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T984 [高][UI][モバイル] iOS Safari・Android Chrome での日本語 IME 変換中（`isComposing` / `keyCode === 229`）Enter 誤送信防止の完全テスト化 — 未着手
-  - [ ] T984.1 [高][UI] `isComposing` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T984.1.1 [高][モバイル] `isComposing` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T984.1.2 [高][a11y] `isComposing` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T984.2 [高][UI] `isComposing` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T984.2.1 [高][実装] `isComposing` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T984.2.2 [高][i18n] `isComposing` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T984.3 [中][検証] `isComposing` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T984.3.1 [中][テスト] `isComposing` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T984.3.2 [中][ブラウザ] `isComposing` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T985 [高][UI][モバイル] 狭小画面（320px〜375px）横向き（ランドスケープ `667×375`）表示時のヘッダー・フッター圧縮レイアウト最適化 — 未着手
   - [ ] T985.1 [高][UI] `667×375` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T985.1.1 [高][モバイル] `667×375` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -20190,21 +20180,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T984 [高][UI][モバイル] iOS Safari・Android Chrome での日本語 IME 変換中（`isComposing` / `keyCode === 229`）Enter 誤送信防止の完全テスト化 — 状態: **未着手**
-- 背景: `src/page/composer.ts` の IME 確定時送信誤爆を防ぐ単体・ブラウザテストを追加し、モバイル日本語入力の UX 回帰を防ぐ。
-
-#### T984.1 [高][UI] `isComposing` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T984.1.1 [高][モバイル] `isComposing` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T984.1.2 [高][a11y] `isComposing` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T984.2 [高][UI] `isComposing` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T984.2.1 [高][実装] `isComposing` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T984.2.2 [高][i18n] `isComposing` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T984.3 [中][検証] `isComposing` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T984.3.1 [中][テスト] `isComposing` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T984.3.2 [中][ブラウザ] `isComposing` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T985 [高][UI][モバイル] 狭小画面（320px〜375px）横向き（ランドスケープ `667×375`）表示時のヘッダー・フッター圧縮レイアウト最適化 — 状態: **未着手**
 - 背景: `T978` は縦向き `375×667` / `375×300` を検証済みだが、横向き表示時の `body.keyboard-open` 誤判定とチャット領域圧迫を解消する。
