@@ -446,3 +446,52 @@ GGUF_LAYER = {"input_layernorm.weight": "attn_norm.weight", "post_attention_laye
 GGUF_E2B = dict(ALL, per_layer=32, whole=True)
 
 
+
+
+@pytest.mark.parametrize("per_layer", [0, 8])
+@pytest.mark.parametrize("window", [2, 20])
+@pytest.mark.parametrize("softcap", [None, 0.5, 30.0])
+@pytest.mark.parametrize("sharing", [0, 2])
+def test_gemma4_ple_sliding_window_softcap_cartesian_matrix(
+    per_layer: int, window: int, softcap: float | None, sharing: int
+) -> None:
+    """T1164: Exhaustive Cartesian matrix of PLE x sliding window x softcapping x KV sharing vs reference."""
+    kwargs: dict[str, object] = {
+        "kinds": "ssllsl",
+        "window": window,
+        "softcap": softcap,
+        "sharing": sharing,
+    }
+    if per_layer > 0:
+        kwargs["per_layer"] = per_layer
+    tensors, config = gemma4_model(**kwargs)
+    llama, made = engine(tensors, config)
+    want = naive_gemma4_logits(tensors, text(config), TOKENS)
+    for pos, token in enumerate(TOKENS):
+        got = llama.forward(token, pos)
+        assert np.all(np.isfinite(got)), f"non-finite logits at pos={pos}"
+        assert close(got, want[pos]), f"mismatch at pos={pos} (ple={per_layer}, win={window}, cap={softcap}, share={sharing})"
+        if softcap is not None:
+            assert float(np.max(np.abs(got))) <= softcap + 1e-5
+    assert checkpoint_size(made.stream.header, "float32", made.options) == len(made.stream.out)
+
+
+@pytest.mark.parametrize("dtype", ["float16", "int8"])
+def test_gemma4_ple_sliding_window_softcap_quantized_parity(dtype: str) -> None:
+    """T1164: Verify PLE + tight sliding window + softcap + KV sharing under float16/int8 quantization."""
+    tensors, config = gemma4_model(
+        kinds="ssllsl",
+        window=2,
+        softcap=0.5,
+        sharing=2,
+        per_layer=8,
+        double=True,
+    )
+    llama, _ = engine(tensors, config, dtype=dtype)
+    want = naive_gemma4_logits(tensors, text(config), TOKENS)
+    for pos, token in enumerate(TOKENS):
+        got = llama.forward(token, pos)
+        assert np.all(np.isfinite(got))
+        assert float(np.max(np.abs(got))) <= 0.5 + 1e-3
+        tol = 0.05 if dtype == "float16" else 0.35
+        assert float(np.max(np.abs(got - want[pos]))) < tol
