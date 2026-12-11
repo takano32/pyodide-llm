@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1090 [高][WASM][性能] `kernels/kernel.ts`（56 コミット）の公開エクスポート一覧と `src/runtime/forward/` 側呼び出し署名の自動一致検査をビルド時ゲート化 — 未着手
-  - [ ] T1090.1 [高][WASM] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1090.1.1 [高][WASM] `kernels/kernel.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1090.1.2 [高][性能] `kernels/kernel.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1090.2 [高][WASM] `kernels/kernel.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1090.2.1 [高][WASM] `kernels/kernel.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1090.2.2 [高][性能] `kernels/kernel.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1090.3 [中][検証] `kernels/kernel.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1090.3.1 [中][テスト] `kernels/kernel.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1090.3.2 [中][ベンチマーク] `kernels/kernel.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1091 [高][WASM][精度] アテンション・Softmax カーネル（`kernels/kernel/attention.ts`）の極端ロジット（±1e4, `-Infinity`, 全マスク）入力時の NaN 防止テスト拡充 — 未着手
   - [ ] T1091.1 [高][WASM] `kernels/kernel/attention.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1091.1.1 [高][WASM] `kernels/kernel/attention.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -19940,21 +19930,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1090 [高][WASM][性能] `kernels/kernel.ts`（56 コミット）の公開エクスポート一覧と `src/runtime/forward/` 側呼び出し署名の自動一致検査をビルド時ゲート化 — 状態: **未着手**
-- 背景: WASM エクスポート名や引数型の不一致による実行時 `LinkError` / `TypeError` をビルド段階で確実に防ぐ。
-
-#### T1090.1 [高][WASM] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1090.1.1 [高][WASM] `kernels/kernel.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1090.1.2 [高][性能] `kernels/kernel.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1090.2 [高][WASM] `kernels/kernel.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1090.2.1 [高][WASM] `kernels/kernel.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1090.2.2 [高][性能] `kernels/kernel.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1090.3 [中][検証] `kernels/kernel.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1090.3.1 [中][テスト] `kernels/kernel.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1090.3.2 [中][ベンチマーク] `kernels/kernel.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1091 [高][WASM][精度] アテンション・Softmax カーネル（`kernels/kernel/attention.ts`）の極端ロジット（±1e4, `-Infinity`, 全マスク）入力時の NaN 防止テスト拡充 — 状態: **未着手**
 - 背景: エッジケース入力での数値崩壊を防ぐ契約テストを拡充する。

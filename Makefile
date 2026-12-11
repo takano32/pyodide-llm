@@ -52,6 +52,7 @@ MODEL_PYTHON = src/python/llama2_convert.py src/python/llm.py \
 # T628.1: and the facts of the Python that the TypeScript reads before any Python runs (python_facts.py), made here
 # because everything that runs the TypeScript makes the kernels first (the deploy: `make models kernels`, then the checks)
 kernels:	src/runtime/built/simdkernel.so src/runtime/built/facts/.made
+	node tests/contracts/kernel-exports-parity-check.ts
 
 src/runtime/built/facts/.made:	scripts/python_facts.py $(MODEL_PYTHON)
 	python3 scripts/python_facts.py
