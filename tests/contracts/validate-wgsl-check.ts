@@ -76,6 +76,21 @@ const negativeCases: { label: string; code: string; expectMatch: RegExp }[] = [
     code: `@compute @workgroup_size(32) fn main(@builtin(subgroup_size) sz: u32) { _ = sz; }`,
     expectMatch: /without declaring 'enable subgroups;'/,
   },
+  {
+    label: "unknown_requires_language_extension",
+    code: `requires bogus_lang_ext;\n@compute @workgroup_size(1) fn main() {}`,
+    expectMatch: /unknown or invalid WGSL language extension 'bogus_lang_ext'/,
+  },
+  {
+    label: "malformed_requires_missing_semicolon",
+    code: `requires subgroup_id\n@compute @workgroup_size(1) fn main() {}`,
+    expectMatch: /malformed requires directive/,
+  },
+  {
+    label: "requires_after_declaration",
+    code: `struct S { x: f32 };\nrequires subgroup_id;\n@compute @workgroup_size(1) fn main() {}`,
+    expectMatch: /requires directive at line 2 must appear before module declarations/,
+  },
 ];
 
 for (const tc of negativeCases) {

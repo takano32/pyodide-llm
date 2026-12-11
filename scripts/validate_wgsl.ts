@@ -43,6 +43,14 @@ const VALID_WGSL_EXTENSIONS = new Set([
   "primitive_index",
 ]);
 
+const VALID_WGSL_LANGUAGE_EXTENSIONS = new Set([
+  "readonly_and_readwrite_storage_textures",
+  "packed_4x8_integer_dot_product",
+  "unrestricted_pointer_parameters",
+  "pointer_composite_access",
+  "subgroup_id",
+]);
+
 const SUBGROUP_BUILTIN_ATTR_RE =
   /@builtin\s*\(\s*(?:subgroup_size|subgroup_invocation_id|subgroup_id|num_subgroups)\s*\)/;
 
@@ -186,6 +194,44 @@ export function checkSubgroupsExtension(clean: string, kind: "shader" | "module"
  * `enable subgroups;` header while natively type-checking subgroup builtins) validates the full
  * shader body. Returns null if no valid `enable subgroups;` directive was present.
  */
+/**
+ * Validate WGSL `requires` language-extension directives (e.g. `subgroup_id`,
+ * `packed_4x8_integer_dot_product`) for placement, syntax, and known extension names (T1047).
+ */
+export function checkRequiresDirectives(clean: string): string[] {
+  const errors: string[] = [];
+  const firstDeclIdx = clean.search(FIRST_DECL_RE);
+  const lines = clean.split("\n");
+  let offset = 0;
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const lineNo = idx + 1;
+    const trimmed = line.trim();
+    if (/^requires\b/.test(trimmed)) {
+      if (firstDeclIdx !== -1 && offset > firstDeclIdx) {
+        errors.push(`requires directive at line ${lineNo} must appear before module declarations`);
+      }
+      const m = trimmed.match(/^requires\s+([^;]+);$/);
+      if (!m) {
+        errors.push(`malformed requires directive at line ${lineNo}: '${trimmed}'`);
+      } else {
+        for (const part of m[1].split(",")) {
+          const ext = part.trim();
+          if (!ext) {
+            errors.push(`empty extension name in requires directive at line ${lineNo}: '${trimmed}'`);
+            continue;
+          }
+          if (!VALID_WGSL_LANGUAGE_EXTENSIONS.has(ext)) {
+            errors.push(`unknown or invalid WGSL language extension '${ext}' at line ${lineNo}`);
+          }
+        }
+      }
+    }
+    offset += line.length + 1;
+  }
+  return errors;
+}
+
 export function stripValidSubgroupsEnable(source: string): string | null {
   let changed = false;
   const out = source.split("\n").map((line) => {
@@ -306,6 +352,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
   errors.push(...checkTemplateLeaks(clean));
   errors.push(...checkBalancedDelimiters(clean));
   errors.push(...checkSubgroupsExtension(clean, item.kind));
+  errors.push(...checkRequiresDirectives(clean));
   errors.push(...checkBindings(clean));
 
   if (item.kind === "shader") {
