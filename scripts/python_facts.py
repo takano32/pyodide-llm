@@ -130,7 +130,8 @@ WEIGHTS = 1152
 
 def bytes_of(name):
     dtype = D.DTYPES[name]
-    return sum(dtype.stored_bytes(WEIGHTS, dtype.group(WEIGHTS)))
+    group = dtype.group(WEIGHTS) if dtype.group is not None else 0
+    return sum(dtype.stored_bytes(WEIGHTS, group))
 
 
 HEAD = """// src/runtime/built/facts/{name}.ts: written by scripts/python_facts.py from the site's Python (T628). Not to be edited, and

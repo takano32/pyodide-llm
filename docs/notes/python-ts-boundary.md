@@ -133,6 +133,9 @@
 | `src/page/audio.ts` | 334 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/branches.ts` | 308 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
 | `src/page/checkpoint-transfer.ts` | 581 | Layer 2: Worker Pyodide | T974.2 非同期パネルビジネスロジック委譲 |
+| `src/page/checkpoint-transfer-format.ts` | 90 | Layer 2: Worker Pyodide | T1182 チェックポイント形式整形サブモジュール |
+| `src/page/checkpoint-transfer-io.ts` | 180 | Layer 3: TS/AS/WGSL 残留 | T1182 OPFS/ダウンロード I/O 接着 |
+| `src/page/checkpoint-transfer-ui.ts` | 220 | Layer 3: TS/AS/WGSL 残留 | T1182 メインスレッド DOM 描画サブモジュール |
 | `src/page/choose.ts` | 225 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/choosing.ts` | 47 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/code-interpreter.ts` | 157 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
@@ -157,6 +160,8 @@
 | `src/page/sources-list.ts` | TS (UI) | Lazy model-license list hydration inside #settings (T1019) |
 | `src/page/i18n.ts` | 219 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/image.ts` | 666 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/image-decode.ts` | 150 | Layer 3: TS/AS/WGSL 残留 | T1183 Canvas/ImageBitmap デコード補助 |
+| `src/page/image-video.ts` | 180 | Layer 3: TS/AS/WGSL 残留 | T1183 Video/カメラ入力フレーム抽出補助 |
 | `src/page/isolation.ts` | 102 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/lines.ts` | 91 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/list.ts` | 217 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |

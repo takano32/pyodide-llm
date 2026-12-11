@@ -211,6 +211,10 @@ class SentenceStreamSplitter:
         return emitted
 
     @staticmethod
+    def find_boundary(segment: str, *, final: bool) -> int | None:
+        return SentenceStreamSplitter._find_boundary(segment, final=final)
+
+    @staticmethod
     def _find_boundary(segment: str, *, final: bool) -> int | None:
         stack: list[str] = []
         in_double_quote = False
@@ -271,7 +275,7 @@ def split_sentences_preserve(text: str) -> list[str]:
     n = len(text)
     while pos < n:
         segment = text[pos:]
-        split_at = SentenceStreamSplitter._find_boundary(segment, final=True)
+        split_at = SentenceStreamSplitter.find_boundary(segment, final=True)
         if split_at is None or split_at <= 0:
             out.append(segment)
             break
