@@ -198,6 +198,15 @@ def validate_schema(
         if "pattern" in schema:
             _validate_pattern_string(schema["pattern"], path=path)
 
+    if "number" in types or "integer" in types:
+        for bound in ("minimum", "maximum"):
+            if bound in schema:
+                val = schema[bound]
+                if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                    raise SchemaError(f"{path}.{bound}: must be a finite number")
+        if "minimum" in schema and "maximum" in schema and schema["minimum"] > schema["maximum"]:
+            raise SchemaError(f"{path}: minimum ({schema['minimum']}) > maximum ({schema['maximum']})")
+
     return schema
 
 
