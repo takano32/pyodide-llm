@@ -3985,3 +3985,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T977.1](T977.md) [終盤][整理] ランタイム npm 依存（`@huggingface/jinja`・`fflate`・`valibot`）と不要開発依存（`@babel/parser`・`amaro`・`playwright-core`・`selenium-webdriver`・`vitest` 等）の撤去・バンドル軽量化計測
   - [x] [T977.2](T977.md) [終盤][整理] `apps/`・`packages/` の `tsconfig*.json` プロジェクト参照（`@pyodide-llm/*`）最小化またはフラット化・`src/runtime/webnn.ts` 整理・旧 TS テスト設定（`vitest.config.ts` 等）撤去
   - [x] [T977.3](T977.md) [終盤][検証] 最終ビルド・サイズ予算・全 CI 通過確認
+- [x] [T980](T980.md) [最優先][UI][テスト] モバイル UI の `MutationObserver` 発火回数上限・無限再入防止を Playwright ブラウザ E2E で自動検証するゲート追加
+  - [x] [T980.1](T980.md) [最優先][UI] `MutationObserver` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T980.1.1](T980.md) [最優先][モバイル] `MutationObserver` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T980.1.2](T980.md) [最優先][a11y] `MutationObserver` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T980.2](T980.md) [最優先][UI] `MutationObserver` の DOM / CSS / イベント制御実装改修
+    - [x] [T980.2.1](T980.md) [最優先][実装] `MutationObserver` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T980.2.2](T980.md) [最優先][i18n] `MutationObserver` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T980.3](T980.md) [高][検証] `MutationObserver` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T980.3.1](T980.md) [高][テスト] `MutationObserver` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T980.3.2](T980.md) [高][ブラウザ] `MutationObserver` の `mobile-overflow.ts`・主要 3 エンジン回帰確認

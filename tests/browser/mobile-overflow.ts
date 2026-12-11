@@ -156,6 +156,41 @@ try {
           `[${colorScheme} 375x667] #chat too small: ${seIdle.chatHeight.toFixed(1)}px < ${(667 * 0.6).toFixed(1)}px`,
         );
 
+        // T980: verify MutationObserver on attachment bars does not spin an infinite microtask loop
+        const idleCheck = await page.evaluate(
+          () =>
+            new Promise<{ rafCount: number; mutations: number }>((resolve) => {
+              let mutations = 0;
+              let rafCount = 0;
+              const obs = new MutationObserver((records) => {
+                mutations += records.length;
+              });
+              for (const id of ["rag-bar", "audio-attach-bar", "vision", "attach-open"]) {
+                const el = document.getElementById(id);
+                if (el) obs.observe(el, { attributes: true, childList: true, subtree: true });
+              }
+              const start = performance.now();
+              const tick = () => {
+                rafCount += 1;
+                if (performance.now() - start >= 250) {
+                  obs.disconnect();
+                  resolve({ rafCount, mutations });
+                  return;
+                }
+                requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }),
+        );
+        assert.ok(
+          idleCheck.rafCount >= 4,
+          `[${colorScheme} 375x667] main thread unresponsive during idle check: rafCount=${idleCheck.rafCount}`,
+        );
+        assert.ok(
+          idleCheck.mutations <= 5,
+          `[${colorScheme} 375x667] runaway MutationObserver loop detected: mutations=${idleCheck.mutations}`,
+        );
+
         // Keyboard-open viewport equivalent (375x300)
         await page.setViewportSize({ width: 375, height: 300 });
         await page.focus("#prompt");

@@ -153,6 +153,18 @@ assert.match(mobileTest, /300/, "mobile-overflow.ts must verify iPhone SE 375x30
 const mobileUiTs = read("src/page/mobile-ui.ts");
 assert.match(mobileUiTs, /attributeFilter:\s*\["hidden",\s*"aria-pressed"\]/, "mobile-ui.ts MutationObserver must filter attributes to avoid self-trigger loops");
 
+
+// T980: verify mobile-ui.ts re-entrancy guard, change-check, and Playwright idle gate
+assert.ok(
+  mobileUiTs.includes("if (el.dataset.hasItems !== next)") && mobileUiTs.includes("if (syncing) return;"),
+  "src/page/mobile-ui.ts must guard data-has-items mutations and observer re-entrancy",
+);
+const mobileOverflowTs = read("tests/browser/mobile-overflow.ts");
+assert.ok(
+  mobileOverflowTs.includes("runaway MutationObserver loop detected") && mobileOverflowTs.includes("rafCount >= 4"),
+  "tests/browser/mobile-overflow.ts must verify MutationObserver idle bounds and main-thread responsiveness (T980)",
+);
+
 console.log(
   `styles-responsive-check: ok (5 picker partials, ${pairs.length * 2} WCAG AA light/dark contrast pairs, Biome CSS lint, mobile overflow CI wired)`,
 );

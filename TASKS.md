@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T980 [最優先][UI][テスト] モバイル UI の `MutationObserver` 発火回数上限・無限再入防止を Playwright ブラウザ E2E で自動検証するゲート追加 — 未着手
-  - [ ] T980.1 [最優先][UI] `MutationObserver` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T980.1.1 [最優先][モバイル] `MutationObserver` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T980.1.2 [最優先][a11y] `MutationObserver` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T980.2 [最優先][UI] `MutationObserver` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T980.2.1 [最優先][実装] `MutationObserver` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T980.2.2 [最優先][i18n] `MutationObserver` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T980.3 [高][検証] `MutationObserver` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T980.3.1 [高][テスト] `MutationObserver` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T980.3.2 [高][ブラウザ] `MutationObserver` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1011 [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる — 未着手
   - [ ] T1011.1 [最優先][分析] `main.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1011.1.1 [最優先][性能] `main.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -20327,21 +20317,6 @@
 #### T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T980 [最優先][UI][テスト] モバイル UI の `MutationObserver` 発火回数上限・無限再入防止を Playwright ブラウザ E2E で自動検証するゲート追加 — 状態: **未着手**
-- 背景: `dbe7c86b` の Android フリーズは静的テストをすり抜けた。`tests/browser/mobile-overflow.ts` にメインスレッド静止確認（`requestAnimationFrame` 間隔と DOM 変更回数上限）を追加する。
-
-#### T980.1 [最優先][UI] `MutationObserver` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T980.1.1 [最優先][モバイル] `MutationObserver` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T980.1.2 [最優先][a11y] `MutationObserver` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T980.2 [最優先][UI] `MutationObserver` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T980.2.1 [最優先][実装] `MutationObserver` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T980.2.2 [最優先][i18n] `MutationObserver` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T980.3 [高][検証] `MutationObserver` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T980.3.1 [高][テスト] `MutationObserver` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T980.3.2 [高][ブラウザ] `MutationObserver` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1011 [最優先][性能][バンドル] `main.js` gzip サイズを 65.24 kB から予算上限 45 kB 以下へ削減し `tests/checks/bundle-budget-check.ts` を復活させる — 状態: **未着手**
 - 背景: 現在 `main.js` が 65.24 kB gzip で `bundle-budget-check.ts` の 45 kB 上限を超過しており、`light` スイートから外れている。遅延 import で予算内へ戻す。
