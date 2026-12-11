@@ -4435,6 +4435,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1128.3](T1128.md) [中][検証] `src/python/convert/stream.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1128.3.1](T1128.md) [中][テスト] `src/python/convert/stream.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1128.3.2](T1128.md) [中][CI] `src/python/convert/stream.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1129](T1129.md) [高][Python][取得] `src/python/convert/hf_mirror.py` および `src/page/hf-mirror.ts` の HF レート制限（429）・一時障害（502/503）・ミラー切替リトライの統合テスト
+  - [x] [T1129.1](T1129.md) [高][Python] `src/python/convert/hf_mirror.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1129.1.1](T1129.md) [高][分析] `src/python/convert/hf_mirror.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1129.1.2](T1129.md) [高][設計] `src/python/convert/hf_mirror.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1129.2](T1129.md) [高][Python] `src/python/convert/hf_mirror.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1129.2.1](T1129.md) [高][実装] `src/python/convert/hf_mirror.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1129.2.2](T1129.md) [高][整合] `src/python/convert/hf_mirror.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1129.3](T1129.md) [中][検証] `src/python/convert/hf_mirror.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1129.3.1](T1129.md) [中][テスト] `src/python/convert/hf_mirror.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1129.3.2](T1129.md) [中][CI] `src/python/convert/hf_mirror.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
   - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

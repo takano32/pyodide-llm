@@ -170,3 +170,65 @@ export function mountHfMirrorUI(): { getEndpoint: () => string } {
   render();
   return { getEndpoint: () => current };
 }
+
+
+export const RETRYABLE_HF_STATUSES = new Set([429, 502, 503, 504]);
+
+export type HfRetryOptions = {
+  revision?: string;
+  endpoints?: readonly string[];
+  maxRetries?: number;
+  baseDelayMs?: number;
+  fetchFn?: (url: string) => Promise<{ ok: boolean; status: number; headers?: { get(name: string): string | null }; arrayBuffer(): Promise<ArrayBuffer> }>;
+  sleepFn?: (ms: number) => Promise<void>;
+};
+
+function parseRetryAfterMs(headers?: { get(name: string): string | null }): number | null {
+  const raw = headers?.get("retry-after");
+  if (!raw) return null;
+  const sec = Number(raw.trim());
+  if (!Number.isFinite(sec) || sec < 0) return null;
+  return Math.min(sec * 1000, 5000);
+}
+
+/** T1129: Fetch a Hugging Face file with 429/502/503/504 backoff retry and mirror failover. */
+export async function fetchHfWithMirrorRetry(
+  repoId: string,
+  filename: string,
+  options: HfRetryOptions = {},
+): Promise<{ data: Uint8Array; endpoint: string }> {
+  const revision = options.revision ?? "main";
+  const maxRetries = options.maxRetries ?? 2;
+  const baseDelayMs = options.baseDelayMs ?? 50;
+  const fetchFn = options.fetchFn ?? ((url: string) => fetch(url));
+  const sleepFn = options.sleepFn ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+
+  const rawEndpoints = options.endpoints && options.endpoints.length > 0 ? options.endpoints : [DEFAULT_HF_ENDPOINT];
+  const validated: string[] = [];
+  for (const ep of rawEndpoints) {
+    const norm = validateHfEndpoint(ep);
+    if (!validated.includes(norm)) validated.push(norm);
+  }
+
+  let lastStatus = 0;
+  for (const ep of validated) {
+    const url = resolveHfUrl(repoId, filename, revision, ep);
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const resp = await fetchFn(url);
+      if (resp.ok || resp.status === 200 || resp.status === 206) {
+        return { data: new Uint8Array(await resp.arrayBuffer()), endpoint: ep };
+      }
+      lastStatus = resp.status;
+      if (!RETRYABLE_HF_STATUSES.has(resp.status)) {
+        throw new Error(`HF fetch failed with non-retryable HTTP ${resp.status} for ${url}`);
+      }
+      if (attempt < maxRetries) {
+        const ra = parseRetryAfterMs(resp.headers);
+        const delay = ra !== null ? ra : baseDelayMs * 2 ** attempt;
+        await sleepFn(delay);
+      }
+    }
+  }
+
+  throw new Error(`HF fetch failed after exhausting mirrors [${validated.join(", ")}] (last HTTP ${lastStatus})`);
+}

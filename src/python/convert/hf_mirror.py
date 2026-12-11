@@ -71,3 +71,66 @@ def resolve_hf_url(
     rev = _check_segment(revision, "revision")
     fname = _check_segment(filename, "filename")
     return f"{base}/{repo}/resolve/{rev}/{fname}"
+
+
+RETRYABLE_HF_STATUSES = frozenset({429, 502, 503, 504})
+
+
+def _parse_retry_after(headers: dict[str, str] | None) -> float | None:
+    if not headers:
+        return None
+    for k, v in headers.items():
+        if k.lower() == "retry-after":
+            try:
+                sec = float(v.strip())
+                if sec >= 0.0:
+                    return min(sec, 5.0)
+            except ValueError:
+                return None
+    return None
+
+
+def fetch_with_mirror_retry(
+    repo_id: str,
+    filename: str,
+    *,
+    fetcher,
+    endpoints: list[str] | tuple[str, ...] | None = None,
+    revision: str = "main",
+    max_retries: int = 2,
+    base_delay: float = 0.05,
+    sleeper=None,
+) -> tuple[bytes, str]:
+    """T1129: Fetch a Hugging Face file with 429/502/503/504 backoff retry and mirror failover.
+
+    `fetcher(url)` must return `(status_code: int, body: bytes, headers: dict[str, str] | None)`.
+    Returns `(body, used_endpoint)`.
+    """
+    import time
+
+    sleep_fn = time.sleep if sleeper is None else sleeper
+    raw_eps = list(endpoints) if endpoints else [DEFAULT_HF_ENDPOINT]
+    validated: list[str] = []
+    for ep in raw_eps:
+        norm = validate_hf_endpoint(ep)
+        if norm not in validated:
+            validated.append(norm)
+
+    last_status = 0
+    for ep in validated:
+        url = resolve_hf_url(repo_id, filename, revision=revision, endpoint=ep)
+        for attempt in range(max_retries + 1):
+            status, body, headers = fetcher(url)
+            if status in (200, 206):
+                return body, ep
+            last_status = status
+            if status not in RETRYABLE_HF_STATUSES:
+                raise RuntimeError(f"HF fetch failed with non-retryable HTTP {status} for {url}")
+            if attempt < max_retries:
+                ra = _parse_retry_after(headers)
+                delay = ra if ra is not None else base_delay * (2**attempt)
+                sleep_fn(delay)
+
+    raise RuntimeError(
+        f"HF fetch failed after exhausting mirrors {validated} (last HTTP {last_status})"
+    )

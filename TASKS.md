@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1129 [高][Python][取得] `src/python/convert/hf_mirror.py` および `src/page/hf-mirror.ts` の HF レート制限（429）・一時障害（502/503）・ミラー切替リトライの統合テスト — 未着手
-  - [ ] T1129.1 [高][Python] `src/python/convert/hf_mirror.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1129.1.1 [高][分析] `src/python/convert/hf_mirror.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1129.1.2 [高][設計] `src/python/convert/hf_mirror.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1129.2 [高][Python] `src/python/convert/hf_mirror.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1129.2.1 [高][実装] `src/python/convert/hf_mirror.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1129.2.2 [高][整合] `src/python/convert/hf_mirror.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1129.3 [中][検証] `src/python/convert/hf_mirror.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1129.3.1 [中][テスト] `src/python/convert/hf_mirror.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1129.3.2 [中][CI] `src/python/convert/hf_mirror.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1130 [高][Python][カタログ] 237 エントリに達した `catalog/models.json` のスキーマ検証（`catalog/schema.json`）に `family` / `arch` / 必須ライセンス・量子化サイズ整合チェックを強化 — 未着手
   - [ ] T1130.1 [高][カタログ] `catalog/models.json` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T1130.1.1 [高][検証] `catalog/models.json` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -19840,21 +19830,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1129 [高][Python][取得] `src/python/convert/hf_mirror.py` および `src/page/hf-mirror.ts` の HF レート制限（429）・一時障害（502/503）・ミラー切替リトライの統合テスト — 状態: **未着手**
-- 背景: 過去履歴（`T496` 等）で繰り返し問題化した Hub タイムアウト・429 への耐性をテストで固める。
-
-#### T1129.1 [高][Python] `src/python/convert/hf_mirror.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1129.1.1 [高][分析] `src/python/convert/hf_mirror.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1129.1.2 [高][設計] `src/python/convert/hf_mirror.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1129.2 [高][Python] `src/python/convert/hf_mirror.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1129.2.1 [高][実装] `src/python/convert/hf_mirror.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1129.2.2 [高][整合] `src/python/convert/hf_mirror.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1129.3 [中][検証] `src/python/convert/hf_mirror.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1129.3.1 [中][テスト] `src/python/convert/hf_mirror.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1129.3.2 [中][CI] `src/python/convert/hf_mirror.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1130 [高][Python][カタログ] 237 エントリに達した `catalog/models.json` のスキーマ検証（`catalog/schema.json`）に `family` / `arch` / 必須ライセンス・量子化サイズ整合チェックを強化 — 状態: **未着手**
 - 背景: カタログ棚卸しで `family`/`arch` フィールド未統一が判明。検索・フィルタ精度向上のためメタデータ整合性を引き上げる。
