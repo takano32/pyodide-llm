@@ -5205,6 +5205,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1481.3](T1481.md) [中][検証] `src/pyodide_llm/cli.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1481.3.1](T1481.md) [中][テスト] `src/pyodide_llm/cli.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1481.3.2](T1481.md) [中][CI] `src/pyodide_llm/cli.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1482](T1482.md) [高][埋め込み][セキュリティ] `src/page/embed-element.ts` / `embed-bridge.ts` の `<pyodide-llm>` Web Component・iframe `postMessage` におけるオリジン検証（`event.origin`）と CSP 互換性テスト強化
+  - [x] [T1482.1](T1482.md) [高][セキュリティ] `src/page/embed-element.ts` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1482.1.1](T1482.md) [高][分析] `src/page/embed-element.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1482.1.2](T1482.md) [高][設計] `src/page/embed-element.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1482.2](T1482.md) [高][セキュリティ] `src/page/embed-element.ts` の防御実装強化と最小権限徹底
+    - [x] [T1482.2.1](T1482.md) [高][実装] `src/page/embed-element.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1482.2.2](T1482.md) [高][検証] `src/page/embed-element.ts` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1482.3](T1482.md) [中][テスト] `src/page/embed-element.ts` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1482.3.1](T1482.md) [中][テスト] `src/page/embed-element.ts` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1482.3.2](T1482.md) [中][記録] `src/page/embed-element.ts` のセキュリティ前提・制限事項をドキュメントへ明記
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -1,8 +1,16 @@
-// src/page/embed-bridge.ts (T950.2.2, T950.2.3):
+// src/page/embed-bridge.ts (T950.2.2, T950.2.3, T1482):
 // Strict event.origin-validated postMessage bridge matching src/python/engine/embed_protocol.py.
 
 export const EMBED_PROTOCOL = "pyodide-llm-embed" as const;
 export const EMBED_PROTOCOL_VERSION = 1 as const;
+
+export const EMBED_MAX_PROMPT_CHARS = 32_768;
+export const EMBED_MAX_SYSTEM_PROMPT_CHARS = 8_192;
+export const EMBED_MAX_TEXT_CHARS = 65_536;
+export const EMBED_MAX_ID_CHARS = 128;
+export const EMBED_MAX_MODEL_CHARS = 128;
+export const EMBED_MAX_ERROR_CHARS = 2_048;
+export const EMBED_MAX_TOKENS_CAP = 32_768;
 
 export type EmbedTheme = "light" | "dark" | "auto";
 
@@ -43,17 +51,60 @@ export type MessageValidationResult =
   | { ok: true; message: EmbedMessage }
   | { ok: false; code: string; error: string };
 
+export type EmbedSrcValidationResult =
+  | { ok: true; href: string; origin: string }
+  | { ok: false; reason: string };
+
 export function normalizeOrigin(origin: string): string {
   const raw = origin.trim();
   if (!raw || raw.toLowerCase() === "null") return "";
   if (raw === "*") return "*";
+  if (/[\u0000-\u001f\u007f]/.test(raw)) return "";
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    if (parsed.username || parsed.password) return "";
     return `${parsed.protocol}//${parsed.host}`.toLowerCase();
   } catch {
     return "";
   }
+}
+
+export function validateEmbedSrc(src: string): EmbedSrcValidationResult {
+  const raw = src.trim();
+  if (!raw || /[\u0000-\u001f\u007f]/.test(raw)) {
+    return { ok: false, reason: "invalid_src" };
+  }
+  if (!URL.canParse(raw)) {
+    return { ok: false, reason: "invalid_url" };
+  }
+  const parsed = new URL(raw);
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, reason: "disallowed_scheme" };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, reason: "credentials_in_url" };
+  }
+  const origin = `${parsed.protocol}//${parsed.host}`.toLowerCase();
+  return { ok: true, href: parsed.href, origin };
+}
+
+export function parseAllowedOrigins(raw: string | null, fallbackOrigin: string): string[] {
+  const normalizedFallback = normalizeOrigin(fallbackOrigin);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  if (raw) {
+    for (const part of raw.split(",")) {
+      const norm = normalizeOrigin(part);
+      if (!norm || norm === "*" || seen.has(norm)) continue;
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  if (out.length === 0 && normalizedFallback && normalizedFallback !== "*") {
+    out.push(normalizedFallback);
+  }
+  return out;
 }
 
 export function isOriginAllowed(origin: string, allowedOrigins: readonly string[]): boolean {
@@ -72,7 +123,7 @@ function isBridgeRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isPositiveInt(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= EMBED_MAX_TOKENS_CAP;
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -100,11 +151,30 @@ export function validateEmbedMessage(payload: unknown): MessageValidationResult 
     if (!isNonEmptyString(payload.id)) {
       return { ok: false, code: "missing_id", error: "prompt message requires non-empty string id." };
     }
+    if (payload.id.length > EMBED_MAX_ID_CHARS) {
+      return { ok: false, code: "id_too_long", error: `id exceeds ${EMBED_MAX_ID_CHARS} characters.` };
+    }
     if (typeof payload.prompt !== "string") {
       return { ok: false, code: "invalid_prompt", error: "prompt message requires string prompt." };
     }
+    if (payload.prompt.length > EMBED_MAX_PROMPT_CHARS) {
+      return { ok: false, code: "prompt_too_long", error: `prompt exceeds ${EMBED_MAX_PROMPT_CHARS} characters.` };
+    }
+    if (payload.model !== undefined && (typeof payload.model !== "string" || payload.model.length > EMBED_MAX_MODEL_CHARS)) {
+      return { ok: false, code: "invalid_model", error: `model must be a string up to ${EMBED_MAX_MODEL_CHARS} characters.` };
+    }
+    if (
+      payload.system_prompt !== undefined &&
+      (typeof payload.system_prompt !== "string" || payload.system_prompt.length > EMBED_MAX_SYSTEM_PROMPT_CHARS)
+    ) {
+      return {
+        ok: false,
+        code: "invalid_system_prompt",
+        error: `system_prompt must be a string up to ${EMBED_MAX_SYSTEM_PROMPT_CHARS} characters.`,
+      };
+    }
     if (payload.max_tokens !== undefined && !isPositiveInt(payload.max_tokens)) {
-      return { ok: false, code: "invalid_max_tokens", error: "max_tokens must be a positive integer." };
+      return { ok: false, code: "invalid_max_tokens", error: "max_tokens must be a positive integer within cap." };
     }
     return {
       ok: true,
@@ -124,11 +194,20 @@ export function validateEmbedMessage(payload: unknown): MessageValidationResult 
     if (!isNonEmptyString(payload.id)) {
       return { ok: false, code: "missing_id", error: `${type} message requires non-empty string id.` };
     }
+    if (payload.id.length > EMBED_MAX_ID_CHARS) {
+      return { ok: false, code: "id_too_long", error: `id exceeds ${EMBED_MAX_ID_CHARS} characters.` };
+    }
     return { ok: true, message: { protocol: EMBED_PROTOCOL, version: EMBED_PROTOCOL_VERSION, type, id: payload.id } };
   }
   if (type === "token" || type === "done") {
     if (!isNonEmptyString(payload.id) || typeof payload.text !== "string") {
       return { ok: false, code: `invalid_${type}`, error: `${type} message requires string id and text.` };
+    }
+    if (payload.id.length > EMBED_MAX_ID_CHARS) {
+      return { ok: false, code: "id_too_long", error: `id exceeds ${EMBED_MAX_ID_CHARS} characters.` };
+    }
+    if (payload.text.length > EMBED_MAX_TEXT_CHARS) {
+      return { ok: false, code: "text_too_long", error: `${type} text exceeds ${EMBED_MAX_TEXT_CHARS} characters.` };
     }
     return {
       ok: true,
@@ -138,6 +217,12 @@ export function validateEmbedMessage(payload: unknown): MessageValidationResult 
   if (type === "error") {
     if (typeof payload.code !== "string" || typeof payload.message !== "string") {
       return { ok: false, code: "invalid_error", error: "error message requires string code and message." };
+    }
+    if (payload.code.length > EMBED_MAX_ID_CHARS || payload.message.length > EMBED_MAX_ERROR_CHARS) {
+      return { ok: false, code: "error_too_long", error: "error payload exceeds length limit." };
+    }
+    if (payload.id !== undefined && (typeof payload.id !== "string" || payload.id.length > EMBED_MAX_ID_CHARS)) {
+      return { ok: false, code: "id_too_long", error: `id exceeds ${EMBED_MAX_ID_CHARS} characters.` };
     }
     return {
       ok: true,
@@ -156,8 +241,21 @@ export function validateEmbedMessage(payload: unknown): MessageValidationResult 
     if (theme !== undefined && theme !== "light" && theme !== "dark" && theme !== "auto") {
       return { ok: false, code: "invalid_theme", error: "theme must be light, dark, or auto." };
     }
+    if (payload.model !== undefined && (typeof payload.model !== "string" || payload.model.length > EMBED_MAX_MODEL_CHARS)) {
+      return { ok: false, code: "invalid_model", error: `model must be a string up to ${EMBED_MAX_MODEL_CHARS} characters.` };
+    }
+    if (
+      payload.system_prompt !== undefined &&
+      (typeof payload.system_prompt !== "string" || payload.system_prompt.length > EMBED_MAX_SYSTEM_PROMPT_CHARS)
+    ) {
+      return {
+        ok: false,
+        code: "invalid_system_prompt",
+        error: `system_prompt must be a string up to ${EMBED_MAX_SYSTEM_PROMPT_CHARS} characters.`,
+      };
+    }
     if (payload.max_tokens !== undefined && !isPositiveInt(payload.max_tokens)) {
-      return { ok: false, code: "invalid_max_tokens", error: "max_tokens must be a positive integer." };
+      return { ok: false, code: "invalid_max_tokens", error: "max_tokens must be a positive integer within cap." };
     }
     return {
       ok: true,
@@ -195,10 +293,15 @@ export interface FrameBridgeHandlers {
 export function createFrameMessageDispatcher(
   allowedParentOrigins: readonly string[],
   handlers: FrameBridgeHandlers,
+  expectedParent?: MessageEventSource | null,
 ): (event: BridgeMessageEventLike) => boolean {
   return (event: BridgeMessageEventLike): boolean => {
     if (!isOriginAllowed(event.origin, allowedParentOrigins)) {
       handlers.onRejected?.("origin_not_allowed", event.origin);
+      return false;
+    }
+    if (expectedParent && event.source !== undefined && event.source !== expectedParent) {
+      handlers.onRejected?.("source_mismatch", event.origin);
       return false;
     }
     const checked = validateEmbedMessage(event.data);
@@ -219,7 +322,11 @@ export function createFrameMessageDispatcher(
       handlers.onConfig?.(msg, event.origin);
       return true;
     }
-    return msg.type === "ready-ack";
+    if (msg.type === "ready-ack") {
+      return true;
+    }
+    handlers.onRejected?.("unexpected_direction", event.origin);
+    return false;
   };
 }
 
@@ -242,13 +349,17 @@ export function createHostBridge(
   if (!normalizedTarget || normalizedTarget === "*") {
     throw new Error(`Invalid targetOrigin for embed bridge: ${targetOrigin}`);
   }
+  const strictAllowedOrigins = allowedOrigins
+    .map((entry) => normalizeOrigin(entry))
+    .filter((entry) => entry.length > 0 && entry !== "*");
+  const effectiveAllowedOrigins = strictAllowedOrigins.length > 0 ? strictAllowedOrigins : [normalizedTarget];
 
   const handleEvent = (event: BridgeMessageEventLike): boolean => {
-    if (!isOriginAllowed(event.origin, allowedOrigins)) {
+    if (!isOriginAllowed(event.origin, effectiveAllowedOrigins)) {
       handlers.onRejected?.("origin_not_allowed", event.origin);
       return false;
     }
-    if (event.source && event.source !== target) {
+    if (event.source !== undefined && event.source !== target) {
       handlers.onRejected?.("source_mismatch", event.origin);
       return false;
     }
@@ -279,26 +390,33 @@ export function createHostBridge(
       handlers.onError?.(msg.code, msg.message, msg.id);
       return true;
     }
+    handlers.onRejected?.("unexpected_direction", event.origin);
     return false;
   };
 
   return {
     handleEvent,
     sendPrompt(id: string, prompt: string, opts?: { model?: string; system_prompt?: string; max_tokens?: number }): void {
+      const safePrompt = prompt.slice(0, EMBED_MAX_PROMPT_CHARS);
       const msg: HostToFrameMessage = {
         protocol: EMBED_PROTOCOL,
         version: EMBED_PROTOCOL_VERSION,
         type: "prompt",
-        id,
-        prompt,
-        ...(opts?.model ? { model: opts.model } : {}),
-        ...(opts?.system_prompt ? { system_prompt: opts.system_prompt } : {}),
+        id: id.slice(0, EMBED_MAX_ID_CHARS),
+        prompt: safePrompt,
+        ...(opts?.model ? { model: opts.model.slice(0, EMBED_MAX_MODEL_CHARS) } : {}),
+        ...(opts?.system_prompt ? { system_prompt: opts.system_prompt.slice(0, EMBED_MAX_SYSTEM_PROMPT_CHARS) } : {}),
         ...(opts?.max_tokens && isPositiveInt(opts.max_tokens) ? { max_tokens: opts.max_tokens } : {}),
       };
       target.postMessage(msg, normalizedTarget);
     },
     sendAbort(id: string): void {
-      const msg: HostToFrameMessage = { protocol: EMBED_PROTOCOL, version: EMBED_PROTOCOL_VERSION, type: "abort", id };
+      const msg: HostToFrameMessage = {
+        protocol: EMBED_PROTOCOL,
+        version: EMBED_PROTOCOL_VERSION,
+        type: "abort",
+        id: id.slice(0, EMBED_MAX_ID_CHARS),
+      };
       target.postMessage(msg, normalizedTarget);
     },
     sendConfig(cfg: { model?: string; system_prompt?: string; theme?: EmbedTheme; max_tokens?: number }): void {
@@ -306,7 +424,10 @@ export function createHostBridge(
         protocol: EMBED_PROTOCOL,
         version: EMBED_PROTOCOL_VERSION,
         type: "config",
-        ...cfg,
+        ...(cfg.model ? { model: cfg.model.slice(0, EMBED_MAX_MODEL_CHARS) } : {}),
+        ...(cfg.system_prompt ? { system_prompt: cfg.system_prompt.slice(0, EMBED_MAX_SYSTEM_PROMPT_CHARS) } : {}),
+        ...(cfg.theme ? { theme: cfg.theme } : {}),
+        ...(cfg.max_tokens && isPositiveInt(cfg.max_tokens) ? { max_tokens: cfg.max_tokens } : {}),
       };
       target.postMessage(msg, normalizedTarget);
     },

@@ -1,10 +1,15 @@
-// src/page/embed-element.ts (T950.1.1):
-// Lightweight <pyodide-llm-chat> Custom Element with isolated Shadow DOM styling,
+// src/page/embed-element.ts (T950.1.1, T1482):
+// Lightweight <pyodide-llm-chat> Custom Element with isolated Shadow DOM styling (CSP-safe),
 // reactive attributes (model, system-prompt, theme, max-tokens), and strict postMessage iframe bridge.
 import {
+  EMBED_MAX_MODEL_CHARS,
+  EMBED_MAX_PROMPT_CHARS,
+  EMBED_MAX_SYSTEM_PROMPT_CHARS,
+  EMBED_MAX_TOKENS_CAP,
   type EmbedTheme,
   createHostBridge,
-  normalizeOrigin,
+  parseAllowedOrigins,
+  validateEmbedSrc,
 } from "./embed-bridge.ts";
 
 const SHADOW_CSS = `
@@ -125,7 +130,24 @@ function parseTheme(val: string | null): EmbedTheme {
 function parseMaxTokens(val: string | null): number | undefined {
   if (!val) return undefined;
   const n = Number.parseInt(val, 10);
-  return Number.isInteger(n) && n > 0 ? n : undefined;
+  return Number.isInteger(n) && n > 0 && n <= EMBED_MAX_TOKENS_CAP ? n : undefined;
+}
+
+function applyShadowStyles(root: ShadowRoot, css: string, nonce: string | null): void {
+  if (
+    typeof CSSStyleSheet === "function" &&
+    typeof CSSStyleSheet.prototype.replaceSync === "function" &&
+    Array.isArray(root.adoptedStyleSheets)
+  ) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    root.adoptedStyleSheets = [sheet];
+    return;
+  }
+  const style = document.createElement("style");
+  if (nonce) style.setAttribute("nonce", nonce);
+  style.textContent = css;
+  root.append(style);
 }
 
 export class PyodideLlmChatElement extends HTMLElement {
@@ -148,9 +170,7 @@ export class PyodideLlmChatElement extends HTMLElement {
   constructor() {
     super();
     this.root = this.attachShadow({ mode: "open" });
-
-    const style = document.createElement("style");
-    style.textContent = SHADOW_CSS;
+    applyShadowStyles(this.root, SHADOW_CSS, this.getAttribute("nonce"));
 
     const wrap = document.createElement("div");
     wrap.className = "wrap";
@@ -174,6 +194,7 @@ export class PyodideLlmChatElement extends HTMLElement {
     this.inputEl = document.createElement("input");
     this.inputEl.className = "input";
     this.inputEl.type = "text";
+    this.inputEl.maxLength = EMBED_MAX_PROMPT_CHARS;
     this.inputEl.placeholder = "Ask anything...";
     this.inputEl.setAttribute("aria-label", "Chat prompt");
 
@@ -187,9 +208,10 @@ export class PyodideLlmChatElement extends HTMLElement {
     this.frameEl.className = "frame";
     this.frameEl.setAttribute("title", "pyodide-llm inference runtime");
     this.frameEl.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    this.frameEl.setAttribute("referrerpolicy", "no-referrer");
 
     wrap.append(head, this.logEl, form, this.frameEl);
-    this.root.append(style, wrap);
+    this.root.append(wrap);
 
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
@@ -223,8 +245,10 @@ export class PyodideLlmChatElement extends HTMLElement {
   }
 
   private currentConfig() {
-    const model = this.getAttribute("model") ?? "tiny-lm";
-    const systemPrompt = this.getAttribute("system-prompt") ?? undefined;
+    const rawModel = this.getAttribute("model") ?? "tiny-lm";
+    const model = rawModel.slice(0, EMBED_MAX_MODEL_CHARS);
+    const rawSystemPrompt = this.getAttribute("system-prompt");
+    const systemPrompt = rawSystemPrompt ? rawSystemPrompt.slice(0, EMBED_MAX_SYSTEM_PROMPT_CHARS) : undefined;
     const theme = parseTheme(this.getAttribute("theme"));
     const maxTokens = parseMaxTokens(this.getAttribute("max-tokens"));
     return {
@@ -253,18 +277,17 @@ export class PyodideLlmChatElement extends HTMLElement {
     this.teardownBridge();
     const src = this.getAttribute("src");
     if (!src) return;
-    const targetOrigin = normalizeOrigin(src);
-    if (!targetOrigin) {
+    const validatedSrc = validateEmbedSrc(src);
+    if (!validatedSrc.ok) {
       this.statusEl.textContent = "Invalid src origin";
+      this.dispatchEvent(new CustomEvent("bridge-rejected", { detail: { reason: validatedSrc.reason, origin: "" } }));
       return;
     }
-    if (this.frameEl.src !== src) {
-      this.frameEl.src = src;
+    const targetOrigin = validatedSrc.origin;
+    if (this.frameEl.src !== validatedSrc.href) {
+      this.frameEl.src = validatedSrc.href;
     }
-    const allowedAttr = this.getAttribute("allowed-origins");
-    const allowedOrigins = allowedAttr
-      ? allowedAttr.split(",").map((s) => s.trim()).filter(Boolean)
-      : [targetOrigin];
+    const allowedOrigins = parseAllowedOrigins(this.getAttribute("allowed-origins"), targetOrigin);
 
     const attach = () => {
       const win = this.frameEl.contentWindow;
@@ -329,7 +352,8 @@ export class PyodideLlmChatElement extends HTMLElement {
   }
 
   sendPrompt(prompt: string): string {
-    this.appendBubble("user", prompt);
+    const safePrompt = prompt.slice(0, EMBED_MAX_PROMPT_CHARS);
+    this.appendBubble("user", safePrompt);
     const id = `req-${++this.reqSeq}`;
     this.activeId = id;
     this.activeNode = this.appendBubble("assistant", "");
@@ -339,7 +363,7 @@ export class PyodideLlmChatElement extends HTMLElement {
 
     if (this.bridge) {
       const cfg = this.currentConfig();
-      this.bridge.sendPrompt(id, prompt, {
+      this.bridge.sendPrompt(id, safePrompt, {
         model: cfg.model,
         system_prompt: cfg.system_prompt,
         max_tokens: cfg.max_tokens,

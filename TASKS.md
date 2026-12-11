@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1482 [高][埋め込み][セキュリティ] `src/page/embed-element.ts` / `embed-bridge.ts` の `<pyodide-llm>` Web Component・iframe `postMessage` におけるオリジン検証（`event.origin`）と CSP 互換性テスト強化 — 未着手
-  - [ ] T1482.1 [高][セキュリティ] `src/page/embed-element.ts` の脅威モデル・攻撃ベクトル・境界監査 — 未着手
-    - [ ] T1482.1.1 [高][分析] `src/page/embed-element.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 未着手
-    - [ ] T1482.1.2 [高][設計] `src/page/embed-element.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 未着手
-  - [ ] T1482.2 [高][セキュリティ] `src/page/embed-element.ts` の防御実装強化と最小権限徹底 — 未着手
-    - [ ] T1482.2.1 [高][実装] `src/page/embed-element.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 未着手
-    - [ ] T1482.2.2 [高][検証] `src/page/embed-element.ts` の正常ユースケースへの副作用ゼロ確認 — 未着手
-  - [ ] T1482.3 [中][テスト] `src/page/embed-element.ts` のセキュリティ回帰テスト固定と CI 組み込み — 未着手
-    - [ ] T1482.3.1 [中][テスト] `src/page/embed-element.ts` の攻撃ペイロード自動テスト追加および全通過確認 — 未着手
-    - [ ] T1482.3.2 [中][記録] `src/page/embed-element.ts` のセキュリティ前提・制限事項をドキュメントへ明記 — 未着手
 - [ ] T1534 [高][Python][変換] `src/python/convert/gguf.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化 — 未着手
   - [ ] T1534.1 [高][Python] `src/python/convert/gguf.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1534.1.1 [高][分析] `src/python/convert/gguf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19130,21 +19120,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1482 [高][埋め込み][セキュリティ] `src/page/embed-element.ts` / `embed-bridge.ts` の `<pyodide-llm>` Web Component・iframe `postMessage` におけるオリジン検証（`event.origin`）と CSP 互換性テスト強化 — 状態: **未着手**
-- 背景: 外部サイト埋め込み時のクロスオリジン通信セキュリティを厳密に保証する。
-
-#### T1482.1 [高][セキュリティ] `src/page/embed-element.ts` の脅威モデル・攻撃ベクトル・境界監査 — 状態: **未着手**
-##### T1482.1.1 [高][分析] `src/page/embed-element.ts` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 状態: **未着手**
-##### T1482.1.2 [高][設計] `src/page/embed-element.ts` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 状態: **未着手**
-
-#### T1482.2 [高][セキュリティ] `src/page/embed-element.ts` の防御実装強化と最小権限徹底 — 状態: **未着手**
-##### T1482.2.1 [高][実装] `src/page/embed-element.ts` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 状態: **未着手**
-##### T1482.2.2 [高][検証] `src/page/embed-element.ts` の正常ユースケースへの副作用ゼロ確認 — 状態: **未着手**
-
-#### T1482.3 [中][テスト] `src/page/embed-element.ts` のセキュリティ回帰テスト固定と CI 組み込み — 状態: **未着手**
-##### T1482.3.1 [中][テスト] `src/page/embed-element.ts` の攻撃ペイロード自動テスト追加および全通過確認 — 状態: **未着手**
-##### T1482.3.2 [中][記録] `src/page/embed-element.ts` のセキュリティ前提・制限事項をドキュメントへ明記 — 状態: **未着手**
 
 ### T1534 [高][Python][変換] `src/python/convert/gguf.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化 — 状態: **未着手**
 - 背景: `src/python/convert/gguf.py`（523行・履歴27コミット）に対し 空入力・欠損キー・極端サイズ・不正バイト列での明示的例外と Python 3.12〜3.14 `pyright` strict 整合を検証する。
