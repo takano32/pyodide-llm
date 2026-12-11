@@ -6,7 +6,9 @@
 // A part of src/runtime/shaders.ts, which is the window: everything outside src/runtime/shaders/ imports that file and no part.
 // A part takes its neighbours' names by static imports (T367.3: a bundler links them).
 import { floatOfHalf } from "./halves.ts";
+import { wgslFn } from "./common.ts";
 import type { BlockPacking } from "./common.ts";
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 // ---- T547.2.3, T547.3.3: llama.cpp's blocks of 256 weights (as src/python/convert/superblocks.py and
 // tests/kernels/blocks-model.ts read them) on the GPU, as the checkpoint holds them: a type a row of SUPERBLOCKS. A block is
 // eight groups of 32 weights (the activations' groups), each two halves of 16; a weight is a half's scale times its
@@ -19,111 +21,24 @@ import type { BlockPacking } from "./common.ts";
 // most IQ types' blocks), and each type's two
 // functions: blk_values(block, g, col), half col of group g as packed int8 (q, 0 up), and blk_scales(block, g), the
 // group's (scale, min) of each half, of the block whose first byte is block
-const BLK_READ = /* wgsl */ `
-// a byte of the weights
-fn blk_byte(at: u32) -> u32 {
-  return (b[at / 4u] >> (8u * (at % 4u))) & 255u;
-}`;
-const BLK_WORD = /* wgsl */ `
-// the four bytes from byte at
-fn blk_word(at: u32) -> u32 {
-  let shift = 8u * (at % 4u);
-  if (shift == 0u) {
-    return b[at / 4u];
-  }
-  return (b[at / 4u] >> shift) | (b[at / 4u + 1u] << (32u - shift));
-}`;
-// (T547.3.6: and what a matrix's text adds, which an embedded row's does not read)
-const BLK_DOT = /* wgsl */ `
-// the sum of 16 packed int8
-fn blk_sum(a: vec4<u32>) -> i32 {
-  return dot4I8Packed(a[0], 0x01010101u) + dot4I8Packed(a[1], 0x01010101u) + dot4I8Packed(a[2], 0x01010101u) + dot4I8Packed(a[3], 0x01010101u);
-}
-// the dot of 16 packed int8
-fn blk_dot(a: vec4<u32>, w: vec4<u32>) -> i32 {
-  return dot4I8Packed(a[0], w[0]) + dot4I8Packed(a[1], w[1]) + dot4I8Packed(a[2], w[2]) + dot4I8Packed(a[3], w[3]);
-}
-// a group of 32: the token's two halves (a0, a1) and their sums, the row's (w0, w1) and their scales and mins (s: the
-// first half's scale and min, then the second's), to be times the token's scale
-fn BLK(a0: vec4<u32>, w0: vec4<u32>, a1: vec4<u32>, w1: vec4<u32>, s: vec4<f32>, sums: vec2<f32>) -> f32 {
-  return f32(blk_dot(a0, w0)) * s.x + f32(blk_dot(a1, w1)) * s.z - s.y * sums.x - s.w * sums.y;
-}`;
+// T1049: K/IQ superblock WGSL helper functions extracted to src/runtime/shaders/wgsl/{superblocks_helpers,superblocks_iq,dp4a,dequant}.wgsl
+const BLK_READ = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_byte");
+const BLK_WORD = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_word");
+const BLK_DOT = wgslFn(WGSL_MODULES.dp4a, "blk_sum", "blk_dot", "BLK");
 const BLOCK_COMMON = BLK_READ + BLK_DOT;
-// (T547.3.5: the float16 scale at a byte, which every type reads but IQ1_M, whose d is in pieces)
-const BLK_F16 = /* wgsl */ `
-// the two bytes from byte at (without reading past the buffer when at % 4 == 2 on the last word)
-fn blk_u16(at: u32) -> u32 {
-  let shift = 8u * (at % 4u);
-  let lo = b[at / 4u] >> shift;
-  if (shift <= 16u) {
-    return lo & 65535u;
-  }
-  return (lo | (b[at / 4u + 1u] << 8u)) & 65535u;
-}
-// the float16 at byte at
-fn blk_f16(at: u32) -> f32 {
-  return unpack2x16float(blk_u16(at)).x;
-}`;
-// (T547.3.4: what the K types' readings share, which no IQ type reads)
-const K_BITS = BLK_WORD + /* wgsl */ `
-// 16 values of 2 or 4 bits from byte at on, each the bits at shift of its byte
-fn blk_bits(at: u32, shift: u32, mask: u32) -> vec4<u32> {
-  return vec4<u32>((blk_word(at) >> shift) & mask, (blk_word(at + 4u) >> shift) & mask, (blk_word(at + 8u) >> shift) & mask, (blk_word(at + 12u) >> shift) & mask);
-}`;
-// T547.3.4: the IQ types read their values from the codebooks, which the checkpoint carries (the row "codebooks":
-// convert/grids.py's codebooks(), a value a byte, each grid's entries one after the other, 8 or 4 values an entry) and the
-// GPU holds as they are, bound where the K types' texts bind nothing (binding 1, a matrix's scales of int8): an entry of
-// 8 is two words of packed int8 (DP4A's). IQ_WORDS: the word each grid begins at (codebooks()' places over 4; a second
-// copy, which tests/gpu/gpu-worker-parts-check.ts holds to Python's). Signs: a byte, bit j the minus of the j-th value; of
-// 7 bits, the eighth is their parity (llama.cpp's ksigns_iq2xs, this formula)
-// (of the grids a type the GPU reads reads: every word of these is in a text, and the key's check holds that)
+const BLK_F16 = wgslFn(WGSL_MODULES.superblocks_helpers, "blk_u16", "blk_f16");
+const K_BITS = BLK_WORD + wgslFn(WGSL_MODULES.superblocks_helpers, "blk_bits");
 export const IQ_WORDS = { IQ2XXS: 0, IQ2XS: 512, IQ2S: 1536, IQ3XXS: 3584, IQ3S: 3840, IQ1S: 4352, IQ4NL: 8448 };
-// (the bytes of the codebooks: engine/dtypes.py's CODEBOOKS, IQ4NL's 16 values last)
 export const CODEBOOK_BYTES = 33808;
-// (the types that hold 7 bits of signs: IQ_GRID with iq_seven)
-const IQ_SEVEN = /* wgsl */ `
-// 7 bits of signs with the eighth, their parity
-fn iq_seven(bits: u32) -> u32 {
-  return bits | ((countOneBits(bits) & 1u) << 7u);
-}`;
-// (T547.3.5: in parts, each type's text the ones it reads: the binding, the signs' factors, and an entry of 8 with its
-// signs (IQ2), of 4 (IQ3), of 8 shifted (IQ1), or IQ4NL's values (IQ4_XS))
+const IQ_SEVEN = wgslFn(WGSL_MODULES.dequant, "iq_seven");
 const IQ_BIND = /* wgsl */ `
 @group(0) @binding(1) var<storage, read> grid: array<u32>;`;
-const IQ_SIGNS = /* wgsl */ `
-// the factors of four signs, bit j of bits the j-th
-fn iq_signs(bits: u32) -> vec4<i32> {
-  return vec4<i32>(1) - 2 * vec4<i32>((vec4<u32>(bits) >> vec4<u32>(0u, 1u, 2u, 3u)) & vec4<u32>(1u));
-}`;
-const IQ_EIGHT = /* wgsl */ `
-// the 8 values of the grid from word at, with their signs: two words of packed int8
-fn iq_eight(at: u32, signs: u32) -> vec2<u32> {
-  return vec2<u32>(pack4xI8(unpack4xI8(grid[at]) * iq_signs(signs)), pack4xI8(unpack4xI8(grid[at + 1u]) * iq_signs(signs >> 4u)));
-}`;
+const IQ_SIGNS = wgslFn(WGSL_MODULES.dequant, "iq_signs");
+const IQ_EIGHT = wgslFn(WGSL_MODULES.superblocks_iq, "iq_eight");
 const IQ_GRID = IQ_BIND + IQ_SIGNS + IQ_EIGHT;
-const IQ_FOUR = /* wgsl */ `
-// the 4 values of the grid at word at, with their signs: a word of packed int8
-fn iq_four(at: u32, signs: u32) -> u32 {
-  return pack4xI8(unpack4xI8(grid[at]) * iq_signs(signs));
-}`;
-// (IQ1's: a weight is d (2 s + 1) (v +- 1/8) for its grid's value v of -1, 0 or 1, which is d (2 s + 1) / 8 times the
-// integer 8 v +- 1: the same number, rounded once either way, and no minimum apart)
-const IQ_SHIFTED = /* wgsl */ `
-// the 8 values of the grid from word at, each 8 v + 1, or 8 v - 1 where minus: two words of packed int8
-fn iq_shifted(at: u32, minus: u32) -> vec2<u32> {
-  let shift = vec4<i32>(1 - 2 * i32(minus));
-  return vec2<u32>(pack4xI8(unpack4xI8(grid[at]) * 8 + shift), pack4xI8(unpack4xI8(grid[at + 1u]) * 8 + shift));
-}`;
-const IQ_NL = /* wgsl */ `
-// IQ4NL's values of four 4-bit codes, a code a byte of q: a word of packed int8
-fn iq_nl(q: u32) -> u32 {
-  var out = 0u;
-  for (var j = 0u; j < 4u; j++) {
-    let code = (q >> (8u * j)) & 15u;
-    out |= ((grid[${IQ_WORDS.IQ4NL}u + code / 4u] >> (8u * (code % 4u))) & 255u) << (8u * j);
-  }
-  return out;
-}`;
+const IQ_FOUR = wgslFn(WGSL_MODULES.superblocks_iq, "iq_four");
+const IQ_SHIFTED = wgslFn(WGSL_MODULES.superblocks_iq, "iq_shifted");
+const IQ_NL = wgslFn(WGSL_MODULES.superblocks_iq, "iq_nl").replace(/\b8448u\b/, `${IQ_WORDS.IQ4NL}u`);
 // T547.3.3: JavaScript's reading of each type's blocks (the checks' answer, tests/kernels/blocks-model.ts's read(): the weights,
 // float32 at each step), and where its float16 scales are (d and dmin: where a check draws them small)
 const halfAt = (bytes: Uint8Array, at: number) => floatOfHalf(bytes[at] | (bytes[at + 1] << 8));

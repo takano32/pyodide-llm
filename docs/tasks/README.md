@@ -4175,6 +4175,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1048.3](T1048.md) [高][検証] `tests/contracts/validate-wgsl-check.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1048.3.1](T1048.md) [高][テスト] `tests/contracts/validate-wgsl-check.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1048.3.2](T1048.md) [高][CI] `tests/contracts/validate-wgsl-check.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1049](T1049.md) [高][WebGPU][WGSL] `src/runtime/shaders/superblocks.ts`（578 行）のインライン WGSL 文字列を `src/runtime/shaders/wgsl/` モジュールへ抽出整理
+  - [x] [T1049.1](T1049.md) [高][WebGPU] `src/runtime/shaders/superblocks.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1049.1.1](T1049.md) [高][WGSL] `src/runtime/shaders/superblocks.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1049.1.2](T1049.md) [高][WebGPU] `src/runtime/shaders/superblocks.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1049.2](T1049.md) [高][WGSL] `src/runtime/shaders/superblocks.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1049.2.1](T1049.md) [高][WGSL] `src/runtime/shaders/superblocks.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1049.2.2](T1049.md) [高][WebGPU] `src/runtime/shaders/superblocks.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1049.3](T1049.md) [中][検証] `src/runtime/shaders/superblocks.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1049.3.1](T1049.md) [中][テスト] `src/runtime/shaders/superblocks.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1049.3.2](T1049.md) [中][CI] `src/runtime/shaders/superblocks.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1052](T1052.md) [高][WebGPU][安定性] Android Chrome（Arm Mali / Adreno）での `GPUDevice.lost` 発生時における推論途中からの CPU 自動フォールバックと UI 状態復旧
   - [x] [T1052.1](T1052.md) [高][WebGPU] `GPUDevice.lost` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1052.1.1](T1052.md) [高][WGSL] `GPUDevice.lost` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

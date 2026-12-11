@@ -24,4 +24,17 @@ export const mapBlockPackings = <V>(fn: (packing: BlockPacking) => V): Record<Bl
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
 const STEP = /struct Step\s*\{[^}]+\}/.exec(WGSL_MODULES.common)?.[0] ?? /* wgsl */ `struct Step { tokens: u32, pos: u32, unused0: u32, unused1: u32 }`;
 
-export { STEP };
+
+/** Slice one or more named WGSL `fn` declarations from a bundled `.wgsl` module (T1049). */
+function wgslFn(mod: string, ...names: string[]): string {
+  const out: string[] = [];
+  for (const name of names) {
+    const start = mod.indexOf(`fn ${name}(`);
+    if (start < 0) continue;
+    const end = mod.indexOf("\n}", start);
+    if (end >= 0) out.push(mod.slice(start, end + 2));
+  }
+  return out.length ? `\n${out.join("\n")}` : "";
+}
+
+export { wgslFn,  STEP };
