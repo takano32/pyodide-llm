@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import gzip
 import json
 import shutil
 import subprocess
@@ -36,30 +38,48 @@ SECTION_NAMES: dict[int, str] = {
     12: "data_count",
 }
 
-# T947.1.1: per-binary byte budgets (~20% headroom over current optimized sizes) to catch accidental bloat.
-SIZE_BUDGETS: dict[str, int] = {
-    "simdkernel.so": 56_000,
-    "simdkernel_plain.wasm": 56_000,
-    "simdkernel_shared.wasm": 56_000,
-    "simdkernel_plain64.wasm": 58_000,
-    "simdkernel_shared64.wasm": 58_000,
-    "simdkernel_relaxed_plain.wasm": 24_000,
-    "simdkernel_relaxed_shared.wasm": 24_000,
-    "simdkernel_relaxed_plain64.wasm": 24_000,
-    "simdkernel_relaxed_shared64.wasm": 24_000,
-    "blockkernel_plain.wasm": 52_000,
-    "blockkernel_shared.wasm": 52_000,
-    "blockkernel_plain64.wasm": 54_000,
-    "blockkernel_shared64.wasm": 54_000,
-    "blockkernel_relaxed_plain.wasm": 135_000,
-    "blockkernel_relaxed_shared.wasm": 135_000,
-    "blockkernel_relaxed_plain64.wasm": 138_000,
-    "blockkernel_relaxed_shared64.wasm": 138_000,
-    "ceilings_plain.wasm": 2_048,
-    "ceilings_shared.wasm": 2_048,
-    "ceilings_relaxed_plain.wasm": 2_048,
-    "ceilings_relaxed_shared.wasm": 2_048,
+
+@dataclasses.dataclass(frozen=True)
+class KernelBudget:
+    """T1086: Per-binary raw, gzip, and WASM code-section size budgets."""
+
+    family: str
+    raw_bytes: int
+    gzip_bytes: int
+    code_bytes: int
+
+
+# T947.1.1 & T1086: tightened per-binary budget table (~15% headroom over optimized binaries)
+# covering raw size, gzipped transfer size, and WASM code section size across all 21 binaries.
+KERNEL_BUDGETS: dict[str, KernelBudget] = {
+    "simdkernel.so": KernelBudget("simdkernel", 51_000, 15_000, 49_000),
+    "simdkernel_plain.wasm": KernelBudget("simdkernel", 51_000, 15_000, 49_000),
+    "simdkernel_shared.wasm": KernelBudget("simdkernel", 51_000, 15_000, 49_000),
+    "simdkernel_plain64.wasm": KernelBudget("simdkernel", 52_000, 15_000, 50_000),
+    "simdkernel_shared64.wasm": KernelBudget("simdkernel", 52_000, 15_000, 50_000),
+    "simdkernel_relaxed_plain.wasm": KernelBudget("simdkernel_relaxed", 19_000, 4_500, 18_000),
+    "simdkernel_relaxed_shared.wasm": KernelBudget("simdkernel_relaxed", 19_000, 4_500, 18_000),
+    "simdkernel_relaxed_plain64.wasm": KernelBudget("simdkernel_relaxed", 19_500, 4_600, 18_500),
+    "simdkernel_relaxed_shared64.wasm": KernelBudget("simdkernel_relaxed", 19_500, 4_600, 18_500),
+    "blockkernel_plain.wasm": KernelBudget("blockkernel", 47_000, 10_000, 46_000),
+    "blockkernel_shared.wasm": KernelBudget("blockkernel", 47_000, 10_000, 46_000),
+    "blockkernel_plain64.wasm": KernelBudget("blockkernel", 48_000, 10_000, 47_000),
+    "blockkernel_shared64.wasm": KernelBudget("blockkernel", 48_000, 10_000, 47_000),
+    "blockkernel_relaxed_plain.wasm": KernelBudget("blockkernel_relaxed", 125_000, 24_000, 123_000),
+    "blockkernel_relaxed_shared.wasm": KernelBudget("blockkernel_relaxed", 125_000, 24_000, 123_000),
+    "blockkernel_relaxed_plain64.wasm": KernelBudget("blockkernel_relaxed", 128_000, 24_000, 126_000),
+    "blockkernel_relaxed_shared64.wasm": KernelBudget("blockkernel_relaxed", 128_000, 24_000, 126_000),
+    "ceilings_plain.wasm": KernelBudget("ceilings", 1_536, 768, 1_280),
+    "ceilings_shared.wasm": KernelBudget("ceilings", 1_536, 768, 1_280),
+    "ceilings_relaxed_plain.wasm": KernelBudget("ceilings", 1_536, 768, 1_280),
+    "ceilings_relaxed_shared.wasm": KernelBudget("ceilings", 1_536, 768, 1_280),
 }
+
+# Backward-compatible flat raw-byte budget mapping
+SIZE_BUDGETS: dict[str, int] = {name: spec.raw_bytes for name, spec in KERNEL_BUDGETS.items()}
+
+TOTAL_RAW_BUDGET = 1_020_000
+TOTAL_GZIP_BUDGET = 230_000
 
 
 def _read_u32_leb(data: bytes, pos: int) -> tuple[int, int]:
@@ -188,46 +208,117 @@ def plain_module(
     print(out, Path(out).stat().st_size, "bytes")
 
 
-def check_budgets(out_dir: Path, *, json_path: Path | None = None) -> dict[str, object]:
-    """Inspect all built kernel modules, print size/section summaries, and enforce SIZE_BUDGETS (T947.1.1)."""
+def check_budgets(
+    out_dir: Path,
+    *,
+    json_path: Path | None = None,
+    baseline_path: Path | None = None,
+    max_delta_pct: float = 10.0,
+) -> dict[str, object]:
+    """Inspect all built kernel modules, print size/section summaries, and enforce KERNEL_BUDGETS (T947.1.1, T1086)."""
     report_modules: dict[str, dict[str, object]] = {}
+    family_totals: dict[str, dict[str, int]] = {}
     failures: list[str] = []
     total_bytes = 0
+    total_gzip = 0
     total_budget = 0
+    total_gzip_budget = 0
 
-    for name, budget in SIZE_BUDGETS.items():
+    baseline_mods: dict[str, dict[str, object]] = {}
+    if baseline_path is not None:
+        base_data = json.loads(baseline_path.read_text(encoding="utf-8"))
+        raw_mods = base_data.get("modules", {})
+        if isinstance(raw_mods, dict):
+            baseline_mods = raw_mods
+
+    # Reject unexpected unbudgeted .wasm / .so artifacts in out_dir
+    if out_dir.exists():
+        found = {p.name for p in out_dir.iterdir() if p.is_file() and p.suffix in {".wasm", ".so"}}
+        extras = sorted(found - set(KERNEL_BUDGETS.keys()))
+        for extra in extras:
+            failures.append(f"unbudgeted kernel binary in {out_dir}: {extra}")
+
+    for name, spec in KERNEL_BUDGETS.items():
         path = out_dir / name
         if not path.exists():
             failures.append(f"missing binary: {path}")
             continue
         raw = path.read_bytes()
         size = len(raw)
+        gz_size = len(gzip.compress(raw, compresslevel=9))
         total_bytes += size
-        total_budget += budget
+        total_gzip += gz_size
+        total_budget += spec.raw_bytes
+        total_gzip_budget += spec.gzip_bytes
+
         sections = parse_sections(raw)
         sec_map = {sec_name: sec_size for _, sec_name, sec_size in sections}
         sec_ids = [sec_id for sec_id, _, _ in sections]
+        code_b = sec_map.get("code", 0)
 
-        if size > budget:
-            failures.append(f"{name}: {size} B exceeds budget {budget} B (+{size - budget} B)")
+        if size > spec.raw_bytes:
+            failures.append(f"{name}: {size} B exceeds raw budget {spec.raw_bytes} B (+{size - spec.raw_bytes} B)")
+        if gz_size > spec.gzip_bytes:
+            failures.append(f"{name}: {gz_size} B gzip exceeds gzip budget {spec.gzip_bytes} B (+{gz_size - spec.gzip_bytes} B)")
+        if code_b > spec.code_bytes:
+            failures.append(f"{name}: code section {code_b} B exceeds code budget {spec.code_bytes} B (+{code_b - spec.code_bytes} B)")
         if name.endswith(".so"):
             if not sections or sections[0][1] != "custom:dylink.0":
                 failures.append(f"{name}: first section must be custom:dylink.0")
             if 11 in sec_ids:
                 failures.append(f"{name}: forbidden data section (id 11) present")
 
+        delta_bytes: int | None = None
+        if name in baseline_mods and isinstance(baseline_mods[name].get("bytes"), int):
+            prev_bytes = int(baseline_mods[name]["bytes"])
+            delta_bytes = size - prev_bytes
+            if prev_bytes > 0:
+                delta_pct = (delta_bytes / prev_bytes) * 100.0
+                if delta_pct > max_delta_pct:
+                    failures.append(
+                        f"{name}: regression +{delta_bytes} B (+{delta_pct:.1f}% > max {max_delta_pct:.1f}%)"
+                    )
+
+        fam = family_totals.setdefault(
+            spec.family,
+            {"count": 0, "bytes": 0, "budget": 0, "gzip_bytes": 0, "gzip_budget": 0},
+        )
+        fam["count"] += 1
+        fam["bytes"] += size
+        fam["budget"] += spec.raw_bytes
+        fam["gzip_bytes"] += gz_size
+        fam["gzip_budget"] += spec.gzip_bytes
+
         report_modules[name] = {
+            "family": spec.family,
             "bytes": size,
-            "budget": budget,
-            "headroom_bytes": budget - size,
+            "budget": spec.raw_bytes,
+            "headroom_bytes": spec.raw_bytes - size,
+            "gzip_bytes": gz_size,
+            "gzip_budget": spec.gzip_bytes,
+            "code_bytes": code_b,
+            "code_budget": spec.code_bytes,
+            "delta_bytes": delta_bytes,
             "sections": sec_map,
         }
-        code_b = sec_map.get("code", 0)
-        print(f"  {name:34s} {size:7d} / {budget:7d} B  (code={code_b:6d} B, sections={len(sections)})")
+        print(
+            f"  {name:34s} {size:7d} / {spec.raw_bytes:7d} B  "
+            f"(gz={gz_size:6d}/{spec.gzip_bytes:6d} B, code={code_b:6d}/{spec.code_bytes:6d} B)"
+        )
+
+    if total_bytes > TOTAL_RAW_BUDGET:
+        failures.append(f"total raw {total_bytes} B exceeds TOTAL_RAW_BUDGET {TOTAL_RAW_BUDGET} B")
+    if total_gzip > TOTAL_GZIP_BUDGET:
+        failures.append(f"total gzip {total_gzip} B exceeds TOTAL_GZIP_BUDGET {TOTAL_GZIP_BUDGET} B")
 
     summary: dict[str, object] = {
         "total_bytes": total_bytes,
         "total_budget": total_budget,
+        "total_raw_cap": TOTAL_RAW_BUDGET,
+        "total_gzip_bytes": total_gzip,
+        "total_gzip_budget": total_gzip_budget,
+        "total_gzip_cap": TOTAL_GZIP_BUDGET,
+        "families": family_totals,
         "modules": report_modules,
     }
     if json_path is not None:
@@ -239,7 +330,10 @@ def check_budgets(out_dir: Path, *, json_path: Path | None = None) -> dict[str, 
             print(f"ERROR: {msg}", file=sys.stderr)
         raise SystemExit(1)
 
-    print(f"kernel-budget: ok ({len(report_modules)} binaries, {total_bytes:,} / {total_budget:,} B)")
+    print(
+        f"kernel-budget: ok ({len(report_modules)} binaries, "
+        f"raw={total_bytes:,}/{TOTAL_RAW_BUDGET:,} B, gz={total_gzip:,}/{TOTAL_GZIP_BUDGET:,} B)"
+    )
     return summary
 
 
@@ -274,14 +368,21 @@ def build_all(out: Path, *, use_wasm_opt: bool = True) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Build and inspect pyodide-llm WASM SIMD kernels.")
     parser.add_argument("out_dir", type=Path, help="Output directory for compiled .wasm / .so binaries")
-    parser.add_argument("--check-budget", action="store_true", help="Only inspect existing binaries and check SIZE_BUDGETS")
+    parser.add_argument("--check-budget", action="store_true", help="Only inspect existing binaries and check KERNEL_BUDGETS")
     parser.add_argument("--no-wasm-opt", action="store_true", help="Skip Binaryen wasm-opt post-processing")
     parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON size/section report")
+    parser.add_argument("--baseline", type=Path, default=None, help="Optional baseline JSON report for regression delta checks")
+    parser.add_argument("--max-delta-pct", type=float, default=10.0, help="Max allowed per-binary growth percent vs --baseline")
     args = parser.parse_args(argv)
 
     if not args.check_budget:
         build_all(args.out_dir, use_wasm_opt=not args.no_wasm_opt)
-    check_budgets(args.out_dir, json_path=args.json)
+    check_budgets(
+        args.out_dir,
+        json_path=args.json,
+        baseline_path=args.baseline,
+        max_delta_pct=args.max_delta_pct,
+    )
 
 
 if __name__ == "__main__":

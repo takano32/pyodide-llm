@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1086 [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化 — 未着手
-  - [ ] T1086.1 [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1086.1.1 [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1086.1.2 [高][性能] `kernels/build.py --check-budget` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1086.2 [高][WASM] `kernels/build.py --check-budget` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1086.2.1 [高][WASM] `kernels/build.py --check-budget` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1086.2.2 [高][性能] `kernels/build.py --check-budget` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1086.3 [中][検証] `kernels/build.py --check-budget` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1086.3.1 [中][テスト] `kernels/build.py --check-budget` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1086.3.2 [中][ベンチマーク] `kernels/build.py --check-budget` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1087 [高][WASM][安定性] WASM64（memory64）パスでの 4 GiB 境界（`0x1_0000_0000` 跨ぎ）ポインタ演算・オーバーフロー回帰テスト拡充 — 未着手
   - [ ] T1087.1 [高][WASM] `0x1_0000_0000` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1087.1.1 [高][WASM] `0x1_0000_0000` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -19980,21 +19970,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1086 [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化 — 状態: **未着手**
-- 背景: `T947` で総量予算は入ったが、個別カーネルの急膨張を早期検知できるようバイナリ別しきい値を設ける。
-
-#### T1086.1 [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1086.1.1 [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1086.1.2 [高][性能] `kernels/build.py --check-budget` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1086.2 [高][WASM] `kernels/build.py --check-budget` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1086.2.1 [高][WASM] `kernels/build.py --check-budget` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1086.2.2 [高][性能] `kernels/build.py --check-budget` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1086.3 [中][検証] `kernels/build.py --check-budget` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1086.3.1 [中][テスト] `kernels/build.py --check-budget` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1086.3.2 [中][ベンチマーク] `kernels/build.py --check-budget` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1087 [高][WASM][安定性] WASM64（memory64）パスでの 4 GiB 境界（`0x1_0000_0000` 跨ぎ）ポインタ演算・オーバーフロー回帰テスト拡充 — 状態: **未着手**
 - 背景: 32-bit 暗黙切り詰めバグは 4 GiB 超モデル実行時のみ顕在化するため、`tests/kernels/wasm64-regression-check.ts` に境界アドレス検証を追加する。

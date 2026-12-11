@@ -4285,6 +4285,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1059.3](T1059.md) [中][検証] `kv_q8_0_attn.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1059.3.1](T1059.md) [中][テスト] `kv_q8_0_attn.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1059.3.2](T1059.md) [中][CI] `kv_q8_0_attn.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1086](T1086.md) [高][WASM][性能] `kernels/build.py --check-budget` の 21 バイナリ総サイズ（現在 881 KB / 上限 1,146 KB）の個別カーネル予算表を導入し回帰監視強化
+  - [x] [T1086.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1086.1.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1086.1.2](T1086.md) [高][性能] `kernels/build.py --check-budget` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1086.2](T1086.md) [高][WASM] `kernels/build.py --check-budget` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1086.2.1](T1086.md) [高][WASM] `kernels/build.py --check-budget` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1086.2.2](T1086.md) [高][性能] `kernels/build.py --check-budget` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1086.3](T1086.md) [中][検証] `kernels/build.py --check-budget` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1086.3.1](T1086.md) [中][テスト] `kernels/build.py --check-budget` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1086.3.2](T1086.md) [中][ベンチマーク] `kernels/build.py --check-budget` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
