@@ -252,3 +252,45 @@ def test_python_m_pyodide_llm_help_subprocess():
     )
     assert proc.returncode == 0
     assert "chat" in proc.stdout and "translate" in proc.stdout and "convert" in proc.stdout and "eval" in proc.stdout
+
+
+def test_cli_catalog_subcommand_and_split_modules(tmp_path: Path) -> None:
+    """T1481: Verify catalog subcommand (--json, --filter, missing file) and modular command layout."""
+    from pyodide_llm.commands import catalog_cmd, chat, convert, eval_cmd, mcp_cmd
+
+    assert callable(chat._cmd_chat)
+    assert callable(convert._cmd_convert)
+    assert callable(eval_cmd._cmd_eval)
+    assert callable(mcp_cmd._cmd_mcp)
+    assert callable(catalog_cmd._cmd_catalog)
+
+    cat = tmp_path / "models.json"
+    cat.write_text(
+        json.dumps(
+            {
+                "models": [
+                    {"id": "tiny-lm", "name": "Tiny LM", "arch": "llama"},
+                    {"id": "qwen3-4b", "name": "Qwen3 4B", "arch": "qwen3"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    out = io.StringIO()
+    err = io.StringIO()
+    rc = main(["catalog", "--catalog", str(cat), "--filter", "qwen", "--json", "--no-kernel"], stdout=out, stderr=err)
+    assert rc == EXIT_OK
+    payload = json.loads(out.getvalue())
+    assert payload["ok"] is True
+    assert payload["count"] == 1
+    assert payload["models"][0]["id"] == "qwen3-4b"
+
+    out_missing = io.StringIO()
+    err_missing = io.StringIO()
+    rc_missing = main(
+        ["catalog", "--catalog", str(tmp_path / "nope.json"), "--no-kernel"],
+        stdout=out_missing,
+        stderr=err_missing,
+    )
+    assert rc_missing == EXIT_NOT_FOUND
+    assert "Catalog file not found" in err_missing.getvalue()
