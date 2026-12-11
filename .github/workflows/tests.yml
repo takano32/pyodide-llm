@@ -152,9 +152,20 @@ jobs:
         timeout-minutes: 10
         run: |
           t0=$(date +%s)
-          if [ ! -x .tmp/naga/bin/naga ]; then
+          if [ ! -x .tmp/naga/bin/naga ] || ! .tmp/naga/bin/naga --version >/dev/null 2>&1; then
+            rm -rf .tmp/naga
             rustup update stable --no-self-update
-            cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga
+            for attempt in 1 2 3; do
+              if cargo install naga-cli --version 31.0.1 --locked --root .tmp/naga; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::error::cargo install naga-cli failed after 3 attempts"
+                exit 1
+              fi
+              echo "::warning::cargo install naga-cli attempt ${attempt} failed; retrying in $((attempt * 5))s"
+              sleep $((attempt * 5))
+            done
           fi
           echo "$PWD/.tmp/naga/bin" >> "$GITHUB_PATH"
           NAGA_BIN="$PWD/.tmp/naga/bin/naga" node scripts/validate_wgsl.ts --strict-naga

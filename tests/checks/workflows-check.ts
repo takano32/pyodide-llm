@@ -210,4 +210,9 @@ for (const [name, content] of [["deploy.yml", deploy], ["tests.yml", testsYml]] 
   }
 }
 
+// T1384: tests.yml caches .tmp/naga binary, validates cached binary health, and retries crates.io install on miss
+for (const marker of ["id: naga-cache", "path: .tmp/naga", "key: naga-cli-", ".tmp/naga/bin/naga --version", "for attempt in 1 2 3"]) {
+  assert.ok(testsYml.includes(marker), `tests.yml is missing T1384 naga cache/retry marker: ${marker}`);
+}
+
 console.log(`ok (${ymls.length} workflows)`);
