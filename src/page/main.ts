@@ -31,7 +31,29 @@ mountAudioInputUI();
 
 // T1011: Defer non-initial panels and drawers into lazy chunks to keep main.js within the 45 kB gzip budget.
 const header = document.querySelector("header");
-void import("./components/HistoryDrawer.tsx").then(({ mountHistoryDrawer }) => mountHistoryDrawer(header));
+// T1018: Mount lightweight #history-toggle shell and lazy-load HistoryDrawer.tsx on first click.
+if (header) {
+  const historyHost = document.createElement("div");
+  historyHost.className = "history-host";
+  const historyToggle = document.createElement("button");
+  historyToggle.id = "history-toggle";
+  historyToggle.type = "button";
+  historyToggle.className = "history-toggle";
+  historyToggle.setAttribute("aria-expanded", "false");
+  historyToggle.setAttribute("aria-controls", "history-drawer");
+  historyToggle.textContent = "履歴";
+  historyHost.append(historyToggle);
+  header.append(historyHost);
+  historyToggle.addEventListener(
+    "click",
+    () => {
+      void import("./components/HistoryDrawer.tsx").then(({ mountHistoryDrawer }) =>
+        mountHistoryDrawer(header, { initialOpen: true, existingHost: historyHost }),
+      );
+    },
+    { once: true },
+  );
+}
 void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
 void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
 void import("./voice.ts").then(({ mountVoiceUI }) => mountVoiceUI());

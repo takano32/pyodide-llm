@@ -33,8 +33,8 @@ function triggerDownload(filename: string, content: string, mime: string): void 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function HistoryDrawer() {
-  const [open, setOpen] = useState(false);
+export function HistoryDrawer(props: { readonly initialOpen?: boolean } = {}) {
+  const [open, setOpen] = useState(Boolean(props.initialOpen));
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -285,10 +285,14 @@ export function HistoryDrawer() {
   );
 }
 
-export function mountHistoryDrawer(header: HTMLElement | null): void {
+export function mountHistoryDrawer(
+  header: HTMLElement | null,
+  options?: { readonly initialOpen?: boolean; readonly existingHost?: HTMLElement | null },
+): void {
   if (!header) return;
-  const host = document.createElement("div");
+  const host = options?.existingHost ?? document.createElement("div");
   host.className = "history-host";
-  header.append(host);
-  render(<HistoryDrawer />, host);
+  if (!host.parentElement) header.append(host);
+  host.replaceChildren();
+  render(<HistoryDrawer initialOpen={options?.initialOpen} />, host);
 }
