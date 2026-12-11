@@ -10,7 +10,9 @@ from engine.mmproj_budget import (
     _bilinear_resize,
     apply_exif_orientation,
     estimate_patch_budget,
+    mobile_vision_limits,
     parse_jpeg_exif_orientation,
+    plan_vision_batch_budget,
     resize_with_exif,
 )
 from engine.mmproj_vision import (
@@ -38,6 +40,8 @@ __all__ = [
     "apply_exif_orientation",
     "clear_vision_cache",
     "estimate_patch_budget",
+    "mobile_vision_limits",
+    "plan_vision_batch_budget",
     "generate_with_embeddings",
     "generate_with_image",
     "generate_with_video",

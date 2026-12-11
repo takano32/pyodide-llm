@@ -73,3 +73,45 @@ def test_parse_jpeg_exif_orientation_and_resize() -> None:
     big = np.zeros((600, 1200, 3), dtype=np.float32)
     resized = resize_with_exif(big, orientation=6, max_side=256)
     assert resized.shape == (256, 128, 3)
+
+
+def test_t1233_mobile_vision_limits_and_batch_budget() -> None:
+    import pytest
+    from engine.mmproj import mobile_vision_limits, plan_vision_batch_budget
+
+    l4 = mobile_vision_limits(4)
+    l8 = mobile_vision_limits(8)
+    l16 = mobile_vision_limits(16)
+    assert l4["max_side"] == 512 and l4["memory_ceiling_mb"] == 32.0
+    assert l8["max_side"] == 640 and l8["memory_ceiling_mb"] == 64.0
+    assert l16["max_side"] == 768 and l16["memory_ceiling_mb"] == 160.0
+    with pytest.raises(ValueError, match="positive"):
+        mobile_vision_limits(0)
+
+    # Empty batch
+    empty = plan_vision_batch_budget([], device_memory_gb=4)
+    assert empty["fits"] is True and empty["total_tokens"] == 0 and empty["reason"] == "empty"
+
+    # Too many images rejected cleanly
+    over = plan_vision_batch_budget([(1024, 1024)] * 5, device_memory_gb=8, max_images=4)
+    assert over["fits"] is False and "too_many_images" in over["reason"]
+
+    # 4 high-res photos on 4GB mobile device auto-downscale to fit 32MB & 768 tokens
+    plan4 = plan_vision_batch_budget([(4032, 3024)] * 4, device_memory_gb=4)
+    assert plan4["fits"] is True
+    assert plan4["downscaled"] is True
+    assert plan4["effective_max_size"] < 512
+    assert plan4["total_memory_mb"] <= 32.0
+    assert plan4["total_tokens"] <= 768
+
+    # 4 high-res photos on 8GB mobile device get higher budget than 4GB
+    plan8 = plan_vision_batch_budget([(4032, 3024)] * 4, device_memory_gb=8)
+    assert plan8["fits"] is True
+    assert plan8["total_memory_mb"] <= 64.0
+    assert plan8["effective_max_size"] >= plan4["effective_max_size"]
+
+    # Desktop (16GB) fits 4 photos with even larger resolution
+    plan16 = plan_vision_batch_budget([(4032, 3024)] * 4, device_memory_gb=16)
+    assert plan16["fits"] is True
+    assert plan16["total_memory_mb"] <= 160.0
+    assert plan16["effective_max_size"] >= plan8["effective_max_size"]

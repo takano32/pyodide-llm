@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -151,3 +152,97 @@ def resize_with_exif(
     new_h = max(1, int(round(h * scale)))
     new_w = max(1, int(round(w * scale)))
     return _bilinear_resize(oriented, new_h, new_w)
+
+
+def mobile_vision_limits(device_memory_gb: float | None) -> dict[str, int | float]:
+    """Return vision activation memory (MB), max image side, and token ceiling for device RAM (T1233)."""
+    if device_memory_gb is not None and device_memory_gb <= 0:
+        raise ValueError("device_memory_gb must be positive when specified")
+    if device_memory_gb is not None and device_memory_gb <= 4.0:
+        return {"memory_ceiling_mb": 32.0, "max_side": 512, "token_ceiling": 768}
+    if device_memory_gb is not None and device_memory_gb <= 8.0:
+        return {"memory_ceiling_mb": 64.0, "max_side": 640, "token_ceiling": 1536}
+    return {"memory_ceiling_mb": 160.0, "max_side": 768, "token_ceiling": 3072}
+
+
+def plan_vision_batch_budget(
+    images: Sequence[tuple[int, int]],
+    *,
+    device_memory_gb: float | None = None,
+    patch_size: int = 16,
+    merge_size: int = 2,
+    hidden_dim: int = 1024,
+    max_images: int = 4,
+) -> dict[str, Any]:
+    """Plan multi-image tile/resolution budget coupled to mobile RAM ceiling (T1233).
+
+    Automatically steps down effective_max_size in multiples of (patch_size * merge_size)
+    so multi-image batches stay within both memory_ceiling_mb and token_ceiling.
+    """
+    limits = mobile_vision_limits(device_memory_gb)
+    mem_ceiling = float(limits["memory_ceiling_mb"])
+    tok_ceiling = int(limits["token_ceiling"])
+    start_max_side = int(limits["max_side"])
+
+    if not images:
+        return {
+            "fits": True,
+            "effective_max_size": start_max_side,
+            "memory_ceiling_mb": mem_ceiling,
+            "token_ceiling": tok_ceiling,
+            "total_tokens": 0,
+            "total_memory_mb": 0.0,
+            "per_image": [],
+            "downscaled": False,
+            "reason": "empty",
+        }
+    if len(images) > max_images:
+        return {
+            "fits": False,
+            "effective_max_size": start_max_side,
+            "memory_ceiling_mb": mem_ceiling,
+            "token_ceiling": tok_ceiling,
+            "total_tokens": 0,
+            "total_memory_mb": 0.0,
+            "per_image": [],
+            "downscaled": False,
+            "reason": f"too_many_images ({len(images)} > {max_images})",
+        }
+
+    factor = patch_size * merge_size
+    min_side = factor * 4  # 128px floor for 16*2
+    candidate = start_max_side
+    best: dict[str, Any] | None = None
+
+    while candidate >= min_side:
+        per_image = [
+            estimate_patch_budget(
+                w,
+                h,
+                patch_size=patch_size,
+                merge_size=merge_size,
+                max_size=candidate,
+                hidden_dim=hidden_dim,
+            )
+            for (w, h) in images
+        ]
+        total_tokens = sum(int(item["tokens"]) for item in per_image)
+        total_mem = round(sum(float(item["estimated_memory_mb"]) for item in per_image), 2)
+        fits = total_mem <= mem_ceiling and total_tokens <= tok_ceiling
+        best = {
+            "fits": fits,
+            "effective_max_size": candidate,
+            "memory_ceiling_mb": mem_ceiling,
+            "token_ceiling": tok_ceiling,
+            "total_tokens": total_tokens,
+            "total_memory_mb": total_mem,
+            "per_image": per_image,
+            "downscaled": candidate < start_max_side,
+            "reason": "ok" if fits else "exceeds_mobile_ram_budget",
+        }
+        if fits:
+            return best
+        candidate -= factor
+
+    assert best is not None
+    return best
