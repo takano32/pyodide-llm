@@ -89,16 +89,6 @@
   - [ ] T1051.3 [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
     - [ ] T1051.3.1 [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
     - [ ] T1051.3.2 [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
-- [ ] T1052 [高][WebGPU][安定性] Android Chrome（Arm Mali / Adreno）での `GPUDevice.lost` 発生時における推論途中からの CPU 自動フォールバックと UI 状態復旧 — 未着手
-  - [ ] T1052.1 [高][WebGPU] `GPUDevice.lost` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1052.1.1 [高][WGSL] `GPUDevice.lost` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1052.1.2 [高][WebGPU] `GPUDevice.lost` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1052.2 [高][WGSL] `GPUDevice.lost` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1052.2.1 [高][WGSL] `GPUDevice.lost` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1052.2.2 [高][WebGPU] `GPUDevice.lost` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1052.3 [中][検証] `GPUDevice.lost` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1052.3.1 [中][テスト] `GPUDevice.lost` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1052.3.2 [中][CI] `GPUDevice.lost` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1053 [高][WebGPU][安定性] `device.pushErrorScope("validation")` / `"out-of-memory"` のパイプライン生成・初回ディスパッチ時の網羅的捕捉と診断メッセージ化 — 未着手
   - [ ] T1053.1 [高][WebGPU] `device.pushErrorScope("validation")` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1053.1.1 [高][WGSL] `device.pushErrorScope("validation")` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -20135,21 +20125,6 @@
 #### T1051.3 [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
 ##### T1051.3.1 [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
 ##### T1051.3.2 [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
-
-### T1052 [高][WebGPU][安定性] Android Chrome（Arm Mali / Adreno）での `GPUDevice.lost` 発生時における推論途中からの CPU 自動フォールバックと UI 状態復旧 — 状態: **未着手**
-- 背景: モバイル GPU のドライバタイムアウト（TDR）やバックグラウンド復帰によるデバイスロスト時に無応答にならないよう保証する。
-
-#### T1052.1 [高][WebGPU] `GPUDevice.lost` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1052.1.1 [高][WGSL] `GPUDevice.lost` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1052.1.2 [高][WebGPU] `GPUDevice.lost` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1052.2 [高][WGSL] `GPUDevice.lost` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1052.2.1 [高][WGSL] `GPUDevice.lost` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1052.2.2 [高][WebGPU] `GPUDevice.lost` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1052.3 [中][検証] `GPUDevice.lost` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1052.3.1 [中][テスト] `GPUDevice.lost` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1052.3.2 [中][CI] `GPUDevice.lost` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1053 [高][WebGPU][安定性] `device.pushErrorScope("validation")` / `"out-of-memory"` のパイプライン生成・初回ディスパッチ時の網羅的捕捉と診断メッセージ化 — 状態: **未着手**
 - 背景: WebGPU バリデーションエラーや VRAM 不足を黙殺せず、原因シェーダ名と対処法をユーザー・ログへ提示する。

@@ -4175,6 +4175,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1048.3](T1048.md) [高][検証] `tests/contracts/validate-wgsl-check.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1048.3.1](T1048.md) [高][テスト] `tests/contracts/validate-wgsl-check.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1048.3.2](T1048.md) [高][CI] `tests/contracts/validate-wgsl-check.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1052](T1052.md) [高][WebGPU][安定性] Android Chrome（Arm Mali / Adreno）での `GPUDevice.lost` 発生時における推論途中からの CPU 自動フォールバックと UI 状態復旧
+  - [x] [T1052.1](T1052.md) [高][WebGPU] `GPUDevice.lost` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1052.1.1](T1052.md) [高][WGSL] `GPUDevice.lost` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1052.1.2](T1052.md) [高][WebGPU] `GPUDevice.lost` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1052.2](T1052.md) [高][WGSL] `GPUDevice.lost` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1052.2.1](T1052.md) [高][WGSL] `GPUDevice.lost` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1052.2.2](T1052.md) [高][WebGPU] `GPUDevice.lost` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1052.3](T1052.md) [中][検証] `GPUDevice.lost` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1052.3.1](T1052.md) [中][テスト] `GPUDevice.lost` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1052.3.2](T1052.md) [中][CI] `GPUDevice.lost` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

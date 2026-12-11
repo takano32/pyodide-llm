@@ -191,6 +191,18 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       cos: cosTable, sin: sinTable, staging, force: gpuForce, remembered: gpuRemembered, direct: Boolean(direct),
       words: { done: GPU_DONE, failed: GPU_FAILED, beat: GPU_BEAT, wanted: GPU_WANTED } } });
   }
+  // T1052: Wake any in-flight synchronous GPU waiter immediately as failed on device.lost/stopGpu
+  // so Android Chrome (Mali/Adreno) TDR never stalls Atomics.wait before falling back to CPU.
+  function wakeInFlightGpuAsFailed() {
+    if (!ctl) return;
+    const wanted = Atomics.load(ctl, GPU_WANTED);
+    Atomics.store(ctl, GPU_WANTED, 0);
+    if (wanted > 0) {
+      Atomics.store(ctl, GPU_FAILED, 1);
+      Atomics.store(ctl, GPU_DONE, wanted);
+      Atomics.notify(ctl, GPU_DONE);
+    }
+  }
   // T953.2: bounded WebGPU device.lost recovery (re-acquires device and rebuilds weight/KV buffers from CPU memory,
   // or falls back safely to CPU inference after exhausting retries)
   const recovery = createGpuRecovery({
@@ -200,7 +212,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
       tokensOn = false;
       gpuEnd = 0;
       gpuStateAt = -1;
-      if (ctl) Atomics.store(ctl, GPU_WANTED, 0);
+      wakeInFlightGpuAsFailed();
       gpuWorker?.postMessage({ type: "stop" });
       gpuWorker = null;
       const prevSettle = settleGpu;
@@ -237,7 +249,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
     gpuOn = false;
     tokensOn = false;
     tokenStatus = null;
-    if (ctl) Atomics.store(ctl, GPU_WANTED, 0);  // T147: a request still under way writes nothing now
+    wakeInFlightGpuAsFailed();  // T147/T1052: abort and wake any in-flight GPU request
     gpuWorker?.postMessage({ type: "stop" });
     gpuWorker = null;
     gpuReason = why ?? REASONS.letGo;

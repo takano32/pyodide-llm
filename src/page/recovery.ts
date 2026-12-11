@@ -10,7 +10,7 @@ export function classifyError(message: string, opts?: { memory?: boolean }): Err
   if (opts?.memory || /out[- ]of[- ]memory|not enough memory|oom|allocate|wasm memory|heap|memory limit/i.test(message)) {
     return "oom";
   }
-  if (/device lost|webgpu|gpu adapter|gpu worker|shader|pipeline|refused a (?:block|step)/i.test(message)) {
+  if (/device lost|gpu was lost|gpu stopped|webgpu|gpu adapter|gpu worker|shader|pipeline|refused a (?:block|step|token)/i.test(message)) {
     return "webgpu-lost";
   }
   if (/opfs|quota|not enough space|insufficient|free space|storage/i.test(message)) {

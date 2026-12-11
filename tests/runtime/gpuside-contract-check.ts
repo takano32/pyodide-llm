@@ -1,6 +1,8 @@
 // tests/runtime/gpuside-contract-check.ts (T1322):
 // Verifies shared control helpers and contracts extracted between gpuside.ts and alone.ts.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { classifyError, recoveryActionsFor } from "../../src/page/recovery.ts";
 import { aloneVerdict, gpuPacking, OUTSIDE_VOCABULARY } from "../../src/runtime/forward/alone.ts";
 import {
   buildGpuTokensPlan,
@@ -65,5 +67,20 @@ assert.equal(gpuPacking("Q4_K"), "Q4_K");
 const v = aloneVerdict({ size: 1e9, layerWeights: 9e8, cpu: { GBps: 20, promptGMACs: 100 }, gpu: { stepMs: 10, promptMs: 5 } });
 assert.equal(v.cpuFaster, false);
 assert.ok(v.cpu > v.gpu);
+
+
+// T1052: GPUDevice.lost / refused token classification & in-flight waiter wake contract
+for (const msg of [
+  "the GPU was lost (unknown: TDR timeout on Mali)",
+  "the GPU refused a token (validation error)",
+  "The GPU stopped (device lost), and this model's weights were on it alone",
+]) {
+  assert.equal(classifyError(msg), "webgpu-lost", `must classify as webgpu-lost: ${msg}`);
+  const actions = recoveryActionsFor(msg);
+  assert.equal(actions[0]?.kind, "fallback-cpu", `first recovery action must be fallback-cpu for: ${msg}`);
+}
+const gpusideSource = readFileSync("src/runtime/forward/gpuside.ts", "utf8");
+assert.match(gpusideSource, /function wakeInFlightGpuAsFailed/, "gpuside.ts must define wakeInFlightGpuAsFailed");
+assert.match(gpusideSource, /Atomics\.notify\(ctl, GPU_DONE\)/, "gpuside.ts must wake Atomics.wait on device.lost");
 
 console.log("gpuside-contract-check: ok (shared gpuside/alone contract & helpers verified)");
