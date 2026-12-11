@@ -4055,6 +4055,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1121.3](T1121.md) [高][CI] `Quantization Quality Regression` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1121.3.1](T1121.md) [高][CI] `Quantization Quality Regression` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1121.3.2](T1121.md) [高][記録] `Quantization Quality Regression` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
+  - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1196.1.2](T1196.md) [最優先][設計] `src/python/engine/structured_doc.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1196.2](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1196.2.1](T1196.md) [最優先][実装] `src/python/engine/structured_doc.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1196.2.2](T1196.md) [最優先][整合] `src/python/engine/structured_doc.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1196.3](T1196.md) [高][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1196.3.1](T1196.md) [高][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1196.3.2](T1196.md) [高][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

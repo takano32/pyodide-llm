@@ -67,7 +67,7 @@ FEATURE_BUCKETS: tuple[str, ...] = ("core", "converter", "gpu", "benchmark", "ui
 
 _GPU_STEMS = {"gpu_layouts", "mmproj", "vit_preprocess"}
 _BENCHMARK_STEMS = {"benchmark", "bench", "metrics", "calibration", "perplexity"}
-_UI_STEMS = {"asr", "decide", "rag_hybrid", "rag", "structured_doc", "pfml", "translate", "markdown", "support_report"}
+_UI_STEMS = {"asr", "decide", "rag_hybrid", "rag", "structured_doc", "structured_doc_types", "structured_doc_glossary", "structured_doc_parsers", "pfml", "translate", "markdown", "support_report"}
 
 
 def classify_feature_bucket(rel_path: str) -> str:

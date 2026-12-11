@@ -306,3 +306,23 @@ def test_reconstruct_length_mismatch_raises():
     doc = parse_structured_document("# One\n\nTwo\n", fmt="markdown")
     with pytest.raises(ValueError, match="expected 2 translations"):
         reconstruct_document(doc, ["only one"])
+
+
+def test_structured_doc_modular_split_t1196() -> None:
+    """T1196: structured_doc is split across types, glossary, parsers, and facade modules."""
+    from pathlib import Path
+
+    from engine import structured_doc, structured_doc_glossary, structured_doc_parsers, structured_doc_types
+
+    assert structured_doc.Segment is structured_doc_types.Segment
+    assert structured_doc.parse_glossary is structured_doc_glossary.parse_glossary
+    assert structured_doc.extract_markdown is structured_doc_parsers.extract_markdown
+    engine_dir = Path(__file__).resolve().parents[2] / "src" / "python" / "engine"
+    for name in (
+        "structured_doc.py",
+        "structured_doc_types.py",
+        "structured_doc_glossary.py",
+        "structured_doc_parsers.py",
+    ):
+        line_count = len((engine_dir / name).read_text().splitlines())
+        assert line_count <= 600, f"{name} exceeds 600 lines ({line_count})"

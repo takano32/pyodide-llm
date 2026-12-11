@@ -36,16 +36,6 @@
   - [ ] T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 未着手
-  - [ ] T1196.1 [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1196.1.1 [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1196.1.2 [最優先][設計] `src/python/engine/structured_doc.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1196.2 [最優先][Python] `src/python/engine/structured_doc.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1196.2.1 [最優先][実装] `src/python/engine/structured_doc.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1196.2.2 [最優先][整合] `src/python/engine/structured_doc.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1196.3 [高][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1196.3.1 [高][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1196.3.2 [高][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1261 [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化 — 未着手
   - [ ] T1261.1 [最優先][セキュリティ] `tools.py` の脅威モデル・攻撃ベクトル・境界監査 — 未着手
     - [ ] T1261.1.1 [最優先][分析] `tools.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 未着手
@@ -20247,21 +20237,6 @@
 #### T979.3 [高][検証] `T978` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T979.3.1 [高][テスト] `T978` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T979.3.2 [高][ブラウザ] `T978` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 状態: **未着手**
-- 背景: リポジトリ内最大のソースファイル（1,089 行）であり変更影響が広すぎる。機能単位へ分割し単体テストを充実させる。
-
-#### T1196.1 [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1196.1.1 [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1196.1.2 [最優先][設計] `src/python/engine/structured_doc.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1196.2 [最優先][Python] `src/python/engine/structured_doc.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1196.2.1 [最優先][実装] `src/python/engine/structured_doc.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1196.2.2 [最優先][整合] `src/python/engine/structured_doc.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1196.3 [高][検証] `src/python/engine/structured_doc.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1196.3.1 [高][テスト] `src/python/engine/structured_doc.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1196.3.2 [高][CI] `src/python/engine/structured_doc.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1261 [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化 — 状態: **未着手**
 - 背景: ユーザー生成コードのブラウザ内 Pyodide 実行でタイムアウト後処理レースや無限再帰・ヒープ枯渇が起きないことを厳密テストで保証する。
