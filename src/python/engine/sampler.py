@@ -304,7 +304,9 @@ class NumpySampler:
         xtc_prob, xtc_thresh = sampling.xtc_probability, sampling.xtc_threshold
 
         def draw(logits, history, written):
-            if penalty != 1.0:
+            if logits.ndim != 1 or logits.size == 0:
+                raise ValueError("logits must be a non-empty 1-D array")
+            if penalty != 1.0 and history:
                 # Make the tokens of the last steps less likely: tiny models love to loop
                 recent = np.unique(history[-REPETITION_WINDOW:])
                 logits[recent] = np.where(logits[recent] > 0, logits[recent] / penalty, logits[recent] * penalty)
@@ -394,12 +396,17 @@ class KernelSampler:
     """
 
     def __init__(self, kernels, vocab_size):
+        if isinstance(vocab_size, bool) or not isinstance(vocab_size, (int, np.integer)) or vocab_size <= 0:
+            raise ValueError("vocab_size must be a positive integer")
+        vocab_size = int(vocab_size)
         probabilities, order = np.empty(vocab_size, dtype=np.float32), np.empty(vocab_size, dtype=np.int32)
         probabilities_p, order_p = probabilities.ctypes.data, order.ctypes.data
         kernel_penalize, kernel_sample = kernels["penalize"], kernels["sample"]
         known = {}  # id(logits) -> (logits, address): forward() returns the same array every time
 
         def address(logits):
+            if logits.ndim != 1 or logits.size == 0 or logits.size > vocab_size:
+                raise ValueError(f"logits must be a non-empty 1-D array with size <= vocab_size ({vocab_size})")
             entry = known.get(id(logits))
             if entry is None or entry[0] is not logits:
                 if logits.dtype != np.float32 or not logits.flags.c_contiguous:
