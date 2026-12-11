@@ -386,6 +386,18 @@ const PINNED_COMMIT = /^[0-9a-f]{40}$/i;
 
 export const isPinnedRevision = (revision: string) => PINNED_COMMIT.test(revision);
 
+/** T1296: Verify partial resume progress metadata and model.bin size (64-bit safe above 4 GiB). */
+export function validatePartialProgress(progress: PartialProgress, modelFileSize: number): boolean {
+  if (!Number.isSafeInteger(modelFileSize) || modelFileSize <= 0) return false;
+  if (!Number.isSafeInteger(progress.begin) || progress.begin < 0) return false;
+  if (!Number.isSafeInteger(progress.done) || progress.done < 0) return false;
+  if (!Number.isSafeInteger(progress.total) || progress.total <= 0) return false;
+  if (progress.done > progress.total) return false;
+  if (!Number.isSafeInteger(progress.bytes) || progress.bytes < 0) return false;
+  if (progress.bytes > 0 && modelFileSize > progress.bytes) return false;
+  return true;
+}
+
 export async function findPartial(
   name: string,
   expected: { converter: number; repo: string; revision: string; max_seq_len: number; now?: number },
@@ -434,7 +446,7 @@ export async function findPartial(
     return undefined;
   }
   const modelFile = await folder.getFileHandle("model.bin").then((h) => h.getFile(), (error) => { console.warn(`opfs: partial model.bin unreadable (${String(error)})`); return undefined; });
-  if (!modelFile || modelFile.size === 0) {
+  if (!modelFile || !validatePartialProgress(progress, modelFile.size)) {
     await cleanupIfUnused();
     return undefined;
   }

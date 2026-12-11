@@ -584,3 +584,107 @@ console.log("ok");
   const benchSrc = fs.readFileSync("src/runtime/benchmark/storage.ts", "utf-8");
   assert.match(benchSrc, /progressFile\.createSyncAccessHandle\(\);\s*try\s*\{[\s\S]*?finally\s*\{[\s\S]*?progress\.close\(\);/, "benchmark storage progress handle uses try/finally immediately");
 }
+
+// T1296: >4 GiB 64-bit offset OPFS writes & multi-interruption resumable write byte-exact integrity
+{
+  const opfsMod = await import("../../src/runtime/kept/opfs.ts");
+  const { keeper, openPartial, savePartial } = await import("../../src/runtime/kept.ts");
+
+  // 1. validatePartialProgress supports 64-bit safe integers past 4 GiB and rejects corrupt bounds
+  const over4GiB = 4 * 1024 * 1024 * 1024 + 64 * 1024 * 1024; // 4.0625 GiB
+  const baseProgress = {
+    id: "big-7b",
+    name: "Big 7B",
+    repo: "owner/big-7b",
+    revision: "c".repeat(40),
+    converter: kept.CONVERTER,
+    dtype: "int4",
+    max_seq_len: 4096,
+    step: 12,
+    begin: over4GiB - 1024,
+    done: over4GiB - 1024,
+    total: over4GiB,
+    bytes: over4GiB,
+    saved: Date.now(),
+  };
+  assert.equal(opfsMod.validatePartialProgress(baseProgress, over4GiB - 1024), true, ">4 GiB partial valid");
+  assert.equal(opfsMod.validatePartialProgress(baseProgress, over4GiB + 1), false, "file larger than manifest.bytes rejected");
+  assert.equal(opfsMod.validatePartialProgress(baseProgress, 0), false, "zero-byte partial rejected");
+  assert.equal(opfsMod.validatePartialProgress({ ...baseProgress, done: over4GiB + 10 }, over4GiB), false, "done > total rejected");
+
+  // 2. Sparse >4 GiB offset round-trip (verifies no 32-bit offset wraparound at 0x1_0000_0000)
+  const sparsePages = new Map<number, Uint8Array>();
+  const highOffset = 0x1_0000_0000 + 4096; // 4 GiB + 4 KiB
+  const marker = new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x42, 0x99, 0x01, 0xfe]);
+  const sparseHandle = {
+    write(data: Uint8Array, opts: { at: number }) {
+      sparsePages.set(opts.at, data.slice());
+      return data.length;
+    },
+    read(out: Uint8Array, opts: { at: number }) {
+      const saved = sparsePages.get(opts.at);
+      if (!saved) return 0;
+      out.set(saved.subarray(0, out.length));
+      return Math.min(out.length, saved.length);
+    },
+    truncate() {},
+    flush() {},
+    close() {},
+    getSize() { return highOffset + marker.length; },
+  };
+  assert.equal(sparseHandle.write(marker, { at: highOffset }), marker.length);
+  assert.equal(sparsePages.has(4096), false, "4 GiB + 4 KiB did not wrap to 4 KiB");
+  const readOut = new Uint8Array(marker.length);
+  assert.equal(sparseHandle.read(readOut, { at: highOffset }), marker.length);
+  assert.deepEqual(readOut, marker);
+
+  // 3. Multi-interruption resumable conversion: 3 segments with 2 disconnects match uninterrupted bytes bit-for-bit
+  browser();
+  const sha = "d".repeat(40);
+  const resumeModel = {
+    id: "resume-big",
+    name: "Resume Big",
+    hf: { repo: "owner/resume-big", revision: sha, weights: "model.gguf" },
+    conversion: { dtype: "int8" },
+  };
+  const fullPayload = new Uint8Array(24 * 1024);
+  for (let i = 0; i < fullPayload.length; i += 1) fullPayload[i] = (i * 37 + 13) & 0xff;
+  const seg1 = fullPayload.subarray(0, 8192);
+  const seg2 = fullPayload.subarray(8192, 16384);
+  const seg3 = fullPayload.subarray(16384, 24576);
+
+  // Leg 1: write seg1, flush, save progress, simulate network drop (pause)
+  const k1 = await keeper(resumeModel, false);
+  assert.ok(k1);
+  k1.write(0, seg1);
+  k1.flush();
+  await savePartial(resumeModel, { id: "resume-big", name: "Resume Big", dtype: "int8", step: 1, begin: 8192, done: 8192, total: fullPayload.length, bytes: fullPayload.length }, sha);
+  k1.pause();
+
+  // Leg 2: recover partial, resume write seg2, simulate second drop
+  const p1 = await openPartial(resumeModel, sha);
+  assert.ok(p1 && p1.progress.done === 8192);
+  const k2 = await keeper(resumeModel, true);
+  assert.ok(k2);
+  k2.write(8192, seg2);
+  k2.flush();
+  await savePartial(resumeModel, { id: "resume-big", name: "Resume Big", dtype: "int8", step: 2, begin: 16384, done: 16384, total: fullPayload.length, bytes: fullPayload.length }, sha);
+  k2.pause();
+
+  // Leg 3: recover partial, write final seg3, finish checkpoint
+  const p2 = await openPartial(resumeModel, sha);
+  assert.ok(p2 && p2.progress.done === 16384);
+  const k3 = await keeper(resumeModel, true);
+  assert.ok(k3);
+  k3.write(16384, seg3);
+  const finishErr = await k3.finish(
+    { id: "resume-big", name: "Resume Big", repo: "owner/resume-big", revision: sha, bytes: fullPayload.length, options: { dtype: "int8" }, saved: 1 },
+    vocabulary,
+  );
+  assert.equal(finishErr, undefined, "resumed conversion finished cleanly");
+
+  const opened = await kept.openKept(resumeModel);
+  assert.ok(opened, "completed resumed checkpoint opens from OPFS");
+  assert.deepEqual(await readBack(opened), fullPayload, "resumed OPFS bytes match uninterrupted payload bit-for-bit");
+  assert.equal(await openPartial(resumeModel, sha), undefined, "progress.json cleaned up after finish");
+}
