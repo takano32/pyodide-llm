@@ -392,14 +392,25 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .rag-chip-count { color: var(--muted); font-size: 0.7rem; }
 .rag-chip-remove { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0 2px; }
 .rag-chip-remove:hover { color: var(--text); }
-#rag-citations { flex-basis: 100%; }
-.rag-citations-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); font-size: 0.76rem; }
-.rag-citations-card > summary { cursor: pointer; color: var(--muted); }
+#rag-citations { flex-basis: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.rag-citations-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--panel); font-size: 0.76rem; max-width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.rag-citations-card > summary { cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
 .rag-citations-list { margin: 6px 0 0; padding-left: 18px; }
 .rag-citation-item { margin-bottom: 6px; }
-.rag-citation-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.rag-citation-toggle { width: 100%; min-height: 36px; padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rag-citation-toggle:hover, .rag-citation-toggle[aria-expanded="true"] { border-color: var(--accent); background: rgb(128 128 128 / 0.08); }
+.rag-citation-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; align-items: center; min-width: 0; }
+.rag-citation-head strong { overflow-wrap: anywhere; }
+.rag-citation-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rag-line-badge { font-size: 0.68rem; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rag-score { font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rag-snippet { margin: 3px 0 0; max-height: 90px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; }
+.rag-citation-preview { margin-top: 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--bg); padding: 8px 10px; max-width: 100%; box-sizing: border-box; }
+.rag-citation-preview[hidden] { display: none; }
+.rag-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rag-preview-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.rag-preview-close { min-width: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); cursor: pointer; font-size: 0.9rem; line-height: 1; }
+.rag-preview-body { margin: 0; max-height: min(40vh, 220px); overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.74rem; }
 
 /* T943.2.2: multi-tab active inference warning banner */
 #multitab-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 6px 6px; padding: 6px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); font-size: 0.78rem; color: var(--text); }

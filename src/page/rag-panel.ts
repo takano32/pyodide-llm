@@ -1,5 +1,5 @@
-// src/page/rag-panel.ts (T928.2): local document attachment (.md/.txt/code), chunking & embedding
-// progress indicator, document removal chips, and collapsible RAG citation card renderer.
+// src/page/rag-panel.ts (T928.2, T1265): local document attachment (.md/.txt/code), chunking & embedding
+// progress indicator, document removal chips, line-numbered citation cards, and interactive mobile-safe chunk preview.
 
 export type RagSearchMode = "vector" | "hybrid" | "hybrid_rerank";
 
@@ -9,6 +9,8 @@ export interface RagChunk {
   chunkIndex: number;
   text: string;
   vector: Float32Array;
+  startLine?: number;
+  endLine?: number;
 }
 
 export interface RagDocumentSummary {
@@ -24,6 +26,14 @@ export interface RagCitation {
   chunkIndex: number;
   score: number;
   snippet: string;
+  startLine?: number;
+  endLine?: number;
+}
+
+export interface ChunkSpan {
+  text: string;
+  startLine: number;
+  endLine: number;
 }
 
 const DEFAULT_DIM = 128;
@@ -79,21 +89,44 @@ function dot(a: Float32Array, b: Float32Array): number {
   return sum;
 }
 
-export function splitChunks(text: string, chunkSize = 400, overlap = 80): string[] {
-  const clean = text.trim();
-  if (!clean) return [];
+function countNewlinesBefore(text: string, offset: number): number {
+  let lines = 1;
+  const limit = Math.min(offset, text.length);
+  for (let i = 0; i < limit; i += 1) {
+    if (text.charCodeAt(i) === 10) lines += 1;
+  }
+  return lines;
+}
+
+export function splitChunksWithLines(text: string, chunkSize = 400, overlap = 80): ChunkSpan[] {
+  if (!text.trim()) return [];
   const size = Math.max(32, chunkSize);
   const stepOverlap = Math.max(0, Math.min(overlap, size - 1));
-  const out: string[] = [];
+  const out: ChunkSpan[] = [];
   let start = 0;
-  while (start < clean.length) {
-    const end = Math.min(clean.length, start + size);
-    const piece = clean.slice(start, end).trim();
-    if (piece) out.push(piece);
-    if (end >= clean.length) break;
+  while (start < text.length) {
+    const end = Math.min(text.length, start + size);
+    const raw = text.slice(start, end);
+    const piece = raw.trim();
+    if (piece) {
+      const leadTrim = raw.length - raw.trimStart().length;
+      const trailTrim = raw.length - raw.trimEnd().length;
+      const pieceStart = start + leadTrim;
+      const pieceEnd = Math.max(pieceStart, end - trailTrim - 1);
+      out.push({
+        text: piece,
+        startLine: countNewlinesBefore(text, pieceStart),
+        endLine: countNewlinesBefore(text, pieceEnd),
+      });
+    }
+    if (end >= text.length) break;
     start = Math.max(start + 1, end - stepOverlap);
   }
   return out;
+}
+
+export function splitChunks(text: string, chunkSize = 400, overlap = 80): string[] {
+  return splitChunksWithLines(text, chunkSize, overlap).map((span) => span.text);
 }
 
 /** In-browser local document RAG store for UI attachment, indexing progress, and citation preview */
@@ -139,18 +172,20 @@ export class LocalRagStore {
     },
   ): RagDocumentSummary {
     const docId = `doc_${++this.seq}`;
-    const pieces = splitChunks(text, options?.chunkSize ?? 400, options?.overlap ?? 80);
-    pieces.forEach((piece, idx) => {
+    const spans = splitChunksWithLines(text, options?.chunkSize ?? 400, options?.overlap ?? 80);
+    spans.forEach((span, idx) => {
       this.chunks.push({
         docId,
         filename,
         chunkIndex: idx,
-        text: piece,
-        vector: embedLightweight(piece),
+        text: span.text,
+        vector: embedLightweight(span.text),
+        startLine: span.startLine,
+        endLine: span.endLine,
       });
-      options?.onProgress?.(idx + 1, pieces.length);
+      options?.onProgress?.(idx + 1, spans.length);
     });
-    return { docId, filename, chunkCount: pieces.length };
+    return { docId, filename, chunkCount: spans.length };
   }
 
   removeDocument(docId: string): number {
@@ -245,11 +280,22 @@ export class LocalRagStore {
       chunkIndex: item.chunk.chunkIndex,
       score: Math.round(item.score * 10000) / 10000,
       snippet: item.chunk.text,
+      startLine: item.chunk.startLine,
+      endLine: item.chunk.endLine,
     }));
   }
 }
 
 export const localRagStore = new LocalRagStore();
+
+/** Format 1-based line range label (e.g. "L1–L5" or "L3") for citation cards & previews. */
+export function formatCitationLineRange(cite: Pick<RagCitation, "startLine" | "endLine">): string {
+  if (cite.startLine === undefined || cite.startLine <= 0) return "";
+  if (cite.endLine === undefined || cite.endLine <= cite.startLine) {
+    return `L${cite.startLine}`;
+  }
+  return `L${cite.startLine}–L${cite.endLine}`;
+}
 
 /** T928.2.2: render attached document chips with chunk count and remove buttons */
 export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
@@ -265,23 +311,42 @@ export function renderRagDocChips(docs: readonly RagDocumentSummary[]): string {
     .join("");
 }
 
-/** T928.2.3: render XSS-safe collapsible citation chunks and similarity scores */
+/** T1265: render XSS-safe interactive source chunk preview (filename, line numbers, full body) */
+export function renderRagCitationPreview(cite: RagCitation): string {
+  const lineRange = formatCitationLineRange(cite);
+  const lineMeta = lineRange ? `<span class="rag-line-badge">${escapeRagHtml(lineRange)}</span>` : "";
+  return [
+    `<div class="rag-preview-head">`,
+    `  <div class="rag-preview-title"><strong>[${cite.index}] ${escapeRagHtml(cite.filename)}</strong>${lineMeta}<span class="rag-score">chunk #${cite.chunkIndex + 1} · score ${cite.score.toFixed(2)}</span></div>`,
+    `  <button type="button" class="rag-preview-close" data-rag-preview-close="1" aria-label="Close citation preview">×</button>`,
+    `</div>`,
+    `<pre class="rag-preview-body">${escapeRagHtml(cite.snippet)}</pre>`,
+  ].join("\n");
+}
+
+/** T928.2.3 & T1265: render XSS-safe collapsible citation cards with click-to-preview & line numbers */
 export function renderRagCitationsCard(citations: readonly RagCitation[]): string {
   if (!citations.length) return "";
   const items = citations
-    .map(
-      (cite) =>
+    .map((cite, idx) => {
+      const lineRange = formatCitationLineRange(cite);
+      const lineBadge = lineRange ? `<span class="rag-line-badge">${escapeRagHtml(lineRange)}</span>` : "";
+      return (
         `<li class="rag-citation-item">` +
-        `<div class="rag-citation-head"><strong>[${cite.index}] ${escapeRagHtml(cite.filename)}</strong>` +
-        `<span class="rag-score">score ${cite.score.toFixed(2)}</span></div>` +
+        `<button type="button" class="rag-citation-toggle" data-rag-cite-idx="${idx}" aria-expanded="false">` +
+        `<span class="rag-citation-head"><strong>[${cite.index}] ${escapeRagHtml(cite.filename)}</strong>` +
+        `<span class="rag-citation-meta">${lineBadge}<span class="rag-score">score ${cite.score.toFixed(2)}</span></span></span>` +
+        `</button>` +
         `<pre class="rag-snippet">${escapeRagHtml(cite.snippet)}</pre>` +
-        "</li>",
-    )
+        "</li>"
+      );
+    })
     .join("");
   return [
     '<details class="rag-citations-card">',
     `  <summary>Referenced local chunks (${citations.length})</summary>`,
     `  <ol class="rag-citations-list">${items}</ol>`,
+    '  <div class="rag-citation-preview" role="region" aria-label="Citation source preview" aria-live="polite" hidden></div>',
     "</details>",
   ].join("\n");
 }
@@ -298,6 +363,9 @@ export function mountRagPanelUI(): void {
   if (!(fileInput instanceof HTMLInputElement) || !progressEl || !listEl || !citationsEl) {
     return;
   }
+
+  let activeCitations: RagCitation[] = [];
+  let selectedCiteIdx: number | null = null;
 
   // T963.2.3: Search mode switcher (Vector only / Hybrid BM25+Vector / Hybrid + Reranker)
   const ragBar = document.getElementById("rag-bar");
@@ -327,11 +395,55 @@ export function mountRagPanelUI(): void {
     ragBar.appendChild(modeSelect);
   }
 
+  const updateCitationPreview = (nextIdx: number | null) => {
+    selectedCiteIdx = nextIdx;
+    const previewEl = citationsEl.querySelector(".rag-citation-preview");
+    const toggles = citationsEl.querySelectorAll(".rag-citation-toggle");
+    toggles.forEach((btn) => {
+      const idxAttr = btn.getAttribute("data-rag-cite-idx");
+      const isSelected = nextIdx !== null && idxAttr === String(nextIdx);
+      btn.setAttribute("aria-expanded", isSelected ? "true" : "false");
+    });
+    if (!(previewEl instanceof HTMLElement)) return;
+    const cite = nextIdx !== null ? activeCitations[nextIdx] : undefined;
+    if (!cite) {
+      previewEl.hidden = true;
+      previewEl.innerHTML = "";
+      return;
+    }
+    previewEl.innerHTML = renderRagCitationPreview(cite);
+    previewEl.hidden = false;
+  };
+
+  citationsEl.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("[data-rag-preview-close]")) {
+      updateCitationPreview(null);
+      return;
+    }
+    const toggle = target.closest(".rag-citation-toggle");
+    if (!toggle) return;
+    const rawIdx = toggle.getAttribute("data-rag-cite-idx");
+    if (rawIdx === null) return;
+    const parsed = Number.parseInt(rawIdx, 10);
+    if (!Number.isFinite(parsed)) return;
+    updateCitationPreview(selectedCiteIdx === parsed ? null : parsed);
+  });
+
+  citationsEl.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && selectedCiteIdx !== null) {
+      updateCitationPreview(null);
+    }
+  });
+
   const refreshList = () => {
     const docs = localRagStore.listDocuments();
     listEl.innerHTML = renderRagDocChips(docs);
     listEl.hidden = docs.length === 0;
     if (docs.length === 0) {
+      activeCitations = [];
+      selectedCiteIdx = null;
       citationsEl.hidden = true;
       citationsEl.innerHTML = "";
     }
@@ -372,6 +484,8 @@ export function mountRagPanelUI(): void {
       if (localRagStore.listDocuments().length === 0) return;
       const hits = localRagStore.search(promptEl.value, 3);
       if (!hits.length) return;
+      activeCitations = hits;
+      selectedCiteIdx = null;
       citationsEl.innerHTML = renderRagCitationsCard(hits);
       citationsEl.hidden = false;
     });

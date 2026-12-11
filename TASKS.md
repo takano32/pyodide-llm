@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1265 [高][RAG][UI] RAG 引用（`#rag-citations`）クリック時の元チャンク本文・ファイル名・行番号プレビュー表示とモバイル狭小画面対応 — 未着手
-  - [ ] T1265.1 [高][UI] `#rag-citations` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T1265.1.1 [高][モバイル] `#rag-citations` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T1265.1.2 [高][a11y] `#rag-citations` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T1265.2 [高][UI] `#rag-citations` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T1265.2.1 [高][実装] `#rag-citations` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T1265.2.2 [高][i18n] `#rag-citations` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T1265.3 [中][検証] `#rag-citations` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T1265.3.1 [中][テスト] `#rag-citations` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T1265.3.2 [中][ブラウザ] `#rag-citations` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1266 [高][構造化出力][Python] `src/python/engine/grammar.py` の JSON Schema 制約（`anyOf` / `oneOf` / `$ref` 再帰定義 / `minLength` / `pattern`）カバレッジ拡充と不正スキーマ防御 — 未着手
   - [ ] T1266.1 [高][構造化出力] `src/python/engine/grammar.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1266.1.1 [高][分析] `src/python/engine/grammar.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19560,21 +19550,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1265 [高][RAG][UI] RAG 引用（`#rag-citations`）クリック時の元チャンク本文・ファイル名・行番号プレビュー表示とモバイル狭小画面対応 — 状態: **未着手**
-- 背景: 引用元をユーザーが即座に検証できる UX を狭小画面でも崩さず提供する。
-
-#### T1265.1 [高][UI] `#rag-citations` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T1265.1.1 [高][モバイル] `#rag-citations` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T1265.1.2 [高][a11y] `#rag-citations` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T1265.2 [高][UI] `#rag-citations` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T1265.2.1 [高][実装] `#rag-citations` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T1265.2.2 [高][i18n] `#rag-citations` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T1265.3 [中][検証] `#rag-citations` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T1265.3.1 [中][テスト] `#rag-citations` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T1265.3.2 [中][ブラウザ] `#rag-citations` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1266 [高][構造化出力][Python] `src/python/engine/grammar.py` の JSON Schema 制約（`anyOf` / `oneOf` / `$ref` 再帰定義 / `minLength` / `pattern`）カバレッジ拡充と不正スキーマ防御 — 状態: **未着手**
 - 背景: 再帰 `$ref` や複雑な正規表現による状態爆発・ハングを防ぐ上限ガードを追加する。

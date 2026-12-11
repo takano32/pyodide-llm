@@ -4735,6 +4735,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1264.3](T1264.md) [中][検証] `src/python/engine/rag.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1264.3.1](T1264.md) [中][テスト] `src/python/engine/rag.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1264.3.2](T1264.md) [中][CI] `src/python/engine/rag.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1265](T1265.md) [高][RAG][UI] RAG 引用（`#rag-citations`）クリック時の元チャンク本文・ファイル名・行番号プレビュー表示とモバイル狭小画面対応
+  - [x] [T1265.1](T1265.md) [高][UI] `#rag-citations` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T1265.1.1](T1265.md) [高][モバイル] `#rag-citations` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T1265.1.2](T1265.md) [高][a11y] `#rag-citations` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T1265.2](T1265.md) [高][UI] `#rag-citations` の DOM / CSS / イベント制御実装改修
+    - [x] [T1265.2.1](T1265.md) [高][実装] `#rag-citations` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T1265.2.2](T1265.md) [高][i18n] `#rag-citations` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T1265.3](T1265.md) [中][検証] `#rag-citations` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T1265.3.1](T1265.md) [中][テスト] `#rag-citations` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T1265.3.2](T1265.md) [中][ブラウザ] `#rag-citations` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
   - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
