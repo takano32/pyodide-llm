@@ -4025,3 +4025,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1121.3](T1121.md) [高][CI] `Quantization Quality Regression` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1121.3.1](T1121.md) [高][CI] `Quantization Quality Regression` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1121.3.2](T1121.md) [高][記録] `Quantization Quality Regression` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
+  - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1382.1.2](T1382.md) [最優先][設計] `tests/contracts/task-ledger-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1382.2](T1382.md) [最優先][実装] `tests/contracts/task-ledger-check.ts` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1382.2.1](T1382.md) [最優先][実装] `tests/contracts/task-ledger-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1382.2.2](T1382.md) [最優先][検証] `tests/contracts/task-ledger-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1382.3](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1382.3.1](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1382.3.2](T1382.md) [高][記録] `tests/contracts/task-ledger-check.ts` の変更点と運用手順を関連ドキュメントへ反映

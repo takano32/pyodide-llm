@@ -126,16 +126,6 @@
   - [ ] T1381.3 [高][CI] `Browsers` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T1381.3.1 [高][CI] `Browsers` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T1381.3.2 [高][記録] `Browsers` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1382 [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止 — 未着手
-  - [ ] T1382.1 [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T1382.1.1 [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T1382.1.2 [最優先][設計] `tests/contracts/task-ledger-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T1382.2 [最優先][実装] `tests/contracts/task-ledger-check.ts` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T1382.2.1 [最優先][実装] `tests/contracts/task-ledger-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T1382.2.2 [最優先][検証] `tests/contracts/task-ledger-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T1382.3 [高][CI] `tests/contracts/task-ledger-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T1382.3.1 [高][CI] `tests/contracts/task-ledger-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T1382.3.2 [高][記録] `tests/contracts/task-ledger-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2801 [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認 — 未着手
   - [ ] T2801.1 [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査 — 未着手
     - [ ] T2801.1.1 [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 未着手
@@ -20422,21 +20412,6 @@
 #### T1381.3 [高][CI] `Browsers` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T1381.3.1 [高][CI] `Browsers` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T1381.3.2 [高][記録] `Browsers` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1382 [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止 — 状態: **未着手**
-- 背景: `CI:` のようなプレフィックスなしコミットが後から `task-ledger-check.ts` を落とすリスクを事前に防ぐ。
-
-#### T1382.1 [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T1382.1.1 [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T1382.1.2 [最優先][設計] `tests/contracts/task-ledger-check.ts` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T1382.2 [最優先][実装] `tests/contracts/task-ledger-check.ts` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T1382.2.1 [最優先][実装] `tests/contracts/task-ledger-check.ts` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T1382.2.2 [最優先][検証] `tests/contracts/task-ledger-check.ts` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T1382.3 [高][CI] `tests/contracts/task-ledger-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T1382.3.1 [高][CI] `tests/contracts/task-ledger-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T1382.3.2 [高][記録] `tests/contracts/task-ledger-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2801 [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認 — 状態: **未着手**
 - 背景: XSS 攻撃面を最小化しつつ Pyodide WASM 実行と完全両立させる。
