@@ -92,6 +92,14 @@ try {
   page.on("pageerror", (e: Error) => errors.push(String(e)));
 
   await page.addInitScript(stubWorker);
+  // T2801: capture any Content-Security-Policy violations during browser navigation
+  await page.addInitScript(() => {
+    const bag: string[] = [];
+    (globalThis as unknown as Record<string, unknown>).__cspViolations = bag;
+    document.addEventListener("securitypolicyviolation", (ev) => {
+      bag.push(`${ev.violatedDirective}:${ev.blockedURI}`);
+    });
+  });
 
   for (const colorScheme of THEMES) {
     await page.emulateMedia({ colorScheme });

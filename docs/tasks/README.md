@@ -4115,3 +4115,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1382.3](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1382.3.1](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1382.3.2](T1382.md) [高][記録] `tests/contracts/task-ledger-check.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
+  - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T2801.1.2](T2801.md) [最優先][設計] `script-src` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T2801.2](T2801.md) [最優先][セキュリティ] `script-src` の防御実装強化と最小権限徹底
+    - [x] [T2801.2.1](T2801.md) [最優先][実装] `script-src` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T2801.2.2](T2801.md) [最優先][検証] `script-src` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T2801.3](T2801.md) [高][テスト] `script-src` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T2801.3.1](T2801.md) [高][テスト] `script-src` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T2801.3.2](T2801.md) [高][記録] `script-src` のセキュリティ前提・制限事項をドキュメントへ明記
