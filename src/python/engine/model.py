@@ -441,6 +441,8 @@ class Llama(_LlamaForwardMixin):
 
     def restore_state(self, snapshot: dict[str, Any]) -> int:
         """T1165: atomically restore attention KV cache and recurrent hybrid states from `snapshot_state()`."""
+        if not isinstance(snapshot, dict):
+            raise ValueError("hybrid state snapshot must be a dict")
         recurrent = snapshot.get("recurrent")
         if not isinstance(recurrent, dict) or set(recurrent.keys()) != set(self.states):
             raise ValueError(f"hybrid state snapshot keys mismatch: expected {tuple(self.states)}")
@@ -567,6 +569,8 @@ class Llama(_LlamaForwardMixin):
 
     def forward_many_logits(self, tokens, pos: int) -> np.ndarray:
         """T911.1.3/T911.3.1: forward a batch of tokens at `pos..pos+len-1` and return `(len(tokens), vocab_size)` logits."""
+        if int(pos) < 0:
+            raise ValueError(f"pos must be non-negative, got {pos}")
         seq = [int(t) for t in tokens]
         if not seq:
             return np.zeros((0, self.vocab_size), dtype=np.float32)
