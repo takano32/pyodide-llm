@@ -5045,6 +5045,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1387.3](T1387.md) [中][CI] `tests/contracts/contracts.test.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1387.3.1](T1387.md) [中][CI] `tests/contracts/contracts.test.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1387.3.2](T1387.md) [中][記録] `tests/contracts/contracts.test.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1388](T1388.md) [高][CI][安定性] 全 15 ワークフロー（`bench.yml`, `browsers.yml`, `catalog-links.yml`, `coi.yml`, `deploy.yml`, `draft.yml`, `fetch.yml`, `gguf.yml`, `gpu-prompt.yml`, `models.yml`, `preview.yml`, `quant-quality.yml`, `slow.yml`, `tests.yml`, `threads.yml`）の権限最小化・タイムアウト明示・リトライ統一監査
+  - [x] [T1388.1](T1388.md) [高][CI] `bench.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1388.1.1](T1388.md) [高][分析] `bench.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1388.1.2](T1388.md) [高][設計] `bench.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1388.2](T1388.md) [高][実装] `bench.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1388.2.1](T1388.md) [高][実装] `bench.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1388.2.2](T1388.md) [高][検証] `bench.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1388.3](T1388.md) [中][CI] `bench.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1388.3.1](T1388.md) [中][CI] `bench.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1388.3.2](T1388.md) [中][記録] `bench.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -215,4 +215,30 @@ for (const marker of ["id: naga-cache", "path: .tmp/naga", "key: naga-cli-", ".t
   assert.ok(testsYml.includes(marker), `tests.yml is missing T1384 naga cache/retry marker: ${marker}`);
 }
 
+// T1388: least-privilege permissions allowlist, <=180m timeout ceiling, and retry helper audit across all 15 workflows
+const EXPECTED_WORKFLOWS = [
+  "bench.yml", "browsers.yml", "catalog-links.yml", "coi.yml", "deploy.yml",
+  "draft.yml", "fetch.yml", "gguf.yml", "gpu-prompt.yml", "models.yml",
+  "preview.yml", "quant-quality.yml", "slow.yml", "tests.yml", "threads.yml",
+];
+assert.deepEqual([...ymls].sort(), EXPECTED_WORKFLOWS, "workflow inventory changed; update T1388 least-privilege audit");
+const ALLOWED_WRITE_SCOPES: Record<string, readonly string[]> = {
+  "catalog-links.yml": ["issues"],
+  "deploy.yml": ["pages", "id-token", "actions"],
+};
+for (const file of ymls) {
+  const text = fs.readFileSync(new URL(file, directory), "utf8");
+  assert.ok(!/permissions:\s*write-all/.test(text), `${file}: forbidden permissions: write-all`);
+  const allowed = ALLOWED_WRITE_SCOPES[file] ?? [];
+  for (const [, scope] of text.matchAll(/^\s+([a-z-]+):\s*write/gm)) {
+    assert.ok(allowed.includes(scope), `${file}: unapproved write permission '${scope}: write' (allowed: ${allowed.join(", ") || "none"})`);
+  }
+  for (const [, mins] of text.matchAll(/^    timeout-minutes:\s*(\d+)\s*$/gm)) {
+    const val = Number(mins);
+    assert.ok(val > 0 && val <= 180, `${file}: job timeout-minutes=${val} must be in 1..180`);
+  }
+}
+const retryHelper = fs.readFileSync(new URL("../scripts/retry.sh", import.meta.url), "utf8");
+assert.equal(spawnSync("bash", ["-n"], { input: retryHelper, encoding: "utf8" }).status, 0, "tests/scripts/retry.sh must pass bash -n");
+
 console.log(`ok (${ymls.length} workflows)`);
