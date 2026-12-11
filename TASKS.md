@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1017 [高][性能][バンドル] `ModelPicker.tsx` および `src/models/picker-meta.ts`（565 行）をモデル選択モーダル初回オープン時に遅延ロード — 未着手
-  - [ ] T1017.1 [高][分析] `ModelPicker.tsx` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1017.1.1 [高][性能] `ModelPicker.tsx` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1017.1.2 [高][設計] `ModelPicker.tsx` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1017.2 [高][実装] `ModelPicker.tsx` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1017.2.1 [高][実装] `ModelPicker.tsx` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1017.2.2 [高][ビルド] `ModelPicker.tsx` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1017.3 [中][検証] `ModelPicker.tsx` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1017.3.1 [中][テスト] `ModelPicker.tsx` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1017.3.2 [中][CI] `ModelPicker.tsx` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1018 [高][性能][バンドル] `HistoryDrawer.tsx` および `src/page/history.ts` の履歴パネル初回オープン時遅延ロード化 — 未着手
   - [ ] T1018.1 [高][分析] `HistoryDrawer.tsx` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1018.1.1 [高][性能] `HistoryDrawer.tsx` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -20120,21 +20110,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1017 [高][性能][バンドル] `ModelPicker.tsx` および `src/models/picker-meta.ts`（565 行）をモデル選択モーダル初回オープン時に遅延ロード — 状態: **未着手**
-- 背景: 初回表示はデフォルトモデルのセレクトのみで完結するため、ピッカー UI 一式を非同期チャンク化する。
-
-#### T1017.1 [高][分析] `ModelPicker.tsx` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1017.1.1 [高][性能] `ModelPicker.tsx` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1017.1.2 [高][設計] `ModelPicker.tsx` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1017.2 [高][実装] `ModelPicker.tsx` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1017.2.1 [高][実装] `ModelPicker.tsx` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1017.2.2 [高][ビルド] `ModelPicker.tsx` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1017.3 [中][検証] `ModelPicker.tsx` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1017.3.1 [中][テスト] `ModelPicker.tsx` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1017.3.2 [中][CI] `ModelPicker.tsx` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1018 [高][性能][バンドル] `HistoryDrawer.tsx` および `src/page/history.ts` の履歴パネル初回オープン時遅延ロード化 — 状態: **未着手**
 - 背景: 履歴ボタンを押すまで履歴描画・検索コードを初期チャンクから分離する。
