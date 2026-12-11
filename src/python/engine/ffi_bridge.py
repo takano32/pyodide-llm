@@ -65,9 +65,17 @@ class ProxyScope:
         self._released.add(pid)
 
     def release_all(self) -> ProxyLeakReport:
-        """Release all remaining tracked proxies and return a release report."""
+        """Release all remaining tracked proxies (even if one destroy raises) and return a release report."""
+        first_err: Exception | None = None
         for _, proxy in reversed(self._tracked):
-            self.release(proxy)
+            try:
+                self.release(proxy)
+            except Exception as exc:
+                self._released.add(id(proxy))
+                if first_err is None:
+                    first_err = exc
+        if first_err is not None:
+            raise first_err
         return self.report()
 
     def report(self) -> ProxyLeakReport:
