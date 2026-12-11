@@ -73,3 +73,24 @@ def test_validate_questions_payload_ssot() -> None:
 
     with pytest.raises(ValueError):
         validate_questions_payload([{"name": 123}])
+
+
+def test_no_stale_documented_ts_paths() -> None:
+    """Every TS/TSX file recorded in python-ts-boundary.md must exist on disk (T1415)."""
+    stale = sorted(rel for rel in _documented_ts_paths() if not (ROOT / rel).is_file())
+    assert stale == [], f"Stale (deleted) TS/TSX paths remain in python-ts-boundary.md: {stale}"
+
+
+def test_layer2_migration_priority_roadmap_and_summary_totals() -> None:
+    """Boundary doc must include T1415 Layer 2 priority order and accurate summary count."""
+    text = BOUNDARY_DOC.read_text(encoding="utf-8")
+    assert "T1415" in text
+    for tier in ("P1（最優先）", "P2（高）", "P3（中）", "P4（低・薄接着維持）"):
+        assert tier in text, f"Missing Layer 2 migration priority tier: {tier}"
+
+    m = re.search(r"^\|\s*\*\*合計\*\*\s*\|\s*\*\*(\d+)\*\*\s*\|", text, re.MULTILINE)
+    assert m is not None, "Summary total row not found in python-ts-boundary.md"
+    documented_count = len(_documented_ts_paths())
+    assert int(m.group(1)) == documented_count, (
+        f"Summary total ({m.group(1)}) != documented table rows ({documented_count})"
+    )
