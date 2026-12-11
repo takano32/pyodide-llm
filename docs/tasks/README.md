@@ -5425,6 +5425,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1690.3](T1690.md) [中][検証] `src/pyodide_llm/cli.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1690.3.1](T1690.md) [中][テスト] `src/pyodide_llm/cli.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1690.3.2](T1690.md) [中][CI] `src/pyodide_llm/cli.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1692](T1692.md) [高][Python][FFI] Pyodide 5 分割 ZIP（`engine.zip` 等）のオンデマンド遅延展開における欠損モジュールエラー回復テスト
+  - [x] [T1692.1](T1692.md) [高][Python] `engine.zip` の現状分析・境界条件洗い出しと設計
+    - [x] [T1692.1.1](T1692.md) [高][分析] `engine.zip` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1692.1.2](T1692.md) [高][設計] `engine.zip` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1692.2](T1692.md) [高][Python] `engine.zip` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1692.2.1](T1692.md) [高][実装] `engine.zip` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1692.2.2](T1692.md) [高][整合] `engine.zip` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1692.3](T1692.md) [中][検証] `engine.zip` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1692.3.1](T1692.md) [中][テスト] `engine.zip` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1692.3.2](T1692.md) [中][CI] `engine.zip` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
