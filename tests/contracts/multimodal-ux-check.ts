@@ -71,6 +71,8 @@ const {
   removeAttachmentAt,
   decodeImage,
   isHeicFile,
+  mediaAsked,
+  showVision,
   validateAttachmentFile,
 } = await import("../../src/page/image.ts");
 
@@ -248,5 +250,23 @@ await assert.rejects(
 );
 delete (globalThis as Record<string, unknown>).createImageBitmap;
 origCreateElement.createElement = savedCreate;
+
+
+// 10. T1234: text-only model hides #vision, clears pending attachments, and mediaAsked returns {}
+clearImage();
+addAttachmentFiles([makeMockFile("keep.png", "image/png", 512)]);
+assert.equal(getPendingAttachments().length, 1);
+const visionModel = { id: "v", name: "V", hf: { repo: "o/v", mmproj: "mmproj.gguf" } } as unknown as Parameters<typeof showVision>[0];
+const textOnlyModel = { id: "t", name: "T", hf: { repo: "o/t" } } as unknown as Parameters<typeof showVision>[0];
+showVision(visionModel);
+assert.equal(byId["vision"]?.hidden, false);
+assert.equal(getPendingAttachments().length, 1);
+showVision(textOnlyModel);
+assert.equal(byId["vision"]?.hidden, true);
+assert.equal(getPendingAttachments().length, 0);
+addAttachmentFiles([makeMockFile("ignored.png", "image/png", 512)]);
+const emptyMedia = await mediaAsked(textOnlyModel);
+assert.deepEqual(emptyMedia, {});
+clearImage();
 
 console.log("multimodal-ux-check: ok");

@@ -115,3 +115,46 @@ def test_t1233_mobile_vision_limits_and_batch_budget() -> None:
     assert plan16["fits"] is True
     assert plan16["total_memory_mb"] <= 160.0
     assert plan16["effective_max_size"] >= plan8["effective_max_size"]
+
+
+def test_t1234_unsupported_model_vision_guard_and_guidance() -> None:
+    import pytest
+    from engine.mmproj import (
+        generate_with_embeddings,
+        generate_with_image,
+        generate_with_video,
+        validate_vision_capability,
+    )
+
+    class TextOnlyModel:
+        pass
+
+    class VisionModel:
+        def forward_embeddings(self, embs, pos=0, need_logits=True):
+            return None
+
+    cap_text = validate_vision_capability(TextOnlyModel(), mmproj_bytes=b"abc")
+    assert cap_text["supported"] is False
+    assert cap_text["reason"] == "model_lacks_vision_embeddings"
+    assert "text-only" in str(cap_text["guidance"])
+
+    cap_missing = validate_vision_capability(VisionModel(), mmproj_bytes=b"")
+    assert cap_missing["supported"] is False
+    assert cap_missing["reason"] == "missing_mmproj"
+    assert "mmproj" in str(cap_missing["guidance"])
+
+    cap_proj = validate_vision_capability(VisionModel(), mmproj_bytes=b"abc", projector_type="unknown_proj")
+    assert cap_proj["supported"] is False
+    assert cap_proj["reason"] == "unsupported_projector_type"
+    assert "qwen3vl_merger" in str(cap_proj["guidance"])
+
+    cap_ok = validate_vision_capability(VisionModel(), mmproj_bytes=b"abc", projector_type="qwen3vl_merger")
+    assert cap_ok == {"supported": True, "reason": "ok", "guidance": ""}
+
+    # Entrypoints raise clear ValueError instead of crashing with AttributeError / struct.error
+    with pytest.raises(ValueError, match="text-only"):
+        list(generate_with_image(TextOnlyModel(), "hi", b"\x00" * 16, 2, 2, b"abc"))
+    with pytest.raises(ValueError, match="mmproj"):
+        list(generate_with_video(VisionModel(), "hi", [b"\x00" * 16], 2, 2, None))
+    with pytest.raises(ValueError, match="text-only"):
+        list(generate_with_embeddings(TextOnlyModel(), "hi", b"\x00" * 16, 1, 4))

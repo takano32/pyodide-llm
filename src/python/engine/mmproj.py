@@ -49,7 +49,52 @@ __all__ = [
     "parse_jpeg_exif_orientation",
     "prepare_vision_inputs",
     "resize_with_exif",
+    "validate_vision_capability",
 ]
+
+
+
+def validate_vision_capability(
+    model,
+    *,
+    mmproj_bytes=None,
+    require_mmproj: bool = True,
+    projector_type: str | None = None,
+) -> dict[str, object]:
+    """Verify that a model and vision projector support multimodal image/video input (T1234).
+
+    Returns {supported: bool, reason: str, guidance: str}.
+    """
+    if model is None or not callable(getattr(model, "forward_embeddings", None)):
+        return {
+            "supported": False,
+            "reason": "model_lacks_vision_embeddings",
+            "guidance": (
+                "The selected model is text-only and does not support image/video attachments. "
+                "Switch to a multimodal vision model (with mmproj) to attach images."
+            ),
+        }
+    if require_mmproj and (mmproj_bytes is None or len(memoryview(mmproj_bytes)) == 0):
+        return {
+            "supported": False,
+            "reason": "missing_mmproj",
+            "guidance": (
+                "No vision projector (mmproj) is loaded for this model. "
+                "Select a vision-capable model from the model picker to attach images."
+            ),
+        }
+    if projector_type is not None and projector_type not in SUPPORTED_PROJECTORS:
+        supported_list = ", ".join(sorted(SUPPORTED_PROJECTORS))
+        return {
+            "supported": False,
+            "reason": "unsupported_projector_type",
+            "guidance": (
+                f"Unsupported vision projector type {projector_type!r}. "
+                f"Supported projectors: {supported_list}."
+            ),
+        }
+    return {"supported": True, "reason": "ok", "guidance": ""}
+
 
 def _generate_with_vision_embeddings(
     model,
@@ -260,6 +305,9 @@ def generate_with_embeddings(
     """T887.2: inject precomputed float32 vision embeddings (e.g. from WebGpuVisionRunner) and yield text."""
     import time
 
+    cap = validate_vision_capability(model, require_mmproj=False)
+    if not cap["supported"]:
+        raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
     n_tok = int(num_tokens)
     p_dim = int(projection_dim)
@@ -291,6 +339,9 @@ def generate_with_image(
     """T284/T879: encode an RGBA image with mmproj, inject vision embeddings into the prompt, and yield generated text."""
     import time
 
+    cap = validate_vision_capability(model, mmproj_bytes=mmproj_bytes, require_mmproj=True)
+    if not cap["supported"]:
+        raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
     vision = _cached_mmproj(mmproj_bytes)
     rgba = np.frombuffer(rgba_bytes, dtype=np.uint8, count=int(width) * int(height) * 4).reshape(int(height), int(width), 4)
@@ -323,6 +374,9 @@ def generate_with_video(
 
     from engine.video import encode_video
 
+    cap = validate_vision_capability(model, mmproj_bytes=mmproj_bytes, require_mmproj=True)
+    if not cap["supported"]:
+        raise ValueError(str(cap["guidance"]))
     t0 = time.perf_counter()
     vision = _cached_mmproj(mmproj_bytes)
     rgb_frames = [
