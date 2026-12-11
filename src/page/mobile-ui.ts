@@ -368,27 +368,70 @@ export function mountAttachSheetUI(): void {
 
 const KEYBOARD_COMPACT_MAX_HEIGHT = 440;
 const MOBILE_MAX_WIDTH = 640;
+const PINCH_ZOOM_THRESHOLD = 1.05;
+
+export interface ViewportMetrics {
+  readonly innerWidth: number;
+  readonly innerHeight: number;
+  readonly visualWidth?: number;
+  readonly visualHeight?: number;
+  readonly visualScale?: number;
+  readonly promptFocused: boolean;
+}
+
+export interface ViewportKeyboardState {
+  readonly appHeightPx: number;
+  readonly keyboardOpen: boolean;
+  readonly isPinchZoomed: boolean;
+}
+
+/**
+ * Reconcile Android Chrome (`interactive-widget=resizes-content`) and iOS Safari (`visualViewport`)
+ * height signals without double-shrinking or false keyboard triggers during pinch-zoom.
+ */
+export function computeViewportKeyboardState(metrics: ViewportMetrics): ViewportKeyboardState {
+  const scale = metrics.visualScale ?? 1;
+  const isPinchZoomed = scale > PINCH_ZOOM_THRESHOLD;
+  const vw = isPinchZoomed
+    ? metrics.innerWidth
+    : (metrics.visualWidth ?? metrics.innerWidth);
+  const rawVisualHeight = metrics.visualHeight ?? metrics.innerHeight;
+  const vh = isPinchZoomed
+    ? metrics.innerHeight
+    : (metrics.innerHeight > 0 && rawVisualHeight > 0
+      ? Math.min(metrics.innerHeight, rawVisualHeight)
+      : Math.max(metrics.innerHeight, rawVisualHeight));
+  const appHeightPx = vh > 0 ? Math.round(vh) : 0;
+  const narrow = vw <= MOBILE_MAX_WIDTH;
+  const shortViewport = appHeightPx > 0 && appHeightPx < KEYBOARD_COMPACT_MAX_HEIGHT;
+  const keyboardOpen = !isPinchZoomed && narrow && (shortViewport || metrics.promptFocused);
+  return { appHeightPx, keyboardOpen, isPinchZoomed };
+}
 
 export function mountViewportKeyboardUI(): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   const promptEl = document.getElementById("prompt");
   const chatEl = document.getElementById("chat");
   let wasKeyboardOpen = false;
+  let lastAppliedHeight = -1;
 
   const syncViewport = (): void => {
     const vv = window.visualViewport;
-    const vh = vv ? vv.height : window.innerHeight;
-    const vw = vv ? vv.width : window.innerWidth;
-    if (vh > 0) {
-      document.documentElement.style.setProperty("--app-height", `${Math.round(vh)}px`);
+    const state = computeViewportKeyboardState({
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      visualWidth: vv ? vv.width : undefined,
+      visualHeight: vv ? vv.height : undefined,
+      visualScale: vv ? vv.scale : undefined,
+      promptFocused: promptEl !== null && document.activeElement === promptEl,
+    });
+    if (state.appHeightPx > 0 && state.appHeightPx !== lastAppliedHeight) {
+      document.documentElement.style.setProperty("--app-height", `${state.appHeightPx}px`);
+      lastAppliedHeight = state.appHeightPx;
     }
-    const narrow = vw <= MOBILE_MAX_WIDTH;
-    const promptFocused = promptEl !== null && document.activeElement === promptEl;
-    const shortViewport = vh > 0 && vh < KEYBOARD_COMPACT_MAX_HEIGHT;
-    const keyboardOpen = narrow && (shortViewport || promptFocused);
-    document.body.classList.toggle("keyboard-open", keyboardOpen);
+    document.body.classList.toggle("keyboard-open", state.keyboardOpen);
 
-    if (keyboardOpen) {
+    if (state.keyboardOpen) {
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
@@ -396,7 +439,7 @@ export function mountViewportKeyboardUI(): void {
         chatEl.scrollTop = chatEl.scrollHeight;
       }
     }
-    wasKeyboardOpen = keyboardOpen;
+    wasKeyboardOpen = state.keyboardOpen;
   };
 
   if (window.visualViewport) {

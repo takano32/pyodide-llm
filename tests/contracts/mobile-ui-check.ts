@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { computeAttachSheetPosition, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
+import { computeAttachSheetPosition, computeViewportKeyboardState, supportsPopoverApi } from "../../src/page/mobile-ui.ts";
 
 // T981: #attach-sheet viewport edge clamping & keyboard transition repositioning
 const cases: Array<{
@@ -80,4 +80,33 @@ const mobileUiTs = readFileSync("src/page/mobile-ui.ts", "utf8");
 assert.match(mobileUiTs, /event\.key === "Escape"/, "mobile-ui.ts must close fallback sheet on Escape");
 assert.match(mobileUiTs, /!sheet\.contains\(target\)/, "mobile-ui.ts must close fallback sheet on outside tap");
 
-console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback verified)`);
+// T983: interactive-widget=resizes-content & visualViewport reconciliation
+const indexHtml = readFileSync("index.html", "utf8");
+assert.match(indexHtml, /interactive-widget=resizes-content/, "index.html must declare interactive-widget=resizes-content");
+
+const androidResized = computeViewportKeyboardState({
+  innerWidth: 412, innerHeight: 380, visualWidth: 412, visualHeight: 380, visualScale: 1, promptFocused: true,
+});
+assert.equal(androidResized.appHeightPx, 380);
+assert.equal(androidResized.keyboardOpen, true);
+assert.equal(androidResized.isPinchZoomed, false);
+
+const iosSafariKb = computeViewportKeyboardState({
+  innerWidth: 375, innerHeight: 667, visualWidth: 375, visualHeight: 300, visualScale: 1, promptFocused: true,
+});
+assert.equal(iosSafariKb.appHeightPx, 300);
+assert.equal(iosSafariKb.keyboardOpen, true);
+
+const pinchZoomed = computeViewportKeyboardState({
+  innerWidth: 375, innerHeight: 667, visualWidth: 250, visualHeight: 320, visualScale: 1.5, promptFocused: false,
+});
+assert.equal(pinchZoomed.isPinchZoomed, true);
+assert.equal(pinchZoomed.appHeightPx, 667);
+assert.equal(pinchZoomed.keyboardOpen, false);
+
+const desktopState = computeViewportKeyboardState({
+  innerWidth: 1280, innerHeight: 800, visualWidth: 1280, visualHeight: 800, visualScale: 1, promptFocused: true,
+});
+assert.equal(desktopState.keyboardOpen, false);
+
+console.log(`mobile-ui-check: ok (${cases.length} attach-sheet clamp cases + popover fallback + viewport keyboard sync verified)`);
