@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1198 [高][Python][保守] 913 行の `src/python/engine/sampler.py` をロジットプロセッサ（ペナルティ/バイアス）・確率分布変換・サンプリング戦略へ分割 — 未着手
-  - [ ] T1198.1 [高][Python] `src/python/engine/sampler.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1198.1.1 [高][分析] `src/python/engine/sampler.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1198.1.2 [高][設計] `src/python/engine/sampler.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1198.2 [高][Python] `src/python/engine/sampler.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1198.2.1 [高][実装] `src/python/engine/sampler.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1198.2.2 [高][整合] `src/python/engine/sampler.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1198.3 [中][検証] `src/python/engine/sampler.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1198.3.1 [中][テスト] `src/python/engine/sampler.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1198.3.2 [中][CI] `src/python/engine/sampler.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1199 [高][Python][保守] 695 行の `src/python/engine/mcp_server.py` と 643 行の `src/python/engine/tools.py` のプロトコル処理とツール実装を分離 — 未着手
   - [ ] T1199.1 [高][Python] `src/python/engine/mcp_server.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1199.1.1 [高][分析] `src/python/engine/mcp_server.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19740,21 +19730,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1198 [高][Python][保守] 913 行の `src/python/engine/sampler.py` をロジットプロセッサ（ペナルティ/バイアス）・確率分布変換・サンプリング戦略へ分割 — 状態: **未着手**
-- 背景: サンプラ拡張時の見通しを改善し、各プロセッサを独立テスト可能にする。
-
-#### T1198.1 [高][Python] `src/python/engine/sampler.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1198.1.1 [高][分析] `src/python/engine/sampler.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1198.1.2 [高][設計] `src/python/engine/sampler.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1198.2 [高][Python] `src/python/engine/sampler.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1198.2.1 [高][実装] `src/python/engine/sampler.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1198.2.2 [高][整合] `src/python/engine/sampler.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1198.3 [中][検証] `src/python/engine/sampler.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1198.3.1 [中][テスト] `src/python/engine/sampler.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1198.3.2 [中][CI] `src/python/engine/sampler.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1199 [高][Python][保守] 695 行の `src/python/engine/mcp_server.py` と 643 行の `src/python/engine/tools.py` のプロトコル処理とツール実装を分離 — 状態: **未着手**
 - 背景: MCP プロトコル仕様更新と個別ツール追加を独立して保守できるようにする。

@@ -221,338 +221,61 @@ class Sampling:
                 if field.name not in known and field.name not in idle and getattr(self, field.name) != field.default]
 
 
-def dry_cap(base):
-    """T668: the largest exponent of DRY's penalty for a float32 base (0: none), llama.cpp's max_exponent: the
-    logarithm of the largest float32 over the base's, in float32 (llama.cpp's logf() may differ from the float32 of
-    the float64 logarithm in the last bit: only a quotient on a whole number would tell), where the base is more than
-    1.000001. The kernel is handed it (a WebAssembly side module has no logarithm without a data segment)."""
-    return int(np.float32(F32_MAX_LOG) / np.float32(math.log(base))) if base > CAPPED_BASE else 0
 
+from engine.sampler_cpu import (
+    argmax_like_cpu,
+    finite_like_cpu,
+    penalize_like_cpu,
+    sample_like_cpu,
+    walk_like_cpu,
+)
+from engine.sampler_processors import (
+    StopStringMatcher,
+    apply_frequency_penalty,
+    apply_logit_bias,
+    apply_logit_mask,
+    apply_xtc,
+    dry_cap,
+    dry_penalties,
+    dry_window,
+    greedy,
+    normalize_sampling_params,
+    sample_mirostat_v2,
+)
 
-def dry_penalties(window, breaking, multiplier, base, allowed):
-    """T668: DRY's penalty of each token it penalizes, {token: the float32 taken off its logit}, after the tokens of
-    window (the latest written, the oldest first). breaking: the tokens that are sequence breakers. multiplier and
-    base are float32 (as the kernel takes them), allowed a whole number.
-
-    llama.cpp's llama_sampler_dry_apply()'s steps (the notice at the head of this file), and kernels/kernel/sample.ts's
-    dry() and shaders/likecpu.ts's dryLikeCpu() take the same: (1) a run reaches back no further than the latest
-    breaker; (2) for each shift k, how long a run of the tokens up to the k-th latest is also the end of the window
-    (the Z-algorithm on the window backwards), at most (1)'s; (3) the token after each run of allowed tokens or more
-    would carry it on, and the longest of its runs counts; (4) a token that is no breaker loses
-    multiplier * base ** (that run - allowed), the exponent at most FLOAT_MAX_LOG / log(base) (in float32) where the
-    base is more than 1.000001. The power is multiplied out (the base times itself, in float64) where llama.cpp calls
-    pow(): the three of this page give the same float32 that way, and llama.cpp's differs from it only in the last
-    bits of a float64 (in a float32 only where it falls on a border)."""
-    count = len(window)
-    if count <= allowed:
-        return {}
-    back = window[::-1]  # back[j]: the j-th latest
-    # (1) the latest breaker limits a run
-    limit = count
-    for j in range(count):
-        if back[j] in breaking:
-            limit = j
-            break
-    if limit < allowed:
-        return {}
-    # (2) repeats[k]: how long a run up to the k-th latest is also the end of the window (at most limit)
-    repeats = [0] * count
-    left = right = 0
-    for k in range(1, count):
-        if k > right:
-            n = 0
-            while n + k < count and back[n] == back[n + k]:
-                n += 1
-            if n > 0:
-                left, right = k, k + n - 1
-        elif repeats[k - left] < right - k + 1:
-            n = repeats[k - left]
-        else:
-            i = right + 1
-            while i < count and back[i] == back[i - k]:
-                i += 1
-            n = i - k
-            left, right = k, i - 1
-        repeats[k] = min(n, limit)
-    # (3) the longest run each token would carry on
-    longest = {}
-    for k in range(1, count):
-        if repeats[k] >= allowed:
-            token = back[k - 1]
-            if longest.get(token, -1) < repeats[k]:
-                longest[token] = repeats[k]
-    # (4) the penalties
-    most = dry_cap(base)
-    penalties = {}
-    for token, run in longest.items():
-        if token in breaking:
-            continue
-        exponent = run - allowed
-        if most > 0 and exponent > most:
-            exponent = most
-        power = 1.0
-        for _ in range(exponent):
-            power *= base
-        penalties[token] = np.float32(multiplier * power)
-    return penalties
-
-
-def dry_window(written, last):
-    """T668: the tokens written that DRY looks at: the latest last of them (-1: all)"""
-    return written if last < 0 else written[max(len(written) - last, 0):]
-
-
-def greedy(logits):
-    """Greedy argmax sampling: take the token with the highest probability. NumPy's argmax takes a NaN for the
-    largest, so the logit it picks is finite exactly when the largest one is (T195)."""
-    token = int(np.argmax(logits))
-    if not math.isfinite(logits[token]):
-        raise ValueError(NOT_FINITE)
-    return token
-
-
-def apply_logit_mask(logits, mask):
-    """Apply a grammar/constraint logit mask in-place (T916).
-
-    Accepts either a boolean array (True = allowed, False = disallowed -> -inf)
-    or a float additive mask (0.0 = allowed, -inf = disallowed).
-    Raises ValueError if the mask disallows every token.
-    """
-    arr = np.asarray(mask)
-    if arr.shape != logits.shape:
-        raise ValueError(f"logit mask shape {arr.shape} does not match logits shape {logits.shape}")
-    if arr.dtype == np.bool_:
-        if not np.any(arr):
-            raise ValueError("logit mask disallowed all tokens")
-        logits[~arr] = -np.inf
-    else:
-        allowed = np.isfinite(arr)
-        if not np.any(allowed):
-            raise ValueError("logit mask disallowed all tokens")
-        logits += arr.astype(logits.dtype, copy=False)
-    return logits
-
-
-def apply_frequency_penalty(logits, written, penalty):
-    """T959.1.1: subtract frequency_penalty * count(token in recent written) from logits in-place."""
-    if penalty == 0.0 or not written:
-        return logits
-    recent = written[-REPETITION_WINDOW:]
-    tokens, counts = np.unique(recent, return_counts=True)
-    logits[tokens] -= np.float32(penalty) * counts.astype(np.float32)
-    return logits
-
-
-def apply_logit_bias(logits, logit_bias):
-    """T959.1.1: add per-token additive bias to logits in-place, ignoring out-of-vocabulary ids."""
-    if not logit_bias:
-        return logits
-    vocab = logits.size
-    for tid, bias in logit_bias:
-        if 0 <= tid < vocab:
-            logits[tid] += np.float32(bias)
-    return logits
-
-
-def apply_xtc(candidates, probabilities, xtc_probability, xtc_threshold, rng):
-    """T959.1.4: Exclude Top Choices (XTC) sampler step.
-
-    With probability xtc_probability, excludes all candidates whose probability is at least xtc_threshold
-    except the lowest-probability one among them, then renormalizes.
-    """
-    if xtc_probability <= 0.0 or probabilities.size < 2:
-        return candidates, probabilities
-    if rng.random() >= xtc_probability:
-        return candidates, probabilities
-    above = np.flatnonzero(probabilities >= xtc_threshold)
-    if above.size < 2:
-        return candidates, probabilities
-    # Keep the lowest-probability token among those >= threshold (ties: keep the last one)
-    min_prob = probabilities[above].min()
-    keep_among_above = int(above[np.flatnonzero(probabilities[above] == min_prob)[-1]])
-    keep_mask = np.ones(probabilities.size, dtype=np.bool_)
-    keep_mask[above] = False
-    keep_mask[keep_among_above] = True
-    kept_candidates = candidates[keep_mask]
-    kept_probs = probabilities[keep_mask]
-    total = float(kept_probs.sum())
-    if total > 0.0 and math.isfinite(total):
-        kept_probs = kept_probs / total
-    return kept_candidates, kept_probs
-
-
-def sample_mirostat_v2(logits, temperature, tau, eta, mu_state, rng):
-    """T959.1.3: Mirostat v2 adaptive target-entropy sampler (Basu et al. 2021 / llama.cpp)."""
-    best = logits.max()
-    if not math.isfinite(best):
-        raise ValueError(NOT_FINITE)
-    probs = np.exp((logits - best) / temperature).astype(np.float64)
-    probs /= probs.sum()
-    order = np.argsort(-probs, kind="stable")
-    sorted_probs = probs[order]
-    surprisals = -np.log2(np.maximum(sorted_probs, 1e-12))
-    keep = max(int(np.count_nonzero(surprisals <= mu_state[0])), 1)
-    kept_tokens = order[:keep]
-    kept_probs = sorted_probs[:keep]
-    kept_probs = kept_probs / kept_probs.sum()
-    cumulative = np.cumsum(kept_probs)
-    chosen_idx = min(int(np.searchsorted(cumulative, rng.random() * cumulative[-1], side="right")), keep - 1)
-    observed = -math.log2(max(float(kept_probs[chosen_idx]), 1e-12))
-    mu_state[0] = max(0.0, mu_state[0] - eta * (observed - tau))
-    return int(kept_tokens[chosen_idx])
-
-
-class StopStringMatcher:
-    """T959.1.2: streaming multi-token stop string detector with minimal safe holdback buffer.
-
-    Holds back only the longest trailing suffix that could still complete one of the stop strings,
-    emitting all earlier characters immediately and stopping cleanly on the earliest match.
-    """
-
-    def __init__(self, stops=None):
-        cleaned: list[str] = []
-        if isinstance(stops, str):
-            raw_list = [stops]
-        elif stops is None:
-            raw_list = []
-        else:
-            raw_list = list(stops)
-        for item in raw_list:
-            if isinstance(item, str) and item and item not in cleaned:
-                cleaned.append(item[:MAX_STOP_STRING_CHARS])
-                if len(cleaned) >= MAX_STOP_STRINGS:
-                    break
-        self.stops: tuple[str, ...] = tuple(cleaned)
-        self.max_len = max((len(s) for s in self.stops), default=0)
-        self._buf = ""
-        self.matched: str | None = None
-
-    @property
-    def active(self) -> bool:
-        return bool(self.stops)
-
-    def feed(self, piece: str) -> tuple[str, bool]:
-        if not self.stops:
-            return piece, False
-        self._buf += piece
-        earliest = -1
-        hit: str | None = None
-        for stop in self.stops:
-            idx = self._buf.find(stop)
-            if idx != -1 and (earliest == -1 or idx < earliest):
-                earliest = idx
-                hit = stop
-        if earliest != -1:
-            emit = self._buf[:earliest]
-            self._buf = ""
-            self.matched = hit
-            return emit, True
-        hold = 0
-        limit = min(len(self._buf), self.max_len - 1)
-        for length in range(limit, 0, -1):
-            suffix = self._buf[-length:]
-            if any(stop.startswith(suffix) for stop in self.stops):
-                hold = length
-                break
-        safe_end = len(self._buf) - hold
-        emit = self._buf[:safe_end]
-        self._buf = self._buf[safe_end:]
-        return emit, False
-
-    def flush(self) -> str:
-        rem = self._buf
-        self._buf = ""
-        return rem
-
-
-def normalize_sampling_params(raw: dict, vocab_size: int | None = None) -> dict:
-    """T959.2.3: safely normalize untrusted sampling parameters (URL / OpenAI-compatible API).
-
-    Clamps out-of-range numeric values, drops negative or out-of-vocabulary logit_bias ids,
-    sanitizes stop strings, and preserves valid keys for Sampling / generate().
-    """
-    if not isinstance(raw, dict):
-        return {}
-
-    def _finite_float(val, low: float, high: float, default: float) -> float:
-        if isinstance(val, bool):
-            return default
-        try:
-            num = float(val)
-        except (TypeError, ValueError):
-            return default
-        if not math.isfinite(num):
-            return default
-        return min(max(num, low), high)
-
-    def _int_range(val, low: int, high: int, default: int) -> int:
-        if isinstance(val, bool):
-            return default
-        try:
-            num = float(val)
-        except (TypeError, ValueError):
-            return default
-        if not math.isfinite(num):
-            return default
-        return min(max(int(round(num)), low), high)
-
-    out: dict = {}
-    if "temperature" in raw:
-        out["temperature"] = _finite_float(raw["temperature"], 0.0, 2.0, 0.0)
-    if "topp" in raw:
-        out["topp"] = _finite_float(raw["topp"], 0.0, 1.0, 0.9)
-    if "repetition_penalty" in raw:
-        val = raw["repetition_penalty"]
-        out["repetition_penalty"] = _finite_float(val, 0.1, 10.0, 1.0) if not isinstance(val, bool) else 1.0
-    if "top_k" in raw:
-        out["top_k"] = _int_range(raw["top_k"], 0, 1 << 20, 0)
-    if "min_p" in raw:
-        out["min_p"] = _finite_float(raw["min_p"], 0.0, 1.0, 0.0)
-    if "presence_penalty" in raw:
-        out["presence_penalty"] = _finite_float(raw["presence_penalty"], 0.0, 2.0, 0.0)
-    if "frequency_penalty" in raw:
-        out["frequency_penalty"] = _finite_float(raw["frequency_penalty"], 0.0, 2.0, 0.0)
-    if "mirostat_mode" in raw:
-        mode = _int_range(raw["mirostat_mode"], 0, 2, 0)
-        out["mirostat_mode"] = 2 if mode == 2 else 0
-    if "mirostat_tau" in raw:
-        out["mirostat_tau"] = _finite_float(raw["mirostat_tau"], 0.1, 20.0, 5.0)
-    if "mirostat_eta" in raw:
-        out["mirostat_eta"] = _finite_float(raw["mirostat_eta"], 0.001, 1.0, 0.1)
-    if "xtc_probability" in raw:
-        out["xtc_probability"] = _finite_float(raw["xtc_probability"], 0.0, 1.0, 0.0)
-    if "xtc_threshold" in raw:
-        out["xtc_threshold"] = _finite_float(raw["xtc_threshold"], 0.001, 0.5, 0.1)
-    if "logit_bias" in raw:
-        rb = raw["logit_bias"]
-        pairs = list(rb.items()) if isinstance(rb, dict) else (list(rb) if isinstance(rb, (list, tuple)) else [])
-        clean_bias: dict[int, float] = {}
-        for entry in pairs:
-            if not isinstance(entry, (list, tuple)) or len(entry) != 2:
-                continue
-            raw_tid, raw_val = entry
-            if isinstance(raw_tid, bool) or isinstance(raw_val, bool):
-                continue
-            try:
-                tid = int(raw_tid.strip()) if isinstance(raw_tid, str) else int(raw_tid)
-                val = float(raw_val)
-            except (TypeError, ValueError):
-                continue
-            if tid < 0 or (vocab_size is not None and tid >= vocab_size) or not math.isfinite(val):
-                continue
-            clean_bias[tid] = min(max(val, -100.0), 100.0)
-        out["logit_bias"] = tuple(sorted(clean_bias.items()))
-    if "stop" in raw:
-        rs = raw["stop"]
-        raw_stops = [rs] if isinstance(rs, str) else (list(rs) if isinstance(rs, (list, tuple)) else [])
-        clean_stops: list[str] = []
-        for s in raw_stops:
-            if isinstance(s, str) and s and s not in clean_stops:
-                clean_stops.append(s[:MAX_STOP_STRING_CHARS])
-                if len(clean_stops) >= MAX_STOP_STRINGS:
-                    break
-        out["stop"] = clean_stops
-    return out
+__all__ = [
+    "CAPPED_BASE",
+    "DRY",
+    "DRY_REFUSAL",
+    "EXTRA_REFUSAL",
+    "F32_MAX_LOG",
+    "KernelSampler",
+    "MAX_STOP_STRINGS",
+    "MAX_STOP_STRING_CHARS",
+    "MIROSTAT",
+    "NARROWING",
+    "NOT_FINITE",
+    "NumpySampler",
+    "REPETITION_WINDOW",
+    "Sampling",
+    "StopStringMatcher",
+    "XTC",
+    "apply_frequency_penalty",
+    "apply_logit_bias",
+    "apply_logit_mask",
+    "apply_xtc",
+    "argmax_like_cpu",
+    "dry_cap",
+    "dry_penalties",
+    "dry_window",
+    "finite_like_cpu",
+    "greedy",
+    "normalize_sampling_params",
+    "penalize_like_cpu",
+    "sample_like_cpu",
+    "sample_mirostat_v2",
+    "walk_like_cpu",
+]
 
 
 class NumpySampler:
@@ -788,126 +511,3 @@ class KernelSampler:
         self.drawing = drawing
 
 
-# T969.3: Python SSOT reference helpers replacing src/runtime/shaders/likecpu.ts.
-def penalize_like_cpu(logits, history, penalty, presence=0.0, written=None):
-    """Apply repetition + presence penalties in-place matching kernels/kernel/sample.ts."""
-    if penalty == 1.0 and not (presence > 0.0):
-        return logits
-    arr = np.asarray(logits, dtype=np.float32)
-    p = np.float32(penalty)
-    less = np.float32(presence) if presence > 0.0 else np.float32(0.0)
-    hist = list(history)[-REPETITION_WINDOW:]
-    if written is None:
-        sampled = set(hist)
-    else:
-        w = min(int(written), REPETITION_WINDOW)
-        sampled = set(hist[-w:]) if w > 0 else set()
-    for token in set(hist):
-        value = np.float32(arr[token])
-        if penalty == 1.0:
-            base_val = value
-        elif value > np.float32(0.0):
-            base_val = np.float32(value / p)
-        else:
-            base_val = np.float32(value * p)
-        arr[token] = np.float32(base_val - (less if token in sampled else np.float32(0.0)))
-    return arr
-
-
-def argmax_like_cpu(logits) -> int:
-    """First index of the largest logit (ignoring NaN)."""
-    best = -math.inf
-    first = 0
-    for i, v in enumerate(logits):
-        fv = float(v)
-        if fv > best:
-            best = fv
-            first = i
-    return first
-
-
-def finite_like_cpu(logits):
-    """Raise ValueError(NOT_FINITE) when largest logit is NaN, +inf, or all -inf (T195)."""
-    best = -math.inf
-    for v in logits:
-        fv = float(v)
-        if math.isnan(fv):
-            best = math.nan
-        elif fv > best:
-            best = fv
-    if not math.isfinite(best):
-        raise ValueError(f"the largest logit is {best}: no token is drawn from logits that are not finite (T195)")
-    return logits
-
-
-def walk_like_cpu(logits, temperature: float, topp: float, topk: int = 0, minp: float = 0.0):
-    """Kernel-parity probability walk (float32 probs, float64 cumulative sums)."""
-    finite_like_cpu(logits)
-    best = np.float32(logits[argmax_like_cpu(logits)])
-    nucleus = topp > 0.0 and topp < 1.0
-    temp32 = np.float32(temperature)
-    lowest = (
-        np.float32(best - np.float32(temp32 * np.float32(16.118095)))
-        if nucleus
-        else np.float32(-3.4028234663852886e38)
-    )
-    inverse = np.float32(np.float32(1.0) / temp32)
-    probs = []
-    index = []
-    for i, raw in enumerate(logits):
-        v = np.float32(raw)
-        if v >= lowest:
-            probs.append(np.float32(np.float32(v - best) * inverse))
-            index.append(i)
-    simd = len(probs) - (len(probs) % 4)
-    exp_floor = float(np.float32(math.exp(-87.0)))
-    probs_f = [
-        (exp_floor if k < simd else 0.0) if float(x) < -87.0 else float(np.float32(math.exp(float(x))))
-        for k, x in enumerate(probs)
-    ]
-    total = sum(probs_f)
-    top = max(probs_f) if probs_f else 0.0
-    order = list(range(len(probs_f)))
-    narrowed = topk > 0 and topk < len(probs_f)
-    if narrowed:
-        order.sort(key=lambda k: (-probs_f[k], index[k]))
-        order = order[:topk]
-        total = sum(probs_f[k] for k in order)
-    least = float(np.float32(np.float32(min(float(np.float32(minp)), 1.0)) * np.float32(top))) if minp > 0.0 else 0.0
-    last = len(order) - 1
-    if nucleus or narrowed:
-        cutoff = min(((1.0 - float(np.float32(topp))) / (len(order) - 1 if len(order) > 1 else 1)) * total, top) if nucleus else 0.0
-        order = [k for k in order if probs_f[k] >= cutoff and probs_f[k] >= least]
-        order.sort(key=lambda k: (-probs_f[k], index[k]))
-        limit = float(np.float32(topp)) * total if nucleus else math.inf
-        s = 0.0
-        last = len(order) - 1
-        for k, idx in enumerate(order):
-            s += probs_f[idx]
-            if s >= limit:
-                last = k
-                break
-    elif minp > 0.0:
-        order = [k for k in order if probs_f[k] >= least]
-        last = len(order) - 1
-    tokens = []
-    cumulative = []
-    s = 0.0
-    for k in range(last + 1):
-        idx = order[k]
-        s += probs_f[idx]
-        tokens.append(index[idx])
-        cumulative.append(s)
-    return {"tokens": tokens, "cumulative": cumulative, "mass": s}
-
-
-def sample_like_cpu(logits, temperature: float, topp: float, random_value: float, topk: int = 0, minp: float = 0.0) -> int:
-    """Draw a token matching kernels/kernel/sample.ts."""
-    if temperature == 0.0:
-        return argmax_like_cpu(finite_like_cpu(logits))
-    walk = walk_like_cpu(logits, temperature, topp, topk, minp)
-    goal = random_value * walk["mass"]
-    for tok, cum in zip(walk["tokens"], walk["cumulative"], strict=True):
-        if cum > goal:
-            return tok
-    return walk["tokens"][-1]
