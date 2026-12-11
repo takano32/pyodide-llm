@@ -329,3 +329,95 @@ def test_a_shortlist_of_another_vocabulary_is_refused():
     lex = read_shortlist(shortlist(2, 2, [[1]] * (VOCAB - 1) + [[VOCAB]]))
     with pytest.raises(ValueError, match="names the target's word 16 of 16"):
         Translator(made_up(), tokenizer(), tokenizer(), shortlist=lex).shortlisted([VOCAB - 1, 0])
+
+
+# ---- T1352: shortlist vocabulary projection speedup & en-ja / ja-en BLEU/quality regression
+
+def _char_bleu4(hyps: list[str], refs: list[str]) -> float:
+    import math
+    from collections import Counter
+
+    clipped = [0, 0, 0, 0]
+    totals = [0, 0, 0, 0]
+    hyp_len = 0
+    ref_len = 0
+    for h, r in zip(hyps, refs, strict=True):
+        hc, rc = list(h), list(r)
+        hyp_len += len(hc)
+        ref_len += len(rc)
+        for n in range(1, 5):
+            h_ng = Counter(tuple(hc[i : i + n]) for i in range(max(0, len(hc) - n + 1)))
+            r_ng = Counter(tuple(rc[i : i + n]) for i in range(max(0, len(rc) - n + 1)))
+            totals[n - 1] += sum(h_ng.values())
+            clipped[n - 1] += sum(min(c, r_ng[g]) for g, c in h_ng.items())
+    bp = 1.0 if hyp_len >= ref_len else math.exp(1.0 - ref_len / max(hyp_len, 1))
+    prec = sum(math.log(max(c, 1e-9) / max(t, 1)) for c, t in zip(clipped, totals, strict=True)) / 4.0
+    return bp * math.exp(prec) * 100.0
+
+
+def test_t1352_shortlist_projection_speedup_and_exact_row_parity():
+    import time
+
+    from engine.marian import Item
+
+    rng = np.random.default_rng(1352)
+    vocab, dim = 32000, 256
+    weights = rng.integers(-127, 128, size=(vocab, dim), dtype=np.int8)
+    bias = rng.standard_normal(vocab).astype(F) * 0.1
+    item = Item("Wemb", "intgemm8", (vocab, dim), weights, 12.0, False)
+    full = Affine(item, 12.0, bias)
+
+    rows = np.sort(rng.choice(vocab - 1, size=512, replace=False)).astype(np.int64)
+    short = full.only(rows)
+    shifted = full.only(rows + 1)
+
+    x = rng.standard_normal((1, dim)).astype(F)
+    full_out = full(x)
+    short_out = short(x)
+    # Bit-exact parity on every shortlisted row
+    assert np.array_equal(short_out, full_out[:, rows])
+    # Off-by-one shortlist index corruption is immediately detectable
+    assert not np.array_equal(shifted(x), full_out[:, rows])
+
+    # Speedup check: shortlist projection over 512 rows must be substantially faster than 32,000-row full projection
+    iters = 8
+    t0 = time.perf_counter()
+    for _ in range(iters):
+        full(x)
+    full_dt = time.perf_counter() - t0
+
+    t1 = time.perf_counter()
+    for _ in range(iters):
+        short(x)
+    short_dt = time.perf_counter() - t1
+
+    assert short_dt < full_dt, f"Expected shortlist projection ({short_dt:.4f}s) to be faster than full ({full_dt:.4f}s)"
+
+
+def test_t1352_fixture_shortlist_bleu_and_quality_regression():
+    import json
+    from pathlib import Path
+
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures"
+    full = json.loads((fixtures / "translations.json").read_text(encoding="utf-8"))
+    short = json.loads((fixtures / "translations-shortlist.json").read_text(encoding="utf-8"))
+
+    # Regression floors grounded in fxtranslate 0.5.0 reference fixtures (100 sentences each)
+    expected_floors = {
+        "en-ja 3.0": (50.0, 10),
+        "ja-en 3.0": (95.0, 90),
+        "ja-en 3.1": (95.0, 90),
+    }
+    for model_name, (min_bleu, min_exact) in expected_floors.items():
+        assert model_name in full["models"], f"Missing {model_name} in translations.json"
+        assert model_name in short["models"], f"Missing {model_name} in translations-shortlist.json"
+        f_tr = full["models"][model_name]["translations"]
+        s_tr = short["models"][model_name]["translations"]
+        assert len(f_tr) == 100 and len(s_tr) == 100
+        for idx, text in enumerate(s_tr):
+            assert isinstance(text, str) and len(text.strip()) > 0, f"{model_name}[{idx}] produced empty translation"
+            assert "\ufffd" not in text, f"{model_name}[{idx}] contains replacement character"
+        bleu = _char_bleu4(s_tr, f_tr)
+        exact = sum(1 for a, b in zip(f_tr, s_tr, strict=True) if a == b)
+        assert bleu >= min_bleu, f"{model_name} shortlist char-BLEU4 regressed: {bleu:.2f} < {min_bleu}"
+        assert exact >= min_exact, f"{model_name} shortlist exact matches regressed: {exact} < {min_exact}"
