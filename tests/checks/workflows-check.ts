@@ -241,4 +241,9 @@ for (const file of ymls) {
 const retryHelper = fs.readFileSync(new URL("../scripts/retry.sh", import.meta.url), "utf8");
 assert.equal(spawnSync("bash", ["-n"], { input: retryHelper, encoding: "utf8" }).status, 0, "tests/scripts/retry.sh must pass bash -n");
 
+// T1389: deploy.yml exports main_bundle, verifies live HTTP 200 + bundle hash after Pages deploy, and keeps T652 again retry job
+for (const marker of ["main_bundle:", "Verify live HTTP 200 and latest bundle hash", 'grep -qF "$MAIN_BUNDLE"', "  again:"]) {
+  assert.ok(deploy.includes(marker), `deploy.yml is missing T1389 deploy smoke/retry marker: ${marker}`);
+}
+
 console.log(`ok (${ymls.length} workflows)`);

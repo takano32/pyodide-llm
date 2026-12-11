@@ -33,6 +33,8 @@ jobs:
   # a rerun of a failed "deploy" uploads nothing, so it does not find two artifacts.
   build:
     runs-on: ubuntu-latest
+    outputs:
+      main_bundle: ${{ steps.bundle-hash.outputs.main_bundle }}
     # T262: a deploy is 3 to 4 minutes; without a limit of its own a stuck step held the queue for GitHub's 360
     # T652: the build and the tests take up to 15 minutes
     timeout-minutes: 30
@@ -109,6 +111,7 @@ jobs:
           echo "STEP_TESTS_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
       - name: Build the site
+        id: bundle-hash
         # (T367.3.1, dist-check: what was built, held to the names the Service Worker takes apart: a file it would
         # never drop the old copy of, or two that would put each other's copy out, is not deployed)
         run: |
@@ -116,6 +119,8 @@ jobs:
           npm run build
           node tests/checks/dist-check.ts
           node tests/checks/bundle-budget-check.ts
+          main_bundle=$(basename "$(ls dist/_astro/main.*.js | head -n 1)")
+          echo "main_bundle=${main_bundle}" >> "$GITHUB_OUTPUT"
           echo "STEP_BUILD_S=$(( $(date +%s) - t0 ))" >> "$GITHUB_ENV"
 
       - name: Write job timing summary
@@ -181,6 +186,39 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Verify live HTTP 200 and latest bundle hash (T1389)
+        if: steps.deployment.outcome == 'success' && steps.deployment.outputs.page_url != ''
+        timeout-minutes: 3
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          MAIN_BUNDLE: ${{ needs.build.outputs.main_bundle }}
+        run: |
+          base="${PAGE_URL%/}/"
+          ok=0
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/live-index.html -w '%{http_code}' --max-time 15 "${base}?smoke=${GITHUB_RUN_ID}-${attempt}" || echo "000")
+            if [ "$code" = "200" ] && [ -n "$MAIN_BUNDLE" ] && grep -qF "$MAIN_BUNDLE" /tmp/live-index.html; then
+              asset_code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "${base}_astro/${MAIN_BUNDLE}" || echo "000")
+              if [ "$asset_code" = "200" ]; then
+                ok=1
+                echo "Live deploy smoke OK (attempt ${attempt}): ${base} -> 200, _astro/${MAIN_BUNDLE} -> 200"
+                break
+              fi
+            fi
+            echo "Live smoke attempt ${attempt}: index=${code}, expected bundle=${MAIN_BUNDLE}; waiting 10s..."
+            sleep 10
+          done
+          {
+            echo "## Live Pages smoke verification (T1389)"
+            echo "- URL: ${base}"
+            echo "- Expected main bundle: \`${MAIN_BUNDLE}\`"
+            echo "- Result: $([ "$ok" -eq 1 ] && echo 'PASS (HTTP 200 + latest bundle hash verified)' || echo 'FAIL (stale CDN or non-200)')"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Live deploy smoke failed for ${base} (expected bundle ${MAIN_BUNDLE})"
+            exit 1
+          fi
 
   again:
     needs: [build, deploy]
