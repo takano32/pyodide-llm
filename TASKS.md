@@ -89,16 +89,6 @@
   - [ ] T1051.3 [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
     - [ ] T1051.3.1 [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
     - [ ] T1051.3.2 [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
-- [ ] T1053 [高][WebGPU][安定性] `device.pushErrorScope("validation")` / `"out-of-memory"` のパイプライン生成・初回ディスパッチ時の網羅的捕捉と診断メッセージ化 — 未着手
-  - [ ] T1053.1 [高][WebGPU] `device.pushErrorScope("validation")` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1053.1.1 [高][WGSL] `device.pushErrorScope("validation")` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1053.1.2 [高][WebGPU] `device.pushErrorScope("validation")` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1053.2 [高][WGSL] `device.pushErrorScope("validation")` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1053.2.1 [高][WGSL] `device.pushErrorScope("validation")` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1053.2.2 [高][WebGPU] `device.pushErrorScope("validation")` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1053.3 [中][検証] `device.pushErrorScope("validation")` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1053.3.1 [中][テスト] `device.pushErrorScope("validation")` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1053.3.2 [中][CI] `device.pushErrorScope("validation")` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1054 [高][WebGPU][精度] Direct3D / Metal / Vulkan 各バックエンドでの `f16` オーバーフロー（> 65504）対策クランプの全アテンション・RMSNorm シェーダ横断監査 — 未着手
   - [ ] T1054.1 [高][WebGPU] `f16` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1054.1.1 [高][WGSL] `f16` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -20125,21 +20115,6 @@
 #### T1051.3 [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
 ##### T1051.3.1 [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
 ##### T1051.3.2 [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
-
-### T1053 [高][WebGPU][安定性] `device.pushErrorScope("validation")` / `"out-of-memory"` のパイプライン生成・初回ディスパッチ時の網羅的捕捉と診断メッセージ化 — 状態: **未着手**
-- 背景: WebGPU バリデーションエラーや VRAM 不足を黙殺せず、原因シェーダ名と対処法をユーザー・ログへ提示する。
-
-#### T1053.1 [高][WebGPU] `device.pushErrorScope("validation")` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1053.1.1 [高][WGSL] `device.pushErrorScope("validation")` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1053.1.2 [高][WebGPU] `device.pushErrorScope("validation")` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1053.2 [高][WGSL] `device.pushErrorScope("validation")` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1053.2.1 [高][WGSL] `device.pushErrorScope("validation")` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1053.2.2 [高][WebGPU] `device.pushErrorScope("validation")` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1053.3 [中][検証] `device.pushErrorScope("validation")` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1053.3.1 [中][テスト] `device.pushErrorScope("validation")` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1053.3.2 [中][CI] `device.pushErrorScope("validation")` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1054 [高][WebGPU][精度] Direct3D / Metal / Vulkan 各バックエンドでの `f16` オーバーフロー（> 65504）対策クランプの全アテンション・RMSNorm シェーダ横断監査 — 状態: **未着手**
 - 背景: 過去履歴で頻発した Gemma / Qwen 系の f16 NaN 発散を全シェーダで予防的に監査・テスト化する。

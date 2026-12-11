@@ -3,7 +3,7 @@
 // patch embed + 2D RoPE + bidirectional multi-head attention + GELU FFN + 2x2 Spatial Merger MLP,
 // with per-layer progress callback and AbortSignal cancellation.
 import { VIT_ATTN, VIT_PATCH_EMBED, vitAttnParams, vitPatchParams } from "../shaders/vit.ts";
-import { layoutCacheFor } from "./pipeline-cache.ts";
+import { layoutCacheFor, withGpuErrorScope } from "./pipeline-cache.ts";
 
 export type VitConfig = {
   nLayers: number;
@@ -505,50 +505,53 @@ export class WebGpuVisionRunner {
     const outBytes = numTokens * projectionDim * 4;
     const { cos, sin } = buildVitRope2D(opts.gh, opts.gw, mergeSize, headDim, opts.ropeTheta ?? 10000);
 
-    const s = this.acquireScratch(n, numTokens, outBytes);
-    this.writeF32(s.bPatches, patches);
-    this.writeF32(s.bCos, cos);
-    this.writeF32(s.bSin, sin);
+    const s = await withGpuErrorScope(this.device, "vision ViT encode", () => {
+      const pool = this.acquireScratch(n, numTokens, outBytes);
+      this.writeF32(pool.bPatches, patches);
+      this.writeF32(pool.bCos, cos);
+      this.writeF32(pool.bSin, sin);
 
-    // T908.2.1: Consolidate patch embed + all ViT blocks + post-LN + 2x2 Spatial Merger into
-    // a single command encoder submit by default when per-layer progress is not requested.
-    const useSingleSubmit = opts.singleSubmit ?? !opts.onProgress;
-    if (useSingleSubmit) {
-      const enc = this.device.createCommandEncoder();
-      this.dispatchPass(enc, this.patchPipe, [s.bPatches, this.patchW, this.patchB, this.posEmbed, s.bX, s.uPatch], Math.ceil(embedDim / 64), n);
-      for (let i = 0; i < nLayers; i++) {
-        this.encodeLayer(enc, this.layers[i], s, n);
-      }
-      this.dispatchPass(enc, this.lnPipe, [s.bX, this.postLnW, this.postLnB, s.bH, s.uLn], Math.ceil(n / 64));
-      this.dispatchPass(enc, this.linearPipe, [s.bH, this.mm0W, this.mm0B, s.bMm0, s.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
-      this.dispatchPass(enc, this.linearPipe, [s.bMm0, this.mm2W, this.mm2B, s.bOut, s.uMm2], Math.ceil(projectionDim / 64), numTokens);
-      enc.copyBufferToBuffer(s.bOut, 0, s.bRead, 0, outBytes);
-      this.device.queue.submit([enc.finish()]);
-      opts.onProgress?.(nLayers, nLayers);
-    } else {
+      // T908.2.1: Consolidate patch embed + all ViT blocks + post-LN + 2x2 Spatial Merger into
+      // a single command encoder submit by default when per-layer progress is not requested.
+      const useSingleSubmit = opts.singleSubmit ?? !opts.onProgress;
+      if (useSingleSubmit) {
+        const enc = this.device.createCommandEncoder();
+        this.dispatchPass(enc, this.patchPipe, [pool.bPatches, this.patchW, this.patchB, this.posEmbed, pool.bX, pool.uPatch], Math.ceil(embedDim / 64), n);
+        for (let i = 0; i < nLayers; i++) {
+          this.encodeLayer(enc, this.layers[i], pool, n);
+        }
+        this.dispatchPass(enc, this.lnPipe, [pool.bX, this.postLnW, this.postLnB, pool.bH, pool.uLn], Math.ceil(n / 64));
+        this.dispatchPass(enc, this.linearPipe, [pool.bH, this.mm0W, this.mm0B, pool.bMm0, pool.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
+        this.dispatchPass(enc, this.linearPipe, [pool.bMm0, this.mm2W, this.mm2B, pool.bOut, pool.uMm2], Math.ceil(projectionDim / 64), numTokens);
+        enc.copyBufferToBuffer(pool.bOut, 0, pool.bRead, 0, outBytes);
+        this.device.queue.submit([enc.finish()]);
+        opts.onProgress?.(nLayers, nLayers);
+      } else {
       // Per-layer submissions (enables responsive progress reporting & AbortSignal cancellation)
       {
         const enc = this.device.createCommandEncoder();
-        this.dispatchPass(enc, this.patchPipe, [s.bPatches, this.patchW, this.patchB, this.posEmbed, s.bX, s.uPatch], Math.ceil(embedDim / 64), n);
+        this.dispatchPass(enc, this.patchPipe, [pool.bPatches, this.patchW, this.patchB, this.posEmbed, pool.bX, pool.uPatch], Math.ceil(embedDim / 64), n);
         this.device.queue.submit([enc.finish()]);
       }
       for (let i = 0; i < nLayers; i++) {
         opts.signal?.throwIfAborted();
         const enc = this.device.createCommandEncoder();
-        this.encodeLayer(enc, this.layers[i], s, n);
+        this.encodeLayer(enc, this.layers[i], pool, n);
         this.device.queue.submit([enc.finish()]);
         opts.onProgress?.(i + 1, nLayers);
       }
       opts.signal?.throwIfAborted();
       {
         const enc = this.device.createCommandEncoder();
-        this.dispatchPass(enc, this.lnPipe, [s.bX, this.postLnW, this.postLnB, s.bH, s.uLn], Math.ceil(n / 64));
-        this.dispatchPass(enc, this.linearPipe, [s.bH, this.mm0W, this.mm0B, s.bMm0, s.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
-        this.dispatchPass(enc, this.linearPipe, [s.bMm0, this.mm2W, this.mm2B, s.bOut, s.uMm2], Math.ceil(projectionDim / 64), numTokens);
-        enc.copyBufferToBuffer(s.bOut, 0, s.bRead, 0, outBytes);
+        this.dispatchPass(enc, this.lnPipe, [pool.bX, this.postLnW, this.postLnB, pool.bH, pool.uLn], Math.ceil(n / 64));
+        this.dispatchPass(enc, this.linearPipe, [pool.bH, this.mm0W, this.mm0B, pool.bMm0, pool.uMm0], Math.ceil(mergerHiddenDim / 64), numTokens);
+        this.dispatchPass(enc, this.linearPipe, [pool.bMm0, this.mm2W, this.mm2B, pool.bOut, pool.uMm2], Math.ceil(projectionDim / 64), numTokens);
+        enc.copyBufferToBuffer(pool.bOut, 0, pool.bRead, 0, outBytes);
         this.device.queue.submit([enc.finish()]);
       }
     }
+      return pool;
+    });
 
     await s.bRead.mapAsync(1); // GPUMapMode.READ
     const result = new Float32Array(s.bRead.getMappedRange(0, outBytes).slice(0));

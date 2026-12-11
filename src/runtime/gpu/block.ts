@@ -18,7 +18,7 @@ import { GROUP } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { perLayerParams } from "../shaders/steps.ts";
 import { isBlock, asTernary } from "./packings.ts";
-import { layoutCacheFor } from "./pipeline-cache.ts";
+import { layoutCacheFor, formatGpuScopeError } from "./pipeline-cache.ts";
 import { roundsMs } from "./timing.ts";
 import { gatedBy } from "./activations.ts";
 import type { Model } from "./device.ts";
@@ -533,8 +533,8 @@ async function block(m: Model, count: number, pos: number, wanted: () => boolean
   } finally {
     [invalid, full] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
   }
-  const error = invalid ?? full;
-  if (error) throw new Error(`the GPU refused a block (${error.message})`);
+  const diag = formatGpuScopeError("block dispatch", invalid, full);
+  if (diag) throw new Error(`the GPU refused a block (${diag})`);
   if (plan.direct) await device.queue.onSubmittedWorkDone();
   else await keysBack(m, () => !timing && wanted());
 }

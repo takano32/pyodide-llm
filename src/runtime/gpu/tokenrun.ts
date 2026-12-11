@@ -1,3 +1,4 @@
+import { formatGpuScopeError } from "./pipeline-cache.ts";
 // gpu/tokenrun.ts (T740, T884.1): GPU token dispatch and step execution split from gpu/tokens.ts.
 import { MAP_READ, bind, dispatch, widestHead } from "./device.ts";
 import { GROUP } from "../shaders/common.ts";
@@ -302,8 +303,8 @@ export async function runTokens(m: Model, dispatches: Pass[], { count, pos, stat
   } finally {
     [invalid, full] = await Promise.all([device.popErrorScope(), device.popErrorScope()]);
   }
-  const error = invalid ?? full;
-  if (error) throw new Error(`the GPU refused a token (${error.message})`);
+  const diag = formatGpuScopeError("token dispatch", invalid, full);
+  if (diag) throw new Error(`the GPU refused a token (${diag})`);
   await g.readback.mapAsync(MAP_READ);
   try {
     const words = new Uint32Array(g.readback.getMappedRange(0, idsBytes + STATE_BYTES).slice(0));

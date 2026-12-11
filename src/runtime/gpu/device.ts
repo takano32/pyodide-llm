@@ -15,7 +15,7 @@ import { deviceKey, deviceFeatures } from "../shaders/key.ts";
 import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
-import { layoutCacheFor, compilePipelinesParallel } from "./pipeline-cache.ts";
+import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger } from "./pipeline-cache.ts";
 import type { PipelineCompileStats } from "./pipeline-cache.ts";
 import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
 import type { Own } from "../shaders/prompt.ts";
@@ -212,6 +212,7 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
       lost = `the GPU was lost (${info.reason}${info.message ? `: ${info.message}` : ""})`;
       if (!stopping && info.reason !== "destroyed") postMessage({ type: "lost", reason: lost } satisfies FromGpu);
     });
+    attachUncapturedErrorLogger(device);
     // T148: what the page keeps of an earlier visit counts only for the same adapter and browser
     // (and the shaders of this deployment: a site whose shaders changed chooses anew, the review of T148)
     // (T232: a ternary model's key holds its own shaders too; T547.2.3: and a model of Q4_K blocks its own)
@@ -326,19 +327,9 @@ async function readBack(m: Model, source: GPUBuffer, bytes: number, from = 0) {
     target.destroy();
   }
 }
-// what fn does on the GPU, a validation error of it thrown (a pipeline or a bind group the device refused)
-async function validated<T>(m: Model, fn: () => T): Promise<Awaited<T>> {
-  m.device.pushErrorScope("validation");
-  let result!: Awaited<T>, failure: unknown;
-  try {
-    result = await fn();
-  } catch (error) {
-    failure = error;
-  }
-  const invalid = await m.device.popErrorScope();
-  if (failure) throw failure;
-  if (invalid) throw new Error(invalid.message);
-  return result;
+// what fn does on the GPU, validation and out-of-memory errors thrown with diagnostics (T1053)
+function validated<T>(m: Model, fn: () => T, label = "GPU pipeline/dispatch"): Promise<Awaited<T>> {
+  return withGpuErrorScope(m.device, label, fn);
 }
 const pipelineOf = (m: Model, code: string, constants?: Record<string, number>) =>
   layoutCacheFor(m.device).createPipelineAsync(code, constants);

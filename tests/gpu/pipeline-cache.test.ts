@@ -7,8 +7,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   SharedPipelineLayoutCache,
+  attachUncapturedErrorLogger,
   compilePipelinesParallel,
   extractGroup0Bindings,
+  formatGpuScopeError,
+  withGpuErrorScope,
 } from "../../src/runtime/gpu/pipeline-cache.ts";
 
 const SHADER_A = `
@@ -193,5 +196,122 @@ describe("T951 SharedPipelineLayoutCache & compilePipelinesParallel", () => {
     };
     walk(srcRoot);
     expect(hits).toEqual([]);
+  });
+});
+
+describe("T1053 WebGPU error scope capture & diagnostics", () => {
+  it("formats validation, out-of-memory, and combined GPU scope errors", () => {
+    expect(formatGpuScopeError("op", null, null)).toBeNull();
+    expect(formatGpuScopeError("pipeline \"attn\"", { message: "bad binding" }, null)).toBe(
+      "pipeline \"attn\": [WebGPU validation]: bad binding",
+    );
+    expect(formatGpuScopeError("block dispatch", null, { message: "OOM 2GB" })).toBe(
+      "block dispatch: [WebGPU out-of-memory]: OOM 2GB",
+    );
+    expect(
+      formatGpuScopeError("startup", { message: "invalid shader" }, { message: "alloc failed" }),
+    ).toBe("startup: [WebGPU validation]: invalid shader; [WebGPU out-of-memory]: alloc failed");
+  });
+
+  it("pushes out-of-memory + validation scopes and pops LIFO on success, GPU error, and JS throw", async () => {
+    const events: string[] = [];
+    let popQueue: (GPUError | null)[] = [null, null];
+    const mockDevice = {
+      pushErrorScope: (filter: string) => {
+        events.push(`push:${filter}`);
+      },
+      popErrorScope: async () => {
+        events.push("pop");
+        return popQueue.shift() ?? null;
+      },
+    } as unknown as GPUDevice;
+
+    const ok = await withGpuErrorScope(mockDevice, "test-ok", async () => 42);
+    expect(ok).toBe(42);
+    expect(events).toEqual(["push:out-of-memory", "push:validation", "pop", "pop"]);
+
+    events.length = 0;
+    popQueue = [{ message: "binding mismatch" }, null];
+    await expect(withGpuErrorScope(mockDevice, "pipeline \"q4k\"", async () => "x")).rejects.toThrow(
+      "pipeline \"q4k\": [WebGPU validation]: binding mismatch",
+    );
+    expect(events).toEqual(["push:out-of-memory", "push:validation", "pop", "pop"]);
+
+    events.length = 0;
+    popQueue = [null, { message: "device memory exhausted" }];
+    await expect(withGpuErrorScope(mockDevice, "vision ViT encode", async () => "y")).rejects.toThrow(
+      "vision ViT encode: [WebGPU out-of-memory]: device memory exhausted",
+    );
+
+    events.length = 0;
+    popQueue = [{ message: "invalid WGSL" }, null];
+    await expect(
+      withGpuErrorScope(mockDevice, "pipeline \"broken\"", async () => {
+        throw new Error("driver reject");
+      }),
+    ).rejects.toThrow("driver reject (pipeline \"broken\": [WebGPU validation]: invalid WGSL)");
+    expect(events).toEqual(["push:out-of-memory", "push:validation", "pop", "pop"]);
+  });
+
+  it("captures scope errors during compilePipelinesParallel and signals CPU fallback", async () => {
+    let call = 0;
+    const mockDevice = {
+      createShaderModule: ({ code }: { code: string }) => ({ code }),
+      createComputePipelineAsync: async () => ({ label: "p", getBindGroupLayout: () => ({}) }),
+      pushErrorScope: () => {},
+      popErrorScope: async () => {
+        call += 1;
+        // 1st task (2 pops): clean; 2nd task validation pop (#3): fails
+        if (call === 3) return { message: "workgroup_size exceeds limit" };
+        return null;
+      },
+    } as unknown as GPUDevice;
+
+    const res = await compilePipelinesParallel(
+      mockDevice,
+      [
+        { label: "ok-shader", code: SHADER_A },
+        { label: "bad-shader", code: SHADER_B },
+      ],
+      { maxConcurrency: 1 },
+    );
+    expect(res.shouldFallbackToCpu).toBe(true);
+    expect(res.failures).toHaveLength(1);
+    expect(res.failures[0].label).toBe("bad-shader");
+    expect(res.failures[0].message).toContain("[WebGPU validation]: workgroup_size exceeds limit");
+  });
+
+  it("attaches and detaches uncapturederror listener cleanly", () => {
+    const seen: string[] = [];
+    let registered: ((e: Event) => void) | null = null;
+    const mockDevice = {
+      addEventListener: (_type: string, fn: (e: Event) => void) => {
+        registered = fn;
+      },
+      removeEventListener: (_type: string, fn: (e: Event) => void) => {
+        if (registered === fn) registered = null;
+      },
+    } as unknown as GPUDevice;
+
+    const detach = attachUncapturedErrorLogger(mockDevice, (msg) => seen.push(msg));
+    expect(registered).not.toBeNull();
+    registered?.({ error: { message: "stray validation error" } } as unknown as Event);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toContain("stray validation error");
+    detach();
+    expect(registered).toBeNull();
+  });
+
+  it("verifies GPU runtime entrypoints wire both validation and out-of-memory error scopes", () => {
+    const read = (rel: string) => fs.readFileSync(path.resolve(process.cwd(), rel), "utf8");
+    const pc = read("src/runtime/gpu/pipeline-cache.ts");
+    expect(pc).toContain("pushErrorScope(\"out-of-memory\")");
+    expect(pc).toContain("pushErrorScope(\"validation\")");
+    expect(read("src/runtime/gpu/device.ts")).toContain("withGpuErrorScope");
+    expect(read("src/runtime/gpu/device.ts")).toContain("attachUncapturedErrorLogger");
+    expect(read("src/runtime/gpu/vision.ts")).toContain("withGpuErrorScope");
+    expect(read("src/runtime/gpu/block.ts")).toContain("formatGpuScopeError");
+    expect(read("src/runtime/gpu/tokenrun.ts")).toContain("formatGpuScopeError");
+    expect(read("src/runtime/gpu/start.ts")).toContain("formatGpuScopeError");
   });
 });

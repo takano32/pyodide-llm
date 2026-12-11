@@ -85,6 +85,88 @@ export function extractGroup0Bindings(code: string): { signature: string; bindin
   return { signature, bindings };
 }
 
+
+/**
+ * Format WebGPU validation / out-of-memory error scope results into a diagnostic message (T1053).
+ * Returns null when both scopes are clean.
+ */
+export function formatGpuScopeError(
+  operation: string,
+  validation: GPUError | null,
+  outOfMemory: GPUError | null,
+): string | null {
+  const parts: string[] = [];
+  if (validation) parts.push(`[WebGPU validation]: ${validation.message}`);
+  if (outOfMemory) parts.push(`[WebGPU out-of-memory]: ${outOfMemory.message}`);
+  if (parts.length === 0) return null;
+  return `${operation}: ${parts.join("; ")}`;
+}
+
+/**
+ * Run `fn` inside paired `out-of-memory` + `validation` WebGPU error scopes (T1053).
+ * Guarantees LIFO scope popping even when `fn` throws, and throws a structured diagnostic
+ * Error when either scope captures a GPU error.
+ */
+export async function withGpuErrorScope<T>(
+  device: GPUDevice,
+  operation: string,
+  fn: () => T,
+): Promise<Awaited<T>> {
+  const hasScopes =
+    typeof device.pushErrorScope === "function" && typeof device.popErrorScope === "function";
+  if (!hasScopes) return await fn();
+  device.pushErrorScope("out-of-memory");
+  device.pushErrorScope("validation");
+  let result!: Awaited<T>;
+  let failure: unknown;
+  let failed = false;
+  try {
+    result = await fn();
+  } catch (error) {
+    failure = error;
+    failed = true;
+  }
+  const validation = await device.popErrorScope();
+  const outOfMemory = await device.popErrorScope();
+  const diagnostic = formatGpuScopeError(operation, validation, outOfMemory);
+  if (failed) {
+    if (diagnostic) {
+      const base = failure instanceof Error ? failure.message : String(failure);
+      throw new Error(`${base} (${diagnostic})`, { cause: failure });
+    }
+    throw failure;
+  }
+  if (diagnostic) throw new Error(diagnostic);
+  return result;
+}
+
+/**
+ * Attach a diagnostic `uncapturederror` listener when supported by the GPUDevice (T1053).
+ */
+export function attachUncapturedErrorLogger(
+  device: GPUDevice,
+  onError?: (detail: string) => void,
+): () => void {
+  if (typeof device.addEventListener !== "function") return () => {};
+  const listener = (event: Event) => {
+    const errDesc = Object.getOwnPropertyDescriptor(event, "error");
+    const raw: unknown = errDesc ? errDesc.value : undefined;
+    const isObj = typeof raw === "object" && raw !== null;
+    const msgDesc = isObj ? Object.getOwnPropertyDescriptor(raw, "message") : undefined;
+    const kind = isObj && raw.constructor?.name ? raw.constructor.name : "GPUError";
+    const text = typeof msgDesc?.value === "string" ? msgDesc.value : "unknown error";
+    const msg = `[WebGPU uncaptured ${kind}]: ${text}`;
+    if (onError) onError(msg);
+    else console.warn(msg);
+  };
+  device.addEventListener("uncapturederror", listener);
+  return () => {
+    if (typeof device.removeEventListener === "function") {
+      device.removeEventListener("uncapturederror", listener);
+    }
+  };
+}
+
 function nowMs(): number {
   return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
 }
@@ -148,19 +230,27 @@ export class SharedPipelineLayoutCache {
     }
   }
 
-  /** Compile a single compute pipeline with shared layout & timing instrumentation. */
-  async createPipelineAsync(code: string, constants?: Record<string, number>): Promise<GPUComputePipeline> {
+  /** Compile a single compute pipeline with shared layout, error scopes & timing instrumentation (T1053). */
+  async createPipelineAsync(
+    code: string,
+    constants?: Record<string, number>,
+    label?: string,
+  ): Promise<GPUComputePipeline> {
     const t0 = nowMs();
     const layout = this.resolveLayout(code);
+    const op = label ? `pipeline "${label}"` : "compute pipeline";
     try {
-      const pipeline = await this.device.createComputePipelineAsync({
-        layout,
-        compute: {
-          module: this.device.createShaderModule({ code }),
-          entryPoint: "main",
-          constants,
-        },
-      });
+      const pipeline = await withGpuErrorScope(this.device, op, () =>
+        this.device.createComputePipelineAsync({
+          label,
+          layout,
+          compute: {
+            module: this.device.createShaderModule({ label, code }),
+            entryPoint: "main",
+            constants,
+          },
+        }),
+      );
       this.stats.pipelineCount += 1;
       this.stats.compileMs += nowMs() - t0;
       return pipeline;
@@ -217,7 +307,7 @@ export async function compilePipelinesParallel(
       nextIdx += 1;
       const task = tasks[idx];
       try {
-        pipelines[idx] = await cache.createPipelineAsync(task.code, task.constants);
+        pipelines[idx] = await cache.createPipelineAsync(task.code, task.constants, task.label);
       } catch (err) {
         failures.push({
           label: task.label,

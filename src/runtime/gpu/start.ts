@@ -1,3 +1,4 @@
+import { formatGpuScopeError } from "./pipeline-cache.ts";
 // The model going onto the GPU and leaving it: open() and take() (T156: a model on the GPU alone, its layers written as
 // the checkpoint comes), start() (the weights, the forms chosen, "ready" or "unusable"), stop().
 // (T352: a module of the model's GPU worker, gpu.ts, which a bundler links it into: T367.3)
@@ -112,8 +113,8 @@ async function start(memory: WebAssembly.Memory, plan: Started, now = clock) {
     await within(device.queue.onSubmittedWorkDone(), "the GPU's work");
     const invalid = await device.popErrorScope(), full = await device.popErrorScope();
     if (stopping) return end();
-    const fail = invalid ?? full;
-  if (fail) return unusable(`the GPU did not take the layers (${fail.message})`);
+    const diag = formatGpuScopeError("layer upload & startup", invalid, full);
+  if (diag) return unusable(`the GPU did not take the layers (${diag})`);
     // (not for the page's tests: SwiftShader took more than STEP_MS to time Llama 3.2 1B's shaders, T147 in CI)
     const blocks = plan.force.quick ? [] : await within(timeBlocks(m), "timing a block");
     if (stopping) return end();
