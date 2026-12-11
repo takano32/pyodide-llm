@@ -28,7 +28,7 @@ def gguf_own(name, names):
     return name if name in names else ".".join(name.split(".")[2:])
 
 
-def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mtp=False):
+def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mtp=False, file_size=None):
     """The safetensors-like header (Hugging Face's names, offsets from base) and the config.json of a GGUF."""
     arch = metadata.get("general.architecture")
     if arch not in GGUF:
@@ -93,13 +93,15 @@ def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mt
         for target, entry in header.items():
             if target.endswith("linear_attn.out_proj.weight"):
                 entry.pop("tiled", None)
+    if file_size is not None:
+        gguf_validate_size(header, base, file_size)
     return header, config
 
 
-def gguf_weights(head, config):
+def gguf_weights(head, config, file_size=None):
     """T136's second stage: the weights of a GGUF with the vocabulary and config.json of the original repository."""
     metadata, tensors, base = gguf_read(head)
-    header, own = gguf_model(metadata, tensors, base, rope_freqs=True)
+    header, own = gguf_model(metadata, tensors, base, rope_freqs=True, file_size=file_size)
     try:
         original = json.loads(config)
     except ValueError:
@@ -108,3 +110,27 @@ def gguf_weights(head, config):
         raise ValueError("config.json is not the configuration of a model.")
     gguf_agrees(normalize(attn_factor_taken(own, original)), normalize(original))
     return json.dumps(header), base
+
+
+def gguf_validate_size(header, base, file_size):
+    """T1123: Verify that every mapped tensor payload fits within `file_size` bytes before streaming."""
+    if file_size is None:
+        return
+    if not isinstance(file_size, int) or file_size < base:
+        raise ValueError(
+            f"GGUF file is truncated ({file_size} bytes): header ends at byte {base}. "
+            f"Re-download the complete GGUF file and retry."
+        )
+    for name, entry in header.items():
+        if name == "__metadata__" or not isinstance(entry, dict) or "data_offsets" not in entry:
+            continue
+        start, end = entry["data_offsets"]
+        if start < 0 or end < start:
+            raise ValueError(f"Corrupted GGUF tensor {name!r}: invalid byte range [{start}, {end}].")
+        required = base + end
+        if required > file_size:
+            raise ValueError(
+                f"GGUF file is truncated: tensor {name!r} requires {required} bytes "
+                f"(base {base} + end {end}), but file size is {file_size} bytes. "
+                f"Re-download the complete GGUF file and retry."
+            )

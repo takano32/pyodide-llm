@@ -30,7 +30,7 @@ def gguf_read(data):
         nonlocal at
         size = struct.calcsize(fmt)
         if at + size > len(data):
-            raise Incomplete()
+            raise Incomplete(f"GGUF header truncated at byte {at}: expected {size} more bytes, only {len(data) - at} available.")
         (value,) = struct.unpack_from(fmt, data, at)
         at += size
         return value
@@ -41,7 +41,7 @@ def gguf_read(data):
         if size > MAX_GGUF_STRING_BYTES:
             raise ValueError(f"GGUF string length {size} exceeds limit {MAX_GGUF_STRING_BYTES}.")
         if at + size > len(data):
-            raise Incomplete()
+            raise Incomplete(f"GGUF header truncated at byte {at}: expected {size} more bytes, only {len(data) - at} available.")
         at += size
         return bytes(data[at - size:at]).decode("utf-8", errors="replace")
 
@@ -78,8 +78,8 @@ def gguf_read(data):
     for _ in range(count):
         name = string()
         ndim = take("<I")
-        if ndim > MAX_GGUF_DIMS:
-            raise ValueError(f"GGUF tensor {name!r} rank {ndim} exceeds limit {MAX_GGUF_DIMS}.")
+        if ndim == 0 or ndim > MAX_GGUF_DIMS:
+            raise ValueError(f"GGUF tensor {name!r} has invalid rank {ndim} (must be 1..{MAX_GGUF_DIMS}).")
         dims = []
         for _ in range(ndim):
             dim = take("<Q")
@@ -90,6 +90,8 @@ def gguf_read(data):
         offset = take("<Q")
         if offset > MAX_GGUF_OFFSET:
             raise ValueError(f"GGUF tensor {name!r} offset {offset} exceeds limit {MAX_GGUF_OFFSET}.")
+        if name in tensors:
+            raise ValueError(f"Corrupted GGUF header: duplicate tensor name {name!r}.")
         tensors[name] = {"type": ggml_type, "shape": list(reversed(dims)), "offset": offset}
     alignment = metadata.get("general.alignment", 32)
     if not isinstance(alignment, int) or isinstance(alignment, bool) or alignment <= 0 or alignment > MAX_GGUF_ALIGNMENT:

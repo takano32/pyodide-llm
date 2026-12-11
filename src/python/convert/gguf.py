@@ -22,6 +22,7 @@ from convert.gguf_mapping import (  # noqa: F401
     MARKS,
     gguf_model,
     gguf_own,
+    gguf_validate_size,
     gguf_weights,
 )
 from convert.gguf_tokenizer import (  # noqa: F401
