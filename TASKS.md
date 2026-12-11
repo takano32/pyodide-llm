@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1122 [高][Python][変換] `src/python/convert/gguf.py`（523 行）のヘッダ解析・メタデータ検証・テンソルマッピングを責務別サブモジュールへ分割 — 未着手
-  - [ ] T1122.1 [高][Python] `src/python/convert/gguf.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1122.1.1 [高][分析] `src/python/convert/gguf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1122.1.2 [高][設計] `src/python/convert/gguf.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1122.2 [高][Python] `src/python/convert/gguf.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1122.2.1 [高][実装] `src/python/convert/gguf.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1122.2.2 [高][整合] `src/python/convert/gguf.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1122.3 [中][検証] `src/python/convert/gguf.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1122.3.1 [中][テスト] `src/python/convert/gguf.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1122.3.2 [中][CI] `src/python/convert/gguf.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1123 [高][Python][変換] GGUF 変換時の破損ファイル・切り詰め（truncated）・未知量子化タイプに対する明確な例外メッセージと事前サイズ整合検証強化 — 未着手
   - [ ] T1123.1 [高][Python] 「### T1123 [高][Python][変換] GGUF 変換時の破損ファイ…」 の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1123.1.1 [高][分析] 「### T1123 [高][Python][変換] GGUF 変換時の破損ファイ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19910,21 +19900,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1122 [高][Python][変換] `src/python/convert/gguf.py`（523 行）のヘッダ解析・メタデータ検証・テンソルマッピングを責務別サブモジュールへ分割 — 状態: **未着手**
-- 背景: GGUF 対応拡張に伴い肥大化した単一ファイルを整理し、新アーキテクチャ追加時の影響範囲を局所化する。
-
-#### T1122.1 [高][Python] `src/python/convert/gguf.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1122.1.1 [高][分析] `src/python/convert/gguf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1122.1.2 [高][設計] `src/python/convert/gguf.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1122.2 [高][Python] `src/python/convert/gguf.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1122.2.1 [高][実装] `src/python/convert/gguf.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1122.2.2 [高][整合] `src/python/convert/gguf.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1122.3 [中][検証] `src/python/convert/gguf.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1122.3.1 [中][テスト] `src/python/convert/gguf.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1122.3.2 [中][CI] `src/python/convert/gguf.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1123 [高][Python][変換] GGUF 変換時の破損ファイル・切り詰め（truncated）・未知量子化タイプに対する明確な例外メッセージと事前サイズ整合検証強化 — 状態: **未着手**
 - 背景: ネットワーク中断やローカル破損 GGUF 読込時に不可解な `struct.error` ではなく原因と復旧手順を提示する。

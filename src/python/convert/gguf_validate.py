@@ -1,0 +1,204 @@
+# convert/gguf_validate.py (T1122): GGUF metadata agreement, RoPE frequency validation, and rotated-basis validation.
+import math
+
+import numpy as np
+from engine.layers import rope_frequencies, sign_bits
+
+from convert.config import head_size, normalize, yarn
+from convert.families import GGUF, family_of
+from convert.families.family import f32
+from convert.gguf_header import Incomplete
+
+NO_TABLE = "This GGUF scales its RoPE with a rope_freqs table, which the engine does not read."
+
+# T237: the kinds of a layer's matrices that the engine multiplies a rotated input by, by llama.cpp's names (and
+# output.weight): all the matrices of a Llama, a Qwen and a Qwen3.5 but the two small ones of a linear-attention
+# layer's gates (ssm_alpha, ssm_beta)
+GGUF_ROTATED = ("attn_q", "attn_k", "attn_v", "attn_output", "attn_qkv", "attn_gate", "ssm_out", "ffn_gate", "ffn_up",
+                "ffn_down")
+
+
+def gguf_rotated(metadata, tensors, more_value_heads=False):
+    """T237: the rotated basis a GGUF of Prism ML's says its matrices are in (prism.hadamard.*), as FORM's "rotated"
+    ({"block", "signs": {width: sign_bits()}}), or None where it says none."""
+    said = lambda name, default=None: metadata.get(f"prism.hadamard.{name}", default)
+    version = said("version")
+    if version is None:
+        if any(key.startswith("prism.hadamard.") for key in metadata):
+            raise ValueError("This GGUF says a rotated basis without its version.")
+        return None
+    refuse = lambda why: ValueError(f"This GGUF's rotated basis is not one the engine computes in: {why}.")
+    tied = bool(said("tied_output", False))
+    if version not in (1, 2) or (version == 2) != tied or (tied and "output.weight" in tensors):
+        raise refuse(f"version {version}{' with a tied output' if tied else ''}")
+    if said("transform") != "normalized-sylvester-walsh-hadamard" or said("axis") != "input-last-dimension":
+        raise refuse(f"the transform {said('transform')} along {said('axis')}")
+    block = said("block_size")
+    if not isinstance(block, int) or block < 1 or block & (block - 1):
+        raise refuse(f"blocks of {block}")
+    parts = lambda name: name.split(".")
+    folded = {name for name in tensors if name == "output.weight" or (
+        len(parts(name)) == 4 and parts(name)[0] == "blk" and parts(name)[2] in GGUF_ROTATED and parts(name)[3] == "weight")}
+    names = set(said("weight_names", []))
+    if names != folded:
+        odd = sorted(names ^ folded)
+        raise refuse(f"it rotates {'' if odd[0] in names else 'not '}{odd[0]}")
+    if list(said("inverse_weight_names", [])) != ["token_embd.weight"]:
+        raise refuse("the embedding's rows are not the only ones to turn back")
+    if more_value_heads and not said("gdn_v_grouped", False):
+        raise refuse("a linear-attention layer's output matrix in llama.cpp's order of value heads")
+    widths = sorted({tensors[name]["shape"][-1] for name in folded | {"token_embd.weight"}})
+    mode = said("sign_mode")
+    if mode == "identity":
+        signs = {width: np.ones(width) for width in widths}
+    elif mode == "explicit":
+        values, signs, at = np.asarray(said("sign_values", []), dtype=np.int64), {}, 0
+        for width in said("sign_widths", []):
+            signs[int(width)] = values[at:at + int(width)]
+            at += int(width)
+        if at != values.size or np.any(np.abs(values) != 1):
+            raise refuse("its signs are not +1 and -1 for the widths it names")
+    else:
+        raise refuse(f"sign mode {mode}")
+    for width in widths:
+        if width % block or width not in signs or signs[width].size != width:
+            raise refuse(f"no signs in whole blocks of {block} for an input {width} wide")
+    return {"block": block, "signs": {str(width): sign_bits(signs[width]) for width in widths}}
+
+
+def attn_factor_taken(own, original):
+    """T683: the config a GGUF's reading gave (own: gguf_model()'s) with the attn_factor of the original's yarn where
+    the GGUF's yarn says none."""
+    ours = own.get("rope_scaling")
+    if not isinstance(ours, dict) or ours.get("rope_type", ours.get("type")) != "yarn" or "attn_factor" in ours:
+        return own
+    for key in ("rope_scaling", "rope_parameters"):
+        theirs = original.get(key)
+        if isinstance(theirs, dict) and theirs.get("rope_type", theirs.get("type")) == "yarn" \
+                and theirs.get("attn_factor") is not None:
+            return {**own, "rope_scaling": {**ours, "attn_factor": theirs["attn_factor"]}}
+    return own
+
+
+def _agreed_number(value):
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+
+
+def _agreed_runs(layers):
+    runs, start, prev = [], None, None
+    for n in layers:
+        if start is None or prev is None:
+            start = prev = n
+        elif n == prev + 1:
+            prev = n
+        else:
+            runs.append(f"{start} to {prev}" if prev > start else str(start))
+            start = prev = n
+    if start is not None and prev is not None:
+        runs.append(f"{start} to {prev}" if prev > start else str(start))
+    return ", ".join(runs)
+
+
+def _agreed_words(value):
+    """T510: a value of gguf_agrees() in words rather than a Python repr (None, a local-layers dict, a RoPE scaling tuple)."""
+    if value is None:
+        return "none"
+    if isinstance(value, dict) and {"layers", "window", "rope_theta"} <= set(value):
+        return (f"layers {_agreed_runs(value['layers'])} with a window of {value['window']} "
+                f"and a RoPE base of {_agreed_number(value['rope_theta'])}")
+    if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], str):
+        return f"{value[0]} by {_agreed_number(value[1])}"
+    return str(value)
+
+
+def gguf_agrees(own, config):
+    """ValueError unless a GGUF (own: what gguf_model() read of it) holds the model config.json describes."""
+    def scaled(c):
+        y = yarn(c)
+        return {key: f32(value) for key, value in y.items()} if y else y
+    heads = config.get("num_attention_heads")
+    pairs = [("architecture", own["model_type"], config.get("model_type")),
+             ("number of layers", own["num_hidden_layers"], config.get("num_hidden_layers")),
+             ("number of heads", own["num_attention_heads"], heads),
+             ("number of key-value heads", own.get("num_key_value_heads", own["num_attention_heads"]),
+              config.get("num_key_value_heads", heads)),
+             ("RoPE theta", f32(own.get("rope_theta", 10000.0)), f32(config.get("rope_theta", 10000.0))),
+             # T235: what a yarn says (None: no yarn), which changes every angle and is no tensor
+             ("yarn RoPE scaling", scaled(own), scaled(config))]
+    if own.get("head_dim") and config.get("hidden_size") and heads:
+        pairs.append(("size of a head", own["head_dim"], head_size(config)))
+    if own.get("rms_norm_eps") is not None and config.get("rms_norm_eps") is not None:
+        pairs.append(("RMSNorm epsilon", f32(own["rms_norm_eps"]), f32(config["rms_norm_eps"])))
+    if own["model_type"] == config.get("model_type"):
+        # and what the family's numbers are that no tensor shows (another family's fails as the first pair)
+        pairs += family_of(own).agrees(own, config)
+    for what, here, there in pairs:
+        if here != there:
+            raise ValueError(f"This GGUF does not belong with the original's config.json: its {what} is "
+                             f"{_agreed_words(here)} here and {_agreed_words(there)} there.")
+    if own["tie_word_embeddings"] and not config.get("tie_word_embeddings", False):
+        raise ValueError("This GGUF does not belong with the original's config.json: the original has a classifier of "
+                         "its own, this GGUF has none.")
+
+
+def rope_freqs_values(head, tensors, base, metadata=None):
+    """T505.2: llama.cpp's rope_freqs table of a GGUF alone, read off its head (the file from its beginning): float64,
+    or None where the file has none."""
+    info = tensors.get("rope_freqs.weight")
+    arch = (metadata or {}).get("general.architecture")
+    if info is None or (arch in GGUF and GGUF[arch][1].gguf_rope_freqs):
+        return None
+    if info["type"] != 0 or info["offset"] != 0:
+        raise ValueError(NO_TABLE)
+    data = memoryview(head).cast("B")
+    size = 4 * math.prod(info["shape"])
+    if len(data) < base + size:
+        raise Incomplete()
+    return np.frombuffer(bytes(data[base:base + size]), dtype="<f4").astype(np.float64)
+
+
+def llama3_scaling(table, config):
+    """T505.2: the rope_scaling (config.json's, of the llama3 kind) that makes llama.cpp's rope_freqs table."""
+    table = np.asarray(table, dtype=np.float64)
+    width, theta = head_size(config), float(config.get("rope_theta", 10000.0))
+    if table.shape != (width // 2,) or not np.all(np.isfinite(table)) or not np.all(table >= 1 - 1e-6):
+        raise ValueError(NO_TABLE)
+    factor = float(table.max())
+    if factor - 1 < 1e-6:
+        return None
+    factor = float(round(factor)) if abs(round(factor) - factor) < 1e-5 * factor else factor
+    tried = [(4.0, 8192)]
+    between = (table > 1 + 1e-4) & (table < factor * (1 - 1e-4))
+    if between.sum() >= 2:
+        s = (1 / table[between] - 1 / factor) / (1 - 1 / factor)
+        slope, at_zero = np.polyfit(rope_frequencies(width, theta)[between] / (2 * math.pi), s, 1)
+        if at_zero < 0 and slope > 0:
+            high, original = 1 - 1 / at_zero, -slope / at_zero
+            tried = [(float(round(high)), int(round(original))), (float(high), float(original)), *tried]
+    for high, original in tried:
+        scaling = {"rope_type": "llama3", "factor": factor, "low_freq_factor": 1.0, "high_freq_factor": high,
+                   "original_max_position_embeddings": original}
+        try:
+            if high > 1 and original > 0:
+                rope_freqs_agree(table, {**config, "rope_scaling": scaling})
+                return scaling
+        except ValueError:
+            pass
+    raise ValueError(NO_TABLE)
+
+
+def rope_freqs_agree(table, config):
+    """ValueError unless llama.cpp's rope_freqs (a divisor of each pair's angle) is what the original's rope_scaling
+    makes."""
+    own = family_of(normalize(config)).gguf_rope_freqs
+    if own:
+        expected = own(normalize(config))
+    else:
+        width = head_size(config)
+        theta = config.get("rope_theta", 10000.0)
+        expected = rope_frequencies(width, theta) / rope_frequencies(width, theta, config.get("rope_scaling"))
+    table = np.asarray(table, dtype=np.float64)
+    worst = float(np.max(np.abs(table - expected) / expected)) if table.shape == expected.shape else float("inf")
+    if not worst <= 1e-5:
+        raise ValueError(f"This GGUF scales its RoPE otherwise than the original's rope_scaling says (by {worst:.1e} "
+                         f"at most).")

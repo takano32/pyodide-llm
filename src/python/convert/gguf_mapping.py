@@ -1,0 +1,110 @@
+# convert/gguf_mapping.py (T1122): GGUF tensor name mapping and safetensors-like header construction.
+import json
+import math
+
+from convert.config import normalize
+from convert.families import GGUF, named
+from convert.families.qwen4 import is_mtp_tensor
+from convert.gguf_header import gguf_read
+from convert.gguf_validate import NO_TABLE, attn_factor_taken, gguf_agrees, gguf_rotated, llama3_scaling
+from convert.readers import GGUF_TENSORS, SOURCES
+from convert.sources import ROTATED
+
+# T640.3: what a mark of a family's gguf_marks() puts in a tensor's entry of the header, of the GGUF's own entry (info).
+MARKS = {
+    "turned": lambda entry, info, heads: entry.update(turned=heads),
+    "split": lambda entry, info, heads: entry.update(split=heads),
+    "tiled": lambda entry, info, tile: entry.update(tiled=tile),
+    "done": lambda entry, info, step: entry.update(done=step),
+    "transposed": lambda entry, info, yes: entry.update(shape=list(reversed(info["shape"])), transposed=yes),
+    "axis": lambda entry, info, at: len(info["shape"]) == 2 and entry.update(
+        shape=[*info["shape"][:at], 1, *info["shape"][at:]]),
+}
+
+
+def gguf_own(name, names):
+    """A GGUF tensor's name as a family's gguf_marks() says it: the whole name outside the layers (in gguf_names), all of
+    it after "blk.<layer>." in one."""
+    return name if name in names else ".".join(name.split(".")[2:])
+
+
+def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mtp=False):
+    """The safetensors-like header (Hugging Face's names, offsets from base) and the config.json of a GGUF."""
+    arch = metadata.get("general.architecture")
+    if arch not in GGUF:
+        raise ValueError(f"This GGUF holds a {arch}: only {named(family for _, family in GGUF.values())} ones are supported.")
+    model_type, family = GGUF[arch]
+    key = lambda name, default=None: metadata.get(f"{arch}.{name}", default)
+    config = {"model_type": model_type, **family.gguf_config(key, tensors),
+              "vocab_size": tensors["token_embd.weight"]["shape"][0] if "token_embd.weight" in tensors else None,
+              "bos_token_id": metadata.get("tokenizer.ggml.bos_token_id", 1),
+              "eos_token_id": metadata.get("tokenizer.ggml.eos_token_id", 2)}
+    header = {}
+    if "rope_freqs.weight" in tensors and family.gguf_rope_freqs:
+        info = tensors["rope_freqs.weight"]
+        if info["type"] != 0:
+            raise ValueError(f"rope_freqs.weight is stored as ggml type {info['type']}, not F32.")
+        header["rope_freqs.weight"] = {"dtype": "F32", "shape": info["shape"], "rope_freqs": True,
+                                       "data_offsets": [info["offset"], info["offset"] + 4 * math.prod(info["shape"])]}
+    elif "rope_freqs.weight" in tensors:
+        info = tensors["rope_freqs.weight"]
+        if rope_freqs:
+            if info["type"] != 0:
+                raise ValueError(f"rope_freqs.weight is stored as ggml type {info['type']}, not F32.")
+            size = 4 * math.prod(info["shape"])
+            header["rope_freqs.weight"] = {"dtype": "F32", "shape": info["shape"], "rope_freqs": True,
+                                           "data_offsets": [info["offset"], info["offset"] + size]}
+        elif table is None:
+            raise ValueError(NO_TABLE)
+        else:
+            scaling = llama3_scaling(table, config)
+            if scaling:
+                config["rope_scaling"] = scaling
+    names, layer, layers = family.gguf_names
+    marks = family.gguf_marks(config)
+    if arch == "gptneox" and metadata.get("_gguf_version") == 2:
+        marks = {}
+    for name, info in tensors.items():
+        if not include_mtp and is_mtp_tensor(name):
+            continue
+        if info["type"] not in GGUF_TENSORS:
+            raise ValueError(f"{name} is stored as ggml type {info['type']}, which is not read.")
+        parts = name.split(".")
+        if name in names:
+            target = names[name]
+        elif len(parts) > 2 and parts[0] == "blk" and ".".join(parts[2:]) in layers:
+            target = f"{layer.format(parts[1])}{layers['.'.join(parts[2:])]}"
+        elif len(parts) == 4 and parts[0] == "blk" and parts[2] in layers:
+            target = f"{layer.format(parts[1])}{layers[parts[2]]}.{parts[3]}"
+        else:
+            continue
+        dtype = GGUF_TENSORS[info["type"]]
+        if info["shape"][-1] % SOURCES[dtype].values:
+            raise ValueError(f"{name} is {dtype} with rows of {info['shape'][-1]}, which is not a multiple of "
+                             f"{SOURCES[dtype].values}.")
+        size = SOURCES[dtype].bytes(math.prod(info["shape"]))
+        entry = {"dtype": dtype, "shape": info["shape"], "data_offsets": [info["offset"], info["offset"] + size]}
+        for mark, value in marks.get(gguf_own(name, names), {}).items():
+            MARKS[mark](entry, info, value)
+        header[target] = entry
+    rotated = gguf_rotated(metadata, tensors, any("tiled" in entry for entry in header.values()))
+    if rotated is not None:
+        header["__metadata__"] = {ROTATED: json.dumps(rotated)}
+        for target, entry in header.items():
+            if target.endswith("linear_attn.out_proj.weight"):
+                entry.pop("tiled", None)
+    return header, config
+
+
+def gguf_weights(head, config):
+    """T136's second stage: the weights of a GGUF with the vocabulary and config.json of the original repository."""
+    metadata, tensors, base = gguf_read(head)
+    header, own = gguf_model(metadata, tensors, base, rope_freqs=True)
+    try:
+        original = json.loads(config)
+    except ValueError:
+        raise ValueError("config.json is not JSON.") from None
+    if not isinstance(original, dict):
+        raise ValueError("config.json is not the configuration of a model.")
+    gguf_agrees(normalize(attn_factor_taken(own, original)), normalize(original))
+    return json.dumps(header), base
