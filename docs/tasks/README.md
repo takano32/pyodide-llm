@@ -4995,6 +4995,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1382.3](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1382.3.1](T1382.md) [高][CI] `tests/contracts/task-ledger-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1382.3.2](T1382.md) [高][記録] `tests/contracts/task-ledger-check.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1383](T1383.md) [高][CI][性能] `deploy.yml` と `tests.yml` の `models-v3-` キャッシュヒット時の実行時間（目標 < 4 分）とコールドキャッシュ時時間を計測・監視
+  - [x] [T1383.1](T1383.md) [高][CI] `deploy.yml` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1383.1.1](T1383.md) [高][分析] `deploy.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1383.1.2](T1383.md) [高][設計] `deploy.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1383.2](T1383.md) [高][実装] `deploy.yml` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1383.2.1](T1383.md) [高][実装] `deploy.yml` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1383.2.2](T1383.md) [高][検証] `deploy.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1383.3](T1383.md) [中][CI] `deploy.yml` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1383.3.1](T1383.md) [中][CI] `deploy.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1383.3.2](T1383.md) [中][記録] `deploy.yml` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

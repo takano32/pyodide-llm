@@ -122,14 +122,29 @@ jobs:
         if: always()
         run: |
           total=$(( $(date +%s) - ${JOB_START:-$(date +%s)} ))
+          models_hit="${{ steps.models-cache.outputs.cache-hit || 'false' }}"
+          kernels_hit="${{ steps.kernels-cache.outputs.cache-hit || 'false' }}"
+          cache_mode="cold"
+          budget_status="cold-cache (${total}s)"
+          if [ "$models_hit" = "true" ] && [ "$kernels_hit" = "true" ]; then
+            cache_mode="warm"
+            if [ "$total" -lt 240 ]; then
+              budget_status="PASS (${total}s < 240s warm target)"
+            else
+              budget_status="WARN (${total}s >= 240s warm target)"
+              echo "::warning::deploy.yml warm-cache build took ${total}s (target < 240s)"
+            fi
+          elif [ "$models_hit" != "true" ]; then
+            echo "::notice::deploy.yml models-v3 cache miss (cold run: ${total}s)"
+          fi
           {
-            echo "## Deploy build timing (T918)"
+            echo "## Deploy build timing (T918 / T1383)"
             echo "| Stage | Duration (s) | Cache hit |"
             echo "|---|---:|---|"
-            echo "| Models & kernels prep | ${STEP_PREP_S:--} | models=${{ steps.models-cache.outputs.cache-hit || 'false' }}, kernels=${{ steps.kernels-cache.outputs.cache-hit || 'false' }} |"
+            echo "| Models & kernels prep | ${STEP_PREP_S:--} | models=${models_hit}, kernels=${kernels_hit} (${cache_mode}) |"
             echo "| Light test suite | ${STEP_TESTS_S:--} | - |"
             echo "| Vite build + dist-check | ${STEP_BUILD_S:--} | - |"
-            echo "| **Total** | **${total}** | - |"
+            echo "| **Total** | **${total}** | ${budget_status} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Pages

@@ -198,4 +198,16 @@ assert.equal(shouldTriggerDeploy(["kernels/simdkernel.ts"]), true, "kernel chang
 assert.equal(shouldTriggerDeploy([".github/workflows/deploy.yml"]), true, "workflow change must trigger deploy.yml");
 assert.equal(shouldTriggerDeploy(["README.md", "src/page/decide.tsx"]), true, "mixed docs+src push must trigger deploy.yml");
 
+// T1383: deploy.yml & tests.yml share identical models-v3 cache key and emit warm-cache <240s budget monitoring
+const modelsKeyOf = (text: string) => text.match(/key:\s*(models-v3-\S+)/)?.[1] ?? "";
+const deployModelsKey = modelsKeyOf(deploy);
+const testsModelsKey = modelsKeyOf(testsYml);
+assert.ok(deployModelsKey.startsWith("models-v3-"), "deploy.yml must define models-v3- cache key");
+assert.equal(deployModelsKey, testsModelsKey, "deploy.yml and tests.yml must share the exact same models-v3- cache key");
+for (const [name, content] of [["deploy.yml", deploy], ["tests.yml", testsYml]] as const) {
+  for (const marker of ["STEP_PREP_S", "STEP_TESTS_S", "240", "warm", "cold"]) {
+    assert.ok(content.includes(marker), `${name} is missing T1383 timing/cache-budget marker: ${marker}`);
+  }
+}
+
 console.log(`ok (${ymls.length} workflows)`);
