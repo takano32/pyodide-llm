@@ -129,4 +129,98 @@ console.log(`attention-check: ${capped} calls of the capped kernels (scores of -
   `${Number.isNaN(cappedWorst) ? "NaN" : cappedWorst.toExponential(1)} from the right mix (line ${CAPPED_LINE})`);
 console.log(`attention-check: ${cases} calls (${nh} heads each: two positions far above the rest, 1, 4 and 32 apart, 2 to ${most} positions), ` +
   `the worst ${Number.isNaN(worst) ? "NaN" : worst.toExponential(1)} from the right mix (line ${LINE})${failed ? `, ${failed} heads off — FAILED` : ""}`);
+
+// T1091: extreme logits (±1e4, partial -Infinity, all-masked -Infinity) NaN-prevention tests
+// across flash_attn, flash_attn_f16, flash_attn_capped, flash_attn_f16_capped, and flash_attn_q8_0.
+let extremeCases = 0;
+const assertFiniteAll = (label: string, start: number, len: number) => {
+  for (let i = 0; i < len; i++) {
+    const v = F[start / 4 + i];
+    if (!Number.isFinite(v)) {
+      if (failed < 5) console.log(`${label}: non-finite value ${v} at index ${i}`);
+      failed++;
+      return false;
+    }
+  }
+  return true;
+};
+
+// (a) Extreme ±1e4 logits (positive dominance, negative dominance, and mixed ±1e4)
+const extremeScenarios: Array<{ label: string; scoresFor: (count: number) => number[] }> = [
+  { label: "extreme +1e4 vs -1e4", scoresFor: (n) => Array.from({ length: n }, (_, t) => (t === n - 1 ? 1e4 : -1e4)) },
+  { label: "extreme all +1e4", scoresFor: (n) => Array.from({ length: n }, () => 1e4) },
+  { label: "extreme all -1e4", scoresFor: (n) => Array.from({ length: n }, () => -1e4) },
+  { label: "partial -Infinity mask", scoresFor: (n) => Array.from({ length: n }, (_, t) => (t % 2 === 0 ? -Infinity : (t === n - 1 ? 5.0 : -3.0))) },
+  { label: "all-masked -Infinity", scoresFor: (n) => Array.from({ length: n }, () => -Infinity) },
+];
+
+for (const scen of extremeScenarios) {
+  for (const count of [1, 2, 3, 4, 5, 8, 17]) {
+    const targetScores = scen.scoresFor(count);
+    for (let h = 0; h < nh; h++) {
+      for (let t = 0; t < count; t++) {
+        const sc = targetScores[t];
+        for (let i = 0; i < hs; i++) {
+          F[kc / 4 + t * kvDim + h * hs + i] = Number.isFinite(sc)
+            ? (sc * Math.sqrt(hs) / uu) * u[i]
+            : (u[i] >= 0 ? -Infinity : Infinity);
+          F[vc / 4 + t * kvDim + h * hs + i] = (t + 1) * 0.25 * (h === 0 ? 1 : -1);
+        }
+      }
+    }
+    // flash_attn & flash_attn_capped on f32 cache
+    for (const [name, cap] of [["flash_attn", 0], ["flash_attn_capped", 50.0]] as const) {
+      F.fill(NaN, out / 4, out / 4 + nh * hs);
+      if (cap > 0) k[name](out, q, kc, vc, att, count - 1, nh, nh, hs, 0, nh, cap);
+      else k[name](out, q, kc, vc, att, count - 1, nh, nh, hs, 0, nh);
+      assertFiniteAll(`${name} (${scen.label}, n=${count}) att`, att, nh * count);
+      assertFiniteAll(`${name} (${scen.label}, n=${count}) out`, out, nh * hs);
+      extremeCases++;
+    }
+    // f16 cache (finite extreme ±1e4 scenarios where f16 stays finite)
+    if (scen.label.startsWith("extreme")) {
+      k.to_f16(kh, kc, count * kvDim);
+      k.to_f16(vh, vc, count * kvDim);
+      for (const [name, cap] of [["flash_attn_f16", 0], ["flash_attn_f16_capped", 50.0]] as const) {
+        F.fill(NaN, out / 4, out / 4 + nh * hs);
+        if (cap > 0) k[name](out, q, kh, vh, att, count - 1, nh, nh, hs, 0, nh, cap);
+        else k[name](out, q, kh, vh, att, count - 1, nh, nh, hs, 0, nh);
+        assertFiniteAll(`${name} (${scen.label}, n=${count}) att`, att, nh * count);
+        assertFiniteAll(`${name} (${scen.label}, n=${count}) out`, out, nh * hs);
+        extremeCases++;
+      }
+    }
+  }
+}
+
+// (b) flash_attn_q8_0 with head_size=32 on extreme ±1e4 logits
+{
+  const qHs = 32, qNh = 2, qKvDim = qNh * qHs;
+  const qOff = 1 << 19;
+  const kF32 = qOff + 4096, vF32 = kF32 + 16 * qKvDim * 4;
+  const kQ8 = vF32 + 16 * qKvDim * 4, vQ8 = kQ8 + 16 * qNh * 34 + 64;
+  const attQ8 = vQ8 + 16 * qNh * 34 + 64, outQ8 = attQ8 + 4096;
+  for (let h = 0; h < qNh; h++) {
+    for (let i = 0; i < qHs; i++) F[qOff / 4 + h * qHs + i] = i === 0 ? 100.0 : 0.0;
+  }
+  for (const count of [1, 3, 4, 8]) {
+    for (let t = 0; t < count; t++) {
+      for (let h = 0; h < qNh; h++) {
+        for (let i = 0; i < qHs; i++) {
+          F[kF32 / 4 + t * qKvDim + h * qHs + i] = i === 0 ? (t === count - 1 ? 600.0 : -600.0) : 0.0;
+          F[vF32 / 4 + t * qKvDim + h * qHs + i] = t === count - 1 ? 2.5 : -1.5;
+        }
+      }
+    }
+    k.to_q8_0_kv(kQ8, kF32, count * qKvDim);
+    k.to_q8_0_kv(vQ8, vF32, count * qKvDim);
+    F.fill(NaN, outQ8 / 4, outQ8 / 4 + qNh * qHs);
+    k.flash_attn_q8_0(outQ8, qOff, kQ8, vQ8, attQ8, count - 1, qNh, qNh, qHs, 0, qNh);
+    assertFiniteAll(`flash_attn_q8_0 (extreme ±1e4, n=${count}) att`, attQ8, qNh * count);
+    assertFiniteAll(`flash_attn_q8_0 (extreme ±1e4, n=${count}) out`, outQ8, qNh * qHs);
+    extremeCases++;
+  }
+}
+console.log(`attention-check: ${extremeCases} extreme-logit (±1e4, -Infinity, all-masked) NaN-prevention calls passed`);
+
 process.exit(failed ? 1 : 0);

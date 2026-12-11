@@ -159,7 +159,7 @@ type Capped = f32;
       store<f32>(scores + (<usize>t << 2), e);
       sum += e;
     }
-    const inv: f32 = <f32>1.0 / sum;
+    const inv: f32 = sum > <f32>0.0 ? <f32>1.0 / sum : <f32>0.0;
     const invs = f32x4.splat(inv);
     for (t = 0; t < count4; t += 4) v128.store(scores + (<usize>t << 2), f32x4.mul(v128.load(scores + (<usize>t << 2)), invs));
     for (; t < count; t++) store<f32>(scores + (<usize>t << 2), load<f32>(scores + (<usize>t << 2)) * inv);
