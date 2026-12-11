@@ -1,26 +1,35 @@
-"""T916: Lightweight incremental JSON / JSON Schema state-machine parser and logit mask generator.
+"""T916 / T1197: Lightweight incremental JSON / JSON Schema state-machine parser and logit mask facade.
 
-Python-first implementation for constrained decoding:
-- Validates JSON Schema (nested objects, arrays, enum, nullable, primitives) with explicit SchemaError.
-- Tracks incremental parser states as immutable branch sets with first-character lookahead.
-- Generates vocabulary logit masks with first-character bucketing and state-key caching for low ms/tok overhead.
+Split into:
+- `engine.grammar_schema`: JSON Schema & value validation + question schema compiler
+- `engine.grammar`: compiled schema IR and incremental `JsonSchemaGrammar` state machine
+- `engine.grammar_mask`: `VocabIndex` and `allowed_token_mask` logit mask evaluation
 """
 from __future__ import annotations
 
 import json
-import math
-from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
+from engine.grammar_mask import VocabIndex, allowed_token_mask
+from engine.grammar_schema import (
+    SchemaError,
+    schema_from_questions,
+    validate_json_value,
+    validate_schema,
+)
 
+__all__ = [
+    "GrammarState",
+    "JsonSchemaGrammar",
+    "SchemaError",
+    "VocabIndex",
+    "allowed_token_mask",
+    "schema_from_questions",
+    "validate_json_value",
+    "validate_schema",
+]
 
-class SchemaError(ValueError):
-    """Raised when a JSON Schema definition is invalid or unsupported."""
-
-
-_PRIMITIVE_TYPES = frozenset({"object", "array", "string", "integer", "number", "boolean", "null"})
 _WHITESPACE = frozenset({" ", "\t", "\n", "\r"})
 _DIGITS = frozenset("0123456789")
 _NONZERO_DIGITS = frozenset("123456789")
@@ -29,226 +38,6 @@ _ESCAPE_CHARS = frozenset('"\\/bfnrtu')
 _MAX_CONSECUTIVE_WS = 4
 _MAX_NUMBER_DIGITS = 24
 
-
-def validate_schema(schema: Any, *, path: str = "$") -> dict[str, Any]:
-    """Validate a JSON Schema dict and raise SchemaError on invalid definitions."""
-    if not isinstance(schema, dict):
-        raise SchemaError(f"{path}: schema must be a JSON object (dict), got {type(schema).__name__}")
-    if not schema:
-        raise SchemaError(f"{path}: schema must not be empty")
-
-    if "nullable" in schema and not isinstance(schema["nullable"], bool):
-        raise SchemaError(f"{path}.nullable: must be a boolean")
-
-    if "anyOf" in schema:
-        branches = schema["anyOf"]
-        if not isinstance(branches, list) or len(branches) == 0:
-            raise SchemaError(f"{path}.anyOf: must be a non-empty list of schemas")
-        for idx, sub in enumerate(branches):
-            validate_schema(sub, path=f"{path}.anyOf[{idx}]")
-        return schema
-
-    if "enum" in schema:
-        enum_vals = schema["enum"]
-        if not isinstance(enum_vals, list) or len(enum_vals) == 0:
-            raise SchemaError(f"{path}.enum: must be a non-empty list")
-        for idx, val in enumerate(enum_vals):
-            try:
-                json.dumps(val, ensure_ascii=False)
-            except (TypeError, ValueError) as exc:
-                raise SchemaError(f"{path}.enum[{idx}]: not JSON-serializable: {exc}") from exc
-        if "type" in schema:
-            _validate_type_field(schema["type"], path=path)
-        return schema
-
-    if "type" not in schema:
-        raise SchemaError(f"{path}: schema must specify 'type', 'enum', or 'anyOf'")
-
-    types = _validate_type_field(schema["type"], path=path)
-
-    if "object" in types:
-        props = schema.get("properties")
-        if props is not None:
-            if not isinstance(props, dict):
-                raise SchemaError(f"{path}.properties: must be a dict")
-            for key, prop_schema in props.items():
-                if not isinstance(key, str):
-                    raise SchemaError(f"{path}.properties: property name must be str, got {type(key).__name__}")
-                validate_schema(prop_schema, path=f"{path}.properties.{key}")
-        req = schema.get("required")
-        if req is not None:
-            if not isinstance(req, list) or not all(isinstance(k, str) for k in req):
-                raise SchemaError(f"{path}.required: must be a list of strings")
-            if props is not None:
-                missing = [k for k in req if k not in props]
-                if missing:
-                    raise SchemaError(f"{path}.required: keys not in properties: {missing}")
-        if "additionalProperties" in schema and not isinstance(schema["additionalProperties"], bool):
-            raise SchemaError(f"{path}.additionalProperties: must be a boolean")
-
-    if "array" in types:
-        items = schema.get("items")
-        if items is None:
-            raise SchemaError(f"{path}: array schema must define 'items'")
-        validate_schema(items, path=f"{path}.items")
-        for bound in ("minItems", "maxItems"):
-            if bound in schema:
-                val = schema[bound]
-                if not isinstance(val, int) or isinstance(val, bool) or val < 0:
-                    raise SchemaError(f"{path}.{bound}: must be a non-negative integer")
-        if "minItems" in schema and "maxItems" in schema and schema["minItems"] > schema["maxItems"]:
-            raise SchemaError(f"{path}: minItems ({schema['minItems']}) > maxItems ({schema['maxItems']})")
-
-    if "string" in types and "maxLength" in schema:
-        ml = schema["maxLength"]
-        if not isinstance(ml, int) or isinstance(ml, bool) or ml < 0:
-            raise SchemaError(f"{path}.maxLength: must be a non-negative integer")
-
-    return schema
-
-
-def _validate_type_field(raw_type: Any, *, path: str) -> list[str]:
-    if isinstance(raw_type, str):
-        if raw_type not in _PRIMITIVE_TYPES:
-            raise SchemaError(f"{path}.type: unsupported type {raw_type!r}")
-        return [raw_type]
-    if isinstance(raw_type, list):
-        if len(raw_type) == 0:
-            raise SchemaError(f"{path}.type: type list must not be empty")
-        out: list[str] = []
-        for idx, t in enumerate(raw_type):
-            if not isinstance(t, str) or t not in _PRIMITIVE_TYPES:
-                raise SchemaError(f"{path}.type[{idx}]: unsupported type {t!r}")
-            out.append(t)
-        return out
-    raise SchemaError(f"{path}.type: must be string or list of strings, got {type(raw_type).__name__}")
-
-
-def validate_json_value(value: Any, schema: dict[str, Any], *, path: str = "$") -> tuple[bool, list[str]]:
-    """Validate a parsed Python JSON value against a validated JSON Schema."""
-    errors: list[str] = []
-
-    if schema.get("nullable") is True and value is None:
-        return True, []
-
-    if "anyOf" in schema:
-        branch_errors: list[str] = []
-        for sub in schema["anyOf"]:
-            ok, errs = validate_json_value(value, sub, path=path)
-            if ok:
-                return True, []
-            branch_errors.extend(errs)
-        return False, [f"{path}: value did not match anyOf branches ({'; '.join(branch_errors[:3])})"]
-
-    if "enum" in schema:
-        matched = any(type(value) is type(opt) and value == opt for opt in schema["enum"])
-        if not matched:
-            return False, [f"{path}: value {value!r} not in enum {schema['enum']!r}"]
-        return True, []
-
-    raw_type = schema["type"]
-    types = [raw_type] if isinstance(raw_type, str) else list(raw_type)
-
-    if value is None:
-        if "null" in types:
-            return True, []
-        return False, [f"{path}: expected {types}, got null"]
-
-    if isinstance(value, bool):
-        if "boolean" in types:
-            return True, []
-        return False, [f"{path}: expected {types}, got boolean"]
-
-    if isinstance(value, int):
-        if "integer" in types or "number" in types:
-            return True, []
-        return False, [f"{path}: expected {types}, got integer"]
-
-    if isinstance(value, float):
-        if "number" in types and math.isfinite(value):
-            return True, []
-        return False, [f"{path}: expected {types}, got number"]
-
-    if isinstance(value, str):
-        if "string" in types:
-            max_len = schema.get("maxLength")
-            if max_len is not None and len(value) > max_len:
-                return False, [f"{path}: string length {len(value)} exceeds maxLength {max_len}"]
-            return True, []
-        return False, [f"{path}: expected {types}, got string"]
-
-    if isinstance(value, list):
-        if "array" not in types:
-            return False, [f"{path}: expected {types}, got array"]
-        min_items = schema.get("minItems", 0)
-        max_items = schema.get("maxItems")
-        if len(value) < min_items:
-            errors.append(f"{path}: array length {len(value)} < minItems {min_items}")
-        if max_items is not None and len(value) > max_items:
-            errors.append(f"{path}: array length {len(value)} > maxItems {max_items}")
-        item_schema = schema["items"]
-        for idx, item in enumerate(value):
-            ok, item_errs = validate_json_value(item, item_schema, path=f"{path}[{idx}]")
-            if not ok:
-                errors.extend(item_errs)
-        return len(errors) == 0, errors
-
-    if isinstance(value, dict):
-        if "object" not in types:
-            return False, [f"{path}: expected {types}, got object"]
-        props = schema.get("properties") or {}
-        req = schema.get("required") or []
-        additional = schema.get("additionalProperties", False if props else True)
-        errors.extend(f"{path}: missing required property {key!r}" for key in req if key not in value)
-        for key, prop_val in value.items():
-            if key in props:
-                ok, prop_errs = validate_json_value(prop_val, props[key], path=f"{path}.{key}")
-                if not ok:
-                    errors.extend(prop_errs)
-            elif not additional:
-                errors.append(f"{path}: unexpected property {key!r}")
-        return len(errors) == 0, errors
-
-    return False, [f"{path}: unsupported Python value type {type(value).__name__}"]
-
-
-def schema_from_questions(questions: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Derive a strict JSON Schema object from /decide/ question definitions."""
-    if not isinstance(questions, (list, tuple)) or len(questions) == 0:
-        raise SchemaError("questions must be a non-empty list")
-    properties: dict[str, Any] = {}
-    required: list[str] = []
-    for idx, q in enumerate(questions):
-        if not isinstance(q, dict):
-            raise SchemaError(f"questions[{idx}] must be a dict")
-        name = q.get("name")
-        if not isinstance(name, str) or not name.strip():
-            raise SchemaError(f"questions[{idx}].name must be a non-empty string")
-        q_type = str(q.get("type", "choice")).strip()
-        options = q.get("options")
-        if isinstance(options, list) and len(options) > 0:
-            prop_schema: dict[str, Any] = {"type": "string", "enum": [str(opt) for opt in options]}
-        elif q_type == "noul":
-            prop_schema = {"type": "string", "enum": ["yes", "no"]}
-        elif q_type == "score":
-            prop_schema = {"type": "number"}
-        elif q_type == "boolean":
-            prop_schema = {"type": "boolean"}
-        elif q_type == "integer":
-            prop_schema = {"type": "integer"}
-        else:
-            prop_schema = {"type": "string"}
-        if q.get("nullable") is True:
-            prop_schema["nullable"] = True
-        properties[name] = prop_schema
-        required.append(name)
-    schema = {
-        "type": "object",
-        "properties": properties,
-        "required": required,
-        "additionalProperties": False,
-    }
-    return validate_schema(schema)
 
 
 # ---------------------------------------------------------------------------
@@ -883,90 +672,3 @@ class JsonSchemaGrammar:
         return frozen
 
 
-class VocabIndex:
-    """Precomputed vocabulary index for fast O(bucket) grammar logit-mask generation."""
-
-    def __init__(self, vocab: Sequence[str], *, eos_token_id: int | None = None) -> None:
-        self.vocab = tuple(vocab)
-        self.size = len(self.vocab)
-        self.eos_token_id = eos_token_id
-        self.by_first_char: dict[str, list[tuple[int, str]]] = {}
-        self.safe_string_mask = np.zeros(self.size, dtype=np.bool_)
-        self.non_safe_string_tokens: list[tuple[int, str]] = []
-        self.token_lengths = np.zeros(self.size, dtype=np.int32)
-
-        for tid, text in enumerate(self.vocab):
-            if not text:
-                continue
-            self.token_lengths[tid] = len(text)
-            ch0 = text[0]
-            bucket = self.by_first_char.get(ch0)
-            if bucket is None:
-                self.by_first_char[ch0] = [(tid, text)]
-            else:
-                bucket.append((tid, text))
-
-            is_safe = True
-            for ch in text:
-                if ch == '"' or ch == "\\" or ord(ch) < 0x20:
-                    is_safe = False
-                    break
-            if is_safe:
-                self.safe_string_mask[tid] = True
-            else:
-                self.non_safe_string_tokens.append((tid, text))
-
-
-def allowed_token_mask(
-    grammar: JsonSchemaGrammar,
-    state: GrammarState,
-    vocab: VocabIndex | Sequence[str],
-    *,
-    eos_token_id: int | None = None,
-    as_additive: bool = False,
-) -> np.ndarray:
-    """Build a token mask for the current grammar state.
-
-    Returns:
-      - boolean ndarray of shape (vocab_size,) where True = allowed (when as_additive=False)
-      - float32 ndarray of shape (vocab_size,) with 0.0 for allowed and -inf for disallowed (when as_additive=True)
-    """
-    index = vocab if isinstance(vocab, VocabIndex) else VocabIndex(vocab, eos_token_id=eos_token_id)
-    eos = index.eos_token_id if eos_token_id is None else eos_token_id
-
-    mask = np.zeros(index.size, dtype=np.bool_)
-    if state.is_complete() and eos is not None and 0 <= eos < index.size:
-        mask[eos] = True
-
-    remaining_str = grammar._is_pure_string_body(state)
-    if remaining_str is not None:
-        if remaining_str == -1:
-            mask |= index.safe_string_mask
-        elif remaining_str > 0:
-            mask |= index.safe_string_mask & (index.token_lengths <= remaining_str)
-        for tid, text in index.non_safe_string_tokens:
-            if not grammar.advance_text(state, text).is_dead():
-                mask[tid] = True
-    else:
-        first_chars = grammar.allowed_first_chars(state)
-        if first_chars is None:
-            for tid, text in enumerate(index.vocab):
-                if text and not grammar.advance_text(state, text).is_dead():
-                    mask[tid] = True
-        else:
-            for ch in first_chars:
-                bucket = index.by_first_char.get(ch)
-                if not bucket:
-                    continue
-                after_first = grammar.advance_char(state, ch)
-                if after_first.is_dead():
-                    continue
-                for tid, text in bucket:
-                    if len(text) == 1 or not grammar.advance_text(after_first, text[1:]).is_dead():
-                        mask[tid] = True
-
-    if as_additive:
-        out = np.full(index.size, -np.inf, dtype=np.float32)
-        out[mask] = 0.0
-        return out
-    return mask
