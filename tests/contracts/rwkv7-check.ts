@@ -317,6 +317,59 @@ assert.equal(longState.pos, totalLong);
 assert.equal(longState.kvCacheBytes, 0);
 assert.equal(longState.memoryBytes - initialBytes, 0);
 
+// 7. T1162: Multi-turn Edit & branch + Regenerate snapshot restore verification (WASM SIMD128)
+{
+  const turn1 = [1, 5, 2];
+  const turn2 = [11, 3];
+  const turn3 = [8, 4, 9];
+  const altTurn2 = [7, 12, 0];
+
+  const st = new Rwkv7StateCpu(cfg.nLayers, cfg.dim, cfg.nHeads, cfg.headDim);
+  const startMem = st.memoryBytes;
+  for (const tok of turn1) rwkv7ForwardStepCpu(tok, cfg, model, st, defaultGemvCpu, wasmKernel);
+  const snap1 = st.snapshot();
+
+  for (const tok of turn2) rwkv7ForwardStepCpu(tok, cfg, model, st, defaultGemvCpu, wasmKernel);
+  const snap2 = st.snapshot();
+
+  const origTurn3 = turn3.map((tok) =>
+    Array.from(rwkv7ForwardStepCpu(tok, cfg, model, st, defaultGemvCpu, wasmKernel)),
+  );
+
+  // Regenerate Turn 3 from snap2 -> bit-exact match
+  st.restore(snap2);
+  const regenTurn3 = turn3.map((tok) =>
+    Array.from(rwkv7ForwardStepCpu(tok, cfg, model, st, defaultGemvCpu, wasmKernel)),
+  );
+  assert.deepEqual(regenTurn3, origTurn3, "RWKV-7 Regenerate from snap2 must be bit-exact");
+
+  // Edit & branch from snap1 -> bit-exact match vs fresh [turn1 + altTurn2]
+  st.restore(snap1);
+  const branched = altTurn2.map((tok) =>
+    Array.from(rwkv7ForwardStepCpu(tok, cfg, model, st, defaultGemvCpu, wasmKernel)),
+  );
+  const fresh = new Rwkv7StateCpu(cfg.nLayers, cfg.dim, cfg.nHeads, cfg.headDim);
+  for (const tok of turn1) rwkv7ForwardStepCpu(tok, cfg, model, fresh, defaultGemvCpu, wasmKernel);
+  const expectedBranch = altTurn2.map((tok) =>
+    Array.from(rwkv7ForwardStepCpu(tok, cfg, model, fresh, defaultGemvCpu, wasmKernel)),
+  );
+  assert.deepEqual(branched, expectedBranch, "RWKV-7 Edit & branch from snap1 must be bit-exact");
+  assert.equal(st.memoryBytes, startMem, "RWKV-7 memory must remain strictly O(1) across branch rewind");
+  assert.equal(st.kvCacheBytes, 0);
+
+  // Mismatched snapshot must throw without corrupting state
+  const savedPos = st.pos;
+  assert.throws(() => {
+    st.restore({
+      pos: 0,
+      attXPrev: new Float32Array(1),
+      wkvState: new Float32Array(1),
+      ffnXPrev: new Float32Array(1),
+    });
+  }, /mismatch/i);
+  assert.equal(st.pos, savedPos);
+}
+
 console.log(
   `rwkv7-check: ok (steps=${tokens.length}, maxDiffCpu=${maxDiffCpu.toExponential(2)}, maxDiffWasm=${maxDiffWasm.toExponential(2)}, ` +
     `longTokens=${totalLong}, deltaBytes=0, stateBytes=${initialBytes}, transformerKvAt4k=${est4k.transformerKvBytesAtSeqLen}, ` +
