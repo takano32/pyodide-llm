@@ -19,7 +19,15 @@ from engine.embeddings import (
     l2_normalize,
     mean_pool,
 )
-from engine.rag import VectorIndex, build_rag_prompt, chunk_text, estimate_tokens
+from engine.rag import (
+    IndexBudgetError,
+    IndexCancelledError,
+    IndexProgress,
+    VectorIndex,
+    build_rag_prompt,
+    chunk_text,
+    estimate_tokens,
+)
 
 # ---------------------------------------------------------------------------
 # T928.3.1: Chunk boundaries, overlap, mean pooling, and L2 normalization
@@ -179,3 +187,81 @@ def test_build_rag_prompt_enforces_token_budget_and_citations():
     assert len(rag_prompt.citations) >= 1
     assert "[1]" in rag_prompt.prompt
     assert "Question: How do WebGPU kernels optimize?" in rag_prompt.prompt
+# ---------------------------------------------------------------------------
+# T1264: Large batch (100+ files / multi-MB), memory cap, and cancellation
+# ---------------------------------------------------------------------------
+
+
+def test_vector_index_100_files_batch_progress_and_memory_accounting():
+    index = VectorIndex(dim=128, max_chunks=5000, max_index_bytes=16 * 1024 * 1024)
+    # 105 files totaling ~2.1 MB of text
+    payload = ("WebGPU shader pipeline and Pyodide worker cache specification. " * 320)
+    docs = [(f"file-{i}", f"src/mod_{i}.md", f"Module {i}: {payload}") for i in range(105)]
+
+    progress: list[IndexProgress] = []
+    summary = index.add_documents_batch(
+        docs,
+        chunk_size=1200,
+        overlap=100,
+        on_progress=progress.append,
+    )
+    assert summary["indexed_docs"] == 105
+    assert summary["total_docs"] == 105
+    assert summary["cancelled"] is False
+    assert summary["total_chunks"] == len(index)
+    assert summary["estimated_bytes"] == index.estimated_memory_bytes()
+    assert summary["estimated_bytes"] < 16 * 1024 * 1024
+    assert len(progress) == 105
+    assert progress[-1].doc_index == 105
+
+
+def test_vector_index_enforces_memory_and_chunk_budget_atomically():
+    index = VectorIndex(dim=128, max_chunks=5, max_index_bytes=20_000)
+    index.add_document("Initial small note.", doc_id="keep", filename="keep.md")
+    before_chunks = len(index)
+
+    huge = "Long technical specification line. " * 200
+    with pytest.raises(IndexBudgetError, match="chunk limit"):
+        index.add_document(huge, doc_id="too_many", filename="too_many.md", chunk_size=100, overlap=0)
+    assert len(index) == before_chunks
+
+    tight_mem = VectorIndex(dim=256, max_chunks=1000, max_index_bytes=2048)
+    tight_mem.add_document("Tiny doc", doc_id="ok", filename="ok.md")
+    with pytest.raises(IndexBudgetError, match="memory budget"):
+        tight_mem.add_document("A" * 5000, doc_id="big", filename="big.md", chunk_size=500, overlap=0)
+    assert len(tight_mem) == 1
+
+
+def test_vector_index_cancellation_mid_batch_and_mid_document():
+    # Mid-batch cancellation preserves committed files and stops cleanly
+    index = VectorIndex(dim=64)
+    docs = [(f"d{i}", f"f{i}.md", f"Document {i} content about local inference.") for i in range(20)]
+    events: list[IndexProgress] = []
+    summary = index.add_documents_batch(
+        docs,
+        on_progress=events.append,
+        is_cancelled=lambda: len(events) >= 5,
+    )
+    assert summary["cancelled"] is True
+    assert summary["indexed_docs"] == 5
+    assert len(index.list_documents()) == 5
+    assert events[-1].cancelled is True
+
+    # Mid-document cancellation leaves previously indexed doc untouched
+    calls = 0
+
+    def cancel_after_two() -> bool:
+        nonlocal calls
+        calls += 1
+        return calls > 2
+
+    with pytest.raises(IndexCancelledError):
+        index.add_document(
+            "Sentence one. " * 200,
+            doc_id="partial",
+            filename="partial.md",
+            chunk_size=100,
+            overlap=0,
+            is_cancelled=cancel_after_two,
+        )
+    assert all(d["doc_id"] != "partial" for d in index.list_documents())

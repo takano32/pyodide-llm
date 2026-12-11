@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1264 [高][RAG][Python] `src/python/engine/rag.py` の大量ドキュメント添付（100 ファイル・数 MB 超）時のインデックス構築メモリ上限と逐次進捗キャンセル対応 — 未着手
-  - [ ] T1264.1 [高][RAG] `src/python/engine/rag.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1264.1.1 [高][分析] `src/python/engine/rag.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1264.1.2 [高][設計] `src/python/engine/rag.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1264.2 [高][RAG] `src/python/engine/rag.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1264.2.1 [高][実装] `src/python/engine/rag.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1264.2.2 [高][整合] `src/python/engine/rag.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1264.3 [中][検証] `src/python/engine/rag.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1264.3.1 [中][テスト] `src/python/engine/rag.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1264.3.2 [中][CI] `src/python/engine/rag.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1265 [高][RAG][UI] RAG 引用（`#rag-citations`）クリック時の元チャンク本文・ファイル名・行番号プレビュー表示とモバイル狭小画面対応 — 未着手
   - [ ] T1265.1 [高][UI] `#rag-citations` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1265.1.1 [高][モバイル] `#rag-citations` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -19570,21 +19560,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1264 [高][RAG][Python] `src/python/engine/rag.py` の大量ドキュメント添付（100 ファイル・数 MB 超）時のインデックス構築メモリ上限と逐次進捗キャンセル対応 — 状態: **未着手**
-- 背景: 大きなソースツリー添付時のブラウザ固まり・OOM を防ぐ。
-
-#### T1264.1 [高][RAG] `src/python/engine/rag.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1264.1.1 [高][分析] `src/python/engine/rag.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1264.1.2 [高][設計] `src/python/engine/rag.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1264.2 [高][RAG] `src/python/engine/rag.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1264.2.1 [高][実装] `src/python/engine/rag.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1264.2.2 [高][整合] `src/python/engine/rag.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1264.3 [中][検証] `src/python/engine/rag.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1264.3.1 [中][テスト] `src/python/engine/rag.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1264.3.2 [中][CI] `src/python/engine/rag.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1265 [高][RAG][UI] RAG 引用（`#rag-citations`）クリック時の元チャンク本文・ファイル名・行番号プレビュー表示とモバイル狭小画面対応 — 状態: **未着手**
 - 背景: 引用元をユーザーが即座に検証できる UX を狭小画面でも崩さず提供する。

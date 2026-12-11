@@ -1,8 +1,8 @@
-"""engine/rag.py (T928.1.2 - T928.1.4): Lightweight NumPy local document RAG.
+"""engine/rag.py (T928.1.2 - T928.1.4, T1264): Lightweight NumPy local document RAG.
 
 Provides:
 - Overlapping boundary-aware document chunking (chunk_text)
-- Pure-NumPy vector index & cosine top-k search (VectorIndex)
+- Pure-NumPy vector index & cosine top-k search with memory/chunk caps & incremental cancellation (VectorIndex)
 - Context-budget-enforced RAG prompt assembly with inline citations (build_rag_prompt)
 """
 
@@ -15,6 +15,30 @@ from typing import Any
 import numpy as np
 
 from engine.embeddings import cosine_similarity, hash_embed, l2_normalize
+
+DEFAULT_MAX_CHUNKS: int = 20_000
+DEFAULT_MAX_INDEX_BYTES: int = 32 * 1024 * 1024  # 32 MiB soft ceiling for browser tab safety
+
+
+class IndexCancelledError(RuntimeError):
+    """Raised when incremental RAG indexing is cancelled by the caller."""
+
+
+class IndexBudgetError(MemoryError):
+    """Raised when adding a document would exceed VectorIndex memory or chunk limits."""
+
+
+@dataclass(frozen=True)
+class IndexProgress:
+    """Progress snapshot emitted during multi-document batch indexing (T1264)."""
+
+    doc_index: int
+    total_docs: int
+    doc_id: str
+    filename: str
+    chunks_indexed: int
+    estimated_bytes: int
+    cancelled: bool = False
 
 
 @dataclass(frozen=True)
@@ -115,27 +139,54 @@ def chunk_text(
 
 
 class VectorIndex:
-    """In-memory NumPy vector index for local document chunks."""
+    """In-memory NumPy vector index for local document chunks with memory/chunk bounds & cancellation."""
 
     def __init__(
         self,
         *,
         embed_fn: Callable[[str], np.ndarray] | None = None,
         dim: int = 256,
+        max_chunks: int = DEFAULT_MAX_CHUNKS,
+        max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
     ) -> None:
+        if max_chunks <= 0:
+            raise ValueError("max_chunks must be positive")
+        if max_index_bytes <= 0:
+            raise ValueError("max_index_bytes must be positive")
         self._dim = dim
+        self._max_chunks = max_chunks
+        self._max_index_bytes = max_index_bytes
         self._embed_fn: Callable[[str], np.ndarray] = (
             embed_fn if embed_fn is not None else (lambda s: hash_embed(s, dim=dim))
         )
         self._chunks: list[DocumentChunk] = []
         self._vectors: np.ndarray | None = None
+        self._text_bytes: int = 0
 
     @property
     def chunks(self) -> list[DocumentChunk]:
         return list(self._chunks)
 
+    @property
+    def max_chunks(self) -> int:
+        return self._max_chunks
+
+    @property
+    def max_index_bytes(self) -> int:
+        return self._max_index_bytes
+
+    def estimated_memory_bytes(self) -> int:
+        """Estimate live RAM footprint of stored chunk text + float32 embedding matrix."""
+        vec_bytes = int(self._vectors.nbytes) if self._vectors is not None else 0
+        return self._text_bytes + vec_bytes + len(self._chunks) * 96
+
     def __len__(self) -> int:
         return len(self._chunks)
+
+    def _estimate_incoming_bytes(self, new_chunks: Sequence[DocumentChunk], vec_dim: int) -> int:
+        text_bytes = sum(len(c.text.encode("utf-8")) for c in new_chunks)
+        vec_bytes = len(new_chunks) * vec_dim * 4
+        return text_bytes + vec_bytes + len(new_chunks) * 96
 
     def add_document(
         self,
@@ -146,10 +197,12 @@ class VectorIndex:
         chunk_size: int = 400,
         overlap: int = 80,
         on_progress: Callable[[int, int], None] | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> list[DocumentChunk]:
         """Chunk a document, compute normalized embeddings, and append to the NumPy index."""
-        # Replace existing chunks if the same doc_id is re-added
-        self.remove_document(doc_id)
+        if is_cancelled is not None and is_cancelled():
+            raise IndexCancelledError(f"Indexing cancelled before starting '{filename}'.")
+
         new_chunks = chunk_text(
             text,
             chunk_size=chunk_size,
@@ -158,27 +211,134 @@ class VectorIndex:
             filename=filename,
         )
         if not new_chunks:
+            self.remove_document(doc_id)
             return []
+
+        # Compute post-replacement projected chunk & memory totals before mutating the index.
+        existing_doc_chunks = [c for c in self._chunks if c.doc_id == doc_id]
+        existing_doc_count = len(existing_doc_chunks)
+        existing_doc_bytes = (
+            sum(len(c.text.encode("utf-8")) for c in existing_doc_chunks)
+            + existing_doc_count * self._dim * 4
+            + existing_doc_count * 96
+        )
+        projected_chunks = len(self._chunks) - existing_doc_count + len(new_chunks)
+        if projected_chunks > self._max_chunks:
+            raise IndexBudgetError(
+                f"Index chunk limit exceeded ({projected_chunks} > {self._max_chunks}) while adding '{filename}'."
+            )
+        projected_bytes = (
+            max(0, self.estimated_memory_bytes() - existing_doc_bytes)
+            + self._estimate_incoming_bytes(new_chunks, self._dim)
+        )
+        if projected_bytes > self._max_index_bytes:
+            raise IndexBudgetError(
+                f"Index memory budget exceeded ({projected_bytes} B > {self._max_index_bytes} B) while adding '{filename}'."
+            )
 
         vecs: list[np.ndarray] = []
         total = len(new_chunks)
         for i, chunk in enumerate(new_chunks):
+            if is_cancelled is not None and is_cancelled():
+                raise IndexCancelledError(
+                    f"Indexing cancelled during '{filename}' at chunk {i}/{total}."
+                )
             vec = l2_normalize(np.asarray(self._embed_fn(chunk.text), dtype=np.float32).reshape(-1))
             vecs.append(vec)
             if on_progress is not None:
                 on_progress(i + 1, total)
 
         mat = np.stack(vecs, axis=0).astype(np.float32)
+        if self._vectors is not None and self._vectors.shape[0] > 0 and mat.shape[1] != self._vectors.shape[1]:
+            raise ValueError(
+                f"Embedding dimension mismatch: {mat.shape[1]} != {self._vectors.shape[1]}"
+            )
+
+        # Atomic commit: replace existing doc_id only after all embeddings succeed.
+        self.remove_document(doc_id)
         if self._vectors is None or self._vectors.shape[0] == 0:
             self._vectors = mat
         else:
-            if mat.shape[1] != self._vectors.shape[1]:
-                raise ValueError(
-                    f"Embedding dimension mismatch: {mat.shape[1]} != {self._vectors.shape[1]}"
-                )
             self._vectors = np.concatenate([self._vectors, mat], axis=0)
         self._chunks.extend(new_chunks)
+        self._text_bytes += sum(len(c.text.encode("utf-8")) for c in new_chunks)
         return new_chunks
+
+    def add_documents_batch(
+        self,
+        documents: Sequence[tuple[str, str, str]],
+        *,
+        chunk_size: int = 400,
+        overlap: int = 80,
+        on_progress: Callable[[IndexProgress], None] | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> dict[str, Any]:
+        """T1264: Incrementally index many documents with memory bounds, progress snapshots, and cancellation."""
+        total_docs = len(documents)
+        indexed_docs = 0
+        cancelled = False
+
+        for doc_idx, (doc_id, filename, text) in enumerate(documents, start=1):
+            if is_cancelled is not None and is_cancelled():
+                cancelled = True
+                if on_progress is not None:
+                    on_progress(
+                        IndexProgress(
+                            doc_index=doc_idx - 1,
+                            total_docs=total_docs,
+                            doc_id=doc_id,
+                            filename=filename,
+                            chunks_indexed=len(self._chunks),
+                            estimated_bytes=self.estimated_memory_bytes(),
+                            cancelled=True,
+                        )
+                    )
+                break
+            try:
+                self.add_document(
+                    text,
+                    doc_id=doc_id,
+                    filename=filename,
+                    chunk_size=chunk_size,
+                    overlap=overlap,
+                    is_cancelled=is_cancelled,
+                )
+            except IndexCancelledError:
+                cancelled = True
+                if on_progress is not None:
+                    on_progress(
+                        IndexProgress(
+                            doc_index=indexed_docs,
+                            total_docs=total_docs,
+                            doc_id=doc_id,
+                            filename=filename,
+                            chunks_indexed=len(self._chunks),
+                            estimated_bytes=self.estimated_memory_bytes(),
+                            cancelled=True,
+                        )
+                    )
+                break
+            indexed_docs += 1
+            if on_progress is not None:
+                on_progress(
+                    IndexProgress(
+                        doc_index=indexed_docs,
+                        total_docs=total_docs,
+                        doc_id=doc_id,
+                        filename=filename,
+                        chunks_indexed=len(self._chunks),
+                        estimated_bytes=self.estimated_memory_bytes(),
+                        cancelled=False,
+                    )
+                )
+
+        return {
+            "indexed_docs": indexed_docs,
+            "total_docs": total_docs,
+            "total_chunks": len(self._chunks),
+            "estimated_bytes": self.estimated_memory_bytes(),
+            "cancelled": cancelled,
+        }
 
     def remove_document(self, doc_id: str) -> int:
         """Remove all chunks belonging to doc_id and return count removed."""
@@ -188,6 +348,8 @@ class VectorIndex:
         removed = len(self._chunks) - len(keep_indices)
         if removed == 0:
             return 0
+        removed_bytes = sum(len(self._chunks[i].text.encode("utf-8")) for i in range(len(self._chunks)) if self._chunks[i].doc_id == doc_id)
+        self._text_bytes = max(0, self._text_bytes - removed_bytes)
         self._chunks = [self._chunks[i] for i in keep_indices]
         if self._vectors is not None:
             if keep_indices:
