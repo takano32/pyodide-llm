@@ -615,3 +615,362 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .support-report-actions button { font: inherit; font-size: 0.8rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
 .support-report-dialog { max-width: min(640px, 92vw); width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); padding: 16px; }
 .support-report-dialog pre { max-height: 55vh; overflow: auto; font-size: 0.76rem; background: var(--panel); padding: 10px; border-radius: 8px; }
+
+/* T978.1: Compact 2-row mobile header (<= 640px) */
+.settings-repo-link { margin: 10px 0 0; font-size: 0.75rem; }
+@media (max-width: 640px) {
+  .github-corner,
+  .ribbon {
+    display: none !important;
+  }
+  header {
+    padding: calc(3px + env(safe-area-inset-top)) 10px 4px;
+    row-gap: 4px;
+    column-gap: 6px;
+  }
+  header .brand {
+    order: 1;
+    margin-right: auto;
+    min-width: 0;
+  }
+  header .brand h1 {
+    font-size: 0.96rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  header .badge {
+    display: none;
+  }
+  header .history-host {
+    order: 2;
+  }
+  header .history-toggle {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+  header .lang-toggle {
+    order: 3;
+    margin-left: 0;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+  header .models {
+    order: 4;
+    flex: 1 0 100%;
+    width: 100%;
+    gap: 6px;
+  }
+  header .models .picker-trigger {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 0.84rem;
+  }
+  header .open {
+    width: 36px;
+    height: 36px;
+  }
+  header .open-folder-btn {
+    display: none;
+  }
+}
+
+/* T978.2: Unified "+" attachment button, popover sheet, and mobile footer progressive disclosure */
+#attach-open {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#attach-open:hover {
+  color: var(--text);
+}
+#attach-open.changed::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.attach-sheet-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.attach-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.attach-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.attach-action-btn[hidden] {
+  display: none;
+}
+.attach-action-btn[aria-pressed="true"] {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.attach-action-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.attach-action-hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.attach-mode-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 0;
+}
+.attach-mode-row select {
+  width: 100%;
+  min-height: 36px;
+}
+.branch-bar[data-multi-branch="false"] #branch-prev-btn,
+.branch-bar[data-multi-branch="false"] #branch-counter,
+.branch-bar[data-multi-branch="false"] #branch-next-btn {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  footer {
+    padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+  #prompt {
+    font-size: 0.94rem;
+    line-height: 1.4;
+    padding: 6px 2px;
+    max-height: 68px;
+  }
+  #status {
+    gap: 6px;
+    padding: 0 4px 4px;
+    min-height: 1.25em;
+    font-size: 0.72rem;
+    align-items: baseline;
+  }
+  #load {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #load:not([open]) > #status-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #load[open] > #status-text {
+    white-space: normal;
+  }
+  #signal-status-host {
+    flex: none;
+    white-space: nowrap;
+  }
+  .branch-bar[data-has-response="false"] {
+    display: none;
+  }
+  .branch-bar {
+    gap: 4px;
+    margin: 0 4px 4px;
+    font-size: 0.74rem;
+  }
+  .branch-bar button {
+    font: inherit;
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    min-height: 28px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+  }
+  #rag-bar .rag-attach-btn,
+  #rag-bar #rag-search-mode,
+  #audio-attach-bar #audio-pick-btn,
+  #audio-attach-bar #audio-rec-btn,
+  #vision > .image-btn {
+    display: none;
+  }
+  #rag-bar[data-has-items="false"],
+  #audio-attach-bar[data-has-items="false"],
+  #vision[data-has-items="false"] {
+    display: none;
+  }
+  #rag-bar[data-has-items="true"],
+  #audio-attach-bar[data-has-items="true"],
+  #vision[data-has-items="true"] {
+    padding: 0 4px 4px;
+  }
+  .context-meter {
+    margin: 0 4px 4px;
+    gap: 0;
+  }
+  .context-meter-track {
+    height: 3px;
+    border-radius: 2px;
+  }
+  #context-meter-label {
+    display: none;
+  }
+  .context-meter.ctx-warn #context-meter-label {
+    display: inline;
+    margin-left: 6px;
+    font-size: 0.68rem;
+  }
+}
+
+/* T978.3: Composer baseline alignment, voice dictation button, safe-area & iOS Safari keyboard-open mode */
+body {
+  height: var(--app-height, 100dvh);
+  max-height: var(--app-height, 100dvh);
+  overflow: hidden;
+}
+#chat {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#composer {
+  gap: 4px;
+  align-items: flex-end;
+  padding: 5px 6px;
+}
+#prompt {
+  min-height: 36px;
+  padding: 6px 4px;
+}
+#voice-mic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#voice-mic:hover {
+  color: var(--text);
+}
+#voice-mic[aria-pressed="true"] {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+#voice-mic[hidden] {
+  display: none;
+}
+#voice-status {
+  align-self: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#voice-status[hidden] {
+  display: none;
+}
+#run {
+  flex: none;
+}
+
+/* T978.3.3: Ultra-compact keyboard-open mode on narrow viewports (prevents status-bar overlap and 0px #chat) */
+body.keyboard-open header {
+  padding: calc(3px + env(safe-area-inset-top)) 10px 3px;
+}
+body.keyboard-open header .brand,
+body.keyboard-open header .history-host,
+body.keyboard-open header .lang-toggle {
+  display: none;
+}
+body.keyboard-open footer {
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+}
+body.keyboard-open footer #status,
+body.keyboard-open footer #branch-bar,
+body.keyboard-open footer #rag-bar,
+body.keyboard-open footer #audio-attach-bar,
+body.keyboard-open footer #vision,
+body.keyboard-open footer #context-meter,
+body.keyboard-open footer #context-toast,
+body.keyboard-open footer #diagnostics-panel,
+body.keyboard-open footer #compare-panel {
+  display: none;
+}
+body.keyboard-open #composer {
+  padding: 4px 6px;
+  border-radius: 20px;
+}
+body.keyboard-open #prompt {
+  line-height: 1.35;
+  padding: 5px 2px;
+  max-height: 52px;
+}
+@media (max-width: 640px) and (max-height: 440px) {
+  header {
+    padding: calc(3px + env(safe-area-inset-top)) 10px 3px;
+  }
+  header .brand,
+  header .history-host,
+  header .lang-toggle {
+    display: none;
+  }
+  footer {
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+  }
+  footer #status,
+  footer #branch-bar,
+  footer #rag-bar,
+  footer #audio-attach-bar,
+  footer #vision,
+  footer #context-meter,
+  footer #context-toast,
+  footer #diagnostics-panel,
+  footer #compare-panel {
+    display: none;
+  }
+  #composer {
+    padding: 4px 6px;
+    border-radius: 20px;
+  }
+  #prompt {
+    line-height: 1.35;
+    padding: 5px 2px;
+    max-height: 52px;
+  }
+}

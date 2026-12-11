@@ -134,6 +134,23 @@ assert.ok(
   "tests/browser/mobile-overflow.ts must be wired into browser CI workflow",
 );
 
+// 5. T978.4.1: iPhone SE (375x667 idle & 375x300 keyboard-open) layout guards
+const chatCss = read("src/styles/chat.css");
+assert.match(chatCss, /@media\s*\(max-width:\s*640px\)/, "chat.css must define mobile <= 640px layout rules");
+assert.match(chatCss, /\.github-corner,\s*\n?\s*\.ribbon\s*\{[^}]*display:\s*none/, "chat.css must hide GitHub corner/ribbon on mobile");
+assert.match(chatCss, /#attach-open\b/, "chat.css must style unified #attach-open button");
+assert.match(chatCss, /body\.keyboard-open\b/, "chat.css must define keyboard-open compact mode");
+assert.match(chatCss, /env\(safe-area-inset-top\)/, "chat.css must respect env(safe-area-inset-top)");
+assert.match(chatCss, /env\(safe-area-inset-bottom\)/, "chat.css must respect env(safe-area-inset-bottom)");
+
+const indexHtml = read("index.html");
+assert.match(indexHtml, /viewport-fit=cover/, "index.html viewport meta must include viewport-fit=cover");
+assert.match(indexHtml, /id="attach-open"/, "index.html must include unified #attach-open button");
+assert.match(indexHtml, /id="attach-sheet"/, "index.html must include #attach-sheet popover");
+
+assert.match(mobileTest, /667/, "mobile-overflow.ts must verify iPhone SE 375x667 idle layout");
+assert.match(mobileTest, /300/, "mobile-overflow.ts must verify iPhone SE 375x300 keyboard-open layout");
+
 console.log(
   `styles-responsive-check: ok (5 picker partials, ${pairs.length * 2} WCAG AA light/dark contrast pairs, Biome CSS lint, mobile overflow CI wired)`,
 );

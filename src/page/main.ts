@@ -37,6 +37,7 @@ import { mountLocaleToggle } from "./i18n.ts";
 import { mountKeyboardShortcuts } from "./shortcuts.ts";
 import { mountLoraUI } from "./lora.ts";
 import { mountBranchesAndTemplatesUI } from "./branches.ts";
+import { mountAttachSheetUI, mountViewportKeyboardUI } from "./mobile-ui.ts";
 import { select } from "./dom.ts";
 
 mountModelPicker(select);
@@ -62,3 +63,5 @@ mountLocaleToggle(document.querySelector("header"));
 mountKeyboardShortcuts();
 mountLoraUI();
 mountBranchesAndTemplatesUI();
+mountAttachSheetUI();
+mountViewportKeyboardUI();

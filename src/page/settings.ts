@@ -145,6 +145,11 @@ panel.addEventListener("beforetoggle", (event) => {
   // T119: no taller than the room above the button: with Engine and More both open, a phone lost its top
   panel.style.maxHeight = `${button.top - 26}px`;
 });
+panel.addEventListener("toggle", (event) => {
+  if ("newState" in event && event.newState === "closed") {
+    $("settings-open").focus();
+  }
+});
 
 export function show(current: Model) {
   settings = { ...defaultsWithLink(current), ...(settings.seed === undefined ? {} : { seed: settings.seed }) };

@@ -122,6 +122,78 @@ try {
       const bodyRatio = contrast(chatMetrics.bodyColor, chatMetrics.bodyBg);
       assert.ok(bodyRatio >= 4.5, `[${colorScheme} ${vp.width}px] / body contrast ${bodyRatio.toFixed(2)}:1 < 4.5:1`);
 
+      // T978.4.1: iPhone SE (375x667 idle & 375x300 keyboard-open) layout proportions
+      if (vp.width === 375) {
+        await page.setViewportSize({ width: 375, height: 667 });
+        await page.waitForTimeout(50);
+        const seIdle = await page.evaluate(() => {
+          const header = document.querySelector("header")?.getBoundingClientRect();
+          const chat = document.getElementById("chat")?.getBoundingClientRect();
+          const footer = document.querySelector("footer")?.getBoundingClientRect();
+          const doc = document.documentElement;
+          return {
+            scrollWidth: doc.scrollWidth,
+            clientWidth: doc.clientWidth,
+            headerHeight: header ? header.height : 999,
+            chatHeight: chat ? chat.height : 0,
+            footerHeight: footer ? footer.height : 999,
+          };
+        });
+        assert.ok(
+          seIdle.scrollWidth <= seIdle.clientWidth,
+          `[${colorScheme} 375x667] overflow: scrollWidth=${seIdle.scrollWidth} > clientWidth=${seIdle.clientWidth}`,
+        );
+        assert.ok(
+          seIdle.headerHeight <= 88,
+          `[${colorScheme} 375x667] header too tall: ${seIdle.headerHeight.toFixed(1)}px > 88px`,
+        );
+        assert.ok(
+          seIdle.footerHeight <= 110,
+          `[${colorScheme} 375x667] idle footer too tall: ${seIdle.footerHeight.toFixed(1)}px > 110px`,
+        );
+        assert.ok(
+          seIdle.chatHeight >= 667 * 0.6,
+          `[${colorScheme} 375x667] #chat too small: ${seIdle.chatHeight.toFixed(1)}px < ${(667 * 0.6).toFixed(1)}px`,
+        );
+
+        // Keyboard-open viewport equivalent (375x300)
+        await page.setViewportSize({ width: 375, height: 300 });
+        await page.focus("#prompt");
+        await page.waitForTimeout(50);
+        const seKb = await page.evaluate(() => {
+          const header = document.querySelector("header")?.getBoundingClientRect();
+          const chat = document.getElementById("chat")?.getBoundingClientRect();
+          const footer = document.querySelector("footer")?.getBoundingClientRect();
+          const status = document.getElementById("status");
+          const statusDisplay = status ? getComputedStyle(status).display : "none";
+          return {
+            headerTop: header ? header.top : -1,
+            chatHeight: chat ? chat.height : 0,
+            footerHeight: footer ? footer.height : 999,
+            statusDisplay,
+            hasKeyboardClass: document.body.classList.contains("keyboard-open"),
+          };
+        });
+        assert.equal(seKb.hasKeyboardClass, true, `[${colorScheme} 375x300] body.keyboard-open must be active`);
+        assert.ok(seKb.headerTop >= -0.5, `[${colorScheme} 375x300] header overlaps top status bar: top=${seKb.headerTop}`);
+        assert.equal(seKb.statusDisplay, "none", `[${colorScheme} 375x300] #status must hide when keyboard is open`);
+        assert.ok(
+          seKb.footerHeight <= 80,
+          `[${colorScheme} 375x300] keyboard-open footer too tall: ${seKb.footerHeight.toFixed(1)}px > 80px`,
+        );
+        assert.ok(
+          seKb.chatHeight >= 140,
+          `[${colorScheme} 375x300] keyboard-open #chat too small: ${seKb.chatHeight.toFixed(1)}px < 140px`,
+        );
+
+        await page.evaluate(() => {
+          const el = document.getElementById("prompt");
+          if (el instanceof HTMLElement) el.blur();
+        });
+        await page.setViewportSize(vp);
+        await page.waitForTimeout(100);
+      }
+
       // Open ModelPicker and verify no horizontal overflow and dialog fits viewport
       await page.click("#model-picker-trigger");
       await page.waitForSelector(".picker-dialog", { state: "visible", timeout: 10000 });

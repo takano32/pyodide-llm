@@ -237,12 +237,14 @@ export function mountBranchesAndTemplatesUI(): void {
   }
 
   const branchSession = new BranchSession();
+  const branchBar = document.getElementById("branch-bar");
   const editBtn = document.getElementById("branch-edit-btn");
   const regenBtn = document.getElementById("branch-regen-btn");
   const prevBtn = document.getElementById("branch-prev-btn");
   const nextBtn = document.getElementById("branch-next-btn");
   const counterEl = document.getElementById("branch-counter");
   const promptEl = document.getElementById("prompt");
+  const chatEl = document.getElementById("chat");
 
   if (
     !(editBtn instanceof HTMLButtonElement) ||
@@ -256,19 +258,34 @@ export function mountBranchesAndTemplatesUI(): void {
 
   const syncBranchBar = (): void => {
     const leafId = branchSession.activeLeafId;
+    const hasModelMsg = Boolean(chatEl?.querySelector(".message.model"));
     if (!leafId) {
       counterEl.textContent = "1 / 1";
       prevBtn.disabled = true;
       nextBtn.disabled = true;
+      if (branchBar) {
+        branchBar.dataset.hasResponse = hasModelMsg ? "true" : "false";
+        branchBar.dataset.multiBranch = "false";
+      }
       return;
     }
     const { index, total } = branchSession.getSiblingInfo(leafId);
     counterEl.textContent = `${index} / ${total}`;
     prevBtn.disabled = total <= 1;
     nextBtn.disabled = total <= 1;
+    if (branchBar) {
+      branchBar.dataset.hasResponse = "true";
+      branchBar.dataset.multiBranch = total > 1 ? "true" : "false";
+    }
   };
 
   syncBranchBar();
+  if (chatEl && typeof MutationObserver === "function") {
+    const chatObserver = new MutationObserver(() => {
+      syncBranchBar();
+    });
+    chatObserver.observe(chatEl, { childList: true });
+  }
 
   editBtn.addEventListener("click", () => {
     const text = promptEl instanceof HTMLTextAreaElement && promptEl.value.trim() ? promptEl.value.trim() : "Edited prompt";
