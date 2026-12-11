@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { ADDRESSES, RELAXED_ADDRESSES } from "../../src/runtime/jobs.ts";
+import { ADDRESSES, RELAXED_ADDRESSES, KERNEL_REGISTRY_EXHAUSTIVE, JOB_REGISTRY, validateJobRegistry, KIND, WORK, assertValidKind, runner } from "../../src/runtime/jobs.ts";
 
 type ParamSpec = { name: string; type: string; isPtr: boolean };
 type KernelSig = { name: string; source: string; params: ParamSpec[]; ptrIndices: number[] };
@@ -210,3 +210,18 @@ assert.ok(verifiedCalls >= 20, `Expected >= 20 k.<fn>() calls in src/runtime/for
 console.log(
   `kernel-exports-parity-check: ok (kernel.ts=${kernelSigs.size}, relaxed=${relaxedSigs.size}, blocks=${blockSigs.size}, blocks_relaxed=${blockRelaxedSigs.size}; 8 wasm modules verified; ADDRESSES=${checkedPlain}, RELAXED=${checkedRelaxed}, forward calls=${verifiedCalls})`,
 );
+
+// ---- T1326: Declarative job-kind registration & compile-time/runtime registry parity
+{
+  assert.equal(KERNEL_REGISTRY_EXHAUSTIVE, true, "ADDRESSES and Arguments are exhaustively paired at compile time");
+  const summary = validateJobRegistry();
+  assert.equal(summary.kernels, Object.keys(ADDRESSES).length, "validated kernel count matches ADDRESSES");
+  assert.equal(summary.kinds, Object.keys(WORK).length, "validated job kind count matches WORK");
+  assert.equal(JOB_REGISTRY.length, Object.keys(KIND).length, "JOB_REGISTRY covers every KIND entry");
+  const stub = new Proxy({}, { get: () => () => 0 });
+  const runJob = runner(stub, null);
+  assert.throws(() => assertValidKind(-1), /Unknown job kind: -1/);
+  assert.throws(() => assertValidKind(JOB_REGISTRY.length + 5), /Unknown job kind/);
+  assert.throws(() => runJob([JOB_REGISTRY.length + 5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], 0, 1), TypeError);
+  console.log(`T1326 declarative job registry parity verified (${summary.kernels} kernels, ${summary.kinds} job kinds)`);
+}

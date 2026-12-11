@@ -72,7 +72,7 @@ export const ADDRESSES = {
   sparse_block_mean: [0, 1], sparse_block_scores: [0, 1, 2], gated_residual_mix: [0, 1, 2, 3, 4], ergo_sigmoid_probs: [0, 1],
   to_q8_0_kv: [0, 1], from_q8_0_kv: [0, 1], flash_attn_q8_0: [0, 1, 2, 3, 4],
   rwkv7_wkv: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-};
+} satisfies Record<keyof Arguments, number[]>;
 // T170: relaxed-module exports that share a ggml name with plain but take a 6th address (wc corrections)
 export const RELAXED_ADDRESSES: Partial<Record<keyof typeof ADDRESSES, number[]>> = {
   mul_mat_vec_q8: [0, 1, 2, 3, 4, 5],
@@ -153,6 +153,11 @@ type Arguments = {
   flash_attn_q8_0: [out: number, q: number, kc: number, vc: number, att: number, pos: number, nh: number, nkv: number, hs: number, h0: number, h1: number];
   rwkv7_wkv: [out: number, state: number, next: number, r: number, w: number, k: number, v: number, kk: number, a: number, n_heads: number, head_dim: number];
 };
+export type KernelName = keyof typeof ADDRESSES;
+// T1326: bi-directional compile-time exhaustiveness guard ensuring ADDRESSES and Arguments stay 1-to-1.
+export type KernelRegistryParityCheck =
+  [Exclude<keyof typeof ADDRESSES, keyof Arguments>, Exclude<keyof Arguments, keyof typeof ADDRESSES>] extends [never, never] ? true : never;
+export const KERNEL_REGISTRY_EXHAUSTIVE: KernelRegistryParityCheck = true;
 export type Kernels = { [name in keyof typeof ADDRESSES]: (...args: Arguments[name]) => unknown };
 // a job as it is run: an array, or its view of the control area's table
 export type Job = Iterable<number>;
@@ -375,6 +380,50 @@ export type Kind = keyof typeof WORK;
 export const KIND = Object.fromEntries(Object.keys(WORK).map((name, number) => [name, number] as const)) as Record<Kind, number>;
 /** T620: the rows a kind's tile takes at once, by the kind's number (1: a row at a time, or no tile) */
 export const TILE_ROWS = Object.values(WORK).map((work: Work) => work.tileRows ?? 1);
+/** T1326: Declarative job-kind registration table derived from WORK for exhaustive inspection and validation. */
+export type JobRegistration = { kind: number; name: string; from: Work["from"]; hasTile: boolean; tileRows: number };
+export const JOB_REGISTRY: readonly JobRegistration[] = Object.entries(WORK).map(([name, work], kind) => ({
+  kind,
+  name,
+  from: work.from,
+  hasTile: Boolean(work.tile),
+  tileRows: work.tileRows ?? 1,
+}));
+/** T1326: Runtime integrity check for ADDRESSES, RELAXED_ADDRESSES, WORK, KIND, and TILE_ROWS parity. */
+export function validateJobRegistry(): { kernels: number; kinds: number } {
+  const addrEntries = Object.entries(ADDRESSES);
+  for (const [name, indices] of addrEntries) {
+    for (const idx of indices) {
+      if (!Number.isInteger(idx) || idx < 0) throw new Error(`Invalid pointer index ${idx} for kernel ${name}`);
+    }
+  }
+  const addrKeys = new Set(addrEntries.map(([name]) => name));
+  for (const [name, indices] of Object.entries(RELAXED_ADDRESSES)) {
+    if (!addrKeys.has(name)) throw new Error(`RELAXED_ADDRESSES references unregistered kernel: ${name}`);
+    for (const idx of indices ?? []) {
+      if (!Number.isInteger(idx) || idx < 0) throw new Error(`Invalid relaxed pointer index ${idx} for kernel ${name}`);
+    }
+  }
+  if (JOB_REGISTRY.length !== TILE_ROWS.length) {
+    throw new Error(`JOB_REGISTRY (${JOB_REGISTRY.length}) and TILE_ROWS (${TILE_ROWS.length}) length mismatch`);
+  }
+  const kindMap = new Map<string, number>(Object.entries(KIND));
+  for (const entry of JOB_REGISTRY) {
+    if (kindMap.get(entry.name) !== entry.kind) {
+      throw new Error(`KIND[${entry.name}] = ${kindMap.get(entry.name)} does not match JOB_REGISTRY index ${entry.kind}`);
+    }
+    if (TILE_ROWS[entry.kind] !== entry.tileRows) {
+      throw new Error(`TILE_ROWS[${entry.kind}] = ${TILE_ROWS[entry.kind]} does not match ${entry.tileRows}`);
+    }
+  }
+  return { kernels: addrEntries.length, kinds: JOB_REGISTRY.length };
+}
+/** T1326: Explicitly verify that a numeric job kind index is registered in WORK. */
+export function assertValidKind(kind: number): void {
+  if (!Number.isInteger(kind) || kind < 0 || kind >= JOB_REGISTRY.length) {
+    throw new Error(`Unknown job kind: ${kind} (registered: 0..${JOB_REGISTRY.length - 1})`);
+  }
+}
 
 // ---- T375.4: how the weights of a matrix are packed in a checkpoint, as the kernels take them: one line for each
 // way a quantized tensor is stored (contracts/plan.ts's Stored; float32 is no packing: the engine multiplies by it as
