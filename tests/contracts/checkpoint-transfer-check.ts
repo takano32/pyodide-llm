@@ -10,6 +10,8 @@ import {
   createMemoryAdapter,
   exportCheckpointArchive,
   importCheckpointArchive,
+  formatTransferStatus,
+  parseManifest,
 } from "../../src/page/checkpoint-transfer.ts";
 import {
   PRESET_SCHEMA_VERSION,
@@ -159,6 +161,18 @@ async function run(): Promise<void> {
   ]) {
     assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
   }
+
+
+  // T1294: Verify progress status formatting and direct manifest parser export
+  assert.equal(
+    formatTransferStatus({ phase: "verifying", completedBytes: 50, totalBytes: 200, currentFile: "weights.000" }),
+    "verifying: 25% (weights.000)",
+  );
+  assert.equal(
+    formatTransferStatus({ phase: "done", completedBytes: 0, totalBytes: 0 }),
+    "done: 100%",
+  );
+  assert.throws(() => parseManifest(null), /Manifest must be a JSON object/);
 
   console.log("checkpoint-transfer-check: ok");
 }
