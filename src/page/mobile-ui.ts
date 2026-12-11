@@ -205,10 +205,10 @@ export function mountViewportKeyboardUI(): void {
   };
 
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", syncViewport);
-    window.visualViewport.addEventListener("scroll", syncViewport);
+    window.visualViewport.addEventListener("resize", syncViewport, { passive: true });
+    window.visualViewport.addEventListener("scroll", syncViewport, { passive: true });
   }
-  window.addEventListener("resize", syncViewport);
+  window.addEventListener("resize", syncViewport, { passive: true });
   if (promptEl) {
     promptEl.addEventListener("focus", syncViewport);
     promptEl.addEventListener("blur", () => {
