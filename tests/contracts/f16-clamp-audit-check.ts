@@ -20,7 +20,6 @@ function readText(rel: string): string {
 // (excluding bench.ts which intentionally probes NaN/Inf/overflow behavior on hardware).
 const shaderFiles = [
   "src/runtime/shaders/wgsl/rope.wgsl",
-  "src/runtime/shaders/steps.ts",
   "src/runtime/shaders/fused.ts",
 ];
 
@@ -87,7 +86,7 @@ for (const [name, code] of rmsShaders) {
 }
 
 // 5. ROPE shader itself carries clamped pack2x16float.
-assert.ok(ROPE.includes("pack2x16float(clamp(key, vec2<f32>(-65504.0), vec2<f32>(65504.0)))"));
+assert.ok(ROPE.includes("pack2x16float(clamp(") && ROPE.includes("65504.0"));
 
 console.log(
   `f16-clamp-audit-check: ok (${packCallsChecked} pack2x16float calls, flashTile/regTile f16 clamps, ${rmsShaders.length} f32 RMSNorm shaders verified)`,

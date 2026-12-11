@@ -16,7 +16,8 @@
  * an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the
  * specific language governing permissions and limitations under the License.
  */
-import { GROUP, STEP } from "./common.ts";
+import { GROUP, STEP, wgslFn, wgslStruct, wgslConst } from "./common.ts";
+import { WGSL_MODULES } from "./wgsl-bundle.ts";
 
 // The activations of the packed shaders, as the CPU's quantize_x makes them (kernels/kernel.ts): per token and group
 // of 32, the scale is the largest |value| / 127 and a value round(value × (1 / scale)) (half to even), clamped to
@@ -71,15 +72,8 @@ import { GROUP, STEP } from "./common.ts";
 // The cost: a value's AND and integer max where its abs and float max were (the abs is a source modifier on most
 // devices, so one instruction a value more: 32 a group), and a comparison, an OR and a select a group of 32.
 // (T379.2) four int8 of a vec4<i32> as the bytes of a u32, the first in the lowest: QUANTIZE's and NORM_QUANTIZE's
-const PACKED_WORD = /* wgsl */ `fn packed(v: vec4<i32>) -> u32 {
-  let b = bitcast<vec4<u32>>(v) & vec4<u32>(0xffu);
-  return b.x | (b.y << 8u) | (b.z << 16u) | (b.w << 24u);
-}`;
-const SCALE_WORD = /* wgsl */ `
-const FLOAT_MAGNITUDE = 0x7fffffffu;
-fn scale_word(magnitude: u32, scale: f32) -> u32 {
-  return select(bitcast<u32>(scale), magnitude | 0x00400000u, magnitude >= 0x7f800000u);
-}`;
+const PACKED_WORD = wgslFn(WGSL_MODULES.quantize, "packed");
+const SCALE_WORD = wgslConst(WGSL_MODULES.quantize, "FLOAT_MAGNITUDE") + wgslFn(WGSL_MODULES.quantize, "scale_word");
 export const QUANTIZE = /* wgsl */ `
 struct Quantize { n: u32, xStride: u32, unused0: u32, unused1: u32 }
 ${STEP}
@@ -240,7 +234,7 @@ const ROW_RMS = /* wgsl */ `  var squares = 0.0;
 ${PARTIAL_SUM}
   let s = 1.0 / sqrt(partial[0] / f32(norm.size) + norm.eps);`;
 // the Norm of LAYER_NORM and NORM_QUANTIZE (RMSNORM's has the rows before the dispatch's first as its fourth word)
-const NORM_STRUCT = /* wgsl */ `struct Norm { size: u32, at: u32, eps: f32, unused: u32 }`;
+const NORM_STRUCT = wgslStruct(WGSL_MODULES.common, "Norm");
 // T642.6: a Norm's bytes (both structs: size, at, eps, and first or unused), made here beside them and nowhere else
 export function normParams(size: number, at: number, eps: number, first = 0) {
   const bytes = new ArrayBuffer(16);
@@ -390,12 +384,11 @@ export const SOFTCAP = /* wgsl */ `
 struct Cap { n: u32, cap: f32, unused0: u32, unused1: u32 }
 @group(0) @binding(0) var<storage, read_write> logits: array<f32>;
 @group(0) @binding(1) var<uniform> shape: Cap;
+${wgslFn(WGSL_MODULES.activations, "softcap")}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) groups: vec3u) {
   for (var i = id.x; i < shape.n; i += groups.x * 64u) {
-    let logit = logits[i];
-    if ((bitcast<u32>(logit) & 0x7f800000u) == 0x7f800000u) { continue; }
-    logits[i] = shape.cap * tanh(clamp(logit / shape.cap, -9.010913, 9.010913));
+    logits[i] = softcap(logits[i], shape.cap);
   }
 }`;
 // (its Cap's bytes: the logits, and the cap)
@@ -423,6 +416,7 @@ ${STEP}
 @group(0) @binding(5) var<storage, read> angles: array<f32>;
 @group(0) @binding(6) var<uniform> rope: Rope;
 @group(0) @binding(7) var<uniform> step: Step;
+${wgslFn(WGSL_MODULES.rope, "rope_pair", "pack_kv_pair")}
 @compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u32) {
   let token = id.x;
@@ -435,12 +429,9 @@ fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u3
   for (var p = t; p < rope.heads * pairs; p += 64u) {
     let i = p % pairs;
     let at = token * rope.heads * size + (p / pairs) * size + 2u * i;
-    let c = angles[angle + i];
-    let s = angles[angle + half + i];
-    let v0 = q[at];
-    let v1 = q[at + 1u];
-    q[at] = v0 * c - v1 * s;
-    q[at + 1u] = v0 * s + v1 * c;
+    let turned = rope_pair(q[at], q[at + 1u], angles[angle + i], angles[angle + half + i]);
+    q[at] = turned.x;
+    q[at + 1u] = turned.y;
   }
   // k turned on its way into the cache, v as it is: a pair of neighbours per thread
   let kvDim = rope.kvHeads * size;
@@ -450,108 +441,34 @@ fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u3
     var key = vec2<f32>(k[at], k[at + 1u]);
     let inHead = (2u * j) % size;
     if (inHead < rope.turned) {
-      let c = angles[angle + inHead / 2u];
-      let s = angles[angle + half + inHead / 2u];
-      key = vec2<f32>(key.x * c - key.y * s, key.x * s + key.y * c);
+      key = rope_pair(key.x, key.y, angles[angle + inHead / 2u], angles[angle + half + inHead / 2u]);
     }
-    keys[row + j] = pack2x16float(clamp(key, vec2<f32>(-65504.0), vec2<f32>(65504.0)));
-    values[row + j] = pack2x16float(clamp(vec2<f32>(v[at], v[at + 1u]), vec2<f32>(-65504.0), vec2<f32>(65504.0)));
+    keys[row + j] = pack_kv_pair(key.x, key.y);
+    values[row + j] = pack_kv_pair(v[at], v[at + 1u]);
   }
 }`;
 
 // SwiGLU: gate = silu(gate) * up, for every token (the second dimension of the dispatch)
-const SIZE_STRUCT = /* wgsl */ `struct Size { n: u32, unused0: u32, unused1: u32, unused2: u32 }`;  // (SWIGLU's and GELU's uniform: the width)
-export const SWIGLU = /* wgsl */ `
+const SIZE_STRUCT = wgslStruct(WGSL_MODULES.common, "Size");
+const GELU_ERF_FN = wgslConst(WGSL_MODULES.activations, "p_erf", "a1_erf", "a2_erf", "a3_erf", "a4_erf", "a5_erf", "SQRT_2_INV")
+  + wgslFn(WGSL_MODULES.activations, "gelu_erf");
+const elementwiseActivation = (helper: string, expr: string, binary: boolean) => /* wgsl */ `
 ${SIZE_STRUCT}
 ${STEP}
+${helper}
 @group(0) @binding(0) var<storage, read_write> gate: array<f32>;
-@group(0) @binding(1) var<storage, read> up: array<f32>;
-@group(0) @binding(2) var<uniform> size: Size;
-@group(0) @binding(3) var<uniform> step: Step;
+${binary ? "@group(0) @binding(1) var<storage, read> up: array<f32>;\n" : ""}@group(0) @binding(${binary ? 2 : 1}) var<uniform> size: Size;
+@group(0) @binding(${binary ? 3 : 2}) var<uniform> step: Step;
 @compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u32) {
   let i = id.x * 64u + t;
   if (id.y >= step.tokens || i >= size.n) { return; }
   let at = id.y * size.n + i;
-  let v = gate[at];
-  gate[at] = v / (1.0 + exp(-v)) * up[at];
+  gate[at] = ${expr};
 }`;
-
-// T154: GELU (GPT-2's gelu_new and GPT-NeoX's, the tanh approximation), gate = gelu(gate) for every token (the dispatch's
-// y), in place: llama.cpp's unary.wgsl with GELU (the notice above: its formula, the argument of tanh clamped as it
-// has it). Changed: the element is the dispatch's x and the token its y (as SWIGLU); the bias of the projection before
-// it is ADD's, as llama.cpp adds it (the CPU's gelu kernel adds it itself: the same sum, v + b, rounded once)
-export const GELU = /* wgsl */ `
-${SIZE_STRUCT}
-${STEP}
-@group(0) @binding(0) var<storage, read_write> gate: array<f32>;
-@group(0) @binding(1) var<uniform> size: Size;
-@group(0) @binding(2) var<uniform> step: Step;
-@compute @workgroup_size(64)
-fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u32) {
-  let i = id.x * 64u + t;
-  if (id.y >= step.tokens || i >= size.n) { return; }
-  let at = id.y * size.n + i;
-  let v = gate[at];
-  gate[at] = 0.5 * v * (1.0 + tanh(clamp(0.7978845608028654 * (v + 0.044715 * v * v * v), -9.010913, 9.010913)));
-}`;
-
-// T261.4: GEGLU, gate = gelu(gate) * up (a Gemma 3's gated FFN), for every token (the dispatch's y): SWIGLU's frame
-// above with GELU's line (the tanh approximation, as the CPU's geglu kernel and NumPy's gelu() have it), as llama.cpp's
-// GLU op with GEGLU (glu.wgsl) is its unary GELU of the first half times the second (the notice above)
-export const GEGLU = /* wgsl */ `
-${SIZE_STRUCT}
-${STEP}
-@group(0) @binding(0) var<storage, read_write> gate: array<f32>;
-@group(0) @binding(1) var<storage, read> up: array<f32>;
-@group(0) @binding(2) var<uniform> size: Size;
-@group(0) @binding(3) var<uniform> step: Step;
-@compute @workgroup_size(64)
-fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u32) {
-  let i = id.x * 64u + t;
-  if (id.y >= step.tokens || i >= size.n) { return; }
-  let at = id.y * size.n + i;
-  let v = gate[at];
-  gate[at] = 0.5 * v * (1.0 + tanh(clamp(0.7978845608028654 * (v + 0.044715 * v * v * v), -9.010913, 9.010913))) * up[at];
-}`;
-
-// T344: GEGLU of the exact GELU, gate = gelu(gate) * up with erf (a Spark-X2.5's gated FFN), for every token (the
-// dispatch's y): SWIGLU's frame above with llama.cpp's erf (glu.wgsl's OP_GEGLU_ERF, commit 2145525a, the notice above:
-// Abramowitz and Stegun's 7.1.26, the CPU's geglu_erf kernel's form too). Its op(a, b) is GELU_ERF_FN's gelu_erf(a)
-// times b, as written there but for DataType, which is f32 here, and the up, which the caller multiplies by. (The CPU
-// writes the negative half as x times the polynomial and the fused write here as 1 less the polynomial: the two
-// differ by float32's rounding of 1 - y, below a part in 1e7 of x.) fused.ts's "geglu_erf" write takes the function too
-const GELU_ERF_FN = /* wgsl */ `const p_erf: f32 = 0.3275911;
-const a1_erf: f32 = 0.254829592;
-const a2_erf: f32 = -0.284496736;
-const a3_erf: f32 = 1.421413741;
-const a4_erf: f32 = -1.453152027;
-const a5_erf: f32 = 1.061405429;
-const SQRT_2_INV: f32 = 0.7071067811865476;
-
-fn gelu_erf(a: f32) -> f32 {
-    let a_div_sqr2 = a * SQRT_2_INV;
-    let sign_x = sign(a_div_sqr2);
-    let x = abs(a_div_sqr2);
-    let t = 1.0 / (1.0 + p_erf * x);
-    let y = 1.0 - (((((a5_erf * t + a4_erf) * t + a3_erf) * t + a2_erf) * t + a1_erf) * t * exp(-x * x));
-    let erf_approx = sign_x * y;
-    return 0.5 * a * (1.0 + erf_approx);
-}`;
-export const GEGLU_ERF = /* wgsl */ `
-${SIZE_STRUCT}
-${STEP}
-${GELU_ERF_FN}
-@group(0) @binding(0) var<storage, read_write> gate: array<f32>;
-@group(0) @binding(1) var<storage, read> up: array<f32>;
-@group(0) @binding(2) var<uniform> size: Size;
-@group(0) @binding(3) var<uniform> step: Step;
-@compute @workgroup_size(64)
-fn main(@builtin(workgroup_id) id: vec3u, @builtin(local_invocation_index) t: u32) {
-  let i = id.x * 64u + t;
-  if (id.y >= step.tokens || i >= size.n) { return; }
-  let at = id.y * size.n + i;
-  gate[at] = gelu_erf(gate[at]) * up[at];
-}`;
+export const SWIGLU = elementwiseActivation(wgslFn(WGSL_MODULES.activations, "silu"), "silu(gate[at]) * up[at]", true);
+export const GELU = elementwiseActivation(wgslFn(WGSL_MODULES.activations, "gelu_tanh"), "gelu_tanh(gate[at])", false);
+export const GEGLU = elementwiseActivation(wgslFn(WGSL_MODULES.activations, "gelu_tanh"), "gelu_tanh(gate[at]) * up[at]", true);
+export const GEGLU_ERF = elementwiseActivation(GELU_ERF_FN, "gelu_erf(gate[at]) * up[at]", true);
 
 export { SCALE_WORD, PACKED_WORD, ROW_RMS, NORM_STRUCT, GELU_ERF_FN, SIZE_STRUCT };

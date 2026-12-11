@@ -37,4 +37,29 @@ function wgslFn(mod: string, ...names: string[]): string {
   return out.length ? `\n${out.join("\n")}` : "";
 }
 
-export { wgslFn,  STEP };
+
+/** Slice one or more named WGSL `struct` declarations from a bundled `.wgsl` module (T1050). */
+function wgslStruct(mod: string, ...names: string[]): string {
+  const out: string[] = [];
+  for (const name of names) {
+    const start = mod.indexOf(`struct ${name} {`);
+    if (start < 0) continue;
+    const end = mod.indexOf("}", start);
+    if (end >= 0) out.push(mod.slice(start, end + 1));
+  }
+  return out.join("\n");
+}
+
+/** Slice one or more named WGSL `const` declarations from a bundled `.wgsl` module (T1050). */
+function wgslConst(mod: string, ...names: string[]): string {
+  const out: string[] = [];
+  for (const name of names) {
+    const start = mod.indexOf(`const ${name}:`);
+    if (start < 0) continue;
+    const end = mod.indexOf(";", start);
+    if (end >= 0) out.push(mod.slice(start, end + 1));
+  }
+  return out.length ? `\n${out.join("\n")}` : "";
+}
+
+export { wgslFn, wgslStruct, wgslConst,  STEP };
