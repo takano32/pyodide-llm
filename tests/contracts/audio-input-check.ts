@@ -1,7 +1,8 @@
-// tests/contracts/audio-input-check.ts (T945.3.3, T1235):
+// tests/contracts/audio-input-check.ts (T945.3.3, T1235, T1236):
 // Verifies browser audio attachment validation, Safari/Chrome MediaRecorder MIME negotiation,
-// 16kHz PCM resampling & decodeAudioBlobToPcm, stereo-to-mono mixing, waveform peaks,
-// duration limit rejection, unsupported format errors, and composer/worker/CSS wiring.
+// 16kHz PCM resampling & decodeAudioBlobToPcm, mic permission/device/background/disconnect
+// lifecycle with guaranteed MediaStreamTrack.stop() cleanup, stereo-to-mono mixing,
+// waveform peaks, and composer/worker/CSS wiring.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,13 +10,20 @@ import {
   MAX_AUDIO_SECONDS,
   PREFERRED_RECORDER_MIMES,
   TARGET_AUDIO_SAMPLE_RATE,
+  classifyMicrophoneError,
   computeWaveformPeaks,
+  createRecordingSession,
   decodeAudioBlobToPcm,
   extensionForAudioMime,
   mixToMonoFloat32,
   negotiateRecorderFormat,
+  releaseMediaStream,
   resamplePcmFloat32,
   validateAudioFile,
+  type MicErrorInfo,
+  type RecorderLike,
+  type StreamLike,
+  type TrackLike,
 } from "../../src/page/audio.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -146,7 +154,173 @@ try {
   Object.defineProperty(globalThis, "AudioContext", { value: origAudioContext, configurable: true });
 }
 
-// 6. Waveform peaks normalization
+// 6. Microphone error classification & guaranteed MediaStreamTrack.stop() lifecycle (T1236)
+assert.equal(classifyMicrophoneError({ name: "NotAllowedError" }).code, "permission_denied");
+assert.equal(classifyMicrophoneError({ name: "NotFoundError" }).code, "device_not_found");
+assert.equal(classifyMicrophoneError({ name: "NotReadableError" }).code, "device_busy");
+assert.equal(classifyMicrophoneError({ name: "AbortError" }).code, "aborted");
+assert.equal(classifyMicrophoneError(new Error("custom failure")).code, "unknown");
+
+function makeFakeTrack(): TrackLike & { stopCalls: number } {
+  const track: TrackLike & { stopCalls: number } = {
+    stopCalls: 0,
+    onended: null,
+    stop() {
+      track.stopCalls += 1;
+    },
+  };
+  return track;
+}
+
+function makeFakeRecorder(mimeType: string): RecorderLike {
+  const rec: RecorderLike = {
+    state: "inactive",
+    mimeType,
+    ondataavailable: null,
+    onstop: null,
+    onerror: null,
+    start() {
+      rec.state = "recording";
+    },
+    stop() {
+      rec.state = "inactive";
+      rec.ondataavailable?.({ data: new Blob([new Uint8Array([9, 8, 7])], { type: mimeType }) });
+      rec.onstop?.();
+    },
+  };
+  return rec;
+}
+
+// 6a. Permission denied error -> no crash, clear error, not recording
+{
+  const errors: MicErrorInfo[] = [];
+  const session = createRecordingSession(
+    {
+      getUserMedia: async () => {
+        const err = new Error("Permission denied");
+        err.name = "NotAllowedError";
+        throw err;
+      },
+      createRecorder: () => makeFakeRecorder("audio/webm"),
+      setTimeoutFn: () => 1,
+      clearTimeoutFn: () => {},
+    },
+    { onError: (info) => errors.push(info) },
+  );
+  const started = await session.start();
+  assert.equal(started, false);
+  assert.equal(session.isRecording(), false);
+  assert.equal(errors[0]?.code, "permission_denied");
+}
+
+// 6b. Recorder start() throws -> MediaStreamTrack.stop() STILL called (zero leak)
+{
+  const track = makeFakeTrack();
+  const stream: StreamLike = { getTracks: () => [track] };
+  const errors: MicErrorInfo[] = [];
+  const session = createRecordingSession(
+    {
+      getUserMedia: async () => stream,
+      createRecorder: () => {
+        const rec = makeFakeRecorder("audio/mp4");
+        rec.start = () => {
+          const err = new Error("device busy");
+          err.name = "NotReadableError";
+          throw err;
+        };
+        return rec;
+      },
+      setTimeoutFn: () => 2,
+      clearTimeoutFn: () => {},
+    },
+    { onError: (info) => errors.push(info) },
+  );
+  const started = await session.start();
+  assert.equal(started, false);
+  assert.equal(track.stopCalls, 1, "track.stop() must run when recorder.start() throws");
+  assert.equal(errors[0]?.code, "device_busy");
+}
+
+// 6c. Background tab switch (visibilitychange hidden=true) auto-stops recording and releases tracks
+{
+  const track = makeFakeTrack();
+  const stream: StreamLike = { getTracks: () => [track] };
+  const states: boolean[] = [];
+  const recorded: string[] = [];
+  let clearedId = 0;
+  const session = createRecordingSession(
+    {
+      getUserMedia: async () => stream,
+      createRecorder: (_s, mime) => makeFakeRecorder(mime || "audio/mp4"),
+      isTypeSupported: (m) => m === "audio/mp4",
+      setTimeoutFn: () => 42,
+      clearTimeoutFn: (id) => {
+        clearedId = id;
+      },
+    },
+    {
+      onStateChange: (rec) => states.push(rec),
+      onRecorded: (_blob, _mime, filename) => {
+        recorded.push(filename);
+      },
+    },
+  );
+  assert.equal(await session.start(), true);
+  assert.equal(session.isRecording(), true);
+  assert.equal(session.handleVisibilityChange(false), 0, "visible tab must not stop recording");
+  assert.equal(session.isRecording(), true);
+  const stopped = session.handleVisibilityChange(true);
+  assert.equal(stopped, 1, "hidden tab must stop active track");
+  assert.equal(track.stopCalls, 1, "track.stop() must be called once on background");
+  assert.equal(session.isRecording(), false);
+  assert.equal(clearedId, 42, "auto-stop timer must be cleared");
+  assert.deepEqual(recorded, ["recording.m4a"]);
+  assert.equal(states[0], true);
+  assert.equal(states[states.length - 1], false);
+}
+
+// 6d. pagehide auto-stops recording and releases tracks
+{
+  const t1 = makeFakeTrack();
+  const t2 = makeFakeTrack();
+  const stream: StreamLike = { getTracks: () => [t1, t2] };
+  const session = createRecordingSession({
+    getUserMedia: async () => stream,
+    createRecorder: (_s, mime) => makeFakeRecorder(mime || "audio/webm"),
+    setTimeoutFn: () => 7,
+    clearTimeoutFn: () => {},
+  });
+  assert.equal(await session.start(), true);
+  assert.equal(session.handlePageHide(), 2);
+  assert.equal(t1.stopCalls, 1);
+  assert.equal(t2.stopCalls, 1);
+  assert.equal(session.isRecording(), false);
+}
+
+// 6e. Mid-recording microphone disconnect (track.onended) releases tracks & reports device_not_found
+{
+  const track = makeFakeTrack();
+  const stream: StreamLike = { getTracks: () => [track] };
+  const errors: MicErrorInfo[] = [];
+  const session = createRecordingSession(
+    {
+      getUserMedia: async () => stream,
+      createRecorder: (_s, mime) => makeFakeRecorder(mime || "audio/webm"),
+      setTimeoutFn: () => 9,
+      clearTimeoutFn: () => {},
+    },
+    { onError: (info) => errors.push(info) },
+  );
+  assert.equal(await session.start(), true);
+  assert.ok(typeof track.onended === "function", "track.onended listener must be attached");
+  track.onended?.();
+  assert.equal(track.stopCalls, 1, "track.stop() must be called on disconnect");
+  assert.equal(session.isRecording(), false);
+  assert.equal(errors[0]?.code, "device_not_found");
+  assert.equal(releaseMediaStream(null), 0);
+}
+
+// 7. Waveform peaks normalization
 const pcm = new Float32Array(360);
 for (let i = 0; i < pcm.length; i += 1) {
   pcm[i] = Math.sin((2 * Math.PI * i) / 36) * (i / pcm.length);
@@ -156,7 +330,10 @@ assert.equal(peaks.length, 36);
 assert.ok(peaks.every((p) => p >= 0.1 && p <= 1.0), "waveform peaks must be normalized in [0.1, 1.0]");
 assert.ok(peaks[35] > peaks[0], "later louder bars must exceed initial quiet bars");
 
-// 7. UI / Composer / Worker contract wiring
+// 8. UI / Composer / Worker contract wiring
+const audioTs = read("src/page/audio.ts");
+assert.match(audioTs, /visibilitychange/, "audio.ts must stop recording on visibilitychange");
+assert.match(audioTs, /pagehide/, "audio.ts must stop recording on pagehide");
 const mainTs = read("src/page/main.ts");
 assert.match(mainTs, /mountAudioInputUI/, "main.ts must mount audio input UI");
 const composerTs = read("src/page/composer.ts");
@@ -167,4 +344,4 @@ const chatCss = read("src/styles/chat.css");
 assert.match(chatCss, /\.audio-attach-bar\b/, "chat.css must style .audio-attach-bar");
 assert.match(chatCss, /\.audio-wave-bar\b/, "chat.css must style .audio-wave-bar");
 
-console.log("audio-input-check: ok (MIME negotiation, 16kHz PCM decode/resample, format/duration guards, mono mix, waveform peaks, wiring verified)");
+console.log("audio-input-check: ok (MIME negotiation, 16kHz PCM, mic lifecycle/track cleanup, format/duration guards, mono mix, waveform peaks, wiring verified)");
