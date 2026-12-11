@@ -598,3 +598,102 @@ def test_the_skip_to_where_a_key_may_begin_changes_no_text():
         wrong = [text for text in texts if map.replaced(text) != walked(map, text)]
         assert not wrong, f"{name}: {len(wrong)} of {len(texts)} differ, as {wrong[:3]!r}"
         print(f"{name}: {len(texts)} texts the same, {len(changed)} characters changed")
+
+
+# ---- T1353: BPE / Unigram / ByteBPE / GGUF special-token (added_tokens) atomic protection
+
+def test_t1353_bpe_unigram_bytebpe_added_special_tokens_never_split():
+    from convert.tokenizer import tokenizer_bin, tokenizer_json_pieces
+
+    specials = ("<|im_start|>", "<|im_end|>", "<|tool_call|>", "<|tool_call_end|>")
+    # 1. Byte-level BPE tokenizer.json with overlapping & tool-calling added_tokens
+    vocab = {
+        "<": 0, "|": 1, "i": 2, "m": 3, "_": 4, "s": 5, "t": 6, "a": 7, "r": 8, ">": 9,
+        "e": 10, "n": 11, "d": 12, "o": 13, "l": 14, "c": 15, "h": 16, "u": 17, "Ġ": 18,
+        "hi": 19, "<|": 20,
+    }
+    added = [
+        {"id": 21, "content": "<|im_start|>", "special": True},
+        {"id": 22, "content": "<|im_end|>", "special": True},
+        {"id": 23, "content": "<|tool_call|>", "special": True},
+        {"id": 24, "content": "<|tool_call_end|>", "special": True},
+    ]
+    bpe_json = {
+        "model": {"type": "BPE", "vocab": vocab, "merges": ["h i", "< |"]},
+        "added_tokens": added,
+        "pre_tokenizer": {"type": "ByteLevel"},
+    }
+    pieces = list(tokenizer_json_pieces(bpe_json))
+    for tok_entry in added:
+        text, _score, matchable = pieces[tok_entry["id"]]
+        assert text == tok_entry["content"]
+        assert matchable is False, f"Special token {text} must not be matchable in BPE"
+
+    tok_bpe = Tokenizer(tokenizer_bin(pieces, len(pieces), spaces=False), len(pieces), kind="bytebpe")
+    prompt = "<|im_start|>hi<|tool_call|>hi<|tool_call_end|><|im_end|>"
+    ids = tok_bpe.encode(prompt, specials=specials)
+    assert ids[0] == 21
+    assert 23 in ids and 24 in ids and ids[-1] == 22
+    # Overlapping prefix must resolve to atomic <|tool_call_end|> (24), never <|tool_call|> + "_end|>"
+    assert ids.count(23) == 1 and ids.count(24) == 1
+
+    # 2. Unigram tokenizer.json with special added_tokens
+    uni_vocab = [
+        ["<unk>", 0.0], ["▁", -1.0], ["h", -1.0], ["i", -1.0], ["▁hi", -0.5],
+        ["<|im_start|>", 0.0], ["<|im_end|>", 0.0], ["<|tool_call|>", 0.0], ["<|tool_call_end|>", 0.0],
+    ]
+    uni_added = [
+        {"id": 5, "content": "<|im_start|>", "special": True},
+        {"id": 6, "content": "<|im_end|>", "special": True},
+        {"id": 7, "content": "<|tool_call|>", "special": True},
+        {"id": 8, "content": "<|tool_call_end|>", "special": True},
+    ]
+    uni_json = {
+        "model": {"type": "Unigram", "unk_id": 0, "vocab": uni_vocab},
+        "added_tokens": uni_added,
+    }
+    uni_pieces = list(tokenizer_json_pieces(uni_json))
+    for tok_entry in uni_added:
+        assert uni_pieces[tok_entry["id"]][2] is False
+    tok_uni = Tokenizer(tokenizer_bin(uni_pieces, len(uni_pieces), spaces=True), len(uni_pieces), kind="unigram")
+    uni_ids = tok_uni.encode(prompt, specials=specials)
+    assert uni_ids[0] == 5 and 7 in uni_ids and 8 in uni_ids and uni_ids[-1] == 6
+
+    # 3. Classic BPE (SentencePiece-style) with specials
+    sp_pieces = [
+        ("<unk>", 0.0, False), ("▁", -1.0, True), ("h", -1.0, True), ("i", -1.0, True), ("▁hi", -0.5, True),
+        ("<|im_start|>", 0.0, False), ("<|im_end|>", 0.0, False), ("<|tool_call|>", 0.0, False), ("<|tool_call_end|>", 0.0, False),
+    ]
+    tok_sp = Tokenizer(tokenizer_bin(sp_pieces, len(sp_pieces), spaces=True), len(sp_pieces), kind="bpe")
+    sp_ids = tok_sp.encode(prompt, specials=specials)
+    assert sp_ids[0] == 5 and 7 in sp_ids and 8 in sp_ids and sp_ids[-1] == 6
+
+    # 4. WordPiece tokenizer.json is explicitly rejected rather than silently mis-splitting specials
+    wp_json = {
+        "model": {"type": "WordPiece", "vocab": {"[UNK]": 0, "[CLS]": 1, "hi": 2}},
+        "added_tokens": [{"id": 1, "content": "[CLS]", "special": True}],
+    }
+    with pytest.raises(ValueError, match="WordPiece"):
+        list(tokenizer_json_pieces(wp_json))
+
+
+def test_t1353_gguf_tokenizer_protects_control_special_tokens():
+    from convert.gguf_tokenizer import gguf_tokenizer
+
+    tokens = ["<unk>", "<s>", "</s>", "h", "i", "hi", "<", "|", "<|", "<|assistant|>", "<|end|>"]
+    # GGUF token types: 1=NORMAL, 2=UNKNOWN, 3=CONTROL
+    token_types = [2, 3, 3, 1, 1, 1, 1, 1, 1, 3, 3]
+    meta = {
+        "tokenizer.ggml.model": "gpt2",
+        "tokenizer.ggml.pre": "gpt2",
+        "tokenizer.ggml.tokens": tokens,
+        "tokenizer.ggml.merges": ["h i", "< |"],
+        "tokenizer.ggml.token_type": token_types,
+    }
+    data, options, _config, specials, added = gguf_tokenizer(meta, len(tokens))
+    assert "<|assistant|>" in specials and "<|end|>" in specials
+    assert added == []
+    tok = Tokenizer(data, len(tokens), kind=options["tokenizer_kind"])
+    ids = tok.encode("<|assistant|>hi<|end|>", specials=tuple(specials))
+    assert ids[0] == 9 and ids[-1] == 10
+    assert ids.count(9) == 1 and ids.count(10) == 1
