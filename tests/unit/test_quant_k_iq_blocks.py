@@ -229,3 +229,55 @@ def test_t1554_q3_k_hmask_single_bit_toggle_targets_exact_weight():
     # Non-multiple of 110 bytes raises ValueError
     with pytest.raises(ValueError):
         SOURCES["Q3_K"].read(bytes(109))
+
+
+# ---------------------------------------------------------------------------
+# T1555: Q4_0 / Q4_1 min offset & IEEE f16 scale precision verification
+# ---------------------------------------------------------------------------
+
+
+def test_t1555_q4_0_and_q4_1_nibble_layout_and_min_offset():
+    # Low nibbles = 0..15 (weights 0..15), high nibbles = 15..0 (weights 16..31)
+    qs = bytes((i | ((15 - i) << 4)) for i in range(16))
+
+    # Q4_0: d * (q - 8)
+    d = np.float16(0.125)
+    raw_q4_0 = struct.pack("<e", float(d)) + qs
+    got_q4_0 = SOURCES["Q4_0"].read(raw_q4_0)
+    expected_q = np.array([*range(16), *range(15, -1, -1)], dtype=np.float32)
+    ref_q4_0 = np.float32(d) * (expected_q - np.float32(8.0))
+    assert got_q4_0.dtype == np.float32
+    np.testing.assert_array_equal(got_q4_0, ref_q4_0)
+
+    # Q4_1: d * q + m (including negative min offset and d=0 pure offset)
+    for d_val, m_val in ((0.25, -1.5), (0.0, -3.25), (0.0625, 0.0), (-0.5, 2.5)):
+        d16, m16 = np.float16(d_val), np.float16(m_val)
+        raw_q4_1 = struct.pack("<ee", float(d16), float(m16)) + qs
+        got_q4_1 = SOURCES["Q4_1"].read(raw_q4_1)
+        ref_q4_1 = np.float32(d16) * expected_q + np.float32(m16)
+        assert np.all(np.isfinite(got_q4_1))
+        np.testing.assert_array_equal(got_q4_1, ref_q4_1)
+
+
+def test_t1555_q4_0_and_q4_1_ieee_f16_scale_sweep_and_truncation():
+    qs = bytes((i * 17) & 0xFF for i in range(16))
+    expected_q = np.array([*(b & 0x0F for b in qs), *((b >> 4) & 0x0F for b in qs)], dtype=np.float32)
+
+    # IEEE 754 float16 bit patterns: +0, -0, min subnormal, max subnormal, min normal, 1.0, -1.0, max finite
+    f16_patterns = (0x0000, 0x8000, 0x0001, 0x03FF, 0x0400, 0x3C00, 0xBC00, 0x7BFF, 0xFBFF)
+    for bits in f16_patterns:
+        d_f32 = np.frombuffer(struct.pack("<H", bits), dtype="<f2").astype(np.float32)[0]
+        raw_0 = struct.pack("<H", bits) + qs
+        out_0 = SOURCES["Q4_0"].read(raw_0)
+        assert np.all(np.isfinite(out_0))
+        np.testing.assert_array_equal(out_0, d_f32 * (expected_q - np.float32(8.0)))
+
+        raw_1 = struct.pack("<HH", bits, 0x3800) + qs  # m = 0.5
+        out_1 = SOURCES["Q4_1"].read(raw_1)
+        assert np.all(np.isfinite(out_1))
+        np.testing.assert_array_equal(out_1, d_f32 * expected_q + np.float32(0.5))
+
+    with pytest.raises(ValueError):
+        SOURCES["Q4_0"].read(bytes(17))
+    with pytest.raises(ValueError):
+        SOURCES["Q4_1"].read(bytes(19))
