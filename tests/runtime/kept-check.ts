@@ -556,3 +556,31 @@ console.log("ok");
   const moved = await openPartial(mainModel, sha2);
   assert.equal(moved, undefined, "invalidates partial when main moves to a new SHA");
 }
+
+// T1295: OPFS createSyncAccessHandle exclusive-lock contention, open-handle tracking, worker-shutdown sweep, and try/finally audit
+{
+  const opfsMod = await import("../../src/runtime/kept/opfs.ts");
+  assert.equal(opfsMod.isSyncAccessLockContentionError(Object.assign(new Error("locked"), { name: "NoModificationAllowedError" })), true);
+  assert.equal(opfsMod.isSyncAccessLockContentionError(Object.assign(new Error("closed"), { name: "InvalidStateError" })), true);
+  assert.equal(opfsMod.isSyncAccessLockContentionError(new Error("other")), false);
+
+  browser();
+  const baseCount = opfsMod.openSyncHandleCount();
+  const k = await opfsMod.keeper("sync-audit-model", "int8", 1);
+  assert.ok(k, "keeper opens sync access handle");
+  assert.equal(opfsMod.openSyncHandleCount(), baseCount + 1, "active sync handle tracked");
+  // Simulate worker shutdown sweep: closes all leaked handles so Safari/Firefox can reopen immediately
+  const closedCount = opfsMod.closeAllOpenSyncHandles();
+  assert.ok(closedCount >= 1, "shutdown sweep closed active sync handle");
+  assert.equal(opfsMod.openSyncHandleCount(), 0, "no sync handles remain open after sweep");
+  // Double-close via keeper.close() is idempotent
+  await k.close();
+  assert.equal(opfsMod.openSyncHandleCount(), 0);
+
+  // Static audit: kv-snapshot.ts createWritable and benchmark/storage.ts createSyncAccessHandle wrap close() in finally
+  const fs = await import("node:fs");
+  const kvSrc = fs.readFileSync("src/runtime/worker/kv-snapshot.ts", "utf-8");
+  assert.match(kvSrc, /createWritable\(\)[\s\S]*?try\s*\{[\s\S]*?finally\s*\{\s*await stream\.close\(\);/, "kv-snapshot createWritable uses try/finally");
+  const benchSrc = fs.readFileSync("src/runtime/benchmark/storage.ts", "utf-8");
+  assert.match(benchSrc, /progressFile\.createSyncAccessHandle\(\);\s*try\s*\{[\s\S]*?finally\s*\{[\s\S]*?progress\.close\(\);/, "benchmark storage progress handle uses try/finally immediately");
+}

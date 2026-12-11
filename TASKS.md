@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1295 [高][ストレージ][互換性] Firefox / Safari / Chrome 間の OPFS `createSyncAccessHandle` 排他ロック競合とワーカー終了時 `close()` 確実実行の監査 — 未着手
-  - [ ] T1295.1 [高][ストレージ] `createSyncAccessHandle` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1295.1.1 [高][分析] `createSyncAccessHandle` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1295.1.2 [高][設計] `createSyncAccessHandle` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1295.2 [高][ストレージ] `createSyncAccessHandle` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1295.2.1 [高][実装] `createSyncAccessHandle` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1295.2.2 [高][整合] `createSyncAccessHandle` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1295.3 [中][検証] `createSyncAccessHandle` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1295.3.1 [中][テスト] `createSyncAccessHandle` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1295.3.2 [中][CI] `createSyncAccessHandle` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）の OPFS 分割書き出し・レジューム（中断位置からの再開ダウンロード）のバイト整合検証テスト — 未着手
   - [ ] T1296.1 [高][ストレージ] 「### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）…」 の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1296.1.1 [高][分析] 「### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19480,21 +19470,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1295 [高][ストレージ][互換性] Firefox / Safari / Chrome 間の OPFS `createSyncAccessHandle` 排他ロック競合とワーカー終了時 `close()` 確実実行の監査 — 状態: **未着手**
-- 背景: Safari/Firefox は同期アクセスハンドル未クローズで再オープン不能になるため、全経路で `try/finally` クローズを保証する。
-
-#### T1295.1 [高][ストレージ] `createSyncAccessHandle` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1295.1.1 [高][分析] `createSyncAccessHandle` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1295.1.2 [高][設計] `createSyncAccessHandle` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1295.2 [高][ストレージ] `createSyncAccessHandle` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1295.2.1 [高][実装] `createSyncAccessHandle` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1295.2.2 [高][整合] `createSyncAccessHandle` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1295.3 [中][検証] `createSyncAccessHandle` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1295.3.1 [中][テスト] `createSyncAccessHandle` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1295.3.2 [中][CI] `createSyncAccessHandle` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1296 [高][ストレージ][性能] 大容量モデル（4 GiB 超）の OPFS 分割書き出し・レジューム（中断位置からの再開ダウンロード）のバイト整合検証テスト — 状態: **未着手**
 - 背景: 不安定なモバイル回線で途中切断しても最初からやり直さずに済むレジューム信頼性を高める。

@@ -4825,6 +4825,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1294.3](T1294.md) [中][検証] `src/page/checkpoint-transfer.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1294.3.1](T1294.md) [中][テスト] `src/page/checkpoint-transfer.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1294.3.2](T1294.md) [中][CI] `src/page/checkpoint-transfer.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1295](T1295.md) [高][ストレージ][互換性] Firefox / Safari / Chrome 間の OPFS `createSyncAccessHandle` 排他ロック競合とワーカー終了時 `close()` 確実実行の監査
+  - [x] [T1295.1](T1295.md) [高][ストレージ] `createSyncAccessHandle` の現状分析・境界条件洗い出しと設計
+    - [x] [T1295.1.1](T1295.md) [高][分析] `createSyncAccessHandle` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1295.1.2](T1295.md) [高][設計] `createSyncAccessHandle` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1295.2](T1295.md) [高][ストレージ] `createSyncAccessHandle` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1295.2.1](T1295.md) [高][実装] `createSyncAccessHandle` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1295.2.2](T1295.md) [高][整合] `createSyncAccessHandle` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1295.3](T1295.md) [中][検証] `createSyncAccessHandle` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1295.3.1](T1295.md) [中][テスト] `createSyncAccessHandle` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1295.3.2](T1295.md) [中][CI] `createSyncAccessHandle` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1321](T1321.md) [最優先][ランタイム][保守] 86 コミット・583 行の最頻変更ファイル `src/runtime/forward/engine.ts` のライフサイクル・状態遷移・推論ループを明確に責務分離
   - [x] [T1321.1](T1321.md) [最優先][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1321.1.1](T1321.md) [最優先][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

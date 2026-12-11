@@ -42,10 +42,57 @@ export async function opfsOpens() {
   return navigator.storage.getDirectory().then(() => true, () => false);
 }
 
+// T1295: Track every open OPFS sync access handle so worker shutdown can deterministically close them
+// (Safari and Firefox refuse future opens until every prior SyncAccessHandle is explicitly closed).
+const openSyncHandles = new Set<Access>();
+
+export function isSyncAccessLockContentionError(error: unknown): boolean {
+  const name = errorName(error, "");
+  return name === "NoModificationAllowedError" || name === "InvalidStateError";
+}
+
+function trackHandle(raw: Access): Access {
+  let closed = false;
+  const wrapped: Access = {
+    write: (bytes, options) => raw.write(bytes, options),
+    truncate: (size) => raw.truncate(size),
+    flush: () => raw.flush(),
+    read: (bytes, options) => raw.read(bytes, options),
+    getSize: () => raw.getSize(),
+    close: () => {
+      if (closed) return;
+      closed = true;
+      openSyncHandles.delete(wrapped);
+      raw.close();
+    },
+  };
+  openSyncHandles.add(wrapped);
+  return wrapped;
+}
+
+export function openSyncHandleCount(): number {
+  return openSyncHandles.size;
+}
+
+export function closeAllOpenSyncHandles(): number {
+  const active = [...openSyncHandles];
+  let closed = 0;
+  for (const handle of active) {
+    try {
+      handle.close();
+      closed += 1;
+    } catch (err) {
+      openSyncHandles.delete(handle);
+      console.warn(`opfs: closeAllOpenSyncHandles failed (${errorMessage(err)})`);
+    }
+  }
+  return closed;
+}
+
 const access = async (folder: FileSystemDirectoryHandle, file: string) => {
   const handle = await folder.getFileHandle(file, { create: true });
   if (!isWorkerFile(handle)) throw new Error("sync access handle unavailable");
-  return handle.createSyncAccessHandle();
+  return trackHandle(await handle.createSyncAccessHandle());
 };
 // a write may come back short instead of throwing when the room runs out: that is a failure too
 function put(handle: Access, bytes: Uint8Array, at: number) {
@@ -292,7 +339,7 @@ export async function openRows(name: string): Promise<Reader | undefined> {
     const folder = await directory.getDirectoryHandle(name);
     const file = await folder.getFileHandle("model.bin");
     if (!isWorkerFile(file)) return undefined;
-    const handle = await file.createSyncAccessHandle();
+    const handle = trackHandle(await file.createSyncAccessHandle());
     return { read: (bytes, at) => handle.read(bytes, { at }), close: () => handle.close() };
   } catch {
     return undefined;

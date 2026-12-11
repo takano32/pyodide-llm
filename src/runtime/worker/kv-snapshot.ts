@@ -148,10 +148,13 @@ async function writeFileBytes(handle: OpfsFileLike, bytes: Uint8Array): Promise<
   }
   if (typeof handle.createWritable === "function") {
     const stream = await handle.createWritable();
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    await stream.write(copy);
-    await stream.close();
+    try {
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      await stream.write(copy);
+    } finally {
+      await stream.close();
+    }
     return;
   }
   throw new Error("OPFS file handle supports neither createSyncAccessHandle nor createWritable");

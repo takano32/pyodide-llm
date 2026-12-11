@@ -112,10 +112,10 @@ async function run(mib: number): Promise<StorageRun> {
     doing = "opening the record of progress (getFileHandle, createSyncAccessHandle)";
     const progressFile = await dir.getFileHandle(PROGRESS, { create: true });
     const progress = await progressFile.createSyncAccessHandle();
-    const encoder = new TextEncoder();
-    stage("far apart, a flush after each piece", 3);
-    doing = "writing far apart, a flush after each piece and the record rewritten";
     try {
+      const encoder = new TextEncoder();
+      stage("far apart, a flush after each piece", 3);
+      doing = "writing far apart, a flush after each piece and the record rewritten";
       const start = performance.now();
       let flushing = 0;
       for (const i of apart) {
