@@ -246,11 +246,11 @@ async function decodeViaBitmap(
   file: File,
   maxSide: number,
 ): Promise<{ rgba: Uint8ClampedArray; width: number; height: number } | null> {
-  if (typeof createImageBitmap !== "function") return null;
+  if (typeof globalThis.createImageBitmap !== "function") return null;
   let bitmap: ImageBitmap | null = null;
   const canvas = document.createElement("canvas");
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    bitmap = await globalThis.createImageBitmap(file, { imageOrientation: "from-image" });
     guardDecodePixels(bitmap.width, bitmap.height, file.name);
     const { width, height } = computeExifResizeDimensions(bitmap.width, bitmap.height, 1, maxSide);
     canvas.width = width;

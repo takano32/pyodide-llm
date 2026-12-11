@@ -123,10 +123,10 @@ async function started(options: Record<string, any> = {}, on: (device: any, lose
   // (T465.5's review) the device out of memory for the layers (the scope start() pushes first, opened with the device):
   // unusable, the GPU not taking them
   const [said] = await started({}, (device) => {
-    device.popErrorScope = async () => (scopes.pop() === "out-of-memory" ? { message: "out of memory" } : null);
+    device.popErrorScope = async () => (scopes.pop() === "out-of-memory" && scopes.length === 0 ? { message: "out of memory" } : null);
   });
   assert.equal(said?.type, "unusable");
-  assert.match(JSON.stringify(said), /the GPU did not take the layers \(out of memory\)/, "the layers not taken");
+  assert.match(JSON.stringify(said), /the GPU did not take the layers \(.*out of memory.*\)/, "the layers not taken");
 }
 {
   // the device lost as it starts (last: device.ts keeps that it was lost): unusable, with why

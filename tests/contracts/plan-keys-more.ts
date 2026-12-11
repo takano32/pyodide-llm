@@ -326,7 +326,7 @@ export async function runMore() {
   }
   const written = new Set<string>([...startKeys, ...literalKeys(open)]);
   const inside: Record<string, Set<string>> = {
-    tokens: literalKeys(returned(functionNamed(writers, "gpuTokensPlan"))),
+    tokens: literalKeys(returned(functionNamed(writers, "buildGpuTokensPlan"))),
     vectors: literalKeys(returned(functionNamed(writers, "gpuVectors"))),
     words: literalKeys(start.properties.find((p: any) => p.key?.name === "words").value),
     tables: new Set<string>(),

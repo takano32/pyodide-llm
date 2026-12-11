@@ -7,32 +7,58 @@
  *   - checkpoint-transfer-ui.ts     : Progress status formatting & DOM wiring
  */
 
-export {
+import {
   ARCHIVE_MAGIC,
   ARCHIVE_VERSION,
-  type ArchiveFileEntry,
-  type CheckpointArchiveManifest,
-  type CheckpointStorageAdapter,
   CheckpointTransferError,
-  type CheckpointTransferErrorCode,
-  type ExportOptions,
-  type ExportedArchive,
-  type ImportOptions,
-  type ImportResult,
-  type TransferProgress,
   isSafeFileName,
   parseManifest,
   sha256Hex,
 } from "./checkpoint-transfer-format.ts";
-
-export {
+import type {
+  ArchiveFileEntry,
+  CheckpointArchiveManifest,
+  CheckpointStorageAdapter,
+  CheckpointTransferErrorCode,
+  ExportOptions,
+  ExportedArchive,
+  ImportOptions,
+  ImportResult,
+  TransferProgress,
+} from "./checkpoint-transfer-format.ts";
+import {
   createMemoryAdapter,
   createOpfsAdapter,
   exportCheckpointArchive,
   importCheckpointArchive,
 } from "./checkpoint-transfer-io.ts";
-
-export {
+import {
   formatTransferStatus,
   mountCheckpointTransferUI,
 } from "./checkpoint-transfer-ui.ts";
+
+export {
+  ARCHIVE_MAGIC,
+  ARCHIVE_VERSION,
+  CheckpointTransferError,
+  isSafeFileName,
+  parseManifest,
+  sha256Hex,
+  createMemoryAdapter,
+  createOpfsAdapter,
+  exportCheckpointArchive,
+  importCheckpointArchive,
+  formatTransferStatus,
+  mountCheckpointTransferUI,
+};
+export type {
+  ArchiveFileEntry,
+  CheckpointArchiveManifest,
+  CheckpointStorageAdapter,
+  CheckpointTransferErrorCode,
+  ExportOptions,
+  ExportedArchive,
+  ImportOptions,
+  ImportResult,
+  TransferProgress,
+};

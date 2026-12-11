@@ -417,7 +417,7 @@ export function mountRagPanelUI(): void {
 
   citationsEl.addEventListener("click", (event) => {
     const target = event.target;
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof globalThis.Element)) return;
     if (target.closest("[data-rag-preview-close]")) {
       updateCitationPreview(null);
       return;

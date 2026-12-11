@@ -193,7 +193,7 @@ let readers = 0;
 for (const name of fs.readdirSync(src, { recursive: true }) as string[]) {
   if (!/\.(ts|js|mjs|astro)$/.test(name)) continue;
   const text = fs.readFileSync(path.join(src, name), "utf8");
-  for (const [statement] of text.matchAll(/^.*\bfrom\s*["'][^"']*contracts\/[^"']*["'].*$/gm)) {
+  for (const [statement] of text.matchAll(/^.*\bfrom\s+["'][^"'\n]*contracts\/[^"'\n]*["'].*$/gm)) {
     assert.match(statement, /^\s*import type\b/, `${name}: ${statement.trim()}\n    a contract is read with \`import type\`: nothing of it is to be in what a browser gets`);
     assert.match(statement, /\.ts["'];?\s*$/, `${name}: ${statement.trim()}\n    by its real name, .ts`);
     readers += 1;

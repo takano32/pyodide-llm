@@ -78,6 +78,13 @@ const calls: [string, AstNode, AstNode][] = [], literals = new Map<string, AstNo
 walk(create, (node: AstNode) => {
   if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init?.type === "ObjectExpression") literals.set(node.id.name, node.init);
 });
+// T1321: shape and weights descriptors were extracted into buildGpuModelDescriptor() in forward/engine-descriptor.ts
+const buildDesc = functionOf("forward/engine-descriptor.ts", "buildGpuModelDescriptor");
+if (buildDesc) {
+  walk(buildDesc, (node: AstNode) => {
+    if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.init?.type === "ObjectExpression") literals.set(node.id.name, node.init);
+  });
+}
 walk(create, (node: AstNode) => {
   if (node.type !== "VariableDeclarator" || !node.init) return;
   const call = node.init.type === "CallExpression" && node.init.callee.type === "Identifier" && PARTS[node.init.callee.name] ? node.init : null;
@@ -156,6 +163,19 @@ for (const [part, declared, call] of calls) {
 }
 // (cpuSide's two getters are read as cpuSide.<name> each time, not taken out once: the places below hold those)
 // (T261.4.2: and places(), where each attending layer's keys and values are, called as cpuSide.places())
+// T1321/T1322: buildGpuTokensPlan in forward/gpusidehelpers.ts reads shape.* and destructures weights
+const helperFn = functionOf("forward/gpusidehelpers.ts", "buildGpuTokensPlan");
+if (helperFn) {
+  walk(helperFn, (node: AstNode) => {
+    if (node.type === "MemberExpression" && node.object?.type === "Identifier" && node.property?.type === "Identifier") {
+      const bucket = taken.get(node.object.name);
+      if (bucket) bucket.add(node.property.name);
+    } else if (node.type === "VariableDeclarator" && node.id?.type === "ObjectPattern" && node.init?.type === "Identifier") {
+      const bucket = taken.get(node.init.name);
+      if (bucket) keysOf(node.id, "buildGpuTokensPlan").forEach((k: string) => bucket.add(k));
+    }
+  });
+}
 const READ_THROUGH: Record<string, string[]> = { cpuSide: ["H", "capacity", "places"] };
 for (const [where, keys] of made) {
   const unread = keys.filter((name: string) => !taken.get(where)!.has(name) && !READ_THROUGH[where]?.includes(name));

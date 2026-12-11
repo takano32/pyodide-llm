@@ -53,3 +53,63 @@ part() {
   echo "--- $name: $((SECONDS - began)) s"
 }
 
+
+# T1386: bounded-concurrency parallel Node test runner with deterministic log replay.
+# Controlled by SUITE_JOBS (default: min(nproc, 4); set SUITE_JOBS=1 for serial debugging).
+default_suite_jobs() {
+  if [ -n "${SUITE_JOBS:-}" ]; then
+    echo "$SUITE_JOBS"
+    return
+  fi
+  local cpus=4
+  if command -v nproc >/dev/null 2>&1; then
+    cpus=$(nproc)
+  elif command -v sysctl >/dev/null 2>&1; then
+    cpus=$(sysctl -n hw.ncpu 2>/dev/null || echo 4)
+  fi
+  if [ "$cpus" -gt 4 ]; then cpus=4; fi
+  if [ "$cpus" -lt 1 ]; then cpus=1; fi
+  echo "$cpus"
+}
+
+run_parallel_node() {
+  local jobs
+  jobs=$(default_suite_jobs)
+  if [ "$jobs" -le 1 ] || [ "$#" -le 1 ]; then
+    local t
+    for t in "$@"; do
+      node "$t"
+    done
+    return 0
+  fi
+  local tmpdir=".tmp/suite-par-$$"
+  mkdir -p "$tmpdir"
+  local -a pids=() tests=("$@") logs=()
+  local i=0 active=0 rc=0 idx pid
+  for t in "${tests[@]}"; do
+    local log="$tmpdir/${i}.log"
+    logs+=("$log")
+    ( node "$t" ) >"$log" 2>&1 &
+    pids+=("$!")
+    i=$((i + 1))
+    active=$((active + 1))
+    if [ "$active" -ge "$jobs" ]; then
+      wait -n 2>/dev/null || true
+      active=$((active - 1))
+    fi
+  done
+  local -a failed=()
+  for idx in "${!pids[@]}"; do
+    pid="${pids[$idx]}"
+    if ! wait "$pid"; then
+      rc=1
+      failed+=("${tests[$idx]}")
+    fi
+    cat "${logs[$idx]}"
+  done
+  rm -rf "$tmpdir"
+  if [ "$rc" -ne 0 ]; then
+    echo "run_parallel_node: failed (${#failed[@]}): ${failed[*]}" >&2
+    return "$rc"
+  fi
+}

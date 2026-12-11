@@ -381,11 +381,11 @@ export const KIND = Object.fromEntries(Object.keys(WORK).map((name, number) => [
 /** T620: the rows a kind's tile takes at once, by the kind's number (1: a row at a time, or no tile) */
 export const TILE_ROWS = Object.values(WORK).map((work: Work) => work.tileRows ?? 1);
 /** T1326: Declarative job-kind registration table derived from WORK for exhaustive inspection and validation. */
-export type JobRegistration = { kind: number; name: string; from: Work["from"]; hasTile: boolean; tileRows: number };
+export type JobRegistration = { kind: number; name: string; source: Work["from"]; hasTile: boolean; tileRows: number };
 export const JOB_REGISTRY: readonly JobRegistration[] = Object.entries(WORK).map(([name, work], kind) => ({
   kind,
   name,
-  from: work.from,
+  source: work.from,
   hasTile: Boolean(work.tile),
   tileRows: work.tileRows ?? 1,
 }));

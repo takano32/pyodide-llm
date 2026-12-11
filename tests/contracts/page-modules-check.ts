@@ -97,7 +97,12 @@ export function pageSources([PAGE, FOLDER, ENTRY]: [string, string, string] = PA
     // (the names a file exports: `export const`, `export let`, `export function`)
     const exported = program.body.filter((statement) => statement.type === "ExportNamedDeclaration").flatMap((statement) => {
       const decl = statement.declaration;
-      if (!decl) throw new Error(`${name}: this check knows \`export const\`, \`export let\` and \`export function\``);
+      if (!decl) {
+        if (statement.specifiers.length > 0) {
+          return statement.specifiers.map((s) => (s.exported.type === "Identifier" ? s.exported.name : s.exported.value));
+        }
+        throw new Error(`${name}: this check knows \`export const\`, \`export let\`, \`export function\` and named re-exports`);
+      }
       if (decl.type === "VariableDeclaration") {
         return decl.declarations.map((d) => {
           if (d.id.type !== "Identifier") throw new Error(`${name}: expected Identifier`);

@@ -5025,6 +5025,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1385.3](T1385.md) [中][CI] `scripts/coverage_report.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1385.3.1](T1385.md) [中][CI] `scripts/coverage_report.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1385.3.2](T1385.md) [中][記録] `scripts/coverage_report.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1386](T1386.md) [高][CI][テスト] 144 コミットの最多変更テストファイル `tests/suite.sh` のパート分割・並列実行度最適化による CI 総所要時間短縮
+  - [x] [T1386.1](T1386.md) [高][CI] `tests/suite.sh` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1386.1.1](T1386.md) [高][分析] `tests/suite.sh` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1386.1.2](T1386.md) [高][設計] `tests/suite.sh` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1386.2](T1386.md) [高][実装] `tests/suite.sh` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1386.2.1](T1386.md) [高][実装] `tests/suite.sh` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1386.2.2](T1386.md) [高][検証] `tests/suite.sh` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1386.3](T1386.md) [中][CI] `tests/suite.sh` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1386.3.1](T1386.md) [中][CI] `tests/suite.sh` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1386.3.2](T1386.md) [中][記録] `tests/suite.sh` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
