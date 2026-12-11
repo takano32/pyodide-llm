@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from typing import Any
 
@@ -71,6 +72,8 @@ def evaluate_decision_constrained(
     fallback_unconstrained: bool = False,
 ) -> dict[str, Any]:
     """Run JSON Schema constrained sampling for a /decide/ record using grammar.py + sampler.py."""
+    if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens <= 0:
+        raise ValueError(f"max_tokens must be a positive integer, got {max_tokens!r}")
     try:
         schema = json_schema if json_schema is not None else schema_from_questions(record.get("questions", []))
         grammar = JsonSchemaGrammar(schema)
@@ -236,6 +239,10 @@ def evaluate_decision(
     fallback_unconstrained: bool = False,
 ) -> dict:
     """Evaluate a typed decision record using JointSchemaHead, PointerHead, or JSON Schema constrained sampling."""
+    if not isinstance(record, dict):
+        raise TypeError(f"record must be a dict, got {type(record).__name__}")
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not math.isfinite(temperature) or temperature < 0:
+        raise ValueError(f"temperature must be a finite non-negative number, got {temperature!r}")
     if enforce_schema or head_kind == "grammar":
         active_sampling = sampling if sampling is not None else Sampling(temperature=temperature)
         return evaluate_decision_constrained(
@@ -333,9 +340,13 @@ def _extract_question_summaries(
                 u = 1.0 / max(1, len(options))
                 probs = [u for _ in options]
 
-        total = sum(max(0.0, p) for p in probs)
+        clean_probs = [max(0.0, p) if math.isfinite(p) else 0.0 for p in probs]
+        total = sum(clean_probs)
         if total > 0.0:
-            probs = [max(0.0, p) / total for p in probs]
+            probs = [p / total for p in clean_probs]
+        elif clean_probs:
+            u = 1.0 / len(clean_probs)
+            probs = [u for _ in clean_probs]
 
         best_idx = int(np.argmax(np.asarray(probs, dtype=np.float32))) if probs else 0
         top_choice = options[best_idx] if options else ""
