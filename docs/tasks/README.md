@@ -4615,6 +4615,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1204.3](T1204.md) [中][検証] `pyright` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1204.3.1](T1204.md) [中][テスト] `pyright` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1204.3.2](T1204.md) [中][ビルド] `pyright` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1205](T1205.md) [高][Python][品質] `src/python/engine/` 全 86 モジュールの単体テストカバレッジ棚卸しとカバレッジ 50% 未満モジュールの優先引き上げ
+  - [x] [T1205.1](T1205.md) [高][監査] `src/python/engine/` の該当箇所全数抽出とリスク分類
+    - [x] [T1205.1.1](T1205.md) [高][分析] `src/python/engine/` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1205.1.2](T1205.md) [高][設計] `src/python/engine/` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1205.2](T1205.md) [高][実装] `src/python/engine/` のリファクタリング適用とラチェット更新
+    - [x] [T1205.2.1](T1205.md) [高][実装] `src/python/engine/` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1205.2.2](T1205.md) [高][ゲート] `src/python/engine/` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1205.3](T1205.md) [中][検証] `src/python/engine/` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1205.3.1](T1205.md) [中][テスト] `src/python/engine/` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1205.3.2](T1205.md) [中][ビルド] `src/python/engine/` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1261](T1261.md) [最優先][セキュリティ][Python] Python コード実行サンドボックス（`tools.py` / `code-interpreter.ts`）の `SIGALRM` 競合修正（`b32a629d`）を踏まえたタイムアウト・無限ループ・メモリ上限・ファイルアクセス隔離テスト強化
   - [x] [T1261.1](T1261.md) [最優先][セキュリティ] `tools.py` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T1261.1.1](T1261.md) [最優先][分析] `tools.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

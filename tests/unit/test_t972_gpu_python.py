@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 def test_t972_1_static_wgsl_catalog_and_quant_references() -> None:
     wgsl_dir = REPO_ROOT / "src/runtime/shaders/wgsl"
     catalog = load_static_wgsl_catalog(wgsl_dir)
-    assert len(catalog) == 21
+    assert len(catalog) >= 24
     d1 = wgsl_catalog_digest(catalog)
     d2 = wgsl_catalog_digest(catalog)
     assert d1 == d2

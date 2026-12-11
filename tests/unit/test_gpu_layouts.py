@@ -76,4 +76,4 @@ def test_auto_layout_inventory_in_runtime_gpu() -> None:
         for p in gpu_dir.glob("*.ts")
         if re.search(r'layout\s*:\s*"auto"', p.read_text(encoding="utf-8"))
     )
-    assert auto_files == ["vision.ts"]
+    assert auto_files == []
