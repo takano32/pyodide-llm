@@ -6,6 +6,7 @@ while re-exporting all sandbox symbols for backwards compatibility.
 """
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
@@ -70,12 +71,21 @@ _TAG_PY_RE = re.compile(
 
 
 
+def _validate_sandbox_limits(timeout_sec: float, max_output_bytes: int) -> None:
+    if isinstance(timeout_sec, bool) or not isinstance(timeout_sec, (int, float)) or not math.isfinite(timeout_sec) or timeout_sec <= 0:
+        raise ValueError("timeout_sec must be a positive finite number.")
+    if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or max_output_bytes <= 0:
+        raise ValueError("max_output_bytes must be a positive integer.")
+
+
 def extract_python_requests(
     text: str,
     *,
     family: str | None = None,
 ) -> list[CodeRequest]:
     """Extract Python code execution requests from model output."""
+    if not isinstance(text, str):
+        raise TypeError("text must be a str.")
     requests: list[CodeRequest] = []
 
     # 1. Structured tool calls via engine.tool_calling
@@ -140,6 +150,8 @@ def register_code_interpreter(
     allowed_modules: Iterable[str] = DEFAULT_ALLOWED_MODULES,
 ) -> ToolRegistry:
     """Register the sandboxed execute_python tool into a ToolRegistry."""
+    _validate_sandbox_limits(timeout_sec, max_output_bytes)
+    allowed_tuple = tuple(allowed_modules)
     definition = ToolDefinition(
         name="execute_python",
         description=(
@@ -163,7 +175,7 @@ def register_code_interpreter(
             code,
             timeout_sec=timeout_sec,
             max_output_bytes=max_output_bytes,
-            allowed_modules=allowed_modules,
+            allowed_modules=allowed_tuple,
         )
         return res.to_dict()
 
@@ -183,6 +195,14 @@ def run_code_interpreter_loop(
     approval_fn: Callable[[str], bool] | None = None,
 ) -> dict[str, Any]:
     """Run a multi-turn Code Interpreter loop: generate -> extract -> approve -> execute -> reinject."""
+    if not callable(generate_fn):
+        raise TypeError("generate_fn must be callable.")
+    if approval_fn is not None and not callable(approval_fn):
+        raise TypeError("approval_fn must be callable or None.")
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 1:
+        raise ValueError("max_iterations must be a positive integer.")
+    _validate_sandbox_limits(timeout_sec, max_output_bytes)
+    allowed_tuple = tuple(allowed_modules)
     history: list[dict[str, str]] = [dict(m) for m in messages]
     executions: list[ExecutionResult] = []
     final_text = ""
@@ -224,7 +244,7 @@ def run_code_interpreter_loop(
                 req.code,
                 timeout_sec=timeout_sec,
                 max_output_bytes=max_output_bytes,
-                allowed_modules=allowed_modules,
+                allowed_modules=allowed_tuple,
             )
             executions.append(res)
             feedback_chunks.append(format_execution_feedback(req, res, family=family))
