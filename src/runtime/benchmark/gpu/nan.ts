@@ -7,6 +7,7 @@
 import { shared, gpu, STORAGE, COPY_DST, COPY_SRC, buffer, run, readBack, scoped } from "./device.ts";
 import type { NanFound, NanGot } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
+import { layoutCacheFor } from "../../gpu/pipeline-cache.ts";
 
 // an f32's bits (a NaN as the quiet one, 0x7fc00000: the bits a typed array would write are each engine's own)
 const bitsOf = (value: number) => (Number.isNaN(value) ? 0x7fc00000 : new Uint32Array(new Float32Array([value]).buffer)[0]);
@@ -29,8 +30,9 @@ async function nan(): Promise<NanFound> {
         owned.push(words, floats, bits, kept);
         shared.device.queue.writeBuffer(words, 0, inputs);
         shared.device.queue.writeBuffer(floats, 0, floatInputs);
-        const pipeline = await shared.device.createComputePipelineAsync({ layout: "auto",
-          compute: { module: shared.device.createShaderModule({ code: shared.WGSL.nanShader(half) }), entryPoint: "main" } });
+        const code = shared.WGSL.nanShader(half);
+        const pipeline = await shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
+          compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } });
         const group = shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
           entries: [words, floats, bits, kept].map((b, binding) => ({ binding, resource: { buffer: b } })) });
         const encoder = shared.device.createCommandEncoder(), pass = encoder.beginComputePass();

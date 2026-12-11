@@ -3,6 +3,7 @@
 // generated tokens all build on these.
 // (T353: a module of /benchmark/'s GPU worker, benchmark/gpu.ts, which a bundler links it into: T367.3)
 import { shared, matrixBytes, STORAGE, COPY_DST, COPY_SRC, UNIFORM, buffer, fill, floats, pipelinesFor, validated } from "./device.ts";
+import { layoutCacheFor } from "../../gpu/pipeline-cache.ts";
 import type { Dispatch, ModelShape, Owned, Shape, Weights } from "./device.ts";
 import type { FlashShape } from "../../shaders/attention.ts";
 // T368.7: the types of a layer's things, for the steps that build on them.
@@ -155,7 +156,7 @@ const layerCheck = (form: Pick<Form, "name">) => `a layer, ${form.name}`;
 const layerPipelines = new Map<string, Promise<GPUComputePipeline>>();
 async function compiled(code: string): Promise<GPUComputePipeline> {
   if (!layerPipelines.has(code)) {
-    layerPipelines.set(code, validated(() => shared.device.createComputePipelineAsync({ layout: "auto",
+    layerPipelines.set(code, validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
       compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } })));
   }
   return layerPipelines.get(code)!;

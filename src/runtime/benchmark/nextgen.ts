@@ -2,6 +2,7 @@
 // Ergo Sparse MoE, Sparse Attention, and ViT (patch embed + bidirectional attention).
 // Runs in its own worker (and can also be invoked directly in tests with a mock GPU).
 import { errorMessage, errorName } from "../failure.ts";
+import { layoutCacheFor } from "../gpu/pipeline-cache.ts";
 import { ergoMoeLayerCpu } from "../forward/ergo.ts";
 import { aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu } from "../forward/sparse-attn.ts";
 import {
@@ -82,7 +83,7 @@ async function runGpuDispatches(
     for (const step of steps) {
       const module = device.createShaderModule({ code: step.code });
       const pipeline = device.createComputePipeline({
-        layout: "auto",
+        layout: layoutCacheFor(device).resolveLayout(step.code),
         compute: { module, entryPoint: "main" },
       });
       const entries: GPUBindGroupEntry[] = step.buffers.map((spec, binding) => {

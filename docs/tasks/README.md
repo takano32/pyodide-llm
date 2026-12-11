@@ -3995,6 +3995,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T980.3](T980.md) [高][検証] `MutationObserver` の契約テスト・Playwright モバイル回帰確認
     - [x] [T980.3.1](T980.md) [高][テスト] `MutationObserver` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T980.3.2](T980.md) [高][ブラウザ] `MutationObserver` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
+  - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1046.1.2](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1046.2](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1046.2.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1046.2.2](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1046.3](T1046.md) [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1046.3.1](T1046.md) [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1046.3.2](T1046.md) [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1047](T1047.md) [最優先][WebGPU][WGSL] `scripts/validate_wgsl.ts` に WGSL 言語拡張 `requires` 構文（`subgroup_id`, `packed_4x8_integer_dot_product` 等）の静的バリデーションを追加
   - [x] [T1047.1](T1047.md) [最優先][WebGPU] `scripts/validate_wgsl.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1047.1.1](T1047.md) [最優先][WGSL] `scripts/validate_wgsl.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

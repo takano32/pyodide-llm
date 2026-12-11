@@ -3,6 +3,7 @@
 // patch embed + 2D RoPE + bidirectional multi-head attention + GELU FFN + 2x2 Spatial Merger MLP,
 // with per-layer progress callback and AbortSignal cancellation.
 import { VIT_ATTN, VIT_PATCH_EMBED, vitAttnParams, vitPatchParams } from "../shaders/vit.ts";
+import { layoutCacheFor } from "./pipeline-cache.ts";
 
 export type VitConfig = {
   nLayers: number;
@@ -306,7 +307,7 @@ export class WebGpuVisionRunner {
     this.config = weights.config;
     const mkPipe = (code: string) =>
       device.createComputePipeline({
-        layout: "auto",
+        layout: layoutCacheFor(device).resolveLayout(code),
         compute: { module: device.createShaderModule({ code }), entryPoint: "main" },
       });
     this.patchPipe = mkPipe(VIT_PATCH_EMBED);

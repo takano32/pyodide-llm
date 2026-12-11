@@ -56,16 +56,6 @@
   - [ ] T1012.3 [高][CI] `tests/checks/bundle-budget-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T1012.3.1 [高][CI] `tests/checks/bundle-budget-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T1012.3.2 [高][記録] `tests/checks/bundle-budget-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1046 [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一 — 未着手
-  - [ ] T1046.1 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1046.1.1 [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1046.1.2 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1046.2 [最優先][WGSL] `src/runtime/gpu/vision.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1046.2.1 [最優先][WGSL] `src/runtime/gpu/vision.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1046.2.2 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 未着手
   - [ ] T1196.1 [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1196.1.1 [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -20307,21 +20297,6 @@
 #### T1012.3 [高][CI] `tests/checks/bundle-budget-check.ts` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T1012.3.1 [高][CI] `tests/checks/bundle-budget-check.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T1012.3.2 [高][記録] `tests/checks/bundle-budget-check.ts` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1046 [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一 — 状態: **未着手**
-- 背景: 棚卸しで 6 ファイル 8 箇所に `layout: "auto"` が残存していることが判明。`T951` の共通レイアウト方針を全経路へ貫徹する。
-
-#### T1046.1 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1046.1.1 [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1046.1.2 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1046.2 [最優先][WGSL] `src/runtime/gpu/vision.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1046.2.1 [最優先][WGSL] `src/runtime/gpu/vision.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1046.2.2 [最優先][WebGPU] `src/runtime/gpu/vision.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1046.3 [高][検証] `src/runtime/gpu/vision.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1046.3.1 [高][テスト] `src/runtime/gpu/vision.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1046.3.2 [高][CI] `src/runtime/gpu/vision.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1196 [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割 — 状態: **未着手**
 - 背景: リポジトリ内最大のソースファイル（1,089 行）であり変更影響が広すぎる。機能単位へ分割し単体テストを充実させる。

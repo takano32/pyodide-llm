@@ -8,6 +8,7 @@
 // lost (T109); every step awaits it instead. (T367.4: where it is gone because the site was updated since the page
 // was opened, the step that awaits it says so: updated.ts)
 import { named } from "../../updated.ts";
+import { layoutCacheFor } from "../../gpu/pipeline-cache.ts";
 const shaders = named(import.meta.url, () => import("../../shaders.ts"));
 // (T442: handled here as well, where it fails before a step awaits it: no unhandled rejection; every step that awaits
 // it gets the failure all the same)
@@ -163,7 +164,7 @@ function floats(count: number, scale = 0.01) {
 let pipelines: Pipelines | undefined;
 function pipelinesFor(): Pipelines {
   if (pipelines) return pipelines;
-  const make = (code: string) => shared.device.createComputePipeline({ layout: "auto", compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } });
+  const make = (code: string) => shared.device.createComputePipeline({ layout: layoutCacheFor(shared.device).resolveLayout(code), compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } });
   pipelines = { widen: make(shared.WGSL.WIDEN), packed: shared.features.packed ? make(shared.WGSL.PACKED) : null, small: make(shared.WGSL.SMALL),
                 batched: make(shared.WGSL.BATCHED), argmax: make(shared.WGSL.ARGMAX), empty: make(shared.WGSL.EMPTY) };
   return pipelines;
@@ -213,10 +214,11 @@ function matVecShaders(): MatVecShader[] {
 // what matrix() takes for a shader: "widen", "packed", "batched", or { pipeline, tile or rows, packed } of one with code
 // of its own (a tiled one, T146, or a matrix × vector's of T149)
 async function kindOf(shader: PromptShader | MatVecShader): Promise<Kind | undefined> {
-  if (!shader.code) return shader.kind;
+  const code = shader.code;
+  if (!code) return shader.kind;
   if (!tiledPipelines.has(shader.name)) {
-    tiledPipelines.set(shader.name, validated(() => shared.device.createComputePipelineAsync({ layout: "auto",
-      compute: { module: shared.device.createShaderModule({ code: shader.code! }), entryPoint: "main", constants: shader.constants } })));
+    tiledPipelines.set(shader.name, validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
+      compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main", constants: shader.constants } })));
   }
   return { pipeline: await tiledPipelines.get(shader.name)!, tile: shader.tile, rows: shader.rows, packed: shader.packed, engine: shader.engine };
 }
@@ -224,7 +226,7 @@ async function kindOf(shader: PromptShader | MatVecShader): Promise<Kind | undef
 // each of io's tokens, from io.x into io.xq and io.xs. One thread a group of 32, the tokens along y
 let quantizePipeline: GPUComputePipeline | undefined;
 function quantizer(io: Vectors, n: number): { dispatch: Dispatch; owned: GPUBuffer[] } {
-  quantizePipeline ??= shared.device.createComputePipeline({ layout: "auto", compute: { module: shared.device.createShaderModule({ code: shared.WGSL.QUANTIZE }), entryPoint: "main" } });
+  quantizePipeline ??= shared.device.createComputePipeline({ layout: layoutCacheFor(shared.device).resolveLayout(shared.WGSL.QUANTIZE), compute: { module: shared.device.createShaderModule({ code: shared.WGSL.QUANTIZE }), entryPoint: "main" } });
   const shape = buffer(16, UNIFORM | COPY_DST);
   shared.device.queue.writeBuffer(shape, 0, new Uint32Array([n, io.xStride, 0, 0]));
   const group = shared.device.createBindGroup({ layout: quantizePipeline.getBindGroupLayout(0),

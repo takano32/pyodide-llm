@@ -6,6 +6,7 @@ import { shared, MODELS, gpu, STORAGE, COPY_SRC, COPY_DST, MAP_READ, UNIFORM, bu
   GLOBAL_BYTES, paired, scoped } from "./device.ts";
 import type { Alive, GpuCeiling, GpuCeilings, Overhead } from "../../contracts/benchmark.ts";
 import { errorMessage } from "../../failure.ts";
+import { layoutCacheFor } from "../../gpu/pipeline-cache.ts";
 
 // ---- what a token costs besides its weights: the dispatches of Llama 3.2 1B's token (seven matrices and seven small
 // steps a layer, 16 layers, and the classifier: about 240) doing nothing, a submission with and without waiting for
@@ -49,7 +50,7 @@ async function ceilings(): Promise<GpuCeilings> {
     const setLoops = () => shared.device.queue.writeBuffer(plan, 0, new Uint32Array([loops, (Math.random() * 2 ** 32) >>> 0,
       new Uint32Array(new Float32Array([0.999]).buffer)[0], new Uint32Array(new Float32Array([0.001]).buffer)[0]]));
     setLoops();
-    const pipeline = await shared.device.createComputePipelineAsync({ layout: "auto",
+    const pipeline = await shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
       compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } });
     const group = shared.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
       entries: [out, plan, ...more].map((b, binding) => ({ binding, resource: { buffer: b } })) });

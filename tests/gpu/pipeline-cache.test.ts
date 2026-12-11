@@ -2,6 +2,8 @@
 // Unit tests for SharedPipelineLayoutCache, bounded-concurrency compilePipelinesParallel,
 // partial failure reporting with CPU fallback flag, and cold-start timing metrics.
 
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   SharedPipelineLayoutCache,
@@ -171,5 +173,25 @@ describe("T951 SharedPipelineLayoutCache & compilePipelinesParallel", () => {
     expect(res.pipelines[2]).toBeNull();
     expect(res.pipelines.filter(Boolean)).toHaveLength(5);
     expect(res.stats.compileMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("T1046: has zero remaining layout: 'auto' outside pipeline-cache.ts fallback", () => {
+    const srcRoot = path.resolve(process.cwd(), "src");
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+          const rel = path.relative(process.cwd(), full).replace(/\\/g, "/");
+          if (rel === "src/runtime/gpu/pipeline-cache.ts") continue;
+          const body = fs.readFileSync(full, "utf8");
+          if (/\blayout\s*:\s*["']auto["']/.test(body)) hits.push(rel);
+        }
+      }
+    };
+    walk(srcRoot);
+    expect(hits).toEqual([]);
   });
 });
