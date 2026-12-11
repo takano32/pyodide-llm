@@ -514,6 +514,8 @@ class McpServer:
         self,
         stdin: IO[str] | None = None,
         stdout: IO[str] | None = None,
+        *,
+        max_request_bytes: int = 2 * 1024 * 1024,
     ) -> int:
         """Run the blocking JSON-RPC 2.0 stdio loop until EOF."""
         in_stream = sys.stdin if stdin is None else stdin
@@ -524,6 +526,18 @@ class McpServer:
             if raw is None:
                 break
             if not raw.strip():
+                continue
+            if max_request_bytes > 0 and len(raw.encode("utf-8")) > max_request_bytes:
+                err_resp = self._error_response(
+                    None,
+                    McpError(
+                        ERR_INVALID_REQUEST,
+                        f"Request exceeds max_request_bytes ({max_request_bytes}).",
+                        error_type="PAYLOAD_TOO_LARGE",
+                        data={"max_request_bytes": max_request_bytes},
+                    ),
+                )
+                _write_stdio_message(out_stream, err_resp, framed=framed)
                 continue
             try:
                 msg = json.loads(raw)

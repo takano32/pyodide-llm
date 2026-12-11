@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1269 [高][MCP][セキュリティ] `src/python/engine/mcp_client.py` / `mcp_server.py` の外部 MCP サーバ接続時の CORS / タイムアウト / 応答サイズ上限 / ツール実行前確認 UI のテスト強化 — 未着手
-  - [ ] T1269.1 [高][セキュリティ] `src/python/engine/mcp_client.py` の脅威モデル・攻撃ベクトル・境界監査 — 未着手
-    - [ ] T1269.1.1 [高][分析] `src/python/engine/mcp_client.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 未着手
-    - [ ] T1269.1.2 [高][設計] `src/python/engine/mcp_client.py` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 未着手
-  - [ ] T1269.2 [高][セキュリティ] `src/python/engine/mcp_client.py` の防御実装強化と最小権限徹底 — 未着手
-    - [ ] T1269.2.1 [高][実装] `src/python/engine/mcp_client.py` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 未着手
-    - [ ] T1269.2.2 [高][検証] `src/python/engine/mcp_client.py` の正常ユースケースへの副作用ゼロ確認 — 未着手
-  - [ ] T1269.3 [中][テスト] `src/python/engine/mcp_client.py` のセキュリティ回帰テスト固定と CI 組み込み — 未着手
-    - [ ] T1269.3.1 [中][テスト] `src/python/engine/mcp_client.py` の攻撃ペイロード自動テスト追加および全通過確認 — 未着手
-    - [ ] T1269.3.2 [中][記録] `src/python/engine/mcp_client.py` のセキュリティ前提・制限事項をドキュメントへ明記 — 未着手
 - [ ] T1292 [高][ストレージ][安定性] `src/page/multitab-locks.ts` / `multitab-sync.ts`（`T943`）の Web Locks API 未対応・プライベートブラウジング環境での安全なフォールバックとテスト強化 — 未着手
   - [ ] T1292.1 [高][ストレージ] `src/page/multitab-locks.ts` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1292.1.1 [高][分析] `src/page/multitab-locks.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19520,21 +19510,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1269 [高][MCP][セキュリティ] `src/python/engine/mcp_client.py` / `mcp_server.py` の外部 MCP サーバ接続時の CORS / タイムアウト / 応答サイズ上限 / ツール実行前確認 UI のテスト強化 — 状態: **未着手**
-- 背景: 悪意あるまたは応答遅延する外部 MCP サーバによるハング・不正操作を防ぐ。
-
-#### T1269.1 [高][セキュリティ] `src/python/engine/mcp_client.py` の脅威モデル・攻撃ベクトル・境界監査 — 状態: **未着手**
-##### T1269.1.1 [高][分析] `src/python/engine/mcp_client.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定 — 状態: **未着手**
-##### T1269.1.2 [高][設計] `src/python/engine/mcp_client.py` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成 — 状態: **未着手**
-
-#### T1269.2 [高][セキュリティ] `src/python/engine/mcp_client.py` の防御実装強化と最小権限徹底 — 状態: **未着手**
-##### T1269.2.1 [高][実装] `src/python/engine/mcp_client.py` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用 — 状態: **未着手**
-##### T1269.2.2 [高][検証] `src/python/engine/mcp_client.py` の正常ユースケースへの副作用ゼロ確認 — 状態: **未着手**
-
-#### T1269.3 [中][テスト] `src/python/engine/mcp_client.py` のセキュリティ回帰テスト固定と CI 組み込み — 状態: **未着手**
-##### T1269.3.1 [中][テスト] `src/python/engine/mcp_client.py` の攻撃ペイロード自動テスト追加および全通過確認 — 状態: **未着手**
-##### T1269.3.2 [中][記録] `src/python/engine/mcp_client.py` のセキュリティ前提・制限事項をドキュメントへ明記 — 状態: **未着手**
 
 ### T1292 [高][ストレージ][安定性] `src/page/multitab-locks.ts` / `multitab-sync.ts`（`T943`）の Web Locks API 未対応・プライベートブラウジング環境での安全なフォールバックとテスト強化 — 状態: **未着手**
 - 背景: Safari プライベートモード等で `navigator.locks` や OPFS が制限された際の無言エラーを防ぐ。

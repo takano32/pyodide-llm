@@ -4775,6 +4775,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1268.3](T1268.md) [中][CI] `src/python/engine/tool_calling.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1268.3.1](T1268.md) [中][CI] `src/python/engine/tool_calling.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1268.3.2](T1268.md) [中][記録] `src/python/engine/tool_calling.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1269](T1269.md) [高][MCP][セキュリティ] `src/python/engine/mcp_client.py` / `mcp_server.py` の外部 MCP サーバ接続時の CORS / タイムアウト / 応答サイズ上限 / ツール実行前確認 UI のテスト強化
+  - [x] [T1269.1](T1269.md) [高][セキュリティ] `src/python/engine/mcp_client.py` の脅威モデル・攻撃ベクトル・境界監査
+    - [x] [T1269.1.1](T1269.md) [高][分析] `src/python/engine/mcp_client.py` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
+    - [x] [T1269.1.2](T1269.md) [高][設計] `src/python/engine/mcp_client.py` の悪意あるペイロード・エスケープ・上限ガード・非漏洩検証ケース作成
+  - [x] [T1269.2](T1269.md) [高][セキュリティ] `src/python/engine/mcp_client.py` の防御実装強化と最小権限徹底
+    - [x] [T1269.2.1](T1269.md) [高][実装] `src/python/engine/mcp_client.py` のサニタイズ・サンドボックス隔離・サイズ/時間上限・認証情報非永続化適用
+    - [x] [T1269.2.2](T1269.md) [高][検証] `src/python/engine/mcp_client.py` の正常ユースケースへの副作用ゼロ確認
+  - [x] [T1269.3](T1269.md) [中][テスト] `src/python/engine/mcp_client.py` のセキュリティ回帰テスト固定と CI 組み込み
+    - [x] [T1269.3.1](T1269.md) [中][テスト] `src/python/engine/mcp_client.py` の攻撃ペイロード自動テスト追加および全通過確認
+    - [x] [T1269.3.2](T1269.md) [中][記録] `src/python/engine/mcp_client.py` のセキュリティ前提・制限事項をドキュメントへ明記
 - [x] [T1291](T1291.md) [最優先][ストレージ][安定性] `src/runtime/kept/opfs.ts`（530 行）の OPFS クォータ超過（`QuotaExceededError`）発生時の安全なロールバック・古いモデル LRU 提案・部分ファイル自動削除
   - [x] [T1291.1](T1291.md) [最優先][ストレージ] `src/runtime/kept/opfs.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1291.1.1](T1291.md) [最優先][分析] `src/runtime/kept/opfs.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

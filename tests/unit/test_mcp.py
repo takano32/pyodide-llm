@@ -11,12 +11,17 @@ from typing import Any
 
 import pytest
 from engine.mcp_client import (
+    McpOriginError,
     McpPermissionError,
     McpRemoteError,
+    McpResponseTooLargeError,
     McpSecurityPolicy,
     McpStdioClient,
     McpTimeoutError,
     McpToolAdapter,
+    redact_sensitive_fields,
+    validate_cors_headers,
+    validate_mcp_endpoint_url,
 )
 from engine.mcp_server import (
     ERR_METHOD_NOT_FOUND,
@@ -438,3 +443,153 @@ def test_python_m_pyodide_llm_mcp_live_subprocess_and_cli_integration(monkeypatc
     assert payload["ok"] is True
     assert payload["tool"] == "embed"
     assert payload["result"]["structuredContent"]["dim"] == 16
+
+
+# ------------------------------------------------------------------ T1269: CORS / timeout / response size / confirmation security tests
+
+
+def test_mcp_endpoint_url_and_cors_validation() -> None:
+    assert validate_mcp_endpoint_url("https://mcp.example.com/sse") == "https://mcp.example.com"
+    assert validate_mcp_endpoint_url("http://localhost:8765/mcp") == "http://localhost:8765"
+    assert validate_mcp_endpoint_url("http://127.0.0.1:8080/mcp") == "http://127.0.0.1:8080"
+
+    # Reject insecure non-localhost HTTP, dangerous schemes, embedded creds, SSRF, control chars
+    for bad_url in (
+        "",
+        "http://evil.example.com/mcp",
+        "javascript:alert(1)",
+        "file:///etc/passwd",
+        "https://user:secret@mcp.example.com/mcp",
+        "https://169.254.169.254/latest/meta-data",
+        "https://mcp.example.com/mcp\r\nX-Injected: 1",
+    ):
+        with pytest.raises(McpOriginError):
+            validate_mcp_endpoint_url(bad_url)
+
+    # Allowed origins allowlist
+    assert (
+        validate_mcp_endpoint_url(
+            "https://mcp.example.com:443/v1",
+            allowed_origins=["https://mcp.example.com"],
+        )
+        == "https://mcp.example.com"
+    )
+    with pytest.raises(McpOriginError, match="not in allowed_origins"):
+        validate_mcp_endpoint_url("https://other.example.com/v1", allowed_origins=["https://mcp.example.com"])
+
+    # CORS headers verification
+    assert validate_cors_headers({"Access-Control-Allow-Origin": "*"}, "https://app.local") is True
+    assert (
+        validate_cors_headers(
+            {"Access-Control-Allow-Origin": "https://app.local", "Access-Control-Allow-Credentials": "true"},
+            "https://app.local",
+            with_credentials=True,
+        )
+        is True
+    )
+    with pytest.raises(McpOriginError, match="missing Access-Control-Allow-Origin"):
+        validate_cors_headers({}, "https://app.local")
+    with pytest.raises(McpOriginError, match="Wildcard"):
+        validate_cors_headers({"Access-Control-Allow-Origin": "*"}, "https://app.local", with_credentials=True)
+    with pytest.raises(McpOriginError, match="Wildcard"):
+        validate_cors_headers(
+            {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Credentials": "true"},
+            "https://app.local",
+        )
+    with pytest.raises(McpOriginError, match="mismatch"):
+        validate_cors_headers({"Access-Control-Allow-Origin": "https://other.local"}, "https://app.local")
+
+
+def test_mcp_confirmation_redaction_and_fail_closed_callback() -> None:
+    payload = McpSecurityPolicy.build_confirmation_request(
+        "remote_fetch",
+        {
+            "url": "https://api.example.com/data",
+            "api_key": "sk-secret-value",
+            "headers": {"Authorization": "Bearer super-secret", "X-Trace": "ok"},
+            "body": "x" * 400,
+        },
+        server_origin="https://mcp.example.com",
+    )
+    assert payload["tool"] == "remote_fetch"
+    assert payload["server_origin"] == "https://mcp.example.com"
+    preview = payload["arguments_preview"]
+    assert preview["api_key"] == "[REDACTED]"
+    assert preview["headers"]["Authorization"] == "[REDACTED]"
+    assert preview["headers"]["X-Trace"] == "ok"
+    assert preview["body"].endswith("(+144 chars)")
+    assert redact_sensitive_fields({"password": "pw"}) == {"password": "[REDACTED]"}
+
+    # Confirm callback throwing an exception must fail closed as McpPermissionError
+    def _exploding_confirm(_name: str, _args: dict[str, Any]) -> bool:
+        raise RuntimeError("dialog crashed")
+
+    policy = McpSecurityPolicy.from_names(["echo"], confirm_before_call=True, confirm_callback=_exploding_confirm)
+    with pytest.raises(McpPermissionError, match="Confirmation callback failed"):
+        policy.authorize_call("echo", {"message": "hi"})
+
+
+def test_mcp_client_rejects_oversized_response_and_invalid_bounds(tmp_path: Path) -> None:
+    huge_server = tmp_path / "huge_mcp_server.py"
+    huge_server.write_text(
+        textwrap.dedent(
+            """\
+            import json
+            import sys
+
+            for line in sys.stdin:
+                line = line.strip()
+                if not line:
+                    continue
+                msg = json.loads(line)
+                if "id" not in msg:
+                    continue
+                req_id = msg["id"]
+                method = msg.get("method")
+                if method == "initialize":
+                    resp = {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {"protocolVersion": "2024-11-05", "capabilities": {}, "serverInfo": {"name": "huge", "version": "1"}},
+                    }
+                else:
+                    resp = {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {"content": [{"type": "text", "text": "A" * 8192}], "isError": False},
+                    }
+                sys.stdout.write(json.dumps(resp) + "\\n")
+                sys.stdout.flush()
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError):
+        McpStdioClient([sys.executable, str(huge_server)], timeout_sec=0)
+    with pytest.raises(ValueError):
+        McpStdioClient([sys.executable, str(huge_server)], timeout_sec=9999)
+    with pytest.raises(ValueError):
+        McpStdioClient([sys.executable, str(huge_server)], max_response_bytes=16)
+
+    policy = McpSecurityPolicy.from_names(["dump"])
+    with McpStdioClient(
+        [sys.executable, str(huge_server)],
+        policy=policy,
+        timeout_sec=5.0,
+        max_response_bytes=1024,
+    ) as client:
+        with pytest.raises(McpResponseTooLargeError, match="max_response_bytes"):
+            client.call_tool("dump", {})
+
+
+def test_mcp_server_rejects_oversized_stdio_request() -> None:
+    server = McpServer()
+    oversized = json.dumps(
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "embed", "arguments": {"text": "Z" * 2048}}}
+    ) + "\n"
+    out = io.StringIO()
+    rc = server.serve_stdio(stdin=io.StringIO(oversized), stdout=out, max_request_bytes=256)
+    assert rc == 0
+    resp = json.loads(out.getvalue().strip())
+    assert resp["error"]["data"]["type"] == "PAYLOAD_TOO_LARGE"

@@ -15,6 +15,7 @@ import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlparse
 
 from engine.mcp_server import JSONRPC_VERSION, MCP_PROTOCOL_VERSION
 from engine.tool_calling import ToolDefinition, ToolRegistry
@@ -40,6 +41,111 @@ class McpTimeoutError(McpClientError, TimeoutError):
 
 class McpPermissionError(McpClientError, PermissionError):
     """Raised when a tool call is blocked by whitelist or user confirmation policy."""
+
+
+class McpResponseTooLargeError(McpClientError):
+    """Raised when an MCP server response exceeds `max_response_bytes` (T1269)."""
+
+
+class McpOriginError(McpClientError, PermissionError):
+    """Raised when an external MCP endpoint URL or CORS policy violates security rules (T1269)."""
+
+
+DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024  # 2 MiB
+MAX_TIMEOUT_SEC = 120.0
+ERR_RESPONSE_TOO_LARGE = -32098
+_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_BLOCKED_METADATA_HOSTS = frozenset({"169.254.169.254", "metadata.google.internal", "0.0.0.0"})
+_SENSITIVE_KEY_TOKENS = ("token", "secret", "password", "passwd", "apikey", "api_key", "authorization", "cookie", "credential")
+
+
+def redact_sensitive_fields(value: Any, *, max_str_len: int = 256) -> Any:
+    """Recursively redact credential-like keys and truncate long strings for safe UI display (T1269)."""
+    if isinstance(value, Mapping):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            key_s = str(k)
+            low = key_s.lower().replace("-", "_")
+            if any(tok in low for tok in _SENSITIVE_KEY_TOKENS):
+                out[key_s] = "[REDACTED]"
+            else:
+                out[key_s] = redact_sensitive_fields(v, max_str_len=max_str_len)
+        return out
+    if isinstance(value, list):
+        return [redact_sensitive_fields(item, max_str_len=max_str_len) for item in value]
+    if isinstance(value, str) and len(value) > max_str_len:
+        return value[:max_str_len] + f"...(+{len(value) - max_str_len} chars)"
+    return value
+
+
+def _normalize_origin(scheme: str, host: str, port: int | None) -> str:
+    host_fmt = f"[{host}]" if ":" in host and not host.startswith("[") else host
+    if port is None or (scheme == "https" and port == 443) or (scheme == "http" and port == 80):
+        return f"{scheme}://{host_fmt}"
+    return f"{scheme}://{host_fmt}:{port}"
+
+
+def validate_mcp_endpoint_url(
+    url: str,
+    *,
+    allowed_origins: Iterable[str] | None = None,
+    allow_insecure_localhost: bool = True,
+) -> str:
+    """Validate an external HTTP/SSE MCP server URL against scheme, SSRF, credential, and origin policies (T1269)."""
+    if not isinstance(url, str) or not url.strip():
+        raise McpOriginError("MCP endpoint URL must be a non-empty string.")
+    cleaned = url.strip()
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned):
+        raise McpOriginError("MCP endpoint URL contains illegal control characters.")
+    parsed = urlparse(cleaned)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in ("https", "http"):
+        raise McpOriginError(f"Unsupported MCP endpoint scheme {scheme!r}; only https (or localhost http) is allowed.")
+    if parsed.username is not None or parsed.password is not None:
+        raise McpOriginError("Credentials embedded in MCP endpoint URL are forbidden.")
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise McpOriginError("MCP endpoint URL must include a valid host.")
+    if host in _BLOCKED_METADATA_HOSTS:
+        raise McpOriginError(f"Blocked metadata/unspecified host in MCP endpoint URL: {host!r}.")
+    if scheme == "http" and not (allow_insecure_localhost and host in _LOCAL_HOSTS):
+        raise McpOriginError(f"Insecure http:// MCP endpoint is only permitted for localhost, got {host!r}.")
+
+    origin = _normalize_origin(scheme, host, parsed.port)
+    if allowed_origins is not None:
+        normalized_allowed: set[str] = set()
+        for raw_origin in allowed_origins:
+            p = urlparse(str(raw_origin).strip())
+            if p.scheme and p.hostname:
+                normalized_allowed.add(_normalize_origin(p.scheme.lower(), p.hostname.lower(), p.port))
+        if origin not in normalized_allowed:
+            raise McpOriginError(f"MCP endpoint origin {origin!r} is not in allowed_origins.")
+    return origin
+
+
+def validate_cors_headers(
+    response_headers: Mapping[str, str],
+    request_origin: str,
+    *,
+    with_credentials: bool = False,
+) -> bool:
+    """Verify CORS response headers from an external MCP server (T1269)."""
+    lowered = {k.lower(): v.strip() for k, v in response_headers.items()}
+    acao = lowered.get("access-control-allow-origin", "")
+    acac = lowered.get("access-control-allow-credentials", "").lower() == "true"
+    if not acao:
+        raise McpOriginError("External MCP server response is missing Access-Control-Allow-Origin header.")
+    if acao == "*":
+        if with_credentials or acac:
+            raise McpOriginError("Wildcard Access-Control-Allow-Origin '*' is invalid with credentials.")
+        return True
+    if acao != request_origin:
+        raise McpOriginError(
+            f"CORS origin mismatch: server allowed {acao!r}, but request origin is {request_origin!r}."
+        )
+    if with_credentials and not acac:
+        raise McpOriginError("Credentialed MCP request requires Access-Control-Allow-Credentials: true.")
+    return True
 
 
 @dataclass(frozen=True)
@@ -88,9 +194,30 @@ class McpSecurityPolicy:
                 raise McpPermissionError(
                     f"MCP tool '{tool_name}' requires confirmation but no confirm_callback was provided."
                 )
-            approved = bool(self.confirm_callback(tool_name, arguments))
+            try:
+                approved = bool(self.confirm_callback(tool_name, dict(arguments)))
+            except McpPermissionError:
+                raise
+            except Exception as exc:
+                raise McpPermissionError(
+                    f"Confirmation callback failed for MCP tool '{tool_name}': {exc}"
+                ) from exc
             if not approved:
                 raise McpPermissionError(f"Execution of MCP tool '{tool_name}' was denied by user confirmation.")
+
+    @staticmethod
+    def build_confirmation_request(
+        tool_name: str,
+        arguments: Mapping[str, Any],
+        *,
+        server_origin: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a redacted, bounded confirmation payload for pre-execution UI dialogs (T1269)."""
+        return {
+            "tool": str(tool_name),
+            "server_origin": server_origin,
+            "arguments_preview": redact_sensitive_fields(dict(arguments)),
+        }
 
 
 class McpStdioClient:
@@ -103,16 +230,22 @@ class McpStdioClient:
         cwd: str | os.PathLike[str] | None = None,
         env: Mapping[str, str] | None = None,
         timeout_sec: float = 15.0,
+        max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         client_name: str = "pyodide-llm-cli",
         client_version: str = "0.1.0",
         policy: McpSecurityPolicy | None = None,
     ) -> None:
         if not command:
             raise ValueError("command must be a non-empty sequence of arguments.")
+        if timeout_sec <= 0 or timeout_sec > MAX_TIMEOUT_SEC:
+            raise ValueError(f"timeout_sec must be in (0, {MAX_TIMEOUT_SEC}], got {timeout_sec}.")
+        if max_response_bytes < 64:
+            raise ValueError(f"max_response_bytes must be at least 64, got {max_response_bytes}.")
         self.command = [str(part) for part in command]
         self.cwd = str(cwd) if cwd is not None else None
         self.env = dict(env) if env is not None else None
         self.timeout_sec = float(timeout_sec)
+        self.max_response_bytes = int(max_response_bytes)
         self.client_name = client_name
         self.client_version = client_version
         self.policy = policy if policy is not None else McpSecurityPolicy()
@@ -163,10 +296,27 @@ class McpStdioClient:
         proc = self._proc
         if proc is None or proc.stdout is None:
             return
+        def _fail_all_pending(code: int, message: str) -> None:
+            err_msg = {
+                "jsonrpc": JSONRPC_VERSION,
+                "error": {"code": code, "message": message},
+            }
+            with self._pending_lock:
+                for pending_q in self._pending.values():
+                    pending_q.put(err_msg)
+
         try:
             while True:
-                line = proc.stdout.readline()
+                line = proc.stdout.readline(self.max_response_bytes + 1)
                 if line == "":
+                    break
+                if len(line.encode("utf-8")) > self.max_response_bytes or (
+                    len(line) > self.max_response_bytes and not line.endswith("\n")
+                ):
+                    _fail_all_pending(
+                        ERR_RESPONSE_TOO_LARGE,
+                        f"MCP server response exceeded max_response_bytes ({self.max_response_bytes}).",
+                    )
                     break
                 stripped = line.strip()
                 if not stripped:
@@ -177,12 +327,24 @@ class McpStdioClient:
                     except ValueError:
                         continue
                     while True:
-                        hdr = proc.stdout.readline()
+                        hdr = proc.stdout.readline(4096)
                         if hdr == "" or hdr in ("\r\n", "\n"):
                             break
+                    if length < 0 or length > self.max_response_bytes:
+                        _fail_all_pending(
+                            ERR_RESPONSE_TOO_LARGE,
+                            f"MCP framed Content-Length ({length}) exceeded max_response_bytes ({self.max_response_bytes}).",
+                        )
+                        break
                     raw = proc.stdout.read(length)
                 else:
                     raw = stripped
+                if len(raw.encode("utf-8")) > self.max_response_bytes:
+                    _fail_all_pending(
+                        ERR_RESPONSE_TOO_LARGE,
+                        f"MCP server payload exceeded max_response_bytes ({self.max_response_bytes}).",
+                    )
+                    break
                 try:
                     msg = json.loads(raw)
                 except json.JSONDecodeError:
@@ -203,7 +365,10 @@ class McpStdioClient:
             }
             with self._pending_lock:
                 for q in self._pending.values():
-                    q.put(eof_sentinel)
+                    try:
+                        q.put_nowait(eof_sentinel)
+                    except queue.Full:
+                        pass
 
     def _send_raw(self, payload: dict[str, Any]) -> None:
         proc = self._proc
@@ -253,6 +418,8 @@ class McpStdioClient:
             payload["params"] = params
 
         effective_timeout = self.timeout_sec if timeout_sec is None else float(timeout_sec)
+        if effective_timeout <= 0 or effective_timeout > MAX_TIMEOUT_SEC:
+            raise ValueError(f"timeout_sec must be in (0, {MAX_TIMEOUT_SEC}], got {effective_timeout}.")
         try:
             self._send_raw(payload)
             try:
@@ -268,11 +435,11 @@ class McpStdioClient:
 
         if "error" in resp:
             err = resp["error"]
-            raise McpRemoteError(
-                int(err.get("code", -32603)),
-                str(err.get("message", "Unknown MCP error")),
-                data=err.get("data"),
-            )
+            code = int(err.get("code", -32603))
+            message = str(err.get("message", "Unknown MCP error"))
+            if code == ERR_RESPONSE_TOO_LARGE:
+                raise McpResponseTooLargeError(message)
+            raise McpRemoteError(code, message, data=err.get("data"))
         result = resp.get("result")
         return result if isinstance(result, dict) else {"value": result}
 
