@@ -3,7 +3,7 @@
 from typing import NamedTuple
 
 from engine.dtypes import BLOCKS, BYTES, CODEBOOKS
-from engine.layout import (
+from engine.layout_core import (
     ATTENDING,
     CLASSIFIER,
     CODES,

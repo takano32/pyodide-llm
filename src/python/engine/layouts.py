@@ -6,7 +6,7 @@ import math
 from collections.abc import Callable
 from typing import NamedTuple
 
-from engine.layout import GATED_DELTA, SHORT_CONVOLUTION, Stateful
+from engine.layout_core import GATED_DELTA, SHORT_CONVOLUTION, Stateful
 from engine.layout_defs import (
     GELU,
     GELU_ERF,

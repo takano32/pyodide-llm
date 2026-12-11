@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1201 [高][Python][保守] 550 行の `src/python/engine/model.py`（48 コミット）と 548 行の `layout.py`・525 行の `layers.py` の循環参照回避と責務整理 — 未着手
-  - [ ] T1201.1 [高][Python] `src/python/engine/model.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1201.1.1 [高][分析] `src/python/engine/model.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1201.1.2 [高][設計] `src/python/engine/model.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1201.2 [高][Python] `src/python/engine/model.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1201.2.1 [高][実装] `src/python/engine/model.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1201.2.2 [高][整合] `src/python/engine/model.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1201.3 [中][検証] `src/python/engine/model.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1201.3.1 [中][テスト] `src/python/engine/model.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1201.3.2 [中][CI] `src/python/engine/model.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1202 [高][Python][FFI] `src/python/engine/ffi_bridge.py` 経由の全 JS↔Python 境界で `PyProxy.destroy()` 漏れゼロを検証するストレステスト（1000 連続呼び出し）追加 — 未着手
   - [ ] T1202.1 [高][Python] `src/python/engine/ffi_bridge.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1202.1.1 [高][分析] `src/python/engine/ffi_bridge.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19710,21 +19700,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1201 [高][Python][保守] 550 行の `src/python/engine/model.py`（48 コミット）と 548 行の `layout.py`・525 行の `layers.py` の循環参照回避と責務整理 — 状態: **未着手**
-- 背景: 高変更集中コアファイルをスリム化し、`T967` 循環インポートゲートとの親和性を高める。
-
-#### T1201.1 [高][Python] `src/python/engine/model.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1201.1.1 [高][分析] `src/python/engine/model.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1201.1.2 [高][設計] `src/python/engine/model.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1201.2 [高][Python] `src/python/engine/model.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1201.2.1 [高][実装] `src/python/engine/model.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1201.2.2 [高][整合] `src/python/engine/model.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1201.3 [中][検証] `src/python/engine/model.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1201.3.1 [中][テスト] `src/python/engine/model.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1201.3.2 [中][CI] `src/python/engine/model.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1202 [高][Python][FFI] `src/python/engine/ffi_bridge.py` 経由の全 JS↔Python 境界で `PyProxy.destroy()` 漏れゼロを検証するストレステスト（1000 連続呼び出し）追加 — 状態: **未着手**
 - 背景: `6d1d25c8` のゼロコピー FFI / PyProxy リークガードを長時間チャット・連続生成シナリオでも検証する。
