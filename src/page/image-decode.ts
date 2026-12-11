@@ -1,9 +1,10 @@
-// src/page/image-decode.ts (T1231, T922): Image validation, patch budget estimation,
-// JPEG EXIF orientation parsing, resize dimension calculation, and canvas decode.
+// src/page/image-decode.ts (T1231, T1232, T922): Image validation, patch budget estimation,
+// JPEG EXIF orientation parsing, resize dimension calculation, and bounded-memory canvas decode.
 
 export const MAX_IMAGE_SIDE = 768;
 export const MAX_IMAGE_FILE_BYTES = 20 * 1024 * 1024; // 20 MiB
 export const MAX_VIDEO_FILE_BYTES = 100 * 1024 * 1024; // 100 MiB
+export const MAX_DECODE_PIXELS = 100_000_000; // 100 MP decompression-bomb ceiling
 
 const SUPPORTED_IMAGE_MIMES = new Set([
   "image/jpeg",
@@ -14,6 +15,8 @@ const SUPPORTED_IMAGE_MIMES = new Set([
   "image/avif",
 ]);
 const SUPPORTED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"];
+const HEIC_MIMES = new Set(["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"]);
+const HEIC_EXTS = [".heic", ".heif"];
 const SUPPORTED_VIDEO_MIMES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 const SUPPORTED_VIDEO_EXTS = [".mp4", ".webm", ".m4v"];
 
@@ -39,6 +42,14 @@ export function isVideoFile(file: { type?: string; name?: string }): boolean {
   return SUPPORTED_VIDEO_EXTS.some((ext) => name.endsWith(ext));
 }
 
+/** Return true if a File (or file-like metadata) is a mobile HEIC/HEIF photo. */
+export function isHeicFile(file: { type?: string; name?: string }): boolean {
+  const mime = (file.type ?? "").toLowerCase();
+  if (HEIC_MIMES.has(mime)) return true;
+  const name = (file.name ?? "").toLowerCase();
+  return HEIC_EXTS.some((ext) => name.endsWith(ext));
+}
+
 /** Return true if a File (or file-like metadata) is a supported browser image. */
 export function isSupportedImageFile(file: { type?: string; name?: string }): boolean {
   const mime = (file.type ?? "").toLowerCase();
@@ -47,7 +58,7 @@ export function isSupportedImageFile(file: { type?: string; name?: string }): bo
   return SUPPORTED_IMAGE_EXTS.some((ext) => name.endsWith(ext));
 }
 
-/** T922.2.3: Validate attachment MIME/extension and size ceiling before queuing. */
+/** T922.2.3 / T1232: Validate attachment MIME/extension and size ceiling before queuing. */
 export function validateAttachmentFile(file: {
   name?: string;
   type?: string;
@@ -56,6 +67,13 @@ export function validateAttachmentFile(file: {
   const name = file.name ?? "file";
   const size = typeof file.size === "number" ? file.size : 0;
   const mime = (file.type ?? "").toLowerCase();
+
+  if (isHeicFile(file)) {
+    return {
+      ok: false,
+      error: `HEIC/HEIF photo (${name}) is not supported directly; please convert to JPEG or PNG`,
+    };
+  }
 
   if (isVideoFile(file)) {
     const extOk = SUPPORTED_VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext));
@@ -217,9 +235,48 @@ function applyCanvasOrientation(
   }
 }
 
+function guardDecodePixels(width: number, height: number, name: string): void {
+  if (width * height > MAX_DECODE_PIXELS) {
+    const mp = ((width * height) / 1_000_000).toFixed(1);
+    throw new Error(`Image resolution too large (${mp} MP > 100 MP limit): ${name}`);
+  }
+}
+
+async function decodeViaBitmap(
+  file: File,
+  maxSide: number,
+): Promise<{ rgba: Uint8ClampedArray; width: number; height: number } | null> {
+  if (typeof createImageBitmap !== "function") return null;
+  let bitmap: ImageBitmap | null = null;
+  const canvas = document.createElement("canvas");
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    guardDecodePixels(bitmap.width, bitmap.height, file.name);
+    const { width, height } = computeExifResizeDimensions(bitmap.width, bitmap.height, 1, maxSide);
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not create 2D canvas context for image input.");
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    return { rgba: data, width, height };
+  } catch (err) {
+    if (err instanceof Error && err.message.includes("resolution too large")) throw err;
+    return null;
+  } finally {
+    if (bitmap && typeof bitmap.close === "function") bitmap.close();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
 export async function decodeImage(
   file: File,
+  maxSide = MAX_IMAGE_SIDE,
 ): Promise<{ rgba: Uint8ClampedArray; width: number; height: number }> {
+  const fromBitmap = await decodeViaBitmap(file, maxSide);
+  if (fromBitmap) return fromBitmap;
+
   let orientation = 1;
   try {
     if (typeof file.arrayBuffer === "function") {
@@ -234,14 +291,15 @@ export async function decodeImage(
     const objectUrl = URL.createObjectURL(file);
     const img = document.createElement("img");
     img.onload = () => {
+      const canvas = document.createElement("canvas");
       try {
+        guardDecodePixels(img.naturalWidth, img.naturalHeight, file.name);
         const { width, height, swapped } = computeExifResizeDimensions(
           img.naturalWidth,
           img.naturalHeight,
           orientation,
-          MAX_IMAGE_SIDE,
+          maxSide,
         );
-        const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
@@ -257,6 +315,8 @@ export async function decodeImage(
       } catch (err) {
         reject(err);
       } finally {
+        canvas.width = 0;
+        canvas.height = 0;
         URL.revokeObjectURL(objectUrl);
       }
     };

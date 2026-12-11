@@ -69,6 +69,8 @@ const {
   moveAttachment,
   parseJpegExifOrientation,
   removeAttachmentAt,
+  decodeImage,
+  isHeicFile,
   validateAttachmentFile,
 } = await import("../../src/page/image.ts");
 
@@ -174,5 +176,77 @@ for (const id of ["vision", "image-file", "image-budget", "image-error", "image-
   assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
 }
 assert.ok(html.includes('id="image-file"') && html.includes("multiple"), "#image-file must support multiple");
+
+
+// 6. T1232: HEIC/HEIF detection + actionable conversion guidance
+assert.equal(isHeicFile({ name: "IMG_0001.HEIC", type: "image/heic" }), true);
+assert.equal(isHeicFile({ name: "photo.heif", type: "" }), true);
+assert.equal(isHeicFile({ name: "photo.jpg", type: "image/jpeg" }), false);
+const heicVal = validateAttachmentFile({ name: "IMG_0001.HEIC", type: "image/heic", size: 2_000_000 });
+assert.equal(heicVal.ok, false);
+if (!heicVal.ok) assert.ok(heicVal.error.includes("HEIC/HEIF") && heicVal.error.includes("JPEG or PNG"));
+
+// 7. T1232: 12MP & 50MP EXIF-rotated photos downscale to <= 768px with bounded RGBA peak memory
+for (const [w, h, orient] of [
+  [4032, 3024, 6], // iPhone 12MP portrait EXIF 6
+  [8160, 6120, 8], // Android 50MP portrait EXIF 8
+  [8160, 6120, 3], // Android 50MP upside-down EXIF 3
+] as const) {
+  const d = computeExifResizeDimensions(w, h, orient, 768);
+  assert.ok(d.width <= 768 && d.height <= 768, `exceeded 768px: ${d.width}x${d.height}`);
+  const rgbaBytes = d.width * d.height * 4;
+  assert.ok(rgbaBytes <= 768 * 768 * 4, `peak canvas buffer too large: ${rgbaBytes}`);
+}
+
+// 8. T1232: createImageBitmap fast path releases bitmap.close() and zeroes canvas backing store
+let bitmapClosed = false;
+let lastCanvas: { width: number; height: number } | null = null;
+const origCreateElement = (globalThis as Record<string, unknown>).document as { createElement: (tag: string) => unknown };
+const savedCreate = origCreateElement.createElement;
+origCreateElement.createElement = (tag: string) => {
+  if (tag === "canvas") {
+    const c = {
+      width: 0,
+      height: 0,
+      getContext() {
+        return {
+          drawImage() {},
+          getImageData(_x: number, _y: number, cw: number, ch: number) {
+            return { data: new Uint8ClampedArray(cw * ch * 4) };
+          },
+        };
+      },
+    };
+    lastCanvas = c;
+    return c;
+  }
+  return savedCreate(tag);
+};
+(globalThis as Record<string, unknown>).createImageBitmap = async () => ({
+  width: 8160,
+  height: 6120,
+  close() {
+    bitmapClosed = true;
+  },
+});
+const decoded50mp = await decodeImage(makeMockFile("50mp.jpg", "image/jpeg", 4_000_000));
+assert.equal(decoded50mp.width, 768);
+assert.equal(decoded50mp.height, 576);
+assert.equal(decoded50mp.rgba.byteLength, 768 * 576 * 4);
+assert.equal(bitmapClosed, true, "bitmap.close() must be called to release mobile memory");
+assert.ok(lastCanvas && lastCanvas.width === 0 && lastCanvas.height === 0, "canvas backing store must be zeroed");
+
+// 9. T1232: >100MP decompression bomb rejected before canvas allocation
+(globalThis as Record<string, unknown>).createImageBitmap = async () => ({
+  width: 12000,
+  height: 10000,
+  close() {},
+});
+await assert.rejects(
+  () => decodeImage(makeMockFile("bomb.png", "image/png", 1024)),
+  /resolution too large/,
+);
+delete (globalThis as Record<string, unknown>).createImageBitmap;
+origCreateElement.createElement = savedCreate;
 
 console.log("multimodal-ux-check: ok");

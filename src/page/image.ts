@@ -5,6 +5,8 @@ import type { Model } from "./model.ts";
 import type { ImageInput, VideoInput } from "../runtime/contracts/messages.ts";
 import {
   MAX_IMAGE_SIDE,
+  MAX_DECODE_PIXELS,
+  isHeicFile,
   MAX_IMAGE_FILE_BYTES,
   MAX_VIDEO_FILE_BYTES,
   isVideoFile,
@@ -25,6 +27,8 @@ import {
 
 export {
   MAX_IMAGE_SIDE,
+  MAX_DECODE_PIXELS,
+  isHeicFile,
   MAX_IMAGE_FILE_BYTES,
   MAX_VIDEO_FILE_BYTES,
   DEFAULT_MAX_VIDEO_FRAMES,
@@ -34,6 +38,7 @@ export {
   estimateImagePatchBudget,
   parseJpegExifOrientation,
   computeExifResizeDimensions,
+  decodeImage,
   computeVideoSampleTimestamps,
   decodeVideoFrames,
   type PatchBudget,
