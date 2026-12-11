@@ -63,13 +63,27 @@ __all__ = [
 ]
 
 
+VALID_GLOSSARY_MODES: tuple[str, ...] = ("pre", "prompt", "both", "none")
+
+
 def parse_structured_document(
     text: str,
     fmt: str | None = None,
     filename: str | None = None,
 ) -> StructuredDocument:
     """Parse any supported structured document into a StructuredDocument."""
-    resolved = (fmt or detect_format(text, filename)).lower()
+    if not isinstance(text, str):
+        raise TypeError("text must be a str")
+    if fmt is not None:
+        if not isinstance(fmt, str):
+            raise TypeError("fmt must be a str or None")
+        resolved = fmt.strip().lower()
+        if resolved and resolved not in SUPPORTED_FORMATS:
+            raise ValueError(f"unsupported document format: {fmt!r}")
+    else:
+        resolved = ""
+    if not resolved:
+        resolved = detect_format(text, filename).lower()
     if resolved == "markdown":
         return extract_markdown(text)
     if resolved == "srt":
@@ -88,6 +102,8 @@ def reconstruct_document(
     translations: Sequence[str],
 ) -> str:
     """Reconstruct the document from translated segments while restoring protected syntax."""
+    if not isinstance(doc, StructuredDocument):
+        raise TypeError("doc must be a StructuredDocument")
     trans_segments = doc.translatable_segments
     if len(translations) != len(trans_segments):
         raise ValueError(
@@ -95,6 +111,8 @@ def reconstruct_document(
         )
 
     if doc.format == "json":
+        if "root" not in doc.meta:
+            raise ValueError("JSON structured document is missing meta['root']")
         root = json.loads(json.dumps(doc.meta["root"]))
         for seg, translated in zip(trans_segments, translations, strict=True):
             restored = restore_placeholders(translated, seg.placeholders)
@@ -172,6 +190,10 @@ def translate_structured(
     - "both": pre-replace + prompt injection + post-enforce (default, strongest consistency)
     - "none": disable glossary substitution
     """
+    if not callable(translate_fn):
+        raise TypeError("translate_fn must be callable")
+    if glossary_mode not in VALID_GLOSSARY_MODES:
+        raise ValueError(f"invalid glossary_mode: {glossary_mode!r}; expected one of {VALID_GLOSSARY_MODES}")
     doc = parse_structured_document(text, fmt=fmt, filename=filename)
     pairs: list[tuple[str, str]] = (
         parse_glossary(glossary)
