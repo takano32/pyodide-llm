@@ -411,3 +411,53 @@ await runMore();
 
 console.log("ok");
 
+// ---- T1329: Android 8GB RAM (Xiaomi 13T Pro) <=2B dual-placement vs >=3B GPU-only (6.5 GiB threshold) boundary & telemetry
+{
+  const { formatPlacementTelemetry } = await import(runtimeUrl("forward/alone.ts"));
+  const GiB = 2 ** 30;
+  assert.equal(BOTH_ON_8, 6.5 * GiB, "BOTH_ON_8 is exactly 6.5 GiB");
+
+  // Exact 6.5 GiB boundary on deviceMemory = 8 (Xiaomi 13T Pro)
+  const atThreshold = weightsPlace({ cpu: 3.25 * GiB, gpu: 3.25 * GiB, gpuOnly: 0.4 * GiB, deviceMemory: 8, eligible: true });
+  assert.equal(atThreshold.mode, "both", "exactly 6.5 GiB fits dual placement (both)");
+  assert.equal(atThreshold.gpuRoom, 3.25 * GiB);
+
+  const oneByteOver = weightsPlace({ cpu: 3.25 * GiB + 1, gpu: 3.25 * GiB, gpuOnly: 0.4 * GiB, deviceMemory: 8, eligible: true });
+  assert.equal(oneByteOver.mode, "gpu", "6.5 GiB + 1 byte switches eligible model to GPU-only");
+
+  const oneByteOverIneligible = weightsPlace({ cpu: 3.25 * GiB + 1, gpu: 3.25 * GiB, deviceMemory: 8, eligible: false });
+  assert.equal(oneByteOverIneligible.mode, "cpu", "6.5 GiB + 1 byte keeps ineligible model on CPU");
+
+  // Realistic <=2B models on 8GB Android -> dual placement ("both")
+  const llmJp18b = { cpu: 3.05 * GiB, gpu: 2.96 * GiB, gpuOnly: 0.45 * GiB, deviceMemory: 8, eligible: true };
+  assert.equal(weightsPlace(llmJp18b).mode, "both", "llm-jp-3.1 1.8B (6.01 GiB combined) stays in dual placement on 8GB Android");
+
+  const gemma2b = { cpu: 2.65 * GiB, gpu: 2.55 * GiB, gpuOnly: 0.35 * GiB, deviceMemory: 8, eligible: true };
+  assert.equal(weightsPlace(gemma2b).mode, "both", "2B class (5.20 GiB combined) stays in dual placement on 8GB Android");
+
+  // Realistic >=3B models on 8GB Android -> GPU-only ("gpu") when eligible
+  const qwen3b = { cpu: 3.40 * GiB, gpu: 3.30 * GiB, gpuOnly: 0.50 * GiB, deviceMemory: 8, eligible: true };
+  const qwenPlace = weightsPlace(qwen3b);
+  assert.equal(qwenPlace.mode, "gpu", "Qwen2.5 3B (6.70 GiB combined) uses GPU-only on 8GB Android to prevent OOM");
+
+  const llama8b = { cpu: 4.80 * GiB, gpu: 4.40 * GiB, gpuOnly: 0.70 * GiB, deviceMemory: 8, eligible: true };
+  assert.equal(weightsPlace(llama8b).mode, "gpu", "7B/8B class (9.20 GiB combined) uses GPU-only on 8GB Android");
+
+  // Lower-RAM device (deviceMemory = 4 -> 2.0 GiB room): GPU-only only when gpuOnly + gpu <= 2.0 GiB
+  assert.equal(weightsPlace({ cpu: 1.4 * GiB, gpu: 1.3 * GiB, gpuOnly: 0.6 * GiB, deviceMemory: 4, eligible: true }).mode, "gpu", "4GB device allows GPU-only when gpuOnly+gpu <= 2 GiB");
+  assert.equal(weightsPlace({ cpu: 1.4 * GiB, gpu: 1.6 * GiB, gpuOnly: 0.6 * GiB, deviceMemory: 4, eligible: true }).mode, "cpu", "4GB device falls back to CPU when gpuOnly+gpu > 2 GiB");
+
+  // Structured telemetry verification
+  const telDual = formatPlacementTelemetry(llmJp18b);
+  assert.equal(telDual.mode, "both");
+  assert.equal(telDual.thresholdGiB, 6.5);
+  assert.ok(telDual.headroomGiB > 0, "dual placement has positive headroom");
+  assert.match(telDual.line, /^placement: mode=both device=8GiB threshold=6\.50GiB .* headroom=\+0\.49GiB eligible=true forced=false$/);
+
+  const telGpuOnly = formatPlacementTelemetry(qwen3b, qwenPlace);
+  assert.equal(telGpuOnly.mode, "gpu");
+  assert.ok(telGpuOnly.headroomGiB < 0, "GPU-only placement records negative dual-copy headroom");
+  assert.match(telGpuOnly.line, /^placement: mode=gpu device=8GiB threshold=6\.50GiB .* gpuOnly=0\.50GiB headroom=-0\.20GiB eligible=true forced=false$/);
+
+  console.log("ok: T1329 Android 8GB RAM (6.5 GiB threshold) <=2B dual vs >=3B GPU-only boundary & telemetry verified");
+}

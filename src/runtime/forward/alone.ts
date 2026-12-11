@@ -184,13 +184,49 @@ export const placer = (holes: Hole[]) => (offset: number) => holes.reduce((at, [
  * matrices and what the forward pass puts after that (footprint with direct); gpu: gpuBytes. Returns { mode: "both" |
  * "gpu" | "cpu", gpuRoom } */
 export const BOTH_ON_8 = 6.5 * 2 ** 30;
-export function weightsPlace({ cpu, gpuOnly, gpu, deviceMemory = 4, eligible = false, forced = false }:
-  { cpu: number; gpuOnly?: number; gpu: number; deviceMemory?: number; eligible?: boolean; forced?: boolean }): Place {
+export type PlacementInput = { cpu: number; gpuOnly?: number; gpu: number; deviceMemory?: number; eligible?: boolean; forced?: boolean };
+export function weightsPlace({ cpu, gpuOnly, gpu, deviceMemory = 4, eligible = false, forced = false }: PlacementInput): Place {
   const room = deviceMemory >= 8 ? BOTH_ON_8 : (deviceMemory * 2 ** 30) / 2;
   if (forced && eligible) return { mode: "gpu" };
   if (cpu + gpu <= room) return { mode: "both", gpuRoom: room - cpu };
   if (eligible && (deviceMemory >= 8 || (gpuOnly ?? Infinity) + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
   return { mode: "cpu", gpuRoom: room - cpu };
+}
+
+/** T1329: Structured memory-placement telemetry for quantitative monitoring (e.g. Android 8GB RAM 6.5 GiB threshold). */
+export type PlacementTelemetry = {
+  mode: Place["mode"];
+  deviceMemoryGiB: number;
+  thresholdGiB: number;
+  cpuGiB: number;
+  gpuGiB: number;
+  combinedGiB: number;
+  gpuOnlyGiB: number | null;
+  headroomGiB: number;
+  eligible: boolean;
+  forced: boolean;
+  line: string;
+};
+
+/** T1329: Build quantitative memory placement telemetry and a structured diagnostic log line. */
+export function formatPlacementTelemetry(input: PlacementInput, place: Place = weightsPlace(input)): PlacementTelemetry {
+  const GiB = 2 ** 30;
+  const deviceMemoryGiB = input.deviceMemory ?? 4;
+  const thresholdBytes = deviceMemoryGiB >= 8 ? BOTH_ON_8 : (deviceMemoryGiB * GiB) / 2;
+  const cpuGiB = input.cpu / GiB;
+  const gpuGiB = input.gpu / GiB;
+  const combinedGiB = (input.cpu + input.gpu) / GiB;
+  const thresholdGiB = thresholdBytes / GiB;
+  const gpuOnlyGiB = input.gpuOnly !== undefined ? input.gpuOnly / GiB : null;
+  const headroomGiB = (thresholdBytes - (input.cpu + input.gpu)) / GiB;
+  const eligible = Boolean(input.eligible);
+  const forced = Boolean(input.forced);
+  const gpuOnlyPart = gpuOnlyGiB !== null ? ` gpuOnly=${gpuOnlyGiB.toFixed(2)}GiB` : "";
+  const line =
+    `placement: mode=${place.mode} device=${deviceMemoryGiB}GiB threshold=${thresholdGiB.toFixed(2)}GiB ` +
+    `cpu=${cpuGiB.toFixed(2)}GiB gpu=${gpuGiB.toFixed(2)}GiB combined=${combinedGiB.toFixed(2)}GiB` +
+    `${gpuOnlyPart} headroom=${headroomGiB >= 0 ? "+" : ""}${headroomGiB.toFixed(2)}GiB eligible=${eligible} forced=${forced}`;
+  return { mode: place.mode, deviceMemoryGiB, thresholdGiB, cpuGiB, gpuGiB, combinedGiB, gpuOnlyGiB, headroomGiB, eligible, forced, line };
 }
 
 /** T156: the multiply-adds of a model's layers a token of a prompt makes (every weight of its matrices once) */

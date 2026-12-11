@@ -22,7 +22,7 @@ import { GPU_END_MS, GPU_BLOCK } from "./forward/choice.ts";
 import { timePrompts, timedCell, SEARCH_SECONDS, endSearch } from "./forward/paths.ts";
 import { memory64, footprint, moeOffloadResidentBytes, keysInHalf, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory, takesBlocks, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0 } from "./forward/memory.ts";
 export type { KvCacheMode, KvQ8Decision, KvQ8PolicyInput, KvQ8Thresholds } from "./forward/memory.ts";
-import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
+import { aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, blocksForm, GPU_ALONE } from "./forward/alone.ts";
 import { gpuOnlyWeights, gpuOnlyPlan } from "./forward/aloneplan.ts";
 import { createForward } from "./forward/engine.ts";
@@ -60,7 +60,7 @@ type Handed = Plan & { toJs?(options: { dict_converter: typeof Object.fromEntrie
 // (T641.10: only the names the worker, the page's and the benchmark's code read; a test reads the rest of a part from
 // the part, forward/choice.ts, paths.ts, memory.ts, alone.ts)
 export { GPU_END_MS, GPU_BLOCK, timePrompts, timedCell, SEARCH_SECONDS, endSearch, memory64, footprint, moeOffloadResidentBytes, keysInHalf, KV_Q8_THRESHOLDS, kvBytesForMode, shouldUseKvQ8_0,
-  aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
+  aloneTakes, gpuBytes, gpuHoles, placer, weightsPlace, formatPlacementTelemetry, layerWeightsOf, USAGE_UNKNOWN, aloneVerdict, aloneHolds,
   keyKindOf, gpuOnlyUnfit, gpuOnlyWeights, gpuOnlyPlan, blocksForm, needsWide, pastWide, longestFitting, automaticDtype, growMemory, weightsMemory,
   createForward, LAYER_KINDS, takesBlocks, tableHole, aggregateKeyBlocksCpu, selectSparseBlocksCpu, sparseAttentionCpu, SPARSE_ATTN_GPU_THRESHOLDS, shouldUseSparseAttnGpu, computeResidualGatesCpu, gatedResidualReadCpu, gatedResidualWriteCpu, NgramPleReader, ngramBucket, pleRowStride, dequantizePleRow, ergoRouteCpu, ergoMoeLayerCpu, ergoPerDimResidualAddCpu, ExpertLruCache, recommendExpertSlots, nopeTemperatureScale, chunkedAttentionStart, Llama4KvCacheCpu, llama4LayerForwardStepCpu, llama4ForwardStepCpu, defaultGemvCpu, MlaCompressedCacheCpu, mlaForwardStepCpu, estimateRwkv7Memory, canRewindRwkv7Position, Rwkv7StateCpu, defaultRwkv7WkvCpu, rwkv7ForwardStepCpu };
 // T329.2.2: a model whose table of every layer's inputs is not in the memory (tableHole(): one stretch of the
