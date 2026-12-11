@@ -1,17 +1,21 @@
-# convert/gguf_mapping.py (T1122): GGUF tensor name mapping and safetensors-like header construction.
+# convert/gguf_mapping.py (T1122, T1534): GGUF tensor name mapping and safetensors-like header construction.
+from __future__ import annotations
+
 import json
 import math
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from convert.config import normalize
 from convert.families import GGUF, named
 from convert.families.qwen4 import is_mtp_tensor
-from convert.gguf_header import gguf_read
+from convert.gguf_header import BufferLike, gguf_read
 from convert.gguf_validate import NO_TABLE, attn_factor_taken, gguf_agrees, gguf_rotated, llama3_scaling
 from convert.readers import GGUF_TENSORS, SOURCES
 from convert.sources import ROTATED
 
 # T640.3: what a mark of a family's gguf_marks() puts in a tensor's entry of the header, of the GGUF's own entry (info).
-MARKS = {
+MARKS: dict[str, Callable[[dict[str, Any], dict[str, Any], Any], Any]] = {
     "turned": lambda entry, info, heads: entry.update(turned=heads),
     "split": lambda entry, info, heads: entry.update(split=heads),
     "tiled": lambda entry, info, tile: entry.update(tiled=tile),
@@ -22,38 +26,57 @@ MARKS = {
 }
 
 
-def gguf_own(name, names):
+def gguf_own(name: str, names: Mapping[str, str]) -> str:
     """A GGUF tensor's name as a family's gguf_marks() says it: the whole name outside the layers (in gguf_names), all of
     it after "blk.<layer>." in one."""
     return name if name in names else ".".join(name.split(".")[2:])
 
 
-def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mtp=False, file_size=None):
+def gguf_model(
+    metadata: Mapping[str, Any],
+    tensors: Mapping[str, dict[str, Any]],
+    base: int,
+    rope_freqs: bool = False,
+    table: Any = None,
+    include_mtp: bool = False,
+    file_size: int | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """The safetensors-like header (Hugging Face's names, offsets from base) and the config.json of a GGUF."""
     arch = metadata.get("general.architecture")
     if arch not in GGUF:
         raise ValueError(f"This GGUF holds a {arch}: only {named(family for _, family in GGUF.values())} ones are supported.")
     model_type, family = GGUF[arch]
     key = lambda name, default=None: metadata.get(f"{arch}.{name}", default)
-    config = {"model_type": model_type, **family.gguf_config(key, tensors),
-              "vocab_size": tensors["token_embd.weight"]["shape"][0] if "token_embd.weight" in tensors else None,
-              "bos_token_id": metadata.get("tokenizer.ggml.bos_token_id", 1),
-              "eos_token_id": metadata.get("tokenizer.ggml.eos_token_id", 2)}
-    header = {}
+    config: dict[str, Any] = {
+        "model_type": model_type,
+        **family.gguf_config(key, tensors),
+        "vocab_size": tensors["token_embd.weight"]["shape"][0] if "token_embd.weight" in tensors else None,
+        "bos_token_id": metadata.get("tokenizer.ggml.bos_token_id", 1),
+        "eos_token_id": metadata.get("tokenizer.ggml.eos_token_id", 2),
+    }
+    header: dict[str, Any] = {}
     if "rope_freqs.weight" in tensors and family.gguf_rope_freqs:
         info = tensors["rope_freqs.weight"]
         if info["type"] != 0:
             raise ValueError(f"rope_freqs.weight is stored as ggml type {info['type']}, not F32.")
-        header["rope_freqs.weight"] = {"dtype": "F32", "shape": info["shape"], "rope_freqs": True,
-                                       "data_offsets": [info["offset"], info["offset"] + 4 * math.prod(info["shape"])]}
+        header["rope_freqs.weight"] = {
+            "dtype": "F32",
+            "shape": info["shape"],
+            "rope_freqs": True,
+            "data_offsets": [info["offset"], info["offset"] + 4 * math.prod(info["shape"])],
+        }
     elif "rope_freqs.weight" in tensors:
         info = tensors["rope_freqs.weight"]
         if rope_freqs:
             if info["type"] != 0:
                 raise ValueError(f"rope_freqs.weight is stored as ggml type {info['type']}, not F32.")
             size = 4 * math.prod(info["shape"])
-            header["rope_freqs.weight"] = {"dtype": "F32", "shape": info["shape"], "rope_freqs": True,
-                                           "data_offsets": [info["offset"], info["offset"] + size]}
+            header["rope_freqs.weight"] = {
+                "dtype": "F32",
+                "shape": info["shape"],
+                "rope_freqs": True,
+                "data_offsets": [info["offset"], info["offset"] + size],
+            }
         elif table is None:
             raise ValueError(NO_TABLE)
         else:
@@ -80,10 +103,12 @@ def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mt
             continue
         dtype = GGUF_TENSORS[info["type"]]
         if info["shape"][-1] % SOURCES[dtype].values:
-            raise ValueError(f"{name} is {dtype} with rows of {info['shape'][-1]}, which is not a multiple of "
-                             f"{SOURCES[dtype].values}.")
+            raise ValueError(
+                f"{name} is {dtype} with rows of {info['shape'][-1]}, which is not a multiple of "
+                f"{SOURCES[dtype].values}."
+            )
         size = SOURCES[dtype].bytes(math.prod(info["shape"]))
-        entry = {"dtype": dtype, "shape": info["shape"], "data_offsets": [info["offset"], info["offset"] + size]}
+        entry: dict[str, Any] = {"dtype": dtype, "shape": info["shape"], "data_offsets": [info["offset"], info["offset"] + size]}
         for mark, value in marks.get(gguf_own(name, names), {}).items():
             MARKS[mark](entry, info, value)
         header[target] = entry
@@ -98,7 +123,7 @@ def gguf_model(metadata, tensors, base, rope_freqs=False, table=None, include_mt
     return header, config
 
 
-def gguf_weights(head, config, file_size=None):
+def gguf_weights(head: BufferLike, config: str | bytes, file_size: int | None = None) -> tuple[str, int]:
     """T136's second stage: the weights of a GGUF with the vocabulary and config.json of the original repository."""
     metadata, tensors, base = gguf_read(head)
     header, own = gguf_model(metadata, tensors, base, rope_freqs=True, file_size=file_size)
@@ -112,11 +137,11 @@ def gguf_weights(head, config, file_size=None):
     return json.dumps(header), base
 
 
-def gguf_validate_size(header, base, file_size):
+def gguf_validate_size(header: Mapping[str, Any], base: int, file_size: int | None) -> None:
     """T1123: Verify that every mapped tensor payload fits within `file_size` bytes before streaming."""
     if file_size is None:
         return
-    if not isinstance(file_size, int) or file_size < base:
+    if isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < base:
         raise ValueError(
             f"GGUF file is truncated ({file_size} bytes): header ends at byte {base}. "
             f"Re-download the complete GGUF file and retry."

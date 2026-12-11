@@ -1,8 +1,14 @@
-# GGUF as a source (T74 / T1122): thin facade re-exporting header parsing, metadata validation,
+# GGUF as a source (T74 / T1122 / T1534): thin facade re-exporting header parsing, metadata validation,
 # tensor mapping, and tokenizer extraction from focused submodules.
+from __future__ import annotations
 
 # llama.cpp's types of a token (tokenizer.ggml.token_type), which are sentencepiece's of a piece
-NORMAL, UNKNOWN, CONTROL, USER_DEFINED, UNUSED, BYTE = 1, 2, 3, 4, 5, 6
+NORMAL: int = 1
+UNKNOWN: int = 2
+CONTROL: int = 3
+USER_DEFINED: int = 4
+UNUSED: int = 5
+BYTE: int = 6
 
 from convert.gguf_header import (  # noqa: F401
     GGUF_VALUES,
