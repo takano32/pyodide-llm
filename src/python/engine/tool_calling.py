@@ -215,15 +215,30 @@ def parse_tool_calls(text: str, *, family: str | None = None) -> list[ToolCall]:
     return calls
 
 
+MAX_STREAM_BUFFER_CHARS = 262_144
+
+
 class StreamingToolCallParser:
     """Incremental streaming parser yielding ToolCall objects as soon as each block completes (T944.1.2)."""
 
-    def __init__(self, *, family: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        family: str | None = None,
+        max_buffer_chars: int = MAX_STREAM_BUFFER_CHARS,
+    ) -> None:
+        if isinstance(max_buffer_chars, bool) or not isinstance(max_buffer_chars, int) or max_buffer_chars <= 0:
+            raise ValueError("max_buffer_chars must be a positive integer.")
         self._family = _normalize_family(family) if family is not None else None
+        self._max_buffer_chars = max_buffer_chars
         self._buffer = ""
         self._emitted = 0
 
     def feed(self, chunk: str) -> list[ToolCall]:
+        if not isinstance(chunk, str):
+            raise TypeError("chunk must be a str.")
+        if len(self._buffer) + len(chunk) > self._max_buffer_chars:
+            raise ValueError(f"StreamingToolCallParser buffer exceeded max_buffer_chars ({self._max_buffer_chars}).")
         self._buffer += chunk
         found = parse_tool_calls(self._buffer, family=self._family)
         if len(found) <= self._emitted:
@@ -231,6 +246,11 @@ class StreamingToolCallParser:
         new_calls = found[self._emitted :]
         self._emitted = len(found)
         return new_calls
+
+    def reset(self) -> None:
+        """Release buffered text and reset emitted call counter."""
+        self._buffer = ""
+        self._emitted = 0
 
     @property
     def buffer(self) -> str:
@@ -261,7 +281,7 @@ _SAFE_UNARY_OPS: dict[type[ast.unaryop], Callable[[float], float]] = {
 }
 _SAFE_FUNCS: dict[str, Callable[..., Any]] = {
     "abs": abs,
-    "round": round,
+    "round": lambda x, ndigits=None: round(x) if ndigits is None else round(x, int(ndigits)),
     "min": min,
     "max": max,
     "sqrt": math.sqrt,
@@ -300,7 +320,10 @@ def safe_calculate(expression: str) -> float:
             if isinstance(node.op, ast.Pow):
                 if abs(right) > 100.0 or abs(left) > 1e6:
                     raise ValueError("Exponent or base out of safe bounds.")
-                res = float(left**right)
+                raw_pow = left**right
+                if isinstance(raw_pow, complex):
+                    raise ValueError("Complex power result is not supported.")
+                res = float(raw_pow)
             elif type(node.op) in _SAFE_BIN_OPS:
                 res = float(_SAFE_BIN_OPS[type(node.op)](left, right))
             else:
@@ -497,8 +520,12 @@ def run_tool_loop(
     - `max_consecutive_errors`: maximum consecutive runtime tool failures before stopping
       with `stopped_reason="max_consecutive_errors"` (0 disables).
     """
+    if not callable(generate_fn):
+        raise TypeError("generate_fn must be callable.")
     if max_iterations < 1:
         raise ValueError("max_iterations must be at least 1.")
+    if max_schema_retries < 0:
+        raise ValueError("max_schema_retries must be >= 0.")
     if max_total_calls < 0:
         raise ValueError("max_total_calls must be >= 0.")
     if max_identical_calls < 0:
