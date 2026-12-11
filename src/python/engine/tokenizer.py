@@ -1,4 +1,5 @@
 # engine/tokenizer.py: BPE / Unigram / SentencePiece tokenizer (T706: pre-tokenization & normalization split to engine/pretokenize.py).
+import codecs
 import heapq
 import math
 import re
@@ -426,6 +427,20 @@ class Tokenizer:
         if token == self.unknown:
             return b""
         return self.decoding(self, prev_token, token, bos)
+
+    def decode_stream(self, tokens, bos=1):
+        """T1354: incrementally decode a token stream to UTF-8 strings without emitting U+FFFD on split
+        multi-byte sequences across byte-fallback tokens; flushes any trailing bytes at EOF."""
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        prev = bos
+        for token in tokens:
+            chunk = decoder.decode(self.decode(prev, token, bos))
+            prev = token
+            if chunk:
+                yield chunk
+        tail = decoder.decode(b"", final=True)
+        if tail:
+            yield tail
 
     def decode_bytes(self, prev_token, token, bos):
         # back through the byte <-> character table; a piece that is not written in it (an added token such as

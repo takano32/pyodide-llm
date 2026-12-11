@@ -697,3 +697,78 @@ def test_t1353_gguf_tokenizer_protects_control_special_tokens():
     ids = tok.encode("<|assistant|>hi<|end|>", specials=tuple(specials))
     assert ids[0] == 9 and ids[-1] == 10
     assert ids.count(9) == 1 and ids.count(10) == 1
+
+
+def _make_byte_fallback_tokenizer(kind: str):
+    """Build a synthetic Tokenizer of the given kind containing full 256 byte-fallback tokens."""
+    from convert.tokenizer import tokenizer_bin
+    from engine.pretokenize import BYTE_CHARS
+
+    pieces = [("<unk>", 0.0, False), ("<s>", 0.0, False), ("</s>", 0.0, False)]
+    if kind == "bytebpe":
+        pieces.extend((BYTE_CHARS[b], -float(b + 1), True) for b in range(256))
+        data = tokenizer_bin(pieces, len(pieces), spaces=False)
+        return Tokenizer(data, len(pieces), kind="bytebpe", pretokenizer="gpt2")
+    if kind == "plamo":
+        pieces.extend((f"<0x{b:02X}>", -float(b + 1), True) for b in range(256))
+        data = tokenizer_bin(pieces, len(pieces), spaces=False)
+        return Tokenizer(data, len(pieces), kind="plamo")
+    # bpe / unigram (SentencePiece-style <0xXX> byte fallback)
+    pieces.extend((f"<0x{b:02X}>", -float(b + 1), True) for b in range(256))
+    data = tokenizer_bin(pieces, len(pieces), spaces=True)
+    return Tokenizer(data, len(pieces), kind=kind)
+
+
+def test_t1354_multibyte_utf8_streaming_decode_zero_fffd_all_kinds():
+    """T1354: multi-byte Japanese kanji, 4-byte emoji, ZWJ emoji, combining chars split across
+    single-byte fallback tokens must never emit U+FFFD during streaming decode in any tokenizer kind."""
+    samples = [
+        "漢字テスト日本語",
+        "🚀😀🎉𠮷",
+        "👨‍👩‍👧‍👦🇯🇵",
+        "がéà̧",
+        "Mix: 東京🗼2026年 (が) 👨‍👩‍👧‍👦 OK!",
+    ]
+    for kind in ("bpe", "unigram", "bytebpe", "plamo"):
+        tok = _make_byte_fallback_tokenizer(kind)
+        for sample in samples:
+            raw_bytes = sample.encode("utf-8")
+            # Every single UTF-8 byte becomes its own byte-fallback token (ID = 3 + byte_val)
+            token_ids = [3 + b for b in raw_bytes]
+            chunks = list(tok.decode_stream(token_ids, bos=1))
+            for ch in chunks:
+                assert "\ufffd" not in ch, f"U+FFFD in chunk for kind={kind}: {ch!r}"
+            assert "".join(chunks) == sample, f"Mismatch for kind={kind}: {''.join(chunks)!r} != {sample!r}"
+
+
+def test_t1354_partial_multibyte_split_boundaries_and_eof_resilience():
+    """T1354: arbitrary multi-byte split boundaries (1+3, 2+2, 3+1) emit zero U+FFFD;
+    genuinely truncated invalid UTF-8 at EOF flushes U+FFFD cleanly without raising."""
+    from convert.tokenizer import tokenizer_bin
+    from engine.pretokenize import BYTE_CHARS
+
+    # Construct ByteBPE tokens splitting 4-byte 🚀 (F0 9F 9A 80) into 2+2 and 1+3 chunks
+    rocket = "🚀".encode("utf-8")
+    kanji = "漢".encode("utf-8")
+    p_2a = "".join(BYTE_CHARS[b] for b in rocket[:2])
+    p_2b = "".join(BYTE_CHARS[b] for b in rocket[2:])
+    p_1a = BYTE_CHARS[rocket[0]]
+    p_3b = "".join(BYTE_CHARS[b] for b in rocket[1:])
+    k_1 = BYTE_CHARS[kanji[0]]
+    k_2 = "".join(BYTE_CHARS[b] for b in kanji[1:])
+    pieces = [
+        ("<unk>", 0.0, False), ("<s>", 0.0, False), ("</s>", 0.0, False),
+        (p_2a, -1.0, True), (p_2b, -2.0, True), (p_1a, -3.0, True), (p_3b, -4.0, True),
+        (k_1, -5.0, True), (k_2, -6.0, True),
+    ]
+    data = tokenizer_bin(pieces, len(pieces), spaces=False)
+    tok = Tokenizer(data, len(pieces), kind="bytebpe", pretokenizer="gpt2")
+
+    # 2+2 split, 1+3 split, and 1+2 kanji split
+    chunks = list(tok.decode_stream([3, 4, 5, 6, 7, 8], bos=1))
+    assert all("\ufffd" not in c for c in chunks)
+    assert "".join(chunks) == "🚀🚀漢"
+
+    # Truncated UTF-8 sequence at EOF (only first 2 bytes of 🚀) flushes U+FFFD at EOF without crashing
+    eof_chunks = list(tok.decode_stream([3], bos=1))
+    assert "".join(eof_chunks) == "\ufffd"
