@@ -71,6 +71,9 @@ __all__ = [
 ]
 
 
+MAX_CANCELLED_IDS = 1024
+
+
 class McpServer:
     """JSON-RPC 2.0 over stdio MCP server for pyodide-llm (T964.1)."""
 
@@ -335,7 +338,11 @@ class McpServer:
     # ------------------------------------------------------------------ JSON-RPC 2.0 dispatch
 
     def cancel_request(self, request_id: Any, reason: str | None = None) -> None:
+        if isinstance(request_id, bool) or not isinstance(request_id, (str, int)):
+            return
         with self._lock:
+            if request_id not in self._cancelled_ids and len(self._cancelled_ids) >= MAX_CANCELLED_IDS:
+                self._cancelled_ids.pop(next(iter(self._cancelled_ids)))
             self._cancelled_ids[request_id] = reason or ""
             token = self._inflight.get(request_id)
             if token is not None:
@@ -361,6 +368,11 @@ class McpServer:
 
         has_id = "id" in message
         req_id = message.get("id")
+        if has_id and req_id is not None and (isinstance(req_id, bool) or not isinstance(req_id, (str, int))):
+            return self._error_response(
+                None,
+                McpError(ERR_INVALID_REQUEST, "'id' must be a string, integer, or null.", error_type="INVALID_REQUEST"),
+            )
         params = message.get("params")
         if params is None:
             params = {}
