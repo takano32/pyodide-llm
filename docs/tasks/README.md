@@ -4095,6 +4095,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1014.3](T1014.md) [中][検証] `checkpoint-transfer.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1014.3.1](T1014.md) [中][テスト] `checkpoint-transfer.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1014.3.2](T1014.md) [中][CI] `checkpoint-transfer.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1015](T1015.md) [高][性能][バンドル] `src/page/image.ts`（666 行）・`asr-panel.ts`・`audio.ts`・`rag-panel.ts`・`code-interpreter.ts` のオンデマンド遅延ロード化
+  - [x] [T1015.1](T1015.md) [高][分析] `src/page/image.ts` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1015.1.1](T1015.md) [高][性能] `src/page/image.ts` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1015.1.2](T1015.md) [高][設計] `src/page/image.ts` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1015.2](T1015.md) [高][実装] `src/page/image.ts` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1015.2.1](T1015.md) [高][実装] `src/page/image.ts` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1015.2.2](T1015.md) [高][ビルド] `src/page/image.ts` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1015.3](T1015.md) [中][検証] `src/page/image.ts` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1015.3.1](T1015.md) [中][テスト] `src/page/image.ts` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1015.3.2](T1015.md) [中][CI] `src/page/image.ts` の初期チャンク非混入テストおよび本番ビルド回帰確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

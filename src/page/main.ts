@@ -34,8 +34,6 @@ mountAudioInputUI();
 const header = document.querySelector("header");
 void import("./components/HistoryDrawer.tsx").then(({ mountHistoryDrawer }) => mountHistoryDrawer(header));
 void import("./structured-doc.ts").then(({ mountStructuredDocUI }) => mountStructuredDocUI());
-void import("./code-interpreter.ts").then(({ mountCodeInterpreterUI }) => mountCodeInterpreterUI());
-void import("./rag-panel.ts").then(({ mountRagPanelUI }) => mountRagPanelUI());
 void import("./multitab-sync.ts").then(({ mountMultiTabBannerUI }) => mountMultiTabBannerUI());
 void import("./local-loader.ts").then(({ mountLocalLoaderUI }) => mountLocalLoaderUI());
 void import("./hf-mirror.ts").then(({ mountHfMirrorUI }) => mountHfMirrorUI());
@@ -56,6 +54,7 @@ const loadManagementPanels = (): void => {
   void import("./opfs-repair.ts").then(({ mountOpfsRepairUI }) => mountOpfsRepairUI());
   void import("./compare.ts").then(({ mountCompareUI }) => mountCompareUI());
   void import("./lora.ts").then(({ mountLoraUI }) => mountLoraUI());
+  void import("./code-interpreter.ts").then(({ mountCodeInterpreterUI }) => mountCodeInterpreterUI());
 };
 const settingsEl = document.getElementById("settings");
 const settingsOpenBtn = document.getElementById("settings-open");
@@ -67,4 +66,27 @@ if (settingsOpenBtn) {
 }
 if (!settingsEl && !settingsOpenBtn) {
   loadManagementPanels();
+}
+
+// T1015: Load RAG attachment panel on demand when the user opens #attach-sheet or clicks #rag-file.
+let attachmentPanelsLoaded = false;
+const loadAttachmentPanels = (): void => {
+  if (attachmentPanelsLoaded) return;
+  attachmentPanelsLoaded = true;
+  void import("./rag-panel.ts").then(({ mountRagPanelUI }) => mountRagPanelUI());
+};
+const attachSheetEl = document.getElementById("attach-sheet");
+const attachOpenBtn = document.getElementById("attach-open");
+const ragFileEl = document.getElementById("rag-file");
+if (attachSheetEl) {
+  attachSheetEl.addEventListener("beforetoggle", loadAttachmentPanels, { once: true });
+}
+if (attachOpenBtn) {
+  attachOpenBtn.addEventListener("click", loadAttachmentPanels, { once: true });
+}
+if (ragFileEl) {
+  ragFileEl.addEventListener("click", loadAttachmentPanels, { once: true });
+}
+if (!attachSheetEl && !attachOpenBtn && !ragFileEl) {
+  loadAttachmentPanels();
 }
