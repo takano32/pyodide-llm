@@ -194,6 +194,8 @@ class Place(NamedTuple):
 
 def placed(rows, dtype, offset=28):
     """A Place for every row, in file order: the header's 28 bytes, then one tensor after the other."""
+    if offset < 0:
+        raise ValueError(f"layout offset must be non-negative, got {offset}")
     places = []
     for row in rows:
         kind, count = kind_of(row, dtype), math.prod(row.shape)
@@ -202,6 +204,8 @@ def placed(rows, dtype, offset=28):
         elif isinstance(kind, tuple):
             layers = tuple(placed([Row(row.name, row.role, row.shape[1:], kind=one) for one in kind], dtype, offset))
             place = Place(row, kind, offset, sum(layer.size for layer in layers), layers=layers)
+        elif kind not in KINDS:
+            raise ValueError(f"Unknown storage kind: {kind!r}")
         elif KINDS[kind].group:
             group = KINDS[kind].group(row.shape[-1])
             values, scales = KINDS[kind].stored_bytes(count, group)
