@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p .tmp
           status=0
-          node scripts/check_hf_links.ts --concurrency "$CONCURRENCY" --summary --json-out .tmp/hf-links.json || status=$?
+          python3 scripts/check_hf_links.py --concurrency "$CONCURRENCY" --summary --json-out .tmp/hf-links.json || status=$?
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
 
       - name: Open or close catalog link GitHub Issue

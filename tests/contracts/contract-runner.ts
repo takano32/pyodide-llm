@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 const execFileAsync = promisify(execFile);
 
 export async function runNodeScript(scriptPath: string): Promise<string> {
-  const { stdout, stderr } = await execFileAsync(process.execPath, [scriptPath], {
+  const isPython = scriptPath.endsWith(".py");
+  const cmd = isPython ? "python3" : process.execPath;
+  const args = scriptPath === "scripts/build_wgsl.py" ? [scriptPath, "--check"] : [scriptPath];
+  const { stdout, stderr } = await execFileAsync(cmd, args, {
     cwd: process.cwd(),
     maxBuffer: 10 * 1024 * 1024,
   });
@@ -32,7 +35,7 @@ export const CORE_CONTRACT_SCRIPTS: readonly string[] = [
   "tests/contracts/models-check.ts",
   "tests/contracts/plan-keys-check.ts",
   "tests/worker/worker-modules-check.ts",
-  "scripts/verify_catalog.ts",
+  "scripts/verify_catalog.py",
   "tests/contracts/ssot-check.ts",
   "tests/contracts/workspaces-check.ts",
   "tests/contracts/pyodide-optional-check.ts",
@@ -54,7 +57,7 @@ export const GPU_KERNEL_CONTRACT_SCRIPTS: readonly string[] = [
   "tests/bench/nextgen-check.ts",
   "scripts/validate_wgsl.ts",
   "tests/contracts/validate-wgsl-check.ts",
-  "scripts/build_wgsl.ts",
+  "scripts/build_wgsl.py",
   "tests/runtime/extensions-dispatch-check.ts",
   "tests/runtime/expert-cache-tuning-check.ts",
   "tests/gpu/vit-shader-check.ts",

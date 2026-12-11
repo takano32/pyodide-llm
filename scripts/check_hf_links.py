@@ -1,81 +1,244 @@
 #!/usr/bin/env python3
-"""scripts/check_hf_links.py (T968.1): Python SSOT Hugging Face catalog link collector & checker."""
+"""scripts/check_hf_links.py (T968.1, T1414): Python SSOT Hugging Face catalog link checker.
+
+Lightweight HEAD reachability and gated-repo detector for all Hugging Face entries in
+`catalog/models.json`.
+
+Usage:
+  python3 scripts/check_hf_links.py [--concurrency 12] [--timeout 15000] [--limit N] [--json] [--summary] [--json-out PATH] [--dry-run]
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import urllib.error
+import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
 DEFAULT_HF_BASE = "https://huggingface.co"
+DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
 
 
-@dataclass(frozen=True)
+@dataclass
 class HfTarget:
-    model_id: str
+    url: str
     repo: str
     revision: str
     file: str
-
-    @property
-    def url(self) -> str:
-        return f"{DEFAULT_HF_BASE}/{self.repo}/resolve/{self.revision}/{self.file}"
+    kinds: list[str]
+    modelIds: list[str]
 
 
-def collect_hf_targets(catalog_path: Path = CATALOG_PATH) -> list[HfTarget]:
-    """Collect all Hugging Face file targets referenced in `catalog/models.json`."""
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    targets: list[HfTarget] = []
-    for entry in catalog.get("models", []):
+@dataclass
+class CheckOutcome:
+    target: HfTarget
+    ok: bool
+    status: int
+    category: str  # "ok" | "gated" | "missing" | "error"
+    detail: str
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req: Any, fp: Any, code: Any, msg: Any, headers: Any, newurl: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirectHandler)
+
+
+def resolve_url(repo: str, revision: str, file: str) -> str:
+    encoded_file = "/".join(urllib.parse.quote(part, safe="") for part in file.split("/"))
+    encoded_rev = urllib.parse.quote(revision, safe="")
+    return f"{DEFAULT_HF_BASE}/{repo}/resolve/{encoded_rev}/{encoded_file}"
+
+
+def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path: Path = CATALOG_PATH) -> list[HfTarget]:
+    """Collect and deduplicate all Hugging Face file targets referenced in `catalog/models.json`."""
+    if models is None:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        models = catalog.get("models", [])
+
+    by_url: dict[str, HfTarget] = {}
+
+    def add(repo: Any, revision: Any, file: Any, kind: str, model_id: str) -> None:
+        if not isinstance(repo, str) or not repo or not isinstance(revision, str) or not revision:
+            return
+        if not isinstance(file, str) or not file:
+            return
+        url = resolve_url(repo, revision, file)
+        existing = by_url.get(url)
+        if existing is not None:
+            if kind not in existing.kinds:
+                existing.kinds.append(kind)
+            if model_id not in existing.modelIds:
+                existing.modelIds.append(model_id)
+            return
+        by_url[url] = HfTarget(url=url, repo=repo, revision=revision, file=file, kinds=[kind], modelIds=[model_id])
+
+    for entry in models:
         hf = entry.get("hf")
         if not isinstance(hf, dict):
             continue
-        repo = hf.get("repo")
-        rev = hf.get("revision")
-        if not isinstance(repo, str) or not isinstance(rev, str):
-            continue
-        for key in ("weights", "config", "tokenizer", "mmproj"):
-            val = hf.get(key)
-            if isinstance(val, str) and val:
-                targets.append(HfTarget(entry["id"], repo, rev, val))
-            elif isinstance(val, list):
-                targets.extend(HfTarget(entry["id"], repo, rev, item) for item in val if isinstance(item, str) and item)
-    return targets
+        model_id = str(entry.get("id", ""))
+        weights = hf.get("weights")
+        if isinstance(weights, list):
+            for w in weights:
+                add(hf.get("repo"), hf.get("revision"), w, "weights", model_id)
+        elif isinstance(weights, str):
+            add(hf.get("repo"), hf.get("revision"), weights, "weights", model_id)
+        if isinstance(hf.get("config"), str):
+            add(hf.get("repo"), hf.get("revision"), hf.get("config"), "config", model_id)
+        if isinstance(hf.get("tokenizer"), str):
+            add(hf.get("repo"), hf.get("revision"), hf.get("tokenizer"), "tokenizer", model_id)
+        vocab = hf.get("vocabulary")
+        if isinstance(vocab, dict) and vocab.get("repo") and vocab.get("revision"):
+            add(vocab.get("repo"), vocab.get("revision"), vocab.get("tokenizer") or "tokenizer.json", "vocabulary", model_id)
+        mmproj = hf.get("mmproj")
+        if isinstance(mmproj, dict) and mmproj.get("repo") and mmproj.get("revision") and mmproj.get("file"):
+            add(mmproj.get("repo"), mmproj.get("revision"), mmproj.get("file"), "mmproj", model_id)
+        elif isinstance(mmproj, str):
+            add(hf.get("repo"), hf.get("revision"), mmproj, "mmproj", model_id)
+
+    return list(by_url.values())
 
 
-def check_target(target: HfTarget, timeout: float = 10.0) -> dict[str, Any]:
-    req = urllib.request.Request(target.url, method="HEAD")
+def classify_status(status: int, error_header: str | None = None) -> tuple[bool, str, str]:
+    if status in (200, 301, 302, 307, 308):
+        return True, "ok", f"HTTP {status}"
+    if status in (401, 403):
+        detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status} (gated or unauthorized)"
+        return False, "gated", detail
+    if status in (404, 410):
+        detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status} (not found)"
+        return False, "missing", detail
+    detail = f"HTTP {status} ({error_header})" if error_header else f"HTTP {status}"
+    return False, "error", detail
+
+
+def _default_probe(url: str, timeout_s: float) -> tuple[int, str | None]:
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": DEFAULT_USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return {"model_id": target.model_id, "url": target.url, "status": resp.status, "ok": 200 <= resp.status < 400}
+        with _OPENER.open(req, timeout=timeout_s) as resp:
+            err_hdr = resp.headers.get("x-error-code") or resp.headers.get("x-error-message")
+            return int(resp.status), err_hdr
     except urllib.error.HTTPError as err:
-        return {"model_id": target.model_id, "url": target.url, "status": err.code, "ok": False, "gated": err.code in (401, 403)}
-    except Exception as err:
-        return {"model_id": target.model_id, "url": target.url, "status": 0, "ok": False, "error": str(err)}
+        err_hdr = err.headers.get("x-error-code") or err.headers.get("x-error-message") if err.headers else None
+        return int(err.code), err_hdr
+
+
+def probe_target(
+    target: HfTarget,
+    timeout_ms: int = 15000,
+    retries: int = 1,
+    probe_fn: Callable[[str, float], tuple[int, str | None]] = _default_probe,
+) -> CheckOutcome:
+    timeout_s = max(0.1, timeout_ms / 1000.0)
+    last: CheckOutcome | None = None
+    for _attempt in range(max(1, retries + 1)):
+        try:
+            status, err_hdr = probe_fn(target.url, timeout_s)
+            ok, category, detail = classify_status(status, err_hdr)
+            last = CheckOutcome(target=target, ok=ok, status=status, category=category, detail=detail)
+            if ok or category in ("gated", "missing"):
+                return last
+        except Exception as exc:
+            last = CheckOutcome(target=target, ok=False, status=0, category="error", detail=str(exc))
+    assert last is not None
+    return last
+
+
+def check_hf_targets(
+    targets: list[HfTarget],
+    *,
+    concurrency: int = 12,
+    timeout_ms: int = 15000,
+    retries: int = 1,
+    probe_fn: Callable[[str, float], tuple[int, str | None]] = _default_probe,
+) -> list[CheckOutcome]:
+    workers = max(1, min(concurrency, len(targets) or 1))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(lambda t: probe_target(t, timeout_ms=timeout_ms, retries=retries, probe_fn=probe_fn), targets))
+
+
+def format_markdown_summary(outcomes: list[CheckOutcome]) -> str:
+    ok_count = sum(1 for o in outcomes if o.ok)
+    problems = [o for o in outcomes if not o.ok]
+    lines = [
+        "## Hugging Face Catalog Link Check",
+        "",
+        f"- Checked: **{len(outcomes)}** unique URLs",
+        f"- Reachable: **{ok_count}**",
+        f"- Problems: **{len(problems)}**",
+    ]
+    if problems:
+        lines.extend(["", "| Category | Status | Repo | File | Models | Detail |", "|---|---:|---|---|---|---|"])
+        for p in problems[:50]:
+            models = ", ".join(p.target.modelIds[:5])
+            lines.append(f"| {p.category} | {p.status} | `{p.target.repo}` | `{p.target.file}` | {models} | {p.detail} |")
+    return "\n".join(lines) + "\n"
+
+
+def build_report(outcomes: list[CheckOutcome]) -> dict[str, Any]:
+    problems = [asdict(o) for o in outcomes if not o.ok]
+    return {
+        "checked": len(outcomes),
+        "ok": len(outcomes) - len(problems),
+        "failed": len(problems),
+        "problems": problems,
+    }
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Check Hugging Face catalog links")
+    parser.add_argument("--concurrency", type=int, default=12)
+    parser.add_argument("--timeout", type=int, default=15000, help="Request timeout in milliseconds")
+    parser.add_argument("--limit", type=int, default=0, help="Check only the first N targets (0 = all)")
+    parser.add_argument("--json", action="store_true", help="Print JSON report to stdout")
+    parser.add_argument("--summary", action="store_true", help="Write Markdown summary to GITHUB_STEP_SUMMARY if set")
+    parser.add_argument("--json-out", type=Path, default=None, help="Write JSON report to file path")
     parser.add_argument("--dry-run", action="store_true", help="Collect targets without network calls")
-    parser.add_argument("--concurrency", type=int, default=8)
     args = parser.parse_args(argv)
 
     targets = collect_hf_targets()
+    if args.limit > 0:
+        targets = targets[: args.limit]
+
     if args.dry_run:
-        print(f"check_hf_links: dry-run ok ({len(targets)} HF file targets collected)")
+        if args.json:
+            print(json.dumps({"checked": 0, "targets": len(targets), "sample": [asdict(t) for t in targets[:3]]}))
+        else:
+            print(f"check_hf_links: dry-run ok ({len(targets)} unique HF file targets collected)")
         return
-    with ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as pool:
-        results = list(pool.map(check_target, targets))
-    failed = [r for r in results if not r["ok"]]
-    print(f"check_hf_links: {len(results) - len(failed)}/{len(results)} ok, {len(failed)} failed")
-    if failed:
+
+    outcomes = check_hf_targets(targets, concurrency=args.concurrency, timeout_ms=args.timeout)
+    report = build_report(outcomes)
+
+    if args.json_out is not None:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    if args.summary:
+        summary_md = format_markdown_summary(outcomes)
+        summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_file:
+            with Path(summary_file).open("a", encoding="utf-8") as fh:
+                fh.write(summary_md)
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"check_hf_links: {report['ok']}/{report['checked']} ok, {report['failed']} failed")
+
+    if report["failed"] > 0:
         raise SystemExit(1)
 
 

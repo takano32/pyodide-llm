@@ -51,9 +51,9 @@ try {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
-const splitCheck = spawnSync(process.execPath, ["scripts/build_catalog_split.ts", "--check"], { encoding: "utf8" });
+const splitCheck = spawnSync("python3", ["scripts/build_catalog_split.py", "--check"], { encoding: "utf8" });
 assert.equal(splitCheck.status, 0, `build_catalog_split --check failed: ${splitCheck.stderr}`);
-const verifyCheck = spawnSync(process.execPath, ["scripts/verify_catalog.ts"], { encoding: "utf8" });
+const verifyCheck = spawnSync("python3", ["scripts/verify_catalog.py"], { encoding: "utf8" });
 assert.equal(verifyCheck.status, 0, `verify_catalog failed: ${verifyCheck.stderr}`);
 
 console.log(`catalog-update-check: ok (dry-run SHA=${NEW_SHA.slice(0, 8)}, download=${result.nextDownload}, split & verify ok)`);

@@ -17,12 +17,12 @@ const archives = () =>
   });
 
 const buildCatalogSplit = () =>
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/build_catalog_split.ts")], {
+  execFileSync("python3", [path.join(ROOT, "scripts/build_catalog_split.py")], {
     stdio: ["ignore", "ignore", "inherit"],
   });
 
 const buildWgsl = () =>
-  execFileSync(process.execPath, [path.join(ROOT, "scripts/build_wgsl.ts")], {
+  execFileSync("python3", [path.join(ROOT, "scripts/build_wgsl.py")], {
     stdio: ["ignore", "ignore", "inherit"],
   });
 

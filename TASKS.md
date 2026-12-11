@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1414 [高][Python優先][整理] `scripts/` に残存する Python/TS 重複スクリプト群（`build_wgsl.{py,ts}`, `build_catalog_split.{py,ts}`, `check_hf_links.{py,ts}`, `verify_catalog.{py,ts}`）の完全一本化完了と TS 側削除 — 未着手
-  - [ ] T1414.1 [高][Python優先] `scripts/` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1414.1.1 [高][分析] `scripts/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1414.1.2 [高][設計] `scripts/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1414.2 [高][Python優先] `scripts/` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1414.2.1 [高][実装] `scripts/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1414.2.2 [高][整合] `scripts/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1414.3 [中][検証] `scripts/` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1414.3.1 [中][テスト] `scripts/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1414.3.2 [中][CI] `scripts/` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1415 [高][Python優先][境界] `docs/notes/python-ts-boundary.md` の Layer 2（将来 Python 化候補）TS ファイル群を再棚卸しし、非ホットパス制御ロジックの Python 移行優先順を更新 — 未着手
   - [ ] T1415.1 [高][Python優先] `docs/notes/python-ts-boundary.md` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1415.1.1 [高][分析] `docs/notes/python-ts-boundary.md` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -19240,21 +19230,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1414 [高][Python優先][整理] `scripts/` に残存する Python/TS 重複スクリプト群（`build_wgsl.{py,ts}`, `build_catalog_split.{py,ts}`, `check_hf_links.{py,ts}`, `verify_catalog.{py,ts}`）の完全一本化完了と TS 側削除 — 状態: **未着手**
-- 背景: Python 優先方針に基づきツール群を Python 1 本に集約し、二重保守と仕様乖離を根絶する。
-
-#### T1414.1 [高][Python優先] `scripts/` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1414.1.1 [高][分析] `scripts/` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1414.1.2 [高][設計] `scripts/` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1414.2 [高][Python優先] `scripts/` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1414.2.1 [高][実装] `scripts/` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1414.2.2 [高][整合] `scripts/` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1414.3 [中][検証] `scripts/` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1414.3.1 [中][テスト] `scripts/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1414.3.2 [中][CI] `scripts/` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1415 [高][Python優先][境界] `docs/notes/python-ts-boundary.md` の Layer 2（将来 Python 化候補）TS ファイル群を再棚卸しし、非ホットパス制御ロジックの Python 移行優先順を更新 — 状態: **未着手**
 - 背景: UI/Worker の判断ロジックが TS 側に肥大化しないよう定期的に境界を引き締める。

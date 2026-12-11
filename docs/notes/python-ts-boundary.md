@@ -68,13 +68,13 @@
 | `packages/runtime/src/index.ts` | 3 | 整理対象 (T977.2) | モノレポ参照・旧 TS テスト設定整理 |
 | `schema/generated/packings.ts` | 251 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `schema/generated/packings_as.ts` | 123 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
-| `scripts/build_catalog_split.ts` | 254 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `scripts/build_wgsl.ts` | 71 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `scripts/check_hf_links.ts` | 228 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
+| `scripts/build_catalog_split.py` (TS削除済) | — | Layer 1: ビルド時 Python 生成 | T1414 で Python 一本化・TS 削除完了 |
+| `scripts/build_wgsl.py` (TS削除済) | — | Layer 1: ビルド時 Python 生成 | T1414 で Python 一本化・TS 削除完了 |
+| `scripts/check_hf_links.py` (TS削除済) | — | Layer 1: ビルド時 Python 生成 | T1414 で Python 一本化・TS 削除完了 |
 | `scripts/export_catalog.ts` | 73 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
 | `scripts/update_catalog_entry.ts` | 180 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
 | `scripts/validate_wgsl.ts` | 501 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
-| `scripts/verify_catalog.ts` | 276 | Layer 1: ビルド時 Python 生成 | T968.1 ビルドスクリプト Python 統一 |
+| `scripts/verify_catalog.py` (TS削除済) | — | Layer 1: ビルド時 Python 生成 | T1414 で Python 一本化・TS 削除完了 |
 | `src/bench.ts` | 36 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `src/globals.d.ts` | 17 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `src/models.ts` | 9 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |

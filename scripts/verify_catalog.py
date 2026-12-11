@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""scripts/verify_catalog.py (T968.1): Python SSOT catalog integrity & schema verifier."""
+"""scripts/verify_catalog.py (T968.1, T1414): Python SSOT catalog schema & semantic verifier.
+
+Validates `catalog/models.json` against `catalog/schema.json` and enforces all semantic
+invariants (unique model IDs, `defaultModel`, `formerIds`, license coverage for all referenced
+repos, `shares` referential integrity, quantization dtype allowlist, positive finite sizes,
+and optional `family`/`arch` non-empty strings).
+"""
 
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -11,33 +18,273 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "catalog" / "models.json"
 SCHEMA_PATH = ROOT / "catalog" / "schema.json"
 
+VALID_DTYPES = frozenset({"int8", "int6", "int4", "ternary", "float16", "float32", "mxfp4"})
+
+
+def _is_record(value: Any) -> bool:
+    return isinstance(value, dict)
+
+
+def _resolve_ref(root_schema: dict[str, Any], ref: str) -> dict[str, Any]:
+    if not ref.startswith("#/"):
+        raise ValueError(f"Unsupported $ref: {ref}")
+    cur: Any = root_schema
+    for part in ref[2:].split("/"):
+        if not isinstance(cur, dict) or part not in cur:
+            raise ValueError(f"Unresolved $ref: {ref}")
+        cur = cur[part]
+    if not isinstance(cur, dict):
+        raise ValueError(f"$ref did not resolve to schema object: {ref}")
+    return cur
+
+
+def _type_matches(expected: str, value: Any) -> bool:
+    if expected == "object":
+        return isinstance(value, dict)
+    if expected == "array":
+        return isinstance(value, list)
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "boolean":
+        return isinstance(value, bool)
+    if expected == "null":
+        return value is None
+    if expected == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    return True
+
+
+def validate_against_schema(
+    root_schema: dict[str, Any],
+    schema: dict[str, Any],
+    value: Any,
+    pointer: str = "$",
+) -> tuple[list[str], set[str]]:
+    """Validate `value` against a Draft 2020-12 subset JSON Schema (`$ref`, `oneOf`, `allOf`, `unevaluatedProperties`)."""
+    errors: list[str] = []
+    evaluated_props: set[str] = set()
+
+    if "$ref" in schema:
+        resolved = _resolve_ref(root_schema, schema["$ref"])
+        sub_errs, sub_props = validate_against_schema(root_schema, resolved, value, pointer)
+        errors.extend(sub_errs)
+        evaluated_props.update(sub_props)
+
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        if not any(_type_matches(t, value) for t in types):
+            got = "null" if value is None else type(value).__name__
+            errors.append(f"{pointer}: expected type {schema['type']}, got {got}")
+            return errors, evaluated_props
+
+    if "const" in schema and value != schema["const"]:
+        errors.append(f"{pointer}: expected const {schema['const']!r}, got {value!r}")
+
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{pointer}: expected one of {schema['enum']!r}, got {value!r}")
+
+    if isinstance(value, str):
+        min_len = schema.get("minLength")
+        if isinstance(min_len, int) and len(value) < min_len:
+            errors.append(f"{pointer}: string length {len(value)} < minLength {min_len}")
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{pointer}: {value} < minimum {schema['minimum']}")
+        if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
+            errors.append(f"{pointer}: {value} <= exclusiveMinimum {schema['exclusiveMinimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{pointer}: {value} > maximum {schema['maximum']}")
+
+    if isinstance(value, list):
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            errors.append(f"{pointer}: array length {len(value)} < minItems {schema['minItems']}")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            errors.append(f"{pointer}: array length {len(value)} > maxItems {schema['maxItems']}")
+        prefix_items = schema.get("prefixItems")
+        if isinstance(prefix_items, list):
+            for idx, item_schema in enumerate(prefix_items):
+                if idx < len(value):
+                    sub_errs, _ = validate_against_schema(root_schema, item_schema, value[idx], f"{pointer}[{idx}]")
+                    errors.extend(sub_errs)
+            if "items" in schema:
+                for idx in range(len(prefix_items), len(value)):
+                    if schema["items"] is False:
+                        errors.append(f"{pointer}[{idx}]: additional tuple item not allowed")
+                    elif isinstance(schema["items"], dict):
+                        sub_errs, _ = validate_against_schema(root_schema, schema["items"], value[idx], f"{pointer}[{idx}]")
+                        errors.extend(sub_errs)
+        elif isinstance(schema.get("items"), dict):
+            for idx, item in enumerate(value):
+                sub_errs, _ = validate_against_schema(root_schema, schema["items"], item, f"{pointer}[{idx}]")
+                errors.extend(sub_errs)
+
+    if isinstance(value, dict):
+        if "maxProperties" in schema and len(value) > schema["maxProperties"]:
+            errors.append(f"{pointer}: object has {len(value)} properties > maxProperties {schema['maxProperties']}")
+        errors.extend(f'{pointer}: missing required property "{req}"' for req in schema.get("required", []) if req not in value)
+        props = schema.get("properties", {})
+        if isinstance(props, dict):
+            for key, prop_schema in props.items():
+                if key in value:
+                    evaluated_props.add(key)
+                    sub_errs, _ = validate_against_schema(root_schema, prop_schema, value[key], f"{pointer}.{key}")
+                    errors.extend(sub_errs)
+        addl = schema.get("additionalProperties")
+        if addl is not None:
+            for key, val in value.items():
+                if key in props:
+                    continue
+                if addl is False:
+                    errors.append(f"{pointer}.{key}: additional property not allowed")
+                elif isinstance(addl, dict):
+                    evaluated_props.add(key)
+                    sub_errs, _ = validate_against_schema(root_schema, addl, val, f"{pointer}.{key}")
+                    errors.extend(sub_errs)
+
+    if isinstance(schema.get("allOf"), list):
+        for branch in schema["allOf"]:
+            sub_errs, sub_props = validate_against_schema(root_schema, branch, value, pointer)
+            errors.extend(sub_errs)
+            evaluated_props.update(sub_props)
+
+    if isinstance(schema.get("oneOf"), list):
+        passing: list[set[str]] = []
+        for branch in schema["oneOf"]:
+            sub_errs, sub_props = validate_against_schema(root_schema, branch, value, pointer)
+            if not sub_errs:
+                passing.append(sub_props)
+        if len(passing) != 1:
+            errors.append(f"{pointer}: expected exactly 1 oneOf branch to match, matched {len(passing)}")
+        else:
+            evaluated_props.update(passing[0])
+
+    if schema.get("unevaluatedProperties") is False and isinstance(value, dict):
+        errors.extend(f"{pointer}.{key}: unevaluated property not allowed" for key in value if key not in evaluated_props)
+
+    return errors, evaluated_props
+
+
+def _check_positive_size(errors: list[str], model_id: str, field: str, value: Any) -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        errors.append(f"{model_id}.{field}: expected positive finite number, got {value!r}")
+
+
+def _check_license_repo(
+    errors: list[str],
+    licenses: dict[str, str],
+    model_id: str,
+    field: str,
+    repo: Any,
+) -> None:
+    if not isinstance(repo, str) or not repo:
+        return
+    lic = licenses.get(repo)
+    if not isinstance(lic, str) or not lic.strip():
+        errors.append(f'{model_id}.{field}: repo "{repo}" missing from catalog.licenses')
+
+
+def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
+    """Check cross-field semantic invariants across `catalog/models.json`."""
+    errors: list[str] = []
+    id_set: set[str] = set()
+    models = catalog.get("models", [])
+    licenses = catalog.get("licenses", {})
+    former_ids = catalog.get("formerIds", {})
+
+    for entry in models:
+        mid = str(entry.get("id", ""))
+        if mid in id_set:
+            errors.append(f'duplicate model id "{mid}"')
+        id_set.add(mid)
+
+    default_model = catalog.get("defaultModel")
+    if default_model not in id_set:
+        errors.append(f'defaultModel "{default_model}" not found in catalog.models')
+
+    for old_id, target_id in former_ids.items():
+        if target_id not in id_set:
+            errors.append(f'formerIds["{old_id}"] -> "{target_id}" not found in catalog.models')
+
+    for entry in models:
+        mid = str(entry.get("id", ""))
+
+        for meta_key in ("family", "arch"):
+            if meta_key in entry:
+                val = entry[meta_key]
+                if not isinstance(val, str) or not val.strip():
+                    errors.append(f"{mid}.{meta_key}: must be a non-empty string")
+
+        _check_license_repo(errors, licenses, mid, "source", entry.get("source"))
+        _check_license_repo(errors, licenses, mid, "original", entry.get("original"))
+        hf = entry.get("hf")
+        if _is_record(hf):
+            _check_license_repo(errors, licenses, mid, "hf.repo", hf.get("repo"))
+            vocab = hf.get("vocabulary")
+            if _is_record(vocab):
+                _check_license_repo(errors, licenses, mid, "hf.vocabulary.repo", vocab.get("repo"))
+            mmproj = hf.get("mmproj")
+            if _is_record(mmproj):
+                _check_license_repo(errors, licenses, mid, "hf.mmproj.repo", mmproj.get("repo"))
+                if "bytes" in mmproj:
+                    _check_positive_size(errors, mid, "hf.mmproj.bytes", mmproj.get("bytes"))
+
+        if "shares" in entry and isinstance(entry["shares"], list):
+            seen: set[str] = set()
+            for target in entry["shares"]:
+                if not isinstance(target, str) or target not in id_set:
+                    errors.append(f'{mid}.shares: target "{target}" not found in catalog.models')
+                elif target in seen:
+                    errors.append(f'{mid}.shares: duplicate target "{target}"')
+                else:
+                    seen.add(target)
+            if len(entry["shares"]) < 2:
+                errors.append(f"{mid}.shares: shared group must contain at least 2 model ids")
+
+        for size_key in ("bytes", "download", "converted", "loaded", "table", "needs"):
+            if size_key in entry:
+                _check_positive_size(errors, mid, size_key, entry.get(size_key))
+
+        trans = entry.get("translation")
+        if _is_record(trans) and _is_record(trans.get("shortlist")) and "bytes" in trans["shortlist"]:
+            _check_positive_size(errors, mid, "translation.shortlist.bytes", trans["shortlist"].get("bytes"))
+
+        opts = entry.get("options")
+        if _is_record(opts) and "dtype" in opts and opts["dtype"] is not None:
+            if not isinstance(opts["dtype"], str) or opts["dtype"] not in VALID_DTYPES:
+                errors.append(f"{mid}.options.dtype: unsupported dtype {opts['dtype']!r}")
+
+        conv = entry.get("conversion")
+        if _is_record(conv) and "dtype" in conv and conv["dtype"] is not None:
+            if not isinstance(conv["dtype"], str) or conv["dtype"] not in VALID_DTYPES:
+                errors.append(f"{mid}.conversion.dtype: unsupported dtype {conv['dtype']!r}")
+
+    return errors
+
 
 def verify_catalog(catalog_path: Path = CATALOG_PATH, schema_path: Path = SCHEMA_PATH) -> dict[str, Any]:
-    """Validate `catalog/models.json` structure, unique model IDs, defaultModel, and split parity."""
-    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    """Validate `catalog/models.json` against schema and semantic invariants."""
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    assert isinstance(schema, dict) and "$defs" in schema, "catalog/schema.json missing $defs"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
 
-    required_top = ("version", "defaultModel", "groups", "formerIds", "licenses", "notices", "licenseTexts", "models")
-    for key in required_top:
-        assert key in catalog, f"catalog/models.json missing required top-level field: {key}"
+    schema_errors, _ = validate_against_schema(schema, schema, catalog)
+    if schema_errors:
+        sample = "\n".join(schema_errors[:20])
+        raise AssertionError(f"catalog/models.json failed schema validation:\n{sample}")
 
-    models = catalog["models"]
-    assert isinstance(models, list) and len(models) > 0, "catalog/models.json models must be a non-empty array"
+    semantic_errors = validate_catalog_semantics(catalog)
+    if semantic_errors:
+        sample = "\n".join(semantic_errors[:20])
+        raise AssertionError(f"catalog/models.json failed semantic validation:\n{sample}")
 
-    seen_ids: set[str] = set()
-    for idx, entry in enumerate(models):
-        assert isinstance(entry, dict), f"models[{idx}] must be an object"
-        mid = entry.get("id")
-        assert isinstance(mid, str) and mid, f"models[{idx}] missing non-empty id"
-        assert mid not in seen_ids, f"Duplicate model id: {mid}"
-        seen_ids.add(mid)
-        assert isinstance(entry.get("name"), str) and entry["name"], f"{mid}: missing name"
-        assert isinstance(entry.get("note"), str), f"{mid}: missing note"
-        assert isinstance(entry.get("japanese"), bool), f"{mid}: japanese must be boolean"
-
-    assert catalog["defaultModel"] in seen_ids, f"defaultModel {catalog['defaultModel']!r} not in models"
-    return {"totalModels": len(models), "defaultModel": catalog["defaultModel"]}
+    return {
+        "totalModels": len(catalog["models"]),
+        "defaultModel": catalog["defaultModel"],
+    }
 
 
 def main() -> None:
