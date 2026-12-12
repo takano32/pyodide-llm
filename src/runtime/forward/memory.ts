@@ -539,6 +539,80 @@ export function kvBytesForMode(
   return 2 * nLayers * nKvHeads * seqLen * perVec;
 }
 
+export type HybridKvMemorySpec = {
+  layerKinds: readonly string[];
+  nKvHeads: number;
+  headSize: number;
+  seqLen: number;
+  mode: KvCacheMode;
+  layerWindows?: readonly number[];
+  recurrentStateBytes?: number;
+};
+
+export type HybridKvMemoryBreakdown = {
+  totalLayers: number;
+  attendingLayers: number;
+  constantMemoryLayers: number;
+  kvBytes: number;
+  kvBytesPerToken: number;
+  recurrentStateBytes: number;
+  totalBytes: number;
+};
+
+/** Exact KV cache + O(1) recurrent state bytes for hybrid Attention + RNN/SSM/Conv models (T1190). */
+export function hybridKvMemoryBytes(spec: HybridKvMemorySpec): HybridKvMemoryBreakdown {
+  const recurrentStateBytes = spec.recurrentStateBytes ?? 0;
+  for (const [name, v] of [
+    ["nKvHeads", spec.nKvHeads],
+    ["headSize", spec.headSize],
+    ["seqLen", spec.seqLen],
+    ["recurrentStateBytes", recurrentStateBytes],
+  ] as const) {
+    if (!Number.isFinite(v) || v < 0) throw new Error(`hybridKvMemoryBytes: invalid ${name} (${v})`);
+  }
+  if (spec.layerWindows && spec.layerWindows.length !== spec.layerKinds.length) {
+    throw new Error("hybridKvMemoryBytes: layerWindows length must match layerKinds");
+  }
+  const perVec =
+    spec.mode === "fp32"
+      ? spec.headSize * 4
+      : spec.mode === "fp16"
+        ? spec.headSize * 2
+        : spec.headSize > 0
+          ? Math.ceil(spec.headSize / 32) * 34
+          : 0;
+  const bytesPerLayerToken = 2 * spec.nKvHeads * perVec;
+  let attendingLayers = 0;
+  let constantMemoryLayers = 0;
+  let kvBytes = 0;
+  let unboundedAttendingLayers = 0;
+
+  for (let i = 0; i < spec.layerKinds.length; i++) {
+    if (spec.layerKinds[i] === "attention") {
+      attendingLayers++;
+      const win = spec.layerWindows ? spec.layerWindows[i] : 0;
+      if (!Number.isFinite(win) || win < 0) {
+        throw new Error(`hybridKvMemoryBytes: invalid window (${win}) at layer ${i}`);
+      }
+      const effectiveLen = win > 0 ? Math.min(spec.seqLen, win) : spec.seqLen;
+      if (win === 0) unboundedAttendingLayers++;
+      kvBytes += bytesPerLayerToken * effectiveLen;
+    } else {
+      constantMemoryLayers++;
+    }
+  }
+
+  return {
+    totalLayers: spec.layerKinds.length,
+    attendingLayers,
+    constantMemoryLayers,
+    kvBytes,
+    kvBytesPerToken: unboundedAttendingLayers * bytesPerLayerToken,
+    recurrentStateBytes,
+    totalBytes: kvBytes + recurrentStateBytes,
+  };
+}
+
 /** Decide whether to automatically enable Q8_0 KV cache for low-memory devices or long contexts. */
 export function shouldUseKvQ8_0(opts: KvQ8PolicyInput): KvQ8Decision {
   const fp16Bytes = kvBytesForMode(opts.nLayers, opts.nKvHeads, opts.headSize, opts.seqLen, "fp16");

@@ -6085,6 +6085,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1189.3](T1189.md) [低][検証] `q_bias` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1189.3.1](T1189.md) [低][テスト] `q_bias` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1189.3.2](T1189.md) [低][CI] `q_bias` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1190](T1190.md) [低][アーキテクチャ][検証] ハイブリッドモデル（Attention + RNN/SSM/Conv）における KV キャッシュ使用量表示（`#context-meter`）の正確なメモリ計算対応
+  - [x] [T1190.1](T1190.md) [低][アーキテクチャ] `#context-meter` の現状分析・境界条件洗い出しと設計
+    - [x] [T1190.1.1](T1190.md) [低][分析] `#context-meter` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1190.1.2](T1190.md) [低][設計] `#context-meter` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1190.2](T1190.md) [低][アーキテクチャ] `#context-meter` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1190.2.1](T1190.md) [低][実装] `#context-meter` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1190.2.2](T1190.md) [低][整合] `#context-meter` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1190.3](T1190.md) [低][検証] `#context-meter` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1190.3.1](T1190.md) [低][テスト] `#context-meter` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1190.3.2](T1190.md) [低][CI] `#context-meter` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1196](T1196.md) [最優先][Python][保守] 1,089 行の最大 Python ファイル `src/python/engine/structured_doc.py` をパーサ・スキーマ検証・出力整形へ責務分割
   - [x] [T1196.1](T1196.md) [最優先][Python] `src/python/engine/structured_doc.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1196.1.1](T1196.md) [最優先][分析] `src/python/engine/structured_doc.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

@@ -117,3 +117,63 @@ def kv_cache_bytes_estimate(
     return 2 * n_layers * n_kv_heads * seq_len * per_vec
 
 
+def hybrid_kv_cache_bytes_estimate(
+    layer_kinds: list[str] | tuple[str, ...],
+    n_kv_heads: int,
+    head_size: int,
+    seq_len: int,
+    mode: KvMode = "fp16",
+    *,
+    layer_windows: list[int] | tuple[int, ...] | None = None,
+    recurrent_state_bytes: int = 0,
+    block_size: int = Q8_0_BLOCK_SIZE,
+) -> dict[str, int]:
+    """Compute exact KV cache and O(1) recurrent state bytes for hybrid Attention + RNN/SSM/Conv models (T1190).
+
+    Only layers whose kind is ``"attention"`` contribute to dynamic KV cache bytes.
+    Constant-memory layers (``"conv"``, ``"linear"``, ``"ssm"``, ``"rnn"``, ``"rwkv"``, ``"delta"``)
+    contribute 0 dynamic KV bytes and are accounted for in ``recurrent_state_bytes``.
+    """
+    if n_kv_heads < 0 or head_size < 0 or seq_len < 0 or recurrent_state_bytes < 0:
+        raise ValueError("hybrid_kv_cache_bytes_estimate: dimensions, seq_len, and state bytes must be >= 0")
+    if layer_windows is not None and len(layer_windows) != len(layer_kinds):
+        raise ValueError("hybrid_kv_cache_bytes_estimate: layer_windows length must match layer_kinds")
+
+    if mode == "fp32":
+        per_vec = head_size * 4
+    elif mode == "fp16":
+        per_vec = head_size * 2
+    elif mode == "q8_0":
+        n_blocks = (head_size + block_size - 1) // block_size if head_size > 0 else 0
+        per_vec = n_blocks * (2 + block_size)
+    else:
+        raise ValueError(f"unsupported KV mode: {mode!r}")
+
+    bytes_per_layer_token = 2 * n_kv_heads * per_vec
+    attending_layers = 0
+    constant_memory_layers = 0
+    kv_bytes = 0
+    unbounded_attending_layers = 0
+
+    for idx, kind in enumerate(layer_kinds):
+        if kind == "attention":
+            attending_layers += 1
+            win = 0 if layer_windows is None else int(layer_windows[idx])
+            if win < 0:
+                raise ValueError(f"hybrid_kv_cache_bytes_estimate: invalid window ({win}) at layer {idx}")
+            effective_len = min(seq_len, win) if win > 0 else seq_len
+            if win == 0:
+                unbounded_attending_layers += 1
+            kv_bytes += bytes_per_layer_token * effective_len
+        else:
+            constant_memory_layers += 1
+
+    return {
+        "total_layers": len(layer_kinds),
+        "attending_layers": attending_layers,
+        "constant_memory_layers": constant_memory_layers,
+        "kv_bytes": kv_bytes,
+        "kv_bytes_per_token": unbounded_attending_layers * bytes_per_layer_token,
+        "recurrent_state_bytes": recurrent_state_bytes,
+        "total_bytes": kv_bytes + recurrent_state_bytes,
+    }
