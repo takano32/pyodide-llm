@@ -366,7 +366,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/worker/alone.ts` | 302 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/clock.ts` | 35 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/conduct.ts` | 200 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/convert.ts` | 440 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/convert.ts` | 472 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/extensions.ts` | 159 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/head.ts` | 46 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/kv-snapshot.ts` | 364 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
@@ -377,12 +377,12 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/runtime/worker/pyodide.ts` | 283 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
 | `src/runtime/worker/ranges.ts` | 198 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/request.ts` | 74 | Layer 3: TS/AS/WGSL 残留 | Pyodide 起動・WASM メモリ再利用・極薄状態接着 |
-| `src/runtime/worker/runtime.ts` | 261 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/runtime.ts` | 267 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/sources.ts` | 345 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/timing.ts` | 150 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/translate.ts` | 101 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/runtime/worker/vision.ts` | 498 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
-| `src/runtime/worker/weights.ts` | 389 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
+| `src/runtime/worker/weights.ts` | 435 | Layer 2: Worker Pyodide | T971.1/2 Worker 計画・調整状態機械 |
 | `src/service-worker.d.ts` | 10 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `tests/bench/bench-browser.ts` | 67 | Layer 2: Python テスト統一 | T975 pytest 統一 |
 | `tests/bench/bench-check.ts` | 347 | Layer 2: Python テスト統一 | T975 pytest 統一 |
