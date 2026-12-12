@@ -8225,6 +8225,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1404.3](T1404.md) [低][CI] `tests/checks/ci.ts` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1404.3.1](T1404.md) [低][CI] `tests/checks/ci.ts` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1404.3.2](T1404.md) [低][記録] `tests/checks/ci.ts` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1405](T1405.md) [低][CI][テスト] `tests/unit/test_docs_links.py` にアンカー（`#heading`）実在チェックと外部リンク形式チェックを追加
+  - [x] [T1405.1](T1405.md) [低][CI] `tests/unit/test_docs_links.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1405.1.1](T1405.md) [低][分析] `tests/unit/test_docs_links.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1405.1.2](T1405.md) [低][設計] `tests/unit/test_docs_links.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1405.2](T1405.md) [低][実装] `tests/unit/test_docs_links.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1405.2.1](T1405.md) [低][実装] `tests/unit/test_docs_links.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1405.2.2](T1405.md) [低][検証] `tests/unit/test_docs_links.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1405.3](T1405.md) [低][CI] `tests/unit/test_docs_links.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1405.3.1](T1405.md) [低][CI] `tests/unit/test_docs_links.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1405.3.2](T1405.md) [低][記録] `tests/unit/test_docs_links.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1411](T1411.md) [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下）
   - [x] [T1411.1](T1411.md) [高][監査] `npm run types` の該当箇所全数抽出とリスク分類
     - [x] [T1411.1.1](T1411.md) [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
