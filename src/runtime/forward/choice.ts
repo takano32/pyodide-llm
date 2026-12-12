@@ -1,4 +1,4 @@
-// forward/choice.ts (T349): how a prompt's blocks and a generation's steps are given to the GPU or kept on the CPU:
+// forward/choice.ts (T349, T1708): how a prompt's blocks and a generation's steps are given to the GPU or kept on the CPU:
 // the sizes of what the GPU takes at once, the times of either side as they are measured (promptTimes, tokenTimes),
 // the margin one must be faster by (BETTER), and what the status line says of it (gpuLine).
 // A module of src/runtime/forward.ts, which exports its names as before.
@@ -19,12 +19,18 @@ const GPU_RECHECK = 8;
 // the CPU's steps timed again, where the GPU is chosen, now and then; the most stop tokens the GPU's sampling holds
 // (shaders.ts's STOPS_MOST)
 export const GPU_TOKENS = 4;
-const TOKEN_RECHECK = 4, STOPS_MOST = 8;
+const TOKEN_RECHECK = 4;
+const STOPS_MOST = 8;
 
 // T148 (the review): the lower of the two middles. A block is slowed by what else runs (the first after a pause, a
 // page in the background), never sped up: of two, the faster says the device, and one slow first block does not
 // move a verdict
-const lowerMedian = (xs: number[]) => [...xs].sort((a, b) => a - b)[(xs.length - 1) >> 1];
+const lowerMedian = (xs: number[]): number => {
+  const finite = xs.filter((x) => Number.isFinite(x));
+  if (finite.length === 0) return Number.NaN;
+  finite.sort((a, b) => a - b);
+  return finite[(finite.length - 1) >> 1];
+};
 
 // T148: how long a block of a prompt takes on either side, from which forward.ts gives each block to the GPU or keeps
 // it on the CPU (AGENTS.md's policy 9: the GPU by default, the CPU where this device runs it faster). Measured, never
@@ -40,48 +46,72 @@ const lowerMedian = (xs: number[]) => [...xs].sort((a, b) => a - b)[(xs.length -
 // block is small, stays on the CPU (T147's estimate: the GPU wins from about 64 tokens on a 1B model, a tiny-lm
 // never), and so does a device whose GPU is slower. The threshold is the smallest count the GPU is faster for.
 // (BETTER is also the margin of the threads' search: faster by more than the noise of a run)
-const KEEP = 5, TIMED = 2, BETTER = 0.95;
+const KEEP = 5;
+const TIMED = 2;
+const BETTER = 0.95;
 // (T368.4) a block the GPU's worker timed as it started; and either side's ms with whether the GPU takes it
 export type Block = { count: number; ms: number };
 export type Times = { cpu: number; gpu: number; faster: boolean };
 // (T641.11) a time kept on a list of the last KEEP, promptTimes()'s and tokenTimes()'s
-function lastKept(list: number[], value: number) {
+function lastKept(list: number[], value: number): void {
+  if (!Number.isFinite(value) || value < 0) return;
   list.push(value);
   if (list.length > KEEP) list.shift();
 }
+function isValidThreads(threads: number): boolean {
+  return Number.isInteger(threads) && threads > 0;
+}
 export function promptTimes() {
-  const cpu = new Map<number, number[]>(), ratios: number[] = [];
+  const cpu = new Map<number, number[]>();
+  const ratios: number[] = [];
   let line: { fixed: number; perToken: number } | null = null;
   const onLine = (count: number) => (line ? line.fixed + line.perToken * count : 0);
   return {
     /** gpu/start.ts's blocks timed as it started: [{ count, ms }], the smaller first */
     started(blocks: Block[]) {
-      const [a, b = a] = blocks;
+      const valid = blocks.filter(
+        (blk) => Number.isFinite(blk.count) && blk.count > 0 && Number.isFinite(blk.ms) && blk.ms >= 0,
+      );
+      if (valid.length === 0) {
+        line = null;
+        return;
+      }
+      const sorted = [...valid].sort((x, y) => x.count - y.count);
+      const a = sorted[0];
+      const b = sorted[sorted.length - 1];
       const perToken = b.count > a.count ? Math.max(0, (b.ms - a.ms) / (b.count - a.count)) : 0;
       line = { fixed: Math.max(0, a.ms - perToken * a.count), perToken };
     },
     /** a block of BATCH the CPU ran on threads threads: ms a token */
     cpu(threads: number, msPerToken: number) {
+      if (!isValidThreads(threads) || !Number.isFinite(msPerToken) || msPerToken < 0) return;
       if (!cpu.has(threads)) cpu.set(threads, []);
-      const bucket = cpu.get(threads); if (bucket) lastKept(bucket, msPerToken);
+      const bucket = cpu.get(threads);
+      if (bucket) lastKept(bucket, msPerToken);
     },
     /** a block of count tokens the GPU ran, in ms */
     gpu(count: number, ms: number) {
-      if (line && onLine(count) > 0) lastKept(ratios, ms / onLine(count));
+      if (!Number.isFinite(count) || count <= 0 || !Number.isFinite(ms) || ms < 0) return;
+      const expected = onLine(count);
+      if (line && expected > 0) lastKept(ratios, ms / expected);
     },
     /** { cpu, gpu, faster }: the ms of count tokens on either, on threads threads, and whether the GPU takes them;
      * null where the CPU is not timed yet (or the GPU has not started) */
     of(count: number, threads: number): Times | null {
+      if (!Number.isFinite(count) || count <= 0 || !isValidThreads(threads)) return null;
       const times = cpu.get(threads);
       if (!line || !times || times.length < TIMED) return null;
-      const onCpu = lowerMedian(times) * count, onGpu = onLine(count) * (ratios.length ? lowerMedian(ratios) : 1);
+      const onCpu = lowerMedian(times) * count;
+      const onGpu = onLine(count) * (ratios.length ? lowerMedian(ratios) : 1);
       return { cpu: onCpu, gpu: onGpu, faster: onGpu < BETTER * onCpu };
     },
     /** the fewest tokens of a block (up to most) the GPU takes, most + 1 where none; null where of() is */
-    threshold(most: number, threads: number) {
-      if (!this.of(most, threads)) return null;
-      for (let count = 1; count <= most; count++) if (this.of(count, threads)?.faster) return count;
-      return most + 1;
+    threshold(most: number, threads: number): number | null {
+      if (!Number.isFinite(most) || most < 1 || !isValidThreads(threads)) return null;
+      const limit = Math.floor(most);
+      if (!this.of(limit, threads)) return null;
+      for (let count = 1; count <= limit; count++) if (this.of(count, threads)?.faster) return count;
+      return limit + 1;
     },
   };
 }
@@ -96,23 +126,29 @@ export function promptTimes() {
 //     from the request to its answer), the lower median of the last KEEP.
 // The steps go to the GPU where a step takes less than BETTER of the CPU's.
 export function tokenTimes() {
-  const cpu = new Map<number, number[]>(), gpu: number[] = [];
+  const cpu = new Map<number, number[]>();
+  const gpu: number[] = [];
   return {
     /** a token's forward pass on the CPU on threads threads, in ms */
     cpu(threads: number, ms: number) {
+      if (!isValidThreads(threads) || !Number.isFinite(ms) || ms < 0) return;
       if (!cpu.has(threads)) cpu.set(threads, []);
-      const bucket = cpu.get(threads); if (bucket) lastKept(bucket, ms);
+      const bucket = cpu.get(threads);
+      if (bucket) lastKept(bucket, ms);
     },
     /** ms a step of a run on the GPU */
     gpu(ms: number) {
+      if (!Number.isFinite(ms) || ms < 0) return;
       lastKept(gpu, ms);
     },
     /** { cpu, gpu, faster }: ms a step on either, on threads threads, and whether the GPU takes the steps; null where
      * either is not timed yet */
     of(threads: number): Times | null {
+      if (!isValidThreads(threads)) return null;
       const times = cpu.get(threads);
       if (!gpu.length || !times || times.length < TIMED) return null;
-      const onCpu = lowerMedian(times), onGpu = lowerMedian(gpu);
+      const onCpu = lowerMedian(times);
+      const onGpu = lowerMedian(gpu);
       return { cpu: onCpu, gpu: onGpu, faster: onGpu < BETTER * onCpu };
     },
   };
@@ -125,8 +161,12 @@ export function tokenTimes() {
 export const PROMPTS_UNTIMED = "prompts on WebGPU where it is faster than the CPU";
 export const PROMPTS_GPU = "prompts on WebGPU";
 export const PROMPTS_CPU = "prompts on the CPU (faster here than WebGPU)";
-const ANSWERS = { gpu: "answers on WebGPU", cpu: "answers on the CPU (faster here)", why: "answers on the CPU",
-  untimed: "answers on WebGPU where it is faster than the CPU" };
+const ANSWERS = {
+  gpu: "answers on WebGPU",
+  cpu: "answers on the CPU (faster here)",
+  why: "answers on the CPU",
+  untimed: "answers on WebGPU where it is faster than the CPU",
+};
 // (T368.4) what the status line's two halves are: the prompts' line (null: nothing to say yet; undefined: no GPU for
 // this engine), and the answers' word
 export type Answers = keyof typeof ANSWERS;
@@ -139,4 +179,4 @@ export function gpuLine(prompts: string | null | undefined, answers: Answers | n
 }
 
 // (T349) what forward.ts and the other modules read besides, which was not exported where it was one file
-export { GPU_RECHECK, TOKEN_RECHECK, STOPS_MOST, lowerMedian, BETTER };
+export { BETTER, GPU_RECHECK, lowerMedian, STOPS_MOST, TOKEN_RECHECK };
