@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1814 [低][WebGPU][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
-  - [ ] T1814.1 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1814.1.1 [低][WGSL] `src/runtime/gpu/mxfp4.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1814.1.2 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1814.2 [低][WGSL] `src/runtime/gpu/mxfp4.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1814.2.1 [低][WGSL] `src/runtime/gpu/mxfp4.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1814.2.2 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1814.3 [低][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1814.3.1 [低][テスト] `src/runtime/gpu/mxfp4.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1814.3.2 [低][CI] `src/runtime/gpu/mxfp4.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1819 [低][WebGPU][検証] `src/runtime/gpu/start.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
   - [ ] T1819.1 [低][WebGPU] `src/runtime/gpu/start.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1819.1.1 [低][WGSL] `src/runtime/gpu/start.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -4978,21 +4968,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1814 [低][WebGPU][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
-- 背景: `src/runtime/gpu/mxfp4.ts`（66行・履歴1コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。
-
-#### T1814.1 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1814.1.1 [低][WGSL] `src/runtime/gpu/mxfp4.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1814.1.2 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1814.2 [低][WGSL] `src/runtime/gpu/mxfp4.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1814.2.1 [低][WGSL] `src/runtime/gpu/mxfp4.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1814.2.2 [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1814.3 [低][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1814.3.1 [低][テスト] `src/runtime/gpu/mxfp4.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1814.3.2 [低][CI] `src/runtime/gpu/mxfp4.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1819 [低][WebGPU][検証] `src/runtime/gpu/start.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
 - 背景: `src/runtime/gpu/start.ts`（147行・履歴13コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。

@@ -12295,6 +12295,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1813.3](T1813.md) [低][検証] `src/runtime/gpu/moe.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1813.3.1](T1813.md) [低][テスト] `src/runtime/gpu/moe.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1813.3.2](T1813.md) [低][CI] `src/runtime/gpu/moe.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1814](T1814.md) [低][WebGPU][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1814.1](T1814.md) [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1814.1.1](T1814.md) [低][WGSL] `src/runtime/gpu/mxfp4.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1814.1.2](T1814.md) [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1814.2](T1814.md) [低][WGSL] `src/runtime/gpu/mxfp4.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1814.2.1](T1814.md) [低][WGSL] `src/runtime/gpu/mxfp4.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1814.2.2](T1814.md) [低][WebGPU] `src/runtime/gpu/mxfp4.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1814.3](T1814.md) [低][検証] `src/runtime/gpu/mxfp4.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1814.3.1](T1814.md) [低][テスト] `src/runtime/gpu/mxfp4.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1814.3.2](T1814.md) [低][CI] `src/runtime/gpu/mxfp4.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1815](T1815.md) [中][WebGPU][検証] `src/runtime/gpu/packings.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1815.1](T1815.md) [中][WebGPU] `src/runtime/gpu/packings.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1815.1.1](T1815.md) [中][WGSL] `src/runtime/gpu/packings.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
