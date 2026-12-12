@@ -334,3 +334,42 @@ export function mountMultiTabBannerUI(): void {
     }
   });
 }
+
+export interface MinimalLockManager {
+  request(
+    name: string,
+    options: { mode?: "exclusive" | "shared"; ifAvailable?: boolean; signal?: AbortSignal },
+    callback: (lock: { name: string } | null) => Promise<unknown> | unknown,
+  ): Promise<unknown>;
+}
+
+/** T1310: Run an OPFS critical section under an exclusive browser Web Lock.
+ *  Browser Web Locks are automatically released on tab crash or forced reload. */
+export async function withOpfsWebLock<T>(
+  resourceName: string,
+  fn: () => Promise<T> | T,
+  options?: {
+    locks?: MinimalLockManager;
+    ifAvailable?: boolean;
+    signal?: AbortSignal;
+  },
+): Promise<{ acquired: boolean; value?: T }> {
+  const manager: MinimalLockManager | undefined =
+    options?.locks ?? (typeof navigator !== "undefined" ? navigator.locks : undefined);
+  if (!manager || typeof manager.request !== "function") {
+    return { acquired: true, value: await fn() };
+  }
+  const lockName = `pyodide-llm:opfs:${resourceName}`;
+  let acquired = false;
+  let value: T | undefined;
+  await manager.request(
+    lockName,
+    { mode: "exclusive", ifAvailable: options?.ifAvailable, signal: options?.signal },
+    async (lock) => {
+      if (!lock) return;
+      acquired = true;
+      value = await fn();
+    },
+  );
+  return acquired ? { acquired: true, value } : { acquired: false };
+}
