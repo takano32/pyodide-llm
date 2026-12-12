@@ -33,7 +33,16 @@ type Together = { homes: Partial<Record<TensorName, Home>>; sizes: { [joined: st
 type GpuVectors = { [name in keyof Vectors]: GPUBuffer };
 // T625: a record by names of its own (the plan's matrices and vectors, a token's homes), entry by entry, by those names
 // (Object.entries says string)
-const named = <K extends string, V>(record: Partial<Record<K, V>>) => Object.entries(record) as [K, NonNullable<V>][];
+function named<K extends string, V>(record: Partial<Record<K, V>>): [K, NonNullable<V>][] {
+  const isKey = (key: string): key is K => Object.prototype.hasOwnProperty.call(record, key);
+  const out: [K, NonNullable<V>][] = [];
+  for (const key of Object.keys(record)) {
+    if (!isKey(key)) continue;
+    const value = record[key];
+    if (value !== undefined && value !== null) out.push([key, value]);
+  }
+  return out;
+}
 // (T547.2.3: no scales where its matrices' blocks hold them)
 // (T547.3.3: and their packing, every matrix's of them)
 type Joined = { [joined: string]: [GPUBuffer, GPUBuffer | null, GpuPacking] };
@@ -248,7 +257,9 @@ async function uploadRest(m: Model) {
     bytes += vectorBytes;
   }
   // (all of them: the loop made one of each of the plan's vectors, whose attention and ffn every model has)
-  m.weights.vectors = vectors as GpuVectors;
+  const { attention, ffn, ...restVectors } = vectors;
+  if (!attention || !ffn) throw new Error("GPU model vectors missing required attention or ffn norm buffers.");
+  m.weights.vectors = { ...restVectors, attention, ffn };
   // T271.1: a rotated basis's signs of each width, from the shared memory (Python's derived tables)
   if (plan.rotated) {
     m.weights.signs = {};
