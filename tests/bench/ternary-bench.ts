@@ -25,6 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
+import { type BenchMetric, buildBenchJsonReport, emitBenchJson, parseBenchCliArgs } from "./cli-common.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const work = root + ".tmp/ternary-bench/";
@@ -478,6 +479,9 @@ for (const threads of prompts ? [1, 4] : []) {
   console.log(`ternary-bench: a prompt of 16 tokens, ${threads} thread${threads > 1 ? "s" : ""}, all the shapes, G weights/s (against the token's kernel): ` +
     PROMPTED.map((name) => `${name} ${geo(of(name)).toFixed(1)} (${geo(of(name).map((g, i) => g / base[i])).toFixed(2)}x)`).join(" | "));
 }
+const cli = parseBenchCliArgs(process.argv.slice(2), { rounds: 2, turns: 5, megabytes: 256 });
+const jsonMetrics: BenchMetric[] = table.map((row) => ({ name: `${row.form}_${row.threads}t_${row.rows}x${row.n}`, value: Number(row.g.toFixed(3)), unit: "G weights/s" }));
+emitBenchJson(buildBenchJsonReport("ternary-bench", { rounds: cli.rounds, turns: cli.turns, megabytes: cli.megabytes }, jsonMetrics), cli);
 Atomics.store(sync, GO, -1);
 Atomics.notify(sync, GO);
 process.exit(0);

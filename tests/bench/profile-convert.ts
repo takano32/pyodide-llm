@@ -16,7 +16,9 @@
 // the start of a comparison with it has in it). "the start: <ms> ms" is the line tests/scripts/abba-convert.sh's START=1 reads.
 import { converted, fromFolder, listed } from "../lib/conducting.ts";
 import { pyodideWithEngine } from "../lib/engine.ts";
-const [dir, dtype = "int8"] = process.argv.slice(2).filter((a: string) => !a.startsWith("--"));
+import { buildBenchJsonReport, emitBenchJson, parseBenchCliArgs } from "./cli-common.ts";
+const cli = parseBenchCliArgs(process.argv.slice(2));
+const [dir, dtype = "int8"] = cli.positional;
 const { pyodide: py } = await pyodideWithEngine();
 await py.loadPackage("jinja2", { messageCallback: () => {} });
 // LAYOUT=<bytes>,<bytes> (T374.2.1): two buffers of those sizes made and held in Python, one before anything of the
@@ -65,3 +67,14 @@ f"converted {${size} / 1e6:.0f} MB in {total:.1f} s ({${size} / 1e6 / total:.0f}
 `));
 console.log(`reading the file in JS: ${(js / 1000).toFixed(1)} s`);
 console.log(`the start: ${start.toFixed(0)} ms (the head, the tokenizer, the chat template and jinja2's environment, before the first part)`);
+const totalSec = Number(py.runPython("total"));
+emitBenchJson(
+  buildBenchJsonReport("profile-convert", { dir, dtype, numpy: Boolean(cli.extraFlags.numpy) }, [
+    { name: "converted_bytes", value: size, unit: "bytes" },
+    { name: "convert_seconds", value: totalSec, unit: "s" },
+    { name: "convert_mb_per_s", value: totalSec > 0 ? size / 1e6 / totalSec : 0, unit: "MB/s" },
+    { name: "js_read_seconds", value: js / 1000, unit: "s" },
+    { name: "start_ms", value: start, unit: "ms" },
+  ]),
+  cli,
+);

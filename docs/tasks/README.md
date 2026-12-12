@@ -8685,6 +8685,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1450.3](T1450.md) [低][CI] `.github/workflows/bench.yml` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1450.3.1](T1450.md) [低][CI] `.github/workflows/bench.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1450.3.2](T1450.md) [低][記録] `.github/workflows/bench.yml` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1451](T1451.md) [低][ベンチマーク][テスト] `tests/bench/profile-convert.ts` / `six-bench.ts` / `ternary-bench.ts` / `tile-bench.ts` の引数インターフェースと JSON 出力形式統一
+  - [x] [T1451.1](T1451.md) [低][ベンチマーク] `tests/bench/profile-convert.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1451.1.1](T1451.md) [低][分析] `tests/bench/profile-convert.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1451.1.2](T1451.md) [低][設計] `tests/bench/profile-convert.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1451.2](T1451.md) [低][ベンチマーク] `tests/bench/profile-convert.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1451.2.1](T1451.md) [低][実装] `tests/bench/profile-convert.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1451.2.2](T1451.md) [低][整合] `tests/bench/profile-convert.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1451.3](T1451.md) [低][検証] `tests/bench/profile-convert.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1451.3.1](T1451.md) [低][テスト] `tests/bench/profile-convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1451.3.2](T1451.md) [低][CI] `tests/bench/profile-convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1461](T1461.md) [高][a11y][UI] WCAG 2.1 AA 準拠監査（コントラスト比・フォーカスリング視認性・キーボードのみで全操作完結）をライト/ダーク両テーマとモバイル/デスクトップ双方で実施・自動テスト強化
   - [x] [T1461.1](T1461.md) [高][UI] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T1461.1.1](T1461.md) [高][モバイル] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検

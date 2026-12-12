@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1451 [低][ベンチマーク][テスト] `tests/bench/profile-convert.ts` / `six-bench.ts` / `ternary-bench.ts` / `tile-bench.ts` の引数インターフェースと JSON 出力形式統一 — 未着手
-  - [ ] T1451.1 [低][ベンチマーク] `tests/bench/profile-convert.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1451.1.1 [低][分析] `tests/bench/profile-convert.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1451.1.2 [低][設計] `tests/bench/profile-convert.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1451.2 [低][ベンチマーク] `tests/bench/profile-convert.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1451.2.1 [低][実装] `tests/bench/profile-convert.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1451.2.2 [低][整合] `tests/bench/profile-convert.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1451.3 [低][検証] `tests/bench/profile-convert.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1451.3.1 [低][テスト] `tests/bench/profile-convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1451.3.2 [低][CI] `tests/bench/profile-convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1452 [低][ベンチマーク][GPU] WebGPU パイプラインコンパイル時間（`T951.2.3`）を `/benchmark/?run=quick` サマリへ常時出力しモバイルコールドスタートを追跡 — 未着手
   - [ ] T1452.1 [低][ベンチマーク] `T951.2.3` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1452.1.1 [低][分析] `T951.2.3` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -6678,21 +6668,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1451 [低][ベンチマーク][テスト] `tests/bench/profile-convert.ts` / `six-bench.ts` / `ternary-bench.ts` / `tile-bench.ts` の引数インターフェースと JSON 出力形式統一 — 状態: **未着手**
-- 背景: ベンチマークスクリプト間の使い勝手を統一する。
-
-#### T1451.1 [低][ベンチマーク] `tests/bench/profile-convert.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1451.1.1 [低][分析] `tests/bench/profile-convert.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1451.1.2 [低][設計] `tests/bench/profile-convert.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1451.2 [低][ベンチマーク] `tests/bench/profile-convert.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1451.2.1 [低][実装] `tests/bench/profile-convert.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1451.2.2 [低][整合] `tests/bench/profile-convert.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1451.3 [低][検証] `tests/bench/profile-convert.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1451.3.1 [低][テスト] `tests/bench/profile-convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1451.3.2 [低][CI] `tests/bench/profile-convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1452 [低][ベンチマーク][GPU] WebGPU パイプラインコンパイル時間（`T951.2.3`）を `/benchmark/?run=quick` サマリへ常時出力しモバイルコールドスタートを追跡 — 状態: **未着手**
 - 背景: 初回起動最適化の効果を継続測定する。

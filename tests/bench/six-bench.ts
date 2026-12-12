@@ -13,11 +13,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { kernelSources } from "../lib/other-tree.ts";
+import { type BenchMetric, buildBenchJsonReport, emitBenchJson, parseBenchCliArgs } from "./cli-common.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
-const args = process.argv.slice(2);
-const option = (name: string, value: number) => (args.includes(name) ? Number(args[args.indexOf(name) + 1]) : value);
-const rounds = option("--rounds", 3), turns = option("--turns", 7);
+const cli = parseBenchCliArgs(process.argv.slice(2), { rounds: 3, turns: 7 });
+const { rounds, turns } = cli;
+const jsonMetrics: BenchMetric[] = [];
 const work = root + ".tmp/six-bench/";
 
 // main's kernels (CI checks out one commit: kernelSources() fetches main's alone; the ref origin/main is never written)
@@ -108,6 +109,8 @@ for (const [rows, n, calls] of [[8192, 8192, 1], [256, 1024, 200]]) {
     }
     const q8r = median(ms["q8r tree"]);
     line.push(`q8r ${(bytes.q8r / q8r / 1e6).toFixed(2)} GB/s; q6r against q8r (the time of a row): main ${(q8r / median(ms["q6r main"])).toFixed(2)}, tree ${(q8r / median(ms["q6r tree"])).toFixed(2)}`);
+    jsonMetrics.push({ name: `${rows}x${n}_q6r_tree_round${r + 1}`, value: Number((bytes.q6r / median(ms["q6r tree"]) / 1e6).toFixed(3)), unit: "GB/s" });
     console.log(`${rows} x ${n}, round ${r + 1}: ${line.join(" | ")}`);
   }
 }
+emitBenchJson(buildBenchJsonReport("six-bench", { rounds, turns }, jsonMetrics), cli);

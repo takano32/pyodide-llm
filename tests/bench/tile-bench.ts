@@ -28,6 +28,7 @@ import path from "node:path";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
 import { kernelSources } from "../lib/other-tree.ts";
 import { leave } from "../lib/leave.ts";
+import { type BenchMetric, buildBenchJsonReport, emitBenchJson, parseBenchCliArgs } from "./cli-common.ts";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..") + "/";
 const work = root + ".tmp/tile-bench/";
@@ -217,6 +218,9 @@ for (const [rows, n] of shapes) {
 const geo = (list: number[]) => Math.exp(list.reduce((a, b) => a + Math.log(b), 0) / list.length);
 for (const [key, list] of Object.entries(summary)) console.log(`${key}: the tree's tile against main's, geometric mean over the shapes ${geo(list).toFixed(3)}x, least ${Math.min(...list).toFixed(3)}x`);
 for (const [form, list] of Object.entries(errors)) console.log(`${form}: against float64 (4 tokens), largest over the shapes ${Math.max(...list).toExponential(2)}, geometric mean ${geo(list).toExponential(2)}`);
+const cli = parseBenchCliArgs(process.argv.slice(2), { rounds: 2, turns: 5, megabytes: 512 });
+const jsonMetrics: BenchMetric[] = Object.entries(summary).map(([key, list]) => ({ name: key, value: Number(geo(list).toFixed(4)), unit: "x" }));
+emitBenchJson(buildBenchJsonReport("tile-bench", { rounds: cli.rounds, turns: cli.turns, megabytes: cli.megabytes }, jsonMetrics), cli);
 Atomics.store(c, GO, -1);
 Atomics.notify(c, GO);
 await leave(0);
