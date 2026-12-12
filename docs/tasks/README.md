@@ -5605,6 +5605,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1784.3](T1784.md) [中][検証] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1784.3.1](T1784.md) [中][テスト] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1784.3.2](T1784.md) [中][CI] 「### T1784 [高][ランタイム][安定性] Pyodide ロード中のネ…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1804](T1804.md) [高][WebGPU][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1804.1](T1804.md) [高][WebGPU] `src/runtime/gpu/block.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1804.1.1](T1804.md) [高][WGSL] `src/runtime/gpu/block.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1804.1.2](T1804.md) [高][WebGPU] `src/runtime/gpu/block.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1804.2](T1804.md) [高][WGSL] `src/runtime/gpu/block.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1804.2.1](T1804.md) [高][WGSL] `src/runtime/gpu/block.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1804.2.2](T1804.md) [高][WebGPU] `src/runtime/gpu/block.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1804.3](T1804.md) [中][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1804.3.1](T1804.md) [中][テスト] `src/runtime/gpu/block.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1804.3.2](T1804.md) [中][CI] `src/runtime/gpu/block.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

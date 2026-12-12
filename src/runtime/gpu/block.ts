@@ -177,7 +177,9 @@ async function prepare(m: Model) {
     if (!ropes.has(`${head} ${kvHeads} ${turned}`)) ropes.set(`${head} ${kvHeads} ${turned}`, uniform(m, new Uint32Array([plan.heads, kvHeads, head, turned])));
   }
   const ropeOf = (l: number) => {
-    const got = ropes.get(`${plan.shapes[l].head} ${(plan.shapes[l].kvHeads ?? plan.kvHeads)} ${plan.shapes[l].turned}`);
+    const shape = plan.shapes[l];
+    if (!shape) throw new Error(`missing layer shape for layer ${l}`);
+    const got = ropes.get(`${shape.head} ${(shape.kvHeads ?? plan.kvHeads)} ${shape.turned}`);
     if (!got) throw new Error(`missing rope uniform for layer ${l}`);
     return got;
   };
@@ -186,10 +188,24 @@ async function prepare(m: Model) {
   // QUANTIZE of the inputs the matrices read: xb (the norm's, dim wide; the attention's, heads × headSize wide, which
   // is not dim where the heads are of another size, T153) and gate (SwiGLU's)
   // (T271.1: in a rotated basis R of them, a workgroup a block of a token: the signs of their width)
-  const quantizing = (from: GPUBuffer, n: number): Quantizing => (rotate && m.weights.signs && plan.rotated
-    ? { pipeline: rotate.quantize, group: bind(m, rotate.quantize, [from, xq, xs, m.weights.signs[n], uniform(m, new Uint32Array([n, n, plan.rotated.block, 0]))]),
-      x: n / plan.rotated.block }
-    : { pipeline: quantize, group: bind(m, quantize, [from, xq, xs, uniform(m, new Uint32Array([n, n, 0, 0])), step]), x: Math.ceil(n / GROUP / 64) });
+  const quantizing = (from: GPUBuffer, n: number): Quantizing => {
+    if (!Number.isInteger(n) || n <= 0) throw new Error(`quantizing: invalid width (${n})`);
+    if (rotate && m.weights.signs && plan.rotated) {
+      if (plan.rotated.block <= 0 || n % plan.rotated.block !== 0) {
+        throw new Error(`quantizing: width ${n} is not divisible by rotated block ${plan.rotated.block}`);
+      }
+      return {
+        pipeline: rotate.quantize,
+        group: bind(m, rotate.quantize, [from, xq, xs, m.weights.signs[n], uniform(m, new Uint32Array([n, n, plan.rotated.block, 0]))]),
+        x: n / plan.rotated.block,
+      };
+    }
+    return {
+      pipeline: quantize,
+      group: bind(m, quantize, [from, xq, xs, uniform(m, new Uint32Array([n, n, 0, 0])), step]),
+      x: Math.ceil(n / GROUP / 64),
+    };
+  };
   const quantizeXb = quantizing(xb, plan.dim);
   // (T334.1: of each size of heads the layers have)
   const quantizeHeads = Object.fromEntries([...new Set([plan.headSize, ...plan.shapes.map(({ head }) => head)])].map((head) => [head, quantizing(xb, plan.heads * head)] as const));
@@ -265,6 +281,7 @@ function grow(m: Model, needed: number) {
 
 // the cache grown where it does not hold positions yet (a block's, a step's, a check's)
 function roomFor(m: Model, positions: number) {
+  if (!Number.isInteger(positions) || positions < 0) throw new Error(`roomFor: invalid positions (${positions})`);
   if (!m.block.cache || positions > m.block.cache.capacity) grow(m, positions);
 }
 
@@ -274,7 +291,8 @@ function roomFor(m: Model, positions: number) {
 // it then times itself). The two in turn: timing.ts's roundsMs (a device that warms up or is loaded meanwhile
 // falls on both alike); none if a stop came
 async function timeBlocks(m: Model) {
-  const { batch, seqLen } = m.plan, counts = [...new Set([Math.min(16, batch, seqLen), Math.min(batch, seqLen)])];
+  const { batch, seqLen } = m.plan, counts = [...new Set([Math.min(16, batch, seqLen), Math.min(batch, seqLen)])].filter((c) => c > 0);
+  if (counts.length === 0) return [];
   const ms = await roundsMs(m, counts, (count) => block(m, count, 0, () => false, true));
   return stopping ? [] : counts.map((count, i) => ({ count, ms: ms[i] }));
 }
@@ -284,6 +302,12 @@ async function timeBlocks(m: Model) {
 // (T271.2): the block goes on from the GPU's own state of the layers that keep one (stateIn)
 async function block(m: Model, count: number, pos: number, wanted: () => boolean, timing = false, tokens?: number[], fresh = false) {
   const { device, plan } = m;
+  if (!Number.isInteger(count) || count < 1 || count > plan.batch) {
+    throw new Error(`block: invalid token count (${count}, batch=${plan.batch})`);
+  }
+  if (!Number.isInteger(pos) || pos < 0) {
+    throw new Error(`block: invalid position (${pos})`);
+  }
   // (T378.4: this module's record taken apart once: the layers' loop below reads locals. The cache after grow())
   const { norm, add, activation, normAdd, x, angles, anglesLocal, step, rows, turns, turnsLocal, activationGroup, quantizeXb,
     quantizeFfn, quantizeGate, unrotateRows, embedRows, embedGroups, positionsBias, layers, perLayer, scale, moe, extensions } = m.block;
