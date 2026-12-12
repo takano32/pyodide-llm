@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 import shutil
@@ -349,32 +350,63 @@ def render_assemblyscript(packings_doc: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _normalize_lf(content: str) -> str:
+    """Guarantee deterministic LF line endings and a single trailing newline (T1221)."""
+    normalized = content.replace("\r\n", "\n").replace("\r", "\n")
+    return normalized.rstrip("\n") + "\n"
+
+
 def generate_targets(packings_doc: dict[str, Any], families_doc: dict[str, Any]) -> dict[Path, str]:
-    return {
-        GENERATED_DIR / "packings.py": render_python(packings_doc, families_doc),
-        GENERATED_DIR / "packings.ts": render_typescript(packings_doc, families_doc),
-        GENERATED_DIR / "packings_as.ts": render_assemblyscript(packings_doc),
+    raw = {
+        GENERATED_DIR / "packings.py": _normalize_lf(render_python(packings_doc, families_doc)),
+        GENERATED_DIR / "packings.ts": _normalize_lf(render_typescript(packings_doc, families_doc)),
+        GENERATED_DIR / "packings_as.ts": _normalize_lf(render_assemblyscript(packings_doc)),
     }
+    return dict(sorted(raw.items(), key=lambda kv: kv[0].name))
 
 
 def write_generated(targets: dict[Path, str]) -> list[Path]:
-    GENERATED_DIR.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    for path, content in targets.items():
-        if not path.exists() or path.read_text(encoding="utf-8") != content:
-            path.write_text(content, encoding="utf-8")
+    for path, content in sorted(targets.items(), key=lambda kv: str(kv[0])):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        expected_bytes = _normalize_lf(content).encode("utf-8")
+        if not path.exists() or path.read_bytes() != expected_bytes:
+            path.write_bytes(expected_bytes)
             written.append(path)
     return written
 
 
 def check_generated_drift(targets: dict[Path, str]) -> list[str]:
     errors: list[str] = []
-    for path, expected in targets.items():
-        rel = path.relative_to(ROOT)
+    for path, expected in sorted(targets.items(), key=lambda kv: str(kv[0])):
+        try:
+            rel = str(path.relative_to(ROOT))
+        except ValueError:
+            rel = str(path)
         if not path.exists():
             errors.append(f"missing generated file: {rel}")
-        elif path.read_text(encoding="utf-8") != expected:
-            errors.append(f"generated file out of date: {rel} (run scripts/gen_schema.py)")
+            continue
+        actual_bytes = path.read_bytes()
+        expected_lf = _normalize_lf(expected)
+        expected_bytes = expected_lf.encode("utf-8")
+        if actual_bytes == expected_bytes:
+            continue
+        if b"\r" in actual_bytes and actual_bytes.replace(b"\r\n", b"\n") == expected_bytes:
+            errors.append(f"generated file has CRLF line endings: {rel} (run scripts/gen_schema.py)")
+            continue
+        actual_text = actual_bytes.decode("utf-8", errors="replace")
+        diff_lines = list(
+            difflib.unified_diff(
+                expected_lf.splitlines(),
+                actual_text.splitlines(),
+                fromfile=f"expected/{rel}",
+                tofile=f"actual/{rel}",
+                lineterm="",
+                n=1,
+            )
+        )[:16]
+        snippet = "\n".join(diff_lines)
+        errors.append(f"generated file out of date: {rel} (run scripts/gen_schema.py)\n{snippet}")
     return errors
 
 
