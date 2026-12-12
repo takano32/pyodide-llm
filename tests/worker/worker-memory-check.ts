@@ -514,4 +514,69 @@ const ok = (line: string) => {
   ok("the GPU stopped under a run of a model on the GPU alone: said, the model on the CPU from now on, and the page's last load asked for again");
 }
 
+// ---- T1757: weights.ts boundary guards, exception-safe PyProxy cleanup (automaticBits / checkpointSink), and idempotent destroy/release
+{
+  // 1) pythonBuffer & weightsBuffer reject negative, NaN, Infinity, non-integer sizes
+  for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    assert.throws(() => context.pythonBuffer(bad), /non-negative integer/);
+  }
+  for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => context.weightsBuffer(bad, [64, 128, 2, 4, 4, 256, 128], { dtype: "float32" }), /non-negative and finite/);
+  }
+
+  // 2) automaticBits destroys all 3 PyProxies even when toJs() or an earlier destroy() throws
+  const mkProxy = (val: unknown, failToJs = false, failDestroy = false) => {
+    const p = {
+      destroyed: 0,
+      toJs() { if (failToJs) throw new Error("toJs boom"); return val; },
+      destroy() { p.destroyed++; if (failDestroy) throw new Error("destroy boom"); },
+    };
+    return p;
+  };
+  const h1 = mkProxy([64, 128, 2, 4, 4, 256, 128], false, false);
+  const f1 = mkProxy({}, true, false);
+  const s1 = mkProxy({ int8: 1000 }, false, false);
+  assert.throws(() => context.automaticBits(h1, f1, s1), /toJs boom/);
+  assert.deepEqual([h1.destroyed, f1.destroyed, s1.destroyed], [1, 1, 1], "automaticBits must destroy all 3 proxies when toJs throws");
+
+  const h2 = mkProxy([64, 128, 2, 4, 4, 256, 128], false, true);
+  const f2 = mkProxy({}, false, false);
+  const s2 = mkProxy({ int8: 1000 }, false, false);
+  assert.throws(() => context.automaticBits(h2, f2, s2), /destroy boom/);
+  assert.deepEqual([h2.destroyed, f2.destroyed, s2.destroyed], [1, 1, 1], "automaticBits must destroy sibling proxies when header.destroy() throws");
+
+  // 3) pythonBuffer-backed weightsBuffer.destroy() is idempotent, and checkpointSink.release() clears reference even if destroy() throws
+  let bufDestroys = 0;
+  context.stand.py = {
+    globals: {
+      get: () => (size: number) => ({
+        getBuffer: () => ({ data: new Uint8Array(size), release() {} }),
+        destroy() { bufDestroys++; },
+      }),
+    },
+  };
+  run("pyodide = stand.py; jsKernels = null;");
+  const wb = context.weightsBuffer(64, [64, 128, 2, 4, 4, 256, 128], { dtype: "float32" });
+  wb.destroy();
+  wb.destroy();
+  assert.equal(bufDestroys, 1, "weightsBuffer.destroy() must be idempotent");
+
+  const into = context.checkpointSink();
+  let throwDestroys = 0;
+  into.weights = { destroy() { throwDestroys++; throw new Error("destroy boom"); } };
+  assert.throws(() => into.release(), /destroy boom/);
+  assert.equal(into.weights, undefined, "checkpointSink.release() must clear weights before destroy() throws");
+  into.release();
+  assert.equal(throwDestroys, 1, "second checkpointSink.release() must be a no-op");
+
+  // 4) checkpointSink.open() destroys both header and form proxies even if header.destroy() throws
+  const sh = mkProxy([64, 128, 2, 4, 4, 256, 128], false, true);
+  const sf = mkProxy({}, false, false);
+  assert.throws(() => into.sink.open(64, sh, "float32", sf), /destroy boom/);
+  assert.deepEqual([sh.destroyed, sf.destroyed], [1, 1], "checkpointSink.open() must destroy form even if header.destroy() throws");
+  into.release();
+  run("pyodide = undefined;");
+  ok("T1757: weights.ts size guards, exception-safe proxy cleanup, and idempotent destroy/release verified");
+}
+
 console.log(`worker-memory-check: ${passed} checks passed`);

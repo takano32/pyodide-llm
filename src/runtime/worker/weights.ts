@@ -122,6 +122,7 @@ function tableInFile(hole: [number, number], keep: Keeper | undefined, keeps: bo
 
 // a Python bytearray that JavaScript fills in place
 export function pythonBuffer(size: number) {
+  if (!Number.isInteger(size) || size < 0) throw new Error(`pythonBuffer size must be a non-negative integer, got ${size}`);
   const buffer = pyodide.globals.get("bytearray")(size);
   const write: Write = (offset, chunk) => {
     // the view is taken anew every time: it dies when the WebAssembly memory grows
@@ -148,11 +149,23 @@ export const runsPacked = () => Boolean(jsKernels) && !switchesNow().some((left)
 // T329.2.2, apart: the table of every layer's inputs will not be in the memory (a file to keep the conversion in as it
 // comes is open): int8 then where the rest fits
 export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, sizes: Dict<{ int8: number }>, apart = false) {
-  const ints = header.toJs(), int8 = sizes.toJs({ dict_converter: Object.fromEntries }).int8;
-  const given = form.toJs({ dict_converter: Object.fromEntries });
-  header.destroy();
-  sizes.destroy();
-  form.destroy();
+  let ints: Header, int8: number, given: Partial<Form>, readOk = false;
+  try {
+    ints = header.toJs();
+    int8 = sizes.toJs({ dict_converter: Object.fromEntries }).int8;
+    given = form.toJs({ dict_converter: Object.fromEntries });
+    readOk = true;
+  } finally {
+    let wrong;
+    for (const proxy of [header, sizes, form]) {
+      try {
+        proxy.destroy();
+      } catch (error) {
+        wrong ??= { error };
+      }
+    }
+    if (wrong && readOk) throw wrong.error;
+  }
   if (!forwardModule) return "int8";  // no forward.ts (no WebAssembly SIMD): NumPy widens every weight anyway
   const shared = sharedWanted();
   const hole = apart && given.per_layer && tableApart() ? forwardModule.tableHole(placesOf(ints, "int8", given)) : null;
@@ -171,6 +184,7 @@ export function automaticBits(header: List<Header>, form: Dict<Partial<Form>>, s
 // T329.2.2, later: the checkpoint is read from where it is kept, which can be read from at once once it is all read
 // (attach()): a table of every layer's inputs may stay there. keep: the file of the first visit, to read from as it comes
 export function weightsBuffer(size: number, header: Header, options: Options, keep?: Keeper, later = false): Weights {
+  if (!Number.isFinite(size) || size < 0) throw new Error(`weightsBuffer size must be non-negative and finite, got ${size}`);
   if (jsKernels && !switchesNow().includes("kernels")) {
     const forward = forwardModule; if (!forward) throw new Error("forward module not loaded");  // (T476: the forward module, which a load that places weights has: taken once)
     // a shared memory where the page is cross-origin isolated (stage 3), unless ?threads=1; else one thread
@@ -270,6 +284,7 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
   // about 32 GB widened). The words are the owner's (2026-10-15)
   if (blocksWidened && size > 2 ** 32) throw new Error("This model runs on the SIMD kernels only, which this browser (or ?without=kernels) leaves out.");
   const { buffer, write } = pythonBuffer(size);
+  let destroyed = false;
   return {
     hole: null,
     attach() {},
@@ -283,7 +298,11 @@ export function weightsBuffer(size: number, header: Header, options: Options, ke
       }
     },
     llama: (tokenizer, options) => ({ llama: llm.Llama.callKwargs(buffer, tokenizer, options) }),
-    destroy: () => buffer.destroy(),
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      buffer.destroy();
+    },
   };
 }
 
@@ -310,15 +329,24 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
     // form: what lays out the checkpoint and sizes the forward pass besides the header (llm.FORM, T115, T144)
     open(bytes, header, dtype, form) {
       into.release();  // an earlier try (another tokenizer) that got this far
+      let openOk = false;
       try {
         const ints: Header = [...header.toJs()], options = ownStops({ dtype, ...form.toJs({ dict_converter: Object.fromEntries }) }, model);
         const context = contextFitted(ints, bytes, options, asked);
         into.context = context < ints[6] ? context : undefined;
         ints[6] = context;
         into.weights = weightsBuffer(bytes, ints, options, keep);
+        openOk = true;
       } finally {
-        header.destroy();
-        form.destroy();
+        let wrong;
+        for (const proxy of [header, form]) {
+          try {
+            proxy.destroy();
+          } catch (error) {
+            wrong ??= { error };
+          }
+        }
+        if (wrong && openOk) throw wrong.error;
       }
       into.bytes = bytes;
       if (resuming && keep) {
@@ -356,8 +384,9 @@ export function checkpointSink(keep?: Keeper, model: OwnStops = {}, asked?: numb
   const into: { weights: Weights | undefined; bytes: number; release(): void; sink: Sink; context?: number } = {
     weights: undefined, bytes: 0,
     release() {
-      into.weights?.destroy();
+      const weights = into.weights;
       into.weights = undefined;
+      weights?.destroy();
     },
     sink,
   };
