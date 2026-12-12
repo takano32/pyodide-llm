@@ -583,3 +583,45 @@
     border-width: 2px;
   }
 }
+
+/* T1347: Boot phase stepper and loading skeleton indicator */
+.boot-phase-stepper {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+.boot-phase-step {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, #cbd5e1);
+  opacity: 0.65;
+}
+.boot-phase-step[data-state="active"] {
+  opacity: 1;
+  font-weight: 600;
+  border-color: var(--accent, #2563eb);
+}
+.boot-phase-step[data-state="done"] {
+  opacity: 0.9;
+  border-color: var(--ok-border, #16a34a);
+}
+.boot-skeleton-bar {
+  display: inline-block;
+  width: 4rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.45), rgba(148, 163, 184, 0.2));
+  background-size: 200% 100%;
+  animation: boot-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes boot-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-skeleton-bar {
+    animation: none;
+  }
+}

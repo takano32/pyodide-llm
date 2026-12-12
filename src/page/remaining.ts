@@ -63,3 +63,80 @@ export function formatEta(seconds: number | undefined): string {
   const secs = total % 60;
   return `${mins}m ${String(secs).padStart(2, "0")}s`;
 }
+
+// T1347: Boot-phase classification and skeleton stepper (Pyodide -> Kernels -> Model -> Ready).
+export type BootPhaseId = "pyodide" | "kernels" | "model" | "ready";
+
+export interface BootPhaseStep {
+  readonly id: Exclude<BootPhaseId, "ready">;
+  readonly label: string;
+  readonly state: "pending" | "active" | "done";
+}
+
+const PHASE_ORDER: readonly Exclude<BootPhaseId, "ready">[] = ["pyodide", "kernels", "model"];
+
+export function inferBootPhase(statusText: string): BootPhaseId {
+  const lower = statusText.toLowerCase();
+  if (!lower.trim()) return "pyodide";
+  if (lower.includes("ready") || lower.includes("準備完了")) return "ready";
+  if (
+    lower.includes("kernel") ||
+    lower.includes("wasm") ||
+    lower.includes("simd") ||
+    lower.includes("shader") ||
+    lower.includes("webgpu") ||
+    lower.includes("カーネル")
+  ) {
+    return "kernels";
+  }
+  if (
+    lower.includes("download") ||
+    lower.includes("convert") ||
+    lower.includes("weight") ||
+    lower.includes("model") ||
+    lower.includes("tokenizer") ||
+    lower.includes("loading ") ||
+    lower.includes("モデル") ||
+    lower.includes("ダウンロード")
+  ) {
+    if (lower.includes("pyodide") || lower.includes("python")) return "pyodide";
+    return "model";
+  }
+  if (lower.includes("pyodide") || lower.includes("python") || lower.includes("numpy")) {
+    return "pyodide";
+  }
+  return "model";
+}
+
+export function buildBootPhaseSteps(
+  activePhase: BootPhaseId,
+  locale: "ja" | "en" = "ja",
+): BootPhaseStep[] {
+  const labels: Record<Exclude<BootPhaseId, "ready">, string> =
+    locale === "en"
+      ? { pyodide: "Fetch Pyodide", kernels: "Load Kernels", model: "Prepare Model" }
+      : { pyodide: "Pyodide 取得", kernels: "カーネル読込", model: "モデル準備" };
+
+  const activeIdx = activePhase === "ready" ? PHASE_ORDER.length : PHASE_ORDER.indexOf(activePhase);
+  return PHASE_ORDER.map((id, idx) => ({
+    id,
+    label: labels[id],
+    state: idx < activeIdx ? "done" : idx === activeIdx ? "active" : "pending",
+  }));
+}
+
+export function renderBootPhaseStepperHtml(
+  activePhase: BootPhaseId,
+  locale: "ja" | "en" = "ja",
+): string {
+  const steps = buildBootPhaseSteps(activePhase, locale);
+  const items = steps
+    .map(
+      (s) =>
+        `<span class="boot-phase-step" data-phase="${s.id}" data-state="${s.state}">${s.label}</span>`,
+    )
+    .join(`<span class="boot-phase-sep" aria-hidden="true">→</span>`);
+  const skeleton =
+    activePhase === "ready" ? "" : `<span class="boot-skeleton-bar" aria-hidden="true"></span>`;
+  return `<div class="boot-phase-stepper" role="status" aria-live="polite" data-active-phase="${activePhase}">${items}${skeleton}</div>`;
+}
