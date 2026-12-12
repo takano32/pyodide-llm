@@ -7305,6 +7305,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1311.3](T1311.md) [低][検証] `navigator.onLine === false` の契約テスト・Playwright モバイル回帰確認
     - [x] [T1311.3.1](T1311.md) [低][テスト] `navigator.onLine === false` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1311.3.2](T1311.md) [低][ブラウザ] `navigator.onLine === false` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1312](T1312.md) [低][ストレージ][Python] `src/python/engine/multitab.py` の調停プロトコル状態機械に対する網羅的単体テスト拡充
+  - [x] [T1312.1](T1312.md) [低][ストレージ] `src/python/engine/multitab.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1312.1.1](T1312.md) [低][分析] `src/python/engine/multitab.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1312.1.2](T1312.md) [低][設計] `src/python/engine/multitab.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1312.2](T1312.md) [低][ストレージ] `src/python/engine/multitab.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1312.2.1](T1312.md) [低][実装] `src/python/engine/multitab.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1312.2.2](T1312.md) [低][整合] `src/python/engine/multitab.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1312.3](T1312.md) [低][検証] `src/python/engine/multitab.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1312.3.1](T1312.md) [低][テスト] `src/python/engine/multitab.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1312.3.2](T1312.md) [低][CI] `src/python/engine/multitab.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1321](T1321.md) [最優先][ランタイム][保守] 86 コミット・583 行の最頻変更ファイル `src/runtime/forward/engine.ts` のライフサイクル・状態遷移・推論ループを明確に責務分離
   - [x] [T1321.1](T1321.md) [最優先][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1321.1.1](T1321.md) [最優先][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

@@ -183,3 +183,104 @@ class LockCoordinator:
             with self._guard:
                 self._leases.pop(name, None)
             lk.release()
+
+
+class TabProtocolStateMachine:
+    """T1312: Idempotent, out-of-order-resilient multi-tab arbitration state machine."""
+
+    def __init__(self, self_tab_id: str) -> None:
+        if not self_tab_id.strip():
+            raise ValueError("self_tab_id must be non-empty")
+        self.self_tab_id = self_tab_id.strip()
+        self._seen_events: set[tuple[str, str, int, str]] = set()
+        self._tab_lease_ts: dict[str, int] = {}
+        self._active_leases: dict[str, dict[str, Any]] = {}
+        self._model_ts: dict[str, int] = {}
+        self._saved_models: set[str] = set()
+        self._pending_unloads: dict[str, dict[str, Any]] = {}
+        self._settled_unloads: dict[str, bool] = {}
+
+    @property
+    def active_leases(self) -> dict[str, dict[str, Any]]:
+        return {k: dict(v) for k, v in self._active_leases.items()}
+
+    @property
+    def saved_models(self) -> frozenset[str]:
+        return frozenset(self._saved_models)
+
+    @property
+    def pending_unloads(self) -> dict[str, dict[str, Any]]:
+        return {k: dict(v) for k, v in self._pending_unloads.items()}
+
+    def apply_event(self, event: dict[str, Any]) -> dict[str, Any]:
+        """Apply a BroadcastChannel event idempotently, guarding against duplicates and reordering."""
+        ok, errors = validate_tab_event(event)
+        if not ok:
+            return {"applied": False, "reason": "invalid", "errors": errors}
+
+        ev_type = str(event["type"])
+        tab_id = str(event["tabId"]).strip()
+        ts = int(event["ts"])
+        req_id = str(event.get("requestId") or "")
+
+        dedupe_key = (ev_type, tab_id, ts, req_id)
+        if dedupe_key in self._seen_events:
+            return {"applied": False, "reason": "duplicate"}
+        self._seen_events.add(dedupe_key)
+
+        if tab_id == self.self_tab_id and ev_type != "unload-request":
+            return {"applied": False, "reason": "self_event"}
+
+        if ev_type in ("inference-active", "inference-idle"):
+            prev_ts = self._tab_lease_ts.get(tab_id, -1)
+            if ts < prev_ts:
+                return {"applied": False, "reason": "stale_order"}
+            self._tab_lease_ts[tab_id] = ts
+            if ev_type == "inference-active":
+                self._active_leases[tab_id] = {
+                    "tabId": tab_id,
+                    "modelId": str(event["modelId"]),
+                    "ts": ts,
+                }
+            else:
+                self._active_leases.pop(tab_id, None)
+            return {"applied": True, "reason": "ok"}
+
+        if ev_type in ("model-saved", "model-deleted"):
+            model_id = str(event["modelId"])
+            prev_ts = self._model_ts.get(model_id, -1)
+            if ts < prev_ts:
+                return {"applied": False, "reason": "stale_order"}
+            self._model_ts[model_id] = ts
+            if ev_type == "model-saved":
+                self._saved_models.add(model_id)
+            else:
+                self._saved_models.discard(model_id)
+            return {"applied": True, "reason": "ok"}
+
+        if ev_type == "unload-request":
+            if req_id in self._pending_unloads or req_id in self._settled_unloads:
+                return {"applied": False, "reason": "duplicate_request"}
+            self._pending_unloads[req_id] = {
+                "fromTabId": tab_id,
+                "targetTabId": str(event.get("targetTabId") or ""),
+                "ts": ts,
+            }
+            return {"applied": True, "reason": "ok"}
+
+        if ev_type == "unload-ack":
+            if req_id in self._settled_unloads:
+                return {"applied": False, "reason": "already_settled"}
+            pending = self._pending_unloads.pop(req_id, None)
+            if pending is None:
+                return {"applied": False, "reason": "unknown_request"}
+            ack_ok = bool(event.get("ok", False))
+            self._settled_unloads[req_id] = ack_ok
+            if ack_ok:
+                prev_ts = self._tab_lease_ts.get(tab_id, -1)
+                if ts >= prev_ts:
+                    self._tab_lease_ts[tab_id] = ts
+                    self._active_leases.pop(tab_id, None)
+            return {"applied": True, "reason": "ok", "ok": ack_ok}
+
+        return {"applied": True, "reason": "ok"}
