@@ -21,6 +21,20 @@ INDEX_PATH = GENERATED_DIR / "index.json"
 RECIPES_PATH = GENERATED_DIR / "recipes.json"
 
 
+DEVICE_CLASS_IPHONE_SE_MAX = 700_000_000
+DEVICE_CLASS_ANDROID_8GB_MAX = 2_600_000_000
+
+
+def derive_device_class(download_bytes: int | float) -> str:
+    """Classify a catalog entry into a recommended device tier (T1156)."""
+    size = int(download_bytes)
+    if size <= DEVICE_CLASS_IPHONE_SE_MAX:
+        return "iphone-se"
+    if size <= DEVICE_CLASS_ANDROID_8GB_MAX:
+        return "android-8gb"
+    return "desktop-gpu"
+
+
 def derive_tags(entry: dict[str, Any]) -> list[str]:
     tags: list[str] = []
     if entry.get("japanese"):
@@ -62,6 +76,7 @@ def split_catalog(catalog: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
                 "download": download,
                 "note": entry["note"],
                 "tags": derive_tags(entry),
+                "deviceClass": derive_device_class(download),
             }
         )
 

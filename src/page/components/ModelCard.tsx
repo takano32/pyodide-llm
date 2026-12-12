@@ -58,6 +58,9 @@ export function ModelCard({
       <span class="picker-variant-badges">
         {isCurrent && <span class="picker-badge picker-badge-current">Current</span>}
         {isKept && <span class="picker-badge">OPFS</span>}
+        <span class="picker-badge picker-badge-device" data-device-class={item.deviceClass}>
+          {item.deviceClassLabel}
+        </span>
         <span class="picker-badge" data-level={compat.level}>
           {compat.label}
         </span>

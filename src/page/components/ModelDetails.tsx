@@ -79,6 +79,9 @@ export function ModelDetails({
           </div>
           <p class="picker-preview-note">{previewMeta.note}</p>
           <div class="picker-preview-tags">
+            <span class="picker-badge picker-badge-device" data-device-class={previewMeta.deviceClass}>
+              {previewMeta.deviceClassLabel}
+            </span>
             <span class="picker-badge" data-level={previewCompat.level}>
               {previewCompat.label}
             </span>

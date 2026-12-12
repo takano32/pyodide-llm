@@ -16,6 +16,12 @@ import {
 
 export type PickerTag = "japanese" | "thinking" | "vision" | "translation" | "judge" | "site";
 export type SizeBand = "tiny" | "small" | "medium" | "large";
+export type DeviceClass = "iphone-se" | "android-8gb" | "desktop-gpu";
+export const DEVICE_CLASS_LABELS: Record<DeviceClass, string> = {
+  "iphone-se": "iPhone SE",
+  "android-8gb": "Android 8GB",
+  "desktop-gpu": "Desktop GPU",
+};
 export type CompatibilityLevel = "comfortable" | "heavy" | "exceeds";
 export type PickerSort = "recommended" | "size-asc" | "size-desc" | "name";
 export type RecommendedKind =
@@ -66,6 +72,8 @@ export interface PickerModelMeta {
   readonly modelMemoryBytes: number | undefined;
   readonly estimatedMemoryBytes: number;
   readonly sizeBand: SizeBand;
+  readonly deviceClass: DeviceClass;
+  readonly deviceClassLabel: string;
   readonly recommended: RecommendedKind | undefined;
   readonly license: string;
   readonly sourceRepo: string;
@@ -218,6 +226,12 @@ function deriveMaker(entry: Entry): { readonly makerId: string; readonly makerLa
 const JUDGE_PATTERN = /\b(judge|reward|guard|shield|moderation|safety|eval)\b/i;
 const TRANSLATION_PATTERN = /\b(translate|translation|enjp-mt)\b|→/i;
 
+export function deviceClassOf(downloadBytes: number): DeviceClass {
+  if (downloadBytes <= 700_000_000) return "iphone-se";
+  if (downloadBytes <= 2_600_000_000) return "android-8gb";
+  return "desktop-gpu";
+}
+
 export function sizeBandOf(downloadBytes: number): SizeBand {
   if (downloadBytes < 100e6) return "tiny";
   if (downloadBytes < 500e6) return "small";
@@ -298,6 +312,8 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   const license = sourceRepo ? (LICENSES[sourceRepo] ?? "") : "";
   const recommended = RECOMMENDED_MAP[entry.id];
   const sizeBand = sizeBandOf(downloadBytes);
+  const deviceClass = deviceClassOf(downloadBytes);
+  const deviceClassLabel = DEVICE_CLASS_LABELS[deviceClass];
   const aliases: string[] = [];
   if (tags.includes("japanese")) aliases.push("日本語", "ja", "jp");
   if (tags.includes("translation")) aliases.push("翻訳", "translate", "mt");
@@ -306,6 +322,7 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   if (tags.includes("site")) aliases.push("built-in", "内蔵");
   if (sizeBand === "tiny" || sizeBand === "small") aliases.push("軽量", "高速", "lightweight", "fast", sizeBand);
   else aliases.push(sizeBand);
+  aliases.push(deviceClass, deviceClassLabel);
   const searchText = [entry.id, entry.name, makerLabel, familyId, familyLabel, variantLabel, entry.architecture ?? "", entry.note, license, sourceRepo, ...tags, ...aliases]
     .join(" ")
     .normalize("NFKC")
@@ -330,6 +347,8 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
     modelMemoryBytes,
     estimatedMemoryBytes,
     sizeBand,
+    deviceClass,
+    deviceClassLabel,
     recommended,
     license,
     sourceRepo,
