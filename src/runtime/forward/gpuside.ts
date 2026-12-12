@@ -550,6 +550,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
    * after GPU_END_MS (the worker is terminated then), true where it said so: the next model is read after it (an
    * iPhone's tab went down where the GPU of the one before still held up to 189 MB as the next came from the cache) */
   function release() {
+    clearTimeout(quietTimer);
     if (gpuWorker) stopGpu();
     const worker = gpuLast;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -560,6 +561,7 @@ export function gpuSide({ shape, weights, taken, cpuSide, control, threads, opti
         console.warn(`gpu: the GPU's worker did not end within ${GPU_END_MS / 1000} s: terminated`);
         worker?.terminate?.();
       }
+      if (gpuLast === worker) gpuLast = null;
       return ended;
     });
   }
