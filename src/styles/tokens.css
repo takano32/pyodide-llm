@@ -1,4 +1,4 @@
-/* src/styles/tokens.css (T952.1, T1432): Shared light/dark theme tokens with WCAG AA contrast (>= 4.5:1) */
+/* src/styles/tokens.css (T952.1, T1432, T1477): Shared light/dark theme tokens with WCAG AA contrast (>= 4.5:1) */
 
 :root {
   --bg: #ffffff;
@@ -79,6 +79,49 @@
     --err-border: CanvasText;
     --picker-line-strong: CanvasText;
     --picker-accent-fill: Highlight;
+  }
+
+  button,
+  [role="button"] {
+    border: 1px solid ButtonText;
+    forced-color-adjust: auto;
+  }
+
+  [aria-selected="true"],
+  [aria-pressed="true"],
+  [aria-current="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  progress,
+  [role="progressbar"],
+  .progress-bar,
+  .meter-bar {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    forced-color-adjust: none;
+  }
+
+  .progress-fill,
+  .meter-fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  progress::-webkit-progress-value {
+    background: Highlight;
+  }
+
+  progress::-moz-progress-bar {
+    background: Highlight;
   }
 }
 
