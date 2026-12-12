@@ -373,3 +373,115 @@ export async function withOpfsWebLock<T>(
   );
   return acquired ? { acquired: true, value } : { acquired: false };
 }
+
+// T1349: Deterministic, fault-isolated pagehide cleanup coordinator for Worker, GPU, OPFS handles, and channels.
+export interface PagehideCleanupDeps {
+  readonly stopWorker?: () => void;
+  readonly releaseGpu?: () => void;
+  readonly closeOpfsHandles?: () => number | undefined;
+  readonly closeChannel?: () => void;
+}
+
+export interface PagehideCleanupSummary {
+  readonly ran: boolean;
+  readonly workerStopped: boolean;
+  readonly gpuReleased: boolean;
+  readonly opfsClosedCount: number;
+  readonly channelClosed: boolean;
+  readonly errors: readonly string[];
+}
+
+export interface PagehideEventTargetLike {
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
+export function createPagehideCleanup(deps: PagehideCleanupDeps): {
+  run: () => PagehideCleanupSummary;
+  attach: (target?: PagehideEventTargetLike) => () => void;
+} {
+  let executed = false;
+  let lastSummary: PagehideCleanupSummary = {
+    ran: false,
+    workerStopped: false,
+    gpuReleased: false,
+    opfsClosedCount: 0,
+    channelClosed: false,
+    errors: [],
+  };
+
+  const run = (): PagehideCleanupSummary => {
+    if (executed) return lastSummary;
+    executed = true;
+    const errors: string[] = [];
+    let gpuReleased = false;
+    let opfsClosedCount = 0;
+    let workerStopped = false;
+    let channelClosed = false;
+
+    if (deps.releaseGpu) {
+      try {
+        deps.releaseGpu();
+        gpuReleased = true;
+      } catch (error) {
+        const msg = `gpu: ${String(error)}`;
+        console.warn(`pagehide cleanup failed (${msg})`);
+        errors.push(msg);
+      }
+    }
+    if (deps.closeOpfsHandles) {
+      try {
+        const count = deps.closeOpfsHandles();
+        opfsClosedCount = typeof count === "number" && Number.isFinite(count) ? count : 0;
+      } catch (error) {
+        const msg = `opfs: ${String(error)}`;
+        console.warn(`pagehide cleanup failed (${msg})`);
+        errors.push(msg);
+      }
+    }
+    if (deps.stopWorker) {
+      try {
+        deps.stopWorker();
+        workerStopped = true;
+      } catch (error) {
+        const msg = `worker: ${String(error)}`;
+        console.warn(`pagehide cleanup failed (${msg})`);
+        errors.push(msg);
+      }
+    }
+    if (deps.closeChannel) {
+      try {
+        deps.closeChannel();
+        channelClosed = true;
+      } catch (error) {
+        const msg = `channel: ${String(error)}`;
+        console.warn(`pagehide cleanup failed (${msg})`);
+        errors.push(msg);
+      }
+    }
+
+    lastSummary = {
+      ran: true,
+      workerStopped,
+      gpuReleased,
+      opfsClosedCount,
+      channelClosed,
+      errors,
+    };
+    return lastSummary;
+  };
+
+  const attach = (target?: PagehideEventTargetLike): (() => void) => {
+    const win = target ?? (typeof window !== "undefined" ? window : undefined);
+    if (!win) return () => {};
+    const onPagehide = () => {
+      run();
+    };
+    win.addEventListener("pagehide", onPagehide);
+    return () => {
+      win.removeEventListener("pagehide", onPagehide);
+    };
+  };
+
+  return { run, attach };
+}
