@@ -31,12 +31,12 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | 層 | ファイル数 | 行数 |
 |---|---:|---:|
 | Layer 1+2: 静的JSON+オンデマンドPyodide | 22 | 2,156 |
-| Layer 1: ビルド時 Python 生成 | 47 | 11,302 |
+| Layer 1: ビルド時 Python 生成 | 48 | 11,465 |
 | Layer 2: Python テスト統一 | 387 | 67,840 |
-| Layer 2: Worker Pyodide | 96 | 22,487 |
+| Layer 2: Worker Pyodide | 100 | 23,085 |
 | Layer 3: TS/AS/WGSL 残留 | 171 | 24,834 |
 | 整理対象 (T977.2) | 6 | 24 |
-| **合計** | **729** | **128,643** |
+| **合計** | **734** | **129,404** |
 
 ## 全ファイル分類表
 
@@ -771,3 +771,8 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `vite.config.ts` | 156 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `vite.embed.config.ts` | 26 | Layer 3: TS/AS/WGSL 残留 | ビルド設定・ルート型定義・エントリ |
 | `vitest.config.ts` | 10 | 整理対象 (T977.2) | モノレポ参照・旧 TS テスト設定整理 |
+| `src/models/catalog-cache.ts` | 163 | Layer 1: ビルド時 Python 生成 | カタログキャッシュ読込・ETag 検証接着 |
+| `src/page/json-schema-ui.ts` | 231 | Layer 2: Worker Pyodide | JSON Schema 構造化出力 UI 制御接着 |
+| `src/page/prewarm.ts` | 142 | Layer 2: Worker Pyodide | 初期プリウォーム・キャッシュ事前準備接着 |
+| `src/page/startup-timing.ts` | 100 | Layer 2: Worker Pyodide | 起動タイミング計測・テレメトリ記録接着 |
+| `src/runtime/worker/reuse.ts` | 125 | Layer 2: Worker Pyodide | Worker 内トークナイザキャッシュ再利用制御 |

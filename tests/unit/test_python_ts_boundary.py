@@ -1,4 +1,4 @@
-"""Python-first / TypeScript 3-layer boundary gate (T966.2, T966.3)."""
+"""Python-first / TypeScript 3-layer boundary gate (T966.2, T966.3, T1406)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,35 @@ BOUNDARY_DOC = ROOT / "docs" / "notes" / "python-ts-boundary.md"
 def _documented_ts_paths() -> set[str]:
     text = BOUNDARY_DOC.read_text(encoding="utf-8")
     return set(re.findall(r"^\|\s*`([^`]+\.tsx?)`\s*\|", text, re.MULTILINE))
+
+
+def recommend_layer(rel_path: str) -> tuple[str, str]:
+    """Recommend a Python-first boundary Layer and rationale for a TS/TSX file path (T1406)."""
+    norm = rel_path.replace("\\", "/")
+    if norm.startswith(("scripts/", "src/models/")):
+        return ("Layer 1: ビルド時 Python 生成", "カタログ・ビルド補助（Python 正本・静的生成優先）")
+    if norm.startswith("src/page/") and norm.endswith(".tsx"):
+        return ("Layer 3: TS/AS/WGSL 残留", "Preact/DOM 描画コンポーネント")
+    if norm.startswith(("src/runtime/gpu/", "src/runtime/sw")):
+        return ("Layer 3: TS/AS/WGSL 残留", "WebGPU / Service Worker ブラウザ固有ランタイム")
+    if norm.startswith("src/runtime/worker/"):
+        return ("Layer 2: Worker Pyodide", "Worker 制御・Pyodide ブリッジ（純ロジックは Python 移行検討）")
+    if norm.startswith("src/page/"):
+        return ("Layer 2: Worker Pyodide", "ページ制御・UI 接着（純ロジックは Python 移行検討）")
+    return ("Layer 2: Worker Pyodide", "要レビュー（ホットパス/DOM 接着なら Layer 3、純ロジックなら Python 移行）")
+
+
+def format_undocumented_error(undocumented: list[str]) -> str:
+    """Build an actionable boundary-gate error message with per-file Layer recommendations."""
+    lines = [
+        "Undocumented TS/TSX files detected. Classify each file in docs/notes/python-ts-boundary.md "
+        "(and update the **合計** row):",
+    ]
+    for rel in undocumented:
+        layer, reason = recommend_layer(rel)
+        lines.append(f"  - `{rel}` -> 推奨候補: {layer} ({reason})")
+        lines.append(f"    | `{rel}` | {layer} | {reason} |")
+    return "\n".join(lines)
 
 
 def test_boundary_doc_exists_with_three_layers_and_zero_pyodide_gate() -> None:
@@ -46,10 +75,21 @@ def test_no_undocumented_ts_files_in_guarded_directories() -> None:
             rel = path.relative_to(ROOT).as_posix()
             if rel not in documented:
                 undocumented.append(rel)
-    assert undocumented == [], (
-        "New TS/TSX files must be justified and classified in docs/notes/python-ts-boundary.md: "
-        f"{undocumented}"
-    )
+    assert undocumented == [], format_undocumented_error(undocumented)
+
+
+def test_recommend_layer_and_error_formatting() -> None:
+    assert recommend_layer("scripts/new-tool.ts")[0].startswith("Layer 1")
+    assert recommend_layer("src/models/new-cat.ts")[0].startswith("Layer 1")
+    assert recommend_layer("src/runtime/worker/new-helper.ts")[0].startswith("Layer 2")
+    assert recommend_layer("src/page/new-helper.ts")[0].startswith("Layer 2")
+    assert recommend_layer("src/page/new-widget.tsx")[0].startswith("Layer 3")
+    assert recommend_layer("src/runtime/gpu/new-pass.ts")[0].startswith("Layer 3")
+
+    msg = format_undocumented_error(["src/page/foo.tsx", "scripts/bar.ts"])
+    assert "docs/notes/python-ts-boundary.md" in msg
+    assert "`src/page/foo.tsx`" in msg and "Layer 3" in msg
+    assert "`scripts/bar.ts`" in msg and "Layer 1" in msg
 
 
 def test_decide_tsx_no_longer_imports_valibot() -> None:
