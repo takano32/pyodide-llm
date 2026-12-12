@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1025 [中][性能][バンドル] `dist/_astro/gpu.*.js`（408 kB）と `shaders.*.js`（286 kB）のモデル族別・機能別遅延分割（Vision/MoE/MLA/RWKV シェーダ分離） — 未着手
-  - [ ] T1025.1 [中][分析] `dist/_astro/gpu.*.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1025.1.1 [中][性能] `dist/_astro/gpu.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1025.1.2 [中][設計] `dist/_astro/gpu.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1025.2 [中][実装] `dist/_astro/gpu.*.js` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1025.2.1 [中][実装] `dist/_astro/gpu.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1025.2.2 [中][ビルド] `dist/_astro/gpu.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1025.3 [低][検証] `dist/_astro/gpu.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1025.3.1 [低][テスト] `dist/_astro/gpu.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1025.3.2 [低][CI] `dist/_astro/gpu.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1026 [中][性能][バンドル] Vite 8 ビルド出力の `modulepreload` リンク監査を `dist-check.ts` に強化し、遅延チャンクの誤プリロードを即座に検出 — 未着手
   - [ ] T1026.1 [中][分析] `modulepreload` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1026.1.1 [中][性能] `modulepreload` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -16630,21 +16620,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1025 [中][性能][バンドル] `dist/_astro/gpu.*.js`（408 kB）と `shaders.*.js`（286 kB）のモデル族別・機能別遅延分割（Vision/MoE/MLA/RWKV シェーダ分離） — 状態: **未着手**
-- 背景: 通常 Llama/Qwen モデル実行時に Vision ViT や MLA・RWKV 用シェーダコードを読み込まないようにする。
-
-#### T1025.1 [中][分析] `dist/_astro/gpu.*.js` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1025.1.1 [中][性能] `dist/_astro/gpu.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1025.1.2 [中][設計] `dist/_astro/gpu.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1025.2 [中][実装] `dist/_astro/gpu.*.js` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1025.2.1 [中][実装] `dist/_astro/gpu.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1025.2.2 [中][ビルド] `dist/_astro/gpu.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1025.3 [低][検証] `dist/_astro/gpu.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1025.3.1 [低][テスト] `dist/_astro/gpu.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1025.3.2 [低][CI] `dist/_astro/gpu.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1026 [中][性能][バンドル] Vite 8 ビルド出力の `modulepreload` リンク監査を `dist-check.ts` に強化し、遅延チャンクの誤プリロードを即座に検出 — 状態: **未着手**
 - 背景: `FORBIDDEN_INITIAL` リストを最新チャンク名に合わせて更新し回帰を自動検知する。

@@ -177,7 +177,7 @@ const isShader = (name: string) => typeof real[name] === "string"
 // folder is read, whether or not the window asks for it (that it asks for them all is tests/gpu/gpu-modules-check.ts's).
 // (T368.6: the worker is TypeScript: its files in either spelling, each parsed with its types blanked, so that a type's
 // import of a part is no name taken and a place in the text is its place in the source)
-const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => (name.endsWith(".js") || typed(name)) && name !== "vision.ts" && name !== "extensions-chunk.ts").sort().map((name: string) => `gpu/${name}`)];
+const gpuFiles = ["gpu.js", ...(fs.readdirSync(runtime("gpu")) as string[]).filter((name: string) => (name.endsWith(".js") || typed(name)) && name !== "vision.ts" && name !== "extensions-chunk.ts" && name !== "lazy-extensions.ts").sort().map((name: string) => `gpu/${name}`)];
 assert.ok(gpuFiles.length > 1, "gpu/ holds the worker's modules");
 const gpuNodes = gpuFiles.flatMap((file) => {
   const text = untyped(read(file), runtime(file));

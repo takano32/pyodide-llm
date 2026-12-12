@@ -291,6 +291,11 @@ const LATER: Record<string, [string, string][]> = {
   "src/runtime/gpu/lazy-extensions.ts": [
     ['import("./extensions-chunk.ts"))', "quiet: lazy extension chunk returns { ok: false, fallback: 'cpu' } on fetch failure"],
     ['import("./vision.ts"))', "quiet: lazy vision runner returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/vit.ts"))', "quiet: T1025 lazy ViT shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/moe.ts"))', "quiet: T1025 lazy MoE shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/sparse-attn.ts"))', "quiet: T1025 lazy sparse/MLA shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/stateful.ts"))', "quiet: T1025 lazy stateful/RWKV shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
+    ['import("../shaders/mxfp4.ts"))', "quiet: T1025 lazy MXFP4 shader family returns { ok: false, fallback: 'cpu' } on fetch failure"],
   ],
   "src/runtime/benchmark/gpu/matvec.ts": [
     ['built("simdkernel_plain.wasm")).arrayBuffer());', "said"],
@@ -304,6 +309,7 @@ const LATER: Record<string, [string, string][]> = {
   "src/page/main.ts": [
     ['import("./components/ModelPicker.tsx")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./components/HistoryDrawer.tsx")', "quiet: lazy UI panel/component chunk loaded on demand"],
+    ['import("../styles/chat/panels.css")', "quiet: T1022 deferred panels stylesheet loads non-blocking after critical chat CSS"],
     ['import("./structured-doc.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./multitab-sync.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],
     ['import("./voice.ts")', "quiet: lazy UI panel/component chunk loaded on demand"],

@@ -4375,6 +4375,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1024.3](T1024.md) [低][検証] `dist/_astro/core.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1024.3.1](T1024.md) [低][テスト] `dist/_astro/core.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1024.3.2](T1024.md) [低][CI] `dist/_astro/core.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1025](T1025.md) [中][性能][バンドル] `dist/_astro/gpu.*.js`（408 kB）と `shaders.*.js`（286 kB）のモデル族別・機能別遅延分割（Vision/MoE/MLA/RWKV シェーダ分離）
+  - [x] [T1025.1](T1025.md) [中][分析] `dist/_astro/gpu.*.js` のチャンク構成・依存グラフ・初期ロード影響計測
+    - [x] [T1025.1.1](T1025.md) [中][性能] `dist/_astro/gpu.*.js` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定
+    - [x] [T1025.1.2](T1025.md) [中][設計] `dist/_astro/gpu.*.js` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計
+  - [x] [T1025.2](T1025.md) [中][実装] `dist/_astro/gpu.*.js` のコード分割・遅延ロード適用と依存整理
+    - [x] [T1025.2.1](T1025.md) [中][実装] `dist/_astro/gpu.*.js` の静的 import 解除・オンデマンド読み込み化および不要アセット削減
+    - [x] [T1025.2.2](T1025.md) [中][ビルド] `dist/_astro/gpu.*.js` 適用後の `npm run build` / `dist-check.ts` 整合確認
+  - [x] [T1025.3](T1025.md) [低][検証] `dist/_astro/gpu.*.js` のバンドル予算・Slow 4G TTI 回帰ゲート固定
+    - [x] [T1025.3.1](T1025.md) [低][テスト] `dist/_astro/gpu.*.js` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
+    - [x] [T1025.3.2](T1025.md) [低][CI] `dist/_astro/gpu.*.js` の初期チャンク非混入テストおよび本番ビルド回帰確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
