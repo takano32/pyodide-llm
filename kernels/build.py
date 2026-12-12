@@ -18,6 +18,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ASC = ["npx", "asc", "-O3", "--noAssert", "--runtime", "stub", "--importMemory", "--noExportMemory", "--initialMemory", "1"]
@@ -121,15 +122,27 @@ def find_wasm_opt() -> str | None:
     return shutil.which("wasm-opt")
 
 
-def optimize_wasm(path: Path, features: str, *, shared: bool = False, wasm64: bool = False) -> bool:
-    """Run Binaryen wasm-opt -O3 in-place with matching WASM feature flags (T947.1.3)."""
+VALID_OPT_LEVELS: tuple[str, ...] = ("-O0", "-O1", "-O2", "-O3", "-O4", "-Os", "-Oz")
+
+
+def optimize_wasm(
+    path: Path,
+    features: str,
+    *,
+    shared: bool = False,
+    wasm64: bool = False,
+    opt_level: str = "-O3",
+) -> bool:
+    """Run Binaryen wasm-opt in-place with matching WASM feature flags (T947.1.3, T1101)."""
+    if opt_level not in VALID_OPT_LEVELS:
+        raise ValueError(f"Unsupported wasm-opt level {opt_level!r}; expected one of {VALID_OPT_LEVELS}")
     tool = find_wasm_opt()
     if tool is None:
         return False
     feature_set = {f.strip() for f in features.split(",") if f.strip()}
     cmd = [
         tool,
-        "-O3",
+        opt_level,
         "--enable-simd",
         "--enable-bulk-memory",
         "--enable-sign-ext",
@@ -149,12 +162,12 @@ def optimize_wasm(path: Path, features: str, *, shared: bool = False, wasm64: bo
     return True
 
 
-def side_module(source: Path, out: Path, features: str, *, use_wasm_opt: bool = True) -> None:
+def side_module(source: Path, out: Path, features: str, *, use_wasm_opt: bool = True, opt_level: str = "-O3") -> None:
     temporary = Path(out).with_suffix(".tmp.wasm")
     subprocess.run(ASC + [str(source), "-o", str(temporary), "--enable", features], check=True)
     # T947.1.3: apply wasm-opt BEFORE prepending dylink.0 so dylink.0 is never stripped or altered.
     if use_wasm_opt:
-        optimize_wasm(temporary, features, shared=False, wasm64=False)
+        optimize_wasm(temporary, features, shared=False, wasm64=False, opt_level=opt_level)
     wasm = temporary.read_bytes()
     temporary.unlink()
     # No data section (id 11) may exist: nothing would relocate it, and it would overwrite Pyodide's own memory
@@ -175,6 +188,7 @@ def plain_module(
     shared: bool = False,
     wasm64: bool = False,
     use_wasm_opt: bool = True,
+    opt_level: str = "-O3",
 ) -> None:
     """T93: the same kernels as plain WebAssembly, instantiated by src/runtime/forward.js on the memory that holds the
     weights (not Pyodide's). No dylink.0. shared: on a shared memory, for threads that share the weights (stage 2,
@@ -204,7 +218,7 @@ def plain_module(
         check=True,
     )
     if use_wasm_opt:
-        optimize_wasm(out, features, shared=shared, wasm64=wasm64)
+        optimize_wasm(out, features, shared=shared, wasm64=wasm64, opt_level=opt_level)
     print(out, Path(out).stat().st_size, "bytes")
 
 
@@ -235,8 +249,7 @@ def check_budgets(
     if out_dir.exists():
         found = {p.name for p in out_dir.iterdir() if p.is_file() and p.suffix in {".wasm", ".so"}}
         extras = sorted(found - set(KERNEL_BUDGETS.keys()))
-        for extra in extras:
-            failures.append(f"unbudgeted kernel binary in {out_dir}: {extra}")
+        failures.extend(f"unbudgeted kernel binary in {out_dir}: {extra}" for extra in extras)
 
     for name, spec in KERNEL_BUDGETS.items():
         path = out_dir / name
@@ -337,32 +350,144 @@ def check_budgets(
     return summary
 
 
-def build_all(out: Path, *, use_wasm_opt: bool = True) -> None:
+def build_all(out: Path, *, use_wasm_opt: bool = True, opt_level: str = "-O3") -> None:
     here = Path(__file__).parent
     out.mkdir(parents=True, exist_ok=True)  # (src/runtime/built/ is no folder of a fresh checkout: nothing built is committed)
-    side_module(here / "kernel.ts", out / "simdkernel.so", "simd", use_wasm_opt=use_wasm_opt)
-    plain_module(here / "kernel.ts", out / "simdkernel_plain.wasm", "simd", use_wasm_opt=use_wasm_opt)
-    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_plain.wasm", "simd,relaxed-simd", use_wasm_opt=use_wasm_opt)
-    plain_module(here / "kernel.ts", out / "simdkernel_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt)
-    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt)
+    side_module(here / "kernel.ts", out / "simdkernel.so", "simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+    plain_module(here / "kernel.ts", out / "simdkernel_plain.wasm", "simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_plain.wasm", "simd,relaxed-simd", use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+    plain_module(here / "kernel.ts", out / "simdkernel_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+    plain_module(here / "kernel_relaxed.ts", out / "simdkernel_relaxed_shared.wasm", "simd,relaxed-simd", shared=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
     # T101: the same on a 64-bit memory
     for shared in (False, True):
         kind = "shared" if shared else "plain"
-        plain_module(here / "kernel.ts", out / f"simdkernel_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt)
-        plain_module(here / "kernel_relaxed.ts", out / f"simdkernel_relaxed_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt)
+        plain_module(here / "kernel.ts", out / f"simdkernel_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+        plain_module(here / "kernel_relaxed.ts", out / f"simdkernel_relaxed_{kind}64.wasm", "simd,relaxed-simd", shared=shared, wasm64=True, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
     # T363.4: the kernels of llama.cpp's blocks (blocks.ts), in modules of their own: only a model with such rows
     # fetches them
     for shared in (False, True):
         for wasm64 in (False, True):
             kind = ("shared" if shared else "plain") + ("64" if wasm64 else "")
-            plain_module(here / "blocks.ts", out / f"blockkernel_{kind}.wasm", "simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt)
-            plain_module(here / "blocks_relaxed.ts", out / f"blockkernel_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt)
+            plain_module(here / "blocks.ts", out / f"blockkernel_{kind}.wasm", "simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+            plain_module(here / "blocks_relaxed.ts", out / f"blockkernel_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, wasm64=wasm64, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
     # T163: the CPU section's ceilings of /benchmark/ (loops, not kernels), on the memory of its made-up model: plain,
     # and shared where the page is cross-origin isolated (the reading threads)
     for shared in (False, True):
         kind = "shared" if shared else "plain"
-        plain_module(here / "ceilings.ts", out / f"ceilings_{kind}.wasm", "simd", shared=shared, use_wasm_opt=use_wasm_opt)
-        plain_module(here / "ceilings_relaxed.ts", out / f"ceilings_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, use_wasm_opt=use_wasm_opt)
+        plain_module(here / "ceilings.ts", out / f"ceilings_{kind}.wasm", "simd", shared=shared, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+        plain_module(here / "ceilings_relaxed.ts", out / f"ceilings_relaxed_{kind}.wasm", "simd,relaxed-simd", shared=shared, use_wasm_opt=use_wasm_opt, opt_level=opt_level)
+
+
+
+def _bench_simdkernel_node(wasm_path: Path, iterations: int = 200) -> dict[str, float]:
+    """Run a deterministic Node.js micro-benchmark (quantize_x + mul_mat_vec_q8) on a simdkernel binary (T1101)."""
+    script = """
+const fs = require("node:fs");
+const { performance } = require("node:perf_hooks");
+(async () => {
+  const bytes = fs.readFileSync(process.argv[1]);
+  const iters = Number(process.argv[2]);
+  const memory = new WebAssembly.Memory({ initial: 4 });
+  const { instance } = await WebAssembly.instantiate(bytes, { env: { memory } });
+  const exp = instance.exports;
+  const rows = 64, n = 512, ng = n / 32;
+  const xOff = 1024, xqOff = 4096, xsOff = 8192, wqOff = 16384, wsOff = 65536, outOff = 98304;
+  const buf = memory.buffer;
+  const xf = new Float32Array(buf, xOff, n);
+  for (let i = 0; i < n; i++) xf[i] = Math.sin(i * 0.37) * 2.5;
+  const wq = new Int8Array(buf, wqOff, rows * n);
+  for (let i = 0; i < wq.length; i++) wq[i] = ((i * 19 + 7) % 251) - 125;
+  const ws = new Float32Array(buf, wsOff, rows * ng);
+  for (let i = 0; i < ws.length; i++) ws[i] = 0.01 + (i % 7) * 0.002;
+  for (let w = 0; w < 10; w++) {
+    exp.quantize_x(xqOff, xsOff, xOff, n, 0);
+    exp.mul_mat_vec_q8(outOff, xqOff, xsOff, wqOff, wsOff, n, 0, rows);
+  }
+  const t0 = performance.now();
+  for (let it = 0; it < iters; it++) {
+    exp.quantize_x(xqOff, xsOff, xOff, n, 0);
+    exp.mul_mat_vec_q8(outOff, xqOff, xsOff, wqOff, wsOff, n, 0, rows);
+  }
+  const elapsedMs = Math.max(performance.now() - t0, 1e-3);
+  const checksum = new Float32Array(buf, outOff, rows).reduce((a, b) => a + b, 0);
+  process.stdout.write(JSON.stringify({ elapsed_ms: elapsedMs, ops_per_sec: (iters * 1000) / elapsedMs, checksum }));
+})();
+"""
+    proc = subprocess.run(
+        ["node", "-e", script, str(wasm_path), str(iterations)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(proc.stdout)
+
+
+def benchmark_opt_levels(
+    out_dir: Path,
+    *,
+    levels: tuple[str, ...] = ("-O3", "-Oz"),
+    iterations: int = 200,
+    json_path: Path | None = None,
+) -> dict[str, object]:
+    """Measure binary size and execution speed trade-offs across wasm-opt flags (T1101)."""
+    for level in levels:
+        if level not in VALID_OPT_LEVELS:
+            raise ValueError(f"Unsupported wasm-opt level {level!r}; expected one of {VALID_OPT_LEVELS}")
+    tool = find_wasm_opt()
+    if tool is None:
+        raise RuntimeError("wasm-opt not found in node_modules/.bin or PATH")
+
+    base_bin = out_dir / "simdkernel_plain.wasm"
+    with tempfile.TemporaryDirectory(prefix="wasm-opt-tradeoff-") as tmp_str:
+        tmp_dir = Path(tmp_str)
+        if not base_bin.exists():
+            plain_module(Path(__file__).parent / "kernel.ts", tmp_dir / "base.wasm", "simd", use_wasm_opt=False)
+            source_bin = tmp_dir / "base.wasm"
+        else:
+            source_bin = base_bin
+
+        results: dict[str, dict[str, object]] = {}
+        ref_raw: int | None = None
+        ref_ms: float | None = None
+        for level in levels:
+            target = tmp_dir / f"simdkernel_plain_{level.lstrip('-')}.wasm"
+            shutil.copy2(source_bin, target)
+            optimize_wasm(target, "simd", shared=False, wasm64=False, opt_level=level)
+            raw = target.read_bytes()
+            gz_size = len(gzip.compress(raw, compresslevel=9))
+            sec_map = {sec_name: sec_size for _, sec_name, sec_size in parse_sections(raw)}
+            perf = _bench_simdkernel_node(target, iterations=iterations)
+            raw_size = len(raw)
+            elapsed_ms = float(perf["elapsed_ms"])
+            if ref_raw is None:
+                ref_raw = raw_size
+                ref_ms = elapsed_ms
+            size_delta_pct = ((raw_size - ref_raw) / ref_raw) * 100.0 if ref_raw else 0.0
+            speed_ratio = (ref_ms / elapsed_ms) if (ref_ms and elapsed_ms > 0) else 1.0
+            results[level] = {
+                "raw_bytes": raw_size,
+                "gzip_bytes": gz_size,
+                "code_bytes": sec_map.get("code", 0),
+                "size_delta_pct": round(size_delta_pct, 2),
+                "elapsed_ms": round(elapsed_ms, 3),
+                "ops_per_sec": round(float(perf["ops_per_sec"]), 1),
+                "speed_ratio_vs_first": round(speed_ratio, 3),
+                "checksum": float(perf["checksum"]),
+            }
+            print(
+                f"  wasm-opt {level:4s}  raw={raw_size:6d} B ({size_delta_pct:+6.2f}%)  "
+                f"gz={gz_size:6d} B  time={elapsed_ms:7.2f} ms ({speed_ratio:.2f}x)"
+            )
+
+    report: dict[str, object] = {
+        "binary": "simdkernel_plain.wasm",
+        "iterations": iterations,
+        "levels": results,
+    }
+    if json_path is not None:
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return report
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -370,13 +495,20 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("out_dir", type=Path, help="Output directory for compiled .wasm / .so binaries")
     parser.add_argument("--check-budget", action="store_true", help="Only inspect existing binaries and check KERNEL_BUDGETS")
     parser.add_argument("--no-wasm-opt", action="store_true", help="Skip Binaryen wasm-opt post-processing")
-    parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON size/section report")
+    parser.add_argument("--opt-level", default="-O3", choices=VALID_OPT_LEVELS, help="Binaryen wasm-opt optimization level (default: -O3)")
+    parser.add_argument("--benchmark-opt-levels", action="store_true", help="Measure size vs speed trade-off across wasm-opt -O3 and -Oz (T1101)")
+    parser.add_argument("--bench-iterations", type=int, default=200, help="Iterations for --benchmark-opt-levels micro-benchmark")
+    parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON size/section/benchmark report")
     parser.add_argument("--baseline", type=Path, default=None, help="Optional baseline JSON report for regression delta checks")
     parser.add_argument("--max-delta-pct", type=float, default=10.0, help="Max allowed per-binary growth percent vs --baseline")
     args = parser.parse_args(argv)
 
+    if args.benchmark_opt_levels:
+        benchmark_opt_levels(args.out_dir, iterations=args.bench_iterations, json_path=args.json)
+        return
+
     if not args.check_budget:
-        build_all(args.out_dir, use_wasm_opt=not args.no_wasm_opt)
+        build_all(args.out_dir, use_wasm_opt=not args.no_wasm_opt, opt_level=args.opt_level)
     check_budgets(
         args.out_dir,
         json_path=args.json,
