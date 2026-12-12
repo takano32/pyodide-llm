@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1882 [高][WebGPU][安定性] Linux Vulkan（Mesa RADV / ANV / NVIDIA）での `timestamp-query`・サブグループサイズ可変（32 vs 64）耐性検証 — 未着手
-  - [ ] T1882.1 [高][WebGPU] `timestamp-query` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1882.1.1 [高][WGSL] `timestamp-query` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1882.1.2 [高][WebGPU] `timestamp-query` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1882.2 [高][WGSL] `timestamp-query` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1882.2.1 [高][WGSL] `timestamp-query` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1882.2.2 [高][WebGPU] `timestamp-query` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1882.3 [中][検証] `timestamp-query` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1882.3.1 [中][テスト] `timestamp-query` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1882.3.2 [中][CI] `timestamp-query` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1922 [高][WASM][カーネル] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 未着手
   - [ ] T1922.1 [高][WASM] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1922.1.1 [高][WASM] `kernels/kernel.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -18570,21 +18560,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1882 [高][WebGPU][安定性] Linux Vulkan（Mesa RADV / ANV / NVIDIA）での `timestamp-query`・サブグループサイズ可変（32 vs 64）耐性検証 — 状態: **未着手**
-- 背景: AMD Wave64 環境でのサブグループ前提バグを防ぐ。
-
-#### T1882.1 [高][WebGPU] `timestamp-query` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1882.1.1 [高][WGSL] `timestamp-query` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1882.1.2 [高][WebGPU] `timestamp-query` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1882.2 [高][WGSL] `timestamp-query` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1882.2.1 [高][WGSL] `timestamp-query` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1882.2.2 [高][WebGPU] `timestamp-query` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1882.3 [中][検証] `timestamp-query` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1882.3.1 [中][テスト] `timestamp-query` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1882.3.2 [中][CI] `timestamp-query` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1922 [高][WASM][カーネル] `kernels/kernel.ts` の SIMD / Relaxed / WASM64 境界テスト・アライメント検証およびコードサイズ最適化 — 状態: **未着手**
 - 背景: `kernels/kernel.ts`（47行・履歴56コミット）について 非倍数次元・極端入力・サイズ予算・Python 参照値との誤差上限を検証する。
