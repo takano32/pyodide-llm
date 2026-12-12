@@ -12,11 +12,12 @@ import { clearAttachedAudio, getAttachedAudio } from "./audio.ts";
 import { loadingAwake, worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
-import { shouldSubmitOnPromptKeydown } from "./mobile-ui.ts";
+import { postSubmitKeyboardAction, resetPromptAfterSubmit, shouldSubmitOnPromptKeydown } from "./mobile-ui.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
 // and sends with the button.
 let imeComposing = false;
+let submittedViaKeyboard = false;
 prompt.addEventListener("compositionstart", () => {
   imeComposing = true;
 });
@@ -26,6 +27,7 @@ prompt.addEventListener("compositionend", () => {
 prompt.onkeydown = (event) => {
   if (shouldSubmitOnPromptKeydown(event, imeComposing)) {
     event.preventDefault();
+    submittedViaKeyboard = true;
     $el("composer", HTMLFormElement).requestSubmit();
   }
 };
@@ -105,4 +107,9 @@ $("composer").onsubmit = async (event) => {
     ...(media.video && { video: media.video }),
     ...(audio && { audio }),
   });
+  const coarsePointer = typeof matchMedia === "function" ? matchMedia("(pointer: coarse)").matches : false;
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const kbAction = postSubmitKeyboardAction({ coarsePointer, viewportHeight, submittedViaKeyboard });
+  submittedViaKeyboard = false;
+  resetPromptAfterSubmit(prompt, kbAction, fit);
 };

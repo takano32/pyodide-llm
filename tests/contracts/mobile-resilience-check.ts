@@ -3,7 +3,7 @@
 // re-acquisition and leak-free release), and WebGPU device.lost bounded recovery + CPU fallback.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { computePromptHeight } from "../../src/page/mobile-ui.ts";
+import { computePromptHeight, postSubmitKeyboardAction, resetPromptAfterSubmit } from "../../src/page/mobile-ui.ts";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkStoragePersistence, inspectStorage, requestStoragePersistence } from "../../src/page/persistence.ts";
@@ -253,5 +253,29 @@ assert.ok(domSrc.includes("computePromptHeight"), "dom.ts fit() must clamp heigh
 const chatCss = readFileSync("src/styles/chat.css", "utf8");
 assert.ok(chatCss.includes("overscroll-behavior: contain;"), "#prompt must contain internal scroll without rubber-banding page");
 assert.ok(chatCss.includes("max-height: 68px;") && chatCss.includes("max-height: 52px;"), "chat.css must cap #prompt on narrow mobile and keyboard-open");
+
+// T2093: Post-submit textarea height reset & mobile virtual keyboard blur/keep-focus policy
+assert.equal(postSubmitKeyboardAction({ coarsePointer: true, viewportHeight: 300, submittedViaKeyboard: false }), "blur");
+assert.equal(postSubmitKeyboardAction({ coarsePointer: true, viewportHeight: 720, submittedViaKeyboard: false }), "keep-focus");
+assert.equal(postSubmitKeyboardAction({ coarsePointer: false, viewportHeight: 300, submittedViaKeyboard: false }), "keep-focus");
+assert.equal(postSubmitKeyboardAction({ coarsePointer: true, viewportHeight: 300, submittedViaKeyboard: true }), "keep-focus");
+
+let blurred = false;
+let fitted = false;
+const fakePrompt = {
+  style: { height: "120px", overflowY: "auto" },
+  scrollTop: 48,
+  blur() { blurred = true; },
+};
+resetPromptAfterSubmit(fakePrompt, "blur", () => { fitted = true; });
+assert.equal(fakePrompt.style.height, "");
+assert.equal(fakePrompt.style.overflowY, "hidden");
+assert.equal(fakePrompt.scrollTop, 0);
+assert.equal(fitted, true);
+assert.equal(blurred, true);
+
+const composerSrc = readFileSync("src/page/composer.ts", "utf8");
+assert.ok(composerSrc.includes("resetPromptAfterSubmit"), "composer.ts must call resetPromptAfterSubmit on submit");
+assert.ok(composerSrc.includes("postSubmitKeyboardAction"), "composer.ts must apply postSubmitKeyboardAction on submit");
 
 console.log("mobile-resilience-check: ok (storage persistence, wake lock guard, WebGPU device.lost recovery + CPU fallback)");

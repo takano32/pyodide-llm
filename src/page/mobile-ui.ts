@@ -561,3 +561,28 @@ export function computePromptHeight(
   }
   return { heightPx: safeScroll, scrollable: false };
 }
+
+/** T2093: Decide whether to dismiss the mobile virtual keyboard or keep focus after composer submit. */
+export function postSubmitKeyboardAction(opts: {
+  coarsePointer: boolean;
+  viewportHeight: number;
+  submittedViaKeyboard: boolean;
+}): "blur" | "keep-focus" {
+  if (!opts.coarsePointer || opts.submittedViaKeyboard) return "keep-focus";
+  return opts.viewportHeight <= 500 ? "blur" : "keep-focus";
+}
+
+/** T2093: Reset textarea inline height/scroll after submit and apply mobile keyboard blur/keep-focus policy. */
+export function resetPromptAfterSubmit(
+  el: { style: { height: string; overflowY: string }; scrollTop: number; blur?: () => void },
+  action: "blur" | "keep-focus",
+  fitFn: () => void,
+): void {
+  el.style.height = "";
+  el.style.overflowY = "hidden";
+  el.scrollTop = 0;
+  fitFn();
+  if (action === "blur" && typeof el.blur === "function") {
+    el.blur();
+  }
+}
