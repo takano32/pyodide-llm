@@ -95,10 +95,19 @@ type Back = { firstLayer?: Awaited<ReturnType<typeof firstLayer>>; tableRows?: A
 // (tokens.ts's tokenBuffers() makes them) and the form of its layer chosen here (its attention is m.tokenAttention,
 // tokenattention.ts's); no form where none is right (T467: a choice that throws leaves the record, or none, without
 // a form, which every reader asks for: tokensSaid() says null, requests.ts's generate() refuses)
+
+export function validateParallelResidualGpuTokens(plan: { parallel: boolean; layerNorm: boolean; vectors: { attentionPost?: unknown } }): void {
+  if (!plan.parallel) return;
+  if (!plan.layerNorm) throw new Error("a parallel residual without LayerNorm is not on the GPU's tokens");
+  if (plan.vectors.attentionPost) {
+    throw new Error("a parallel residual with post-attention norm cannot share xb on the GPU's tokens");
+  }
+}
+
 async function chooseTokens(m: Model) {
   const { plan } = m;
-  // (tokenPass puts a parallel residual's second norm before o as a dispatch: LayerNorm's, GPT-NeoX's)
-  if (plan.parallel && !plan.layerNorm) throw new Error("a parallel residual without LayerNorm is not on the GPU's tokens");
+  // T154/T1193: guard parallel residual GPU token dispatch order & xb buffer aliasing
+  validateParallelResidualGpuTokens(plan);
   const made = await tokenBuffers(m);
   await chooseTokenAttention(m);
   if (stopping) return;
