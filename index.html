@@ -141,6 +141,12 @@
           <label class="switch"><input id="code-interpreter-toggle" type="checkbox" /> Python Code Interpreter (local sandbox)</label>
           <label class="switch"><input id="diagnostics-toggle" type="checkbox" /> Diagnostics mode (Top-5 logprobs &amp; layers)</label>
           <label id="voice-tts-row" class="switch" hidden><input id="voice-tts-toggle" type="checkbox" /> Auto-read responses (Web Speech)</label>
+          <div id="voice-tts-controls" hidden>
+            <label>TTS speed <output id="voice-tts-rate-value">1.0x</output>
+              <input id="voice-tts-rate" type="range" min="0.5" max="2" step="0.1" value="1" /></label>
+            <label>TTS voice
+              <select id="voice-tts-voice"><option value="">System default</option></select></label>
+          </div>
           <label class="switch"><input id="compare-toggle" type="checkbox" /> 2-model comparison mode</label>
           <label>Mirostat tau <output id="mirostat-tau-value"></output>
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>

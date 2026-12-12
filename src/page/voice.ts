@@ -26,9 +26,17 @@ export type SpeechRecognitionLike = {
 
 export type SpeechRecognitionConstructorLike = new () => SpeechRecognitionLike;
 
+export type SpeechVoiceLike = {
+  name: string;
+  lang: string;
+  default?: boolean;
+};
+
 export type SpeechUtteranceLike = {
   text: string;
   lang: string;
+  rate?: number;
+  voice?: SpeechVoiceLike | null;
   onend: (() => void) | null;
   onerror: (() => void) | null;
 };
@@ -36,8 +44,72 @@ export type SpeechUtteranceLike = {
 export type SpeechSynthesisLike = {
   speak(utterance: SpeechUtteranceLike): void;
   cancel(): void;
+  getVoices?: () => readonly SpeechVoiceLike[];
   speaking?: boolean;
 };
+
+export interface TtsSettings {
+  enabled: boolean;
+  rate: number;
+  voiceName: string;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export const TTS_SETTINGS_STORAGE_KEY = "pyodide-llm:tts-settings";
+export const MIN_TTS_RATE = 0.5;
+export const MAX_TTS_RATE = 2.0;
+export const DEFAULT_TTS_RATE = 1.0;
+
+export function clampTtsRate(rate: number): number {
+  if (!Number.isFinite(rate)) return DEFAULT_TTS_RATE;
+  return Math.round(Math.min(MAX_TTS_RATE, Math.max(MIN_TTS_RATE, rate)) * 10) / 10;
+}
+
+function defaultStorage(): StorageLike | undefined {
+  return typeof localStorage !== "undefined" ? localStorage : undefined;
+}
+
+export function loadTtsSettings(storage: StorageLike | undefined = defaultStorage()): TtsSettings {
+  const fallback: TtsSettings = { enabled: false, rate: DEFAULT_TTS_RATE, voiceName: "" };
+  if (!storage) return fallback;
+  try {
+    const raw = storage.getItem(TTS_SETTINGS_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return fallback;
+    return {
+      enabled: "enabled" in parsed && typeof parsed.enabled === "boolean" ? parsed.enabled : false,
+      rate: "rate" in parsed && typeof parsed.rate === "number" ? clampTtsRate(parsed.rate) : DEFAULT_TTS_RATE,
+      voiceName: "voiceName" in parsed && typeof parsed.voiceName === "string" ? parsed.voiceName.trim() : "",
+    };
+  } catch (err) {
+    console.warn("voice: failed to load persisted TTS settings", err);
+    return fallback;
+  }
+}
+
+export function saveTtsSettings(
+  settings: TtsSettings,
+  storage: StorageLike | undefined = defaultStorage(),
+): TtsSettings {
+  const normalized: TtsSettings = {
+    enabled: Boolean(settings.enabled),
+    rate: clampTtsRate(settings.rate),
+    voiceName: settings.voiceName.trim(),
+  };
+  if (storage) {
+    try {
+      storage.setItem(TTS_SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
+    } catch (err) {
+      console.warn("voice: failed to persist TTS settings", err);
+    }
+  }
+  return normalized;
+}
 
 export type VoiceEnv = {
   SpeechRecognition?: SpeechRecognitionConstructorLike;
@@ -65,11 +137,28 @@ export class SpeechQueueController {
   private speaking = false;
   enabled = false;
   lang: string;
+  rate = DEFAULT_TTS_RATE;
+  voiceName = "";
 
-  constructor(env: VoiceEnv) {
+  constructor(env: VoiceEnv, initial?: Partial<TtsSettings>) {
     this.synth = env.speechSynthesis;
     this.UtteranceCtor = env.SpeechSynthesisUtterance;
     this.lang = env.lang || "ja-JP";
+    if (initial) this.applySettings(initial);
+  }
+
+  applySettings(settings: Partial<TtsSettings>): void {
+    if (typeof settings.enabled === "boolean") this.enabled = settings.enabled;
+    if (typeof settings.rate === "number") this.rate = clampTtsRate(settings.rate);
+    if (typeof settings.voiceName === "string") this.voiceName = settings.voiceName.trim();
+  }
+
+  getSettings(): TtsSettings {
+    return {
+      enabled: this.enabled,
+      rate: clampTtsRate(this.rate),
+      voiceName: this.voiceName,
+    };
   }
 
   get available(): boolean {
@@ -112,6 +201,14 @@ export class SpeechQueueController {
     this.speaking = true;
     const utt = new this.UtteranceCtor(next);
     utt.lang = this.lang;
+    utt.rate = clampTtsRate(this.rate);
+    if (this.voiceName && typeof this.synth.getVoices === "function") {
+      const matched = this.synth.getVoices().find((v) => v.name === this.voiceName);
+      if (matched) {
+        utt.voice = matched;
+        if (matched.lang) utt.lang = matched.lang;
+      }
+    }
     utt.onend = () => {
       this.speaking = false;
       this.pump();
@@ -227,6 +324,21 @@ export function browserVoiceEnv(): VoiceEnv {
           cancel() {
             invokeMethod(synthObj, "cancel", []);
           },
+          getVoices() {
+            const fn: unknown = Reflect.get(synthObj, "getVoices");
+            if (typeof fn !== "function") return [];
+            const raw: unknown = Reflect.apply(fn, synthObj, []);
+            if (!Array.isArray(raw)) return [];
+            const out: SpeechVoiceLike[] = [];
+            for (const item of raw) {
+              if (typeof item === "object" && item !== null && "name" in item && typeof item.name === "string") {
+                const lang = "lang" in item && typeof item.lang === "string" ? item.lang : "";
+                const isDef = "default" in item && typeof item.default === "boolean" ? item.default : false;
+                out.push({ name: item.name, lang, default: isDef });
+              }
+            }
+            return out;
+          },
         }
       : undefined;
   const wrapRec = (ctor: unknown): SpeechRecognitionConstructorLike | undefined => {
@@ -290,18 +402,24 @@ export function mountVoiceUI(): { input: VoiceInputController; tts: SpeechQueueC
   const env = browserVoiceEnv();
   const support = detectVoiceSupport(env);
   const input = new VoiceInputController(env);
-  const tts = new SpeechQueueController(env);
+  const persisted = loadTtsSettings();
+  const tts = new SpeechQueueController(env, persisted);
   activeTts = tts;
 
   const micBtn = document.getElementById("voice-mic");
   const ttsRow = document.getElementById("voice-tts-row");
+  const ttsControls = document.getElementById("voice-tts-controls");
   const ttsToggle = document.getElementById("voice-tts-toggle");
+  const ttsRate = document.getElementById("voice-tts-rate");
+  const ttsRateValue = document.getElementById("voice-tts-rate-value");
+  const ttsVoice = document.getElementById("voice-tts-voice");
   const statusEl = document.getElementById("voice-status");
   const promptEl = document.getElementById("prompt");
   const runBtn = document.getElementById("run");
 
   if (micBtn) micBtn.hidden = !support.recognition;
   if (ttsRow) ttsRow.hidden = !support.synthesis;
+  if (ttsControls) ttsControls.hidden = !support.synthesis;
 
   const showStatus = (msg: string) => {
     if (!statusEl) return;
@@ -344,11 +462,46 @@ export function mountVoiceUI(): { input: VoiceInputController; tts: SpeechQueueC
     });
   }
 
+  const persistCurrentTts = () => {
+    saveTtsSettings(tts.getSettings());
+  };
+
   if (ttsToggle instanceof HTMLInputElement && support.synthesis) {
-    ttsToggle.checked = false;
+    ttsToggle.checked = tts.enabled;
     ttsToggle.addEventListener("change", () => {
       tts.enabled = ttsToggle.checked;
       if (!tts.enabled) tts.interrupt();
+      persistCurrentTts();
+    });
+  }
+
+  if (ttsRate instanceof HTMLInputElement && support.synthesis) {
+    const syncRateLabel = () => {
+      if (ttsRateValue) ttsRateValue.textContent = `${tts.rate.toFixed(1)}x`;
+    };
+    ttsRate.value = String(tts.rate);
+    syncRateLabel();
+    ttsRate.addEventListener("input", () => {
+      tts.rate = clampTtsRate(Number.parseFloat(ttsRate.value));
+      syncRateLabel();
+      persistCurrentTts();
+    });
+  }
+
+  if (ttsVoice instanceof HTMLSelectElement && support.synthesis) {
+    const voices = env.speechSynthesis?.getVoices?.() ?? [];
+    for (const v of voices) {
+      const opt = document.createElement("option");
+      opt.value = v.name;
+      opt.textContent = v.lang ? `${v.name} (${v.lang})` : v.name;
+      ttsVoice.appendChild(opt);
+    }
+    if (tts.voiceName && voices.some((v) => v.name === tts.voiceName)) {
+      ttsVoice.value = tts.voiceName;
+    }
+    ttsVoice.addEventListener("change", () => {
+      tts.voiceName = ttsVoice.value;
+      persistCurrentTts();
     });
   }
 
