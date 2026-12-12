@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1141 [中][Python][カタログ] `scripts/build_catalog_split.ts` と `scripts/verify_catalog.ts` を廃止し Python 版（`.py`）へ完全一本化 — 未着手
-  - [ ] T1141.1 [中][カタログ] `scripts/build_catalog_split.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
-    - [ ] T1141.1.1 [中][検証] `scripts/build_catalog_split.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
-    - [ ] T1141.1.2 [中][ライセンス] `scripts/build_catalog_split.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 未着手
-  - [ ] T1141.2 [中][カタログ] `scripts/build_catalog_split.ts` のカタログ定義修正と生成物再ビルド — 未着手
-    - [ ] T1141.2.1 [中][Python] `scripts/build_catalog_split.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 未着手
-    - [ ] T1141.2.2 [中][UI] `scripts/build_catalog_split.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 未着手
-  - [ ] T1141.3 [低][検証] `scripts/build_catalog_split.ts` の自動検証ゲート・リンクチェック通過確認 — 未着手
-    - [ ] T1141.3.1 [低][テスト] `scripts/build_catalog_split.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 未着手
-    - [ ] T1141.3.2 [低][CI] `scripts/build_catalog_split.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 未着手
 - [ ] T1142 [中][Python][カタログ] カタログ内のリダイレクト・リネーム・gated 化（認証必須化）された HF リポジトリを自動検知し警告する検査を `catalog-links.yml` へ追加 — 未着手
   - [ ] T1142.1 [中][カタログ] `catalog-links.yml` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T1142.1.1 [中][検証] `catalog-links.yml` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -16150,21 +16140,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1141 [中][Python][カタログ] `scripts/build_catalog_split.ts` と `scripts/verify_catalog.ts` を廃止し Python 版（`.py`）へ完全一本化 — 状態: **未着手**
-- 背景: カタログ生成・検証の二重管理を解消しドリフトを根絶する。
-
-#### T1141.1 [中][カタログ] `scripts/build_catalog_split.ts` のメタデータ・URL・ライセンス実態監査 — 状態: **未着手**
-##### T1141.1.1 [中][検証] `scripts/build_catalog_split.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 状態: **未着手**
-##### T1141.1.2 [中][ライセンス] `scripts/build_catalog_split.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認 — 状態: **未着手**
-
-#### T1141.2 [中][カタログ] `scripts/build_catalog_split.ts` のカタログ定義修正と生成物再ビルド — 状態: **未着手**
-##### T1141.2.1 [中][Python] `scripts/build_catalog_split.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行 — 状態: **未着手**
-##### T1141.2.2 [中][UI] `scripts/build_catalog_split.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認 — 状態: **未着手**
-
-#### T1141.3 [低][検証] `scripts/build_catalog_split.ts` の自動検証ゲート・リンクチェック通過確認 — 状態: **未着手**
-##### T1141.3.1 [低][テスト] `scripts/build_catalog_split.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認 — 状態: **未着手**
-##### T1141.3.2 [低][CI] `scripts/build_catalog_split.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認 — 状態: **未着手**
 
 ### T1142 [中][Python][カタログ] カタログ内のリダイレクト・リネーム・gated 化（認証必須化）された HF リポジトリを自動検知し警告する検査を `catalog-links.yml` へ追加 — 状態: **未着手**
 - 背景: 外部リポジトリの公開状態変更によるリンク切れを早期発見する。

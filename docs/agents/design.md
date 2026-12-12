@@ -11,7 +11,7 @@
 ## モジュール・バンドル・コード生成・Python 配布
 
 - **Vite 8 MPA・Preact + Signals・npm workspaces**: ビルドは `vite.config.ts`（`index.html`・`benchmark/index.html`・`decide/index.html`）、UI は Preact + `@preact/signals`、パッケージ境界は `packages/*` と `apps/*`。
-- **分割 JSON カタログ**: モデル定義は `catalog/models.json` に集約し、`node scripts/build_catalog_split.ts` で `catalog/generated/{index,recipes}.json` を生成して `src/models/catalog.ts` から読む。
+- **分割 JSON カタログ**: モデル定義は `catalog/models.json` に集約し、`python3 scripts/build_catalog_split.py` で `catalog/generated/{index,recipes}.json` を生成して `src/models/catalog.ts` から読む。
 - **3 言語 SSOT（`schema/`）**: パッキング・家族定義の単一真実源は `schema/{packings,families}.json`。変更時は `python3 scripts/gen_schema.py` で Python / TypeScript / AssemblyScript 向けコード（`schema/generated/`）を再生成する（`--check` で差分検証）。
 - **WGSL モジュール**: 共通 WGSL は `src/runtime/shaders/wgsl/*.wgsl` に置き、`node scripts/build_wgsl.ts` で `src/runtime/shaders/wgsl-bundle.ts` を生成、`node scripts/validate_wgsl.ts` で静的検証する。
 - **静的 import**: 隣接ファイルは拡張子付き静的 import（`./x.ts`）。遅延ロードは `import("./name.ts")`、Worker は `new Worker(new URL(..., import.meta.url), { type: "module" })`。

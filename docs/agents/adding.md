@@ -4,7 +4,7 @@
 
 ### モデルを一覧に足す（`catalog/models.json`・`src/models/`）
 
-`catalog/models.json` に項目を足し、`node scripts/build_catalog_split.ts` で `catalog/generated/{index,recipes}.json` を更新する（実行時は `src/models/catalog.ts`・`src/models/listed.ts` が読む）。**`bos` と `template` は組**（片方だけだとエラーにならず出力が崩れる）。GGUF は事前に `gguf_check.py tensors` を実ファイルごとに通し、書式は `format_check.py` で本物と突き合わせる。**HF・GGUF・Q8_0 の件数は `README.md` と `docs/architecture.md` にも書き、`tests/checks/docs-check.ts` が一致を検証する**。詳細: [models-list.md](../notes/adding/models-list.md)。
+`catalog/models.json` に項目を足し、`python3 scripts/build_catalog_split.py` で `catalog/generated/{index,recipes}.json` を更新する（実行時は `src/models/catalog.ts`・`src/models/listed.ts` が読む）。**`bos` と `template` は組**（片方だけだとエラーにならず出力が崩れる）。GGUF は事前に `gguf_check.py tensors` を実ファイルごとに通し、書式は `format_check.py` で本物と突き合わせる。**HF・GGUF・Q8_0 の件数は `README.md` と `docs/architecture.md` にも書き、`tests/checks/docs-check.ts` が一致を検証する**。詳細: [models-list.md](../notes/adding/models-list.md)。
 
 ### 家族（`model_type`）を足す（変換器・`schema/`）
 

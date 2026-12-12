@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/build_catalog_split.py (T968.1, T968.3): Python SSOT port of scripts/build_catalog_split.ts.
+"""scripts/build_catalog_split.py (T968.1, T968.3, T1141): Python SSOT catalog split generator.
 
 Reads `catalog/models.json` and emits byte-identical:
   - `catalog/generated/index.json`

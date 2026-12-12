@@ -133,3 +133,15 @@ def test_catalog_links_workflow_uses_python_ssot() -> None:
     assert "python3 scripts/check_hf_links.py" in wf
     assert "check_hf_links.ts" not in wf
     assert "node -e" not in wf
+
+
+def test_catalog_scripts_python_ssot_everywhere() -> None:
+    root = Path(__file__).resolve().parent.parent.parent
+    pkg = (root / "package.json").read_text(encoding="utf-8")
+    mk = (root / "Makefile").read_text(encoding="utf-8")
+    assert "scripts/build_catalog_split.py" in pkg
+    assert "scripts/build_catalog_split.py" in mk
+    for rel in ("package.json", "Makefile", "docs/agents/adding.md", "docs/agents/design.md", "docs/agents/structure.md"):
+        body = (root / rel).read_text(encoding="utf-8")
+        for removed in ("build_catalog_split.ts", "verify_catalog.ts", "check_hf_links.ts"):
+            assert removed not in body, f"Stale TS script reference {removed} found in {rel}"
