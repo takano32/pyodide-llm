@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T999 [中][UI][モバイル] ノッチ・Dynamic Island・ホームインジケータ端末での `env(safe-area-inset-left/right)` 横向き対応 — 未着手
-  - [ ] T999.1 [中][UI] `env(safe-area-inset-left/right)` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
-    - [ ] T999.1.1 [中][モバイル] `env(safe-area-inset-left/right)` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
-    - [ ] T999.1.2 [中][a11y] `env(safe-area-inset-left/right)` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 未着手
-  - [ ] T999.2 [中][UI] `env(safe-area-inset-left/right)` の DOM / CSS / イベント制御実装改修 — 未着手
-    - [ ] T999.2.1 [中][実装] `env(safe-area-inset-left/right)` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 未着手
-    - [ ] T999.2.2 [中][i18n] `env(safe-area-inset-left/right)` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 未着手
-  - [ ] T999.3 [低][検証] `env(safe-area-inset-left/right)` の契約テスト・Playwright モバイル回帰確認 — 未着手
-    - [ ] T999.3.1 [低][テスト] `env(safe-area-inset-left/right)` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
-    - [ ] T999.3.2 [低][ブラウザ] `env(safe-area-inset-left/right)` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
 - [ ] T1000 [中][UI][モバイル] モバイルでのテキスト選択・コピー時の長押しメニューとカスタムタッチハンドラの競合解消 — 未着手
   - [ ] T1000.1 [中][UI] 「### T1000 [中][UI][モバイル] モバイルでのテキスト選択・コピー…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T1000.1.1 [中][モバイル] 「### T1000 [中][UI][モバイル] モバイルでのテキスト選択・コピー…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -16740,21 +16730,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T999 [中][UI][モバイル] ノッチ・Dynamic Island・ホームインジケータ端末での `env(safe-area-inset-left/right)` 横向き対応 — 状態: **未着手**
-- 背景: `T978.3.2` で上下セーフエリアに対応したが、横向き時の左右セーフエリア余白が未反映。
-
-#### T999.1 [中][UI] `env(safe-area-inset-left/right)` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 状態: **未着手**
-##### T999.1.1 [中][モバイル] `env(safe-area-inset-left/right)` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 状態: **未着手**
-##### T999.1.2 [中][a11y] `env(safe-area-inset-left/right)` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認 — 状態: **未着手**
-
-#### T999.2 [中][UI] `env(safe-area-inset-left/right)` の DOM / CSS / イベント制御実装改修 — 状態: **未着手**
-##### T999.2.1 [中][実装] `env(safe-area-inset-left/right)` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装 — 状態: **未着手**
-##### T999.2.2 [中][i18n] `env(safe-area-inset-left/right)` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整 — 状態: **未着手**
-
-#### T999.3 [低][検証] `env(safe-area-inset-left/right)` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
-##### T999.3.1 [低][テスト] `env(safe-area-inset-left/right)` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
-##### T999.3.2 [低][ブラウザ] `env(safe-area-inset-left/right)` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
 
 ### T1000 [中][UI][モバイル] モバイルでのテキスト選択・コピー時の長押しメニューとカスタムタッチハンドラの競合解消 — 状態: **未着手**
 - 背景: チャット応答の一部を長押し選択したい際に意図しないスクロールやボタンフォーカスが割り込まないことを確認する。
