@@ -4,18 +4,36 @@
 // A part of src/runtime/shaders.ts, which is the window: everything outside src/runtime/shaders/ imports that file and no part.
 // The statements are those of the one file shaders.js was, as they were. A part takes its neighbours' names by static imports (T367.3:
 // a bundler links them).
-import { promptForms } from "./prompt.ts";
 import { BLOCK_PACKINGS } from "./common.ts";
-import { ENGINE_SHADERS, TERNARY_SHADERS, BLOCK_SHADERS } from "./engine.ts";
+import { BLOCK_SHADERS, ENGINE_SHADERS, TERNARY_SHADERS } from "./engine.ts";
 import type { Own, PromptForm } from "./prompt.ts";
+import { promptForms } from "./prompt.ts";
 
 // (T368.5) what the key reads of a device, or of the adapter it is made of (a GPUDevice and a GPUAdapter both have
 // them): the features that choose its shaders and the limits that size its tiles. And of the adapter alone, its info
 // (T148: not every browser gives one)
-export type Made = { features: { has(name: string): boolean };
-  limits: Pick<GPUSupportedLimits, "maxComputeWorkgroupStorageSize" | "maxComputeInvocationsPerWorkgroup" | "maxComputeWorkgroupSizeX"> };
+export type Made = {
+  features: { has(name: string): boolean };
+  limits: Pick<
+    GPUSupportedLimits,
+    "maxComputeWorkgroupStorageSize" | "maxComputeInvocationsPerWorkgroup" | "maxComputeWorkgroupSizeX"
+  >;
+};
 type Info = Pick<GPUAdapterInfo, "vendor" | "architecture" | "device" | "description">;
 export type Adapter = Made & { info?: Info };
+
+function assertNonNegativeFiniteLimit(value: number, name: string): number {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`limits.${name} must be a finite non-negative number, got ${value}`);
+  }
+  return value;
+}
+
+function assertValidOwn(own: Own): void {
+  if (own !== null && own !== "ternary" && own !== "blocks") {
+    throw new Error(`unsupported shader own mode: ${String(own)}`);
+  }
+}
 
 // ---- T148: the key of what the page remembers of a device (the shaders it chose, T156: that the CPU was faster than a
 // model on the GPU alone): the adapter and the browser, and the text of the engine's shaders as a short hash (FNV-1a):
@@ -36,16 +54,44 @@ export type Adapter = Made & { info?: Info };
 // flash attention and a token's fused matrices need; packed: WGSL's packed_4x8_integer_dot_product (DP4A)
 export type Features = { half: boolean; shuffles: boolean; subgroups: boolean; packed: boolean };
 export function deviceFeatures(device: Made): Features {
+  if (!device || !device.features || typeof device.features.has !== "function") {
+    throw new Error("device.features.has must be a function");
+  }
   const language = globalThis.navigator?.gpu?.wgslLanguageFeatures;
-  const shuffles = device.features.has("subgroups");
-  return { half: device.features.has("shader-f16"), shuffles, subgroups: shuffles && Boolean(language?.has("subgroup_id")),
-    packed: Boolean(language?.has("packed_4x8_integer_dot_product")) };
+  const hasLang = typeof language?.has === "function";
+  const shuffles = Boolean(device.features.has("subgroups"));
+  return {
+    half: Boolean(device.features.has("shader-f16")),
+    shuffles,
+    subgroups: shuffles && Boolean(hasLang && language.has("subgroup_id")),
+    packed: Boolean(hasLang && language.has("packed_4x8_integer_dot_product")),
+  };
 }
 /** the tiled shaders of T146 a device can make (promptForms; T232, T547.2.3, own: those of a model of ternary weights,
  * or of Q4_K blocks besides int8), by its features (deviceFeatures, T642.16: the record's) and its limits */
-export const devicePromptForms = (features: Features, limits: Made["limits"], own: Own = null) => promptForms({ half: features.half,
-  subgroups: features.shuffles, packed: features.packed, memory: limits.maxComputeWorkgroupStorageSize,
-  threads: Math.min(limits.maxComputeInvocationsPerWorkgroup, limits.maxComputeWorkgroupSizeX), own });
+export const devicePromptForms = (features: Features, limits: Made["limits"], own: Own = null) => {
+  if (!limits) {
+    throw new Error("device limits are required");
+  }
+  assertValidOwn(own);
+  const memory = assertNonNegativeFiniteLimit(
+    limits.maxComputeWorkgroupStorageSize,
+    "maxComputeWorkgroupStorageSize",
+  );
+  const invocations = assertNonNegativeFiniteLimit(
+    limits.maxComputeInvocationsPerWorkgroup,
+    "maxComputeInvocationsPerWorkgroup",
+  );
+  const sizeX = assertNonNegativeFiniteLimit(limits.maxComputeWorkgroupSizeX, "maxComputeWorkgroupSizeX");
+  return promptForms({
+    half: features.half,
+    subgroups: features.shuffles,
+    packed: features.packed,
+    memory,
+    threads: Math.min(invocations, sizeX),
+    own,
+  });
+};
 // T232, ternary: the key of a model of ternary weights, the same with the text of its own shaders hashed after the
 // others': the key of every other model does not hold them (a device keeps what it remembers of those), and a
 // deployment that changes a ternary shader has the ternary models choose anew. T547.2.3: own, a model's own shaders
@@ -57,19 +103,45 @@ export const devicePromptForms = (features: Features, limits: Made["limits"], ow
 // The device's limits are not in it: they size the tiles (none) and nothing in the text, and the worker's key (the adapter's)
 // must be gpu.ts's (the device's)
 export function deviceKey(adapter: Adapter, device: Made = adapter, own: Own = null): string {
+  if (!adapter) {
+    throw new Error("adapter is required");
+  }
+  assertValidOwn(own);
   const info: Partial<Info> = adapter.info ?? {};
   const language = globalThis.navigator?.gpu?.wgslLanguageFeatures;
-  const named = [info.vendor, info.architecture, info.device, info.description, globalThis.navigator?.userAgent,
-    language?.has("packed_4x8_integer_dot_product") ? "packed" : "", language?.has("subgroup_id") ? "subgroup_id" : ""].map((part) => part ?? "").join("|");
+  const hasLang = typeof language?.has === "function";
+  const named = [
+    info.vendor,
+    info.architecture,
+    info.device,
+    info.description,
+    globalThis.navigator?.userAgent,
+    hasLang && language.has("packed_4x8_integer_dot_product") ? "packed" : "",
+    hasLang && language.has("subgroup_id") ? "subgroup_id" : "",
+  ]
+    .map((part) => part ?? "")
+    .join("|");
   // (T547.3.3: a form's texts of the blocks in BLOCK_PACKINGS' order)
-  const tiles = (forms: PromptForm[]) => forms.flatMap((form) => { const b = form.blocks; return [form.name, form.code, ...(b ? BLOCK_PACKINGS.map((packing) => b[packing]) : [])]; });
-  const features = deviceFeatures(device), forms = (own: Own) => devicePromptForms(features, device.limits, own);
+  const tiles = (forms: PromptForm[]) =>
+    forms.flatMap((form) => {
+      const b = form.blocks;
+      return [form.name, form.code, ...(b ? BLOCK_PACKINGS.map((packing) => b[packing]) : [])];
+    });
+  const features = deviceFeatures(device),
+    forms = (mode: Own) => devicePromptForms(features, device.limits, mode);
   let hash = 0x811c9dc5;
   const written = (rows: { text: () => string }[]) => rows.map((row) => row.text());
-  for (const text of [...tiles(forms(null)), ...written(ENGINE_SHADERS),
-    ...(own === "ternary" ? [...tiles(forms("ternary")), ...written(TERNARY_SHADERS)] : own === "blocks" ? [...tiles(forms("blocks")), ...written(BLOCK_SHADERS)] : [])]) {
+  for (const text of [
+    ...tiles(forms(null)),
+    ...written(ENGINE_SHADERS),
+    ...(own === "ternary"
+      ? [...tiles(forms("ternary")), ...written(TERNARY_SHADERS)]
+      : own === "blocks"
+        ? [...tiles(forms("blocks")), ...written(BLOCK_SHADERS)]
+        : []),
+  ]) {
     for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-    hash = Math.imul(hash ^ 0x1f, 0x01000193);  // (the unit separator: in no WGSL)
+    hash = Math.imul(hash ^ 0x1f, 0x01000193); // (the unit separator: in no WGSL)
   }
   return `${named}|${(hash >>> 0).toString(16)}`;
 }
