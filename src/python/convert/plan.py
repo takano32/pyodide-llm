@@ -1,6 +1,9 @@
 # The plan of a conversion: which tensor of the source goes where in the checkpoint, and what is done to it on the way.
-from collections.abc import Callable
-from typing import NamedTuple
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from typing import Any, NamedTuple
 
 import numpy as np
 from engine.layers import rope_frequencies, rope_magnitude, rotated_form, rotated_widths
@@ -8,6 +11,32 @@ from engine.layout import CODES, TABLE, Dims, form_of, linear_form
 
 from convert.config import head_size, normalize, rotary_dim
 from convert.families import family_of, of_layout
+
+Header7 = tuple[int, int, int, int, int, int, int]
+
+
+def _to_native_int(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
+        raise ValueError(f"Expected integer for {label}, got {value!r}")
+    return int(value)
+
+
+def _validate_header(header: Sequence[Any]) -> Header7:
+    """Validate and coerce a 7-int checkpoint header into native arbitrary-precision Python ints (T1588)."""
+    if not isinstance(header, (tuple, list)) or len(header) != 7:
+        got = len(header) if isinstance(header, (tuple, list)) else type(header).__name__
+        raise ValueError(f"Expected 7-int checkpoint header, got {got} elements")
+    dim = _to_native_int(header[0], "hidden_size")
+    hidden = _to_native_int(header[1], "intermediate_size")
+    n_layers = _to_native_int(header[2], "num_hidden_layers")
+    n_heads = _to_native_int(header[3], "num_attention_heads")
+    n_kv_heads = _to_native_int(header[4], "num_key_value_heads")
+    vocab = _to_native_int(header[5], "vocab_size")
+    seq_len = _to_native_int(header[6], "max_seq_len")
+    clean: Header7 = (dim, hidden, n_layers, n_heads, n_kv_heads, vocab, seq_len)
+    if dim <= 0 or hidden <= 0 or n_layers <= 0 or n_heads <= 0 or n_kv_heads <= 0 or vocab == 0 or seq_len <= 0:
+        raise ValueError(f"Non-positive dimension in header: {clean}")
+    return clean
 
 
 class Transform(NamedTuple):
@@ -87,12 +116,12 @@ TRANSFORMS = {
     "transpose": Transform(lambda values, step, head_size: values.T, lambda shape, step: tuple(reversed(shape)),
                            turns_back=True),
     # (one of the stacked parts, and the rows of all of them are one tensor)
-    "heads": Transform(heads_of, lambda shape, step: (shape[0] * step[1], *shape[1:]), moves_rows=True),
-    "part": Transform(part_of, lambda shape, step: (shape[1], shape[0] * step[2]), turns_back=True),
-    "row": Transform(row_of, lambda shape, step: (shape[0] * step[2],)),
+    "heads": Transform(heads_of, lambda shape, step: (int(shape[0]) * int(step[1]), *shape[1:]), moves_rows=True),
+    "part": Transform(part_of, lambda shape, step: (shape[1], int(shape[0]) * int(step[2])), turns_back=True),
+    "row": Transform(row_of, lambda shape, step: (int(shape[0]) * int(step[2]),)),
     # (T649.4: a run of whole rows, the values as they are: a PLaMo 3's q, k and v of its qkv_proj, or the gate and the
     # up of its gate_up_proj, stay in a GGUF's blocks)
-    "rows": Transform(rows_of, lambda shape, step: (step[3], *shape[1:]), moves_rows=True),
+    "rows": Transform(rows_of, lambda shape, step: (int(step[3]), *shape[1:]), moves_rows=True),
     # T253: a Granite's q by its family's scale(), in float32 whatever the tensor was stored as
     "scale": Transform(lambda values, step, head_size: np.asarray(values, dtype=np.float32) * np.float32(step[1]),
                        same_shape, piecewise=True),
@@ -106,7 +135,7 @@ TRANSFORMS = {
     "taps": Transform(lambda values, step, head_size: np.asarray(values).reshape(values.shape[0], -1).T,
                       lambda shape, step: (shape[1], 1, shape[0])),
     # T283: a BitNet's packed matrix unpacked, and multiplied by its scale, a tensor of its own (a number)
-    "planes": Transform(planes_of, lambda shape, step: (shape[0] // 4, *shape[1:])),
+    "planes": Transform(planes_of, lambda shape, step: (int(shape[0]) // 4, *shape[1:])),
     "by": Transform(by_factor, same_shape, piecewise=True),
 }
 
@@ -160,9 +189,9 @@ def resolved(transform, factor):
 
 def source_shape(shape, transform):
     """The shape the Hugging Face tensor must have to become a tensor of this shape."""
-    shape = tuple(shape)
+    shape = tuple(int(dim) for dim in shape)
     for step in reversed(steps_of(transform)):
-        shape = tuple(transform_of(step).source(shape, step))
+        shape = tuple(int(dim) for dim in transform_of(step).source(shape, step))
     return shape
 
 
@@ -170,7 +199,7 @@ def permute_heads(w, heads, head_size):
     # Hugging Face stores each head of wq/wk as [first halves, second halves] (rotate_half);
     # llama2.c rotates adjacent pairs, so interleave the two halves again. A bias is a vector of the same rows,
     # and -1 as the last dimension lets one line do both.
-    if w.shape[0] != heads * head_size:
+    if w.shape[0] != int(heads) * int(head_size):
         # a head of another size reshapes without complaint and turns rows across heads (the review of T124 found
         # half the rows of a Qwen3 0.6B's wq moved so)
         raise ValueError(f"{w.shape[0]} rows are not {heads} heads of {head_size}.")
@@ -190,7 +219,7 @@ def checkpoint_form(config, source):
     config = normalize(config)
     family, size = family_of(config), head_size(config)
     form = {"bias": False, "arch": family.arch, "qk_norm": False,
-            "head_dim": 0 if size * config["num_attention_heads"] == config["hidden_size"] else size,
+            "head_dim": 0 if int(size) * int(config["num_attention_heads"]) == int(config["hidden_size"]) else int(size),
             "linear": None, "rotated": getattr(source, "rotated", None), "convolution": None}
     # what its tensors say (a Llama's biases and norms of its heads), and what its config.json says
     form.update(family.found(source))
@@ -200,7 +229,7 @@ def checkpoint_form(config, source):
         # Held to the model here: signs for every width its matrices read, in whole blocks, and no GPT-2's
         if not family.rotatable:
             raise ValueError("This model cannot be converted: a GPT-2, a GPT-NeoX or an LFM2 in a rotated basis.")
-        rotated_form(form["rotated"], rotated_widths(config["hidden_size"], size * config["num_attention_heads"],
+        rotated_form(form["rotated"], rotated_widths(config["hidden_size"], int(size) * int(config["num_attention_heads"]),
                                                      config["intermediate_size"], linear_form(form["linear"])))
     return form
 
@@ -212,8 +241,9 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
     And the shapes of the rows. The sources are the layout's family's, by the row's name (convert/families/). prefix:
     what stands in front of the source's names (name_prefix(): no default, a GPT-2's "transformer." is no other's). scale:
     what q is multiplied by (the family's scale(), T253), for a layout without biases and without norms of its heads."""
+    clean_header = _validate_header(header)
     form = form_of(form)
-    arch, d = form["arch"], Dims(header, form)
+    arch, d = form["arch"], Dims(clean_header, form)
     rows = d.rows()
     sources = (family or of_layout(arch)).sources(d, prefix, rotary)
     if scale != 1.0:
@@ -241,7 +271,7 @@ def conversion_plan(header, form, prefix, rotary=0, scale=1.0, family=None):
             plan.append([(name.format(layer, e), of(layer)) for layer in d.layers(row.per) for e in range(d.moe["experts"])])
         else:
             plan.append([(name.format(layer), of(layer)) for layer in d.layers(row.per)] if row.per else [(name, transform)])
-    return plan, [row.shape for row in rows]
+    return plan, [tuple(int(dim) for dim in row.shape) for row in rows]
 
 
 def model_plan(config, source, header, form):
@@ -270,8 +300,8 @@ def rope_table(config, header, which):
     table_fn = family_of(config).table
     if table_fn is not None:
         return table_fn(config, header, which)  # (T331: a Gemma 4's)
-    size, seq_len = head_size(config), header[6]
-    width = rotary_dim(config) if family_of(config).partly else size
+    size, seq_len = int(head_size(config)), int(header[6])
+    width = int(rotary_dim(config)) if family_of(config).partly else size
     positions = np.arange(seq_len, dtype=np.float64)[:, None]
     frequencies = rope_frequencies(width, config.get("rope_theta", 10000.0), config.get("rope_scaling"))
     table = (np.cos if which == 0 else np.sin)(positions * frequencies) * rope_magnitude(config.get("rope_scaling"))
@@ -282,41 +312,134 @@ def rope_table(config, header, which):
     return full
 
 
+def plan_layout_summary(
+    header: Sequence[Any],
+    dtype: str,
+    form: dict[str, Any] | None = None,
+    *,
+    shard_bytes: int | None = None,
+) -> dict[str, Any]:
+    """T1588: Dry-run 64-bit layout summary (parameter count, monotonic tensor offsets, and optional shard ranges).
+
+    Uses arbitrary-precision Python ints throughout so 70B+ checkpoints (> 2^31 / 2^32 bytes, > 100 GiB) never suffer
+    32-bit integer overflow.
+    """
+    from engine.dtypes import dtype_of
+    from engine.layout import file_size, placed, tensor_rows
+
+    clean_header = _validate_header(header)
+    if shard_bytes is not None:
+        shard_limit = _to_native_int(shard_bytes, "shard_bytes")
+        if shard_limit <= 0:
+            raise ValueError(f"shard_bytes must be a positive integer, got {shard_bytes!r}")
+    else:
+        shard_limit = None
+
+    resolved_dtype = dtype_of(dtype)
+    resolved_form = form_of(form)
+    rows = tensor_rows(clean_header, resolved_form)
+    places = placed(rows, resolved_dtype)
+
+    total_parameters = 0
+    for row in rows:
+        shape = tuple(_to_native_int(d, f"row.{row.name}.shape") for d in row.shape)
+        if any(d <= 0 for d in shape):
+            raise ValueError(f"Non-positive tensor dimension in row {row.name!r}: {shape}")
+        if row.role not in (TABLE, CODES):
+            total_parameters += math.prod(shape)
+
+    running_offset = 28
+    tensor_offsets: list[tuple[str, int, int]] = []
+    for place in places:
+        row_name = place.row.name
+        offset = _to_native_int(place.offset, f"place.{row_name}.offset")
+        size = _to_native_int(place.size, f"place.{row_name}.size")
+        if size < 0 or offset != running_offset:
+            raise ValueError(
+                f"Non-monotonic or negative tensor placement for {row_name!r}: "
+                f"offset={offset}, expected={running_offset}, size={size}"
+            )
+        tensor_offsets.append((row_name, offset, size))
+        running_offset += size
+
+    checkpoint_bytes = int(file_size(rows, resolved_dtype))
+    if checkpoint_bytes != running_offset or checkpoint_bytes < 28:
+        raise ValueError(
+            f"Checkpoint byte total mismatch: file_size={checkpoint_bytes}, placed_end={running_offset}"
+        )
+
+    shard_ranges: list[tuple[int, int]] = []
+    if shard_limit is not None:
+        pos = 0
+        while pos < checkpoint_bytes:
+            length = min(shard_limit, checkpoint_bytes - pos)
+            shard_ranges.append((pos, length))
+            pos += length
+
+    return {
+        "header": clean_header,
+        "dtype": resolved_dtype,
+        "total_parameters": total_parameters,
+        "checkpoint_bytes": checkpoint_bytes,
+        "tensor_count": len(rows),
+        "tensor_offsets": tensor_offsets,
+        "shard_ranges": shard_ranges,
+    }
+
+
 def estimate_conversion_footprint(
     header: tuple[int, int, int, int, int, int, int],
     dtype: str,
-    form: dict | None = None,
+    form: dict[str, Any] | None = None,
     *,
     stream_chunk_bytes: int = 8 * 1024 * 1024,
     manifest_overhead_bytes: int = 4096,
 ) -> dict[str, int]:
-    """T1138: Estimate exact checkpoint output bytes, storage bytes, and peak conversion memory before converting."""
-    import math
-
+    """T1138, T1588: Estimate exact 64-bit checkpoint output bytes, storage bytes, and peak conversion memory."""
     from engine.dtypes import dtype_of
-    from engine.layout import file_size, tensor_rows
+    from engine.layout import file_size, placed, tensor_rows
 
-    if len(header) != 7:
-        raise ValueError(f"Expected 7-int checkpoint header, got {len(header)} elements")
-    dim, _hidden, n_layers, n_heads, n_kv_heads, _vocab, seq_len = header
-    if dim <= 0 or n_layers <= 0 or n_heads <= 0 or n_kv_heads <= 0 or seq_len <= 0:
-        raise ValueError(f"Non-positive dimension in header: {header}")
+    clean_header = _validate_header(header)
+    dim, _hidden, n_layers, n_heads, n_kv_heads, _vocab, seq_len = clean_header
+
+    chunk_bytes = _to_native_int(stream_chunk_bytes, "stream_chunk_bytes")
+    overhead_bytes = _to_native_int(manifest_overhead_bytes, "manifest_overhead_bytes")
 
     resolved_dtype = dtype_of(dtype)
     resolved_form = form_of(form)
-    rows = tensor_rows(header, resolved_form)
+    rows = tensor_rows(clean_header, resolved_form)
+    places = placed(rows, resolved_dtype)
+
+    running_offset = 28
+    for place in places:
+        row_name = place.row.name
+        offset = _to_native_int(place.offset, f"place.{row_name}.offset")
+        size = _to_native_int(place.size, f"place.{row_name}.size")
+        if size < 0 or offset != running_offset:
+            raise ValueError(f"Non-monotonic placement in checkpoint footprint for {row_name!r}")
+        running_offset += size
+
     checkpoint_bytes = int(file_size(rows, resolved_dtype))
+    if checkpoint_bytes != running_offset:
+        raise ValueError(f"Checkpoint byte total mismatch: file_size={checkpoint_bytes}, placed_end={running_offset}")
 
     largest_tensor_f32_bytes = 0
     for row in rows:
+        shape = tuple(_to_native_int(d, f"row.{row.name}.shape") for d in row.shape)
+        if any(d <= 0 for d in shape):
+            raise ValueError(f"Non-positive tensor dimension in row {row.name!r}: {shape}")
         # Per-layer stacked tensors are converted one layer slice at a time
-        slice_elems = math.prod(row.shape[1:]) if row.per and len(row.shape) > 1 else math.prod(row.shape)
-        largest_tensor_f32_bytes = max(largest_tensor_f32_bytes, int(slice_elems) * 4)
+        slice_elems = math.prod(shape[1:]) if row.per and len(shape) > 1 else math.prod(shape)
+        largest_tensor_f32_bytes = max(largest_tensor_f32_bytes, slice_elems * 4)
 
-    eff_head_dim = int(resolved_form.get("head_dim") or (dim // n_heads))
-    kv_cache_f16_bytes = int(2 * n_layers * seq_len * n_kv_heads * eff_head_dim * 2)
-    working_buffer_bytes = max(largest_tensor_f32_bytes, max(int(stream_chunk_bytes), 0))
-    storage_bytes = checkpoint_bytes + max(int(manifest_overhead_bytes), 0)
+    raw_hd = resolved_form.get("head_dim")
+    eff_head_dim = _to_native_int(raw_hd, "head_dim") if raw_hd else (dim // n_heads)
+    if eff_head_dim <= 0:
+        raise ValueError(f"Non-positive effective head_dim={eff_head_dim} for header {clean_header}")
+
+    kv_cache_f16_bytes = 2 * n_layers * seq_len * n_kv_heads * eff_head_dim * 2
+    working_buffer_bytes = max(largest_tensor_f32_bytes, max(chunk_bytes, 0))
+    storage_bytes = checkpoint_bytes + max(overhead_bytes, 0)
     peak_memory_bytes = checkpoint_bytes + working_buffer_bytes + kv_cache_f16_bytes
 
     return {
