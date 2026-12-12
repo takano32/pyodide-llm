@@ -51,6 +51,8 @@ const seven = (bits: number) => {
   return bits | ((ones & 1) << 7);
 };
 function iqWeights(blocks: Uint8Array, bytes: number, entryOf: (p: number, entry: number) => [number, number, number], codebooks: Uint8Array) {
+  if (blocks.length % bytes !== 0) throw new Error(`iqWeights: blocks length (${blocks.length}) must be a multiple of ${bytes}`);
+  if (blocks.length > 0 && codebooks.length < CODEBOOK_BYTES) throw new Error(`iqWeights: codebooks length (${codebooks.length}) < ${CODEBOOK_BYTES}`);
   const out = new Float32Array((blocks.length / bytes) * 256), grid = new Int8Array(codebooks.buffer, codebooks.byteOffset, codebooks.length);
   for (let p = 0, t0 = 0; p < blocks.length; p += bytes, t0 += 256) {
     const d = halfAt(blocks, p);
@@ -72,6 +74,8 @@ const at16 = (...offsets: number[]) => (block: Uint8Array, at: number, bits: num
 // (T547.3.5: the weights of blocks of `bytes` each, a block's 256 by read(p, the codebooks as int8, its 256 of out))
 const f = Math.fround;
 function readBlocks(blocks: Uint8Array, bytes: number, codebooks: Uint8Array, read: (p: number, grid: Int8Array, out: Float32Array) => void) {
+  if (blocks.length % bytes !== 0) throw new Error(`readBlocks: blocks length (${blocks.length}) must be a multiple of ${bytes}`);
+  if (blocks.length > 0 && codebooks.length < CODEBOOK_BYTES) throw new Error(`readBlocks: codebooks length (${codebooks.length}) < ${CODEBOOK_BYTES}`);
   const out = new Float32Array((blocks.length / bytes) * 256), grid = new Int8Array(codebooks.buffer, codebooks.byteOffset, codebooks.length);
   for (let p = 0, t0 = 0; p < blocks.length; p += bytes, t0 += 256) read(p, grid, out.subarray(t0, t0 + 256));
   return out;
@@ -113,6 +117,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     scale: at16(0, 2),
     weights(blocks: Uint8Array) {
+      if (blocks.length % 144 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 144`);
       const out = new Float32Array((blocks.length / 144) * 256);
       for (let p = 0, t0 = 0; p < blocks.length; p += 144, t0 += 256) {
         const d = halfAt(blocks, p), dmin = halfAt(blocks, p + 2), h = p + 4;
@@ -141,6 +146,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     scale: at16(80, 82),
     weights(blocks: Uint8Array) {
+      if (blocks.length % 84 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 84`);
       const out = new Float32Array((blocks.length / 84) * 256);
       for (let p = 0, t0 = 0; p < blocks.length; p += 84, t0 += 256) {
         const d = halfAt(blocks, p + 80), dmin = halfAt(blocks, p + 82);
@@ -174,6 +180,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     scale: at16(108),
     weights(blocks: Uint8Array) {
+      if (blocks.length % 110 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 110`);
       const out = new Float32Array((blocks.length / 110) * 256);
       for (let p = 0, t0 = 0; p < blocks.length; p += 110, t0 += 256) {
         const d = halfAt(blocks, p + 108);
@@ -215,6 +222,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     scale: at16(0, 2),
     weights(blocks: Uint8Array) {
+      if (blocks.length % 176 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 176`);
       const out = new Float32Array((blocks.length / 176) * 256);
       for (let p = 0, t0 = 0; p < blocks.length; p += 176, t0 += 256) {
         const d = halfAt(blocks, p), dmin = halfAt(blocks, p + 2), h = p + 4;
@@ -250,6 +258,7 @@ fn blk_scales(block: u32, g: u32) -> vec4<f32> {
 }`,
     scale: at16(208),
     weights(blocks: Uint8Array) {
+      if (blocks.length % 210 !== 0) throw new Error(`superblock weights: blocks length (${blocks.length}) must be a multiple of 210`);
       const out = new Float32Array((blocks.length / 210) * 256);
       for (let p = 0, t0 = 0; p < blocks.length; p += 210, t0 += 256) {
         const d = halfAt(blocks, p + 208);
