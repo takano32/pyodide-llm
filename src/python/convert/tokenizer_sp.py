@@ -1,80 +1,151 @@
-# convert/tokenizer_sp.py (T774): SentencePiece protobuf readers split from convert/tokenizer.py.
+# convert/tokenizer_sp.py (T774, T1550): SentencePiece protobuf readers split from convert/tokenizer.py.
 # The tokenizer's conversion: tokenizer.json (Unigram, byte-level BPE, a sentencepiece BPE model written out) and
 # sentencepiece models to tokenizer.bin and the options the engine needs.
+from __future__ import annotations
+
+import math
 import struct
+from collections.abc import Iterator
 
-UNMATCHABLE = -1e9  # control, unknown and byte pieces must never match user text: llm.py skips such scores
+UNMATCHABLE: float = -1e9  # control, unknown and byte pieces must never match user text: llm.py skips such scores
+MAX_VARINT_BYTES: int = 10  # 64-bit protobuf varint upper bound
+MAX_MODEL_BYTES: int = 256 * 1024 * 1024  # 256 MiB defensive upper bound
+
+BytesLike = bytes | bytearray | memoryview
 
 
+def _as_bytes_view(data: BytesLike, label: str = "protobuf data") -> memoryview:
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise TypeError(f"{label} must be bytes-like, got {type(data).__name__}")
+    view = memoryview(data)
+    if view.ndim != 1 or view.itemsize != 1:
+        view = view.cast("B")
+    if len(view) > MAX_MODEL_BYTES:
+        raise ValueError(f"{label} exceeds maximum supported size ({len(view)} > {MAX_MODEL_BYTES} bytes)")
+    return view
 
-def protobuf_fields(data):
+
+def _require_nested_bytes(value: int | bytes, field_name: str) -> bytes:
+    if not isinstance(value, bytes):
+        raise ValueError(f"SentencePiece {field_name} must be length-delimited bytes")
+    return value
+
+
+def _require_int_field(value: int | bytes, field_name: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise ValueError(f"SentencePiece {field_name} must be a varint integer")
+    return value
+
+
+def protobuf_fields(data: BytesLike) -> Iterator[tuple[int, int | bytes]]:
     """Yield (field number, value) of one protobuf message; nested messages come back as bytes."""
+    view = _as_bytes_view(data)
+    n = len(view)
     i = 0
 
-    def varint():
+    def varint() -> int:
         nonlocal i
-        value = shift = 0
+        value = 0
+        shift = 0
         while True:
-            byte = data[i]
+            if i >= n:
+                raise ValueError("truncated protobuf varint")
+            if shift >= MAX_VARINT_BYTES * 7:
+                raise ValueError("protobuf varint exceeds 10 bytes")
+            byte = view[i]
             i += 1
             value |= (byte & 0x7F) << shift
             shift += 7
-            if not byte & 0x80:
+            if not (byte & 0x80):
                 return value
 
-    while i < len(data):
+    while i < n:
         key = varint()
         field, wire_type = key >> 3, key & 7
+        if field == 0:
+            raise ValueError("invalid protobuf field number 0")
         if wire_type == 0:
             yield field, varint()
         elif wire_type == 1:
-            yield field, data[i:i + 8]
+            if i + 8 > n:
+                raise ValueError("truncated protobuf fixed64 field")
+            yield field, bytes(view[i : i + 8])
             i += 8
         elif wire_type == 2:
             size = varint()
-            yield field, data[i:i + size]
+            if size < 0 or i + size > n:
+                raise ValueError(f"truncated protobuf length-delimited field (need {size} bytes, have {n - i})")
+            yield field, bytes(view[i : i + size])
             i += size
         elif wire_type == 5:
-            yield field, data[i:i + 4]
+            if i + 4 > n:
+                raise ValueError("truncated protobuf fixed32 field")
+            yield field, bytes(view[i : i + 4])
             i += 4
         else:
             raise ValueError(f"unsupported protobuf wire type {wire_type}")
 
 
-def sentencepiece_pieces(model):
+def sentencepiece_pieces(model: BytesLike) -> Iterator[tuple[str, float, bool]]:
     """(text, score, matchable) of a sentencepiece model (spiece.model, tokenizer.model), given as bytes."""
     NORMAL, USER_DEFINED = 1, 4
     for field, value in protobuf_fields(model):
         if field == 1:  # ModelProto.pieces
-            piece = dict(protobuf_fields(value))
-            score = struct.unpack("<f", piece[2])[0] if 2 in piece else 0.0
-            yield piece.get(1, b"").decode("utf-8"), score, piece.get(3, NORMAL) in (NORMAL, USER_DEFINED)
+            piece = dict(protobuf_fields(_require_nested_bytes(value, "piece entry")))
+            if 2 in piece:
+                raw_score = piece[2]
+                if not isinstance(raw_score, bytes) or len(raw_score) != 4:
+                    raise ValueError("invalid SentencePiece piece score field")
+                score = float(struct.unpack("<f", raw_score)[0])
+                if not math.isfinite(score):
+                    raise ValueError(f"non-finite SentencePiece piece score: {score!r}")
+            else:
+                score = 0.0
+            raw_text = piece.get(1, b"")
+            if not isinstance(raw_text, bytes):
+                raise ValueError("invalid SentencePiece piece text field")
+            try:
+                text = raw_text.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise ValueError("invalid UTF-8 in SentencePiece piece") from exc
+            piece_type = _require_int_field(piece.get(3, NORMAL), "piece type")
+            yield text, score, piece_type in (NORMAL, USER_DEFINED)
 
 
-def sentencepiece_specials(model):
+def sentencepiece_specials(model: BytesLike) -> list[str]:
     """The control pieces of a sentencepiece model (<s>, </s>, sarashina's <|user|>): the special tokens a chat
     template writes between the turns. The engine's search of the vocabulary never finds them, so a template read
     from the model (T127) needs them named; without, "</s>" became four tokens of text."""
     CONTROL = 3
-    specials = []
+    specials: list[str] = []
     for field, value in protobuf_fields(model):
         if field == 1:
-            piece = dict(protobuf_fields(value))
+            piece = dict(protobuf_fields(_require_nested_bytes(value, "piece entry")))
             if piece.get(3) == CONTROL and piece.get(1):
-                specials.append(piece[1].decode("utf-8"))
+                raw_text = piece[1]
+                if not isinstance(raw_text, bytes):
+                    raise ValueError("invalid SentencePiece control piece text field")
+                try:
+                    specials.append(raw_text.decode("utf-8"))
+                except UnicodeDecodeError as exc:
+                    raise ValueError("invalid UTF-8 in SentencePiece control piece") from exc
     return specials
 
 
-def sentencepiece_charsmap(model):
+def sentencepiece_charsmap(model: BytesLike) -> bytes:
     """A sentencepiece model's normalizer: its normalizer_spec's precompiled_charsmap (T216), b"" for none (identity:
     Llama's, Mistral's)."""
     for field, value in protobuf_fields(model):
         if field == 3:  # normalizer_spec
-            return bytes(dict(protobuf_fields(value)).get(2, b""))
+            spec = dict(protobuf_fields(_require_nested_bytes(value, "normalizer_spec")))
+            raw_map = spec.get(2, b"")
+            if not isinstance(raw_map, bytes):
+                raise ValueError("SentencePiece precompiled_charsmap must be bytes")
+            return bytes(raw_map)
     return b""
 
 
-def sentencepiece_options(model):
+def sentencepiece_options(model: BytesLike) -> dict[str, object]:
     """Llama(tokenizer_kind=, collapse=, unknown=) from the pieces and the trainer and normalizer specs of a
     sentencepiece model. Its normalizer is its own map, in tokenizer.bin (sentencepiece_charsmap, T216).
 
@@ -87,20 +158,31 @@ def sentencepiece_options(model):
     whatever pieces happen to be at byte + 3."""
     UNIGRAM, BPE = 1, 2
     UNKNOWN, BYTE = 2, 6
-    kind, collapse, dummy = UNIGRAM, True, True  # sentencepiece's own defaults
-    unknown, spelled, index = None, False, 0
+    kind: int = UNIGRAM
+    collapse: bool = True
+    dummy: bool = True  # sentencepiece's own defaults
+    unknown: int | None = None
+    spelled: bool = False
+    index: int = 0
     for field, value in protobuf_fields(model):
         if field == 1:  # a piece: its type
-            piece_type = dict(protobuf_fields(value)).get(3, 1)
+            piece = dict(protobuf_fields(_require_nested_bytes(value, "piece entry")))
+            piece_type = _require_int_field(piece.get(3, 1), "piece type")
             unknown = index if piece_type == UNKNOWN and unknown is None else unknown
             spelled |= piece_type == BYTE
             index += 1
         elif field == 2:  # trainer_spec.model_type
-            kind = dict(protobuf_fields(value)).get(3, UNIGRAM)
+            trainer = dict(protobuf_fields(_require_nested_bytes(value, "trainer_spec")))
+            kind = _require_int_field(trainer.get(3, UNIGRAM), "trainer_spec.model_type")
         elif field == 3:  # normalizer_spec: its add_dummy_prefix and remove_extra_whitespaces
-            spec = dict(protobuf_fields(value))
-            dummy, collapse = bool(spec.get(3, 1)), bool(spec.get(4, 1))
+            spec = dict(protobuf_fields(_require_nested_bytes(value, "normalizer_spec")))
+            dummy = bool(_require_int_field(spec.get(3, 1), "normalizer_spec.add_dummy_prefix"))
+            collapse = bool(_require_int_field(spec.get(4, 1), "normalizer_spec.remove_extra_whitespaces"))
     if kind not in (UNIGRAM, BPE):
         raise ValueError("This sentencepiece model is neither unigram nor BPE.")
-    return {"tokenizer_kind": "unigram" if kind == UNIGRAM else "bpe", **({"collapse": True} if collapse else {}),
-            **({"unknown": unknown} if unknown is not None and not spelled else {}), **({} if dummy else {"prefixed": "never"})}
+    return {
+        "tokenizer_kind": "unigram" if kind == UNIGRAM else "bpe",
+        **({"collapse": True} if collapse else {}),
+        **({"unknown": unknown} if unknown is not None and not spelled else {}),
+        **({} if dummy else {"prefixed": "never"}),
+    }
