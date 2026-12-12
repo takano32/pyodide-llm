@@ -76,8 +76,16 @@ def stripping(added):
     return {"stripped": sides} if sides else {}
 
 
+def _require_positive_vocab_size(vocab_size: int) -> int:
+    """Validate that vocab_size (embedding row count) is a strictly positive int."""
+    if isinstance(vocab_size, bool) or not isinstance(vocab_size, int) or vocab_size <= 0:
+        raise ValueError(f"vocab_size must be a positive int, got {vocab_size!r}")
+    return vocab_size
+
+
 def tokenizer_json(data, vocab_size, said, last):
     """The vocabulary of a tokenizer.json (its bytes). last (T257): see Conversion."""
+    _require_positive_vocab_size(vocab_size)
     try:
         parsed = json.loads(data)
     except ValueError:
@@ -95,6 +103,7 @@ def tokenizer_json(data, vocab_size, said, last):
 
 def json_vocabulary(parsed, vocab_size, said):
     """The vocabulary of a tokenizer.json, parsed."""
+    _require_positive_vocab_size(vocab_size)
     options = tokenizer_json_options(parsed)
     every = list(tokenizer_json_pieces(parsed))
     pieces = with_a_row(every, parsed, vocab_size)
@@ -103,7 +112,14 @@ def json_vocabulary(parsed, vocab_size, said):
     del every
     tokenizer = tokenizer_bin(pieces, vocab_size, spaces=options["tokenizer_kind"] != "bytebpe",
                               charsmap=tokenizer_json_charsmap(parsed))
-    added = [token for token in parsed.get("added_tokens", []) if token.get("id", 0) < vocab_size]
+    added = [
+        token
+        for token in parsed.get("added_tokens", [])
+        if isinstance(token, dict)
+        and isinstance((tid := token.get("id", 0)), int)
+        and not isinstance(tid, bool)
+        and 0 <= tid < vocab_size
+    ]
     options = {**options, **stripping(added)}
     specials = [token["content"] for token in added if token.get("special")]
     # T143: the added tokens it does not call special are read as one token wherever they are too, by the real
@@ -114,6 +130,7 @@ def json_vocabulary(parsed, vocab_size, said):
 
 def sentencepiece(data, vocab_size, said, last):
     """The vocabulary of a sentencepiece model (its bytes)."""
+    _require_positive_vocab_size(vocab_size)
     pieces = list(sentencepiece_pieces(data))
     tokenizer = tokenizer_bin(pieces, vocab_size, charsmap=sentencepiece_charsmap(data))
     # (T265, T308) and what only tokenizer_config.json says of a sentencepiece model. A model with no dummy
@@ -155,6 +172,7 @@ def plamo(data, vocab_size, said, last):
     never matches text; every other piece does, a control one too (with a score of 0, as PLaMo's search has it).
     The specials are the control pieces PLaMo cuts a text around (<|plamo:…|>); the others its search finds as it
     finds any piece. breaks: what tokenizer_config.json says of the runs to cut around."""
+    _require_positive_vocab_size(vocab_size)
     rows = plamo_rows(data)
     pieces = [(text, float(score), kind != "BYTE") for text, score, kind, *_ in rows]
     breaks = {name: said[key] for name, key in (("spaces", "break_around_consecutive_spaces_threshold"),
@@ -175,6 +193,7 @@ QWEN_TIKTOKEN_SPECIALS = ("<|endoftext|>", "<|im_start|>", "<|im_end|>", *(f"<|e
 def qwen_tiktoken(data, vocab_size, said, last):
     """T618: the vocabulary of Qwen v1's qwen.tiktoken (base64_bytes rank per line), read by the engine's bytebpe
     with the qwen pretokenizer. Ranks map to -float(rank) so lower-rank merges win first."""
+    _require_positive_vocab_size(vocab_size)
     byte_to_char = byte_chars()
     ranked = {}
     for line in bytes(data).decode("utf-8").splitlines():
@@ -214,11 +233,13 @@ def vocabulary_kind(name):
 
 def vocabulary_of(data, name, vocab_size, tokenizer_config=None, last=True):
     """The Vocabulary of a tokenizer file (its bytes and its name)."""
+    _require_positive_vocab_size(vocab_size)
     return VOCABULARIES[vocabulary_kind(name)](data, vocab_size, described(tokenizer_config), last)
 
 
 def gguf_vocabulary(metadata, vocab_size):
     """The Vocabulary a GGUF holds (gguf_tokenizer()'s): the BOS it names is the config's (gguf_model()), none here."""
+    _require_positive_vocab_size(vocab_size)
     tokenizer, options, tokenizer_config, specials, added = gguf_tokenizer(metadata, vocab_size)
     return Vocabulary(tokenizer, options, described(tokenizer_config), tuple(specials), tuple(added))
 
@@ -346,6 +367,12 @@ def dequantize_embedding_chunk(
     """Dequantize a chunk produced by `quantize_embedding_chunked()` back to float32."""
     if bits not in (4, 6, 8):
         raise ValueError(f"Unsupported embedding quantization bits: {bits!r} (expected 4, 6, or 8)")
+    if isinstance(group_size, bool) or not isinstance(group_size, int) or group_size <= 0:
+        raise ValueError(f"group_size must be a positive int, got {group_size!r}")
+    if q_data.ndim != 2 or scales.ndim != 2:
+        raise ValueError(f"Expected 2D q_data and scales, got {q_data.shape} and {scales.shape}")
+    if q_data.shape[0] != scales.shape[0]:
+        raise ValueError(f"Row count mismatch between q_data ({q_data.shape[0]}) and scales ({scales.shape[0]})")
     if bits == 4:
         n_rows, half_hidden = q_data.shape
         hidden_size = half_hidden * 2
@@ -357,7 +384,11 @@ def dequantize_embedding_chunk(
     else:
         n_rows, hidden_size = q_data.shape
         unpacked = q_data.astype(np.float32)
+    if hidden_size % group_size != 0:
+        raise ValueError(f"hidden_size ({hidden_size}) must be divisible by group_size ({group_size})")
     n_groups = hidden_size // group_size
+    if scales.shape[1] != n_groups:
+        raise ValueError(f"scales group count ({scales.shape[1]}) != expected {n_groups}")
     return (unpacked.reshape(n_rows, n_groups, group_size) * scales[:, :, None]).reshape(n_rows, hidden_size)
 
 
