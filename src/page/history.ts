@@ -233,6 +233,7 @@ function openHistoryDb(): Promise<IDBDatabase> {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("IndexedDB open failed"));
+    req.onblocked = () => reject(new Error("IndexedDB upgrade blocked by another tab"));
   });
 }
 
@@ -249,6 +250,10 @@ function idbRead(): Promise<string | null> {
         req.onerror = () => {
           db.close();
           reject(req.error ?? new Error("IndexedDB read failed"));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error("IndexedDB read aborted"));
         };
       }),
   );
@@ -267,6 +272,10 @@ function idbWrite(raw: string): Promise<void> {
         tx.onerror = () => {
           db.close();
           reject(tx.error ?? new Error("IndexedDB write failed"));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error("IndexedDB write aborted"));
         };
       }),
   );
