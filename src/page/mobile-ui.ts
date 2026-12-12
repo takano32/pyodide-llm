@@ -72,6 +72,22 @@ export function supportsPopoverApi(
   return typeof el.showPopover === "function" && typeof el.hidePopover === "function";
 }
 
+export interface AttachFocusRestoreContext {
+  readonly filePickerLaunched: boolean;
+  readonly activeElementIsPrompt?: boolean;
+}
+
+/**
+ * T988: Decide whether closing `#attach-sheet` should restore focus to `#attach-open`.
+ * When closing the sheet to launch a native `input[type=file]` picker (e.g. on Android Chrome),
+ * restoring focus immediately causes scroll jumps or inadvertent soft-keyboard activation on cancel.
+ */
+export function shouldRestoreAttachTriggerFocus(ctx: AttachFocusRestoreContext): boolean {
+  if (ctx.filePickerLaunched) return false;
+  if (ctx.activeElementIsPrompt) return false;
+  return true;
+}
+
 function isAttachSheetOpen(sheet: HTMLElement): boolean {
   if (sheet.dataset.open === "true") return true;
   try {
@@ -173,10 +189,37 @@ export function mountAttachSheetUI(): void {
 
   body.replaceChildren();
 
-  const docsBtn = makeAction("attach-action-docs", "attach.docs", "attach.docsHint", () => {
+  let suppressRestoreFocus = false;
+  const blurPromptIfFocused = (): void => {
+    const promptEl = document.getElementById("prompt");
+    if (promptEl instanceof HTMLTextAreaElement && document.activeElement === promptEl) {
+      promptEl.blur();
+    }
+  };
+  const launchFilePicker = (openPicker: () => void): void => {
+    blurPromptIfFocused();
+    suppressRestoreFocus = true;
     closeAttachPopover(sheet);
-    const ragFile = document.getElementById("rag-file");
-    if (ragFile instanceof HTMLInputElement) ragFile.click();
+    openPicker();
+    window.setTimeout(() => {
+      suppressRestoreFocus = false;
+    }, 0);
+  };
+
+  for (const inputId of ["rag-file", "image-file", "audio-file"]) {
+    const inputEl = document.getElementById(inputId);
+    if (inputEl instanceof HTMLInputElement) {
+      inputEl.addEventListener("cancel", () => {
+        blurPromptIfFocused();
+      });
+    }
+  }
+
+  const docsBtn = makeAction("attach-action-docs", "attach.docs", "attach.docsHint", () => {
+    launchFilePicker(() => {
+      const ragFile = document.getElementById("rag-file");
+      if (ragFile instanceof HTMLInputElement) ragFile.click();
+    });
   });
 
   const ragModeWrap = document.createElement("label");
@@ -209,9 +252,10 @@ export function mountAttachSheetUI(): void {
   ragModeWrap.appendChild(ragModeMirror);
 
   const audioBtn = makeAction("attach-action-audio", "attach.audio", "attach.audioHint", () => {
-    closeAttachPopover(sheet);
-    const pick = document.getElementById("audio-pick-btn");
-    if (pick instanceof HTMLButtonElement) pick.click();
+    launchFilePicker(() => {
+      const pick = document.getElementById("audio-pick-btn");
+      if (pick instanceof HTMLButtonElement) pick.click();
+    });
   });
 
   const recBtn = makeAction("attach-action-record", "attach.record", "attach.recordHint", () => {
@@ -221,9 +265,10 @@ export function mountAttachSheetUI(): void {
   });
 
   const imageBtn = makeAction("attach-action-vision", "attach.vision", "attach.visionHint", () => {
-    closeAttachPopover(sheet);
-    const imgFile = document.getElementById("image-file");
-    if (imgFile instanceof HTMLInputElement) imgFile.click();
+    launchFilePicker(() => {
+      const imgFile = document.getElementById("image-file");
+      if (imgFile instanceof HTMLInputElement) imgFile.click();
+    });
   });
 
   body.append(docsBtn, ragModeWrap, audioBtn, recBtn, imageBtn);
@@ -283,23 +328,31 @@ export function mountAttachSheetUI(): void {
     }
   };
 
+  onLocaleChange(() => { syncSheetContents(); });
+
   sheet.addEventListener("beforetoggle", (event) => {
     if ("newState" in event && event.newState !== "open") return;
-    const promptEl = document.getElementById("prompt");
-    if (promptEl instanceof HTMLTextAreaElement) promptEl.blur();
+    blurPromptIfFocused();
     syncSheetContents();
-  onLocaleChange(() => { syncSheetContents(); });
     repositionAttachSheet();
   });
 
   sheet.addEventListener("toggle", (event) => {
     if ("newState" in event && event.newState === "open") {
+      suppressRestoreFocus = false;
       trigger.setAttribute("aria-expanded", "true");
       window.requestAnimationFrame(repositionIfOpen);
       docsBtn.focus({ preventScroll: true });
     } else {
       trigger.setAttribute("aria-expanded", "false");
-      trigger.focus({ preventScroll: true });
+      const restore = shouldRestoreAttachTriggerFocus({
+        filePickerLaunched: suppressRestoreFocus,
+        activeElementIsPrompt: document.activeElement?.id === "prompt",
+      });
+      suppressRestoreFocus = false;
+      if (restore) {
+        trigger.focus({ preventScroll: true });
+      }
     }
   });
 
