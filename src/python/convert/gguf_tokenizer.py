@@ -87,6 +87,15 @@ def gguf_tokenizer(
         raise ValueError("GGUF tokenizer.ggml.token_type must be a list of integers.")
     tokens: Sequence[str] = raw_tokens
     kinds: Sequence[int] = raw_kinds
+    if kinds and len(kinds) != len(tokens):
+        raise ValueError(
+            f"GGUF tokenizer.ggml.token_type length ({len(kinds)}) does not match tokens ({len(tokens)})."
+        )
+    raw_scores = meta.get("tokenizer.ggml.scores")
+    if isinstance(raw_scores, (list, tuple)) and raw_scores and len(raw_scores) != len(tokens):
+        raise ValueError(
+            f"GGUF tokenizer.ggml.scores length ({len(raw_scores)}) does not match tokens ({len(tokens)})."
+        )
 
     def kind(token_id: int) -> int:
         return kinds[token_id] if 0 <= token_id < len(kinds) else NORMAL
@@ -187,6 +196,8 @@ def sentencepiece_bpe(metadata: Mapping[str, Any]) -> bool:
         and isinstance(scores, (list, tuple))
     ):
         return False
+    if not kinds and tokens:
+        kinds = [NORMAL] * len(tokens)
     if not (len(tokens) == len(kinds) == len(scores)) or metadata.get("tokenizer.ggml.add_space_prefix", True) is not True:
         return False
     # T505.3: a vocabulary that comes with its normalizer (sentencepiece's precompiled_charsmap) normalizes otherwise
