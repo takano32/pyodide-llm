@@ -47,6 +47,74 @@ def by_gguf(families):
 
 
 GGUF = by_gguf(FAMILIES)
+
+# T1148: Community fine-tune / derivative GGUF general.architecture aliases -> canonical GGUF key
+GGUF_ARCH_ALIASES: dict[str, str] = {
+    # Llama family derivatives
+    "llama2": "llama",
+    "llama3": "llama",
+    "llama-3": "llama",
+    "llama3.1": "llama",
+    "llama3.2": "llama",
+    "codellama": "llama",
+    "tinyllama": "llama",
+    "vicuna": "llama",
+    "alpaca": "llama",
+    "solar": "llama",
+    "yi": "llama",
+    "mistral": "llama",
+    "mistral3": "llama",
+    "smollm": "llama",
+    "smollm2": "llama",
+    # Qwen family derivatives
+    "qwen2.5": "qwen2",
+    "qwen2_5": "qwen2",
+    "qwen25": "qwen2",
+    "qwen3_text": "qwen3",
+    "qwen3_moe": "qwen3moe",
+    "qwen3_5": "qwen35",
+    "qwen3_5_text": "qwen35",
+    "qwen3.5": "qwen35",
+    "qwen3_5_moe": "qwen35moe",
+    "qwen3.5_moe": "qwen35moe",
+    # Gemma family derivatives
+    "gemma-2": "gemma2",
+    "gemma-3": "gemma3",
+    "gemma3_text": "gemma3",
+    "gemma-4": "gemma4",
+    "gemma4_text": "gemma4",
+    "gemma4_unified": "gemma4",
+    # Other supported families
+    "lfm2.5": "lfm2",
+    "lfm2_5": "lfm2",
+    "lfm-2": "lfm2",
+    "granite3": "granite",
+    "granite-3": "granite",
+    "gpt-2": "gpt2",
+    "gpt_neox": "gptneox",
+    "pythia": "gptneox",
+    "deepseek_v2": "deepseek2",
+    "deepseek-v2": "deepseek2",
+    "stable-lm": "stablelm",
+    "stablelm2": "stablelm",
+    "plamo-3": "plamo3",
+}
+
+
+def resolve_gguf_arch(arch: str | None) -> str | None:
+    """Resolve a GGUF `general.architecture` string (including community aliases) to a canonical `GGUF` key."""
+    if not isinstance(arch, str):
+        return None
+    cleaned = arch.strip()
+    if not cleaned:
+        return None
+    if cleaned in GGUF:
+        return cleaned
+    lowered = cleaned.lower()
+    if lowered in GGUF:
+        return lowered
+    mapped = GGUF_ARCH_ALIASES.get(lowered)
+    return mapped if mapped in GGUF else None
 # A form says its layout (FORM's "arch"), not its model: the family whose sources and prefix are the layout's
 # (the first of a layout's families in the table)
 LAYOUTS = {family.arch: family for family in reversed(FAMILIES.values())}

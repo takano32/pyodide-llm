@@ -22,3 +22,8 @@ Hugging Face からの取得・変換パイプライン・GGUF 単独読み込�
 - **Worker での取得**: 変換時のみ `loadPackage("jinja2")` を呼ぶ（保存済み読み込み・翻訳・塊展開では不要）。30 秒無通信タイムアウトは NumPy と同じ `runtime` 失敗扱い。
 - **注意点**: 空の `pad_token` は jinja2 へ渡さない（`is defined` 判定が変わる）。`chat_template.jinja` は `tokenizer_config.json` に書式がない場合のみ取得する。
 - **変更時の検証**: 書式読み手に触ったら `tests/runtime/template_corpus.py` を回す。
+
+
+## GGUF `general.architecture` エイリアス（T1148）
+
+コミュニティ製 GGUF 派生モデルが `general.architecture` に非標準名（例: `llama3` / `codellama` / `tinyllama` / `qwen2.5` / `qwen3_5` / `gemma-3` / `lfm2.5` / `pythia`）を書く場合、`src/python/convert/families/__init__.py` の `GGUF_ARCH_ALIASES` および `resolve_gguf_arch()` が正規キー（`llama` / `qwen2` / `qwen35` / `gemma3` / `lfm2` / `gptneox` 等）へ正規化する。メタデータキー参照時は `<raw_arch>.<key>` を優先し、未定義なら `<canonical_arch>.<key>` へフォールバックする。

@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from convert.config import normalize
-from convert.families import GGUF, named
+from convert.families import GGUF, named, resolve_gguf_arch
 from convert.families.qwen4 import is_mtp_tensor
 from convert.gguf_header import BufferLike, gguf_read
 from convert.gguf_validate import NO_TABLE, attn_factor_taken, gguf_agrees, gguf_rotated, llama3_scaling
@@ -43,10 +43,11 @@ def gguf_model(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The safetensors-like header (Hugging Face's names, offsets from base) and the config.json of a GGUF."""
     arch = metadata.get("general.architecture")
-    if arch not in GGUF:
+    canonical = resolve_gguf_arch(arch)
+    if canonical is None:
         raise ValueError(f"This GGUF holds a {arch}: only {named(family for _, family in GGUF.values())} ones are supported.")
-    model_type, family = GGUF[arch]
-    key = lambda name, default=None: metadata.get(f"{arch}.{name}", default)
+    model_type, family = GGUF[canonical]
+    key = lambda name, default=None: metadata.get(f"{arch}.{name}", metadata.get(f"{canonical}.{name}", default))
     config: dict[str, Any] = {
         "model_type": model_type,
         **family.gguf_config(key, tensors),

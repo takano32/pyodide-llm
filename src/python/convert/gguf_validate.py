@@ -5,7 +5,7 @@ import numpy as np
 from engine.layers import rope_frequencies, sign_bits
 
 from convert.config import head_size, normalize, yarn
-from convert.families import GGUF, family_of
+from convert.families import GGUF, family_of, resolve_gguf_arch
 from convert.families.family import f32
 from convert.gguf_header import Incomplete
 
@@ -145,8 +145,8 @@ def rope_freqs_values(head, tensors, base, metadata=None):
     """T505.2: llama.cpp's rope_freqs table of a GGUF alone, read off its head (the file from its beginning): float64,
     or None where the file has none."""
     info = tensors.get("rope_freqs.weight")
-    arch = (metadata or {}).get("general.architecture")
-    if info is None or (arch in GGUF and GGUF[arch][1].gguf_rope_freqs):
+    arch = resolve_gguf_arch((metadata or {}).get("general.architecture"))
+    if info is None or (arch is not None and GGUF[arch][1].gguf_rope_freqs):
         return None
     if info["type"] != 0 or info["offset"] != 0:
         raise ValueError(NO_TABLE)
