@@ -1,6 +1,7 @@
 // tests/contracts/ui-a11y-check.ts (T893.1.2, T893.2):
 // Verifies ARIA attributes, aria-live regions, keyboard navigation & focus restoration
 // in ModelPicker / index.html, and OPFS storage management UI hooks.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -64,7 +65,7 @@ for (const token of ['role", "dialog"', 'aria-modal", "true"', 'aria-labelledby"
   assert.ok(shortcutsSrc.includes(token), `shortcuts.ts must include ${token}`);
 }
 for (const cssRel of ["src/styles/chat.css", "src/styles/benchmark.css", "src/styles/decide.css"]) {
-  assert.ok(read(cssRel).includes(":focus-visible"), `${cssRel} must define :focus-visible styling`);
+  assert.ok(readCssBundle(cssRel).includes(":focus-visible"), `${cssRel} must define :focus-visible styling`);
 }
 
 

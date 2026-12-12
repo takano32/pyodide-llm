@@ -1,4 +1,5 @@
 // Contract test for T933.3.2 & T933.3.3: strict sequential memory release, AbortSignal cancel, and DOM hooks.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -93,7 +94,7 @@ for (const id of [
 ]) {
   assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
 }
-const css = fs.readFileSync(path.join(ROOT, "src/styles/chat.css"), "utf8");
+const css = readCssBundle("src/styles/chat.css");
 assert.ok(css.includes(".compare-panes"), "chat.css must style .compare-panes");
 
 console.log("compare-check: ok");

@@ -1,6 +1,7 @@
 // tests/unit/browser-compat-viewport.test.ts (T2770):
 // Cross-browser compatibility tests for CSS 100dvh and visualViewport synchronization.
 
+import { readCssBundle } from "../lib/read-css.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -62,7 +63,7 @@ describe("Cross-browser 100dvh and visualViewport sync (T2770)", () => {
   });
 
   it("chat.css uses var(--app-height, 100dvh) with 100% baseline fallback", () => {
-    const css = fs.readFileSync(path.join(ROOT, "src/styles/chat.css"), "utf8");
+    const css = readCssBundle("src/styles/chat.css");
     expect(css).toContain("html, body { height: 100%;");
     expect(css).toContain("height: var(--app-height, 100dvh);");
     expect(css).toContain("max-height: var(--app-height, 100dvh);");

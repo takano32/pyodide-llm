@@ -2,6 +2,7 @@
 // Verifies token inspector popover formatting, JSON/Markdown export output,
 // layer anomaly summary formatting, and DOM hooks in index.html & chat.css.
 
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -87,7 +88,7 @@ async function main(): Promise<void> {
   ]) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`);
   }
-  const css = readFileSync("src/styles/chat.css", "utf-8");
+  const css = readCssBundle("src/styles/chat.css");
   assert.ok(css.includes(".diagnostics-panel"), "chat.css missing .diagnostics-panel");
   assert.ok(css.includes(".diag-layer-anomaly"), "chat.css missing .diag-layer-anomaly");
 

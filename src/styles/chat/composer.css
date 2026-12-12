@@ -1,0 +1,66 @@
+#translate { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
+#translate[hidden], #translate select[hidden] { display: none; }
+#translate select { min-width: 0; max-width: 100%; font: inherit; font-size: 0.8rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
+/* T670: beside the two fields while closed, a row of its own while open */
+#translate-extras { align-self: center; min-width: 0; max-width: 100%; font-size: 0.8rem; color: var(--muted); }
+#translate-extras[open] { flex-basis: 100%; }
+#translate-extras > summary { cursor: pointer; }
+#translate-extras label { display: block; margin-top: 6px; }
+#translate-extras textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; resize: vertical; }
+#glossary-unread { margin: 4px 0 0; font-size: 0.75rem; }
+#glossary-unread[hidden] { display: none; }
+/* T955.2: structured document drop zone, side-by-side preview, and format-preserving download */
+#structured-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-basis: 100%; font-size: 0.78rem; }
+.structured-drop { display: inline-flex; align-items: center; padding: 3px 8px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); cursor: pointer; }
+.structured-drop.drag-over, .structured-drop:hover { border-color: var(--accent); color: var(--text); }
+.structured-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); font-size: 0.74rem; color: var(--text); }
+.structured-badge[hidden], #structured-download[hidden], #structured-preview[hidden] { display: none; }
+#structured-download { font: inherit; font-size: 0.76rem; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; padding: 3px 9px; cursor: pointer; }
+#structured-download:disabled { opacity: 0.5; cursor: not-allowed; }
+.structured-preview { flex-basis: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); font-size: 0.76rem; }
+.structured-preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.structured-col h4 { margin: 0 0 4px; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.structured-col pre { margin: 0; max-height: 140px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; line-height: 1.35; }
+.structured-empty { color: var(--muted); font-style: italic; }
+.structured-glossary-import input[type="file"] { display: block; margin-top: 3px; font-size: 0.74rem; }
+#composer { display: flex; gap: 6px; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 6px; }
+#settings-open { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+#settings-open:hover { color: var(--text); }
+/* a dot while something differs from the model's defaults */
+#settings-open.changed::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+/* In the top layer, so it never moves the page. The script puts it above its button; on a narrow screen it is
+   a sheet over the composer instead, where a thumb reaches it. */
+.sheet { position: fixed; inset: auto; margin: 0; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); font-size: 0.85rem; overflow-y: auto; overscroll-behavior: contain; }
+.sheet::backdrop { background: transparent; }
+.sheet input[type="text"] { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.sheet label { display: block; margin-bottom: 10px; color: var(--muted); }
+.sheet output { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.sheet input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--accent); }
+.sheet summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
+.sheet .hint { margin: 0 0 10px; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.sheet .switch { display: flex; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+.sheet .switch input { margin: 0; accent-color: var(--accent); }
+.sheet .switch:has(input:disabled) { color: var(--muted); cursor: default; }
+.seed-field { display: flex; gap: 6px; margin-top: 6px; }
+.seed-field input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.sheet button { font: inherit; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.sheet button:hover { color: var(--text); }
+@media (max-width: 640px) {
+  .sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: auto; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .sheet::backdrop { background: rgb(0 0 0 / 0.3); }
+}
+/* the seed beside an answer's line is a button: it fixes that seed for the next run */
+.seed-beside .seed { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+#composer:focus-within { border-color: var(--accent); }
+/* grows with its lines (the script sets the height) up to five of them, then scrolls: the page never does */
+#prompt { flex: 1; min-width: 0; font: inherit; line-height: 1.5; color: var(--text); background: transparent; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: calc(7.5em + 12px); overflow-y: auto; overscroll-behavior: contain; }
+#send-hint { flex: none; align-self: flex-end; margin: 0 2px 9px; font: inherit; font-size: 0.68rem; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; user-select: none; }
+@media (hover: none), (pointer: coarse), (max-width: 480px) { #send-hint { display: none; } }
+#run { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer; }
+#run:disabled { opacity: 0.35; cursor: default; }
+#vision { display: flex; align-items: center; gap: 8px; padding: 0 16px 6px; font-size: 0.82rem; color: var(--muted); }
+#vision[hidden] { display: none; }
+.image-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
+.image-btn:hover { border-color: var(--accent); }
+#image-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+#image-clear { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; padding: 0 7px; line-height: 1.5; }

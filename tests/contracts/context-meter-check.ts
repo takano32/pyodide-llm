@@ -1,4 +1,5 @@
 // Contract test for T936.3.3: context usage meter threshold (85%), compression toast, and DOM hooks.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -37,7 +38,7 @@ const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 for (const id of ["context-meter", "context-meter-bar", "context-meter-label", "context-toast"]) {
   assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
 }
-const css = fs.readFileSync(path.join(ROOT, "src/styles/chat.css"), "utf8");
+const css = readCssBundle("src/styles/chat.css");
 assert.ok(css.includes(".ctx-warn"), "chat.css must style .ctx-warn");
 
 console.log("context-meter-check: ok");

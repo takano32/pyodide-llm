@@ -3,6 +3,7 @@
 // in the worker contract without posting an error.
 //
 //   node tests/contracts/cancel-load-check.ts
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 import fs from "node:fs";
@@ -106,7 +107,7 @@ assert.ok(receiverSrc.includes("document.activeElement === cancelLoad"), "receiv
 for (const lazyMod of ["ModelPicker", "checkpoint-transfer", "diagnostics", "rag-panel"]) {
   assert.ok(!receiverSrc.includes(lazyMod), `receiver.ts must not eagerly import lazy UI module ${lazyMod}`);
 }
-const chatCssSrc = fs.readFileSync(fileURLToPath(new URL("../../src/styles/chat.css", import.meta.url)), "utf8");
+const chatCssSrc = readCssBundle("src/styles/chat.css");
 assert.ok(chatCssSrc.includes("#cancel-load:focus-visible"), "chat.css must style #cancel-load:focus-visible");
 
 console.log("cancel-load-check: ok (#cancel-load outside <summary>, ToWorker has cancel, worker aborts cleanly)");

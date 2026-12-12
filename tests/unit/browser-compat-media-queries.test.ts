@@ -1,6 +1,7 @@
 // tests/unit/browser-compat-media-queries.test.ts (T2799):
 // Cross-browser compatibility tests for prefers-color-scheme, prefers-reduced-motion & forced-colors.
 
+import { readCssBundle } from "../lib/read-css.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -22,7 +23,7 @@ describe("Cross-browser accessibility & theme media queries (T2799)", () => {
       "src/styles/benchmark.css",
       "src/styles/picker/modal.css",
     ]) {
-      const css = fs.readFileSync(path.join(ROOT, rel), "utf8");
+      const css = readCssBundle(rel);
       expect(css, `${rel} missing prefers-reduced-motion`).toContain("@media (prefers-reduced-motion: reduce)");
     }
   });

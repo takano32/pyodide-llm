@@ -2,6 +2,7 @@
 // Verifies OPFS GC under mixed healthy/incomplete/corrupt/orphan entries,
 // broken-cache repair -> one-click refetch controller flow, thermal badge text, and DOM hooks.
 
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -144,7 +145,7 @@ async function main(): Promise<void> {
   for (const id of ["thermal-badge", "opfs-repair-btn", "opfs-refetch-btn"]) {
     assert.ok(html.includes(`id="${id}"`), `index.html missing #${id}`);
   }
-  const css = readFileSync("src/styles/chat.css", "utf-8");
+  const css = readCssBundle("src/styles/chat.css");
   assert.ok(css.includes(".thermal-badge"), "chat.css missing .thermal-badge");
   assert.ok(css.includes("#opfs-repair-btn"), "chat.css missing #opfs-repair-btn");
 

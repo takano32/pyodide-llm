@@ -2,6 +2,7 @@
  * Contract test for OPFS checkpoint export/import & preset URL sharing (T932.3).
  */
 
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
@@ -205,7 +206,7 @@ async function run(): Promise<void> {
   assert.ok(html.includes('data-i18n-aria="transfer.progressAria"'), "Missing data-i18n-aria on #opfs-transfer-progress");
   assert.ok(html.includes('id="opfs-import-file" class="transfer-file-input"'), "File input should use keyboard-focusable .transfer-file-input");
 
-  const chatCss = readFileSync("src/styles/chat.css", "utf-8");
+  const chatCss = readCssBundle("src/styles/chat.css");
   assert.ok(chatCss.includes(".transfer-import-label:focus-within"), "Missing focus-within ring for .transfer-import-label");
   assert.ok(chatCss.includes(".transfer-file-input"), "Missing .transfer-file-input visually-hidden class");
   assert.ok(chatCss.includes("overflow-wrap: anywhere"), "Missing overflow-wrap: anywhere for narrow-mobile transfer UI");

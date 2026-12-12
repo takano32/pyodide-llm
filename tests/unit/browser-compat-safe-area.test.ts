@@ -1,6 +1,7 @@
 // tests/unit/browser-compat-safe-area.test.ts (T2771):
 // Cross-browser compatibility tests for CSS env(safe-area-inset-*) and viewport-fit=cover.
 
+import { readCssBundle } from "../lib/read-css.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,7 +18,7 @@ describe("Cross-browser safe-area-inset and viewport-fit=cover (T2771)", () => {
     const envRe = /env\(\s*safe-area-inset-(top|right|bottom|left)\s*([^)]*)\)/g;
     let total = 0;
     for (const rel of ["src/styles/chat.css", "src/styles/picker/modal.css"]) {
-      const css = fs.readFileSync(path.join(ROOT, rel), "utf8");
+      const css = readCssBundle(rel);
       for (const match of css.matchAll(envRe)) {
         total += 1;
         const fallback = match[2].trim();

@@ -1,6 +1,7 @@
 // tests/contracts/support-report-check.ts (T965.3):
 // Verifies TS support-report anonymization, FIFO ring buffer & memory budget,
 // E2E error -> JSON export without PII/tokens/prompts, and UI wiring.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -68,6 +69,6 @@ assert.ok(!json.includes("hf_HiddenToken123456789"));
 
 // 4. UI mounting & CSS wiring
 assert.match(read("src/page/main.ts"), /mountSupportReportUI/, "main.ts must mount support report UI");
-assert.match(read("src/styles/chat.css"), /\.support-report-section\b/, "chat.css must style .support-report-section");
+assert.match(readCssBundle("src/styles/chat.css"), /\.support-report-section\b/, "chat.css must style .support-report-section");
 
 console.log("support-report-check: ok (PII/token/path redaction, 50-event/64KiB FIFO ring, anonymized JSON & UI verified)");

@@ -1,6 +1,7 @@
 // tests/contracts/styles-responsive-check.ts (T952):
 // Verifies src/styles/ modular split, shared light/dark WCAG AA tokens,
 // Biome CSS lint wiring, mobile overflow CSS guards, and Playwright mobile CI wiring.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,32 @@ for (const partial of [
 ]) {
   const lines = read(partial).trim().split("\n").length;
   assert.ok(lines > 20 && lines <= 350, `${partial} should be modular (20..350 lines), got ${lines}`);
+}
+
+// 1b. T987: Modular split of chat.css into src/styles/chat/*.css partials
+const chatBarrel = read("src/styles/chat.css");
+for (const imp of [
+  "./tokens.css",
+  "./chat/base.css",
+  "./chat/messages.css",
+  "./chat/composer.css",
+  "./chat/drawer.css",
+  "./chat/panels.css",
+  "./chat/mobile.css",
+]) {
+  assert.ok(chatBarrel.includes(imp), `src/styles/chat.css must @import ${imp}`);
+}
+assert.ok(chatBarrel.trim().split("\n").length <= 12, "src/styles/chat.css must stay a thin @import barrel");
+for (const partial of [
+  "src/styles/chat/base.css",
+  "src/styles/chat/messages.css",
+  "src/styles/chat/composer.css",
+  "src/styles/chat/drawer.css",
+  "src/styles/chat/panels.css",
+  "src/styles/chat/mobile.css",
+]) {
+  const lines = read(partial).trim().split("\n").length;
+  assert.ok(lines >= 20 && lines <= 450, `${partial} should be modular (20..450 lines), got ${lines}`);
 }
 
 for (const entryCss of ["src/styles/chat.css", "src/styles/benchmark.css", "src/styles/decide.css"]) {
@@ -135,13 +162,13 @@ assert.ok(
 );
 
 // 5. T978.4.1: iPhone SE (375x667 idle & 375x300 keyboard-open) layout guards
-const chatCss = read("src/styles/chat.css");
+const chatCss = readCssBundle("src/styles/chat.css");
 assert.match(chatCss, /@media\s*\(max-width:\s*640px\)/, "chat.css must define mobile <= 640px layout rules");
 assert.match(chatCss, /\.github-corner,\s*\n?\s*\.ribbon\s*\{[^}]*display:\s*none/, "chat.css must hide GitHub corner/ribbon on mobile");
 assert.match(chatCss, /#attach-open\b/, "chat.css must style unified #attach-open button");
 assert.match(chatCss, /body\.keyboard-open\b/, "chat.css must define keyboard-open compact mode");
-assert.match(chatCss, /env\(safe-area-inset-top\)/, "chat.css must respect env(safe-area-inset-top)");
-assert.match(chatCss, /env\(safe-area-inset-bottom\)/, "chat.css must respect env(safe-area-inset-bottom)");
+assert.match(chatCss, /env\(safe-area-inset-top(?:\s*,\s*0px)?\)/, "chat.css must respect env(safe-area-inset-top)");
+assert.match(chatCss, /env\(safe-area-inset-bottom(?:\s*,\s*0px)?\)/, "chat.css must respect env(safe-area-inset-bottom)");
 
 const indexHtml = read("index.html");
 assert.match(indexHtml, /viewport-fit=cover/, "index.html viewport meta must include viewport-fit=cover");

@@ -3,6 +3,7 @@
 // 16kHz PCM resampling & decodeAudioBlobToPcm, mic permission/device/background/disconnect
 // lifecycle with guaranteed MediaStreamTrack.stop() cleanup, stereo-to-mono mixing,
 // waveform peaks, and composer/worker/CSS wiring.
+import { readCssBundle } from "../lib/read-css.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -340,7 +341,7 @@ const composerTs = read("src/page/composer.ts");
 assert.match(composerTs, /getAttachedAudio/, "composer.ts must read attached audio before worker.postMessage");
 const messagesTs = read("src/runtime/contracts/messages.ts");
 assert.match(messagesTs, /export type AudioInput/, "messages.ts must define AudioInput");
-const chatCss = read("src/styles/chat.css");
+const chatCss = readCssBundle("src/styles/chat.css");
 assert.match(chatCss, /\.audio-attach-bar\b/, "chat.css must style .audio-attach-bar");
 assert.match(chatCss, /\.audio-wave-bar\b/, "chat.css must style .audio-wave-bar");
 

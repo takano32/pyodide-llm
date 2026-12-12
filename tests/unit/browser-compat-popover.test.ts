@@ -1,6 +1,7 @@
 // tests/unit/browser-compat-popover.test.ts (T2769):
 // Cross-browser compatibility contract tests for Popover API (`popover`, `:popover-open`, `beforetoggle`, fallback).
 
+import { readCssBundle } from "../lib/read-css.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,7 +31,7 @@ describe("Cross-browser Popover API compatibility (T2769)", () => {
   });
 
   it("chat.css provides fallback open/closed styles for browsers without native Popover API", () => {
-    const css = fs.readFileSync(path.join(ROOT, "src/styles/chat.css"), "utf8");
+    const css = readCssBundle("src/styles/chat.css");
     expect(css).toContain('.sheet[data-popover-fallback="true"]:not([data-open="true"])');
     expect(css).toContain('.sheet[data-popover-fallback="true"][data-open="true"]');
   });
