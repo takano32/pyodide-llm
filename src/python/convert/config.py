@@ -88,7 +88,7 @@ def check_config(config):
     if "head_dim" in config and config["head_dim"] is not None:
         raw_hd = config["head_dim"]
         if isinstance(raw_hd, bool) or not isinstance(raw_hd, int) or raw_hd <= 0 or raw_hd % 2:
-            refuse(f"its config.json has an invalid head_dim={raw_hd!r}")
+            refuse(f"its config.json has an invalid head_dim={raw_hd!r} for attention heads")
     for opt_key in ("rope_theta", "rms_norm_eps"):
         if opt_key in config and config[opt_key] is not None:
             opt_val = config[opt_key]

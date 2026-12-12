@@ -229,10 +229,33 @@ def source_of(name, dtype):
 
 
 # T924.1.1: boundary limits for untrusted safetensors headers (header length, rank, dimension, negative/reversed offsets)
-MAX_SAFETENSORS_HEADER_BYTES = 100 * 1024 * 1024
+MAX_SAFETENSORS_HEADER_BYTES = 100_000_000
+PYODIDE_SAFE_HEADER_BYTES = 16 * 1024 * 1024
 MAX_TENSOR_DIMS = 8
 MAX_TENSOR_DIM = 1 << 30
 MAX_TENSOR_ELEMENTS = 1 << 38
+
+
+
+def check_safetensors_header_size(
+    header_len: int,
+    file_size: int | None = None,
+    *,
+    max_bytes: int = MAX_SAFETENSORS_HEADER_BYTES,
+) -> int:
+    """Validate safetensors 8-byte header length against OOM/corrupt/truncated bounds (T1147)."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes < 2:
+        raise ValueError(f"max_bytes must be an int >= 2, got {max_bytes!r}")
+    if isinstance(header_len, bool) or not isinstance(header_len, int) or header_len < 2 or header_len > max_bytes:
+        raise ValueError(
+            f"safetensors header length {header_len!r} is out of bounds (allowed: 2..{max_bytes} bytes)."
+        )
+    if file_size is not None:
+        if isinstance(file_size, bool) or not isinstance(file_size, int) or file_size < 8 or 8 + header_len > file_size:
+            raise ValueError(
+                f"safetensors header length {header_len} exceeds file size {file_size}."
+            )
+    return header_len
 
 
 def validate_safetensors_header(header_len, header, file_size=None):

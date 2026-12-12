@@ -5655,6 +5655,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1146.3](T1146.md) [低][検証] `scripts/quantize.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1146.3.1](T1146.md) [低][テスト] `scripts/quantize.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1146.3.2](T1146.md) [低][CI] `scripts/quantize.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1147](T1147.md) [低][Python][変換] Safetensors ヘッダ JSON が異常に大きい（悪意ある・破損した）ファイルに対する上限サイズ防御チェック追加
+  - [x] [T1147.1](T1147.md) [低][Python] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の現状分析・境界条件洗い出しと設計
+    - [x] [T1147.1.1](T1147.md) [低][分析] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1147.1.2](T1147.md) [低][設計] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1147.2](T1147.md) [低][Python] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1147.2.1](T1147.md) [低][実装] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1147.2.2](T1147.md) [低][整合] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1147.3](T1147.md) [低][検証] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1147.3.1](T1147.md) [低][テスト] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1147.3.2](T1147.md) [低][CI] 「### T1147 [低][Python][変換] Safetensors ヘッ…」 の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

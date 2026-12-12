@@ -5,7 +5,7 @@ import math
 import re
 import struct
 
-from convert.readers import source_of
+from convert.readers import MAX_SAFETENSORS_HEADER_BYTES, check_safetensors_header_size, source_of
 
 ROTATED = "rotated"  # the key of a header's __metadata__ that says a rotated basis (T237)
 
@@ -27,13 +27,23 @@ def header_rotated(header):
 class Safetensors:
     """The tensors of a .safetensors file behind read(offset, length): a local file, a File of the browser, a URL."""
 
-    def __init__(self, read):
+    def __init__(self, read, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES, file_size: int | None = None):
         self.read = read
-        (header_size,) = struct.unpack("<Q", bytes(read(0, 8)))
-        if not 2 <= header_size <= 100_000_000:
+        raw_len = bytes(read(0, 8))
+        if len(raw_len) < 8:
             raise ValueError("This is not a safetensors file.")
+        (header_size,) = struct.unpack("<Q", raw_len)
         try:
-            header = json.loads(bytes(read(8, header_size)))
+            check_safetensors_header_size(header_size, file_size=file_size, max_bytes=max_header_bytes)
+        except ValueError as err:
+            raise ValueError(f"This is not a safetensors file. ({err})") from None
+        raw_header = bytes(read(8, header_size))
+        if len(raw_header) < header_size:
+            raise ValueError("This is not a safetensors file. (truncated header)")
+        try:
+            header = json.loads(raw_header)
+            if not isinstance(header, dict):
+                raise ValueError("header is not a JSON object")
             self.tensors = {name: info for name, info in header.items() if name != "__metadata__"}
         except ValueError:
             raise ValueError("This is not a safetensors file.") from None

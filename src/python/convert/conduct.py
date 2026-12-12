@@ -28,6 +28,7 @@ from convert.conduct_sources import (
 from convert.conversion import Conversion
 from convert.gguf import Incomplete, gguf_agrees, gguf_model, gguf_read, gguf_weights, rope_freqs_values
 from convert.mlx import is_mlx_quantized, mlx_to_safetensors_bytes, resolve_mlx_quant_params
+from convert.readers import MAX_SAFETENSORS_HEADER_BYTES, check_safetensors_header_size
 from convert.sources import joined_shards
 from convert.tokenizer import Later, Only
 
@@ -119,13 +120,15 @@ def whole(data):
     return joined(b"", data)
 
 
-def safetensors_head(name):
+def safetensors_head(name, *, max_header_bytes: int = MAX_SAFETENSORS_HEADER_BYTES):
     """(the JSON header of a safetensors file, where its tensors begin, the size of the file)."""
     data, size = yield from beginning("weights", name, HEAD)
     data = whole(data)
     length = int.from_bytes(data[:8], "little") if len(data) >= 8 else -1
-    if not 2 <= length <= 100e6:
-        raise ValueError("This is not a safetensors file.")
+    try:
+        check_safetensors_header_size(length, max_bytes=max_header_bytes)
+    except ValueError:
+        raise ValueError("This is not a safetensors file.") from None
     base = 8 + length
     if len(data) < min(base, size):
         data = joined(data, (yield from needed(("range", "weights", name, len(data), base)))[0])
