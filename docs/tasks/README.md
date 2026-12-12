@@ -6435,6 +6435,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1224.3](T1224.md) [低][検証] `ruff` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1224.3.1](T1224.md) [低][テスト] `ruff` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1224.3.2](T1224.md) [低][ビルド] `ruff` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1225](T1225.md) [低][Python][品質] `src/python/engine/openai_compat.py` の OpenAI Chat Completions API 互換フォーマット（SSE ストリーミング・usage・tool_calls）準拠テスト拡充
+  - [x] [T1225.1](T1225.md) [低][監査] `src/python/engine/openai_compat.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1225.1.1](T1225.md) [低][分析] `src/python/engine/openai_compat.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1225.1.2](T1225.md) [低][設計] `src/python/engine/openai_compat.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1225.2](T1225.md) [低][実装] `src/python/engine/openai_compat.py` のリファクタリング適用とラチェット更新
+    - [x] [T1225.2.1](T1225.md) [低][実装] `src/python/engine/openai_compat.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1225.2.2](T1225.md) [低][ゲート] `src/python/engine/openai_compat.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1225.3](T1225.md) [低][検証] `src/python/engine/openai_compat.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1225.3.1](T1225.md) [低][テスト] `src/python/engine/openai_compat.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1225.3.2](T1225.md) [低][ビルド] `src/python/engine/openai_compat.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1231](T1231.md) [高][マルチモーダル][Vision] 666 行に肥大化した `src/page/image.ts` を画像リサイズ/EXIF 回転補正・動画フレーム抽出・UI プレビューへ分割
   - [x] [T1231.1](T1231.md) [高][マルチモーダル] `src/page/image.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1231.1.1](T1231.md) [高][分析] `src/page/image.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
