@@ -9335,6 +9335,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1517.3](T1517.md) [低][検証] `src/python/convert/families/gpt2.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1517.3.1](T1517.md) [低][テスト] `src/python/convert/families/gpt2.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1517.3.2](T1517.md) [低][CI] `src/python/convert/families/gpt2.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1518](T1518.md) [低][Python][変換] `src/python/convert/families/lfm2.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
+  - [x] [T1518.1](T1518.md) [低][Python] `src/python/convert/families/lfm2.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1518.1.1](T1518.md) [低][分析] `src/python/convert/families/lfm2.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1518.1.2](T1518.md) [低][設計] `src/python/convert/families/lfm2.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1518.2](T1518.md) [低][Python] `src/python/convert/families/lfm2.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1518.2.1](T1518.md) [低][実装] `src/python/convert/families/lfm2.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1518.2.2](T1518.md) [低][整合] `src/python/convert/families/lfm2.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1518.3](T1518.md) [低][検証] `src/python/convert/families/lfm2.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1518.3.1](T1518.md) [低][テスト] `src/python/convert/families/lfm2.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1518.3.2](T1518.md) [低][CI] `src/python/convert/families/lfm2.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1520](T1520.md) [中][Python][変換] `src/python/convert/families/llama.py` の境界値・異常入力・破損データ耐性単体テスト拡充と型注釈厳格化
   - [x] [T1520.1](T1520.md) [中][Python] `src/python/convert/families/llama.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1520.1.1](T1520.md) [中][分析] `src/python/convert/families/llama.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
