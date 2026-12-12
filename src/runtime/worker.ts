@@ -64,8 +64,12 @@ let pathingRun: Promise<void> | undefined;
 
 // T669: what a translation tells besides its text (worker/translate.ts's translating()), as the page is told it
 function translationSaid(said: List<Translated>) {
-  const [kind, first, second] = said.toJs();
-  said.destroy();
+  let kind: Translated[0], first: Translated[1], second: Translated[2];
+  try {
+    [kind, first, second] = said.toJs();
+  } finally {
+    said.destroy();
+  }
   if (kind === "chunk" && typeof first === "number" && typeof second === "number") postMessage({ type: "chunk", index: first, count: second } satisfies Chunk);
   else if (kind === "withdrawn" && typeof first === "number") postMessage({ type: "withdrawn", characters: first } satisfies Withdrawn);
   else postMessage({ type: "cut" } satisfies CutHere);
@@ -146,6 +150,7 @@ async function loadOf(data: Asks["init" | "load"], heard: Heard) {
   runtimeAsked(data.search);
   // never take the model away from a run that is going on
   stopped = generating !== undefined;
+  if (stopped) genAbort?.abort();
   await startLoad(data.model, data.load, heard);
 }
 
