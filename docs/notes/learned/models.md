@@ -32,3 +32,17 @@
 - **12B 級**: int8 で約 13.2〜13.8 GB、文脈 4096 の `footprint()` が約 15.5 GiB（16 GiB 上限ぎりぎり）。`transformers` の float32（49 GB）は CI ランナーに載らない。
 - **Sparse MoE（Qwen3 MoE / Qwen3.5 MoE / Qwen4 / Mixtral）**: ルータ＋ Top-K エキスパート構成。30B–35B 級は全エキスパートを WASM メモリに常駐させず `forward/expert-cache.ts` の OPFS LRU キャッシュで常駐メモリを上限内に収める（`moeOffloadResidentBytes()`）。Qwen4 の MTP テンソルは `is_mtp_tensor()` で安全スキップし ViT 射影は `engine/mmproj.py` の `SUPPORTED_PROJECTORS` で対応。
 - **Amazon Ergo（`ergo`）**: 4 層ごと全位置 NoPE＋局所窓 512、Sigmoid ルータ＋選択専用バイアス＋`routed_scaling_factor`＋エキスパート別 RMSNorm＋先頭 Dense 層（`dense_layers`）、二重 RMSNorm＋FP32 次元別残差ゲート。重み入力は OCP `MXFP4`（ggml type 39、17 B/32 要素、`convert/mxfp4.py`）で復号。
+
+## 量子化比較（1B〜3B 帯: int8 / int6 / Q4_K / Q6_K）
+
+1B〜3B パラメータ帯での量子化形式選定の基準表（重みサイズは各形式の理論ビット幅 `bpw` から算出、PPL 劣化率と最大 logits 誤差は `python3 scripts/quantize.py --bench-ppl --bench-formats int8,int6,q4_k,q6_k --json` の決定論的合成ベンチ基準値）。
+
+| 形式 | 実効 bpw | 1B 重み目安 | 2B 重み目安 | 3B 重み目安 | 合成 PPL 変化率（許容上限） | 最大 logits 誤差 | 相対デコード帯域効率 | 推奨用途 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `int8` | ~8.13 | ~0.95 GiB | ~1.89 GiB | ~2.84 GiB | -0.22%（±1.0%） | 0.077 | 1.00×（基準） | 基準精度・1B 以下やメモリ余裕時 |
+| `int6` | ~6.03 | ~0.70 GiB | ~1.40 GiB | ~2.11 GiB | +0.17%（±2.0%） | 0.299 | ~1.35× | 1B〜3B の品質重視バランス（4-bit で崩れる日本語・コード系） |
+| `Q6_K` | 6.56 | ~0.76 GiB | ~1.53 GiB | ~2.29 GiB | -1.21%（±2.0%） | 0.322 | ~1.24× | GGUF 原典保持・高出力層精度が必要なモデル |
+| `Q4_K` | 4.50 | ~0.52 GiB | ~1.05 GiB | ~1.57 GiB | -3.95%（±10.0%） | 0.854 | ~1.81× | モバイル/32-bit WASM 省メモリ優先・3B 級の高速デコード |
+
+- **選定指針**: 1B〜3B 帯でメモリ制約が厳しい端末（モバイル・32-bit WASM 2 GiB 枠）は **`Q4_K`**（`int8` 比で約 45% 削減・帯域比最大 ~1.8×）を優先し、日本語やコード生成で `Q4_K` の出力劣化が顕在化するモデルでは **`int6`**（`int8` 比で約 26% 削減・PPL 変化 +0.17%・最大 logits 誤差 0.299 で `Q4_K` の約 1/3）を選択する。
+- **再計測コマンド**: `python3 scripts/quantize.py --bench-ppl --bench-formats int8,int6,q4_k,q6_k --json`
