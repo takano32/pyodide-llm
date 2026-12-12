@@ -58,4 +58,21 @@ jobs:
 
       - name: Measure
         shell: bash  # with pipefail: a failure must not hide behind tee
-        run: node tests/runtime/draft_check.ts prepared/${{ matrix.small }} prepared/${{ matrix.large }} text.txt 1500 256 | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SMALL_MODEL: ${{ matrix.small }}
+          LARGE_MODEL: ${{ matrix.large }}
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          set +e
+          node tests/runtime/draft_check.ts "prepared/${SMALL_MODEL}" "prepared/${LARGE_MODEL}" text.txt 1500 256 2>&1 | tee draft.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 scripts/ci_summary_table.py \
+            --workflow "Speculative draft (${LANGUAGE})" \
+            --exit-code "$rc" \
+            --meta "Small=$SMALL_MODEL" \
+            --meta "Large=$LARGE_MODEL" \
+            --meta "Language=$LANGUAGE" \
+            --input draft.log \
+            --output "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

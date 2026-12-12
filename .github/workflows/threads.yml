@@ -49,8 +49,23 @@ jobs:
 
       - name: Measure
         shell: bash
+        env:
+          MATRIX_OS: ${{ matrix.os }}
+          THREAD_ARGS: ${{ inputs.args }}
         run: |
-          node -e 'const os = require("os"); console.log(`${os.cpus()[0].model}, ${os.cpus().length} threads, ${Math.round(os.totalmem() / 1e9)} GB, ${os.arch()}`)' | tee -a "$GITHUB_STEP_SUMMARY"
+          HOST_INFO=$(node -e 'const os = require("os"); console.log(`${os.cpus()[0].model}, ${os.cpus().length} threads, ${Math.round(os.totalmem() / 1e9)} GB, ${os.arch()}`)')
+          echo "$HOST_INFO"
+          set +e
           # T93 stage 2: the helper threads of forward.js itself (bit for bit against one thread, then the speeds)
-          echo "### forward.js with helper threads" >> "$GITHUB_STEP_SUMMARY"
-          node tests/runtime/threads-check.ts ${{ inputs.args }} 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/runtime/threads-check.ts $THREAD_ARGS 2>&1 | tee threads.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 scripts/ci_summary_table.py \
+            --workflow "Threads prototype (${MATRIX_OS})" \
+            --runner "$HOST_INFO" \
+            --exit-code "$rc" \
+            --meta "Runner OS=$MATRIX_OS" \
+            --meta "Args=$THREAD_ARGS" \
+            --input threads.log \
+            --output "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

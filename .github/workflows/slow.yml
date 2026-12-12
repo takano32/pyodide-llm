@@ -58,4 +58,20 @@ jobs:
           MODEL: ${{ inputs.model }}
           QUEUE: ${{ inputs.queue }}
           BUFFER: ${{ inputs.buffer }}
-        run: node tests/contracts/slow-check.ts "$SCENARIO" "$SITE" --rate "$RATE" --model "$MODEL" --queue "$QUEUE" --buffer "$BUFFER" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set +e
+          node tests/contracts/slow-check.ts "$SCENARIO" "$SITE" --rate "$RATE" --model "$MODEL" --queue "$QUEUE" --buffer "$BUFFER" 2>&1 | tee slow.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 scripts/ci_summary_table.py \
+            --workflow "Slow line" \
+            --exit-code "$rc" \
+            --meta "Scenario=$SCENARIO" \
+            --meta "Rate=${RATE} B/s" \
+            --meta "Model=$MODEL" \
+            --meta "Queue=$QUEUE" \
+            --meta "Buffer=${BUFFER} B" \
+            --meta "Site=$SITE" \
+            --input slow.log \
+            --output "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
