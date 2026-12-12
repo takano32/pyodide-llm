@@ -7355,3 +7355,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2933.3](T2933.md) [中][検証] `src/page/checkpoint-transfer.ts / local-loader.ts / folder.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2933.3.1](T2933.md) [中][テスト] `src/page/checkpoint-transfer.ts / local-loader.ts / folder.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2933.3.2](T2933.md) [中][CI] `src/page/checkpoint-transfer.ts / local-loader.ts / folder.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2934](T2934.md) [高][Python優先][境界] Python/TS 境界監査（Layer 2）: `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の責務配置と不要 TS ロジックの Python 移行可否精査
+  - [x] [T2934.1](T2934.md) [高][Python優先] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T2934.1.1](T2934.md) [高][分析] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T2934.1.2](T2934.md) [高][設計] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T2934.2](T2934.md) [高][Python優先] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T2934.2.1](T2934.md) [高][実装] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T2934.2.2](T2934.md) [高][整合] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T2934.3](T2934.md) [中][検証] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T2934.3.1](T2934.md) [中][テスト] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T2934.3.2](T2934.md) [中][CI] `src/page/multitab-locks.ts / multitab-sync.ts / offline.ts` の本番ビルド・`dist-check`・関連スイート通過確認
