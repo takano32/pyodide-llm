@@ -16,6 +16,7 @@ import type { Plan, Tensor } from "../contracts/plan.ts";
 const [dim, hidden, layers, heads, kvHeads, vocab, seqLen] = PYTHON_MADEUP.header;
 export const SHAPE = { dim, hidden, layers, heads, kvHeads, vocab, seqLen };
 export const GROUP = PYTHON_MADEUP.plan.tensors.wq.group;
+export const MADEUP_ARCH = PYTHON_MADEUP.plan.arch;
 
 export type MadeName = keyof typeof PYTHON_MADEUP.plan.tensors;
 type MadeUp = Omit<Plan, "tensors"> & { tensors: Record<MadeName, Tensor> };
@@ -30,4 +31,30 @@ export function madeUpModel() {
     derived: { freq_cis_real: bytesOf(derived.freq_cis_real), freq_cis_imag: bytesOf(derived.freq_cis_imag) },
   });
   return { plan, size: PYTHON_MADEUP.size, header: [...PYTHON_MADEUP.header] };
+}
+
+/** T1454: Validate structural invariants of the Python-fact-synced made-up benchmark model. */
+export function validateMadeUpModel(model: Model): string[] {
+  const errors: string[] = [];
+  if (model.header.length !== 7 || model.header.some((v) => !Number.isInteger(v) || v <= 0)) {
+    errors.push(`invalid header: ${JSON.stringify(model.header)}`);
+  }
+  const [hDim, , , hHeads, hKvHeads, , hSeqLen] = model.header;
+  if (hHeads > 0 && hDim % hHeads !== 0) errors.push(`dim (${hDim}) not divisible by heads (${hHeads})`);
+  if (hKvHeads > 0 && hHeads % hKvHeads !== 0) errors.push(`heads (${hHeads}) not divisible by kvHeads (${hKvHeads})`);
+  if (!Number.isInteger(model.size) || model.size <= 0) errors.push(`invalid checkpoint size: ${model.size}`);
+  if (model.plan.kv_start !== hSeqLen) errors.push(`kv_start (${model.plan.kv_start}) !== seqLen (${hSeqLen})`);
+  const { freq_cis_real: real, freq_cis_imag: imag } = model.plan.derived;
+  if (!real || !imag || real.byteLength <= 0 || real.byteLength !== imag.byteLength) {
+    errors.push("RoPE derived tables missing or mismatched byte lengths");
+  }
+  for (const [name, tensor] of Object.entries(model.plan.tensors)) {
+    if (tensor.offset < 0 || tensor.offset >= model.size) {
+      errors.push(`tensor ${name} out of checkpoint bounds (offset ${tensor.offset} >= ${model.size})`);
+    }
+    if (typeof tensor.scales === "number" && (tensor.scales < 0 || tensor.scales >= model.size)) {
+      errors.push(`tensor ${name} scales out of checkpoint bounds (${tensor.scales} >= ${model.size})`);
+    }
+  }
+  return errors;
 }
