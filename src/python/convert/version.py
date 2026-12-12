@@ -1,4 +1,4 @@
-"""Converter format version and manifest compatibility checks (T628.4, T1135, T1551).
+"""Converter format version and manifest compatibility checks (T628.4, T1135, T1551, T1597).
 
 T116: the version of what llama2_convert.py writes, the checkpoint's bytes and the options the engine gets.
 Raise CONVERTER when either changes: a conversion kept by an older converter is then converted again, and deleted
@@ -26,9 +26,11 @@ Version history:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Final, Literal
 
 ConverterStatus = Literal["current", "outdated", "future"]
+MigrationAction = Literal["load", "reconvert", "upgrade_app"]
 
 CONVERTER: Final[int] = 14
 MIN_COMPATIBLE_CONVERTER: Final[int] = 1
@@ -36,13 +38,31 @@ MAX_COMPATIBLE_CONVERTER: Final[int] = 1_000_000
 
 __all__ = [
     "CONVERTER",
+    "CheckpointMigrationPlan",
     "ConverterStatus",
     "MAX_COMPATIBLE_CONVERTER",
     "MIN_COMPATIBLE_CONVERTER",
+    "MigrationAction",
     "check_converter_compat",
     "check_manifest_compat",
     "parse_manifest_converter_version",
+    "plan_checkpoint_migration",
+    "plan_manifest_migration",
 ]
+
+
+@dataclass(frozen=True)
+class CheckpointMigrationPlan:
+    """Actionable migration guidance and auto-reconversion decision for a cached checkpoint (T1597)."""
+
+    status: ConverterStatus
+    action: MigrationAction
+    stored_version: int | None
+    current_version: int
+    needs_reconvert: bool
+    auto_reconvert: bool
+    delete_stale_cache: bool
+    message: str
 
 
 def _validate_version(manifest_version: Any) -> int:
@@ -87,3 +107,83 @@ def parse_manifest_converter_version(manifest: Mapping[str, Any]) -> int | None:
 def check_manifest_compat(manifest: Mapping[str, Any]) -> tuple[bool, ConverterStatus]:
     """Validate a checkpoint manifest mapping and classify its converter version compatibility."""
     return check_converter_compat(parse_manifest_converter_version(manifest))
+
+
+def plan_checkpoint_migration(
+    manifest_version: int | None,
+    *,
+    model_name: str | None = None,
+    can_auto_reconvert: bool = True,
+) -> CheckpointMigrationPlan:
+    """Build user-facing migration guidance and auto-reconversion triggers for a checkpoint version."""
+    _is_current, status = check_converter_compat(manifest_version)
+    cleaned_name = model_name.strip() if isinstance(model_name, str) and model_name.strip() else None
+    label = f"Checkpoint for {cleaned_name}" if cleaned_name else "Stored checkpoint"
+
+    if status == "current":
+        return CheckpointMigrationPlan(
+            status="current",
+            action="load",
+            stored_version=manifest_version,
+            current_version=CONVERTER,
+            needs_reconvert=False,
+            auto_reconvert=False,
+            delete_stale_cache=False,
+            message=f"{label} matches converter format v{CONVERTER} and is ready to load.",
+        )
+
+    if status == "outdated":
+        stored_desc = "legacy v1 (unversioned)" if manifest_version is None else f"v{manifest_version}"
+        auto = bool(can_auto_reconvert)
+        if auto:
+            guidance = (
+                f"{label} uses outdated converter format {stored_desc} (current: v{CONVERTER}). "
+                "The stale cache will be cleared and re-converted automatically."
+            )
+        else:
+            guidance = (
+                f"{label} uses outdated converter format {stored_desc} (current: v{CONVERTER}). "
+                "Re-convert from the original model weights before loading."
+            )
+        return CheckpointMigrationPlan(
+            status="outdated",
+            action="reconvert",
+            stored_version=manifest_version,
+            current_version=CONVERTER,
+            needs_reconvert=True,
+            auto_reconvert=auto,
+            delete_stale_cache=True,
+            message=guidance,
+        )
+
+    return CheckpointMigrationPlan(
+        status="future",
+        action="upgrade_app",
+        stored_version=manifest_version,
+        current_version=CONVERTER,
+        needs_reconvert=False,
+        auto_reconvert=False,
+        delete_stale_cache=False,
+        message=(
+            f"{label} was created by newer converter format v{manifest_version} "
+            f"(this build supports up to v{CONVERTER}). Reload or update the app to open it."
+        ),
+    )
+
+
+def plan_manifest_migration(
+    manifest: Mapping[str, Any],
+    *,
+    model_name: str | None = None,
+    can_auto_reconvert: bool = True,
+) -> CheckpointMigrationPlan:
+    """Validate a manifest mapping and return its migration guidance and reconversion trigger plan."""
+    version = parse_manifest_converter_version(manifest)
+    resolved_name = model_name
+    if resolved_name is None and isinstance(manifest.get("name"), str):
+        resolved_name = manifest["name"]
+    return plan_checkpoint_migration(
+        version,
+        model_name=resolved_name,
+        can_auto_reconvert=can_auto_reconvert,
+    )
