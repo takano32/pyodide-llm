@@ -12825,6 +12825,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1866.3](T1866.md) [低][検証] `src/runtime/shaders/wgsl/mxfp4_matmul.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1866.3.1](T1866.md) [低][テスト] `src/runtime/shaders/wgsl/mxfp4_matmul.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1866.3.2](T1866.md) [低][CI] `src/runtime/shaders/wgsl/mxfp4_matmul.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1867](T1867.md) [低][WGSL][検証] `src/runtime/shaders/wgsl/quantize.wgsl` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1867.1](T1867.md) [低][WebGPU] `src/runtime/shaders/wgsl/quantize.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1867.1.1](T1867.md) [低][WGSL] `src/runtime/shaders/wgsl/quantize.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1867.1.2](T1867.md) [低][WebGPU] `src/runtime/shaders/wgsl/quantize.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1867.2](T1867.md) [低][WGSL] `src/runtime/shaders/wgsl/quantize.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1867.2.1](T1867.md) [低][WGSL] `src/runtime/shaders/wgsl/quantize.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1867.2.2](T1867.md) [低][WebGPU] `src/runtime/shaders/wgsl/quantize.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1867.3](T1867.md) [低][検証] `src/runtime/shaders/wgsl/quantize.wgsl` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1867.3.1](T1867.md) [低][テスト] `src/runtime/shaders/wgsl/quantize.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1867.3.2](T1867.md) [低][CI] `src/runtime/shaders/wgsl/quantize.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1876](T1876.md) [高][WebGPU][WGSL] 全 `.wgsl` モジュールに対する uniform 構造体 16 バイトアライメント（std140 準拠）自動静的検査追加
   - [x] [T1876.1](T1876.md) [高][WebGPU] `.wgsl` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1876.1.1](T1876.md) [高][WGSL] `.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
