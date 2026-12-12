@@ -689,3 +689,96 @@ export function mountLoadStatsPopover(): void {
     }
   });
 }
+
+export interface ChatScrollState {
+  readonly scrollTop: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+}
+
+export const AUTO_SCROLL_BOTTOM_THRESHOLD_PX = 40;
+export const SCROLL_TO_BOTTOM_SHOW_THRESHOLD_PX = 120;
+
+/**
+ * T993: Return true when the user is pinned near the bottom of `#chat` so streaming auto-scroll
+ * should follow new output, and false when the user has scrolled up to read earlier messages.
+ */
+export function isNearChatBottom(
+  state: ChatScrollState,
+  thresholdPx: number = AUTO_SCROLL_BOTTOM_THRESHOLD_PX,
+): boolean {
+  return state.scrollHeight - state.scrollTop - state.clientHeight <= thresholdPx;
+}
+
+/**
+ * T993: Show the floating jump-to-bottom button only when `#chat` overflows and the user has
+ * scrolled away from the latest message.
+ */
+export function shouldShowScrollToBottomButton(
+  state: ChatScrollState,
+  thresholdPx: number = SCROLL_TO_BOTTOM_SHOW_THRESHOLD_PX,
+): boolean {
+  return state.scrollHeight > state.clientHeight + thresholdPx && !isNearChatBottom(state, thresholdPx);
+}
+
+/**
+ * T993: Sync `#scroll-to-bottom` button visibility during streaming and manual scrolling.
+ */
+export function syncScrollToBottomButton(): void {
+  if (typeof document === "undefined") return;
+  const chatEl = document.getElementById("chat");
+  const btn = document.getElementById("scroll-to-bottom");
+  if (!chatEl || !(btn instanceof HTMLButtonElement)) return;
+  const show = shouldShowScrollToBottomButton({
+    scrollTop: chatEl.scrollTop,
+    scrollHeight: chatEl.scrollHeight,
+    clientHeight: chatEl.clientHeight,
+  });
+  if (btn.hidden === show) {
+    btn.hidden = !show;
+  }
+}
+
+/**
+ * T993: Mount the floating jump-to-bottom button above `<footer>` and wire passive scroll tracking.
+ */
+export function mountChatScrollFollowUI(): void {
+  if (typeof document === "undefined") return;
+  const chatEl = document.getElementById("chat");
+  const footer = document.querySelector("footer");
+  if (!chatEl || !footer) return;
+
+  const existing = document.getElementById("scroll-to-bottom");
+  let btn: HTMLButtonElement;
+  if (existing instanceof HTMLButtonElement) {
+    btn = existing;
+  } else {
+    btn = document.createElement("button");
+    btn.id = "scroll-to-bottom";
+    btn.type = "button";
+    btn.className = "scroll-to-bottom-btn";
+    btn.hidden = true;
+    btn.textContent = "↓";
+    footer.prepend(btn);
+  }
+  const updateLabel = (): void => {
+    const label = t("chat.scrollToBottom");
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+  };
+  updateLabel();
+  onLocaleChange(updateLabel);
+
+  btn.addEventListener("click", () => {
+    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof chatEl.scrollTo === "function") {
+      chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+    } else {
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+    btn.hidden = true;
+  });
+
+  chatEl.addEventListener("scroll", syncScrollToBottomButton, { passive: true });
+  syncScrollToBottomButton();
+}

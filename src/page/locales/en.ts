@@ -81,6 +81,7 @@ export const en = {
   "code.copy": "Copy",
   "code.copied": "Copied",
   "code.copyFailed": "Copy failed",
+  "chat.scrollToBottom": "Jump to latest",
 };
 
 export type MessageKey = keyof typeof en;

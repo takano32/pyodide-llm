@@ -83,4 +83,5 @@ export const ja: Record<MessageKey, string> = {
   "code.copy": "コピー",
   "code.copied": "コピー済み",
   "code.copyFailed": "コピー失敗",
+  "chat.scrollToBottom": "最新へ移動",
 };
