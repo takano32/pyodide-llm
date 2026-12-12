@@ -1,22 +1,39 @@
 // forward/aloneplan.ts (T740): GPU-only weight routing and plan construction split from forward/alone.ts.
-import { packingOf } from "../jobs.ts";
-import { LAYER_KINDS } from "./kinds.ts";
-import { ATTENTION, sizesOfForm } from "./sizes.ts";
-import { REASONS } from "./reasons.ts";
-import type { Header } from "./memory.ts";
-import { LAYER_MATRICES, gpuHoles, gpuPacking, placer } from "./alone.ts";
-import type { GpuForm, Hole } from "./alone.ts";
 import type { Force, Matrix, Opened, Remembered, Table, ToGpu } from "../contracts/gpu/protocol.ts";
 import type { LayerKind, Tensor, TensorName, Tensors } from "../contracts/plan.ts";
+import { packingOf } from "../jobs.ts";
+import type { GpuForm, Hole } from "./alone.ts";
+import { gpuHoles, gpuPacking, LAYER_MATRICES, placer } from "./alone.ts";
+import { LAYER_KINDS } from "./kinds.ts";
+import type { Header } from "./memory.ts";
+import { REASONS } from "./reasons.ts";
+import { ATTENTION, sizesOfForm } from "./sizes.ts";
 
 export const FLOW_BYTES_DEFAULT = 64 * 2 ** 20;
 export const FLOW_BYTES_MID = 32 * 2 ** 20;
 export const FLOW_BYTES_MOBILE = 16 * 2 ** 20;
-const FLOW_STALL_MS = 60000, FLOW_FROZEN_MS = 10000;
+const FLOW_STALL_MS = 60000,
+  FLOW_FROZEN_MS = 10000;
+
+function nonNegativeFinite(value: number | undefined): number {
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function assertNonNegativeInt(value: number, name: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative safe integer, got ${value}`);
+  }
+}
+
+function assertPositiveInt(value: number, name: string): void {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${name} must be a positive safe integer, got ${value}`);
+  }
+}
 
 /** T1343: Tighten in-flight CPU->GPU staging buffer budget on memory-constrained mobile devices. */
 export function gpuOnlyFlowBytes(deviceMemoryGb?: number): number {
-  if (deviceMemoryGb !== undefined && deviceMemoryGb > 0) {
+  if (deviceMemoryGb !== undefined && Number.isFinite(deviceMemoryGb) && deviceMemoryGb > 0) {
     if (deviceMemoryGb <= 4) return FLOW_BYTES_MOBILE;
     if (deviceMemoryGb <= 8) return FLOW_BYTES_MID;
   }
@@ -38,12 +55,12 @@ export function measureGpuOnlyPeakRamSavings(input: {
   apartTableBytes?: number;
   deviceMemoryGb?: number;
 }): GpuOnlyRamSavings {
-  const checkpoint = Math.max(0, input.checkpointBytes);
-  const offloaded = Math.min(checkpoint, Math.max(0, input.gpuOffloadedBytes));
-  const apart = Math.min(checkpoint - offloaded, Math.max(0, input.apartTableBytes ?? 0));
+  const checkpoint = nonNegativeFinite(input.checkpointBytes);
+  const offloaded = Math.min(checkpoint, nonNegativeFinite(input.gpuOffloadedBytes));
+  const apart = Math.min(checkpoint - offloaded, nonNegativeFinite(input.apartTableBytes));
   const stagingWindowBytes = gpuOnlyFlowBytes(input.deviceMemoryGb);
   const cpuFullPeakBytes = checkpoint;
-  const gpuOnlyPeakBytes = (checkpoint - offloaded - apart) + stagingWindowBytes;
+  const gpuOnlyPeakBytes = checkpoint - offloaded - apart + stagingWindowBytes;
   const savedBytes = Math.max(0, cpuFullPeakBytes - gpuOnlyPeakBytes);
   const reductionPercent = cpuFullPeakBytes > 0 ? Math.round((savedBytes / cpuFullPeakBytes) * 1000) / 10 : 0;
   return { cpuFullPeakBytes, gpuOnlyPeakBytes, stagingWindowBytes, savedBytes, reductionPercent };
@@ -60,23 +77,76 @@ export type GpuOnlyWeights = ReturnType<typeof gpuOnlyWeights>;
 // T334.3: apart, a stretch of the checkpoint neither in the memory nor on the GPU (a Gemma 4's table of every layer's
 // inputs, which stays where the model is kept as it comes: perlayer.ts's tableHole()), or null: its bytes go nowhere
 // here, and place() leaves it out as it leaves the GPU's holes out
-export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = null, flowBytes = FLOW_BYTES_DEFAULT }:
-  { memory: WebAssembly.Memory; base: number; size: number; tensors: Tensors; worker: { postMessage(message: ToGpu, transfer: Transferable[]): void }; apart?: Hole | null; flowBytes?: number }) {
-  const holes = gpuHoles(tensors), all = apart ? [...holes, apart].sort((a, b) => a[0] - b[0]) : holes, place = placer(all);
-  const stored = size - all.reduce((sum, [start, end]) => sum + (end - start), 0);
-  const flow = new SharedArrayBuffer(8), taken = new BigInt64Array(flow);
-  let sent = 0n, peakInFlight = 0n, lost: string | undefined;
+export function gpuOnlyWeights({
+  memory,
+  base,
+  size,
+  tensors,
+  worker,
+  apart = null,
+  flowBytes = FLOW_BYTES_DEFAULT,
+}: {
+  memory: WebAssembly.Memory;
+  base: number;
+  size: number;
+  tensors: Tensors;
+  worker: { postMessage(message: ToGpu, transfer: Transferable[]): void };
+  apart?: Hole | null;
+  flowBytes?: number;
+}) {
+  assertNonNegativeInt(base, "base");
+  assertNonNegativeInt(size, "size");
+  assertPositiveInt(flowBytes, "flowBytes");
+  if (apart !== null) {
+    assertNonNegativeInt(apart[0], "apart[0]");
+    assertNonNegativeInt(apart[1], "apart[1]");
+    if (apart[1] < apart[0]) {
+      throw new Error(`apart range is inverted: [${apart[0]}, ${apart[1]}]`);
+    }
+  }
+  const holes = gpuHoles(tensors),
+    all = apart ? [...holes, apart].sort((a, b) => a[0] - b[0]) : holes,
+    place = placer(all);
+  const holeBytes = all.reduce((sum, [start, end]) => sum + (end - start), 0);
+  const stored = size - holeBytes;
+  if (stored < 0) {
+    throw new Error(`hole bytes (${holeBytes}) exceed checkpoint size (${size})`);
+  }
+  const flow = new SharedArrayBuffer(8),
+    taken = new BigInt64Array(flow);
+  const wakeResolvers = new Set<() => void>();
+  let sent = 0n,
+    peakInFlight = 0n,
+    lost: string | undefined;
   const gone = (why: string) => {
     lost ??= why;
     Atomics.notify(taken, 0);
+    for (const wake of wakeResolvers) wake();
+    wakeResolvers.clear();
   };
   const wait = async (ahead: bigint) => {
-    let seen = Atomics.load(taken, 0), moved = performance.now();
+    let seen = Atomics.load(taken, 0),
+      moved = performance.now();
     while (!lost && sent - seen > ahead) {
       const asked = performance.now();
-      if (Atomics.waitAsync) await Atomics.waitAsync(taken, 0, seen, 1000).value;
-      else await new Promise((resolve) => setTimeout(resolve, 10));
-      const now = Atomics.load(taken, 0), at = performance.now();
+      if (Atomics.waitAsync) {
+        await Atomics.waitAsync(taken, 0, seen, 1000).value;
+      } else {
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            wakeResolvers.delete(finish);
+            resolve();
+          };
+          const timer = setTimeout(finish, 10);
+          wakeResolvers.add(finish);
+        });
+      }
+      const now = Atomics.load(taken, 0),
+        at = performance.now();
       if (now !== seen) [seen, moved] = [now, at];
       // (T491's review: a wait that took far longer than the second it asked for is the page frozen (a tab in the
       // background, a sleeping phone), with the GPU's worker: no word of the worker's silence, and the load goes on)
@@ -85,27 +155,47 @@ export function gpuOnlyWeights({ memory, base, size, tensors, worker, apart = nu
     }
     if (lost) throw new Error(lost);
   };
+  const copyToMemory = (dstOffset: number, src: Uint8Array) => {
+    const end = dstOffset + src.byteLength;
+    if (dstOffset < 0 || end > memory.buffer.byteLength) {
+      throw new Error(
+        `WASM memory write out of bounds: [${dstOffset}, ${end}) exceeds buffer size ${memory.buffer.byteLength}`,
+      );
+    }
+    new Uint8Array(memory.buffer, dstOffset, src.byteLength).set(src);
+  };
   const post = (offset: number, chunk: Uint8Array, from: number, to: number) => {
     if (lost) return;
     const bytes = chunk.slice(from, to);
-    worker.postMessage({ type: "weights", offset: offset + from, bytes }, [bytes.buffer]);
+    try {
+      worker.postMessage({ type: "weights", offset: offset + from, bytes }, [bytes.buffer]);
+    } catch (err) {
+      gone(REASONS.notStarted(err instanceof Error ? err.message : String(err)));
+      throw err;
+    }
     sent += BigInt(to - from);
     const inFlight = sent - Atomics.load(taken, 0);
     if (inFlight > peakInFlight) peakInFlight = inFlight;
   };
   return {
-    holes: all, place, stored, flow,
+    holes: all,
+    place,
+    stored,
+    flow,
     write(offset: number, chunk: Uint8Array) {
+      assertNonNegativeInt(offset, "offset");
+      if (chunk.length === 0) return;
       let at = 0;
       for (const hole of all) {
         const [start, end] = hole;
         if (end <= offset + at || start >= offset + chunk.length) continue;
-        const from = Math.max(start - offset, at), to = Math.min(end - offset, chunk.length);
-        if (from > at) new Uint8Array(memory.buffer, base + place(offset + at), from - at).set(chunk.subarray(at, from));
+        const from = Math.max(start - offset, at),
+          to = Math.min(end - offset, chunk.length);
+        if (from > at) copyToMemory(base + place(offset + at), chunk.subarray(at, from));
         if (hole !== apart) post(offset, chunk, from, to);
         at = to;
       }
-      if (at < chunk.length) new Uint8Array(memory.buffer, base + place(offset + at), chunk.length - at).set(chunk.subarray(at));
+      if (at < chunk.length) copyToMemory(base + place(offset + at), chunk.subarray(at));
     },
     flowBytes,
     peakInFlightBytes: () => Number(peakInFlight),
@@ -131,16 +221,20 @@ export type StackFact = { kind: LayerKind; wide: boolean; stack: number; kept: n
  * opens with, before there is a plan): the two are the same places */
 export function stackPlacesOf(facts: StackFact[], perLayer: boolean): Partial<Record<TensorName, number[]>> {
   if (!facts.some(({ wide, double, kept }) => wide || double || kept < 0) && !perLayer) return {};
-  return Object.fromEntries(([
-    [["per_layer_projection"], (_: StackFact, l: number) => (l === 0 ? 0 : -1)],
-    [["wq", "wo"], ({ kind, wide, stack }: StackFact) => (kind === "attention" && !wide ? stack : -1)],
-    [["wq_wide", "wo_wide"], ({ kind, wide, stack }: StackFact) => (kind === "attention" && wide ? stack : -1)],
-    [["wk", "wv"], ({ kind, wide, kept }: StackFact) => (kind === "attention" && !wide ? kept : -1)],
-    [["wk_wide", "wv_wide"], ({ kind, wide, kept }: StackFact) => (kind === "attention" && wide ? kept : -1)],
-    [["w1", "w2", "w3"], ({ double, ffn }: StackFact) => (double ? -1 : ffn)],
-    // (T334.2: and of its wider FFN, which a token's steps run: no block runs a layer of it)
-    [["w1_double", "w2_double", "w3_double"], ({ double, ffn }: StackFact) => (double ? ffn : -1)]] satisfies [TensorName[], (fact: StackFact, l: number) => number][])
-    .flatMap(([names, place]) => names.map((name) => [name, facts.map(place)] as const)));
+  return Object.fromEntries(
+    (
+      [
+        [["per_layer_projection"], (_: StackFact, l: number) => (l === 0 ? 0 : -1)],
+        [["wq", "wo"], ({ kind, wide, stack }: StackFact) => (kind === "attention" && !wide ? stack : -1)],
+        [["wq_wide", "wo_wide"], ({ kind, wide, stack }: StackFact) => (kind === "attention" && wide ? stack : -1)],
+        [["wk", "wv"], ({ kind, wide, kept }: StackFact) => (kind === "attention" && !wide ? kept : -1)],
+        [["wk_wide", "wv_wide"], ({ kind, wide, kept }: StackFact) => (kind === "attention" && wide ? kept : -1)],
+        [["w1", "w2", "w3"], ({ double, ffn }: StackFact) => (double ? -1 : ffn)],
+        // (T334.2: and of its wider FFN, which a token's steps run: no block runs a layer of it)
+        [["w1_double", "w2_double", "w3_double"], ({ double, ffn }: StackFact) => (double ? ffn : -1)],
+      ] satisfies [TensorName[], (fact: StackFact, l: number) => number][]
+    ).flatMap(([names, place]) => names.map((name) => [name, facts.map(place)] as const)),
+  );
 }
 
 // T334.3: every layer's facts of its places in the stacks (StackFact above), of the form, as Python's layer_facts()
@@ -149,12 +243,23 @@ export function stackPlacesOf(facts: StackFact[], perLayer: boolean): Partial<Re
 // -1), and among the layers of its FFN's width (the form's double). A layer of another kind's places are its own kind's
 // (no Gemma 4 has one: the stacks of every layer's, where they are of some layers, are a Gemma 4's alone)
 function stackFactsOf(kinds: LayerKind[], { wide, kv_shared, double: doubled }: GpuForm): StackFact[] {
-  const double = doubled ?? [], attending = kinds.flatMap((kind, l) => (kind === ATTENTION ? [l] : [])), wideLayers = wide?.layers ?? [], shared = kv_shared?.layers ?? [];
+  const double = doubled ?? [],
+    attending = kinds.flatMap((kind, l) => (kind === ATTENTION ? [l] : [])),
+    wideLayers = wide?.layers ?? [],
+    shared = kv_shared?.layers ?? [];
   return kinds.map((kind, l) => {
-    const isWide = wideLayers.includes(l), alike = attending.filter((one) => wideLayers.includes(one) === isWide), isDouble = double.includes(l);
+    const isWide = wideLayers.includes(l),
+      alike = attending.filter((one) => wideLayers.includes(one) === isWide),
+      isDouble = double.includes(l);
     const place = kinds.slice(0, l).filter((other) => other === kind).length;
-    return { kind, wide: isWide, stack: kind === ATTENTION ? alike.indexOf(l) : place, kept: kind === ATTENTION ? alike.filter((one) => !shared.includes(one)).indexOf(l) : place,
-      double: isDouble, ffn: kinds.map((_, one) => one).filter((one) => double.includes(one) === isDouble).indexOf(l) };
+    return {
+      kind,
+      wide: isWide,
+      stack: kind === ATTENTION ? alike.indexOf(l) : place,
+      kept: kind === ATTENTION ? alike.filter((one) => !shared.includes(one)).indexOf(l) : place,
+      double: isDouble,
+      ffn: kinds.map((_, one) => one).filter((one) => double.includes(one) === isDouble).indexOf(l),
+    };
   });
 }
 /** T156: what the GPU's worker opens with (gpu/start.ts's open(): the device, and a buffer for every piece of every layer's
@@ -164,37 +269,89 @@ function stackFactsOf(kinds: LayerKind[], { wide, kv_shared, double: doubled }: 
 // T271.4: form, the model's (FORM): a Qwen3.5's linear-attention layers, whose matrices (and the attending layers') are
 // of the layers of their kind alone: the plan says every layer's kind and its place among the layers of its kind then,
 // and those matrices' kind (of), as the plan of { type: "start" } does
-export function gpuOnlyPlan(header: Header, tensors: Tensors, force: Force = {}, remembered?: Remembered, form: GpuForm = {}): Opened {
+export function gpuOnlyPlan(
+  header: Header,
+  tensors: Tensors,
+  force: Force = {},
+  remembered?: Remembered,
+  form: GpuForm = {},
+): Opened {
   const isLayerKind = (k: string): k is LayerKind => k in LAYER_KINDS;
-  const layers = header[2], kinds = sizesOfForm(header, form, LAYER_KINDS).kinds.filter(isLayerKind), mixed = kinds.some((kind) => kind !== ATTENTION);
+  const layers = header[2];
+  assertNonNegativeInt(layers, "header.layers");
+  const kinds = sizesOfForm(header, form, LAYER_KINDS).kinds.filter(isLayerKind),
+    mixed = kinds.some((kind) => kind !== ATTENTION);
   const places = kinds.map((kind, l) => kinds.slice(0, l).filter((other) => other === kind).length);
   // (T334.3: every layer's place in a Gemma 4's stacks of some of its layers, as the GPU's plan has them when it starts:
   // stackPlacesOf(), of the form's layers as Python's layer_facts() makes them of its plan)
   const stacks = stackPlacesOf(stackFactsOf(kinds, form), Boolean(form.per_layer));
   // (T232: the bytes of a layer's values are its packing's, jobs.ts's PACKED; T547.1: its name is what the GPU's worker is told)
-  const matrices = Object.fromEntries(LAYER_MATRICES.flatMap((name): [string, Matrix][] => {
-    const t = tensors[name];
-    if (!t) return [];
-    // (T334.3: a matrix of the model's, not a layer's, is one layer of a stack: a Gemma 4's projection of its embedded rows)
-    const [rows, n] = t.shape.slice(-2), perLayer = rows * n;
-    const at = stacks[name], of = mixed ? kinds.find((kind) => LAYER_KINDS[kind].gpu?.names.includes(name)) : undefined;
-    const count = at ? (t.shape.length === 3 ? t.shape[0] : 1) : of ? kinds.filter((kind) => kind === of).length : layers;
-    // (T547.3.7: a stack whose layers are each of a kind of their own, each layer where its own part is)
-    if (t.layers) {
-      return [[name, { rows, n, packing: "layers", packings: t.layers.map((part) => gpuPacking(part.kind)), layers: t.layers.map((part): [number, number] => [part.offset, part.scales]),
-        ...(of ? { of } : {}) }]];
+  const matrices = Object.fromEntries(
+    LAYER_MATRICES.flatMap((name): [string, Matrix][] => {
+      const t = tensors[name];
+      if (!t) return [];
+      if (t.shape.length < 2) {
+        throw new Error(`matrix ${name} requires at least 2 dimensions, got ${t.shape.length}`);
+      }
+      // (T334.3: a matrix of the model's, not a layer's, is one layer of a stack: a Gemma 4's projection of its embedded rows)
+      const [rows, n] = t.shape.slice(-2),
+        perLayer = rows * n;
+      const at = stacks[name],
+        of = mixed ? kinds.find((kind) => LAYER_KINDS[kind].gpu?.names.includes(name)) : undefined;
+      const count = at ? (t.shape.length === 3 ? t.shape[0] : 1) : of ? kinds.filter((kind) => kind === of).length : layers;
+      // (T547.3.7: a stack whose layers are each of a kind of their own, each layer where its own part is)
+      if (t.layers) {
+        return [
+          [
+            name,
+            {
+              rows,
+              n,
+              packing: "layers",
+              packings: t.layers.map((part) => gpuPacking(part.kind)),
+              layers: t.layers.map((part): [number, number] => [part.offset, part.scales]),
+              ...(of ? { of } : {}),
+            },
+          ],
+        ];
+      }
+      const packing = packingOf(t.kind);
+      if (!packing) throw new Error(`unpacked matrix kind on GPU alone: ${t.kind}`);
+      if (!Number.isFinite(t.group) || t.group <= 0) {
+        throw new Error(`matrix ${name} requires positive group size, got ${t.group}`);
+      }
+      const layerBytes = packing.rowBytes(perLayer);
+      return [
+        [
+          name,
+          {
+            rows,
+            n,
+            packing: gpuPacking(t.kind),
+            layers: Array.from({ length: count }, (_, l) => [
+              t.offset + l * layerBytes,
+              t.scales + ((l * perLayer) / t.group) * packing.scale,
+            ]),
+            ...(of ? { of } : {}),
+            ...(at ? { at } : {}),
+          },
+        ],
+      ]; // (T533: ternary's scales float16s)
+    }),
+  );
+  const table = (t: Tensor, name: string): Table => {
+    if (t.shape.length < 2) {
+      throw new Error(`table ${name} requires at least 2 dimensions, got ${t.shape.length}`);
     }
-    const packing = packingOf(t.kind);
-    if (!packing) throw new Error(`unpacked matrix kind on GPU alone: ${t.kind}`);
-    const layerBytes = packing.rowBytes(perLayer);
-    return [[name, { rows, n, packing: gpuPacking(t.kind), layers: Array.from({ length: count }, (_, l) =>
-      [t.offset + l * layerBytes, t.scales + (l * perLayer / t.group) * packing.scale]), ...(of ? { of } : {}), ...(at ? { at } : {}) }]];  // (T533: ternary's scales float16s)
-  }));
-  const table = (t: Tensor): Table => ({ rows: t.shape[0], n: t.shape[1], packing: gpuPacking(t.kind), at: [t.offset, t.scales] });
+    return { rows: t.shape[0], n: t.shape[1], packing: gpuPacking(t.kind), at: [t.offset, t.scales] };
+  };
   const embedding = tensors.token_embedding_table;
   if (!embedding) throw new Error("missing token_embedding_table");
   const classifier = tensors.wcls ?? embedding;
-  const tables = { classifier: table(classifier), embedding: classifier.offset === embedding.offset ? null : table(embedding) };
+  const tables = {
+    classifier: table(classifier, tensors.wcls ? "wcls" : "token_embedding_table"),
+    embedding: classifier.offset === embedding.offset ? null : table(embedding, "token_embedding_table"),
+  };
   return { layers, matrices, tables, force, remembered, ...(mixed ? { kinds, places } : {}) };
 }
 
