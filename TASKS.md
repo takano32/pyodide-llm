@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1620 [低][Python][エンジン] `src/python/engine/expert_index.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証 — 未着手
-  - [ ] T1620.1 [低][Python] `src/python/engine/expert_index.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1620.1.1 [低][分析] `src/python/engine/expert_index.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1620.1.2 [低][設計] `src/python/engine/expert_index.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1620.2 [低][Python] `src/python/engine/expert_index.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1620.2.1 [低][実装] `src/python/engine/expert_index.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1620.2.2 [低][整合] `src/python/engine/expert_index.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1620.3 [低][検証] `src/python/engine/expert_index.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1620.3.1 [低][テスト] `src/python/engine/expert_index.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1620.3.2 [低][CI] `src/python/engine/expert_index.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1621 [低][Python][エンジン] `src/python/engine/external.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証 — 未着手
   - [ ] T1621.1 [低][Python] `src/python/engine/external.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1621.1.1 [低][分析] `src/python/engine/external.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -5878,21 +5868,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1620 [低][Python][エンジン] `src/python/engine/expert_index.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証 — 状態: **未着手**
-- 背景: `src/python/engine/expert_index.py`（178行・履歴1コミット）のエッジケース分岐・型整合・Pyodide 実行時のメモリ解放を単体テストで固定する。
-
-#### T1620.1 [低][Python] `src/python/engine/expert_index.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1620.1.1 [低][分析] `src/python/engine/expert_index.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1620.1.2 [低][設計] `src/python/engine/expert_index.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1620.2 [低][Python] `src/python/engine/expert_index.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1620.2.1 [低][実装] `src/python/engine/expert_index.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1620.2.2 [低][整合] `src/python/engine/expert_index.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1620.3 [低][検証] `src/python/engine/expert_index.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1620.3.1 [低][テスト] `src/python/engine/expert_index.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1620.3.2 [低][CI] `src/python/engine/expert_index.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1621 [低][Python][エンジン] `src/python/engine/external.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証 — 状態: **未着手**
 - 背景: `src/python/engine/external.py`（142行・履歴10コミット）のエッジケース分岐・型整合・Pyodide 実行時のメモリ解放を単体テストで固定する。

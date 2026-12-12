@@ -12,12 +12,77 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, Final
 
 from engine.dtypes import KINDS
 from engine.layout import placed
 
-MOE_EXPERT_TENSORS = ("moe_w1", "moe_w2", "moe_w3")
+MOE_EXPERT_TENSORS: Final[tuple[str, str, str]] = ("moe_w1", "moe_w2", "moe_w3")
+SLOT_ALIGNMENT_BYTES: Final[int] = 64
+
+_SPAN_KEYS: Final[frozenset[str]] = frozenset({"offset", "bytes", "scales_offset", "scales_bytes", "kind", "group"})
+_SLOT_KEYS: Final[frozenset[str]] = frozenset({"layer", "expert", "w1", "w2", "w3"})
+_INDEX_KEYS: Final[frozenset[str]] = frozenset(
+    {
+        "n_layers",
+        "experts",
+        "expert_dim",
+        "dim",
+        "resident_bytes",
+        "expert_bytes",
+        "total_bytes",
+        "slot_bytes",
+        "slots",
+    }
+)
+
+__all__ = [
+    "MOE_EXPERT_TENSORS",
+    "SLOT_ALIGNMENT_BYTES",
+    "ExpertCache",
+    "ExpertCacheTelemetry",
+    "ExpertIndex",
+    "ExpertSlotIndex",
+    "ExpertSpan",
+    "build_expert_index",
+    "deserialize_expert_index",
+    "serialize_expert_index",
+]
+
+
+def _require_int(
+    value: Any,
+    name: str,
+    *,
+    min_value: int | None = None,
+    max_value: int | None = None,
+) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise TypeError(f"{name} must be int, got {type(value).__name__}")
+    if min_value is not None and value < min_value:
+        raise ValueError(f"{name} must be >= {min_value}, got {value}")
+    if max_value is not None and value > max_value:
+        raise ValueError(f"{name} must be <= {max_value}, got {value}")
+    return value
+
+
+def _require_finite_float(value: Any, name: str, *, min_value: float | None = None) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError(f"{name} must be a real number, got {type(value).__name__}")
+    fval = float(value)
+    if not math.isfinite(fval):
+        raise ValueError(f"{name} must be finite, got {value!r}")
+    if min_value is not None and fval < min_value:
+        raise ValueError(f"{name} must be >= {min_value}, got {fval}")
+    return fval
+
+
+def _require_non_empty_str(value: Any, name: str) -> str:
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be str, got {type(value).__name__}")
+    if not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value
 
 
 @dataclass(frozen=True)
@@ -29,6 +94,14 @@ class ExpertSpan:
     kind: str
     group: int
 
+    def __post_init__(self) -> None:
+        _require_int(self.offset, "offset", min_value=0)
+        _require_int(self.bytes, "bytes", min_value=0)
+        _require_int(self.scales_offset, "scales_offset", min_value=0)
+        _require_int(self.scales_bytes, "scales_bytes", min_value=0)
+        _require_non_empty_str(self.kind, "kind")
+        _require_int(self.group, "group", min_value=0)
+
 
 @dataclass(frozen=True)
 class ExpertSlotIndex:
@@ -38,12 +111,22 @@ class ExpertSlotIndex:
     w2: ExpertSpan
     w3: ExpertSpan
 
+    def __post_init__(self) -> None:
+        _require_int(self.layer, "layer", min_value=0)
+        _require_int(self.expert, "expert", min_value=0)
+        for field_name, span in (("w1", self.w1), ("w2", self.w2), ("w3", self.w3)):
+            if not isinstance(span, ExpertSpan):
+                raise TypeError(f"{field_name} must be ExpertSpan, got {type(span).__name__}")
+
     @property
     def total_bytes(self) -> int:
         return (
-            self.w1.bytes + self.w1.scales_bytes
-            + self.w2.bytes + self.w2.scales_bytes
-            + self.w3.bytes + self.w3.scales_bytes
+            self.w1.bytes
+            + self.w1.scales_bytes
+            + self.w2.bytes
+            + self.w2.scales_bytes
+            + self.w3.bytes
+            + self.w3.scales_bytes
         )
 
 
@@ -59,9 +142,65 @@ class ExpertIndex:
     slot_bytes: int
     slots: tuple[ExpertSlotIndex, ...]
 
+    def __post_init__(self) -> None:
+        _require_int(self.n_layers, "n_layers", min_value=1)
+        _require_int(self.experts, "experts", min_value=1)
+        _require_int(self.expert_dim, "expert_dim", min_value=1)
+        _require_int(self.dim, "dim", min_value=1)
+        _require_int(self.resident_bytes, "resident_bytes", min_value=0)
+        _require_int(self.expert_bytes, "expert_bytes", min_value=0)
+        _require_int(self.total_bytes, "total_bytes", min_value=0)
+        _require_int(self.slot_bytes, "slot_bytes", min_value=0)
+
+        if self.resident_bytes + self.expert_bytes > self.total_bytes:
+            raise ValueError(
+                f"resident_bytes ({self.resident_bytes}) + expert_bytes ({self.expert_bytes}) "
+                f"exceeds total_bytes ({self.total_bytes})"
+            )
+
+        if not isinstance(self.slots, tuple):
+            raise TypeError(f"slots must be tuple[ExpertSlotIndex, ...], got {type(self.slots).__name__}")
+        if not self.slots:
+            raise ValueError("ExpertIndex.slots must not be empty")
+
+        seen_keys: set[tuple[int, int]] = set()
+        for slot in self.slots:
+            if not isinstance(slot, ExpertSlotIndex):
+                raise TypeError(f"slots entries must be ExpertSlotIndex, got {type(slot).__name__}")
+            if not (0 <= slot.layer < self.n_layers):
+                raise ValueError(f"slot.layer {slot.layer} out of range [0, {self.n_layers})")
+            if not (0 <= slot.expert < self.experts):
+                raise ValueError(f"slot.expert {slot.expert} out of range [0, {self.experts})")
+            key = (slot.layer, slot.expert)
+            if key in seen_keys:
+                raise ValueError(f"Duplicate expert slot {key} in ExpertIndex.slots")
+            seen_keys.add(key)
+            if slot.total_bytes > self.slot_bytes:
+                raise ValueError(
+                    f"Expert slot {key} total_bytes ({slot.total_bytes}) exceeds slot_bytes ({self.slot_bytes})"
+                )
+            for tensor_name, span in (("w1", slot.w1), ("w2", slot.w2), ("w3", slot.w3)):
+                if span.offset + span.bytes > self.total_bytes:
+                    raise ValueError(
+                        f"Expert slot {key} {tensor_name} span [{span.offset}, {span.offset + span.bytes}) "
+                        f"exceeds total_bytes ({self.total_bytes})"
+                    )
+                if span.scales_bytes > 0 and span.scales_offset + span.scales_bytes > self.total_bytes:
+                    raise ValueError(
+                        f"Expert slot {key} {tensor_name} scales span "
+                        f"[{span.scales_offset}, {span.scales_offset + span.scales_bytes}) "
+                        f"exceeds total_bytes ({self.total_bytes})"
+                    )
+
 
 def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
+    _require_int(layer, "layer", min_value=0)
+    _require_int(experts, "experts", min_value=1)
+    _require_int(expert, "expert", min_value=0, max_value=experts - 1)
+
     if place.layers:
+        if layer >= len(place.layers):
+            raise ValueError(f"layer {layer} out of range for placed layers ({len(place.layers)})")
         sub = place.layers[layer]
         kind_name = sub.kind
         group = sub.group
@@ -77,14 +216,35 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
         base_scales = place.scales
         sub_size = place.size
         n_layers = place.row.shape[0]
+        if layer >= n_layers:
+            raise ValueError(f"layer {layer} out of range for tensor shape layers ({n_layers})")
         idx = layer * experts + expert
         denom = n_layers * experts
 
+    if kind_name not in KINDS:
+        raise ValueError(f"Unknown quantization kind {kind_name!r} for {place.row.name!r}")
+    _require_int(base_offset, "base_offset", min_value=0)
+    _require_int(sub_size, "sub_size", min_value=0)
+
     kind = KINDS[kind_name]
     rows, cols = place.row.shape[-2], place.row.shape[-1]
+    if rows <= 0 or cols <= 0:
+        raise ValueError(f"Invalid matrix dimensions ({rows}, {cols}) for {place.row.name!r}")
+
     if kind.group:
+        _require_int(base_scales, "base_scales", min_value=base_offset)
         total_val_bytes = base_scales - base_offset
         total_scale_bytes = (base_offset + sub_size) - base_scales
+        if total_val_bytes < 0 or total_scale_bytes < 0:
+            raise ValueError(
+                f"Corrupted grouped layout for {place.row.name!r}: "
+                f"offset={base_offset}, scales={base_scales}, size={sub_size}"
+            )
+        if total_val_bytes % denom != 0 or total_scale_bytes % denom != 0:
+            raise ValueError(
+                f"Grouped tensor bytes not evenly divisible by {denom} for {place.row.name!r}: "
+                f"val_bytes={total_val_bytes}, scale_bytes={total_scale_bytes}"
+            )
         val_bytes = total_val_bytes // denom
         scale_bytes = total_scale_bytes // denom
         return ExpertSpan(
@@ -95,7 +255,14 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
             kind=kind_name,
             group=group,
         )
+
     elem_bytes = rows * cols * kind.itemsize
+    end_offset = base_offset + (idx + 1) * elem_bytes
+    if end_offset > base_offset + sub_size:
+        raise ValueError(
+            f"Computed span end {end_offset} exceeds placed tensor boundary {base_offset + sub_size} "
+            f"for {place.row.name!r}"
+        )
     return ExpertSpan(
         offset=base_offset + idx * elem_bytes,
         bytes=elem_bytes,
@@ -106,37 +273,59 @@ def _span_for(place: Any, layer: int, expert: int, experts: int) -> ExpertSpan:
     )
 
 
-def build_expert_index(rows: list[Any], dtype: str) -> ExpertIndex:
+def build_expert_index(rows: Sequence[Any], dtype: str) -> ExpertIndex:
     """Build an ExpertIndex from placed checkpoint rows for a Sparse MoE model."""
-    places = placed(rows, dtype)
+    if isinstance(rows, (str, bytes, bytearray)) or not isinstance(rows, Sequence):
+        raise TypeError(f"rows must be a sequence of checkpoint rows, got {type(rows).__name__}")
+    if not rows:
+        raise ValueError("build_expert_index requires non-empty checkpoint rows.")
+    _require_non_empty_str(dtype, "dtype")
+
+    places = placed(list(rows), dtype)
     by_name = {p.row.name: p for p in places if p.kind is not None}
     for req in MOE_EXPERT_TENSORS:
         if req not in by_name:
             raise ValueError(f"build_expert_index requires MoE tensor {req!r} in checkpoint rows.")
 
     w1_p, w2_p, w3_p = by_name["moe_w1"], by_name["moe_w2"], by_name["moe_w3"]
-    if len(w1_p.row.shape) != 4:
-        raise ValueError(f"Expected 4D moe_w1 shape (layers, experts, expert_dim, dim), got {w1_p.row.shape}")
+    for name, p in (("moe_w1", w1_p), ("moe_w2", w2_p), ("moe_w3", w3_p)):
+        if len(p.row.shape) != 4:
+            raise ValueError(
+                f"Expected 4D {name} shape (layers, experts, rows, cols), got {p.row.shape}"
+            )
+        if any(isinstance(d, bool) or not isinstance(d, int) or d <= 0 for d in p.row.shape):
+            raise ValueError(f"Expected positive integer dimensions for {name}, got {p.row.shape}")
+
     n_layers, experts, expert_dim, dim = w1_p.row.shape
+    expected_w2 = (n_layers, experts, dim, expert_dim)
+    expected_w3 = (n_layers, experts, expert_dim, dim)
+    if tuple(w2_p.row.shape) != expected_w2:
+        raise ValueError(f"moe_w2 shape {w2_p.row.shape} does not match expected {expected_w2}")
+    if tuple(w3_p.row.shape) != expected_w3:
+        raise ValueError(f"moe_w3 shape {w3_p.row.shape} does not match expected {expected_w3}")
 
     total_bytes = places[-1].offset + places[-1].size if places else 28
     expert_bytes = sum(by_name[name].size for name in MOE_EXPERT_TENSORS)
     resident_bytes = total_bytes - expert_bytes
+    if resident_bytes < 0:
+        raise ValueError(
+            f"Computed negative resident_bytes ({resident_bytes}): total_bytes={total_bytes}, expert_bytes={expert_bytes}"
+        )
 
     slots = [
         ExpertSlotIndex(
-            layer=l,
-            expert=e,
-            w1=_span_for(w1_p, l, e, experts),
-            w2=_span_for(w2_p, l, e, experts),
-            w3=_span_for(w3_p, l, e, experts),
+            layer=layer_idx,
+            expert=expert_idx,
+            w1=_span_for(w1_p, layer_idx, expert_idx, experts),
+            w2=_span_for(w2_p, layer_idx, expert_idx, experts),
+            w3=_span_for(w3_p, layer_idx, expert_idx, experts),
         )
-        for l in range(n_layers)
-        for e in range(experts)
+        for layer_idx in range(n_layers)
+        for expert_idx in range(experts)
     ]
     slot_bytes = max((s.total_bytes for s in slots), default=0)
     # 64-byte aligned slot size for SIMD/Wasm linear memory pools
-    aligned_slot_bytes = int(math.ceil(slot_bytes / 64) * 64)
+    aligned_slot_bytes = int(math.ceil(slot_bytes / SLOT_ALIGNMENT_BYTES) * SLOT_ALIGNMENT_BYTES)
     return ExpertIndex(
         n_layers=n_layers,
         experts=experts,
@@ -152,38 +341,81 @@ def build_expert_index(rows: list[Any], dtype: str) -> ExpertIndex:
 
 def serialize_expert_index(index: ExpertIndex) -> str:
     """Serialize ExpertIndex to compact JSON for OPFS sidecar storage."""
+    if not isinstance(index, ExpertIndex):
+        raise TypeError(f"index must be ExpertIndex, got {type(index).__name__}")
     return json.dumps(asdict(index), separators=(",", ":"))
+
+
+def _parse_span_dict(raw_span: Any, label: str) -> ExpertSpan:
+    if not isinstance(raw_span, dict):
+        raise ValueError(f"{label} must be a JSON object, got {type(raw_span).__name__}")
+    keys = set(raw_span.keys())
+    if keys != _SPAN_KEYS:
+        missing = sorted(_SPAN_KEYS - keys)
+        extra = sorted(keys - _SPAN_KEYS)
+        raise ValueError(f"{label} keys mismatch: missing={missing}, extra={extra}")
+    return ExpertSpan(
+        offset=_require_int(raw_span["offset"], f"{label}.offset", min_value=0),
+        bytes=_require_int(raw_span["bytes"], f"{label}.bytes", min_value=0),
+        scales_offset=_require_int(raw_span["scales_offset"], f"{label}.scales_offset", min_value=0),
+        scales_bytes=_require_int(raw_span["scales_bytes"], f"{label}.scales_bytes", min_value=0),
+        kind=_require_non_empty_str(raw_span["kind"], f"{label}.kind"),
+        group=_require_int(raw_span["group"], f"{label}.group", min_value=0),
+    )
 
 
 def deserialize_expert_index(raw: str) -> ExpertIndex:
     """Deserialize ExpertIndex JSON back into typed dataclasses."""
+    if not isinstance(raw, str):
+        raise TypeError(f"raw must be str, got {type(raw).__name__}")
+    if not raw.strip():
+        raise ValueError("raw ExpertIndex JSON must not be empty")
+
     data = json.loads(raw)
-    slots = tuple(
-        ExpertSlotIndex(
-            layer=int(s["layer"]),
-            expert=int(s["expert"]),
-            w1=ExpertSpan(**s["w1"]),
-            w2=ExpertSpan(**s["w2"]),
-            w3=ExpertSpan(**s["w3"]),
+    if not isinstance(data, dict):
+        raise ValueError(f"ExpertIndex JSON root must be an object, got {type(data).__name__}")
+    missing_top = sorted(_INDEX_KEYS - set(data.keys()))
+    if missing_top:
+        raise ValueError(f"ExpertIndex JSON missing required keys: {missing_top}")
+
+    raw_slots = data["slots"]
+    if not isinstance(raw_slots, list):
+        raise ValueError(f"ExpertIndex JSON 'slots' must be a list, got {type(raw_slots).__name__}")
+
+    parsed_slots: list[ExpertSlotIndex] = []
+    for i, entry in enumerate(raw_slots):
+        if not isinstance(entry, dict):
+            raise ValueError(f"slots[{i}] must be a JSON object, got {type(entry).__name__}")
+        missing_slot = sorted(_SLOT_KEYS - set(entry.keys()))
+        if missing_slot:
+            raise ValueError(f"slots[{i}] missing required keys: {missing_slot}")
+        parsed_slots.append(
+            ExpertSlotIndex(
+                layer=_require_int(entry["layer"], f"slots[{i}].layer", min_value=0),
+                expert=_require_int(entry["expert"], f"slots[{i}].expert", min_value=0),
+                w1=_parse_span_dict(entry["w1"], f"slots[{i}].w1"),
+                w2=_parse_span_dict(entry["w2"], f"slots[{i}].w2"),
+                w3=_parse_span_dict(entry["w3"], f"slots[{i}].w3"),
+            )
         )
-        for s in data["slots"]
-    )
+
     return ExpertIndex(
-        n_layers=int(data["n_layers"]),
-        experts=int(data["experts"]),
-        expert_dim=int(data["expert_dim"]),
-        dim=int(data["dim"]),
-        resident_bytes=int(data["resident_bytes"]),
-        expert_bytes=int(data["expert_bytes"]),
-        total_bytes=int(data["total_bytes"]),
-        slot_bytes=int(data["slot_bytes"]),
-        slots=slots,
+        n_layers=_require_int(data["n_layers"], "n_layers", min_value=1),
+        experts=_require_int(data["experts"], "experts", min_value=1),
+        expert_dim=_require_int(data["expert_dim"], "expert_dim", min_value=1),
+        dim=_require_int(data["dim"], "dim", min_value=1),
+        resident_bytes=_require_int(data["resident_bytes"], "resident_bytes", min_value=0),
+        expert_bytes=_require_int(data["expert_bytes"], "expert_bytes", min_value=0),
+        total_bytes=_require_int(data["total_bytes"], "total_bytes", min_value=0),
+        slot_bytes=_require_int(data["slot_bytes"], "slot_bytes", min_value=0),
+        slots=tuple(parsed_slots),
     )
 
 
 # ---------------------------------------------------------------------------
 # T1186: On-demand expert LRU cache with OPFS random-access latency & hit-rate telemetry
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class ExpertCacheTelemetry:
@@ -204,6 +436,22 @@ class ExpertCacheTelemetry:
     max_miss_latency_ms: float
     effective_bandwidth_mb_s: float
 
+    def __post_init__(self) -> None:
+        _require_int(self.capacity_slots, "capacity_slots", min_value=1)
+        _require_int(self.cached_slots, "cached_slots", min_value=0, max_value=self.capacity_slots)
+        _require_int(self.requests, "requests", min_value=0)
+        _require_int(self.hits, "hits", min_value=0)
+        _require_int(self.misses, "misses", min_value=0)
+        _require_int(self.evictions, "evictions", min_value=0)
+        _require_int(self.read_ops, "read_ops", min_value=0)
+        _require_int(self.bytes_read, "bytes_read", min_value=0)
+        _require_finite_float(self.total_miss_latency_ms, "total_miss_latency_ms", min_value=0.0)
+        _require_finite_float(self.mean_miss_latency_ms, "mean_miss_latency_ms", min_value=0.0)
+        _require_finite_float(self.p50_miss_latency_ms, "p50_miss_latency_ms", min_value=0.0)
+        _require_finite_float(self.p95_miss_latency_ms, "p95_miss_latency_ms", min_value=0.0)
+        _require_finite_float(self.max_miss_latency_ms, "max_miss_latency_ms", min_value=0.0)
+        _require_finite_float(self.effective_bandwidth_mb_s, "effective_bandwidth_mb_s", min_value=0.0)
+
     @property
     def hit_rate(self) -> float:
         return (self.hits / self.requests) if self.requests > 0 else 0.0
@@ -214,16 +462,17 @@ class ExpertCacheTelemetry:
         return out
 
 
-def _percentile(sorted_vals: list[float], q: float) -> float:
+def _percentile(sorted_vals: Sequence[float], q: float) -> float:
+    q_val = _require_finite_float(q, "q")
     if not sorted_vals:
         return 0.0
     if len(sorted_vals) == 1:
-        return sorted_vals[0]
-    pos = max(0.0, min(1.0, q)) * (len(sorted_vals) - 1)
+        return float(sorted_vals[0])
+    pos = max(0.0, min(1.0, q_val)) * (len(sorted_vals) - 1)
     lo = int(math.floor(pos))
     hi = min(len(sorted_vals) - 1, lo + 1)
     frac = pos - lo
-    return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * frac
+    return float(sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * frac)
 
 
 class ExpertCache:
@@ -236,41 +485,78 @@ class ExpertCache:
         reader: Callable[[int, int], bytes | bytearray | memoryview],
         *,
         clock: Callable[[], float] = time.perf_counter,
+        max_memory_bytes: int | None = None,
     ) -> None:
-        if capacity_slots < 1:
-            raise ValueError(f"capacity_slots must be >= 1, got {capacity_slots}")
-        self.index = index
-        self.capacity_slots = int(capacity_slots)
-        self._reader = reader
-        self._clock = clock
+        if not isinstance(index, ExpertIndex):
+            raise TypeError(f"index must be ExpertIndex, got {type(index).__name__}")
+        cap = _require_int(capacity_slots, "capacity_slots", min_value=1)
+        if not callable(reader):
+            raise TypeError(f"reader must be callable, got {type(reader).__name__}")
+        if not callable(clock):
+            raise TypeError(f"clock must be callable, got {type(clock).__name__}")
+
+        self.max_memory_bytes: int | None = None
+        if max_memory_bytes is not None:
+            limit = _require_int(max_memory_bytes, "max_memory_bytes", min_value=1)
+            required_pool = cap * index.slot_bytes
+            if required_pool > limit:
+                raise ValueError(
+                    f"Cache pool size ({cap} slots * {index.slot_bytes} bytes = {required_pool} bytes) "
+                    f"exceeds max_memory_bytes ({limit})"
+                )
+            self.max_memory_bytes = limit
+
+        self.index: ExpertIndex = index
+        self.capacity_slots: int = cap
+        self._reader: Callable[[int, int], bytes | bytearray | memoryview] = reader
+        self._clock: Callable[[], float] = clock
         self._slot_map: dict[tuple[int, int], ExpertSlotIndex] = {
             (s.layer, s.expert): s for s in index.slots
         }
         self._cache: OrderedDict[tuple[int, int], bytes] = OrderedDict()
-        self._requests = 0
-        self._hits = 0
-        self._misses = 0
-        self._evictions = 0
-        self._read_ops = 0
-        self._bytes_read = 0
+        self._requests: int = 0
+        self._hits: int = 0
+        self._misses: int = 0
+        self._evictions: int = 0
+        self._read_ops: int = 0
+        self._bytes_read: int = 0
         self._miss_latencies_ms: list[float] = []
 
     def _read_exact(self, offset: int, length: int) -> bytes:
-        raw = bytes(self._reader(offset, length))
-        if len(raw) != length:
+        off = _require_int(offset, "offset", min_value=0)
+        size = _require_int(length, "length", min_value=0)
+        if off + size > self.index.total_bytes:
             raise ValueError(
-                f"OPFS/storage short read at offset {offset}: expected {length} bytes, got {len(raw)}"
+                f"Storage read [{off}, {off + size}) exceeds ExpertIndex.total_bytes ({self.index.total_bytes})"
+            )
+        buf = self._reader(off, size)
+        if not isinstance(buf, (bytes, bytearray, memoryview)):
+            raise TypeError(
+                f"OPFS/storage reader must return bytes-like object, got {type(buf).__name__}"
+            )
+        raw = bytes(buf)
+        if len(raw) != size:
+            raise ValueError(
+                f"OPFS/storage short read at offset {off}: expected {size} bytes, got {len(raw)}"
             )
         self._read_ops += 1
-        self._bytes_read += length
+        self._bytes_read += size
         return raw
 
     def fetch(self, layer: int, expert: int) -> bytes:
         """Fetch concatenated `(w1, w2, w3)` bytes for `(layer, expert)` via LRU cache."""
-        key = (int(layer), int(expert))
+        layer_id = _require_int(layer, "layer")
+        expert_id = _require_int(expert, "expert")
+        key = (layer_id, expert_id)
+        if not (0 <= layer_id < self.index.n_layers) or not (0 <= expert_id < self.index.experts):
+            raise KeyError(
+                f"Expert slot {key} out of range for ExpertIndex "
+                f"(layers=[0, {self.index.n_layers}), experts=[0, {self.index.experts}))"
+            )
         slot = self._slot_map.get(key)
         if slot is None:
             raise KeyError(f"Expert slot {key} not present in ExpertIndex")
+
         self._requests += 1
         cached = self._cache.get(key)
         if cached is not None:
@@ -279,14 +565,19 @@ class ExpertCache:
             return cached
 
         self._misses += 1
-        t0 = self._clock()
+        t0 = _require_finite_float(self._clock(), "clock()")
         chunks: list[bytes] = []
         for span in (slot.w1, slot.w2, slot.w3):
             chunks.append(self._read_exact(span.offset, span.bytes))
             if span.scales_bytes > 0:
                 chunks.append(self._read_exact(span.scales_offset, span.scales_bytes))
         payload = b"".join(chunks)
-        elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
+        if self.index.slot_bytes > 0 and len(payload) > self.index.slot_bytes:
+            raise ValueError(
+                f"Expert slot {key} payload size ({len(payload)}) exceeds slot_bytes ({self.index.slot_bytes})"
+            )
+        t1 = _require_finite_float(self._clock(), "clock()")
+        elapsed_ms = max(0.0, (t1 - t0) * 1000.0)
         self._miss_latencies_ms.append(elapsed_ms)
 
         if len(self._cache) >= self.capacity_slots:
@@ -297,7 +588,12 @@ class ExpertCache:
 
     def benchmark_trace(self, trace: Sequence[tuple[int, int]]) -> ExpertCacheTelemetry:
         """Replay a sequence of `(layer, expert)` routing requests and return telemetry."""
-        for layer, expert in trace:
+        if isinstance(trace, (str, bytes, bytearray)) or not isinstance(trace, Sequence):
+            raise TypeError(f"trace must be a sequence of (layer, expert) pairs, got {type(trace).__name__}")
+        for idx, item in enumerate(trace):
+            if isinstance(item, (str, bytes, bytearray)) or not isinstance(item, Sequence) or len(item) != 2:
+                raise ValueError(f"trace[{idx}] must be a (layer, expert) pair, got {item!r}")
+            layer, expert = item[0], item[1]
             self.fetch(layer, expert)
         return self.telemetry()
 
