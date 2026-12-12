@@ -563,3 +563,13 @@ def sanitize_for_log(text: str, max_chars: int = 256) -> str:
     if len(escaped) > limit:
         return escaped[: max(1, limit - 3)] + "..."
     return escaped
+
+__all__ = [
+    "Kind",
+    "TOKENIZER_KINDS",
+    "Tokenizer",
+    "UNMATCHABLE_WRITE_SCORE",
+    "normalize_piece_spaces",
+    "sanitize_decoded_text",
+    "sanitize_for_log",
+]

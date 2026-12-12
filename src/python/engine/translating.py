@@ -184,3 +184,16 @@ class Translation:
                     "thought": None,
                     "thought_cut": False,
                 }
+
+__all__ = [
+    "MAX_VOCAB_CACHE",
+    "PIECES",
+    "SPACES",
+    "STEPS",
+    "Translation",
+    "clear_vocabulary_cache",
+    "translation",
+    "vocabulary",
+    "vocabulary_cache_info",
+    "whole",
+]

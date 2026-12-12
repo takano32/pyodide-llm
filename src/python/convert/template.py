@@ -362,3 +362,29 @@ def count_multimodal_placeholders(rendered_text, family):
         raise ValueError(f"Unsupported multimodal template family: {family!r}")
     table = MULTIMODAL_PLACEHOLDERS[key]
     return {modality: rendered_text.count(token) for modality, token in table.items()}
+
+__all__ = [
+    "CHECK_DAYS",
+    "DAY",
+    "MAX_LOOP_STEPS",
+    "MAX_TEMPLATE_CHARS",
+    "MAX_TEMPLATE_DEPTH",
+    "MULTIMODAL_PLACEHOLDERS",
+    "Unsupported",
+    "answer_end",
+    "config_token",
+    "count_multimodal_placeholders",
+    "date_format",
+    "jinja_environment",
+    "model_answer_end",
+    "model_turn",
+    "named_tokens",
+    "normalize_multimodal_messages",
+    "one_turn",
+    "one_turn_template",
+    "render_messages_safe",
+    "rendered",
+    "scope_of",
+    "template_of",
+    "validate_template_source",
+]

@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 
 from engine.mmproj_budget import (
-    _bilinear_resize,
     apply_exif_orientation,
     estimate_patch_budget,
     mobile_vision_limits,
@@ -35,8 +34,6 @@ __all__ = [
     "Path",
     "SUPPORTED_PROJECTORS",
     "Qwen3VLVision",
-    "_bilinear_resize",
-    "_cached_mmproj",
     "apply_exif_orientation",
     "clear_vision_cache",
     "estimate_patch_budget",
