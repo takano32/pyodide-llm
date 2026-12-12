@@ -58,7 +58,8 @@ export function readCatalogCache<T>(
       etag: typeof etag === "string" ? etag : null,
       cachedAt,
     };
-  } catch {
+  } catch (error) {
+    console.warn(`catalog-cache: read failed (${error instanceof Error ? error.message : String(error)}): ignoring cached catalog`);
     return null;
   }
 }
@@ -72,7 +73,8 @@ export function writeCatalogCache<T>(
   try {
     storage.setItem(key, JSON.stringify(snapshot));
     return true;
-  } catch {
+  } catch (error) {
+    console.warn(`catalog-cache: write failed (${error instanceof Error ? error.message : String(error)}): skipping cache persist`);
     return false;
   }
 }
@@ -132,7 +134,8 @@ export async function fetchCatalogIndexSWR<T>(
     const etag = response.headers.get("etag") ?? computeCatalogEtag(text);
     writeCatalogCache(options.storage, { data: parsed, etag, cachedAt: now() }, storageKey);
     return { data: parsed, etag, source: "network" };
-  } catch {
+  } catch (error) {
+    console.warn(`catalog-cache: fetch failed (${error instanceof Error ? error.message : String(error)}): using fallback catalog`);
     return cached
       ? { data: cached.data, etag: cached.etag, source: "cache-fallback" }
       : { data: options.fallback, etag: null, source: "bundled-fallback" };

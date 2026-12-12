@@ -316,13 +316,13 @@ export async function keeper(name: string, dtype: string, converter: number, res
     if (current) {
       try {
         current.truncate(0);
-      } catch {
-        // ignore truncate failure on closed/read-only handle; still close and removeEntry
+      } catch (err) {
+        console.warn(`opfs: drop truncate(${name}) failed (${errorMessage(err)})`);
       }
       try {
         current.close();
-      } catch {
-        // ignore close failure so removeEntry still cleans up the OPFS directory
+      } catch (err) {
+        console.warn(`opfs: drop close(${name}) failed (${errorMessage(err)})`);
       }
     }
     await directory.removeEntry(name, { recursive: true }).catch((rmErr) => {
@@ -830,7 +830,8 @@ export async function verifyCheckpointHeaderAndSize(
   let head: Uint8Array;
   try {
     head = new Uint8Array(await file.slice(0, headLen).arrayBuffer());
-  } catch {
+  } catch (err) {
+    console.warn(`opfs: checkpoint header read failed (${errorMessage(err)})`);
     return { ok: false, reason: "header_read_failed", format: "raw", bytesInspected: 0 };
   }
   if (head.byteLength !== headLen) {
@@ -895,7 +896,8 @@ export async function verifyCheckpointHeaderAndSize(
       if (tailBytes !== tailLen) {
         return { ok: false, reason: "tail_truncated", format, bytesInspected: head.byteLength + tailBytes };
       }
-    } catch {
+    } catch (err) {
+      console.warn(`opfs: checkpoint tail read failed (${errorMessage(err)})`);
       return { ok: false, reason: "tail_read_failed", format, bytesInspected: head.byteLength };
     }
   }

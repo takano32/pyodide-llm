@@ -70,8 +70,8 @@ export function captureStartupTimings(
   const totalToReadyMs = perf ? finiteNonNegative(perf.now()) : null;
   try {
     perf?.mark?.("pyodide-llm:ready");
-  } catch {
-    // Ignore mark errors in restricted environments
+  } catch (error) {
+    console.warn(`startup-timing: performance.mark failed (${error instanceof Error ? error.message : String(error)})`);
   }
   return {
     ttfbMs,

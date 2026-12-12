@@ -331,7 +331,8 @@ export function mountSupportReportUI(): void {
         await navigator.clipboard.writeText(json);
         statusEl.textContent = "Copied anonymized JSON to clipboard.";
         return;
-      } catch {
+      } catch (error) {
+        console.warn(`support-report: clipboard write failed (${error instanceof Error ? error.message : String(error)})`);
         statusEl.textContent = "Clipboard access denied; use Download JSON instead.";
         return;
       }

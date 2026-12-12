@@ -888,7 +888,8 @@ export function hasActiveTextSelection(
   try {
     const selection = getSelectionFn();
     return Boolean(selection && selection.toString().trim().length > 0);
-  } catch {
+  } catch (error) {
+    console.warn(`mobile-ui: getSelection failed (${error instanceof Error ? error.message : String(error)})`);
     return false;
   }
 }
@@ -1024,7 +1025,8 @@ export async function probeWebGpuAdapterHealth(
   try {
     const adapter = await gpuObj.requestAdapter();
     return adapter ? "ok" : "lost";
-  } catch {
+  } catch (error) {
+    console.warn(`mobile-ui: WebGPU adapter health probe failed (${error instanceof Error ? error.message : String(error)}): reporting lost`);
     return "lost";
   }
 }

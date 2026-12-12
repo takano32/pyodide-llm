@@ -155,7 +155,6 @@ const SILENT = {
     ["keep", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "the cleaning after a write that failed: that failure is what keep() returns, and the page shows it"],
     ["forget", "(await folders())?.removeEntry(name, { recursive: true }).catch(() => {})", "a kept model that is already gone, or held open by a load: the list is read again after it and shows what is there"],
     ["keeper", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "nothing kept under the name before is the ordinary case: NotFoundError"],
-    ["drop", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "letting go of a file that is not kept: what is left has no manifest and is none of the kept models, and the next keeper() removes it"],
     ["finish", "folder.removeEntry(\"manifest.json\").catch(() => {})", "explicitly unlinks manifest.json before removing the failed directory: if already absent, the recursive remove cleans up"],
     ["finish", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "T329.2.2: a conversion not kept whose table is read on from its file: the folder, open still, may refuse to go now; close() removes it once the file is let go of, and what is left has no manifest meanwhile"],
     ["close", "directory.removeEntry(name, { recursive: true }).catch(() => {})", "T329.2.2: the file of a conversion that was not kept, let go of: what is left has no manifest and is none of the kept models, and the next keeper() removes it"],

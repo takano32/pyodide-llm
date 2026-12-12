@@ -183,7 +183,8 @@ export function attachCodeCopyButtons(root: ParentNode): void {
       try {
         await navigator.clipboard.writeText(codeText);
         btn.textContent = t("code.copied");
-      } catch {
+      } catch (error) {
+        console.warn(`code-copy: clipboard write failed (${error instanceof Error ? error.message : String(error)})`);
         btn.textContent = t("code.copyFailed");
       }
       window.setTimeout(() => {
