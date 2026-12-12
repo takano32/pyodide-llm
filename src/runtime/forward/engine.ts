@@ -88,8 +88,10 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     throw new Error(`Invalid checkpoint bounds: base=${base}, size=${size}.`);
   }
   let top = align(base + size);
-  // (F!: of the four, F alone is read outside a function, after views() made them)
-  let buffer: ArrayBufferLike | undefined, F!: Float32Array, U: Uint8Array, H: Uint16Array;
+  let buffer: ArrayBufferLike = memory.buffer;
+  let F = new Float32Array(buffer);
+  let U = new Uint8Array(buffer);
+  let H = new Uint16Array(buffer);
   const views = () => {
     if (buffer !== memory.buffer) {
       buffer = memory.buffer;
@@ -104,7 +106,6 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     views();
     return at;
   };
-  views();
 
   // (T375.3) the memory as the parts are handed it: the views as they are now, read where they are used
   const room: Room = {
@@ -206,8 +207,11 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   // token to token are in keeping (follow())
   // (T363.5: how the matmuls of one input go out is chosen here once: a model whose rows are all of the file's dtype,
   // every model before T363, takes the one it always did)
-  let loop!: ReturnType<typeof createEngineLoop>;
-  const matmuls = (input: number, count: number, list: Product[]) => loop.matmuls(input, count, list);
+  let loop: ReturnType<typeof createEngineLoop> | undefined;
+  const matmuls = (input: number, count: number, list: Product[]) => {
+    if (!loop) throw new Error("Engine loop invoked before initialization.");
+    return loop.matmuls(input, count, list);
+  };
   const resolvedExtensions = extensions?.expertCacheFactory && !extensions.expertCache
     ? { ...extensions, expertCache: extensions.expertCacheFactory(room) }
     : extensions;
@@ -279,7 +283,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
 
   // the cache of the keys and values takes its room: last in the memory, where it grows (forward/cache.ts)
   cache.place();
-  loop = createEngineLoop({
+  const createdLoop = createEngineLoop({
     room, views, k, phase, cache, dim, D, S, layers, promptLayers, vocab, eps, parallel,
     rotated, signs, positions, embedRow, norm, steps, ffn, perLayered, keeping, unroundedFirst, direct: Boolean(direct),
     x, xb, xb2, before, xq, xs, xr, logits, wcls, attW, attB, attPost, bo, ffnW, ffnB, finalW, finalB,
@@ -289,7 +293,8 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     residualStreams: at.residualStreams ?? 0,
     extensions: resolvedExtensions,
   });
-  const { embed, run, through } = loop;
+  loop = createdLoop;
+  const { embed, run, through } = createdLoop;
 
   // T378.2: what the GPU's side is handed of the CPU's side: the memory and its views, the cache of the keys and values as
   // it is now (T349: getters, read each time: the cache moves as it grows) and grown, and what the CPU does for a block
@@ -306,7 +311,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     // from it), and gone (next null: the GPU's left none to take, a generation's steps that stopped before their last,
     // whose state is no position's; only position 0 goes on from there, as after a run that stopped half way). taken
     // false: the position alone (T156, a model on the GPU alone, whose state is the GPU's alone)
-    follows: loop.follows,
+    follows: createdLoop.follows,
     stateToStaging() {
       let at = staging + stagingKeys;
       for (const each of gpuStates) {
@@ -316,7 +321,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
     },
     stateFromStaging(next: number | null, taken = true) {
       if (next === null) {
-        loop.setStateAt(-1);
+        createdLoop.setStateAt(-1);
         return;
       }
       let at = staging + stagingKeys;
@@ -324,7 +329,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
         each.take(at);
         at += each.bytes;
       }
-      loop.setStateAt(next);
+      createdLoop.setStateAt(next);
     },
     get H() { return H; },
     get capacity() { return cache.capacity; },
@@ -343,7 +348,7 @@ export function createForward({ memory, base, size, kernels, plan, spawn, gpu, g
   const onGpu = gpuSide({ shape, weights, taken, cpuSide, control, threads,
     options: { gpu, remembered: gpuRemembered, force: gpuForce, direct, stalledMs, now: clock } });
   const { cpuWrote, cpuStepBegan, cpuStepEnded } = onGpu;
-  loop.setOnCpuWrite(cpuWrote);
+  createdLoop.setOnCpuWrite(cpuWrote);
 
   const logitsView = () => new Float32Array(memory.buffer, logits, vocab);
   const cpuKeysAndValues = (from: number, count: number) => {
