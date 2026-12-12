@@ -1,10 +1,10 @@
-# scripts/fetch_translations.py (T648.5)
+# scripts/fetch_translations.py (T648.5, T1369)
 # Mozilla's Firefox Translations models of English and Japanese, for the site: each model's file, its vocabularies and
 # its shortlist, as Firefox fetches them, into <folder>/<model>/<the record's name>. The Makefile cuts the models and the
 # shortlists into the site's parts of 8 MiB and copies the vocabularies (public/models/translations/; T648.4's page
 # reads them there).
 #
-#   python3 scripts/fetch_translations.py <folder>          (make models: translations/)
+#   python3 scripts/fetch_translations.py <folder> [--pairs en-ja-3.0,ja-en-3.1]
 #
 # Firefox lists them in Remote Settings' collection translations-models-v2 (FIREFOX's records) and fetches each
 # attachment from its CDN, which says no CORS, so a page cannot: the site serves them (T648). What is fetched is
@@ -21,24 +21,26 @@
 # The files are Mozilla's, under the MPL-2.0 (mozilla/translations' README): LICENSE.txt beside them says so, and holds
 # the licence's text (this repository's LICENSE, which is the MPL-2.0's as it is).
 #
-# zstd is Python's own (compression.zstd, from 3.14): no tool outside it.
+# zstd is Python's own (compression.zstd, from 3.14): imported lazily so metadata, validation, and extension helpers
+# work on any Python 3.11+ interpreter.
+from __future__ import annotations
+
 import hashlib
+import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "tests" / "lib"))
 from fetching import download
 
-try:
-    from compression import zstd
-except ImportError:
-    sys.exit(f"fetch_translations.py unpacks zstd with Python's compression.zstd, which Python 3.14 has: this is {sys.version.split()[0]}")
-
 CDN = "https://firefox-settings-attachments.cdn.mozilla.net/"
 FIREFOX = "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models-v2/records"
 # a model -> its files: (the record's name, the attachment's location, its length, its sha256, the unpacked length,
 # its sha256). Read off FIREFOX on 2026-11-05.
+# Note: tests/contracts/models-shared.ts parses this table line-by-line; preserve indentation and tuple layout.
 MODELS = {
     "en-ja-3.0": [
         ("model.enja.intgemm.alphas.bin", "main-workspace/translations-models-v2/a01a5318-41c7-4266-8fe1-66c105d6d711.zst",
@@ -77,14 +79,204 @@ MODELS = {
          9_348_172, "525f412f0d210536c2933c78ae395fa0bf2b5ee6cc5dda61ebc2e79410ebaee4"),
     ],
 }
-NOTICE = """Mozilla's Firefox Translations models: en-ja 3.0, ja-en 3.0 and ja-en 3.1, with their vocabularies and shortlists,
-as Firefox fetches them (Remote Settings' collection translations-models-v2, unpacked from zstd and not changed).
-They are Mozilla's, under the Mozilla Public License 2.0 (https://github.com/mozilla/translations), whose text follows.
 
-"""
+# Target-language sentence join separators used when adding new Firefox Translations pairs
+# (mirrors src/python/engine/translating.py SPACES for active pairs and documents CJK/Latin extensions).
+EXTENSION_LANGUAGE_SPACES: dict[str, str] = {
+    "en": " ",
+    "ja": "",
+    "zh": "",
+    "ko": " ",
+    "de": " ",
+    "fr": " ",
+    "es": " ",
+    "it": " ",
+    "pt": " ",
+    "ru": " ",
+}
+
+_PAIR_ID_RE = re.compile(r"^([a-z]{2,3})-([a-z]{2,3})-(\d+(?:\.\d+)*)$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def held(data, length, sha256):
+@dataclass(frozen=True)
+class TranslationFileSpec:
+    name: str
+    location: str
+    packed_size: int
+    packed_sha256: str
+    unpacked_size: int
+    unpacked_sha256: str
+
+    def as_tuple(self) -> tuple[str, str, int, str, int, str]:
+        return (
+            self.name,
+            self.location,
+            self.packed_size,
+            self.packed_sha256,
+            self.unpacked_size,
+            self.unpacked_sha256,
+        )
+
+
+@dataclass(frozen=True)
+class TranslationPairSpec:
+    pair_id: str
+    from_lang: str
+    to_lang: str
+    version: str
+    model_file: str
+    src_vocab_file: str
+    trg_vocab_file: str
+    shortlist_file: str | None
+    shared_vocab: bool
+    sentence_space: str
+    files: tuple[TranslationFileSpec, ...]
+
+
+def describe_pair(
+    pair_id: str,
+    entries: list[tuple[str, str, int, str, int, str]],
+) -> TranslationPairSpec:
+    """Parse a MODELS entry into a validated, data-driven TranslationPairSpec."""
+    match = _PAIR_ID_RE.match(pair_id)
+    if not match:
+        raise ValueError(f"Invalid translation pair id {pair_id!r}; expected '<from>-<to>-<version>'")
+    from_lang, to_lang, version = match.groups()
+    if to_lang not in EXTENSION_LANGUAGE_SPACES:
+        raise ValueError(f"Unsupported target language {to_lang!r} in {pair_id!r}")
+
+    specs = tuple(TranslationFileSpec(*row) for row in entries)
+    model_files = [s.name for s in specs if s.name.startswith("model.") and s.name.endswith(".bin")]
+    shared_vocabs = [s.name for s in specs if s.name.startswith("vocab.") and s.name.endswith(".spm")]
+    src_vocabs = [s.name for s in specs if s.name.startswith("srcvocab.") and s.name.endswith(".spm")]
+    trg_vocabs = [s.name for s in specs if s.name.startswith("trgvocab.") and s.name.endswith(".spm")]
+    shortlists = [s.name for s in specs if s.name.startswith("lex.") and s.name.endswith(".bin")]
+
+    if len(model_files) != 1:
+        raise ValueError(f"{pair_id}: expected exactly 1 model.*.bin file, found {model_files}")
+    if shared_vocabs:
+        if src_vocabs or trg_vocabs or len(shared_vocabs) != 1:
+            raise ValueError(f"{pair_id}: ambiguous vocabulary files")
+        src_vocab = trg_vocab = shared_vocabs[0]
+        shared = True
+    else:
+        if len(src_vocabs) != 1 or len(trg_vocabs) != 1:
+            raise ValueError(f"{pair_id}: expected 1 srcvocab.*.spm and 1 trgvocab.*.spm")
+        src_vocab, trg_vocab = src_vocabs[0], trg_vocabs[0]
+        shared = False
+
+    return TranslationPairSpec(
+        pair_id=pair_id,
+        from_lang=from_lang,
+        to_lang=to_lang,
+        version=version,
+        model_file=model_files[0],
+        src_vocab_file=src_vocab,
+        trg_vocab_file=trg_vocab,
+        shortlist_file=shortlists[0] if shortlists else None,
+        shared_vocab=shared,
+        sentence_space=EXTENSION_LANGUAGE_SPACES[to_lang],
+        files=specs,
+    )
+
+
+def validate_models_table(
+    models: dict[str, list[tuple[str, str, int, str, int, str]]] = MODELS,
+) -> list[TranslationPairSpec]:
+    """Validate every pair entry, file size, and SHA-256 digest in a MODELS table."""
+    specs: list[TranslationPairSpec] = []
+    for pair_id, entries in models.items():
+        pair = describe_pair(pair_id, entries)
+        seen_names: set[str] = set()
+        for item in pair.files:
+            if item.name in seen_names:
+                raise ValueError(f"{pair_id}: duplicate artifact {item.name!r}")
+            seen_names.add(item.name)
+            if item.packed_size <= 0 or item.unpacked_size <= 0:
+                raise ValueError(f"{pair_id}/{item.name}: sizes must be positive")
+            if not _SHA256_RE.match(item.packed_sha256):
+                raise ValueError(f"{pair_id}/{item.name}: invalid packed sha256")
+            if not _SHA256_RE.match(item.unpacked_sha256):
+                raise ValueError(f"{pair_id}/{item.name}: invalid unpacked sha256")
+            if not item.location.endswith(".zst"):
+                raise ValueError(f"{pair_id}/{item.name}: location must end with .zst")
+        specs.append(pair)
+    return specs
+
+
+def plan_remote_settings_pair(
+    records: list[dict[str, Any]],
+    from_lang: str,
+    to_lang: str,
+    version: str | None = None,
+) -> TranslationPairSpec:
+    """Build a data-driven TranslationPairSpec from Firefox Remote Settings translations-models-v2 records.
+
+    Enables adding new language pairs (e.g. zh-en, en-zh, ko-en, de-en, fr-en) without hardcoding pair logic.
+    """
+    matching = [
+        r for r in records
+        if r.get("fromLang") == from_lang
+        and r.get("toLang") == to_lang
+        and (version is None or r.get("version") == version)
+    ]
+    if not matching:
+        raise ValueError(f"No Remote Settings records found for {from_lang}->{to_lang} (version={version!r})")
+
+    resolved_version = version or str(matching[0].get("version", ""))
+    if not resolved_version:
+        raise ValueError(f"Missing version for {from_lang}->{to_lang}")
+    matching = [r for r in matching if str(r.get("version", "")) == resolved_version]
+
+    rows: list[tuple[str, str, int, str, int, str]] = []
+    for rec in matching:
+        att = rec.get("attachment") or {}
+        name = str(rec.get("name", ""))
+        location = str(att.get("location", ""))
+        packed_size = int(att.get("size", 0))
+        packed_hash = str(att.get("hash", ""))
+        unpacked_size = int(rec.get("decompressedSize", 0))
+        unpacked_hash = str(rec.get("decompressedHash", ""))
+        rows.append((name, location, packed_size, packed_hash, unpacked_size, unpacked_hash))
+
+    pair_id = f"{from_lang}-{to_lang}-{resolved_version}"
+    spec = describe_pair(pair_id, rows)
+    validate_models_table({pair_id: rows})
+    return spec
+
+
+def build_notice(models: dict[str, list[tuple[str, str, int, str, int, str]]] = MODELS) -> str:
+    """Generate the MPL-2.0 LICENSE.txt header dynamically from the active MODELS keys."""
+    labels = [f"{p.from_lang}-{p.to_lang} {p.version}" for p in (describe_pair(k, v) for k, v in models.items())]
+    if len(labels) == 1:
+        joined = labels[0]
+    elif len(labels) == 2:
+        joined = f"{labels[0]} and {labels[1]}"
+    else:
+        joined = ", ".join(labels[:-1]) + f" and {labels[-1]}"
+    return (
+        f"Mozilla's Firefox Translations models: {joined}, with their vocabularies and shortlists,\n"
+        "as Firefox fetches them (Remote Settings' collection translations-models-v2, unpacked from zstd and not changed).\n"
+        "They are Mozilla's, under the Mozilla Public License 2.0 (https://github.com/mozilla/translations), whose text follows.\n\n"
+    )
+
+
+NOTICE = build_notice(MODELS)
+
+
+def _decompress_zstd(packed_bytes: bytes) -> bytes:
+    """Decompress zstd payloads using Python 3.14+ compression.zstd (lazy import)."""
+    try:
+        from compression import zstd
+    except ImportError as exc:
+        raise SystemExit(
+            f"fetch_translations.py unpacks zstd with Python's compression.zstd, which Python 3.14 has: this is {sys.version.split()[0]}"
+        ) from exc
+    return zstd.decompress(packed_bytes)
+
+
+def held(data: bytes, length: int, sha256: str) -> str | None:
     """None if data is length bytes of that sha256, else what is wrong, in words"""
     if len(data) != length:
         return f"{len(data):,} bytes, not {length:,}"
@@ -93,7 +285,7 @@ def held(data, length, sha256):
     return None
 
 
-def fetched(folder, name, location, size, sha256, length, unpacked):
+def fetched(folder: Path, name: str, location: str, size: int, sha256: str, length: int, unpacked: str) -> Path:
     """folder/name, unpacked from the attachment at location, held to both lengths and sha256s"""
     target = folder / name
     if target.exists():
@@ -103,9 +295,10 @@ def fetched(folder, name, location, size, sha256, length, unpacked):
         raise SystemExit(f"{target}: {wrong} (deleted: the next build fetches it again)")
     packed = download(CDN + location, folder / (name + ".zst"), said=lambda error: print(f"{name}: {error}; again", file=sys.stderr))
     try:
-        if wrong := held(packed.read_bytes(), size, sha256):
+        packed_bytes = packed.read_bytes()
+        if wrong := held(packed_bytes, size, sha256):
             raise SystemExit(f"{CDN + location} ({name}): {wrong}")
-        data = zstd.decompress(packed.read_bytes())
+        data = _decompress_zstd(packed_bytes)
         if wrong := held(data, length, unpacked):
             raise SystemExit(f"{CDN + location} ({name}) unpacked to {wrong}")
     finally:
@@ -116,15 +309,26 @@ def fetched(folder, name, location, size, sha256, length, unpacked):
     return target
 
 
-def main(root):
-    for model, files in MODELS.items():
+def main(root: Path, selected_pairs: list[str] | None = None) -> None:
+    validate_models_table(MODELS)
+    if selected_pairs:
+        unknown = [p for p in selected_pairs if p not in MODELS]
+        if unknown:
+            raise SystemExit(f"Unknown translation pair(s): {', '.join(unknown)} (available: {', '.join(MODELS)})")
+        active = {p: MODELS[p] for p in selected_pairs}
+    else:
+        active = MODELS
+    for model, files in active.items():
         for name, *facts in files:
             path = fetched(root / model, name, *facts)
             print(f"{model}/{name}: {path.stat().st_size:,} bytes")
-    (root / "LICENSE.txt").write_text(NOTICE + (HERE / "LICENSE").read_text())
+    (root / "LICENSE.txt").write_text(build_notice(active) + (HERE / "LICENSE").read_text())
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("python3 fetch_translations.py <folder>")
-    main(Path(sys.argv[1]))
+    if len(sys.argv) == 2:
+        main(Path(sys.argv[1]))
+    elif len(sys.argv) == 4 and sys.argv[2] == "--pairs":
+        main(Path(sys.argv[1]), [p.strip() for p in sys.argv[3].split(",") if p.strip()])
+    else:
+        sys.exit("python3 fetch_translations.py <folder> [--pairs pair1,pair2]")

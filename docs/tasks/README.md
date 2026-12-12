@@ -7875,6 +7875,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1368.3](T1368.md) [低][検証] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1368.3.1](T1368.md) [低][テスト] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1368.3.2](T1368.md) [低][CI] 「### T1368 [中][翻訳][安定性] 翻訳入力が空文字・記号のみ・超長文…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1369](T1369.md) [低][翻訳][Python] Firefox Translations の追加言語ペア（中・韓・独・仏等）への拡張容易性評価と `fetch_translations.py` 設計整理
+  - [x] [T1369.1](T1369.md) [低][翻訳] `fetch_translations.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1369.1.1](T1369.md) [低][分析] `fetch_translations.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1369.1.2](T1369.md) [低][設計] `fetch_translations.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1369.2](T1369.md) [低][翻訳] `fetch_translations.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1369.2.1](T1369.md) [低][実装] `fetch_translations.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1369.2.2](T1369.md) [低][整合] `fetch_translations.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1369.3](T1369.md) [低][検証] `fetch_translations.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1369.3.1](T1369.md) [低][テスト] `fetch_translations.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1369.3.2](T1369.md) [低][CI] `fetch_translations.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1382](T1382.md) [最優先][CI][品質] `tests/contracts/task-ledger-check.ts` の直近 20 コミット `T<num>` プレフィックス検査を `tests/suite/light.sh` のローカル・CI 事前チェックとして明確化し違反コミット混入を防止
   - [x] [T1382.1](T1382.md) [最優先][CI] `tests/contracts/task-ledger-check.ts` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1382.1.1](T1382.md) [最優先][分析] `tests/contracts/task-ledger-check.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
