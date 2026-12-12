@@ -5,6 +5,7 @@
 import { shared, matrixBytes, STORAGE, COPY_DST, COPY_SRC, UNIFORM, buffer, fill, floats, pipelinesFor, validated } from "./device.ts";
 import { layoutCacheFor } from "../../gpu/pipeline-cache.ts";
 import type { Dispatch, ModelShape, Owned, Shape, Weights } from "./device.ts";
+import type { PipelineCompileStats } from "../../contracts/benchmark.ts";
 import type { FlashShape } from "../../shaders/attention.ts";
 // T368.7: the types of a layer's things, for the steps that build on them.
 // a layer's four matrices by their keys, and its shape
@@ -160,14 +161,30 @@ function named(step: string, kind: string, dispatch: Dispatch, matrix?: MatrixKe
 const layerCheck = (form: Pick<Form, "name">) => `a layer, ${form.name}`;
 // a pipeline of its WGSL, made once (in a validation scope: a shader this device refuses rejects there)
 const layerPipelines = new Map<string, Promise<GPUComputePipeline>>();
+let compiledPipelinesCount = 0;
+let compiledPipelinesMs = 0;
 async function compiled(code: string): Promise<GPUComputePipeline> {
   let pending = layerPipelines.get(code);
   if (!pending) {
+    const t0 = performance.now();
     pending = validated(() => shared.device.createComputePipelineAsync({ layout: layoutCacheFor(shared.device).resolveLayout(code),
-      compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } }));
+      compute: { module: shared.device.createShaderModule({ code }), entryPoint: "main" } }))
+      .then((pipeline) => {
+        compiledPipelinesCount += 1;
+        compiledPipelinesMs += performance.now() - t0;
+        return pipeline;
+      });
     layerPipelines.set(code, pending);
   }
   return pending;
+}
+function pipelineCompileStats(): PipelineCompileStats {
+  const cacheStats = shared.device ? layoutCacheFor(shared.device).getStats() : undefined;
+  return {
+    pipelineCount: compiledPipelinesCount,
+    compileMs: compiledPipelinesMs,
+    ...(cacheStats ? { layoutHits: cacheStats.sharedLayoutHits, layoutMisses: cacheStats.sharedLayoutMisses } : {}),
+  };
 }
 // the pipelines a form of the layer runs (what layerCodes() says, the attention, and SMALL for the separate steps' adds)
 async function layerPipes(shape: Pick<LayerShape, "headSize">, form: Form): Promise<Pipes> {
@@ -435,5 +452,5 @@ function layerParts(shape: LayerShape, pos: number, copies: number, owned: Owned
 // T202: the matrices of a layer (layerShape's keys, in the order of the DP4A forms' quantized inputs, v.quantized), and
 // as the steps' table names them
 export { plainProduct, LAYER_POS, LAYER_MOST, EPS, layerShape, LAYER_KINDS, layerForms, hasSubgroupId, engineTiles, vecAttention,
-  tokenForm, layerCodes, fusedLayer, attentionSteps, layerCheck, compiled, layerPipes, layerParts, MATRIX_KEYS,
+  tokenForm, layerCodes, fusedLayer, attentionSteps, layerCheck, compiled, pipelineCompileStats, layerPipes, layerParts, MATRIX_KEYS,
   layerAngles, ropeTable, layerState };

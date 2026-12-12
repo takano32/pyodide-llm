@@ -2,7 +2,7 @@
 // (T353: a part of src/bench.ts, which is the window that exports every name of these)
 import { number, threadsOf, times, timesFaster, noRatios } from "./cells.ts";
 import { steadyCeiling, tokenReads, promptGMACsOf } from "./cpu.ts";
-import { tokenWrong, fastestMatVec } from "./gpu.ts";
+import { tokenWrong, fastestMatVec, formatPipelineCompile } from "./gpu.ts";
 import { stepMs, less, layerSplit } from "./layersteps.ts";
 import { ternaryForms, TERNARY_OTHERS } from "./ternary.ts";
 import { nanSummary } from "./nan.ts";
@@ -96,6 +96,9 @@ export function gpuSummary(found: GpuFound, baseline: { token?: Baseline["token"
     one && most && `generated ${number(one.msPerToken, 2)} ms a token one a submission, ${number(most.msPerToken, 2)} with ${most.perSubmission}` +
       (none || samplingWrong ? "" : ` (${times(one.msPerToken / most.msPerToken)})`)].filter(Boolean);
   if (layerParts.length) lines.push(`GPU, ${layerParts.join("; ")}`);
+  // T1452 / T951.2.3: always surface WebGPU pipeline compile time in /benchmark/?run=quick summary for cold-start tracking
+  const compileLine = formatPipelineCompile(layer?.compileStats);
+  if (compileLine) lines.push(`GPU, pipeline compile: ${compileLine}`);
   // T202: where the time of the fastest layer the steps' table broke down goes
   const split = found["layer steps"]?.result;
   const splitForm = (split?.forms ?? []).filter((form): form is typeof form & { ms: number } => stepMs(form) !== undefined && !form.unsteady && !(check?.[form.check] && !check[form.check].ok))

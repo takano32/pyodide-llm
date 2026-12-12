@@ -2,7 +2,7 @@
 import type { Environment } from "./rounds.ts";
 import type { Results } from "./sections.ts";
 import type { Measured } from "./whole.ts";
-import type { GpuAbout, NextgenFound } from "../../runtime/contracts/benchmark.ts";
+import type { GpuAbout, NextgenFound, PipelineCompileStats } from "../../runtime/contracts/benchmark.ts";
 
 export type BenchmarkExport = {
   schemaVersion: 1;
@@ -11,6 +11,7 @@ export type BenchmarkExport = {
   environment: Environment;
   adapter: Partial<GpuAbout> | null;
   measured?: Measured;
+  pipelineCompile: PipelineCompileStats | null;
   nextgen: NextgenFound | null;
   results: Results;
 };
@@ -80,6 +81,7 @@ export function benchmarkJsonOf({
     environment,
     adapter,
     ...(measured ? { measured } : {}),
+    pipelineCompile: results.gpu?.data?.found.layer?.result?.compileStats ?? null,
     nextgen: nextgenData,
     results,
   };

@@ -5,7 +5,7 @@ import type { Ratios, Step } from "./cells.ts";
 import type { Baseline } from "./cpu.ts";
 import { MODELS } from "../../runtime/benchmark/gpu/models.ts";
 import type { ModelMatrix } from "../../runtime/benchmark/gpu/models.ts";
-import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, LayerVariantRow, TokenFound, Verdict, Verdicts } from "../../runtime/contracts/benchmark.ts";
+import type { Bandwidth, GpuCeilings, GpuModel, LayerFound, LayerRow, LayerVariantRow, PipelineCompileStats, TokenFound, Verdict, Verdicts } from "../../runtime/contracts/benchmark.ts";
 
 /** T186: the numbers under a layer's verdict in the check (T175), in one short line for the page and the report: its
  * quantized vectors held to quantize_x (quantized: [{point, wrong, scale, apart, of}]; the worst scale's relative
@@ -197,7 +197,22 @@ export function layerTable(step: Step<LayerFound> | undefined, check: Verdicts |
         ? `| ${tableCell(row.variant)} | ${tableCell(`failed: ${row.error}`)} | | | |`
         : `| ${tableCell(row.variant)} | ${row.dispatches}${row.added ? ` (+${row.added})` : ""} | ${row.unsteady ? "unsteady: " : ""}${number(row.msPerLayer, 2)} | ` +
           `${row.deltaMs !== undefined && Number.isFinite(row.deltaMs) ? `${row.deltaMs >= 0 ? "+" : ""}${number(row.deltaMs, 2)} ms` : ""} | ${row.msPerLayer !== undefined ? number(row.msPerLayer * r.layers) : ""} |`)),
-    ] : [])];
+    ] : []),
+    ...(() => { const cs = formatPipelineCompile(r.compileStats); return cs ? ["", `**Pipeline compile** (T951.2.3): ${cs}`] : []; })()];
+}
+
+/** T1452 / T951.2.3: format WebGPU pipeline compile stats for /benchmark/?run=quick summary and layer table. */
+export function formatPipelineCompile(stats: PipelineCompileStats | undefined): string | null {
+  if (!stats || !Number.isFinite(stats.compileMs) || stats.compileMs < 0 || !Number.isFinite(stats.pipelineCount) || stats.pipelineCount < 0) {
+    return null;
+  }
+  const count = Math.round(stats.pipelineCount);
+  const perPipe = count > 0 ? `, ${number(stats.compileMs / count, 1)} ms/pipeline` : "";
+  const hits = typeof stats.layoutHits === "number" && Number.isFinite(stats.layoutHits) ? stats.layoutHits : undefined;
+  const misses = typeof stats.layoutMisses === "number" && Number.isFinite(stats.layoutMisses) ? stats.layoutMisses : undefined;
+  const totalLayouts = hits !== undefined && misses !== undefined ? hits + misses : 0;
+  const layoutPart = totalLayouts > 0 ? `, layout cache ${hits}/${totalLayouts}` : "";
+  return `${number(stats.compileMs, 1)} ms (${count} pipeline${count === 1 ? "" : "s"}${perPipe}${layoutPart})`;
 }
 
 export { tokenWrong, fastestMatVec };

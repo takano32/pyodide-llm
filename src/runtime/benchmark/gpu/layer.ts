@@ -5,7 +5,7 @@ import { shared, MODELS, matrixBytes, gpu, STORAGE, COPY_DST, UNIFORM, COPY_SRC,
   readBack, validated, PAIRS, middle, interleaved, scoped } from "./device.ts";
 import { toHalf } from "./halves.ts";
 import { LAYER_POS, LAYER_MOST, layerShape, LAYER_KINDS, layerForms, hasSubgroupId, engineTiles, vecAttention,
-  attentionSteps, layerCheck, compiled, layerPipes, layerParts, MATRIX_KEYS, plainProduct } from "./layerparts.ts";
+  attentionSteps, layerCheck, compiled, pipelineCompileStats, layerPipes, layerParts, MATRIX_KEYS, plainProduct } from "./layerparts.ts";
 import { MATVEC_BYTES, MATVEC_MOST } from "./matvec.ts";
 import type { Dispatch, Submission, Timed } from "./device.ts";
 import type { AttentionPipes, Form, Grouping, LayerShape, MatrixKey, Step, Tried } from "./layerparts.ts";
@@ -120,7 +120,7 @@ async function layer(): Promise<LayerFound> {
     }
   });
   shared.layerTimes = rows;
-  return { model: "Llama 3.2 1B", pos: LAYER_POS, layers: MODELS["Llama 3.2 1B"].layers, copies, GB: bytes / 1e9, rows, ...(variants ? { variants } : {}) };
+  return { model: "Llama 3.2 1B", pos: LAYER_POS, layers: MODELS["Llama 3.2 1B"].layers, copies, GB: bytes / 1e9, rows, ...(variants ? { variants } : {}), compileStats: pipelineCompileStats() };
 }
 
 // ---- T202: where the time of a layer goes (T152's review: on the owner's Android the fastest layer took 3.36 ms, its

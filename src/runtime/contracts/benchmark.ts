@@ -122,8 +122,10 @@ export type TokenFound = { model: GpuModel; error?: string; kind?: "widen" | "pa
 // T295: a row of the layer's architecture-variants table (Llama baseline vs Qwen2 +2, Qwen3 +3, GPT-2 / NeoX +8 dispatches)
 export type LayerVariantRow = { variant: string; added: number; dispatches?: number; msPerLayer?: number; deltaMs?: number; layers?: number;
   GBps?: number; ratio?: number; unsteady?: boolean; error?: string };
+// T1452 / T951.2.3: WebGPU compute pipeline compilation timing & layout cache stats for cold-start tracking.
+export type PipelineCompileStats = { pipelineCount: number; compileMs: number; layoutHits?: number; layoutMisses?: number };
 export type LayerFound = { model: string; pos: number; layers: number; copies: number; GB: number; rows: LayerRow[];
-  variants?: { form: string; rows: LayerVariantRow[] } };
+  variants?: { form: string; rows: LayerVariantRow[] }; compileStats?: PipelineCompileStats };
 // T202: a time of the steps' table: ms each of n, or why there is none
 export type Timing = { ms?: number; n?: number; ratio?: number; unsteady?: boolean; error?: string; none?: string };
 // a form whose layer the steps' table breaks down: how many of each step it dispatches, and the whole layer's time
