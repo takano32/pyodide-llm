@@ -80,3 +80,114 @@ export function breathe(): Promise<void> {
     }
   });
 }
+
+// T1800: Slow-CPU and active-computation heartbeat timeout evaluation to prevent false-positive stall detection
+// under transient event-loop jitter while still catching genuine worker stalls.
+export type HeartbeatTimeoutOptions = {
+  baseTimeoutMs: number;
+  slowCpuMultiplier?: number;
+  activeComputation?: boolean;
+  activeGraceMs?: number;
+  maxTimeoutMs?: number;
+};
+
+export type HeartbeatTimeoutStatus = {
+  timedOut: boolean;
+  elapsedMs: number;
+  effectiveTimeoutMs: number;
+  remainingMs: number;
+  reason: "ok" | "clock_skew" | "active_grace" | "stalled";
+};
+
+export function evaluateHeartbeatTimeout(
+  lastProgressMs: number,
+  nowMs: number,
+  options: HeartbeatTimeoutOptions,
+): HeartbeatTimeoutStatus {
+  if (!Number.isFinite(lastProgressMs)) {
+    throw new Error(`worker/clock: lastProgressMs must be finite, got ${String(lastProgressMs)}`);
+  }
+  if (!Number.isFinite(nowMs)) {
+    throw new Error(`worker/clock: nowMs must be finite, got ${String(nowMs)}`);
+  }
+  const { baseTimeoutMs, slowCpuMultiplier = 1, activeComputation = false, activeGraceMs, maxTimeoutMs } = options;
+  if (!Number.isFinite(baseTimeoutMs) || baseTimeoutMs <= 0) {
+    throw new Error(`worker/clock: baseTimeoutMs must be finite and > 0, got ${String(baseTimeoutMs)}`);
+  }
+  if (!Number.isFinite(slowCpuMultiplier) || slowCpuMultiplier < 1) {
+    throw new Error(`worker/clock: slowCpuMultiplier must be finite and >= 1, got ${String(slowCpuMultiplier)}`);
+  }
+  if (activeGraceMs !== undefined && (!Number.isFinite(activeGraceMs) || activeGraceMs < 0)) {
+    throw new Error(`worker/clock: activeGraceMs must be finite and >= 0, got ${String(activeGraceMs)}`);
+  }
+  if (maxTimeoutMs !== undefined && (!Number.isFinite(maxTimeoutMs) || maxTimeoutMs < baseTimeoutMs)) {
+    throw new Error(
+      `worker/clock: maxTimeoutMs must be finite and >= baseTimeoutMs (${baseTimeoutMs}), got ${String(maxTimeoutMs)}`,
+    );
+  }
+
+  const scaledTimeoutMs = baseTimeoutMs * slowCpuMultiplier;
+  const graceMs = activeComputation ? (activeGraceMs ?? baseTimeoutMs) : 0;
+  const unclampedTimeoutMs = scaledTimeoutMs + graceMs;
+  const effectiveTimeoutMs = maxTimeoutMs !== undefined ? Math.min(unclampedTimeoutMs, maxTimeoutMs) : unclampedTimeoutMs;
+
+  if (nowMs < lastProgressMs) {
+    return {
+      timedOut: false,
+      elapsedMs: 0,
+      effectiveTimeoutMs,
+      remainingMs: effectiveTimeoutMs,
+      reason: "clock_skew",
+    };
+  }
+
+  const elapsedMs = nowMs - lastProgressMs;
+  const timedOut = elapsedMs >= effectiveTimeoutMs;
+  const remainingMs = timedOut ? 0 : effectiveTimeoutMs - elapsedMs;
+  const reason = timedOut ? "stalled" : activeComputation && elapsedMs >= scaledTimeoutMs ? "active_grace" : "ok";
+
+  return {
+    timedOut,
+    elapsedMs,
+    effectiveTimeoutMs,
+    remainingMs,
+    reason,
+  };
+}
+
+export type HeartbeatMonitor = {
+  recordProgress(atMs: number): number;
+  setActiveComputation(active: boolean): void;
+  lastProgress(): number;
+  check(nowMs: number, overrides?: Partial<HeartbeatTimeoutOptions>): HeartbeatTimeoutStatus;
+};
+
+export function createHeartbeatMonitor(initialMs: number, options: HeartbeatTimeoutOptions): HeartbeatMonitor {
+  evaluateHeartbeatTimeout(initialMs, initialMs, options);
+  let lastProgressMs = initialMs;
+  let activeComputation = Boolean(options.activeComputation);
+  return {
+    recordProgress(atMs: number): number {
+      if (!Number.isFinite(atMs)) {
+        throw new Error(`worker/clock: progress timestamp must be finite, got ${String(atMs)}`);
+      }
+      if (atMs > lastProgressMs) {
+        lastProgressMs = atMs;
+      }
+      return lastProgressMs;
+    },
+    setActiveComputation(active: boolean): void {
+      activeComputation = active;
+    },
+    lastProgress(): number {
+      return lastProgressMs;
+    },
+    check(nowMs: number, overrides?: Partial<HeartbeatTimeoutOptions>): HeartbeatTimeoutStatus {
+      return evaluateHeartbeatTimeout(lastProgressMs, nowMs, {
+        ...options,
+        activeComputation,
+        ...overrides,
+      });
+    },
+  };
+}
