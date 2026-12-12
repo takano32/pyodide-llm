@@ -178,6 +178,7 @@ export function attachCodeCopyButtons(root: ParentNode): void {
     btn.className = "code-copy-btn";
     btn.textContent = t("code.copy");
     btn.setAttribute("aria-label", t("code.copy"));
+    let copyResetTimer: number | undefined;
     btn.onclick = async () => {
       const codeText = wrap.querySelector("pre")?.textContent ?? "";
       try {
@@ -187,7 +188,9 @@ export function attachCodeCopyButtons(root: ParentNode): void {
         console.warn(`code-copy: clipboard write failed (${error instanceof Error ? error.message : String(error)})`);
         btn.textContent = t("code.copyFailed");
       }
-      window.setTimeout(() => {
+      if (copyResetTimer !== undefined) window.clearTimeout(copyResetTimer);
+      copyResetTimer = window.setTimeout(() => {
+        copyResetTimer = undefined;
         btn.textContent = t("code.copy");
       }, 1500);
     };
@@ -257,6 +260,7 @@ export function showBench(benchRows: BenchRow[], environment: ReturnType<typeof 
   copy.type = "button";
   copy.className = "seed";
   copy.textContent = "copy as Markdown";
+  let mdCopyTimer: number | undefined;
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(markdown);
@@ -264,7 +268,8 @@ export function showBench(benchRows: BenchRow[], environment: ReturnType<typeof 
     } catch {
       copy.textContent = "could not copy";
     }
-    setTimeout(() => { copy.textContent = "copy as Markdown"; }, 1500);
+    if (mdCopyTimer !== undefined) clearTimeout(mdCopyTimer);
+    mdCopyTimer = window.setTimeout(() => { mdCopyTimer = undefined; copy.textContent = "copy as Markdown"; }, 1500);
   };
   // T91: the issue template's questions (device, OS, browser) above the Markdown
   const report = document.createElement("a");
