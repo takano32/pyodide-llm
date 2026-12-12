@@ -1,6 +1,7 @@
-// src/runtime/worker/extensions.ts (T873.1, T873.2, T1742): Restores next-gen architecture metadata
-// (Sparse MoE, Sparse Attention, Gated Residuals, N-gram PLE, Ergo) in the worker and wires
-// OPFS Reader handles to NgramPleReader / ExpertLruCache via forwardModule with clean release on letGo().
+// src/runtime/worker/extensions.ts (T873.1, T873.2, T1742, T1796): Restores next-gen architecture metadata
+// (Sparse MoE, Sparse Attention, Gated Residuals, N-gram PLE, Ergo) in the worker, wires
+// OPFS Reader handles to NgramPleReader / ExpertLruCache via forwardModule with clean release on letGo(),
+// and provides safe diagnostics for browser extension fetch / WebAssembly hook interference.
 import type { GatedResidual, Moe, NgramPle, SparseAttn } from "../contracts/form.ts";
 import type { Options } from "../contracts/python.ts";
 import type { ExpertIndexEntry, ExpertLruCache, ExpertReader } from "../forward/expert-cache.ts";
@@ -22,6 +23,39 @@ export type MoeOffloadPlan = {
   budgetBytes: number;
 };
 
+export type ExtensionScheme =
+  | "chrome-extension"
+  | "moz-extension"
+  | "safari-extension"
+  | "safari-web-extension";
+
+export type ExtensionInterferenceKind = "fetch" | "webassembly" | "fetch-and-webassembly" | "extension";
+
+export type HookInspectionStatus = {
+  fetchPatched: boolean;
+  wasmPatched: boolean;
+  patchedHooks: string[];
+};
+
+export type RuntimeHookTarget = {
+  fetch?: unknown;
+  WebAssembly?: {
+    instantiate?: unknown;
+    compile?: unknown;
+    instantiateStreaming?: unknown;
+    compileStreaming?: unknown;
+  } | null;
+};
+
+export type ExtensionInterferenceDiagnostic = {
+  detected: true;
+  kind: ExtensionInterferenceKind;
+  schemes: ExtensionScheme[];
+  patchedHooks: string[];
+  message: string;
+  guidance: string;
+};
+
 type PleCtor = new (opts: NgramPleOptions) => NgramPleReader;
 type ExpertCtor = new (opts: {
   room: Room;
@@ -33,6 +67,21 @@ type ExpertCtor = new (opts: {
 
 const DEFAULT_DEVICE_MEMORY_GIB = 4;
 const BYTES_PER_GIB = 1024 * 1024 * 1024;
+const NATIVE_CODE_RE = /\{\s*\[native code\]\s*\}/;
+const EXTENSION_SCHEMES: readonly ExtensionScheme[] = [
+  "chrome-extension",
+  "moz-extension",
+  "safari-extension",
+  "safari-web-extension",
+] as const;
+const EXTENSION_SCHEME_RE = /\b(chrome-extension|moz-extension|safari-extension|safari-web-extension):\/\//gi;
+const FETCH_SIGNAL_RE = /\b(?:fetch|failed to fetch|networkerror|err_blocked_by_client|load failed)\b/i;
+const BLOCKED_BY_CLIENT_RE = /\berr_blocked_by_client\b/i;
+const WASM_SIGNAL_RE =
+  /\b(?:webassembly|wasm|instantiate|instantiatestreaming|compile|compilestreaming|compileerror|linkerror)\b/i;
+const EXTENSION_GUIDANCE =
+  "Disable ad-blockers, privacy shields, or script-injecting browser extensions for this site, or retry in a Private/Incognito window.";
+const MAX_DIAGNOSTIC_SCAN_CHARS = 16_384;
 
 let activeMeta: ActiveExtensions = { moe: null, sparseAttn: null, gatedResidual: null, ngramPle: null, ergo: false };
 let activePleReader: NgramPleReader | null = null;
@@ -56,6 +105,149 @@ function trackReader(reader: Reader): void {
   if (!ownedReaders.includes(reader)) {
     ownedReaders.push(reader);
   }
+}
+
+function safeExtractString(value: unknown): string {
+  if (typeof value === "string") return value.slice(0, MAX_DIAGNOSTIC_SCAN_CHARS);
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") {
+    if (Object.getPrototypeOf(value) === null) return "";
+    const parts: string[] = [];
+    if ("name" in value && typeof value.name === "string") parts.push(value.name);
+    if ("message" in value && typeof value.message === "string") parts.push(value.message);
+    if ("stack" in value && typeof value.stack === "string") parts.push(value.stack);
+    if ("cause" in value && value.cause !== undefined && value.cause !== value) {
+      const causeText = safeExtractString(value.cause);
+      if (causeText) parts.push(causeText);
+    }
+    return parts.join("\n").slice(0, MAX_DIAGNOSTIC_SCAN_CHARS);
+  }
+  return "";
+}
+
+function isFunctionPatched(candidate: unknown): boolean {
+  if (typeof candidate !== "function") return false;
+  try {
+    const source = candidate.toString();
+    return !NATIVE_CODE_RE.test(source);
+  } catch (error) {
+    console.warn(`extensions: unable to inspect runtime hook (${String(error)})`);
+    return true;
+  }
+}
+
+function isKnownScheme(value: string): value is ExtensionScheme {
+  for (const scheme of EXTENSION_SCHEMES) {
+    if (scheme === value) return true;
+  }
+  return false;
+}
+
+/** T1796: Inspect runtime `fetch` and `WebAssembly` entrypoints for non-native monkey-patching. */
+export function inspectRuntimeHooks(runtime?: RuntimeHookTarget | null): HookInspectionStatus {
+  const target: RuntimeHookTarget | null | undefined = runtime === undefined ? globalThis : runtime;
+  if (!target || typeof target !== "object") {
+    return { fetchPatched: false, wasmPatched: false, patchedHooks: [] };
+  }
+  const patchedHooks: string[] = [];
+  const fetchPatched = isFunctionPatched(target.fetch);
+  if (fetchPatched) patchedHooks.push("fetch");
+
+  const wasm = target.WebAssembly;
+  let wasmPatched = false;
+  if (wasm && typeof wasm === "object") {
+    const wasmChecks: readonly [string, unknown][] = [
+      ["WebAssembly.instantiate", wasm.instantiate],
+      ["WebAssembly.compile", wasm.compile],
+      ["WebAssembly.instantiateStreaming", wasm.instantiateStreaming],
+      ["WebAssembly.compileStreaming", wasm.compileStreaming],
+    ];
+    for (const [label, fn] of wasmChecks) {
+      if (isFunctionPatched(fn)) {
+        wasmPatched = true;
+        patchedHooks.push(label);
+      }
+    }
+  }
+  return { fetchPatched, wasmPatched, patchedHooks };
+}
+
+/** T1796: Detect browser extension `fetch` / `WebAssembly` interference and return a safe, sanitized diagnostic. */
+export function diagnoseExtensionInterference(
+  error: unknown,
+  hookStatus?: Partial<HookInspectionStatus> | null,
+): ExtensionInterferenceDiagnostic | null {
+  const text = safeExtractString(error);
+  const schemes: ExtensionScheme[] = [];
+  if (text) {
+    EXTENSION_SCHEME_RE.lastIndex = 0;
+    let match = EXTENSION_SCHEME_RE.exec(text);
+    while (match !== null) {
+      const normalized = match[1].toLowerCase();
+      if (isKnownScheme(normalized) && !schemes.includes(normalized)) {
+        schemes.push(normalized);
+      }
+      match = EXTENSION_SCHEME_RE.exec(text);
+    }
+  }
+
+  const fetchPatched = hookStatus?.fetchPatched === true;
+  const wasmPatched = hookStatus?.wasmPatched === true;
+  const patchedHooks: string[] = [];
+  if (Array.isArray(hookStatus?.patchedHooks)) {
+    for (const entry of hookStatus.patchedHooks) {
+      if (
+        typeof entry === "string" &&
+        (entry === "fetch" || entry.startsWith("WebAssembly.")) &&
+        !patchedHooks.includes(entry)
+      ) {
+        patchedHooks.push(entry);
+      }
+    }
+  }
+  if (fetchPatched && !patchedHooks.includes("fetch")) patchedHooks.push("fetch");
+  if (wasmPatched && !patchedHooks.some((h) => h.startsWith("WebAssembly."))) {
+    patchedHooks.push("WebAssembly.instantiate");
+  }
+
+  const hasScheme = schemes.length > 0;
+  const blockedByClient = BLOCKED_BY_CLIENT_RE.test(text);
+  const fetchInterference = fetchPatched || blockedByClient || (hasScheme && FETCH_SIGNAL_RE.test(text));
+  const wasmInterference = wasmPatched || (hasScheme && WASM_SIGNAL_RE.test(text));
+
+  if (!hasScheme && !fetchInterference && !wasmInterference) {
+    return null;
+  }
+
+  const kind: ExtensionInterferenceKind =
+    fetchInterference && wasmInterference
+      ? "fetch-and-webassembly"
+      : fetchInterference
+        ? "fetch"
+        : wasmInterference
+          ? "webassembly"
+          : "extension";
+
+  const schemeNote = schemes.length > 0 ? ` (${schemes.join(", ")})` : "";
+  let message: string;
+  if (kind === "fetch-and-webassembly") {
+    message = `A browser extension appears to have intercepted both fetch and WebAssembly APIs${schemeNote}. ${EXTENSION_GUIDANCE}`;
+  } else if (kind === "fetch") {
+    message = `A browser extension appears to have intercepted or blocked fetch requests${schemeNote}. ${EXTENSION_GUIDANCE}`;
+  } else if (kind === "webassembly") {
+    message = `A browser extension appears to have hooked WebAssembly compilation or instantiation${schemeNote}. ${EXTENSION_GUIDANCE}`;
+  } else {
+    message = `A browser extension appears to have interfered with model execution${schemeNote}. ${EXTENSION_GUIDANCE}`;
+  }
+
+  return {
+    detected: true,
+    kind,
+    schemes,
+    patchedHooks,
+    message,
+    guidance: EXTENSION_GUIDANCE,
+  };
 }
 
 /** T873.1: Extract next-gen architecture extension metadata from model/checkpoint options. */
