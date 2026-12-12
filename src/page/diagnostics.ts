@@ -387,3 +387,138 @@ export function mountDiagnosticsUI(): {
 
   return { isEnabled: () => enabled, renderReport };
 }
+
+// T1345: Structured per-turn inference telemetry history (TTFT, prefill/decode tok/s, peak RAM, kernel).
+export interface InferenceTurnMetrics {
+  readonly schema_version: 1;
+  readonly turn_id: string;
+  readonly recorded_at: string;
+  readonly model_id: string;
+  readonly ttft_ms: number;
+  readonly prefill_tokens: number;
+  readonly prefill_tok_per_s: number;
+  readonly decode_tokens: number;
+  readonly decode_tok_per_s: number;
+  readonly peak_memory_bytes: number;
+  readonly kernel: string;
+  readonly threads?: number;
+}
+
+export interface InferenceTurnMetricsInput {
+  turn_id: string;
+  recorded_at?: string;
+  model_id: string;
+  ttft_ms: number;
+  prefill_tokens: number;
+  prefill_tok_per_s: number;
+  decode_tokens: number;
+  decode_tok_per_s: number;
+  peak_memory_bytes: number;
+  kernel: string;
+  threads?: number;
+}
+
+export interface InferenceMetricsSummary {
+  count: number;
+  avg_ttft_ms: number;
+  avg_prefill_tok_per_s: number;
+  avg_decode_tok_per_s: number;
+  max_peak_memory_bytes: number;
+}
+
+function finiteNonNegative(value: number, decimals = 2): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  const scale = 10 ** decimals;
+  return Math.round(value * scale) / scale;
+}
+
+export class InferenceMetricsHistory {
+  private readonly entries: InferenceTurnMetrics[] = [];
+  private readonly maxEntries: number;
+
+  constructor(maxEntries = 100) {
+    this.maxEntries = Math.max(1, Math.floor(maxEntries));
+  }
+
+  record(input: InferenceTurnMetricsInput): InferenceTurnMetrics {
+    const entry: InferenceTurnMetrics = {
+      schema_version: 1,
+      turn_id: input.turn_id,
+      recorded_at: input.recorded_at ?? new Date().toISOString(),
+      model_id: input.model_id,
+      ttft_ms: finiteNonNegative(input.ttft_ms, 2),
+      prefill_tokens: Math.max(0, Math.floor(Number.isFinite(input.prefill_tokens) ? input.prefill_tokens : 0)),
+      prefill_tok_per_s: finiteNonNegative(input.prefill_tok_per_s, 2),
+      decode_tokens: Math.max(0, Math.floor(Number.isFinite(input.decode_tokens) ? input.decode_tokens : 0)),
+      decode_tok_per_s: finiteNonNegative(input.decode_tok_per_s, 2),
+      peak_memory_bytes: Math.max(0, Math.floor(Number.isFinite(input.peak_memory_bytes) ? input.peak_memory_bytes : 0)),
+      kernel: input.kernel || "unknown",
+      ...(input.threads !== undefined && input.threads > 0 ? { threads: Math.floor(input.threads) } : {}),
+    };
+    this.entries.push(entry);
+    if (this.entries.length > this.maxEntries) {
+      this.entries.splice(0, this.entries.length - this.maxEntries);
+    }
+    return entry;
+  }
+
+  list(): readonly InferenceTurnMetrics[] {
+    return this.entries;
+  }
+
+  latest(): InferenceTurnMetrics | undefined {
+    return this.entries[this.entries.length - 1];
+  }
+
+  summarize(): InferenceMetricsSummary {
+    const count = this.entries.length;
+    if (count === 0) {
+      return {
+        count: 0,
+        avg_ttft_ms: 0,
+        avg_prefill_tok_per_s: 0,
+        avg_decode_tok_per_s: 0,
+        max_peak_memory_bytes: 0,
+      };
+    }
+    let ttftSum = 0;
+    let prefillSum = 0;
+    let decodeSum = 0;
+    let maxPeak = 0;
+    for (const e of this.entries) {
+      ttftSum += e.ttft_ms;
+      prefillSum += e.prefill_tok_per_s;
+      decodeSum += e.decode_tok_per_s;
+      if (e.peak_memory_bytes > maxPeak) maxPeak = e.peak_memory_bytes;
+    }
+    return {
+      count,
+      avg_ttft_ms: finiteNonNegative(ttftSum / count, 2),
+      avg_prefill_tok_per_s: finiteNonNegative(prefillSum / count, 2),
+      avg_decode_tok_per_s: finiteNonNegative(decodeSum / count, 2),
+      max_peak_memory_bytes: maxPeak,
+    };
+  }
+
+  toJson(): string {
+    return JSON.stringify(
+      {
+        schema_version: 1,
+        summary: this.summarize(),
+        turns: this.entries,
+      },
+      null,
+      2,
+    );
+  }
+
+  clear(): void {
+    this.entries.length = 0;
+  }
+}
+
+export const inferenceMetricsHistory = new InferenceMetricsHistory();
+
+export function recordInferenceTurnMetrics(input: InferenceTurnMetricsInput): InferenceTurnMetrics {
+  return inferenceMetricsHistory.record(input);
+}
