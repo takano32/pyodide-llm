@@ -377,15 +377,18 @@ def _make_search_documents(documents: Sequence[dict[str, str]]) -> Callable[...,
 
 
 class ToolRegistry:
-    """OpenAI-compatible registry of callable tools (T944.2.1)."""
+    """OpenAI-compatible registry of callable tools with per-tool enable/disable toggles (T944.2.1, T1283)."""
 
     def __init__(self) -> None:
         self._tools: dict[str, ToolDefinition] = {}
+        self._enabled: dict[str, bool] = {}
 
     def register(
         self,
         spec: ToolDefinition | dict[str, Any],
         handler: Callable[..., Any] | None = None,
+        *,
+        enabled: bool = True,
     ) -> ToolDefinition:
         tool = spec if isinstance(spec, ToolDefinition) else ToolDefinition.from_openai_dict(spec, handler=handler)
         if handler is not None and tool.handler is None:
@@ -396,21 +399,65 @@ class ToolRegistry:
                 handler=handler,
             )
         self._tools[tool.name] = tool
+        self._enabled[tool.name] = bool(enabled)
         return tool
 
     def get(self, name: str) -> ToolDefinition | None:
         return self._tools.get(name)
 
-    def list_tools(self) -> list[ToolDefinition]:
-        return list(self._tools.values())
+    def set_enabled(self, name: str, enabled: bool) -> bool:
+        """Toggle an individual registered tool on or off (T1283)."""
+        if name not in self._tools:
+            raise KeyError(f"Unknown tool: {name!r}")
+        self._enabled[name] = bool(enabled)
+        return self._enabled[name]
 
-    def to_openai_tools(self) -> list[dict[str, Any]]:
-        return [tool.to_openai_dict() for tool in self._tools.values()]
+    def is_enabled(self, name: str) -> bool:
+        return bool(self._enabled.get(name, False)) if name in self._tools else False
+
+    def apply_toggles(self, toggles: dict[str, bool]) -> dict[str, bool]:
+        """Batch-update per-tool enabled flags and return the current toggle map (T1283)."""
+        for name in toggles:
+            if name not in self._tools:
+                raise KeyError(f"Unknown tool: {name!r}")
+        for name, flag in toggles.items():
+            self._enabled[name] = bool(flag)
+        return dict(self._enabled)
+
+    def list_tool_states(self) -> list[dict[str, Any]]:
+        """Return metadata and enabled state for all registered tools for UI toggle panels (T1283)."""
+        return [
+            {
+                "name": tool.name,
+                "description": tool.description,
+                "enabled": self._enabled.get(tool.name, True),
+            }
+            for tool in self._tools.values()
+        ]
+
+    def list_tools(self, *, include_disabled: bool = False) -> list[ToolDefinition]:
+        if include_disabled:
+            return list(self._tools.values())
+        return [tool for name, tool in self._tools.items() if self._enabled.get(name, True)]
+
+    def to_openai_tools(self, *, include_disabled: bool = False) -> list[dict[str, Any]]:
+        return [tool.to_openai_dict() for tool in self.list_tools(include_disabled=include_disabled)]
+
+    def build_system_prompt(self, base_prompt: str = "", *, family: str = "qwen") -> str:
+        """Build a system prompt automatically reflecting only currently enabled tools (T1283)."""
+        active = self.list_tools(include_disabled=False)
+        base = base_prompt.strip()
+        if not active:
+            return base
+        tools_section = format_tools_prompt(active, family=family)
+        return f"{base}\n\n{tools_section}" if base else tools_section
 
     def execute(self, call: ToolCall) -> ToolExecutionResult:
         tool = self._tools.get(call.name)
         if tool is None:
             return ToolExecutionResult(call.id, call.name, call.arguments, ok=False, error=f"Unknown tool: {call.name}")
+        if not self._enabled.get(call.name, True):
+            return ToolExecutionResult(call.id, call.name, call.arguments, ok=False, error=f"Tool {call.name!r} is disabled.")
         valid, errors = validate_tool_arguments(tool, call.arguments)
         if not valid:
             return ToolExecutionResult(
@@ -435,8 +482,12 @@ class ToolRegistry:
             return ToolExecutionResult(call.id, call.name, call.arguments, ok=False, error=str(exc))
 
 
-def default_tool_registry(documents: Sequence[dict[str, str]] = ()) -> ToolRegistry:
-    """Create a ToolRegistry pre-populated with safe built-in tools (T944.2.2)."""
+def default_tool_registry(
+    documents: Sequence[dict[str, str]] = (),
+    *,
+    enabled_tools: dict[str, bool] | None = None,
+) -> ToolRegistry:
+    """Create a ToolRegistry pre-populated with safe built-in tools and optional toggles (T944.2.2, T1283)."""
     reg = ToolRegistry()
     reg.register(
         ToolDefinition(
@@ -476,6 +527,8 @@ def default_tool_registry(documents: Sequence[dict[str, str]] = ()) -> ToolRegis
             handler=_make_search_documents(documents),
         )
     )
+    if enabled_tools:
+        reg.apply_toggles(enabled_tools)
     return reg
 
 
