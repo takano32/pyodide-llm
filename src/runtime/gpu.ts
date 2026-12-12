@@ -1,4 +1,4 @@
-// gpu.ts (T135, T147, T148): the model page's GPU, in a worker of its own. forward.ts (in the model's worker) makes it
+// gpu.ts (T135, T147, T148; hardened in T1769): the model page's GPU, in a worker of its own. forward.ts (in the model's worker) makes it
 // wherever the worker has WebGPU and the model is one it takes (T148: by default, no option), and hands it the blocks
 // of a prompt (up to plan.batch tokens) one at a time that it finds faster here than on the CPU, waiting in
 // Atomics.wait for the answer: the model's worker cannot wait for a promise while Python calls forwardMany(), and this
@@ -69,16 +69,126 @@
 // the GPU and leaving it). Each is a static import: a bundler links them into this worker's file (T367.3),
 // and nothing is awaited before the receiver at the end of this file is set. The shaders are linked into it too
 // (T367.5): each module takes the names it uses from the parts of shaders/, and the worker fetches nothing after itself.
-import { generate, prompt, keysOf } from "./gpu/requests.ts";
-import { open, take, start, stop } from "./gpu/start.ts";
-import type { ToGpu } from "./contracts/gpu/protocol.ts";
+import type { FromGpu, Opened, Started, ToGpu } from "./contracts/gpu/protocol.ts";
+import { generate, keysOf, prompt } from "./gpu/requests.ts";
+import { open, start, stop, take } from "./gpu/start.ts";
+
+export type GpuHandlers = {
+  open(plan: Opened, flow: SharedArrayBuffer): unknown;
+  take(data: Extract<ToGpu, { type: "weights" }>): unknown;
+  start(memory: WebAssembly.Memory, plan: Started): unknown;
+  prompt(data: Extract<ToGpu, { type: "prompt" }>): unknown;
+  generate(data: Extract<ToGpu, { type: "tokens" }>): unknown;
+  keysOf(data: Extract<ToGpu, { type: "keys" }>): unknown;
+  stop(): unknown;
+};
+
+const formatReason = (error: unknown): string => {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.trim() || "GPU worker dispatch error";
+};
+
+const defaultReportFailure = (reason: string): void => {
+  if (typeof postMessage !== "function") return;
+  try {
+    postMessage({ type: "failed", reason } satisfies FromGpu);
+  } catch (_err) {
+    // Worker channel is already closed; nothing more to report.
+  }
+};
+
+const isNonNullObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const isNonNegativeSafeInt = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+export function createGpuDispatcher(
+  handlers: GpuHandlers = { open, take, start, prompt, generate, keysOf, stop },
+  reportFailure: (reason: string) => void = defaultReportFailure,
+) {
+  let stopped = false;
+
+  const observe = (result: unknown): void => {
+    if (isNonNullObject(result) && typeof result.catch === "function") {
+      Promise.resolve(result).catch((err) => {
+        reportFailure(formatReason(err));
+      });
+    }
+  };
+
+  return (data: ToGpu | null | undefined): boolean => {
+    if (stopped) return false;
+    if (!isNonNullObject(data) || typeof data.type !== "string") {
+      reportFailure("Malformed GPU worker message");
+      return false;
+    }
+    const messageType = data.type;
+    try {
+      if (data.type === "open") {
+        if (!isNonNullObject(data.plan) || !isNonNullObject(data.flow)) {
+          reportFailure("Invalid GPU 'open' message payload");
+          return false;
+        }
+        observe(handlers.open(data.plan, data.flow));
+        return true;
+      }
+      if (data.type === "weights") {
+        if (!isNonNegativeSafeInt(data.offset) || !isNonNullObject(data.bytes)) {
+          reportFailure("Invalid GPU 'weights' message payload");
+          return false;
+        }
+        observe(handlers.take(data));
+        return true;
+      }
+      if (data.type === "start") {
+        if (!isNonNullObject(data.memory) || !isNonNullObject(data.plan)) {
+          reportFailure("Invalid GPU 'start' message payload");
+          return false;
+        }
+        observe(handlers.start(data.memory, data.plan));
+        return true;
+      }
+      if (data.type === "prompt") {
+        if (!isNonNegativeSafeInt(data.serial)) {
+          reportFailure("Invalid GPU 'prompt' message payload");
+          return false;
+        }
+        observe(handlers.prompt(data));
+        return true;
+      }
+      if (data.type === "tokens") {
+        if (!isNonNegativeSafeInt(data.serial)) {
+          reportFailure("Invalid GPU 'tokens' message payload");
+          return false;
+        }
+        observe(handlers.generate(data));
+        return true;
+      }
+      if (data.type === "keys") {
+        if (!isNonNegativeSafeInt(data.serial)) {
+          reportFailure("Invalid GPU 'keys' message payload");
+          return false;
+        }
+        observe(handlers.keysOf(data));
+        return true;
+      }
+      if (data.type === "stop") {
+        stopped = true;
+        observe(handlers.stop());
+        return true;
+      }
+      reportFailure(`Unknown GPU worker message type: ${messageType}`);
+      return false;
+    } catch (err) {
+      reportFailure(formatReason(err));
+      return false;
+    }
+  };
+}
+
+const dispatch = createGpuDispatcher();
 
 onmessage = ({ data }: MessageEvent<ToGpu>) => {
-  if (data.type === "open") open(data.plan, data.flow);
-  else if (data.type === "weights") take(data);
-  else if (data.type === "start") start(data.memory, data.plan);
-  else if (data.type === "prompt") prompt(data);
-  else if (data.type === "tokens") generate(data);
-  else if (data.type === "keys") keysOf(data);
-  else if (data.type === "stop") stop();
+  dispatch(data);
 };
