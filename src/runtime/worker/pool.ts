@@ -146,6 +146,53 @@ export function resetWeightsPool(): void {
   weightsNow = undefined;
 }
 
+// T1797: Small-model thread-count auto-cap thresholds (bytes) to prevent
+// Atomics/futex multi-thread synchronization overhead from outweighing compute
+// on tiny models such as stories260K (~1 MB) and stories15M (~15-60 MB).
+export const TINY_MODEL_MAX_BYTES = 4 * 1024 * 1024;
+export const SMALL_MODEL_MAX_BYTES = 24 * 1024 * 1024;
+export const COMPACT_MODEL_MAX_BYTES = 80 * 1024 * 1024;
+
+/**
+ * Return the maximum recommended worker thread count for a model of `modelBytes`
+ * bytes, or `null` when the model is large enough not to require a small-model cap.
+ */
+export function smallModelThreadCap(modelBytes: number): number | null {
+  requireNonNegativeFinite(modelBytes, "modelBytes");
+  if (modelBytes <= TINY_MODEL_MAX_BYTES) return 1;
+  if (modelBytes <= SMALL_MODEL_MAX_BYTES) return 2;
+  if (modelBytes <= COMPACT_MODEL_MAX_BYTES) return 4;
+  return null;
+}
+
+/**
+ * Compute the recommended worker thread count for a model of `modelBytes` bytes,
+ * clamping `requestedThreads` to `>= 1`, bounding by optional `hardwareConcurrency`,
+ * and applying the small-model auto-cap when applicable.
+ */
+export function recommendedThreadCountForModel(
+  requestedThreads: number,
+  modelBytes: number,
+  hardwareConcurrency?: number,
+): number {
+  if (!Number.isFinite(requestedThreads)) {
+    throw new Error(`Invalid requestedThreads: expected finite number, got ${requestedThreads}`);
+  }
+  requireNonNegativeFinite(modelBytes, "modelBytes");
+  let effective = Math.max(1, Math.floor(requestedThreads));
+  if (hardwareConcurrency !== undefined) {
+    if (!Number.isFinite(hardwareConcurrency) || hardwareConcurrency < 1) {
+      throw new Error(`Invalid hardwareConcurrency: expected finite number >= 1, got ${hardwareConcurrency}`);
+    }
+    effective = Math.min(effective, Math.floor(hardwareConcurrency));
+  }
+  const cap = smallModelThreadCap(modelBytes);
+  if (cap !== null) {
+    effective = Math.min(effective, cap);
+  }
+  return Math.max(1, effective);
+}
+
 // T1344: Worker pool spawn retry and progressive thread-count degradation (8 -> 4 -> 2 -> 1)
 // with deterministic cleanup of partially spawned helper workers on failure.
 export interface SpawnedWorkerHandle {
@@ -185,7 +232,7 @@ export function buildThreadDegradationLadder(requestedThreads: number): number[]
 export async function spawnWorkerPoolWithDegradation<T extends SpawnedWorkerHandle>(
   requestedThreads: number,
   spawnOne: (index: number) => Promise<T>,
-  options: { retriesPerLevel?: number } = {},
+  options: { retriesPerLevel?: number; modelBytes?: number; hardwareConcurrency?: number } = {},
 ): Promise<WorkerPoolSpawnResult<T>> {
   if (!Number.isFinite(requestedThreads)) {
     throw new Error(`Invalid requestedThreads: expected finite number, got ${requestedThreads}`);
@@ -196,7 +243,17 @@ export async function spawnWorkerPoolWithDegradation<T extends SpawnedWorkerHand
   if (options.retriesPerLevel !== undefined && !Number.isFinite(options.retriesPerLevel)) {
     throw new Error(`Invalid retriesPerLevel: expected finite number, got ${options.retriesPerLevel}`);
   }
-  const normalized = Math.max(1, Math.floor(requestedThreads));
+  let normalized: number;
+  if (options.modelBytes !== undefined) {
+    normalized = recommendedThreadCountForModel(requestedThreads, options.modelBytes, options.hardwareConcurrency);
+  } else if (options.hardwareConcurrency !== undefined) {
+    if (!Number.isFinite(options.hardwareConcurrency) || options.hardwareConcurrency < 1) {
+      throw new Error(`Invalid hardwareConcurrency: expected finite number >= 1, got ${options.hardwareConcurrency}`);
+    }
+    normalized = Math.min(Math.max(1, Math.floor(requestedThreads)), Math.floor(options.hardwareConcurrency));
+  } else {
+    normalized = Math.max(1, Math.floor(requestedThreads));
+  }
   const retriesPerLevel = Math.max(0, Math.floor(options.retriesPerLevel ?? 1));
   const ladder = buildThreadDegradationLadder(normalized);
   const errors: string[] = [];
