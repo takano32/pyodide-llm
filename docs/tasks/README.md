@@ -5065,6 +5065,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1130.3](T1130.md) [中][検証] `catalog/models.json` の自動検証ゲート・リンクチェック通過確認
     - [x] [T1130.3.1](T1130.md) [中][テスト] `catalog/models.json` の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T1130.3.2](T1130.md) [中][CI] `catalog/models.json` の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T1131](T1131.md) [中][Python][量子化] Importance Matrix（`src/python/convert/imatrix.py` / `scripts/calc_imatrix.py`）の日本語・コード混在キャリブレーションデータセット評価
+  - [x] [T1131.1](T1131.md) [中][Python] `src/python/convert/imatrix.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1131.1.1](T1131.md) [中][分析] `src/python/convert/imatrix.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1131.1.2](T1131.md) [中][設計] `src/python/convert/imatrix.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1131.2](T1131.md) [中][Python] `src/python/convert/imatrix.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1131.2.1](T1131.md) [中][実装] `src/python/convert/imatrix.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1131.2.2](T1131.md) [中][整合] `src/python/convert/imatrix.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1131.3](T1131.md) [低][検証] `src/python/convert/imatrix.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1131.3.1](T1131.md) [低][テスト] `src/python/convert/imatrix.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1131.3.2](T1131.md) [低][CI] `src/python/convert/imatrix.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

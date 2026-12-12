@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import struct
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -109,6 +109,8 @@ class ImatrixCollector:
             arr = arr.reshape(-1, arr.shape[-1])
         if arr.shape[0] == 0:
             return
+        if not np.all(np.isfinite(arr)):
+            raise ValueError(f"Activations for {layer_name!r} contain non-finite values (NaN/Inf).")
         sq_sum = np.sum(arr * arr, axis=0, dtype=np.float64)
         n_rows = int(arr.shape[0])
         if layer_name not in self._sums:
@@ -362,6 +364,25 @@ def quantize_ternary_imatrix(
             best_q[better] = q[better]
             best_scale[better] = scale_f16[better]
 
+    # Alternating Lloyd-Max refinement: for a fixed scale alpha, the exact MSE-optimal deadzone is tau = 0.5 * alpha.
+    for _ in range(3):
+        thresh = best_scale.astype(np.float32)[:, None] * np.float32(0.5)
+        q = np.where(abs_g > thresh, np.where(groups >= 0, np.int8(1), np.int8(-1)), np.int8(0)).astype(np.int8)
+        qf = q.astype(np.float32)
+        num = np.sum(imp * groups * qf, axis=1)
+        den = np.sum(imp * (qf * qf), axis=1)
+        scale_f32 = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+        scale_f32 = np.maximum(scale_f32, np.float32(0.0))
+        scale_f16 = np.clip(scale_f32, 0.0, 65504.0).astype(np.float16)
+        recon = qf * scale_f16.astype(np.float32)[:, None]
+        err = np.sum(imp.astype(np.float64) * (groups.astype(np.float64) - recon.astype(np.float64)) ** 2, axis=1)
+        better = err < best_err
+        if not np.any(better):
+            break
+        best_err[better] = err[better]
+        best_q[better] = q[better]
+        best_scale[better] = scale_f16[better]
+
     packed = pack_ternary(best_q).reshape(n_groups, group_size // 4)
     return packed, best_scale
 
@@ -428,4 +449,202 @@ def summarize_imatrix(data: ImatrixData) -> dict[str, Any]:
             }
             for e in data.entries.values()
         ],
+    }
+
+
+# ------------------------------------------------------------------ Multilingual (JA + Code) calibration (T1131)
+
+_JA_CHAR_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff\u3000-\u303f\uff01-\uff60]")
+_CODE_LINE_RE = re.compile(
+    r"(?:\b(?:def|class|return|import|from|async|await|const|let|function|interface|struct|fn|impl|pub|match)\b"
+    r"|[{}();\[\]]|=>|::|!=|==)"
+)
+
+DEFAULT_JA_CODE_CORPUS: tuple[str, ...] = (
+    "量子化モデルの品質を保つには、英語だけでなく日本語の自然文と技術文書をバランスよくキャリブレーションに含める必要がある。",
+    "東京の電車網は複雑な乗り換え構造を持ち、時刻表の遅延予測には過去の運行履歴と気象データの両方を組み合わせる。",
+    "WebAssembly SIMD と WebGPU を組み合わせることで、ブラウザ内でも大規模言語モデルの推論を低遅延で実行できる。",
+    "Importance matrix calibration weights each weight channel by its expected squared activation E[x^2] across representative inputs.",
+    "Streaming tokenizers must preserve multi-byte UTF-8 boundaries so Japanese characters never split into replacement glyphs.",
+    "def quantize_group(w: list[float], imp: list[float]) -> float:\n    num = sum(i * abs(x) for x, i in zip(w, imp))\n    den = sum(imp) or 1.0\n    return num / den",
+    "export function clampScore(value: number, lo = 0, hi = 1): number {\n  return Number.isFinite(value) ? Math.min(hi, Math.max(lo, value)) : lo;\n}",
+    "pub fn dot_f32(a: &[f32], b: &[f32]) -> f32 { a.iter().zip(b.iter()).map(|(x, y)| x * y).sum() }",
+)
+
+
+def classify_calibration_domains(texts: Sequence[str]) -> dict[str, Any]:
+    """Measure Japanese / code / Latin prose balance of a calibration corpus."""
+    ja_chars = 0
+    code_chars = 0
+    latin_chars = 0
+    non_empty = 0
+
+    for raw in texts:
+        text = raw.strip()
+        if not text:
+            continue
+        non_empty += 1
+        ja_count = len(_JA_CHAR_RE.findall(text))
+        is_code = bool(_CODE_LINE_RE.search(text)) and ja_count < len(text) * 0.25
+        if ja_count > 0:
+            ja_chars += ja_count
+        rem = max(len(text) - ja_count, 0)
+        if is_code:
+            code_chars += rem
+        else:
+            latin_chars += rem
+
+    total = ja_chars + code_chars + latin_chars
+    if total == 0:
+        return {
+            "line_count": 0,
+            "total_chars": 0,
+            "ratios": {"japanese": 0.0, "code": 0.0, "latin_prose": 0.0},
+            "warnings": ["empty_corpus"],
+        }
+
+    ratios = {
+        "japanese": ja_chars / total,
+        "code": code_chars / total,
+        "latin_prose": latin_chars / total,
+    }
+    warnings: list[str] = []
+    if ratios["japanese"] == 0.0:
+        warnings.append("missing_japanese_domain")
+    if ratios["code"] == 0.0:
+        warnings.append("missing_code_domain")
+    for domain, ratio in ratios.items():
+        if ratio > 0.85:
+            warnings.append(f"domain_imbalance:{domain}")
+
+    return {
+        "line_count": non_empty,
+        "total_chars": total,
+        "ratios": ratios,
+        "warnings": warnings,
+    }
+
+
+def merge_imatrix(
+    items: Sequence[ImatrixData],
+    weights: Sequence[float] | None = None,
+    *,
+    dataset_name: str = "merged",
+) -> ImatrixData:
+    """Merge multiple `ImatrixData` tables into a single balanced importance matrix.
+
+    Each layer's merged E[x^2] is the weighted average of constituent `mean_sq` vectors,
+    rescaled by the combined `ncall` so `ImatrixEntry.mean_sq` reproduces the target mix.
+    """
+    if not items:
+        raise ValueError("merge_imatrix requires at least one ImatrixData item.")
+    if weights is None:
+        norm_weights = [1.0 / len(items)] * len(items)
+    else:
+        if len(weights) != len(items):
+            raise ValueError(f"weights length ({len(weights)}) must match items length ({len(items)}).")
+        if any(not np.isfinite(w) or w <= 0.0 for w in weights):
+            raise ValueError("All merge weights must be finite positive numbers.")
+        w_sum = float(sum(weights))
+        norm_weights = [float(w) / w_sum for w in weights]
+
+    layer_names: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        for name in item.entries:
+            canon = canonicalize_layer_name(name)
+            if canon not in seen:
+                seen.add(canon)
+                layer_names.append(canon)
+
+    canon_maps = [item.canonical_index() for item in items]
+    merged_entries: dict[str, ImatrixEntry] = {}
+    max_calls = 0
+
+    for canon in layer_names:
+        acc: np.ndarray | None = None
+        weight_used = 0.0
+        total_ncall = 0
+        for cmap, w in zip(canon_maps, norm_weights, strict=True):
+            entry = cmap.get(canon)
+            if entry is None:
+                continue
+            vec = entry.mean_sq.astype(np.float64)
+            if acc is None:
+                acc = vec * w
+            else:
+                if acc.shape != vec.shape:
+                    raise ValueError(
+                        f"Channel shape mismatch while merging {canon!r}: {acc.shape} vs {vec.shape}"
+                    )
+                acc += vec * w
+            weight_used += w
+            total_ncall += max(int(entry.ncall), 1)
+
+        if acc is None or weight_used <= 0.0:
+            continue
+        mean_sq = acc / weight_used
+        eff_ncall = max(total_ncall, 1)
+        max_calls = max(max_calls, eff_ncall)
+        merged_entries[canon] = ImatrixEntry(
+            name=canon,
+            ncall=eff_ncall,
+            values=(mean_sq * float(eff_ncall)).astype(np.float32),
+        )
+
+    return ImatrixData(entries=merged_entries, last_call=max_calls, dataset_name=dataset_name)
+
+
+def evaluate_imatrix_shift(
+    baseline: ImatrixData,
+    target: ImatrixData,
+    *,
+    top_k: int = 8,
+) -> dict[str, Any]:
+    """Quantify per-layer channel importance shift between two calibration datasets."""
+    base_idx = baseline.canonical_index()
+    targ_idx = target.canonical_index()
+    shared = sorted({canonicalize_layer_name(k) for k in baseline.entries} & {canonicalize_layer_name(k) for k in target.entries})
+
+    per_layer: list[dict[str, Any]] = []
+    cosines: list[float] = []
+    l1_shifts: list[float] = []
+    overlaps: list[float] = []
+
+    for canon in shared:
+        a = base_idx[canon].mean_sq.astype(np.float64)
+        b = targ_idx[canon].mean_sq.astype(np.float64)
+        if a.shape != b.shape or a.size == 0:
+            continue
+        norm_a = float(np.linalg.norm(a))
+        norm_b = float(np.linalg.norm(b))
+        cos = float(np.dot(a, b) / (norm_a * norm_b)) if norm_a > 0.0 and norm_b > 0.0 else 0.0
+        pa = a / float(np.sum(a)) if float(np.sum(a)) > 0.0 else np.full_like(a, 1.0 / a.size)
+        pb = b / float(np.sum(b)) if float(np.sum(b)) > 0.0 else np.full_like(b, 1.0 / b.size)
+        l1 = float(0.5 * np.sum(np.abs(pa - pb)))
+        k = min(max(int(top_k), 1), int(a.size))
+        top_a = set(np.argsort(a)[-k:].tolist())
+        top_b = set(np.argsort(b)[-k:].tolist())
+        jaccard = len(top_a & top_b) / len(top_a | top_b)
+
+        cosines.append(cos)
+        l1_shifts.append(l1)
+        overlaps.append(jaccard)
+        per_layer.append(
+            {
+                "layer": canon,
+                "channels": int(a.size),
+                "cosine_similarity": cos,
+                "tv_distance": l1,
+                "top_k_jaccard": jaccard,
+            }
+        )
+
+    return {
+        "shared_layers": len(per_layer),
+        "mean_cosine_similarity": float(np.mean(cosines)) if cosines else 0.0,
+        "min_cosine_similarity": float(np.min(cosines)) if cosines else 0.0,
+        "mean_tv_distance": float(np.mean(l1_shifts)) if l1_shifts else 0.0,
+        "mean_top_k_jaccard": float(np.mean(overlaps)) if overlaps else 0.0,
+        "layers": per_layer,
     }

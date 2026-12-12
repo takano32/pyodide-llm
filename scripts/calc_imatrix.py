@@ -19,7 +19,14 @@ from typing import Any
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
-from convert.imatrix import ImatrixCollector, ImatrixData, summarize_imatrix, write_imatrix
+from convert.imatrix import (
+    DEFAULT_JA_CODE_CORPUS,
+    ImatrixCollector,
+    ImatrixData,
+    classify_calibration_domains,
+    summarize_imatrix,
+    write_imatrix,
+)
 
 
 def collect_from_npz(npz_path: str | Path, *, dataset_name: str = "") -> ImatrixData:
@@ -37,6 +44,7 @@ def collect_from_model_corpus(
     *,
     max_tokens: int = 256,
     dataset_name: str = "corpus",
+    balanced: bool = False,
 ) -> ImatrixData:
     """Run forward passes on `model` over `corpus_texts` and record per-layer input E[x^2].
 
@@ -49,18 +57,37 @@ def collect_from_model_corpus(
     dim = int(getattr(model, "dim", 0))
     hidden_dim = int(getattr(model, "hidden_dim", dim))
 
-    token_ids: list[int] = []
+    encoded_lines: list[list[int]] = []
     for text in corpus_texts:
         stripped = text.strip()
         if not stripped:
             continue
         if tokenizer is not None and hasattr(tokenizer, "encode"):
-            token_ids.extend(int(t) for t in tokenizer.encode(stripped))
+            line_toks = [int(t) for t in tokenizer.encode(stripped)]
         else:
-            token_ids.extend(ord(ch) % max(dim, 32) for ch in stripped)
-        if len(token_ids) >= max_tokens:
-            token_ids = token_ids[:max_tokens]
-            break
+            line_toks = [ord(ch) % max(dim, 32) for ch in stripped]
+        if line_toks:
+            encoded_lines.append(line_toks)
+
+    token_ids: list[int] = []
+    if balanced and len(encoded_lines) > 1:
+        # Interleave chunks across lines so early English lines cannot starve later Japanese/code lines.
+        per_line_quota = max(1, max_tokens // len(encoded_lines))
+        for line_toks in encoded_lines:
+            token_ids.extend(line_toks[:per_line_quota])
+        if len(token_ids) < max_tokens:
+            for line_toks in encoded_lines:
+                rem = max_tokens - len(token_ids)
+                if rem <= 0:
+                    break
+                token_ids.extend(line_toks[per_line_quota : per_line_quota + rem])
+        token_ids = token_ids[:max_tokens]
+    else:
+        for line_toks in encoded_lines:
+            token_ids.extend(line_toks)
+            if len(token_ids) >= max_tokens:
+                token_ids = token_ids[:max_tokens]
+                break
 
     if not token_ids:
         raise ValueError("Calibration corpus produced zero tokens.")
@@ -109,6 +136,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", "-m", default=None, help="Optional checkpoint (.bin) for corpus calibration")
     parser.add_argument("--tokenizer", "-t", default=None, help="Optional tokenizer (.bin) for --model")
     parser.add_argument("--corpus", "-c", default=None, help="Calibration text file (one or more lines)")
+    parser.add_argument(
+        "--preset-ja-code",
+        action="store_true",
+        help="Use built-in balanced Japanese + code + English calibration corpus",
+    )
+    parser.add_argument(
+        "--balanced",
+        action="store_true",
+        help="Sample tokens evenly across corpus lines to avoid early-line domain starvation",
+    )
     parser.add_argument("--max-tokens", type=int, default=256, help="Maximum calibration tokens to process")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Print JSON summary to stdout")
     return parser
@@ -118,28 +155,38 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    domain_mix: dict[str, Any] | None = None
     if args.activations_npz is not None:
         data = collect_from_npz(args.activations_npz)
-    elif args.model is not None and args.corpus is not None:
+    elif args.model is not None and (args.corpus is not None or args.preset_ja_code):
         from engine.model import Llama
 
         model_path = Path(args.model)
         tok_path = Path(args.tokenizer) if args.tokenizer else model_path.with_suffix(".tokenizer.bin")
         if not tok_path.is_file():
             tok_path = model_path.parent / "tokenizer.bin"
-        corpus_lines = Path(args.corpus).read_text(encoding="utf-8").splitlines()
+        if args.corpus is not None:
+            corpus_lines = Path(args.corpus).read_text(encoding="utf-8").splitlines()
+            ds_name = Path(args.corpus).name
+        else:
+            corpus_lines = list(DEFAULT_JA_CODE_CORPUS)
+            ds_name = "preset_ja_code"
+        domain_mix = classify_calibration_domains(corpus_lines)
         llama = Llama(model_path.read_bytes(), tok_path.read_bytes())
         data = collect_from_model_corpus(
             llama,
             corpus_lines,
             max_tokens=args.max_tokens,
-            dataset_name=Path(args.corpus).name,
+            dataset_name=ds_name,
+            balanced=args.balanced or args.preset_ja_code,
         )
     else:
-        parser.error("Provide either --activations-npz PATH or both --model PATH and --corpus PATH.")
+        parser.error("Provide either --activations-npz PATH or --model PATH with --corpus PATH / --preset-ja-code.")
 
     nbytes = write_imatrix(args.output, data)
     summary = summarize_imatrix(data)
+    if domain_mix is not None:
+        summary["domain_mix"] = domain_mix
     summary["output"] = str(args.output)
     summary["bytes"] = nbytes
     if args.as_json:
