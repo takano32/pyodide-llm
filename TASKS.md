@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2777 [高][互換][ブラウザ] クロスブラウザ互換テスト: `SharedArrayBuffer` と `Atomics.wait` / `Atomics.notify` — 未着手
-  - [ ] T2777.1 [高][準備] `SharedArrayBuffer` の検証手順・テストケース・計測条件確定 — 未着手
-    - [ ] T2777.1.1 [高][設計] `SharedArrayBuffer` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
-    - [ ] T2777.1.2 [高][環境] `SharedArrayBuffer` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 未着手
-  - [ ] T2777.2 [高][検証] `SharedArrayBuffer` の実測実行・ログ/JSON 採取・不具合切り分け — 未着手
-    - [ ] T2777.2.1 [高][実機] `SharedArrayBuffer` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 未着手
-    - [ ] T2777.2.2 [高][修正] `SharedArrayBuffer` で検出された端末固有不具合の原因特定と最小修正適用 — 未着手
-  - [ ] T2777.3 [中][記録] `SharedArrayBuffer` の結果アーカイブと自動回帰ゲート反映 — 未着手
-    - [ ] T2777.3.1 [中][記録] `SharedArrayBuffer` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
-    - [ ] T2777.3.2 [中][テスト] `SharedArrayBuffer` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
 - [ ] T2778 [高][互換][ブラウザ] クロスブラウザ互換テスト: WASM64 (`memory64`) バイナリロードと 4 GiB 境界アクセス — 未着手
   - [ ] T2778.1 [高][準備] `memory64` の検証手順・テストケース・計測条件確定 — 未着手
     - [ ] T2778.1.1 [高][設計] `memory64` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
@@ -17350,21 +17340,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2777 [高][互換][ブラウザ] クロスブラウザ互換テスト: `SharedArrayBuffer` と `Atomics.wait` / `Atomics.notify` — 状態: **未着手**
-- 背景: Chromium / Firefox / WebKit 3 エンジン間で「`SharedArrayBuffer` と `Atomics.wait` / `Atomics.notify`」の挙動差がないことを自動検証する。
-
-#### T2777.1 [高][準備] `SharedArrayBuffer` の検証手順・テストケース・計測条件確定 — 状態: **未着手**
-##### T2777.1.1 [高][設計] `SharedArrayBuffer` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 状態: **未着手**
-##### T2777.1.2 [高][環境] `SharedArrayBuffer` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 状態: **未着手**
-
-#### T2777.2 [高][検証] `SharedArrayBuffer` の実測実行・ログ/JSON 採取・不具合切り分け — 状態: **未着手**
-##### T2777.2.1 [高][実機] `SharedArrayBuffer` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 状態: **未着手**
-##### T2777.2.2 [高][修正] `SharedArrayBuffer` で検出された端末固有不具合の原因特定と最小修正適用 — 状態: **未着手**
-
-#### T2777.3 [中][記録] `SharedArrayBuffer` の結果アーカイブと自動回帰ゲート反映 — 状態: **未着手**
-##### T2777.3.1 [中][記録] `SharedArrayBuffer` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
-##### T2777.3.2 [中][テスト] `SharedArrayBuffer` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
 ### T2778 [高][互換][ブラウザ] クロスブラウザ互換テスト: WASM64 (`memory64`) バイナリロードと 4 GiB 境界アクセス — 状態: **未着手**
 - 背景: Chromium / Firefox / WebKit 3 エンジン間で「WASM64 (`memory64`) バイナリロードと 4 GiB 境界アクセス」の挙動差がないことを自動検証する。
