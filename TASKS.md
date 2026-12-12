@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1822 [高][WebGPU][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
-  - [ ] T1822.1 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1822.1.1 [高][WGSL] `src/runtime/gpu/tokenforms.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1822.1.2 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1822.2 [高][WGSL] `src/runtime/gpu/tokenforms.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1822.2.1 [高][WGSL] `src/runtime/gpu/tokenforms.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1822.2.2 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1822.3 [中][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1822.3.1 [中][テスト] `src/runtime/gpu/tokenforms.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1822.3.2 [中][CI] `src/runtime/gpu/tokenforms.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1824 [高][WebGPU][検証] `src/runtime/gpu/tokens.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 未着手
   - [ ] T1824.1 [高][WebGPU] `src/runtime/gpu/tokens.ts` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1824.1.1 [高][WGSL] `src/runtime/gpu/tokens.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -18710,21 +18700,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1822 [高][WebGPU][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
-- 背景: `src/runtime/gpu/tokenforms.ts`（394行・履歴50コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。
-
-#### T1822.1 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1822.1.1 [高][WGSL] `src/runtime/gpu/tokenforms.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1822.1.2 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1822.2 [高][WGSL] `src/runtime/gpu/tokenforms.ts` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1822.2.1 [高][WGSL] `src/runtime/gpu/tokenforms.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1822.2.2 [高][WebGPU] `src/runtime/gpu/tokenforms.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1822.3 [中][検証] `src/runtime/gpu/tokenforms.ts` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1822.3.1 [中][テスト] `src/runtime/gpu/tokenforms.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1822.3.2 [中][CI] `src/runtime/gpu/tokenforms.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1824 [高][WebGPU][検証] `src/runtime/gpu/tokens.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化 — 状態: **未着手**
 - 背景: `src/runtime/gpu/tokens.ts`（340行・履歴54コミット）について 端数次元・f16 上限・バインドレイアウト整合・エラー処理を検証する。

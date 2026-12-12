@@ -37,11 +37,13 @@ function gpuCheckPenalize(logits: Float32Array, history: readonly number[], pena
   const f = Math.fround, p = f(penalty), less = presence > 0 ? f(presence) : 0;
   const win = history.slice(-64), sampled = new Set(written > 0 ? win.slice(-Math.min(written, 64)) : []);
   for (const token of new Set(win)) {
+    if (!Number.isInteger(token) || token < 0 || token >= logits.length) continue;
     const v = logits[token];
     logits[token] = f((penalty === 1 ? v : v > 0 ? f(v / p) : f(v * p)) - (sampled.has(token) ? less : 0));
   }
 }
 function gpuCheckWalk(logits: ArrayLike<number>, temperature: number, topp: number, topk = 0, minp = 0) {
+  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error(`gpuCheckWalk: invalid temperature (${temperature})`);
   const f = Math.fround, best = logits[gpuCheckArgmax(gpuCheckFinite(logits))];
   const nucleus = topp > 0 && topp < 1, lowest = nucleus ? f(best - f(f(temperature) * f(16.118095))) : -3.4028234663852886e38, inv = f(1 / f(temperature));
   const probs: number[] = [], index: number[] = [];
@@ -220,6 +222,7 @@ async function tableRows(m: Model) {
   if (!tokensPlan || !tables) throw new Error("missing token tables");
   const vocab = tokensPlan.classifier.rows, specs = tablesOf(m.plan);
   const read = async (pieces: TablePiece[], spec: Table, rows: number[]) => {
+    if (rows.length === 0) return new Map<number, [Uint8Array<ArrayBuffer>, Float32Array<ArrayBuffer>]>();
     // (T547.3.7: a row of llama.cpp's blocks need not be whole words, which a copy moves: the words around it, a slot
     // each, and the row where it starts in them)
     const n = rowBytes(spec), perRow = PACKINGS[spec.packing].scales(spec.n) * 4, slot = Math.ceil(n / 4) * 4 + 4;
@@ -303,7 +306,9 @@ async function checkTokenBlocks(m: Model) {
     }
     return null;
   } finally {
-    owned.forEach((b) => b.destroy());
+    for (const b of owned) {
+      try { b.destroy(); } catch (err) { console.warn(`checkTokenBlocks cleanup failed: ${whyOf(err)}`); }
+    }
   }
 }
 async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
@@ -342,8 +347,12 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
         first.copies(encoder);
       } });
     await readH.mapAsync(MAP_READ);
-    const h = new Float32Array(readH.getMappedRange().slice(0));
-    readH.unmap();
+    let h: Float32Array;
+    try {
+      h = new Float32Array(readH.getMappedRange().slice(0));
+    } finally {
+      readH.unmap();
+    }
     if (!kv) throw new Error("missing kv readback");
     const [gotK, gotV] = kv.map((layers) => Float64Array.from(new Uint16Array(layers[0].buffer, layers[0].byteOffset, kvDim), floatOfHalf));
     // JavaScript's layer
@@ -370,11 +379,15 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
       const { ids } = await runTokens(m, head, { count: 1, pos, state: samplingState({ token, pos, history }), settings,
         randoms: new Float32Array([random]), extra: (encoder) => encoder.copyBufferToBuffer(g.logits, 0, readLogits, 0, vocab * 4) });
       await readLogits.mapAsync(MAP_READ);
-      // (T226: the vocabulary's logits and no more. A buffer is made in whole 16 bytes, and GPT-2's 50257 logits left
-      // 3 zeros after them: where every logit of the made-up stream was negative, the check took one of those zeros
-      // for the largest, and refused a form that was right: CI's run 36869126011, 2 runs of 16)
-      const logits = new Float32Array(readLogits.getMappedRange().slice(0, vocab * 4));
-      readLogits.unmap();
+      let logits: Float32Array;
+      try {
+        // (T226: the vocabulary's logits and no more. A buffer is made in whole 16 bytes, and GPT-2's 50257 logits left
+        // 3 zeros after them: where every logit of the made-up stream was negative, the check took one of those zeros
+        // for the largest, and refused a form that was right: CI's run 36869126011, 2 runs of 16)
+        logits = new Float32Array(readLogits.getMappedRange().slice(0, vocab * 4));
+      } finally {
+        readLogits.unmap();
+      }
       return { id: ids[0], logits };
     };
     const greedy = await run(samplingSettings({ vocab, temperature: 0, topp: 0.9 }), [token], 0);
@@ -395,9 +408,11 @@ async function checkTokens(m: Model, form: TokenForm, back: Back = {}) {
     if (!reached.includes(drawn.id)) return `the sampled token is ${drawn.id}, the CPU's walk reaches ${reached.join(" or ")}`;
     return null;
   } finally {
-    owned.forEach((b) => b.destroy());
+    for (const b of owned) {
+      try { b.destroy(); } catch (err) { console.warn(`checkTokens cleanup failed: ${whyOf(err)}`); }
+    }
   }
 }
 
-export { chooseTokens, tokensSaid };
+export { chooseTokens, tokensSaid, gpuCheckArgmax, gpuCheckFinite, gpuCheckPenalize, gpuCheckWalk };
 export type { TokenChoice };
