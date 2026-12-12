@@ -1,4 +1,4 @@
-// worker/pool.ts (T641.1, out of worker/weights.ts): the one memory of forward.ts kept from model to model (T96), and
+// worker/pool.ts (T641.1, hardened in T1748, out of worker/weights.ts): the one memory of forward.ts kept from model to model (T96), and
 // what a checkpoint and its forward pass need of it (footprint(), T115). It holds that memory and the one the model
 // loaded now is in; the others say where a model went (pooled, weightsInPython) and ask (weightsBytes, memoryShared).
 // A module of worker.ts; it takes its neighbours' names by static imports, and a bundler links them (T367.3).
@@ -18,6 +18,13 @@ type Pool = { memory: Memory; base: number; wide: boolean; asked: boolean; share
 // T96: the one memory of forward.ts that is kept from model to model (pooledWeights() says why), and the memory of
 // the model loaded now
 let weightsPool: Pool | undefined, weightsNow: WebAssembly.Memory | undefined;
+
+function requireNonNegativeFinite(value: number, name: string): number {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`Invalid ${name}: expected finite number >= 0, got ${value}`);
+  }
+  return value;
+}
 
 // T96: one memory of forward.ts, kept from model to model. A browser reserves address space for every WebAssembly
 // memory, shared or not and whatever its maximum, and Chromium refused the third one of a page: the benchmark's
@@ -41,6 +48,9 @@ let weightsPool: Pool | undefined, weightsNow: WebAssembly.Memory | undefined;
 // section alone ends it. undefined on the model page: any model may follow.
 // ahead: what the forward pass of the largest of loadsAhead puts after the checkpoint, or undefined
 export function pooledWeights(size: number, after: number, shared: boolean, wide: boolean, ahead?: number) {
+  requireNonNegativeFinite(size, "size");
+  requireNonNegativeFinite(after, "after");
+  if (ahead !== undefined) requireNonNegativeFinite(ahead, "ahead");
   const forward = forwardModule; if (!forward) throw new Error("forwardModule not initialized");
   const pages = (bytes: number) => Math.ceil(bytes / 65536);
   const needs = (base: number) => pages(base + size + (weightsPool?.limited ? 0 : after)) + 1;
@@ -106,6 +116,7 @@ export function forwardOptions(header: Header, options: Options, shared: boolean
   };
 }
 export const afterCheckpoint = (header: Header, size: number, options: Options, shared: boolean, without?: string[]) => {
+  requireNonNegativeFinite(size, "size");
   if (!forwardModule) throw new Error("forward module not loaded");
   return forwardModule.footprint(header, size, forwardOptions(header, options, shared, without));
 };
@@ -129,6 +140,11 @@ export function pooled(memory: WebAssembly.Memory) {
 export function weightsInPython() {
   weightsNow = undefined;
 }
+/** T1748: release both the pooled WebAssembly.Memory reference and the active weights reference (idempotent). */
+export function resetWeightsPool(): void {
+  weightsPool = undefined;
+  weightsNow = undefined;
+}
 
 // T1344: Worker pool spawn retry and progressive thread-count degradation (8 -> 4 -> 2 -> 1)
 // with deterministic cleanup of partially spawned helper workers on failure.
@@ -147,6 +163,9 @@ export interface WorkerPoolSpawnResult<T extends SpawnedWorkerHandle> {
 
 /** Build a descending thread-count degradation ladder ending at 1 (e.g. 8 -> [8, 4, 2, 1]). */
 export function buildThreadDegradationLadder(requestedThreads: number): number[] {
+  if (!Number.isFinite(requestedThreads)) {
+    throw new Error(`Invalid requestedThreads: expected finite number, got ${requestedThreads}`);
+  }
   const start = Math.max(1, Math.floor(requestedThreads));
   const ladder: number[] = [start];
   let next = 1;
@@ -168,6 +187,15 @@ export async function spawnWorkerPoolWithDegradation<T extends SpawnedWorkerHand
   spawnOne: (index: number) => Promise<T>,
   options: { retriesPerLevel?: number } = {},
 ): Promise<WorkerPoolSpawnResult<T>> {
+  if (!Number.isFinite(requestedThreads)) {
+    throw new Error(`Invalid requestedThreads: expected finite number, got ${requestedThreads}`);
+  }
+  if (typeof spawnOne !== "function") {
+    throw new Error("spawnOne must be a function");
+  }
+  if (options.retriesPerLevel !== undefined && !Number.isFinite(options.retriesPerLevel)) {
+    throw new Error(`Invalid retriesPerLevel: expected finite number, got ${options.retriesPerLevel}`);
+  }
   const normalized = Math.max(1, Math.floor(requestedThreads));
   const retriesPerLevel = Math.max(0, Math.floor(options.retriesPerLevel ?? 1));
   const ladder = buildThreadDegradationLadder(normalized);
