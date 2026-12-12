@@ -2,10 +2,26 @@
 // tokenattention.ts, block.ts and tokenforms.ts wrote out twice), read on the model's clock m.now (T642.4).
 // T1069: Improves accuracy on devices without WebGPU `timestamp-query` via alternating (n, 2n)/(2n, n)
 // pair order (cancelling linear thermal/boost drift) and robust non-negative IQR-aware median summarization.
+// T1820: Hardened with boundary/dimension validation, `most` pass clamping, and narrow structural types.
 // (a module of the model's GPU worker, gpu.ts, which a bundler links it into)
 
 import { stopping } from "./device.ts";
-import type { Model } from "./device.ts";
+
+export type TimingQueue<C = GPUCommandBuffer> = {
+  submit(commandBuffers: Iterable<C>): void;
+  onSubmittedWorkDone(): Promise<undefined>;
+};
+
+export type TimingModel<C = GPUCommandBuffer> = {
+  readonly device: { readonly queue: TimingQueue<C> };
+  readonly fallback: boolean;
+  now(): number;
+};
+
+export type RoundsModel = {
+  readonly fallback: boolean;
+  now(): number;
+};
 
 export type CoarseProfileSummary = {
   readonly medianMs: number;
@@ -24,8 +40,8 @@ export function summarizeCoarseSamples(samples: readonly number[]): CoarseProfil
   const pool = (positive.length > 0 ? positive : finite.map((v) => Math.max(0, v))).sort((a, b) => a - b);
   const mid = pool.length >> 1;
   const medianMs = pool.length % 2 === 1 ? (pool[mid] ?? 0) : ((pool[mid - 1] ?? 0) + (pool[mid] ?? 0)) / 2;
-  const q1 = (pool[Math.floor((pool.length - 1) * 0.25)] ?? 0);
-  const q3 = (pool[Math.floor((pool.length - 1) * 0.75)] ?? 0);
+  const q1 = pool[Math.floor((pool.length - 1) * 0.25)] ?? 0;
+  const q3 = pool[Math.floor((pool.length - 1) * 0.75)] ?? 0;
   const iqrMs = Math.max(0, q3 - q1);
   const jitterRatio = medianMs > 0 ? iqrMs / medianMs : 0;
   return { medianMs, iqrMs, jitterRatio, validCount: pool.length };
@@ -38,22 +54,45 @@ export function summarizeCoarseSamples(samples: readonly number[]): CoarseProfil
 // or is loaded meanwhile falls on all of them alike: T168's review), alternating (n, 2n) and (2n, n) order across
 // rounds (T1069) so monotonic clock/thermal drift cancels out.
 const TIMED_MS = 20, MOST_PASSES = 256, PAIRS = 5;
-async function pairedMs<T>(m: Model, items: T[], record: (item: T, passes: number) => GPUCommandBuffer, most = MOST_PASSES) {
+async function pairedMs<T, C = GPUCommandBuffer>(
+  m: TimingModel<C>,
+  items: readonly T[],
+  record: (item: T, passes: number) => C,
+  most = MOST_PASSES,
+): Promise<number[]> {
+  if (!Number.isSafeInteger(most) || most < 1) {
+    throw new Error(`Invalid most passes: expected integer >= 1, got ${most}`);
+  }
+  if (typeof record !== "function") {
+    throw new Error("record must be a function");
+  }
+  if (items.length === 0) return [];
   const { device } = m;
+  if (!device?.queue) {
+    throw new Error("GPU device queue is unavailable");
+  }
   const submission = async (item: T, passes: number) => {
-    const commands = record(item, passes), began = m.now();
+    const commands = record(item, passes);
+    if (commands === undefined || commands === null) {
+      throw new Error(`record returned empty command buffer for passes=${passes}`);
+    }
+    const began = m.now();
     device.queue.submit([commands]);
     await device.queue.onSubmittedWorkDone();
     return m.now() - began;
   };
   const counts: number[] = [], differences: number[][] = items.map(() => []);
   for (const item of items) {
+    if (stopping) break;
     await submission(item, 1);  // warm
     let n = 1;
-    while (!m.fallback && n < most && (await submission(item, n)) < TIMED_MS) n *= 2;
+    while (!m.fallback && !stopping && n < most && (await submission(item, n)) < TIMED_MS) {
+      n = Math.min(most, n * 2);
+    }
     counts.push(n);
   }
   for (let round = 0; round < (m.fallback ? 1 : PAIRS); round++) {
+    if (stopping) break;
     const reversed = round % 2 === 1;
     for (const [i, item] of items.entries()) {
       const n = counts[i] ?? 1;
@@ -77,15 +116,23 @@ async function pairedMs<T>(m: Model, items: T[], record: (item: T, passes: numbe
 // reads), then ROUNDS rounds of the items in turn (one on a fallback adapter), the median of each. A stop ends the
 // rounds after the one under way.
 const ROUNDS = 3;
-async function roundsMs<T>(m: Model, items: T[], run: (item: T) => Promise<unknown>) {
+async function roundsMs<T>(m: RoundsModel, items: readonly T[], run: (item: T) => Promise<unknown>): Promise<number[]> {
+  if (typeof run !== "function") {
+    throw new Error("run must be a function");
+  }
+  if (items.length === 0) return [];
   const timed = async (item: T) => {
     const began = m.now();
     await run(item);
     return m.now() - began;
   };
-  for (const item of items) await timed(item);
+  for (const item of items) {
+    if (stopping) break;
+    await timed(item);
+  }
   const times: number[][] = items.map(() => []);
   for (let round = 0; round < (m.fallback ? 1 : ROUNDS); round++) {
+    if (stopping) break;
     for (const [i, item] of items.entries()) times[i]?.push(await timed(item));
     if (stopping) break;
   }
