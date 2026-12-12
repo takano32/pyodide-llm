@@ -1,13 +1,58 @@
 // forward/ergo.ts (T845.1.3): CPU implementation of Amazon Ergo MoE extensions
 // (Sigmoid routing with selection-only bias, routed_scaling_factor, per-expert RMSNorm, and dense_layers dispatch).
 
-const sigmoid = (x: number) => 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, x))));
+const sigmoid = (x: number): number => 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, x))));
+
+function assertPositiveInt(value: number, name: string): void {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`${name} must be a positive integer, got ${value}.`);
+  }
+}
+
+function assertNonNegativeInt(value: number, name: string): void {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative integer, got ${value}.`);
+  }
+}
+
+function assertFiniteNonNegative(value: number, name: string): void {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`${name} must be a finite non-negative number, got ${value}.`);
+  }
+}
+
+function assertFiniteNumber(value: number, name: string): void {
+  if (!Number.isFinite(value)) {
+    throw new Error(`${name} must be a finite number, got ${value}.`);
+  }
+}
+
+function assertMinLength(buf: Float32Array, minLen: number, name: string): void {
+  if (buf.length < minLen) {
+    throw new Error(`${name} length (${buf.length}) is smaller than required (${minLen}).`);
+  }
+}
+
+function assertAllFinite(buf: Float32Array, len: number, name: string): void {
+  for (let i = 0; i < len; i++) {
+    if (!Number.isFinite(buf[i])) {
+      throw new Error(`${name}[${i}] must be finite, got ${buf[i]}.`);
+    }
+  }
+}
 
 function rmsNormInPlace(v: Float32Array, weight: Float32Array, weightOff: number, eps: number): void {
   const n = v.length;
+  if (n === 0) return;
+  assertFiniteNonNegative(eps, "eps");
+  assertNonNegativeInt(weightOff, "weightOff");
+  if (weightOff + n > weight.length) {
+    throw new Error(`RMSNorm weight slice [${weightOff}, ${weightOff + n}) exceeds weight length (${weight.length}).`);
+  }
   let ss = 0;
   for (let i = 0; i < n; i++) ss += v[i] * v[i];
-  const inv = 1 / Math.sqrt(ss / n + eps);
+  const denom = ss / n + eps;
+  const inv = denom > 0 ? 1 / Math.sqrt(denom) : 0;
   for (let i = 0; i < n; i++) v[i] = Math.fround(v[i] * inv * weight[weightOff + i]);
 }
 
@@ -28,9 +73,21 @@ export function ergoRouteCpu(
   } = {},
 ): ErgoRouteResult {
   const { router = "sigmoid", bias = null, normTopK = true, scalingFactor = 1 } = opts;
+  if (router !== "sigmoid" && router !== "softmax") {
+    throw new Error(`Unsupported router: ${String(router)}.`);
+  }
+  assertNonNegativeInt(topK, "topK");
+  assertFiniteNumber(scalingFactor, "scalingFactor");
   const n = logits.length;
-  const kCount = Math.min(Math.max(0, topK), n);
+  if (bias !== null && bias.length !== n) {
+    throw new Error(`router bias length (${bias.length}) must match logits length (${n}).`);
+  }
+  const kCount = Math.min(topK, n);
   if (n === 0 || kCount === 0) return { indices: new Int32Array(0), weights: new Float32Array(0) };
+
+  assertAllFinite(logits, n, "logits");
+  if (bias !== null) assertAllFinite(bias, n, "bias");
+
   const probs = new Float32Array(n);
   if (router === "sigmoid") {
     for (let e = 0; e < n; e++) probs[e] = sigmoid(logits[e]);
@@ -100,17 +157,53 @@ export function ergoMoeLayerCpu(opts: {
   eps?: number;
 }): Float32Array {
   const {
-    x, layerIdx, dim, expertDim, experts, topK,
-    denseLayers = [0], denseMlp,
-    routerW, routerBias = null, expertW1, expertW2, expertW3, expertNorms = null,
-    sharedMlp = null, router = "sigmoid", normTopK = true, scalingFactor = 1, eps = 1e-6,
+    x,
+    layerIdx,
+    dim,
+    expertDim,
+    experts,
+    topK,
+    denseLayers = [0],
+    denseMlp,
+    routerW,
+    routerBias = null,
+    expertW1,
+    expertW2,
+    expertW3,
+    expertNorms = null,
+    sharedMlp = null,
+    router = "sigmoid",
+    normTopK = true,
+    scalingFactor = 1,
+    eps = 1e-6,
   } = opts;
+  assertNonNegativeInt(layerIdx, "layerIdx");
+  assertPositiveInt(dim, "dim");
+  assertMinLength(x, dim, "x");
+
   if (denseLayers.includes(layerIdx)) {
     if (!denseMlp) throw new Error(`Layer ${layerIdx} is dense but denseMlp is missing.`);
-    return denseMlp(x);
+    const denseOut = denseMlp(x);
+    assertMinLength(denseOut, dim, "denseMlp output");
+    return denseOut;
   }
   if (!routerW || !expertW1 || !expertW2 || !expertW3) {
     throw new Error("ergoMoeLayerCpu requires routerW and expertW1..3.");
+  }
+  assertPositiveInt(expertDim, "expertDim");
+  assertPositiveInt(experts, "experts");
+  assertNonNegativeInt(topK, "topK");
+  assertFiniteNonNegative(eps, "eps");
+  assertFiniteNumber(scalingFactor, "scalingFactor");
+  assertMinLength(routerW, experts * dim, "routerW");
+  if (routerBias !== null && routerBias.length !== experts) {
+    throw new Error(`routerBias length (${routerBias.length}) must match experts (${experts}).`);
+  }
+  assertMinLength(expertW1, experts * expertDim * dim, "expertW1");
+  assertMinLength(expertW2, experts * dim * expertDim, "expertW2");
+  assertMinLength(expertW3, experts * expertDim * dim, "expertW3");
+  if (expertNorms !== null) {
+    assertMinLength(expertNorms, experts * dim, "expertNorms");
   }
 
   const logits = new Float32Array(experts);
@@ -125,7 +218,7 @@ export function ergoMoeLayerCpu(opts: {
   const out = new Float32Array(dim);
   const h = new Float32Array(expertDim);
   const eOut = new Float32Array(dim);
-  for (let k = 0; k < topK; k++) {
+  for (let k = 0; k < indices.length; k++) {
     const eid = indices[k];
     const w = weights[k];
     const w1Base = eid * expertDim * dim;
@@ -153,6 +246,7 @@ export function ergoMoeLayerCpu(opts: {
   }
   if (sharedMlp) {
     const sh = sharedMlp(x);
+    assertMinLength(sh, dim, "sharedMlp output");
     for (let d = 0; d < dim; d++) out[d] += sh[d];
   }
   return out;
@@ -167,7 +261,18 @@ export function ergoPerDimResidualAddCpu(
   eps = 1e-6,
   useSigmoid = true,
 ): Float32Array {
+  assertFiniteNonNegative(eps, "eps");
   const dim = residual.length;
+  if (sublayerOut.length !== dim) {
+    throw new Error(`sublayerOut length (${sublayerOut.length}) must match residual length (${dim}).`);
+  }
+  if (normOut.length !== dim) {
+    throw new Error(`normOut length (${normOut.length}) must match residual length (${dim}).`);
+  }
+  if (gate.length !== dim) {
+    throw new Error(`gate length (${gate.length}) must match residual length (${dim}).`);
+  }
+  if (dim === 0) return new Float32Array(0);
   const yNorm = new Float32Array(sublayerOut);
   rmsNormInPlace(yNorm, normOut, 0, eps);
   const out = new Float32Array(dim);
