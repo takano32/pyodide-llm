@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2797 [高][互換][ブラウザ] クロスブラウザ互換テスト: `ResizeObserver` ループ警告（ResizeObserver loop completed）抑止確認 — 未着手
-  - [ ] T2797.1 [高][準備] `ResizeObserver` の検証手順・テストケース・計測条件確定 — 未着手
-    - [ ] T2797.1.1 [高][設計] `ResizeObserver` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
-    - [ ] T2797.1.2 [高][環境] `ResizeObserver` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 未着手
-  - [ ] T2797.2 [高][検証] `ResizeObserver` の実測実行・ログ/JSON 採取・不具合切り分け — 未着手
-    - [ ] T2797.2.1 [高][実機] `ResizeObserver` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 未着手
-    - [ ] T2797.2.2 [高][修正] `ResizeObserver` で検出された端末固有不具合の原因特定と最小修正適用 — 未着手
-  - [ ] T2797.3 [中][記録] `ResizeObserver` の結果アーカイブと自動回帰ゲート反映 — 未着手
-    - [ ] T2797.3.1 [中][記録] `ResizeObserver` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 未着手
-    - [ ] T2797.3.2 [中][テスト] `ResizeObserver` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 未着手
 - [ ] T2798 [高][互換][ブラウザ] クロスブラウザ互換テスト: タッチイベントとポインタイベント（`pointerdown` / `click`）の二重発火防止 — 未着手
   - [ ] T2798.1 [高][準備] `pointerdown` の検証手順・テストケース・計測条件確定 — 未着手
     - [ ] T2798.1.1 [高][設計] `pointerdown` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
@@ -17150,21 +17140,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2797 [高][互換][ブラウザ] クロスブラウザ互換テスト: `ResizeObserver` ループ警告（ResizeObserver loop completed）抑止確認 — 状態: **未着手**
-- 背景: Chromium / Firefox / WebKit 3 エンジン間で「`ResizeObserver` ループ警告（ResizeObserver loop completed）抑止確認」の挙動差がないことを自動検証する。
-
-#### T2797.1 [高][準備] `ResizeObserver` の検証手順・テストケース・計測条件確定 — 状態: **未着手**
-##### T2797.1.1 [高][設計] `ResizeObserver` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 状態: **未着手**
-##### T2797.1.2 [高][環境] `ResizeObserver` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備 — 状態: **未着手**
-
-#### T2797.2 [高][検証] `ResizeObserver` の実測実行・ログ/JSON 採取・不具合切り分け — 状態: **未着手**
-##### T2797.2.1 [高][実機] `ResizeObserver` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取 — 状態: **未着手**
-##### T2797.2.2 [高][修正] `ResizeObserver` で検出された端末固有不具合の原因特定と最小修正適用 — 状態: **未着手**
-
-#### T2797.3 [中][記録] `ResizeObserver` の結果アーカイブと自動回帰ゲート反映 — 状態: **未着手**
-##### T2797.3.1 [中][記録] `ResizeObserver` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映 — 状態: **未着手**
-##### T2797.3.2 [中][テスト] `ResizeObserver` で得た境界条件を契約テスト・ブラウザ E2E へ還元 — 状態: **未着手**
 
 ### T2798 [高][互換][ブラウザ] クロスブラウザ互換テスト: タッチイベントとポインタイベント（`pointerdown` / `click`）の二重発火防止 — 状態: **未着手**
 - 背景: Chromium / Firefox / WebKit 3 エンジン間で「タッチイベントとポインタイベント（`pointerdown` / `click`）の二重発火防止」の挙動差がないことを自動検証する。
