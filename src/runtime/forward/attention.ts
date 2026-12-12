@@ -134,11 +134,9 @@ export const attention: Kind = {
         // token t's q, key and value at position pos, after the matmuls: biases, norms of the heads, RoPE
         const ready = (t: number, pos: number) => {
           const qt = q + t * S, kt = kNow + t * S, vt = vNow + t * S;
-          if (bq) {
-            k.add(qt, bq + a * QF, qDim);
-            k.add(kt, bk + a * KF, kvDim);
-            k.add(vt, bv + a * KF, kvDim);
-          }
+          if (bq) k.add(qt, bq + a * QF, qDim);
+          if (bk && own) k.add(kt, bk + a * KF, kvDim);
+          if (bv && own) k.add(vt, bv + a * KF, kvDim);
           if (qNorm) {
             for (let h = 0; h < heads; h++) k.rms_norm(qt + h * HS, qt + h * HS, qNorm + stack * HS, headSize, eps);
             if (own) for (let h = 0; h < kvHeads; h++) k.rms_norm(kt + h * HS, kt + h * HS, kNorm + kept * HS, headSize, eps);

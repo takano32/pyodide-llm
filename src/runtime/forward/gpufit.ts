@@ -287,10 +287,14 @@ export function gpuFit({ shape, weights, device, direct }:
   function gpuVectors(): Vectors {
     return { attention: { at: attW, size: dim }, ffn: { at: ffnW, size: dim },
       ...(layerNorm ? { attentionBias: { at: attB, size: dim }, ffnBias: { at: ffnB, size: dim } } : {}),
-      ...(bq ? { bq: { at: bq, size: qDim }, bk: { at: bk, size: kvDim }, bv: { at: bv, size: kvDim } } : {}),
+      ...(bq ? { bq: { at: bq, size: qDim } } : {}),
+      ...(bk ? { bk: { at: bk, size: kvDim } } : {}),
+      ...(bv ? { bv: { at: bv, size: kvDim } } : {}),
       // (T334.1: of the layers of their stacks, where those are some of the layers: a Gemma 4's narrow ones)
       ...(qNorm ? { qNorm: { at: qNorm, size: headSize, ...stacked("q_norm") }, kNorm: { at: kNorm, size: headSize, ...stacked("k_norm") } } : {}),
-      ...(bo ? { bo: { at: bo, size: dim }, b1: { at: b1, size: hidden }, b2: { at: b2, size: dim } } : {}),
+      ...(bo ? { bo: { at: bo, size: dim } } : {}),
+      ...(b1 ? { b1: { at: b1, size: hidden } } : {}),
+      ...(b2 ? { b2: { at: b2, size: dim } } : {}),
       ...(attPost ? { attentionPost: { at: attPost, size: dim } } : {}), ...(ffnPost ? { ffnPost: { at: ffnPost, size: dim } } : {}),
       // T568.4: the kinds' own (forward/kinds.ts's gpu: T545 an LFM2's taps; T271.2 a Qwen3.5's taps, its gates' two
       // small matrices, their biases, decays and the norm of a value head)

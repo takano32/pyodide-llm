@@ -129,9 +129,12 @@ class _LlamaForwardMixin:
                 kv = vv = None
                 if kept >= 0:
                     kv, vv = getattr(self, "wk" + named)[kept] @ xr, getattr(self, "wv" + named)[kept] @ xr
-                if self.bq is not None:  # Qwen2 and GPT-2 add a bias to q, k and v
-                    assert self.bk is not None and self.bv is not None and kv is not None and vv is not None
-                    qv, kv, vv = qv + self.bq[a], kv + self.bk[a], vv + self.bv[a]
+                if self.bq is not None:  # T1189: add q/k/v biases independently for mixed-bias models
+                    qv = qv + self.bq[a]
+                if self.bk is not None and kv is not None:
+                    kv = kv + self.bk[a]
+                if self.bv is not None and vv is not None:
+                    vv = vv + self.bv[a]
                 q_norm = getattr(self, "q_norm" + named)
                 if q_norm is not None:  # Qwen3 normalizes every head of q and k
                     qv = head_norm(qv, q_norm[at], eps)

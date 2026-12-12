@@ -119,18 +119,19 @@ export const attention: GpuKind = {
           // QUANTIZE's (n, xStride) of the attention's output
           quantizeAttention: byHead((head) => uniform(m, new Uint32Array([plan.heads * head, plan.heads * head, 0, 0]))) };
         let rope: GPUComputePipeline | null = null, qkv: GPUBuffer | null = null, qkvBias: GPUBuffer | null = null, biasShapes: GPUBuffer[] | null = null;
-        if (bq || qNorm || split || plan.valueNorm) {
+        if (bq || bk || bv || qNorm || split || plan.valueNorm) {
           rope = await within(validated(m, () => pipelineOf(m, ENGINE.TOKEN_ROPE)), "compiling a token's RoPE");
           qkv = buffer(m, (plan.heads + 2 * plan.kvHeads) * widest * 4);
         }
-        if (bq && bk && bv) {
+        if (bq || bk || bv) {
           const qkvRows = qDim + 2 * kvDim;
           qkvBias = buffer(m, plan.layers * qkvRows * 4, STORAGE | COPY_DST);
+          const qkvParts: [{ at: number; size: number } | undefined, number][] = [[bq, qDim], [bk, kvDim], [bv, kvDim]];
           for (let l = 0; l < plan.layers; l++) {
             let at = l * qkvRows * 4;
-            for (const bias of [bq, bk, bv]) {
-              copyIn(m, qkvBias, bias.at + l * bias.size * 4, bias.size * 4, at);
-              at += bias.size * 4;
+            for (const [bias, rows] of qkvParts) {
+              if (bias) copyIn(m, qkvBias, bias.at + l * bias.size * 4, bias.size * 4, at);
+              at += rows * 4;
             }
           }
           biasShapes = layers.map((_, l) => uniform(m, new Uint32Array([qkvRows, l * qkvRows, 0, 0])));

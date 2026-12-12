@@ -219,7 +219,7 @@ const tokenShape = (m: Model) => {
   take("write", ["per_layer_projection", "ple_gate", "ple_proj"]);
   // (T547.3.6: and the classifier's type, a token's matrix too)
   if (plan.tokens) roles.set("classifier", new Set([PACKINGS[plan.tokens.classifier.packing].on]));
-  return { apart: Boolean(plan.vectors.bq || plan.vectors.qNorm) || split, gated: Boolean(m.weights.matrices.w3), up: Boolean(m.weights.together?.up),
+  return { apart: Boolean(plan.vectors.bq || plan.vectors.bk || plan.vectors.bv || plan.vectors.qNorm) || split, gated: Boolean(m.weights.matrices.w3), up: Boolean(m.weights.together?.up),
     glu: gatedBy(GLUS, plan.activation), layerNorm: plan.layerNorm, floatHead: floatHead(m), roles };
 };
 // a form's WGSL, [key, code] each (the pipelines every form shares are compiled apart: tokenBuffers); the same code
@@ -327,7 +327,11 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   // biases after o, w1 and w2 (a layer's from its place in the vector) and of GPT-2's positions (a row a position), and
   // GELU's size
   const { bo, b1, b2 } = plan.vectors;
-  if (bo && b1 && b2) g.u.biases = layers.map((_, l) => Object.fromEntries(([["bo", bo], ["b1", b1], ["b2", b2]] satisfies [string, { size: number }][]).map(([name, { size }]): [string, GPUBuffer] =>
+  const presentBiases: [string, { size: number }][] = [];
+  if (bo) presentBiases.push(["bo", bo]);
+  if (b1) presentBiases.push(["b1", b1]);
+  if (b2) presentBiases.push(["b2", b2]);
+  if (presentBiases.length) g.u.biases = layers.map((_, l) => Object.fromEntries(presentBiases.map(([name, { size }]): [string, GPUBuffer] =>
     [name, uniform(m, new Uint32Array([size, l * size, 0, 0]))])));
   if (m.weights.positions) g.u.positions = uniform(m, new Uint32Array([plan.dim, 0, plan.dim, 0]));
   // T232: a ternary classifier's outlier channels (plan.tokens.channels, T92): the two dispatches around its matrix
