@@ -169,12 +169,15 @@ fn main(@builtin(workgroup_id) id: vec3u, @builtin(num_workgroups) count: vec3u,
 }`;
 /** the workgroups [x, y] of WIDEN_SIX for groups: a second dimension past the device's most of one */
 export const sixDispatch = (groups: number, most: number): [number, number] => {
+  if (!Number.isInteger(groups) || groups < 0) throw new Error(`sixDispatch: invalid groups (${groups})`);
+  if (!Number.isInteger(most) || most < 1) throw new Error(`sixDispatch: invalid max workgroups (${most})`);
   const workgroups = Math.ceil(groups / WIDEN_SIX_WORKGROUP), x = Math.min(workgroups, most);
-  return [Math.max(1, x), Math.ceil(workgroups / Math.max(1, x))];
+  return [Math.max(1, x), Math.max(1, Math.ceil(workgroups / Math.max(1, x)))];
 };
 /** JavaScript's widening (the check's answer): the int8 values of groups of 24 packed bytes (a Uint8Array), as
  * llm.unpack6 and src/runtime/forward/engine.ts's weightAt read them */
 export function sixValues(packed: ArrayLike<number>) {
+  if (packed.length % 24 !== 0) throw new Error(`sixValues: packed length (${packed.length}) must be a multiple of 24`);
   const groups = packed.length / 24, out = new Int8Array(groups * 32);
   for (let g = 0; g < groups; g++) {
     for (let j = 0; j < 32; j++) {
@@ -237,6 +240,10 @@ ${PARTIAL_SUM}
 const NORM_STRUCT = wgslStruct(WGSL_MODULES.common, "Norm");
 // T642.6: a Norm's bytes (both structs: size, at, eps, and first or unused), made here beside them and nowhere else
 export function normParams(size: number, at: number, eps: number, first = 0) {
+  if (!Number.isInteger(size) || size < 1) throw new Error(`normParams: invalid size (${size})`);
+  if (!Number.isInteger(at) || at < 0) throw new Error(`normParams: invalid at (${at})`);
+  if (!Number.isFinite(eps) || eps < 0) throw new Error(`normParams: invalid eps (${eps})`);
+  if (!Number.isInteger(first) || first < 0) throw new Error(`normParams: invalid first (${first})`);
   const bytes = new ArrayBuffer(16);
   new Uint32Array(bytes).set([size, at, 0, first]);
   new Float32Array(bytes, 8, 1)[0] = eps;
@@ -393,6 +400,8 @@ fn main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) group
 }`;
 // (its Cap's bytes: the logits, and the cap)
 export function softcapParams(n: number, cap: number) {
+  if (!Number.isInteger(n) || n < 0) throw new Error(`softcapParams: invalid n (${n})`);
+  if (!Number.isFinite(cap) || cap <= 0) throw new Error(`softcapParams: invalid cap (${cap})`);
   const bytes = new ArrayBuffer(16);
   new Uint32Array(bytes).set([n, 0, 0, 0]);
   new Float32Array(bytes, 4, 1)[0] = cap;
