@@ -1,7 +1,13 @@
 # The conversion as the page and the build drive it: config.json, the tokenizer and the stream of weights together.
+from __future__ import annotations
+
 import json
 import time
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
+import numpy as np
 from engine.dtypes import QUANTIZED, dtype_of
 from engine.proxy import plain
 
@@ -12,6 +18,144 @@ from convert.gguf import gguf_model, gguf_read, rope_freqs_values
 from convert.profile import ConversionProfiler
 from convert.stream import PIECE, Kept, Stream
 from convert.vocabulary import gguf_vocabulary, vocabulary_of
+
+
+@dataclass(frozen=True)
+class QuickSelfCheckResult:
+    """T1596: Structured diagnostic result of a post-conversion 1-token forward self-check."""
+
+    ok: bool
+    token_id: int
+    vocab_size: int
+    nan_count: int
+    inf_count: int
+    min_logit: float | None
+    max_logit: float | None
+    elapsed_ms: float
+    error: str | None = None
+    skipped_reason: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "token_id": self.token_id,
+            "vocab_size": self.vocab_size,
+            "nan_count": self.nan_count,
+            "inf_count": self.inf_count,
+            "min_logit": self.min_logit,
+            "max_logit": self.max_logit,
+            "elapsed_ms": self.elapsed_ms,
+            "error": self.error,
+            "skipped_reason": self.skipped_reason,
+        }
+
+
+def run_quick_self_check(
+    checkpoint: bytes | bytearray | memoryview | None,
+    tokenizer: bytes | bytearray | memoryview,
+    options: Mapping[str, Any] | None = None,
+    *,
+    token_id: int | None = None,
+    clock: Callable[[], float] | None = None,
+) -> QuickSelfCheckResult:
+    """T1596: Run a lightweight 1-token forward pass on a converted checkpoint to verify finite logits.
+
+    Returns a structured `QuickSelfCheckResult` reporting NaN/Inf counts, logit range, and timing.
+    """
+    if token_id is not None and (isinstance(token_id, bool) or not isinstance(token_id, int) or token_id < 0):
+        raise ValueError(f"token_id must be a non-negative integer or None, got {token_id!r}")
+    if clock is not None and not callable(clock):
+        raise TypeError(f"clock must be callable, got {type(clock).__name__}")
+
+    timer = clock or time.perf_counter
+    t0 = timer()
+
+    if checkpoint is None:
+        return QuickSelfCheckResult(
+            ok=False,
+            token_id=0 if token_id is None else token_id,
+            vocab_size=0,
+            nan_count=0,
+            inf_count=0,
+            min_logit=None,
+            max_logit=None,
+            elapsed_ms=max(0.0, (timer() - t0) * 1000.0),
+            error=None,
+            skipped_reason="checkpoint buffer unavailable (external sink mode)",
+        )
+
+    opts = dict(options) if options is not None else {}
+    bos_candidate = opts.get("bos")
+    llama_options = {key: value for key, value in opts.items() if key != "template"}
+    llama_options.setdefault("kernels", None)
+
+    effective_token = 0 if token_id is None else token_id
+    vocab_size = 0
+    try:
+        from engine.model import Llama
+
+        model = Llama(bytes(checkpoint), bytes(tokenizer), **llama_options)
+        vocab_size = int(getattr(model, "vocab_size", 0))
+        if token_id is None:
+            if (
+                isinstance(bos_candidate, int)
+                and not isinstance(bos_candidate, bool)
+                and 0 <= bos_candidate < vocab_size
+            ):
+                effective_token = bos_candidate
+            else:
+                effective_token = 0
+        elif vocab_size > 0 and token_id >= vocab_size:
+            return QuickSelfCheckResult(
+                ok=False,
+                token_id=token_id,
+                vocab_size=vocab_size,
+                nan_count=0,
+                inf_count=0,
+                min_logit=None,
+                max_logit=None,
+                elapsed_ms=max(0.0, (timer() - t0) * 1000.0),
+                error=f"token_id {token_id} out of range for vocab_size={vocab_size}",
+            )
+
+        logits = np.asarray(model.forward(effective_token, 0), dtype=np.float64).reshape(-1)
+        if vocab_size <= 0:
+            vocab_size = int(logits.size)
+        nan_count = int(np.isnan(logits).sum())
+        inf_count = int(np.isinf(logits).sum())
+        finite_mask = np.isfinite(logits)
+        min_logit = float(logits[finite_mask].min()) if bool(finite_mask.any()) else None
+        max_logit = float(logits[finite_mask].max()) if bool(finite_mask.any()) else None
+
+        error: str | None = None
+        if logits.size == 0:
+            error = "1-token forward returned empty logits"
+        elif nan_count > 0 or inf_count > 0:
+            error = f"non-finite logits detected in 1-token forward (nan={nan_count}, inf={inf_count})"
+
+        return QuickSelfCheckResult(
+            ok=error is None,
+            token_id=effective_token,
+            vocab_size=vocab_size,
+            nan_count=nan_count,
+            inf_count=inf_count,
+            min_logit=min_logit,
+            max_logit=max_logit,
+            elapsed_ms=max(0.0, (timer() - t0) * 1000.0),
+            error=error,
+        )
+    except Exception as exc:
+        return QuickSelfCheckResult(
+            ok=False,
+            token_id=effective_token,
+            vocab_size=vocab_size,
+            nan_count=0,
+            inf_count=0,
+            min_logit=None,
+            max_logit=None,
+            elapsed_ms=max(0.0, (timer() - t0) * 1000.0),
+            error=f"{type(exc).__name__}: {exc}",
+        )
 
 
 class Conversion:
@@ -28,11 +172,14 @@ class Conversion:
     read where there is one. piece: see Stream (a test's smaller pieces, T640.11).
     profile / profile_out (T1585): optional per-tensor conversion profiler (zero overhead when disabled) and optional
     JSON summary output path or writable text stream populated on finish().
+    self_check / self_check_token_id / self_check_strict (T1596): optional post-conversion 1-token forward sanity
+    check verifying zero NaN/Inf logits (zero overhead when disabled).
     """
 
     def __init__(self, header, base, config, tokenizer, tokenizer_name, dtype="int8", max_seq_len=4096, start=0,
                  tokenizer_config=None, sink=None, quantize_rows=None, chat_template=None, readers=None, blocks=False,
-                 last=True, piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None):
+                 last=True, piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None,
+                 self_check=False, self_check_token_id=None, self_check_strict=False):
         try:
             self.config = json.loads(config)
         except ValueError:
@@ -52,11 +199,13 @@ class Conversion:
         vocabulary = vocabulary_of(tokenizer, tokenizer_name, self.config["vocab_size"], tokenizer_config, last)
         self.start(header, base, vocabulary, dtype, max_seq_len, start, sink, quantize_rows, chat_template, readers,
                    blocks, piece=piece, resume=resume, profile=profile, profile_out=profile_out,
-                   profile_clock=profile_clock)
+                   profile_clock=profile_clock, self_check=self_check, self_check_token_id=self_check_token_id,
+                   self_check_strict=self_check_strict)
 
     @classmethod
     def from_gguf(cls, head, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None, readers=None, blocks=False,
-                  piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None):
+                  piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None,
+                  self_check=False, self_check_token_id=None, self_check_strict=False):
         """The same from a GGUF file (T74): head is its beginning, as far as the tensors' data (Incomplete when it
         is not). Then feed() the file from self.base on. No config.json and no tokenizer: the GGUF has both."""
         metadata, tensors, base = gguf_read(head)
@@ -64,12 +213,14 @@ class Conversion:
         return cls.from_gguf_parts(metadata, tensors, base, dtype=dtype, max_seq_len=max_seq_len, sink=sink,
                                    quantize_rows=quantize_rows, readers=readers, blocks=blocks, piece=piece,
                                    resume=resume, table=table, profile=profile, profile_out=profile_out,
-                                   profile_clock=profile_clock)
+                                   profile_clock=profile_clock, self_check=self_check,
+                                   self_check_token_id=self_check_token_id, self_check_strict=self_check_strict)
 
     @classmethod
     def from_gguf_parts(cls, metadata, tensors, base, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None,
                         readers=None, blocks=False, piece=PIECE, resume=None, table=None, profile=False,
-                        profile_out=None, profile_clock=None):
+                        profile_out=None, profile_clock=None, self_check=False, self_check_token_id=None,
+                        self_check_strict=False):
         """T841.2: construct a GGUF Conversion from parsed (metadata, tensors, base), supporting split GGUF shards."""
         header, config = gguf_model(metadata, tensors, base, table=table)
         # T259: a yarn's attn_factor (llama.cpp's rope.scaling.attn_factor) made the attention_factor the engine reads:
@@ -100,12 +251,14 @@ class Conversion:
         self.base = base
         self.start(header, base, vocabulary, dtype, max_seq_len, base, sink, quantize_rows, readers=readers,
                    blocks=blocks, headless=None if named else nameless.format("BOS"), piece=piece, resume=resume,
-                   profile=profile, profile_out=profile_out, profile_clock=profile_clock)
+                   profile=profile, profile_out=profile_out, profile_clock=profile_clock, self_check=self_check,
+                   self_check_token_id=self_check_token_id, self_check_strict=self_check_strict)
         return self
 
     def start(self, header, base, vocabulary, dtype, max_seq_len, start, sink=None, quantize_rows=None,
               chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE, resume=None,
-              profile=False, profile_out=None, profile_clock=None):
+              profile=False, profile_out=None, profile_clock=None, self_check=False, self_check_token_id=None,
+              self_check_strict=False):
         """vocabulary: convert/vocabulary.py's Vocabulary. sink and quantize_rows: see Writer, readers: see Stream.
         checkpoint is None with a sink: the bytes went there. chat_template: the text of chat_template.jinja, where
         there is one (T127). headless (T505.2): what to refuse a model with whose template begins with no token of
@@ -127,6 +280,10 @@ class Conversion:
                 else ConversionProfiler(clock=profile_clock or time.perf_counter)
             )
             self.profiler.attach(self.stream)
+        self._self_check = bool(self_check)
+        self._self_check_token_id = self_check_token_id
+        self._self_check_strict = bool(self_check_strict)
+        self.self_check_result: QuickSelfCheckResult | None = None
         if resume is not None:
             self.stream.resume(
                 resume["step"],
@@ -149,6 +306,23 @@ class Conversion:
         if self.profiler is None:
             return None
         return self.profiler.to_json(indent=indent, top_k=top_k, model_dtype=str(self.stream.dtype))
+
+    def quick_self_check(
+        self,
+        *,
+        token_id: int | None = None,
+        clock: Callable[[], float] | None = None,
+    ) -> QuickSelfCheckResult:
+        """T1596: Execute a 1-token forward sanity check against the converted checkpoint."""
+        result = run_quick_self_check(
+            self.checkpoint,
+            self.tokenizer,
+            self.options,
+            token_id=self._self_check_token_id if token_id is None else token_id,
+            clock=clock,
+        )
+        self.self_check_result = result
+        return result
 
     @property
     def longest(self):
@@ -179,3 +353,8 @@ class Conversion:
         self.stream.finish()
         if self.profiler is not None and self._profile_out is not None:
             self.profiler.write_json(self._profile_out, model_dtype=str(self.stream.dtype))
+        if self._self_check:
+            result = self.quick_self_check(token_id=self._self_check_token_id)
+            if self._self_check_strict and not result.ok:
+                reason = result.error or result.skipped_reason or "unknown self-check failure"
+                raise ValueError(f"Post-conversion quick self-check failed: {reason}")
