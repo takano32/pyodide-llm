@@ -160,8 +160,8 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/diagnostics.ts` | 389 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/dom.ts` | 30 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/draw.ts` | 271 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/embed-bridge.ts` | 314 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
-| `src/page/embed-element.ts` | 371 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/embed-bridge.ts` | 459 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/embed-element.ts` | 395 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/fields.ts` | 115 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
 | `src/page/first.ts` | 27 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/folder.ts` | 75 | Layer 1: ビルド時 Python 生成 | T974.1 同期 UI 静的テーブル・規則 JSON 化 |
