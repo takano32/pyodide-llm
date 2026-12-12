@@ -782,3 +782,19 @@ export function mountChatScrollFollowUI(): void {
   chatEl.addEventListener("scroll", syncScrollToBottomButton, { passive: true });
   syncScrollToBottomButton();
 }
+
+export const STOP_TAP_GUARD_MS = 350;
+
+/**
+ * T994: Ignore accidental double-tap on `#run` immediately after submitting a prompt so mobile
+ * users do not unintentionally cancel generation right as the button transitions to Stop.
+ */
+export function shouldIgnoreRapidStopTap(
+  nowMs: number,
+  runStartedAtMs: number,
+  guardMs: number = STOP_TAP_GUARD_MS,
+): boolean {
+  if (runStartedAtMs <= 0) return false;
+  const elapsed = nowMs - runStartedAtMs;
+  return elapsed >= 0 && elapsed < guardMs;
+}

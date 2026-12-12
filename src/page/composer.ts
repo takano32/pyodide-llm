@@ -12,7 +12,7 @@ import { clearAttachedAudio, getAttachedAudio } from "./audio.ts";
 import { loadingAwake, worker } from "./receiver.ts";
 import { errorMessage } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
-import { postSubmitKeyboardAction, resetPromptAfterSubmit, shouldSubmitOnPromptKeydown } from "./mobile-ui.ts";
+import { postSubmitKeyboardAction, resetPromptAfterSubmit, shouldIgnoreRapidStopTap, shouldSubmitOnPromptKeydown } from "./mobile-ui.ts";
 
 // Enter breaks the line and Shift + Enter does too; Ctrl + Enter or Cmd + Enter sends. A phone has neither key
 // and sends with the button.
@@ -37,11 +37,14 @@ if (/Mac|iPhone|iPad/.test(navigator.platform)) {
   run.title = "⌘ + Enter";
 }
 
+let lastRunStartMs = 0;
+
 run.onclick = (event) => {
   // While generating the button stops the run instead of submitting the form. A textarea never submits a form
   // implicitly, so nothing but a press of the button itself arrives here.
   if (generating) {
     event.preventDefault();
+    if (shouldIgnoreRapidStopTap(Date.now(), lastRunStartMs)) return;
     loadingAwake.release("generate");
     worker.postMessage({ type: "stop" });
   }
@@ -53,6 +56,7 @@ $("composer").onsubmit = async (event) => {
   if (run.disabled || generating || !takesPrompts()) {
     return;
   }
+  lastRunStartMs = Date.now();
   select.disabled = files.disabled = true;
   message("user", prompt.value);
   void historyStore.appendMessage("user", prompt.value, model.id);

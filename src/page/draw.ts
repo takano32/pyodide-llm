@@ -31,6 +31,8 @@ export function showRun() {
   if (current && !wasGenerating) streamedTokens.value = 0;
   run.querySelector("path")?.setAttribute("d", current ? STOP_ICON : RUN_ICON);
   run.setAttribute("aria-label", current ? "Stop" : "Run");
+  run.dataset.state = current ? "stop" : "send";
+  run.setAttribute("aria-pressed", current ? "true" : "false");
   // T1462: Suppress per-token screen-reader interruptions during streaming; announce cleanly on completion.
   const busyAttr = current ? "true" : "false";
   chat.setAttribute("aria-busy", busyAttr);

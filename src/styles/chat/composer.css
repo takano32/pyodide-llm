@@ -56,8 +56,16 @@
 #prompt { flex: 1; min-width: 0; font: inherit; line-height: 1.5; color: var(--text); background: transparent; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: calc(7.5em + 12px); overflow-y: auto; overscroll-behavior: contain; }
 #send-hint { flex: none; align-self: flex-end; margin: 0 2px 9px; font: inherit; font-size: 0.68rem; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; user-select: none; }
 @media (hover: none), (pointer: coarse), (max-width: 480px) { #send-hint { display: none; } }
-#run { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer; }
+/* T994: Distinct Send/Stop color state, tactile press feedback, and touch-action guard */
+#run { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer; touch-action: manipulation; transition: background-color 140ms ease, transform 90ms ease; }
+#run:active:not(:disabled) { transform: scale(0.92); }
+#run[data-state="stop"] { background: var(--bad, #b91c1c); color: #ffffff; }
+#run[data-state="stop"]:hover { filter: brightness(1.08); }
 #run:disabled { opacity: 0.35; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  #run { transition: none; }
+  #run:active:not(:disabled) { transform: none; }
+}
 #vision { display: flex; align-items: center; gap: 8px; padding: 0 16px 6px; font-size: 0.82rem; color: var(--muted); }
 #vision[hidden] { display: none; }
 .image-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); cursor: pointer; }
