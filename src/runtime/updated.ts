@@ -22,9 +22,13 @@ import { Failure, kindOf } from "./failure.ts";
 
 // (T368.7: the types, each said by a // line: a /** */ above a declaration that is erased would be left in the bundle)
 // What is asked instead of the browser's own fetch and address: the tests', and nothing of the site hands one
-type Probe = { fetch?: (address: string, init: RequestInit) => Promise<{ status: number }>; here?: { origin?: string } | undefined; seconds?: number };
+export type Probe = {
+  fetch?: (address: string, init: RequestInit) => Promise<{ status: number }>;
+  here?: { origin?: string } | undefined;
+  seconds?: number;
+};
 // Of a worker's `error` event, what is read: a script that threw says its message
-type Failed = { message?: string } | null | undefined;
+export type Failed = { message?: string } | null | undefined;
 
 /** The sentence, as the owner wrote it (T367's decision 4). Nothing is put before or after it. */
 export const UPDATED = "The site was updated while this page was open. Reload the page to go on.";
@@ -52,18 +56,28 @@ export function ofThisBuild(address: string | URL, here: Probe["here"] = globalT
 }
 
 /** Whether an answer says that a file of this build is gone: a 404 for an address of the build. */
-export const answeredGone = (address: string | URL, status: number, here?: Probe["here"]): boolean => status === 404 && ofThisBuild(address, here);
+export const answeredGone = (address: string | URL, status: number, here?: Probe["here"]): boolean =>
+  status === 404 && ofThisBuild(address, here);
 
 const ASKING_SECONDS = 10;
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 /** Whether a file of this build is gone now: the server answers its HEAD with 404. Anything else is false: another
  * status, no answer (offline, a line that dropped, a blocked request), none within ASKING_SECONDS, another site. */
-export async function gone(address: string | URL, { fetch = globalThis.fetch, here = globalThis.location, seconds = ASKING_SECONDS }: Probe = {}): Promise<boolean> {
-  if (!ofThisBuild(address, here)) return false;
+export async function gone(
+  address: string | URL,
+  { fetch = globalThis.fetch, here = globalThis.location, seconds = ASKING_SECONDS }: Probe = {},
+): Promise<boolean> {
+  if (!ofThisBuild(address, here) || typeof fetch !== "function") return false;
+  const timeoutMs =
+    Number.isFinite(seconds) && seconds > 0
+      ? Math.min(seconds * 1000, MAX_TIMEOUT_MS)
+      : ASKING_SECONDS * 1000;
   const asking = new AbortController();
-  const timer = setTimeout(() => asking.abort(), seconds * 1000);
+  const timer = setTimeout(() => asking.abort(), timeoutMs);
   try {
     const answer = await fetch(String(address), { method: "HEAD", cache: "no-store", signal: asking.signal });
-    return answeredGone(address, answer.status, here);
+    return Boolean(answer) && typeof answer.status === "number" && answeredGone(address, answer.status, here);
   } catch {
     return false;
   } finally {
@@ -74,6 +88,9 @@ export async function gone(address: string | URL, { fetch = globalThis.fetch, he
 /** What `asking()` resolves to (a dynamic import, by the module that writes its name: namer is that module's
  * import.meta.url). Where it fails and the namer is gone, the failure is updated(); else it is the failure it was. */
 export async function named<Asked>(namer: string, asking: () => Promise<Asked>, probe?: Probe): Promise<Asked> {
+  if (typeof asking !== "function") {
+    throw new Error("asking must be a function");
+  }
   try {
     return await asking();
   } catch (error) {
