@@ -23,42 +23,111 @@
 // where its full ones have 512): hold() says each place's width, and a block or a ring is of its own place's. A layer's
 // block is offset(index) bytes a position after the start of the keys (and of the values): index times KV where every
 // place is as wide as the widest, which is every model before a Gemma 4's.
-import { halfToFloat, ringPositions } from "./memory.ts";
+
 import type { Kernels } from "../jobs.ts";
 import type { Room } from "./kinds.ts";
+import { halfToFloat, ringPositions } from "./memory.ts";
 
 // T510.1: a layer's ring: its period, and where its keys and its values are (place() says, 2 * size positions each);
 // T331: and the bytes of a position of it (its place's own); T261.4: the last position written to it (-1: none), which
 // the layer and the GPU's blocks (engine.ts's fromStaging) both write
 export type Ring = { size: number; keys: number; values: number; row: number; latest: number };
 
+export type CacheKernels = Pick<Kernels, "to_f16" | "from_f16">;
+
+function requireNonNegativeInt(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative integer, got ${value}.`);
+  }
+  return value;
+}
+
+function requireSpanInBounds(offset: number, byteLength: number, memoryBytes: number, name: string): void {
+  requireNonNegativeInt(offset, name);
+  if (offset + byteLength > memoryBytes) {
+    throw new Error(
+      `${name} range [${offset}, ${offset + byteLength}) exceeds memory size (${memoryBytes} bytes).`,
+    );
+  }
+}
+
 /** room, k: the engine's memory and kernels. kvDim: the values of one position's keys (T331: of the widest place's);
  * half: kept in float16 (T110);
  * start: the positions there is room for at first (0: no cache, T210: a model on the GPU alone); seqLen: the most. */
-export function keyValueCache({ room, k, kvDim, half, start, seqLen }: { room: Room; k: Kernels; kvDim: number; half: boolean; start: number; seqLen: number }) {
+export function keyValueCache({
+  room,
+  k,
+  kvDim,
+  half,
+  start,
+  seqLen,
+}: {
+  room: Room;
+  k: CacheKernels;
+  kvDim: number;
+  half: boolean;
+  start: number;
+  seqLen: number;
+}) {
+  requireNonNegativeInt(kvDim, "kvDim");
+  requireNonNegativeInt(start, "start");
+  requireNonNegativeInt(seqLen, "seqLen");
+  if (start > seqLen) {
+    throw new Error(`start (${start}) cannot exceed seqLen (${seqLen}).`);
+  }
+
   // KV: the bytes of one position's keys in the cache (of the widest place's)
   const KV = kvDim * (half ? 2 : 4);
   // held: the places taken; layers: of those, the ones that keep every position (the blocks that grow); for every
   // place, its index among those (-1: a ring's), and the rings by place. T331: every place's width, and of the
   // blocks, the bytes a position of each and of those before it (before; total, of them all)
-  let held = 0, layers = 0, capacity = 0, keys = 0, values = 0, placed = false, total = 0;
+  let held = 0,
+    layers = 0,
+    capacity = 0,
+    keys = 0,
+    values = 0,
+    placed = false,
+    total = 0;
   // T244: the first position whose keys or values the CPU wrote from numbers that were not finite (Infinity: none), which
   // a float16 cache does not keep (to_f16 writes them as infinities, which the reads take for 65536)
   let unfinite = Infinity;
-  const indices: number[] = [], rings: (Ring | null)[] = [], widths: number[] = [], rows: number[] = [], before: number[] = [];
+  const indices: number[] = [],
+    rings: (Ring | null)[] = [],
+    widths: number[] = [],
+    rows: number[] = [],
+    before: number[] = [];
   // (the bytes a position of the block of index l)
   const rowOf = (l: number) => (l + 1 < layers ? before[l + 1] : total) - before[l];
+
   return {
-    KV, half,
+    KV,
+    half,
     /** count more layers keep their keys and values here: the first of their places (before place()). T510.1: windows,
      * how many of the last positions each attends (0 or none: all of them): one that a ring holds keeps no more. T331:
      * wide, the values of a position of each (none: kvDim; T330, 0: the place keeps none, its layer reads another's) */
     hold(count: number, windows: number[] = [], wide: number[] = []) {
-      if (placed) throw new Error("The cache of the keys and values has its room already: a kind of layer takes its places as it is made.");
-      const first = held;
+      if (placed) {
+        throw new Error(
+          "The cache of the keys and values has its room already: a kind of layer takes its places as it is made.",
+        );
+      }
+      requireNonNegativeInt(count, "count");
+      // Validate all entries before mutating state so a failed hold() leaves the cache intact.
+      const pending: Array<{ width: number; row: number; size: number }> = [];
       for (let a = 0; a < count; a++) {
-        const width = wide[a] ?? kvDim, row = width * (half ? 2 : 4), size = start && width ? ringPositions(windows[a] ?? 0, seqLen) / 2 : 0;
-        if (width > kvDim) throw new Error(`A layer keeps keys and values ${width} wide, and the cache's widest are ${kvDim}.`);
+        const width = wide[a] ?? kvDim;
+        const win = windows[a] ?? 0;
+        requireNonNegativeInt(width, `wide[${a}]`);
+        requireNonNegativeInt(win, `windows[${a}]`);
+        if (width > kvDim) {
+          throw new Error(`A layer keeps keys and values ${width} wide, and the cache's widest are ${kvDim}.`);
+        }
+        const row = width * (half ? 2 : 4);
+        const size = start && width ? ringPositions(win, seqLen) / 2 : 0;
+        pending.push({ width, row, size });
+      }
+      const first = held;
+      for (const { width, row, size } of pending) {
         widths.push(width);
         rows.push(row);
         rings.push(size ? { size, keys: 0, values: 0, row, latest: -1 } : null);
@@ -83,79 +152,168 @@ export function keyValueCache({ room, k, kvDim, half, start, seqLen }: { room: R
      * do not) */
     place() {
       if (placed) throw new Error("The cache of the keys and values has its room already.");
-      placed = true;
-      const ringed = rings.filter((ring) => ring !== null);
-      let at = ringed.length ? room.alloc(ringed.reduce((bytes, { size, row }) => bytes + 4 * size * row, 0)) : 0;
+      const ringed = rings.filter((ring): ring is Ring => ring !== null);
+      const ringBytes = ringed.reduce((bytes, { size, row }) => bytes + 4 * size * row, 0);
+      const ringBase = ringed.length ? room.alloc(ringBytes) : 0;
+      const blockKeys = room.alloc(2 * start * total);
+      let at = ringBase;
       for (const ring of ringed) {
         ring.keys = at;
         ring.values = at + 2 * ring.size * ring.row;
+        ring.latest = -1;
         at += 4 * ring.size * ring.row;
       }
       capacity = start;
-      keys = room.alloc(2 * capacity * total);
+      keys = blockKeys;
       values = keys + capacity * total;
+      placed = true;
     },
     /** the positions there is room for, and where the keys and the values are now (they move as the cache grows):
      * the block of index i's are capacity * offset(i) after (i * capacity * KV, where the places are as wide) */
-    get capacity() { return capacity; },
-    get keys() { return keys; },
-    get values() { return values; },
+    get capacity() {
+      return capacity;
+    },
+    get keys() {
+      return keys;
+    },
+    get values() {
+      return values;
+    },
     /** room for position pos: twice the positions, or up to pos, and no more than the context */
     grow(pos: number) {
+      if (!placed) {
+        throw new Error("Cannot grow the key-value cache before place() has been called.");
+      }
+      requireNonNegativeInt(pos, "pos");
+      if (pos >= seqLen) {
+        throw new Error(`Cannot grow key-value cache for position ${pos} beyond seqLen (${seqLen}).`);
+      }
+      if (pos < capacity) return;
       const larger = Math.min(Math.max(2 * capacity, pos + 1), seqLen);
+      if (larger <= capacity) return;
       room.alloc(2 * total * (larger - capacity));
-      const U = room.U, newValues = keys + larger * total;
+      const U = room.U,
+        newValues = keys + larger * total;
       // (T331: a block of each one's own bytes; where they are alike, before[l] is l * KV and these are the moves they
       // always were)
-      for (let l = layers - 1; l >= 0; l--) U.copyWithin(newValues + larger * before[l], values + capacity * before[l], values + capacity * (before[l] + rowOf(l)));
-      for (let l = layers - 1; l > 0; l--) U.copyWithin(keys + larger * before[l], keys + capacity * before[l], keys + capacity * (before[l] + rowOf(l)));
+      for (let l = layers - 1; l >= 0; l--) {
+        U.copyWithin(
+          newValues + larger * before[l],
+          values + capacity * before[l],
+          values + capacity * (before[l] + rowOf(l)),
+        );
+      }
+      for (let l = layers - 1; l > 0; l--) {
+        U.copyWithin(keys + larger * before[l], keys + capacity * before[l], keys + capacity * (before[l] + rowOf(l)));
+      }
       values = newValues;
       capacity = larger;
     },
     /** a token's key and value (float32, at key and value) into the cache at keyAt and valueAt, the token's at pos
      * (T331: width values of each, a place's own; kvDim where it is not said) */
     put(pos: number, keyAt: number, valueAt: number, key: number, value: number, width = kvDim) {
+      requireNonNegativeInt(pos, "pos");
+      requireNonNegativeInt(width, "width");
+      if (width > kvDim) {
+        throw new Error(`put width (${width}) cannot exceed kvDim (${kvDim}).`);
+      }
+      if (width === 0) return;
+      const U = room.U;
+      const memBytes = U.byteLength;
+      const dstBytes = width * (half ? 2 : 4);
+      const srcBytes = width * 4;
+      requireSpanInBounds(keyAt, dstBytes, memBytes, "keyAt");
+      requireSpanInBounds(valueAt, dstBytes, memBytes, "valueAt");
+      requireSpanInBounds(key, srcBytes, memBytes, "key");
+      requireSpanInBounds(value, srcBytes, memBytes, "value");
       if (half) {
-        const keysBad = k.to_f16(keyAt, key, width), valuesBad = k.to_f16(valueAt, value, width);
+        const keysBad = k.to_f16(keyAt, key, width),
+          valuesBad = k.to_f16(valueAt, value, width);
         if ((keysBad || valuesBad) && pos < unfinite) unfinite = pos;
       } else {
-        const U = room.U;
-        U.copyWithin(keyAt, key, key + width * 4);
-        U.copyWithin(valueAt, value, value + width * 4);
+        U.copyWithin(keyAt, key, key + srcBytes);
+        U.copyWithin(valueAt, value, value + srcBytes);
       }
     },
     /** T244: positions from pos on are written anew (a block of the CPU's or the GPU's): what was not finite there is gone */
     written(pos: number) {
+      requireNonNegativeInt(pos, "pos");
       if (pos <= unfinite) unfinite = Infinity;
     },
     /** T244: whether a token at pos reads keys or values that were not finite, which a float32 cache would have kept */
-    unfiniteBy: (pos: number) => unfinite <= pos,
+    unfiniteBy: (pos: number) => Number.isFinite(unfinite) && unfinite <= pos,
     /** T147: a token's key and value in float16 (the GPU's) into the cache at keyAt and valueAt. T160: a float32 cache
      * (a grouped-query model's) widens them with a kernel, as attention_f16 reads them (halfToFloat one at a time took
      * 27 to 33 ns a value on CI's runners: 1.7 ms a token of Qwen3 0.6B's prompt) */
     // (T334.1: width values of each, a place's own; kvDim where it is not said)
     putHalves(keyAt: number, valueAt: number, key: number, value: number, width = kvDim) {
+      requireNonNegativeInt(width, "width");
+      if (width > kvDim) {
+        throw new Error(`putHalves width (${width}) cannot exceed kvDim (${kvDim}).`);
+      }
+      if (width === 0) return;
+      const U = room.U;
+      const memBytes = U.byteLength;
+      const dstBytes = width * (half ? 2 : 4);
+      const srcBytes = width * 2;
+      requireSpanInBounds(keyAt, dstBytes, memBytes, "keyAt");
+      requireSpanInBounds(valueAt, dstBytes, memBytes, "valueAt");
+      requireSpanInBounds(key, srcBytes, memBytes, "key");
+      requireSpanInBounds(value, srcBytes, memBytes, "value");
       if (half) {
-        const U = room.U;
-        U.copyWithin(keyAt, key, key + width * 2);
-        U.copyWithin(valueAt, value, value + width * 2);
+        U.copyWithin(keyAt, key, key + srcBytes);
+        U.copyWithin(valueAt, value, value + srcBytes);
       } else {
         k.from_f16(keyAt, key, width);
         k.from_f16(valueAt, value, width);
+      }
+    },
+    /** Zeroes all allocated cache regions and resets ring/unfinite state for deterministic reuse. */
+    reset() {
+      unfinite = Infinity;
+      if (!placed) return;
+      const U = room.U;
+      for (const ring of rings) {
+        if (ring !== null) {
+          const span = 4 * ring.size * ring.row;
+          if (span > 0 && ring.keys + span <= U.byteLength) {
+            U.fill(0, ring.keys, ring.keys + span);
+          }
+          ring.latest = -1;
+        }
+      }
+      const blockBytes = 2 * capacity * total;
+      if (blockBytes > 0 && keys + blockBytes <= U.byteLength) {
+        U.fill(0, keys, keys + blockBytes);
       }
     },
     /** the keys and values at positions from .. from + count - 1, in float32, [layers][count][kvDim] each (tests; T510.1:
      * every place in turn, and a ring's where its position is now, which is a later one's past its window). T331: a
      * place's are its own width, one place's after another's */
     read(from: number, count: number) {
+      if (!placed) {
+        throw new Error("Cannot read the key-value cache before place() has been called.");
+      }
+      requireNonNegativeInt(from, "from");
+      requireNonNegativeInt(count, "count");
+      if (count === 0) {
+        return { keys: new Float32Array(0), values: new Float32Array(0) };
+      }
+      if (layers > 0 && from + count > capacity) {
+        throw new Error(`read range [${from}, ${from + count}) exceeds cache capacity (${capacity}).`);
+      }
       const { F, H } = room;
       const read = (block: number, side: "keys" | "values") => {
         const out = new Float32Array(widths.reduce((sum, width) => sum + width, 0) * count);
         let to = 0;
         for (let l = 0; l < held; l++) {
-          const ring = rings[l], width = widths[l], row = rows[l];
+          const ring = rings[l],
+            width = widths[l],
+            row = rows[l];
+          if (width === 0) continue;
           for (let t = 0; t < count; t++, to += width) {
-            const at = ring ? ring[side] + ((from + t) % ring.size) * row
+            const at = ring
+              ? ring[side] + ((from + t) % ring.size) * row
               : block + capacity * before[indices[l]] + (from + t) * row;
             for (let i = 0; i < width; i++) out[to + i] = half ? halfToFloat(H[at / 2 + i]) : F[at / 4 + i];
           }
