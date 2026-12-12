@@ -30,3 +30,24 @@
 # Qwen3 14B and llm-jp-3.1 13B change their checkpoints). T659 (T685 item 21) rides with it: a tokenizer.json refused
 # with Only notes that its tokenizer.model lacks the format's marks and is not read in its place.
 CONVERTER = 14
+
+MIN_COMPATIBLE_CONVERTER = 1
+
+
+def check_converter_compat(manifest_version: int | None) -> tuple[bool, str]:
+    """Classify a stored checkpoint manifest converter version against the current CONVERTER.
+
+    Returns `(is_current, status)` where `status` is one of:
+    - `"current"`: matches `CONVERTER` exactly and can be loaded directly.
+    - `"outdated"`: missing (legacy v1) or `< CONVERTER`; requires re-conversion.
+    - `"future"`: `> CONVERTER`; created by a newer converter build.
+    """
+    if manifest_version is None:
+        return False, "outdated"
+    if isinstance(manifest_version, bool) or not isinstance(manifest_version, int) or manifest_version < MIN_COMPATIBLE_CONVERTER:
+        raise ValueError(f"Invalid checkpoint converter version: {manifest_version!r}")
+    if manifest_version == CONVERTER:
+        return True, "current"
+    if manifest_version < CONVERTER:
+        return False, "outdated"
+    return False, "future"

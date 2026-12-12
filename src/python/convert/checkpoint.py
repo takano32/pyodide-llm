@@ -40,7 +40,8 @@ class Writer:
             sink.open(size, list(header), self.dtype, {**form, **(said or {})})
         else:
             self.out = np.frombuffer(out, dtype=np.uint8)
-            assert self.out.size == size, "the buffer has not the size of the checkpoint"
+            if self.out.size != size:
+                raise ValueError(f"Checkpoint buffer size {self.out.size} does not match expected {size} bytes")
         self.put(0, np.frombuffer(struct.pack("<7i", *header), dtype=np.uint8))
         # where every row is and how it is stored, by its number in the file
         self.places = placed(rows, self.dtype)
@@ -103,3 +104,36 @@ class Writer:
             packed, scales = kind.pack(rows)
         self.put(place.offset + kind.stored_bytes(first, place.group)[0], packed)
         self.put(place.scales + kind.scale * (first // place.group), np.asarray(scales, dtype=kind.scale_type))
+
+
+HEADER_BYTES = 28  # 7 little-endian int32 fields: dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len
+
+
+def read_checkpoint_header(raw: bytes | bytearray | memoryview) -> tuple[int, int, int, int, int, int, int]:
+    """Unpack and validate the 28-byte `<7i` binary checkpoint header."""
+    buf = memoryview(raw)
+    if len(buf) < HEADER_BYTES:
+        raise ValueError(f"Truncated checkpoint header: expected at least {HEADER_BYTES} bytes, got {len(buf)}")
+    header = struct.unpack_from("<7i", buf, 0)
+    dim, hidden_dim, n_layers, n_heads, n_kv_heads, vocab_size, seq_len = header
+    if dim <= 0 or hidden_dim <= 0 or n_layers <= 0 or n_heads <= 0 or n_kv_heads <= 0 or seq_len <= 0:
+        raise ValueError(f"Invalid non-positive field in checkpoint header: {header}")
+    if vocab_size == 0:
+        raise ValueError("Invalid checkpoint header: vocab_size must be non-zero")
+    if n_heads % n_kv_heads != 0:
+        raise ValueError(f"Invalid checkpoint header: n_heads ({n_heads}) must be divisible by n_kv_heads ({n_kv_heads})")
+    return header
+
+
+def validate_checkpoint_buffer(
+    raw: bytes | bytearray | memoryview,
+    dtype: str,
+    form: dict | None = None,
+) -> tuple[tuple[int, int, int, int, int, int, int], int]:
+    """Validate a binary checkpoint's `<7i` header and exact byte length for `(dtype, form)`."""
+    buf = memoryview(raw)
+    header = read_checkpoint_header(buf)
+    expected = checkpoint_size(header, dtype, form)
+    if len(buf) != expected:
+        raise ValueError(f"Checkpoint byte length {len(buf)} does not match expected {expected} for dtype={dtype!r}")
+    return header, expected
