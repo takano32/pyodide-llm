@@ -1,4 +1,4 @@
-// failure.ts (T380.1): the one way a failure is carried and told apart in what a browser runs here.
+// failure.ts (T380.1, T1766): the one way a failure is carried and told apart in what a browser runs here.
 //
 // Three things are thrown in this site's JavaScript, and each is read in one way:
 // - an Error with a sentence (new Error("…")): a message for the reader, as Python's ValueError is one. Its name is
@@ -34,7 +34,21 @@ type More = { again?: boolean; status?: number; cause?: unknown; stack?: string 
 
 // What is read of a caught value, whatever it is: an Error's own, of Pyodide's PythonError its type (the name of
 // Python's exception), and a Failure's kind
-export type Thrown = { name?: string; message?: string; stack?: string; constructor?: { name?: string }; type?: string; kind?: unknown };
+export type Thrown = {
+  name?: string;
+  message?: string;
+  stack?: string;
+  constructor?: { name?: string };
+  type?: string;
+  kind?: unknown;
+};
+
+function safeString(value: unknown): string {
+  if (typeof value === "object" && value !== null && Object.getPrototypeOf(value) === null) {
+    return Object.prototype.toString.call(value);
+  }
+  return String(value);
+}
 
 /** A failure of a kind. An Error by name ("Error"), so that whatever says an error by its message says the sentence alone. */
 export class Failure extends Error {
@@ -42,6 +56,12 @@ export class Failure extends Error {
   readonly again: boolean | undefined;
   readonly status: number | undefined;
   constructor(kind: Kind, message: string, { again, status, cause, stack }: More = {}) {
+    if (!KINDS.includes(kind)) {
+      throw new Error(`Unsupported Failure kind: ${safeString(kind)}.`);
+    }
+    if (status !== undefined && (!Number.isSafeInteger(status) || status < 0)) {
+      throw new Error(`Invalid Failure status: expected non-negative integer, got ${safeString(status)}.`);
+    }
     super(message, cause === undefined ? undefined : { cause });
     this.kind = kind;
     this.again = again;
@@ -63,29 +83,35 @@ export function kindOf(caught: unknown): Kind | undefined {
 
 /** Zero-cast extraction of message/name from an unknown caught value (T756). */
 export function errorMessage(error: unknown): string {
-  if (error !== null && typeof error === "object" && "message" in error && error.message !== undefined) return String(error.message);
-  return String(error);
+  if (error !== null && typeof error === "object" && "message" in error && error.message !== undefined) {
+    return safeString(error.message);
+  }
+  return safeString(error);
 }
 export function errorName(error: unknown, fallback = "Error"): string {
-  if (error !== null && typeof error === "object" && "name" in error && error.name !== undefined) return String(error.name);
+  if (error !== null && typeof error === "object" && "name" in error && error.name !== undefined) {
+    return safeString(error.name);
+  }
   return fallback;
 }
 
-export const isError = (err: unknown): err is Error => err instanceof Error || Object.prototype.toString.call(err) === "[object Error]";
-export function told(err: unknown) {
+export const isError = (err: unknown): err is Error =>
+  err instanceof Error || Object.prototype.toString.call(err) === "[object Error]";
+
+export function told(err: unknown): string {
   if (isError(err) || typeof err !== "object" || err === null) {
-    return String(err);
+    return safeString(err);
   }
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  const text = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
   const ctorName = typeof err.constructor === "function" ? err.constructor.name : undefined;
   const name = text("name" in err ? err.name : undefined) ?? text(ctorName === "Object" ? undefined : ctorName);
   const message = text("message" in err ? err.message : undefined);
   if (message) return name ? `${name}: ${message}` : message;
-  let fields;
+  let fields: string | undefined;
   try {
     fields = JSON.stringify(err);
   } catch {
-    fields = undefined;  // it refers to itself
+    fields = undefined; // it refers to itself
   }
   return `${name ?? "something that is not an error"} was thrown${fields && fields !== "{}" ? `: ${fields.slice(0, 300)}` : ""}`;
 }
@@ -97,7 +123,7 @@ export function told(err: unknown) {
 const JS_EXCEPTION = /^pyodide\.ffi\.JsException: (\w+): (.*)$/;
 // (T380.2, exported: the one other reader of a last line, a tokenizer that does not fit its checkpoint, worker/load.ts,
 // says Python's own last line with the exception's name, which failureOf() does not)
-export const lastLine = (text: unknown) => String(text).trim().split("\n").pop() ?? "";
+export const lastLine = (text: unknown): string => safeString(text).trim().split(/\r?\n/).pop() ?? "";
 
 /** A caught value as a Failure: itself where it is one, else read here, the one place that reads what the others throw.
  * Its sentence is what a visitor is told:
@@ -120,10 +146,20 @@ function isThrown(caught: unknown): caught is Thrown {
 export function failureOf(caught: unknown): Failure {
   if (isFailure(caught)) return caught;
   const thrown = isThrown(caught) ? caught : undefined;
-  const [, name = thrown?.name, text = thrown?.message] = thrown?.type === "JsException" ? JS_EXCEPTION.exec(lastLine(thrown.message)) ?? [] : [];
-  const memory = thrown?.type === "MemoryError" || name === "InternalError" || (name === "RangeError" && !/call stack/i.test(text ?? ""));
-  const message = memory ? lastLine(text ?? caught)
-    : thrown?.type === "ValueError" ? lastLine(thrown.message).replace(/^ValueError: /, "")
-    : name === "Error" ? text ?? "" : told(caught);
-  return new Failure(memory ? "memory" : "refused", message, { cause: caught, stack: String(thrown?.stack ?? told(caught)) });
+  const [, name = thrown?.name, text = thrown?.message] =
+    thrown?.type === "JsException" ? (JS_EXCEPTION.exec(lastLine(thrown.message ?? "")) ?? []) : [];
+  const textStr = typeof text === "string" ? text : "";
+  const memory =
+    thrown?.type === "MemoryError" || name === "InternalError" || (name === "RangeError" && !/call stack/i.test(textStr));
+  const message = memory
+    ? lastLine(text ?? caught)
+    : thrown?.type === "ValueError"
+      ? lastLine(thrown.message ?? "").replace(/^ValueError: /, "")
+      : name === "Error"
+        ? textStr
+        : told(caught);
+  return new Failure(memory ? "memory" : "refused", message, {
+    cause: caught,
+    stack: safeString(thrown?.stack ?? told(caught)),
+  });
 }
