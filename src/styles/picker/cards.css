@@ -204,3 +204,19 @@
     min-height: 36px;
   }
 }
+
+/* T997: Compact model list density on narrow mobile viewports (<= 640px) */
+@media (max-width: 640px) {
+  .picker-list {
+    padding: 0.45rem 0.6rem;
+    gap: 0.35rem;
+  }
+  .picker-family-header {
+    padding: 0.42rem 0.6rem;
+    font-size: 0.84rem;
+  }
+  .picker-row {
+    padding: 0.4rem 0.55rem;
+    gap: 0.35rem;
+  }
+}

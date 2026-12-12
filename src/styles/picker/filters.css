@@ -244,9 +244,12 @@
   .picker-shelves {
     padding: 0.45rem 0.75rem;
   }
+  /* T997: Touch-friendly horizontal scroll-snap chip rows & compact mobile picker chrome */
   .picker-shelf-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
     scrollbar-width: thin;
     -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
     mask-image: linear-gradient(to right, #000 92%, transparent);
@@ -254,24 +257,34 @@
   .picker-shelf-label {
     min-width: auto;
   }
+  .picker-shelf-chip,
+  .picker-chip {
+    scroll-snap-align: start;
+    min-height: 36px;
+  }
   .picker-shelf-chip {
     max-width: 14rem;
   }
   .picker-controls {
-    padding: 0.45rem 0.75rem;
+    padding: 0.35rem 0.65rem;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
   .picker-chips-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
     scrollbar-width: thin;
     -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
     mask-image: linear-gradient(to right, #000 92%, transparent);
   }
   .picker-meta-controls {
     margin-left: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     justify-content: space-between;
+    gap: 0.35rem;
   }
 }
