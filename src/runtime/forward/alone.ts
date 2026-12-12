@@ -186,10 +186,11 @@ export const placer = (holes: Hole[]) => (offset: number) => holes.reduce((at, [
 export const BOTH_ON_8 = 6.5 * 2 ** 30;
 export type PlacementInput = { cpu: number; gpuOnly?: number; gpu: number; deviceMemory?: number; eligible?: boolean; forced?: boolean };
 export function weightsPlace({ cpu, gpuOnly, gpu, deviceMemory = 4, eligible = false, forced = false }: PlacementInput): Place {
-  const room = deviceMemory >= 8 ? BOTH_ON_8 : (deviceMemory * 2 ** 30) / 2;
+  const mem = Number.isFinite(deviceMemory) ? deviceMemory : 4;
+  const room = mem >= 8 ? BOTH_ON_8 : (mem * 2 ** 30) / 2;
   if (forced && eligible) return { mode: "gpu" };
   if (cpu + gpu <= room) return { mode: "both", gpuRoom: room - cpu };
-  if (eligible && (deviceMemory >= 8 || (gpuOnly ?? Infinity) + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
+  if (eligible && (mem >= 8 || (gpuOnly ?? Infinity) + gpu <= room)) return { mode: "gpu", gpuRoom: room - cpu };
   return { mode: "cpu", gpuRoom: room - cpu };
 }
 
@@ -266,8 +267,8 @@ export const cpuOf = (cpu: CpuSpeed | undefined, stored: string): CpuSpeed | und
 export function aloneVerdict({ size, layerWeights, cpu = {}, gpu = {}, usage = USAGE_UNKNOWN }:
   { size: number; layerWeights: number; cpu?: CpuSpeed; gpu?: { stepMs?: number; promptMs?: number }; usage?: Usage }) {
   const parts: [number, number, number][] = [];
-  if (typeof cpu.GBps === "number" && cpu.GBps > 0 && typeof gpu.stepMs === "number" && gpu.stepMs > 0) parts.push([usage.written, size / (cpu.GBps * 1e6), gpu.stepMs]);
-  if (typeof cpu.promptGMACs === "number" && cpu.promptGMACs > 0 && typeof gpu.promptMs === "number" && gpu.promptMs > 0) parts.push([usage.prompt, layerWeights / (cpu.promptGMACs * 1e6), gpu.promptMs]);
+  if (typeof cpu.GBps === "number" && Number.isFinite(cpu.GBps) && cpu.GBps > 0 && typeof gpu.stepMs === "number" && Number.isFinite(gpu.stepMs) && gpu.stepMs > 0) parts.push([usage.written, size / (cpu.GBps * 1e6), gpu.stepMs]);
+  if (typeof cpu.promptGMACs === "number" && Number.isFinite(cpu.promptGMACs) && cpu.promptGMACs > 0 && typeof gpu.promptMs === "number" && Number.isFinite(gpu.promptMs) && gpu.promptMs > 0) parts.push([usage.prompt, layerWeights / (cpu.promptGMACs * 1e6), gpu.promptMs]);
   const onCpu = parts.reduce((sum, [n, ms]) => sum + n * ms, 0), onGpu = parts.reduce((sum, [n, , ms]) => sum + n * ms, 0);
   return { cpuFaster: parts.length > 0 && onCpu < BETTER * onGpu, cpu: onCpu, gpu: onGpu };
 }
@@ -332,7 +333,7 @@ export function aloneFactsUnfit({ stateful, activation }:
 // holds it to that one), and whether a rotated basis's block is one they take: a power of two (the butterflies) of 32 (a
 // group of the 8 bits a thread) to that most (0: the model's own basis, which they are not asked of)
 export const ROTATE_MOST = 1024;
-export const rotatedBlockUnfit = (block: number) => Boolean(block) && ((block & (block - 1)) !== 0 || block < 32 || block > ROTATE_MOST);
+export const rotatedBlockUnfit = (block: number) => block !== 0 && (!Number.isInteger(block) || block < 32 || block > ROTATE_MOST || (block & (block - 1)) !== 0);
 
 /** T547.3.7: the kinds a form's rows have of their own (Saluki's types of llama.cpp's blocks, by row and by layer), and
  * whether the model is one of llama.cpp's blocks (its GPU's shaders and key are a model of blocks': the GPU's worker's

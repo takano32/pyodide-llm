@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1701 [高][ランタイム][保守] `src/runtime/forward/alone.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証 — 未着手
-  - [ ] T1701.1 [高][ランタイム] `src/runtime/forward/alone.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1701.1.1 [高][分析] `src/runtime/forward/alone.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1701.1.2 [高][設計] `src/runtime/forward/alone.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1701.2 [高][ランタイム] `src/runtime/forward/alone.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1701.2.1 [高][実装] `src/runtime/forward/alone.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1701.2.2 [高][整合] `src/runtime/forward/alone.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1701.3 [中][検証] `src/runtime/forward/alone.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1701.3.1 [中][テスト] `src/runtime/forward/alone.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1701.3.2 [中][CI] `src/runtime/forward/alone.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1712 [高][ランタイム][保守] `src/runtime/forward/engine.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証 — 未着手
   - [ ] T1712.1 [高][ランタイム] `src/runtime/forward/engine.ts` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1712.1.1 [高][分析] `src/runtime/forward/engine.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -18880,21 +18870,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1701 [高][ランタイム][保守] `src/runtime/forward/alone.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証 — 状態: **未着手**
-- 背景: `src/runtime/forward/alone.ts`（388行・履歴57コミット）の状態遷移・メモリ解放・エラー伝播を検証し高変更領域の回帰を防ぐ。
-
-#### T1701.1 [高][ランタイム] `src/runtime/forward/alone.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1701.1.1 [高][分析] `src/runtime/forward/alone.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1701.1.2 [高][設計] `src/runtime/forward/alone.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1701.2 [高][ランタイム] `src/runtime/forward/alone.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1701.2.1 [高][実装] `src/runtime/forward/alone.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1701.2.2 [高][整合] `src/runtime/forward/alone.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1701.3 [中][検証] `src/runtime/forward/alone.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1701.3.1 [中][テスト] `src/runtime/forward/alone.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1701.3.2 [中][CI] `src/runtime/forward/alone.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1712 [高][ランタイム][保守] `src/runtime/forward/engine.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証 — 状態: **未着手**
 - 背景: `src/runtime/forward/engine.ts`（583行・履歴86コミット）の状態遷移・メモリ解放・エラー伝播を検証し高変更領域の回帰を防ぐ。

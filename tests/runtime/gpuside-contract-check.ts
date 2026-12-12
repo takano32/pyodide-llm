@@ -3,7 +3,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { classifyError, recoveryActionsFor } from "../../src/page/recovery.ts";
-import { aloneVerdict, gpuPacking, OUTSIDE_VOCABULARY } from "../../src/runtime/forward/alone.ts";
+import {
+  aloneHolds,
+  aloneVerdict,
+  BOTH_ON_8,
+  cpuReadBytes,
+  formatPlacementTelemetry,
+  gpuPacking,
+  OUTSIDE_VOCABULARY,
+  placer,
+  ROTATE_MOST,
+  rotatedBlockUnfit,
+  weightsPlace,
+} from "../../src/runtime/forward/alone.ts";
 import {
   buildGpuTokensPlan,
   nextRecheckSide,
@@ -82,5 +94,46 @@ for (const msg of [
 const gpusideSource = readFileSync("src/runtime/forward/gpuside.ts", "utf8");
 assert.match(gpusideSource, /function wakeInFlightGpuAsFailed/, "gpuside.ts must define wakeInFlightGpuAsFailed");
 assert.match(gpusideSource, /Atomics\.notify\(ctl, GPU_DONE\)/, "gpuside.ts must wake Atomics.wait on device.lost");
+
+
+// T1701: alone.ts boundary guards (rotatedBlockUnfit, weightsPlace, placer, aloneVerdict, aloneHolds, gpuPacking)
+{
+  assert.equal(rotatedBlockUnfit(0), false);
+  assert.equal(rotatedBlockUnfit(32), false);
+  assert.equal(rotatedBlockUnfit(ROTATE_MOST), false);
+  for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -32, 16, 48, 32.5, ROTATE_MOST * 2]) {
+    assert.equal(rotatedBlockUnfit(bad), true, `rotatedBlockUnfit must reject ${String(bad)}`);
+  }
+
+  const GiB = 2 ** 30;
+  const both = weightsPlace({ cpu: 1 * GiB, gpu: 1 * GiB, deviceMemory: 8, eligible: true });
+  assert.equal(both.mode, "both");
+  assert.equal(both.gpuRoom, BOTH_ON_8 - 1 * GiB);
+  const gpuOnly = weightsPlace({ cpu: 4 * GiB, gpu: 3 * GiB, deviceMemory: 8, eligible: true });
+  assert.equal(gpuOnly.mode, "gpu");
+  const cpuFallback = weightsPlace({ cpu: 4 * GiB, gpu: 3 * GiB, deviceMemory: 8, eligible: false });
+  assert.equal(cpuFallback.mode, "cpu");
+  const nanMem = weightsPlace({ cpu: 0.5 * GiB, gpu: 0.5 * GiB, deviceMemory: Number.NaN, eligible: true });
+  assert.equal(nanMem.mode, "both");
+  const tel = formatPlacementTelemetry({ cpu: 1 * GiB, gpu: 1 * GiB, deviceMemory: 8, eligible: true }, both);
+  assert.ok(tel.line.includes("mode=both") && tel.line.includes("device=8GiB"));
+
+  const place = placer([[100, 300], [500, 600]]);
+  assert.equal(place(50), 50);
+  assert.equal(place(300), 100);
+  assert.equal(place(700), 400);
+
+  const infVerdict = aloneVerdict({
+    size: 1e9,
+    layerWeights: 1e9,
+    cpu: { GBps: Number.POSITIVE_INFINITY, promptGMACs: Number.NaN },
+    gpu: { stepMs: 10, promptMs: 5 },
+  });
+  assert.equal(infVerdict.cpuFaster, false);
+  assert.equal(aloneHolds({ key: "k1", cpu: { GBps: 10, promptGMACs: 50 } }, "k1", { GBps: 10, promptGMACs: 50 }), true);
+  assert.equal(aloneHolds({ key: "k1", cpu: { GBps: 10, promptGMACs: 50 } }, "k2", { GBps: 10, promptGMACs: 50 }), false);
+  assert.throws(() => gpuPacking("unsupported_dtype"), /takes no matrix/);
+  assert.equal(cpuReadBytes(1000, "float32"), 1000);
+}
 
 console.log("gpuside-contract-check: ok (shared gpuside/alone contract & helpers verified)");
