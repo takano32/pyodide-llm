@@ -1,4 +1,4 @@
-"""Convert CLI subcommand handler (T1481)."""
+"""Convert CLI subcommand handler (T1481, T1491)."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ from typing import IO, Any
 
 from pyodide_llm.commands import (
     EXIT_OK,
+    validate_gguf_file,
 )
 from pyodide_llm.commands import (
     emit_json as _emit_json,
@@ -24,15 +25,15 @@ def _cmd_convert(
     if not in_path.exists():
         raise FileNotFoundError(f"Input path not found: {in_path}")
 
-    out_prefix = Path(args.output)
-    out_prefix.parent.mkdir(parents=True, exist_ok=True)
-
-    if in_path.is_file() and in_path.suffix.lower() == ".gguf":
+    if in_path.suffix.lower() == ".gguf":
+        validate_gguf_file(in_path)
         from convert.gguf import gguf_read
 
         with in_path.open("rb") as fh:
             data = fh.read()
         metadata, tensors, data_offset = gguf_read(data)
+        out_prefix = Path(args.output)
+        out_prefix.parent.mkdir(parents=True, exist_ok=True)
         summary_path = out_prefix.with_suffix(".gguf.json")
         meta = {
             "source": str(in_path),
@@ -62,6 +63,9 @@ def _cmd_convert(
     cfg_path = in_path / "config.json"
     if not cfg_path.is_file():
         raise FileNotFoundError(f"config.json not found in {in_path}")
+
+    out_prefix = Path(args.output)
+    out_prefix.parent.mkdir(parents=True, exist_ok=True)
 
     import numpy as np
     from convert.checkpoint import checkpoint_size
@@ -112,7 +116,7 @@ def _cmd_convert(
         "input": str(in_path),
         "output": str(bin_path),
         "files": written_files,
-        "dtype": dtype,
+        "dtype": str(dtype),
         "bytes": bin_path.stat().st_size,
         "backend": kernel_info["backend"],
     }
@@ -121,5 +125,3 @@ def _cmd_convert(
     else:
         stdout.write(f"Converted {in_path} -> {', '.join(written_files)} ({result['bytes']} bytes)\n")
     return EXIT_OK
-
-

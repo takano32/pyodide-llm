@@ -1,4 +1,4 @@
-"""Unified CLI for pyodide-llm (`python -m pyodide_llm`) (T935, split in T1481).
+"""Unified CLI for pyodide-llm (`python -m pyodide_llm`) (T935, split in T1481, UX in T1491).
 
 Dispatches subcommands to focused modules under `pyodide_llm.commands`:
 - chat / translate (`commands.chat`)
@@ -27,6 +27,7 @@ from pyodide_llm.commands import (
     add_common_flags,
     detect_simdkernel,
     resolve_model_paths,
+    validate_gguf_file,
 )
 from pyodide_llm.commands import (
     emit_json as _emit_json,
@@ -47,21 +48,23 @@ __all__ = [
     "evaluate_decision",
     "main",
     "resolve_model_paths",
+    "validate_gguf_file",
 ]
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m pyodide_llm",
-        description="Unified pure-Python CLI for pyodide-llm (chat, translate, convert, eval).",
+        description="Unified pure-Python CLI for pyodide-llm (chat, translate, convert, eval, catalog).",
     )
     add_common_flags(parser)
     sub = parser.add_subparsers(dest="command", required=True)
 
     # --- chat ---
     p_chat = sub.add_parser("chat", help="Generate text (single prompt, stdin pipe, or interactive REPL)")
-    add_common_flags(p_chat)
-    p_chat.add_argument("--model", "-m", required=True, help="Path to checkpoint (.bin)")
+    add_common_flags(p_chat, subparser=True)
+    p_chat.add_argument("--model", "-m", default=None, help="Path to checkpoint (.bin) or local .gguf file")
+    p_chat.add_argument("--gguf", default=None, help="Path to local GGUF model file (.gguf) for quick inference")
     p_chat.add_argument("--tokenizer", "-t", default=None, help="Path to tokenizer (.bin)")
     p_chat.add_argument("--prompt", "-p", default=None, help="Prompt text (reads stdin if omitted and piped)")
     p_chat.add_argument("--max-tokens", type=int, default=128, help="Maximum tokens to generate")
@@ -77,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- translate ---
     p_tr = sub.add_parser("translate", help="Translate text or stdin lines using a Marian model")
-    add_common_flags(p_tr)
+    add_common_flags(p_tr, subparser=True)
     p_tr.add_argument("--model", "-m", required=True, help="Path to Marian model binary")
     p_tr.add_argument("--src-vocab", required=True, help="Path to source SentencePiece vocab")
     p_tr.add_argument("--tgt-vocab", default=None, help="Path to target SentencePiece vocab (defaults to --src-vocab)")
@@ -89,7 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- convert ---
     p_cv = sub.add_parser("convert", help="Convert a local Hugging Face directory or GGUF file")
-    add_common_flags(p_cv)
+    add_common_flags(p_cv, subparser=True)
     p_cv.add_argument("--input", "-i", required=True, help="Input HF directory (with config.json) or .gguf file")
     p_cv.add_argument("--output", "-o", required=True, help="Output prefix (writes <output>.bin and <output>.tokenizer.bin)")
     p_cv.add_argument("--dtype", choices=("float32", "float16", "int8"), default="int8", help="Target weight dtype")
@@ -97,7 +100,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- eval ---
     p_ev = sub.add_parser("eval", help="Evaluate structured JSON/decision records (JSON or JSONL)")
-    add_common_flags(p_ev)
+    add_common_flags(p_ev, subparser=True)
     p_ev.add_argument("--model", "-m", required=True, help="Path to checkpoint (.bin)")
     p_ev.add_argument("--tokenizer", "-t", default=None, help="Path to tokenizer (.bin)")
     p_ev.add_argument("--input", "-i", default="-", help="JSON/JSONL input file or '-' for stdin")
@@ -107,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # --- mcp (T964.2) ---
     p_mcp = sub.add_parser("mcp", help="Connect to an external stdio MCP server (list-tools / call)")
-    add_common_flags(p_mcp)
+    add_common_flags(p_mcp, subparser=True)
     p_mcp.add_argument(
         "mcp_action",
         choices=("list-tools", "call"),
@@ -138,20 +141,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_mcp.add_argument("--timeout", type=float, default=15.0, help="Per-request timeout in seconds")
 
-    p_cat = sub.add_parser("catalog", help="List or filter models from models.json")
-    add_common_flags(p_cat)
-    p_cat.add_argument("--catalog", help="Path to models.json (defaults to repo models.json)")
-    p_cat.add_argument("--filter", help="Case-insensitive substring filter on id/name/arch")
+    # --- catalog (T1481, T1491) ---
+    p_cat = sub.add_parser("catalog", help="List or search models from catalog/models.json")
+    add_common_flags(p_cat, subparser=True)
+    p_cat.add_argument("--catalog", help="Path to models.json (defaults to repo catalog/models.json)")
+    p_cat.add_argument(
+        "--search",
+        "--filter",
+        dest="search",
+        default=None,
+        help="Case-insensitive search query matching model id, family, name, or arch",
+    )
 
     return parser
-
-
 
 
 def _validate_args(args: argparse.Namespace) -> None:
     """Validate numeric and finite CLI flag bounds before loading models or running commands."""
     cmd = getattr(args, "command", None)
     if cmd == "chat":
+        has_model = bool(getattr(args, "model", None))
+        has_gguf = bool(getattr(args, "gguf", None))
+        if not has_model and not has_gguf:
+            raise ValueError("Specify --model PATH (.bin) or --gguf PATH (.gguf).")
+        if has_model and has_gguf:
+            raise ValueError("Specify either --model or --gguf, not both.")
         if args.max_tokens <= 0:
             raise ValueError("--max-tokens must be a positive integer.")
         if not math.isfinite(args.temperature) or args.temperature < 0.0:

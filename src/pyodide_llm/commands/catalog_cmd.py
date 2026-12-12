@@ -1,4 +1,4 @@
-"""Catalog CLI subcommand handler: list and inspect models.json entries (T1481)."""
+"""Catalog CLI subcommand handler: list and search models.json entries (T1481, T1491)."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,33 @@ from pyodide_llm.commands import emit_json as _emit_json
 
 
 def _default_catalog_path() -> Path:
-    return Path(__file__).resolve().parents[3] / "models.json"
+    repo_root = Path(__file__).resolve().parents[3]
+    catalog_candidate = repo_root / "catalog" / "models.json"
+    if catalog_candidate.is_file():
+        return catalog_candidate
+    return repo_root / "models.json"
+
+
+def filter_catalog_models(models: list[Any], query: str | None) -> list[dict[str, Any]]:
+    """Filter catalog model entries case-insensitively by id, family, name, or arch."""
+    needle = (query or "").strip().lower()
+    matched: list[dict[str, Any]] = []
+    for entry in models:
+        if not isinstance(entry, dict):
+            continue
+        if not needle:
+            matched.append(entry)
+            continue
+        fields = (
+            str(entry.get("id", "")),
+            str(entry.get("family", "")),
+            str(entry.get("name", "")),
+            str(entry.get("arch", "")),
+            str(entry.get("architecture", "")),
+        )
+        if any(needle in field.lower() for field in fields):
+            matched.append(entry)
+    return matched
 
 
 def _cmd_catalog(
@@ -23,28 +49,37 @@ def _cmd_catalog(
     catalog_path = Path(args.catalog) if args.catalog else _default_catalog_path()
     if not catalog_path.is_file():
         raise FileNotFoundError(f"Catalog file not found: {catalog_path}")
-    raw = json.loads(catalog_path.read_text(encoding="utf-8"))
-    models = raw.get("models", []) if isinstance(raw, dict) else []
-    query = (args.filter or "").strip().lower()
-    matched = [
-        m for m in models
-        if isinstance(m, dict)
-        and (
-            not query
-            or query in str(m.get("id", "")).lower()
-            or query in str(m.get("name", "")).lower()
-            or query in str(m.get("arch", "")).lower()
-        )
-    ]
+    try:
+        raw = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid catalog JSON in {catalog_path}: {exc}") from exc
+
+    if isinstance(raw, dict):
+        models = raw.get("models", [])
+    elif isinstance(raw, list):
+        models = raw
+    else:
+        raise ValueError(f"Unexpected catalog format in {catalog_path}: expected object or list")
+
+    raw_query = getattr(args, "search", None) or getattr(args, "filter", None) or ""
+    query = raw_query.strip()
+    matched = filter_catalog_models(models if isinstance(models, list) else [], query)
+
     if args.as_json:
         _emit_json(
             {
                 "ok": True,
                 "command": "catalog",
                 "backend": kernel_info["backend"],
+                "query": query or None,
                 "count": len(matched),
                 "models": [
-                    {"id": m.get("id"), "name": m.get("name"), "arch": m.get("arch")}
+                    {
+                        "id": m.get("id"),
+                        "name": m.get("name"),
+                        "family": m.get("family"),
+                        "arch": m.get("arch") or m.get("architecture"),
+                    }
                     for m in matched
                 ],
             },
@@ -52,5 +87,7 @@ def _cmd_catalog(
         )
     else:
         for m in matched:
-            stdout.write(f"{m.get('id', '?')}\t{m.get('name', '')}\n")
+            family = m.get("family") or ""
+            family_col = f"\t{family}" if family else ""
+            stdout.write(f"{m.get('id', '?')}{family_col}\t{m.get('name', '')}\n")
     return EXIT_OK

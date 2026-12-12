@@ -1,4 +1,4 @@
-"""Chat and translate CLI subcommand handlers (T1481)."""
+"""Chat and translate CLI subcommand handlers (T1481, T1491)."""
 from __future__ import annotations
 
 import argparse
@@ -12,10 +12,33 @@ from pyodide_llm.api import Model, TranslatorSession, load, load_translator
 from pyodide_llm.commands import (
     EXIT_OK,
     resolve_model_paths,
+    validate_gguf_file,
 )
 from pyodide_llm.commands import (
     emit_json as _emit_json,
 )
+
+
+def _load_chat_model(
+    args: argparse.Namespace,
+    model_loader: Callable[..., Model],
+) -> tuple[Model, str, Path]:
+    gguf_arg = getattr(args, "gguf", None)
+    model_arg = getattr(args, "model", None)
+    is_gguf = bool(gguf_arg) or (bool(model_arg) and Path(model_arg).suffix.lower() == ".gguf")
+    if is_gguf:
+        gguf_path = validate_gguf_file(gguf_arg or model_arg)
+        tok_path: Path | None = None
+        if args.tokenizer is not None:
+            tok_path = Path(args.tokenizer)
+            if not tok_path.is_file():
+                raise FileNotFoundError(f"Tokenizer file not found: {tok_path}")
+        return model_loader(gguf_path, tok_path), "gguf", gguf_path
+
+    if not model_arg:
+        raise ValueError("Specify --model PATH (.bin) or --gguf PATH (.gguf).")
+    model_path, tok_path = resolve_model_paths(model_arg, args.tokenizer)
+    return model_loader(model_path, tok_path), "checkpoint", model_path
 
 
 def _cmd_chat(
@@ -26,8 +49,7 @@ def _cmd_chat(
     stdout: IO[str],
     model_loader: Callable[..., Model] = load,
 ) -> int:
-    model_path, tok_path = resolve_model_paths(args.model, args.tokenizer)
-    model = model_loader(model_path, tok_path)
+    model, model_format, model_path = _load_chat_model(args, model_loader)
     norm = normalize_sampling_params(
         {
             "temperature": args.temperature,
@@ -71,17 +93,17 @@ def _cmd_chat(
     if args.as_json:
         text = "".join(model.stream(prompt, max_tokens=args.max_tokens, seed=args.seed, **norm))
         stats = getattr(model.inner, "stats", {})
-        _emit_json(
-            {
-                "ok": True,
-                "command": "chat",
-                "backend": kernel_info["backend"],
-                "prompt": prompt,
-                "output": text,
-                "stats": stats if isinstance(stats, dict) else {},
-            },
-            stdout,
-        )
+        payload: dict[str, Any] = {
+            "ok": True,
+            "command": "chat",
+            "backend": kernel_info["backend"],
+            "format": model_format,
+            "model": str(model_path),
+            "prompt": prompt,
+            "output": text,
+            "stats": stats if isinstance(stats, dict) else {},
+        }
+        _emit_json(payload, stdout)
     else:
         for chunk in model.stream(prompt, max_tokens=args.max_tokens, seed=args.seed, **norm):
             stdout.write(chunk)
@@ -141,5 +163,3 @@ def _cmd_translate(
             stdout,
         )
     return EXIT_OK
-
-
