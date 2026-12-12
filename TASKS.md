@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1021 [中][性能][バンドル] Shiki 言語グラマーチャンク（`shiki-typescript` 181 kB 等）のコードブロック出現言語のみ遅延ロード確認とチャンク粒度最適化 — 未着手
-  - [ ] T1021.1 [中][分析] `shiki-typescript` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1021.1.1 [中][性能] `shiki-typescript` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1021.1.2 [中][設計] `shiki-typescript` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1021.2 [中][実装] `shiki-typescript` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1021.2.1 [中][実装] `shiki-typescript` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1021.2.2 [中][ビルド] `shiki-typescript` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1021.3 [低][検証] `shiki-typescript` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1021.3.1 [低][テスト] `shiki-typescript` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1021.3.2 [低][CI] `shiki-typescript` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1022 [中][性能][バンドル] `src/styles/chat.css` と `src/styles/picker/*.css` の初期必須 CSS とモーダル用遅延 CSS の分離 — 未着手
   - [ ] T1022.1 [中][分析] `src/styles/chat.css` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1022.1.1 [中][性能] `src/styles/chat.css` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -16670,21 +16660,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1021 [中][性能][バンドル] Shiki 言語グラマーチャンク（`shiki-typescript` 181 kB 等）のコードブロック出現言語のみ遅延ロード確認とチャンク粒度最適化 — 状態: **未着手**
-- 背景: `dist/_astro/shiki-*.js` のプリロード漏れがないか検証し、初回ロード非混入を保証する。
-
-#### T1021.1 [中][分析] `shiki-typescript` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1021.1.1 [中][性能] `shiki-typescript` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1021.1.2 [中][設計] `shiki-typescript` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1021.2 [中][実装] `shiki-typescript` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1021.2.1 [中][実装] `shiki-typescript` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1021.2.2 [中][ビルド] `shiki-typescript` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1021.3 [低][検証] `shiki-typescript` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1021.3.1 [低][テスト] `shiki-typescript` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1021.3.2 [低][CI] `shiki-typescript` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1022 [中][性能][バンドル] `src/styles/chat.css` と `src/styles/picker/*.css` の初期必須 CSS とモーダル用遅延 CSS の分離 — 状態: **未着手**
 - 背景: `main.css`（46.75 kB）からピッカー・設定・診断・比較モード用 CSS を分離しクリティカル CSS を軽量化する。

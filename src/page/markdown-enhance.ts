@@ -1,7 +1,7 @@
 // src/page/markdown-enhance.ts (T799.2, T810.1): Lazy on-demand math (KaTeX + CSS) and syntax highlighting (Shiki).
 // Neither library nor any language grammar is loaded unless the rendered chat output actually contains math or fenced code.
 import type { HighlighterCore } from "shiki/core";
-import type { ShikiLangLoader } from "./shiki-langs.ts";
+import type { ShikiLangLoader, ShikiThemeLoader, ShikiThemeName } from "./shiki-langs.ts";
 
 const ENHANCE_BLOCK_MATH_RE = /\$\$([\s\S]+?)\$\$/;
 const ENHANCE_INLINE_MATH_RE = /(^|[^\\$])\$([^\n$]+?)\$(?!\$)/;
@@ -37,6 +37,7 @@ const LANG_ALIASES: Record<string, string> = {
 type ShikiBundle = {
   highlighter: HighlighterCore;
   loaders: Record<string, ShikiLangLoader>;
+  themeLoaders: Record<ShikiThemeName, ShikiThemeLoader>;
 };
 
 let katexCssPromise: Promise<unknown> | undefined;
@@ -44,6 +45,10 @@ let katexLoaded = false;
 export const isKatexLoaded = (): boolean => katexLoaded;
 let shikiPromise: Promise<ShikiBundle> | undefined;
 const loadedLangs = new Set<string>();
+const pendingLangs = new Map<string, Promise<void>>();
+const loadedThemes = new Set<ShikiThemeName>();
+const pendingThemes = new Map<ShikiThemeName, Promise<void>>();
+export const getLoadedShikiLanguages = (): ReadonlySet<string> => loadedLangs;
 
 function ensureKatexCss(): Promise<unknown> {
   if (typeof document === "undefined") return Promise.resolve();
@@ -66,17 +71,17 @@ function preferredTheme(): "github-dark" | "github-light" {
 async function getShiki(): Promise<ShikiBundle> {
   if (!shikiPromise) {
     shikiPromise = (async () => {
-      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { SHIKI_THEMES, SHIKI_LANG_LOADERS }] = await Promise.all([
+      const [{ createHighlighterCore }, { createJavaScriptRegexEngine }, { SHIKI_THEME_LOADERS, SHIKI_LANG_LOADERS }] = await Promise.all([
         import("shiki/core"),
         import("shiki/engine/javascript"),
         import("./shiki-langs.ts"),
       ]);
       const highlighter = await createHighlighterCore({
-        themes: SHIKI_THEMES,
+        themes: [],
         langs: [],
         engine: createJavaScriptRegexEngine(),
       });
-      return { highlighter, loaders: SHIKI_LANG_LOADERS };
+      return { highlighter, loaders: SHIKI_LANG_LOADERS, themeLoaders: SHIKI_THEME_LOADERS };
     })().catch((error) => {
       shikiPromise = undefined;
       throw error;
@@ -90,14 +95,39 @@ function canonicalLang(lang: string): string {
   return LANG_ALIASES[normalized] ?? normalized;
 }
 
+async function ensureTheme(bundle: ShikiBundle, theme: ShikiThemeName): Promise<ShikiThemeName> {
+  if (loadedThemes.has(theme)) return theme;
+  let pending = pendingThemes.get(theme);
+  if (!pending) {
+    pending = (async () => {
+      const mod = await bundle.themeLoaders[theme]();
+      await bundle.highlighter.loadTheme(mod.default);
+      loadedThemes.add(theme);
+    })().finally(() => {
+      pendingThemes.delete(theme);
+    });
+    pendingThemes.set(theme, pending);
+  }
+  await pending;
+  return theme;
+}
+
 async function ensureLanguage(bundle: ShikiBundle, lang: string): Promise<string> {
   const canonical = canonicalLang(lang);
   if (!canonical || !(canonical in bundle.loaders)) return "text";
-  if (!loadedLangs.has(canonical)) {
-    const mod = await bundle.loaders[canonical]();
-    await bundle.highlighter.loadLanguage(mod.default);
-    loadedLangs.add(canonical);
+  if (loadedLangs.has(canonical)) return canonical;
+  let pending = pendingLangs.get(canonical);
+  if (!pending) {
+    pending = (async () => {
+      const mod = await bundle.loaders[canonical]();
+      await bundle.highlighter.loadLanguage(mod.default);
+      loadedLangs.add(canonical);
+    })().finally(() => {
+      pendingLangs.delete(canonical);
+    });
+    pendingLangs.set(canonical, pending);
   }
+  await pending;
   return canonical;
 }
 
@@ -118,9 +148,12 @@ export async function renderMathToHtml(expr: string, displayMode: boolean): Prom
 
 export async function highlightCodeToHtml(code: string, lang: string): Promise<string> {
   const bundle = await getShiki();
-  const safeLang = await ensureLanguage(bundle, lang);
+  const [safeLang, theme] = await Promise.all([
+    ensureLanguage(bundle, lang),
+    ensureTheme(bundle, preferredTheme()),
+  ]);
   const bounded = code.length > MAX_HIGHLIGHT_CODE_CHARS ? code.slice(0, MAX_HIGHLIGHT_CODE_CHARS) : code;
-  return bundle.highlighter.codeToHtml(bounded, { lang: safeLang, theme: preferredTheme() });
+  return bundle.highlighter.codeToHtml(bounded, { lang: safeLang, theme });
 }
 
 export async function enhanceRenderedMarkdown(container: ParentNode, rawText: string): Promise<void> {

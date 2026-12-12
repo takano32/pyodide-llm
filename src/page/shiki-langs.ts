@@ -1,12 +1,15 @@
-// src/page/shiki-langs.ts (T810.1, T890.1.1): Lazy-loaded Shiki themes + per-language on-demand grammar loaders.
-// Each language grammar is split into its own Vite chunk and fetched only when a code block uses that language.
-import type { LanguageRegistration } from "shiki/core";
-import { default as githubDark } from "@shikijs/themes/github-dark";
-import { default as githubLight } from "@shikijs/themes/github-light";
+// src/page/shiki-langs.ts (T810.1, T890.1.1, T1021): Lazy-loaded Shiki themes + per-language on-demand grammar loaders.
+// Each theme and language grammar is split into its own Vite chunk and fetched only when actually needed.
+import type { LanguageRegistration, ThemeRegistrationAny } from "shiki/core";
 
-export const SHIKI_THEMES = [githubLight, githubDark];
-
+export type ShikiThemeName = "github-dark" | "github-light";
+export type ShikiThemeLoader = () => Promise<{ default: ThemeRegistrationAny }>;
 export type ShikiLangLoader = () => Promise<{ default: LanguageRegistration[] }>;
+
+export const SHIKI_THEME_LOADERS: Record<ShikiThemeName, ShikiThemeLoader> = {
+  "github-dark": () => import("@shikijs/themes/github-dark"),
+  "github-light": () => import("@shikijs/themes/github-light"),
+};
 
 export const SHIKI_LANG_LOADERS: Record<string, ShikiLangLoader> = {
   bash: () => import("@shikijs/langs/bash"),
