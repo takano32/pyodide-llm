@@ -978,3 +978,107 @@ export function mountThemeColorSync(): void {
     attributeFilter: ["data-theme"],
   });
 }
+
+/** T1004: Minimum hidden duration (ms) before probing foreground WebGPU/Worker liveness. */
+export const BACKGROUND_EVICTION_MS = 30_000;
+
+export interface ForegroundHealthProbeInput {
+  readonly hiddenDurationMs: number;
+  readonly modelLoaded: boolean;
+  readonly generating: boolean;
+  readonly minHiddenMs?: number;
+}
+
+/**
+ * T1004: Decide whether returning from a background tab warrants checking
+ * WebGPU adapter / worker liveness (mobile browsers often evict GPU contexts).
+ */
+export function shouldProbeForegroundHealth(input: ForegroundHealthProbeInput): boolean {
+  const threshold = input.minHiddenMs ?? BACKGROUND_EVICTION_MS;
+  if (!input.modelLoaded && !input.generating) return false;
+  return input.hiddenDurationMs >= threshold;
+}
+
+export interface GpuAdapterProbeLike {
+  requestAdapter?: () => Promise<unknown | null>;
+}
+
+/**
+ * T1004: Probe whether WebGPU can still provide a live adapter after returning
+ * from a background tab.
+ */
+export async function probeWebGpuAdapterHealth(
+  gpuObj: GpuAdapterProbeLike | undefined,
+): Promise<"ok" | "unavailable" | "lost"> {
+  if (!gpuObj || typeof gpuObj.requestAdapter !== "function") return "unavailable";
+  try {
+    const adapter = await gpuObj.requestAdapter();
+    return adapter ? "ok" : "lost";
+  } catch {
+    return "lost";
+  }
+}
+
+export interface VisibilityRecoveryHooks {
+  readonly isModelLoaded: () => boolean;
+  readonly isGenerating: () => boolean;
+  readonly onRecoverNeeded: (reason: "webgpu-lost") => void;
+  readonly minHiddenMs?: number;
+}
+
+/**
+ * T1004: Listen to `visibilitychange` and trigger recovery UI if mobile
+ * background suspension evicted the WebGPU adapter.
+ */
+export function mountVisibilityRecoveryUI(hooks: VisibilityRecoveryHooks): () => void {
+  if (typeof document === "undefined") return () => {};
+  let hiddenAt: number | null = document.hidden ? Date.now() : null;
+  let probing = false;
+
+  const onVisibilityChange = (): void => {
+    if (document.hidden) {
+      hiddenAt = Date.now();
+      return;
+    }
+    const elapsed = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    if (
+      probing ||
+      !shouldProbeForegroundHealth({
+        hiddenDurationMs: elapsed,
+        modelLoaded: hooks.isModelLoaded(),
+        generating: hooks.isGenerating(),
+        minHiddenMs: hooks.minHiddenMs,
+      })
+    ) {
+      return;
+    }
+    const rawGpu =
+      typeof navigator !== "undefined" && "gpu" in navigator
+        ? Reflect.get(navigator, "gpu")
+        : undefined;
+    const reqAdapter =
+      rawGpu && typeof rawGpu === "object" ? Reflect.get(rawGpu, "requestAdapter") : undefined;
+    const gpuObj: GpuAdapterProbeLike | undefined =
+      rawGpu && typeof rawGpu === "object" && typeof reqAdapter === "function"
+        ? {
+            requestAdapter: () => Promise.resolve(Reflect.apply(reqAdapter, rawGpu, [])),
+          }
+        : undefined;
+    probing = true;
+    void probeWebGpuAdapterHealth(gpuObj)
+      .then((status) => {
+        if (status === "lost") {
+          hooks.onRecoverNeeded("webgpu-lost");
+        }
+      })
+      .finally(() => {
+        probing = false;
+      });
+  };
+
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  };
+}

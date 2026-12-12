@@ -83,6 +83,7 @@ export const en = {
   "code.copyFailed": "Copy failed",
   "chat.scrollToBottom": "Jump to latest",
   "localFolder.unsupportedHint": "Folder picker is unavailable in this browser — select a .gguf file or pick a model from the catalog.",
+  "recovery.backgroundGpuLost": "WebGPU context was released while the tab was in the background. Reload the model or switch to CPU to continue.",
 };
 
 export type MessageKey = keyof typeof en;

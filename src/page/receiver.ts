@@ -19,6 +19,7 @@ import { clearAllKept, showKept, updateStorageBanner } from "./list.ts";
 import { showSettings } from "./settings.ts";
 import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
 import { classifyError, recoveryActionsFor, WorkerCrashSupervisor } from "./recovery.ts";
+import { mountVisibilityRecoveryUI } from "./mobile-ui.ts";
 import { isolating, unregistered } from "./isolation.ts";
 import { dispatchWorkerMessage, endsWork, ofThisLoad, WORKER_MESSAGE_DOMAINS } from "./heard.ts";
 import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
@@ -367,3 +368,26 @@ worker.onerror = async (event) => {
     }
   });
 };
+
+// T1004: Probe WebGPU liveness when returning from a backgrounded mobile tab and surface recovery actions if evicted
+mountVisibilityRecoveryUI({
+  isModelLoaded: () => ready,
+  isGenerating: () => generating,
+  onRecoverNeeded: () => {
+    const notice = t("recovery.backgroundGpuLost");
+    statusText.textContent = notice;
+    const retryLoad = () => select.dispatchEvent(new Event("change", { bubbles: true }));
+    messageWithActions("model error", notice, recoveryActionsFor("WebGPU device lost"), async (action) => {
+      if (action === "reload-6bit") {
+        location.assign(addressWith(location.href, { bits: "6" }));
+      } else if (action === "fallback-cpu") {
+        location.assign(addressWith(location.href, { without: "gpu" }));
+      } else if (action === "clear-cache") {
+        await clearAllKept();
+        retryLoad();
+      } else {
+        retryLoad();
+      }
+    });
+  },
+});
