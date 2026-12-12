@@ -13,6 +13,7 @@ import { sourceOf, headerInts } from "./sources.ts";
 import type { SourceKind } from "./sources.ts";
 import { convert, converter, prefetchKept } from "./convert.ts";
 import { translated } from "./translate.ts";
+import { TokenizerBytesCache } from "./reuse.ts";
 import { lastLine, told, errorMessage } from "../failure.ts";
 import type { Options } from "../contracts/python.ts";
 import type { GpuChose, GpuSaid, Listed, OfHuggingFace, OfThisSite, OfTwoFiles, OfTwoUrls, Ready, Status, Threads, ThreadsCompared } from "../contracts/messages.ts";
@@ -25,6 +26,8 @@ function localOptions(model: OfThisSite | OfTwoFiles | OfTwoUrls, head: Uint8Arr
   const dtype = llm.checkpoint_dtype(ints, model.bytes, model.options ?? {});
   return { ...model.options, dtype };
 }
+
+export const tokenizerCache = new TokenizerBytesCache();
 
 export async function load(model: Listed, signal: AbortSignal, id: number): Promise<void> {
   signal.throwIfAborted();

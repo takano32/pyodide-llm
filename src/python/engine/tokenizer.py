@@ -59,6 +59,9 @@ from engine.proxy import plain
 _SINGLE_BYTE: tuple[bytes, ...] = tuple(bytes((b,)) for b in range(256))
 
 
+_SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
+
+
 class Tokenizer:
     """llama2.c's tokenizer.bin: sentencepiece pieces with their scores.
 
@@ -157,6 +160,8 @@ class Tokenizer:
         if literal and (self.literally is None or specials):
             raise ValueError(f"A {self.kind} tokenizer reads no text literally" if self.literally is None
                              else "A text read literally has no specials.")
+        if _SURROGATE_RE.search(text):
+            text = _SURROGATE_RE.sub("\ufffd", text)
         encoding = self.literally if literal else self.encoding
         tokens, first = [], True
         for said, read in self.replaced:
