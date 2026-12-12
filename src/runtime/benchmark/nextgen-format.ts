@@ -2,13 +2,39 @@
 import { layoutCacheFor } from "../gpu/pipeline-cache.ts";
 import type { NextgenKernel, NextgenRow } from "../contracts/benchmark.ts";
 export const DEFAULT_ROUNDS = 5;
+export const MAX_ROUNDS = 50;
+export const DEFAULT_GPU_TIMEOUT_MS = 15_000;
+
+export function normalizeRounds(rounds: number | undefined): number {
+  if (typeof rounds !== "number" || !Number.isFinite(rounds)) return DEFAULT_ROUNDS;
+  return Math.min(MAX_ROUNDS, Math.max(1, Math.floor(rounds)));
+}
+
+export async function withTimeout<T>(promise: Promise<T>, timeoutMs: number | undefined, label: string): Promise<T> {
+  if (typeof timeoutMs !== "number" || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    return promise;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(timeoutMs)} ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 export const STORAGE_BIT = 0x0080; // GPUBufferUsage.STORAGE
 export const UNIFORM_BIT = 0x0040; // GPUBufferUsage.UNIFORM
 export const COPY_DST_BIT = 0x0008; // GPUBufferUsage.COPY_DST
 
 export function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
+  const finite = values.filter((v) => Number.isFinite(v));
+  if (finite.length === 0) return Number.NaN;
+  const sorted = finite.sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
@@ -50,6 +76,7 @@ export async function runGpuDispatches(
   steps: { code: string; buffers: BufferSpec[]; workgroups: [number, number, number] }[],
   rounds: number,
   now: () => number,
+  timeoutMs: number = DEFAULT_GPU_TIMEOUT_MS,
 ): Promise<number> {
   const created: GPUBuffer[] = [];
   const passes: { pipeline: GPUComputePipeline; bindGroup: GPUBindGroup; workgroups: [number, number, number] }[] = [];
@@ -78,7 +105,7 @@ export async function runGpuDispatches(
         pass.end();
       }
       device.queue.submit([encoder.finish()]);
-      await device.queue.onSubmittedWorkDone();
+      await withTimeout(device.queue.onSubmittedWorkDone(), timeoutMs, "WebGPU dispatch");
     };
     await submitOnce(); // warmup
     const times: number[] = [];
@@ -105,18 +132,20 @@ export function makeRow(
   gpuError: string | undefined,
 ): NextgenRow {
   const row: NextgenRow = { kernel, label, shape };
-  if (cpuMs !== undefined && cpuMs > 0) {
+  const validCpu = cpuMs !== undefined && Number.isFinite(cpuMs) && cpuMs > 0;
+  const validGpu = gpuMs !== undefined && Number.isFinite(gpuMs) && gpuMs > 0;
+  if (validCpu) {
     row.cpuMs = cpuMs;
     row.cpuTokPerSec = 1000 / cpuMs;
     row.cpuGflops = flops / (cpuMs * 1e6);
   } else if (cpuError) {
     row.cpuError = cpuError;
   }
-  if (gpuMs !== undefined && gpuMs > 0) {
+  if (validGpu) {
     row.gpuMs = gpuMs;
     row.gpuTokPerSec = 1000 / gpuMs;
     row.gpuGflops = flops / (gpuMs * 1e6);
-    if (cpuMs !== undefined && cpuMs > 0) row.speedup = cpuMs / gpuMs;
+    if (validCpu) row.speedup = cpuMs / gpuMs;
   } else if (gpuNone) {
     row.gpuNone = gpuNone;
   } else if (gpuError) {
@@ -134,14 +163,17 @@ export function adapterLabel(adapter: GPUAdapter): string {
   return parts.length ? parts.join(" · ") : "WebGPU adapter";
 }
 
-export async function openGpu(gpuApi: GPU | undefined): Promise<{ handle?: GpuHandle; none?: string }> {
+export async function openGpu(
+  gpuApi: GPU | undefined,
+  timeoutMs: number = DEFAULT_GPU_TIMEOUT_MS,
+): Promise<{ handle?: GpuHandle; none?: string }> {
   if (!gpuApi) return { none: "WebGPU unavailable" };
-  const adapter = await gpuApi.requestAdapter();
+  const adapter = await withTimeout(gpuApi.requestAdapter(), timeoutMs, "WebGPU requestAdapter");
   if (!adapter) return { none: "navigator.gpu gave no adapter" };
   const fallback = typeof adapter.info?.isFallbackAdapter === "boolean" ? adapter.info.isFallbackAdapter : null;
   const label = adapterLabel(adapter);
   if (fallback) return { none: `fallback adapter (${label}): not timed` };
-  const device = await adapter.requestDevice();
+  const device = await withTimeout(adapter.requestDevice(), timeoutMs, "WebGPU requestDevice");
   return { handle: { device, adapterName: label, fallback } };
 }
 

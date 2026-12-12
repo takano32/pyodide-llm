@@ -3,7 +3,7 @@
 // Runs in its own worker (and can also be invoked directly in tests with a mock GPU).
 import { errorMessage, errorName } from "../failure.ts";
 import type { Answer, Failed, NextgenFound, NextgenRow, Staged, ToNextgen } from "../contracts/benchmark.ts";
-import { DEFAULT_ROUNDS, openGpu } from "./nextgen-format.ts";
+import { DEFAULT_GPU_TIMEOUT_MS, normalizeRounds, openGpu } from "./nextgen-format.ts";
 import type { GpuHandle } from "./nextgen-format.ts";
 import {
   benchErgoMoe,
@@ -28,8 +28,10 @@ export async function runNextgenBenchmarks(opts: {
   rounds?: number;
   now?: () => number;
   onStage?: (stage: Staged) => void;
+  timeoutMs?: number;
 } = {}): Promise<NextgenFound> {
-  const rounds = Math.max(1, opts.rounds ?? DEFAULT_ROUNDS);
+  const rounds = normalizeRounds(opts.rounds);
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_GPU_TIMEOUT_MS;
   const now = opts.now ?? (() => performance.now());
   const gpuApi = opts.gpu ?? (typeof navigator !== "undefined" ? navigator.gpu : undefined);
   const totalStages = 1 + CASES.length;
@@ -39,14 +41,14 @@ export async function runNextgenBenchmarks(opts: {
   let handle: GpuHandle | undefined;
   let gpuNoneReason: string | undefined;
   try {
-    const opened = await openGpu(gpuApi);
+    const opened = await openGpu(gpuApi, timeoutMs);
     handle = opened.handle;
     gpuNoneReason = opened.none;
   } catch (error) {
     gpuNoneReason = errorMessage(error);
   }
 
-  const ctx: NextgenCaseContext = { handle, gpuNoneReason, rounds, now };
+  const ctx: NextgenCaseContext = { handle, gpuNoneReason, rounds, now, timeoutMs };
   const rows: NextgenRow[] = [];
 
   try {

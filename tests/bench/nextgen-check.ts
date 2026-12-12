@@ -135,4 +135,89 @@ assert.equal(exported.nextgen?.rows.length, 4);
 const whole = reportOf({ results: { nextgen: sectionResult }, environment: env, hidden: "" });
 assert.ok(whole.markdown.includes("#### Next-gen kernels"));
 
+// 4. Boundary rounds sanitization (0, negative, NaN, Infinity, fractional) (T2385)
+for (const badRounds of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, 1.8]) {
+  const res = await runNextgenBenchmarks({ rounds: badRounds });
+  assert.equal(res.rows.length, 4);
+  for (const row of res.rows) {
+    assert.ok(typeof row.cpuMs === "number" && Number.isFinite(row.cpuMs) && row.cpuMs > 0);
+    assert.ok(typeof row.cpuTokPerSec === "number" && Number.isFinite(row.cpuTokPerSec));
+    assert.ok(typeof row.cpuGflops === "number" && Number.isFinite(row.cpuGflops));
+  }
+}
+
+// 5. Adapter request timeout degrades cleanly to CPU-only fallback (T2385)
+const hangingAdapterGpu = {
+  requestAdapter: () => new Promise<GPUAdapter | null>(() => {}),
+} as unknown as GPU;
+const adapterTimedOut = await runNextgenBenchmarks({ gpu: hangingAdapterGpu, rounds: 1, timeoutMs: 15 });
+assert.equal(adapterTimedOut.webgpu, false);
+assert.equal(adapterTimedOut.rows.length, 4);
+for (const row of adapterTimedOut.rows) {
+  assert.ok(row.gpuNone?.includes("timed out"), `expected timeout gpuNone, got ${row.gpuNone}`);
+  assert.ok(typeof row.cpuMs === "number" && Number.isFinite(row.cpuMs) && row.cpuMs > 0);
+}
+
+// 6. GPU dispatch timeout records per-case gpuError, frees all buffers, and keeps JSON schema valid (T2385)
+let leakCreated = 0;
+let leakDestroyed = 0;
+const hangingDispatchGpu = {
+  requestAdapter: async () =>
+    ({
+      info: { vendor: "mock", architecture: "hang", device: "HangGPU", description: "", isFallbackAdapter: false },
+      requestDevice: async () =>
+        ({
+          createBuffer: ({ size, usage }: GPUBufferDescriptor) => {
+            leakCreated += 1;
+            return {
+              size,
+              usage,
+              destroy: () => {
+                leakDestroyed += 1;
+              },
+            } as unknown as GPUBuffer;
+          },
+          createShaderModule: () => ({}) as GPUShaderModule,
+          createComputePipeline: () => ({ getBindGroupLayout: () => ({}) as GPUBindGroupLayout }) as unknown as GPUComputePipeline,
+          createBindGroup: () => ({}) as GPUBindGroup,
+          createCommandEncoder: () =>
+            ({
+              beginComputePass: () => ({
+                setPipeline: () => {},
+                setBindGroup: () => {},
+                dispatchWorkgroups: () => {},
+                end: () => {},
+              }),
+              finish: () => ({}) as GPUCommandBuffer,
+            }) as unknown as GPUCommandEncoder,
+          queue: {
+            writeBuffer: () => {},
+            submit: () => {},
+            onSubmittedWorkDone: () => new Promise<void>(() => {}),
+          },
+          destroy: () => {},
+        }) as unknown as GPUDevice,
+    }) as unknown as GPUAdapter,
+} as unknown as GPU;
+
+const dispatchTimedOut = await runNextgenBenchmarks({ gpu: hangingDispatchGpu, rounds: 1, timeoutMs: 15 });
+assert.equal(dispatchTimedOut.webgpu, true);
+assert.equal(dispatchTimedOut.rows.length, 4);
+assert.ok(leakCreated > 0, "expected buffers to be created before dispatch timeout");
+assert.equal(leakCreated, leakDestroyed, "all GPU buffers must be destroyed on dispatch timeout");
+for (const row of dispatchTimedOut.rows) {
+  assert.ok(row.gpuError?.includes("timed out"), `expected timeout gpuError, got ${row.gpuError}`);
+  assert.equal(row.gpuMs, undefined);
+  assert.ok(typeof row.cpuMs === "number" && Number.isFinite(row.cpuMs) && row.cpuMs > 0);
+}
+const timeoutExport = benchmarkJsonOf({
+  results: { nextgen: nextgenResult({ result: dispatchTimedOut }) },
+  environment: env,
+  exportedAt: "2026-12-11T00:00:00.000Z",
+});
+const timeoutRoundTrip = JSON.parse(JSON.stringify(timeoutExport)) as typeof timeoutExport;
+assert.equal(timeoutRoundTrip.schemaVersion, 1);
+assert.equal(timeoutRoundTrip.nextgen?.rows.length, 4);
+
 console.log("nextgen-check: ok");
+

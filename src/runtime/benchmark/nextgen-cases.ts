@@ -38,10 +38,11 @@ export type NextgenCaseContext = {
   gpuNoneReason: string | undefined;
   rounds: number;
   now: () => number;
+  timeoutMs?: number;
 };
 
 export async function benchMxfp4(ctx: NextgenCaseContext): Promise<NextgenRow> {
-  const { handle, gpuNoneReason, rounds, now } = ctx;
+  const { handle, gpuNoneReason, rounds, now, timeoutMs } = ctx;
   const r = 512;
   const c = 512;
   const blocksPerRow = c / 32;
@@ -77,6 +78,7 @@ export async function benchMxfp4(ctx: NextgenCaseContext): Promise<NextgenRow> {
         }],
         rounds,
         now,
+        timeoutMs,
       );
     } catch (e) {
       gpuErr = errorMessage(e);
@@ -86,7 +88,7 @@ export async function benchMxfp4(ctx: NextgenCaseContext): Promise<NextgenRow> {
 }
 
 export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow> {
-  const { handle, gpuNoneReason, rounds, now } = ctx;
+  const { handle, gpuNoneReason, rounds, now, timeoutMs } = ctx;
   const dim = 256;
   const expertDim = 512;
   const experts = 16;
@@ -189,6 +191,7 @@ export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow>
         ],
         rounds,
         now,
+        timeoutMs,
       );
     } catch (e) {
       gpuErr = errorMessage(e);
@@ -208,7 +211,7 @@ export async function benchErgoMoe(ctx: NextgenCaseContext): Promise<NextgenRow>
 }
 
 export async function benchSparseAttention(ctx: NextgenCaseContext): Promise<NextgenRow> {
-  const { handle, gpuNoneReason, rounds, now } = ctx;
+  const { handle, gpuNoneReason, rounds, now, timeoutMs } = ctx;
   const nHeads = 8;
   const nKvHeads = 2;
   const headSize = 64;
@@ -296,6 +299,7 @@ export async function benchSparseAttention(ctx: NextgenCaseContext): Promise<Nex
         ],
         rounds,
         now,
+        timeoutMs,
       );
     } catch (e) {
       gpuErr = errorMessage(e);
@@ -315,7 +319,7 @@ export async function benchSparseAttention(ctx: NextgenCaseContext): Promise<Nex
 }
 
 export async function benchVitEncoder(ctx: NextgenCaseContext): Promise<NextgenRow> {
-  const { handle, gpuNoneReason, rounds, now } = ctx;
+  const { handle, gpuNoneReason, rounds, now, timeoutMs } = ctx;
   const numPatches = 64;
   const patchDim = 192;
   const embedDim = 256;
@@ -383,6 +387,7 @@ export async function benchVitEncoder(ctx: NextgenCaseContext): Promise<NextgenR
         ],
         rounds,
         now,
+        timeoutMs,
       );
     } catch (e) {
       gpuErr = errorMessage(e);
