@@ -1,5 +1,6 @@
 // @module ergo_residual
-// T845.2.3: Amazon Ergo post-sublayer RMSNorm + per-dim learned gate residual add into FP32 residual stream.
+// T845.2.3, T1065: Amazon Ergo post-sublayer RMSNorm + per-dim learned gate residual add into FP32 residual stream.
+// Preserves uniform control flow across both workgroupBarrier() calls and guards dim==0 / eps<=0.
 
 struct ErgoResidualParams {
   dim: u32,
@@ -29,7 +30,9 @@ fn main(@builtin(local_invocation_id) lid: vec3u) {
   if (tid == 0u) {
     var total = 0.0;
     for (var t = 0u; t < 64u; t++) { total += er_ss[t]; }
-    er_ss[0] = inverseSqrt(total / f32(er_p.dim) + er_p.eps);
+    let safe_dim = max(er_p.dim, 1u);
+    let safe_eps = max(er_p.eps, 1e-12);
+    er_ss[0] = inverseSqrt(total / f32(safe_dim) + safe_eps);
   }
   workgroupBarrier();
   let inv = er_ss[0];

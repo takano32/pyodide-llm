@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1065 [中][WebGPU][WGSL] `gated_residual.wgsl` / `ergo_residual.wgsl` のインプレース残差加算におけるバリア同期と数値安定性テスト追加 — 未着手
-  - [ ] T1065.1 [中][WebGPU] `gated_residual.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1065.1.1 [中][WGSL] `gated_residual.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1065.1.2 [中][WebGPU] `gated_residual.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1065.2 [中][WGSL] `gated_residual.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1065.2.1 [中][WGSL] `gated_residual.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1065.2.2 [中][WebGPU] `gated_residual.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1065.3 [低][検証] `gated_residual.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1065.3.1 [低][テスト] `gated_residual.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1065.3.2 [低][CI] `gated_residual.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1066 [中][WebGPU][WGSL] `vit_patch_embed.wgsl` / `vit_attn.wgsl` の任意解像度画像（非正方形・パッチ端数）パディング処理の境界検証 — 未着手
   - [ ] T1066.1 [中][WebGPU] `vit_patch_embed.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1066.1.1 [中][WGSL] `vit_patch_embed.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -16520,21 +16510,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1065 [中][WebGPU][WGSL] `gated_residual.wgsl` / `ergo_residual.wgsl` のインプレース残差加算におけるバリア同期と数値安定性テスト追加 — 状態: **未着手**
-- 背景: 新世代アーキテクチャ向け残差シェーダの回帰を防ぐ。
-
-#### T1065.1 [中][WebGPU] `gated_residual.wgsl` の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1065.1.1 [中][WGSL] `gated_residual.wgsl` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1065.1.2 [中][WebGPU] `gated_residual.wgsl` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1065.2 [中][WGSL] `gated_residual.wgsl` の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1065.2.1 [中][WGSL] `gated_residual.wgsl` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1065.2.2 [中][WebGPU] `gated_residual.wgsl` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1065.3 [低][検証] `gated_residual.wgsl` の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1065.3.1 [低][テスト] `gated_residual.wgsl` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1065.3.2 [低][CI] `gated_residual.wgsl` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1066 [中][WebGPU][WGSL] `vit_patch_embed.wgsl` / `vit_attn.wgsl` の任意解像度画像（非正方形・パッチ端数）パディング処理の境界検証 — 状態: **未着手**
 - 背景: モバイル撮影写真（4:3 / 16:9 / 縦長）での異常出力や範囲外読み出しを防ぐ。
