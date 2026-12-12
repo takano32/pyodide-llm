@@ -165,6 +165,12 @@ assert.ok(
   "tests/browser/mobile-overflow.ts must verify MutationObserver idle bounds and main-thread responsiveness (T980)",
 );
 
+// T2084: chat.css mobile 1rem prompt anti-zoom, high-contrast, reduced-motion, and narrow-width overflow guards
+assert.match(chatCss, /@media\s*\(max-width:\s*640px\)[\s\S]*?#prompt\s*\{[^}]*font-size:\s*1rem;/, "chat.css mobile #prompt must use 1rem font-size to prevent iOS Safari zoom");
+assert.match(chatCss, /@media\s*\(prefers-contrast:\s*more\)/, "chat.css must define prefers-contrast: more rules");
+assert.match(chatCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/, "chat.css must define prefers-reduced-motion: reduce rules");
+assert.match(chatCss, /header,\s+footer,\s+#composer\s*\{[^}]*max-width:\s*100%;/, "chat.css must cap header/footer/#composer max-width: 100%");
+
 console.log(
   `styles-responsive-check: ok (5 picker partials, ${pairs.length * 2} WCAG AA light/dark contrast pairs, Biome CSS lint, mobile overflow CI wired)`,
 );

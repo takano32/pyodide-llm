@@ -882,7 +882,7 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
     padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
   }
   #prompt {
-    font-size: 0.94rem;
+    font-size: 1rem;
     line-height: 1.4;
     padding: 6px 2px;
     max-height: 68px;
@@ -1120,4 +1120,24 @@ body.landscape-compact #prompt {
 body.drawer-scroll-lock #chat {
   overflow: hidden;
   touch-action: none;
+}
+
+/* T2084: High-contrast & narrow-viewport overflow hardening for chat.css */
+header,
+footer,
+#composer {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+@media (prefers-contrast: more) {
+  #composer {
+    border-width: 2px;
+  }
+  #run {
+    outline: 2px solid CanvasText;
+    outline-offset: 1px;
+  }
+  .bubble {
+    border: 1px solid var(--line);
+  }
 }
