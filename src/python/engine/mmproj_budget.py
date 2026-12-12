@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -246,3 +247,139 @@ def plan_vision_batch_budget(
 
     assert best is not None
     return best
+
+
+VISION_RESOLUTION_PRESETS: dict[str, dict[str, int | float | str]] = {
+    "balanced": {
+        "name": "balanced",
+        "desktop_max_side": 768,
+        "mobile_8gb_max_side": 640,
+        "mobile_4gb_max_side": 512,
+        "max_tiles": 1,
+        "tile_overlap_px": 0,
+        "min_side_floor": 128,
+        "max_images": 4,
+    },
+    "ocr_document": {
+        "name": "ocr_document",
+        "desktop_max_side": 1280,
+        "mobile_8gb_max_side": 960,
+        "mobile_4gb_max_side": 768,
+        "max_tiles": 4,
+        "tile_overlap_px": 32,
+        "min_side_floor": 256,
+        "max_images": 2,
+    },
+    "ocr_code": {
+        "name": "ocr_code",
+        "desktop_max_side": 1536,
+        "mobile_8gb_max_side": 1024,
+        "mobile_4gb_max_side": 768,
+        "max_tiles": 6,
+        "tile_overlap_px": 32,
+        "min_side_floor": 256,
+        "max_images": 1,
+    },
+}
+
+
+def resolve_vision_preset(preset: str) -> dict[str, int | float | str]:
+    """Return a copy of the named vision resolution/tiling preset (T1251)."""
+    if preset not in VISION_RESOLUTION_PRESETS:
+        raise ValueError(
+            f"Unknown vision preset: {preset!r} (expected one of {sorted(VISION_RESOLUTION_PRESETS)})"
+        )
+    return dict(VISION_RESOLUTION_PRESETS[preset])
+
+
+def plan_ocr_tile_grid(
+    width: int,
+    height: int,
+    *,
+    preset: str = "ocr_document",
+    device_memory_gb: float | None = None,
+    patch_size: int = 16,
+    merge_size: int = 2,
+    hidden_dim: int = 1024,
+) -> dict[str, Any]:
+    """Compute an aspect-aware high-resolution tile grid for OCR (documents, receipts, code) (T1251)."""
+    if width <= 0 or height <= 0:
+        raise ValueError("Image dimensions must be positive")
+    cfg = resolve_vision_preset(preset)
+    limits = mobile_vision_limits(device_memory_gb)
+    mem_ceiling = float(limits["memory_ceiling_mb"])
+    if device_memory_gb is not None and device_memory_gb <= 4.0:
+        target_max_side = int(cfg["mobile_4gb_max_side"])
+        max_tiles = min(int(cfg["max_tiles"]), 2)
+    elif device_memory_gb is not None and device_memory_gb <= 8.0:
+        target_max_side = int(cfg["mobile_8gb_max_side"])
+        max_tiles = min(int(cfg["max_tiles"]), 4)
+    else:
+        target_max_side = int(cfg["desktop_max_side"])
+        max_tiles = int(cfg["max_tiles"])
+
+    overlap = int(cfg["tile_overlap_px"])
+    factor = patch_size * merge_size
+    tile_side = max(int(cfg["min_side_floor"]), (min(int(limits["max_side"]), target_max_side) // factor) * factor)
+
+    per_tile = estimate_patch_budget(
+        tile_side,
+        tile_side,
+        patch_size=patch_size,
+        merge_size=merge_size,
+        max_size=tile_side,
+        hidden_dim=hidden_dim,
+    )
+    per_tile_mem = float(per_tile["estimated_memory_mb"])
+    per_tile_tokens = int(per_tile["tokens"])
+    max_mem_tiles = max(1, int(mem_ceiling // per_tile_mem)) if per_tile_mem > 0 else max_tiles
+    effective_max_tiles = min(max_tiles, max_mem_tiles)
+
+    aspect = width / float(height)
+    best_grid = (1, 1)
+    best_score = float("inf")
+    # Choose (cols, rows) <= effective_max_tiles whose aspect matches the source image and maximizes legibility
+    for cols in range(1, effective_max_tiles + 1):
+        for rows in range(1, effective_max_tiles + 1):
+            if cols * rows > effective_max_tiles:
+                continue
+            if cols * rows == 1 and max(width, height) > tile_side and effective_max_tiles > 1:
+                continue
+            grid_aspect = cols / float(rows)
+            aspect_err = abs(math.log(max(aspect, 1e-6) / max(grid_aspect, 1e-6)))
+            coverage_bonus = -0.05 * (cols * rows)
+            score = aspect_err + coverage_bonus
+            if score < best_score:
+                best_score = score
+                best_grid = (cols, rows)
+
+    cols, rows = best_grid
+    n_tiles = cols * rows
+    total_mem = round(per_tile_mem * n_tiles, 2)
+    total_tokens = per_tile_tokens * n_tiles
+
+    # Compute overlapping tile bounding boxes in original pixel coordinates
+    step_x = width / float(cols)
+    step_y = height / float(rows)
+    half_ov = overlap // 2
+    boxes: list[tuple[int, int, int, int]] = []
+    for r in range(rows):
+        y0 = max(0, int(round(r * step_y)) - (half_ov if r > 0 else 0))
+        y1 = min(height, int(round((r + 1) * step_y)) + (half_ov if r < rows - 1 else 0))
+        for c in range(cols):
+            x0 = max(0, int(round(c * step_x)) - (half_ov if c > 0 else 0))
+            x1 = min(width, int(round((c + 1) * step_x)) + (half_ov if c < cols - 1 else 0))
+            boxes.append((x0, y0, x1, y1))
+
+    return {
+        "preset": preset,
+        "grid": (cols, rows),
+        "tile_count": cols * rows,
+        "tile_side": tile_side,
+        "tile_overlap_px": overlap,
+        "boxes": boxes,
+        "total_tokens": total_tokens,
+        "total_memory_mb": total_mem,
+        "memory_ceiling_mb": mem_ceiling,
+        "fits": total_mem <= mem_ceiling,
+    }
