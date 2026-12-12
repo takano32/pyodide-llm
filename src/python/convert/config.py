@@ -1,5 +1,7 @@
 # config.json as the converter reads it: the flow every family shares. What a family reads and refuses of its own is
 # in convert/families/ (T359), looked up here by the config's model_type.
+import math
+
 from engine.layers import rope_magnitude
 
 from convert.families import FAMILIES, family_of, named
@@ -16,7 +18,10 @@ def normalize(config):
         # such a config.json ran at theta 10000, unscaled and rotating whole heads, and wrote nonsense (the review
         # of T106): the old names are what this file reads
         scaling = {key: value for key, value in rope.items() if key not in ("rope_theta", "partial_rotary_factor")}
-        config = {**config, "rope_theta": rope.get("rope_theta", config.get("rope_theta", 10000.0))}
+        raw_theta = rope.get("rope_theta")
+        if raw_theta is None:
+            raw_theta = config.get("rope_theta")
+        config = {**config, "rope_theta": 10000.0 if raw_theta is None else raw_theta}
         if scaling.get("rope_type", scaling.get("type", "default")) != "default":
             config["rope_scaling"] = scaling
         if "partial_rotary_factor" in rope:
@@ -75,10 +80,25 @@ def check_config(config):
                f"models are supported")
     for key in ("hidden_size", "intermediate_size", "num_hidden_layers", "num_attention_heads", "vocab_size",
                 "max_position_embeddings"):
-        if not isinstance(config.get(key), int) or config[key] <= 0:
+        val = config.get(key)
+        if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
             refuse(f"its config.json has no usable {key}")
     dim, n_heads = config["hidden_size"], config["num_attention_heads"]
     n_kv_heads = config.get("num_key_value_heads", n_heads)
+    if "head_dim" in config and config["head_dim"] is not None:
+        raw_hd = config["head_dim"]
+        if isinstance(raw_hd, bool) or not isinstance(raw_hd, int) or raw_hd <= 0 or raw_hd % 2:
+            refuse(f"its config.json has an invalid head_dim={raw_hd!r}")
+    for opt_key in ("rope_theta", "rms_norm_eps"):
+        if opt_key in config and config[opt_key] is not None:
+            opt_val = config[opt_key]
+            if (
+                isinstance(opt_val, bool)
+                or not isinstance(opt_val, (int, float))
+                or not math.isfinite(float(opt_val))
+                or float(opt_val) <= 0.0
+            ):
+                refuse(f"its config.json has an invalid {opt_key}={opt_val!r}")
     size = head_size(config)
     # a head of another size than dim / n_heads (T124) only where q and o are matrices of their own: a Llama's.
     # GPT-2's c_attn and GPT-NeoX's query_key_value are cut into heads of dim / n_heads
@@ -86,7 +106,7 @@ def check_config(config):
     divides = not dim % n_heads and size == dim // n_heads
     # (T694: a number of key-value heads a layer, a list as a GGUF may say them, is no number the engine reads; a
     # family that reads one a kind has made it its own names before this, families/gemma4.py)
-    if not isinstance(size, int) or size <= 0 or size % 2 or not isinstance(n_kv_heads, int) \
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0 or size % 2 or not isinstance(n_kv_heads, int) \
             or isinstance(n_kv_heads, bool) or n_kv_heads <= 0 or n_heads % n_kv_heads \
             or not (divides or (config.get("head_dim") and family.free_heads)):
         refuse("its attention heads do not divide the hidden size the way llama2.c expects")
@@ -135,3 +155,16 @@ def checkpoint_header(config, source, max_seq_len):
     return (config["hidden_size"], config["intermediate_size"], config["num_hidden_layers"],
             config["num_attention_heads"], config.get("num_key_value_heads", config["num_attention_heads"]),
             vocab_size if shared_classifier else -vocab_size, min(config["max_position_embeddings"], max_seq_len))
+
+
+def resolved_config_defaults(config: dict) -> dict[str, float | int]:
+    """T1137: Return effective `(rope_theta, head_dim, rms_norm_eps)` after normalization and fallback rules."""
+    norm = normalize(config)
+    check_config(norm)
+    raw_theta = norm.get("rope_theta")
+    raw_eps = norm.get("rms_norm_eps")
+    return {
+        "rope_theta": 10000.0 if raw_theta is None else float(raw_theta),
+        "head_dim": int(head_size(norm)),
+        "rms_norm_eps": 1e-5 if raw_eps is None else float(raw_eps),
+    }
