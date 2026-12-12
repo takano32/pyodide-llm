@@ -4945,6 +4945,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1106.3](T1106.md) [低][検証] `kernels/ceilings.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1106.3.1](T1106.md) [低][テスト] `kernels/ceilings.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1106.3.2](T1106.md) [低][ベンチマーク] `kernels/ceilings.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1107](T1107.md) [中][WASM][保守] `kernels/blocks/token.ts` と `token_relaxed.ts` の共通ループ構造を整理し修正漏れを防止
+  - [x] [T1107.1](T1107.md) [中][WASM] `kernels/blocks/token.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1107.1.1](T1107.md) [中][WASM] `kernels/blocks/token.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1107.1.2](T1107.md) [中][性能] `kernels/blocks/token.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1107.2](T1107.md) [中][WASM] `kernels/blocks/token.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1107.2.1](T1107.md) [中][WASM] `kernels/blocks/token.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1107.2.2](T1107.md) [中][性能] `kernels/blocks/token.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1107.3](T1107.md) [低][検証] `kernels/blocks/token.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1107.3.1](T1107.md) [低][テスト] `kernels/blocks/token.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1107.3.2](T1107.md) [低][ベンチマーク] `kernels/blocks/token.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

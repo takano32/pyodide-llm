@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1107 [中][WASM][保守] `kernels/blocks/token.ts` と `token_relaxed.ts` の共通ループ構造を整理し修正漏れを防止 — 未着手
-  - [ ] T1107.1 [中][WASM] `kernels/blocks/token.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1107.1.1 [中][WASM] `kernels/blocks/token.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1107.1.2 [中][性能] `kernels/blocks/token.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1107.2 [中][WASM] `kernels/blocks/token.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1107.2.1 [中][WASM] `kernels/blocks/token.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1107.2.2 [中][性能] `kernels/blocks/token.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1107.3 [低][検証] `kernels/blocks/token.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1107.3.1 [低][テスト] `kernels/blocks/token.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1107.3.2 [低][ベンチマーク] `kernels/blocks/token.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1108 [中][WASM][保守] `kernels/kernel/nextgen.ts` の新アーキテクチャ向け演算（MLA/iRoPE/Gated Residual）の単体ベンチ・精度回帰テスト追加 — 未着手
   - [ ] T1108.1 [中][WASM] `kernels/kernel/nextgen.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1108.1.1 [中][WASM] `kernels/kernel/nextgen.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -16270,21 +16260,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1107 [中][WASM][保守] `kernels/blocks/token.ts` と `token_relaxed.ts` の共通ループ構造を整理し修正漏れを防止 — 状態: **未着手**
-- 背景: 片方だけ修正されて標準版と Relaxed 版の挙動が乖離する事故を防ぐ。
-
-#### T1107.1 [中][WASM] `kernels/blocks/token.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1107.1.1 [中][WASM] `kernels/blocks/token.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1107.1.2 [中][性能] `kernels/blocks/token.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1107.2 [中][WASM] `kernels/blocks/token.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1107.2.1 [中][WASM] `kernels/blocks/token.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1107.2.2 [中][性能] `kernels/blocks/token.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1107.3 [低][検証] `kernels/blocks/token.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1107.3.1 [低][テスト] `kernels/blocks/token.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1107.3.2 [低][ベンチマーク] `kernels/blocks/token.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1108 [中][WASM][保守] `kernels/kernel/nextgen.ts` の新アーキテクチャ向け演算（MLA/iRoPE/Gated Residual）の単体ベンチ・精度回帰テスト追加 — 状態: **未着手**
 - 背景: 次世代モデル演算の CPU パス品質を継続保証する。
