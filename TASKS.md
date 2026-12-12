@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1229 [低][Python][品質] `src/python/engine/compare.py` の複数モデル同時比較における公平な乱数シード固定・統計指標（TTFT・tok/s・総時間）算出テスト — 未着手
-  - [ ] T1229.1 [低][監査] `src/python/engine/compare.py` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1229.1.1 [低][分析] `src/python/engine/compare.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1229.1.2 [低][設計] `src/python/engine/compare.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1229.2 [低][実装] `src/python/engine/compare.py` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1229.2.1 [低][実装] `src/python/engine/compare.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1229.2.2 [低][ゲート] `src/python/engine/compare.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1229.3 [低][検証] `src/python/engine/compare.py` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1229.3.1 [低][テスト] `src/python/engine/compare.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1229.3.2 [低][ビルド] `src/python/engine/compare.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1230 [低][Python][品質] `src/python/engine/schema_record.py` の JSON Schema バリデーションエラー位置情報（JSONPath）表示改善 — 未着手
   - [ ] T1230.1 [低][監査] `src/python/engine/schema_record.py` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1230.1.1 [低][分析] `src/python/engine/schema_record.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -7458,21 +7448,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1229 [低][Python][品質] `src/python/engine/compare.py` の複数モデル同時比較における公平な乱数シード固定・統計指標（TTFT・tok/s・総時間）算出テスト — 状態: **未着手**
-- 背景: 比較モードの結果再現性と指標精度を保証する。
-
-#### T1229.1 [低][監査] `src/python/engine/compare.py` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1229.1.1 [低][分析] `src/python/engine/compare.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1229.1.2 [低][設計] `src/python/engine/compare.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1229.2 [低][実装] `src/python/engine/compare.py` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1229.2.1 [低][実装] `src/python/engine/compare.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1229.2.2 [低][ゲート] `src/python/engine/compare.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1229.3 [低][検証] `src/python/engine/compare.py` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1229.3.1 [低][テスト] `src/python/engine/compare.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1229.3.2 [低][ビルド] `src/python/engine/compare.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1230 [低][Python][品質] `src/python/engine/schema_record.py` の JSON Schema バリデーションエラー位置情報（JSONPath）表示改善 — 状態: **未着手**
 - 背景: スキーマ違反時の原因箇所を即座に把握できるようにする。

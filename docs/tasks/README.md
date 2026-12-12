@@ -6475,6 +6475,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1228.3](T1228.md) [低][検証] `tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1228.3.1](T1228.md) [低][テスト] `tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1228.3.2](T1228.md) [低][CI] `tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1229](T1229.md) [低][Python][品質] `src/python/engine/compare.py` の複数モデル同時比較における公平な乱数シード固定・統計指標（TTFT・tok/s・総時間）算出テスト
+  - [x] [T1229.1](T1229.md) [低][監査] `src/python/engine/compare.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1229.1.1](T1229.md) [低][分析] `src/python/engine/compare.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1229.1.2](T1229.md) [低][設計] `src/python/engine/compare.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1229.2](T1229.md) [低][実装] `src/python/engine/compare.py` のリファクタリング適用とラチェット更新
+    - [x] [T1229.2.1](T1229.md) [低][実装] `src/python/engine/compare.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1229.2.2](T1229.md) [低][ゲート] `src/python/engine/compare.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1229.3](T1229.md) [低][検証] `src/python/engine/compare.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1229.3.1](T1229.md) [低][テスト] `src/python/engine/compare.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1229.3.2](T1229.md) [低][ビルド] `src/python/engine/compare.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1231](T1231.md) [高][マルチモーダル][Vision] 666 行に肥大化した `src/page/image.ts` を画像リサイズ/EXIF 回転補正・動画フレーム抽出・UI プレビューへ分割
   - [x] [T1231.1](T1231.md) [高][マルチモーダル] `src/page/image.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1231.1.1](T1231.md) [高][分析] `src/page/image.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
