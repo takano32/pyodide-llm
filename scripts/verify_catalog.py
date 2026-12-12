@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ CATALOG_PATH = ROOT / "catalog" / "models.json"
 SCHEMA_PATH = ROOT / "catalog" / "schema.json"
 
 VALID_DTYPES = frozenset({"int8", "int6", "int4", "ternary", "float16", "float32", "mxfp4"})
+PINNED_REV_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def _is_record(value: Any) -> bool:
@@ -271,6 +273,84 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
         if _is_record(conv) and "dtype" in conv and conv["dtype"] is not None:
             if not isinstance(conv["dtype"], str) or conv["dtype"] not in VALID_DTYPES:
                 errors.append(f"{mid}.conversion.dtype: unsupported dtype {conv['dtype']!r}")
+
+    # T2582: catalog hygiene & archive invariants (unique names, pinned revisions,
+    # symmetric shares, unshared weight duplicate detection, no orphaned licenses/formerIds)
+    by_id: dict[str, dict[str, Any]] = {str(e.get("id", "")): e for e in models}
+    seen_names: set[str] = set()
+    used_repos: set[str] = set()
+    repo_revs: dict[str, set[str]] = {}
+    weight_groups: dict[tuple[str, str, str], list[str]] = {}
+
+    errors.extend(
+        f'formerIds["{old_id}"]: deprecated id still active in catalog.models'
+        for old_id in former_ids
+        if old_id in id_set
+    )
+
+    for entry in models:
+        mid = str(entry.get("id", ""))
+        name = entry.get("name")
+        if isinstance(name, str):
+            if name in seen_names:
+                errors.append(f'{mid}.name: duplicate model display name "{name}"')
+            seen_names.add(name)
+
+        for repo_key in ("source", "original"):
+            val = entry.get(repo_key)
+            if isinstance(val, str) and val:
+                used_repos.add(val)
+
+        sh = entry.get("shares")
+        if isinstance(sh, list):
+            if mid not in sh:
+                errors.append(f"{mid}.shares: must include own id")
+            sh_set = set(sh)
+            for peer_id in sh:
+                peer = by_id.get(peer_id)
+                if peer is not None:
+                    peer_sh = peer.get("shares")
+                    if not isinstance(peer_sh, list) or set(peer_sh) != sh_set:
+                        errors.append(f'{mid}.shares: asymmetric shares group with "{peer_id}"')
+
+        hf = entry.get("hf")
+        if _is_record(hf):
+            repo = hf.get("repo")
+            rev = hf.get("revision")
+            if isinstance(repo, str) and repo:
+                used_repos.add(repo)
+                if isinstance(rev, str):
+                    if not PINNED_REV_RE.match(rev):
+                        errors.append(f'{mid}.hf.revision: must be 40-char commit SHA, got "{rev}"')
+                    repo_revs.setdefault(repo, set()).add(rev)
+                    wkey = (repo, rev, json.dumps(hf.get("weights"), sort_keys=True))
+                    weight_groups.setdefault(wkey, []).append(mid)
+            for sub_key in ("vocabulary", "mmproj"):
+                sub = hf.get(sub_key)
+                if _is_record(sub):
+                    srepo = sub.get("repo")
+                    srev = sub.get("revision")
+                    if isinstance(srepo, str) and srepo:
+                        used_repos.add(srepo)
+                    if isinstance(srev, str) and not PINNED_REV_RE.match(srev):
+                        errors.append(f'{mid}.hf.{sub_key}.revision: must be 40-char commit SHA, got "{srev}"')
+
+    for repo, revs in sorted(repo_revs.items()):
+        if len(revs) > 1:
+            errors.append(f'hf.repo "{repo}": conflicting revisions {sorted(revs)}')
+
+    for (repo, _rev, _w), group_ids in weight_groups.items():
+        if len(group_ids) > 1:
+            group_set = set(group_ids)
+            for gid in group_ids:
+                gsh = by_id[gid].get("shares")
+                if not isinstance(gsh, list) or not group_set.issubset(set(gsh)):
+                    errors.append(f'{gid}: duplicate weights for "{repo}" without symmetric shares ({group_ids})')
+
+    errors.extend(
+        f'catalog.licenses["{orphan}"]: orphaned license entry not referenced by any model'
+        for orphan in sorted(set(licenses.keys()) - used_repos)
+    )
 
     return errors
 
