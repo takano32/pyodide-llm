@@ -46,3 +46,31 @@
 
 - **選定指針**: 1B〜3B 帯でメモリ制約が厳しい端末（モバイル・32-bit WASM 2 GiB 枠）は **`Q4_K`**（`int8` 比で約 45% 削減・帯域比最大 ~1.8×）を優先し、日本語やコード生成で `Q4_K` の出力劣化が顕在化するモデルでは **`int6`**（`int8` 比で約 26% 削減・PPL 変化 +0.17%・最大 logits 誤差 0.299 で `Q4_K` の約 1/3）を選択する。
 - **再計測コマンド**: `python3 scripts/quantize.py --bench-ppl --bench-formats int8,int6,q4_k,q6_k --json`
+
+## マルチトークン予測（MTP）ヘッド対応の拡張設計メモ（T1187）
+
+DeepSeek-V3 / Qwen4 系で普及する Multi-Token Prediction（MTP）モジュールを、既存の speculative decoding 基盤（`src/python/engine/speculative.py`）へ最小差分で接続するための Python 優先設計方針。
+
+### 1. 既存 speculative 基盤との接続ポイント
+
+- **現行構造**: `SpeculativeDecoder` は独立した `draft` / `target` の 2 モデルを保持し、検証時に `_verify_batch()`（`target.forward_many_logits()`）と `_rewind_if_supported()`（`truncate_kv_cache()`）を呼ぶ。
+- **MTP との差分**: MTP は別モデルを持たず、本体モデルの最終層隠れ状態 $h_t$ と直前トークン埋め込み $e_{t+1}$ を `eh_proj`（`[dim, 2*dim]`）で結合し、軽量な 1〜$D$ 段の MTP ブロック＋共有 `wcls` で $k$ 個先のドラフトトークンを提案する。
+- **拡張インターフェース**: `speculative.py` のドラフト生成部を `DraftProposer` プロトコル（`propose(hidden, last_token, pos, k) -> list[int]`）へ分離し、既存 2 モデル方式（`ModelDraftProposer`）と単一モデル MTP 方式（`MtpDraftProposer`）を同一の検証・採択・統計（`SpeculativeStats`）ループで扱う。
+
+### 2. 変換器・`FORM`・チェックポイント配置契約
+
+- **変換器の現状と拡張**: `convert/families/qwen4.py` の `is_mtp_tensor()` は現行で `mtp.*` テンソルを安全スキップしている。MTP 有効化時はオプトイン（例: `--include-mtp`、既定オフで既存モデルサイズを維持）とし、`enorm` / `hnorm` / `eh_proj` と各 MTP ブロックの重みを末尾へ出力する。
+- **`FORM` スキーマ**: `mtp: {depth: int, shared_embed: bool, shared_head: bool}`（`depth=0` は無効）を追加する。`Dims` 属性および `footprint()` の `options` 鍵と衝突しない名前空間を維持する。
+- **`engine/layout.py` の `Row` 契約**: MTP テンソル群（`mtp_enorm` / `mtp_hnorm` / `mtp_eh_proj` / `mtp_wq` 等）は必ず本体 `wcls` の後ろに末尾追加する。これにより `depth=0` の既存チェックポイントのバイト配置と完全後方互換を保つ。
+
+### 3. 推論・KV ロールバック・メモリ予算の境界条件
+
+- **隠れ状態の受け渡し**: `Llama.forward()` / `forward_many_logits()` に最終層隠れ状態キャッシュ（`last_hidden` または `return_hidden=True`）を設け、MTP ヘッドが `token_embedding_table` と `wcls` をゼロコピー共有する。
+- **KV / 再帰状態の巻き戻し**: ドラフト棄却時は本体 KV と MTP ブロック KV を同一 `pos` へ巻き戻す。`non_rewindable_reason()` が非 `None` のハイブリッド層（`qwen35` / `lfm2`）では `Llama.snapshot_state()` / `restore_state()` によるスナップショット復元を前提とし、未対応環境では自動で通常デコードへフォールバックする。
+- **メモリ見積もり（`footprint()`）**: 埋め込み表と `wcls` を共有するため、MTP 1 段あたりの追加常駐メモリは「本体 1 層分 + `eh_proj`（`2 * dim^2`）+ MTP 1 層分の KV」のみで済み、独立ドラフトモデル常駐より 32-bit WASM 枠に収めやすい。
+
+### 4. 段階的実装ロードマップ
+
+1. **Phase 1（Python 参照実装）**: `engine/speculative.py` に `MtpDraftProposer` を追加し、極小合成モデルで greedy / stochastic 検証が単独デコードと一致することを単体テストで固定する。
+2. **Phase 2（変換・レイアウト対応）**: `convert/` と `engine/layout.py` に `FORM["mtp"]` および末尾 `Row` 配置を追加し、`footprint()` 計算へ反映する。
+3. **Phase 3（Wasm/WebGPU 接続）**: `src/runtime/forward.ts` の `forwardManyLogits` と連携させ、バッチ検証と MTP 1 段ディスパッチを GPU/SIMD 上で実行する。
