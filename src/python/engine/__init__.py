@@ -1,1 +1,176 @@
-# The parts of the engine (T348). src/python/llm.py is the window: import from there.
+"""The parts of the engine (T348). ``src/python/llm.py`` is the window: import from there.
+
+Provides strict lazy submodule resolution and input validation for the ``engine`` package (T1601).
+"""
+
+from __future__ import annotations
+
+import importlib
+import keyword
+from types import ModuleType
+from typing import Final
+
+MAX_SUBMODULE_NAME_LEN: Final[int] = 64
+
+SUBMODULES: Final[frozenset[str]] = frozenset(
+    {
+        "arch_setup",
+        "asr",
+        "audio",
+        "benchmark_check",
+        "benchmark_report",
+        "branches",
+        "cache_health",
+        "checkpoint",
+        "compare",
+        "context_window",
+        "decide",
+        "diagnostics",
+        "document",
+        "document_chunker",
+        "dtypes",
+        "embed_protocol",
+        "embeddings",
+        "ergo_ops",
+        "expert_index",
+        "external",
+        "ffi_bridge",
+        "forward_plan",
+        "gated_residual",
+        "generation",
+        "gpu_layouts",
+        "gpu_plan",
+        "gpu_shaders",
+        "gpu_tape",
+        "gpufit",
+        "grammar",
+        "grammar_mask",
+        "grammar_schema",
+        "history",
+        "image_gen",
+        "joint_head",
+        "kernels",
+        "kv_cache",
+        "kv_q8",
+        "kv_snapshot",
+        "layers",
+        "layout",
+        "layout_core",
+        "layout_defs",
+        "layouts",
+        "llama4",
+        "marian",
+        "mcp_client",
+        "mcp_protocol",
+        "mcp_server",
+        "mla",
+        "mmproj",
+        "mmproj_budget",
+        "mmproj_vision",
+        "model",
+        "modelforward",
+        "modelsetup",
+        "moe",
+        "multitab",
+        "ngram_ple",
+        "openai_compat",
+        "packing",
+        "pfml",
+        "plan",
+        "pointer_head",
+        "presets",
+        "pretokenize",
+        "proxy",
+        "rag",
+        "rag_hybrid",
+        "repetition",
+        "rwkv7",
+        "sampler",
+        "sampler_cpu",
+        "sampler_processors",
+        "schema_record",
+        "sentence_stream",
+        "sparse_attn",
+        "speculative",
+        "storage_plan",
+        "structured_doc",
+        "structured_doc_glossary",
+        "structured_doc_parsers",
+        "structured_doc_types",
+        "support_report",
+        "tensors",
+        "thermal",
+        "tokenizer",
+        "tool_calling",
+        "tools",
+        "tools_sandbox",
+        "translating",
+        "translation",
+        "tts",
+        "ui_panels",
+        "video",
+        "worker_rpc",
+        "worker_state",
+    }
+)
+
+__all__: Final[tuple[str, ...]] = (
+    "MAX_SUBMODULE_NAME_LEN",
+    "SUBMODULES",
+    "available_submodules",
+    "load_submodule",
+    "validate_submodule_name",
+)
+
+
+def validate_submodule_name(name: str) -> str:
+    """Validate that ``name`` is a safe, well-formed public ``engine`` submodule identifier."""
+    if not isinstance(name, str):
+        raise TypeError(f"engine submodule name must be str, got {type(name).__name__}")
+    if not name or not name.strip():
+        raise ValueError("engine submodule name must not be empty")
+    if len(name) > MAX_SUBMODULE_NAME_LEN:
+        raise ValueError(
+            f"engine submodule name exceeds maximum length ({len(name)} > {MAX_SUBMODULE_NAME_LEN})"
+        )
+    if name != name.strip():
+        raise ValueError(f"engine submodule name must not have leading or trailing whitespace: {name!r}")
+    if "\x00" in name:
+        raise ValueError("engine submodule name must not contain NUL bytes")
+    if "/" in name or "\\" in name or "." in name:
+        raise ValueError(f"engine submodule name must be a single module identifier, not a path: {name!r}")
+    if name.startswith("_"):
+        raise ValueError(f"engine submodule name must not be private or dunder: {name!r}")
+    if not name.isascii() or not name.isidentifier() or keyword.iskeyword(name):
+        raise ValueError(f"engine submodule name is not a valid ASCII Python identifier: {name!r}")
+    return name
+
+
+def available_submodules() -> tuple[str, ...]:
+    """Return the sorted tuple of registered ``engine`` submodule names."""
+    return tuple(sorted(SUBMODULES))
+
+
+def load_submodule(name: str) -> ModuleType:
+    """Validate and lazily import a registered ``engine`` submodule by name."""
+    validated = validate_submodule_name(name)
+    if validated not in SUBMODULES:
+        raise ModuleNotFoundError(
+            f"unknown engine submodule {validated!r}",
+            name=f"{__name__}.{validated}",
+        )
+    return importlib.import_module(f"{__name__}.{validated}")
+
+
+def __getattr__(name: str) -> ModuleType:
+    """Lazily resolve registered ``engine`` submodules on attribute access (PEP 562)."""
+    if not isinstance(name, str):
+        raise TypeError(f"attribute name must be str, got {type(name).__name__}")
+    if name in SUBMODULES:
+        return load_submodule(name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    """Expose both package-level helpers and registered submodules for introspection."""
+    return sorted(set(globals()) | set(SUBMODULES))
