@@ -35,15 +35,42 @@ import { line } from "./sections-line.ts";
 // a caught value, where its words are read
 const stage = (name: string, at: number, of: number) => postMessage({ stage: name, at, of } satisfies Staged);
 
-self.onmessage = async ({ data }: MessageEvent<ToSections>) => {
-  try {
-    const result = data.step === "device" ? await device() : data.step === "cpu" ? await cpu(data.threads)
-      : await line(data, stage);
-    postMessage({ step: data.step, result } satisfies Answer<SectionsResults[keyof SectionsResults]>);
-  } catch (error) {
-    postMessage({ step: data.step, error: failed(error) } satisfies Failed);
+export const DEFAULT_THREAD_COUNTS: readonly number[] = [1, 2, 4];
+const SPAWN_TIMEOUT_MS = 15_000;
+
+export function normalizeThreadCounts(counts: number[] | undefined): number[] {
+  if (!Array.isArray(counts) || counts.length === 0) return [...DEFAULT_THREAD_COUNTS];
+  const seen = new Set<number>();
+  const out: number[] = [];
+  for (const raw of counts) {
+    if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 1) continue;
+    const n = Math.floor(raw);
+    if (!seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+    }
   }
-};
+  return out.length > 0 ? out : [1];
+}
+
+export function safeMsPerToken(times: number[]): number {
+  const finite = times.filter((v) => Number.isFinite(v) && v >= 0);
+  if (finite.length === 0) return 1e-3;
+  finite.sort((a, b) => a - b);
+  return Math.max(1e-3, finite[finite.length >> 1]);
+}
+
+if (typeof self !== "undefined") {
+  self.onmessage = async ({ data }: MessageEvent<ToSections>) => {
+    try {
+      const result = data.step === "device" ? await device() : data.step === "cpu" ? await cpu(data.threads)
+        : await line(data, stage);
+      postMessage({ step: data.step, result } satisfies Answer<SectionsResults[keyof SectionsResults]>);
+    } catch (error) {
+      postMessage({ step: data.step, error: failed(error) } satisfies Failed);
+    }
+  };
+}
 // What a caught value is said as. T367.4: a file of this build that is gone (the page was left open across a
 // deployment) is said as that, alone, and ends the step wherever it is caught: a section measures this build, and what
 // half of its files measure is nothing to report.
@@ -116,12 +143,30 @@ function fillWeights(memory: WebAssembly.Memory, base: number, { plan }: Pick<Mo
 // a software thread of forward.ts, as the model's worker starts one (src/runtime/worker/alone.ts's spawnThread)
 const spawn: Spawn = (data) => new Promise((resolve, reject) => {
   const worker = new Worker(new URL("../helper.ts", import.meta.url), { type: "module" });
-  worker.onmessage = () => resolve({ terminate: () => worker.terminate() });
-  worker.onerror = async (event) => reject(await unstarted(event, import.meta.url, event.message ?? "a software thread did not start"));
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    worker.terminate();
+    reject(new Error(`a software thread did not start within ${SPAWN_TIMEOUT_MS / 1000} s`));
+  }, SPAWN_TIMEOUT_MS);
+  worker.onmessage = () => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    resolve({ terminate: () => worker.terminate() });
+  };
+  worker.onerror = async (event) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    reject(await unstarted(event, import.meta.url, event.message ?? "a software thread did not start"));
+  };
   worker.postMessage(data);
 });
 
-async function cpu(counts = [1, 2, 4]): Promise<CpuFound> {
+async function cpu(rawCounts?: number[]): Promise<CpuFound> {
+  const counts = normalizeThreadCounts(rawCounts);
   const forward = await named(import.meta.url, () => import("../forward.ts"));
   const shared = self.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined";
   const kernels = shared ? await kernelsOf(forward, "shared") : await kernelsOf(forward, "plain");
@@ -162,8 +207,7 @@ async function cpu(counts = [1, 2, 4]): Promise<CpuFound> {
         engine.forward(1 + i, (WARM + i) % SHAPE.seqLen, true);
         times.push(performance.now() - began);
       }
-      times.sort((a, b) => a - b);
-      const ms = times[times.length >> 1];
+      const ms = safeMsPerToken(times);
       const logits = engine.logits();
       // a prompt of 16 tokens at positions 0 to 15, over and over (the keys and values of those positions are rewritten)
       engine.forwardMany(PROMPT, 0);
@@ -173,9 +217,9 @@ async function cpu(counts = [1, 2, 4]): Promise<CpuFound> {
         engine.forwardMany(PROMPT, 0);
         blocks.push(performance.now() - began);
       }
-      blocks.sort((a, b) => a - b);
+      const blockMs = safeMsPerToken(blocks);
       rows.push({ asked, threads, msPerToken: ms, GBps: model.size / (ms / 1000) / 1e9,
-                  promptMsPerToken: blocks[blocks.length >> 1] / PROMPT.length, finite: logits.every(Number.isFinite) });
+                  promptMsPerToken: blockMs / PROMPT.length, finite: logits.every(Number.isFinite) });
       // T163: the ceilings right after the row they are held against (a phone that warms up slows both alike): reading
       // at the same count, and the compute loops after the row of one thread
       if (ceilings) { const c = ceilings; c.read.push({ threads, ...(await attempt(() => c.reading(threads))) }); }
