@@ -12,6 +12,7 @@ import { SAFETENSORS } from "./repository.ts";
 import type { Model } from "./model.ts";
 import type { Alone, GpuChose } from "../runtime/contracts/messages.ts";
 import { CpuSpeedSchema, GpuRememberedSchema, RememberedModelSchema, UsageSchema, parseJson } from "../runtime/schemas.ts";
+import { STORAGE_KEYS, canonicalStorageKey } from "./persistence.ts";
 
 /** where the page keeps a thing: localStorage, unless sessionStorage is asked for (reading either may throw) */
 type Place = () => Storage;
@@ -108,3 +109,51 @@ export function remember(entry: Model | undefined, kept = false) {
   keep("model", entry && entry.id !== "local" ? JSON.stringify({ id: entry.id, kept }) : null);
 }
 export const recalled = fromUrl || entryOf(requested) ? undefined : remembered();
+
+// T1316: Canonical key specification and legacy-fallback recall helper aligned with persistence.ts.
+
+export const REMEMBERED_KEY_SPEC = {
+  model: { canonical: STORAGE_KEYS.model, legacy: "model" },
+  offline: { canonical: STORAGE_KEYS.offline, legacy: "offline" },
+  cpuSpeed: { canonical: STORAGE_KEYS.cpuSpeed, legacy: CPU_SPEED_KEY },
+  gpuUsage: { canonical: STORAGE_KEYS.gpuUsage, legacy: USAGE_KEY },
+  gpu: (entry: Parameters<typeof keptAs>[0]) => ({
+    canonical: canonicalStorageKey(gpuKey(entry)),
+    legacy: gpuKey(entry),
+  }),
+  threads: (id: string) => ({
+    canonical: canonicalStorageKey(threadsKey(id)),
+    legacy: threadsKey(id),
+  }),
+} as const;
+
+/**
+ * Read a setting from its canonical `pyodide-llm:*` key, falling back to the legacy key
+ * and promoting the legacy value into the canonical key on hit.
+ */
+export function recallWithLegacyFallback<T>(
+  canonicalKey: string,
+  legacyKey: string,
+  read: (text: string | null) => T,
+  otherwise: T,
+  place = LOCAL,
+): T {
+  try {
+    const store = place();
+    const canonicalRaw = store.getItem(canonicalKey);
+    if (canonicalRaw !== null) return read(canonicalRaw);
+    const legacyRaw = store.getItem(legacyKey);
+    if (legacyRaw !== null) {
+      try {
+        store.setItem(canonicalKey, legacyRaw);
+      } catch (error) {
+        console.warn(`legacy key promotion failed for ${canonicalKey} (${String(error)})`);
+      }
+      return read(legacyRaw);
+    }
+    return read(null);
+  } catch (error) {
+    console.warn(`storage fallback read failed for ${canonicalKey} (${String(error)})`);
+    return otherwise;
+  }
+}

@@ -297,3 +297,96 @@ export async function mountEphemeralStorageBanner(
   anchor.insertAdjacentElement("afterend", banner);
   return banner;
 }
+
+// T1316: Unified localStorage/sessionStorage key naming convention (`pyodide-llm:<key>`)
+// and lossless legacy-key migration helpers shared with remembered.ts.
+export const STORAGE_KEY_PREFIX = "pyodide-llm:";
+
+export const STORAGE_KEYS = {
+  model: `${STORAGE_KEY_PREFIX}model`,
+  offline: `${STORAGE_KEY_PREFIX}offline`,
+  cpuSpeed: `${STORAGE_KEY_PREFIX}benchmark:cpu`,
+  gpuUsage: `${STORAGE_KEY_PREFIX}gpu:usage`,
+  ephemeralBannerDismissed: `${STORAGE_KEY_PREFIX}ephemeral-storage-banner-dismissed`,
+} as const;
+
+export const LEGACY_STORAGE_KEY_MAP: Readonly<Record<string, string>> = {
+  model: STORAGE_KEYS.model,
+  offline: STORAGE_KEYS.offline,
+  "benchmark:cpu": STORAGE_KEYS.cpuSpeed,
+  "gpu:usage": STORAGE_KEYS.gpuUsage,
+  [EPHEMERAL_BANNER_DISMISS_KEY]: STORAGE_KEYS.ephemeralBannerDismissed,
+};
+
+const LEGACY_DYNAMIC_PREFIXES = ["gpu:", "threads:"] as const;
+
+/** Build a canonical `pyodide-llm:<key>` storage key (idempotent if already prefixed). */
+export function canonicalStorageKey(key: string): string {
+  return key.startsWith(STORAGE_KEY_PREFIX) ? key : `${STORAGE_KEY_PREFIX}${key}`;
+}
+
+export type StorageMigrationStore = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
+
+export type StorageMigrationResult = {
+  migrated: string[];
+  skipped: string[];
+  errors: string[];
+};
+
+/**
+ * Migrate legacy unprefixed storage keys (from pre-T1316 persistence.ts / remembered.ts)
+ * to the unified `pyodide-llm:*` namespace without overwriting existing canonical values.
+ */
+export function migrateLegacyStorageKeys(
+  store: StorageMigrationStore | null | undefined,
+  options: { removeLegacy?: boolean } = {},
+): StorageMigrationResult {
+  const result: StorageMigrationResult = { migrated: [], skipped: [], errors: [] };
+  if (!store) return result;
+
+  const keysToInspect: string[] = [];
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k !== null) keysToInspect.push(k);
+    }
+  } catch (error) {
+    const msg = errorMessage(error);
+    console.warn(`storage enumeration failed during migration (${msg})`);
+    result.errors.push(msg);
+    return result;
+  }
+
+  for (const oldKey of keysToInspect) {
+    let targetKey: string | undefined = LEGACY_STORAGE_KEY_MAP[oldKey];
+    if (!targetKey && !oldKey.startsWith(STORAGE_KEY_PREFIX)) {
+      if (LEGACY_DYNAMIC_PREFIXES.some((prefix) => oldKey.startsWith(prefix))) {
+        targetKey = canonicalStorageKey(oldKey);
+      }
+    }
+    if (!targetKey || targetKey === oldKey) continue;
+
+    try {
+      const existingCanonical = store.getItem(targetKey);
+      if (existingCanonical !== null) {
+        result.skipped.push(oldKey);
+        continue;
+      }
+      const legacyValue = store.getItem(oldKey);
+      if (legacyValue === null) {
+        result.skipped.push(oldKey);
+        continue;
+      }
+      store.setItem(targetKey, legacyValue);
+      if (options.removeLegacy) {
+        store.removeItem(oldKey);
+      }
+      result.migrated.push(`${oldKey}->${targetKey}`);
+    } catch (error) {
+      const msg = `${oldKey}: ${errorMessage(error)}`;
+      console.warn(`storage key migration failed (${msg})`);
+      result.errors.push(msg);
+    }
+  }
+  return result;
+}
