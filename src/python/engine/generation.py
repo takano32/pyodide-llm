@@ -221,8 +221,11 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
                     yield text
             pos = reused
             sampling_start = time.perf_counter()
+        should_cancel = getattr(model, "should_cancel", None)
         draw = on_gpu = stops = None
         while pos < steps:
+            if should_cancel is not None and should_cancel():
+                break
             if draw is None and pos >= blocks:
                 if blocks:
                     sampling_start = time.perf_counter()  # (the prompt's blocks are through, their text out)
@@ -295,6 +298,9 @@ def generate(model, prompt: str | Sequence[int] = "", steps=256, seed=None, echo
             # drawn ones: the text of each, the history, and the counts of the stats
             ended = False
             for next_token in chosen:
+                if should_cancel is not None and should_cancel():
+                    ended = True
+                    break
                 drawn = pos >= len(rest)
                 if drawn:
                     sampled += 1
