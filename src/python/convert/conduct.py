@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import json
+import math
+import time
+from collections.abc import Callable
+from typing import Final
 
 from convert.conduct_sources import (
     DEFAULT_PROGRESS_INTERVAL_S,
@@ -38,7 +42,10 @@ __all__ = [
     "GGUF_HEAD",
     "GGUF_PIECES",
     "HEAD",
+    "DEFAULT_ETA_ALPHA",
+    "DEFAULT_ETA_MIN_DT_S",
     "DEFAULT_PROGRESS_INTERVAL_S",
+    "EtaSmoother",
     "OVERRIDDEN",
     "OVERRIDES",
     "SOURCES",
@@ -86,6 +93,143 @@ GGUF_PIECES = 16
 # the tensors that came with a head go to the conversion in pieces no larger than the first part of a stream (the
 # worker's is 8 MiB): what converting a piece takes of the memory is what a part takes
 AHEAD = 16 * HEAD
+
+
+
+DEFAULT_ETA_ALPHA: Final[float] = 0.25
+DEFAULT_ETA_MIN_DT_S: Final[float] = 1e-6
+_MIN_EFFECTIVE_RATE: Final[float] = 1e-12
+
+
+def _is_finite_real(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))
+
+
+class EtaSmoother:
+    """Exponential moving average (EMA) throughput/ETA smoother for conversion progress (T1599).
+
+    Smooths instantaneous throughput spikes and dips via:
+        ema_rate = alpha * (delta_done / delta_t) + (1 - alpha) * ema_rate
+        eta_seconds = max(0.0, total - done) / ema_rate
+    """
+
+    def __init__(
+        self,
+        alpha: float = DEFAULT_ETA_ALPHA,
+        *,
+        min_dt_s: float = DEFAULT_ETA_MIN_DT_S,
+        max_eta_s: float | None = None,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        if not _is_finite_real(alpha) or not (0.0 < float(alpha) <= 1.0):
+            raise ValueError(f"alpha must be a finite number in (0, 1], got {alpha!r}.")
+        if not _is_finite_real(min_dt_s) or float(min_dt_s) <= 0.0:
+            raise ValueError(f"min_dt_s must be a positive finite number, got {min_dt_s!r}.")
+        if max_eta_s is not None and (not _is_finite_real(max_eta_s) or float(max_eta_s) <= 0.0):
+            raise ValueError(f"max_eta_s must be None or a positive finite number, got {max_eta_s!r}.")
+        self._alpha: float = float(alpha)
+        self._min_dt_s: float = float(min_dt_s)
+        self._max_eta_s: float | None = None if max_eta_s is None else float(max_eta_s)
+        self._clock: Callable[[], float] = time.monotonic if clock is None else clock
+        self._last_done: float | None = None
+        self._last_time: float | None = None
+        self._ema_rate: float | None = None
+        self._last_eta: float | None = None
+
+    @property
+    def alpha(self) -> float:
+        return self._alpha
+
+    @property
+    def smoothed_rate(self) -> float | None:
+        return self._ema_rate
+
+    @property
+    def eta_seconds(self) -> float | None:
+        return self._last_eta
+
+    def reset(self) -> None:
+        """Reset all accumulated progress and rate history."""
+        self._last_done = None
+        self._last_time = None
+        self._ema_rate = None
+        self._last_eta = None
+
+    def _compute_eta(self, remaining: float) -> float | None:
+        if remaining <= 0.0:
+            return 0.0
+        if self._ema_rate is None or self._ema_rate <= _MIN_EFFECTIVE_RATE:
+            return None
+        eta = remaining / self._ema_rate
+        if not math.isfinite(eta):
+            return self._max_eta_s
+        if self._max_eta_s is not None and eta > self._max_eta_s:
+            return self._max_eta_s
+        return eta
+
+    def update(self, done: float, total: float, *, now: float | None = None) -> float | None:
+        """Record a progress observation and return the smoothed ETA in seconds (or None if unknown)."""
+        t = self._clock() if now is None else now
+        if not (_is_finite_real(done) and _is_finite_real(total) and _is_finite_real(t)):
+            return self._last_eta
+
+        done_f = max(0.0, float(done))
+        total_f = float(total)
+        t_f = float(t)
+
+        if total_f <= 0.0:
+            self._last_eta = None
+            return None
+
+        if done_f >= total_f:
+            self._last_done = done_f
+            self._last_time = t_f
+            self._last_eta = 0.0
+            return 0.0
+
+        if self._last_time is None or self._last_done is None:
+            self._last_done = done_f
+            self._last_time = t_f
+            self._last_eta = None
+            return None
+
+        dt = t_f - self._last_time
+        ddone = done_f - self._last_done
+
+        if dt < 0.0:
+            # Clock moved backwards: resync baseline without corrupting smoothed rate.
+            self._last_done = done_f
+            self._last_time = t_f
+            self._last_eta = self._compute_eta(total_f - done_f)
+            return self._last_eta
+
+        if dt < self._min_dt_s:
+            # Tiny/zero elapsed interval: keep baseline so progress accumulates cleanly.
+            self._last_eta = self._compute_eta(total_f - done_f)
+            return self._last_eta
+
+        if ddone > 0.0:
+            inst_rate = ddone / dt
+            if self._ema_rate is None:
+                self._ema_rate = inst_rate
+            else:
+                self._ema_rate = self._alpha * inst_rate + (1.0 - self._alpha) * self._ema_rate
+            self._last_done = done_f
+            self._last_time = t_f
+        elif ddone == 0.0:
+            # Stalled interval: decay EMA rate toward 0 so ETA rises smoothly instead of dividing by 0.
+            if self._ema_rate is not None:
+                self._ema_rate = (1.0 - self._alpha) * self._ema_rate
+                if self._ema_rate <= _MIN_EFFECTIVE_RATE:
+                    self._ema_rate = 0.0
+            self._last_time = t_f
+        else:
+            # Negative progress delta: resync baseline without poisoning rate.
+            self._last_done = done_f
+            self._last_time = t_f
+
+        self._last_eta = self._compute_eta(total_f - done_f)
+        return self._last_eta
 
 
 def needed(request):
@@ -340,12 +484,16 @@ def conduct(hf, **make):
     """The whole conversion of one model, as a generator of requests."""
     on_state = make.pop("on_state", None)
     on_progress = make.pop("on_progress", None)
+    on_eta = make.pop("on_eta", None)
+    eta_alpha = make.pop("eta_alpha", DEFAULT_ETA_ALPHA)
     progress_interval_s = make.pop("progress_interval_s", DEFAULT_PROGRESS_INTERVAL_S)
     state_interval_s = make.pop("state_interval_s", 0.0)
     progress_clock = make.pop("progress_clock", None)
     progress_throttle = (
         ProgressThrottle(progress_interval_s, clock=progress_clock) if on_progress is not None else None
     )
+    eta_throttle = ProgressThrottle(progress_interval_s, clock=progress_clock) if on_eta is not None else None
+    eta_smoother = EtaSmoother(alpha=eta_alpha, clock=progress_clock) if on_eta is not None else None
     state_throttle = (
         ProgressThrottle(state_interval_s, clock=progress_clock)
         if on_state is not None and state_interval_s and state_interval_s > 0
@@ -361,6 +509,9 @@ def conduct(hf, **make):
         share = conversion.feed(part)
         if on_progress is not None and progress_throttle is not None:
             progress_throttle.call(on_progress, share, progress=share)
+        if on_eta is not None and eta_throttle is not None and eta_smoother is not None:
+            eta_s = eta_smoother.update(share, 1.0)
+            eta_throttle.call(on_eta, share, eta_s, progress=share)
         if on_state is not None:
             if state_throttle is not None:
                 state_throttle.call(on_state, conversion.stream.state, progress=share)
@@ -368,11 +519,15 @@ def conduct(hf, **make):
                 on_state(conversion.stream.state)
         return share
 
-    feed_fn = feed_with_callbacks if (on_state is not None or on_progress is not None) else conversion.feed
+    has_callbacks = on_state is not None or on_progress is not None or on_eta is not None
+    feed_fn = feed_with_callbacks if has_callbacks else conversion.feed
     for name, begin, end in streams:
         yield ("stream", "weights", name, begin, end, before, total, feed_fn)
         before += end - begin
     conversion.finish()
     if on_progress is not None and progress_throttle is not None and not progress_throttle._completed_emitted:
         progress_throttle.call(on_progress, 1.0, progress=1.0, force=True)
+    if on_eta is not None and eta_throttle is not None and eta_smoother is not None and not eta_throttle._completed_emitted:
+        eta_s = eta_smoother.update(1.0, 1.0)
+        eta_throttle.call(on_eta, 1.0, eta_s, progress=1.0, force=True)
     yield ("done", conversion)
