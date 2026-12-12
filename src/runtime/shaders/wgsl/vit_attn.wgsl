@@ -1,5 +1,6 @@
 // @module vit_attn
-// T879.2: WebGPU bidirectional multi-head ViT scaled dot-product attention with online softmax.
+// T879.2, T1066: WebGPU bidirectional multi-head ViT scaled dot-product attention with online softmax
+// and arbitrary-resolution / padded patch bounds guards.
 
 struct VitAttnParams {
   num_patches: u32,
@@ -19,7 +20,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let d = id.x;
   let q_idx = id.y;
   let h = id.z;
-  if (d >= va_p.head_dim || q_idx >= va_p.num_patches || h >= va_p.n_heads) { return; }
+  if (d >= va_p.head_dim || q_idx >= va_p.num_patches || h >= va_p.n_heads || va_p.head_dim == 0u) { return; }
+  let total_elems = va_p.n_heads * va_p.num_patches * va_p.head_dim;
+  if (total_elems > arrayLength(&va_q) || total_elems > arrayLength(&va_k) || total_elems > arrayLength(&va_v) || total_elems > arrayLength(&va_out)) {
+    return;
+  }
   let head_base = h * va_p.num_patches * va_p.head_dim;
   let q_base = head_base + q_idx * va_p.head_dim;
   let scale = inverseSqrt(f32(va_p.head_dim));
