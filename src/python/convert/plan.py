@@ -280,3 +280,51 @@ def rope_table(config, header, which):
     full = np.zeros((seq_len, size // 2), dtype=np.float64)
     full[:, :width // 2] = table
     return full
+
+
+def estimate_conversion_footprint(
+    header: tuple[int, int, int, int, int, int, int],
+    dtype: str,
+    form: dict | None = None,
+    *,
+    stream_chunk_bytes: int = 8 * 1024 * 1024,
+    manifest_overhead_bytes: int = 4096,
+) -> dict[str, int]:
+    """T1138: Estimate exact checkpoint output bytes, storage bytes, and peak conversion memory before converting."""
+    import math
+
+    from engine.dtypes import dtype_of
+    from engine.layout import file_size, tensor_rows
+
+    if len(header) != 7:
+        raise ValueError(f"Expected 7-int checkpoint header, got {len(header)} elements")
+    dim, _hidden, n_layers, n_heads, n_kv_heads, _vocab, seq_len = header
+    if dim <= 0 or n_layers <= 0 or n_heads <= 0 or n_kv_heads <= 0 or seq_len <= 0:
+        raise ValueError(f"Non-positive dimension in header: {header}")
+
+    resolved_dtype = dtype_of(dtype)
+    resolved_form = form_of(form)
+    rows = tensor_rows(header, resolved_form)
+    checkpoint_bytes = int(file_size(rows, resolved_dtype))
+
+    largest_tensor_f32_bytes = 0
+    for row in rows:
+        # Per-layer stacked tensors are converted one layer slice at a time
+        slice_elems = math.prod(row.shape[1:]) if row.per and len(row.shape) > 1 else math.prod(row.shape)
+        largest_tensor_f32_bytes = max(largest_tensor_f32_bytes, int(slice_elems) * 4)
+
+    eff_head_dim = int(resolved_form.get("head_dim") or (dim // n_heads))
+    kv_cache_f16_bytes = int(2 * n_layers * seq_len * n_kv_heads * eff_head_dim * 2)
+    working_buffer_bytes = max(largest_tensor_f32_bytes, max(int(stream_chunk_bytes), 0))
+    storage_bytes = checkpoint_bytes + max(int(manifest_overhead_bytes), 0)
+    peak_memory_bytes = checkpoint_bytes + working_buffer_bytes + kv_cache_f16_bytes
+
+    return {
+        "checkpoint_bytes": checkpoint_bytes,
+        "storage_bytes": storage_bytes,
+        "largest_tensor_f32_bytes": largest_tensor_f32_bytes,
+        "kv_cache_f16_bytes": kv_cache_f16_bytes,
+        "working_buffer_bytes": working_buffer_bytes,
+        "peak_memory_bytes": peak_memory_bytes,
+        "tensor_count": len(rows),
+    }

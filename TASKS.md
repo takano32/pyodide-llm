@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1138 [中][Python][変換] `src/python/convert/plan.py` の変換前メモリ・ストレージ見積もり精度と実出力バイト数の誤差 5% 以内検証 — 未着手
-  - [ ] T1138.1 [中][Python] `src/python/convert/plan.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1138.1.1 [中][分析] `src/python/convert/plan.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1138.1.2 [中][設計] `src/python/convert/plan.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1138.2 [中][Python] `src/python/convert/plan.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1138.2.1 [中][実装] `src/python/convert/plan.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1138.2.2 [中][整合] `src/python/convert/plan.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1138.3 [低][検証] `src/python/convert/plan.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1138.3.1 [低][テスト] `src/python/convert/plan.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1138.3.2 [低][CI] `src/python/convert/plan.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1139 [中][Python][変換] `src/python/convert/local.py` のローカルディレクトリ・ドラッグ＆ドロップ読込時のシャード欠落・index.json 不整合検知強化 — 未着手
   - [ ] T1139.1 [中][Python] `src/python/convert/local.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1139.1.1 [中][分析] `src/python/convert/local.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -16180,21 +16170,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1138 [中][Python][変換] `src/python/convert/plan.py` の変換前メモリ・ストレージ見積もり精度と実出力バイト数の誤差 5% 以内検証 — 状態: **未着手**
-- 背景: 変換開始前の容量チェックが実態と乖離して途中で OPFS 容量不足になるのを防ぐ。
-
-#### T1138.1 [中][Python] `src/python/convert/plan.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1138.1.1 [中][分析] `src/python/convert/plan.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1138.1.2 [中][設計] `src/python/convert/plan.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1138.2 [中][Python] `src/python/convert/plan.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1138.2.1 [中][実装] `src/python/convert/plan.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1138.2.2 [中][整合] `src/python/convert/plan.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1138.3 [低][検証] `src/python/convert/plan.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1138.3.1 [低][テスト] `src/python/convert/plan.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1138.3.2 [低][CI] `src/python/convert/plan.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1139 [中][Python][変換] `src/python/convert/local.py` のローカルディレクトリ・ドラッグ＆ドロップ読込時のシャード欠落・index.json 不整合検知強化 — 状態: **未着手**
 - 背景: ユーザーが一部ファイルのみ選択した際に不足ファイル名を明示する。
