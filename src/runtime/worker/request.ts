@@ -9,13 +9,21 @@ import type { Asked, GpuAsked, ThreadsAsked } from "../contracts/messages.ts";
 // of the benchmark, which comes back to them (T77)
 let pageSwitches: string[] | undefined;
 const ACTIVATION_MODES = ["7", "7-out", "7-down", "8"] as const;
-type ActivationMode = typeof ACTIVATION_MODES[number];
+export type ActivationMode = (typeof ACTIVATION_MODES)[number];
 let pageActivations: ActivationMode | undefined;
 // Only what the engine has a fallback for. A name it does not know is refused there, and the page says so.
-function switchesOf(search: string) {
-  const parameters = new URLSearchParams(search);
-  const names = (parameters.get("without") ?? "").split(",").map((name) => name.trim()).filter(Boolean);
-  if (parameters.get("kernel") === "off" && !names.includes("kernels")) {
+function switchesOf(search: string | undefined): string[] {
+  const parameters = new URLSearchParams(typeof search === "string" ? search : "");
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const raw of (parameters.get("without") ?? "").split(",")) {
+    const name = raw.trim();
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      names.push(name);
+    }
+  }
+  if (parameters.get("kernel") === "off" && !seen.has("kernels")) {
     names.push("kernels");
   }
   return names;
@@ -35,40 +43,65 @@ export let benching = false;
 let round: string[] | undefined;
 
 /** An init or a load came: what it asks for besides the model. (The root stays where a load says none.) */
-export function loadAsked(data: Asked) {
+export function loadAsked(data: Asked): void {
+  if (!data || typeof data !== "object") {
+    throw new Error("loadAsked requires a request object");
+  }
   if (pageSwitches === undefined) {
-    pageSwitches = switchesOf(data.search);
-    const act = new URLSearchParams(data.search).get("activations");
-    const matchedAct = ACTIVATION_MODES.find((m) => m === act); if (matchedAct) pageActivations = matchedAct;
+    const search = typeof data.search === "string" ? data.search : "";
+    pageSwitches = switchesOf(search);
+    const act = new URLSearchParams(search).get("activations");
+    const matchedAct = ACTIVATION_MODES.find((m) => m === act);
+    if (matchedAct) pageActivations = matchedAct;
   }
   threadsRequest = data.threads;
   gpuRequest = data.gpu;
-  root = data.root ?? root;  // (T367.3: the site's root, where models/ is; the page knows it)
-  loadsAhead = Array.isArray(data.ahead) ? data.ahead : undefined;  // (T242; a load of the model page says none)
+  if (typeof data.root === "string" && data.root.length > 0) {
+    root = data.root; // (T367.3: the site's root, where models/ is; the page knows it)
+  }
+  loadsAhead = Array.isArray(data.ahead)
+    ? data.ahead
+        .filter((entry) => Array.isArray(entry))
+        .map((entry) => entry.filter((item): item is string => typeof item === "string"))
+    : undefined; // (T242; a load of the model page says none)
 }
 
 /** T184: the page path found the number of threads: the rounds that follow load the model again on that count */
-export function threadsFound(count: number) {
+export function threadsFound(count: number): void {
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
+    throw new Error(`threadsFound count must be a positive integer, got ${count}`);
+  }
   threadsRequest = { ...threadsRequest, remembered: count };
 }
 
-export function roundsBegan() {
+export function roundsBegan(): void {
   benching = true;
 }
 /** A round of the benchmark loads the model with its own switches (T45) */
-export function roundBegan(without: string[]) {
-  round = without;
+export function roundBegan(without: string[]): void {
+  if (!Array.isArray(without)) {
+    throw new Error("roundBegan requires a switches array");
+  }
+  const next: string[] = [];
+  for (const name of without) {
+    if (typeof name !== "string") {
+      throw new Error(`roundBegan switch must be a string, got ${typeof name}`);
+    }
+    const trimmed = name.trim();
+    if (trimmed) next.push(trimmed);
+  }
+  round = next;
 }
 // also when a round failed or a change of model cancelled it (the review of T76): the next model must not load with a
 // round's switches off while the panel shows them on
-export function roundsEnded() {
-  round = undefined;  // (the page's again, not a round's)
+export function roundsEnded(): void {
+  round = undefined; // (the page's again, not a round's)
   benching = false;
 }
 
 /** The optimizations the load going on leaves out (T52): a round's own, else the page's (?without=relaxed,sampler,
  * and ?kernel=off as it always was) */
-export const switchesNow = () => round ?? pageSwitches ?? [];
+export const switchesNow = (): string[] => round ?? pageSwitches ?? [];
 
 /** T292: the activation rounding mode asked by ?activations=, if any (overrides an entry's default). */
-export const activationsNow = () => pageActivations;
+export const activationsNow = (): ActivationMode | undefined => pageActivations;
