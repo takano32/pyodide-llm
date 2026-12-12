@@ -71,8 +71,8 @@ export type MemoryGrown = { held: number; maximum: number | null; refused?: stri
 export type MemoryResults = { grow: MemoryGrown };
 
 // ---- waiter.ts: the other end of the GPU worker's bridge; it is told once and answers once, with no step
-export type ToWaiter = { memory: SharedArrayBuffer; rounds: number };
-export type Waited = { microseconds: number };
+export type ToWaiter = { memory: SharedArrayBuffer; rounds: number; timeoutMs?: number };
+export type Waited = { microseconds: number; timedOut?: boolean; completedRounds?: number };
 
 // ---- gpu.ts: the GPU, a step at a time (its head says what each does)
 export type GpuModel = "llm-jp-3 150M" | "Llama 3.2 1B" | "Llama 3.2 3B";
