@@ -12635,6 +12635,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1847.3](T1847.md) [中][検証] `src/runtime/shaders/sample.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1847.3.1](T1847.md) [中][テスト] `src/runtime/shaders/sample.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1847.3.2](T1847.md) [中][CI] `src/runtime/shaders/sample.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1848](T1848.md) [低][WebGPU][検証] `src/runtime/shaders/sparse-attn.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1848.1](T1848.md) [低][WebGPU] `src/runtime/shaders/sparse-attn.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1848.1.1](T1848.md) [低][WGSL] `src/runtime/shaders/sparse-attn.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1848.1.2](T1848.md) [低][WebGPU] `src/runtime/shaders/sparse-attn.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1848.2](T1848.md) [低][WGSL] `src/runtime/shaders/sparse-attn.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1848.2.1](T1848.md) [低][WGSL] `src/runtime/shaders/sparse-attn.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1848.2.2](T1848.md) [低][WebGPU] `src/runtime/shaders/sparse-attn.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1848.3](T1848.md) [低][検証] `src/runtime/shaders/sparse-attn.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1848.3.1](T1848.md) [低][テスト] `src/runtime/shaders/sparse-attn.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1848.3.2](T1848.md) [低][CI] `src/runtime/shaders/sparse-attn.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1849](T1849.md) [中][WebGPU][検証] `src/runtime/shaders/stages.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1849.1](T1849.md) [中][WebGPU] `src/runtime/shaders/stages.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1849.1.1](T1849.md) [中][WGSL] `src/runtime/shaders/stages.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

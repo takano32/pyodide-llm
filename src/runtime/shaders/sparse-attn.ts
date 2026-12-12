@@ -1,6 +1,15 @@
-// shaders/sparse-attn.ts (T837.3.1, T837.3.2): WGSL shaders for Qwen Sparse Attention
+// shaders/sparse-attn.ts (T837.3.1, T837.3.2, hardened in T1848): WGSL shaders for Qwen Sparse Attention
 // (block Indexer scoring + selected-block causal Flash Attention).
 import { WGSL_MODULES } from "./wgsl-bundle.ts";
+
+const MAX_U32 = 0xffff_ffff;
+
+function requireU32(value: number, name: string, min: number): number {
+  if (!Number.isSafeInteger(value) || value < min || value > MAX_U32) {
+    throw new Error(`Invalid ${name}: expected integer in [${min}, ${MAX_U32}], got ${value}`);
+  }
+  return value;
+}
 
 export const SPARSE_BLOCK_INDEXER = WGSL_MODULES.sparse_attn;
 
@@ -34,7 +43,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let q_base = h * sp_p.head_size;
   let kv_head_base = kvh * sp_p.seq_len * sp_p.head_size;
   let scale = inverseSqrt(f32(sp_p.head_size));
-  let limit = sp_p.pos + 1u;
+  let limit = min(sp_p.pos + 1u, sp_p.seq_len);
 
   var m_max = -3.402823466e38;
   var l_sum = 0.0;
@@ -62,10 +71,45 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 }
 `;
 
-export function sparseIndexerParams(numBlocks: number, indexHeads: number, indexDim: number, topBlocks: number) {
-  return new Uint32Array([numBlocks, indexHeads, indexDim, topBlocks]);
+export function sparseIndexerParams(numBlocks: number, indexHeads: number, indexDim: number, topBlocks: number): Uint32Array {
+  return new Uint32Array([
+    requireU32(numBlocks, "numBlocks", 1),
+    requireU32(indexHeads, "indexHeads", 1),
+    requireU32(indexDim, "indexDim", 1),
+    requireU32(topBlocks, "topBlocks", 0),
+  ]);
 }
 
-export function sparseAttnParams(nHeads: number, nKvHeads: number, headSize: number, seqLen: number, pos: number, blockSize: number, numSelected: number) {
-  return new Uint32Array([nHeads, nKvHeads, headSize, seqLen, pos, blockSize, numSelected, 0]);
+export function sparseAttnParams(
+  nHeads: number,
+  nKvHeads: number,
+  headSize: number,
+  seqLen: number,
+  pos: number,
+  blockSize: number,
+  numSelected: number,
+): Uint32Array {
+  const checkedHeads = requireU32(nHeads, "nHeads", 1);
+  const checkedKvHeads = requireU32(nKvHeads, "nKvHeads", 1);
+  if (checkedHeads % checkedKvHeads !== 0) {
+    throw new Error(`Invalid GQA head ratio: nHeads (${checkedHeads}) must be a multiple of nKvHeads (${checkedKvHeads})`);
+  }
+  const checkedHeadSize = requireU32(headSize, "headSize", 1);
+  const checkedSeqLen = requireU32(seqLen, "seqLen", 1);
+  const checkedPos = requireU32(pos, "pos", 0);
+  if (checkedPos >= checkedSeqLen) {
+    throw new Error(`Invalid pos: ${checkedPos} must be < seqLen (${checkedSeqLen})`);
+  }
+  const checkedBlockSize = requireU32(blockSize, "blockSize", 1);
+  const checkedNumSelected = requireU32(numSelected, "numSelected", 0);
+  return new Uint32Array([
+    checkedHeads,
+    checkedKvHeads,
+    checkedHeadSize,
+    checkedSeqLen,
+    checkedPos,
+    checkedBlockSize,
+    checkedNumSelected,
+    0,
+  ]);
 }
