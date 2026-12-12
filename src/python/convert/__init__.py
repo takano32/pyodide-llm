@@ -37,6 +37,7 @@ SUBMODULES: Final[frozenset[str]] = frozenset(
         "mlx",
         "mxfp4",
         "plan",
+    "profile",
         "readers",
         "sources",
         "stream",

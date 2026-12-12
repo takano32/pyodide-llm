@@ -1,5 +1,6 @@
 # The conversion as the page and the build drive it: config.json, the tokenizer and the stream of weights together.
 import json
+import time
 
 from engine.dtypes import QUANTIZED, dtype_of
 from engine.proxy import plain
@@ -8,6 +9,7 @@ from convert.beginning import beginning_and_stops, options_of
 from convert.config import check_config, normalize, yarn_attention
 from convert.families import family_of
 from convert.gguf import gguf_model, gguf_read, rope_freqs_values
+from convert.profile import ConversionProfiler
 from convert.stream import PIECE, Kept, Stream
 from convert.vocabulary import gguf_vocabulary, vocabulary_of
 
@@ -24,11 +26,13 @@ class Conversion:
     last (T257): no other tokenizer of the model is left to try. Without it a tokenizer.json that writes out a
     sentencepiece model with its dummy prefix is put off (convert.tokenizer's Later), for the model's own file to be
     read where there is one. piece: see Stream (a test's smaller pieces, T640.11).
+    profile / profile_out (T1585): optional per-tensor conversion profiler (zero overhead when disabled) and optional
+    JSON summary output path or writable text stream populated on finish().
     """
 
     def __init__(self, header, base, config, tokenizer, tokenizer_name, dtype="int8", max_seq_len=4096, start=0,
                  tokenizer_config=None, sink=None, quantize_rows=None, chat_template=None, readers=None, blocks=False,
-                 last=True, piece=PIECE, resume=None):
+                 last=True, piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None):
         try:
             self.config = json.loads(config)
         except ValueError:
@@ -47,22 +51,25 @@ class Conversion:
         tokenizer = bytes(plain(tokenizer))
         vocabulary = vocabulary_of(tokenizer, tokenizer_name, self.config["vocab_size"], tokenizer_config, last)
         self.start(header, base, vocabulary, dtype, max_seq_len, start, sink, quantize_rows, chat_template, readers,
-                   blocks, piece=piece, resume=resume)
+                   blocks, piece=piece, resume=resume, profile=profile, profile_out=profile_out,
+                   profile_clock=profile_clock)
 
     @classmethod
     def from_gguf(cls, head, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None, readers=None, blocks=False,
-                  piece=PIECE, resume=None):
+                  piece=PIECE, resume=None, profile=False, profile_out=None, profile_clock=None):
         """The same from a GGUF file (T74): head is its beginning, as far as the tensors' data (Incomplete when it
         is not). Then feed() the file from self.base on. No config.json and no tokenizer: the GGUF has both."""
         metadata, tensors, base = gguf_read(head)
         table = rope_freqs_values(head, tensors, base, metadata)
         return cls.from_gguf_parts(metadata, tensors, base, dtype=dtype, max_seq_len=max_seq_len, sink=sink,
                                    quantize_rows=quantize_rows, readers=readers, blocks=blocks, piece=piece,
-                                   resume=resume, table=table)
+                                   resume=resume, table=table, profile=profile, profile_out=profile_out,
+                                   profile_clock=profile_clock)
 
     @classmethod
     def from_gguf_parts(cls, metadata, tensors, base, dtype="int8", max_seq_len=4096, sink=None, quantize_rows=None,
-                        readers=None, blocks=False, piece=PIECE, resume=None, table=None):
+                        readers=None, blocks=False, piece=PIECE, resume=None, table=None, profile=False,
+                        profile_out=None, profile_clock=None):
         """T841.2: construct a GGUF Conversion from parsed (metadata, tensors, base), supporting split GGUF shards."""
         header, config = gguf_model(metadata, tensors, base, table=table)
         # T259: a yarn's attn_factor (llama.cpp's rope.scaling.attn_factor) made the attention_factor the engine reads:
@@ -92,11 +99,13 @@ class Conversion:
         vocabulary = gguf_vocabulary(metadata, config["vocab_size"])
         self.base = base
         self.start(header, base, vocabulary, dtype, max_seq_len, base, sink, quantize_rows, readers=readers,
-                   blocks=blocks, headless=None if named else nameless.format("BOS"), piece=piece, resume=resume)
+                   blocks=blocks, headless=None if named else nameless.format("BOS"), piece=piece, resume=resume,
+                   profile=profile, profile_out=profile_out, profile_clock=profile_clock)
         return self
 
     def start(self, header, base, vocabulary, dtype, max_seq_len, start, sink=None, quantize_rows=None,
-              chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE, resume=None):
+              chat_template=None, readers=None, blocks=False, headless=None, piece=PIECE, resume=None,
+              profile=False, profile_out=None, profile_clock=None):
         """vocabulary: convert/vocabulary.py's Vocabulary. sink and quantize_rows: see Writer, readers: see Stream.
         checkpoint is None with a sink: the bytes went there. chat_template: the text of chat_template.jinja, where
         there is one (T127). headless (T505.2): what to refuse a model with whose template begins with no token of
@@ -109,6 +118,15 @@ class Conversion:
         self.stream = (Kept if blocks else Stream)(header, int(base), self.config, dtype, int(max_seq_len),
                                                    start=int(start), sink=sink, quantize_rows=quantize_rows,
                                                    readers=readers, piece=piece, stops=beginning.stop_tokens)
+        self.profiler = None
+        self._profile_out = profile_out
+        if profile or profile_out is not None:
+            self.profiler = (
+                profile
+                if isinstance(profile, ConversionProfiler)
+                else ConversionProfiler(clock=profile_clock or time.perf_counter)
+            )
+            self.profiler.attach(self.stream)
         if resume is not None:
             self.stream.resume(
                 resume["step"],
@@ -119,6 +137,18 @@ class Conversion:
             )
         self.options = options_of(self.stream.form, self.stream.dtype, self.config, vocabulary, beginning)
         self.checkpoint = self.stream.out
+
+    def profile_summary(self, *, top_k=None):
+        """T1585: per-tensor conversion profiling summary dict, or None when profiling is disabled."""
+        if self.profiler is None:
+            return None
+        return self.profiler.summary(top_k=top_k, model_dtype=str(self.stream.dtype))
+
+    def profile_json(self, *, indent=2, top_k=None):
+        """T1585: per-tensor conversion profiling summary as formatted JSON, or None when disabled."""
+        if self.profiler is None:
+            return None
+        return self.profiler.to_json(indent=indent, top_k=top_k, model_dtype=str(self.stream.dtype))
 
     @property
     def longest(self):
@@ -147,3 +177,5 @@ class Conversion:
 
     def finish(self):
         self.stream.finish()
+        if self.profiler is not None and self._profile_out is not None:
+            self.profiler.write_json(self._profile_out, model_dtype=str(self.stream.dtype))
