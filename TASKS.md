@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1026 [中][性能][バンドル] Vite 8 ビルド出力の `modulepreload` リンク監査を `dist-check.ts` に強化し、遅延チャンクの誤プリロードを即座に検出 — 未着手
-  - [ ] T1026.1 [中][分析] `modulepreload` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
-    - [ ] T1026.1.1 [中][性能] `modulepreload` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
-    - [ ] T1026.1.2 [中][設計] `modulepreload` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 未着手
-  - [ ] T1026.2 [中][実装] `modulepreload` のコード分割・遅延ロード適用と依存整理 — 未着手
-    - [ ] T1026.2.1 [中][実装] `modulepreload` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 未着手
-    - [ ] T1026.2.2 [中][ビルド] `modulepreload` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 未着手
-  - [ ] T1026.3 [低][検証] `modulepreload` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 未着手
-    - [ ] T1026.3.1 [低][テスト] `modulepreload` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 未着手
-    - [ ] T1026.3.2 [低][CI] `modulepreload` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 未着手
 - [ ] T1027 [中][性能][起動] Pyodide ランタイム初回ロードの `preconnect` / `dns-prefetch` ヒント最適化と起動フェーズ別タイミング計測（TTFB/WASM/Pyodide/Model） — 未着手
   - [ ] T1027.1 [中][分析] `preconnect` のチャンク構成・依存グラフ・初期ロード影響計測 — 未着手
     - [ ] T1027.1.1 [中][性能] `preconnect` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 未着手
@@ -16620,21 +16610,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1026 [中][性能][バンドル] Vite 8 ビルド出力の `modulepreload` リンク監査を `dist-check.ts` に強化し、遅延チャンクの誤プリロードを即座に検出 — 状態: **未着手**
-- 背景: `FORBIDDEN_INITIAL` リストを最新チャンク名に合わせて更新し回帰を自動検知する。
-
-#### T1026.1 [中][分析] `modulepreload` のチャンク構成・依存グラフ・初期ロード影響計測 — 状態: **未着手**
-##### T1026.1.1 [中][性能] `modulepreload` の Vite ビルド出力（raw / gzip）および `modulepreload` 混入経路の特定 — 状態: **未着手**
-##### T1026.1.2 [中][設計] `modulepreload` の動的 `import()` 分離境界・フォールバック UI・サイズ目標値設計 — 状態: **未着手**
-
-#### T1026.2 [中][実装] `modulepreload` のコード分割・遅延ロード適用と依存整理 — 状態: **未着手**
-##### T1026.2.1 [中][実装] `modulepreload` の静的 import 解除・オンデマンド読み込み化および不要アセット削減 — 状態: **未着手**
-##### T1026.2.2 [中][ビルド] `modulepreload` 適用後の `npm run build` / `dist-check.ts` 整合確認 — 状態: **未着手**
-
-#### T1026.3 [低][検証] `modulepreload` のバンドル予算・Slow 4G TTI 回帰ゲート固定 — 状態: **未着手**
-##### T1026.3.1 [低][テスト] `modulepreload` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認 — 状態: **未着手**
-##### T1026.3.2 [低][CI] `modulepreload` の初期チャンク非混入テストおよび本番ビルド回帰確認 — 状態: **未着手**
 
 ### T1027 [中][性能][起動] Pyodide ランタイム初回ロードの `preconnect` / `dns-prefetch` ヒント最適化と起動フェーズ別タイミング計測（TTFB/WASM/Pyodide/Model） — 状態: **未着手**
 - 背景: 初回アクセスから最初のトークン生成までのボトルネックを可視化し短縮ターゲットを特定する。

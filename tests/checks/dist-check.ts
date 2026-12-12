@@ -250,10 +250,70 @@ export function distSaid(dist: string, tree = treeOf(), most = SITE_BYTES) {
   const weight = under(dist).reduce((sum, name) => sum + fs.statSync(path.join(dist, name)).size, 0);
   const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
   if (weight > most) said.push(`${path.basename(dist)}/ is ${weight.toLocaleString("en")} bytes (${mib(weight)}), more than GitHub Pages's ${mib(most)}: something served has to go before a model comes in`);
+  // 11 (T1026): initial index.html modulepreload/stylesheet isolation for lazy chunks
+  const indexHtmlPath = path.join(dist, "index.html");
+  if (fs.existsSync(indexHtmlPath)) {
+    said.push(...auditInitialPreloads(fs.readFileSync(indexHtmlPath, "utf8")));
+  }
   return { said, files, looked: `${files.length} files of _astro/, each a family of its own; ${built.length} built files in it once each; none of ${sources.length} sources as it is; ${notices} notices where their code is; the root holds nothing else, and no bytecode; models/ the Makefile's checkpoints; ${mib(weight)} in all` };
 }
 
 /** The 192 made-up devices of tests/unchanged/unchanged.ts's shaders section: the device's key of each, by a module's deviceKey() */
+
+/** T1026: Lazy chunk prefixes that must never appear in initial `dist/index.html` script/stylesheet/modulepreload tags. */
+export const FORBIDDEN_INITIAL: readonly string[] = [
+  "katex",
+  "shiki-",
+  "marked",
+  "purify",
+  "markdown-enhance",
+  "gpu",
+  "shaders",
+  "wgsl-bundle",
+  "forward",
+  "kept",
+  "vision",
+  "extensions-chunk",
+  "ModelPicker",
+  "HistoryDrawer",
+  "panels.",
+  "checkpoint-transfer",
+  "diagnostics",
+  "rag-panel",
+  "support-report",
+  "opfs-repair",
+  "compare",
+  "lora",
+  "code-interpreter",
+  "hf-mirror",
+  "local-loader",
+  "presets",
+  "sources-list",
+  "voice",
+  "branches",
+  "shortcuts",
+  "structured-doc",
+  "multitab-sync",
+  "context-meter",
+  "ja.",
+];
+
+/** T1026: Audit initial HTML references (`src`/`href` including `<link rel="modulepreload">`) against `FORBIDDEN_INITIAL`. */
+export function auditInitialPreloads(indexHtml: string): string[] {
+  const issues: string[] = [];
+  const refs = [...indexHtml.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? "");
+  const initialAssets = [...new Set(refs.filter((r) => r.includes("/_astro/") && (r.endsWith(".js") || r.endsWith(".css"))))];
+  for (const ref of initialAssets) {
+    const base = path.basename(ref);
+    for (const forbidden of FORBIDDEN_INITIAL) {
+      if (base.startsWith(forbidden)) {
+        issues.push(`index.html eagerly preloads/loads lazy chunk ${base} (matched FORBIDDEN_INITIAL "${forbidden}")`);
+      }
+    }
+  }
+  return issues;
+}
+
 export function keysOf(module: { deviceKey: (...args: any[]) => string }) {
   const keys: Record<string, string> = {};
   for (const packed of [false, true]) {

@@ -6,28 +6,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { distSaid, keysSaid } from "./dist-check.ts";
+import { FORBIDDEN_INITIAL, distSaid, keysSaid } from "./dist-check.ts";
 import { treeOf } from "../tree.ts";
 
-const FORBIDDEN_INITIAL = [
-  "katex",
-  "shiki-",
-  "marked",
-  "purify",
-  "markdown-enhance",
-  "gpu",
-  "shaders",
-  "forward",
-  "kept",
-  "vision",
-  "extensions-chunk",
-  "ModelPicker",
-  "checkpoint-transfer",
-  "diagnostics",
-  "rag-panel",
-  "support-report",
-  "opfs-repair",
-];
 
 // Slow 4G reference profile: 1.6 Mbps (200,000 B/s), 150ms RTT, TTI budget < 2000ms (T2094)
 const SLOW_4G_BYTES_PER_SEC = 200_000;
