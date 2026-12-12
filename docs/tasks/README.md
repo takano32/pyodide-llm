@@ -7625,6 +7625,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1343.3](T1343.md) [低][検証] 「### T1343 [低][ランタイム][性能] GPU 単独配置モード時の C…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1343.3.1](T1343.md) [低][テスト] 「### T1343 [低][ランタイム][性能] GPU 単独配置モード時の C…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1343.3.2](T1343.md) [低][CI] 「### T1343 [低][ランタイム][性能] GPU 単独配置モード時の C…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1344](T1344.md) [低][ランタイム][保守] Worker プール（`src/runtime/worker/pool.ts`）のワーカー生成失敗時リトライ・段階的スレッド数縮退テスト追加
+  - [x] [T1344.1](T1344.md) [低][ランタイム] `src/runtime/worker/pool.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1344.1.1](T1344.md) [低][分析] `src/runtime/worker/pool.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1344.1.2](T1344.md) [低][設計] `src/runtime/worker/pool.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1344.2](T1344.md) [低][ランタイム] `src/runtime/worker/pool.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1344.2.1](T1344.md) [低][実装] `src/runtime/worker/pool.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1344.2.2](T1344.md) [低][整合] `src/runtime/worker/pool.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1344.3](T1344.md) [低][検証] `src/runtime/worker/pool.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1344.3.1](T1344.md) [低][テスト] `src/runtime/worker/pool.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1344.3.2](T1344.md) [低][CI] `src/runtime/worker/pool.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1351](T1351.md) [高][翻訳][Python] Firefox Translations Marian 翻訳（`marian.py` / `translation.py` / `translating.py`）の英日・日英長文段落における文分割（`sentence_stream.py`）精度と改行・記号保持テスト拡充
   - [x] [T1351.1](T1351.md) [高][翻訳] `marian.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1351.1.1](T1351.md) [高][分析] `marian.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

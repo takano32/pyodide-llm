@@ -129,3 +129,103 @@ export function pooled(memory: WebAssembly.Memory) {
 export function weightsInPython() {
   weightsNow = undefined;
 }
+
+// T1344: Worker pool spawn retry and progressive thread-count degradation (8 -> 4 -> 2 -> 1)
+// with deterministic cleanup of partially spawned helper workers on failure.
+export interface SpawnedWorkerHandle {
+  terminate(): void;
+}
+
+export interface WorkerPoolSpawnResult<T extends SpawnedWorkerHandle> {
+  workers: T[];
+  requestedThreads: number;
+  effectiveThreads: number;
+  degraded: boolean;
+  attempts: number;
+  errors: string[];
+}
+
+/** Build a descending thread-count degradation ladder ending at 1 (e.g. 8 -> [8, 4, 2, 1]). */
+export function buildThreadDegradationLadder(requestedThreads: number): number[] {
+  const start = Math.max(1, Math.floor(requestedThreads));
+  const ladder: number[] = [start];
+  let next = 1;
+  while (next * 2 < start) next *= 2;
+  while (next >= 1) {
+    if (ladder[ladder.length - 1] !== next) ladder.push(next);
+    next = Math.floor(next / 2);
+  }
+  return ladder;
+}
+
+/**
+ * Spawn `targetThreads - 1` helper workers with per-level retry and progressive
+ * degradation (`8 -> 4 -> 2 -> 1`). Partially spawned workers from any failed attempt
+ * are terminated immediately so memory-limited devices never leak workers.
+ */
+export async function spawnWorkerPoolWithDegradation<T extends SpawnedWorkerHandle>(
+  requestedThreads: number,
+  spawnOne: (index: number) => Promise<T>,
+  options: { retriesPerLevel?: number } = {},
+): Promise<WorkerPoolSpawnResult<T>> {
+  const normalized = Math.max(1, Math.floor(requestedThreads));
+  const retriesPerLevel = Math.max(0, Math.floor(options.retriesPerLevel ?? 1));
+  const ladder = buildThreadDegradationLadder(normalized);
+  const errors: string[] = [];
+  let attempts = 0;
+
+  for (const targetThreads of ladder) {
+    if (targetThreads <= 1) {
+      return {
+        workers: [],
+        requestedThreads: normalized,
+        effectiveThreads: 1,
+        degraded: normalized > 1,
+        attempts,
+        errors,
+      };
+    }
+
+    const helperCount = targetThreads - 1;
+    for (let retry = 0; retry <= retriesPerLevel; retry++) {
+      attempts += 1;
+      const spawned: T[] = [];
+      let failed = false;
+      for (let i = 0; i < helperCount; i++) {
+        try {
+          spawned.push(await spawnOne(i));
+        } catch (error) {
+          errors.push(`threads=${targetThreads} attempt=${retry + 1} worker#${i}: ${told(error)}`);
+          failed = true;
+          break;
+        }
+      }
+      if (!failed) {
+        return {
+          workers: spawned,
+          requestedThreads: normalized,
+          effectiveThreads: targetThreads,
+          degraded: targetThreads < normalized,
+          attempts,
+          errors,
+        };
+      }
+      for (const w of spawned) {
+        try {
+          w.terminate();
+        } catch (termError) {
+          console.warn(`pool: failed to terminate partial worker (${told(termError)})`);
+        }
+      }
+    }
+  }
+
+  return {
+    workers: [],
+    requestedThreads: normalized,
+    effectiveThreads: 1,
+    degraded: normalized > 1,
+    attempts,
+    errors,
+  };
+}
