@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1947 [高][WASM][精度] WASM SIMD 量子化行列積（Binary 1-bit）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト — 未着手
-  - [ ] T1947.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1947.1.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1947.1.2 [高][性能] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1947.2 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1947.2.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1947.2.2 [高][性能] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1947.3 [中][検証] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1947.3.1 [中][テスト] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1947.3.2 [中][ベンチマーク] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1948 [高][WASM][精度] WASM SIMD 量子化行列積（MXFP4 E2M1）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト — 未着手
   - [ ] T1948.1 [高][WASM] 「### T1948 [高][WASM][精度] WASM SIMD 量子化行列積…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1948.1.1 [高][WASM] 「### T1948 [高][WASM][精度] WASM SIMD 量子化行列積…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -18400,21 +18390,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1947 [高][WASM][精度] WASM SIMD 量子化行列積（Binary 1-bit）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト — 状態: **未着手**
-- 背景: Binary 1-bit カーネルの端数ループでのオフバイワンや未初期化メモリ読込を防止する。
-
-#### T1947.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1947.1.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1947.1.2 [高][性能] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1947.2 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1947.2.1 [高][WASM] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1947.2.2 [高][性能] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1947.3 [中][検証] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1947.3.1 [中][テスト] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1947.3.2 [中][ベンチマーク] 「### T1947 [高][WASM][精度] WASM SIMD 量子化行列積…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1948 [高][WASM][精度] WASM SIMD 量子化行列積（MXFP4 E2M1）の非 16/32 倍数行・列サイズにおける端数処理と Python 参照完全一致テスト — 状態: **未着手**
 - 背景: MXFP4 E2M1 カーネルの端数ループでのオフバイワンや未初期化メモリ読込を防止する。
