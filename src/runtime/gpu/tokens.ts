@@ -250,10 +250,12 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   const tables = m.weights.tables;
   if (!tables) throw new Error("missing weight tables");
   const most = planned.most, vocab = planned.classifier.rows, attending = attendingOf(plan).length, stateBytes = plan.direct ? 0 : m.block.stateBytes;
+  if (!Number.isInteger(most) || most < 1) throw new Error(`tokenBuffers: invalid step count (${most})`);
+  if (!Number.isInteger(vocab) || vocab < 1) throw new Error(`tokenBuffers: invalid vocab size (${vocab})`);
   // (T568.2: and what a kind's layers quantize besides: T271.3, the read of a Qwen3.5's linear-attention layer, which z's
   // gate leaves for its matrix out)
   // (T334.2: of the widest heads and the widest FFN a layer has, a Gemma 4's; and its inputs of every layer)
-  const qDim = plan.heads * widestHead(plan), kvDim = plan.kvHeads * widestHead(plan), present = kindsOf(plan), hiddens = hiddensOf(plan), hidden = Math.max(...hiddens);
+  const qDim = plan.heads * widestHead(plan), kvDim = plan.kvHeads * widestHead(plan), present = kindsOf(plan), hiddens = hiddensOf(plan), hidden = Math.max(plan.hidden, ...hiddens);
   const widest = Math.max(plan.dim, qDim, hidden, plan.perLayer?.width ?? 0, ...present.map((kind) => GPU_KINDS[kind].widest?.(plan) ?? 0));
   // (one at a time: each in an error scope of its own)
   // (T232: from a table of ternary weights, EMBED_TERNARY)
@@ -268,7 +270,7 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
     gate: buffer(m, hidden * 4), up: m.weights.together?.up ? buffer(m, hidden * 4) : null, logits: buffer(m, vocab * 4, out), probs: buffer(m, vocab * 4), order: buffer(m, vocab * 4),
     state: buffer(m, STATE_BYTES, out | COPY_DST), chosen: buffer(m, most * 4, out), randoms: buffer(m, most * 4, STORAGE | COPY_DST),
     step: buffer(m, 16, UNIFORM | COPY_DST), settings: buffer(m, SAMPLING_BYTES, UNIFORM | COPY_DST),
-    xq: buffer(m, widest), xs: buffer(m, (widest / GROUP) * 4), xb: buffer(m, plan.dim * 4),
+    xq: buffer(m, widest), xs: buffer(m, Math.ceil(widest / GROUP) * 4), xb: buffer(m, plan.dim * 4),
     // (T545.2: the attending layers' keys and values, and the state of the layers that keep one after the last step)
     readback: buffer(m, idsBytesOf(most) + STATE_BYTES + 2 * attending * most * kvDim * 2 + stateBytes, MAP_READ | COPY_DST),
     // (below: the uniforms, and what only some models have)
@@ -321,6 +323,8 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   if (plan.vectors.layerScale) g.u.scales = layers.map((_, l) => uniform(m, new Uint32Array([plan.dim, l, 0, 0])));
   if (plan.perLayer) {
     const { width } = plan.perLayer, align = m.device.limits.minStorageBufferOffsetAlignment;
+    if (!Number.isInteger(width) || width < 1) throw new Error(`tokenBuffers: invalid perLayer width (${width})`);
+    if (!Number.isInteger(align) || align < 1) throw new Error(`tokenBuffers: invalid minStorageBufferOffsetAlignment (${align})`);
     let stride = 1;
     while ((stride * width * 4) % align) stride++;
     const all = plan.layers * width;
@@ -335,6 +339,9 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
 
 // T334.2: the bytes of a run's ids where it reads them back, before the state: a multiple of 8 (where a mapped range
 // may start: the state and the keys and values are read from after them; a Gemma 4's run is of one step, 4 bytes)
-export const idsBytesOf = (most: number) => Math.ceil(most / 2) * 8;
+export const idsBytesOf = (most: number) => {
+  if (!Number.isInteger(most) || most < 0) throw new Error(`idsBytesOf: invalid step count (${most})`);
+  return Math.ceil(most / 2) * 8;
+};
 export { tokenCandidates, floatHead, tokenShape, tokenCodes, tokenBuffers };
 export type { TokenBuffers, TokenForm, TokenRole, Entry, Feed, Held };
