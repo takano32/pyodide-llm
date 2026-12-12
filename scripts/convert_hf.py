@@ -21,6 +21,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "python"))
 # (parts, read as the parts read one another: the window does not hand them out)
 from convert.conduct import TOKENIZERS
+from convert.manifest import DEFAULT_CHUNK_SIZE, verify_manifest, write_manifest
 from convert.tokenizer import Later, Only
 from convert.vocabulary import vocabulary_of
 from llama2_convert import (
@@ -188,20 +189,37 @@ def build_parser():
     parser = argparse.ArgumentParser(
         description="Convert a Hugging Face checkpoint directory to llama2.c binary format."
     )
-    parser.add_argument("directory", type=Path, help="Input directory containing config.json and weights")
+    parser.add_argument("directory", nargs="?", type=Path, default=None, help="Input directory containing config.json and weights")
     parser.add_argument("out", nargs="?", default=None, help="Output path prefix (omittable with --dry-run)")
     parser.add_argument("dtype", nargs="?", default=None, help="Target dtype (float32|float16|int8)")
     parser.add_argument("max_seq_len", nargs="?", type=int, default=None, help="Maximum sequence length")
     parser.add_argument("--dtype", dest="dtype_opt", default=None, help="Target dtype (float32|float16|int8)")
     parser.add_argument("--max-seq-len", dest="max_seq_len_opt", type=int, default=None, help="Maximum sequence length")
     parser.add_argument("--dry-run", action="store_true", help="Estimate output size and conversion time without writing files")
-    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output (with --dry-run)")
+    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output (with --dry-run / --verify-manifest)")
+    parser.add_argument("--manifest", action="store_true", help="Write <out>.manifest.json with per-8-MiB SHA-256 digests")
+    parser.add_argument("--manifest-chunk-bytes", type=int, default=DEFAULT_CHUNK_SIZE, help="Chunk size in bytes for --manifest (default 8 MiB)")
+    parser.add_argument("--verify-manifest", type=Path, default=None, help="Verify converted checkpoint files against a manifest JSON")
     return parser
 
 
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.verify_manifest is not None:
+        result = verify_manifest(args.verify_manifest)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif result["ok"]:
+            print(f"manifest ok: {result['checked_files']} files, {result['checked_chunks']} chunks verified")
+        else:
+            print(
+                f"manifest FAILED: {len(result['corrupted_chunks'])} corrupted chunks, {len(result['errors'])} errors",
+                file=sys.stderr,
+            )
+        return 0 if result["ok"] else 1
+    if args.directory is None:
+        parser.error("the following arguments are required: directory")
     dtype_str = args.dtype_opt or args.dtype or "float32"
     max_seq_len = args.max_seq_len_opt if args.max_seq_len_opt is not None else (args.max_seq_len if args.max_seq_len is not None else 2048)
 
@@ -226,6 +244,14 @@ def main(argv=None):
     vocab_size = convert(args.directory, f"{args.out}.bin", dtype, max_seq_len)
     convert_tokenizer(args.directory, f"{args.out}.tokenizer.bin", vocab_size)
     print(f"{args.out}.bin: {Path(f'{args.out}.bin').stat().st_size:,} bytes ({dtype}), vocabulary {vocab_size}")
+    if args.manifest:
+        mpath = Path(f"{args.out}.manifest.json")
+        write_manifest(
+            [Path(f"{args.out}.bin"), Path(f"{args.out}.tokenizer.bin")],
+            mpath,
+            chunk_size=args.manifest_chunk_bytes,
+        )
+        print(f"{mpath}: SHA-256 manifest written")
     note = options_note(args.directory)
     if note:
         print(note)
