@@ -137,6 +137,10 @@ async function open(name: string): Promise<Found | undefined> {
     if (!manifest) return undefined;
     const file = await (await folder.getFileHandle("model.bin")).getFile();
     if (file.size !== manifest.bytes) return undefined;
+    if (typeof file.slice === "function") {
+      const check = await verifyCheckpointHeaderAndSize(file, manifest.bytes);
+      if (!check.ok) return undefined;
+    }
     let headFile: File | undefined;
     if (manifest.head) {
       headFile = await (await folder.getFileHandle("head.bin")).getFile();
@@ -728,4 +732,111 @@ export async function rollbackOnQuotaExceeded(
     suggestedEvictions: plan.evict,
     message,
   };
+}
+
+export interface SliceableCheckpointFile {
+  readonly size: number;
+  slice(start?: number, end?: number): { arrayBuffer(): Promise<ArrayBuffer> };
+}
+
+export interface FastHeaderCheckResult {
+  ok: boolean;
+  reason?: string;
+  format: "llama2c" | "gguf" | "safetensors" | "raw";
+  bytesInspected: number;
+}
+
+/** T1309: O(1) startup checkpoint verification checking exact size, header magic/structure,
+ *  and tail readability without hashing multi-gigabyte model weights. */
+export async function verifyCheckpointHeaderAndSize(
+  file: SliceableCheckpointFile,
+  expectedBytes: number,
+): Promise<FastHeaderCheckResult> {
+  if (!Number.isFinite(expectedBytes) || expectedBytes <= 0) {
+    return { ok: false, reason: "invalid_expected_size", format: "raw", bytesInspected: 0 };
+  }
+  if (file.size !== expectedBytes) {
+    return {
+      ok: false,
+      reason: `size_mismatch:${file.size}!=${expectedBytes}`,
+      format: "raw",
+      bytesInspected: 0,
+    };
+  }
+
+  const headLen = Math.min(64, file.size);
+  let head: Uint8Array;
+  try {
+    head = new Uint8Array(await file.slice(0, headLen).arrayBuffer());
+  } catch {
+    return { ok: false, reason: "header_read_failed", format: "raw", bytesInspected: 0 };
+  }
+  if (head.byteLength !== headLen) {
+    return { ok: false, reason: "header_truncated", format: "raw", bytesInspected: head.byteLength };
+  }
+
+  // Reject all-zero sparse/uninitialized allocations for non-trivial checkpoints
+  if (headLen >= 16) {
+    let anyNonZero = false;
+    for (let i = 0; i < head.byteLength; i += 1) {
+      if (head[i] !== 0) {
+        anyNonZero = true;
+        break;
+      }
+    }
+    if (!anyNonZero) {
+      return { ok: false, reason: "zero_filled_header", format: "raw", bytesInspected: head.byteLength };
+    }
+  }
+
+  const u32le = (b: Uint8Array, o: number) =>
+    (((b[o] ?? 0) | ((b[o + 1] ?? 0) << 8) | ((b[o + 2] ?? 0) << 16) | ((b[o + 3] ?? 0) << 24)) >>> 0);
+
+  let format: "llama2c" | "gguf" | "safetensors" | "raw" = "raw";
+  if (head.byteLength >= 4) {
+    const magicLe = u32le(head, 0);
+    const magicAscii = String.fromCharCode(head[0] ?? 0, head[1] ?? 0, head[2] ?? 0, head[3] ?? 0);
+    if (magicAscii === "GGUF") {
+      format = "gguf";
+      if (head.byteLength >= 8) {
+        const version = u32le(head, 4);
+        if (version < 1 || version > 10) {
+          return { ok: false, reason: `invalid_gguf_version:${version}`, format, bytesInspected: head.byteLength };
+        }
+      }
+    } else if (magicLe === 0x616b3432 || magicAscii === "ak42") {
+      format = "llama2c";
+    } else if (head.byteLength >= 10 && head[8] === 0x7b) {
+      // Safetensors: 8-byte little-endian uint64 JSON header length followed by '{'
+      format = "safetensors";
+      const low = u32le(head, 0);
+      const high = u32le(head, 4);
+      const headerJsonLen = high * 0x100000000 + low;
+      if (headerJsonLen < 2 || headerJsonLen > file.size - 8) {
+        return {
+          ok: false,
+          reason: `header_length_exceeds_file:${headerJsonLen}`,
+          format,
+          bytesInspected: head.byteLength,
+        };
+      }
+    }
+  }
+
+  // Verify the final 16 bytes are readable to catch truncated backing files in O(1)
+  let tailBytes = 0;
+  if (file.size > headLen) {
+    const tailLen = Math.min(16, file.size - headLen);
+    try {
+      const tail = new Uint8Array(await file.slice(file.size - tailLen, file.size).arrayBuffer());
+      tailBytes = tail.byteLength;
+      if (tailBytes !== tailLen) {
+        return { ok: false, reason: "tail_truncated", format, bytesInspected: head.byteLength + tailBytes };
+      }
+    } catch {
+      return { ok: false, reason: "tail_read_failed", format, bytesInspected: head.byteLength };
+    }
+  }
+
+  return { ok: true, format, bytesInspected: head.byteLength + tailBytes };
 }
