@@ -105,7 +105,13 @@ def q1_0(raw):
 def of_32(size, read):
     """read((blocks, size) of uint8) -> (blocks, 32) float32, as a reader of the bytes of whole blocks."""
     def whole(raw):
-        return read(np.frombuffer(raw, dtype=np.uint8).reshape(-1, size)).astype(np.float32, copy=False).reshape(-1)
+        raw_u8 = np.frombuffer(raw, dtype=np.uint8)
+        if len(raw_u8) % size != 0:
+            raise ValueError(
+                f"{read.__name__}: received {len(raw_u8)} bytes, which is not a multiple of block size {size} "
+                "(possible truncated HTTP Range response)."
+            )
+        return read(raw_u8.reshape(-1, size)).astype(np.float32, copy=False).reshape(-1)
     whole.__name__, whole.__doc__ = read.__name__, read.__doc__
     return whole
 
@@ -345,3 +351,37 @@ def dequantize_quantized_tensor(prefix: str, tensors: dict[str, np.ndarray], qua
             bits=int(quant_info.get("bits", 4)),
         )
     raise ValueError(f"Unsupported quantization method {method!r}.")
+
+
+def diagnose_http_range_error(
+    status: int | None,
+    error_text: str = "",
+    *,
+    url: str = "",
+) -> dict[str, str]:
+    """T1136: Return structured diagnostic message and fallback guidance for HTTP Range / CORS errors."""
+    target = url or "remote server"
+    lower = error_text.lower()
+    if status in (416, 405, 501):
+        return {
+            "kind": "range_unsupported",
+            "message": f"HTTP Range リクエストが拒否されました (HTTP {status}: {target})。",
+            "suggestion": "モデルファイルをローカルにダウンロードしてフォルダ読込（ドラッグ＆ドロップ）を利用するか、HTTP 206 Partial Content 対応の Hugging Face ミラーへ切り替えてください。",
+        }
+    if status == 200 and ("content-range" in lower or "range" in lower):
+        return {
+            "kind": "range_unsupported",
+            "message": f"サーバが HTTP 206 ではなく全量応答 (HTTP 200) を返しました ({target})。",
+            "suggestion": "帯域消費を避けるため、ローカルフォルダ読込または Range 対応ミラーの利用を推奨します。",
+        }
+    if any(tok in lower for tok in ("cors", "access-control", "failed to fetch", "networkerror", "load failed", "content-length")):
+        return {
+            "kind": "cors",
+            "message": f"CORS または Range プリフライト制限により取得できませんでした ({target})。",
+            "suggestion": "サーバ側で Access-Control-Allow-Origin と Access-Control-Expose-Headers (Content-Length, Content-Range) を許可するか、ローカルフォルダ読込または CORS 対応ミラーを利用してください。",
+        }
+    return {
+        "kind": "network",
+        "message": f"リモート重みの取得に失敗しました ({target}: status={status}, {error_text or 'network error'})。",
+        "suggestion": "ネットワーク接続を確認して再試行するか、ローカルに保存したモデルフォルダから読み込んでください。",
+    }

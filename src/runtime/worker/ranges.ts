@@ -46,8 +46,15 @@ const HF_FAST_BYTES_PER_SECOND = 4e6;
 export async function fileSize(url: string, signal: AbortSignal) {
   const res = await fetch(url, { method: "HEAD", signal });
   const length = Number(res.headers.get("Content-Length"));
-  if (!res.ok || !Number.isFinite(length) || length <= 0) {
-    throw new Error(`Could not learn the size of ${url}: ${res.status}`);
+  if (!res.ok) {
+    throw refused(url, res);
+  }
+  if (!Number.isFinite(length) || length <= 0) {
+    throw new Failure(
+      "refused",
+      `Could not learn the size of ${url}: the server did not expose Content-Length via CORS (Access-Control-Expose-Headers). Download the model files and load them from a local folder, or use a CORS-enabled Hugging Face mirror.`,
+      { status: res.status, again: false },
+    );
   }
   return length;
 }
@@ -86,7 +93,10 @@ async function bodyBetween(res: Response, from: number, to: number, arriving?: (
 export function refused(url: string, res: Response) {
   const [, repository, revision, file] = /^https:\/\/huggingface\.co\/(.+?)\/resolve\/([^/]+)\/(.+)$/.exec(url) ?? [];
   const code = res.headers.get("X-Error-Code");
-  return new Failure("refused", !repository ? `Could not fetch ${url}: ${res.status}`
+  const rangeHint = res.status === 416 || res.status === 405 || res.status === 501
+    ? `The server for ${url} rejected HTTP Range requests (HTTP ${res.status}). Download the model files locally and open the folder directly, or switch to a Range/CORS-capable Hugging Face mirror.`
+    : null;
+  return new Failure("refused", rangeHint ?? (!repository ? `Could not fetch ${url}: ${res.status}`
     : code === "GatedRepo" ? `${repository} is gated on huggingface.co: its owner lets it be fetched only after a login and an accepted license, which this page cannot do. A copy of it that someone else published openly may work.`
     : code === "RevisionNotFound" ? `${repository} has no revision ${revision} on huggingface.co.`
     : code === "EntryNotFound" ? `${repository} has no ${file} at ${revision} on huggingface.co` +
@@ -95,7 +105,7 @@ export function refused(url: string, res: Response) {
     : res.status === 401 || res.status === 404 ? `huggingface.co has no public repository ${repository}: check its name.`
     // T129 (5): its limit on the requests of one address, which another try at once only adds to
     : res.status === 429 ? `huggingface.co asks this address to make fewer requests for a while. Wait a few minutes, then choose ${repository} again.`
-    : `huggingface.co answered ${res.status} for ${file} of ${repository}.`,
+    : `huggingface.co answered ${res.status} for ${file} of ${repository}.`),
     // (T129 (5): the rest of 4xx is answered the same the next time; 408 and 5xx not)
     { status: res.status, again: res.status < 400 || worthRetrying(res.status) });
 }
@@ -195,4 +205,54 @@ export async function inOrder(url: string, start: number, size: number, feed: (b
   } finally {
     inner.done();
   }
+}
+
+
+/** T1136: Classify HTTP Range / CORS fetch failures into actionable diagnostics and fallback guidance. */
+export type RangeErrorDiagnosis = {
+  kind: "cors" | "range_unsupported" | "network" | "refused";
+  message: string;
+  suggestion: string;
+};
+
+const CORS_ERROR_RE = /failed to fetch|networkerror|load failed|cors|access-control-allow-origin/i;
+
+export function diagnoseRangeError(url: string, error: unknown): RangeErrorDiagnosis {
+  const f = failureOf(error);
+  const status = typeof f.status === "number" ? f.status : undefined;
+  const rawMsg = error instanceof Error ? error.message : String(error ?? "");
+
+  if (status === 416 || status === 405 || status === 501) {
+    return {
+      kind: "range_unsupported",
+      message: `HTTP Range request rejected (HTTP ${status}) for ${url}.`,
+      suggestion: "Download the model files and load them via local folder drag-and-drop, or use a Hugging Face mirror that supports HTTP 206 Partial Content.",
+    };
+  }
+  if (/Content-Length|Content-Range|Access-Control-Expose-Headers/i.test(rawMsg)) {
+    return {
+      kind: "cors",
+      message: `CORS headers missing Content-Length / Content-Range for ${url}.`,
+      suggestion: "Ensure the server sends Access-Control-Expose-Headers: Content-Length, Content-Range, or load the model from a local folder.",
+    };
+  }
+  if ((error instanceof Error && error.name === "TypeError" && CORS_ERROR_RE.test(rawMsg)) || /cors|access-control/i.test(rawMsg)) {
+    return {
+      kind: "cors",
+      message: `Cross-origin (CORS) or network error fetching ${url}: ${rawMsg || "TypeError"}.`,
+      suggestion: "The server may block browser CORS or Range preflight requests. Load the model files from a local folder or switch to a CORS-enabled Hugging Face mirror.",
+    };
+  }
+  if (f.kind === "refused") {
+    return {
+      kind: "refused",
+      message: rawMsg || `Request refused for ${url}.`,
+      suggestion: "Verify the repository name, public access permissions, or load a local copy of the weights.",
+    };
+  }
+  return {
+    kind: "network",
+    message: rawMsg || `Network error fetching ${url}.`,
+    suggestion: "Check your network connection and retry, or load the model from a local folder.",
+  };
 }
