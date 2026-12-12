@@ -1,4 +1,4 @@
-"""T971.1, T1672: Canonical Python storage placement, expiry, source & failure planning.
+"""T971.1, T1672, T1795: Canonical Python storage placement, expiry, source, failure & KV-cap planning.
 
 Unifies the pure planning / classification rules of src/runtime/kept.ts,
 src/runtime/kept/{opfs,cache,place}.ts, src/runtime/worker/sources.ts,
@@ -9,8 +9,10 @@ OPFS/Cache/Fetch I/O stays in thin TS glue.
 from __future__ import annotations
 
 import math
+import numbers
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, Literal, TypeGuard
 from urllib.parse import urlparse
 
@@ -21,10 +23,12 @@ __all__ = [
     "SLOWER_MESSAGE",
     "UPDATED_MESSAGE",
     "KeptPlacement",
+    "cap_kv_max_seq_len",
     "classify_failure",
     "classify_model_source_kind",
     "find_expired_partials",
     "is_of_this_build",
+    "kv_bytes_per_token",
     "plan_kept_placement",
 ]
 
@@ -57,6 +61,90 @@ def _parse_finite_int(value: object) -> int | None:
 def _parse_non_negative_int(value: object, default: int = 0) -> int:
     parsed = _parse_finite_int(value)
     return parsed if parsed is not None and parsed >= 0 else default
+
+
+def _require_positive_int(value: object, name: str) -> int:
+    if isinstance(value, bool):
+        raise TypeError(f"{name} must be a positive int, not bool")
+    if isinstance(value, numbers.Integral):
+        iv = int(value)
+    elif isinstance(value, numbers.Real):
+        fv = float(value)
+        if not math.isfinite(fv):
+            raise ValueError(f"{name} must be a finite positive integer, got {value!r}")
+        raise TypeError(f"{name} must be a positive int, got {type(value).__name__}")
+    else:
+        raise TypeError(f"{name} must be a positive int, got {type(value).__name__}")
+    if iv <= 0:
+        raise ValueError(f"{name} must be > 0, got {iv}")
+    return iv
+
+
+def _require_reserve_ratio(value: object) -> Fraction:
+    if isinstance(value, bool):
+        raise TypeError("reserve_ratio must be a float in [0.0, 1.0), not bool")
+    if isinstance(value, numbers.Real):
+        fv = float(value)
+    else:
+        raise TypeError(f"reserve_ratio must be a real number, got {type(value).__name__}")
+    if not math.isfinite(fv):
+        raise ValueError(f"reserve_ratio must be finite, got {value!r}")
+    if fv < 0.0 or fv >= 1.0:
+        raise ValueError(f"reserve_ratio must be in [0.0, 1.0), got {fv}")
+    return Fraction(str(fv))
+
+
+def kv_bytes_per_token(
+    *,
+    n_layers: int,
+    n_kv_heads: int,
+    head_dim: int,
+    bytes_per_element: int = 2,
+) -> int:
+    """Return exact KV cache byte footprint per sequence token (K + V across all layers)."""
+    layers = _require_positive_int(n_layers, "n_layers")
+    kv_heads = _require_positive_int(n_kv_heads, "n_kv_heads")
+    hdim = _require_positive_int(head_dim, "head_dim")
+    bpe = _require_positive_int(bytes_per_element, "bytes_per_element")
+    return 2 * layers * kv_heads * hdim * bpe
+
+
+def cap_kv_max_seq_len(
+    requested_max_seq_len: int,
+    available_bytes: int,
+    *,
+    n_layers: int,
+    n_kv_heads: int,
+    head_dim: int,
+    bytes_per_element: int = 2,
+    reserve_ratio: float = 0.25,
+    min_seq_len: int = 1,
+) -> int:
+    """T1795: Auto-cap KV cache max_seq_len to fit within available_bytes after reserving headroom.
+
+    Computes the exact per-token KV cache footprint ``2 * n_layers * n_kv_heads * head_dim * bytes_per_element``,
+    reserves ``reserve_ratio`` of ``available_bytes`` as headroom, and caps ``requested_max_seq_len``
+    without exceeding it. Extreme low-memory positive budgets clamp safely to ``min_seq_len``;
+    zero or negative budgets raise ``ValueError``.
+    """
+    requested = _require_positive_int(requested_max_seq_len, "requested_max_seq_len")
+    budget = _require_positive_int(available_bytes, "available_bytes")
+    floor_seq = _require_positive_int(min_seq_len, "min_seq_len")
+    if floor_seq > requested:
+        raise ValueError(
+            f"min_seq_len ({floor_seq}) must be <= requested_max_seq_len ({requested})"
+        )
+    reserve = _require_reserve_ratio(reserve_ratio)
+    per_token = kv_bytes_per_token(
+        n_layers=n_layers,
+        n_kv_heads=n_kv_heads,
+        head_dim=head_dim,
+        bytes_per_element=bytes_per_element,
+    )
+    usable_ratio = Fraction(1) - reserve
+    usable_bytes = (budget * usable_ratio.numerator) // usable_ratio.denominator
+    affordable = usable_bytes // per_token
+    return min(requested, max(floor_seq, affordable))
 
 
 @dataclass(frozen=True)
