@@ -20,10 +20,11 @@ import { deleteKeptModel, keepsHere } from "../list.ts";
 import {
   browserStorage,
   detectDeviceEnv,
-  loadPinnedModels,
+  loadFavoriteModels,
   loadRecentModels,
   recordRecentModel,
-  togglePinnedModel,
+  sortWithPinnedModels,
+  toggleFavoriteModel,
 } from "../picker-state.ts";
 import { OFFLINE_KEPT_FILTER_EVENT, resolveOfflineKeptOnlyFilter } from "../offline.ts";
 import { activeModelId, activeModelName, isGenerating, isOffline, keptModelIds } from "../store.ts";
@@ -72,7 +73,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
   const [sort, setSort] = useState<PickerSort>("recommended");
   const [familyOverrides, setFamilyOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [recentIds, setRecentIds] = useState<readonly string[]>(() => loadRecentModels(storage));
-  const [pinnedIds, setPinnedIds] = useState<readonly string[]>(() => loadPinnedModels(storage));
+  const [pinnedIds, setPinnedIds] = useState<readonly string[]>(() => loadFavoriteModels(storage));
   const [previewScrolled, setPreviewScrolled] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedShelf, setSelectedShelf] = useState<ShelfSelection | null>(null);
@@ -236,21 +237,20 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
     return counts;
   }, [open, query, tags, sizeBands, worksOnly, keptOnly, keptIds, env]);
 
-  const families = useMemo(() => groupByFamily(filtered, sort), [filtered, sort]);
+  const orderedFiltered = useMemo(
+    () => sortWithPinnedModels(filtered, pinnedIds, recentIds),
+    [filtered, pinnedIds, recentIds],
+  );
+  const families = useMemo(() => groupByFamily(orderedFiltered, sort), [orderedFiltered, sort]);
   const visibleOrder = useMemo(() => families.flatMap((f) => f.models), [families]);
   const keptShelf = useMemo(() => PICKER_MODELS.filter((m) => keptIds.has(m.id)), [keptIds]);
   const pinnedAndRecent = useMemo(() => {
-    const seen = new Set<string>();
-    const list: PickerModelMeta[] = [];
-    for (const id of [...pinnedIds, ...recentIds]) {
-      if (seen.has(id)) continue;
-      const item = META_BY_ID.get(id);
-      if (item) {
-        seen.add(id);
-        list.push(item);
-      }
-    }
-    return list;
+    const allowed = new Set([...pinnedIds, ...recentIds]);
+    return sortWithPinnedModels(
+      PICKER_MODELS.filter((m) => allowed.has(m.id)),
+      pinnedIds,
+      recentIds,
+    );
   }, [pinnedIds, recentIds]);
 
   const previewMeta =
@@ -444,6 +444,21 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                   </button>
                 )}
               </div>
+              {previewMeta && (
+                <button
+                  type="button"
+                  class="picker-favorite-toggle"
+                  aria-pressed={pinnedIds.includes(previewMeta.id) ? "true" : "false"}
+                  aria-label={
+                    pinnedIds.includes(previewMeta.id)
+                      ? `Remove ${previewMeta.name} from favorites`
+                      : `Add ${previewMeta.name} to favorites`
+                  }
+                  onClick={() => setPinnedIds(toggleFavoriteModel(previewMeta.id, storage))}
+                >
+                  <span aria-hidden="true">{pinnedIds.includes(previewMeta.id) ? "★" : "☆"}</span>
+                </button>
+              )}
               <button type="button" class="picker-close" onClick={() => closeModal(true)}>{t("picker.close", undefined, locale)}</button>
             </div>
 
@@ -501,7 +516,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
                 deletingId={deletingId}
                 onScroll={setPreviewScrolled}
                 onChooseModel={chooseModel}
-                onTogglePin={(id) => setPinnedIds(togglePinnedModel(id, storage))}
+                onTogglePin={(id) => setPinnedIds(toggleFavoriteModel(id, storage))}
                 onDeleteKept={handleDeleteKept}
               />
             </div>
