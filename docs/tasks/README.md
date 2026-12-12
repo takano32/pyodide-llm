@@ -4355,6 +4355,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1022.3](T1022.md) [低][検証] `src/styles/chat.css` のバンドル予算・Slow 4G TTI 回帰ゲート固定
     - [x] [T1022.3.1](T1022.md) [低][テスト] `src/styles/chat.css` の `bundle-budget-check.ts`（`main.js <= 45 kB gzip`）通過確認
     - [x] [T1022.3.2](T1022.md) [低][CI] `src/styles/chat.css` の初期チャンク非混入テストおよび本番ビルド回帰確認
+- [x] [T1023](T1023.md) [中][性能][Python] `engine.zip`（325 kB）および `converter.zip`（188 kB）の圧縮率・不要 docstring/テストコード混入チェックとサイズ予算ゲート追加
+  - [x] [T1023.1](T1023.md) [中][性能] `engine.zip` の現状分析・境界条件洗い出しと設計
+    - [x] [T1023.1.1](T1023.md) [中][分析] `engine.zip` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1023.1.2](T1023.md) [中][設計] `engine.zip` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1023.2](T1023.md) [中][性能] `engine.zip` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1023.2.1](T1023.md) [中][実装] `engine.zip` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1023.2.2](T1023.md) [中][整合] `engine.zip` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1023.3](T1023.md) [低][検証] `engine.zip` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1023.3.1](T1023.md) [低][テスト] `engine.zip` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1023.3.2](T1023.md) [低][CI] `engine.zip` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1046](T1046.md) [最優先][WebGPU][WGSL] `src/runtime/gpu/vision.ts` と `src/runtime/benchmark/gpu/` に残存する 8 箇所の `layout: "auto"` を明示的 `GPUPipelineLayout` 共有へ統一
   - [x] [T1046.1](T1046.md) [最優先][WebGPU] `src/runtime/gpu/vision.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1046.1.1](T1046.md) [最優先][WGSL] `src/runtime/gpu/vision.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し

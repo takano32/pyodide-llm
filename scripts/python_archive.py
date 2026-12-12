@@ -17,6 +17,7 @@ otherwise (another version of zlib may deflate to other bytes: a deployment is b
 
 No binary is committed: the archives are built before every build and every `npm run dev` (package.json), and by
 `make python`. Only the standard library is used."""
+import ast
 import io
 import sys
 import zipfile
@@ -124,7 +125,124 @@ def build_feature_archives(sources: str | Path = "src/python", out: str | Path =
     return result
 
 
+
+# T1023: Explicit byte budgets & purity/compression audit gates for main and 5-way Python ZIPs
+ARCHIVE_BUDGET_BYTES: dict[str, int] = {
+    "engine.zip": 420_000,
+    "converter.zip": 240_000,
+}
+
+FEATURE_BUDGET_BYTES: dict[str, int] = {
+    "core.zip": 360_000,
+    "converter.zip": 240_000,
+    "gpu.zip": 32_000,
+    "benchmark.zip": 16_000,
+    "ui.zip": 72_000,
+}
+
+
+def _is_forbidden_archive_member(rel_path: str) -> bool:
+    parts = Path(rel_path).parts
+    name = Path(rel_path).name
+    if "__pycache__" in parts or "tests" in parts:
+        return True
+    return name.startswith("test_") or name.endswith("_test.py") or name == "conftest.py"
+
+
+def _estimate_docstring_bytes(source_text: str) -> int:
+    try:
+        tree = ast.parse(source_text)
+    except SyntaxError:
+        return 0
+    total = 0
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            doc = ast.get_docstring(node, clean=False)
+            if doc:
+                total += len(doc.encode("utf-8"))
+    return total
+
+
+def audit_archives(
+    sources: str | Path = "src/python",
+    archive_budgets: dict[str, int] | None = None,
+    feature_budgets: dict[str, int] | None = None,
+) -> dict[str, object]:
+    """Audit main & 5-way feature ZIPs for byte budgets, deflate-9 ratio, docstring share, and test leakage."""
+    here = Path(__file__).resolve().parent.parent
+    src_dir = (here / sources).resolve() if not Path(sources).is_absolute() else Path(sources).resolve()
+    a_budgets = archive_budgets if archive_budgets is not None else ARCHIVE_BUDGET_BYTES
+    f_budgets = feature_budgets if feature_budgets is not None else FEATURE_BUDGET_BYTES
+
+    def inspect_zip(label: str, files: list[str], data: bytes, budget: int) -> dict[str, object]:
+        raw_bytes = 0
+        doc_bytes = 0
+        forbidden: list[str] = []
+        for rel in files:
+            if _is_forbidden_archive_member(rel):
+                forbidden.append(rel)
+            content = (src_dir / rel).read_bytes()
+            raw_bytes += len(content)
+            doc_bytes += _estimate_docstring_bytes(content.decode("utf-8", errors="ignore"))
+        compressed = len(data)
+        ratio = round(compressed / raw_bytes, 4) if raw_bytes else 0.0
+        doc_share = round(doc_bytes / raw_bytes, 4) if raw_bytes else 0.0
+        return {
+            "name": label,
+            "file_count": len(files),
+            "raw_bytes": raw_bytes,
+            "compressed_bytes": compressed,
+            "budget_bytes": budget,
+            "within_budget": compressed <= budget,
+            "compression_ratio": ratio,
+            "docstring_bytes": doc_bytes,
+            "docstring_share": doc_share,
+            "forbidden_files": forbidden,
+        }
+
+    main_reports: list[dict[str, object]] = []
+    for name, (window, package) in ARCHIVES.items():
+        files = names(src_dir, window, package)
+        data = archive(src_dir, window, package)
+        main_reports.append(inspect_zip(name, files, data, a_budgets.get(name, 10**9)))
+
+    feature_reports: list[dict[str, object]] = []
+    for bucket, files in feature_names(src_dir).items():
+        label = f"{bucket}.zip"
+        data = archive_files(src_dir, files)
+        feature_reports.append(inspect_zip(label, files, data, f_budgets.get(label, 10**9)))
+
+    violations: list[str] = []
+    for rep in [*main_reports, *feature_reports]:
+        if not rep["within_budget"]:
+            violations.append(f"{rep['name']} exceeds budget ({rep['compressed_bytes']} > {rep['budget_bytes']})")
+        if rep["forbidden_files"]:
+            violations.append(f"{rep['name']} contains forbidden files: {rep['forbidden_files']}")
+
+    return {
+        "ok": len(violations) == 0,
+        "violations": violations,
+        "main": main_reports,
+        "features": feature_reports,
+    }
+
+
 if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] == "--audit":
+        src_arg = sys.argv[2] if len(sys.argv) >= 3 else "src/python"
+        report = audit_archives(src_arg)
+        for group in ("main", "features"):
+            for row in report[group]:
+                print(
+                    f"[{group}] {row['name']}: {row['compressed_bytes']:,} / {row['budget_bytes']:,} B "
+                    f"(raw {row['raw_bytes']:,} B, ratio {row['compression_ratio']:.2f}, "
+                    f"docs {row['docstring_share']*100:.1f}%, files {row['file_count']})"
+                )
+        if not report["ok"]:
+            for v in report["violations"]:
+                print(f"ERROR: {v}", file=sys.stderr)
+            sys.exit(1)
+        sys.exit(0)
     if len(sys.argv) > 3:
         sys.exit(__doc__)
     main(*sys.argv[1:])
