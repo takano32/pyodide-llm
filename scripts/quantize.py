@@ -358,7 +358,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0 if report["passed"] else 1
 
     if not args.input or not args.output:
-        parser.error("input and output checkpoint paths are required unless --bench-ppl is set")
+        parser.error("the following arguments are required: input, output (unless --bench-ppl is set)")
     quantize_checkpoint(args.input, args.output, args.dtype, imatrix_path=args.imatrix)
     return 0
 

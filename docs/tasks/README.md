@@ -5685,6 +5685,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1149.3](T1149.md) [低][検証] `tie_word_embeddings=true` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1149.3.1](T1149.md) [低][テスト] `tie_word_embeddings=true` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1149.3.2](T1149.md) [低][CI] `tie_word_embeddings=true` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1150](T1150.md) [低][Python][変換] `scripts/convert_hf.py` CLI のドライラン（`--dry-run`）出力に推定変換時間・出力サイズ・選択量子化形式を JSON 出力するオプション追加
+  - [x] [T1150.1](T1150.md) [低][Python] `scripts/convert_hf.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1150.1.1](T1150.md) [低][分析] `scripts/convert_hf.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1150.1.2](T1150.md) [低][設計] `scripts/convert_hf.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1150.2](T1150.md) [低][Python] `scripts/convert_hf.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1150.2.1](T1150.md) [低][実装] `scripts/convert_hf.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1150.2.2](T1150.md) [低][整合] `scripts/convert_hf.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1150.3](T1150.md) [低][検証] `scripts/convert_hf.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1150.3.1](T1150.md) [低][テスト] `scripts/convert_hf.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1150.3.2](T1150.md) [低][CI] `scripts/convert_hf.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1161](T1161.md) [高][アーキテクチャ][検証] Llama 4（`llama4.py` / `T960`）の iRoPE・Chunked Attention・Shared+Routed MoE における CPU vs WebGPU 数値一致テスト拡充
   - [x] [T1161.1](T1161.md) [高][アーキテクチャ] `llama4.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1161.1.1](T1161.md) [高][分析] `llama4.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

@@ -8,6 +8,8 @@
 #
 #   python3 scripts/convert_hf.py <directory with config.json, pytorch_model.bin | model.safetensors | shards with an index,
 #                          tokenizer.json | tokenizer.model | spiece.model> <out> [float32|float16|int8] [max seq_len]
+#   python3 scripts/convert_hf.py --dry-run [--json] <directory> [out] [float32|float16|int8] [max seq_len]
+import argparse
 import json
 import pickle
 import sys
@@ -33,6 +35,13 @@ from llama2_convert import (
     family_of,
     normalize,
 )
+
+# Deterministic throughput estimates (bytes/sec) for --dry-run conversion time estimation (T1150)
+_DRY_RUN_THROUGHPUT_BPS = {
+    "float32": 180 * 1024 * 1024,
+    "float16": 140 * 1024 * 1024,
+    "int8": 45 * 1024 * 1024,
+}
 
 
 # ------------------------------------------------------------------------------------------------ weights
@@ -65,21 +74,59 @@ def load_torch_pickle(path):
     return Unpickler(archive.open(f"{prefix}data.pkl")).load()
 
 
-def convert(directory, out_path, dtype, max_seq_len):
-    config = json.loads((directory / "config.json").read_text())
+def open_source(directory):
+    """Open the weight source of a Hugging Face checkpoint directory without reading all tensor bodies."""
     safetensors = directory / "model.safetensors"
     index = directory / "model.safetensors.index.json"
     if safetensors.exists():
         # read piece by piece, never as a whole
         data = np.memmap(safetensors, dtype=np.uint8, mode="r")
-        source = Safetensors(lambda offset, length: data[offset:offset + length])
-    elif index.exists():
+        return Safetensors(lambda offset, length: data[offset:offset + length])
+    if index.exists():
         # split over several files (T105): the index says which; each is read like the one file above
         files = sorted(set(json.loads(index.read_text())["weight_map"].values()))
         maps = [np.memmap(directory / name, dtype=np.uint8, mode="r") for name in files]
-        source = Shards([Safetensors(lambda offset, length, data=data: data[offset:offset + length]) for data in maps])
-    else:
-        source = Arrays(load_torch_pickle(directory / "pytorch_model.bin"))
+        return Shards([Safetensors(lambda offset, length, data=data: data[offset:offset + length]) for data in maps])
+    return Arrays(load_torch_pickle(directory / "pytorch_model.bin"))
+
+
+def estimate_conversion_seconds(output_bytes, dtype_name):
+    """Estimate wall-clock conversion time in seconds from output size and target quantization dtype."""
+    bps = _DRY_RUN_THROUGHPUT_BPS.get(str(dtype_name), 80 * 1024 * 1024)
+    return round(max(0.01, int(output_bytes) / bps), 2)
+
+
+def dry_run(directory, dtype="float32", max_seq_len=2048):
+    """Inspect a Hugging Face model directory and return a dry-run conversion plan without writing files."""
+    directory = Path(directory)
+    config = json.loads((directory / "config.json").read_text())
+    norm = normalize(config)
+    source = open_source(directory)
+    dtype_obj = np.dtype(dtype)
+    dtype_name = str(dtype_obj)
+    header = checkpoint_header(norm, source, max_seq_len)
+    form = checkpoint_form(config, source)
+    size = int(checkpoint_size(header, dtype_obj, form))
+    return {
+        "directory": str(directory),
+        "model_type": norm.get("model_type", "unknown"),
+        "arch": family_of(norm).arch,
+        "dtype": dtype_name,
+        "quantization": dtype_name,
+        "max_seq_len": int(max_seq_len),
+        "vocab_size": int(norm["vocab_size"]),
+        "tied_embeddings": bool(header[5] > 0),
+        "output_bytes": size,
+        "output_mib": round(size / (1024 * 1024), 3),
+        "estimated_seconds": estimate_conversion_seconds(size, dtype_name),
+        "tokenizer_candidates": [name for name in TOKENIZERS if (directory / name).exists()],
+        "options_note": options_note(directory),
+    }
+
+
+def convert(directory, out_path, dtype, max_seq_len):
+    config = json.loads((directory / "config.json").read_text())
+    source = open_source(directory)
     # a GPT-2 or a GPT-NeoX has more tensors than a Llama of the same header, a Qwen3 the norms of q and k and maybe
     # heads of another size (T124): the size needs what the header cannot say
     size = checkpoint_size(checkpoint_header(normalize(config), source, max_seq_len), dtype, checkpoint_form(config, source))
@@ -137,13 +184,53 @@ def options_note(directory):
     return f"options: unturned {left} (to be given to the engine with the file: the file does not say it)" if left else None
 
 
-if __name__ == "__main__":
-    directory, out = Path(sys.argv[1]), sys.argv[2]
-    dtype = np.dtype(sys.argv[3] if len(sys.argv) > 3 else "float32")
-    max_seq_len = int(sys.argv[4]) if len(sys.argv) > 4 else 2048
-    vocab_size = convert(directory, f"{out}.bin", dtype, max_seq_len)
-    convert_tokenizer(directory, f"{out}.tokenizer.bin", vocab_size)
-    print(f"{out}.bin: {Path(f'{out}.bin').stat().st_size:,} bytes ({dtype}), vocabulary {vocab_size}")
-    note = options_note(directory)
+def build_parser():
+    parser = argparse.ArgumentParser(
+        description="Convert a Hugging Face checkpoint directory to llama2.c binary format."
+    )
+    parser.add_argument("directory", type=Path, help="Input directory containing config.json and weights")
+    parser.add_argument("out", nargs="?", default=None, help="Output path prefix (omittable with --dry-run)")
+    parser.add_argument("dtype", nargs="?", default=None, help="Target dtype (float32|float16|int8)")
+    parser.add_argument("max_seq_len", nargs="?", type=int, default=None, help="Maximum sequence length")
+    parser.add_argument("--dtype", dest="dtype_opt", default=None, help="Target dtype (float32|float16|int8)")
+    parser.add_argument("--max-seq-len", dest="max_seq_len_opt", type=int, default=None, help="Maximum sequence length")
+    parser.add_argument("--dry-run", action="store_true", help="Estimate output size and conversion time without writing files")
+    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON output (with --dry-run)")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    dtype_str = args.dtype_opt or args.dtype or "float32"
+    max_seq_len = args.max_seq_len_opt if args.max_seq_len_opt is not None else (args.max_seq_len if args.max_seq_len is not None else 2048)
+
+    if args.dry_run:
+        report = dry_run(args.directory, dtype_str, max_seq_len)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"dry-run {report['directory']}: {report['output_bytes']:,} bytes "
+                f"({report['quantization']}, ~{report['estimated_seconds']}s), "
+                f"arch={report['arch']}, vocabulary={report['vocab_size']}"
+            )
+            if report["options_note"]:
+                print(report["options_note"])
+        return 0
+
+    if not args.out:
+        parser.error("the following arguments are required: out")
+
+    dtype = np.dtype(dtype_str)
+    vocab_size = convert(args.directory, f"{args.out}.bin", dtype, max_seq_len)
+    convert_tokenizer(args.directory, f"{args.out}.tokenizer.bin", vocab_size)
+    print(f"{args.out}.bin: {Path(f'{args.out}.bin').stat().st_size:,} bytes ({dtype}), vocabulary {vocab_size}")
+    note = options_note(args.directory)
     if note:
         print(note)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
