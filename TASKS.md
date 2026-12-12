@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1693 [高][Python][FFI] JS↔Python 間の大容量バイナリ転送（`memoryview` / `to_js`）での不要コピー発生ゼロ検証 — 未着手
-  - [ ] T1693.1 [高][Python] `memoryview` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1693.1.1 [高][分析] `memoryview` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1693.1.2 [高][設計] `memoryview` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1693.2 [高][Python] `memoryview` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1693.2.1 [高][実装] `memoryview` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1693.2.2 [高][整合] `memoryview` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1693.3 [中][検証] `memoryview` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1693.3.1 [中][テスト] `memoryview` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1693.3.2 [中][CI] `memoryview` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1694 [高][Python][エンジン] Python 側生成ループでのキャンセル割り込み（`KeyboardInterrupt` / 協調フラグ）即応性テスト — 未着手
   - [ ] T1694.1 [高][Python] `KeyboardInterrupt` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1694.1.1 [高][分析] `KeyboardInterrupt` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -18900,21 +18890,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1693 [高][Python][FFI] JS↔Python 間の大容量バイナリ転送（`memoryview` / `to_js`）での不要コピー発生ゼロ検証 — 状態: **未着手**
-- 背景: モバイル RAM 圧迫の原因となる隠れコピーを検出する。
-
-#### T1693.1 [高][Python] `memoryview` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1693.1.1 [高][分析] `memoryview` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1693.1.2 [高][設計] `memoryview` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1693.2 [高][Python] `memoryview` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1693.2.1 [高][実装] `memoryview` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1693.2.2 [高][整合] `memoryview` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1693.3 [中][検証] `memoryview` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1693.3.1 [中][テスト] `memoryview` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1693.3.2 [中][CI] `memoryview` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1694 [高][Python][エンジン] Python 側生成ループでのキャンセル割り込み（`KeyboardInterrupt` / 協調フラグ）即応性テスト — 状態: **未着手**
 - 背景: 停止操作後に Python ループが残存実行しないことを保証する。

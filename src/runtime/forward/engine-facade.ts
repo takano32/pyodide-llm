@@ -79,14 +79,23 @@ export function createEngineFacade(deps: EngineFacadeDeps) {
       }
       return dest;
     },
-    forwardEmbeddings(embeddings: Float32Array | { toJs?(): Float32Array }, pos = 0, needLogits = false) {
+    forwardEmbeddings(
+      embeddings: Float32Array | { getBuffer?(type: "f32"): { data: Float32Array; release(): void }; toJs?(): Float32Array },
+      pos = 0,
+      needLogits = false,
+    ) {
       if (direct) throw onGpu.notHere();
-      const flat = embeddings instanceof Float32Array ? embeddings : embeddings.toJs?.() ?? new Float32Array(0);
-      const total = flat.length / dim;
-      for (let at = 0; at < total; at += BATCH) {
-        const take = Math.min(BATCH, total - at);
-        const lastChunk = needLogits && at + take === total;
-        through([], pos + at, lastChunk, undefined, flat.subarray(at * dim, (at + take) * dim));
+      const view = embeddings instanceof Float32Array ? undefined : embeddings.getBuffer?.("f32");
+      try {
+        const flat = embeddings instanceof Float32Array ? embeddings : view ? view.data : embeddings.toJs?.() ?? new Float32Array(0);
+        const total = flat.length / dim;
+        for (let at = 0; at < total; at += BATCH) {
+          const take = Math.min(BATCH, total - at);
+          const lastChunk = needLogits && at + take === total;
+          through([], pos + at, lastChunk, undefined, flat.subarray(at * dim, (at + take) * dim));
+        }
+      } finally {
+        view?.release();
       }
     },
     get promptBlock() {
