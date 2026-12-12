@@ -7445,3 +7445,13 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2942.3](T2942.md) [中][検証] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2942.3.1](T2942.md) [中][テスト] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2942.3.2](T2942.md) [中][CI] `src/runtime/benchmark/sections.ts / nextgen.ts / gpu/` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2987](T2987.md) [高][終盤][統合] T1501〜T2990 完了後の全バンドル予算（`main.js <= 45 kB gzip`・WASM 予算・Python ZIP 予算）一斉達成検証
+  - [x] [T2987.1](T2987.md) [高][監査] `main.js <= 45 kB gzip` の達成基準チェックリスト策定と現状メトリクス集計
+    - [x] [T2987.1.1](T2987.md) [高][指標] `main.js <= 45 kB gzip` の全テスト・カバレッジ・バンドル/WASM/ZIP 予算・CI 結果の一括収集
+    - [x] [T2987.1.2](T2987.md) [高][分析] `main.js <= 45 kB gzip` の未達項目・ブロッカー・残存リスクの優先度別一覧化
+  - [x] [T2987.2](T2987.md) [高][解消] `main.js <= 45 kB gzip` の最終ブロッカー修正と全自動ゲート完全グリーン化
+    - [x] [T2987.2.1](T2987.md) [高][修正] `main.js <= 45 kB gzip` で検出された最終ギャップの修正および再検証
+    - [x] [T2987.2.2](T2987.md) [高][CI] `main.js <= 45 kB gzip` の全アクティブ GitHub Actions ワークフロー成功確認
+  - [x] [T2987.3](T2987.md) [中][認定] `main.js <= 45 kB gzip` の総合レポート記録と次期ベースライン確定
+    - [x] [T2987.3.1](T2987.md) [中][記録] `main.js <= 45 kB gzip` の総括レポート・ライブサイト検証結果をドキュメントへ記録
+    - [x] [T2987.3.2](T2987.md) [中][完了] `main.js <= 45 kB gzip` の台帳アーカイブ（`ledger.py split`）と `CHANGELOG.md` 同期確認
