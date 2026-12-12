@@ -23,6 +23,8 @@ import {
 import {
   DEFAULT_MAX_VIDEO_FRAMES,
   computeVideoSampleTimestamps,
+  formatVideoDecodeError,
+  checkVideoCodecSupport,
   decodeVideoFrames,
 } from "./image-video.ts";
 
@@ -41,6 +43,8 @@ export {
   computeExifResizeDimensions,
   decodeImage,
   computeVideoSampleTimestamps,
+  formatVideoDecodeError,
+  checkVideoCodecSupport,
   decodeVideoFrames,
   type PatchBudget,
   type AttachmentValidation,
