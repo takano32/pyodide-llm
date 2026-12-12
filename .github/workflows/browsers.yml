@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: browsers-${{ github.ref }}-${{ inputs.only || 'all' }}
+  cancel-in-progress: true
+
 jobs:
   system:
     name: ${{ matrix.os }}
