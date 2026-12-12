@@ -80,6 +80,7 @@ const loadManagementPanels = (): void => {
   void import("./hf-mirror.ts").then(({ mountHfMirrorUI }) => mountHfMirrorUI());
   void import("./presets.ts").then(({ mountPresetsUI }) => mountPresetsUI());
   void import("./sources-list.ts").then(({ mountSourcesListUI }) => mountSourcesListUI());
+  void import("./json-schema-ui.ts").then(({ mountJsonSchemaUI }) => mountJsonSchemaUI());
 };
 const settingsEl = document.getElementById("settings");
 const settingsOpenBtn = document.getElementById("settings-open");

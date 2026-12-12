@@ -152,6 +152,18 @@
             <input id="mirostat-tau" type="range" min="0.5" max="10" step="0.5" /></label>
           <label>Stop strings
             <input id="stop-strings" type="text" autocomplete="off" placeholder="e.g. END, ###" /></label>
+          <div id="json-schema-section">
+            <label>JSON Schema preset
+              <select id="json-schema-preset" aria-label="JSON Schema preset">
+                <option value="none">None (free-form)</option>
+                <option value="table_extraction">Table extraction (JSON)</option>
+                <option value="classification">Classification (JSON)</option>
+                <option value="summary">Summary &amp; action items (JSON)</option>
+              </select></label>
+            <label>JSON Schema
+              <textarea id="json-schema-input" rows="4" spellcheck="false" placeholder='{"type":"object","properties":{...}}' aria-describedby="json-schema-error"></textarea></label>
+            <p id="json-schema-error" class="json-schema-error" role="alert" hidden></p>
+          </div>
           <div id="system-template-bar" class="preset-transfer-box">
             <label>System prompt template
               <select id="template-select"><option value="">System prompt templates...</option></select>

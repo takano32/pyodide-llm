@@ -370,3 +370,20 @@
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 2px;
 }
+
+/* T1282: JSON Schema preset editor and instant syntax error highlight */
+#json-schema-input {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  box-sizing: border-box;
+}
+#json-schema-input.json-schema-invalid {
+  border: 2px solid #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+.json-schema-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: #dc2626;
+}
