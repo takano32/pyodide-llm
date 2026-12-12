@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import posixpath
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+DEFAULT_PORT_FALLBACK_ATTEMPTS = 20
 
 STRICT_MIME_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -19,6 +22,7 @@ STRICT_MIME_TYPES: dict[str, str] = {
     ".css": "text/css; charset=utf-8",
     ".json": "application/json; charset=utf-8",
     ".wasm": "application/wasm",
+    ".wgsl": "text/wgsl; charset=utf-8",
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -130,9 +134,28 @@ def make_handler(root: Path) -> type[BaseHTTPRequestHandler]:
     return CoiStaticHandler
 
 
-def create_server(root: Path, host: str = "0.0.0.0", port: int = 8080) -> ThreadingHTTPServer:
+def create_server(
+    root: Path,
+    host: str = "0.0.0.0",
+    port: int = 8080,
+    *,
+    fallback: bool = True,
+    max_port_attempts: int = DEFAULT_PORT_FALLBACK_ATTEMPTS,
+) -> ThreadingHTTPServer:
     handler = make_handler(root)
-    return ThreadingHTTPServer((host, port), handler)
+    if port == 0 or not fallback:
+        return ThreadingHTTPServer((host, port), handler)
+
+    attempts = max(1, max_port_attempts)
+    last_port = min(65535, port + attempts - 1)
+    for candidate_port in range(port, last_port + 1):
+        try:
+            return ThreadingHTTPServer((host, candidate_port), handler)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+
+    return ThreadingHTTPServer((host, 0), handler)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -158,7 +181,13 @@ def main(argv: list[str] | None = None) -> int:
 
     server = create_server(args.root, host=args.host, port=args.port)
     actual_port = server.server_address[1]
-    print(f"serve_dist: listening on http://{args.host}:{actual_port} (root={args.root.resolve()})")
+    if args.port != 0 and actual_port != args.port:
+        print(
+            f"serve_dist: port {args.port} in use, fell back to http://{args.host}:{actual_port} "
+            f"(root={args.root.resolve()})"
+        )
+    else:
+        print(f"serve_dist: listening on http://{args.host}:{actual_port} (root={args.root.resolve()})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

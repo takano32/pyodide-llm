@@ -102,16 +102,6 @@
   - [ ] T1478.3 [低][検証] `.intro` の契約テスト・Playwright モバイル回帰確認 — 未着手
     - [ ] T1478.3.1 [低][テスト] `.intro` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 未着手
     - [ ] T1478.3.2 [低][ブラウザ] `.intro` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 未着手
-- [ ] T1488 [低][CLI][Python] `scripts/serve_dist.py` の COOP/COEP ヘッダ付与・MIME タイプ（`.wasm`, `.wgsl`, `.zip`）・ポート競合時自動フォールバックテスト追加 — 未着手
-  - [ ] T1488.1 [低][CLI] `scripts/serve_dist.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1488.1.1 [低][分析] `scripts/serve_dist.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1488.1.2 [低][設計] `scripts/serve_dist.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1488.2 [低][CLI] `scripts/serve_dist.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1488.2.1 [低][実装] `scripts/serve_dist.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1488.2.2 [低][整合] `scripts/serve_dist.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1488.3 [低][検証] `scripts/serve_dist.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1488.3.1 [低][テスト] `scripts/serve_dist.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1488.3.2 [低][CI] `scripts/serve_dist.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1489 [低][外部連携][API] OpenAI 互換モード時の API キー非永続（セッションメモリ限定）オプションとクリア操作のセキュリティテスト — 未着手
   - [ ] T1489.1 [低][外部連携] 「### T1489 [低][外部連携][API] OpenAI 互換モード時…」 の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1489.1.1 [低][分析] 「### T1489 [低][外部連携][API] OpenAI 互換モード時…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -6533,21 +6523,6 @@
 #### T1478.3 [低][検証] `.intro` の契約テスト・Playwright モバイル回帰確認 — 状態: **未着手**
 ##### T1478.3.1 [低][テスト] `.intro` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認 — 状態: **未着手**
 ##### T1478.3.2 [低][ブラウザ] `.intro` の `mobile-overflow.ts`・主要 3 エンジン回帰確認 — 状態: **未着手**
-
-### T1488 [低][CLI][Python] `scripts/serve_dist.py` の COOP/COEP ヘッダ付与・MIME タイプ（`.wasm`, `.wgsl`, `.zip`）・ポート競合時自動フォールバックテスト追加 — 状態: **未着手**
-- 背景: ローカルプレビューサーバの信頼性を高める。
-
-#### T1488.1 [低][CLI] `scripts/serve_dist.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1488.1.1 [低][分析] `scripts/serve_dist.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1488.1.2 [低][設計] `scripts/serve_dist.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1488.2 [低][CLI] `scripts/serve_dist.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1488.2.1 [低][実装] `scripts/serve_dist.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1488.2.2 [低][整合] `scripts/serve_dist.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1488.3 [低][検証] `scripts/serve_dist.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1488.3.1 [低][テスト] `scripts/serve_dist.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1488.3.2 [低][CI] `scripts/serve_dist.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1489 [低][外部連携][API] OpenAI 互換モード時の API キー非永続（セッションメモリ限定）オプションとクリア操作のセキュリティテスト — 状態: **未着手**
 - 背景: 共有端末でのキー残留を防ぐ。
