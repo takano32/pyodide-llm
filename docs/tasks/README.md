@@ -4925,6 +4925,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1104.3](T1104.md) [低][検証] 「### T1104 [中][WASM][安定性] WASM カーネルの 16 バ…」 の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1104.3.1](T1104.md) [低][テスト] 「### T1104 [中][WASM][安定性] WASM カーネルの 16 バ…」 の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1104.3.2](T1104.md) [低][ベンチマーク] 「### T1104 [中][WASM][安定性] WASM カーネルの 16 バ…」 の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1105](T1105.md) [中][WASM][性能] `kernels/blocks/tile.ts` のプロンプト事前充填（prefill）タイルサイズ自動選択のキャッシュサイズ別（L1/L2）ベンチマーク
+  - [x] [T1105.1](T1105.md) [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1105.1.1](T1105.md) [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1105.1.2](T1105.md) [中][性能] `kernels/blocks/tile.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1105.2](T1105.md) [中][WASM] `kernels/blocks/tile.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1105.2.1](T1105.md) [中][WASM] `kernels/blocks/tile.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1105.2.2](T1105.md) [中][性能] `kernels/blocks/tile.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1105.3](T1105.md) [低][検証] `kernels/blocks/tile.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1105.3.1](T1105.md) [低][テスト] `kernels/blocks/tile.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1105.3.2](T1105.md) [低][ベンチマーク] `kernels/blocks/tile.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検

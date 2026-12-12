@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1105 [中][WASM][性能] `kernels/blocks/tile.ts` のプロンプト事前充填（prefill）タイルサイズ自動選択のキャッシュサイズ別（L1/L2）ベンチマーク — 未着手
-  - [ ] T1105.1 [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1105.1.1 [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1105.1.2 [中][性能] `kernels/blocks/tile.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1105.2 [中][WASM] `kernels/blocks/tile.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1105.2.1 [中][WASM] `kernels/blocks/tile.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1105.2.2 [中][性能] `kernels/blocks/tile.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1105.3 [低][検証] `kernels/blocks/tile.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1105.3.1 [低][テスト] `kernels/blocks/tile.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1105.3.2 [低][ベンチマーク] `kernels/blocks/tile.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1106 [中][WASM][性能] `kernels/ceilings.ts` / `ceilings_relaxed.ts` のメモリ帯域・FMA 理論上限計測の異常値（タイマー粗粒度環境）耐性強化 — 未着手
   - [ ] T1106.1 [中][WASM] `kernels/ceilings.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1106.1.1 [中][WASM] `kernels/ceilings.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -16290,21 +16280,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1105 [中][WASM][性能] `kernels/blocks/tile.ts` のプロンプト事前充填（prefill）タイルサイズ自動選択のキャッシュサイズ別（L1/L2）ベンチマーク — 状態: **未着手**
-- 背景: モバイル ARM（小さな L1/L2）とデスクトップ x86 で最適なタイルサイズを検証する。
-
-#### T1105.1 [中][WASM] `kernels/blocks/tile.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1105.1.1 [中][WASM] `kernels/blocks/tile.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1105.1.2 [中][性能] `kernels/blocks/tile.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1105.2 [中][WASM] `kernels/blocks/tile.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1105.2.1 [中][WASM] `kernels/blocks/tile.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1105.2.2 [中][性能] `kernels/blocks/tile.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1105.3 [低][検証] `kernels/blocks/tile.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1105.3.1 [低][テスト] `kernels/blocks/tile.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1105.3.2 [低][ベンチマーク] `kernels/blocks/tile.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1106 [中][WASM][性能] `kernels/ceilings.ts` / `ceilings_relaxed.ts` のメモリ帯域・FMA 理論上限計測の異常値（タイマー粗粒度環境）耐性強化 — 状態: **未着手**
 - 背景: COOP/COEP 無効やタイマー丸め環境でも安定した計測値を返すようにする。
