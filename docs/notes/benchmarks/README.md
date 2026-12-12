@@ -1,17 +1,98 @@
 # Benchmark Archives (`docs/notes/benchmarks/`)
 
-`/benchmark/` の JSON エクスポートを保管し `docs/performance.md` の端末横断比較表を自動生成するためのアーカイブディレクトリ。
+`/benchmark/` の JSON エクスポートを保管し [`docs/performance.md`](../../performance.md) の端末横断比較表を自動生成するためのアーカイブディレクトリ。実機計測（`T942`）の標準手順と提出 JSON フォーマット仕様をここに定める。
 
-## 新規端末 JSON の追加手順
+## 実機計測の共通事前条件
 
-1. 対象端末のブラウザで `/benchmark/`（モバイルは `/benchmark/?run=quick`）を実行し、完了後に JSON をエクスポートする。
-2. `YYYY-MM-DD-<deviceKey>.json` 形式で本ディレクトリへ保存する（例: `2026-12-10-ios-safari-apple-gpu-4c.json`）。
-3. 必須トップレベルキー（`schemaVersion: 1`・`exportedAt`・`deviceKey`・`environment`・`results`）を含める。任意フィールド（`nextgen`・`gpu`・`memory` 等）が欠損していても集計時に `—` として安全に扱われる。
-4. 以下を実行して `docs/performance.md` の比較表を同期・検証する:
+- 計測中はタブをフォアグラウンドのまま維持し、画面スリープや省電力モードをオフにする（画面非表示時間はレポートへ自動記録される）。
+- バッテリー残量 30% 以上（可能なら AC 給電）、直前の高負荷アプリ終了後に 1〜2 分ほど放熱してから計測する。
+- 初回アクセスで COI（Cross-Origin Isolation）Service Worker が登録されるため、リロード完了後（`crossOriginIsolated: yes`）に計測を開始する。
+
+## OS 別 実機計測手順
+
+### Android（Chrome / Edge / Firefox）
+
+1. 対象 URL: まずモバイル安全な `/benchmark/?run=quick` を実行する（約 15 MB GPU RAM、Jetsam/LMK によるタブ強制終了を回避）。RAM 8 GB 以上かつ `maxBufferSize >= 1024 MiB` の端末では通常モード `/benchmark/` も計測可能。
+2. WebGPU が無効またはフォールバックアダプタになる場合は、`chrome://gpu` で Vulkan / WebGPU の状態を確認し、`adapter.fallback` の値をそのまま記録する。
+3. 計測完了後、ページ下部の **Export JSON** ボタンから JSON ファイルを保存する。
+
+### Windows（Chrome / Edge / Firefox）
+
+1. 電源プランを「高パフォーマンス」または「バランス（AC 給電）」にし、ノート PC はハイブリッド GPU（dGPU / iGPU）のどちらが選択されたかを `adapter.adapter` で確認する。
+2. 対象 URL: 標準計測は `/benchmark/`、全マイクロベンチマーク（帯域・トークン・レイヤ内訳・3 値重み等）は `/benchmark/?gpuFull=1` を実行する。
+3. Software Adapter（Microsoft Basic Render Driver / SwiftShader）にフォールバックした場合は、`adapter.fallback: true` となり時間計測が省略されるため、ハードウェア GPU ドライバ有効状態で再計測する。
+4. 完了後 **Export JSON** で保存する。
+
+### macOS（Safari / Chrome / Firefox）
+
+1. 低電力モードをオフにし、Apple Silicon / Intel それぞれの Metal WebGPU アダプタで `/benchmark/`（詳細計測は `/benchmark/?gpuFull=1`）を実行する。
+2. Safari は `navigator.deviceMemory` を非公開（`null`）とするため、`environment.memory: null` のまま提出してよい。
+3. 完了後 **Export JSON** で保存する。
+
+## 提出 JSON フォーマット仕様（`schemaVersion: 1`）
+
+`/benchmark/` の `benchmarkJsonOf()`（[`src/benchmark/tables/export.ts`](../../../src/benchmark/tables/export.ts)）が出力するスキーマに準拠する。
+
+### ファイル命名規則
+
+`YYYY-MM-DD-<deviceKey>.json`（例: `2026-12-10-ios-safari-apple-gpu-4c.json`）。`<deviceKey>` は `deviceKeyOf()` が生成する `<os>-<browser>-<gpuSlug>-<cores>c[-<memory>gb]` 形式を使う。
+
+### トップレベルフィールド一覧
+
+| フィールド | 必須 | 型 | 説明 |
+|---|---|---|---|
+| `schemaVersion` | 必須 | `1` | スキーマバージョン（固定値 `1`） |
+| `exportedAt` | 必須 | `string` | ISO 8601 UTC タイムスタンプ（例: `2026-12-12T10:00:00.000Z`） |
+| `deviceKey` | 必須 | `string` | 正規化された端末識別子（例: `android-chrome-qualcomm-adreno-750-8c-8gb`） |
+| `deviceLabel` | 任意 | `string` | 比較表向けの人間可読ラベル（例: `Pixel 9 Chrome 131 (Android 15, Adreno 750)`） |
+| `mode` | 任意 | `"quick" \| "standard" \| "full"` | 実行モード |
+| `environment` | 必須 | `object` | `userAgent`・`threads`・`memory`（GB または `null`）・`build`・`site` |
+| `adapter` | 任意 | `object \| null` | WebGPU アダプタ情報（`adapter`・`fallback`・`maxBufferSize`・`features`・`packed` 等） |
+| `pipelineCompile` | 任意 | `object \| null` | WebGPU パイプラインコンパイル統計（`pipelineCount`・`compileMs`・`layoutHits`・`layoutMisses`、`T1452`） |
+| `nextgen` | 任意 | `object \| null` | 次世代カーネル比較（MXFP4 / Ergo MoE / Sparse Attention / ViT） |
+| `results` | 必須 | `object` | 各セクション結果（`cpu`・`gpu`・`storage`・`line`・`memory`）。欠損セクションは集計時に `—` として安全に扱われる |
+
+### 最小提出 JSON 例
+
+```json
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-12T10:00:00.000Z",
+  "deviceKey": "android-chrome-adreno-750-8c-8gb",
+  "deviceLabel": "Android Chrome 131 (8 GB, Adreno 750)",
+  "mode": "quick",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0.0.0 Mobile Safari/537.36",
+    "threads": 8,
+    "memory": 8
+  },
+  "adapter": {
+    "adapter": "Qualcomm Adreno (TM) 750",
+    "fallback": false,
+    "maxBufferSize": 1073741824
+  },
+  "pipelineCompile": {
+    "pipelineCount": 14,
+    "compileMs": 420.5,
+    "layoutHits": 10,
+    "layoutMisses": 4
+  },
+  "nextgen": null,
+  "results": {
+    "cpu": { "data": { "threads": [{ "threads": 8, "ms_tok": 9.2, "gb_s": 22.9, "tok_s": 108.7 }] } },
+    "gpu": { "data": { "layerDecodeMs": 2.4, "layerDecodeGbPerSec": 28.3, "prefillMsPerTok": 2.1, "bridgeRoundTripUs": 180.0 } }
+  }
+}
+```
+
+## 比較表の同期と検証
+
+1. 新規 JSON を `docs/notes/benchmarks/YYYY-MM-DD-<deviceKey>.json` に配置する。
+2. 以下を実行して [`docs/performance.md`](../../performance.md) の比較表を同期・検証する:
 
 ```bash
 python3 scripts/summarize_benchmarks.py --write
 python3 scripts/summarize_benchmarks.py --check
 ```
 
-CI（`.github/workflows/tests.yml`）は `python3 scripts/summarize_benchmarks.py --check` を実行し、`docs/performance.md` とのドリフトを自動検出する。
+CI（[`.github/workflows/tests.yml`](../../../.github/workflows/tests.yml)）は `python3 scripts/summarize_benchmarks.py --check` を実行し、`docs/performance.md` とのドリフトを自動検出する。

@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1458 [低][ベンチマーク][ドキュメント] `docs/notes/benchmarks/README.md` に Android / Windows / macOS 実機計測手順と提出 JSON フォーマット仕様を整備 — 未着手
-  - [ ] T1458.1 [低][調査] `docs/notes/benchmarks/README.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
-    - [ ] T1458.1.1 [低][分析] `docs/notes/benchmarks/README.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
-    - [ ] T1458.1.2 [低][分類] `docs/notes/benchmarks/README.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 未着手
-  - [ ] T1458.2 [低][更新] `docs/notes/benchmarks/README.md` のドキュメント最新化または残課題のコード修正 — 未着手
-    - [ ] T1458.2.1 [低][実装] `docs/notes/benchmarks/README.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 未着手
-    - [ ] T1458.2.2 [低][整合] `docs/notes/benchmarks/README.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 未着手
-  - [ ] T1458.3 [低][検証] `docs/notes/benchmarks/README.md` のリンク・台帳・テスト自動ゲート通過確認 — 未着手
-    - [ ] T1458.3.1 [低][テスト] `docs/notes/benchmarks/README.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 未着手
-    - [ ] T1458.3.2 [低][完了] `docs/notes/benchmarks/README.md` の完了記録と回帰防止状態確認 — 未着手
 - [ ] T1459 [低][ベンチマーク][検証] ベンチマーク実行中のバッテリー/サーマル低下による後半スコア劣化を検知するドリフト警告指標を追加 — 未着手
   - [ ] T1459.1 [低][ベンチマーク] 「### T1459 [低][ベンチマーク][検証] ベンチマーク実行中のバッテリ…」 の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1459.1.1 [低][分析] 「### T1459 [低][ベンチマーク][検証] ベンチマーク実行中のバッテリ…」 の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -6608,21 +6598,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1458 [低][ベンチマーク][ドキュメント] `docs/notes/benchmarks/README.md` に Android / Windows / macOS 実機計測手順と提出 JSON フォーマット仕様を整備 — 状態: **未着手**
-- 背景: 実機計測（`T942`）の記録手順を標準化する。
-
-#### T1458.1 [低][調査] `docs/notes/benchmarks/README.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 状態: **未着手**
-##### T1458.1.1 [低][分析] `docs/notes/benchmarks/README.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 状態: **未着手**
-##### T1458.1.2 [低][分類] `docs/notes/benchmarks/README.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 状態: **未着手**
-
-#### T1458.2 [低][更新] `docs/notes/benchmarks/README.md` のドキュメント最新化または残課題のコード修正 — 状態: **未着手**
-##### T1458.2.1 [低][実装] `docs/notes/benchmarks/README.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 状態: **未着手**
-##### T1458.2.2 [低][整合] `docs/notes/benchmarks/README.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 状態: **未着手**
-
-#### T1458.3 [低][検証] `docs/notes/benchmarks/README.md` のリンク・台帳・テスト自動ゲート通過確認 — 状態: **未着手**
-##### T1458.3.1 [低][テスト] `docs/notes/benchmarks/README.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 状態: **未着手**
-##### T1458.3.2 [低][完了] `docs/notes/benchmarks/README.md` の完了記録と回帰防止状態確認 — 状態: **未着手**
 
 ### T1459 [低][ベンチマーク][検証] ベンチマーク実行中のバッテリー/サーマル低下による後半スコア劣化を検知するドリフト警告指標を追加 — 状態: **未着手**
 - 背景: 実測データの信頼性を高める。

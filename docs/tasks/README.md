@@ -8755,6 +8755,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1457.3](T1457.md) [低][検証] 「### T1457 [低][観測性][UI] 初回推論完了時に「この端末では W…」 の契約テスト・Playwright モバイル回帰確認
     - [x] [T1457.3.1](T1457.md) [低][テスト] 「### T1457 [低][観測性][UI] 初回推論完了時に「この端末では W…」 の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T1457.3.2](T1457.md) [低][ブラウザ] 「### T1457 [低][観測性][UI] 初回推論完了時に「この端末では W…」 の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T1458](T1458.md) [低][ベンチマーク][ドキュメント] `docs/notes/benchmarks/README.md` に Android / Windows / macOS 実機計測手順と提出 JSON フォーマット仕様を整備
+  - [x] [T1458.1](T1458.md) [低][調査] `docs/notes/benchmarks/README.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1458.1.1](T1458.md) [低][分析] `docs/notes/benchmarks/README.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1458.1.2](T1458.md) [低][分類] `docs/notes/benchmarks/README.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1458.2](T1458.md) [低][更新] `docs/notes/benchmarks/README.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1458.2.1](T1458.md) [低][実装] `docs/notes/benchmarks/README.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1458.2.2](T1458.md) [低][整合] `docs/notes/benchmarks/README.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1458.3](T1458.md) [低][検証] `docs/notes/benchmarks/README.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1458.3.1](T1458.md) [低][テスト] `docs/notes/benchmarks/README.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1458.3.2](T1458.md) [低][完了] `docs/notes/benchmarks/README.md` の完了記録と回帰防止状態確認
 - [x] [T1461](T1461.md) [高][a11y][UI] WCAG 2.1 AA 準拠監査（コントラスト比・フォーカスリング視認性・キーボードのみで全操作完結）をライト/ダーク両テーマとモバイル/デスクトップ双方で実施・自動テスト強化
   - [x] [T1461.1](T1461.md) [高][UI] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 のモバイル狭小幅・アクセシビリティ・i18n 現状監査
     - [x] [T1461.1.1](T1461.md) [高][モバイル] 「### T1461 [高][a11y][UI] WCAG 2.1 AA 準拠監査…」 の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
