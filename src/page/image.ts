@@ -64,13 +64,32 @@ let lastError = "";
 const previewUrls = new Map<File, string>();
 const fileDimensions = new Map<File, { width: number; height: number }>();
 
+export function formatAttachmentLabel(file: File, index: number): string {
+  const trimmed = file.name.trim();
+  if (trimmed.length > 0) return trimmed;
+  return isVideoFile(file) ? `video-${index + 1}` : `image-${index + 1}`;
+}
+
+export function getActivePreviewUrlCount(): number {
+  return previewUrls.size;
+}
+
 function revokePreviewUrl(file: File): void {
   const url = previewUrls.get(file);
   if (url) {
-    URL.revokeObjectURL(url);
+    if (typeof URL.revokeObjectURL === "function") {
+      URL.revokeObjectURL(url);
+    }
     previewUrls.delete(file);
   }
   fileDimensions.delete(file);
+}
+
+export function revokeAllPreviewUrls(): void {
+  for (const file of Array.from(previewUrls.keys())) {
+    revokePreviewUrl(file);
+  }
+  fileDimensions.clear();
 }
 
 function setError(message: string): void {
@@ -116,12 +135,19 @@ function renderBudget(): void {
 }
 
 function renderPreviews(): void {
+  const activeSet = new Set(pendingFiles);
+  for (const tracked of Array.from(previewUrls.keys())) {
+    if (!activeSet.has(tracked)) {
+      revokePreviewUrl(tracked);
+    }
+  }
   const listEl = getOptionalEl("image-previews");
   if (!listEl || typeof document.createElement !== "function") return;
   listEl.innerHTML = "";
   listEl.hidden = pendingFiles.length === 0;
 
   pendingFiles.forEach((file, idx) => {
+    const displayName = formatAttachmentLabel(file, idx);
     const card = document.createElement("div");
     card.className = "image-thumb-card";
 
@@ -134,7 +160,7 @@ function renderPreviews(): void {
       if (url) {
         const img = document.createElement("img");
         img.src = url;
-        img.alt = file.name;
+        img.alt = displayName;
         img.className = "image-thumb";
         img.onload = () => {
           if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -148,7 +174,8 @@ function renderPreviews(): void {
 
     const nameSpan = document.createElement("span");
     nameSpan.className = "image-thumb-name";
-    nameSpan.textContent = file.name;
+    nameSpan.textContent = displayName;
+    nameSpan.title = displayName;
     card.appendChild(nameSpan);
 
     const actions = document.createElement("div");
@@ -158,7 +185,7 @@ function renderPreviews(): void {
       const leftBtn = document.createElement("button");
       leftBtn.type = "button";
       leftBtn.textContent = "←";
-      leftBtn.ariaLabel = t("image.moveEarlier", { name: file.name });
+      leftBtn.ariaLabel = t("image.moveEarlier", { name: displayName });
       leftBtn.onclick = () => moveAttachment(idx, idx - 1);
       actions.appendChild(leftBtn);
     }
@@ -166,14 +193,14 @@ function renderPreviews(): void {
       const rightBtn = document.createElement("button");
       rightBtn.type = "button";
       rightBtn.textContent = "→";
-      rightBtn.ariaLabel = t("image.moveLater", { name: file.name });
+      rightBtn.ariaLabel = t("image.moveLater", { name: displayName });
       rightBtn.onclick = () => moveAttachment(idx, idx + 1);
       actions.appendChild(rightBtn);
     }
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.textContent = "×";
-    delBtn.ariaLabel = t("image.remove", { name: file.name });
+    delBtn.ariaLabel = t("image.remove", { name: displayName });
     delBtn.onclick = () => removeAttachmentAt(idx);
     actions.appendChild(delBtn);
 
@@ -186,9 +213,13 @@ function renderAttachment(): void {
   if (pendingFiles.length === 0) {
     label.textContent = "";
   } else if (pendingFiles.length === 1) {
-    label.textContent = pendingFiles[0]?.name ?? "";
+    const first = pendingFiles[0];
+    label.textContent = first ? formatAttachmentLabel(first, 0) : "";
   } else {
-    label.textContent = t("image.fileCount", { count: pendingFiles.length, names: pendingFiles.map((f) => f.name).join(", ") });
+    label.textContent = t("image.fileCount", {
+      count: pendingFiles.length,
+      names: pendingFiles.map((f, idx) => formatAttachmentLabel(f, idx)).join(", "),
+    });
   }
   clear.hidden = pendingFiles.length === 0;
   renderBudget();
@@ -248,8 +279,8 @@ export function removeAttachmentAt(index: number): void {
   if (removed) revokePreviewUrl(removed);
   if (pendingFiles.length === 0) {
     input.value = "";
-  const camEl = getOptionalEl("image-camera-file");
-  if (camEl instanceof HTMLInputElement) camEl.value = "";
+    const camEl = getOptionalEl("image-camera-file");
+    if (camEl instanceof HTMLInputElement) camEl.value = "";
   }
   renderAttachment();
   restoreAttachmentFocus(hadFocus);
@@ -275,14 +306,20 @@ export function moveAttachment(fromIndex: number, toIndex: number): void {
 export function clearImage(): void {
   const active = typeof document !== "undefined" ? document.activeElement : null;
   const hadFocus = active === clear;
-  for (const file of pendingFiles) {
-    revokePreviewUrl(file);
-  }
+  revokeAllPreviewUrls();
   pendingFiles = [];
   input.value = "";
+  const camEl = getOptionalEl("image-camera-file");
+  if (camEl instanceof HTMLInputElement) camEl.value = "";
   setError("");
   renderAttachment();
   restoreAttachmentFocus(hadFocus);
+}
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("pagehide", () => {
+    revokeAllPreviewUrls();
+  });
 }
 
 onLocaleChange(() => {
