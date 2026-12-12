@@ -27,3 +27,11 @@ Hugging Face からの取得・変換パイプライン・GGUF 単独読み込�
 ## GGUF `general.architecture` エイリアス（T1148）
 
 コミュニティ製 GGUF 派生モデルが `general.architecture` に非標準名（例: `llama3` / `codellama` / `tinyllama` / `qwen2.5` / `qwen3_5` / `gemma-3` / `lfm2.5` / `pythia`）を書く場合、`src/python/convert/families/__init__.py` の `GGUF_ARCH_ALIASES` および `resolve_gguf_arch()` が正規キー（`llama` / `qwen2` / `qwen35` / `gemma3` / `lfm2` / `gptneox` 等）へ正規化する。メタデータキー参照時は `<raw_arch>.<key>` を優先し、未定義なら `<canonical_arch>.<key>` へフォールバックする。
+
+## FP8 / MXFP4 / AWQ / GPTQ / MLX 変換の落とし穴（T1159）
+
+- **FP8 E4M3FN（`convert/fp8.py`）**: `exp=0xF, mant=0x7`（`0x7F`/`0xFF`）のみ NaN で Inf が存在しない（バイアス 7・最大値 448）。`weight_scale_inv` はスカラー・行単位・2D ブロック（例: `128×128`）の 3 形状を取り得るため、端数行・端数列は `ceil` 切り上げブロック境界でスライスする。
+- **OCP MXFP4（`convert/mxfp4.py`）**: 32 要素単位のブロック量子化。GGUF（ggml type 39）は 17 B インターリーブ（先頭 1 B が E8M0 共有指数・残り 16 B が FP4 E2M1 ニブル）、safetensors は `blocks`（uint8 `[..., N//2]`）と `scales`（uint8 `[..., N//32]`）の分離形式。E8M0 の `255` は NaN/ゼロ扱い（`0.0` に復号）かつ指数バイアスは 127。
+- **AWQ 4-bit（`convert/awq_gptq.py`）**: int32 パック列のニブル順は線形ではなく **GEMM 並び `AWQ_ORDER = (0, 2, 4, 6, 1, 3, 5, 7)`**。`qweight`・`qzeros` の双方を同じ順序で展開し、`in_features % group_size == 0` と `scales` の有限値チェックを必須とする（非 4-bit は拒否）。
+- **GPTQ 4-bit（`convert/awq_gptq.py`）**: `qweight` は行方向パック `(in_features // 8, out_features)`・順次ニブル `[0..7]`、一方 `qzeros` は列方向パック `(n_groups, out_features // 8)` かつ **ゼロ点オフセット `+1`**（`zero_offset=1`）が必要。`desc_act=true` モデルは `g_idx` による行→グループ対応付けを適用しないと出力が崩壊する。
+- **MLX 4-bit affine（`convert/mlx.py`）**: uint32 LSB-first ニブル展開後、対称量子化ではなく **アフィン復号 `w = q * scale + bias`**（`group_size=64`、`scales`/`biases` は bf16/f16/f32）。マルチモーダル系チェックポイントではテンソル名の先頭 `language_model.` 接頭辞を剥がし、畳み込み重みは MLX の `[C, K, 1]` から HF の `[C, 1, K]` へ軸転置する。
