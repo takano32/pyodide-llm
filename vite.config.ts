@@ -109,9 +109,24 @@ const htmlPages = (): Plugin => ({
   },
 });
 
+
+/** T1020: Strip legacy .woff and .ttf fallbacks from KaTeX CSS so only .woff2 fonts are bundled. */
+const katexWoff2Only = (): Plugin => ({
+  name: "katex-woff2-only",
+  enforce: "pre",
+  transform(code, id) {
+    if (!/[\\/]katex[\\/]dist[\\/]katex(?:\.min)?\.css(?:\?.*)?$/.test(id)) return null;
+    const stripped = code.replace(
+      /,\s*url\([^)]+\.(?:woff|ttf)\)\s*format\(["'](?:woff|truetype)["']\)/g,
+      "",
+    );
+    return stripped === code ? null : { code: stripped, map: null };
+  },
+});
+
 export default defineConfig({
   base: "/pyodide-llm/",
-  plugins: [codegenAssets(), pythonArchives(), preact(), htmlPages()],
+  plugins: [katexWoff2Only(), codegenAssets(), pythonArchives(), preact(), htmlPages()],
   build: {
     assetsInlineLimit: 0,
     rolldownOptions: {
