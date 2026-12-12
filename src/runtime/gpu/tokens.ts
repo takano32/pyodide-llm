@@ -32,6 +32,8 @@ type TokenForm = Candidate & { pipes: { [key: string]: GPUComputePipeline }; ste
 // to the stream (add), gate and up (glu), a matrix of a vector written as it is (write; a Gemma 3's o and down where
 // their norms behind come after), a matrix of the normed stream written as it is (mix), the classifier
 type TokenRole = "qkv" | "add" | "glu" | "write" | "mix" | "classifier";
+const TOKEN_ROLES: ReadonlySet<string> = new Set<TokenRole>(["qkv", "add", "glu", "write", "mix", "classifier"]);
+const isTokenRole = (role: string): role is TokenRole => TOKEN_ROLES.has(role);
 // a binding and what is bound there (bindAt()), and what a matrix reads: the dispatches before it and its bindings
 type Entry = [number, Bound];
 // (T547.3.3: a matrix as a token's step reads it: its values, its scales, and its packing where it is one of llama.cpp's
@@ -191,7 +193,10 @@ const tokenShape = (m: Model) => {
   };
   for (const kind of kindsOf(plan)) {
     const { join = [], ...rest } = GPU_KINDS[kind].matrices(plan);
-    for (const [role, names] of Object.entries(rest)) take(role as TokenRole, names);
+    for (const [role, names] of Object.entries(rest)) {
+      if (!isTokenRole(role)) throw new Error(`tokenShape: unknown token role ${role}`);
+      take(role, names);
+    }
     take(plan.vectors.attentionPost ? "write" : "add", join);
   }
   take("glu", ["w1", "w3", "w1_double", "w3_double"]);
@@ -265,16 +270,6 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   const embed = await within(validated(m, () => pipelineOf(m, embedCode)), "compiling the embedding's row");
   const sample = await within(validated(m, () => pipelineOf(m, ENGINE.SAMPLE)), "compiling the sampling");
   const out = STORAGE | COPY_SRC;
-  // (u is null until the uniforms are made, below: what this returns has them)
-  const g: Omit<TokenBuffers, "u"> & { u: Uniforms | null } = { embed, sample, most, vocab, h: buffer(m, plan.dim * 4, out | COPY_DST), q: buffer(m, qDim * 4), att: buffer(m, qDim * 4),
-    gate: buffer(m, hidden * 4), up: m.weights.together?.up ? buffer(m, hidden * 4) : null, logits: buffer(m, vocab * 4, out), probs: buffer(m, vocab * 4), order: buffer(m, vocab * 4),
-    state: buffer(m, STATE_BYTES, out | COPY_DST), chosen: buffer(m, most * 4, out), randoms: buffer(m, most * 4, STORAGE | COPY_DST),
-    step: buffer(m, 16, UNIFORM | COPY_DST), settings: buffer(m, SAMPLING_BYTES, UNIFORM | COPY_DST),
-    xq: buffer(m, widest), xs: buffer(m, Math.ceil(widest / GROUP) * 4), xb: buffer(m, plan.dim * 4),
-    // (T545.2: the attending layers' keys and values, and the state of the layers that keep one after the last step)
-    readback: buffer(m, idsBytesOf(most) + STATE_BYTES + 2 * attending * most * kvDim * 2 + stateBytes, MAP_READ | COPY_DST),
-    // (below: the uniforms, and what only some models have)
-    u: null, take: null, columns: null, picked: null, kinds: {}, softcap: null, perLayer: null };
   // fusedMatVec's Params (shaders/fused.ts's fusedParams; T334.2: of the layer's heads)
   const params = (rows: number, n: number, second = 0, normAt = 0, turned = plan.turned, head = plan.headSize, kvHeads = plan.kvHeads) =>
     uniform(m, fusedParams({ rows, n, second, eps: plan.eps, normAt, qRows: plan.heads * head, kvRows: kvHeads * head, headSize: head, turned }));
@@ -283,13 +278,22 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   const layers = [...Array(plan.layers)].map((_, l) => l * plan.dim);
   // (T334.2: of each width of the FFN, a Gemma 4's two)
   const byHidden = (make: (width: number) => GPUBuffer) => Object.fromEntries([...new Set(hiddens)].map((width) => [width, make(width)] as const));
-  g.u = { embed: tables.embedding.map((piece) => uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))),
+  const u: Uniforms = { embed: tables.embedding.map((piece) => uniform(m, new Uint32Array([plan.dim, piece.first, piece.rows, 0]))),
     down: byHidden((width) => params(plan.dim, width)), gateUp: layers.map((at, l) => params(hiddens[l], plan.dim, hiddens[l], at)),
     norm: layers.map((at) => norm(at)), final: norm(0), classifier: tables.classifier.map((piece) => params(piece.rows, plan.dim)),
     // QUANTIZE's (n, xStride): SwiGLU's, the normed stream's
     quantizeGate: byHidden((width) => uniform(m, new Uint32Array([width, width, 0, 0]))), quantizeNormed: uniform(m, new Uint32Array([plan.dim, plan.dim, 0, 0])),
     // (GELU's and GEGLU's size)
     hidden: byHidden((width) => uniform(m, new Uint32Array([width, 0, 0, 0]))) };
+  const g: TokenBuffers = { embed, sample, most, vocab, h: buffer(m, plan.dim * 4, out | COPY_DST), q: buffer(m, qDim * 4), att: buffer(m, qDim * 4),
+    gate: buffer(m, hidden * 4), up: m.weights.together?.up ? buffer(m, hidden * 4) : null, logits: buffer(m, vocab * 4, out), probs: buffer(m, vocab * 4), order: buffer(m, vocab * 4),
+    state: buffer(m, STATE_BYTES, out | COPY_DST), chosen: buffer(m, most * 4, out), randoms: buffer(m, most * 4, STORAGE | COPY_DST),
+    step: buffer(m, 16, UNIFORM | COPY_DST), settings: buffer(m, SAMPLING_BYTES, UNIFORM | COPY_DST),
+    xq: buffer(m, widest), xs: buffer(m, Math.ceil(widest / GROUP) * 4), xb: buffer(m, plan.dim * 4),
+    // (T545.2: the attending layers' keys and values, and the state of the layers that keep one after the last step)
+    readback: buffer(m, idsBytesOf(most) + STATE_BYTES + 2 * attending * most * kvDim * 2 + stateBytes, MAP_READ | COPY_DST),
+    // (below: what only some models have)
+    u, take: null, columns: null, picked: null, kinds: {}, softcap: null, perLayer: null };
   // T568.2: what each kind of the model's layers makes of a token (gpu/kinds.ts: T226 an attending layer's q, k and v
   // and what comes before RoPE; T545.2 an LFM2's convolution layers'; T271.3 a Qwen3.5's linear-attention layers')
   for (const kind of present) {
@@ -334,7 +338,7 @@ async function tokenBuffers(m: Model): Promise<TokenBuffers> {
   }
   const rotated = plan.rotated;
   if (rotated) g.u.rotate = Object.fromEntries(rotated.signs.map(({ width }) => [width, uniform(m, new Uint32Array([width, width, rotated.block, 0]))] as const));
-  return g as TokenBuffers;
+  return g;
 }
 
 // T334.2: the bytes of a run's ids where it reads them back, before the state: a multiple of 8 (where a mapped range
