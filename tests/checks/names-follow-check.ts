@@ -30,8 +30,14 @@ const work = scratch("names-follow-");
 // (A script is known by its chunk's name, what is before the hash, and its side: two are called gpu, the model's GPU worker
 // and /benchmark/'s, whose name carries "benchmark-" before it: astro.config.mjs)
 async function built(folder: string, touched: string | null): Promise<Map<string, string>> {
-  const benchmark = touched?.startsWith("benchmark-"), name = touched?.replace(/^benchmark-/, "").replace(/\.[^.]+\.js$/, "");
-  const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (touched && chunk.name === name && Boolean(chunk.facadeModuleId?.includes("/runtime/benchmark/")) === benchmark
+  const target = touched?.replace(/\.[^.]+\.js$/, "");
+  const prefixOf = (chunk: { facadeModuleId?: string | null }) =>
+    chunk.facadeModuleId?.includes("/runtime/benchmark/")
+      ? "benchmark-"
+      : chunk.facadeModuleId?.includes("@shikijs/langs/")
+        ? "shiki-"
+        : "";
+  const touch = { name: "names-follow", renderChunk: (code: string, chunk: { name: string; facadeModuleId?: string | null }) => (target && `${prefixOf(chunk)}${chunk.name}` === target
     ? `${code}\nglobalThis.touched = "T438";\n` : null) };
   const outDir = path.join(work, folder);
   await build({ root, logLevel: "error", build: { outDir }, plugins: [touch], worker: { plugins: () => [touch] } });
