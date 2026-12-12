@@ -102,4 +102,43 @@ for (const part of parts) {
   }
 }
 console.log(`shaders-modules-check: shaders.js links (${Object.keys(real).length} exports, each its module's own)`);
+// ---- T1778: shaders.ts public surface determinism, prototype-safe packing checks, and tight-limit deviceKey fallback
+{
+  const { BLOCK_PACKINGS, isBlockPacking, deviceFeatures, devicePromptForms, deviceKey, floatOfHalf, halvesOf, e8m0ToFloat32 } = real;
+  for (const packing of BLOCK_PACKINGS) {
+    assert.equal(isBlockPacking(packing), true, `BLOCK_PACKINGS member ${packing} must pass isBlockPacking`);
+  }
+  for (const bad of ["", "int8", "float32", "toString", "constructor", "__proto__"]) {
+    assert.equal(isBlockPacking(bad), false, `non-block packing ${bad} must be rejected`);
+  }
+
+  // Deterministic deviceKey across plain/ternary/blocks and resilience to missing adapter.info or minimal limits
+  const minimalAdapter = {
+    features: new Set<string>(),
+    limits: { maxComputeWorkgroupStorageSize: 16384, maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256 },
+  };
+  const kPlain1 = deviceKey(minimalAdapter);
+  const kPlain2 = deviceKey(minimalAdapter);
+  const kTernary = deviceKey(minimalAdapter, minimalAdapter, "ternary");
+  const kBlocks = deviceKey(minimalAdapter, minimalAdapter, "blocks");
+  assert.equal(kPlain1, kPlain2, "deviceKey must be deterministic");
+  assert.notEqual(kPlain1, kTernary, "ternary deviceKey must differ from plain");
+  assert.notEqual(kPlain1, kBlocks, "blocks deviceKey must differ from plain");
+  assert.notEqual(kTernary, kBlocks, "ternary and blocks deviceKeys must differ");
+
+  const tightLimits = { maxComputeWorkgroupStorageSize: 0, maxComputeInvocationsPerWorkgroup: 64, maxComputeWorkgroupSizeX: 64 };
+  const tightForms = devicePromptForms(deviceFeatures(minimalAdapter), tightLimits, null);
+  assert.ok(Array.isArray(tightForms), "devicePromptForms must return an array even under tight workgroup limits");
+
+  // Numeric helper boundaries (float16 & E8M0)
+  assert.equal(floatOfHalf(0), 0);
+  assert.ok(Number.isNaN(floatOfHalf(0x7e00)), "f16 NaN decodes to NaN");
+  assert.equal(floatOfHalf(0x7c00), Number.POSITIVE_INFINITY);
+  const hOut = new Uint16Array(3);
+  halvesOf(new Float32Array([0, 1, -2]), hOut);
+  assert.deepEqual([...hOut].map((h) => floatOfHalf(h)), [0, 1, -2]);
+  assert.equal(e8m0ToFloat32(127), 1);
+  assert.ok(e8m0ToFloat32(0) > 0 && Number.isFinite(e8m0ToFloat32(0)));
+  console.log("shaders-modules-check: T1778 shaders.ts surface determinism, packing safety, and tight-limit fallback verified");
+}
 console.log("shaders-modules-check: ok");
