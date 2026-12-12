@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1094 [中][WASM][性能] `kernels/ternary.ts`（BitNet / Ternary-Bonsai）の 2-bit パック復号と `i8x16.swizzle` 最適化のベンチマーク検証 — 未着手
-  - [ ] T1094.1 [中][WASM] `kernels/ternary.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1094.1.1 [中][WASM] `kernels/ternary.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1094.1.2 [中][性能] `kernels/ternary.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1094.2 [中][WASM] `kernels/ternary.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1094.2.1 [中][WASM] `kernels/ternary.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1094.2.2 [中][性能] `kernels/ternary.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1094.3 [低][検証] `kernels/ternary.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1094.3.1 [低][テスト] `kernels/ternary.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1094.3.2 [低][ベンチマーク] `kernels/ternary.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1095 [中][WASM][性能] `kernels/binary.ts`（Bonsai 1-bit）のビットポップカウント / XNOR-popcnt 相当ループアンロール最適化 — 未着手
   - [ ] T1095.1 [中][WASM] `kernels/binary.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1095.1.1 [中][WASM] `kernels/binary.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -16400,21 +16390,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1094 [中][WASM][性能] `kernels/ternary.ts`（BitNet / Ternary-Bonsai）の 2-bit パック復号と `i8x16.swizzle` 最適化のベンチマーク検証 — 状態: **未着手**
-- 背景: 3 値量子化モデルの CPU デコード速度を引き上げる。
-
-#### T1094.1 [中][WASM] `kernels/ternary.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1094.1.1 [中][WASM] `kernels/ternary.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1094.1.2 [中][性能] `kernels/ternary.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1094.2 [中][WASM] `kernels/ternary.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1094.2.1 [中][WASM] `kernels/ternary.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1094.2.2 [中][性能] `kernels/ternary.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1094.3 [低][検証] `kernels/ternary.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1094.3.1 [低][テスト] `kernels/ternary.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1094.3.2 [低][ベンチマーク] `kernels/ternary.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1095 [中][WASM][性能] `kernels/binary.ts`（Bonsai 1-bit）のビットポップカウント / XNOR-popcnt 相当ループアンロール最適化 — 状態: **未着手**
 - 背景: 1.7B バイナリ量子化モデルのモバイル CPU 推論速度を向上させる。

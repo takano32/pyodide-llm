@@ -4815,6 +4815,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1093.3](T1093.md) [低][検証] `kernels/blocks/mxfp4.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1093.3.1](T1093.md) [低][テスト] `kernels/blocks/mxfp4.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1093.3.2](T1093.md) [低][ベンチマーク] `kernels/blocks/mxfp4.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1094](T1094.md) [中][WASM][性能] `kernels/ternary.ts`（BitNet / Ternary-Bonsai）の 2-bit パック復号と `i8x16.swizzle` 最適化のベンチマーク検証
+  - [x] [T1094.1](T1094.md) [中][WASM] `kernels/ternary.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1094.1.1](T1094.md) [中][WASM] `kernels/ternary.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1094.1.2](T1094.md) [中][性能] `kernels/ternary.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1094.2](T1094.md) [中][WASM] `kernels/ternary.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1094.2.1](T1094.md) [中][WASM] `kernels/ternary.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1094.2.2](T1094.md) [中][性能] `kernels/ternary.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1094.3](T1094.md) [低][検証] `kernels/ternary.ts` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1094.3.1](T1094.md) [低][テスト] `kernels/ternary.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1094.3.2](T1094.md) [低][ベンチマーク] `kernels/ternary.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
