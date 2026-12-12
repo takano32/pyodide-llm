@@ -6065,6 +6065,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2084.3](T2084.md) [中][検証] `src/styles/chat.css` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2084.3.1](T2084.md) [中][テスト] `src/styles/chat.css` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2084.3.2](T2084.md) [中][ブラウザ] `src/styles/chat.css` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2092](T2092.md) [高][UI][モバイル] iPhone SE / Android 狭小幅での長文ユーザー入力（10行超ペースト）時における `#prompt` 最大高さキャップと内部スクロール検証
+  - [x] [T2092.1](T2092.md) [高][UI] `#prompt` のモバイル狭小幅・アクセシビリティ・i18n 現状監査
+    - [x] [T2092.1.1](T2092.md) [高][モバイル] `#prompt` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検
+    - [x] [T2092.1.2](T2092.md) [高][a11y] `#prompt` の ARIA 属性・フォーカス順序・キーボード操作・日英翻訳キー漏れ確認
+  - [x] [T2092.2](T2092.md) [高][UI] `#prompt` の DOM / CSS / イベント制御実装改修
+    - [x] [T2092.2.1](T2092.md) [高][実装] `#prompt` のレスポンシブ CSS・安全な状態同期（無限ループ/フォーカス跳ね防止）実装
+    - [x] [T2092.2.2](T2092.md) [高][i18n] `#prompt` の日英ロケール文言同期・ライト/ダーク/高コントラスト視認性調整
+  - [x] [T2092.3](T2092.md) [中][検証] `#prompt` の契約テスト・Playwright モバイル回帰確認
+    - [x] [T2092.3.1](T2092.md) [中][テスト] `#prompt` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
+    - [x] [T2092.3.2](T2092.md) [中][ブラウザ] `#prompt` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

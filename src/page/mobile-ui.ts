@@ -549,3 +549,15 @@ export function shouldSwipeDismiss(
   }
   return deltaY >= thresholdPx && Math.abs(deltaY) > Math.abs(deltaX) * 1.4;
 }
+
+/** T2092: Cap textarea height to computed CSS max-height and enable internal scroll on 10+ line paste. */
+export function computePromptHeight(
+  scrollHeight: number,
+  maxHeightPx: number,
+): { heightPx: number; scrollable: boolean } {
+  const safeScroll = Math.max(0, Math.ceil(scrollHeight));
+  if (Number.isFinite(maxHeightPx) && maxHeightPx > 0 && safeScroll > maxHeightPx) {
+    return { heightPx: Math.floor(maxHeightPx), scrollable: true };
+  }
+  return { heightPx: safeScroll, scrollable: false };
+}

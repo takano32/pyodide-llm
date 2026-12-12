@@ -2,6 +2,8 @@
 // Regression tests for OPFS storage persistence, chat Screen Wake Lock guard (with visibilitychange
 // re-acquisition and leak-free release), and WebGPU device.lost bounded recovery + CPU fallback.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { computePromptHeight } from "../../src/page/mobile-ui.ts";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkStoragePersistence, inspectStorage, requestStoragePersistence } from "../../src/page/persistence.ts";
@@ -240,5 +242,16 @@ assert.match(read("src/page/composer.ts"), /loadingAwake\.release\("generate"\)/
 assert.match(read("src/runtime/gpu/device.ts"), /type: "lost"/);
 assert.match(read("src/runtime/forward/gpuside.ts"), /createGpuRecovery/);
 assert.match(read("src/runtime/forward/gpuside.ts"), /data\.type === "lost"/);
+
+// T2092: Narrow-mobile 10+ line paste #prompt max-height cap & internal scroll contract
+assert.deepEqual(computePromptHeight(280, 68), { heightPx: 68, scrollable: true });
+assert.deepEqual(computePromptHeight(280, 52), { heightPx: 52, scrollable: true });
+assert.deepEqual(computePromptHeight(36, 68), { heightPx: 36, scrollable: false });
+assert.deepEqual(computePromptHeight(120, Number.NaN), { heightPx: 120, scrollable: false });
+const domSrc = readFileSync("src/page/dom.ts", "utf8");
+assert.ok(domSrc.includes("computePromptHeight"), "dom.ts fit() must clamp height via computePromptHeight");
+const chatCss = readFileSync("src/styles/chat.css", "utf8");
+assert.ok(chatCss.includes("overscroll-behavior: contain;"), "#prompt must contain internal scroll without rubber-banding page");
+assert.ok(chatCss.includes("max-height: 68px;") && chatCss.includes("max-height: 52px;"), "chat.css must cap #prompt on narrow mobile and keyboard-open");
 
 console.log("mobile-resilience-check: ok (storage persistence, wake lock guard, WebGPU device.lost recovery + CPU fallback)");

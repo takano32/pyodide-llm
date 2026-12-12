@@ -184,7 +184,7 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
 .seed-beside .seed { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 #composer:focus-within { border-color: var(--accent); }
 /* grows with its lines (the script sets the height) up to five of them, then scrolls: the page never does */
-#prompt { flex: 1; min-width: 0; font: inherit; line-height: 1.5; color: var(--text); background: transparent; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: calc(7.5em + 12px); overflow-y: auto; }
+#prompt { flex: 1; min-width: 0; font: inherit; line-height: 1.5; color: var(--text); background: transparent; border: 0; outline: 0; resize: none; padding: 6px 0; max-height: calc(7.5em + 12px); overflow-y: auto; overscroll-behavior: contain; }
 #send-hint { flex: none; align-self: flex-end; margin: 0 2px 9px; font: inherit; font-size: 0.68rem; line-height: 1.5; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; white-space: nowrap; user-select: none; }
 @media (hover: none), (pointer: coarse), (max-width: 480px) { #send-hint { display: none; } }
 #run { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-text); cursor: pointer; }

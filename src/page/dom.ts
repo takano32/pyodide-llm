@@ -1,6 +1,8 @@
 // src/page/dom.ts (T355): the elements of the model page (src/pages/index.astro) that its script's parts share, and
 // what is decided once about the markup as the script starts.
 
+import { computePromptHeight } from "./mobile-ui.ts";
+
 export const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Missing element #${id}`);
@@ -19,7 +21,10 @@ export const cancelLoad = $("cancel-load");
 // the text field is as tall as its text
 export function fit() {
   prompt.style.height = "auto";
-  prompt.style.height = `${prompt.scrollHeight}px`;
+  const maxHeightPx = typeof getComputedStyle === "function" ? Number.parseFloat(getComputedStyle(prompt).maxHeight) : Number.NaN;
+  const { heightPx, scrollable } = computePromptHeight(prompt.scrollHeight, maxHeightPx);
+  prompt.style.height = `${heightPx}px`;
+  prompt.style.overflowY = scrollable ? "auto" : "hidden";
 }
 
 // the ribbon or the corner, whichever the dice say
