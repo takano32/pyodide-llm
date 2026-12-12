@@ -7,6 +7,8 @@ Split into:
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 from dataclasses import dataclass
@@ -22,11 +24,14 @@ from engine.grammar_schema import (
 )
 
 __all__ = [
+    "DelimitedTableGrammar",
     "GrammarState",
     "JsonSchemaGrammar",
     "SchemaError",
     "VocabIndex",
+    "YamlKeyValueGrammar",
     "allowed_token_mask",
+    "create_structured_grammar",
     "schema_from_questions",
     "validate_json_value",
     "validate_schema",
@@ -729,3 +734,438 @@ class JsonSchemaGrammar:
         return frozen
 
 
+# ---------------------------------------------------------------------------
+# T1288: Lightweight CSV / TSV / YAML structured grammar presets & parsers
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _DelimitedState:
+    header_pos: int  # offset in required header prefix (len(header) once satisfied)
+    col_idx: int
+    in_quotes: bool
+    after_quote: bool
+    has_cell_char: bool
+    row_count: int
+
+
+class DelimitedTableGrammar:
+    """T1288: Incremental CSV / TSV grammar enforcing column count and optional header."""
+
+    def __init__(
+        self,
+        *,
+        delimiter: str = ",",
+        columns: list[str] | None = None,
+        num_columns: int | None = None,
+        require_header: bool = True,
+        min_rows: int = 1,
+    ) -> None:
+        if delimiter not in (",", "\t"):
+            raise SchemaError("delimiter must be ',' (CSV) or '\\t' (TSV)")
+        if columns is not None:
+            if not columns or any(not c.strip() for c in columns):
+                raise SchemaError("columns must be a non-empty list of non-empty names")
+            self.columns: tuple[str, ...] | None = tuple(c.strip() for c in columns)
+            self.num_columns = len(self.columns)
+        elif num_columns is not None and num_columns > 0:
+            self.columns = None
+            self.num_columns = int(num_columns)
+        else:
+            raise SchemaError("Specify either columns or a positive num_columns")
+        if min_rows < 0:
+            raise SchemaError("min_rows must be non-negative")
+        self.delimiter = delimiter
+        self.require_header = bool(require_header and self.columns is not None)
+        self.min_rows = min_rows
+        self._header_prefix = (
+            delimiter.join(self.columns) + "\n" if self.require_header and self.columns else ""
+        )
+
+    def initial_state(self) -> _DelimitedState:
+        return _DelimitedState(
+            header_pos=0,
+            col_idx=0,
+            in_quotes=False,
+            after_quote=False,
+            has_cell_char=False,
+            row_count=0,
+        )
+
+    def _step_char(self, state: _DelimitedState, ch: str) -> _DelimitedState | None:
+        if ch == "\r":
+            return state
+        if state.header_pos < len(self._header_prefix):
+            if ch != self._header_prefix[state.header_pos]:
+                return None
+            return _DelimitedState(
+                header_pos=state.header_pos + 1,
+                col_idx=0,
+                in_quotes=False,
+                after_quote=False,
+                has_cell_char=False,
+                row_count=0,
+            )
+
+        if state.in_quotes:
+            if ch == '"':
+                return _DelimitedState(
+                    header_pos=state.header_pos,
+                    col_idx=state.col_idx,
+                    in_quotes=False,
+                    after_quote=True,
+                    has_cell_char=True,
+                    row_count=state.row_count,
+                )
+            if ch == "\n":
+                return None
+            return _DelimitedState(
+                header_pos=state.header_pos,
+                col_idx=state.col_idx,
+                in_quotes=True,
+                after_quote=False,
+                has_cell_char=True,
+                row_count=state.row_count,
+            )
+
+        if state.after_quote:
+            if ch == '"':
+                # Escaped quote inside quoted CSV field
+                return _DelimitedState(
+                    header_pos=state.header_pos,
+                    col_idx=state.col_idx,
+                    in_quotes=True,
+                    after_quote=False,
+                    has_cell_char=True,
+                    row_count=state.row_count,
+                )
+            if ch == self.delimiter:
+                if state.col_idx + 1 >= self.num_columns:
+                    return None
+                return _DelimitedState(
+                    header_pos=state.header_pos,
+                    col_idx=state.col_idx + 1,
+                    in_quotes=False,
+                    after_quote=False,
+                    has_cell_char=False,
+                    row_count=state.row_count,
+                )
+            if ch == "\n":
+                if state.col_idx != self.num_columns - 1:
+                    return None
+                return _DelimitedState(
+                    header_pos=state.header_pos,
+                    col_idx=0,
+                    in_quotes=False,
+                    after_quote=False,
+                    has_cell_char=False,
+                    row_count=state.row_count + 1,
+                )
+            return None
+
+        if ch == '"' and not state.has_cell_char and self.delimiter == ",":
+            return _DelimitedState(
+                header_pos=state.header_pos,
+                col_idx=state.col_idx,
+                in_quotes=True,
+                after_quote=False,
+                has_cell_char=True,
+                row_count=state.row_count,
+            )
+
+        if ch == self.delimiter:
+            if state.col_idx + 1 >= self.num_columns:
+                return None
+            return _DelimitedState(
+                header_pos=state.header_pos,
+                col_idx=state.col_idx + 1,
+                in_quotes=False,
+                after_quote=False,
+                has_cell_char=False,
+                row_count=state.row_count,
+            )
+
+        if ch == "\n":
+            if state.col_idx != self.num_columns - 1:
+                return None
+            return _DelimitedState(
+                header_pos=state.header_pos,
+                col_idx=0,
+                in_quotes=False,
+                after_quote=False,
+                has_cell_char=False,
+                row_count=state.row_count + 1,
+            )
+
+        if ord(ch) < 0x20:
+            return None
+        return _DelimitedState(
+            header_pos=state.header_pos,
+            col_idx=state.col_idx,
+            in_quotes=False,
+            after_quote=False,
+            has_cell_char=True,
+            row_count=state.row_count,
+        )
+
+    def step(self, state: _DelimitedState, text: str) -> _DelimitedState | None:
+        cur: _DelimitedState | None = state
+        for ch in text:
+            if cur is None:
+                return None
+            cur = self._step_char(cur, ch)
+        return cur
+
+    def is_accepting(self, state: _DelimitedState) -> bool:
+        if state.header_pos < len(self._header_prefix):
+            return False
+        if state.in_quotes:
+            return False
+        if state.col_idx == 0 and not state.has_cell_char:
+            return state.row_count >= self.min_rows
+        if state.col_idx == self.num_columns - 1:
+            return (state.row_count + 1) >= self.min_rows
+        return False
+
+    def allowed_first_chars(self, state: _DelimitedState) -> frozenset[str] | None:
+        if state.header_pos < len(self._header_prefix):
+            return frozenset({self._header_prefix[state.header_pos]})
+        if state.after_quote:
+            allowed = {'"'}
+            if state.col_idx + 1 < self.num_columns:
+                allowed.add(self.delimiter)
+            if state.col_idx == self.num_columns - 1:
+                allowed.add("\n")
+            return frozenset(allowed)
+        return None
+
+    def parse(self, text: str) -> list[dict[str, str]] | list[list[str]]:
+        state = self.step(self.initial_state(), text)
+        if state is None or not self.is_accepting(state):
+            raise SchemaError("Delimited output does not satisfy grammar")
+        reader = csv.reader(io.StringIO(text.strip()), delimiter=self.delimiter)
+        rows = [row for row in reader if row]
+        if self.require_header and self.columns is not None:
+            if not rows or tuple(rows[0]) != self.columns:
+                raise SchemaError("Delimited header mismatch")
+            data_rows = rows[1:]
+            result_dicts: list[dict[str, str]] = []
+            for row in data_rows:
+                if len(row) != self.num_columns:
+                    raise SchemaError(f"Expected {self.num_columns} columns, got {len(row)}")
+                result_dicts.append(dict(zip(self.columns, row, strict=True)))
+            return result_dicts
+        for row in rows:
+            if len(row) != self.num_columns:
+                raise SchemaError(f"Expected {self.num_columns} columns, got {len(row)}")
+        return rows
+
+
+_YAML_KEY_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+
+
+@dataclass(frozen=True)
+class _YamlState:
+    phase: str  # "line_start" | "key" | "after_colon" | "value" | "list_space" | "list_item"
+    current_key: str
+    seen_keys: frozenset[str]
+    has_list_parent: bool
+
+
+class YamlKeyValueGrammar:
+    """T1288: Lightweight YAML key-value / flat list grammar with zero-dependency parser."""
+
+    def __init__(
+        self,
+        *,
+        allowed_keys: list[str] | None = None,
+        required_keys: list[str] | None = None,
+    ) -> None:
+        if allowed_keys is not None:
+            if not allowed_keys or any(not k or any(c not in _YAML_KEY_CHARS for c in k) for k in allowed_keys):
+                raise SchemaError("allowed_keys must be non-empty valid YAML identifier keys")
+            self.allowed_keys: frozenset[str] | None = frozenset(allowed_keys)
+        else:
+            self.allowed_keys = None
+        if required_keys is not None:
+            if any(not k or any(c not in _YAML_KEY_CHARS for c in k) for k in required_keys):
+                raise SchemaError("required_keys must be valid YAML identifier keys")
+            self.required_keys: frozenset[str] = frozenset(required_keys)
+            if self.allowed_keys is not None and not self.required_keys.issubset(self.allowed_keys):
+                raise SchemaError("required_keys must be a subset of allowed_keys")
+        else:
+            self.required_keys = frozenset()
+
+    def initial_state(self) -> _YamlState:
+        return _YamlState(
+            phase="line_start",
+            current_key="",
+            seen_keys=frozenset(),
+            has_list_parent=False,
+        )
+
+    def _is_valid_key_prefix(self, prefix: str) -> bool:
+        if self.allowed_keys is None:
+            return True
+        return any(k.startswith(prefix) for k in self.allowed_keys)
+
+    def _step_char(self, state: _YamlState, ch: str) -> _YamlState | None:
+        if ch == "\r":
+            return state
+        if state.phase == "line_start":
+            if ch == "\n":
+                return state
+            if ch == " " and state.has_list_parent:
+                return _YamlState("list_space", "", state.seen_keys, True)
+            if ch == "-" and state.has_list_parent:
+                return _YamlState("list_item", "", state.seen_keys, True)
+            if ch in _YAML_KEY_CHARS and self._is_valid_key_prefix(ch):
+                return _YamlState("key", ch, state.seen_keys, state.has_list_parent)
+            return None
+
+        if state.phase == "list_space":
+            if ch == " ":
+                return state
+            if ch == "-":
+                return _YamlState("list_item", "", state.seen_keys, True)
+            return None
+
+        if state.phase == "list_item":
+            if ch == "\n":
+                return _YamlState("line_start", "", state.seen_keys, True)
+            if ord(ch) >= 0x20:
+                return state
+            return None
+
+        if state.phase == "key":
+            if ch == ":":
+                if self.allowed_keys is not None and state.current_key not in self.allowed_keys:
+                    return None
+                return _YamlState(
+                    "after_colon",
+                    state.current_key,
+                    state.seen_keys | {state.current_key},
+                    True,
+                )
+            if ch in _YAML_KEY_CHARS:
+                nxt = state.current_key + ch
+                if self._is_valid_key_prefix(nxt):
+                    return _YamlState("key", nxt, state.seen_keys, state.has_list_parent)
+            return None
+
+        if state.phase == "after_colon":
+            if ch == "\n":
+                return _YamlState("line_start", "", state.seen_keys, True)
+            if ch == " ":
+                return _YamlState("value", state.current_key, state.seen_keys, False)
+            return None
+
+        if state.phase == "value":
+            if ch == "\n":
+                return _YamlState("line_start", "", state.seen_keys, False)
+            if ord(ch) >= 0x20:
+                return state
+            return None
+
+        return None
+
+    def step(self, state: _YamlState, text: str) -> _YamlState | None:
+        cur: _YamlState | None = state
+        for ch in text:
+            if cur is None:
+                return None
+            cur = self._step_char(cur, ch)
+        return cur
+
+    def is_accepting(self, state: _YamlState) -> bool:
+        if state.phase not in ("line_start", "after_colon", "value", "list_item"):
+            return False
+        if not state.seen_keys:
+            return False
+        return self.required_keys.issubset(state.seen_keys)
+
+    def allowed_first_chars(self, state: _YamlState) -> frozenset[str] | None:
+        if state.phase == "after_colon":
+            return frozenset({" ", "\n"})
+        if state.phase == "list_space":
+            return frozenset({" ", "-"})
+        return None
+
+    @staticmethod
+    def _coerce_scalar(raw: str) -> Any:
+        s = raw.strip()
+        if not s or s.lower() in ("null", "~"):
+            return None
+        if s.lower() == "true":
+            return True
+        if s.lower() == "false":
+            return False
+        if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+            return s[1:-1]
+        if re.fullmatch(r"-?\d+", s):
+            return int(s)
+        if re.fullmatch(r"-?\d+\.\d+", s):
+            return float(s)
+        return s
+
+    def parse(self, text: str) -> dict[str, Any]:
+        state = self.step(self.initial_state(), text)
+        if state is None or not self.is_accepting(state):
+            raise SchemaError("YAML output does not satisfy grammar")
+        result: dict[str, Any] = {}
+        current_list_key: str | None = None
+        for raw_line in text.splitlines():
+            line = raw_line.rstrip()
+            if not line.strip():
+                continue
+            stripped = line.lstrip()
+            if stripped.startswith("- ") or stripped == "-":
+                if current_list_key is None:
+                    raise SchemaError("YAML list item without parent key")
+                item_val = self._coerce_scalar(stripped[1:].strip())
+                if not isinstance(result.get(current_list_key), list):
+                    result[current_list_key] = []
+                result[current_list_key].append(item_val)
+                continue
+            if ":" not in line:
+                raise SchemaError(f"Malformed YAML line: {line!r}")
+            key, _, val = line.partition(":")
+            key = key.strip()
+            val_stripped = val.strip()
+            if val_stripped == "":
+                result[key] = []
+                current_list_key = key
+            else:
+                result[key] = self._coerce_scalar(val_stripped)
+                current_list_key = None
+        return result
+
+
+def create_structured_grammar(
+    preset: str,
+    *,
+    columns: list[str] | None = None,
+    num_columns: int | None = None,
+    require_header: bool = True,
+    allowed_keys: list[str] | None = None,
+    required_keys: list[str] | None = None,
+) -> DelimitedTableGrammar | YamlKeyValueGrammar:
+    """T1288: Factory for lightweight non-JSON structured output presets ('csv', 'tsv', 'yaml')."""
+    kind = preset.strip().lower()
+    if kind == "csv":
+        return DelimitedTableGrammar(
+            delimiter=",",
+            columns=columns,
+            num_columns=num_columns,
+            require_header=require_header,
+        )
+    if kind == "tsv":
+        return DelimitedTableGrammar(
+            delimiter="\t",
+            columns=columns,
+            num_columns=num_columns,
+            require_header=require_header,
+        )
+    if kind == "yaml":
+        return YamlKeyValueGrammar(allowed_keys=allowed_keys, required_keys=required_keys)
+    raise SchemaError(f"Unknown structured grammar preset: {preset!r}")
