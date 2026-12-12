@@ -1,0 +1,91 @@
+/* src/styles/chat/print.css (T1480): Clean print / PDF export layout for conversation logs */
+@media print {
+  html,
+  body,
+  #chat {
+    background: #fff;
+    color: #000;
+    overflow: visible;
+    height: auto;
+  }
+
+  body {
+    display: block;
+  }
+
+  header,
+  footer,
+  form,
+  #composer,
+  .composer,
+  #settings,
+  #history-drawer,
+  .history-drawer,
+  .history-host,
+  #shortcuts-modal,
+  .shortcuts-modal,
+  .github-corner,
+  .ribbon,
+  .branch-bar,
+  .audio-attach-bar,
+  .scroll-to-bottom-btn,
+  .offline-banner,
+  .code-toolbar,
+  .code-copy-btn,
+  [popover],
+  dialog,
+  button.copy {
+    display: none !important;
+  }
+
+  #chat {
+    display: block;
+    padding: 0;
+  }
+
+  #chat > * {
+    max-width: none;
+  }
+
+  .message,
+  .msg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 12px;
+  }
+
+  .bubble,
+  .user .bubble,
+  .model .bubble {
+    background: #fff;
+    color: #000;
+    border: 1px solid #ccc;
+    max-width: 100%;
+  }
+
+  .markdown > div,
+  .markdown .md-table-wrap,
+  .markdown .code-block-wrap .shiki-block {
+    overflow: visible;
+  }
+
+  .markdown .code-block-wrap pre {
+    padding-top: 8px;
+  }
+
+  pre,
+  code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    overflow: visible;
+  }
+
+  pre {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #000;
+  }
+}
