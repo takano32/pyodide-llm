@@ -76,6 +76,14 @@ type Model = Base & { weights: Weights; block: Block; forms: Forms; tokens?: Tok
 type Open = Model | (Omit<Model, "plan" | "memory"> & { plan: Opening; memory: null });
 // (the record as openDevice() makes it: its literal is held to this, then taken as the Model it becomes)
 type Made = Omit<Base, "plan" | "memory"> & { plan: Started | Opening; memory: null };
+function isModelRecord(record: Made | Model): record is Model {
+  return Boolean(record.device && record.plan && Array.isArray(record.owned));
+}
+function createModelRecord(_target: null, record: Made): Model {
+  const candidate: Made | Model = record;
+  if (!isModelRecord(candidate)) throw new Error("Invalid GPU model record");
+  return candidate;
+}
 // a buffer, or a part of one ({ buffer, offset, size }), as bind() takes either (the whole one has no .buffer to ask)
 type Whole = GPUBuffer & { buffer?: undefined; offset?: undefined };
 type Bound = Whole | GPUBufferBinding;
@@ -219,7 +227,7 @@ async function openDevice(plan: Started | Opening, say: (reason: string) => void
     const key = deviceKey(adapter, device, own);
     const remembered = plan.remembered?.key === key ? plan.remembered : null;
     const features = deviceFeatures(device);
-    const made = (model = Object.assign({} as Model, { device, plan, memory: null, owned: [], held: null, limit, info, fallback, remembered, adapter, key, own, features, now } satisfies Made));
+    const made = (model = createModelRecord(null, { device, plan, memory: null, owned: [], held: null, limit, info, fallback, remembered, adapter, key, own, features, now } satisfies Made));
     if (stopping) return end();
     // a buffer the device cannot give fails quietly, as an error of these scopes
     device.pushErrorScope("out-of-memory");
