@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1960 [高][WASM][安定性] WASM スレッドワーカーの `Atomics.waitAsync` 非対応環境での安全なフォールバック同期検証 — 未着手
-  - [ ] T1960.1 [高][WASM] `Atomics.waitAsync` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1960.1.1 [高][WASM] `Atomics.waitAsync` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1960.1.2 [高][性能] `Atomics.waitAsync` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1960.2 [高][WASM] `Atomics.waitAsync` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1960.2.1 [高][WASM] `Atomics.waitAsync` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1960.2.2 [高][性能] `Atomics.waitAsync` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1960.3 [中][検証] `Atomics.waitAsync` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1960.3.1 [中][テスト] `Atomics.waitAsync` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1960.3.2 [中][ベンチマーク] `Atomics.waitAsync` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T2006 [高][UI][保守] `src/page/checkpoint-transfer.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 未着手
   - [ ] T2006.1 [高][UI] `src/page/checkpoint-transfer.ts` のモバイル狭小幅・アクセシビリティ・i18n 現状監査 — 未着手
     - [ ] T2006.1.1 [高][モバイル] `src/page/checkpoint-transfer.ts` の 375×667 / 375×300（キーボード展開）・412×915 表示崩れ・横溢れ・タップ領域点検 — 未着手
@@ -18350,21 +18340,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1960 [高][WASM][安定性] WASM スレッドワーカーの `Atomics.waitAsync` 非対応環境での安全なフォールバック同期検証 — 状態: **未着手**
-- 背景: ブラウザ差異による同期ハングを防ぐ。
-
-#### T1960.1 [高][WASM] `Atomics.waitAsync` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1960.1.1 [高][WASM] `Atomics.waitAsync` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1960.1.2 [高][性能] `Atomics.waitAsync` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1960.2 [高][WASM] `Atomics.waitAsync` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1960.2.1 [高][WASM] `Atomics.waitAsync` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1960.2.2 [高][性能] `Atomics.waitAsync` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1960.3 [中][検証] `Atomics.waitAsync` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1960.3.1 [中][テスト] `Atomics.waitAsync` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1960.3.2 [中][ベンチマーク] `Atomics.waitAsync` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T2006 [高][UI][保守] `src/page/checkpoint-transfer.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査 — 状態: **未着手**
 - 背景: `src/page/checkpoint-transfer.ts`（581行・履歴2コミット）について 375px 幅レイアウト・初期バンドル影響・アクセシビリティ・日英翻訳漏れを点検する。
