@@ -79,6 +79,10 @@ env:
 permissions:
   contents: read
 
+concurrency:
+  group: gpu-prompt-${{ github.ref }}-${{ inputs.only || 'all' }}
+  cancel-in-progress: true
+
 jobs:
   gpu:
     name: ${{ matrix.os }} ${{ matrix.engine }}${{ matrix.part != '' && format(' {0}', matrix.part) || '' }}

@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2635 [高][CI][ワークフロー] `.github/workflows/gpu-prompt.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
-  - [ ] T2635.1 [高][CI] `.github/workflows/gpu-prompt.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2635.1.1 [高][分析] `.github/workflows/gpu-prompt.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2635.1.2 [高][設計] `.github/workflows/gpu-prompt.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2635.2 [高][実装] `.github/workflows/gpu-prompt.yml` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2635.2.1 [高][実装] `.github/workflows/gpu-prompt.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2635.2.2 [高][検証] `.github/workflows/gpu-prompt.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2635.3 [中][CI] `.github/workflows/gpu-prompt.yml` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2635.3.1 [中][CI] `.github/workflows/gpu-prompt.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2635.3.2 [中][記録] `.github/workflows/gpu-prompt.yml` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2640 [高][CI][ワークフロー] `.github/workflows/tests.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 未着手
   - [ ] T2640.1 [高][CI] `.github/workflows/tests.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2640.1.1 [高][分析] `.github/workflows/tests.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -17760,21 +17750,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2635 [高][CI][ワークフロー] `.github/workflows/gpu-prompt.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
-- 背景: `.github/workflows/gpu-prompt.yml`（316行・履歴40コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。
-
-#### T2635.1 [高][CI] `.github/workflows/gpu-prompt.yml` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2635.1.1 [高][分析] `.github/workflows/gpu-prompt.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2635.1.2 [高][設計] `.github/workflows/gpu-prompt.yml` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2635.2 [高][実装] `.github/workflows/gpu-prompt.yml` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2635.2.1 [高][実装] `.github/workflows/gpu-prompt.yml` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2635.2.2 [高][検証] `.github/workflows/gpu-prompt.yml` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2635.3 [中][CI] `.github/workflows/gpu-prompt.yml` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2635.3.1 [中][CI] `.github/workflows/gpu-prompt.yml` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2635.3.2 [中][記録] `.github/workflows/gpu-prompt.yml` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2640 [高][CI][ワークフロー] `.github/workflows/tests.yml` のタイムアウト・キャッシュ効率・失敗時アノテーション・権限最小化および再実行耐性監査 — 状態: **未着手**
 - 背景: `.github/workflows/tests.yml`（244行・履歴40コミット）の安定運用・実行時間短縮・偽陽性失敗ゼロ化を図る。
