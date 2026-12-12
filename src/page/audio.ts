@@ -462,6 +462,52 @@ export function clearAttachedAudio(): void {
   notifyListeners();
 }
 
+export interface AudioPreviewKeyAction {
+  handled: boolean;
+  action: "toggle" | "seek" | "none";
+  playing: boolean;
+  seekSec: number;
+}
+
+export const AUDIO_PREVIEW_MIN_TAP_PX = 44;
+export const AUDIO_SEEK_STEP_SECONDS = 5;
+
+export function handleAudioPreviewKeydown(
+  key: string,
+  currentTimeSec: number,
+  durationSec: number,
+  isPlaying: boolean,
+): AudioPreviewKeyAction {
+  const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  const clampedNow = Math.max(0, Math.min(safeDuration, Number.isFinite(currentTimeSec) ? currentTimeSec : 0));
+  if (key === " " || key === "Spacebar" || key === "Enter") {
+    return { handled: true, action: "toggle", playing: !isPlaying, seekSec: clampedNow };
+  }
+  if (key === "ArrowLeft") {
+    return {
+      handled: true,
+      action: "seek",
+      playing: isPlaying,
+      seekSec: Math.max(0, clampedNow - AUDIO_SEEK_STEP_SECONDS),
+    };
+  }
+  if (key === "ArrowRight") {
+    return {
+      handled: true,
+      action: "seek",
+      playing: isPlaying,
+      seekSec: Math.min(safeDuration, clampedNow + AUDIO_SEEK_STEP_SECONDS),
+    };
+  }
+  if (key === "Home") {
+    return { handled: true, action: "seek", playing: isPlaying, seekSec: 0 };
+  }
+  if (key === "End") {
+    return { handled: true, action: "seek", playing: isPlaying, seekSec: safeDuration };
+  }
+  return { handled: false, action: "none", playing: isPlaying, seekSec: clampedNow };
+}
+
 export function mountAudioInputUI(): void {
   if (typeof document === "undefined") return;
   const composer = document.getElementById("composer");
@@ -498,9 +544,23 @@ export function mountAudioInputUI(): void {
   preview.className = "audio-preview";
   preview.hidden = true;
 
+  const playBtn = document.createElement("button");
+  playBtn.id = "audio-play-btn";
+  playBtn.type = "button";
+  playBtn.className = "audio-play-btn";
+  playBtn.setAttribute("aria-label", "Play attached audio");
+  playBtn.setAttribute("aria-pressed", "false");
+  playBtn.textContent = "▶";
+
   const wave = document.createElement("div");
+  wave.id = "audio-wave";
   wave.className = "audio-wave";
-  wave.setAttribute("aria-hidden", "true");
+  wave.tabIndex = 0;
+  wave.setAttribute("role", "slider");
+  wave.setAttribute("aria-label", "Audio preview seek bar");
+  wave.setAttribute("aria-valuemin", "0");
+  wave.setAttribute("aria-valuemax", "0");
+  wave.setAttribute("aria-valuenow", "0");
 
   const meta = document.createElement("span");
   meta.className = "audio-meta";
@@ -512,7 +572,7 @@ export function mountAudioInputUI(): void {
   removeBtn.setAttribute("aria-label", "Remove attached audio");
   removeBtn.textContent = "✕";
 
-  preview.append(wave, meta, removeBtn);
+  preview.append(playBtn, wave, meta, removeBtn);
 
   const errEl = document.createElement("span");
   errEl.id = "audio-error";
@@ -528,7 +588,140 @@ export function mountAudioInputUI(): void {
     errEl.hidden = message.length === 0;
   };
 
+  let previewCtx: AudioContext | null = null;
+  let previewSource: AudioBufferSourceNode | null = null;
+  let previewPlaying = false;
+  let previewOffsetSec = 0;
+  let previewStartedAt = 0;
+
+  const currentPlaybackSec = (): number => {
+    if (!attachedAudio) return 0;
+    if (!previewPlaying || !previewCtx) return previewOffsetSec;
+    return Math.min(attachedAudio.duration, previewOffsetSec + Math.max(0, previewCtx.currentTime - previewStartedAt));
+  };
+
+  const syncPlaybackUi = () => {
+    const dur = attachedAudio ? attachedAudio.duration : 0;
+    const now = currentPlaybackSec();
+    playBtn.textContent = previewPlaying ? "⏸" : "▶";
+    playBtn.setAttribute("aria-label", previewPlaying ? "Pause attached audio" : "Play attached audio");
+    playBtn.setAttribute("aria-pressed", previewPlaying ? "true" : "false");
+    wave.setAttribute("aria-valuemax", dur.toFixed(1));
+    wave.setAttribute("aria-valuenow", now.toFixed(1));
+    wave.setAttribute("aria-valuetext", `${now.toFixed(1)}s / ${dur.toFixed(1)}s`);
+  };
+
+  const stopPreviewPlayback = (resetOffset: boolean) => {
+    if (previewSource) {
+      previewSource.onended = null;
+      try {
+        previewSource.stop();
+      } catch (error) {
+        console.warn(`audio preview stop skipped (${error instanceof Error ? error.message : String(error)})`);
+      }
+      previewSource.disconnect();
+      previewSource = null;
+    }
+    if (resetOffset) {
+      previewOffsetSec = 0;
+    } else if (previewPlaying && previewCtx && attachedAudio) {
+      previewOffsetSec = Math.min(
+        attachedAudio.duration,
+        previewOffsetSec + Math.max(0, previewCtx.currentTime - previewStartedAt),
+      );
+    }
+    previewPlaying = false;
+    syncPlaybackUi();
+  };
+
+  const startPreviewPlayback = (offsetSec: number) => {
+    if (!attachedAudio || typeof AudioContext === "undefined") return;
+    stopPreviewPlayback(false);
+    const ctx = previewCtx ?? new AudioContext({ sampleRate: attachedAudio.sampleRate });
+    previewCtx = ctx;
+    const buffer = ctx.createBuffer(1, attachedAudio.pcm.length, attachedAudio.sampleRate);
+    buffer.copyToChannel(new Float32Array(attachedAudio.pcm), 0);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    previewOffsetSec = Math.max(0, Math.min(attachedAudio.duration, offsetSec));
+    if (previewOffsetSec >= attachedAudio.duration) {
+      previewOffsetSec = 0;
+    }
+    previewStartedAt = ctx.currentTime;
+    previewSource = source;
+    previewPlaying = true;
+    source.onended = () => {
+      if (previewSource === source) {
+        previewSource = null;
+        previewPlaying = false;
+        previewOffsetSec = 0;
+        syncPlaybackUi();
+      }
+    };
+    source.start(0, previewOffsetSec);
+    syncPlaybackUi();
+  };
+
+  const togglePreviewPlayback = () => {
+    if (!attachedAudio) return;
+    if (previewPlaying) {
+      stopPreviewPlayback(false);
+    } else {
+      startPreviewPlayback(previewOffsetSec);
+    }
+  };
+
+  const seekPreviewTo = (sec: number) => {
+    if (!attachedAudio) return;
+    const clamped = Math.max(0, Math.min(attachedAudio.duration, sec));
+    const wasPlaying = previewPlaying;
+    stopPreviewPlayback(false);
+    previewOffsetSec = clamped;
+    if (wasPlaying) {
+      startPreviewPlayback(clamped);
+    } else {
+      syncPlaybackUi();
+    }
+  };
+
+  playBtn.addEventListener("click", togglePreviewPlayback);
+
+  wave.addEventListener("click", (event) => {
+    if (!attachedAudio) return;
+    const rect = wave.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    seekPreviewTo(ratio * attachedAudio.duration);
+  });
+
+  const onPreviewKeydown = (event: KeyboardEvent) => {
+    if (!attachedAudio) return;
+    const result = handleAudioPreviewKeydown(
+      event.key,
+      currentPlaybackSec(),
+      attachedAudio.duration,
+      previewPlaying,
+    );
+    if (!result.handled) return;
+    event.preventDefault();
+    if (result.action === "toggle") {
+      togglePreviewPlayback();
+    } else if (result.action === "seek") {
+      seekPreviewTo(result.seekSec);
+    }
+  };
+
+  wave.addEventListener("keydown", onPreviewKeydown);
+  preview.addEventListener("keydown", (event) => {
+    if (event.target === removeBtn) return;
+    if (event.key === " " || event.key === "Spacebar") {
+      onPreviewKeydown(event);
+    }
+  });
+
   const renderPreview = () => {
+    stopPreviewPlayback(true);
     if (!attachedAudio) {
       preview.hidden = true;
       wave.replaceChildren();
@@ -544,6 +737,7 @@ export function mountAudioInputUI(): void {
       span.style.height = `${Math.round(peak * 100)}%`;
       wave.appendChild(span);
     }
+    syncPlaybackUi();
   };
 
   listeners.add(renderPreview);

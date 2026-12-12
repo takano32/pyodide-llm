@@ -333,10 +333,12 @@
 .audio-attach-btn[aria-pressed="true"] { border-color: var(--bad); color: var(--bad); }
 .audio-preview { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); max-width: 100%; }
 .audio-preview[hidden] { display: none; }
-.audio-wave { display: inline-flex; align-items: center; gap: 2px; height: 22px; }
-.audio-wave-bar { width: 2px; min-height: 2px; border-radius: 1px; background: var(--accent); display: inline-block; }
+.audio-play-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; font-size: 0.9rem; }
+.audio-play-btn:focus-visible, .audio-wave:focus-visible, .audio-remove-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.audio-wave { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 10px 4px; box-sizing: border-box; cursor: pointer; border-radius: 6px; }
+.audio-wave-bar { width: 2px; min-height: 2px; max-height: 24px; border-radius: 1px; background: var(--accent); display: inline-block; }
 .audio-meta { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
-.audio-remove-btn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 0 4px; }
+.audio-remove-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.85rem; padding: 0 4px; border-radius: 6px; }
 .audio-error { font-size: 0.78rem; color: var(--bad); }
 .audio-error[hidden] { display: none; }
 
