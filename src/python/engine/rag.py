@@ -8,9 +8,14 @@ Provides:
 
 from __future__ import annotations
 
+import hashlib
+import html as _html
+import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 import numpy as np
 
@@ -392,6 +397,161 @@ class VectorIndex:
                 continue
             hits.append(SearchHit(chunk=self._chunks[int(idx)], score=score, rank=rank))
         return hits
+
+    def add_pasted_source(
+        self,
+        raw_text: str,
+        *,
+        title: str | None = None,
+        source_url: str | None = None,
+        doc_id: str | None = None,
+        chunk_size: int = 400,
+        overlap: int = 80,
+    ) -> list[DocumentChunk]:
+        """T1287: Add directly pasted text or URL+content as a knowledge source."""
+        derived_id, filename, cleaned = normalize_pasted_source(
+            raw_text,
+            title=title,
+            source_url=source_url,
+        )
+        return self.add_document(
+            cleaned,
+            doc_id=doc_id or derived_id,
+            filename=filename,
+            chunk_size=chunk_size,
+            overlap=overlap,
+        )
+
+    def export_snapshot(self) -> str:
+        """T1287: Export chunks and embedding vectors to a JSON snapshot for offline reload."""
+        chunks_payload = [
+            {
+                "doc_id": c.doc_id,
+                "filename": c.filename,
+                "chunk_index": c.chunk_index,
+                "text": c.text,
+                "start_char": c.start_char,
+                "end_char": c.end_char,
+            }
+            for c in self._chunks
+        ]
+        vectors_payload = self._vectors.tolist() if self._vectors is not None else []
+        return json.dumps(
+            {
+                "version": 1,
+                "dim": self._dim,
+                "chunks": chunks_payload,
+                "vectors": vectors_payload,
+            },
+            ensure_ascii=False,
+        )
+
+    @classmethod
+    def from_snapshot(
+        cls,
+        snapshot_json: str,
+        *,
+        embed_fn: Callable[[str], np.ndarray] | None = None,
+        max_chunks: int = DEFAULT_MAX_CHUNKS,
+        max_index_bytes: int = DEFAULT_MAX_INDEX_BYTES,
+    ) -> VectorIndex:
+        """T1287: Restore an offline-searchable VectorIndex from a JSON snapshot."""
+        payload = json.loads(snapshot_json)
+        if not isinstance(payload, dict) or payload.get("version") != 1:
+            raise ValueError("Unsupported RAG snapshot version")
+        dim = int(payload.get("dim", 256))
+        raw_chunks = payload.get("chunks", [])
+        raw_vectors = payload.get("vectors", [])
+        if not isinstance(raw_chunks, list) or not isinstance(raw_vectors, list):
+            raise ValueError("Malformed RAG snapshot chunks or vectors")
+        if len(raw_chunks) != len(raw_vectors):
+            raise ValueError("RAG snapshot chunk/vector count mismatch")
+
+        store = cls(
+            embed_fn=embed_fn,
+            dim=dim,
+            max_chunks=max_chunks,
+            max_index_bytes=max_index_bytes,
+        )
+        if not raw_chunks:
+            return store
+
+        chunks = [
+            DocumentChunk(
+                doc_id=str(item["doc_id"]),
+                filename=str(item["filename"]),
+                chunk_index=int(item["chunk_index"]),
+                text=str(item["text"]),
+                start_char=int(item["start_char"]),
+                end_char=int(item["end_char"]),
+            )
+            for item in raw_chunks
+        ]
+        mat = np.asarray(raw_vectors, dtype=np.float32)
+        if mat.ndim != 2 or mat.shape[0] != len(chunks):
+            raise ValueError("RAG snapshot vectors must be a 2D matrix matching chunks")
+        store._chunks = chunks
+        store._vectors = mat
+        store._text_bytes = sum(len(c.text.encode("utf-8")) for c in chunks)
+        return store
+
+
+_SCRIPT_STYLE_RE = re.compile(r"<(script|style)[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def strip_html_to_text(raw: str) -> str:
+    """T1287: Strip HTML tags, scripts, and styles to clean plain text."""
+    cleaned = _SCRIPT_STYLE_RE.sub(" ", raw)
+    cleaned = _HTML_TAG_RE.sub(" ", cleaned)
+    cleaned = _html.unescape(cleaned)
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def normalize_pasted_source(
+    raw: str,
+    *,
+    title: str | None = None,
+    source_url: str | None = None,
+) -> tuple[str, str, str]:
+    """T1287: Normalize clipboard text or URL+content paste into (doc_id, filename, text)."""
+    body = raw.strip()
+    if not body:
+        raise ValueError("Pasted source text must not be empty")
+
+    detected_url = source_url.strip() if source_url else ""
+    lines = body.splitlines()
+    if not detected_url and lines:
+        first = lines[0].strip()
+        if re.match(r"^https?://\S+$", first, re.IGNORECASE):
+            detected_url = first
+            body = "\n".join(lines[1:]).strip()
+            if not body:
+                raise ValueError("URL paste must include body text for offline indexing")
+
+    if detected_url:
+        parsed = urlparse(detected_url)
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            raise ValueError(f"Unsupported source URL scheme or host: {detected_url!r}")
+
+    if "<html" in body.lower() or "<p>" in body.lower() or "<div" in body.lower():
+        body = strip_html_to_text(body)
+    if not body:
+        raise ValueError("Pasted source produced empty text after normalization")
+
+    if title and title.strip():
+        filename = title.strip()
+    elif detected_url:
+        filename = detected_url
+    else:
+        first_line = body.splitlines()[0].strip()[:48]
+        filename = f"pasted:{first_line}" if first_line else "pasted:note"
+
+    digest = hashlib.sha256(f"{detected_url}\n{body}".encode()).hexdigest()[:12]
+    doc_id = f"paste:{digest}"
+    return doc_id, filename, body
 
 
 def build_rag_prompt(
