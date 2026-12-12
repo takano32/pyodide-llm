@@ -37,3 +37,17 @@
     --picker-warn-text: #facc15;
   }
 }
+
+@media (forced-colors: active) {
+  :root {
+    --bg: Canvas;
+    --panel: Canvas;
+    --text: CanvasText;
+    --muted: GrayText;
+    --line: CanvasText;
+    --accent: Highlight;
+    --accent-text: HighlightText;
+    --picker-line-strong: CanvasText;
+    --picker-accent-fill: Highlight;
+  }
+}
