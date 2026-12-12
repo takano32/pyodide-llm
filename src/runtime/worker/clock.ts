@@ -3,7 +3,17 @@
 
 import type { LoadSeconds } from "../contracts/messages.ts";
 
-export const since = (started: number) => (performance.now() - started) / 1000;
+const VALID_PARTS: ReadonlySet<string> = new Set(["pyodide", "download", "convert", "construct"]);
+
+export const since = (started: number): number => {
+  if (!Number.isFinite(started)) {
+    throw new Error(`worker/clock: started timestamp must be finite, got ${String(started)}`);
+  }
+  const now = performance.now();
+  if (!Number.isFinite(now)) return 0;
+  const elapsed = (now - started) / 1000;
+  return elapsed > 0 ? elapsed : 0;
+};
 
 // How long the load took, in seconds: Pyodide once per session, the others per load (T460: a load begins with none of
 // them, so that a site's model after a conversion does not say the conversion's seconds). The download of a model
@@ -11,25 +21,62 @@ export const since = (started: number) => (performance.now() - started) / 1000;
 // arrives (not until the bytes reach Python, which has to wait for Pyodide). The page says that the two overlap
 // instead of adding them up, but only for the model that was loaded while Pyodide was still coming.
 const seconds: Partial<LoadSeconds> = {};
+
 /** A part of the load (pyodide, download, convert, construct) took so many seconds */
-export function took(part: keyof LoadSeconds, spent: number) {
+export function took(part: keyof LoadSeconds, spent: number): void {
+  if (!VALID_PARTS.has(part)) {
+    throw new Error(`worker/clock: unknown load part ${String(part)}`);
+  }
+  if (!Number.isFinite(spent) || spent < 0) {
+    throw new Error(`worker/clock: spent seconds for ${part} must be finite and >= 0, got ${String(spent)}`);
+  }
   seconds[part] = spent;
 }
+
 /** A load begins: the parts of the one before are not its own (Pyodide's, once a session, stays) */
-export function loadStarted() {
+export function loadStarted(): void {
   delete seconds.download;
   delete seconds.construct;
   delete seconds.convert;
 }
+
 /** The seconds of the load's parts as they stand, for the ready a load reports */
 export const secondsSoFar = (): LoadSeconds => ({ pyodide: 0, download: 0, construct: 0, ...seconds });
 
 // Hand the event loop a turn, so that a message sent meanwhile is delivered. setTimeout would cost 4ms per
 // call (the browsers clamp it), a MessageChannel comes back in the same millisecond.
-export function breathe() {
+export function breathe(): Promise<void> {
   return new Promise<void>((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => resolve();
-    channel.port2.postMessage(0);
+    if (typeof MessageChannel === "undefined") {
+      setTimeout(resolve, 0);
+      return;
+    }
+    let channel: MessageChannel | null = null;
+    try {
+      channel = new MessageChannel();
+    } catch (err: unknown) {
+      void err;
+      setTimeout(resolve, 0);
+      return;
+    }
+    const active = channel;
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      active.port1.onmessage = null;
+      active.port1.onmessageerror = null;
+      active.port1.close();
+      active.port2.close();
+      resolve();
+    };
+    active.port1.onmessage = finish;
+    active.port1.onmessageerror = finish;
+    try {
+      active.port2.postMessage(0);
+    } catch (err: unknown) {
+      void err;
+      finish();
+    }
   });
 }
