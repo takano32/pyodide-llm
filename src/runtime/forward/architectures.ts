@@ -1,4 +1,4 @@
-// forward/architectures.ts (T375.5): what an architecture's name says of a model's memory before the model is loaded,
+// forward/architectures.ts (T375.5, T1703): what an architecture's name says of a model's memory before the model is loaded,
 // as one table. A module of src/runtime/forward.ts.
 //
 // The engine reads no architecture's name (T375.2): Python's plan says the facts of the model it is made for. But what a
@@ -24,9 +24,54 @@ import { PYTHON_ARCHITECTURES } from "../built/facts/architectures.ts";
 import type { Arch } from "../contracts/form.ts";
 import type { Activation } from "../contracts/plan.ts";
 
-export type Architecture = { positions: boolean; gate: boolean; headGate: boolean; rope: boolean; gatedFfn: boolean; layerNorm: boolean; activation: Activation; local: boolean };
+export type Architecture = {
+  positions: boolean;
+  gate: boolean;
+  headGate: boolean;
+  rope: boolean;
+  gatedFfn: boolean;
+  layerNorm: boolean;
+  activation: Activation;
+  local: boolean;
+};
+
 export const ARCHITECTURES: Record<Arch, Architecture> = PYTHON_ARCHITECTURES;
+
+const ARCHITECTURE_MAP: ReadonlyMap<string, Architecture> = new Map(Object.entries(ARCHITECTURES));
+for (const entry of ARCHITECTURE_MAP.values()) {
+  Object.freeze(entry);
+}
+Object.freeze(ARCHITECTURES);
+
 const LLAMA = ARCHITECTURES.llama;
+
+/** Type guard checking whether `arch` is a known architecture key in `ARCHITECTURES`. */
+export function isKnownArchitecture(arch: unknown): arch is Arch {
+  return typeof arch === "string" && ARCHITECTURE_MAP.has(arch);
+}
+
+/** Returns the immutable list of all known architecture names. */
+export function knownArchitectures(): readonly string[] {
+  return Object.freeze([...ARCHITECTURE_MAP.keys()]);
+}
+
+/** Strict lookup returning the architecture entry or throwing a `Error` for unknown/malformed names. */
+export function requireArchitecture(arch: unknown): Architecture {
+  if (typeof arch !== "string" || arch.length === 0) {
+    throw new Error(
+      `Unknown architecture: ${String(arch)}. Expected one of: ${[...ARCHITECTURE_MAP.keys()].join(", ")}.`,
+    );
+  }
+  const found = ARCHITECTURE_MAP.get(arch);
+  if (found === undefined) {
+    throw new Error(
+      `Unknown architecture: ${JSON.stringify(arch)}. Expected one of: ${[...ARCHITECTURE_MAP.keys()].join(", ")}.`,
+    );
+  }
+  return found;
+}
+
 /** An architecture's line. A name that is none of the table's is sized as a Llama, as it always was: Python refuses it
  * by its own words once the model is built (layout_of()), and those are the words a visitor is to read. */
-export const architectureOf = (arch: string): Architecture => Object.entries(ARCHITECTURES).find(([k]) => k === arch)?.[1] ?? LLAMA;
+export const architectureOf = (arch: string): Architecture =>
+  typeof arch === "string" ? (ARCHITECTURE_MAP.get(arch) ?? LLAMA) : LLAMA;
