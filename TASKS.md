@@ -122,16 +122,6 @@
   - [ ] T1492.3 [低][検証] `verify_catalog.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
     - [ ] T1492.3.1 [低][テスト] `verify_catalog.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
     - [ ] T1492.3.2 [低][CI] `verify_catalog.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
-- [ ] T1497 [低][ドキュメント][開発環境] `docs/notes/dev-setup.md` に最新 Node 26・Python 3.12〜3.14・`naga-cli 31.0.1`・Playwright セットアップ手順を反映 — 未着手
-  - [ ] T1497.1 [低][調査] `docs/notes/dev-setup.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
-    - [ ] T1497.1.1 [低][分析] `docs/notes/dev-setup.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
-    - [ ] T1497.1.2 [低][分類] `docs/notes/dev-setup.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 未着手
-  - [ ] T1497.2 [低][更新] `docs/notes/dev-setup.md` のドキュメント最新化または残課題のコード修正 — 未着手
-    - [ ] T1497.2.1 [低][実装] `docs/notes/dev-setup.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 未着手
-    - [ ] T1497.2.2 [低][整合] `docs/notes/dev-setup.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 未着手
-  - [ ] T1497.3 [低][検証] `docs/notes/dev-setup.md` のリンク・台帳・テスト自動ゲート通過確認 — 未着手
-    - [ ] T1497.3.1 [低][テスト] `docs/notes/dev-setup.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 未着手
-    - [ ] T1497.3.2 [低][完了] `docs/notes/dev-setup.md` の完了記録と回帰防止状態確認 — 未着手
 - [ ] T1498 [低][ドキュメント][実機] `docs/notes/owner-devices.md` に Android Xiaomi 13T Pro・iPhone SE・Windows・macOS・Chromebook の最新動作確認マトリクスと既知制限を同期 — 未着手
   - [ ] T1498.1 [低][準備] `docs/notes/owner-devices.md` の検証手順・テストケース・計測条件確定 — 未着手
     - [ ] T1498.1.1 [低][設計] `docs/notes/owner-devices.md` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義 — 未着手
@@ -6533,21 +6523,6 @@
 #### T1492.3 [低][検証] `verify_catalog.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
 ##### T1492.3.1 [低][テスト] `verify_catalog.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
 ##### T1492.3.2 [低][CI] `verify_catalog.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
-
-### T1497 [低][ドキュメント][開発環境] `docs/notes/dev-setup.md` に最新 Node 26・Python 3.12〜3.14・`naga-cli 31.0.1`・Playwright セットアップ手順を反映 — 状態: **未着手**
-- 背景: 新規環境立ち上げ時のハマりどころをなくす。
-
-#### T1497.1 [低][調査] `docs/notes/dev-setup.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 状態: **未着手**
-##### T1497.1.1 [低][分析] `docs/notes/dev-setup.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 状態: **未着手**
-##### T1497.1.2 [低][分類] `docs/notes/dev-setup.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 状態: **未着手**
-
-#### T1497.2 [低][更新] `docs/notes/dev-setup.md` のドキュメント最新化または残課題のコード修正 — 状態: **未着手**
-##### T1497.2.1 [低][実装] `docs/notes/dev-setup.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 状態: **未着手**
-##### T1497.2.2 [低][整合] `docs/notes/dev-setup.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 状態: **未着手**
-
-#### T1497.3 [低][検証] `docs/notes/dev-setup.md` のリンク・台帳・テスト自動ゲート通過確認 — 状態: **未着手**
-##### T1497.3.1 [低][テスト] `docs/notes/dev-setup.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 状態: **未着手**
-##### T1497.3.2 [低][完了] `docs/notes/dev-setup.md` の完了記録と回帰防止状態確認 — 状態: **未着手**
 
 ### T1498 [低][ドキュメント][実機] `docs/notes/owner-devices.md` に Android Xiaomi 13T Pro・iPhone SE・Windows・macOS・Chromebook の最新動作確認マトリクスと既知制限を同期 — 状態: **未着手**
 - 背景: ターゲット実機の現状を一元管理する。
