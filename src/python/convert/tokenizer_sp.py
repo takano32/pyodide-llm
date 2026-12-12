@@ -163,6 +163,7 @@ def sentencepiece_options(model: BytesLike) -> dict[str, object]:
     dummy: bool = True  # sentencepiece's own defaults
     unknown: int | None = None
     spelled: bool = False
+    byte_fallback: bool | None = None
     index: int = 0
     for field, value in protobuf_fields(model):
         if field == 1:  # a piece: its type
@@ -171,18 +172,21 @@ def sentencepiece_options(model: BytesLike) -> dict[str, object]:
             unknown = index if piece_type == UNKNOWN and unknown is None else unknown
             spelled |= piece_type == BYTE
             index += 1
-        elif field == 2:  # trainer_spec.model_type
+        elif field == 2:  # trainer_spec: model_type (3) and byte_fallback (35)
             trainer = dict(protobuf_fields(_require_nested_bytes(value, "trainer_spec")))
             kind = _require_int_field(trainer.get(3, UNIGRAM), "trainer_spec.model_type")
+            if 35 in trainer:
+                byte_fallback = bool(_require_int_field(trainer[35], "trainer_spec.byte_fallback"))
         elif field == 3:  # normalizer_spec: its add_dummy_prefix and remove_extra_whitespaces
             spec = dict(protobuf_fields(_require_nested_bytes(value, "normalizer_spec")))
             dummy = bool(_require_int_field(spec.get(3, 1), "normalizer_spec.add_dummy_prefix"))
             collapse = bool(_require_int_field(spec.get(4, 1), "normalizer_spec.remove_extra_whitespaces"))
     if kind not in (UNIGRAM, BPE):
         raise ValueError("This sentencepiece model is neither unigram nor BPE.")
+    use_byte_fallback = spelled and (byte_fallback is not False)
     return {
         "tokenizer_kind": "unigram" if kind == UNIGRAM else "bpe",
         **({"collapse": True} if collapse else {}),
-        **({"unknown": unknown} if unknown is not None and not spelled else {}),
+        **({"unknown": unknown} if unknown is not None and not use_byte_fallback else {}),
         **({} if dummy else {"prefixed": "never"}),
     }
