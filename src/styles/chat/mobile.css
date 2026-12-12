@@ -219,6 +219,14 @@
   #load[open] > #load-stats > div {
     padding-left: 0;
   }
+  /* T992: Compact Markdown table cells on narrow screens */
+  .markdown table {
+    font-size: 0.84em;
+  }
+  .markdown :is(th, td) {
+    padding: 4px 6px;
+    max-width: 220px;
+  }
   #signal-status-host {
     flex: none;
     white-space: nowrap;

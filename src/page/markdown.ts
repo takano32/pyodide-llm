@@ -54,15 +54,37 @@ export function markedFor(marked: MarkedModule) {
   return reader;
 }
 
+/**
+ * T992: Wrap sanitized `<table>` elements in a horizontally scrollable `.md-table-wrap`
+ * container after DOMPurify sanitization so `MARKDOWN_PURIFY_CONFIG` stays strict while
+ * wide tables never overflow narrow mobile viewports.
+ */
+export function wrapResponsiveTables(fragment: DocumentFragment): DocumentFragment {
+  if (typeof document === "undefined" || typeof fragment.querySelectorAll !== "function") {
+    return fragment;
+  }
+  for (const table of fragment.querySelectorAll("table")) {
+    if (table.parentElement?.classList.contains("md-table-wrap")) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "md-table-wrap";
+    wrap.tabIndex = 0;
+    table.parentNode?.insertBefore(wrap, table);
+    wrap.append(table);
+  }
+  return fragment;
+}
+
 export function markdownOf(marked: MarkedModule, purify: Purify): Markdown {
   const reader = markedFor(marked);
   return {
     blocks: (text) => reader.lexer(text),
     html: (block, links) =>
-      purify.sanitize(reader.parser(Object.assign([block], { links })), {
-        ...MARKDOWN_PURIFY_CONFIG,
-        RETURN_DOM_FRAGMENT: true,
-      }),
+      wrapResponsiveTables(
+        purify.sanitize(reader.parser(Object.assign([block], { links })), {
+          ...MARKDOWN_PURIFY_CONFIG,
+          RETURN_DOM_FRAGMENT: true,
+        }),
+      ),
   };
 }
 
