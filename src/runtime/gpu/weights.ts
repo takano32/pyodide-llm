@@ -7,6 +7,7 @@ import { STORAGE, COPY_DST, COPY_SRC, CHUNK, rowBytes, stopping, within, buffer,
   validated, pipelineOf, bind, dispatch, angleHeadsOf } from "./device.ts";
 import { sixDispatch, sixValues } from "../shaders/steps.ts";
 import { CODEBOOK_BYTES } from "../shaders/superblocks.ts";
+import { mapBlockPackings } from "../shaders/common.ts";
 import { ENGINE } from "../shaders/engine.ts";
 import { PACKINGS, packingAt, packingsOf } from "./packings.ts";
 import type { Model, Open, Bound } from "./device.ts";
@@ -59,20 +60,73 @@ import type { Route, Widen } from "./weights-route.ts";
 // T533: the bytes of a group's scale in the checkpoint: ternary's a float16, int8's (and int6's) a float32. The GPU
 // holds every one as a float32 (scaleBytes below count those)
 // (T547.2.1: the packing's, packings.ts)
-const heldScale = ({ packing }: { packing: GpuPacking }) => PACKINGS[packing].scale;
 const scalesOf = ({ n, packing }: { n: number; packing: GpuPacking }) => PACKINGS[packing].scales(n);
-// T642.8: a packing's values, then its scales, at address in the shared memory (stored bytes of values there, scaleBytes
-// of float32s on the GPU) into their buffers
-function putUp(m: Model, widen: Widen | null, packing: GpuPacking, values: Bound, address: number, stored: number, scales: Bound | null, scalesAt: number, scaleBytes: number) {
+
+// T1073: Table-driven per-quantization upload descriptors derived from PACKINGS so adding a new packing requires zero upload branches.
+type PackingUploadSlice = {
+  gpuValueBytes: number;
+  gpuScaleBytes: number;
+  storedValuesOffset: number;
+  storedValuesBytes: number;
+  storedScalesOffset: number;
+  storedScalesBytes: number;
+};
+type PackingUploadSpec = {
+  packing: GpuPacking;
+  valuesWay: (typeof PACKINGS)[GpuPacking]["up"];
+  scalesWay: (typeof PACKINGS)[GpuPacking]["scaleUp"];
+  hasSeparateScales: boolean;
+  usesCodebookGrid: boolean;
+  needsWidener: boolean;
+  slice(n: number, first: number, rows: number, valuesAt: number, scalesAt: number): PackingUploadSlice;
+};
+function makeUploadSpec(packing: GpuPacking): PackingUploadSpec {
   const held = PACKINGS[packing];
-  UPLOADS[held.up].into(m, widen, values, address, stored);
-  if (scales && scaleBytes) UPLOADS[held.scaleUp].into(m, widen, scales, scalesAt, (scaleBytes / 4) * held.scale);
+  return {
+    packing,
+    valuesWay: held.up,
+    scalesWay: held.scaleUp,
+    hasSeparateScales: held.scale > 0,
+    usesCodebookGrid: held.grid,
+    needsWidener: held.up === "widen",
+    slice(n, first, rows, valuesAt, scalesAt) {
+      const perRowScales = held.scales(n);
+      const gpuValueBytes = rows * held.row(n);
+      const gpuScaleBytes = rows * perRowScales * 4;
+      const storedValuesOffset = valuesAt + held.stored(first * n);
+      const storedValuesBytes = held.stored(rows * n);
+      const storedScalesOffset = scalesAt + first * perRowScales * held.scale;
+      const storedScalesBytes = rows * perRowScales * held.scale;
+      return { gpuValueBytes, gpuScaleBytes, storedValuesOffset, storedValuesBytes, storedScalesOffset, storedScalesBytes };
+    },
+  };
 }
-// T642.8: the routes of a packing's values and scales, as putUp() puts them
-function routesOf(routes: Route[], packing: GpuPacking, values: Bound, address: number, stored: number, scales: Bound | null, scalesAt: number, scaleBytes: number) {
-  const held = PACKINGS[packing];
-  routes.push([address, address + stored, values.buffer ?? values, values.offset ?? 0, held.up]);
-  if (scales && scaleBytes) routes.push([scalesAt, scalesAt + (scaleBytes / 4) * held.scale, scales.buffer ?? scales, scales.offset ?? 0, held.scaleUp]);
+const PACKING_UPLOAD_TABLE: Record<GpuPacking, PackingUploadSpec> = {
+  int8: makeUploadSpec("int8"),
+  int6: makeUploadSpec("int6"),
+  ternary: makeUploadSpec("ternary"),
+  binary: makeUploadSpec("binary"),
+  ...mapBlockPackings((packing) => makeUploadSpec(packing)),
+};
+function planPackingUploadSlice(packing: GpuPacking, n: number, first: number, rows: number, valuesAt: number, scalesAt: number): PackingUploadSlice {
+  return PACKING_UPLOAD_TABLE[packing].slice(n, first, rows, valuesAt, scalesAt);
+}
+
+// T642.8 / T1073: a packing's values, then its scales, dispatched via PACKING_UPLOAD_TABLE
+function putUp(m: Model, widen: Widen | null, packing: GpuPacking, values: Bound, scales: Bound | null, slice: PackingUploadSlice) {
+  const spec = PACKING_UPLOAD_TABLE[packing];
+  UPLOADS[spec.valuesWay].into(m, widen, values, slice.storedValuesOffset, slice.storedValuesBytes);
+  if (scales && slice.storedScalesBytes) {
+    UPLOADS[spec.scalesWay].into(m, widen, scales, slice.storedScalesOffset, slice.storedScalesBytes);
+  }
+}
+// T642.8 / T1073: the routes of a packing's values and scales, dispatched via PACKING_UPLOAD_TABLE
+function routesOf(routes: Route[], packing: GpuPacking, values: Bound, scales: Bound | null, slice: PackingUploadSlice) {
+  const spec = PACKING_UPLOAD_TABLE[packing];
+  routes.push([slice.storedValuesOffset, slice.storedValuesOffset + slice.storedValuesBytes, values.buffer ?? values, values.offset ?? 0, spec.valuesWay]);
+  if (scales && slice.storedScalesBytes) {
+    routes.push([slice.storedScalesOffset, slice.storedScalesOffset + slice.storedScalesBytes, scales.buffer ?? scales, scales.offset ?? 0, spec.scalesWay]);
+  }
 }
 // T209: a piece of a table
 // (T547.3.6: no scales where the table's blocks hold them; an IQ type's binds the codebooks there)
@@ -222,13 +276,11 @@ async function uploadLayers(m: Open) {
           ? [{ buffer: joinedSlot[0], offset: home.at[0], size: valueBytes }, perRow && joinedScale ? { buffer: joinedScale, offset: home.at[1], size: scaleBytes } : null]
           : [buffer(m, valueBytes, usage), perRow ? buffer(m, scaleBytes, usage) : null];
         // (T547.3.4: an IQ type's binds the codebooks in their place)
-        const scales = own ?? (PACKINGS[held.packing].grid ? grids : null);
-        // (the checkpoint's bytes, stored(): T634.3, binary's are half of what goes up)
-        const { stored } = PACKINGS[held.packing];
-        const at = [valuesAt + stored(piece.first * matrix.n), stored(piece.rows * matrix.n), own, scalesAt + piece.first * perRow * heldScale(held), scaleBytes] as const;
+        const scales = own ?? (PACKING_UPLOAD_TABLE[held.packing].usesCodebookGrid ? grids : null);
+        const slice = planPackingUploadSlice(held.packing, matrix.n, piece.first, piece.rows, valuesAt, scalesAt);
         // (T156: a model on the GPU alone routes the bytes as they come)
-        if (!started) { if (routes) routesOf(routes, held.packing, values, ...at); }
-        else putUp(started, widen, held.packing, values, ...at);
+        if (!started) { if (routes) routesOf(routes, held.packing, values, own, slice); }
+        else putUp(started, widen, held.packing, values, own, slice);
         piece.layers.push([values, scales, held.packing]);
         bytes += valueBytes + scaleBytes;
       }
@@ -344,8 +396,9 @@ function tablesOn(m: Open, tables: Tables) {
   if (!routes) throw new Error("missing weight routes");
   let bytes = 0;
   m.weights.tables = tablesOf({ tables, tokens: null }, (spec) => tablePieces(m, spec, ({ first, rows, values, scales }, valueBytes, scaleBytes) => {
-    const [valuesAt, scalesAt] = spec.at, { stored } = PACKINGS[spec.packing];
-    routesOf(routes, spec.packing, values, valuesAt + stored(first * spec.n), stored(rows * spec.n), scales, scalesAt + first * scalesOf(spec) * heldScale(spec), scaleBytes);
+    const [valuesAt, scalesAt] = spec.at;
+    const slice = planPackingUploadSlice(spec.packing, spec.n, first, rows, valuesAt, scalesAt);
+    routesOf(routes, spec.packing, values, scales, slice);
     bytes += valueBytes + scaleBytes;
   }, STORAGE | COPY_DST | COPY_SRC));
   // (the last of the routes are made: in the checkpoint's order, for routed() to find a stretch's)
@@ -434,8 +487,8 @@ async function uploadTokens(m: Model, widen: Widen | null) {
   let bytes = 0;
   m.weights.tables ??= tablesOf(plan, (spec) => tablePieces(m, spec, (piece, valueBytes, scaleBytes) => {
     const { first, values, scales } = piece, { n, packing, at: [valuesAt, scalesAt] } = spec;
-    const { stored } = PACKINGS[packing];
-    putUp(m, widen, packing, values, valuesAt + stored(first * n), stored(piece.rows * n), scales, scalesAt + first * scalesOf(spec) * heldScale(spec), scaleBytes);
+    const slice = planPackingUploadSlice(packing, n, first, piece.rows, valuesAt, scalesAt);
+    putUp(m, widen, packing, values, scales, slice);
     bytes += valueBytes + scaleBytes;
   }));
   // (T226: the final LayerNorm's bias, and GPT-2's learned positions, a row a position as the CPU widened them: a
@@ -538,5 +591,5 @@ async function checkWiden(m: Model, packed: GPUBuffer, run: (values: Bound, grou
   }
 }
 
-export { upload, uploadLayers, uploadRest, piecesOf, tokensLayout, tablesOf, tablesOn, routed, unwritten };
+export { PACKING_UPLOAD_TABLE, planPackingUploadSlice, upload, uploadLayers, uploadRest, piecesOf, tokensLayout, tablesOf, tablesOn, routed, unwritten };
 export type { Weights, MatrixOn, TablePiece };
