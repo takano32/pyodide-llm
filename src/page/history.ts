@@ -489,17 +489,134 @@ export class ThreadStore {
     return formatHistoryMarkdown(this.threads.value);
   }
 
-  async importJson(raw: string): Promise<PersistedHistoryBundle> {
+  async importJson(
+    raw: string,
+    options: { mode?: "replace" | "merge" } = {},
+  ): Promise<PersistedHistoryBundle> {
     await this.init();
     const bundle = parseHistoryJson(raw);
     if (bundle.threads.length === 0) {
       throw new Error("imported history contains no threads");
     }
-    this.threads.value = bundle.threads;
-    this.activeThreadId.value = bundle.active_thread_id ?? bundle.threads[0].id;
+    if (options.mode === "merge") {
+      const merged = mergeHistoryThreads(this.threads.value, bundle.threads);
+      this.threads.value = merged.merged;
+      this.activeThreadId.value =
+        this.activeThreadId.value && merged.merged.some((t) => t.id === this.activeThreadId.value)
+          ? this.activeThreadId.value
+          : (bundle.active_thread_id ?? merged.merged[0].id);
+    } else {
+      this.threads.value = bundle.threads;
+      this.activeThreadId.value = bundle.active_thread_id ?? bundle.threads[0].id;
+    }
     await this.persist();
     return bundle;
   }
+
+  async mergeJson(raw: string): Promise<{
+    bundle: PersistedHistoryBundle;
+    addedCount: number;
+    updatedCount: number;
+    skippedCount: number;
+  }> {
+    await this.init();
+    const bundle = parseHistoryJson(raw);
+    if (bundle.threads.length === 0) {
+      throw new Error("imported history contains no threads");
+    }
+    const result = mergeHistoryThreads(this.threads.value, bundle.threads);
+    this.threads.value = result.merged;
+    if (!this.activeThreadId.value || !result.merged.some((t) => t.id === this.activeThreadId.value)) {
+      this.activeThreadId.value = bundle.active_thread_id ?? result.merged[0].id;
+    }
+    await this.persist();
+    return {
+      bundle,
+      addedCount: result.addedCount,
+      updatedCount: result.updatedCount,
+      skippedCount: result.skippedCount,
+    };
+  }
+}
+
+export interface HistoryMergeResult {
+  merged: PersistedThread[];
+  addedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+}
+
+function messageSignature(msg: PersistedMessage): string {
+  return `${msg.role} ${msg.timestamp} ${msg.content}`;
+}
+
+/**
+ * Deduplicate and merge incoming threads into existing history (T1317).
+ * - New thread IDs are added.
+ * - Duplicate thread IDs merge unique messages by (role, timestamp, content)
+ *   and keep the newer title/updated_at without duplicating identical entries.
+ */
+export function mergeHistoryThreads(
+  existing: readonly PersistedThread[],
+  incoming: readonly PersistedThread[],
+): HistoryMergeResult {
+  const byId = new Map<string, PersistedThread>();
+  for (const thread of existing) {
+    byId.set(thread.id, { ...thread, messages: [...thread.messages] });
+  }
+
+  let addedCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
+
+  for (const inc of incoming) {
+    const prev = byId.get(inc.id);
+    if (!prev) {
+      byId.set(inc.id, { ...inc, messages: [...inc.messages] });
+      addedCount += 1;
+      continue;
+    }
+
+    const seen = new Set(prev.messages.map(messageSignature));
+    const newMsgs: PersistedMessage[] = [];
+    for (const msg of inc.messages) {
+      const sig = messageSignature(msg);
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        newMsgs.push(msg);
+      }
+    }
+
+    const incomingIsNewer = inc.updated_at > prev.updated_at;
+    if (newMsgs.length === 0 && !incomingIsNewer) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const combinedMessages = [...prev.messages, ...newMsgs].sort((a, b) =>
+      a.timestamp.localeCompare(b.timestamp),
+    );
+    byId.set(inc.id, {
+      id: prev.id,
+      title: incomingIsNewer ? inc.title : prev.title,
+      created_at: prev.created_at <= inc.created_at ? prev.created_at : inc.created_at,
+      updated_at: incomingIsNewer ? inc.updated_at : prev.updated_at,
+      ...(incomingIsNewer
+        ? (inc.model_id ?? prev.model_id)
+          ? { model_id: inc.model_id ?? prev.model_id }
+          : {}
+        : (prev.model_id ?? inc.model_id)
+          ? { model_id: prev.model_id ?? inc.model_id }
+          : {}),
+      messages: combinedMessages,
+    });
+    updatedCount += 1;
+  }
+
+  const merged = Array.from(byId.values()).sort((a, b) =>
+    b.updated_at.localeCompare(a.updated_at),
+  );
+  return { merged, addedCount, updatedCount, skippedCount };
 }
 
 export const historyStore = new ThreadStore();
