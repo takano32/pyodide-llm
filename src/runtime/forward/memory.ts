@@ -65,11 +65,22 @@ const align = (n: number, to = 64) => Math.ceil(n / to) * to;
 // T101: a 64-bit memory (Memory64) holds more than 4 GiB. Chrome and Firefox have it, shipping Safari not. Its sizes
 // are BigInt; the pages of a 32-bit memory stop at 65536, those of a 64-bit one here at 262144 (16 GiB, Chrome's).
 const PAGES_32 = 65536, PAGES_64 = 262144;
+function createWideMemory(desc: Wide & { shared?: boolean }): WebAssembly.Memory {
+  const mem: unknown = Reflect.construct(WebAssembly.Memory, [desc]);
+  if (!(mem instanceof WebAssembly.Memory)) {
+    throw new Error("WebAssembly.Memory did not return a Memory instance.");
+  }
+  return mem;
+}
+
+function isSplatFn(value: unknown): value is (at: bigint) => number {
+  return typeof value === "function";
+}
+
 /** Whether this browser makes 64-bit memories. */
 export function memory64() {
   try {
-    const wideDesc: Wide = { initial: 1n, address: "i64" };
-    new WebAssembly.Memory(wideDesc as WebAssembly.MemoryDescriptor & Wide);
+    createWideMemory({ initial: 1n, address: "i64" });
     return true;
   } catch {
     return false;
@@ -305,7 +316,8 @@ export const automaticDtype = (int8: number, after: number, wide: boolean) => (w
 /** memory.grow(pages), in the number type of the memory (wide: 64-bit) */
 export function growMemory(memory: WebAssembly.Memory, pages: number, wide: boolean) {
   if (!Number.isInteger(pages) || pages < 0) throw new Error(`growMemory: invalid pages (${pages})`);
-  memory.grow((wide ? BigInt(pages) : pages) as number);
+  if (wide) Reflect.apply(memory.grow, memory, [BigInt(pages)]);
+  else memory.grow(pages);
 }
 
 // T327: V8 14.2 and earlier (Chrome <= 142) on arm64 Liftoff miscompiled v128.load32_splat above 4 GiB by truncating
@@ -324,7 +336,10 @@ export function checkHighSplats(memory: WebAssembly.Memory, shared: boolean, pro
   try {
     F[hi] = 1.5;
     F[lo] = 2.5;
-    const splat = probe ?? (new WebAssembly.Instance(new WebAssembly.Module(shared ? SPLAT_CANARY_SHARED : SPLAT_CANARY_PLAIN), { env: { memory } }).exports.splat as (at: bigint) => number);
+    const splat = probe ?? new WebAssembly.Instance(new WebAssembly.Module(shared ? SPLAT_CANARY_SHARED : SPLAT_CANARY_PLAIN), { env: { memory } }).exports.splat;
+    if (!isSplatFn(splat)) {
+      throw new Error("High-splat canary missing exported splat function.");
+    }
     if (splat(BigInt(HIGH_SPLAT_AT)) !== 1.5) {
       throw new Error("This browser reads memory above 4 GB wrongly: update it.");
     }
@@ -350,13 +365,12 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
   const base = shared ? CONTROL_BYTES : 64;
   const initial = Math.ceil((base + size) / PAGE) + 1;
   // a 64-bit memory (T101) says its sizes in BigInt
-  const describe = (pages?: number): WebAssembly.MemoryDescriptor => {
-    if (!wide) return { initial, ...(pages ? { maximum: pages } : {}) };
-    const desc: Wide = { initial: BigInt(initial), ...(pages ? { maximum: BigInt(pages) } : {}), address: "i64" };
-    return desc as WebAssembly.MemoryDescriptor & Wide;
+  const makeMemory = (pages?: number, isShared = false): WebAssembly.Memory => {
+    if (!wide) return new WebAssembly.Memory({ initial, ...(pages ? { maximum: pages } : {}), ...(isShared ? { shared: true } : {}) });
+    return createWideMemory({ initial: BigInt(initial), ...(pages ? { maximum: BigInt(pages) } : {}), ...(isShared ? { shared: true } : {}), address: "i64" });
   };
   if (!shared) {
-    const memory = new WebAssembly.Memory(describe());
+    const memory = makeMemory();
     if (wide) checkHighSplats(memory, false);
     return { memory, base };
   }
@@ -367,7 +381,7 @@ export function weightsMemory(size: number, { shared = false, maximum, wide = fa
   for (const pages of [most, ...[initial + 16384, initial + 4096].filter((fewer) => fewer < most)]) {
     let memory: Memory;
     try {
-      memory = new WebAssembly.Memory({ ...describe(Math.max(pages, initial)), shared: true });
+      memory = makeMemory(Math.max(pages, initial), true);
     } catch {
       // too much address space for this browser: ask for less
       continue;

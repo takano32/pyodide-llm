@@ -45,12 +45,12 @@ export const PROGRAMS = ["tsconfig.page.json", "tsconfig.worker.json", "tsconfig
 export const ANY_MOST = 0;
 // T753, T919: ratchets for non-null assertions (!) and type casts (as T) in src/
 export const SURE_MOST = 8;
-export const CAST_MOST = 39;
+export const CAST_MOST = 35;
 
 // what a worker (and the page's main thread, for the two modules it runs too: kept.ts, updated.ts) has without
 // declaring it, as far as the runtime's files use it
 export const AMBIENT = new Set(("AbortController Array ArrayBuffer Atomics BigInt BigInt64Array Boolean Date Error FileSystemFileHandle Float32Array Float64Array Intl " +
-  "Infinity Int32Array Int8Array JSON Map Math MessageChannel NaN Number Object PerformanceObserver Promise ReadableStream Response Set SharedArrayBuffer String Symbol " +
+  "Infinity Int32Array Int8Array JSON Map Math MessageChannel NaN Number Object PerformanceObserver Promise ReadableStream Reflect Response Set SharedArrayBuffer String Symbol " +
   "TextEncoder TransformStream URL URLSearchParams Uint16Array Uint32Array Uint8Array WeakMap WebAssembly Worker WritableStream clearInterval clearTimeout console crypto " +
   "atob encodeURIComponent fetch globalThis navigator onmessage performance postMessage self setInterval setTimeout undefined").split(" "));
 
