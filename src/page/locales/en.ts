@@ -63,7 +63,15 @@ export const en = {
   "picker.close": "Close",
   "picker.showing": "Showing {shown} of {total} models in {families} families",
   "picker.kbdHint": " · ↑↓ navigate · Enter load · Esc close",
-  "picker.otherRepo": "Other Hugging Face repository...",
+    "picker.otherRepo": "Other Hugging Face repository...",
+  "image.clearAllAria": "Remove all attachments",
+  "image.previewsAria": "Attached image previews",
+  "image.budget": "~{tokens} vision tokens (~{mb} MB)",
+  "image.moveEarlier": "Move {name} earlier",
+  "image.moveLater": "Move {name} later",
+  "image.remove": "Remove {name}",
+  "image.fileCount": "{count} files ({names})",
+  "image.maxAttachments": "Maximum {max} attachments allowed",
 };
 
 export type MessageKey = keyof typeof en;

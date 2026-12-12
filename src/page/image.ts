@@ -1,6 +1,7 @@
 // src/page/image.ts (T284, T887.3.1, T922, T1231): multimodal attachment bar UI preview,
 // clipboard paste, drag-and-drop, queue management, and public facade.
 import { $, $el } from "./dom.ts";
+import { onLocaleChange, t } from "./i18n.ts";
 import type { Model } from "./model.ts";
 import type { ImageInput, VideoInput } from "../runtime/contracts/messages.ts";
 import {
@@ -109,7 +110,7 @@ function renderBudget(): void {
     }
   }
   if (knownCount > 0) {
-    budgetEl.textContent = `~${totalTokens} vision tokens (~${totalMb.toFixed(1)} MB)`;
+    budgetEl.textContent = t("image.budget", { tokens: totalTokens, mb: totalMb.toFixed(1) });
     budgetEl.hidden = false;
   }
 }
@@ -157,7 +158,7 @@ function renderPreviews(): void {
       const leftBtn = document.createElement("button");
       leftBtn.type = "button";
       leftBtn.textContent = "←";
-      leftBtn.ariaLabel = `Move ${file.name} earlier`;
+      leftBtn.ariaLabel = t("image.moveEarlier", { name: file.name });
       leftBtn.onclick = () => moveAttachment(idx, idx - 1);
       actions.appendChild(leftBtn);
     }
@@ -165,14 +166,14 @@ function renderPreviews(): void {
       const rightBtn = document.createElement("button");
       rightBtn.type = "button";
       rightBtn.textContent = "→";
-      rightBtn.ariaLabel = `Move ${file.name} later`;
+      rightBtn.ariaLabel = t("image.moveLater", { name: file.name });
       rightBtn.onclick = () => moveAttachment(idx, idx + 1);
       actions.appendChild(rightBtn);
     }
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.textContent = "×";
-    delBtn.ariaLabel = `Remove ${file.name}`;
+    delBtn.ariaLabel = t("image.remove", { name: file.name });
     delBtn.onclick = () => removeAttachmentAt(idx);
     actions.appendChild(delBtn);
 
@@ -187,7 +188,7 @@ function renderAttachment(): void {
   } else if (pendingFiles.length === 1) {
     label.textContent = pendingFiles[0]?.name ?? "";
   } else {
-    label.textContent = `${pendingFiles.length} files (${pendingFiles.map((f) => f.name).join(", ")})`;
+    label.textContent = t("image.fileCount", { count: pendingFiles.length, names: pendingFiles.map((f) => f.name).join(", ") });
   }
   clear.hidden = pendingFiles.length === 0;
   renderBudget();
@@ -213,7 +214,7 @@ export function addAttachmentFiles(files: readonly File[]): { added: number; err
       continue;
     }
     if (pendingFiles.length >= MAX_ATTACHMENTS) {
-      errors.push(`Maximum ${MAX_ATTACHMENTS} attachments allowed`);
+      errors.push(t("image.maxAttachments", { max: MAX_ATTACHMENTS }));
       break;
     }
     pendingFiles.push(file);
@@ -225,14 +226,31 @@ export function addAttachmentFiles(files: readonly File[]): { added: number; err
   return { added, errors };
 }
 
+function restoreAttachmentFocus(hadFocusInside: boolean): void {
+  if (!hadFocusInside || typeof document === "undefined") return;
+  const listEl = getOptionalEl("image-previews");
+  const nextBtn = listEl && typeof listEl.querySelector === "function" ? listEl.querySelector("button") : null;
+  if (nextBtn instanceof HTMLElement && typeof nextBtn.focus === "function") {
+    nextBtn.focus();
+  } else if (typeof input.focus === "function") {
+    input.focus();
+  }
+}
+
 export function removeAttachmentAt(index: number): void {
   if (index < 0 || index >= pendingFiles.length) return;
+  const listEl = getOptionalEl("image-previews");
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  const hadFocus = Boolean(
+    listEl && active instanceof HTMLElement && typeof listEl.contains === "function" && listEl.contains(active),
+  );
   const [removed] = pendingFiles.splice(index, 1);
   if (removed) revokePreviewUrl(removed);
   if (pendingFiles.length === 0) {
     input.value = "";
   }
   renderAttachment();
+  restoreAttachmentFocus(hadFocus);
 }
 
 export function moveAttachment(fromIndex: number, toIndex: number): void {
@@ -253,6 +271,8 @@ export function moveAttachment(fromIndex: number, toIndex: number): void {
 }
 
 export function clearImage(): void {
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  const hadFocus = active === clear;
   for (const file of pendingFiles) {
     revokePreviewUrl(file);
   }
@@ -260,7 +280,12 @@ export function clearImage(): void {
   input.value = "";
   setError("");
   renderAttachment();
+  restoreAttachmentFocus(hadFocus);
 }
+
+onLocaleChange(() => {
+  renderAttachment();
+});
 
 input.onchange = () => {
   const list = input.files ? Array.from(input.files) : [];

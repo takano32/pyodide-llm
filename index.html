@@ -272,12 +272,12 @@
         <button id="branch-next-btn" type="button" disabled aria-label="Next branch">&gt;</button>
       </div>
       <div id="vision" hidden>
-        <label id="image-attach" class="image-btn">Attach image / video (paste or drop supported)<input id="image-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden /></label>
+        <label id="image-attach" class="image-btn" for="image-file"><span data-i18n="chat.attachMedia">Attach image / video (paste or drop supported)</span><input id="image-file" class="transfer-file-input" type="file" accept="image/*,video/mp4,video/webm" multiple /></label>
         <span id="image-name" aria-live="polite"></span>
         <span id="image-budget" class="image-budget" hidden aria-live="polite"></span>
-        <button id="image-clear" type="button" hidden aria-label="Remove all attachments" title="Remove all attachments">×</button>
+        <button id="image-clear" type="button" hidden aria-label="Remove all attachments" data-i18n-aria="image.clearAllAria" title="Remove all attachments">×</button>
         <div id="image-error" class="image-error" role="alert" hidden></div>
-        <div id="image-previews" class="image-previews" hidden aria-label="Attached image previews"></div>
+        <div id="image-previews" class="image-previews" hidden aria-label="Attached image previews" data-i18n-aria="image.previewsAria"></div>
       </div>
       <!-- T925.2: model diagnostics inspector (Top-5 token logprobs, layer anomalies, JSON/MD export) -->
       <section id="diagnostics-panel" class="diagnostics-panel" hidden aria-label="Model diagnostics">

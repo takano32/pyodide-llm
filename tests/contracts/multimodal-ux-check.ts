@@ -8,6 +8,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 
 // Minimal DOM mock so src/page/image.ts can be imported in Node.
 class MockEl {
@@ -268,5 +269,32 @@ addAttachmentFiles([makeMockFile("ignored.png", "image/png", 512)]);
 const emptyMedia = await mediaAsked(textOnlyModel);
 assert.deepEqual(emptyMedia, {});
 clearImage();
+
+
+// 8. T2034: EN/JA image attachment i18n parity, keyboard-focusable input, and mobile CSS contract
+await loadLocaleCatalog("ja");
+const imageKeys = [
+  "image.clearAllAria",
+  "image.previewsAria",
+  "image.budget",
+  "image.moveEarlier",
+  "image.moveLater",
+  "image.remove",
+  "image.fileCount",
+  "image.maxAttachments",
+] as const;
+for (const key of imageKeys) {
+  const enVal = t(key, { tokens: 576, mb: "2.3", name: "a.png", count: 2, names: "a.png, b.png", max: 4 }, "en");
+  const jaVal = t(key, { tokens: 576, mb: "2.3", name: "a.png", count: 2, names: "a.png, b.png", max: 4 }, "ja");
+  assert.ok(enVal.length > 0 && jaVal.length > 0, `Empty image i18n string for ${key}`);
+  assert.notEqual(enVal, jaVal, `Untranslated Japanese image string for ${key}`);
+  assert.ok(!enVal.includes("{") && !jaVal.includes("{"), `Uninterpolated image placeholder for ${key}`);
+}
+assert.ok(html.includes('id="image-file" class="transfer-file-input"'), "#image-file must use keyboard-focusable .transfer-file-input");
+assert.ok(html.includes('data-i18n-aria="image.clearAllAria"'), "Missing data-i18n-aria on #image-clear");
+assert.ok(html.includes('data-i18n-aria="image.previewsAria"'), "Missing data-i18n-aria on #image-previews");
+const chatCss = readFileSync("src/styles/chat.css", "utf-8");
+assert.ok(chatCss.includes(".image-btn:focus-within"), "Missing focus-within ring for .image-btn");
+assert.ok(chatCss.includes(".image-thumb-actions button"), "Missing mobile touch sizing for .image-thumb-actions button");
 
 console.log("multimodal-ux-check: ok");

@@ -586,9 +586,41 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.image-btn {
+  position: relative;
+}
+.image-btn:focus-within {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+#image-name,
+.image-budget,
+.image-error {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .image-thumb-actions {
   display: flex;
   gap: 0.2rem;
+}
+@media (max-width: 640px) {
+  .image-btn,
+  #image-clear {
+    min-height: 44px;
+  }
+  .image-thumb-actions button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+@media (prefers-contrast: more) {
+  .image-thumb-card {
+    border-width: 2px;
+  }
+  .image-error {
+    font-weight: 600;
+  }
 }
 .drop-active {
   outline: 2px dashed #4c9aff;
