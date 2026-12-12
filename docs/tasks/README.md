@@ -5505,6 +5505,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1741.3](T1741.md) [中][検証] `src/runtime/worker/convert.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1741.3.1](T1741.md) [中][テスト] `src/runtime/worker/convert.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1741.3.2](T1741.md) [中][CI] `src/runtime/worker/convert.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1752](T1752.md) [高][ランタイム][保守] `src/runtime/worker/runtime.ts` の契約テスト強化・リソース解放保証および異常系フォールバック検証
+  - [x] [T1752.1](T1752.md) [高][ランタイム] `src/runtime/worker/runtime.ts` の現状分析・境界条件洗い出しと設計
+    - [x] [T1752.1.1](T1752.md) [高][分析] `src/runtime/worker/runtime.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1752.1.2](T1752.md) [高][設計] `src/runtime/worker/runtime.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1752.2](T1752.md) [高][ランタイム] `src/runtime/worker/runtime.ts` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1752.2.1](T1752.md) [高][実装] `src/runtime/worker/runtime.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1752.2.2](T1752.md) [高][整合] `src/runtime/worker/runtime.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1752.3](T1752.md) [中][検証] `src/runtime/worker/runtime.ts` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1752.3.1](T1752.md) [中][テスト] `src/runtime/worker/runtime.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1752.3.2](T1752.md) [中][CI] `src/runtime/worker/runtime.ts` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

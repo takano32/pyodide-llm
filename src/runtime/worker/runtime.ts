@@ -96,9 +96,13 @@ async function placeKernels() {
   // slower; any other failure goes on to NumPy saying nothing, as it did. T442: a body cut short as well, as where it
   // did not come: that ended the start before)
   const kernel = await built("simdkernel.so").then((res) => res.arrayBuffer()).catch((error) => void wentWithout(error));
-  if (kernel) {
-    pyodide.FS.writeFile("/home/pyodide/simdkernel.so", new Uint8Array(kernel));
-    pythonKernels = "/home/pyodide/simdkernel.so";
+  if (kernel && kernel.byteLength > 0) {
+    try {
+      pyodide.FS.writeFile("/home/pyodide/simdkernel.so", new Uint8Array(kernel));
+      pythonKernels = "/home/pyodide/simdkernel.so";
+    } catch (error) {
+      console.warn(`kernels: could not write simdkernel.so (${told(error)}): Python runs NumPy`);
+    }
   }
 }
 
@@ -177,6 +181,8 @@ async function init(search: string, starts: Starts) {
   globalThis.caches?.delete("models-v1").catch(() => {});
   void dropRemovedParts();
   const asked = new URLSearchParams(search);
+  hfPartBytes = 0;
+  hfConnections = HF_CONNECTIONS;
   const parts = Number(asked.get("hfParts")), connections = Number(asked.get("hfConnections"));
   if (parts >= 1 && parts <= 64) hfPartBytes = Math.round(parts * 1024 * 1024);
   if (connections >= 1 && connections <= 32) hfConnections = Math.floor(connections);

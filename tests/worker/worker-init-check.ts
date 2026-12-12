@@ -221,3 +221,85 @@ console.log("worker-init-check: T1324 runtimeAsked() recovers cleanly from trans
   await Promise.all([run("rowsLetGo")(), run("rowsLetGo")(), run("rowsLetGo")()]);
 }
 console.log("worker-init-check: T1324 rapid loadBegan() state machine and rowsLetGo() idempotency verified");
+
+// ---- T1752: placeKernels() empty/write-error fallback, URL switch bounds & retry reset, and blockKernels() retry recovery
+{
+  // 1) 0-byte simdkernel.so leaves pythonKernels undefined without throwing
+  const hEmpty = started();
+  hEmpty.fresh((url: string) => {
+    if (url === "https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest") return Response.json({ version: VERSION });
+    if (url.endsWith("/built/engine.zip")) return new Response(ARCHIVE);
+    if (url.endsWith("/built/simdkernel.so")) return new Response(new Uint8Array(0));
+    if (url.startsWith("file:")) {
+      const file = fileURLToPath(url);
+      return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response("", { status: 404 });
+    }
+    return new Response("", { status: 404 });
+  });
+  const pyEmpty = madeUpPyodide();
+  await hEmpty.run("runtimeAsked")("?hfParts=0&hfConnections=99&wide=on&gpuTest=only&bench=1", { pyodide: pyEmpty.importer, forward: async () => forward });
+  assert.equal(hEmpty.run("pythonKernels"), undefined, "0-byte simdkernel.so must not set pythonKernels");
+  assert.equal(hEmpty.run("hfPartBytes"), 0, "out-of-range hfParts=0 ignored");
+  assert.equal(hEmpty.run("hfConnections"), 6, "out-of-range hfConnections=99 ignored");
+  assert.equal(hEmpty.run("forceWide"), true);
+  assert.equal(hEmpty.run("benchPage"), true);
+  assert.equal(hEmpty.run("gpuForce").only, true);
+
+  // 2) FS.writeFile failure in placeKernels() warns and falls back to NumPy cleanly
+  const hFs = started();
+  const warnOrig = console.warn;
+  const warned: string[] = [];
+  console.warn = (...args: unknown[]) => warned.push(args.map(String).join(" "));
+  try {
+    const pyFs = {
+      importer: async () => ({
+        loadPyodide: async () => ({
+          version: VERSION,
+          loadPackage: async () => {},
+          unpackArchive: () => {},
+          FS: { writeFile: () => { throw new Error("ENOSPC"); } },
+          pyimport: () => ({ marker: "llm" }),
+        }),
+      }),
+    };
+    await hFs.run("runtimeAsked")("?hfParts=8&hfConnections=12", { pyodide: pyFs.importer, forward: async () => forward });
+  } finally {
+    console.warn = warnOrig;
+  }
+  assert.equal(hFs.run("pythonKernels"), undefined, "FS.writeFile failure leaves pythonKernels undefined");
+  assert.equal(hFs.run("hfPartBytes"), 8 * 1024 * 1024);
+  assert.equal(hFs.run("hfConnections"), 12);
+  assert.ok(warned.some((w) => w.includes("could not write simdkernel.so") && w.includes("ENOSPC")), `expected writeFile warning: ${JSON.stringify(warned)}`);
+
+  // 3) Failed init with URL overrides resets hfPartBytes/hfConnections on retry with empty search
+  const hReset = started();
+  let tries = 0;
+  const pyReset = madeUpPyodide();
+  const flaky = async (url: string) => {
+    tries += 1;
+    if (tries === 1) throw new Error("first init fail");
+    return pyReset.importer(url);
+  };
+  await assert.rejects(hReset.run("runtimeAsked")("?hfParts=32&hfConnections=16", { pyodide: flaky, forward: async () => forward }), /first init fail/);
+  await hReset.run("runtimeAsked")("", { pyodide: flaky, forward: async () => forward });
+  assert.equal(hReset.run("hfPartBytes"), 0, "hfPartBytes must reset on retry");
+  assert.equal(hReset.run("hfConnections"), 6, "hfConnections must reset on retry");
+
+  // 4) blockKernels() transient failure clears blocksAsked and succeeds on retry
+  let blockFails = true;
+  hReset.fresh((url: string) => {
+    if (url.includes("blockkernel_") && blockFails) return new Response("", { status: 503 });
+    if (url.startsWith("file:")) {
+      const file = fileURLToPath(url);
+      return fs.existsSync(file) ? new Response(fs.readFileSync(file)) : new Response("", { status: 404 });
+    }
+    return new Response("", { status: 404 });
+  });
+  await assert.rejects(hReset.run("blockKernels")(), /503|blockkernel/);
+  blockFails = false;
+  await hReset.run("blockKernels")();
+  assert.ok(hReset.run("jsKernels")?.blocks, "blockKernels() must recover on retry after transient failure");
+  // Idempotent second call when blocks are already compiled
+  await hReset.run("blockKernels")();
+}
+console.log("worker-init-check: T1752 placeKernels fallback, URL bounds/reset, and blockKernels retry recovery verified");
