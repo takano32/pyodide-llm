@@ -1,8 +1,8 @@
-"""Mixture-of-Experts (MoE) engine foundation (T338: Qwen3.5-MoE / Agents-A1 35B-A3B).
+"""Mixture-of-Experts (MoE) engine foundation (T338, T1652: Qwen3.5-MoE / Agents-A1 35B-A3B).
 
-Provides Top-K softmax routing, SwiGLU expert FFN, and an LRU-bounded OnDemandExpertStore
-so large sparse MoE models can page expert weights in from storage (e.g. OPFS) while
-keeping only a small working set of active experts in memory.
+Provides Top-K softmax/sigmoid routing, SwiGLU expert FFN, and an LRU-bounded
+OnDemandExpertStore so large sparse MoE models can page expert weights in from
+storage (e.g. OPFS) while keeping only a small working set of active experts in memory.
 """
 
 from __future__ import annotations
@@ -10,18 +10,70 @@ from __future__ import annotations
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal, TypeGuard
 
 import numpy as np
 
+__all__ = [
+    "MAX_RESIDENT_EXPERTS",
+    "MoELayer",
+    "OnDemandExpertStore",
+    "SwiGLUExpert",
+    "shared_routed_moe_forward",
+    "silu",
+    "topk_route",
+]
+
+RouterAct = Literal["softmax", "sigmoid"]
+_VALID_ROUTER_ACTS: tuple[str, ...] = ("softmax", "sigmoid")
+MAX_RESIDENT_EXPERTS: int = 4096
+
+
+def _is_non_negative_int(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_positive_int(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _require_f32_array(
+    arr: object,
+    name: str,
+    *,
+    ndim: int | None = None,
+    allow_empty: bool = False,
+) -> np.ndarray:
+    try:
+        out = np.asarray(arr, dtype=np.float32)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be convertible to float32 ndarray: {exc}") from exc
+    if ndim is not None and out.ndim != ndim:
+        raise ValueError(f"{name} must be {ndim}D, got shape {out.shape}")
+    if not allow_empty and out.size == 0:
+        raise ValueError(f"{name} must not be empty, got shape {out.shape}")
+    if out.size > 0 and not np.all(np.isfinite(out)):
+        raise ValueError(f"{name} contains NaN or Inf values")
+    return out
+
+
+def _expert_nbytes(expert: object) -> int:
+    total = 0
+    for attr in ("w1", "w2", "w3"):
+        arr = getattr(expert, attr, None)
+        if isinstance(arr, np.ndarray):
+            total += int(arr.nbytes)
+    return total
+
 
 def silu(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return x / (np.float32(1.0) + np.exp(np.clip(-x, np.float32(-80.0), np.float32(80.0))))
+    arr = _require_f32_array(x, "x", allow_empty=True)
+    return arr / (np.float32(1.0) + np.exp(np.clip(-arr, np.float32(-80.0), np.float32(80.0))))
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
-    x = np.asarray(x, dtype=np.float32)
-    return np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-x, np.float32(-80.0), np.float32(80.0))))
+    arr = _require_f32_array(x, "x", allow_empty=True)
+    return np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-arr, np.float32(-80.0), np.float32(80.0))))
 
 
 def topk_route(
@@ -35,10 +87,22 @@ def topk_route(
 
     Supports `router_act="softmax"` (Qwen3/Mixtral) and `router_act="sigmoid"` (Llama 4).
     """
-    x = np.asarray(x, dtype=np.float32)
-    router_weight = np.asarray(router_weight, dtype=np.float32)  # (n_experts, D)
-    logits = router_weight @ x
-    k = min(int(top_k), logits.shape[0])
+    if not _is_positive_int(top_k):
+        raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
+    if not isinstance(router_act, str) or router_act not in _VALID_ROUTER_ACTS:
+        raise ValueError(f"router_act must be one of {_VALID_ROUTER_ACTS}, got {router_act!r}")
+
+    x_arr = _require_f32_array(x, "x", ndim=1)
+    rw_arr = _require_f32_array(router_weight, "router_weight", ndim=2)  # (n_experts, D)
+    if rw_arr.shape[1] != x_arr.shape[0]:
+        raise ValueError(
+            f"router_weight input dim ({rw_arr.shape[1]}) does not match x dim ({x_arr.shape[0]})"
+        )
+
+    logits = rw_arr @ x_arr
+    if not np.all(np.isfinite(logits)):
+        raise ValueError("router logits overflowed to NaN or Inf")
+    k = min(top_k, logits.shape[0])
 
     if router_act == "sigmoid":
         order = np.argsort(-logits, kind="stable")[:k]
@@ -65,33 +129,71 @@ class SwiGLUExpert:
     w2: np.ndarray  # (D, H) down
     w3: np.ndarray  # (H, D) up
 
+    def __post_init__(self) -> None:
+        self.w1 = _require_f32_array(self.w1, "w1", ndim=2)
+        self.w2 = _require_f32_array(self.w2, "w2", ndim=2)
+        self.w3 = _require_f32_array(self.w3, "w3", ndim=2)
+        h_dim, d_dim = self.w1.shape
+        if self.w3.shape != (h_dim, d_dim):
+            raise ValueError(f"w3 shape {self.w3.shape} must match w1 shape {self.w1.shape}")
+        if self.w2.shape != (d_dim, h_dim):
+            raise ValueError(f"w2 shape {self.w2.shape} must be {(d_dim, h_dim)}")
+
     def __call__(self, x: np.ndarray) -> np.ndarray:
-        return (self.w2 @ (silu(self.w1 @ x) * (self.w3 @ x))).astype(np.float32, copy=False)
+        x_arr = _require_f32_array(x, "x", ndim=1)
+        if x_arr.shape[0] != self.w1.shape[1]:
+            raise ValueError(f"x dim ({x_arr.shape[0]}) does not match expert input dim ({self.w1.shape[1]})")
+        out = (self.w2 @ (silu(self.w1 @ x_arr) * (self.w3 @ x_arr))).astype(np.float32, copy=False)
+        if not np.all(np.isfinite(out)):
+            raise ValueError("SwiGLUExpert output overflowed to NaN or Inf")
+        return out
 
 
 class OnDemandExpertStore:
     """LRU cache of SwiGLU experts loaded on demand (e.g. from OPFS or sharded files)."""
 
-    def __init__(self, loader: Callable[[int], SwiGLUExpert], max_resident: int = 16) -> None:
-        if max_resident < 1:
-            raise ValueError("max_resident must be >= 1")
+    def __init__(
+        self,
+        loader: Callable[[int], SwiGLUExpert],
+        max_resident: int = 16,
+        *,
+        max_bytes: int | None = None,
+    ) -> None:
+        if not callable(loader):
+            raise TypeError(f"loader must be callable, got {type(loader).__name__}")
+        if not _is_positive_int(max_resident) or max_resident > MAX_RESIDENT_EXPERTS:
+            raise ValueError(f"max_resident must be an integer in [1, {MAX_RESIDENT_EXPERTS}], got {max_resident!r}")
+        if max_bytes is not None and not _is_positive_int(max_bytes):
+            raise ValueError(f"max_bytes must be a positive integer or None, got {max_bytes!r}")
         self._loader = loader
-        self.max_resident = int(max_resident)
+        self.max_resident = max_resident
+        self.max_bytes = max_bytes
         self._cache: OrderedDict[int, SwiGLUExpert] = OrderedDict()
         self.hits = 0
         self.misses = 0
         self.evictions = 0
 
     def get(self, expert_id: int) -> SwiGLUExpert:
-        eid = int(expert_id)
+        if not _is_non_negative_int(expert_id):
+            raise ValueError(f"expert_id must be a non-negative integer, got {expert_id!r}")
+        eid = expert_id
         if eid in self._cache:
             self.hits += 1
             self._cache.move_to_end(eid)
             return self._cache[eid]
         self.misses += 1
         expert = self._loader(eid)
+        if not callable(expert):
+            raise TypeError(f"Expert loader for id {eid} returned non-callable {type(expert).__name__}")
+        expert_bytes = _expert_nbytes(expert)
+        if self.max_bytes is not None and expert_bytes > self.max_bytes:
+            raise ValueError(
+                f"Expert {eid} size ({expert_bytes} bytes) exceeds store max_bytes ({self.max_bytes} bytes)"
+            )
         self._cache[eid] = expert
-        if len(self._cache) > self.max_resident:
+        while len(self._cache) > self.max_resident or (
+            self.max_bytes is not None and self.resident_bytes > self.max_bytes and len(self._cache) > 1
+        ):
             self._cache.popitem(last=False)
             self.evictions += 1
         return expert
@@ -99,6 +201,10 @@ class OnDemandExpertStore:
     @property
     def resident(self) -> int:
         return len(self._cache)
+
+    @property
+    def resident_bytes(self) -> int:
+        return sum(_expert_nbytes(exp) for exp in self._cache.values())
 
 
 class MoELayer:
@@ -113,25 +219,40 @@ class MoELayer:
         shared_expert: SwiGLUExpert | None = None,
         shared_gate_weight: np.ndarray | None = None,
     ) -> None:
-        self.router_weight = np.asarray(router_weight, dtype=np.float32)
+        self.router_weight = _require_f32_array(router_weight, "router_weight", ndim=2)
+        if store is None or not callable(getattr(store, "get", None)):
+            raise TypeError("store must provide a callable 'get' method")
+        if not _is_positive_int(top_k):
+            raise ValueError(f"top_k must be a positive integer, got {top_k!r}")
+        if shared_expert is not None and not callable(shared_expert):
+            raise TypeError(f"shared_expert must be callable or None, got {type(shared_expert).__name__}")
         self.store = store
-        self.top_k = int(top_k)
+        self.top_k = top_k
         self.norm_topk_prob = bool(norm_topk_prob)
         self.shared_expert = shared_expert
-        self.shared_gate_weight = (
-            None if shared_gate_weight is None else np.asarray(shared_gate_weight, dtype=np.float32)
-        )
+        if shared_gate_weight is None:
+            self.shared_gate_weight: np.ndarray | None = None
+        else:
+            gate_w = _require_f32_array(shared_gate_weight, "shared_gate_weight", ndim=1)
+            if gate_w.shape[0] != self.router_weight.shape[1]:
+                raise ValueError(
+                    f"shared_gate_weight dim ({gate_w.shape[0]}) does not match model dim ({self.router_weight.shape[1]})"
+                )
+            self.shared_gate_weight = gate_w
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
-        x = np.asarray(x, dtype=np.float32)
-        indices, weights = topk_route(x, self.router_weight, self.top_k, self.norm_topk_prob)
-        out = np.zeros_like(x, dtype=np.float32)
+        x_arr = _require_f32_array(x, "x", ndim=1)
+        indices, weights = topk_route(x_arr, self.router_weight, self.top_k, self.norm_topk_prob)
+        out = np.zeros_like(x_arr, dtype=np.float32)
         for eid, w in zip(indices, weights, strict=False):
-            out += np.float32(w) * self.store.get(int(eid))(x)
+            out += np.float32(w) * self.store.get(int(eid))(x_arr)
         if self.shared_expert is not None:
-            shared_out = self.shared_expert(x)
+            shared_out = self.shared_expert(x_arr)
             if self.shared_gate_weight is not None:
-                gate = np.float32(1.0) / (np.float32(1.0) + np.exp(np.clip(-np.dot(self.shared_gate_weight, x), np.float32(-80.0), np.float32(80.0))))
+                gate = np.float32(1.0) / (
+                    np.float32(1.0)
+                    + np.exp(np.clip(-np.dot(self.shared_gate_weight, x_arr), np.float32(-80.0), np.float32(80.0)))
+                )
                 shared_out = gate * shared_out
             out += shared_out
         return out
@@ -152,10 +273,30 @@ def shared_routed_moe_forward(
     norm_topk_prob: bool = False,
 ) -> np.ndarray:
     """T960.2.3: Combine Shared Expert output and Top-K Routed MoE output (`shared(x) + sum_k w_k * expert_k(x)`)."""
-    x_arr = np.asarray(x, dtype=np.float32)
+    x_arr = _require_f32_array(x, "x", ndim=1)
+    rw_arr = _require_f32_array(router_weight, "router_weight", ndim=2)
+    ew1 = _require_f32_array(expert_w1, "expert_w1", ndim=3)
+    ew2 = _require_f32_array(expert_w2, "expert_w2", ndim=3)
+    ew3 = _require_f32_array(expert_w3, "expert_w3", ndim=3)
+
+    n_experts, d_dim = rw_arr.shape
+    if x_arr.shape[0] != d_dim:
+        raise ValueError(f"x dim ({x_arr.shape[0]}) does not match router_weight dim ({d_dim})")
+    h_dim = ew1.shape[1]
+    if ew1.shape != (n_experts, h_dim, d_dim):
+        raise ValueError(f"expert_w1 shape {ew1.shape} does not match expected {(n_experts, h_dim, d_dim)}")
+    if ew3.shape != (n_experts, h_dim, d_dim):
+        raise ValueError(f"expert_w3 shape {ew3.shape} does not match expected {(n_experts, h_dim, d_dim)}")
+    if ew2.shape != (n_experts, d_dim, h_dim):
+        raise ValueError(f"expert_w2 shape {ew2.shape} does not match expected {(n_experts, d_dim, h_dim)}")
+
+    shared_present = [w is not None for w in (shared_w1, shared_w2, shared_w3)]
+    if any(shared_present) and not all(shared_present):
+        raise ValueError("shared_w1, shared_w2, and shared_w3 must either all be provided or all be None")
+
     indices, weights = topk_route(
         x_arr,
-        router_weight,
+        rw_arr,
         top_k=top_k,
         norm_topk_prob=norm_topk_prob,
         router_act=router_act,
@@ -163,9 +304,17 @@ def shared_routed_moe_forward(
     out = np.zeros_like(x_arr, dtype=np.float32)
     for eid, weight in zip(indices, weights, strict=False):
         idx = int(eid)
-        routed = expert_w2[idx] @ (silu(expert_w1[idx] @ x_arr) * (expert_w3[idx] @ x_arr))
+        routed = ew2[idx] @ (silu(ew1[idx] @ x_arr) * (ew3[idx] @ x_arr))
         out += np.float32(weight) * routed.astype(np.float32)
-    if shared_w1 is not None and shared_w2 is not None and shared_w3 is not None:
-        shared_out = shared_w2 @ (silu(shared_w1 @ x_arr) * (shared_w3 @ x_arr))
+    if all(shared_present):
+        sw1 = _require_f32_array(shared_w1, "shared_w1", ndim=2)
+        sw2 = _require_f32_array(shared_w2, "shared_w2", ndim=2)
+        sw3 = _require_f32_array(shared_w3, "shared_w3", ndim=2)
+        sh_dim = sw1.shape[0]
+        if sw1.shape != (sh_dim, d_dim) or sw3.shape != (sh_dim, d_dim) or sw2.shape != (d_dim, sh_dim):
+            raise ValueError(
+                f"Incompatible shared expert shapes: w1={sw1.shape}, w2={sw2.shape}, w3={sw3.shape} for dim={d_dim}"
+            )
+        shared_out = sw2 @ (silu(sw1 @ x_arr) * (sw3 @ x_arr))
         out += shared_out.astype(np.float32)
     return out.astype(np.float32)
