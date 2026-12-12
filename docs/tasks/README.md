@@ -12555,6 +12555,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1839.3](T1839.md) [中][検証] `src/runtime/shaders/matvec.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1839.3.1](T1839.md) [中][テスト] `src/runtime/shaders/matvec.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1839.3.2](T1839.md) [中][CI] `src/runtime/shaders/matvec.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1840](T1840.md) [低][WebGPU][検証] `src/runtime/shaders/mlx4.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1840.1](T1840.md) [低][WebGPU] `src/runtime/shaders/mlx4.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1840.1.1](T1840.md) [低][WGSL] `src/runtime/shaders/mlx4.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1840.1.2](T1840.md) [低][WebGPU] `src/runtime/shaders/mlx4.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1840.2](T1840.md) [低][WGSL] `src/runtime/shaders/mlx4.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1840.2.1](T1840.md) [低][WGSL] `src/runtime/shaders/mlx4.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1840.2.2](T1840.md) [低][WebGPU] `src/runtime/shaders/mlx4.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1840.3](T1840.md) [低][検証] `src/runtime/shaders/mlx4.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1840.3.1](T1840.md) [低][テスト] `src/runtime/shaders/mlx4.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1840.3.2](T1840.md) [低][CI] `src/runtime/shaders/mlx4.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1843](T1843.md) [中][WebGPU][検証] `src/runtime/shaders/prompt.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1843.1](T1843.md) [中][WebGPU] `src/runtime/shaders/prompt.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1843.1.1](T1843.md) [中][WGSL] `src/runtime/shaders/prompt.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
