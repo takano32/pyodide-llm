@@ -30,9 +30,33 @@ export function parseLoraQueryParam(search: string): string | null {
   if (trimmed.length > MAX_LORA_PARAM_LEN) {
     throw new LoraParamError("?lora= parameter exceeds maximum length");
   }
-  const lower = trimmed.toLowerCase();
-  if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:")) {
-    throw new LoraParamError(`Disallowed ?lora= URI scheme: ${trimmed}`);
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+    throw new LoraParamError("?lora= parameter must not contain control characters");
+  }
+  if (trimmed.startsWith("//") || trimmed.includes("\\")) {
+    throw new LoraParamError(`Unsafe ?lora= path: ${trimmed}`);
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw new LoraParamError(`Invalid ?lora= URL: ${trimmed}`);
+    }
+    const scheme = parsed.protocol.toLowerCase();
+    const host = parsed.hostname.toLowerCase();
+    const localHosts = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+    const blockedHosts = new Set(["169.254.169.254", "metadata.google.internal", "0.0.0.0"]);
+    if (parsed.username || parsed.password) {
+      throw new LoraParamError("?lora= URL must not contain embedded credentials");
+    }
+    if (!host || blockedHosts.has(host)) {
+      throw new LoraParamError(`Disallowed ?lora= host: ${host || "(empty)"}`);
+    }
+    const allowed = scheme === "https:" || (scheme === "http:" && localHosts.has(host));
+    if (!allowed) {
+      throw new LoraParamError(`Disallowed ?lora= URI scheme: ${trimmed}`);
+    }
   }
   if (trimmed.includes("..")) {
     throw new LoraParamError(`Unsafe path traversal in ?lora= parameter: ${trimmed}`);

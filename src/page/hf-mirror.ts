@@ -5,12 +5,17 @@
 export const DEFAULT_HF_ENDPOINT = "https://huggingface.co";
 const STORAGE_KEY = "pyodide-llm:hf-endpoint";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+const BLOCKED_METADATA_HOSTS = new Set(["169.254.169.254", "metadata.google.internal", "0.0.0.0"]);
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 
 /** Validate and normalize a custom HF mirror base URL (https:// or http://localhost only) */
 export function validateHfEndpoint(raw: string | null | undefined): string {
   if (!raw) return DEFAULT_HF_ENDPOINT;
   const cleaned = raw.trim();
   if (!cleaned) return DEFAULT_HF_ENDPOINT;
+  if (CONTROL_CHAR_RE.test(cleaned)) {
+    throw new Error("HF mirror endpoint must not contain control characters");
+  }
 
   let parsed: URL;
   try {
@@ -23,6 +28,9 @@ export function validateHfEndpoint(raw: string | null | undefined): string {
   const host = parsed.hostname.toLowerCase();
   if (!host) {
     throw new Error(`Invalid HF mirror endpoint (missing host): ${raw}`);
+  }
+  if (BLOCKED_METADATA_HOSTS.has(host)) {
+    throw new Error(`Disallowed HF mirror host ${host}: metadata/unspecified addresses are forbidden`);
   }
   if (parsed.username || parsed.password) {
     throw new Error("HF mirror endpoint must not contain embedded credentials");
