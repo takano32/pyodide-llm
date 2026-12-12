@@ -316,3 +316,13 @@ export function showStatus(note?: string) {
   if (statusText.textContent !== line) statusText.textContent = line;
   activeModelId.value = model.id;
 }
+
+/** T1457: Append a subtle 1-line accessible execution-mode hint to the first assistant answer bubble. */
+export function showFirstInferenceHint(element: Element, text: string): void {
+  if (!text) return;
+  const hint = document.createElement("p");
+  hint.className = "first-inference-hint";
+  hint.setAttribute("role", "status");
+  hint.textContent = text;
+  element.append(hint);
+}

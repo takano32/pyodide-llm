@@ -125,3 +125,6 @@ progress { flex: 1; height: 6px; accent-color: var(--accent); }
     padding: 0.45rem 0.75rem;
   }
 }
+
+/* T1457: subtle 1-line execution mode hint after first completed inference */
+.first-inference-hint { margin: 0.25rem 0 0; padding-inline: 6px; font-size: 0.72rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }

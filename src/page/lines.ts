@@ -3,6 +3,7 @@
 // draw.ts and receiver.ts write. Pure: Node imports this file as it is (tests/contracts/page-parts-check.ts), which reads every
 // part of each line.
 import { SLOWER } from "../runtime/updated.ts";
+import { t, type Locale } from "./i18n.ts";
 import type { Model } from "./model.ts";
 import type { Done, GpuChose, Ready, Sampled } from "../runtime/contracts/messages.ts";
 
@@ -88,4 +89,33 @@ export function answerMeta(data: Done, used: Sampled, name: string) {
     ],
     seed: used.temperature ? used.seed : undefined,
   };
+}
+
+/** T1457: Build a concise 1-line execution mode hint shown once after the first completed inference. */
+export function firstInferenceHintText(
+  info: { gpu?: string; threads?: number; backend?: string },
+  locale?: Locale,
+): string {
+  const gpuNote = (info.gpu ?? "").trim().toLowerCase();
+  const backend = (info.backend ?? "").trim().toLowerCase();
+  const gpuDisabled =
+    gpuNote.includes("no webgpu") ||
+    gpuNote.includes("disabled") ||
+    gpuNote.includes("fallback") ||
+    gpuNote.includes("off") ||
+    gpuNote.includes("cpu only");
+  const webgpuActive =
+    !gpuDisabled &&
+    (backend.includes("gpu") ||
+      gpuNote.includes("webgpu") ||
+      gpuNote.includes("on the gpu") ||
+      gpuNote.includes("gpu:"));
+  if (webgpuActive) {
+    return t("hint.firstInference.webgpu", undefined, locale);
+  }
+  const threads = typeof info.threads === "number" && Number.isFinite(info.threads) ? Math.round(info.threads) : 1;
+  if (threads > 1) {
+    return t("hint.firstInference.cpuParallel", { threads }, locale);
+  }
+  return t("hint.firstInference.cpuSingle", undefined, locale);
 }

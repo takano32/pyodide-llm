@@ -10,19 +10,19 @@ import { t } from "./i18n.ts";
 import { addressWith } from "./parameters.ts";
 import { benchmark, parameters, weighed } from "./address.ts";
 import { SESSION, keep, offlineKept, recall, remember, rememberAlone, rememberGpu, rememberThreads, rememberUsage } from "./remembered.ts";
-import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
+import { arrived, arriving, becameReady, benchmarking, fromTemplate, benchBegan, benchEnded, failed, loads, model, ready, readyLine, siteUpdated, takesPrompts, threadsNow } from "./model.ts";
 import { STILL_MS, advanced, leftSaid, secondsLeft, speedBytesPerSecond } from "./remaining.ts";
 import { answer, drew, generating, idle, rewrote, shape, undrawn, used, written, wrote } from "./answer.ts";
 import { withoutLast } from "./translating.ts";
 import { markdownCame, markdownWanted } from "./markdown.ts";
 import { clearAllKept, showKept, updateStorageBanner } from "./list.ts";
 import { showSettings } from "./settings.ts";
-import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showRun, showStatus } from "./draw.ts";
+import { drawAnswer, message, messageWithActions, meta, thoughtSaid, rows, showBench, showFirstInferenceHint, showRun, showStatus } from "./draw.ts";
 import { classifyError, recoveryActionsFor, WorkerCrashSupervisor } from "./recovery.ts";
 import { mountVisibilityRecoveryUI } from "./mobile-ui.ts";
 import { isolating, unregistered } from "./isolation.ts";
 import { dispatchWorkerMessage, endsWork, ofThisLoad, WORKER_MESSAGE_DOMAINS } from "./heard.ts";
-import { CUT_MARK, answerMeta, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
+import { CUT_MARK, answerMeta, firstInferenceHintText, gpuLine, loadLines, partLine, progressLine } from "./lines.ts";
 import { captureStartupTimings, formatStartupTimingLine } from "./startup-timing.ts";
 import { told } from "../runtime/failure.ts";
 import { historyStore } from "./history.ts";
@@ -94,6 +94,7 @@ function heardBench(data: Bench) {
   run.disabled = false;
 }
 export const loadingAwake = createChatWakeGuard({ document, navigator });
+let firstInferenceHintShown = false;
 
 function heardReady(data: Ready) {
   if (cancelledLoad === data.load) return;
@@ -169,7 +170,13 @@ function heardDone(data: Done) {
   // T648.4: a translation model translates greedily whatever the settings say (the owner, 2026-11-05: its line says
   // greedy)
   const { summary, breakdown, seed } = answerMeta(data, model.translation ? { ...used, temperature: 0 } : used, model.name);
-  if (answer) meta(answer, summary, breakdown, seed);
+  if (answer) {
+    meta(answer, summary, breakdown, seed);
+    if (!firstInferenceHintShown) {
+      firstInferenceHintShown = true;
+      showFirstInferenceHint(answer, firstInferenceHintText({ gpu: data.gpu, threads: data.threads, backend: readyLine?.backend }));
+    }
+  }
   if (written) {
     void historyStore.appendMessage("assistant", written, model.id, {
       tokens: data.tokens,
