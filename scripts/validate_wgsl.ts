@@ -831,7 +831,7 @@ export function validateWithNaga(bin: string, items: ShaderItem[]): NagaValidati
     for (const item of items) {
       const tmpFile = path.join(tmpDir, `shader_${idx++}.wgsl`);
       fs.writeFileSync(tmpFile, item.code, "utf8");
-      const res = spawnSync(bin, [tmpFile], { encoding: "utf8" });
+      const res = spawnSync(bin, [tmpFile], { encoding: "utf8", timeout: 30_000 });
       if (res.status === 0) {
         validated += 1;
         continue;
@@ -844,7 +844,7 @@ export function validateWithNaga(bin: string, items: ShaderItem[]): NagaValidati
         const bodyForNaga = stripValidSubgroupsEnable(item.code);
         if (bodyForNaga !== null) {
           fs.writeFileSync(tmpFile, bodyForNaga, "utf8");
-          const resBody = spawnSync(bin, [tmpFile], { encoding: "utf8" });
+          const resBody = spawnSync(bin, [tmpFile], { encoding: "utf8", timeout: 30_000 });
           if (resBody.status === 0) {
             validated += 1;
             subgroupsRevalidated += 1;
@@ -863,7 +863,42 @@ export function validateWithNaga(bin: string, items: ShaderItem[]): NagaValidati
   return { errors, validated, skipped, subgroupsRevalidated };
 }
 
-function main() {
+export type CliOptions = {
+  strictNaga: boolean;
+  help: boolean;
+  json: boolean;
+};
+
+export function parseCliArgs(argv: readonly string[]): CliOptions {
+  let strictNaga = false;
+  let help = false;
+  let json = false;
+  for (const arg of argv) {
+    if (arg === "--strict-naga") strictNaga = true;
+    else if (arg === "--help" || arg === "-h") help = true;
+    else if (arg === "--json") json = true;
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  return { strictNaga, help, json };
+}
+
+const USAGE = "Usage: node scripts/validate_wgsl.ts [--strict-naga] [--json] [--help]";
+
+function main(argv: readonly string[] = process.argv.slice(2)): void {
+  let opts: CliOptions;
+  try {
+    opts = parseCliArgs(argv);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error(`validate_wgsl: ERROR: ${msg}
+${USAGE}`);
+    process.exit(2);
+  }
+  if (opts.help) {
+    console.log(USAGE);
+    return;
+  }
+
   const items = collectAllShaders();
   const shadersCount = items.filter((item) => item.kind === "shader").length;
   const modulesCount = items.filter((item) => item.kind === "module").length;
@@ -873,12 +908,13 @@ function main() {
     allErrors.push(...validateStatic(item));
   }
 
-  const strictNaga = process.argv.includes("--strict-naga");
   const naga = detectNaga();
   let nagaSkipped = 0;
   let nagaSubgroupsRevalidated = 0;
   if (naga) {
-    console.log(`validate_wgsl: found ${naga.bin} (${naga.version}); running naga on ${items.length} WGSL inputs`);
+    if (!opts.json) {
+      console.log(`validate_wgsl: found ${naga.bin} (${naga.version}); running naga on ${items.length} WGSL inputs`);
+    }
     const nagaResult = validateWithNaga(naga.bin, items);
     nagaSkipped = nagaResult.skipped;
     nagaSubgroupsRevalidated = nagaResult.subgroupsRevalidated;
@@ -889,15 +925,30 @@ function main() {
         message: `strict skip check failed: expected 0 skipped shaders, got ${nagaSkipped}`,
       });
     }
-    if (nagaSubgroupsRevalidated > 0) {
+    if (!opts.json && nagaSubgroupsRevalidated > 0) {
       console.log(
         `validate_wgsl: naga validated ${nagaSubgroupsRevalidated} 'enable subgroups;' shader body/bodies (0 skipped)`,
       );
     }
-  } else if (strictNaga) {
+  } else if (opts.strictNaga) {
     allErrors.push({ name: "naga", message: "--strict-naga set, but naga CLI was not found on PATH or NAGA_BIN" });
-  } else {
+  } else if (!opts.json) {
     console.log("validate_wgsl: naga CLI not found on PATH; running built-in static structural WGSL validation");
+  }
+
+  if (opts.json) {
+    console.log(
+      JSON.stringify({
+        ok: allErrors.length === 0,
+        shaders: shadersCount,
+        modules: modulesCount,
+        skipped: nagaSkipped,
+        subgroupsRevalidated: nagaSubgroupsRevalidated,
+        errors: allErrors,
+      }),
+    );
+    if (allErrors.length > 0) process.exit(1);
+    return;
   }
 
   if (allErrors.length > 0) {
