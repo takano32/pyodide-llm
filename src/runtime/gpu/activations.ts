@@ -7,6 +7,15 @@ import type { Gated } from "../forward/alone.ts";
 import type { Activation } from "../contracts/plan.ts";
 
 export function gatedBy<T>(table: Record<Gated, T>, activation: Activation): T {
-  if (!Object.hasOwn(table, activation)) throw new Error(`The GPU has no gated FFN whose activation is ${JSON.stringify(activation)}.`);
-  return Object.entries(table).find(([k]) => k === activation)?.[1] ?? table.silu;
+  if (!table || typeof table !== "object") {
+    throw new Error("gatedBy requires an activation table object.");
+  }
+  if (typeof activation !== "string" || !Object.hasOwn(table, activation)) {
+    throw new Error(`The GPU has no gated FFN whose activation is ${JSON.stringify(activation)}.`);
+  }
+  const entry = Object.entries(table).find(([k]) => k === activation);
+  if (!entry || entry[1] === undefined) {
+    throw new Error(`The GPU has no gated FFN whose activation is ${JSON.stringify(activation)}.`);
+  }
+  return entry[1];
 }

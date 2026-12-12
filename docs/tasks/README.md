@@ -12165,6 +12165,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1800.3](T1800.md) [低][検証] 「### T1800 [低][ランタイム][テスト] 低速 CPU / 擬似遅延環…」 の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1800.3.1](T1800.md) [低][テスト] 「### T1800 [低][ランタイム][テスト] 低速 CPU / 擬似遅延環…」 の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1800.3.2](T1800.md) [低][CI] 「### T1800 [低][ランタイム][テスト] 低速 CPU / 擬似遅延環…」 の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1801](T1801.md) [低][WebGPU][検証] `src/runtime/gpu/activations.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1801.1](T1801.md) [低][WebGPU] `src/runtime/gpu/activations.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1801.1.1](T1801.md) [低][WGSL] `src/runtime/gpu/activations.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1801.1.2](T1801.md) [低][WebGPU] `src/runtime/gpu/activations.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1801.2](T1801.md) [低][WGSL] `src/runtime/gpu/activations.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1801.2.1](T1801.md) [低][WGSL] `src/runtime/gpu/activations.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1801.2.2](T1801.md) [低][WebGPU] `src/runtime/gpu/activations.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1801.3](T1801.md) [低][検証] `src/runtime/gpu/activations.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1801.3.1](T1801.md) [低][テスト] `src/runtime/gpu/activations.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1801.3.2](T1801.md) [低][CI] `src/runtime/gpu/activations.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1802](T1802.md) [中][WebGPU][検証] `src/runtime/gpu/attention.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1802.1](T1802.md) [中][WebGPU] `src/runtime/gpu/attention.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1802.1.1](T1802.md) [中][WGSL] `src/runtime/gpu/attention.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
