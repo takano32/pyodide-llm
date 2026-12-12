@@ -387,3 +387,80 @@
   font-size: 0.78rem;
   color: #dc2626;
 }
+
+/* T1286: Mobile-safe Run in Python code block toolbar, spinner, and cancel button */
+.code-run-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0.5rem;
+  max-width: 100%;
+}
+.code-run-btn,
+.code-cancel-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--border, #555);
+  background: var(--panel, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.code-run-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.code-cancel-btn {
+  border-color: var(--bad, #dc2626);
+  color: var(--bad, #dc2626);
+}
+.code-run-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--muted, inherit);
+}
+.code-run-spinner[hidden],
+.code-cancel-btn[hidden] {
+  display: none;
+}
+.code-run-spinner-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  display: inline-block;
+  animation: code-run-spin 0.8s linear infinite;
+}
+@keyframes code-run-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 640px) {
+  .code-run-toolbar {
+    gap: 0.4rem;
+  }
+  .code-run-btn,
+  .code-cancel-btn {
+    min-height: 44px;
+    flex: 0 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-run-spinner-dot {
+    animation: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .code-run-btn,
+  .code-cancel-btn {
+    border-width: 2px;
+  }
+}
