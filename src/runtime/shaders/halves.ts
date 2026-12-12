@@ -10,22 +10,41 @@
  * and values are (pack2x16float) where it rounds so: a float32 cache's keys and values going up to the GPU. out: a
  * Uint16Array as long as floats. Infinities and NaN stay so, what is past float16's largest becomes an infinity, and
  * what is below half its least subnormal 0. */
-const floatWord = new Float32Array(1), floatBits = new Uint32Array(floatWord.buffer);
-export function halvesOf(floats: ArrayLike<number>, out: Uint16Array) {
+const floatWord = new Float32Array(1);
+const floatBits = new Uint32Array(floatWord.buffer);
+
+export function halvesOf(floats: ArrayLike<number>, out: Uint16Array): Uint16Array {
+  if (!floats || typeof floats.length !== "number" || !Number.isSafeInteger(floats.length) || floats.length < 0) {
+    throw new Error("halvesOf requires a valid ArrayLike<number> input.");
+  }
+  if (!(out instanceof Uint16Array)) {
+    throw new Error("halvesOf requires a Uint16Array output buffer.");
+  }
+  if (out.length < floats.length) {
+    throw new Error(`halvesOf output length (${out.length}) is smaller than input length (${floats.length}).`);
+  }
   for (let i = 0; i < floats.length; i++) {
     floatWord[0] = floats[i];
-    const bits = floatBits[0], sign = (bits >>> 16) & 0x8000, exponent = (bits >>> 23) & 0xff, fraction = bits & 0x7fffff;
-    let half;
-    if (exponent === 0xff) half = 0x7c00 | (fraction ? 0x200 : 0);
-    else {
-      const e = exponent - 112;  // float16's biased exponent
-      if (e >= 0x1f) half = 0x7c00;
-      else if (e <= 0) {
+    const bits = floatBits[0];
+    const sign = (bits >>> 16) & 0x8000;
+    const exponent = (bits >>> 23) & 0xff;
+    const fraction = bits & 0x7fffff;
+    let half: number;
+    if (exponent === 0xff) {
+      half = 0x7c00 | (fraction ? 0x200 : 0);
+    } else {
+      const e = exponent - 112; // float16's biased exponent
+      if (e >= 0x1f) {
+        half = 0x7c00;
+      } else if (e <= 0) {
         // a subnormal (or 0): the fraction with its leading 1, shifted to units of 2^-24
         const shift = 14 - e;
-        if (shift > 24) half = 0;
-        else {
-          const whole = fraction | 0x800000, rest = whole & ((1 << shift) - 1), middle = 1 << (shift - 1);
+        if (shift > 24) {
+          half = 0;
+        } else {
+          const whole = fraction | 0x800000;
+          const rest = whole & ((1 << shift) - 1);
+          const middle = 1 << (shift - 1);
           half = whole >>> shift;
           if (rest > middle || (rest === middle && (half & 1))) half += 1;
         }
@@ -40,11 +59,17 @@ export function halvesOf(floats: ArrayLike<number>, out: Uint16Array) {
   }
   return out;
 }
+
 /** T642.7: a float16's bits (the low 16 of bits) as the number it is, exactly (every float16 is a float32): ±0, the
  * subnormals (fraction × 2^-24), ±Infinity and NaN (exponent 31) too, as NumPy's astype(float32) reads them. */
-export function floatOfHalf(bits: number) {
-  const sign = bits & 0x8000 ? -1 : 1, exponent = (bits >> 10) & 0x1f, fraction = bits & 0x3ff;
+export function floatOfHalf(bits: number): number {
+  if (typeof bits !== "number" || !Number.isFinite(bits)) {
+    throw new Error(`floatOfHalf requires a finite numeric bit pattern, got ${String(bits)}.`);
+  }
+  const sign = bits & 0x8000 ? -1 : 1;
+  const exponent = (bits >> 10) & 0x1f;
+  const fraction = bits & 0x3ff;
   if (exponent === 0) return sign * fraction * 2 ** -24;
-  if (exponent === 31) return fraction ? NaN : sign * Infinity;
+  if (exponent === 31) return fraction ? Number.NaN : sign * Number.POSITIVE_INFINITY;
   return sign * (1 + fraction / 1024) * 2 ** (exponent - 15);
 }
