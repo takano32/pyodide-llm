@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { ADDRESSES, RELAXED_ADDRESSES, KERNEL_REGISTRY_EXHAUSTIVE, JOB_REGISTRY, validateJobRegistry, KIND, WORK, assertValidKind, runner } from "../../src/runtime/jobs.ts";
+import { ADDRESSES, RELAXED_ADDRESSES, KERNEL_REGISTRY_EXHAUSTIVE, JOB_REGISTRY, validateJobRegistry, KIND, WORK, assertValidKind, runner, spreadBytes, weightBytes, PACKED, packingOf } from "../../src/runtime/jobs.ts";
 
 type ParamSpec = { name: string; type: string; isPtr: boolean };
 type KernelSig = { name: string; source: string; params: ParamSpec[]; ptrIndices: number[] };
@@ -224,4 +224,30 @@ console.log(
   assert.throws(() => assertValidKind(JOB_REGISTRY.length + 5), /Unknown job kind/);
   assert.throws(() => runJob([JOB_REGISTRY.length + 5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], 0, 1), TypeError);
   console.log(`T1326 declarative job registry parity verified (${summary.kernels} kernels, ${summary.kinds} job kinds)`);
+}
+
+// ---- T1771: jobs.ts runner bounds/NaN-rowBytes fallback, spreadBytes/weightBytes guards, and packingOf safety
+{
+  assert.throws(() => spreadBytes(-1), /non-negative and finite/);
+  assert.throws(() => spreadBytes(Number.NaN), /non-negative and finite/);
+  assert.equal(spreadBytes(0), 0);
+  assert.throws(() => weightBytes({ ...PACKED.int8, group: 0 }), /positive and finite/);
+  assert.throws(() => weightBytes({ ...PACKED.int8, group: -32 }), /positive and finite/);
+  assert.equal(packingOf(undefined), null);
+  assert.equal(packingOf("toString"), null);
+  assert.equal(packingOf("nonexistent"), null);
+
+  // Non-finite or zero rowBytes (e.g., unknown block type in matmul_sb with count > 1) must still cover [r0, r1) cleanly without NaN loop skip
+  const ranges: [number, number][] = [];
+  const rec = new Proxy({}, {
+    get: () => (...args: number[]) => { ranges.push([args[6], args[7]]); return 0; },
+  });
+  const runSb = runner(rec as never, null);
+  // KIND.matmul_sb with invalid block type a6=999 -> blockRow returns NaN -> step falls back to r1 - r0
+  runSb([KIND.matmul_sb, 0, 0, 0, 0, 0, 999, 256, 0, 4, 2, 16, 16, 16], 0, 4);
+  assert.deepEqual(ranges, [[0, 4], [0, 4]], "runner must cover [r0, r1) for each token even when rowBytes is NaN");
+
+  assert.throws(() => runSb([-1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], 0, 1), TypeError);
+  assert.throws(() => runSb([Number.NaN, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], 0, 1), TypeError);
+  console.log("T1771 jobs.ts runner/spreadBytes/weightBytes/packingOf guards verified");
 }

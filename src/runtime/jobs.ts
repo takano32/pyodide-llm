@@ -219,7 +219,10 @@ for (const [type, bytes] of Object.values(BLOCK_TYPES)) blockBytes[type] = bytes
 const blockRow = (n: number, type: number) => (n / BLOCK) * blockBytes[type];
 /** matmul_sbw_tile spreads a row once, as signed weights, into bytes of the calling thread's own: so many for a row n
  * wide, and room for this many threads (a thread past them takes matmul_sbr_tile, whose numbers are the same) */
-export const spreadBytes = (n: number) => Math.ceil((n + n / 4 + n / 64) / 64) * 64;
+export const spreadBytes = (n: number) => {
+  if (!Number.isFinite(n) || n < 0) throw new Error(`spreadBytes n must be non-negative and finite, got ${n}`);
+  return Math.ceil((n + n / 4 + n / 64) / 64) * 64;
+};
 export const SPREAD_THREADS = 64;
 // (the blocks' kernels are not warmed: the tables they read are an engine's, made of its model's codebooks)
 const unwarmed = () => {};
@@ -538,7 +541,10 @@ export type Packed = keyof typeof PACKED;
 export const packingOf = (stored: string | undefined): Packing<Packed> | null => (stored !== undefined ? Object.entries(PACKED).find(([k]) => k === stored)?.[1] ?? null : null);
 /** (T375.5) the bytes a weight takes in a checkpoint so packed: a group's values and its scale, over the
  * group's weights (int8 1.125, int6 0.875, ternary 0.265625; T363.5: a block's bytes over its 256) */
-export const weightBytes = ({ rowBytes, scale, group }: Packing) => (rowBytes(group) + scale) / group;
+export const weightBytes = ({ rowBytes, scale, group }: Packing) => {
+  if (!Number.isFinite(group) || group <= 0) throw new Error(`weightBytes group must be positive and finite, got ${group}`);
+  return (rowBytes(group) + scale) / group;
+};
 
 /** runRows(job, r0, r1) on these kernels: k, the plain module's exports; r, the relaxed module's or null. job is
  * an array or a view of the control area. Every kind of WORK is read here once: a job is run by its number.
@@ -560,7 +566,8 @@ export function runner(k: Kernels, r: Kernels | null, thread = 0) {
     const tile = tiles[kind];
     if (tile) return tile(out, a, b, a4, a5, a6, a7, r0, r1, count, os, as, a8);
     const byteFn = bytes[kind];
-    const step = Math.max(1, Math.floor(CHUNK_BYTES / (byteFn ? byteFn(a7, a6) : 1)));
+    const rb = byteFn ? byteFn(a7, a6) : 1;
+    const step = rb > 0 && Number.isFinite(rb) ? Math.max(1, Math.floor(CHUNK_BYTES / rb)) : Math.max(1, r1 - r0);
     for (let r = r0; r < r1; r += step) {
       const end = Math.min(r + step, r1);
       for (let t = 0; t < count; t++) one(out + t * os, a + t * as, b + t * bs, a4, a5, a6, a7, a8, rows, r, end, 0);
