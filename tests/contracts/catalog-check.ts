@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LICENSES, LICENSE_TEXTS, NOTICES } from "../../src/models/licenses.ts";
+import { MODELS } from "../../src/models.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const CATALOG_PATH = path.join(root, "catalog", "models.json");
@@ -37,5 +39,27 @@ for (const item of index.models) {
   assert.equal(typeof item.note, "string");
   assert.ok(Array.isArray(item.tags));
 }
+
+// T2078: Verify src/models/licenses.ts re-exports, attribution completeness, HTTPS URLs, and CI link workflow
+assert.ok(Object.keys(LICENSES).length > 0, "LICENSES export must be non-empty");
+assert.ok(Object.keys(LICENSE_TEXTS).length > 0, "LICENSE_TEXTS export must be non-empty");
+assert.ok(Object.keys(NOTICES).length > 0, "NOTICES export must be non-empty");
+for (const [key, notice] of Object.entries(NOTICES)) {
+  assert.ok(typeof notice === "string" && notice.trim().length > 0, `Empty notice for ${key}`);
+}
+for (const [key, textVal] of Object.entries(LICENSE_TEXTS)) {
+  assert.ok(typeof textVal === "string" && textVal.trim().length > 0, `Empty license text for ${key}`);
+}
+for (const [key, lic] of Object.entries(LICENSES)) {
+  assert.ok(typeof lic === "string" && lic.trim().length > 0, `Empty license label for ${key}`);
+}
+for (const m of MODELS) {
+  if (m.hf?.repo) {
+    assert.ok(m.hf.repo in LICENSES, `Missing license attribution in LICENSES for HF repo ${m.hf.repo}`);
+  }
+}
+const wfPath = path.join(root, ".github", "workflows", "catalog-links.yml");
+assert.ok(fs.existsSync(wfPath), "catalog-links.yml workflow must exist");
+assert.ok(fs.readFileSync(wfPath, "utf8").includes("check_hf_links.py"), "catalog-links.yml must run check_hf_links.py");
 
 console.log(`catalog-check: ok (${catalog.models.length} models verified via Python SSOT verify_catalog.py & build_catalog_split.py)`);

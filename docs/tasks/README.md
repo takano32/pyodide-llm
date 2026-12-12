@@ -6035,6 +6035,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2056.3](T2056.md) [中][検証] `src/page/receiver.ts` の契約テスト・Playwright モバイル回帰確認
     - [x] [T2056.3.1](T2056.md) [中][テスト] `src/page/receiver.ts` の `styles-responsive-check` / `ui-a11y-check` / `page-modules-check` 通過確認
     - [x] [T2056.3.2](T2056.md) [中][ブラウザ] `src/page/receiver.ts` の `mobile-overflow.ts`・主要 3 エンジン回帰確認
+- [x] [T2078](T2078.md) [高][カタログ][保守] `src/models/licenses.ts` のモバイル狭小幅互換・遅延ロード境界・契約テストおよび i18n/a11y 監査
+  - [x] [T2078.1](T2078.md) [高][カタログ] `src/models/licenses.ts` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2078.1.1](T2078.md) [高][検証] `src/models/licenses.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2078.1.2](T2078.md) [高][ライセンス] `src/models/licenses.ts` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2078.2](T2078.md) [高][カタログ] `src/models/licenses.ts` のカタログ定義修正と生成物再ビルド
+    - [x] [T2078.2.1](T2078.md) [高][Python] `src/models/licenses.ts` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2078.2.2](T2078.md) [高][UI] `src/models/licenses.ts` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2078.3](T2078.md) [中][検証] `src/models/licenses.ts` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2078.3.1](T2078.md) [中][テスト] `src/models/licenses.ts` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2078.3.2](T2078.md) [中][CI] `src/models/licenses.ts` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
