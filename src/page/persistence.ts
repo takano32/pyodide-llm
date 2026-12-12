@@ -533,3 +533,66 @@ export async function executeBulkCacheClear(
     afterStorage,
   };
 }
+
+// T1319: Legacy browser (no OPFS) in-memory fallback model size limit assessment & warning.
+export const IN_MEMORY_FALLBACK_MAX_MODEL_BYTES = 512 * 1024 * 1024;
+const IN_MEMORY_FALLBACK_MIN_CEILING_BYTES = 128 * 1024 * 1024;
+
+export interface InMemoryFallbackAssessment {
+  opfsSupported: boolean;
+  mode: "opfs" | "in-memory-fallback";
+  maxRecommendedModelBytes: number;
+  modelBytes: number;
+  exceedsLimit: boolean;
+  warning: string | null;
+}
+
+export function assessInMemoryModelFallback(options: {
+  opfsSupported: boolean;
+  modelBytes: number;
+  deviceMemoryGb?: number;
+  locale?: "ja" | "en";
+}): InMemoryFallbackAssessment {
+  const locale = options.locale ?? "ja";
+  const modelBytes = Math.max(0, options.modelBytes);
+  const rawCeiling =
+    options.deviceMemoryGb !== undefined && options.deviceMemoryGb > 0
+      ? Math.min(
+          IN_MEMORY_FALLBACK_MAX_MODEL_BYTES,
+          Math.max(
+            IN_MEMORY_FALLBACK_MIN_CEILING_BYTES,
+            Math.floor(options.deviceMemoryGb * 128 * 1024 * 1024),
+          ),
+        )
+      : IN_MEMORY_FALLBACK_MAX_MODEL_BYTES;
+
+  if (options.opfsSupported) {
+    return {
+      opfsSupported: true,
+      mode: "opfs",
+      maxRecommendedModelBytes: rawCeiling,
+      modelBytes,
+      exceedsLimit: false,
+      warning: null,
+    };
+  }
+
+  const exceedsLimit = modelBytes > rawCeiling;
+  let warning: string | null = null;
+  if (exceedsLimit) {
+    const modelSize = formatStorageBytesCompact(modelBytes);
+    const limitSize = formatStorageBytesCompact(rawCeiling);
+    warning =
+      locale === "en"
+        ? `OPFS is unsupported in this browser — running in memory only. This model (${modelSize}) exceeds the recommended in-memory limit (${limitSize}) and may run out of memory; choose a smaller model.`
+        : `このブラウザは OPFS 未対応のためインメモリ実行にフォールバックします。このモデル（約 ${modelSize}）は推奨上限（約 ${limitSize}）を超えておりメモリ不足になる可能性があります。より小型のモデルを選択してください。`;
+  }
+  return {
+    opfsSupported: false,
+    mode: "in-memory-fallback",
+    maxRecommendedModelBytes: rawCeiling,
+    modelBytes,
+    exceedsLimit,
+    warning,
+  };
+}
