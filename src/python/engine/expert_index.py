@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import math
+import time
+from collections import OrderedDict
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -176,3 +179,164 @@ def deserialize_expert_index(raw: str) -> ExpertIndex:
         slot_bytes=int(data["slot_bytes"]),
         slots=slots,
     )
+
+
+# ---------------------------------------------------------------------------
+# T1186: On-demand expert LRU cache with OPFS random-access latency & hit-rate telemetry
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ExpertCacheTelemetry:
+    """Quantitative metrics for MoE expert on-demand paging (T1186)."""
+
+    capacity_slots: int
+    cached_slots: int
+    requests: int
+    hits: int
+    misses: int
+    evictions: int
+    read_ops: int
+    bytes_read: int
+    total_miss_latency_ms: float
+    mean_miss_latency_ms: float
+    p50_miss_latency_ms: float
+    p95_miss_latency_ms: float
+    max_miss_latency_ms: float
+    effective_bandwidth_mb_s: float
+
+    @property
+    def hit_rate(self) -> float:
+        return (self.hits / self.requests) if self.requests > 0 else 0.0
+
+    def to_dict(self) -> dict[str, Any]:
+        out = asdict(self)
+        out["hit_rate"] = round(self.hit_rate, 6)
+        return out
+
+
+def _percentile(sorted_vals: list[float], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return sorted_vals[0]
+    pos = max(0.0, min(1.0, q)) * (len(sorted_vals) - 1)
+    lo = int(math.floor(pos))
+    hi = min(len(sorted_vals) - 1, lo + 1)
+    frac = pos - lo
+    return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * frac
+
+
+class ExpertCache:
+    """Fixed-slot LRU cache for MoE experts backed by a random-access byte reader (e.g. OPFS)."""
+
+    def __init__(
+        self,
+        index: ExpertIndex,
+        capacity_slots: int,
+        reader: Callable[[int, int], bytes | bytearray | memoryview],
+        *,
+        clock: Callable[[], float] = time.perf_counter,
+    ) -> None:
+        if capacity_slots < 1:
+            raise ValueError(f"capacity_slots must be >= 1, got {capacity_slots}")
+        self.index = index
+        self.capacity_slots = int(capacity_slots)
+        self._reader = reader
+        self._clock = clock
+        self._slot_map: dict[tuple[int, int], ExpertSlotIndex] = {
+            (s.layer, s.expert): s for s in index.slots
+        }
+        self._cache: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._requests = 0
+        self._hits = 0
+        self._misses = 0
+        self._evictions = 0
+        self._read_ops = 0
+        self._bytes_read = 0
+        self._miss_latencies_ms: list[float] = []
+
+    def _read_exact(self, offset: int, length: int) -> bytes:
+        raw = bytes(self._reader(offset, length))
+        if len(raw) != length:
+            raise ValueError(
+                f"OPFS/storage short read at offset {offset}: expected {length} bytes, got {len(raw)}"
+            )
+        self._read_ops += 1
+        self._bytes_read += length
+        return raw
+
+    def fetch(self, layer: int, expert: int) -> bytes:
+        """Fetch concatenated `(w1, w2, w3)` bytes for `(layer, expert)` via LRU cache."""
+        key = (int(layer), int(expert))
+        slot = self._slot_map.get(key)
+        if slot is None:
+            raise KeyError(f"Expert slot {key} not present in ExpertIndex")
+        self._requests += 1
+        cached = self._cache.get(key)
+        if cached is not None:
+            self._hits += 1
+            self._cache.move_to_end(key)
+            return cached
+
+        self._misses += 1
+        t0 = self._clock()
+        chunks: list[bytes] = []
+        for span in (slot.w1, slot.w2, slot.w3):
+            chunks.append(self._read_exact(span.offset, span.bytes))
+            if span.scales_bytes > 0:
+                chunks.append(self._read_exact(span.scales_offset, span.scales_bytes))
+        payload = b"".join(chunks)
+        elapsed_ms = max(0.0, (self._clock() - t0) * 1000.0)
+        self._miss_latencies_ms.append(elapsed_ms)
+
+        if len(self._cache) >= self.capacity_slots:
+            self._cache.popitem(last=False)
+            self._evictions += 1
+        self._cache[key] = payload
+        return payload
+
+    def benchmark_trace(self, trace: Sequence[tuple[int, int]]) -> ExpertCacheTelemetry:
+        """Replay a sequence of `(layer, expert)` routing requests and return telemetry."""
+        for layer, expert in trace:
+            self.fetch(layer, expert)
+        return self.telemetry()
+
+    def telemetry(self) -> ExpertCacheTelemetry:
+        lats = sorted(self._miss_latencies_ms)
+        total_ms = sum(lats)
+        mean_ms = (total_ms / len(lats)) if lats else 0.0
+        bw_mb_s = (
+            (self._bytes_read / (1024.0 * 1024.0)) / (total_ms / 1000.0)
+            if total_ms > 0.0
+            else 0.0
+        )
+        return ExpertCacheTelemetry(
+            capacity_slots=self.capacity_slots,
+            cached_slots=len(self._cache),
+            requests=self._requests,
+            hits=self._hits,
+            misses=self._misses,
+            evictions=self._evictions,
+            read_ops=self._read_ops,
+            bytes_read=self._bytes_read,
+            total_miss_latency_ms=total_ms,
+            mean_miss_latency_ms=mean_ms,
+            p50_miss_latency_ms=_percentile(lats, 0.50),
+            p95_miss_latency_ms=_percentile(lats, 0.95),
+            max_miss_latency_ms=lats[-1] if lats else 0.0,
+            effective_bandwidth_mb_s=bw_mb_s,
+        )
+
+    def reset_metrics(self) -> None:
+        self._requests = 0
+        self._hits = 0
+        self._misses = 0
+        self._evictions = 0
+        self._read_ops = 0
+        self._bytes_read = 0
+        self._miss_latencies_ms.clear()
+
+    def clear(self) -> None:
+        """Release all cached expert buffers and reset telemetry counters."""
+        self._cache.clear()
+        self.reset_metrics()
