@@ -213,8 +213,8 @@ def test_worker_thread_timeout_without_sigalrm_t1261():
     assert not t.is_alive()
     assert len(out) == 1
     res = out[0]
-    assert getattr(res, "ok") is False
-    assert getattr(res, "timed_out") is True
+    assert res.ok is False
+    assert res.timed_out is True
 
 
 def test_format_dunder_and_dos_and_file_access_blocked_t1261():

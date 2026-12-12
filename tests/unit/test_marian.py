@@ -146,7 +146,7 @@ def test_a_broken_model_is_refused_by_name():
     refused(marian([items[4], items[4], items[-1]]), "two items named encoder_l1_self_bq")
     refused(marian([("x_W", 0x4101, (6,), intgemm(range(6), 1.0)), items[-1]]), "x_W is an intgemm8 of the shape \\[6\\]")
     refused(marian(items[:-1]), "has no special:model.yml")
-    nested = "a:\n  b: 1\n".encode()
+    nested = b"a:\n  b: 1\n"
     refused(marian([items[0], ("special:model.yml", 0x0101, (len(nested),), nested)]), "a line that is not read: '  b: 1'")
 
 

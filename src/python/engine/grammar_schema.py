@@ -337,7 +337,7 @@ def validate_json_value(
             return False, [f"{path}: expected {types}, got object"]
         props = schema.get("properties") or {}
         req = schema.get("required") or []
-        additional = schema.get("additionalProperties", False if props else True)
+        additional = schema.get("additionalProperties", not props)
         errors.extend(f"{path}: missing required property {key!r}" for key in req if key not in value)
         for key, prop_val in value.items():
             if key in props:

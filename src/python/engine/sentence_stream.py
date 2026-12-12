@@ -104,9 +104,7 @@ def _is_initialism(buf: str, idx: int) -> bool:
     token = buf[start : idx + 1]
     parts = token.split(".")
     # e.g. "U.S." -> ["U", "S", ""] (at least two 1-letter segments)
-    if len(parts) >= 3 and parts[-1] == "" and all(len(p) == 1 and p.isalpha() for p in parts[:-1]):
-        return True
-    return False
+    return len(parts) >= 3 and parts[-1] == "" and all(len(p) == 1 and p.isalpha() for p in parts[:-1])
 
 
 def _is_numbered_list_marker(buf: str, idx: int) -> bool:

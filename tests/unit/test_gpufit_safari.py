@@ -137,7 +137,7 @@ def test_softcap_attention_math_parity():
         return e / np.sum(e, axis=-1, keepdims=True)
 
     out_f32 = softmax(capped.astype(np.float32)) @ v
-    out_f64 = softmax((np.tanh(raw_scores.astype(np.float64) / 50.0) * 50.0)) @ v.astype(np.float64)
+    out_f64 = softmax(np.tanh(raw_scores.astype(np.float64) / 50.0) * 50.0) @ v.astype(np.float64)
     assert np.max(np.abs(out_f32 - out_f64)) < 1e-5
 
     # softcap = 0.0 leaves scores untouched

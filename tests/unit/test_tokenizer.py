@@ -103,7 +103,7 @@ def test_byte_fallback_spells_out_unknown_characters():
 def test_unigram_prefers_the_longest_well_scored_piece():
     tokenizer = tiny_tokenizer(kind="unigram")
     # " 流行り" scores better than " " + "流" + "行" + "り"
-    assert [tokenizer.vocab[token] for token in tokenizer.encode("流行り")] == [" 流行り".encode("utf-8")]
+    assert [tokenizer.vocab[token] for token in tokenizer.encode("流行り")] == [" 流行り".encode()]
 
 
 def test_scores_below_the_unmatchable_threshold_are_never_used():
@@ -748,8 +748,8 @@ def test_t1354_partial_multibyte_split_boundaries_and_eof_resilience():
     from engine.pretokenize import BYTE_CHARS
 
     # Construct ByteBPE tokens splitting 4-byte 🚀 (F0 9F 9A 80) into 2+2 and 1+3 chunks
-    rocket = "🚀".encode("utf-8")
-    kanji = "漢".encode("utf-8")
+    rocket = "🚀".encode()
+    kanji = "漢".encode()
     p_2a = "".join(BYTE_CHARS[b] for b in rocket[:2])
     p_2b = "".join(BYTE_CHARS[b] for b in rocket[2:])
     p_1a = BYTE_CHARS[rocket[0]]

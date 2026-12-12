@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1224 [低][Python][品質] 全 Python ソースの `ruff` ルール拡張（`B` bugbear / `UP` pyupgrade / `SIM` simplify 等）の段階的導入検討 — 未着手
-  - [ ] T1224.1 [低][監査] `ruff` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1224.1.1 [低][分析] `ruff` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1224.1.2 [低][設計] `ruff` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1224.2 [低][実装] `ruff` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1224.2.1 [低][実装] `ruff` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1224.2.2 [低][ゲート] `ruff` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1224.3 [低][検証] `ruff` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1224.3.1 [低][テスト] `ruff` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1224.3.2 [低][ビルド] `ruff` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1225 [低][Python][品質] `src/python/engine/openai_compat.py` の OpenAI Chat Completions API 互換フォーマット（SSE ストリーミング・usage・tool_calls）準拠テスト拡充 — 未着手
   - [ ] T1225.1 [低][監査] `src/python/engine/openai_compat.py` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1225.1.1 [低][分析] `src/python/engine/openai_compat.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -7508,21 +7498,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1224 [低][Python][品質] 全 Python ソースの `ruff` ルール拡張（`B` bugbear / `UP` pyupgrade / `SIM` simplify 等）の段階的導入検討 — 状態: **未着手**
-- 背景: 静的解析でバグの温床を自動検出する範囲を広げる。
-
-#### T1224.1 [低][監査] `ruff` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1224.1.1 [低][分析] `ruff` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1224.1.2 [低][設計] `ruff` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1224.2 [低][実装] `ruff` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1224.2.1 [低][実装] `ruff` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1224.2.2 [低][ゲート] `ruff` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1224.3 [低][検証] `ruff` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1224.3.1 [低][テスト] `ruff` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1224.3.2 [低][ビルド] `ruff` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1225 [低][Python][品質] `src/python/engine/openai_compat.py` の OpenAI Chat Completions API 互換フォーマット（SSE ストリーミング・usage・tool_calls）準拠テスト拡充 — 状態: **未着手**
 - 背景: 外部クライアント連携時のプロトコル不整合を防ぐ。

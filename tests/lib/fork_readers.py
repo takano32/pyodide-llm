@@ -154,7 +154,7 @@ CASE = ('  if (!strcmp(argv[1], "NAME")) { known = 1; long blocks = size / sizeo
 
 def header_table(header, name, dtype):
     """The numbers of the table called name of ggml-common.h."""
-    text = re.search(r"GGML_TABLE_BEGIN\(\w+, {}, \w+\)(.*?)GGML_TABLE_END".format(name), header, re.S).group(1)
+    text = re.search(rf"GGML_TABLE_BEGIN\(\w+, {name}, \w+\)(.*?)GGML_TABLE_END", header, re.S).group(1)
     return np.array([int(number, 0) for number in re.findall(r"-?(?:0x[0-9a-fA-F]+|\d+)", text)], dtype=dtype)
 
 

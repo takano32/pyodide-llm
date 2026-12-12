@@ -24,7 +24,7 @@ class _DummyTokenizer:
         return [1, 2]
 
     def decode(self, prev: int, token: int, bos: int) -> bytes:
-        return f"t{token} ".encode("utf-8")
+        return f"t{token} ".encode()
 
 
 class _DummySampler:

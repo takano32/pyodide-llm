@@ -507,7 +507,7 @@ def test_mask_generation_150k_vocab_latency_and_exactness() -> None:
         cold_ns += time.perf_counter_ns() - t0
         assert mask.any()
         # Bit-exact check on a sample of tokens
-        for tid in range(0, min(64, len(vocab))):
+        for tid in range(min(64, len(vocab))):
             tok = vocab[tid]
             expected = (tid == eos_id and state.is_complete()) or (
                 bool(tok) and not grammar.advance_text(state, tok).is_dead()

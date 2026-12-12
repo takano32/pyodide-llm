@@ -35,7 +35,7 @@ target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B006", "B007", "B008", "B011", "B023", "B905", "C408", "C420", "PERF401", "PIE790", "PIE810", "RUF013", "RUF100", "SIM114", "SIM115", "SIM118", "UP017", "UP031", "UP035", "UP045"]
+select = ["E9", "F401", "F402", "F541", "F811", "F821", "F841", "I", "B", "C4", "PERF401", "PIE", "RUF013", "RUF100", "SIM103", "SIM114", "SIM115", "SIM118", "SIM210", "SIM211", "SIM212", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/unit/test_document.py" = ["F811"]
