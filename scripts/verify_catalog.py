@@ -213,11 +213,20 @@ def validate_catalog_semantics(catalog: dict[str, Any]) -> list[str]:
     for entry in models:
         mid = str(entry.get("id", ""))
 
-        for meta_key in ("family", "arch"):
-            if meta_key in entry:
-                val = entry[meta_key]
-                if not isinstance(val, str) or not val.strip():
-                    errors.append(f"{mid}.{meta_key}: must be a non-empty string")
+        for req_str_key in ("family", "architecture"):
+            val = entry.get(req_str_key)
+            if not isinstance(val, str) or not val.strip():
+                errors.append(f"{mid}.{req_str_key}: required non-empty string")
+        if "arch" in entry:
+            val = entry["arch"]
+            if not isinstance(val, str) or not val.strip():
+                errors.append(f"{mid}.arch: must be a non-empty string")
+        params_b = entry.get("params_b")
+        if isinstance(params_b, bool) or not isinstance(params_b, (int, float)) or not math.isfinite(params_b) or params_b <= 0:
+            errors.append(f"{mid}.params_b: required positive finite number, got {params_b!r}")
+        ctx_len = entry.get("context_length")
+        if isinstance(ctx_len, bool) or not isinstance(ctx_len, int) or ctx_len < 128:
+            errors.append(f"{mid}.context_length: required integer >= 128, got {ctx_len!r}")
 
         _check_license_repo(errors, licenses, mid, "source", entry.get("source"))
         _check_license_repo(errors, licenses, mid, "original", entry.get("original"))

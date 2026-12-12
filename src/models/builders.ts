@@ -30,6 +30,10 @@ type Shared = {
   group?: "site" | "original" | "hf";
   id: string;
   name: string;
+  family?: string;
+  architecture?: string;
+  params_b?: number;
+  context_length?: number;
   note: string;
   japanese: boolean;
   thinks?: boolean;

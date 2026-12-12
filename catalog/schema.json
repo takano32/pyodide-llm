@@ -437,7 +437,11 @@
         "options",
         "generation",
         "prompt",
-        "placeholder"
+        "placeholder",
+        "family",
+        "architecture",
+        "params_b",
+        "context_length"
       ],
       "properties": {
         "group": {
@@ -494,6 +498,18 @@
         },
         "placeholder": {
           "type": "string"
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params_b": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "context_length": {
+          "type": "integer",
+          "minimum": 128
         }
       }
     },

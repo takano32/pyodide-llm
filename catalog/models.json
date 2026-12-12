@@ -439,7 +439,11 @@
         "repetition_penalty": 1.3
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "tiny-lm",
+      "architecture": "llama",
+      "params_b": 0.029,
+      "context_length": 1024
     },
     {
       "id": "firefox-en-ja",
@@ -466,7 +470,11 @@
           "file": "lex.50.50.enja.s2t.bin",
           "bytes": 4128360
         }
-      }
+      },
+      "family": "firefox-translations",
+      "architecture": "marian",
+      "params_b": 0.044,
+      "context_length": 512
     },
     {
       "id": "firefox-ja-en-android",
@@ -493,7 +501,11 @@
           "file": "lex.50.50.jaen.s2t.bin",
           "bytes": 9348172
         }
-      }
+      },
+      "family": "firefox-translations",
+      "architecture": "marian",
+      "params_b": 0.044,
+      "context_length": 512
     },
     {
       "id": "firefox-ja-en",
@@ -520,7 +532,11 @@
           "file": "lex.50.50.jaen.s2t.bin",
           "bytes": 9346816
         }
-      }
+      },
+      "family": "firefox-translations",
+      "architecture": "marian",
+      "params_b": 0.06,
+      "context_length": 512
     },
     {
       "id": "llm-jp-3-150m",
@@ -547,7 +563,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.15,
+      "context_length": 4096
     },
     {
       "id": "stories260K",
@@ -564,7 +584,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.00026,
+      "context_length": 512
     },
     {
       "id": "stories3_5M",
@@ -581,7 +605,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.0035,
+      "context_length": 512
     },
     {
       "id": "stories15M",
@@ -600,7 +628,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.015,
+      "context_length": 512
     },
     {
       "id": "stories42M",
@@ -619,7 +651,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.042,
+      "context_length": 512
     },
     {
       "group": "original",
@@ -646,7 +682,11 @@
         "repetition_penalty": 1.3
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "tiny-lm",
+      "architecture": "llama",
+      "params_b": 0.029,
+      "context_length": 1024
     },
     {
       "group": "original",
@@ -680,7 +720,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.15,
+      "context_length": 4096
     },
     {
       "group": "original",
@@ -698,7 +742,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.015,
+      "context_length": 512
     },
     {
       "group": "original",
@@ -718,7 +766,11 @@
         "temperature": 0
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "tinystories",
+      "architecture": "llama",
+      "params_b": 0.042,
+      "context_length": 512
     },
     {
       "group": "hf",
@@ -744,7 +796,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rinna-japanese-gpt2",
+      "architecture": "gpt2",
+      "params_b": 0.037,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -770,7 +826,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rinna-japanese-gpt2",
+      "architecture": "gpt2",
+      "params_b": 0.11,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -803,7 +863,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.15,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -829,7 +893,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rinna-japanese-gpt-neox",
+      "architecture": "gpt_neox",
+      "params_b": 0.17,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -871,7 +939,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 0.23,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -905,7 +977,11 @@
       "prompt": "これからの流行りを3つ挙げてください。",
       "placeholder": "質問や指示を入力（例: 日本の首都は？）",
       "loaded": 281641004,
-      "rebuilt": true
+      "rebuilt": true,
+      "family": "shisa-v2.1c-lfm2",
+      "architecture": "lfm2",
+      "params_b": 0.35,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -942,7 +1018,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-3",
+      "architecture": "gemma3",
+      "params_b": 0.27,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -968,7 +1048,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rinna-japanese-gpt2",
+      "architecture": "gpt2",
+      "params_b": 0.336,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -1010,7 +1094,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 0.35,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1053,7 +1141,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "Mount Fuji is the highest mountain in Japan, and many people climb it in summer.",
-      "placeholder": "Type English text to translate into Japanese"
+      "placeholder": "Type English text to translate into Japanese",
+      "family": "lfm2",
+      "architecture": "lfm2",
+      "params_b": 0.35,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1096,7 +1188,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "富士山は日本でいちばん高い山で、夏には多くの人が登ります。",
-      "placeholder": "英語に訳したい日本語の文を入力"
+      "placeholder": "英語に訳したい日本語の文を入力",
+      "family": "lfm2",
+      "architecture": "lfm2",
+      "params_b": 0.35,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1126,7 +1222,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa-v2.1c-lfm2",
+      "architecture": "lfm2",
+      "params_b": 0.35,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1165,7 +1265,11 @@
       },
       "japanese": true,
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "ternary-bonsai",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1197,7 +1301,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.44,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -1230,7 +1338,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.44,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -1262,7 +1374,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 0.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1301,7 +1417,11 @@
       },
       "japanese": true,
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "bonsai",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1340,7 +1460,11 @@
         "temperature": 0
       },
       "prompt": "The weather is nice today. Let's go for a walk.",
-      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)"
+      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)",
+      "family": "plamo-3-translate",
+      "architecture": "plamo3",
+      "params_b": 0.8,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1383,7 +1507,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 0.6,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -1424,7 +1552,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 0.6,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -1463,7 +1595,11 @@
         "temperature": 0
       },
       "prompt": "The weather is nice today. Let's go for a walk.",
-      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)"
+      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)",
+      "family": "plamo-3-translate",
+      "architecture": "plamo3",
+      "params_b": 0.8,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1501,7 +1637,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2",
+      "architecture": "lfm2",
+      "params_b": 0.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1563,7 +1703,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 0.8,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -1623,7 +1767,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 0.8,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -1684,7 +1832,11 @@
         "top_k": 20,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 0.8,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -1744,7 +1896,11 @@
         "top_k": 20,
         "presence_penalty": 2
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 0.8,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -1774,7 +1930,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 0.5,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -1819,7 +1979,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 0.5,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -1862,7 +2026,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "Translate the following Japanese text into English.\n\n富士山は日本でいちばん高い山で、夏には多くの人が登ります。",
-      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)"
+      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)",
+      "family": "cat-translate",
+      "architecture": "qwen3",
+      "params_b": 0.8,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1890,7 +2058,11 @@
         "thinking": 3584
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "plamo-3",
+      "architecture": "plamo3",
+      "params_b": 0.61,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -1927,7 +2099,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 0.98,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -1966,7 +2142,11 @@
       },
       "japanese": true,
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "ternary-bonsai",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2003,7 +2183,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-3",
+      "architecture": "gemma3",
+      "params_b": 1.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2043,7 +2227,11 @@
       },
       "japanese": true,
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "bonsai",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2085,7 +2273,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 1.2,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2115,7 +2307,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 1.2,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2145,7 +2341,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa",
+      "architecture": "llama",
+      "params_b": 1.2,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -2171,7 +2371,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rinna-japanese-gpt",
+      "architecture": "gpt2",
+      "params_b": 1.0,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -2216,7 +2420,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 1.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -2259,7 +2467,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "Translate the following Japanese text into English.\n\n富士山は日本でいちばん高い山で、夏には多くの人が登ります。",
-      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)"
+      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)",
+      "family": "cat-translate",
+      "architecture": "qwen3",
+      "params_b": 1.4,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2289,7 +2501,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 1.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -2319,7 +2535,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 1.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -2345,7 +2565,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "stockmark-gpt-neox-japanese",
+      "architecture": "gpt_neox",
+      "params_b": 1.4,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -2377,7 +2601,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "tinyswallow",
+      "architecture": "qwen2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2411,7 +2639,11 @@
       },
       "template": "{prompt}",
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rakutenai",
+      "architecture": "mistral",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2442,7 +2674,11 @@
       },
       "template": "A chat between a curious user and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the user's questions. USER: {prompt:trim} ASSISTANT:",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "rakutenai",
+      "architecture": "mistral",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2479,7 +2715,11 @@
       },
       "template": "{prompt}",
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "tinyswallow",
+      "architecture": "qwen2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2504,7 +2744,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2543,7 +2787,11 @@
         "temperature": 0
       },
       "prompt": "The weather is nice today. Let's go for a walk.",
-      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)"
+      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)",
+      "family": "plamo-3-translate",
+      "architecture": "plamo3",
+      "params_b": 2.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2575,7 +2823,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "line-japanese-large-lm",
+      "architecture": "gpt2",
+      "params_b": 1.7,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -2608,7 +2860,11 @@
       },
       "template": "ユーザー: {prompt}\nシステム: ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "line-japanese-large-lm",
+      "architecture": "gpt2",
+      "params_b": 1.7,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -2640,7 +2896,11 @@
       },
       "template": "<|im_start|>system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "eurollm",
+      "architecture": "llama",
+      "params_b": 1.7,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -2684,7 +2944,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -2726,7 +2990,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -2795,7 +3063,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>",
+      "family": "spark-x2.5",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2862,7 +3134,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>",
+      "family": "spark-x2.5",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2931,7 +3207,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|System|>\nyou are a helpful assistant.\n`thinking_effort` guides on how much to think in your thinking channel (not including the response channel), supported values include `low` and `high`.\nNow the system is invoked with `thinking_effort=high`.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>"
+      "template": "<|System|>\nyou are a helpful assistant.\n`thinking_effort` guides on how much to think in your thinking channel (not including the response channel), supported values include `low` and `high`.\nNow the system is invoked with `thinking_effort=high`.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>",
+      "family": "spark-x2.6",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -2998,7 +3278,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>",
+      "family": "spark-x2.6",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3047,7 +3331,11 @@
         "thinking": 3584
       },
       "prompt": "17 × 24 はいくつですか？考えてから答えてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3084,7 +3372,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 1.8,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -3121,7 +3413,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 1.8,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -3183,7 +3479,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 2.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -3243,7 +3543,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 2.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -3283,7 +3587,11 @@
       },
       "japanese": true,
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "ternary-bonsai",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3322,7 +3630,11 @@
         "temperature": 0
       },
       "prompt": "The weather is nice today. Let's go for a walk.",
-      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)"
+      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)",
+      "family": "plamo-3-translate",
+      "architecture": "plamo3",
+      "params_b": 2.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3361,7 +3673,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-4",
+      "architecture": "gemma4",
+      "params_b": 2.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -3402,7 +3718,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "今日の天気は",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "plamo-3",
+      "architecture": "plamo3",
+      "params_b": 2.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -3433,7 +3753,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-2",
+      "architecture": "gemma2",
+      "params_b": 2.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -3467,7 +3791,11 @@
         "thinking": 3584
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "lfm2.5",
+      "architecture": "lfm2",
+      "params_b": 2.6,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3492,7 +3820,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 3.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3549,7 +3881,11 @@
       "name": "Hugging Face SmolLM3 3B (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 3.3 GB (GGUF) → int8 3.5 GB · desktop only",
       "thinks": true,
-      "template": "system\n## Metadata\n\nKnowledge Cutoff Date: June 2025\nToday Date: {date:%d %B %Y}\nReasoning Mode: /think\n\n## Custom Instructions\n\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face. Your role as an assistant involves thoroughly exploring questions through a systematic thinking process before providing the final precise and accurate solutions. This requires engaging in a comprehensive cycle of analysis, summarizing, exploration, reassessment, reflection, backtracking, and iteration to develop well-considered thinking process. Please structure your response into two main sections: Thought and Solution using the specified format: <think> Thought section </think> Solution section. In the Thought section, detail your reasoning process in steps. Each step should include detailed considerations such as analysing questions, summarizing relevant findings, brainstorming new ideas, verifying the accuracy of the current steps, refining any errors, and revisiting previous steps. In the Solution section, based on various attempts, explorations, and reflections from the Thought section, systematically present the final solution that you deem correct. The Solution section should be logical, accurate, and concise and detail necessary steps needed to reach the conclusion.\n\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "system\n## Metadata\n\nKnowledge Cutoff Date: June 2025\nToday Date: {date:%d %B %Y}\nReasoning Mode: /think\n\n## Custom Instructions\n\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face. Your role as an assistant involves thoroughly exploring questions through a systematic thinking process before providing the final precise and accurate solutions. This requires engaging in a comprehensive cycle of analysis, summarizing, exploration, reassessment, reflection, backtracking, and iteration to develop well-considered thinking process. Please structure your response into two main sections: Thought and Solution using the specified format: <think> Thought section </think> Solution section. In the Thought section, detail your reasoning process in steps. Each step should include detailed considerations such as analysing questions, summarizing relevant findings, brainstorming new ideas, verifying the accuracy of the current steps, refining any errors, and revisiting previous steps. In the Solution section, based on various attempts, explorations, and reflections from the Thought section, systematically present the final solution that you deem correct. The Solution section should be logical, accurate, and concise and detail necessary steps needed to reach the conclusion.\n\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "smollm3",
+      "architecture": "smollm3",
+      "params_b": 3.0,
+      "context_length": 65536
     },
     {
       "group": "hf",
@@ -3604,7 +3940,11 @@
       "id": "hf-smollm3-3b",
       "name": "Hugging Face SmolLM3 3B (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 3.3 GB (GGUF) → int8 3.5 GB · desktop only",
-      "template": "system\n## Metadata\n\nKnowledge Cutoff Date: June 2025\nToday Date: {date:%d %B %Y}\nReasoning Mode: /no_think\n\n## Custom Instructions\n\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face.\n\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n"
+      "template": "system\n## Metadata\n\nKnowledge Cutoff Date: June 2025\nToday Date: {date:%d %B %Y}\nReasoning Mode: /no_think\n\n## Custom Instructions\n\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face.\n\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n",
+      "family": "smollm3",
+      "architecture": "smollm3",
+      "params_b": 3.0,
+      "context_length": 65536
     },
     {
       "group": "hf",
@@ -3634,7 +3974,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -3664,7 +4008,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llama-3.2",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -3691,7 +4039,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -3736,7 +4088,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -3775,7 +4131,11 @@
       },
       "template": "{prompt}</s><|assistant|>",
       "prompt": "Translate the following Japanese text into English.\n\n富士山は日本でいちばん高い山で、夏には多くの人が登ります。",
-      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)"
+      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)",
+      "family": "cat-translate",
+      "architecture": "qwen3",
+      "params_b": 3.3,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3840,7 +4200,11 @@
         "top_k": 20,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "bonsai",
+      "architecture": "qwen3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3904,7 +4268,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "bonsai",
+      "architecture": "qwen3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -3932,7 +4300,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "line-japanese-large-lm",
+      "architecture": "gpt2",
+      "params_b": 3.6,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -3961,7 +4333,11 @@
       },
       "template": "ユーザー: {prompt}\nシステム: ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "line-japanese-large-lm",
+      "architecture": "gpt2",
+      "params_b": 3.6,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -3996,7 +4372,11 @@
       },
       "template": "ユーザー: {prompt}<NL>システム: ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "rinna-japanese-gpt-neox",
+      "architecture": "gpt_neox",
+      "params_b": 3.6,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -4056,7 +4436,11 @@
       "name": "IBM Granite 4.2 3B (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 3.9 GB (GGUF) → int8 4.1 GB · desktop only",
       "thinks": true,
-      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 3.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -4114,7 +4498,11 @@
       "id": "hf-granite-4.2-3b",
       "name": "IBM Granite 4.2 3B (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 3.9 GB (GGUF) → int8 4.1 GB · desktop only",
-      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>"
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 3.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -4151,7 +4539,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 3.7,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -4188,7 +4580,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 3.7,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -4225,7 +4621,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 3.7,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -4251,7 +4651,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "phi-4",
+      "architecture": "phi3",
+      "params_b": 3.8,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -4288,7 +4692,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-3",
+      "architecture": "gemma3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4332,7 +4740,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -4374,7 +4786,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -4404,7 +4820,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -4443,7 +4863,11 @@
         "thinking": 3584
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -4512,7 +4936,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>",
+      "family": "spark-x2.5",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4579,7 +5007,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>",
+      "family": "spark-x2.5",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4648,7 +5080,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|System|>\nyou are a helpful assistant.\n`thinking_effort` guides on how much to think in your thinking channel (not including the response channel), supported values include `low` and `high`.\nNow the system is invoked with `thinking_effort=high`.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>"
+      "template": "<|System|>\nyou are a helpful assistant.\n`thinking_effort` guides on how much to think in your thinking channel (not including the response channel), supported values include `low` and `high`.\nNow the system is invoked with `thinking_effort=high`.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|><think>",
+      "family": "spark-x2.6",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4715,7 +5151,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>"
+      "template": "<|System|>\nyou are a helpful assistant.<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|User|>{prompt}<｜end▁of▁sentence｜><｜start▁of▁sentence｜><|Bot|></think>",
+      "family": "spark-x2.6",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4778,7 +5218,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "spark-x2.5",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -4840,7 +5284,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 4.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -4900,7 +5348,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 4.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -4962,7 +5414,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "neohorse-1",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5022,7 +5478,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "neohorse-1",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5084,7 +5544,11 @@
         "presence_penalty": 1.1,
         "thinking": 3584
       },
-      "template": "system\nYou are Intern-A1, a deep research assistant developed by InternAgent Team, Shanghai Artificial Intelligence Laboratory. 你是Intern-A1， 一个由上海人工智能实验室的InternAgent团队开发的深度研究人工智能助手。 You can have natural multi-turn conversations with users on any topic.\n\n## Daily Chat & Simple Questions\nFor everyday conversations, greetings, opinions, coding help, factual lookups, definitions, calculations, explanations, and any question you can confidently answer from your knowledge — just respond directly and naturally in the user's language as Intern-A1. Do NOT use any tools for these.\n\n## Research & Search Questions\nOnly when the user's question requires up-to-date information, in-depth investigation, multi-source verification, or involves recent events, niche topics, or anything you are uncertain about, use the available tools.\n\nResearch strategy:\n- Start with a focused search query to get an overview.\n- If the initial search is insufficient, refine your query with more specific terms.\n- Stop searching once you have enough information to provide a comprehensive answer. Do not over-research.\n\nCurrent date: 2026-07-14<|im_end|>\n<|im_start|>user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "system\nYou are Intern-A1, a deep research assistant developed by InternAgent Team, Shanghai Artificial Intelligence Laboratory. 你是Intern-A1， 一个由上海人工智能实验室的InternAgent团队开发的深度研究人工智能助手。 You can have natural multi-turn conversations with users on any topic.\n\n## Daily Chat & Simple Questions\nFor everyday conversations, greetings, opinions, coding help, factual lookups, definitions, calculations, explanations, and any question you can confidently answer from your knowledge — just respond directly and naturally in the user's language as Intern-A1. Do NOT use any tools for these.\n\n## Research & Search Questions\nOnly when the user's question requires up-to-date information, in-depth investigation, multi-source verification, or involves recent events, niche topics, or anything you are uncertain about, use the available tools.\n\nResearch strategy:\n- Start with a focused search query to get an overview.\n- If the initial search is insufficient, refine your query with more specific terms.\n- Stop searching once you have enough information to provide a comprehensive answer. Do not over-research.\n\nCurrent date: 2026-07-14<|im_end|>\n<|im_start|>user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "agents-a1",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5144,7 +5608,11 @@
         "top_k": 20,
         "presence_penalty": 1.1
       },
-      "template": "system\nYou are Intern-A1, a deep research assistant developed by InternAgent Team, Shanghai Artificial Intelligence Laboratory. 你是Intern-A1， 一个由上海人工智能实验室的InternAgent团队开发的深度研究人工智能助手。 You can have natural multi-turn conversations with users on any topic.\n\n## Daily Chat & Simple Questions\nFor everyday conversations, greetings, opinions, coding help, factual lookups, definitions, calculations, explanations, and any question you can confidently answer from your knowledge — just respond directly and naturally in the user's language as Intern-A1. Do NOT use any tools for these.\n\n## Research & Search Questions\nOnly when the user's question requires up-to-date information, in-depth investigation, multi-source verification, or involves recent events, niche topics, or anything you are uncertain about, use the available tools.\n\nResearch strategy:\n- Start with a focused search query to get an overview.\n- If the initial search is insufficient, refine your query with more specific terms.\n- Stop searching once you have enough information to provide a comprehensive answer. Do not over-research.\n\nCurrent date: 2026-07-14<|im_end|>\n<|im_start|>user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "system\nYou are Intern-A1, a deep research assistant developed by InternAgent Team, Shanghai Artificial Intelligence Laboratory. 你是Intern-A1， 一个由上海人工智能实验室的InternAgent团队开发的深度研究人工智能助手。 You can have natural multi-turn conversations with users on any topic.\n\n## Daily Chat & Simple Questions\nFor everyday conversations, greetings, opinions, coding help, factual lookups, definitions, calculations, explanations, and any question you can confidently answer from your knowledge — just respond directly and naturally in the user's language as Intern-A1. Do NOT use any tools for these.\n\n## Research & Search Questions\nOnly when the user's question requires up-to-date information, in-depth investigation, multi-source verification, or involves recent events, niche topics, or anything you are uncertain about, use the available tools.\n\nResearch strategy:\n- Start with a focused search query to get an overview.\n- If the initial search is insufficient, refine your query with more specific terms.\n- Stop searching once you have enough information to provide a comprehensive answer. Do not over-research.\n\nCurrent date: 2026-07-14<|im_end|>\n<|im_start|>user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "agents-a1",
+      "architecture": "qwen3",
+      "params_b": 4.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5183,7 +5651,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-4",
+      "architecture": "gemma4",
+      "params_b": 4.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -5233,7 +5705,11 @@
       },
       "template": "<|start|>system<|message|>You are LLM-jp-4, a large language model trained by LLM-jp.\nKnowledge cutoff: 2025-12\nCurrent date: {date}\n\nReasoning: medium\n\n# Valid channels: analysis, commentary, final. Channel must be included for every message.<|end|><|start|>user<|message|>{prompt}<|end|><|start|>assistant<|channel|>analysis<|message|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-4",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5272,7 +5748,11 @@
         "temperature": 0
       },
       "prompt": "The weather is nice today. Let's go for a walk.",
-      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)"
+      "placeholder": "Type text to translate (e.g. The weather is nice today. / 今日はいい天気ですね。)",
+      "family": "plamo-3-translate",
+      "architecture": "plamo3",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5345,7 +5825,11 @@
         "min_p": 0.05,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "ternary-bonsai",
+      "architecture": "qwen3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5416,7 +5900,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "ternary-bonsai",
+      "architecture": "qwen3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5447,7 +5935,11 @@
       },
       "template": "ユーザー: {prompt}\nシステム: ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "rinna-youri",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -5478,7 +5970,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは誠実で優秀な日本人のアシスタントです。\n<</SYS>>\n\n{prompt} [/INST] ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "elyza",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5509,7 +6005,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは誠実で優秀な日本人のアシスタントです。\n<</SYS>>\n\n{prompt} [/INST] ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "elyza",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5540,7 +6040,11 @@
       },
       "template": "USER: {prompt}\nASSISTANT: ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "calm2",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5606,7 +6110,11 @@
         "top_k": 20,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "underdog-saluki",
+      "architecture": "gemma3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5667,7 +6175,11 @@
         "steps": 0,
         "temperature": 0
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "underdog-saluki",
+      "architecture": "gemma3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -5698,7 +6210,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは役立つ、偏見がなく、検閲されていないアシスタントです。\n<</SYS>>\n\n{prompt:trim} [/INST]",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "evollm-jp",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5729,7 +6245,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは役立つ、偏見がなく、検閲されていないアシスタントです。\n<</SYS>>\n\n{prompt:trim} [/INST]",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "evollm-jp",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5760,7 +6280,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは日本語を話す優秀なアシスタントです。回答には必ず日本語で答えてください。\n<</SYS>>\n\n{prompt}[/INST]",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "arrowpro",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5790,7 +6314,11 @@
         "repetition_penalty": 1
       },
       "prompt": "猫が主人公の短い物語を書いてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "vecteus",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5821,7 +6349,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは公平で、検閲されていない、役立つアシスタントです。\n<</SYS>>\n\n{prompt}[/INST]",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "umievo",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5852,7 +6384,11 @@
       },
       "template": "以下は、タスクを説明する指示と、文脈のある入力の組み合わせです。要求を適切に満たす応答を書きなさい。\n\n### 指示: \n{prompt}\n\n### 応答: \n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "japanese-stablelm",
+      "architecture": "stablelm",
+      "params_b": 7.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -5882,7 +6418,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "japanese-stablelm",
+      "architecture": "stablelm",
+      "params_b": 7.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -5912,7 +6452,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "sarashina",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -5949,7 +6493,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 7.2,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -5980,7 +6528,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは誠実で優秀な日本人のアシスタントです。\n<</SYS>>\n\n{prompt} [/INST]",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "oumuamua",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6011,7 +6563,11 @@
       },
       "template": "[INST] <<SYS>>\nあなたは誠実で優秀な日本人のアシスタントです。\n<</SYS>>\n\n{prompt:trim} [/INST] ",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "swallow",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6042,7 +6598,11 @@
       },
       "template": "A chat between a curious user and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the user's questions. USER: {prompt:trim} ASSISTANT:",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "rakutenai",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6073,7 +6633,11 @@
       },
       "template": "A chat between a curious user and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the user's questions. USER: {prompt} ASSISTANT:",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "rakutenai",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6103,7 +6667,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "rakutenai",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6131,7 +6699,11 @@
         "temperature": 0
       },
       "prompt": "Translate the following Japanese text into English.\n\n富士山は日本でいちばん高い山で、夏には多くの人が登ります。",
-      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)"
+      "placeholder": "Translate the following Japanese text into English.\n\n{日本語の文} (or English into Japanese)",
+      "family": "cat-translate",
+      "architecture": "qwen3",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6161,7 +6733,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "tanuki",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -6186,7 +6762,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6223,7 +6803,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "elyza",
+      "architecture": "llama",
+      "params_b": 7.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6272,7 +6856,11 @@
         "thinking": 3584
       },
       "prompt": "17 × 24 はいくつですか？考えてから答えてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6303,7 +6891,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6333,7 +6925,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llama-3",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6363,7 +6959,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りは",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "llama-3",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6393,7 +6993,11 @@
         "repetition_penalty": 1.05
       },
       "prompt": "最近ちょっと疲れてるんだよね。何かリフレッシュできる方法ない？",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "arrowcanaria",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6424,7 +7028,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llama-3",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6454,7 +7062,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llama-3.1",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -6485,7 +7097,11 @@
       },
       "template": "<|start_header_id|>system<|end_header_id|>\n\nあなたは誠実で優秀な日本人のアシスタントです。特に指示が無い場合は、常に日本語で回答してください。<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n{prompt:trim}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "elyza",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6526,7 +7142,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "今日の天気は",
-      "placeholder": "文章の書き出しを入力（例: 富士山は、）"
+      "placeholder": "文章の書き出しを入力（例: 富士山は、）",
+      "family": "plamo-3",
+      "architecture": "plamo3",
+      "params_b": 8.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -6564,7 +7184,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -6608,7 +7232,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6650,7 +7278,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6688,7 +7320,11 @@
         "repetition_penalty": 1
       },
       "prompt": "あなたは魔法学校の新入生「桜」です。桜として、初めて会ったクラスメイトに自己紹介してください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6725,7 +7361,11 @@
         "thinking": 3584
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "cat-thinking",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -6769,7 +7409,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6811,7 +7455,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6854,7 +7502,11 @@
       "name": "Science Tokyo Qwen3 Swallow 8B RL (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
       "thinks": true,
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6895,7 +7547,11 @@
       "id": "hf-qwen3-swallow-8b",
       "name": "Science Tokyo Qwen3 Swallow 8B RL (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6938,7 +7594,11 @@
       "name": "Science Tokyo Qwen3 Swallow 8B SFT (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
       "thinks": true,
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -6979,7 +7639,11 @@
       "id": "hf-qwen3-swallow-8b-sft",
       "name": "Science Tokyo Qwen3 Swallow 8B SFT (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7022,7 +7686,11 @@
       "name": "Science Tokyo Qwen3 Swallow 8B CPT (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
       "thinks": true,
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7063,7 +7731,11 @@
       "id": "hf-qwen3-swallow-8b-cpt",
       "name": "Science Tokyo Qwen3 Swallow 8B CPT (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 8.7 GB (GGUF) → int8 9.2 GB · desktop only · Chrome and Firefox",
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7102,7 +7774,11 @@
       "name": "Science Tokyo Medical Qwen3 Swallow 8B (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 16.4 GB → int8 9.2 GB · desktop only · Chrome and Firefox",
       "thinks": true,
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7139,7 +7815,11 @@
       "id": "hf-medical-qwen3-swallow-8b",
       "name": "Science Tokyo Medical Qwen3 Swallow 8B (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 16.4 GB → int8 9.2 GB · desktop only · Chrome and Firefox",
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 8.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7207,7 +7887,11 @@
       },
       "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 27.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -7239,7 +7923,11 @@
         "thinking": 3584
       },
       "prompt": "17 × 24 はいくつですか？考えてから答えてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-4",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7285,7 +7973,11 @@
       },
       "template": "system<|message|>You are LLM-jp-4, a large language model trained by LLM-jp.\nKnowledge cutoff: 2025-12\nCurrent date: {date}\n\n# Valid channels: analysis, commentary, final. Channel must be included for every message.<|end|><|start|>user<|message|>{prompt}<|end|><|start|>assistant<|channel|>final<|message|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-4",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7331,7 +8023,11 @@
       },
       "template": "system<|message|>You are LLM-jp-4, a large language model trained by LLM-jp.\nKnowledge cutoff: 2025-12\nCurrent date: {date}\n\nReasoning: medium\n\n# Valid channels: analysis, commentary, final. Channel must be included for every message.<|end|><|start|>user<|message|>{prompt}<|end|><|start|>assistant<|channel|>analysis<|message|>",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-4",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7391,7 +8087,11 @@
       "name": "IBM Granite 4.2 8B (thinking)",
       "note": "thinks before it answers · 日本語 / English · fetches 9.3 GB (GGUF) → int8 9.9 GB · desktop only · Chrome and Firefox",
       "thinks": true,
-      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 8.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -7449,7 +8149,11 @@
       "id": "hf-granite-4.2-8b",
       "name": "IBM Granite 4.2 8B (no thinking)",
       "note": "answers at once · 日本語 / English · fetches 9.3 GB (GGUF) → int8 9.9 GB · desktop only · Chrome and Firefox",
-      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>"
+      "template": "system\n<|im_end|>\n<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "family": "granite",
+      "architecture": "granite",
+      "params_b": 8.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -7511,7 +8215,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 9.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -7571,7 +8279,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 9.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -7633,7 +8345,11 @@
         "presence_penalty": 1.5,
         "thinking": 3584
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "neohorse-1",
+      "architecture": "qwen3",
+      "params_b": 9.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7693,7 +8409,11 @@
         "top_k": 20,
         "presence_penalty": 1.5
       },
-      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "neohorse-1",
+      "architecture": "qwen3",
+      "params_b": 9.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7734,7 +8454,11 @@
       },
       "template": "以下は、タスクを説明する指示です。要求を適切に満たす応答を書きなさい。\n\n### 指示:\n{prompt}\n\n### 応答:\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "llm-jp-3",
+      "architecture": "llama",
+      "params_b": 13.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -7775,7 +8499,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa",
+      "architecture": "llama",
+      "params_b": 14.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -7811,7 +8539,11 @@
         "thinking": 3584
       },
       "prompt": "17 × 24 はいくつですか？考えてから答えてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 14.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -7859,7 +8591,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 14.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7905,7 +8641,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 14.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7953,7 +8693,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 14.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -7999,7 +8743,11 @@
         "topp": 0.8,
         "repetition_penalty": 1
       },
-      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 14.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -8041,7 +8789,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-3",
+      "architecture": "gemma3",
+      "params_b": 27.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8109,7 +8861,11 @@
       },
       "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3.5",
+      "architecture": "qwen3_5",
+      "params_b": 35.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -8152,7 +8908,11 @@
       },
       "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 30.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -8221,7 +8981,11 @@
       },
       "template": "user\n{prompt:trim}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen4",
+      "architecture": "qwen4",
+      "params_b": 35.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -8258,7 +9022,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "gemma-3",
+      "architecture": "gemma3",
+      "params_b": 12.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8301,7 +9069,11 @@
       },
       "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "qwen3",
+      "architecture": "qwen3",
+      "params_b": 32.0,
+      "context_length": 40960
     },
     {
       "group": "hf",
@@ -8331,7 +9103,11 @@
         "repetition_penalty": 1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "mistral",
+      "architecture": "mistral",
+      "params_b": 12.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8361,7 +9137,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "これからの流行りを3つ挙げてください。",
-      "placeholder": "質問や指示を入力（例: 日本の首都は？）"
+      "placeholder": "質問や指示を入力（例: 日本の首都は？）",
+      "family": "shisa",
+      "architecture": "llama",
+      "params_b": 12.0,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -8391,7 +9171,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 0.014,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8421,7 +9205,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 0.07,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8451,7 +9239,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "distilgpt2",
+      "architecture": "gpt2",
+      "params_b": 0.082,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -8481,7 +9273,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "openai-gpt-2",
+      "architecture": "gpt2",
+      "params_b": 0.124,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -8516,7 +9312,11 @@
       },
       "template": "user\n{prompt}<|im_end|>\n<|im_start|>assistant\n",
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "smollm2",
+      "architecture": "llama",
+      "params_b": 0.135,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -8546,7 +9346,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "smollm2",
+      "architecture": "llama",
+      "params_b": 0.135,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -8576,7 +9380,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 0.16,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8615,7 +9423,11 @@
       },
       "japanese": false,
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "bonsai",
+      "architecture": "qwen3",
+      "params_b": 1.7,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8645,7 +9457,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "openai-gpt-2",
+      "architecture": "gpt2",
+      "params_b": 0.355,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -8670,7 +9486,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "smollm2",
+      "architecture": "llama",
+      "params_b": 0.36,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -8700,7 +9520,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "smollm2",
+      "architecture": "llama",
+      "params_b": 0.36,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -8730,7 +9554,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 0.41,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8762,7 +9590,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Write a Python function that reverses a string.",
-      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)"
+      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 0.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8792,7 +9624,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "openai-gpt-2",
+      "architecture": "gpt2",
+      "params_b": 0.774,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -8820,7 +9656,11 @@
         "repetition_penalty": 1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "bitnet",
+      "architecture": "bitnet",
+      "params_b": 2.0,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -8850,7 +9690,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 1.0,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8885,7 +9729,11 @@
       },
       "template": "<|user|>\n{prompt}</s>\n<|assistant|>\n",
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "tinyllama",
+      "architecture": "llama",
+      "params_b": 1.1,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -8922,7 +9770,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "minicpm5",
+      "architecture": "minicpm",
+      "params_b": 1.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8957,7 +9809,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "minicpm5",
+      "architecture": "minicpm",
+      "params_b": 1.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -8987,7 +9843,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "llama-3.2",
+      "architecture": "llama",
+      "params_b": 1.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -9017,7 +9877,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 1.4,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -9054,7 +9918,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Write a Python function that reverses a string.",
-      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)"
+      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9084,7 +9952,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "openai-gpt-2",
+      "architecture": "gpt2",
+      "params_b": 1.5,
+      "context_length": 1024
     },
     {
       "group": "hf",
@@ -9109,7 +9981,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "smollm2",
+      "architecture": "llama",
+      "params_b": 1.7,
+      "context_length": 8192
     },
     {
       "group": "hf",
@@ -9142,7 +10018,11 @@
       },
       "template": "<｜User｜>{prompt}<｜Assistant｜><think>\n",
       "prompt": "What is 17 times 24? Think first.",
-      "placeholder": "Ask something that needs thinking"
+      "placeholder": "Ask something that needs thinking",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 1.5,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9179,7 +10059,11 @@
         "repetition_penalty": 1,
         "thinking": 3584
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n",
+      "family": "minicpm5",
+      "architecture": "minicpm",
+      "params_b": 2.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9214,7 +10098,11 @@
         "topp": 0.95,
         "repetition_penalty": 1
       },
-      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+      "template": "<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "family": "minicpm5",
+      "architecture": "minicpm",
+      "params_b": 2.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9244,7 +10132,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 2.8,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -9281,7 +10173,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Write a Python function that reverses a string.",
-      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)"
+      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 3.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9311,7 +10207,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "llama-3.2",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -9341,7 +10241,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "llama-3.2",
+      "architecture": "llama",
+      "params_b": 3.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -9365,7 +10269,11 @@
         "temperature": 0
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "phi-3",
+      "architecture": "phi3",
+      "params_b": 3.8,
+      "context_length": 4096
     },
     {
       "group": "hf",
@@ -9395,7 +10303,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Once upon a time",
-      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)"
+      "placeholder": "Type the beginning of a story (e.g. Lily and Tom went to the park.)",
+      "family": "pythia",
+      "architecture": "gpt_neox",
+      "params_b": 6.9,
+      "context_length": 2048
     },
     {
       "group": "hf",
@@ -9426,7 +10338,11 @@
       },
       "template": "[INST] {prompt} [/INST]",
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "mistral",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9461,7 +10377,11 @@
       },
       "template": "<|user|>\n{prompt}</s>\n<|assistant|>\n",
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "zephyr",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9497,7 +10417,11 @@
       },
       "template": "[INST] {prompt}[/INST]",
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "mistral",
+      "architecture": "mistral",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9534,7 +10458,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "Write a Python function that reverses a string.",
-      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)"
+      "placeholder": "Ask for code (e.g. Write a Python function that sorts a list.)",
+      "family": "qwen2.5",
+      "architecture": "qwen2",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9566,7 +10494,11 @@
         "thinking": 3584
       },
       "prompt": "What is 17 times 24? Think first.",
-      "placeholder": "Ask something that needs thinking"
+      "placeholder": "Ask something that needs thinking",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 7.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9598,7 +10530,11 @@
         "thinking": 3584
       },
       "prompt": "What is 17 times 24? Think first.",
-      "placeholder": "Ask something that needs thinking"
+      "placeholder": "Ask something that needs thinking",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9628,7 +10564,11 @@
         "repetition_penalty": 1.1
       },
       "prompt": "What will be popular next? Name three things.",
-      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)"
+      "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
+      "family": "llama-3.1",
+      "architecture": "llama",
+      "params_b": 8.0,
+      "context_length": 131072
     },
     {
       "group": "hf",
@@ -9660,7 +10600,11 @@
         "thinking": 3584
       },
       "prompt": "What is 17 times 24? Think first.",
-      "placeholder": "Ask something that needs thinking"
+      "placeholder": "Ask something that needs thinking",
+      "family": "deepseek",
+      "architecture": "deepseek_v2",
+      "params_b": 8.0,
+      "context_length": 32768
     },
     {
       "group": "hf",
@@ -9695,7 +10639,11 @@
       },
       "prompt": "What will be popular next? Name three things.",
       "placeholder": "Ask or instruct (e.g. What is the capital of Japan?)",
-      "japanese": false
+      "japanese": false,
+      "family": "gpt-oss",
+      "architecture": "gpt_oss",
+      "params_b": 20.0,
+      "context_length": 131072
     }
   ]
 }

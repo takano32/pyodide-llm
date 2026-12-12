@@ -6515,6 +6515,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2387.3](T2387.md) [中][検証] `src/runtime/benchmark/sections.ts` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T2387.3.1](T2387.md) [中][テスト] `src/runtime/benchmark/sections.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T2387.3.2](T2387.md) [中][CI] `src/runtime/benchmark/sections.ts` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T2581](T2581.md) [高][カタログ][Python] 237 モデル全件の `family` / `architecture` / `params_b` / `context_length` 構造化フィールド完備とスキーマ必須化
+  - [x] [T2581.1](T2581.md) [高][カタログ] `family` のメタデータ・URL・ライセンス実態監査
+    - [x] [T2581.1.1](T2581.md) [高][検証] `family` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認
+    - [x] [T2581.1.2](T2581.md) [高][ライセンス] `family` の `src/models/licenses.ts` 帰属表記・テンプレート・量子化指定整合確認
+  - [x] [T2581.2](T2581.md) [高][カタログ] `family` のカタログ定義修正と生成物再ビルド
+    - [x] [T2581.2.1](T2581.md) [高][Python] `family` の不足メタデータ補完・推奨端末分類更新および `build_catalog_split.py` 実行
+    - [x] [T2581.2.2](T2581.md) [高][UI] `family` のピッカー表示・検索フィルタ・端末収容判定整合確認
+  - [x] [T2581.3](T2581.md) [中][検証] `family` の自動検証ゲート・リンクチェック通過確認
+    - [x] [T2581.3.1](T2581.md) [中][テスト] `family` の `verify_catalog.py` / `check_hf_links.py` 通過確認
+    - [x] [T2581.3.2](T2581.md) [中][CI] `family` の `catalog-links.yml` および `dist-check.ts` 通過確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

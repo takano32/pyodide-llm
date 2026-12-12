@@ -58,6 +58,9 @@ export interface PickerModelMeta {
   readonly familyId: string;
   readonly familyLabel: string;
   readonly variantLabel: string;
+  readonly architecture: string | undefined;
+  readonly paramsB: number | undefined;
+  readonly contextLength: number | undefined;
   readonly tags: readonly PickerTag[];
   readonly downloadBytes: number;
   readonly modelMemoryBytes: number | undefined;
@@ -266,7 +269,7 @@ function deriveFamily(entry: Entry): { readonly familyId: string; readonly famil
     ? entry.name.slice(familyLabel.length).replace(/^[\s\-–—:]+/, "").trim() || entry.name
     : entry.name;
   return {
-    familyId: slugify(familyLabel),
+    familyId: entry.family || slugify(familyLabel),
     familyLabel,
     variantLabel,
   };
@@ -303,7 +306,7 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
   if (tags.includes("site")) aliases.push("built-in", "内蔵");
   if (sizeBand === "tiny" || sizeBand === "small") aliases.push("軽量", "高速", "lightweight", "fast", sizeBand);
   else aliases.push(sizeBand);
-  const searchText = [entry.id, entry.name, makerLabel, familyLabel, variantLabel, entry.note, license, sourceRepo, ...tags, ...aliases]
+  const searchText = [entry.id, entry.name, makerLabel, familyId, familyLabel, variantLabel, entry.architecture ?? "", entry.note, license, sourceRepo, ...tags, ...aliases]
     .join(" ")
     .normalize("NFKC")
     .toLowerCase();
@@ -319,6 +322,9 @@ export function normalizeModelMeta(entry: Entry): PickerModelMeta {
     familyId,
     familyLabel,
     variantLabel,
+    architecture: entry.architecture,
+    paramsB: entry.params_b,
+    contextLength: entry.context_length,
     tags,
     downloadBytes,
     modelMemoryBytes,
