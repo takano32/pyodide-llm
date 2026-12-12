@@ -5975,6 +5975,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1958.3](T1958.md) [中][検証] `i64` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1958.3.1](T1958.md) [中][テスト] `i64` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1958.3.2](T1958.md) [中][ベンチマーク] `i64` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1959](T1959.md) [高][WASM][WASM64] WASM64 `simdkernel_shared64.wasm` と `blockkernel_shared64.wasm` のマルチスレッド 5 GiB 仮想オフセット境界テスト
+  - [x] [T1959.1](T1959.md) [高][WASM] `simdkernel_shared64.wasm` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1959.1.1](T1959.md) [高][WASM] `simdkernel_shared64.wasm` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1959.1.2](T1959.md) [高][性能] `simdkernel_shared64.wasm` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1959.2](T1959.md) [高][WASM] `simdkernel_shared64.wasm` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1959.2.1](T1959.md) [高][WASM] `simdkernel_shared64.wasm` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1959.2.2](T1959.md) [高][性能] `simdkernel_shared64.wasm` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1959.3](T1959.md) [中][検証] `simdkernel_shared64.wasm` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1959.3.1](T1959.md) [中][テスト] `simdkernel_shared64.wasm` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1959.3.2](T1959.md) [中][ベンチマーク] `simdkernel_shared64.wasm` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
