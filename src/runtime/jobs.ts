@@ -163,21 +163,29 @@ export type Kernels = { [name in keyof typeof ADDRESSES]: (...args: Arguments[na
 export type Job = Iterable<number>;
 /** A kernel module's exports as they are, or on a 64-bit memory (wide) with the addresses made BigInt on the way
  * in: the rest of the code keeps its addresses in Numbers (exact up to 2^53). */
+function isKernels(record: Record<string, unknown>): record is Kernels {
+  return typeof record === "object" && record !== null;
+}
+
 export function addressed(exports: WebAssembly.Exports, wide: boolean, relaxed = false): Kernels {
-  if (!wide) return exports as Kernels;
-  const out = { ...exports } as Record<string, Kernel>;
+  if (!wide) {
+    if (!isKernels(exports)) throw new Error("addressed: invalid WebAssembly exports");
+    return exports;
+  }
+  const out: Record<string, unknown> = { ...exports };
   for (const [name, plainAt] of Object.entries(ADDRESSES)) {
     const kernel = exports[name];
     if (typeof kernel === "function") {
       const relaxedAt = Object.entries(RELAXED_ADDRESSES).find(([k]) => k === name)?.[1];
       const at = relaxedAt && (relaxed || kernel.length === 9) ? relaxedAt : plainAt;
-      out[name] = (...args) => {
+      out[name] = (...args: Array<number | bigint>) => {
         for (const i of at) args[i] = BigInt(args[i]);
         return kernel(...args);
       };
     }
   }
-  return out as Kernels;
+  if (!isKernels(out)) throw new Error("addressed: invalid wrapped WebAssembly exports");
+  return out;
 }
 
 
@@ -380,7 +388,12 @@ export const WORK = kinds({
 });
 export type Kind = keyof typeof WORK;
 /** the number of each kind of job: its place in WORK */
-export const KIND = Object.fromEntries(Object.keys(WORK).map((name, number) => [name, number] as const)) as Record<Kind, number>;
+function isKindRecord(record: Record<string, number>): record is Record<Kind, number> {
+  return Object.keys(WORK).every((name) => typeof record[name] === "number");
+}
+const rawKind = Object.fromEntries(Object.keys(WORK).map((name, number) => [name, number] as const));
+if (!isKindRecord(rawKind)) throw new Error("KIND registry is missing one or more WORK entries");
+export const KIND: Record<Kind, number> = rawKind;
 /** T620: the rows a kind's tile takes at once, by the kind's number (1: a row at a time, or no tile) */
 export const TILE_ROWS = Object.values(WORK).map((work: Work) => work.tileRows ?? 1);
 /** T1326: Declarative job-kind registration table derived from WORK for exhaustive inspection and validation. */
@@ -551,8 +564,8 @@ export const weightBytes = ({ rowBytes, scale, group }: Packing) => {
  * thread (T363.5): which of the threads of a memory this one is (the coordinator 0, a helper its share), for a kind
  * whose tile keeps bytes of the calling thread's own. */
 export function runner(k: Kernels, r: Kernels | null, thread = 0) {
-  const works = Object.entries(WORK) as [Kind, Work][];
-  const none = (name: Kind): Call => () => { throw new Error(`A job of the kind ${name} takes the relaxed kernels, and this thread has none.`); };
+  const works: [string, Work][] = Object.entries(WORK);
+  const none = (name: string): Call => () => { throw new Error(`A job of the kind ${name} takes the relaxed kernels, and this thread has none.`); };
   const ones = works.map(([name, { from, one }]) => (from === "plain" ? one(k) : r ? one(r) : none(name)));
   const tiles = works.map(([, { from, tile }]) => {
     const kernels = from === "plain" ? k : r;
