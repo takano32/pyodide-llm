@@ -39,6 +39,7 @@
 #                  them, and engine/document.py's AUTOMATIC: what the page offers PLaMo 3 Translate to translate into
 import base64
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -162,14 +163,65 @@ def write(folder=HERE / "src" / "runtime" / "built"):
     folder.mkdir(parents=True, exist_ok=True)
     # (the one module of before T628.3, gone)
     (folder.parent / "facts.ts").unlink(missing_ok=True)
-    for name, value in facts().items():
+    generated = facts()
+    expected_files = {f"{name}.ts" for name in generated}
+    # T1222: prune stale fact modules left behind when a section is removed
+    for existing in folder.glob("*.ts"):
+        if existing.name not in expected_files:
+            existing.unlink()
+    for name, value in generated.items():
         text = HEAD.format(name=name) + f"export const PYTHON_{name.upper()} = " + json.dumps(value, indent=1) + " as const;\n"
+        raw = text.replace("\r\n", "\n").encode("utf-8")
         target = folder / f"{name}.ts"
         # (written only where it changes: a file its build reads is not made new for nothing)
-        if not target.exists() or target.read_text() != text:
-            target.write_text(text)
+        if not target.exists() or target.read_bytes() != raw:
+            target.write_bytes(raw)
     return folder
 
 
+def audit_unused_exports(
+    facts_dir: Path = HERE / "src" / "runtime" / "built" / "facts",
+    search_roots: tuple[Path, ...] = (HERE / "src",),
+) -> tuple[dict[str, int], list[tuple[str, str]]]:
+    """Audit all exported symbols in `facts_dir/*.ts` and return (usage_counts, unused_pairs) (T1222)."""
+    if not facts_dir.is_dir():
+        raise FileNotFoundError(f"facts directory not found: {facts_dir}")
+    exports: list[tuple[str, str]] = []
+    for f in sorted(facts_dir.glob("*.ts")):
+        content = f.read_text(encoding="utf-8")
+        exports.extend(
+            (f.name, m.group(1))
+            for m in re.finditer(r"^export\s+(?:const|type|interface|function)\s+(\w+)", content, re.M)
+        )
+
+    corpus: list[str] = []
+    for root in search_roots:
+        if not root.exists():
+            continue
+        corpus.extend(
+            src.read_text(encoding="utf-8", errors="ignore")
+            for src in root.rglob("*")
+            if src.is_file() and src.suffix in {".ts", ".tsx", ".js", ".mjs"} and facts_dir not in src.parents
+        )
+
+    counts: dict[str, int] = {}
+    unused: list[tuple[str, str]] = []
+    for fname, sym in exports:
+        pat = re.compile(rf"\b{re.escape(sym)}\b")
+        hits = sum(1 for txt in corpus if pat.search(txt))
+        counts[sym] = hits
+        if hits == 0:
+            unused.append((fname, sym))
+    return counts, unused
+
+
 if __name__ == "__main__":
-    print(write(*(Path(arg) for arg in sys.argv[1:2])))
+    if "--audit" in sys.argv[1:]:
+        counts, unused = audit_unused_exports()
+        if unused:
+            for fname, sym in unused:
+                print(f"UNUSED fact export: {fname}: {sym}", file=sys.stderr)
+            raise SystemExit(1)
+        print(f"python_facts audit: ok ({len(counts)} exports, 0 unused)")
+    else:
+        print(write(*(Path(arg) for arg in sys.argv[1:2])))

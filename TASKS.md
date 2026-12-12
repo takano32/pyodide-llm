@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1222 [低][Python][品質] `scripts/python_facts.py` の生成対象 `src/runtime/built/facts/*.ts` の未使用エクスポート棚卸しと削減 — 未着手
-  - [ ] T1222.1 [低][監査] `scripts/python_facts.py` の該当箇所全数抽出とリスク分類 — 未着手
-    - [ ] T1222.1.1 [低][分析] `scripts/python_facts.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
-    - [ ] T1222.1.2 [低][設計] `scripts/python_facts.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 未着手
-  - [ ] T1222.2 [低][実装] `scripts/python_facts.py` のリファクタリング適用とラチェット更新 — 未着手
-    - [ ] T1222.2.1 [低][実装] `scripts/python_facts.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 未着手
-    - [ ] T1222.2.2 [低][ゲート] `scripts/python_facts.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 未着手
-  - [ ] T1222.3 [低][検証] `scripts/python_facts.py` の全型チェック・契約テスト・ビルド通過確認 — 未着手
-    - [ ] T1222.3.1 [低][テスト] `scripts/python_facts.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 未着手
-    - [ ] T1222.3.2 [低][ビルド] `scripts/python_facts.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 未着手
 - [ ] T1223 [低][Python][品質] `src/python/engine/proxy.py` と `external.py` のエラー伝播（Python 例外 → JS 構造化エラー）統一とスタックトレース可読化 — 未着手
   - [ ] T1223.1 [低][監査] `src/python/engine/proxy.py` の該当箇所全数抽出とリスク分類 — 未着手
     - [ ] T1223.1.1 [低][分析] `src/python/engine/proxy.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 未着手
@@ -7528,21 +7518,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1222 [低][Python][品質] `scripts/python_facts.py` の生成対象 `src/runtime/built/facts/*.ts` の未使用エクスポート棚卸しと削減 — 状態: **未着手**
-- 背景: 使われなくなった事実表エントリを整理し生成物サイズを抑える。
-
-#### T1222.1 [低][監査] `scripts/python_facts.py` の該当箇所全数抽出とリスク分類 — 状態: **未着手**
-##### T1222.1.1 [低][分析] `scripts/python_facts.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定 — 状態: **未着手**
-##### T1222.1.2 [低][設計] `scripts/python_facts.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計 — 状態: **未着手**
-
-#### T1222.2 [低][実装] `scripts/python_facts.py` のリファクタリング適用とラチェット更新 — 状態: **未着手**
-##### T1222.2.1 [低][実装] `scripts/python_facts.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完 — 状態: **未着手**
-##### T1222.2.2 [低][ゲート] `scripts/python_facts.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ — 状態: **未着手**
-
-#### T1222.3 [低][検証] `scripts/python_facts.py` の全型チェック・契約テスト・ビルド通過確認 — 状態: **未着手**
-##### T1222.3.1 [低][テスト] `scripts/python_facts.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認 — 状態: **未着手**
-##### T1222.3.2 [低][ビルド] `scripts/python_facts.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認 — 状態: **未着手**
 
 ### T1223 [低][Python][品質] `src/python/engine/proxy.py` と `external.py` のエラー伝播（Python 例外 → JS 構造化エラー）統一とスタックトレース可読化 — 状態: **未着手**
 - 背景: Pyodide 越しの例外が原因不明の `PythonError` にならず、ユーザーにも開発者にも分かりやすく伝わるようにする。
