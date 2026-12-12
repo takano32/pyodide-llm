@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T1880 [高][WebGPU][安定性] Android Qualcomm Adreno GPU でのシェーダコンパイル時間スパイク・バッファオフセット 256B 整列遵守監査 — 未着手
-  - [ ] T1880.1 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の仕様・バインドレイアウト・境界条件棚卸し — 未着手
-    - [ ] T1880.1.1 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
-    - [ ] T1880.1.2 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 未着手
-  - [ ] T1880.2 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の実装改修・シェーダ最適化と CPU フォールバック整合 — 未着手
-    - [ ] T1880.2.1 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 未着手
-    - [ ] T1880.2.2 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 未着手
-  - [ ] T1880.3 [中][検証] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `naga`・Dawn・数値一致回帰テスト固定 — 未着手
-    - [ ] T1880.3.1 [中][テスト] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 未着手
-    - [ ] T1880.3.2 [中][CI] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 未着手
 - [ ] T1881 [高][WebGPU][安定性] Windows Direct3D 12（FXC/DXC）における f32→f16 ゼロ方向丸め差とループ展開タイムアウト対策監査 — 未着手
   - [ ] T1881.1 [高][WebGPU] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 の仕様・バインドレイアウト・境界条件棚卸し — 未着手
     - [ ] T1881.1.1 [高][WGSL] 「### T1881 [高][WebGPU][安定性] Windows Direc…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 未着手
@@ -18590,21 +18580,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T1880 [高][WebGPU][安定性] Android Qualcomm Adreno GPU でのシェーダコンパイル時間スパイク・バッファオフセット 256B 整列遵守監査 — 状態: **未着手**
-- 背景: 主要 Android GPU 群での互換性を広げる。
-
-#### T1880.1 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の仕様・バインドレイアウト・境界条件棚卸し — 状態: **未着手**
-##### T1880.1.1 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し — 状態: **未着手**
-##### T1880.1.2 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義 — 状態: **未着手**
-
-#### T1880.2 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の実装改修・シェーダ最適化と CPU フォールバック整合 — 状態: **未着手**
-##### T1880.2.1 [高][WGSL] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期 — 状態: **未着手**
-##### T1880.2.2 [高][WebGPU] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み — 状態: **未着手**
-
-#### T1880.3 [中][検証] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `naga`・Dawn・数値一致回帰テスト固定 — 状態: **未着手**
-##### T1880.3.1 [中][テスト] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認 — 状態: **未着手**
-##### T1880.3.2 [中][CI] 「### T1880 [高][WebGPU][安定性] Android Qualc…」 の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認 — 状態: **未着手**
 
 ### T1881 [高][WebGPU][安定性] Windows Direct3D 12（FXC/DXC）における f32→f16 ゼロ方向丸め差とループ展開タイムアウト対策監査 — 状態: **未着手**
 - 背景: Windows Chrome/Edge でのシェーダコンパイル遅延・誤差を防ぐ。

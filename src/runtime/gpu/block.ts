@@ -80,7 +80,7 @@ type Block = {
   // for the projection and the gate, the gate quantized for the projection back, PER_LAYER_INPUTS's pipeline and bind
   // group, and the projection (bindLayers()); and SCALE (null: none)
   ones: GPUBuffer | null;
-  perLayer: { rows: GPUBuffer; projected: GPUBuffer; inputs: GPUBuffer; gate: GPUBuffer; quantizeStream: Quantizing; quantizeGate: Quantizing;
+  perLayer: { rows: GPUBuffer; projected: GPUBuffer; inputs: GPUBuffer; gate: GPUBuffer; stride: number; quantizeStream: Quantizing; quantizeGate: Quantizing;
     pipeline: GPUComputePipeline; group: GPUBindGroup; project: Product | null } | null;
   scale: GPUComputePipeline | null;
   unrotateRows: Quantizing | null;
@@ -248,11 +248,15 @@ async function prepare(m: Model) {
   if (width) {
     const perLayerNorm = m.weights.vectors?.perLayerNorm;
     if (!perLayerNorm) throw new Error("missing perLayerNorm vector");
+    const align = device.limits.minStorageBufferOffsetAlignment;
+    if (!Number.isInteger(align) || align < 1) throw new Error(`block: invalid minStorageBufferOffsetAlignment (${align})`);
+    let stride = B;
+    while ((stride * width * 4) % align) stride++;
     const rows = buffer(m, B * plan.layers * width * 4, STORAGE | COPY_DST), projected = buffer(m, B * plan.layers * width * 4);
-    const inputs = buffer(m, plan.layers * B * width * 4), gate = buffer(m, B * width * 4);
+    const inputs = buffer(m, plan.layers * stride * width * 4), gate = buffer(m, B * width * 4);
     const pipeline = await within(pipelineOf(m, ENGINE.PER_LAYER_INPUTS), "the inputs of every layer");
-    const shape = perLayerParams(width, B, plan.eps);
-    perLayer = { rows, projected, inputs, gate, quantizeStream: quantizing(x, plan.dim), quantizeGate: quantizing(gate, width), pipeline,
+    const shape = perLayerParams(width, stride, plan.eps);
+    perLayer = { rows, projected, inputs, gate, stride, quantizeStream: quantizing(x, plan.dim), quantizeGate: quantizing(gate, width), pipeline,
       group: bind(m, pipeline, [projected, perLayerNorm, rows, inputs, uniform(m, shape), step]), project: null };
   }
   const scale = plan.vectors.layerScale ? await within(pipelineOf(m, ENGINE.SCALE), "the layers' number") : null;

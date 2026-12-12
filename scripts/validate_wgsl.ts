@@ -645,6 +645,30 @@ export function checkAppleMetalLimits(clean: string, maxInvocations = 256): stri
 }
 
 /** Validate a single shader or WGSL primitive module structurally. */
+// T1880: Adreno (Qualcomm) shader compile-time spike & register-pressure budget guard
+export function checkAdrenoCompileBudget(
+  code: string,
+  maxChars = 32768,
+  maxForLoops = 32,
+  maxFnArrayLen = 256,
+): string[] {
+  const errors: string[] = [];
+  if (code.length > maxChars) {
+    errors.push(`shader source length ${code.length} exceeds Adreno compile budget (${maxChars} chars)`);
+  }
+  const forCount = (code.match(/\bfor\s*\(/g) ?? []).length;
+  if (forCount > maxForLoops) {
+    errors.push(`shader contains ${forCount} for-loops, exceeding Adreno compile budget (${maxForLoops})`);
+  }
+  for (const m of code.matchAll(/\bvar\s+(\w+)\s*:\s*array<[^,>]+,\s*(\d+)>/g)) {
+    const len = Number(m[2]);
+    if (len > maxFnArrayLen) {
+      errors.push(`function-scope array  length ${len} exceeds Adreno register-spill budget (${maxFnArrayLen})`);
+    }
+  }
+  return errors;
+}
+
 export function validateStatic(item: ShaderItem): ValidationError[] {
   const errors: string[] = [];
   if (typeof item.code !== "string" || item.code.trim().length === 0) {
@@ -664,6 +688,7 @@ export function validateStatic(item: ShaderItem): ValidationError[] {
   if (item.kind === "shader") {
     errors.push(...checkEntryPoints(clean));
     errors.push(...checkAppleMetalLimits(clean));
+  errors.push(...checkAdrenoCompileBudget(clean));
   } else {
     const stem = path.basename(item.name, ".wgsl");
     const moduleHeader = item.code.match(/^\/\/\s*@module\s+([A-Za-z_]\w*)/m);

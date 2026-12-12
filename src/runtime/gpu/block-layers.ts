@@ -91,7 +91,7 @@ export function buildLayerBindings(m: Model): { layers: Layer[]; perLayerProject
       // xb and its norm added to the stream; and its number of the layer
       perLayer: b.perLayer && perLayerPlan && plePost ? {
         gate: product("ple_gate", b.x, b.perLayer.gate),
-        activation: bind(m, b.activation, [b.perLayer.gate, { buffer: b.perLayer.inputs, offset: l * plan.batch * perLayerPlan.width * 4, size: plan.batch * perLayerPlan.width * 4 },
+        activation: bind(m, b.activation, [b.perLayer.gate, { buffer: b.perLayer.inputs, offset: l * b.perLayer.stride * perLayerPlan.width * 4, size: plan.batch * perLayerPlan.width * 4 },
           uniform(m, new Uint32Array([perLayerPlan.width, 0, 0, 0])), b.step]),
         projection: product("ple_proj", b.perLayer.gate, b.xb), post: plePost,
       } : null,
