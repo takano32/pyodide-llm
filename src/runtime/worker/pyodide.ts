@@ -10,6 +10,76 @@ import type { Pyodide, PyodideModule } from "../contracts/python.ts";
 // the version becomes part of a CDN URL, so accept nothing but a plain version number
 const PYODIDE_VERSION_PATTERN = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
 
+const PYODIDE_RETRY_STATUSES = new Set([429, 502, 503, 504]);
+const PYODIDE_RETRY_DELAYS_MS: readonly number[] = [150, 300];
+
+function retryAfterMs(res: Response, capMs: number): number | null {
+  const raw = res.headers?.get?.("retry-after");
+  if (!raw) return null;
+  const secs = Number(raw.trim());
+  if (!Number.isFinite(secs) || secs < 0) return null;
+  return Math.min(Math.round(secs * 1000), capMs);
+}
+
+function waitBackoff(ms: number, signal?: AbortSignal | null): Promise<void> {
+  if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("Aborted"));
+  if (ms <= 0) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason ?? new Error("Aborted"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * T1784: Exponential-backoff fetch wrapper for Pyodide version resolution and CDN assets.
+ * Retries transient network errors and HTTP 429/502/503/504 on idempotent GET/HEAD requests,
+ * respecting AbortSignal and Retry-After headers.
+ */
+export async function fetchPyodideWithBackoff(
+  fetcher: typeof fetch,
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1],
+  opts: {
+    delaysMs?: readonly number[];
+    maxRetryAfterMs?: number;
+    onRetry?: (attempt: number, delayMs: number, reason: string) => void;
+  } = {},
+): Promise<Response> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const idempotent = method === "GET" || method === "HEAD";
+  const delays = idempotent ? (opts.delaysMs ?? PYODIDE_RETRY_DELAYS_MS) : [];
+  const maxRetryAfterMs = opts.maxRetryAfterMs ?? 2000;
+  const signal = init?.signal ?? null;
+
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw signal.reason ?? new Error("Aborted");
+    try {
+      const res = await fetcher(input, init);
+      if (!PYODIDE_RETRY_STATUSES.has(res.status) || attempt >= delays.length) {
+        return res;
+      }
+      const delay = retryAfterMs(res, maxRetryAfterMs) ?? delays[attempt];
+      opts.onRetry?.(attempt + 1, delay, `HTTP ${res.status}`);
+      await waitBackoff(delay, signal);
+    } catch (error) {
+      if (signal?.aborted || (isError(error) && error.name === "AbortError") || attempt >= delays.length) {
+        throw error;
+      }
+      const delay = delays[attempt];
+      opts.onRetry?.(attempt + 1, delay, told(error));
+      await waitBackoff(delay, signal);
+    }
+  }
+}
+
+
 // T298 (the review of T129, the owner's choice of 2026-11-26): the bytes of the model's parts that have come so far
 // (download() of sources.ts says each chunk: a model of this site is fetched at once, while Pyodide loads). They count
 // as a line that is alive. The parts start before Pyodide's own fetches are counted (the version is asked for first),
@@ -59,7 +129,16 @@ export async function resolvePyodideVersion(search: string) {
   silent.promise.then(() => given.abort());
   let version: string;
   try {
-    const res = await fetch("https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest", { signal: given.signal });
+    const res = await fetchPyodideWithBackoff(
+      fetch,
+      "https://data.jsdelivr.com/v1/packages/npm/pyodide/resolved?specifier=latest",
+      { signal: given.signal },
+    );
+    if (!res.ok) {
+      throw new Error(
+        `Could not resolve the latest Pyodide version: data.jsdelivr.com returned HTTP ${res.status} (${res.statusText || "service unavailable"}). Check your connection and reload.`,
+      );
+    }
     version = (await res.json()).version;
   } catch (error) {
     if (!given.signal.aborted) throw error;
@@ -140,7 +219,12 @@ function watchArrivals() {
     }
   })();
   self.fetch = async (...args: Parameters<typeof fetch>) => {
-    const res = await plain(...args);
+    const res = await fetchPyodideWithBackoff(plain, args[0], args[1], {
+      onRetry: () => { watch.arrived += 1; },
+    });
+    if (PYODIDE_RETRY_STATUSES.has(res.status)) {
+      console.warn(`pyodide: CDN returned HTTP ${res.status} after retries`);
+    }
     watch.arrived += 1;
     if (!wraps || !res.body || [101, 204, 205, 304].includes(res.status)) {
       return res;
