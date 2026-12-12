@@ -14,10 +14,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  # T652: the job "again" starts this workflow once more
-  actions: write
 
 # a deploy is not cancelled halfway (Pages); GitHub folds the queue to the newest waiting one (T193)
 concurrency:
@@ -162,6 +158,10 @@ jobs:
 
   deploy:
     needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -222,6 +222,9 @@ jobs:
 
   again:
     needs: [build, deploy]
+    permissions:
+      # T652: the job "again" starts this workflow once more
+      actions: write
     # once, and only for Pages' step: a push's deploy whose Pages step failed starts a new run by dispatch, and
     # that run does not start another (a failure of the tests or the build is not tried again)
     if: failure() && github.event_name == 'push' && needs.deploy.outputs.pages == 'failure'
