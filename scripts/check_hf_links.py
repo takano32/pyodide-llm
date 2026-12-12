@@ -63,9 +63,13 @@ def resolve_url(repo: str, revision: str, file: str) -> str:
 
 def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path: Path = CATALOG_PATH) -> list[HfTarget]:
     """Collect and deduplicate all Hugging Face file targets referenced in `catalog/models.json`."""
+    entries: list[dict[str, Any]]
     if models is None:
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        models = catalog.get("models", [])
+        raw_models = catalog.get("models")
+        entries = raw_models if isinstance(raw_models, list) else []
+    else:
+        entries = list(models)
 
     by_url: dict[str, HfTarget] = {}
 
@@ -84,7 +88,7 @@ def collect_hf_targets(models: list[dict[str, Any]] | None = None, catalog_path:
             return
         by_url[url] = HfTarget(url=url, repo=repo, revision=revision, file=file, kinds=[kind], modelIds=[model_id])
 
-    for entry in models:
+    for entry in entries:
         hf = entry.get("hf")
         if not isinstance(hf, dict):
             continue
