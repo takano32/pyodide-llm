@@ -1,8 +1,9 @@
-"""Module entry point for `python -m pyodide_llm.mcp` (T964.1).
+"""Module entry point for `python -m pyodide_llm.mcp` (T964.1, T1691).
 
 Starts a local Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing
 `generate`, `translate`, `embed`, and `decide` tools.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -15,6 +16,32 @@ from engine.mcp_server import McpServer
 
 from pyodide_llm.api import load, load_translator
 from pyodide_llm.cli import detect_simdkernel, resolve_model_paths
+
+MAX_ARGV_LENGTH: int = 256
+MAX_PATH_LENGTH: int = 4096
+
+
+def _validate_optional_path(raw: object, flag: str) -> str | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, (str, Path)):
+        raise TypeError(f"{flag} must be a path string or None, got {type(raw).__name__}")
+    text = str(raw)
+    if not text.strip():
+        raise ValueError(f"{flag} must not be empty")
+    if "\x00" in text:
+        raise ValueError(f"{flag} contains invalid NUL byte")
+    if len(text) > MAX_PATH_LENGTH:
+        raise ValueError(f"{flag} exceeds maximum path length ({MAX_PATH_LENGTH})")
+    return text
+
+
+def _require_existing_file(path: Path, flag: str) -> Path:
+    if not path.exists():
+        raise FileNotFoundError(f"{flag} file not found: {path}")
+    if not path.is_file():
+        raise ValueError(f"{flag} must be a regular file, not a directory: {path}")
+    return path
 
 
 def build_mcp_parser() -> argparse.ArgumentParser:
@@ -34,20 +61,41 @@ def build_mcp_parser() -> argparse.ArgumentParser:
 
 
 def create_server_from_args(args: argparse.Namespace) -> McpServer:
-    detect_simdkernel(args.kernel, disable=args.no_kernel)
+    if args is None or not hasattr(args, "model") or not hasattr(args, "translator_model"):
+        raise TypeError(f"args must be an argparse.Namespace, got {type(args).__name__}")
+
+    no_kernel = getattr(args, "no_kernel", False)
+    if not isinstance(no_kernel, bool):
+        raise TypeError(f"no_kernel must be a bool, got {type(no_kernel).__name__}")
+
+    kernel = _validate_optional_path(getattr(args, "kernel", None), "--kernel")
+    model_arg = _validate_optional_path(getattr(args, "model", None), "--model")
+    tokenizer_arg = _validate_optional_path(getattr(args, "tokenizer", None), "--tokenizer")
+    translator_arg = _validate_optional_path(getattr(args, "translator_model", None), "--translator-model")
+    src_vocab_arg = _validate_optional_path(getattr(args, "src_vocab", None), "--src-vocab")
+    tgt_vocab_arg = _validate_optional_path(getattr(args, "tgt_vocab", None), "--tgt-vocab")
+    shortlist_arg = _validate_optional_path(getattr(args, "shortlist", None), "--shortlist")
+
+    if tokenizer_arg is not None and model_arg is None:
+        raise ValueError("--tokenizer requires --model")
+    if translator_arg is None and (src_vocab_arg is not None or tgt_vocab_arg is not None or shortlist_arg is not None):
+        raise ValueError("--src-vocab, --tgt-vocab, and --shortlist require --translator-model")
+
+    detect_simdkernel(kernel, disable=no_kernel)
     model = None
-    if args.model is not None:
-        model_path, tok_path = resolve_model_paths(args.model, args.tokenizer)
+    if model_arg is not None:
+        model_path, tok_path = resolve_model_paths(model_arg, tokenizer_arg)
         model = load(model_path, tok_path)
 
     translator = None
-    if args.translator_model is not None:
-        if not args.src_vocab:
+    if translator_arg is not None:
+        if src_vocab_arg is None:
             raise ValueError("--src-vocab is required when --translator-model is provided")
-        src_vocab = Path(args.src_vocab)
-        tgt_vocab = Path(args.tgt_vocab) if args.tgt_vocab else src_vocab
-        shortlist = Path(args.shortlist) if args.shortlist else None
-        translator = load_translator(Path(args.translator_model), src_vocab, tgt_vocab, shortlist=shortlist)
+        translator_path = _require_existing_file(Path(translator_arg), "--translator-model")
+        src_vocab = _require_existing_file(Path(src_vocab_arg), "--src-vocab")
+        tgt_vocab = _require_existing_file(Path(tgt_vocab_arg), "--tgt-vocab") if tgt_vocab_arg else src_vocab
+        shortlist = _require_existing_file(Path(shortlist_arg), "--shortlist") if shortlist_arg else None
+        translator = load_translator(translator_path, src_vocab, tgt_vocab, shortlist=shortlist)
 
     return McpServer(model=model, translator=translator)
 
@@ -59,7 +107,27 @@ def main(
     stdout: IO[str] | None = None,
     stderr: IO[str] | None = None,
 ) -> int:
+    if stderr is not None and not callable(getattr(stderr, "write", None)):
+        raise TypeError("stderr must be a writable text stream or None")
+    if stdout is not None and not callable(getattr(stdout, "write", None)):
+        raise TypeError("stdout must be a writable text stream or None")
+    if stdin is not None and not (callable(getattr(stdin, "readline", None)) or hasattr(stdin, "__iter__")):
+        raise TypeError("stdin must be a readable text stream or None")
+
     err_stream = sys.stderr if stderr is None else stderr
+    if argv is not None:
+        if isinstance(argv, (str, bytes, bytearray)) or not isinstance(argv, Sequence):
+            raise TypeError(f"argv must be a sequence of strings or None, got {type(argv).__name__}")
+        if len(argv) > MAX_ARGV_LENGTH:
+            err_stream.write(f"error: argv length ({len(argv)}) exceeds limit ({MAX_ARGV_LENGTH})\n")
+            return 2
+        if not all(isinstance(item, str) for item in argv):
+            err_stream.write("error: all argv entries must be strings\n")
+            return 2
+        if any("\x00" in item for item in argv):
+            err_stream.write("error: argv contains invalid NUL byte\n")
+            return 2
+
     parser = build_mcp_parser()
     try:
         args = parser.parse_args(list(argv) if argv is not None else None)
@@ -68,14 +136,24 @@ def main(
     except FileNotFoundError as exc:
         err_stream.write(f"error: {exc}\n")
         return 3
-    except ValueError as exc:
+    except (ValueError, TypeError) as exc:
         err_stream.write(f"error: {exc}\n")
         return 2
+    except OSError as exc:
+        err_stream.write(f"error: {exc}\n")
+        return 3
     except KeyboardInterrupt:
         return 0
 
 
-__all__ = ["McpServer", "build_mcp_parser", "create_server_from_args", "main"]
+__all__ = [
+    "MAX_ARGV_LENGTH",
+    "MAX_PATH_LENGTH",
+    "McpServer",
+    "build_mcp_parser",
+    "create_server_from_args",
+    "main",
+]
 
 
 if __name__ == "__main__":
