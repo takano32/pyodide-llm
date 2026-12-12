@@ -446,7 +446,8 @@ export async function convert(model: OfHuggingFace, signal: AbortSignal, id: num
     return { fromCache: false, notKept: kept, keptMiss, template, widened };
   } catch (error) {
     failed = { error };
-    if (keep && latestState && latestState.done > 0 && latestState.done < latestState.total) {
+    const aborted = signal.aborted || (error instanceof Error && error.name === "AbortError");
+    if (!aborted && keep && latestState && latestState.done > 0 && latestState.done < latestState.total) {
       await persistPartial();
       try {
         keep.pause();

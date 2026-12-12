@@ -241,9 +241,29 @@ export async function keeper(name: string, dtype: string, converter: number, res
   // (T329.2.2: the bytes of the stretch held that were written)
   const within = (offset: number, length: number) => (hold ? Math.max(0, Math.min(offset + length, hold[1]) - Math.max(offset, hold[0])) : 0);
   const whole = () => hold !== undefined && held === hold[1] - hold[0];
+  let dropped = false;
   const drop = async () => {
-    close();
-    await directory.removeEntry(name, { recursive: true }).catch(() => {});
+    if (dropped) return;
+    dropped = true;
+    const current = handle;
+    handle = null;
+    if (current) {
+      try {
+        current.truncate(0);
+      } catch {
+        // ignore truncate failure on closed/read-only handle; still close and removeEntry
+      }
+      try {
+        current.close();
+      } catch {
+        // ignore close failure so removeEntry still cleans up the OPFS directory
+      }
+    }
+    await directory.removeEntry(name, { recursive: true }).catch((rmErr) => {
+      if (!String(rmErr).includes("NotFoundError")) {
+        console.warn(`opfs: drop removeEntry(${name}) failed (${errorMessage(rmErr)})`);
+      }
+    });
   };
   return {
     dtype,
