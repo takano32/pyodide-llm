@@ -202,7 +202,7 @@ export function gpuFit({ shape, weights, device, direct }:
     // (T371, the owner's choice C: a memory not shared on an isolated page is ?threads=1's, or one the browser would
     // not share, or a 64-bit one with no shared kernels for it)
     if (!sharedMemory) return !globalThis.crossOriginIsolated ? REASONS.notIsolated : oneThread ? REASONS.oneThread : REASONS.notShared;
-    if (headSize % 4) return REASONS.heads;
+    if (headSize <= 0 || headSize % 4 || layerShapes.some(({ head }) => head <= 0 || head % 4)) return REASONS.heads;
     if (!Object.values(gpuMatrices()).every(onGpuAs)) return REASONS.floats;
     // T148: the layers twice, in this memory and on the GPU (T156 will keep one): a device with too little memory
     // for both keeps the CPU's alone (a phone or an Apple shares its memory between the two)
