@@ -148,3 +148,86 @@ export async function timedPaths({ prompt, counts, sampled }: Extract<ToWorker, 
   if (chosen && engine.gpuWhyNot) gpu.lost = engine.gpuWhyNot;
   return { threads, how, perCount, gpu, status: engine.gpuStatus, rows };
 }
+
+// T1794: local-only boot phase duration telemetry (Worker boot, Pyodide init, kernel load, model prep).
+// Pure formatting & summarization helpers — never performs any network requests.
+export type BootPhaseKey = "workerBootMs" | "pyodideInitMs" | "kernelLoadMs" | "modelPrepMs";
+
+export type BootTelemetrySample = Partial<Record<BootPhaseKey, number | null>>;
+
+export type BootPhaseEntry = {
+  key: BootPhaseKey;
+  label: string;
+  ms: number;
+  sharePct: number;
+};
+
+export type BootTelemetrySummary = {
+  phases: BootPhaseEntry[];
+  totalMs: number;
+  skippedPhases: BootPhaseKey[];
+  localOnly: true;
+};
+
+const BOOT_PHASES: readonly { key: BootPhaseKey; label: string }[] = [
+  { key: "workerBootMs", label: "Worker boot" },
+  { key: "pyodideInitMs", label: "Pyodide init" },
+  { key: "kernelLoadMs", label: "Kernel load" },
+  { key: "modelPrepMs", label: "Model prep" },
+];
+
+function isBootTelemetrySummary(input: BootTelemetrySample | BootTelemetrySummary): input is BootTelemetrySummary {
+  return "localOnly" in input && input.localOnly === true && Array.isArray(input.phases);
+}
+
+function formatDurationMs(ms: number): string {
+  if (ms >= 1000) return `${(ms / 1000).toFixed(2)}s`;
+  return `${Math.round(ms)}ms`;
+}
+
+/** Sanitizes, clamps, and summarizes local boot phase durations with total and per-phase share percentages. */
+export function summarizeBootTelemetry(sample: BootTelemetrySample): BootTelemetrySummary {
+  const valid: { key: BootPhaseKey; label: string; ms: number }[] = [];
+  const skippedPhases: BootPhaseKey[] = [];
+
+  for (const { key, label } of BOOT_PHASES) {
+    const raw = sample[key];
+    if (raw === undefined || raw === null || !Number.isFinite(raw)) {
+      skippedPhases.push(key);
+      continue;
+    }
+    const ms = raw < 0 ? 0 : raw;
+    valid.push({ key, label, ms });
+  }
+
+  let totalMs = 0;
+  for (const entry of valid) totalMs += entry.ms;
+
+  const phases: BootPhaseEntry[] = valid.map(({ key, label, ms }) => ({
+    key,
+    label,
+    ms,
+    sharePct: totalMs > 0 ? Math.round((ms / totalMs) * 1000) / 10 : 0,
+  }));
+
+  return { phases, totalMs, skippedPhases, localOnly: true };
+}
+
+/** Formats local boot phase durations into a concise single-line telemetry summary (no network I/O). */
+export function formatBootTelemetry(
+  input: BootTelemetrySample | BootTelemetrySummary,
+  opts: { includeSkipped?: boolean } = {},
+): string {
+  const summary = isBootTelemetrySummary(input) ? input : summarizeBootTelemetry(input);
+  if (summary.phases.length === 0) {
+    return "Boot telemetry (local): no valid phase durations";
+  }
+  const parts = summary.phases.map(
+    (phase) => `${phase.label} ${formatDurationMs(phase.ms)} (${phase.sharePct.toFixed(1)}%)`,
+  );
+  const base = `Boot telemetry (local): total ${formatDurationMs(summary.totalMs)} — ${parts.join(", ")}`;
+  if (opts.includeSkipped && summary.skippedPhases.length > 0) {
+    return `${base} [skipped: ${summary.skippedPhases.join(", ")}]`;
+  }
+  return base;
+}
