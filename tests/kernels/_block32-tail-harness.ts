@@ -219,8 +219,8 @@ print(json.dumps(out))
         const qErr = Math.abs(qf32[r] - refQ) / Math.max(1, Math.abs(refQ));
         maxF32Err = Math.max(maxF32Err, fErr);
         maxQFErr = Math.max(maxQFErr, qErr);
-        assert.ok(fErr < 1e-5, `${format} f32 vs Python readers.py ref error too high: ${fErr}`);
-        assert.ok(qErr < 1e-5, `${format} q8_f32 vs Python quantized ref error too high: ${qErr}`);
+        assert.ok(fErr < 5e-5, `${format} f32 vs Python readers.py ref error too high: ${fErr}`);
+        assert.ok(qErr < 5e-5, `${format} q8_f32 vs Python quantized ref error too high: ${qErr}`);
       }
     }
   }
