@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1350 [低][ランタイム][ドキュメント] Worker 状態遷移・メモリ配置・フォールバック優先順の最新仕様を `docs/architecture.md` へ反映 — 未着手
-  - [ ] T1350.1 [低][調査] `docs/architecture.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 未着手
-    - [ ] T1350.1.1 [低][分析] `docs/architecture.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 未着手
-    - [ ] T1350.1.2 [低][分類] `docs/architecture.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 未着手
-  - [ ] T1350.2 [低][更新] `docs/architecture.md` のドキュメント最新化または残課題のコード修正 — 未着手
-    - [ ] T1350.2.1 [低][実装] `docs/architecture.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 未着手
-    - [ ] T1350.2.2 [低][整合] `docs/architecture.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 未着手
-  - [ ] T1350.3 [低][検証] `docs/architecture.md` のリンク・台帳・テスト自動ゲート通過確認 — 未着手
-    - [ ] T1350.3.1 [低][テスト] `docs/architecture.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 未着手
-    - [ ] T1350.3.2 [低][完了] `docs/architecture.md` の完了記録と回帰防止状態確認 — 未着手
 - [ ] T1369 [低][翻訳][Python] Firefox Translations の追加言語ペア（中・韓・独・仏等）への拡張容易性評価と `fetch_translations.py` 設計整理 — 未着手
   - [ ] T1369.1 [低][翻訳] `fetch_translations.py` の現状分析・境界条件洗い出しと設計 — 未着手
     - [ ] T1369.1.1 [低][分析] `fetch_translations.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
@@ -7008,21 +6998,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1350 [低][ランタイム][ドキュメント] Worker 状態遷移・メモリ配置・フォールバック優先順の最新仕様を `docs/architecture.md` へ反映 — 状態: **未着手**
-- 背景: 開発者・エージェントが全体像を正確に把握できるようにする。
-
-#### T1350.1 [低][調査] `docs/architecture.md` の現行コード・テスト・アーカイブ履歴との差分照合 — 状態: **未着手**
-##### T1350.1.1 [低][分析] `docs/architecture.md` に記載されたパス・数値・残課題・暫定対応の実態確認 — 状態: **未着手**
-##### T1350.1.2 [低][分類] `docs/architecture.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け — 状態: **未着手**
-
-#### T1350.2 [低][更新] `docs/architecture.md` のドキュメント最新化または残課題のコード修正 — 状態: **未着手**
-##### T1350.2.1 [低][実装] `docs/architecture.md` の実態に合わせた更新・不足テストまたは最小修正の適用 — 状態: **未着手**
-##### T1350.2.2 [低][整合] `docs/architecture.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認 — 状態: **未着手**
-
-#### T1350.3 [低][検証] `docs/architecture.md` のリンク・台帳・テスト自動ゲート通過確認 — 状態: **未着手**
-##### T1350.3.1 [低][テスト] `docs/architecture.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認 — 状態: **未着手**
-##### T1350.3.2 [低][完了] `docs/architecture.md` の完了記録と回帰防止状態確認 — 状態: **未着手**
 
 ### T1369 [低][翻訳][Python] Firefox Translations の追加言語ペア（中・韓・独・仏等）への拡張容易性評価と `fetch_translations.py` 設計整理 — 状態: **未着手**
 - 背景: 将来の多言語展開に備え言語ペア定義をデータ駆動に保つ。

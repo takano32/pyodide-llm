@@ -7685,6 +7685,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1349.3](T1349.md) [低][検証] `pagehide` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1349.3.1](T1349.md) [低][テスト] `pagehide` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1349.3.2](T1349.md) [低][CI] `pagehide` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1350](T1350.md) [低][ランタイム][ドキュメント] Worker 状態遷移・メモリ配置・フォールバック優先順の最新仕様を `docs/architecture.md` へ反映
+  - [x] [T1350.1](T1350.md) [低][調査] `docs/architecture.md` の現行コード・テスト・アーカイブ履歴との差分照合
+    - [x] [T1350.1.1](T1350.md) [低][分析] `docs/architecture.md` に記載されたパス・数値・残課題・暫定対応の実態確認
+    - [x] [T1350.1.2](T1350.md) [低][分類] `docs/architecture.md` の解消済み項目・要修正項目・回帰テスト化対象の切り分け
+  - [x] [T1350.2](T1350.md) [低][更新] `docs/architecture.md` のドキュメント最新化または残課題のコード修正
+    - [x] [T1350.2.1](T1350.md) [低][実装] `docs/architecture.md` の実態に合わせた更新・不足テストまたは最小修正の適用
+    - [x] [T1350.2.2](T1350.md) [低][整合] `docs/architecture.md` の関連ドキュメント・`TASKS.md`・`docs/tasks/` 相互リンク整合確認
+  - [x] [T1350.3](T1350.md) [低][検証] `docs/architecture.md` のリンク・台帳・テスト自動ゲート通過確認
+    - [x] [T1350.3.1](T1350.md) [低][テスト] `docs/architecture.md` の `test_docs_links.py`・`ledger.py --check`・`gen_changelog.py --check` 通過確認
+    - [x] [T1350.3.2](T1350.md) [低][完了] `docs/architecture.md` の完了記録と回帰防止状態確認
 - [x] [T1351](T1351.md) [高][翻訳][Python] Firefox Translations Marian 翻訳（`marian.py` / `translation.py` / `translating.py`）の英日・日英長文段落における文分割（`sentence_stream.py`）精度と改行・記号保持テスト拡充
   - [x] [T1351.1](T1351.md) [高][翻訳] `marian.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1351.1.1](T1351.md) [高][分析] `marian.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

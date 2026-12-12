@@ -83,3 +83,49 @@ flowchart TB
 | Corrupt `meta.json`, truncated `model.bin`, or zero-filled checkpoint | Interrupted write or browser storage corruption | `verifyCheckpointHeaderAndSize()` rejects broken files on open; `planOpfsGcClient()` isolates `.tmp`/`.part`/`.incomplete` orphans | Run OPFS Repair / GC (`opfs-repair.ts`) or delete the affected model entry and re-download |
 | `SecurityError` / low quota (`<= 256 MiB`) | Private/incognito window or blocked OPFS permission | `detectEphemeralStorage()` displays a dismissible non-persistent warning banner (`#ephemeral-storage-banner`) | Switch to a standard window if persistent caching is needed; small models still run ephemerally |
 | OPFS & Cache API unavailable (legacy browser) | Older browser lacking `navigator.storage.getDirectory` | `opfsOpens()` returns `false` without throwing; falls back to in-memory execution with `assessInMemoryModelFallback()` size warning | Use models within the recommended RAM ceiling (default 512 MiB, tighter on low-RAM devices) |
+
+## Worker Lifecycle, Memory Placement & Fallback Priority
+
+The inference runtime runs in a dedicated Web Worker (`src/runtime/worker.ts` + `src/runtime/worker/*`) isolated from the UI thread. Boot progress, model switching, memory placement, worker pool degradation, and tab teardown follow deterministic state transitions and fallback ladders.
+
+### Worker State Transitions
+
+```mermaid
+stateDiagram-v2
+  [*] --> cold
+  cold --> pyodide: Boot Worker & load Pyodide
+  pyodide --> kernels: Compile WASM SIMD / WebGPU kernels
+  kernels --> model: Open OPFS/Cache checkpoint & place weights
+  model --> ready: Initialize tokenizer & KV cache
+  ready --> generating: start / generate turn
+  generating --> ready: EOS / stop / abort
+  ready --> switching: Select another model
+  switching --> model: Reuse Pyodide + WASM + TokenizerBytesCache (planModelSwitchReuse)
+  ready --> teardown: pagehide / beforeunload
+  generating --> teardown: pagehide / beforeunload
+  teardown --> [*]: GPU destroy → OPFS closeAllOpenSyncHandles → Worker terminate → BroadcastChannel close
+```
+
+- **Boot Phase Stepper (`src/page/remaining.ts`)**: `inferBootPhase()` maps worker status messages onto four ordered phases (`pyodide` → `kernels` → `model` → `ready`) rendered via `buildBootPhaseSteps()` / `renderBootPhaseStepperHtml()`.
+- **Model-Switch Reuse (`src/runtime/worker/reuse.ts`)**: `planModelSwitchReuse()` keeps the Pyodide runtime, compiled WASM kernels, shared `WebAssembly.Memory` (when capacity fits), and bounded LRU `TokenizerBytesCache` across model switches while rebuilding model-specific weight buffers and KV caches.
+- **Deterministic Teardown (`src/page/multitab-sync.ts`)**: `createPagehideCleanup()` executes idempotent, fault-isolated cleanup in strict order — GPU device/buffer release → OPFS `closeAllOpenSyncHandles()` → Worker termination → `BroadcastChannel` close — so a single failing step never leaks downstream resources.
+
+### Memory Placement & Mobile Staging Caps
+
+Placement decisions (`src/runtime/forward/alone.ts`, `src/runtime/forward/aloneplan.ts`, verified by `tests/unit/device-memory-placement-matrix.test.ts`) scale with `navigator.deviceMemory`:
+
+| `deviceMemory` (GiB) | Dual-Copy (`both`) Ceiling (`room`) | Default Placement When Model Fits GPU | CPU→GPU Streaming Staging Window (`gpuOnlyFlowBytes`) |
+|---|---|---|---|
+| `<= 2` | `1.0 GiB` (`deviceMemory / 2`) | `gpu` (avoids dual CPU+GPU copy) | `16 MiB` (`FLOW_BYTES_MOBILE`) |
+| `4` | `2.0 GiB` (`deviceMemory / 2`) | `gpu` for `> 2.0 GiB`; `both` when `<= 2.0 GiB` | `16 MiB` (`FLOW_BYTES_MOBILE`) |
+| `8` or unspecified | `6.5 GiB` (`BOTH_ON_8`) | `both` up to `6.5 GiB`; `gpu` above | `32 MiB` (`FLOW_BYTES_MID` at `<= 8 GiB`) / `64 MiB` (`FLOW_BYTES_DEFAULT` above `8 GiB`) |
+
+- **Peak RAM Savings (`measureGpuOnlyPeakRamSavings`)**: Streaming weights directly into GPU buffers under the `gpuOnlyFlowBytes` cap avoids holding a full CPU copy, reducing peak RAM by ~85% on 3B checkpoints and ~93% on 7B checkpoints.
+- **Structured Turn Telemetry (`src/page/diagnostics.ts`)**: `InferenceMetricsHistory` records per-turn TTFT, decode tok/s, peak memory, and placement mode in a bounded ring buffer exportable as JSON.
+
+### Fallback Priority Ladders
+
+1. **Compute Backend Priority**: `WebGPU (f16 / f32)` → `WASM Relaxed SIMD` → `WASM SIMD` → `NumPy (Pyodide CPU fallback)`. When WebGPU is unavailable, blocked, or loses its device, execution falls back automatically without requiring a page reload.
+2. **WASM Worker Pool Degradation (`src/runtime/worker/pool.ts`)**: When `SharedArrayBuffer` (`crossOriginIsolated`) is available, `spawnWorkerPoolWithDegradation()` walks `buildThreadDegradationLadder()` (`8 → 4 → 2 → 1`) with per-level retry and deterministic cleanup of partially spawned workers before degrading to single-threaded execution.
+3. **Storage & Download Resilience (`src/page/offline.ts`, `src/page/persistence.ts`)**: `OPFS` → `Cache API` → in-memory fallback (with RAM ceiling check via `assessInMemoryModelFallback()`). Interrupted downloads auto-resume on `online` and `visibilitychange` via `DownloadAutoResumeController` unless cancelled or deferred by `saveData`.
+4. **Unhandled Rejection Recovery (`src/page/support-report.ts`)**: `attachUnhandledRejectionRecovery()` classifies uncaught rejections (`memory` / `storage` / `network` / `gpu` / `unknown`), deduplicates rapid bursts, logs sanitized events to `errorRing`, and presents an accessible reload/dismiss toast (`showRecoveryToast`).
