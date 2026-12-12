@@ -8245,6 +8245,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1406.3](T1406.md) [低][CI] `tests/unit/test_python_ts_boundary.py` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T1406.3.1](T1406.md) [低][CI] `tests/unit/test_python_ts_boundary.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T1406.3.2](T1406.md) [低][記録] `tests/unit/test_python_ts_boundary.py` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T1407](T1407.md) [低][CI][性能] `docs/notes/ci-optimization-t918.md` に `models-v3-` キャッシュと `naga` 最適化の実測結果を追記
+  - [x] [T1407.1](T1407.md) [低][CI] `docs/notes/ci-optimization-t918.md` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T1407.1.1](T1407.md) [低][分析] `docs/notes/ci-optimization-t918.md` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T1407.1.2](T1407.md) [低][設計] `docs/notes/ci-optimization-t918.md` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T1407.2](T1407.md) [低][実装] `docs/notes/ci-optimization-t918.md` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T1407.2.1](T1407.md) [低][実装] `docs/notes/ci-optimization-t918.md` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T1407.2.2](T1407.md) [低][検証] `docs/notes/ci-optimization-t918.md` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T1407.3](T1407.md) [低][CI] `docs/notes/ci-optimization-t918.md` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T1407.3.1](T1407.md) [低][CI] `docs/notes/ci-optimization-t918.md` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T1407.3.2](T1407.md) [低][記録] `docs/notes/ci-optimization-t918.md` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T1411](T1411.md) [高][品質][型安全] `npm run types` の `CAST_MOST = 59` キャスト数を段階的に削減し型ガード関数へ置換（目標 40 以下）
   - [x] [T1411.1](T1411.md) [高][監査] `npm run types` の該当箇所全数抽出とリスク分類
     - [x] [T1411.1.1](T1411.md) [高][分析] `npm run types` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定

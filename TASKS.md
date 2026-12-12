@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1407 [低][CI][性能] `docs/notes/ci-optimization-t918.md` に `models-v3-` キャッシュと `naga` 最適化の実測結果を追記 — 未着手
-  - [ ] T1407.1 [低][CI] `docs/notes/ci-optimization-t918.md` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T1407.1.1 [低][分析] `docs/notes/ci-optimization-t918.md` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T1407.1.2 [低][設計] `docs/notes/ci-optimization-t918.md` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T1407.2 [低][実装] `docs/notes/ci-optimization-t918.md` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T1407.2.1 [低][実装] `docs/notes/ci-optimization-t918.md` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T1407.2.2 [低][検証] `docs/notes/ci-optimization-t918.md` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T1407.3 [低][CI] `docs/notes/ci-optimization-t918.md` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T1407.3.1 [低][CI] `docs/notes/ci-optimization-t918.md` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T1407.3.2 [低][記録] `docs/notes/ci-optimization-t918.md` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T1408 [低][CI][テスト] ローカル環境向けワンコマンド事前検証スクリプト（`types` + `silent-check` + `workflows-check` + `ledger` + `validate_wgsl` + `build` + `dist-check`）整備 — 未着手
   - [ ] T1408.1 [低][CI] `types` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T1408.1.1 [低][分析] `types` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -6818,21 +6808,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1407 [低][CI][性能] `docs/notes/ci-optimization-t918.md` に `models-v3-` キャッシュと `naga` 最適化の実測結果を追記 — 状態: **未着手**
-- 背景: CI 最適化の履歴と効果を記録し次の改善判断に活かす。
-
-#### T1407.1 [低][CI] `docs/notes/ci-optimization-t918.md` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T1407.1.1 [低][分析] `docs/notes/ci-optimization-t918.md` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T1407.1.2 [低][設計] `docs/notes/ci-optimization-t918.md` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T1407.2 [低][実装] `docs/notes/ci-optimization-t918.md` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T1407.2.1 [低][実装] `docs/notes/ci-optimization-t918.md` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T1407.2.2 [低][検証] `docs/notes/ci-optimization-t918.md` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T1407.3 [低][CI] `docs/notes/ci-optimization-t918.md` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T1407.3.1 [低][CI] `docs/notes/ci-optimization-t918.md` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T1407.3.2 [低][記録] `docs/notes/ci-optimization-t918.md` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T1408 [低][CI][テスト] ローカル環境向けワンコマンド事前検証スクリプト（`types` + `silent-check` + `workflows-check` + `ledger` + `validate_wgsl` + `build` + `dist-check`）整備 — 状態: **未着手**
 - 背景: プッシュ前のローカル検証漏れをゼロにする。
