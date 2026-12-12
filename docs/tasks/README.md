@@ -6905,6 +6905,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2672.3](T2672.md) [中][CI] `tsc -b` の GitHub Actions 実走グリーン確認と運用記録
     - [x] [T2672.3.1](T2672.md) [中][CI] `tsc -b` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
     - [x] [T2672.3.2](T2672.md) [中][記録] `tsc -b` の変更点と運用手順を関連ドキュメントへ反映
+- [x] [T2769](T2769.md) [高][互換][ブラウザ] クロスブラウザ互換テスト: Popover API (`popover="auto"` / `:popover-open` / `beforetoggle` / `toggle`)
+  - [x] [T2769.1](T2769.md) [高][準備] `popover="auto"` の検証手順・テストケース・計測条件確定
+    - [x] [T2769.1.1](T2769.md) [高][設計] `popover="auto"` の再現手順・合格基準（速度・メモリ・エラー0・表示崩れ0）定義
+    - [x] [T2769.1.2](T2769.md) [高][環境] `popover="auto"` の対象端末/ブラウザ版・デバッグ接続（`chrome://inspect` / Web Inspector）準備
+  - [x] [T2769.2](T2769.md) [高][検証] `popover="auto"` の実測実行・ログ/JSON 採取・不具合切り分け
+    - [x] [T2769.2.1](T2769.md) [高][実機] `popover="auto"` の通し実行およびコンソール/メモリ/フレームレート/計測 JSON 採取
+    - [x] [T2769.2.2](T2769.md) [高][修正] `popover="auto"` で検出された端末固有不具合の原因特定と最小修正適用
+  - [x] [T2769.3](T2769.md) [中][記録] `popover="auto"` の結果アーカイブと自動回帰ゲート反映
+    - [x] [T2769.3.1](T2769.md) [中][記録] `popover="auto"` の実測結果を `docs/notes/benchmarks/` および `docs/notes/owner-devices.md` へ反映
+    - [x] [T2769.3.2](T2769.md) [中][テスト] `popover="auto"` で得た境界条件を契約テスト・ブラウザ E2E へ還元
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
