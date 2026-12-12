@@ -10855,6 +10855,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1669.3](T1669.md) [低][検証] `src/python/engine/sentence_stream.py` の単体・結合回帰テスト追加と CI 通過確認
     - [x] [T1669.3.1](T1669.md) [低][テスト] `src/python/engine/sentence_stream.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
     - [x] [T1669.3.2](T1669.md) [低][CI] `src/python/engine/sentence_stream.py` の本番ビルド・`dist-check`・関連スイート通過確認
+- [x] [T1670](T1670.md) [低][Python][エンジン] `src/python/engine/sparse_attn.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
+  - [x] [T1670.1](T1670.md) [低][Python] `src/python/engine/sparse_attn.py` の現状分析・境界条件洗い出しと設計
+    - [x] [T1670.1.1](T1670.md) [低][分析] `src/python/engine/sparse_attn.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
+    - [x] [T1670.1.2](T1670.md) [低][設計] `src/python/engine/sparse_attn.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義
+  - [x] [T1670.2](T1670.md) [低][Python] `src/python/engine/sparse_attn.py` の実装改修・エラー耐性およびリソース管理強化
+    - [x] [T1670.2.1](T1670.md) [低][実装] `src/python/engine/sparse_attn.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装
+    - [x] [T1670.2.2](T1670.md) [低][整合] `src/python/engine/sparse_attn.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認
+  - [x] [T1670.3](T1670.md) [低][検証] `src/python/engine/sparse_attn.py` の単体・結合回帰テスト追加と CI 通過確認
+    - [x] [T1670.3.1](T1670.md) [低][テスト] `src/python/engine/sparse_attn.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認
+    - [x] [T1670.3.2](T1670.md) [低][CI] `src/python/engine/sparse_attn.py` の本番ビルド・`dist-check`・関連スイート通過確認
 - [x] [T1671](T1671.md) [中][Python][エンジン] `src/python/engine/speculative.py` の単体テストカバレッジ拡充・異常系ガードおよびメモリ境界検証
   - [x] [T1671.1](T1671.md) [中][Python] `src/python/engine/speculative.py` の現状分析・境界条件洗い出しと設計
     - [x] [T1671.1.1](T1671.md) [中][分析] `src/python/engine/speculative.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
