@@ -29,3 +29,57 @@ System layout and runtime boundaries for Pyodide LLM. Contributor rules and pitf
 - **Hybrid / Stateful Architectures**: Qwen3.5 (Gated DeltaNet linear attention + full attention), LFM2/LFM2.5/LFM3 (short-conv + attention + per-head gates), SmolLM3 (selective no-RoPE layers via `unturned`), StableLM (LayerNorm + partial RoPE), Sparse MoE (Qwen3 MoE, Qwen3.5 MoE, Qwen4, Mixtral, Ergo with OPFS LRU expert paging in `forward/expert-cache.ts`), Qwen Sparse Attention (`sparse_attn`), Gated Residuals (`gated_residual`), N-gram PLE (`ngram_ple`), Ergo double-RMSNorm + per-dim residual gate, and non-generative decision heads (`forwardHidden()`, `schema_record.py`, `joint_head.py`, `pointer_head.py`).
 - **Downloading & GGUF**: 203 of the 224 Hugging Face entries in the list are fetched as a GGUF (170 as Q8_0, plus ternary PQ2_0/PTQ1_0, 1-bit Q1_0, and 21 llama.cpp K/IQ block models), streamed in 8–16 MiB chunks and persisted in OPFS / Cache API.
 - **Tokenizers**: llama2.c BPE, SentencePiece Unigram (with embedded normalizer map), byte-level BPE (`qwen.tiktoken`, GPT-2/SmolLM2/Qwen/Llama 3/Qwen3.5/MiniCPM5), and PLaMo tokenizer.
+
+## Storage, Multi-Tab Locking & Cache Repair
+
+Persistent model checkpoints and partial downloads are stored in OPFS (`converted-v1/<encoded-name>/`) with Cache API (`src/runtime/kept/cache.ts`) and in-memory fallback (`assessInMemoryModelFallback`) for legacy or private-mode browsers.
+
+```mermaid
+flowchart TB
+  subgraph Page["Page / UI Layer"]
+    LIST["src/page/list.ts (UI & Quota)"]
+    PERSIST["src/page/persistence.ts (Quota, Ephemeral Warn, Bulk Clear, Keys)"]
+    REPAIR["src/page/opfs-repair.ts (Orphan/Broken GC)"]
+    SYNC["src/page/multitab-sync.ts (Web Locks & BroadcastChannel)"]
+  end
+
+  subgraph Lock["Cross-Tab Coordination"]
+    WEBLOCK["navigator.locks (Exclusive OPFS / GC Lock)"]
+    BCAST["BroadcastChannel (unload-request / unload-ack)"]
+    PROTO["src/python/engine/multitab.py (TabProtocolStateMachine)"]
+  end
+
+  subgraph Storage["Worker & Storage Backends"]
+    OPFS["src/runtime/kept/opfs.ts (SyncAccessHandle + OpfsManifestCache + O(1) Header Check)"]
+    CACHE["src/runtime/kept/cache.ts (8 MiB Chunked Cache API Fallback)"]
+    MEM["In-Memory Fallback (512 MiB Soft Cap)"]
+  end
+
+  LIST --> PERSIST
+  LIST --> OPFS
+  REPAIR --> WEBLOCK
+  SYNC --> WEBLOCK
+  SYNC --> BCAST
+  BCAST -. mirrors .-> PROTO
+  WEBLOCK --> OPFS
+  OPFS -- "OPFS unavailable" --> CACHE
+  CACHE -- "Cache API unavailable" --> MEM
+```
+
+### Storage & Concurrency Invariants
+
+- **Atomic Commit Order**: `model.bin` and `tokenizer.bin` are written before `manifest.json`; directories lacking a valid `manifest.json` are treated as incomplete/orphan artifacts and reclaimed by `opfs-repair.ts` (`planOpfsGcClient`).
+- **O(1) Startup Integrity Check**: `opfs.open()` invokes `verifyCheckpointHeaderAndSize()` to validate exact byte length, 64-byte header magic (GGUF / safetensors / llama2.c, rejecting zero-filled files), and 16-byte tail readability without hashing multi-gigabyte checkpoints.
+- **Manifest Listing Cache**: `OpfsManifestCache` caches directory scans with TTL and storage-root isolation, updated incrementally on `keep()` / `forget()` and cleared via `invalidateOpfsManifestCache()`.
+- **Multi-Tab Lock & Crash Release**: Exclusive OPFS writes and GC run under `navigator.locks` (`withOpfsWebLock` / `withOpfsGcLock`), so tab crashes or reloads release locks automatically without deadlocking sibling tabs. All `SyncAccessHandle` instances are tracked and closed deterministically on worker shutdown (`closeAllOpenSyncHandles()`).
+- **Unified Settings Keys**: `persistence.ts` and `remembered.ts` share the `pyodide-llm:*` namespace (`STORAGE_KEYS`, `REMEMBERED_KEY_SPEC`) with lossless migration (`migrateLegacyStorageKeys`) from unprefixed legacy keys.
+
+### Failure Recovery Runbook
+
+| Symptom / Error | Root Cause | Automatic Mitigation | User / Operator Recovery |
+|---|---|---|---|
+| `QuotaExceededError` during download or conversion | Browser origin quota exhausted | `ensureOpfsSpace()` rolls back partial writes and evicts LRU unpinned checkpoints (`selectLruEvictions`) | Open Storage panel → delete unused models or run scoped bulk clear (`"temp-only"` / `"all"`) to refresh quota immediately |
+| `NoModificationAllowedError` / `InvalidStateError` | Another tab or crashed worker holds an OPFS `SyncAccessHandle` | `withOpfsWebLock` serializes access; `closeAllOpenSyncHandles()` releases handles on unload | Close duplicate tabs running the same model, or reload the tab so Web Locks releases the crashed lock |
+| Corrupt `meta.json`, truncated `model.bin`, or zero-filled checkpoint | Interrupted write or browser storage corruption | `verifyCheckpointHeaderAndSize()` rejects broken files on open; `planOpfsGcClient()` isolates `.tmp`/`.part`/`.incomplete` orphans | Run OPFS Repair / GC (`opfs-repair.ts`) or delete the affected model entry and re-download |
+| `SecurityError` / low quota (`<= 256 MiB`) | Private/incognito window or blocked OPFS permission | `detectEphemeralStorage()` displays a dismissible non-persistent warning banner (`#ephemeral-storage-banner`) | Switch to a standard window if persistent caching is needed; small models still run ephemerally |
+| OPFS & Cache API unavailable (legacy browser) | Older browser lacking `navigator.storage.getDirectory` | `opfsOpens()` returns `false` without throwing; falls back to in-memory execution with `assessInMemoryModelFallback()` size warning | Use models within the recommended RAM ceiling (default 512 MiB, tighter on low-RAM devices) |
