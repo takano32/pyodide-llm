@@ -58,6 +58,10 @@ permissions:
   # T233: the extra commands may fetch what an earlier run kept (gh run download)
   actions: read
 
+concurrency:
+  group: tests-${{ github.ref }}-${{ inputs.runner || 'ubuntu-latest' }}-${{ inputs.full && 'full' || 'light' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
 jobs:
   tests:
     name: tests (${{ (github.event_name == 'schedule' || inputs.full == true || inputs.full == 'true') && 'full' || 'light' }})
