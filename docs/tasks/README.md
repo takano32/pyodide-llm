@@ -12205,6 +12205,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1804.3](T1804.md) [中][検証] `src/runtime/gpu/block.ts` の `naga`・Dawn・数値一致回帰テスト固定
     - [x] [T1804.3.1](T1804.md) [中][テスト] `src/runtime/gpu/block.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
     - [x] [T1804.3.2](T1804.md) [中][CI] `src/runtime/gpu/block.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
+- [x] [T1805](T1805.md) [低][WebGPU][検証] `src/runtime/gpu/convolution.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
+  - [x] [T1805.1](T1805.md) [低][WebGPU] `src/runtime/gpu/convolution.ts` の仕様・バインドレイアウト・境界条件棚卸し
+    - [x] [T1805.1.1](T1805.md) [低][WGSL] `src/runtime/gpu/convolution.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
+    - [x] [T1805.1.2](T1805.md) [低][WebGPU] `src/runtime/gpu/convolution.ts` の f16 上限・ワークグループ共有メモリ・エラー境界（`device.lost` / OOM）要件定義
+  - [x] [T1805.2](T1805.md) [低][WGSL] `src/runtime/gpu/convolution.ts` の実装改修・シェーダ最適化と CPU フォールバック整合
+    - [x] [T1805.2.1](T1805.md) [低][WGSL] `src/runtime/gpu/convolution.ts` の WGSL / WebGPU パイプライン実装更新および `python3 scripts/build_wgsl.py` 同期
+    - [x] [T1805.2.2](T1805.md) [低][WebGPU] `src/runtime/gpu/convolution.ts` の失敗時フォールバック・バッファ解放・リソースリーク防止組み込み
+  - [x] [T1805.3](T1805.md) [低][検証] `src/runtime/gpu/convolution.ts` の `naga`・Dawn・数値一致回帰テスト固定
+    - [x] [T1805.3.1](T1805.md) [低][テスト] `src/runtime/gpu/convolution.ts` の `validate_wgsl.ts`（`naga` 0エラー）および契約テスト追加・通過確認
+    - [x] [T1805.3.2](T1805.md) [低][CI] `src/runtime/gpu/convolution.ts` の CPU リファレンス数値一致・`gpu-prompt.yml` / `tests.yml` 通過確認
 - [x] [T1806](T1806.md) [高][WebGPU][検証] `src/runtime/gpu/device.ts` の `naga`・Dawn 互換性監査および境界次元・数値精度・バッファ解放テスト強化
   - [x] [T1806.1](T1806.md) [高][WebGPU] `src/runtime/gpu/device.ts` の仕様・バインドレイアウト・境界条件棚卸し
     - [x] [T1806.1.1](T1806.md) [高][WGSL] `src/runtime/gpu/device.ts` のバインドグループ・uniform 16B 整列・`layout` 共有整合・非倍数次元エッジケース洗い出し
