@@ -477,6 +477,10 @@ class Llama(_LlamaForwardMixin):
         """T910.1.2: rewind KV cache to `pos`, zeroing positions >= pos."""
         return truncate_kv_cache(self, pos)
 
+    def reset_state(self) -> None:
+        """T1185: clear attention KV caches and any recurrent hybrid states back to position 0."""
+        self.truncate_kv(0)
+
     def export_kv_snapshot(
         self,
         *,

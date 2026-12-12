@@ -114,6 +114,13 @@ def truncate_kv_cache(model: Any, pos: int) -> int:
             _zero_cache_from(key_cache, pos)
         if value_cache is not None:
             _zero_cache_from(value_cache, pos)
+    if pos == 0:
+        for state_name in getattr(model, "states", ()):
+            arr = getattr(model, state_name, None)
+            if isinstance(arr, np.ndarray):
+                arr.fill(0)
+        if hasattr(model, "state_at"):
+            model.state_at = 0
     prev = list(getattr(model, "_kv_tokens", ()))
     model._kv_tokens = prev[:pos]
     return len(model._kv_tokens)
