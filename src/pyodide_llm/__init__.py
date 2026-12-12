@@ -1,5 +1,8 @@
-"""pyodide-llm: Pure-Python LLM inference, translation, and structured decision engine."""
+"""pyodide-llm: Pure-Python LLM inference, translation, and structured decision engine (T1687)."""
+
 from __future__ import annotations
+
+from typing import Final
 
 from pyodide_llm.api import (
     JsonSchemaGrammar,
@@ -18,9 +21,9 @@ from pyodide_llm.api import (
     translate,
 )
 
-__version__ = "0.1.0"
+__version__: Final[str] = "0.1.0"
 
-__all__ = [
+__all__: list[str] = [
     "JsonSchemaGrammar",
     "Model",
     "NumpySampler",
@@ -37,3 +40,13 @@ __all__ = [
     "stream",
     "translate",
 ]
+
+
+def __dir__() -> list[str]:
+    return sorted(__all__)
+
+
+def __getattr__(name: str) -> object:
+    if not isinstance(name, str):
+        raise TypeError(f"module attribute name must be str, got {type(name).__name__}")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
