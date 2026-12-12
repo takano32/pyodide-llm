@@ -15,7 +15,7 @@ import { deviceKey, deviceFeatures } from "../shaders/key.ts";
 import { Failure, kindOf, errorMessage } from "../failure.ts";
 import { REASONS } from "../forward/reasons.ts";
 import { PACKINGS, packingsOf, isBlock, asTernary, spreadBits } from "./packings.ts";
-import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger, stagingPoolFor } from "./pipeline-cache.ts";
+import { layoutCacheFor, compilePipelinesParallel, withGpuErrorScope, attachUncapturedErrorLogger, stagingPoolFor, bindGroupCacheFor } from "./pipeline-cache.ts";
 import type { PipelineCompileStats, GpuBufferPoolStats } from "./pipeline-cache.ts";
 import type { FromGpu, GpuPacking, Matrices, Opened, Remembered, Started, Tables, Tokens as TokensPlan } from "../contracts/gpu/protocol.ts";
 import type { Own } from "../shaders/prompt.ts";
@@ -373,8 +373,13 @@ function normShape(m: Model, size: number, at: number, eps: number, first = 0) {
 }
 // (a buffer, or { buffer, offset, size }: a part of one, T155's pieces of a matrix writing into their rows of the output)
 // (a buffer's binding is its place among them; T547.2.3: null, none there: the scales of a matrix whose blocks hold them)
-const bind = (m: Model, pipeline: GPUComputePipeline, buffers: (Bound | null)[]) => m.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-  entries: buffers.flatMap((buffer, binding) => (buffer ? [{ binding, resource: buffer.buffer ? buffer : { buffer } }] : [])) });
+const bind = (m: Model, pipeline: GPUComputePipeline, buffers: (Bound | null)[]) =>
+  bindGroupCacheFor(m.device).getOrCreate(
+    pipeline,
+    buffers.flatMap((entry, binding) =>
+      entry ? [{ binding, buffer: entry.buffer ?? entry, offset: entry.buffer ? entry.offset : undefined, size: entry.buffer ? entry.size : undefined }] : [],
+    ),
+  );
 function dispatch(pass: GPUComputePassEncoder, pipeline: GPUComputePipeline, group: GPUBindGroup, x: number, y = 1, z = 1) {
   if (!Number.isInteger(x) || x < 0 || !Number.isInteger(y) || y < 0 || !Number.isInteger(z) || z < 0) {
     throw new Error(`dispatch: invalid workgroup counts (${x}, ${y}, ${z})`);

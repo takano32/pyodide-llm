@@ -455,3 +455,111 @@ export function stagingPoolFor(device: GPUDevice): GpuStagingBufferPool {
   }
   return pool;
 }
+
+export type BindGroupCacheStats = {
+  hits: number;
+  misses: number;
+  evictions: number;
+  size: number;
+};
+
+export type BindGroupEntrySpec = {
+  readonly binding: number;
+  readonly buffer: GPUBuffer;
+  readonly offset?: number;
+  readonly size?: number;
+};
+
+/**
+ * T1068: Per-device GPUBindGroup cache keyed by WeakMap object identity of
+ * (pipeline, binding, buffer, offset, size) so inference loops perform zero
+ * redundant createBindGroup() allocations.
+ */
+export class GpuBindGroupCache {
+  private readonly device: GPUDevice;
+  private readonly maxEntries: number;
+  private readonly ids = new WeakMap<object, number>();
+  private readonly cache = new Map<string, GPUBindGroup>();
+  private nextId = 1;
+  private hits = 0;
+  private misses = 0;
+  private evictions = 0;
+
+  constructor(device: GPUDevice, maxEntries = 4096) {
+    this.device = device;
+    this.maxEntries = Math.max(1, maxEntries);
+  }
+
+  private idOf(obj: object): number {
+    let id = this.ids.get(obj);
+    if (id === undefined) {
+      id = this.nextId++;
+      this.ids.set(obj, id);
+    }
+    return id;
+  }
+
+  keyFor(pipeline: GPUComputePipeline, entries: readonly BindGroupEntrySpec[], groupIndex = 0): string {
+    const parts: string[] = [`p${this.idOf(pipeline)}@g${groupIndex}`];
+    for (const e of entries) {
+      const off = e.offset ?? 0;
+      const sz = e.size ?? -1;
+      parts.push(`${e.binding}:${this.idOf(e.buffer)}@${off}:${sz}`);
+    }
+    return parts.join("|");
+  }
+
+  getOrCreate(pipeline: GPUComputePipeline, entries: readonly BindGroupEntrySpec[], groupIndex = 0): GPUBindGroup {
+    const key = this.keyFor(pipeline, entries, groupIndex);
+    const existing = this.cache.get(key);
+    if (existing) {
+      this.hits += 1;
+      return existing;
+    }
+    this.misses += 1;
+    const bg = this.device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(groupIndex),
+      entries: entries.map((e) => ({
+        binding: e.binding,
+        resource:
+          e.offset !== undefined || e.size !== undefined
+            ? { buffer: e.buffer, ...(e.offset !== undefined ? { offset: e.offset } : {}), ...(e.size !== undefined ? { size: e.size } : {}) }
+            : { buffer: e.buffer },
+      })),
+    });
+    if (this.cache.size >= this.maxEntries) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) {
+        this.cache.delete(oldest);
+        this.evictions += 1;
+      }
+    }
+    this.cache.set(key, bg);
+    return bg;
+  }
+
+  clear(): void {
+    this.cache.clear();
+  }
+
+  stats(): BindGroupCacheStats {
+    return {
+      hits: this.hits,
+      misses: this.misses,
+      evictions: this.evictions,
+      size: this.cache.size,
+    };
+  }
+}
+
+const deviceBindGroupCaches = new WeakMap<GPUDevice, GpuBindGroupCache>();
+
+/** Return the per-device GPUBindGroup cache (T1068). */
+export function bindGroupCacheFor(device: GPUDevice): GpuBindGroupCache {
+  let cache = deviceBindGroupCaches.get(device);
+  if (!cache) {
+    cache = new GpuBindGroupCache(device);
+    deviceBindGroupCaches.set(device, cache);
+  }
+  return cache;
+}

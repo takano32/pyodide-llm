@@ -5,6 +5,7 @@
 import { STORAGE, COPY_DST, COPY_SRC, MAP_READ, UNIFORM, within, buffer, uniform, normShape, validated,
   pipelineOf, widestHead } from "./device.ts";
 import { tablesOf } from "./weights.ts";
+import { bindGroupCacheFor } from "./pipeline-cache.ts";
 import { GROUP, BLOCK_PACKINGS } from "../shaders/common.ts";
 import { fusedParams } from "../shaders/fused.ts";
 import { STATE_BYTES, SAMPLING_BYTES, OUTLIERS_MOST, outliersOf } from "../shaders/run.ts";
@@ -238,8 +239,16 @@ const tokenCodes = ({ dp4a, subgroups, normApart }: Candidate, { apart, gated, u
 
 // a bind group of the bindings given ([binding, a buffer or a range of one] each: the fused shaders skip binding 4
 // where the norm is not on their read)
-export const bindAt = (m: Model, pipeline: GPUComputePipeline, entries: Entry[]) => m.device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
-  entries: entries.map(([binding, buffer]) => ({ binding, resource: buffer.buffer ? buffer : { buffer } })) });
+export const bindAt = (m: Model, pipeline: GPUComputePipeline, entries: Entry[]) =>
+  bindGroupCacheFor(m.device).getOrCreate(
+    pipeline,
+    entries.map(([binding, entry]) => ({
+      binding,
+      buffer: entry.buffer ?? entry,
+      offset: entry.buffer ? entry.offset : undefined,
+      size: entry.buffer ? entry.size : undefined,
+    })),
+  );
 
 // The buffers and uniforms of a token, and the pipelines every form shares (EMBED, SAMPLE; QUANTIZE and the attention
 // are the prompt's). A token's vectors: the stream h, q, the attention's output, SwiGLU's; the logits and SAMPLE's two
