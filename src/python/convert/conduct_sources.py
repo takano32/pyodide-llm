@@ -138,7 +138,7 @@ def says_a_template(tokenizer_config):
 
     try:
         template = json.loads(tokenizer_config, parse_constant=no_json).get("chat_template")
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, TypeError):
         return False
     return template is not None and template is not False and template != 0 and template != ""
 
