@@ -316,11 +316,15 @@ class HybridRagRetriever:
         proper_noun_boost: float = 1.25,
         rerank_candidates: int = 15,
         latency_budget_ms: float | None = None,
+        use_mmr: bool = False,
+        mmr_lambda: float = 0.7,
+        dedup_threshold: float = 0.92,
     ) -> list[SearchHit]:
-        if mode == "vector":
-            return self.vector_index.search(query, top_k=top_k)
-
         pool = max(top_k * 3, rerank_candidates)
+        if mode == "vector":
+            raw = self.vector_index.search(query, top_k=pool if use_mmr else top_k)
+            return select_mmr_hits(raw, top_k=top_k, lambda_mult=mmr_lambda, dedup_threshold=dedup_threshold) if use_mmr else raw[:top_k]
+
         bm25_hits = self.bm25_index.search(query, top_k=pool, proper_noun_boost=proper_noun_boost)
         vec_hits = self.vector_index.search(query, top_k=pool)
         fused = reciprocal_rank_fusion(
@@ -328,17 +332,18 @@ class HybridRagRetriever:
             vec_hits,
             k=rrf_k,
             alpha=alpha,
-            top_k=pool if mode == "hybrid_rerank" else top_k,
+            top_k=pool if (mode == "hybrid_rerank" or use_mmr) else top_k,
         )
         if mode == "hybrid_rerank":
-            return self.reranker.rerank(
+            reranked = self.reranker.rerank(
                 query,
                 fused,
-                top_k=top_k,
+                top_k=pool if use_mmr else top_k,
                 max_candidates=rerank_candidates,
                 latency_budget_ms=latency_budget_ms,
             )
-        return fused[:top_k]
+            return select_mmr_hits(reranked, top_k=top_k, lambda_mult=mmr_lambda, dedup_threshold=dedup_threshold) if use_mmr else reranked[:top_k]
+        return select_mmr_hits(fused, top_k=top_k, lambda_mult=mmr_lambda, dedup_threshold=dedup_threshold) if use_mmr else fused[:top_k]
 
 
 def evaluate_rrf_weights(
@@ -372,3 +377,180 @@ def evaluate_rrf_weights(
             "ndcg_at_k": round(ndcg_sum / n, 4),
         }
     return report
+def _cosine_counter(a: Counter[str], b: Counter[str]) -> float:
+    if not a or not b:
+        return 0.0
+    common = a.keys() & b.keys()
+    if not common:
+        return 0.0
+    dot_val = sum(a[k] * b[k] for k in common)
+    norm_a = math.sqrt(sum(v * v for v in a.values()))
+    norm_b = math.sqrt(sum(v * v for v in b.values()))
+    denom = norm_a * norm_b
+    return float(dot_val / denom) if denom > 1e-12 else 0.0
+
+
+def _cosine_dense(a: Sequence[float], b: Sequence[float]) -> float:
+    n = min(len(a), len(b))
+    if n == 0:
+        return 0.0
+    dot_val = 0.0
+    norm_a = 0.0
+    norm_b = 0.0
+    for i in range(n):
+        va = float(a[i])
+        vb = float(b[i])
+        dot_val += va * vb
+        norm_a += va * va
+        norm_b += vb * vb
+    denom = math.sqrt(norm_a) * math.sqrt(norm_b)
+    return float(dot_val / denom) if denom > 1e-12 else 0.0
+
+
+def _chunk_similarity(
+    a: DocumentChunk,
+    b: DocumentChunk,
+    *,
+    tf_cache: dict[tuple[str, int], Counter[str]],
+    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
+) -> float:
+    if normalize_rag_text(a.text).strip().lower() == normalize_rag_text(b.text).strip().lower():
+        return 1.0
+    if vector_lookup is not None:
+        va = vector_lookup(a)
+        vb = vector_lookup(b)
+        if va is not None and vb is not None:
+            return max(0.0, min(1.0, _cosine_dense(va, vb)))
+    ka = _chunk_key(a)
+    kb = _chunk_key(b)
+    if ka not in tf_cache:
+        tf_cache[ka] = Counter(tokenize_hybrid(a.text))
+    if kb not in tf_cache:
+        tf_cache[kb] = Counter(tokenize_hybrid(b.text))
+    return _cosine_counter(tf_cache[ka], tf_cache[kb])
+
+
+def deduplicate_near_duplicate_hits(
+    hits: Sequence[SearchHit],
+    *,
+    similarity_threshold: float = 0.92,
+    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
+) -> list[SearchHit]:
+    """T1284: Remove exact and high-cosine near-duplicate chunks while keeping top-ranked representatives."""
+    if not (0.0 < similarity_threshold <= 1.0):
+        raise ValueError("similarity_threshold must be in (0.0, 1.0].")
+    if not hits:
+        return []
+    tf_cache: dict[tuple[str, int], Counter[str]] = {}
+    kept: list[SearchHit] = []
+    for cand in sorted(hits, key=lambda h: h.score, reverse=True):
+        is_dup = any(
+            _chunk_similarity(cand.chunk, prev.chunk, tf_cache=tf_cache, vector_lookup=vector_lookup)
+            >= similarity_threshold
+            for prev in kept
+        )
+        if not is_dup:
+            kept.append(cand)
+    return kept
+
+
+def select_mmr_hits(
+    hits: Sequence[SearchHit],
+    *,
+    top_k: int = 5,
+    lambda_mult: float = 0.7,
+    dedup_threshold: float = 0.92,
+    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
+) -> list[SearchHit]:
+    """T1284: Maximal Marginal Relevance (MMR) selection with near-duplicate suppression."""
+    if not (0.0 <= lambda_mult <= 1.0):
+        raise ValueError("lambda_mult must be in [0.0, 1.0].")
+    if top_k <= 0 or not hits:
+        return []
+    deduped = deduplicate_near_duplicate_hits(
+        hits,
+        similarity_threshold=dedup_threshold,
+        vector_lookup=vector_lookup,
+    )
+    if len(deduped) <= 1 or top_k == 1:
+        return deduped[:top_k]
+
+    scores = [h.score for h in deduped]
+    s_min = min(scores)
+    s_max = max(scores)
+    span = s_max - s_min
+    norm_rel = [1.0 if span <= 1e-12 else (s - s_min) / span for s in scores]
+
+    tf_cache: dict[tuple[str, int], Counter[str]] = {}
+    selected_idx: list[int] = [0]
+    remaining = set(range(1, len(deduped)))
+
+    while remaining and len(selected_idx) < top_k:
+        best_idx = -1
+        best_mmr = -1e18
+        for idx in sorted(remaining):
+            max_sim = max(
+                _chunk_similarity(
+                    deduped[idx].chunk,
+                    deduped[sel].chunk,
+                    tf_cache=tf_cache,
+                    vector_lookup=vector_lookup,
+                )
+                for sel in selected_idx
+            )
+            mmr_score = lambda_mult * norm_rel[idx] - (1.0 - lambda_mult) * max_sim
+            if mmr_score > best_mmr:
+                best_mmr = mmr_score
+                best_idx = idx
+        selected_idx.append(best_idx)
+        remaining.remove(best_idx)
+
+    return [deduped[i] for i in selected_idx]
+
+
+def evaluate_mmr_diversity(
+    hits: Sequence[SearchHit],
+    *,
+    top_k: int = 5,
+    lambda_mult: float = 0.7,
+    dedup_threshold: float = 0.92,
+    vector_lookup: Callable[[DocumentChunk], Sequence[float] | None] | None = None,
+) -> dict[str, float | int]:
+    """T1284: Quantitatively compare baseline top-k vs MMR redundancy and unique document coverage."""
+    baseline = sorted(hits, key=lambda h: h.score, reverse=True)[:top_k]
+    mmr_sel = select_mmr_hits(
+        hits,
+        top_k=top_k,
+        lambda_mult=lambda_mult,
+        dedup_threshold=dedup_threshold,
+        vector_lookup=vector_lookup,
+    )
+    tf_cache: dict[tuple[str, int], Counter[str]] = {}
+
+    def _mean_pairwise_sim(items: Sequence[SearchHit]) -> float:
+        if len(items) < 2:
+            return 0.0
+        total = 0.0
+        pairs = 0
+        for i in range(len(items)):
+            for j in range(i + 1, len(items)):
+                total += _chunk_similarity(
+                    items[i].chunk,
+                    items[j].chunk,
+                    tf_cache=tf_cache,
+                    vector_lookup=vector_lookup,
+                )
+                pairs += 1
+        return round(total / pairs, 4) if pairs else 0.0
+
+    base_red = _mean_pairwise_sim(baseline)
+    mmr_red = _mean_pairwise_sim(mmr_sel)
+    return {
+        "baseline_count": len(baseline),
+        "mmr_count": len(mmr_sel),
+        "baseline_redundancy": base_red,
+        "mmr_redundancy": mmr_red,
+        "redundancy_reduction": round(base_red - mmr_red, 4),
+        "unique_docs_baseline": len({h.chunk.doc_id for h in baseline}),
+        "unique_docs_mmr": len({h.chunk.doc_id for h in mmr_sel}),
+    }
