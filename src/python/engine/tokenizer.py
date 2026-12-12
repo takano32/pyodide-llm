@@ -60,6 +60,13 @@ _SINGLE_BYTE: tuple[bytes, ...] = tuple(bytes((b,)) for b in range(256))
 
 
 _SURROGATE_RE = re.compile(r"[\ud800-\udfff]")
+# T1380: Shared score written by converter for non-matchable pieces (strictly between UNMERGED=-1e10 and UNMATCHABLE=-1e8)
+UNMATCHABLE_WRITE_SCORE = -1e9
+
+
+def normalize_piece_spaces(text: str, spaces: bool) -> bytes:
+    """T1380: Shared SentencePiece U+2581 -> ASCII space normalization + UTF-8 encoding."""
+    return (text.replace("\u2581", " ") if spaces else text).encode("utf-8")
 
 
 class Tokenizer:
@@ -120,7 +127,7 @@ class Tokenizer:
         # template writes after them): strippings()
         self.right, self.left = strippings(stripped)
         # (and the pieces of those on the right, for the token a text follows: as cut() spells a special)
-        self.right_pieces = frozenset((s.replace("\u2581", " ") if self.spaces else s).encode("utf-8") for s in self.right)
+        self.right_pieces = frozenset(normalize_piece_spaces(s, self.spaces) for s in self.right)
         self.collapse = collapse  # a sentencepiece model's remove_extra_whitespaces: see normalized()
         # a sentencepiece model without byte pieces (rinna's) writes a character it lacks as its unknown piece, a run
         # of them as one; the others spell it in bytes

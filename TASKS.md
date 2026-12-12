@@ -92,16 +92,6 @@
     - [ ] T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 完了
     - [ ] T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 完了
     - [ ] T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 完了
-- [ ] T1380 [低][トークナイザ][保守] `src/python/convert/tokenizer.py` と `src/python/engine/tokenizer.py` の重複ロジック棚卸しと共通化 — 未着手
-  - [ ] T1380.1 [低][トークナイザ] `src/python/convert/tokenizer.py` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1380.1.1 [低][分析] `src/python/convert/tokenizer.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1380.1.2 [低][設計] `src/python/convert/tokenizer.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1380.2 [低][トークナイザ] `src/python/convert/tokenizer.py` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1380.2.1 [低][実装] `src/python/convert/tokenizer.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1380.2.2 [低][整合] `src/python/convert/tokenizer.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1380.3 [低][検証] `src/python/convert/tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1380.3.1 [低][テスト] `src/python/convert/tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1380.3.2 [低][CI] `src/python/convert/tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1401 [低][CI][テスト] `preview.yml`（プレビュースクリーンショット生成）にモバイル `375×667` / `375×300` と Android `412×915` のビジュアル回帰スナップショットを追加 — 未着手
   - [ ] T1401.1 [低][CI] `preview.yml` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T1401.1.1 [低][分析] `preview.yml` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -6888,21 +6878,6 @@
 ##### T951.3.1 [低][CI] Dawn CI で `createPipelineLayout` 共有後の全シェーダ数値一致を検証 — 状態: **完了**
 ##### T951.3.2 [低][テスト] 並列コンパイルキューの同時実行制御・エラー回復を単体テストで検証 — 状態: **完了**
 ##### T951.3.3 [低][実機] iPhone Safari・Android 実機でコールドスタート短縮効果（ms）を実測記録 — 状態: **完了**
-
-### T1380 [低][トークナイザ][保守] `src/python/convert/tokenizer.py` と `src/python/engine/tokenizer.py` の重複ロジック棚卸しと共通化 — 状態: **未着手**
-- 背景: 変換時と推論時でトークナイザ処理が乖離するリスクを低減する。
-
-#### T1380.1 [低][トークナイザ] `src/python/convert/tokenizer.py` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1380.1.1 [低][分析] `src/python/convert/tokenizer.py` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1380.1.2 [低][設計] `src/python/convert/tokenizer.py` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1380.2 [低][トークナイザ] `src/python/convert/tokenizer.py` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1380.2.1 [低][実装] `src/python/convert/tokenizer.py` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1380.2.2 [低][整合] `src/python/convert/tokenizer.py` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1380.3 [低][検証] `src/python/convert/tokenizer.py` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1380.3.1 [低][テスト] `src/python/convert/tokenizer.py` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1380.3.2 [低][CI] `src/python/convert/tokenizer.py` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1401 [低][CI][テスト] `preview.yml`（プレビュースクリーンショット生成）にモバイル `375×667` / `375×300` と Android `412×915` のビジュアル回帰スナップショットを追加 — 状態: **未着手**
 - 背景: UI 変更による視覚的な崩れを画像レベルで一目で確認できるようにする。

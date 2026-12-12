@@ -3,9 +3,9 @@
 import json
 import struct
 
-from engine.tokenizer import CHARSMAP
+from engine.tokenizer import CHARSMAP, UNMATCHABLE_WRITE_SCORE, normalize_piece_spaces
 
-UNMATCHABLE = -1e9  # control, unknown and byte pieces must never match user text: llm.py skips such scores
+UNMATCHABLE = UNMATCHABLE_WRITE_SCORE  # T1380: single source of truth shared with engine.tokenizer
 
 
 class Later(ValueError):
@@ -45,7 +45,7 @@ def tokenizer_bin(pieces, vocab_size, spaces=True, charsmap=b""):
     U+2581 there is an added token's own (DeepSeek's <｜begin▁of▁sentence｜>), kept as it is (T143). charsmap: a
     sentencepiece model's precompiled_charsmap, its normalizer, which goes after the pieces (T216; llm's
     Charsmap reads it, and llama2.c's reader stops at the last piece)."""
-    rows = [(score if matchable else UNMATCHABLE, (text.replace("▁", " ") if spaces else text).encode("utf-8"))
+    rows = [(score if matchable else UNMATCHABLE, normalize_piece_spaces(text, spaces))
             for text, score, matchable in pieces]
     if len(rows) > vocab_size:
         raise ValueError(f"The tokenizer has {len(rows)} pieces, but the model has a vocabulary of {vocab_size}.")
