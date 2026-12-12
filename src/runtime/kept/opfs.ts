@@ -234,8 +234,9 @@ export async function keeper(name: string, dtype: string, converter: number, res
   let handle: Access | null = await access(folder, "model.bin");
   let failed: string | null = null, held = 0, rubbish = false, hold: [number, number] | undefined;
   const close = () => {
-    handle?.close();
+    const current = handle;
     handle = null;
+    current?.close();
   };
   // (T329.2.2: the bytes of the stretch held that were written)
   const within = (offset: number, length: number) => (hold ? Math.max(0, Math.min(offset + length, hold[1]) - Math.max(offset, hold[0])) : 0);
@@ -583,9 +584,10 @@ export async function estimateOpfsSpace(
   if (!Number.isFinite(quota)) {
     return { available: Infinity, quota: Infinity, usage, sufficient: true, deficit: 0, message: null };
   }
-  const headroom = Math.max(0, opts.headroomBytes ?? DEFAULT_OPFS_HEADROOM_BYTES);
+  const headroom = opts.headroomBytes !== undefined && Number.isFinite(opts.headroomBytes) && opts.headroomBytes >= 0 ? opts.headroomBytes : DEFAULT_OPFS_HEADROOM_BYTES;
   const available = Math.max(0, quota - usage);
-  const required = Math.max(0, neededBytes) + headroom;
+  const safeNeeded = Number.isFinite(neededBytes) && neededBytes > 0 ? neededBytes : 0;
+  const required = safeNeeded + headroom;
   const deficit = Math.max(0, required - available);
   const sufficient = deficit === 0;
   const message = sufficient
@@ -600,13 +602,14 @@ export function selectLruEvictions(
   deficitBytes: number,
   opts: { protect?: readonly string[] } = {},
 ): EvictionPlan {
-  if (deficitBytes <= 0) {
+  if (!Number.isFinite(deficitBytes) || deficitBytes <= 0) {
     return { evict: [], reclaimedBytes: 0, remainingDeficit: 0, sufficientAfterEviction: true };
   }
   const protectedSet = new Set<string>(opts.protect ?? []);
+  const safeSaved = (saved: number) => (Number.isFinite(saved) ? saved : Number.MAX_SAFE_INTEGER);
   const eligible = candidates
-    .filter((c) => !protectedSet.has(c.name) && c.bytes > 0)
-    .sort((a, b) => a.saved - b.saved || b.bytes - a.bytes);
+    .filter((c) => !protectedSet.has(c.name) && Number.isFinite(c.bytes) && c.bytes > 0)
+    .sort((a, b) => safeSaved(a.saved) - safeSaved(b.saved) || b.bytes - a.bytes);
   const evict: EvictionCandidate[] = [];
   let reclaimedBytes = 0;
   for (const item of eligible) {
@@ -638,17 +641,26 @@ export async function ensureOpfsSpace(
   if (initial.sufficient) {
     return { ok: true, evicted: [], reclaimedBytes: 0, estimate: initial };
   }
-  const candidates = opts.listKept
-    ? await opts.listKept()
-    : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  let candidates: readonly EvictionCandidate[] = [];
+  try {
+    candidates = opts.listKept
+      ? await opts.listKept()
+      : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  } catch (listErr) {
+    console.warn(`opfs: ensureOpfsSpace listKept failed (${errorMessage(listErr)})`);
+  }
   const plan = selectLruEvictions(candidates, initial.deficit, { protect: opts.protect });
   const remove = opts.removeEntry ?? forget;
   const evicted: string[] = [];
   let reclaimedBytes = 0;
   for (const item of plan.evict) {
-    await remove(item.name);
-    evicted.push(item.name);
-    reclaimedBytes += item.bytes;
+    try {
+      await remove(item.name);
+      evicted.push(item.name);
+      reclaimedBytes += item.bytes;
+    } catch (rmErr) {
+      console.warn(`opfs: ensureOpfsSpace removeEntry(${item.name}) failed (${errorMessage(rmErr)})`);
+    }
   }
   const after = await estimateOpfsSpace(neededBytes, opts);
   return { ok: after.sufficient, evicted, reclaimedBytes, estimate: after };
@@ -679,9 +691,14 @@ export async function rollbackOnQuotaExceeded(
   } catch (rmErr) {
     console.warn(`opfs: rollbackOnQuotaExceeded(${name}) cleanup failed (${errorMessage(rmErr)})`);
   }
-  const candidates = opts.listKept
-    ? await opts.listKept()
-    : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  let candidates: readonly EvictionCandidate[] = [];
+  try {
+    candidates = opts.listKept
+      ? await opts.listKept()
+      : (await list()).map((k) => ({ name: k.name, bytes: k.manifest.bytes, saved: k.manifest.saved }));
+  } catch (listErr) {
+    console.warn(`opfs: rollbackOnQuotaExceeded(${name}) listKept failed (${errorMessage(listErr)})`);
+  }
   const protect = [...(opts.protect ?? []), name];
   const plan = isQuota ? selectLruEvictions(candidates, Math.max(1, neededBytes), { protect }) : { evict: [] };
   const message = storageRefusedMessage(error, neededBytes, isQuota ? candidates.filter((c) => !protect.includes(c.name)) : undefined);

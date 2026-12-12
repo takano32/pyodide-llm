@@ -134,4 +134,59 @@ const MiB = 1024 * 1024;
   assert.ok(rb.message.includes("oldest-model"), `rollback message must include LRU suggestion: ${rb.message}`);
 }
 
+// 9. T1774: non-finite neededBytes/headroom/deficit guards, partial eviction resilience, and rollback listKept fallback
+{
+  const estNaN = await estimateOpfsSpace(Number.NaN, {
+    headroomBytes: Number.NaN,
+    estimate: async () => ({ quota: 2 * GiB, usage: 0 }),
+  });
+  assert.equal(estNaN.sufficient, true, "NaN neededBytes/headroom must default safely without NaN deficit");
+  assert.equal(estNaN.deficit, 0);
+
+  const lruNaN = selectLruEvictions(
+    [{ name: "a", bytes: 100, saved: 1 }, { name: "bad-bytes", bytes: Number.NaN, saved: 0 }],
+    Number.NaN,
+  );
+  assert.deepEqual(lruNaN.evict, [], "NaN deficit must not evict any models");
+  assert.equal(lruNaN.sufficientAfterEviction, true);
+
+  const lruBadSaved = selectLruEvictions(
+    [
+      { name: "nan-saved", bytes: 500, saved: Number.NaN },
+      { name: "old", bytes: 500, saved: 100 },
+      { name: "zero-bytes", bytes: 0, saved: 1 },
+    ],
+    400,
+  );
+  assert.deepEqual(lruBadSaved.evict.map((c) => c.name), ["old"], "finite oldest saved entry must be evicted before NaN saved");
+
+  // ensureOpfsSpace continues evicting remaining entries when one removeEntry fails (locked by another tab)
+  let availAfter = 3 * GiB;
+  const removedNames: string[] = [];
+  const res = await ensureOpfsSpace(2.5 * GiB, {
+    headroomBytes: 0,
+    estimate: async () => ({ quota: 4 * GiB, usage: 4 * GiB - availAfter + (removedNames.length ? 0 : 2 * GiB) }),
+    listKept: async () => [
+      { name: "locked-oldest", bytes: 1 * GiB, saved: 1 },
+      { name: "unlocked-second", bytes: 1 * GiB, saved: 2 },
+    ],
+    removeEntry: async (n) => {
+      if (n === "locked-oldest") throw new Error("NoModificationAllowedError");
+      removedNames.push(n);
+    },
+  });
+  assert.deepEqual(removedNames, ["unlocked-second"], "ensureOpfsSpace must skip locked entry and evict remaining candidates");
+  assert.equal(res.evicted.length, 1);
+
+  // rollbackOnQuotaExceeded still returns structured result if listKept throws
+  const rbErr = await rollbackOnQuotaExceeded("target", 1 * GiB, new Error("QuotaExceededError"), {
+    removePartial: async () => {},
+    listKept: async () => { throw new Error("storage offline"); },
+  });
+  assert.equal(rbErr.isQuota, true);
+  assert.equal(rbErr.rolledBack, true);
+  assert.deepEqual(rbErr.suggestedEvictions, []);
+  assert.ok(rbErr.message.includes("not enough browser storage"));
+}
+
 console.log("opfs-quota-eviction-check: ok (preflight estimate, shortage message, LRU eviction + protect + retry verified)");
