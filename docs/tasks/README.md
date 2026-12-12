@@ -4895,6 +4895,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1101.3](T1101.md) [低][検証] `kernels/build.py` の精度・WASM64・クロスブラウザ回帰テスト固定
     - [x] [T1101.3.1](T1101.md) [低][テスト] `kernels/build.py` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
     - [x] [T1101.3.2](T1101.md) [低][ベンチマーク] `kernels/build.py` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
+- [x] [T1102](T1102.md) [中][WASM][ビルド] ネイティブ共有ライブラリ `simdkernel.so`（ローカル Python テスト高速化用）の aarch64 / x86_64 双方でのビルド再現性検証
+  - [x] [T1102.1](T1102.md) [中][WASM] `simdkernel.so` の SIMD / Relaxed / WASM64 境界・サイズ予算分析
+    - [x] [T1102.1.1](T1102.md) [中][WASM] `simdkernel.so` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合
+    - [x] [T1102.1.2](T1102.md) [中][性能] `simdkernel.so` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測
+  - [x] [T1102.2](T1102.md) [中][WASM] `simdkernel.so` の AssemblyScript 実装改修と 21 バイナリ再ビルド
+    - [x] [T1102.2.1](T1102.md) [中][WASM] `simdkernel.so` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド
+    - [x] [T1102.2.2](T1102.md) [中][性能] `simdkernel.so` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認
+  - [x] [T1102.3](T1102.md) [低][検証] `simdkernel.so` の精度・WASM64・クロスブラウザ回帰テスト固定
+    - [x] [T1102.3.1](T1102.md) [低][テスト] `simdkernel.so` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認
+    - [x] [T1102.3.2](T1102.md) [低][ベンチマーク] `simdkernel.so` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録
 - [x] [T1121](T1121.md) [最優先][CI][量子化] 実行履歴が 0 件の `Quantization Quality Regression`（`.github/workflows/quant-quality.yml`）を初回実行・検証し定期監視を有効化
   - [x] [T1121.1](T1121.md) [最優先][CI] `Quantization Quality Regression` の現行実行ログ・所要時間・失敗要因監査
     - [x] [T1121.1.1](T1121.md) [最優先][分析] `Quantization Quality Regression` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
