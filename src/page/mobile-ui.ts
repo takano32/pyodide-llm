@@ -896,3 +896,85 @@ export interface TouchGestureGuardInput {
 export function shouldSuppressTouchGesture(input: TouchGestureGuardInput): boolean {
   return input.hasSelection || Boolean(input.isMultiTouch) || Boolean(input.targetEditable);
 }
+
+export const THEME_COLOR_LIGHT = "#ffffff";
+export const THEME_COLOR_DARK = "#0f0f11";
+
+/**
+ * T1001: Resolve the `<meta name="theme-color">` hex value from an explicit
+ * `data-theme` override ("light" | "dark") or the OS `prefers-color-scheme`.
+ */
+export function resolveThemeColor(
+  explicitTheme: string | null | undefined,
+  prefersDark: boolean,
+): string {
+  if (explicitTheme === "light") return THEME_COLOR_LIGHT;
+  if (explicitTheme === "dark") return THEME_COLOR_DARK;
+  return prefersDark ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+}
+
+/**
+ * T1001: Synchronize `<meta name="theme-color">` elements with the active theme
+ * so iOS Safari and Android Chrome chrome bars match light/dark mode.
+ */
+export function syncThemeColorMeta(
+  doc: Document | undefined = typeof document !== "undefined" ? document : undefined,
+  prefersDark?: boolean,
+): string {
+  const isDark =
+    typeof prefersDark === "boolean"
+      ? prefersDark
+      : typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+        : false;
+  const explicit = doc?.documentElement.getAttribute("data-theme");
+  const color = resolveThemeColor(explicit, isDark);
+  if (!doc) return color;
+
+  const existing = doc.querySelectorAll('meta[name="theme-color"]');
+  if (explicit === "light" || explicit === "dark") {
+    let primary = doc.querySelector('meta[name="theme-color"]:not([media])');
+    if (!primary) {
+      primary = doc.createElement("meta");
+      primary.setAttribute("name", "theme-color");
+      doc.head.appendChild(primary);
+    }
+    primary.setAttribute("content", color);
+    for (const tag of existing) {
+      if (tag !== primary) tag.setAttribute("content", color);
+    }
+  } else {
+    for (const tag of existing) {
+      const media = tag.getAttribute("media") ?? "";
+      if (media.includes("dark")) tag.setAttribute("content", THEME_COLOR_DARK);
+      else if (media.includes("light")) tag.setAttribute("content", THEME_COLOR_LIGHT);
+      else tag.setAttribute("content", color);
+    }
+  }
+  return color;
+}
+
+/**
+ * T1001: Keep `<meta name="theme-color">` in sync with `prefers-color-scheme`
+ * changes and manual `data-theme` toggles on `<html>`.
+ */
+export function mountThemeColorSync(): void {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  syncThemeColorMeta(document);
+  if (typeof window.matchMedia === "function") {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSchemeChange = () => {
+      syncThemeColorMeta(document, mq.matches);
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onSchemeChange);
+    }
+  }
+  const observer = new MutationObserver(() => {
+    syncThemeColorMeta(document);
+  });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+}

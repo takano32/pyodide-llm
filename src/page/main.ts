@@ -18,7 +18,7 @@ import { mountOfflineBanner } from "./components/OfflineBanner.tsx";
 import { mountStatusIndicator } from "./components/StatusIndicator.tsx";
 import { mountLocaleToggle } from "./i18n.ts";
 import { mountAudioInputUI } from "./audio.ts";
-import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mountViewportKeyboardUI } from "./mobile-ui.ts";
+import { mountAttachSheetUI, mountChatScrollFollowUI, mountLoadStatsPopover, mountThemeColorSync, mountViewportKeyboardUI } from "./mobile-ui.ts";
 import { select } from "./dom.ts";
 
 void import("./components/ModelPicker.tsx").then(({ mountModelPicker }) => mountModelPicker(select));
@@ -29,6 +29,7 @@ mountAttachSheetUI();
 mountLoadStatsPopover();
 mountChatScrollFollowUI();
 mountViewportKeyboardUI();
+mountThemeColorSync();
 mountAudioInputUI();
 
 // T1011: Defer non-initial panels and drawers into lazy chunks to keep main.js within the 45 kB gzip budget.
