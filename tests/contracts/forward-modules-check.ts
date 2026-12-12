@@ -304,3 +304,66 @@ console.log(`forward-modules-check: forward.js links its ${modules.length} modul
     "createForward must reject NaN checkpoint size",
   );
 }
+
+// ---- T1767: forward.ts compileKernels/compileBlocks relaxed fallback, external() bounds guards, and forwardManyLogits() CPU fallback & validation
+{
+  const { compileKernels, compileBlocks, external, forwardManyLogits } = window as {
+    compileKernels: (plain: BufferSource, relaxed?: BufferSource | null, wide?: boolean) => { plain: WebAssembly.Module; relaxed: WebAssembly.Module | null; wide: boolean };
+    compileBlocks: (plain: BufferSource, relaxed?: BufferSource | null) => { plain: WebAssembly.Module; relaxed: WebAssembly.Module | null };
+    external: (arg: Record<string, unknown>) => { size: number; read(offset: number, length: number): Uint8Array };
+    forwardManyLogits: (engine: { forward(t: number, p: number, want: boolean): void; logits(): Float32Array; forwardManyLogits?: (tokens: readonly number[], pos?: number, out?: Float32Array) => Float32Array }, tokens: readonly number[], pos?: number, out?: Float32Array) => Float32Array;
+  };
+  const validWasm = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+  const badWasm = new Uint8Array([0xde, 0xad, 0xbe, 0xef]);
+
+  // 1) compileKernels & compileBlocks fall back to relaxed=null on invalid relaxed module, and reject invalid plain
+  const ck = compileKernels(validWasm, badWasm, true);
+  assert.ok(ck.plain instanceof WebAssembly.Module);
+  assert.equal(ck.relaxed, null, "invalid relaxed wasm must fall back to null");
+  assert.equal(ck.wide, true);
+  const cb = compileBlocks(validWasm, badWasm);
+  assert.ok(cb.plain instanceof WebAssembly.Module);
+  assert.equal(cb.relaxed, null);
+  assert.throws(() => compileKernels(badWasm), WebAssembly.CompileError);
+
+  // 2) external() rejects negative/NaN bounds and out-of-range read(), and copies owned slice
+  const mem = new WebAssembly.Memory({ initial: 1 });
+  new Uint8Array(mem.buffer, 16, 4).set([10, 20, 30, 40]);
+  assert.throws(() => external({ memory: mem, base: -1, size: 64, kernels: ck }), /non-negative and finite/);
+  assert.throws(() => external({ memory: mem, base: 0, size: Number.NaN, kernels: ck }), /non-negative and finite/);
+  const out = external({ memory: mem, base: 16, size: 64, kernels: ck });
+  const copy = out.read(0, 4);
+  assert.deepEqual([...copy], [10, 20, 30, 40]);
+  copy[0] = 99;
+  assert.equal(new Uint8Array(mem.buffer)[16], 10, "external.read must return an owned copy");
+  assert.throws(() => out.read(-1, 4), /non-negative integers/);
+  assert.throws(() => out.read(0, -1), /non-negative integers/);
+  assert.throws(() => out.read(0, mem.buffer.byteLength), /out of memory bounds/);
+
+  // 3) forwardManyLogits() CPU fallback, pos validation, undersized out buffer refusal (before mutating engine), and delegation
+  const calls: [number, number][] = [];
+  let lastTok = 0;
+  const cpuEngine = {
+    forward(tok: number, pos: number) { calls.push([tok, pos]); lastTok = tok; },
+    logits() { return new Float32Array([lastTok, lastTok + 0.5]); },
+  };
+  assert.throws(() => forwardManyLogits(cpuEngine, [1, 2], -1), /non-negative integer/);
+  assert.throws(() => forwardManyLogits(cpuEngine, [1, 2], 1.5), /non-negative integer/);
+  assert.throws(() => forwardManyLogits(cpuEngine, [1, 2], 0, new Float32Array(3)), /output buffer too small/);
+  assert.equal(calls.length, 0, "undersized output buffer must fail before calling engine.forward");
+  const empty = forwardManyLogits(cpuEngine, [], 0);
+  assert.equal(empty.length, 0);
+  const res = forwardManyLogits(cpuEngine, [3, 7], 5);
+  assert.deepEqual(calls, [[3, 5], [7, 6]]);
+  assert.deepEqual([...res], [3, 3.5, 7, 7.5]);
+
+  let delegated = 0;
+  const fastEngine = {
+    ...cpuEngine,
+    forwardManyLogits(tokens: readonly number[]) { delegated++; return new Float32Array(tokens.length * 2).fill(42); },
+  };
+  const fastRes = forwardManyLogits(fastEngine, [1, 2], 0);
+  assert.equal(delegated, 1);
+  assert.deepEqual([...fastRes], [42, 42, 42, 42]);
+  console.log("forward-modules-check: T1767 compileKernels/external/forwardManyLogits guards and fallbacks verified");
+}

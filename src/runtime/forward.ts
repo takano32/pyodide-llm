@@ -95,10 +95,22 @@ export function compileBlocks(plain: BufferSource, relaxed?: BufferSource | null
  * onLost(why) is told where the GPU stops (the model has to be loaded again on the CPU). */
 export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, deviceMemory, maxBufferSize, gpuRemembered, gpuForce, halfKeys, direct, trying, apart, oneThread, extensions }:
   Omit<Made, "plan" | "wrap" | "stalledMs" | "clock" | "kinds" | "rows"> & { apart?: Apart }) {
+  if (!Number.isFinite(base) || base < 0 || !Number.isFinite(size) || size < 0) {
+    throw new Error(`external checkpoint bounds must be non-negative and finite (base=${base}, size=${size})`);
+  }
   const place = direct?.place ?? apart?.place ?? ((offset: number) => offset);
   const outside: Outside = {
     size,
-    read: (offset, length) => new Uint8Array(memory.buffer, base + place(offset), length).slice(),
+    read: (offset, length) => {
+      if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(length) || length < 0) {
+        throw new Error(`external.read bounds must be non-negative integers (offset=${offset}, length=${length})`);
+      }
+      const mapped = base + place(offset);
+      if (mapped < 0 || mapped + length > memory.buffer.byteLength) {
+        throw new Error(`external.read out of memory bounds (mapped=${mapped}, length=${length}, byteLength=${memory.buffer.byteLength})`);
+      }
+      return new Uint8Array(memory.buffer, mapped, length).slice();
+    },
     start: (plan) => {
       plan = plan.toJs ? plan.toJs({ dict_converter: Object.fromEntries }) : plan;
       // (T156: every tensor but those on the GPU alone where it is in memory; those keep their offsets in the
@@ -141,11 +153,18 @@ export function external({ memory, base, size, kernels, spawn, gpu, gpuRoom, dev
 
 /** T911.1.3: public helper invoking `engine.forwardManyLogits()` with CPU fallback when unavailable. */
 export function forwardManyLogits(engine: Pick<Engine, "forward" | "logits"> & Partial<Pick<Engine, "forwardManyLogits">>, tokens: readonly number[] | Int32Array | Uint32Array, pos = 0, out?: Float32Array): Float32Array {
+  if (!Number.isInteger(pos) || pos < 0) {
+    throw new Error(`forwardManyLogits pos must be a non-negative integer, got ${pos}`);
+  }
   if (typeof engine.forwardManyLogits === "function") {
     return engine.forwardManyLogits(tokens, pos, out);
   }
   const vocab = engine.logits().length;
-  const dest = out ?? new Float32Array(tokens.length * vocab);
+  const needed = tokens.length * vocab;
+  if (out && out.length < needed) {
+    throw new Error(`forwardManyLogits output buffer too small (${out.length} < ${needed})`);
+  }
+  const dest = out ?? new Float32Array(needed);
   for (let i = 0; i < tokens.length; i++) {
     engine.forward(tokens[i] ?? 0, pos + i, true);
     dest.set(engine.logits(), i * vocab);
