@@ -4,13 +4,34 @@
 
 import { BETTER } from "./choice.ts";
 import { REASONS } from "./reasons.ts";
-import type { Engine } from "./engine.ts";
 import type { Side } from "./gpuside.ts";
 import type { PathCell, PathRow } from "../contracts/messages.ts";
 
 // (T368.4, the types) a run of one side: its ms, and the tokens of it the GPU took
-type Run = { ms: number; gpuTokens: number };
-// a row as it is filled: every side's cell comes after the row is made
+export type Run = { ms: number; gpuTokens: number };
+
+export type TimedEngine = {
+  readonly gpuReady: unknown;
+  readonly gpuWhyNot: string | null | undefined;
+  gpuSide: Side;
+  readonly gpuTokens: number;
+  forwardMany(tokens: number[], pos: number): unknown;
+};
+
+export type SearchEngine = {
+  readonly searching: boolean;
+  readonly threads: number;
+  setThreads(count: number): Promise<number>;
+};
+
+function yieldTurn(): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      clearTimeout(timer);
+      resolve();
+    }, 0);
+  });
+}
 
 // T184: the model page's own path on /benchmark/ (worker/timing.ts's timedPaths, src/bench.ts's pathTable): prompts of counts
 // tokens through forwardMany() at position 0 as the page chooses (T148), on the CPU only and on the GPU only
@@ -20,7 +41,27 @@ type Run = { ms: number; gpuTokens: number };
 // one side, timed once ("same" in the other). A GPU side a run of which the GPU did not take whole (it failed or was
 // lost on the way: its time is the CPU's) is no GPU's time, and is said as such with why (as T157's lost device).
 export const PATH_ROUNDS = 4;
-export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUNDS }: { words: number[]; counts: number[]; rounds?: number }) {
+export function timePrompts(
+  engine: TimedEngine,
+  { words, counts, rounds = PATH_ROUNDS }: { words: number[]; counts: number[]; rounds?: number },
+): PathRow[] {
+  if (!engine || typeof engine.forwardMany !== "function") {
+    throw new Error("timePrompts requires an engine with forwardMany");
+  }
+  if (!Array.isArray(words) || words.length === 0) {
+    throw new Error("timePrompts requires a non-empty words array");
+  }
+  if (!Array.isArray(counts)) {
+    throw new Error("timePrompts requires a counts array");
+  }
+  if (typeof rounds !== "number" || !Number.isInteger(rounds) || rounds < 1) {
+    throw new Error(`timePrompts rounds must be a positive integer, got ${rounds}`);
+  }
+  for (const count of counts) {
+    if (typeof count !== "number" || !Number.isInteger(count) || count <= 0) {
+      throw new Error(`timePrompts count must be a positive integer, got ${count}`);
+    }
+  }
   const gpu = Boolean(engine.gpuReady);
   const sides: Record<string, Side> = gpu ? { chosen: null, cpu: "cpu", gpu: "gpu" } : { cpu: "cpu" };
   const rows: PathRow[] = [];
@@ -32,9 +73,16 @@ export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUND
       for (let round = 0; round <= rounds; round++) {
         for (const [name, side] of Object.entries(sides)) {
           engine.gpuSide = side;
-          const before = engine.gpuTokens, began = performance.now();
+          const before = engine.gpuTokens;
+          const began = performance.now();
           engine.forwardMany(tokens, 0);
-          if (round) runs[name].push({ ms: performance.now() - began, gpuTokens: engine.gpuTokens - before });
+          if (round) {
+            const elapsed = performance.now() - began;
+            const ms = Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : 0;
+            const delta = engine.gpuTokens - before;
+            const gpuTokens = Number.isFinite(delta) && delta >= 0 ? delta : 0;
+            runs[name].push({ ms, gpuTokens });
+          }
         }
       }
       const gpuCell = !gpu
@@ -55,14 +103,35 @@ export function timePrompts(engine: Engine, { words, counts, rounds = PATH_ROUND
   }
   return rows;
 }
+
 /** T184: runs of count tokens ({ ms, gpuTokens }) as a cell: tok/s of the median run, of the slowest and the fastest,
  * the median run's tokens on the GPU, and whether they spread more than BETTER's margin */
 export function timedCell(runs: Run[], count: number): PathCell {
-  const sorted = [...runs].sort((a, b) => a.ms - b.ms), middle = sorted[(sorted.length - 1) >> 1];
+  if (!Array.isArray(runs) || runs.length === 0) {
+    throw new Error("timedCell requires at least one run");
+  }
+  if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) {
+    throw new Error(`timedCell count must be a positive finite number, got ${count}`);
+  }
+  for (const run of runs) {
+    if (!run || typeof run.ms !== "number" || !Number.isFinite(run.ms) || run.ms < 0) {
+      throw new Error(`timedCell run.ms must be a non-negative finite number, got ${run?.ms}`);
+    }
+    if (typeof run.gpuTokens !== "number" || !Number.isFinite(run.gpuTokens) || run.gpuTokens < 0) {
+      throw new Error(`timedCell run.gpuTokens must be a non-negative finite number, got ${run?.gpuTokens}`);
+    }
+  }
+  const sorted = [...runs].sort((a, b) => a.ms - b.ms);
+  const middle = sorted[(sorted.length - 1) >> 1];
   const speed = (run: Run) => count / (run.ms / 1000);
   const slowest = sorted[sorted.length - 1];
-  return { speed: speed(middle), low: speed(slowest), high: speed(sorted[0]), gpuTokens: middle.gpuTokens,
-           unsteady: slowest.ms * BETTER > sorted[0].ms };
+  return {
+    speed: speed(middle),
+    low: speed(slowest),
+    high: speed(sorted[0]),
+    gpuTokens: middle.gpuTokens,
+    unsteady: slowest.ms * BETTER > sorted[0].ms,
+  };
 }
 
 // T190: the number of threads the page path is timed on is the model page's own. findThreads() started from the count
@@ -72,14 +141,28 @@ export function timedCell(runs: Run[], count: number): PathCell {
 // model page runs 4. A turn of the event loop between generations: the helpers a larger count needs start meanwhile.
 // SEARCH_SECONDS at most; ended says whether the search came to its end.
 export const SEARCH_SECONDS = 120;
-export async function endSearch(engine: Engine, write: () => unknown, { seconds = SEARCH_SECONDS }: { seconds?: number } = {}) {
+export async function endSearch(
+  engine: SearchEngine,
+  write: () => unknown,
+  { seconds = SEARCH_SECONDS }: { seconds?: number } = {},
+) {
+  if (!engine || typeof engine.setThreads !== "function") {
+    throw new Error("endSearch requires an engine with setThreads");
+  }
+  if (typeof write !== "function") {
+    throw new Error("endSearch requires a write function");
+  }
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    throw new Error(`endSearch seconds must be a non-negative finite number, got ${seconds}`);
+  }
   const until = performance.now() + seconds * 1000;
   let generations = 0;
   while (engine.searching && performance.now() < until) {
     write();
     generations += 1;
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await yieldTurn();
   }
-  const ended = !engine.searching, found = engine.threads;
+  const ended = !engine.searching;
+  const found = engine.threads;
   return { threads: await engine.setThreads(found), found, ended, generations };
 }
