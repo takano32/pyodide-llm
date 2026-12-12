@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2670 [高][CI][整理] `tests/.tmp/serving check 試験 *` 等の残存一時ディレクトリを `.gitignore` とクリーンアップスクリプトで確実に除外・清掃 — 未着手
-  - [ ] T2670.1 [高][CI] `tests/.tmp/serving check 試験 *` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2670.1.1 [高][分析] `tests/.tmp/serving check 試験 *` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2670.1.2 [高][設計] `tests/.tmp/serving check 試験 *` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2670.2 [高][実装] `tests/.tmp/serving check 試験 *` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2670.2.1 [高][実装] `tests/.tmp/serving check 試験 *` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2670.2.2 [高][検証] `tests/.tmp/serving check 試験 *` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2670.3 [中][CI] `tests/.tmp/serving check 試験 *` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2670.3.1 [中][CI] `tests/.tmp/serving check 試験 *` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2670.3.2 [中][記録] `tests/.tmp/serving check 試験 *` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2671 [高][CI][品質] CI 全ワークフローの失敗ログを 1 コマンドで収集・分類する診断ヘルパの Python 整備 — 未着手
   - [ ] T2671.1 [高][CI] 「### T2671 [高][CI][品質] CI 全ワークフローの失敗ログを 1…」 の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2671.1.1 [高][分析] 「### T2671 [高][CI][品質] CI 全ワークフローの失敗ログを 1…」 のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -17460,21 +17450,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2670 [高][CI][整理] `tests/.tmp/serving check 試験 *` 等の残存一時ディレクトリを `.gitignore` とクリーンアップスクリプトで確実に除外・清掃 — 状態: **未着手**
-- 背景: テスト実行後のゴミディレクトリが作業ツリーや探索結果を汚染するのを防ぐ。
-
-#### T2670.1 [高][CI] `tests/.tmp/serving check 試験 *` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2670.1.1 [高][分析] `tests/.tmp/serving check 試験 *` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2670.1.2 [高][設計] `tests/.tmp/serving check 試験 *` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2670.2 [高][実装] `tests/.tmp/serving check 試験 *` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2670.2.1 [高][実装] `tests/.tmp/serving check 試験 *` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2670.2.2 [高][検証] `tests/.tmp/serving check 試験 *` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2670.3 [中][CI] `tests/.tmp/serving check 試験 *` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2670.3.1 [中][CI] `tests/.tmp/serving check 試験 *` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2670.3.2 [中][記録] `tests/.tmp/serving check 試験 *` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2671 [高][CI][品質] CI 全ワークフローの失敗ログを 1 コマンドで収集・分類する診断ヘルパの Python 整備 — 状態: **未着手**
 - 背景: CI 障害対応の初動時間を短縮する。

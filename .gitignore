@@ -22,3 +22,5 @@ src/runtime/built/
 # the agents' worktrees (Claude Code makes them for work in parallel)
 .claude/worktrees/
 dist-embed/
+# test scratch directories (T2670: serving check 試験 * etc.)
+tests/.tmp/
