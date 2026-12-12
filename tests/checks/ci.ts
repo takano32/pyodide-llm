@@ -34,7 +34,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { againMayAppear, againOf, againWindow, deployOfCommit, newerOf, NOT_FOUND_EVERY, notFound } from "./ci-runs.ts";
+import { againMayAppear, againOf, againWindow, classifyGhError, deployOfCommit, extractFailureSummary, newerOf, NOT_FOUND_EVERY, notFound, parseJsonSafe, validateMinutes } from "./ci-runs.ts";
 
 type Target = { id: number; since?: number; deploy?: boolean; state?: string; title?: string; url?: string; workflow?: string; run?: any; jobs?: Map<number, string>; jobList?: any[] | null; notFound?: number; missing?: boolean; before?: any };
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -88,16 +88,18 @@ async function gh(args: string[]) {
       return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 2 ** 20 });
     } catch (error) {
       const err = error as { stderr?: unknown; message?: unknown };
-      const why = String(err.stderr || err.message || "").trim().split("\n").at(-1) ?? "";
-      const limited = /rate limit|HTTP 429/i.test(why);
-      if (!limited && (attempt >= 5 || /HTTP 4(0[0-4]|22)/.test(why))) throw new Error(`gh ${args.slice(0, 3).join(" ")}: ${why}`);
-      if (attempt >= 20) throw new Error(`gh ${args.slice(0, 3).join(" ")}: ${why}`);
-      say(`(gh failed, trying again: ${why})`);
-      await sleep(limited ? 60000 : 5000 * attempt);
+      const info = classifyGhError(String(err.stderr || err.message || ""));
+      const detail = info.hint ? `${info.summary} (${info.hint})` : info.summary;
+      const limit = info.kind === "rate_limit" ? 20 : 5;
+      if (!info.retryable || attempt >= limit) {
+        throw new Error(`gh ${args.slice(0, 3).join(" ")} [${info.kind}]: ${detail}`);
+      }
+      say(`(gh ${info.kind}, retry ${attempt}/${limit}: ${detail})`);
+      await sleep(info.kind === "rate_limit" ? 60000 : 5000 * attempt);
     }
   }
 }
-const api = async (route: string, ...rest: string[]) => JSON.parse(await gh(["api", route, ...rest]));
+const api = async (route: string, ...rest: string[]) => parseJsonSafe(await gh(["api", route, ...rest]), route);
 
 // ---- the arguments
 const args = process.argv.slice(2);
@@ -108,7 +110,7 @@ const option = <T extends string | number | null>(name: string, fallback: T): st
   return value;
 };
 const [command] = args;
-const minutes = Number(option("minutes", command === "deploy" ? 20 : 60));
+const minutes = validateMinutes(option("minutes", command === "deploy" ? 20 : 60));
 const grep = option("grep", null);
 const ref = option("ref", "main");
 const sha = option("sha", null);
@@ -255,19 +257,19 @@ async function report(target: Target) {
     const lines = text.split("\n").map((line: string) => line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, "").replace(/\r$/, ""));
     out(`== ${target.id} ${job.name}${failed ? ` (${job.conclusion})` : ""}`);
     if (pattern) {
-      const matching = new RegExp(pattern);
-      for (const line of lines) if (matching.test(line)) out(line);
+      let matching: RegExp | null = null;
+      try {
+        matching = new RegExp(pattern);
+      } catch (error) {
+        out(`-- invalid --grep regex (${messageOf(error)}): ${pattern}`);
+      }
+      if (matching) {
+        for (const line of lines) if (matching.test(line)) out(line);
+      }
     }
     if (failed) {
-      // what the failed step printed up to its first error: from the step's start (the runner's "##[group]Run"), without
-      // its echo of the script and its groups
-      const error = lines.findIndex((line: string) => line.startsWith("##[error]"));
-      const end = error < 0 ? lines.length : error + 1;
-      const step = lines.slice(0, end).findLastIndex((line: string) => line.startsWith("##[group]Run "));
-      const printed = lines.slice(Math.max(0, step), end)
-        .filter((line: string) => line.trim() && !/^(\x1b\[36;1m|##\[(group|endgroup)\]|shell: |env:$|  [A-Z0-9_]+: )/.test(line));
       out("-- up to the first error:");
-      for (const line of printed.slice(-15)) out(line);
+      for (const line of extractFailureSummary(text, 15)) out(line);
     }
   }
 }
@@ -321,6 +323,19 @@ const mine = targets.filter((target) => {
   return !held;
 });
 if (!mine.length) process.exit(4);
+const cleanupLocks = () => {
+  for (const t of mine) release(t.id);
+};
+process.once("SIGINT", () => {
+  say("interrupted (SIGINT): releasing locks");
+  cleanupLocks();
+  process.exit(130);
+});
+process.once("SIGTERM", () => {
+  say("terminated (SIGTERM): releasing locks");
+  cleanupLocks();
+  process.exit(143);
+});
 say(`waiting for ${mine.map((t) => t.id).join(", ")} until ${new Date(deadline).toISOString().slice(11, 19)} (log: ${logPath})`);
 
 // ---- the wait: every 15 seconds for the first ten minutes, then every 30 (long runs, and the API's hourly limit)
