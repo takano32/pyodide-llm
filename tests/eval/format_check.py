@@ -372,8 +372,12 @@ def main():
     prompts = list(PROMPTS)
     while "--prompt" in arguments:
         at = arguments.index("--prompt")
+        if at + 1 >= len(arguments):
+            sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--prompt <text> ...] <directory> [model id ...]")
         prompts.append(arguments[at + 1])
         del arguments[at:at + 2]
+    if not arguments:
+        sys.exit("usage: python3 tests/eval/format_check.py [--hf] [--prompt <text> ...] <directory> [model id ...]")
     directory, only = Path(arguments[0]), arguments[1:]
     accepted = set(inspect.signature(llm.Tokenizer.__init__).parameters) - {"self", "data", "vocab_size", "kind"}
     failed, stale = [], []
