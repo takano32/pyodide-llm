@@ -20,7 +20,9 @@
 # max-length-break of 128, less the </s>). The settings of an answer (the temperature, the steps...) are a Llama's and
 # are not read: a translation is the greedy search's.
 import codecs
+import hashlib
 import time
+from collections import OrderedDict
 
 from engine.marian import read_marian, read_shortlist
 from engine.proxy import plain
@@ -36,15 +38,49 @@ STEPS = 256
 SPACES = {"en": " ", "ja": ""}
 
 
+MAX_VOCAB_CACHE = 8
+_VOCAB_CACHE: OrderedDict[tuple[int, str], Tokenizer] = OrderedDict()
+_VOCAB_CACHE_STATS = {"hits": 0, "misses": 0}
+
+
+def clear_vocabulary_cache() -> None:
+    """T1379: Evict all cached translation SentencePiece Tokenizer instances."""
+    _VOCAB_CACHE.clear()
+    _VOCAB_CACHE_STATS["hits"] = 0
+    _VOCAB_CACHE_STATS["misses"] = 0
+
+
+def vocabulary_cache_info() -> dict[str, int]:
+    """T1379: Return current SentencePiece vocabulary cache size, capacity, hits, and misses."""
+    return {
+        "size": len(_VOCAB_CACHE),
+        "maxsize": MAX_VOCAB_CACHE,
+        "hits": _VOCAB_CACHE_STATS["hits"],
+        "misses": _VOCAB_CACHE_STATS["misses"],
+    }
+
+
 def vocabulary(spm):
-    """The engine's Tokenizer of a sentencepiece model's bytes, as the converter reads one (convert/tokenizer.py)."""
+    """The engine's Tokenizer of a sentencepiece model's bytes, cached by content digest (T1379)."""
     from convert.tokenizer import sentencepiece_charsmap, sentencepiece_options, sentencepiece_pieces, tokenizer_bin
 
-    spm = bytes(spm)
-    pieces = list(sentencepiece_pieces(spm))
-    options = sentencepiece_options(spm)
-    data = tokenizer_bin(pieces, len(pieces), charsmap=sentencepiece_charsmap(spm))
-    return Tokenizer(data, len(pieces), kind=options.pop("tokenizer_kind"), **options)
+    raw = bytes(spm)
+    key = (len(raw), hashlib.sha256(raw).hexdigest())
+    cached = _VOCAB_CACHE.get(key)
+    if cached is not None:
+        _VOCAB_CACHE.move_to_end(key)
+        _VOCAB_CACHE_STATS["hits"] += 1
+        return cached
+
+    _VOCAB_CACHE_STATS["misses"] += 1
+    pieces = list(sentencepiece_pieces(raw))
+    options = sentencepiece_options(raw)
+    data = tokenizer_bin(pieces, len(pieces), charsmap=sentencepiece_charsmap(raw))
+    tok = Tokenizer(data, len(pieces), kind=options.pop("tokenizer_kind"), **options)
+    _VOCAB_CACHE[key] = tok
+    if len(_VOCAB_CACHE) > MAX_VOCAB_CACHE:
+        _VOCAB_CACHE.popitem(last=False)
+    return tok
 
 
 def whole(text):
