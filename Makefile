@@ -1,7 +1,11 @@
 
 
-.PHONY: run models kernels python codegen catalog wgsl clean
+.PHONY: run models models-parallel kernels python codegen catalog wgsl clean
 .SECONDARY:
+.DELETE_ON_ERROR:
+
+# Parallelism for batch model conversion (`make models-parallel` or `make -j$(MODELS_JOBS) models`, T1155)
+MODELS_JOBS ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
 
 TINYLLAMAS = https://huggingface.co/karpathy/tinyllamas/resolve/main
 TINY_LM = https://huggingface.co/sbintuitions/tiny-lm/resolve/main
@@ -23,18 +27,22 @@ run:	models kernels node_modules
 # in parallel
 models:	public/models/.done
 
+models-parallel:
+	$(MAKE) -j$(MODELS_JOBS) models
+
 # (and the Makefile: a checkpoint taken out of CHECKPOINTS goes from public/models/ too)
+# T1155: stage into public/models.tmp and swap atomically so failures never leave partial public/models/ behind
 public/models/.done:	$(CHECKPOINTS) $(TOKENIZERS) translations/.done Makefile
-	rm -rf public/models && mkdir -p public/models
-	for f in $(CHECKPOINTS); do split -b 8388608 -d -a 3 $$f public/models/$$f. || exit 1; done
-	cp $(TOKENIZERS) tiny-lm.LICENSE.txt public/models/
-	# T648.5: the translation models as the checkpoints, a model and a shortlist in parts of 8 MiB, the vocabularies
-	# whole (as the tokenizers): public/models/translations/<model>/<the record's name>[.000…]
-	for d in translations/*/; do mkdir -p public/models/$$d && \
-		for f in $$d*.bin; do split -b 8388608 -d -a 3 $$f public/models/$$f. || exit 1; done && \
-		cp $$d*.spm public/models/$$d || exit 1; done
-	cp translations/LICENSE.txt public/models/translations/
-	touch $@
+	rm -rf public/models.tmp && mkdir -p public/models.tmp
+	(set -e; \
+		for f in $(CHECKPOINTS); do split -b 8388608 -d -a 3 $$f public/models.tmp/$$f.; done; \
+		cp $(TOKENIZERS) tiny-lm.LICENSE.txt public/models.tmp/; \
+		for d in translations/*/; do mkdir -p public/models.tmp/$$d; \
+			for f in $$d*.bin; do split -b 8388608 -d -a 3 $$f public/models.tmp/$$f.; done; \
+			cp $$d*.spm public/models.tmp/$$d; done; \
+		cp translations/LICENSE.txt public/models.tmp/translations/; \
+		touch public/models.tmp/.done) || { rm -rf public/models.tmp; exit 1; }
+	rm -rf public/models && mv public/models.tmp public/models
 
 # T648.5: Mozilla's Firefox Translations models, their vocabularies and shortlists (fetch_translations.py names each
 # file with its address, length and sha256, and makes a folder of each model: en-ja-3.0, ja-en-3.0, ja-en-3.1)
@@ -87,12 +95,14 @@ src/runtime/shaders/wgsl-bundle.ts:	$(wildcard src/runtime/shaders/wgsl/*.wgsl) 
 
 # int8, 3.5x smaller than float32 (quantize.py)
 %.bin:	%.f32 scripts/quantize.py $(MODEL_PYTHON)
-	python3 scripts/quantize.py $< $@
+	(python3 scripts/quantize.py $< $@.tmp && mv $@.tmp $@) || { rm -f $@.tmp; exit 1; }
 
 # Hugging Face checkpoints: scripts/convert_hf.py writes <out>.bin and <out>.tokenizer.bin
 llm-jp-3-150m/model.safetensors:
 	mkdir -p llm-jp-3-150m
-	for f in config.json tokenizer.json model.safetensors; do wget -q -O llm-jp-3-150m/$$f $(LLM_JP)/$$f || exit 1; done
+	(set -e; for f in config.json tokenizer.json model.safetensors; do \
+		wget -q -O llm-jp-3-150m/$$f.tmp $(LLM_JP)/$$f && mv llm-jp-3-150m/$$f.tmp llm-jp-3-150m/$$f; \
+	done) || { rm -f llm-jp-3-150m/*.tmp; exit 1; }
 
 # llm-jp-3-150m keeps its whole context of 4096 tokens: the engine lets the KV cache (200 MB at that length) grow
 # with the text instead of reserving it.
@@ -100,38 +110,36 @@ llm-jp-3-150m/model.safetensors:
 CONVERTER = scripts/convert_hf.py $(MODEL_PYTHON)
 
 llm-jp-3-150m.bin llm-jp-3-150m.tokenizer.bin &:	llm-jp-3-150m/model.safetensors $(CONVERTER)
-	python3 scripts/convert_hf.py llm-jp-3-150m llm-jp-3-150m int8 4096
+	python3 scripts/convert_hf.py llm-jp-3-150m llm-jp-3-150m int8 4096 || { rm -f llm-jp-3-150m.bin llm-jp-3-150m.tokenizer.bin; exit 1; }
 
 # tiny-lm is published as bfloat16, so float16 is its original precision
 tiny-lm/pytorch_model.bin:
 	mkdir -p tiny-lm
-	for f in config.json spiece.model LICENSE pytorch_model.bin; do wget -q -O tiny-lm/$$f $(TINY_LM)/$$f || exit 1; done
+	(set -e; for f in config.json spiece.model LICENSE pytorch_model.bin; do \
+		wget -q -O tiny-lm/$$f.tmp $(TINY_LM)/$$f && mv tiny-lm/$$f.tmp tiny-lm/$$f; \
+	done) || { rm -f tiny-lm/*.tmp; exit 1; }
 
 tiny-lm.bin tiny-lm.tokenizer.bin tiny-lm.LICENSE.txt &:	tiny-lm/pytorch_model.bin $(CONVERTER)
-	python3 scripts/convert_hf.py tiny-lm tiny-lm int8
-	cp tiny-lm/LICENSE tiny-lm.LICENSE.txt
+	(python3 scripts/convert_hf.py tiny-lm tiny-lm int8 && cp tiny-lm/LICENSE tiny-lm.LICENSE.txt) || { rm -f tiny-lm.bin tiny-lm.tokenizer.bin tiny-lm.LICENSE.txt; exit 1; }
 
 tiny-lm.f16:	tiny-lm/pytorch_model.bin $(CONVERTER)
-	python3 scripts/convert_hf.py tiny-lm tiny-lm-f16 float16
-	mv tiny-lm-f16.bin tiny-lm.f16
-	rm tiny-lm-f16.tokenizer.bin
+	(python3 scripts/convert_hf.py tiny-lm tiny-lm-f16 float16 && mv tiny-lm-f16.bin tiny-lm.f16 && rm -f tiny-lm-f16.tokenizer.bin) || { rm -f tiny-lm-f16.bin tiny-lm-f16.tokenizer.bin tiny-lm.f16; exit 1; }
 
 stories15M.f32 stories42M.f32:
-	wget -q -O $@ $(TINYLLAMAS)/$(basename $@).bin
+	(wget -q -O $@.tmp $(TINYLLAMAS)/$(basename $@).bin && mv $@.tmp $@) || { rm -f $@.tmp; exit 1; }
 
 stories260K.bin tok512.bin:
-	wget -q $(TINYLLAMAS)/stories260K/$@
+	(wget -q -O $@.tmp $(TINYLLAMAS)/stories260K/$@ && mv $@.tmp $@) || { rm -f $@.tmp; exit 1; }
 
 stories3_5M-v4k.bin tok4096.bin:
-	wget -q https://huggingface.co/ellishg/tinyllamas/resolve/main/$@
+	(wget -q -O $@.tmp https://huggingface.co/ellishg/tinyllamas/resolve/main/$@ && mv $@.tmp $@) || { rm -f $@.tmp; exit 1; }
 
 tokenizer.bin:
-	wget -q https://github.com/karpathy/llama2.c/raw/master/tokenizer.bin
+	(wget -q -O $@.tmp https://github.com/karpathy/llama2.c/raw/master/tokenizer.bin && mv $@.tmp $@) || { rm -f $@.tmp; exit 1; }
 
 node_modules:	package-lock.json
 	npm ci
 
 clean:
-	rm -f *.bin *.f32 *.f16 tiny-lm.LICENSE.txt
-	rm -rf public/models src/runtime/built dist tiny-lm llm-jp-3-150m translations node_modules
-
+	rm -f *.bin *.f32 *.f16 *.tmp tiny-lm.LICENSE.txt
+	rm -rf public/models public/models.tmp src/runtime/built dist tiny-lm llm-jp-3-150m translations node_modules
