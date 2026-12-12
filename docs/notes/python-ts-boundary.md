@@ -157,7 +157,7 @@ Layer 2 残留ファイルのうち、1トークン実行ホットパスやブ�
 | `src/page/context-meter.ts` | 80 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/decide-runtime.ts` | 315 | Layer 2: Worker Pyodide | T966.2 engine/decide.py 正本化・極薄 RPC 接着 |
 | `src/page/decide.tsx` | 577 | Layer 3: TS/AS/WGSL 残留 | Preact 描画コンポーネント |
-| `src/page/diagnostics.ts` | 154 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
+| `src/page/diagnostics.ts` | 389 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/dom.ts` | 30 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/draw.ts` | 271 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
 | `src/page/embed-bridge.ts` | 314 | Layer 3: TS/AS/WGSL 残留 | メインスレッド DOM・Web API・Worker 接着 |
