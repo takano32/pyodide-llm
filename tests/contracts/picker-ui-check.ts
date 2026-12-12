@@ -14,6 +14,7 @@ import {
   groupByFamily,
 } from "../../src/models/picker-meta.ts";
 import { MOBILE_MAX_BUFFER_BYTES } from "../../src/models/memory.ts";
+import { loadLocaleCatalog, t } from "../../src/page/i18n.ts";
 import {
   MAX_RECENT_MODELS,
   type StorageLike,
@@ -147,6 +148,35 @@ assert.equal(desktopCompat.alternativeId, undefined, "comfortable model must not
 
 assert.match(pickerTsx, /picker-badge-buffer/, "ModelDetails must render .picker-badge-buffer");
 assert.match(pickerTsx, /picker-alt-link/, "ModelDetails must render .picker-alt-link");
+
+// 8. T2014: ModelPicker EN/JA i18n parity, mobile zoom/keyboard/contrast CSS, and lazy-load boundary
+await loadLocaleCatalog("ja");
+const pickerKeys = [
+  "picker.triggerAria",
+  "picker.title",
+  "picker.searchPlaceholder",
+  "picker.searchAria",
+  "picker.clearSearch",
+  "picker.close",
+  "picker.showing",
+  "picker.kbdHint",
+  "picker.otherRepo",
+] as const;
+for (const key of pickerKeys) {
+  const enVal = t(key, { model: "tiny-lm", count: 10, shown: 5, total: 10, families: 2 }, "en");
+  const jaVal = t(key, { model: "tiny-lm", count: 10, shown: 5, total: 10, families: 2 }, "ja");
+  assert.ok(enVal.length > 0 && jaVal.length > 0, `Empty picker i18n string for ${key}`);
+  assert.notEqual(enVal, jaVal, `Untranslated Japanese picker string for ${key}`);
+  assert.ok(!enVal.includes("{") && !jaVal.includes("{"), `Uninterpolated picker placeholder for ${key}`);
+}
+assert.match(pickerTsx, /onLocaleChange/, "ModelPicker must subscribe to locale changes");
+assert.match(pickerCss, /font-size:\s*1rem/, "picker modal.css must set 1rem mobile search font-size to prevent iOS zoom");
+assert.match(pickerCss, /@media\s*\(max-height:\s*420px\)/, "picker modal.css must compact layout for 375x300 virtual keyboard");
+assert.match(pickerCss, /min-height:\s*44px/, "picker modal.css must enforce 44px touch targets on narrow mobile");
+assert.match(pickerCss, /prefers-contrast:\s*more/, "picker modal.css must include high-contrast rules");
+const mainTs = fs.readFileSync(fileURLToPath(new URL("../../src/page/main.ts", import.meta.url)), "utf8");
+assert.match(mainTs, /import\(["']\.\/components\/ModelPicker\.tsx["']\)/, "ModelPicker must remain dynamically imported from main.ts");
+assert.doesNotMatch(mainTs, /^import\s+.*from\s+["']\.\/components\/ModelPicker\.tsx["']/m, "ModelPicker must not be statically imported in main.ts");
 
 console.log(
   `picker-ui-check: ok (${MODELS.length}/${MODELS.length} selectable, ${Object.keys(FORMER_IDS).length} FORMER_IDS, OPFS & recent/pin helpers, mobile CSS)`,

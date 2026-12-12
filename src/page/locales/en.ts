@@ -54,7 +54,16 @@ export const en = {
   "transfer.exportFailed": "Export failed: {error}",
   "transfer.importing": "Importing {file}...",
   "transfer.imported": "Imported {model} ({files} files, {bytes} B).",
-  "transfer.importRejected": "Import rejected: {error}",
+    "transfer.importRejected": "Import rejected: {error}",
+  "picker.triggerAria": "Model: {model}",
+  "picker.title": "Choose a model",
+  "picker.searchPlaceholder": "Search {count} models (name, family, 日本語, 翻訳, 思考, 軽量)...",
+  "picker.searchAria": "Search models",
+  "picker.clearSearch": "Clear search",
+  "picker.close": "Close",
+  "picker.showing": "Showing {shown} of {total} models in {families} families",
+  "picker.kbdHint": " · ↑↓ navigate · Enter load · Esc close",
+  "picker.otherRepo": "Other Hugging Face repository...",
 };
 
 export type MessageKey = keyof typeof en;

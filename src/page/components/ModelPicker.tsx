@@ -14,6 +14,7 @@ import {
   groupByFamily,
 } from "../../models/picker-meta.ts";
 import { OTHER } from "../choosing.ts";
+import { getLocale, onLocaleChange, t } from "../i18n.ts";
 import { deleteKeptModel, keepsHere } from "../list.ts";
 import {
   browserStorage,
@@ -57,6 +58,7 @@ function hasFinePointer(): boolean {
 export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement }) {
   const storage = useMemo(() => browserStorage(), []);
   const [open, setOpen] = useState(false);
+  const [locale, setLocaleState] = useState(getLocale);
   const [selectedId, setSelectedId] = useState(() => selectEl.value || activeModelId.value || DEFAULT_MODEL.id);
   const [focusedId, setFocusedId] = useState(() => selectEl.value || activeModelId.value || DEFAULT_MODEL.id);
   const [query, setQuery] = useState("");
@@ -119,6 +121,8 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
       requestAnimationFrame(() => target?.focus());
     }
   };
+
+  useEffect(() => onLocaleChange(setLocaleState), []);
 
   useEffect(() => {
     if (offline && keptIds.size > 0) setKeptOnly(true);
@@ -402,7 +406,7 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
   return (
     <>
-      <button ref={triggerRef} type="button" id="model-picker-trigger" class="picker-trigger" disabled={disabled} aria-label={`Model: ${triggerLabel}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? "picker-dialog" : undefined} onClick={openModal}>
+      <button ref={triggerRef} type="button" id="model-picker-trigger" class="picker-trigger" disabled={disabled} aria-label={t("picker.triggerAria", { model: triggerLabel }, locale)} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? "picker-dialog" : undefined} onClick={openModal}>
         <span class="picker-trigger-name">{triggerLabel}</span>
         <kbd class="picker-trigger-kbd" aria-hidden="true">{SHORTCUT_LABEL}</kbd>
       </button>
@@ -410,17 +414,17 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
       {open && (
         <div class="picker-backdrop" onClick={(event) => { if (event.target === event.currentTarget) closeModal(true); }}>
           <div ref={modalRef} id="picker-dialog" class="picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title" tabIndex={-1} onKeyDown={handleModalKeyDown}>
-            <h2 id="picker-title" class="picker-sr-only">Choose a model</h2>
+            <h2 id="picker-title" class="picker-sr-only">{t("picker.title", undefined, locale)}</h2>
             <div class="picker-header">
               <div class="picker-search-wrap">
-                <input ref={searchRef} type="search" role="combobox" list={undefined} aria-expanded={families.length > 0 ? "true" : "false"} aria-controls="picker-model-list" aria-activedescendant={activeOptionId} aria-autocomplete="list" class="picker-search" value={query} placeholder={`Search ${PICKER_MODELS.length} models (name, family, 日本語, 翻訳, 思考, 軽量)...`} aria-label="Search models" onInput={(event) => { const next = event.currentTarget.value; setQuery(next); syncViewAfterFilter(next, tags, sizeBands, maker, keptOnly); }} />
+                <input ref={searchRef} type="search" role="combobox" list={undefined} aria-expanded={families.length > 0 ? "true" : "false"} aria-controls="picker-model-list" aria-activedescendant={activeOptionId} aria-autocomplete="list" class="picker-search" value={query} placeholder={t("picker.searchPlaceholder", { count: PICKER_MODELS.length }, locale)} aria-label={t("picker.searchAria", undefined, locale)} onInput={(event) => { const next = event.currentTarget.value; setQuery(next); syncViewAfterFilter(next, tags, sizeBands, maker, keptOnly); }} />
                 {query.length > 0 && (
-                  <button type="button" class="picker-search-clear" aria-label="Clear search" onClick={() => { setQuery(""); syncViewAfterFilter("", tags, sizeBands, maker, keptOnly); searchRef.current?.focus(); }}>
+                  <button type="button" class="picker-search-clear" aria-label={t("picker.clearSearch", undefined, locale)} onClick={() => { setQuery(""); syncViewAfterFilter("", tags, sizeBands, maker, keptOnly); searchRef.current?.focus(); }}>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
               </div>
-              <button type="button" class="picker-close" onClick={() => closeModal(true)}>Close</button>
+              <button type="button" class="picker-close" onClick={() => closeModal(true)}>{t("picker.close", undefined, locale)}</button>
             </div>
 
             <ModelPickerShelves keptShelf={keptShelf} pinnedAndRecent={pinnedAndRecent} recommendedModels={RECOMMENDED_MODELS} pinnedIds={pinnedIds} selectedShelf={selectedShelf} previewId={previewMeta?.id} onToggleShelf={toggleShelfModel} onChooseModel={chooseModel} />
@@ -484,10 +488,10 @@ export function ModelPicker({ selectEl }: { readonly selectEl: HTMLSelectElement
 
             <div class="picker-footer">
               <span role="status" aria-live="polite" aria-atomic="true">
-                Showing {filtered.length} of {PICKER_MODELS.length} models in {families.length} {families.length === 1 ? "family" : "families"}
-                <span class="picker-kbd-hint"> · ↑↓ navigate · Enter load · Esc close</span>
+                {t("picker.showing", { shown: filtered.length, total: PICKER_MODELS.length, families: families.length }, locale)}
+                <span class="picker-kbd-hint">{t("picker.kbdHint", undefined, locale)}</span>
               </span>
-              <button type="button" class="picker-other-btn" onClick={openOtherRepository}>Other Hugging Face repository...</button>
+              <button type="button" class="picker-other-btn" onClick={openOtherRepository}>{t("picker.otherRepo", undefined, locale)}</button>
             </div>
           </div>
         </div>

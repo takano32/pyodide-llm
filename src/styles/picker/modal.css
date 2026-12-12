@@ -255,3 +255,42 @@
     transition: none;
   }
 }
+
+@media (max-width: 820px) {
+  .picker-search {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .picker-trigger,
+  .picker-close,
+  .picker-other-btn {
+    min-height: 44px;
+  }
+  .picker-search-clear {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+@media (max-height: 420px) {
+  .picker-backdrop {
+    padding: 0.25rem;
+  }
+  .picker-header {
+    padding: 0.35rem 0.5rem;
+  }
+  .picker-footer {
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .picker-modal,
+  .picker-trigger,
+  .picker-search,
+  .picker-close {
+    border-width: 2px;
+  }
+}
