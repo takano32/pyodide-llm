@@ -8515,6 +8515,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1433.3](T1433.md) [低][検証] `id` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1433.3.1](T1433.md) [低][テスト] `id` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1433.3.2](T1433.md) [低][ビルド] `id` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1434](T1434.md) [低][品質][保守] `package.json` の devDependencies 棚卸しと未使用パッケージ削除（常に最新非固定方針維持）
+  - [x] [T1434.1](T1434.md) [低][監査] `package.json` の該当箇所全数抽出とリスク分類
+    - [x] [T1434.1.1](T1434.md) [低][分析] `package.json` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1434.1.2](T1434.md) [低][設計] `package.json` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1434.2](T1434.md) [低][実装] `package.json` のリファクタリング適用とラチェット更新
+    - [x] [T1434.2.1](T1434.md) [低][実装] `package.json` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1434.2.2](T1434.md) [低][ゲート] `package.json` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1434.3](T1434.md) [低][検証] `package.json` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1434.3.1](T1434.md) [低][テスト] `package.json` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1434.3.2](T1434.md) [低][ビルド] `package.json` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1436](T1436.md) [高][ベンチマーク][保守] 607 行の `src/runtime/benchmark/sections.ts` と 595 行の `nextgen.ts` をセクション定義・実行ランナー・結果整形へ分割
   - [x] [T1436.1](T1436.md) [高][ベンチマーク] `src/runtime/benchmark/sections.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1436.1.1](T1436.md) [高][分析] `src/runtime/benchmark/sections.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定
