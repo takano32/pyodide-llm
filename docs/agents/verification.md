@@ -5,6 +5,7 @@
 ## 1. 変更別の必須チェック
 
 1. **一括確認（リポジトリ全体の基本チェック）**:
+   - `npm run preflight`（`types` + `silent-check` + `workflows-check` + `ledger` + `validate_wgsl` + `build` + `dist-check` のワンコマンド事前検証、T1408）
    - `npm run check`（`types` + `lint` + `contracts` + `test` を順に実行）
    - `npm run types`：`node tests/types.ts && tsc -b`（`tsconfig.{page,worker,sw,tests}.json` の型検査とラチェット、`ANY_MOST = 0`・コメント無効化 `0`）。
    - `npm run lint`：`biome lint && ruff check src/python scripts tests kernels/build.py && pyright`。
@@ -62,3 +63,14 @@
   2. GPU 計画に重い full 専用ステップ（`bandwidth`・`token`・`generate`・`overhead`・`layerSteps`・`ternary`）が混入しないこと
   3. 終了後の Markdown・JSON エクスポート（`schemaVersion: 1`・`exportedAt`・`deviceKey`・`environment`・`results`）が整合すること
   4. CI（`.github/workflows/bench.yml` の `bench-quick` ジョブ）で 240 秒上限と失敗時アーティファクト保存が有効であること
+
+## 4. 品質・境界・静的監査ゲート一覧（T1426〜T1434）
+
+| ゲート | テストファイル | 検証内容 |
+|---|---|---|
+| Python/TS 3層境界 | `tests/unit/test_python_ts_boundary.py` | 未分類 TS/TSX の検出（推奨 Layer 候補付き）と `docs/notes/python-ts-boundary.md` 合計一致 |
+| TS 循環依存 | `tests/unit/test_ts_circular_deps.py` | `src/page/`・`src/runtime/`・`src/models/` の実行時循環 import 0 件 |
+| イベント/タイマー監査 | `tests/unit/test_event_listener_audit.py` / `test_timer_cleanup_audit.py` | 未解放 `window`/`document.addEventListener` と `setInterval`/`setTimeout` キャンセル漏れ防止 |
+| CSS・HTML ID 整合 | `tests/unit/test_css_custom_properties.py` / `test_html_id_integrity.py` | 未定義 `var(--*)`（スペル提案付き）・重複 HTML ID・CSS `#id` / JS `getElementById` 参照切れ検出 |
+| Python 公開 API | `tests/unit/test_python_public_api.py` | `src/python/` の `__all__` 重複・プライベート漏洩・未定義シンボル検出 |
+| 依存・型厳格契約 | `tests/unit/test_package_dependencies.py` / `tsconfig-strictness-contract.test.ts` / `ambient-audit-contract.test.ts` | `package.json` の `"latest"` 非固定方針・未使用依存ゼロ・`tsconfig` 厳格設定・`AMBIENT` 棚卸し |
