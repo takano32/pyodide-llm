@@ -59,16 +59,6 @@
     - [ ] T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 未着手
     - [ ] T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 未着手
     - [ ] T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 未着手
-- [ ] T2617 [高][ツール][スクリプト] `scripts/gen_schema.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
-  - [ ] T2617.1 [高][CI] `scripts/gen_schema.py` の現行実行ログ・所要時間・失敗要因監査 — 未着手
-    - [ ] T2617.1.1 [高][分析] `scripts/gen_schema.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
-    - [ ] T2617.1.2 [高][設計] `scripts/gen_schema.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 未着手
-  - [ ] T2617.2 [高][実装] `scripts/gen_schema.py` のワークフロー／スクリプト改修とローカル再現確認 — 未着手
-    - [ ] T2617.2.1 [高][実装] `scripts/gen_schema.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 未着手
-    - [ ] T2617.2.2 [高][検証] `scripts/gen_schema.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 未着手
-  - [ ] T2617.3 [中][CI] `scripts/gen_schema.py` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
-    - [ ] T2617.3.1 [中][CI] `scripts/gen_schema.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
-    - [ ] T2617.3.2 [中][記録] `scripts/gen_schema.py` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
 - [ ] T2624 [高][ツール][スクリプト] `scripts/validate_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 未着手
   - [ ] T2624.1 [高][CI] `scripts/validate_wgsl.ts` の現行実行ログ・所要時間・失敗要因監査 — 未着手
     - [ ] T2624.1.1 [高][分析] `scripts/validate_wgsl.ts` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 未着手
@@ -17800,21 +17790,6 @@
 ##### T942.3.1 [中][実機] macOS Safari で 4 GiB 超モデル（Qwen3.5 4B / Saluki 27B）の 64-bit WASM・WebGPU 挙動を確認 — 状態: **未着手**
 ##### T942.3.2 [中][実機] ARM Chromebook（`deviceMemory=4`）で int6 自動選択・GPU 単独配置を検証 — 状態: **未着手**
 ##### T942.3.3 [中][記録] macOS Safari・ARM Chromebook 実測 JSON を `docs/notes/benchmarks/` へアーカイブ — 状態: **未着手**
-
-### T2617 [高][ツール][スクリプト] `scripts/gen_schema.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
-- 背景: `scripts/gen_schema.py`（616行・履歴1コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。
-
-#### T2617.1 [高][CI] `scripts/gen_schema.py` の現行実行ログ・所要時間・失敗要因監査 — 状態: **未着手**
-##### T2617.1.1 [高][分析] `scripts/gen_schema.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検 — 状態: **未着手**
-##### T2617.1.2 [高][設計] `scripts/gen_schema.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計 — 状態: **未着手**
-
-#### T2617.2 [高][実装] `scripts/gen_schema.py` のワークフロー／スクリプト改修とローカル再現確認 — 状態: **未着手**
-##### T2617.2.1 [高][実装] `scripts/gen_schema.py` の定義更新・エラーハンドリング強化・不要重複コード削除 — 状態: **未着手**
-##### T2617.2.2 [高][検証] `scripts/gen_schema.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認 — 状態: **未着手**
-
-#### T2617.3 [中][CI] `scripts/gen_schema.py` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
-##### T2617.3.1 [中][CI] `scripts/gen_schema.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
-##### T2617.3.2 [中][記録] `scripts/gen_schema.py` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
 
 ### T2624 [高][ツール][スクリプト] `scripts/validate_wgsl.ts` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備 — 状態: **未着手**
 - 背景: `scripts/validate_wgsl.ts`（518行・履歴5コミット）の異常終了時挙動・再実行冪等性・Python 優先整合を検証する。

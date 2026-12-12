@@ -6535,6 +6535,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2582.3](T2582.md) [中][検証] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の自動検証ゲート・リンクチェック通過確認
     - [x] [T2582.3.1](T2582.md) [中][テスト] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の `verify_catalog.py` / `check_hf_links.py` 通過確認
     - [x] [T2582.3.2](T2582.md) [中][CI] 「### T2582 [高][カタログ][Python] カタログ内重複モデル・非…」 の `catalog-links.yml` および `dist-check.ts` 通過確認
+- [x] [T2617](T2617.md) [高][ツール][スクリプト] `scripts/gen_schema.py` の CLI 引数検証・エラーハンドリング・決定論的出力および単体テスト整備
+  - [x] [T2617.1](T2617.md) [高][CI] `scripts/gen_schema.py` の現行実行ログ・所要時間・失敗要因監査
+    - [x] [T2617.1.1](T2617.md) [高][分析] `scripts/gen_schema.py` のキャッシュヒット率・タイムアウト・フレーク発生箇所・権限設定点検
+    - [x] [T2617.1.2](T2617.md) [高][設計] `scripts/gen_schema.py` の Python 優先一本化・リトライ/並列化・失敗アノテーション改善案設計
+  - [x] [T2617.2](T2617.md) [高][実装] `scripts/gen_schema.py` のワークフロー／スクリプト改修とローカル再現確認
+    - [x] [T2617.2.1](T2617.md) [高][実装] `scripts/gen_schema.py` の定義更新・エラーハンドリング強化・不要重複コード削除
+    - [x] [T2617.2.2](T2617.md) [高][検証] `scripts/gen_schema.py` の `workflows-check` / `check_workflows.py` / ローカルドライラン通過確認
+  - [x] [T2617.3](T2617.md) [中][CI] `scripts/gen_schema.py` の GitHub Actions 実走グリーン確認と運用記録
+    - [x] [T2617.3.1](T2617.md) [中][CI] `scripts/gen_schema.py` の実 CI 実行での全ステップ成功および所要時間短縮効果確認
+    - [x] [T2617.3.2](T2617.md) [中][記録] `scripts/gen_schema.py` の変更点と運用手順を関連ドキュメントへ反映
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定

@@ -26,9 +26,20 @@ JOBS_TS = ROOT / "src" / "runtime" / "jobs.ts"
 BUILT_BLOCKS_TS = ROOT / "src" / "runtime" / "built" / "facts" / "blocks.ts"
 
 
-def load_schemas() -> tuple[dict[str, Any], dict[str, Any]]:
-    packings_doc = json.loads(PACKINGS_JSON.read_text(encoding="utf-8"))
-    families_doc = json.loads(FAMILIES_JSON.read_text(encoding="utf-8"))
+def load_schemas(
+    packings_path: Path = PACKINGS_JSON,
+    families_path: Path = FAMILIES_JSON,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    if not packings_path.is_file():
+        raise FileNotFoundError(f"missing schema file: {packings_path}")
+    if not families_path.is_file():
+        raise FileNotFoundError(f"missing schema file: {families_path}")
+    packings_doc = json.loads(packings_path.read_text(encoding="utf-8"))
+    families_doc = json.loads(families_path.read_text(encoding="utf-8"))
+    if not isinstance(packings_doc, dict) or "constants" not in packings_doc or "packings" not in packings_doc:
+        raise ValueError(f"invalid packings schema structure in {packings_path}")
+    if not isinstance(families_doc, dict) or "families" not in families_doc:
+        raise ValueError(f"invalid families schema structure in {families_path}")
     return packings_doc, families_doc
 
 
@@ -561,16 +572,21 @@ def check_live_jobs_ts(packings_doc: dict[str, Any]) -> list[str]:
             "}"
             "if (errs.length) { console.error(errs.join('\\n')); process.exit(1); }"
         )
-        run = subprocess.run(
-            [node_bin, "--input-type=module", "-e", js],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if run.returncode != 0:
-            detail = (run.stderr or run.stdout).strip()
-            errors.append(f"jobs.ts runtime verification failed: {detail}")
+        try:
+            run = subprocess.run(
+                [node_bin, "--input-type=module", "-e", js],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+        except subprocess.TimeoutExpired:
+            errors.append("jobs.ts runtime verification timed out after 30 s")
+        else:
+            if run.returncode != 0:
+                detail = (run.stderr or run.stdout).strip()
+                errors.append(f"jobs.ts runtime verification failed: {detail}")
 
     return errors
 
@@ -584,8 +600,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    packings_doc, families_doc = load_schemas()
-    targets = generate_targets(packings_doc, families_doc)
+    try:
+        packings_doc, families_doc = load_schemas()
+        targets = generate_targets(packings_doc, families_doc)
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, KeyError) as exc:
+        print(f"gen_schema: ERROR: {exc}", file=sys.stderr)
+        return 1
 
     if args.check:
         errors = [
