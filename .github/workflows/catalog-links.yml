@@ -1,5 +1,5 @@
-# T875.2, T894.1.2, T918.2.3: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in catalog/models.json
-# to detect newly gated repositories or missing files and auto-manage GitHub Issues with deduplication.
+# T875.2, T894.1.2, T918.2.3, T1140: Weekly and on-demand lightweight HEAD check for all Hugging Face URLs in
+# catalog/models.json via Python SSOT (scripts/check_hf_links.py) to detect newly gated/missing/redirected repos.
 name: Catalog links
 
 on:
@@ -30,11 +30,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Node
-        uses: ./.github/actions/setup
-        with:
-          python: ''
-
       - name: Check Hugging Face catalog links
         id: link-check
         timeout-minutes: 10
@@ -53,25 +48,47 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node -e '
-            const fs = require("node:fs");
-            const { execFileSync } = require("node:child_process");
-            const report = JSON.parse(fs.readFileSync(".tmp/hf-links.json", "utf8"));
-            const title = "[catalog-links] Broken or gated Hugging Face URLs detected";
-            const openIssues = JSON.parse(execFileSync("gh", ["issue", "list", "--state", "open", "--search", `"${title}" in:title`, "--json", "number,title"], { encoding: "utf8" }));
-            const existing = openIssues.find((i) => i.title === title);
-            if (report.failed > 0) {
-              const rows = report.problems.slice(0, 30).map((p) => `- [${p.category}] HTTP ${p.status}: \`${p.target.repo}\` / \`${p.target.file}\` (models: ${p.target.modelIds.join(", ")}) — ${p.detail}`);
-              const body = `Detected **${report.failed}** unreachable/gated Hugging Face URL(s) out of ${report.checked} checked.\n\n${rows.join("\n")}`;
-              if (existing) {
-                execFileSync("gh", ["issue", "comment", String(existing.number), "--body", body], { stdio: "inherit" });
-              } else {
-                execFileSync("gh", ["issue", "create", "--title", title, "--body", body], { stdio: "inherit" });
-              }
-            } else if (existing) {
-              execFileSync("gh", ["issue", "close", String(existing.number), "--comment", `All ${report.checked} Hugging Face catalog links are reachable again.`], { stdio: "inherit" });
-            }
-          '
+          python3 - << 'EOF'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          report = json.loads(Path(".tmp/hf-links.json").read_text(encoding="utf-8"))
+          title = "[catalog-links] Broken or gated Hugging Face URLs detected"
+          raw_issues = subprocess.check_output(
+              ["gh", "issue", "list", "--state", "open", "--search", f'"{title}" in:title', "--json", "number,title"],
+              text=True,
+          )
+          open_issues = json.loads(raw_issues)
+          existing = next((i for i in open_issues if i.get("title") == title), None)
+
+          failed = int(report.get("failed", 0))
+          checked = int(report.get("checked", 0))
+          if failed > 0:
+              problems = report.get("problems", [])[:30]
+              rows = [
+                  f"- [{p['category']}] HTTP {p['status']}: `{p['target']['repo']}` / `{p['target']['file']}` "
+                  f"(models: {', '.join(p['target']['modelIds'])}) — {p['detail']}"
+                  for p in problems
+              ]
+              body = f"Detected **{failed}** unreachable/gated Hugging Face URL(s) out of {checked} checked.\n\n" + "\n".join(rows)
+              if existing:
+                  subprocess.run(["gh", "issue", "comment", str(existing["number"]), "--body", body], check=True)
+              else:
+                  subprocess.run(["gh", "issue", "create", "--title", title, "--body", body], check=True)
+          elif existing:
+              subprocess.run(
+                  [
+                      "gh",
+                      "issue",
+                      "close",
+                      str(existing["number"]),
+                      "--comment",
+                      f"All {checked} Hugging Face catalog links are reachable again.",
+                  ],
+                  check=True,
+              )
+          EOF
 
       - name: Write job timing summary
         if: always()

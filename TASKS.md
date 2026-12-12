@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1140 [中][Python][取得] `scripts/check_hf_links.ts`（TS 重複版）を廃止し `scripts/check_hf_links.py`（Python 正本）へ統合、`.github/workflows/catalog-links.yml` を一本化 — 未着手
-  - [ ] T1140.1 [中][Python] `scripts/check_hf_links.ts` の現状分析・境界条件洗い出しと設計 — 未着手
-    - [ ] T1140.1.1 [中][分析] `scripts/check_hf_links.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 未着手
-    - [ ] T1140.1.2 [中][設計] `scripts/check_hf_links.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 未着手
-  - [ ] T1140.2 [中][Python] `scripts/check_hf_links.ts` の実装改修・エラー耐性およびリソース管理強化 — 未着手
-    - [ ] T1140.2.1 [中][実装] `scripts/check_hf_links.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 未着手
-    - [ ] T1140.2.2 [中][整合] `scripts/check_hf_links.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 未着手
-  - [ ] T1140.3 [低][検証] `scripts/check_hf_links.ts` の単体・結合回帰テスト追加と CI 通過確認 — 未着手
-    - [ ] T1140.3.1 [低][テスト] `scripts/check_hf_links.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 未着手
-    - [ ] T1140.3.2 [低][CI] `scripts/check_hf_links.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 未着手
 - [ ] T1141 [中][Python][カタログ] `scripts/build_catalog_split.ts` と `scripts/verify_catalog.ts` を廃止し Python 版（`.py`）へ完全一本化 — 未着手
   - [ ] T1141.1 [中][カタログ] `scripts/build_catalog_split.ts` のメタデータ・URL・ライセンス実態監査 — 未着手
     - [ ] T1141.1.1 [中][検証] `scripts/build_catalog_split.ts` の `catalog/models.json` スキーマ・`bytes`・取得 URL 生存（HTTP 200/LFS）確認 — 未着手
@@ -16160,21 +16150,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1140 [中][Python][取得] `scripts/check_hf_links.ts`（TS 重複版）を廃止し `scripts/check_hf_links.py`（Python 正本）へ統合、`.github/workflows/catalog-links.yml` を一本化 — 状態: **未着手**
-- 背景: Python 優先方針に沿いリンクチェッカの二重実装を解消する。
-
-#### T1140.1 [中][Python] `scripts/check_hf_links.ts` の現状分析・境界条件洗い出しと設計 — 状態: **未着手**
-##### T1140.1.1 [中][分析] `scripts/check_hf_links.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定 — 状態: **未着手**
-##### T1140.1.2 [中][設計] `scripts/check_hf_links.ts` の Python 優先境界に沿った修正方針・数値/メモリ/型契約の定義 — 状態: **未着手**
-
-#### T1140.2 [中][Python] `scripts/check_hf_links.ts` の実装改修・エラー耐性およびリソース管理強化 — 状態: **未着手**
-##### T1140.2.1 [中][実装] `scripts/check_hf_links.ts` の本体ロジック改修・明示的エラー処理・メモリ/リソース解放の実装 — 状態: **未着手**
-##### T1140.2.2 [中][整合] `scripts/check_hf_links.ts` の関連モジュール（Python/TS 契約・事実表・UI 連携）との整合確認 — 状態: **未着手**
-
-#### T1140.3 [低][検証] `scripts/check_hf_links.ts` の単体・結合回帰テスト追加と CI 通過確認 — 状態: **未着手**
-##### T1140.3.1 [低][テスト] `scripts/check_hf_links.ts` の境界値・異常系・決定論的再現テスト追加および `pytest`/`npm run types` 通過確認 — 状態: **未着手**
-##### T1140.3.2 [低][CI] `scripts/check_hf_links.ts` の本番ビルド・`dist-check`・関連スイート通過確認 — 状態: **未着手**
 
 ### T1141 [中][Python][カタログ] `scripts/build_catalog_split.ts` と `scripts/verify_catalog.ts` を廃止し Python 版（`.py`）へ完全一本化 — 状態: **未着手**
 - 背景: カタログ生成・検証の二重管理を解消しドリフトを根絶する。

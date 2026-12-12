@@ -125,3 +125,11 @@ def test_build_scripts_check_mode_and_no_ts_duplicates() -> None:
         assert not (root / removed).exists(), f"Duplicate TS script should be removed: {removed}"
     assert callable(build_wgsl.main)
     assert callable(build_catalog_split.main)
+
+
+def test_catalog_links_workflow_uses_python_ssot() -> None:
+    root = Path(__file__).resolve().parent.parent.parent
+    wf = (root / ".github/workflows/catalog-links.yml").read_text(encoding="utf-8")
+    assert "python3 scripts/check_hf_links.py" in wf
+    assert "check_hf_links.ts" not in wf
+    assert "node -e" not in wf
