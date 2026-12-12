@@ -79,16 +79,6 @@
   - [ ] T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 未着手
     - [ ] T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 未着手
     - [ ] T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 未着手
-- [ ] T1096 [中][WASM][性能] `kernels/six.ts` / `kernels/relaxed/six.ts`（int6）のアンパック演算命令数削減とキャッシュライン整合性確認 — 未着手
-  - [ ] T1096.1 [中][WASM] `kernels/six.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
-    - [ ] T1096.1.1 [中][WASM] `kernels/six.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
-    - [ ] T1096.1.2 [中][性能] `kernels/six.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 未着手
-  - [ ] T1096.2 [中][WASM] `kernels/six.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 未着手
-    - [ ] T1096.2.1 [中][WASM] `kernels/six.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 未着手
-    - [ ] T1096.2.2 [中][性能] `kernels/six.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 未着手
-  - [ ] T1096.3 [低][検証] `kernels/six.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 未着手
-    - [ ] T1096.3.1 [低][テスト] `kernels/six.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 未着手
-    - [ ] T1096.3.2 [低][ベンチマーク] `kernels/six.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 未着手
 - [ ] T1097 [中][WASM][性能] `kernels/kernel/activations.ts` の SiLU / GELU (erf & tanh 近似) / ReLU² の SIMD 多項式近似精度と速度のバランス再点検 — 未着手
   - [ ] T1097.1 [中][WASM] `kernels/kernel/activations.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 未着手
     - [ ] T1097.1.1 [中][WASM] `kernels/kernel/activations.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 未着手
@@ -16380,21 +16370,6 @@
 #### T2995.3 [中][CI] `deploy` の GitHub Actions 実走グリーン確認と運用記録 — 状態: **未着手**
 ##### T2995.3.1 [中][CI] `deploy` の実 CI 実行での全ステップ成功および所要時間短縮効果確認 — 状態: **未着手**
 ##### T2995.3.2 [中][記録] `deploy` の変更点と運用手順を関連ドキュメントへ反映 — 状態: **未着手**
-
-### T1096 [中][WASM][性能] `kernels/six.ts` / `kernels/relaxed/six.ts`（int6）のアンパック演算命令数削減とキャッシュライン整合性確認 — 状態: **未着手**
-- 背景: `deviceMemory=4` 端末向け主力量子化である int6 の CPU 推論効率を高める。
-
-#### T1096.1 [中][WASM] `kernels/six.ts` の SIMD / Relaxed / WASM64 境界・サイズ予算分析 — 状態: **未着手**
-##### T1096.1.1 [中][WASM] `kernels/six.ts` の 16B アライメント・端数次元・`i64` ポインタ境界（4 GiB 跨ぎ）と Python 参照仕様の照合 — 状態: **未着手**
-##### T1096.1.2 [中][性能] `kernels/six.ts` の現行バイナリサイズ・命令数・メモリアクセスホットスポット計測 — 状態: **未着手**
-
-#### T1096.2 [中][WASM] `kernels/six.ts` の AssemblyScript 実装改修と 21 バイナリ再ビルド — 状態: **未着手**
-##### T1096.2.1 [中][WASM] `kernels/six.ts` の `plain` / `shared` / `relaxed` / `64` バリアント対称実装および `kernels/build.py` ビルド — 状態: **未着手**
-##### T1096.2.2 [中][性能] `kernels/six.ts` の `wasm-opt` 適用後サイズ予算（`--check-budget`）および決定論的ハッシュ確認 — 状態: **未着手**
-
-#### T1096.3 [低][検証] `kernels/six.ts` の精度・WASM64・クロスブラウザ回帰テスト固定 — 状態: **未着手**
-##### T1096.3.1 [低][テスト] `kernels/six.ts` の Python 参照値 ULP/相対誤差テストおよび `wasm64-regression-check.ts` 通過確認 — 状態: **未着手**
-##### T1096.3.2 [低][ベンチマーク] `kernels/six.ts` の ARM64 / x86_64 速度回帰ゼロ確認と知見記録 — 状態: **未着手**
 
 ### T1097 [中][WASM][性能] `kernels/kernel/activations.ts` の SiLU / GELU (erf & tanh 近似) / ReLU² の SIMD 多項式近似精度と速度のバランス再点検 — 状態: **未着手**
 - 背景: 活性化関数の近似誤差が深層モデル（27B 級）で蓄積しないことを検証する。
