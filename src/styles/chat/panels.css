@@ -491,3 +491,40 @@
     border-width: 2px;
   }
 }
+
+/* T1315: Compact private/incognito and non-persistent storage warning banner */
+.ephemeral-storage-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  background: var(--warn-bg, #fff7ed);
+  color: var(--warn-fg, #7c2d12);
+  border-bottom: 1px solid var(--warn-border, #fdba74);
+}
+.ephemeral-storage-dismiss {
+  flex-shrink: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.375rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .ephemeral-storage-dismiss {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.4rem 0.75rem;
+  }
+}
+@media (prefers-contrast: more) {
+  .ephemeral-storage-banner,
+  .ephemeral-storage-dismiss {
+    border-width: 2px;
+  }
+}

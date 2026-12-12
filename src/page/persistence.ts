@@ -1,10 +1,12 @@
-// src/page/persistence.ts (T953.1.1): OPFS / browser storage persistence requests and quota/free-space formatting.
+// src/page/persistence.ts (T953.1.1, T1315): OPFS / browser storage persistence requests,
+// quota/free-space formatting, and private/non-persistent storage warning detection.
 import { errorMessage } from "../runtime/failure.ts";
 
 export type StorageLike = {
   persisted?(): Promise<boolean>;
   persist?(): Promise<boolean>;
   estimate?(): Promise<StorageEstimate>;
+  getDirectory?(): Promise<unknown>;
 };
 
 export type PersistenceStatus = "persisted" | "denied" | "unsupported";
@@ -18,8 +20,51 @@ export type StorageSummary = {
   label: string;
 };
 
+export type EphemeralStorageReason =
+  | "private-quota"
+  | "opfs-blocked"
+  | "storage-unavailable"
+  | "not-persistent";
+
+export type EphemeralStorageReport = {
+  isEphemeral: boolean;
+  likelyPrivate: boolean;
+  persistenceStatus: PersistenceStatus;
+  quotaBytes?: number;
+  reasons: EphemeralStorageReason[];
+};
+
+export type DetectEphemeralStorageOptions = {
+  storage?: StorageLike;
+  localStorageLike?: Pick<Storage, "setItem" | "removeItem"> | null;
+  privateQuotaThresholdBytes?: number;
+  includeNonPersistent?: boolean;
+};
+
+/** Quota ceiling (256 MiB) commonly indicative of private/incognito temporary storage. */
+export const PRIVATE_QUOTA_THRESHOLD_BYTES = 256 * 1024 * 1024;
+export const EPHEMERAL_BANNER_DISMISS_KEY = "ephemeral-storage-banner-dismissed";
+
 function defaultStorage(): StorageLike | undefined {
   return typeof navigator !== "undefined" ? navigator.storage : undefined;
+}
+
+function defaultLocalStorage(): Pick<Storage, "setItem" | "removeItem"> | null {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch (error) {
+    console.warn(`localStorage unavailable (${errorMessage(error)})`);
+    return null;
+  }
+}
+
+function defaultSessionStorage(): Pick<Storage, "getItem" | "setItem"> | null {
+  try {
+    return typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  } catch (error) {
+    console.warn(`sessionStorage unavailable (${errorMessage(error)})`);
+    return null;
+  }
 }
 
 /** Check whether storage is already persistent without prompting the user. */
@@ -108,4 +153,147 @@ export async function inspectStorage(
     freeBytes,
     label: parts.join(" · "),
   };
+}
+
+/**
+ * Detect private/incognito windows or non-persistent storage environments (T1315)
+ * using quota heuristics, OPFS availability, localStorage write probe, and persistence status.
+ */
+export async function detectEphemeralStorage(
+  options: DetectEphemeralStorageOptions = {},
+): Promise<EphemeralStorageReport> {
+  const storage = "storage" in options ? options.storage : defaultStorage();
+  const threshold = options.privateQuotaThresholdBytes ?? PRIVATE_QUOTA_THRESHOLD_BYTES;
+  const localStore = "localStorageLike" in options ? options.localStorageLike : defaultLocalStorage();
+
+  const reasons: EphemeralStorageReason[] = [];
+  let likelyPrivate = false;
+  let quotaBytes: number | undefined;
+
+  const persistenceStatus = await checkStoragePersistence(storage);
+
+  if (!storage) {
+    reasons.push("storage-unavailable");
+  } else {
+    if (typeof storage.estimate === "function") {
+      try {
+        const estimate = await storage.estimate();
+        quotaBytes = estimate.quota;
+        if (quotaBytes !== undefined && quotaBytes > 0 && quotaBytes <= threshold) {
+          reasons.push("private-quota");
+          likelyPrivate = true;
+        }
+      } catch (error) {
+        console.warn(`storage.estimate() failed during private-mode check (${errorMessage(error)})`);
+      }
+    }
+    if (typeof storage.getDirectory === "function") {
+      try {
+        await storage.getDirectory();
+      } catch (error) {
+        console.warn(`storage.getDirectory() blocked (${errorMessage(error)})`);
+        reasons.push("opfs-blocked");
+        likelyPrivate = true;
+      }
+    }
+  }
+
+  if (localStore) {
+    const probeKey = "__pyodide_llm_storage_probe__";
+    try {
+      localStore.setItem(probeKey, "1");
+      localStore.removeItem(probeKey);
+    } catch (error) {
+      console.warn(`localStorage write probe failed (${errorMessage(error)})`);
+      if (!reasons.includes("storage-unavailable")) reasons.push("storage-unavailable");
+      likelyPrivate = true;
+    }
+  }
+
+  if (persistenceStatus !== "persisted") {
+    reasons.push("not-persistent");
+  }
+
+  const isEphemeral =
+    likelyPrivate ||
+    persistenceStatus === "unsupported" ||
+    (Boolean(options.includeNonPersistent) && persistenceStatus === "denied");
+
+  return {
+    isEphemeral,
+    likelyPrivate,
+    persistenceStatus,
+    quotaBytes,
+    reasons,
+  };
+}
+
+/** Return concise Japanese/English warning banner text, or null if storage is durable. */
+export function formatEphemeralStorageBannerText(
+  report: EphemeralStorageReport,
+  locale: "ja" | "en" = "ja",
+): string | null {
+  if (!report.isEphemeral) return null;
+  if (report.likelyPrivate) {
+    return locale === "en"
+      ? "Private/incognito or temporary storage detected — downloaded models and history will be cleared when this window closes."
+      : "プライベート/シークレットモードまたは一時ストレージ環境です — ダウンロードしたモデルや履歴はウィンドウを閉じると消去されます";
+  }
+  return locale === "en"
+    ? "Persistent storage is unavailable — the browser may automatically evict cached models."
+    : "ストレージの永続化が無効です — ブラウザによりモデルキャッシュが自動削除される場合があります";
+}
+
+/** Mount a compact dismissible warning banner after `anchor` when storage is ephemeral. */
+export async function mountEphemeralStorageBanner(
+  anchor: HTMLElement | null,
+  options: DetectEphemeralStorageOptions & {
+    locale?: "ja" | "en";
+    session?: Pick<Storage, "getItem" | "setItem"> | null;
+  } = {},
+): Promise<HTMLElement | null> {
+  if (!anchor || typeof document === "undefined") return null;
+  const session = "session" in options ? options.session : defaultSessionStorage();
+  try {
+    if (session?.getItem(EPHEMERAL_BANNER_DISMISS_KEY) === "1") return null;
+  } catch (error) {
+    console.warn(`sessionStorage read failed (${errorMessage(error)})`);
+  }
+
+  const report = await detectEphemeralStorage(options);
+  const locale = options.locale ?? (document.documentElement.lang.startsWith("en") ? "en" : "ja");
+  const message = formatEphemeralStorageBannerText(report, locale);
+  if (!message) return null;
+
+  const existing = document.getElementById("ephemeral-storage-banner");
+  if (existing) existing.remove();
+
+  const banner = document.createElement("div");
+  banner.id = "ephemeral-storage-banner";
+  banner.className = "ephemeral-storage-banner";
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  banner.dataset.private = String(report.likelyPrivate);
+
+  const textEl = document.createElement("span");
+  textEl.className = "ephemeral-storage-text";
+  textEl.textContent = message;
+
+  const dismissBtn = document.createElement("button");
+  dismissBtn.type = "button";
+  dismissBtn.className = "ephemeral-storage-dismiss";
+  dismissBtn.setAttribute("aria-label", locale === "en" ? "Dismiss storage warning" : "ストレージ警告を閉じる");
+  dismissBtn.textContent = locale === "en" ? "Dismiss" : "閉じる";
+  dismissBtn.addEventListener("click", () => {
+    banner.remove();
+    try {
+      session?.setItem(EPHEMERAL_BANNER_DISMISS_KEY, "1");
+    } catch (error) {
+      console.warn(`sessionStorage write failed (${errorMessage(error)})`);
+    }
+  });
+
+  banner.append(textEl, dismissBtn);
+  anchor.insertAdjacentElement("afterend", banner);
+  return banner;
 }
