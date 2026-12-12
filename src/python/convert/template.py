@@ -5,10 +5,14 @@
 # page's worker loads Pyodide's package before it converts and fails as it fails without NumPy where it does not
 # come. Where jinja2 cannot be imported, a conversion that reads a template raises (jinja_environment()): it does not
 # go on without the format.
+from __future__ import annotations
+
 import functools
 import json
+import os
 import re
 import time
+from pathlib import Path
 
 
 class Unsupported(Exception):
@@ -131,7 +135,71 @@ def config_token(config, name):
     return token if isinstance(token, str) else ""
 
 
-def one_turn_template(tokenizer_config, chat_template=None):
+def load_custom_chat_template(
+    override: str | os.PathLike[str],
+    *,
+    from_file: bool = False,
+) -> str:
+    """T1592: Load and validate a manual custom chat template override from a string or file path."""
+    import jinja2
+
+    if isinstance(override, os.PathLike) or from_file:
+        if not isinstance(override, (str, os.PathLike)):
+            raise ValueError("Custom chat template file path must be a string or PathLike.")
+        file_path = Path(override)
+        if not file_path.exists():
+            raise FileNotFoundError(f"Custom chat template file not found: {file_path}")
+        if not file_path.is_file():
+            raise ValueError(f"Custom chat template path is not a file: {file_path}")
+        try:
+            text = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"Custom chat template file is not valid UTF-8: {file_path}") from exc
+    elif isinstance(override, str):
+        text = override
+    else:
+        raise ValueError("Custom chat template must be a string or file path.")
+
+    if not text.strip():
+        raise ValueError("Custom chat template must not be empty.")
+    validate_template_source(text)
+    try:
+        jinja_environment().from_string(text)
+    except jinja2.exceptions.TemplateSyntaxError as exc:
+        raise ValueError(f"Invalid custom chat template syntax: {exc}") from exc
+    return text
+
+
+def resolve_chat_template(
+    config,
+    chat_template: str | os.PathLike[str] | None = None,
+    *,
+    custom_template: str | os.PathLike[str] | None = None,
+    custom_template_file: str | os.PathLike[str] | None = None,
+) -> str | None:
+    """T1592: Resolve the active chat template with manual override taking precedence over bundled templates."""
+    if custom_template is not None and custom_template_file is not None:
+        raise ValueError("Specify either custom_template or custom_template_file, not both.")
+    if custom_template_file is not None:
+        return load_custom_chat_template(custom_template_file, from_file=True)
+    if custom_template is not None:
+        return load_custom_chat_template(custom_template, from_file=isinstance(custom_template, os.PathLike))
+    if isinstance(chat_template, os.PathLike):
+        return load_custom_chat_template(chat_template, from_file=True)
+    cfg = config if isinstance(config, dict) else {}
+    template = chat_template or cfg.get("chat_template")
+    if isinstance(template, list):  # some models publish several; the first is the chat one
+        template = template[0].get("template") if template and isinstance(template[0], dict) else None
+    return template if isinstance(template, str) and template.strip() else None
+
+
+def one_turn_template(
+    tokenizer_config,
+    chat_template: str | os.PathLike[str] | None = None,
+    *,
+    custom_template: str | os.PathLike[str] | None = None,
+    custom_template_file: str | os.PathLike[str] | None = None,
+):
     """The template of one user turn from a tokenizer_config.json, or None when there is none this can read.
     chat_template: the text of chat_template.jinja, where the repository has one (T127: transformers now saves the
     template there rather than in tokenizer_config.json, and reads it first); the tokens it names are still the
@@ -140,39 +208,75 @@ def one_turn_template(tokenizer_config, chat_template=None):
         config = json.loads(tokenizer_config) if isinstance(tokenizer_config, (str, bytes)) else tokenizer_config
     except ValueError:
         config = None
+    has_override = custom_template is not None or custom_template_file is not None
     if not isinstance(config, dict):
-        if not chat_template:
+        if not chat_template and not has_override:
             return None
         config = {}
-    turn, bos = model_turn(config, chat_template)
+    turn, bos = model_turn(
+        config,
+        chat_template,
+        custom_template=custom_template,
+        custom_template_file=custom_template_file,
+    )
     # generate() starts every run with the BOS token already: one written by the template would be a second one
     return turn[len(bos):] if turn and bos and turn.startswith(bos) else turn
 
 
-def model_turn(config, chat_template=None):
+def model_turn(
+    config,
+    chat_template: str | os.PathLike[str] | None = None,
+    *,
+    custom_template: str | os.PathLike[str] | None = None,
+    custom_template_file: str | os.PathLike[str] | None = None,
+):
     """(one user turn of a model's own template, whole: with the BOS where the template writes it; the text of the BOS
     its tokenizer names, "" for none). The turn is None where there is no template this can read. config: a
     tokenizer_config.json, read (a dict; anything else is one that says nothing)."""
     config = config if isinstance(config, dict) else {}
     bos = config_token(config, "bos_token")
-    template = template_of(config, chat_template)
+    template = template_of(
+        config,
+        chat_template,
+        custom_template=custom_template,
+        custom_template_file=custom_template_file,
+    )
     return (one_turn(template, named_tokens(config)) if template else None), bos
 
 
-def model_answer_end(config, chat_template=None):
+def model_answer_end(
+    config,
+    chat_template: str | os.PathLike[str] | None = None,
+    *,
+    custom_template: str | os.PathLike[str] | None = None,
+    custom_template_file: str | os.PathLike[str] | None = None,
+):
     """T524: what a model's own template writes right after an answer (answer_end()), or None where there is no
     template this can read. config, chat_template: as model_turn() takes them."""
     config = config if isinstance(config, dict) else {}
-    template = template_of(config, chat_template)
+    template = template_of(
+        config,
+        chat_template,
+        custom_template=custom_template,
+        custom_template_file=custom_template_file,
+    )
     return answer_end(template, named_tokens(config)) if template else None
 
 
-def template_of(config, chat_template=None):
-    """The text of a model's chat template: chat_template.jinja's, else tokenizer_config.json's; None for none."""
-    template = chat_template or config.get("chat_template")
-    if isinstance(template, list):  # some models publish several; the first is the chat one
-        template = template[0].get("template") if template and isinstance(template[0], dict) else None
-    return template if isinstance(template, str) and template.strip() else None
+def template_of(
+    config,
+    chat_template: str | os.PathLike[str] | None = None,
+    *,
+    custom_template: str | os.PathLike[str] | None = None,
+    custom_template_file: str | os.PathLike[str] | None = None,
+):
+    """The text of a model's chat template: manual override, else chat_template.jinja's, else tokenizer_config.json's; None for none."""
+    return resolve_chat_template(
+        config,
+        chat_template,
+        custom_template=custom_template,
+        custom_template_file=custom_template_file,
+    )
 
 
 def named_tokens(config):
@@ -376,6 +480,7 @@ __all__ = [
     "count_multimodal_placeholders",
     "date_format",
     "jinja_environment",
+    "load_custom_chat_template",
     "model_answer_end",
     "model_turn",
     "named_tokens",
@@ -384,6 +489,7 @@ __all__ = [
     "one_turn_template",
     "render_messages_safe",
     "rendered",
+    "resolve_chat_template",
     "scope_of",
     "template_of",
     "validate_template_source",
