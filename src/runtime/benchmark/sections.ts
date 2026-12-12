@@ -141,29 +141,20 @@ function fillWeights(memory: WebAssembly.Memory, base: number, { plan }: Pick<Mo
 }
 
 // a software thread of forward.ts, as the model's worker starts one (src/runtime/worker/alone.ts's spawnThread)
-const spawn: Spawn = (data) => new Promise((resolve, reject) => {
+const spawn: Spawn = (data) => {
   const worker = new Worker(new URL("../helper.ts", import.meta.url), { type: "module" });
-  let settled = false;
-  const timer = setTimeout(() => {
-    if (settled) return;
-    settled = true;
-    worker.terminate();
-    reject(new Error(`a software thread did not start within ${SPAWN_TIMEOUT_MS / 1000} s`));
-  }, SPAWN_TIMEOUT_MS);
-  worker.onmessage = () => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timer);
-    resolve({ terminate: () => worker.terminate() });
-  };
-  worker.onerror = async (event) => {
-    if (settled) return;
-    settled = true;
-    clearTimeout(timer);
-    reject(await unstarted(event, import.meta.url, event.message ?? "a software thread did not start"));
-  };
-  worker.postMessage(data);
-});
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const started = new Promise<{ terminate: () => void }>((resolve, reject) => {
+    timer = setTimeout(() => {
+      worker.terminate();
+      reject(new Error(`a software thread did not start within ${SPAWN_TIMEOUT_MS / 1000} s`));
+    }, SPAWN_TIMEOUT_MS);
+    worker.onmessage = () => resolve({ terminate: () => worker.terminate() });
+    worker.onerror = async (event) => reject(await unstarted(event, import.meta.url, event.message ?? "a software thread did not start"));
+    worker.postMessage(data);
+  });
+  return started.finally(() => clearTimeout(timer));
+};
 
 async function cpu(rawCounts?: number[]): Promise<CpuFound> {
   const counts = normalizeThreadCounts(rawCounts);
