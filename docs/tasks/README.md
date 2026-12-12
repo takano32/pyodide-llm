@@ -6445,6 +6445,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T2183.3](T2183.md) [中][検証] `src/page/decide.tsx` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T2183.3.1](T2183.md) [中][テスト] `src/page/decide.tsx` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T2183.3.2](T2183.md) [中][ビルド] `src/page/decide.tsx` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T2184](T2184.md) [高][品質][型安全] `src/page/embed-bridge.ts` 配下の `as T` キャストと `!` 非 null アサーションを型ガード・明示的検証へ置換
+  - [x] [T2184.1](T2184.md) [高][監査] `src/page/embed-bridge.ts` の該当箇所全数抽出とリスク分類
+    - [x] [T2184.1.1](T2184.md) [高][分析] `src/page/embed-bridge.ts` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T2184.1.2](T2184.md) [高][設計] `src/page/embed-bridge.ts` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T2184.2](T2184.md) [高][実装] `src/page/embed-bridge.ts` のリファクタリング適用とラチェット更新
+    - [x] [T2184.2.1](T2184.md) [高][実装] `src/page/embed-bridge.ts` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T2184.2.2](T2184.md) [高][ゲート] `src/page/embed-bridge.ts` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T2184.3](T2184.md) [中][検証] `src/page/embed-bridge.ts` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T2184.3.1](T2184.md) [中][テスト] `src/page/embed-bridge.ts` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T2184.3.2](T2184.md) [中][ビルド] `src/page/embed-bridge.ts` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T2801](T2801.md) [最優先][セキュリティ] 厳格な Content-Security-Policy（CSP: `script-src`, `worker-src`, `connect-src`, `object-src 'none'`）下での全機能動作検証と違反レポートゼロ確認
   - [x] [T2801.1](T2801.md) [最優先][セキュリティ] `script-src` の脅威モデル・攻撃ベクトル・境界監査
     - [x] [T2801.1.1](T2801.md) [最優先][分析] `script-src` の入力経路（プロンプト・添付・外部 URL・ストレージ・postMessage）の信頼境界特定
