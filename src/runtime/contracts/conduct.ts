@@ -27,11 +27,15 @@ export type Request =
   | ["done", conversion: unknown]
   | ["missing", where: Where, name: string];
 
+export type RequestKind = Request[0];
+export type RequestOf<K extends RequestKind> = Extract<Request, [K, ...unknown[]]>;
+export type RangeAnswer = [bytes: Uint8Array, total: number | undefined];
+
 // What each request is answered with (a file that is not there: undefined, which is None in Python; null is not)
 export type Answers = {
   text(where: Where, name: string): Promise<string | undefined> | string | undefined;
   bytes(where: Where, name: string): Promise<Uint8Array | undefined> | undefined;
-  range(where: Where, name: string, begin: number, end: number): Promise<[Uint8Array, number | undefined] | undefined> | undefined;
+  range(where: Where, name: string, begin: number, end: number): Promise<RangeAnswer | undefined> | undefined;
   size(where: Where, name: string): Promise<number> | number | undefined;
   stream(where: Where, name: string, begin: number, end: number, before: number, total: number, feed: Feed): Promise<undefined> | undefined;
 };
