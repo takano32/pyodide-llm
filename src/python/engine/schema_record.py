@@ -1,7 +1,13 @@
-# engine/schema_record.py (T320): input assembly (encode_record) and option lexical row lookup shared by typed
-# decision models (NeoHorse-Jev-4B, T336; Clef-Flash, T316). Ported from Cloudflare/clef-flash's joint_schema_model.py.
+# engine/schema_record.py (T320, T1230): input assembly (encode_record), JSONPath schema validation,
+# and option lexical row lookup shared by typed decision models (NeoHorse-Jev-4B, T336; Clef-Flash, T316).
+# Ported from Cloudflare/clef-flash's joint_schema_model.py.
+from __future__ import annotations
+
 import json
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
@@ -11,6 +17,65 @@ SYSTEM_PROMPT = (
 )
 QUESTION_TYPES = {"noul": 0, "choice": 1, "score": 2}
 DEFAULT_SPECIALS = ("<|im_start|>", "<|im_end|>")
+_SIMPLE_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def format_jsonpath(segments: Sequence[str | int]) -> str:
+    """Format a sequence of object keys / array indices as a JSONPath string (e.g. $.questions.mood.type)."""
+    parts = ["$"]
+    for seg in segments:
+        if isinstance(seg, int):
+            parts.append(f"[{seg}]")
+        elif _SIMPLE_IDENT_RE.match(seg):
+            parts.append(f".{seg}")
+        else:
+            escaped = seg.replace("\\", "\\\\").replace("'", "\\'")
+            parts.append(f"['{escaped}']")
+    return "".join(parts)
+
+
+class SchemaValidationError(ValueError):
+    """ValueError carrying the exact JSONPath of a schema validation failure (T1230)."""
+
+    def __init__(self, path: str, message: str) -> None:
+        self.path = path
+        self.detail = message
+        super().__init__(f"{path}: {message}")
+
+
+def validate_record_schema(record: Any) -> None:
+    """Validate a decision record structure and raise SchemaValidationError with JSONPath on errors."""
+    if not isinstance(record, Mapping):
+        raise SchemaValidationError("$", "record must be an object")
+    if "state" not in record:
+        raise SchemaValidationError("$.state", "missing required field 'state'")
+    questions = record.get("questions")
+    if not isinstance(questions, Mapping) or not questions:
+        raise SchemaValidationError("$.questions", "'questions' must be a non-empty object")
+
+    for qid, question in questions.items():
+        q_seg = str(qid)
+        q_path = format_jsonpath(("questions", q_seg))
+        if not isinstance(question, Mapping):
+            raise SchemaValidationError(q_path, "question entry must be an object")
+        if "type" not in question:
+            raise SchemaValidationError(format_jsonpath(("questions", q_seg, "type")), "missing required field 'type'")
+        qtype = question["type"]
+        if not isinstance(qtype, str) or qtype not in QUESTION_TYPES:
+            raise SchemaValidationError(
+                format_jsonpath(("questions", q_seg, "type")),
+                f"Unknown question type: {qtype!r} (expected one of {sorted(QUESTION_TYPES)})",
+            )
+        c_path = format_jsonpath(("questions", q_seg, "criteria"))
+        criteria = question.get("criteria")
+        if qtype == "noul":
+            if criteria is not None and not isinstance(criteria, Mapping):
+                raise SchemaValidationError(c_path, "noul 'criteria' must be an object when provided")
+        elif qtype == "choice":
+            if not isinstance(criteria, Mapping) or not criteria:
+                raise SchemaValidationError(c_path, "choice 'criteria' must be a non-empty object")
+        elif qtype == "score" and (not isinstance(criteria, (list, tuple)) or not criteria):
+            raise SchemaValidationError(c_path, "score 'criteria' must be a non-empty list")
 
 
 def render(value):
@@ -20,21 +85,34 @@ def render(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
 
-def question_options(question):
+def question_options(question, *, path: str = "$"):
     """Return ordered (option_id, description) pairs for a noul, choice, or score question."""
+    if not isinstance(question, Mapping):
+        raise SchemaValidationError(path, "question entry must be an object")
+    if "type" not in question:
+        raise SchemaValidationError(f"{path}.type", "missing required field 'type'")
     question_type = str(question["type"])
     if question_type not in QUESTION_TYPES:
-        raise ValueError(f"Unknown question type: {question_type!r}")
+        raise SchemaValidationError(f"{path}.type", f"Unknown question type: {question_type!r}")
     if question_type == "noul":
+        raw_criteria = question.get("criteria")
+        if raw_criteria is not None and not isinstance(raw_criteria, Mapping):
+            raise SchemaValidationError(f"{path}.criteria", "noul 'criteria' must be an object when provided")
         criteria = {
             "true": "The proposition is true or the answer is yes.",
             "false": "The proposition is false or the answer is no.",
         }
-        criteria.update(question.get("criteria") or {})
+        criteria.update(raw_criteria or {})
         return [(key, criteria[key]) for key in ("true", "false")]
     if question_type == "choice":
-        return sorted((str(key), value) for key, value in question["criteria"].items())
-    return [(str(index), value) for index, value in enumerate(question["criteria"])]
+        raw_criteria = question.get("criteria")
+        if not isinstance(raw_criteria, Mapping) or not raw_criteria:
+            raise SchemaValidationError(f"{path}.criteria", "choice 'criteria' must be a non-empty object")
+        return sorted((str(key), value) for key, value in raw_criteria.items())
+    raw_criteria = question.get("criteria")
+    if not isinstance(raw_criteria, (list, tuple)) or not raw_criteria:
+        raise SchemaValidationError(f"{path}.criteria", "score 'criteria' must be a non-empty list")
+    return [(str(index), value) for index, value in enumerate(raw_criteria)]
 
 
 @dataclass(frozen=True)
@@ -67,9 +145,11 @@ def encode_record(tokenizer, record, max_length=16384, max_state_tokens=None, sp
     assistant decision suffix. If the total exceeds max_length, state tokens are truncated from the right; if the
     fixed prefix + schema + suffix already exceeds max_length, raises ValueError.
     """
+    validate_record_schema(record)
     schema_ids = _encode_piece(tokenizer, "\n\nSCHEMA FIELDS:\n")
     questions = []
     for question_index, (question_id, question) in enumerate(record["questions"].items()):
+        q_path = format_jsonpath(("questions", str(question_id)))
         schema_ids.extend(
             _encode_piece(
                 tokenizer,
@@ -86,7 +166,7 @@ def encode_record(tokenizer, record, max_length=16384, max_state_tokens=None, sp
 
         option_spans = []
         option_ids = []
-        for option_index, (option_id, description) in enumerate(question_options(question)):
+        for option_index, (option_id, description) in enumerate(question_options(question, path=q_path)):
             schema_ids.extend(_encode_piece(tokenizer, f"OPTION {option_index + 1}: "))
             option_start = len(schema_ids)
             semantics = {"option_id": option_id}

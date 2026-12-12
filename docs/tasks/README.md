@@ -6485,6 +6485,16 @@ TASKS.md から移した、済んだタスクの本文（1 つに 1 ファイル
   - [x] [T1229.3](T1229.md) [低][検証] `src/python/engine/compare.py` の全型チェック・契約テスト・ビルド通過確認
     - [x] [T1229.3.1](T1229.md) [低][テスト] `src/python/engine/compare.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
     - [x] [T1229.3.2](T1229.md) [低][ビルド] `src/python/engine/compare.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
+- [x] [T1230](T1230.md) [低][Python][品質] `src/python/engine/schema_record.py` の JSON Schema バリデーションエラー位置情報（JSONPath）表示改善
+  - [x] [T1230.1](T1230.md) [低][監査] `src/python/engine/schema_record.py` の該当箇所全数抽出とリスク分類
+    - [x] [T1230.1.1](T1230.md) [低][分析] `src/python/engine/schema_record.py` の `as T` / `!` / `SILENT` catch / 静的解析警告の発生箇所と影響範囲特定
+    - [x] [T1230.1.2](T1230.md) [低][設計] `src/python/engine/schema_record.py` の型ガード関数・構造化エラー（`told(error)`）・安全な境界チェック設計
+  - [x] [T1230.2](T1230.md) [低][実装] `src/python/engine/schema_record.py` のリファクタリング適用とラチェット更新
+    - [x] [T1230.2.1](T1230.md) [低][実装] `src/python/engine/schema_record.py` の unsafe キャスト・サイレント例外の置換および単体テスト補完
+    - [x] [T1230.2.2](T1230.md) [低][ゲート] `src/python/engine/schema_record.py` の `tests/types.ts` / `silent-check.ts` 上限ラチェット引き下げ
+  - [x] [T1230.3](T1230.md) [低][検証] `src/python/engine/schema_record.py` の全型チェック・契約テスト・ビルド通過確認
+    - [x] [T1230.3.1](T1230.md) [低][テスト] `src/python/engine/schema_record.py` の `npm run types`・`silent-check.ts`・`pyright`・`ruff` 通過確認
+    - [x] [T1230.3.2](T1230.md) [低][ビルド] `src/python/engine/schema_record.py` の `npm run build`・`dist-check.ts` 回帰ゼロ確認
 - [x] [T1231](T1231.md) [高][マルチモーダル][Vision] 666 行に肥大化した `src/page/image.ts` を画像リサイズ/EXIF 回転補正・動画フレーム抽出・UI プレビューへ分割
   - [x] [T1231.1](T1231.md) [高][マルチモーダル] `src/page/image.ts` の現状分析・境界条件洗い出しと設計
     - [x] [T1231.1.1](T1231.md) [高][分析] `src/page/image.ts` の現行実装・変更履歴上の障害要因・異常系および境界値の特定

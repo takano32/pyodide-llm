@@ -110,3 +110,41 @@ def test_option_rows_averages_output_embedding():
     # Also works with a callable row reader
     out_fn = option_rows(lambda tid: lm_head[tid], enc)
     assert np.allclose(out_fn[0], out[0], atol=1e-6)
+
+
+def test_schema_validation_error_reports_exact_jsonpath():
+    from engine.schema_record import SchemaValidationError, format_jsonpath, validate_record_schema
+
+    assert format_jsonpath(()) == "$"
+    assert format_jsonpath(("questions", "mood", "criteria")) == "$.questions.mood.criteria"
+    assert format_jsonpath(("questions", "a.b", "criteria", 2)) == "$.questions['a.b'].criteria[2]"
+
+    with pytest.raises(SchemaValidationError) as exc0:
+        validate_record_schema("not a dict")
+    assert exc0.value.path == "$"
+
+    with pytest.raises(SchemaValidationError) as exc1:
+        validate_record_schema({"questions": {"q": {"type": "noul"}}})
+    assert exc1.value.path == "$.state"
+
+    with pytest.raises(SchemaValidationError) as exc2:
+        validate_record_schema({"state": {}, "questions": {}})
+    assert exc2.value.path == "$.questions"
+
+    with pytest.raises(SchemaValidationError) as exc3:
+        validate_record_schema({"state": {}, "questions": {"mood": {"type": "invalid"}}})
+    assert exc3.value.path == "$.questions.mood.type"
+    assert "$.questions.mood.type:" in str(exc3.value)
+
+    with pytest.raises(SchemaValidationError) as exc4:
+        validate_record_schema({"state": {}, "questions": {"a.b": {"type": "choice", "criteria": {}}}})
+    assert exc4.value.path == "$.questions['a.b'].criteria"
+
+    with pytest.raises(SchemaValidationError) as exc5:
+        validate_record_schema({"state": {}, "questions": {"rating": {"type": "score", "criteria": []}}})
+    assert exc5.value.path == "$.questions.rating.criteria"
+
+    tok = _byte_tokenizer_with_im_specials()
+    with pytest.raises(SchemaValidationError) as exc6:
+        encode_record(tok, {"state": "hi", "questions": {"bad_q": {"type": "noul", "criteria": ["not-dict"]}}})
+    assert exc6.value.path == "$.questions.bad_q.criteria"
